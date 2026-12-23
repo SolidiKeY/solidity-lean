@@ -64,7 +64,7 @@ import select
 import signal
 import struct
 import weakref
-import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile
+import concurrent.futures, fcntl, hashlib, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
 
 # Import drift, measured (hb3 result): 1290 modules rebuilt with unchanged source under six
 # leaf merges moved by at most 0.7 units; under a merge that changed 72 widely imported
@@ -76,6 +76,11 @@ FLOOR = 10  # units; a growth below this never fails
 # Each entry also covers its submodules (Solidity.Goals.Pins.Stable).
 # Modules whose IO definitions list the checkout with Git when a command runs them.
 GIT_READERS = frozenset({"Solidity.Controls.ImportMetadata", "Solidity.Controls.VerifierPackageImports"})
+# The reader that stores the listing in its .olean. Lake keys that artifact by the module's
+# source and imports, so a cached one can hold the tables of another tree (H12531).
+TABLES = "Solidity.Controls.VerifierPackageImports"
+TABLES_CHECK = "#check_verifier_package_imports"  # the module's own comparison with the tree
+TABLES_STALE = "verifier package import tables are stale"
 GROWS_WITH_GOALS = frozenset({"Solidity.Goals.Pins", "Solidity.Examples.Goals.Pins"})
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
@@ -258,8 +263,34 @@ class NameWatch:
             raise ValueError(f"heartbeats: measurement input changed: Git metadata {self.changed}")
 
 
+def olean_hashes(value):
+    """The .olean content hashes in one output entry of Lake's input map."""
+    found = value.get("o") if isinstance(value, dict) else None
+    return {str(h) for h in (found if isinstance(found, list) else [found])}
+
+
+def read_input_map(path):
+    """Lake's input map (one `[input hash, outputs]` per line), under Lake's own file lock."""
+    out = {}
+    try:
+        with path.open() as stream:
+            fcntl.flock(stream, fcntl.LOCK_SH)
+            for line in stream:
+                try:
+                    key, value = json.loads(line)
+                except ValueError:
+                    continue  # Lake skips such a line too
+                out[key] = value
+    except FileNotFoundError:
+        pass
+    return out
+
+
 class Tools:
     """The toolchain, the compiled plugin and the record store."""
+
+    # What Lake runs with besides the inherited environment (current_tables sets it).
+    lake_vars = {}
 
     def __init__(self):
         # lake env reports overrides only. Snapshot the inherited values once
@@ -871,6 +902,89 @@ class Tools:
             if self.stamp_of(path) != self.stamps[path]:
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
 
+    def lake_query(self, args):
+        env = {**os.environ, **self.lake_vars} if self.lake_vars else None
+        lines = subprocess.check_output(["lake", "query", "--json", *args], cwd=ROOT, env=env, text=True).splitlines()
+        if len(lines) != len(args):
+            raise ValueError("heartbeats: incomplete Lake query")
+        return [json.loads(line) for line in lines]
+
+    def current_tables(self, modules):
+        """Make Lake use a TABLES artifact elaborated from the measured tree (H12531).
+
+        Does nothing unless TABLES is in the import closure of modules. An artifact is
+        accepted only when TABLES_CHECK passes on it. Otherwise Lake runs with a private
+        input map without the stale entry: it elaborates TABLES again and, since the
+        .olean hash is part of their inputs, builds the importers against that artifact.
+        The shared map is left alone: its entry can be right for another checkout.
+        Returns the variables every later Lake call of this measurement needs."""
+        self.lake_vars = {}
+        graph, dirs = {}, source_dirs()
+        if not any(TABLES == m or TABLES in import_closure(m, graph, dirs) for m in modules):
+            return self.lake_vars
+        closure = sorted(import_closure(TABLES, graph, dirs) | {TABLES})
+        start, stale, known = time.monotonic(), set(), set()
+        # The shared cache, then the artifact an earlier step of this run rebuilt, then a rebuild.
+        for attempt in range(3):
+            if attempt:
+                known = self.private_input_map(stale)
+                for folder in ("lib/lean", "ir"):  # else Lake takes the old build as up to date
+                    local = ROOT / ".lake/build" / folder / source(TABLES)
+                    for path in local.parent.glob(f"{local.stem}.*"):
+                        path.unlink()
+            found = self.lake_query([f"+{m}:olean" for m in closure])
+            paths = {m: (ROOT / p).resolve(strict=True) for m, p in zip(closure, found)}
+            if self.tables_match(paths):
+                if attempt:
+                    how = "reused the rebuilt" if paths[TABLES].stem in known else "rebuilt"
+                    print(f"heartbeats: the cached {TABLES} predates this tree; {how} artifact in use "
+                          f"({time.monotonic() - start:.1f} s added)", file=sys.stderr)
+                return self.lake_vars
+            stale.add(paths[TABLES].stem)
+        raise ValueError(f"heartbeats: {TABLES} is stale even after a rebuild; cannot measure its importers")
+
+    def private_input_map(self, stale):
+        """Give Lake this checkout's own input map: the shared one plus what earlier steps added,
+        without the entries of the stale artifacts. Artifacts stay in the shared,
+        content-addressed folder. Returns the .olean hashes the map knows."""
+        shared = self.env.get("LAKE_CACHE_DIR")
+        if not shared:
+            return set()  # no artifact cache: the build directory is all Lake has
+        shared, private = ROOT / shared, ROOT / ".lake/heartbeats-lake-cache"
+        (private / "inputs").mkdir(parents=True, exist_ok=True)
+        (shared / "artifacts").mkdir(parents=True, exist_ok=True)
+        link = private / "artifacts"
+        if not link.is_symlink() or link.readlink() != shared / "artifacts":
+            link.unlink(missing_ok=True)
+            link.symlink_to(shared / "artifacts")
+        known = set()
+        for name in {p.name for d in (shared, private) for p in (d / "inputs").glob("*.jsonl")}:
+            entries = {}
+            for folder in (shared, private):
+                for key, value in read_input_map(folder / "inputs" / name).items():
+                    if not olean_hashes(value) & stale:
+                        entries.setdefault(key, value)
+            with tempfile.NamedTemporaryFile(dir=private, delete=False, mode="w") as part:
+                part.writelines(json.dumps(entry, separators=(",", ":")) + "\n" for entry in entries.items())
+            os.replace(part.name, private / "inputs" / name)
+            known.update(*map(olean_hashes, entries.values()))
+        self.lake_vars = {"LAKE_CACHE_DIR": str(private)}
+        return known
+
+    def tables_match(self, paths):
+        """Whether TABLES_CHECK, run as a replay runs, accepts the artifact at paths[TABLES]."""
+        with tempfile.TemporaryDirectory(prefix="heartbeat-tables-", dir=scratch_parent(self)) as tmp:
+            probe, setup = pathlib.Path(tmp) / "Probe.lean", pathlib.Path(tmp) / "setup.json"
+            probe.write_text(f"import {TABLES}\n{TABLES_CHECK}\n")
+            setup.write_text(json.dumps({"name": "Probe", "isModule": False, "options": {}, "dynlibs": [],
+                                         "plugins": [], "importArts": {m: [str(p)] for m, p in paths.items()}}))
+            done = subprocess.run([self.lean, str(probe), "--setup", str(setup), *self.weak], cwd=ROOT, text=True,
+                                  env=replay_environment(self, tmp), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if done.returncode and TABLES_STALE not in done.stdout:
+            raise ValueError(f"heartbeats: cannot compare {TABLES} with the tree: "
+                             f"{exit_status(done.returncode)}\n{done.stdout[-4000:]}")
+        return done.returncode == 0
+
     def oleans(self, modules):
         """Hash the files Lean will read, even when a .hash sidecar is stale."""
         out = {}
@@ -879,13 +993,10 @@ class Tools:
             # One query for both facets. Keep the actual setup for compilation;
             # querying again after a cache lookup could select different inputs.
             args = [f"+{m}:{facet}" for m in part for facet in ("olean", "setup")]
-            lines = subprocess.check_output(["lake", "query", "--json", *args],
-                                            cwd=ROOT, text=True).splitlines()
-            if len(lines) != 2 * len(part):
-                raise ValueError("heartbeats: incomplete Lake query")
+            found = self.lake_query(args)
             for i, module in enumerate(part):
-                path = (ROOT / json.loads(lines[2*i])).resolve(strict=True)
-                setup = json.loads(lines[2*i + 1])
+                path = (ROOT / found[2*i]).resolve(strict=True)
+                setup = found[2*i + 1]
                 if setup["name"] != module or path.suffix != ".olean":
                     raise ValueError(f"heartbeats: unexpected query result for {module}")
                 for kind in ("dynlibs", "plugins"):
@@ -923,6 +1034,7 @@ class Tools:
         if hasattr(self, "scratch"):
             self.watch_links(self.scratch)
         self.watch(ROOT / "lakefile.toml")
+        self.current_tables(modules)
         dirs = source_dirs()
         closures = {m: import_closure(m, self.graph, dirs, self.watch) for m in modules}
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
@@ -992,6 +1104,10 @@ class Tools:
                                "imports": imports,
                                "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options,
                                "environment": environment_fingerprint(self.environment)}
+        # The inventory is bound now: the artifact to be replayed must still match it.
+        if TABLES in hashes and not self.tables_match(
+                {m: self.paths[m] for m in import_closure(TABLES, self.graph, dirs) | {TABLES}}):
+            raise ValueError(f"heartbeats: measurement input changed: {TABLES} no longer matches the tree")
         self.verify_snapshot()
         return out
 
@@ -1279,6 +1395,12 @@ def build(directory, targets):
     (directory / "lakefile.toml").write_text(lakefile)
     env = {**os.environ, "HEARTBEATS_DIR": str(built)}
     env.pop("HEARTBEATS_BOUNDARY_NONCE", None)
+    try:
+        lake_vars = tools.current_tables(targets)
+    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+        print(f"heartbeats: cannot build against import tables of this tree ({error})", file=sys.stderr)
+        return 1
+    env.update(lake_vars)
     plain = set()
     status = 0
     attempt = 0
@@ -1296,12 +1418,12 @@ def build(directory, targets):
             # build what failed as the plain gate does, then go on with the rest.
             plain.update(failed)
             print(f"heartbeats: plain build of {' '.join(failed)}", flush=True)
-            fallback = plain_build(failed)
+            fallback = plain_build(failed, lake_vars)
             if fallback != 0:
                 current = fallback
                 break
         if current != 0:
-            current = plain_build([target])
+            current = plain_build([target], lake_vars)
         # A later target must not erase an unresolved earlier failure.
         if status == 0:
             status = current
@@ -1324,11 +1446,11 @@ def build(directory, targets):
     return status
 
 
-def plain_build(targets):
+def plain_build(targets, lake_vars={}):
     """Build every requested target serially, retaining the first failure."""
     status = 0
     for target in targets:
-        current = subprocess.call(["lake", "build", target], cwd=ROOT)
+        current = subprocess.call(["lake", "build", target], cwd=ROOT, env={**os.environ, **lake_vars})
         if status == 0:
             status = current
     return status

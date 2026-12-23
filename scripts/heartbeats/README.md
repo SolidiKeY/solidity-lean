@@ -212,6 +212,18 @@ fails the measurement. These modules run external programs whose own inputs reac
 the inventory, so their counts are never read from or published to the store: every
 consuming command (`check`, `write`) replays them, and they report `compiled now`.
 
+`Solidity.Controls.VerifierPackageImports` also stores that listing in its `.olean`, while
+Lake keys the artifact by the module's source and imports only: after a change of example
+modules alone, Lake's cache returns the tables of another tree (H12531). When a target's
+import closure contains the module, `build` (before the first target), `check` and `write`
+therefore run its own `#check_verifier_package_imports` on the artifact Lake selects. A
+stale one is elaborated again and its importers are built against the new artifact, through
+an input map private to the checkout (`.lake/heartbeats-lake-cache`, with the shared
+artifact folder); nothing else is rebuilt and the shared map keeps its entry. The log names
+the replacement and the time it added. The check runs again on the artifact selected for the
+replay once the inventory is bound. If the tables still differ from the tree, or cannot be
+compared, `build` stops before the first target and `check` fails.
+
 ### Fail-closed fallback
 
 A module that fails with the plugin (a pinned `maxHeartbeats` proof can, since kernel
@@ -247,8 +259,8 @@ removed. Area files are rewritten one at a time: the refresh is all-or-nothing i
 it measures, not an atomic file replacement. A full `write` (no `DIR`) measures every
 registered module the same way and only then replaces the baseline files.
 
-Self-test: `python3 -B scripts/heartbeats/library/ratchet.test.py` (fixtures only, no
-Lean build). It covers incomplete records, store publication races, compiler, loader and
+Self-test: `python3 -B scripts/heartbeats/library/ratchet.test.py` (fixtures only;
+the import-table cases also build a three-module Lake project when `lake` is installed). It covers incomplete records, store publication races, compiler, loader and
 Git inventory changes under the replay environment, `python3` replacement, dotted
 external source headers, plain fallbacks and all-or-nothing TSV-only refresh.
 
