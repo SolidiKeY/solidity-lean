@@ -3514,6 +3514,8 @@ import Solidity.Frontend.Yul.OccurrenceParse
 import Solidity.Frontend.Yul.Parsing
 import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
+import Solidity.GhostSpec.Data
+import Solidity.GhostSpec.Expr
 import Solidity.Goals
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
