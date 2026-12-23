@@ -501,6 +501,7 @@ import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
 import Solidity.Examples.Goals.LoweringSessionV2
 import Solidity.Examples.Goals.LoweringSim
+import Solidity.Examples.Goals.MachineSpecs
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval
 import Solidity.Examples.Goals.Optimized
@@ -873,6 +874,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.Abrupt
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
+import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeCountermodel
