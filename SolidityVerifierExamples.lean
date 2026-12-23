@@ -11,6 +11,7 @@ import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
+import Solidity.Examples.CallFrames.Bodies
 import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallPatterns.ERC20
