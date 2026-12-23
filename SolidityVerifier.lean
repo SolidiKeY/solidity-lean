@@ -93,6 +93,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTryConditional
 import Solidity.Correctness.Panic.Main
 import Solidity.Correctness.Panic.SessionFrame
+import Solidity.Correctness.Panic.SessionLaw
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Docs.ProseRatio
 import Solidity.Finish.Verifier
