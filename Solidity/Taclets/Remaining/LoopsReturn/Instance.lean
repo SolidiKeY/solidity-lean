@@ -26,9 +26,11 @@ def pos : {Γ : Ctx} → {t : LTy} → Idx Γ t → Nat
   | _, _, .there i => pos i + 1
 
 /-- The instance of `{anon(xs)}` that gives the value local at distance `n` the value
-`w n`, and leaves a local without one, or of another type, as it is. -/
+`w n` (a `bool` `false` at `0` alone), and leaves a local without one, or of another type,
+as it is. -/
 def inst (w : Nat → Option Int) {Γ : Ctx} (σ : State C Γ) :
     (x : (t : LTy) × Idx Γ t) → x.1.TDenote C σ.H
+  | ⟨.val .bool, i⟩ => ((w (pos i)).map (· != 0)).getD (TEnv.get i σ.env)
   | ⟨.val p, i⟩ => ((w (pos i)).bind (PrimTy.ofInt? p)).getD (TEnv.get i σ.env)
   | ⟨.alias _, i⟩ | ⟨.mem _, i⟩ | ⟨.old, i⟩ | ⟨.oldNet, i⟩ | ⟨.kint, i⟩ => TEnv.get i σ.env
 
