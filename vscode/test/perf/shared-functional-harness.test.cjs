@@ -1,9 +1,9 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const language=require('../../src/language-services.cjs');
-const {cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence}=require('./editor-perf.cjs');
+const {sources,owedOriginals,originalCoverage,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence}=require('./editor-perf.cjs');
 const {view,assertViewEvidence}=require('./view.cjs');
 // Small synthetic ASTs test adapter decisions, not compiler or verifier execution.
 function indexed({parameter=true,storage=false,call=true,initializer,receiver}={}){
@@ -21,18 +21,39 @@ function indexed({parameter=true,storage=false,call=true,initializer,receiver}={
   const ast=node('SourceUnit',0,text.length,{nodes:[owner]});
   return {text,index:language.index(text,ast),fn,param,variable};
 }
+// A runnable copy of the corpus in which one owed input, without a published
+// workload, has lost its fixture: it stays an input, so every mode must refuse.
+const repository=path.resolve(__dirname,'../../..');
+function missingFixtureTree(t){
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'editor-missing-fixture-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  for(const p of ['Solidity/Examples/Benchmark','tests/migration/solkey','tests/migration/solkey.pin.json','vscode/test/perf','vscode/test/editor-workloads']){fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.cpSync(path.join(repository,p),path.join(root,p),{recursive:true});}
+  for(const p of ['scripts','vscode/src','vscode/package.json'])fs.symlinkSync(path.join(repository,p),path.join(root,p));
+  const perf=path.join(root,'vscode/test/perf'),read=file=>JSON.parse(fs.readFileSync(path.join(perf,file),'utf8'));
+  const published=new Set(read('workload-manifest.json').fragments.flatMap(f=>read(f.path).workloads.map(row=>row.input)));
+  for(const fragment of read('corpus-manifest.json').fragments){
+    const rows=read(fragment),entry=rows.find(e=>e.kind==='reconstructed'&&!e.constructCorrespondence&&!published.has(e.input));
+    if(!entry)continue;
+    fs.unlinkSync(path.join(perf,entry.fixture));Object.assign(entry,{kind:'unresolved',fixture:null,fixtureSha256:null,openQuestion:'TEST-MISSING-FIXTURE'});
+    fs.writeFileSync(path.join(perf,fragment),JSON.stringify(rows));return {root,perf,input:entry.input};
+  }
+  assert.fail('No reconstructed input without a workload');
+}
 test('CLI refuses a missing input argument',()=>{
   assert.throws(()=>cliOptions(['--prepared','--input']),/needs an original input path/);
   assert.throws(()=>cliOptions(['--input','--prepared']),/needs an original input path/);
 });
-test('prepared discovery retains authenticated full mapping and missing fixtures',()=>{
-  const d=discoverPrepared();assert.equal(d.entries.length,153);
+test('prepared discovery retains authenticated full mapping and missing fixtures',t=>{
+  const d=discoverPrepared();assert.equal(d.entries.length,152);
   assert.deepEqual(d.entries.map(e=>e.input),d.manifest.inputs.map(e=>e.input));
   for(const entry of d.entries){assert.equal(entry.file,entry.provenance.fixture===null?null:path.join(__dirname,entry.provenance.fixture));}
-  assert.throws(()=>selectPrepared(d),e=>e.code==='UNMET_PREPARED_PREREQUISITES'&&e.missing.every(r=>r.reason==='no prepared physical fixture'));
+  // Every owed input has its fixture; one that loses it refuses the whole run.
+  assert.deepEqual(selectPrepared(d),d.entries);assert.ok(d.entries.every(e=>e.file));
+  const lost=missingFixtureTree(t),broken=discoverPrepared(lost.root,lost.perf),unmet=[{input:lost.input,reason:'no prepared physical fixture'}];
+  assert.equal(broken.entries.length,152);assert.equal(broken.entries.find(e=>e.input===lost.input).file,null);
+  for(const only of [undefined,lost.input])assert.throws(()=>selectPrepared(broken,only),e=>{assert.equal(e.code,'UNMET_PREPARED_PREREQUISITES');assert.deepEqual(e.missing,unmet);return true;});
   const physical=d.entries.find(e=>e.file);assert.deepEqual(selectPrepared(d,physical.input),[physical]);
   assert.throws(()=>selectPrepared(d,'invented'),/identify one prepared mapping/);
-  assert.equal(d.provenance.inputs,153);assert.equal(d.provenance.originalCoverageComplete,false);
+  assert.equal(d.provenance.inputs,152);assert.equal(d.provenance.originalCoverageComplete,false);
 });
 test('supported resolved call adapts exact source identity and actual scalar literal',()=>{
   const f=indexed(),a=adaptFunctional(f.index,f.text);
@@ -196,29 +217,43 @@ test('unsupported forwarding prerequisites retain source hash and exact call ide
 });
 
 
-test('CLI emits complete machine-readable prerequisite records and fails closed',()=>{
+test('CLI emits complete machine-readable prerequisite records and fails closed',t=>{
   const {spawnSync}=require('node:child_process');
-  const result=spawnSync(process.execPath,[path.join(__dirname,'editor-perf.cjs'),'--prepared'],{encoding:'utf8',maxBuffer:4*1024*1024});
+  const lost=missingFixtureTree(t);
+  const result=spawnSync(process.execPath,[path.join(lost.perf,'editor-perf.cjs'),'--prepared'],{encoding:'utf8',maxBuffer:4*1024*1024});
   assert.equal(result.error,undefined);assert.equal(result.status,1);
   const record=JSON.parse(result.stderr.split('\n').find(line=>line.startsWith('{"kind":"unmet-prerequisites"')));
   assert.equal(record.code,'UNMET_PREPARED_PREREQUISITES');
   assert.match(record.message,/Unmet prepared-fixture prerequisites/);
-  assert.deepEqual(record.missing,discoverPrepared().entries.filter(e=>!e.file).map(e=>({input:e.input,reason:'no prepared physical fixture'})));
+  assert.deepEqual(record.missing,[{input:lost.input,reason:'no prepared physical fixture'}]);
 });
 
-test('workload mode is explicit, separate from prepared and refuses absent family selections',()=>{
+test('workload mode is explicit, separate from prepared and refuses absent family selections',t=>{
   assert.deepEqual(cliOptions(['--workloads','--input','original']),{prepared:false,workloads:true,only:'original'});
   assert.throws(()=>cliOptions(['--prepared','--workloads']),/separate modes/);
   const {spawnSync}=require('node:child_process');
-  const discovery=require('./workloads.cjs').discoverWorkloads(),present=new Set(discovery.rows.map(r=>r.input));
-  const expected=discovery.baseline.inputs.filter(e=>!present.has(e.input)).map(e=>({input:e.input,reason:'no preparatory workload'}));
-  const nullBaselines=discovery.baseline.inputs.filter(e=>e.fixture===null);
-  assert.ok(nullBaselines.length&&nullBaselines.every(e=>expected.some(m=>m.input===e.input)),'frozen null baselines remain unmet before measurements');
-  const result=spawnSync(process.execPath,[path.join(__dirname,'editor-perf.cjs'),'--workloads'],{encoding:'utf8',maxBuffer:4*1024*1024});
-  assert.equal(result.status,1);
-  const records=result.stderr.split('\n').filter(s=>s.startsWith('{')).map(s=>JSON.parse(s));
-  assert.equal(records.find(r=>r.kind==='prepared-discovery').mapping.length,153);
-  const missing=records.find(r=>r.kind==='unmet-prerequisites');assert.equal(missing.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(missing.missing,expected);
+  const {discoverWorkloads}=require('./workloads.cjs'),lost=missingFixtureTree(t);
+  // The published tree, then the copy in which an owed input also lacks its fixture.
+  for(const {root,perf,input} of [{root:repository,perf:__dirname},lost]){
+    const discovery=discoverWorkloads(root,perf),present=new Set(discovery.rows.map(r=>r.input));
+    const expected=discovery.baseline.inputs.filter(e=>!present.has(e.input)).map(e=>({input:e.input,reason:'no preparatory workload'}));
+    assert.deepEqual(discovery.baseline.inputs.filter(e=>e.fixture===null).map(e=>e.input),input?[input]:[]);
+    if(input)assert.ok(expected.some(m=>m.input===input),'null baselines remain unmet before measurements');
+    const result=spawnSync(process.execPath,[path.join(perf,'editor-perf.cjs'),'--workloads'],{encoding:'utf8',maxBuffer:4*1024*1024});
+    assert.equal(result.status,1);
+    const records=result.stderr.split('\n').filter(s=>s.startsWith('{')).map(s=>JSON.parse(s));
+    assert.equal(records.find(r=>r.kind==='prepared-discovery').mapping.length,152);
+    const missing=records.find(r=>r.kind==='unmet-prerequisites');assert.equal(missing.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(missing.missing,expected);
+  }
+});
+test('coverage owes every corpus module except the checked exclusion',t=>{
+  const lost=missingFixtureTree(t),helper='Solidity/Examples/Benchmark/Algorithms/LeafKit.lean',owed=owedOriginals(lost.root,lost.perf);
+  const all=sources(path.join(lost.root,'Solidity/Examples/Benchmark'),'.lean').map(file=>path.relative(lost.root,file).split(path.sep).join('/'));
+  assert.deepEqual(owed,all.filter(input=>input!==helper));assert.ok(all.includes(helper));
+  // A lost fixture stays owed and is reported as unmeasured.
+  assert.deepEqual(originalCoverage(owed,owed.filter(input=>input!==lost.input),{equivalenceComplete:true}).unmeasured,[lost.input]);
+  // The list is checked here too: a listed module that gains Solidity or other bytes is refused.
+  fs.appendFileSync(path.join(lost.root,helper),'\n-- changed\n');assert.throws(()=>owedOriginals(lost.root,lost.perf),/Excluded module digest mismatch/);
 });
 test('workload view checks actual declaration values and retains unsupported address UI refusal',async()=>{
   const f=indexed(),options={contract:'C',function:'f(uint256)'},row=sourceLinkedResult(f.index,f.text,'/C.sol',options);

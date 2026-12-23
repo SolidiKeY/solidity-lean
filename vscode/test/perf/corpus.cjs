@@ -346,7 +346,7 @@ function correspondence(entry,seen,refusedRows,refusedBy){
       fixtures:table.evidenceOnly}};
 }
 const correspondenceText=value=>JSON.stringify(value,null,1)+'\n';
-// The excluded modules (H12463) are an explicit list, each with its reason and
+// Returns the checked paths. The excluded modules (H12463) are an explicit list, each with its reason and
 // digest. An excluded module owes no editor input, so it must hold no Solidity.
 function validateExclusions(manifest,root){
   assert.ok(Array.isArray(manifest.exclusions),'Corpus manifest needs its list of excluded modules');
@@ -567,4 +567,4 @@ if(require.main===module){
     if(process.argv.includes('--require-originals'))requireOriginals(result);
   }catch(error){console.error(error.message);process.exitCode=1;}
 }
-module.exports={sha256,validate,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};
+module.exports={sha256,validate,validateExclusions,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};

@@ -83,7 +83,7 @@ function checkRow(row,baseline,repository,family){
 function discoverWorkloads(repository=path.resolve(__dirname,'../../..'),perf=__dirname){
   repository=path.resolve(repository);perf=path.resolve(perf);
   const baseline=corpus.loadManifest(perf),provenance=corpus.validate(baseline,repository,perf);
-  assert.equal(baseline.inputs.length,153,'all original inputs required');
+  assert.equal(baseline.inputs.length,152,'all original inputs required');
   const catalog=JSON.parse(fs.readFileSync(regular(perf,'workload-manifest.json'),'utf8'));
   shape(catalog,['schemaVersion','corpusRevision','fragments'],'catalog');assert.equal(catalog.schemaVersion,1,'unknown catalog version');assert.equal(catalog.corpusRevision,baseline.corpusRevision,'baseline revision');
   assert.ok(Array.isArray(catalog.fragments),'fragment list required');

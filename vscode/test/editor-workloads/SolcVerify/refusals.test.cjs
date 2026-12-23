@@ -73,8 +73,8 @@ test('all eight SolcVerify inputs retain their complete compiler operation inven
   t.after(() => fs.rmSync(temporary, {recursive: true, force: true}));
   const baseline = corpus.loadManifest(perf);
   const provenance = corpus.validate(baseline, repository, perf);
-  assert.equal(provenance.inputs, 153, 'full baseline authenticated before compiler selection');
-  assert.equal(baseline.inputs.length, 153);
+  assert.equal(provenance.inputs, 152, 'full baseline authenticated before compiler selection');
+  assert.equal(baseline.inputs.length, 152);
   assert.deepEqual(baseline.inputs.filter(e => e.input.startsWith(prefix)).map(e => e.input).sort(),
     Object.keys(operations).map(name => prefix + name + '.lean').sort());
   const {compileFixture} = await import('../../../../scripts/solc-ast.mjs');
@@ -198,7 +198,7 @@ test('exact candidates exercise public discovery, selection and binding boundari
   }
   const localPerf = path.join(root, 'vscode/test/perf');
   const baseline = corpus.loadManifest(localPerf);
-  assert.equal(corpus.validate(baseline, root, localPerf).inputs, 153);
+  assert.equal(corpus.validate(baseline, root, localPerf).inputs, 152);
   const fragmentFile = path.join(localPerf, 'workload-corpus/SolcVerify.json');
   const catalogFile = path.join(localPerf, 'workload-manifest.json');
   const fragment = JSON.parse(fs.readFileSync(fragmentFile));
