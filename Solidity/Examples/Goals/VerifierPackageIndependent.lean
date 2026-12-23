@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2418
+info: verifier 2413
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -163,7 +163,6 @@ Solidity.Correctness.Panic.Guards: Arith State
 Solidity.Correctness.Panic.Provenance: Control Eval Updates
 Solidity.Correctness.Panic.SessionLaw: Transaction
 Solidity.Counterexamples: DiamondTry
-Solidity.DecreasesSpec: Data Group Translate
 Solidity.Docs: HistoryPurged ProseRatio
 Solidity.Docs.HistoryPurged: Corpus
 Solidity.Docs.ProseRatio: Allowance Classification Policy
@@ -200,7 +199,6 @@ Solidity.Examples.CallFrames: Bodies Callees Frames Known Locations SameRuns Ste
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
-Solidity.Examples.DecreasesSpec: Groups Measures
 Solidity.Examples.Docs: HistoryPurgedShapes
 Solidity.Examples.ElabTotal: AbiDecodeCongruence AbiTyExpr CallArmConditional CallBodyCut CallDispatchCaptures CallExternalDispatch CallFrameIntegrationV2 CallInternalDispatch CallValueCongruence Context Guard HashCongruence HoistArgumentTrace HoistArithmeticConditional HoistArithmeticCongruence HoistArrayConditional HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchConditional HoistBranchCongruence HoistBytesIndexEntry HoistCallArgumentsConditional HoistCallResultConditional HoistCongruence HoistDecodeConditional HoistERC7201Conditional HoistEncodeConditional HoistEncodeCongruence HoistEncodeFlatConditional HoistEncodePackedConditional HoistPowerConditional HoistPowerCongruence HoistSliceConditional HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 KnotV2Laws Lower Measure MeasureV2 MeasureV3SlicePrelude NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingTraversal ShortCircuitPotential SignedCompoundBudgets SliceOpenTotal StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence StmtLoopConditional StmtReceiverPushConditional StmtTryConditional Stmts Values
 Solidity.Examples.ElabTotal.KnotLaws: Fix Induction Names

@@ -1,2 +1,0 @@
-| `Examples/DecreasesSpec/Measures.lean` | `decreases` clauses of `add`, `walk`, `down` and `step` as data: they translate to the measures written by hand in `Examples/TotalRecursion/`, and each check refuses an input. |
-| `Examples/DecreasesSpec/Groups.lean` | The groups of those clauses, assembled by `decreases_group` from a contract with `requires`/`ensures`: a self-recursion, a lexicographic and a mutual one, the obligations of the last two, and the theorems that their calls return. |
