@@ -1676,7 +1676,8 @@ async function main() {
  * Lean run: the fixture's functions (each source must be the snapshot's), the
  * import's summary (`unsupported`, `excluded`, `skipped`, with the reason), and,
  * once a step derives the file, `Solidity/Taclets/<File>/Report.lean`'s
- * `#solkey_obligations` with the theorems of `Solidity/Taclets/<File>/`.  A file
+ * `#solkey_obligations` with the theorems of `Solidity/Taclets/<File>/` and
+ * `Solidity/Taclets/Remaining/`.  A file
  * with no report yet has every stated obligation `pending`.
  */
 const TACLETS = {
@@ -1740,7 +1741,6 @@ function tacletRows(file) {
     throw new Error(`${file}: the import counts ${head[1]} functions, ${tally.internal ?? 0} internal`);
   const why = new Map();
   for (const m of summary.matchAll(/^(\w+) (\w+): (.*)$/gm)) why.set(m[2], [m[1], m[3]]);
-  const dir = join(ROOT, "Solidity/Taclets", file);
   const reportPath = `Solidity/Taclets/${file}/Report.lean`;
   let lean = null;
   if (existsSync(join(ROOT, reportPath))) {
@@ -1752,10 +1752,14 @@ function tacletRows(file) {
     const pending = new Set(rest.slice(cut + 1).join(" ").split(/\s+/).filter(Boolean));
     const proved = new Map();
     const refuted = new Map();
-    for (const f of readdirSync(dir).filter((f) => f.endsWith(".lean")).sort()) {
-      const src = readFileSync(join(dir, f), "utf8");
+    // a file's later proofs are under `Remaining/`, which its report imports
+    const sources = [file, "Remaining"].flatMap((d) =>
+      readdirSync(join(ROOT, "Solidity/Taclets", d), { recursive: true })
+        .filter((f) => f.endsWith(".lean")).sort().map((f) => `Solidity/Taclets/${d}/${f}`));
+    for (const f of sources) {
+      const src = readFileSync(join(ROOT, f), "utf8");
       for (const m of src.matchAll(new RegExp(`^(?:sol_auto_)?theorem ${ns.replace(/\./g, "\\.")}\\.(\\S+)\\.(proved|refuted)\\b`, "gm")))
-        (m[2] === "proved" ? proved : refuted).set(m[1].replace(/^«(.*)»$/, "$1"), `Solidity/Taclets/${file}/${f}`);
+        (m[2] === "proved" ? proved : refuted).set(m[1].replace(/^«(.*)»$/, "$1"), f);
     }
     lean = { total: Number(counts[1]), derived: Number(counts[2]), pendingCount: Number(counts[3]),
       other, pending, proved, refuted };
