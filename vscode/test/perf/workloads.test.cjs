@@ -251,10 +251,12 @@ test('scenario and literal caller cannot hide monetary override dispatch or paya
 
 test('unchanged ERC4626 operations and conversion helpers refuse unknown token ledger state',async t=>{
   const f=fixture(t),{sha256:hash}=require('./corpus.cjs');
-  for(const name of ['deposit','redeem','_convertToShares','_convertToAssets']){
+  const ownerState='unsupported persistent owner state mapping(address => uint256)';
+  // The first refused effect of each operation: redeem reaches its token transfer first.
+  for(const [name,detail] of [['deposit',ownerState],['redeem','monetary or external account operation transfer'],['_convertToShares',ownerState],['_convertToAssets',ownerState]]){
     f.text='pragma solidity 0.8.34; import "../../perf/fixtures/Defi/ERC4626.sol"; contract Caller is ERC4626 { function scenario(uint x) public { '+name+'(x); } function run() public { scenario(7); } }';fs.writeFileSync(f.source,f.text);
     const r=await record(f,{originalInput:'Solidity/Examples/Benchmark/Defi/ERC4626.lean',originalName:name,originalContract:'ERC4626'}),selected=selection(f,r.row);
-    assert.throws(()=>bindWorkload(selected,r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state'&&/persistent|account identity/.test(e.missing[0].detail));
+    assert.throws(()=>bindWorkload(selected,r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state'&&e.missing[0].detail===detail);
     assert.equal(hash(fs.readFileSync(path.join(f.perf,'fixtures/Defi/ERC4626.sol'))),r.row.baseline.fixtureSha256);
   }
 });
@@ -280,7 +282,7 @@ test('compiler-derived owner-state refusal uses types, inheritance and ambient c
 
 // These tests require the retained family checkpoint and catalog to be composed.
 // A catalog-only checkout must fail, rather than silently skip admission checks.
-const inheritanceHash='b735f87663efb648c4f8ab1f93f1c68217b5d0ba0ed0f61a7f03722e8e6ed200';
+const inheritanceHash='87ac12e17ae66e01e4417f26a8975dfb8a9f04b1a4b7bd5ae70f7aa6425355a8';
 function inheritanceFixture(t){
   const f=fixture(t);fs.rmSync(path.dirname(f.source),{recursive:true});
   fs.cpSync(path.join(repository,'vscode/test/editor-workloads'),path.join(f.root,'vscode/test/editor-workloads'),{recursive:true});

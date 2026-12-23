@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
  "input": "Solidity/Examples/Benchmark/Syntax.lean",
- "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+ "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
  "inputSha256": "82a536b03567dedd51759eee43c8d31031dc6fee23de3882f7c303a3beb9b80c",
- "manifest": "corpus/Root.json",
+ "manifest": "corpus-current/Root.json",
  "pathsRelativeTo": "vscode/test/perf",
  "compiler": "0.8.34+commit.80d5c536.Emscripten.clang",
  "workload": {
   "fixture": "fixtures/Syntax.sol",
-  "sha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a"
+  "sha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b"
  },
  "originalEquivalence": {
   "status": "UNVERIFIABLE",
@@ -43,7 +43,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line34.sol",
-   "fixtureSha256": "1b69afac88d6c226b2202e51d88a7709d4476e4b1efe0db3efc21d6f3a7b91c3",
+   "fixtureSha256": "959b5935c7b29df64e4af3ef9f2a508c813011ae2e2ebeaa573b9a8b75c31440",
    "span": {
     "byteOffset": 384,
     "byteLength": 592,
@@ -83,7 +83,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 384,
     "byteLength": 18,
@@ -112,7 +112,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 405,
     "byteLength": 29,
@@ -141,7 +141,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line34Member36.sol",
-   "fixtureSha256": "4d04969106713bac60b185895eeac712f0553c1c9aaa32a99ddbfb06c2389cb0",
+   "fixtureSha256": "2244e4953289a385f8bdd9cbec77c4df2813f5efbb58b432af3adbd858ba2c01",
    "span": {
     "byteOffset": 384,
     "byteLength": 10,
@@ -181,7 +181,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line34Member37.sol",
-   "fixtureSha256": "c045cb24da1b37b4206f0674cee0e852e94c0f985d81e21b2f794be56cc622cf",
+   "fixtureSha256": "b7bb577b830bbacc0d40384f3c7c330ac1225b4fa3253c3d749f337edcd4b4bc",
    "span": {
     "byteOffset": 384,
     "byteLength": 13,
@@ -221,7 +221,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 437,
     "byteLength": 27,
@@ -250,7 +250,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 467,
     "byteLength": 19,
@@ -279,7 +279,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 489,
     "byteLength": 44,
@@ -308,7 +308,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 536,
     "byteLength": 34,
@@ -337,7 +337,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line34Member42.sol",
-   "fixtureSha256": "7e43b0a1eeeaaa7e74a9fffd01ad0c307db1c684d6069127f4b20cce8bdf03be",
+   "fixtureSha256": "8b04a96ffd1c3734699b3392cd56093bc483e2346b0b7bbedb1bde38f93ff428",
    "span": {
     "byteOffset": 416,
     "byteLength": 71,
@@ -377,7 +377,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line34Member43.sol",
-   "fixtureSha256": "3ce602b82deec5ab9aa229798e627b8d24ecb63c21857fb7a2ab4e19ef5a8771",
+   "fixtureSha256": "358a866cfc0a606767c65be40f8345a44ca6e2ca4c234949cb631864fdeea57c",
    "span": {
     "byteOffset": 473,
     "byteLength": 74,
@@ -417,7 +417,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 573,
     "byteLength": 37,
@@ -446,7 +446,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line34Member45.sol",
-   "fixtureSha256": "81cf8005f2435a7f5fc4b92a6f6c4644a919077f652613d24fc2f95e579e5935",
+   "fixtureSha256": "12bf94f4f743c692c74b348e53b53b9726e629fd46faca2aa66d21b8c1c8ca5e",
    "span": {
     "byteOffset": 764,
     "byteLength": 121,
@@ -486,7 +486,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 613,
     "byteLength": 59,
@@ -514,7 +514,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 706,
     "byteLength": 41,
@@ -542,7 +542,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line60.sol",
-   "fixtureSha256": "09b2cac8d828901e10c2949c7bb7e0b4ea6334779bac7d710a5fc3836ef53b3c",
+   "fixtureSha256": "9579d35cc52562de2d66e174684a258946a45ea9f1211fc0d12e9f44aa2783eb",
    "span": {
     "byteOffset": 468,
     "byteLength": 52,
@@ -589,7 +589,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line65.sol",
-   "fixtureSha256": "b3ebe9746b68f7e24b132a527ac4ccb07b157987efbd1ab333de243653573712",
+   "fixtureSha256": "eae75ea42a64e1237afd18af6bdfceb17930f1927ba43cd2b49fcf3b4ac1f72f",
    "span": {
     "byteOffset": 447,
     "byteLength": 22,
@@ -629,7 +629,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line72.sol",
-   "fixtureSha256": "ddbf03c5106ebb26df3d2bf27ccc3b11c78b917268378d7875328396ec14546e",
+   "fixtureSha256": "c258bf8388cd3c220f867a1c9f39690c76b395d96cf8e6ef07859dcca0aecb2a",
    "span": {
     "byteOffset": 436,
     "byteLength": 18,
@@ -668,7 +668,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 785,
     "byteLength": 53,
@@ -696,7 +696,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 876,
     "byteLength": 26,
@@ -724,7 +724,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 940,
     "byteLength": 105,
@@ -752,7 +752,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 1083,
     "byteLength": 41,
@@ -780,7 +780,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 1162,
     "byteLength": 21,
@@ -808,7 +808,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 1222,
     "byteLength": 34,
@@ -836,7 +836,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line108.sol",
-   "fixtureSha256": "41c94699557310cea6ed94462fcf1e2927224ec878ae3a6a6cd1605e588eeefb",
+   "fixtureSha256": "cf29b4471e6c985e6f63dff378a8405a33db32cf1fd2929d7246e223fe4e576d",
    "span": {
     "byteOffset": 450,
     "byteLength": 22,
@@ -875,7 +875,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line112.sol",
-   "fixtureSha256": "690c82dd9f77af8e34a7e457dfd896117ff31599208fb18e4c9ac5c5e24a5422",
+   "fixtureSha256": "d4550e798e3e7c021d81e197f5bde347c67be901f1879cb67c41c20d24c6bf4a",
    "span": {
     "byteOffset": 450,
     "byteLength": 30,
@@ -914,7 +914,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line116.sol",
-   "fixtureSha256": "160b3ab7ed8b2f49a9fde1aea28137b93deeb99587a4de832785414358b809a9",
+   "fixtureSha256": "ba09d6193e8eeca36a906a1bb596c01cc1b896d83169c637106c87c099258ae8",
    "span": {
     "byteOffset": 432,
     "byteLength": 51,
@@ -954,7 +954,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line121.sol",
-   "fixtureSha256": "3117340e7338be2e85c24433b374c7b08ce3be0de6a300f5144a697a5ec02c84",
+   "fixtureSha256": "4d1189b69ef15185a3c42eda1ccc91b1b9f17ba5b934af9d0cf88f897138dae9",
    "span": {
     "byteOffset": 429,
     "byteLength": 20,
@@ -994,7 +994,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line124.sol",
-   "fixtureSha256": "b93c99ae362fbe1d802e036d9b52b9d3b5c0c32a0cdc8e1b76e45c459348876d",
+   "fixtureSha256": "48beaa16defbe18a53d1d1fa572d59a61f0db83e47f943d1159b6e8b19b99cbf",
    "span": {
     "byteOffset": 429,
     "byteLength": 15,
@@ -1033,7 +1033,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line135.sol",
-   "fixtureSha256": "79754ba2bd6a3bd89a71930ade563445df5bc3451e260a9c7290083516f0ee1d",
+   "fixtureSha256": "2ffd65887412bd347991bfc9762b75ed33e7e8673f1d836728788dac322ba513",
    "span": {
     "byteOffset": 920,
     "byteLength": 14,
@@ -1073,7 +1073,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line138.sol",
-   "fixtureSha256": "f1134f29c7e04f549c699c3aac594bc6823d2183999806cfe4739dfd7227e7bd",
+   "fixtureSha256": "cab92ec3427c46e712204c3bd4941f9eba602413c50069fcd7f1152a2b3f66f7",
    "span": {
     "byteOffset": 416,
     "byteLength": 2,
@@ -1113,7 +1113,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line142.sol",
-   "fixtureSha256": "7c71f8fdb2242cc0902aa26ab5d9c8735059ee2001f486537cd14f6b040fe17c",
+   "fixtureSha256": "f4ccfa7cb86dbafee2536c0c73132494e867e7936620add22c27286fc92338b1",
    "span": {
     "byteOffset": 381,
     "byteLength": 34,
@@ -1152,7 +1152,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line150.sol",
-   "fixtureSha256": "25b8d27d1c7e980d5d24fb29b1e108e49a1024a5e5b9096ada8b142e82c69aa2",
+   "fixtureSha256": "9d31824bfc2fc9ca2b7956b383ff593dc552115c3c5730ae2a6b6cbdf2cd6b2f",
    "span": {
     "byteOffset": 384,
     "byteLength": 112,
@@ -1200,7 +1200,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line155.sol",
-   "fixtureSha256": "c02e49d3e18ebd1fe03672035afe29b8f8e401930984af993a23e63ac8af526c",
+   "fixtureSha256": "c6eabb5dcba44bb8da0eb3d015be5349963f17067bedc5232becef66e5545277",
    "span": {
     "byteOffset": 531,
     "byteLength": 4,
@@ -1247,7 +1247,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line160.sol",
-   "fixtureSha256": "cbbe3599e1ae73d96f2de86ee2d095cf162a553ee807fa7e00da095766394637",
+   "fixtureSha256": "e2b8c96779f6a307e81aeeac4dacfab20c3434da1e235e259a815dfc9d3242a9",
    "span": {
     "byteOffset": 379,
     "byteLength": 83,
@@ -1286,7 +1286,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line167.sol",
-   "fixtureSha256": "4486b1154ff557c8815b57b542f9b0c9ca828b6306c3dd190cf611c21e97332b",
+   "fixtureSha256": "7f8dd52ddd6048311757798f45aa6150dbc99cd1309362cd9e8f4c02b5d210a4",
    "span": {
     "byteOffset": 497,
     "byteLength": 4,
@@ -1325,7 +1325,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line172.sol",
-   "fixtureSha256": "bff20e7b5d98096d571c76961881fa3a03e65f2f30f78c6f8b8f14320b580fda",
+   "fixtureSha256": "a738fb777a732794050f5afdcdb2298727438edbcc9e5314ef1489ca8170a18f",
    "span": {
     "byteOffset": 384,
     "byteLength": 115,
@@ -1364,7 +1364,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line179.sol",
-   "fixtureSha256": "25e6e1b1bed5a8b60b8dc1cf7ad675da6cb58148dbec07853dab1caa36b9ba8c",
+   "fixtureSha256": "296340df2291013b5f58c268dcabf44b8b3fac3be2224324a908516e52101631",
    "span": {
     "byteOffset": 534,
     "byteLength": 14,
@@ -1403,7 +1403,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line186.sol",
-   "fixtureSha256": "df2d55e84e23df72f299a86ee74c84f6c1eb5b205637f9515be1a6e440d8f6fb",
+   "fixtureSha256": "faf5b450f810a4c6b5158e2f9734378e0b89488561b8a2b790c08f986956d31c",
    "span": {
     "byteOffset": 383,
     "byteLength": 138,
@@ -1450,7 +1450,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line193.sol",
-   "fixtureSha256": "549f318ad4f6bde1711b0e9d41ed15d1bcef81f6a437e74b5f1a74037e67c515",
+   "fixtureSha256": "5eb37441c18126e62755692c789b90bf6768fc3f173af795f3bd88bb6443ee1a",
    "span": {
     "byteOffset": 556,
     "byteLength": 26,
@@ -1498,7 +1498,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line196.sol",
-   "fixtureSha256": "b6a511def2654b5335c9e5905b1feea6bb47e96d43f8d8b4e9c03a1ed9abed31",
+   "fixtureSha256": "87bc95113c3abc9f6f3f530dd074e30d5249198d483cc473ac869ac8d4e0ec32",
    "span": {
     "byteOffset": 556,
     "byteLength": 20,
@@ -1553,7 +1553,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 1286,
     "byteLength": 294,
@@ -1581,7 +1581,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line223.sol",
-   "fixtureSha256": "374d1113933f6f5717e37e0b8d9470901885f02cd4dd819a7cd346e76f84770e",
+   "fixtureSha256": "3419920fd80b6f31b17caba461f781c1384fbc89fa08b639b73cb6e43d993f5d",
    "span": {
     "byteOffset": 711,
     "byteLength": 15,
@@ -1620,7 +1620,7 @@
    },
    "coverage": "fixture-span",
    "fixture": "fixtures/Syntax.sol",
-   "fixtureSha256": "89e5634469e05595b3dced5f1434fbf4938ab163b74d7eb143115c7b9d0ffd1a",
+   "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b",
    "span": {
     "byteOffset": 1607,
     "byteLength": 19,
@@ -1648,7 +1648,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line228.sol",
-   "fixtureSha256": "cd13a8d6ba47e314443c2758b3c8408baaf768c68fb98ba2768318ae9dad24dd",
+   "fixtureSha256": "d5b8cb0b8461e19ad2bc13f1fe75bc447deba4eb4dcf39ec828a43fd4f94a084",
    "span": {
     "byteOffset": 437,
     "byteLength": 14,
@@ -1687,7 +1687,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line231.sol",
-   "fixtureSha256": "5707cd9f1a61156bba34a9c8b7dad2ca8f628cda83198b952ef976b2839882c9",
+   "fixtureSha256": "03b1b0e28d985d9a65b705b85f620b179b3d427166507a88c062e4b3a2b96cd7",
    "span": {
     "byteOffset": 383,
     "byteLength": 64,
@@ -1727,7 +1727,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line234.sol",
-   "fixtureSha256": "307173f8c1cd6e160d53ece49e4480bb93978079cbd5a434fa6d25b94d885083",
+   "fixtureSha256": "cdd6608ef24ac6ff90e35d18fd6151394e9b87c8b190e77fed313958ed7eb4f3",
    "span": {
     "byteOffset": 482,
     "byteLength": 4,
@@ -1767,7 +1767,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line237.sol",
-   "fixtureSha256": "ae026ace35355309bd849db29f1270b7c0e40ca540efef0526928003e63a2288",
+   "fixtureSha256": "b0cfdd944bea8ebc93c27e320cdad770e0cec8998d0717583902ea02d53b0099",
    "span": {
     "byteOffset": 482,
     "byteLength": 30,
@@ -1807,7 +1807,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line240.sol",
-   "fixtureSha256": "a344eca269759fe9029a8bdb20687862dc57ea3813820ac90c32a45d3bfd460c",
+   "fixtureSha256": "1a439bfdede8b2809c7c79f9de72c74e9f7268426da37530dd0dc3f41e339d63",
    "span": {
     "byteOffset": 482,
     "byteLength": 33,
@@ -1847,7 +1847,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line244.sol",
-   "fixtureSha256": "e53da2336de479f4e2234822ae83fc2a74b3fdc368e84ab19b76ec05a1d61734",
+   "fixtureSha256": "693eb576564dcf4f77a14f342ba6aceea9857ba0a0ba0f68875aa53d0ee74226",
    "span": {
     "byteOffset": 381,
     "byteLength": 57,
@@ -1887,7 +1887,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line248.sol",
-   "fixtureSha256": "9be3b4f55857d4529d7c3bbf5842a48954626b25797a50f297e9196b795d5cc6",
+   "fixtureSha256": "e61f9a45d916ec4f6af620c31a2c3ce4fee851a3d4e67b7817dc9433dda881a8",
    "span": {
     "byteOffset": 381,
     "byteLength": 49,
@@ -1927,7 +1927,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line252.sol",
-   "fixtureSha256": "51a57c5adc7f002b5690083fa9b449abf518a450a82d2ca93146e5cd853c36b8",
+   "fixtureSha256": "a55fe8641a28902a4667540538d8f72aadf177ef17351a5f7b8beb3eb4c52bc6",
    "span": {
     "byteOffset": 381,
     "byteLength": 41,
@@ -1966,7 +1966,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line256.sol",
-   "fixtureSha256": "fbfe0f47b27a3910ef9bc5db4d047ffc94c07626abbc17719c85bcafa9f08028",
+   "fixtureSha256": "7c3b2d38e8338de496147d7a14d6a748be0ab77a5f63e2b94eb0e58bae2b3652",
    "span": {
     "byteOffset": 381,
     "byteLength": 18,
@@ -2006,7 +2006,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line259.sol",
-   "fixtureSha256": "8b3a6662157d3d9ba3c757075662ebb0e489465e8d80425fb4f3ee7bc6e9a67a",
+   "fixtureSha256": "30fd057878a75f279f171467d236d883460fba9d2516462c0e944f219d01f5a0",
    "span": {
     "byteOffset": 434,
     "byteLength": 14,
@@ -2046,7 +2046,7 @@
    },
    "coverage": "refusal-fixture",
    "refusalFixture": "fixtures/Syntax/Line266.sol",
-   "fixtureSha256": "71736c825d5bd67bebbb49b28c14b788fdba3f75e11b5b0c32fe547f0f9ff888",
+   "fixtureSha256": "2aa654a2b6e897daa70b99c25301cdba2c056c6db227fa199dc16e66f05ee4c5",
    "span": {
     "byteOffset": 381,
     "byteLength": 12,
@@ -2074,7 +2074,7 @@
     "construct": "L34.45",
     "refusalFixture": "fixtures/Syntax/Line34Member45.sol",
     "path": "fixtures/Syntax/Line34Member45Evidence.sol",
-    "sha256": "41dee033171974085b287959b0abcc72cfe83604ec13efb73e0a7e3d9759d2ce",
+    "sha256": "4abe1044378d1b626bb62e36012a2683d60632e36e151d61ad3ae0e9794d76ac",
     "edits": [
      {
       "byteOffset": 619,
@@ -2106,7 +2106,7 @@
     "construct": "L108",
     "refusalFixture": "fixtures/Syntax/Line108.sol",
     "path": "fixtures/Syntax/Line108Evidence.sol",
-    "sha256": "00b7d251786e4101ab6d4db0a7200c6ee230ca97700ebeba79bbe18b2e76508c",
+    "sha256": "0c713b2392b4866bdc40fc11be35d33a6ae75061caa5796de391b0c02b2817ad",
     "edits": [
      {
       "byteOffset": 405,
@@ -2123,7 +2123,7 @@
     "construct": "L112",
     "refusalFixture": "fixtures/Syntax/Line112.sol",
     "path": "fixtures/Syntax/Line112Evidence.sol",
-    "sha256": "91550dfa23f5e6921d1d189a0c222db47078aeb87d23343ea7eb7c0ef72423df",
+    "sha256": "0afa5faf01b8841812a2d376870c90d6a775b83dec38af7811d32342609a3d52",
     "edits": [
      {
       "byteOffset": 405,
@@ -2140,7 +2140,7 @@
     "construct": "L116",
     "refusalFixture": "fixtures/Syntax/Line116.sol",
     "path": "fixtures/Syntax/Line116Evidence.sol",
-    "sha256": "7aba5add24b164a43c5949d0a83cbaec965ce6600dd2bac2fe1052c1b852e7b5",
+    "sha256": "648858efc05b31bf430ab0e3f296764b9d59012c07b4e5b56569043793a4d024",
     "edits": [
      {
       "byteOffset": 384,
@@ -2157,7 +2157,7 @@
     "construct": "L121",
     "refusalFixture": "fixtures/Syntax/Line121.sol",
     "path": "fixtures/Syntax/Line121Evidence.sol",
-    "sha256": "3aa59387888793fd529946d9ccb922b42a96d75ba0ce9a469e56ad85d498c2cd",
+    "sha256": "426da2a35245221a2eeb85dfd007abde61216d14bc924e23a3c5a5849e9ef66f",
     "edits": [
      {
       "byteOffset": 384,
@@ -2183,7 +2183,7 @@
     "construct": "L124",
     "refusalFixture": "fixtures/Syntax/Line124.sol",
     "path": "fixtures/Syntax/Line124Evidence.sol",
-    "sha256": "fb525008da67e8d30b788185a66cdd4c7d45396478c8d37dfc17efd2dfbb46d0",
+    "sha256": "9b0f5ec7da4b7783d207eb38df9adbe48c6d30ffb6427543d262e0f5993836ac",
     "edits": [
      {
       "byteOffset": 384,
@@ -2209,7 +2209,7 @@
     "construct": "L135",
     "refusalFixture": "fixtures/Syntax/Line135.sol",
     "path": "fixtures/Syntax/Line135Evidence.sol",
-    "sha256": "c4eba7ef72bf4d1aa1e4db8856a470dd19008a08a61f7a942af89453c43b9995",
+    "sha256": "fc277ae46eb19162e624c30eda318e099c23c30f4ffe7c288f0c517108760dd7",
     "edits": [
      {
       "byteOffset": 592,
@@ -2244,7 +2244,7 @@
     "construct": "L155",
     "refusalFixture": "fixtures/Syntax/Line155.sol",
     "path": "fixtures/Syntax/Line155Evidence.sol",
-    "sha256": "2c5aced59986e4c0adfcbb844b386b2b81c487dafa8006b7e1195f54ea04ec68",
+    "sha256": "9165cecf633158f85e9c91d3212390064b07c792de9e4e5e395f763cf675012f",
     "edits": [
      {
       "byteOffset": 471,
@@ -2267,7 +2267,7 @@
     "construct": "L167",
     "refusalFixture": "fixtures/Syntax/Line167.sol",
     "path": "fixtures/Syntax/Line167Evidence.sol",
-    "sha256": "6931f09f1b4410bbdc867df25ec502573b3aacd86debb77b1646a89603ff790e",
+    "sha256": "a533684aadcfd66724a1b17b204ff4d96f9b9b81b0774d1fa8ef75a730da9ad1",
     "edits": [
      {
       "byteOffset": 448,
@@ -2284,7 +2284,7 @@
     "construct": "L179",
     "refusalFixture": "fixtures/Syntax/Line179.sol",
     "path": "fixtures/Syntax/Line179Evidence.sol",
-    "sha256": "677aabb468b9654b20fabf6f9258c0b570fad657c6957909e56d071eb909e75a",
+    "sha256": "82748183f394dd3e41678e1d64b41853b9513dd89e1abad575d3954f811bd32f",
     "edits": [
      {
       "byteOffset": 441,
@@ -2301,7 +2301,7 @@
     "construct": "L193",
     "refusalFixture": "fixtures/Syntax/Line193.sol",
     "path": "fixtures/Syntax/Line193Evidence.sol",
-    "sha256": "b438c3d48b4a508088596819dab0eca94db250e7686d7a1d6ece7c39faeae2c3",
+    "sha256": "3f096c3e1d8a223435aaee7b8cc23c5a2fde555993019e3ea54f8cff9e85a792",
     "edits": [
      {
       "byteOffset": 427,
@@ -2324,7 +2324,7 @@
     "construct": "L234",
     "refusalFixture": "fixtures/Syntax/Line234.sol",
     "path": "fixtures/Syntax/Line234Evidence.sol",
-    "sha256": "0dffbec53bfac3f2ada14f398be536d59b01a031e5d9c720e7e46368093f7dd2",
+    "sha256": "f9b917a4c18bb321708268bb6d8b4f0a2137beb7279150cb4b96cb7b968e1a8e",
     "edits": [
      {
       "byteOffset": 428,
@@ -2347,7 +2347,7 @@
     "construct": "L237",
     "refusalFixture": "fixtures/Syntax/Line237.sol",
     "path": "fixtures/Syntax/Line237Evidence.sol",
-    "sha256": "75406bc96fd7d2a09df21d805cf5371f7f62096daaba4f986d585929199ba0a3",
+    "sha256": "2602863ef1cfffb01a5b8e59bbf5c72d37af34d8e7d3bfc2cbd947be010702b6",
     "edits": [
      {
       "byteOffset": 431,
@@ -2373,7 +2373,7 @@
     "construct": "L240",
     "refusalFixture": "fixtures/Syntax/Line240.sol",
     "path": "fixtures/Syntax/Line240Evidence.sol",
-    "sha256": "a9061ddf6b8b3960a37bab7b5d592513b91475cae24776a6abacc677696283da",
+    "sha256": "dead5526ca9c4e880c17d8b199c74fe8d087401da7accb96bb3e001e7e5156c7",
     "edits": [
      {
       "byteOffset": 431,
