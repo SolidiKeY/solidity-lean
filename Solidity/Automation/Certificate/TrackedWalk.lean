@@ -5,18 +5,18 @@ import Solidity.Calculus.ProveChunked
 # Certifying a long walk, segment by segment
 
 `#certify_walk name (steps := n) (segments := s) : goal` runs the strategy in
-compiled code, which writes the certificate down (`propose`), and has the
+compiled code, which writes the certificate down (`Propose.walk`), and has the
 kernel check it `n` entries at a time (`Certificate.segment`).  Between two
 segments stands one tracked sequent, a definition `name.s‹i›` whose context
-is the previous one's definition and what the segment added to it
-(`name.H‹i›`), so a segment's statement holds the segment alone.  It exports
-`name : ‹the sequents left› → goal`; with `s` segments run and the walk not
-over, the sequent left is the abbreviation `nameGoal`, which a later module
-goes on from.
+is the previous one's and what the segment added to it (`name.H‹i›`), so a
+segment's statement holds the segment alone.  The goal is `⊢ φ`, or what an
+earlier command left.  Where the walk ends within `s` segments the theorem is
+`name : goal`; else it is `name : nameGoal → goal`, `nameGoal` the one sequent
+left, which a later module goes on from.
 
-Nothing here is trusted: `propose` only suggests, and a certificate the
-kernel does not accept, a walk with no rule and one left open in more than
-one sequent are errors.
+Nothing here is trusted: compiled code only suggests.  A certificate the
+kernel does not accept, a walk no rule or closer goes on with, and one left
+open in more than one sequent are errors.
 -/
 
 namespace Solidity.Automation.Certificate
@@ -41,23 +41,24 @@ partial def walk (R : RuleSet) {Γ : Ctx} (H : Hyps C [] Γ) (ρ : Track C Γ) (
   set (b - 1)
   let one (r : RuleName) (x : StateM Nat (List TEntry)) : StateM Nat (List TEntry) :=
     return .rule r :: (← x)
-  let leaf (_ : Unit) : List TEntry := if Witness.scoped.decide H φ then [.leaf .scoped] else [.stop]
+  let leaf (_ : Unit) : List TEntry :=
+    if ρ.lands && ρ.closedAt φ then [.here] else if Witness.scoped.decide H φ then [.leaf .scoped] else [.stop]
   match φ with
   | .tt => return if H.boxOnly then [.rule .closeTrue] else leaf ()
   | .and ψ χ =>
     if φ.modalFree then return leaf ()
     return .rule .andIntro :: (← walk R H ρ k ψ) ++ (← walk R H ρ k χ)
   | .imp a ψ => one .intro <| walk R (H.pre a) (ρ.pre a) (max k a.maxIdx) ψ
-  | .upd m U ψ => one .updIntro <| walk R (H.upd m U) (ρ.upd U) (max k U.maxIdx) ψ
+  | .upd m U ψ => one .updIntro <| walk R (H.upd m U) (ρ.upd m U) (max k U.maxIdx) ψ
   | .all x p ψ => one .allIntro <| walk R (H.all x p) (ρ.all p) (max k x.idx) ψ
   | .bind m x t ψ => one .bindIntro <| walk R (H.bind m x t) (ρ.bind t) (max k x.idx) ψ
   | .modal m .nil κ ψ => one .empty <| walk R H ρ k (κ.exit m ψ)
   | .modal m (.cons s ω) κ ψ =>
     match s.stepIn R (freshK k (.modal m (.cons s ω) κ ψ)) m with
     | some (.update U) =>
-      one .update <| walk R (H.upd m U) (ρ.upd U) (max k U.maxIdx) (.modalK m ω κ ψ)
+      one .update <| walk R (H.upd m U) (ρ.upd m U) (max k U.maxIdx) (.modalK m ω κ ψ)
     | some (.updates U V) =>
-      one .updates <| walk R ((H.upd m U).upd m V) ((ρ.upd U).upd V)
+      one .updates <| walk R ((H.upd m U).upd m V) ((ρ.upd m U).upd m V)
         (max (max k U.maxIdx) V.maxIdx) (.modalK m ω κ ψ)
     | some (.unfold P e) =>
       one .unfold <| walk R H ρ k (.modal m P (.pop .capture e (.seq ω κ)) ψ)
@@ -108,17 +109,18 @@ def qNetW : NetW C → QM Expr
 /-- The tracked state, quoted. -/
 def qTrack (Γ : Ctx) (ρ : Track C Γ) : QM Expr := do
   let c ← Quote.contract
-  let ty := Lean.mkApp2 (Lean.mkConst ``SymS) c (← Quote.qCtx Γ)
+  let ty := Lean.mkApp2 (Lean.mkConst ``Tracked) c (← Quote.qCtx Γ)
   match ρ with
   | none => return Lean.mkApp (Lean.mkConst ``Option.none [0]) ty
-  | some ρ =>
+  | some ⟨ρ, l⟩ =>
     let nty := Lean.mkApp (Lean.mkConst ``NetW) c
     let mut net := Lean.mkApp (Lean.mkConst ``List.nil [0]) nty
     for w in ρ.netW.reverse do
       net := Lean.mkApp3 (Lean.mkConst ``List.cons [0]) nty (← qNetW w) net
-    return Lean.mkApp2 (Lean.mkConst ``Option.some [0]) ty <| mkAppN (Lean.mkConst ``SymS.mk)
-      #[c, ← Quote.qCtx Γ, ← qLoc Γ ρ.loc, ← ρ.stor.quote, ← ρ.mem.quote, ← ρ.bal.quote,
-        toExpr ρ.next, net]
+    return Lean.mkApp2 (Lean.mkConst ``Option.some [0]) ty <|
+      Lean.mkApp4 (Lean.mkConst ``Tracked.mk) c (← Quote.qCtx Γ) (mkAppN (Lean.mkConst ``SymS.mk)
+        #[c, ← Quote.qCtx Γ, ← qLoc Γ ρ.loc, ← ρ.stor.quote, ← ρ.mem.quote, ← ρ.bal.quote,
+          toExpr ρ.next, net]) (toExpr l)
 
 end TSeq
 
@@ -189,7 +191,7 @@ def certify (pre : Lean.Name) (C R start : Expr) (steps max : Nat) :
   let sName (i : Nat) := pre ++ Lean.Name.mkSimple s!"s{i}"
   let seqTy := mkApp (mkConst ``TSeq) C
   let define (n : Lean.Name) (type value : Expr) : MetaM Unit := withOptions (Elab.async.set · false) <|
-    addAndCompile <| .defnDecl
+    withCurrHeartbeats <| addAndCompile <| .defnDecl
       { name := n, levelParams := [], type, value, hints := .abbrev, safety := .safe }
   let ctx (e : Expr) := mkApp3 (mkConst ``Hyps) C (mkApp (mkConst ``List.nil [0]) (mkConst ``LTy)) e
   define (sName 0) seqTy start
@@ -202,7 +204,7 @@ def certify (pre : Lean.Name) (C R start : Expr) (steps max : Nat) :
   let nameFn := mkApp (mkConst ``contextName) (toExpr pre)
   let run := mkAppN (mkConst ``segments) #[C, R, quoteConstName cn, nameFn, toExpr steps, toExpr max,
     toExpr 1, todo, mkApp (mkConst ``List.nil [0]) (mkConst ``Seg)]
-  match ← unsafe evalExpr (Except String (List Seg × List Nat)) resTy run with
+  match ← withCurrHeartbeats <| unsafe evalExpr (Except String (List Seg × List Nat)) resTy run with
   | .error e => throwError "certify: {e}"
   | .ok (segs, left) =>
     let listTy := mkApp (mkConst ``List [0]) seqTy
@@ -232,5 +234,50 @@ def certify (pre : Lean.Name) (C R start : Expr) (steps max : Nat) :
         proofs := proofs.insert seg.src
           (mkAppN (mkConst ``TSeq.Goal.of_segment) #[C, R, mkConst (sName seg.src), seg.cert, ls, h, hl])
       return proofs[0]!)
+
+/-- The tracked sequent the goal `ty` asks for, and the proof of `ty` from its
+goal: the sequent of `⊢ φ`, or the one of a `TSeq.Goal`. -/
+def startOf (ty : Expr) : MetaM (Expr × Expr × Expr × (Expr → MetaM Expr)) := do
+  let ty ← whnfR ty
+  if let some (C, R, s) := ty.app3? ``TSeq.Goal then return (C, R, s, pure)
+  let_expr Proves C R Γ₀ Γ H φ := ty | throwError "#certify_walk: expected `⊢ φ` or a goal an \
+    earlier walk left, found{indentExpr ty}"
+  let nil := mkApp (mkConst ``List.nil [0]) (mkConst ``LTy)
+  unless (← whnfR Γ₀).isAppOf ``List.nil && (← whnfR Γ).isAppOf ``List.nil &&
+      (← whnfR H).isAppOf ``Hyps.nil do
+    throwError "#certify_walk: expected a goal with no context"
+  let φ ← Symex.evaluable φ
+  let start := mkAppN (mkConst ``TSeq.mk) #[C, nil, mkApp2 (mkConst ``Hyps.nil) C nil,
+    mkApp (mkConst ``Track.init) C, toExpr 0, φ]
+  return (C, R, start, fun h => return mkAppN (mkConst ``TSeq.Goal.start) #[C, R, φ, h])
+
+/-- Certify at most `segments` segments of `steps` rule applications of a
+walk; see the module's header. -/
+elab "#certify_walk " name:ident " (" &"steps" " := " steps:num ")" " (" &"segments" " := " max:num
+    ")" " : " goal:term : command =>
+  Command.liftTermElabM <| withTheReader Core.Context (fun c => { c with
+      maxRecDepth := Seq.chunkRecDepth
+      options := maxRecDepth.set c.options Seq.chunkRecDepth }) do
+    let ty ← Term.withoutErrToSorry <| Term.elabType goal
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let ty ← instantiateMVars ty
+    let (C, R, start, close) ← startOf ty
+    let pre := (← getCurrNamespace) ++ name.getId
+    let (left, build) ← certify pre C R start steps.getNat max.getNat
+    let (type, value) ← match left with
+      | [] => pure (ty, ← close (build []))
+      | [s] =>
+        let goalName := pre.appendAfter "Goal"
+        addDecl <| .defnDecl
+          { name := goalName, levelParams := [], type := mkSort .zero
+            value := mkApp3 (mkConst ``TSeq.Goal) C R s, hints := .abbrev, safety := .safe }
+        setReducibleAttribute goalName
+        let hyp := mkConst goalName
+        pure (mkForall `rest .default hyp ty,
+          mkLambda `rest .default hyp (← close (build [mkBVar 0])))
+      | _ => throwError "#certify_walk: {left.length} sequents are left open, expected one"
+    if value.hasSorry || value.hasMVar || type.hasMVar then throwError "#certify_walk: incomplete"
+    withCurrHeartbeats <| addDecl <| .thmDecl { name := pre, levelParams := [], type, value }
+    addDeclarationRangesFromSyntax pre (← getRef) name
 
 end Solidity.Automation.Certificate

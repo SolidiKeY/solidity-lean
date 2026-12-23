@@ -1,4 +1,5 @@
 import Solidity.Automation.Certificate.Basic
+import Solidity.Automation.Certificate.TrackedLand
 import Solidity.Automation.Certificate.TrackedRead
 
 /-!
@@ -43,14 +44,26 @@ inductive TEntry where
   | live (thn : Bool)
   /-- A `check` whose condition is closed at the tracked state. -/
   | holds
+  /-- A goal closed at the tracked state, every diamond update behind it
+  known to land. -/
+  | here
   /-- A goal closed by a decider over its whole sequent. -/
   | leaf (w : Witness)
   /-- The sequent is left as a goal. -/
   | stop
   deriving DecidableEq, Repr
 
+/-- The state a context leaves, and whether every diamond update of the
+context is known to land (`updLands`). -/
+structure Tracked (C : Contract) (Γ : Ctx) where
+  sym : SymS C Γ
+  lands : Bool
+
 /-- The state tracked past a context, or that it is lost. -/
-abbrev Track (C : Contract) (Γ : Ctx) := Option (SymS C Γ)
+abbrev Track (C : Contract) (Γ : Ctx) := Option (Tracked C Γ)
+
+/-- The outer state, before any context. -/
+def Track.init : Track C [] := some ⟨.init, true⟩
 
 /-- A sequent of the outer scope with its tracked state and the largest
 index its context binds. -/
@@ -103,54 +116,69 @@ theorem stateM_eq {Γ Δ : Ctx} (ρ₀ : SymS C Γ) (U : Upd C Γ Δ) :
     cases U.toLSM ρ₀ <;> simp only [Option.map_none, Option.map_some, Option.bind_none,
       Option.bind_some, Option.map_map] <;> rfl
 
-/-- `upd`'s compiled twin. -/
-def updM {Γ Δ : Ctx} (ρ : Track C Γ) (U : Upd C Γ Δ) : Track C Δ :=
-  match ρ with
-  | some ρ => match readUpd ρ U with
-    | some ρ' => some ρ'
-    | none => stateM ρ U
-  | none => none
+/-- `sym`'s compiled twin. -/
+def symM {Γ Δ : Ctx} (ρ : SymS C Γ) (U : Upd C Γ Δ) : Option (SymS C Δ) :=
+  match readUpd ρ U with
+  | some ρ' => some ρ'
+  | none => stateM ρ U
 
-/-- Past an update: the update pushed in, a read of the memory bound without
-the guards of the writes it walks past (`readUpd`). -/
-@[implemented_by updM]
-def upd {Γ Δ : Ctx} (ρ : Track C Γ) (U : Upd C Γ Δ) : Track C Δ :=
-  match ρ with
-  | some ρ => match readUpd ρ U with
-    | some ρ' => some ρ'
-    | none => match U.toLS ρ with
-      | some (ρ', _) => some ρ'
-      | none => none
-  | none => none
+/-- The state past an update: the update pushed in, a read of the memory
+bound without the guards of the writes it walks past (`readUpd`). -/
+@[implemented_by symM]
+def sym {Γ Δ : Ctx} (ρ : SymS C Γ) (U : Upd C Γ Δ) : Option (SymS C Δ) :=
+  match readUpd ρ U with
+  | some ρ' => some ρ'
+  | none => match U.toLS ρ with
+    | some (ρ', _) => some ρ'
+    | none => none
 
-theorem upd_eq_updM {Γ Δ : Ctx} (ρ : Track C Γ) (U : Upd C Γ Δ) : ρ.upd U = ρ.updM U := by
-  cases ρ with
-  | none => rfl
-  | some ρ =>
-    unfold upd updM
-    simp only [stateM_eq]
-    split
-    · rfl
-    · cases U.toLS ρ <;> rfl
+theorem sym_eq_symM {Γ Δ : Ctx} (ρ : SymS C Γ) (U : Upd C Γ Δ) : sym ρ U = symM ρ U := by
+  unfold sym symM
+  split
+  · rfl
+  · rw [stateM_eq]
+    cases U.toLS ρ <;> rfl
+
+/-- Whether an update lands: under a box it owes nothing. -/
+def updOk {Γ Δ : Ctx} (ρ : SymS C Γ) (m : Modality) (U : Upd C Γ Δ) : Bool :=
+  match m with
+  | .box => true
+  | .diamond => updLands ρ U
+
+/-- Past an update.  Whether it lands is settled here, so that nothing later
+reads the state before it. -/
+def upd {Γ Δ : Ctx} (ρ : Track C Γ) (m : Modality) (U : Upd C Γ Δ) : Track C Δ :=
+  match ρ with
+  | some ⟨ρ, l⟩ => match sym ρ U with
+    | some ρ' => cond (l && updOk ρ m U) (some ⟨ρ', true⟩) (some ⟨ρ', false⟩)
+    | none => none
+  | none => none
 
 /-- Past a quantifier. -/
 def all {Γ : Ctx} (p : PrimTy) (ρ : Track C Γ) : Track C (.val p :: Γ) :=
   match ρ with
-  | some ρ => some (ρ.pushQ p)
+  | some ρ => some ⟨ρ.sym.pushQ p, ρ.lands⟩
   | none => none
 
 /-- Past a hidden binder. -/
 def bind {Γ : Ctx} (t : LTy) (ρ : Track C Γ) : Track C (t :: Γ) :=
   match ρ with
-  | some ρ => some (ρ.pushB t)
+  | some ρ => some ⟨ρ.sym.pushB t, ρ.lands⟩
   | none => none
 
-/-- **A local leaf**: `φ` read in the tracked state and closed there. -/
+/-- `φ` read in the tracked state and closed there: a condition's leaf,
+beside a goal that is derived. -/
 def closedAt {Γ : Ctx} (ρ : Track C Γ) (φ : Fml C Γ) : Bool :=
   match ρ with
-  | some ρ => φ.modalFree && match φ.toLS true ρ with
+  | some ρ => φ.modalFree && match φ.toLS true ρ.sym with
     | some l => l.decideLift
     | none => false
+  | none => false
+
+/-- Whether every update of the context is known to land. -/
+def lands {Γ : Ctx} (ρ : Track C Γ) : Bool :=
+  match ρ with
+  | some ρ => ρ.lands
   | none => false
 
 end Track
@@ -175,9 +203,9 @@ def tpremise (r : {Γ : Ctx} → Hyps C [] Γ → Track C Γ → Nat → Fml C �
     (cs : List TEntry) : TRes C :=
   Premise.casesOn (motive := fun Γ' _ => Prog C Γ' Γ₁ → TRes C) p
     (fun U ω => cond (st == .rule .update)
-      (r (H.upd m U) (ρ.upd U) (max k U.maxIdx) (.modalK m ω κ φ) cs) none)
+      (r (H.upd m U) (ρ.upd m U) (max k U.maxIdx) (.modalK m ω κ φ) cs) none)
     (fun U V ω => cond (st == .rule .updates)
-      (r ((H.upd m U).upd m V) ((ρ.upd U).upd V) (max (max k U.maxIdx) V.maxIdx)
+      (r ((H.upd m U).upd m V) ((ρ.upd m U).upd m V) (max (max k U.maxIdx) V.maxIdx)
         (.modalK m ω κ φ) cs) none)
     (fun P e ω => cond (st == .rule .unfold)
       (r H ρ k (.modal m P (.pop .capture e (.seq ω κ)) φ) cs) none)
@@ -213,6 +241,7 @@ def twalk (R : RuleSet) : Nat → {Γ : Ctx} → Hyps C [] Γ → Track C Γ →
     | [] => none
     | st :: cs => match st with
       | .stop => some ([⟨_, H, ρ, k, φ⟩], cs)
+      | .here => cond (ρ.lands && ρ.closedAt φ) (some ([], cs)) none
       | .leaf w => cond (w.decide H φ) (some ([], cs)) none
       | st =>
         Fml.casesOn (motive := fun Γ _ => Hyps C [] Γ → Track C Γ → TRes C) φ
@@ -223,7 +252,7 @@ def twalk (R : RuleSet) : Nat → {Γ : Ctx} → Hyps C [] Γ → Track C Γ →
           (imp := fun a ψ H ρ => cond (st == .rule .intro)
             (twalk R n (H.pre a) (ρ.pre a) (max k a.maxIdx) ψ cs) none)
           (upd := fun m U ψ H ρ => cond (st == .rule .updIntro)
-            (twalk R n (H.upd m U) (ρ.upd U) (max k U.maxIdx) ψ cs) none)
+            (twalk R n (H.upd m U) (ρ.upd m U) (max k U.maxIdx) ψ cs) none)
           (modal := fun m P κ ψ H ρ =>
             Prog.casesOn (motive_2 := fun Γ Γ₁ _ => Frames C Γ₁ _ → Hyps C [] Γ → Track C Γ →
                 TRes C) P

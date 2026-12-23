@@ -26,10 +26,17 @@ structure Follows {Γ : Ctx} (H : Hyps C [] Γ) (ρ : SymS C Γ) : Prop where
     (∀ (τ : State C Γ) (ν : AEnv), Agrees σ ν ρ τ → ρ.Fresh → holds τ φ → holds τ ψ) →
       holds σ (H.wrap φ) → holds σ (H.wrap ψ)
 
+/-- Behind the context `H`, what holds at every state `ρ` stands for holds:
+every diamond update of `H` lands. -/
+def Lands {Γ : Ctx} (H : Hyps C [] Γ) (ρ : SymS C Γ) : Prop :=
+  ∀ (σ : State C []) (φ : Fml C Γ),
+    (∀ (τ : State C Γ) (ν : AEnv), Agrees σ ν ρ τ → ρ.Fresh → holds τ φ) → holds σ (H.wrap φ)
+
 /-- What a walk's carried data says of its context. -/
 structure Tracks {Γ : Ctx} (H : Hyps C [] Γ) (ρ : Track C Γ) (k : Nat) : Prop where
   idx : k = H.maxIdxH
-  state : ∀ ρ', ρ = some ρ' → Follows H ρ'
+  state : ∀ ρ', ρ = some ρ' → Follows H ρ'.sym
+  land : ∀ ρ', ρ = some ρ' → ρ'.lands = true → Lands H ρ'.sym
 
 namespace Follows
 
@@ -83,50 +90,127 @@ theorem bind (h : Follows H ρ) (m : Modality) (x : Var) (t : LTy) :
 
 end Follows
 
+namespace Lands
+
+variable {Γ : Ctx} {H : Hyps C [] Γ} {ρ : SymS C Γ}
+
+theorem nil : Lands (.nil : Hyps C [] []) SymS.init :=
+  fun σ _ h => h σ AEnv.dflt (Agrees.init σ _) SymS.Fresh.init
+
+theorem pre (h : Lands H ρ) (a : Fml C Γ) : Lands (H.pre a) ρ :=
+  fun σ φ hi => h σ (.imp a φ) fun τ ν hA hF _ => hi τ ν hA hF
+
+theorem weaken (h : Lands H ρ) {ρ' : SymS C Γ}
+    (hi : ∀ (σ : State C []) (ν : AEnv) (τ : State C Γ), Agrees σ ν ρ τ → ρ.Fresh →
+      Agrees σ ν ρ' τ ∧ ρ'.Fresh) : Lands H ρ' :=
+  fun σ φ hp => h σ φ fun τ ν hA hF => hp τ ν (hi σ ν τ hA hF).1 (hi σ ν τ hA hF).2
+
+theorem upd (h : Lands H ρ) {Δ : Ctx} {m : Modality} {U : Upd C Γ Δ}
+    (hm : Track.updOk ρ m U = true) {ρ' : SymS C Δ}
+    {g : LTm C (.val .bool)} (hU : U.toLS ρ = some (ρ', g)) : Lands (H.upd m U) ρ' := by
+  refine fun σ φ hi => h σ (.upd m U φ) fun τ ν hA hF => ?_
+  obtain ⟨-, hag, hF', -⟩ := Upd.toLS_sound hA hF U hU
+  refine (Upd.afterT_applyV m τ U (holds · φ)).2 ?_
+  cases hq : U.applyV τ with
+  | none =>
+    cases m with
+    | box => exact .inl trivial
+    | diamond =>
+      have := updLands_sound hA hF hm hU
+      rw [hq] at this; cases this
+  | some q =>
+    intro σ' hσ hl
+    have hA' : Agrees σ ν ρ' σ' := by
+      have hl' : σ'.locV = q.2 := funext fun _ => funext fun i => hl i
+      show AgreesV σ ν ρ' σ'.glob σ'.locV
+      rw [hσ, hl']
+      exact hag q hq
+    exact hi σ' ν hA' hF'
+
+theorem all (h : Lands H ρ) (x : Var) (p : PrimTy) : Lands (H.all x p) (ρ.pushQ p) :=
+  fun σ φ hi => h σ (.all x p φ) fun _ _ hA hF v => hi _ _ (hA.pushQ hF p v) (hF.pushQ p)
+
+theorem bind (h : Lands H ρ) (m : Modality) (x : Var) (t : LTy) :
+    Lands (H.bind m x t) (ρ.pushB t) := by
+  refine fun σ φ hi => h σ (.bind m x t φ) fun τ ν hA hF v => ?_
+  cases t with
+  | val p => exact hi _ _ (hA.pushQ hF p v) (hF.pushQ p)
+  | _ => exact hi _ _ (hA.push v) (hF.push _)
+
+end Lands
+
 namespace Tracks
 
 variable {Γ : Ctx} {H : Hyps C [] Γ} {ρ : Track C Γ} {k : Nat}
 
-theorem nil : Tracks (.nil : Hyps C [] []) (some SymS.init) 0 :=
-  ⟨rfl, fun _ h => by cases h; exact .nil⟩
+theorem nil : Tracks (.nil : Hyps C [] []) Track.init 0 :=
+  ⟨rfl, fun _ h => by cases h; exact .nil, fun _ h _ => by cases h; exact .nil⟩
 
 theorem pre (h : Tracks H ρ k) (a : Fml C Γ) : Tracks (H.pre a) (ρ.pre a) (max k a.maxIdx) := by
-  refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_⟩
-  unfold Track.pre at hρ
-  cases ha : a.modalFree
-  · rw [ha] at hρ; cases hρ
-  · rw [ha] at hρ; exact (h.state _ hρ).pre ha
+  have key : ∀ ρ', ρ.pre a = some ρ' → a.modalFree = true ∧ ρ = some ρ' := by
+    intro ρ' hρ
+    unfold Track.pre at hρ
+    cases ha : a.modalFree <;> rw [ha] at hρ
+    · cases hρ
+    · exact ⟨rfl, hρ⟩
+  refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_, fun ρ' hρ hl => ?_⟩
+  · exact (h.state _ (key _ hρ).2).pre (key _ hρ).1
+  · exact (h.land _ (key _ hρ).2 hl).pre a
 
 theorem upd (h : Tracks H ρ k) {Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) :
-    Tracks (H.upd m U) (ρ.upd U) (max k U.maxIdx) := by
-  refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_⟩
-  unfold Track.upd at hρ
-  split at hρ
-  · split at hρ
-    · rename_i hU
-      cases hρ
-      obtain ⟨_, _, hU, hi⟩ := readUpd_sound hU
-      exact ((h.state _ rfl).upd hU).weaken hi
-    · split at hρ
-      · rename_i hU
-        cases hρ
-        exact (h.state _ rfl).upd hU
+    Tracks (H.upd m U) (ρ.upd m U) (max k U.maxIdx) := by
+  have key : ∀ ρ', ρ.upd m U = some ρ' → ∃ ρ₀ l ρ₁ g, ρ = some ⟨ρ₀, l⟩ ∧
+      U.toLS ρ₀ = some (ρ₁, g) ∧ (∀ (g : State C []) (ν : AEnv) (τ : State C Δ),
+        Agrees g ν ρ₁ τ → ρ₁.Fresh → Agrees g ν ρ'.sym τ ∧ ρ'.sym.Fresh) ∧
+      (ρ'.lands = true → l = true ∧ Track.updOk ρ₀ m U = true) := by
+    intro ρ' hρ
+    unfold Track.upd at hρ
+    split at hρ
+    · rename_i ρ₀ l
+      split at hρ
+      · rename_i ρ₂ hs
+        have hρ' : ρ'.sym = ρ₂ ∧ (ρ'.lands = true → l = true ∧ Track.updOk ρ₀ m U = true) := by
+          cases hc : l && Track.updOk ρ₀ m U <;> rw [hc] at hρ <;> cases hρ
+          · exact ⟨rfl, fun h => nomatch h⟩
+          · exact ⟨rfl, fun _ => Bool.and_eq_true_iff.1 hc⟩
+        rw [hρ'.1]
+        unfold Track.sym at hs
+        split at hs
+        · rename_i hr
+          cases hs
+          obtain ⟨ρ₁, g, hU, hi⟩ := readUpd_sound hr
+          exact ⟨ρ₀, l, ρ₁, g, rfl, hU, hi, hρ'.2⟩
+        · split at hs
+          · rename_i hU
+            cases hs
+            exact ⟨ρ₀, l, _, _, rfl, hU, fun _ _ _ hA hF => ⟨hA, hF⟩, hρ'.2⟩
+          · cases hs
       · cases hρ
-  · cases hρ
+    · cases hρ
+  refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_, fun ρ' hρ hl => ?_⟩ <;>
+    obtain ⟨ρ₀, l, ρ₁, g, h₀, hU, hi, hl'⟩ := key ρ' hρ
+  · exact ((h.state _ h₀).upd hU).weaken hi
+  · exact ((h.land _ h₀ (hl' hl).1).upd (hl' hl).2 hU).weaken hi
 
 theorem all (h : Tracks H ρ k) (x : Var) (p : PrimTy) :
     Tracks (H.all x p) (ρ.all p) (max k x.idx) := by
-  refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_⟩
-  cases ρ with
-  | none => cases hρ
-  | some ρ => cases hρ; exact (h.state _ rfl).all x p
+  refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_, fun ρ' hρ hl => ?_⟩
+  · cases ρ with
+    | none => cases hρ
+    | some ρ => cases hρ; exact (h.state _ rfl).all x p
+  · cases ρ with
+    | none => cases hρ
+    | some ρ => cases hρ; exact (h.land _ rfl hl).all x p
 
 theorem bind (h : Tracks H ρ k) (m : Modality) (x : Var) (t : LTy) :
     Tracks (H.bind m x t) (ρ.bind t) (max k x.idx) := by
-  refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_⟩
-  cases ρ with
-  | none => cases hρ
-  | some ρ => cases hρ; exact (h.state _ rfl).bind m x t
+  refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_, fun ρ' hρ hl => ?_⟩
+  · cases ρ with
+    | none => cases hρ
+    | some ρ => cases hρ; exact (h.state _ rfl).bind m x t
+  · cases ρ with
+    | none => cases hρ
+    | some ρ => cases hρ; exact (h.land _ rfl hl).bind m x t
 
 /-- **A local leaf is a proof**, beside a derivation behind the same
 context: the sibling's premise `a` is any. -/
@@ -143,6 +227,23 @@ theorem closeHolds (h : Tracks H ρ k) {φ : Fml C Γ} (hc : ρ.closedAt φ = tr
       exact Proves.closeHolds (fun σ => hf.lift σ χ φ (fun τ ν hA hF _ =>
         (Fml.toLS_sound φ true hl τ ν hA hF).1 rfl (LFml.decideLift_valid hc σ ν)) (live σ))
         (hf.free φ hm)
+    · cases hc
+  · cases hc
+
+/-- **A goal closed at the tracked state is proved**, where the context's
+updates are known to land. -/
+theorem here (h : Tracks H ρ k) {φ : Fml C Γ} (hl : ρ.lands = true) (hc : ρ.closedAt φ = true) :
+    Proves C R [] H φ := by
+  unfold Track.closedAt at hc
+  split at hc
+  · rename_i ρ
+    rw [Bool.and_eq_true] at hc
+    obtain ⟨hm, hc⟩ := hc
+    split at hc
+    · rename_i l hl'
+      exact Proves.closeHolds (fun σ => h.land _ rfl hl σ φ fun τ ν hA hF =>
+        (Fml.toLS_sound φ true hl' τ ν hA hF).1 rfl (LFml.decideLift_valid hc σ ν))
+        ((h.state _ rfl).free φ hm)
     · cases hc
   · cases hc
 
@@ -165,7 +266,7 @@ says. -/
 def TSeq.Goal (R : RuleSet) (s : TSeq C) : Prop := Tracks s.H s.ρ s.k → Proves C R [] s.H s.φ
 
 /-- A tracked sequent from the empty context is the plain one. -/
-theorem TSeq.Goal.start {φ : Fml C []} (h : TSeq.Goal R ⟨[], .nil, some SymS.init, 0, φ⟩) :
+theorem TSeq.Goal.start {φ : Fml C []} (h : TSeq.Goal R ⟨[], .nil, Track.init, 0, φ⟩) :
     Proves C R [] .nil φ := h .nil
 
 theorem TSeq.nil : ∀ s ∈ ([] : List (TSeq C)), s.Goal R := fun _ h => nomatch h
@@ -262,6 +363,8 @@ theorem twalk_sound : ∀ (n : Nat) {Γ : Ctx} (H : Hyps C [] Γ) (ρ : Track C 
     split at h
     · cases h
       exact hl _ (List.mem_singleton_self _) hT
+    · have := Bool.and_eq_true_iff.1 (cond_some h).1
+      exact hT.here this.1 this.2
     · exact Witness.decide_sound (cond_some h).1
     cases φ with
     | tt => exact .closeTrue (Bool.and_eq_true_iff.1 (cond_some h).1).2
