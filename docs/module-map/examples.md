@@ -372,7 +372,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SpecCollections/Term.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Values.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/PredicateSpec/Declarations.lean` | [dv8a-predicate-label-core.md](examples.d/dv8a-predicate-label-core.md) |  |
-| `Examples/PredicateSpec/Labels.lean` | [dv8a-predicate-label-core.md](examples.d/dv8a-predicate-label-core.md) |  |
 | `Examples/ExecutableGoalBinding.lean` | [executable-goal-binding.md](examples.d/executable-goal-binding.md) |  |
 | `Examples/ExecutableRequestData.lean` | [executable-request-data.md](examples.d/executable-request-data.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/WalletOk.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |

@@ -6,7 +6,6 @@ import Solidity.Calculus.SpecPredicates.Capture
 
 * `call_ok`: a call means the unfolded body under the translated arguments.
 * `expr_ok`: a clause without calls means what it does today.
-* `readAt_ok`, `since_ok`: what a read at a label gives the rest of a clause.
 -/
 
 namespace Solidity.PredicateSpec
@@ -77,59 +76,5 @@ theorem call_ok {E : Env C} {sc : SpecCtx C} {Γ : NCtx} {P : String} {es : List
     obtain ⟨θ, hθ, h⟩ := bind_ok.1 h
     cases h
     exact ⟨a, θ, ha, hθ, rfl, a.pred.holds_unfold θ, fun _ _ _ _ hb => a.pred.holds_call hb⟩
-
-/-! ## Reads at a label -/
-
-/-- With `t` for the newest local, a specification reads the value `t` returns. -/
-theorem holds_let {Γ : Ctx} {p : PrimTy} (φ : Form C (.val p :: Γ)) {t : Tm C Γ (.val p)}
-    {σ : State C Γ} {v : p.Denote} (h : t.eval σ = some v) :
-    holds σ (φ.inst (bindLet (.val t))).toFml ↔ holds (σ.push (t := .val p) v) φ.toFml := by
-  have e : (bindLet (.val t)).rd (base σ) (.of σ) = Reading.of (σ.push (t := .val p) v) := by
-    unfold Binding.rd bindLet
-    simp only [rdArgs, rdArgs_vars, rd_of, rdArg_of_is σ (.val t) h]
-    rfl
-  rw [Form.holds_toFml, Form.sem_inst, e]
-  exact (φ.holds_toFml (σ.push (t := .val p) v)).symm
-
-/-- With the snapshots at `s` and `n` for `\old`'s, it reads what they hold. -/
-theorem holds_since {Γ : Ctx} (φ : Form C (Olds ++ Γ)) (s : Idx Γ .old) (n : Idx Γ .oldNet)
-    (σ : State C Γ) : holds σ (φ.inst (bindOlds s n)).toFml ↔
-      holds (σ.withEnv (TEnv.olds (TEnv.get n σ.env) (TEnv.get s σ.env) σ.env)) φ.toFml := by
-  have e : (bindOlds s n).rd (base σ) (.of σ) =
-      Reading.of (σ.withEnv (TEnv.olds (TEnv.get n σ.env) (TEnv.get s σ.env) σ.env)) := by
-    unfold Binding.rd bindOlds
-    simp only [rdArgs, rdArgs_vars, rd_of, rdArg_of_is σ (.oldNet n) rfl,
-      rdArg_of_is σ (.store (.pvS s)) rfl]
-    rfl
-  rw [Form.holds_toFml, Form.sem_inst, e]
-  exact (φ.holds_toFml
-    (σ.withEnv (TEnv.olds (TEnv.get n σ.env) (TEnv.get s σ.env) σ.env))).symm
-
-/-- **`φ` where `x` is `\old@L(e)`**: `x` has the value of the term `e`
-compiles to with the snapshots of `L`, where that term returns one. -/
-theorem readAt_ok {E : Env C} {sc : SpecCtx C} {Γ : NCtx} {x : String} {L : Label} {e : SpecExpr}
-    {φ : Clause} {ψ : Form C Γ.ctx} (h : (Clause.readAt x L e φ).form E sc Γ = .ok ψ) :
-    ∃ p r t χ, e.term C (sc.at L) = .ok (.prim p, r) ∧ r.check (.val p) Γ = .ok t ∧
-      φ.form E { sc with locals := (x, p) :: sc.locals } ((.ofName x, .val p) :: Γ) = .ok χ ∧
-      ∀ σ v, t.eval σ = some v → (holds σ ψ.toFml ↔ holds (σ.push (t := .val p) v) χ.toFml) := by
-  unfold Clause.form at h
-  split at h <;> try cases h
-  obtain ⟨_, _, h⟩ := bind_ok.1 h
-  obtain ⟨⟨p | _, r⟩, hr, h⟩ := bind_ok.1 h <;> try cases h
-  obtain ⟨t, ht, h⟩ := bind_ok.1 h
-  obtain ⟨χ, hχ, h⟩ := bind_ok.1 h
-  cases h
-  exact ⟨p, r, t, χ, lift_ok.1 hr, lift_ok.1 ht, hχ, fun _ _ => holds_let χ⟩
-
-/-- **`φ` since `L`** is `φ` with what `L` captured as its `\old`. -/
-theorem since_ok {E : Env C} {sc : SpecCtx C} {Γ : NCtx} {L : Label} {φ : Clause}
-    {ψ : Form C Γ.ctx} (h : (Clause.since L φ).form E sc Γ = .ok ψ) :
-    ∃ s n χ, snap sc Γ L = .ok (s, n) ∧ φ.form E sc (snapScope .entry Γ) = .ok χ ∧
-      ∀ σ, holds σ ψ.toFml ↔
-        holds (σ.withEnv (TEnv.olds (TEnv.get n σ.env) (TEnv.get s σ.env) σ.env)) χ.toFml := by
-  obtain ⟨⟨s, n⟩, hs, h⟩ := bind_ok.1 h
-  obtain ⟨χ, hχ, h⟩ := bind_ok.1 h
-  cases h
-  exact ⟨s, n, χ, hs, hχ, holds_since χ s n⟩
 
 end Solidity.PredicateSpec

@@ -61,11 +61,7 @@ def snap (sc : SpecCtx C) (Γ : NCtx) (L : Label) :
     match Γ.findAny L.vars.1, Γ.findAny L.vars.2 with
     | .ok ⟨.old, i⟩, .ok ⟨.oldNet, j⟩ => .ok (i, j)
     | _, _ => .error (.unknownLabel L)
-  else .error (.noStates L)
-
-/-- A clause read at `L`: today's `SpecCtx.old`, at the snapshots of `L`. -/
-def _root_.Solidity.SpecCtx.at (sc : SpecCtx C) (L : Label) : SpecCtx C :=
-  { sc with storage := .pvS L.vars.1, ensures := false, ledger := some L.vars.2, «memory» := none }
+  else .error (.unknownLabel L)
 
 /-- The arguments `es` for the parameters `ps` of `P`. -/
 def bindParams (sc : SpecCtx C) (Γ : NCtx) (P : String) : (ps : List (String × PrimTy)) →
@@ -106,13 +102,6 @@ def bindCall (sc : SpecCtx C) (Γ : NCtx) (d : PredDecl) (es : List SpecExpr) :
   let n ← bindNet sc Γ
   .ok ⟨st, n, as⟩
 
-/-- The scope as it is, with `a` for one more local on top. -/
-def bindLet {Γ : Ctx} {t : LTy} (a : Arg C Γ t) : Binding C Γ (t :: Γ) := { args := .cons a (.vars Γ) }
-
-/-- The scope as it is, with the snapshots at `s` and `n` for `\old`'s. -/
-def bindOlds {Γ : Ctx} (s : Idx Γ .old) (n : Idx Γ .oldNet) : Binding C Γ (Olds ++ Γ) :=
-  { args := .cons (.oldNet n) (.cons (.store (.pvS s)) (.vars Γ)) }
-
 /-- **A clause translated**, its calls closed: `sc` says what `SpecExpr`
 reads, as today, and `Γ` the locals and snapshots in scope. -/
 def Clause.form (E : Env C) : (sc : SpecCtx C) → (Γ : NCtx) → Clause →
@@ -126,22 +115,6 @@ def Clause.form (E : Env C) : (sc : SpecCtx C) → (Γ : NCtx) → Clause →
     | some a => do
       let θ ← bindCall sc Γ a.decl es
       .ok (a.pred.call θ)
-  | sc, Γ, .readAt x L e φ => if reservedSpecName x then .error (.badName x) else do
-    let _ ← snap sc Γ L
-    let (q, t) ← lift (e.term C (sc.at L))
-    match q with
-    | .kint => .error (.expr s!"{x} is a ledger entry: read it with `since`")
-    | .prim p => do
-      let t ← lift (t.check (.val p) Γ)
-      let ψ ← φ.form E { sc with locals := (x, p) :: sc.locals } ((.ofName x, .val p) :: Γ)
-      .ok (ψ.inst (bindLet (.val t)))
-  | sc, Γ, .old L φ => do
-    let _ ← snap sc Γ L
-    φ.form E (sc.at L) Γ
-  | sc, Γ, .since L φ => do
-    let (s, n) ← snap sc Γ L
-    let ψ ← φ.form E sc (snapScope .entry Γ)
-    .ok (ψ.inst (bindOlds s n))
   | sc, Γ, .not φ => do
     let φ ← φ.form E sc Γ
     .ok (.not φ)

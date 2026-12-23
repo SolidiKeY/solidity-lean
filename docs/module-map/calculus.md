@@ -270,7 +270,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `PredicateSpec/Translate.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
 | `PredicateSpec/Meaning.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
 | `PredicateSpec/Accepted.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
-| `PredicateSpec/Labels.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
 | `Calculus/LeafExport/Reads.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |

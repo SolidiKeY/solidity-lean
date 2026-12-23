@@ -37,7 +37,9 @@ import Solidity.Calculus.GhostState.Goal
 import Solidity.Calculus.GhostState.Rules
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
+import Solidity.Calculus.LabelledOld.Entry
 import Solidity.Calculus.LabelledOld.Inductive
+import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
@@ -191,7 +193,6 @@ import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
 import Solidity.PredicateSpec.Accepted
-import Solidity.PredicateSpec.Labels
 import Solidity.Roadmap.Controls
 import Solidity.Roadmap.V16.Relational
 import Solidity.Roadmap.V16.Specifications

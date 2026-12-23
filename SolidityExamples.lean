@@ -889,7 +889,6 @@ import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
-import Solidity.Examples.PredicateSpec.Labels
 import Solidity.Examples.ProgramReduction
 import Solidity.Examples.ProofTree
 import Solidity.Examples.QueryArithmetic
