@@ -4136,6 +4136,7 @@ import Solidity.Lowering.V08.WorldReset
 import Solidity.MachineSpec.Basic
 import Solidity.MachineSpec.Exact
 import Solidity.MachineSpec.Lifetime
+import Solidity.MachineSpec.LifetimeCompose
 import Solidity.Optimizer.CSE
 import Solidity.Optimizer.ConstFold
 import Solidity.Optimizer.DeadCode
