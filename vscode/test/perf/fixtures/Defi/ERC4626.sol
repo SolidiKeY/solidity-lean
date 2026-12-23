@@ -3,9 +3,16 @@
 // Source: Solidity/Examples/Benchmark/Defi/ERC4626.lean
 pragma solidity 0.8.34;
 
-// Local Contract definition ERC4626 at source line 40
+// Declares only the two functions the contract calls through I.
+interface I {
+  function transferFrom(address from, address to, uint256 value) external returns (bool);
+  function transfer(address to, uint256 value) external returns (bool);
+}
+
+// Local Contract definition ERC4626 at source line 53
 contract ERC4626 {
 
+  uint256 public asset;
   uint256 public totalAssets;
   uint256 public totalSupply;
   mapping(address => uint256) public balanceOf;
@@ -23,6 +30,9 @@ contract ERC4626 {
 // Lean specification: ensures balanceOf[msg.sender] == \old(balanceOf[msg.sender]) + \result;
   function deposit(uint256 assets) public returns (uint256) {
     uint256 shares = _convertToShares(assets);
+    try I(address(uint160(asset))).transferFrom(msg.sender, address(this), assets) returns (bool ok) {
+      require(ok);
+    } catch { revert(); }
     totalAssets += assets;
     totalSupply += shares;
     balanceOf[msg.sender] += shares;
@@ -38,6 +48,9 @@ contract ERC4626 {
     uint256 assets = _convertToAssets(shares);
     balanceOf[msg.sender] -= shares;
     totalSupply -= shares;
+    try I(address(uint160(asset))).transfer (msg.sender, assets) returns (bool ok) {
+      require(ok);
+    } catch { revert(); }
     totalAssets -= assets;
     return assets;
   }

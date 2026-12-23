@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SolkeyBench/AccessRestriction.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "498c2f1fbcc33fff4e4397edefa81bc02366b8b42e5426498f68a6910728c60f",
         "fixture": "fixtures/SolkeyBench/AccessRestriction.sol",
         "fixtureSha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050"
@@ -200,7 +200,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SolkeyBench/SendingEther.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "c975cc91bbc26efcd76752967c637de27e8051848ce796ce735b24f663d39caf",
         "fixture": "fixtures/SolkeyBench/SendingEther.sol",
         "fixtureSha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0"
@@ -395,7 +395,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SolkeyBench/Todos.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "b933ed26306745a7f2dc73677f11346d8b26f37a82fdf03277a42cdfe3ac5b69",
         "fixture": "fixtures/SolkeyBench/Todos.sol",
         "fixtureSha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45"
