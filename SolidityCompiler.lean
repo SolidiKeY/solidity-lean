@@ -293,6 +293,7 @@ import Solidity.Backend.WorldCalls.SelfCalls
 import Solidity.Backend.WorldCalls.SourceCallHistory
 import Solidity.Backend.WorldCalls.SourceExpressionFailure
 import Solidity.Backend.WorldCalls.SourceSelfDispatch
+import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
@@ -666,6 +667,7 @@ import Solidity.Taclets.EvaluationOrder.Settled
 import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Expressions.Settled
 import Solidity.Taclets.Loops.Report
+import Solidity.Taclets.Loops.Settled
 import Solidity.Taclets.Memory.Report
 import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Report
@@ -692,8 +694,7 @@ import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
-import Solidity.Tools.RefuteFirst.GenTest
-import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.WordLevel.Extension.IntrinsicRun
