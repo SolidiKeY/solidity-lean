@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/SpecPredicates.lean:Solidity.SpecPred.specPredicates_proof": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
