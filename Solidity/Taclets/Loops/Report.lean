@@ -1,13 +1,14 @@
 import Solidity.Taclets.Loops.Derived1
 import Solidity.Taclets.Loops.Derived2
 import Solidity.Taclets.Loops.Refuted
+import Solidity.Taclets.Loops.RefutedLong
 
 /-! What is derived of `taclets/Loops.sol`: a function counts derived only when
 `f.proved : ⊢ f.problem` uses no axiom but Lean's three, refuted when `f.refuted`
 does (`#solkey_obligations`). -/
 
 /--
-info: 55 functions: 20 derived, 14 pending, 21 other
+info: 55 functions: 20 derived, 11 pending, 24 other
 internal loopNestedReturn
 unsupported invariantConditionSideEffect
 unsupported invariantConditionStorageSideEffect
@@ -28,11 +29,13 @@ specified invariantQuantifiedOverUintPrefix
 refuted invariantClosedFormSum
 refuted unprovableInvariantBreakPostcondition
 refuted unprovableInvariantForContinueUpdate
+refuted invariantDiamondBreakOutsideInvariant
+refuted invariantDiamondForBreakOutsideInvariant
 refuted unprovableInvariantDiamondBreakPostcondition
+refuted unprovableVariantUnreachableBreak
 pending:
-invariantDiamondBreakOutsideInvariant invariantDiamondForBreakOutsideInvariant unprovableVariantUnreachableBreak invariantCalleeModifierWritesMemory invariantCalleeModifierReadsMemory invariantDoWhileExitsAtBound
-invariantDoWhileCounter invariantDoWhileConditionReadsBodyFlag invariantDoWhileBreakInFirstIteration invariantReturnLeavesLoop invariantReturnFromNestedLoop invariantDoWhileContinueInFirstIteration
-invariantDoWhileReturn invariantInModifier
+invariantCalleeModifierWritesMemory invariantCalleeModifierReadsMemory invariantDoWhileExitsAtBound invariantDoWhileCounter invariantDoWhileConditionReadsBodyFlag invariantDoWhileBreakInFirstIteration
+invariantReturnLeavesLoop invariantReturnFromNestedLoop invariantDoWhileContinueInFirstIteration invariantDoWhileReturn invariantInModifier
 -/
 #guard_msgs in
 #solkey_obligations Solkey.Taclets.Loops
