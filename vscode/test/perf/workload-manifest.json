@@ -1,106 +1,106 @@
 {
   "schemaVersion": 1,
-  "corpusRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+  "corpusRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
   "fragments": [
     {
       "family": "Algorithms",
       "path": "workload-corpus/Algorithms.json",
-      "sha256": "822c8e4d23d38df87925dd353b28863284e8ecad8df9cf0355ab7a076bfa182e"
+      "sha256": "56c65b34685f60cdb043b58d8b6d25bb59adffb2828f783c841f8ee81e6490af"
     },
     {
       "family": "Bytes",
       "path": "workload-corpus/Bytes.json",
-      "sha256": "0a3e7d3db378ecae848c208422826522062f83f4bd747d972001358cedfea2fa"
+      "sha256": "a2335b5e1170b567fa7f2debd2edd914fc32099f305cd8d7beb781f63525aaa5"
     },
     {
       "family": "DataStructures",
       "path": "workload-corpus/DataStructures.json",
-      "sha256": "5ec80650b34f0a5a5c0c54b65ea9438a52796845c6088337893d4357858caa33"
+      "sha256": "ef4352527918983f4657dc546138acfcf2f764813f1e26fe68c7391b4051a3be"
     },
     {
       "family": "Defi",
       "path": "workload-corpus/Defi.json",
-      "sha256": "192d89951fa4060e3f5928a5713e707faf3763d33f21681d9b05e3bc7ee7a97d"
+      "sha256": "513396e2bb5c7f14fb8e3702336e9460d6973c4d5abe2ca483344e699340f955"
     },
     {
       "family": "FixedPoint",
       "path": "workload-corpus/FixedPoint.json",
-      "sha256": "1d0c350aa1b3b5416c957bf0809614c055a244fb9cd929782d5f7d28443a26c5"
+      "sha256": "05f1250db434810dfb9df4ae8767184f14c7b011ffd4cf22cb7c3584ccc6a63a"
     },
     {
       "family": "Governance",
       "path": "workload-corpus/Governance.json",
-      "sha256": "558ef2a44f74133ea7eb0dfcee1f4ed9bed77f168419a6d919b8c701d590b79c"
+      "sha256": "9222aa29bdf8b36328b58d4f817bcc970b887b504b50c6b3c5579047d32ffeb5"
     },
     {
       "family": "Inheritance",
       "path": "workload-corpus/Inheritance.json",
-      "sha256": "b735f87663efb648c4f8ab1f93f1c68217b5d0ba0ed0f61a7f03722e8e6ed200"
+      "sha256": "87ac12e17ae66e01e4417f26a8975dfb8a9f04b1a4b7bd5ae70f7aa6425355a8"
     },
     {
       "family": "MathLib",
       "path": "workload-corpus/MathLib.json",
-      "sha256": "c12f784812c5f808bdc7e5b5efc2bb89ad9809d5bc318d8c198453022b1d4f01"
+      "sha256": "4267fe4b93628420632721de0261d462cd90f64649210268f030bdc67ec9b9cb"
     },
     {
       "family": "MemoryAlgorithms",
       "path": "workload-corpus/MemoryAlgorithms.json",
-      "sha256": "bea87937d7efce78cadf92b340e50824873c893fd73dd00e68afc4b4ade1a14c"
+      "sha256": "554f8817f518fb8ee9be5cb6252c021884b9c342ff11d50fb128bee00c316c0a"
     },
     {
       "family": "Patterns",
       "path": "workload-corpus/Patterns.json",
-      "sha256": "05e320249e2f926380fb0361de6418bcc21483995476430a302e4cbefba0d9bb"
+      "sha256": "6bed25fa9ea6844e9e367992135a57c24952486b23b793cfa9a6f9a74902e002"
     },
     {
       "family": "Root",
       "path": "workload-corpus/Root.json",
-      "sha256": "8704191ddd69241746ea8aef3eca3857aae6e428833f8b88cfbe7edcbe930550"
+      "sha256": "9fa8bf9d06ba66d2a1b190728f0a8c7f323962ac1255974336543f67eb699bd4"
     },
     {
       "family": "SolcVerify",
       "path": "workload-corpus/SolcVerify.json",
-      "sha256": "b22e633906e1e65dbfa22e614b8ae7e753227c955b1d91f66ea078022c80ac58"
+      "sha256": "0796f754adce5fc3694ab4015422392ac7f33602e91b350d3cecad858498424e"
     },
     {
       "family": "SolkeyBench",
       "path": "workload-corpus/SolkeyBench.json",
-      "sha256": "e257cca3013808b63fd474d6b94e828c6b665b8f0a51d1f8645877a9507ac0b1"
+      "sha256": "176debda6d1de05dd28c2a45629054babfab53fbc1bd9f1e5159cdbe86c35f8e"
     },
     {
       "family": "SolkeyData",
       "path": "workload-corpus/SolkeyData.json",
-      "sha256": "dfc871ba26a03cbd57b9f4a66e654d6ac1ff6ccab9480c762b5df3ed62325bb0"
+      "sha256": "c20ea034284dfd0bc4f5ae9f7283c7ac62f8f35675e07c3df6f1b3220a52ab79"
     },
     {
       "family": "SolkeyGames",
       "path": "workload-corpus/SolkeyGames.json",
-      "sha256": "b51834f391490b55ed1b564102457a9dcc9b5bebaa1b858fac33e602fbd5c907"
+      "sha256": "dcb23fa827d723445682d9e37704bc1be5a497973e7f2ccae023f5df3f6acf6b"
     },
     {
       "family": "SolkeyMisc",
       "path": "workload-corpus/SolkeyMisc.json",
-      "sha256": "27ff4de8eddc308a01343b5d694ec8f3febbe5d1149eb599f4bd1b17aaf1f7a9"
+      "sha256": "914c4d3d5b6cc88d4022ab0f79e1650f123976421d252cf92e2485ff862932d8"
     },
     {
       "family": "SolkeyOz",
       "path": "workload-corpus/SolkeyOz.json",
-      "sha256": "d5ae8568e977e2bb7a7b5b1f3d3b0733eb8e494808fcbe961bfcf9710386beed"
+      "sha256": "e5c3ec2cf89e241291470c02687923a5c79de65912e3a952f832613cb13279fb"
     },
     {
       "family": "Swc",
       "path": "workload-corpus/Swc.json",
-      "sha256": "487ad79ddff8e0d218cdaba5a593c1e8c6834ddc554c5ee467098ae9c5827e88"
+      "sha256": "71ed30975d2595476c7901276ad293f04c4b9fc853c50bfaadc458b28b4a49a5"
     },
     {
       "family": "TokenExtensions",
       "path": "workload-corpus/TokenExtensions.json",
-      "sha256": "1235e9af77721bd1389f08bd34a05d954717aad7b5eaa722d2fde4c26e457164"
+      "sha256": "3428a647291f909b9e06469e4b9c3f9d4d9e72d332c10b739542326756d25a95"
     },
     {
       "family": "Tokens",
       "path": "workload-corpus/Tokens.json",
-      "sha256": "0d0b837d2a628260b66cae720120e8104f1f2a843905a496cb8f57ce891c64cb"
+      "sha256": "755bdcf2a2f6b2596439eaf3fdfb043205e3e85049832cf53d5ecdec1b4e87f7"
     }
   ]
 }

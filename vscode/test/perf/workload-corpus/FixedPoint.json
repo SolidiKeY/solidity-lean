@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/FixedPoint/BondingCurve.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "358b52c5f3d8f918c4565f7f09f914a6e5eca127b65e7ae93a1b64c6b07247df",
         "fixture": "fixtures/FixedPoint/BondingCurve.sol",
         "fixtureSha256": "901728e5fb12ab72795e5cf26a82a2e6bd49ad621231d89d1187edb9325701cb"
@@ -200,7 +200,7 @@
     {
       "input": "Solidity/Examples/Benchmark/FixedPoint/FeeSplit.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "3aa04625c4993855df90f36cb9ae58165898f72a481f97cdde9459d34d732680",
         "fixture": "fixtures/FixedPoint/FeeSplit.sol",
         "fixtureSha256": "f5658e7a05b7215457e0ab4198b050167294012af10ecfbea0fe6d07f86f3147"
@@ -680,7 +680,7 @@
     {
       "input": "Solidity/Examples/Benchmark/FixedPoint/RayMath.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "bf549bee80a232537a34ee9154ec78fbdebab5ad0e1c4003ffeb9f605a6b4656",
         "fixture": "fixtures/FixedPoint/RayMath.sol",
         "fixtureSha256": "9e316396a010deb070e387953cdfa6ef638ac56e45115b86ee51878eb982e137"
@@ -970,7 +970,7 @@
     {
       "input": "Solidity/Examples/Benchmark/FixedPoint/WadMath.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "2d2f6ae3759312de770a817d15ad056d2c8e9e717c35416e5efad58652005f23",
         "fixture": "fixtures/FixedPoint/WadMath.sol",
         "fixtureSha256": "aa20d6b6e5927c1aeb8d08409e6ee3e6ed100cd22ecdd852b91b3f0aee07a823"

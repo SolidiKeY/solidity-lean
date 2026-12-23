@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
-const {sha256,validate,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture}=require('./corpus.cjs');
+const {sha256,lists,validateRecord,validate,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture}=require('./corpus.cjs');
 const {createProof}=require('./git-corpus.cjs');
 require('./git-corpus.test.cjs');
 const prefix='Solidity/Examples/Benchmark/';
@@ -232,6 +232,44 @@ test('unresolved inputs cannot be silently assigned synthetic physical workloads
 test('committed corpus provenance matches frozen and working source bytes',()=>{
   const manifest=loadManifest(__dirname);
   validate(manifest,path.resolve(__dirname,'../../..'),__dirname);
+});
+// H12613: the replaced list is a record. It is checked against its own proof and
+// its pinned bytes; only the accepted list is compared with current files.
+function recordTree(t){
+  const perf=fs.mkdtempSync(path.join(os.tmpdir(),'corpus-record-'));t.after(()=>fs.rmSync(perf,{recursive:true,force:true}));
+  for(const name of [lists.record.manifest,lists.record.directory,'git-corpus-proof.json'])fs.cpSync(path.join(__dirname,name),path.join(perf,name),{recursive:true});
+  const names=()=>{const m=JSON.parse(fs.readFileSync(path.join(perf,lists.record.manifest)));return [lists.record.manifest,m.gitProof,...m.fragments].sort();};
+  const digest=()=>sha256(names().map(name=>name+' '+sha256(fs.readFileSync(path.join(perf,name)))+'\n').join(''));
+  const edit=(name,change)=>{const file=path.join(perf,name),value=JSON.parse(fs.readFileSync(file));change(value);fs.writeFileSync(file,JSON.stringify(value));};
+  return {perf,digest,edit};
+}
+test('the recorded list agrees with its own Git proof and is not the accepted list',t=>{
+  const root=path.resolve(__dirname,'../../..'),record=validateRecord(__dirname),accepted=loadManifest(__dirname),old=loadManifest(__dirname,lists.record);
+  assert.deepEqual(record,{record:true,corpusRevision:'b8cea4f11a575cd9433973d2df2e58e7970da583',inputs:152,exclusions:1});
+  assert.notEqual(accepted.corpusRevision,record.corpusRevision);assert.notEqual(accepted.gitProof,old.gitProof);
+  assert.deepEqual(accepted.inputs.map(e=>e.input),old.inputs.map(e=>e.input),'both lists owe the same inputs');
+  assert.deepEqual(accepted.exclusions.map(e=>[e.input,e.inputSha256]),old.exclusions.map(e=>[e.input,e.inputSha256]));
+  // The five modules whose bytes changed since the record, and no other.
+  assert.deepEqual(accepted.inputs.filter((e,i)=>e.inputSha256!==old.inputs[i].inputSha256).map(e=>e.input.slice(prefix.length)),
+    ['Defi/ERC4626.lean','Swc/WalletOk.lean','Swc/WalletRefundNoSub.lean','Tokens/ERC20.lean','Tokens/SolmateERC20.lean']);
+  // The record cannot stand in for the accepted list: current files refuse it.
+  assert.throws(()=>validate(old,root,__dirname),/Current bytes differ from corpus revision/);
+  assert.throws(()=>requireOriginals(record));
+  // It needs neither current sources nor fixtures.
+  assert.deepEqual(validateRecord(recordTree(t).perf),record);
+});
+test('the record check refuses changed bytes, and a consistent rewrite that its proof does not support',t=>{
+  const refuses=(change,reason)=>{const f=recordTree(t);change(f);
+    assert.throws(()=>validateRecord(f.perf),/must stay byte for byte unchanged|exactly match declared index/);assert.throws(()=>validateRecord(f.perf,f.digest()),reason);};
+  const first='corpus/Algorithms.json';
+  {const f=recordTree(t);fs.appendFileSync(path.join(f.perf,first),'\n');assert.throws(()=>validateRecord(f.perf),/must stay byte for byte unchanged/);}
+  refuses(f=>f.edit(first,rows=>rows.pop()),/own frozen Git inventory/);
+  refuses(f=>f.edit(first,rows=>{rows[0].input=rows[0].input.replace('.lean','X.lean');}),/own frozen Git inventory/);
+  refuses(f=>f.edit(first,rows=>{rows[0].inputRevision='0'.repeat(40);}),/Recorded input revision/);
+  refuses(f=>f.edit(first,rows=>{rows[0].inputSha256='';}),/must be SHA256/);
+  refuses(f=>f.edit(lists.record.manifest,m=>{m.corpusRevision='0'.repeat(40);}),/only the exact frozen commit/);
+  refuses(f=>f.edit('git-corpus-proof.json',p=>{delete p.objects[Object.keys(p.objects)[0]];}),/proof/i);
+  assert.throws(()=>loadManifest(__dirname,{...lists.record}),/Unknown corpus list/);
 });
 test('an unresolved input must cite its open question and a resolved one must not',t=>{
   const f=fixture(t);
@@ -557,14 +595,14 @@ test('Solidity blocks are found outside Lean comments with their contract and or
 });
 
 test('fragment index refuses duplicate, escaped and undeclared fragments',t=>{
-  const f=fixture(t),index={schemaVersion:1,corpusRevision:f.manifest.corpusRevision,disposition:'Preparatory only',gitProof:f.manifest.gitProof,fragments:['corpus/Inputs.json']};
-  const save=()=>f.write(f.perf,'corpus-manifest.json',JSON.stringify(index));
-  f.write(f.perf,'corpus/Inputs.json',JSON.stringify([...f.manifest.inputs,...f.manifest.exclusions]));save();
+  const f=fixture(t),index={schemaVersion:1,corpusRevision:f.manifest.corpusRevision,disposition:'Preparatory only',gitProof:f.manifest.gitProof,fragments:['corpus-current/Inputs.json']};
+  const save=()=>f.write(f.perf,'corpus-current.json',JSON.stringify(index));
+  f.write(f.perf,'corpus-current/Inputs.json',JSON.stringify([...f.manifest.inputs,...f.manifest.exclusions]));save();
   assert.deepEqual(loadManifest(f.perf).exclusions,f.manifest.exclusions);assert.deepEqual(loadManifest(f.perf).inputs,f.manifest.inputs);
   assert.doesNotThrow(()=>validate(loadManifest(f.perf),f.root,f.perf));
-  index.fragments.push('corpus/Inputs.json');save();assert.throws(()=>loadManifest(f.perf),/Duplicate corpus fragment/);
-  index.fragments=['corpus/../Inputs.json'];save();assert.throws(()=>loadManifest(f.perf),/canonical relative path/);
-  index.fragments=['corpus/Inputs.json'];save();f.write(f.perf,'corpus/Unlisted.json','[]');
+  index.fragments.push('corpus-current/Inputs.json');save();assert.throws(()=>loadManifest(f.perf),/Duplicate corpus fragment/);
+  index.fragments=['corpus-current/../Inputs.json'];save();assert.throws(()=>loadManifest(f.perf),/canonical relative path/);
+  index.fragments=['corpus-current/Inputs.json'];save();f.write(f.perf,'corpus-current/Unlisted.json','[]');
   assert.throws(()=>loadManifest(f.perf),/exactly match declared index/);
 });
 

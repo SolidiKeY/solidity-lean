@@ -1,0 +1,432 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/Swc/HashForEther.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "54fc09be5457d9ac3176ded628bf01656e11b084948784aa9a758c7101884543",
+    "fixture": "fixtures/Swc/HashForEther.sol",
+    "fixtureSha256": "d3f3629308cda888f04294868ee09b6a30e8be4d23f96a807336b66a99bad081",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/Swc/HashForEther.lean",
+      "sha256": "54fc09be5457d9ac3176ded628bf01656e11b084948784aa9a758c7101884543"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-100.md#visibility_not_setsol"
+      ],
+      "moduleNarrative": "# SWC-100: `HashForEther`, default visibility (vulnerable)\n\nSource: SWC registry, `visibility_not_set.sol`, pinned revision:\n<https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-100.md#visibility_not_setsol>.\n\nUnder 0.4 a function without a visibility specifier is `public`, so anyone\ncalls `_sendWinnings` and is paid without the winner check.\n\nChanges: the implicit `public` is written; `this.balance` is\n`address(this).balance` and `msg.sender.transfer` is\n`payable(msg.sender).transfer` (the 0.4 `uint32(msg.sender)` is kept); `_sendWinnings` is declared first\n(`contract!` resolves a call against earlier functions).  The natural clause,\non every public function: it returns only to a winner, `uint32(msg.sender)\n== 0`, written `msg.sender % 4294967296 == 0` (the clause grammar has no\nconversions; `uint32` keeps the low 32 bits).\n\nVerdicts: `withdrawWinnings` proved; `_sendWinnings` refuted (a\nkernel-checked run below).  Fixed variant: `Swc/HashForEtherFixed.lean`."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "HashForEther: Preserved 2 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "HashForEther: Spelled 1 address-to-integer conversions via uint160 before the retained integer width, preserving truncation explicitly."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "HashForEther",
+        "line": 30
+      }
+    ],
+    "positiveFunctionCall": {
+      "contract": "HashForEther",
+      "function": "_sendWinnings",
+      "signature": "_sendWinnings()",
+      "call": {
+        "byteOffset": 594,
+        "byteLength": 13,
+        "line": 15,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 357,
+        "byteLength": 13,
+        "line": 9,
+        "character": 11
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Swc/HashForEtherFixed.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "ebb4a8225280a5eade06dd80c772dc5af446a2c4ef81f763ec9fdf3090e57117",
+    "fixture": "fixtures/Swc/HashForEtherFixed.sol",
+    "fixtureSha256": "b5c330e2ce8cd1220a97ab06a72071d6d3fe5ee4f411c9643c96b1823949a1a5",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/Swc/HashForEtherFixed.lean",
+      "sha256": "ebb4a8225280a5eade06dd80c772dc5af446a2c4ef81f763ec9fdf3090e57117"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-100.md#visibility_not_set_fixedsol"
+      ],
+      "moduleNarrative": "# SWC-100: `HashForEther`, explicit visibility (fixed)\n\nSource: SWC registry, `visibility_not_set_fixed.sol`, pinned revision:\n<https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-100.md#visibility_not_set_fixedsol>.\n\nThe changes and the clause are those of the vulnerable\n`visibility_not_set.sol` (`Swc/HashForEther.lean`).  `_sendWinnings` is now\n`internal`: no longer an entry point, it carries no clause.\n\nVerdict: `withdrawWinnings` (the only public function) proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "HashForEther: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "HashForEther: Spelled 1 address-to-integer conversions via uint160 before the retained integer width, preserving truncation explicitly."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "HashForEther",
+        "line": 21
+      }
+    ],
+    "positiveFunctionCall": {
+      "contract": "HashForEther",
+      "function": "_sendWinnings",
+      "signature": "_sendWinnings()",
+      "call": {
+        "byteOffset": 540,
+        "byteLength": 13,
+        "line": 14,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 301,
+        "byteLength": 13,
+        "line": 8,
+        "character": 11
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimal.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "c47ca5aabd5d87ed6f0e76c20b40f549796e034805f6afca2ef3e29b8ef1098f",
+    "fixture": "fixtures/Swc/IntegerOverflowMinimal.sol",
+    "fixtureSha256": "fa1d5d65fa5b7605aa9a1a0f62cee08fcec333dcb400d6d5295cc52474ef88d9",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimal.lean",
+      "sha256": "c47ca5aabd5d87ed6f0e76c20b40f549796e034805f6afca2ef3e29b8ef1098f"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-101.md#integer_overflow_minimalsol"
+      ],
+      "moduleNarrative": "# SWC-101: `IntegerOverflowMinimal` (vulnerable)\n\nSource: SWC registry, `integer_overflow_minimal.sol`, pinned revision:\n<https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-101.md#integer_overflow_minimalsol>.\n\nChanges: the source is `pragma solidity ^0.4.19`, whose `-=` wraps; the\nsame wrapping is spelled `unchecked { … }` here.  The initializer\n`count = 1` is not part of the per-function obligation (it would only fix the\ninitial store) and is dropped.  The natural clause: `run` debits `input`.\n\nVerdict: `run` refuted (a kernel-checked run below, from the initial\n`count = 1`, wraps to `2^256 - 1`).  The fixed variant is\n`Swc/IntegerOverflowMinimalFixed.lean`."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "IntegerOverflowMinimal: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "IntegerOverflowMinimal: Removed 1 DSL semicolon separators immediately after statement/declaration blocks; executable block contents retained.",
+      "Subsequent editor preparation: appended IntegerOverflowMinimalEditorCalls derived contract with run(input) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "IntegerOverflowMinimal",
+        "line": 25
+      }
+    ],
+    "positiveFunctionCall": {
+      "contract": "IntegerOverflowMinimal",
+      "function": "run",
+      "signature": "run(uint256)",
+      "call": {
+        "byteOffset": 688,
+        "byteLength": 3,
+        "line": 18,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 408,
+        "byteLength": 3,
+        "line": 10,
+        "character": 11
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimalFixed.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "ee8d1211800029050ed2bc03a6df5b3ef5cd349b8121692cb60fa2b43c00eeba",
+    "fixture": "fixtures/Swc/IntegerOverflowMinimalFixed.sol",
+    "fixtureSha256": "a53f307a9770f333a91057027f28dba7805b2461b4047193db7c6e090a584679",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimalFixed.lean",
+      "sha256": "ee8d1211800029050ed2bc03a6df5b3ef5cd349b8121692cb60fa2b43c00eeba"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-101.md#integer_overflow_minimal_fixedsol"
+      ],
+      "moduleNarrative": "# SWC-101: `IntegerOverflowMinimal` (fixed)\n\nSource: SWC registry, `integer_overflow_minimal_fixed.sol`, pinned revision:\n<https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-101.md#integer_overflow_minimal_fixedsol>.\n\nChanges: the initializer `count = 1` and comments are dropped, as in the vulnerable\nmodule (`Swc/IntegerOverflowMinimal.lean`), which carries the same clause.\nSafeMath's `sub` is kept as an internal function, declared before\n`run` (`contract!` resolves a call against earlier functions); inside it `a - b` is the\nchecked subtraction of 0.8 (the guard `b <= a` already excludes wrapping).\n\nVerdict: `run` proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "IntegerOverflowMinimal: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "IntegerOverflowMinimal",
+        "line": 23
+      }
+    ],
+    "positiveFunctionCall": {
+      "contract": "IntegerOverflowMinimal",
+      "function": "sub",
+      "signature": "sub(uint256,uint256)",
+      "call": {
+        "byteOffset": 567,
+        "byteLength": 3,
+        "line": 15,
+        "character": 12
+      },
+      "definition": {
+        "byteOffset": 352,
+        "byteLength": 3,
+        "line": 9,
+        "character": 11
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedFixed.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "a4d51ebabb4d5be0ab8614905c8298a3971c48001636c4e8ca6e5b8bd89a407c",
+    "fixture": "fixtures/Swc/MultiOwnedFixed.sol",
+    "fixtureSha256": "f70c7bd085e6888dce2ba8ad567aaad3337584f50ae6ebc49b62cba4a87ce9ca",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/Swc/MultiOwnedFixed.lean",
+      "sha256": "a4d51ebabb4d5be0ab8614905c8298a3971c48001636c4e8ca6e5b8bd89a407c"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-105.md#multiowned_not_vulnerablesol"
+      ],
+      "moduleNarrative": "# SWC-105: `MultiOwnable` with `onlyOwner` (fixed)\n\nSource: SWC registry, `multiowned_not_vulnerable.sol`, pinned revision:\n<https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-105.md#multiowned_not_vulnerablesol>.\n\nThe changes and clauses are those of the vulnerable\n`multiowned_vulnerable.sol` (`Swc/MultiOwnedVulnerable.lean`); the only\ndifference in the source is the modifier on `newOwner`:\n\n```solidity\n  function newOwner(address _owner) onlyOwner external returns (bool) {\n```\n\nVerdicts: constructor, `newOwner`, `deleteOwner` proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "MultiOwnable: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "MultiOwnable: Spelled 4 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
+      "Subsequent editor preparation: appended separate MultiOwnableEditorCalls contract calling target.newOwner(owner); retained external visibility, authorization checks and original contract bytes unchanged. The target observes the caller contract as msg.sender. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "MultiOwnable",
+        "line": 25
+      }
+    ],
+    "positiveFunctionCall": {
+      "contract": "MultiOwnable",
+      "function": "newOwner",
+      "signature": "newOwner(address)",
+      "call": {
+        "byteOffset": 1419,
+        "byteLength": 8,
+        "line": 36,
+        "character": 18
+      },
+      "definition": {
+        "byteOffset": 712,
+        "byteLength": 8,
+        "line": 20,
+        "character": 11
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedVulnerable.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "67010fbb98ae031ab03f972895b356bcea99ffc8a2a139d56dafe9a660cdae4e",
+    "fixture": "fixtures/Swc/MultiOwnedVulnerable.sol",
+    "fixtureSha256": "9411fbfc3d5daab37819f3e18b0949f84f86f7d0fde42e3dceaeb3832fa8af7f",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/Swc/MultiOwnedVulnerable.lean",
+      "sha256": "67010fbb98ae031ab03f972895b356bcea99ffc8a2a139d56dafe9a660cdae4e"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-105.md#multiowned_vulnerablesol"
+      ],
+      "moduleNarrative": "# SWC-105: `MultiOwnable` without `onlyOwner` (vulnerable)\n\nSource: SWC registry, `multiowned_vulnerable.sol`, pinned revision:\n<https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-105.md#multiowned_vulnerablesol>.\n\nThe access modifier `onlyOwner` is missing on `newOwner` (\"Note that the\n\"onlyOwner\" modifier is missing here.\"), so anyone makes anyone an owner.\n\nChanges: address zero is spelled `0`; NatSpec comments and the\nconstructor's `public` dropped; the test\nharness `TestContract is MultiOwnable` (an `onlyOwner` `withdrawAll` and an\nempty payable fallback) is not modelled: its guard is the modifier proved in\n`deleteOwner`.  The natural clauses state that only an owner (a sender with a\nnonzero parent) adds or deletes owners; they are those of the fixed\n`multiowned_not_vulnerable.sol` (`Swc/MultiOwnedFixed.lean`).\n\nVerdicts: constructor and `deleteOwner` proved; `newOwner` refuted (a\nkernel-checked run below)."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "MultiOwnable: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "MultiOwnable: Spelled 4 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
+      "Subsequent editor preparation: appended separate MultiOwnableEditorCalls contract calling target.newOwner(owner); retained external visibility, authorization checks and original contract bytes unchanged. The target observes the caller contract as msg.sender. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "MultiOwnable",
+        "line": 30
+      }
+    ],
+    "positiveFunctionCall": {
+      "contract": "MultiOwnable",
+      "function": "newOwner",
+      "signature": "newOwner(address)",
+      "call": {
+        "byteOffset": 1414,
+        "byteLength": 8,
+        "line": 36,
+        "character": 18
+      },
+      "definition": {
+        "byteOffset": 717,
+        "byteLength": 8,
+        "line": 20,
+        "character": 11
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Swc/WalletOk.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "8072eaffd29c08d6a267e012c3cabf3557d6e5a17b69b72e95579b0b777de5c4",
+    "fixture": "fixtures/Swc/WalletOk.sol",
+    "fixtureSha256": "c1a72fd97379dd0a8e848a028cebc2acce6fb7525416ca987179d34af4204b91",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/Swc/WalletOk.lean",
+      "sha256": "8072eaffd29c08d6a267e012c3cabf3557d6e5a17b69b72e95579b0b777de5c4"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-105.md#wallet_01_oksol"
+      ],
+      "moduleNarrative": "# SWC-105: `Wallet` (fixed)\n\nSource: SWC registry, `wallet_01_ok.sol`, pinned revision:\n<https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-105.md#wallet_01_oksol>.\n\n\"User can add pay in and withdraw Ether. Nobody can withdraw more Ether than\nthey paid in.\"  The changes and clauses are those of the vulnerable\n`wallet_02_refund_nosub.sol` (`Swc/WalletRefundNoSub.lean`); the only\ndifference in the source is the debit `balances[msg.sender] = 0` in `refund`.\n\nVerdicts: constructor, `withdraw`, `refund`, `migrateTo` proved; `deposit`\nproved by `LeafExport.WalletOk.deposit_proved` (below).\n\n```solidity\n    function refund() public {\n        msg.sender.transfer(balances[msg.sender]);\n        balances[msg.sender] = 0;\n    }\n```"
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Wallet: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Wallet: Inserted 3 explicit payable casts on transfer/send receivers; target expressions retained.",
+      "Subsequent editor preparation: appended WalletEditorCalls derived contract with withdraw(amount) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes.",
+      "Subsequent source-backed editor preparation: appended WalletEditorLiterals with withdraw(1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Wallet",
+        "line": 30
+      }
+    ],
+    "positiveFunctionCall": {
+      "contract": "Wallet",
+      "function": "withdraw",
+      "signature": "withdraw(uint256)",
+      "call": {
+        "byteOffset": 1678,
+        "byteLength": 8,
+        "line": 45,
+        "character": 45
+      },
+      "definition": {
+        "byteOffset": 773,
+        "byteLength": 8,
+        "line": 19,
+        "character": 11
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Swc/WalletRefundNoSub.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "09b38a18b138a327cb5cfc249b931dfb2dfe2a3a801ffecdb5188a43b484fdd8",
+    "fixture": "fixtures/Swc/WalletRefundNoSub.sol",
+    "fixtureSha256": "95f2b2ceb802fe2bb34bf97c920249d6e537782f19495097c110132bfe02791e",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/Swc/WalletRefundNoSub.lean",
+      "sha256": "09b38a18b138a327cb5cfc249b931dfb2dfe2a3a801ffecdb5188a43b484fdd8"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-105.md#wallet_02_refund_nosubsol"
+      ],
+      "moduleNarrative": "# SWC-105: `Wallet`, refund without debit (vulnerable)\n\nSource: SWC registry, `wallet_02_refund_nosub.sol`, pinned revision:\n<https://github.com/SmartContractSecurity/SWC-registry/blob/1b6227074ecd180b374e4844153afdda0332f979/entries/docs/SWC-105.md#wallet_02_refund_nosubsol>.\n\n\"Unfortunately the developer forgot set the user's balance to 0 when\nrefund() is called. An attacker can pay in a small amount of Ether and call\nrefund() repeatedly to empty the contract.\"\n\nChanges: `this.balance` is spelled `address(this).balance`; `assert` is\n`require` (both revert; the model has no distinct panic); comments and the\nconstructor's `public` dropped.\nThe 0.4 arithmetic is kept as written: each `+=`/`-=` is guarded so that\nchecked and wrapping arithmetic agree.  The clauses are the ones the fixed\n`wallet_01_ok.sol` (`Swc/WalletOk.lean`) is held to.\n\nVerdicts: constructor, `withdraw`, `migrateTo` proved; `refund` refuted (a\nkernel-checked run below); `deposit` proved by\n`LeafExport.WalletRefundNoSub.deposit_proved` (below)."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Wallet: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Wallet: Inserted 3 explicit payable casts on transfer/send receivers; target expressions retained.",
+      "Subsequent editor preparation: appended WalletEditorCalls derived contract with withdraw(amount) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes.",
+      "Subsequent source-backed editor preparation: appended WalletEditorLiterals with withdraw(1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Wallet",
+        "line": 31
+      }
+    ],
+    "positiveFunctionCall": {
+      "contract": "Wallet",
+      "function": "withdraw",
+      "signature": "withdraw(uint256)",
+      "call": {
+        "byteOffset": 1657,
+        "byteLength": 8,
+        "line": 44,
+        "character": 45
+      },
+      "definition": {
+        "byteOffset": 782,
+        "byteLength": 8,
+        "line": 19,
+        "character": 11
+      }
+    }
+  }
+]

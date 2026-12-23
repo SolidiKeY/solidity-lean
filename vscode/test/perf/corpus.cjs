@@ -9,6 +9,15 @@ const prefix='Solidity/Examples/Benchmark/';
 const adjacentInput=prefix+'Defi/StakingPool.lean';
 const solkeyRepository='https://github.com/SolidiKeY/solkey';
 const ownRepository='https://github.com/SolidiKeY/solidity-lean';
+// Two lists (H12613). `accepted` is pinned to a current master commit, checked
+// against the working files, and the only list used for acceptance and
+// measurement. `record` is the list it replaced: it stays byte for byte as it was
+// and is checked against its own Git proof only (validateRecord).
+const lists=Object.freeze({
+  accepted:Object.freeze({manifest:'corpus-current.json',directory:'corpus-current/'}),
+  record:Object.freeze({manifest:'corpus-manifest.json',directory:'corpus/'})
+});
+const recordDigest='b4835db3451e986ba34370e641c7c21bfc35948112e3886e771efbce84a88e81';
 const sha256=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const object=(value,label)=>assert.ok(value&&typeof value==='object'&&!Array.isArray(value),label+' must be an object');
 const text=(value,label)=>assert.ok(typeof value==='string'&&value.trim().length,label+' must be nonempty text');
@@ -335,7 +344,7 @@ function correspondence(entry,seen,refusedRows,refusedBy){
   });
   const count=(key,value)=>constructs.filter(c=>c[key]===value).length;
   return {schemaVersion:1,input:entry.input,inputRevision:entry.inputRevision,inputSha256:entry.inputSha256,
-    manifest:'corpus/'+(folders.length>1?folders[0]:'Root')+'.json',pathsRelativeTo:'vscode/test/perf',compiler:pinnedCompiler,
+    manifest:lists.accepted.directory+(folders.length>1?folders[0]:'Root')+'.json',pathsRelativeTo:'vscode/test/perf',compiler:pinnedCompiler,
     workload:{fixture:entry.fixture,sha256:entry.fixtureSha256},
     originalEquivalence:entry.originalEquivalence,
     coverage:{constructs:constructs.length,fixtureSpan:count('coverage','fixture-span'),refusalFixture:count('coverage','refusal-fixture'),
@@ -537,8 +546,9 @@ function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
   assert.deepEqual([...declaredFixtures].sort(),physical,'Physical Solidity fixtures must exactly match declared workload mappings');
   return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,constructFixtures,constructs,evidenceOnly,correspondences,exclusions:manifest.exclusions,originalCoverageComplete:unresolved.length===0};
 }
-function loadManifest(fixtureRoot){
-  const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,'corpus-manifest.json'),'utf8'));
+function loadManifest(fixtureRoot,list=lists.accepted){
+  assert.ok(Object.values(lists).includes(list),'Unknown corpus list');
+  const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,list.manifest),'utf8'));
   shape(manifest,['schemaVersion','corpusRevision','disposition','fragments','gitProof'],[],'Corpus index');
   text(manifest.disposition,'Corpus disposition');
   assert.ok(Array.isArray(manifest.fragments)&&manifest.fragments.length,'Corpus index needs fragments');
@@ -546,14 +556,31 @@ function loadManifest(fixtureRoot){
   const inputs=[],exclusions=[];
   for(const file of manifest.fragments){
     relativeFile(file,'Corpus fragment path');
-    assert.ok(file.startsWith('corpus/')&&file.endsWith('.json'),'Corpus fragment must stay in corpus directory');
+    assert.ok(file.startsWith(list.directory)&&file.endsWith('.json'),'Corpus fragment must stay in corpus directory');
     const rows=JSON.parse(fs.readFileSync(inside(fixtureRoot,file),'utf8'));
     assert.ok(Array.isArray(rows)&&rows.length,'Corpus fragment must contain inputs');
     for(const row of rows)(row?.kind==='excluded'?exclusions:inputs).push(row);
   }
-  const physical=files(path.join(fixtureRoot,'corpus'),'.json').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
+  const physical=files(path.join(fixtureRoot,list.directory),'.json').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
   assert.deepEqual([...manifest.fragments].sort(),physical,'Corpus fragments must exactly match declared index');
   return {...manifest,inputs,exclusions};
+}
+// The replaced list, as a record: its own bytes are pinned, and its inventory and
+// revisions must agree with its own Git proof. It says nothing about current files
+// or fixtures, and its result carries no coverage, so it cannot serve acceptance.
+function validateRecord(fixtureRoot,expectedDigest=recordDigest){
+  const manifest=loadManifest(fixtureRoot,lists.record),names=[lists.record.manifest,manifest.gitProof,...manifest.fragments].sort();
+  const actual=sha256(names.map(name=>name+' '+sha256(fs.readFileSync(inside(fixtureRoot,name)))+'\n').join(''));
+  assert.equal(actual,expectedDigest,'The recorded corpus list must stay byte for byte unchanged');
+  assert.equal(manifest.schemaVersion,1,'Unknown corpus manifest schema');revision(manifest.corpusRevision,'Corpus revision');
+  const proof=openProof(JSON.parse(fs.readFileSync(inside(fixtureRoot,manifest.gitProof),'utf8')),manifest.corpusRevision);
+  const rows=[...manifest.inputs,...manifest.exclusions];
+  assert.deepEqual(rows.map(row=>row.input).sort(),proof.inventory(prefix,'.lean').sort(),'The recorded list must match its own frozen Git inventory exactly');
+  for(const row of rows){
+    assert.equal(row.inputRevision,manifest.corpusRevision,'Recorded input revision must equal its corpus revision: '+row.input);
+    digest(row.inputSha256,'Recorded input digest');proof.blob(row.input);
+  }
+  return {record:true,corpusRevision:manifest.corpusRevision,inputs:manifest.inputs.length,exclusions:manifest.exclusions.length};
 }
 function requireOriginals(result){
   assert.equal(result.unresolved.length,0,'Original corpus equivalence remains UNVERIFIABLE; reconstruction is not acceptance');
@@ -563,8 +590,9 @@ if(require.main===module){
   try{
     const root=path.resolve(__dirname,'../../..');
     const result=validate(loadManifest(__dirname),root,__dirname);
+    result.record=validateRecord(__dirname);
     console.log(JSON.stringify(result,null,2));
     if(process.argv.includes('--require-originals'))requireOriginals(result);
   }catch(error){console.error(error.message);process.exitCode=1;}
 }
-module.exports={sha256,validate,validateExclusions,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};
+module.exports={sha256,lists,validateRecord,validate,validateExclusions,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};
