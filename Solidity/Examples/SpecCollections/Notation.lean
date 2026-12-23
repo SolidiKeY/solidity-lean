@@ -139,4 +139,36 @@ example (P : Prog C (.val .uint :: Γ) (.val p :: Γ)) (y : CTm C (.val p :: Γ)
     (dl{cfml (∀ y : .uint; (⟨[P]⟩[.box] y == #0))} : CFml C Γ Δ) =
       .all (.user "y") .uint (.modal .box P (.holds (.app2 .eq y (.tm (.pvV .here))))) := rfl
 
+/-! ## Names in scope
+
+The readers take the names of the binders around, the innermost first, `none` for a binder
+without a name. -/
+
+open Lean Elab Command
+
+/-- The term `t` reads as under the binders `bs`, as text. -/
+def reads (bs : List (Option Lean.Name)) (t : TSyntax `coll_tm) : CommandElabM Unit := do
+  let e ← liftMacroM (readTm bs t)
+  logInfo (← liftCoreM (PrettyPrinter.ppTerm ⟨e.raw.rewriteBottomUp eraseMark⟩))
+where eraseMark : Syntax → Syntax
+  | .ident i r n p => .ident i r n.eraseMacroScopes p
+  | s => s
+
+/-- info: CTm.tm (Tm.pvV Solidity.Idx.here) -/
+#guard_msgs in
+run_cmd do reads [some `y, some `z] (← `(coll_tm| y))
+/-- info: CTm.tm (Tm.pvV (Solidity.Idx.there Solidity.Idx.here)) -/
+#guard_msgs in
+run_cmd do reads [none, some `y] (← `(coll_tm| y))
+-- a name no binder has is a Lean term
+/-- info: y -/
+#guard_msgs in
+run_cmd do reads [some `z] (← `(coll_tm| y))
+-- names are not in scope after a modality
+/-- info: true -/
+#guard_msgs in
+run_cmd do
+  let e ← liftMacroM (readFml [some `y] (← `(coll_fml| (⟨[P]⟩[m] y))))
+  logInfo m!"{e.raw.find? (·.getId.eraseMacroScopes == `y) |>.isSome}"
+
 end Solidity.Examples.SpecCollections.Notation
