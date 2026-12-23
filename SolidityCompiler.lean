@@ -64,7 +64,7 @@ import Solidity.Backend.FailurePaths.TransientCallback
 import Solidity.Backend.FailurePaths.TransientComposition
 import Solidity.Backend.FunctionValues.Execution
 import Solidity.Backend.InternalDispatch
-import Solidity.Backend.InternalFlow.CallsProgramBridgeFixture
+import Solidity.Backend.InternalFlow.CallsProgramBridge
 import Solidity.Backend.InternalFlow.RuntimeFrameCodeAuthentication
 import Solidity.Backend.InternalFlow.RuntimeFrameNested
 import Solidity.Backend.InternalFlow.RuntimeFrameP1Bridge
