@@ -13,6 +13,9 @@ Elab.KnotStable.Hoist	340595	c06a57018b78f631
 Elab.KnotStable.HoistArgumentTrace	1295	c06a57018b78f631
 Elab.KnotStable.HoistArithmeticConditional	86473	c06a57018b78f631
 Elab.KnotStable.HoistAssignmentEntry	66837	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases	3397	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.Bounds	909	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.Reached	15298	c06a57018b78f631
 Elab.KnotStable.HoistBytesIndexRefusal	1901	c06a57018b78f631
 Elab.KnotStable.HoistBytesTupleIndexRefusal	1897	c06a57018b78f631
 Elab.KnotStable.HoistCallArgumentsConditional	39061	c06a57018b78f631
