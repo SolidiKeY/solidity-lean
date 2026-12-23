@@ -13,12 +13,17 @@ is here.
 * `f.residual`: a leaf of its walk is false, so no closer closes it.  The lowering
   (`first = true; while (first || c) { first = false; body }`) reads the written invariant
   at a head the body has not reached, and past its havoc `whileInvariantBox` no longer
-  knows what the locals held there.  `loopStep` gives a loop with an invariant that rule
-  alone, so another walk meets the same leaf.
+  knows what the locals held there.
+
+That no other derivation exists is an argument from the rules, not a theorem here:
+`loopStep` gives a loop with an invariant that rule alone, and no rule of `Proves`
+changes a loop's annotation or closes a goal with a program left in it.
 
 What is missing is a rule that unwinds the first iteration of such a loop and reads the
 invariant, with `!first`, from the second head on.  `valid_of_unwindFml` is its content:
-for the first two functions the obligation so unwound is derived by `⊢`.
+the first two obligations so unwound are derived by `⊢`.  The third is not shown so: one
+leaf of its unwound walk passes the closer's heartbeats, and its `valid` goes through a
+stronger invariant instead (`LoopsDoWhile/ConditionReadsBodyFlag.lean`).
 -/
 
 open Solidity Solidity.Taclets.Remaining.LoopsDoWhile

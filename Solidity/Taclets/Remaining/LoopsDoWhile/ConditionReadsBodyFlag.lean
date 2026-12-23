@@ -13,7 +13,7 @@ namespace Solidity.Taclets.Remaining.LoopsDoWhile
 
 /-- The function's program as lowered, its invariant also saying what holds at the first
 head, `x == 0`: with it the invariant is preserved.  Not the obligation, whose annotation
-is another. -/
+is another and which also has premises (`this < 2^160`, `wt(storage)`). -/
 def conditionReadsBodyFlag : Fml Solkey.Taclets.Loops [] := dl!{
   [ uint x = 0; int y = 0; bool first1 = true;
     /// @custom:key invariant x <= 3 && y == 0 && (!first1 || x == 0)

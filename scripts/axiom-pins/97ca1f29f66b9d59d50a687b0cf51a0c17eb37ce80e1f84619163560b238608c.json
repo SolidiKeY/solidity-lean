@@ -1,0 +1,22 @@
+{
+ "Solidity/Taclets/Remaining/LoopsDoWhile.lean:Solkey.Taclets.Loops.invariantDoWhileCounter.residual": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhile.lean:Solkey.Taclets.Loops.invariantDoWhileCounter.valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhile.lean:Solkey.Taclets.Loops.invariantDoWhileExitsAtBound.residual": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhile.lean:Solkey.Taclets.Loops.invariantDoWhileExitsAtBound.valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
