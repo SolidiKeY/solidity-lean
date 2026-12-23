@@ -4661,6 +4661,7 @@ import Solidity.Taclets.Expressions.Derived2
 import Solidity.Taclets.Expressions.Derived3
 import Solidity.Taclets.Expressions.Refuted
 import Solidity.Taclets.Expressions.Report
+import Solidity.Taclets.Expressions.Settled
 import Solidity.Taclets.Loops.Derived1
 import Solidity.Taclets.Loops.Derived2
 import Solidity.Taclets.Loops.LoopRun
