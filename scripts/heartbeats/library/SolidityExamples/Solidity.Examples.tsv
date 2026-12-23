@@ -321,6 +321,7 @@ ElabTotal.HoistSliceCopyEntry	647611	c06a57018b78f631
 ElabTotal.HoistSliceIndexEntry	49677	c06a57018b78f631
 ElabTotal.HoistViewCongruence	5202	c06a57018b78f631
 ElabTotal.KnotEdges	29146	c06a57018b78f631
+ElabTotal.KnotStableAssembly	26915	c06a57018b78f631
 ElabTotal.KnotStableHoist	42947	c06a57018b78f631
 ElabTotal.MeasureV3	43837	c06a57018b78f631
 ElabTotal.MeasureV3.StatementChildren	2634	c06a57018b78f631
@@ -355,11 +356,15 @@ Finish.VerifierAssembly	11066	c06a57018b78f631
 FixedArrayFloor	2426
 FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
+FrontendValidation.ConstValTotal	44227	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
 GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
 GhostState.Syntax	2554	c06a57018b78f631
+GoalPins.Check	3229	c06a57018b78f631
+GoalPins.EncodeTerms	1396	c06a57018b78f631
+GoalPins.Probe	82035	c06a57018b78f631
 Goals	84410	c06a57018b78f631
 Goals.AgentServerAgrees	1008
 Goals.AuditData	785
@@ -370,6 +375,7 @@ Goals.CounterexamplesReplayed	3394
 Goals.DocHistoryPurged	6145
 Goals.DocLintClean	150	c06a57018b78f631
 Goals.EditorFeatures	10
+Goals.EditorFeaturesProposalV2	3468	c06a57018b78f631
 Goals.EndCleanup	10270	c06a57018b78f631
 Goals.Endpoint	8292
 Goals.ExternalCallPatterns	6571	c06a57018b78f631
@@ -386,7 +392,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	47193	c06a57018b78f631
+Goals.OffCriticalPath	47334	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -402,7 +408,7 @@ Goals.RecursiveDecreases	4923	c06a57018b78f631
 Goals.ReentrancyShowcase	53631	c06a57018b78f631
 Goals.Shrink	16
 Goals.SolkeyTaclets	743	c06a57018b78f631
-Goals.SoundnessRedTeam	23979	c06a57018b78f631
+Goals.SoundnessRedTeam	23977	c06a57018b78f631
 Goals.SpecPredicates	6330	c06a57018b78f631
 Goals.SpecStrengthChecked	3032
 Goals.SumInvariants	4620
@@ -411,9 +417,9 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13541	c06a57018b78f631
+Goals.VerifierPackageIndependent	13553	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
-GovernanceLeaves.ModelLeaves	760857
+GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
@@ -577,6 +583,8 @@ Panic.ProvenanceControl	1280	c06a57018b78f631
 Panic.ProvenanceEval	1961	c06a57018b78f631
 Panic.ProvenanceUpdates	6896	c06a57018b78f631
 Panic.Result	2578	c06a57018b78f631
+Panic.SessionFrame	16229	c06a57018b78f631
+Panic.SessionLaw	4165	c06a57018b78f631
 Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
 Preconditions	29253
@@ -630,8 +638,8 @@ RedTeam.Typing.BytesIntMix	1459	c06a57018b78f631
 RedTeam.Typing.EnumConversions	1626	c06a57018b78f631
 RedTeam.Typing.Mutability	1508	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
-Reentrancy.NoLock	5073
-Reentrancy.Position	8243
+Reentrancy.NoLock	5072	c06a57018b78f631
+Reentrancy.Position	8233	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220
 Roadmap.V16.CallbackConsumers	688
@@ -676,6 +684,7 @@ Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
+SpecCollections.Definedness	4692	c06a57018b78f631
 SpecCollections.Eval	4286	c06a57018b78f631
 SpecCollections.Notation	21305	c06a57018b78f631
 SpecCollections.Print	28954	c06a57018b78f631
@@ -738,7 +747,7 @@ Tactics.CallResultRestore	7246
 Tactics.CallSummary	503689
 Tactics.Callback	429958	c06a57018b78f631
 Tactics.CallbackRuns	4190	c06a57018b78f631
-Tactics.CallbackStrategy	1982464	c06a57018b78f631
+Tactics.CallbackStrategy	1982468	c06a57018b78f631
 Tactics.CallbackUnwk	18009
 Tactics.CallbackWk	2187
 Tactics.CallerModel	93985
@@ -825,7 +834,7 @@ Tactics.PaymentRules	87867	c06a57018b78f631
 Tactics.PaymentSource	25299
 Tactics.PaymentWitness	15146
 Tactics.PolySize	210540
-Tactics.PositionedTrace	74634
+Tactics.PositionedTrace	74728	c06a57018b78f631
 Tactics.PrimitiveReturnProjection	6960
 Tactics.Print	90748
 Tactics.ProgramTrace	112454
@@ -840,16 +849,16 @@ Tactics.PushSuffixSource	21784	c06a57018b78f631
 Tactics.QuantifiedDiamond	582317
 Tactics.Reachable	33252
 Tactics.Recovery	28902
-Tactics.Recursion	2569046	c06a57018b78f631
-Tactics.Recursion.CallbackMemoryAndNonlinear	1473992	c06a57018b78f631
+Tactics.Recursion	2569049	c06a57018b78f631
+Tactics.Recursion.CallbackMemoryAndNonlinear	1473993	c06a57018b78f631
 Tactics.ReferenceParameters	62284
 Tactics.Revert	43579
 Tactics.RevertFormulas	17227
 Tactics.Rigid	21106
 Tactics.Rules	6505
-Tactics.RunnerAudit	252370	c06a57018b78f631
+Tactics.RunnerAudit	252371	c06a57018b78f631
 Tactics.SelectOnSaveConsr	17890
-Tactics.SelfCall	120221	c06a57018b78f631
+Tactics.SelfCall	120222	c06a57018b78f631
 Tactics.SelfPowerData	264319
 Tactics.Sequents	6532
 Tactics.SignedCasts	218388
@@ -888,7 +897,7 @@ Tactics.TransientSourceImport	10785
 Tactics.TransientStorage	98667
 Tactics.TransientWorld	10251
 Tactics.TransientWorldSource	107108
-Tactics.TryCatch	165079	c06a57018b78f631
+Tactics.TryCatch	165080	c06a57018b78f631
 Tactics.TryConditions	25637
 Tactics.TryPanicCarrier	4425
 Tactics.TryPanicProducer	10408
