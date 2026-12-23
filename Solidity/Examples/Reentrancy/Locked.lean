@@ -7,17 +7,10 @@ import Solidity.Theory.CallerModel.Static
 /-!
 # With a lock, no re-entrant caller liquidates during `take()`
 
-* **`healthy || locked` is kept** (`Locked.inv`): by `take()` against every
-  callee that keeps it (`takeKeeps_any`, a `ProvesC` derivation with
-  `transferWithCallbackBox` found by `sol_prove`).  The lock makes it hold
-  where control leaves for the callback; afterwards `healthy = true` restores
-  it whatever the callee did.  `liquidate()` calls nobody back and touches
-  neither slot; under the invariant it always reverts.  So every re-entrant
-  caller keeps it (`takeKeeps`, `liquidateKeeps`, `nonReentrant` entries).
-* **The lock judgment** (`guards`): neither entry completes while the lock is
-  held, so re-entrant calls into any entries then change nothing (`reachAny_eq`).
-* **No liquidation during `take()`** (`noLiquidation`), no invariant assumed:
-  the lock is held at the transfer, so the callee is inert (`holdsR_box_inert`).
+The lock makes `healthy || locked` (`Locked.inv`) hold where control leaves for
+the callback (`transferWithCallbackBox`); afterwards `healthy = true` restores
+it whatever the callee did.  `liquidate()` touches neither slot; under the
+invariant it always reverts.
 -/
 
 namespace Solidity.Examples.Reentrancy.Locked
@@ -131,7 +124,6 @@ theorem noLiquidation :
   refine holdsR_box_inert (I := .top) (Reentry.inertAt fun _ => rfl)
     (fun _ => by simp only [Invariant.top, holds]) rfl ?_ (fun _ => Iff.rfl)
     (noLiquidation_valid σ ha)
-  -- the lock is held at the transfer: `locked = true` ran
   refine ⟨fun h => (nomatch h), fun o₁ _ => ⟨fun h => (nomatch h), fun o₂ h₂ =>
     ⟨fun h => (nomatch h), fun o₃ h₃ => ⟨fun _ => ?_, fun _ _ =>
       ⟨fun h => (nomatch h), fun _ _ =>

@@ -32,7 +32,6 @@ def En : Contract := contract!{
   function big() public { E e = E(5); }
 }
 
-/-- `uint r = toUint(); fromUint(); assert(r == 1);` -/
 def mix := sol[En]{ uint r = toUint(); fromUint(); assert(r == 1); }
 
 /-- The implicit conversions run to the end. -/
