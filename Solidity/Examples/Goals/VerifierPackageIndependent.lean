@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2358
+info: verifier 2359
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -133,7 +133,7 @@ Solidity.Calculus.DecideEval: Memory Readers Storages
 Solidity.Calculus.GhostState: Erase Run Source Spec Syntax Types
 Solidity.Calculus.LabelledOld: Entry Paths Program Rules Simulation Syntax
 Solidity.Calculus.LeafExport: Reads State Tactic
-Solidity.Calculus.LoopFrames: Footprint Keeps Locations Meaning Programs
+Solidity.Calculus.LoopFrames: Footprint Keeps Locations Meaning Programs Writes
 Solidity.Calculus.MemRead: Laws Ok Pass Spine
 Solidity.Calculus.PortedMemory: Delab Origins
 Solidity.Calculus.PortedStorage: Origins Print
