@@ -4,9 +4,9 @@ import Solidity.Calculus.WalkSyntax
 /-!
 # Same reads, same run
 
-Two storages that agree on what an expression or a statement of a function
-reads give it the same value and the same run: `fee`, `balances[to] + fee`, a
-call and a loop that read `fee`.
+From two storages that agree on what they read, `balances[to] + fee` has the
+same value, and `uint[] storage p = archive[1];`, a call and a loop with the
+body `w += fee;` have the same run.
 -/
 
 namespace Solidity.Examples.CallFrames.SameRuns

@@ -6,9 +6,10 @@ import Solidity.Theory.Mutability.Pure
 # Expressions and statements of a callee checked against its reads
 
 From two storages that agree on `R`, an expression checked against `reads R`
-has the same value (`readsV_sound`, `readsA_sound`).  Of the statements, a call,
-a loop, `Person storage p = q;` and `x ⊕= e;` have the same run but for the
-storage (`swap`); a call and a loop take this of their body.  The other
+has the same value (`readsV_sound`, `readsA_sound`).  Of the statements, a call
+that returns no memory, a loop, `Person storage p = q;` and `x ⊕= e;` with `x` a
+local have the same run but for the storage (`swap`); a call and a loop take
+this of their body.  The other
 statements have no lemma here, and the induction over a body is not proved in
 this module.
 -/
@@ -245,7 +246,7 @@ theorem declStorage_swap {Γ : Ctx} {α : AbsEnv C ps Γ} {σ : State C Γ} (hs 
       cases p.resolveT σ <;> rfl
     | push b _ => obtain ⟨hc, _⟩ := check_some hy; exact (no_write hc).elim
 
-/-- `x += e;` followed. -/
+/-- `x ⊕= e;` followed: `x` is a local, since the callee writes no storage. -/
 theorem opAssign_swap {Γ : Ctx} {α : AbsEnv C ps Γ} {σ : State C Γ} (hs : Sync σ₀ σ)
     (ha : Agree σ₀ Γ α σ.env) (hr : AgreeOn (shapesOf σ₀ R) σ.storage st') {p : PrimTy}
     (op : BinOp) {hop : op.hasCompoundAssign = true} {hp : p.isNumeric = true}
