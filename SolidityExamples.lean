@@ -540,6 +540,7 @@ import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.LabelledOld.Entry
+import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Meaning
 import Solidity.Examples.LabelledOld.Programs
 import Solidity.Examples.LabelledOld.Refusals

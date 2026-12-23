@@ -1935,6 +1935,7 @@ import Solidity.Calculus.LabelledOld.Entry
 import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.LabelledOld.Rules
+import Solidity.Calculus.LabelledOld.Simulation
 import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
