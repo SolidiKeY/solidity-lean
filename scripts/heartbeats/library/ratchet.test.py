@@ -9,6 +9,8 @@ import os
 import sys
 import time
 from pathlib import Path
+import signal
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -699,6 +701,7 @@ class ProtectedHeartbeatTests(unittest.TestCase):
         (root / "inside").write_text("contained")
         self.assertEqual(set(ratchet.protected_tree_hashes(root, [Path("inside")])), {"inside"})
 
+    @mock.patch.dict(os.environ, LAKE_CACHE_DIR="")  # no cache to copy, no toolchain needed
     def test_ordinary_check_dispatch_is_unchanged(self):
         with mock.patch.object(ratchet, "check", return_value=7) as ordinary:
             self.assertEqual(ratchet.main(["check", "fixture-directory"]), 7)
@@ -2258,11 +2261,22 @@ exec /usr/bin/git "$@"
 # the local trace, and an artifact is named after its content. The reader's .olean is the
 # Git listing, any other one names the .olean files it was built against.
 FAKE_LAKE = """#!{python}
-import hashlib, json, os, pathlib, re, subprocess, sys
+import hashlib, json, os, pathlib, re, subprocess, sys, time
 cache = os.environ.get("LAKE_CACHE_DIR") or None
 inputs = cache and pathlib.Path(cache, "inputs/fixture.jsonl")
 known = dict(map(json.loads, inputs.read_text().splitlines())) if cache and inputs.exists() else {{}}
 sha = lambda text: hashlib.sha256(text.encode()).hexdigest()[:16]
+missing = set()
+def save(path, text):  # in place, as Lake does; FAKE_STUB stops half-way until a reader has looked or died
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as out:
+        if "FAKE_STUB" in os.environ:
+            stub, end = pathlib.Path(os.environ["FAKE_STUB"]), time.time() + 10
+            (stub / "truncated").touch()
+            while not (stub / "touched").exists() and ") Z" not in (stub / "stat").read_text():
+                assert time.time() < end
+                time.sleep(.01)
+        out.write(text)
 def artifact(module):
     source = pathlib.Path(module.replace(".", "/") + ".lean").read_text()
     imports = [artifact(m) for m in re.findall("(?m)^import (Solidity.*)", source)]
@@ -2270,22 +2284,32 @@ def artifact(module):
     local = pathlib.Path(".lake/build/lib/lean", module.replace(".", "/") + ".olean")
     trace = local.with_suffix(".trace")
     if key not in known:
-        if trace.exists() and json.loads(trace.read_text())[0] == key:
-            known[key] = json.loads(trace.read_text())[1]
+        if trace.exists() and json.loads(trace.read_text())["depHash"] == key:
+            known[key] = json.loads(trace.read_text())["outputs"]
+        elif "--no-build" in sys.argv:
+            raise LookupError(module)
         else:
             text = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"], text=True) \\
                 if module == {tables!r} else module + "".join(" " + sha(p.read_text()) for p in imports)
             known[key] = {{"o": [sha(text)]}}
             local.parent.mkdir(parents=True, exist_ok=True)
             local.write_text(text)
-            trace.write_text(json.dumps([key, known[key]]))
+            trace.write_text(json.dumps({{"depHash": key, "outputs": known[key]}}))
             if cache:
-                stored = pathlib.Path(cache, "artifacts", sha(text) + ".olean")
-                stored.parent.mkdir(parents=True, exist_ok=True)
-                stored.write_text(text)
+                save(pathlib.Path(cache, "artifacts", sha(text) + ".olean"), text)
             with open(os.environ["FAKE_BUILDS"], "a") as log:
                 log.write(module + "\\n")
+    elif not trace.exists():
+        trace.parent.mkdir(parents=True, exist_ok=True)
+        trace.write_text(json.dumps({{"depHash": key, "outputs": known[key]}}))
     return pathlib.Path(cache, "artifacts", known[key]["o"][0] + ".olean") if cache else local
+if "--no-build" in sys.argv:
+    for arg in sys.argv[4:]:
+        try:
+            artifact(arg[1:].removesuffix(":olean"))
+        except LookupError:
+            pass
+    sys.exit()
 assert sys.argv[1:3] == ["query", "--json"], sys.argv
 for arg in sys.argv[3:]:
     print(json.dumps(str(artifact(arg[1:].removesuffix(":olean")))))
@@ -2329,7 +2353,9 @@ class ImportTablesTests(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
         ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root)
+        self.addCleanup(self.end_run)
         self.old = self.artifacts(self.tools())  # the artifacts of the previous tree
+        self.end_run()
         if self.CACHE:  # as in a new checkout: only the shared cache is left
             ratchet.shutil.rmtree(self.root / ".lake")
         self.log.write_text("")
@@ -2344,9 +2370,23 @@ class ImportTablesTests(unittest.TestCase):
         return {"PATH": f"{base / 'bin'}{os.pathsep}{os.environ['PATH']}"}
 
     def tools(self):
+        """The tools of a new run, with its own private cache as `isolated` makes it."""
+        self.end_run()
+        if self.CACHE:
+            ratchet.CACHE = ratchet.isolate.PrivateCache(self.root, self.cache)
+            os.environ.update(ratchet.CACHE.variables())
         tools = object.__new__(ratchet.Tools)
         tools.env, tools.lean, tools.weak = dict(os.environ), self.lean, []
         return tools
+
+    def end_run(self):
+        if ratchet.CACHE is not None:
+            with ratchet.CACHE:
+                ratchet.CACHE.publish()
+            ratchet.CACHE = None
+            os.environ["LAKE_CACHE_DIR"] = str(self.cache)
+        for path in (self.root / ".lake").rglob("*"):
+            self.assertFalse(path.is_symlink(), path)
 
     def artifacts(self, tools):
         """What Lake gives a measurement: the reader's and its importer's .olean bytes."""
@@ -2374,18 +2414,17 @@ class ImportTablesTests(unittest.TestCase):
         self.assert_current(new)
         self.assertEqual(self.builds(), self.expected_builds(ratchet.TABLES, self.GUARD))
         # A later step of the run (check, write) reuses that artifact.
+        tools.publish_input_map()
         later = self.tools()
         with mock.patch("builtins.print") as output:
             later.current_tables([self.GUARD])
         if self.CACHE:
             self.assertIn("; reused an earlier rebuild (", output.call_args.args[0])
-            # The entry other checkouts read is untouched.
-            self.assertEqual(ratchet.read_input_map(shared), before)
         self.assertEqual(self.artifacts(later), new)
         self.assertEqual(self.builds(), [])
-        # Publishing adds the importer built on the new tables and keeps every old entry.
         later.publish_input_map()
         if self.CACHE:
+            # Publishing adds the importer built on the new tables and keeps every old entry.
             after = ratchet.read_input_map(shared)
             self.assertEqual({k: after[k] for k in before}, before)
             self.assertEqual(len(after), len(before) + 1)
@@ -2412,6 +2451,123 @@ class ImportTablesTests(unittest.TestCase):
         self.assertEqual(self.artifacts(tools), self.old)
         self.assertEqual(self.builds(), [])
         self.assertFalse((self.root / ".lake/heartbeats-lake-cache").exists())
+
+
+READER_PROCESS = """
+import mmap, pathlib, sys, time
+with open(sys.argv[1], "rb") as f:
+    data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+stub = pathlib.Path(sys.argv[2])
+print("mapped", flush=True)
+while not (stub / "truncated").exists():
+    time.sleep(.01)
+print(bytes(data).decode(), flush=True)
+(stub / "touched").touch()
+"""
+
+
+class MappedArtifactTests(ImportTablesTests):
+    """Lake saves an identical artifact in place while another checkout's Lean maps it (H12608)."""
+
+    test_example_only_addition = test_example_only_deletion = test_unchanged_tree_rebuilds_nothing = None
+
+    def rebuild_under_reader(self, tools):
+        (self.root / "Solidity/Leaf.lean").write_text(self.LEAF + "-- same output\n")
+        path = next(p for p in (self.cache / "artifacts").iterdir() if p.read_text() == "Solidity.Leaf")
+        before = path.stat()
+        stub = Path(self.temp.name) / "stub"
+        stub.mkdir()
+        reader = subprocess.Popen([sys.executable, "-c", READER_PROCESS, str(path), str(stub)],
+                                  stdout=subprocess.PIPE, text=True)
+        self.addCleanup(reader.kill)
+        self.assertEqual(reader.stdout.readline(), "mapped\n")
+        (stub / "stat").symlink_to(f"/proc/{reader.pid}/stat")
+        with mock.patch.dict(os.environ, FAKE_STUB=str(stub)):
+            tools.lake_query(["+Solidity.Leaf:olean"])
+        self.assertEqual(self.builds(), ["Solidity.Leaf"])
+        output = reader.communicate(timeout=10)[0]
+        after = path.stat()
+        self.assertEqual((path.read_text(), after.st_ino), ("Solidity.Leaf", before.st_ino))
+        return reader.returncode, output, after.st_mtime_ns == before.st_mtime_ns
+
+    def test_private_cache_keeps_the_mapped_artifact(self):
+        self.assertEqual(self.rebuild_under_reader(self.tools()), (0, "Solidity.Leaf\n", True))
+        ratchet.CACHE.publish()
+        self.assertEqual(len(ratchet.read_input_map(self.cache / "inputs/fixture.jsonl")), 4)
+
+    def test_former_linked_cache_kills_the_reader(self):
+        linked = Path(self.temp.name) / "linked"
+        linked.mkdir()
+        (linked / "artifacts").symlink_to(self.cache / "artifacts")
+        tools = self.tools()
+        self.end_run()
+        tools.lake_vars = {"LAKE_CACHE_DIR": str(linked)}
+        self.assertEqual(self.rebuild_under_reader(tools), (-signal.SIGBUS, "", False))
+
+    def test_second_run_builds_nothing(self):
+        self.assertEqual(self.artifacts(self.tools()), self.old)
+        self.assertEqual(self.builds(), [])
+
+    def test_setup_fingerprint_is_the_same_in_every_run(self):
+        prints = set()
+        for _ in range(2):
+            path, = self.tools().lake_query(["+Solidity.Leaf:olean"])
+            self.assertTrue(path.startswith(str(ratchet.CACHE.dir)))
+            setup = ratchet.portable_setup({"name": "M", "importArts": {"Solidity.Leaf": [path]}})
+            prints.add(json.dumps(setup))
+        self.assertEqual(len(prints), 1)
+        self.assertIn(f'"{self.cache / "artifacts"}/', prints.pop())
+
+
+class IsolatedRunTests(unittest.TestCase):
+    """main runs build, check and write with a private cache, or not at all."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.cache = Path(temp.name).resolve() / "cache"
+        patch = mock.patch.dict(os.environ, {"LAKE_CACHE_DIR": str(self.cache)})
+        patch.start()
+        self.addCleanup(patch.stop)
+        for name in ("HEARTBEATS_STORE", ratchet.isolate.SESSION):
+            os.environ.pop(name, None)
+
+    def run_main(self, status, action=lambda: None):
+        seen = {}
+
+        def run(*_):
+            private = Path(os.environ["LAKE_CACHE_DIR"])
+            seen.update(private=private, store=os.environ["HEARTBEATS_STORE"])
+            (private / "artifacts/new.olean").write_text("new")
+            action()
+            return status
+        with mock.patch.object(ratchet, "check", side_effect=run), mock.patch.object(ratchet, "ROOT", self.cache.parent):
+            try:
+                return ratchet.main(["check", "dir"]), seen
+            finally:
+                self.assertEqual(list((self.cache / "isolated").iterdir()), [])
+                self.assertEqual(os.environ["LAKE_CACHE_DIR"], str(self.cache))
+                self.assertIsNone(ratchet.CACHE)
+
+    def test_success_publishes_and_keeps_the_heartbeat_store(self):
+        status, seen = self.run_main(0)
+        self.assertEqual(status, 0)
+        self.assertEqual(seen["private"].parent, self.cache / "isolated")
+        self.assertEqual(seen["store"], str(self.cache / "heartbeats"))
+        self.assertEqual((self.cache / "artifacts/new.olean").read_text(), "new")
+
+    def test_failure_and_exception_publish_nothing(self):
+        self.assertEqual(self.run_main(1)[0], 1)
+        with self.assertRaises(ZeroDivisionError):
+            self.run_main(0, lambda: 1 // 0)
+        self.assertFalse((self.cache / "artifacts/new.olean").exists())
+
+    def test_without_a_private_cache_nothing_runs(self):
+        with mock.patch.object(ratchet, "check") as check, mock.patch("sys.stderr") as stderr, \
+             mock.patch.object(ratchet.isolate.tempfile, "mkdtemp", side_effect=OSError(28, "No space left on device")):
+            self.assertEqual(ratchet.main(["check", "dir"]), 1)
+        check.assert_not_called()
+        self.assertIn("No space left on device", "".join(c.args[0] for c in stderr.write.call_args_list))
 
 
 class UncachedImportTablesTests(ImportTablesTests):

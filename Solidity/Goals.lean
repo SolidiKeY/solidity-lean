@@ -46,6 +46,7 @@ import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSessionV2
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringUncheckedEntryV2
+import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized
@@ -67,6 +68,7 @@ import Solidity.Goals.Pins.Stable.ProseRatioRuleSound
 import Solidity.Goals.Pins.Stable.Taclets
 import Solidity.Goals.Pins.Stable.Total
 import Solidity.Goals.Pins.Stable.TrustedSurfaceClosed
+import Solidity.Goals.Pins.Stable.Verifier
 import Solidity.Goals.Pins.Stable.YulAcceptedCompilesWithArtifact
 import Solidity.Goals.Plan
 import Solidity.Goals.Playground
