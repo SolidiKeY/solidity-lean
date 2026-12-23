@@ -48,7 +48,7 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
-import Solidity.Calculus.SpecPredicates.Syntax
+import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Formula
