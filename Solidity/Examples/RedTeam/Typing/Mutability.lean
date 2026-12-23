@@ -35,7 +35,6 @@ def Mut : Contract := contract!{
   function v() public returns (uint r) { r = msg.value; }
 }
 
-/-- `w(); uint r = p(); uint s = v(); assert(x == 1); assert(r == 1);` -/
 def run := sol[Mut]{ w(); uint r = p(); uint s = v(); assert(x == 1); assert(r == 1); }
 
 /-- The `view` function wrote `x`, and the `pure` one read it. -/
