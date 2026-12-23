@@ -6,10 +6,12 @@ namespace Solidity.Goals
 /-- **The flow-sensitive clean-tail check is sound, and refuses nothing that
 the flow-insensitive one accepts.**
 
-`Prog.exposesNone` refuses a release of storage (a `pop`, `delete` or whole
-assignment of references) with a storage alias in scope.
+`Prog.exposesNone` refuses a release of storage (a `pop`, `delete` or
+assignment of more than a word) while a storage alias is held.
 `Prog.exposesNoneFlow` refuses a write through an alias that a release may have
-left dangling.  For every program:
+left dangling; receiver calls, `try` and `catch` it accepts only where
+`exposesNone`'s test does, with no such alias in scope, and a recursive call
+never.  For every program:
 
 1. what `exposesNone` accepts, `exposesNoneFlow` accepts;
 2. if `exposesNoneFlow` accepts it, and its context holds no storage alias,

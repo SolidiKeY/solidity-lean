@@ -136,16 +136,8 @@ theorem Fine.bind {g : Bool} {Γ : Ctx} {R : RefTy} {D : List Bool} {k : Bool �
 
 theorem Fine.whole {o : Bool} {Γ : Ctx} {D : List Bool} {safe : Bool → Bool}
     (h : Stale.some? D = false) (hs : safe o = true) :
-    Fine (o || Γ.hasAlias) (Flow.whole Γ D safe) := by
-  unfold Flow.whole
-  rw [h]
-  cases ht : safe true with
-  | true => exact .keep rfl
-  | false =>
-    cases o with
-    | true => exact nomatch ht.symm.trans hs
-    | false => rw [hs]; exact ⟨_, rfl, rfl, fun h => by
-      rw [show Γ.hasAlias = true from h]; rfl⟩
+    Fine (o || Γ.hasAlias) (Flow.whole o Γ D safe) :=
+  ⟨_, by rw [Flow.whole, h, hs]; rfl, rfl, fun h => by rw [h]; rfl⟩
 
 end Flow
 
@@ -154,7 +146,7 @@ mutual
 
 theorem Stmt.flow_of_ctSafe : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → (outer : Bool) →
     {D : List Bool} → s.ctSafe outer = true → Stale.some? D = false →
-    Fine (outer || Γ.hasAlias) (s.flow D)
+    Fine (outer || Γ.hasAlias) (s.flow outer D)
   | _, _, .assign l _, _, _, h, hD | _, _, .delete l, _, _, h, hD
   | _, _, .assignFromMem l _, _, _, h, hD | _, _, .assignNew (.store l) _ _, _, _, h, hD =>
     .release (l.stale_clean hD) hD h
@@ -187,7 +179,7 @@ theorem Stmt.flow_of_ctSafe : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → (outer 
     obtain ⟨⟨r', D₂⟩, e₂, c₂, g₂⟩ := els.flow_of_ctSafe o h'.2 hD
     refine ⟨(r || r', _), ?_, Stale.join_clean (Stale.drop_clean thn.ext.depth c₁)
       (Stale.drop_clean els.ext.depth c₂), fun hg => Bool.or_eq_false_iff.mpr ⟨g₁ hg, g₂ hg⟩⟩
-    show Flow.either _ _ (thn.flow D) (els.flow D) = _
+    show Flow.either _ _ (thn.flow o D) (els.flow o D) = _
     rw [e₁, e₂]; rfl
   | Γ, _, .call _ args ret body, o, D, h, hD => by
     obtain ⟨⟨r, D'⟩, e, c, g⟩ := body.flow_of_ctSafe (o || Γ.hasAlias)
@@ -195,7 +187,7 @@ theorem Stmt.flow_of_ctSafe : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → (outer 
       (Stale.append_clean (Stale.replicate_clean _) (args.stale_clean hD))
     refine ⟨(r, ret.stale (if r then Stale.all Γ else D) (D'.drop body.ext.depth)), ?_,
       ret.stale_clean ?_ (Stale.drop_clean _ c), fun hg => g (by rw [hg]; rfl)⟩
-    · show Flow.call D ret _ (body.flow _) = _
+    · show Flow.call D ret _ (body.flow _ _) = _
       rw [e]; rfl
     · cases r with
       | false => exact hD
@@ -206,19 +198,19 @@ theorem Stmt.flow_of_ctSafe : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → (outer 
   | Γ, _, .loop _ _ body, o, D, h, hD => by
     obtain ⟨⟨r, D'⟩, e, c, g⟩ := body.flow_of_ctSafe o h hD
     refine ⟨(r, D), ?_, hD, g⟩
-    show Flow.loop _ body.flow (Γ.length + 1) D = _
+    show Flow.loop _ (body.flow o) (Γ.length + 1) D = _
     unfold Flow.loop
     rw [e]
     simp only [Stale.le_clean (Stale.drop_clean _ c), if_true]
   | _, _, .block body, o, D, h, hD => by
     obtain ⟨⟨r, D'⟩, e, c, g⟩ := body.flow_of_ctSafe o h hD
     refine ⟨(r, D'.drop body.ext.depth), ?_, Stale.drop_clean _ c, g⟩
-    show Flow.drop _ (body.flow D) = _
+    show Flow.drop _ (body.flow o D) = _
     rw [e]; rfl
 
 theorem Prog.flow_of_ctSafe : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') → (outer : Bool) →
     {D : List Bool} → P.ctSafe outer = true → Stale.some? D = false →
-    Fine (outer || Γ.hasAlias) (P.flow D)
+    Fine (outer || Γ.hasAlias) (P.flow outer D)
   | _, _, .nil, _, _, _, hD => .keep hD
   | _, _, .cons s P, o, D, h, hD => by
     have h' : (s.ctSafe o && P.ctSafe o) = true := h
@@ -226,7 +218,7 @@ theorem Prog.flow_of_ctSafe : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') → (outer 
     obtain ⟨⟨r, D₁⟩, e₁, c₁, g₁⟩ := s.flow_of_ctSafe o h'.1 hD
     obtain ⟨⟨r', D₂⟩, e₂, c₂, g₂⟩ := P.flow_of_ctSafe o h'.2 c₁
     refine ⟨(r || r', D₂), ?_, c₂, fun hg => ?_⟩
-    · show Flow.seq (s.flow D) P.flow = _
+    · show Flow.seq (s.flow o D) (P.flow o) = _
       rw [e₁]; simp only [Flow.seq, e₂]
     · rw [show r = false from g₁ hg, Bool.false_or]
       exact g₂ ((Bool.or_eq_true_iff.mp hg).elim (fun h => by rw [h]; rfl)

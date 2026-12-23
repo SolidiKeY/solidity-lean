@@ -4,10 +4,11 @@ import Solidity.Typing.CleanTailRun
 # The flow-sensitive clean-tail check
 
 `Prog.exposesNone` (`Typing/CleanTailRun.lean`) refuses every release of
-storage (a `pop`, `delete` or whole assignment of references) with a storage
-alias in scope.  `Prog.exposesNoneFlow` follows the program instead: a release
-makes the aliases in scope *stale* (they may point into what it released), and
-only a write through a stale alias is refused.  Reading through one is not.
+storage (a `pop`, `delete` or assignment of more than a word) while the frame or
+a caller holds a storage alias.  `Prog.exposesNoneFlow` follows the program
+instead: a release makes the aliases in scope *stale* (they may point into what
+it released), and a write through a stale alias is refused, a read is not.
+Receiver calls, `try` and `catch` stay as strict as they were (`Flow.whole`).
 
 A set of stale aliases is a `List Bool` along the context, innermost first; a
 missing entry is not stale.
@@ -113,12 +114,10 @@ def bind {Γ : Ctx} {R : RefTy} (D : List Bool) (k : Bool → List Bool) : ARhs 
   | .path p => some (false, k (p.stale D))
   | .push b _ => write (b.stale D) (k false)
 
-/-- A statement `ctSafe` decides as a whole: refused with a stale alias in
-scope, and otherwise exactly where `ctSafe` refuses it. -/
-def whole (Γ : Ctx) (D : List Bool) (safe : Bool → Bool) : Flow :=
-  if Stale.some? D then none
-  else if safe true then some (false, [])
-  else if safe false then some (!Γ.hasAlias, []) else none
+/-- A statement `ctSafe` decides as a whole, `outer` saying that a caller holds
+an alias: refused where `ctSafe` refuses it, and with a stale alias in scope. -/
+def whole (outer : Bool) (Γ : Ctx) (D : List Bool) (safe : Bool → Bool) : Flow :=
+  if !Stale.some? D && safe outer then some (!(outer || Γ.hasAlias), []) else none
 
 /-- One path after another. -/
 def seq (a : Flow) (k : List Bool → Flow) : Flow :=
@@ -160,10 +159,10 @@ end Flow
 
 mutual
 
-/-- One statement from the stale aliases `D`; `none` is a refusal.  Receiver
-calls, `try` and `catch` are left to `ctSafe`, and `callRec` is refused. -/
-def Stmt.flow : {Γ Γ' : Ctx} → Stmt C Γ Γ' → List Bool → Flow
-  | Γ, _, s, D =>
+/-- One statement from the stale aliases `D`; `none` is a refusal.  `outer`
+says that a caller holds an alias, as for `ctSafe`.  `callRec` is refused. -/
+def Stmt.flow : {Γ Γ' : Ctx} → Stmt C Γ Γ' → Bool → List Bool → Flow
+  | Γ, _, s, outer, D =>
     Stmt.casesOn (motive_1 := fun _ _ _ => Flow) s
     (assign := @fun _ T l _ => .release (l.stale D) T.isPrimitive Γ D)
     (rebind := fun i r => .bind D (Stale.set · i D) r)
@@ -187,30 +186,32 @@ def Stmt.flow : {Γ Γ' : Ctx} → Stmt C Γ Γ' → List Bool → Flow
     (assignNew := fun l _ _ => match l with
       | .store l => .release (l.stale D) false Γ D
       | .mem _ => some (false, D))
-    (ite := fun _ thn els => .either thn.ext.depth els.ext.depth (thn.flow D) (els.flow D))
+    (ite := fun _ thn els => .either thn.ext.depth els.ext.depth (thn.flow outer D)
+      (els.flow outer D))
     (require := fun _ => some (false, D)) (assert := fun _ => some (false, D))
     (revert := some (false, D)) (assumeFalse := some (false, D))
     (call := @fun _ _ _ rs _ _ args ret body => .call D ret body.ext.depth
-      (body.flow (List.replicate rs.length false ++ args.stale D)))
-    (callReceiver := fun _ _ _ _ _ => .whole Γ D s.ctSafe)
-    (callReceiverPush := fun _ _ _ _ _ _ => .whole Γ D s.ctSafe)
-    (tryCall := fun _ _ _ _ _ _ _ _ _ _ => .whole Γ D s.ctSafe) (callRec := fun _ _ _ _ _ => none)
-    (loop := fun _ _ body => .loop body.ext.depth body.flow (Γ.length + 1) D)
-    (block := fun body => .drop body.ext.depth (body.flow D))
+      (body.flow (outer || Γ.hasAlias) (List.replicate rs.length false ++ args.stale D)))
+    (callReceiver := fun _ _ _ _ _ => .whole outer Γ D s.ctSafe)
+    (callReceiverPush := fun _ _ _ _ _ _ => .whole outer Γ D s.ctSafe)
+    (tryCall := fun _ _ _ _ _ _ _ _ _ _ => .whole outer Γ D s.ctSafe)
+    (callRec := fun _ _ _ _ _ => none)
+    (loop := fun _ _ body => .loop body.ext.depth (body.flow outer) (Γ.length + 1) D)
+    (block := fun body => .drop body.ext.depth (body.flow outer D))
     (revertData := fun _ => some (false, D))
-    (catchData := fun _ _ _ _ _ _ _ _ => .whole Γ D s.ctSafe)
+    (catchData := fun _ _ _ _ _ _ _ _ => .whole outer Γ D s.ctSafe)
   termination_by structural _ _ s => s
 
 /-- A program from the stale aliases `D`. -/
-def Prog.flow : {Γ Γ' : Ctx} → Prog C Γ Γ' → List Bool → Flow
-  | _, _, P, D => Prog.casesOn (motive_2 := fun _ _ _ => Flow) P (some (false, D))
-      (fun s P => .seq (s.flow D) P.flow)
+def Prog.flow : {Γ Γ' : Ctx} → Prog C Γ Γ' → Bool → List Bool → Flow
+  | _, _, P, outer, D => Prog.casesOn (motive_2 := fun _ _ _ => Flow) P (some (false, D))
+      (fun s P => .seq (s.flow outer D) (P.flow outer))
   termination_by structural _ _ P => P
 
 end
 
 /-- **No write goes through an alias that a release may have left dangling**,
-from a context whose aliases are live. -/
-def Prog.exposesNoneFlow {Γ Γ' : Ctx} (P : Prog C Γ Γ') : Bool := (P.flow []).isSome
+from a context whose aliases are live; `callRec` is refused, and `Flow.whole`. -/
+def Prog.exposesNoneFlow {Γ Γ' : Ctx} (P : Prog C Γ Γ') : Bool := (P.flow false []).isSome
 
 end Solidity
