@@ -475,6 +475,17 @@ does not claim coverage of the wider upstream syntax.
 | `useOperationContract` with `measured_by` (KeY's Java calculus) | `RecGroup.Measured`, `RecGroup.Measured.contract` (`Calculus/TotalRecursion/`) | Lean only | total contract of a (mutually) recursive call: a frame uses its callees' contracts only at a lexicographically smaller measure; the use rule adds `weight < D`, the measure under the frames left. The run is `.ok`, never exhausted (`TotalRecursion.recursive_decreases`), where the diamond alone accepts exhaustion |
 | `SpecCompiler.visitAdd`, `visitMul` (`+`, `-`, `*` as KeY's on `int`; `/`, `%` as `div`, `mod`, `intHeader.key`, `intDiv.key`) | `Calculus/SurfaceSpec.lean` (a clause's arithmetic at its operands' Solidity type, checked) | deviation | SolKey reads a clause's arithmetic over unbounded KeY `int` (a `uint` parameter's quantifier range, `SpecCompiler.range`, is `>= 0` with no upper bound); Lean reads it as checked `uint256`/`int256` (but beside `net(a)`): an overflowing term halts, and a relation or an `==` with one halting side is false. Where no intermediate of a clause leaves its type's range, the readings agree on `+`, `-`, `*` and on `/`, `%` of nonnegative operands with a nonzero divisor; where one does, they can differ (the witnesses) or still agree (the control). They also differ without overflow on signed `/`, `%` (Lean truncates, `Int.tdiv`/`Int.tmod`; KeY's `div`/`mod` are Euclidean: `-7 / 2` is `-3` against `-4`) and on a zero divisor (Lean halts; KeY's `div(a, 0)` is unspecified). Witnesses: OpenZeppelin's `ceilDiv` (`r * b >= a` at `a = 2²⁵⁶ - 1`, `b = 2`) and `average` (`r == (a + b) / 2` at `a = b = 2²⁵⁶ - 1`), refuted under Lean's reading and true under SolKey's; control `tryAdd`, proved here and true for every argument over `Int` (`Examples/Tactics/SpecArithReading.lean`, `docs/solc-alignment.md`). Not repaired: changing the reading is a semantic change |
 
+## Labelled old states
+
+| KeY | Lean | Status | Note |
+|---|---|---|---|
+| `emptyModality` | `LabelledOld.Derives.emptyModality` | Lean only | end of a labelled program: the postcondition, its labels resolved |
+| — | `LabelledOld.Derives.labelCode` | Lean only | `[ P ω ] φ ⇝ [ P ][ ω ] φ`, `P` without marks |
+| — | `LabelledOld.Derives.labelCapture` | Lean only | `[ label L: ω ] φ ⇝ {old@L := storage ‖ oldNet@L := net} [ ω ] φ`, `L` not in scope; solkey's entry update `{old := storage ‖ oldNet := net}` (`snapOld`), at any label |
+| — | `LabelledOld.Derives.labelAssert` | Lean only | `[ assert A; ω ] φ ⇝ A ∧ (A → [ ω ] φ)`, a ghost assertion over the labels in scope |
+| `ifElseSplit` | `LabelledOld.Derives.ifElseSplit` | Lean only | the taclet's two goals; a label of a branch is out of scope after it |
+| `whileInvariantBox` | `LabelledOld.Derives.whileInvariantBox` | Lean only | `I ∧ {anon(P)} (I → (c → [ P ] I) ∧ (¬c → [ ω ] φ))`, `I` a claim over the labels in scope; box only, no break flag |
+
 ## Update algebra (`updateRules.key`)
 
 An update is a term (`Upd C Γ Δ`, a list of `UpdElem`s read against the

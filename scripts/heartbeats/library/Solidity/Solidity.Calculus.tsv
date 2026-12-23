@@ -197,6 +197,7 @@ Fml	16739
 FunContract	68421
 GhostState.Erase	18643	c06a57018b78f631
 GhostState.Goal	424	c06a57018b78f631
+GhostState.Rules	34619	c06a57018b78f631
 GhostState.Run	7537	c06a57018b78f631
 GhostState.Source	29083	c06a57018b78f631
 GhostState.SourceErase	25622	c06a57018b78f631
@@ -226,6 +227,7 @@ KIntTwoAnchors	9211
 KeyTaclets	86273
 KeyValues	11978
 LabelledOld.Entry	6125	c06a57018b78f631
+LabelledOld.Inductive	1151	c06a57018b78f631
 LabelledOld.Paths	7091	c06a57018b78f631
 LabelledOld.Program	9452	c06a57018b78f631
 LabelledOld.Rules	10193	c06a57018b78f631
