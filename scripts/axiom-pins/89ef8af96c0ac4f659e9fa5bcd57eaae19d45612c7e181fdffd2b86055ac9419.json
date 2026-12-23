@@ -1,0 +1,12 @@
+{
+ "Solidity/Taclets/Remaining/MemoryPending.lean:Solkey.Taclets.Memory.memoryBitwiseAssign.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/MemoryPending.lean:Solkey.Taclets.Memory.storagePushMemoryPathArgument.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
