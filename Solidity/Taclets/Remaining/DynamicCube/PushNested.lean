@@ -8,9 +8,6 @@ a later write to `dfdTarget[0]` does not reach `dfd[1]`. -/
 open Solidity Solidity.DynamicCube
 open scoped Scoped
 
-private theorem hD : Solkey.Taclets.NestedArrays.rootType "dfd" = some Cube := rfl
-private theorem hT : Solkey.Taclets.NestedArrays.rootType "dfdTarget" = some Cube := rfl
-
 sol_auto_theorem Solkey.Taclets.NestedArrays.dynamicCubePushCopiesNestedElement.proved :
     ⊢ Solkey.Taclets.NestedArrays.dynamicCubePushCopiesNestedElement.problem := by
     refine valid_of_run fun st M ℓ => ?_

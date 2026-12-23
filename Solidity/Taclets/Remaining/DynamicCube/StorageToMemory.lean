@@ -9,8 +9,6 @@ earlier life of the array left dirty: the proof uses only that a pushed cell is 
 open Solidity Solidity.DynamicCube
 open scoped Scoped
 
-private theorem hD : Solkey.Taclets.NestedArrays.rootType "dfd" = some Cube := rfl
-
 /-- `sol_auto_theorem` walks by `sol_derive`, which stops at the nested place `m[i][j]` where
 `sol_prove`'s walk goes on; here the walk is `sol_prove`'s. -/
 local macro_rules | `(tactic| sol_derive) => `(tactic| sol_prove)
