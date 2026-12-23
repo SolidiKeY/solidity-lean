@@ -29,6 +29,12 @@ structure Box where
   val : Nat
   deriving Repr
 def boxes : Prop := ∀ n : Nat, Box.mk n = Box.mk 0
+/-- False, but the two sides print the same: the gap must keep it from passing as tested. -/
+structure Blind where
+  val : Nat
+instance : Repr Blind := ⟨fun _ _ => "blind"⟩
+def unprinted : Prop := ∀ n : Nat, Blind.mk n = Blind.mk 0
+def unprintedFunctions : Prop := (fun n : Nat => Blind.mk n) = fun _ => Blind.mk 0
 /-- A premise with a generator and no decision procedure. -/
 def Big (n : Nat) : Prop := 2 < n
 instance : Arb {n : Nat // Big n} where
@@ -48,7 +54,7 @@ def hooked : Prop := ∃ n : Nat, n + 3 = 0
 def beside : Prop := (∃ n : Nat, n > 3) ∧ ∀ xs : List Nat, xs.length ≤ 1
 /-- A random heap. -/
 def heap : Prop := ∀ (H : HTy) (_ : Heap H), H.length ≤ 2
-/-- Words wrap. -/
+/-- A true conjunct over words, and a false one over lists. -/
 def words : Prop := ∀ v : PrimTy.uint.Denote, v = v ∧ ∀ xs : List Int, xs.length < 3
 /-- True. -/
 def reverse : Prop := ∀ xs : List Nat, xs.reverse.reverse = xs
@@ -95,6 +101,8 @@ statement-false words
 no-counterexample reverse
 partly-tested half
 partly-tested inner
+partly-tested unprinted
+partly-tested unprintedFunctions
 untested rare
 untested side
 statement-false landed
@@ -103,6 +111,15 @@ untested unseen
 -/
 #guard_msgs in
 #refute_verdicts subtraction premise guarded functions either unfolded boxes constrained probed
-  modelled hooked beside heap words reverse half inner rare side landed awaited unseen
+  modelled hooked beside heap words reverse half inner unprinted
+  unprintedFunctions rare side landed awaited unseen
+
+/-- Two conjuncts, tested as one. -/
+def kept : Prop := 1 = 1 ∧ 2 = 2
+/-- info: parts 2 -/
+#guard_msgs in #refute_parts kept
+instance : Whole kept := ⟨⟩
+/-- info: parts 1 -/
+#guard_msgs in #refute_parts kept
 
 end Solidity.Tools.RefuteFirst.SelfTest

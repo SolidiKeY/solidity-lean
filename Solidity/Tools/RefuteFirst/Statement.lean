@@ -18,7 +18,7 @@ the counterexample, and the **gaps**, the parts it could not test.
 | `statement-false` | an instance is false: fix the statement before a lane starts |
 | `false-until-data` | false on the committed data its step is to change (`DataGoal`) |
 | `no-counterexample` | the whole statement was tested, no gaps, and nothing failed |
-| `partly-tested` | nothing failed, but `gaps` names parts that were not tested |
+| `partly-tested` | nothing failed, but `gaps` names parts not tested, or compared only as printed |
 | `untested` | nothing could be tested; the statement may still be false |
 
 | evidence | meaning |
@@ -30,7 +30,9 @@ the counterexample, and the **gaps**, the parts it could not test.
 A tester is found in this order: a `Probe` instance; the two sides of `∧`, `∨`; the
 statement's `Decidable` instance; `∀` with a generator (`Arb`), alone or with its premise;
 a decidable premise; an equation of printable values, or of functions at a drawn argument;
-the statement one definition unfolded. `∃` is not tested: no finite search refutes it.
+the statement one definition unfolded. `∃` is not tested: no finite search refutes it. An
+equation compared by what its sides print always leaves a gap, as different values can print
+the same.
 -/
 
 namespace Solidity.Tools.RefuteFirst
@@ -159,7 +161,8 @@ partial def buildTester (e : Expr) (fuel : Nat := 64) : MetaM Built := do
   if e.isAppOf ``Exists then return ← gap "existential"
   if let (``Eq, #[α, a, b]) := e.getAppFnArgs then
     if let some i ← instance? ``Obs #[α] then
-      return (some (← mkAppOptM ``Tester.eqObs #[α, i, a, b]), #[])
+      return (some (← mkAppOptM ``Tester.eqObs #[α, i, a, b]),
+        #[s!"equal prints do not show equality: {← short e}"])
     let .forallE n d β _ ← whnf α | return ← gap "values not printable"
     let some i ← instance? ``Arb #[d] | return ← gap s!"no generator for the argument `{← short d 60}`"
     return ← withLocalDeclD n d fun x => do
