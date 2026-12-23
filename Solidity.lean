@@ -2109,6 +2109,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Definedness
 import Solidity.Calculus.SpecCollections.Eval
 import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
@@ -2772,6 +2773,7 @@ import Solidity.Correctness.Panic.Provenance
 import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
 import Solidity.Correctness.Panic.Provenance.Updates
+import Solidity.Correctness.Panic.SessionFrame
 import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Sim.Lang
 import Solidity.Correctness.Sim.Observation
@@ -4828,10 +4830,14 @@ import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.RefuteFirst.All
 import Solidity.Tools.RefuteFirst.Core
+import Solidity.Tools.RefuteFirst.Elab
 import Solidity.Tools.RefuteFirst.Gen
+import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.Tools.RefuteFirst.SelfTest
 import Solidity.Tools.RefuteFirst.Statement
+import Solidity.Tools.RefuteFirst.SyntaxTest
+import Solidity.Tools.RefuteFirst.Taclets
 import Solidity.Tools.Run
 import Solidity.Tools.Show
 import Solidity.Tools.SmtRefute.Leaf
