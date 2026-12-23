@@ -35,6 +35,7 @@ import Solidity.Calculus.DecisionUIntShape
 import Solidity.Calculus.GhostState.Spec
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
+import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
