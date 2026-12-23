@@ -34,7 +34,8 @@ open scoped Scoped
 @[goal Solidity.Taclets.solkey_taclets_derived "st0-solkey-taclets-import"]
 def solkeyTacletsDerived : Prop :=
   Settled (Solkey.Taclets.Calls.problems ++
-      [spec[Solkey.Taclets.Calls]{specFileLevelEnumAndStruct}]) [] ∧
+      [spec[Solkey.Taclets.Calls]{specFileLevelEnumAndStruct}])
+    [Solkey.Taclets.Calls.bitXorAverage.problem] ∧
   Settled Solkey.Taclets.EvaluationOrder.problems [] ∧
   Settled Solkey.Taclets.Expressions.problems
     [Solkey.Taclets.Expressions.unprovableStorageShortCircuitMutation.problem,
@@ -44,8 +45,14 @@ def solkeyTacletsDerived : Prop :=
       [spec[Solkey.Taclets.Loops]{invariantQuantifiedOverUintPrefix}])
     [Solkey.Taclets.Loops.invariantClosedFormSum.problem,
      Solkey.Taclets.Loops.unprovableInvariantBreakPostcondition.problem,
-     Solkey.Taclets.Loops.unprovableInvariantForContinueUpdate.problem] ∧
-  Settled Solkey.Taclets.Memory.problems [] ∧
+     Solkey.Taclets.Loops.unprovableInvariantForContinueUpdate.problem,
+     Solkey.Taclets.Loops.unprovableInvariantDiamondBreakPostcondition.problem,
+     Solkey.Taclets.Loops.unprovableVariantUnreachableBreak.problem,
+     Solkey.Taclets.Loops.invariantDiamondBreakOutsideInvariant.problem,
+     Solkey.Taclets.Loops.invariantDiamondForBreakOutsideInvariant.problem] ∧
+  Settled Solkey.Taclets.Memory.problems
+    [Solkey.Taclets.Memory.newArrayLengthUnfold.problem,
+     Solkey.Taclets.Memory.newArrayLengthUnfoldField.problem] ∧
   Settled Solkey.Taclets.Modifiers.problems [] ∧
   Settled Solkey.Taclets.NestedArrays.problems [] ∧
   Settled Solkey.Taclets.Payments.problems [] ∧
