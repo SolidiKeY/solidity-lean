@@ -9,8 +9,8 @@ the complete action of each entry, at every scope whose callable functions leave
 `callValueName` unused.  At a scope that declares a function so named the triple
 refuses with `reservedName`, so `publicTriple C = step C (publicTriple C)` as whole
 functions fails there; whether another triple satisfies it at every scope is open.
-That refusal can reach an unreserved scope: a constructor's or a recursive callee's body runs over
-functions of `C.funs`.  The restriction is sufficient, not shown necessary.  No
+That refusal can reach an unreserved scope: a constructor's or a recursive callee's
+body runs over functions of `C.funs`; the equation still holds there.  No
 uniqueness, and no agreement with the measured triple, is claimed.  A recursion that
 does not return is the refusal `Stratified.diverged`: nothing here says that the
 elaborator terminates, or that a rank of its queries exists.
