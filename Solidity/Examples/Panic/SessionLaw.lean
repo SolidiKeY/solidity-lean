@@ -112,6 +112,13 @@ example : completed uncoded = true ∧ ¬ ∃ out, Matches uncoded out := by
   rw [exists_matches]
   decide +kernel
 
+/-- An overflow in the return decoder, not in the body, shows the empty revert: the decoder
+runs in the current semantics, which keeps no code. -/
+example : Matches (transact world fun w => call w target ⟨[], succeeds, fun σ =>
+      ((Val.binop .add rfl rfl (lit (2 ^ 256 - 1) (by decide +kernel)) (lit 1 (by decide)) :
+        Val C [] .uint).evalT σ).map fun _ => [42], true⟩ ctx).2 (.revert []) := by
+  decide +kernel
+
 /-! ## Creations -/
 
 def fresh : Address := ⟨⟨3, by decide⟩, by decide +kernel⟩

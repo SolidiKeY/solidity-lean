@@ -4,7 +4,8 @@ import Solidity.Correctness.Panic.SessionLaw.Creation
 # The panic-carrying session law: transaction and creation frames
 
 Frames that run their body with the panic-carrying runner `Semantics.Panic.Run.program`
-and show a failed checked operation or assertion as the exact bytes of `Panic(uint256)`.
+and show a failed checked operation or assertion of the body as the exact bytes of
+`Panic(uint256)`.
 A later session replaces the law of `Goals/IntrinsicSession.lean` with this one; it does not
 refine that law, which stays unchanged with its session and lifts.
 
@@ -23,6 +24,11 @@ and `create_covered` that every creation is. As in the current law, exhaustion a
 divergence have no outcome, and a body that leaves its contract (`Prog.callsBack true`)
 reads its answers from the table `Context.ext`: how a session fills it is not determined
 here.
+
+The exact bytes are those of the body. The return decoder still runs in the current
+semantics, where a failed checked operation of an expression is `THalt.revert`: such a
+decoder failure is covered, and shows the empty revert, not a panic. Decoders that only read
+locals do not fail this way.
 
 A successful creation shows `success []`, as the current session and Source do; the current
 law leaves these bytes open.
@@ -44,12 +50,13 @@ groups are read off the statements and the proofs in `Correctness/IntrinsicSessi
   `dropped`, `credited`, `resumes`.
 * **To restate**: `transacts`, with `transact`, `call`, `completed` and `Matches` for
   `World.transact`, `World.call`, `Ends` and `IntrinsicSession.Matches`, and the new premise
-  `covered`; `deploys`, with `create` and `MatchesCreation` for `World.create` and
-  `RevertMatches`.
+  `covered`; `deploys`, with `transact`, `create`, `completed` and `MatchesCreation` for
+  `World.transact`, `World.create`, `Ends` and the match on `RevertMatches`, where a success
+  now shows `[]` instead of some data.
 * **Not examined**: `hashed_consistent`, `slotHashed_sub`, `listed_resumes`,
-  `stored_hashed`. Their statements name no frame, but the preimages they speak of come from
-  `Semantics/IntrinsicStorage/Preimages`, which replays bodies with the current interpreter
-  and has no panic-carrying counterpart.
+  `stored_hashed`. Their statements name no frame, but the preimages of an executed frame
+  come from `Semantics/IntrinsicStorage/Preimages`, which replays its body with the current
+  interpreter and has no panic-carrying counterpart.
 -/
 
 namespace Solidity.Correctness.Panic.SessionLaw
