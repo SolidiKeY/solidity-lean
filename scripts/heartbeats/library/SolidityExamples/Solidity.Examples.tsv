@@ -343,7 +343,7 @@ ExecutableRequestData	796
 FixedArrayFloor	2426
 FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40777
-GhostState.Run	2944	c06a57018b78f631
+GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
 GhostState.Syntax	2554	c06a57018b78f631
 Goals	84410	c06a57018b78f631
@@ -371,7 +371,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46956	c06a57018b78f631
+Goals.OffCriticalPath	47024	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -395,13 +395,15 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13477	c06a57018b78f631
+Goals.VerifierPackageIndependent	13492	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
 LabelledOld.Entry	2351	c06a57018b78f631
+LabelledOld.Ledger	24796	c06a57018b78f631
+LabelledOld.Lookup	4582	c06a57018b78f631
 LabelledOld.Meaning	4674	c06a57018b78f631
 LabelledOld.Programs	3746	c06a57018b78f631
 LabelledOld.Refusals	905	c06a57018b78f631
@@ -413,7 +415,7 @@ LexTermSize	1480
 LexVariant	1322
 LinearDecision	19890
 LoopFrames.Footprints	11212	c06a57018b78f631
-LoopFrames.Keeps	7895	c06a57018b78f631
+LoopFrames.Keeps	10997	c06a57018b78f631
 LoopFrames.Locations	11876	c06a57018b78f631
 LoopFrames.Places	11476	c06a57018b78f631
 Lowering.Sim.AssociationV2	9626
@@ -641,6 +643,7 @@ Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
 SpecCollections.Symbols	8468	c06a57018b78f631
+SpecCollections.Term	5882	c06a57018b78f631
 SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
 SpecPredicates.Closed	2638	c06a57018b78f631
@@ -663,7 +666,7 @@ Summaries.Support	16036
 Summaries.Token	380777
 Summaries.Vault	58274
 Syntax.QuoteMemoV2	6504
-Taclets.DynamicCube	6380	c06a57018b78f631
+Taclets.DynamicCube	7487	c06a57018b78f631
 Tactics.AbiFeatures	700544
 Tactics.AbiFeaturesImport	66397
 Tactics.AbiHexCall	69409	c06a57018b78f631
