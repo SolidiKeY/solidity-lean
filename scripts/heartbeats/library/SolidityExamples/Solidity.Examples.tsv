@@ -144,8 +144,8 @@ Benchmark.Swc.IntegerOverflowMinimal	1772
 Benchmark.Swc.IntegerOverflowMinimalFixed	9654
 Benchmark.Swc.MultiOwnedFixed	33759
 Benchmark.Swc.MultiOwnedVulnerable	28526
-Benchmark.Swc.WalletOk	15543
-Benchmark.Swc.WalletRefundNoSub	14395
+Benchmark.Swc.WalletOk	15543	c06a57018b78f631
+Benchmark.Swc.WalletRefundNoSub	14395	c06a57018b78f631
 Benchmark.Syntax	39369
 Benchmark.TokenExtensions.AllowanceDelta	114871
 Benchmark.TokenExtensions.Burnable	70627
@@ -163,14 +163,19 @@ Benchmark.Tokens.ERC721	262983
 Benchmark.Tokens.ERC721Burnable	41438
 Benchmark.Tokens.HardhatToken	31865
 Benchmark.Tokens.SolmateERC20	11493
-BenchmarkCorpus.CorpusCensus	95810	c06a57018b78f631
-BenchmarkCorpus.CorpusStatement	320787	c06a57018b78f631
+BenchmarkCorpus.CorpusCensus	95649	c06a57018b78f631
+BenchmarkCorpus.CorpusStatement	320705	c06a57018b78f631
 BenchmarkCorpus.CorpusVerdicts	13	c06a57018b78f631
+BenchmarkCorpus.LeafExport.AccessRestriction	103517	c06a57018b78f631
+BenchmarkCorpus.LeafExport.ERC20	93670	c06a57018b78f631
+BenchmarkCorpus.LeafExport.RoleMint	220479	c06a57018b78f631
+BenchmarkCorpus.LeafExport.WalletOk	46001	c06a57018b78f631
+BenchmarkCorpus.LeafExport.WalletRefundNoSub	46000	c06a57018b78f631
 BenchmarkCorpus.Refutations.HashForEther	443
 BenchmarkCorpus.Refutations.IntegerOverflowMinimal	5956
 BenchmarkCorpus.Refutations.MultiOwnedVulnerable	10606
 BenchmarkCorpus.Refutations.TimeLock	12616
-BenchmarkCorpus.Refutations.WalletRefundNoSub	4335
+BenchmarkCorpus.Refutations.WalletRefundNoSub	4335	c06a57018b78f631
 BenchmarkCorpus.Refutations.WrappedEther	26424
 BooleanLinear	184440
 Calculus.PortedMemory	25033	c06a57018b78f631
@@ -380,7 +385,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	47164	c06a57018b78f631
+Goals.OffCriticalPath	47189	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -405,7 +410,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13523	c06a57018b78f631
+Goals.VerifierPackageIndependent	13536	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -655,6 +660,7 @@ Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
+SpecCollections.Eval	4286	c06a57018b78f631
 SpecCollections.Notation	21305	c06a57018b78f631
 SpecCollections.Print	28954	c06a57018b78f631
 SpecCollections.Symbols	8469	c06a57018b78f631
