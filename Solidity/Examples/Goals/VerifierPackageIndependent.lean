@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2318
+info: verifier 2319
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -304,7 +304,7 @@ Solidity.Syntax: Checked Contract DispatchChain Elab Grammar Inlined Join LoopWa
 Solidity.Syntax.Elab: Arms CallFrameIntegrationV2 CallFrameProducerV2 CallFrameTrace CallMeasure CallOutput Context Guard KnotV2 Lower Measure MeasureV2 MeasureV3 NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingHeight NarrowPreprocessingTraversal Panic SliceCopy SliceOpenTotal StatementPreprocessingControl Stmt Values ValuesV2
 Solidity.Syntax.Elab.MeasureV3: Foundation Narrow Preprocessing SignedWrapPotential SlicePrelude StatementChildren StructLiterals WrittenCallBudgets
 Solidity.Taclets.Common: Settled
-Solidity.Taclets.Remaining.DynamicCube: Memory Storage
+Solidity.Taclets.Remaining.DynamicCube: Memory Storage StorageOps
 Solidity.Taclets.RequireAssert: Derived Report Settled
 Solidity.TestSuite: Derived1 Derived10 Derived11 Derived12 Derived13 Derived14 Derived15 Derived16 Derived17 Derived17MemoryLoop Derived18 Derived19 Derived2 Derived20 Derived21 Derived3 Derived4 Derived5 Derived6 Derived7 Derived8 Derived9 Problems Refuted Report ScopedProblems Suggestions
 Solidity.TestSuite.MemoryLoopReplay: Assemble00 Assemble01 Assemble02 Assemble03 Assemble04 Assemble05 Assemble06 Assemble07 Assemble08 Assemble09 Discover00 Discover01 Discover02 Discover03 Discover04 Discover05 Discover06 Discover07 Discover08 Discover09 FallbackPairControls Refusals
