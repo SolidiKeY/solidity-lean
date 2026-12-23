@@ -221,7 +221,9 @@ KIntEncode	116032
 KIntTwoAnchors	9211
 KeyTaclets	86273
 KeyValues	11978
+LabelledOld.Paths	7091	c06a57018b78f631
 LabelledOld.Program	9452	c06a57018b78f631
+LabelledOld.Rules	9636	c06a57018b78f631
 Lands	80357
 LastLine	6000
 LeafArithmetic	4203
@@ -251,6 +253,7 @@ LinearSyntax	4467
 Logic	2184
 LoopFrames.Footprint	8134	c06a57018b78f631
 LoopFrames.Locations	8154	c06a57018b78f631
+LoopFrames.Meaning	9148	c06a57018b78f631
 LoopFrames.Programs	8898	c06a57018b78f631
 LoopInvariantWk	2027
 Lower	7726

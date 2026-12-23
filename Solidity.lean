@@ -1930,7 +1930,9 @@ import Solidity.Calculus.KIntEncode
 import Solidity.Calculus.KIntTwoAnchors
 import Solidity.Calculus.KeyTaclets
 import Solidity.Calculus.KeyValues
+import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LabelledOld.Program
+import Solidity.Calculus.LabelledOld.Rules
 import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafArithmetic
@@ -1960,6 +1962,7 @@ import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
 import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Locations
+import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
