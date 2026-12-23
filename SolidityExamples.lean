@@ -382,6 +382,7 @@ import Solidity.Examples.ElabTotal.KnotEdges
 import Solidity.Examples.ElabTotal.KnotLaws.Fix
 import Solidity.Examples.ElabTotal.KnotLaws.Induction
 import Solidity.Examples.ElabTotal.KnotLaws.Names
+import Solidity.Examples.ElabTotal.KnotStableAssembly
 import Solidity.Examples.ElabTotal.KnotStableHoist
 import Solidity.Examples.ElabTotal.KnotV2
 import Solidity.Examples.ElabTotal.KnotV2Assembled
