@@ -1,0 +1,522 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/MathLib/Average.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "b719c5b7432f2ca2e301a889f70ce13696b07c0e6e8420d617a8e6b3db2e2b06",
+    "fixture": "fixtures/MathLib/Average.sol",
+    "fixtureSha256": "a4c5064568417de05088f47cc0cc107da4cb7e4306f57a37a182aca511ecd9bd",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/MathLib/Average.lean",
+      "sha256": "b719c5b7432f2ca2e301a889f70ce13696b07c0e6e8420d617a8e6b3db2e2b06"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: overflow-free average\n\nSource: OpenZeppelin Contracts v4.9.6, `Math.average`,\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L30-L37>.\n\nChanges: `public` instead of `internal` (a call inlines either way) and the\n`@custom:key` clauses. The body is the source's.\n\nNatural specification: the result is `⌊(a + b) / 2⌋` over the integers. A\nclause's arithmetic is Solidity's, checked at `uint256`\n(`Calculus/SurfaceSpec.lean`), so `(a + b) / 2` would be false where\n`a + b` overflows. The first clause is the familiar form where the sum fits,\nthe second the same quantity for every input, written without overflow."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L30-L37"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended AverageEditorLiterals with average(2, 4); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Average",
+          "startLine": 23,
+          "endLine": 29
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Average",
+      "function": "average",
+      "signature": "average(uint256,uint256)",
+      "call": {
+        "byteOffset": 1051,
+        "byteLength": 7,
+        "line": 20,
+        "character": 84
+      },
+      "definition": {
+        "byteOffset": 560,
+        "byteLength": 7,
+        "line": 10,
+        "character": 12
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MathLib/CeilDiv.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "695ee2e24e3d7630c71b28173aaf77c496be4f86ea0a83d5a34d72140ccab18d",
+    "fixture": "fixtures/MathLib/CeilDiv.sol",
+    "fixtureSha256": "a580bf61bdac87864a28fdcfff98e2939feb5dfb47c7c6b07a782a981339ac9c",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/MathLib/CeilDiv.lean",
+      "sha256": "695ee2e24e3d7630c71b28173aaf77c496be4f86ea0a83d5a34d72140ccab18d"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: ceiling division\n\nSource: OpenZeppelin Contracts v4.9.6, `Math.ceilDiv`,\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L39-L48>.\n\nChanges: `public` instead of `internal` and the `@custom:key` clauses. The\nbody is the source's: `(a + b - 1) / b` could overflow, so it distributes.\n\nNatural specification: `⌈a / b⌉`, i.e. `0` for `a = 0` and otherwise\n`a / b` rounded up by the remainder. A positive `a` with `b = 0` divides by\nzero and panics, which every box formula admits; `ceilDiv(0, 0)` is `0`, as\nin the source."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L39-L48"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended CeilDivEditorLiterals with ceilDiv(7, 2); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "CeilDiv",
+          "startLine": 22,
+          "endLine": 29
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "CeilDiv",
+      "function": "ceilDiv",
+      "signature": "ceilDiv(uint256,uint256)",
+      "call": {
+        "byteOffset": 1034,
+        "byteLength": 7,
+        "line": 21,
+        "character": 79
+      },
+      "definition": {
+        "byteOffset": 541,
+        "byteLength": 7,
+        "line": 11,
+        "character": 12
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MathLib/Log2.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "9da3d73c23f456bba8a4ea4450c3c756b9d4886d157c1da1e726e2241a356bcc",
+    "fixture": "fixtures/MathLib/Log2.sol",
+    "fixtureSha256": "efa52fab5d5e6d58f0acf2d1f526f1d9ecc4cd4733189d1c70c1b36e82c501f8",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/MathLib/Log2.lean",
+      "sha256": "9da3d73c23f456bba8a4ea4450c3c756b9d4886d157c1da1e726e2241a356bcc"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: floor of the binary logarithm\n\nSource: OpenZeppelin Contracts v4.9.6, `Math.log2`,\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L195-L238>.\n\nChanges: `public` instead of `internal` and the `@custom:key` clauses. The\nbody is the source's, its parameter `value` shifted in place.\n\nNatural specification: `log2(0) = 0` and, for `value > 0`,\n`2^result <= value < 2^(result + 1)` (`NaturalSpec`). The clause language\nhas neither `**` nor `>>`, so only its consequences `value == 0 -> result\n== 0` and `result < 256` are written as clauses; they are not the\nspecification."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L195-L238"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended Log2EditorLiterals with log2(8); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Log2",
+          "startLine": 27,
+          "endLine": 44
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Log2",
+      "function": "log2",
+      "signature": "log2(uint256)",
+      "call": {
+        "byteOffset": 1372,
+        "byteLength": 4,
+        "line": 31,
+        "character": 76
+      },
+      "definition": {
+        "byteOffset": 436,
+        "byteLength": 4,
+        "line": 10,
+        "character": 12
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MathLib/MinMax.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "3723571b42210f7bfdee5b095dbf80afc310a4e89337b38282166006cac0c608",
+    "fixture": "fixtures/MathLib/MinMax.sol",
+    "fixtureSha256": "ae28dae854c593158cc1de280bd98a8df41d29a61daa6af277a7eb78ec562646",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/MathLib/MinMax.lean",
+      "sha256": "3723571b42210f7bfdee5b095dbf80afc310a4e89337b38282166006cac0c608"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: min, max, clamp\n\nSources: OpenZeppelin Contracts v4.9.6, `Math.max` and `Math.min`,\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L16-L28>; Solady v0.1.0, `FixedPointMathLib.clamp`,\n<https://github.com/Vectorized/solady/blob/21202175063a0010826bf42697b5aa2ff0c27f9f/src/utils/FixedPointMathLib.sol#L1083-L1094>.\n\nChanges: `public` instead of `internal` and the `@custom:key` clauses.\n`min` and `max` are the source's. Solady's `clamp` is branchless assembly,\n`z := xor(x, mul(xor(x, minValue), gt(minValue, x)))` then the same with\n`maxValue` and `lt(maxValue, z)`; each `xor/mul` line selects\n`gt(minValue, x) ? minValue : x` (resp. `lt(maxValue, z) ? maxValue : z`),\nwritten here as those two conditionals, with the named return `z`.\n\nNatural specifications: `max` and `min` bound both arguments and return\none of them. `clamp` lies in `[minValue, maxValue]` when that interval is\nnonempty, is the identity inside it, returns `minValue` below it, and\nreturns `maxValue` above `maxValue` (also when the interval is empty, as\nthe source does)."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L16-L28"
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/Vectorized/solady/blob/21202175063a0010826bf42697b5aa2ff0c27f9f/src/utils/FixedPointMathLib.sol#L1083-L1094"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 8 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended MinMaxEditorLiterals with clamp(5, 1, 3); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "MinMax",
+          "startLine": 28,
+          "endLine": 47
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "MinMax",
+      "function": "clamp",
+      "signature": "clamp(uint256,uint256,uint256)",
+      "call": {
+        "byteOffset": 1683,
+        "byteLength": 5,
+        "line": 33,
+        "character": 84
+      },
+      "definition": {
+        "byteOffset": 1091,
+        "byteLength": 5,
+        "line": 22,
+        "character": 12
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MathLib/MulDiv64.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "d70dca47db836bdcc0b56c08794825c0a0eebe413d9a2ba4abad6ee6010c4154",
+    "fixture": "fixtures/MathLib/MulDiv64.sol",
+    "fixtureSha256": "1aa3e6d5487e0acabb231fbad947335084e66f73b9f669b8d5d5d6e104d503fe",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/MathLib/MulDiv64.lean",
+      "sha256": "d70dca47db836bdcc0b56c08794825c0a0eebe413d9a2ba4abad6ee6010c4154"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: `mulDiv` for `uint64` operands\n\nSource: OpenZeppelin Contracts v4.9.6, `Math.mulDiv`,\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L50-L55>: \"floor(x * y / denominator) with\nfull precision. Throws if result overflows a uint256 or denominator == 0\".\n\nChanges: the source's 512-bit Remco Bloemen algorithm exists for 256-bit\noperands. For `uint64` operands the product fits in `uint256`, so the full\nprecision computation is the plain one, at the operands' width: the result\nreverts where it overflows its type, as the source's does\n(`require(denominator > prod1)`), and dividing by zero panics.\n\nNatural specification: `result = ⌊x * y / denominator⌋`. The obligation\nranges the `uint64` parameters over `uint256` (the elaborator reads a\nnarrow parameter as a `uint`), a larger domain than the source's."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/Math.sol#L50-L55"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended MulDiv64EditorLiterals with mulDiv(6, 7, 3); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "MulDiv64",
+          "startLine": 25,
+          "endLine": 32
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "MulDiv64",
+      "function": "mulDiv",
+      "signature": "mulDiv(uint64,uint64,uint64)",
+      "call": {
+        "byteOffset": 1027,
+        "byteLength": 6,
+        "line": 21,
+        "character": 85
+      },
+      "definition": {
+        "byteOffset": 401,
+        "byteLength": 6,
+        "line": 9,
+        "character": 12
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MathLib/Saturating.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "4b6995cb90842f61c0751a2ba89752796f0ec24839cb12a8fe7790cff64ad439",
+    "fixture": "fixtures/MathLib/Saturating.sol",
+    "fixtureSha256": "26307b2f13fe3dbc6fe5e9e0ca52fce58986eadb582b99c0790e4e3121609096",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/MathLib/Saturating.lean",
+      "sha256": "4b6995cb90842f61c0751a2ba89752796f0ec24839cb12a8fe7790cff64ad439"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: saturating addition and subtraction\n\nSource: OpenZeppelin Contracts v5.4.0, `Math.saturatingAdd` and\n`Math.saturatingSub` <https://github.com/OpenZeppelin/openzeppelin-contracts/blob/c64a1edb67b6e3f4a15cca8909c9482ad33a02b0/contracts/utils/math/Math.sol#L112-L126>,\nwith `tryAdd`, `trySub` <https://github.com/OpenZeppelin/openzeppelin-contracts/blob/c64a1edb67b6e3f4a15cca8909c9482ad33a02b0/contracts/utils/math/Math.sol#L48-L68>\nand `ternary` <https://github.com/OpenZeppelin/openzeppelin-contracts/blob/c64a1edb67b6e3f4a15cca8909c9482ad33a02b0/contracts/utils/math/Math.sol#L136-L150>.\n\nChanges: `public` instead of `internal`, the `@custom:key` clauses, and\nthe helpers inlined (tuple returns are not modelled): `SafeCast.toUint(b)`\n(assembly `iszero(iszero(b))`) is `b ? 1 : 0`, and `(bool success, uint256\nresult) = tryAdd(a, b)` binds the helper's two locals. The branchless\narithmetic is the source's.\n\nNatural specification: `a + b` capped at `2^256 - 1`; `a - b` floored at `0`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/c64a1edb67b6e3f4a15cca8909c9482ad33a02b0/contracts/utils/math/Math.sol#L112-L126"
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/c64a1edb67b6e3f4a15cca8909c9482ad33a02b0/contracts/utils/math/Math.sol#L48-L68"
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/c64a1edb67b6e3f4a15cca8909c9482ad33a02b0/contracts/utils/math/Math.sol#L136-L150"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 4 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended SaturatingEditorLiterals with saturatingAdd(1, 2); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Saturating",
+          "startLine": 24,
+          "endLine": 44
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Saturating",
+      "function": "saturatingAdd",
+      "signature": "saturatingAdd(uint256,uint256)",
+      "call": {
+        "byteOffset": 1693,
+        "byteLength": 13,
+        "line": 34,
+        "character": 84
+      },
+      "definition": {
+        "byteOffset": 695,
+        "byteLength": 13,
+        "line": 10,
+        "character": 12
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MathLib/SignedAbs.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "1173e57cdf6ddc42ba5d971c9c4da7f830a51b885f5be1d90198554fa602fdeb",
+    "fixture": "fixtures/MathLib/SignedAbs.sol",
+    "fixtureSha256": "5043e53881833a065676b3728050f0674d3017f4430f635912d7ed72cb0c11b9",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/MathLib/SignedAbs.lean",
+      "sha256": "1173e57cdf6ddc42ba5d971c9c4da7f830a51b885f5be1d90198554fa602fdeb"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: signed absolute value and negation at `type(int256).min`\n\nSources: OpenZeppelin Contracts v4.9.6, `SignedMath.abs`,\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/SignedMath.sol#L34-L42>; checked negation\nas the Solidity 0.8.24 documentation states it (`-x` does not fit for\n`x = type(int).min`: checked, it fails),\n<https://github.com/ethereum/solidity/blob/e11b9ed9f2c254bc894d844c0a64a0eb76bbb4fd/docs/types/value-types.rst?plain=1#L100-L103>.\n\nChanges: `public` instead of `internal` and the `@custom:key` clauses. `abs`\nis the source's (unchecked, \"in order to support `n = type(int256).min`\");\n`neg` is the one-expression function the documentation describes.\n\nNatural specifications: `abs(n)` is `|n|` as an unsigned number, `2^255` at\n`type(int256).min`; `neg(n)` is `-n`, and reverts at `type(int256).min`\n(the box formula admits the revert; the run below shows it)."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/math/SignedMath.sol#L34-L42"
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/ethereum/solidity/blob/e11b9ed9f2c254bc894d844c0a64a0eb76bbb4fd/docs/types/value-types.rst?plain=1#L100-L103"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended SignedAbsEditorLiterals with abs(-1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "SignedAbs",
+          "startLine": 25,
+          "endLine": 35
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "SignedAbs",
+      "function": "abs",
+      "signature": "abs(int256)",
+      "call": {
+        "byteOffset": 938,
+        "byteLength": 3,
+        "line": 24,
+        "character": 78
+      },
+      "definition": {
+        "byteOffset": 339,
+        "byteLength": 3,
+        "line": 8,
+        "character": 12
+      }
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MathLib/Sqrt.lean",
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "1e9d7de02a3d5b9901188e6d963004eb9eb5e63b2517dac5277681fe55839ea3",
+    "fixture": "fixtures/MathLib/Sqrt.sol",
+    "fixtureSha256": "9bccad8d0f551c8c8b4245bc053e4e6ae76e84ee49706d1d7269c5bc4f0e491d",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+      "path": "Solidity/Examples/Benchmark/MathLib/Sqrt.lean",
+      "sha256": "1e9d7de02a3d5b9901188e6d963004eb9eb5e63b2517dac5277681fe55839ea3"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: integer square root (Babylonian method)\n\nSource: Uniswap v2-core, `Math.sqrt`,\n<https://github.com/Uniswap/v2-core/blob/ee547b17853e71ed4e0101ccfd52e70d5acded58/contracts/libraries/Math.sol#L10-L22>.\n\nChanges: `public` instead of `internal`, the `@custom:key` clauses, and\n`pragma =0.5.16`'s unchecked arithmetic read as 0.8's checked one (no\noperation here overflows: `y / 2 + 1 <= 2^255` and `y / x + x` stays below\n`2^256` once `x <= y / 2 + 1`). The body is the source's.\n\nNatural specification: `z = ⌊√y⌋`, i.e. `z * z <= y < (z + 1)^2`; the upper\nbound is written `y / (z + 1) < z + 1` (equivalent over the naturals) since a\nclause's `(z + 1) * (z + 1)` overflows at `y = 2^256 - 1`.\n\nLoop invariant: `z` and `x` are positive, both bound `⌊√y⌋` from above\n(for `z`, through `z == y` where `z + 1` would overflow),\nand `x` is the Newton step from `z` except before the first iteration. At\nexit `x >= z` excludes the initial state (`y / 2 + 1 < y` for `y > 3`),\nso `(y / z + z) / 2 >= z`, whence `z * z <= y`. Variant: `z`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/Uniswap/v2-core/blob/ee547b17853e71ed4e0101ccfd52e70d5acded58/contracts/libraries/Math.sol#L10-L22"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended SqrtEditorLiterals with sqrt(16); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Sqrt",
+          "startLine": 29,
+          "endLine": 47
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Sqrt",
+      "function": "sqrt",
+      "signature": "sqrt(uint256)",
+      "call": {
+        "byteOffset": 1252,
+        "byteLength": 4,
+        "line": 32,
+        "character": 75
+      },
+      "definition": {
+        "byteOffset": 420,
+        "byteLength": 4,
+        "line": 9,
+        "character": 12
+      }
+    }
+  }
+]

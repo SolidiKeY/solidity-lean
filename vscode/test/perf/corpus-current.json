@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "corpusRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+  "disposition": "H12613 accepted list for the pinned master revision; reconstructed or candidate source identity is not original-equivalence acceptance",
+  "fragments": [
+    "corpus-current/Algorithms.json",
+    "corpus-current/Bytes.json",
+    "corpus-current/DataStructures.json",
+    "corpus-current/Defi.json",
+    "corpus-current/FixedPoint.json",
+    "corpus-current/Governance.json",
+    "corpus-current/Inheritance.json",
+    "corpus-current/MathLib.json",
+    "corpus-current/MemoryAlgorithms.json",
+    "corpus-current/Patterns.json",
+    "corpus-current/Root.json",
+    "corpus-current/SolcVerify.json",
+    "corpus-current/SolkeyBench.json",
+    "corpus-current/SolkeyData.json",
+    "corpus-current/SolkeyGames.json",
+    "corpus-current/SolkeyMisc.json",
+    "corpus-current/SolkeyOz.json",
+    "corpus-current/Swc.json",
+    "corpus-current/TokenExtensions.json",
+    "corpus-current/Tokens.json"
+  ],
+  "gitProof": "git-corpus-current-proof.json"
+}

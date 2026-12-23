@@ -8,6 +8,7 @@ CounterexamplesReplayed	1694
 DocHistoryPurged	16
 DocLintClean	16	c06a57018b78f631
 EditorFeaturesProposal	17565
+EditorFeaturesProposalV2	2929	c06a57018b78f631
 ElabKernelTotalV2	18
 ElabTotal	6895	c06a57018b78f631
 EndCleanup	3483	c06a57018b78f631
@@ -35,6 +36,7 @@ LoweringSession	2451
 LoweringSessionV2	2245	c06a57018b78f631
 LoweringSim	28
 LoweringUncheckedEntryV2	869
+MachineSpecs	525	c06a57018b78f631
 OffCriticalPath	21	c06a57018b78f631
 OracleRatchetGated	67025
 Panic	15	c06a57018b78f631
@@ -43,7 +45,8 @@ PanicRun	2556	c06a57018b78f631
 PanicSource	10635	c06a57018b78f631
 PartialVerificationSound	218	c06a57018b78f631
 Pins	641131	c06a57018b78f631
-Pins.Stable	19188711	c06a57018b78f631
+Pins.Stable	1	c06a57018b78f631
+Pins.Stable.Verifier	31	c06a57018b78f631
 Plan	1	c06a57018b78f631
 Playground	66	c06a57018b78f631
 ProseCalibrated	5007	c06a57018b78f631
