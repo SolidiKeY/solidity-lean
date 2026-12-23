@@ -4668,6 +4668,7 @@ import Solidity.Taclets.Loops.LoopRun
 import Solidity.Taclets.Loops.Refuted
 import Solidity.Taclets.Loops.RefutedLong
 import Solidity.Taclets.Loops.Report
+import Solidity.Taclets.Loops.Settled
 import Solidity.Taclets.Memory.Derived1
 import Solidity.Taclets.Memory.Derived2
 import Solidity.Taclets.Memory.Derived3

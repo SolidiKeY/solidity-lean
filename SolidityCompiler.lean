@@ -667,6 +667,7 @@ import Solidity.Taclets.EvaluationOrder.Settled
 import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Expressions.Settled
 import Solidity.Taclets.Loops.Report
+import Solidity.Taclets.Loops.Settled
 import Solidity.Taclets.Memory.Report
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
