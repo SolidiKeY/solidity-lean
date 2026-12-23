@@ -16,7 +16,7 @@ reads `φ` in it (`\old(φ)`).  A box speaks of successful runs only.
 | `confirmPurchase` | `Created -> Locked` |
 | `confirmReceived` | `Locked -> Release` |
 | `refundSeller` | `Release -> Inactive` |
-| any, from `Inactive` | no successful run |
+| any of these four, from `Inactive` | no successful run |
 
 **The transfer after the state write.**  `abort`, `confirmReceived` and
 `refundSeller` write `state`, then `transfer`.  Under `⊢` (and

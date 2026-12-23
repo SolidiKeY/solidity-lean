@@ -8,7 +8,9 @@ import Solidity.Examples.Benchmark.SolkeyOz.OZOwnable2Step
 `{ old := storage }` is the entry snapshot and `{ storage := old } φ` reads `φ`
 in it (`\old(φ)`).  A box speaks of successful runs only, and none of these
 functions pays or calls out, so no callback premise arises.  "cited" is the
-port's own theorem; the others are proved here.
+port's own theorem, under its `spec!` premises (`msg.value == 0`, typed
+parameters and storage; a constructor from the empty storage); the others are
+proved here without them.
 
 `OZPausable`, `_paused` (a `bool`):
 
