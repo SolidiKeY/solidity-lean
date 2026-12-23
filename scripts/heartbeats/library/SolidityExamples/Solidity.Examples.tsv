@@ -369,7 +369,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46758	c06a57018b78f631
+Goals.OffCriticalPath	46799	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -392,7 +392,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13452	c06a57018b78f631
+Goals.VerifierPackageIndependent	13456	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -635,6 +635,7 @@ SourceCounterexample	29802
 SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
+SpecPredicates.Rewriting	2574	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
