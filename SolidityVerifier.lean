@@ -52,7 +52,7 @@ import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
 import Solidity.Calculus.SpecCollections.Values
-import Solidity.Calculus.SpecPredicates.Rewrites
+import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Formula
@@ -235,6 +235,7 @@ import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
+import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled

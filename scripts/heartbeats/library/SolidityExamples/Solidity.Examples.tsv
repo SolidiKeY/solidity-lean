@@ -369,7 +369,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46887	c06a57018b78f631
+Goals.OffCriticalPath	46892	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -638,6 +638,7 @@ SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
+SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
@@ -653,7 +654,7 @@ Summaries.Support	16036
 Summaries.Token	380777
 Summaries.Vault	58274
 Syntax.QuoteMemoV2	6504
-Taclets.DynamicCube	3539	c06a57018b78f631
+Taclets.DynamicCube	4978	c06a57018b78f631
 Tactics.AbiFeatures	700544
 Tactics.AbiFeaturesImport	66397
 Tactics.AbiHexCall	69409	c06a57018b78f631
