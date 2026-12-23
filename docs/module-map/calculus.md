@@ -282,6 +282,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `MachineSpec/ObligationRun/Compile.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
 | `MachineSpec/ObligationRun/Clause.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
 | `MachineSpec/ObligationRun/LedgerRun.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
+| `MachineSpec/ObligationRun.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
 | `Calculus/PortedMemory.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedMemory/Delab.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedStorage.lean` | [ported-storage-taclets.md](calculus.d/ported-storage-taclets.md) |  |

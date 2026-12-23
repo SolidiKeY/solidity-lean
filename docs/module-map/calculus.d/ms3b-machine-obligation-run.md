@@ -7,3 +7,4 @@
 | `MachineSpec/ObligationRun/Compile.lean` | A clause's terms read no more than the clause names (`term_blind`). |
 | `MachineSpec/ObligationRun/Clause.lean` | An invariant as the obligation compiles it is `Sat` in the world its state commits to, if it is `Persistent` (`sat_iff`), and keeps when time passes (`Sat.atTime`). |
 | `MachineSpec/ObligationRun/LedgerRun.lean` | From ledgers with the same entries a program halts alike or ends alike (`run_sameNet`). |
+| `MachineSpec/ObligationRun.lean` | A proved obligation at a run of the function: invariants and ensures clauses after a call (`Proved.call`) and after a deployment (`Proved.deploy`), and the names an ensures clause knows (`postContext_names`). |

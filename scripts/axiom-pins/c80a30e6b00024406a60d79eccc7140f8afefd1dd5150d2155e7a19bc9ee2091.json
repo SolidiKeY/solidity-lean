@@ -1,0 +1,22 @@
+{
+ "Solidity/MachineSpec/ObligationRun.lean:Solidity.MachineSpec.postContext_names": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/ObligationRun.lean:Solidity.MachineSpec.Proved.call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/ObligationRun.lean:Solidity.MachineSpec.Proved.deploy": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/ObligationRun.lean:Solidity.MachineSpec.Proved.ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

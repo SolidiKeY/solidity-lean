@@ -621,9 +621,7 @@ import Solidity.Lowering.V08.TupleCallable
 import Solidity.Lowering.V08.UnsignedUpdateCallable
 import Solidity.Lowering.V08.WordCastCallable
 import Solidity.Lowering.V08.WorldContextComposition
-import Solidity.MachineSpec.ObligationRun.Clause
-import Solidity.MachineSpec.ObligationRun.Land
-import Solidity.MachineSpec.ObligationRun.LedgerRun
+import Solidity.MachineSpec.ObligationRun
 import Solidity.Optimizer.RoadmapComposition
 import Solidity.Optimizer.UnusedFunctions
 import Solidity.Precompiles.Osaka
