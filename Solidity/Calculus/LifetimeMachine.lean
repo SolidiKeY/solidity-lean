@@ -33,26 +33,20 @@ def World.booked (s : World C) (tx : TTx) : Ledger :=
     Semantics.setBy tx.msgSender
       ((Semantics.lookupBy tx.msgSender s.net).getD 0 + tx.msgValue.1) s.net
 
-/-- The transaction's frame before its value is credited. -/
-def World.unpaid (s : World C) (tx : TTx) : State C [] := { s.observe with tx := tx }
-
 /-- **The entered state is the world with the payment credited**: storage as in
 `s` with its transient cells cleared, ledger `s.booked tx`, funds
 `s.balance + msg.value`, no memory. -/
 theorem World.enter_ok {s : World C} {tx : TTx} {σ : State C []} (h : s.enter tx = .ok σ) :
     ∃ b : PrimTy.uint.Denote, b.1 = s.balance.1 + tx.msgValue.1 ∧
-      σ = { s.unpaid tx with net := s.booked tx, selfBalance := b } := by
+      σ = { s.observe with tx := tx, net := s.booked tx, selfBalance := b } := by
   unfold World.enter at h
   cases hb : PrimTy.ofInt? .uint (s.balance.1 + tx.msgValue.1) with
   | none => simp only [hb, TRes.ofOpt, bind, Except.bind] at h; cases h
   | some b =>
     simp only [hb, TRes.ofOpt, bind, Except.bind] at h
     cases h
-    refine ⟨b, ?_, rfl⟩
-    by_cases hr : PrimTy.uint.inRange (s.balance.1 + tx.msgValue.1) = true
-    · simp only [PrimTy.ofInt?, hr, dite_true, Option.some.injEq] at hb
-      exact hb ▸ rfl
-    · simp only [PrimTy.ofInt?, hr, dite_false, reduceCtorEq, Bool.false_eq_true] at hb
+    simp only [PrimTy.ofInt?, Option.dite_none_right_eq_some, Option.some.injEq] at hb
+    exact ⟨b, hb.2 ▸ rfl, rfl⟩
 
 /-- A transaction admitted at `s` and entered at `σ`. A nonpayable action is
 entered with no value: `System.run` refuses any other call. -/
@@ -75,9 +69,8 @@ theorem System.run_enters {M : System C D A} {s t : World C} {a : A} {tx : TTx}
     ∃ (σ : State C []) (o : Out C σ.H []),
       M.Enters s a tx σ ∧ (M.call a).run σ = .ok o ∧ World.ofState o.st = t := by
   obtain ⟨σ, o, enter, ran, eq⟩ := System.run_ok run
-  refine ⟨σ, o, ⟨accepted, allowed, fun hp => ?_, enter⟩, ran, eq⟩
-  apply Classical.byContradiction
-  intro hv
+  refine ⟨σ, o, ⟨accepted, allowed, fun hp => Classical.byContradiction fun hv => ?_, enter⟩,
+    ran, eq⟩
   simp only [System.run, hp, Bool.not_false, Bool.true_and, bne_iff_ne, ne_eq, hv,
     not_false_eq_true, if_true] at run
   cases run
@@ -95,8 +88,7 @@ def Reads {Γ : Ctx} (Q : Prog C [] []) (h : Thin [] Γ) (P : Prog C Γ Γ) : Pr
   ∀ (σ : State C []) (d : TEnv C σ.H Γ), P.run (σ.withEnv d) = liftedT h d (Q.run σ)
 
 /-- The call weakened to the snapshots reads it, and so does a program with the
-same runs: `spec!{ f }` writes `() = f(..);` for `f(..);`. For written calls both
-premises are `rfl`. -/
+same runs: `spec!{ f }` writes `() = f(..);`. For written calls both premises are `rfl`. -/
 theorem Reads.of_wk {Γ : Ctx} {Q : Prog C [] []} {h : Thin [] Γ} {P P' : Prog C Γ Γ}
     (wk : Q.wk h = ⟨Γ, h, P'⟩) (same : ∀ τ, P.run τ = P'.run τ) : Reads Q h P := by
   intro σ d
@@ -106,33 +98,13 @@ theorem Reads.of_wk {Γ : Ctx} {Q : Prog C [] []} {h : Thin [] Γ} {P P' : Prog 
   conv => lhs; rw [← put_closed h σ.env d]
   exact TWkRel.eq_lifted hw
 
-/-- **A box past an update that declares snapshots, at an actual run.** Where
-the update lands on `σ` with the snapshots `d`, the postcondition holds of the
-call's final state from `σ`, with `d` unchanged. -/
-theorem post_of_snapshot_box {Γ : Ctx} {Q : Prog C [] []} {h : Thin [] Γ} {P : Prog C Γ Γ}
-    (reads : Reads Q h P) {U : Upd C [] Γ} {post : Fml C Γ} {σ₀ σ : State C []}
-    (box : holds σ₀ (.upd .box U (.modal .box P .nil post)))
-    {d : TEnv C σ.H Γ} {g : GlobT C σ₀.H} (lands : U.Lands σ₀ g (σ.withEnv d))
-    {o : Out C σ.H []} (run : Q.run σ = .ok o) :
-    holds (o.st.withEnv (TEnv.wk o.ext Γ d)) post := by
-  have hb : holds (σ.withEnv d) (.modal .box P .nil post) := Upd.afterT.of_lands box lands
-  have hr := reads σ d
-  rw [run] at hr
-  change Modality.afterRunTR .box (holds · post) (Prog.runFrames (σ.withEnv d) P .nil) at hb
-  have hf : Prog.runFrames (σ.withEnv d) P .nil = .ok (o.st.lift h (TEnv.wk o.ext Γ d)) := by
-    unfold Prog.runFrames
-    rw [show Prog.run (σ.withEnv d) P = _ from hr]
-    rfl
-  rw [hf] at hb
-  rw [← put_closed h o.st.env (TEnv.wk o.ext Γ d)]
-  exact hb.1
-
 /-- **The two-state bridge.** The obligation of the action `a` is
 `pre → U [ f(..); ] post`, read in `start s tx σ`, where `U` declares snapshots.
 `lands` says what they are: `U` ends in the entered state `σ` (`World.enter_ok`:
 the world `s` with the payment credited) with the snapshots `snaps s tx σ`.
 Then `post`, read in the final state with those snapshots, is what `reflect` may
-use to relate `s` to the committed world. -/
+use to relate `s` to the committed world. A `spec!{ f }` is read this way; where
+`f` is payable its update books the value itself, and `lands` is about that. -/
 theorem System.relates_of_snapshot_box {M : System C D A} {a : A} {F : World C → Prop}
     {R : World C → World C → Prop} {Γ : Ctx} {h : Thin [] Γ} {P : Prog C Γ Γ}
     (reads : Reads (M.call a) h P) {U : Upd C [] Γ} {pre : Fml C []} {post : Fml C Γ}
@@ -148,109 +120,36 @@ theorem System.relates_of_snapshot_box {M : System C D A} {a : A} {F : World C �
   intro s tx t accepted allowed hF run
   obtain ⟨σ, o, en, ran, rfl⟩ := System.run_enters accepted allowed run
   obtain ⟨g, hl⟩ := lands s tx σ en hF
-  exact reflect s tx σ o en hF
-    (post_of_snapshot_box reads (proved _ (entry s tx σ en hF)) hl ran)
+  have hb : holds (σ.withEnv (snaps s tx σ)) (.modal .box P .nil post) :=
+    Upd.afterT.of_lands (proved _ (entry s tx σ en hF)) hl
+  have hr := reads σ (snaps s tx σ)
+  rw [ran] at hr
+  change Modality.afterRunTR .box (holds · post) (Prog.runFrames _ P .nil) at hb
+  rw [show Prog.runFrames (σ.withEnv (snaps s tx σ)) P .nil = .ok (o.st.lift h _) by
+    unfold Prog.runFrames; rw [show Prog.run _ P = _ from hr]; rfl] at hb
+  refine reflect s tx σ o en hF ?_
+  rw [← put_closed h o.st.env (TEnv.wk o.ext Γ (snaps s tx σ))]
+  exact hb.1
 
-/-- **Snapshots taken on entry, after the payment**: `f`'s function contract,
-`pre → {old := storage ‖ oldNet := net} [ { f(..); } ] post`, `pre` read in the
+/-- **Snapshots taken on entry, after the payment**:
+`pre → {old := storage ‖ oldNet := net} [ f(..); ] post`, `pre` read in the
 entered state. In `post`, `old` is the storage of the world `s` before the
 transaction (transient cells cleared), and `oldNet` is `s.booked tx`: `s.net`
 with `msg.value` already added to the sender's entry. It covers every payment,
 zero included. -/
 theorem System.relates_of_entry_box {M : System C D A} {a : A} {F : World C → Prop}
-    {R : World C → World C → Prop} {pre : Fml C []} {post : Fml C Olds}
-    (proved : Fml.Valid
-      (FunContract.obligation (Γ := []) (rs := []) (ps := []) .none (M.call a) pre post))
+    {R : World C → World C → Prop} {h : Thin [] Olds} {P : Prog C Olds Olds}
+    (reads : Reads (M.call a) h P) {pre : Fml C []} {post : Fml C Olds}
+    (proved : Fml.Valid (.imp pre (.upd .box snapOld (.modal .box P .nil post))))
     (entry : ∀ s tx σ, M.Enters s a tx σ → F s → holds σ pre)
     (reflect : ∀ s tx σ (τ : State C []), M.Enters s a tx σ → F s →
       holds (τ.withEnv (TEnv.olds (s.booked tx) (Storage.resetTransient s.storage) τ.env)) post →
       R s (World.ofState τ)) : M.Relates a F R := by
-  intro s tx t accepted allowed hF run
-  obtain ⟨σ, o, en, ran, rfl⟩ := System.run_enters accepted allowed run
-  refine reflect s tx σ o.st en hF ?_
-  have hc := (FunContract.ofValid (Γ := []) (rs := []) (ps := []) (ret := .none) proved σ
-    (entry s tx σ en hF)).1
+  refine relates_of_snapshot_box reads proved (fun _ _ σ => σ)
+    (fun s tx _ => TEnv.olds (s.booked tx) (Storage.resetTransient s.storage) ())
+    (fun s tx σ en _ => ?_) entry fun s tx σ o => reflect s tx σ o.st
   obtain ⟨b, -, rfl⟩ := World.enter_ok en.entered
-  rw [show Prog.run (CallRet.enterT (Γ := []) (rs := []) (ps := []) .none _).st (M.call a) = _
-    from ran] at hc
-  have drop : ∀ e : Ext [] [], o.st.drop e = o.st := fun e => by
-    rw [Subsingleton.elim e .refl]; rfl
-  change holds ((o.st.drop (M.call a).ext).withOlds [] _ _) post at hc
-  rw [drop] at hc
-  exact hc
-
-/-- The locals `\old` reads, over a closed call. -/
-abbrev oldsThin : Thin [] Olds := .drop (.drop .refl)
-
-/-- `{old := storage ‖ oldNet := net ‖ net := store(net, at(msg.sender),
-net(msg.sender) + msg.value) ‖ selfBalance := selfBalance + msg.value}`: the
-update of a payable function's `spec!{ f }`. -/
-def bookOld : Upd C [] Olds :=
-  (snapOld.snoc (.net (.app0 (.env .msgSender)) .add (.app0 (.env .msgValue)))).snoc
-    (.selfBalance .add (.app0 (.env .msgValue)))
-
-private theorem setBy_known {k : PrimTy.uint.Denote} : {l : Ledger} →
-    (Semantics.lookupBy k l).isSome →
-    Semantics.setBy k ((Semantics.lookupBy k l).getD 0) l = l
-  | [], h => nomatch h
-  | (k', v) :: l, h => by
-    unfold Semantics.lookupBy at h
-    unfold Semantics.setBy Semantics.lookupBy
-    split
-    · rename_i e; subst e; rfl
-    · rename_i e
-      rw [if_neg e] at h
-      rw [setBy_known h]
-
-private theorem bookOld_lands {s : World C} {tx : TTx} {b : PrimTy.uint.Denote}
-    (hb : b.1 = s.balance.1 + tx.msgValue.1)
-    (hn : s.booked tx = Semantics.setBy tx.msgSender
-      ((Semantics.lookupBy tx.msgSender s.net).getD 0 + tx.msgValue.1) s.net) :
-    ∃ g, bookOld.Lands (s.unpaid tx) g
-      (({ s.unpaid tx with net := s.booked tx, selfBalance := b } : State C []).withEnv
-        (TEnv.olds s.net (Storage.resetTransient s.storage) ())) := by
-  have hf : PrimTy.ofInt? .uint (s.balance.1 + tx.msgValue.1) = some b := by
-    rw [← hb]
-    exact dif_pos b.2
-  refine ⟨((s.unpaid tx).globG.withNet (s.booked tx)).withBalance b, ?_, rfl, fun i => ?_⟩
-  · rw [hn]
-    show (PrimTy.ofInt? .uint (s.balance.1 + tx.msgValue.1)).bind _ = _
-    rw [hf]
-    rfl
-  · cases i with
-    | here => rfl
-    | there i => cases i with
-      | here => rfl
-      | there i => cases i
-
-/-- **Two-state obligation, snapshots taken before the payment**, the form of a
-payable function's `spec!{ f }`: `pre` is read in the unpaid frame, and `oldNet`
-is `s.net` itself. It covers the calls whose booking is the entry's: a nonzero
-value, or a sender the ledger already lists. A zero payment by a new sender
-enters at `s.net`, while the update adds an entry of `0`
-(`Examples/LifetimeMachine/Controls.lean`, `booking_differs`): use
-`relates_of_entry_box` for it. -/
-theorem System.relates_of_booked_box {M : System C D A} {a : A} {F : World C → Prop}
-    {R : World C → World C → Prop} {P : Prog C Olds Olds}
-    (reads : Reads (M.call a) oldsThin P) {pre : Fml C []} {post : Fml C Olds}
-    (proved : Fml.Valid (.imp pre (.upd .box bookOld (.modal .box P .nil post))))
-    (known : ∀ s tx σ, M.Enters s a tx σ → F s →
-      tx.msgValue.1 ≠ 0 ∨ (Semantics.lookupBy tx.msgSender s.net).isSome)
-    (entry : ∀ s tx σ, M.Enters s a tx σ → F s → holds (s.unpaid tx) pre)
-    (reflect : ∀ s tx σ (τ : State C []), M.Enters s a tx σ → F s →
-      holds (τ.withEnv (TEnv.olds s.net (Storage.resetTransient s.storage) τ.env)) post →
-      R s (World.ofState τ)) : M.Relates a F R := by
-  refine System.relates_of_snapshot_box reads proved (fun s tx _ => s.unpaid tx)
-    (fun s _ _ => TEnv.olds s.net (Storage.resetTransient s.storage) ()) ?_ entry
-    fun s tx σ o en => reflect s tx σ o.st en
-  intro s tx σ en hF
-  obtain ⟨b, hb, rfl⟩ := World.enter_ok en.entered
-  refine bookOld_lands hb ?_
-  unfold World.booked
-  split
-  · rename_i hz
-    rw [hz, Int.add_zero, setBy_known ((known s tx _ en hF).resolve_left (· hz))]
-  · rfl
+  exact ⟨_, Upd.lands_decl (Upd.lands_decl (Upd.lands_nil _) _ rfl) _ rfl⟩
 
 /-! ## The abstract state machine -/
 
@@ -291,7 +190,7 @@ theorem Invariant.ofFacts {M : System C D A}
     (keeps : M.Keeps abs fact) (blind : TimeBlind abs)
     (time : ∀ x s t, s.timestamp.1 ≤ t.1 → fact x s → fact x (s.atTime t)) :
     Invariant M fun w => fact (abs w) w :=
-  .ofRuns deploy (fun s a tx t accepted admitted here run => keeps a s tx t accepted admitted here run)
+  .ofRuns deploy (fun s a tx t accepted admitted here => keeps a s tx t accepted admitted here)
     fun s t later here => (blind s t).symm ▸ time _ s t later here
 
 /-- **The facts hold in every reachable world**, for deployments that land in
@@ -323,29 +222,13 @@ theorem Trace.absorbing {M : System C D A} {x : S}
       | .inl ⟨a, _, _, _, move⟩ => stuck a _ (at_x ▸ move)
       | .inr ⟨_, same⟩ => same.trans at_x
 
-/-- An absorbing state entered at a reachable world is kept on every continuation. -/
-theorem Reachable.absorbing {M : System C D A} {x : S}
-    (inv : Invariant M fun w => fact (abs w) w) (moves : M.Moves abs fact allowed)
-    (blind : TimeBlind abs) (stuck : ∀ a y, allowed a x y → y = x) {s t : World C}
-    {as : List (Event A)} (reached : Reachable M s) (path : Trace M s as t) (at_x : abs s = x) :
-    abs t = x :=
-  path.absorbing inv moves blind stuck (inv.always s reached) at_x
-
-/-- info: 'Solidity.Lifetime.World.enter_ok' depends on axioms: [propext] -/
-#guard_msgs in #print axioms World.enter_ok
-/-- info: 'Solidity.Lifetime.post_of_snapshot_box' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms post_of_snapshot_box
-/-- info: 'Solidity.Lifetime.System.relates_of_snapshot_box' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms System.relates_of_snapshot_box
 /-- info: 'Solidity.Lifetime.System.relates_of_entry_box' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms System.relates_of_entry_box
-/-- info: 'Solidity.Lifetime.System.relates_of_booked_box' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms System.relates_of_booked_box
 /-- info: 'Solidity.Lifetime.Step.moves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Step.moves
 /-- info: 'Solidity.Lifetime.AG.facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms AG.facts
-/-- info: 'Solidity.Lifetime.Reachable.absorbing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Reachable.absorbing
+/-- info: 'Solidity.Lifetime.Trace.absorbing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Trace.absorbing
 
 end Solidity.Lifetime
