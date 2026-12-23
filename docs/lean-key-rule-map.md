@@ -486,6 +486,19 @@ does not claim coverage of the wider upstream syntax.
 | `ifElseSplit` | `LabelledOld.Derives.ifElseSplit` | Lean only | the taclet's two goals; a label of a branch is out of scope after it |
 | `whileInvariantBox` | `LabelledOld.Derives.whileInvariantBox` | Lean only | `I ∧ {anon(P)} (I → (c → [ P ] I) ∧ (¬c → [ ω ] φ))`, `I` a claim over the labels in scope; box only, no break flag |
 
+## Ghost state
+
+| KeY | Lean | Status | Note |
+|---|---|---|---|
+| `SetStatementRule`, `assignment` | `GhostTaclet.ghostAssignment` | Lean only | `⟨[ ghost x := e; P ]⟩ φ ⇝ {x := e} ⟨[ P ]⟩ φ` |
+| `variableDeclarationGhostAssign`, `variableDeclarationGhost`, `assignment` | `GhostTaclet.ghostVariableDeclaration` | Lean only | one step; without `e` the default of the type, where KeY leaves it unknown |
+| — | `GhostTaclet.ghostErasure` | Lean only | `⟨[ P ]⟩ φ ⇝ ⟨[ erase P ]⟩ φ`, `φ` without ghost variables |
+| — | `GhostTaclet.ghostSequence` | Lean only | a runtime statement split from the program after it |
+| `emptyModality` | `GhostTaclet.ghostEmptyModality` | Lean only | on ghost formulas |
+| `simplifyUpdate1` | `GhostTaclet.ghostUpdateDrop`, `ghostDeclDrop` | Lean only | only before a statement of the runtime state |
+| `applyOnRigidFormula`, `applyOnRigidTerm`, `applyOnPV` | `GhostTaclet.ghostUpdateEq`, `ghostUpdateLe`, `ghostDeclEq`, `ghostDeclLe` | Lean only | substitution to the variables in one step |
+| `applyOnRigidFormula` | `GhostTaclet.ghostUpdateNot`, `ghostUpdateAnd`, `ghostUpdateImp`, `ghostDeclNot`, `ghostDeclAnd`, `ghostDeclImp` | Lean only | through a connective |
+
 ## Update algebra (`updateRules.key`)
 
 An update is a term (`Upd C Γ Δ`, a list of `UpdElem`s read against the
