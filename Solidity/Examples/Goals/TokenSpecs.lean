@@ -3,7 +3,6 @@ import Solidity.Goals.TokenSpecs
 /-- info: open Solidity.Goals.tokenSpecs ← Solidity.TokenSpec.tokenSpecs_proof plan tk1a-token-spec-core -/
 #guard_msgs in
 #roadmap_goal Solidity.Goals.tokenSpecs
-
 open Solidity.TokenSpec in
 /-- Part 2, from a valid obligation to what its calls do, is all that is unproved. -/
 example (kept : Solidity.Goals.ownTokenKept) : Solidity.Goals.tokenSpecs :=

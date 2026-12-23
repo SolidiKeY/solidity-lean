@@ -47,13 +47,12 @@ def CallOb.Sound (o : CallOb) (C : Contract) : Prop :=
     (pre post : TokenLedger) (credit : Nat) (m : TokenMove),
   let c := o.safeCall address party amount
   let self := σ.tx.selfAddress.1.toNat
-  let a := (amount.evalT σ).1.toNat
   (o.premises c σ m).map (·.assumption) = needs o.inbound ∧
   (c.move σ pre post credit = some m →
     ProtocolProof (o.premises c σ m) (c.stmt.runR σ = c.safeResult σ ∧
-      post self = if o.inbound then pre self + a else pre self - a))
+      post self = (if o.inbound then (pre self + ·) else (pre self - ·)) (amount.evalT σ).1.toNat))
 theorem CallOb.sound (o : CallOb) : o.Sound C := by
-  intro Γ address party amount σ pre post credit m c self a
+  intro Γ address party amount σ pre post credit m c self
   refine ⟨by unfold premises needs standard; cases o.inbound <;> rfl, fun moved premises =>
     ⟨c.run_safe σ fun p hp => premises p (List.mem_append_left _ hp), ?_⟩⟩
   have owed : ∀ p ∈ m.accountingPremise :: (if o.inbound then [m.feePremise] else []), p.claim :=
@@ -68,8 +67,7 @@ theorem calls_assumed {s : TokenData} (ok : s.Ok C) {r : FnSpec} (hr : r ∈ s.s
     {o : CallOb} (ho : o ∈ r.calls) :
     .ext o.token ∈ s.tokens ∧ ∀ p ∈ needs o.inbound, p ∈ o.token.assumes := by
   obtain ⟨f, hf, hr⟩ := List.mem_filterMap.mp hr
-  split at hr
-  · cases hr
+  split at hr; · cases hr
   obtain ⟨d, hd, rfl⟩ := Option.map_eq_some_iff.mp hr
   obtain ⟨c, hc, ho⟩ := List.mem_filterMap.mp ho
   obtain ⟨t, ht, ho⟩ := Option.bind_eq_some_iff.mp ho
@@ -78,11 +76,9 @@ theorem calls_assumed {s : TokenData} (ok : s.Ok C) {r : FnSpec} (hr : r ∈ s.s
       simp only [FnClauses.rules, hd]
       exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨c, hc, by simpa only [ht] using hr⟩)⟩))
   unfold Token.call? at ho
-  split at ho
-  · rename_i hop
-    split at ho <;> cases ho
-    rw [Option.some.inj hop] at rules
-    exact ⟨List.mem_of_find?_eq_some ht, fun p hp =>
-      rules _ (List.mem_append_right _ (List.mem_map_of_mem hp))⟩
-  · cases ho
+  split at ho; rotate_left; · cases ho
+  split at ho <;> cases ho
+  rw [Option.some.inj ‹some c.op = _›] at rules
+  exact ⟨List.mem_of_find?_eq_some ht, fun p hp =>
+    rules _ (List.mem_append_right _ (List.mem_map_of_mem hp))⟩
 end Solidity.TokenSpec

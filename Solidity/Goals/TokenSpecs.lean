@@ -4,7 +4,6 @@ import Solidity.TokenSpec.Obligation
 
 namespace Solidity.Goals
 open Solidity.TokenSpec Solidity.MappingSum
-
 /-- Part 2 of `tokenSpecs`: valid obligations keep an own token's `sum(M) == S`. -/
 def ownTokenKept : Prop :=
   ∀ (C : Contract) (s : TokenData) (out : List FnSpec) (t : OwnToken),
@@ -19,12 +18,14 @@ def ownTokenKept : Prop :=
 1. *Translation* succeeds exactly on accepted data (`TokenData.Ok`) and gives each public
    or external function exactly its clauses (`TokenData.specs`, `Token.ensures`).
 2. *Obligations.* For `token T M supply S`: if every generated obligation is valid, every
-   committed call of a public or external function keeps `sum(M) == S`. Internal functions
-   and the constructor have no obligation and are not covered.
+   committed call (`Committed`) of a function listed as public or external keeps
+   `sum(M) == S`, from states that meet the contract's own invariants. Not covered: internal
+   functions, the constructor, and calls re-entered while they run.
 3. *Conservation.* So does any list of storage changes that meet the own-token clauses.
-4. *External moves* owe a call of a declared token whose line names all that the call needs.
-   Under exactly those assumptions of the token contract, none of them proved, the call runs
-   as SafeERC20's and changes what this contract holds by the amount (`CallOb.Sound`). -/
+4. *External moves* record the call they owe, of a declared token whose line names all that
+   the call needs. Under exactly those assumptions of the token contract, none of them
+   proved, that call runs as SafeERC20's and changes what this contract holds by the amount
+   (`CallOb.Sound`), if its two sides differ. That the body makes the call is not claimed. -/
 @[goal Solidity.TokenSpec.tokenSpecs_proof "tk1a-token-spec-core"]
 def tokenSpecs : Prop :=
   (∀ (C : Contract) (s : TokenData) (out : List FnSpec),

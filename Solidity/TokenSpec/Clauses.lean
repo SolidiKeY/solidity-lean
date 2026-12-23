@@ -21,11 +21,9 @@ def Token.vars : Token → List Name | .own t => [t.balances, t.supply] | .ext t
 inductive Op where
   | moves (amount src dst : SpecExpr) | mints (amount dst : SpecExpr) | burns (amount src : SpecExpr)
 structure Clause where (token : Name) (op : Op)
-/-- A function's clauses. `abi` is `none` for an internal or private one: a `FunDecl`
-does not record its visibility. -/
-structure FnClauses where
-  (fn : Name) (abi : Option SourceAbiVisibility)
-  clauses : List Clause := []
+/-- A function's clauses. `abi` is `none` for one no transaction can enter: a native
+`FunDecl` drops its visibility, so there it is trusted. An imported one is checked. -/
+structure FnClauses where (fn : Name) (abi : Option SourceAbiVisibility) (clauses : List Clause)
 def FnClauses.op? (f : FnClauses) (token : Name) : Option Op :=
   (f.clauses.find? (·.token == token)).map (·.op)
 structure TokenData where (tokens : List Token) (fns : List FnClauses)
@@ -78,7 +76,8 @@ where
   supply (op : BinOp) (a : SpecExpr) : SpecExpr :=
     same (.name t.supply) (.binop op (.old (.name t.supply)) (v a))
 /-- The call a move of an external token owes: `safeTransferFrom(party, this, amount)`
-when `inbound`, else `safeTransfer(party, amount)`. -/
+when `inbound`, else `safeTransfer(party, amount)`. It is data: that the body makes this
+call is not part of the function's obligation, which speaks of the held variable alone. -/
 structure CallOb where (token : ExtToken) (inbound : Bool) (party amount : SpecExpr)
 /-- What `standard` on a token line assumes. -/
 def standard : List ProtocolAssumption := [.standardERC20, .balanceAccounting]
