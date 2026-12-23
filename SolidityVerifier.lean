@@ -192,6 +192,7 @@ import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
+import Solidity.PredicateSpec.Meaning
 import Solidity.Roadmap.Controls
 import Solidity.Roadmap.V16.Relational
 import Solidity.Roadmap.V16.Specifications
