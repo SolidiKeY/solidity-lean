@@ -1,0 +1,40 @@
+[
+  {
+    "id": "M04",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (int64) { int64 a = 2; uint8 b = 3; return a ** b; } }",
+    "generator": "arithmetic: checked signed powers, at any width, with a small base (at least 2 in magnitude) and exponent, so that the result fits (a checked unsigned power is replayed as a loop of products, without this operator)"
+  },
+  {
+    "id": "M05",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 0; return a / b; } }",
+    "generator": "none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with a zero divisor",
+    "via": "run"
+  },
+  {
+    "id": "M06",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 0; return a % b; } }",
+    "generator": "none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with a zero divisor",
+    "via": "run"
+  },
+  {
+    "id": "M10",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 255; return a << b; } }",
+    "generator": "arithmetic: width 256 more often (now 1 program in 32), with shift amount 255 (width - 1; only width is emitted now) and an odd value"
+  },
+  {
+    "id": "M11",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = type(uint256).max; uint256 b = 255; return a >> b; } }",
+    "generator": "arithmetic: width 256 more often (now 1 program in 32), with shift amount 255 (width - 1; only width is emitted now) and an unsigned value of at least 2**255"
+  },
+  {
+    "id": "M24",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 2; uint256 b = 3; uint256 k = 7; return mulmod(a, b, k); } }",
+    "generator": "arithmetic: mulmod statements (no family emits one)"
+  },
+  {
+    "id": "M25",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 1; uint256 k = 0; return addmod(a, b, k); } }",
+    "generator": "none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with addmod and mulmod by 0",
+    "via": "run"
+  }
+]

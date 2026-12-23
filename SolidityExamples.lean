@@ -436,6 +436,7 @@ import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
 import Solidity.Examples.GhostState.Run
+import Solidity.Examples.GhostState.Source
 import Solidity.Examples.GhostState.Syntax
 import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
@@ -468,6 +469,7 @@ import Solidity.Examples.Goals.FastModeAgrees
 import Solidity.Examples.Goals.Finish
 import Solidity.Examples.Goals.FrontendValidation
 import Solidity.Examples.Goals.GenericYulViewsPreserve
+import Solidity.Examples.Goals.GhostErasure
 import Solidity.Examples.Goals.GoalPinsCorrect
 import Solidity.Examples.Goals.GoalPinsObserved
 import Solidity.Examples.Goals.GoalPinsSpec
@@ -994,6 +996,7 @@ import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Calls
+import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
