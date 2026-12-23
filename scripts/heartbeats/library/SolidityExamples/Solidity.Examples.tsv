@@ -176,6 +176,7 @@ Calculus.PortedMemory	25036
 Calculus.PortedStorage	17873
 CallFrames.Bodies	16716	c06a57018b78f631
 CallFrames.Frames	2603	c06a57018b78f631
+CallFrames.Known	2083	c06a57018b78f631
 CallFrames.Locations	3961	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
@@ -227,12 +228,12 @@ DecisionFixedArrayPath	1373
 DecisionFixedArrayStorage	1916
 DecisionGapArrayNegatives	125656
 DecisionGapBinderChecks	106084
-DecisionGapBlockChecks	109850
+DecisionGapBlockChecks	86404	c06a57018b78f631
 DecisionGapCensus	1554
 DecisionGapData	920
 DecisionGapKIntResidue	5897
 DecisionGapLiteralChecks	95202
-DecisionGapMembershipChecks	89473
+DecisionGapMembershipChecks	2067	c06a57018b78f631
 DecisionGapModularChecks	99965
 DecisionGapOperators	295133
 DecisionGapPartialOrFloor	122322
@@ -370,7 +371,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46921	c06a57018b78f631
+Goals.OffCriticalPath	46926	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
