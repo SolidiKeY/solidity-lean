@@ -49,6 +49,10 @@ Remaining.Cube.Shift	15822	c06a57018b78f631
 Remaining.Cube.Slots	6291	c06a57018b78f631
 Remaining.Cube.StorageCopy	217750	c06a57018b78f631
 Remaining.DynamicCube.Memory	11554	c06a57018b78f631
+Remaining.DynamicCube.Storage	7355	c06a57018b78f631
+Remaining.FixedMatrix.Checks	94	c06a57018b78f631
+Remaining.FixedMatrix.Memory	7614	c06a57018b78f631
+Remaining.FixedMatrix.Storage	4688	c06a57018b78f631
 Remaining.MemoryPending	247856	c06a57018b78f631
 Remaining.StorageBitwise	40528	c06a57018b78f631
 Remaining.ZeroPowerRefuted	13191	c06a57018b78f631
