@@ -1,0 +1,32 @@
+{
+ "Solidity/Taclets/Remaining/LoopsReturn.lean:Solidity.Taclets.LoopsReturn.returnFromNestedLoop_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsReturn.lean:Solidity.Taclets.LoopsReturn.returnFromNestedLoopExit_not_proves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsReturn.lean:Solidity.Taclets.LoopsReturn.returnFromNestedLoopPreserved_not_proves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsReturn.lean:Solidity.Taclets.LoopsReturn.returnLeavesLoop_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsReturn.lean:Solidity.Taclets.LoopsReturn.returnLeavesLoopExit_not_proves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsReturn.lean:Solidity.Taclets.LoopsReturn.returnLeavesLoopPreserved_not_proves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

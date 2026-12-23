@@ -667,6 +667,7 @@ import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Expressions.Settled
 import Solidity.Taclets.Loops.Report
 import Solidity.Taclets.Memory.Report
+import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Report
@@ -676,9 +677,10 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver
 import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
+import Solidity.Taclets.Remaining.LoopsDoWhile
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps
 import Solidity.Taclets.Remaining.LoopsModifiers
-import Solidity.Taclets.Remaining.MemoryPending
+import Solidity.Taclets.Remaining.LoopsReturn
 import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.Storage.Settled
@@ -690,8 +692,7 @@ import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
-import Solidity.Tools.RefuteFirst.GenTest
-import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.WordLevel.Extension.IntrinsicRun

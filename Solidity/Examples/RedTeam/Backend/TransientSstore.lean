@@ -12,12 +12,9 @@ accepted world agrees exactly with `Evm.run r.code m`", and `Solidity/Goals/Tota
 included, in the machine's one word store, and `Machine` (`Solidity/Evm/Machine.lean`) has no
 transient store.
 
-**Witness.** For `uint transient t;` the statement `t = 7;` is `ProgOk []`, the checked entry
-accepts it, the static check passes for every `L ≤ Lmax` and frame, the code is
-`PUSH 7; PUSH slot 0; SSTORE` (the same list as for the persistent `uint t;`), and every accepted
-world represents `t` at its storage slot of `m.store`. solc emits `TSTORE`: on the EVM the value
-does not outlive the transaction and slot 0 of the persistent storage is untouched. No theorem is
-false: the endpoint is exact about a machine that cannot tell the two stores apart.
+**Witness.** `accepted` and `code_same`. solc emits `TSTORE`: on the EVM the value does not outlive
+the transaction and slot 0 of the persistent storage is untouched. No theorem is false: the
+endpoint is exact about a machine that cannot tell the two stores apart.
 
 **Suggested fix.** Refuse (R1) a program of a contract with `transientRoots ≠ []` (or one that
 touches such a root) until transient state is compiled; or give `Machine` a transient store with
@@ -61,7 +58,6 @@ theorem accepted (L frame : Nat) (hL : L ≤ Lmax) :
   obtain rfl : Compiler.Compilation.core G h = r := Option.some.inj (eq.symm.trans hr)
   exact ⟨_, hr, hs, code_sstore, fun _ _ _ hi => hi.1.store "t" _ rfl⟩
 
--- Reject any dependency outside Lean's three standard logical axioms.
 open Lean Elab Command in
 run_elab do
   for target in [``accepted, ``code_same] do

@@ -75,7 +75,7 @@ find(old, balances[msg.sender]) + msg.value`.  The closer does not resolve
 `old` through the parallel payable update (the gap of
 `Benchmark/Defi/Escrow.lean`'s `deposit`); `sol_export` turns the leaf into a
 plain goal over `Int` that `omega` closes, so
-`Benchmark/LeafExport/WalletOk.lean` proves `⊢ deposit_obligation`. -/
+`BenchmarkCorpus/LeafExport/WalletOk.lean` proves `⊢ deposit_obligation`. -/
 def deposit_obligation : Fml Wallet [] := spec!{ deposit }
 
 end Solidity.Examples.Benchmark.Swc.WalletOk

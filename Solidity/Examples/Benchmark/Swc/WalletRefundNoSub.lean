@@ -67,7 +67,7 @@ theorem spec_withdraw : ⊢ spec!{ withdraw } := by
   sol_prove
 /-- `deposit`: the payable-snapshot leaf of the identical
 `WalletOk.deposit_obligation` (`Swc/WalletOk.lean`), closed after export by
-`Benchmark/LeafExport/WalletRefundNoSub.lean`. -/
+`BenchmarkCorpus/LeafExport/WalletRefundNoSub.lean`. -/
 def deposit_obligation : Fml Wallet [] := spec!{ deposit }
 /-- `refund`: `ensures balances[msg.sender] == 0`, refuted below. -/
 def refund_obligation : Fml Wallet [] := spec!{ refund }

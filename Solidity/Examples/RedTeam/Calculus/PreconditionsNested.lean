@@ -10,9 +10,8 @@ it is not proved vacuously from its preconditions.
 the antecedent of the outermost implication only.  An obligation written as a chain
 `a → (b → post)` (an environment premise, then the `requires`) is audited on `a` alone.
 
-**Witness.** `true → (false → false)` has `PreconditionsPossible` (`possible`) and is valid
-(`valid`) with the postcondition `false`: its second precondition admits no state.  No shipped
-audit is shown wrong here: the obligations `cspec` builds carry one conjoined antecedent.
+**Witness.** `possible` and `valid`.  No shipped audit is shown wrong here: the obligations `cspec`
+builds carry one conjoined antecedent.
 
 **Suggested fix.** Let `EntryNegative` collect every antecedent of an implication chain
 (`a → b → post` checks `¬(a ∧ b)`), or state in the module text that only the first is audited. -/
