@@ -37,7 +37,11 @@ def obligations : List (Fml one []) := [.tt, .not .tt]
 def settled : Prop := Taclets.Settled obligations []
 def listed : Prop := Taclets.Settled obligations [.not .tt]
 /-- An obligation that no candidate decides: a quantifier over memory objects. -/
-def undecided : Prop := Taclets.Settled (C := one) [.allocAll (.user "m") (.array (.prim .uint)) .tt] []
+def memory {Γ : Ctx} : Fml one Γ := .allocAll (.user "m") (.array (.prim .uint)) .tt
+def undecided : Prop := Taclets.Settled (C := one) [memory] []
+/-- An obligation decided only where two parameters differ, beside one always decided. -/
+def twoFlags : Prop := Taclets.Settled (C := one) [.tt, .all (.user "a") .bool (.all (.user "b") .bool
+  (.imp (.eq (.pvV .here) (.pvV (.there .here))) memory))] []
 
 /--
 info: statement-false contracts
@@ -51,5 +55,14 @@ untested undecided
 -/
 #guard_msgs in
 #refute_verdicts contracts blocks empty elaborated callback settled listed undecided
+
+/--
+info: partly-tested Solidity.Tools.RefuteFirst.SelfTest.twoFlags
+  ok (evaluated, 2 of 2 cases): Taclets.Settled [Fml.tt, dl{ ∀ bool a; ∀ bool b; b = a → ∀ fresh bytes m; true }] []
+    gap: only truth is tested: an obligation with no false state found may have no derivation
+    gap: 1 obligations are not decided at every candidate
+-/
+#guard_msgs in
+#refute_first twoFlags
 
 end Solidity.Tools.RefuteFirst.SelfTest

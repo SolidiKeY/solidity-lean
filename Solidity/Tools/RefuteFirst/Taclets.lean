@@ -43,21 +43,29 @@ def names (contract : Lean.Name) : MetaM (Std.HashMap Expr Lean.Name) := do
 random storages. -/
 def candidates (b : Budget) : Nat := max 20 (b.cases / 5)
 
-/-- Whether one of twenty random candidates evaluates `φ` to true or false. -/
-def decided (C : Contract) (φ : Fml C []) : Bool :=
+/-- How many of twenty random candidates evaluate `φ` to neither true nor false, as when a loop
+outruns its fuel. -/
+def undecided (C : Contract) (φ : Fml C []) : Nat :=
   let ps := (Fml.params φ).filterMap fun | (.user n, p) => some (n, p) | _ => none
-  (((times 20 (genCandidate C [] ps true)).run (mkStdGen 1)).1).any fun c =>
-    Fml.eval3Peel (poolDom c.argInts) c.vals (c.tstate C) φ != .unknown
+  (((times 20 (genCandidate C [] ps true)).run (mkStdGen 1)).1).countP fun c =>
+    Fml.eval3Peel (poolDom c.argInts) c.vals (c.tstate C) φ = .unknown
 
-/-- The search of one obligation: its witness, and whether the kernel accepted it. It fails
-when nothing is found and no candidate decides the obligation. -/
-def refute? (cE φE : Expr) (C : Contract) (budget : Nat) : MetaM (Option (List String × Bool)) := do
+/-- What the search of one obligation shows. -/
+inductive Found where
+  /-- A witness, and whether the kernel accepted it. -/
+  | hit (lines : List String) (sure : Bool)
+  /-- No witness; `all` when every sampled candidate was decided. -/
+  | none (all : Bool)
+
+/-- The search of one obligation. It fails when nothing is found and no candidate decides it. -/
+def refute? (cE φE : Expr) (C : Contract) (budget : Nat) : MetaM Found := do
   let ty ← inferType φE
   let φ ← evalAs (Fml C []) ty (← Symex.evaluable φE)
   let some w := (searchFml C φ budget).witness
-    | if decided C φ then return none else throwError "no candidate decides it"
+    | let k := undecided C φ
+      if k < 20 then return .none (k = 0) else throwError "no candidate decides it"
   let c := w.cand
-  return some (w.lines C, ← certifyRefl cE φE c.argInts c.vals c)
+  return .hit (w.lines C) (← certifyRefl cE φE c.argInts c.vals c)
 
 instance {C : Contract} {obls refuted : List (Fml C [])} :
     Whole (Solidity.Taclets.Settled obls refuted) where
@@ -87,19 +95,22 @@ def settled : Hook := fun e b => do
     gaps := gaps.push s!"not tested: that the {known.size} listed as refuted have no derivation"
   let mut certified := true
   let mut failed := 0
+  let mut partly := 0
   let mut hits : Array (String × List String) := #[]
   for φ in open' do
     -- the elaborator's heartbeats for each obligation: running out of them skips only it
-    let r : Except String (Option (List String × Bool)) ← withCurrHeartbeats <| tryCatchRuntimeEx
+    let r : Except String Found ← withCurrHeartbeats <| tryCatchRuntimeEx
       (.ok <$> refute? cE φ C (candidates b)) fun err => return .error (← err.toMessageData.toString)
     match r with
-    | .ok none => pure ()
-    | .ok (some (lines, sure)) =>
+    | .ok (.none all) => unless all do partly := partly + 1
+    | .ok (.hit lines sure) =>
       certified := certified && sure
       hits := hits.push (← nameOf φ, if sure then lines else "(not certified)" :: lines)
     | .error err =>
       failed := failed + 1
       gaps := gaps.push s!"not evaluated: {← nameOf φ}: {err.take 120}"
+  if partly > 0 then
+    gaps := gaps.push s!"{partly} obligations are not decided at every candidate"
   let witness := if hits.isEmpty then none else some <|
     s!"{hits.size} obligations are false and not listed as refuted:" ::
       hits.toList.flatMap fun (n, ls) => n :: ls.map ("  " ++ ·)
