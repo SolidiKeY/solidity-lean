@@ -2109,6 +2109,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Definedness
 import Solidity.Calculus.SpecCollections.Eval
 import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
