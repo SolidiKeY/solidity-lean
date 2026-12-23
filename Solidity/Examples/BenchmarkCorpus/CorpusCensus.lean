@@ -65,11 +65,11 @@ import Solidity.Examples.Benchmark.Inheritance.ModifierOverride
 import Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 import Solidity.Examples.Benchmark.Inheritance.SuperInConstructor
 import Solidity.Examples.Benchmark.Inheritance.UsingFor
-import Solidity.Examples.Benchmark.LeafExport.AccessRestriction
-import Solidity.Examples.Benchmark.LeafExport.ERC20
-import Solidity.Examples.Benchmark.LeafExport.RoleMint
-import Solidity.Examples.Benchmark.LeafExport.WalletOk
-import Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub
+import Solidity.Examples.BenchmarkCorpus.LeafExport.AccessRestriction
+import Solidity.Examples.BenchmarkCorpus.LeafExport.ERC20
+import Solidity.Examples.BenchmarkCorpus.LeafExport.RoleMint
+import Solidity.Examples.BenchmarkCorpus.LeafExport.WalletOk
+import Solidity.Examples.BenchmarkCorpus.LeafExport.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Mapping
 import Solidity.Examples.Benchmark.MathLib.Average
 import Solidity.Examples.Benchmark.MathLib.CeilDiv
