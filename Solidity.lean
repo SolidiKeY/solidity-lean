@@ -4674,8 +4674,12 @@ import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
+import Solidity.Taclets.Remaining.FixedMatrix
+import Solidity.Taclets.Remaining.FixedMatrix.Attr
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
+import Solidity.Taclets.Remaining.FixedMatrix.Dynamic
 import Solidity.Taclets.Remaining.FixedMatrix.Memory
+import Solidity.Taclets.Remaining.FixedMatrix.Step
 import Solidity.Taclets.Remaining.FixedMatrix.Storage
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayPushes
