@@ -1,0 +1,27 @@
+{
+ "Solidity/Taclets/Remaining/StorageArrayCopies.lean:Solkey.Taclets.StorageArrays.basketArrayElementCopyShorterIntoLonger.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/StorageArrayCopies.lean:Solkey.Taclets.StorageArrays.fixedRowsCopyShorterIntoLonger.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/StorageArrayCopies.lean:Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/StorageArrayCopies.lean:Solkey.Taclets.StorageArrays.mappingArrayCopyShorterIntoLonger.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/StorageArrayCopies.lean:Solkey.Taclets.StorageArrays.structArrayCopyShorterIntoLonger.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

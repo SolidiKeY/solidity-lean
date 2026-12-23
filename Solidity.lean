@@ -4681,6 +4681,7 @@ import Solidity.Taclets.Memory.Derived3
 import Solidity.Taclets.Memory.Derived4
 import Solidity.Taclets.Memory.Refuted
 import Solidity.Taclets.Memory.Report
+import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Derived
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
@@ -4731,6 +4732,7 @@ import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Leaves
 import Solidity.Taclets.Remaining.LoopsModifiers
 import Solidity.Taclets.Remaining.LoopsModifiers.Unwound
 import Solidity.Taclets.Remaining.MemoryPending
+import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayPushes
 import Solidity.Taclets.Remaining.StorageBitwise
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
