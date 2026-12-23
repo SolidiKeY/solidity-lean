@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SolkeyGames/SendEther.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "b9984f399572da023a35041ef0b9de9d44b0c769a3f1fd9f5dcdd347fd9b142f",
         "fixture": "fixtures/SolkeyGames/SendEther.sol",
         "fixtureSha256": "1060dd815259b02b7929611fc6173edf3fff96a8b39696c8453b841b399b6534"

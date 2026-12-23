@@ -101,7 +101,6 @@ private def exposeSnapshotLeaf : TacticM Unit := do
     residual := residual ++ next
   setGoals residual
 
-/-- The existing Boolean and storage normalization for a confirmation leaf. -/
 private def closeSnapshotLeaf : TacticM Unit := do
   exposeSnapshotLeaf
   evalTactic (← `(tactic| all_goals try sol_close_enrich))
@@ -113,8 +112,7 @@ sol_auto_theorem confirm_retained : ⊢ Multisig.confirm_obligation := by
 /-- The complete retained confirmation obligation, with its original premises. -/
 add_decl_doc confirm_retained
 
-/-- A successful primitive write preserves a known read of the same value,
-including when the locations alias. Reuse the existing observation write law. -/
+/-- A successful primitive write preserves a known read of the same value, even under aliasing. -/
 private theorem write_preserves_same_read {C : Contract} {P : PrimTy}
     {before after : Storage C} {written read : SRef C (.prim P)} {v : P.Denote}
     (write : before.write written (.prim v) = some after)

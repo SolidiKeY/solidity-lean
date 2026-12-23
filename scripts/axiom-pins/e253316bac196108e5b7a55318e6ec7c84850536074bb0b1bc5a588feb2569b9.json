@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/ElabTotal/KnotStableAssembly.lean:Solidity.ElabKnotLaws.elabKernelTotal_of_decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/KnotStableAssembly.lean:Solidity.ElabKnotLaws.RankDecreases.stable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

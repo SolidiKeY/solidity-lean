@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2406
+info: verifier 2415
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -141,7 +141,7 @@ Solidity.Calculus.RewritePast: Apply Merge Scope
 Solidity.Calculus.RuleSyntax: Grammar Print Schemas
 Solidity.Calculus.SolkeyAgreementH28: Freshness
 Solidity.Calculus.Sound: ExternalTryWitness JoinSequence LoopLexDiamond LoopLexErase TryConditions
-Solidity.Calculus.SpecCollections: Eval Notation Print Symbols Term Values
+Solidity.Calculus.SpecCollections: Definedness Eval Notation Print Symbols Term Values
 Solidity.Calculus.SpecPredicates: Capture Goal Lemmas Print Reading Rewrites Syntax
 Solidity.Calculus.Sum: Formula Rules Spec Syntax Update
 Solidity.Calculus.TacletShapes: Checkpoint Derive Key Lean Shape
@@ -158,9 +158,10 @@ Solidity.Correctness.IntrinsicSession: EnvironmentProjection Main Run Spec Step 
 Solidity.Correctness.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Correctness.IntrinsicSession.Laws.Frames: Steps
 Solidity.Correctness.IntrinsicSession.Storage: Complete Control Frames Fuel Program Session
-Solidity.Correctness.Panic: Capture Dispatch Main Provenance
+Solidity.Correctness.Panic: Capture Dispatch Main Provenance SessionFrame SessionLaw
 Solidity.Correctness.Panic.Guards: Arith State
 Solidity.Correctness.Panic.Provenance: Control Eval Updates
+Solidity.Correctness.Panic.SessionLaw: Transaction
 Solidity.Counterexamples: DiamondTry
 Solidity.Docs: HistoryPurged ProseRatio
 Solidity.Docs.HistoryPurged: Corpus
@@ -208,7 +209,7 @@ Solidity.Examples.FrontendValidation: ConstValTotal SolcJson
 Solidity.Examples.FrontendValidation.SolcJson: BodyHelpers CallMetadata
 Solidity.Examples.GhostState: History Rules Run Source Syntax
 Solidity.Examples.GoalPins: Check Decode EncodeDerive EncodeTerms
-Solidity.Examples.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinsCorrect GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants TacletShapesAgree Taclets TotalSpecs Verifier VerifierPackageIndependent
+Solidity.Examples.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal EditorFeaturesProposalV2 ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinsCorrect GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants TacletShapesAgree Taclets TotalSpecs Verifier VerifierPackageIndependent
 Solidity.Examples.GovernanceLeaves: ModelLeaves
 Solidity.Examples.IntrinsicSession: Run Spec Step
 Solidity.Examples.IntrinsicSession.Laws: Boundary Common Frames Structure
@@ -219,7 +220,7 @@ Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
-Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result Source
+Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol
 Solidity.Examples.RedTeam.Frontend: AttachedCallLegacy ConstantWrapViaIR FallbackInvariant ForcedBalanceInvariant IndexedEmitLegacy NamedArgsViaIR QuotedInvariant
@@ -237,7 +238,7 @@ Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClo
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
-Solidity.Examples.SpecCollections: Eval Notation Print Symbols Term Values
+Solidity.Examples.SpecCollections: Definedness Eval Notation Print Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed Meaning Printed Rewriting UseLemma
 Solidity.Examples.SumInvariants: Accounting Operations Tokens
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
@@ -269,7 +270,7 @@ Solidity.Frontend.SolcJson: Admission Body CallMetadata CallMetadataControls Cal
 Solidity.Frontend.StatementGrammarH28: ConstructorControls FixtureData G0List G0Nodes G0Rejections
 Solidity.Frontend.StatementGrammarH28.FixtureControls: Case00 Case01 Case02 Case03 Case04 Case05 Case06 Case07 Case08 Case09 Case10 Case11 Case12 Case13 Case14 Case15 Case16 Case17 Case18 Case19 Case20 Case21 Case22 Case23 Case24 Case25 Case26 Case27 Case28 Case29 Case30 Case31 Case32 Case33 Case34 Case35 Case36 Case37 Case38 Case39 Case40 Case41 Case42 Case43 Case44
 Solidity.Frontend.Static: C3 Closure Consts Infer InferComplete InferStmt InferStmtComplete Units WellFormedCheck
-Solidity.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinSpecBase GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants Taclets TotalSpecs Verifier VerifierPackageIndependent
+Solidity.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal EditorFeaturesProposalV2 ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinSpecBase GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants Taclets TotalSpecs Verifier VerifierPackageIndependent
 Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCompiler CollisionBridgeControls
 Solidity.Language: Features
 Solidity.LeanInventory: Sound
