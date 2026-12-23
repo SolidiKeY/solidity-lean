@@ -3,7 +3,7 @@
 // Source: Solidity/Examples/Benchmark/Tokens/SolmateERC20.lean
 pragma solidity 0.8.34;
 
-// Local Contract definition SolmateERC20 at source line 25
+// Local Contract definition SolmateERC20 at source line 26
 contract SolmateERC20 {
 
   uint totalSupply;

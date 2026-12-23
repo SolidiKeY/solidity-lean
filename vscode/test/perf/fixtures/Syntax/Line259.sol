@@ -1,6 +1,6 @@
 // H9841 construct fixture; local DSL text, not recovered original Solidity.
 // Input: Solidity/Examples/Benchmark/Syntax.lean
-// Input revision: b8cea4f11a575cd9433973d2df2e58e7970da583
+// Input revision: 23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83
 // Below the pragma, every line is verbatim input text inside a generated contract or function envelope (corpus manifest: constructCorrespondence).
 pragma solidity 0.8.34;
 

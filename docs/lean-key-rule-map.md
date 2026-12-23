@@ -499,6 +499,25 @@ does not claim coverage of the wider upstream syntax.
 | `applyOnRigidFormula`, `applyOnRigidTerm`, `applyOnPV` | `GhostTaclet.ghostUpdateEq`, `ghostUpdateLe`, `ghostDeclEq`, `ghostDeclLe` | Lean only | substitution to the variables in one step |
 | `applyOnRigidFormula` | `GhostTaclet.ghostUpdateNot`, `ghostUpdateAnd`, `ghostUpdateImp`, `ghostDeclNot`, `ghostDeclAnd`, `ghostDeclImp` | Lean only | through a connective |
 
+## Specification collections
+
+`Calculus/SpecCollections/`: rewrites of the terms `dl{cterm …}` and the formulas
+`dl{cfml …}`, for specifications only.  SolKey's Solidity rules have no counterpart; the
+KeY names are those of its own theories at solkey `5d04e53`, here
+`wdSeqRules.key`, `wdLocSetRules.key` and, for the operator `L`, `wdFormulaRules.key`.
+
+| KeY | Lean (`Solidity.SpecCollections`) | Status | Note |
+|---|---|---|---|
+| `wd_Seq_Length`, `wd_Seq_Singleton` | `wdUnary` | Lean only | one rule for every unary symbol |
+| `wd_Seq_Concat`, `wd_LocSet_Union`, `wd_LocSet_Intersect`, `wd_LocSet_Diff`, `wd_LocSet_Pred_Subset` | `wdBinary` | Lean only | one rule for every binary symbol but the two lookups |
+| `wd_Seq_Get` | `wdSeqGet` | Lean only | the same conjuncts |
+| `wd_Seq_Sub` | `wdSeqSub` | Lean only | without `wd` of the arguments, which the comparisons imply |
+| `wd_Seq_Def` | `wdImage` | Lean only | over the elements of a collection, not a range of integers |
+| `wd_Logical_Op_Cond_Expr` | `wdIte` | Lean only | the same conjuncts |
+| `wd_Logical_Quant_All` | `wdAll` | Lean only | bounded by a collection, which must be defined |
+| — | `wdSeqUpd`, `wdMsetUpd`, `wdMapUpdate`, `wdMapGet` | Lean only | KeY has no `wd` rule for these symbols; an index off the sequence, a negative multiplicity and a key off the domain are undefined |
+| — | `wdFilter`, `wdMapForeach` | Lean only | the condition or the body at each element of the domain |
+
 ## Update algebra (`updateRules.key`)
 
 An update is a term (`Upd C Γ Δ`, a list of `UpdElem`s read against the
