@@ -1951,6 +1951,8 @@ import Solidity.Calculus.LinearForms
 import Solidity.Calculus.LinearHypotheses
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
+import Solidity.Calculus.LoopFrames.Locations
+import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
 import Solidity.Calculus.LowerRun
@@ -4649,6 +4651,8 @@ import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
+import Solidity.Taclets.Remaining.MemoryPending
+import Solidity.Taclets.Remaining.StorageBitwise
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
