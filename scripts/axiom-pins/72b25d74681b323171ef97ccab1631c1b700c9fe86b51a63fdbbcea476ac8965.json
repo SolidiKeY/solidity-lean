@@ -1,0 +1,67 @@
+{
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.args_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.defined_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.depth_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.obligation_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.refusal_never_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.refusal_requires_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.requires_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.spin_no_measure": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.spin_not_returning": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.tick_other_value": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.tick_returning": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.tick_value": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/RecursiveDecreases.lean:Solidity.Examples.NonVacuity.RecursiveDecreases.unbounded_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
