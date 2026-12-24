@@ -111,7 +111,7 @@ theorem credit {name : Name} {hm : C.rootType name = some MapTy} {k a : Simple C
       (TRes.ofOpt (PrimTy.uint.ofInt? (readWord σ.storage p + (a.evalT σ).val)) >>= fun v =>
         TRes.ofOpt (σ.storage.save p (.prim v)) >>= fun t =>
           pure ⟨σ.withStorage t, List.prefix_refl _⟩) := by
-    subst hp; show (TRes.ofOpt (σ.storage.find _) >>= _) = _; rw [hf]; rfl
+    subst hp; show (TRes.ofOpt (σ.storage.find ((MapSlot.mk name hm).cell _)) >>= _) = _; rw [hf]; rfl
   have := bounds σ.storage p; have := word_bounds (a.evalT σ)
   by_cases fits : readWord σ.storage p + (a.evalT σ).val < Semantics.uintBound
   · let v : Word := ⟨_, decide_eq_true ⟨by omega, fits⟩⟩
