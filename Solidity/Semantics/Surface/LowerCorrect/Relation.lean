@@ -154,9 +154,10 @@ def StmtOk {Γ Γ' : Ctx} (s : XStmt C Γ Γ') : Prop :=
     (may : Bool), f.Ok th → s.lower th f = .ok ⟨Γt', th', s', may⟩ → StmtOkAt s th f th' s' may
 
 /-- **A lowered sequence simulates its source**: lowered under hidden,
-distinct flags, from every target state with clear flags, both results with their own locals popped are in `Sim`.  The
-locals are popped because a guard ends the target's scope early: after a
-statement that may set a flag, the source's later locals have no counterpart in `Γt'`. -/
+distinct flags, from every target state with clear flags, both results with
+their own locals popped are in `Sim`.  The locals are popped because a guard
+ends the target's scope early: after a statement that may set a flag, the
+source's later locals have no counterpart in `Γt'`. -/
 def ProgOk {Γ Δ : Ctx} (X : XProg C Γ Δ) : Prop :=
   ∀ ⦃Γt Γt' : Ctx⦄ (th : Thin Γ Γt) (f : Flags Γt) (P' : Prog C Γt Γt'),
     f.Ok th → X.lower th f = .ok ⟨Γt', P'⟩ → ∀ σt : State C Γt, f.At none σt →
