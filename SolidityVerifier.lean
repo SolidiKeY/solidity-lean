@@ -260,6 +260,7 @@ import Solidity.Taclets.Loops.RefutedLong
 import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.Remaining.ComposedCallReceiver.Cut
 import Solidity.Taclets.Remaining.DynamicCube
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
