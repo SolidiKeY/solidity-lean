@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/FeeSplit.lean` | Total specifications of pro-rata payment splitting: `pendingPayment` and `splitTwo` with exact revert conditions, a remainder of at most one unit, a control, and the port's two box obligations. |
