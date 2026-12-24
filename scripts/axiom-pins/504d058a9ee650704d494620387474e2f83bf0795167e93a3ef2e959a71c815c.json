@@ -49,6 +49,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.vestedAmount_proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.vestedAmount_returns": [
   "Classical.choice",
   "Quot.sound",
