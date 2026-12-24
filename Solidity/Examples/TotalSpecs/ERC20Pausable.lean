@@ -6,7 +6,7 @@ import Solidity.Examples.TotalSpecs.Support
 # Total specifications of the pausable token
 
 `_pause`, `_unpause` and `transfer` of `Examples/Benchmark/Tokens/ERC20Pausable.lean`: where
-`requires` holds the call returns with `ensures` and the frame, otherwise it reverts.  The credit
+`requires` holds the call returns with `ensures` and the frame (exhaustion aside), otherwise it reverts.  The credit
 of `transfer` is unchecked.  Its wrap is a case of `ensures`, not a cause of revert, and nothing
 here says it cannot happen: that needs a bound on the supply.
 
@@ -91,10 +91,8 @@ private theorem effect_moved (st : Storage ERC20Pausable) (h t a : Word)
   have hsub : ∀ x y : Word, binopT .sub rfl x (some y) = PrimTy.uint.ofInt? (x.val - y.val) := fun _ _ => rfl
   have hadd : ∀ x y : Word, binopT .add rfl x (some y) = PrimTy.uint.ofInt? (x.val + y.val) := fun _ _ => rfl
   have hr : ∀ (s : Storage ERC20Pausable) k, obsB s k = (bal k).read s := fun s k => (bal k).obs_read s
-  have hd : (wrap (((bal h).read st).val - a.val)).val = ((bal h).read st).val - a.val :=
-    wrap_val ⟨by omega, by omega⟩
-  have hc : binopT .sub rfl maxW (some a) = some (wrap (maxW.val - a.val)) := by
-    rw [hsub]; exact ofInt_some ⟨by omega, by omega⟩
+  have hd : (wrap (((bal h).read st).val - a.val)).val = ((bal h).read st).val - a.val := wrap_val ⟨by omega, by omega⟩
+  have hc : binopT .sub rfl maxW (some a) = some (wrap (maxW.val - a.val)) := by rw [hsub]; exact ofInt_some ⟨by omega, by omega⟩
   have hcv : (wrap (maxW.val - a.val)).val = maxW.val - a.val := wrap_val ⟨by omega, by omega⟩
   have hto : h ≠ t → (bal t).read (moved st h t a) = wrap (((bal t).read st).val + a.val) := fun n => by
     unfold moved; rw [Ref.read_write, Ref.read_write_ne (bal_ne n)]
@@ -332,7 +330,7 @@ theorem transfer_total :
 theorem pause_total {Γ : Ctx} :
     TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 pauseCall)
       cdlIn![]{ _paused == false }
-      cdlIn![old, oldNet]{ find(storage, _paused) = true }
+      cdlIn![old, oldNet]{ find(old, _paused) = false ∧ find(storage, _paused) = true }
       cdlIn![old, oldNet]{ ∀ uint k; find(storage, _balances[k]) = find(old, _balances[k]) } := by
   refine ⟨FunContract.ofValid' (args := Args.nil (Γ := Γ)) (by sol_symex; sol_close),
     fun σ hq => ⟨_, ?_, .inl rfl⟩⟩
@@ -345,7 +343,7 @@ theorem pause_total {Γ : Ctx} :
 theorem unpause_total {Γ : Ctx} :
     TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 unpauseCall)
       cdlIn![]{ _paused == true }
-      cdlIn![old, oldNet]{ find(storage, _paused) = false }
+      cdlIn![old, oldNet]{ find(old, _paused) = true ∧ find(storage, _paused) = false }
       cdlIn![old, oldNet]{ ∀ uint k; find(storage, _balances[k]) = find(old, _balances[k]) } := by
   refine ⟨FunContract.ofValid' (args := Args.nil (Γ := Γ)) (by sol_symex; sol_close),
     fun σ hq => ⟨_, ?_, .inl rfl⟩⟩
@@ -359,14 +357,22 @@ theorem funded_returns : ⊨ᶠ dl!{ (_paused == false ∧ msg.sender != 0 ∧ r
   sol_step; total_contract .nonpayable transfer_total
   all_goals (sol_symex; sol_close)
 
-/-- No transfer returns after `_pause`.  At this call `transfer`'s body differs from
-`transferCall`'s in generated names only, which no run reads. -/
-theorem paused_reverts : ⊨ᶠ dl!{ [ _pause(); bool ok = transfer(r, amount); ] false } := by
+/-- `_pause` returns from the unpaused state, and no transfer returns after it.  At this call `transfer`'s body
+differs from `transferCall`'s in generated names only, which no run reads. -/
+theorem no_return_after_pause : ⊨ᶠ dl!{ _paused == false →
+    ⟨ _pause(); ⟩ [ bool ok = transfer(r, amount); ] false } := by
   total_contract .nonpayable pause_total
   · sol_symex; sol_close
   · sol_step; sol_step; sol_step
     total_contract .nonpayable (by exact ⟨transfer_total.normal, transfer_total.revert⟩)
     all_goals (sol_symex; sol_close)
+
+/-- In a paused state, as `_pause` leaves it (`pause_total`), a call of `transfer` reverts. -/
+theorem paused_reverts (τ : State ERC20Pausable (.val .bool :: Args2))
+    (hp : holds τ cdlIn![uint amount, uint r, bool ok]{ _paused == true }) :
+    ∃ e, Stmt.run τ (.call "transfer" (call_part% 0 transferCall) (call_part% 1 transferCall)
+      (call_part% 2 transferCall)) = .error e ∧ (e = .revert ∨ ∃ d, e = .revertWith d) :=
+  transfer_total.revert.call_reverts _ rfl fun h => nomatch Eq.trans (Eq.symm hp) h.1
 
 /-- Control: without the flag's condition no `ensures` and no frame make a total specification.
 A paused token reverts where the rest of `requires` holds. -/
@@ -482,8 +488,8 @@ theorem transfer_proved : ⊢ transfer_obligation := by
 end Specs
 
 open Lean Elab Command in run_elab do
-  for decl in [``pause_total, ``unpause_total, ``transfer_total, ``funded_returns, ``paused_reverts,
-      ``not_total_without_flag, ``transferCore_proved, ``transfer_proved] do
+  for decl in [``pause_total, ``unpause_total, ``transfer_total, ``funded_returns, ``no_return_after_pause,
+      ``paused_reverts, ``not_total_without_flag, ``transferCore_proved, ``transfer_proved] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected logical dependencies of {decl}: {deps}"
