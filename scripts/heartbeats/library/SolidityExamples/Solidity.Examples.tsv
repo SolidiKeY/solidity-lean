@@ -432,7 +432,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13680	c06a57018b78f631
+Goals.VerifierPackageIndependent	13686	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -981,6 +981,7 @@ TotalSpecs.ERC4626	634887	c06a57018b78f631
 TotalSpecs.ERC721	1214802	c06a57018b78f631
 TotalSpecs.FeeSplit	635555	c06a57018b78f631
 TotalSpecs.LinkedList	123063	c06a57018b78f631
+TotalSpecs.NestedMapping	511768	c06a57018b78f631
 TotalSpecs.OZNonces	605461	c06a57018b78f631
 TotalSpecs.Ownable2Step	328241	c06a57018b78f631
 TotalSpecs.Queue	180451	c06a57018b78f631
