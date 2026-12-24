@@ -379,6 +379,7 @@ import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.GovernorCounting
+import Solidity.Examples.SumInvariants.HardhatToken
 import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
