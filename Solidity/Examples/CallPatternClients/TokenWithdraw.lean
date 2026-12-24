@@ -11,26 +11,27 @@ requires `v <= booked`, lowers `booked` and pays by the SafeERC20 pattern.
 
 **The token's ledger is an assumption about the token, not state of the
 model**: the semantics keeps no token balance. `pre`, `post` and `credit` are
-ghosts the theorems quantify over, `balanceAccounting` is what they assume of
-them, and `ledgerAfter` is the reading that a reverted transaction and a token
-that does not answer `true` move nothing.
+ghosts the theorems quantify over; `balanceAccounting` is the one protocol
+premise on them. That a reverted transaction and a token that does not answer
+`true` move nothing is the reading `ledgerAfter`, a definition no key denies.
 
 * Without callbacks `withdraw` returns with `booked` lowered by `v` or reverts,
   with no premise (`withdraw_result`); `standardERC20` is what makes the choice
   between the two SafeERC20's (`withdraw_exact`, `withdraw_exact_needs`).
-* The vault's token balance stays at least `booked` under `balanceAccounting`
-  alone (`withdraw_covered`), which includes that the caller is not the vault.
-  A fee taken from the receiver does not matter (`fee_from_receiver`: any
-  `credit` will do); one charged to the vault on top of `v` breaks the premise
-  and the claim (`fee_from_sender`).
-* `callFirst`, which calls before it lowers `booked`, has the same runs without
+* If the vault held at least `booked` tokens before, it does after
+  (`withdraw_covered`). `balanceAccounting` is the only protocol premise; it
+  includes that the caller is not the vault. A fee taken from the receiver does
+  not matter (any `credit` will do, `fee_from_receiver`); one charged to the
+  vault on top of `v` breaks the premise and can break the claim (`fee_from_sender`).
+* `callFirst` calls before it lowers `booked` and has the same runs without
   callbacks (`callFirst_eq`). Where control leaves the contract, `withdraw`
-  shows the callee the lowered `booked` and `callFirst` the old one
-  (`withdraw_exit`, `callFirst_exit`): if the token has moved the amount by
-  then, `booked` is covered in the first (`withdraw_exit_covered`) and, for a
-  vault holding exactly `booked` and `v > 0`, not in the second (`callFirst_exit_uncovered`).
+  shows the callee the lowered `booked`, `callFirst` the old one
+  (`withdraw_exit`, `callFirst_exit`). Once the token has moved the amount, a
+  vault that held `booked` covers the first (`withdraw_exit_covered`); one that
+  held exactly `booked` does not cover the second, for `0 < v <= booked`
+  (`callFirst_exit_uncovered`).
 * `ignoring` drops the token's answer: `booked` falls where the token answers
-  `false` and moves nothing (`ignoring_loses`).
+  `false` and, by `ledgerAfter`, moves nothing (`ignoring_loses`).
 -/
 
 namespace Solidity.Examples.CallPatternClients.TokenWithdraw
@@ -68,7 +69,6 @@ open scoped Scoped
 abbrev Entry : Ctx := [.val .uint]
 /-- The frame the call is made in: `token`, `v`. -/
 abbrev Calling : Ctx := .val .uint :: Entry
-
 /-- `require(v <= booked);` -/
 def checkBooked : Stmt Vault Entry Entry :=
   .require (.binop .le rfl rfl (.simple (.local .here)) (.read (.root "booked" rfl)))
@@ -96,7 +96,7 @@ def ignoring : Prog Vault Entry Calling :=
   .cons checkBooked (.cons (lower .here) (.cons loadToken (.cons ignoringCall .nil)))
 
 /-! The first two bodies are their source (the callback theorems read their syntax); a call of each
-function runs its body. -/
+function, at the argument `5`, runs its body. -/
 
 example : (sol{ uint v = 5; require(v <= booked); booked -= v; address token = asset;
     try I(token).transfer (msg.sender, v) returns (bool ok) { require(ok); } catch { revert(); } }
@@ -171,15 +171,14 @@ def result (accepts : Option ExtResult → Bool) (σ : State Vault Entry) :
   if (amount σ).1 ≤ (booked σ).1 ∧ accepts (call.outcome (after σ)) = true then
     .ok ⟨after σ, List.prefix_refl _⟩ else .error .revert
 
+/-- `Prog.run_cons_ok`, spelled with `runR` for `rw`. -/
 theorem cons_ok {Γ Γ₁ Γ₂ : Ctx} {s : Stmt Vault Γ Γ₁} {P : Prog Vault Γ₁ Γ₂} {σ : State Vault Γ}
-    {o : Out Vault σ.H Γ₁} (h : s.runR σ = .ok o) :
-    (Prog.cons s P).runR σ = (P.runR o.st).map fun o' => ⟨o'.st, o.ext.trans o'.ext⟩ := by
-  change TRun.seq s.runR P.runR σ = _; simp only [TRun.seq, h]
+    {o : Out Vault σ.H Γ₁} (h : s.runR σ = .ok o) : (Prog.cons s P).runR σ =
+      (P.runR o.st).map fun o' => ⟨o'.st, o.ext.trans o'.ext⟩ := Prog.run_cons_ok h
 theorem cons_error {Γ Γ₁ Γ₂ : Ctx} {s : Stmt Vault Γ Γ₁} {P : Prog Vault Γ₁ Γ₂}
     {σ : State Vault Γ} {e : THalt} (h : s.runR σ = .error e) :
     (Prog.cons s P).runR σ = .error e := by
   change TRun.seq s.runR P.runR σ = _; simp only [TRun.seq, h]
-
 theorem check_cons (P : Prog Vault Entry Calling) (σ : State Vault Entry) :
     (Prog.cons checkBooked P).runR σ =
       if (amount σ).1 ≤ (booked σ).1 then P.runR σ else .error .revert := by
@@ -202,19 +201,17 @@ theorem withdraw_by {accepts : Option ExtResult → Bool} (σ : State Vault Entr
     · rw [if_pos ⟨h, ha⟩, cons_ok (hc.trans (if_pos ha))]; rfl
     · rw [if_neg (fun x => ha x.2), cons_error (hc.trans (if_neg ha))]; rfl
   · rw [if_neg h, if_neg (fun x => h x.1)]
-
 /-- `withdraw` runs as the strict reading of the token's answer, unconditionally. -/
 theorem withdraw_strict (σ : State Vault Entry) : withdraw.runR σ = result strictAccepts σ :=
   withdraw_by σ (call.run _)
 /-- The premise of `withdraw_exact`: the token's call does not succeed without data. -/
 def premises (σ : State Vault Entry) : List ProtocolPremise := call.safePremises (after σ)
 
-/-- Without callbacks and under `standardERC20`, `withdraw` lowers `booked` exactly when SafeERC20
-accepts the transfer, and reverts otherwise (from the goal's first clause). -/
+/-- Without callbacks and under `standardERC20`, `withdraw` lowers `booked` exactly when
+`v <= booked` and SafeERC20 accepts the transfer, and reverts otherwise (from the goal's first clause). -/
 theorem withdraw_exact (σ : State Vault Entry) :
     ProtocolProof (premises σ) (withdraw.runR σ = result safeAccepts σ) :=
   fun holds => withdraw_by σ (externalCallPatterns_sound.1 _ _ call (after σ) holds)
-
 /-- The premise is needed: SafeERC20 accepts an empty return, the modelled call reverts. -/
 theorem withdraw_exact_needs (σ : State Vault Entry) (h : (amount σ).1 ≤ (booked σ).1)
     (empty : call.outcome (after σ) = some (.ok [])) : withdraw.runR σ ≠ result safeAccepts σ := by
@@ -226,18 +223,19 @@ def committed (σ : State Vault Entry) (r : TRes (Out Vault σ.H Calling)) : Sta
   | .ok o => o.st.withEnv (Δ := []) ()
   | .error _ => σ.withEnv (Δ := []) ()
 
-/-- Without callbacks `withdraw` returns with `booked` lowered by `v` and nothing else changed, or
-it reverts and nothing changes. The proof uses no protocol premise, so it lists none. -/
-theorem withdraw_result (σ : State Vault Entry) : ProtocolProof []
-    (((amount σ).1 ≤ (booked σ).1 ∧ withdraw.runR σ = .ok ⟨after σ, List.prefix_refl _⟩ ∧
-        (booked (after σ)).1 = (booked σ).1 - (amount σ).1 ∧
-        committed σ (withdraw.runR σ) =
-          (σ.withStorage (stored (booked (after σ)) (asset σ))).withEnv (Δ := []) ()) ∨
-      (withdraw.runR σ = .error .revert ∧
-        committed σ (withdraw.runR σ) = σ.withEnv (Δ := []) ())) := by
+/-- A run returns with `booked` lowered by `v` and nothing else changed, or it reverts and nothing
+changes. -/
+def LowersOrReverts (σ : State Vault Entry) (r : TRes (Out Vault σ.H Calling)) : Prop :=
+  ((amount σ).1 ≤ (booked σ).1 ∧ r = .ok ⟨after σ, List.prefix_refl _⟩ ∧
+      (booked (after σ)).1 = (booked σ).1 - (amount σ).1 ∧ committed σ r =
+        (σ.withStorage (stored (booked (after σ)) (asset σ))).withEnv (Δ := []) ()) ∨
+    (r = .error .revert ∧ committed σ r = σ.withEnv (Δ := []) ())
+/-- The result of `withdraw` without callbacks; no protocol premise is used, so none is listed. -/
+theorem withdraw_result (σ : State Vault Entry) :
+    ProtocolProof [] (LowersOrReverts σ (withdraw.runR σ)) := by
   intro _
   rw [withdraw_strict]
-  unfold result
+  unfold LowersOrReverts result
   split
   · next h => exact .inl ⟨h.1, rfl, less_val h.1, rfl⟩
   · exact .inr ⟨rfl, rfl⟩
@@ -248,7 +246,6 @@ def moved (σ : State Vault Entry) (pre post : TokenLedger) (credit : Nat) : Tok
 /-- It is the move the goal's pattern names for the call. -/
 example (σ : State Vault Entry) (pre post : TokenLedger) (credit : Nat) :
     call.move (after σ) pre post credit = some (moved σ pre post credit) := rfl
-
 /-- The token's ledger after a run, a reading of the token and not of the model: `post` when the
 transaction returned and the token answered `true`, else `pre`. -/
 def ledgerAfter (σ : State Vault Entry) (r : TRes (Out Vault σ.H Calling))
@@ -258,7 +255,6 @@ def ledgerAfter (σ : State Vault Entry) (r : TRes (Out Vault σ.H Calling))
   | .error _ => pre
 /-- The vault's address, as the ledger reads it. -/
 def self (σ : State Vault Entry) : Nat := σ.tx.selfAddress.1.toNat
-
 theorem lowered_nat (σ : State Vault Entry) (h : (amount σ).1 ≤ (booked σ).1) :
     (booked (after σ)).1.toNat = (booked σ).1.toNat - (amount σ).1.toNat := by
   have hv := (amount σ).2
@@ -267,7 +263,6 @@ theorem lowered_nat (σ : State Vault Entry) (h : (amount σ).1 ≤ (booked σ).
   omega
 /-- The premise of `withdraw_covered`: `balanceAccounting` of the move, and nothing on the fee. -/
 def coverPremises (m : TokenMove) : List ProtocolPremise := [m.accountingPremise]
-
 /-- The goal's sender clause at the withdrawal: the vault loses the amount. -/
 theorem debited (σ : State Vault Entry) (pre post : TokenLedger) (credit : Nat) :
     ProtocolProof (coverPremises (moved σ pre post credit))
@@ -291,7 +286,6 @@ theorem withdraw_covered (σ : State Vault Entry) (pre post : TokenLedger) (cred
       (if strictAccepts (call.outcome (after σ)) then post else pre) (self σ)
     rw [if_pos h.2, debited σ pre post credit holds, lowered_nat σ h.1]; omega
   · exact covered
-
 /-- Denying a premise `withdraw_covered` lists refuses its proof, by the goal's policy clause. -/
 theorem withdraw_covered_denied (m : TokenMove) :
     ∀ key ∈ (coverPremises m).map ProtocolPremise.assumption,
@@ -314,6 +308,10 @@ theorem callFirst_eq (σ : State Vault Entry) : callFirst.runR σ = withdraw.run
         cons_ok (lower_run (.there .here) (loaded σ) h)]; rfl
     · rw [if_neg (fun x => ha x.2), cons_error (hc.trans (if_neg ha))]; rfl
   · rw [if_neg h, if_neg (fun x => h x.1)]
+/-- `callFirst` has `withdraw_result`'s result, with no premise. -/
+theorem callFirst_result (σ : State Vault Entry) :
+    ProtocolProof [] (LowersOrReverts σ (callFirst.runR σ)) :=
+  callFirst_eq σ ▸ withdraw_result σ
 /-- `callFirst` has `withdraw_exact`'s result under the same premise. -/
 theorem callFirst_exact (σ : State Vault Entry) :
     ProtocolProof (premises σ) (callFirst.runR σ = result safeAccepts σ) :=
@@ -333,7 +331,6 @@ theorem call_violated {J : StateInv Vault} {σ : State Vault Calling} :
   case tryOk hp _ => rcases SafeCall.execP_requireOk hp with rfl | rfl <;> cases ho
   case tryError hp _ | tryPanic hp _ | tryOther hp _ =>
     rw [SafeCall.execP_revert hp] at ho; cases ho
-
 theorem exec_cons_violated {J : StateInv Vault} {Γ Γ₁ Γ₂ : Ctx} {σ : State Vault Γ}
     {s : Stmt Vault Γ Γ₁} {P : Prog Vault Γ₁ Γ₂} : ExecP J σ (.cons s P) .violated ↔
       ExecS J σ s .violated ∨ ∃ o, ExecS J σ s (.ok o) ∧ ExecP J o.st P .violated := by
@@ -342,7 +339,6 @@ theorem exec_cons_violated {J : StateInv Vault} {Γ Γ₁ Γ₂ : Ctx} {σ : Sta
   · cases b <;> cases e; exact .inr ⟨a, hs, hp⟩
   · cases e
   · exact .inl hs
-
 /-- A statement that forks nowhere breaks no invariant itself. -/
 theorem det_violated {J : StateInv Vault} {Γ Γ₁ Γ₂ : Ctx} {σ : State Vault Γ}
     {s : Stmt Vault Γ Γ₁} {P : Prog Vault Γ₁ Γ₂} (hs : s.forksIn J.pay = false) :
@@ -362,13 +358,11 @@ theorem step_violated {J : StateInv Vault} {Γ Γ₁ Γ₂ : Ctx} {σ : State Va
     ExecP J σ (.cons s P) .violated ↔ ExecP J o.st P .violated := by
   rw [det_violated hs, hr]
   exact ⟨fun ⟨_, e, hp⟩ => by cases e; exact hp, fun hp => ⟨_, rfl, hp⟩⟩
-
 theorem call_cons_violated {J : StateInv Vault} {Γ : Ctx} {σ : State Vault Calling}
     {P : Prog Vault Calling Γ} (hP : ∀ τ, ¬ ExecP J τ P .violated) :
     ExecP J σ (.cons call.stmt P) .violated ↔ ¬ J.at σ := by
   rw [exec_cons_violated, call_violated]
   exact ⟨fun h => h.elim id fun ⟨_, _, hp⟩ => absurd hp (hP _), .inl⟩
-
 theorem check_violated {J : StateInv Vault} {σ : State Vault Entry} {P : Prog Vault Entry Calling} :
     ExecP J σ (.cons checkBooked P) .violated ↔
       (amount σ).1 ≤ (booked σ).1 ∧ ExecP J σ P .violated := by
@@ -376,7 +370,6 @@ theorem check_violated {J : StateInv Vault} {σ : State Vault Entry} {P : Prog V
   · rw [step_violated rfl ((check_run σ).trans (if_pos h))]
     exact (and_iff_right h).symm
   · simp [det_violated (J := J) (σ := σ) (s := checkBooked) rfl, check_run, h]
-
 /-- With callbacks, control leaves `withdraw` in the state where `booked` is already lowered:
 that is where the invariant is owed. -/
 theorem withdraw_exit (J : StateInv Vault) (σ : State Vault Entry) :
@@ -394,8 +387,8 @@ theorem callFirst_exit (J : StateInv Vault) (σ : State Vault Entry) :
 /-- The invariant that `held` tokens cover `booked`. -/
 def coveredBy (held : Nat) : StateInv Vault := ⟨fun τ => (booked τ).1.toNat ≤ held, true⟩
 
-/-- Once the token has moved the amount, the vault still covers the `booked` a callee of
-`withdraw` reads. -/
+/-- If the vault held at least `booked`, then once the token has moved the amount it covers the
+`booked` a callee of `withdraw` reads. -/
 theorem withdraw_exit_covered (σ : State Vault Entry) (pre post : TokenLedger) (credit : Nat)
     (covered : (booked σ).1.toNat ≤ pre (self σ)) :
     ProtocolProof (coverPremises (moved σ pre post credit))
@@ -406,7 +399,7 @@ theorem withdraw_exit_covered (σ : State Vault Entry) (pre post : TokenLedger) 
   rw [debited σ pre post credit holds, lowered_nat σ h]; omega
 
 /-- A callee of `callFirst` reads a `booked` the vault does not cover once the token has moved the
-amount, if the vault held exactly `booked`. -/
+amount, if the vault held exactly `booked` and `0 < v <= booked`. -/
 theorem callFirst_exit_uncovered (σ : State Vault Entry) (pre post : TokenLedger) (credit : Nat)
     (tight : pre (self σ) = (booked σ).1.toNat) (pos : 0 < (amount σ).1)
     (h : (amount σ).1 ≤ (booked σ).1) :
@@ -417,7 +410,6 @@ theorem callFirst_exit_uncovered (σ : State Vault Entry) (pre post : TokenLedge
   refine ⟨h, fun kept => ?_⟩
   have kept : (booked σ).1.toNat ≤ post (self σ) := kept
   rw [debited σ pre post credit holds] at kept; omega
-
 /-- `withdraw(4)` by address 2 on the vault 3 with `booked == 10`, the token 7 answering `r`. -/
 def start (r : ExtResult) : State Vault Entry :=
   ({ State.init Vault with
@@ -430,7 +422,7 @@ def ledger (vault caller : Nat) : TokenLedger :=
   fun a => if a = 3 then vault else if a = 2 then caller else 0
 
 /-- **Control**: the token answers `false`; `ignoring` returns, `booked` fell and no tokens
-moved, where `withdraw` reverts. -/
+moved under the reading `ledgerAfter`, where `withdraw` reverts. -/
 theorem ignoring_loses : ∃ (σ : State Vault Entry) (o : Out Vault σ.H Calling),
     call.outcome (after σ) = some (.ok [⟨0, rfl⟩]) ∧ ignoring.runR σ = .ok o ∧
       (booked o.st).1 < (booked σ).1 ∧
@@ -438,7 +430,6 @@ theorem ignoring_loses : ∃ (σ : State Vault Entry) (o : Out Vault σ.H Callin
       withdraw.runR σ = .error .revert :=
   ⟨start (.ok [⟨0, rfl⟩]), ⟨after (start (.ok [⟨0, rfl⟩])), List.prefix_refl _⟩, rfl, rfl,
     by decide, fun _ _ => rfl, rfl⟩
-
 /-- A token that keeps a fee from the receiver meets `withdraw_covered`'s premise in a withdrawal
 that returns. -/
 theorem fee_from_receiver : ∃ (σ : State Vault Entry) (pre post : TokenLedger) (credit : Nat),
@@ -452,13 +443,17 @@ theorem fee_from_receiver : ∃ (σ : State Vault Entry) (pre post : TokenLedger
       simp [moved, ledger, h3, h2]⟩,
     by simp [TokenMove.FeeFree, moved, amount, start]; decide, by rw [withdraw_strict]; rfl⟩
 
-/-- `balanceAccounting` is needed: a token that charges the vault 5 for a transfer of 4 leaves it
-below `booked`. -/
+/-- `balanceAccounting` is needed: a token that charges the vault one more than `v` breaks it, and
+a withdrawal that returns leaves the vault below `booked`. -/
 theorem fee_from_sender : ∃ (σ : State Vault Entry) (pre post : TokenLedger),
-    (booked σ).1.toNat ≤ pre (self σ) ∧
+    (booked σ).1.toNat ≤ pre (self σ) ∧ pre (self σ) = post (self σ) + (amount σ).1.toNat + 1 ∧
+      (∀ credit, ¬ (moved σ pre post credit).Accounting) ∧
+      withdraw.runR σ = .ok ⟨after σ, List.prefix_refl _⟩ ∧
       ¬ (booked (committed σ (withdraw.runR σ))).1.toNat ≤
         ledgerAfter σ (withdraw.runR σ) pre post (self σ) :=
-  ⟨start (.ok [⟨1, rfl⟩]), ledger 10 0, ledger 5 4, by decide, by rw [withdraw_strict]; decide⟩
+  ⟨start (.ok [⟨1, rfl⟩]), ledger 10 0, ledger 5 4, by decide, by decide,
+    fun _ h => absurd (show 5 = 10 - 4 from h.2.1) (by decide), by rw [withdraw_strict]; rfl,
+    by rw [withdraw_strict]; decide⟩
 
 /-! ## Keys, policy and axioms -/
 
@@ -480,6 +475,8 @@ example (m : TokenMove) : ProtocolAssumption.allows [] [.noFeeOnTransfer]
 #guard_msgs (whitespace := lax) in #print axioms withdraw_covered_denied
 /-- info: 'Solidity.Examples.CallPatternClients.TokenWithdraw.callFirst_exact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callFirst_exact
+/-- info: 'Solidity.Examples.CallPatternClients.TokenWithdraw.callFirst_result' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callFirst_result
 /-- info: 'Solidity.Examples.CallPatternClients.TokenWithdraw.withdraw_exit_covered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms withdraw_exit_covered
 /-- info: 'Solidity.Examples.CallPatternClients.TokenWithdraw.callFirst_exit_uncovered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
