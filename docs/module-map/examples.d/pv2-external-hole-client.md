@@ -1,0 +1,1 @@
+| `Examples/PartialVerification/ExternalCall.lean` | A `Vault` with an external call abstracted as a hole: a payment stored after the call from a local, or checked again after it, holds of every outcome and transfers to every conforming reading by `Solidity.Goals.partialVerificationSound`; stored before the call it is refuted for the abstraction only. |
