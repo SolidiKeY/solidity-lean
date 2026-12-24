@@ -6,7 +6,7 @@ import Solidity.Syntax.Splice
 /-!
 # An assembly block that may write memory
 
-A client of `Solidity.Goals.partialVerificationSound`. Both variants run
+A client of `Solidity.Goals.partialVerificationSound`. Variants A and B run
 
 ```solidity
 uint[] memory xs = new uint[](1); xs[0] = 7; uint y = xs[0];
@@ -17,11 +17,12 @@ saved = xs[0];        // variant A        saved = y;   // variant B
 * A: the claim `saved == 7` fails for the abstraction (`variantA_fails`), at
   the outcome `variantA_outcome`: the block overwrites `xs[0]` with `8`.
 * B: every returning outcome has `saved == 7` (`variantB_saved`), so the body
-  run with any conforming filler has it (`variantB_transfers`).
+  run with any conforming filler has it if it returns (`variantB_transfers`).
 * In both, the hole keeps storage, balances and scalar locals
   (`variantA_hole_keeps`, `variantB_hole_keeps`).
 * C: A with a hole that may not write memory: the claim holds
-  (`variantC_saved`), so the footprint is what decides.
+  (`variantC_saved`; it returns, `variantC_returns`), so the footprint is what
+  decides.
 
 **A memory reference held in a local** is carried along the heap's growth: a
 hole that may not assign the local `xs` leaves it the same identity, weakened
@@ -385,12 +386,23 @@ theorem variantC_saved (σ : State Hole []) :
     ∀ r, variantC.Runs havoc σ r → Claim (word 7) r :=
   noMemory_saved {} rfl List.not_mem_nil σ
 
+/-- It is not vacuous: with a block that does nothing, C returns. -/
+theorem variantC_returns (σ : State Hole []) :
+    ∃ o, variantC.Runs havoc σ (.ok o) ∧ SavedIs (word 7) o.st := by
+  have h₁ := (runs_prog_iff havoc setup σ _).2 (setup_run σ).symm
+  have h₂ : (HProg.hole .assembly {}).Runs havoc (atHole σ (word 7))
+      (.ok ⟨_, List.prefix_refl _⟩) :=
+    .hole (Footprint.leaves_self {} (atHole σ (word 7)))
+  have h₃ := (runs_prog_iff havoc (store element) _ _).2
+    (store_run (element_atHole σ (word 7))).symm
+  exact ⟨_, .seqOk h₁ (.seqOk h₂ h₃), savedIs_store _ _⟩
+
 /-- Every fact above, for one axiom pin. -/
 def facts :=
   And.intro variantA_outcome <| And.intro variantA_fails <| And.intro variantB_saved <|
   And.intro variantB_transfers <| And.intro variantB_returns <| And.intro variantA_hole_keeps <|
   And.intro variantB_hole_keeps <| And.intro @hole_carries_ref <| And.intro hole_grows <|
-  And.intro noMemory_saved variantC_saved
+  And.intro noMemory_saved <| And.intro variantC_saved variantC_returns
 
 /--
 info: 'Solidity.Examples.PartialVerification.MemoryHole.facts' depends on axioms: [propext, Classical.choice, Quot.sound]
