@@ -14,11 +14,10 @@ unrolled to `recDepth = 1024` frames above an exhausted one (`Prog.recBase`).
 * **Verdict** (`obligation_valid`): the open obligation is valid as stated.
 * **What the total rule excludes**: exhaustion.  By the measure `a`
   (`countdown_measured`) a call entered with `a < 1024` returns, `.ok`, with
-  `a = 0` (`countdown_returns`, `countdown_total`).
+  `a = 0` (`countdown_returns`); `countdown_total` is the diamond this gives.
 * **What the ordinary diamond demands**: no revert, panic or divergence, and the
   postcondition where the run returns.  It accepts an exhausted run (decision 15,
-  `Modality.onTHalt`), so the obligation needs no bound on `a`, and its proof is an
-  induction over the frames, without a measure.  From `a ≥ 1024` it says nothing of
+  `Modality.onTHalt`), so the obligation needs no bound on `a`.  From `a ≥ 1024` it says nothing of
   a last state: the call is exhausted there (`countdown_exhausts`), and its diamond
   holds with the postcondition `false` too (`diamond_exhausted`).
 * **The exact bound**: the call returns if and only if `a < 1024`
@@ -41,7 +40,6 @@ local instance : InContract := ⟨SolcFunctionCalls⟩
 /-- The call of the open obligation. -/
 def countdownCall := sol{ functionsRecursiveUnbounded(); }
 
-
 /-- The number the state variable `a` holds. -/
 def aOf {Γ : Ctx} (σ : State SolcFunctionCalls Γ) : Nat :=
   (σ.storage.get (f := "a") (T := .prim .uint) rfl).view.1.toNat
@@ -58,7 +56,8 @@ def Countdown : RecGroup SolcFunctionCalls Unit 1 where
   funs := [()]
   complete _ := List.mem_singleton.2 rfl
 
-/-- The step before the call, from `a > 0`, returns with `a` strictly smaller. -/
+/-- After the step before the call, from `a > 0`, `a` is strictly smaller; at the recursive call
+itself this is owed, and proved, in `countdown_measured` (`pre`). -/
 theorem measure_drops : ⊨ᶠ dl!{ a > 0 → m == a → ⟨ a = a - 1; ⟩ a < m } := by
   sol_symex; sol_close
 
@@ -84,27 +83,6 @@ theorem countdown_measured : Countdown.Measured fun _ => .nonpayable where
   unbounded _ d s t h := by
     dsimp only [Countdown] at h ⊢
     unbounded h
-
-/-- **The open obligation is valid**, for every `a`: by induction over the frames, the bottom one
-exhausted, which the diamond accepts.  No measure is used, and no termination is claimed. -/
-theorem obligation_valid : ⊨ᶠ functionsRecursiveUnbounded_obligation := by
-  unfold functionsRecursiveUnbounded_obligation
-  rec_contract_by .nonpayable cdlIn![]{ true } cdlIn![old, oldNet]{ true }
-  case hc =>
-    apply RecContract.unroll
-    intro n t ih
-    refine ⟨FunContract.forall_none ?_, ?_, rfl⟩
-    · apply FunContract.ofValidCtx []
-      sol_symex_rec
-      case h₁ =>
-        rec_contract ih
-        case pre => sol_symex; sol_close
-        case post => sol_symex; sol_close
-      all_goals sol_close
-    · simp only [Prog.within, Stmt.within, ih.2.1, Bool.and_true]
-      rfl
-  case pre => sol_symex; sol_close
-  case post => sol_symex; sol_close
 
 /-- The group's body is the elaborator's unrolling. -/
 theorem countdown_callBody (D : Nat) : Countdown.callBody D () = fun _ => recUnroll Prog.recBase
@@ -224,14 +202,9 @@ theorem frame_exhausts (d : Unit → Nat) (t : (j : Unit) → Unit → Countdown
     show (Prog.run τ (t () ()) >>= _) = _
     rw [ih]
     rfl
-  -- a halt of the first statement is one of the sequence
-  have halt : ∀ {Γ Γ' : Ctx} {ρ : State SolcFunctionCalls Γ} {s : Stmt SolcFunctionCalls Γ Γ'}
-      {P : Prog SolcFunctionCalls Γ' Γ'}, Stmt.run ρ s = .error .exhausted →
-      Prog.run ρ (.cons s P) = .error .exhausted := by
-    intro Γ Γ' ρ s P hs
-    show TRun.seq s.runR P.runR ρ = _
-    unfold TRun.seq
-    rw [show s.runR ρ = _ from hs]
+  have halt {Γ Γ' : Ctx} {ρ : State SolcFunctionCalls Γ} {s : Stmt SolcFunctionCalls Γ Γ'}
+      {P : Prog SolcFunctionCalls Γ' Γ'} (hs : Stmt.run ρ s = .error .exhausted) :
+      Prog.run ρ (.cons s P) = .error .exhausted := TRun.seq_err hs
   refine halt ?_
   show (Prog.run σ (.cons (.ite _ _ _) .nil)).map _ = _
   rw [halt]
@@ -295,12 +268,24 @@ theorem diamond_exhausted :
   intro σ h
   have hr : Prog.run σ countdownCall = .error .exhausted := by
     rw [countdownCall_eq]
-    show TRun.seq (Stmt.runR callStmt) (Prog.runR .nil) σ = _
-    unfold TRun.seq
-    rw [show Stmt.runR callStmt σ = _ from countdown_exhausts σ (le_of_holds σ h)]
+    exact TRun.seq_err (countdown_exhausts σ (le_of_holds σ h))
   show Modality.diamond.afterRunTR _ (Prog.run σ countdownCall >>= _)
   rw [hr]
   exact ⟨rfl, nofun⟩
+
+/-- **The open obligation is valid**, for every `a`: below 1024 the call returns, by the total
+rule, and from 1024 on it is exhausted, which the diamond accepts. -/
+theorem obligation_valid : ⊨ᶠ functionsRecursiveUnbounded_obligation := by
+  intro σ _ _
+  show Modality.diamond.afterRunTR _ (Prog.run σ countdownCall >>= _)
+  rw [countdownCall_eq]
+  by_cases h : aOf σ < recDepth
+  · obtain ⟨o, ho, _⟩ := countdown_returns σ h
+    rw [Prog.run_cons_ok ho]
+    exact ⟨trivial, nofun⟩
+  · rw [show Prog.run σ (.cons callStmt .nil) = _ from
+      TRun.seq_err (countdown_exhausts σ (Nat.le_of_not_lt h))]
+    exact ⟨rfl, nofun⟩
 
 /-- `a` is `n`, and `msg.value` 0. -/
 def start (n : PrimTy.uint.Denote) : State SolcFunctionCalls [] :=
