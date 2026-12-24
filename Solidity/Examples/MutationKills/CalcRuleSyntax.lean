@@ -7,8 +7,9 @@ import Solidity.Calculus.Delab
 
 Each theorem states a property of the reader or the printers of `dl{ … }` and
 `tm{ … }` (`Calculus/RuleSyntax/`) that a one-place change of a definition
-there breaks, and that no rule, proof or example in the slice we rebuilt
-checked.  The docstring names the change.
+there breaks.  The docstring names the change.  No rule, proof or example we
+rebuilt caught these changes, except that of `shown_all_int`, which a round
+trip in `Examples/Tactics/JoinControls.lean` catches too.
 
 Most of these definitions are macros or printers, which the kernel cannot
 unfold.  `run%`, `rejects%` and `shown%` run one while this file elaborates and
