@@ -143,10 +143,7 @@ import Solidity.Backend.Passes.AssignmentMultiplicationPins
 import Solidity.Backend.Passes.AssignmentSubtractionPins
 import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Bytes.Coverage
-import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
-import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
-import Solidity.Backend.Passes.Bytes.FullMachine.NumericSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.ProducedExit
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
@@ -666,7 +663,6 @@ import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
-import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Taclets.Calls.Report
 import Solidity.Taclets.Compose
 import Solidity.Taclets.EvaluationOrder.Report
