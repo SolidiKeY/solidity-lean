@@ -1,1 +1,1 @@
-| `Examples/TotalSpecs/OpenArrayCopy.lean` | Pushes and copies in a dynamic array of fixed arrays (`push_loop`, `copy_elements`, `write_after_copy`), and the verdict on `copyIncludingArray`: not valid over every storage (`not_valid`: a push exposes a stale row), valid under clean tails (`valid_clean`). |
+| `Examples/TotalSpecs/OpenArrayCopy.lean` | Pushes and copies in a dynamic array of fixed arrays: what `n` pushes expose (`push_loop`), `b[i] = b[j]` (`copy_elements`), and that the copy is a value (`write_after_copy`). |

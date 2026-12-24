@@ -4,27 +4,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/TotalSpecs/OpenArrayCopy.lean:Solidity.Examples.TotalSpecs.OpenArrayCopy.empty_after": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/TotalSpecs/OpenArrayCopy.lean:Solidity.Examples.TotalSpecs.OpenArrayCopy.four_values": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/TotalSpecs/OpenArrayCopy.lean:Solidity.Examples.TotalSpecs.OpenArrayCopy.not_valid": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/TotalSpecs/OpenArrayCopy.lean:Solidity.Examples.TotalSpecs.OpenArrayCopy.push_loop": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/TotalSpecs/OpenArrayCopy.lean:Solidity.Examples.TotalSpecs.OpenArrayCopy.valid_clean": [
   "Classical.choice",
   "Quot.sound",
   "propext"
