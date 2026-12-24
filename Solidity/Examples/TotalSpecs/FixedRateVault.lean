@@ -1,7 +1,7 @@
 import Solidity.Examples.Benchmark.Defi.FixedRateVault
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.LabelledOld.Programs
-import Solidity.Examples.SumInvariants.Accounting
+import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Calculus.PaymentConditions
 import Solidity.Calculus.LifetimeMachine
 
@@ -14,12 +14,14 @@ a reverting run satisfies. Here, of the same contract, from any typed entry stat
 * `deposit_total`, `withdraw_total`: each function returns with its effects where `requires`
   holds, and reverts elsewhere. `withdraw` requires its transfer as
   `⟨ msg.sender.transfer(assets); ⟩ true`: funded and accepted (`withdraw_returns_iff`).
-* `withdraw_after_deposit`: after a returning `deposit`, `withdraw(msg.value)` meets its bounds.
+* `withdraw_after_deposit`, `withdraw_after_entered`: after a returning `deposit`,
+  `withdraw(msg.value)` meets its bounds.
 * `roundTrip_returns_iff`, `roundTrip_restores`, `roundTrip_entered`: when
   `deposit(); withdraw(msg.value);` returns, and that it restores every holder's accounts.
 * `withdraw_short`: the caller's shares alone do not make `withdraw` return.
 
-**Reading.** `Prog.run`: a payment changes the funds and the ledger and calls nobody back.
+**Reading.** `Prog.run`: a payment changes the funds and the ledger and calls nobody back;
+a payee accepts unless the transaction's oracle refuses (`PaymentConditions.recipient_iff`).
 The calculus has no diamond rule for a transfer that succeeds (`LeanTaclet.transferDiamond`
 leaves `false`), and "post" of a contract forgets the funds. So `withdraw_total` is put together
 at run level, from the total specification of its three debits, its box contract and
@@ -151,10 +153,8 @@ theorem storage_only {Γ : Ctx} {op : BinOp} {k a : Simple FixedRateVault Γ .ui
       (.cons (.opAssign op h h' (.root n₁ h₁) (.simple a))
         (.cons (.opAssign op h h' (.root n₂ h₂) (.simple a)) .nil))) = .ok τ) :
     ∃ s, τ = σ.withStorage s := by
-  obtain ⟨o, ho, e⟩ := tmap_ok_inv hr
-  unfold Prog.run at ho; rw [Prog.runR_eq] at ho
-  clear hr; subst e; revert o
-  show After σ _ fun τ => ∃ s, τ = σ.withStorage s
+  obtain ⟨o, ho, rfl⟩ := tmap_ok_inv hr
+  refine Runs.runs (Q := fun τ => ∃ s, τ = σ.withStorage s) ?_ ho
   apply seq; apply mapOp; intro _ s₁ _ _
   apply seq; apply rootOp; intro _ s₂ _ _
   apply seq; apply rootOp; intro _ s₃ _ _
@@ -248,21 +248,9 @@ variable {C : Contract} {Γ : Ctx} {ρ : State C Γ} {s t : Storage C} {p : SRef
 theorem read_cell (hs : now.eval ρ = some s) (hq : q.eval ρ = some p) (ht : p.path.total = true) :
     ∃ w : Word, (Tm.app2 .find now q).eval ρ = some w ∧
       Tm.denote ρ (.app2 .find now q) = some w ∧ readWord s p = w.val := by
-  obtain ⟨v, h⟩ := Option.ne_none_iff_exists'.1 (Storage.find_ne_none_total s p ht)
-  cases v with
-  | prim w =>
-    have e : (Tm.app2 .find now q).eval ρ = some w := by
-      rw [Tm.eval_find, hs, hq, Option.bind_some, Option.bind_some, h]; rfl
-    exact ⟨w, e, Tm.denote_eval (s := .val .uint) ρ _ w e, by unfold readWord; rw [h]⟩
-
-/-- `a <= b`, of two terms that return. -/
-theorem le_iff (ha : a.eval ρ = some x) (hb : b.eval ρ = some y) :
-    holds ρ (.eq (.app2 (.binop (p := .uint) .le rfl) a b) (.app0 (.lit true))) ↔
-      x.val ≤ y.val := by
-  have e : (Tm.app2 (.binop (p := .uint) .le rfl) a b).eval ρ = some (decide (x.val ≤ y.val)) := by
-    change (Op2.binop (C := C) (p := .uint) .le rfl).eval ρ.glob (a.eval ρ) (b.eval ρ) = _
-    rw [ha, hb]; rfl
-  exact (holds_eq_of_eval (p := .bool) e rfl).trans decide_eq_true_iff
+  obtain ⟨w, e, h⟩ := Runs.eval_find hs hq
+    (Option.isSome_iff_ne_none.2 (Storage.find_ne_none_total s p ht))
+  exact ⟨w, e, Tm.denote_eval (s := .val .uint) ρ _ w e, h.symm⟩
 
 /-- `c <= find(now, q)`. -/
 theorem read_le (hn : now.eval ρ = some t) (hq : q.eval ρ = some p) (hc : c.eval ρ = some z)
@@ -389,7 +377,8 @@ theorem deposit_leaves {σ τ : State FixedRateVault []} (h : Prog.runSt σ depo
   exact ⟨s, rfl, deposit_reads (ensures_of_ok (deposit_total (Γ := [])) h)⟩
 
 /-- **After a successful `deposit`, `withdraw(msg.value)` meets the three bounds**, so it succeeds
-exactly when the contract's funds cover the value and the caller accepts it. -/
+exactly when the contract's funds, the entry credit among them (`withdraw_after_entered`), cover
+the value and the caller accepts it. -/
 theorem withdraw_after_deposit {σ τ : State FixedRateVault []}
     (h : Prog.runSt σ depositBody = .ok τ) :
     holds (entry τ τ.tx.msgValue) covers ∧
@@ -406,6 +395,19 @@ theorem withdraw_after_deposit {σ τ : State FixedRateVault []}
     · show σ.tx.msgValue.val ≤ assetsOf s; omega
     · show σ.tx.msgValue.val ≤ supplyOf s; omega
   exact ⟨cov, (and_iff_right cov).trans ((transfers_iff _).trans (canPay_iff ..))⟩
+
+/-- The same with the credit explicit: entered as a transaction, `deposit` leaves the world's
+balance plus `msg.value`, which is what the withdrawal draws on. -/
+theorem withdraw_after_entered {w : Lifetime.World FixedRateVault} {tx : TTx}
+    {σ τ : State FixedRateVault []} (h : w.enter tx = .ok σ) (hd : Prog.runSt σ depositBody = .ok τ) :
+    τ.selfBalance.val = w.balance.val + tx.msgValue.val ∧
+    (holds (entry τ τ.tx.msgValue) withdrawReq ↔
+      tx.msgValue.val ≤ w.balance.val + tx.msgValue.val ∧
+        RecipientAccepts σ tx.msgSender tx.msgValue) := by
+  have hw := (withdraw_after_deposit hd).2
+  obtain ⟨b, hb, rfl⟩ := Lifetime.World.enter_ok h
+  obtain ⟨s, rfl, -⟩ := deposit_leaves hd
+  exact ⟨hb, hb ▸ hw⟩
 
 /-- **The round trip returns exactly when** the three sums fit, the contract's funds cover the
 value and the caller accepts it. -/
@@ -470,7 +472,8 @@ def short : Entry :=
     tx := { msgSender := ⟨7, rfl⟩, selfAddress := ⟨9, rfl⟩ } }
 
 /-- **The caller's shares do not suffice**: they cover the amount, the supply does and the
-payment would succeed, but the recorded total assets are smaller, and `withdraw` reverts. -/
+payment would succeed, but the recorded total assets are smaller, and `withdraw` reverts
+(`SumInvariants.Vault.withdraw_needs_solvent` reads the same case off the invariant). -/
 theorem withdraw_short :
     short.env.1.val ≤ sharesOf short.storage short.tx.msgSender ∧
     short.env.1.val ≤ supplyOf short.storage ∧
@@ -485,7 +488,7 @@ theorem withdraw_short :
 -- The results rest on the standard axioms only.
 open Lean Elab Command in run_elab do
   for decl in [``deposit_total, ``withdraw_total, ``withdraw_returns_iff, ``withdraw_runs,
-      ``withdraw_after_deposit, ``roundTrip_returns_iff, ``roundTrip_restores,
+      ``withdraw_after_deposit, ``withdraw_after_entered, ``roundTrip_returns_iff, ``roundTrip_restores,
       ``roundTrip_entered, ``withdraw_short] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
