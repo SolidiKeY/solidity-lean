@@ -1,4 +1,5 @@
 {
+ "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Idx.wk_inj": [],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Out.cat_assoc": [
   "propext"
  ],
@@ -10,18 +11,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Prog.run_thin": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.State.thin_drop": [
-  "propext"
- ],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.State.thin_lift": [
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.State.thin_setLocal": [
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Stmt.run_dropped": [
@@ -29,21 +19,9 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Stmt.run_thin": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.TEnv.get_congr_off": [
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.TEnv.thin_drop": [
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.TEnv.thin_set": [
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Thin.Drops.ext": [],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Thin.Drops.or_wk": [],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Thin.Drops.trans": [],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Thin.Drops.trans_wk": [],
@@ -55,14 +33,14 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.TRun.Thins.rel": [
+  "propext"
+ ],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.TWkRel.cat": [
   "Quot.sound",
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.TWkRel.get_dropped": [
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.TWkRel.iff_thin": [
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.TWkRel.seq_thin": [
