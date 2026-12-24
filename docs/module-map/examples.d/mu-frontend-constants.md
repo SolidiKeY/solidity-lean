@@ -1,0 +1,1 @@
+| `Examples/MutationKills/FrontendConstants.lean` | Checks of the solc JSON fields, rationals, constant types and values, `type(T)` bounds, array lengths, compiler code, literal bytes and hex arguments that fail under the mutants the existing modules accepted, and malformed inputs the readers accept. |
