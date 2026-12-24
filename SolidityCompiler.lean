@@ -438,7 +438,6 @@ import Solidity.Correctness.Lowering.Unchecked.UpdateArithmetic
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Panic.Session.Checks
-import Solidity.Correctness.Panic.Session.Iterate
 import Solidity.Correctness.Sim.Examples
 import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
