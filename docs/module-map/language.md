@@ -492,7 +492,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/UncheckedQuotRemProducerV2.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
-| `Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/Values.lean` (total helpers) | [values-helpers-total.md](language.d/values-helpers-total.md) |  |

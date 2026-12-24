@@ -383,7 +383,6 @@ import Solidity.Backend.InternalDispatch.FrozenV2
 import Solidity.Backend.InternalDispatch.FrozenV3
 import Solidity.Backend.InternalDispatch.Typed
 import Solidity.Backend.InternalFlow.CallsProgramBridge
-import Solidity.Backend.InternalFlow.CallsProgramBridgeFixture
 import Solidity.Backend.InternalFlow.RuntimeFrameArgumentAgreement
 import Solidity.Backend.InternalFlow.RuntimeFrameBytes
 import Solidity.Backend.InternalFlow.RuntimeFrameCallAgreement
@@ -1002,7 +1001,6 @@ import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragmentTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckSuccess
 import Solidity.Backend.Passes.Bytes.FullMachine.Checked
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedDivergence
-import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.CompiledReads
 import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
@@ -1019,7 +1017,6 @@ import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentIsolation
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
 import Solidity.Backend.Passes.Bytes.FullMachine.ExitObservation
-import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 import Solidity.Backend.Passes.Bytes.FullMachine.HeapRepresentation
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
@@ -1030,10 +1027,8 @@ import Solidity.Backend.Passes.Bytes.FullMachine.LocalInputStoreRead
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
-import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.NumericMemory
-import Solidity.Backend.Passes.Bytes.FullMachine.NumericSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
@@ -2282,8 +2277,10 @@ import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence
@@ -3357,11 +3354,8 @@ import Solidity.Frontend.SolcJson.TryPanicSourceCaller
 import Solidity.Frontend.SolcJson.TryPanicSourceData
 import Solidity.Frontend.SolcJson.TryPanicSourcePlan
 import Solidity.Frontend.SolcJson.Yul
-import Solidity.Frontend.SolcJson.YulAssignmentPath
 import Solidity.Frontend.SolcJson.YulAttachedUse
-import Solidity.Frontend.SolcJson.YulBlockPath
 import Solidity.Frontend.SolcJson.YulBuiltinUse
-import Solidity.Frontend.SolcJson.YulControlFields
 import Solidity.Frontend.SolcJson.YulExpressionPath
 import Solidity.Frontend.SolcJson.YulExpressionPositions
 import Solidity.Frontend.SolcJson.YulForwardJson
@@ -3373,17 +3367,12 @@ import Solidity.Frontend.SolcJson.YulNamespaceBinding
 import Solidity.Frontend.SolcJson.YulObjectLookup
 import Solidity.Frontend.SolcJson.YulOccurrenceCollect
 import Solidity.Frontend.SolcJson.YulOccurrenceSchema
-import Solidity.Frontend.SolcJson.YulPrefix
 import Solidity.Frontend.SolcJson.YulRawParse
 import Solidity.Frontend.SolcJson.YulReferenceAttachment
 import Solidity.Frontend.SolcJson.YulReferenceCover
 import Solidity.Frontend.SolcJson.YulSafety
 import Solidity.Frontend.SolcJson.YulScopedJson
 import Solidity.Frontend.SolcJson.YulScopedParse
-import Solidity.Frontend.SolcJson.YulStatementTags
-import Solidity.Frontend.SolcJson.YulStatementTrace
-import Solidity.Frontend.SolcJson.YulTargetPath
-import Solidity.Frontend.SolcJson.YulTypedChildren
 import Solidity.Frontend.SolcJson.YulWords
 import Solidity.Frontend.Source
 import Solidity.Frontend.SourceUnits
@@ -4673,7 +4662,6 @@ import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthCaptureLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningCaptureLaws
-import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar
