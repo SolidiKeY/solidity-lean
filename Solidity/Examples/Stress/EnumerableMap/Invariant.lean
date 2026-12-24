@@ -256,36 +256,19 @@ local macro "walk" : tactic => `(tactic| repeat' first
   | exact rfl | (intro o h; cases h; done) | (apply seq) | (apply decl; intro _) | (apply assignLocal; intro _ _)
   | (refine assignValue rfl ?_; intro _ _ _ h; have h := model_owner rfl h) | (apply called; intro a ha; cases ha)
   | (apply cond <;> intro _) | (apply MappingSum.done) | (intro (_ : _ <+: _)) | exact h)
-theorem transfer_run (σ) (o) (h : Prog.run σ sumCall[EnumerableMap]{ transferOwnership } = .ok o) :
-    model o.st.storage = model σ.storage := by
-  unfold Prog.run at h; rw [Prog.runR_eq] at h; revert o
-  show After σ _ (fun t => model t.storage = _)
-  simp only [Prog.runC, Stmt.runC]; walk
-theorem tryGet_run (σ) (o) (h : Prog.run σ sumCall[EnumerableMap]{ tryGet } = .ok o) :
-    model o.st.storage = model σ.storage := by
-  unfold Prog.run at h; rw [Prog.runR_eq] at h; revert o
-  show After σ _ (fun t => model t.storage = _)
-  simp only [Prog.runC, Stmt.runC]; walk
-theorem getOr_run (σ) (o) (h : Prog.run σ sumCall[EnumerableMap]{ getOr } = .ok o) :
-    model o.st.storage = model σ.storage := by
-  unfold Prog.run at h; rw [Prog.runR_eq] at h; revert o
-  show After σ _ (fun t => model t.storage = _)
-  simp only [Prog.runC, Stmt.runC]; walk
-theorem contains_run (σ) (o) (h : Prog.run σ sumCall[EnumerableMap]{ contains } = .ok o) :
-    model o.st.storage = model σ.storage := by
-  unfold Prog.run at h; rw [Prog.runR_eq] at h; revert o
-  show After σ _ (fun t => model t.storage = _)
-  simp only [Prog.runC, Stmt.runC]; walk
-theorem length_run (σ) (o) (h : Prog.run σ sumCall[EnumerableMap]{ length } = .ok o) :
-    model o.st.storage = model σ.storage := by
-  unfold Prog.run at h; rw [Prog.runR_eq] at h; revert o
-  show After σ _ (fun t => model t.storage = _)
-  simp only [Prog.runC, Stmt.runC]; walk
-theorem at_run (σ) (o) (h : Prog.run σ sumCall[EnumerableMap]{ «at» } = .ok o) :
-    model o.st.storage = model σ.storage := by
-  unfold Prog.run at h; rw [Prog.runR_eq] at h; revert o
-  show After σ _ (fun t => model t.storage = _)
-  simp only [Prog.runC, Stmt.runC]; walk
+/-- `kept r f`: the theorem `r`, that a committed call of `f` leaves the map alone. -/
+local macro "kept " r:ident f:ident : command => `(
+  theorem $r (σ) (o) (h : Prog.run σ sumCall[EnumerableMap]{ $f } = .ok o) :
+      model o.st.storage = model σ.storage := by
+    unfold Prog.run at h; rw [Prog.runR_eq] at h; revert o
+    show After σ _ (fun t => model t.storage = _)
+    simp only [Prog.runC, Stmt.runC]; walk)
+kept transfer_run transferOwnership
+kept tryGet_run tryGet
+kept getOr_run getOr
+kept contains_run contains
+kept length_run length
+kept at_run «at»
 theorem model_init : model (Storage.init EnumerableMap) = ⟨[], fun _ => 0, fun _ => 0⟩ := by
   unfold model; congr 1
   · unfold elems Storage.find Storage.init; dsimp only [arr, SRef.ofRoot]
