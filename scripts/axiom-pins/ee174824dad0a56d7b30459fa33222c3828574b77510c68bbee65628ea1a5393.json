@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/Benchmark/MachineSpec/SimpleAuctionTransitions.lean:Solidity.Examples.Benchmark.MachineSpec.SimpleAuctionTransitions.facts": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}

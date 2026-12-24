@@ -181,7 +181,6 @@ Solidity.Examples.Benchmark.Defi.ERC4626: Shares
 Solidity.Examples.Benchmark.FixedPoint: BondingCurve FeeSplit LinearInterest RayMath Vesting WadMath
 Solidity.Examples.Benchmark.Governance: AccessControl DutchAuction EnglishAuction GovernorCounting Multisig Ownable Ownable2Step Pausable Timelock Voting
 Solidity.Examples.Benchmark.Inheritance: AbstractHook ConstructorArgs ConstructorOrder ExplicitBase ModifierOrder ModifierOverride ModifierStacking SuperInConstructor UsingFor
-Solidity.Examples.Benchmark.MachineSpec: OzTransitions PurchaseTransitions SimpleAuctionTransitions
 Solidity.Examples.Benchmark.MathLib: Average CeilDiv Log2 MinMax MulDiv64 Saturating SignedAbs Sqrt
 Solidity.Examples.Benchmark.MemoryAlgorithms: ArrayEquals BubbleSort CountOccurrences Dedupe IsSorted PairSum PrefixSums Rotate
 Solidity.Examples.Benchmark.Patterns: CircuitBreaker CommitReveal Mutex RateLimiter StateMachine TwoStepOwnership Withdrawal
@@ -196,6 +195,7 @@ Solidity.Examples.Benchmark.TokenExtensions: AllowanceDelta Burnable CappedSuppl
 Solidity.Examples.Benchmark.Tokens: ERC1155 ERC1155Supply ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC721 ERC721Burnable HardhatToken SolmateERC20
 Solidity.Examples.BenchmarkCorpus: CorpusCensus CorpusStatement CorpusVerdicts
 Solidity.Examples.BenchmarkCorpus.LeafExport: AccessRestriction ERC20 RoleMint WalletOk WalletRefundNoSub
+Solidity.Examples.BenchmarkCorpus.MachineSpec: OzTransitions PurchaseTransitions SimpleAuctionTransitions
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallFrames: Bodies Callees Frames Known Locations SameRuns Steps Views

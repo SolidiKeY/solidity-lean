@@ -8,10 +8,10 @@ import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
-import Solidity.Examples.Benchmark.MachineSpec.OzTransitions
-import Solidity.Examples.Benchmark.MachineSpec.PurchaseTransitions
-import Solidity.Examples.Benchmark.MachineSpec.SimpleAuctionTransitions
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.OzTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.PurchaseTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.SimpleAuctionTransitions
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage

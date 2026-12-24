@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/Benchmark/MachineSpec/OzTransitions.lean:Solidity.Examples.Benchmark.MachineSpec.OzTransitions.facts": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}
