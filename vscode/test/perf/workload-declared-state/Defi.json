@@ -1,0 +1,219 @@
+{
+ "schemaVersion": 2,
+ "family": "Defi",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/Defi/PaymentSplitter.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "2cb1d77efd2b24e552ec73ff85146c8c5a030d3fdf6245e6b48dd92a356c2f9e",
+    "fixture": "fixtures/Defi/PaymentSplitter.sol",
+    "fixtureSha256": "f3de5b62d6d004704caef5d9513dab69253f421e273fcbcea8efaa1233f44bbf"
+   },
+   "workload": {
+    "path": "Defi/PaymentSplitterState.sol",
+    "sha256": "ae8cfd865aec6d8cc16fc050036ea9bf4f169175282b0fea34405417f38b15d7"
+   },
+   "contract": "PaymentSplitterState",
+   "operations": [
+    {
+     "contract": "PaymentSplitter",
+     "signature": "totalReleased()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_totalShares": "1",
+     "_totalReleased": "3",
+     "_shares": {
+      "entries": [],
+      "default": "0"
+     },
+     "_released": {
+      "entries": [],
+      "default": "0"
+     },
+     "_payees": []
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "dcae8f76a14e0014fec63451638f7b5610338bd7b1a7aa50fe940090bbf39bd0",
+    "fixture": "fixtures/Defi/StakingPool.sol",
+    "fixtureSha256": "86825501b25324b4ff8dd7011840655121e68239a53696a9284a5007496bff45"
+   },
+   "workload": {
+    "path": "Defi/StakingPoolState.sol",
+    "sha256": "444f7e4a85134b1233192d39033656a554c86cb96b4c4696dde7b8bd5f6ce732"
+   },
+   "contract": "StakingPoolState",
+   "operations": [
+    {
+     "contract": "StakingRewards",
+     "signature": "lastTimeRewardApplicable()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "owner": "0",
+     "duration": "0",
+     "finishAt": "20",
+     "updatedAt": "0",
+     "rewardRate": "0",
+     "rewardPerTokenStored": "0",
+     "userRewardPerTokenPaid": {
+      "entries": [],
+      "default": "0"
+     },
+     "rewards": {
+      "entries": [],
+      "default": "0"
+     },
+     "totalSupply": "0",
+     "balanceOf": {
+      "entries": [],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "10"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Defi/VestingWallet.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "ae8511e8ee0e820a5353f0d7d31266199f8b7971763c1a063c52007c7c6702e7",
+    "fixture": "fixtures/Defi/VestingWallet.sol",
+    "fixtureSha256": "63cdfab6ab64d7b6d03d9c1812c72bf2b93402fe61052e8ca5f397214b19057a"
+   },
+   "workload": {
+    "path": "Defi/VestingWalletState.sol",
+    "sha256": "8a3ba1695f496b09b5bc56178c014f195f350aa74d5e76dabd2ef00a845a0c42"
+   },
+   "contract": "VestingWalletState",
+   "operations": [
+    {
+     "contract": "VestingWallet",
+     "signature": "released()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_released": "5"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "3e91de9eea63497a10433d0f25a24d2eba75ecf2d5fb19c4e4bb890bbdeb7c8a",
+    "fixture": "fixtures/Defi/Escrow.sol",
+    "fixtureSha256": "bc0e7df68fbfaa376ddaee5078266350b04a95f225e80e3ac10ac1f23e1b7f64"
+   },
+   "workload": {
+    "path": "Defi/EscrowState.sol",
+    "sha256": "8ee5d5298c64c1868826f1dcf621f6604937a6d84ca1b4be0f6e7d6cc19e63c6"
+   },
+   "contract": "EscrowState",
+   "operations": [
+    {
+     "contract": "Escrow",
+     "signature": "withdraw(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "owner": "4097",
+     "deposits": {
+      "entries": [
+       [
+        "4099",
+        "5"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "5",
+    "ledger": [
+     {
+      "address": "4099",
+      "amount": "0"
+     }
+    ]
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "cfd77ee57348e41f8eb85bf5718f367fa05a1eb7a3b33e6d109b658896bf6c37",
+    "fixture": "fixtures/Defi/RefundEscrow.sol",
+    "fixtureSha256": "5972e90f9223d342528c9df26e564cee86f39e9c38da261453f186f90d29c6ff"
+   },
+   "workload": {
+    "path": "Defi/RefundEscrowState.sol",
+    "sha256": "5b981634b058f32731ffe38586e510d9e75a98b0cee78f66b407ec74f0863624"
+   },
+   "contract": "RefundEscrowState",
+   "operations": [
+    {
+     "contract": "RefundEscrow",
+     "signature": "close()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "owner": "4097",
+     "beneficiary": "4099",
+     "state": "0",
+     "deposits": {
+      "entries": [],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}
