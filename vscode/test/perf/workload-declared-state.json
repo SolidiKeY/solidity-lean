@@ -1,0 +1,99 @@
+{
+ "schemaVersion": 2,
+ "corpusRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+ "workloadV1": [
+  "Solidity/Examples/Benchmark/Defi/StakingRewards.lean",
+  "Solidity/Examples/Benchmark/FixedPoint/LinearInterest.lean",
+  "Solidity/Examples/Benchmark/SimpleStorage.lean",
+  "Solidity/Examples/Benchmark/SolcVerify/Simple.lean",
+  "Solidity/Examples/Benchmark/SolkeyMisc/Account.lean",
+  "Solidity/Examples/Benchmark/SolkeyOz/OZMath.lean"
+ ],
+ "fragments": [
+  {
+   "family": "Algorithms",
+   "path": "workload-declared-state/Algorithms.json",
+   "sha256": "7bda0fffc87aec10fa9ae1c9c9b1c9429c96599eb543b7d8c0b7d73e1b5ddaad"
+  },
+  {
+   "family": "Bytes",
+   "path": "workload-declared-state/Bytes.json",
+   "sha256": "d565aef0598c87766d06e2949e1cd9e80b33444a51f3910309c6b015c9ff5154"
+  },
+  {
+   "family": "DataStructures",
+   "path": "workload-declared-state/DataStructures.json",
+   "sha256": "79836d1bb2ab29c0f4d718cab7ec926e9ae6c806eced83bf175ffc482b10e09a"
+  },
+  {
+   "family": "Defi",
+   "path": "workload-declared-state/Defi.json",
+   "sha256": "fc22dcbf1b5e7e0d784591ded60996072a76bc360d7630c952d93ddeff33b9c4"
+  },
+  {
+   "family": "FixedPoint",
+   "path": "workload-declared-state/FixedPoint.json",
+   "sha256": "0e0bdaf4662d80db514d6e4c486dab3a90042ebdea2f23b66d099a56162640e6"
+  },
+  {
+   "family": "Governance",
+   "path": "workload-declared-state/Governance.json",
+   "sha256": "24a45a126ffc5a32a25125970f0c23a322828f1d6068fe8ddc9c526cd73e2182"
+  },
+  {
+   "family": "Inheritance",
+   "path": "workload-declared-state/Inheritance.json",
+   "sha256": "bdfe631111568d53084fd0663139c5af88468276586fca4b90566be2576d7e26"
+  },
+  {
+   "family": "MemoryAlgorithms",
+   "path": "workload-declared-state/MemoryAlgorithms.json",
+   "sha256": "2f4e91a47aa2521c95ee838ea802d88c6c8b78ba53d4d115d3d06f6cf64b28b0"
+  },
+  {
+   "family": "Patterns",
+   "path": "workload-declared-state/Patterns.json",
+   "sha256": "699873c9d8e2963308fc459a97712cfebb04d379a7c02282bf6407d88310c9eb"
+  },
+  {
+   "family": "Root",
+   "path": "workload-declared-state/Root.json",
+   "sha256": "0bddd560cecbe3ded27fd0df201507a8b713ecaf695b452452b713e332feb4dd"
+  },
+  {
+   "family": "SolcVerify",
+   "path": "workload-declared-state/SolcVerify.json",
+   "sha256": "5e41a794bc8afe6318310cf6fbf875e2fdac3f4a6affaf58fd3eb44096af9df4"
+  },
+  {
+   "family": "SolkeyBench",
+   "path": "workload-declared-state/SolkeyBench.json",
+   "sha256": "2890c2eef7cbd24e418c1d13443403a96052da547790f61bcf06979b1a28d0a3"
+  },
+  {
+   "family": "SolkeyData",
+   "path": "workload-declared-state/SolkeyData.json",
+   "sha256": "abb9c23b29412e3a0e29d5d8459f65896e6ecf3d85bfe6964ce0156889ef9244"
+  },
+  {
+   "family": "SolkeyGames",
+   "path": "workload-declared-state/SolkeyGames.json",
+   "sha256": "37c8d9a202ed71b60c7812d430f236bb142f43ca5d1375e40d92bd446b6adbf2"
+  },
+  {
+   "family": "SolkeyMisc",
+   "path": "workload-declared-state/SolkeyMisc.json",
+   "sha256": "249158e12b49ee4e32a7bacfef1bd2706fdecd3bb1d05f865416fc0b19a593fb"
+  },
+  {
+   "family": "SolkeyOz",
+   "path": "workload-declared-state/SolkeyOz.json",
+   "sha256": "4cb3ea514ac43af2484c58cc79de1ddac74aae1903233c56133fc3a0d6724914"
+  },
+  {
+   "family": "Swc",
+   "path": "workload-declared-state/Swc.json",
+   "sha256": "bc694d48105a370a0b6fad752133352a198f72069e73e917d911b629d5de3ae0"
+  }
+ ]
+}
