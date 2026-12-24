@@ -236,6 +236,7 @@ import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.LabelledOld.Entry
+import Solidity.Examples.LabelledOld.Exchange
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Refusals
@@ -580,9 +581,7 @@ import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.OZNonces
-import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.Queue
-import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TypedLinear

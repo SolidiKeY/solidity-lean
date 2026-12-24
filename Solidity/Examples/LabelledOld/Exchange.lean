@@ -1,7 +1,8 @@
 import Solidity.Calculus.LabelledOld.Sound
 import Solidity.Calculus.Closers
 import Solidity.Examples.LabelledOld.Programs
-import Solidity.Examples.TotalSpecs.OZNonces
+import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Tools.Run
 
 /-!
@@ -21,7 +22,8 @@ import Solidity.Tools.Run
 namespace Solidity.Examples.LabelledOld.Exchange
 
 open Solidity.LabelledOld
-open Solidity.Examples.TotalSpecs.OZNonces (cons_revertOnly)
+open Solidity.Examples.TotalSpecs.Ownable2Step (declLocal_revertOnly run_cons_revertOnly)
+open Solidity.Examples.TotalSpecs.Timelock (revertOnly_assign)
 
 /-- `contract Two { uint a; uint b; }` -/
 def Two : Contract := contract!{ uint a; uint b; }
@@ -61,17 +63,6 @@ theorem both_holds {L M : Label} {φ ψ : TwoState C Γ} (hφ : (φ.wkFO firstPa
     | some y =>
       simp only [Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left']
       exact and_congr (holds_wkFO _ _ hφ _) (holds_wkFO _ _ hψ _)
-
-/-- `l = r;` halts only by a revert. -/
-theorem assign_revertOnly {T : Ty} (l : Loc C Γ T) (r : Src C Γ T) (σ : State C Γ) :
-    (Stmt.run σ (.assign l r)).RevertOnly :=
-  (Src.valueT_revertOnly σ r).bind fun _ => (Loc.resolveT_revertOnly σ l).bind fun _ =>
-    (TRes.RevertOnly.ofOpt _).bind fun _ => TRes.RevertOnly.ok _
-
-/-- `p x = e;` halts only by a revert. -/
-theorem declLocal_revertOnly {p : PrimTy} (x : Var) (e : Val C Γ p) (σ : State C Γ) :
-    (Stmt.run σ (.declLocal p x (some e))).RevertOnly :=
-  (Val.evalT_revertOnly σ e).bind fun _ => TRes.RevertOnly.ok _
 
 /-- A correct program that halts only by a revert, and by the diamond does not revert, ends
 where its postcondition holds.  (A diamond alone also allows `THalt.exhausted`.) -/
@@ -155,9 +146,9 @@ theorem program_ends :
 theorem total (σ : State Two []) :
     ∃ t, program.run (σ, History.entry σ) = .ok t ∧ ensures.Holds t :=
   total_of_correct correct trivial (program_ends σ) <|
-    (cons_revertOnly (declLocal_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
+    (run_cons_revertOnly (declLocal_revertOnly _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
       Prog.run_revertOnly .nil rfl) σ
 
 /-! ## Twice -/
@@ -224,12 +215,12 @@ theorem twice_ends : Fml.Valid (cdlIn![]{
 theorem twice_total (σ : State Two []) :
     ∃ t, twice.run (σ, History.entry σ) = .ok t ∧ restored.Holds t :=
   total_of_correct twice_correct trivial (twice_ends σ) <|
-    (cons_revertOnly (declLocal_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
-      cons_revertOnly (declLocal_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
+    (run_cons_revertOnly (declLocal_revertOnly _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
+      run_cons_revertOnly (declLocal_revertOnly _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
       Prog.run_revertOnly .nil rfl) σ
 
 /-- The two runs with one label, `half`. -/
@@ -302,9 +293,9 @@ theorem sums_ends : Fml.Valid (.imp noOverflow
 theorem sums_total (σ : State Two []) (h : holds σ noOverflow) :
     ∃ t, sums.run (σ, History.entry σ) = .ok t ∧ sumsEnsures.Holds t :=
   total_of_correct sums_correct trivial (sums_ends σ h) <|
-    (cons_revertOnly (assign_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
+    (run_cons_revertOnly (revertOnly_assign _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
       Prog.run_revertOnly .nil rfl) σ
 
 /-- `a == 2**256 - 1 && b == 1` (`full_values`) -/
@@ -385,8 +376,8 @@ theorem forgets_fails : ∃ t, forgets.run (apart, History.entry apart) = .ok t 
     ¬ (swapped.since .entry).Holds t := by
   obtain ⟨t, ht, τ, hτ, hn⟩ := total_of_correct (forgets.correct_of_obligation
     (req := isApart) (ens := notSwapped) rfl forgetsObligation_valid) apart_isApart (forgets_ends _)
-    ((cons_revertOnly (assign_revertOnly _ _) <|
-      cons_revertOnly (assign_revertOnly _ _) <|
+    ((run_cons_revertOnly (revertOnly_assign _ _) <|
+      run_cons_revertOnly (revertOnly_assign _ _) <|
       Prog.run_revertOnly .nil rfl) _)
   refine ⟨t, ht, fun ⟨τ', hτ', h⟩ => ?_⟩
   cases Option.some.inj (hτ.symm.trans hτ')
