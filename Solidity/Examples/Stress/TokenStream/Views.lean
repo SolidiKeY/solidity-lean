@@ -1,12 +1,7 @@
 import Solidity.Examples.Stress.TokenStream.Leaf
 import Solidity.Examples.Stress.TokenStream.Contract
 
-/-!
-# Token stream: the view functions
-
-The value of each view in each phase of the stream: before the start, between start and stop, from the
-stop on, and after a cancel. Preconditions name the phase; `false` after a box is "reverts always".
--/
+/-! # Token stream: the view functions, and the two shares of the deposit -/
 
 namespace Solidity.Examples.Stress.TokenStream.Views
 local instance : InContract := ⟨Tried.TokenStream⟩
@@ -17,65 +12,54 @@ set_option Elab.async false
 theorem getStream_unknown :
     ⊢ dl!{ _streams[id].sender == 0 → [ Stream memory r = getStream(id); ] false } := by sol_prove
 
-/-- `getStream(id)` returns the stored deposit. -/
-theorem getStream_deposit :
-    ⊢ dl!{ [ Stream memory r = getStream(id); ] r.deposit == _streams[id].deposit } := by sol_prove
+/-- `getStream(id)` returns the stored amounts. -/
+theorem getStream_value :
+    ⊢ dl!{ [ Stream memory r = getStream(id); ] (r.deposit == _streams[id].deposit ∧
+      r.withdrawn == _streams[id].withdrawn ∧ r.refunded == _streams[id].refunded) } := by sol_prove
 
 /-- `elapsed(id)` of a stream that does not exist reverts. -/
 theorem elapsed_unknown :
     ⊢ dl!{ _streams[id].sender == 0 → [ uint r = elapsed(id); ] false } := by sol_prove
 
-/-- `elapsed(id)` up to the start is 0. -/
-theorem elapsed_before :
-    ⊢ dl!{ block.timestamp <= _streams[id].startTime → [ uint r = elapsed(id); ] r == 0 } := by
-  sol_prove
+/-- `elapsed(id)`: 0 up to the start, then the time since the start, from the stop on the duration. -/
+stream_theorem elapsed_value :
+    ⊢ dl!{ [ uint r = elapsed(id); ] (
+      (block.timestamp <= _streams[id].startTime → r == 0) ∧
+      (¬ block.timestamp <= _streams[id].startTime ∧ ¬ block.timestamp >= _streams[id].stopTime →
+        r == block.timestamp - _streams[id].startTime) ∧
+      (¬ block.timestamp <= _streams[id].startTime ∧ block.timestamp >= _streams[id].stopTime →
+        r == _streams[id].stopTime - _streams[id].startTime)) }
 
-/-- `elapsed(id)` between start and stop is the time since the start. -/
-stream_theorem elapsed_during :
-    ⊢ dl!{ ¬ block.timestamp <= _streams[id].startTime ∧ ¬ block.timestamp >= _streams[id].stopTime →
-      [ uint r = elapsed(id); ] r == block.timestamp - _streams[id].startTime }
+/-- `streamed(id)`: the elapsed time at the rate, in each phase. -/
+stream_theorem streamed_value :
+    ⊢ dl!{ [ uint r = streamed(id); ] (
+      (block.timestamp <= _streams[id].startTime → r == 0) ∧
+      (¬ block.timestamp <= _streams[id].startTime ∧ ¬ block.timestamp >= _streams[id].stopTime →
+        r = (block.timestamp - _streams[id].startTime) * _streams[id].ratePerSecond) ∧
+      (¬ block.timestamp <= _streams[id].startTime ∧ block.timestamp >= _streams[id].stopTime →
+        r = (_streams[id].stopTime - _streams[id].startTime) * _streams[id].ratePerSecond)) }
 
-/-- `elapsed(id)` from the stop on is the whole duration. -/
-stream_theorem elapsed_after :
-    ⊢ dl!{ ¬ block.timestamp <= _streams[id].startTime ∧ block.timestamp >= _streams[id].stopTime →
-      [ uint r = elapsed(id); ] r == _streams[id].stopTime - _streams[id].startTime }
+/-- `withdrawable(id)` and `refundable(id)` of a canceled stream are 0. -/
+theorem canceled_value : ⊢ dl!{ _streams[id].canceled == true →
+    [ uint a = withdrawable(id); uint b = refundable(id); ] (a == 0 ∧ b == 0) } := by sol_prove
 
-/-- `streamed(id)` up to the start is 0. -/
-stream_theorem streamed_before :
-    ⊢ dl!{ block.timestamp <= _streams[id].startTime → [ uint r = streamed(id); ] r == 0 }
-
-/-- `streamed(id)` between start and stop is the elapsed time at the rate. -/
-stream_theorem streamed_during :
-    ⊢ dl!{ ¬ block.timestamp <= _streams[id].startTime ∧ ¬ block.timestamp >= _streams[id].stopTime →
-      [ uint r = streamed(id); ]
-      r = (block.timestamp - _streams[id].startTime) * _streams[id].ratePerSecond }
-
-/-- `streamed(id)` from the stop on is the duration at the rate. -/
-stream_theorem streamed_after :
-    ⊢ dl!{ ¬ block.timestamp <= _streams[id].startTime ∧ block.timestamp >= _streams[id].stopTime →
-      [ uint r = streamed(id); ]
-      r = (_streams[id].stopTime - _streams[id].startTime) * _streams[id].ratePerSecond }
-
-/-- `withdrawable(id)` of a canceled stream is 0. -/
-theorem withdrawable_canceled :
-    ⊢ dl!{ _streams[id].canceled == true → [ uint r = withdrawable(id); ] r == 0 } := by sol_prove
-
-/-- `refundable(id)` of a canceled stream is 0. -/
-theorem refundable_canceled :
-    ⊢ dl!{ _streams[id].canceled == true → [ uint r = refundable(id); ] r == 0 } := by sol_prove
-
-/-- `withdrawable(id)` between start and stop: with what was withdrawn, the streamed amount. -/
-stream_theorem withdrawable_during :
+/-- Between start and stop `withdrawable(id)` is the streamed amount less what was withdrawn, and
+`refundable(id)` the deposit less the streamed amount. -/
+stream_theorem shares_value :
     ⊢ dl!{ _streams[id].canceled == false ∧ ¬ block.timestamp <= _streams[id].startTime ∧
         ¬ block.timestamp >= _streams[id].stopTime →
-      [ uint r = withdrawable(id); ] r + _streams[id].withdrawn =
-        (block.timestamp - _streams[id].startTime) * _streams[id].ratePerSecond }
+      [ uint a = withdrawable(id); uint b = refundable(id); ] (a + _streams[id].withdrawn =
+          (block.timestamp - _streams[id].startTime) * _streams[id].ratePerSecond ∧
+        b + (block.timestamp - _streams[id].startTime) * _streams[id].ratePerSecond =
+          _streams[id].deposit) }
 
-/-- `refundable(id)` between start and stop: with the streamed amount, the deposit. -/
-stream_theorem refundable_during :
-    ⊢ dl!{ _streams[id].canceled == false ∧ ¬ block.timestamp <= _streams[id].startTime ∧
-        ¬ block.timestamp >= _streams[id].stopTime →
-      [ uint r = refundable(id); ] r + (block.timestamp - _streams[id].startTime) *
-        _streams[id].ratePerSecond = _streams[id].deposit }
+/-- The property of the contract, for a live stream at any time: if both views return, what was
+withdrawn, `withdrawable(id)` and `refundable(id)` sum to the deposit, so withdrawn plus refundable
+does not exceed it. -/
+stream_theorem shares_sum_to_deposit :
+    ⊢ dl!{ _streams[id].canceled == false →
+      [ uint a = withdrawable(id); uint b = refundable(id); ]
+      (_streams[id].withdrawn + a + b == _streams[id].deposit ∧
+        _streams[id].withdrawn + b <= _streams[id].deposit) }
 
 end Solidity.Examples.Stress.TokenStream.Views

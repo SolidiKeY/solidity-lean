@@ -4,15 +4,14 @@ import Solidity.Calculus.SurfaceSpec
 /-!
 # Token stream: the contract through the solc importer
 
-`TokenStream.sol` is written for this test. It enters through `solc_import`, not `sol{ }`: the compiler
-then decides that the file is Solidity 0.8, and the admission report gives each refusal a value.
+`TokenStream.sol` is written for this test. It enters through `solc_import`, not `sol{ }`: solc checks
+the file, and the admission report gives each refusal a value.
 
-* `Original`: the contract as written. Three functions are refused, all at the ERC-20 call whose
-  returned `bool` is negated in the `if`.
+* `Original`: as written. Three functions are refused, at the ERC-20 call negated in an `if`.
 * `Tried`: `TokenStreamTry.sol`. Only the four transfers differ: each is
   `try … returns (bool ok) { if (!ok) revert TransferFailed(); } catch { revert TransferFailed(); }`,
-  and in `cancel` the `amount > 0 &&` before the call is an enclosing `if`. The refused form bubbles
-  the token's revert data, this one replaces it by `TransferFailed`.
+  and in `cancel` the `amount > 0 &&` before the call is an enclosing `if`. A token that reverts
+  makes `Original` revert with the token's data, `Tried` with `TransferFailed`.
 -/
 
 solc_import "TokenStream.ast.json" hash 0x55b4911eb1c06e79
@@ -28,12 +27,11 @@ def refusals (r : List Frontend.ImportRow) : List (String × String) :=
     | .elaborated => none
     | _ => some (f.name, f.reason)
 
-#guard Original.TokenStream.report.length == 12
+#guard Original.TokenStream.report.length == 12 && Tried.TokenStream.report.length == 12
 #guard refusals Original.TokenStream.report ==
   [("createStream", "TokenStream.sol:87: token.transferFrom(…): the callee is not a function value"),
    ("withdraw", "TokenStream.sol:147: token.transfer(…): the callee is not a function value"),
    ("cancel", "TokenStream.sol:160: token.transfer(…): the callee is not a function value")]
-#guard Tried.TokenStream.report.length == 12
 #guard refusals Tried.TokenStream.report == []
 
 end Solidity.Examples.Stress.TokenStream

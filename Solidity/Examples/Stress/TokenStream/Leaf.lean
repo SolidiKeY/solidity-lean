@@ -6,12 +6,10 @@ import Solidity.Calculus.ProveChunked
 /-!
 # Token stream: the integer closer of its leaves
 
-`sol_close` runs out of heartbeats on leaves that join the paths of a view and read several fields of
-one mapping entry (`TokenStream.lean` pins one). `leaf_ints` closes them after the repository's
-`sol_reduce`: it evaluates the leaf, names each word read, decides each condition by `omega` or by
-cases, and closes linear goals over `Int`. `stream_theorem` proves a specification by the chunked walk
-of `sol_prove (chunk := n)`, each leaf an auxiliary theorem with its own heartbeat budget. Both build
-ordinary proof terms. A general closer belongs in `Calculus/Close.lean`.
+`leaf_ints` closes leaves `sol_close` leaves open (`TokenStream.lean` pins one): after `sol_reduce` it
+names each word read, decides each condition by `omega` or by cases, and closes linear goals over
+`Int`. `stream_theorem` is the walk of `sol_prove (chunk := n)`, each leaf a theorem with its own
+heartbeat budget. Both build ordinary proof terms.
 -/
 
 namespace Solidity.Examples.Stress.TokenStream
@@ -22,24 +20,18 @@ local notation "wordBound" =>
 /-- The range of a `uint` value. -/
 theorem uint_bounds (x : PrimTy.uint.Denote) : 0 ≤ x.val ∧ x.val < wordBound := by
   have h : PrimTy.uint.inRange x.val = true := x.property
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
-  exact h
+  simpa only [PrimTy.inRange, decide_eq_true_eq] using h
 
 theorem true_eq_decide {p : Prop} [Decidable p] : (true = decide p) ↔ p := by simp
 theorem false_eq_decide {p : Prop} [Decidable p] : (false = decide p) ↔ ¬ p := by simp
 
-/-- `CloseS.uintOf_val'` with the bound as a literal, which `omega` reads. -/
+/-- `CloseS.uintOf_val'`, the bound a literal for `omega`. -/
 theorem word_val (n : Int) : (CloseS.uintOf n).val = if 0 ≤ n ∧ n < wordBound then n else 0 :=
   CloseS.uintOf_val' n
-
-/-- `CloseS.eq_uintOf'` with the bound as a literal. -/
-theorem eq_word (n : Int) (a : PrimTy.uint.Denote) :
-    a = CloseS.uintOf n ↔ a.val = if 0 ≤ n ∧ n < wordBound then n else 0 :=
-  CloseS.eq_uintOf' n a
-
+theorem eq_word (n : Int) (a : PrimTy.uint.Denote) : a = CloseS.uintOf n ↔
+    a.val = if 0 ≤ n ∧ n < wordBound then n else 0 := CloseS.eq_uintOf' n a
 theorem returns_iff {α : Type} {a : Option α} :
-    (∃ x, a = some x ∧ a = some x) ↔ a.isSome = true := by
-  cases a <;> simp
+    (∃ x, a = some x ∧ a = some x) ↔ a.isSome = true := by cases a <;> simp
 
 open Lean Elab Tactic Meta
 
@@ -50,8 +42,7 @@ def propHyps : MetaM (Array LocalDecl) := do
 
 /-- Clears repeated and trivial hypotheses. -/
 elab "drop_dups" : tactic => withMainContext do
-  let mut seen : Array Expr := #[]
-  let mut g ← getMainGoal
+  let mut (seen, g) := ((#[] : Array Expr), ← getMainGoal)
   for d in ← propHyps do
     let t ← instantiateMVars d.type
     if seen.contains t || t.isTrue then g ← g.tryClear d.fvarId else seen := seen.push t
@@ -67,17 +58,13 @@ elab "name_words" : tactic => withMainContext do
   let (_, g) ← (← getMainGoal).revert ((← propHyps).map (·.fvarId))
   g.withContext do
   let t ← instantiateMVars (← g.getType)
-  let mut words : Array (Expr × Nat) := #[]
-  let mut new : Array Expr := #[]
+  let mut (words, new) := ((#[] : Array (Expr × Nat)), (#[] : Array Expr))
   repeat
     let some w := t.find? fun e => isWord e && !words.any (·.1 == e) | break
-    if let some i ← (Array.range new.size).findM? fun i => isDefEq new[i]! w then
-      words := words.push (w, i)
-    else
-      words := words.push (w, new.size)
-      new := new.push w
-  let tys ← new.mapM (inferType ·)
-  let decls := (Array.range new.size).map fun i => (Lean.Name.mkSimple s!"word{i}", tys[i]!)
+    let i := (← (Array.range new.size).findM? fun i => isDefEq new[i]! w).getD new.size
+    if i == new.size then new := new.push w
+    words := words.push (w, i)
+  let decls ← new.mapM fun w => return (`word, ← inferType w)
   let type ← withLocalDeclsDND decls fun xs =>
     mkForallFVars xs (t.replace fun e => (words.find? (·.1 == e)).map fun (_, i) => xs[i]!)
   let g' ← mkFreshExprSyntheticOpaqueMVar type (← g.getTag)
@@ -91,8 +78,7 @@ elab "word_ranges" : tactic => withMainContext do
     if !d.isImplementationDetail && types.any (·.containsFVar d.fvarId) then
       if ← isDefEq d.type (.app (mkConst ``PrimTy.Denote) (mkConst ``PrimTy.uint)) then
         let b := mkApp (mkConst ``uint_bounds) d.toExpr
-        let g ← (← getMainGoal).assert `range (← inferType b) b
-        replaceMainGoal [(← g.intro1P).2]
+        replaceMainGoal [(← (← (← getMainGoal).assert `range (← inferType b) b).intro1P).2]
 
 /-- Decides the conditions of the named hypotheses, then of the goal, one after the other: by
 `omega` from what is known, else by cases. -/
@@ -103,8 +89,8 @@ partial def decideConds : List Lean.Name → List (TSyntax ``Parser.Tactic.simpL
       if p == `goal then return some (← getMainTarget)
       return ((← getLCtx).findFromUserName? p).map (·.type)
     if (← read).isNone then return ← decideConds rest facts
-    let loc ← if p == `goal then `(Parser.Tactic.location| at ⊢)
-      else `(Parser.Tactic.location| at $(mkIdent p):ident)
+    let loc ← if p == `goal then `(Parser.Tactic.location| at ⊢) else
+      `(Parser.Tactic.location| at $(mkIdent p):ident)
     evalTactic (← `(tactic| try simp only [$(facts.toArray),*, Option.bind_some, Option.bind_none,
       word_val, eq_word, Option.some.injEq, reduceCtorEq, exists_false, exists_eq', exists_eq_left',
       exists_eq_left, exists_eq, decide_eq_true_eq, decide_eq_false_iff_not, true_eq_decide,
@@ -119,7 +105,7 @@ partial def decideConds : List Lean.Name → List (TSyntax ``Parser.Tactic.simpL
     let pos := (← `(Parser.Tactic.simpLemma| if_pos $h)) :: facts
     let neg := (← `(Parser.Tactic.simpLemma| if_neg $h)) :: facts
     -- without recovery: a failed `omega` must fail here, not leave an error term
-    let holds (s : TacticM (TSyntax `tactic)) : TacticM Bool := do
+    let holds (s : TacticM (TSyntax `tactic)) := do
       tryTactic (Tactic.withoutRecover (evalTactic (← s)))
     if ← holds `(tactic| have $h:ident : $c := by omega) then decideConds (p :: rest) pos
     else if ← holds `(tactic| have $h:ident : ¬ $c := by omega) then decideConds (p :: rest) neg
@@ -134,8 +120,7 @@ partial def decideConds : List Lean.Name → List (TSyntax ``Parser.Tactic.simpL
 
 /-- `decideConds` on every hypothesis and the goal. -/
 elab "decide_conds" : tactic => do
-  let g ← getMainGoal
-  let (hs, g) ← g.withContext do g.revert ((← propHyps).map (·.fvarId))
+  let (hs, g) ← withMainContext do (← getMainGoal).revert ((← propHyps).map (·.fvarId))
   let names := (List.range hs.size).map fun i => Lean.Name.mkSimple s!"p{i}"
   replaceMainGoal [(← g.introN hs.size names).2]
   decideConds (names ++ [`goal]) []
@@ -145,19 +130,16 @@ elab "drop_wraps" : tactic => do
   let mut tried : Array Expr := #[]
   for _ in [0:32] do
     if (← getUnsolvedGoals).isEmpty then break
-    let next ← withMainContext do
-      for t in (← propHyps).map (·.type) |>.push (← getMainTarget) do
-        if let some e := (← instantiateMVars t).find? fun e =>
-            e.isAppOfArity ``HMod.hMod 6 && !e.hasLooseBVars && !tried.contains e then
-          return some e
-      return none
-    let some e := next | break
+    let some e ← withMainContext do
+      ((← propHyps).map (·.type) |>.push (← getMainTarget)).findSomeM? fun t =>
+        return (← instantiateMVars t).find? fun e =>
+          e.isAppOfArity ``HMod.hMod 6 && !e.hasLooseBVars && !tried.contains e
+      | break
     tried := tried.push e
-    withMainContext do
-      let t ← Term.exprToSyntax (e.getArg! 4)
-      let m ← Term.exprToSyntax (e.getArg! 5)
-      evalTactic (← `(tactic|
-        try rw [show $t % $m = $t from Int.emod_eq_of_lt (by omega) (by omega)] at *))
+    let (t, m) ← withMainContext do
+      return (← Term.exprToSyntax (e.getArg! 4), ← Term.exprToSyntax (e.getArg! 5))
+    evalTactic (← `(tactic|
+      try rw [show $t % $m = $t from Int.emod_eq_of_lt (by omega) (by omega)] at *))
 
 open Solidity.Decide in
 /-- Closes a first-order leaf over the integers it reads. -/
@@ -172,31 +154,21 @@ macro "leaf_ints" : tactic => `(tactic| (
     ↓reduceIte, Nat.reduceEqDiff, reduceCtorEq, Option.some.injEq, exists_eq_left', exists_eq',
     and_self, Option.isSome_some]
   all_goals (
-    intros
-    drop_dups
+    intros; drop_dups
     try simp only [close_rw_s, Bool.cond_not, Bool.cond_decide, Option.some.injEq, reduceCtorEq,
-      true_eq_decide, false_eq_decide, exists_prop, exists_eq, exists_eq', exists_eq_left, and_false, or_false,
-      decide_eq_true_eq, decide_eq_false_iff_not, exists_eq_left', exists_eq_right, exists_const,
-      forall_const] at *)
-  all_goals (
-    drop_dups
-    name_words
-    word_ranges
-    decide_conds)
+      true_eq_decide, false_eq_decide, exists_prop, exists_eq, exists_eq', exists_eq_left,
+      exists_eq_left', exists_eq_right, exists_const, and_false, or_false, decide_eq_true_eq,
+      decide_eq_false_iff_not, forall_const] at *)
+  all_goals (drop_dups; name_words; word_ranges; decide_conds)
   all_goals drop_wraps
   all_goals ((repeat' first | intro _ | apply And.intro) <;> omega)))
 
-/-- `stream_theorem n : ⊢ φ` proves `n` by the chunked walk; leaf `k` is the theorem `n.leafk`,
-closed by `leaf_ints` or by the tactics after `:= by`. -/
-syntax (docComment)? "stream_theorem " ident " : " term (" := " "by " tacticSeq)? : command
+/-- `stream_theorem n : ⊢ φ` proves `n` by the chunked walk; leaf `k` is the theorem `n.leafk`. -/
+syntax (docComment)? "stream_theorem " ident " : " term : command
 
 elab_rules : command
-  | `(command| $[$doc:docComment]? stream_theorem $x : $φ $[:= by $ts]?) =>
-    Command.liftTermElabM do
+  | `(command| $[$doc:docComment]? stream_theorem $x : $φ) => Command.liftTermElabM do
   let name := (← getCurrNamespace) ++ x.getId
-  let close ← match ts with
-    | some t => `(tactic| ($t:tacticSeq))
-    | none => `(tactic| leaf_ints)
   let add (n : Lean.Name) (type value : Expr) : TermElabM Unit := withCurrHeartbeats do
     addDecl (.thmDecl { name := n, levelParams := [], type, value })
   let count ← IO.mkRef 0
@@ -207,18 +179,15 @@ elab_rules : command
       let aux := name ++ .mkSimple s!"leaf{← count.get}"
       let m ← mkFreshExprSyntheticOpaqueMVar type
       let left ← withCurrHeartbeats <| Tactic.run m.mvarId! <|
-        Tactic.withoutRecover (evalTactic close)
+        Tactic.withoutRecover (evalTactic (← `(tactic| leaf_ints)))
       unless left.isEmpty do throwError "stream_theorem: {aux} is left open"
       add aux type (← instantiateMVars m)
       c.assign (mkConst aux)
     return []
   let type ← withCurrHeartbeats do
-    let t ← Term.elabType φ
-    Term.synthesizeSyntheticMVarsNoPostponing
-    instantiateMVars t
+    instantiateMVars (← Term.elabTermAndSynthesize φ (some (.sort .zero)))
   let g ← mkFreshExprSyntheticOpaqueMVar type
-  let left ← Tactic.run g.mvarId! do
-    setGoals (← Seq.proveChunked (← getMainGoal) 110 leaf)
+  let left ← Tactic.run g.mvarId! do setGoals (← Seq.proveChunked (← getMainGoal) 110 leaf)
   unless left.isEmpty do throwError "stream_theorem: {left.length} goals are left open"
   add name type (← withCurrHeartbeats (instantiateMVars g))
   if let some d := doc then addDocString name (mkNullNode) d
