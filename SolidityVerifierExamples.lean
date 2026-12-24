@@ -359,10 +359,9 @@ import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
-import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
-import Solidity.Examples.SpecPredicates.UseLemma
+import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
