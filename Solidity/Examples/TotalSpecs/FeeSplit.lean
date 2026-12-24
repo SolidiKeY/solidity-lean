@@ -1,4 +1,5 @@
 import Solidity.Calculus.HashSwap
+import Solidity.Calculus.LabelledOld.Simulation
 import Solidity.Examples.Benchmark.Algorithms.LeafKit
 import Solidity.Examples.Benchmark.FixedPoint.FeeSplit
 import Solidity.Examples.TotalSpecs.Support
@@ -8,9 +9,9 @@ import Solidity.Examples.TotalSpecs.Support
 
 `pendingPayment` and `splitTwo` of `Examples/Benchmark/FixedPoint/FeeSplit.lean`
 return exactly where `requires` holds, with `ensures`, and revert elsewhere
-(`TotalSpec`). `splitTwo` pays out all of `totalReceived` or one unit less, and
-calls `pendingPayment` by its total specification.
-Both box obligations of the port follow (`pendingPayment_box`, `splitTwo_box`).
+(`TotalSpec`, exhaustion aside). `splitTwo` pays out all of `totalReceived` or
+one unit less, and calls `pendingPayment` by its total specification. Both box
+obligations of the port follow (`pendingPayment_box`, `splitTwo_box`).
 
 What `sol_symex; sol_close` leaves, proved here:
 * `x * y <= c` against `x <= c / y`, a quotient by a symbolic divisor (`fits_iff`);
@@ -159,7 +160,7 @@ theorem anyRet {Γ Γ' Δ Δ' ps Γf : Ctx} {ret : CallRet Γ [.val .uint] Γ'}
   exact ⟨fun σ hq => e σ ▸ h.normal σ hq, fun σ hq => e σ ▸ h.revert σ hq⟩
 
 /-- **`pendingPayment` returns the pro-rata part less what was released exactly
-where `payReq` holds, and reverts elsewhere**, at a call of any form. -/
+where `payReq` holds, and reverts elsewhere** (exhaustion aside), at a call of any form. -/
 theorem pendingPayment_total {Γ Γ' : Ctx} (ret : CallRet Γ [.val .uint] Γ') :
     TotalSpec ret (call_part% 2 payCall) payReq payEns noFrame :=
   anyRet (TotalSpec.ofValid' pendingPayment_normal pendingPayment_revert) ret
@@ -246,15 +247,7 @@ theorem payEns_eval {R s T p : PrimTy.uint.Denote}
 theorem snap_intro {C : Contract} {Γ : Ctx} {σ : State C Γ} {φ : Fml C (Olds ++ Γ)}
     (h : holds ((σ.push (t := .old) σ.storage).push (t := .oldNet) σ.net) φ) :
     holds σ (.upd .box snapOld φ) :=
-  Upd.afterT_intro (fun _ => trivial) fun g σ' hL => by
-    obtain rfl : σ.globG = g := Option.some.inj (Eq.trans rfl hL.1)
-    have hS : Upd.Lands σ snapOld σ.globG σ.snap := ⟨hL.1, rfl, fun i => by
-      cases i with
-      | here => rfl
-      | there i => cases i with
-        | here => rfl
-        | there j => rfl⟩
-    exact Upd.Lands.eq hS hL ▸ h
+  (LabelledOld.holds_snapAt .entry _ _).2 h
 
 /-- `{x := t} φ` for a new local `x`, from `φ` where `x` is `t`'s value. -/
 theorem decl_intro {C : Contract} {Γ : Ctx} {m : Modality} {σ : State C Γ} {x : Var}
@@ -456,7 +449,7 @@ theorem splitTwo_revertOnly (σ : State FeeSplit _) :
     (Prog.run_revertOnly _ rfl)))))) σ
 
 /-- **`splitTwo` returns `totalReceived` or one unit less exactly where
-`splitReq` holds, and reverts elsewhere**, at a call of any form. -/
+`splitReq` holds, and reverts elsewhere** (exhaustion aside), at a call of any form. -/
 theorem splitTwo_total {Γ Γ' : Ctx} (ret : CallRet Γ [.val .uint] Γ') :
     TotalSpec ret (call_part% 2 splitCall) splitReq splitEns noFrame := by
   refine anyRet (ret := call_part% 1 splitCall)
