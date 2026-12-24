@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/HardhatToken.lean` | Hardhat Token: the constructor establishes `sum(balances) == totalSupply`, transfer and balanceOf keep it; under it a funded transfer succeeds; for distinct accounts a transfer keeps the sum of the two balances; a store without the invariant where the credit reverts. |
