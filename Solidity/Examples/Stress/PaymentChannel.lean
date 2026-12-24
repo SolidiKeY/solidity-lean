@@ -103,7 +103,9 @@ theorem recipient_paid_at_most_deposit : ⊨ᶠ dl!{
 #guard_msgs in #print axioms extend_succeeds
 /-- info: 'Solidity.Examples.Stress.PaymentChannel.topUp_succeeds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms topUp_succeeds
-/-- info: 'Solidity.Examples.Stress.PaymentChannel.recipient_paid_at_most_deposit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.Stress.PaymentChannel.recipient_paid_at_most_deposit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms recipient_paid_at_most_deposit
 
 /-! ## What did not go through
