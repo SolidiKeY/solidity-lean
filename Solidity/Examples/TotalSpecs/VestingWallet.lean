@@ -5,8 +5,8 @@ import Solidity.Examples.TotalSpecs.Support
 # OpenZeppelin 4.9.6 `VestingWallet`: where the vested amounts return
 
 Exact success conditions of the port `Examples/Benchmark/Defi/VestingWallet.lean`,
-read off its runs, both halves.  A function here returns or reverts, division by zero
-included, so its run is `some` of a value or `none` (`bodySt`).
+read off its runs (`bodySt`), both halves.  In these functions every halt is a revert,
+division by zero included, so a run is a partial value (`scheduleM`, `vestedM`, `releasableM`).
 
 * `schedule_returns`, `schedule_reverts`: `_vestingSchedule(A, t)` returns
   exactly where `ScheduleOk` holds, and then `schedule`.  The end test is
@@ -465,15 +465,15 @@ theorem zero_duration_reverts {σ : State VestingWallet [u]}
   refine vestedAmount_reverts ?_
   unfold VestedOk ScheduleOk; omega
 
-/-- The initial state at time `7`, with `_start` set to `7`: `vestedAmount(7)` does not return. -/
+/-- The initial storage with `_start` set to `7` (`_duration` is zero), the argument `7`. -/
 def atStart : State VestingWallet [u] :=
   (State.ofStorage (SFields.set (T := .prim .uint) (Storage.init VestingWallet) (f := "_start") rfl
     (.prim (PrimTy.ofLit .uint 7 (by decide) : W)))).push (t := u) (PrimTy.ofLit .uint 7 (by decide) : W)
 
+/-- `vestedAmount(7)` does not return there. -/
 theorem atStart_reverts :
     bodySt (call_part% 1 vestedCall) (call_part% 2 vestedCall) atStart = .error .revert :=
   zero_duration_reverts rfl rfl
-
 
 /-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.schedule_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms schedule_returns
