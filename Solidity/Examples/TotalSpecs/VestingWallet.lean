@@ -63,37 +63,50 @@ theorem wk_refl {H : HTy} : (Γ : Ctx) → (e : TEnv C H Γ) → TEnv.wk (List.p
       cases e.1 <;> rfl
     | _ => rfl
 
-/-- A call of a callee that only computes `m`: the result assigned. -/
-theorem call_val {f : Name} {args : Args C Γ ps} {r : Var} {i : Idx Γ (.val .uint)}
-    {body : Prog C ([.val .uint] ++ ps) Γf} {σ : State C Γ} {a : TEnv C σ.H ps}
-    (ha : args.evalT σ = .ok a) {m : Option W}
-    (h : bodySt (.val .uint r (some i) : CallRet Γ _ _) body (σ.withEnv a) =
-      (TRes.ofOpt m).map fun v => (σ.withEnv a).push (t := .val .uint) v) :
-    Stmt.runSt σ (.call f args (.val .uint r (some i)) body) =
-      (TRes.ofOpt m).map fun v => σ.setLocal i v := by
-  show (TRun.call args (.val .uint r (some i)) body.ext body.runR σ).map (·.st) = _
+/-- A state with other storage, ledger and balance. -/
+def glob (σ : State C Γ) (k : Storage C × Ledger × W) : State C Γ :=
+  { σ with storage := k.1, net := k.2.1, selfBalance := k.2.2 }
+
+/-- A call of a callee without memory: its globals kept, its results assigned. -/
+theorem call_run {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Γ'}
+    {body : Prog C (rs ++ ps) Γf} {σ : State C Γ} {a : TEnv C σ.H ps}
+    (ha : args.evalT σ = .ok a) {α : Type} {m : Option α} {k : α → Storage C × Ledger × W}
+    {e : α → TEnv C σ.H (rs ++ ps)} (h : bodySt ret body (σ.withEnv a) =
+      (TRes.ofOpt m).map fun v => (glob σ (k v)).withEnv (e v)) :
+    Stmt.runSt σ (.call f args ret body) =
+      (TRes.ofOpt m).map fun v => (glob σ (k v)).withEnv (ret.leaveT σ.env (TEnv.take rs (e v))) := by
+  show (TRun.call args ret body.ext body.runR σ).map (·.st) = _
   rw [TRun.call_eq, ha]
   show (TRun.callFrom _ body.ext body.runR σ _).map _ = _
   unfold TRun.callFrom
   unfold bodySt Prog.runSt Prog.run at h
   revert h
-  cases body.runR ((CallRet.val .uint r (some i) : CallRet Γ _ _).enterT (σ.withEnv a)).st with
+  cases body.runR (ret.enterT (σ.withEnv a)).st with
   | error e => cases m <;> intro h <;> cases h; rfl
   | ok o =>
     cases m with
     | none => intro h; cases h
     | some v =>
       intro h
-      obtain ⟨τ, e⟩ := o
-      have key : ∀ (τ' : State C ([.val .uint] ++ ps)) (e' : σ.H <+: τ'.H),
-          τ' = (σ.withEnv a).push (t := .val .uint) v →
-          τ'.withEnv (CallRet.leaveT (TEnv.wk e' Γ σ.env) (.val .uint r (some i) : CallRet Γ _ _)
-            (TEnv.take [.val .uint] τ'.env)) = σ.setLocal i v := by
-        rintro _ e' rfl
-        show σ.withEnv (TEnv.set i v (TEnv.wk _ Γ σ.env)) = _
-        rw [show TEnv.wk e' Γ σ.env = σ.env from wk_refl Γ _]
+      obtain ⟨τ, i⟩ := o
+      have key : ∀ (τ' : State C (rs ++ ps)) (i' : σ.H <+: τ'.H),
+          τ' = (glob σ (k v)).withEnv (e v) →
+          τ'.withEnv (ret.leaveT (TEnv.wk i' Γ σ.env) (TEnv.take rs τ'.env)) =
+            (glob σ (k v)).withEnv (ret.leaveT σ.env (TEnv.take rs (e v))) := by
+        rintro _ i' rfl
+        show (glob σ (k v)).withEnv (ret.leaveT (TEnv.wk i' Γ σ.env) _) = _
+        rw [show TEnv.wk i' Γ σ.env = σ.env from wk_refl Γ _]
         rfl
       exact congrArg Except.ok (key _ _ (Except.ok.inj h : τ.drop body.ext = _))
+
+/-- A call of a callee that only computes `m`: the result assigned. -/
+theorem call_val {f : Name} {args : Args C Γ ps} {ret : CallRet Γ [.val .uint] Γ'}
+    {body : Prog C ([.val .uint] ++ ps) Γf} {σ : State C Γ} {a : TEnv C σ.H ps}
+    (ha : args.evalT σ = .ok a) {m : Option W} (h : bodySt ret body (σ.withEnv a) =
+      (TRes.ofOpt m).map fun v => (σ.withEnv a).push (t := .val .uint) v) :
+    Stmt.runSt σ (.call f args ret body) =
+      (TRes.ofOpt m).map fun v => σ.withEnv (ret.leaveT σ.env (v, ())) :=
+  call_run (rs := [.val .uint]) (k := fun _ => (σ.storage, σ.net, σ.selfBalance)) (e := fun v => (v, a)) ha h
 
 theorem cons_ok {σ : State C Γ} {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂} {τ : State C Γ₁}
     (h : Stmt.runSt σ s = .ok τ) : Prog.runSt σ (.cons s P) = Prog.runSt τ P := by
@@ -872,19 +885,19 @@ theorem release_reverts {σ : State VestingWallet []} (h : ¬ ReleaseOk σ) :
 variables stay; a beneficiary other than the wallet is paid `v - _released`, and for the
 wallet itself balance and ledger stay. -/
 theorem release_ok {σ : State VestingWallet []} (h : ReleaseOk σ) :
-    ∃ τ, bodySt (call_part% 1 releaseCall) (call_part% 2 releaseCall) σ = .ok τ ∧
-      (rd τ.storage "_released").1 = vested σ (low64 σ.tx.timestamp).1 ∧
-      rd τ.storage "_beneficiary" = rd σ.storage "_beneficiary" ∧
-      rd τ.storage "_start" = rd σ.storage "_start" ∧
-      rd τ.storage "_duration" = rd σ.storage "_duration" ∧
+    ∃ k, bodySt (call_part% 1 releaseCall) (call_part% 2 releaseCall) σ = .ok (glob σ k) ∧
+      (rd k.1 "_released").1 = vested σ (low64 σ.tx.timestamp).1 ∧
+      rd k.1 "_beneficiary" = rd σ.storage "_beneficiary" ∧
+      rd k.1 "_start" = rd σ.storage "_start" ∧
+      rd k.1 "_duration" = rd σ.storage "_duration" ∧
       ((rd σ.storage "_beneficiary").1 = σ.tx.selfAddress.1 →
-        τ.selfBalance = σ.selfBalance ∧ τ.net = σ.net) ∧
+        k.2.2 = σ.selfBalance ∧ k.2.1 = σ.net) ∧
       ((rd σ.storage "_beneficiary").1 ≠ σ.tx.selfAddress.1 →
         let paid := vested σ (low64 σ.tx.timestamp).1 - (rd σ.storage "_released").1
-        τ.selfBalance.1 = σ.selfBalance.1 - paid ∧ ∀ k, (lookupBy k τ.net).getD 0 =
-          (lookupBy k σ.net).getD 0 - if k = rd σ.storage "_beneficiary" then paid else 0) := by
+        k.2.2.1 = σ.selfBalance.1 - paid ∧ ∀ a, (lookupBy a k.2.1).getD 0 =
+          (lookupBy a σ.net).getD 0 - if a = rd σ.storage "_beneficiary" then paid else 0) := by
   obtain ⟨v, m, hv, hm, hle, hr⟩ := releaseM_ok h
-  refine ⟨_, (release_run σ).trans hr, ?_, ?_, ?_, ?_, fun e => ⟨if_pos e, if_pos e⟩, fun e => ⟨?_, fun k => ?_⟩⟩
+  refine ⟨(_, _, _), (release_run σ).trans hr, ?_, ?_, ?_, ?_, fun e => ⟨if_pos e, if_pos e⟩, fun e => ⟨?_, fun a => ?_⟩⟩
   · rw [← hv]
     exact congrArg (fun x : SVal (.prim .uint) => (SVal.view x : W).1) (SFields.get_set_same σ.storage _ (.prim v))
   iterate 3 exact congrArg SVal.view (SFields.get_set_ne σ.storage _ _ (by decide) _)
@@ -894,9 +907,9 @@ theorem release_ok {σ : State VestingWallet []} (h : ReleaseOk σ) :
     show (uintOfNat (σ.selfBalance.1 - m.1).toNat).1 = _
     rw [uintOfNat_val (by omega), ← hv, ← hm]
     omega
-  · refine (congrArg (fun L => (lookupBy k L).getD 0) (if_neg e)).trans ?_
-    refine (congrArg (Option.getD · (0 : Int)) (Close.lookupBy_setBy_int k _ _ _)).trans ?_
-    by_cases hk : k = rd σ.storage "_beneficiary"
+  · refine (congrArg (fun L => (lookupBy a L).getD 0) (if_neg e)).trans ?_
+    refine (congrArg (Option.getD · (0 : Int)) (Close.lookupBy_setBy_int a _ _ _)).trans ?_
+    by_cases hk : a = rd σ.storage "_beneficiary"
     · rw [if_pos hk, if_pos hk, hk, ← hv, ← hm]; rfl
     · rw [if_neg hk, if_neg hk, Int.sub_zero]; rfl
 
@@ -919,7 +932,174 @@ theorem atStart_reverts :
     bodySt (call_part% 1 vestedCall) (call_part% 2 vestedCall) atStart = .error .revert :=
   zero_duration_reverts rfl rfl
 
+
+/-! ## The port's three obligations -/
+
+theorem holds_box {Γ Γ₁ Γ₀ : Ctx} {σ : State VestingWallet Γ} {P : Prog VestingWallet Γ Γ₁} {α : Type}
+    {κ : Frames VestingWallet Γ₁ Γ₀}
+    {φ : Fml VestingWallet Γ₀} {m : Option α} {f : α → State VestingWallet Γ₀}
+    (h : (Prog.runSt σ P).bind (Frames.runSt · κ) = (TRes.ofOpt m).map f)
+    (hp : ∀ v, m = some v → holds (f v) φ) :
+    holds σ (.modal .box P κ φ) := by
+  rw [holds_modal_iff, h]
+  cases m with
+  | none => exact ⟨trivial, nofun⟩
+  | some v => exact ⟨hp v rfl, nofun⟩
+
+/-- The phases as the port's clauses read them, with the end `_start + _duration`:
+where that sum is no `uint256` the last two are vacuous. -/
+theorem port_phases {R b t S D w : W} {g}
+    (h : R.1 ≤ MAX - b.1 ∧ ScheduleOk (b.1 + R.1) t.1 S.1 D.1)
+    (hw : w.1 = schedule (b.1 + R.1) t.1 S.1 D.1) :
+    (Lt (some t) (some S) → some w = some (PrimTy.ofLit .uint 0 (by decide) : W)) ∧
+    (((toW (S.1 + D.1)).bind fun y => BinOp.evalT .gt (p := .uint) g t y) = some true →
+      some w = toW (b.1 + R.1)) ∧
+    (Le (some S) (some t) ∧ Le (some t) (toW (S.1 + D.1)) → some w =
+      (((toW (b.1 + R.1)).bind fun x => (toW (t.1 - S.1)).bind fun y =>
+        toW (x.1 * y.1)).bind fun x => if D.1 = 0 then none else toW (Int.tdiv x.1 D.1))) := by
+  have hb := range b
+  have hR := range R
+  have ht := range t
+  have hS := range S
+  have hD := range D
+  obtain ⟨A, hA, hA'⟩ := @toW_some (b.1 + R.1) (by omega) (by omega)
+  have hs := h.2
+  rw [← hA'] at hs hw
+  obtain ⟨e1, e2, e3⟩ := ensures_of hs hw
+  rw [hA, Option.bind_some]
+  refine ⟨e1, fun h1 => ?_, fun ⟨h1, h2⟩ => ?_⟩
+  · obtain ⟨y, hy, hy'⟩ := Option.bind_eq_some_iff.1 h1
+    have hy := toW_eq.1 hy
+    have hy' : t.1 > y.1 := of_decide_eq_true (Option.some.inj hy')
+    obtain ⟨x, hx, hx'⟩ := @toW_some (t.1 - S.1) (by omega) (by omega)
+    exact e2 (le_some.2 (by omega)) (hx ▸ lt_some.2 (by omega))
+  · obtain ⟨_, y, h3, hy, h4⟩ := h2
+    cases h3
+    have hy := toW_eq.1 hy
+    have := le_some.1 h1
+    obtain ⟨x, hx, hx'⟩ := @toW_some (t.1 - S.1) (by omega) (by omega)
+    exact e3 h1 (hx ▸ le_some.2 (by omega))
+
+theorem low64_small {t : W} (h : t.1 ≤ 18446744073709551615) : low64 t = t :=
+  Subtype.ext (Int.emod_eq_of_lt (range t).1 (by omega))
+
+theorem vestedAmount_valid : ⊨ᶠ vestedAmount_obligation := by
+  intro σ
+  show ∀ t : W, _ → _
+  intro t _
+  refine holds_box (m := vestedM σ t) (f := fun v => ((σ.push (t := u) t).push (t := u) v).push (t := u) v) ?_ fun v hv => ?_
+  · rw [cons_ok (τ := (σ.push (t := u) t).push (t := u) (PrimTy.dflt .uint)) rfl, Prog.runSt_cons,
+      call_val (ps := [u]) (m := vestedM σ t) (a := (t, ())) ?_ ?_]
+    · cases vestedM σ t <;> rfl
+    · rfl
+    · exact vested_run (((σ.push (t := u) t).push (t := u) (PrimTy.dflt .uint)).withEnv (Δ := [u]) (t, ()))
+  · have h : VestedOk σ t.1 := Classical.byContradiction fun h => by
+      rw [vestedM_none h] at hv; cases hv
+    obtain ⟨w, hw, hw'⟩ := vestedM_some h
+    cases hv.symm.trans hw
+    read_clauses
+    exact port_phases h hw'
+
+theorem releasable_valid : ⊨ᶠ releasable_obligation := by
+  intro σ hpre
+  refine holds_box (m := releasableM σ) (f := fun v => (σ.push (t := u) v).push (t := u) v) ?_ fun v hv => ?_
+  · rw [cons_ok (τ := σ.push (t := u) (PrimTy.dflt .uint)) rfl, Prog.runSt_cons,
+      call_val (ps := []) (m := releasableM σ) (a := ()) ?_ ?_]
+    · cases releasableM σ <;> rfl
+    · rfl
+    · exact releasable_run ((σ.push (t := u) (PrimTy.dflt .uint)).withEnv (Δ := []) ())
+  · have h : ReleasableOk σ := Classical.byContradiction fun h => by
+      rw [releasableM_none h] at hv; cases hv
+    obtain ⟨w, hw, hw'⟩ := releasableM_some h
+    cases hv.symm.trans hw
+    have ht : σ.tx.timestamp.1 ≤ 18446744073709551615 := le_some.1 ((holds_le σ rfl).1 hpre.2.2.2.2)
+    rw [ReleasableOk, low64_small ht] at h
+    rw [low64_small ht] at hw'
+    obtain ⟨x, -, hx⟩ := vestedM_some h.1
+    obtain ⟨e1, e2, e3⟩ := port_phases h.1 hx
+    have hx' : toW (v.1 + (rd σ.storage "_released").1) = some x := toW_eq.2 (by omega)
+    read_clauses
+    rw [← hx'] at e1 e2 e3
+    refine ⟨e1, fun h1 => some_val.2 ?_, e3⟩
+    have := toW_eq.1 (hx'.symm.trans (e2 h1)).symm
+    show v.1 = σ.selfBalance.1
+    omega
+
+theorem release_valid : ⊨ᶠ release_obligation := by
+  intro σ hpre
+  have ht : σ.tx.timestamp.1 ≤ 18446744073709551615 := le_some.1 ((holds_le σ rfl).1 hpre.2.2.2.2.2)
+  refine Upd.afterT_intro (fun _ => trivial) fun g σ' h' => ?_
+  cases h'.eq (σ'' := State.withOlds [] σ.net σ.storage σ) (g' := σ.globG)
+    ⟨rfl, rfl, fun i => by cases i with
+      | here => rfl
+      | there i => cases i with
+        | here => rfl
+        | there i => cases i⟩
+  change holds (State.withOlds [] σ.net σ.storage σ) (.modal .box _ _ _)
+  refine (holds_modal_iff ..).2 ?_
+  by_cases h : ReleaseOk σ
+  · obtain ⟨k, hk, h1, h2, h3, h4, h5, h6⟩ := release_ok h
+    rw [Prog.runSt_single, call_run (rs := []) (ps := []) (Γf := [u, u]) (a := ()) (m := some ())
+      (k := fun _ => k) (e := fun _ => ()) ?_ ?_]
+    rotate_left
+    · rfl
+    · exact hk
+    refine ⟨?_, nofun⟩
+    show holds (glob (State.withOlds [] σ.net σ.storage σ) k) _
+    have p := port_phases (g := rfl) (w := rd k.1 "_released") h.1.1 h1
+    have hR := range (rd σ.storage "_released")
+    have hk := range (rd k.1 "_released")
+    have hge := h.1.2
+    rw [← h1] at hge h6
+    rw [low64_small ht, ← h3, ← h4] at p
+    rw [← h2] at h5 h6
+    have hs {P : Prop} (hb : ¬ some (rd k.1 "_beneficiary") = some σ.tx.selfAddress)
+        (q : (rd k.1 "_beneficiary").1 ≠ σ.tx.selfAddress.1 → P) : P := q (mt some_val.2 hb)
+    obtain ⟨m, hm, hm'⟩ := @toW_some ((rd k.1 "_released").1 - (rd σ.storage "_released").1) (by omega) (by omega)
+    read_clauses
+    refine ⟨congrArg some (decide_eq_true hge), p.1, fun ⟨hb, hl⟩ => some_val.2 ?_, fun ⟨⟨hb, h7⟩, h8⟩ => ?_,
+      fun hb => ?_, fun hb => ?_⟩
+    · have := toW_eq.1 (p.2.1 hl).symm
+      have := (hs hb h6).1
+      show k.2.2.1 = 0
+      omega
+    · refine (p.2.2 ⟨h7, h8⟩).trans ?_
+      have := (hs hb h6).1
+      rw [show σ.selfBalance.1 + (rd σ.storage "_released").1 = k.2.2.1 + (rd k.1 "_released").1 by omega]
+      rfl
+    · rw [Tm.eval_app2, Tm.eval_app2 _ (.zbin .sub _), Tm.eval_app1 _ .toInt, eval_binop]
+      simp only [eval_find, eval_old, Option.bind_some, sub_eval]
+      erw [hm]
+      refine congrArg some (decide_eq_true ?_)
+      show (lookupBy (rd k.1 "_beneficiary") k.2.1).getD 0 =
+        (lookupBy (rd σ.storage "_beneficiary") σ.net).getD 0 - m.1
+      rw [(hs hb h6).2, if_pos rfl, h2, hm']
+    · refine congrArg some (decide_eq_true ?_)
+      show (lookupBy (rd k.1 "_beneficiary") k.2.1).getD 0 =
+        (lookupBy (rd σ.storage "_beneficiary") σ.net).getD 0
+      rw [(h5 (some_val.1 hb)).2, h2]
+  · have hr := release_reverts h
+    rw [Prog.runSt_single, call_run (rs := []) (ps := []) (Γf := [u, u]) (a := ()) (m := none (α := Unit))
+      (k := fun _ => (σ.storage, σ.net, σ.selfBalance)) (e := fun _ => ()) ?_ ?_]
+    · exact ⟨trivial, nofun⟩
+    · rfl
+    · exact hr
+
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.vestedAmount_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms vestedAmount_total
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.releasable_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms releasable_total
 /-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.release_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms release_ok
+#guard_msgs (whitespace := lax) in #print axioms release_ok
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.release_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms release_reverts
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.atStart_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms atStart_reverts
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.vestedAmount_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms vestedAmount_valid
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.releasable_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms releasable_valid
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.release_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms release_valid
 
 end Solidity.Examples.TotalSpecs.VestingWallet
