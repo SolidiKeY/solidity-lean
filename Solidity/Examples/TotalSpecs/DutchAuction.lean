@@ -195,10 +195,8 @@ theorem call_revertOnly {ps rs Γ Γ' Γf : Ctx} {ret : CallRet Γ rs Γ'}
 
 theorem cons_error {Γ Γ' Γ'' : Ctx} {s : Stmt DutchAuction Γ Γ'} {P : Prog DutchAuction Γ' Γ''}
     {σ : State DutchAuction Γ} {e : THalt} (h : Stmt.run σ s = .error e) :
-    Prog.run σ (.cons s P) = .error e := by
-  show TRun.seq s.runR P.runR σ = _
-  unfold TRun.seq
-  rw [show s.runR σ = .error e from h]
+    Prog.run σ (.cons s P) = .error e :=
+  TRun.seq_err h
 
 theorem decl_revertOnly {Γ : Ctx} {p : PrimTy} (x : Var) (e : Val DutchAuction Γ p)
     (σ : State DutchAuction Γ) : (Stmt.run σ (.declLocal p x (some e))).RevertOnly :=
@@ -290,7 +288,7 @@ theorem constructor_priced (σ : State DutchAuction [.val .uint, .val .uint, .va
 
 /-! ## (4) The specification at a diamond call -/
 
-/-- `requires → ⟨ r = getPrice(); ⟩ r = startingPrice - discountRate * (block.timestamp -
+/-- `checkedReq → ⟨ r = getPrice(); ⟩ r = startingPrice - discountRate * (block.timestamp -
 startAt)`, by `getPrice_total`. -/
 theorem getPrice_call : ⊨ᶠ dl!{
     startAt <= block.timestamp && discountRate * (block.timestamp - startAt) <= startingPrice →
