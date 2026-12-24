@@ -28,15 +28,18 @@ world before the payment to the world after the call.
 needs no premise on the sender; `World.accepts` excludes this one (`accepted_sender`). A payment
 to oneself moves no Ether (`State.pay`), so a self-call would run the body without the credit.
 `deposit_solvent_iff` is the exact premise however the body is entered, and `selfCall_breaks`
-enters it uncredited. `withdraw` and `refund` by the contract itself lower the sum and leave the
-balance (`Paid.balance`), so they keep the invariant too.
+enters it uncredited. `withdraw` and `refund` by the contract itself do not raise the sum and
+leave the balance (`withdraw_paid`, `refund_paid`), so they keep the invariant too.
 
-**Callbacks.** `Prog.run`, which the `_keeps` theorems are about, takes a transfer's callee to
-change nothing. In `ExecP J`, with `J.pay` set, it may leave any storage and balance satisfying
-`J`. Both functions pay before they write, so `Solvent` itself can fail when control leaves
-(`exit_not_solvent`). The premise `callee` of `withdraw_keeps_callback` and
-`refund_keeps_callback` says that `J` is exactly solvency up to the debit still to be written. It
-is used at the transfer only: owed when control leaves, assumed when it returns.
+**Callbacks.** All theorems but the `_callback` ones and their controls are about `Prog.run`, which
+takes a transfer's callee to change nothing. In `ExecP J`, with `J.pay` set, the callee may leave
+any storage and balance satisfying `J`. `withdraw` and `refund` pay before they write, so `J` cannot
+be `Solvent`: it can fail when control leaves (`exit_violates`). The premise `callee` of
+`withdraw_keeps_callback` and `refund_keeps_callback` says that `J` is exactly solvency up to the
+debit still to be written. It is used at the transfer only: owed when control leaves, assumed when
+it returns. **This is not reentrancy safety**: a callee that calls `refund` again for the same
+caller breaks the premise of `refund_keeps_callback` (`reentry_breaks_premise`). That the 2300 gas
+of `transfer` prevent such a call is not modelled here.
 -/
 
 namespace Solidity.Examples.SumInvariants.SwcWallet
@@ -70,7 +73,6 @@ is the contract itself. -/
 structure Paid (σ : State C Γ) (k : Word) (a : Int) (t : State C Δ) : Prop where
   storage : t.storage = σ.storage
   tx : t.tx = σ.tx
-  funded : a ≤ σ.selfBalance.val
   balance : t.selfBalance.val =
     if k = σ.tx.selfAddress then σ.selfBalance.val else σ.selfBalance.val - a
 /-- A transfer, keeping the locals: `J` is owed after the payment, and is all that is known of
@@ -84,7 +86,7 @@ theorem transferHavoc {J : StateInv C} {r a : Val C Γ .uint} {P : Prog C Γ Δ}
       (∀ st nt sb, J.at (t.havoc st nt sb) → AfterC J (t.havoc st nt sb) P Q) := by
     refine transferPaid fun k v hk hv hp => ⟨(h k v hk hv).1 _ ?_, (h k v hk hv).2⟩
     have hf := of_decide_eq_true (Bool.and_eq_true_iff.1 hp).1
-    exact ⟨rfl, rfl, hf, pay_balance hf⟩
+    exact ⟨rfl, rfl, pay_balance hf⟩
   apply AfterC.cons; intro o he
   cases he with
   | det =>
@@ -124,7 +126,7 @@ theorem withdraw_steps (J) (σ : State Fixed _) (exit : ∀ {Δ} (t : State Fixe
     AfterC J σ sumCall[Fixed]{ withdraw } (Debited J fun _ => (amount σ).val) := by
   apply AfterC.callVoid; intro a ha; cases ha; step requireTrue; intro _
   apply transferHavoc; intro k v hk hv; cases hk; cases hv
-  refine ⟨fun t p => exit t ⟨p.1, p.2, p.3, p.4⟩, fun st nt sb hj => ?_⟩
+  refine ⟨fun t p => exit t ⟨p.1, p.2, p.3⟩, fun st nt sb hj => ?_⟩
   step mapOp; intro v t hc hs
   apply AfterC.nil; intro e; apply AfterC.nil
   refine ⟨_, hj, rfl, (balances.sum_save _ _ _ _ hs).trans ?_⟩
@@ -136,7 +138,7 @@ theorem refund_steps (J) (σ : State Fixed _) (exit : ∀ {Δ} (t : State Fixed 
     AfterC J σ sumCall[Fixed]{ refund } (Debited J (own balances)) := by
   apply AfterC.callVoid; intro a ha; cases ha
   apply transferHavoc; intro k v hk hv; cases hk; rw [MapSlot.evalEntry] at hv; cases hv
-  refine ⟨fun t p => exit t ⟨p.1, p.2, p.3, p.4⟩, fun st nt sb hj => ?_⟩
+  refine ⟨fun t p => exit t ⟨p.1, p.2, p.3⟩, fun st nt sb hj => ?_⟩
   step assignVal; intro r v t hr hv hs; cases hr; cases hv
   apply AfterC.nil; intro e; apply AfterC.nil
   exact ⟨_, hj, rfl, (balances.sum_save _ _ _ _ hs).trans (Int.add_zero _)⟩
@@ -180,7 +182,7 @@ theorem withdraw_paid {σ : State Fixed _} {o}
     o.st.selfBalance.val = if σ.tx.msgSender = σ.tx.selfAddress then σ.selfBalance.val
       else σ.selfBalance.val - (amount σ).val := by
   obtain ⟨g, p, hb, hs⟩ := (withdraw_steps ⟨fun t => Paid σ _ _ t, true⟩ σ
-    fun _ p => ⟨p.1, p.2, p.3, p.4⟩).run o run
+    fun _ p => ⟨p.1, p.2, p.3⟩).run o run
   rw [hb, hs, p.storage]; exact ⟨rfl, p.balance⟩
 /-- A committed `refund` lowers the sum and the balance by the caller's entry; the balance stays
 when the contract pays itself. -/
@@ -189,8 +191,17 @@ theorem refund_paid {σ : State Fixed _} {o} (run : Prog.run σ sumCall[Fixed]{ 
     o.st.selfBalance.val = if σ.tx.msgSender = σ.tx.selfAddress then σ.selfBalance.val
       else σ.selfBalance.val - own balances σ := by
   obtain ⟨g, p, hb, hs⟩ := (refund_steps ⟨fun t => Paid σ _ _ t, true⟩ σ
-    fun _ p => ⟨p.1, p.2, p.3, p.4⟩).run o run
+    fun _ p => ⟨p.1, p.2, p.3⟩).run o run
   rw [hb, hs]; unfold own; rw [p.storage, p.tx]; exact ⟨rfl, p.balance⟩
+/-- What keeps `Solvent` keeps it from world to world: a credit only adds Ether. With
+`withdraw_keeps` and `refund_keeps` it gives those two calls between transactions. -/
+theorem keeps_world {P : Prog Fixed Γ Δ} (h : KeepsState (Solvent balances) P) {s t : World Fixed}
+    {tx : TTx} (hs : WorldSolvent s) (run : Transacts s tx P t) : WorldSolvent t := by
+  obtain ⟨σ, e, o, he, hr, rfl⟩ := run; obtain ⟨b, h₃, rfl⟩ := World.enter_ok he
+  refine WorldSolvent.ofState.2 (h _ _ ?_ hr)
+  show balances.sum (Storage.resetTransient s.storage) ≤ b.val
+  rw [Storage.resetTransient_none _ rfl]; have := PrimTy.uint_nonneg tx.msgValue
+  unfold WorldSolvent at hs; omega
 /-- **Every successful `withdraw` keeps the invariant**, whoever calls. -/
 theorem withdraw_keeps : KeepsState (Solvent balances) sumCall[Fixed]{ withdraw } := by
   intro σ o h run; obtain ⟨hs, hb⟩ := withdraw_paid run
@@ -215,8 +226,8 @@ theorem migrateTo_paid {σ : State Fixed _} {o}
       sumCall[Fixed]{ migrateTo } fun t => Paid σ (target σ) σ.selfBalance.val t := by
     apply AfterC.callVoid; intro a ha; cases ha; step requireTrue; intro _
     apply transferHavoc; intro k v hk hv; cases hk; cases hv
-    exact ⟨fun t p => ⟨p.1, p.2, p.3, p.4⟩, fun st nt sb p =>
-      .nil fun _ => .nil ⟨p.1, p.2, p.3, p.4⟩⟩
+    exact ⟨fun t p => ⟨p.1, p.2, p.3⟩, fun st nt sb p =>
+      .nil fun _ => .nil ⟨p.1, p.2, p.3⟩⟩
   have p := h.run o run; refine ⟨p.storage, p.balance.trans ?_⟩; rw [Int.sub_self]
 /-- **`migrateTo` does not keep the invariant.** It sends all funds away and leaves the balances;
 from a solvent state the invariant survives exactly when `to` is the contract itself, which keeps
@@ -237,8 +248,8 @@ theorem leak_paid {σ : State Leaky _} {o} (run : Prog.run σ sumCall[Leaky]{ re
       sumCall[Leaky]{ refund } fun t => Paid σ σ.tx.msgSender (own leaky σ) t := by
     apply AfterC.callVoid; intro a ha; cases ha
     apply transferHavoc; intro k v hk hv; cases hk; rw [MapSlot.evalEntry] at hv; cases hv
-    exact ⟨fun t p => ⟨p.1, p.2, p.3, p.4⟩, fun st nt sb p =>
-      .nil fun _ => .nil ⟨p.1, p.2, p.3, p.4⟩⟩
+    exact ⟨fun t p => ⟨p.1, p.2, p.3⟩, fun st nt sb p =>
+      .nil fun _ => .nil ⟨p.1, p.2, p.3⟩⟩
   exact h.run o run
 /-- From a solvent state the vulnerable `refund` keeps the invariant exactly when the contract
 refunds itself, or holds the caller's entry on top of all recorded balances. -/
@@ -254,8 +265,8 @@ theorem leak_solvent_iff {σ : State Leaky _} {o} (h : Solvent leaky σ)
 /-- Solvency up to a debit of `a` still to be written. -/
 def SolventUpTo (a : State Fixed [] → Int) (g : State Fixed []) : Prop :=
   balances.sum g.storage - a g ≤ g.selfBalance.val
-/-- **The premise on the callee**: `J` says exactly `K` of the state. `→` is what the callee
-guarantees when it returns; `←` makes `K` owed when control leaves. -/
+/-- **The premise on the callee**: `J` holds exactly in the states solvent up to `a`. `→` is what
+the callee guarantees when it returns; `←` makes it owed when control leaves. -/
 def CalleeKeepsUpTo (J : StateInv Fixed) (a : State Fixed [] → Int) : Prop :=
   ∀ g, J.holds g ↔ SolventUpTo a g
 theorem Debited.solvent {J : StateInv Fixed} {a} (callee : CalleeKeepsUpTo J a) {t : State Fixed Δ}
@@ -272,7 +283,8 @@ theorem withdraw_keeps_callback {J : StateInv Fixed} {σ : State Fixed _}
   unfold Solvent at h; rw [p.storage, p.balance]; split <;> omega
 /-- `refund` keeps the invariant if the callee keeps it up to the entry `balances[msg.sender]`,
 read in the state it leaves (`callee`: used at the transfer, after the payment and before the
-entry is cleared). -/
+entry is cleared). A callee that re-enters `refund` for the same caller can break the premise:
+`reentry_breaks_premise`. -/
 theorem refund_keeps_callback {J : StateInv Fixed} (callee : CalleeKeepsUpTo J (own balances))
     {σ : State Fixed _} (h : Solvent balances σ) :
     AfterC J σ sumCall[Fixed]{ refund } (Solvent balances) := by
@@ -283,15 +295,21 @@ theorem refund_keeps_callback {J : StateInv Fixed} (callee : CalleeKeepsUpTo J (
   unfold Solvent at h; rw [e, p.storage, p.balance]; split <;> omega
 
 /-! ## Runs -/
+/-- `s` with `5` recorded for `k`. -/
+def credit (m : MapSlot C) (s : Storage C) (k : Word) : Storage C :=
+  (s.save (m.cell k) (.prim ⟨5, rfl⟩)).getD s
+theorem credit_sum {s : Storage C} {k : Word} (h : readWord s (m.cell k) = 0) :
+    m.sum (credit m s k) = m.sum s + 5 := by
+  obtain ⟨t, ht⟩ := Storage.save_of_find (m.find_entry s k) (.prim ⟨5, rfl⟩)
+  unfold credit; rw [ht]; refine (m.sum_save _ _ _ _ ht).trans ?_
+  rw [h, Int.sub_zero]
 /-- `5` recorded for `1`, and nothing else; the creator is `0`. -/
-def book (m : MapSlot C) : Storage C :=
-  ((Storage.init C).save (m.cell ⟨1, rfl⟩) (.prim ⟨5, rfl⟩)).getD (Storage.init C)
+def book (m : MapSlot C) : Storage C := credit m (Storage.init C) ⟨1, rfl⟩
 theorem book_sum : m.sum (book m) = 5 := by
-  obtain ⟨t, ht⟩ := Storage.save_of_find (m.find_entry (Storage.init C) ⟨1, rfl⟩) (.prim ⟨5, rfl⟩)
   have h₀ := m.le_sum (Storage.init C) ⟨1, rfl⟩
   have h₁ := (bounds (Storage.init C) (m.cell ⟨1, rfl⟩)).1
-  have h := m.sum_save _ _ _ _ ht; rw [m.initial] at h h₀
-  unfold book; rw [ht]; refine h.trans ?_; show 0 - _ + (5 : Int) = 5; omega
+  rw [m.initial] at h₀
+  unfold book; rw [credit_sum (Int.le_antisymm h₀ h₁), m.initial]; rfl
 /-- `sender` calls the contract at `9`, which holds the recorded `5` and no more. -/
 def tight (m : MapSlot C) (sender : Word) (env : TEnv C [] Γ) (value : Word := ⟨0, rfl⟩) :
     State C Γ :=
@@ -325,12 +343,43 @@ theorem fixed_refund_keeps :
   obtain ⟨o, hr⟩ := commits (x := Prog.run refundCall sumCall[Fixed]{ refund })
     (by decide +kernel)
   exact ⟨o, hr, refund_keeps _ _ tight_solvent hr⟩
-/-- In that call `Solvent` fails when control leaves, so the callback theorems cannot take it as
-the callee's invariant. -/
-theorem exit_not_solvent {t : State Fixed Δ}
-    (p : Paid refundCall ⟨1, rfl⟩ 5 t) : ¬ Solvent balances t := by
-  unfold Solvent; rw [p.storage, p.balance]; show ¬ balances.sum (book balances) ≤ 0
-  rw [book_sum]; decide
+/-- With callbacks and `J := Solvent`, that call is `violated`: `Solvent` fails when control
+leaves. So the callback theorems cannot take it as the callee's invariant. -/
+theorem exit_violates :
+    ExecP ⟨Solvent balances, true⟩ refundCall sumCall[Fixed]{ refund } .violated := by
+  obtain ⟨o, hr⟩ := commits (x := TRun.transfer (.simple (.env .msgSender rfl))
+    (.read (.index .map (.loc (.root "balances" rfl)) (.simple (.env .msgSender rfl)))) refundCall)
+    (by decide +kernel)
+  refine .violated ?_
+  refine ExecS.callBody (σ := refundCall) (args := .nil) (ret := .rets .nil) (o := .violated)
+    (a := (show TEnv Fixed _ [] from ())) rfl (.violated (.transferViolated rfl hr ?_))
+  refine transferPaid (R := fun t => ¬ Solvent balances t) (fun k v hk hv hp => ?_) o hr
+  have hb := pay_balance (addr := k) (of_decide_eq_true (Bool.and_eq_true_iff.1 hp).1)
+  cases hk; rw [MapSlot.evalEntry] at hv; cases hv
+  have e : own balances refundCall = 5 := by decide +kernel
+  intro h; replace h := Int.le_trans h (Int.le_of_eq hb)
+  change balances.sum (book balances) ≤ 5 - own balances refundCall at h
+  rw [e, book_sum] at h; exact absurd h (by decide)
+/-- `5` recorded for each of `1` and `2`, and `5` held: a `refund` by `1` has paid its `5` of `10`
+and not yet cleared the entry. -/
+def paused : State Fixed [] :=
+  { refundCall with storage := credit balances (book balances) ⟨2, rfl⟩ }
+/-- **Re-entry breaks the callee's premise**: at the pause the state is solvent up to the entry; a
+second `refund` by `1` commits and leaves one that is not. -/
+theorem reentry_breaks_premise : SolventUpTo (own balances) paused ∧
+    ∃ o, Prog.run paused sumCall[Fixed]{ refund } = .ok o ∧
+      ¬ SolventUpTo (own balances) o.st := by
+  obtain ⟨o, hr⟩ := commits (x := Prog.run paused sumCall[Fixed]{ refund }) (by decide +kernel)
+  have e : own balances paused = 5 := by decide +kernel
+  have hs : balances.sum paused.storage = 5 + 5 :=
+    (credit_sum (by decide +kernel)).trans (by rw [book_sum])
+  have z : (Prog.run paused sumCall[Fixed]{ refund }).toOption.map (fun o => own balances o.st) =
+    some 0 := by decide +kernel
+  rw [hr] at z; have z : own balances o.st = 0 := Option.some.inj z
+  obtain ⟨h₁, h₂⟩ := refund_paid hr
+  rw [if_neg (by decide)] at h₂
+  have hb : paused.selfBalance.val = 5 := rfl
+  unfold SolventUpTo; refine ⟨?_, o, hr, ?_⟩ <;> omega
 /-- **`migrateTo` breaks the invariant**: the creator `0` sends the `5` recorded for `1` to `7`. -/
 theorem migrateTo_breaks : Solvent balances moveCall ∧
     ∃ o, Prog.run moveCall sumCall[Fixed]{ migrateTo } = .ok o ∧
@@ -356,8 +405,9 @@ theorem pinned : True := by
   have := @withdraw_keeps; have := @refund_paid; have := @refund_keeps; have := @funds_cover
   have := @migrateTo_paid; have := @migrateTo_solvent_iff; have := @leak_paid
   have := @leak_solvent_iff; have := @withdraw_keeps_callback; have := @refund_keeps_callback
-  have := leak_breaks; have := fixed_refund_keeps; have := @exit_not_solvent
-  have := migrateTo_breaks; have := selfCall_breaks; trivial
+  have := leak_breaks; have := fixed_refund_keeps; have := exit_violates
+  have := migrateTo_breaks; have := selfCall_breaks; have := @keeps_world
+  have := reentry_breaks_premise; trivial
 /-- info: 'Solidity.Examples.SumInvariants.SwcWallet.pinned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pinned
 end Solidity.Examples.SumInvariants.SwcWallet
