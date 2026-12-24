@@ -13,10 +13,12 @@ at `charged` and at `entry`.
 * `a == b`: `settled_correct` is what holds; `aliased_paid_fails` and
   `aliased_kept_fails` refute two of the three claims, so `aliased_moved_fails`.
 * The label set before the fee: `early_feeTaken_fails`.
-* Overflow: `ends` and `ends_aliased` say when the run ends, and `room_needed`
-  that for `a != b` it ends only then.
+* Overflow: the run ends (`ends`, `ends_aliased`) where `bal[a]` covers the fee
+  and the amount and, for `a != b`, `bal[b]` has room for the amount; and only
+  there (`room_needed`, `room_needed_aliased`).
 
-Subtraction in a claim has no value below zero, so `x == y - z` also says `z <= y`.
+Subtraction in a claim has no value below zero and a read always has one, so
+`bal[a] == y - z` also says `z <= y`.
 -/
 
 namespace Solidity.Examples.LabelledOld.Entries
@@ -102,24 +104,24 @@ def obligation (req : Fml Vault Params) (ens : Claim Vault Params) : Fml Vault P
   | .ok φ => φ
   | .error _ => .ff
 
+/-- `program` is correct where its obligation is proved, whatever the parameters. -/
+theorem correct_of {req : Fml Vault Params} {ens : Claim Vault Params}
+    (h : program.obligation req ens = .ok (obligation req ens))
+    (hp : Proves Vault .all [] (anyState Params) (obligation req ens)) : Correct req program ens :=
+  program.correct_of_obligation h (holds_anyState hp.sound)
+
 /-- `a != b`: the fee, the amount and the entry of `b`. -/
-theorem program_correct : Correct distinct program moved := by
-  refine program.correct_of_obligation (φ := obligation distinct moved) rfl
-    (holds_anyState (Proves.sound (R := .all) ?_))
-  sol_prove
+theorem program_correct : Correct distinct program moved :=
+  correct_of rfl (by sol_prove)
 
 /-- Every other entry is as it was, `a == b` or not.  The rules take the
 quantified claim: it has an obligation. -/
-theorem others_correct : Correct .tt program others := by
-  refine program.correct_of_obligation (φ := obligation .tt others) rfl
-    (holds_anyState (Proves.sound (R := .all) ?_))
-  sol_prove
+theorem others_correct : Correct .tt program others :=
+  correct_of rfl (by sol_prove)
 
 /-- `a == b`: the entry ends as it was at the label. -/
-theorem settled_correct : Correct aliased program settled := by
-  refine program.correct_of_obligation (φ := obligation aliased settled) rfl
-    (holds_anyState (Proves.sound (R := .all) ?_))
-  sol_prove
+theorem settled_correct : Correct aliased program settled :=
+  correct_of rfl (by sol_prove)
 
 /-! ## Overflow -/
 
@@ -143,16 +145,17 @@ theorem opAssign_ends {Γ : Ctx} (σ : State Vault Γ) {p : PrimTy} (op : BinOp)
     (r : Val Vault Γ p) : (Stmt.runSt σ (.opAssign op hp hr l r)).Ends :=
   ((Val.evalT_ends σ r).bind fun v => OpLoc.storeT_ends σ op l v).map _
 
-/-- What the total modality says of the program without its marks. -/
-theorem ends_of {σ : State Vault Params}
-    (h : holds σ (.modal .diamond program.erase .nil .tt)) :
+/-- The program ends where the total modality of it without its marks is proved. -/
+theorem ends_of {req : Fml Vault Params}
+    (hp : Proves Vault .all [] (anyState Params) (.imp req (.modal .diamond program.erase .nil .tt)))
+    (σ : State Vault Params) (hσ : holds σ req) :
     ∃ t, program.run (σ, History.entry σ) = .ok t := by
   have hq : (Prog.runSt σ program.erase).Ends := by
     show (Prog.runSt σ (.cons (.opAssign ..) (.cons (.opAssign ..) (.cons (.opAssign ..) .nil)))).Ends
     simp only [Prog.runSt_cons]
     exact (opAssign_ends ..).bind fun _ => (opAssign_ends ..).bind fun _ => (opAssign_ends ..).bind fun _ => .ok _
   have he := Labelled.run_erase program (σ, History.entry σ)
-  have hm := ((holds_modal_iff σ program.erase .nil .tt).1 h).1
+  have hm := ((holds_modal_iff σ program.erase .nil .tt).1 (holds_anyState hp.sound σ hσ)).1
   cases hr : program.run (σ, History.entry σ) with
   | ok t => exact ⟨t, rfl⟩
   | error e =>
@@ -162,29 +165,25 @@ theorem ends_of {σ : State Vault Params}
 
 /-- With `room`, the program ends: no subtraction or addition reverts. -/
 theorem ends (σ : State Vault Params) (h : holds σ room) :
-    ∃ t, program.run (σ, History.entry σ) = .ok t := by
-  refine ends_of (holds_anyState (φ := .imp room (.modal .diamond program.erase .nil .tt))
-    (Proves.sound (R := .all) ?_) σ h)
-  sol_prove
-  sol_leaf
-  sol_close
+    ∃ t, program.run (σ, History.entry σ) = .ok t :=
+  ends_of (by sol_prove; sol_leaf; sol_close) σ h
 
 /-- The same for `a == b`, with no condition on the addition. -/
 theorem ends_aliased (σ : State Vault Params) (h : holds σ roomAliased) :
-    ∃ t, program.run (σ, History.entry σ) = .ok t := by
-  refine ends_of (holds_anyState (φ := .imp roomAliased (.modal .diamond program.erase .nil .tt))
-    (Proves.sound (R := .all) ?_) σ h)
-  sol_prove
-  sol_leaf
-  sol_close
+    ∃ t, program.run (σ, History.entry σ) = .ok t :=
+  ends_of (by sol_prove; sol_leaf; sol_close) σ h
 
 /-- For `a != b` the program needs `room`: it held at the entry of every run that ends. -/
-theorem room_needed : Correct distinct program roomAtEntry := by
-  refine program.correct_of_obligation (φ := obligation distinct roomAtEntry) rfl
-    (holds_anyState (Proves.sound (R := .all) ?_))
-  sol_prove
-  sol_leaf
-  sol_close
+theorem room_needed : Correct distinct program roomAtEntry :=
+  correct_of rfl (by sol_prove; sol_leaf; sol_close)
+
+/-- `roomAliased`, read at `entry`. -/
+def roomAliasedAtEntry : Claim Vault Params := TwoState.since (cdlIn![uint a, uint b, uint amount, old, oldNet]{
+  find(old, fee) <= find(old, bal[a]) ∧ amount <= find(old, bal[a]) - find(old, fee) }) .entry
+
+/-- For `a == b` it needs `roomAliased`. -/
+theorem room_needed_aliased : Correct aliased program roomAliasedAtEntry :=
+  correct_of rfl (by sol_prove; sol_leaf; sol_close)
 
 /-! ## The claims that fail -/
 
@@ -249,6 +248,8 @@ theorem early_feeTaken_fails : ¬ Correct distinct early (claim feeTaken) :=
 #guard_msgs in #print axioms ends_aliased
 /-- info: 'Solidity.Examples.LabelledOld.Entries.room_needed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms room_needed
+/-- info: 'Solidity.Examples.LabelledOld.Entries.room_needed_aliased' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms room_needed_aliased
 /-- info: 'Solidity.Examples.LabelledOld.Entries.aliased_paid_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms aliased_paid_fails
 /-- info: 'Solidity.Examples.LabelledOld.Entries.aliased_kept_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
