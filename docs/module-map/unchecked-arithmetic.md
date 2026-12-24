@@ -540,6 +540,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Wrapping.lean` | [scalar-init-child-wrapping.md](unchecked-arithmetic.d/scalar-init-child-wrapping.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Wrapping.lean` | [scalar-init-child-wrapping.md](unchecked-arithmetic.d/scalar-init-child-wrapping.md) |  |
 | — | [segment-event-horizon.md](unchecked-arithmetic.d/segment-event-horizon.md) |  |
+| `Correctness/Lowering/Sim/SessionLiftV4/FromElabTotal.lean` | [session-lift-vacuity.md](unchecked-arithmetic.d/session-lift-vacuity.md) |  |
 | `Examples/Lowering/Sim/UncheckedShortCircuit.lean` | [short-circuit-controls-adoption.md](unchecked-arithmetic.d/short-circuit-controls-adoption.md) |  |
 | `Correctness/Lowering/Sim/Match/Cases.lean` | [sim-case-interface.md](unchecked-arithmetic.d/sim-case-interface.md) |  |
 | `Correctness/Lowering/Sim/Smoke.lean` | [sim-case-interface.md](unchecked-arithmetic.d/sim-case-interface.md) |  |
