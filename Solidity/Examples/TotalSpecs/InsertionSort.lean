@@ -12,8 +12,8 @@ assumed. The outcome is `.ok`: neither exhaustion nor divergence counts as retur
 are run by a decreasing measure (`inner_loop`, `outer_loop`); no loop rule is used.
 
 `sort_total` states sortedness as a `TotalSpec`; on an unset reference the call reverts. The
-permutation and the frame stay at run level: an `ensures` reads the entry storage and ledger
-(`Olds`), not the entry memory. `sortednessTarget_valid` proves the target the port leaves unknown.
+permutation and the memory frame stay at run level: the snapshots an `ensures` reads (`Olds`) hold
+no entry memory. `sortednessTarget_valid` proves the target the port leaves unknown.
 -/
 
 namespace Solidity.Examples.TotalSpecs.InsertionSort
@@ -35,9 +35,11 @@ structure Shifted (v : D → Int) (L M : List D) (key : D) (n j : Nat) : Prop wh
   larger : ∀ (k : Nat) (h : k < L.length), j ≤ k → k < n → v key < v L[k]
   perm : (M.set j key).Perm L
 
+/-- A shift keeps the length. -/
 theorem Shifted.length (h : Shifted v L M key n j) : M.length = L.length := by
   simpa only [List.length_set] using h.perm.length_eq
 
+/-- Before the scan nothing has moved: the hole is slot `n`. -/
 theorem Shifted.start (hn : n < L.length) : Shifted v L L L[n] n n :=
   ⟨Nat.le_refl n, by grind, by omega, by simp⟩
 
@@ -173,13 +175,10 @@ theorem write_word {H : HTy} (hp : Heap H) (r : HRef H Arr) (k v : Word)
   ⟨_, if_pos hk, by unfold words; rw [Heap.get_set_same, MObj.elems_setElem],
     fun r' h => Heap.get_set_ne hp r r' (Ne.symm h) _⟩
 
+/-- A read in bounds gives the element of the list. -/
 theorem read_word {H : HTy} (hp : Heap H) (r : HRef H Arr) (k : Word)
     (hk : k.1.toNat < (words hp r).length) :
     hp.readAddr (.index r .dyn k) = some (words hp r)[k.1.toNat] := List.getElem?_eq_getElem hk
-
-theorem word_of {n : Int} (h0 : 0 ≤ n) (h : n < 2 ^ 256) :
-    ∃ w : Word, PrimTy.uint.ofInt? n = some w ∧ w.1 = n :=
-  ⟨⟨n, CloseS.inRange_uint_of h0 (by omega)⟩, dif_pos _, rfl⟩
 
 /-- `xs[j - 1]`, in bounds. -/
 theorem read_pred {H : HTy} (hp : Heap H) (r : HRef H Arr) (j : Word) (h0 : 0 < j.1.toNat)
@@ -187,7 +186,7 @@ theorem read_pred {H : HTy} (hp : Heap H) (r : HRef H Arr) (j : Word) (h0 : 0 < 
       PrimTy.uint.ofInt? (j.1 - 1) = some j' ∧ j'.1.toNat = j.1.toNat - 1 ∧
       hp.readAddr (.index r .dyn j') = some (words hp r)[j.1.toNat - 1] := by
   have hr := CloseS.uintRange j
-  obtain ⟨j', e, ej⟩ := word_of (n := j.1 - 1) (by omega) (by omega)
+  obtain ⟨j', e, ej⟩ := Decide.uint_ofInt?_some (n := j.1 - 1) (by omega) (by omega)
   have ej : j'.1.toNat = j.1.toNat - 1 := by omega
   exact ⟨j', e, ej, by simp only [read_word hp r j' (by omega), ej]⟩
 
@@ -252,6 +251,7 @@ theorem inner_loop (a : LoopAnn InsertionSort InCtx) (hp : Heap σ.H) (i key : W
     exact ⟨hp', j, rfl, ⟨ho, hs⟩, (Nat.eq_zero_or_pos _).imp_right fun h0 =>
       ⟨by omega, Int.not_lt.mp fun h => hc ⟨h0, h⟩⟩⟩
 
+/-- The outer condition is `i < xs.length` on the list. -/
 theorem outer_guard (hp : Heap σ.H) (i : Word) :
     outerCond.evalT (outSt σ r hp i) = .ok (decide (i.1.toNat < (words hp r).length)) := by
   have hi := PrimTy.uint_nonneg i
@@ -273,7 +273,7 @@ theorem outer_body (b : LoopAnn InsertionSort InCtx) (hp : Heap σ.H) (i : Word)
   have hl := sh.length; have hle := sh.le; have hr := CloseS.uintRange i
   obtain ⟨hp₂, wr, hw, ho₂⟩ := write_word hp₁ r j (words hp r)[i.1.toNat] (by omega)
   have hn : (words hp r).length < 2 ^ 256 := hp.len_dyn_lt r
-  obtain ⟨i', e, hi'⟩ := word_of (n := i.1 + 1) (by omega) (by omega)
+  obtain ⟨i', e, hi'⟩ := Decide.uint_ofInt?_some (n := i.1 + 1) (by omega) (by omega)
   have rd := read_word hp r i hi
   have s1 : Stmt.run (outSt σ r hp i) readKey = .ok
       ⟨(outSt σ r hp i).push (t := .val .uint) (words hp r)[i.1.toNat], List.prefix_refl _⟩ := by
@@ -379,13 +379,13 @@ def sortEns : Fml InsertionSort [.oldNet, .old, .mem Arr] :=
 
 section
 variable {Γ : Ctx} {τ : State InsertionSort Γ} {q : HRef τ.H Arr}
-
 /-- `xs.length`, `xs[k]` in a formula. -/
 abbrev lenTm (x : Idx Γ (.mem Arr)) : Tm InsertionSort Γ (.val .uint) :=
   .app2 .mlen (.app0 .memory) (.pvI x)
 abbrev elemTm (x : Idx Γ (.mem Arr)) (k : Idx Γ (.val .uint)) : Tm InsertionSort Γ (.val .uint) :=
   .app2 .read (.app0 .memory) (.app2 (.mat .dyn) (.pvI x) (.pvV k))
 
+/-- `xs.length` denotes the length in the heap. -/
 theorem len_denote {x : Idx Γ (.mem Arr)} (h : TEnv.get x τ.env = some q) :
     (lenTm x).denote τ = some (τ.heap.lenU q) := by
   refine Tm.denote_eval τ (s := .val .uint) _ _ ?_
@@ -394,6 +394,7 @@ theorem len_denote {x : Idx Γ (.mem Arr)} (h : TEnv.get x τ.env = some q) :
   rw [h]
   exact Grown.lenId_ref (⟨List.prefix_refl _, τ.heap, ()⟩ : Grown τ.H fun _ => Unit) q
 
+/-- `xs[k]`, in bounds, denotes the element of the list. -/
 theorem read_denote {x : Idx Γ (.mem Arr)} (h : TEnv.get x τ.env = some q) (k : Idx Γ (.val .uint))
     (hk : (TEnv.get k τ.env : Word).1.toNat < (words τ.heap q).length) :
     (elemTm x k).denote τ = some (words τ.heap q)[(TEnv.get k τ.env : Word).1.toNat] := by
@@ -451,8 +452,8 @@ theorem sortednessTarget_valid : ⊨ᶠ sortednessTarget := by
       (some q)).withHeap hp').push (t := .val .uint) i).push (t := .val .uint) j)
       (q := q) rfl hs (.there .here) .here (of_decide_eq_true h)
 
-/-- **The total specification**: where `xs` is set the call returns with `xs` sorted; where it is
-unset the call reverts. -/
+/-- **The total specification** of the body: where `xs` is set it ends with `xs` sorted, exhaustion
+aside (`sort_returns` excludes it); where `xs` is unset it reverts. -/
 theorem sort_total : TotalSpec (Γ := []) .none sortBody sortReq sortEns .tt := by
   constructor <;> rintro ⟨st, H, hp, ⟨_ | q, ⟨⟩⟩, nt, sb, tx⟩ h
   · exact Or.elim h False.elim (fun h => by cases h)
@@ -470,8 +471,8 @@ theorem sort_total : TotalSpec (Γ := []) .none sortBody sortReq sortEns .tt := 
         .ok ⟨⟨st, H, hp, ((⟨1, by decide⟩ : Word), none, ()), nt, sb, tx⟩, List.prefix_refl _⟩ :=
       rfl
     refine (congrArg _ e).trans ((Prog.run_cons_ok s1).trans ?_)
-    have s2 := Stmt.run_loop (⟨st, H, hp, (⟨1, by decide⟩, none, ()), nt, sb, tx⟩ :
-      State InsertionSort OutCtx) a outerCond (outerBody b)
+    have s2 := Stmt.run_loop (Γ := OutCtx) ⟨st, H, hp, (⟨1, by decide⟩, none, ()), nt, sb, tx⟩
+      a outerCond (outerBody b)
     rw [TLoop.run_of_iterN (n := 1) (r := .error .revert) rfl] at s2
     show Except.map _ (TRun.seq (Stmt.loop a outerCond (outerBody b)).runR _ _) = _
     rw [TRun.seq, show (Stmt.loop a outerCond (outerBody b)).runR _ = _ from s2]
