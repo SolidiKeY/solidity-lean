@@ -428,7 +428,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13637	c06a57018b78f631
+Goals.VerifierPackageIndependent	13645	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -722,14 +722,26 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.RebasingToken	350989	c06a57018b78f631
+Stress.RebasingToken.Allowance	1120206	c06a57018b78f631
+Stress.RebasingToken.Contract	191303	c06a57018b78f631
+Stress.RebasingToken.Shares	525061	c06a57018b78f631
+Stress.RebasingToken.Transfer	487496	c06a57018b78f631
+Stress.RebasingToken.TransferFrom	1066040	c06a57018b78f631
 SumInvariants.Accounting	4021
 SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
 SumInvariants.ERC721Ownership	33220	c06a57018b78f631
 SumInvariants.FeeOnTransfer	127223	c06a57018b78f631
+SumInvariants.FixedRateVault	43281	c06a57018b78f631
+SumInvariants.GovernorCounting	51151	c06a57018b78f631
+SumInvariants.HardhatToken	32561	c06a57018b78f631
+SumInvariants.Multisig	82307	c06a57018b78f631
 SumInvariants.Operations	3448
 SumInvariants.PaymentSplitter	78867	c06a57018b78f631
 SumInvariants.RefundEscrow	38869	c06a57018b78f631
+SumInvariants.RoleMint	77307	c06a57018b78f631
+SumInvariants.StakingPool	217882	c06a57018b78f631
 SumInvariants.Tokens	50485
 SumInvariants.Vault	67683	c06a57018b78f631
 SumInvariants.Voting	46219	c06a57018b78f631
@@ -951,7 +963,10 @@ TotalRecursion.Refused	21037	c06a57018b78f631
 TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.OZNonces	605461	c06a57018b78f631
+TotalSpecs.Ownable2Step	328241	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
+TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631

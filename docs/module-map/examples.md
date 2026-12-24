@@ -445,7 +445,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Voting.lean` | [si11-voting-tally-conservation.md](examples.d/si11-voting-tally-conservation.md) |  |
+| `Examples/SumInvariants/FixedRateVault.lean` | [si12-fixed-rate-vault-solvency.md](examples.d/si12-fixed-rate-vault-solvency.md) |  |
 | `Examples/SumInvariants/Withdrawal.lean` | [si13-pull-payment-solvency.md](examples.d/si13-pull-payment-solvency.md) |  |
+| `Examples/SumInvariants/GovernorCounting.lean` | [si14-governor-tally-conservation.md](examples.d/si14-governor-tally-conservation.md) |  |
+| `Examples/SumInvariants/Multisig.lean` | [si15-multisig-confirmation-count.md](examples.d/si15-multisig-confirmation-count.md) |  |
+| `Examples/SumInvariants/HardhatToken.lean` | [si16-hardhat-token-sum-invariant.md](examples.d/si16-hardhat-token-sum-invariant.md) |  |
+| `Examples/SumInvariants/RoleMint.lean` | [si17-role-mint-no-wrap.md](examples.d/si17-role-mint-no-wrap.md) |  |
+| `Examples/SumInvariants/StakingPool.lean` | [si18-staking-pool-sum-invariant.md](examples.d/si18-staking-pool-sum-invariant.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
@@ -458,6 +464,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
+| `Examples/Stress/RebasingToken*` | [st-rebasing-token.md](examples.d/st-rebasing-token.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
