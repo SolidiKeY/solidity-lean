@@ -15,7 +15,8 @@ by the next one, and nothing keeps `c == 0`. The filter drops one a round.
 * `c_refused`, `b_refused`, `a_refused`: each refused obligation is false, so
   the drops are not a weakness of the oracle.
 * `c_false_after_one`, `b_false_after_two`, `a_false_after_three`: the runs.
-* `too_few_rounds`, `too_few_rounds_bounded`: `none` settles nothing.
+* `too_few_rounds`, `too_few_rounds_bounded`: `none` proves nothing of the
+  candidates left, nor that no list would be kept.
 * `empty_sound`, `empty_says_nothing`, `empty_needs_safety`: the empty list.
 * `bounds_inductive`: with `≤ 1` candidates the goal gives an invariant. -/
 namespace Solidity.Examples.InvariantCandidates.Collapse
@@ -246,10 +247,11 @@ theorem empty_says_nothing : ∃ σ, after sol[C]{ constructor(); step(); step()
 /-- A system whose step always panics. -/
 def panics : System C := .ofLoop .nil sol[C]{ assert(false); } .tt
 
-/-- Why the goal asks for `ks ≠ []`: it reads the safety of each site from a
-kept candidate's obligation, and the empty list has none. Here the rounds alone
-reach the empty list, whose conjunction is not inductive; only the extra check
-in `filter`, which `filter_sound` uses, refuses it. -/
+/-- Why the goal excludes `[]`: its proof, `filter_inductive`, reads the safety of
+each site from a kept candidate's obligation, and the empty list has none.
+`filter_sound` covers `[]` by the extra check in `filter`. Without that check
+the claim would be false: here the rounds alone reach `[]`, whose conjunction
+is not inductive, and `filter` refuses it. -/
 theorem empty_needs_safety (O' : Oracle Spec.Valid panics []) (n : Nat) :
     filterFrom O' n [] = some [] ∧ ¬ Inductive Spec.Valid panics .tt ∧ filter O' n = none := by
   have hr : filterFrom O' n [] = some [] := by cases n <;> rfl
@@ -316,8 +318,9 @@ theorem bounds_inductive : Inductive Spec.Valid S
 
 /-! ## Too few rounds -/
 
-/-- Two rounds stop at `[a == 0]`, not yet a fixed point, and return `none`.
-The survivor is not an invariant: `none` proves nothing of it. -/
+/-- Two rounds return `none`. They leave `[a == 0]` (`round1`, `round2`), which
+the third still drops (`round3`): `a == 0` is not inductive, and is false after
+three calls (`a_false_after_three`). So `none` proves nothing of what is left. -/
 theorem too_few_rounds : filter O 2 = none ∧ ¬ Inductive Spec.Valid S (isZero "a") :=
   ⟨by decide +kernel, fun h => a_refused (h.2 _ (List.mem_singleton_self _))⟩
 
