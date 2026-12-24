@@ -17,20 +17,21 @@ it (`not_bodiesBound`), and `BodiesBoundV3` does not ask about such a run
 **The goal is not refuted.** The contract meets `Origin` and `Accepted`
 (`origin`, `accepted`), but no compilation of any elaborated program meets
 `Compilation.Names` (`not_names`): `SrcFun` ranges over every `Source.Decl`, not
-only the program's, `Source.progOf` elaborates each of them, and a contract has
-finitely many function names. Hence `SessionLiftV3 D` and `SessionLiftV4 D` hold
+only the program's, `Source.progOf` elaborates an empty function of any name,
+declared or not, and a contract has finitely many function names. Hence `SessionLiftV3 D` and `SessionLiftV4 D` hold
 for every `D` with no content (`sessionLiftV3_vacuous`, `sessionLiftV4_vacuous`),
 at `diagramV4` too (`sessionLiftV3DiagramV4_vacuous`,
 `sessionLiftV4DiagramV4_vacuous`). These theorems do not have the names the goals
 register: whether a vacuous statement closes a goal is not decided here.
 
-**With names read over the program's own declarations** (`DeclaredNames`):
+**With `Names` read over the program's own declarations** (`declared`):
 
 * the v3 lift at `diagramV4` is false, even if its conclusion is only the binding
   of declared functions (`not_declaredLiftV3`);
 * `BodiesBoundV3 D` still fails, for every `D` (`not_bodiesBoundV3`): `SrcFun`
   also supplies an undeclared `f(bool)`, whose local has no slot in the run's
-  empty context. So a repair has to restrict `SrcFun`, not only `Names`.
+  empty context. So a repair has to restrict `SrcFun`, not only `Names`; whether
+  that suffices is not examined here.
 -/
 
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding
@@ -81,7 +82,8 @@ def unit : Source.Syn .unit :=
 def declOf (scope name : String) (ps : Source.Syn (.list .param)) : Source.Decl :=
   ⟨.function, name, some scope, false, partOf name ps⟩
 
-/-- **Any** environment elaborates the declaration, declared there or not. -/
+/-- An environment that types the parameters elaborates the declaration, whether
+it declares it or not. -/
 theorem elabBody_some (E : Source.Env) (scope name : String)
     {ps : Source.Syn (.list .param)} {τs : List Source.STy}
     (hp : ps.tys E (some scope) .memory = some τs) :
@@ -100,7 +102,7 @@ theorem elabBody_some (E : Source.Env) (scope name : String)
   cases Option.some.inj (hf.symm.trans hf')
   rw [hl, Source.tysOf, List.length_map]
 
-/-- The program an elaboration of `r` carries is `Source.progOf`. -/
+/-- An elaboration of `r` keeps `r`, and its bodies are those `elabBody` gives. -/
 theorem elaborated {r : Source.Resolution} {el : Source.Elaborated}
     (h : Source.elaborate r = some el) :
     el.res = r ∧ el.prog.body = fun d => (Source.elabBody el.res.env d).map Subtype.val := by
@@ -203,15 +205,17 @@ theorem run_unassociated {E : Source.Env} (rb : Source.RBody E) {Γ : Ctx} {name
 
 /-! ## (3) The binding fails -/
 
-/-- `BodiesBound` for the functions `E` declares. -/
-def DeclaredBound [FreshNames] (D : Diagram) {E : Source.Env} (P : Source.SrcProg E)
-    (c : Compilation) : Prop :=
-  ∀ d ∈ E.decls, ∀ rb, SrcFun P d rb →
-    ∀ raw returnSlots scope before site (u : Emitted), u.C = c.C → site.Calls c.C d.name →
-      Production (Body.ofResolved rb raw returnSlots scope before site) u → Accepted u →
-        ∃ m, D.Assoc (Body.ofResolved rb raw returnSlots scope before site) u m
+open Classical in
+/-- The program with only the bodies of the declarations of `E`. -/
+noncomputable def declared {E : Source.Env} (P : Source.SrcProg E) : Source.SrcProg E :=
+  { P with prog := { P.prog with body := fun d => if d ∈ E.decls then P.prog.body d else none } }
 
-/-- Every declaration is a Source function of every elaborated program, its own or not. -/
+theorem srcFun_declared {E : Source.Env} {P : Source.SrcProg E} {d : Source.Decl}
+    {rb : Source.RBody E} : SrcFun (declared P) d rb ↔ d ∈ E.decls ∧ SrcFun P d rb := by
+  by_cases mem : d ∈ E.decls <;> simp [SrcFun, declared, mem]
+
+/-- An empty internal function of the main contract whose parameters type is a
+Source function of every elaborated program, declared or not. -/
 theorem srcFun_of {r : Source.Resolution} {el : Source.Elaborated}
     (h : Source.elaborate r = some el) (fixed : Roadmap.Fixed) (main name : String)
     {ps : Source.Syn (.list .param)} {τs : List Source.STy}
@@ -226,17 +230,18 @@ section Bound
 
 variable {pipeline : Roadmap.Pipeline} {el : Source.Elaborated}
 
+/-- `BodiesBound diagramV4` fails already over the declared functions. -/
 theorem not_declaredBound (h : Source.elaborate (Source.resolveUnit { pipeline } unit) = some el)
     (fixed : Roadmap.Fixed) :
     letI : FreshNames := productionNames
-    ¬ DeclaredBound diagramV4 (srcProgOf el fixed "C") comp := by
+    ¬ BodiesBound diagramV4 (declared (srcProgOf el fixed "C")) comp := by
   letI : FreshNames := productionNames
   intro bound
   obtain ⟨rb, src, _⟩ := srcFun_of h fixed "C" "f" (ps := .nil) rfl
   have mem : declOf "C" "f" .nil ∈ el.res.env.decls := by
     rw [(elaborated h).1, unit_decls]
     exact .tail _ (.head _)
-  obtain ⟨m, assoc⟩ := bound _ mem rb src _ _ _ _ _ (run [.val .bool] []) rfl site_calls
+  obtain ⟨m, assoc⟩ := bound _ rb (srcFun_declared.mpr ⟨mem, src⟩) _ _ _ _ _ (run [.val .bool] []) rfl site_calls
     (run_production rb _ _) (run_accepted _ _)
   exact run_unassociated rb (.inl (List.cons_ne_nil _ _)) m assoc
 
@@ -245,14 +250,15 @@ theorem not_bodiesBound (h : Source.elaborate (Source.resolveUnit { pipeline } u
     (fixed : Roadmap.Fixed) :
     letI : FreshNames := productionNames
     ¬ BodiesBound diagramV4 (srcProgOf el fixed "C") comp :=
-  fun bound => not_declaredBound h fixed fun d _ rb => bound d rb
+  fun bound => not_declaredBound h fixed fun d rb src =>
+    bound d rb (srcFun_declared.mp src).2
 
 end Bound
 
 /-! ## (5) `BodiesBoundV3` does not ask about the run -/
 
-/-- The two placement premises of `BodiesBoundV3` hold only for the run in the
-empty context under no names. -/
+/-- The two placement premises of `BodiesBoundV3`, at this body and run, fail when
+the context or the names are nonempty. -/
 theorem run_excluded {E : Source.Env} (rb : Source.RBody E) {Γ : Ctx} {names : List Var}
     (h : Γ ≠ [] ∨ names ≠ []) :
     ¬ ((run Γ names).Γ = (request (bodyAt rb) (run Γ names)).context.ctx ∧
@@ -307,7 +313,7 @@ theorem exists_unused (names : List String) : ∃ x, x ∉ names := by
   simp only [String.length, List.length_replicate] at this
   omega
 
-/-- **What excludes the run**: no compilation has a raw function for every
+/-- **What blocks the refutation**: no compilation has a raw function for every
 Source function of an elaborated program, whatever its unit and main contract. -/
 theorem not_names {r : Source.Resolution} {el : Source.Elaborated}
     (h : Source.elaborate r = some el) (fixed : Roadmap.Fixed) (main : String)
@@ -338,18 +344,15 @@ theorem sessionLiftV4DiagramV4_vacuous : Goals.sessionLiftV4DiagramV4 :=
 
 /-! ## Names over the program's own declarations -/
 
-/-- `Compilation.Names` over the declarations of `E`. -/
-def DeclaredNames {E : Source.Env} (c : Compilation) (P : Source.SrcProg E) : Prop :=
-  (∀ d ∈ E.decls, ∀ rb, SrcFun P d rb → ∃ fd, (d.name, fd) ∈ c.C.funs) ∧
-  ∀ f fd, (f, fd) ∈ c.C.funs → ∃ d ∈ E.decls, ∃ rb, SrcFun P d rb ∧ d.name = f
-
+/-- The contract meets `Names` over the program's declarations. -/
 theorem declaredNames {pipeline : Roadmap.Pipeline} {el : Source.Elaborated}
     (h : Source.elaborate (Source.resolveUnit { pipeline } unit) = some el)
-    (fixed : Roadmap.Fixed) : DeclaredNames comp (srcProgOf el fixed "C") := by
+    (fixed : Roadmap.Fixed) : comp.Names (declared (srcProgOf el fixed "C")) := by
   have decls := unit_decls pipeline
   rw [← (elaborated h).1] at decls
   constructor
-  · intro d mem rb src
+  · intro d rb src
+    obtain ⟨mem, src⟩ := srcFun_declared.mp src
     rw [decls] at mem
     rcases List.mem_cons.mp mem with rfl | mem
     · cases src.2.1
@@ -358,21 +361,21 @@ theorem declaredNames {pipeline : Roadmap.Pipeline} {el : Source.Elaborated}
   · intro f fd mem
     cases List.mem_singleton.mp mem
     obtain ⟨rb, src, _⟩ := srcFun_of h fixed "C" "f" (ps := .nil) rfl
-    exact ⟨_, by rw [decls]; exact .tail _ (.head _), rb, src, rfl⟩
+    exact ⟨_, rb, srcFun_declared.mpr ⟨by rw [decls]; exact .tail _ (.head _), src⟩, rfl⟩
 
 /-- Session parameters: any would do. -/
 def fixed : Roadmap.Fixed := ⟨Roadmap.Evm.withKeccak, fun balance _ a => balance a, 1, 1⟩
 
-/-- **The refutation under `DeclaredNames`**: `SessionLiftV3 diagramV4` with its
+/-- **The refutation over declared functions**: `SessionLiftV3 diagramV4` with its
 premise `Names` read over the program's declarations is false, even with only the
-binding of declared functions as conclusion (`LiftV3` is dropped). -/
+binding of those functions as conclusion (`LiftV3` is dropped). -/
 theorem not_declaredLiftV3 :
     letI : FreshNames := productionNames
     ¬ ∀ (u : Source.Syn .unit) (pipeline : Roadmap.Pipeline) (el : Source.Elaborated)
       (fixed : Roadmap.Fixed) (main : String) (c : Compilation),
       Source.elaborate (Source.resolveUnit { pipeline } u) = some el →
-      Origin (srcProgOf el fixed main) u c → DeclaredNames c (srcProgOf el fixed main) →
-      c.Accepted → DeclaredBound diagramV4 (srcProgOf el fixed main) c := by
+      Origin (srcProgOf el fixed main) u c → c.Names (declared (srcProgOf el fixed main)) →
+      c.Accepted → BodiesBound diagramV4 (declared (srcProgOf el fixed main)) c := by
   letI : FreshNames := productionNames
   intro lift
   obtain ⟨el, h⟩ := elaborates .legacy
