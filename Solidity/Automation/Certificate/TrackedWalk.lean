@@ -6,17 +6,17 @@ import Solidity.Calculus.ProveChunked
 
 `#certify_walk name (steps := n) (segments := s) : goal` runs the strategy in
 compiled code, which writes the certificate down (`Propose.walk`), and has the
-kernel check it `n` entries at a time (`Certificate.segment`).  Between two
-segments stands one tracked sequent, a definition `name.s‹i›` whose context
-is the previous one's and what the segment added to it (`name.H‹i›`), so a
-segment's statement holds the segment alone.  The goal is `⊢ φ`, or what an
+kernel check it `n` entries at a time (`Certificate.segment`).  Each sequent a
+segment leaves is a definition `name.s‹i›` whose context is the one the segment
+started from and what it added (`name.H‹i›`), so a segment's statement holds
+the segment alone.  The goal is `⊢ φ`, or what an
 earlier command left.  Where the walk ends within `s` segments the theorem is
 `name : goal`; else it is `name : nameGoal → goal`, `nameGoal` the one sequent
 left, which a later module goes on from.
 
-Nothing here is trusted: compiled code, run by Lean's `run_cmd`, only suggests.  A certificate the
-kernel does not accept, a walk no rule or closer goes on with, and one left
-open in more than one sequent are errors.  Each definition and each segment's
+Nothing here is trusted: compiled code, run by Lean's `run_cmd`, only
+suggests.  A certificate the kernel does not accept, a walk no rule or closer
+goes on with, and one left open in more than one sequent are errors.  Each definition and each segment's
 check run under the ordinary heartbeat limit, counted anew; the compiled search
 heeds none, and `n` and `s` bound it.
 -/
@@ -318,7 +318,7 @@ elab "#certify_walk " name:ident " (" &"steps" " := " steps:num ")" " (" &"segme
       | [] => pure (ty, ← close (build []))
       | [s] =>
         let goalName := pre.appendAfter "Goal"
-        addDecl <| .defnDecl
+        withCurrHeartbeats <| addDecl <| .defnDecl
           { name := goalName, levelParams := [], type := mkSort .zero
             value := mkApp3 (mkConst ``TSeq.Goal) C R s, hints := .abbrev, safety := .safe }
         setReducibleAttribute goalName
