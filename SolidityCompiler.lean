@@ -143,10 +143,7 @@ import Solidity.Backend.Passes.AssignmentMultiplicationPins
 import Solidity.Backend.Passes.AssignmentSubtractionPins
 import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Bytes.Coverage
-import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
-import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
-import Solidity.Backend.Passes.Bytes.FullMachine.NumericSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.ProducedExit
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
