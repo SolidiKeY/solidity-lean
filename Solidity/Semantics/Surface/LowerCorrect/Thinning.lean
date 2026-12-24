@@ -10,8 +10,8 @@ its thinned state `State.thin h` is the source's, what `h` drops
 (`TEnv.off h`) is hidden.  It knows no surface syntax.
 
 * Scope ends: `State.thin_drop`, `Out.thin_drop` (under `Thin.Over`).
-* Weakened syntax: `Val.evalT_of_thin`, `Stmt.run_thin`, `Prog.run_thin`, and
-  after a run that grew the heap `Stmt.run_thin_cat`, `Prog.run_thin_cat`.
+* Weakened syntax: `Val.evalT_of_thin`, `Stmt.run_thin`, `Prog.run_thin` (both
+  `TRun.Thins`), and after a run that grew the heap `TRun.Thins.cat`.
 * Locals set: `State.get_setLocal_all`, `State.thin_setLocal`.
 * Outcomes: `Out.map_thin_error` (halts), `Out.map_thin_cat`, `Out.Hides.cat`
   (heap growth), `TRun.thin_seq`, `TRun.hides_seq` (sequencing).
@@ -160,46 +160,42 @@ theorem Val.evalT_of_thin {h : Thin Γ Δ} {σt : State C Δ} {σ : State C Γ} 
   have hv := Val.evalT_wk h (σt.thin h) σt.env v
   rwa [State.lift_thin] at hv
 
+/-- `F` runs over `Δ` as `f` over `Γ`: from every state, `F`'s outcome thinned
+is `f`'s from the thinned state, and the locals `h` drops keep what they held. -/
+def TRun.Thins {Γ' Δ' : Ctx} (h : Thin Γ Δ) (h' : Thin Γ' Δ') (F : TStep C Δ Δ')
+    (f : TStep C Γ Γ') : Prop :=
+  ∀ σt : State C Δ, (F σt).map (Out.thin h') = f (σt.thin h) ∧
+    ∀ b, F σt = .ok b → b.Hides h' (TEnv.off h σt.env)
+
+theorem TRun.Thins.of_lift {Γ' Δ' : Ctx} {h : Thin Γ Δ} {h' : Thin Γ' Δ'} {F : TStep C Δ Δ'}
+    {f : TStep C Γ Γ'}
+    (hr : ∀ (σ : State C Γ) (d : TEnv C σ.H Δ), TWkRel h' (TEnv.off h d) (f σ) (F (σ.lift h d))) :
+    TRun.Thins h h' F f := fun σt => by
+  have hr := hr (σt.thin h) σt.env
+  dsimp only [State.lift, State.thin, State.withEnv] at hr
+  rw [TEnv.put_thin] at hr
+  exact TWkRel.iff_thin.1 hr
+
 /-- **A weakened statement runs as the statement** from the thinned state, its
 outcome thinned, and leaves the hidden locals. -/
-theorem Stmt.run_thin {Γ' : Ctx} (s : Stmt C Γ Γ') (h : Thin Γ Δ) (σt : State C Δ) :
-    ((s.wk h).2.2.run σt).map (Out.thin (s.wk h).2.1) = s.run (σt.thin h) ∧
-      ∀ b, (s.wk h).2.2.run σt = .ok b → b.Hides (s.wk h).2.1 (TEnv.off h σt.env) := by
-  have hr := Stmt.run_wk s h (σt.thin h) σt.env
-  dsimp only [State.lift, State.thin, State.withEnv] at hr
-  rw [TEnv.put_thin] at hr
-  exact TWkRel.iff_thin.1 hr
+theorem Stmt.run_thin {Γ' : Ctx} (s : Stmt C Γ Γ') (h : Thin Γ Δ) :
+    TRun.Thins h (s.wk h).2.1 (s.wk h).2.2.runR s.runR :=
+  .of_lift (Stmt.run_wk s h)
 
-/-- **A weakened sequence runs as the sequence** from the thinned state, its
-outcome thinned, and leaves the hidden locals. -/
-theorem Prog.run_thin {Γ' : Ctx} (P : Prog C Γ Γ') (h : Thin Γ Δ) (σt : State C Δ) :
-    ((P.wk h).2.2.run σt).map (Out.thin (P.wk h).2.1) = P.run (σt.thin h) ∧
-      ∀ b, (P.wk h).2.2.run σt = .ok b → b.Hides (P.wk h).2.1 (TEnv.off h σt.env) := by
-  have hr := Prog.run_wk P h (σt.thin h) σt.env
-  dsimp only [State.lift, State.thin, State.withEnv] at hr
-  rw [TEnv.put_thin] at hr
-  exact TWkRel.iff_thin.1 hr
+/-- **A weakened sequence runs as the sequence**, in the same way. -/
+theorem Prog.run_thin {Γ' : Ctx} (P : Prog C Γ Γ') (h : Thin Γ Δ) :
+    TRun.Thins h (P.wk h).2.1 (P.wk h).2.2.runR P.runR :=
+  .of_lift (Prog.run_wk P h)
 
-/-- `Stmt.run_thin` after two outcomes one of which thins to the other, the
-heap they grew carried. -/
-theorem Stmt.run_thin_cat {Γ' : Ctx} (s : Stmt C Γ Γ') {h : Thin Γ Δ} {b : Out C H Δ}
-    {a : Out C H Γ} (hb : b.thin h = a) :
-    (((s.wk h).2.2.run b.st).map fun o => (⟨o.st, b.ext.trans o.ext⟩ : Out C H _)).map
-        (Out.thin (s.wk h).2.1) =
-      (s.run a.st).map fun o => ⟨o.st, a.ext.trans o.ext⟩ := by
+/-- After two outcomes, one the other thinned, the runs still agree, the heap
+grown so far carried. -/
+theorem TRun.Thins.cat {Γ' Δ' : Ctx} {h : Thin Γ Δ} {h' : Thin Γ' Δ'} {F : TStep C Δ Δ'}
+    {f : TStep C Γ Γ'} (hF : TRun.Thins h h' F f) {b : Out C H Δ} {a : Out C H Γ}
+    (hb : b.thin h = a) :
+    ((F b.st).map fun o => (⟨o.st, b.ext.trans o.ext⟩ : Out C H Δ')).map (Out.thin h') =
+      (f a.st).map fun o => ⟨o.st, a.ext.trans o.ext⟩ := by
   subst hb
-  rw [Out.map_thin_cat h, (Stmt.run_thin s h b.st).1]
-  rfl
-
-/-- `Prog.run_thin` after two outcomes one of which thins to the other, the
-heap they grew carried. -/
-theorem Prog.run_thin_cat {Γ' : Ctx} (P : Prog C Γ Γ') {h : Thin Γ Δ} {b : Out C H Δ}
-    {a : Out C H Γ} (hb : b.thin h = a) :
-    (((P.wk h).2.2.run b.st).map fun o => (⟨o.st, b.ext.trans o.ext⟩ : Out C H _)).map
-        (Out.thin (P.wk h).2.1) =
-      (P.run a.st).map fun o => ⟨o.st, a.ext.trans o.ext⟩ := by
-  subst hb
-  rw [Out.map_thin_cat h, (Prog.run_thin P h b.st).1]
+  rw [Out.map_thin_cat h, (hF b.st).1]
   rfl
 
 /-! ## Setting a hidden local -/
@@ -347,10 +343,8 @@ end Solidity
 #guard_msgs in #print axioms Solidity.Stmt.run_thin
 /-- info: 'Solidity.Prog.run_thin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Prog.run_thin
-/-- info: 'Solidity.Stmt.run_thin_cat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Stmt.run_thin_cat
-/-- info: 'Solidity.Prog.run_thin_cat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Prog.run_thin_cat
+/-- info: 'Solidity.TRun.Thins.cat' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.TRun.Thins.cat
 /-- info: 'Solidity.Thin.Drops.over' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.Thin.Drops.over
 /-- info: 'Solidity.State.thin_setLocal' depends on axioms: [propext] -/
