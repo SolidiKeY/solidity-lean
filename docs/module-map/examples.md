@@ -482,6 +482,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/LinkedList.lean` | [ts2t-linked-list-total.md](examples.d/ts2t-linked-list-total.md) |  |
 | `Examples/TotalSpecs/ERC4626.lean` | [ts2x-erc4626-rounding-total.md](examples.d/ts2x-erc4626-rounding-total.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
+| `Examples/TotalSpecs/MinMax.lean` | [ts4a-min-max-clamp-total.md](examples.d/ts4a-min-max-clamp-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
