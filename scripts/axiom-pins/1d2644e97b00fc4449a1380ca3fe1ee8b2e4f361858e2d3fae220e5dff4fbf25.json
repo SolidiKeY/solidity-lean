@@ -1,0 +1,65 @@
+{
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.findIdents_reads_escapes": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.fixedCopy_int": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.headOf_rawScope": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.headOf_updFresh": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.invariant_assumed_is_shown": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.isProgStem_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.mapping_array_entry": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.memory_length_read": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.memory_member_of_paren": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.net_credit": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.partIdent_spans": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.Pos_name_memoryPath": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.receiver_capture_keeps_pop": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.self_eq_this": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.sequent_all_int": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.shown_all_int": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.shown_alloc_int": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.shown_member_of_checked": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.shown_mulW": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.shown_shifts": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.sizeAtMost_counts": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.stemOf_ne_empty": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.tmCutoff_eq": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.TPos_name_memoryLocation": [],
+ "Solidity/Examples/MutationKills/CalcRuleSyntax.lean:Solidity.MutationKillsCalcRuleSyntax.unwind_succ": [
+  "propext"
+ ]
+}

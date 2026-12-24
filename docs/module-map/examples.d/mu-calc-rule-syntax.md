@@ -1,0 +1,1 @@
+| `Examples/MutationKills/CalcRuleSyntax.lean` | Properties of the rule syntax's reader and printers (`Calculus/RuleSyntax/`) that one-place mutants of its definitions break and the rebuilt slice did not check; macros and printers are run at elaboration (`run%`, `rejects%`, `shown%`). Records that the `‹…›` guard of `findIdents` never fires. |
