@@ -299,25 +299,25 @@ end
 section
 attribute [local semireducible] Path.append Path.index
 
+/-- A postcondition `h` of the three accounts and the frame, read as `Changed`. -/
+local macro "read_accounts " h:ident : tactic => `(tactic| (
+  obtain ⟨⟨h₁, h₂, h₃⟩, hf⟩ := $h
+  exact ⟨read_add (was := .pvS (.there .here)) h₁ rfl rfl rfl rfl rfl fun _ => rfl,
+    read_add (was := .pvS (.there .here)) h₂ rfl rfl rfl rfl rfl fun _ => rfl,
+    read_add (was := .pvS (.there .here)) h₃ rfl rfl rfl rfl rfl fun _ => rfl,
+    fun j hj => read_same (hf j fun e => hj (Option.some.inj e)) rfl rfl rfl rfl⟩))
+
 /-- `deposit`'s postcondition, read as numbers. -/
 theorem deposit_reads {n : Ledger} {s : Storage FixedRateVault} {τ : State FixedRateVault []}
     (h : holds (τ.withOlds (ps := []) [] n s) (.and depositEns depositFrame)) :
     Changed τ.tx.msgSender τ.tx.msgValue.val s τ.storage := by
-  obtain ⟨⟨h₁, h₂, h₃⟩, hf⟩ := h
-  exact ⟨read_add (was := .pvS (.there .here)) h₁ rfl rfl rfl rfl rfl fun _ => rfl,
-    read_add (was := .pvS (.there .here)) h₂ rfl rfl rfl rfl rfl fun _ => rfl,
-    read_add (was := .pvS (.there .here)) h₃ rfl rfl rfl rfl rfl fun _ => rfl,
-    fun j hj => read_same (hf j fun e => hj (Option.some.inj e)) rfl rfl rfl rfl⟩
+  read_accounts h
 
 /-- `withdraw`'s postcondition, read as numbers. -/
 theorem withdraw_reads {n : Ledger} {s : Storage FixedRateVault} {τ : Entry}
     (h : holds (τ.withOlds (ps := [.val .uint]) [] n s) (.and withdrawEns withdrawFrame)) :
     Changed τ.tx.msgSender (-τ.env.1.val) s τ.storage := by
-  obtain ⟨⟨h₁, h₂, h₃⟩, hf⟩ := h
-  exact ⟨read_add (was := .pvS (.there .here)) h₁ rfl rfl rfl rfl rfl fun _ => rfl,
-    read_add (was := .pvS (.there .here)) h₂ rfl rfl rfl rfl rfl fun _ => rfl,
-    read_add (was := .pvS (.there .here)) h₃ rfl rfl rfl rfl rfl fun _ => rfl,
-    fun j hj => read_same (hf j fun e => hj (Option.some.inj e)) rfl rfl rfl rfl⟩
+  read_accounts h
 
 /-- The three bounds of `withdraw`, read as numbers. -/
 theorem covers_iff (σ : Entry) : holds σ covers ↔ σ.env.1.val ≤ sharesOf σ.storage σ.tx.msgSender ∧
