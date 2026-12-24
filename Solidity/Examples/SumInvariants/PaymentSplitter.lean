@@ -1,8 +1,32 @@
-import Solidity.Examples.SumInvariants.Accounting
+import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.Benchmark.Defi.PaymentSplitter
-import Solidity.Calculus.Sum.Syntax
-import Solidity.Semantics.Callback
 
+/-!
+# Payment splitter: the shares and the released payments sum to their totals
+
+`Balanced` says that all entries of `_shares` sum to `_totalShares` and all entries of
+`_released` to `_totalReleased` (`equals`, `Calculus/Sum/Spec.lean`), for the contract of
+`Examples/Benchmark/Defi/PaymentSplitter.lean`.
+
+* `initial`, `addPayee`: the initial storage satisfies it, `_addPayee` keeps it.
+* `release_keeps`: `release` keeps it on every committed run.
+* `release_credit`: under the second equality the unchecked credit does not wrap.
+  `release_credit_always` needs no equality: the subtraction in `_pendingPayment` is
+  checked, so the old entry plus the payment is the word it subtracted from. No store
+  makes `release` commit and wrap. `broken` violates the equality and `release` commits
+  on it, crediting up to the largest word.
+* `release_frame`: `release` changes no other entry of `_released` and none of `_shares`.
+* `constructor_keeps`, `constructor_initial`: the constructor's declared body.
+
+**The transfer.** In `Prog.run` it changes `selfBalance` and `net` only, so the storage
+after `release` is the one its two writes left. In the callback runs (`ExecP`,
+`Semantics/Callback.lean`) with `J.pay` set, the callee may leave any storage in which the
+invariant `J` holds. `release_keeps_callbacks` takes `Balanced` as `J`;
+`release_frame_callbacks` needs the premise `CalleeFrames`. Both follow from the plain
+run because the payment is last (`TailPays`).
+
+`release_obligation` is a different statement, about the amount paid, and stays unknown.
+-/
 namespace Solidity.Examples.SumInvariants.PaymentSplitter
 open MappingSum Operations
 attribute [local semireducible] Path.append Path.index
@@ -10,48 +34,23 @@ attribute [local semireducible] Path.append Path.index
 /-! ## Accounting for any mapping and total -/
 section General
 variable {C : Contract} {m : MapSlot C} {name : Name} {hp : C.rootType name = some (.prim .uint)}
-  {s t u : Storage C} {k v w a : Word}
+  {s t : Storage C} {v a : Word}
 attribute [local irreducible] bsum
-
-/-- A write below a third root keeps the sum equal to the total. -/
-theorem equals_frame {T : Ty} {r : SRef C T} {x : SVal T} (hm : r.root ≠ m.name) (hn : r.root ≠ name)
-    (hs : s.save r x = some t) (hi : equals m (.ofRoot name hp) s) : equals m (.ofRoot name hp) t := by
-  unfold equals; rw [MapSlot.frame _ hm hs, read_frame _ hs]
-  · exact hi
-  · rw [SRef.labels_eq, SRef.labels_eq, Theory.diverges, if_neg]
-    simp only [Semantics.Selector.root.injEq]; exact hn
-
 /-- The default storage satisfies the equality, whatever the two names. -/
 theorem equals_initial : equals m (.ofRoot name hp) (Storage.init C) := by
   unfold equals; rw [MapSlot.initial]; unfold readWord Storage.find Storage.init
   dsimp only [SRef.ofRoot]; rw [SFields.dflt_get hp]; rfl
-
-/-- A write to the total leaves every entry. -/
-theorem cell_frame {T : Ty} {r : SRef C T} {x : SVal T} (hm : r.root ≠ m.name)
-    (hs : s.save r x = some t) : readWord t (m.cell k) = readWord s (m.cell k) := by
+/-- A write below one root leaves the words below the others. -/
+theorem read_off {T : Ty} {r : SRef C T} {x : SVal T} {q : SRef C (.prim .uint)} (hq : r.root ≠ q.root)
+    (hs : s.save r x = some t) : readWord t q = readWord s q := by
   apply read_frame _ hs; rw [SRef.labels_eq, SRef.labels_eq, Theory.diverges, if_neg]
-  simp only [Semantics.Selector.root.injEq]; exact hm
-
-/-- A write to one entry leaves every other entry. -/
-theorem cell_other {j : Word} (hj : j ≠ k) (hs : s.save (m.cell k) (.prim v) = some t) :
-    readWord t (m.cell j) = readWord s (m.cell j) := by
-  apply read_frame _ hs; unfold SRef.labels
-  change Theory.diverges [.root m.name, .key ⟨.uint, k⟩] [.root m.name, .key ⟨.uint, j⟩] = true
-  simp [Theory.diverges, Ne.symm hj]
-
-/-- A write to an entry leaves the total. -/
-theorem total_frame (hn : m.name ≠ name) (hs : s.save (m.cell k) (.prim v) = some t) :
-    readWord t (.ofRoot name hp) = readWord s (.ofRoot name hp) := by
-  apply read_frame _ hs; rw [SRef.labels_eq, SRef.labels_eq, Theory.diverges, if_neg]
-  simp only [Semantics.Selector.root.injEq]; exact hn
-
+  simp only [Semantics.Selector.root.injEq]; exact hq
 /-- An unchecked credit is exact when its integer result is a word. -/
 theorem addW_exact {x : Int} (h : compoundT .addW .uint x a.val = some v)
     (h0 : 0 ≤ x) (hb : x + a.val < Semantics.uintBound) : v.val = x + a.val := by
   have h := Accounting.checked (x := (x + a.val) % Semantics.uintBound) h
   have := PrimTy.uint_nonneg a
   rw [h, Int.emod_eq_of_lt (by omega) hb]
-
 /-- Under the equality, a checked increase of the total leaves room for the same
 increase of any one entry: the entry is at most the sum. -/
 theorem room_of_equals (hi : equals m (.ofRoot name hp) s)
@@ -59,53 +58,29 @@ theorem room_of_equals (hi : equals m (.ofRoot name hp) s)
     readWord s (m.cell k) + a.val < Semantics.uintBound := by
   have hv := Accounting.checked (x := readWord s (.ofRoot name hp) + a.val) hc
   have := m.le_sum s k; have := (word_bounds v).2; unfold equals at hi; omega
-
-/-- Total first, then an entry that has room: both grow by the same word. -/
-theorem equals_credit (hn : name ≠ m.name) (hi : equals m (.ofRoot name hp) s)
-    (hc : compoundT .add .uint (readWord s (.ofRoot name hp)) a.val = some v)
-    (hs : s.save (.ofRoot name hp) (.prim v) = some t)
-    (hw : w.val = readWord s (m.cell k) + a.val)
-    (hu : t.save (m.cell k) (.prim w) = some u) : equals m (.ofRoot name hp) u := by
-  have hv := Accounting.checked (x := readWord s (.ofRoot name hp) + a.val) hc
-  unfold equals at hi ⊢
-  rw [m.sum_save _ _ _ _ hu, total_frame (Ne.symm hn) hu, m.frame hn hs, cell_frame hn hs, read_save hs]
-  omega
-
-/-- Entry first, over a zero, then the total: the overwritten entry counted for nothing. -/
-theorem equals_insert (hn : name ≠ m.name) (hi : equals m (.ofRoot name hp) s)
-    (h0 : readWord s (m.cell k) = 0) (hs : s.save (m.cell k) (.prim a) = some t)
-    (hc : compoundT .add .uint (readWord t (.ofRoot name hp)) a.val = some v)
-    (hu : t.save (.ofRoot name hp) (.prim v) = some u) : equals m (.ofRoot name hp) u := by
-  have hv := Accounting.checked (x := readWord t (.ofRoot name hp) + a.val) hc
-  rw [total_frame (Ne.symm hn) hs] at hv; unfold equals at hi ⊢
-  rw [m.frame hn hu, m.sum_save _ _ _ _ hs, read_save hu]; omega
 end General
 
 /-! ## Continuation rules for guards, reads, pushes, calls and loops -/
 section Rules
 variable {C : Contract} {Γ Δ : Ctx} {σ : State C Γ} {R : State C Γ → Prop}
-
 /-- Weaken what holds after a step. -/
-theorem _root_.Solidity.MappingSum.After.mono {P : TStep C Γ Δ} {Q S : State C Δ → Prop} (h : After σ P Q)
+theorem weaken {P : TStep C Γ Δ} {Q S : State C Δ → Prop} (h : After σ P Q)
     (w : ∀ t, Q t → S t) : After σ P S := fun o hr => w _ (h o hr)
-
 /-- Keep what a guard tested. -/
 theorem guarded {c : Val C Γ .bool} (h : c.evalT σ = .ok true → R σ) : After σ (TRun.require c) R := by
   intro o hr; obtain ⟨v, hv, hr⟩ := tbind_ok_inv hr
   cases v with
   | true => cases hr; exact h hv
   | false => cases hr
-
 /-- Keep the value a local assignment evaluated. -/
 theorem assignLocal {p : PrimTy} {i : Idx Γ (.val p)} {e : Val C Γ p}
     (h : ∀ v, e.evalT σ = .ok v → R (σ.setLocal i v)) : After σ (TRun.assignLocal i e) R := by
   intro o hr; obtain ⟨v, hv, he⟩ := tbind_ok_inv hr; cases he; exact h v hv
-
-/-- Keep the value a declaration evaluated. -/
-theorem declValue {p : PrimTy} {e : Val C Γ p} {Q : State C (.val p :: Γ) → Prop}
-    (h : ∀ v, e.evalT σ = .ok v → Q (σ.push (t := .val p) v)) : After σ (TRun.declLocal p (some e)) Q := by
-  intro o hr; obtain ⟨v, hv, he⟩ := tbind_ok_inv hr; cases he; exact h v hv
-
+/-- `i++` on a local changes only that local. -/
+theorem counted {p : PrimTy} {op : IncDec} {i : Idx Γ (.val p)}
+    (h : ∀ v, R (σ.setLocal i v)) : After σ (TRun.incDec op (.local i)) R := by
+  intro o hr; obtain ⟨x, hx, he⟩ := tbind_ok_inv hr; cases he
+  obtain ⟨v, _, he⟩ := tbind_ok_inv hx; cases he; exact h v
 /-- Keep the value a storage assignment evaluated. -/
 theorem assignValue {p : PrimTy} {l : Loc C Γ (.prim p)} {r : SRef C (.prim p)} {e : Val C Γ p}
     (hl : l.resolveT σ = .ok r)
@@ -114,7 +89,6 @@ theorem assignValue {p : PrimTy} {l : Loc C Γ (.prim p)} {r : SRef C (.prim p)}
   intro o hr; obtain ⟨x, hx, hr⟩ := tbind_ok_inv hr; obtain ⟨v, hv, he⟩ := tbind_ok_inv hx; cases he
   obtain ⟨r', hr', hr⟩ := tbind_ok_inv hr; rw [hl] at hr'; cases hr'
   obtain ⟨t, ht, he⟩ := tbind_ok_inv hr; cases he; exact h v t hv (TRes.ofOpt_ok ht)
-
 /-- A push is one save at the array. -/
 theorem pushed {E : Ty} {b : SPath C Γ (.array E)} {e : Option (Src C Γ E)} {r : SRef C (.array E)}
     (hb : b.resolveT σ = .ok r) (h : ∀ x t, σ.storage.save r x = some t → R (σ.withStorage t)) :
@@ -130,7 +104,6 @@ theorem pushed {E : Ty} {b : SPath C Γ (.array E)} {e : Option (Src C Γ E)} {r
   cases e with
   | none => exact key none hr
   | some e => obtain ⟨x, _, hr⟩ := tbind_ok_inv hr; exact key (some x.strip) hr
-
 /-- Enter a call and keep what its frame leaves the caller. -/
 theorem called {ps rs Γf : Ctx} {args : Args C Γ ps} {ret : CallRet Γ rs Δ} {ext : Ext (rs ++ ps) Γf}
     {body : TStep C (rs ++ ps) Γf} {Q : State C Δ → Prop}
@@ -139,7 +112,11 @@ theorem called {ps rs Γf : Ctx} {args : Args C Γ ps} {ret : CallRet Γ rs Δ} 
     After σ (TRun.call args ret ext body) Q := by
   intro o hr; obtain ⟨a, ha, hr⟩ := tbind_ok_inv hr
   obtain ⟨x, hx, he⟩ := tbind_ok_inv hr; cases he; exact h a ha x hx _
-
+/-- Without callbacks a transfer leaves the storage: it books the payment in the balance and `net`. -/
+theorem transferred {r a : Val C Γ .uint} (h : ∀ t : State C Γ, t.storage = σ.storage → R t) :
+    After σ (TRun.transfer r a) R := by
+  intro o hr; obtain ⟨x, _, hr⟩ := tbind_ok_inv hr; obtain ⟨y, _, hr⟩ := tbind_ok_inv hr
+  split at hr <;> cases hr; exact h _ rfl
 /-- A loop keeps what its body keeps (`TLoop.run_induct`, through `RunInv.tkeeps_loop`). -/
 theorem looped {Γ₁ : Ctx} {I : Storage C → Prop} {c : Val C Γ .bool} {ext : Ext Γ Γ₁} {body : TStep C Γ Γ₁}
     (hi : I σ.storage) (h : ∀ t, I t.storage → After t body fun u => I u.storage) :
@@ -151,148 +128,139 @@ theorem looped {Γ₁ : Ctx} {I : Storage C → Prop} {c : Val C Γ .bool} {ext 
     | nil => trivial
     | cons _ _ ih => exact ⟨trivial, ih e.2⟩
   exact (RunInv.tkeeps_loop (I := J) c ext (fun t o ht hr => ⟨h t ht.1 o hr, all _⟩) σ o ⟨hi, all _⟩ hr).1
-
 /-- The word read at a resolved place. -/
 theorem read_ok {l : Loc C Γ (.prim .uint)} {r : SRef C (.prim .uint)} {v : Word}
     (hl : l.resolveT σ = .ok r) (h : (Val.read l).evalT σ = .ok v) : v.val = readWord σ.storage r := by
   obtain ⟨r', hr', h⟩ := tbind_ok_inv h; rw [hl] at hr'; cases hr'
   obtain ⟨x, hx, h⟩ := tbind_ok_inv h; cases h
   unfold readWord; rw [TRes.ofOpt_ok hx]; cases x; rfl
-
 /-- A checked sum or difference with a simple right operand. -/
 theorem binop_ok {op : BinOp} {ha : op.accepts .uint = true} {hq : op.ret .uint = .uint} {x : Val C Γ .uint}
     {y : Simple C Γ .uint} {v : Word} (hop : op = .add ∨ op = .sub)
     (h : (Val.binop op ha hq x (.simple y)).evalT σ = .ok v) :
     ∃ n : Word, x.evalT σ = .ok n ∧ compoundT op .uint n.val (y.evalT σ).val = some v := by
-  obtain ⟨n, hn, h⟩ := tbind_ok_inv h
-  refine ⟨n, hn, ?_⟩
+  obtain ⟨n, hn, h⟩ := tbind_ok_inv h; refine ⟨n, hn, ?_⟩
   rcases hop with rfl | rfl <;> exact TRes.ofOpt_ok h
-
 /-- An entry a guard found zero reads as zero. -/
 theorem zero_ok {l : Loc C Γ (.prim .uint)} {r : SRef C (.prim .uint)} {ha : BinOp.eqB.accepts .uint = true}
     {hq : BinOp.eqB.ret .uint = .bool} {h0 : PrimTy.uint.inRange 0 = true} (hl : l.resolveT σ = .ok r)
     (h : (Val.binop .eqB ha hq (.read l) (.simple (.lit 0 h0))).evalT σ = .ok true) :
     readWord σ.storage r = 0 := by
-  obtain ⟨n, hn, h⟩ := tbind_ok_inv h
-  rw [← read_ok hl hn]
-  exact of_decide_eq_true (Except.ok.inj h)
+  obtain ⟨n, hn, h⟩ := tbind_ok_inv h; rw [← read_ok hl hn]; exact of_decide_eq_true (Except.ok.inj h)
 end Rules
 
 /-! ## The contract -/
 open Solidity.Examples.Benchmark.Defi.PaymentSplitter
-
 /-- `_shares`, `_released` and their totals. -/
 abbrev shares : MapSlot PaymentSplitter := ⟨"_shares", rfl⟩
 abbrev released : MapSlot PaymentSplitter := ⟨"_released", rfl⟩
 abbrev totalShares : SRef PaymentSplitter (.prim .uint) := .ofRoot "_totalShares" rfl
 abbrev totalReleased : SRef PaymentSplitter (.prim .uint) := .ofRoot "_totalReleased" rfl
-
-/-- All shares sum to `_totalShares` and all released payments to `_totalReleased`. -/
+/-- The two equalities: all shares sum to `_totalShares` and all released payments to `_totalReleased`. -/
 def Balanced (s : Storage PaymentSplitter) : Prop :=
   equals shares totalShares s ∧ equals released totalReleased s
-
+/-- Both equalities hold of the initial storage. -/
 theorem initial : Balanced (Storage.init PaymentSplitter) := ⟨equals_initial, equals_initial⟩
-
+/-- The writes of `_addPayee`: the array, an entry that was zero, then the checked total. -/
+theorem Balanced.insert {s t u w : Storage PaymentSplitter} {T : Ty} {r : SRef PaymentSplitter T} {x : SVal T}
+    {k a v : Word} (hi : Balanced s) (hr : r.root = "_payees") (hs : s.save r x = some t)
+    (h0 : readWord s (shares.cell k) = 0) (ht : t.save (shares.cell k) (.prim a) = some u)
+    (hc : compoundT .add .uint (readWord u totalShares) a.val = some v)
+    (hu : u.save totalShares (.prim v) = some w) : Balanced w := by
+  have off {n : Name} (h : "_payees" ≠ n) : r.root ≠ n := hr ▸ h
+  have h0 := (read_off (q := shares.cell k) (off (show "_payees" ≠ "_shares" by decide)) hs).trans h0
+  have hc := Accounting.checked (x := readWord u totalShares + a.val) hc
+  constructor
+  · exact (Moved.trans (k := k) (.entry rfl (by decide) (by omega) ht) (.supply (by decide) hc hu)
+      (Int.add_right_neg _)).keeps ((Moved.off (k := k) (off (by decide)) (off (by decide)) hs).keeps hi.1)
+  · exact (Moved.off (k := k) (by decide) (by decide) hu).keeps
+      ((Moved.off (m := released) (p := totalReleased) (k := k) (r := shares.cell k)
+        (show "_shares" ≠ "_released" by decide) (show "_shares" ≠ "_totalReleased" by decide) ht).keeps
+      ((Moved.off (k := k) (off (by decide)) (off (by decide)) hs).keeps hi.2))
+/-- The body of `_addPayee` in its frame; the third guard gives the zero entry. -/
 local macro "addPayeeBody " h:ident : tactic => `(tactic|
   (apply seq; apply guarded; intro _; apply seq; apply guarded; intro _
    apply seq; apply guarded; intro hz
    apply seq; refine pushed (r := .ofRoot "_payees" rfl) rfl ?_; intro x t hs
-   have hb : Balanced t := ⟨equals_frame (by decide) (by decide) hs ($h).1, equals_frame (by decide) (by decide) hs ($h).2⟩
-   have hf := fun k => cell_frame (m := shares) (k := k) (by decide) hs
    apply seq; refine assignValue rfl ?_; intro v u hv hu; cases hv
    apply seq; refine assignValue rfl ?_; intro w y hw hy
-   apply MappingSum.done
-   obtain ⟨n, hn, hw⟩ := binop_ok (Or.inl rfl) hw
-   rw [read_ok rfl hn] at hw
-   refine ⟨equals_insert (by decide) hb.1 ((hf _).trans (zero_ok rfl hz)) hu hw hy, ?_⟩
-   exact equals_frame (by decide) (by decide) hy (equals_frame (r := shares.cell _)
-     (by exact (by decide : "_shares" ≠ "_released")) (by exact (by decide : "_shares" ≠ "_totalReleased")) hu hb.2)))
-
-/-- `_addPayee` -/
+   apply MappingSum.done; obtain ⟨n, hn, hw⟩ := binop_ok (Or.inl rfl) hw; rw [read_ok rfl hn] at hw
+   exact Balanced.insert $h rfl hs (zero_ok rfl hz) hu hw hy))
+/-- `_addPayee` keeps both equalities. -/
 theorem addPayee : Keeps Balanced sumCall[PaymentSplitter]{ _addPayee } := by
   apply keeps; intro σ hi; simp only [Prog.runC, Stmt.runC]
   apply seq; refine invoke hi ?_ fun _ h => MappingSum.done h
   intro s h; addPayeeBody h
 
-/-! ## Callback runs -/
-section Callbacks
-variable {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ} {J : StateInv C} {V : Prop}
-
-/-- Every callback run of `P` that commits ends in `Q`; one that leaves the contract
-with `J` broken needs `V`. -/
-def AfterCb (J : StateInv C) (V : Prop) (σ : State C Γ) (P : Prog C Γ Δ) (Q : State C Δ → Prop) : Prop :=
-  ∀ o, ExecP J σ P o → match o with
-    | .ok o => Q o.st
-    | .halt _ => True
-    | .violated => V
-
-/-- A statement that hands control to nobody runs as it does without callbacks. -/
-theorem cbStep {s : Stmt C Γ Δ} {P : Prog C Δ Ξ} {Q : State C Ξ → Prop} (hs : s.callsBack J.pay = false)
-    (h : After σ s.runC fun t => AfterCb J V t P Q) : AfterCb J V σ (.cons s P) Q := by
-  have run : ∀ {o}, ExecS J σ s o → o = .ofRes (s.runC σ) := fun he => by
-    rw [he.eq_run hs]; unfold Stmt.run; rw [Stmt.runR_eq]
-  intro o he
+/-! ## Callback runs of a program that pays last -/
+section TailPays
+variable {C : Contract} {Γ Δ Ξ : Ctx} {J : StateInv C}
+/-- An outcome `o` of a callback run read off the run `r` without callbacks: one that commits
+either has that run's storage, or `J` held where that run ended and holds of what the callee
+left; one that leaves the contract with `J` broken does so where that run ended. -/
+def OffRun (J : StateInv C) {H : HTy} (r : TRes (Out C H Δ)) : COut C H Δ → Prop
+  | .ok o => ∃ o₀, r = .ok o₀ ∧ (o.st.storage = o₀.st.storage ∨ J.pay = true ∧ J.at o₀.st ∧ J.at o.st)
+  | .halt _ => True
+  | .violated => ∃ o₀, r = .ok o₀ ∧ ¬ J.at o₀.st
+/-- Every callback run of `P` is read off its run. The rules below give this for a program
+whose only payment is its last statement. -/
+def TailPays (J : StateInv C) (P : Prog C Γ Δ) : Prop := ∀ σ o, ExecP J σ P o → OffRun J (Prog.run σ P) o
+/-- A statement that hands control to nobody, before the payment. -/
+theorem TailPays.cons {s : Stmt C Γ Δ} {P : Prog C Δ Ξ} (hs : s.callsBack J.pay = false) (h : TailPays J P) :
+    TailPays J (.cons s P) := by
+  have run : ∀ {σ o}, ExecS J σ s (.ok o) → s.run σ = .ok o := fun he => by
+    have e := he.eq_run hs; cases hr : s.run _ <;> rw [hr] at e <;> cases e; rfl
+  have next : ∀ {σ o₁ o₂}, s.run σ = .ok o₁ → Prog.run o₁.st P = .ok o₂ →
+      Prog.run σ (.cons s P) = .ok (Out.cat o₁ o₂) := fun h₁ h₂ => by
+    rw [Prog.run_cons_ok h₁, h₂]; rfl
+  intro σ o he
   cases he with
   | @cons _ _ _ _ _ _ o₁ o h₁ h₂ =>
-    have e := run h₁
-    have := h o₁ (by cases hr : s.runC σ <;> rw [hr] at e <;> cases e; rfl) o h₂
-    cases o <;> exact this
+    have := h _ _ h₂
+    cases o with
+    | halt => trivial
+    | _ => obtain ⟨o₀, hr, h⟩ := this; exact ⟨_, next (run h₁) hr, h⟩
   | halt => trivial
-  | violated h₁ => have e := run h₁; cases hr : s.runC σ <;> rw [hr] at e <;> cases e
-
-/-- Enter a last call, keeping what its body does to the storage. -/
-theorem cbCall {ps rs Γf : Ctx} {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Δ}
-    {body : Prog C (rs ++ ps) Γf} {R : Storage C → Prop}
-    (h : ∀ a, args.evalT σ = .ok a → AfterCb J V (ret.enterT (σ.withEnv a)).st body fun u => R u.storage) :
-    AfterCb J V σ (.cons (.call f args ret body) .nil) fun u => R u.storage := by
-  intro o he
+  | violated h₁ => have e := h₁.eq_run hs; cases hr : s.run σ <;> rw [hr] at e <;> cases e
+/-- A last statement. -/
+theorem TailPays.last {s : Stmt C Γ Δ} (h : ∀ σ o, ExecS J σ s o → OffRun J (s.run σ) o) :
+    TailPays J (.cons s .nil) := by
+  have lift : ∀ {σ o}, s.run σ = .ok o →
+      Prog.run σ (.cons s .nil) = .ok (Out.cat o ⟨_, List.prefix_refl _⟩) := fun hr => by
+    rw [Prog.run_cons_ok hr]; rfl
+  intro σ o he
   cases he with
-  | cons h₁ h₂ =>
-    cases h₂
-    rcases h₁.call_cases with ⟨_, _, e⟩ | ⟨a, o', ha, hb, e⟩
-    · cases e
-    · have := h a ha o' hb; cases o' <;> cases e; exact this
+  | cons h₁ h₂ => cases h₂; obtain ⟨_, hr, h⟩ := h _ _ h₁; exact ⟨_, lift hr, h⟩
   | halt => trivial
-  | violated h₁ =>
-    rcases h₁.call_cases with ⟨_, _, e⟩ | ⟨a, o', ha, hb, e⟩
-    · cases e
-    · have := h a ha o' hb; cases o' <;> cases e; exact this
-
-/-- A last transfer. Without callbacks it leaves the storage; with them the callee
-leaves any storage in which `J` holds. -/
-theorem cbTransfer {r a : Val C Γ .uint} {R : Storage C → Prop} (quiet : J.pay = false → R σ.storage)
-    (exit : J.pay = true → ∀ τ : State C [], τ.storage = σ.storage → ¬ J.holds τ → V)
-    (resume : J.pay = true → ∀ τ υ : State C [], τ.storage = σ.storage → J.holds τ → J.holds υ → R υ.storage) :
-    AfterCb J V σ (.cons (.transfer r a) .nil) fun u => R u.storage := by
-  have paid : ∀ {o}, TRun.transfer r a σ = .ok o → o.st.storage = σ.storage := by
-    intro o hr; obtain ⟨x, _, hr⟩ := tbind_ok_inv hr; obtain ⟨y, _, hr⟩ := tbind_ok_inv hr
-    split at hr <;> cases hr; rfl
-  intro o he
+  | violated h₁ => obtain ⟨_, hr, h⟩ := h _ _ h₁; exact ⟨_, lift hr, h⟩
+/-- A last call whose body pays last. -/
+theorem TailPays.call {ps rs Γf : Ctx} {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Δ}
+    {body : Prog C (rs ++ ps) Γf} (h : TailPays J body) : TailPays J (.cons (.call f args ret body) .nil) := by
+  refine .last fun σ o he => ?_
+  rcases he.call_cases with ⟨_, _, rfl⟩ | ⟨a, o', ha, hb, rfl⟩
+  · trivial
+  have run : ∀ {o}, Prog.run (ret.enterT (σ.withEnv a)).st body = .ok o →
+      Stmt.run σ (.call f args ret body) = .ok (TRun.callLeave ret body.ext σ (ret.enterT (σ.withEnv a)) o) := by
+    intro o hr; change TRun.call args ret body.ext body.runR σ = _
+    rw [TRun.call_eq, ha]; change TRun.callFrom ret body.ext body.runR σ _ = _
+    rw [TRun.callFrom_eq, show body.runR _ = .ok o from hr]; rfl
+  have := h _ _ hb
+  cases o' with
+  | halt => trivial
+  | _ => obtain ⟨_, hr, h⟩ := this; exact ⟨_, run hr, h⟩
+/-- The payment itself. -/
+theorem TailPays.transfer {r a : Val C Γ .uint} : TailPays J (.cons (.transfer r a) .nil) := by
+  refine .last fun σ o he => ?_
   cases he with
-  | cons h₁ h₂ =>
-    cases h₂
-    generalize ho : COut.ok _ = o at h₁
-    cases h₁ with
-    | det hf => cases hr : TRun.transfer r a σ with
-      | error => rw [show Stmt.run σ (.transfer r a) = _ from hr] at ho; cases ho
-      | ok x =>
-        rw [show Stmt.run σ (.transfer r a) = _ from hr] at ho; cases ho
-        exact (congrArg R (paid hr)).mpr (quiet hf)
-    | transferHalt => cases ho
-    | transferViolated => cases ho
-    | transferResume hp hr hj hk => cases ho; exact resume hp _ _ (paid hr) hj hk
-  | halt => trivial
-  | violated h₁ =>
-    generalize ho : COut.violated = o at h₁
-    cases h₁ with
-    | det hf => cases hr : Stmt.run σ (.transfer r a) <;> rw [hr] at ho <;> cases ho
-    | transferHalt => cases ho
-    | transferViolated hp hr hj => exact exit hp _ (paid hr) hj
-    | transferResume => cases ho
-end Callbacks
+  | det => cases hr : Stmt.run σ (.transfer r a) with
+    | error => trivial
+    | ok => exact ⟨_, rfl, .inl rfl⟩
+  | transferHalt => trivial
+  | transferViolated _ hr hj => exact ⟨_, hr, hj⟩
+  | transferResume hp hr hj hk => exact ⟨_, hr, .inr ⟨hp, hj, hk⟩⟩
+end TailPays
 
 /-! ## `release` -/
-
 /-- The two writes of `release`: `p` is added to `_totalReleased` with a check, then to
 `_released[k]` unchecked. `guard` is what the checked subtraction in `_pendingPayment` left. -/
 structure Booked (s : Storage PaymentSplitter) (k p : Word) (s' : Storage PaymentSplitter) : Prop where
@@ -301,43 +269,36 @@ structure Booked (s : Storage PaymentSplitter) (k p : Word) (s' : Storage Paymen
     s.save totalReleased (.prim v) = some t ∧
     compoundT .addW .uint (readWord t (released.cell k)) p.val = some w ∧
     t.save (released.cell k) (.prim w) = some s'
-
 /-- The program of `release(account)`, called from its specification's context. -/
 abbrev release := sumCall[PaymentSplitter]{ release }
 /-- The account `release` is called with. -/
 abbrev account (σ : State PaymentSplitter [.oldNet, .old, .val .uint]) : Word := σ.env.2.2.1
-
-theorem release_runs {J : StateInv PaymentSplitter} {V : Prop} {R : Storage PaymentSplitter → Prop}
-    (σ : State PaymentSplitter [.oldNet, .old, .val .uint])
-    (quiet : J.pay = false → ∀ p s, Booked σ.storage (account σ) p s → R s)
-    (exit : J.pay = true → ∀ p (τ : State PaymentSplitter []), Booked σ.storage (account σ) p τ.storage →
-      ¬ J.holds τ → V)
-    (resume : J.pay = true → ∀ p (τ υ : State PaymentSplitter []), Booked σ.storage (account σ) p τ.storage →
-      J.holds τ → J.holds υ → R υ.storage) :
-    AfterCb J V σ release fun u => R u.storage := by
-  apply cbCall; intro a ha; cases ha
-  apply cbStep rfl; simp only [Stmt.runC]; apply guarded; intro _
-  apply cbStep rfl; simp only [Stmt.runC]; apply decl; intro _
+variable {σ : State PaymentSplitter [.oldNet, .old, .val .uint]} {o : Out PaymentSplitter σ.H [.oldNet, .old, .val .uint]}
+/-- **The run of `release`**: a committed run did the two writes and nothing else to the storage. -/
+theorem release_booked (hr : Prog.run σ release = .ok o) :
+    ∃ p, Booked σ.storage (account σ) p o.st.storage := by
+  refine (show After σ release.runC fun t => ∃ p, Booked σ.storage (account σ) p t.storage from ?_) o
+    (by unfold Prog.run at hr; rw [Prog.runR_eq] at hr; exact hr)
+  simp only [Prog.runC, Stmt.runC]
+  apply seq; refine weaken (Q := fun t => ∃ p, Booked σ.storage (account σ) p t.storage) ?_
+    fun _ h => MappingSum.done h
+  apply called; intro a ha; cases ha
+  apply seq; apply guarded; intro _; apply seq; apply decl; intro _
   generalize hu : State.push _ _ = u
   have hs : u.storage = σ.storage := by rw [← hu]; rfl
   have hk : TEnv.get (.there .here) u.env = account σ := by rw [← hu]; rfl
   clear hu
-  apply cbStep rfl
-  refine After.mono (Q := fun t => t.storage = σ.storage ∧ TEnv.get (.there .here) t.env = account σ ∧
+  apply seq; refine weaken (Q := fun t => t.storage = σ.storage ∧ TEnv.get (.there .here) t.env = account σ ∧
     ∃ q : Word, q.val = readWord σ.storage (released.cell (account σ)) + (TEnv.get .here t.env : Word).val) ?_ ?_
-  · simp only [Prog.runC, Stmt.runC]
-    apply called; intro a ha; cases ha
-    apply seq; apply decl; intro _
-    apply seq; apply called; intro a ha; cases ha
+  · apply called; intro a ha; cases ha
+    apply seq; apply decl; intro _; apply seq; apply called; intro a ha; cases ha
     apply seq; apply assignLocal; intro x _; apply MappingSum.done; intro _
     generalize hw : State.withEnv _ _ = w
     have hs' : w.storage = σ.storage := by rw [← hw]; exact hs
     have hk' : TEnv.get (.there (.there .here)) w.env = account σ := by rw [← hw]; exact hk
     clear hw
-    apply seq; apply decl; intro y
-    apply seq; apply declValue; intro b hb; cases hb
-    apply seq; apply decl; intro z
-    apply seq; apply decl; intro _
+    apply seq; apply decl; intro y; apply seq; apply decl; intro b
+    apply seq; apply decl; intro z; apply seq; apply decl; intro _
     apply seq; apply called; intro a ha; cases ha
     apply seq; apply assignLocal; intro r hr; apply MappingSum.done; intro _
     have hr := read_ok (r := released.cell (account σ)) (by rw [← hk']; rfl) hr
@@ -352,70 +313,65 @@ theorem release_runs {J : StateInv PaymentSplitter} {V : Prop} {R : Storage Paym
     have hq : compoundT .sub .uint q.val r.val = some p := by rw [← hr₁]; exact hq
     have hq := Accounting.checked (x := q.val - r.val) hq
     have hr : r.val = readWord σ.storage (released.cell (account σ)) := by rw [← hs']; exact hr
-    refine ⟨hs₁, hk, q, ?_⟩
-    change q.val = _ + p.val
-    omega
+    refine ⟨hs₁, hk, q, ?_⟩; change q.val = _ + p.val; omega
   · rintro t ⟨ht, hk, q, hq⟩
     generalize hp : (TEnv.get .here t.env : Word) = p at hq
-    apply cbStep rfl; simp only [Stmt.runC]; apply guarded; intro _
-    apply cbStep rfl; simp only [Stmt.runC]; apply rootOp; intro v t₁ hv h₁
-    apply cbStep rfl; simp only [Stmt.runC]
-    refine wrapping (op := .addW) (p := released.cell (account σ)) (by rw [← hk]; rfl) (Or.inl rfl) ?_
+    apply seq; apply guarded; intro _; apply seq; apply rootOp; intro v t₁ hv h₁
+    apply seq; refine wrapping (op := .addW) (p := released.cell (account σ)) (by rw [← hk]; rfl) (Or.inl rfl) ?_
     intro w t₂ hw h₂
     have hb : Booked σ.storage (account σ) p t₂ :=
       ⟨hq ▸ (word_bounds q).2, v, w, t₁, by rw [← ht, ← hp]; exact hv, by rw [← ht]; exact h₁,
         by rw [← hp]; exact hw, h₂⟩
-    exact cbTransfer (fun h => quiet h p _ hb) (fun h τ e => exit h p τ (e ▸ hb))
-      (fun h τ υ e => resume h p τ υ (e ▸ hb))
-
-variable {σ : State PaymentSplitter [.oldNet, .old, .val .uint]} {o : Out PaymentSplitter σ.H [.oldNet, .old, .val .uint]}
-
-theorem release_booked (hr : Prog.run σ release = .ok o) : ∃ p, Booked σ.storage (account σ) p o.st.storage :=
-  release_runs (J := ⟨fun _ => True, false⟩) (V := True) (R := fun s => ∃ p, Booked σ.storage (account σ) p s) σ
-    (fun _ p _ h => ⟨p, h⟩) nofun nofun (.ok o) (by
-      have h : ExecP ⟨fun _ => True, false⟩ σ release (.ofRes (Prog.run σ release)) := .of_run rfl
-      rw [hr] at h; exact h)
-
+    apply seq; apply transferred; intro t₃ h₃; apply MappingSum.done; intro _
+    exact ⟨p, h₃ ▸ hb⟩
+/-- The unchecked write is exact where the entry has room. -/
+theorem Booked.exact {s s' : Storage PaymentSplitter} {k p : Word} (h : Booked s k p s')
+    (room : readWord s (released.cell k) + p.val < Semantics.uintBound) :
+    ∃ v w t, v.val = readWord s totalReleased + p.val ∧ s.save totalReleased (.prim v) = some t ∧
+      w.val = readWord t (released.cell k) + p.val ∧ t.save (released.cell k) (.prim w) = some s' := by
+  obtain ⟨-, v, w, t, hv, hs, hw, hu⟩ := h
+  have hf := read_off (q := released.cell k) (show "_totalReleased" ≠ "_released" by decide) hs
+  exact ⟨v, w, t, Accounting.checked (x := readWord s totalReleased + p.val) hv, hs,
+    addW_exact hw (bounds _ _).1 (hf ▸ room), hu⟩
 /-- Both writes keep both equalities. -/
 theorem Booked.balanced {s s' : Storage PaymentSplitter} {k p : Word} (h : Booked s k p s') (hi : Balanced s) :
     Balanced s' := by
-  obtain ⟨-, v, w, t, hv, hs, hw, hu⟩ := h
-  have hf := cell_frame (m := released) (k := k) (by exact (by decide : "_totalReleased" ≠ "_released")) hs
-  rw [hf] at hw
-  have hw := addW_exact hw (bounds _ _).1 (room_of_equals hi.2 hv k)
-  exact ⟨equals_frame (r := released.cell k) (by exact (by decide : "_released" ≠ "_shares"))
-      (by exact (by decide : "_released" ≠ "_totalShares")) hu
-      (equals_frame (by exact (by decide : "_totalReleased" ≠ "_shares"))
-        (by exact (by decide : "_totalReleased" ≠ "_totalShares")) hs hi.1),
-    equals_credit (by decide) hi.2 hv hs hw hu⟩
-
+  obtain ⟨_, _, _, hv, _⟩ := h.writes
+  obtain ⟨v, w, t, hv, hs, hw, hu⟩ := h.exact (room_of_equals hi.2 hv k)
+  exact ⟨(Moved.off (m := shares) (p := totalShares) (k := k) (r := released.cell k)
+      (show "_released" ≠ "_shares" by decide) (show "_released" ≠ "_totalShares" by decide) hu).keeps
+      ((Moved.off (k := k) (by decide) (by decide) hs).keeps hi.1),
+    (Moved.trans (k := k) (.supply (by decide) hv hs) (.entry rfl (by decide) hw hu) (Int.add_left_neg _)).keeps hi.2⟩
 /-- No entry of `_shares`, and no entry of `_released` but `k`'s, changed. -/
 def OnlyEntry (k : Word) (s s' : Storage PaymentSplitter) : Prop :=
   (∀ j, j ≠ k → readWord s' (released.cell j) = readWord s (released.cell j)) ∧
   ∀ j, readWord s' (shares.cell j) = readWord s (shares.cell j)
-
+/-- The two writes touch one entry of `_released` and none of `_shares`. -/
 theorem Booked.onlyEntry {s s' : Storage PaymentSplitter} {k p : Word} (h : Booked s k p s') : OnlyEntry k s s' := by
   obtain ⟨-, v, w, t, -, hs, -, hu⟩ := h
-  exact ⟨fun j hj => (cell_other hj hu).trans
-      (cell_frame (m := released) (by exact (by decide : "_totalReleased" ≠ "_released")) hs),
-    fun j => (cell_frame (m := shares) (r := released.cell k) (by exact (by decide : "_released" ≠ "_shares")) hu).trans
-      (cell_frame (m := shares) (by exact (by decide : "_totalReleased" ≠ "_shares")) hs)⟩
-
-/-- The integer effect of `release`, given that the credited entry has room. -/
-theorem Booked.exact {s s' : Storage PaymentSplitter} {k p : Word} (h : Booked s k p s')
+  constructor
+  · intro j hj
+    exact ((Moved.entry (p := totalReleased) (d := w.val - readWord t (released.cell k)) rfl (by decide)
+      (by omega) hu).others j hj).trans (read_off (show "_totalReleased" ≠ "_released" by decide) hs)
+  · intro j
+    exact (read_off (r := released.cell k) (q := shares.cell j) (show "_released" ≠ "_shares" by decide) hu).trans
+      (read_off (show "_totalReleased" ≠ "_shares" by decide) hs)
+/-- The two words after `release`, as integers. -/
+theorem Booked.words {s s' : Storage PaymentSplitter} {k p : Word} (h : Booked s k p s')
     (room : readWord s (released.cell k) + p.val < Semantics.uintBound) :
     readWord s' totalReleased = readWord s totalReleased + p.val ∧
     readWord s' (released.cell k) = readWord s (released.cell k) + p.val := by
-  obtain ⟨-, v, w, t, hv, hs, hw, hu⟩ := h
-  have hf := cell_frame (m := released) (k := k) (by exact (by decide : "_totalReleased" ≠ "_released")) hs
-  rw [hf] at hw
-  refine ⟨?_, (read_save hu).trans (addW_exact hw (bounds _ _).1 room)⟩
-  rw [total_frame (by decide) hu, read_save hs]
-  exact Accounting.checked (x := readWord s totalReleased + p.val) hv
-
+  obtain ⟨v, w, t, hv, hs, hw, hu⟩ := h.exact room
+  rw [read_save hu, hw, read_off (r := released.cell k) (q := totalReleased)
+    (show "_released" ≠ "_totalReleased" by decide) hu, read_save hs, hv,
+    read_off (q := released.cell k) (show "_totalReleased" ≠ "_released" by decide) hs]
+  exact ⟨rfl, rfl⟩
+/-- `release` keeps both equalities on every committed run. -/
 theorem release_keeps : Keeps Balanced release := fun _ _ hi hr =>
   let ⟨_, h⟩ := release_booked hr; h.balanced hi
-
+/-- **The unchecked credit does not wrap under the second equality**: the old entry is at
+most the old total (`MapSlot.le_sum`), and the checked addition to the total succeeded.
+`p` is the payment, by which the total grew. -/
 theorem release_credit (hi : equals released totalReleased σ.storage) (hr : Prog.run σ release = .ok o) :
     ∃ p : Word, readWord σ.storage (released.cell (account σ)) ≤ readWord σ.storage totalReleased ∧
       readWord σ.storage totalReleased + p.val < Semantics.uintBound ∧
@@ -423,30 +379,114 @@ theorem release_credit (hi : equals released totalReleased σ.storage) (hr : Pro
       readWord o.st.storage (released.cell (account σ)) = readWord σ.storage (released.cell (account σ)) + p.val := by
   obtain ⟨p, h⟩ := release_booked hr
   obtain ⟨v, w, t, hv, -⟩ := h.writes
-  have e := h.exact (room_of_equals hi hv _)
+  have e := h.words (room_of_equals hi hv _)
   exact ⟨p, hi ▸ released.le_sum σ.storage (account σ), e.1 ▸ (bounds _ _).2, e⟩
-
+/-- **The credit never wraps**, also where the second equality fails: `_pendingPayment`
+returned a checked difference `q - _released[account]`, so the old entry plus the payment
+is the word `q`. Hence no counterexample to `release_credit` without its hypothesis. -/
 theorem release_credit_always (hr : Prog.run σ release = .ok o) :
     ∃ p : Word, readWord o.st.storage totalReleased = readWord σ.storage totalReleased + p.val ∧
       readWord o.st.storage (released.cell (account σ)) = readWord σ.storage (released.cell (account σ)) + p.val :=
-  let ⟨p, h⟩ := release_booked hr; ⟨p, h.exact h.guard⟩
-
+  let ⟨p, h⟩ := release_booked hr; ⟨p, h.words h.guard⟩
+/-- A committed `release` changes no other entry of `_released` and none of `_shares`. -/
 theorem release_frame (hr : Prog.run σ release = .ok o) : OnlyEntry (account σ) σ.storage o.st.storage :=
   let ⟨_, h⟩ := release_booked hr; h.onlyEntry
-
+/-- `release` pays last, inside the call that `sumCall` places. -/
+theorem release_pays_last (J : StateInv PaymentSplitter) : TailPays J release :=
+  .call (.cons rfl (.cons rfl (.cons rfl (.cons rfl (.cons rfl (.cons rfl .transfer))))))
+/-- **Both equalities as the contract's callback invariant**: started with them, `release`
+never hands control to the recipient with one broken, and they hold when it commits,
+whatever storage satisfying them the callee left. -/
 theorem release_keeps_callbacks (hi : Balanced σ.storage) :
-    AfterCb ⟨fun τ => Balanced τ.storage, true⟩ False σ release fun u => Balanced u.storage :=
-  release_runs σ nofun (fun _ _ _ h hn => hn (h.balanced hi)) (fun _ _ _ _ _ _ h => h)
-
-/-- The callee premise -/
+    ¬ ExecP ⟨(Balanced ·.storage), true⟩ σ release .violated ∧
+    ∀ o, ExecP ⟨(Balanced ·.storage), true⟩ σ release (.ok o) → Balanced o.st.storage := by
+  constructor
+  · intro he; obtain ⟨_, hr, hn⟩ := release_pays_last _ _ _ he; exact hn (release_keeps _ _ hi hr)
+  · intro o he; obtain ⟨_, hr, h | h⟩ := release_pays_last _ _ _ he
+    · rw [h]; exact release_keeps _ _ hi hr
+    · exact h.2.2
+/-- The premise on the callee: between any two states in which `J` holds, no entry of
+`_released` or `_shares` differs. So a callback that `J` admits changes none. -/
 def CalleeFrames (J : StateInv PaymentSplitter) : Prop :=
   ∀ τ υ : State PaymentSplitter [], J.holds τ → J.holds υ → ∀ j,
     readWord υ.storage (released.cell j) = readWord τ.storage (released.cell j) ∧
     readWord υ.storage (shares.cell j) = readWord τ.storage (shares.cell j)
+/-- `release_frame` over the callback runs. `callee` is used once, from the storage control
+left with at the transfer to the one it came back with; without callbacks it is not needed. -/
+theorem release_frame_callbacks {J : StateInv PaymentSplitter} (callee : J.pay = true → CalleeFrames J)
+    (he : ExecP J σ release (.ok o)) : OnlyEntry (account σ) σ.storage o.st.storage := by
+  obtain ⟨_, hr, h | ⟨hp, hj, hk⟩⟩ := release_pays_last _ _ _ he
+  · rw [h]; exact release_frame hr
+  · have hc := callee hp _ _ hj hk; have hf := release_frame hr
+    exact ⟨fun j hj => (hc j).1.trans (hf.1 j hj), fun j => (hc j).2.trans (hf.2 j)⟩
 
-theorem release_frame_callbacks {J : StateInv PaymentSplitter} (callee : J.pay = true → CalleeFrames J) :
-    AfterCb J True σ release fun u => OnlyEntry (account σ) σ.storage u.storage :=
-  release_runs σ (fun _ _ _ h => h.onlyEntry) (fun _ _ _ _ _ => trivial) fun hp _ τ υ h hτ hυ =>
-    ⟨fun j hj => (callee hp τ υ hτ hυ j).1.trans (h.onlyEntry.1 j hj),
-      fun j => (callee hp τ υ hτ hυ j).2.trans (h.onlyEntry.2 j)⟩
+/-! ## Control: a store that violates the second equality -/
+/-- One share, held by account 7, to which `2^256 - 2` is recorded as released, with a zero
+`_totalReleased`. -/
+def broken : Storage PaymentSplitter :=
+  ((((Storage.init _).save totalShares (.prim ⟨1, by decide⟩)).bind
+    (·.save (shares.cell ⟨7, by decide⟩) (.prim ⟨1, by decide⟩))).bind
+    (·.save (released.cell ⟨7, by decide⟩) (.prim ⟨2^256 - 2, by decide +kernel⟩))).getD (Storage.init _)
+/-- `release(7)` on `broken`, with a balance of `2^256 - 1`. -/
+def brokenState : State PaymentSplitter [.oldNet, .old, .val .uint] :=
+  { (State.ofStorage broken).withEnv (Δ := [.oldNet, .old, .val .uint]) ([], broken, ⟨7, by decide⟩, ()) with
+    selfBalance := ⟨2^256 - 1, by decide +kernel⟩ }
+/-- `broken` violates the second equality. -/
+theorem broken_unbalanced : ¬ equals released totalReleased broken := by
+  intro h; have := released.le_sum broken ⟨7, by decide⟩
+  have e : readWord broken (released.cell ⟨7, by decide⟩) = 2^256 - 2 := by decide +kernel
+  have z : readWord broken totalReleased = 0 := by decide +kernel
+  unfold equals at h; omega
+/-- `release` commits there and credits up to the largest word, without wrapping. -/
+theorem broken_release : ∃ o, Prog.run brokenState release = .ok o ∧
+    readWord o.st.storage (released.cell ⟨7, by decide⟩) = 2^256 - 1 := by
+  have h : (match Prog.run brokenState release with
+    | .ok o => decide (readWord o.st.storage (released.cell ⟨7, by decide⟩) = 2^256 - 1)
+    | .error _ => false) = true := by decide +kernel
+  split at h
+  · rename_i o ho; exact ⟨o, ho, of_decide_eq_true h⟩
+  · cases h
+
+/-! ## The constructor's loop -/
+open Lean Elab Term Meta in
+/-- The declared constructor's body, compiled with its two memory arrays as locals. The call
+`constructor(payees, shares_)` does not elaborate, nor does its specification. -/
+local elab "ctorBody[" c:term "]" : term =>
+  elabAgainst c fun q => `(show Except String Lean.Expr from do
+    let some d := Contract.ctor $c | throw "no constructor"
+    let Γ ← d.paramCtx
+    let act : ElabM (SProg $c) := do elabStmtsP $c (← lowerLoops (some []) d.body)
+    let P ← act.runFrom' { funs := Contract.funs $c } (Γ, RawStmt.maxIdxs d.body + 1)
+    let b ← SProg.chain (ECtx.toNCtx Γ).names (ECtx.toNCtx Γ).ctx P
+    pure (Prog.quoteShared $q b.2).1)
+/-- The constructor's body keeps both equalities on every committed run: its loop runs only
+`_addPayee`, on elements of the memory arrays, and steps the counter. -/
+theorem constructor_keeps : Keeps Balanced ctorBody[PaymentSplitter] := by
+  apply keeps; intro σ hi; simp only [Prog.runC, Stmt.runC]
+  apply seq; apply guarded; intro _; apply seq; apply guarded; intro _; apply seq; apply decl; intro _
+  apply seq; refine weaken (Q := fun t => Balanced t.storage) ?_ fun _ h => MappingSum.done h
+  refine looped ?_ ?_; · exact hi
+  intro t ht; apply seq; apply decl; intro _; apply seq; refine invoke (I := Balanced) ht ?_ ?_
+  · intro s h; addPayeeBody h
+  · intro s h; apply seq; apply counted; intro _; exact MappingSum.done h
+/-- After a committed run of the body from the initial storage, both equalities hold. -/
+theorem constructor_initial {σ o} (h0 : σ.storage = Storage.init PaymentSplitter)
+    (hr : Prog.run σ ctorBody[PaymentSplitter] = .ok o) : Balanced o.st.storage :=
+  constructor_keeps σ o (h0 ▸ initial) hr
+
+/-! `initial` is used by `constructor_initial`, `release_keeps` and `release_frame` by their callback forms. -/
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.addPayee' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms addPayee
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.release_credit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms release_credit
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.release_credit_always' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms release_credit_always
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.release_keeps_callbacks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms release_keeps_callbacks
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.release_frame_callbacks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms release_frame_callbacks
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.broken_release' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms broken_release
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.constructor_initial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms constructor_initial
 end Solidity.Examples.SumInvariants.PaymentSplitter
