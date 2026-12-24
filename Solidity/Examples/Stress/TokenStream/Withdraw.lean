@@ -1,0 +1,34 @@
+import Solidity.Examples.Stress.TokenStream.Leaf
+import Solidity.Examples.Stress.TokenStream.Contract
+
+/-!
+# Token stream: `withdraw`
+-/
+
+namespace Solidity.Examples.Stress.TokenStream.Withdraw
+local instance : InContract := ⟨Tried.TokenStream⟩
+open scoped Scoped
+set_option Elab.async false
+
+/-- `withdraw(id, a)` from a stream that does not exist reverts. -/
+theorem withdraw_unknown :
+    ⊢ dl!{ _streams[id].sender == 0 → [ withdraw(id, a); ] false } := by sol_prove
+
+/-- `withdraw(id, a)` by any account but the recipient reverts. -/
+theorem withdraw_only_recipient :
+    ⊢ dl!{ msg.sender != _streams[id].recipient → [ withdraw(id, a); ] false } := by sol_prove
+
+/-- `withdraw(id, a)` from a canceled stream reverts. -/
+theorem withdraw_canceled :
+    ⊢ dl!{ _streams[id].canceled == true → [ withdraw(id, a); ] false } := by sol_prove
+
+/-- `withdraw(id, a)` between start and stop adds `a` to the withdrawn amount, which stays within the
+streamed amount; `a` is not 0, and the deposit is kept. -/
+stream_theorem withdraw_effect :
+    ⊢ dl!{ ¬ block.timestamp <= _streams[id].startTime ∧ ¬ block.timestamp >= _streams[id].stopTime ∧
+        w == _streams[id].withdrawn ∧ d == _streams[id].deposit →
+      [ withdraw(id, a); ] (_streams[id].withdrawn == w + a ∧ a != 0 ∧ _streams[id].deposit == d ∧
+        _streams[id].withdrawn <=
+          (block.timestamp - _streams[id].startTime) * _streams[id].ratePerSecond) }
+
+end Solidity.Examples.Stress.TokenStream.Withdraw
