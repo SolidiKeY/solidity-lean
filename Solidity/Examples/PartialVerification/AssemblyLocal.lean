@@ -22,15 +22,17 @@ The block is read as a hole whose footprint is `x` alone, so it may leave any
 value in `x`, or halt. Every outcome of that abstraction that returns has
 `total` grown by at most 100 and the balances unchanged (`body_bounded`), and
 `Solidity.Goals.partialVerificationSound` carries this to the body run with any
-filler that stays within its holes' footprints (`filled_bounded`). `writeLit 42`,
-which reads `x := 42`, is one: the filled body adds exactly 42 (`filled_42`).
-Controls: without the `require`, an outcome grows `total` by 101; a filler that
-writes storage does not conform to the footprint, and with it the bound fails.
+conforming filler, one that stays within the footprint of every hole it could
+be put in (`filled_bounded`). `writeLit 42`, which reads `x := 42`, is one: the
+filled body adds exactly 42 (`filled_42`). Controls: without the `require`, an
+outcome grows `total` by 101 (`unchecked_outcome`); a filler that writes storage
+does not stay within the footprint (`writeTotal_outside`), and with it the
+bound fails (`writeTotal_unbounded`).
 
 No import mode prints such a body yet, so `body` is written by hand, over the
-contract `Pot`, which declares `total` only; its supported statements are compared with the elaborated Solidity (`supported_eq`).
-What a real `assembly` block does is not modelled: that it conforms is the
-hypothesis of the transfer.
+contract `Pot`, which declares `total` only; its supported statements are
+compared with the elaborated Solidity (`supported_eq`). What a real `assembly`
+block does is not modelled: that it conforms is the hypothesis of the transfer.
 -/
 
 namespace Solidity.Examples.PartialVerification.AssemblyLocal
@@ -134,9 +136,9 @@ theorem body_bounded (σ : State Pot []) (r : TRes (Out Pot σ.H [.val .uint]))
 
 /-! ## Transfer to the filled body -/
 
-/-- **The filled body**, for every conforming filler: what the block really
-does within its footprint, the bound of `body_bounded` holds, by
-`Solidity.Goals.partialVerificationSound`. -/
+/-- **The filled body**, for every conforming filler (`Filler.Conforms`: within
+the footprint at every hole and state, not only at `asm`): the bound of
+`body_bounded` holds, by `Solidity.Goals.partialVerificationSound`. -/
 theorem filled_bounded (f : Filler Pot) (hf : f.Conforms) (σ : State Pot []) :
     Bounded σ (body.fill f σ) :=
   partialVerificationSound_proof.2.1 Pot f hf _ _ body σ (Bounded σ) (body_bounded σ)
@@ -154,7 +156,8 @@ def writeLit {C : Contract} (n : Word) : Filler C := fun _ fp σ =>
 theorem leaves_setLocal {C : Contract} {Γ : Ctx} {t : LTy} {fp : Footprint Γ} {i : Idx Γ t}
     (hi : ⟨t, i⟩ ∈ fp.locals) (σ : State C Γ) (v : t.TDenote C σ.H) :
     fp.Leaves σ ⟨σ.setLocal i v, List.prefix_refl _⟩ := by
-  refine ⟨rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, HEq.rfl⟩, fun u j hj => ?_⟩
+  refine ⟨rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, HEq.rfl⟩,
+    fun u j hj => ?_⟩
   refine (TEnv.get_set_ne i j v σ.env fun e => hj ?_).trans (LTy.TDenote.wk_self _ u _).symm
   have ht := i.getElem?_toNat
   rw [e, j.getElem?_toNat] at ht
@@ -209,7 +212,8 @@ theorem filled_writeLit (n : Word) (hn : n.val ≤ limit) (σ : State Pot [])
       readWord o.st.storage total = readWord σ.storage total + n.val ∧
       o.st.net = σ.net ∧ o.st.selfBalance = σ.selfBalance := by
   obtain ⟨t, ha, ht⟩ := addX_run (σ.push (t := .val .uint) n) hw
-  refine ⟨⟨(σ.push (t := .val .uint) n).withStorage t, List.prefix_refl _⟩, ?_, ht, rfl, rfl⟩
+  refine ⟨⟨(σ.push (t := .val .uint) n).withStorage t, List.prefix_refl _⟩, ?_, ht,
+    rfl, rfl⟩
   have hq : TRun.require (C := Pot) (.binop (p := .uint) .le rfl rfl (.simple (.local .here))
       (.simple (.lit limit (by decide)))) (σ.push (t := .val .uint) n) =
       .ok ⟨σ.push (t := .val .uint) n, List.prefix_refl _⟩ := by
@@ -249,10 +253,10 @@ example (σ : State Pot []) : Bounded σ (body.fill (writeLit n42) σ) :=
 then takes `total` from 0 to 101. -/
 theorem unchecked_outcome : ∃ o : Out Pot (State.init Pot).H [.val .uint],
     unchecked.Runs havoc (State.init Pot) (.ok o) ∧
-      readWord o.st.storage total > readWord (State.init Pot).storage total + limit := by
+      readWord (State.init Pot).storage total = 0 ∧ readWord o.st.storage total = 101 := by
   have h : (match unchecked.fill (writeLit ⟨101, by decide⟩) (State.init Pot) with
-    | .ok o => decide (readWord o.st.storage total >
-        readWord (State.init Pot).storage total + limit)
+    | .ok o => decide (readWord (State.init Pot).storage total = 0 ∧
+        readWord o.st.storage total = 101)
     | .error _ => false) = true := by decide +kernel
   have hf := (unchecked.fill_runs (writeLit ⟨101, by decide⟩) (State.init Pot)).overapprox
     (Filler.conforms_graph (writeLit_conforms _))
@@ -263,8 +267,8 @@ theorem unchecked_outcome : ∃ o : Out Pot (State.init Pot).H [.val .uint],
 /-- `body_bounded` is false of the body without the `require`. -/
 theorem unchecked_unbounded : ¬ ∀ (σ : State Pot []) (r : TRes (Out Pot σ.H [.val .uint])),
     unchecked.Runs havoc σ r → Bounded σ r := fun h => by
-  obtain ⟨o, hr, hgt⟩ := unchecked_outcome
-  have := (h _ _ hr o rfl).2.1; omega
+  obtain ⟨o, hr, h0, h1⟩ := unchecked_outcome
+  have := (h _ _ hr o rfl).2.1; unfold limit at this; omega
 
 /-! ## Control: a storage write is outside the footprint -/
 
@@ -290,17 +294,23 @@ theorem writeTotal_not_conforms : ¬ Filler.Conforms (writeTotal n1000) := fun h
   writeTotal_outside n1000 ((State.init Pot).push (t := .val .uint) (PrimTy.dflt .uint))
     (by decide +kernel) (h _ _ _)
 
-/-- `filled_bounded` needs its hypothesis: filled with that write, the body
-returns from the initial state with `total` past the limit. -/
-theorem writeTotal_unbounded :
-    ¬ Bounded (State.init Pot) (body.fill (writeTotal n1000) (State.init Pot)) := fun hb => by
+/-- Filled with that write, the body returns from the initial state with
+`total` taken from 0 to 1000. -/
+theorem writeTotal_filled : ∃ o, body.fill (writeTotal n1000) (State.init Pot) = .ok o ∧
+    readWord (State.init Pot).storage total = 0 ∧ readWord o.st.storage total = 1000 := by
   have h : (match body.fill (writeTotal n1000) (State.init Pot) with
-    | .ok o => decide (readWord o.st.storage total >
-        readWord (State.init Pot).storage total + limit)
+    | .ok o => decide (readWord (State.init Pot).storage total = 0 ∧
+        readWord o.st.storage total = 1000)
     | .error _ => false) = true := by decide +kernel
   split at h
-  · rename_i o e; have := (hb o e).2.1; have := of_decide_eq_true h; omega
+  · rename_i o e; exact ⟨o, e, of_decide_eq_true h⟩
   · cases h
+
+/-- So `filled_bounded` is false without its hypothesis. -/
+theorem writeTotal_unbounded :
+    ¬ Bounded (State.init Pot) (body.fill (writeTotal n1000) (State.init Pot)) := fun hb => by
+  obtain ⟨o, hr, h0, h1⟩ := writeTotal_filled
+  have := (hb o hr).2.1; unfold limit at this; omega
 
 /-- info: 'Solidity.Examples.PartialVerification.AssemblyLocal.body_bounded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms body_bounded
@@ -320,5 +330,11 @@ theorem writeTotal_unbounded :
 #guard_msgs (whitespace := lax) in #print axioms writeTotal_not_conforms
 /-- info: 'Solidity.Examples.PartialVerification.AssemblyLocal.writeTotal_unbounded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms writeTotal_unbounded
+/-- info: 'Solidity.Examples.PartialVerification.AssemblyLocal.filled_writeLit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms filled_writeLit
+/-- info: 'Solidity.Examples.PartialVerification.AssemblyLocal.writeTotal_outside' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms writeTotal_outside
+/-- info: 'Solidity.Examples.PartialVerification.AssemblyLocal.writeTotal_filled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms writeTotal_filled
 
 end Solidity.Examples.PartialVerification.AssemblyLocal
