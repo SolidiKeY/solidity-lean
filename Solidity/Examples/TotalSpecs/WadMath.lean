@@ -1,4 +1,3 @@
-import Solidity.Examples.Benchmark.Algorithms.LeafKit
 import Solidity.Examples.Benchmark.FixedPoint.WadMath
 import Solidity.Examples.TotalSpecs.Support
 
@@ -59,12 +58,13 @@ theorem le_div {m x y : Int} (hm : 0 ≤ m) (hy : 0 < y) : x ≤ m.tdiv y ↔ x 
 /-- A `uint256` value. -/
 abbrev Word := Solidity.PrimTy.uint.Denote
 
-theorem Word.bounds (v : Word) : 0 ≤ v.val ∧ v.val < 115792089237316195423570985008687907853269984665640564039457584007913129639936 :=
-  of_decide_eq_true v.2
+theorem Word.bounds (v : Word) : 0 ≤ v.val ∧
+  v.val < 115792089237316195423570985008687907853269984665640564039457584007913129639936 :=
+  CloseS.uintRange v
 
-theorem Word.of {n : Int} (h : 0 ≤ n ∧ n < 115792089237316195423570985008687907853269984665640564039457584007913129639936) : ∃ v : Word, v.val = n :=
-  have ⟨v, _, hv⟩ := Benchmark.Algorithms.uint_witness n h.1 h.2
-  ⟨v, hv⟩
+theorem Word.of {n : Int} (h : 0 ≤ n ∧
+  n < 115792089237316195423570985008687907853269984665640564039457584007913129639936) : ∃ v : Word, v.val = n :=
+  ⟨CloseS.uintOf n, CloseS.uintOf_val h⟩
 
 /-- An operation on a checked result returns where the result is in range. -/
 theorem checked_bind {α : Type} {n : Int} {f : Word → Option α} {b : α} :
@@ -125,14 +125,16 @@ macro "read_values" : tactic => `(tactic|
    simp only [Option.some.injEq, gt_true, le_true, lt_true]))
 
 /-- A quotient by a nonnegative divisor fits where its dividend does. -/
-theorem tdiv_fits {n d : Int} (hd : 0 ≤ d) (h : 0 ≤ n ∧ n < 115792089237316195423570985008687907853269984665640564039457584007913129639936) :
+theorem tdiv_fits {n d : Int} (hd : 0 ≤ d) (h : 0 ≤ n ∧
+  n < 115792089237316195423570985008687907853269984665640564039457584007913129639936) :
     0 ≤ n.tdiv d ∧ n.tdiv d < 115792089237316195423570985008687907853269984665640564039457584007913129639936 := by
   rw [Int.tdiv_eq_ediv_of_nonneg h.1]
   exact ⟨Int.ediv_nonneg h.1 hd, Int.lt_of_le_of_lt (Int.ediv_le_self _ h.1) h.2⟩
 
 /-- `y = 0 ∨ x <= max / y` holds exactly where `x * y` does not overflow. -/
 theorem prod_fits (x y : Word) :
-    (¬y.val = 0 → y.val ≠ 0 ∧ ∃ v : Word, v.val = Int.tdiv 115792089237316195423570985008687907853269984665640564039457584007913129639935 y.val ∧ x.val ≤ v.val) ↔
+    (¬y.val = 0 → y.val ≠ 0 ∧
+      ∃ v : Word, v.val = Int.tdiv 115792089237316195423570985008687907853269984665640564039457584007913129639935 y.val ∧ x.val ≤ v.val) ↔
       x.val * y.val < 115792089237316195423570985008687907853269984665640564039457584007913129639936 := by
   have hy := y.bounds
   by_cases h : y.val = 0
@@ -164,10 +166,13 @@ theorem down_returns {n : Int} {d : Word} (hn : 0 ≤ n) :
 
 /-- The rounded-up quotient returns exactly where its sum fits. -/
 theorem up_returns {n : Int} {d : Word} (hn : 0 ≤ n) :
-    (0 < d.val ∧ n < 115792089237316195423570985008687907853269984665640564039457584007913129639936 ∧ ∃ v : Word, v.val = n ∧ ∃ e : Word, e.val = d.val - 1 ∧
-        ∃ m : Word, m.val = 115792089237316195423570985008687907853269984665640564039457584007913129639935 - e.val ∧ v.val ≤ m.val) ↔
+    (0 < d.val ∧ n < 115792089237316195423570985008687907853269984665640564039457584007913129639936 ∧
+      ∃ v : Word, v.val = n ∧ ∃ e : Word, e.val = d.val - 1 ∧
+        ∃ m : Word, m.val = 115792089237316195423570985008687907853269984665640564039457584007913129639935 - e.val ∧
+          v.val ≤ m.val) ↔
       ∃ v : Word, v.val = n ∧ ∃ e : Word, e.val = d.val - 1 ∧ ∃ s : Word, s.val = v.val + e.val ∧
-        d.val ≠ 0 ∧ ∃ q : Word, q.val = s.val.tdiv d.val ∧ q.val ≤ 115792089237316195423570985008687907853269984665640564039457584007913129639935 := by
+        d.val ≠ 0 ∧ ∃ q : Word, q.val = s.val.tdiv d.val ∧
+          q.val ≤ 115792089237316195423570985008687907853269984665640564039457584007913129639935 := by
   have hd := d.bounds
   constructor
   · rintro ⟨h0, h1, v, hv, e, he, m, hm, hle⟩
@@ -295,7 +300,8 @@ otherwise. -/
 theorem mulDivUp_total {Γ Γ' : Ctx} (ret : CallRet Γ [.val .uint] Γ') :
     TotalSpec ret (call_part% 2 upCall)
       cdlIn![uint x, uint y, uint d]{
-        d > 0 ∧ (y = 0 ∨ x <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 / y) ∧ x * y <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - (d - 1) }
+        d > 0 ∧ (y = 0 ∨ x <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 / y) ∧
+          x * y <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - (d - 1) }
       cdlIn![uint x, uint y, uint d, old, oldNet, uint r]{
         (r = 0 → x * y = 0) ∧ (r > 0 → (r - 1) * d < x * y ∧ x * y - (r - 1) * d <= d) }
       cdlIn![uint x, uint y, uint d, old, oldNet, uint r]{ true } := by
@@ -313,7 +319,7 @@ at the diamond (`total_contract`), elsewhere it reverts because the callee does.
 
 /-- A body that is one call reverts where its callee's `requires` fails at
 the arguments. -/
-theorem revert_of_call {C : Contract} {Γ rs Γ' ps qs Γf ss : Ctx} {f : Name} {ret : CallRet Γ rs Γ'}
+theorem revert_of_call {C : Contract} {Γ rs Γ' ps qs ss Γf Γf' : Ctx} {f : Name} {ret : CallRet Γ rs Γ'}
     {args : Args C (rs ++ ps) qs} {ret' : CallRet (rs ++ ps) ss Γf} {body : Prog C (ss ++ qs) Γf'}
     {req : Fml C ps} {req' : Fml C qs} (hc : RevertSpec ret' body req')
     (ha : ∀ σ : State C ps, ¬ holds σ req → ∃ a, args.evalT (ret.enterT σ).st = .ok a ∧
@@ -451,7 +457,8 @@ theorem mulDivUp_needs_sum :
   refine TotalSpec.not_of_reverts σ ?_ ((mulDivUp_total _).revert σ ?_)
   · read_values
     rw [prod_fits]
-    exact (by decide : (0 : Int) < 2 ∧ (115792089237316195423570985008687907853269984665640564039457584007913129639935 : Int) * 1 < 115792089237316195423570985008687907853269984665640564039457584007913129639936)
+    exact (by decide : (0 : Int) < 2 ∧
+      (115792089237316195423570985008687907853269984665640564039457584007913129639935 : Int) * 1 < 115792089237316195423570985008687907853269984665640564039457584007913129639936)
   · read_values
     rintro - - ⟨v, hv, e, he, m, hm, hle⟩
     have hv : v.val = 115792089237316195423570985008687907853269984665640564039457584007913129639935 * 1 := hv
