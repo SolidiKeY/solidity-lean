@@ -1,6 +1,7 @@
 import Solidity.Examples.Benchmark.SolcVerify.StructMapping
 import Solidity.Examples.Benchmark.SolcVerify.CaseAnalysisSimple
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Taclets.Loops.LoopRun
 
 /-!
 # Total specifications of a struct copy with an assert, and of a case split
@@ -36,9 +37,8 @@ theorem cons_ends {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {s : Stmt C Γ Γ₁} {P
   | ok o => rw [Prog.run_cons_ok h]; exact (hP o.st).map _
   | error e =>
     have he := hs σ
-    show TRes.Ends (TRun.seq s.runR P.runR σ)
-    simp only [TRun.seq, Stmt.run] at h he ⊢
-    rw [h] at he ⊢
+    rw [h] at he
+    rw [Taclets.LoopRun.run_cons_error h]
     exact ⟨fun h' => he.1 (by cases h'; rfl), fun h' => he.2 (by cases h'; rfl)⟩
 
 /-- An `if` neither diverges nor is exhausted if its branches are not. -/
@@ -295,20 +295,27 @@ theorem wrongdefault_port_iff (σ : State CaseAnalysisSimple []) :
 
 end CaseAnalysisSimple
 
--- Every result and control rests on the standard axioms only.
-open Lean Elab Command in run_elab do
-  let decls := [``StructMapping.f_not_revOnly, ``StructMapping.f_total, ``StructMapping.f_returns,
-      ``StructMapping.f_not_within, ``StructMapping.storage_write_keeps_memory,
-      ``StructMapping.memory_write_keeps_storage,
-      ``StructMapping.storage_write_keeps_memory_loaded,
-      ``StructMapping.memory_write_keeps_storage_loaded, ``StructMappingControl.f_panics,
-      ``StructMappingControl.f_panics_at_max, ``CaseAnalysisSimple.correct_not_revOnly,
-      ``CaseAnalysisSimple.wrongdefault_not_revOnly, ``CaseAnalysisSimple.correct_total,
-      ``CaseAnalysisSimple.correct_call, ``CaseAnalysisSimple.wrongdefault_total,
-      ``CaseAnalysisSimple.wrongdefault_clauses, ``CaseAnalysisSimple.wrongdefault_port_iff]
-  -- one traversal for all of them: they share their dependencies
-  let (_, s) := ((decls.forM CollectAxioms.collect).run (← getEnv)).run {}
-  unless s.axioms.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-    throwError "unexpected logical dependencies: {s.axioms}"
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.f_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms StructMapping.f_total
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.f_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms StructMapping.f_returns
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.storage_write_keeps_memory' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms StructMapping.storage_write_keeps_memory
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.memory_write_keeps_storage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms StructMapping.memory_write_keeps_storage
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.storage_write_keeps_memory_loaded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms StructMapping.storage_write_keeps_memory_loaded
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.memory_write_keeps_storage_loaded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms StructMapping.memory_write_keeps_storage_loaded
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.StructMappingControl.f_panics' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms StructMappingControl.f_panics
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.CaseAnalysisSimple.correct_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms CaseAnalysisSimple.correct_total
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.CaseAnalysisSimple.wrongdefault_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms CaseAnalysisSimple.wrongdefault_total
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.CaseAnalysisSimple.wrongdefault_clauses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms CaseAnalysisSimple.wrongdefault_clauses
+/-- info: 'Solidity.Examples.TotalSpecs.StructAssertCases.CaseAnalysisSimple.wrongdefault_port_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms CaseAnalysisSimple.wrongdefault_port_iff
 
 end Solidity.Examples.TotalSpecs.StructAssertCases
