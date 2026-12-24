@@ -23,13 +23,14 @@ predicate good()          { between(cur) && ordered() }
 What is unfolded, and where:
 
 * `between`: in `betweenOrdered`, `betweenLow`, `betweenSet`, `betweenRaise`,
-  and in `setCurRuns`, whose two `require`s are its body;
+  and in `setCurRuns`, which folds its two `require`s into it;
 * `ordered`: in `betweenOrdered`, `betweenLow`, `orderedSet`, `orderedRaise`;
-* `good`: one step in `goodOrdered`, `goodSet`, `goodRaise`, the calls in its
-  body closed;
+* `good`: one step in `goodOrdered`, `goodSet`, `goodRaise` and the `example`
+  after its definition, the calls in its body closed;
 * all three: in `good_iff`.
 
-The theorems on the functions unfold nothing themselves.  The refutations and
+`setCur_keeps`, `widen_keeps`, `centre_keeps` and `centre_needs_ordered`
+unfold nothing themselves, nor do `centreRuns` and `widenRuns`.  The refutations and
 runs at explicit states evaluate the core formula.
 -/
 
@@ -210,7 +211,7 @@ specification `φ` in front of which it stands. -/
 theorem under {U : Upd Dial Γ Δ} {η : Binding Dial Γ Δ} (hη : updBinding? U = some η)
     {φ : Form Dial Δ} {ψ : Fml Dial Δ} (hψ : ∀ τ, holds τ φ.toFml → holds τ ψ)
     (σ : State Dial Γ) (h : holds σ (φ.inst η).toFml) : holds σ (.upd .box U ψ) :=
-  Upd.afterT_intro (fun _ => trivial) fun _ τ hL => hψ τ ((holds_updBinding hη hL φ).1 h)
+  holds_upd_mono hψ σ (applyOnPred hη φ σ h)
 
 theorem holds_eqForm {p : PrimTy} (a b : Tm Dial Γ (.val p)) (σ : State Dial Γ) :
     holds σ (Form.eq a b).toFml ↔ holds σ (.eq a b) := by
@@ -401,10 +402,10 @@ theorem ordered_not_good : let σ := dial ⟨2, rfl⟩ ⟨5, rfl⟩ ⟨9, rfl⟩
       holds σ dl!{ ⟨ centre(); ⟩ ‹(now good).toFml› } :=
   ⟨by at_state, by at_state, by at_state⟩
 
-/-- `centre` does need `ordered`: from `low = 5`, `high = 2` it ends without
-`good`. -/
-theorem centre_unordered : ¬ (⊨ᶠ dl!{ [ centre(); ] ‹(now good).toFml› }) := fun h =>
-  absurd (h (dial ⟨5, rfl⟩ ⟨2, rfl⟩ ⟨3, rfl⟩)) (by at_state)
+/-- `centre` does need `ordered`: `[ centre(); ] good` fails at `low = 5`,
+`high = 2`, `cur = 3`. -/
+theorem centre_unordered :
+    ¬ holds (dial ⟨5, rfl⟩ ⟨2, rfl⟩ ⟨3, rfl⟩) dl!{ [ centre(); ] ‹(now good).toFml› } := by at_state
 
 /-- **Control**: `setHigh` does not keep `good`.  At `low = 2`, `high = 5`,
 `cur = 4`, where `good` holds, `setHigh(3)` returns with `cur` above `high`. -/
