@@ -2,26 +2,29 @@ import Solidity.Calculus.LifetimeMachine
 import Solidity.Calculus.PaymentConditions
 import Solidity.Examples.Benchmark.SolkeyGames.EtherGame
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Taclets.Loops.LoopRun
 
 /-!
 # Total specifications of the Ether game
 
 `Benchmark/SolkeyGames/EtherGame.lean`, unchanged. `TARGET_AMOUNT` is a storage root in the
-model, so every statement ranges over all its values.
+model, so the specifications range over all its values.
 
 * `deposit_total`: `deposit` returns exactly where `msg.value` is one ether and `balance` plus it
   is a `uint` at most `TARGET_AMOUNT` (`depositReq_iff` reads this over the integers), and
   reverts otherwise. Without the target bound it is no total specification
   (`deposit_needs_target`).
-* `claim_total`: `claimReward` returns exactly where the caller is the winner and the payment of
+* `claim_total`: the body of `claimReward` returns exactly where the caller is the winner and the payment of
   `balance` to them succeeds, and reverts otherwise. The first-order terms do not read how the
   recipient answers, so `requires` says it with a diamond, `⟨ msg.sender.transfer(balance); ⟩ true`;
   `claim_returns_iff` is the condition on the state and `claim_run` the state it leaves.
 * `claim_net`: the port's specification of `claimReward`, its net clause included, which
-  `claimReward_refuted` refutes, holds for a caller other than the contract.
+  `claimReward_refuted` refutes, holds for a caller other than the contract. As in the port, it
+  assumes `msg.value == 0`: the function is not payable, which a call checks before the body.
 * `deposit_then_claim`: two transactions, the deposit that reaches the target and the claim of
-  the same caller, return and leave `balance` 0, if the contract's Ether covers `balance` before
-  them (`Covered`) and the caller accepts the payout.
+  the same caller, sent without value, return and leave `balance` 0, if the contract's Ether covers
+  `balance` before them (`Covered`), that Ether plus the deposit is a `uint`, and the caller
+  accepts the payout.
 
 A body's run is entered with `msg.value` already in the contract's Ether: `World.enter` books it.
 Payments are read as `Prog.run` reads them, without callbacks.
@@ -30,6 +33,7 @@ Payments are read as `Prog.run` reads them, without callbacks.
 namespace Solidity.Examples.TotalSpecs.EtherGame
 
 open scoped Scoped
+open Taclets.LoopRun (run_cons_error)
 open Lifetime PaymentConditions Solidity.Examples.Benchmark.SolkeyGames.EtherGame
 
 local instance : InContract := ⟨EtherGame⟩
@@ -38,13 +42,6 @@ local instance : InContract := ⟨EtherGame⟩
 
 section
 variable {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {σ : State C Γ}
-
-/-- A sequence whose first statement halts halts with it. -/
-theorem run_cons_error {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂} {e : THalt}
-    (h : s.run σ = .error e) : Prog.run σ (.cons s P) = .error e := by
-  show TRun.seq s.runR P.runR σ = _
-  simp only [TRun.seq, Stmt.run] at h ⊢
-  rw [h]
 
 /-- What a sequence leaves, its first statement run. -/
 theorem run_cons_map {α : Type} {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂} {o : Out C σ.H Γ₁}
@@ -99,8 +96,8 @@ abbrev depositReq : Fml EtherGame [] := cdlIn![]{
     balance + msg.value <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
     balance + msg.value <= TARGET_AMOUNT }
 
-/-- `ensures balance == \old(balance) + msg.value;` the sender wins at the target, and the winner
-stays below it. -/
+/-- `ensures balance == \old(balance) + msg.value;` the sender wins at the target; below it
+the winner is kept. -/
 abbrev depositEns : Fml EtherGame Olds := cdlIn![old, oldNet]{
   find(storage, balance) = find(old, balance) + msg.value ∧
     (find(storage, balance) = find(storage, TARGET_AMOUNT) → find(storage, winner) = msg.sender) ∧
@@ -203,7 +200,8 @@ def full : Storage EtherGame :=
     (.prim (p := .uint) ⟨7000000000000000000, rfl⟩)).bind (·.save (.ofRoot "balance" rfl)
       (.prim (p := .uint) ⟨7000000000000000000, rfl⟩))).getD (Storage.init EtherGame)
 
-/-- One ether more is sent to a finished game. -/
+/-- One ether more is sent to a finished game. The contract's own Ether, which `deposit` does not
+read, is left at 0, so this is a typed state and not one that `World.enter` gives. -/
 def late : State EtherGame [] :=
   { State.ofStorage full with
     tx := { msgSender := ⟨7, rfl⟩, selfAddress := ⟨9, rfl⟩, msgValue := ⟨1000000000000000000, rfl⟩ } }
@@ -311,7 +309,7 @@ theorem claim_reverts {σ : State EtherGame []} (h : ¬ (AtWinner σ ∧ PaidOut
   | ok o => rw [hr] at e; cases e
   | error => rw [hr] at e; exact congrArg Except.error (Except.error.inj e)
 
-/-- **When `claimReward` returns**: the caller is the winner, the contract holds `balance` and
+/-- **When the body of `claimReward` returns**: the caller is the winner, the contract holds `balance` and
 the caller accepts it. -/
 theorem claim_returns_iff (σ : State EtherGame []) : (∃ o, Prog.run σ claimBody = .ok o) ↔
     σ.tx.msgSender = word σ.storage "winner" ∧ (word σ.storage "balance").1 ≤ σ.selfBalance.1 ∧
@@ -340,14 +338,14 @@ theorem claim_total {Γ : Ctx} :
   · exact claim_reverts (mt (claimReq_iff σ).2 h)
 
 /-- **The port's specification of `claimReward`** (`ensures net(msg.sender) ==
-\old(net(msg.sender)) - \old(balance);` and the other clauses) for a caller other than the
-contract. -/
+\old(net(msg.sender)) - \old(balance);` and the other clauses, under its premise
+`msg.value == 0`) for a caller other than the contract. -/
 theorem claim_net : ⊨ᶠ Fml.imp cdlIn![]{ ¬ msg.sender = this } spec!{ claimReward } := by
   sol_symex; sol_close
 
 /-! ## A deposit that reaches the target, then the claim -/
 
-/-- The two entry points of the game; only `deposit` is payable. -/
+/-- The two functions of the game; only `deposit` is payable. -/
 def game : System EtherGame Unit Bool where
   deploy _ := .nil
   call
@@ -379,8 +377,9 @@ theorem game_run {w : World EtherGame} {a : Bool} {tx : TTx} {σ : State EtherGa
   rfl
 
 /-- **Two transactions.** The deposit of one ether that brings `balance` to the target returns, and
-so does the claim of the same caller after it, if the contract's Ether covered `balance` before
-the deposit and the caller accepts the payout, which is the target. The claim leaves `balance` 0. -/
+so does the claim of the same caller after it, sent without value, if the contract's Ether covered
+`balance` before the deposit (`funds`), that Ether plus the deposit is a `uint` (`fits`), and the
+caller accepts the payout, which is the target. The claim leaves `balance` 0. -/
 theorem deposit_then_claim {w : World EtherGame} {tx tx' : TTx}
     (one : tx.msgValue.1 = 1000000000000000000)
     (target : (word w.storage "balance").1 + 1000000000000000000 = (word w.storage "TARGET_AMOUNT").1)
