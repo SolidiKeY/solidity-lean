@@ -586,6 +586,7 @@ import Solidity.Examples.TotalSpecs.LinearInterest
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.MinMax
+import Solidity.Examples.TotalSpecs.Mutex
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
