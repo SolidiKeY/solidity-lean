@@ -23,7 +23,7 @@ theorem resolve_books : ⊢ dl!{ ∀ bool b; ({ old := storage } [ resolve(b); ]
     find(storage, paidOut) = find(old, paidOut) ∧ find(storage, totalYes) = find(old, totalYes) ∧ find(storage, totalNo) = find(old, totalNo) ∧
     (∀ uint a; (find(storage, yesShares[a]) = find(old, yesShares[a]) ∧ find(storage, noShares[a]) = find(old, noShares[a]))))) } := by sol_prove
 theorem redeem_books : ⊢ dl!{ { old := storage } [ uint r; r = redeem(); ]
-   (find(storage, outcome) = find(old, outcome) ∧ find(storage, paidOut) = find(old, paidOut) + r ∧ find(storage, totalYes) = find(old, totalYes) ∧ find(storage, totalNo) = find(old, totalNo) ∧
+   (¬r = 0 ∧ find(storage, outcome) = find(old, outcome) ∧ find(storage, paidOut) = find(old, paidOut) + r ∧ find(storage, totalYes) = find(old, totalYes) ∧ find(storage, totalNo) = find(old, totalNo) ∧
     ((find(storage, outcome) = 1 ∧ r = (find(storage, totalYes) + find(storage, totalNo)) * find(old, yesShares[msg.sender]) / find(storage, totalYes) ∧
         find(storage, yesShares[msg.sender]) = 0 ∧ find(storage, noShares[msg.sender]) = find(old, noShares[msg.sender])) ∨
       (find(storage, outcome) = 2 ∧ r = (find(storage, totalYes) + find(storage, totalNo)) * find(old, noShares[msg.sender]) / find(storage, totalNo) ∧
@@ -42,5 +42,6 @@ theorem buy_moves : ⊢ dl!{ ∀ bool yes; (find(storage, yesShares[msg.sender])
      (¬yes = true → find(storage, noShares[msg.sender]) = find(old, noShares[msg.sender]) +% msg.value ∧ find(storage, totalNo) = find(old, totalNo) + msg.value) ∧
      (¬yes = true → find(storage, yesShares[msg.sender]) = find(old, yesShares[msg.sender]) ∧ find(storage, totalYes) = find(old, totalYes)) ∧
      (∀ uint a; (¬a = msg.sender → find(storage, yesShares[a]) = find(old, yesShares[a]) ∧ find(storage, noShares[a]) = find(old, noShares[a]))) ∧
-     (((find(storage, outcome) = find(old, outcome) ∧ find(storage, paidOut) = find(old, paidOut)) ∧ find(storage, owner) = find(old, owner)) ∧ find(storage, oracle) = find(old, oracle)))) } := by sol_prove
+     (((find(storage, outcome) = find(old, outcome) ∧ find(storage, paidOut) = find(old, paidOut)) ∧ find(storage, owner) = find(old, owner)) ∧ find(storage, oracle) = find(old, oracle)) ∧
+     ((find(storage, paused) = true ↔ find(old, paused) = true) ∧ (find(storage, entered) = true ↔ find(old, entered) = true)))) } := by sol_prove
 end Solidity.Examples.Stress.PredictionMarket

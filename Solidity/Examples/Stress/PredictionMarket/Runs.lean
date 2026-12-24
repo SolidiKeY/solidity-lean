@@ -72,15 +72,10 @@ abbrev Y (s : Storage M) (k : Word) : Int := readWord s (yes.cell k)
 abbrev N (s : Storage M) (k : Word) : Int := readWord s (no.cell k)
 /-- Totals and shares are kept, except perhaps the shares of `k`. -/
 structure Others (s t : Storage M) (k : Word) : Prop where
-  atY : ∀ j, j ≠ k → Y t j = Y s j
-  atN : ∀ j, j ≠ k → N t j = N s j
+  (atY : ∀ j, j ≠ k → Y t j = Y s j) (atN : ∀ j, j ≠ k → N t j = N s j)
 /-- Totals, `paidOut` and shares are kept. -/
 structure Same (s t : Storage M) : Prop where
-  out : out t = out s
-  tY : tY t = tY s
-  tN : tN t = tN s
-  atY : ∀ k, Y t k = Y s k
-  atN : ∀ k, N t k = N s k
+  (out : out t = out s) (tY : tY t = tY s) (tN : tN t = tN s) (atY : ∀ k, Y t k = Y s k) (atN : ∀ k, N t k = N s k)
 /-- What `buy` does with `v` wei of `k`. -/
 def Bought (s t : Storage M) (k : Word) (v : Int) : Prop :=
   oc s = 0 ∧ oc t = oc s ∧ out t = out s ∧ Others s t k ∧
@@ -91,15 +86,14 @@ def Decided (s t : Storage M) : Prop :=
   oc s = 0 ∧ (oc t = 3 ∨ (oc t = 1 ∧ tY t ≠ 0) ∨ (oc t = 2 ∧ tN t ≠ 0)) ∧ Same s t
 /-- What `redeem` does: it pays `k` its part of the pot, rounded down, and burns the winning shares. -/
 def Redeemed (s t : Storage M) (k : Word) (r : Int) : Prop :=
-  oc t = oc s ∧ out t = out s + r ∧ tY t = tY s ∧ tN t = tN s ∧ Others s t k ∧
+  r ≠ 0 ∧ oc t = oc s ∧ out t = out s + r ∧ tY t = tY s ∧ tN t = tN s ∧ Others s t k ∧
   ((oc s = 1 ∧ r = (tY s + tN s) * Y s k / tY s ∧ Y t k = 0 ∧ N t k = N s k) ∨
    (oc s = 2 ∧ r = (tY s + tN s) * N s k / tN s ∧ N t k = 0 ∧ Y t k = Y s k))
 /-- What `refund` does: it pays back both stakes of `k` and burns them. -/
 def Refunded (s t : Storage M) (k : Word) (r : Int) : Prop :=
   oc s = 3 ∧ oc t = oc s ∧ out t = out s + r ∧ tY t = tY s ∧ tN t = tN s ∧ Others s t k ∧
   r = Y s k + N s k ∧ Y t k = 0 ∧ N t k = 0
-/-! The calls, as programs. -/
-/-- The program of a formula `[ P ] φ`. -/
+/-- The program of a formula `[ P ] φ`; the calls below are programs taken this way. -/
 def prog {Γ Δ : Ctx} : (φ : Fml M Γ) → (match φ with | .modal (Γ₁ := Γ₁) _ _ _ _ => Γ₁ = Δ | _ => False) → Prog M Γ Δ
   | .modal _ P _ _, h => h ▸ P
 /-- The formula below a leading `∀`. -/
@@ -169,14 +163,13 @@ theorem resolve_run {σ : State M [.val .bool]} {o} (hr : resolveC.run σ = .ok 
     exact fun h => ⟨read h.1, fun e => h.2 (Is.to_eq (by term_is) (by term_is) e)⟩
 theorem redeem_run {σ : State M []} {o} (hr : redeemC.run σ = .ok o) :
     Redeemed σ.storage o.st.storage σ.tx.msgSender o.st.env.1.val := by
-  obtain ⟨⟨x, d, u⟩, ⟨⟩, h1, h2, h3, h4, h5, h6⟩ := box_run (redeem_books.fmlValid σ) hr rfl
+  obtain ⟨⟨x, d, u⟩, ⟨⟩, h0, h1, h2, h3, h4, h5, h6⟩ := box_run (redeem_books.fmlValid σ) hr rfl
   have hk : o.st.tx.msgSender = σ.tx.msgSender := congrArg (·.msgSender) (tx_run rfl hr)
   have e1 : oc o.st.storage = oc σ.storage := read h1; have e3 : tY o.st.storage = tY σ.storage := read h3
   have e4 : tN o.st.storage = tN σ.storage := read h4
-  refine ⟨e1, read_add h2, e3, e4, others h6, hk, ?_⟩
+  refine ⟨fun e => h0 (Is.to_eq (by term_is) (by term_is) e), e1, read_add h2, e3, e4, others h6, hk, ?_⟩
   rw [← e1, ← e3, ← e4, ← hk]; refine (or_cases h5).imp ?_ ?_ <;> exact fun h => ⟨read h.1, Is.quot (by term_is) (.op (· * ·) (.op (· + ·)
-    (Is.may (by term_is)) (Is.may (by term_is)) rfl) (Is.may (by term_is)) rfl) (Is.may (by term_is)) h.2.1,
-    read h.2.2.1, read h.2.2.2⟩
+    (Is.may (by term_is)) (Is.may (by term_is)) rfl) (Is.may (by term_is)) rfl) (Is.may (by term_is)) h.2.1, read h.2.2.1, read h.2.2.2⟩
 theorem refund_run {σ : State M []} {o} (hr : refundC.run σ = .ok o) :
     Refunded σ.storage o.st.storage σ.tx.msgSender o.st.env.1.val := by
   obtain ⟨⟨x, d, u⟩, ⟨⟩, h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ := box_run (refund_books.fmlValid σ) hr rfl
@@ -188,15 +181,14 @@ local macro "unwrapped " m:ident ", " le:term ", " h:term : term => `(unwrap (by
 theorem buy_run {σ : State M [.val .bool]} {o} (hr : buyC.run σ = .ok o)
     (hY : Y σ.storage σ.tx.msgSender ≤ tY σ.storage) (hN : N σ.storage σ.tx.msgSender ≤ tN σ.storage) :
     Bought σ.storage o.st.storage σ.tx.msgSender σ.tx.msgValue.val := by
-  obtain ⟨⟨d, u⟩, ⟨⟩, ⟨p1, p2⟩, h0, h1, h2, h3, h4, h5, h6⟩ := box_run (buy_moves.fmlValid (pop σ) σ.env.1
+  obtain ⟨⟨d, u⟩, ⟨⟩, ⟨p1, p2⟩, h0, h1, h2, h3, h4, h5, h6, -⟩ := box_run (buy_moves.fmlValid (pop σ) σ.env.1
     ⟨(Is.le_iff (by term_is) (by term_is) rfl).mpr hY, (Is.le_iff (by term_is) (by term_is) rfl).mpr hN⟩) hr rfl
   have hk : o.st.tx.msgSender = σ.tx.msgSender := congrArg (·.msgSender) (tx_run rfl hr)
   have hv : o.st.tx.msgValue.val = σ.tx.msgValue.val := congrArg (·.msgValue.val) (tx_run rfl hr)
   refine ⟨read h0.1.1.1, read h6.1.1.1, read h6.1.1.2, others h5, hk, ?_⟩
   rw [← hk, ← hv]; cases hb : o.st.env.1
   · have hf : ∀ {x : Bool}, some x = some true → x = o.st.env.1 → False := by intro x h e; rw [hb] at e; subst e; cases h
-    have a := unwrapped no, p2, h3 fun e => hf ((holds_eq ..).mp e) rfl
-    have c := h4 fun e => hf ((holds_eq ..).mp e) rfl
+    have a := unwrapped no, p2, h3 fun e => hf ((holds_eq ..).mp e) rfl; have c := h4 fun e => hf ((holds_eq ..).mp e) rfl
     exact .inr ⟨read_add a.2, read_add a.1, read c.2, read c.1⟩
   · have hf : ∀ {x : Bool}, x = o.st.env.1 → some x = some true := by intro x e; rw [e, hb]
     have a := unwrapped yes, p1, h1 ((holds_eq ..).mpr (hf rfl)); have c := h2 ((holds_eq ..).mpr (hf rfl))
@@ -206,14 +198,11 @@ theorem call_none {Γ ps Γf : Ctx} {f : Name} {args : Args M Γ ps} {body : Pro
     Prog.run σ (.cons (.call f args .none body) .nil) = Prog.run σ (.cons (.call f args (.rets .nil) body) .nil) := rfl
 /-- **The whole `spec!` of `buy`.** -/
 theorem buy_spec : ⊨ᶠ spec!{ buy } := by
-  intro σ b hp; obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hY, hN⟩ := hp
-  show Upd.afterT _ _ _ _
-  unfold Upd.afterT; split; · exact .inl trivial
-  rename_i g hg; intro τ hL
-  have hold : some σ.storage = some τ.env.1 := hL.2.2 .here
+  intro σ b hp; obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, hY, hN⟩ := hp
+  show Upd.afterT _ _ _ _; unfold Upd.afterT; split; · exact .inl trivial
+  rename_i g hg; intro τ hL; have hold : some σ.storage = some τ.env.1 := hL.2.2 .here
   obtain ⟨_, _, hb⟩ := Option.bind_eq_some_iff.mp (show Option.bind _ _ = some g from hg); cases hb
-  have hs : τ.storage = σ.storage := congrArg State.storage hL.2.1
-  have ht : τ.tx = σ.tx := congrArg State.tx hL.2.1
+  have hs : τ.storage = σ.storage := congrArg State.storage hL.2.1; have ht : τ.tx = σ.tx := congrArg State.tx hL.2.1
   have hY : Y σ.storage σ.tx.msgSender ≤ tY σ.storage := (Is.le_iff (by term_is) (by term_is) rfl).mp hY
   have hN : N σ.storage σ.tx.msgSender ≤ tN σ.storage := (Is.le_iff (by term_is) (by term_is) rfl).mp hN
   rw [← hs, ← ht] at hY hN; replace hold : τ.env.1 = τ.storage := (Option.some.inj hold).symm.trans hs.symm; clear hL hs ht
@@ -221,6 +210,6 @@ theorem buy_spec : ⊨ᶠ spec!{ buy } := by
   refine box_of_runs rfl fun o hr => ?_
   have h := buy_moves.fmlValid ⟨old, H, hp, u, net, sb, tx⟩ c
     ⟨(Is.le_iff (by term_is) (by term_is) rfl).mpr hY, (Is.le_iff (by term_is) (by term_is) rfl).mpr hN⟩
-  obtain ⟨⟨p1, p2⟩, h0, h1, h2, h3, h4, h5, h6⟩ := box_ok (Upd.afterT.of_lands h (Upd.lands_decl (Upd.lands_nil _) _ rfl)) ((call_none _).trans hr)
-  exact ⟨h0, fun e => unwrapped yes, p1, h1 e, h2, fun e => unwrapped no, p2, h3 e, h4, h5, h6⟩
+  obtain ⟨⟨p1, p2⟩, h0, h1, h2, h3, h4, h5, h6, h7⟩ := box_ok (Upd.afterT.of_lands h (Upd.lands_decl (Upd.lands_nil _) _ rfl)) ((call_none _).trans hr)
+  exact ⟨h0, fun e => unwrapped yes, p1, h1 e, h2, fun e => unwrapped no, p2, h3 e, h4, h5, h6, h7⟩
 end Solidity.Examples.Stress.PredictionMarket

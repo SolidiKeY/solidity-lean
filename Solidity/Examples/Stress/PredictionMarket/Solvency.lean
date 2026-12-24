@@ -1,13 +1,13 @@
 import Solidity.Examples.Stress.PredictionMarket.Runs
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 
-/-! # The market can pay every winner
+/-! # Payouts and open claims never exceed the stakes
 
 `Reach staked paid s`: a history of committed calls from deployment leads to the storage `s`,
 `staked` wei came in through `buy`, and `redeem` and `refund` returned `paid` wei in all.
-`paid` adds up the returned amounts; that each is the ether sent is not proved. As everywhere
-in the model, the receiver of ether does not call back. The two views, which change nothing,
-are left out. -/
+This is the contract's bookkeeping, not its balance: that each returned amount is the ether sent, and
+that a payment succeeds, is not proved. Runs are the deterministic ones, where the receiver of ether
+does not call back. The two views, which solc keeps from writing, are left out. -/
 
 namespace Solidity.Examples.Stress.PredictionMarket
 open MappingSum
@@ -33,13 +33,10 @@ inductive Reach : Int → Int → Storage M → Prop
 /-- The winning side has total `T` and shares `S` left; of the pot `P` at most the rest of its part is paid. -/
 abbrev Settled (paid P T S : Int) : Prop := 0 < T ∧ paid * T ≤ P * (T - S)
 structure Inv (staked paid : Int) (s : Storage M) : Prop where
-  pot : tY s + tN s = staked
-  paidOut : out s = paid
-  yes_le : yes.sum s ≤ tY s
-  no_le : no.sum s ≤ tN s
-  phase : (oc s = 0 ∧ yes.sum s = tY s ∧ no.sum s = tN s ∧ paid = 0) ∨
+  (pot : tY s + tN s = staked) (paidOut : out s = paid) (yes_le : yes.sum s ≤ tY s) (no_le : no.sum s ≤ tN s)
+  (phase : (oc s = 0 ∧ yes.sum s = tY s ∧ no.sum s = tN s ∧ paid = 0) ∨
     (oc s = 1 ∧ Settled paid staked (tY s) (yes.sum s)) ∨ (oc s = 2 ∧ Settled paid staked (tN s) (no.sum s)) ∨
-    (oc s = 3 ∧ paid + yes.sum s + no.sum s = staked)
+    (oc s = 3 ∧ paid + yes.sum s + no.sum s = staked))
 section Steps
 variable {a b r v P T S y : Int} {s t : Storage M} {k : Word}
 theorem Settled.pay (h : Settled b P T S) (hr : r = P * y / T) : Settled (b + r) P T (S - y + 0) := by
@@ -49,8 +46,7 @@ theorem Others.sums (h : Others s t k) : yes.sum t = yes.sum s - Y s k + Y t k �
   ⟨SumInvariants.FeeOnTransfer.sum_replace (f := Y s) k h.atY, SumInvariants.FeeOnTransfer.sum_replace (f := N s) k h.atN⟩
 theorem Same.sums (h : Same s t) : yes.sum t = yes.sum s ∧ no.sum t = no.sum s :=
   ⟨congrArg (fun f => bsum (extend f) (2^256)) (funext h.atY), congrArg (fun f => bsum (extend f) (2^256)) (funext h.atN)⟩
-theorem nonneg (s : Storage M) (k : Word) : 0 ≤ tY s ∧ 0 ≤ tN s ∧ 0 ≤ Y s k ∧ 0 ≤ N s k :=
-  ⟨(bounds _ _).1, (bounds _ _).1, (bounds _ _).1, (bounds _ _).1⟩
+theorem nonneg (s : Storage M) (k : Word) : 0 ≤ tY s ∧ 0 ≤ tN s ∧ 0 ≤ Y s k ∧ 0 ≤ N s k := ⟨(bounds _ _).1, (bounds _ _).1, (bounds _ _).1, (bounds _ _).1⟩
 /-- Forget what the sums are: the kernel must not unfold `2^256` summands. -/
 local macro "opaque_sums" : tactic => `(tactic| (
   generalize yes.sum s = sy at *; generalize no.sum s = sn at *; generalize yes.sum t = ty at *; generalize no.sum t = tn at *))
@@ -73,7 +69,7 @@ theorem Inv.resolve (i : Inv a b s) (h : Decided s t) : Inv a b t := by
   · exact .inl ⟨h1.1, by omega, by rw [show tY t - yes.sum t = 0 by omega]; simp⟩
   · exact .inr (.inl ⟨h1.1, by omega, by rw [show tN t - no.sum t = 0 by omega]; simp⟩)
 theorem Inv.redeem (i : Inv a b s) (h : Redeemed s t k r) : Inv a (b + r) t := by
-  obtain ⟨h1, h2, h3, h4, ho, h⟩ := h; obtain ⟨hy, hn⟩ := ho.sums; obtain ⟨p, q, r, u, w⟩ := i
+  obtain ⟨-, h1, h2, h3, h4, ho, h⟩ := h; obtain ⟨hy, hn⟩ := ho.sums; obtain ⟨p, q, r, u, w⟩ := i
   obtain ⟨-, -, b1, b2⟩ := nonneg s k; clear ho; (constructor <;> opaque_sums); iterate 4 omega
   rw [h1, h3, h4]; rcases h with ⟨c, e, e', e''⟩ | ⟨c, e, e', e''⟩
   · refine .inr (.inl ⟨c, ?_⟩); rw [hy, e']; exact Settled.pay (by omega) (p ▸ e)
@@ -99,17 +95,13 @@ theorem quot_sum (hT : 0 < T) (f : Word → Int) (n : Nat) :
     bsum (extend fun k => P * f k / T) n * T ≤ P * bsum (extend f) n := by
   induction n with
   | zero => simp [bsum_empty]
-  | succ n ih =>
-    rw [bsum_step, bsum_step, Int.add_mul, Int.mul_add]; refine Int.add_le_add ih ?_; unfold extend; split
-    · exact Int.ediv_mul_le _ (Int.ne_of_gt hT)
-    · simp
+  | succ n ih => rw [bsum_step, bsum_step, Int.add_mul, Int.mul_add]; refine Int.add_le_add ih ?_; unfold extend; split <;> first | exact Int.ediv_mul_le _ (Int.ne_of_gt hT) | simp
 theorem Settled.solvent {C : Int} (h : Settled b P T S) (hC : C * T ≤ P * S) : b + C ≤ P := by
-  refine Int.le_of_mul_le_mul_right (a := T) ?_ h.1; have h2 := h.2
-  rw [Int.mul_sub] at h2; rw [Int.add_mul]; omega
-/-- **The market is solvent.** In every reachable state, what has been paid out and what all
-holders can still collect is together at most what was staked. -/
-theorem solvent (h : Reach a b s) : b + claims s ≤ a := by
-  obtain ⟨p, q, r, u, w⟩ := h.inv; unfold claims; rcases w with ⟨c, w⟩ | ⟨c, w⟩ | ⟨c, w⟩ | ⟨c, w⟩
+  refine Int.le_of_mul_le_mul_right (a := T) ?_ h.1; have h2 := h.2; rw [Int.mul_sub] at h2; rw [Int.add_mul]; omega
+/-- **Payouts stay within the pot.** In every reachable state, what `redeem` and `refund` have returned
+and what all holders can still collect is together at most what `buy` took in, `totalYes + totalNo`. -/
+theorem solvent (h : Reach a b s) : b + claims s ≤ a ∧ a = tY s + tN s := by
+  refine ⟨?_, h.inv.pot.symm⟩; obtain ⟨p, q, r, u, w⟩ := h.inv; unfold claims; rcases w with ⟨c, w⟩ | ⟨c, w⟩ | ⟨c, w⟩ | ⟨c, w⟩
   · have e : extend (claim s) = fun _ => 0 := by funext i; unfold extend; split <;> simp [claim, c]
     obtain ⟨b1, b2, -⟩ := nonneg s (PrimTy.dflt .uint); rw [e, bsum_zero]; omega
   · rw [show claim s = fun k => a * Y s k / tY s by funext k; simp [claim, c, ← p]]; exact w.solvent (quot_sum w.1 _ _)
@@ -119,13 +111,34 @@ theorem solvent (h : Reach a b s) : b + claims s ≤ a := by
       | zero => rfl
       | succ n ih => rw [bsum_step, bsum_step, bsum_step, ih]; unfold extend; split <;> simp [claim, c] <;> omega
     rw [e]; exact Int.le_of_eq (by rw [← w, Int.add_assoc]; rfl)
-/-- **All winners together get at most the pot**, whoever has redeemed already. -/
-theorem winners_within_pot (h : Reach a b s) : b + claims s ≤ tY s + tN s := h.inv.pot ▸ solvent h
-/-- `redeem` pays exactly the caller's claim, and only to a holder of winning shares. -/
-theorem redeem_pays_claim (h : Redeemed s t k r) : r = claim s k := by
-  obtain ⟨-, -, -, -, -, ⟨c, e, -⟩ | ⟨c, e, -⟩⟩ := h <;> simp only [claim, c] <;> exact e
-theorem redeem_had_shares (h : Redeemed s t k r) (hr : r ≠ 0) : (oc s = 1 → Y s k ≠ 0) ∧ (oc s = 2 → N s k ≠ 0) := by
-  obtain ⟨-, -, -, -, -, ⟨c, e, -⟩ | ⟨c, e, -⟩⟩ := h <;>
-    exact ⟨fun c' z => by first | omega | exact hr (by rw [e, z]; simp), fun c' z => by first | omega | exact hr (by rw [e, z]; simp)⟩
+/-- `redeem` pays exactly the caller's claim, and the caller held winning shares. -/
+theorem redeem_pays_claim {σ : State M []} {o} (hr : redeemC.run σ = .ok o) :
+    let s := σ.storage; let k := σ.tx.msgSender
+    o.st.env.1.val = claim s k ∧ (oc s = 1 → Y s k ≠ 0) ∧ (oc s = 2 → N s k ≠ 0) := by
+  obtain ⟨h0, -, -, -, -, -, ⟨c, e, -⟩ | ⟨c, e, -⟩⟩ := redeem_run hr <;> refine ⟨by simp only [claim, c]; exact e, ?_⟩ <;>
+    exact ⟨fun c' z => by first | omega | exact h0 (by rw [e, z]; simp), fun c' z => by first | omega | exact h0 (by rw [e, z]; simp)⟩
 end Steps
+/-! A history that ends with a payout, so `solvent` is not vacuous: account 5 buys, wins and redeems. -/
+abbrev at' {Γ : Ctx} (s : Storage M) (e : TEnv M [] Γ) (time : Word) (value : Word := ⟨0, rfl⟩) : State M Γ :=
+  { storage := s, H := [], heap := Heap.empty, env := e, selfBalance := ⟨1000, rfl⟩,
+    tx := { msgSender := ⟨5, rfl⟩, selfAddress := ⟨9, rfl⟩, timestamp := time, msgValue := value } }
+@[irreducible] def after {Γ Δ : Ctx} (P : Prog M Γ Δ) (σ : State M Γ) : Storage M := match P.run σ with | .ok o => o.st.storage | _ => σ.storage
+theorem commits {Γ Δ : Ctx} {P : Prog M Γ Δ} {σ : State M Γ} (f : State M Δ → Int) {n : Int}
+    (h : (match P.run σ with | .ok o => decide (f o.st = n) | _ => false) = true) :
+    ∃ o, P.run σ = .ok o ∧ o.st.storage = after P σ ∧ f o.st = n := by
+  unfold after; split at h; · exact ⟨_, ‹_›, by simp only [*], of_decide_eq_true h⟩
+  cases h
+abbrev σ₁ : State M [.val .uint, .val .uint, .val .uint] := at' (.init M) (⟨20, rfl⟩, ⟨10, rfl⟩, ⟨5, rfl⟩, ()) ⟨1, rfl⟩
+abbrev σ₂ : State M [.val .bool] := at' (after constructorC σ₁) (true, ()) ⟨2, rfl⟩ ⟨1000, rfl⟩
+abbrev σ₃ : State M [.val .bool] := at' (after buyC σ₂) (true, ()) ⟨11, rfl⟩
+abbrev σ₄ : State M [] := at' (after resolveC σ₃) () ⟨12, rfl⟩
+theorem history : ∃ s, Reach 1000 1000 s := by
+  obtain ⟨_, h, e, -⟩ := commits (P := constructorC) (σ := σ₁) (fun _ => 0) (n := 0) (by decide +kernel)
+  have r := Reach.deploy rfl h; rw [e] at r
+  obtain ⟨_, h, e, -⟩ := commits (P := buyC) (σ := σ₂) (fun _ => 0) (n := 0) (by decide +kernel)
+  replace r := Reach.buy (σ := σ₂) r h; rw [e] at r
+  obtain ⟨_, h, e, -⟩ := commits (P := resolveC) (σ := σ₃) (fun _ => 0) (n := 0) (by decide +kernel)
+  replace r := Reach.resolve (σ := σ₃) r h; rw [e] at r
+  obtain ⟨_, h, -, e⟩ := commits (P := redeemC) (σ := σ₄) (·.env.1.val) (n := 1000) (by decide +kernel)
+  replace r := Reach.redeem (σ := σ₄) r h; rw [e] at r; exact ⟨_, r⟩
 end Solidity.Examples.Stress.PredictionMarket

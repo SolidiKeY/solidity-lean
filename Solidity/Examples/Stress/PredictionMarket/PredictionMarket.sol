@@ -3,8 +3,9 @@ pragma solidity ^0.8.26;
 
 /// @title A binary prediction market in ether.
 /// @notice One wei buys one share of YES or NO until `closeTime`. The oracle then names the
-/// winning side, whose holders split the whole pot pro rata. If nobody holds the winning side,
-/// or the oracle misses `resolveBy`, the market is void and every stake is refunded.
+/// winning side, whose holders split the pot pro rata, rounded down; the dust stays here. If nobody
+/// holds the winning side, or the oracle misses `resolveBy`, the market is void and stakes go back.
+/// The owner is trusted: they may replace the oracle until it has resolved.
 contract PredictionMarket {
     enum Outcome { Open, Yes, No, Void }
 
@@ -95,6 +96,7 @@ contract PredictionMarket {
     /// @custom:key ensures !yes -> yesShares[msg.sender] == \old(yesShares[msg.sender]) && totalYes == \old(totalYes)
     /// @custom:key ensures \forall address a; a != msg.sender -> yesShares[a] == \old(yesShares[a]) && noShares[a] == \old(noShares[a])
     /// @custom:key ensures outcome == \old(outcome) && paidOut == \old(paidOut) && owner == \old(owner) && oracle == \old(oracle)
+    /// @custom:key ensures paused == \old(paused) && entered == \old(entered)
     function buy(bool yes) external payable inOutcome(Outcome.Open) {
         if (paused) revert IsPaused();
         if (block.timestamp >= closeTime) revert MarketClosed();
@@ -121,6 +123,7 @@ contract PredictionMarket {
     /// @custom:key ensures yesWon && totalYes == 0 || !yesWon && totalNo == 0 -> outcome == Outcome.Void
     /// @custom:key ensures \forall address a; yesShares[a] == \old(yesShares[a]) && noShares[a] == \old(noShares[a])
     /// @custom:key ensures totalYes == \old(totalYes) && totalNo == \old(totalNo) && paidOut == \old(paidOut) && oracle == \old(oracle)
+    /// @custom:key ensures owner == \old(owner) && paused == \old(paused) && entered == \old(entered)
     function resolve(bool yesWon) external onlyOracle inOutcome(Outcome.Open) {
         if (block.timestamp < closeTime) revert MarketNotClosed();
         if (block.timestamp > resolveBy) revert TooLate(resolveBy);
@@ -136,6 +139,7 @@ contract PredictionMarket {
     /// @custom:key ensures \old(outcome) == Outcome.Open && !(block.timestamp <= resolveBy) && outcome == Outcome.Void
     /// @custom:key ensures \forall address a; yesShares[a] == \old(yesShares[a]) && noShares[a] == \old(noShares[a])
     /// @custom:key ensures totalYes == \old(totalYes) && totalNo == \old(totalNo) && paidOut == \old(paidOut)
+    /// @custom:key ensures owner == \old(owner) && oracle == \old(oracle) && paused == \old(paused) && entered == \old(entered)
     function voidExpired() external inOutcome(Outcome.Open) {
         if (block.timestamp <= resolveBy) revert TooEarly(resolveBy);
         outcome = Outcome.Void;
@@ -151,6 +155,7 @@ contract PredictionMarket {
     /// @custom:key ensures outcome == Outcome.No -> \result == (totalYes + totalNo) * \old(noShares[msg.sender]) / totalNo
     /// @custom:key ensures paidOut == \old(paidOut) + \result && totalYes == \old(totalYes) && totalNo == \old(totalNo)
     /// @custom:key ensures \forall address a; a != msg.sender -> yesShares[a] == \old(yesShares[a]) && noShares[a] == \old(noShares[a])
+    /// @custom:key ensures owner == \old(owner) && oracle == \old(oracle) && paused == \old(paused)
     function redeem() external nonReentrant returns (uint256 payout) {
         payout = previewRedeem(msg.sender);
         if (payout == 0) revert NoShares();
@@ -174,6 +179,7 @@ contract PredictionMarket {
     /// @custom:key ensures yesShares[msg.sender] == 0 && noShares[msg.sender] == 0
     /// @custom:key ensures paidOut == \old(paidOut) + amount && totalYes == \old(totalYes) && totalNo == \old(totalNo)
     /// @custom:key ensures \forall address a; a != msg.sender -> yesShares[a] == \old(yesShares[a]) && noShares[a] == \old(noShares[a])
+    /// @custom:key ensures owner == \old(owner) && oracle == \old(oracle) && paused == \old(paused)
     function refund() external nonReentrant inOutcome(Outcome.Void) returns (uint256 amount) {
         amount = yesShares[msg.sender] + noShares[msg.sender];
         if (amount == 0) revert NoShares();
@@ -189,6 +195,7 @@ contract PredictionMarket {
     /// @custom:key ensures outcome == \old(outcome) && outcome == Outcome.Open && owner == \old(owner)
     /// @custom:key ensures totalYes == \old(totalYes) && totalNo == \old(totalNo) && paidOut == \old(paidOut)
     /// @custom:key ensures \forall address a; yesShares[a] == \old(yesShares[a]) && noShares[a] == \old(noShares[a])
+    /// @custom:key ensures paused == \old(paused) && entered == \old(entered)
     function setOracle(address newOracle) external onlyOwner inOutcome(Outcome.Open) {
         if (newOracle == address(0)) revert ZeroAddress();
         emit OracleChanged(oracle, newOracle);
@@ -199,6 +206,7 @@ contract PredictionMarket {
     /// @custom:key ensures msg.sender == \old(owner) && paused == paused_ && owner == \old(owner) && oracle == \old(oracle)
     /// @custom:key ensures outcome == \old(outcome) && totalYes == \old(totalYes) && totalNo == \old(totalNo) && paidOut == \old(paidOut)
     /// @custom:key ensures \forall address a; yesShares[a] == \old(yesShares[a]) && noShares[a] == \old(noShares[a])
+    /// @custom:key ensures entered == \old(entered)
     function setPaused(bool paused_) external onlyOwner {
         paused = paused_;
         emit PausedSet(paused_);
