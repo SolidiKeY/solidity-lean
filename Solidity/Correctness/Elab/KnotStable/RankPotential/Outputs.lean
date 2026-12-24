@@ -29,7 +29,7 @@ variable {C : Contract} [FreshNames] {k : DecodeKnot C}
 -- Keep the large producers folded while record projections are compared.
 attribute [local irreducible] fnMemoryDispatchWith abiEncodeWith
 
-/-- The arm that `knotF` runs at an expression, over any record's own hoister. -/
+/-- The arm that `knotF` runs at an expression, over the hoister of `callBodyRec C k`. -/
 private theorem arm_weighs (rec : ∀ a, Weighs C (weight C a) ((callBodyRec C k).hoist a))
     (e : RawExpr) : Weighs C (weight C e) (knotF C k (.hoist e)) := by
   change Weighs C (weight C e) (hoistWith C (callBodyRec C k) e)

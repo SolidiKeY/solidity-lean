@@ -5,8 +5,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
 where the hoister called for its operands does not.
 
 One lemma per group of constructors, over an arbitrary record `rc`: the arms of
-`hoistWith` either rebuild the constructor from hoisted operands or return a
-captured name, whose weight is 1. Nothing here proves
+`hoistWith` rebuild the constructor over hoisted or source operands, return one
+operand (assignments), return what the requested call does (named constructions),
+or return a captured name, whose weight is 1. Nothing here proves
 `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabControlProof
@@ -146,7 +147,7 @@ local macro "enter_arm " hf:ident : tactic => `(tactic| (
   simp -zeta only [pure_bind]
   try dsimp +zetaDelta only))
 
-/-- `&&`, `||` and the checked power return the rebuilt operator or a name. -/
+/-- A binary operator returns the rebuilt operator or a name. -/
 private theorem binop_weighs {e : RawExpr} {op : BinOp} {a b : RawExpr}
     (hf : e.foldConst = .ok (.binop op a b)) (hh : Operands rc (.binop op a b))
     (hb : rc.hoistBinop = hoistBinopWith C rc.hoist) :
@@ -208,7 +209,7 @@ private theorem modular_weighs {e : RawExpr} {op : ModOp} {a b k : RawExpr}
     | (with_reducible apply obs_any; intro _)
     | split
 
-/-- `a.f`, `a[b]` and the unary operators are rebuilt from hoisted operands. -/
+/-- `a.f` and `a[b]` are rebuilt; a unary operator may be captured as a name. -/
 private theorem field_weighs {e a : RawExpr} {f : String} (hf : e.foldConst = .ok (.field a f))
     (ha : Weighs C (weight C a) (rc.hoist a)) :
     Weighs C (weight C (.field a f)) (hoistWith C rc e) := by

@@ -5,8 +5,9 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Requests
 the arm calls does not: `call_weighs`, over an arbitrary record whose encoder
 and memory dispatch return names.
 
-An arm of `hoistWith` at a call returns a captured name, a hoisted argument, or
-the hoisted value of an expression built from the call (`Requests.lean`).
+An arm of `hoistWith` at a call returns a captured name, a hoisted argument, the
+hoisted value of an expression built from the call (`Requests.lean`), or, for
+`erc7201` of a byte literal, a number.
 Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabControlProof
@@ -56,7 +57,7 @@ section Arms
 variable {rc : ElabRec C}
 
 omit [FreshNames] in
-/-- The arms that replace the call by one expression and hoist that. -/
+/-- `erc7201` folds a byte literal to a number, else hoists its two hashes. -/
 theorem erc7201_weighs (hh : ∀ a, Weighs C (weight C a) (rc.hoist a)) (args : List RawExpr) :
     Weighs C (weight C (.call "erc7201" args)) (hoistERC7201With C rc.hoist args) := by
   unfold hoistERC7201With
