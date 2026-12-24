@@ -200,8 +200,7 @@ theorem decides_loopFinish (spec : RawLoopSpec) (c : RawExpr) (init upd : List R
   unfold loopFinish
   refine decides_get ?_
   extract_lets outermost before iter cond heads
-  refine decides_set ?_
-  refine (hb _ rfl).last fun out fl₁ _ => ?_
+  refine decides_set <| (hb _ rfl).last fun out fl₁ _ => ?_
   split
   extract_lets exits returns ab' afterUpdate afterContinue afterFirst
   -- Each shared continuation stays opaque while the branches before it are read.
@@ -217,8 +216,7 @@ theorem decides_loopFinish (spec : RawLoopSpec) (c : RawExpr) (init upd : List R
           refine decides_set ?_
           subst hR
           have hab : (returns && outermost) = false → fl.inLoop = false → ab' = [] := by
-            intro h h'
-            simp_all [ab', outermost]
+            intro h h'; simp_all [ab', outermost]
           clear_value ab' returns
           dsimp only
           repeat' split
