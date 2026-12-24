@@ -340,7 +340,6 @@ import Solidity.Examples.SolkeyOpen.SolcControlFlow
 import Solidity.Examples.SolkeyOpen.SolcFunctionCalls
 import Solidity.Examples.SolkeyOpen.SolcHigherLevel
 import Solidity.Examples.SolkeyOpen.SolcLoops
-import Solidity.Examples.SolkeyOpen.SolcPayments
 import Solidity.Examples.SolkeyOpen.SolcSmtControlFlow
 import Solidity.Examples.SolkeyOpen.SolcStructsMappings
 import Solidity.Examples.SolkeyOpen.SolcTypes
@@ -562,5 +561,6 @@ import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
+import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
