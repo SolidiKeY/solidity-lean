@@ -1,3 +1,4 @@
+import Solidity.Calculus.PaymentConditions
 import Solidity.Examples.Benchmark.Swc.WalletOk
 import Solidity.Examples.Benchmark.Swc.WalletRefundNoSub
 import Solidity.Examples.SumInvariants.RefundEscrow
@@ -6,23 +7,23 @@ import Solidity.Examples.TotalSpecs.Support
 # When the SWC-105 wallets return, and whom they pay
 
 Uses the total specifications of functions (`Solidity.Goals.totalFunctionSpecs`) on `WalletOk` and
-`WalletRefundNoSub`, whose `refund()` pays the caller's record and forgets to clear it.
+on `WalletRefundNoSub`; `refund()` of the latter pays the caller's record and does not clear it.
 
 * The constructor and `deposit()` have a `TotalSpec`; `deposit_returns` reads the exact return
-  condition off the latter.
-* `withdraw`, `refund` and `migrateTo` make a `transfer`, which `TotalSpec.ofValid'` refuses. It
-  returns only if the recipient accepts the payment (`Accepts`), which the transaction's oracle
-  decides and no formula reads. So their return conditions (`ReturnsIff`) and effects (`Paid`)
-  are stated of the run.
+  condition of `deposit()` off its specification.
+* `withdraw`, `refund` and `migrateTo` make a `transfer`, a statement that `TotalSpec.ofValid'`
+  refuses. It returns only if the transaction's oracle says that the recipient accepts
+  (`RecipientAccepts`), which no term reads. So the return conditions (`ReturnsIff`) and effects
+  (`Paid`) of the three are stated of the run.
 * `WalletRefundNoSub.repeated_refunds`: `n` calls of `refund()` pay `n` times the record, if the
   caller accepts each payment; funds alone are not enough (`refused_reverts`).
-  `WalletOk.second_refund`: a second call pays 0.
+  `WalletOk.second_refund`: a second call that commits pays 0.
 
 Calls in a row are transactions run one after the other (`System.run`); callees do not call back.
 -/
 
 namespace Solidity.Examples.TotalSpecs.SwcWallet
-open MappingSum Lifetime SumInvariants SumInvariants.Operations
+open MappingSum Lifetime PaymentConditions SumInvariants SumInvariants.Operations
 attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
 
@@ -53,7 +54,6 @@ theorem ReturnsIff.of_total {ps Γf Γ' : Ctx} {ret : CallRet Γ [] Γ'} {body :
     exact ⟨⟨fun ⟨_, ho⟩ => (nomatch hr.symm.trans ho), fun h => (hq h).elim⟩, fun _ => hr⟩
 theorem ReturnsIff.congr {P : Prog C Γ Δ} {c d : Prop} (h : ReturnsIff σ P c) (e : c ↔ d) :
     ReturnsIff σ P d := ⟨h.1.trans e, fun n => h.2 fun p => n (e.1 p)⟩
-
 /-! ### Formulas over words -/
 /-- `m[k]` as a formula reads it. -/
 theorem entry_eval (m : MapSlot C) (k : Word) {t : Tm C Γ (.val .uint)}
@@ -80,21 +80,9 @@ theorem holds_fits {h₁ h₂ h₃} (hl : l = true) (ha : a.eval σ = some x) (h
     refine ⟨fun h => (nomatch h), fun h => absurd (decide_eq_true ?_) hr⟩
     have := word_bounds x; have := word_bounds y; omega
 end
-
 /-! ### Payments -/
-/-- The world does not refuse a payment of `amt` to `k` (a contract refuses one by reverting when
-it receives it). The transaction's oracle `tx.ext` says so; no formula reads it. -/
-def Accepts (tx : TTx) (k amt : Word) : Prop :=
-  ∀ r, Semantics.lookupBy (sendKey k amt) tx.ext = some r → ∃ d, r = .ok d
-/-- **When the model's `transfer` returns**: the contract is funded and the recipient accepts. -/
-theorem canPay_iff {k amt : Word} :
-    σ.canPay k amt = true ↔ amt.val ≤ σ.selfBalance.val ∧ Accepts σ.tx k amt := by
-  unfold State.canPay Accepts; rw [Bool.and_eq_true, decide_eq_true_eq]
-  refine and_congr_right fun _ => ?_
-  cases Semantics.lookupBy (sendKey k amt) σ.tx.ext with
-  | none => exact ⟨fun _ _ h => (nomatch h), fun _ => rfl⟩
-  | some r => cases r <;> simp
-/-- `net(a)`: what the model has booked for `a`, payments in less payments out. -/
+/-- `net(a)`: what the model has booked for `a`, payments in less payments out.
+`WrappedEther.netAt` is the same of a state. -/
 def ledger (n : Ledger) (a : Word) : Int := (Semantics.lookupBy a n).getD 0
 /-- **A payment of `amt` to `k`** that leaves `left` recorded for `k`: every other record and
 `creator` stay; the balance and `k`'s ledger entry fall by `amt`, unless `k` is the contract. -/
@@ -121,7 +109,7 @@ theorem Paid.other (h : Paid m p σ τ k amt left) (hk : k ≠ σ.tx.selfAddress
 /-- The payment alone writes no storage. -/
 theorem Paid.of_pay (hp : σ.canPay k amt = true) :
     Paid m p σ (σ.pay k amt.1) k amt (readWord σ.storage (m.cell k)) := by
-  refine ⟨rfl, fun _ _ => rfl, rfl, pay_balance (canPay_iff.1 hp).1, fun a => ?_, rfl⟩
+  refine ⟨rfl, fun _ _ => rfl, rfl, pay_balance ((canPay_iff ..).1 hp).1, fun a => ?_, rfl⟩
   unfold State.pay ledger; simp only [← Subtype.ext_iff]
   by_cases hs : k = σ.tx.selfAddress
   · rw [if_pos hs, if_neg fun h => h.2 hs]
@@ -140,7 +128,6 @@ theorem Paid.save {t : Storage C} (h : Paid m p σ τ k amt left)
   change Theory.diverges [.root m.name, .key ⟨.uint, k⟩] [.root m.name, .key ⟨.uint, a⟩] = true
   simp [Theory.diverges, Ne.symm ha]
 end
-
 /-! ### Steps -/
 /-- A `transfer` before other statements. -/
 theorem ends_transfer {r a : Val C Γ .uint} {addr amt : Word} {next : TStep C Γ Δ}
@@ -153,7 +140,7 @@ theorem ends_transfer {r a : Val C Γ .uint} {addr amt : Word} {next : TStep C �
     unfold TRun.transfer; rw [hr, ok_bind, ha, ok_bind, hc]; rfl
   | false =>
     unfold Ends TRun.seq TRun.transfer; rw [hr, ok_bind, ha, ok_bind, hc]; exact ⟨rfl, rfl⟩
-/-- A `require` whose rest is run only where it passes. -/
+/-- As `Ends.require`, with the rest run only where the check passes. -/
 theorem ends_require {v : Val C Γ .bool} {b c : Bool} {next : TStep C Γ Δ}
     (hv : v.evalT σ = .ok b) (h : b = true → Ends σ next c) :
     Ends σ (TRun.seq (TRun.require v) next) (b && c) := by
@@ -192,7 +179,6 @@ theorem ends_store : Ends σ (TRun.assign (.index .map (.loc (.root name hm)) (.
   show (TRes.ofOpt (σ.storage.save ((MapSlot.mk name hm).cell (k.evalT σ)) _) >>= _) = _
   rw [ht]; rfl
 end
-
 /-! ### Transactions -/
 /-- A call without parameters or results runs as its body. -/
 theorem run_call {f : Name} {body : Prog C [] []} (σ : State C []) :
@@ -250,6 +236,10 @@ local macro "migrateTo_ends " σ:term : tactic => `(tactic| (
   refine .of_ends (Ends.require (evalEq hw rfl) (Ends.last (Ends.transfer rfl rfl))) ?_
   rw [Bool.and_eq_true, decide_eq_true_eq, canPay_iff, e]
   exact and_congr_right fun _ => ⟨fun h => h.2, fun h => ⟨Int.le_refl _, h⟩⟩))
+local macro "migrateTo_pays " run:term : tactic => `(tactic| (
+  refine .of_run $run ?_
+  step requireTrue; intro _
+  step transferPaid; intro _ _ hr ha hp; cases hr; cases ha; exact .nil (.of_pay hp)))
 
 /-! ## `WalletOk`: the fixed wallet -/
 namespace WalletOk
@@ -279,7 +269,7 @@ theorem constructor_total : TotalSpec (CallRet.none (Γ := [])) (call_part% 2 co
 def depositPre : Fml Wallet [] := cdlIn![]{ msg.value > 0 ∧ balances[msg.sender] + msg.value <=
   115792089237316195423570985008687907853269984665640564039457584007913129639935 }
 /-- **`deposit()`** returns where `depositPre` holds, with `msg.value` recorded for the caller and
-all else kept, and reverts elsewhere. The two halves take `depositPre` from the port's guard
+the rest of storage kept, and reverts elsewhere. The two halves take `depositPre` from the guard
 `balances[msg.sender] + msg.value > balances[msg.sender]`, a checked sum. -/
 theorem deposit_total : TotalSpec (CallRet.none (Γ := [])) (call_part% 2 depositCall) depositPre
     cdlIn![old, oldNet]{
@@ -288,7 +278,7 @@ theorem deposit_total : TotalSpec (CallRet.none (Γ := [])) (call_part% 2 deposi
       (∀ uint k; (k != msg.sender → find(storage, balances[k]) = find(old, balances[k]))) } := by
   refine TotalSpec.ofValid' (args := Args.nil (Γ := [])) ?_ ?_ <;> (sol_symex; sol_close)
 /-- **When `deposit()` returns**, read off `deposit_total`. The balance and the ledger, credited
-with `msg.value` before the body starts, do not matter. -/
+with `msg.value` before the body starts, do not matter to the body. -/
 theorem deposit_returns (σ : State Wallet []) : ReturnsIff σ (call_part% 2 depositCall)
     (0 < σ.tx.msgValue.val ∧ (credit σ).val + σ.tx.msgValue.val < 2 ^ 256) :=
   (ReturnsIff.of_total deposit_total rfl σ).congr (holds_fits rfl rfl
@@ -297,7 +287,7 @@ theorem deposit_returns (σ : State Wallet []) : ReturnsIff σ (call_part% 2 dep
 returns (`canPay_iff`: the contract is funded and the caller accepts). -/
 theorem withdraw_returns (σ : State Wallet [.val .uint]) : ReturnsIff σ (call_part% 2 withdrawCall)
     ((arg σ).val ≤ (credit σ).val ∧ (arg σ).val ≤ σ.selfBalance.val ∧
-      Accepts σ.tx σ.tx.msgSender (arg σ)) := by withdraw_ends
+      RecipientAccepts σ σ.tx.msgSender (arg σ)) := by withdraw_ends
 /-- **What `withdraw(amount)` does**: it pays `amount` and takes it off the caller's record.
 `Paid.other` is the case of an outside caller, `Paid.self` that of the contract itself: its record
 falls and it is paid nothing. -/
@@ -306,8 +296,8 @@ theorem withdraw_effect {σ : State Wallet [.val .uint]} {o}
       σ.tx.msgSender (arg σ) ((credit σ).val - (arg σ).val) := by withdraw_pays run
 /-- **When `refund()` returns**: exactly when its `transfer` of the caller's record does. -/
 theorem refund_returns (σ : State Wallet []) : ReturnsIff σ (call_part% 2 refundCall)
-    ((credit σ).val ≤ σ.selfBalance.val ∧ Accepts σ.tx σ.tx.msgSender (credit σ)) :=
-  .of_ends (ends_transfer rfl (MapSlot.evalEntry rfl _) (Ends.last ends_store)) canPay_iff
+    ((credit σ).val ≤ σ.selfBalance.val ∧ RecipientAccepts σ σ.tx.msgSender (credit σ)) :=
+  .of_ends (ends_transfer rfl (MapSlot.evalEntry rfl _) (Ends.last ends_store)) (canPay_iff ..)
 /-- **What `refund()` does**: it pays the caller's record and **sets it to 0**. -/
 theorem refund_effect {σ : State Wallet []} {o}
     (run : Prog.run σ (call_part% 2 refundCall) = .ok o) :
@@ -317,10 +307,14 @@ theorem refund_effect {σ : State Wallet []} {o}
   step assignVal; intro r v t hr hv hs; cases hr; cases hv
   exact .nil ((Paid.of_pay (m := balances) (p := creator) hp).save (v := ⟨0, rfl⟩)
     (by rw [SRef.labels_eq, SRef.labels_eq]; rfl) hs)
-/-- **When `migrateTo(to)` returns**: the caller is `creator`, and `to` accepts the whole balance. -/
+/-- **When `migrateTo(to)` returns**: the caller is `creator`, and `to` accepts all funds. -/
 theorem migrateTo_returns (σ : State Wallet [.val .uint]) : ReturnsIff σ (call_part% 2 migrateCall)
-    (readWord σ.storage creator = σ.tx.msgSender.val ∧ Accepts σ.tx (arg σ) σ.selfBalance) := by
-  migrateTo_ends σ
+    (readWord σ.storage creator = σ.tx.msgSender.val ∧
+      RecipientAccepts σ (arg σ) σ.selfBalance) := by migrateTo_ends σ
+/-- **What `migrateTo(to)` does**: it pays the whole balance to `to` and writes no storage. -/
+theorem migrateTo_effect {σ : State Wallet [.val .uint]} {o}
+    (run : Prog.run σ (call_part% 2 migrateCall) = .ok o) : Paid balances creator σ o.st
+      (arg σ) σ.selfBalance (readWord σ.storage (balances.cell (arg σ))) := by migrateTo_pays run
 /-- Transactions that call `refund()`. -/
 def refunds : System Wallet Unit Unit :=
   { deploy := fun _ => sol{ constructor(); }, call := fun _ => sol{ refund(); } }
@@ -332,7 +326,7 @@ theorem second_credit {s t : World Wallet} {tx₁ tx₂ : TTx} (same : tx₂.msg
   show readWord (Storage.resetTransient (Storage.resetTransient o.st.storage)) _ = 0
   rw [Storage.resetTransient_none _ rfl, Storage.resetTransient_none _ rfl, same]
   exact (refund_effect hr).entry
-/-- **A second refund by the same caller pays 0**: the balance and every ledger entry stay. -/
+/-- **A second refund by the same caller, if it commits, pays 0**: balance and ledger stay. -/
 theorem second_refund {s t u : World Wallet} {tx₁ tx₂ : TTx}
     (same : tx₂.msgSender = tx₁.msgSender) (first : refunds.run s () tx₁ = .ok t)
     (second : refunds.run t () tx₂ = .ok u) :
@@ -341,6 +335,16 @@ theorem second_refund {s t u : World Wallet} {tx₁ tx₂ : TTx}
   have p := refund_effect hr; rw [second_credit same first] at p
   refine ⟨p.balance.trans ?_, fun a => (p.net a).trans ?_⟩ <;>
     split <;> first | rfl | exact Int.sub_zero _
+/-- It commits exactly if it carries no value and the caller accepts a payment of 0. -/
+theorem second_refund_returns {s t : World Wallet} {tx₁ tx₂ : TTx}
+    (same : tx₂.msgSender = tx₁.msgSender) (first : refunds.run s () tx₁ = .ok t) :
+    (∃ u, refunds.run t () tx₂ = .ok u) ↔
+      tx₂.msgValue.val = 0 ∧ RecipientAccepts (entered t tx₂) tx₂.msgSender ⟨0, rfl⟩ := by
+  have h := (refund_returns (entered t tx₂)).1
+  rw [second_credit same first] at h
+  refine ⟨fun ⟨_, hu⟩ => ?_, fun ⟨hv, ha⟩ => ?_⟩
+  · obtain ⟨hv, o, ho, _⟩ := (run_tx rfl rfl).1 hu; exact ⟨hv, (h.1 ⟨o, ho⟩).2⟩
+  · obtain ⟨o, ho⟩ := h.2 ⟨(word_bounds _).1, ha⟩; exact ⟨_, (run_tx rfl rfl).2 ⟨hv, o, ho, rfl⟩⟩
 end WalletOk
 
 /-! ## `WalletRefundNoSub`: the vulnerable wallet
@@ -381,14 +385,14 @@ theorem deposit_returns (σ : State Wallet []) : ReturnsIff σ (call_part% 2 dep
     (entry_eval balances σ.tx.msgSender rfl) rfl rfl (by decide +kernel))
 theorem withdraw_returns (σ : State Wallet [.val .uint]) : ReturnsIff σ (call_part% 2 withdrawCall)
     ((arg σ).val ≤ (credit σ).val ∧ (arg σ).val ≤ σ.selfBalance.val ∧
-      Accepts σ.tx σ.tx.msgSender (arg σ)) := by withdraw_ends
+      RecipientAccepts σ σ.tx.msgSender (arg σ)) := by withdraw_ends
 theorem withdraw_effect {σ : State Wallet [.val .uint]} {o}
     (run : Prog.run σ (call_part% 2 withdrawCall) = .ok o) : Paid balances creator σ o.st
       σ.tx.msgSender (arg σ) ((credit σ).val - (arg σ).val) := by withdraw_pays run
 /-- **When `refund()` returns**: exactly when its `transfer` of the caller's record does. -/
 theorem refund_returns (σ : State Wallet []) : ReturnsIff σ (call_part% 2 refundCall)
-    ((credit σ).val ≤ σ.selfBalance.val ∧ Accepts σ.tx σ.tx.msgSender (credit σ)) :=
-  .of_ends (Ends.last (Ends.transfer rfl (MapSlot.evalEntry rfl _))) canPay_iff
+    ((credit σ).val ≤ σ.selfBalance.val ∧ RecipientAccepts σ σ.tx.msgSender (credit σ)) :=
+  .of_ends (Ends.last (Ends.transfer rfl (MapSlot.evalEntry rfl _))) (canPay_iff ..)
 /-- **What `refund()` does**: it pays the caller's record and **keeps it**. -/
 theorem refund_effect {σ : State Wallet []} {o}
     (run : Prog.run σ (call_part% 2 refundCall) = .ok o) :
@@ -397,20 +401,23 @@ theorem refund_effect {σ : State Wallet []} {o}
   step transferPaid; intro addr amt hr ha hp; cases hr; rw [MapSlot.evalEntry] at ha; cases ha
   exact .nil (.of_pay hp)
 theorem migrateTo_returns (σ : State Wallet [.val .uint]) : ReturnsIff σ (call_part% 2 migrateCall)
-    (readWord σ.storage creator = σ.tx.msgSender.val ∧ Accepts σ.tx (arg σ) σ.selfBalance) := by
-  migrateTo_ends σ
+    (readWord σ.storage creator = σ.tx.msgSender.val ∧
+      RecipientAccepts σ (arg σ) σ.selfBalance) := by migrateTo_ends σ
+theorem migrateTo_effect {σ : State Wallet [.val .uint]} {o}
+    (run : Prog.run σ (call_part% 2 migrateCall) = .ok o) : Paid balances creator σ o.st
+      (arg σ) σ.selfBalance (readWord σ.storage (balances.cell (arg σ))) := by migrateTo_pays run
 /-- Transactions that call `refund()`. -/
 def refunds : System Wallet Unit Unit :=
   { deploy := fun _ => sol{ constructor(); }, call := fun _ => sol{ refund(); } }
 /-- **The vulnerability, for any number of calls**: a caller `k` other than the contract with
 `b` recorded, in a wallet holding at least `n * b`, commits `n` refunds in a row and is paid
-`n * b` in total; `b` stays recorded. `txs` are the `n` transactions; each must carry no value and
-`k` must accept the payment (`refused_reverts` shows that this is needed). -/
+`n * b` in total; `b` stays recorded. `txs` are the `n` transactions; each must be to the
+wallet and carry no value, and `k` must accept the payment (needed: `refused_reverts`). -/
 theorem repeated_refunds {k b : Word} (txs : List TTx) {s : World Wallet} (outside : k ≠ s.address)
     (recorded : readWord s.storage (balances.cell k) = b.val)
     (funded : txs.length * b.val ≤ s.balance.val)
     (calls : ∀ tx ∈ txs, tx.msgSender = k ∧ tx.selfAddress = s.address ∧ tx.msgValue.val = 0 ∧
-      Accepts tx k b) :
+      RecipientAccepts (entered s tx) k b) :
     ∃ t, txs.foldlM (fun s tx => refunds.run s () tx) s = .ok t ∧
       t.balance.val = s.balance.val - txs.length * b.val ∧
       ledger t.net k = ledger s.net k - txs.length * b.val ∧
@@ -456,17 +463,20 @@ theorem drained : ∃ t, (List.replicate 3 (attacked []).tx).foldlM (fun s tx =>
     (List.replicate 3 (attacked []).tx) (s := World.ofState (attacked []))
     (fun h => absurd (congrArg Subtype.val h) (by decide))
     (by decide +kernel) (by decide) (fun tx h => by
-      cases List.eq_of_mem_replicate h; exact ⟨rfl, rfl, rfl, fun _ h => (nomatch h)⟩)
+      cases List.eq_of_mem_replicate h; exact ⟨rfl, rfl, rfl, rfl⟩)
   exact ⟨t, h, hb⟩
 /-- `1` refuses the payment of its `5`. -/
 abbrev refused : State Wallet [] := attacked [(sendKey ⟨1, rfl⟩ ⟨5, rfl⟩, .other [])]
-/-- **Funds are not enough**: the wallet holds the record three times over, and `refund()` reverts
-because the caller refuses the payment. -/
-theorem refused_reverts : (credit refused).val = 5 ∧ refused.selfBalance.val = 15 ∧
-    Prog.run refused (call_part% 2 refundCall) = .error .revert := by
-  have hc : credit refused = ⟨5, rfl⟩ := by decide +kernel
-  refine ⟨by rw [hc], rfl, (refund_returns refused).2 fun h => ?_⟩
-  rw [hc] at h; obtain ⟨_, h⟩ := h.2 _ rfl; cases h
+/-- **`repeated_refunds` needs that the caller accepts**: all else holds here for three calls, the
+wallet holding three times the record, and not even the first commits. -/
+theorem refused_reverts : readWord (World.ofState refused).storage (balances.cell ⟨1, rfl⟩) = 5 ∧
+    (World.ofState refused).balance.val = 3 * 5 ∧ refused.tx.msgValue.val = 0 ∧
+    ¬ ∃ t, refunds.run (World.ofState refused) () refused.tx = .ok t := by
+  refine ⟨by decide +kernel, rfl, rfl, fun ⟨t, ht⟩ => ?_⟩
+  obtain ⟨_, o, ho, _⟩ := (run_tx rfl rfl).1 ht
+  have h := ((refund_returns _).1.1 ⟨o, ho⟩).2
+  rw [show credit (entered (World.ofState refused) refused.tx) = ⟨5, rfl⟩ by decide +kernel] at h
+  cases h
 end WalletRefundNoSub
 
 local macro "uses " n:ident+ : tactic => `(tactic| ($[have := @$n];*; trivial))
@@ -475,11 +485,13 @@ theorem pinned : True := by
   uses Paid.self Paid.other WalletOk.constructor_total WalletOk.deposit_total
     WalletOk.deposit_returns WalletOk.withdraw_returns WalletOk.withdraw_effect
     WalletOk.refund_returns WalletOk.refund_effect WalletOk.migrateTo_returns
-    WalletOk.second_refund WalletRefundNoSub.constructor_total WalletRefundNoSub.deposit_total
+    WalletOk.migrateTo_effect WalletOk.second_refund WalletOk.second_refund_returns
+    WalletRefundNoSub.constructor_total WalletRefundNoSub.deposit_total
     WalletRefundNoSub.deposit_returns WalletRefundNoSub.withdraw_returns
     WalletRefundNoSub.withdraw_effect WalletRefundNoSub.refund_returns
     WalletRefundNoSub.refund_effect WalletRefundNoSub.migrateTo_returns
-    WalletRefundNoSub.repeated_refunds WalletRefundNoSub.drained WalletRefundNoSub.refused_reverts
+    WalletRefundNoSub.migrateTo_effect WalletRefundNoSub.repeated_refunds WalletRefundNoSub.drained
+    WalletRefundNoSub.refused_reverts
 /-- info: 'Solidity.Examples.TotalSpecs.SwcWallet.pinned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pinned
 end Solidity.Examples.TotalSpecs.SwcWallet

@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/SwcWallet.lean:Solidity.Examples.TotalSpecs.SwcWallet.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
