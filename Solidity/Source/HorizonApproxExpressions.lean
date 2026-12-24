@@ -77,8 +77,8 @@ macro_rules
       | ((refine Approx.of_below ?_ ?_ ?_) <;> (first | (first $[| with_reducible apply $bs:ident]*) | (const_go [$cs,*])) <;> done)
       | (dsimp only)))
 
-/-- `approx_go` with every bind step reducible and `split` before `Approx.of_below`: a
-failed `Approx.attempt_bind` at default transparency unfolds the monad on both sides. -/
+/-- `approx_go` with `Approx.attempt_bind`, the `⟨rfl, rfl⟩` step and `Approx.of_below` tried
+reducibly too: at default transparency a failed attempt unfolds the monad on both sides. -/
 local syntax "approx_red" "[" ident,* "]" "[" ident,* "]" "[" ident,* "]" "[" ident,* "]" : tactic
 local macro_rules
   | `(tactic| approx_red [$ls,*] [$gs,*] [$bs,*] [$cs,*]) => `(tactic| repeat' (first

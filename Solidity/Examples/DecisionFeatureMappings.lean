@@ -46,13 +46,12 @@ def allowRows (σ : State Allow []) : List Nat :=
   | .map m d => (m.toList.map fun e => match e.2 with | .map m' _ => m'.toList.length) ++
       [match d with | .map m' _ => m'.toList.length]
 
-/-! The refutation's `allow`, listed region by region (`regionList`, a
+/-! The verdicts and coverage flags of this file's leaves, in one `#eval`: each
+`#eval` walks the decision procedure's axioms, so one per list costs as much as
+this one. Its last component is `rowFar`'s refutation: its `allow`, listed region by region (`regionList`, a
 region left out where it holds the default, the far key's word): seven
 rows of twelve entries and an empty default row, where the floor
 construction listed `2^200` keys. -/
-
-/-! Every verdict and coverage flag above, in one `#eval`: each `#eval` walks the
-decision procedure's axioms, so one per list costs as much as this one. -/
 
 /--
 info: (["proved", "unknown"], ["proved", "refuted", "refuted", "proved", "refuted"], [true, true, true, true, true],

@@ -1413,8 +1413,7 @@ theorem mulWGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
       generalize mulWGo prev a f (c / 2) ds m = H at hT hHg hHm hHb hHs hHh
       dsimp only at hT
       have hHt : ∀ σ ν, (a.eval σ ν).isSome = true →
-          ((LTm.app2 (.binop .addW rfl) H.term
-            H.term).eval σ ν).isSome = true := by
+          ((LTm.app2 (.binop .addW rfl) H.term H.term).eval σ ν).isSome = true := by
         intro σ ν hg
         obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp ((hHs σ ν).trans hg)
         obtain ⟨w, hw, -⟩ := ev_addW hx hx
@@ -1459,7 +1458,8 @@ theorem mulWGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
           rw [hw]; rfl
         obtain ⟨hEg, hElt, hEm, -, hEh⟩ := quotAtom_good (prev := prev) hDg hprev (g := a)
           (by omega) (by show max (max a.atomBound (_ + 1)) a.atomBound ≤ _; omega) hEt
-        generalize quotAtom prev D.2.1 a (.app2 (.binop .addW rfl) (.seq a (.var D.1)) a) D.2.2 = Q at hEg hElt hEm hEh ⊢
+        generalize quotAtom prev D.2.1 a (.app2 (.binop .addW rfl) (.seq a (.var D.1)) a) D.2.2 = Q
+          at hEg hElt hEm hEh ⊢
         refine ⟨hEg, by omega, by show max a.atomBound (_ + 1) ≤ _; omega, fun σ ν => seq_var_isSome a _ σ ν,
           fun σ ν hp hd => ?_⟩
         obtain ⟨hDd, hdefn⟩ := hEh σ ν hp hd
