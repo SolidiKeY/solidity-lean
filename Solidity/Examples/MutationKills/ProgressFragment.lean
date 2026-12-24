@@ -123,27 +123,49 @@ theorem blockNode_iff {Γ₁ : RCtx} (b : RItems E R M k Γ Γ₁) (bs : List (B
 
 end Solidity.Examples.MutationKills.ProgressFragment
 
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.emitNode_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.emitNode_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.emitNode_iff
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.revertErrorNode_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.revertErrorNode_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.revertErrorNode_iff
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.builtinNode_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.builtinNode_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.builtinNode_iff
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tickLoop_frag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tickLoop_frag' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.tickLoop_frag
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tickLoop_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tickLoop_ends' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.tickLoop_ends
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tickLoop_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tickLoop_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.tickLoop_run
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tupleInit_lit_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tupleInit_lit_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.tupleInit_lit_iff
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tupleInit_call_unit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.tupleInit_call_unit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.tupleInit_call_unit
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.pairDecl_skips_false' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.pairDecl_skips_false' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.pairDecl_skips_false
 /-- info: 'Solidity.Examples.MutationKills.ProgressFragment.all_admits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.all_admits
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.assertAt_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.assertAt_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.assertAt_run
-/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.blockNode_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.ProgressFragment.blockNode_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.ProgressFragment.blockNode_iff
