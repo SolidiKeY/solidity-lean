@@ -1,14 +1,12 @@
 import Solidity.Frontend.Testing
-import Solidity.Calculus.ProvesDerive
 import Solidity.Calculus.SurfaceSpec
-import Solidity.Calculus.Closers
 
 /-!
 # The SocialRecovery wallet, imported
 
 `SocialRecovery.sol` (written for this test, 237 lines) through solc's AST: the only input path
-that takes a Solidity file as it is and reports, function by function, what it refuses.  15 of the
-17 functions are read; `report_execute` and `report_constructor` pin the two refusals.
+that takes a Solidity file as it is and reports, function by function, what it refuses.  `refused`
+pins the two refusals.
 -/
 
 solc_import "SocialRecovery.ast.json" hash 0x724d52982c119239
@@ -16,5 +14,13 @@ solc_import "SocialRecovery.ast.json" hash 0x724d52982c119239
 
 namespace Solidity.Examples.Stress.SocialRecovery
 
-/-- The functions read, by name. -/
-example : (SocialRecovery.report.filter (·.status == .elaborated)).length = 15 := by decide
+/-- 15 of 17 functions are read, all but these two: a call with calldata is outside the modelled
+language, and an `address[] memory` parameter may only be indexed. -/
+theorem refused : (SocialRecovery.report.filter (·.status != .elaborated)).map
+      (fun r => (r.name, r.status, r.reason)) =
+    [("constructor", .unsupported, "SocialRecovery.sol:66: guardians has a narrow element, key or value: it is used through an index, `.length`, `.push`, `.pop` or `delete`, or whole where the same narrow positions are expected, not whole"),
+     ("execute", .excluded, "SocialRecovery.sol:93: solidity.lowLevelCall: Arbitrary selector dispatch and byte-oriented external world effects exceed the recognized empty-data payment form.")] := by
+  decide +kernel
+#guard SocialRecovery.report.length == 17
+
+end Solidity.Examples.Stress.SocialRecovery

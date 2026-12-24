@@ -1052,6 +1052,11 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.SocialRecovery
+import Solidity.Examples.Stress.SocialRecovery.Clauses
+import Solidity.Examples.Stress.SocialRecovery.Contract
+import Solidity.Examples.Stress.SocialRecovery.Guardians
+import Solidity.Examples.Stress.SocialRecovery.Owner
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

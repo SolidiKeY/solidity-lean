@@ -5,30 +5,27 @@ import Solidity.Calculus.Closers
 /-!
 # Closing the wallet's leaves
 
-What `SocialRecovery`'s leaves need beyond `sol_auto` (see `Refusals.lean`), as checked lemmas over
-the repository's own decision procedure (`Fml.toLS`, `LFml.decideLift`):
+What `SocialRecovery`'s leaves need beyond `sol_auto`, as lemmas over the repository's own decision
+procedure (`Fml.toLS`, `LFml.decideLift`):
 
 * `close` decides a leaf from the few premises named (`keep`), `a <= b` read as `!(a > b)` (`norm`),
   and with `split` in the cases of the premises' guards; `parts` takes a leaf's clauses apart;
 * the lemmas after `via` do the linear steps on a counter that the decision does not do;
 * `sol_parts` walks an obligation and hands back its leaves (`Parts`), one theorem each.
 
-Every step runs with the standard heartbeat budget.
+Each kernel check and each rule of the walk has a standard heartbeat budget of its own.
 -/
 
 namespace Solidity.Examples.Stress.SocialRecovery
 
 open Decide
-
 variable {C : Contract} {R : RuleSet} {Γ₀ Γ : Ctx}
 
 /-! ## Fewer premises -/
-
 /-- `0 <= x`, as the layout premise starts each word's range. -/
 def isLow : {s : Srt} → Tm C Γ s → Bool
   | _, .app2 (.binop op _) (.app0 _) _ => op == .le
   | _, _ => false
-
 /-- A premise without its range conjuncts. -/
 def slim : Fml C Γ → Fml C Γ
   | .and (.and (.eq a b) φ) ψ => if isLow a then slim ψ else .and (.and (.eq a b) φ) (slim ψ)
@@ -66,7 +63,6 @@ theorem keep_wrap (H : Hyps C Γ₀ Γ) : ∀ (ks : List Nat) (φ : Fml C Γ) (�
   | _ => rename_i ih; exact fun ks _ => ih ks _
 
 /-! ## The decision, comparisons normalized -/
-
 /-- `a <= b` as `!(a > b)`, `a >= b` as `!(a < b)`, another operation as it is. -/
 def cmp : (op : BinOp) → (p : PrimTy) → op.accepts p = true →
     LTm C (.val p) → LTm C (.val p) → LTm C (.val (op.ret p))
@@ -163,24 +159,20 @@ theorem close {H : Hyps C [] Γ} {φ : Fml C Γ} (ks : List Nat) (split : Bool :
     (fun g ν => (norm_holds g l ν).1 (decideIn_valid _ _ hc g ν)) σ)) hm
 
 /-! ## A leaf in two parts -/
-
-/-- The conjuncts of a formula. -/
+/-- The clauses of a conjunction. -/
 def clauses : Fml C Γ → List (Fml C Γ)
   | .and φ ψ => clauses φ ++ clauses ψ
   | φ => [φ]
 
-theorem clauses_holds (τ : State C Γ) (φ : Fml C Γ) :
-    (∀ ψ ∈ clauses φ, holds τ ψ) → holds τ φ := by
+theorem clauses_holds (τ : State C Γ) (φ : Fml C Γ) : (∀ ψ ∈ clauses φ, holds τ ψ) → holds τ φ := by
   fun_induction clauses φ <;> simp_all [holds, or_imp, forall_and]
 
-/-- A conjunction. -/
 def conj : List (Fml C Γ) → Fml C Γ
   | [] => .tt
   | [φ] => φ
   | φ :: l => .and φ (conj l)
 
-theorem conj_holds (τ : State C Γ) (l : List (Fml C Γ)) (h : holds τ (conj l)) :
-    ∀ ψ ∈ l, holds τ ψ := by
+theorem conj_holds (τ : State C Γ) (l) (h : holds τ (conj l)) : ∀ ψ ∈ l, holds τ ψ := by
   fun_induction conj l <;> simp_all [holds]
 
 /-- The clauses of `φ` whose positions are in `is`, or those that are not. -/
@@ -189,8 +181,8 @@ def part (b : Bool) (is : List Nat) (φ : Fml C Γ) : Fml C Γ :=
 
 /-- A leaf from its clauses `is`, after the others. -/
 theorem parts {H : Hyps C [] Γ} {φ : Fml C Γ} (is : List Nat)
-    (h' : Proves C R [] H (part false is φ)) (h : Proves C R [] H (part true is φ)) (hm : (H.wrap φ).modalFree = true) :
-    Proves C R [] H φ := by
+    (h' : Proves C R [] H (part false is φ)) (h : Proves C R [] H (part true is φ))
+    (hm : (H.wrap φ).modalFree = true) : Proves C R [] H φ := by
   refine .closeValid (fun σ => H.wrap_and (fun τ h h' => clauses_holds τ φ fun ψ hψ => ?_) σ
     (h.sound σ) (h'.sound σ)) hm
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hψ
@@ -201,12 +193,11 @@ theorem parts {H : Hyps C [] Γ} {φ : Fml C Γ} (is : List Nat)
   · exact conj_holds τ _ h _ (List.mem_map.2 ⟨_, List.mem_filter.2 ⟨mem, by simpa using e⟩, rfl⟩)
 
 /-! ## Linear steps on a counter -/
-
+/-- An operation on words, a word's literal, and the equation a condition stands for. -/
 abbrev bin (op : BinOp) (h : op.accepts .uint = true) (a b : Tm C Γ (.val .uint)) :
     Tm C Γ (.val (op.ret .uint)) := .app2 (.binop op h) a b
 abbrev num (n : Nat) (h : PrimTy.uint.inRange n = true := by decide) : Tm C Γ (.val .uint) :=
   .app0 (.lit (p := .uint) ⟨n, h⟩)
-/-- The equation a condition stands for. -/
 abbrev is (b : Bool) (t : Tm C Γ (.val .bool)) : Fml C Γ := .eq t (.app0 (.lit (p := .bool) b))
 
 /-- A leaf from a formula that gives it at the same state. -/
@@ -232,13 +223,10 @@ macro "words " ts:term,+ : tactic => do
              all_goals simp [PrimTy.inRange] at *
              all_goals omega))
 
-section Counter
-
-/-! `c` is `find(storage, p)` and `old i p` its value in `\old(storage)`. -/
-
 variable {H : Hyps C [] Γ} {A : Fml C Γ} {s : Tm C Γ .st} {p : Tm C Γ (.path (.prim .uint))}
   {a c o : Tm C Γ (.val .uint)}
 
+/-- A counter's value now, and in `\old(storage)`. -/
 abbrev now (s : Tm C Γ .st) (p : Tm C Γ (.path (.prim .uint))) := Tm.app2 .find s p
 abbrev old (i : Idx Γ .old) (p : Tm C Γ (.path (.prim .uint))) := Tm.app2 .find (.pvS i) p
 
@@ -280,17 +268,8 @@ theorem ge_of_eq (h : Proves C R [] H (.and (.eq c a) (is true (bin .le rfl (num
     Proves C R [] H (.imp A (is true (bin .ge rfl c a))) :=
   via h hm fun _ h _ => by words c, a
 
-end Counter
-
-/-- A leaf whose premises contradict each other. -/
-theorem dead {H : Hyps C [] Γ} {φ : Fml C Γ} (h : Proves C R [] H (.not .tt))
-    (hm : (H.wrap φ).modalFree = true) : Proves C R [] H φ :=
-  via h hm fun _ h => absurd trivial h
-
 /-! ## The tactics -/
-
 open Lean Elab Tactic Meta
-
 /-- The goal as its leaf `Proves …`, unfolded. -/
 def leafGoal : TacticM MVarId := do
   let rec go (e : Expr) (n : Nat) : MetaM Expr := do
@@ -299,8 +278,8 @@ def leafGoal : TacticM MVarId := do
     match n, ← unfoldDefinition? e with
     | n + 1, some e => go e n
     | _, _ => throwError "not a leaf"
-  let g ← (← getMainGoal).change (← go (← (← getMainGoal).getType) 64)
-  replaceMainGoal [g]; return g
+  liftMetaTactic1 fun g => do g.change (← go (← g.getType) 64)
+  getMainGoal
 
 /-- `leaf`: the goal unfolded to its leaf; `leaf is`: in two parts, its clauses `is` after the
 others (`parts`). -/
@@ -314,15 +293,15 @@ guards (`close`).  The kernel check has a standard budget of its own. -/
 elab "from_premises " ks:term:max split:(&" split")? : tactic => withMainContext do
   let g ← leafGoal
   let_expr Proves C R _ Γ H φ := (← g.getType) | throwError "not a leaf"
-  let ks ← instantiateMVars (← elabTermEnsuringType ks (mkApp (mkConst ``List [0]) (mkConst ``Nat)))
-  Term.synthesizeSyntheticMVarsNoPostponing
-  let thm := mkAppN (mkConst ``close) #[C, R, Γ, H, φ, ← instantiateMVars ks, toExpr split.isSome]
+  let ks ← elabTermEnsuringType ks (mkApp (mkConst ``List [0]) (mkConst ``Nat))
+  let thm := mkAppN (mkConst ``close) #[C, R, Γ, H, φ, ks, toExpr split.isSome]
   let_expr Eq _ b _ := (← inferType thm).bindingDomain! | throwError "from_premises: `close` changed"
   g.assign (mkApp thm (← withCurrHeartbeats (Decide.trueLemma b)))
 
-/-- `impossible [ks]`: a leaf whose premises `ks` contradict each other (`dead`). -/
-macro "impossible " ks:term:max : tactic =>
-  `(tactic| (leaf; refine dead ?_ (by decide +kernel); from_premises $ks))
+/-- `impossible [ks]`: a leaf whose premises `ks` contradict each other. -/
+macro "impossible " ks:term:max : tactic => `(tactic|
+  (leaf; refine via (χ := .not .tt) ?_ (by decide +kernel) fun _ h => absurd trivial h
+   from_premises $ks))
 
 /-- `counter lem`: a clause by a lemma on counters, its premise left. -/
 macro "counter " t:ident : tactic => `(tactic|
