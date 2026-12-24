@@ -1,0 +1,70 @@
+{
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.abi_status": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.args_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.assignment_payload_site": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.coder_pragma_tags": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.compound_tag": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.cond_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.constness_tags": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.conv_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.conversion_head_field": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.deep_exclusion_refused": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.deep_options_and_unchecked": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.elementary_tags": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.excluded_site_refused": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.extCall_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.incDec_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.library_status": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.location_tags": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.mapping_lvalue_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.optBool_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.tryCall_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.unchecked_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.visibility_tags": [],
+ "Solidity/Examples/MutationKills/FrontendAdmission.lean:Solidity.Examples.MutationKills.FrontendAdmission.while_observations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
