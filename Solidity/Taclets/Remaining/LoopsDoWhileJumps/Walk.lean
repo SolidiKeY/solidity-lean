@@ -153,7 +153,8 @@ theorem addPop (n : Nat) {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ} (d : Prov
 def bounded (k : Nat) : Plan C := fun _ _ _ _ _ => some (0, .unwind k)
 
 /-- One turn of a loop `while (x || r)` with the invariant `I`, a lowered `do … while` with
-its flag `x`, the loop left with `I && !x`; that loop keeps its invariant. -/
+its flag `x`, the loop left with `I && !x`; that loop keeps its invariant.  An invariant
+of the form `_ && !_` counts as such a loop left, so a written one of that form gets no turn. -/
 def pastFirst : Plan C := fun I dec brk qs c =>
   match I with
   | .binop .and _ _ _ (.unop .not _ _ _) => none
