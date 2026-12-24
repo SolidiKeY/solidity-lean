@@ -339,7 +339,7 @@ inductive Reached : Storage Credits → List Call → Prop where
       Reached o.st.storage (.move σ.env.2.2.1 σ.env.2.1 σ.env.1 :: cs)
 
 /-- One call of the plain program, its annotated version run from the ghost
-total `n`. -/
+total `n`: that it keeps the invariant (`hk`) is what carries over. -/
 private theorem carry {Γ : Ctx} {P : GProg Credits Fields Γ [] Γ []} (hk : KeepsTotal P)
     {σ : State Credits Γ} {n d : Int} (hi : Inv σ.storage (n, ()))
     (hm : Ends P σ ⟨(n, ()), ()⟩ fun t h => Moves σ.storage (n, ()) d t.storage h.fields)
@@ -356,13 +356,16 @@ theorem reached_inv {s : Storage Credits} {cs : List Call} (h : Reached s cs) :
   induction h with
   | deployed => exact inv_initial
   | add _ hr ih =>
-    refine cast (congrArg (fun n : Int => Inv _ (n, ())) ?_) (carry add_keeps ih (add_moves _ _) hr)
+    refine cast (congrArg (fun n : Int => Inv _ (n, ())) ?_)
+      (carry add_keeps ih (add_moves _ _) hr)
     simp only [added, taken]; omega
   | take _ hr ih =>
-    refine cast (congrArg (fun n : Int => Inv _ (n, ())) ?_) (carry take_keeps ih (take_moves _ _) hr)
+    refine cast (congrArg (fun n : Int => Inv _ (n, ())) ?_)
+      (carry take_keeps ih (take_moves _ _) hr)
     simp only [added, taken]; omega
   | move _ hr ih =>
-    refine cast (congrArg (fun n : Int => Inv _ (n, ())) ?_) (carry move_keeps ih (move_moves _ _) hr)
+    refine cast (congrArg (fun n : Int => Inv _ (n, ())) ?_)
+      (carry move_keeps ih (move_moves _ _) hr)
     simp only [added, taken]; omega
 
 /-- **After any sequence of returning calls the entries sum to the amounts
@@ -388,7 +391,8 @@ theorem erase_moveCounted : moveCounted.erase = plainMove := rfl
 theorem moveCounted_ends (σ : State Credits ABV) (g : GSt Fields []) :
     Ends moveCounted σ g fun t h =>
       credit.sum t.storage = credit.sum σ.storage ∧ h.fields.1 = g.fields.1 + σ.env.1.val :=
-  .call (R := fun t (h : GEnv Fields) => credit.sum t = credit.sum σ.storage ∧ h.1 = g.fields.1 + σ.env.1.val)
+  .call (R := fun t (h : GEnv Fields) => credit.sum t = credit.sum σ.storage ∧
+      h.1 = g.fields.1 + σ.env.1.val)
     (a := (σ.env.1, σ.env.2.1, σ.env.2.2.1, ())) rfl <| .ghost fun p hp => by
     obtain ⟨hs, hg⟩ := moveBody_sum _ _ p hp
     exact ⟨hs, by rw [hg]; rfl⟩
@@ -407,8 +411,10 @@ private def five : State Credits KV := atKV (Storage.init Credits) ⟨1, rfl⟩ 
 /-- **`moveCounted` breaks the invariant**: after `add(1, 5)`, where it holds
 with `total == 5`, `moveCounted(1, 2, 3)` returns and it fails. -/
 theorem moveCounted_breaks : ∃ (σ : State Credits ABV) (g : GSt Fields [])
-    (p : Out Credits σ.H ABV × GSt Fields []), (∃ cs, Reached σ.storage cs) ∧
-      Inv σ.storage g.fields ∧ moveCounted.run σ g = .ok p ∧
+    (p : Out Credits σ.H ABV × GSt Fields []),
+      Reached σ.storage [.add ⟨1, rfl⟩ ⟨5, rfl⟩] ∧ g.fields.1 = (5 : Int) ∧
+      σ.env.2.2.1 = (⟨1, rfl⟩ : Word) ∧ σ.env.2.1 = (⟨2, rfl⟩ : Word) ∧
+      σ.env.1 = (⟨3, rfl⟩ : Word) ∧ Inv σ.storage g.fields ∧ moveCounted.run σ g = .ok p ∧
       ¬ Inv p.1.st.storage p.2.fields := by
   have hrun : ((Prog.run five plainAdd).toOption.bind fun o =>
       (moveCounted.run (atABV o.st.storage ⟨1, rfl⟩ ⟨2, rfl⟩ ⟨3, rfl⟩)
@@ -424,7 +430,7 @@ theorem moveCounted_breaks : ∃ (σ : State Credits ABV) (g : GSt Fields [])
       change ((moveCounted.run _ _).toOption.map fun _ => ()) = some () at hrun
       rw [hp] at hrun; exact nomatch hrun
     | ok p =>
-      refine ⟨_, ⟨(5, ()), ()⟩, p, ⟨_, hc⟩, hi, hp, fun hb => ?_⟩
+      refine ⟨_, ⟨(5, ()), ()⟩, p, hc, rfl, rfl, rfl, rfl, hi, hp, fun hb => ?_⟩
       obtain ⟨hs, ht⟩ := moveCounted_ends _ _ p hp
       have hs : credit.sum p.1.st.storage = credit.sum o.st.storage := hs
       have e : (5 : Int) + 3 = 5 := ht.symm.trans (hb.trans (hs.trans hi.symm))
