@@ -2,11 +2,11 @@
 ### Governance execution observation contract
 
 This review supplements `bc-gov-source-support.md`;
-it does not bind `Goals/BenchmarkCorpus.lean`, approve an interface, change H22,
+it does not bind `Goals/BenchmarkCorpus.lean`, approve an interface, change the frozen Core ExtCall,
 or discharge complete-original verification. All original-source verdicts remain
 **UNKNOWN**. The parent retains admission, exact-theorem composition, ownership
-and acceptance; the separate model-leaves lane retains its proofs. H1735's
-retained inventory hash is
+and acceptance; the separate model-leaves lane retains its proofs. The
+retained producer inventory hash is
 `51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`;
 the recovered inventory matches this hash. Any missing historical bytes are **UNVERIFIABLE**, nonblocking evidence, not a new
 inventory, lease or exclusion.
@@ -94,7 +94,7 @@ failure rollback at the correct frame boundary. Preserve both directions of
 PassCorrect and keep source, intrinsic model, compiler endpoint, assembled bytes
 and external EVM evidence separate. Existing audits `docs/options.md` O1/O8,
 `docs/semantic-gaps.md`, `docs/audits/proof-coverage.md` F5 and
-`docs/audits/semantic-fidelity-tools/sf1-semantics-diffs.md` identify boundaries,
+the semantics-diffs audit in `docs/audits/semantic-fidelity-tools/` identify boundaries,
 not governance execution proofs.
 
 | Module | Its examples |
