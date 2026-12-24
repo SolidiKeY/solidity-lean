@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/EtherGame.lean:Solidity.Examples.TotalSpecs.EtherGame.claim_net": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherGame.lean:Solidity.Examples.TotalSpecs.EtherGame.claim_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherGame.lean:Solidity.Examples.TotalSpecs.EtherGame.claim_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherGame.lean:Solidity.Examples.TotalSpecs.EtherGame.claim_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherGame.lean:Solidity.Examples.TotalSpecs.EtherGame.deposit_needs_target": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherGame.lean:Solidity.Examples.TotalSpecs.EtherGame.deposit_then_claim": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherGame.lean:Solidity.Examples.TotalSpecs.EtherGame.deposit_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
