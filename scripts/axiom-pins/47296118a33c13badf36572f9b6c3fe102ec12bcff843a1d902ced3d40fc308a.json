@@ -60,5 +60,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC721Ownership.lean:Solidity.Examples.SumInvariants.ERC721Ownership.zero_control": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }
