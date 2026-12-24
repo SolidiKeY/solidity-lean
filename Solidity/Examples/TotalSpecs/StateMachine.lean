@@ -11,7 +11,7 @@ semantics instead.
 * `timed_run`, by cases `timed_cases`: the two timed transitions, from every typed state.  `&&`
   short-circuits, so a deadline is computed (and can overflow) only at its own stage.
 * `bid_total`, `reveal_total`, `g_total`, `h_total`, `i_total`: where `requires` holds the call
-  returns with the port's `ensures` and `creationTime` kept; elsewhere it reverts.
+  returns with the stage `ensures` gives and `creationTime` kept; elsewhere it reverts.
 * `stage_never_lowered`: no successful call of the five lowers the stage.
 * `bid_valid`, `reveal_valid`: the port's two unknown obligations are valid.
 * `reveal_not_total`: `requires stage == 1` alone is not enough for `reveal`.
@@ -36,12 +36,10 @@ local notation "MAX" => (2 ^ 256 - 1 : Nat)
 def u (n : Nat) (h : PrimTy.uint.inRange n = true := by decide) : Word := ⟨n, h⟩
 
 /-- `stage` and `creationTime` as stored. -/
-def stageOf (σ : St Γ) : Word :=
-  match σ.storage with | .cons (.prim s) _ => s
+def stageOf (σ : St Γ) : Word := match σ.storage with | .cons (.prim s) _ => s
 
 @[inherit_doc stageOf]
-def creationOf (σ : St Γ) : Word :=
-  match σ.storage with | .cons _ (.cons (.prim c) _) => c
+def creationOf (σ : St Γ) : Word := match σ.storage with | .cons _ (.cons (.prim c) _) => c
 
 /-- `σ` with `stage` set to `s`, nothing else changed. -/
 def setStage (σ : St Γ) (s : Word) : St Γ :=
@@ -52,13 +50,9 @@ def ofStage (σ : St Γ) : Option Word → TRes (St Γ)
   | some s => .ok (setStage σ s)
   | none => .error .revert
 
-theorem state_cases {P : St Γ → Prop}
-    (h : ∀ s c H hp env net sb tx,
-      P ⟨.cons (.prim s) (.cons (.prim c) .nil), H, hp, env, net, sb, tx⟩)
-    (σ : St Γ) : P σ := by
-  obtain ⟨st, H, hp, env, net, sb, tx⟩ := σ
-  match st with
-  | .cons (.prim s) (.cons (.prim c) .nil) => exact h ..
+theorem state_cases {P : St Γ → Prop} (h : ∀ s c H hp env net sb tx,
+    P ⟨.cons (.prim s) (.cons (.prim c) .nil), H, hp, env, net, sb, tx⟩) (σ : St Γ) : P σ :=
+  match σ with | ⟨.cons (.prim _) (.cons (.prim _) .nil), _, _, _, _, _, _⟩ => h ..
 
 theorem setStage_self : ∀ σ : St Γ, setStage σ (stageOf σ) = σ :=
   state_cases fun _ _ _ _ _ _ _ _ => rfl
@@ -103,14 +97,12 @@ def step (old len : Int) (new s c t : Word) : Option Word :=
   else some s
 
 theorem inRange_iff {n : Int} : PrimTy.uint.inRange n = true ↔ 0 ≤ n ∧ n < 2 ^ 256 := by
-  simp only [PrimTy.inRange, decide_eq_true_eq]
-  omega
+  simp only [PrimTy.inRange, decide_eq_true_eq]; omega
 
 theorem next_run (x y : Var) {new : Word} (hn : new.1 < 5) :
     ∀ σ : St Γ, (stageOf σ).1 + 1 = new.1 →
       Stmt.runSt σ (next x y) = .ok (setStage σ new) := by
-  obtain ⟨n, hr⟩ := new
-  refine state_cases fun s c H hp env net sb tx h => ?_
+  obtain ⟨n, hr⟩ := new; refine state_cases fun s c H hp env net sb tx h => ?_
   obtain rfl : s.1 + 1 = n := h
   have ha : PrimTy.uint.ofInt? (s.1 + 1) = some ⟨s.1 + 1, hr⟩ := dif_pos hr
   have hl : s.1 + 1 < 5 := hn
@@ -136,21 +128,19 @@ theorem move_run {old len : Int} {ho hl} {x y : Var} {new : Word}
     (hn : new.1 < 5) (h : old + 1 = new.1) (σ : St Γ) :
     Stmt.runSt σ (move old len ho hl x y) =
       ofStage σ (step old len new (stageOf σ) (creationOf σ) σ.tx.timestamp) := by
-  simp only [move, step, Prog.runSt_cons, Stmt.runSt_ite, Val.evalT,
-    Loc.resolveT, Simple.evalT, ok_bind, find_stage, find_creation, TRes.ofOpt, SVal.view, pure,
-    Except.pure, BinOp.shortT, BinOp.evalT, BinOp.evalNum, BinOp.arithInt, PrimTy.ofLit, boolT,
-    State.envVal, Option.bind, ofInt_add _ ⟨len, hl⟩]
+  simp only [move, step, Prog.runSt_cons, Stmt.runSt_ite, Val.evalT, Loc.resolveT, Simple.evalT,
+    ok_bind, find_stage, find_creation, TRes.ofOpt, SVal.view, pure, Except.pure, BinOp.shortT,
+    BinOp.evalT, BinOp.evalNum, BinOp.arithInt, PrimTy.ofLit, boolT, State.envVal, Option.bind,
+    ofInt_add _ ⟨len, hl⟩]
   by_cases h0 : (stageOf σ).1 = old
   · by_cases h1 : (creationOf σ).1 + len < 2 ^ 256
     · by_cases h2 : (creationOf σ).1 + len ≤ σ.tx.timestamp.1
       · simp only [h0, h1, h2, if_true, dite_true, decide_true, ok_bind,
-          BinOp.evalBool, Except.bind, next_run x y hn σ (by omega)]
-        rfl
+          BinOp.evalBool, Except.bind, next_run x y hn σ (by omega)]; rfl
       · simp only [h0, h1, h2, if_true, if_false, dite_true, decide_true, decide_false, ok_bind,
           BinOp.evalBool, Except.bind, Prog.runSt_nil]
         exact congrArg Except.ok (setStage_self σ).symm
-    · simp only [h0, h1, if_true, if_false, dite_false, decide_true]
-      rfl
+    · simp only [h0, h1, if_true, if_false, dite_false, decide_true]; rfl
   · simp only [h0, if_false, decide_false, Except.bind, Prog.runSt_nil]
     exact congrArg Except.ok (setStage_self σ).symm
 
@@ -169,16 +159,13 @@ theorem timed_eq (s c t : Word) : timed s c t =
       if c.1 + 1036800 < 2 ^ 256 then some (if c.1 + 1036800 ≤ t.1 then u 2 else s) else none
     else some s := by
   have h1 : (u 1).1 = 1 := rfl
-  by_cases h0 : s.1 = 0
-  · by_cases ha : c.1 + 864000 < 2 ^ 256
-    · by_cases hb : c.1 + 864000 ≤ t.1 <;>
-        simp only [timed, step, h0, ha, hb, h1, if_true, if_false, Option.bind_some, Int.zero_ne_one]
-    · simp only [timed, step, h0, ha, if_true, if_false, Option.bind_none]
-  · simp only [timed, step, h0, if_false, Option.bind_some]
+  by_cases h0 : s.1 = 0 <;> by_cases ha : c.1 + 864000 < 2 ^ 256 <;>
+    by_cases hb : c.1 + 864000 ≤ t.1 <;> simp only [timed, step, h0, ha, hb, h1, if_true, if_false,
+      Option.bind_some, Option.bind_none, Int.zero_ne_one]
 
 theorem runSt_moves {Γ' : Ctx} {h₀ h₁ h₂ h₃} {x y x' y' : Var} (P : Prog StateMachine Γ Γ')
-    (σ : St Γ) :
-    Prog.runSt σ (.cons (move 0 864000 h₀ h₁ x y) (.cons (move 1 1036800 h₂ h₃ x' y') P)) =
+    (σ : St Γ) : Prog.runSt σ (.cons (move 0 864000 h₀ h₁ x y)
+        (.cons (move 1 1036800 h₂ h₃ x' y') P)) =
       (ofStage σ (timed (stageOf σ) (creationOf σ) σ.tx.timestamp)).bind (Prog.runSt · P) := by
   rw [Prog.runSt_cons, move_run (new := u 1) (by decide) (by decide), timed]
   cases step 0 864000 (u 1) (stageOf σ) (creationOf σ) σ.tx.timestamp with
@@ -186,8 +173,7 @@ theorem runSt_moves {Γ' : Ctx} {h₀ h₁ h₂ h₃} {x y x' y' : Var} (P : Pro
   | some s =>
     show Prog.runSt (setStage σ s) _ = _
     rw [Prog.runSt_cons, move_run (new := u 2) (by decide) (by decide), (setStage_reads s _ σ).1,
-      (setStage_reads s none σ).2.1, (setStage_reads s none σ).2.2]
-    rfl
+      (setStage_reads s none σ).2.1, (setStage_reads s none σ).2.2]; rfl
 
 /-- The two `if`s of `timedTransitions`. -/
 def timedCode : Prog StateMachine [] [] := sol{
@@ -223,10 +209,8 @@ theorem timed_cases (σ : St []) {s c t : Int} (hs : (stageOf σ).1 = s) (hc : (
   rw [e', timed_run, e, timed_eq]
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, ?_⟩
   all_goals repeat' split
-  all_goals first
-    | rfl
-    | (exfalso; omega)
-    | (simp only [reduceCtorEq, true_iff, false_iff]; omega)
+  all_goals first | rfl | (exfalso; omega) |
+    (simp only [reduceCtorEq, true_iff, false_iff]; omega)
 
 /-! ## The five functions -/
 
@@ -251,52 +235,42 @@ theorem atStage_run {Γ' : Ctx} {k : Int} {hk} {z : Var} (P : Prog StateMachine 
     find_stage, hs, TRes.ofOpt, SVal.view, pure, Except.pure, BinOp.shortT, BinOp.evalT,
     BinOp.evalNum, boolT, State.get_push_here]
   by_cases h : (stageOf σ).1 = k
-  · simp only [h, decide_true, Bool.not_true, Except.bind, if_true, Prog.runSt_nil]
-    rfl
-  · simp only [h, decide_false, Bool.not_false, Except.bind, if_true, if_false]
-    rfl
+  · simp only [h, decide_true, Bool.not_true, Except.bind, if_true, Prog.runSt_nil]; rfl
+  · simp only [h, decide_false, Bool.not_false, Except.bind, if_true, if_false]; rfl
 
 theorem rest_nil {k : Int} {hk : PrimTy.uint.inRange k = true} (σ : St [])
     (h : (stageOf σ).1 = k) : (Prog.runSt (σ.push (t := .val .uint) ⟨k, hk⟩) .nil).map
       (State.drop (.push .refl)) = .ok (setStage σ ⟨k, hk⟩) := by
-  subst h
-  exact congrArg Except.ok (setStage_self σ).symm
+  subst h; exact congrArg Except.ok (setStage_self σ).symm
 
-theorem rest_next {k : Int} {hk : PrimTy.uint.inRange k = true} {x y : Var}
-    {new : Word} (hn : new.1 < 5) (h1 : k + 1 = new.1) (σ : St [])
-    (h : (stageOf σ).1 = k) : (Prog.runSt (σ.push (t := .val .uint) ⟨k, hk⟩)
-      (.cons (next x y) .nil)).map (State.drop (.push .refl)) = .ok (setStage σ new) := by
+theorem rest_next {k : Int} {hk : PrimTy.uint.inRange k = true} {x y : Var} {new : Word}
+    (hn : new.1 < 5) (h1 : k + 1 = new.1) (σ : St []) (h : (stageOf σ).1 = k) :
+    (Prog.runSt (σ.push (t := .val .uint) ⟨k, hk⟩) (.cons (next x y) .nil)).map
+      (State.drop (.push .refl)) = .ok (setStage σ new) := by
   rw [Prog.runSt_cons, next_run x y hn (σ.push (t := .val .uint) (⟨k, hk⟩ : Word))
-    (show (stageOf σ).1 + 1 = new.1 by omega)]
-  rfl
+    (show (stageOf σ).1 + 1 = new.1 by omega)]; rfl
 
 /-! ## Reading the clauses -/
 
-section Atoms
-
-variable {σ : St Γ} {a b : Tm StateMachine Γ (.val .uint)}
-  {x y : Word}
+variable {σ : St Γ} {a b : Tm StateMachine Γ (.val .uint)} {x y : Word}
 
 theorem eq_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y)
     (ha : a.agreeB = true := by rfl) (hb : b.agreeB = true := by rfl) :
     holds σ (.eq a b) ↔ x.1 = y.1 := by
-  rw [holds_eq_of_agree ha hb, hx, hy, Option.some.injEq]
-  exact Subtype.ext_iff
+  rw [holds_eq_of_agree ha hb, hx, hy, Option.some.injEq]; exact Subtype.ext_iff
 
 theorem lt_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y) {h}
     (ha : (Tm.app2 (.binop .lt h) a b).agreeB = true := by rfl) :
     holds σ (.eq (.app2 (.binop .lt h) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 < y.1 := by
-  rw [holds_eq_of_agree ha rfl]
-  show (a.eval σ).bind (fun x => binopT .lt h x (b.eval σ)) = some true ↔ _
-  rw [hx, hy]
+  rw [holds_eq_of_agree ha rfl, show Tm.eval σ (.app2 (.binop .lt h) a b) = (a.eval σ).bind
+    fun x => binopT .lt h x (b.eval σ) from rfl, hx, hy]
   exact (Option.some.injEq ..).to_iff.trans decide_eq_true_iff
 
 theorem le_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y) {h}
     (ha : (Tm.app2 (.binop .le h) a b).agreeB = true := by rfl) :
     holds σ (.eq (.app2 (.binop .le h) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 ≤ y.1 := by
-  rw [holds_eq_of_agree ha rfl]
-  show (a.eval σ).bind (fun x => binopT .le h x (b.eval σ)) = some true ↔ _
-  rw [hx, hy]
+  rw [holds_eq_of_agree ha rfl, show Tm.eval σ (.app2 (.binop .le h) a b) = (a.eval σ).bind
+    fun x => binopT .le h x (b.eval σ) from rfl, hx, hy]
   exact (Option.some.injEq ..).to_iff.trans decide_eq_true_iff
 
 /-- A checked sum of a clause, where it does not overflow. -/
@@ -304,10 +278,7 @@ theorem sum_eval (hx : a.eval σ = some x) (hy : b.eval σ = some y) (h : x.1 + 
     Tm.eval σ (.app2 (.binop .add h') a b) = some ⟨x.1 + y.1, inRange_iff.2
       ⟨Int.add_nonneg (inRange_iff.1 x.2).1 (inRange_iff.1 y.2).1, h⟩⟩ := by
   show (a.eval σ).bind (fun x => binopT .add h' x (b.eval σ)) = _
-  rw [hx, hy]
-  exact (ofInt_add x y).trans (dif_pos h)
-
-end Atoms
+  rw [hx, hy]; exact (ofInt_add x y).trans (dif_pos h)
 
 theorem and_iff {p p' q q' : Prop} (h : p ↔ p') (h' : p' → (q ↔ q')) : p ∧ q ↔ p' ∧ q' :=
   ⟨fun ⟨a, b⟩ => ⟨h.1 a, (h' (h.1 a)).1 b⟩, fun ⟨a, b⟩ => ⟨h.2 a, (h' a).2 b⟩⟩
@@ -319,9 +290,8 @@ theorem stage_eval (h) : ∀ σ : St Γ,
     Tm.eval σ (.app2 .find (.app0 .storage) (.app0 (.root "stage" h))) = some (stageOf σ) :=
   state_cases fun _ _ _ _ _ _ _ _ => rfl
 
-theorem creation_eval (h) : ∀ σ : St Γ,
-    Tm.eval σ (.app2 .find (.app0 .storage) (.app0 (.root "creationTime" h))) =
-      some (creationOf σ) :=
+theorem creation_eval (h) : ∀ σ : St Γ, Tm.eval σ (.app2 .find (.app0 .storage)
+    (.app0 (.root "creationTime" h))) = some (creationOf σ) :=
   state_cases fun _ _ _ _ _ _ _ _ => rfl
 
 /-! ## The total specifications -/
@@ -351,8 +321,7 @@ theorem bidReq_iff (σ : St []) : holds σ bidReq ↔ (stageOf σ).1 = 0 ∧
 
 theorem revealReq_iff (σ : St []) : holds σ revealReq ↔
     (creationOf σ).1 ≤ (MAX - 1036800 : Nat) ∧ σ.tx.timestamp.1 < (creationOf σ).1 + 1036800 ∧
-      ((stageOf σ).1 = 1 ∨
-        ((stageOf σ).1 = 0 ∧ (creationOf σ).1 + 864000 ≤ σ.tx.timestamp.1)) :=
+      ((stageOf σ).1 = 1 ∨ ((stageOf σ).1 = 0 ∧ (creationOf σ).1 + 864000 ≤ σ.tx.timestamp.1)) :=
   and_iff (le_iff (y := u (MAX - 1036800)) (creation_eval _ σ) rfl) fun h => and_iff
     (lt_iff rfl (sum_eval (y := u 1036800) (creation_eval _ σ) rfl (by simp only [u]; omega)))
     fun _ => or_iff (eq_iff (y := u 1) (stage_eval _ σ) rfl)
@@ -366,11 +335,6 @@ theorem gReq_iff (σ : St []) : holds σ gReq ↔ (stageOf σ).1 = 2 ∨
     (and_iff (le_iff (y := u 1) (stage_eval _ σ) rfl) fun _ =>
       and_iff (le_iff (y := u (MAX - 1036800)) (creation_eval _ σ) rfl) fun h => le_iff
         (sum_eval (y := u 1036800) (creation_eval _ σ) rfl (by simp only [u]; omega)) rfl)
-
-theorem stageReq_iff (σ : St []) :
-    (holds σ cdlIn![]{ stage == 3 } ↔ (stageOf σ).1 = 3) ∧
-      (holds σ cdlIn![]{ stage == 4 } ↔ (stageOf σ).1 = 4) :=
-  ⟨eq_iff (y := u 3) (stage_eval _ σ) rfl, eq_iff (y := u 4) (stage_eval _ σ) rfl⟩
 
 /-- **A total specification** of a body `timedTransitions atStage(k) { P }` where `P` leaves the
 stage `new`: from what `requires` says of `timed`, and `ensures` and the frame at `new`. -/
@@ -393,10 +357,8 @@ theorem total {Γ' Γf : Ctx} {h₀ h₁ h₂ h₃} {x y x' y' z : Var} {k : Int
         if s.1 = k then some new else none) := by
     have e : (Prog.run σ body).map (fun o => o.st.drop body.ext) =
         (Prog.runSt σ body).map (State.drop body.ext) := by
-      unfold Prog.runSt
-      cases Prog.run σ body <;> rfl
-    rw [e]
-    conv => lhs; arg 2; rw [hb, runSt_moves]
+      unfold Prog.runSt; cases Prog.run σ body <;> rfl
+    rw [e]; conv => lhs; arg 2; rw [hb, runSt_moves]
     cases timed (stageOf σ) (creationOf σ) σ.tx.timestamp with
     | none => rfl
     | some s =>
@@ -404,8 +366,7 @@ theorem total {Γ' Γf : Ctx} {h₀ h₁ h₂ h₃} {x y x' y' z : Var} {k : Int
       show (Prog.runSt (setStage σ s) _).map _ = ofStage σ (if s.1 = k then some new else none)
       rw [atStage_run, hs.2.1]
       split
-      · rename_i h
-        exact (hP _ (hs.2.1.symm ▸ h)).trans hs.1
+      · next h => exact (hP _ (hs.2.1.symm ▸ h)).trans hs.1
       · rfl
   refine ⟨fun σ hq => ?_, fun σ hq => ?_⟩
   · show Modality.diamond.afterRunTR _ ((Prog.run σ body).map fun o => o.st.drop body.ext)
@@ -426,8 +387,8 @@ local macro "read_as " s:ident c:ident n:num : tactic => `(tactic| first
   | exact (rfl : _ = some $s) | exact (rfl : _ = some $c) | exact (rfl : _ = some (u $n))
   | exact rfl)
 
-/-- `total` for a function that leaves the stage `n`, whose `P` runs by `rest`, `requires` read by `req`: against the
-branches of `timed_eq`, then each conjunct of `ensures` and the frame. -/
+/-- `total` for a function that leaves the stage `n`: `rest` runs its `P`, `req` reads `requires`,
+matched with the branches of `timed_eq`; then each conjunct of `ensures` and the frame. -/
 local macro "total_spec " n:num rest:term:max req:term:max : tactic => `(tactic| (
   refine total (new := u $n) rfl $rest (fun σ => ($req σ).trans ?_) fun σ hq => ?_
   · have h0 := (inRange_iff.1 (stageOf σ).2).1
@@ -439,7 +400,7 @@ local macro "total_spec " n:num rest:term:max req:term:max : tactic => `(tactic|
     clear hq
     revert σ
     refine state_cases fun s c H hp env net sb tx h => ?_
-    simp only [stageOf, creationOf] at h
+    simp only [stageOf, creationOf, u] at h
     repeat' first
       | refine (eq_iff (by read_as s c $n) (by read_as s c $n)).2 ?_
       | refine (le_iff (by read_as s c $n) (by read_as s c $n)).2 ?_
@@ -447,32 +408,31 @@ local macro "total_spec " n:num rest:term:max req:term:max : tactic => `(tactic|
       | refine And.intro ?_ ?_
     all_goals (try simp only [PrimTy.ofLit, u]) <;> omega))
 
+/-- The frame of all five: `creationTime` unchanged. -/
+def kept : Fml StateMachine Olds :=
+  cdlIn![old, oldNet]{ find(storage, creationTime) = find(old, creationTime) }
+
 theorem bid_total : TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 bidCall) bidReq
     cdlIn![old, oldNet]{ find(storage, stage) = 0 ∧ find(old, stage) <= find(storage, stage) ∧
-      block.timestamp < find(storage, creationTime) + 864000 }
-    cdlIn![old, oldNet]{ find(storage, creationTime) = find(old, creationTime) } := by
+      block.timestamp < find(storage, creationTime) + 864000 } kept := by
   total_spec 0 rest_nil bidReq_iff
 
 theorem reveal_total : TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 revealCall) revealReq
     cdlIn![old, oldNet]{ find(storage, stage) = 1 ∧ find(old, stage) <= find(storage, stage) ∧
-      block.timestamp < find(storage, creationTime) + 1036800 }
-    cdlIn![old, oldNet]{ find(storage, creationTime) = find(old, creationTime) } := by
+      block.timestamp < find(storage, creationTime) + 1036800 } kept := by
   total_spec 1 rest_nil revealReq_iff
 
 theorem g_total : TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 gCall) gReq
-    cdlIn![old, oldNet]{ find(storage, stage) = 3 ∧ find(old, stage) <= 2 }
-    cdlIn![old, oldNet]{ find(storage, creationTime) = find(old, creationTime) } := by
+    cdlIn![old, oldNet]{ find(storage, stage) = 3 ∧ find(old, stage) <= 2 } kept := by
   total_spec 3 (rest_next (by decide) (by decide)) gReq_iff
 
 theorem h_total : TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 hCall) cdlIn![]{ stage == 3 }
-    cdlIn![old, oldNet]{ find(storage, stage) = 4 ∧ find(old, stage) = 3 }
-    cdlIn![old, oldNet]{ find(storage, creationTime) = find(old, creationTime) } := by
-  total_spec 4 (rest_next (by decide) (by decide)) (fun σ => (stageReq_iff σ).1)
+    cdlIn![old, oldNet]{ find(storage, stage) = 4 ∧ find(old, stage) = 3 } kept := by
+  total_spec 4 (rest_next (by decide) (by decide)) (fun σ => eq_iff (y := u 3) (stage_eval _ σ) rfl)
 
 theorem i_total : TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 iCall) cdlIn![]{ stage == 4 }
-    cdlIn![old, oldNet]{ find(storage, stage) = 4 ∧ find(old, stage) = 4 }
-    cdlIn![old, oldNet]{ find(storage, creationTime) = find(old, creationTime) } := by
-  total_spec 4 rest_nil (fun σ => (stageReq_iff σ).2)
+    cdlIn![old, oldNet]{ find(storage, stage) = 4 ∧ find(old, stage) = 4 } kept := by
+  total_spec 4 rest_nil (fun σ => eq_iff (y := u 4) (stage_eval _ σ) rfl)
 
 /-! ## No successful call lowers the stage -/
 
@@ -490,24 +450,21 @@ theorem stage_never_lowered :
   · total_contract .nonpayable h_total <;> (sol_symex; sol_close)
   · total_contract .nonpayable i_total <;> (sol_symex; sol_close)
 
-/-! ## The port's unknown obligations -/
+/-! ## The port's unknown obligations
 
-/-- `spec!{ f }` calls with an empty list of returns, which enters as no return does. -/
-theorem noReturns {body : Prog StateMachine [] Γ} {req} {ens frame : Fml StateMachine Olds} {Γ'}
-    (h : TotalSpec (CallRet.none (Γ := Γ')) body req ens frame) :
-    TotalSpec (rs := []) (CallRet.rets (Γ := Γ') .nil) body req ens frame := ⟨h.1, h.2⟩
+They call with an empty list of returns, which enters as no return does. -/
 
 /-- `bid_obligation` holds in every typed state (validity, not a `⊢` derivation). -/
 theorem bid_valid : ⊨ᶠ bid_obligation := by
   unfold bid_obligation
-  total_contract .nonpayable (noReturns bid_total)
-  all_goals (sol_symex; sol_close)
+  total_contract .nonpayable ⟨(bid_total (Γ := [.old])).1, (bid_total (Γ := [.old])).2⟩ <;>
+    (sol_symex; sol_close)
 
 /-- `reveal_obligation` holds in every typed state (validity, not a `⊢` derivation). -/
 theorem reveal_valid : ⊨ᶠ reveal_obligation := by
   unfold reveal_obligation
-  total_contract .nonpayable (noReturns reveal_total)
-  all_goals (sol_symex; sol_close)
+  total_contract .nonpayable ⟨(reveal_total (Γ := [.old])).1, (reveal_total (Γ := [.old])).2⟩ <;>
+    (sol_symex; sol_close)
 
 /-! ## Control -/
 
@@ -519,8 +476,8 @@ def late : St [] :=
 /-- With `requires stage == 1` alone `reveal` has no total specification, whatever its `ensures`
 and frame: at `late` the stage moves to 2 and `atStage` reverts. -/
 theorem reveal_not_total (ens frame : Fml StateMachine Olds) :
-    ¬ TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 revealCall) cdlIn![]{ stage == 1 }
-      ens frame :=
+    ¬ TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 revealCall)
+      cdlIn![]{ stage == 1 } ens frame :=
   TotalSpec.not_of_reverts late ((eq_iff (y := u 1) (stage_eval _ late) rfl).2 rfl)
     ((reveal_total (Γ := Γ)).revert late fun h => absurd ((revealReq_iff late).1 h).2.1 (by decide))
 
