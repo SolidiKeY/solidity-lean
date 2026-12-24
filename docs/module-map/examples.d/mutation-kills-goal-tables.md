@@ -1,0 +1,1 @@
+| `Examples/MutationKills/GoalTables.lean` | Small tables that the checkers inside `specStrengthChecked`, `counterexamplesReplayed`, `failureReportsReadable` and `agentServerAgrees` refuse, each failing under a mutant the existing checks accepted, and two tables accepted against a docstring. |
