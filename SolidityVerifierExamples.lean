@@ -378,7 +378,7 @@ import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.FeeOnTransfer
-import Solidity.Examples.SumInvariants.PaymentSplitter
+import Solidity.Examples.SumInvariants.Voting
 import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts

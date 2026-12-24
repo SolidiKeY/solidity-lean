@@ -1,4 +1,5 @@
 import Solidity.Examples.Benchmark.Governance.EnglishAuction
+import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.Vault
 
@@ -6,8 +7,9 @@ import Solidity.Examples.SumInvariants.Vault
 # English auction: the contract's Ether covers every refund and the open bid
 
 `Covered`: `sum(pendingReturns)`, plus `highestBid` while `ended` is false, is at most the
-contract's balance; an inequality, because Ether can reach a contract without a bid. The first
-section holds for any contract; the port `Benchmark/Governance/EnglishAuction.lean` is unchanged.
+contract's balance; an inequality, because Ether can reach a contract without a bid. That is no
+step of `System`; it only adds to the balance, so `Covered` survives it. The first section holds
+for any contract; the port `Benchmark/Governance/EnglishAuction.lean` is unchanged.
 
 * **Credit.** `World.enter` books `msg.value` before the body runs (`World.enter_ok`): the premise
   `credit` of `bid_keeps`. `run_keeps` goes from the world before the payment to the one after the
@@ -17,17 +19,18 @@ section holds for any contract; the port `Benchmark/Governance/EnglishAuction.le
 * **Callbacks.** `Prog.run`, and so `always_solvent`, calls nobody back. In `ExecP J` with `J.pay`
   the payee of a `transfer` or a `send` may leave any storage and funds in which `J` holds; the
   premise is `callee : CalleeSolvent J`, and the claim is per call.
-* **A property of this port.** `bid` does not test `ended`, and `bid` and `auctionEnd` both admit
-  the time `auctionEndTime`, so a bid can succeed after the end. Solvency survives, but the bid
-  already paid out is recorded again as a refund, backed by the late bidder's Ether; no claim
-  covers the late `highestBid` (`late_bid_uncovered`), and `auctionEnd` never succeeds again
-  (`ended_stays`).
+* **A property of this port**, as of its Solidity source: `bid` does not test `ended`, and `bid`
+  and `auctionEnd` both admit the time `auctionEndTime`, so a bid can succeed after the end.
+  Solvency survives, but the bid already paid out is recorded again as a refund, backed by the
+  late bidder's Ether; no claim covers the late `highestBid` (`late_bid_uncovered`), and
+  `auctionEnd` never succeeds again (`ended_stays`).
 -/
 namespace Solidity.Examples.SumInvariants.EnglishAuction
 open MappingSum Lifetime
 open Operations (Writes store)
 open Accounting (checked)
 open Vault (read_off)
+open PaymentSplitter (assignValue read_ok)
 attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
 section
@@ -46,12 +49,6 @@ theorem find_off {q : SRef C U} (ne : r.root ≠ q.root) (h : s.save r x = some 
 theorem okVal_eq {ε α : Type} {x : Except ε α} (h : x.isOk = true) : x = .ok (okVal x h) := by
   cases x <;> first | rfl | cases h
 variable {σ : State C Γ} {R : State C Γ → Prop}
-/-- A word read from storage. -/
-theorem read_val {l : Loc C Γ (.prim .uint)} {p : SRef C (.prim .uint)} {v : Word}
-    (hl : l.resolveT σ = .ok p) (h : (Val.read l).evalT σ = .ok v) :
-    v.val = readWord σ.storage p := by
-  obtain ⟨r, hr, h⟩ := tbind_ok_inv h; rw [hl] at hr; cases hr; obtain ⟨x, hx, h⟩ := tbind_ok_inv h
-  cases h; unfold readWord; rw [TRes.ofOpt_ok hx]; cases x; rfl
 /-- `m[k] op= e` with the value of `e` known (`Operations.mapOp` takes a simple `e`). -/
 theorem mapOpVal {op : BinOp} {f : Name} {hm : C.rootType f = some MapTy} {k : Simple C Γ .uint}
     {e : Val C Γ .uint}
@@ -61,7 +58,7 @@ theorem mapOpVal {op : BinOp} {f : Name} {hm : C.rootType f = some MapTy} {k : S
 
 namespace AfterC
 variable {J : StateInv C} {σ : State C Γ} {Q : State C Δ → Prop}
-/-- An internal call, its funds tracked too (`AfterC.inline` forgets them). -/
+/-- `Vault.AfterC.enter` with entry and exit summarised by `SameWorld`. -/
 theorem enter {ps rs Γf : Ctx} {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Ξ}
     {body : Prog C (rs ++ ps) Γf} {P : Prog C Ξ Δ}
     (h : ∀ t : State C (rs ++ ps), SameWorld t σ →
@@ -138,9 +135,7 @@ theorem ended_off {T : Ty} {r : SRef Auction T} {x : SVal T} {s t : Storage Auct
 local macro "step " rule:ident : tactic =>
   `(tactic| (refine AfterC.det rfl ?_; simp only [Stmt.runC]; apply $rule))
 local macro "write " r:term : tactic =>
-  `(tactic| (refine AfterC.det rfl ?_
-             refine assignVal fun q v t hl => ?_
-             cases (Except.ok.inj hl : $r = q); revert v t))
+  `(tactic| (refine AfterC.det rfl ?_; refine assignValue (r := $r) rfl ?_))
 /-- Leave the function: only the storage and the funds of its last state matter. -/
 local macro "leave" : tactic =>
   `(tactic| (refine AfterC.nil ?_; rintro v ⟨vs, vb, -⟩; refine AfterC.nil ?_; rw [vs, vb]))
@@ -157,7 +152,7 @@ theorem bid_moves (J : StateInv Auction) (σ : State Auction []) :
   step requireTrue; intro _; step requireTrue; intro hc
   have higher : readWord t.storage bidVar < t.tx.msgValue.1 := by
     obtain ⟨x, hx, hc⟩ := tbind_ok_inv hc; cases hx; obtain ⟨y, hy, hc⟩ := tbind_ok_inv hc
-    exact read_val (p := bidVar) rfl hy ▸ of_decide_eq_true (Except.ok.inj hc)
+    exact read_ok (r := bidVar) rfl hy ▸ of_decide_eq_true (Except.ok.inj hc)
   -- The last two writes, from the storage after the credit.
   have finish (u : State Auction []) (htx : u.tx = t.tx) (hb : u.selfBalance = t.selfBalance)
       (hsum : refunds.sum u.storage = refunds.sum t.storage + readWord t.storage bidVar)
@@ -174,11 +169,11 @@ theorem bid_moves (J : StateInv Auction) (σ : State Auction []) :
   · step declVal; intro k _
     step mapOpVal; intro y hy v s₁ hv h₁; refine AfterC.nil ?_
     replace hv : v.val = readWord t.storage (refunds.cell k) + y.val := checked hv
-    have := read_val (σ := t.push (t := .val .uint) k) (p := bidVar) rfl hy
+    have := read_ok (σ := t.push (t := .val .uint) k) (r := bidVar) rfl hy
     change y.val = readWord t.storage bidVar at this; have := refunds.sum_save _ _ _ _ h₁
     change _ = refunds.sum t.storage - readWord t.storage (refunds.cell k) + _ at this
     exact finish _ rfl rfl (show refunds.sum s₁ = _ + _ by omega) (entry_off h₁).2
-  · have := read_val (p := bidVar) rfl hx
+  · have := read_ok (r := bidVar) rfl hx
     have h0 : x.val = 0 := by simpa using (show (x.val != 0) = false from Except.ok.inj hc)
     exact .nil (finish _ rfl rfl (show refunds.sum t.storage = _ by omega) rfl)
 /-- **`bid` keeps solvency**, from the funds `before` the payment; `credit`: they grew by at
@@ -225,7 +220,7 @@ theorem withdraw_runs (callee : ∀ g, J.holds g ↔ K g.storage g.selfBalance.1
         Kept σ.tx σ.storage σ.selfBalance.1 t.storage t.selfBalance.1) := by
   apply AfterC.enter; rintro t ⟨hs, hb, ht⟩; rw [← hs, ← hb, ← ht] at exit ⊢
   step declVal; intro amt ha
-  replace ha : amt.val = due t.tx t.storage := read_val (p := refunds.cell t.tx.msgSender) rfl ha
+  replace ha : amt.val = due t.tx t.storage := read_ok (r := refunds.cell t.tx.msgSender) rfl ha
   apply AfterC.ite <;> intro hc
   · have pos : 0 < amt.val := of_decide_eq_true (Except.ok.inj hc)
     write (refunds.cell t.tx.msgSender); intro z s₁ hz h₁; cases hz
@@ -270,8 +265,8 @@ theorem auctionEnd_runs (callee : ∀ g, J.holds g ↔ K g.storage g.selfBalance
   · apply transferPaid; intro to amt hto ha hp
     have e₁ : readWord s₁ payee = readWord t.storage payee := read_off (by decide) h₁
     have e₂ : readWord s₁ bidVar = readWord t.storage bidVar := read_off (by decide) h₁
-    replace hto := (read_val (p := payee) rfl hto).trans e₁
-    replace ha := (read_val (p := bidVar) rfl ha).trans e₂
+    replace hto := (read_ok (r := payee) rfl hto).trans e₁
+    replace ha := (read_ok (r := bidVar) rfl ha).trans e₂
     have := of_decide_eq_true (Bool.and_eq_true_iff.mp hp).1
     exact (callee _).2 (exit _ _ ⟨running, ended, refunds.frame (by decide) h₁, e₂,
       ha ▸ this, by simp only [← ha, ← hto, ← Subtype.ext_iff]; exact pay_balance this⟩)
@@ -321,7 +316,8 @@ theorem constructor_keeps (J : StateInv Auction) {σ : State Auction _} (h : Sol
   rw [ended_off (by decide) h₂, read_off (by decide) h₂, refunds.frame (by decide) h₂]
   show refunds.sum s₁ + (if isEnded s₁ then 0 else readWord s₁ bidVar) ≤ _
   rw [ended_off (by decide) h₁, read_off (by decide) h₁, refunds.frame (by decide) h₁]; exact h
-/-- The three external calls. -/ inductive Action where | bid | withdraw | auctionEnd
+/-- The three declared functions; getters are not modelled. -/
+inductive Action where | bid | withdraw | auctionEnd
 /-- The auction's transactions; it is deployed with `(biddingTime, recipient)`. -/
 def auction : System Auction (Word × Word) Action where
   deploy := fun (time, to) => .cons (.block
