@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/ReentrancyShowcase.lean` | Which runs meet the claims of `Goals.reentrancyShowcase`: `take()` completes, also when the lock reverts its callee's callbacks; `liquidate()` never completes under `Locked.inv`; without one lock test the no-liquidation claim fails. |

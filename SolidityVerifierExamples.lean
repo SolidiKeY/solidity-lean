@@ -215,7 +215,6 @@ import Solidity.Examples.Goals.PartialVerificationSound
 import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.RecursiveDecreases
-import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.SolkeyTaclets
 import Solidity.Examples.Goals.SpecPredicates
 import Solidity.Examples.Goals.SpecStrengthChecked
@@ -262,6 +261,7 @@ import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.ReentrancyShowcase
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
