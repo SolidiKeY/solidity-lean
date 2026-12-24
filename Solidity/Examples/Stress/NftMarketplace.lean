@@ -1,0 +1,21 @@
+import Solidity.Examples.Stress.NftMarketplace.Blockers
+import Solidity.Examples.Stress.NftMarketplace.Sales
+import Solidity.Examples.Stress.NftMarketplace.Specs
+
+/-!
+# Stress test: an NFT marketplace
+
+A marketplace with listings, offers held in escrow, a fee and pull payments, 249 lines of
+Solidity 0.8 written for this test (`NftMarketplace/NftMarketplace.sol`).
+
+* `Contract.lean`: the import through solc. 13 of 14 functions are taken as written; `list`
+  asks for the value of an interface call in a condition, and is proved on a copy in `try` form.
+* `Specs.lean`: the constructor, `feeOf` and nine of the eleven other external functions
+  against their whole specification.
+* `Sales.lean`: `buy` in part, `acceptOffer` in one clause.
+* `Blockers.lean`: each refusal and open clause on a small program.
+* `Clauses.lean`: `clauses_theorem`, which proves a specification a few clauses at a time.
+
+**What a specification cannot say.** That the token moved: the call leaves no trace in a formula.
+That a call commits: a specification is a box. Anything over a sum: the clause grammar has none.
+-/
