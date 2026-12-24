@@ -1053,6 +1053,10 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.StringsLib
+import Solidity.Examples.Stress.StringsLib.Contract
+import Solidity.Examples.Stress.StringsLib.Numbers
+import Solidity.Examples.Stress.StringsLib.Refusals
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

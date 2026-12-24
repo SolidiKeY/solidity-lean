@@ -1,0 +1,4 @@
+| `Examples/Stress/StringsLib.lean` | Stress test, StringsLib: a production-style string library and label store through the standard automation; specifications of the state-changing functions and of string equality. |
+| `Examples/Stress/StringsLib/Contract.lean` | The contract, imported from solc's AST of `StringsLib.sol`. |
+| `Examples/Stress/StringsLib/Numbers.lean` | The functions that return a number, by their own clauses. |
+| `Examples/Stress/StringsLib/Refusals.lean` | What the verifier refused or left open there, each as a small checked fact. |
