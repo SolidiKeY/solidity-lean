@@ -15,9 +15,10 @@ import Solidity.Examples.TotalSpecs.Support
 What this decides is the model, not the EVM.  `⊢` reads a call **without callbacks**, and
 `SolcPayments` here has **no `receive`** (`contract!` has none).  A call to another address takes
 its result from the transaction's table `State.tx.ext`, which nothing ties to the code of
-`SolcPayments`, and keeps the caller's storage.  A low-level call succeeds when the contract has
-the funds and the table has no failure for it; it runs no code, at the contract's own address too.
-On the EVM, a `SolcPayments` deployed at `0xDeaDBeef` answers `gOne(true)` with `13`, and one with
+`SolcPayments`, and keeps the caller's storage; a `try` with no entry reverts the caller.  A
+low-level call succeeds when the contract has the funds and the table has no failure for it (no
+entry is a success); it runs no code, at the contract's own address too.
+On the EVM, a separate `SolcPayments` deployed at `0xDeaDBeef` answers `gOne(true)` with `13`, and one with
 solkey's `receive` increments its own `fy`: these theorems say nothing of either.
 
 Where the contract itself is at `0xDeaDBeef`, a `try` runs the callee: `gOne(true)` gives `13`
@@ -112,10 +113,11 @@ abbrev getIxBody := call_part% 2 (dl!{ [ tryNestedGetter(p); ] true } : Fml Solc
 /-- The body of `callRunsReceive(p)`, run in a frame of `p`. -/
 abbrev receiveBody := call_part% 2 (dl!{ [ callRunsReceive(p); ] true } : Fml SolcPayments [])
 
-/-- `φ` is `R → [ f(args); ] true`, the call running `body` in a frame of `ps`. -/
-def BoxOfCall {Γ ps Γf : Ctx} (φ : Fml SolcPayments Γ) (body : Prog SolcPayments ps Γf) : Prop :=
-  ∃ (R : Fml SolcPayments Γ) (f : Name) (args : Args SolcPayments Γ ps) (ret : CallRet Γ [] Γ),
-    φ = .imp R (.modal .box (.cons (.call f args ret body) .nil) .nil .tt)
+/-- `φ` is `R → [ f(args); ] true`, the call running `body` in a frame whose locals are the
+parameters `Γ` bound around `φ`, in their order. -/
+def BoxOfCall {Γ Γf : Ctx} (φ : Fml SolcPayments Γ) (body : Prog SolcPayments Γ Γf) : Prop :=
+  ∃ (R : Fml SolcPayments Γ) (f : Name) (args : Args SolcPayments Γ Γ) (ret : CallRet Γ [] Γ),
+    (∀ σ : State SolcPayments Γ, args.evalT σ = .ok σ.env) ∧ φ = .imp R (.modal .box (.cons (.call f args ret body) .nil) .nil .tt)
 
 /-- Each obligation is, for all arguments, the box of a call of that body. -/
 theorem obligations_run_bodies :
@@ -123,8 +125,8 @@ theorem obligations_run_bodies :
       .bind m x (.val .uint) (.bind n y (.val .uint) φ) ∧ BoxOfCall φ gOneBody) ∧
     (∃ m x φ, tryNestedGetter_obligation = .bind m x (.val .uint) φ ∧ BoxOfCall φ getIxBody) ∧
     (∃ m x φ, callRunsReceive_obligation = .bind m x (.val .uint) φ ∧ BoxOfCall φ receiveBody) :=
-  ⟨⟨_, _, _, _, _, rfl, _, _, _, _, rfl⟩, ⟨_, _, _, rfl, _, _, _, _, rfl⟩,
-    ⟨_, _, _, rfl, _, _, _, _, rfl⟩⟩
+  ⟨⟨_, _, _, _, _, rfl, _, _, _, _, fun _ => rfl, rfl⟩,
+    ⟨_, _, _, rfl, _, _, _, _, fun _ => rfl, rfl⟩, ⟨_, _, _, rfl, _, _, _, _, fun _ => rfl, rfl⟩⟩
 
 /-- A program without its last statement. -/
 def beforeLast {C : Contract} : {Γ Δ : Ctx} → Prog C Γ Δ → (Δ' : Ctx) × Prog C Γ Δ'
@@ -149,7 +151,8 @@ theorem last_assert : (∃ c, gOneBody = gOneFront.snocS (.assert c)) ∧
   ⟨⟨_, rfl⟩, ⟨_, rfl⟩, ⟨_, rfl⟩⟩
 
 open Lean Elab Tactic Meta in
-/-- `a = b` by `rfl`, left to the kernel: a run from an open state, which `rfl` unfolds too far. -/
+/-- `a = b` by `rfl`, left to the kernel: a run from an open state, which `rfl` unfolds too far
+(`kernel_eq` of `Taclets/Remaining/ComposedCallReceiver/Cut.lean` takes closed goals only). -/
 local elab "kernel_rfl" : tactic => do
   let g ← getMainGoal
   let some (_, _, b) := (← whnfR (← g.getType)).eq? | throwError "kernel_rfl: no `=`"
