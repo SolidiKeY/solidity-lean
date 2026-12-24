@@ -1,7 +1,6 @@
 import Solidity.MachineSpec.Exact
 import Solidity.MachineSpec.Lifetime
 import Solidity.Calculus.Closers
-import Solidity.Calculus.Close
 import Solidity.Tools.Counterexample
 
 /-!
@@ -142,13 +141,13 @@ private theorem again : Step model (world 2 3) (.call (.settle false) tx) (world
 private theorem close : Step model (world 2 3) (.call (.settle true) tx) (world 0 0) :=
   call _ (accepts _ _) rfl
 
-/-- Three failures trip the breaker, a failed test trips it again, and a passed one
-closes it: the run ends in the world it started in. -/
-theorem cycle : Trace model (world 0 0)
+/-- From deployment, three failures trip the breaker, a failed test trips it again, and a
+passed one closes it: the run ends in the world it started in. -/
+theorem cycle : model.Init (world 0 0) ∧ Trace model (world 0 0)
     ([.fail, .fail, .fail, .probe, .settle false, .probe, .settle true].map (.call · tx))
     (world 0 0) :=
-  .cons fail0 (.cons fail1 (.cons trip (.cons probe (.cons again (.cons probe
-    (.cons close (.nil _)))))))
+  ⟨deployed, .cons fail0 (.cons fail1 (.cons trip (.cons probe (.cons again (.cons probe
+    (.cons close (.nil _)))))))⟩
 
 /-- A reachable world in phase `S` is left by a successful call, along a line of the called
 function, for another phase. -/
@@ -156,7 +155,8 @@ def Left (S : Name) : Prop :=
   ∃ s t a, Lifetime.Reachable model s ∧ Step model s (.call a tx) t ∧ breaker.At s S ∧
     ∃ l ∈ breaker.linesOf a.name, S ∈ l.sources ∧ l.target ≠ S ∧ breaker.At t l.target
 
-/-- A phase that is left is not final. -/
+/-- A phase that is left is not final: `Machine.final` reads the lines only, and the step
+follows one. -/
 theorem Left.not_final {S : Name} : Left S → breaker.final S = false := by
   rintro ⟨_, _, a, -, -, -, l, hl, hS, -⟩
   obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hl
@@ -181,7 +181,7 @@ private theorem testing_at (n : Nat) : breaker.At (world 2 n) "Testing" :=
 private theorem two : Lifetime.Reachable model (world 0 2) :=
   .step (.step (.init deployed) fail0) fail1
 
-/-- The run leaves each phase. -/
+/-- A step of the run `cycle` leaves each phase: its third, fourth and seventh. -/
 theorem left : ∀ S ∈ breaker.states Breaker, Left S := by
   intro S hS
   have hS : S ∈ ["Closed", "Tripped", "Testing"] := hS
@@ -200,8 +200,8 @@ theorem no_final : ∀ S ∈ breaker.states Breaker, breaker.final S = false :=
 
 /-! ## Controls
 
-The front end accepts each, and `settle`'s obligation is false: a state in `Testing`
-refutes it. -/
+Two mistakes the front end accepts. Each makes `settle`'s obligation false: a state in
+`Testing` refutes it. -/
 
 /-- `Breaker` with the `settle` of `D`. -/
 private def withSettle (D : Contract) : Contract :=
@@ -251,7 +251,10 @@ theorem oneWay_settle_refuted : ¬ (⊨ᶠ spec[OneWaySpecified]{settle}) := by
     [(.user "ok", .bool false)] (.ofStorage (testing 3)) ?_
   decide +kernel
 
-/-! ### The phase without a fact -/
+/-! ### The phase without a fact
+
+With the machine as it is, `settle(false)` has to write the count. A `settle` that relies on
+it needs the second fact in `Testing` too. -/
 
 /-- A failed test trips the breaker again and leaves the count as it finds it. -/
 def Relying : Contract := withSettle contract!{
