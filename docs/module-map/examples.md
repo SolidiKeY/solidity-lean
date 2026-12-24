@@ -444,7 +444,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
+| `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [si6-vault-share-solvency.md](examples.d/si6-vault-share-solvency.md) |  |
+| `Examples/SumInvariants/PaymentSplitter.lean` | [si7-payment-splitter-sums.md](examples.d/si7-payment-splitter-sums.md) |  |
+| `Examples/SumInvariants/RefundEscrow.lean` | [si8-refund-escrow-solvency.md](examples.d/si8-refund-escrow-solvency.md) |  |
 | `Examples/FrontendValidation/SolcJson.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
