@@ -20,6 +20,8 @@ update.
     `continue` and the update runs, `.go`;
   - `XRun.forTurn_normal_upd_halt`, `XRun.forTurn_cont_upd_halt`: the update
     halts;
+  - `XRun.forTurn_stop`: a body that stops the loop ends the turn, without
+    the update; so in the next two;
   - `XRun.forTurn_brk`: the body breaks, `.done`, without the update;
   - `XRun.forTurn_ret`: the body returns, `.ret`, without the update.
 * **Steps of the loop.**  `XRun.forStep_ok`, `XRun.forStep_halt`: from `.go`
@@ -103,21 +105,28 @@ theorem forTurn_body_halt (hs : body (Out.drop hc (o.cat oc)).st = .error e) :
   simp only [forTurn, cond, turn, hp, hv, hb, hs, bind, Except.bind, pure, Except.pure,
     if_true, Except.map]
 
+/-- A body that stops the loop ends the turn, the update not run. -/
+theorem forTurn_stop {x : Out C H Γ × Stop}
+    (hs : turn h₁ body (Out.drop hc (o.cat oc)) = .ok x) (hx : x.2 ≠ .go) :
+    forTurn hc pre c h₁ body hu u (o, k) = .ok x := by
+  obtain ⟨o', k'⟩ := x
+  cases k' with
+  | go => exact absurd rfl hx
+  | _ => simp only [forTurn, cond, hp, hv, hb, hs, bind, Except.bind, pure, Except.pure, if_true]
+
 /-- The body breaks: the turn ends the loop, the update not run. -/
 theorem forTurn_brk {ob : Out C (Out.drop hc (o.cat oc)).st.H Γ}
     (hs : body (Out.drop hc (o.cat oc)).st = .ok (.jump .brk ob)) :
     forTurn hc pre c h₁ body hu u (o, k) =
-      .ok ((Out.drop hc (o.cat oc)).cat ob, .done) := by
-  simp only [forTurn, cond, turn, hp, hv, hb, hs, bind, Except.bind, pure, Except.pure,
-    if_true, Except.map]
+      .ok ((Out.drop hc (o.cat oc)).cat ob, .done) :=
+  forTurn_stop hp hv hb (by simp only [turn, hs, Except.map]) nofun
 
 /-- The body returns: the turn ends the loop by `.ret`, the update not run. -/
 theorem forTurn_ret {ob : Out C (Out.drop hc (o.cat oc)).st.H Γ}
     (hs : body (Out.drop hc (o.cat oc)).st = .ok (.jump .ret ob)) :
     forTurn hc pre c h₁ body hu u (o, k) =
-      .ok ((Out.drop hc (o.cat oc)).cat ob, .ret) := by
-  simp only [forTurn, cond, turn, hp, hv, hb, hs, bind, Except.bind, pure, Except.pure,
-    if_true, Except.map]
+      .ok ((Out.drop hc (o.cat oc)).cat ob, .ret) :=
+  forTurn_stop hp hv hb (by simp only [turn, hs, Except.map]) nofun
 
 section Normal
 
@@ -232,6 +241,8 @@ end Solidity.XRun
 #guard_msgs in #print axioms Solidity.XRun.forTurn_cond_false
 /-- info: 'Solidity.XRun.forTurn_body_halt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XRun.forTurn_body_halt
+/-- info: 'Solidity.XRun.forTurn_stop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XRun.forTurn_stop
 /-- info: 'Solidity.XRun.forTurn_brk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XRun.forTurn_brk
 /-- info: 'Solidity.XRun.forTurn_ret' depends on axioms: [propext, Classical.choice, Quot.sound] -/
