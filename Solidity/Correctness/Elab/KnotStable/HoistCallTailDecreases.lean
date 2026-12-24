@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Preparation
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 
 /-! # Decreases of the generic call tail
 
@@ -36,29 +37,18 @@ the rank is unchanged and only `p` can decrease: `CallTailBounds.callRet` asks
 `R := ⊤` (`callTailBelow`) no premise on the knot remains. For a smaller `R`
 (`callTailBelow_of_outputs`) the outputs of structural hoisting over the knot,
 `(callBodyRec C k).hoist`, have to respect it.
-`Examples/ElabTotal/HoistCallTailDecreases.lean` shows why a rank for the whole
-elaborator needs the second form.
 
 This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`: it
 reduces one arm to inequalities that a later rank has to satisfy. -/
 namespace Solidity.ElabAgree.HoistCallTailDecreases
-open Semantics ElabV2 HoistSlice ElabControlProof HoistConditional ElabKnotLaws.CallArm
+open Semantics ElabV2 HoistSlice ElabControlProof HoistConditional HoistBuiltinDecreases
+  ElabKnotLaws.CallArm
 variable {C : Contract} [FreshNames] {R : RawExpr → RawExpr → Prop}
   {p : Call → ElabScope → Nat}
 
-/-- Below the call at its own scope. -/
-private abbrev Below (C : Contract) (p : Call → ElabScope → Nat) (f : String)
-    (args : List RawExpr) (sc : ElabScope) (i : Call) : Prop :=
-  WellFoundedRelation.rel (ElabV3.weightedRank C p i sc)
-    (ElabV3.weightedRank C p (.hoist (.call f args)) sc)
-
-omit [FreshNames] in
-private theorem stmt_below {f args sc s} (h : p (.stmt s) sc < p (.hoist (.call f args)) sc) :
-    Below C p f args sc (.stmt s) := Prod.Lex.right _ h
-
 omit [FreshNames] in
 private theorem request_below (bounds : CallTailBounds C R p) {f args sc a i} (ha : a ∈ args)
-    (r : Requests C R a i) : Below C p f args sc i := by
+    (r : Requests C R a i) : Lower C p (.call f args) sc i sc := by
   have h := bounds.argument sc f args a i ha r
   clear ha
   induction r with
@@ -78,15 +68,16 @@ private theorem hoist_below (bounds : CallTailBounds C R p)
   exact request_below bounds ha r
 
 omit [FreshNames] in
-private theorem stmts_below (ss : List RawStmt) (st : ECtx × Nat) (memo : CallMemo)
-    (h : ∀ s ∈ ss, p (.stmt s) sc < p (.hoist (.call f args)) sc) :
+/-- `statementsDecrease_of_mem` for the predicate that the struct arm uses. -/
+private theorem stmtsBelow_of_mem (ss : List RawStmt) (st : ECtx × Nat) (memo : CallMemo)
+    (h : ∀ s ∈ ss, Lower C p (.call f args) sc (.stmt s) sc) :
     HoistEncodeConditional.StmtsBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k sc ss st memo := by
+  have all := statementsDecrease_of_mem (k := k) h st memo
+  clear h
   induction ss generalizing st memo with
   | nil => trivial
-  | cons s ss ih =>
-    exact ⟨stmt_below (h s List.mem_cons_self), fun _ st' memo' _ =>
-      ih st' memo' fun t ht => h t (List.mem_cons_of_mem _ ht)⟩
+  | cons s ss ih => exact ⟨all.1, fun P st' memo' run => ih st' memo' (all.2 P st' memo' run)⟩
 
 /-- **Struct clause**: member captures, then the allocation and the writes. -/
 theorem struct_below (bounds : CallTailBounds C R p) (st : ECtx × Nat) (memo : CallMemo) :
@@ -95,7 +86,8 @@ theorem struct_below (bounds : CallTailBounds C R p) (st : ECtx × Nat) (memo : 
   have final (values) (h : values = args ∨ ∃ ys : List String, values = ys.map .name) (st memo) :
       HoistStructConditional.FinalBelow C (ElabV3.weightedRank C p)
         (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k sc f values st memo :=
-    stmts_below _ _ _ fun s hs => bounds.structWrite sc f args values _ s h hs
+    stmtsBelow_of_mem _ _ _ fun s hs =>
+      lower_stmt (bounds.structWrite sc f args values _ s h hs)
   refine fun _ => ⟨fun _ n _ => ?_, fun _ => final args (.inl rfl) st memo⟩
   have fields (ms : List ((Name × Ty) × RawExpr)) (hm : ∀ m ∈ ms, m.2 ∈ args) (ys : List String)
       (st memo) : HoistStructConditional.FieldsBelow C (ElabV3.weightedRank C p)
@@ -106,7 +98,7 @@ theorem struct_below (bounds : CallTailBounds C R p) (st : ECtx × Nat) (memo : 
     induction ms generalizing ys st memo with
     | nil => exact final _ (.inr ⟨ys, rfl⟩) st memo
     | cons m ms ih =>
-      refine ⟨stmt_below (bounds.structCapture sc f args m.2 n m.1 _ (hm m List.mem_cons_self)),
+      refine ⟨lower_stmt (bounds.structCapture sc f args m.2 n m.1 _ (hm m List.mem_cons_self)),
         fun _ st' memo' _ => ?_⟩
       rw [← ElabV3.StructLiterals.captured_append]
       exact ih (fun m h => hm m (List.mem_cons_of_mem _ h)) _ st' memo'
@@ -121,8 +113,8 @@ theorem memory_below (bounds : CallTailBounds C R p) {h : RawExpr} {rest : List 
   obtain ⟨pre, tag, names, len, count, declared⟩ := memoryPrefix_out C ⟨_, _, _, _, run⟩
     (fun e => e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) (.inl rfl) (fun _ ha => .inr (.inl ha))
     fun z => .inr (.inr ⟨z, rfl⟩)
-  refine ⟨statementsDecrease_of_mem (fun s hs => stmt_below ?_) _ _, fun _ st₂ m₂ _ =>
-    statementsDecrease_of_mem (fun s hs => stmt_below ?_) _ _⟩
+  refine ⟨statementsDecrease_of_mem (fun s hs => lower_stmt ?_) _ _, fun _ st₂ m₂ _ =>
+    statementsDecrease_of_mem (fun s hs => lower_stmt ?_) _ _⟩
   · rcases List.mem_append.mp hs with hs | hs
     · obtain ⟨e, T, y, he, hs⟩ := pre s hs
       exact bounds.dispatchCapture sc f args h rest callee T y e s he
@@ -158,7 +150,7 @@ theorem declared_below (bounds : CallTailBounds C R p)
     (ElabV3.weightedRank C p (.hoist (.call f args)) sc)) ?_ site reached
   refine .bind (arguments_covered (fun K => (callBodyRec C K).hoist) f args st memo
     (fun a ha st memo => (hoist_covered outputs a sc st memo).mono fun site ⟨hs, r⟩ => ?_)
-    fun T y x st memo => stmt_below (bounds.lateCopy sc f args T y x)) fun v next nextMemo run => ?_
+    fun T y x st memo => lower_stmt (bounds.lateCopy sc f args T y x)) fun v next nextMemo run => ?_
   · rw [hs]
     exact request_below bounds ha r
   · have prepared := prepared_of_outputs outputs _ f args _ _ _ _ _ _ run
@@ -183,7 +175,7 @@ theorem callValue_below (bounds : CallTailBounds C R p)
     exact request_below bounds List.mem_cons_self (.operand (e := .field b "push") List.mem_cons_self r)
   push b out s m T q h run _ := by
     subst h
-    exact stmt_below (bounds.push sc b out.2 _ _ (outputs b sc st memo out s m run))
+    exact lower_stmt (bounds.push sc b out.2 _ _ (outputs b sc st memo out s m run))
   redirect g rest h declared := by
     subst h
     exact Prod.Lex.right _ (bounds.redirect sc g rest declared)
