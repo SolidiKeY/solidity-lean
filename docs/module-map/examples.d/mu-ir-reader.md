@@ -1,0 +1,1 @@
+| `Examples/MutationKills/IrReader.lean` | Laws of lexer, parser, name-resolution and well-formedness definitions of `SolcValidation/IrSyntax.lean` and `IrParse.lean` that surviving mutants of those definitions break, and texts the reader accepts although solc 0.8.38 refuses them. |
