@@ -32,16 +32,7 @@ theorem countOf_inj : {s t : SFields [("count", .prim .uint)]} → countOf s = c
 /-- `count` is a `uint256`. -/
 theorem countOf_bounds : (s : SFields [("count", .prim .uint)]) →
     0 ≤ countOf s ∧ countOf s < 2 ^ 256
-  | .cons (.prim c) .nil => by
-    have h := c.2
-    simp only [PrimTy.inRange, decide_eq_true_eq] at h
-    show 0 ≤ c.1 ∧ c.1 < 2 ^ 256
-    omega
-
-/-- A residue modulo `2^256` is a `uint256`. -/
-theorem emod_word (n : Int) : 0 ≤ n % 2 ^ 256 ∧ n % 2 ^ 256 < 2 ^ 256 :=
-  have hp : (0 : Int) < 2 ^ 256 := Int.pow_pos (by decide)
-  ⟨Int.emod_nonneg n (Int.ne_of_gt hp), Int.emod_lt_of_pos n hp⟩
+  | .cons (.prim c) .nil => uint_bounds c
 
 namespace Fixed
 
@@ -105,8 +96,9 @@ theorem run_reverts (σ : State IntegerOverflowMinimal [.val .uint])
   have he : Prog.run σ runBody = .error e := he
   rw [he, run_revertOnly σ e he]
 
-/-- Where `input <= count` the run returns (it is not exhausted, which the diamond would
-allow), and `count` is the old one minus the `input` it was entered with. -/
+/-- Where `input <= count` the run returns, with `count` the old one minus the `input` it was
+entered with.  Run directly: the `ensures` of `run_total` reads the parameter as the callee
+leaves it, so by itself it does not name the entry value. -/
 theorem run_returns (σ : State IntegerOverflowMinimal [.val .uint])
     (h : σ.env.1.1 ≤ countOf σ.storage) : ∃ o, Prog.run σ runBody = .ok o ∧
       countOf o.st.storage = countOf σ.storage - σ.env.1.1 := by
@@ -115,9 +107,8 @@ theorem run_returns (σ : State IntegerOverflowMinimal [.val .uint])
   | .cons (.prim c) .nil =>
   have h : i.1 ≤ c.1 := h
   obtain ⟨w, hv, hw⟩ := Decide.uint_ofInt?_some (n := c.1 - i.1) (by omega) (by
-    have := countOf_bounds (.cons (.prim c) .nil)
-    have hi := i.2
-    simp only [PrimTy.inRange, decide_eq_true_eq, countOf] at this hi
+    have := uint_bounds c
+    have := uint_bounds i
     omega)
   -- the frame of `sub`, its result variable holding `r`
   let τ (r : PrimTy.uint.Denote) :
@@ -171,13 +162,12 @@ theorem run_returns (σ : State IntegerOverflowMinimal [.val .uint]) :
   obtain ⟨st, H, heap, ⟨i, u⟩, net, sb, tx⟩ := σ
   match st with
   | .cons (.prim c) .nil =>
-  have ⟨h0, h1⟩ := emod_word (c.1 - i.1)
-  have hb : Semantics.uintBound = 2 ^ 256 := by unfold Semantics.uintBound; omega
-  obtain ⟨w, hw, hv⟩ : ∃ w : PrimTy.uint.Denote, w.1 = (c.1 - i.1) % 2 ^ 256 ∧
-      PrimTy.uint.ofInt? ((c.1 - i.1) % Semantics.uintBound) = some w := by
-    rw [hb]
-    have ⟨w, hv, hw⟩ := Decide.uint_ofInt?_some h0 h1
-    exact ⟨w, hw, hv⟩
+  let w : PrimTy.uint.Denote := ⟨(c.1 - i.1) % Semantics.uintBound, Decide.wrap_inRange _⟩
+  have hw : w.1 = (c.1 - i.1) % 2 ^ 256 := by
+    show _ % Semantics.uintBound = _
+    rw [show Semantics.uintBound = 2 ^ 256 by unfold Semantics.uintBound; omega]
+  have hv : PrimTy.uint.ofInt? ((c.1 - i.1) % Semantics.uintBound) = some w :=
+    dif_pos (Decide.wrap_inRange _)
   let σ : State IntegerOverflowMinimal [.val .uint] :=
     ⟨.cons (.prim c) .nil, H, heap, ⟨i, u⟩, net, sb, tx⟩
   let o : Out IntegerOverflowMinimal σ.H [.val .uint] :=
@@ -264,21 +254,32 @@ theorem agree_or_wrap (σ : State IntegerOverflowMinimalFixed.IntegerOverflowMin
           countOf τ.storage < countOf o'.st.storage) := by
   obtain ⟨o', ho', hw⟩ := Vulnerable.run_returns τ
   have hσ := countOf_bounds σ.storage
-  have hτ := σ.env.1.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at hτ
+  have hτ := uint_bounds σ.env.1
   refine ⟨fun h => ?_, fun h => ⟨Fixed.run_reverts σ h, o', ho', by omega⟩⟩
   obtain ⟨o, ho, hs⟩ := Fixed.run_returns σ h
   exact ⟨o, o', ho, ho', countOf_inj (by omega)⟩
 
 end Comparison
 
--- Every specification, run and comparison rests on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``Fixed.sub_total, ``Fixed.run_total, ``Fixed.run_reverts, ``Fixed.run_returns,
-      ``Vulnerable.run_returns, ``Vulnerable.run_not_total, ``Vulnerable.run_not_total_clause,
-      ``Vulnerable.call_returns, ``Vulnerable.port_run, ``agree_or_wrap] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Fixed.sub_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Fixed.sub_total
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Fixed.run_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Fixed.run_total
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Fixed.run_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Fixed.run_reverts
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Fixed.run_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Fixed.run_returns
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.run_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Vulnerable.run_returns
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.run_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Vulnerable.run_not_total
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.run_not_total_clause' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Vulnerable.run_not_total_clause
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.call_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Vulnerable.call_returns
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.port_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Vulnerable.port_run
+/-- info: 'Solidity.Examples.TotalSpecs.IntegerOverflow.agree_or_wrap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms agree_or_wrap
 
 end Solidity.Examples.TotalSpecs.IntegerOverflow
