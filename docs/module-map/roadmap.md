@@ -60,7 +60,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Passes/Bytes/FullMachine/Overlap.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Backend/Passes/Bytes/FullMachine/MemoryTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Examples/Backend/BytesFullMachine/SourceErasure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/TerminalOverlap.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/TerminalTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
@@ -68,7 +67,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Passes/Bytes/FullMachine/LoopTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Examples/Backend/BytesFullMachine/StorageLoop.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/CheckedTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Backend/Passes/Bytes/FullMachine/CheckedMemory.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/CheckedDivergence.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/RawFault.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Examples/Backend/BytesFullMachine/OverflowLoop.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
@@ -89,13 +87,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Passes/Bytes/FullMachine/ScalarCheckTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/NegatedCheck.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/WordImage.lean`, `Backend/Passes/Bytes/FullMachine/WordRead.lean`, `Backend/Passes/Bytes/FullMachine/WordWrite.lean`, `Backend/Passes/Bytes/FullMachine/WordSequence.lean`, `Backend/Passes/Bytes/FullMachine/WordSequenceImage.lean`, `Backend/Passes/Bytes/FullMachine/WordSequenceLossless.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Backend/Passes/Bytes/FullMachine/EnvironmentInput.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentTransfer.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentPacket.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentInitialize.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentImageLossless.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentEntry.lean`, `Backend/Passes/Bytes/FullMachine/EntryRelocation.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentIsolation.lean`, `Backend/Passes/Bytes/FullMachine/LocalCoordinates.lean`, `Backend/Passes/Bytes/FullMachine/FirstLocal.lean`, `Backend/Passes/Bytes/FullMachine/EntryWrite.lean`, `Backend/Passes/Bytes/FullMachine/LocalFrame.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/EnvironmentInput.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentTransfer.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentPacket.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentInitialize.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentImageLossless.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentEntry.lean`, `Backend/Passes/Bytes/FullMachine/EntryRelocation.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentIsolation.lean`, `Backend/Passes/Bytes/FullMachine/LocalCoordinates.lean`, Backend/Passes/Bytes/FullMachine/FirstLocal.lean (deleted; no longer checked), `Backend/Passes/Bytes/FullMachine/EntryWrite.lean`, `Backend/Passes/Bytes/FullMachine/LocalFrame.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Examples/Backend/BytesFullMachine/DenseLocals.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/ReadDependencies.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/CompiledReads.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/MemoryReads.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/NumericMemory.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Backend/Passes/Bytes/FullMachine/NumericSequence.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Examples/Backend/BytesFullMachine/ReadFootprint.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/LocalFrameBase.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/LocalInputStoreRead.lean`, `Examples/Backend/BytesFullMachine/LocalInputStoreRead.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
