@@ -21,7 +21,7 @@ line are the specification.
   (`clear_owner`, `keys_length`).
 * `*_reverts`: when a call cannot commit. `get_commits`, `set_commits`: when it does.
 * `EnumerableMap/Blockers.lean`: what is refused or stays open, on the smallest contract that
-  shows it.
+  shows it. `EnumerableMap/Invariant.lean`: the contract-wide property.
 -/
 namespace Solidity.Examples.Stress.EnumerableMap
 

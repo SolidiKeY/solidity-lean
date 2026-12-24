@@ -1055,6 +1055,7 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.EnumerableMap
 import Solidity.Examples.Stress.EnumerableMap.Blockers
+import Solidity.Examples.Stress.EnumerableMap.Invariant
 import Solidity.Examples.Stress.EnumerableMap.Model
 import Solidity.Examples.Stress.EnumerableMap.Steps
 import Solidity.Examples.StringLaws

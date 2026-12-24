@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/EnumerableMap/Invariant.lean:Solidity.Examples.Stress.EnumerableMap.Invariant.get_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/EnumerableMap/Invariant.lean:Solidity.Examples.Stress.EnumerableMap.Invariant.reach": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
