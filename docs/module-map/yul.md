@@ -11,7 +11,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/RawSource.lean`, `Yul/RawSourceAdapter.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Checks/**`, `Frontend/SolcJson/Yul*.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Evm/MemoryLoopHorizon.lean`, `Evm/MemoryLoopFiniteHorizon.lean` (+`Controls`) | [00-base.md](yul.d/00-base.md) |  |
-| `Evm/MemoryRecursiveDemandViews.lean`, `Evm/MemoryRecursiveDemandBounds.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Evm/MemoryRecursiveCert.lean`, `Evm/MemoryRecursiveCompile.lean`, `Evm/MemoryRecursiveSound.lean`, `Evm/MemoryRecursiveDispatch.lean`, `Evm/MemoryMixedLoop.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Views/**` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Adapters/P6ByteWriteOrder{,Controls}` | [00-base.md](yul.d/00-base.md) |  |
