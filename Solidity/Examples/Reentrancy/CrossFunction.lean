@@ -7,19 +7,21 @@ import Solidity.Examples.Reentrancy.NoLock
 `withdraw()` pays the caller's credit before it clears it; `move()` hands the
 caller's credit to a second account.  `withdraw()` checks and sets a lock.  The
 claim `onceF`: a credit `withdraw()` pays out is used once, so afterwards the
-caller has none and the second account has what it had.
+caller has none and the second account, if it is not the caller, has what it had.
 
-* **Partial lock** (`Partial.entries`: `move()` does not check the lock).
-  `move()` completes while the lock is held, so the entries do not all satisfy
-  `Reentry.Guards` (`Partial.not_all_guarded`), and a callback that enters
+* **Partial lock**: `move()` does not check the lock.  `Partial.entries` marks
+  only `withdraw()` guarded, and `Reentry.Guards` asks nothing of an unguarded
+  entry.  With both entries marked guarded (`Partial.claimed`), `Reentry.Guards`
+  fails, by `move()` (`Partial.not_all_guarded`).  A callback that enters
   `move()` refutes `onceF` (`Partial.once_fails`).
 * **Full lock** (`Full.entries`: both check it).  The entries satisfy
   `Reentry.Guards` (`Full.guards`), callbacks into them change nothing while
   the lock is held (`Full.reachAny_eq`), and the same `onceF` holds under
   callers restricted to the entries (`Full.once`).
 * **Any caller**: the lock does not suffice.  `onceF` fails when a callee may
-  leave any state that keeps the invariant, whichever invariant is chosen
-  (`once_not_any`).
+  leave any state that keeps an invariant, whichever invariant is owed at the
+  call (`once_not_any`).  `onceF` does not assume the invariant before
+  `withdraw()`, and nothing is claimed here for formulas that do.
 -/
 
 namespace Solidity.Examples.Reentrancy.CrossFunction
@@ -187,7 +189,8 @@ end OneCall
 
 /-! ## The partial lock -/
 
-/-- **The entries do not all satisfy the lock judgment.** -/
+/-- **The entries do not all satisfy the lock judgment**: marked guarded, `move()`
+completes while the lock is held. -/
 theorem Partial.not_all_guarded (J : StateInv Bank) : ¬ Partial.claimed.Guards J :=
   fun h => h .move rfl (paid 1 0) (paid 0 1) (by with_unfolding_all rfl) (move_call J)
 
@@ -206,6 +209,9 @@ theorem Partial.once_not_nonReentrant :
 
 /-- Control for `Full.once`: `withdraw()` completes from a state its premise allows. -/
 example : (withdraw.run (start false 1 0)).isOk = true := by decide +kernel
+
+/-- Control for `Full.guards`: `move()` completes when the lock is free. -/
+example : (moveLocked.run (start false 1 0)).isOk = true := by decide +kernel
 
 /-- `require(!locked)` stops every program it heads while the lock is held. -/
 theorem no_run_of_held {J : StateInv Bank} {Γ' : Ctx} {P : Prog Bank [] Γ'} {g : State Bank []}
@@ -251,7 +257,7 @@ theorem Full.once : ValidM (.nonReentrant Full.entries) (.withCallback .top) onc
 /-! ## Any caller -/
 
 /-- **The full lock does not suffice against any caller**, whichever invariant
-the callee must keep: from the second credit `0` the callee may leave the state
+the callee must keep (`onceF` does not assume it before `withdraw()`): from the second credit `0` the callee may leave the state
 that the invariant already admits at the call from the second credit `1`.  The
 any-caller model reads no entries, so checking the lock in `move()` changes
 nothing here. -/
