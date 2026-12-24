@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2561
+info: verifier 2567
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -229,7 +229,7 @@ Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: Enum PiggyBank PiggyBankProofs Purchase Stages
-Solidity.Examples.MutationKills: HashKeccak TypingRuns
+Solidity.Examples.MutationKills: CheckedFrontend HashKeccak TypingRuns
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
@@ -271,7 +271,7 @@ Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
 Solidity.Frontend.C3Exactness: Admission Controls GraphControls Identity Linearization OrderObstruction Renaming Trace
-Solidity.Frontend.Checked: Check Lexer Parser Prec Print Tables Token
+Solidity.Frontend.Checked: Certificate Check LexExamples Lexer Parser Prec Print Render Tables Token TypeExampleCore
 Solidity.Frontend.ConstantDepth: Complete Controls Correspondence Determinism Lookup Rank
 Solidity.Frontend.ExecutableAst.ControlTuple: Adapter AdmissionControls IntrinsicControls
 Solidity.Frontend.ExecutableAst.Memory: Reader
@@ -291,7 +291,7 @@ Solidity.Language: Features
 Solidity.LeanInventory: Sound
 Solidity.MachineSpec: Basic Exact Lifetime
 Solidity.PredicateSpec: Data Meaning Translate
-Solidity.Roadmap: Contracts Controls Evm TypedRun
+Solidity.Roadmap: Contracts Controls Evm Frontend TypedRun
 Solidity.Roadmap.V16: Relational SpecificationControls Specifications TransactionControls Transactions Transport TransportControls
 Solidity.Roadmap.V16.SSCP2: NewAllocation NewAllocationControls
 Solidity.Semantics: AbiAccess AbiEntry AllocBytes CallResume Callback CallbackCapture CallbackFrame CallbackUnwk CallbackWk ContractWorld ContractWorldCertificates CreationTryFrame DeferredCallback DeferredCorrespondence DeferredSource Deploy Dispatch Ends EntryReturn ExecutionObservation ExternalReturnBytes ExternalReturnDataV2 ExternalTryWitness Heap LexMetrics LibraryTryFrame Lifetime NativeDeferred NativeDeferredCallback NoPanic NumericLowering Ops PaymentWorld PrimitiveReturnProjection RevertData RevertMemory RevertOnly Run RunAccel RunFrame RunFuel RunWk State StaticCallState StaticInvocation Storage StorageWt Termination Transient TransientWorld TryConditions TryCreateConditions Value

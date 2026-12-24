@@ -107,6 +107,9 @@ import Solidity.Frontend.Admission.Profile
 import Solidity.Frontend.Admission.ProgramRoots
 import Solidity.Frontend.C3Exactness.Controls
 import Solidity.Frontend.C3Exactness.GraphControls
+import Solidity.Frontend.Checked.Certificate
+import Solidity.Frontend.Checked.LexExamples
+import Solidity.Frontend.Checked.TypeExampleCore
 import Solidity.Frontend.ConstantDepth.Correspondence
 import Solidity.Frontend.ExecutableAst.Shared.ObligationCapture
 import Solidity.Frontend.ExpressionUniqueness.BinaryControls
