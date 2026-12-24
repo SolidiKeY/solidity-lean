@@ -23,6 +23,7 @@ import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
+import Solidity.Examples.CallPatternClients.SplitPayout
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
@@ -387,7 +388,6 @@ import Solidity.Examples.SumInvariants.GovernorCounting
 import Solidity.Examples.SumInvariants.HardhatToken
 import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.PaymentSplitter
-import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.Voting
