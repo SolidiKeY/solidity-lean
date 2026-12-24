@@ -17,8 +17,9 @@ frame, otherwise it reverts (`TotalSpec`).
 The port's six open diamonds follow from them (`transfer_noOverflow`,
 `transferFrom_noOverflow`, `mintCore_noOverflow`, `burnCore_noOverflow`,
 `mint_noOverflow`, `burn_noOverflow`), and its two open boxes are valid
-(`approve_obligation`, `transferFrom_obligation_valid`).  `credit_reverts` is a state in
-which `transfer` passes the balance check and reverts at the recipient's addition.
+(`approve_obligation`, `transferFrom_obligation_valid`).  From the state `full`,
+`transfer` passes the balance check (`full_funded`) and reverts at the recipient's
+addition (`credit_reverts`).
 
 `TotalSpec.ofValid'` asks for a body of statements that halt only by a revert
 (`Stmt.revOnly`), which has no case for an internal call (`mint`, `burn`: the revert half
@@ -81,19 +82,13 @@ theorem revertSpec_single {s : Stmt C (rs ++ ps) Γf}
     (h : ∀ σ : State C ps, ¬ holds σ req → ∃ e, Stmt.run (ret.enterT σ).st s = .error e ∧
       (e = .revert ∨ ∃ d, e = .revertWith d)) : RevertSpec ret (.cons s .nil) req := fun σ hq => by
   obtain ⟨e, he, hr⟩ := h σ hq
-  refine ⟨e, ?_, hr⟩
-  show TRun.seq s.runR _ _ = _
-  unfold TRun.seq
-  rw [show s.runR _ = .error e from he]
+  exact ⟨e, TRun.seq_err he, hr⟩
 
 /-- A body reverts where its second statement does, after its first returned. -/
 theorem run_second_reverts {Γ₁ Γ₂ Γ₃ : Ctx} {σ : State C Γ} {s₁ : Stmt C Γ Γ₁} {s₂ : Stmt C Γ₁ Γ₂}
     {P : Prog C Γ₂ Γ₃} {o : Out C σ.H Γ₁} {e : THalt} (h₁ : s₁.run σ = .ok o)
     (h₂ : s₂.run o.st = .error e) : Prog.run σ (.cons s₁ (.cons s₂ P)) = .error e := by
-  rw [Prog.run_cons_ok h₁]
-  show Except.map _ (TRun.seq s₂.runR P.runR o.st) = _
-  unfold TRun.seq
-  rw [show s₂.runR o.st = _ from h₂]
+  rw [Prog.run_cons_ok h₁, show Prog.run o.st (.cons s₂ P) = .error e from TRun.seq_err h₂]
   rfl
 
 /-- A valid formula under three declared parameters, its premise dropped. -/
