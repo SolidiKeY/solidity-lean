@@ -9,7 +9,6 @@ are boxes: they say what holds when a call returns, so `ensures c` over the entr
 namespace Solidity.Examples.Stress.PredictionMarket
 open scoped Scoped
 set_option Elab.async false
-
 theorem constructor_spec : ⊢ spec!{ constructor } := by sol_prove
 theorem resolve_spec : ⊢ spec!{ resolve } := by sol_prove
 theorem voidExpired_spec : ⊢ spec!{ voidExpired } := by sol_prove
