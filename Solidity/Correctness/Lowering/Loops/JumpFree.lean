@@ -7,11 +7,16 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 file fixes what it returns when there are none: on a list satisfying
 `jumpFreeList`, at every return-slot list, reader scope, local context, fresh
 counter and callee memo, it succeeds with the direct translation `directList`
-(`lowerLoops_jumpFree`). No abrupt kind is reported and no `brk`, `cnt` or
-`ret` flag is allocated (`lowerList_jumpFree`); the counter advances by the
-number of `do … while` loops reached, `doWhilesList`, each taking one `first`
+(`lowerLoops_jumpFree`). No abrupt kind is reported (`lowerList_jumpFree`) and
+no `brk`, `cnt` or `ret` flag is allocated: every loop body ends with the empty
+flags it started from (`body_flags`). The counter advances by the number of
+`do … while` loops reached, `doWhilesList`, each taking one `first`
 name after its body. Without them the lowering is a pure function that leaves
 the state alone (`lowerLoops_jumpFree_pure`).
+
+One limit: for a `try` inside a loop, `jumpFree` includes the producer's own
+test `RawStmt.hasJump`, a `partial def` the kernel cannot evaluate, so there the
+hypothesis cannot be discharged by computation alone.
 
 This is a fact about the raw output only: nothing here gives it a meaning, and
 `Solidity.Goals.lowerLoopsCorrect` stays unstated.
@@ -20,7 +25,7 @@ namespace Solidity.Correctness.Lowering.Loops.JumpFree
 
 open Solidity.LowerKernel (loopGuard loopFinish)
 open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
-  (entry exitSpec loop_exit_quiet_update loop_exit_do_quiet)
+  (entry entry_flags exitSpec loop_exit_quiet_update loop_exit_do_quiet)
 
 /-! ### Jump-free programs -/
 
@@ -78,7 +83,8 @@ mutual
 /-- The direct translation from fresh counter `n`: `while` and `for` become a
 `.loop` after the initializers, the update appended to the body; `do … while`
 also runs while its flag `first`, named after the body's, is set, and
-`exitSpec` adds `first || !first` to a stated invariant. -/
+`exitSpec` adds `first || !first` to a stated invariant. The initializer and
+update of a `for` are copied as they are, a loop there included. -/
 def direct (n : Nat) : RawStmt → RawStmt
   | .block b => .block (directList n b)
   | .unchecked b => .unchecked (directList n b)
@@ -161,7 +167,8 @@ private theorem step_loop (rs : Option (List String)) (s : RawStmt)
        loopFinish a c i u isDo (lowerList rs b)) := by
   have call : LowerKernel.stmtStep lowerList lowerLoop rs s = lowerLoop rs s := by
     cases s <;> first | cases loop; done | exact bind_pure (m := LowerM) _
-  rw [LowerKernel.fixed.2.1, call, LowerKernel.fixed.2.2, Total.Coverage.loopStep_finish _ _ _ _ plain]
+  rw [LowerKernel.fixed.2.1, call, LowerKernel.fixed.2.2,
+    Total.Coverage.loopStep_finish _ _ _ _ plain]
   rfl
 
 /-- Run one step of `lowerStmt` whose parts run by the given equations. -/
@@ -241,7 +248,7 @@ theorem lowerStmt_jumpFree (rs : Option (List String)) (s : RawStmt) (fl : LoopF
     rcases fl with ⟨fb, fc, fr, l⟩
     cases l <;> rfl
 /-- A jump-free list lowers to its direct translation, with no abrupt kind, at
-any incoming flags; the flags come back unchanged, so none was allocated. -/
+any incoming flags, which come back unchanged. -/
 theorem lowerList_jumpFree (rs : Option (List String)) (ss : List RawStmt) (fl : LoopFlags)
     (n : Nat) (free : jumpFreeList fl.inLoop ss = true) :
     Runs (lowerList rs ss) fl n (directList n ss) (doWhilesList ss) := by
@@ -252,6 +259,17 @@ theorem lowerList_jumpFree (rs : Option (List String)) (ss : List RawStmt) (fl :
     exact runs_cons (lowerStmt_jumpFree rs s fl n free.1)
       (lowerList_jumpFree rs ss fl (n + doWhiles s) free.2)
 end
+
+/-- No jump flag is allocated for a loop: its body, run from the flags
+`loopFinish` gives it (`entry`), ends with no `brk` or `cnt` flag, and with the
+`ret` flag of the enclosing nest, none for an outermost loop. -/
+theorem body_flags (rs : Option (List String)) (b : List RawStmt) (outer : LoopFlags) (n : Nat)
+    (free : jumpFreeList true b = true) (scope : ElabScope) (Γ : ECtx) (memo : CallMemo) :
+    ∃ fl, lowerList rs b (entry outer) scope (Γ, n) memo =
+        .ok ((((directList n b, []), fl), (Γ, n + doWhilesList b)), memo) ∧
+      fl.brk = none ∧ fl.cnt = none ∧ fl.ret = if outer.inLoop then outer.ret else none :=
+  have ⟨brk, cnt, _, ret⟩ := entry_flags outer
+  ⟨_, lowerList_jumpFree rs b (entry outer) n free scope Γ memo, brk, cnt, ret⟩
 
 /-- `lowerLoops` returns what `lowerList` does from the empty flags. -/
 theorem lowerLoops_of_runs {rs : Option (List String)} {ss out : List RawStmt} {n k : Nat}
@@ -311,21 +329,23 @@ theorem lowerLoops_jumpFree_pure (rs : Option (List String)) (ss : List RawStmt)
   rw [lowerLoops_jumpFree rs ss free, none, directList_counter ss none n 0]
   rfl
 
-/--
-info: 'Solidity.Correctness.Lowering.Loops.JumpFree.lowerList_jumpFree' depends on axioms: [propext, Quot.sound]
--/
+/-- info: 'Solidity.Correctness.Lowering.Loops.JumpFree.body_flags' depends on axioms:
+[propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms body_flags
+
+/-- info: 'Solidity.Correctness.Lowering.Loops.JumpFree.lowerList_jumpFree' depends on axioms:
+[propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms lowerList_jumpFree
 
-/--
-info: 'Solidity.Correctness.Lowering.Loops.JumpFree.lowerLoops_jumpFree' depends on axioms: [propext, Quot.sound]
--/
+/-- info: 'Solidity.Correctness.Lowering.Loops.JumpFree.lowerLoops_jumpFree' depends on axioms:
+[propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms lowerLoops_jumpFree
 
-/--
-info: 'Solidity.Correctness.Lowering.Loops.JumpFree.lowerLoops_jumpFree_pure' depends on axioms: [propext, Quot.sound]
--/
+/-- info: 'Solidity.Correctness.Lowering.Loops.JumpFree.lowerLoops_jumpFree_pure' depends on axioms:
+[propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms lowerLoops_jumpFree_pure
 

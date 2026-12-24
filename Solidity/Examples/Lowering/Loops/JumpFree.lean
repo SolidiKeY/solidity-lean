@@ -106,34 +106,31 @@ theorem effectful_lowered : lowerLoops rs effectful scope (Γ, n) memo =
 
 /-- So neither the output nor the counter of `lowerLoops_jumpFree` is right for
 it: the exclusion is needed. -/
-theorem effectful_not_direct : lowerLoops rs effectful scope (Γ, n) memo ≠
-    .ok ((directList n effectful, (Γ, n + doWhilesList effectful)), memo) := by
-  rw [effectful_lowered, effectful_excluded.2]
-  intro same
-  injection same with same
-  exact Nat.succ_ne_self n (congrArg (·.1.2.2) same)
+theorem effectful_not_direct (out : List RawStmt) (k : Nat)
+    (run : lowerLoops rs effectful scope (Γ, n) memo = .ok ((out, (Γ, k)), memo)) :
+    out ≠ directList n effectful ∧ k ≠ n + doWhilesList effectful := by
+  rw [effectful_lowered] at run
+  cases run
+  rw [effectful_excluded.2]
+  exact ⟨fun same => (by cases same), Nat.succ_ne_self n⟩
 
-/--
-info: 'Solidity.Examples.Lowering.Loops.JumpFree.nest_lowered' depends on axioms: [propext, Quot.sound]
--/
+/-- info: 'Solidity.Examples.Lowering.Loops.JumpFree.nest_lowered' depends on axioms:
+[propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms nest_lowered
 
-/--
-info: 'Solidity.Examples.Lowering.Loops.JumpFree.twice_lowered' depends on axioms: [propext, Quot.sound]
--/
+/-- info: 'Solidity.Examples.Lowering.Loops.JumpFree.twice_lowered' depends on axioms:
+[propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms twice_lowered
 
-/--
-info: 'Solidity.Examples.Lowering.Loops.JumpFree.effectful_lowered' depends on axioms: [propext, Quot.sound]
--/
+/-- info: 'Solidity.Examples.Lowering.Loops.JumpFree.effectful_lowered' depends on axioms:
+[propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms effectful_lowered
 
-/--
-info: 'Solidity.Examples.Lowering.Loops.JumpFree.effectful_not_direct' depends on axioms: [propext, Quot.sound]
--/
+/-- info: 'Solidity.Examples.Lowering.Loops.JumpFree.effectful_not_direct' depends on axioms:
+[propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms effectful_not_direct
 

@@ -1,0 +1,18 @@
+{
+ "Solidity/Correctness/Lowering/Loops/JumpFree.lean:Solidity.Correctness.Lowering.Loops.JumpFree.body_flags": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Loops/JumpFree.lean:Solidity.Correctness.Lowering.Loops.JumpFree.lowerList_jumpFree": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Loops/JumpFree.lean:Solidity.Correctness.Lowering.Loops.JumpFree.lowerLoops_jumpFree": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Loops/JumpFree.lean:Solidity.Correctness.Lowering.Loops.JumpFree.lowerLoops_jumpFree_pure": [
+  "Quot.sound",
+  "propext"
+ ]
+}
