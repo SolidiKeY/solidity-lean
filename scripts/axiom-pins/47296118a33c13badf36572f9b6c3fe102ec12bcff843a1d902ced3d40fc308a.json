@@ -1,0 +1,35 @@
+{
+ "Solidity/Examples/SumInvariants/ERC721Ownership.lean:Solidity.Examples.SumInvariants.ERC721Ownership.approve": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC721Ownership.lean:Solidity.Examples.SumInvariants.ERC721Ownership.burn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC721Ownership.lean:Solidity.Examples.SumInvariants.ERC721Ownership.count_save": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC721Ownership.lean:Solidity.Examples.SumInvariants.ERC721Ownership.initial": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC721Ownership.lean:Solidity.Examples.SumInvariants.ERC721Ownership.mint": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC721Ownership.lean:Solidity.Examples.SumInvariants.ERC721Ownership.setApprovalForAll": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC721Ownership.lean:Solidity.Examples.SumInvariants.ERC721Ownership.transferFrom": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
