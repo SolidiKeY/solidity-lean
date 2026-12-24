@@ -28,7 +28,7 @@ computed and denied (`denied`), and a body without holes is its typed run
 namespace Solidity.Examples.PartialVerification.Branches
 
 open Solidity Solidity.Frontend.Havoc
-open Solidity.MappingSum (readWord read_save word_bounds)
+open Solidity.MappingSum (readWord read_save bounds)
 
 def Branches : Contract := contract!{ bool fast; uint x; }
 
@@ -41,7 +41,7 @@ abbrev xAt : SRef Branches (.prim .uint) := .ofRoot "x" rfl
 /-- `x += 1;` -/
 def addOne : Prog Branches [] [] := sol{ x += 1; }
 
-/-- `assembly { … }`, which may write storage and nothing else. -/
+/-- `assembly { … }`, which may halt or write storage, and writes nothing else. -/
 def asm : HProg Branches [] [] := .hole .assembly { storage := true }
 
 /-- `if (fast) { assembly { … } } else { x += 1; }` -/
@@ -135,12 +135,8 @@ theorem fast_refutes {σ : State Branches []} (h : Fast σ true) :
     ¬ Grew σ (.ok ⟨σ.withStorage (Storage.init Branches), List.prefix_refl _⟩) := by
   refine ⟨fast_any_storage h _, fun hg => ?_⟩
   have h0 : (0 : Int) = readWord σ.storage xAt + 1 := hg _ rfl
-  unfold readWord at h0
-  split at h0
-  · rename_i v _
-    have := (word_bounds v).1
-    omega
-  · omega
+  have := (bounds σ.storage xAt).1
+  omega
 
 /-- Some state has `fast` set. -/
 theorem fast_state : ∃ σ : State Branches [], Fast σ true := by
@@ -183,6 +179,16 @@ theorem block_keeps_word {C : Contract} (σ : State C [.val .uint]) (o : Out C �
     (h : (aroundHole { storage := true, memory := true, locals := [⟨_, .here⟩] }).Runs havoc σ (.ok o)) :
     TEnv.get .here o.st.env = TEnv.get .here σ.env :=
   block_keeps _ .here (by simp) h
+
+/-- That block can end normally, the hole doing nothing. -/
+theorem block_ends {C : Contract} (σ : State C [.val .uint]) :
+    (aroundHole { storage := true, memory := true, locals := [⟨_, .here⟩] }).Runs havoc σ
+      (.ok ⟨σ, List.prefix_refl _⟩) := by
+  let τ := σ.push (t := .val .uint) ⟨1, rfl⟩
+  have hole : (HProg.hole (C := C) .assembly
+      { storage := true, memory := true, locals := [⟨.val .uint, .here (Γ := [.val .uint])⟩] }).Runs
+      havoc τ (.ok ⟨τ, List.prefix_refl _⟩) := .hole (Footprint.leaves_self _ τ)
+  exact .block (.seqOk (σ := σ) (o := ⟨τ, List.prefix_refl _⟩) (.prog declT σ) hole)
 
 /-- A control: once the footprint lists `y`, the block may leave any word in it. -/
 theorem block_listed {C : Contract} (σ : State C [.val .uint]) (w : PrimTy.uint.Denote) :
@@ -277,6 +283,8 @@ theorem kinds_nil_exact {C : Contract} {Γ Γ' : Ctx} (p : HProg C Γ Γ') (hk :
 #guard_msgs (whitespace := lax) in #print axioms block_keeps
 /-- info: 'Solidity.Examples.PartialVerification.Branches.block_keeps_word' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms block_keeps_word
+/-- info: 'Solidity.Examples.PartialVerification.Branches.block_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms block_ends
 /-- info: 'Solidity.Examples.PartialVerification.Branches.block_listed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms block_listed
 /-- info: 'Solidity.Examples.PartialVerification.Branches.denied' depends on axioms: [propext, Classical.choice, Quot.sound] -/
