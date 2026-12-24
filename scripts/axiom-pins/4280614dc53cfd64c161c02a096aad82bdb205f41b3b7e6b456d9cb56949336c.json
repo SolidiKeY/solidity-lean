@@ -1,0 +1,59 @@
+{
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.assignableCheck_all": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.assignableCheck_cons": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.assignableCheck_field": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.assignableCheck_index": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.cleanWorld_enter": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.committedC_ok": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.committedFrames_find": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.frames_keep_ether": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.ofStorage_at": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.outside_enterSelf": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.outside_withOutsideCells": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.pay_violated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.readOnlyCtx_iff_write_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.violated_reaches_all": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.withCallback_transfer_violated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
