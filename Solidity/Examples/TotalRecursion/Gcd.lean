@@ -57,14 +57,14 @@ local notation "W" =>
   (115792089237316195423570985008687907853269984665640564039457584007913129639936 : Int)
 
 /-- What a leaf evaluates `d * (n / d) = n` to, where `d` is not 0. -/
-abbrev Quot (d n : Int) : Prop := ¬d = 0 →
+abbrev Divides (d n : Int) : Prop := ¬d = 0 →
   (0 ≤ n.tdiv d → n.tdiv d < W →
     (0 ≤ d * n.tdiv d → d * n.tdiv d < W → d * n.tdiv d = n) ∧
       ((0 ≤ d * n.tdiv d → ¬d * n.tdiv d < W) → False)) ∧
     ((0 ≤ n.tdiv d → ¬n.tdiv d < W) → False)
 
 private theorem quot_iff {d n : Int} (hd : 0 ≤ d) (h0 : 0 ≤ n) (hn : n < W) (hz : ¬d = 0) :
-    Quot d n ↔ d ∣ n := by
+    Divides d n ↔ d ∣ n := by
   have q0 : 0 ≤ n.tdiv d := Int.tdiv_nonneg h0 hd
   have qn : n.tdiv d < W := Int.lt_of_le_of_lt (Int.tdiv_le_self d h0) hn
   constructor
@@ -80,9 +80,9 @@ def Common (a b r : Int) : Prop := ∀ d, 0 < d → d < W → ((d ∣ a ∧ d �
 
 /-- What a leaf evaluates `ensures` to. -/
 abbrev Leaf (a b r : Int) : Prop := ∀ d : Int, 0 ≤ d → d < W →
-  ((d = 0 → False) → Quot d a → (d = 0 → False) → Quot d b → (d = 0 → False) ∧ Quot d r) ∧
-    ((d = 0 → False) → Quot d r →
-      (d = 0 → False) ∧ Quot d a ∧ (d = 0 → False) ∧ Quot d b)
+  ((d = 0 → False) → Divides d a → (d = 0 → False) → Divides d b → (d = 0 → False) ∧ Divides d r) ∧
+    ((d = 0 → False) → Divides d r →
+      (d = 0 → False) ∧ Divides d a ∧ (d = 0 → False) ∧ Divides d b)
 
 private theorem leaf_iff {a b r : Int} (ha0 : 0 ≤ a) (ha : a < W) (hb0 : 0 ≤ b) (hb : b < W)
     (hr0 : 0 ≤ r) (hr : r < W) : Leaf a b r ↔ Common a b r := by
@@ -239,8 +239,8 @@ theorem gcd_weight (σ : State Euclid [.val .uint, .val .uint]) (h : holds σ (G
 
 /-! ## At the diamond -/
 
-/-- `z = gcd(a, b);` returns, and the words that divide `z` are the common
-divisors of `a` and `b`. -/
+/-- At the diamond, the words that divide `z` after `z = gcd(a, b);` are the common
+divisors of `a` and `b` (`gcd_runs`: the run is `.ok`). -/
 theorem gcd_total : ⊨ᶠ dl!{ ∀ uint a; ∀ uint b; ∀ uint z; (b <= 1000 → ⟨ z = gcd(a, b); ⟩
     (∀ uint d; ((d * (a / d) = a ∧ d * (b / d) = b) ↔ d * (z / d) = z))) } := by
   have h := gcd_measured.contract () recDepth gcd_weight
@@ -254,7 +254,8 @@ theorem gcd_total : ⊨ᶠ dl!{ ∀ uint a; ∀ uint b; ∀ uint z; (b <= 1000 �
     rename_i hr _ _ d hd0 hd
     exact hr d hd0 hd
 
-/-- `z = gcd(a, b);` returns a divisor of both arguments, unless both are 0. -/
+/-- At the diamond, `z` divides both arguments after `z = gcd(a, b);`, unless both
+are 0 (`gcd_runs`: the run is `.ok`). -/
 theorem gcd_divides : ⊨ᶠ dl!{ b <= 1000 → (a != 0 ∨ b != 0) → ⟨ z = gcd(a, b); ⟩
     (z * (a / z) = a ∧ z * (b / z) = b) } := by
   have h := gcd_measured.contract () recDepth gcd_weight
@@ -360,6 +361,17 @@ def Same {k : Nat} (m : LoopMetrics Euclid [.val .uint, .val .uint] k)
   complete _ := List.mem_singleton.2 rfl
 
 variable {k : Nat} (m : LoopMetrics Euclid [.val .uint, .val .uint] k) (b : LoopMetrics.NatTuple k)
+
+/-- The source's call runs the group's body, `recDepth` frames deep. -/
+theorem same_callBody (D : Nat) : (Same m b).callBody D () = fun _ => recUnroll Prog.recBase
+    (fun n t => (Same m b).body () (fun _ => n) (fun _ => t)) D := rfl
+
+example : sameCall = .cons (.declLocal .uint (.user "z") none)
+    (.cons (.callRec "same" recDepth
+      ((Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 1 rfl))).snoc .uint (.fresh "se" 2)
+        (.simple (.lit 1 rfl)))
+      (.val .uint (.fresh "se" 3) (some .here)) ((Same m b).callBody recDepth ())) .nil) := by
+  rw [same_callBody]; rfl
 
 /-- Entered where the second argument is 1, `same` ends at no depth. -/
 theorem same_never (D : Nat) :
