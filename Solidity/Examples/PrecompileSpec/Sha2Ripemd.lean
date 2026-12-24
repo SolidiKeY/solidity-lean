@@ -14,8 +14,8 @@ by, not copied. `sha256_eq_ref`, `ripemd160_eq_ref` and the existing
 
 FIPS 180-4 defines SHA-256 only for messages below `2^64` bits. `Ref` writes the
 length modulo `2^64`, as MD4 and RIPEMD-160 do; `length_field_value` says the
-field holds the true length on the FIPS domain, and `payable_in_domain` that a
-call within Osaka's transaction gas cap stays far inside it.
+field holds the true length on the FIPS domain, and `price_fits_cap` puts every
+input whose price fits Osaka's transaction gas cap far inside it.
 -/
 
 namespace Solidity.PrecompileSpec.Sha2Ripemd
@@ -151,7 +151,7 @@ def ripemd160 (msg : List UInt8) : List UInt8 :=
 end Ref
 open Ref
 
-/-! ## The constants are the ones the standards define -/
+/-! ## Constants and tables -/
 theorem primes_length : primes.length = 64 := by decide +kernel
 /-- `root` is the integer root at every radicand used for `K` and `H0`. -/
 theorem root_exact : (∀ p ∈ primes, root 3 (p * 2 ^ 96) ^ 3 ≤ p * 2 ^ 96 ∧
@@ -419,9 +419,9 @@ theorem output_length (d o : List UInt8)
   rw [sha256_eq_ref, ripemd160_eq_ref] at h
   rcases h with h | h <;> cases h <;>
     simp [Ref.sha256, Sha.words, bigEndian, ref_ripemd160_length]
-/-- The only input bounds the EVM sets are the gas ones: the longest inputs one
-Osaka transaction can pay for (EIP-7825). -/
-theorem payable_in_domain (cap : Nat)
+/-- Upper bounds from gas: the longest inputs whose precompile price alone fits
+Osaka's transaction gas cap (EIP-7825). Memory and calldata costs come on top. -/
+theorem price_fits_cap (cap : Nat)
     (hc : Semantics.Nondeterminism.ForkSpec.osaka.txGasCap = some cap) (d : List UInt8) :
     (sha256Gas d ≤ cap ↔ d.length ≤ 44739072) ∧ (ripemd160Gas d ≤ cap ↔ d.length ≤ 4473760) ∧
       (identityGas d ≤ cap ↔ d.length ≤ 178956800) := by
@@ -432,8 +432,8 @@ theorem payable_in_domain (cap : Nat)
 /-! ## Boundary controls
 
 The digests of the bytes `0, 1, …, n - 1` below were computed in this lane's VM
-by Python 3 `hashlib`, and again by OpenSSL 3.0.13. `n = 55` is the longest
-one-block message, `56` the shortest two-block one. -/
+by OpenSSL 3.0.13 and Python's `hashlib`, those of SHA-256 also by Python's own
+`_sha2`. `n = 55` is the longest one-block message, `56` the shortest two-block one. -/
 def upto (n : Nat) : List UInt8 := (List.range n).map Nat.toUInt8
 theorem ref_sha256_of {d o : List UInt8} (h : Precompiles.sha256 d = some o) :
     Ref.sha256 d = o := Option.some.inj ((sha256_eq_ref d).symm.trans h)
@@ -474,15 +474,15 @@ example : (sha256Gas (upto 32), ripemd160Gas (upto 32), identityGas (upto 32)) =
   decide +kernel
 example : (sha256Gas (upto 33), ripemd160Gas (upto 33), identityGas (upto 33)) = (84, 840, 21) := by
   decide +kernel
--- one byte past the longest payable input costs more than the cap
+-- one byte more, and the price alone exceeds the cap
 example (b : UInt8) : ¬ sha256Gas (List.replicate 44739073 b) ≤ 2 ^ 24 ∧
     ¬ ripemd160Gas (List.replicate 4473761 b) ≤ 2 ^ 24 ∧
     ¬ identityGas (List.replicate 178956801 b) ≤ 2 ^ 24 := by
-  simp only [payable_in_domain _ rfl, List.length_replicate]; decide
+  simp only [price_fits_cap _ rfl, List.length_replicate]; decide
 /-- The results named above, for one axiom check. -/
 def results := And.intro @sha256_eq_ref (And.intro @ripemd160_eq_ref (And.intro @root_exact
   (And.intro @primes_length (And.intro @padded_length (And.intro @zeros_least
-  (And.intro @length_field_value (And.intro @output_length @payable_in_domain)))))))
+  (And.intro @length_field_value (And.intro @output_length @price_fits_cap)))))))
 /-- info: 'Solidity.PrecompileSpec.Sha2Ripemd.results' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms results
