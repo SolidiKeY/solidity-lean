@@ -2,22 +2,22 @@ import Solidity.Examples.Benchmark.SolkeyBench.AccessRestriction
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Tools.Counterexample
 import Solidity.Calculus.PaymentConditions
-import Solidity.Semantics.Lifetime
+import Solidity.Calculus.LifetimeMachine
 
 /-! Total specifications of the time and payment guards of the benchmark port `AccessRestriction`.
 
 * `changeOwner_total`, `disown_total`: the call returns exactly where `requires` holds, else it
   reverts.  `disown_not_total` drops the overflow bound of `disown_total`; `disown_ge_bound` is
   the spelling that implies it.  `disown_obligation_of_total`: the port's `disown_obligation`.
-* `forceOwnerChange` is specified on its runs, since whether a refund is accepted is no formula:
+* `forceOwnerChange` is specified on its runs, where the recipient's reply can be named:
   `band_zero_never` (the dead branch), `force_returns_iff`, `force_reverts` (the success condition),
   `force_exact`, `force_above` (the effects), `force_refund_refused` (a failed refund reverts), and
   with the payment booked by `World.enter`, `force_entry_returns_iff` and `force_entry_net`.
 * The port's `forceOwnerChange_obligation` holds for a caller other than the contract
-  (`forceOwnerChange_of_other`) and is refuted by the contract calling itself
-  (`forceOwnerChange_refuted`).
-* The runs above let no callee call back.  `refund_callback_iff` lets the refund do so, with the
-  named premise `CallbackKeeps`. -/
+  (`forceOwnerChange_of_other`) and fails for the contract calling itself
+  (`forceOwnerChange_self_fails`, `forceOwnerChange_refuted`).
+* The runs above let no callee call back.  `refund_callback_iff` lets it, for the refund statement
+  alone and not for the whole body, with the named premise `CallbackKeeps`. -/
 
 namespace Solidity.Examples.TotalSpecs.AccessRestriction
 
@@ -142,7 +142,8 @@ theorem disown_total :
           exact hge (of_decide_eq_true (Option.some.inj hh))
     · exact runSt_guard_true (by exact congrArg (fun b => Except.ok (!b)) (decide_eq_false h)) _
 
-/-- The port's `disown_obligation`, by `disown_total` at its call. -/
+/-- The port's `disown_obligation`, by `disown_total` at its call (`LeafExport`'s `disown_proved`
+derives it directly). -/
 theorem disown_obligation_of_total : ⊨ᶠ disown_obligation := by
   have h : TotalSpec (Γ := [.old]) (ps := []) (.rets .nil) _ _ _ _ :=
     ⟨disown_total.normal, disown_total.revert⟩
@@ -355,17 +356,12 @@ variable {s : Lifetime.World AccessRestriction} {tx : TTx} {σ₀ : State Access
 theorem enter_facts (he : s.enter tx = .ok σ₀) :
     σ₀.tx = tx ∧ σ₀.selfBalance.1 = s.balance.1 + tx.msgValue.1 ∧
       netOf σ₀.net tx.msgSender = netOf s.net tx.msgSender + tx.msgValue.1 := by
-  unfold Lifetime.World.enter at he
-  cases hb : PrimTy.ofInt? .uint (s.balance.1 + tx.msgValue.1) with
-  | none => simp only [hb, TRes.ofOpt, bind, Except.bind] at he; cases he
-  | some balance =>
-    simp only [hb, TRes.ofOpt, bind, Except.bind] at he
-    cases he
-    refine ⟨rfl, Decide.ofInt?_ival hb, ?_⟩
-    show netOf (if _ then _ else _) _ = _
-    split
-    · omega
-    · unfold netOf; rw [Semantics.lookupBy_setBy_self]; rfl
+  obtain ⟨b, hb, rfl⟩ := Lifetime.World.enter_ok he
+  refine ⟨rfl, hb, ?_⟩
+  show netOf (if _ then _ else _) _ = _
+  split
+  · omega
+  · unfold netOf; rw [Semantics.lookupBy_setBy_self]; rfl
 
 /-- The payment funds its own refund: after entry only the caller's refusal is left. -/
 theorem force_entry_returns_iff (he : s.enter tx = .ok σ₀) (newOwner : PrimTy.uint.Denote) :
@@ -380,7 +376,8 @@ theorem force_entry_returns_iff (he : s.enter tx = .ok σ₀) (newOwner : PrimTy
   exact and_iff_right (show r.1 ≤ σ₀.selfBalance.1 by omega)
 
 /-- **The net clause, decided on runs**: the caller's entry grows by `200 ether`, but by the
-whole of `msg.value` where the caller is the contract, whose refund to itself books nothing. -/
+whole of `msg.value` where the caller is the contract, whose refund to itself books nothing.  That
+caller is no top-level one (`World.accepts` excludes it). -/
 theorem force_entry_net (he : s.enter tx = .ok σ₀) {newOwner : PrimTy.uint.Denote} {τ}
     (h : after (σ₀.push (t := .val .uint) newOwner) = .ok τ) :
     netOf τ.net tx.msgSender = netOf s.net tx.msgSender +
@@ -415,22 +412,28 @@ theorem forceOwnerChange_of_other :
   sol_symex
   all_goals sol_close
 
-/-- The contract `2` calls itself with `200 ether + 1`. -/
+/-- The contract `2` calls itself with `200 ether + 1`: a state the obligation ranges over, though
+no transaction enters it (`World.accepts`). -/
 def selfCall : State AccessRestriction [] :=
   { State.ofStorage (store (uintOfNat 0) (uintOfNat 0) (uintOfNat 0)) with
     tx := { msgSender := uintOfNat 2, selfAddress := uintOfNat 2,
             msgValue := uintOfNat 200000000000000000001 } }
 
-/-- **Refuted for the contract calling itself**: at `selfCall` the entry `net(2)` grows by
+/-- **It fails for the contract calling itself**: at `selfCall` the entry `net(2)` grows by
 `200 ether + 1` and the refund of `1` to itself books nothing. -/
-theorem forceOwnerChange_refuted : ¬ (⊢ forceOwnerChange_obligation) := by
-  refine Proves.not_of_not_valid (Fml.not_valid_of_peel [(.user "newOwner", .uint (uintOfNat 1))]
-    selfCall (Fml.not_holds_imp_of_eval3 (Tools.poolDom []) ?_ (by decide +kernel)))
+theorem forceOwnerChange_self_fails : ¬ holds selfCall forceOwnerChange_obligation := by
+  have key := Fml.not_holds_of_peelC [(.user "newOwner", .uint (uintOfNat 1))] selfCall
+    forceOwnerChange_obligation
+  rw [← Fml.peel_eq] at key
+  refine key (Fml.not_holds_imp_of_eval3 (Tools.poolDom []) ?_ (by decide +kernel))
   repeat
     first
     | sol_decl_facts
     | exact Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel)
     | apply Fml.holds_and_intro
+
+theorem forceOwnerChange_refuted : ¬ (⊢ forceOwnerChange_obligation) :=
+  Proves.not_of_not_valid fun h => forceOwnerChange_self_fails (h selfCall)
 
 /-! ## A callback in the refund -/
 
@@ -442,9 +445,8 @@ def CallbackKeeps {C : Contract} {Γ : Ctx} (J : StateInv C) (paid : State C Γ)
 
 /-- **The refund, the caller calling back** (`J.pay`): every run of `refund` returns with `post`
 exactly where the refund `r` can be paid, `J` holds as control leaves (KeY's "invariant on
-exit") and `CallbackKeeps J _ post`.  So `owner == newOwner`, set before the refund, holds after
-it only as far as `J` says so.  The refund is the body's last statement and its only call out;
-`τ` is the state `after_ge` gives it. -/
+exit") and `CallbackKeeps J _ post`.  `transfer_callback_conditions_iff` is the same for operands
+without an operator.  The refund is the body's last statement and its only call out. -/
 theorem refund_callback_iff {J : StateInv AccessRestriction} (hJ : J.pay = true) {Γ : Ctx}
     {τ : State AccessRestriction Γ} {r : PrimTy.uint.Denote}
     (hr : τ.tx.msgValue.1 = 200000000000000000000 + r.1)
