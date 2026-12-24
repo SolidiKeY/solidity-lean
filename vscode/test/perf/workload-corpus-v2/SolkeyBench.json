@@ -1,0 +1,300 @@
+{
+ "schemaVersion": 2,
+ "family": "SolkeyBench",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/AccessRestriction.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "498c2f1fbcc33fff4e4397edefa81bc02366b8b42e5426498f68a6910728c60f",
+    "fixture": "fixtures/SolkeyBench/AccessRestriction.sol",
+    "fixtureSha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050"
+   },
+   "workload": {
+    "path": "SolkeyBench/AccessRestrictionState.sol",
+    "sha256": "87a30743f0099c95430fa763cdd0acb010099d9ede6fb3e68b5d63cd4c37749b"
+   },
+   "contract": "AccessRestrictionState",
+   "operations": [
+    {
+     "contract": "AccessRestriction",
+     "signature": "changeOwner(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "timeNow": "0",
+     "owner": "1",
+     "creationTime": "0"
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/Fund.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "cf4434adcbe66d39cf428e37dd1f61f7d56934859932a14966d240e9c457a3f8",
+    "fixture": "fixtures/SolkeyBench/Fund.sol",
+    "fixtureSha256": "3bc430aabf58c1da70e93baed4fccefb4c64a9034d7885927a0ed8ff72821fe1"
+   },
+   "workload": {
+    "path": "SolkeyBench/FundState.sol",
+    "sha256": "5aa98c7ee497c3eb0a2d060394922f400791e30826097c3fb40d064f653896e6"
+   },
+   "contract": "FundState",
+   "operations": [
+    {
+     "contract": "Fund",
+     "signature": "withdraw()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "shares": {
+      "entries": [
+       [
+        "1",
+        "4"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "4",
+    "ledger": [
+     {
+      "address": "1",
+      "amount": "0"
+     }
+    ]
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/SendContract.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "165eb0c39c7cfae34f2f01745251c759297993f3d46e8abc88fdfc9db94b709d",
+    "fixture": "fixtures/SolkeyBench/SendContract.sol",
+    "fixtureSha256": "4b37b74d19223346d3bd35124d99a579cab64dfa2215ebfa8a24ee94fe55add9"
+   },
+   "workload": {
+    "path": "SolkeyBench/SendContractState.sol",
+    "sha256": "184de5fa0051fc08ef059160c12db2c598984da811db1cd46ec80cc306848901"
+   },
+   "contract": "SendContractState",
+   "operations": [
+    {
+     "contract": "SendContract",
+     "signature": "becomeRichest()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "richest": "3",
+     "mostSent": "2"
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "5",
+     "timestamp": "0"
+    },
+    "balance": "5",
+    "ledger": [
+     {
+      "address": "3",
+      "amount": "0"
+     }
+    ]
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/SendingEther.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "c975cc91bbc26efcd76752967c637de27e8051848ce796ce735b24f663d39caf",
+    "fixture": "fixtures/SolkeyBench/SendingEther.sol",
+    "fixtureSha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0"
+   },
+   "workload": {
+    "path": "SolkeyBench/SendingEtherState.sol",
+    "sha256": "6a3a0034162b8d4af27ec997e4121483c84bc9dd6e82976bab3da31ced9a1f47"
+   },
+   "contract": "SendingEtherState",
+   "operations": [
+    {
+     "contract": "SendEther",
+     "signature": "sendViaTransfer(address payable)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "to": "3"
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "5",
+     "timestamp": "0"
+    },
+    "balance": "5",
+    "ledger": [
+     {
+      "address": "3",
+      "amount": "0"
+     }
+    ]
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/SimpleAuction.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "946a40e7e82cef8d13872edaa46ce030c58461ea09e8df6433141c7b0c60585b",
+    "fixture": "fixtures/SolkeyBench/SimpleAuction.sol",
+    "fixtureSha256": "69c3af12177e8f214806080033892c61f553476680899c775559f4551ecf0d87"
+   },
+   "workload": {
+    "path": "SolkeyBench/SimpleAuctionState.sol",
+    "sha256": "3067aaa343d6a8e5f740859e6c8d1982db654fda58fa5f76156f012eb8f46b15"
+   },
+   "contract": "SimpleAuctionState",
+   "operations": [
+    {
+     "contract": "SimpleAuction",
+     "signature": "withdraw()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "beneficiary": "3",
+     "auctionEndTime": "10",
+     "highestBidder": "4",
+     "highestBid": "6",
+     "pendingReturns": {
+      "entries": [
+       [
+        "2",
+        "5"
+       ]
+      ],
+      "default": "0"
+     },
+     "ended": false,
+     "timeNow": "0"
+    },
+    "transaction": {
+     "msgSender": "2",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "11",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/Todos.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "b933ed26306745a7f2dc73677f11346d8b26f37a82fdf03277a42cdfe3ac5b69",
+    "fixture": "fixtures/SolkeyBench/Todos.sol",
+    "fixtureSha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45"
+   },
+   "workload": {
+    "path": "SolkeyBench/TodosState.sol",
+    "sha256": "27b0c75c871af8cbab2b08c6a8d383c8012b50dc8a1ae51c6e715798f89e5f7d"
+   },
+   "contract": "TodosState",
+   "operations": [
+    {
+     "contract": "Todos",
+     "signature": "toggleCompleted(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "todos": [
+      {
+       "text": [
+        "104",
+        "105"
+       ],
+       "completed": false
+      }
+     ]
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/WithdrawalContract.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "29b8d15ce0257c11a693ac2ae2ca20d9cef28e4789295ff75988b942e9ac6229",
+    "fixture": "fixtures/SolkeyBench/WithdrawalContract.sol",
+    "fixtureSha256": "1ee9b63b12d66bb605002543e62642d1c64798083649ec2985cb5444ae1de121"
+   },
+   "workload": {
+    "path": "SolkeyBench/WithdrawalContractState.sol",
+    "sha256": "d50ea33e7d9d973a0286eccaf3c6ca9582cf5479ca7f5e0450e8bd54f8cf52ce"
+   },
+   "contract": "WithdrawalContractState",
+   "operations": [
+    {
+     "contract": "WithdrawalContract",
+     "signature": "withdraw()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "richest": "3",
+     "mostSent": "5",
+     "pendingWithdrawals": {
+      "entries": [
+       [
+        "1",
+        "4"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "9",
+    "ledger": [
+     {
+      "address": "1",
+      "amount": "0"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,209 @@
+{
+ "schemaVersion": 2,
+ "family": "Patterns",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/Patterns/StateMachine.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "2a9741e502ccf32b6f5b682d5d2d8e13bd925886a597598234c8d98c3c059908",
+    "fixture": "fixtures/Patterns/StateMachine.sol",
+    "fixtureSha256": "d8868d9929f865b786c13422e4e61e3e8e036b9ce471bf39270f40c62f8839aa"
+   },
+   "workload": {
+    "path": "Patterns/StateMachineState.sol",
+    "sha256": "70828fc3476c37c45636c79dbd332ada3abcd67a472939f61015ff3060b50c6f"
+   },
+   "contract": "StateMachineState",
+   "operations": [
+    {
+     "contract": "StateMachine",
+     "signature": "nextStage()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "stage": "1",
+     "creationTime": "0"
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Patterns/CircuitBreaker.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "2399e09d988ecf769e806d52b0e941b74226f4329eabd1fe3da3b85822d840ea",
+    "fixture": "fixtures/Patterns/CircuitBreaker.sol",
+    "fixtureSha256": "8998636886375a92c62495a8feffe88adaa318d4fb4d7f7112894d68bbf933c4"
+   },
+   "workload": {
+    "path": "Patterns/CircuitBreakerState.sol",
+    "sha256": "9a82a625a95323226e56a4c9201161a98aaf662090c9215565795674358916f1"
+   },
+   "contract": "CircuitBreakerState",
+   "operations": [
+    {
+     "contract": "CircuitBreaker",
+     "signature": "toggleContractActive()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "stopped": false,
+     "owner": "1"
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Patterns/CommitReveal.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "489d00a6423cd86569d760c4b9070a53fc983b93e63659017156ae741dad6aa4",
+    "fixture": "fixtures/Patterns/CommitReveal.sol",
+    "fixtureSha256": "04aaaeed3bf85894947869db11fe2d88976f851da5b60fad18cc94ce597064fd"
+   },
+   "workload": {
+    "path": "Patterns/CommitRevealState.sol",
+    "sha256": "df76edf9b1510ce729b1e736a3851b8f34cb2df72d64c2b79dcddb309eff9ee4"
+   },
+   "contract": "CommitRevealState",
+   "operations": [
+    {
+     "contract": "SecuredFindThisHash",
+     "signature": "getMySolution()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "hash": "9",
+     "winner": "0",
+     "reward": "0",
+     "ended": false,
+     "commits": {
+      "entries": [
+       [
+        "1",
+        {
+         "solutionHash": "9",
+         "commitTime": "3",
+         "revealed": false
+        }
+       ]
+      ],
+      "default": {
+       "solutionHash": "0",
+       "commitTime": "0",
+       "revealed": false
+      }
+     }
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Patterns/TwoStepOwnership.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "d340ab400f6d3c85ebb0fec3446d8fdc2c943fc36ccd8a2312dfeee00a8bd9ad",
+    "fixture": "fixtures/Patterns/TwoStepOwnership.sol",
+    "fixtureSha256": "833dae12d581346cbfae67ba146e8ee99e34f7fd05ca359a5cb24cd198ae2f10"
+   },
+   "workload": {
+    "path": "Patterns/TwoStepOwnershipState.sol",
+    "sha256": "65e0bc820278b498ead5b79acaad8747d65c14f2690bae79b5e3229ad6fa860d"
+   },
+   "contract": "TwoStepOwnershipState",
+   "operations": [
+    {
+     "contract": "Unitroller",
+     "signature": "_setPendingAdmin(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "admin": "1",
+     "pendingAdmin": "0"
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Patterns/Withdrawal.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "4562dc59d12ae86177fe5b77e69872206b2f52c2c36fd9bf9af79ab9c1aa71ce",
+    "fixture": "fixtures/Patterns/Withdrawal.sol",
+    "fixtureSha256": "edeab7a26daeccd0fb0411db9a4a7917a0b837a4a18a6ad107fb2adad13223ff"
+   },
+   "workload": {
+    "path": "Patterns/WithdrawalState.sol",
+    "sha256": "94e7a7f2aa91c67dfeb3a017dbd4b9f48139d633a07153f6977b4a09c2ae0f5c"
+   },
+   "contract": "WithdrawalState",
+   "operations": [
+    {
+     "contract": "WithdrawalContract",
+     "signature": "withdraw()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "richest": "3",
+     "mostSent": "5",
+     "pendingWithdrawals": {
+      "entries": [
+       [
+        "1",
+        "4"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "1",
+     "selfAddress": "2",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "9",
+    "ledger": [
+     {
+      "address": "1",
+      "amount": "0"
+     }
+    ]
+   }
+  }
+ ]
+}
