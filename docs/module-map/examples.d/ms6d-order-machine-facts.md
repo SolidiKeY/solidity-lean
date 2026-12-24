@@ -1,0 +1,1 @@
+| `Examples/MachineSpec/Order.lean` | An order whose paid amount is fixed by its phase, as a machine: accepted, its obligations, the final states and that no function leaves them, and two refuted controls. |
