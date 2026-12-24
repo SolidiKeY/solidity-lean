@@ -410,6 +410,7 @@ SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Term	24559	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631
 SpecPredicates.Capture	3691	c06a57018b78f631
+SpecPredicates.GlobalUpdates	65182	c06a57018b78f631
 SpecPredicates.Goal	451	c06a57018b78f631
 SpecPredicates.Lemmas	19038	c06a57018b78f631
 SpecPredicates.Print	30811	c06a57018b78f631
