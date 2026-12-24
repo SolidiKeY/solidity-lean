@@ -1,0 +1,11 @@
+{
+ "Solidity/Examples/PrecompileSpec/Bn254.lean:Solidity.Bn254Spec.add_eq_ecadd": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Bn254.lean:Solidity.Bn254Spec.add_rejects": [
+  "Quot.sound",
+  "propext"
+ ]
+}
