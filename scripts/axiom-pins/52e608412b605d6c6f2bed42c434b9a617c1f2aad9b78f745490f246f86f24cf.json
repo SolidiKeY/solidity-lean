@@ -1,0 +1,12 @@
+{
+ "Solidity/Taclets/Remaining/LoopsUnwound.lean:Solidity.Taclets.Remaining.LoopsUnwound.derived": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsUnwound.lean:Solidity.Taclets.Remaining.LoopsUnwound.kept_residual": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
