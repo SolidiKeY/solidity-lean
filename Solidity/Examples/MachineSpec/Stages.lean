@@ -195,7 +195,9 @@ theorem of_early {Γ Δ Γ' Γ₀ : Ctx} {pre : Fml Staged Γ} {U : Upd Staged �
   Upd.afterT_imp (hv σ hp) fun _ h' =>
     Modality.afterRunTR_imp h' fun _ h => ⟨h.1, h.2.1, before_of_early h.2.2.1, h.2.2.2⟩
 
-/-! ## The obligations, the kept deadlines included -/
+/-! ## The obligations, the kept deadlines included
+
+Each `steps` is the walk's length as `sol_prove?` reports it, which saves the shorter tries. -/
 
 open scoped Scoped
 
@@ -207,20 +209,20 @@ first deadline. -/
 theorem spec_bid : ⊨ᶠ spec[Staged]{bid} := by
   refine of_early (of_unbooked (fun _ _ _ h => h) ?_)
   show Fml.Valid _
-  sol_prove
+  sol_prove (steps := 256)
 
 /-- `reveal() timedTransitions atStage(RevealBids) {}`: 0, 1 -> 1, before the second deadline. -/
 theorem spec_reveal : ⊨ᶠ spec[Staged]{reveal} := by
   refine of_early ?_
   show Fml.Valid _
-  sol_prove
+  sol_prove (steps := 256)
 
 /-- `g() timedTransitions atStage(AnotherStage) transitionNext {}`: 0, 1, 2 -> 3. -/
-theorem spec_g : ⊨ᶠ spec[Staged]{g} := by sol_prove
+theorem spec_g : ⊨ᶠ spec[Staged]{g} := by sol_prove (steps := 512)
 /-- `h() timedTransitions atStage(AreWeDoneYet) transitionNext {}`: 3 -> 4. -/
-theorem spec_h : ⊨ᶠ spec[Staged]{h} := by sol_prove
+theorem spec_h : ⊨ᶠ spec[Staged]{h} := by sol_prove (steps := 512)
 /-- `i() timedTransitions atStage(Finished) {}`: 4 -> 4. -/
-theorem spec_i : ⊨ᶠ spec[Staged]{i} := by sol_prove
+theorem spec_i : ⊨ᶠ spec[Staged]{i} := by sol_prove (steps := 256)
 
 /-! ## The generated clauses imply the hand-written ones
 
