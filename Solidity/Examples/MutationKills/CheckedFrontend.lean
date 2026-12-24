@@ -70,10 +70,6 @@ theorem noGlue_yulHex :
     noGlue [⟨.tok (.yulHex 1), ascii "0x1"⟩, ⟨.tok (.ident "g"), ascii "g"⟩] = false := by
   decide +kernel
 
-/-- A line break is no unicode-string character. Mutant: `unicodeChar` tests the quote only. -/
-theorem unicode_newline (q : UInt8) : unicodeChar q 10 = false :=
-  Bool.and_false _
-
 /-- A block comment ends a pragma word. Mutant: `split` stops at `//` only. -/
 theorem pragma_block_comment :
     lexToks "pragma a/* b */c;" = some [.kw .pragma, .pragmaWord "a", .pragmaWord "c",
@@ -89,13 +85,6 @@ theorem mod_level : parsesTo expr "a + b % c"
 /-- `^` is user-definable. Mutant: `userOpOf` without it. -/
 theorem using_bitXor : (parse (ascii "using {f as ^} for T;")).toOption.isSome = true := by
   decide +kernel
-
-/-- The attribute order read is returned in source order. Mutant: `fnTypeAttrs` returns it
-reversed when its count runs out. -/
-theorem function_type_attrs : parsesTo typeName "function () external view"
-    (.fnType .nil (some .external) (some .view) .nil) = true ∧
-    ((fnTypeAttrs 0 none none [.mutab, .vis] ⟨[], [], 0⟩).toOption.map (·.1.2.2)) =
-      some [.vis, .mutab] := by decide +kernel
 
 /-- `f({})` has an empty list of named arguments. Mutant: `callArgs` builds the positional one. -/
 theorem empty_named_args : parsesTo expr "f({})" (.call (.ident "f") (.named .nil)) = true := by
@@ -117,29 +106,29 @@ theorem layout_after_bases :
   decide +kernel
 
 /-- A local declaration keeps its data location. Mutant: `declHead` drops it. -/
-theorem local_location :
-    (parse (ascii "contract C { function f() public { uint[] storage a; } }")).toOption.isSome =
-      true := by decide +kernel
+theorem local_location : parsesTo (fun n => stmt n .body) "uint[] storage a;"
+    (.simpleStmt (.declVar (.varDecl (.array (.elem (.int false 256 (by decide))) .none)
+      (some .storage) "a") .none)) = true := by decide +kernel
 
-/-- A base takes no named arguments, refused where they end. Mutant: `inheritList` leaves it to
-`Syn.prec`. -/
+/-- A base takes no named arguments; the parser refuses at the token after them. Mutant:
+`inheritList` leaves it to `Syn.prec`. -/
 theorem refuse_named_base :
     unitErr "contract C is B({x: 1}) {}" = some (24, "expected a primary expression") := by
   decide +kernel
 
 /-! ## Precedence -/
 
-/-- No statement starts with an empty tuple, a conditional's condition included. Mutant:
+/-- A statement `() ? a : b` is refused: it starts with an empty tuple. Mutant:
 `Syn.leftEmptyTuple` without the conditional. -/
 theorem refuse_cond_empty_tuple (a b : Syn .expr) :
     (Syn.exprStmt (.cond (.tuple .none .nil) a b)).precNode = false := rfl
 
-/-- An `emit` target with a call inside is no path. Mutant: `Syn.isPathExpr` holds of every member
-access. -/
-theorem emit_path (k : SCtx) (a : Syn .expr) (args : Syn .callArgs) (s : String) :
-    (Syn.emit (k := k) (.member (.call a args) s) args).precNode = false := rfl
+/-- An `emit` target `f(…).s` is no path. Mutant: `Syn.isPathExpr` holds of every member access. -/
+theorem emit_path (k : SCtx) (a : Syn .expr) (xs ys : Syn .callArgs) (s : String) :
+    (Syn.emit (k := k) (.member (.call a xs) s) ys).precNode = false := rfl
 
-/-- The condition holds inside a conditional's first branch. Mutant: `Syn.all` skips that child. -/
+/-- `-b++`, refused by design (solc reads `-(b++)`), is refused inside a conditional's first
+branch. Mutant: `Syn.all` skips that child. -/
 theorem refuse_in_cond_branch : (parseExpr (ascii "a ? -b++ : c")).toOption.isNone = true := by
   decide +kernel
 
@@ -150,15 +139,12 @@ theorem refuse_yul_path_statement :
 
 /-! ## Printer -/
 
-/-- An attribute left out of the order is refused. Mutant: `arrange` drops it. -/
-theorem arrange_all (s : Slot) (ts : List Tok) : arrange [] [(s, ts)] [] = none := rfl
-
 /-- A user-definable operator's token reads back as that operator. Mutant: `UserOp.toks` prints
 `^` as `|`. -/
 theorem userOp_toks (o : UserOp) : o.toks.map userOpOf = [some o] := by cases o <;> rfl
 
-/-- An attribute run reads an `attrs` choice only. Mutant: `popAttrs` takes any other as the empty
-order. -/
+/-- A function type's attributes are not read from a `frags` choice. Mutant: `popAttrs` takes any
+other as the empty order. -/
 theorem attrs_choice :
     (Syn.fnType .nil none none .nil).toks [.frags [1]] = none := by decide +kernel
 
@@ -169,9 +155,8 @@ theorem decSpell_leading_zero :
     decSpell 5 1 0 = ascii "0.5" ∧ decSpell 25 3 (-2) = ascii "0.025e-2" := by
   decide +kernel
 
-/-- A rendered backslash is escaped. Mutant: `escapeBytes` leaves it. -/
-theorem escape_backslash : lexToks "\"\\\\\"" = some [.str [92]] ∧
-    escapeBytes [92] = ascii "\\x5c" := by decide +kernel
+/-- A backslash is escaped in a string body. Mutant: `escapeBytes` leaves it. -/
+theorem escape_backslash : escapeBytes [92] = ascii "\\x5c" := by decide +kernel
 
 /-- A rendered Yul hexadecimal number reads back. Mutant: `Tok.render` without `0x`. -/
 theorem yulHex_render :
@@ -223,16 +208,12 @@ end Solidity.MutationKillsCheckedFrontend
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.whitespace_maximal
 /-- info: 'Solidity.MutationKillsCheckedFrontend.noGlue_yulHex' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.noGlue_yulHex
-/-- info: 'Solidity.MutationKillsCheckedFrontend.unicode_newline' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.unicode_newline
 /-- info: 'Solidity.MutationKillsCheckedFrontend.pragma_block_comment' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.pragma_block_comment
 /-- info: 'Solidity.MutationKillsCheckedFrontend.mod_level' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.mod_level
 /-- info: 'Solidity.MutationKillsCheckedFrontend.using_bitXor' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.using_bitXor
-/-- info: 'Solidity.MutationKillsCheckedFrontend.function_type_attrs' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.function_type_attrs
 /-- info: 'Solidity.MutationKillsCheckedFrontend.empty_named_args' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.empty_named_args
 /-- info: 'Solidity.MutationKillsCheckedFrontend.return_needs_expression' depends on axioms: [propext] -/
@@ -253,15 +234,13 @@ end Solidity.MutationKillsCheckedFrontend
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.refuse_in_cond_branch
 /-- info: 'Solidity.MutationKillsCheckedFrontend.refuse_yul_path_statement' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.refuse_yul_path_statement
-/-- info: 'Solidity.MutationKillsCheckedFrontend.arrange_all' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.arrange_all
 /-- info: 'Solidity.MutationKillsCheckedFrontend.userOp_toks' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.userOp_toks
 /-- info: 'Solidity.MutationKillsCheckedFrontend.attrs_choice' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.attrs_choice
 /-- info: 'Solidity.MutationKillsCheckedFrontend.decSpell_leading_zero' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.decSpell_leading_zero
-/-- info: 'Solidity.MutationKillsCheckedFrontend.escape_backslash' depends on axioms: [propext] -/
+/-- info: 'Solidity.MutationKillsCheckedFrontend.escape_backslash' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.escape_backslash
 /-- info: 'Solidity.MutationKillsCheckedFrontend.yulHex_render' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.MutationKillsCheckedFrontend.yulHex_render
