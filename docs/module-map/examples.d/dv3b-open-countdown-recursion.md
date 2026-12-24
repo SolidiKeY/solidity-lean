@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/OpenCountdown.lean` | solc's `functionsRecursiveUnbounded`: the open obligation is valid, the diamond accepting an exhausted run; by the total rule, measured by `a`, the call returns with `a = 0` exactly from `a < 1024`; without the decrement no measure is accepted. |
