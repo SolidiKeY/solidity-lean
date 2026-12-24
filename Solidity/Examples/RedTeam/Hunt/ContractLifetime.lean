@@ -9,10 +9,12 @@ import Solidity.Calculus.Closers
 # Hunt: invariants over a contract's lifetime
 
 `Lifetime.AG M I`: `I` holds in every world that `M : System C D A` reaches. Is a false `I` accepted
-by `Semantics/Lifetime.lean`, `Calculus/Lifetime.lean`, `Calculus/LifetimeMachine.lean` or
-`Theory/Reachable`? **None was found.** Below, a claim that real transactions break is refused, or
-accepted only for a system whose named premise excludes them; each such premise is shown to be
-needed. `MachineSpec` and the many-contract world (`ContractWorld`) are not attacked here.
+by the layer (`Semantics/Lifetime.lean`, `Calculus/Lifetime.lean`, `Theory/Reachable`)? At the six
+points below, a claim that a real sequence breaks is refused, or it is accepted only because a named
+premise leaves that sequence out; each such premise is shown to be needed. Not attacked here: the
+abstract machine of `LifetimeMachine.lean`, `MachineSpec`, `ContractWorld`, gas (a caught
+out-of-gas is a gap of `docs/semantic-gaps.md`), and a callee that answers two equal payments
+differently (`State.canPay` reads one answer).
 
 1. **Constructor.** One that leaves the claim false: refused (`zero_refused`), though the function
    keeps the claim (`zero_kept`). One that reverts after a write: no world, so the claim is true
@@ -21,11 +23,13 @@ needed. `MachineSpec` and the many-contract world (`ContractWorld`) are not atta
 2. **Missing function.** Premise: `System.call` and `System.payable` list the whole interface. If
    `deposit` is missing, or not marked payable, a false claim is accepted (`missing_accepts`,
    `unpaid_accepts`); the full interface refutes both (`complete_refutes`).
-3. **Ether without a call.** Premise: `Step` has no such credit. With one, an accepted claim breaks
-   (`unpaid_breaks`); a claim that survives credits holds with them too (`Invariant.forced`,
-   `backed_forced`).
-4. **Revert after a write.** True: a failed transaction keeps all but the clock (`failed_keeps`);
-   shown for a revert, a panic and a caught revert (`unwritten_always`).
+3. **Ether without a call.** After deployment: `Step` has no such credit. With one, an accepted
+   claim breaks (`unpaid_breaks`); an invariant that survives credits holds with them
+   (`Invariant.forced`, `backed_forced`). Before deployment: `State.deploy` starts with the value
+   sent alone. A claim about what the constructor read is accepted (`born_accepts`), and breaks at
+   an address that already holds 1 wei (`born_prefunded`); surviving later credits does not help.
+4. **Revert after a write.** True: a rolled-back transaction keeps all but the clock
+   (`failed_keeps`); shown for a revert, a panic and a caught revert (`unwritten_always`).
 5. **Time and sender.** A claim that waiting breaks is refused by the time premise of
    `Invariant.ofRuns` alone (`early_runs`, `early_refused`). A claim about who calls needs
    `System.allowCall` (`strangers_always`, `owner_refutes`). One that reads `msg.sender` is about
@@ -33,15 +37,14 @@ needed. `MachineSpec` and the many-contract world (`ContractWorld`) are not atta
    (`sender_not_persistent`).
 6. **Callback.** Premise: `Reachable` reads calls without callbacks (`reachableE_noCallback_iff`).
    A claim that is false while `move` waits is accepted (`calm_always`); one nested call of `check`
-   breaks it (`nested_check`, `calm_breaks`). The callback reading refuses it (`calm_refused`). If
-   no function hands over control, the premise costs nothing (`AG.withCallback`).
+   breaks it (`nested_check`, `calm_breaks`). The callback reading refuses it (`calm_refused`).
 
 Known before: `failedDeployment`, `paymentRollback` (`Examples/Tactics/Lifetime.lean`);
-`eleven_refutes`, an entry that breaks a claim (`Examples/Tactics/Reachable.lean`);
+`dirty_refutes`, `eleven_refutes`: an entry that breaks a claim (`Examples/Tactics/Reachable.lean`);
 `rollback_moves_clock` (`Examples/LifetimeMachine/Job.lean`); reentry in
-`Examples/Reentrancy/NoLock.lean`. The findings `SpecInvariantNoCtor`, `FallbackInvariant` and
-`ForcedBalanceInvariant` are about `spec!{…}` and the testing API; points 1 to 3 show that the
-lifetime layer has the same gaps as premises (`docs/lifetime.md`).
+`Examples/Reentrancy/NoLock.lean`; the prefunded address in `docs/solkey-feedback.md`. The findings
+`SpecInvariantNoCtor`, `FallbackInvariant` and `ForcedBalanceInvariant` are about `spec!{…}` and the
+testing API; points 1 to 3 show the lifetime layer's own premises there (`docs/lifetime.md`).
 -/
 
 namespace Solidity.HuntContractLifetime
@@ -53,8 +56,6 @@ variable {C : Contract} {D A : Type}
 
 /-- A transaction of account `1` to the contract at address `9`, at time `0`. -/
 def tx : TTx := { selfAddress := ⟨9, rfl⟩, msgSender := ⟨1, rfl⟩ }
-
-/-- The same, sending 7 wei. -/
 def paid : TTx := { tx with msgValue := ⟨7, rfl⟩ }
 
 theorem word_range (w : PrimTy.uint.Denote) : 0 ≤ w.1 ∧ w.1 < Semantics.uintBound :=
@@ -63,7 +64,6 @@ theorem word_range (w : PrimTy.uint.Denote) : 0 ≤ w.1 ∧ w.1 < Semantics.uint
 /-- The world of the contract at address `9`, at time `0`. -/
 def world (st : Storage C) (net : Ledger) (balance : PrimTy.uint.Denote) : World C :=
   ⟨st, net, balance, ⟨9, rfl⟩, ⟨0, rfl⟩⟩
-
 /-! ## 1. The constructor -/
 
 /-- An initializer and an implicit constructor. -/
@@ -178,14 +178,14 @@ theorem complete_refutes :
 
 /-! ## 3. Ether without a call -/
 
-/-- `Reachable`, and the balance may also grow between two transactions. -/
+/-- `Reachable`, and the balance may also grow between two transactions after deployment. -/
 inductive Forced (M : System C D A) : World C → Prop where
   | init {s : World C} (deployed : M.Init s) : Forced M s
   | step {s t : World C} {e : Event A} (before : Forced M s) (next : Step M s e t) : Forced M t
   | credit {s : World C} {b : PrimTy.uint.Denote} (before : Forced M s)
       (more : s.balance.1 ≤ b.1) : Forced M { s with balance := b }
 
-/-- **The premise that admits forced ether**: the invariant survives a credit. -/
+/-- **The premise that admits ether forced in after deployment**: `I` survives a credit. -/
 theorem Invariant.forced {M : System C D A} {I : World C → Prop} (inv : Lifetime.Invariant M I)
     (credit : ∀ s b, s.balance.1 ≤ b.1 → I s → I { s with balance := b }) {s : World C}
     (h : Forced M s) : I s := by
@@ -226,13 +226,39 @@ credited wei breaks `unpaid_accepts`, the claim of a contract that accepts no pa
 theorem unpaid_breaks : ∃ s, Forced bankUnpaid s ∧ s.balance.1 ≠ 0 :=
   ⟨_, .credit (b := ⟨1, rfl⟩) (.init (s := bank0) bank0_init) (by decide), by decide⟩
 
-/-- **True**, forced ether included. -/
+/-- **True**, with ether forced in after deployment. -/
 theorem backed_forced {s : World Bank} (h : Forced bank s) : Backed s :=
   Invariant.forced backed_invariant (fun _ _ more here => Int.le_trans here more) h
 
+/-- The constructor records the balance it finds. -/
+def Born : Contract := contract!{
+  uint funds;
+  constructor() { funds = address(this).balance; }
+}
+
+def born : System Born Unit Empty where
+  deploy := fun _ => sol[Born]{ constructor(); }
+  call := nofun
+def bornWith (n : PrimTy.uint.Denote) : Storage Born := .cons (.prim n) .nil
+
+/-- **Accepted**: `State.deploy` gives the contract the value sent, here none, and no more. -/
+theorem born_accepts : AG born fun s => s.storage = bornWith ⟨0, rfl⟩ := by
+  refine (Invariant.ofRuns (fun d tx σ _ run => ?_) (fun _ a => nomatch a) fun _ _ _ h => h).always
+  unfold Contract.deployT at run
+  split at run
+  · cases run
+  · next h =>
+    cases run
+    exact congrArg bornWith (Subtype.ext (Classical.byContradiction fun hv => h (bne_iff_ne.2 hv)))
+
+/-- **That premise is needed**: at an address that holds 1 wei the constructor records `1`. -/
+theorem born_prefunded : ((born.deploy ()).run
+    { State.deploy Born tx with selfBalance := ⟨1, rfl⟩ }).map (·.st.storage) =
+      .ok (bornWith ⟨1, rfl⟩) := rfl
+
 /-! ## 4. A revert after a write -/
 
-/-- **True of every contract**: a failed transaction changes the clock alone. -/
+/-- **True of every contract**: a rolled-back transaction changes the clock alone. -/
 theorem failed_keeps {M : System C D A} {s t : World C} {a : A} {tx : TTx} {e : THalt}
     (step : Step M s (.call a tx) t) (run : M.run s a tx = .error e) :
     t = s.atTime tx.timestamp :=
@@ -259,12 +285,6 @@ def fail : System Fail Unit FailAct where
 def unwritten : PersistentFml Fail := .ofStorage dl[Fail]{ x == 0 } rfl fun _ => Iff.rfl
 def fail0 : World Fail := world (.cons (.prim ⟨0, rfl⟩) .nil) [(⟨1, rfl⟩, 0)] ⟨0, rfl⟩
 
-/-- `boom` panics, so no box describes it; it never commits. -/
-theorem boom_never (s t : World Fail) (tx : TTx) : fail.run s .boom tx ≠ .ok t := by
-  intro h
-  obtain ⟨σ, o, _, ran, _⟩ := System.run_ok h
-  cases ran
-
 /-- **True**: a write before a revert, a panic or a caught revert never stays. -/
 theorem unwritten_always : AG fail unwritten.At := by
   refine (Invariant.ofRuns (fun d tx σ _ run => ?_) (fun s a tx t ok ad here run => ?_)
@@ -279,8 +299,9 @@ theorem unwritten_always : AG fail unwritten.At := by
       | .boom => absurd rfl h
     refine System.preserves_of_fml _ _ (box ?_) (fun _ _ _ _ _ hs en => unwritten.at_enter hs en)
       (fun _ h => unwritten.at_ofState h) ok ad here run
-    rintro rfl
-    exact boom_never _ _ _ run
+    rintro rfl  -- `boom` panics, so it has no box; it never commits
+    obtain ⟨σ, o, _, ran, _⟩ := System.run_ok run
+    cases ran
 
 /-- The three transactions do run: two roll back, `caught` commits. -/
 example : (fail.run fail0 .bad tx).toOption.isNone ∧ (fail.run fail0 .boom paid).toOption.isNone ∧
@@ -313,12 +334,6 @@ def owner : Storage Clock → Int | .cons (.prim o) _ => o.1
 def clock0 : World Clock := clockAt false ⟨0, rfl⟩
 theorem clock0_init : clock.Init clock0 := ⟨(), tx, _, trivial, rfl, rfl⟩
 
-theorem clock_deployed {d : Unit} {tx : TTx} {σ : State Clock []}
-    (run : Clock.deployT (clock.deploy d) tx = .ok σ) : early σ.storage = false := by
-  unfold Contract.deployT at run
-  split at run <;> cases run
-  rfl
-
 /-- "`early` is set only before time 100", as a claim about the present. -/
 def Early (s : World Clock) : Prop := early s.storage = true → s.timestamp.1 < 100
 
@@ -332,7 +347,9 @@ theorem early_runs : (∀ s, onlyEnter.Init s → Early s) ∧
     ∀ s a tx t, s.accepts tx → onlyEnter.run s a tx = .ok t → Early t := by
   refine ⟨fun s ⟨d, tx, σ, _, run, eq⟩ h => ?_, fun s a tx t ok run => ?_⟩
   · subst eq
-    exact nomatch ((clock_deployed (d := d) run).symm.trans h)
+    unfold Contract.deployT at run
+    split at run <;> cases run
+    exact nomatch h
   · obtain ⟨σ, o, _, ran, rfl⟩ := System.run_ok run
     exact fun _ => of_decide_eq_true (p := _ < (100 : Int)) (Option.some.inj (post_of_fml_box
       ((show ⊨ᶠ dl[Clock]{ [ enter(); ] block.timestamp < 100 } by sol_prove) σ) ran))
@@ -380,8 +397,7 @@ theorem owner_refutes :
       (.commit (a := ()) (tx := tx) (t := clockAt false ⟨1, rfl⟩)
         ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl))⟩
 
-/-- `World.observe` has no caller, so this claim about it is true and says
-nothing about the sender of a transaction. -/
+/-- `World.observe` has no caller: a true claim, but not about a transaction's sender. -/
 theorem observed_sender : AG clock (fun s => holds s.observe dl[Clock]{ msg.sender == 0 }) :=
   fun _ _ => rfl
 
@@ -430,17 +446,17 @@ theorem mid_init : mid.Init (midAt false false) := ⟨(), tx, _, trivial, rfl, r
 /-- What the callee does while `move` waits: one call of `check`. -/
 theorem nested_check : mid.run (midAt true false) .check tx = .ok (midAt true true) := rfl
 
-/-- A callee of `move` that does nothing, or calls `check` once. -/
+/-- A callee of `move` that leaves the storage as it is, or as one call of `check` leaves it. -/
 def checker : StateInv Mid :=
   ⟨fun σ => σ.storage = midSt true false ∨ σ.storage = midSt true true, false⟩
 
-/-- One transaction whose callee calls `check` once. -/
+/-- One transaction whose callee leaves the world of `nested_check`. -/
 theorem move_reenters : ∃ t, StepE (CallerStub.withCallback checker).exec mid (midAt false false)
     (.call .move tx) t ∧ t.storage = midSt false true := by
   refine ⟨_, .commit ⟨rfl, Int.le_refl _, by decide⟩ trivial (.ok rfl rfl
     (.cons (.callBody (o := .ok _) rfl
       (.cons (.det rfl) (.cons (.det rfl) (.cons
-        (.sendResume (st := midSt true true) (nt := []) (sb := ⟨0, rfl⟩) rfl rfl
+        (.sendResume (st := midSt true true) (nt := [(⟨1, rfl⟩, 0)]) (sb := ⟨0, rfl⟩) rfl rfl
           (by exact Or.inl rfl) (by exact Or.inr rfl))
         (.cons (.det rfl) .nil))))) .nil)), rfl⟩
 
@@ -451,8 +467,7 @@ theorem calm_breaks : ∃ t, ReachableE (CallerStub.withCallback checker).exec m
   obtain ⟨⟨_, _, _, _, _⟩, step, rfl⟩ := move_reenters
   exact ⟨_, .step (.init mid_init) step, fun h => by cases h.2⟩
 
-/-- **The callback reading refuses the claim**: `calm` does not hold where `move` hands
-over control, so its own obligation there is broken. -/
+/-- **The callback reading refuses the claim**: `calm` is broken where `move` hands over control. -/
 theorem calm_refused :
     ¬ InvariantE (CallerStub.withCallback ⟨fun σ => holds σ calm.fml, false⟩).exec mid calm.At := by
   intro h
@@ -463,26 +478,15 @@ theorem calm_refused :
           (.sendViolated rfl rfl fun h => by cases h.1)))))) _))
   cases this.1
 
-/-- **A premise one can check**: where no function hands over control
-(`Prog.callsBack`), a claim of `AG` holds with callbacks too. -/
-theorem AG.withCallback {M : System C D A} {P : World C → Prop} (h : AG M P) (J : StateInv C)
-    (quiet : ∀ a, Prog.callsBack J.pay (M.call a) = false) {s : World C}
-    (reached : ReachableE (CallerStub.withCallback J).exec M s) : P s :=
-  h s (reachableE_noCallback_iff.1 (reached.mono (leOn_of_callsBack quiet).2))
-
-/-- `Bank` meets it, `Mid` does not. -/
-example : (∀ a, Prog.callsBack true (bank.call a) = false) ∧
-    Prog.callsBack false (mid.call .move) = true := ⟨fun _ => rfl, rfl⟩
-
 /-- Uses the results above, so that the next line pins the axioms of all of them. -/
 theorem results : True :=
   have _ := And.intro zero_refused (And.intro raw_accepts (And.intro capped_always unpaid_breaks))
   have _ := And.intro unpaid_accepts (And.intro complete_refutes missing_accepts)
-  have _ := calm_refused
+  have _ := And.intro calm_refused born_prefunded
   have _ := And.intro (@Invariant.forced) (And.intro (@backed_forced) (@failed_keeps))
   have _ := And.intro unwritten_always (And.intro early_refused (And.intro early_runs calm_breaks))
   have _ := And.intro calm_always (And.intro owner_refutes (And.intro observed_sender nested_check))
-  have _ := And.intro sender_not_persistent (And.intro strangers_always (@AG.withCallback))
+  have _ := And.intro sender_not_persistent (And.intro strangers_always born_accepts)
   trivial
 
 /-- info: 'Solidity.HuntContractLifetime.results' depends on axioms: [propext, Classical.choice, Quot.sound] -/
