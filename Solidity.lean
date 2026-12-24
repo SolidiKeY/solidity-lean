@@ -2275,6 +2275,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
@@ -2766,7 +2767,6 @@ import Solidity.Correctness.Lowering.Total.Versions.Matching
 import Solidity.Correctness.Lowering.Total.Versions.Primitive
 import Solidity.Correctness.Lowering.Total.Versions.Self
 import Solidity.Correctness.Lowering.Unchecked.CallWitness
-import Solidity.Correctness.Lowering.Unchecked.CalleeMode
 import Solidity.Correctness.Lowering.Unchecked.Composition
 import Solidity.Correctness.Lowering.Unchecked.CompoundOne
 import Solidity.Correctness.Lowering.Unchecked.Discarded
@@ -2780,8 +2780,6 @@ import Solidity.Correctness.Lowering.Unchecked.PowerV2Arithmetic
 import Solidity.Correctness.Lowering.Unchecked.RawOne
 import Solidity.Correctness.Lowering.Unchecked.Relation
 import Solidity.Correctness.Lowering.Unchecked.SourceOne
-import Solidity.Correctness.Lowering.Unchecked.SourceSpelling
-import Solidity.Correctness.Lowering.Unchecked.UpdateArithmetic
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordAssociation
 import Solidity.Correctness.Lowering.Unchecked.WordOne
@@ -2937,7 +2935,6 @@ import Solidity.Evm.MemoryLoopScopeSound
 import Solidity.Evm.MemoryLoopScopeSourceExamples
 import Solidity.Evm.MemoryLoopSourceExamples
 import Solidity.Evm.MemoryMixedLoop
-import Solidity.Evm.MemoryMixedLoopAllocation
 import Solidity.Evm.MemoryMixedLoopCompile
 import Solidity.Evm.MemoryMixedLoopFinite
 import Solidity.Evm.MemoryNestedFixedDefaultExamples
@@ -2969,13 +2966,10 @@ import Solidity.Evm.MemoryObjects
 import Solidity.Evm.MemoryPathExamples
 import Solidity.Evm.MemoryPaths
 import Solidity.Evm.MemoryPrimitiveStructArrayDefaultExamples
-import Solidity.Evm.MemoryRecursiveAllocation
 import Solidity.Evm.MemoryRecursiveBranchRoom
 import Solidity.Evm.MemoryRecursiveCert
 import Solidity.Evm.MemoryRecursiveCompile
 import Solidity.Evm.MemoryRecursiveComposition
-import Solidity.Evm.MemoryRecursiveDemandBounds
-import Solidity.Evm.MemoryRecursiveDemandViews
 import Solidity.Evm.MemoryRecursiveDispatch
 import Solidity.Evm.MemoryRecursiveFinite
 import Solidity.Evm.MemoryRecursiveHorizon
@@ -3031,7 +3025,6 @@ import Solidity.Evm.MemoryStructReferenceAlloc
 import Solidity.Evm.MemoryStructReferenceCode
 import Solidity.Evm.MemoryStructReferenceDefaultBoundaries
 import Solidity.Evm.MemoryStructReferenceDefaultExamples
-import Solidity.Evm.MemoryStructReferenceDefaultLiterals
 import Solidity.Evm.MemoryStructReferenceDefaultModes
 import Solidity.Evm.MemoryStructSource
 import Solidity.Evm.Repr
@@ -4896,7 +4889,9 @@ import Solidity.Tools.RefuteFirst.Gen
 import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.Session
 import Solidity.Tools.RefuteFirst.SessionModel
+import Solidity.Tools.RefuteFirst.SessionTest
 import Solidity.Tools.RefuteFirst.Statement
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.Tools.RefuteFirst.Taclets
