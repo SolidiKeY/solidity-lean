@@ -1,0 +1,71 @@
+{
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.cell_ref": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.cellAt_past": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.decodeLocal_past": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.encode_hashed": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.encode_past": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.evm_allowed_stack": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.evm_completes_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.f32_modulus": [],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.keyWord_val": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.leafAt_past": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.leaves_isSome": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.lvl_ne_tmp": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.ofPhys_hashed": [],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.passA_dom_layout": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.slots_of_no_layout": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.tree?_isSome": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.trees_inj": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.typed_sem_inj": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/WordLevel.lean:Solidity.MutationKills.WordLevel.word?_isSome": [
+  "propext"
+ ]
+}
