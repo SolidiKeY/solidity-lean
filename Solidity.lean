@@ -7,6 +7,7 @@ import Solidity.AST
 import Solidity.AuditData.RegenerationSound
 import Solidity.Automation.Certificate.Basic
 import Solidity.Automation.Certificate.Sound
+import Solidity.Automation.Certificate.TrackedLand
 import Solidity.Automation.Certificate.TrackedRead
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
@@ -1970,6 +1971,7 @@ import Solidity.Calculus.LexDiamond
 import Solidity.Calculus.LexVariant
 import Solidity.Calculus.LexVariantSound
 import Solidity.Calculus.Lifetime
+import Solidity.Calculus.LifetimeMachine
 import Solidity.Calculus.LiftTotality
 import Solidity.Calculus.LinearCountermodel
 import Solidity.Calculus.LinearDecision
@@ -2093,6 +2095,9 @@ import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound
 import Solidity.Calculus.Sound.ExternalTryWitness
 import Solidity.Calculus.Sound.JoinSequence
+import Solidity.Calculus.Sound.LoopAnnUnwind
+import Solidity.Calculus.Sound.LoopAnnUnwind.Premise
+import Solidity.Calculus.Sound.LoopAnnUnwind.Turns
 import Solidity.Calculus.Sound.LoopLexDiamond
 import Solidity.Calculus.Sound.LoopLexErase
 import Solidity.Calculus.Sound.TryConditions
@@ -2124,6 +2129,7 @@ import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.SpecPredicates.Syntax
+import Solidity.Calculus.SpecPredicates.TotalUpdates
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
 import Solidity.Calculus.StatePartsScoped
@@ -2219,6 +2225,8 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallArmConditional
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.Hoist
@@ -2272,6 +2280,8 @@ import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence
@@ -2788,6 +2798,7 @@ import Solidity.Correctness.Panic.Provenance.Eval
 import Solidity.Correctness.Panic.Provenance.Updates
 import Solidity.Correctness.Panic.SessionFrame
 import Solidity.Correctness.Panic.SessionLaw
+import Solidity.Correctness.Panic.SessionLaw.Creation
 import Solidity.Correctness.Panic.SessionLaw.Transaction
 import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Sim.Lang
@@ -3344,6 +3355,7 @@ import Solidity.Frontend.SolcJson.HavocPlan
 import Solidity.Frontend.SolcJson.HavocSound
 import Solidity.Frontend.SolcJson.IrImport
 import Solidity.Frontend.SolcJson.IrImportControls
+import Solidity.Frontend.SolcJson.MachineDirectives
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
 import Solidity.Frontend.SolcJson.TryPanicSourceCaller
 import Solidity.Frontend.SolcJson.TryPanicSourceData
@@ -3529,6 +3541,8 @@ import Solidity.Frontend.Yul.OccurrenceParse
 import Solidity.Frontend.Yul.Parsing
 import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
+import Solidity.GhostSpec.Data
+import Solidity.GhostSpec.Expr
 import Solidity.Goals
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
@@ -3536,6 +3550,7 @@ import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
+import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
@@ -4164,6 +4179,9 @@ import Solidity.Precompiles.Osaka
 import Solidity.Precompiles.P256
 import Solidity.Precompiles.Pairing
 import Solidity.Precompiles.PointEval
+import Solidity.PredicateSpec.Data
+import Solidity.PredicateSpec.Meaning
+import Solidity.PredicateSpec.Translate
 import Solidity.RevertBytes
 import Solidity.Roadmap.Contracts
 import Solidity.Roadmap.Controls
@@ -4764,6 +4782,11 @@ import Solidity.Taclets.Remaining.LoopsReturn
 import Solidity.Taclets.Remaining.LoopsReturn.Instance
 import Solidity.Taclets.Remaining.LoopsSpecPrefix
 import Solidity.Taclets.Remaining.LoopsSpecPrefix.Read
+import Solidity.Taclets.Remaining.LoopsUnwound
+import Solidity.Taclets.Remaining.LoopsUnwound.Continue
+import Solidity.Taclets.Remaining.LoopsUnwound.Kept
+import Solidity.Taclets.Remaining.LoopsUnwound.Settled
+import Solidity.Taclets.Remaining.LoopsUnwound.Turns
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayPushes
@@ -4785,6 +4808,7 @@ import Solidity.Taclets.StorageArrays.Derived4
 import Solidity.Taclets.StorageArrays.Derived5
 import Solidity.Taclets.StorageArrays.DerivedSlow
 import Solidity.Taclets.StorageArrays.Report
+import Solidity.Taclets.StorageArrays.Settled
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
@@ -4811,6 +4835,13 @@ import Solidity.Theory.Typed.Obs
 import Solidity.Theory.Typed.Obs.Ops
 import Solidity.Theory.Typed.Obs.Paths
 import Solidity.Theory.Typed.Obs.Values
+import Solidity.TokenSpec.Clauses
+import Solidity.TokenSpec.Conservation
+import Solidity.TokenSpec.Fresh
+import Solidity.TokenSpec.Obligation
+import Solidity.TokenSpec.OldKept
+import Solidity.TokenSpec.Reads
+import Solidity.TokenSpec.Translate
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.Common
 import Solidity.Tools.CompleteVerification
@@ -4855,11 +4886,14 @@ import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.RefuteFirst.All
 import Solidity.Tools.RefuteFirst.Core
+import Solidity.Tools.RefuteFirst.Data
+import Solidity.Tools.RefuteFirst.DataTest
 import Solidity.Tools.RefuteFirst.Elab
 import Solidity.Tools.RefuteFirst.Gen
 import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.SessionModel
 import Solidity.Tools.RefuteFirst.Statement
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.Tools.RefuteFirst.Taclets
@@ -4883,6 +4917,8 @@ import Solidity.TrustSurface.Pins
 import Solidity.TypeGraph
 import Solidity.Typing.CanonTest
 import Solidity.Typing.CleanTail
+import Solidity.Typing.CleanTailFlow
+import Solidity.Typing.CleanTailFlow.Accepts
 import Solidity.Typing.CleanTailRun
 import Solidity.Typing.Constructibility
 import Solidity.Typing.Fits
