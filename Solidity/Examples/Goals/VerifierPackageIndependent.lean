@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2550
+info: verifier 2553
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -155,6 +155,7 @@ Solidity.Corpus: Basic Imported SolcArrays SolcControlFlow SolcExpressions SolcM
 Solidity.Correctness.Elab: AbiDecodeCongruence CallBodyCut CallDispatchCaptures CallExternalDispatch CallInternalDispatch CallMemoryDispatch CallValueCongruence CaptureAtoms Congruence HashCongruence HoistArithmeticCongruence HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchCongruence HoistCongruence HoistEncodeCongruence HoistPowerCongruence HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 PowerBody StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence Total
 Solidity.Correctness.Elab.KnotLaws: Fix Induction Names
 Solidity.Correctness.Elab.KnotStable: CallArmConditional CallDispatchConditional HoistArgumentTrace HoistArithmeticConditional HoistArrayConditional HoistBranchConditional HoistCallArgumentsConditional HoistCallResultConditional HoistDecodeConditional HoistERC7201Conditional HoistEncodeConditional HoistEncodeFlatConditional HoistEncodePackedConditional HoistPowerConditional HoistSliceConditional ShortCircuitPotential SignedCompoundBudgets StmtLoopConditional StmtReceiverPushConditional StmtTryConditional
+Solidity.Correctness.Elab.KnotStable.CallDecreases: Bounds
 Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases: Bounds Hoisting Operands Preparation Traces
 Solidity.Correctness.IntrinsicSession: EnvironmentProjection Main Run Spec Step Storage View
 Solidity.Correctness.IntrinsicSession.Laws: Boundary Common Frames Structure
@@ -263,7 +264,7 @@ Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
 Solidity.Examples.TotalRecursion: Functions Mutual Refused Sum Walk
-Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks CircuitBreaker ConstantProduct ERC20Pausable ERC4626 ERC721 FeeSplit LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZNonces OZPausable Ownable2Step Queue RingBuffer Support Timelock TwoStepOwnership UniswapV2Library VestingSchedule WadMath
+Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks CircuitBreaker ConstantProduct ERC20Pausable ERC4626 ERC721 EtherGame FeeSplit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZNonces OZPausable Ownable2Step Queue RingBuffer Support Timelock TwoStepOwnership UniswapV2Library VestingSchedule WadMath
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences

@@ -2250,6 +2250,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Bounds
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Hoisting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
