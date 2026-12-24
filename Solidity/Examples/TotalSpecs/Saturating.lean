@@ -1,15 +1,16 @@
 import Solidity.Examples.Benchmark.MathLib.Saturating
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Taclets.Calls.Bitwise
 import Solidity.Tools.Counterexample
 
 /-!
 # Total specifications of saturating addition and subtraction
 
 `Math.saturatingAdd` and `Math.saturatingSub` (`Examples/Benchmark/MathLib/Saturating.lean`)
-return at every argument, with the port's clauses (`saturatingAdd_total`,
-`saturatingSub_total`, `requires true`).  The frame formula keeps the ledger; the contract has
-no state variable, so no formula reads its storage, and `body_storage` says of the runs that
-the storage is kept.
+revert at no argument and return by the port's clauses (`saturatingAdd_total`,
+`saturatingSub_total`, `requires true`; as in every diamond here, an exhausted run is allowed).
+The frame formula keeps the ledger; the contract has no state variable, so no formula reads its
+storage, and `body_storage` says of the runs that the storage is kept.
 
 `saturatingAddTarget_valid` is the port's `saturatingAddTarget` from the total specification,
 `saturatingAddTarget_proves` the same obligation as `⊢`.  `addSub_le` uses both specifications at
@@ -44,7 +45,8 @@ theorem max_xor_xor_max {r : Int} (hr : 0 ≤ r) :
   rw [Nat.xor_comm n, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
 
 /-- `m ^ 0` is `m`. -/
-theorem max_xor_zero : uintBitwise (· ^^^ ·) MAX 0 = MAX := by decide
+theorem max_xor_zero : uintBitwise (· ^^^ ·) MAX 0 = MAX :=
+  Taclets.Calls.uintBitwise_xor_zero_right MAX (by decide)
 
 /-- `r ^ m` is a word. -/
 theorem xor_max_word {r : Int} (hr : 0 ≤ r) (hr' : r < WORD) :
@@ -194,15 +196,15 @@ theorem saturatingAddTarget_valid : ⊨ᶠ saturatingAddTarget := by
   total_contract .pure (saturatingAdd_total _)
   all_goals (sol_symex; sol_close)
 
-/-- The port's obligation derived, the form the census records as proved. -/
+/-- The port's obligation derived, the form a census `✓` entry needs. -/
 theorem saturatingAddTarget_proves : ⊢ saturatingAddTarget := by
   unfold saturatingAddTarget
   sol_prove
   sol_leaf
   saturatingAdd_leaf a b | a b
 
-/-- A total specification is of the body's run: it holds of a body with the same runs, such as
-the same function called later, its locals under other fresh names. -/
+/-- A total specification is of the body's run: it holds of a body with the same runs and
+the same `ext`, such as the same function called later, its locals under other fresh names. -/
 theorem total_of_run {C : Contract} {Γ rs Γ' ps Γf : Ctx} {ret : CallRet Γ rs Γ'}
     {body body' : Prog C (rs ++ ps) Γf} {req : Fml C ps} {ens frame : Fml C (rs ++ (Olds ++ ps))}
     (h : TotalSpec ret body req ens frame) (hx : body'.ext = body.ext)
@@ -211,8 +213,8 @@ theorem total_of_run {C : Contract} {Γ rs Γ' ps Γf : Ctx} {ret : CallRet Γ r
   · rw [hx, hr]; exact h.normal σ hq
   · rw [hr]; exact h.revert σ hq
 
-/-- `⟨ c = saturatingAdd(x, y); z = saturatingSub(c, y); ⟩ z <= x`: both calls return, and
-never more than the start value `x`. -/
+/-- `⟨ c = saturatingAdd(x, y); z = saturatingSub(c, y); ⟩ z <= x`: neither call reverts, and
+what is returned is never more than the start value `x`. -/
 theorem addSub_le :
     ⊨ᶠ dl!{ ⟨ c = saturatingAdd(x, y); z = saturatingSub(c, y); ⟩ z <= x } := by
   total_contract .pure (saturatingAdd_total _)
