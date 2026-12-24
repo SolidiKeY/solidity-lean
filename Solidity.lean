@@ -2277,6 +2277,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
@@ -4144,6 +4146,9 @@ import Solidity.Lowering.V08.WorldReset
 import Solidity.MachineSpec.Basic
 import Solidity.MachineSpec.Exact
 import Solidity.MachineSpec.Lifetime
+import Solidity.MachineSpec.LifetimeCompose
+import Solidity.MachineSpec.ObligationRun.Pieces
+import Solidity.MachineSpec.ObligationRun.Place
 import Solidity.Optimizer.CSE
 import Solidity.Optimizer.ConstFold
 import Solidity.Optimizer.DeadCode
