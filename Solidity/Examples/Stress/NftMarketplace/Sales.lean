@@ -14,7 +14,7 @@ lists the token again from `onERC721Received` leaves a listing that `buy`'s spec
 
 namespace Solidity.Examples.Stress.NftMarketplace
 open scoped Scoped
-local instance : InContract := ⟨NftMarketplaceTry⟩
+local instance salesIn : InContract := ⟨NftMarketplaceTry⟩
 
 clauses_theorem buy_sale₀ 3 : unbooked% (clauses% 0 7 spec!{ buy })
 theorem buy_sale : ⊨ᶠ clauses% 0 7 spec!{ buy } := fun σ _ _ h =>
