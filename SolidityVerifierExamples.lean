@@ -4,6 +4,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Automation.Certificate.TrackedWalks
 import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
@@ -573,6 +574,7 @@ import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify

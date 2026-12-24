@@ -2,21 +2,19 @@ import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.Benchmark.Inheritance.ConstructorOrder
 import Solidity.Examples.Benchmark.Inheritance.ModifierOrder
 
-/-! Evaluation order observed by pushes, from any starting array.  `f` of
-`ConstructorOrder` and `ModifierOrder` pushes its argument onto `uint[] x`, so
-`x` records the order in which the constructors' arguments are evaluated.
+/-! Evaluation order observed by pushes, from any starting array: `f` pushes its
+argument onto `uint[] x`, so `x` records the order in which `f` is called.
 
 A push onto `2^256 - 1` elements halts with `exhausted`, not a revert (decision
 15).  So `f` never reverts, and with its `ensures` and frame it has a total
-specification exactly for a `requires` that holds everywhere
-(`f_totalSpec_iff`): `f_total` takes `true`.  For the condition under which the push returns, `x.length < 2^256 - 1`, the
-normal half holds (`f_exact_normal`) and the total specification is false
-(`f_exact_not_total`).  What the diamond leaves open, `f_run` says of the run:
-under that condition it returns, otherwise it is exhausted.
+specification exactly for a `requires` that holds everywhere (`f_totalSpec_iff`):
+`f_total` takes `true`.  For the condition under which the push returns,
+`x.length < 2^256 - 1`, the run returns with both (`f_exact_normal`) and the total
+specification is false (`f_exact_not_total`); otherwise it is exhausted (`f_run`).
 
-The constructors are read at the run too (`constructor_appends`): each is one
-sequence of pushes (`pushAll_spec`), in linearization order, not in the order
-its header writes the arguments (`header_differs`). -/
+Each constructor is one sequence of pushes (`pushAll_spec`, `constructor_appends`):
+the base arguments in linearization order, then for `D` the modifiers' arguments
+as written and the body; not the order of the header (`header_differs`). -/
 
 namespace Solidity.Examples.TotalSpecs.ConstructorOrder
 
@@ -95,8 +93,7 @@ theorem exists_length (N : Nat) (hN : N < 2 ^ 256) :
     ∃ st : Storage C, (elems h st).length = N := by
   refine ⟨(Storage.init C).set h (.array (SVec.ofList (List.replicate N
     (.prim (PrimTy.dflt .uint)))) .nil (by rwa [List.length_replicate])), ?_⟩
-  rw [elems_length, SFields.get_set_same]
-  exact List.length_replicate
+  rw [elems_length, SFields.get_set_same]; exact List.length_replicate
 
 /-- The result `r` of a run from `σ` leaves the storage, or halts, as the
 pushes of `vs` do. -/
@@ -329,8 +326,7 @@ theorem holds_ens (σ : State X [.val .uint, .oldNet, .old, .val .uint])
     omega
   · show (olds σ).length < _; omega
   · show (elems hx σ.storage)[(olds σ).length]? = _
-    rw [he]
-    exact List.getElem?_concat_length
+    rw [he]; exact List.getElem?_concat_length
   · have hk : k.1 < ((olds σ).length : Int) := by
       refine of_decide_eq_true ((holds_eq_of_eval (p := .bool) (y := true) ?_ rfl).1 hk)
       refine (Tm.eval_binop _ .lt rfl _ _).trans ?_
@@ -375,7 +371,8 @@ theorem f_totalSpec_iff (req : Fml X [.val .uint]) :
     exact ⟨show Modality.diamond.onTHalt .exhausted from rfl, nofun⟩
 
 /-- `requires true; ensures x.length == \old(x.length) + 1 &&
-x[\old(x.length)] == _x && \result == 0;`, every earlier element kept. -/
+x[\old(x.length)] == _x && \result == 0;`, every earlier element kept,
+where `f` returns; on a full array the diamond accepts its exhaustion (`f_run`). -/
 theorem f_total :
     TotalSpec (call_part% 1 fCall) (call_part% 2 fCall) cdlIn![uint se1]{ true } ens frame :=
   (f_totalSpec_iff _).2 fun _ => trivial
@@ -384,8 +381,7 @@ theorem f_total :
 theorem f_exact_normal (σ : State X [.val .uint]) (hσ : holds σ exact) :
     ∃ o, Prog.run (entry σ) (call_part% 2 fCall) = .ok o ∧
       holds ((o.st.drop .refl).withOlds [.val .uint] σ.net σ.storage) (.and ens frame) := by
-  obtain ⟨st, h, he⟩ := (f_run σ).1 ((holds_exact σ).1 hσ)
-  exact ⟨_, h, holds_ens _ he rfl⟩
+  have ⟨_, h, he⟩ := (f_run σ).1 ((holds_exact σ).1 hσ); exact ⟨_, h, holds_ens _ he rfl⟩
 
 /-- **Counterexample**: the condition under which the push returns is no
 `requires` of a total specification of `f`, whatever it ensures: a full array
@@ -481,15 +477,21 @@ theorem header_differs (σ : State D []) (hn : (elems hx σ.storage).length + 7 
 
 end ModifierOrder
 
--- The results rest on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``pushAll_spec, ``ConstructorOrder.f_run, ``ConstructorOrder.f_total,
-      ``ConstructorOrder.f_totalSpec_iff, ``ConstructorOrder.f_exact_normal,
-      ``ConstructorOrder.f_exact_not_total, ``ConstructorOrder.constructor_appends,
-      ``ConstructorOrder.header_differs, ``ModifierOrder.constructor_appends,
-      ``ModifierOrder.header_differs] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorOrder.pushAll_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushAll_spec
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.f_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ConstructorOrder.f_total
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.f_exact_normal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ConstructorOrder.f_exact_normal
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.f_exact_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ConstructorOrder.f_exact_not_total
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.constructor_appends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ConstructorOrder.constructor_appends
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.header_differs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ConstructorOrder.header_differs
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorOrder.ModifierOrder.constructor_appends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ModifierOrder.constructor_appends
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorOrder.ModifierOrder.header_differs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ModifierOrder.header_differs
 
 end Solidity.Examples.TotalSpecs.ConstructorOrder
