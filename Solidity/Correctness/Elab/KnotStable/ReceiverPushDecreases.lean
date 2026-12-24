@@ -36,8 +36,7 @@ local macro "peel " h:ident : tactic => `(tactic|
 private theorem one {f : RawExpr → Except String RawExpr} {e a : RawExpr} {s : RawStmt}
     (h : (RawStmt.call e [a]).mapExprsM f = .ok s) : ∃ e' a', s = .call e' [a'] ∧ f e = .ok e' := by
   obtain ⟨e', he, h⟩ := bind_ok h
-  obtain ⟨as, hs, h⟩ := bind_ok h; cases h
-  rw [List.mapM_cons] at hs
+  obtain ⟨as, hs, h⟩ := bind_ok h; cases h; rw [List.mapM_cons] at hs
   obtain ⟨a', _, h⟩ := bind_ok hs; cases h
   exact ⟨e', a', rfl, he⟩
 
@@ -46,8 +45,7 @@ private theorem ordered {funs : List (Name × FunDecl)} {f : String} {args : Lis
     (∃ g as, e = .field (.call g as) "push") ∨
       ∃ op a b m, e = .field (.modular op a b m) "push" := by
   obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack + (RawExpr.field (.call f args) "push").fuel =
-      n + 1 + 1 :=
-    ⟨_, (Nat.sub_add_cancel (m := 2) (by unfold RawExpr.mapMSlack; omega)).symm⟩
+      n + 1 + 1 := ⟨_, (Nat.sub_add_cancel (m := 2) (by unfold RawExpr.mapMSlack; omega)).symm⟩
   unfold RawExpr.orderNamed RawExpr.mapM at h
   rw [fuel, RawExpr.mapMFuel_succ] at h
   obtain ⟨r, hr, h⟩ := bind_ok (x := RawExpr.mapMFuel _ (n + 1) (.call f args)) h
@@ -57,11 +55,9 @@ private theorem ordered {funs : List (Name × FunDecl)} {f : String} {args : Lis
     dsimp only at hc; repeat' split at hc
     all_goals first | (cases hc; done) | (cases hc; simp)
   rcases shape with rfl | ⟨op, a, b, m, rfl⟩
-  · obtain ⟨_, _, h⟩ := bind_ok hr; cases h
-    exact .inl ⟨_, _, rfl⟩
+  · obtain ⟨_, _, h⟩ := bind_ok hr; cases h; exact .inl ⟨_, _, rfl⟩
   · obtain ⟨_, _, h⟩ := bind_ok hr; obtain ⟨_, _, h⟩ := bind_ok h
-    obtain ⟨_, _, h⟩ := bind_ok h; cases h
-    exact .inr ⟨_, _, _, _, rfl⟩
+    obtain ⟨_, _, h⟩ := bind_ok h; cases h; exact .inr ⟨_, _, _, _, rfl⟩
 
 /-- What the passes leave of the callee when the contract has a function `push`:
 an external function value, which is no receiver of a push. -/
@@ -267,8 +263,7 @@ theorem getter_steps {g : String} {as : List RawExpr} {b : RawExpr} {sc st memo}
     rw [StmtConditional.statementPrepare_eq]; unfold hoistStmtWith; rfl
   refine ⟨by simp only [shape]; exact .bind hoists fun _ _ _ _ => .const _ _ _ _,
     fun v st' memo' run => ?_⟩
-  rw [shape] at run
-  obtain ⟨w, _, _, first, rest⟩ := obs_run run
+  rw [shape] at run; obtain ⟨w, _, _, first, rest⟩ := obs_run run
   cases rest; exact ⟨_, _, rfl, final w _ _ first⟩
 
 /-- `Steps` for a receiver that is no call: production hoists it, then the pushed
