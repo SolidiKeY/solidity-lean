@@ -1,0 +1,186 @@
+{
+ "schemaVersion": 2,
+ "family": "Governance",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/Governance/DutchAuction.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "0451386c4473dda11bfcb94bde3aeea25163321f61e33a6576df02bd6b570d2d",
+    "fixture": "fixtures/Governance/DutchAuction.sol",
+    "fixtureSha256": "64ba7f09827771be6f6705109c460a5fd23e66bf4dfa1c7e13d61efdfb2e4395"
+   },
+   "workload": {
+    "path": "Governance/DutchAuctionState.sol",
+    "sha256": "711077bfd1e6fd2d2d522b2e831430a6f6db0793006fb958c90ff54e404e26ce"
+   },
+   "contract": "DutchAuctionState",
+   "operations": [
+    {
+     "contract": "DutchAuction",
+     "signature": "getPrice()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "seller": "4099",
+     "startingPrice": "10",
+     "startAt": "1",
+     "expiresAt": "6",
+     "discountRate": "1",
+     "sold": false,
+     "winner": "0"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "3"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Governance/EnglishAuction.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "05cc06a9a7cf9e3c793c439e12ca03d95d6428108fb29c96dcfb634c734427a8",
+    "fixture": "fixtures/Governance/EnglishAuction.sol",
+    "fixtureSha256": "f182c5298e44e01c15f0833c42b31b32ff38d454cd65daa39adbfc57f6af29c8"
+   },
+   "workload": {
+    "path": "Governance/EnglishAuctionState.sol",
+    "sha256": "a63ff5bec0855758d1c58d9bdbe8939dde520ed7c1167c8ab3ba095363d85c4c"
+   },
+   "contract": "EnglishAuctionState",
+   "operations": [
+    {
+     "contract": "EnglishAuction",
+     "signature": "bid()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "beneficiary": "4099",
+     "auctionEndTime": "10",
+     "highestBidder": "4100",
+     "highestBid": "2",
+     "pendingReturns": {
+      "entries": [],
+      "default": "0"
+     },
+     "ended": false
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "5",
+     "timestamp": "3"
+    },
+    "balance": "7",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "2f4e2e735560dcbef67b961ae5812cb926d18fa60061dd585827d1ec1498c478",
+    "fixture": "fixtures/Governance/Ownable.sol",
+    "fixtureSha256": "6da3358b0c96531bfd81741acf98407229351a84e521a22f86220c91c2abb7e3"
+   },
+   "workload": {
+    "path": "Governance/OwnableState.sol",
+    "sha256": "f234afbb1aa64e85aef8b17f362d4a8ecf9cb5efca76da7b7fb2a5f7d721c112"
+   },
+   "contract": "OwnableState",
+   "operations": [
+    {
+     "contract": "Ownable",
+     "signature": "transferOwnership(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "currentOwner": "4097"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Governance/Ownable2Step.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "d2fa3e0e45142ae71b90b2743d963d41c0a134a78873c0b72d25376676907ec4",
+    "fixture": "fixtures/Governance/Ownable2Step.sol",
+    "fixtureSha256": "004fbff7415299491304cb35bd40a11ba485c8c34c3dc70018be4c21a00bfc53"
+   },
+   "workload": {
+    "path": "Governance/Ownable2StepState.sol",
+    "sha256": "8bba89dc041ba12151e35cea91ceb2982b0c2f7ffa119fd170bea96af48cc658"
+   },
+   "contract": "Ownable2StepState",
+   "operations": [
+    {
+     "contract": "Ownable2Step",
+     "signature": "transferOwnership(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "currentOwner": "4097",
+     "pending": "0"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Governance/Pausable.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "19f230227f9f90c05bcca06a6dfe8eea137f055e3fd788188ae468e949304566",
+    "fixture": "fixtures/Governance/Pausable.sol",
+    "fixtureSha256": "b9a3c5a0a9e7786eaa6c866f8163e1e0adcad72301ddc909889790d4fb2a7718"
+   },
+   "workload": {
+    "path": "Governance/PausableState.sol",
+    "sha256": "3e3ed6b813ec0ab7e5f88c5ec9c7fed0c8ac5ac0327c7b1b0ad0f3d6afa35161"
+   },
+   "contract": "PausableState",
+   "operations": [
+    {
+     "contract": "Pausable",
+     "signature": "pause()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "stopped": false
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}

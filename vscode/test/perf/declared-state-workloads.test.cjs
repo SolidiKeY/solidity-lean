@@ -1,0 +1,206 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {pathToFileURL}=require('node:url');
+const {sha256,loadManifest}=require('./corpus.cjs');
+const {discoverWorkloads,selectWorkloads,v2Directory}=require('./workloads.cjs');
+const {discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2,operationState,storageVariables}=require('./declared-state-workloads.cjs');
+const {discoverCorpus,selectCorpus,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,cliOptions,run}=require('./editor-perf.cjs');
+const {assertDeclaredStateViewEvidence}=require('./view.cjs');
+const {modelTree}=require('../../src/features/counterexample-view.cjs');
+const language=require('../../src/language-services.cjs');
+const repository=path.resolve(__dirname,'../../..'),prefix='Solidity/Examples/Benchmark/',purchase=prefix+'SolkeyBench/SendContract.lean';
+const code='UNMET_FUNCTIONAL_PREREQUISITES';
+let compileFixture;
+async function compile(file,root=repository){
+  compileFixture??=(await import('../../../scripts/solc-ast.mjs')).compileFixture;
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'declared-state-ast-'));
+  try{
+    const text=fs.readFileSync(file,'utf8'),o=compileFixture({args:['--source',file,'--out',path.join(out,'ast.json'),'--no-wrapper','--project-root',root],analysisOnly:true,quiet:true});
+    return {text,index:language.index(text,o.rawAst,{asts:o.rawAsts,files:o.project?.files,uri:pathToFileURL(file).href})};
+  }finally{fs.rmSync(out,{recursive:true,force:true});}
+}
+// A private copy whose v2 catalog holds one row, republished after every change.
+function tree(t,input){
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'declared-state-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  for(const p of ['Solidity/Examples/Benchmark','tests/migration/solkey','tests/migration/solkey.pin.json','vscode/test/perf','vscode/test/editor-workloads']){fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.cpSync(path.join(repository,p),path.join(root,p),{recursive:true});}
+  const perf=path.join(root,'vscode/test/perf'),known=discoverWorkloads(root,perf);
+  const row=structuredClone(discoverWorkloadsV2(root,perf,known).rows.find(r=>r.input===input)),family=row.workload.path.split('/')[0];
+  const directory=path.join(root,v2Directory),file=path.join(directory,row.workload.path),text=fs.readFileSync(file,'utf8');
+  fs.rmSync(directory,{recursive:true});
+  const write=(value,edit)=>{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,value);if(edit)edit.workload.sha256=sha256(value);};write(text);
+  const publish=(rows,change=x=>x)=>{
+    const fragment=JSON.stringify({schemaVersion:2,family,workloads:rows});fs.writeFileSync(path.join(perf,'workload-declared-state',family+'.json'),fragment);
+    fs.writeFileSync(path.join(perf,'workload-declared-state.json'),JSON.stringify(change({schemaVersion:2,corpusRevision:known.baseline.corpusRevision,workloadV1:[],fragments:[{family,path:'workload-declared-state/'+family+'.json',sha256:sha256(fragment)}]})));
+    return discoverWorkloadsV2(root,perf,known);
+  };
+  const bind=async edited=>bindWorkloadV2(selectWorkloadsV2(publish([edited]),input)[0],(await compile(file,root)).index);
+  return {root,perf,row,text,file,write,publish,bind};
+}
+async function snippet(t,source){
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'declared-state-snippet-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const file=path.join(root,'S.sol');fs.writeFileSync(file,'pragma solidity 0.8.34; '+source);const {index}=await compile(file,root);
+  const owner=index.allNodes.filter(n=>n.nodeType==='ContractDefinition').at(-1),fn=index.allNodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='f');
+  return ()=>[...operationState(index,owner,fn)].map(v=>v.name);
+}
+
+test('every published v2 row binds its original operation and a complete typed starting state',async()=>{
+  const discovery=discoverWorkloadsV2(),baseline=new Map(discovery.baseline.inputs.map(e=>[e.input,e]));
+  assert.ok(discovery.rows.length);
+  for(const row of discovery.rows){
+    const selection=selectWorkloadsV2(discovery,row.input)[0],{text,index}=await compile(selection.sourceFile),bound=bindWorkloadV2(selection,index);
+    assert.equal(bound.signature,'scenario()',row.input);assert.deepEqual(bound.arguments,[]);assert.ok(bound.used.length,row.input);
+    // The fixture is the authenticated original, not a copy.
+    assert.ok(row.operations.every(o=>index.allNodes.some(n=>n.nodeType==='ContractDefinition'&&n.name===o.contract&&index.origins.get(n).text===fs.readFileSync(path.join(__dirname,baseline.get(row.input).fixture),'utf8'))));
+    const adapted=adaptFunctional(index,text,bound),options={contract:row.contract,function:'scenario()'};
+    assert.equal(adapted.fn,bound.fn);
+    const result=sourceLinkedResult(index,text,selection.sourceFile,options,selection);
+    assertSourceLinkedResult(result,index,text,selection.sourceFile,options,selection);
+    assert.equal(result.counterexample.certified,false);assert.match(result.counterexample.lines.join(' '),/not a verifier result.*No reachability/);
+    // The independent reading of the declared state is the tree the editor builds.
+    const node=({label,text:value,children})=>({label,value,children:children.map(node)});
+    assert.deepEqual(modelTree(result)[4].children,bound.storage.map(node),row.input);
+  }
+});
+test('contract v1 still refuses inputs that v2 admits, and neither takes the discovery of the other',async()=>{
+  const v1=discoverWorkloads(),v2=discoverWorkloadsV2();
+  assert.throws(()=>selectWorkloadsV2(v1),/authenticated discovery/);assert.throws(()=>selectWorkloads(v2),/authenticated discovery/);
+  const {bindWorkload}=require('./workloads.cjs');
+  for(const input of ['Mapping','SolkeyData/NestedMapping','DataStructures/Stack'].map(n=>prefix+n+'.lean')){
+    assert.ok(v2.rows.some(r=>r.input===input));const selection=selectWorkloads(v1,input)[0],{index}=await compile(selection.sourceFile);
+    assert.throws(()=>bindWorkload(selection,index),e=>e.code===code,input);
+  }
+});
+test('catalog and declared state fail closed on every altered field',async t=>{
+  const f=tree(t,purchase),{row}=f;await f.bind(row);
+  const refused=async(edit,reason)=>{const changed=structuredClone(row);edit(changed);await assert.rejects(()=>f.bind(changed),reason);};
+  await refused(r=>{delete r.state.storage.mostSent;},/list every state variable/);
+  await refused(r=>{r.state.storage.invented='1';},/list every state variable/);
+  await refused(r=>{r.state.storage=Object.fromEntries(Object.entries(r.state.storage).reverse());},/layout order/);
+  for(const value of ['01','-1',5,'0x1',(1n<<160n).toString()])await refused(r=>{r.state.storage.richest=value;},/decimal address/);
+  for(const value of ['-1',(1n<<256n).toString(),7,null])await refused(r=>{r.state.storage.mostSent=value;},/out of range/);
+  await refused(r=>{delete r.state.ledger;},/declared state/);await refused(r=>{r.state.ledger=null;},/declared ledger/);
+  await refused(r=>{r.state.ledger=[{address:'3',amount:'0'},{address:'3',amount:'1'}];},/duplicate ledger/);
+  await refused(r=>{r.state.transaction.origin='1';},/declared transaction/);await refused(r=>{r.state.transaction.msgSender='x';},/declared msgSender/);
+  await refused(r=>{r.state.balance='4';},/hold the value sent/);
+  await refused(r=>{r.state.balance=(1n<<256n).toString();},/declared balance/);
+  await refused(r=>{r.operations=[];},/original operations required/);await refused(r=>{r.operations.push(r.operations[0]);},/unreviewed scenario calls/);
+  await refused(r=>{r.operations[0].signature='other()';},/original overload/);await refused(r=>{r.operations[0].contract='Other';},/original contract/);
+  await refused(r=>{r.contract='Other';},/scenario contract/);await refused(r=>{r.comment='x';},/v2 workload record/);
+  await refused(r=>{r.baseline.fixtureSha256='0'.repeat(64);},/authenticated baseline/);await refused(r=>{r.workload.sha256='0'.repeat(64);},/source hash mismatch/);
+  await refused(r=>{r.input=prefix+'Invented.lean';},/unknown original input/);
+  for(const [change,reason] of [[c=>({...c,schemaVersion:1}),/unknown v2 catalog version/],[c=>({...c,fragments:[...c.fragments,c.fragments[0]]}),/duplicate family/],
+    [c=>({...c,workloadV1:[purchase]}),/beside a v2 row/],[c=>({...c,workloadV1:['x']}),/unknown input/],[c=>({...c,fragments:[{...c.fragments[0],sha256:'0'.repeat(64)}]}),/fragment hash/]])assert.throws(()=>f.publish([row],change),reason);
+  assert.throws(()=>f.publish([row,row]),/duplicate workload input/);assert.throws(()=>f.publish([]),/undeclared v2 workload sources/);
+  // Edited bytes are never bound, and an unlisted input stays unmet.
+  const selection=selectWorkloadsV2(f.publish([row]),purchase)[0],{index}=await compile(f.file,f.root);bindWorkloadV2(selection,index);
+  fs.appendFileSync(f.file,'// edited\n');assert.throws(()=>bindWorkloadV2(selection,index),/source hash mismatch/);f.write(f.text);
+  assert.throws(()=>selectWorkloadsV2(f.publish([row]),prefix+'Coin.lean'),e=>e.code==='UNMET_WORKLOAD_PREREQUISITES'&&e.missing[0].reason==='no v2 workload');
+  assert.throws(()=>bindWorkloadV2({...selection},index),/authenticated selection/);
+});
+test('the caller holds one plain scenario, and nothing in it can stand for the original',async t=>{
+  const f=tree(t,purchase);
+  const refused=async(from,to,reason)=>{assert.ok(f.text.includes(from),from);const changed=structuredClone(f.row);f.write(f.text.replace(from,to),changed);await assert.rejects(()=>f.bind(changed),reason);};
+  await refused('becomeRichest();','becomeRichest(); becomeRichest();',/unreviewed scenario calls/);
+  await refused('becomeRichest();','if (true) { becomeRichest(); }',/straight-line/);
+  await refused('scenario();\n','scenario(); scenario();\n',/exactly the scenario/);
+  await refused('function run()','function helper() public {}\n    function run()',/exactly scenario\(\) and run\(\)/);
+  await refused('function scenario() public payable','function scenario() public payable virtual',/plain callable/);
+  await refused('function scenario() public payable','uint256 unused;\n    function scenario() public payable',/list every state variable/);
+  await refused('function scenario() public payable','uint256 constant unused = 1;\n    function scenario() public payable',/plain state variables/);
+  await refused('public payable','public',/payable exactly when/);
+  await refused('function scenario()','constructor() { mostSent = 9; }\n    function scenario()',/must be empty/);
+  await refused('function scenario()','uint256 transient left;\n    function scenario()',/transient storage/);
+  await refused('import ','import "./Other.sol";\nimport ',/exactly the original fixture/);
+  await refused('contract SendContractState','contract Second {}\ncontract SendContractState',/exactly the scenario contract/);
+  const changed=structuredClone(f.row);changed.state.storage={...changed.state.storage,unused:'0'};f.write(f.text.replace('function scenario() public payable','uint256 unused;\n    function scenario() public payable'),changed);
+  await assert.rejects(()=>f.bind(changed),/unused caller variable/);
+  // The caller's own function is no original operation.
+  f.write(f.text.replace('        becomeRichest();','        run();').replace('external payable','public payable'),changed);
+  changed.state=structuredClone(f.row.state);await assert.rejects(()=>f.bind(changed),/selected original fixture/);
+});
+test('value and sender of the declared transaction agree with the scenario',async t=>{
+  const f=tree(t,prefix+'EtherWallet.lean');await f.bind(f.row);
+  const sender=structuredClone(f.row);sender.state.transaction.msgSender='1';await assert.rejects(()=>f.bind(sender),/sent by the contract itself/);
+  const value=structuredClone(f.row);value.state.transaction.msgValue='1';await assert.rejects(()=>f.bind(value),/not payable/);
+});
+test('an operand from the caller must be used directly by the original, as in v1',async t=>{
+  const f=tree(t,prefix+'MemoryAlgorithms/IsSorted.lean');await f.bind(f.row);
+  // Another original whose second array is only read in a loop condition.
+  const input=prefix+'MemoryAlgorithms/ArrayEquals.lean',base=loadManifest(f.perf).inputs.find(e=>e.input===input),changed=structuredClone(f.row);
+  changed.input=input;changed.baseline=Object.fromEntries(['inputRevision','inputSha256','fixture','fixtureSha256'].map(k=>[k,base[k]]));
+  changed.operations=[{contract:'ArrayEquals',signature:'equals(uint256[],uint256[])'}];
+  f.write(f.text.replaceAll('IsSorted.sol','ArrayEquals.sol').replace('is IsSorted','is ArrayEquals').replace('isSorted(values)','equals(values, values)'),changed);
+  const bind=async()=>bindWorkloadV2(selectWorkloadsV2(f.publish([changed]),input)[0],(await compile(f.file,f.root)).index);
+  await assert.rejects(bind,e=>e.code===code&&/indirectly used original argument b/.test(e.message));
+});
+test('declared values are checked against structs, enums, arrays, mappings and bytes',async t=>{
+  const f=tree(t,prefix+'Patterns/CommitReveal.lean');await f.bind(f.row);
+  const refused=async(edit,reason)=>{const changed=structuredClone(f.row);edit(changed.state.storage);await assert.rejects(()=>f.bind(changed),reason);};
+  await refused(s=>{s.ended='false';},/needs a boolean/);await refused(s=>{s.commits={entries:[]};},/fields/);
+  await refused(s=>{s.commits.entries.push(s.commits.entries[0]);},/repeats a key/);await refused(s=>{s.commits.entries[0]=['1'];},/\[key, value\]/);
+  await refused(s=>{delete s.commits.default.revealed;},/fields/);await refused(s=>{s.commits.default.extra='1';},/fields/);
+  await refused(s=>{s.hash=(1n<<256n).toString();},/out of range for bytes32/);
+  const e=tree(t,prefix+'SolkeyData/Enum.lean');const changed=structuredClone(e.row);changed.state.storage.status='5';await assert.rejects(()=>e.bind(changed),/no member of Status/);
+  const b=tree(t,prefix+'Bytes/ByteAt.lean'),bytes=structuredClone(b.row);bytes.state.storage.data=['256'];await assert.rejects(()=>b.bind(bytes),/byte values/);
+});
+test('effects that the declared state does not describe are refused',async t=>{
+  const refuses=async(source,reason)=>assert.throws(await snippet(t,source),e=>{assert.equal(e.code,code);assert.match(e.message,reason);return true;},source);
+  assert.deepEqual((await snippet(t,'contract C { uint x; uint y; uint constant k = 1; modifier m() { y += 1; _; } function g() internal { x = k; } function f() public m { g(); } }'))().sort(),['x','y']);
+  assert.deepEqual((await snippet(t,'contract C { uint x; function f() public payable { x = msg.value + block.timestamp; payable(msg.sender).transfer(address(this).balance); (bool ok,) = msg.sender.call{value: 1}(""); require(ok); } }'))(),['x']);
+  await refuses('contract C { function f() public { assembly { sstore(0, 1) } } }',/opaque assembly/);
+  await refuses('contract D {} contract C { function f() public { new D(); } }',/deployment/);
+  await refuses('interface I { function g() external; } contract C { I i; function f() public { i.g(); } }',/external call effects/);
+  await refuses('contract C { uint immutable x = 1; function f() public view returns (uint) { return x; } }',/undeclared immutable x/);
+  await refuses('contract C { function f() public view returns (uint) { return block.number; } }',/undeclared ambient value number/);
+  await refuses('contract C { function f() public view returns (address) { return tx.origin; } }',/undeclared ambient value origin/);
+  await refuses('contract C { function f() public view returns (uint) { return address(1).code.length; } }',/undeclared account state code/);
+  await refuses('contract C { uint x; function f(address a) public { x = a.balance; } }',/balance of another account/);
+  await refuses('contract C { uint x; function f(address a) public { (bool ok,) = a.call(abi.encodeWithSignature("g()")); require(ok); x = 1; } }',/call with data/);
+  await refuses('contract C { function f() public { address(1).delegatecall(""); } }',/unresolved or external/);
+  await refuses('contract C { function f() public view returns (uint) { return gasleft(); } }',/unresolved or external/);
+  await refuses('contract C { function (uint) internal g; function f() public { g(1); } }',/unresolved or external/);
+  await refuses('contract B { uint x; function f() public virtual { x = 1; } } contract C is B { function f() public override {} }',/overridden virtual target/);
+  await refuses('contract B { uint x; modifier m() virtual { _; } function f() public m { x = 1; } } contract C is B { modifier m() override { x = 2; _; } }',/overridden virtual target/);
+  // A virtual function that nothing overrides has exactly one target.
+  assert.deepEqual((await snippet(t,'contract B { uint x; function f() public virtual { x = 1; } } contract C is B {}'))(),['x']);
+});
+test('view evidence covers the whole declared state at its declarations',async()=>{
+  const discovery=discoverWorkloadsV2(),input=prefix+'MemoryAlgorithms/IsSorted.lean',selection=selectWorkloadsV2(discovery,input)[0],{text,index}=await compile(selection.sourceFile),bound=bindWorkloadV2(selection,index);
+  const line=text.split('\n').findIndex(l=>l.includes('uint256[] values;')),row=sourceLinkedResult(index,text,selection.sourceFile,{contract:bound.parent.name,function:'scenario()'},selection);
+  const shown={tree:modelTree(row),decorations:[{range:{start:{line,character:0},end:{line,character:text.split('\n')[line].length}},renderOptions:{after:{contentText:'values = [1, 2, 3]'}}}],beside:{}};
+  assertDeclaredStateViewEvidence(shown,bound,index);
+  for(const edit of [s=>{s.tree[4].children[0].value='[1, 2]';},s=>{s.tree[4].children[0].children.pop();},s=>{s.tree[1].children[0].value='9';},s=>{s.tree[2].value='9';},s=>{s.tree[3].children.push({label:'1',value:'1',children:[]});}]){const c=structuredClone(shown);edit(c);assert.throws(()=>assertDeclaredStateViewEvidence(c,bound,index),/Tree matches/);}
+  for(const edit of [s=>{s.decorations=[];},s=>{s.decorations[0].range.start.line++;}]){const c=structuredClone(shown);edit(c);assert.throws(()=>assertDeclaredStateViewEvidence(c,bound,index),/caller/);}
+  assert.throws(()=>assertDeclaredStateViewEvidence({...shown,beside:{'file:///x.sol':shown.decorations}},bound,index),/original/);
+  assert.equal(storageVariables(index,bound.parent).length,1);
+});
+test('declared storage is spelled as the backend prints it',async()=>{
+  // Written out from Solidity/Tools/Show.lean (fmtFold), not taken from the binder.
+  const discovery=discoverWorkloadsV2();
+  for(const [name,expected] of [
+    ['Patterns/CommitReveal','hash = 9; winner = 0; reward = 0; ended = false; commits = {4097: {solutionHash: 9, commitTime: 3, revealed: false}, _: {solutionHash: 0, commitTime: 0, revealed: false}}'],
+    ['SolkeyBench/Todos','todos = [{text: [104, 105], completed: false}]'],['SolcVerify/OldExpr','owner = 4097; counter = -2; counter2 = 3'],
+    ['SolkeyData/NestedMapping','nested = {4099: {1: true, _: false}, _: {_: false}}'],['SolkeyData/Enum','status = 1'],['Bytes/ByteAt','data = [104, 105]']]){
+    const selection=selectWorkloadsV2(discovery,prefix+name+'.lean')[0];
+    assert.equal(bindWorkloadV2(selection,(await compile(selection.sourceFile)).index).counterexample.initialStorage,expected,name);
+  }
+});
+test('inherited declared state is decorated in the original beside the caller',async()=>{
+  const selection=selectWorkloadsV2(discoverWorkloadsV2(),prefix+'Counter.lean')[0],{text,index}=await compile(selection.sourceFile),bound=bindWorkloadV2(selection,index);
+  const file=path.join(__dirname,'fixtures/Counter.sol'),lines=fs.readFileSync(file,'utf8').split('\n'),line=lines.findIndex(l=>l.includes('uint256 public count;'));assert.ok(line>0);
+  const row=sourceLinkedResult(index,text,selection.sourceFile,{contract:bound.parent.name,function:'scenario()'},selection);
+  const decoration={range:{start:{line,character:0},end:{line,character:lines[line].length}},renderOptions:{after:{contentText:'count = 4'}}};
+  const shown={tree:modelTree(row),decorations:[],beside:{[pathToFileURL(file).href]:[decoration]}};assertDeclaredStateViewEvidence(shown,bound,index);
+  assert.throws(()=>assertDeclaredStateViewEvidence({...shown,beside:{}},bound,index),/original/);
+  assert.throws(()=>assertDeclaredStateViewEvidence({...shown,decorations:[decoration],beside:{}},bound,index),/caller/);
+});
+test('a whole-corpus selection names one route for each of the 152 inputs',async()=>{
+  const d=discoverCorpus(),selected=selectCorpus(d);
+  assert.equal(selected.length,152);assert.deepEqual(selected.map(s=>s.input),d.manifest.inputs.map(e=>e.input));assert.equal(new Set(selected.map(s=>s.file)).size,152);
+  assert.deepEqual(selected.filter(s=>s.route==='v2').map(s=>s.input).sort(),d.v2.rows.map(r=>r.input).sort());
+  assert.deepEqual(selected.filter(s=>s.route==='v1').map(s=>s.input).sort(),[...d.v2.catalog.workloadV1].sort());
+  for(const s of selected)assert.equal(s.workload?.contractVersion??(s.workload?1:0),{v2:2,v1:1,prepared:0}[s.route]);
+  assert.deepEqual(cliOptions(['--corpus','--input','x']),{prepared:false,corpusMode:true,only:'x'});
+  assert.throws(()=>cliOptions(['--corpus','--prepared']),/separate modes/);await assert.rejects(()=>run({corpusMode:true,workloads:true}),/separate modes/);
+});
