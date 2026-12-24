@@ -10,6 +10,7 @@ import Solidity.Automation.Certificate.Sound
 import Solidity.Automation.Certificate.Tracked
 import Solidity.Automation.Certificate.TrackedLand
 import Solidity.Automation.Certificate.TrackedRead
+import Solidity.Automation.Certificate.TrackedSound
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
@@ -2121,6 +2122,7 @@ import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Capture
+import Solidity.Calculus.SpecPredicates.GlobalUpdates
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecPredicates.Print
