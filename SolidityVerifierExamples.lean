@@ -258,6 +258,7 @@ import Solidity.Examples.MachineSpec.Enum
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
 import Solidity.Examples.MachineSpec.Stages
+import Solidity.Examples.MachineSpec.StateMachine
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision

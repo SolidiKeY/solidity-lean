@@ -102,67 +102,58 @@ example : Specified.funs.map (fun p => (p.1, p.2.spec.ensures)) =
 example : Specified.inv = [] ∧ Specified.ctor.map (·.spec.ensures) =
     some [.member .uint (.name "stage") [E "AcceptingBlindedBids", E "AnotherStage"]] := ⟨rfl, rfl⟩
 
-/-! ## Steps the closer does not take
+/-! ## Two steps the closer does not take -/
 
-`Stages.lean` has the first two for its own contract; here they are for any contract, and the
-second applies to a deadline anywhere in the `ensures` (`of_post`). -/
+/-- What an obligation starts with: `old := storage`. -/
+abbrev saved {C : Contract} (x : Var) : Upd C [] [.old] := .decl .nil x (.store (.app0 .storage))
 
-/-- What holds after `{old := storage}` holds after it with a payment booked, where the
-premise reads neither the ledger nor the balance. -/
-theorem of_unbooked {C : Contract} {pre : Fml C []} {φ : Fml C [.old]} {x : Var}
-    {r a b : Tm C [] (.val .uint)} {o o' : IntOp}
-    (hpre : ∀ (σ : State C []) nt sb, holds σ pre →
-      holds { σ with net := nt, selfBalance := sb } pre)
-    (hv : ∀ σ, holds σ (.imp pre (.upd .box (.decl .nil x (.store (.app0 .storage))) φ))) :
-    ∀ σ, holds σ (.imp pre (.upd .box (((Upd.nil.decl x (.store (.app0 .storage))).snoc
-      (.net r o a)).snoc (.selfBalance o' b)) φ)) := by
+/-- `saved`, and the payment a payable function's obligation books. -/
+abbrev booked {C : Contract} (x : Var) : Upd C [] [.old] :=
+  ((saved x).snoc (.net (.app0 (.env .msgSender)) .add (.app0 (.env .msgValue)))).snoc
+    (.selfBalance .add (.app0 (.env .msgValue)))
+
+/-- The payment can be dropped where the premise does not read the ledger or the balance: the
+body is then proved from every ledger and balance. -/
+theorem of_saved {C : Contract} {pre : Fml C []} {φ : Fml C [.old]} {x : Var}
+    (hpre : ∀ (σ : State C []) n b, holds σ pre → holds { σ with net := n, selfBalance := b } pre)
+    (hv : ∀ σ, holds σ (.imp pre (.upd .box (saved x) φ))) :
+    ∀ σ, holds σ (.imp pre (.upd .box (booked x) φ)) := by
   intro σ hp
+  let paid (b : PrimTy.uint.Denote) : State C [] := { σ with
+    net := setBy σ.tx.msgSender ((lookupBy σ.tx.msgSender σ.net).getD 0 + σ.tx.msgValue.1) σ.net
+    selfBalance := b }
   refine (Upd.afterT_applyV _ _ _ _).2 ?_
-  split
-  · exact .inl trivial
-  · rename_i q hq
-    obtain ⟨p, hn, h⟩ := Option.bind_eq_some_iff.1 hq
-    obtain ⟨p', hd, h'⟩ := Option.bind_eq_some_iff.1 hn
-    obtain rfl := Option.some.inj hd
-    obtain ⟨g', hn, h'⟩ := Option.bind_eq_some_iff.1 h'
-    obtain ⟨to, _, hn⟩ := Option.bind_eq_some_iff.1 hn
-    obtain ⟨paid, _, hn⟩ := Option.bind_eq_some_iff.1 hn
-    obtain rfl := Option.some.inj hn
-    obtain rfl := Option.some.inj h'
-    obtain ⟨g, hb, h⟩ := Option.bind_eq_some_iff.1 h
-    obtain ⟨_, _, hb⟩ := Option.bind_eq_some_iff.1 hb
-    obtain ⟨funds, _, hb⟩ := Option.bind_eq_some_iff.1 hb
-    obtain rfl := Option.some.inj hb
-    obtain rfl := Option.some.inj h
-    exact (Upd.afterT_applyV _ _ _ _).1 (hv { σ with
-      net := setBy to (o.apply ((lookupBy to σ.net).getD 0) paid.1) σ.net
-      selfBalance := funds } (hpre σ _ _ hp))
+  cases hb : PrimTy.uint.ofInt? (σ.selfBalance.1 + σ.tx.msgValue.1) with
+  | none =>
+    rw [show (booked x).applyV σ = none by
+      show ((PrimTy.uint.ofInt? (σ.selfBalance.1 + σ.tx.msgValue.1)).bind _).bind _ = _
+      rw [hb]; rfl]
+    exact .inl trivial
+  | some b =>
+    rw [show (booked x).applyV σ = (saved x).applyV (paid b) by
+      show ((PrimTy.uint.ofInt? (σ.selfBalance.1 + σ.tx.msgValue.1)).bind _).bind _ = _
+      rw [hb]; rfl]
+    exact (Upd.afterT_applyV _ _ _ _).1 (hv (paid b) (hpre σ _ b hp))
 
-/-- `(block.timestamp >= b && true) = false`, and `b` is a word. -/
-def early {C : Contract} {Γ : Ctx} (b : Tm C Γ (.val .uint)) : Fml C Γ :=
-  .and (.eq (.app2 (.binop .and rfl) (.app2 (.binop .ge rfl) (.app0 (.env .timestamp)) b)
-      (.app0 (.lit true))) (.app0 (.lit false)))
-    (.eq (.app2 (.binop .le rfl) b (.app0 (.lit (PrimTy.uint.ofLit
-      115792089237316195423570985008687907853269984665640564039457584007913129639935
-      (by decide))))) (.app0 (.lit true)))
+/-- `(block.timestamp >= b && true) = false`: what the body's test leaves. -/
+def untilTest {C : Contract} {Γ : Ctx} (b : Tm C Γ (.val .uint)) : Fml C Γ :=
+  .eq (.app2 (.binop .and rfl) (.app2 (.binop .ge rfl) (.app0 (.env .timestamp)) b)
+    (.app0 (.lit true))) (.app0 (.lit false))
 
-/-- `block.timestamp < b`. -/
-abbrev before {C : Contract} {Γ : Ctx} (b : Tm C Γ (.val .uint)) : Fml C Γ :=
-  .eq (.app2 (.binop .lt rfl) (.app0 (.env .timestamp)) b) (.app0 (.lit true))
-
-theorem before_of_early {C : Contract} {Γ : Ctx} {σ : State C Γ} {b : Tm C Γ (.val .uint)}
-    (h : holds σ (early b)) : holds σ (before b) := by
-  obtain ⟨h, h'⟩ := h
-  simp only [holds, Tm.denote, Op2.denote, Op0.denote] at *
+/-- It says `block.timestamp < b`. -/
+theorem lt_of_untilTest {C : Contract} {Γ : Ctx} {σ : State C Γ} {b : Tm C Γ (.val .uint)}
+    (h : holds σ (untilTest b)) :
+    holds σ (.eq (.app2 (.binop .lt rfl) (.app0 (.env .timestamp)) b) (.app0 (.lit true))) := by
+  simp only [holds, untilTest, Tm.denote, Op2.denote, Op0.denote, Option.bind_some] at h ⊢
   cases hb : Tm.denote σ b with
-  | none => rw [hb] at h'; cases h'
+  | none => rw [hb] at h; cases h
   | some v =>
     rw [hb] at h
-    refine congrArg some (decide_eq_true (Int.not_le.1 fun hv => ?_))
-    have e : binopT .ge rfl (σ.glob.envVal .timestamp) (some v) = some true :=
-      congrArg some (decide_eq_true hv)
-    rw [Option.bind_some, e] at h
-    cases h
+    by_cases hv : v.1 ≤ (σ.glob.envVal .timestamp).1
+    · rw [show binopT .ge rfl (σ.glob.envVal .timestamp) (some v) = some true from
+        congrArg some (decide_eq_true hv)] at h
+      cases h
+    · exact congrArg some (decide_eq_true (Int.not_le.1 hv))
 
 /-- An obligation with a stronger `ensures`. -/
 theorem of_post {C : Contract} {Γ Δ Γ' Γ₀ : Ctx} {pre : Fml C Γ} {U : Upd C Γ Δ}
@@ -171,10 +162,12 @@ theorem of_post {C : Contract} {Γ Δ Γ' Γ₀ : Ctx} {pre : Fml C Γ} {U : Upd
     ∀ σ, holds σ (.imp pre (.upd .box U (.modal .box P κ ψ))) :=
   fun σ hp => Upd.afterT_imp (hv σ hp) fun _ h' => Modality.afterRunTR_imp h' hφ
 
-/-- `bid`'s and `reveal`'s `ensures`, the deadline read off the program's test. -/
+/-- `bid`'s and `reveal`'s `ensures`, the deadline read off the body's test. -/
 theorem deadline {C : Contract} {Γ : Ctx} {a g : Fml C Γ} {b : Tm C Γ (.val .uint)} (σ : State C Γ)
-    (h : holds σ (.and (.and a (early b)) g)) : holds σ (.and (.and a (before b)) g) :=
-  ⟨⟨h.1.1, before_of_early h.1.2⟩, h.2⟩
+    (h : holds σ (.and (.and a (untilTest b)) g)) :
+    holds σ (.and (.and a (.eq (.app2 (.binop .lt rfl) (.app0 (.env .timestamp)) b)
+      (.app0 (.lit true)))) g) :=
+  ⟨⟨h.1.1, lt_of_untilTest h.1.2⟩, h.2⟩
 
 /-! ## The obligations: the port's clause and the machine's -/
 
@@ -183,7 +176,7 @@ theorem spec_constructor : ⊨ᶠ spec[Specified]{constructor} := by sol_prove
 
 /-- `bid`: 0 -> 0, before the first deadline. -/
 theorem spec_bid : ⊨ᶠ spec[Specified]{bid} := by
-  refine of_post deadline (of_unbooked (fun _ _ _ h => h) ?_)
+  refine of_post deadline (of_saved (fun _ _ _ h => h) ?_)
   show Fml.Valid _
   sol_prove
 
