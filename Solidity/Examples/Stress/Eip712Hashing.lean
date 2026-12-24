@@ -3,64 +3,158 @@ import Solidity.Calculus.ProvesDerive
 import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Closers
 import Solidity.Tools.Run
-import Solidity.Examples.Stress.Eip712Hashing.ByteRun
+import Solidity.Examples.Stress.Eip712Hashing.Encoding
 
-/-! # Stress test: EIP-712 hashing (work in progress) -/
+/-!
+# Stress test: an EIP-712 contract
+
+`Eip712Hashing/Eip712Hashing.sol` enters as solc's own AST (`solc_import`): solc vouches for
+the source, and a refusal costs one function instead of the file. The contract is unchanged.
+
+* `refused`: ten of the nineteen functions elaborate; the guards name the other nine and why.
+* `transferOwnership_*`, `setPaused_*`, `cancel_*`: what the storage functions change, keep and
+  refuse. `cancel`'s own `spec!` stays open (`cancel_spec_open`).
+* `isHash`: the hash of every field shape against `Value.enc`, on concrete values only, one of
+  them the example the EIP publishes.
+* `item_inj`, `order_inj`: distinct members have distinct pre-images, up to a named collision.
+
+`recover` has no theorem here: `sol_symex` does not finish on its 128-byte buffer in a minute.
+`Eip712Hashing/Refusals.lean` holds the refusals that need no import.
+-/
 
 solc_import "Eip712Hashing/Eip712Hashing.ast.json" hash 0xb175a0ac8481a883
   as Solidity.Examples.Stress.Eip712Hashing.Eip712Hashing testing
 
 namespace Solidity.Examples.Stress.Eip712Hashing
 
+open scoped Scoped
+
+/-! ### What the frontend takes -/
+
+/-- The rows of the import report with status `s` whose reason mentions `why`. -/
+def refused (s : Frontend.ImportStatus) (why : String) : List String :=
+  (Eip712Hashing.report.filter fun r => reprStr r.status == reprStr s && (r.reason.splitOn why).length > 1).map (·.name)
+
+#guard (Eip712Hashing.report.filter fun r => reprStr r.status == reprStr Frontend.ImportStatus.elaborated).map (·.name) =
+  ["transferOwnership", "setPaused", "hashPerson", "hashMail", "hashItem", "hashItems", "hashWords", "hashOrder",
+    "recover", "cancel"]
+#guard refused .excluded "blockField.chainid" =
+  ["constructor", "setDomain", "domainSeparator", "hashTypedData", "verifyMail", "authorize", "_setDomain",
+    "_buildSeparator"]
+#guard refused .unsupported "inside an expression in `unchecked`" = ["useNonce"]
+
+/-! ### Storage functions -/
+
+local instance : InContract := ⟨Eip712Hashing⟩
+
+theorem transferOwnership_spec : ⊢ spec!{ transferOwnership } := by sol_prove
+theorem setPaused_spec : ⊢ spec!{ setPaused } := by sol_prove
+
+theorem transferOwnership_stranger :
+    ⊨ᶠ dl!{ ¬ (msg.sender == owner) → [ transferOwnership(a); ] false where address a } := by sol_symex; sol_decide
+theorem transferOwnership_zero : ⊨ᶠ dl!{ [ transferOwnership(address(0)); ] false } := by sol_symex; sol_decide
+theorem transferOwnership_returns :
+    ⊨ᶠ dl!{ msg.sender == owner → ¬ (a == 0) → ⟨ transferOwnership(a); ⟩ owner == a where address a } := by
+  sol_symex; sol_decide
+theorem setPaused_stranger : ⊨ᶠ dl!{ ¬ (msg.sender == owner) → [ setPaused(true); ] false } := by
+  sol_symex; sol_decide
+
+theorem cancel_returns :
+    ⊨ᶠ dl!{ spent[msg.sender][h] == false → ⟨ cancel(h); ⟩ spent[msg.sender][h] == true } := by sol_symex; sol_decide
+theorem cancel_twice : ⊨ᶠ dl!{ spent[msg.sender][h] == true → [ cancel(h); ] false } := by sol_symex; sol_decide
+/-- Every other order id, of any maker, keeps its flag; so does this id of every other maker. -/
+theorem cancel_keeps_ids : ⊨ᶠ dl!{ ¬ (i == h) → (spent[k][i] == true → [ cancel(h); ] spent[k][i] == true) ∧
+    (spent[k][i] == false → [ cancel(h); ] spent[k][i] == false) } := by sol_symex <;> sol_decide
+theorem cancel_keeps_makers :
+    ⊨ᶠ dl!{ ¬ (k == msg.sender) → (spent[k][i] == true → [ cancel(h); ] spent[k][i] == true) ∧
+      (spent[k][i] == false → [ cancel(h); ] spent[k][i] == false) } := by sol_symex <;> sol_decide
+theorem cancel_keeps_nonces : ⊨ᶠ dl!{ owner == o → nonces[k] == n → [ cancel(h); ] (owner == o ∧ nonces[k] == n)
+    where address o } := by sol_symex; sol_decide
+/-- The two-key frame of `spent` in `cancel`'s `assignable`; `cancel_keeps_ids` and
+`cancel_keeps_makers` are what holds instead. -/
+theorem cancel_spec_open : True := by
+  fail_if_success have : ⊢ spec!{ cancel } := by sol_prove
+  trivial
+
+/-! ### The struct hashes -/
+
 /-- An ASCII string's bytes. -/
 def ascii (s : String) : List UInt8 := s.toList.map fun c => c.toNat.toUInt8
 
-def itemType : List UInt8 := ascii "Item(address token,uint256 amount)"
+def num (n : Nat) : Value := .word (uintOfNat n)
+def itemValue (p : Nat × Nat) : Value := .struct (ascii "Item(address token,uint256 amount)") [num p.1, num p.2]
+def personValue (name : String) (wallet : Nat) : Value :=
+  .struct (ascii "Person(string name,address wallet)") [.bytes (ascii name), num wallet]
+def mailValue (sender receiver : Value) (contents : String) : Value :=
+  .struct (ascii "Mail(Person from,Person to,string contents)Person(string name,address wallet)")
+    [sender, receiver, .bytes (ascii contents)]
+/-- The members of an `Order`, a `bool` as `0` or `1`. -/
+def orderValue (maker : Nat) (deposit : Nat × Nat) (wanted : List (Nat × Nat)) (fees : List Nat)
+    (expiry fill salt : Nat) : Value :=
+  .struct (ascii ("Order(address maker,Item deposit,Item[] wanted,uint256[] fees,uint64 expiry,bool partialFill," ++
+    "bytes32 salt)Item(address token,uint256 amount)"))
+    [num maker, itemValue deposit, .array (wanted.map itemValue), .array (fees.map num), num expiry, num fill, num salt]
 
-/-- `hashStruct`: the type hash, then the members. -/
-def structHash (type : List UInt8) (members : List Value) : Word :=
-  hashBytes (word32 (hashBytes type) ++ encs members)
+/-- Running `ss` from a fresh state leaves in `h` the 32 bytes `v` encodes to. -/
+def isHash [FreshNames] (ss : List RawStmt) (v : Value) : Bool :=
+  match elabProgS Eip712Hashing ss with
+  | .ok ⟨_, P⟩ => match Prog.localAfterT (Tools.freshState Eip712Hashing) P "h" with
+    | .ok (some (.uint w)) => word32 w == v.enc
+    | _ => false
+  | .error _ => false
 
-theorem hashItem_run (σ : State Eip712Hashing []) (token amount : Word) :
-    Ends ((σ.push (t := .val .uint) token).push (t := .val .uint) amount) Eip712Hashing.hashItem fun s =>
-      s.storage = σ.storage ∧ returned 2 s = some (structHash itemType [.word (addr token), .word amount]) := by
-  unfold Eip712Hashing.hashItem
-  refine .start ?_
-  refine Ends.literal (xs := [(.there .here, amount), (.there (.there .here), token)]) ?_
-    [73, 116, 101, 109, 40, 97, 100, 100, 114, 101, 115, 115, 32, 116, 111, 107, 101, 110, 44, 117, 105, 110,
-      116, 50, 53, 54, 32, 97, 109, 111, 117, 110, 116, 41] (by decide) fun _ h => ?_
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro p (rfl | rfl) <;> rfl
-  refine h.hash fun _ h => ?_
-  rw [hashWords_bytes] at h
-  generalize hT : hashBytes _ = T at h
-  refine h.copy 0 rfl fun _ h => ?_
-  refine h.copy 3 rfl fun _ h => ?_
-  refine h.copy 3 rfl fun _ h => ?_
-  refine h.lit fun _ h => ?_
-  refine h.alloc 0 96 rfl (by decide) rfl fun _ h => ?_
-  refine h.lit fun _ h => ?_
-  refine Live.word 4 32 0 9 (hw := by decide) (hp := by decide) [] (List.replicate 64 (PrimTy.dflt .uint))
-    rfl h rfl fun σw h => ?_
-  dsimp only [pushN, up, shiftN, shift, List.map] at σw h
-  refine Live.word 3 20 44 41 (hw := by decide) (hp := by decide) (be T 32 ++ List.replicate 12 (PrimTy.dflt .uint))
-    (List.replicate 32 (PrimTy.dflt .uint)) rfl h rfl fun σw h => ?_
-  dsimp only [pushN, up, shiftN, shift, List.map] at σw h
-  refine Live.word 2 32 64 61 (hw := by decide) (hp := by decide)
-    (be T 32 ++ (List.replicate 12 (PrimTy.dflt .uint) ++ be token 20)) [] rfl h rfl fun σw h => ?_
-  dsimp only [pushN, up, shiftN, shift, List.map] at σw h
-  refine h.hash fun _ h => ?_
-  refine h.assign 0 rfl fun _ hs hr => .nil ⟨hs, ?_⟩
-  refine (show _ = some _ from congrArg some hr).trans (congrArg some ?_)
-  have ht : T = hashBytes itemType := hT.symm.trans (congrArg hashBytes (by decide))
-  rw [structHash, ← ht, ← hashWords_bytes]
-  simp only [List.map_append, encs, Value.enc, word32_addr, List.append_nil, List.append_assoc]
-  rw [word32_be, word32_be]
+#guard isHash (sol_raw!{ bytes32 h = hashItem(5, 6); }) (itemValue (5, 6))
+#guard !isHash (sol_raw!{ bytes32 h = hashItem(5, 6); }) (itemValue (6, 5))
+#guard isHash (sol_raw!{ bytes32 h = hashPerson(Person("Cow", 7)); }) (personValue "Cow" 7)
+#guard isHash (sol_raw!{ uint256[] memory a = new uint256[](2); a[0] = 6; a[1] = 7;
+  bytes32 h = hashWords(a); }) (.array [num 6, num 7])
+#guard isHash (sol_raw!{ Item[] memory a = new Item[](2); a[0] = Item(1, 2); a[1] = Item(3, 4);
+  bytes32 h = hashItems(a); }) (.array [itemValue (1, 2), itemValue (3, 4)])
+#guard isHash (sol_raw!{
+  bytes32 h = hashMail(Mail(Person("Cow", 0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826),
+    Person("Bob", 0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB), "Hello, Bob!")); })
+  (mailValue (personValue "Cow" 0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826)
+    (personValue "Bob" 0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB) "Hello, Bob!")
+#guard isHash (sol_raw!{ Item[] memory a = new Item[](2); a[0] = Item(1, 2); a[1] = Item(3, 4);
+  uint256[] memory f = new uint256[](2); f[0] = 6; f[1] = 7;
+  bytes32 h = hashOrder(Order(9, Item(5, 6), a, f, 8, true, 10)); })
+  (orderValue 9 (5, 6) [(1, 2), (3, 4)] [6, 7] 8 1 10)
+-- The mail hash the EIP publishes for its example.
+#guard (mailValue (personValue "Cow" 0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826)
+    (personValue "Bob" 0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB) "Hello, Bob!").enc =
+  word32 (uintOfNat 0xc52c0ee5d84264471806290a3f2c4cecfc5490626bf912d01f240d7a274b371e)
 
-theorem recover_high (σ : State Eip712Hashing []) (digest v r s : Word)
-    (hs : 57896044618658097711785492504343953926418782139537452191302581570759080747168 < s.1) :
-    Ends ((((σ.push (t := .val .uint) digest).push (t := .val .uint) v).push (t := .val .uint) r).push (t := .val .uint) s)
-      Eip712Hashing.recover fun o => o.storage = σ.storage ∧ returned 4 o = some (PrimTy.dflt .uint) := by
-  unfold Eip712Hashing.recover
-  exact .start (.cons _ rfl (.cons _ rfl (.cons _ (run_highS _ _ _ _ _ hs) (.nil ⟨rfl, rfl⟩))))
+/-! ### Distinct members, distinct pre-images -/
+
+/-- `Item`'s members, all atomic: no collision to exclude. -/
+theorem item_inj {t a t' a' : Word} (h : encs [.word t, .word a] = encs [.word t', .word a']) : t = t' ∧ a = a' := by
+  rcases encs_inj _ _ (by simp only [Sames, Value.Same, and_self]) h with e | ⟨p, hp, _⟩
+  · simpa using e
+  · simp [hasheds, Value.hashed] at hp
+
+theorem sames_map {α : Type} (f : α → Value) (hf : ∀ x y, (f x).Same (f y)) :
+    ∀ xs ys : List α, Sames (xs.map f) (ys.map f)
+  | [], _ => by simp only [List.map_nil, Sames]
+  | _ :: _, [] => by simp only [List.map_nil, List.map_cons, Sames]
+  | x :: xs, y :: ys => by simp only [List.map_cons, Sames]; exact ⟨hf x y, sames_map f hf xs ys⟩
+
+/-- Two orders with one hash are equal member by member, or two different strings hashed on
+the way, one for each order, collide. -/
+theorem order_inj (m m' : Nat) (d d' : Nat × Nat) (ws ws' : List (Nat × Nat)) (fs fs' : List Nat)
+    (e e' p p' s s' : Nat) (h : (orderValue m d ws fs e p s).enc = (orderValue m' d' ws' fs' e' p' s').enc) :
+    orderValue m d ws fs e p s = orderValue m' d' ws' fs' e' p' s' ∨
+      Collides (orderValue m d ws fs e p s).hashed (orderValue m' d' ws' fs' e' p' s').hashed := by
+  have hi : ∀ x y, (itemValue x).Same (itemValue y) := fun x y => by
+    simp only [itemValue, num, Value.Same, Sames, and_self, List.length_cons]
+  have hn : ∀ x y, (num x).Same (num y) := fun x y => by simp only [num, Value.Same]
+  refine Value.enc_inj _ _ ?_ h
+  simp only [orderValue, Value.Same, Sames, List.length_cons, hn, hi, sames_map _ hi, sames_map _ hn, and_self]
+
+/-- info: 'Solidity.Examples.Stress.Eip712Hashing.order_inj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms order_inj
+/-- info: 'Solidity.Examples.Stress.Eip712Hashing.cancel_keeps_ids' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms cancel_keeps_ids
+/-- info: 'Solidity.Examples.Stress.Eip712Hashing.transferOwnership_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms transferOwnership_spec
+
 end Solidity.Examples.Stress.Eip712Hashing

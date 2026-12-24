@@ -373,6 +373,7 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.Eip712Hashing
+import Solidity.Examples.Stress.Eip712Hashing.Refusals
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped

@@ -77,7 +77,8 @@ def hasheds : List Value → List (List UInt8)
 end
 
 mutual
-/-- Two values of one type: arrays may differ in length, structs may not. -/
+/-- Two values of one type, as far as encoding needs it: structs have one type and as many
+members, arrays may differ in length. -/
 def Value.Same : Value → Value → Prop
   | .word _, .word _ => True
   | .bytes _, .bytes _ => True
@@ -140,4 +141,7 @@ theorem encs_inj (vs ws : List Value) (s : Sames vs ws) (h : encs vs = encs ws) 
     · exact (encs_inj vs ws s.2 h₂).imp (congrArg _) (·.mono (List.subset_append_right ..) (List.subset_append_right ..))
     · exact .inr (c.mono (List.subset_append_left ..) (List.subset_append_left ..))
 end
+/-- info: 'Solidity.Examples.Stress.Eip712Hashing.Value.enc_inj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Value.enc_inj
+
 end Solidity.Examples.Stress.Eip712Hashing
