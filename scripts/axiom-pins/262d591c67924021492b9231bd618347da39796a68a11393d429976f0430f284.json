@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/Stress/Base64Lib/Reference.lean:Solidity.Examples.Stress.Base64Lib.Reference.dec_enc": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}

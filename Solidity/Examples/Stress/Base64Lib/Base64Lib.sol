@@ -131,7 +131,9 @@ contract Base64Lib {
         revert BadCharacter(bytes1(c));
     }
 
-    /// @notice The bytes whose padded Base64 text is `text`.
+    /// @notice The bytes that the padded Base64 `text` stands for. Reverts on a length
+    /// that 4 does not divide, a character outside the alphabet and a misplaced `=`.
+    /// Unused low bits of the last character are ignored: "Zh==" decodes as "Zg==".
     function decode(string memory text) public pure returns (bytes memory) {
         bytes memory src = bytes(text);
         uint256 m = src.length;

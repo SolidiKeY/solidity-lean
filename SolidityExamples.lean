@@ -1056,7 +1056,7 @@ import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.Base64Lib
 import Solidity.Examples.Stress.Base64Lib.Codec
 import Solidity.Examples.Stress.Base64Lib.Import
-import Solidity.Examples.Stress.Base64Lib.Reference
+import Solidity.Examples.Stress.Base64Lib.Publish
 import Solidity.Examples.Stress.Base64Lib.Specs
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting

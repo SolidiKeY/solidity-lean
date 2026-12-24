@@ -247,7 +247,7 @@ Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter 
 Solidity.Examples.SpecCollections: Definedness Eval Notation Print Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed Meaning Printed Rewriting TotalUpdates UseLemma
 Solidity.Examples.Stress: Base64Lib
-Solidity.Examples.Stress.Base64Lib: Codec Import Reference Specs
+Solidity.Examples.Stress.Base64Lib: Codec Import Publish Specs
 Solidity.Examples.SumInvariants: Accounting Burnable Capped ERC721Ownership FeeOnTransfer Operations PaymentSplitter RefundEscrow Tokens Vault WrappedEther
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2

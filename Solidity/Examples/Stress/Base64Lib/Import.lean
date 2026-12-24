@@ -15,7 +15,7 @@ All ten rows (the constructor and nine functions) elaborate. The
 compiler-made getters of the five `public` variables have no row.
 -/
 
-solc_import "Base64Lib.ast.json" hash 0x282220763e4c7308
+solc_import "Base64Lib.ast.json" hash 0x7d29ce59cb07196c
   as Solidity.Examples.Stress.Base64Lib.Base64Lib testing
 
 namespace Solidity.Examples.Stress.Base64Lib
