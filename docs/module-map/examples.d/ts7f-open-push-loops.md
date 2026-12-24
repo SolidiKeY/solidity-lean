@@ -1,1 +1,1 @@
-| `Examples/TotalSpecs/OpenPushLoops.lean` | One lemma for every loop that pushes once per turn, by induction on the turns, and the 43 pushes of `pushNoArgs2dLoop` through a storage pointer. |
+| `Examples/TotalSpecs/OpenPushLoops.lean` | One lemma for every loop that pushes once per turn, by induction on the turns: `multiArrayFillByPushLoops`'s box is valid, `pushNoArgs2dLoop`'s is refuted from a dirty array tail and valid from clean ones, with the exact condition for its return and a control one push short. |

@@ -1,10 +1,45 @@
 {
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.fillBody_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.fillLoops_clean": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.multiArrayFillByPushLoops_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.oneFewerBody_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.pointerBody_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.pointerPushes_run": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.pushLoop_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.pushNoArgs2dLoop_not_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.pushNoArgs2dLoop_valid_clean": [
   "Classical.choice",
   "Quot.sound",
   "propext"
