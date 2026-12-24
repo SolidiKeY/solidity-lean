@@ -4,9 +4,10 @@ import Solidity.Examples.SumInvariants.RefundEscrow
 /-!
 # Escrow: the contract's Ether covers all recorded deposits
 
-`Solvent`: `sum(deposits)` is at most the contract's own balance, in every state (this escrow has
-no phases, unlike `RefundEscrow`). It is an inequality because Ether can arrive without a
-deposit: a `selfdestruct` or a block reward pays a contract without running its code. The port
+`Solvent`: `sum(deposits)` is at most the contract's own balance, whatever the rest of the state
+(no phase guards it, unlike in `RefundEscrow`). It is an inequality because Ether can arrive
+without a deposit: a `selfdestruct` or a block reward pays a contract without running its code.
+A withdrawal to the contract itself also leaves a surplus (`Paid.balance`). The port
 `Benchmark/Defi/Escrow.lean` is unchanged, the sum is `MapSlot.sum`, and the lemmas about any
 contract are those of `SumInvariants/RefundEscrow.lean`. The theorems are about one call each;
 no reachability over sequences of calls is defined here.
@@ -103,6 +104,14 @@ theorem constructor_establishes {tx : TTx} {e o} (run : Prog.run
       ((State.deploy Escrow tx).withEnv e) sumCall[Escrow]{ «constructor» } = .ok o) :
     WorldSolvent (World.ofState o.st) :=
   WorldSolvent.ofState.2 (constructor_keeps _ _ (initial_solvent rfl) run)
+/-- What keeps `Solvent` keeps it from world to world: a credit only adds Ether. -/
+theorem keeps_world {Δ : Ctx} {P : Prog Escrow Γ Δ} (h : KeepsState Solvent P)
+    {s t : World Escrow} {tx : TTx} (hs : WorldSolvent s) (run : Transacts s tx P t) :
+    WorldSolvent t := by
+  obtain ⟨σ, e, o, he, hr, rfl⟩ := run; obtain ⟨b, h₃, rfl⟩ := World.enter_ok he
+  refine WorldSolvent.ofState.2 (h _ _ ?_ hr)
+  show deposits.sum (Storage.resetTransient s.storage) ≤ b.val
+  rw [storage_enter]; have := PrimTy.uint_nonneg tx.msgValue; unfold WorldSolvent at hs; omega
 /-- **The exact premise of `deposit`**: when the body starts, the balance covers the recorded
 deposits and `msg.value`. -/
 theorem deposit_solvent_iff {σ : State Escrow _} {o}
@@ -130,6 +139,9 @@ theorem withdraw_paid {σ : State Escrow _} {o} (run : Prog.run σ withdrawal = 
 /-- **Every successful `withdraw` keeps the invariant.** -/
 theorem withdraw_keeps : KeepsState Solvent withdrawal :=
   fun _ _ h run => (withdraw_paid run).solvent h
+/-- The same from the world before the transaction to the world after it. -/
+theorem withdraw_keeps_world {s t : World Escrow} {tx : TTx} (hs : WorldSolvent s)
+    (run : Transacts s tx withdrawal t) : WorldSolvent t := keeps_world withdraw_keeps hs run
 
 /-! ## Withdrawals are covered -/
 /-- **The balance covers every single deposit.** -/
@@ -215,10 +227,9 @@ theorem withdraw_unpaid : let σ := withdrawing ⟨3, rfl⟩
     ¬ Solvent σ ∧ Prog.run σ withdrawal = .error .revert := by
   refine ⟨book_reads.1.symm, book_reads.2, rfl, rfl, fun h => ?_, ?_⟩
   · exact absurd (book_reads.2 ▸ balance_covers h _ : (5 : Int) ≤ 3) (by decide)
-  · unfold Prog.run; rw [Prog.runR_eq]; refine (withdraw_ends _).iff.2 fun h => ?_
-    have := (withdraw_ends _).iff.1.1 h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at this
-    exact absurd (book_reads.2 ▸ this.2.1 : (5 : Int) ≤ 3) (by decide)
+  · unfold Prog.run; rw [Prog.runR_eq]; refine (withdraw_ends _).iff.2 fun ⟨o, hr⟩ => ?_
+    have run : Prog.run _ withdrawal = .ok o := by unfold Prog.run; rw [Prog.runR_eq]; exact hr
+    exact absurd (book_reads.2 ▸ (withdraw_paid run).funded : (5 : Int) ≤ 3) (by decide)
 /-- With `5` held, the invariant holds and the same withdrawal commits. -/
 theorem withdraw_commits : Solvent (withdrawing ⟨5, rfl⟩) ∧
     ∃ o, Prog.run (withdrawing ⟨5, rfl⟩) withdrawal = .ok o :=
@@ -244,7 +255,8 @@ def selfCall : State Escrow [.old, .val .uint] :=
 theorem pinned : True := by
   have := @initial_solvent; have := @constructor_keeps; have := @constructor_establishes
   have := @deposit_solvent_iff; have := @deposit_keeps; have := @withdraw_paid
-  have := @withdraw_keeps; have := @balance_covers; have := @withdraw_succeeds_iff
+  have := @withdraw_keeps; have := @withdraw_keeps_world
+  have := @balance_covers; have := @withdraw_succeeds_iff
   have := @withdraw_keeps_callback; have := withdraw_unpaid; have := withdraw_commits
   have := selfCall_breaks; trivial
 /-- info: 'Solidity.Examples.SumInvariants.Escrow.pinned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
