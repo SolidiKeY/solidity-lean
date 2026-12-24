@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.all_admits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.assertAt_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.blockNode_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.builtinNode_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.emitNode_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.pairDecl_skips_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.revertErrorNode_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.tickLoop_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.tickLoop_frag": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.tickLoop_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.tupleInit_call_unit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ProgressFragment.lean:Solidity.Examples.MutationKills.ProgressFragment.tupleInit_lit_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

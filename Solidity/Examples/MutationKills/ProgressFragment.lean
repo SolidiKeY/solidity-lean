@@ -3,9 +3,10 @@ import Solidity.Theory.Progress.Controls
 /-!
 # Mutation kills: the progress fragment
 
-Each theorem is about a definition of `Theory/Progress/` that one small change breaks,
-where the seven modules of `Theory/Progress/` still checked.  The docstrings name the
-change.  Every such change makes a fragment smaller or alters an example program.
+A theorem whose docstring names a mutant is false under that small change of a definition
+of `Theory/Progress/`, where the seven modules there still checked.  Every such change
+makes a fragment smaller or alters an example program.  `tickLoop_ends` and `tickLoop_run`
+kill no mutant: they show what the program admitted by `tickLoop_frag` does.
 -/
 
 namespace Solidity.Examples.MutationKills.ProgressFragment
@@ -62,7 +63,7 @@ theorem tickLoop_frag : SFrag (leafExt fun _ => False) (fun _ => False) tickLoop
         (.stmt _ _ (.ext _ [] (.inr (.inl ((revertErrorNode_iff _ _ _).2 ⟨rfl, trivial⟩)))
           (fun _ h => nomatch h)) .nil)))))
 
-/-- So the loop is never stuck, at any fuel and from any state. -/
+/-- So in the world `G0 p` and frame `F0` the loop is never stuck, at any fuel and state. -/
 theorem tickLoop_ends (p : Roadmap.Pipeline) (n : Nat) (x : Locals E0.layout [] × St E0) :
     Ends ((execS (G0 p) F0 n 0 none tickLoop .nil).run x).1 :=
   stmt_progress (c := F0.contract) (callsOKX_none _ _ _) (leafExt_sound_callFree _ _) F0 rfl n 0
@@ -71,7 +72,8 @@ theorem tickLoop_ends (p : Roadmap.Pipeline) (n : Nat) (x : Locals E0.layout [] 
       RConvArgs.OpsOK, and_self])
     ⟨[], [], rfl, rfl⟩ x
 
-/-- Its run reaches the declared error: it reverts with the selector of `Stop()`. -/
+/-- With fuel 12 its run from `s0` reaches the declared error: it reverts with the selector
+`G0` gives `Stop()`. -/
 theorem tickLoop_run :
     ((execS (G0 .legacy) F0 12 0 none tickLoop .nil).run (.nil, s0)).1 =
       .error (.revert ((G0 .legacy).selector (sigOf E0.layout "Stop" []))) := by
@@ -85,7 +87,8 @@ theorem tupleInit_lit_iff {σs : List STy} (es : RArgs E Γ σs) :
     | checked _ hf => exact hf.elim
     | lit _ hs => exact hs, .lit es⟩
 
-/-- An admitted call that returns nothing is an admitted initializer.
+/-- A call that returns nothing is an admitted initializer when its function is admitted and
+its arguments are in the fragment with their operators defined (`OpsOK`).
 Mutant: `TupleInit.checked` only for a nonempty tuple. -/
 theorem tupleInit_call_unit {ps : List STy} (d : Decl) (h : d.fnSig E = some (ps, []))
     (args : RConvArgs E Γ ps) (hd : A d) (hf : RConvArgs.ValFragC A args) (ho : args.OpsOK) :
@@ -105,7 +108,7 @@ Mutant: only statements without nested blocks. -/
 theorem all_admits {Γ' : RCtx} (s : RStmt E R M k Γ Γ') (bs : List (Blk E R M)) :
     (Controls.StmtExt.all E).P s bs := trivial
 
-/-- `assertAt` asserts its argument: it returns on `true` and panics on `false`.
+/-- `assertAt [] b` asserts `b`: its run from `s0` returns on `true` and panics on `false`.
 Mutant: it asserts `false` whatever the argument. -/
 theorem assertAt_run (b : Bool) :
     ((execS (G0 .legacy) F0 6 0 none (assertAt [] b) .nil).run (.nil, s0)).1 =
