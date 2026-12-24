@@ -152,7 +152,7 @@ private theorem gapValid : Fml.Valid gapArrayBlock := by
   apply reduction0.flat.encoding.arithmetic.valid_iff.mpr
   intro x
   apply (Linear.AFml.holds_norm x _).mp
-  with_unfolding_all change normalized0.holds x
+  rw [show reduction0.flat.encoding.arithmetic.guarded.norm = normalized0 by decide +kernel]
   simp only [normalized0, Linear.AFml.holds, Linear.Lin.eval, Linear.shift]
   omega
 
@@ -161,7 +161,7 @@ private theorem lengthValid : Fml.Valid arrayLenBlock := by
   apply reduction2.flat.encoding.arithmetic.valid_iff.mpr
   intro x
   apply (Linear.AFml.holds_norm x _).mp
-  with_unfolding_all change normalized2.holds x
+  rw [show reduction2.flat.encoding.arithmetic.guarded.norm = normalized2 by decide +kernel]
   simp only [normalized2, Linear.AFml.holds]
 
 private def counter : Nat → Nat := fun i =>
@@ -169,7 +169,7 @@ private def counter : Nat → Nat := fun i =>
 
 private theorem badInvalid : ¬ Fml.Valid arrayBlockBad := by
   have hc : ¬ reduction1.flat.encoding.arithmetic.guarded.norm.holds counter := by
-    with_unfolding_all change ¬ normalized1.holds counter
+    rw [show reduction1.flat.encoding.arithmetic.guarded.norm = normalized1 by decide +kernel]
     simp only [normalized1, counter, Linear.AFml.holds, Linear.Lin.eval, Linear.shift]
     decide +kernel
   intro hv

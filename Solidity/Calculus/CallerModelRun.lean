@@ -31,53 +31,55 @@ section Mono
 
 variable {M M' : CallerModel C} {J : StateInv C}
 
-mutual
-
 /-- **A run under `M` is a run under any `M'` allowing more.** -/
 theorem ExecSM.mono (hA : ∀ {Γ : Ctx} (σ : State C Γ) st nt sb, M.Allows J σ st nt sb → M'.Allows J σ st nt sb) : {Γ Γ' : Ctx} → {σ : State C Γ} → {s : Stmt C Γ Γ'} →
-    {o : COut C σ.H Γ'} → ExecSM M J σ s o → ExecSM M' J σ s o
-  | _, _, _, _, _, .det a0 => .det a0
-  | _, _, _, _, _, .transferHalt a0 a1 => .transferHalt a0 a1
-  | _, _, _, _, _, .transferViolated a0 a1 a2 => .transferViolated a0 a1 a2
-  | _, _, _, _, _, .transferResume a0 a1 a2 a3 a4 => .transferResume a0 a1 a2 a3 (hA _ _ _ _ a4)
-  | _, _, _, _, _, .sendHalt a0 a1 => .sendHalt a0 a1
-  | _, _, _, _, _, .sendFailed a0 a1 => .sendFailed a0 a1
-  | _, _, _, _, _, .sendRefused a0 a1 => .sendRefused a0 a1
-  | _, _, _, _, _, .sendViolated a0 a1 a2 => .sendViolated a0 a1 a2
-  | _, _, _, _, _, .sendResume a0 a1 a2 a3 a4 => .sendResume a0 a1 a2 a3 (hA _ _ _ _ a4)
-  | _, _, _, _, _, .iteHalt a0 => .iteHalt a0
-  | _, _, _, _, _, .iteThen a0 a1 => .iteThen a0 (ExecPM.mono hA a1)
-  | _, _, _, _, _, .iteElse a0 a1 => .iteElse a0 (ExecPM.mono hA a1)
-  | _, _, _, _, _, .callArgs a0 => .callArgs a0
-  | _, _, _, _, _, .callBody a0 a1 => .callBody a0 (ExecPM.mono hA a1)
-  | _, _, _, _, _, .callRec a0 => .callRec (ExecSM.mono hA a0)
-  | _, _, _, _, _, .callReceiver a0 => .callReceiver (ExecSM.mono hA a0)
-  | _, _, _, _, _, .callReceiverPush a0 a1 a2 => .callReceiverPush (ExecSM.mono hA a0) a1 (ExecPM.mono hA a2)
-  | _, _, _, _, _, .callReceiverPushUnset a0 a1 => .callReceiverPushUnset (ExecSM.mono hA a0) a1
-  | _, _, _, _, _, .callReceiverPushHalt a0 => .callReceiverPushHalt (ExecSM.mono hA a0)
-  | _, _, _, _, _, .callReceiverPushViolated a0 => .callReceiverPushViolated (ExecSM.mono hA a0)
-  | _, _, _, _, _, .tryRevert => .tryRevert
-  | _, _, _, _, _, .tryDecode a0 => .tryDecode a0
-  | _, _, _, _, _, .tryViolated a0 => .tryViolated a0
-  | _, _, _, _, _, .tryOk a0 a1 a2 a3 a4 a5 => .tryOk a0 a1 (hA _ _ _ _ a2) a3 (ExecPM.mono hA a4) a5
-  | _, _, _, _, _, .tryError a0 a1 => .tryError a0 (ExecPM.mono hA a1)
-  | _, _, _, _, _, .tryPanic a0 a1 => .tryPanic a0 (ExecPM.mono hA a1)
-  | _, _, _, _, _, .tryOther a0 a1 => .tryOther a0 (ExecPM.mono hA a1)
-  | _, _, _, _, _, .trySelfOk a0 a1 a2 a3 => .trySelfOk a0 a1 (ExecSM.mono hA a2) (ExecPM.mono hA a3)
-  | _, _, _, _, _, .trySelfHalt a0 a1 a2 a3 a4 a5 => .trySelfHalt a0 a1 (ExecSM.mono hA a2) a3 a4 a5
-  | _, _, _, _, _, .trySelfError a0 a1 a2 a3 => .trySelfError a0 a1 (ExecSM.mono hA a2) (ExecPM.mono hA a3)
-  | _, _, _, _, _, .trySelfOther a0 a1 a2 a3 a4 => .trySelfOther a0 a1 (ExecSM.mono hA a2) a3 (ExecPM.mono hA a4)
-  | _, _, _, _, _, .trySelfPanic a0 a1 a2 a3 a4 => .trySelfPanic a0 a1 (ExecSM.mono hA a2) a3 (ExecPM.mono hA a4)
-  | _, _, _, _, _, .trySelfViolated a0 a1 a2 => .trySelfViolated a0 a1 (ExecSM.mono hA a2)
-  | _, _, _, _, _, .loopHalt a0 a1 => .loopHalt a0 a1
-  | _, _, _, _, _, .loopExit a0 a1 => .loopExit a0 a1
-  | _, _, _, _, _, .loopIter a0 a1 a2 a3 => .loopIter a0 a1 (ExecPM.mono hA a2) (ExecSM.mono hA a3)
-  | _, _, _, _, _, .loopStop a0 a1 a2 a3 => .loopStop a0 a1 (ExecPM.mono hA a2) a3
-  | _, _, _, _, _, .loopDiverge a0 => .loopDiverge a0
-  | _, _, _, _, _, .block a0 a1 => .block a0 (ExecPM.mono hA a1)
-  | _, _, _, _, _, .catchDataHalt a0 a1 => .catchDataHalt a0 a1
-  | _, _, _, _, _, .catchDataBody a0 a1 a2 => .catchDataBody a0 a1 (ExecPM.mono hA a2)
-  termination_by structural _ _ _ _ _ h => h
+    {o : COut C σ.H Γ'} → ExecSM M J σ s o → ExecSM M' J σ s o :=
+  fun h => ExecSM.rec (motive_1 := fun σ s o _ => ExecSM M' J σ s o) (motive_2 := fun σ P o _ => ExecPM M' J σ P o)
+    (fun a0 => .det a0)
+    (fun a0 a1 => .transferHalt a0 a1)
+    (fun a0 a1 a2 => .transferViolated a0 a1 a2)
+    (fun a0 a1 a2 a3 a4 => .transferResume a0 a1 a2 a3 (hA _ _ _ _ a4))
+    (fun a0 a1 => .sendHalt a0 a1)
+    (fun a0 a1 => .sendFailed a0 a1)
+    (fun a0 a1 => .sendRefused a0 a1)
+    (fun a0 a1 a2 => .sendViolated a0 a1 a2)
+    (fun a0 a1 a2 a3 a4 => .sendResume a0 a1 a2 a3 (hA _ _ _ _ a4))
+    (fun a0 => .iteHalt a0)
+    (fun a0 _ ih1 => .iteThen a0 ih1)
+    (fun a0 _ ih1 => .iteElse a0 ih1)
+    (fun a0 => .callArgs a0)
+    (fun a0 _ ih1 => .callBody a0 ih1)
+    (fun _ ih0 => .callRec ih0)
+    (fun _ ih0 => .callReceiver ih0)
+    (fun _ a1 _ ih0 ih2 => .callReceiverPush ih0 a1 ih2)
+    (fun _ a1 ih0 => .callReceiverPushUnset ih0 a1)
+    (fun _ ih0 => .callReceiverPushHalt ih0)
+    (fun _ ih0 => .callReceiverPushViolated ih0)
+    (.tryRevert)
+    (fun a0 => .tryDecode a0)
+    (fun a0 => .tryViolated a0)
+    (fun a0 a1 a2 a3 _ a5 ih4 => .tryOk a0 a1 (hA _ _ _ _ a2) a3 ih4 a5)
+    (fun a0 _ ih1 => .tryError a0 ih1)
+    (fun a0 _ ih1 => .tryPanic a0 ih1)
+    (fun a0 _ ih1 => .tryOther a0 ih1)
+    (fun a0 a1 _ _ ih2 ih3 => .trySelfOk a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 a4 a5 ih2 => .trySelfHalt a0 a1 ih2 a3 a4 a5)
+    (fun a0 a1 _ _ ih2 ih3 => .trySelfError a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 _ ih2 ih4 => .trySelfOther a0 a1 ih2 a3 ih4)
+    (fun a0 a1 _ a3 _ ih2 ih4 => .trySelfPanic a0 a1 ih2 a3 ih4)
+    (fun a0 a1 _ ih2 => .trySelfViolated a0 a1 ih2)
+    (fun a0 a1 => .loopHalt a0 a1)
+    (fun a0 a1 => .loopExit a0 a1)
+    (fun a0 a1 _ _ ih2 ih3 => .loopIter a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 ih2 => .loopStop a0 a1 ih2 a3)
+    (fun a0 => .loopDiverge a0)
+    (fun a0 _ ih1 => .block a0 ih1)
+    (fun a0 a1 => .catchDataHalt a0 a1)
+    (fun a0 a1 _ ih2 => .catchDataBody a0 a1 ih2)
+    (.nil)
+    (fun _ _ ih0 ih1 => .cons ih0 ih1)
+    (fun _ ih0 => .halt ih0)
+    (fun _ ih0 => .violated ih0) h
 
 /-- The same, for a sequence. -/
 theorem ExecPM.mono (hA : ∀ {Γ : Ctx} (σ : State C Γ) st nt sb, M.Allows J σ st nt sb → M'.Allows J σ st nt sb) : {Γ Γ' : Ctx} → {σ : State C Γ} → {P : Prog C Γ Γ'} →
@@ -87,8 +89,6 @@ theorem ExecPM.mono (hA : ∀ {Γ : Ctx} (σ : State C Γ) st nt sb, M.Allows J 
   | _, _, _, _, _, .halt a0 => .halt (ExecSM.mono hA a0)
   | _, _, _, _, _, .violated a0 => .violated (ExecSM.mono hA a0)
   termination_by structural _ _ _ _ _ h => h
-
-end
 
 /-- The same, for the frames. -/
 theorem ExecFM.mono (hA : ∀ {Γ : Ctx} (σ : State C Γ) st nt sb, M.Allows J σ st nt sb → M'.Allows J σ st nt sb) {Γ₀ : Ctx} : {Γ : Ctx} → {σ : State C Γ} → {κ : Frames C Γ Γ₀} →
@@ -106,54 +106,56 @@ section Any
 
 variable {M : CallerModel C} {J : StateInv C}
 
-mutual
-
 /-- **A run under a caller model is a callback run**: drop what the model
 asks of each resumption. -/
 theorem ExecSM.toExecS : {Γ Γ' : Ctx} → {σ : State C Γ} → {s : Stmt C Γ Γ'} →
-    {o : COut C σ.H Γ'} → ExecSM M J σ s o → ExecS J σ s o
-  | _, _, _, _, _, .det a0 => .det a0
-  | _, _, _, _, _, .transferHalt a0 a1 => .transferHalt a0 a1
-  | _, _, _, _, _, .transferViolated a0 a1 a2 => .transferViolated a0 a1 a2
-  | _, _, _, _, _, .transferResume a0 a1 a2 a3 _ => .transferResume a0 a1 a2 a3
-  | _, _, _, _, _, .sendHalt a0 a1 => .sendHalt a0 a1
-  | _, _, _, _, _, .sendFailed a0 a1 => .sendFailed a0 a1
-  | _, _, _, _, _, .sendRefused a0 a1 => .sendRefused a0 a1
-  | _, _, _, _, _, .sendViolated a0 a1 a2 => .sendViolated a0 a1 a2
-  | _, _, _, _, _, .sendResume a0 a1 a2 a3 _ => .sendResume a0 a1 a2 a3
-  | _, _, _, _, _, .iteHalt a0 => .iteHalt a0
-  | _, _, _, _, _, .iteThen a0 a1 => .iteThen a0 (ExecPM.toExecP a1)
-  | _, _, _, _, _, .iteElse a0 a1 => .iteElse a0 (ExecPM.toExecP a1)
-  | _, _, _, _, _, .callArgs a0 => .callArgs a0
-  | _, _, _, _, _, .callBody a0 a1 => .callBody a0 (ExecPM.toExecP a1)
-  | _, _, _, _, _, .callRec a0 => .callRec (ExecSM.toExecS a0)
-  | _, _, _, _, _, .callReceiver a0 => .callReceiver (ExecSM.toExecS a0)
-  | _, _, _, _, _, .callReceiverPush a0 a1 a2 => .callReceiverPush (ExecSM.toExecS a0) a1 (ExecPM.toExecP a2)
-  | _, _, _, _, _, .callReceiverPushUnset a0 a1 => .callReceiverPushUnset (ExecSM.toExecS a0) a1
-  | _, _, _, _, _, .callReceiverPushHalt a0 => .callReceiverPushHalt (ExecSM.toExecS a0)
-  | _, _, _, _, _, .callReceiverPushViolated a0 => .callReceiverPushViolated (ExecSM.toExecS a0)
-  | _, _, _, _, _, .tryRevert => .tryRevert
-  | _, _, _, _, _, .tryDecode a0 => .tryDecode a0
-  | _, _, _, _, _, .tryViolated a0 => .tryViolated a0
-  | _, _, _, _, _, .tryOk a0 a1 _ a3 a4 a5 => .tryOk a0 a1 a3 (ExecPM.toExecP a4) a5
-  | _, _, _, _, _, .tryError a0 a1 => .tryError a0 (ExecPM.toExecP a1)
-  | _, _, _, _, _, .tryPanic a0 a1 => .tryPanic a0 (ExecPM.toExecP a1)
-  | _, _, _, _, _, .tryOther a0 a1 => .tryOther a0 (ExecPM.toExecP a1)
-  | _, _, _, _, _, .trySelfOk a0 a1 a2 a3 => .trySelfOk a0 a1 (ExecSM.toExecS a2) (ExecPM.toExecP a3)
-  | _, _, _, _, _, .trySelfHalt a0 a1 a2 a3 a4 a5 => .trySelfHalt a0 a1 (ExecSM.toExecS a2) a3 a4 a5
-  | _, _, _, _, _, .trySelfError a0 a1 a2 a3 => .trySelfError a0 a1 (ExecSM.toExecS a2) (ExecPM.toExecP a3)
-  | _, _, _, _, _, .trySelfOther a0 a1 a2 a3 a4 => .trySelfOther a0 a1 (ExecSM.toExecS a2) a3 (ExecPM.toExecP a4)
-  | _, _, _, _, _, .trySelfPanic a0 a1 a2 a3 a4 => .trySelfPanic a0 a1 (ExecSM.toExecS a2) a3 (ExecPM.toExecP a4)
-  | _, _, _, _, _, .trySelfViolated a0 a1 a2 => .trySelfViolated a0 a1 (ExecSM.toExecS a2)
-  | _, _, _, _, _, .loopHalt a0 a1 => .loopHalt a0 a1
-  | _, _, _, _, _, .loopExit a0 a1 => .loopExit a0 a1
-  | _, _, _, _, _, .loopIter a0 a1 a2 a3 => .loopIter a0 a1 (ExecPM.toExecP a2) (ExecSM.toExecS a3)
-  | _, _, _, _, _, .loopStop a0 a1 a2 a3 => .loopStop a0 a1 (ExecPM.toExecP a2) a3
-  | _, _, _, _, _, .loopDiverge a0 => .loopDiverge a0
-  | _, _, _, _, _, .block a0 a1 => .block a0 (ExecPM.toExecP a1)
-  | _, _, _, _, _, .catchDataHalt a0 a1 => .catchDataHalt a0 a1
-  | _, _, _, _, _, .catchDataBody a0 a1 a2 => .catchDataBody a0 a1 (ExecPM.toExecP a2)
-  termination_by structural _ _ _ _ _ h => h
+    {o : COut C σ.H Γ'} → ExecSM M J σ s o → ExecS J σ s o :=
+  fun h => ExecSM.rec (motive_1 := fun σ s o _ => ExecS J σ s o) (motive_2 := fun σ P o _ => ExecP J σ P o)
+    (fun a0 => .det a0)
+    (fun a0 a1 => .transferHalt a0 a1)
+    (fun a0 a1 a2 => .transferViolated a0 a1 a2)
+    (fun a0 a1 a2 a3 _ => .transferResume a0 a1 a2 a3)
+    (fun a0 a1 => .sendHalt a0 a1)
+    (fun a0 a1 => .sendFailed a0 a1)
+    (fun a0 a1 => .sendRefused a0 a1)
+    (fun a0 a1 a2 => .sendViolated a0 a1 a2)
+    (fun a0 a1 a2 a3 _ => .sendResume a0 a1 a2 a3)
+    (fun a0 => .iteHalt a0)
+    (fun a0 _ ih1 => .iteThen a0 ih1)
+    (fun a0 _ ih1 => .iteElse a0 ih1)
+    (fun a0 => .callArgs a0)
+    (fun a0 _ ih1 => .callBody a0 ih1)
+    (fun _ ih0 => .callRec ih0)
+    (fun _ ih0 => .callReceiver ih0)
+    (fun _ a1 _ ih0 ih2 => .callReceiverPush ih0 a1 ih2)
+    (fun _ a1 ih0 => .callReceiverPushUnset ih0 a1)
+    (fun _ ih0 => .callReceiverPushHalt ih0)
+    (fun _ ih0 => .callReceiverPushViolated ih0)
+    (.tryRevert)
+    (fun a0 => .tryDecode a0)
+    (fun a0 => .tryViolated a0)
+    (fun a0 a1 _ a3 _ a5 ih4 => .tryOk a0 a1 a3 ih4 a5)
+    (fun a0 _ ih1 => .tryError a0 ih1)
+    (fun a0 _ ih1 => .tryPanic a0 ih1)
+    (fun a0 _ ih1 => .tryOther a0 ih1)
+    (fun a0 a1 _ _ ih2 ih3 => .trySelfOk a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 a4 a5 ih2 => .trySelfHalt a0 a1 ih2 a3 a4 a5)
+    (fun a0 a1 _ _ ih2 ih3 => .trySelfError a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 _ ih2 ih4 => .trySelfOther a0 a1 ih2 a3 ih4)
+    (fun a0 a1 _ a3 _ ih2 ih4 => .trySelfPanic a0 a1 ih2 a3 ih4)
+    (fun a0 a1 _ ih2 => .trySelfViolated a0 a1 ih2)
+    (fun a0 a1 => .loopHalt a0 a1)
+    (fun a0 a1 => .loopExit a0 a1)
+    (fun a0 a1 _ _ ih2 ih3 => .loopIter a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 ih2 => .loopStop a0 a1 ih2 a3)
+    (fun a0 => .loopDiverge a0)
+    (fun a0 _ ih1 => .block a0 ih1)
+    (fun a0 a1 => .catchDataHalt a0 a1)
+    (fun a0 a1 _ ih2 => .catchDataBody a0 a1 ih2)
+    (.nil)
+    (fun _ _ ih0 ih1 => .cons ih0 ih1)
+    (fun _ ih0 => .halt ih0)
+    (fun _ ih0 => .violated ih0) h
 
 /-- The same, for a sequence. -/
 theorem ExecPM.toExecP : {Γ Γ' : Ctx} → {σ : State C Γ} → {P : Prog C Γ Γ'} →
@@ -163,8 +165,6 @@ theorem ExecPM.toExecP : {Γ Γ' : Ctx} → {σ : State C Γ} → {P : Prog C Γ
   | _, _, _, _, _, .halt a0 => .halt (ExecSM.toExecS a0)
   | _, _, _, _, _, .violated a0 => .violated (ExecSM.toExecS a0)
   termination_by structural _ _ _ _ _ h => h
-
-end
 
 /-- The same, for the frames. -/
 theorem ExecFM.toExecF {Γ₀ : Ctx} : {Γ : Ctx} → {σ : State C Γ} → {κ : Frames C Γ Γ₀} →
@@ -176,53 +176,55 @@ theorem ExecFM.toExecF {Γ₀ : Ctx} : {Γ : Ctx} → {σ : State C Γ} → {κ 
   | _, _, _, _, .pop a0 => .pop (ExecFM.toExecF a0)
   | _, _, _, _, .drop a0 => .drop (ExecFM.toExecF a0)
 
-mutual
-
 /-- **A callback run is a run under `any`.** -/
 theorem ExecS.ofExecSM : {Γ Γ' : Ctx} → {σ : State C Γ} → {s : Stmt C Γ Γ'} →
-    {o : COut C σ.H Γ'} → ExecS J σ s o → ExecSM .any J σ s o
-  | _, _, _, _, _, .det a0 => .det a0
-  | _, _, _, _, _, .transferHalt a0 a1 => .transferHalt a0 a1
-  | _, _, _, _, _, .transferViolated a0 a1 a2 => .transferViolated a0 a1 a2
-  | _, _, _, _, _, .transferResume a0 a1 a2 a3 => .transferResume a0 a1 a2 a3 trivial
-  | _, _, _, _, _, .sendHalt a0 a1 => .sendHalt a0 a1
-  | _, _, _, _, _, .sendFailed a0 a1 => .sendFailed a0 a1
-  | _, _, _, _, _, .sendRefused a0 a1 => .sendRefused a0 a1
-  | _, _, _, _, _, .sendViolated a0 a1 a2 => .sendViolated a0 a1 a2
-  | _, _, _, _, _, .sendResume a0 a1 a2 a3 => .sendResume a0 a1 a2 a3 trivial
-  | _, _, _, _, _, .iteHalt a0 => .iteHalt a0
-  | _, _, _, _, _, .iteThen a0 a1 => .iteThen a0 (ExecP.ofExecPM a1)
-  | _, _, _, _, _, .iteElse a0 a1 => .iteElse a0 (ExecP.ofExecPM a1)
-  | _, _, _, _, _, .callArgs a0 => .callArgs a0
-  | _, _, _, _, _, .callBody a0 a1 => .callBody a0 (ExecP.ofExecPM a1)
-  | _, _, _, _, _, .callRec a0 => .callRec (ExecS.ofExecSM a0)
-  | _, _, _, _, _, .callReceiver a0 => .callReceiver (ExecS.ofExecSM a0)
-  | _, _, _, _, _, .callReceiverPush a0 a1 a2 => .callReceiverPush (ExecS.ofExecSM a0) a1 (ExecP.ofExecPM a2)
-  | _, _, _, _, _, .callReceiverPushUnset a0 a1 => .callReceiverPushUnset (ExecS.ofExecSM a0) a1
-  | _, _, _, _, _, .callReceiverPushHalt a0 => .callReceiverPushHalt (ExecS.ofExecSM a0)
-  | _, _, _, _, _, .callReceiverPushViolated a0 => .callReceiverPushViolated (ExecS.ofExecSM a0)
-  | _, _, _, _, _, .tryRevert => .tryRevert
-  | _, _, _, _, _, .tryDecode a0 => .tryDecode a0
-  | _, _, _, _, _, .tryViolated a0 => .tryViolated a0
-  | _, _, _, _, _, .tryOk a0 a1 a3 a4 a5 => .tryOk a0 a1 trivial a3 (ExecP.ofExecPM a4) a5
-  | _, _, _, _, _, .tryError a0 a1 => .tryError a0 (ExecP.ofExecPM a1)
-  | _, _, _, _, _, .tryPanic a0 a1 => .tryPanic a0 (ExecP.ofExecPM a1)
-  | _, _, _, _, _, .tryOther a0 a1 => .tryOther a0 (ExecP.ofExecPM a1)
-  | _, _, _, _, _, .trySelfOk a0 a1 a2 a3 => .trySelfOk a0 a1 (ExecS.ofExecSM a2) (ExecP.ofExecPM a3)
-  | _, _, _, _, _, .trySelfHalt a0 a1 a2 a3 a4 a5 => .trySelfHalt a0 a1 (ExecS.ofExecSM a2) a3 a4 a5
-  | _, _, _, _, _, .trySelfError a0 a1 a2 a3 => .trySelfError a0 a1 (ExecS.ofExecSM a2) (ExecP.ofExecPM a3)
-  | _, _, _, _, _, .trySelfOther a0 a1 a2 a3 a4 => .trySelfOther a0 a1 (ExecS.ofExecSM a2) a3 (ExecP.ofExecPM a4)
-  | _, _, _, _, _, .trySelfPanic a0 a1 a2 a3 a4 => .trySelfPanic a0 a1 (ExecS.ofExecSM a2) a3 (ExecP.ofExecPM a4)
-  | _, _, _, _, _, .trySelfViolated a0 a1 a2 => .trySelfViolated a0 a1 (ExecS.ofExecSM a2)
-  | _, _, _, _, _, .loopHalt a0 a1 => .loopHalt a0 a1
-  | _, _, _, _, _, .loopExit a0 a1 => .loopExit a0 a1
-  | _, _, _, _, _, .loopIter a0 a1 a2 a3 => .loopIter a0 a1 (ExecP.ofExecPM a2) (ExecS.ofExecSM a3)
-  | _, _, _, _, _, .loopStop a0 a1 a2 a3 => .loopStop a0 a1 (ExecP.ofExecPM a2) a3
-  | _, _, _, _, _, .loopDiverge a0 => .loopDiverge a0
-  | _, _, _, _, _, .block a0 a1 => .block a0 (ExecP.ofExecPM a1)
-  | _, _, _, _, _, .catchDataHalt a0 a1 => .catchDataHalt a0 a1
-  | _, _, _, _, _, .catchDataBody a0 a1 a2 => .catchDataBody a0 a1 (ExecP.ofExecPM a2)
-  termination_by structural _ _ _ _ _ h => h
+    {o : COut C σ.H Γ'} → ExecS J σ s o → ExecSM .any J σ s o :=
+  fun h => ExecS.rec (motive_1 := fun σ s o _ => ExecSM .any J σ s o) (motive_2 := fun σ P o _ => ExecPM .any J σ P o)
+    (fun a0 => .det a0)
+    (fun a0 a1 => .transferHalt a0 a1)
+    (fun a0 a1 a2 => .transferViolated a0 a1 a2)
+    (fun a0 a1 a2 a3 => .transferResume a0 a1 a2 a3 trivial)
+    (fun a0 a1 => .sendHalt a0 a1)
+    (fun a0 a1 => .sendFailed a0 a1)
+    (fun a0 a1 => .sendRefused a0 a1)
+    (fun a0 a1 a2 => .sendViolated a0 a1 a2)
+    (fun a0 a1 a2 a3 => .sendResume a0 a1 a2 a3 trivial)
+    (fun a0 => .iteHalt a0)
+    (fun a0 _ ih1 => .iteThen a0 ih1)
+    (fun a0 _ ih1 => .iteElse a0 ih1)
+    (fun a0 => .callArgs a0)
+    (fun a0 _ ih1 => .callBody a0 ih1)
+    (fun _ ih0 => .callRec ih0)
+    (fun _ ih0 => .callReceiver ih0)
+    (fun _ a1 _ ih0 ih2 => .callReceiverPush ih0 a1 ih2)
+    (fun _ a1 ih0 => .callReceiverPushUnset ih0 a1)
+    (fun _ ih0 => .callReceiverPushHalt ih0)
+    (fun _ ih0 => .callReceiverPushViolated ih0)
+    (.tryRevert)
+    (fun a0 => .tryDecode a0)
+    (fun a0 => .tryViolated a0)
+    (fun a0 a1 a3 _ a5 ih4 => .tryOk a0 a1 trivial a3 ih4 a5)
+    (fun a0 _ ih1 => .tryError a0 ih1)
+    (fun a0 _ ih1 => .tryPanic a0 ih1)
+    (fun a0 _ ih1 => .tryOther a0 ih1)
+    (fun a0 a1 _ _ ih2 ih3 => .trySelfOk a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 a4 a5 ih2 => .trySelfHalt a0 a1 ih2 a3 a4 a5)
+    (fun a0 a1 _ _ ih2 ih3 => .trySelfError a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 _ ih2 ih4 => .trySelfOther a0 a1 ih2 a3 ih4)
+    (fun a0 a1 _ a3 _ ih2 ih4 => .trySelfPanic a0 a1 ih2 a3 ih4)
+    (fun a0 a1 _ ih2 => .trySelfViolated a0 a1 ih2)
+    (fun a0 a1 => .loopHalt a0 a1)
+    (fun a0 a1 => .loopExit a0 a1)
+    (fun a0 a1 _ _ ih2 ih3 => .loopIter a0 a1 ih2 ih3)
+    (fun a0 a1 _ a3 ih2 => .loopStop a0 a1 ih2 a3)
+    (fun a0 => .loopDiverge a0)
+    (fun a0 _ ih1 => .block a0 ih1)
+    (fun a0 a1 => .catchDataHalt a0 a1)
+    (fun a0 a1 _ ih2 => .catchDataBody a0 a1 ih2)
+    (.nil)
+    (fun _ _ ih0 ih1 => .cons ih0 ih1)
+    (fun _ ih0 => .halt ih0)
+    (fun _ ih0 => .violated ih0) h
 
 /-- The same, for a sequence. -/
 theorem ExecP.ofExecPM : {Γ Γ' : Ctx} → {σ : State C Γ} → {P : Prog C Γ Γ'} →
@@ -232,8 +234,6 @@ theorem ExecP.ofExecPM : {Γ Γ' : Ctx} → {σ : State C Γ} → {P : Prog C Γ
   | _, _, _, _, _, .halt a0 => .halt (ExecS.ofExecSM a0)
   | _, _, _, _, _, .violated a0 => .violated (ExecS.ofExecSM a0)
   termination_by structural _ _ _ _ _ h => h
-
-end
 
 /-- The same, for the frames. -/
 theorem ExecF.ofExecFM {Γ₀ : Ctx} : {Γ : Ctx} → {σ : State C Γ} → {κ : Frames C Γ Γ₀} →
