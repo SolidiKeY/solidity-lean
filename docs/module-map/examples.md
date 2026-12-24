@@ -414,6 +414,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Frontend/AttachedCallLegacy.lean` | [rt-frontend.md](examples.d/rt-frontend.md) |  |
 | `Examples/RedTeam/Frontend/FallbackInvariant.lean` | [rt-frontend.md](examples.d/rt-frontend.md) |  |
 | `Examples/RedTeam/Frontend/ForcedBalanceInvariant.lean` | [rt-frontend.md](examples.d/rt-frontend.md) |  |
+| `Examples/RedTeam/Hunt/StorageLayout.lean` | [rt-hunt-storage-layout.md](examples.d/rt-hunt-storage-layout.md) |  |
 | `Examples/RedTeam/StorageLayout/BoolPacking.lean` | [rt-layout.md](examples.d/rt-layout.md) |  |
 | `Examples/RedTeam/StorageLayout/ReferenceChecks.lean` | [rt-layout.md](examples.d/rt-layout.md) |  |
 | `Examples/RedTeam/Statement.lean` | [rt-redteam-statement-draft.md](examples.d/rt-redteam-statement-draft.md) |  |

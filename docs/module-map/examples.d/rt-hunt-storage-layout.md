@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Hunt/StorageLayout.lean` | Red-team hunt against solc 0.8.38's layout: `⊢` proves two programs whose `assert` fails on the EVM because huge arrays put two typed places on one storage word; `Evm.rootSlot` also counts constants, immutables and transient variables. |
