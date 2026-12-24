@@ -295,6 +295,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `TokenSpec/OldKept.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
 | `TokenSpec/Reads.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
 | `TokenSpec/Fresh.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
+| `TokenSpec/Terms.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
+| `Goals/TokenSpecs.lean`, `Examples/Goals/TokenSpecs.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
 | `Calculus/CallPatterns/Value.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
 | `Calculus/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
 | `Calculus/CallPatterns/Sound.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |

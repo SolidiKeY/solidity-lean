@@ -3623,6 +3623,7 @@ import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
+import Solidity.Goals.TokenSpecs
 import Solidity.Goals.Total
 import Solidity.Goals.TotalSpecs
 import Solidity.Goals.TotalWide
@@ -4838,6 +4839,7 @@ import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.Obligation
 import Solidity.TokenSpec.OldKept
 import Solidity.TokenSpec.Reads
+import Solidity.TokenSpec.Terms
 import Solidity.TokenSpec.Translate
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.Common
