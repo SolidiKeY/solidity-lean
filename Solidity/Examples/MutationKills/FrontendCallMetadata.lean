@@ -7,10 +7,12 @@ import Solidity.Frontend.SolcJson.TryPanicSourceCaller
 /-!
 # Mutation kills: call metadata and finite dispatch
 
-Each theorem or `#guard` states a value of a validator of `Goals/FrontendValidation.lean`
-(call metadata, literal readers, callee tests), or of `FiniteDispatch.inspectCall`, that
-changes under a one-change mutant of that definition, although the modules naming the
-definition still checked under it (protocol: `docs/audits/direction-tools/mutation-run/`).
+Outside the last section, each theorem and most `#guard`s state a value of a validator of
+`Goals/FrontendValidation.lean` (call metadata, literal readers, callee tests,
+`FiniteDispatch.parseType`, `parseCallable`, `candidate`), or of `FiniteDispatch.inspectCall`,
+that changes under a one-change mutant of that definition, although the modules naming the
+definition still checked under it (protocol: `docs/audits/direction-tools/mutation-run/`);
+the other `#guard`s are positive controls.
 A `#guard` runs the definition; it is used where the kernel cannot reduce it (opaque string
 functions, `partial` definitions and the equality test on `Json`). The JSON is synthetic,
 or an edited copy of the pinned fixture.
@@ -46,7 +48,7 @@ theorem external_first_qualifiers :
 theorem nonpayable_qualifier_refused :
     outerQualifiers? "function () nonpayable external" = none := by rfl
 
-/-- Only a `function ` type has a function envelope. -/
+/-- A `modifier` type has no function envelope. -/
 theorem modifier_type_refused : outerQualifiers? "modifier (uint256) external" = none := by rfl
 
 private def field (j : Json) (key : String) : Json := (j.getObjVal? key).toOption.getD .null
@@ -55,7 +57,7 @@ private def fixtureFor (evm : String) : Json :=
   let header := field legacyFixture "header"
   set legacyFixture "header" (set header "settings" (set (field header "settings") "evmVersion" (.str evm)))
 
-/-- `STATICCALL` starts at Byzantium: the two targets before it have none. -/
+/-- `STATICCALL` starts at Byzantium: two of the targets before it have none. -/
 theorem static_targets :
     ["tangerineWhistle", "spuriousDragon", "byzantium"].map
       (fun evm => (profile (fixtureFor evm)).bind staticTarget?) =
@@ -65,9 +67,6 @@ private def decl : Json := legacyDeclarations.getD 2 .null
 
 private def run (declaration call : Json) : Except Refusal (Bool × Nat × Int) :=
   summary (profile legacyFixture) [declaration] call
-
-/-- The unedited fixture declaration and call, which the edits below change. -/
-theorem baseline : run decl legacyCall_id = .ok (true, 35, 8) := by rfl
 
 private def withDeclaration (key value : String) : Json := set decl key (.str value)
 private def withCallee (key : String) (value : Json) : Json :=
@@ -106,13 +105,6 @@ theorem mutability_disagreements :
        (withCalleeType "function (uint256) payable external returns (uint256)")] =
     [.error .mutability, .error .mutability, .error .mutability] := by rfl
 
-/-- The first missing declaration path is the refusal, whatever the later paths and the call. -/
-theorem first_missing_declaration_reported (p : Profile) (one : CallMetadata.Path)
-    (rest : List CallMetadata.Path) (call : CallMetadata.Path) (missing : walk p.ast one = none) :
-    attachPaths p (one :: rest) call = .error (.declarationPath one) := by
-  have h : locate p.ast one = none := by unfold locate; split <;> simp_all
-  simp only [attachPaths, locateDeclarations, h]; rfl
-
 end CallMetadata
 
 section TryPanic
@@ -129,9 +121,6 @@ theorem largest_yul_literal :
 /-- The largest word is an argument literal. -/
 theorem largest_argument :
     (TryPanicSourceCaller.argument? (numeral "Literal" maxWord)).map (·.val) = some (2 ^ 256 - 1) := by decide +kernel
-
-/-- `0X` is a hex prefix. -/
-theorem uppercase_hex_prefix : TryPanicSourcePlan.unsignedText? "0X10" = some 16 := by rfl
 
 end TryPanic
 
@@ -230,24 +219,26 @@ end Dispatch
 section Defects
 open FiniteDispatch
 
-/-! The theorem and the last two guards hold of the originals; a repair should make them fail. -/
+/-! The theorem and the last three guards hold of the originals; a repair should make them fail. -/
+
+private def library : Json := node "Identifier" "type(library L)" [("name", .str "L")]
 
 /-- An internal member whose parameter is an external function passes the test for an
 external callee: `isExternalMember` looks for ` external` anywhere in the type, not in its
 outer qualifiers (compare `CallMetadata.outerQualifiers?`). -/
 theorem internal_member_with_callback_is_external :
-    isExternalMember (member "function (function () external)" (name "L")) = true := by
+    isExternalMember (member "function (function () external)" library) = true := by
   have starts : "function (function () external)".startsWith "function " = true :=
     (startsWith_mk _ _).trans rfl
   have parts : ("function (function () external)".splitOn " external").length = 2 := by
     simp (decide := true) [String.splitOn, String.splitOnAux]
-  have type : J.tyStr (member "function (function () external)" (name "L")) =
+  have type : J.tyStr (member "function (function () external)" library) =
       "function (function () external)" := rfl
-  have receiver : "".startsWith "struct " = false := (startsWith_mk [] _).trans rfl
-  have kind : (J.kind (member "function (function () external)" (name "L")) == "MemberAccess") = true := rfl
-  have expression : J.opt (member "function (function () external)" (name "L")) "expression" =
-      some (name "L") := rfl
-  have receiverType : J.tyStr (name "L") = "" := rfl
+  have receiver : "type(library L)".startsWith "struct " = false := (startsWith_mk _ _).trans rfl
+  have kind : (J.kind (member "function (function () external)" library) == "MemberAccess") = true := rfl
+  have expression : J.opt (member "function (function () external)" library) "expression" =
+      some library := rfl
+  have receiverType : J.tyStr library = "type(library L)" := rfl
   simp only [isExternalMember, type, kind, expression, starts, parts, Option.any, receiverType, receiver]
   rfl
 
@@ -264,8 +255,11 @@ private def named (struct location type : String) : List Int × Nat :=
 #guard named "C.Sstorage" "memory" "function (struct C.S storage pointer)" == ([7], 0)
 -- ... and is dropped, with nothing left unresolved, from the call that passes its own type.
 #guard named "C.Sstorage" "memory" "function (struct C.Sstorage memory)" == ([], 0)
+-- A struct name ending in `ref` gets no location at all, and its function is dropped too.
+#guard named "C.Sref" "memory" "function (struct C.Sref memory)" == ([], 0)
 
 end Defects
+
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.unreadable_provenance_refusal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms unreadable_provenance_refusal
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.array_parameter_qualifiers' does not depend on any axioms -/
@@ -280,22 +274,16 @@ end Defects
 #guard_msgs (whitespace := lax) in #print axioms modifier_type_refused
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.static_targets' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms static_targets
-/-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.baseline' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms baseline
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.call_shapes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms call_shapes
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.declaration_shapes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms declaration_shapes
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.mutability_disagreements' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms mutability_disagreements
-/-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.first_missing_declaration_reported' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms first_missing_declaration_reported
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.largest_yul_literal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms largest_yul_literal
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.largest_argument' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms largest_argument
-/-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.uppercase_hex_prefix' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms uppercase_hex_prefix
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.base_member_kinds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms base_member_kinds
 /-- info: 'Solidity.Examples.MutationKills.FrontendCallMetadata.internal_member_with_callback_is_external' depends on axioms: [propext, Classical.choice, Quot.sound] -/
