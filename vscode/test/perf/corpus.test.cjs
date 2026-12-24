@@ -260,6 +260,13 @@ test('proof edits keep a module accepted and every contract change is refused',t
   put('/- Local adaptation source. -/\n/-\n'+contractSource.split('\n').slice(1).join('\n')+'-/\n');assert.throws(()=>f.check(),/Contract text differs/,'a commented-out contract is gone');
   put(contractSource.replace('contract!{','contract! {'));assert.throws(()=>f.check(),/Unsupported spelling of a contract block/);
   put(contractSource+'def C : Contract := { A with name := "C" }\n');assert.throws(()=>f.check(),/Unsupported contract definition/);
+  for(const text of ['def C : Solidity.Contract := { vars := [] }','def C : (Contract) := A','def C := { A with inv := [] }','def C := { A with\n  funs := [], inv := [] }','local instance : InContract := ⟨{ vars := [] }⟩','def C := Contract.mk [] []'])
+    {put(contractSource+text+'\n');assert.throws(()=>f.check(),/Unsupported contract definition/,text);}
+  for(const command of ['solc_import','solc_import_origins_v1','solc_payment_source'])
+    {put(contractSource+command+' "N.ast.json" hash 1 as N\n');assert.throws(()=>f.check(),/Contract text differs/,command);}
+  // Comment markers in strings neither hide a contract nor unbalance a proof edit.
+  put(contractSource+'def a := "/-"\ndef B : Contract := contract!{ uint y; }\ndef b := "-/"\n');assert.throws(()=>f.check(),/Contract text differs/);
+  put(contractSource+'#guard "/-".length == 2\n#guard \'"\' != \'x\' -- "\ntheorem u : p := by simp [Contract.mk.injEq]\n');assert.equal(f.check().drift.length,1);
   put(contractSource);assert.deepEqual(f.check().drift,[]);
   f.write(f.root,f.adjacent.input,'solc_import "Other.ast.json"\n');assert.throws(()=>f.check(),/Contract text differs/);
   f.write(f.root,f.adjacent.input,'solc_import "StakingPool.ast.json"\n-- a comment\n');assert.equal(f.check().drift.length,1);
@@ -273,11 +280,21 @@ test('contract digests are complete, frozen and bound to their revision',t=>{
   const lost=structuredClone(f.manifest);delete lost.contractDigests[input];assert.throws(()=>f.check(lost),/cover the frozen inventory/);
   const extra=structuredClone(f.manifest);extra.contractDigests[prefix+'New.lean']=contractDigest('');assert.throws(()=>f.check(extra),/cover the frozen inventory/);
 });
+test('the committed contract digests are pinned where the frozen blobs are absent',t=>{
+  const perf=fs.mkdtempSync(path.join(os.tmpdir(),'corpus-digests-'));t.after(()=>fs.rmSync(perf,{recursive:true,force:true}));
+  for(const name of [lists.accepted.manifest,lists.accepted.directory,'corpus-current-contracts.json'])fs.cpSync(path.join(__dirname,name),path.join(perf,name),{recursive:true});
+  assert.equal(loadManifest(perf).inputs.length,152);
+  const file=path.join(perf,'corpus-current-contracts.json'),value=JSON.parse(fs.readFileSync(file));value.digests[prefix+'Mapping.lean']='0'.repeat(64);
+  fs.writeFileSync(file,JSON.stringify(value));assert.throws(()=>loadManifest(perf),/generated from the frozen modules/);
+});
 test('a module without a contract of its own owes no input, and one with a contract must be listed',t=>{
   const f=contractFixture(t),extra=prefix+'Shares.lean',put=text=>f.write(f.root,extra,text);
   put('import A\nvariable {C : Contract}\nlocal instance : InContract := ⟨A⟩\ntheorem s : dl{ x } := by simp\n');
   assert.deepEqual(f.check().withoutContract,[extra]);assert.equal(f.check().inputs,4);
   put('def N : Contract := contract!{ uint y; }\n');assert.throws(()=>f.check(),/Unlisted module defines a contract/);
+  for(const command of ['solc_import','solc_import_origins_v1','solc_payment_source','solc_world_factory'])
+    {put(command+' "N.ast.json" hash 1 as N\n');assert.throws(()=>f.check(),/Unlisted module defines a contract/,command);}
+  put('def N : Solidity.Contract := { vars := [] }\n');assert.throws(()=>f.check(),/Unsupported contract definition/);
   put('solc_import "N.ast.json"\n');assert.throws(()=>f.check(),/Unlisted module defines a contract/);
   for(const text of ['def N : Contract := Other.C\n','def N : Contract where\n','def N := Contract.mk a b\n'])
     {put(text);assert.throws(()=>f.check(),/Unsupported contract definition/,text);}
@@ -290,7 +307,8 @@ test('a module without a contract of its own owes no input, and one with a contr
 test('the excluded helper may change its proofs but gains no Solidity; construct inputs and bound sources stay exact',t=>{
   const f=contractFixture(t,true),helper=f.excluded.input;
   f.write(f.root,helper,'/- Lean-only helper, edited. -/\ndef helper := 3\n');assert.deepEqual(f.check().drift.map(d=>d.input),[helper]);
-  f.write(f.root,helper,'def helper := sol{ n = 1; }\n');assert.throws(()=>f.check(),/Excluded module contains Solidity text/);
+  for(const text of ['def helper := sol{ n = 1; }','solc_payment_source "P.ast.json" hash 1 as P'])
+    {f.write(f.root,helper,text+'\n');assert.throws(()=>f.check(),/Excluded module contains Solidity text/);}
   f.write(f.root,helper,'/- Lean-only helper. -/\ndef helper := 2\n');
   f.write(f.root,constructInput,constructSource+'\n-- a comment\n');assert.throws(()=>f.check(),/Current bytes differ from corpus revision/);
   f.write(f.root,constructInput,constructSource);f.check();
@@ -308,7 +326,10 @@ test('a shallow checkout compares contract text and says that the frozen bytes w
 test('contract text is the named verbatim block, independent of comments and statement blocks around it',()=>{
   assert.deepEqual(contractText(contractSource),[{name:'A',text:'ensures x == 1;\n  function f() public { x = 1; }'}]);
   assert.deepEqual(contractText('/- contract!{ a } solc_import "x" -/\nexample : sol{ n = 1; } = x := rfl\n'),[]);
-  assert.deepEqual(contractText('solc_import "S.ast.json" hash 0x1 \ndef B : Contract := contract!{ uint x; }\n').map(x=>x.name??x.text),['solc_import "S.ast.json" hash 0x1','B']);
+  assert.deepEqual(contractText('solc_import "S.ast.json" hash 0x1 \ndef B : Contract := contract!{ uint x; }\n').map(x=>x.name??x.text),['solc_import "S.ast.json" hash 0x1 def B : Contract := contract!{ uint x; }','B']);
+  // Every line of an import command counts; the text after its blank line does not.
+  const imported=name=>contractText('solc_import "S.ast.json"\n  hash 0x1\n  as '+name+' testing\n\ntheorem t : p := q\n');
+  assert.deepEqual(imported('S'),[{name:null,text:'solc_import "S.ast.json" hash 0x1 as S testing'}]);assert.notDeepEqual(imported('T'),imported('S'));
 });
 // H12613: the replaced list is a record. It is checked against its own proof and
 // its pinned bytes; only the accepted list is compared with current files.
@@ -330,7 +351,7 @@ test('the recorded list agrees with its own Git proof and is not the accepted li
   assert.deepEqual(accepted.inputs.filter((e,i)=>e.inputSha256!==old.inputs[i].inputSha256).map(e=>e.input.slice(prefix.length)),
     ['Defi/ERC4626.lean','Swc/WalletOk.lean','Swc/WalletRefundNoSub.lean','Tokens/ERC20.lean','Tokens/SolmateERC20.lean']);
   // The record cannot stand in for the accepted list: current files refuse it.
-  assert.throws(()=>validate(old,root,__dirname),/Current bytes differ from corpus revision|exactly match frozen Git inventory/);
+  assert.throws(()=>validate(old,root,__dirname),/Current bytes differ from corpus revision|exactly match frozen Git inventory|Excluded module digest mismatch/);
   assert.throws(()=>requireOriginals(record),/recorded list is not acceptance evidence/);
   // It needs neither current sources nor fixtures.
   assert.deepEqual(validateRecord(recordTree(t).perf),record);
@@ -413,11 +434,10 @@ test('committed corpus owes 152 inputs and excludes exactly LeafKit',()=>{
   assert.equal(result.originalCoverageComplete,false);assert.throws(()=>requireOriginals(result),/UNVERIFIABLE/);
 });
 // Needs no frozen checkout: the list, the entries and the modules' own text.
-test('the exclusion list is exactly LeafKit, the one corpus module without Solidity text',()=>{
+test('the exclusion list is exactly LeafKit, the one listed module without Solidity text',()=>{
   const root=path.resolve(__dirname,'../../..'),manifest=loadManifest(__dirname),read=file=>fs.readFileSync(path.join(root,file),'utf8');
   assert.deepEqual(manifest.exclusions.map(e=>[e.input,e.inputSha256,e.decision]),[[prefix+'Algorithms/LeafKit.lean','42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643','H12463']]);
   assert.match(manifest.exclusions[0].reason,/^Proof-helper module with no Solidity text/);
-  assert.equal(sha256(read(manifest.exclusions[0].input)),manifest.exclusions[0].inputSha256);
   assert.deepEqual(solidityText(read(manifest.exclusions[0].input)),[]);
   assert.equal(manifest.inputs.length,152);
   for(const entry of manifest.inputs)assert.notDeepEqual(solidityText(read(entry.input)),[],'a module without Solidity text is no input: '+entry.input);

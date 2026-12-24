@@ -551,6 +551,8 @@ async function run({prepared=false,workloads=false,only,concurrent=false,reposit
   const each=select=>inputs?inputs.flatMap(input=>select(input)):select(undefined);
   const selected=workloadDiscovery?each(input=>selectWorkloads(workloadDiscovery,input)).map(w=>({file:w.sourceFile,workload:w})):discovery?each(input=>selectPrepared(discovery,input)):null;
   const owed=owedOriginals(root,perfRoot);
+  // Reported in every mode: modules on no list owe nothing, but are never dropped silently.
+  console.error(JSON.stringify({kind:'modules-without-contract',modules:unlistedModules(loadManifest(perfRoot),root)}));
   const workloadByFile=new Map((selected||[]).filter(e=>e.workload).map(e=>[e.file,e.workload]));
   const files=selected?selected.map(e=>e.file):sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const expectedFiles=files.map(file=>path.relative(root,file));

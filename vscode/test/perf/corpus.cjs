@@ -1,6 +1,7 @@
 'use strict';
 // Offline structural provenance checks. Git-bound local bytes are authenticated
-// against corpusRevision; remote revision-to-byte binding remains an external
+// against corpusRevision, except that a corpus module may change outside its
+// contract text (H12781; reported as drift); remote revision-to-byte binding remains an external
 // retrieval claim, even when a fixture and a declared hash agree.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
@@ -18,6 +19,8 @@ const lists=Object.freeze({
   accepted:Object.freeze({manifest:'corpus-current.json',directory:'corpus-current/'}),
   record:Object.freeze({manifest:'corpus-manifest.json',directory:'corpus/'})
 });
+// The accepted list's contract digests; needed where the frozen blobs are absent.
+const contractsDigest='89387d9f6114ec9e92b16a078e16e758b0fe9b1e0b6ca1125e87bbf0ebe9bc8d';
 const recordDigest='b4835db3451e986ba34370e641c7c21bfc35948112e3886e771efbce84a88e81';
 const sha256=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const object=(value,label)=>assert.ok(value&&typeof value==='object'&&!Array.isArray(value),label+' must be an object');
@@ -52,10 +55,15 @@ function revision(value,label){assert.match(value??'',/^[a-f0-9]{40}$/,label+' m
 // regenerated from input spans alone: nothing but the fixed envelope below is
 // text the input does not contain.
 // The source with Lean comments blanked; offsets and lines are unchanged.
+// A comment marker inside a string literal opens no comment.
 function leanCode(source){
   let code='',depth=0;
   for(let i=0;i<source.length;){
-    if(source.startsWith('/-',i)){depth++;code+='  ';i+=2;}
+    if(!depth&&(source[i]==='"'||source.startsWith("'\"'",i))){
+      const literal=source[i]==='"'?/"(?:[^"\\]|\\[^])*"/y:/'"'/y;literal.lastIndex=i;
+      const match=literal.exec(source);assert.ok(match,'Unbalanced Lean string');code+=match[0];i+=match[0].length;
+    }
+    else if(source.startsWith('/-',i)){depth++;code+='  ';i+=2;}
     else if(depth&&source.startsWith('-/',i)){depth--;code+='  ';i+=2;}
     else if(!depth&&source.startsWith('--',i)){while(i<source.length&&source[i]!=='\n'){code+=' ';i++;}}
     else{code+=depth&&source[i]!=='\n'?' ':source[i];i++;}
@@ -84,7 +92,7 @@ const solidityTraces=[
   ['a Solidity block opener',/\b(?:contract!|sol)\s*(?:\[[^\]\n]*\])?\s*\{/],
   ['a code fence',/```|~~~/],
   ['a contract value',/\bContract\b|\bInContract\b/],
-  ['a compiler import',/\bsolc_import\b/],
+  ['a compiler import',/\bsolc_import\b|\bsolc_\w+\s+"/],
   ['a Solidity source name',/\.sol\b|\bpragma\s+solidity\b/],
   ['a Solidity declaration',/\b(?:contract|interface|library|struct|enum)\s+[A-Za-z_$][\w$]*[^.;{}]*\{|\b(?:function|modifier|event|error)\s+[A-Za-z_$][\w$]*\s*\(|\b(?:constructor|receive|fallback|mapping)\s*\(/],
   ['a Solidity variable',/\b(?:u?int\d*|address|bool|string|bytes\d*)(?:\s*\[[^\]\n]*\])*\s+(?:(?:public|private|internal|constant|immutable|payable|memory|storage|calldata)\s+)*[A-Za-z_$][\w$]*\s*(?:=|;)/]
@@ -115,16 +123,22 @@ function blockContract(source,block){
 }
 // The contract text of a module (H12781, DP3-Q16-LIST-DRIFT option C): every
 // `contract!{…}` block outside Lean comments, verbatim with its clauses, under
-// the name it defines, and every compiler import. Nothing else of a module can
-// change what is measured, so nothing else is compared with the pinned module.
-// A contract given in any other spelling is refused, never skipped.
+// the name it defines, and every whole compiler-import command (`solc_…  "file"`).
+// Nothing else of a module is compared with the pinned module. A contract value
+// built by hand is refused where it is recognized: a definition of the type, the
+// constructor, or a structure literal or update of its fields. This is a scan of
+// text, not of elaborated Lean: a macro of another module could still hide one.
+const contractType=String.raw`:\s*\(?\s*(?:[A-Za-z_]\w*\.)*Contract\s*\)?\s*`;
 function contractText(source){
   const code=leanCode(source),blocks=solidityBlocks(source).filter(block=>block.form==='contract');
   assert.equal([...code.matchAll(/\bcontract!/g)].length,blocks.length,'Unsupported spelling of a contract block');
-  const bound=[...code.matchAll(/:\s*Contract\s*(?::=|where\b|\|)|\bContract\.mk\b/g)];
-  for(const match of bound)assert.match(code.slice(match.index),/^:\s*Contract\s*:=\s*contract!\{/,'Unsupported contract definition');
-  const items=blocks.map(block=>({at:block.opener,name:/\b(?:def|abbrev)\s+([^\s:({\[]+)\s*:\s*Contract\s*:=\s*$/.exec(code.slice(0,block.opener))?.[1]??null,text:block.text}));
-  for(const match of code.matchAll(/\bsolc_import\b[^\n]*/g))items.push({at:match.index,name:null,text:match[0].trimEnd()});
+  for(const match of code.matchAll(new RegExp(contractType+String.raw`(?::=|where\b|\|)`,'g')))
+    assert.match(code.slice(match.index),new RegExp('^'+contractType+String.raw`:=\s*contract!\{`),'Unsupported contract definition');
+  assert.doesNotMatch(code,/\bContract\.mk\b(?!\.)|(?:[{,]|\bwith\b)\s*(?:vars|transientRoots|funs|enums|inv|widths|ctor|inits|structs|errors)\s*:=/,'Unsupported contract definition');
+  const named=new RegExp(String.raw`\b(?:def|abbrev)\s+([^\s:({\[]+)\s*`+contractType+String.raw`:=\s*$`);
+  const items=blocks.map(block=>({at:block.opener,name:named.exec(code.slice(0,block.opener))?.[1]??null,text:block.text}));
+  // An import command runs to the next blank line, so a clause on a later line counts.
+  for(const match of code.matchAll(/\bsolc_\w+\s+"[^]*?(?=\n[ \t]*\n|$(?![^]))/g))items.push({at:match.index,name:null,text:match[0].trim().replace(/\s+/g,' ')});
   return items.sort((a,b)=>a.at-b.at).map(({name,text})=>({name,text}));
 }
 const contractDigest=source=>sha256(JSON.stringify(contractText(source)));
@@ -606,7 +620,7 @@ function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
   assert.deepEqual([...declaredFixtures].sort(),physical,'Physical Solidity fixtures must exactly match declared workload mappings');
   return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,constructFixtures,constructs,evidenceOnly,correspondences,exclusions:manifest.exclusions,originalCoverageComplete:unresolved.length===0,drift,withoutContract};
 }
-function loadManifest(fixtureRoot,list=lists.accepted){
+function loadManifest(fixtureRoot,list=lists.accepted,expectedContracts=contractsDigest){
   assert.ok(Object.values(lists).includes(list),'Unknown corpus list');
   const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,list.manifest),'utf8'));
   shape(manifest,['schemaVersion','corpusRevision','disposition','fragments','gitProof'],['contractDigests'],'Corpus index');
@@ -624,7 +638,8 @@ function loadManifest(fixtureRoot,list=lists.accepted){
   const physical=files(path.join(fixtureRoot,list.directory),'.json').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
   assert.deepEqual([...manifest.fragments].sort(),physical,'Corpus fragments must exactly match declared index');
   if(manifest.contractDigests===undefined)return {...manifest,inputs,exclusions};
-  const contracts=JSON.parse(fs.readFileSync(inside(fixtureRoot,manifest.contractDigests),'utf8'));
+  const contractBytes=fs.readFileSync(inside(fixtureRoot,manifest.contractDigests)),contracts=JSON.parse(contractBytes);
+  assert.equal(sha256(contractBytes),expectedContracts,'The contract digests must stay those generated from the frozen modules');
   shape(contracts,['corpusRevision','digests'],[],'Contract digests');object(contracts.digests,'Contract digests');
   assert.equal(contracts.corpusRevision,manifest.corpusRevision,'Contract digests belong to another corpus revision');
   for(const value of Object.values(contracts.digests))digest(value,'Contract digest');

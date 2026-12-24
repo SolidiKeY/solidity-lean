@@ -34,7 +34,7 @@
   "Solidity/Examples/Benchmark/Defi/FixedRateVault.lean": "b6a805fd4b4835c6a95f406018d80ef9826aa0163487cc9c2e04a79348e1eeb1",
   "Solidity/Examples/Benchmark/Defi/PaymentSplitter.lean": "b7184a785be1f27c50f95b2ea31cc0bb0af023e14a142675a054c0e72a6a58e1",
   "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean": "561acafa70e11c4ee0dd4884be9a0d3a134eefdb18240f14aa1d357138ad5b90",
-  "Solidity/Examples/Benchmark/Defi/StakingPool.lean": "8626ba0dc1aa70c86b4a265f9569862baab51a5abda5aa0f74efd5465a1f88b6",
+  "Solidity/Examples/Benchmark/Defi/StakingPool.lean": "21dc9c4d184f1c8243d23c667f28e1126d71f8fcd75b7180afe392b43252a2f9",
   "Solidity/Examples/Benchmark/Defi/StakingRewards.lean": "dc40723a0620e6b3701a6e974b2d74c6abbf691bac89f9440a8df125a843bb85",
   "Solidity/Examples/Benchmark/Defi/UniswapV2Library.lean": "fa4cd88f7558d920f068e2a0fc05e8506f24d36d8e3cd50485736e37ba90ce7e",
   "Solidity/Examples/Benchmark/Defi/VestingWallet.lean": "3af24a5e88babaea744db660ed4e06d685647e525c57ec0939ab8e6c5b9aa32b",
