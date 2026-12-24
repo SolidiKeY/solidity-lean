@@ -243,14 +243,12 @@ theorem State.thin_setLocal {h : Thin Γ Δ} {t : LTy} {i : Idx Δ t} (hi : h.Dr
 /-- The thinning that keeps one local, at `here`. -/
 theorem Idx.exists_only {t : LTy} : {Δ : Ctx} → (i : Idx Δ t) →
     ∃ k : Thin [t] Δ, Idx.here.wk k = i
-  | t :: Δ, .here =>
-    have none : (Δ : Ctx) → Nonempty (Thin [] Δ) :=
-      fun Δ => Δ.rec ⟨.refl⟩ fun _ _ ⟨k⟩ => ⟨.drop k⟩
-    (none Δ).elim fun k => ⟨.keep k, rfl⟩
+  | _ :: Δ, .here => ⟨.keep (Thin.nilTo Δ), rfl⟩
   | _ :: _, .there i => (exists_only i).elim fun k hk => ⟨.drop k, congrArg _ hk⟩
 
 /-- **Every local after `setLocal`**: the one set holds the value, and every
-other one, hidden or kept, what it held. -/
+other one, hidden or kept, what it held.  `Semantics/RunFrame.lean`, not
+imported here, has the parts on `TEnv` (`TEnv.get_set`, `TEnv.get_set_ne`). -/
 theorem State.get_setLocal_all {t : LTy} (σ : State C Δ) (i : Idx Δ t) (v : t.TDenote C σ.H) :
     TEnv.get i (σ.setLocal i v).env = v ∧
       ∀ {u : LTy} (j : Idx Δ u), j.toNat ≠ i.toNat →
