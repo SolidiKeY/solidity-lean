@@ -357,6 +357,11 @@ local macro "eval%" : term => `(by with_unfolding_all rfl)
 local macro "run_step" : tactic =>
   `(tactic| (apply RunsTo.cons; · exact NoLock.execOfRun rfl eval%))
 
+/-- Bidder 3's payment to leader 1 succeeds, and the callee leaves storage `s`. -/
+local macro "run_payment" hI:term:max s:term:max : tactic => `(tactic|
+  refine .cons _ (.sendResume (st := $s) (sb := uintOfNat 90) (nt := [(uintOfNat 1, -10)])
+    rfl eval% ($hI _ eval%) ($hI _ eval%) trivial) ?_)
+
 /-- `fell == false` implies `I`: a callee that keeps `inv` keeps `I`. -/
 def Covers (I : Invariant Auction) : Prop := ∀ g : State Auction [], holds g inv.fml → holds g I.fml
 variable {I : Invariant Auction} {held : Storage Auction → Prop}
@@ -365,8 +370,7 @@ variable {I : Invariant Auction} {held : Storage Auction → Prop}
 theorem inner_runA (hI : Covers I) :
     RunsTo .any (I.fml.stateInv true) inner bidA (aSt 3 20 false (funds2 0 0)) := by
   iterate 4 run_step
-  refine .cons _ (.sendResume (st := aSt 1 5 false (funds2 0 0)) (sb := uintOfNat 90)
-    (nt := [(uintOfNat 1, -10)]) rfl eval% (hI _ eval%) (hI _ eval%) trivial) ?_
+  run_payment hI (aSt 1 5 false (funds2 0 0))
   with_unfolding_all
     change RunsTo _ _ (paid (atSt (aSt 1 5 false (funds2 0 0)) [(uintOfNat 1, -10)]
       (uintOfNat 90) 3) 20) _ _
@@ -441,11 +445,7 @@ theorem not_guards {R : Reentry Auction} {f : R.Entry} {Γ : Ctx} {P : Prog Auct
       rw [entry, Prog.run_cons_ok hs] at R
       exact ⟨_, R⟩
 
-/-- **`bidA` is not guarded by any lock held at `inner`.** -/
-theorem bidA_not_guards (hI : Covers I) {marked : PushEntry → Bool} (hm : marked .bid = true)
-    (hh : held inner.storage) : ¬ (push bidA marked held).Guards (I.fml.stateInv true) :=
-  not_guards (f := .bid) rfl hm hh (let ⟨o, h, _⟩ := inner_runA hI; ⟨o, h.toExecP⟩)
-
+/-- The same bid completes in version B. -/
 theorem inner_runB (hI : Covers I) :
     RunsTo .any (I.fml.stateInv true) inner bidB (aSt 3 20 false (funds2 0 0)) := by
   iterate 2 run_step
@@ -455,15 +455,17 @@ theorem inner_runB (hI : Covers I) :
     (uintOfNat 95) 3).push (t := .val .uint) (uintOfNat 20)).push (t := .val .uint)
     (uintOfNat 1)).push (t := .val .uint) (uintOfNat 5))) _ _
   run_step
-  refine .cons _ (.sendResume (st := aSt 3 20 false (funds2 0 0)) (sb := uintOfNat 90)
-    (nt := [(uintOfNat 1, -10)]) rfl eval% (hI _ eval%) (hI _ eval%) trivial) ?_
+  run_payment hI (aSt 3 20 false (funds2 0 0))
   run_step
   exact ⟨_, .nil, eval%⟩
 
-/-- **Nor is `bidB`.** -/
-theorem bidB_not_guards (hI : Covers I) {marked : PushEntry → Bool} (hm : marked .bid = true)
-    (hh : held inner.storage) : ¬ (push bidB marked held).Guards (I.fml.stateInv true) :=
-  not_guards (f := .bid) rfl hm hh (let ⟨o, h, _⟩ := inner_runB hI; ⟨o, h.toExecP⟩)
+/-- **Neither push version is guarded by any lock held at `inner`.** -/
+theorem push_not_guards (hI : Covers I) {marked : PushEntry → Bool} (hm : marked .bid = true)
+    (hh : held inner.storage) : ¬ (push bidA marked held).Guards (I.fml.stateInv true) ∧
+      ¬ (push bidB marked held).Guards (I.fml.stateInv true) :=
+  have ⟨a, ha, _⟩ := inner_runA hI
+  have ⟨b, hb, _⟩ := inner_runB hI
+  ⟨not_guards (f := .bid) rfl hm hh ⟨a, ha.toExecP⟩, not_guards (f := .bid) rfl hm hh ⟨b, hb.toExecP⟩⟩
 
 /-- **Nor is `bidPull`.** -/
 theorem bidPull_not_guards {marked : PullEntry → Bool} (hm : marked .bid = true)
@@ -486,10 +488,8 @@ theorem refusal_witness : ∃ σ : State Auction [], Refused σ ∧ holds σ can
 #guard_msgs (whitespace := lax) in #print axioms withdraw_any
 /-- info: 'Solidity.Examples.Reentrancy.PushPull.refusal_contrast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms refusal_contrast
-/-- info: 'Solidity.Examples.Reentrancy.PushPull.bidA_not_guards' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms bidA_not_guards
-/-- info: 'Solidity.Examples.Reentrancy.PushPull.bidB_not_guards' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms bidB_not_guards
+/-- info: 'Solidity.Examples.Reentrancy.PushPull.push_not_guards' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms push_not_guards
 /-- info: 'Solidity.Examples.Reentrancy.PushPull.bidPull_not_guards' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms bidPull_not_guards
 

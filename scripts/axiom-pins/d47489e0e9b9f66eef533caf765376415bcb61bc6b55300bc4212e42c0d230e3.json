@@ -1,9 +1,4 @@
 {
- "Solidity/Examples/Reentrancy/PushPull.lean:Solidity.Examples.Reentrancy.PushPull.bidA_not_guards": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/Reentrancy/PushPull.lean:Solidity.Examples.Reentrancy.PushPull.bidA_not_nonReentrant": [
   "Classical.choice",
   "Quot.sound",
@@ -14,17 +9,17 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/Reentrancy/PushPull.lean:Solidity.Examples.Reentrancy.PushPull.bidB_not_guards": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/Reentrancy/PushPull.lean:Solidity.Examples.Reentrancy.PushPull.bidPull_any": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/Reentrancy/PushPull.lean:Solidity.Examples.Reentrancy.PushPull.bidPull_not_guards": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/PushPull.lean:Solidity.Examples.Reentrancy.PushPull.push_not_guards": [
   "Classical.choice",
   "Quot.sound",
   "propext"
