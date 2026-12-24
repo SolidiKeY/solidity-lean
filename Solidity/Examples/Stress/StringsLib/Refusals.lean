@@ -8,8 +8,8 @@ import Solidity.Calculus.Closers
 # StringsLib: what the verifier refused or left open
 
 Each blocker of the contract, cut down to a small checked fact: the refusal itself, or the tactic
-that fails.  The first two cost the most: no obligation can name a returned string, and no loop
-that writes memory goes through by its invariant.
+that fails.  Two cost the most: no `spec!` obligation can name a returned string, and no
+loop that writes memory goes through by its invariant.
 -/
 
 namespace Solidity.StringsLib.Refusals
@@ -18,7 +18,7 @@ open scoped Scoped
 
 /-! ### The front end -/
 
-/-- One function of fifteen is refused, `setLabel`. -/
+/-- One function of fifteen, counting the constructor, is refused: `setLabel`. -/
 example : (StringsLib.report.filter (·.status != .elaborated)).map (·.name) = ["setLabel"] := by decide
 
 /-- The refused store alone, and the same on a `memory` string. -/
@@ -28,8 +28,9 @@ def Store : Contract := contract!{
   function setMemory(uint256 id, string memory label) external { labels[id] = label; }
 }
 
-/- solc copies the string, so nothing is shared: the refusal is meant for writes *through*
-calldata (`Syntax/Elab/Context.lean`). -/
+/- solc copies the string, so nothing is shared.  After the store `calldataCheck` counts the root
+`labels` as bound to calldata (`roStmt`, `Syntax/Elab/Context.lean`), as it must for a memory name,
+and then refuses the store as a write through it. -/
 /-- error: Solidity elaboration failed: labels[id]: a write through calldata or a memory binding of it: solc refuses the first and copies calldata to memory for the second, where the model would share the object -/
 #guard_msgs in
 example : Fml Store [] := spec[Store]{ set }
@@ -77,7 +78,7 @@ def Fill : Contract := contract!{
   }
 }
 
-/-- Not even the length survives the loop, at a symbolic or a concrete `n`. -/
+/-- Nothing survives the loop: not `r >= 0` at a symbolic `n`, nor the length at a concrete one. -/
 example : True := by
   fail_if_success
     have : ⊢ dl[Fill]{ [ uint r = fill(n); ] r >= 0 } := by sol_prove <;> (sol_leaf; sol_close)
@@ -101,14 +102,38 @@ example : True := by
     have : ⊢ spec!{transferOwnership} := by sol_prove
   trivial
 
-/-- `labelCount` falls by one: open at a symbolic count, through the unchecked decrement and the
-deletion of the string. -/
+/-- And `clearLabel`'s own three clauses, in one obligation. -/
 example : True := by
   fail_if_success
-    have : ⊢ dl!{ labelCount = n → n >= 1 → [ clearLabel(id); ] labelCount = n - 1 } := by sol_prove
+    have : ⊢ spec!{clearLabel} := by sol_prove
+  trivial
+
+/-! ### Unchecked arithmetic, and a loop over a string -/
+
+/-- The decrement of `clearLabel`, alone. -/
+def Down : Contract := contract!{
+  uint256 count;
+  function down() external { unchecked { count -= 1; } }
+}
+
+/-- It takes one off a symbolic count that does not wrap: open, and so is `clearLabel` on
+`labelCount`. -/
+example : True := by
+  fail_if_success
+    have : ⊢ dl[Down]{ count = n → n >= 1 → n <= 1000 → [ down(); ] count = n - 1 } := by sol_prove
+  fail_if_success
+    have : ⊢ dl!{ labelCount = n → n >= 1 → n <= 1000 → [ clearLabel(id); ] labelCount = n - 1 } := by
+      sol_prove
   trivial
 
 /-- Closed at a concrete one. -/
 example : ⊢ dl!{ labelCount = 5 → [ clearLabel(id); ] labelCount = 4 } := by sol_prove
+
+/-- `parseDecimal` on a given number: its invariant says nothing of the value read so far, and the
+clause language has no fold to say it with. -/
+example : True := by
+  fail_if_success
+    have : ⊢ dl!{ ⟨ string memory a = "12"; uint r = parseDecimal(a); ⟩ r = 12 } := by sol_prove
+  trivial
 
 end Solidity.StringsLib.Refusals

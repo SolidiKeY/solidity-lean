@@ -458,6 +458,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/StringsLib/Contract.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/Stress/StringsLib/Numbers.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/Stress/StringsLib/Refusals.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Digits.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Words.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
