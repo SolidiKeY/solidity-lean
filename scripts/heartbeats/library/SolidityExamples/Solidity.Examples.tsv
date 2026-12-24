@@ -336,6 +336,7 @@ ElabTotal.KnotStableHoist	42947	c06a57018b78f631
 ElabTotal.MeasureV3	43837	c06a57018b78f631
 ElabTotal.MeasureV3.StatementChildren	2634	c06a57018b78f631
 ElabTotal.MeasureV3.WrittenCallBudgets	2968	c06a57018b78f631
+ElabTotal.MeasuredKnotCompare	124204	c06a57018b78f631
 ElabTotal.ModifiedCallbackAssemblyV2	1147	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2	122583	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2.Unreserved	3681	c06a57018b78f631
@@ -433,7 +434,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13686	c06a57018b78f631
+Goals.VerifierPackageIndependent	13702	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
