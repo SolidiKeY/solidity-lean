@@ -65,43 +65,32 @@ end Refusal
 
 /-! ## The outcomes of a lowered panic -/
 
-open Lowering.V08.EnvironmentProjection (liftWord liftAddress requestContext)
-
-/-- The outcome relation of the law admits every revert for a panic, whatever its data. -/
-theorem matches_panic {out : Outcome} :
-    Goals.IntrinsicSession.Matches (.error .panic) out ↔ ∃ d, out = .revert d :=
-  ⟨fun ⟨_, d, h, _⟩ => ⟨d, h⟩, fun ⟨d, h⟩ => ⟨rfl, d, h, fun no => absurd rfl no⟩⟩
+open Lowering.V08.EnvironmentProjection (liftWord liftAddress requestContext) in
 
 /-- **The law on a panic**: under the premises of `Laws.transacts`, a request whose frame panics
-shows a revert; its data is not determined. -/
+shows a revert, and the law leaves its data open. -/
 theorem law_panic {F : Fixed} {I : Roadmap.IntrinsicSpec} {V : Goals.IntrinsicSession.View I}
-    (laws : Goals.IntrinsicSession.Laws F I V) {x : I.World} {en : I.lang.Env} {h : List Event}
-    {n : Nat} {code : Goals.IntrinsicSession.Code} {cw : World code.catalog} {q : Request}
-    {k : Fin code.contracts.length} {st : Storage (code.catalog k)}
-    {entry : Entry (code.catalog k) Roadmap.Bytes}
+    (laws : Goals.IntrinsicSession.Laws F I V) {x en h n code cw q k st entry}
     (allowed : I.lang.Allowed en) (boundary : V.Boundary x en h n ⟨code, cw⟩)
     (next : (I.session en).requests h n = some (.request q))
     (funded : Goals.IntrinsicSession.Funded F (I.session en) h q)
     (account : cw.accounts (liftAddress q.target) = some ⟨k, st⟩)
     (resolves : code.entry k q.input = some entry) (stays : Prog.callsBack true entry.body = false)
-    (covered : (liftWord q.value).1 ≤
-      (cw.funds (liftAddress q.sender)).1) :
-    let frame := fun ext => (cw.atTime (liftWord q.timestamp)).transact
-      fun w => w.call (⟨liftAddress q.target⟩ : Handle k) entry
-        (requestContext q ext)
+    (covered : (liftWord q.value).1 ≤ (cw.funds (liftAddress q.sender)).1) :
+    let frame := fun ext => (cw.atTime (liftWord q.timestamp)).transact fun w =>
+      w.call (⟨liftAddress q.target⟩ : Handle k) entry (requestContext q ext)
     (∀ ext, frame ext = frame []) → (frame []).2 = .error .panic →
     ∀ r, Goals.IntrinsicSession.Good I r → h <+: (I.lang.sem (I.ofWorld x) en r).events →
       (I.lang.sem (I.ofWorld x) en r).events = h ∨
         ∃ d, h ++ [.tx q.sender q.target q.value q.timestamp q.input (.revert d)] <+:
           (I.lang.sem (I.ofWorld x) en r).events := by
   intro frame same panics r good pre
-  rcases (laws.transacts x en h n code cw q k st entry allowed boundary next funded account resolves
-    stays covered same).2.1 r good pre with stop | ⟨out, shown, out_, -⟩
-  · exact .inl stop
-  · change Goals.IntrinsicSession.Matches (frame []).2 out at out_
-    rw [panics] at out_
-    obtain ⟨d, rfl⟩ := matches_panic.1 out_
-    exact .inr ⟨d, shown⟩
+  refine ((laws.transacts x en h n code cw q k st entry allowed boundary next funded account
+    resolves stays covered same).2.1 r good pre).imp_right fun ⟨out, shown, matched, _⟩ => ?_
+  change Goals.IntrinsicSession.Matches (frame []).2 out at matched
+  rw [panics] at matched
+  obtain ⟨-, d, rfl, -⟩ := matched
+  exact ⟨d, shown⟩
 
 section Frames
 variable {contracts : List Contract} {main : Nat} {roles : Fin contracts.length → Role}
@@ -111,33 +100,30 @@ variable {contracts : List Contract} {main : Nat} {roles : Fin contracts.length 
 
 open Solidity.Semantics.IntrinsicSession (request go run step deploy)
 
-theorem go_frames {p : Frame (catalog contracts) → Prop}
-    (calls : ∀ k b en, entry k b = some en → ∀ w (t : Handle k) ctx, p ⟨w, .call t en, ctx⟩) :
-    ∀ (k : Nat) (h : List Event) (n : Nat) (w : World (catalog contracts)),
-      ∀ f ∈ (go entry F wire r e h n w k).frames, p f
-  | 0, _, _, _ => fun f hf => by cases hf
-  | k + 1, h, n, w => by
-    have one : ∀ a, ∀ f ∈ (step entry F wire r e h n w a).frames, p f := by
-      intro a
-      cases a with
-      | credit => intro f hf; cases hf
-      | request q =>
-        simp only [step, request]
-        repeat' split
-        all_goals first
-          | (intro f hf; cases hf; done)
-          | (intro f hf; cases List.mem_singleton.1 hf; exact calls _ _ _ (by assumption) ..)
-    simp only [go]
-    repeat' split
-    · intro f hf; cases hf
-    · exact one _
-    · exact fun f hf => (List.mem_append.1 hf).elim (one _ f) (go_frames calls k _ _ _ f)
-
 /-- A property of every creation and call the code resolves holds of every executed frame. -/
 theorem run_frames {p : Frame (catalog contracts) → Prop}
     (creates : ∀ k b body, ctor k b = some body → ∀ w self ctx, p ⟨w, .create k self body, ctx⟩)
     (calls : ∀ k b en, entry k b = some en → ∀ w (t : Handle k) ctx, p ⟨w, .call t en, ctx⟩) :
     ∀ f ∈ (run main roles ctor entry F wire .fresh e r).frames, p f := by
+  have one : ∀ h n w a, ∀ f ∈ (step entry F wire r e h n w a).frames, p f := by
+    rintro h n w (q | _) f hf
+    · simp only [step, request] at hf
+      repeat' split at hf
+      all_goals first
+        | (cases hf; done)
+        | (cases List.mem_singleton.1 hf; exact calls _ _ _ (by assumption) ..)
+    · cases hf
+  have many : ∀ k h n w, ∀ f ∈ (go entry F wire r e h n w k).frames, p f := by
+    intro k
+    induction k with
+    | zero => intro _ _ _ f hf; cases hf
+    | succ k ih =>
+      intro h n w f hf
+      simp only [go] at hf
+      repeat' split at hf
+      · cases hf
+      · exact one _ _ _ _ _ hf
+      · exact (List.mem_append.1 hf).elim (one _ _ _ _ f) (ih _ _ _ f)
   have first_ : ∀ f ∈ (deploy main roles ctor F wire r e).frames, p f := by
     unfold deploy
     dsimp only
@@ -145,10 +131,11 @@ theorem run_frames {p : Frame (catalog contracts) → Prop}
     all_goals first
       | (intro f hf; cases hf; done)
       | (intro f hf; cases List.mem_singleton.1 hf; exact creates _ _ _ (by assumption) ..)
-  simp only [run]
-  split
-  · exact first_
-  · exact fun f hf => (List.mem_append.1 hf).elim (first_ f) (go_frames calls _ _ _ _ f)
+  intro f hf
+  simp only [run] at hf
+  split at hf
+  · exact first_ f hf
+  · exact (List.mem_append.1 hf).elim (first_ f) (many _ _ _ _ f)
 
 end Frames
 
@@ -178,17 +165,9 @@ theorem bodyK_eq (E : Source.Env) (d : Source.Decl) : (Source.progOf E).body d =
         (Source.elabMods E d f d.modInvs.invList).map fun ms => g ms.1 := by
     rw [invs_eq]; exact fun _ _ => rfl
   simp only [Source.progOf, Source.elabBody, bodyK, mods]
-  split
-  · rename_i hf; simp only [hf, Option.map_none]
-  · rename_i f hf
-    simp only [hf]
-    split
-    · rename_i hi; simp only [hi, Option.map_none]
-    · rename_i hi
-      simp only [hi]
-      split
-      · rename_i hm; simp only [hm, Option.map_none]
-      · rename_i hm; simp only [hm, Option.map_some]
+  split <;> rename_i hf <;> simp only [hf, Option.map_none]
+  split <;> rename_i hi <;> simp only [hi, Option.map_none]
+  split <;> rename_i hm <;> simp only [hm, Option.map_none, Option.map_some]
 
 /-- `function g() {}` in the contract `main`, a declaration of no program in particular. -/
 def undeclared (main g : String) : Source.Decl where
@@ -208,13 +187,8 @@ theorem fresh_name {α : Type} (l : List (String × α)) : ∃ g : String, ∀ a
     | nil => exact ⟨0, fun _ h => nomatch h⟩
     | cons q l ih =>
       obtain ⟨n, h⟩ := ih
-      refine ⟨n + q.1.length + 1, fun p mem => ?_⟩
-      rcases List.mem_cons.1 mem with rfl | mem
-      · omega
-      · have := h p mem; omega
-  refine ⟨⟨List.replicate n 'a'⟩, fun a mem => ?_⟩
-  have := long _ mem
-  simp only [String.length, List.length_replicate, Nat.lt_irrefl] at this
+      exact ⟨n + q.1.length + 1, List.forall_mem_cons.2 ⟨by omega, fun p m => by have := h p m; omega⟩⟩
+  exact ⟨⟨List.replicate n 'a'⟩, fun a mem => by simpa [String.length] using long _ mem⟩
 
 /-- **`Names` is refused**: no compilation meets it for an elaborated program. -/
 theorem names_refused {r : Source.Resolution} {el : Source.Elaborated}
@@ -282,23 +256,17 @@ theorem decls_eq : E.decls =
     [⟨.contract, "C", none, true, .contract false "C" .none .nil (.cons part .nil)⟩, decl] := rfl
 
 theorem baseArgs_nil (c : String) : (Source.elabBaseArgs E c).map Subtype.val = some [] := by
-  have none_ : E.ctorDecl c = none := by
-    simp only [Source.Env.ctorDecl, decls_eq, decl, List.find?_cons, List.find?_nil]; rfl
-  have nil : E.inheritOf c = .nil := by
+  have nil : (E.inheritOf c).inheritList = [] := by
     simp only [Source.Env.inheritOf, decls_eq, decl, List.find?_cons, List.find?_nil]
-    cases h : "C" == c <;> rfl
+    cases "C" == c <;> simp [Source.Syn.inheritList]
   have h : ∀ xs, xs = [] → (Source.elabInherit E c xs).map Subtype.val = some [] := by
     rintro _ rfl; rfl
-  replace h := h (E.inheritOf c).inheritList (by rw [nil]; simp only [Source.Syn.inheritList])
+  replace h := h _ nil
   unfold Source.elabBaseArgs
-  cases hi : Source.elabInherit E c (E.inheritOf c).inheritList with
-  | none => rw [hi] at h; cases h
-  | some x =>
-    rw [hi] at h
-    simp only [Option.bind_eq_bind, Option.bind_some]
-    split
-    · exact h
-    · rename_i hd; rw [none_] at hd; cases hd
+  revert h
+  cases Source.elabInherit E c (E.inheritOf c).inheritList with
+  | none => exact id
+  | some x => exact id
 
 /-- `Source.progOf E` in a form the kernel evaluates. -/
 def prog : Source.Program E := { Source.progOf E with body := bodyK E, baseArgs := fun _ => [] }
@@ -319,11 +287,9 @@ theorem elaborates : Source.elaborates E = true := by
   have bodies : (E.decls.all fun d => !d.hasBody || (bodyK E d).isSome) = true := by decide +kernel
   have inits : (E.decls.all fun d => d.init?.isNone || (Source.elabInit E d).isSome) = true := by
     decide +kernel
-  have same : ∀ d, (bodyK E d).isSome = (Source.elabBody E d).isSome := fun d => by
-    rw [← bodyK_eq]; exact Option.isSome_map ..
   have base : ∀ c, (Source.elabBaseArgs E c).isSome = true := fun c => by
     rw [← Option.isSome_map (f := Subtype.val), baseArgs_nil]; rfl
-  simp only [same] at bodies
+  simp only [← bodyK_eq, Source.progOf, Option.isSome_map] at bodies
   simp only [Source.elaborates, bodies, inits, base, Bool.and_true, Bool.true_and, List.all_eq_true,
     implies_true]
 
@@ -372,12 +338,11 @@ theorem allowed : env.Allowed := ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ 
 
 theorem toDeployed : SessionEnv.ToDeployed fixed env := by
   intro h i q next
-  simp only [env] at next
-  split at next
-  · rename_i cond
-    cases next
-    exact ⟨created.symm, [], by rw [show fixed.createAddress env.deployer env.deployNonce = target from created]; exact cond.2⟩
-  · cases next
+  simp only [env, Option.ite_none_right_eq_some] at next
+  obtain ⟨cond, eq⟩ := next
+  cases eq
+  exact ⟨created.symm, [],
+    (congrArg (fun a => Event.deploy user zero [] (.success []) (some a) ∈ h) created).mpr cond.2⟩
 
 /-- `Panic(0x01)`: the selector, 31 zero bytes and the code. -/
 def panicBytes : Roadmap.Bytes := [0x4e, 0x48, 0x7b, 0x71] ++ List.replicate 31 0 ++ [1]
@@ -416,12 +381,9 @@ def resolved (input : Roadmap.Bytes) : Option (ContractWorld.Entry C Roadmap.Byt
 
 theorem entry_eq (h : Elaborates) : comp.entry = resolved := by
   funext bytes
-  unfold Compilation.entry resolved
-  simp only [comp]
-  split
-  · simp only [Option.bind_some]
-    rw [show topBlock C [.call (.name "f") []] = .ok ⟨[], entryBody⟩ from h]
-  · rfl
+  unfold Elaborates at h
+  simp only [Compilation.entry, resolved, comp]
+  split <;> simp only [Option.bind_some, Option.bind_none, h]
 
 /-- The code of `comp`, without the elaborator. -/
 def code : Goals.IntrinsicSession.Code where
@@ -441,13 +403,11 @@ theorem sessionF_eq (k : Nat) : sessionF code.main code.roles code.ctor code.ent
   have idle : ∀ h i w k, goF code.entry fixed env 3 h (i + 1) w k = some h := by
     intro h i w k
     cases k <;> simp only [goF, env, Nat.succ_ne_zero, false_and, if_false]
-  have one : ∀ h w k, goF code.entry fixed env 3 h 0 w (k + 1) = goF code.entry fixed env 3 h 0 w 1 :=
-    fun h w k => by simp only [goF, idle]
   have at_ : fixed.createAddress env.deployer env.deployNonce = target := created
   cases k with
   | zero => unfold sessionF deployF; rw [at_]; decide +kernel
   | succ k =>
-    simp only [sessionF, one, Nat.succ_ne_zero, if_false]
+    simp only [sessionF, goF, idle, Nat.succ_ne_zero, if_false]
     unfold deployF; rw [at_]; decide +kernel
 
 /-- **The lowered session**: the request, if the horizon reaches it, reverts without data. -/
@@ -477,42 +437,33 @@ theorem entryBody_inputs (n : Nat) (σ : State C []) : (Observe.program n entryB
 theorem hashed_nil (h : Elaborates) (r : Bound) :
     Semantics.IntrinsicSession.hashed fixed (loweredWorld comp) env r = [] := by
   rw [world_eq h]
-  have closed : ∀ f : Frame (catalog code.contracts),
-      (∀ n, f.inputsAt n = {}) → f.inputs.hashed = [] := by
+  have closed : ∀ f : Frame (catalog code.contracts), (∀ n, f.inputsAt n = {}) →
+      f.inputs.hashed = [] := by
     intro f all
     unfold Frame.inputs
     split
     · rw [all]; rfl
     · rfl
-  have frames : ∀ f ∈ (runOf fixed ⟨code, .fresh⟩ env r).frames, f.inputs.hashed = [] := by
-    refine run_frames (p := fun f => f.inputs.hashed = []) ?_ ?_
-    · rintro ⟨_ | k, lt⟩ b body resolves w self ctx
-      · cases resolves
-        refine closed _ fun n => ?_
-        simp only [Frame.inputsAt, Semantics.IntrinsicStorage.Frame.create]
-        split
-        · rfl
-        · show Semantics.IntrinsicStorage.Audit.inputs (ite _ _ _) = {}
-          split
-          · rfl
-          · exact bind_inputs rfl fun _ => bind_inputs rfl fun _ => bind_inputs rfl fun _ => rfl
-      · exact absurd (Nat.lt_of_succ_lt_succ lt) (Nat.not_lt_zero k)
-    · rintro ⟨_ | k, lt⟩ b en resolves w t ctx
-      · have eq : en = ⟨[], entryBody, fun _ => .ok [], false⟩ := by
-          change resolved b = some en at resolves
-          unfold resolved at resolves
-          split at resolves <;> cases resolves
-          rfl
-        subst eq
-        refine closed _ fun n => ?_
-        refine bind_inputs ?_ fun _ => rfl
-        unfold Semantics.IntrinsicStorage.Frame.callFrame
-        split
-        · rfl
-        · exact bind_inputs rfl fun _ => bind_inputs rfl fun σ =>
-            bind_inputs (entryBody_inputs n σ) fun _ => bind_inputs rfl fun _ => rfl
-      · exact absurd (Nat.lt_of_succ_lt_succ lt) (Nat.not_lt_zero k)
-  exact List.flatMap_eq_nil_iff.2 frames
+  refine List.flatMap_eq_nil_iff.2 (run_frames (p := fun f => f.inputs.hashed = []) ?_ ?_)
+  · intro ⟨0, _⟩ b body resolves w self ctx
+    cases resolves
+    refine closed _ fun n => ?_
+    simp only [Frame.inputsAt, Semantics.IntrinsicStorage.Frame.create]
+    split
+    · rfl
+    · show Semantics.IntrinsicStorage.Audit.inputs (ite _ _ _) = {}
+      split
+      · rfl
+      · exact bind_inputs rfl fun _ => bind_inputs rfl fun _ => bind_inputs rfl fun _ => rfl
+  · intro ⟨0, _⟩ b en resolves w t ctx
+    change (if _ then some _ else none) = some en at resolves
+    split at resolves <;> cases resolves
+    refine closed _ fun n => bind_inputs ?_ fun _ => rfl
+    unfold Semantics.IntrinsicStorage.Frame.callFrame
+    split
+    · rfl
+    · exact bind_inputs rfl fun _ => bind_inputs rfl fun σ =>
+        bind_inputs (entryBody_inputs n σ) fun _ => bind_inputs rfl fun _ => rfl
 
 /-- **`LiftV3` fails at the panicking entry**, for every diagram. -/
 theorem liftV3_refused (h : Elaborates) (D : Diagram) : ¬ LiftV3 D P comp := by
@@ -537,39 +488,31 @@ def DeclaredNames {E : Source.Env} (P : Source.SrcProg E) (c : Compilation) : Pr
 theorem declaredNames : DeclaredNames P comp := by
   obtain ⟨rb, hb⟩ := Option.isSome_iff_exists.1
     (by decide +kernel : (P.prog.body decl).isSome = true)
-  constructor
-  · intro d mem _ src
-    rw [decls_eq] at mem
+  refine ⟨fun d mem _ src => ?_, fun f fd mem => ?_⟩
+  · rw [decls_eq] at mem
     rcases List.mem_cons.1 mem with rfl | mem
     · cases src.2.1
-    · cases List.mem_singleton.1 mem
-      exact ⟨_, .head _⟩
-  · intro f fd mem
-    cases List.mem_singleton.1 mem
+    · cases List.mem_singleton.1 mem; exact ⟨_, .head _⟩
+  · cases List.mem_singleton.1 mem
     exact ⟨decl, .tail _ (.head _), rb, ⟨hb, rfl, rfl⟩, rfl⟩
 
 theorem entries (e : SessionEnv) (F : Source.Fr) (input : Roadmap.Bytes) (main : F.contract = "C") :
     comp.entries input = entryOf P C e F input := by
-  have exposed : E.exposed "C" = [decl] := rfl
   have body : ((P.glob e).prog.body ((P.glob e).dispatchFn "C" decl)).isSome = true :=
     (by decide +kernel : ((P.glob env).prog.body ((P.glob env).dispatchFn "C" decl)).isSome = true)
-  have sig : decl.fnSig E = some ([], []) := rfl
   have selects : (P.glob e).selector (Source.sigOf E.layout decl.name []) = sel :=
     (by decide +kernel : (P.glob env).selector (Source.sigOf E.layout decl.name []) = sel)
+  have exposed : E.exposed "C" = [decl] := rfl
+  have sig : decl.fnSig E = some ([], []) := rfl
   have picks : (P.glob e).pickFn F input = if input.take 4 = sel then some decl else none := by
-    simp only [Source.Glob.pickFn, main, exposed, List.find?_cons, List.find?_nil, body, sig, selects,
-      Bool.true_and]
-    by_cases hs : input.take 4 = sel
-    · simp only [hs, beq_self_eq_true, if_true]
-    · simp only [hs, beq_eq_false_iff_ne.2 (Ne.symm hs), if_false]
+    simp only [Source.Glob.pickFn, main, exposed, List.find?_cons, List.find?_nil, body, sig,
+      selects, Bool.true_and]
+    split <;> split <;> simp_all
   unfold entryOf
   rw [picks]
   by_cases hs : input.take 4 = sel
-  · have nonempty : input.isEmpty = false := by
-      cases input with
-      | nil => cases hs
-      | cons => rfl
-    simp only [comp, hs, if_true, nonempty]
+  · have : input.isEmpty = false := by cases input <;> first | cases hs; done | rfl
+    simp only [comp, hs, if_true, this]
     rfl
   · simp only [comp, hs, if_false]
 
@@ -586,11 +529,8 @@ theorem origin (h : Elaborates) : Origin P unit comp where
   deploys _ := rfl
   enters bytes selected := by
     rw [entry_eq h]
-    simp only [comp] at selected
-    unfold resolved
-    split at selected
-    · rename_i yes; rw [if_pos yes]; rfl
-    · cases selected
+    simp only [comp, resolved] at selected ⊢
+    split at selected <;> simp_all
 
 /-- **`Accepted` holds**, given the elaboration of the entry. -/
 theorem accepted (h : Elaborates) : comp.Accepted := by
@@ -598,11 +538,9 @@ theorem accepted (h : Elaborates) : comp.Accepted := by
   · cases hQ
     exact .nil
   · rw [entry_eq h] at hen
-    unfold resolved at hen
-    split at hen
-    · cases hen
-      exact .cons (.callNone "f" .nil (.cons (.assert (.bool false)) .nil)) .nil
-    · cases hen
+    simp only [resolved, Option.ite_none_right_eq_some, Option.some.injEq] at hen
+    obtain ⟨-, rfl⟩ := hen
+    exact .cons (.callNone "f" .nil (.cons (.assert (.bool false)) .nil)) .nil
 
 /-- The session lifts with their premise on names (`N`) and their binding of bodies (`B`) as
 parameters. -/
