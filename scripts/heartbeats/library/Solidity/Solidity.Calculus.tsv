@@ -260,6 +260,7 @@ LexDiamond	741
 LexVariant	1761
 LexVariantSound	13833
 Lifetime	1476
+LifetimeMachine	9334	c06a57018b78f631
 LiftTotality	154503
 LinearCountermodel	4763
 LinearDecision	70268
@@ -381,6 +382,9 @@ SolkeyProves	10594
 Sound	20287
 Sound.ExternalTryWitness	6301
 Sound.JoinSequence	5075
+Sound.LoopAnnUnwind	1723	c06a57018b78f631
+Sound.LoopAnnUnwind.Premise	4131	c06a57018b78f631
+Sound.LoopAnnUnwind.Turns	260	c06a57018b78f631
 Sound.LoopLexDiamond	15532
 Sound.LoopLexErase	128
 Sound.TryConditions	2289
@@ -412,6 +416,7 @@ SpecPredicates.Print	30811	c06a57018b78f631
 SpecPredicates.Reading	42925	c06a57018b78f631
 SpecPredicates.Rewrites	31109	c06a57018b78f631
 SpecPredicates.Syntax	12328	c06a57018b78f631
+SpecPredicates.TotalUpdates	14166	c06a57018b78f631
 SpecUnbounded	10864
 StateFacts	18774
 StatePartsScoped	105760
