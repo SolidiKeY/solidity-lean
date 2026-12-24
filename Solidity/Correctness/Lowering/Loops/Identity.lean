@@ -9,8 +9,8 @@ unchanged, with the locals, fresh counter and callee memo it was given
 (`lowerLoops_loopFree`, `lowerLoops_loopFree_run`), so lowering it again changes
 nothing (`lowerLoops_loopFree_twice`). A `break` or `continue` that follows a
 loop-free prefix at the top level of the list is refused with the producer's
-error (`lowerLoops_brk`, `lowerLoops_cont`); a jump nested in a block or after a
-loop is not covered. The proofs use only the equations of `lowerKernel_total`.
+error (`lowerLoops_jump_refused`); a jump nested in a block or after a
+loop is not covered. The kernel is unfolded by the equations of `lowerKernel_total`.
 Nothing here concerns the meaning of a lowered loop.
 -/
 
@@ -37,14 +37,6 @@ end
 
 variable [FreshNames]
 
-private theorem list_eq (rs : Option (List String)) (ss : List RawStmt) :
-    lowerList rs ss = LowerKernel.listStep lowerList lowerStmt rs ss :=
-  lowerKernel_total.1.1 rs ss
-
-private theorem stmt_eq (rs : Option (List String)) (s : RawStmt) :
-    lowerStmt rs s = LowerKernel.stmtStep lowerList lowerLoop rs s :=
-  lowerKernel_total.1.2.1 rs s
-
 mutual
 
 /-- Outside every loop, `lowerStmt` returns a loop-free statement unchanged,
@@ -52,7 +44,7 @@ ends it normally and keeps the loop flags. -/
 theorem lowerStmt_loopFree (rs : Option (List String)) (s : RawStmt) (fl : LoopFlags)
     (out : fl.inLoop = false) (free : loopFreeStmt s = true) :
     (lowerStmt rs s).run fl = pure ((s, []), fl) := by
-  rw [stmt_eq]
+  rw [lowerKernel_total.1.2.1]
   cases s with
   | block b | unchecked b | checked _ b =>
     have hb := lowerList_loopFree rs b fl out (by simpa only [loopFreeStmt] using free)
@@ -77,7 +69,7 @@ normally and keeps the loop flags. -/
 theorem lowerList_loopFree (rs : Option (List String)) (ss : List RawStmt) (fl : LoopFlags)
     (out : fl.inLoop = false) (free : loopFree ss = true) :
     (lowerList rs ss).run fl = pure ((ss, []), fl) := by
-  rw [list_eq]
+  rw [lowerKernel_total.1.1]
   cases ss with
   | nil => rfl
   | cons s ss =>
@@ -115,12 +107,12 @@ private theorem lowerList_refused (rs : Option (List String)) (s : RawStmt) (e :
     (lowerList rs (pre ++ s :: post)).run {} = throw e := by
   induction pre with
   | nil =>
-    rw [List.nil_append, list_eq]
+    rw [List.nil_append, lowerKernel_total.1.1]
     simp only [LowerKernel.listStep, StateT.run_bind, bad]
     rfl
   | cons p pre ih =>
     simp only [loopFree, Bool.and_eq_true] at free
-    rw [List.cons_append, list_eq]
+    rw [List.cons_append, lowerKernel_total.1.1]
     simp only [LowerKernel.listStep, StateT.run_bind, lowerStmt_loopFree rs p {} rfl free.1,
       pure_bind, List.isEmpty_nil, if_true, ih free.2]
     rfl
@@ -132,19 +124,14 @@ private theorem lowerLoops_refused (rs : Option (List String)) (s : RawStmt) (e 
   simp only [lowerLoops, StateT.run'_eq, lowerList_refused rs s e bad pre post free]
   rfl
 
-/-- A `break` after a loop-free prefix (`pre = []`: as the first statement) is
-refused with the producer's error, whatever follows. -/
-theorem lowerLoops_brk (rs : Option (List String)) (pre post : List RawStmt)
+/-- A `break` or `continue` after a loop-free prefix (`pre = []`: as the first
+statement) is refused with the producer's error, whatever follows. -/
+theorem lowerLoops_jump_refused (rs : Option (List String)) (pre post : List RawStmt)
     (free : loopFree pre = true) (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    lowerLoops rs (pre ++ .brk :: post) scope st memo = .error "`break` outside a loop" :=
-  lowerLoops_refused rs .brk _ (by rw [stmt_eq]; rfl) pre post free scope st memo
-
-/-- A `continue` after a loop-free prefix (`pre = []`: as the first statement)
-is refused with the producer's error, whatever follows. -/
-theorem lowerLoops_cont (rs : Option (List String)) (pre post : List RawStmt)
-    (free : loopFree pre = true) (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    lowerLoops rs (pre ++ .cont :: post) scope st memo = .error "`continue` outside a loop" :=
-  lowerLoops_refused rs .cont _ (by rw [stmt_eq]; rfl) pre post free scope st memo
+    lowerLoops rs (pre ++ .brk :: post) scope st memo = .error "`break` outside a loop" ∧
+      lowerLoops rs (pre ++ .cont :: post) scope st memo = .error "`continue` outside a loop" :=
+  ⟨lowerLoops_refused rs .brk _ (by rw [lowerKernel_total.1.2.1]; rfl) pre post free scope st memo,
+    lowerLoops_refused rs .cont _ (by rw [lowerKernel_total.1.2.1]; rfl) pre post free scope st memo⟩
 
 /-- info: 'Solidity.Correctness.Lowering.Loops.Identity.lowerLoops_loopFree' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -158,12 +145,8 @@ theorem lowerLoops_cont (rs : Option (List String)) (pre post : List RawStmt)
 #guard_msgs (whitespace := lax) in
 #print axioms lowerLoops_loopFree_twice
 
-/-- info: 'Solidity.Correctness.Lowering.Loops.Identity.lowerLoops_brk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.Correctness.Lowering.Loops.Identity.lowerLoops_jump_refused' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms lowerLoops_brk
-
-/-- info: 'Solidity.Correctness.Lowering.Loops.Identity.lowerLoops_cont' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms lowerLoops_cont
+#print axioms lowerLoops_jump_refused
 
 end Solidity.Correctness.Lowering.Loops.Identity

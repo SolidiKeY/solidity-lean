@@ -47,6 +47,6 @@ example (rs : Option (List String)) (scope : ElabScope) (locals : ECtx) (counter
 /-- A top-level `break` after the loop-free program is refused. -/
 example (rs : Option (List String)) (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     lowerLoops rs (nested ++ [.brk]) scope st memo = .error "`break` outside a loop" :=
-  lowerLoops_brk rs nested [] nested_loopFree scope st memo
+  (lowerLoops_jump_refused rs nested [] nested_loopFree scope st memo).1
 
 end Solidity.Examples.Lowering.Loops.Identity
