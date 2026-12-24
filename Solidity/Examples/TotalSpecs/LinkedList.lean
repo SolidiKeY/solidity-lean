@@ -218,7 +218,7 @@ def insEns : Fml LinkedList (LTy.val .bool :: (Olds ++ [.val .uint, .val .uint])
   (result = true → find(old, list[find(old, list[node][true])][false]) = node → find(storage, list[fresh][false]) = node) ∧
   (result = false → find(storage, size) = find(old, size) ∧
     (∀ uint k; ∀ bool d; find(storage, list[k][d]) = find(old, list[k][d]))) }
-/-- The frame of `insertAfter`: every other link stays. -/
+/-- The frame of `insertAfter`: the links it does not write stay. -/
 def insFrame : Fml LinkedList (LTy.val .bool :: (Olds ++ [.val .uint, .val .uint])) :=
   cdlIn![uint node, uint fresh, old, oldNet, bool result]{ ∀ uint k; (k != fresh →
     (¬ k = find(old, list[node][true]) → find(storage, list[k][false]) = find(old, list[k][false])) ∧
@@ -226,19 +226,18 @@ def insFrame : Fml LinkedList (LTy.val .bool :: (Olds ++ [.val .uint, .val .uint
 /-- `requires` of `remove`: `size` can shrink when a node is removed. -/
 def remReq : Fml LinkedList [.val .uint] := cdlIn![uint node]{
   node != 0 ∧ (list[node][false] != 0 ∨ list[node][true] != 0 ∨ list[0][true] = node) → size >= 1 }
-/-- `ensures` of `remove`: a present nonzero node is returned, its links cleared, the size one less and, unless it was its own
-neighbour, its neighbours joined; for `0` or a missing node, `0` is returned and nothing changes. -/
+/-- `ensures` of `remove`: a present nonzero node is returned, its links cleared, the size one less and each
+neighbour but itself linked to the other; for `0` or a missing node, `0` is returned and nothing changes. -/
 def remEns : Fml LinkedList (.val .uint :: (Olds ++ [.val .uint])) := cdlIn![uint node, old, oldNet, uint result]{
   (node != 0 ∧ (¬ find(old, list[node][false]) = 0 ∨ ¬ find(old, list[node][true]) = 0 ∨ find(old, list[0][true]) = node) →
     result = node ∧ find(storage, list[node][false]) = 0 ∧ find(storage, list[node][true]) = 0 ∧
     find(storage, size) = find(old, size) - 1 ∧
-    (¬ find(old, list[node][false]) = node ∧ ¬ find(old, list[node][true]) = node →
-      find(storage, list[find(old, list[node][false])][true]) = find(old, list[node][true]) ∧
-      find(storage, list[find(old, list[node][true])][false]) = find(old, list[node][false]))) ∧
+    (¬ find(old, list[node][false]) = node → find(storage, list[find(old, list[node][false])][true]) = find(old, list[node][true])) ∧
+    (¬ find(old, list[node][true]) = node → find(storage, list[find(old, list[node][true])][false]) = find(old, list[node][false]))) ∧
   (¬ (node != 0 ∧ (¬ find(old, list[node][false]) = 0 ∨ ¬ find(old, list[node][true]) = 0 ∨ find(old, list[0][true]) = node)) →
     result = 0 ∧ find(storage, size) = find(old, size) ∧
     (∀ uint k; ∀ bool d; find(storage, list[k][d]) = find(old, list[k][d]))) }
-/-- The frame of `remove`: every other link stays. -/
+/-- The frame of `remove`: the links it does not write stay. -/
 def remFrame : Fml LinkedList (.val .uint :: (Olds ++ [.val .uint])) := cdlIn![uint node, old, oldNet, uint result]{
   ∀ uint k; (k != node →
     (¬ k = find(old, list[node][true]) → find(storage, list[k][false]) = find(old, list[k][false])) ∧
@@ -294,8 +293,8 @@ theorem remEns_iff {Δ : Ctx} (σ₀ : State LinkedList Δ) (s : St) (r : W) (nt
     holds (on σ₀ s (r, nt, st, x, ()) : State LinkedList (.val .uint :: (Olds ++ [.val .uint]))) (.and remEns remFrame) ↔
     ((x ≠ zero ∧ Present st x → r = x ∧ link s x false = zero ∧ link s x true = zero ∧
         (some (len s) : Option W) = PrimTy.uint.ofInt? ((len st).1 - 1) ∧
-        (link st x false ≠ x ∧ link st x true ≠ x → link s (link st x false) true = link st x true ∧
-          link s (link st x true) false = link st x false)) ∧
+        (link st x false ≠ x → link s (link st x false) true = link st x true) ∧
+        (link st x true ≠ x → link s (link st x true) false = link st x false)) ∧
       (¬ (x ≠ zero ∧ Present st x) → r = zero ∧ len s = len st ∧ ∀ k d, link s k d = link st k d)) ∧
     ∀ k, k ≠ x → (k ≠ link st x true → link s k false = link st k false) ∧
       (k ≠ link st x false → link s k true = link st k true) := by
@@ -443,15 +442,18 @@ theorem box_ok {P : Prog LinkedList Γ Γ₁} {κ : Frames LinkedList Γ₁ Γ�
   show Modality.box.afterRunTR _ (Prog.runFrames σ P κ)
   rw [he]; exact ⟨h, nofun⟩
 end Box
+/-- The port's `T result; result = f(…);` by the contract rule at the box `h`, whose clauses are left as a premise. -/
+local macro "use_total " p:term:max h:term : tactic => `(tactic|
+  refine holds_old (holds_declDflt (holds_callContract (μ := .nonpayable)
+    (show FunContract (.rets (.snoc .nil $p _)) _ .tt _ .box from $h) rfl rfl ⟨trivial, nofun⟩ ⟨holds_snap ?_, nofun⟩)))
 /-- The port's nested `||`, as `Present` nests it. -/
 theorem present_or {A B C : Prop} : ¬(¬¬(¬¬A ∧ ¬¬B) ∧ ¬C) ↔ ¬A ∨ ¬B ∨ C := by
   by_cases A <;> by_cases B <;> by_cases C <;> simp [*]
 /-- **The port's box obligation of `insertAfter`**, from its total specification by the contract rule. -/
 theorem insertAfter_box : ⊨ᶠ insertAfterTarget := by
   intro σ n f h1
-  refine holds_old (holds_declDflt (holds_callContract (μ := .nonpayable)
-    (show FunContract (.rets (.snoc .nil .bool _)) _ .tt _ .box from insertAfter_total.boxTrue) rfl rfl
-    ⟨trivial, nofun⟩ ⟨holds_snap fun st net sb r h0 => ?_, nofun⟩))
+  use_total .bool insertAfter_total.boxTrue
+  intro st net sb r h0
   have hc := (insEns_iff (σ.havoc st net sb) st r σ.net σ.storage f n).1 (holds_unwkD rfl h0)
   refine box_ok (on (Γ := [.val .bool, .val .bool, .old, .val .uint, .val .uint]) (σ.havoc st net sb) st
     (r, r, σ.storage, f, n, σ.env)) rfl ?_
@@ -467,17 +469,16 @@ theorem insertAfter_box : ⊨ᶠ insertAfterTarget := by
 /-- **The port's box obligation of `remove`**, from its total specification by the contract rule. -/
 theorem remove_box : ⊨ᶠ removeTarget := by
   intro σ x h1
-  refine holds_old (holds_declDflt (holds_callContract (μ := .nonpayable)
-    (show FunContract (.rets (.snoc .nil .uint _)) _ .tt _ .box from remove_total.boxTrue) rfl rfl
-    ⟨trivial, nofun⟩ ⟨holds_snap fun st net sb r h0 => ?_, nofun⟩))
+  use_total .uint remove_total.boxTrue
+  intro st net sb r h0
   have hc := (remEns_iff (σ.havoc st net sb) st r σ.net σ.storage x).1 (holds_unwkD rfl h0)
   refine box_ok (on (Γ := [.val .uint, .val .uint, .old, .val .uint]) (σ.havoc st net sb) st (r, r, σ.storage, x, σ.env)) rfl ?_
   have hq := show holds (on (Γ := [.val .uint]) σ σ.storage (x, σ.env)) _ from h1.2.2.2
   clear h0 h1
   revert hq hc; generalize σ.storage = s0; intro hc; read_clause
   rintro ⟨⟨h0, hx⟩, -, hs⟩
-  obtain ⟨h1, h2, h3, -, h4⟩ := hc.1.1 ⟨h0, present_or.1 hx⟩
-  exact ⟨h1, (h4 hs).1, (h4 hs).2, h2, h3⟩
+  obtain ⟨h1, h2, h3, -, h4, h5⟩ := hc.1.1 ⟨h0, present_or.1 hx⟩
+  exact ⟨h1, h4 hs.1, h5 hs.2, h2, h3⟩
 
 end Solidity.Examples.TotalSpecs.LinkedList
 
