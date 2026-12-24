@@ -8,24 +8,24 @@ import Solidity.Taclets.NestedArrays.Settled
 import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Taclets.Storage.Settled
+import Solidity.Taclets.StorageArrays.Settled
 
 /-!
 # The goal `solkeyTacletsDerived`, composed from the per-file `settled` theorems
 
-Nine conjuncts are the landed `Solidity.Taclets.<File>.settled`; the other two
-are hypotheses of `solkey_taclets_derived_of`, so the goal stays open.
+Ten conjuncts are the landed `Solidity.Taclets.<File>.settled`; the other, Loops,
+is a hypothesis of `solkey_taclets_derived_of`, so the goal stays open.
 -/
 
 namespace Solidity.Taclets
 
 open Solidity
 
-/-- `Solidity.Goals.solkeyTacletsDerived` from its two conjuncts not yet proved.
+/-- `Solidity.Goals.solkeyTacletsDerived` from its one conjunct not yet proved.
 The goal stays open: `st9-solkey-taclets-replace-testsuite` discharges the
-hypotheses and proves the goal without them.  Each hypothesis is one conjunct of
-the goal, word for word, proved by:
-* `loops`: `st9b-loops-settled`, with the `st7r-loops` steps;
-* `storageArrays`: `st9b-storagearrays-settled`, with `st2r-storagearrays-copies`. -/
+hypothesis and proves the goal without it.  The hypothesis `loops` is the `Loops`
+conjunct of the goal, word for word, to be proved by `st9b-loops-settled` with the
+`st7r-loops` steps. -/
 theorem solkey_taclets_derived_of
     (loops : Settled (Solkey.Taclets.Loops.problems ++
         [spec[Solkey.Taclets.Loops]{invariantQuantifiedOverUintPrefix}])
@@ -35,13 +35,11 @@ theorem solkey_taclets_derived_of
        Solkey.Taclets.Loops.unprovableInvariantDiamondBreakPostcondition.problem,
        Solkey.Taclets.Loops.unprovableVariantUnreachableBreak.problem,
        Solkey.Taclets.Loops.invariantDiamondBreakOutsideInvariant.problem,
-       Solkey.Taclets.Loops.invariantDiamondForBreakOutsideInvariant.problem])
-    (storageArrays : Settled (Solkey.Taclets.StorageArrays.problems ++
-        [spec[Solkey.Taclets.StorageArrays]{specFixedArrayOfMappingsElement}]) []) :
+       Solkey.Taclets.Loops.invariantDiamondForBreakOutsideInvariant.problem]) :
     Solidity.Goals.solkeyTacletsDerived :=
   ⟨Calls.settled, EvaluationOrder.settled, Expressions.settled, loops, Memory.settled,
     Modifiers.settled, NestedArrays.settled, Payments.settled,
-    RequireAssert.settled, Storage.settled, storageArrays⟩
+    RequireAssert.settled, Storage.settled, StorageArrays.settled⟩
 
 /--
 info: 'Solidity.Taclets.solkey_taclets_derived_of' depends on axioms: [propext, Classical.choice, Quot.sound]

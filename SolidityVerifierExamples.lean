@@ -7,6 +7,7 @@ import Solidity.Examples.AutoComplete
 import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
+import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
@@ -175,6 +176,7 @@ import Solidity.Examples.Goals.BenchmarkBudgetsMet
 import Solidity.Examples.Goals.BenchmarkCorpus
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
+import Solidity.Examples.Goals.CleanTailFlowCheck
 import Solidity.Examples.Goals.CommentsAsCode
 import Solidity.Examples.Goals.CounterexamplesReplayed
 import Solidity.Examples.Goals.DifferentialAgreement
@@ -197,6 +199,7 @@ import Solidity.Examples.Goals.IntrinsicStorage
 import Solidity.Examples.Goals.InvariantCandidatesFiltered
 import Solidity.Examples.Goals.LabelledOld
 import Solidity.Examples.Goals.LeanInventorySound
+import Solidity.Examples.Goals.MachineSpecs
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OracleRatchetGated
 import Solidity.Examples.Goals.Panic
@@ -237,6 +240,7 @@ import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
+import Solidity.Examples.LifetimeMachine.Job
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
@@ -244,6 +248,7 @@ import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
+import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
@@ -260,6 +265,7 @@ import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
 import Solidity.Examples.Preconditions
+import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
 import Solidity.Examples.ProofTree
 import Solidity.Examples.RecursiveCopy
@@ -355,10 +361,9 @@ import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
-import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
-import Solidity.Examples.SpecPredicates.UseLemma
+import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
@@ -537,6 +542,7 @@ import Solidity.Examples.Tactics.TryConditions
 import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
+import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
