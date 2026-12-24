@@ -3,15 +3,15 @@
 
 This packet extends the retained governance original-source support boundary;
 it supplies no implementation, approval or complete-original verification credit.
-Every original-source verdict remains **UNKNOWN**. H16 Source ownership, H22
-frozen ExtCall, the DutchAuction selfdestruct exclusion and the live model-leaves
+Every original-source verdict remains **UNKNOWN**. Single-writer Source ownership, the
+frozen Core ExtCall, the DutchAuction selfdestruct exclusion and the live model-leaves
 scope remain unchanged. The parent must compose admission with the independent
 observation and theorem packets and retain all remaining acceptance obligations.
 The canonical `Solidity.Goals.benchmarkCorpus` remains read-only and Unstated;
 this review does not bind its statement.
 
 Reuse the retained `docs/module-map/examples.d/bc-gov-source-support.md` and
-the H1735 producer inventory, whose retained bytes match SHA256
+the retained producer inventory, whose retained bytes match SHA256
 `51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`.
 This is prerequisite evidence, not a rebuilt inventory or a replay of its old
 lease/plan-edit instructions. Its five model obligations and the support
@@ -108,8 +108,8 @@ prove physical gas, external-world response adequacy or original callback behavi
 The audit `docs/audits/prior-art-lowering.md` (actual-output association/F3) requires association with the actual successful
 producer output, including state/freshness and failure, rather than a selected
 intrinsic program. The audit `docs/audits/frontend-interfaces.md` (CallChecks and Faithful) separates declaration-table
-checks from authentic compiler execution and complete source resolution. The audit
-`docs/audits/semantic-fidelity-tools/sf3-machine-semantics.md` (Calls and
+checks from authentic compiler execution and complete source resolution. The
+machine-semantics audit in `docs/audits/semantic-fidelity-tools/` (Calls and
 Terminal snapshots/journals) retains gas/depth, real callee reachability,
 payment rollback and terminal-observation adequacy as external obligations.
 These audits supply review criteria, not laws for these governance originals.
@@ -127,7 +127,7 @@ Required signature questions for the parent/owners (proposal content remains
 unapproved; routing responses below supply no implementation authorization):
 
 - **GOV-SIG-1** [Source/ExpressionTyping Typed.extCall; Syntax/Elab/Stmt callValueWith;
-  H16/H22]: Which next-step review route establishes actual foreign-callee,
+  Source single-writer ownership; frozen Core ExtCall]: Which next-step review route establishes actual foreign-callee,
   import-closure and arbitrary-payload association while preserving frozen
   ExtCall and every original verdict UNKNOWN? **A:** commission owners to
   propose an association law over existing producers, with no implementation
@@ -141,12 +141,12 @@ unapproved; routing responses below supply no implementation authorization):
   selfdestruct exclusion and all original verdicts UNKNOWN. **B:** defer those
   signature proposals and retain the original-observation gap.
 
-The GOV-SIG-1 response applies R11 (H314, narrowed H1392): an additive
+The GOV-SIG-1 response applies R11: an additive
 versioned v2 may be considered beside frozen v1, preserving every v1 body and
 statement, with owner review and normal gates; changing v1 still requires a
 question. This procedural route does not select or approve a signature,
 semantic law, premise or exclusion. No v2 is defined by this packet.
-The GOV-SIG-2 response (H7762) selects A through the existing separately
+The GOV-SIG-2 response selects A through the existing separately
 owned bc-gov-observation-review and bc-gov-contract-review packets, without
 duplicate work. Their proposals still need separate approval; this supplies
 no semantics, signature, premise or implementation approval and preserves
