@@ -370,6 +370,7 @@ import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain

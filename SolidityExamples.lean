@@ -1053,6 +1053,7 @@ import Solidity.Examples.Stress.RewardAccumulator.Property
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.Tokens
 import Solidity.Examples.Summaries.ArgumentHalts
