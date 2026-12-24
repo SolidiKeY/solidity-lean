@@ -14,7 +14,7 @@ and keeps `x == y` as a whole (`add_incorrect_2_keeps`).  `add_incorrect` breaks
 `0 < amount <= x` with `x + amount` in range (`add_incorrect_breaks_iff`).
 
 `TotalSpec.ofValid'` does not take the body of `add_incorrect_2`: `Prog.revOnly` is `false` at
-an internal call.  Its revert half goes through `OZNonces.call_revertOnly` instead.
+an internal call (`add_incorrect_2_not_revOnly`).  Its revert half goes through `OZNonces.call_revertOnly` instead.
 -/
 
 namespace Solidity.Examples.TotalSpecs.PairedCounters
@@ -159,7 +159,10 @@ theorem add_incorrect_2_overflow_y :
   refine FunContract.ofValid' (args := call_part% 0 incorrect2Call) ?_
   sol_symex; sol_close
 
-/-- `add_incorrect_2`'s body halts only by a revert. -/
+/-- `Prog.revOnly` reads no calls, so `TotalSpec.ofValid'` does not take this body… -/
+theorem add_incorrect_2_not_revOnly : Prog.revOnly (call_part% 2 incorrect2Call) = false := rfl
+
+/-- …which still halts only by a revert. -/
 theorem add_incorrect_2_revertOnly (σ : State Simple.Simple [.val .uint]) :
     (Prog.run σ (call_part% 2 incorrect2Call)).RevertOnly :=
   cons_revertOnly (Stmt.run_revertOnly _ rfl)
