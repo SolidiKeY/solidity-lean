@@ -5,10 +5,8 @@ import Solidity.Examples.TotalRecursion.Sum
 # Recursion hunt: decreasing measures
 
 The target is the total layer of `Calculus/TotalRecursion/`: a `RecGroup` whose claim is accepted
-by `Decreases` (over runs) or `Measured` (in the calculus). `Goals.recursiveDecreases` is proved,
-so an accepted group's call returns; the cases below look for a claim that is accepted and wrong.
-The older diamond without a measure does accept `⟨ spin(); ⟩ false`
-(`RedTeam/Calculus/DiamondRecursion.lean`); that finding is not repeated here.
+by `Decreases` (over runs) or `Measured` (in the calculus). The diamond without a measure accepts
+`⟨ spin(); ⟩ false`: that is `RedTeam/Calculus/DiamondRecursion.lean`, not repeated here.
 
 ## Finding: `Decreases` reads a parameter where the body leaves it (`Sink`)
 
@@ -18,32 +16,30 @@ the body may write its value return variables only (`writesRets`)".
 **Culprit.** `RecGroup.Decreases` (`Calculus/TotalRecursion/Basic.lean`) has no `writesRets`
 condition, and `RecGroup.Returns` evaluates `ensures` in the frame the body leaves.
 
-**Witness.** `sink(n)` ends with `n = sink(0); return n;` and always returns 0. With `ensures r == n`
-it has the run obligation (`sink_decreases`), hence the total claim (`sink_claim`), while
-`z = sink(1);` leaves 0 in `z` (`sink_run`). `Measured` refuses it (`sink_not_measured`).
-`Goals.recursiveDecreases` stays true, since it states `ensures` of that same final frame, and the
-use rule `Measured.contract` does not take `Decreases`, so no `dl{ … }` formula is shown false here.
+**Witness.** `sink(n)` ends with `n = sink(0); return n;` and returns 0. With `ensures r == n` it has
+the run obligation (`sink_decreases`), hence the total claim (`sink_claim`), while `z = sink(1);`
+leaves 0 in `z` (`sink_run`). `Measured` refuses it (`sink_not_measured`). The goal
+`recursiveDecreases` stays true, as it states `ensures` of that final frame, and the use rule
+`Measured.contract` does not take `Decreases`: no false `dl{ … }` formula is derived here.
 
-**Suggested fix.** Ask `writesRets` of the bodies in `Decreases`, or evaluate the parameters of
-`ensures` where the function is entered.
+**Suggested fix.** Ask `writesRets` in `Decreases`, or read `ensures`' parameters at entry.
 
-## The six points
+## The six points ("refused": neither obligation; "any": at every length and bound)
 
 | Point | Case | Result |
 |---|---|---|
-| 1. equal measure | `stay`, any measure: `TotalRecursion/Refused.lean` | refused there |
+| 1. equal | `stay`, any measure | refused in `TotalRecursion/Refused.lean` |
 | | `add(x, y)` by `x`, though it returns (`Sum.add_runs`) | `add_equal_refused` |
-| 2. negative, wrapping | `add` by the checked `y - 1`, by the wrapping one | `add_negative_refused`, `add_wrap_refused` |
-| | `under`, whose argument wraps, any measure | `under_refused` |
+| 2. negative, wrapping | `add` by `y - 1`, checked and wrapping | `add_negative_refused`, `add_wrap_refused` |
 | 3. changed storage | `climb` raises `limit`, any measure | `climb_refused`, `climb_reads` |
-| | `drain` lowers `left`, its measure | true: `drain_measured`, `drain_returns` |
+| | `drain` lowers `left`, its measure | true: `drain_measured` |
 | 4. mutual | `ping` lowers `n`, `pong` raises it, any measures | `ping_refused` |
-| | `hop` lowers `n`, `skip` keeps it, both by `n`, though `skip(0)` returns | `hop_refused`, `skip_runs` |
-| 5. `requires` fails | `trap(2)` calls `trap(1)`, smaller but outside `requires`, any measure | `trap_refused`, `trap_smaller` |
+| | `hop` lowers `n`, `skip` keeps it, both by `n` | `hop_refused`, though `skip_runs` |
+| 5. `requires` | `trap(2)` calls `trap(1)`: smaller, but outside | `trap_refused` (any), `trap_smaller` |
 | 6. second call | `again(n)` after `again(n - 1)`, any measure | `again_refused` |
-| | `nest(nest(n - 1))`, by the first call's `ensures` | true: `nest_measured`, `nest_returns` |
+| | `nest(nest(n - 1))`, by the first call's `ensures` | true: `nest_measured` |
 
-"Refused" is neither `Decreases` nor `Measured`; "any measure" is any length and any bound.
+A true case returns, by `Measured.returns`.
 -/
 
 namespace Solidity.HuntRecursiveMeasures
@@ -82,10 +78,8 @@ theorem stuck {C : Contract} {ι : Type} {n : Nat} {F : RecGroup C ι n} {i : ι
     obtain ⟨xs, hx, he⟩ := h.defined.read hr
     have hc := h.frame i (fun _ => 0) (fun _ _ => diverges) xs fun j =>
       ⟨fun _ τ hτ => by
-        obtain ⟨ys, hy, _⟩ := h.defined.read hτ.1
-        have hl := (holds_below τ _ xs hy).1 hτ.2
-        rw [he, h0] at hl
-        exact absurd hl (not_lt_zeros _), by cases μ j <;> rfl, rfl⟩
+        have ⟨_, hy, _⟩ := h.defined.read hτ.1
+        exact absurd (h0 ▸ he ▸ (holds_below τ _ xs hy).1 hτ.2) (not_lt_zeros _), by cases μ j <;> rfl, rfl⟩
     obtain ⟨o, ho, _⟩ := (h.unbounded i (fun _ => 0) (fun _ _ => diverges)
       (fun _ _ => Prog.recBase) fun _ => .bottom).returns (hc.1 ret σ ⟨hr, holds_equals σ _ hx⟩)
     rw [hrun] at ho
@@ -93,57 +87,48 @@ theorem stuck {C : Contract} {ι : Type} {n : Nat} {F : RecGroup C ι n} {i : ι
 
 /-! ## `add`, which terminates, at other measures -/
 
-section Add
+section
 local instance : InContract := ⟨Decreasing⟩
 
 /-- `add(x, y)`, measured by `m`. -/
-def AddBy (m : LoopMetrics Decreasing [.val .uint, .val .uint] 1) : RecGroup Decreasing Unit 1 :=
+abbrev AddBy (m : LoopMetrics Decreasing [.val .uint, .val .uint] 1) : RecGroup Decreasing Unit 1 :=
   { Examples.TotalRecursion.Sum.Add with measure := fun _ => m }
+
+/-- `add`, measured by `x`. -/
+def AddSame : RecGroup Decreasing Unit 1 := AddBy (.cons (.simple (.local (.there .here))) .nil)
 
 /-- A frame of `add` at `x` and `y`. -/
 def addAt (x y : PrimTy.uint.Denote) : State Decreasing [.val .uint, .val .uint] :=
   ((State.init Decreasing).push (t := .val .uint) x).push (t := .val .uint) y
 
-/-- `x`. -/
-def first : LoopMetrics Decreasing [.val .uint, .val .uint] 1 :=
-  .cons (.simple (.local (.there .here))) .nil
-
 /-- (1) `x` is equal at the call. -/
-theorem add_equal_refused : ¬ (AddBy first).Decreases ∧ ∀ μ, ¬ (AddBy first).Measured μ :=
+theorem add_equal_refused : ¬ AddSame.Decreases ∧ ∀ μ, ¬ AddSame.Measured μ :=
   stuck (i := ()) (σ := addAt ⟨0, rfl⟩ ⟨1, rfl⟩) ⟨rfl, rfl⟩ rfl (Γ := [])
     (.val .uint (.user "r") none) rfl
 
-/-- `y - 1`, checked. -/
-def minusOne : LoopMetrics Decreasing [.val .uint, .val .uint] 1 :=
-  .cons (.binop .sub rfl rfl (.simple (.local .here)) (.simple (.lit 1 rfl))) .nil
-
-/-- `y - 1`, as in `unchecked`. -/
-def minusOneW : LoopMetrics Decreasing [.val .uint, .val .uint] 1 :=
-  .cons (.binop .subW rfl rfl (.simple (.local .here)) (.simple (.lit 1 rfl))) .nil
+/-- `add`, measured by `y - 1`: checked, or wrapping as in `unchecked`. -/
+def AddLess (wraps : Bool) : RecGroup Decreasing Unit 1 := AddBy (.cons (.binop
+  (if wraps then .subW else .sub) (by cases wraps <;> rfl) (by cases wraps <;> rfl)
+  (.simple (.local .here)) (.simple (.lit 1 rfl))) .nil)
 
 /-- (2) `y - 1` is negative at `y == 0`: no value, so no obligation. -/
-theorem add_negative_refused : ¬ (AddBy minusOne).Decreases ∧ ∀ μ, ¬ (AddBy minusOne).Measured μ := by
-  have hd : ¬ (AddBy minusOne).Defined := fun h => by
+theorem add_negative_refused :
+    ¬ (AddLess false).Decreases ∧ ∀ μ, ¬ (AddLess false).Measured μ := by
+  have hd : ¬ (AddLess false).Defined := fun h => by
     obtain ⟨_, hv, _⟩ := h () (addAt ⟨0, rfl⟩ ⟨0, rfl⟩) ⟨rfl, rfl⟩
     cases hv
-  exact ⟨fun h => hd h.defined, fun _ h => hd h.defined⟩
+  exact ⟨(hd ·.defined), fun _ h => hd h.defined⟩
 
-/-- (2) The wrapping `y - 1` goes from 0 up to `2 ^ 256 - 1` at the last call. -/
-theorem add_wrap_refused : ¬ (AddBy minusOneW).Decreases ∧ ∀ μ, ¬ (AddBy minusOneW).Measured μ :=
+/-- (2) The wrapping `y - 1` goes from 0 at `add(0, 1)` up to `2 ^ 256 - 1` at its call. -/
+theorem add_wrap_refused : ¬ (AddLess true).Decreases ∧ ∀ μ, ¬ (AddLess true).Measured μ :=
   stuck (i := ()) (σ := addAt ⟨0, rfl⟩ ⟨1, rfl⟩) ⟨rfl, rfl⟩ rfl (Γ := [])
     (.val .uint (.user "r") none) rfl
 
-/-- The measure of `add(0, 1)` and of the call `add(0, 0)` it makes. -/
-theorem add_wraps : (AddBy minusOneW).rank () (addAt ⟨0, rfl⟩ ⟨1, rfl⟩) = (0, ()) ∧
-    (AddBy minusOneW).rank () (addAt ⟨0, rfl⟩ ⟨0, rfl⟩) = (2 ^ 256 - 1, ()) := ⟨rfl, rfl⟩
-
-end Add
+end
 
 /-- The hunted functions. -/
 def Hunted : Contract := contract!{
-  uint limit;
-  uint left;
-  function under(uint n) returns (uint r) { uint p = 0; unchecked { p = n - 1; } return under(p); }
+  uint limit; uint left;
   function climb(uint i) returns (uint r) {
     if (i >= limit) { return 0; } limit = limit + 1; return climb(i + 1);
   }
@@ -168,7 +153,6 @@ def Hunted : Contract := contract!{
 
 local instance : InContract := ⟨Hunted⟩
 
-def underCall := sol{ uint z = under(3); }
 def climbCall := sol{ uint z = climb(0); }
 def drainCall := sol{ uint z = drain(0); }
 def pingCall := sol{ uint z = ping(1); }
@@ -189,10 +173,8 @@ local macro "Box" : term => `(RecContract (C := Hunted) (ps := [.val .uint]) (rs
 local macro "Always" : term => `((Fml.tt : Pre))
 local macro "Anything" : term => `((Fml.tt : Post))
 local macro "Never" : term => `((Fml.not Fml.tt : Post))
-
+/-- A measure of `k` components, and the parameter as one. -/
 abbrev Measure (k : Nat) : Type := LoopMetrics Hunted [.val .uint] k
-
-/-- The parameter. -/
 abbrev param : Val Hunted [.val .uint] .uint := .simple (.local .here)
 
 /-- A group of such functions, with one contract. -/
@@ -218,11 +200,10 @@ def result {Γ : Ctx} {H : HTy} : TRes (Out Hunted H (.val .uint :: Γ)) → Opt
 
 /-- A frame that keeps a partial contract keeps it at every depth. If that contract is
 `ensures false` and is met somewhere in `requires`, no measure has either obligation. -/
-theorem never {k : Nat} {body : (Unit → Nat) → (Unit → Unit → Body) → Body} {req : Pre} {ens : Post} (m : Measure k)
-    (b : NatTuple k) {μ : Mutability} {q : Pre} (σ : State Hunted [.val .uint])
-    (hr : holds σ req) (hq : holds σ q)
-    (h : ∀ D, Box μ (recUnroll Prog.recBase (fun n t => body (fun _ => n) fun _ => t) D)
-      q Never) :
+theorem never {k : Nat} {body : (Unit → Nat) → (Unit → Unit → Body) → Body} {req : Pre}
+    {ens : Post} (m : Measure k) (b : NatTuple k) {μ : Mutability} {q : Pre}
+    (σ : State Hunted [.val .uint]) (hr : holds σ req) (hq : holds σ q) (h : ∀ D, Box μ (recUnroll Prog.recBase
+      (fun n t => body (fun _ => n) fun _ => t) D) q Never) :
     ¬ (One body req ens m b).Decreases ∧ ∀ μ, ¬ (One body req ens m b).Measured μ :=
   (One body req ens m b).refused (i := ()) (Γ := []) (.val .uint (.user "r") none) σ hr hq h
 
@@ -237,8 +218,7 @@ macro "frame_by " ih:ident " => " tac:tacticSeq : tactic => `(tactic| (
 macro "calls_by " ih:ident : tactic => `(tactic| (
   sol_symex_rec
   all_goals first
-    | (rec_contract $ih
-       all_goals (sol_symex; sol_close))
+    | (rec_contract $ih <;> (sol_symex; sol_close))
     | sol_close))
 
 /-- `calls_by first then ih`: of a frame with two calls on one path, by a contract each. -/
@@ -250,21 +230,9 @@ macro "calls_by " first:ident " then " ih:ident : tactic => `(tactic| (
     case pre => sol_symex; sol_close
     case post =>
       sol_symex_rec
-      rec_contract $ih
-      all_goals (sol_symex; sol_close)))
+      rec_contract $ih <;> (sol_symex; sol_close)))
 
 variable {k : Nat} (m : Measure k) (b : NatTuple k)
-
-/-! ## (2) An argument that wraps -/
-
-/-- `under`, measured by any `m`. -/
-def Under : RecGroup Hunted Unit k :=
-  One (rec_frame% underCall "under" ["under" ↦ ()]) Always Anything m b
-
-/-- `under` returns at no depth. -/
-theorem under_refused : ¬ (Under m b).Decreases ∧ ∀ μ, ¬ (Under m b).Measured μ :=
-  never m b (μ := .pure) (q := Always) (at1 ⟨3, rfl⟩) trivial trivial
-    (RecContract.unroll fun n t ih => by frame_by ih => calls_by ih)
 
 /-! ## (3) A measure in storage -/
 
@@ -307,18 +275,10 @@ theorem drain_measured : Drain.Measured fun _ => .nonpayable where
     frame_by ih =>
       at_literals sol_symex_rec
       case h₁ => sol_close
-      case h₂ =>
-        rec_contract ih
-        all_goals (at_literals sol_symex; sol_close)
+      case h₂ => rec_contract ih <;> (at_literals sol_symex; sol_close)
   unbounded _ d s t h := by
-    dsimp only [Drain, One, Group] at h ⊢
+    dsimp only [Drain, One, Group]
     unbounded h
-
-/-- `drain` returns with `left == 0`, at any depth above the value of `left`. -/
-theorem drain_returns (σ : State Hunted [.val .uint]) (h : holds σ (Drain.requires ())) (D : Nat)
-    (hw : weight Drain.bound (Drain.rank () σ) < D) :
-    Drain.Returns () (Drain.callBody D () ()) σ :=
-  drain_measured.returns () D σ h hw
 
 /-! ## (4) Mutual recursion -/
 
@@ -328,14 +288,6 @@ def Ping (m : Bool → Measure k) : RecGroup Hunted Bool k :=
     | true => rec_frame% pingCall "ping" ["ping" ↦ true, "pong" ↦ false]
     | false => rec_frame% pingCall "pong" ["ping" ↦ true, "pong" ↦ false])
     Always Anything m b
-
-/-- `ping`'s unrolling: each call of `pong` opens its own. -/
-theorem ping_callBody (m : Bool → Measure k) (D : Nat) :
-    (Ping b m).callBody D true = fun _ => recUnroll Prog.recBase (fun n t =>
-      (Ping b m).body true (fun | true => n | false => D) (fun
-        | true => t
-        | false => fun _ => recUnroll Prog.recBase (fun n' t' => (Ping b m).body false
-            (fun | true => n | false => n') (fun | true => t | false => t')) D)) D := rfl
 
 /-- `pong(n)` calls `ping(n + 1)`: it does not return if `ping` does not above 0. -/
 theorem pong_frame (m : Bool → Measure k) (n n' : Nat) (t t' : Unit → Body)
@@ -357,9 +309,8 @@ theorem ping_frame (m : Bool → Measure k) (n n' : Nat) (t t' : Unit → Body)
 theorem ping_refused (m : Bool → Measure k) :
     ¬ (Ping b m).Decreases ∧ ∀ μ, ¬ (Ping b m).Measured μ :=
   (Ping b m).refused (i := true) (Γ := []) (.val .uint (.user "r") none) (at1 ⟨1, rfl⟩) trivial
-    (μ := .pure) (req := cdlIn![uint n]{ n > 0 }) rfl fun D => by
-      rw [ping_callBody]
-      exact RecContract.unroll (fun n t ih => ping_frame b m n D t _
+    (μ := .pure) (req := cdlIn![uint n]{ n > 0 }) rfl fun D =>
+      RecContract.unroll (fun n t ih => ping_frame b m n D t _
         (RecContract.unroll (fun n' t' _ => pong_frame b m n n' t t' ih) D)) D
 
 /-- `hop` and `skip`, both measured by `n`: `hop` lowers it, `skip` keeps it. -/
@@ -409,8 +360,7 @@ theorem again_quiet (n : Nat) (t : Unit → Body) (ih : Box .pure (t ()) Always 
 /-- Its first call may return, by `ensures true`; the second does not. -/
 theorem again_frame (n : Nat) (t : Unit → Body) (quiet : Box .pure (t ()) Always Anything)
     (ih : Box .pure (t ()) cdlIn![uint n]{ n > 0 } Never) :
-    Box .pure ((Again m b).body () (fun _ => n) fun _ => t) cdlIn![uint n]{ n > 0 }
-      Never := by
+    Box .pure ((Again m b).body () (fun _ => n) fun _ => t) cdlIn![uint n]{ n > 0 } Never := by
   dsimp only [Again, One, Group]
   frame_by ih => calls_by quiet then ih
 
@@ -441,19 +391,10 @@ theorem nest_measured : Nest.Measured fun _ => .pure where
         case pre => at_literals sol_symex; sol_close
         case post =>
           at_literals sol_symex_rec
-          rec_contract ih
-          all_goals (at_literals sol_symex; sol_close)
+          rec_contract ih <;> (at_literals sol_symex; sol_close)
   unbounded _ d s t h := by
     dsimp only [Nest, One, Group] at h ⊢
     unbounded h
-
-/-- `nest` returns 0, at the depth of a source call. -/
-theorem nest_returns (σ : State Hunted [.val .uint]) (h : holds σ (Nest.requires ())) :
-    Nest.Returns () (Nest.callBody recDepth () ()) σ := by
-  refine nest_measured.returns () recDepth σ h ?_
-  have h : σ.env.1.1 ≤ 100 := of_decide_eq_true (Option.some.inj h)
-  show σ.env.1.1.toNat * 1 + 0 < 1024
-  omega
 
 /-! ## (7) A parameter the body assigns: the finding -/
 
@@ -462,94 +403,56 @@ def Sink : RecGroup Hunted Unit 1 :=
   One (rec_frame% sinkCall "sink" ["sink" ↦ ()]) cdlIn![uint n]{ true }
     cdlIn![uint n, old, oldNet, uint r]{ r == n } (.cons param .nil)
 
-/-- A branch not taken. -/
-theorem run_else {C : Contract} {Γ Γ₁ : Ctx} {σ : State C Γ} {c : Val C Γ .bool}
-    {P : Prog C Γ Γ₁} {Q : Prog C Γ Γ} {o : Out C σ.H Γ} (hc : c.evalT σ = .ok false)
-    (h : Prog.run σ Q = .ok o) : Stmt.run σ (.ite c P Q) = .ok o := by
-  show (c.evalT σ >>= fun v => _) = _
-  rw [hc]
-  show (Prog.run σ Q).map (fun o => (⟨o.st.drop Q.ext, o.ext⟩ : Out C σ.H Γ)) = _
-  rw [h, Ext.self_eq_refl Q.ext]
-  rfl
-
-/-- A block that keeps its context. -/
-theorem run_block {C : Contract} {Γ : Ctx} {σ : State C Γ} {P : Prog C Γ Γ} {o : Out C σ.H Γ}
-    (h : Prog.run σ P = .ok o) : Stmt.run σ (.block P) = .ok o := by
-  show (Prog.run σ P).map (fun o => (⟨o.st.drop P.ext, o.ext⟩ : Out C σ.H Γ)) = _
-  rw [h, Ext.self_eq_refl P.ext]
-  rfl
-
-/-- A statement, then the rest. -/
-theorem run_then {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {σ : State C Γ} {s : Stmt C Γ Γ₁}
-    {P : Prog C Γ₁ Γ₂} {o : Out C σ.H Γ₁} {o' : Out C o.st.H Γ₂} (h : Stmt.run σ s = .ok o)
-    (h' : Prog.run o.st P = .ok o') : Prog.run σ (.cons s P) = .ok ⟨o'.st, o.ext.trans o'.ext⟩ := by
-  rw [Prog.run_cons_ok h, h']
-  rfl
-
-/-- A recursive call, from its body's run. -/
-theorem run_callRec {C : Contract} {Γ Γ' ps rs : Ctx} (f : Name) (d : Nat) {args : Args C Γ ps}
-    {ret : CallRet Γ rs Γ'} {σ : State C Γ} {a : TEnv C σ.H ps}
-    {b : Unit → Prog C (rs ++ ps) (rs ++ ps)} (ha : args.evalT σ = .ok a)
-    {o} (h : Prog.run (ret.enterT (σ.withEnv a)).st (b ()) = .ok o) :
-    Stmt.run σ (.callRec f d args ret b) = .ok ⟨o.st.withEnv
-      (ret.leaveT (TEnv.wk ((ret.enterT (σ.withEnv a)).ext.trans o.ext) Γ σ.env)
-        (TEnv.take rs (TEnv.drop (b ()).ext o.st.env))),
-      (ret.enterT (σ.withEnv a)).ext.trans o.ext⟩ := by
-  show TRun.call args ret (b ()).ext (b ()).runR σ = _
-  rw [TRun.call_eq, ha]
-  show TRun.callFrom ret _ _ σ _ = _
-  unfold TRun.callFrom
-  rw [show (b ()).runR _ = _ from h]
-  rfl
-
 /-- The run obligation holds: at the end, `r` and `n` are both what `sink(0)` returned. -/
 theorem sink_decreases : Sink.Decreases where
   defined _ σ _ := ⟨_, rfl, inBox_words σ (.cons param .nil) rfl⟩
   frame _ d t σ _ ih := by
     intro Γ Γ' ret
-    have main : ∃ o, Prog.run ((CallRet.val (Γ := []) .uint (.user "r") none).enterT σ).st
-        (Sink.body () d t) = .ok o ∧
-        holds ((o.st.drop (Sink.body () d t).ext).withOlds (Sink.rs ()) σ.net σ.storage)
-          (Sink.ensures ()) := by
+    have main : ∃ τ, Prog.runSt (σ.push (t := .val .uint) ⟨0, rfl⟩) (Sink.body () d t) = .ok τ ∧
+        τ.env.1 = τ.env.2.1 := by
       rcases σ with ⟨st, H, hp, ⟨n, ⟨⟩⟩, net, sb, tx⟩
       by_cases h : n = ⟨0, rfl⟩
       · subst h
         exact ⟨_, rfl, rfl⟩
-      · have hlt : NatTuple.Lt (Sink.rank () ⟨st, H, hp, (⟨0, rfl⟩, ()), net, sb, tx⟩)
-            (Sink.rank () ⟨st, H, hp, (n, ()), net, sb, tx⟩) := by
-          refine Prod.Lex.left _ _ ?_
-          show 0 < n.1.toNat
-          have := PrimTy.uint_nonneg n
-          have : n.1 ≠ 0 := fun h' => h (Subtype.ext h')
-          omega
-        obtain ⟨o, ho, _⟩ := ih () ⟨st, H, hp, (⟨0, rfl⟩, ()), net, sb, tx⟩ trivial hlt
-          (.val (Γ := [.val .uint, .val .uint]) .uint (.fresh "se" 2) (some (.there .here)))
-        have hs := run_callRec (σ := (⟨st, H, hp, (n, ()), net, sb, tx⟩ :
-          State Hunted [.val .uint]).push (t := .val .uint) ⟨0, rfl⟩)
-          "sink" (d ()) (args := Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 0 rfl)))
-          (b := t ()) rfl ho
+      · let zero : TEnv Hunted H [.val .uint] := ((⟨0, rfl⟩ : PrimTy.uint.Denote), ())
+        let σ' : State Hunted [.val .uint, .val .uint] := ⟨st, H, hp, (⟨0, rfl⟩, n, ()), net, sb, tx⟩
+        let ret' : CallRet [.val .uint, .val .uint] [.val .uint] [.val .uint, .val .uint] :=
+          .val .uint (.fresh "se" 2) (some (.there .here))
+        obtain ⟨o, ho, _⟩ := ih () (σ'.withEnv zero) trivial (.left _ _ (show 0 < n.1.toNat by
+            have := PrimTy.uint_nonneg n
+            have : n.1 ≠ 0 := fun h' => h (Subtype.ext h')
+            omega)) ret'
         have hc : (Val.binop .eqB rfl rfl (.simple (.local (.there .here)))
-            (.simple (.lit 0 rfl)) : Val Hunted [.val .uint, .val .uint] .bool).evalT
-            ((⟨st, H, hp, (n, ()), net, sb, tx⟩ : State Hunted [.val .uint]).push
-              (t := .val .uint) ⟨0, rfl⟩) = .ok false :=
+            (.simple (.lit 0 rfl)) : Val Hunted [.val .uint, .val .uint] .bool).evalT σ' =
+              .ok false :=
           congrArg Except.ok (decide_eq_false fun h' => h (Subtype.ext h'))
-        have hset : ∀ X : State Hunted [.val .uint, .val .uint], ∃ o, Prog.run X
-            (.cons (.assignLocal .here (.simple (.local (.there .here)))) .nil) = .ok o ∧
-              o.st.env.1 = o.st.env.2.1 := fun X => ⟨_, rfl, rfl⟩
-        obtain ⟨o', ho', hq⟩ := hset _
-        have hens : ∀ (e : Ext [.val .uint, .val .uint] [.val .uint, .val .uint])
-            (X : State Hunted [.val .uint, .val .uint]), X.env.1 = X.env.2.1 →
-            holds ((X.drop e).withOlds (Sink.rs ()) net st) (Sink.ensures ()) := fun e X h => by
-          rw [Ext.self_eq_refl e]
-          exact (holds_eq_of_eval (a := Tm.pvV .here) (b := Tm.pvV (.there (.there (.there .here))))
-            (x := X.env.1) (y := X.env.2.1) rfl rfl).2 h
-        refine ⟨_, run_then (run_block (run_then (run_else hc (run_then hs ho')) (Prog.run_nil _)))
-          (Prog.run_nil _), hens _ _ hq⟩
+        have hs : ∃ τ, Stmt.runSt σ' (.callRec "sink" (d ()) (Args.nil.snoc .uint (.fresh "se" 1)
+            (.simple (.lit 0 rfl))) ret' (t ())) = .ok τ := by
+          show ∃ τ, (TRun.call _ _ (t () ()).ext (t () ()).runR _).map _ = _
+          rw [TRun.call_eq]
+          show ∃ τ, (TRun.callFrom ret' _ _ σ' (ret'.enterT (σ'.withEnv zero))).map _ = _
+          unfold TRun.callFrom
+          rw [show (t () ()).runR _ = _ from ho]
+          exact ⟨_, rfl⟩
+        have ⟨τ, hs⟩ := hs
+        refine ⟨τ.setLocal .here τ.env.2.1, ?_, rfl⟩
+        show Prog.runSt σ' (.cons (.block (.cons (.ite _ _ (.cons _ (.cons _ .nil))) .nil)) .nil) = _
+        rw [Prog.runSt_single, Stmt.runSt_block, TRes.map_drop_self, Prog.runSt_single,
+          Stmt.runSt_ite, hc]
+        show (Prog.runSt σ' _).map _ = _
+        rw [TRes.map_drop_self, Prog.runSt_cons, hs]
+        rfl
+    have main : ∃ o, Prog.run (σ.push (t := .val .uint) ⟨0, rfl⟩) (Sink.body () d t) = .ok o ∧
+        holds ((o.st.drop (Sink.body () d t).ext).withOlds (Sink.rs ()) σ.net σ.storage)
+          (Sink.ensures ()) := by
+      obtain ⟨_, hr, he⟩ := main
+      obtain ⟨o, ho, rfl⟩ := tmap_ok_inv hr
+      rw [Ext.self_eq_refl (Prog.ext _)]
+      exact ⟨o, ho, (holds_eq_of_eval (a := Tm.pvV .here)
+        (b := Tm.pvV (.there (.there (.there .here)))) rfl rfl).2 he⟩
     cases ret with
     | val => exact main
-    | rets bs =>
-      cases bs with
-      | snoc bs q x => cases bs; exact main
+    | rets bs => cases bs with | snoc bs q x => cases bs; exact main
 
 /-- The claim is about the source: `uint z = sink(1);` runs the group's body. -/
 theorem sink_source : sinkCall = .cons (.declLocal .uint (.user "z") none) (.cons (.callRec "sink"
@@ -572,18 +475,16 @@ theorem sink_run : result (Stmt.run (at1 ⟨7, rfl⟩) (.callRec "sink" 2
 
 /-- The calculus obligation refuses a body that writes its parameter. -/
 theorem sink_not_measured : ∀ μ, ¬ Sink.Measured μ := fun μ h =>
-  absurd (h.within () (fun _ => 0) (fun _ _ => Prog.recBase) fun _ => ⟨by cases μ () <;> rfl, rfl⟩).2 (by decide)
-
-/-! ## Axioms -/
+  absurd (h.within () (fun _ => 0) (fun _ _ => Prog.recBase) fun _ =>
+    ⟨by cases μ () <;> rfl, rfl⟩).2 (by decide)
 
 /-- Every result of this file. -/
 def results := And.intro add_equal_refused <| And.intro add_negative_refused <|
-  And.intro add_wrap_refused <| And.intro add_wraps <| And.intro @under_refused <|
-  And.intro @climb_refused <| And.intro climb_reads <| And.intro drain_returns <|
-  And.intro @ping_refused <| And.intro hop_refused <| And.intro skip_runs <|
-  And.intro @trap_refused <| And.intro @trap_smaller <| And.intro @again_refused <|
-  And.intro nest_returns <| And.intro sink_source <| And.intro sink_claim <|
-  And.intro sink_run sink_not_measured
+  And.intro add_wrap_refused <| And.intro @climb_refused <| And.intro climb_reads <|
+  And.intro drain_measured <| And.intro @ping_refused <| And.intro hop_refused <|
+  And.intro skip_runs <| And.intro @trap_refused <| And.intro @trap_smaller <|
+  And.intro @again_refused <| And.intro nest_measured <| And.intro sink_source <|
+  And.intro sink_decreases <| And.intro sink_claim <| And.intro sink_run sink_not_measured
 
 /-- info: 'Solidity.HuntRecursiveMeasures.results' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms results
