@@ -45,9 +45,10 @@ open Solidity.Examples.Tactics.Hashing (Names)
 #guard_msgs in
 #eval [namesSet, namesSetBad, namesEq, namesEqBad, namesTwoKinds, namesTwoKindsBad].map (Fml.inTarget {})
 
-/-- One kernel check for the coverage theorems here and in
-`DecisionHashThreeKinds` and `DecisionHashUpdates`: the kernel then computes
-each hash of the string family once, not once per theorem. -/
+/-- One kernel check for the coverage theorems here, `namesLanded_covered`
+(`DecisionHashUpdates`) and the `coveredK3` part of `namesThreeKindsBad_covered`
+(`DecisionHashThreeKinds`): the kernel then computes each hash of the string
+family once, not once per theorem. -/
 theorem names_covered_joint :
     namesThreeKindsBad.coveredK3 .ripemd160 .keccak .sha256 = true ∧ namesTwoKinds.hashCovered = true ∧
       namesSet.hashCovered = true ∧ namesEqBad.hashCovered = true ∧ namesLanded.hashCovered = true := by

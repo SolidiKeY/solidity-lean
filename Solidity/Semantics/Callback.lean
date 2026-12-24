@@ -1437,8 +1437,8 @@ theorem Prog.eq_run (J : StateInv C) : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') �
     exact nomatch ‹(Prog.callsBack J.pay _ || Prog.callsBack J.pay _) = true›.symm.trans ht
   all_goals intros; intro ht; exact nomatch (show true = false from ht)
 
-/-- **A statement that pays nothing has one callback run**: that of the
-sequence it makes alone (`Prog.eq_run`). -/
+/-- **A statement that pays nothing has one callback run**, the
+deterministic one: read off the sequence it makes alone (`Prog.eq_run`). -/
 theorem Stmt.eq_run (J : StateInv C) : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') →
     Stmt.callsBack J.pay s = false → ∀ {σ : State C Γ} {o : COut C σ.H Γ'}, ExecS J σ s o →
       o = .ofRes (s.run σ) := by
