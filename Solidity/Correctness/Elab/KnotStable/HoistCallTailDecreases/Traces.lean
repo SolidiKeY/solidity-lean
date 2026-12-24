@@ -4,7 +4,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Bounds
 /-! Which recursive entries a hoist reaches, for an arbitrary knot.
 
 `DecodeReached` quantifies over every trace of a computation. All traces of
-one computation from one state visit the same sites (`DecodeTrace.reached_mem`),
+one computation from one state visit the same sites (`reached_mem`),
 so exhibiting one covered trace bounds every reached site. -/
 namespace Solidity.ElabAgree.HoistCallTailDecreases
 open Semantics ElabV2 HoistSlice ElabControlProof
