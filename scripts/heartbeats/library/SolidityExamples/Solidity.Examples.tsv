@@ -993,6 +993,7 @@ TotalSpecs.Queue	180451	c06a57018b78f631
 TotalSpecs.RingBuffer	604450	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TotalSpecs.Timelock	547417	c06a57018b78f631
+TotalSpecs.TwoStepOwnership	437131	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
 TotalSpecs.WadMath	706084	c06a57018b78f631
