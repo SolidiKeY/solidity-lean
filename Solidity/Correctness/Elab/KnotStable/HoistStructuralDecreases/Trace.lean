@@ -1,61 +1,16 @@
-import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Traces
 
-/-! Reached sites lie on every trace, and a compositional bound on one trace.
-`DecodeReached` quantifies over all traces of a producer; `reached_mem` reduces
-it to a single trace, which `Sat` builds with a site bound and an output bound. -/
+/-! A compositional bound on one trace. `DecodeReached` quantifies over all
+traces of a producer; `HoistCallTailDecreases.reached_mem` reduces it to a single
+trace, which `Sat` builds with a site bound and an output bound. -/
 namespace Solidity.ElabAgree.HoistStructuralDecreases
 open Semantics ElabControlProof
+open HoistCallTailDecreases (reached_mem)
 variable {C : Contract} {β γ : Type}
 
 private theorem bind_apply (x : ElabM β) (f : β → ElabM γ) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) :
     (x >>= f) sc st memo = (x sc st memo).bind fun r => f r.1.1 sc r.1.2 r.2 := rfl
-
-open Classical in
-/-- `k`, failing with `err` at exactly the recorded invocation `site`. -/
-private noncomputable def failAt (k : DecodeKnot C) (site : DecodeSite) (err : String) :
-    DecodeKnot C := fun i sc st memo =>
-  if (⟨i, sc, st, memo⟩ : DecodeSite) = site then .error err else k i sc st memo
-
-/-- Off its trace a failing invocation changes nothing; on it, without handlers,
-the failure is the producer's result. -/
-private theorem failAt_run {k : DecodeKnot C} {F : DecodeKnot C → ElabM β} {sc st memo sites}
-    (trace : DecodeTrace C k F sc st memo sites) (site : DecodeSite) (err : String) :
-    (site ∉ sites → F (failAt k site err) sc st memo = F k sc st memo) ∧
-      (site ∈ sites → F (failAt k site err) sc st memo = .error err) := by
-  induction trace with
-  | constant => exact ⟨fun _ => rfl, fun h => nomatch h⟩
-  | call i sc st memo =>
-    refine ⟨fun h => ?_, fun h => ?_⟩
-    · exact if_neg fun same => h (List.mem_singleton.mpr same.symm)
-    · exact if_pos (List.mem_singleton.mp h).symm
-  | @bindError β γ F G sc st memo es e prior failed ih =>
-    dsimp only
-    refine ⟨fun h => ?_, fun h => ?_⟩
-    · rw [bind_apply, bind_apply, ih.1 h, failed]; rfl
-    · rw [bind_apply, ih.2 h]; rfl
-  | @bindOk β γ F G sc st memo es v next nextMemo fs prior returned suffix ihPrefix ihSuffix =>
-    dsimp only
-    refine ⟨fun h => ?_, fun h => ?_⟩
-    · rw [bind_apply, bind_apply, ihPrefix.1 fun m => h (List.mem_append_left _ m), returned]
-      exact ihSuffix.1 fun m => h (List.mem_append_right _ m)
-    · by_cases early : site ∈ es
-      · rw [bind_apply, ihPrefix.2 early]; rfl
-      · rw [bind_apply, ihPrefix.1 early, returned]
-        exact ihSuffix.2 ((List.mem_append.mp h).resolve_left early)
-  | reader f inner ih => exact ih
-
-/-- All traces of one producer from one complete state visit the same sites. -/
-theorem reached_mem {k : DecodeKnot C} {F : DecodeKnot C → ElabM β} {sc st memo sites}
-    (trace : DecodeTrace C k F sc st memo sites) {site : DecodeSite}
-    (reached : DecodeReached k F sc st memo site) : site ∈ sites := by
-  obtain ⟨others, other, mem⟩ := reached
-  apply Classical.byContradiction
-  intro off
-  have same (err : String) : F k sc st memo = .error err :=
-    ((failAt_run trace site err).1 off).symm.trans ((failAt_run other site err).2 mem)
-  have absurd := Except.error.inj ((same "a").symm.trans (same "b"))
-  exact (by decide : ("a" : String) ≠ "b") absurd
 
 /-- From every state, `F` has a trace whose sites meet `Q`, and every successful
 result meets `P`. The reader stays fixed, as it does in the structural arms. -/

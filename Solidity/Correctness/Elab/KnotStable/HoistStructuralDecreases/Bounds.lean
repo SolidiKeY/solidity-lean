@@ -1,20 +1,13 @@
 import Solidity.Correctness.Elab.PowerBody
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Bounds
 
 /-! The raw-syntax side of the structural Hoist branch: which operands it
 hoists, which expressions it returns, which statements it generates, and the
 inequalities a potential owes for them. No knot or reached state occurs here. -/
 namespace Solidity.ElabAgree.HoistStructuralDecreases
 open Semantics ElabCaptureProof HoistBranchConditional
-
-/-- The subexpressions a structural arm may hoist itself. The others (a target, a
-call's arguments) are left to the generated statement or to the call's entry. -/
-def operands : RawExpr → List RawExpr
-  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => [a]
-  | .index a b | .binop _ a b => [a, b]
-  | .ternary c a b | .modular _ c a b => [c, a, b]
-  | .assign _ r => [r]
-  | _ => []
+open HoistCallTailDecreases (operands)
 
 /-- The ordinary call an accepted named-argument expression becomes. -/
 inductive NamedCall (C : Contract) : RawExpr → RawExpr → Prop
@@ -64,8 +57,10 @@ inductive Generated (C : Contract) (R : RawExpr → RawExpr → Prop) : RawExpr 
   | opAssign {op l r} : l.hasIncDec = false → Generated C R (.opAssign op l r) (.opAssign op l r)
 
 /-- The inequalities the structural Hoist branch needs of a potential `p` at the
-one scope the traversal keeps. `operand` also covers a nested call, whose own
-entry is not bounded here; `R` says which expressions calls may return. -/
+one scope the traversal keeps. `operand` uses the operands of the call tail's
+bounds: a target and a call's arguments are not among them. It also covers a
+nested call, whose own entry is not bounded here; `R` says which expressions
+calls may return. -/
 structure StructuralBounds (C : Contract) (R : RawExpr → RawExpr → Prop)
     (p : ElabV2.Call → ElabScope → Nat) (sc : ElabScope) : Prop where
   operand : ∀ e, ∀ a ∈ operands e, p (.hoist a) sc < p (.hoist e) sc
