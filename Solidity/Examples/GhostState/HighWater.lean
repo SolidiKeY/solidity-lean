@@ -20,21 +20,22 @@ contract HighWater {
 
 `bid` keeps the ghost invariant `last <= best && 0 <= count`, and `1 <= count`
 after it (`bid_keeps`).  Its ghost code erases to the contract's own function
-(`erase_bid`), so what it says of `best` holds of the contract without ghost
-code: after any calls from deployment `best` is the maximum of the arguments,
-`0` if there were none (`best_is_max`).
+(`erase_bid`), so what is proved of `best` with it holds without it: by
+`bid_raises`, after any calls from deployment `best` is the maximum of the
+arguments, `0` if there were none (`best_is_max`), and it never falls
+(`never_falls`).
 
 The invariant alone does not give the maximum, nor that `best` never falls: a
 bid that always writes `best` keeps it too (`overwrite_keeps`), and after
-`2`, `1` its `best` is `1` (`overwrite_not_max`, `overwrite_falls`).  Both
-results come from `bid_raises` instead, which compares `best` after the call
-with its value before and with the ghost `last`.
+`2`, `1` its `best` is `1` (`overwrite_two`), which is not the maximum
+(`overwrite_not_max`) and is a fall (`overwrite_falls`).  `bid_raises` compares
+`best` after the call with its value before and with the ghost `last`.
 -/
 
 namespace Solidity.Examples.GhostState.HighWater
 
 open Solidity.GhostState
-open Solidity.MappingSum (Word readWord read_save word_bounds bounds)
+open Solidity.MappingSum (Word readWord read_save word_bounds)
 
 /-- The record: `best` is written when the bid is larger. -/
 def HighWater : Contract := contract!{
