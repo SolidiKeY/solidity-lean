@@ -10,7 +10,7 @@ import Solidity.Semantics.RunAccel
 
 `remove` of `Examples/Benchmark/SolkeyData/ArrayRemoveByShifting.lean` and of its open variant.
 The published invariant loses the shifted elements, so the loop is run instead, by induction on
-the turns left: each slot from `_index` to the last gets its old right neighbour (`loop_run`).
+the turns left: each slot from `_index` to before the last gets its right neighbour (`loop_run`).
 With the `pop`, `remove` erases slot `_index` and writes no root but `arr` (`remove_run`); outside
 `arr` it reverts (`remove_reverts`).  `test` returns from every typed state (`test_returns`), so
 none of its `assert`s fails.
@@ -21,8 +21,8 @@ no other root is written is `OnlyArr` in `remove_run`, over any contract with a 
 Both `removeTarget`s follow from a total specification and the run's fact that `_index` keeps its
 value, which `ensures` reads at the end (`holds_call_of_total`).
 
-A `TotalSpec`'s diamond admits an exhausted run, but none occurs here: the theorems on runs give
-the state returned, and `test` pushes on a short array.
+A `TotalSpec`'s diamond admits an exhausted run (a push past the length bound), but none occurs
+here: the theorems on runs give the state returned, and `test` pushes on a short array.
 -/
 
 namespace Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
@@ -257,7 +257,7 @@ theorem remove_reverts (ha : ¬ (index σ).1.toNat < (words h σ.storage).length
     rw [removeBody, Prog.runSt_cons, require_run, if_neg ha]; rfl
   unfold Prog.runSt at hr
   cases e : Prog.run σ (removeBody h) <;> rw [e] at hr <;> cases hr; rfl
-/-- `_index < arr.length`, as the ports' `requires` elaborates. -/
+/-- `_index < arr.length`, the body's bounds check, as the total specifications' `requires`. -/
 abbrev inside : Fml C [.val .uint] := .eq (.app2 (.binop .lt rfl) (.pvV .here)
   (.app2 .len (.app0 .storage) (.app0 (.root "arr" h)))) (.app0 (.lit (p := .bool) true))
 /-- A total specification of `remove`'s body from what its `ensures` and frame say. -/
@@ -442,15 +442,15 @@ section Closed
 open Benchmark.SolkeyData.ArrayRemoveByShifting
 local instance : InContract := ⟨ArrayRemoveByShifting⟩
 def testCall : Fml ArrayRemoveByShifting [] := dl!{ [ test(); ] true }
-/-- The other port's `ensures` is only the bounds check, which `requires` states: a total specification
-with trivial `ensures` and frame suffices. -/
+/-- The other port's `ensures` is only the bounds check, so a total specification with that `requires`
+and trivial `ensures` and frame suffices. -/
 theorem closed_removeTarget_valid : ⊨ᶠ removeTarget := fun _ _ _ =>
   holds_old _ (holds_call_of_total rfl _ (Γ₀ := []) (k := _) (ens := .tt) (frame := .tt)
     (total_of (C := ArrayRemoveByShifting) rfl fun _ _ _ _ => And.intro trivial trivial) rfl
     fun _ hq _ => hq)
 
-/-- **`test` returns from every typed state**: every `assert` holds (a failing one panics), and no
-push or loop is exhausted. -/
+/-- **`test` returns from every typed state**: every `assert` holds (a failing one panics), no push
+is exhausted and no loop diverges. -/
 theorem test_returns (σ : State ArrayRemoveByShifting []) :
     ∃ τ, Prog.runSt σ (call_part% 2 (testCall)) = .ok τ := by
   have len {l l' : List 𝕌} (w : l = l') : (l.length : Int) = l'.length := by rw [w]
