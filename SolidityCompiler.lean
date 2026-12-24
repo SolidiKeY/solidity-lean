@@ -293,11 +293,13 @@ import Solidity.Backend.WorldCalls.SourceSelfDispatch
 import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotV2Assembled
@@ -619,6 +621,8 @@ import Solidity.Lowering.V08.TupleCallable
 import Solidity.Lowering.V08.UnsignedUpdateCallable
 import Solidity.Lowering.V08.WordCastCallable
 import Solidity.Lowering.V08.WorldContextComposition
+import Solidity.MachineSpec.LifetimeCompose
+import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Optimizer.RoadmapComposition
 import Solidity.Optimizer.UnusedFunctions
 import Solidity.Precompiles.Osaka
