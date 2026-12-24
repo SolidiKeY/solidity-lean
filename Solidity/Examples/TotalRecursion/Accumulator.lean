@@ -13,11 +13,12 @@ returns what `sumDown(n)` does (`same_value`).
 
 The bound of `sumAcc` is one inequality on both arguments,
 `acc + 1000 * n <= 2000000`: the recursive call keeps it (`acc_kept`), while it
-does not keep a bound on `acc` alone (`acc_alone_not_kept`).
+does not keep `acc <= 2000000` alone (`acc_alone_not_kept`).
 
 Two controls: a contract of `sumAcc` that forgets `acc` is refused, by the call
-`sumAcc(0, 1)` (`forgetful_refused`), and a call beyond the bound reverts
-(`beyond_reverts`).
+`sumAcc(0, 1)` (`forgetful_refused`), its frame failing in the base case
+(`forgetful_base`); and a call beyond the bound reverts (`beyond_reverts`),
+its accumulator overflowing (`next_overflows`).
 -/
 
 namespace Solidity.Examples.TotalRecursion.Accumulator
@@ -25,7 +26,7 @@ namespace Solidity.Examples.TotalRecursion.Accumulator
 open Solidity.TotalRecursion
 
 /-- `acc + n` has a name of its own: the elaborator refuses the call
-`sumAcc(n - 1, acc + n)` ("an argument reads a parameter"). -/
+`sumAcc(n - 1, acc + n)`, as pinned below. -/
 def Summing : Contract := contract!{
   function sumDown(uint n) returns (uint r) {
     if (n == 0) { return 0; }
@@ -37,6 +38,18 @@ def Summing : Contract := contract!{
     return sumAcc(n - 1, next);
   }
 }
+
+/-- `sumAcc` with its argument written in the call. -/
+def Direct : Contract := contract!{
+  function sumAcc(uint n, uint acc) returns (uint r) {
+    if (n == 0) { return acc; }
+    return sumAcc(n - 1, acc + n);
+  }
+}
+
+/-- error: Solidity elaboration failed: sumAcc: an argument reads a parameter -/
+#guard_msgs in
+example := sol[Direct]{ uint z = sumAcc(3, 4); }
 
 local instance : InContract := ⟨Summing⟩
 
@@ -352,8 +365,20 @@ theorem forgetful_refused : ¬ Forgetful.Decreases ∧ ∀ μ, ¬ Forgetful.Meas
 theorem zeroOne_runs (σ : State Summing []) : ∃ o, Prog.run σ zeroOne = .ok o ∧ o.st.env.1.1 = 1 :=
   ⟨_, rfl, rfl⟩
 
-/-! Its frame's proof fails in the base case, before any call: where `n` is 0
-the return is `acc`, and the leaf asks that it be `n * (n + 1) / 2`. -/
+/-- **Where its proof fails**: the frame entered at measure 0 breaks the
+contract whatever the calls below are (`d`, `t`), again at `sumAcc(0, 1)`: the
+base case, which makes no call. -/
+theorem forgetful_base (d : Unit → Nat) (t : (j : Unit) → Unit → Forgetful.Body j) :
+    ¬ FunContract (Γ := []) (.val .uint (.user "r") none) (Forgetful.body () d t)
+      (.and (Forgetful.requires ()) (equals (Forgetful.measure ()) (⟨0, rfl⟩, ())))
+      (Forgetful.ensures ()) .diamond := fun h => by
+  have he := (h (((State.init Summing).push (t := .val .uint)
+    (⟨0, rfl⟩ : PrimTy.uint.Denote)).push (t := .val .uint) (⟨1, rfl⟩ : PrimTy.uint.Denote))
+    ⟨⟨rfl, rfl⟩, rfl, trivial⟩).1
+  have h1 : (⟨1, rfl⟩ : PrimTy.uint.Denote) = ⟨0, rfl⟩ := forgetful_zero _ rfl he
+  exact absurd h1 (by decide)
+
+/-! The leaf of that case: the return is `acc`, and is to be `n * (n + 1) / 2`. -/
 
 /--
 error: the base case is open
@@ -381,8 +406,14 @@ example (d : Unit → Nat) (t : (j : Unit) → Unit → Forgetful.Body j) (r : L
 
 /-! ## Control: beyond the bound -/
 
-/-- `uint z = sumAcc(1, 2 ** 256 - 1);` reverts, where the first frame adds 1
-to `acc`. -/
+/-- The first frame of `sumAcc(1, 2 ** 256 - 1)` overflows: `acc + n` returns no
+value. -/
+theorem next_overflows : ⊨ᶠ dl!{ n = 1 →
+    acc = 115792089237316195423570985008687907853269984665640564039457584007913129639935 →
+    [ uint next = acc + n; ] false } := by
+  sol_symex; sol_close
+
+/-- `uint z = sumAcc(1, 2 ** 256 - 1);` reverts. -/
 theorem beyond_reverts (σ : State Summing []) : Prog.run σ beyond = .error .revert := rfl
 
 /-- Its arguments are not within the bound. -/
@@ -416,5 +447,7 @@ info: 'Solidity.Examples.TotalRecursion.Accumulator.forgetful_refused' depends o
  Quot.sound]
 -/
 #guard_msgs in #print axioms Solidity.Examples.TotalRecursion.Accumulator.forgetful_refused
+/-- info: 'Solidity.Examples.TotalRecursion.Accumulator.forgetful_base' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.TotalRecursion.Accumulator.forgetful_base
 /-- info: 'Solidity.Examples.TotalRecursion.Accumulator.beyond_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.TotalRecursion.Accumulator.beyond_reverts

@@ -1,1 +1,1 @@
-| `Examples/TotalRecursion/Accumulator.lean` | A tail recursion with an accumulator returns what the direct recursion does: a bound the recursive call keeps, strict `.ok` runs, a contract that forgets the accumulator refused, and an overflow beyond the bound. |
+| `Examples/TotalRecursion/Accumulator.lean` | A tail recursion with an accumulator returns what the direct recursion does: a bound the recursive call keeps, strict `.ok` runs, a contract that forgets the accumulator refused in its base case, and an overflow beyond the bound. |
