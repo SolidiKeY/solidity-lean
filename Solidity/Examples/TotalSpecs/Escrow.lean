@@ -1,3 +1,4 @@
+import Solidity.Calculus.PaymentConditions
 import Solidity.Examples.Benchmark.Defi.Escrow
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.TotalSpecs.Support
@@ -16,7 +17,8 @@ For the port `Benchmark/Defi/Escrow.lean`, unchanged.
   exceptional half holds, but there is no total specification, for any `ensures`: a payee can
   refuse the payment (`State.canPay`), and this `requires` does not exclude that.
 * `second_pays_zero`: a later withdrawal for the same payee, from the storage the first left,
-  pays 0.
+  pays 0. Run right after the first, it returns exactly when the payee accepts 0
+  (`second_returns_iff`).
 * Controls: `unfunded_reverts`, `unfunded_keeps_credit`, `funded_twice`.
 
 A transfer is the model's (`TRun.transfer`): the payee's code changes nothing, as in `Prog.run`.
@@ -27,7 +29,7 @@ namespace Solidity.Examples.TotalSpecs.Escrow
 
 open scoped Scoped
 open Semantics hiding Word
-open MappingSum Lifetime Solidity.Examples.Benchmark.Defi.Escrow
+open MappingSum Lifetime PaymentConditions Solidity.Examples.Benchmark.Defi.Escrow
 local instance : InContract := ⟨Escrow⟩
 attribute [local semireducible] Path.append Path.index
 
@@ -51,7 +53,7 @@ theorem deposit_total :
           (∀ uint k; (k != se1 → find(storage, deposits[k]) = find(old, deposits[k]))) } := by
   refine TotalSpec.ofValid' (args := call_part% 0 depositCall) ?_ ?_ <;> (sol_symex; sol_close)
 
-/-- `requires true; ensures \result == deposits[payee]; ` with both state
+/-- `requires true; ensures \result == deposits[payee];` with both state
 variables unchanged: it always returns, whoever calls. -/
 theorem depositsOf_total :
     TotalSpec (call_part% 1 readCall) (call_part% 2 readCall)
@@ -140,22 +142,10 @@ theorem clears (σ : State Escrow [.val .uint]) : ∃ t,
 
 /-! ### When it returns -/
 
-/-- The payee takes `amt`: the oracle has no entry for the payment, or one that succeeds. -/
-def Accepts (σ : State Escrow [.val .uint]) (amt : Word) : Prop :=
-  ∀ r, lookupBy (sendKey (payee σ) amt) σ.tx.ext = some r → ∃ v, r = .ok v
-/-- **The model's funding condition**: the contract holds the amount and the payee takes it. A
-payment to the contract itself needs the funds too. -/
-theorem canPay_iff (σ : State Escrow [.val .uint]) (amt : Word) :
-    σ.canPay (payee σ) amt = true ↔ amt.val ≤ σ.selfBalance.val ∧ Accepts σ amt := by
-  unfold State.canPay Accepts
-  rw [Bool.and_eq_true, decide_eq_true_eq]
-  refine and_congr Iff.rfl ?_
-  cases lookupBy (sendKey (payee σ) amt) σ.tx.ext with
-  | none => exact ⟨fun _ _ h => (nomatch h), fun _ => rfl⟩
-  | some r =>
-    cases r with
-    | ok v => exact ⟨fun _ _ h => ⟨v, (Option.some.inj h).symm⟩, fun _ => rfl⟩
-    | _ => exact ⟨fun h => (nomatch h), fun h => nomatch (h _ rfl).choose_spec⟩
+/-- The payee takes `amt`. With the funds, this is the model's condition for a transfer
+(`canPay_iff`); a payment to the contract itself needs both too. -/
+abbrev Accepts (σ : State Escrow [.val .uint]) (amt : Word) : Prop :=
+  RecipientAccepts σ (payee σ) amt
 /-- **`withdraw(p);` returns exactly when** the owner calls, the contract holds the credit, and
 the payee accepts it. -/
 theorem withdraw_returns_iff (σ : State Escrow [.val .uint]) :
@@ -201,14 +191,16 @@ theorem withdraw_effect {σ : State Escrow [.val .uint]} {o}
   rw [withdraw_run ht] at run; split at run
   case isFalse => cases run
   rename_i h; cases run
-  have hb := pay_balance (σ := σ.withStorage t) (addr := payee σ) ((canPay_iff σ _).1 h.2).1
-  refine ⟨rfl, rfl, read_frame (by rw [SRef.labels_eq, SRef.labels_eq]; rfl) ht, read_save ht, fun k hk => read_frame ?_ ht,
+  have hb := pay_balance (σ := σ.withStorage t) (addr := payee σ) ((canPay_iff σ _ _).1 h.2).1
+  refine ⟨rfl, rfl, read_frame (by rw [SRef.labels_eq, SRef.labels_eq]; rfl) ht,
+    read_save ht, fun k hk => read_frame ?_ ht,
     fun hs => ⟨?_, hb.trans (if_neg hs)⟩, fun hs => ?_, fun a ha => ?_⟩
   · unfold SRef.labels; change Theory.diverges [.root "deposits", .key ⟨.uint, payee σ⟩]
       [.root "deposits", .key ⟨.uint, k⟩] = true
     simp [Theory.diverges, Ne.symm hk]
   · show Ledger.at (if (payee σ).1 = σ.tx.selfAddress.1 then _ else _) _ = _
-    rw [if_neg (hs <| Subtype.ext ·)]; simp only [Ledger.at, lookupBy_setBy_self, Option.getD_some]; rfl
+    rw [if_neg (hs <| Subtype.ext ·)]
+    simp only [Ledger.at, lookupBy_setBy_self, Option.getD_some]; rfl
   · have he : (payee σ).1 = σ.tx.selfAddress.1 := congrArg _ hs
     exact ⟨if_pos he, if_pos he⟩
   · show Ledger.at (if (payee σ).1 = σ.tx.selfAddress.1 then σ.net else _) a = _
@@ -244,7 +236,7 @@ theorem withdraw_revertSpec :
     RevertSpec (call_part% 1 withdrawCall) (call_part% 2 withdrawCall) funded := by
   intro σ h; obtain ⟨t, ht⟩ := clears σ
   refine ⟨.revert, (body_run ht).trans (if_neg fun hc => h ?_), .inl rfl⟩
-  exact (holds_funded σ).2 ⟨hc.1, ((canPay_iff σ _).1 hc.2).1⟩
+  exact (holds_funded σ).2 ⟨hc.1, ((canPay_iff σ _ _).1 hc.2).1⟩
 
 /-! ## Withdrawing again -/
 
@@ -280,7 +272,8 @@ theorem second_returns_iff {σ : State Escrow [.val .uint]} {o}
   have ho := ((withdraw_returns_iff σ).1 ⟨o, first⟩).1
   have h0 : credit o.st = ⟨0, rfl⟩ := Subtype.ext (by
     show readWord o.st.storage (deposits.cell (payee o.st)) = 0; rw [h.payee]; exact h.cleared)
-  rw [withdraw_returns_iff, h0]; unfold Accepts; rw [h.payee, h.tx, h.owner]
+  rw [withdraw_returns_iff, h0]; unfold Accepts RecipientAccepts
+  rw [h.payee, h.tx, h.owner]
   exact ⟨(·.2.2), fun ha => ⟨ho, (word_bounds _).1, ha⟩⟩
 
 /-! ## Controls -/
@@ -301,7 +294,7 @@ def asks (funds : Word) (ext : List (ExtKey × ExtResult)) : State Escrow [.val 
 accepts it reverts. -/
 theorem unfunded_reverts : let σ := asks ⟨3, rfl⟩ []
     (credit σ).val = 5 ∧ Accepts σ (credit σ) ∧ Prog.run σ withdrawal = .error .revert := by
-  refine ⟨book_reads.2, fun _ h => (nomatch h), withdraw_reverts fun h => ?_⟩
+  refine ⟨book_reads.2, rfl, withdraw_reverts fun h => ?_⟩
   have := ((withdraw_returns_iff _).1 h).2.1
   exact absurd (book_reads.2 ▸ this : (5 : Int) ≤ 3) (by decide)
 /-- The contract with the one external call `withdraw(7);`. -/
@@ -328,8 +321,8 @@ theorem unfunded_keeps_credit : (∃ t, Step withdraw7 poor (.call () (ownerTx [
 theorem funded_twice : ∃ o o', Prog.run (asks ⟨5, rfl⟩ []) withdrawal = .ok o ∧
     Prog.run o.st withdrawal = .ok o' := by
   obtain ⟨o, h⟩ := (withdraw_returns_iff (asks ⟨5, rfl⟩ [])).2
-    ⟨book_reads.1.symm, Int.le_of_eq book_reads.2, fun _ h => nomatch h⟩
-  obtain ⟨o', h'⟩ := (second_returns_iff h).2 fun _ h => nomatch h
+    ⟨book_reads.1.symm, Int.le_of_eq book_reads.2, rfl⟩
+  obtain ⟨o', h'⟩ := (second_returns_iff h).2 rfl
   exact ⟨o, o', h, h'⟩
 /-- **No total specification with this `requires`**, whatever `ensures` and frame: the owner
 calls and the contract holds the `5`, but the payee refuses it. -/
@@ -341,8 +334,8 @@ theorem withdraw_not_total (ens frame) :
   refine TotalSpec.not_of_reverts σ
     ((holds_funded σ).2 ⟨book_reads.1.symm, Int.le_of_eq book_reads.2⟩)
     ⟨.revert, (body_run ht).trans (if_neg fun h => ?_), .inl rfl⟩
-  have := ((canPay_iff σ _).1 h.2).2; rw [h5] at this
-  obtain ⟨_, h⟩ := this (.other []) (by decide +kernel); cases h
+  have := ((canPay_iff σ _ _).1 h.2).2; rw [h5] at this
+  exact absurd this (by unfold RecipientAccepts; decide +kernel)
 
 /-- Uses every theorem it names, so that one pin covers their axioms. -/
 theorem pinned : True := by
