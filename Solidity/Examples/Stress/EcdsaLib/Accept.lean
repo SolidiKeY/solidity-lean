@@ -18,6 +18,10 @@ local notation "HALF" => (578960446186580977117854925043439539264187821395374521
 local instance : InContract := ⟨EcdsaLib⟩
 local notation "TOP" => (57896044618658097711785492504343953926634992332820282019728792003956564819968 : Int)
 
+/-- The state a specification's box starts from: the storage is kept as `old`. -/
+theorem old_eq {Γ : Ctx} {σ : State EcdsaLib Γ} {τ g x} (h : Upd.Lands σ (.decl .nil x (.store (.app0 .storage))) g τ) :
+    τ = σ.push (t := .old) σ.storage :=
+  Upd.Lands.eq h (Upd.lands_decl (Upd.lands_nil _) _ rfl)
 theorem compactReturns (d r vs : W) : Returns (ps := Words 3) compactBody (fun _ => (vs, r, d, ()))
     fun y => vs.1 % TOP ≤ HALF ∧ y.1 ≠ 0 := fun _ σ _ h =>
   callCompact_ok (σ := σ.withEnv (Δ := []) ()) ((callCompact_eq _ d r vs).trans (congrArg _ h))
@@ -30,21 +34,17 @@ theorem mod_le {vs m b : W} (hm : m.1 = vs.1 % TOP) (h : m.1 ≤ b.1) :
   exact congrArg some (decide_eq_true h)
 theorem recoverCompact_spec : Fml.Valid (spec!{ recoverCompact } : Fml EcdsaLib []) := by
   intro σ d r vs _ old hold
-  obtain rfl : old = (σ.withEnv (Δ := .old :: Words 3) (σ.storage, vs, r, d, ())) :=
-    Upd.Lands.eq hold ⟨rfl, rfl, fun i => by cases i <;> rfl⟩
+  obtain rfl : old = (σ.withEnv (Δ := .old :: Words 3) (σ.storage, vs, r, d, ())) := old_eq hold
   refine (compactReturns d r vs).holds (σ := σ.withEnv (Δ := .old :: Words 3) (σ.storage, vs, r, d, ()))
     (ps := Words 3) (a := (vs, r, d, ())) (by kernel_eq) (by decide +kernel) (by rfl) (by rfl)
     fun y H e hp nt sb tx hy => ?_
   refine ⟨⟨?_, fun h => hy.2 (congrArg Subtype.val (Option.some.inj h))⟩, rfl, rfl, rfl, rfl, fun _ => rfl⟩
-  have hb := word_bounds vs
-  have b₁ : 0 ≤ vs.1 % TOP ∧ vs.1 % TOP < 2 ^ 256 := by omega
-  obtain ⟨m, hm⟩ := exists_word b₁
+  obtain ⟨m, hm⟩ := exists_word (z := vs.1 % TOP) (by have := word_bounds vs; omega)
   exact mod_le (m := m) (b := U 57896044618658097711785492504343953926418782139537452191302581570759080747168) hm (by rw [hm]; exact hy.1)
 def hashBody := callee_of% EcdsaLib.messageHash
 theorem messageHash_spec : Fml.Valid (spec!{ messageHash } : Fml EcdsaLib []) := by
   intro σ d _ old hold
-  obtain rfl : old = (σ.withEnv (Δ := .old :: Words 1) (σ.storage, d, ())) :=
-    Upd.Lands.eq hold ⟨rfl, rfl, fun i => by cases i <;> rfl⟩
+  obtain rfl : old = (σ.withEnv (Δ := .old :: Words 1) (σ.storage, d, ())) := old_eq hold
   exact Returns.holds (P := hashBody) (a' := fun _ => (d, ())) (R := fun _ => True) (fun _ _ _ _ => trivial)
     (σ := σ.withEnv (Δ := .old :: Words 1) (σ.storage, d, ()))
     (ps := Words 1) (a := (d, ())) (by kernel_eq) (by decide +kernel) (by rfl) (by rfl)
@@ -169,28 +169,24 @@ theorem unpaused {Γ : Ctx} {τ : State EcdsaLib Γ} {h}
   cases (Option.some.inj h).symm.trans (Except.ok.inj hc)
 theorem accept_spec : Fml.Valid (spec!{ accept } : Fml EcdsaLib []) := by
   intro σ d v r s hpre old hold
-  obtain rfl : old = (σ.withEnv (Δ := .old :: Words 4) (σ.storage, s, r, v, d, ())) :=
-    Upd.Lands.eq hold ⟨rfl, rfl, fun i => by cases i <;> rfl⟩
+  obtain rfl : old = (σ.withEnv (Δ := .old :: Words 4) (σ.storage, s, r, v, d, ())) := old_eq hold
   refine (recovers d v r s).accepts (σ := σ.withEnv (Δ := .old :: Words 4) (σ.storage, s, r, v, d, ()))
     (ps := Words 4) (a := (s, r, v, d, ())) (d := d) (by kernel_eq) (by kernel_eq) (by decide +kernel)
     (Option.some.inj hpre.2.2.2.2.2.2) (.inr rfl) (by rfl) (by rfl) (by rfl) (fun _ => by rfl)
     fun y st H e hp nt sb tx hy hc k => ?_
   exact ⟨⟨congrArg some (decide_eq_true hy.1), fun hn => hy.2.1.elim
       (fun h => hn.1 (congrArg some (Subtype.ext h))) (fun h => hn.2 (congrArg some (Subtype.ext h)))⟩,
-    ⟨⟨unpaused hc k.2.2.2.1,
-      k.1.1.2⟩, k.1.2⟩, k.2⟩
+    ⟨⟨unpaused hc k.2.2.2.1, k.1.1.2⟩, k.1.2⟩, k.2⟩
 theorem acceptCompact_spec : Fml.Valid (spec!{ acceptCompact } : Fml EcdsaLib []) := by
   intro σ d r vs hpre old hold
-  obtain rfl : old = (σ.withEnv (Δ := .old :: Words 3) (σ.storage, vs, r, d, ())) :=
-    Upd.Lands.eq hold ⟨rfl, rfl, fun i => by cases i <;> rfl⟩
+  obtain rfl : old = (σ.withEnv (Δ := .old :: Words 3) (σ.storage, vs, r, d, ())) := old_eq hold
   refine (compactReturns d r vs).accepts (σ := σ.withEnv (Δ := .old :: Words 3) (σ.storage, vs, r, d, ()))
     (ps := Words 3) (a := (vs, r, d, ())) (d := d) (by kernel_eq) (by kernel_eq) (by decide +kernel)
     (Option.some.inj hpre.2.2.2.2.2) (.inr rfl) (by rfl) (by rfl) (by rfl) (fun _ => by rfl)
     fun y st H e hp nt sb tx hy hc k => ?_
   obtain ⟨m, hm⟩ := exists_word (z := vs.1 % TOP) (by have := word_bounds vs; omega)
   exact ⟨mod_le (m := m) (b := U 57896044618658097711785492504343953926418782139537452191302581570759080747168) hm (by rw [hm]; exact hy.1),
-    ⟨⟨unpaused hc k.2.2.2.1,
-      k.1.1.2⟩, k.1.2⟩, k.2⟩
+    ⟨⟨unpaused hc k.2.2.2.1, k.1.1.2⟩, k.1.2⟩, k.2⟩
 /-- info: 'Solidity.Examples.Stress.EcdsaLib.recoverCompact_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms recoverCompact_spec
 /-- info: 'Solidity.Examples.Stress.EcdsaLib.messageHash_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
