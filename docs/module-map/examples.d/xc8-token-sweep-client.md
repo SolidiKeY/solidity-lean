@@ -1,1 +1,1 @@
-| `Examples/CallPatternClients/Sweep.lean` | Client of the external-call patterns: `sweep(to)` sends the token balance it reads; the balance is `0` after under an assumed ledger link, fails without it, and stays in a self-sweep. |
+| `Examples/CallPatternClients/Sweep.lean` | Client of the external-call patterns: `sweep(to)` sends the token balance it reads. Under an assumed ledger link and token accounting the balance is `0` after; a token without the link keeps some; a self-sweep keeps it all under a self-move accounting and no fee. |

@@ -14,7 +14,7 @@ with the SafeERC20 `transfer` pattern and adds it to `swept`.
 * The result, by the deterministic run, in which the token does not call
   back: `sweep_outcome` and, as a transaction with its rollback, `sweep_step`,
   both without a premise. `sweep_safe` reads the run as SafeERC20's under
-  `standardERC20`, which the goal's second clause shows it needs.
+  `standardERC20`, which the goal's second clause shows the transfer needs.
 * The token balance: `sweep_empties`. **The ledger and the link are
   assumptions about the token, not state of the model.** The semantics keeps
   no token state: `TokenLedger` is a ghost, and nothing ties it to the word
@@ -22,8 +22,8 @@ with the SafeERC20 `transfer` pattern and adds it to `swept`.
   starts from; it is a hypothesis, since no `ProtocolAssumption` key names it.
 * `underreport_keeps`: a token that answers less than its ledger keeps some.
 * `self_sweep`: a sweep to the contract itself. The accounting premise of
-  `sweep_empties` is false there (`self_not_accounting`); the balance stays
-  and `swept` still grows by it.
+  `sweep_empties` is false there (`self_not_accounting`); under the link, the
+  accounting of a self-move and no fee the balance stays, and `swept` grows by it.
 * `empties_denied`: denying the premise `sweep_empties` lists refuses it.
 -/
 
@@ -193,10 +193,11 @@ theorem run_by (accepts : Option ExtResult → Bool) (sent : ∀ w, balanceRead 
     simp only [TRes.ofOpt, bind, Except.bind, hst]
     rfl
 
-/-- What a returning sweep leaves: `swept` raised by the word read, nothing
-else of the state changed. -/
+/-- What a returning sweep did: its transfer of the word read was accepted, and
+`swept` is raised by that word, nothing else of the state changed. -/
 structure Swept (to : Word) (σ : State Sweeper []) (w : Word) (τ : State Sweeper []) : Prop where
   read : balanceRead to σ = some w
+  sent : strictAccepts (send.outcome (sending to σ w)) = true
   raised : (readRef τ.storage sweptRef).1 = (readRef σ.storage sweptRef).1 + w.1
   token : readRef τ.storage tokenRef = readRef σ.storage tokenRef
   frame : τ = σ.withStorage τ.storage
@@ -205,8 +206,8 @@ theorem roots_diverge : Theory.diverges sweptRef.labels tokenRef.labels = true �
     Theory.diverges tokenRef.labels sweptRef.labels = true := by
   simp [sweptRef, tokenRef, SRef.labels, SRef.ofRoot, Theory.diverges]
 
-/-- **The result, without callbacks.** A sweep returns with `swept` raised by
-the word read, or it reverts. The modelled run needs no protocol premise. -/
+/-- **The result, without callbacks.** A sweep returns, the word read sent
+and added to `swept`, or it reverts. The modelled run needs no protocol premise. -/
 theorem sweep_outcome : ProtocolProof [] ((∃ o w, (sweep to).runR σ = .ok o ∧ Swept to σ w o.st) ∨
     (sweep to).runR σ = .error .revert) := by
   intro _
@@ -216,7 +217,7 @@ theorem sweep_outcome : ProtocolProof [] ((∃ o w, (sweep to).runR σ = .ok o �
   | none => exact .inr rfl
   | some w =>
     dsimp only
-    cases strictAccepts (send.outcome (sending to σ w))
+    cases ha : strictAccepts (send.outcome (sending to σ w))
     · exact .inr rfl
     rw [if_pos rfl]
     unfold raise
@@ -224,7 +225,7 @@ theorem sweep_outcome : ProtocolProof [] ((∃ o w, (sweep to).runR σ = .ok o �
     | none => exact .inr rfl
     | some v =>
       obtain ⟨st, hst⟩ := save_root σ.storage sweptRef rfl v
-      refine .inl ⟨⟨σ.withStorage st, List.prefix_refl _⟩, w, ?_, hr, ?_, ?_, rfl⟩
+      refine .inl ⟨⟨σ.withStorage st, List.prefix_refl _⟩, w, ?_, hr, ha, ?_, ?_, rfl⟩
       · simp only [TRes.ofOpt, bind, Except.bind, hst]; rfl
       · show (readRef st sweptRef).1 = _
         rw [readRef, Storage.find_save_same hst]
@@ -420,7 +421,7 @@ nobody else changed. An assumption about the token, as `TokenMove.Accounting`. -
 def SelfAccounting (m : TokenMove) : Prop :=
   m.post m.src = m.pre m.src - m.amount + m.credit ∧ ∀ a, a ≠ m.src → m.post a = m.pre a
 
-/-- The premises of `self_sweep`. -/
+/-- `self_sweep`'s premises; `balanceAccounting` names the self-move's accounting. -/
 def selfPremises : List ProtocolPremise :=
   [⟨.balanceAccounting, SelfAccounting (sweepMove σ.tx.selfAddress σ pre post credit)⟩,
     (sweepMove σ.tx.selfAddress σ pre post credit).feePremise]
