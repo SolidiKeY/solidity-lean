@@ -135,18 +135,12 @@ theorem returns_stores {σ : State C Γ} {K p₁ p₂ p₄ : PrimTy}
     ((and_iff_left trivial).trans ?_)
   exact add_ok ((σ.withStorage s₁).withStorage s₂) _ _ h hq
 
-/-- The word a formula reads where the store has one. -/
-theorem word_of_find {st : Storage C} {p : PrimTy} {r : SRef C (.prim p)} {x : p.Denote}
-    (h : st.find r = some (.prim x)) : st.obs.word (.ref r) = x := by
-  rw [Storage.obs_word_ref, SVal.obs_word, ← SVal.find_eq_findM]
-  exact congrArg SVal.wordOf h
-
 /-- A word state variable read by a program is the word a formula reads. -/
 theorem read_root (σ : State C Γ) {p : PrimTy} (r : Name)
     (h : C.rootType r = some (.prim p)) :
     Val.evalT σ (.read (.root r h)) = .ok (σ.storage.obs.word (.ref (.ofRoot r h))) := by
   obtain ⟨x, hx⟩ := find_word σ.storage (.ofRoot r h) rfl
-  rw [word_of_find hx]
+  rw [Storage.obs_word_ref_some hx]
   show (do let v ← TRes.ofOpt (σ.storage.find (.ofRoot r h)); pure v.view : TRes _) = _
   rw [hx]; rfl
 
@@ -158,7 +152,7 @@ theorem read_cell (σ : State C Γ) {K p : PrimTy} (m : Name)
   obtain ⟨x, hx⟩ := find_word σ.storage _ (cell_total (h := h) (TEnv.get k σ.env))
   obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.1
     (Storage.find_ne_none_total σ.storage (SRef.ofRoot m h) rfl)
-  rw [word_of_find hx]
+  rw [Storage.obs_word_ref_some hx]
   show (do
     TRes.ofOpt ((σ.storage.find (.ofRoot m h)).bind (Storage.inBounds .map (TEnv.get k σ.env)))
     let v ← TRes.ofOpt (σ.storage.find ((SRef.ofRoot m h).index .map (TEnv.get k σ.env)))
@@ -442,8 +436,8 @@ def scheduleRequiresNoBound : Fml Timelock [.val .uint, .val .uint, .val .uint, 
   cdlIn![uint se1, uint se2, uint se3, uint se4]{
     msg.sender == owner ∧ queued[se1] = false ∧ done[se1] = false ∧ minDelay <= se2 }
 
-/-- `schedule(0, type(uint256).max, address(0), 0)` at `block.timestamp == 1`, by the
-owner of a fresh timelock. -/
+/-- `schedule(0, type(uint256).max, address(0), 0)` at `block.timestamp == 1`, in
+the default state, where `owner` and `msg.sender` are both `0`. -/
 def overflowState : State Timelock [.val .uint, .val .uint, .val .uint, .val .uint] :=
   { State.init Timelock with
     env := (uintOfNat 0, uintOfNat 0, uintOfNat (2 ^ 256 - 1), uintOfNat 0, ())
