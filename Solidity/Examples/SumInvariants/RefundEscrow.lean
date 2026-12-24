@@ -1,4 +1,4 @@
-import Solidity.Semantics.Lifetime
+import Solidity.Calculus.LifetimeMachine
 import Solidity.Examples.Benchmark.Defi.RefundEscrow
 import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 
@@ -12,19 +12,20 @@ unchanged and the sum is `MapSlot.sum`. The theorems are about one call each; no
 over sequences of calls is defined here.
 
 **When `msg.value` is credited.** On entry, not in the body: `World.enter` adds it to the balance
-(`enter_ok`), and `deposit` only records it (`deposit_exact`). `deposit_keeps` goes from the world
-before the payment to the world after the call.
+(`World.enter_ok`), and `deposit` only records it (`deposit_exact`). `deposit_keeps` goes from the
+world before the payment to the world after the call.
 
 **The sender is the contract itself.** `World.enter` credits every sender alike, so
 `deposit_keeps` needs no premise on the sender. A payment to oneself moves no Ether (`State.pay`),
 so for a self-call that credit would be wrong; `World.accepts` excludes one (`accepted_sender`).
-However the body is entered, `deposit_solvent_iff` is the exact premise; `selfCall_breaks` enters
-it without the credit, and the invariant breaks.
+However the body is entered, `deposit_solvent_iff` is the exact premise of a run that commits;
+`selfCall_breaks` enters it without the credit, and the invariant breaks.
 
 **Callbacks.** `Prog.run`, which the `_keeps` theorems are about, takes a transfer's callee to
-change nothing. In `ExecP J` the callee may leave any storage and balance satisfying `J`; the
-premise `callee : CalleeKeepsState J K` of the `_callback` theorems says `J` is exactly `K`. It is
-used at the transfer only: `K` is owed when control leaves and assumed when it returns.
+change nothing. In `ExecP J`, with `J.pay` set, it may leave any storage and balance satisfying
+`J` (unset, a transfer is as in `Prog.run`). The premise `callee : CalleeKeepsState J K` of the
+`_callback` theorems says `J` is exactly `K`. It is used at the transfer only: `K` is owed when
+control leaves and assumed when it returns.
 -/
 
 namespace Solidity.MappingSum
@@ -37,12 +38,6 @@ variable {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ}
 /-- `Keeps` for a property of the whole state: every run of `P` that commits keeps `I`. -/
 def KeepsState (I : ∀ {Γ : Ctx}, State C Γ → Prop) (P : Prog C Γ Δ) : Prop :=
   ∀ (σ : State C Γ) (o : Out C σ.H Δ), I σ → Prog.run σ P = .ok o → I o.st
-/-- Entering credits `msg.value` to the balance, whoever the sender is. -/
-theorem enter_ok {s : World C} {tx : TTx} {σ : State C []} (h : s.enter tx = .ok σ) :
-    σ.storage = Storage.resetTransient s.storage ∧ σ.tx = tx ∧
-      σ.selfBalance.val = s.balance.val + tx.msgValue.val := by
-  refine ⟨World.enter_storage h, ?_⟩; obtain ⟨b, hb, h⟩ := tbind_ok_inv h; cases h
-  exact ⟨rfl, Examples.SumInvariants.Accounting.checked (TRes.ofOpt_ok hb)⟩
 /-- A top-level transaction does not come from the contract itself. -/
 theorem accepted_sender {s : World C} {tx : TTx} (h : s.accepts tx) :
     tx.msgSender ≠ tx.selfAddress := h.1 ▸ h.2.2
@@ -294,10 +289,10 @@ theorem WorldSolvent.ofState : WorldSolvent (World.ofState σ) ↔ Solvent σ :=
 theorem keeps_world {Δ : Ctx} {P : Prog RefundEscrow Γ Δ} (h : KeepsState Solvent P)
     {s t : World RefundEscrow} {tx : TTx} (hs : WorldSolvent s) (run : Transacts s tx P t) :
     WorldSolvent t := by
-  obtain ⟨σ, e, o, he, hr, rfl⟩ := run; obtain ⟨h₁, -, h₃⟩ := enter_ok he
+  obtain ⟨σ, e, o, he, hr, rfl⟩ := run; obtain ⟨b, h₃, rfl⟩ := World.enter_ok he
   refine WorldSolvent.ofState.2 (h _ _ (fun hp => ?_) hr)
-  change readWord σ.storage phase ≠ 2 at hp
-  show deposits.sum σ.storage ≤ σ.selfBalance.val; rw [h₁, storage_enter] at hp ⊢
+  change readWord (Storage.resetTransient s.storage) phase ≠ 2 at hp
+  show deposits.sum (Storage.resetTransient s.storage) ≤ b.val; rw [storage_enter] at hp ⊢
   have := hs hp; have := PrimTy.uint_nonneg tx.msgValue; omega
 /-- **The exact premise of `deposit`**: when the body starts, the balance covers the recorded
 deposits and `msg.value`. -/
@@ -310,12 +305,12 @@ theorem deposit_solvent_iff {σ : State RefundEscrow _} {o}
 credits, to the world after the call. -/
 theorem deposit_keeps {s t : World RefundEscrow} {tx : TTx} (hs : WorldSolvent s)
     (run : Transacts s tx sumCall[RefundEscrow]{ deposit } t) : WorldSolvent t := by
-  obtain ⟨σ, e, o, he, hr, rfl⟩ := run; obtain ⟨h₁, h₂, h₃⟩ := enter_ok he
-  have hp : readWord σ.storage phase = 0 := ((deposit_exact top _).run o hr).2.2.1
+  obtain ⟨σ, e, o, he, hr, rfl⟩ := run; obtain ⟨b, h₃, rfl⟩ := World.enter_ok he
+  have hp : readWord (Storage.resetTransient s.storage) phase = 0 :=
+    ((deposit_exact top _).run o hr).2.2.1
   refine WorldSolvent.ofState.2 ((deposit_solvent_iff hr).2 ?_)
-  show deposits.sum σ.storage + σ.tx.msgValue.val ≤ σ.selfBalance.val
-  rw [h₁, storage_enter] at hp ⊢
-  have := hs (by rw [hp]; decide); rw [h₂]; omega
+  show deposits.sum (Storage.resetTransient s.storage) + tx.msgValue.val ≤ b.val
+  rw [storage_enter] at hp ⊢; have := hs (by rw [hp]; decide); omega
 /-- **The constructor establishes the invariant** from the initial storage. -/
 theorem constructor_establishes {tx : TTx} {e o} (run : Prog.run
       ((State.deploy RefundEscrow tx).withEnv e) sumCall[RefundEscrow]{ «constructor» } = .ok o) :
@@ -392,7 +387,9 @@ theorem withdraw_ends (σ : State RefundEscrow _) : let p := deposits.entry σ.s
     rw [ht]; rfl
 /-- **`withdraw` does not fail for lack of funds**: under the invariant it commits exactly when the
 owner calls, in state 1, and the callee accepts the payment. The negations are the three other
-causes of failure, and each is a revert without data. -/
+causes of failure of the body in `Prog.run`, and each is a revert without data. Before the body,
+the transaction can be refused: `System.run` refuses value to a nonpayable call, and `World.enter`
+a credit that overflows the balance. With callbacks, `ExecP J` can also end `violated`. -/
 theorem withdraw_succeeds_iff {σ : State RefundEscrow _} (h : Solvent σ) :
     ((∃ o, Prog.run σ withdrawal = .ok o) ↔
       σ.tx.msgSender.val = readWord σ.storage owner ∧ readWord σ.storage phase = 1 ∧
