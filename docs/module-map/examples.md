@@ -371,6 +371,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Term.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Values.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
+| `Examples/PredicateSpec/Declarations.lean` | [dv8a-predicate-label-core.md](examples.d/dv8a-predicate-label-core.md) |  |
 | `Examples/ExecutableGoalBinding.lean` | [executable-goal-binding.md](examples.d/executable-goal-binding.md) |  |
 | `Examples/ExecutableRequestData.lean` | [executable-request-data.md](examples.d/executable-request-data.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/WalletOk.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
@@ -378,6 +379,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/BenchmarkCorpus/LeafExport/AccessRestriction.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/ERC20.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/RoleMint.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
+| `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
+| `Examples/LifetimeMachine/Job.lean` | [ms3a-lifetime-machine.md](examples.d/ms3a-lifetime-machine.md) |  |
+| `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
@@ -442,6 +446,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
+| `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |

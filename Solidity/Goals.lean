@@ -7,6 +7,7 @@ import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
+import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
@@ -85,6 +86,7 @@ import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
+import Solidity.Goals.TokenSpecs
 import Solidity.Goals.Total
 import Solidity.Goals.TotalSpecs
 import Solidity.Goals.TotalWide
