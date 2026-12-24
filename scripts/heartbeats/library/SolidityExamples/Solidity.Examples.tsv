@@ -409,7 +409,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	47825	c06a57018b78f631
+Goals.OffCriticalPath	47830	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -435,7 +435,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13709	c06a57018b78f631
+Goals.VerifierPackageIndependent	13712	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -462,6 +462,7 @@ LoopFrames.Keeps	10997	c06a57018b78f631
 LoopFrames.Locations	11876	c06a57018b78f631
 LoopFrames.Places	11476	c06a57018b78f631
 LoopFrames.Runs	2269	c06a57018b78f631
+Lowering.Loops.Identity	791	c06a57018b78f631
 Lowering.Sim.AssociationV2	9626
 Lowering.Sim.AssociationV2.Occurrence	7845
 Lowering.Sim.AssociationV2.Provenance	48456
@@ -986,6 +987,7 @@ TotalSpecs.ERC721	1214802	c06a57018b78f631
 TotalSpecs.EtherGame	466787	c06a57018b78f631
 TotalSpecs.FeeSplit	635555	c06a57018b78f631
 TotalSpecs.FunctionModifier	361337	c06a57018b78f631
+TotalSpecs.HexDigit	220858	c06a57018b78f631
 TotalSpecs.KingOfEther	457955	c06a57018b78f631
 TotalSpecs.LinearInterest	274006	c06a57018b78f631
 TotalSpecs.LinkedList	123063	c06a57018b78f631
@@ -1004,7 +1006,9 @@ TotalSpecs.Timelock	547417	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437131	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
+TotalSpecs.Voting	397838	c06a57018b78f631
 TotalSpecs.WadMath	706084	c06a57018b78f631
+TotalSpecs.WithdrawalContract	569524	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
