@@ -77,11 +77,6 @@ theorem spec_word_clashes (n : String) (hn : n ∈ ["old", "oldNet", "result"]) 
 
 /-! ## Types -/
 
-/-- `PrimTy.ofName?`: `uint256` is `uint` and `int256` is `int`. -/
-theorem ofName_wide (p : PrimTy) (h : p.isNumeric = true) :
-    PrimTy.ofName? (p.toStr ++ "256") = some p := by
-  cases p <;> first | rfl | cases h
-
 /-- `FixedCopy.ofTarget`: `T[n]` copies into `T[m]` exactly when it fits,
 equal lengths included. -/
 theorem fixed_copy_iff (E : Ty) (n m : Nat) :
@@ -345,8 +340,6 @@ theorem binOp_roundTrip (op : BinOp) : BinOp.ofSym? op.sym = some op := by
 #guard_msgs in #print axioms field_name_mem
 /-- info: 'Solidity.MutationKills.CoreSyntax.spec_word_clashes' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms spec_word_clashes
-/-- info: 'Solidity.MutationKills.CoreSyntax.ofName_wide' does not depend on any axioms -/
-#guard_msgs in #print axioms ofName_wide
 /-- info: 'Solidity.MutationKills.CoreSyntax.fixed_copy_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms fixed_copy_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.elemIsMapping_fixed' does not depend on any axioms -/

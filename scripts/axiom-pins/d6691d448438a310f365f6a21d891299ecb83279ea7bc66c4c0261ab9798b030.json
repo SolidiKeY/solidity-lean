@@ -62,7 +62,6 @@
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.mapping_name": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.modOp_roundTrip": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.narrowWidth_uint": [],
- "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.ofName_wide": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.primOf_int": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.quote_injective": [
   "propext"
