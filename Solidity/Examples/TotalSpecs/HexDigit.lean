@@ -6,12 +6,13 @@ import Solidity.Examples.TotalSpecs.Support
 # The hex digit lookup: a total specification
 
 `hexDigit` of `Examples/Benchmark/Bytes/HexDigit.lean` (OpenZeppelin's
-`HEX_DIGITS[value & 0xf]`) returns for every `value`: `requires true`, the port's
-two `ensures` clauses, the whole storage kept (`hexDigit_total`).  The two facts the
-port names as missing are `and_fifteen_eq_mod` and `literal_byte`.
+`HEX_DIGITS[value & 0xf]`) with `requires true` and the port's two `ensures` clauses
+(`hexDigit_total`); its runs return and keep the storage (`run_ok`).  The two facts the
+port names as missing are `and_fifteen_eq_mod` and `literal_byte`; the obligation it
+records as unknown is `spec_hexDigit`.
 
-`sol_symex; sol_close` leaves the leaf of the lookup: `sol_close_eval` spends the
-budget reading it, so the leaf is walked here one update at a time.
+`sol_symex; sol_close` runs out of heartbeats on the leaf of the lookup (in
+`sol_close_eval`), so the leaf is walked here one update at a time (`walk_lookup`).
 -/
 
 namespace Solidity.Examples.TotalSpecs.HexDigit
@@ -45,6 +46,7 @@ elab_rules : term
         `(((specPiecesWithContextV1 HexDigit "hexDigit").bind fun s => do
           (← SpecExpr.fml HexDigit s.postContext $e) (ctxOfLocals $ls)).map (Fml.quote $q))
 
+/-- `bytes1 r = hexDigit(value);`, the call whose return and body the statements name. -/
 def hexCall : Fml HexDigit [] := dl!{ [ bytes1 r = hexDigit(value); ] true }
 
 /-- `ensures value % 16 < 10 -> \result == 48 + value % 16;
@@ -85,9 +87,10 @@ theorem literal_byte : ∀ i : Fin 16,
       (BinOp.evalT .mod rfl c (word 256)).bind fun d => BinOp.evalT .mod rfl d (word 256)) =
     some (digit i) := by decide +kernel
 
+/-- The sixteen digits differ. -/
 theorem digit_inj : ∀ i j : Fin 16, digit i = digit j ↔ i = j := by decide
 
-/-- The nibble of a word, by the two operators. -/
+/-- The nibble of a word, and that `v % 16` evaluates to it. -/
 theorem exists_nibble (v : PrimTy.uint.Denote) : ∃ i : Fin 16, v.val % 16 = i.1 ∧
     BinOp.evalT .mod rfl v (word 16) = some (nibble i) := by
   have hi : v.val % 16 = ((v.val % 16).toNat : Int) := by omega
@@ -100,6 +103,7 @@ section Formulas
 
 variable {C : Contract} {Γ : Ctx} {σ : State C Γ}
 
+/-- A binary operator evaluated from its operands, where it does not short-circuit. -/
 theorem eval_binop {p : PrimTy} {op : BinOp} {h : op.accepts p = true} {a b : Tm C Γ (.val p)}
     {x y : p.Denote} (ha : a.eval σ = some x) (hb : b.eval σ = some y)
     (hs : op.shortT x = none := by rfl) : (Tm.app2 (.binop op h) a b).eval σ = op.evalT h x y := by
@@ -111,6 +115,7 @@ theorem eval_binop {p : PrimTy} {op : BinOp} {h : op.accepts p = true} {a b : Tm
 
 end Formulas
 
+/-- `48 + i` and `87 + i` do not overflow. -/
 theorem plus_nibble : ∀ i : Fin 16, ∃ x y : PrimTy.uint.Denote,
     BinOp.evalT .add rfl (word 48) (nibble i) = some x ∧ x.val = 48 + i.1 ∧
     BinOp.evalT .add rfl (word 87) (nibble i) = some y ∧ y.val = 87 + i.1 := by
@@ -173,8 +178,9 @@ theorem hexEnsures_iff : holds ρ hexEnsures ↔ TEnv.get .here ρ.env = digit i
 
 end
 
-/-- **The frame keeps the whole storage**: in every frame after a call `hexFrame` holds
-exactly where the storage is the one at entry (`old`). -/
+/-- `hexFrame` holds exactly where the whole storage is the one at entry (`old`): both
+always, as a contract without state variables has one storage.  That the run writes no
+storage, for no such reason, is in `run_ok` (`Prog.run_frame` of a `pure` body). -/
 theorem hexFrame_iff (ρ : State HexDigit Post) :
     holds ρ hexFrame ↔ ρ.storage = TEnv.get (.there (.there .here)) ρ.env := by
   have hs : ∀ s t : Storage HexDigit, s = t := fun
@@ -187,12 +193,15 @@ section Steps
 
 variable {C : Contract} {Γ : Ctx} {m : Modality} {σ : State C Γ} {x : Var}
 
+/-- A hidden binder introduced. -/
 theorem bind_step {t : LTy} {φ : Fml C (t :: Γ)} (h : ∀ v, holds (σ.push v) φ) :
     holds σ (.bind m x t φ) := h
 
+/-- A frame end under what it exports. -/
 theorem drop_step {Δ : Ctx} {h : Thin Δ Γ} {φ : Fml C Δ} (hφ : holds (σ.thin h) φ) :
     holds σ (.upd m (.drop .nil h) φ) := (Upd.afterT_lands_iff (Upd.lands_drop_nil h σ) m _).2 hφ
 
+/-- `{x := t} φ`, `x` declared: `φ` with the value of `t` pushed. -/
 theorem decl_step {p : PrimTy} {t : Tm C Γ (.val p)} {φ : Fml C (.val p :: Γ)} (v : p.Denote)
     (ht : t.eval σ = some v) (h : holds (σ.push (t := .val p) v) φ)
     (hp : (Upd.decl .nil x (.val t) : Upd C Γ (.val p :: Γ)).pushFree = true := by rfl) :
@@ -200,6 +209,7 @@ theorem decl_step {p : PrimTy} {t : Tm C Γ (.val p)} {φ : Fml C (.val p :: Γ)
   refine (Decide.Upd.afterT_decl1 m σ x t hp _).2 ?_
   rw [ht]; exact h
 
+/-- `{x := t} φ`, `x` a local: `φ` with `x` set to the value of `t`. -/
 theorem set_step {p : PrimTy} {i : Idx Γ (.val p)} {t : Tm C Γ (.val p)} {φ : Fml C Γ}
     (v : p.Denote) (ht : t.eval σ = some v) (h : holds (σ.setLocal i v) φ)
     (hp : (Upd.snoc .nil (.local i (.val t)) : Upd C Γ Γ).pushFree = true := by rfl) :
@@ -306,6 +316,7 @@ theorem run_cons_revertOnly {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {s : Stmt C Γ
   | ok o => exact fun _ => TRes.RevertOnly.map' (hP o.st) _
   | error e' => intro h e he; cases he; exact h _ rfl
 
+/-- A declaration with a value halts only by a revert. -/
 theorem run_decl_revertOnly {C : Contract} {Γ : Ctx} {p : PrimTy} {x : Var} (e : Val C Γ p)
     (σ : State C Γ) : (Stmt.run σ (.declLocal p x (some e))).RevertOnly :=
   (Val.evalT_revertOnly σ e).bind fun _ => TRes.RevertOnly.ok _
