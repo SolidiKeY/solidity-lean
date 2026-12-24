@@ -62,12 +62,6 @@
  ],
  "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.resumeOrdinary_failed": [],
  "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.resumeOrdinary_skip": [],
- "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.revert_symbolic": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.revert_underflow": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.slot_key": [
   "Classical.choice",
   "Quot.sound",
@@ -79,10 +73,10 @@
  "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.tload_underflow": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.tstore_symbolic": [
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.two_operands_symbolic": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.tstore_underflow": [
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.two_operands_underflow": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.undo_empty_journal": [

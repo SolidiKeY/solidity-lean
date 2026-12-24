@@ -59,31 +59,22 @@ theorem tload_symbolic (a : Roadmap.Address) (static : Bool) (s : State) (k : Ev
     step a static (.op .TLOAD) s = .error .symbolic s := by
   simp only [step, h]
 
-/-- EIP-1153: `TSTORE` pops two words.  Mutant: with fewer it succeeds. -/
-theorem tstore_underflow (a : Roadmap.Address) (static : Bool) (s : State)
-    (h : s.machine.stack.length < 2) : step a static (.op .TSTORE) s = .error .underflow s := by
+/-- `TSTORE` (EIP-1153) and `REVERT` pop two words.
+Mutants: with fewer, `TSTORE` succeeds; with fewer, `REVERT` is a revert. -/
+theorem two_operands_underflow (i : Backend.Instr) (hi : i = .op .TSTORE ∨ i = .op .REVERT)
+    (a : Roadmap.Address) (static : Bool) (s : State) (h : s.machine.stack.length < 2) :
+    step a static i s = .error .underflow s := by
   match hs : s.machine.stack, h with
-  | [], _ => simp only [step, hs]
-  | [_], _ => simp only [step, hs]
+  | [], _ => rcases hi with rfl | rfl <;> simp only [step, hs]
+  | [_], _ => rcases hi with rfl | rfl <;> simp only [step, hs]
 
-/-- `TSTORE` at a symbolic key is refused.  Mutant: it succeeds without writing. -/
-theorem tstore_symbolic (a : Roadmap.Address) (static : Bool) (s : State) (k : Evm.Slot)
-    (v : Evm.Word) (tail : List Evm.Word) (h : s.machine.stack = .slot k :: v :: tail) :
-    step a static (.op .TSTORE) s = .error .symbolic s := by
-  simp only [step, h]
-
-/-- `REVERT` with fewer than two operands is an underflow.  Mutant: it is a revert. -/
-theorem revert_underflow (a : Roadmap.Address) (static : Bool) (s : State)
-    (h : s.machine.stack.length < 2) : step a static (.op .REVERT) s = .error .underflow s := by
-  match hs : s.machine.stack, h with
-  | [], _ => simp only [step, hs]
-  | [_], _ => simp only [step, hs]
-
-/-- `REVERT` at a symbolic offset is refused.  Mutant: it is a revert. -/
-theorem revert_symbolic (a : Roadmap.Address) (static : Bool) (s : State) (k : Evm.Slot)
-    (v : Evm.Word) (tail : List Evm.Word) (h : s.machine.stack = .slot k :: v :: tail) :
-    step a static (.op .REVERT) s = .error .symbolic s := by
-  simp only [step, h]
+/-- `TSTORE` at a symbolic key and `REVERT` at a symbolic offset are refused.
+Mutants: `TSTORE` succeeds without writing; `REVERT` is a revert. -/
+theorem two_operands_symbolic (i : Backend.Instr) (hi : i = .op .TSTORE ∨ i = .op .REVERT)
+    (a : Roadmap.Address) (static : Bool) (s : State) (k : Evm.Slot) (v : Evm.Word)
+    (tail : List Evm.Word) (h : s.machine.stack = .slot k :: v :: tail) :
+    step a static i s = .error .symbolic s := by
+  rcases hi with rfl | rfl <;> simp only [step, h]
 
 /-- An ordinary run that still has code to skip is not resumed.
 Mutant: `resumeOrdinary` accepts every skip count. -/
@@ -231,18 +222,12 @@ end Solidity.MutationKillsBackendTransient
 /-- info: 'Solidity.MutationKillsBackendTransient.tload_symbolic' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Solidity.MutationKillsBackendTransient.tload_symbolic
-/-- info: 'Solidity.MutationKillsBackendTransient.tstore_underflow' depends on axioms: [propext] -/
+/-- info: 'Solidity.MutationKillsBackendTransient.two_operands_symbolic' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Solidity.MutationKillsBackendTransient.tstore_underflow
-/-- info: 'Solidity.MutationKillsBackendTransient.tstore_symbolic' depends on axioms: [propext] -/
+#print axioms Solidity.MutationKillsBackendTransient.two_operands_symbolic
+/-- info: 'Solidity.MutationKillsBackendTransient.two_operands_underflow' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Solidity.MutationKillsBackendTransient.tstore_symbolic
-/-- info: 'Solidity.MutationKillsBackendTransient.revert_underflow' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Solidity.MutationKillsBackendTransient.revert_underflow
-/-- info: 'Solidity.MutationKillsBackendTransient.revert_symbolic' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Solidity.MutationKillsBackendTransient.revert_symbolic
+#print axioms Solidity.MutationKillsBackendTransient.two_operands_underflow
 /-- info: 'Solidity.MutationKillsBackendTransient.resumeOrdinary_skip' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in
 #print axioms Solidity.MutationKillsBackendTransient.resumeOrdinary_skip
