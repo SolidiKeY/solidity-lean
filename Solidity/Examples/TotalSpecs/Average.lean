@@ -238,9 +238,10 @@ theorem storage_eq (s t : Storage Average) : s = t := by
   cases s; cases t; rfl
 
 /-- `requires true; ensures a <= type(uint256).max - b -> \result == (a + b) / 2;
-ensures \result == a / 2 + b / 2 + (a % 2) * (b % 2); assignable \nothing;`:
-`average` always returns, with both clauses.  The frame is `true`
-(`storage_eq`), and with `requires true` the revert half is empty. -/
+ensures \result == a / 2 + b / 2 + (a % 2) * (b % 2);`:
+`average` always returns, with both clauses.  The frame is `true`, the whole
+storage by `storage_eq` (`average_floor` keeps the rest of the state too), and
+with `requires true` the revert half is empty. -/
 theorem average_total {Γ Γ' : Ctx} (ret : CallRet Γ [.val .uint] Γ') :
     TotalSpec ret averageBody cdlIn![uint a, uint b]{ true }
       (.and guardedClause exactClause) cdlIn![uint a, uint b, old, oldNet, uint r]{ true } := by
