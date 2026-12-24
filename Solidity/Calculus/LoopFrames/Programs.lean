@@ -3,9 +3,8 @@ import Solidity.Calculus.LoopFrames.Locations
 /-!
 # Loops a frame of locations tells apart
 
-The loops `Solidity.Goals.fineLoopFrames` names, as programs of the calculus,
-and the frames and facts it names.  `Calculus/LoopFrames/Witness.lean` proves
-what holds of them; `Examples/LoopFrames/` writes the same loops in Solidity.
+The contract, the bodies, the conditions and the frames of three loops, and
+facts to test against the frames (`Examples/LoopFrames/`).
 
 ```solidity
 struct Bank { mapping(uint => uint) balances; uint total; }
@@ -38,9 +37,6 @@ def Ledgers : Contract where
 /-- A number. -/
 abbrev num (n : Int) (h : PrimTy.uint.inRange n = true := by rfl) : Val C Γ .uint :=
   .simple (.lit n h)
-
-/-- `true`, an invariant that says nothing. -/
-abbrev yes : Val C Γ .bool := .simple (.bool true)
 
 /-- A value local. -/
 abbrev loc {p : PrimTy} (i : Idx Γ (.val p)) : Val C Γ p := .simple (.local i)
