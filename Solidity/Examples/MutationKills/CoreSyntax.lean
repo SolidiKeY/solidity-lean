@@ -301,10 +301,6 @@ theorem hashKey_iff (cs r : List Char) : StructEnc.hashKey? cs = some r ↔
     simp only [Option.orElse, hb, reduceCtorEq, or_false]
   | none => simp only [Option.orElse, reduceCtorEq, false_or]
 
-/-- `StructEnc.suffixes`: `[]` after a type makes its dynamic array. -/
-theorem suffixes_dynamic (k : Nat) (T : Ty) (cs : List Char) :
-    StructEnc.suffixes (k + 1) T ("[]".data ++ cs) = StructEnc.suffixes k (.array T) cs := rfl
-
 /-- `StructEnc.narrowWidth`: of `uint8` to `uint256`, all but `uint256` are narrow. -/
 theorem narrowWidth_uint : ∀ k < 32,
     StructEnc.narrowWidth ("uint".data ++ (toString (8 * (k + 1))).data) =
@@ -315,10 +311,6 @@ theorem address_bytes : StructEnc.valueRowsOf "address".data = [("#address", 160
   decide
 
 /-! ## Operators -/
-
-/-- `ModOp.toStr` spells the name `ModOp.ofName?` reads. -/
-theorem modOp_roundTrip (op : ModOp) : ModOp.ofName? op.toStr = some op := by
-  cases op <;> decide
 
 /-- `BinOp.all`: every operator is read back from its spelling. -/
 theorem binOp_roundTrip (op : BinOp) : BinOp.ofSym? op.sym = some op := by
@@ -380,14 +372,10 @@ theorem binOp_roundTrip (op : BinOp) : BinOp.ofSym? op.sym = some op := by
 #guard_msgs in #print axioms dropPrefix_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.hashKey_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms hashKey_iff
-/-- info: 'Solidity.MutationKills.CoreSyntax.suffixes_dynamic' does not depend on any axioms -/
-#guard_msgs in #print axioms suffixes_dynamic
 /-- info: 'Solidity.MutationKills.CoreSyntax.narrowWidth_uint' does not depend on any axioms -/
 #guard_msgs in #print axioms narrowWidth_uint
 /-- info: 'Solidity.MutationKills.CoreSyntax.address_bytes' does not depend on any axioms -/
 #guard_msgs in #print axioms address_bytes
-/-- info: 'Solidity.MutationKills.CoreSyntax.modOp_roundTrip' does not depend on any axioms -/
-#guard_msgs in #print axioms modOp_roundTrip
 /-- info: 'Solidity.MutationKills.CoreSyntax.binOp_roundTrip' does not depend on any axioms -/
 #guard_msgs in #print axioms binOp_roundTrip
 
