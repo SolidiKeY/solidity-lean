@@ -11,8 +11,9 @@ every input), and returns the same bytes when every pair has the point at infini
 the bilinearity and non-degeneracy of the pairing.  Not here yet: `e(P, Q) * e(-P, Q) = 1`, and
 dropping an identity pair that stands next to finite pairs.
 
-The standard calls the order test on `G₁` redundant; the implementation makes it, and so does
-`EIP197.element`.  `EIP197.mulAdd` is the binary method; that it is repeated addition is not proved.
+Assumed readings, not proved: the standard calls the order test on `G₁` redundant, but the
+implementation makes it and so does `EIP197.element`; `EIP197.mulAdd` is the binary method, not repeated
+addition; `EIP197.log` is arbitrary at a point that is no multiple of the generator, if one is accepted.
 -/
 
 namespace Solidity.PrecompileSpecPairing
@@ -230,8 +231,7 @@ theorem fp2_num {n : Nat} [NeZero n] (a b : Fp2 n) :
   have ha (a b c d : Fin n) : Fp2.mk a b + ⟨c, d⟩ = ⟨a + c, b + d⟩ := rfl
   have hm (a b c d : Fin n) : Fp2.mk a b * ⟨c, d⟩ = ⟨a * c - b * d, a * d + b * c⟩ := rfl
   show Fp2.mk 2 0 * _ = _ ∧ Fp2.mk 3 0 * _ * _ + Fp2.mk 0 0 = _ ∧ _ + Fp2.mk 0 0 * _ + _ = _
-  simp only [ha, hm, Fp2.mk.injEq]
-  grind
+  simp only [ha, hm, Fp2.mk.injEq]; grind
 
 theorem reads1 : Reads Bn254.curve G1 e1 where
   iff _ _ := beq_iff_eq.trans ⟨congrArg _, fun h => Fin.ext (Fin.ext_iff.1 h)⟩
@@ -366,8 +366,7 @@ theorem input_eq (d : List UInt8) : EIP197.input d = (decode d).map (List.map po
     exact congrArg (List.mapM · _) (funext fun i => pair_eq d i)
   · rfl
 
-def plain (l : List (Bn254.G1 × Bn254.G2)) : List (Pt Bn254.Fp × Pt (Fp2 Bn254.p)) :=
-  l.map fun pq => (pq.1.1, pq.2.1)
+def plain (l : List (Bn254.G1 × Bn254.G2)) := l.map fun pq => (pq.1.1, pq.2.1)
 
 theorem pairing_decode (d : List UInt8) : Bn254.pairing d =
     (decode d).map fun l => word (if Bn254.pairingCurve.check (plain l) then 1 else 0) := by
@@ -376,7 +375,7 @@ theorem pairing_decode (d : List UInt8) : Bn254.pairing d =
   · rw [if_neg (not_not_intro h), if_pos h]; generalize List.mapM Bn254.decodePair _ = o; cases o <;> rfl
   · rw [if_pos h, if_neg h]; rfl
 
-/-- Pairs with the identity on one side contribute nothing: a list of them passes the check. -/
+/-- If every pair has the identity on some side, the check passes. -/
 theorem check_identities (l : List (Pt Bn254.Fp × Pt (Fp2 Bn254.p)))
     (h : ∀ pq ∈ l, pq.1 = .inf ∨ pq.2 = .inf) : Bn254.pairingCurve.check l = true := by
   let mul : Fp12 Bn254.p → Fp12 Bn254.p → Fp12 Bn254.p := Fp12.mul 18 (Bn254.p - 82)
@@ -405,12 +404,12 @@ theorem log_none {F : Type} [Zero F] [Add F] [Sub F] [Mul F] [DecidableEq F]
     ∀ m < n, EIP197.mulAdd G m (some G.gen) none ≠ none) ⟨0, h0, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   exact Nat.eq_zero_of_not_pos fun h => this.2 0 h h0
 
-/-- On every input, the implementation fails exactly when the standard does. -/
+/-- On every input, the implementation fails exactly when `EIP197.pairing` does. -/
 theorem pairing_none_iff (d : List UInt8) : Bn254.pairing d = none ↔ EIP197.pairing d = none := by
   rw [pairing_decode, EIP197.pairing, input_eq]
   simp only [Option.map_eq_none_iff]
 
-/-- Pairs with the identity on one side contribute nothing, at the precompile. -/
+/-- If every pair has the identity on some side, the precompile answers 1. -/
 theorem pairing_identities (d : List UInt8) (l : List (Bn254.G1 × Bn254.G2)) (hd : decode d = some l)
     (h : ∀ pq ∈ l, pq.1.1 = .inf ∨ pq.2.1 = .inf) : Bn254.pairing d = some (word 1) := by
   rw [pairing_decode, hd, Option.map_some, check_identities _ fun pq hpq => by
@@ -448,15 +447,14 @@ theorem pairing_length (d : List UInt8) (h : d.length % 192 ≠ 0) :
 
 def zeros (n : Nat) : List UInt8 := List.replicate n 0
 def be (n : Nat) : List UInt8 := toBE 32 n
+def enc : Pt (Fp2 Bn254.p) → List UInt8
+  | .inf => zeros 128
+  | .aff x y => be x.im ++ be x.re ++ be y.im ++ be y.re
 
 /-- Empty input succeeds with 1. -/
 example : Bn254.pairing [] = some (word 1) ∧ EIP197.pairing [] = some (word 1) := by
   have h : Bn254.pairing [] = some (word 1) := pairing_identities [] [] rfl fun _ h => nomatch h
   exact ⟨h, (pairing_eq [] fun l hl AB hAB => by cases hl; cases hAB).symm.trans h⟩
-
-/-- One pair of infinities: 192 zero bytes. -/
-example : Bn254.pairing (zeros 192) = some (word 1) :=
-  pairing_identities _ [(⟨.inf, rfl⟩, ⟨.inf, rfl, by decide +kernel⟩)] (by decide +kernel) (by simp)
 
 /-- Short and overlong inputs. -/
 example : Bn254.pairing (zeros 191) = none ∧ Bn254.pairing (zeros 193) = none :=
@@ -466,13 +464,18 @@ example : Bn254.pairing (zeros 191) = none ∧ Bn254.pairing (zeros 193) = none 
 example : Bn254.pairing (be Bn254.p ++ zeros 160) = none ∧
     Bn254.pairing (be 1 ++ be 3 ++ zeros 128) = none := by decide +kernel
 
-/-- A point of the twist outside `G₂`: `x = 1`, and `q` times it is finite.  Computed in the VM
-with Python's `py_ecc`.  The `#guard` is compiled evaluation, not a kernel proof. -/
-def strayY : Fp2 Bn254.p :=
-  ⟨18278151005453108793778860132295291098363647455926340152056652516292830556603,
+/-- The generators are read alike.  Compiled evaluation (`#guard`, not a kernel proof): `q` times each is
+infinity, and the two pairs `(P₁, 0), (0, P₂)` are accepted with answer 1. -/
+example : point e1 (.aff 1 2) = some G1.gen ∧ point e2 Bn254.g2 = some G2.gen := by decide +kernel
+#guard Bn254.curve.mul EIP197.q (.aff 1 2) == .inf && Bn254.twist.mul EIP197.q Bn254.g2 == .inf
+#guard Bn254.pairing (be 1 ++ be 2 ++ zeros 192 ++ enc Bn254.g2) == some (word 1)
+
+/-- A point of the twist outside `G₂`, computed in the VM with Python's `py_ecc`: `q` times it is finite. -/
+def stray : Pt (Fp2 Bn254.p) :=
+  .aff ⟨1, 0⟩ ⟨18278151005453108793778860132295291098363647455926340152056652516292830556603,
     5912654199736721486680175016176231956195085055698687135131307249486702594212⟩
-example : Bn254.twist.onCurve (.aff ⟨1, 0⟩ strayY) = true := by decide +kernel
-#guard Bn254.pairing (zeros 64 ++ be 0 ++ be 1 ++ be strayY.im.val ++ be strayY.re.val) == none
+example : Bn254.twist.onCurve stray = true := by decide +kernel
+#guard Bn254.twist.mul EIP197.q stray != .inf && Bn254.pairing (zeros 64 ++ enc stray) == none
 
 /-- Gas is EIP-1108's `45000 + 34000 k` (EIP-197 itself charged `100000 + 80000 k`), with `k` rounded
 down, and above the call stipend. -/
