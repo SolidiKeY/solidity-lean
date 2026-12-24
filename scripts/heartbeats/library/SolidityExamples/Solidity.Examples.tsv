@@ -318,7 +318,7 @@ DependentReduction	210554
 DifferentialObservationV2	103319	c06a57018b78f631
 Docs.HistoryPurgedShapes	518	c06a57018b78f631
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
-ElabTotal.CallDecreases	29839	c06a57018b78f631
+ElabTotal.CallDecreases	35793	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
 ElabTotal.HoistBuiltinDecreases	14468	c06a57018b78f631
