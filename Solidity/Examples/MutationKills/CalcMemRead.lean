@@ -101,7 +101,7 @@ private def hashed (n : Nat) : Bool :=
 
 /-- A term that is itself a `find`, `len` or `sfind` counts as having a storage read
 left, whatever the storage and the path.
-Mutants: `Op2.isStRd` drops `find`, `len` or `sfind`. -/
+Mutants: `Op2.isStRd` drops `find` or `len`. -/
 theorem storage_read_noticed {p : PrimTy} {E T : Ty} (st : LTm C .st)
     (q : LTm C (.path (.prim p))) (a : LTm C (.path (.ref (.array E)))) (r : LTm C (.path T)) :
     (LTm.app2 .find st q).hasStRd = true ∧ (LTm.app2 .len st a).hasStRd = true ∧
