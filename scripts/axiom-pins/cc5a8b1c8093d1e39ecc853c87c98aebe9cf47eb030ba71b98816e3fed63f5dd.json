@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/Escrow.lean:Solidity.Examples.TotalSpecs.Escrow.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
