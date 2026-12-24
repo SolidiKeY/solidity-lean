@@ -1,7 +1,2 @@
 | `Correctness/Panic/Preimages.lean` | Overview of the storage preimages of a panic-carrying run, its limits and axiom pins. |
 | `Correctness/Panic/Preimages/Slots.lean` | `Listed` (every word that differs between two storages has its hash inputs among the slots) for the storage operations and the slots their observers list: `listed_write`, `listed_delete`, `listed_word`, `listed_pop`, `listed_push`. |
-| `Correctness/Panic/Preimages/Replay.lean` | `Replay.program`: the current observer with the results of the panic-carrying run; its own dispatch only for a caught call of the contract's own function, and the run's own loop turns. |
-| `Correctness/Panic/Preimages/{Good,Success}.lean` | `good_program`: a completed panic-carrying body lists the hash inputs of what it changed. |
-| `Correctness/Panic/Preimages/Failure.lean` | `passes` (the storages a run goes through, also in failing callees and handlers) and `listed_passes`. |
-| `Correctness/Panic/Preimages/Frames.lean` | The preimages of `SessionLaw.call` / `create` with rollback (`call_lists`, `call_rollback`, `create_lists`, `create_rollback`) and of a list of frames (`preimages_prefix`, `slotPreimages_sub`, `stored_slotPreimages`). |
-| `Correctness/Panic/Preimages/Checks.lean` | A body that writes `m[1]` and succeeds, one that writes it and panics, and `observer_misses`: the current observer misses a write after a caught own panic. |
