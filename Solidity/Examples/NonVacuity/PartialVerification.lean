@@ -18,7 +18,8 @@ contract Vault {
 ```
 
 * Premises and conclusion: `mayScribble_conforms`, `scribble_conforms`,
-  `row_c`, and the five clauses at this body, `goal_at_body`.
+  `row_c`; the conclusion, `goal_at_body`: clauses 1, 2 and 5 at this body, 3 at
+  its hole-free prefix, 4 at the footprint of a call that assigns `b`.
 * Two behaviours of the hole: `scribble` writes its footprint, `halts`
   reverts; `two_behaviours`.
 * Outside the footprint, `c == 7` after every run (`row_c`); inside it, the
@@ -96,33 +97,17 @@ theorem total_atHole (σ : State Vault []) : total (atHole σ).storage = some (.
 
 /-! ## Behaviours of the hole -/
 
-/-- `9` in each listed `uint` local. -/
-def nines {H : HTy} {Γ : Ctx} : List ((t : LTy) × Idx Γ t) → TEnv Vault H Γ → TEnv Vault H Γ
-  | [], e => e
-  | ⟨.val .uint, i⟩ :: xs, e => nines xs (TEnv.set i nine e)
-  | _ :: xs, e => nines xs e
+/-- `9` for a `uint` local, the value it has for any other. -/
+def nineOr {H : HTy} {Γ : Ctx} (e : TEnv Vault H Γ) :
+    (x : (t : LTy) × Idx Γ t) → x.1.TDenote Vault H
+  | ⟨.val .uint, _⟩ => nine
+  | ⟨_, i⟩ => TEnv.get i e
 
-theorem get_nines {H : HTy} {Γ : Ctx} {t : LTy} (i : Idx Γ t) :
-    (xs : List ((t : LTy) × Idx Γ t)) → (e : TEnv Vault H Γ) →
-      (⟨t, i⟩ : (t : LTy) × Idx Γ t) ∉ xs → TEnv.get i (nines xs e) = TEnv.get i e := by
-  intro xs e h
-  fun_induction nines xs e with
-  | case1 => rfl
-  | case2 j xs e ih =>
-    rw [ih fun hm => h (.tail _ hm)]
-    refine TEnv.get_set_ne j i nine e fun hij => h ?_
-    have ht := Idx.getElem?_toNat j
-    rw [hij, Idx.getElem?_toNat i] at ht
-    cases Option.some.inj ht
-    rw [Idx.toNat_inj j i hij]
-    exact .head _
-  | case3 e x xs _ ih => exact ih fun hm => h (.tail _ hm)
-
-/-- A block that writes its whole footprint: `total` is zeroed, each listed
-`uint` local is `9`. -/
+/-- A block that writes the storage and the `uint` locals of its footprint:
+`total` is zeroed, each such local is `9`. -/
 def scribble : Filler Vault := fun _ fp σ =>
   .ok ⟨{ σ with storage := if fp.storage then Storage.init Vault else σ.storage,
-                env := nines fp.locals σ.env }, List.prefix_refl _⟩
+                env := fp.locals.foldl (fun e x => TEnv.set x.2 (nineOr σ.env x) e) σ.env }, List.prefix_refl _⟩
 
 /-- A block that reverts. -/
 def halts : Filler Vault := fun _ _ _ => .error .revert
@@ -140,7 +125,7 @@ theorem scribble_conforms : scribble.Conforms := by
   refine ⟨rfl, fun h => ?_, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, HEq.rfl⟩, fun t i hi => ?_⟩
   · simp [h]
   · rw [LTy.TDenote.wk_self]
-    exact get_nines i fp.locals σ.env hi
+    exact (TEnv.foldl_set_get fp.locals (nineOr σ.env) i σ.env).2 hi
 
 theorem halts_conforms : halts.Conforms := fun _ _ _ => trivial
 
@@ -242,8 +227,9 @@ theorem runs_scribble (σ : State Vault []) : body.Runs mayScribble σ (body.fil
 theorem runs_halts (σ : State Vault []) : body.Runs mayScribble σ (body.fill halts σ) :=
   runs_fill (fun _ => Or.inr rfl) σ
 
-/-- The goal's five clauses at this body, their premises discharged; the
-premise of the first, `p.Runs I σ r`, by the two runs above. -/
+/-- The goal's conclusion, its premises discharged: clauses 1, 2 and 5 at this
+body (the runs of clause 1 are the two above), clause 3 at its hole-free prefix,
+clause 4 at the footprint of a call that assigns `b`. -/
 theorem goal_at_body (σ : State Vault []) :
     (body.Runs havoc σ (body.fill scribble σ) ∧ body.Runs havoc σ (body.fill halts σ)) ∧
     (∀ f : Filler Vault, f.Conforms → Is7 c (body.fill f σ)) ∧
