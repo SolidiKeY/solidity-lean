@@ -179,7 +179,7 @@ abbrev lastFrame := cdlIn![uint i, old, oldNet, uint r]{
 theorem last_bound : ⊨ᶠ dl!{ i < _count ∧ i < 4 → _count - i >= 1 } := by
   sol_symex; sol_close
 
-/-- `last` returns under its `requires` and `last_bound`. -/
+/-- `last` returns under its `requires` and the conclusion of `last_bound`. -/
 theorem last_returns :
     FunContract (call_part% 1 lastCall) (call_part% 2 lastCall)
       cdlIn![uint i]{ (i < _count ∧ i < 4) ∧ _count - i >= 1 }
@@ -196,7 +196,7 @@ theorem last_total :
     Reverting.revertSpec (args := call_part% 0 lastCall) (by reverting) ?_⟩
   apply Proves.fmlValid; sol_prove; sol_leaf; sol_spec_prep; all_goals first | omega | grind
 
-/-- `last_steps` under `last_bound`. -/
+/-- `last_steps` with the conclusion of `last_bound` as a further hypothesis. -/
 theorem last_steps_bound : ⊨ᶠ dl!{ (i < _count ∧ i < 4) ∧ _count - i >= 1 →
     ⟨ uint a = _count - i; uint b = a - 1; uint k = b % 4; bytes32 r = _data[k]; ⟩
       (a = find(storage, _count) - i ∧ b = find(storage, _count) - i - 1 ∧ k < 4 ∧
