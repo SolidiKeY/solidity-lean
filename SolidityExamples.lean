@@ -587,6 +587,7 @@ import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Locations
 import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
+import Solidity.Examples.Lowering.Loops.Identity
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
