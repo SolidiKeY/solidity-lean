@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.callFirst_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.callFirst_exit_uncovered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.callFirst_result": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.fee_from_receiver": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.fee_from_sender": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.ignoring_loses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.withdraw_covered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.withdraw_covered_denied": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.withdraw_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.withdraw_exact_needs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.withdraw_exit_covered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.withdraw_result": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
