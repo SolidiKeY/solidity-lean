@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/TotalSpecs/ERC20Capped.lean:Solidity.Examples.TotalSpecs.ERC20Capped.cap_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20Capped.lean:Solidity.Examples.TotalSpecs.ERC20Capped.mint_obligation_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20Capped.lean:Solidity.Examples.TotalSpecs.ERC20Capped.mint_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20Capped.lean:Solidity.Examples.TotalSpecs.ERC20Capped.not_total_without_cap": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20Capped.lean:Solidity.Examples.TotalSpecs.ERC20Capped.two_mints": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20Capped.lean:Solidity.Examples.TotalSpecs.ERC20Capped.wrapped_credit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,3 +1,4 @@
+import Solidity.Calculus.LabelledOld.Simulation
 import Solidity.Examples.Benchmark.Tokens.ERC20Capped
 import Solidity.Examples.TotalSpecs.Support
 
@@ -8,7 +9,7 @@ For the port `Examples/Benchmark/Tokens/ERC20Capped.lean`, whose `_mint` row sta
 * `wrapped_credit`: an unchecked credit `old +% amt` is the port's two word cases.
 * `cap_total`: `cap()` always returns `_cap` and changes no state variable.
 * `mint_total`: `_mint` returns exactly where the account is not `0` and the supply plus the
-  amount is a word at most the cap, and reverts elsewhere.
+  amount is a word at most the cap, and reverts elsewhere (gas exhaustion aside, as in `TotalSpec`).
 * `mint_obligation_valid`: the port's `mint_obligation`, its `assignable` clause included, is
   valid (`⊨ᶠ`). A derivation (`⊢`) is not given here.
 * `two_mints`: two mints whose amounts fit under the cap together both return.
@@ -151,39 +152,14 @@ theorem mint_revertOnly : ∀ σ, (Prog.run σ (call_part% 2 mintCall)).RevertOn
   exact (Src.valueT_revertOnly σ _).bind fun _ => (Loc.resolveT_revertOnly σ _).bind fun _ =>
     (TRes.RevertOnly.ofOpt _).bind fun _ => .ok _
 
-/-- `_mint` where `requires` holds, its credit wrapped. -/
-theorem mint_normal :
-    FunContract (call_part% 1 mintCall) (call_part% 2 mintCall)
+/-- The account is not `0`, and `_totalSupply + amount` is a word at most `_cap`. -/
+abbrev mintRequires : Fml ERC20Capped [.val .uint, .val .uint] :=
       cdlIn![uint se1, uint se2]{
         se1 != 0 ∧ se2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - _totalSupply ∧
           _totalSupply + se2 <= _cap }
-      (.and cdlIn![uint se1, uint se2, old, oldNet]{
-        (se1 != 0 ∧ find(storage, _totalSupply) = find(old, _totalSupply) + se2 ∧
-          find(storage, _totalSupply) <= find(storage, _cap)) ∧
-        find(storage, _balances[se1]) = find(old, _balances[se1]) +% se2 }
-        cdlIn![uint se1, uint se2, old, oldNet]{
-        find(storage, _cap) = find(old, _cap) ∧
-          (∀ uint k; (k != se1 → find(storage, _balances[k]) = find(old, _balances[k]))) }) .diamond := by
-  refine FunContract.ofValid' (args := call_part% 0 mintCall) ?_
-  sol_symex; sol_merge; sol_close
 
-/-- `_mint` where `requires` fails: no run returns. -/
-theorem mint_fails :
-    FunContract (call_part% 1 mintCall) (call_part% 2 mintCall)
-      (.not cdlIn![uint se1, uint se2]{
-        se1 != 0 ∧ se2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - _totalSupply ∧
-          _totalSupply + se2 <= _cap })
-      .ff .box := by
-  refine FunContract.ofValid' (args := call_part% 0 mintCall) ?_
-  sol_symex; sol_merge; sol_close
-
-/-- **`_mint(account, amount)`**: `requires` the account is not `0` and `_totalSupply + amount`
-is a word at most `_cap`; `ensures` is the port's; `assignable _totalSupply, _balances[account]`. -/
-theorem mint_total {Γ : Ctx} :
-    TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 mintCall)
-      cdlIn![uint se1, uint se2]{
-        se1 != 0 ∧ se2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - _totalSupply ∧
-          _totalSupply + se2 <= _cap }
+/-- The port's three `ensures` clauses, the credit in both word cases. -/
+abbrev mintEnsures : Fml ERC20Capped ([] ++ (Olds ++ [.val .uint, .val .uint])) :=
       cdlIn![uint se1, uint se2, old, oldNet]{
         (se1 != 0 ∧ find(storage, _totalSupply) = find(old, _totalSupply) + se2 ∧
           find(storage, _totalSupply) <= find(storage, _cap)) ∧
@@ -192,9 +168,37 @@ theorem mint_total {Γ : Ctx} :
         (find(old, _balances[se1]) > 115792089237316195423570985008687907853269984665640564039457584007913129639935 - se2 →
           find(storage, _balances[se1]) = find(old, _balances[se1]) -
             (115792089237316195423570985008687907853269984665640564039457584007913129639935 - se2) - 1) }
+
+/-- `assignable _totalSupply, _balances[account]`: the cap and every other balance kept. -/
+abbrev mintFrame : Fml ERC20Capped ([] ++ (Olds ++ [.val .uint, .val .uint])) :=
       cdlIn![uint se1, uint se2, old, oldNet]{
         find(storage, _cap) = find(old, _cap) ∧
-          (∀ uint k; (k != se1 → find(storage, _balances[k]) = find(old, _balances[k]))) } := by
+          (∀ uint k; (k != se1 → find(storage, _balances[k]) = find(old, _balances[k]))) }
+
+/-- `_mint` where `requires` holds, its credit wrapped. -/
+theorem mint_normal :
+    FunContract (call_part% 1 mintCall) (call_part% 2 mintCall)
+      mintRequires
+      (.and cdlIn![uint se1, uint se2, old, oldNet]{
+        (se1 != 0 ∧ find(storage, _totalSupply) = find(old, _totalSupply) + se2 ∧
+          find(storage, _totalSupply) <= find(storage, _cap)) ∧
+        find(storage, _balances[se1]) = find(old, _balances[se1]) +% se2 } mintFrame) .diamond := by
+  refine FunContract.ofValid' (args := call_part% 0 mintCall) ?_
+  sol_symex; sol_merge; sol_close
+
+/-- `_mint` where `requires` fails: no run returns. -/
+theorem mint_fails :
+    FunContract (call_part% 1 mintCall) (call_part% 2 mintCall)
+      (.not mintRequires)
+      .ff .box := by
+  refine FunContract.ofValid' (args := call_part% 0 mintCall) ?_
+  sol_symex; sol_merge; sol_close
+
+/-- **`_mint(account, amount)`**: `requires` the account is not `0` and `_totalSupply + amount`
+is a word at most `_cap`; `ensures` is the port's; `assignable _totalSupply, _balances[account]`. -/
+theorem mint_total {Γ : Ctx} :
+    TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 mintCall)
+      mintRequires mintEnsures mintFrame := by
   refine ⟨fun σ hσ => ?_, fun σ hσ => ?_⟩
   · have h := mint_normal σ hσ
     exact Modality.afterRunTR_imp h fun _ h =>
@@ -217,13 +221,6 @@ theorem lands_old {C : Contract} {Γ : Ctx} {x : Var} {σ : State C Γ} {φ : Fm
     rwa [Upd.Lands.eq hL (g' := σ.globG) (σ'' := σ.push (t := .old) σ.storage)
       ⟨rfl, rfl, fun i => by cases i <;> rfl⟩]
 
-/-- The same for the snapshots a call takes; the converse of `holds_snapOld`. -/
-theorem lands_snapOld {C : Contract} {Γ : Ctx} {σ : State C Γ} {φ : Fml C (Olds ++ Γ)}
-    (h : holds σ.snap φ) : holds σ (.upd .box snapOld φ) :=
-  Upd.afterT_introX (fun h => nomatch h) fun _ _ hL => by
-    rwa [Upd.Lands.eq hL (g' := σ.globG) (σ'' := σ.snap)
-      ⟨rfl, rfl, fun i => by cases i with | here => rfl | there i => cases i <;> rfl⟩]
-
 /-- The converse of `holds_wkD`, where the formula weakens. -/
 theorem holds_of_wkD {C : Contract} {Γ Δ : Ctx} {h : Thin Γ Δ} {φ : Fml C Γ} {σ : State C Δ}
     (hs : (φ.wkFO h).isSome = true) (hφ : holds σ (φ.wkD h)) : holds (σ.thin h) φ := by
@@ -239,7 +236,7 @@ theorem mint_obligation_valid : ⊨ᶠ mint_obligation := by
   total_contract .nonpayable (show TotalSpec (CallRet.rets .nil) _ _ _ _ from ⟨h.normal, h.revert⟩)
   · sol_symex; sol_merge; sol_close
   · intro σ a m _
-    refine lands_old ⟨lands_snapOld fun st nt sb hens => ⟨?_, nofun⟩, nofun⟩
+    refine lands_old ⟨(LabelledOld.holds_snapAt .entry _ _).2 fun st nt sb hens => ⟨?_, nofun⟩, nofun⟩
     have h' := holds_of_wkD rfl hens
     clear h hens
     show holds ((((σ.push (t := .val .uint) a).push (t := .val .uint) m).push (t := .old) σ.storage).havoc st nt sb) _
@@ -251,9 +248,7 @@ theorem mint_obligation_valid : ⊨ᶠ mint_obligation := by
 /-- The part of `mint_total` a caller of several mints reads: the supply and the cap. -/
 theorem mint_supply {Γ : Ctx} :
     TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 mintCall)
-      cdlIn![uint se1, uint se2]{
-        se1 != 0 ∧ se2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - _totalSupply ∧
-          _totalSupply + se2 <= _cap }
+      mintRequires
       cdlIn![uint se1, uint se2, old, oldNet]{
         find(storage, _totalSupply) = find(old, _totalSupply) + se2 }
       cdlIn![uint se1, uint se2, old, oldNet]{ find(storage, _cap) = find(old, _cap) } :=
@@ -273,7 +268,7 @@ theorem two_mints : ⊨ᶠ dl!{ (a != 0 ∧ b != 0 ∧
 
 /-! ## Control: the cap condition is needed -/
 
-/-- `_cap = _totalSupply = 5`. -/
+/-- A store at the cap (`atCap_reads`). -/
 def capped : Storage ERC20Capped :=
   (((Storage.init ERC20Capped).save (.ofRoot "_cap" rfl) (.prim ⟨5, by decide⟩)).bind
     (·.save (.ofRoot "_totalSupply" rfl) (.prim ⟨5, by decide⟩))).getD (Storage.init _)
@@ -281,6 +276,10 @@ def capped : Storage ERC20Capped :=
 /-- `_mint(1, 1)` at the cap. -/
 def atCap : State ERC20Capped [.val .uint, .val .uint] :=
   { storage := capped, H := [], heap := Heap.empty, env := (⟨1, by decide⟩, ⟨1, by decide⟩, ()) }
+
+/-- `_cap` and `_totalSupply` are both `5` there. -/
+theorem atCap_reads : holds atCap cdlIn![uint se1, uint se2]{ _cap = 5 ∧ _totalSupply = 5 } := by
+  constructor <;> (show Tm.denote _ _ = Tm.denote _ _; decide +kernel)
 
 theorem atCap_reverts :
     Prog.run ((call_part% 1 mintCall).enterT atCap).st (call_part% 2 mintCall) = .error .revert := by
@@ -296,17 +295,8 @@ theorem not_total_without_cap :
     ¬ TotalSpec (call_part% 1 mintCall) (call_part% 2 mintCall)
       cdlIn![uint se1, uint se2]{
         se1 != 0 ∧ se2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - _totalSupply }
-      cdlIn![uint se1, uint se2, old, oldNet]{
-        (se1 != 0 ∧ find(storage, _totalSupply) = find(old, _totalSupply) + se2 ∧
-          find(storage, _totalSupply) <= find(storage, _cap)) ∧
-        (find(old, _balances[se1]) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - se2 →
-          find(storage, _balances[se1]) = find(old, _balances[se1]) + se2) ∧
-        (find(old, _balances[se1]) > 115792089237316195423570985008687907853269984665640564039457584007913129639935 - se2 →
-          find(storage, _balances[se1]) = find(old, _balances[se1]) -
-            (115792089237316195423570985008687907853269984665640564039457584007913129639935 - se2) - 1) }
-      cdlIn![uint se1, uint se2, old, oldNet]{
-        find(storage, _cap) = find(old, _cap) ∧
-          (∀ uint k; (k != se1 → find(storage, _balances[k]) = find(old, _balances[k]))) } := by
+      mintEnsures
+      mintFrame := by
   refine TotalSpec.not_of_reverts atCap ⟨fun h => ?_, ?_⟩ ⟨_, atCap_reverts, .inl rfl⟩
   · exact absurd (Option.some.inj h) (by decide)
   · show Tm.denote _ _ = Tm.denote _ _
