@@ -11,8 +11,8 @@ Each theorem or `#guard` states a property of a definition of
 `Calculus/CallSummary.lean` that fails under a one-change mutant of that definition,
 although the modules tried that use the definition still checked under it (mutation run
 of the protocol in `docs/audits/direction-tools/mutation-run/`).  The docstrings name
-the mutant.  None of these mutants proves a false formula: a cache verdict carries its
-own proof, and the mutants of the symbolic run only refuse some summaries.
+the mutant.  The soundness theorems over these definitions still checked under every
+one of them: the gaps are in completeness, reuse, defaults and reporting, not soundness.
 -/
 
 namespace Solidity.Examples.MutationKills.CallSummaries
