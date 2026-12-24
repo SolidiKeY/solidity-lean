@@ -1,4 +1,4 @@
-import Solidity.Examples.Stress.EcdsaLib.Forms
+import Solidity.Examples.Stress.EcdsaLib.Specs
 import Solidity.Calculus.ProvesDerive
 import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Closers
@@ -16,4 +16,5 @@ theorem transferOwnership_spec : ⊢ spec!{ transferOwnership } := by sol_prove
 theorem setAuthority_spec : ⊢ spec!{ setAuthority } := by sol_prove
 theorem setPaused_spec : ⊢ spec!{ setPaused } := by sol_prove
 
+theorem _accept_spec : ⊢ spec!{ _accept } := by sol_prove
 end Solidity.Examples.Stress.EcdsaLib

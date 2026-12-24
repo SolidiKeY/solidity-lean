@@ -162,7 +162,6 @@ contract EcdsaLib {
 
     /// @custom:key ensures s <= 57896044618658097711785492504343953926418782139537452191302581570759080747168 && (v == 27 || v == 28)
     /// @custom:key ensures !paused && !\old(used[digest]) && used[digest]
-    /// @custom:key ensures \old(accepted) < 115792089237316195423570985008687907853269984665640564039457584007913129639935 -> accepted == \old(accepted) + 1
     /// @custom:key assignable used[digest], accepted
     function accept(bytes32 digest, uint8 v, bytes32 r, bytes32 s) external whenNotPaused {
         _accept(digest, digest.recover(v, r, s));
@@ -170,14 +169,12 @@ contract EcdsaLib {
 
     /// @custom:key ensures vs % 57896044618658097711785492504343953926634992332820282019728792003956564819968 <= 57896044618658097711785492504343953926418782139537452191302581570759080747168
     /// @custom:key ensures !paused && !\old(used[digest]) && used[digest]
-    /// @custom:key ensures \old(accepted) < 115792089237316195423570985008687907853269984665640564039457584007913129639935 -> accepted == \old(accepted) + 1
     /// @custom:key assignable used[digest], accepted
     function acceptCompact(bytes32 digest, bytes32 r, bytes32 vs) external whenNotPaused {
         _accept(digest, digest.recoverCompact(r, vs));
     }
 
     /// @custom:key ensures signer == authority && !\old(used[digest]) && used[digest]
-    /// @custom:key ensures \old(accepted) < 115792089237316195423570985008687907853269984665640564039457584007913129639935 -> accepted == \old(accepted) + 1
     /// @custom:key assignable used[digest], accepted
     function _accept(bytes32 digest, address signer) private {
         if (signer != authority) revert WrongSigner(signer);

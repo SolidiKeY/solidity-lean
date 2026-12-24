@@ -8,5 +8,5 @@ because it reads the Solidity file unchanged: `contract!{}` has no `library` or 
 `testing` keeps the functions the model refuses out, with their diagnostics in the report.
 -/
 
-solc_import "EcdsaLib.ast.json" hash 0xc3618f554886af6c
+solc_import "EcdsaLib.ast.json" hash 0x80986173722c5b5e
   as Solidity.Examples.Stress.EcdsaLib.EcdsaLib testing
