@@ -1,5 +1,6 @@
 import Solidity.Examples.Benchmark.MathLib.MinMax
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Theory.Mutability.View
 
 /-!
 # Total specifications of `max`, `min` and `clamp`
@@ -8,9 +9,9 @@ The functions are the port's (`Examples/Benchmark/MathLib/MinMax.lean`), each
 with `requires true`: under the diamond every call returns, with the port's
 `ensures` clauses (`max_total`, `min_total`, `clamp_total`).
 
-The contract has no state variable, so no frame formula can name one and the
-formula is `true`; `keepsStorage` says what the frame means, of the runs
-themselves: each body leaves the storage and the ledger as they were.
+The contract has no state variable for a frame formula to name, so the frame
+formula is `true` and says nothing.  `keepsStorage` states the frame of the
+runs themselves: each body leaves the whole storage and the ledger as they were.
 
 Two uses, at the diamond, every call by its total specification:
 `clampTwice` (a second `clamp` with the same bounds changes nothing) and
@@ -25,6 +26,7 @@ The port's clauses leave the result open where the interval is empty and
 namespace Solidity.Examples.TotalSpecs.MinMax
 
 open Solidity.Examples.Benchmark.MathLib.MinMax
+open Solidity.Theory.Mutability.Prog (run_readOnly)
 open scoped Scoped
 local instance : InContract := ⟨MinMax⟩
 
@@ -93,12 +95,6 @@ theorem clamp_range_total :
 
 end Specs
 
-/-- A run of a `pure` body keeps the whole storage and the ledger. -/
-theorem pure_keeps {C : Contract} {ps Γf : Ctx} {P : Prog C ps Γf}
-    (hw : Prog.within .pure P = true) (σ : State C ps) (o : Out C σ.H Γf)
-    (h : Prog.run σ P = .ok o) : o.st.storage = σ.storage ∧ o.st.net = σ.net :=
-  (Prog.run_frame P hw 0 h).1.keeps (by decide)
-
 /-- The frame of the three functions: a run of the body of `max`, `min` or
 `clamp` ends with the storage and the ledger it was entered with. -/
 theorem keepsStorage :
@@ -108,7 +104,11 @@ theorem keepsStorage :
       o.st.storage = σ.storage ∧ o.st.net = σ.net) ∧
     (∀ σ o, Prog.run σ (call_part% 2 clampCall) = .ok o →
       o.st.storage = σ.storage ∧ o.st.net = σ.net) :=
-  ⟨pure_keeps rfl, pure_keeps rfl, pure_keeps rfl⟩
+  have keeps {ps Γf : Ctx} {P : Prog MinMax ps Γf} (hw : Prog.within .pure P = true) σ o
+      (h : Prog.run σ P = .ok o) : o.st.storage = σ.storage ∧ o.st.net = σ.net :=
+    have hk := run_readOnly hw (by decide) h
+    ⟨hk.1, hk.2.1⟩
+  ⟨keeps rfl, keeps rfl, keeps rfl⟩
 
 /-! ## The uses -/
 
