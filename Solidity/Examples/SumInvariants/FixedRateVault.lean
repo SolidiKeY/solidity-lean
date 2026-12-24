@@ -7,8 +7,9 @@ import Solidity.Semantics.ContractWorld
 `Vault.lean` proves the storage invariant `solvent` (`sum(shares) == totalSupply` and
 `totalAssets == totalSupply`) and, call by call, facts about `covered` (`totalAssets` is at most
 `address(this).balance`). Here the two are one invariant of the whole state, `Backed`, kept by
-`deposit` and `withdraw`, also when the payee may call back; under it a holder is always paid
-(`holder_paid`).
+`deposit` and `withdraw`, also when the payee of `withdraw` may call back. Under it, in the reading
+without callbacks, a withdrawal within the caller's shares succeeds if the payee accepts the
+payment (`holder_paid`).
 
 * **Why an inequality.** Ether can arrive without a deposit (a forced transfer, for example), and
   then no counter moves. So `covered` cannot be an equation.
@@ -20,7 +21,8 @@ import Solidity.Semantics.ContractWorld
   still what the caller passed, so `deposit` would count assets that did not arrive
   (`self_deposit_uncovered`). Hence the premise `Credited` of `deposit_enter`: the caller is not the
   vault, or the value is zero. No function of this contract makes such a call. `withdraw_enter` has
-  no such premise: in the model a payment to the vault itself (`State.pay`) leaves the balance.
+  no such premise: `withdraw` books no `msg.value`, so a missing credit does no harm. Nor does a
+  withdrawal by the vault itself: a payment to itself (`State.pay`) leaves the balance.
 * **Callbacks.** `Prog.run` lets no callee run during `transfer`. In the reading `ExecP J`
   (`Semantics/Callback.lean`) the payee may change storage and balance; what it keeps is the
   hypothesis `callee : CalleeKeepsBacked J` of `withdraw_callback`. It is assumed, not derived from
@@ -101,7 +103,7 @@ theorem withdraw_enter (hi : solvent st) (hc : readWord st assets ≤ (w.funds s
   change readWord σ.storage assets ≤ σ.selfBalance.val; rw [hb]; split <;> omega
 end Entry
 
-/-- **A holder can always be paid.** An amount within the caller's shares is within both counters
+/-- **A holder can be paid.** An amount within the caller's shares is within both counters
 and the balance, and `withdraw` succeeds if the payee takes the payment. Each counter subtraction in
 the storage where it runs is `Vault.later_subtractions`. -/
 theorem holder_paid {σ : Entry} (h : Backed σ)
@@ -196,7 +198,7 @@ theorem self_deposit_uncovered : ∃ (w : ContractWorld.World fun _ : Unit => Fi
     · rw [deposit_covered h]; change ¬ readWord deposited assets + 1 ≤ 1; rw [hd.2]; decide
 
 /-- `callee` is needed in `withdraw_callback`: account 7 withdraws 0 from the new vault, and a
-payee free to change storage leaves supply on the books without shares. -/
+payee free to change storage leaves a share and supply on the books without assets. -/
 theorem callback_needs_premise : ∃ (J : StateInv FixedRateVault) (σ : Entry), J.pay = true ∧
     Backed σ ∧ Reaches J σ sumCall[FixedRateVault]{ withdraw } fun u => ¬ solvent u.storage := by
   refine ⟨⟨fun _ => True, true⟩, { State.init FixedRateVault with
