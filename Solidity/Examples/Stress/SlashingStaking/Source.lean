@@ -15,9 +15,9 @@ be used only as `try … returns`. `SlashingStakingTry.sol` differs in its name 
 All of it elaborates. A failed payment then reverts with other data.
 -/
 namespace Solidity.Examples.Stress.SlashingStaking
-solc_import "SlashingStaking.ast.json" hash 0x027ccf8121ab1db3
+solc_import "SlashingStaking.ast.json" hash 0x5c8dbd0ea925d6f7
   as Solidity.Examples.Stress.SlashingStaking.SlashingStaking testing
-solc_import "SlashingStakingTry.ast.json" hash 0x5111d3d51a47009d
+solc_import "SlashingStakingTry.ast.json" hash 0xc4c784212dcfede9
   as Solidity.Examples.Stress.SlashingStaking.SlashingStakingTry testing
 /-! The refused functions of the unchanged source, with the refusal. -/
 #guard (SlashingStaking.report.filter (·.status.toStr != "elaborated")).map (fun r => (r.name, r.reason)) = [

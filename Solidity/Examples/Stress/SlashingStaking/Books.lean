@@ -8,9 +8,12 @@ import Solidity.Examples.SumInvariants.RefundEscrow
 sequence of committed calls of `SlashingStakingTry.sol` reach. The `_books` theorems are about
 one call each, on committed runs (`Prog.run`), by continuation rules.
 
-**Assumed**, each a field of a `History` step: the token's move is the accepted transfer, whose
-arguments the `_books` theorems give, and keeps its books (`TokenMove.Accounting`; sender and
-receiver differ); no fee on `stake`; no other movement changes this contract's balance (`others`).
+**Assumed** by `History`, and tied to the calls by hand, not by a theorem: each call's token
+moves are the transfer that `_books` reports as `Accepted` (by some recorded address, of some
+recipient for `sweepSlashed`), with `self` the running contract. The token keeps its books and
+sender and receiver differ (`TokenMove.Accounting`; a `treasury` that is this contract breaks
+the property); `stake` pays no fee; the contract holds no token at deployment and nothing else
+changes its balance (`others`), so donations are excluded.
 **Not covered**: a token that calls back during a transfer (`Prog.run` has no callbacks), and that
 the accounts' own stakes and entries sum to the totals. The two view functions are not steps.
 -/
@@ -157,7 +160,7 @@ theorem memWrite {T : Ty} {l : MLoc V Γ T} {e : MSrc V Γ T} (h : ∀ m, R (σ.
     After σ (TRun.assignMem l e) R := by
   intro o hr; obtain ⟨_, _, hr⟩ := tbind_ok_inv hr; obtain ⟨_, _, hr⟩ := tbind_ok_inv hr
   obtain ⟨_, _, hr⟩ := tbind_ok_inv hr; cases hr; exact h _
-/-- The token's recorded answer to `fn(args)` in this transaction is success with `true`. -/
+/-- Some address answered `fn(args)` in this transaction with success and `true`. -/
 def Accepted (tx : TTx) (fn : String) (args : List Word) : Prop :=
   ∃ (token w : Word) (ws : List Word), PrimTy.ofWord? .bool w = some true ∧
     Semantics.lookupBy ⟨token, fn, args.map (Semantics.CallValue.ofTyped (p := .uint))⟩ tx.ext =
@@ -242,7 +245,7 @@ theorem Quiet.books {Γ Δ : Ctx} {P : Prog V Γ Δ} (hP : Quiet P) (σ : State 
       · exact done hb
     repeat keep hb
     exact done fun _ => done hb
-/-- `stake(n)` raises `liab` by `n`, and the token accepted that transfer to this contract. -/
+/-- `stake(n)` raises `liab` by `n`, and a transfer of `n` to this contract was accepted. -/
 theorem stake_books (σ : State V _) : After σ fn{stake}.runC fun t =>
     let n : Word := TEnv.get (.there .here) σ.env
     liab t.storage = liab σ.storage + n.val ∧
@@ -253,7 +256,7 @@ theorem stake_books (σ : State V _) : After σ fn{stake}.runC fun t =>
   apply seq; refine tokenOk ⟨.local .here, .transferFrom (.env .msgSender rfl) (.env .selfAddress rfl)
     (.local (.there .here))⟩ ?_; intro ha
   keep hb; apply done; intro _; exact done ⟨hb, _, ha⟩
-/-- `withdraw` lowers `liab` by its result, and the token accepted that payment to the caller. -/
+/-- `withdraw` lowers `liab` by its result, and that payment to the caller was accepted. -/
 theorem withdraw_books (σ : State V _) : After σ fn{withdraw}.runC fun t =>
     let r : Word := TEnv.get .here t.env
     liab t.storage = liab σ.storage - r.val ∧ Accepted σ.tx "transfer" [σ.tx.msgSender, r] := by
@@ -268,7 +271,7 @@ theorem withdraw_books (σ : State V _) : After σ fn{withdraw}.runC fun t =>
     (.local (.there (.there (.there (.there .here)))))⟩ ?_; intro ha
   keep hb; apply done; intro _; apply seq; apply assignLocal; intro v hv; cases hv
   exact done ⟨hb, htx ▸ ⟨_, ha⟩⟩
-/-- `sweepSlashed` lowers `liab` by its result, and the token accepted that payment. -/
+/-- `sweepSlashed` lowers `liab` by its result, and that payment to someone was accepted. -/
 theorem sweepSlashed_books (σ : State V _) : After σ fn{sweepSlashed}.runC fun t =>
     let r : Word := TEnv.get .here t.env
     liab t.storage = liab σ.storage - r.val ∧ ∃ dst, Accepted σ.tx "transfer" [dst, r] := by

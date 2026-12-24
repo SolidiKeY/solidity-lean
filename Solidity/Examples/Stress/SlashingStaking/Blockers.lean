@@ -11,7 +11,7 @@ the two proof failures of `sol_auto` are checked, each next to a variant that cl
 * `oldInLoop`: `\old` in a loop invariant. `pointerWithGhost` closes with a local instead.
 * `pointer`: a loop that writes through a storage pointer. A pointer has no `SPath.root?`, so
   the loop rule forgets all storage (`{ havoc }`), not only `_queue`, and the leaf is false.
-* `debit`: the two clauses of `unstake` that `sol_auto` does not close there.
+* `debit`: two clauses of `unstake` that `sol_auto` does not close there (observed, not checked).
 * `framed`: `assignable paused` also asks that array elements inside a mapping are unchanged.
 -/
 namespace Solidity.Examples.Stress.SlashingStaking
@@ -45,10 +45,11 @@ example : ⊢ spec!{ pointer } := by sol_auto
 theorem pointerWithGhost_total : ⊢ spec!{ pointerWithGhost } := by sol_auto
 /-- `sol_auto` does not close `framed`: a write to `paused`, a read of `_queue[k1][k2].amount`. -/
 example : True := by
+  have _ : Prop := ⊢ spec!{ framed }
   fail_if_success (refine (fun (_ : ⊢ spec!{ framed }) => trivial) ?_; sol_auto)
   trivial
 /-- What `framed` says without the clause on array elements. -/
 theorem unframed_total : ⊢ spec!{ unframed } := by sol_auto
-/-- The debit of `unstake` alone; behind the guards and before the push it exceeds the budget. -/
+/-- The debit of `unstake` alone, without the guards and the push. -/
 theorem debit_checked : ⊢ spec!{ debit } := by sol_auto
 end Solidity.Examples.Stress.SlashingStaking

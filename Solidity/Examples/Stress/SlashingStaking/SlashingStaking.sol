@@ -6,8 +6,8 @@ interface IERC20 {
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
 }
 
-/// Staking with an unbonding queue. A slash takes the same fraction of an
-/// account's active stake and of every entry it still has in the queue.
+/// Staking with an unbonding queue. A slash takes the same fraction, each cut rounded
+/// down, of an account's active stake and of every entry it still has in the queue.
 contract SlashingStaking {
     struct Unbonding {
         uint256 amount;
