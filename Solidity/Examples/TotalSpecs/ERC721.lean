@@ -25,7 +25,7 @@ variable {C : Contract}
 
 /-! ## Bodies that halt only by a revert
 
-`Stmt.revOnly` has no declaration, storage write, `++` or `delete`. -/
+`Stmt.revOnly` has no declaration, plain assignment to storage, `++` or `delete`. -/
 
 theorem revertOnly_cons {Γ Γ₁ Γ₂ : Ctx} {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂}
     (hs : ∀ σ, (s.runR σ).RevertOnly) (hP : ∀ σ, (P.runR σ).RevertOnly) (σ : State C Γ) :
@@ -267,14 +267,12 @@ theorem read2 {Γ : Ctx} {p k j : PrimTy} {m : Name}
 theorem eq_evalT {Γ : Ctx} {σ : State C Γ} {a b : Val C Γ .uint} {x y : PrimTy.uint.Denote}
     (ha : a.evalT σ = .ok x) (hb : b.evalT σ = .ok y) :
     (Val.binop .eqB rfl rfl a b).evalT σ = .ok (decide (x = y)) := by
-  simp only [Val.evalT, ha, hb, ok_bind, BinOp.shortT, BinOp.evalT, BinOp.evalNum]
-  exact congrArg _ (decide_eq_decide.2 ⟨Subtype.ext, congrArg _⟩)
+  simp only [Val.evalT, ha, hb, ok_bind, BinOp.shortT, Decide.evalT_eqB]; rfl
 
 theorem ne_evalT {Γ : Ctx} {σ : State C Γ} {a b : Val C Γ .uint} {x y : PrimTy.uint.Denote}
     (ha : a.evalT σ = .ok x) (hb : b.evalT σ = .ok y) :
     (Val.binop .neB rfl rfl a b).evalT σ = .ok (!decide (x = y)) := by
-  simp only [Val.evalT, ha, hb, ok_bind, BinOp.shortT, BinOp.evalT, BinOp.evalNum]
-  exact congrArg _ (congrArg _ (decide_eq_decide.2 ⟨Subtype.ext, congrArg _⟩))
+  simp only [Val.evalT, ha, hb, ok_bind, BinOp.shortT, Decide.evalT_neB]; rfl
 
 theorem or_evalT {Γ : Ctx} {σ : State C Γ} {a b : Val C Γ .bool} {x y : Bool}
     (ha : a.evalT σ = .ok x) (hb : b.evalT σ = .ok y) : (Val.binop .or rfl rfl a b).evalT σ = .ok (x || y) := by
