@@ -2,10 +2,24 @@
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict": [
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.MemberBounds.version2": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.memberCount_named": [
   "propext"
  ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_memberBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_structuralBounds": [
   "Classical.choice",
   "Quot.sound",
   "propext"
