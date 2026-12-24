@@ -51,7 +51,6 @@ case leaf1
 ⊢ dl{ { se1 := find(storage, fee) }, { e := se1 * 1 } ⟹ e = find(storage, fee) }
 -/
 #guard_msgs in example : ⊢ (dl[Mul]{ [ uint e = fee * 1; ] e == fee } : Fml Mul []) := by sol_prove
-
 theorem mul_one : ⊢ (dl[Mul]{ [ uint e = fee * 1; ] e == fee } : Fml Mul []) := by sol_auto
 
 /-! ## 3 · A payment's effect on the balance
@@ -100,7 +99,6 @@ def batchFrame : Fml Loop [] := dl[Loop]{
 example : True := by
   fail_if_success have : ⊢ batchFrame := by unfold batchFrame; sol_prove
   trivial
-
 theorem scalar_frame : ⊢ (dl[Loop]{ owner == o → [ scalar(n, c); ] owner == o } : Fml Loop []) := by
   sol_auto
 
@@ -120,7 +118,6 @@ def wholeFrame : Fml Hash [] := dl[Hash]{ n == v → [ whole(); ] n == v }
 example : True := by
   fail_if_success have : ⊢ wholeFrame := by unfold wholeFrame; sol_prove
   trivial
-
 theorem part_frame : ⊢ (dl[Hash]{ n == v → [ part(); ] n == v } : Fml Hash []) := by sol_prove
 
 /-! ## 6 · Clauses that cannot be written -/
@@ -140,7 +137,6 @@ def Keys : Contract := contract!{
   ensures xs.length == xs.length;
   function g(uint[] calldata xs) { }
 }
-
 /-- error: Solidity elaboration failed: unknown name xs -/
 #guard_msgs in example : Fml Keys [] := spec[Keys]{ f }
 /-- error: Solidity elaboration failed: unknown name salts -/

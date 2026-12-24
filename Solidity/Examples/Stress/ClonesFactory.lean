@@ -71,6 +71,6 @@ def auditedTheorems : CommandElabM Nat := do
     unless [``propext, ``Classical.choice, ``Quot.sound].contains a do throwError "a theorem depends on {a}"
   return names.size
 
-/-- info: 45 -/
+/-- info: 49 -/
 #guard_msgs in #eval auditedTheorems
 end Solidity.Examples.Stress.ClonesFactory
