@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Capped.lean` | ERC20Capped: constructor, `cap` and `_mint` keep `sum(_balances) == _totalSupply`; under it the unchecked credit is exact and every balance is at most `_cap`; a typed store where `_mint` wraps without it. |
