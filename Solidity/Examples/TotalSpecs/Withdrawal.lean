@@ -15,9 +15,10 @@ import Solidity.Tools.Counterexample
 * `becomeRichest_needs_fit`: without the overflow condition it is no total
   specification;
 * `withdraw_returns_iff`, `withdraw_diamond_iff`, `withdraw_reverts`: when
-  `withdraw()` returns under the model's `transfer`, and with what.
-  Acceptance by the recipient is no formula of the calculus, so these are
-  statements about the typed run.
+  `withdraw()` returns under the model's `transfer`, and the storage it
+  leaves; `withdraw_run` also gives the payment.  Acceptance by the recipient
+  is no formula of the calculus, so these are statements about the typed run,
+  whose `transfer` runs no code of the recipient (no callbacks).
 -/
 
 namespace Solidity.Examples.TotalSpecs.Withdrawal
@@ -199,40 +200,32 @@ abbrev creditLoc (Γ : Ctx) : Loc WithdrawalContract Γ (.prim .uint) :=
 theorem creditLoc_resolves {Γ : Ctx} (τ : State WithdrawalContract Γ) :
     (creditLoc Γ).resolveT τ = .ok (creditRef τ.tx.msgSender) := rfl
 
-/-- The caller's credit: the value of `pendingWithdrawals[msg.sender]`
-(`credit_eq`: the read always returns). -/
+/-- The caller's slot, `pendingWithdrawals[msg.sender]`. -/
+def creditSlot (σ : State WithdrawalContract []) : ReadRealization.Ref WithdrawalContract :=
+  ⟨.uint, creditRef σ.tx.msgSender, creditRef_declared _⟩
+
+/-- The caller's credit: the value stored there. -/
 def credit (σ : State WithdrawalContract []) : PrimTy.uint.Denote :=
-  match (Val.read (creditLoc [])).evalT σ with
-  | .ok v => v
-  | .error _ => PrimTy.dflt .uint
+  (creditSlot σ).read σ.storage
 
 theorem credit_eq (σ : State WithdrawalContract []) :
     (Val.read (creditLoc [])).evalT σ = .ok (credit σ) := by
-  have h : ∃ v, (Val.read (creditLoc [])).evalT σ = .ok v := by
-    obtain ⟨w, hw⟩ := (creditRef_declared σ.tx.msgSender).find σ.storage
-    refine ⟨w.view, ?_⟩
-    show (do let r ← (creditLoc []).resolveT σ
-             let v ← TRes.ofOpt (σ.storage.find r); pure v.view : TRes _) = _
-    rw [creditLoc_resolves]
-    show (do let v ← TRes.ofOpt (σ.storage.find (creditRef σ.tx.msgSender)); pure v.view :
-      TRes _) = _
-    rw [hw]
-    rfl
-  obtain ⟨v, hv⟩ := h
-  unfold credit
-  rw [hv]
+  show (do let v ← TRes.ofOpt (σ.storage.find (creditSlot σ).ref); pure v.view : TRes _) = _
+  rw [(creditSlot σ).read_spec]
+  rfl
 
-/-- The run of `withdraw()`'s body: it pays the credit, or reverts where the
-contract cannot. -/
+/-- The storage `withdraw()` leaves: the caller's credit set to `0`. -/
+def cleared (σ : State WithdrawalContract []) : Storage WithdrawalContract :=
+  (creditSlot σ).write (PrimTy.ofLit .uint 0 rfl) σ.storage
+
+/-- The run of `withdraw()`'s body: it clears the credit and pays it, or
+reverts where the contract cannot. -/
 theorem withdraw_run (σ : State WithdrawalContract []) :
-    ∃ st, Prog.run σ (call_part% 2 withdrawCall) =
+    Prog.run σ (call_part% 2 withdrawCall) =
       if σ.canPay σ.tx.msgSender (credit σ) then
-        .ok ⟨((σ.push (t := .val .uint) (credit σ)).withStorage st).pay σ.tx.msgSender
+        .ok ⟨((σ.push (t := .val .uint) (credit σ)).withStorage (cleared σ)).pay σ.tx.msgSender
           (credit σ).1, List.prefix_refl _⟩
       else .error .revert := by
-  obtain ⟨st, hst⟩ := (creditRef_declared σ.tx.msgSender).save_exists σ.storage
-    (.prim (PrimTy.ofLit .uint 0 rfl))
-  refine ⟨st, ?_⟩
   show TRun.seq (TRun.declLocal .uint (some (.read (creditLoc []))))
     (TRun.seq (TRun.assign _ _) (TRun.seq (TRun.transfer _ _) TRun.nil)) σ = _
   unfold TRun.seq
@@ -245,20 +238,20 @@ theorem withdraw_run (σ : State WithdrawalContract []) :
   dsimp only
   have h2 : TRun.assign (creditLoc _) (.val (.simple (.lit 0 rfl)))
       (σ.push (t := .val .uint) (credit σ)) =
-      .ok ⟨(σ.push (t := .val .uint) (credit σ)).withStorage st, List.prefix_refl _⟩ := by
+      .ok ⟨(σ.push (t := .val .uint) (credit σ)).withStorage (cleared σ), List.prefix_refl _⟩ := by
     unfold TRun.assign
     rw [creditLoc_resolves]
-    show (do let st ← TRes.ofOpt (σ.storage.write (creditRef σ.tx.msgSender)
+    show (do let st ← TRes.ofOpt (σ.storage.write (creditSlot σ).ref
                (.prim (PrimTy.ofLit .uint 0 rfl)))
              pure _ : TRes _) = _
-    rw [Storage.write_prim, hst]
+    rw [Storage.write_prim, (creditSlot σ).write_spec]
     rfl
   rw [h2]
   dsimp only
   have h3 : TRun.transfer (.simple (.env .msgSender rfl)) (.simple (.local .here))
-      ((σ.push (t := .val .uint) (credit σ)).withStorage st) =
+      ((σ.push (t := .val .uint) (credit σ)).withStorage (cleared σ)) =
       if σ.canPay σ.tx.msgSender (credit σ) then
-        .ok ⟨((σ.push (t := .val .uint) (credit σ)).withStorage st).pay σ.tx.msgSender
+        .ok ⟨((σ.push (t := .val .uint) (credit σ)).withStorage (cleared σ)).pay σ.tx.msgSender
           (credit σ).1, List.prefix_refl _⟩
       else .error .revert := PaymentWitness.transfer_run _ _ _
   rw [h3]
@@ -269,8 +262,7 @@ caller's credit and the caller accepts it. -/
 theorem withdraw_returns_iff (σ : State WithdrawalContract []) :
     (∃ o, Prog.run σ (call_part% 2 withdrawCall) = .ok o) ↔
       (credit σ).1 ≤ σ.selfBalance.1 ∧ RecipientAccepts σ σ.tx.msgSender (credit σ) := by
-  obtain ⟨st, h⟩ := withdraw_run σ
-  rw [h, ← canPay_iff]
+  rw [withdraw_run, ← canPay_iff]
   cases σ.canPay σ.tx.msgSender (credit σ) with
   | true => exact ⟨fun _ => rfl, fun _ => ⟨_, rfl⟩⟩
   | false => exact ⟨fun ⟨_, h⟩ => (nomatch h), fun h => (nomatch h)⟩
@@ -279,8 +271,7 @@ theorem withdraw_returns_iff (σ : State WithdrawalContract []) :
 theorem withdraw_reverts (σ : State WithdrawalContract [])
     (hn : ¬ ((credit σ).1 ≤ σ.selfBalance.1 ∧ RecipientAccepts σ σ.tx.msgSender (credit σ))) :
     Prog.run σ (call_part% 2 withdrawCall) = .error .revert := by
-  obtain ⟨st, h⟩ := withdraw_run σ
-  rw [h, if_neg fun hp => hn ((canPay_iff ..).1 hp)]
+  rw [withdraw_run, if_neg fun hp => hn ((canPay_iff ..).1 hp)]
 
 /-- `ensures pendingWithdrawals[msg.sender] == 0 && richest == \old(richest)
 && mostSent == \old(mostSent)`, every other credit kept. -/
