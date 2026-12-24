@@ -12,17 +12,23 @@ element of an array or mapping leaves every other element and every other root a
 **Culprit.** `Contract.vars_ok` (`Solidity/Syntax/Raw.lean:443`, `Ty.okDeep`) admits fixed arrays
 of any length, and the storage is a tree (`SVal`, `Solidity/Semantics/Storage/Values.lean`), which
 has no slots to wrap. solc 0.8.38 accepts `mapping(uint => uint[2**255])` and `uint[2**255][]` too,
+with the warning that such a type "covers a large part of storage and thus makes collisions likely",
 and places their data at `keccak256(…) + offset` modulo `2^256` (Solidity documentation, "Layout of
-State Variables in Storage and Transient Storage"). The separation theorem of the hashed layout asks
-for `STy.Fits` (`Solidity/Storage/HashedLayout.lean:199`); no premise of the calculus does.
+State Variables in Storage and Transient Storage"). The separation theorem of the hashed layout
+(`Storage.located_word_inj`, `Solidity/Storage/HashedLayout.lean:316`) assumes `STy.Fits`, a bound on the
+size of the roots and `RegionsDisjoint`. A formula of the calculus states no such premise: the
+theorems below are sound for the tree and false for the slots. `docs/solc-alignment.md` keeps layout
+premises explicit for the layout bridges and `docs/solidity-scope.md` ("Hash regions") for the
+compiler; neither says that a proved formula needs one.
 
 **Witness.** Compiled by solc 0.8.38 (legacy and viaIR, optimizer off and on) and run in
 EthereumJS, `z = 5; hm[0][off] = 9; assert(z == 5);` fails with `Panic(0x01)`, `z` being `9`, and
 three pushes on an empty `big` followed by `big[0][0] = 1; big[2][0] = 2;` leave `big[0][0] == 2`.
 The theorems prove the opposite claims.
 
-**Suggested fix.** Refuse a state variable whose type fails `STy.Fits` at a small region bound, or
-record the bound as a boundary in `docs/solc-alignment.md`.
+**Suggested fix.** Refuse a contract whose state variables fail `STy.Fits` at a small region bound
+or whose total size passes a small root bound, or record the layout premise of a proved formula in
+`docs/solc-alignment.md`.
 -/
 
 namespace Solidity.Examples.RedTeam.Hunt.CalculusStorage
@@ -42,7 +48,7 @@ section
 local instance : InContract := ⟨Entries⟩
 open scoped Scoped
 
-/-- From every state the run ends with `z == 5`. In the EVM it ends with `z == 9`
+/-- The calculus proves `z == 5` after the run, from every state. In the EVM `z` is `9`
 (`entry_is_root`). -/
 theorem root_kept : ⊨ᶠ dl!{
     ⟨ z = 5;
@@ -50,7 +56,8 @@ theorem root_kept : ⊨ᶠ dl!{
     z == 5 } := by
   sol_prove
 
-/-- The assertion holds in every state. In the EVM it fails with `Panic(0x01)`. -/
+/-- The calculus proves that the assertion does not fail, from every state. In the EVM it fails with
+`Panic(0x01)`. -/
 theorem assert_holds : ⊨ᶠ dl!{
     ⟨ z = 5;
       hm[0][37453343090079225298870253283504062431675071153813376750865614837522423455820] = 9;
@@ -64,7 +71,8 @@ section
 local instance : InContract := ⟨Rows⟩
 open scoped Scoped
 
-/-- `big[0][0]` keeps its `1`. In the EVM it reads `2` (`elements_overlap`). -/
+/-- From a well-typed storage with `big` empty, `big[0][0] == 1` after the run, if it completes.
+In the EVM it completes and `big[0][0]` is `2` (`elements_overlap`). -/
 theorem element_kept : ⊨ᶠ dl!{ wt(storage) → big.length == 0 →
     [ big.push(); big.push(); big.push(); big[0][0] = 1; big[2][0] = 2; ] big[0][0] == 1 } := by
   sol_prove
@@ -88,9 +96,10 @@ theorem entry_is_root :
   decide +kernel
 
 /-- `big[0][0]` and `big[2][0]` are one slot. -/
-theorem elements_overlap :
-    slotOf rows [.field 0, .index 0, .index 0] = slotOf rows [.field 0, .index 2, .index 0] :=
-  congrArg some (Storage.Loc.word_data_alias (2 ^ 256) Storage.keccakH (.root 0) (by decide)).2
+theorem elements_overlap : ∃ s, slotOf rows [.field 0, .index 0, .index 0] = some s ∧
+    slotOf rows [.field 0, .index 2, .index 0] = some s :=
+  ⟨_, rfl, congrArg some
+    (Storage.Loc.word_data_alias (2 ^ 256) Storage.keccakH (.root 0) (by decide)).2.symm⟩
 
 /-- The layout's own condition refuses `Rows`, even with the whole address space as bound. -/
 theorem rows_not_fit : ¬ rows.Fits (2 ^ 256) := by
