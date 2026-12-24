@@ -441,7 +441,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Operations.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
+| `Examples/SumInvariants/Multisig.lean` | [si15-multisig-confirmation-count.md](examples.d/si15-multisig-confirmation-count.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
+| `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
 | `Examples/FrontendValidation/SolcJson.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
