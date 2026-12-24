@@ -11,11 +11,12 @@ ask `d ∈ E.decls`, so `Names` asks a finite raw contract for a function of eve
 `SessionLiftV3` and `SessionLiftV4` hold vacuously for every diagram (`sessionLiftV4_vacuous`).
 This is a defect of the premise, not evidence that lowering refines Source, and it closes no goal.
 
-So no program here meets every premise as stated. The others hold, together with `DeclaredNames`,
-a restriction of `Names` to the unit's declarations (`Meets`), for (1) `contract C {}`; (2) the same with `uint256 x;`; (3) also with `f`, empty or
-`x = 1;`: internal, outright; public, from the raw elaboration of the entry `f();` (`RawEntry`, a
-hypothesis; `#guard`s run `rawEntryCheck`). `elabKernelTotalV2` alone does not state enough for
-`RawEntry`: every call of `f` runs the `partial` `calldataCheck`, for which it has no equation.
+So no program here meets every premise as stated. The others hold, together with `DeclaredNames`, a
+restriction of `Names` to the unit's declarations (`Meets`), for (1) `contract C {}`; (2) the same
+with `uint256 x;`; (3) also with `f`, empty or `x = 1;`: internal, outright; public, from the raw
+elaboration of the entry `f();` (`RawEntry`, a hypothesis; `#guard`s run `rawEntryCheck`).
+`elabKernelTotalV2` alone does not state enough for `RawEntry`: every call of `f` runs the `partial`
+`calldataCheck`, for which it has no equation.
 
 (4) Variants fail at one clause of `Origin` (`FailsOnlyAt`): `plain`, `spelled`, `entries`; and
 `deploys`, `enters` from a refusal of the raw elaborator, a hypothesis. `ctorArgs` takes `deploys`
