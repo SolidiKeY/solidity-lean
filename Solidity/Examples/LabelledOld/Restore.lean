@@ -16,10 +16,12 @@ writes it twice (`contract`, `frames_fee`).
 **Overflow.**  `correct` and `contract` are partial and ask for nothing: a run
 that overflows reverts.  The program ends exactly where `total + amount` does
 not overflow (`ends_iff`), reverts elsewhere (`overflow_reverts`), and under
-that condition the contract holds at the diamond (`contract_total`).  Controls: without the
-write back the fee at the exit is not the entry's (`forgetful_wrong`), and with
-the label before `fee = 0` the fee at the label is not 0 (`early_wrong`); every
-other claim holds of each.
+that condition the contract holds at the diamond (`contract_total`).
+
+**Controls**, refuted from `fee == 5`: without the write back the fee at the exit need not be the
+entry's (`forgetful_wrong`), and with the label before `fee = 0` the fee at the
+label need not be 0 (`early_wrong`); the other three claims hold of each
+(`forgetful_rest`, `early_rest`).
 -/
 
 namespace Solidity.Examples.LabelledOld.Restore
