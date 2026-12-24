@@ -288,8 +288,7 @@ theorem pair_eq (d : List UInt8) (i : Nat) :
   simp only [show 32 * (6 * i) = 192 * i by omega, show 32 * (6 * i + 1) = 192 * i + 32 by omega,
     show 32 * (6 * i + 2) = 192 * i + 64 by omega, show 32 * (6 * i + 3) = 192 * i + 96 by omega,
     show 32 * (6 * i + 4) = 192 * i + 128 by omega, show 32 * (6 * i + 5) = 192 * i + 160 by omega]
-  simp only [Nat.add_assoc, Nat.reduceAdd, Nat.reduceSub, Nat.min_def, Nat.reduceLeDiff, if_true,
-    if_false, Nat.add_zero]
+  simp only [Nat.add_assoc, Nat.reduceAdd, Nat.reduceSub, Nat.min_def, Nat.reduceLeDiff, if_true]
   generalize Bn254.coord _ = c0; generalize Bn254.coord _ = c1; generalize Bn254.coord _ = c2
   generalize Bn254.coord _ = c3; generalize Bn254.coord _ = c4; generalize Bn254.coord _ = c5
   rcases c0 with _ | x; · rfl
