@@ -11,11 +11,12 @@ import Solidity.Tools.Counterexample
 proved outright: `door_deployed` assumes three equations (`Elaborated`), which say what the two return
 here. `#guard` evaluates them (the third in the empty context); evaluation is not a proof.
 
-- `Goals.machineTranslation`: `door_translated` meets the premise. `refused_translation` breaks each
-  field of `Machine.Accepted`, and the conclusion with it.
+- `Goals.machineTranslation`: `door_translated` meets the premise. `refused_translation` has an
+  input for each field of `Machine.Accepted`: it is not accepted and has no translation.
 - `Goals.machineLifetime`: `door_deployed` meets every premise, given `Elaborated`. `door_history` has
   two transactions; the first changes the phase, the second is rolled back. `door_left` leaves `Open`.
-- `wrong_target_refuted`: with a wrong target phase, the obligation of `close` is false.
+- `wrong_target_refuted`: with a wrong target phase, the formula `spec[Wrong]{close}` is false.
+  That `specObligation` returns this formula is shown only given `Elaborated`.
 - `*_fails`: for each premise an instance where it fails and the conclusion is false. That the other
   premises hold there is not claimed. `¬ Proved` and two of the `¬ Interface` assume `Elaborated`.
   For `Interface.lists` only an unlisted call is shown; for listing a function that no action calls,
@@ -47,7 +48,8 @@ def Door : Contract := door.annotate Bare
 /-- **The premise holds**: the clauses are accepted and translated. -/
 theorem door_translated : door.Accepted Bare ∧ door.translate Bare = .ok Door :=
   ⟨Machine.translate_isOk_iff.1 ⟨_, rfl⟩, rfl⟩
-/-- One input for each field of `Machine.Accepted`, in order: it breaks that field. -/
+/-- One input for each field of `Machine.Accepted`, in order, written to break that field. Which
+field it breaks is by inspection; the theorem below proves that there is exactly one error. -/
 def refused : List (Machine × Contract) := [
   ({ door with var := "other" }, Bare),
   ({ door with initial := ["Open", "Ajar"] }, Bare),
@@ -57,8 +59,8 @@ def refused : List (Machine × Contract) := [
   (door, { Bare with funs := [("close", { params := [("phase", .prim .uint)], body := [] })] }),
   ({ door with enum := "msg" }, { Bare with enums := [("msg", ["Open", "Closed"])] })]
 
-/-- **Where the premise fails, so does the conclusion**: one error, no translation, and the
-contract is not the annotated one. -/
+/-- **Where the premise fails**: one error and no translation. The last part, that the input is not
+its own annotated contract, is true of any input, because `annotate` adds a clause. -/
 theorem refused_translation : ∀ r ∈ refused, (r.1.errors r.2).length = 1 ∧ ¬ r.1.Accepted r.2 ∧
     (∀ C', r.1.translate r.2 ≠ .ok C') ∧ r.2 ≠ r.1.annotate r.2 := by
   have errs : ∀ r ∈ refused, (r.1.errors r.2).length = 1 := by decide +kernel
@@ -275,16 +277,14 @@ theorem sat_iff {e : SpecExpr} {r : NRead C} {φ : Fml C []} {s : World C}
     (h' : r [] = .ok φ) : Sat s e ↔ holds s.observe φ := by
   have : stateFml C e = .ok φ := by unfold stateFml; rw [h]; exact h'
   exact ⟨fun ⟨_, e, h⟩ => Except.ok.inj (this.symm.trans e) ▸ h, fun h => ⟨φ, this, h⟩⟩
-theorem open_iff (P : Phased C) {s : World C} {φ : Fml C []}
-    (h : NRead.eq (.find .storage (.root "phase")) (.num (0 : Nat)) [] = .ok φ) :
-    door.At s "Open" ↔ holds s.observe φ := sat_iff (fml_state (S := "Open") P {} rfl) h
-theorem closed_iff (P : Phased C) {s : World C} {φ : Fml C []}
-    (h : NRead.eq (.find .storage (.root "phase")) (.num (1 : Nat)) [] = .ok φ) :
-    door.At s "Closed" ↔ holds s.observe φ := sat_iff (fml_state (S := "Closed") P {} rfl) h
+theorem at_iff (S : Name) {i : Nat} (P : Phased C) {s : World C} {φ : Fml C []}
+    (n : ["Open", "Closed"].findIdx? (· == S) = some i)
+    (h : NRead.eq (.find .storage (.root "phase")) (.num i) [] = .ok φ) :
+    door.At s S ↔ holds s.observe φ := sat_iff (fml_state P {} n) h
 theorem num {n m : PrimTy.uint.Denote} (h : some n = some m) : n.1 = m.1 :=
   congrArg Subtype.val (Option.some.inj h)
 
-/-- The machines below differ from `door` in no name, so `door.At` is their `At`. -/
+/-- No world is in both phases. -/
 theorem not_both {m : Machine} {C₀ : Contract} (tr : m.translate C₀ = .ok C) {s : World C}
     (ho : m.At s "Open") (hc : m.At s "Closed") : False := absurd (ho.unique tr hc) (by decide)
 /-- With one line and one source, a call moves along it. -/
@@ -349,8 +349,8 @@ theorem door_deployed (E : DoorElab) : Deployed door Bare Door doorModel fun _ =
   interface := door_interface E
 
 /-! ### A history -/
-theorem door_at0 : door.At (at% Door 0 0) "Open" := (open_iff door_phased rfl).2 rfl
-theorem door_at1 : door.At (at% Door 1 0) "Closed" := (closed_iff door_phased rfl).2 rfl
+theorem door_at0 : door.At (at% Door 0 0) "Open" := (at_iff "Open" door_phased rfl rfl).2 rfl
+theorem door_at1 : door.At (at% Door 1 0) "Closed" := (at_iff "Closed" door_phased rfl rfl).2 rfl
 theorem door_init : doorModel.Init (at% Door 0 0) := ⟨(), tx, _, trivial, rfl, rfl⟩
 theorem door_step : Step doorModel (at% Door 0 0) (.call () tx) (at% Door 1 0) :=
   .commit (accepts rfl rfl) trivial rfl
@@ -377,7 +377,7 @@ theorem wrong_ctor : wrong.translate Bare = .ok Wrong ∧ (⊨ᶠ spec[Wrong]{co
 
 /-- **The obligation is not trivial**: with the wrong target phase it is false. -/
 theorem wrong_target_refuted : ¬ (⊨ᶠ spec[Wrong]{close}) := by sol_refute
-/-- `translated` fails for `wrong` and `Door`: the call ends in `Closed`, no target of `wrong`. -/
+/-- `translated` fails for `wrong`, `Bare` and `Door`: the call ends in `Closed`, no target of `wrong`. -/
 theorem translated_fails : wrong.translate Bare ≠ .ok Door ∧ ¬ Follows wrong Door doorModel := by
   refine ⟨fun h => absurd (congrArg (·.inv.length) (Except.ok.inj h)) (by decide), fun h => ?_⟩
   exact not_both (m := door) door_translated.2
@@ -391,7 +391,7 @@ theorem funs_fails : (Elaborated Wrong (run% Wrong, ctorStmt) (run% Wrong, close
     have eq : specObligation Wrong "close" = .ok spec[Wrong]{close} := by by_pieces this
     exact wrong_target_refuted (Except.ok.inj (eq.symm.trans e) ▸ v)
   · exact not_both wrong_ctor.1 (moved rfl (h.1 (at% Wrong 0 0) () tx (at% Wrong 1 0)
-      (.init ⟨(), tx, _, trivial, rfl, rfl⟩) (accepts rfl rfl) trivial rfl)).2 ((closed_iff wrong_phased rfl).2 rfl)
+      (.init ⟨(), tx, _, trivial, rfl, rfl⟩) (accepts rfl rfl) trivial rfl)).2 ((at_iff "Closed" wrong_phased rfl rfl).2 rfl)
 
 /-- `door` with a fact of `Open` that is false. -/
 def lying : Machine := { door with facts := [⟨["Open"], spec!(phase == 1)⟩] }
@@ -410,7 +410,7 @@ theorem ctor_fails : (Elaborated Lying (run% Lying, ctorStmt) (run% Lying, close
     have eq : specObligation Lying "constructor" = .ok spec[Lying]{constructor} := by by_pieces this
     exact lying_specs.1 (Except.ok.inj (eq.symm.trans e) ▸ v)
   · obtain ⟨S, _, hS, facts⟩ := h.2 (at% Lying 0 0) (.init ⟨(), tx, _, trivial, rfl, rfl⟩)
-    cases hS.unique (C₀ := Bare) rfl ((open_iff lying_phased rfl).2 rfl)
+    cases hS.unique (C₀ := Bare) rfl ((at_iff "Open" lying_phased rfl rfl).2 rfl)
     exact absurd (num ((sat_iff (fml_num lying_phased {} 1) rfl).1
       (facts _ (List.mem_singleton_self _) (List.mem_singleton_self _)))) (by decide)
 
@@ -434,7 +434,7 @@ theorem persistent_fails : ¬ (∀ e ∈ Timed.inv, Persistent Timed e) ∧
       SpecExpr.foldMap, EnvKey.ofParts] at this
   · obtain ⟨S, _, hS, facts⟩ := h.2 (at% Timed 0 6) (.step (s := at% Timed 0 0)
       (.init ⟨(), tx, _, trivial, rfl, rfl⟩) (.wait (by decide)))
-    cases hS.unique (C₀ := Early) rfl ((open_iff timed_phased rfl).2 rfl)
+    cases hS.unique (C₀ := Early) rfl ((at_iff "Open" timed_phased rfl rfl).2 rfl)
     have := (sat_iff (fml_time {} rfl) rfl).1 (facts _ (List.mem_singleton_self _) (List.mem_singleton_self _))
     exact absurd (of_decide_eq_true (Option.some.inj this)) (by decide)
 
@@ -449,8 +449,8 @@ theorem lists_fails : ¬ (∀ f, f ∈ hidden.external ↔ ∃ _ : Unit, "close"
   rcases h.1 (at% Hidden 0 0) () tx (at% Hidden 1 0) (.init ⟨(), tx, _, trivial, rfl, rfl⟩)
     (accepts rfl rfl) trivial rfl with ⟨_, hl, _⟩ | ⟨_, S, h0, h1⟩
   · cases hl
-  · cases h0.unique (C₀ := Bare) rfl ((open_iff hidden_phased rfl).2 rfl)
-    exact not_both (C₀ := Bare) rfl h1 ((closed_iff hidden_phased rfl).2 rfl)
+  · cases h0.unique (C₀ := Bare) rfl ((at_iff "Open" hidden_phased rfl rfl).2 rfl)
+    exact not_both (C₀ := Bare) rfl h1 ((at_iff "Closed" hidden_phased rfl rfl).2 rfl)
 
 /-- The call has no guard. -/
 abbrev unguarded : System Door Unit Unit := model Door sol[Door]{ constructor(); } sol[Door]{ phase = Phase.Closed; }
@@ -478,16 +478,16 @@ theorem deploys_fails : (DoorElab → ¬ Interface misdeployed door.external fun
       match w.storage with | .cons (.prim n) .nil => n.1) w) (by decide)
   · obtain ⟨S, hS, here, _⟩ := h.2 (at% Door 2 0) (.init ⟨(), tx, _, trivial, rfl, rfl⟩)
     rcases List.mem_cons.1 (show S ∈ ["Open", "Closed"] from hS) with rfl | hS
-    · exact absurd (num ((open_iff door_phased rfl).1 here)) (by decide)
+    · exact absurd (num ((at_iff "Open" door_phased rfl rfl).1 here)) (by decide)
     · cases List.mem_singleton.1 hS
-      exact absurd (num ((closed_iff door_phased rfl).1 here)) (by decide)
+      exact absurd (num ((at_iff "Closed" door_phased rfl rfl).1 here)) (by decide)
 
-/-- Every result above, for one pin of the axioms. -/
+/-- The main results, for one pin of the axioms. -/
 theorem all : True := by
   have := @door_translated; have := @refused_translation; have := @door_deployed; have := @door_history
   have := @door_left; have := @wrong_target_refuted; have := @translated_fails; have := @persistent_fails
   have := @ctor_fails; have := @funs_fails; have := @lists_fails; have := @calls_fails
-  have := @deploys_fails; trivial
+  have := @deploys_fails; have := @timed_specs; trivial
 /-- info: 'Solidity.Examples.NonVacuity.MachineSpecs.all' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms all
 end Solidity.Examples.NonVacuity.MachineSpecs
