@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2501
+info: verifier 2504
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -143,7 +143,7 @@ Solidity.Calculus.SolkeyAgreementH28: Freshness
 Solidity.Calculus.Sound: ExternalTryWitness JoinSequence LoopAnnUnwind LoopLexDiamond LoopLexErase TryConditions
 Solidity.Calculus.Sound.LoopAnnUnwind: Premise Turns
 Solidity.Calculus.SpecCollections: Definedness Eval Notation Print Symbols Term Values
-Solidity.Calculus.SpecPredicates: Capture Goal Lemmas Print Reading Rewrites Syntax TotalUpdates
+Solidity.Calculus.SpecPredicates: Capture GlobalUpdates Goal Lemmas Print Reading Rewrites Syntax TotalUpdates
 Solidity.Calculus.Sum: Formula Rules Spec Syntax Update
 Solidity.Calculus.TacletShapes: Checkpoint Derive Key Lean Shape
 Solidity.Calculus.TermLaws: Fresh Reads Storage
@@ -246,10 +246,10 @@ Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMemb
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Notation Print Symbols Term Values
-Solidity.Examples.SpecPredicates: Calls Closed Meaning Printed Rewriting TotalUpdates UseLemma
+Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Meaning Printed Rewriting TotalUpdates UseLemma
 Solidity.Examples.Stress: NftMarketplace
 Solidity.Examples.Stress.NftMarketplace: Blockers Books Clauses Contract Functions Rules Sales Solvency Specs
-Solidity.Examples.SumInvariants: Accounting Burnable Capped ERC721Ownership FeeOnTransfer Operations PaymentSplitter RefundEscrow Tokens Vault Voting WrappedEther
+Solidity.Examples.SumInvariants: Accounting Burnable Capped ERC721Ownership FeeOnTransfer Operations PaymentSplitter RefundEscrow Tokens Vault Voting Withdrawal WrappedEther
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
 Solidity.Examples.Syntax.Elab: ValuesV2
