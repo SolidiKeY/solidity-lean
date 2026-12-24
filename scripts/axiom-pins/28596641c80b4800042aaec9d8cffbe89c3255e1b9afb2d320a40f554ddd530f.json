@@ -1,0 +1,7 @@
+{
+ "Solidity/Calculus/Sound/LoopAnnUnwind/Premise.lean:Solidity.Premise.sound_loopTurns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

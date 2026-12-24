@@ -4,6 +4,7 @@ AgentServerAgrees	2785
 AuditData	1229
 CallSummarySound	511
 CertificateCheckSound	26	c06a57018b78f631
+CleanTailFlowCheck	65	c06a57018b78f631
 CounterexamplesReplayed	1694
 DocHistoryPurged	16
 DocLintClean	16	c06a57018b78f631
@@ -36,6 +37,7 @@ LoweringSession	2451
 LoweringSessionV2	2245	c06a57018b78f631
 LoweringSim	28
 LoweringUncheckedEntryV2	869
+MachineSpecs	525	c06a57018b78f631
 OffCriticalPath	21	c06a57018b78f631
 OracleRatchetGated	67025
 Panic	15	c06a57018b78f631
