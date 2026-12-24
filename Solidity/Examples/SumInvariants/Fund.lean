@@ -1,3 +1,4 @@
+import Solidity.Calculus.PaymentConditions
 import Solidity.Examples.Benchmark.SolkeyBench.Fund
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.RefundEscrow
@@ -33,6 +34,7 @@ transfer only, where `K` is owed when control leaves and assumed when it returns
 namespace Solidity.Examples.SumInvariants.Fund
 open MappingSum Operations
 open MappingSum.Runs (netAt net_pay)
+open PaymentConditions (RecipientAccepts canPay_iff)
 open Solidity.Examples.Benchmark.SolkeyBench.Fund
 attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
@@ -108,21 +110,14 @@ theorem withdraw_ends (σ : State Fund _) :
     rw [MapSlot.evalEntry]; rfl
   · show (TRes.ofOpt (σ.storage.save (shares.cell σ.tx.msgSender) (.prim ⟨0, rfl⟩)) >>= _) = _
     rw [ht]; rfl
-/-- The caller takes its share: the outcome table has no failure for this payment. -/
-def Accepts (σ : State Fund Γ) : Prop :=
-  ∀ r, Semantics.lookupBy (sendKey σ.tx.msgSender (share σ)) σ.tx.ext = some r → ∃ d, r = .ok d
 /-- **`withdraw` does not fail for lack of funds**: under the invariant it commits exactly when the
 caller accepts the payment, and otherwise reverts without data. -/
 theorem withdraw_succeeds_iff {σ : State Fund _} (h : Solvent σ) :
-    ((∃ o, Prog.run σ withdrawal = .ok o) ↔ Accepts σ) ∧
+    ((∃ o, Prog.run σ withdrawal = .ok o) ↔ RecipientAccepts σ σ.tx.msgSender (share σ)) ∧
     ((¬ ∃ o, Prog.run σ withdrawal = .ok o) → Prog.run σ withdrawal = .error .revert) := by
   unfold Prog.run; rw [Prog.runR_eq]
-  refine ⟨(withdraw_ends σ).iff.1.trans ?_, (withdraw_ends σ).iff.2⟩
-  have hf : (share σ).val ≤ σ.selfBalance.val := balance_covers h _
-  unfold State.canPay Accepts; rw [decide_eq_true hf, Bool.true_and]
-  cases Semantics.lookupBy (sendKey σ.tx.msgSender (share σ)) σ.tx.ext with
-  | none => exact ⟨fun _ _ h => Option.noConfusion h, fun _ => rfl⟩
-  | some r => cases r <;> simp
+  exact ⟨(withdraw_ends σ).iff.1.trans ((canPay_iff σ _ _).trans
+    (and_iff_right (balance_covers h _))), (withdraw_ends σ).iff.2⟩
 
 /-! ## The net clause -/
 /-- The port's net clause of a run from `σ` to `t`. -/
@@ -179,16 +174,15 @@ theorem book_share : readWord book (shares.cell ⟨7, rfl⟩) = 5 := by decide +
 def calling (self balance : Word) : State Fund [.oldNet, .old] :=
   { storage := book, H := [], heap := Heap.empty, env := ([], book, ()), selfBalance := balance,
     tx := { msgSender := ⟨7, rfl⟩, selfAddress := self } }
-theorem calling_accepts (self balance : Word) : Accepts (calling self balance) :=
-  fun _ h => Option.noConfusion (h : none = some _)
 theorem calling_solvent (self : Word) : Solvent (calling self ⟨5, rfl⟩) := Int.le_of_eq book_sum
 /-- **The invariant is needed**: `7` holds the share `5` and would accept it, the contract holds
 `3`, and the withdrawal reverts. -/
 theorem withdraw_unpaid : let σ := calling ⟨9, rfl⟩ ⟨3, rfl⟩
-    ¬ Solvent σ ∧ readWord σ.storage (shares.cell σ.tx.msgSender) = 5 ∧ Accepts σ ∧
+    ¬ Solvent σ ∧ readWord σ.storage (shares.cell σ.tx.msgSender) = 5 ∧
+    RecipientAccepts σ σ.tx.msgSender (share σ) ∧
     Prog.run σ withdrawal = .error .revert := by
   have low : ¬ (5 : Int) ≤ 3 := by decide
-  refine ⟨fun h => low (book_share ▸ balance_covers h ⟨7, rfl⟩), book_share, calling_accepts _ _, ?_⟩
+  refine ⟨fun h => low (book_share ▸ balance_covers h ⟨7, rfl⟩), book_share, rfl, ?_⟩
   unfold Prog.run; rw [Prog.runR_eq]; refine (withdraw_ends _).iff.2 fun h => ?_
   have := of_decide_eq_true (Bool.and_eq_true_iff.1 ((withdraw_ends _).iff.1.1 h)).1
   exact low (book_share ▸ this)
@@ -197,7 +191,7 @@ withdraws its own share `5`. The share is cleared, but the ledger entry stays. -
 theorem selfCall_net : let σ := calling ⟨7, rfl⟩ ⟨5, rfl⟩
     Solvent σ ∧ ∃ o, Prog.run σ withdrawal = .ok o ∧ Solvent o.st ∧ ¬ NetClause σ o.st := by
   have h := calling_solvent ⟨7, rfl⟩
-  obtain ⟨o, run⟩ := (withdraw_succeeds_iff h).1.2 (calling_accepts _ _)
+  obtain ⟨o, run⟩ := (withdraw_succeeds_iff h).1.2 rfl
   refine ⟨h, o, run, withdraw_keeps _ _ h run, fun hn => ?_⟩
   exact absurd (book_share.symm.trans ((net_clause_iff run).1 hn rfl)) (by decide)
 /-- **The port's `withdraw_obligation` is not valid**: the same call refutes it. -/
