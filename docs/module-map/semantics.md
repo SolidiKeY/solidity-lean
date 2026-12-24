@@ -14,3 +14,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/Checks.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Examples/Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
+| `Semantics/Surface/LowerCorrect/Relation.lean` | [surface-lower-relation.md](semantics.d/surface-lower-relation.md) |  |

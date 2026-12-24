@@ -4319,6 +4319,7 @@ import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect.Relation
 import Solidity.Semantics.Surface.Run
 import Solidity.Semantics.Surface.Syntax
 import Solidity.Semantics.Termination
