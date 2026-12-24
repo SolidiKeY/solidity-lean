@@ -7,8 +7,7 @@ import Solidity.Examples.TotalSpecs.Support
 # Solmate's WETH: total specifications of `deposit` and `withdraw`
 
 The port `Benchmark/Defi/WrappedEther.lean` checks one update of each function and leaves the
-companion update unchecked, so on a typed store where a balance exceeds the supply its `ensures`
-clauses fail. Here each function gets what it does on **every** store, and the port's clauses
+companion update unchecked, so its `ensures` clauses fail on a typed store where that update wraps. Here each function gets what it does on **every** store, and the port's clauses
 under one named hypothesis.
 
 * `deposit_run`, `withdraw_run`: the run of each body as an equation, the end state or a revert.
@@ -17,10 +16,12 @@ under one named hypothesis.
 * `deposit_effect`, `withdraw_effect`: what every returning run leaves: the checked word exactly,
   the unchecked word modulo `2^256`, and every other balance as it was.
 * `deposit_exact`, `withdraw_exact`: the port's equations as integers where
-  `SenderWithinSupply` holds; `withdraw_self` is the payment of the contract to itself.
+  `SenderWithinSupply` holds; `withdraw_other` and `withdraw_self` are the ledger
+  equations, for another caller and for the contract paying itself; they need no bound.
 * `deposit_total`, `withdraw_total`: the same as total specifications (`TotalSpec`), with the
   wrapping `+%` and `-%` in `ensures`; `deposit_port`, `withdraw_port`: the port's clauses and the
-  frame, as diamond contracts, under the bound. `wrapReturns` and `unwrapBox` are callers that use
+  frame, as diamond contracts, under the bound. A diamond accepts a run out of fuel; that these
+  runs return is `deposit_returns_iff` and `withdraw_returns_iff`. `wrapReturns` and `unwrapBox` are callers that use
   the total specifications.
 
 `SenderWithinSupply` is a hypothesis of `deposit_exact` and `withdraw_exact`; `deposit_port`,
@@ -86,26 +87,15 @@ theorem assign_eq (hf : (σ.storage.find p).isSome = true) {l : Loc C Γ (.prim 
   unfold TRun.assign Src.valueT; dsimp only; rw [he, hl]
   show (TRes.ofOpt (σ.storage.save p (.prim (wrap x))) >>= _) = _
   rw [save_put hf]; rfl
-/-- An unchecked `l + a` is the wrapped sum. -/
-theorem addW_eq (hf : (σ.storage.find p).isSome = true) {l : Loc C Γ (.prim .uint)} {a : Simple C Γ .uint}
-    {ha hq} (hl : l.resolveT σ = .ok p) :
-    (Val.binop .addW ha hq (.read l) (.simple a) : Val C Γ .uint).evalT σ =
-      .ok (wrap (readWord σ.storage p + (a.evalT σ).val)) := by
-  unfold Val.evalT; rw [FeeOnTransfer.read_ok hl hf]
-  exact congrArg TRes.ofOpt (dif_pos (wrap _).2)
-/-- An unchecked `l - a` is the wrapped difference. -/
-theorem subW_eq (hf : (σ.storage.find p).isSome = true) {l : Loc C Γ (.prim .uint)} {a : Simple C Γ .uint}
-    {ha hq} (hl : l.resolveT σ = .ok p) :
-    (Val.binop .subW ha hq (.read l) (.simple a) : Val C Γ .uint).evalT σ =
+/-- Unchecked `l + a` and `l - a` are the wrapped sum and difference. -/
+theorem wrapped_eq (hf : (σ.storage.find p).isSome = true) {l : Loc C Γ (.prim .uint)}
+    {a : Simple C Γ .uint} (hl : l.resolveT σ = .ok p) :
+    (Val.binop .addW rfl rfl (.read l) (.simple a) : Val C Γ .uint).evalT σ =
+      .ok (wrap (readWord σ.storage p + (a.evalT σ).val)) ∧
+    (Val.binop .subW rfl rfl (.read l) (.simple a) : Val C Γ .uint).evalT σ =
       .ok (wrap (readWord σ.storage p - (a.evalT σ).val)) := by
-  unfold Val.evalT; rw [FeeOnTransfer.read_ok hl hf]
-  exact congrArg TRes.ofOpt (dif_pos (wrap _).2)
-/-- A sequence whose first step commits. -/
-theorem seq_ok {P : TStep C Γ Δ} {N : TStep C Δ Ξ} {a : Out C σ.H Δ} (h : P σ = .ok a) :
-    TRun.seq P N σ = (N a.st).map fun o => ⟨o.st, a.ext.trans o.ext⟩ := by unfold TRun.seq; rw [h]
-/-- A sequence whose first step halts. -/
-theorem seq_error {P : TStep C Γ Δ} {N : TStep C Δ Ξ} {e : THalt} (h : P σ = .error e) :
-    TRun.seq P N σ = .error e := by unfold TRun.seq; rw [h]
+  constructor <;> (unfold Val.evalT; rw [FeeOnTransfer.read_ok hl hf]
+                   exact congrArg TRes.ofOpt (dif_pos (wrap _).2))
 end General
 
 /-! ## The two bodies and their stores -/
@@ -127,8 +117,7 @@ abbrev sup : SRef WrappedEther (.prim .uint) := Accounting.supply rfl
 abbrev Amount (σ : State WrappedEther [.val .uint]) : Word := TEnv.get .here σ.env
 
 /-- **The supply bound**: `balanceOf[msg.sender] <= totalSupply` on entry. It follows from the sum
-invariant `sum(balanceOf) == totalSupply`, since no balance exceeds the sum (that step is not proved
-here). It is a hypothesis of the theorems below, and **not** a premise added to the port's clauses. -/
+invariant `sum(balanceOf) == totalSupply`, since no balance exceeds the sum (`MapSlot.le_sum`). It is a hypothesis of the theorems below, and **not** a premise added to the port's clauses. -/
 def SenderWithinSupply {Γ : Ctx} (σ : State WrappedEther Γ) : Prop :=
   balance σ.storage σ.tx.msgSender ≤ total σ.storage
 
@@ -143,11 +132,15 @@ def withdrawn (s : Store) (k a : Word) : Store :=
 
 section Stores
 variable (s : Store) {j k v a : Word} (x : Int)
+/-- Every balance is defined. -/
 theorem cell_some (k : Word) : (s.find (cell k)).isSome = true := (Accounting.balances rfl).total s k
+/-- A supply write keeps every balance. -/
 theorem balance_put_sup : balance (put s sup x) k = balance s k :=
   read_put_ne rfl (by rw [SRef.labels_eq, SRef.labels_eq]; rfl)
+/-- A balance write keeps the supply. -/
 theorem total_put_cell : total (put s (cell k) x) = total s :=
   read_put_ne (cell_some s k) (by rw [SRef.labels_eq, SRef.labels_eq]; rfl)
+/-- A balance write keeps every other balance. -/
 theorem balance_put_ne (h : j ≠ k) : balance (put s (cell k) x) j = balance s j :=
   read_put_ne (cell_some s k) (by
     unfold SRef.labels
@@ -185,9 +178,9 @@ theorem deposit_run :
   unfold Prog.run; rw [Prog.runR_eq]; simp only [Prog.runC, Stmt.runC]
   split
   · next h =>
-    refine (seq_ok (e.trans (if_pos ⟨h0, h⟩))).trans ?_
-    exact congrArg (Except.map _) (seq_ok (assign_eq (cell_some _ _) rfl (addW_eq (cell_some _ _) rfl)))
-  · next h => exact seq_error (e.trans (if_neg fun h' => h h'.2))
+    refine (TRun.seq_ok (e.trans (if_pos ⟨h0, h⟩))).trans ?_
+    exact congrArg (Except.map _) (TRun.seq_ok (assign_eq (cell_some _ _) rfl (wrapped_eq (cell_some _ _) rfl).1))
+  · next h => exact TRun.seq_err (e.trans (if_neg fun h' => h h'.2))
 /-- **(1) `deposit` returns exactly when `totalSupply + msg.value` fits in a word.** -/
 theorem deposit_returns_iff : (∃ o, Prog.run σ depositBody = .ok o) ↔
     total σ.storage + σ.tx.msgValue.val < Semantics.uintBound := by
@@ -234,17 +227,17 @@ theorem withdraw_run :
     (σ.withStorage (withdrawn σ.storage σ.tx.msgSender (Amount σ))) (.env .msgSender rfl) (.local .here)
   unfold Prog.run; rw [Prog.runR_eq]; simp only [Prog.runC, Stmt.runC]
   by_cases h : (Amount σ).val ≤ balance σ.storage σ.tx.msgSender
-  · refine (seq_ok (e.trans (if_pos ⟨Int.sub_nonneg.2 h, by omega⟩))).trans ?_
-    refine (congrArg (Except.map _) (seq_ok (assign_eq (p := sup) rfl rfl (subW_eq rfl rfl)))).trans ?_
+  · refine (TRun.seq_ok (e.trans (if_pos ⟨Int.sub_nonneg.2 h, by omega⟩))).trans ?_
+    refine (congrArg (Except.map _) (TRun.seq_ok (assign_eq (p := sup) rfl rfl (wrapped_eq rfl rfl).2))).trans ?_
     by_cases hc : σ.canPay σ.tx.msgSender (Amount σ) = true
     · rw [if_pos ⟨h, hc⟩]
       exact (congrArg (fun r => Except.map _ (Except.map _ r))
-        (seq_ok (N := TRun.nil) (pay.trans (if_pos hc)))).trans rfl
+        (TRun.seq_ok (P := TRun.nil) (pay.trans (if_pos hc)))).trans rfl
     · rw [if_neg fun h' => hc h'.2]
       exact (congrArg (fun r => Except.map _ (Except.map _ r))
-        (seq_error (N := TRun.nil) (pay.trans (if_neg hc)))).trans rfl
+        (TRun.seq_err (P := TRun.nil) (pay.trans (if_neg hc)))).trans rfl
   · rw [if_neg fun h' => h h'.1]
-    exact seq_error (e.trans (if_neg fun h' => h (Int.sub_nonneg.1 h'.1)))
+    exact TRun.seq_err (e.trans (if_neg fun h' => h (Int.sub_nonneg.1 h'.1)))
 /-- **(3) `withdraw(amount)` returns exactly when** the caller's balance covers `amount`, the
 contract holds `amount`, and the recipient does not refuse the payment (`RecipientAccepts`). -/
 theorem withdraw_returns_iff : (∃ o, Prog.run σ withdrawBody = .ok o) ↔
@@ -265,7 +258,7 @@ theorem withdraw_effect {o} (hr : Prog.run σ withdrawBody = .ok o) :
   have h1 := (word_bounds (Amount σ)).1
   exact ⟨hb.trans (Int.emod_eq_of_lt (Int.sub_nonneg.2 h.1) (by omega)), hs, hj⟩
 /-- **(4) The port's two storage equations of `withdraw(amount)`**, as integers, where the supply
-bound holds. The two ledger equations are in `withdraw_port`; they need no bound. -/
+bound holds. The two ledger equations are `withdraw_other` and `withdraw_self`. -/
 theorem withdraw_exact (hs : SenderWithinSupply σ) {o} (hr : Prog.run σ withdrawBody = .ok o) :
     balance o.st.storage σ.tx.msgSender = balance σ.storage σ.tx.msgSender - (Amount σ).val ∧
     total o.st.storage = total σ.storage - (Amount σ).val := by
@@ -273,8 +266,17 @@ theorem withdraw_exact (hs : SenderWithinSupply σ) {o} (hr : Prog.run σ withdr
   have hf := ((withdraw_returns_iff σ).1 ⟨o, hr⟩).1; unfold SenderWithinSupply at hs
   have h0 : total σ.storage < _ := (bounds ..).2; have h1 := (word_bounds (Amount σ)).1
   exact ⟨hb, ht.trans (Int.emod_eq_of_lt (Int.sub_nonneg.2 (Int.le_trans hf hs)) (by omega))⟩
-/-- **(4) Self-payment**: where the contract is the caller, a returning `withdraw(amount)` still
-burns, but the ledger and the contract's funds stay as they were. -/
+/-- **(4) The ledger equation for another caller**: a returning `withdraw(amount)` pays `amount`. -/
+theorem withdraw_other (hne : σ.tx.msgSender ≠ σ.tx.selfAddress) {o}
+    (hr : Prog.run σ withdrawBody = .ok o) :
+    (Semantics.lookupBy σ.tx.msgSender o.st.net).getD 0 =
+      (Semantics.lookupBy σ.tx.msgSender σ.net).getD 0 - (Amount σ).val := by
+  rw [withdraw_run] at hr; split at hr <;> cases hr
+  have h := fun e => hne (Subtype.ext e)
+  unfold State.pay; dsimp only [State.withStorage]
+  rw [if_neg h, Semantics.lookupBy_setBy_self, Option.getD_some]
+/-- **(4) Self-payment**: where the contract is the caller, a returning `withdraw(amount)` leaves
+the ledger and the contract's funds as they were. The burn is `withdraw_effect`. -/
 theorem withdraw_self (hself : σ.tx.msgSender = σ.tx.selfAddress) {o}
     (hr : Prog.run σ withdrawBody = .ok o) :
     o.st.net = σ.net ∧ o.st.selfBalance = σ.selfBalance := by
@@ -307,8 +309,8 @@ theorem deposit_total {Γ : Ctx} :
   · exact absurd trivial hb.1
   · next hn => exact ⟨.revert, if_neg hn, .inl rfl⟩
 
-/-- **(2), (5) The port's clauses of `deposit`** and the frame, where the supply bound holds too:
-the call returns and they are true. -/
+/-- **(2), (5) The port's clauses of `deposit`** and the frame, where the supply bound holds too.
+The bound is a hypothesis of this theorem, not a premise added to the port's clauses. -/
 theorem deposit_port {Γ : Ctx} :
     FunContract (CallRet.none (Γ := Γ)) depositBody
       cdlIn![]{
@@ -378,7 +380,8 @@ theorem withdraw_total {Γ : Ctx} :
   · exact ⟨.revert, (withdraw_run σ).trans (if_neg fun h' => h ((withdrawReq_iff σ).2 h')), .inl rfl⟩
 
 /-- **(4), (5) The port's four clauses of `withdraw(amount)`** and the frame, where the supply bound
-holds too: the call returns and they are true. The last two clauses separate self-payment. -/
+holds too; the bound is a hypothesis of this theorem, not a premise added to the port's clauses.
+The third and fourth clauses separate self-payment. -/
 theorem withdraw_port {Γ : Ctx} :
     FunContract (CallRet.none (Γ := Γ)) withdrawBody
       (.and withdrawReq cdlIn![uint amount]{ balanceOf[msg.sender] <= totalSupply })
@@ -442,6 +445,10 @@ theorem unwrapBox : ⊨ᶠ dl!{
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms withdraw_exact
+/-- info: 'Solidity.Examples.TotalSpecs.WrappedEther.withdraw_other' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms withdraw_other
 /-- info: 'Solidity.Examples.TotalSpecs.WrappedEther.withdraw_self' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
