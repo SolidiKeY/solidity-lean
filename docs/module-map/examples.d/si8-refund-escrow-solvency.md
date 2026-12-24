@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/RefundEscrow.lean` | RefundEscrow: `sum(deposits)` is at most the contract's balance until state 2, kept by each call with the credit of `msg.value` explicit; when `withdraw` commits; the transfer callee's premise; runs that break the invariant or need it. |
