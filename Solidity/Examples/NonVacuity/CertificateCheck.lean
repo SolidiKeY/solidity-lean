@@ -29,24 +29,27 @@ local instance : InContract := ⟨StandardExample⟩
 
 /-! ## An accepted certificate -/
 
+set_option hygiene false in
 /-- Where `age` counts the set flags among seven,
-`if (a > 3) { total = 1; } else { total = 2; }` ends with `total` 1 or 2 by
-the branch taken, and within a bound read from an eighth flag. -/
-def claim : Fml StandardExample [] :=
-  cdl!{ ∀ uint a;
+`if (a > 3) { total = 1; } else { total = 2; }` ends with `total` equal to `n`
+or 2 by the branch taken, and within a bound read from an eighth flag. -/
+local macro "claim!" n:num : term => `(cdl!{ ∀ uint a;
     age = (flags[0] ? 1 : 0) + (flags[1] ? 1 : 0) + (flags[2] ? 1 : 0)
       + (flags[3] ? 1 : 0) + (flags[4] ? 1 : 0) + (flags[5] ? 1 : 0) + (flags[6] ? 1 : 0) →
     ⟨ if (a > 3) { total = 1; } else { total = 2; }; ⟩
-      (((a > 3 → total == 1) ∧ (¬(a > 3) → total == 2)) ∧ total <= (flags[7] ? 3 : 2)) }
+      (((a > 3 → total == $n:num) ∧ (¬(a > 3) → total == 2)) ∧ total <= (flags[7] ? 3 : 2)) })
+
+/-- The claim with the value the then-branch writes. -/
+def claim : Fml StandardExample [] := claim! 1
 
 /-- One arm's steps: its write, then its two leaves, the final value closed
-by `v` and the bound by `b`. -/
-def arm (v b : Witness) : List Step :=
-  [.rule update, .rule updIntro, .rule updIntro, .rule andIntro, .closeHolds v, .closeHolds b]
+by `scoped` and the bound by `b`. -/
+def arm (b : Witness) : List Step :=
+  [.rule update, .rule updIntro, .rule updIntro, .rule andIntro, .closeHolds .scoped, .closeHolds b]
 
 /-- The walk, the bounds' witnesses `b₁` (then) and `b₂` (else). -/
 def steps (b₁ b₂ : Witness) : List Step :=
-  [allIntro, intro, unfold, bind, update, split].map .rule ++ arm .scoped b₁ ++ arm .scoped b₂
+  [allIntro, intro, unfold, bind, update, split].map .rule ++ arm b₁ ++ arm b₂
 
 /-- The final value needs the branch's premise.  The bound does not, but its
 conditional must be lifted, and `scoped` lifts none of a leaf with more than six
@@ -67,12 +70,7 @@ example : Fml.Valid claim := claim_valid check_sound
 /-! ## The claim says something -/
 
 /-- `claim`, the then-branch's final value 7 instead of 1. -/
-def wrongClaim : Fml StandardExample [] :=
-  cdl!{ ∀ uint a;
-    age = (flags[0] ? 1 : 0) + (flags[1] ? 1 : 0) + (flags[2] ? 1 : 0)
-      + (flags[3] ? 1 : 0) + (flags[4] ? 1 : 0) + (flags[5] ? 1 : 0) + (flags[6] ? 1 : 0) →
-    ⟨ if (a > 3) { total = 1; } else { total = 2; }; ⟩
-      (((a > 3 → total == 7) ∧ (¬(a > 3) → total == 2)) ∧ total <= (flags[7] ? 3 : 2)) }
+def wrongClaim : Fml StandardExample [] := claim! 7
 
 /-- The argument `a = 5`, which takes the then-branch. -/
 def five : List (Var × Semantics.CallValue) := [(.user "a", .uint (PrimTy.ofIntD .uint 5))]
