@@ -1284,6 +1284,7 @@ import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
+import Solidity.Examples.TotalRecursion.TwoCalls
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Support

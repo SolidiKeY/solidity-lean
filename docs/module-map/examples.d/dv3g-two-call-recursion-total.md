@@ -1,0 +1,1 @@
+| `Examples/TotalRecursion/TwoCalls.lean` | A body with two recursive calls, one after the other: the moves of Hanoi return `2 ^ n - 1` up to `n = 255`; a variant whose second call does not decrease is refused at any measure. |
