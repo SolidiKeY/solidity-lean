@@ -16,7 +16,7 @@ With `Names` read over the unit's declarations (`DeclaredNames`, local to this f
 holds (`Meets`) for (1) `contract C {}`; (2) the same with `uint256 x;`; (3) also with `f`, empty or
 `x = 1;`: internal, outright; public, from the raw elaboration of the entry `f();` (`RawEntry`, a
 hypothesis; `#guard`s run `rawEntryCheck`). `elabKernelTotalV2` alone does not state enough for
-`RawEntry`: every call runs the `partial` `calldataCheck`, for which it has no equation.
+`RawEntry`: every call of `f` runs the `partial` `calldataCheck`, for which it has no equation.
 
 (4) Variants fail at one clause of `Origin` (`FailsOnlyAt`): `plain`, `spelled`, `entries`; and
 `deploys`, `enters` from a refusal of the raw elaborator, a hypothesis. `ctorArgs` takes `deploys`
@@ -52,9 +52,8 @@ theorem srcProgOf_ind {r : Source.Resolution} {el : Source.Elaborated}
     {motive : ∀ {E : Source.Env}, SrcProg E → Prop}
     (base : motive (⟨Source.progOf r.env, r.pipeline, fixed, main⟩ : SrcProg r.env)) :
     motive (srcProgOf el fixed main) := by
-  unfold Source.elaborate at h
-  split at h <;> cases h
-  exact base
+  obtain ⟨rfl, same⟩ := Lowering.P9.elaborate_program h
+  unfold srcProgOf; rw [eq_of_heq same]; exact base
 
 /-- **No compilation meets `Names` for an elaborated program.** -/
 theorem names_refuted {r : Source.Resolution} {el : Source.Elaborated}
@@ -97,7 +96,7 @@ def ctorF (body : Syn (.list (.item .body))) : Syn (.part false) :=
 /-- The Source program of a unit that elaborates, with main contract `C`. -/
 def prog (pipeline : Roadmap.Pipeline) (fixed : Roadmap.Fixed) (u : Syn .unit) : SrcProg u.env :=
   ⟨Source.progOf u.env, pipeline, fixed, "C"⟩
-/-- An environment and a frame for the dispatch, which reads neither (`holds_compOf`). -/
+/-- An environment and a frame for the dispatch: only the frame's contract is read. -/
 def env₀ : Roadmap.SessionEnv := Tools.RefuteFirst.Session.environment []
 def frame₀ (main : String) : Source.Fr :=
   ⟨⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, false, main, true, 0, []⟩
@@ -156,12 +155,11 @@ theorem elaborates_of (E : Source.Env)
     have none : d.modInvs = .nil := by split at mods <;> first | assumption | cases mods
     rw [body_some E d f frame typed (by rw [none, Source.Syn.invList])]
     rfl
-theorem body_of_elaborates {E : Source.Env} (h : Source.elaborates E = true) {d : Source.Decl}
-    (mem : d ∈ E.decls) (body : d.hasBody = true) : ((Source.progOf E).body d).isSome = true := by
-  simp only [Source.elaborates, Bool.and_eq_true, List.all_eq_true] at h
-  have typed := h.1.1 d mem
-  rw [body] at typed
-  exact Option.isSome_map.trans typed
+theorem elaborate_isSome {u : Syn .unit} (h : Source.elaborates u.env = true)
+    (pipeline : Roadmap.Pipeline) :
+    (Source.elaborate (Source.resolveUnit { pipeline } u)).isSome = true := by
+  unfold Source.elaborate
+  rw [if_pos (show Source.elaborates (Source.resolveUnit _ _).env = true from h)]; rfl
 
 /-! ## The clauses of `Origin` -/
 inductive Clause | plain | spelled | ctorArgs | entries | deploys | enters
@@ -186,8 +184,8 @@ theorem origin_iff {E : Source.Env} {P : SrcProg E} {u : Syn .unit} {c : Compila
       | .plain => o.plain | .spelled => o.spelled | .ctorArgs => o.ctorArgs
       | .entries => o.entries | .deploys => o.deploys | .enters => o.enters,
     fun h => ⟨h .plain, h .spelled, h .ctorArgs, h .entries, h .deploys, h .enters⟩⟩
-/-- For every program of the unit `u`, with the compilation `c`, the clause `k` fails and
-every other clause holds. -/
+/-- For the program of the unit `u` with main contract `C`, and the compilation `c`, the clause `k`
+fails and every other clause holds. That `u` elaborates is not part of it. -/
 def FailsOnlyAt (u : Syn .unit) (c : SrcProg u.env → Compilation) (k : Clause) : Prop :=
   ∀ pipeline fixed, let P := prog pipeline fixed u
     ¬ k.Holds P u (c P) ∧ ∀ j, j ≠ k → j.Holds P u (c P)
@@ -220,7 +218,7 @@ theorem holds_compOf {E : Source.Env} {P : SrcProg E} {u : Syn .unit} {C : Contr
 
 /-! ## Programs that meet every premise, with `DeclaredNames` for `Names` -/
 
-/-- The unit elaborates, and every program elaborated from it meets the premises
+/-- The unit elaborates, and its program with main contract `C` meets the premises
 of `SessionLiftV4` with the compilation of `C`, with `DeclaredNames` for `Names`. -/
 def Meets (u : Syn .unit) (C : Contract) : Prop :=
   ∀ pipeline : Roadmap.Pipeline,
@@ -240,10 +238,8 @@ theorem meets_of {parts vs fns : List (Syn (.part false))} {C : Contract}
     (compiled : (C.funs.all fun f => (unitOf parts).env.decls.any fun d => d.hasBody &&
       d.kind == .function && d.scope == some "C" && d.name == f.1) = true) :
     Meets (unitOf parts) C := by
-  refine fun pipeline => ⟨by
-    unfold Source.elaborate
-    rw [if_pos (show Source.elaborates (Source.resolveUnit _ _).env = true from elaborates)]
-    rfl, fun el h fixed => srcProgOf_ind h fixed "C" (motive := fun P => Origin P _ (compOf P C) ∧
+  refine fun pipeline => ⟨elaborate_isSome elaborates pipeline,
+    fun el h fixed => srcProgOf_ind h fixed "C" (motive := fun P => Origin P _ (compOf P C) ∧
       DeclaredNames (compOf P C) P ∧ (compOf P C).Accepted) ?_⟩
   have deploy := fun bytes => ctorProg_nil (c := compOf (prog pipeline fixed (unitOf parts)) C)
     (fun _ => rfl) ctor plain.2.2.2.1 bytes
@@ -258,7 +254,8 @@ theorem meets_of {parts vs fns : List (Syn (.part false))} {C : Contract}
   · obtain ⟨d, hd, spec⟩ := List.any_eq_true.mp (List.all_eq_true.mp compiled _ mem)
     simp only [Bool.and_eq_true, beq_iff_eq] at spec
     obtain ⟨⟨⟨body, kind⟩, scope⟩, name⟩ := spec
-    obtain ⟨rb, hb⟩ := Option.isSome_iff_exists.mp (body_of_elaborates elaborates hd body)
+    obtain ⟨rb, hb, _⟩ :=
+      Lowering.P9.accepted_body _ (elaborate_isSome elaborates pipeline) d hd body
     exact ⟨d, rb, hd, ⟨hb, kind, scope⟩, name⟩
   · cases (deploy bytes).symm.trans h; exact .nil
   · obtain ⟨s, hs, _⟩ := Option.bind_eq_some_iff.mp h
@@ -412,7 +409,9 @@ theorem dispatches_f (pipeline : Roadmap.Pipeline) (fixed : Roadmap.Fixed) (C : 
     rw [show E.exposed "C" = _ from exposed_pub, List.find?_cons_of_pos]
     rw [show (declF body).fnSig E = some ([], []) from rfl]
     simp only [Bool.and_eq_true, beq_iff_eq]
-    exact ⟨dispatch_body G "C" (body_of_elaborates h (.tail _ (.tail _ (.head _))) rfl),
+    obtain ⟨b, hb, _⟩ := Lowering.P9.accepted_body _ (elaborate_isSome h pipeline)
+      (declF body) (.tail _ (.tail _ (.head _))) rfl
+    exact ⟨dispatch_body G "C" (Option.isSome_of_eq_some hb),
       (List.take_of_length_le (Nat.le_of_eq len)).symm⟩
   have ne : input.isEmpty = false := by
     cases hi : input with | nil => rw [hi] at len; cases len | cons => rfl
