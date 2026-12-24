@@ -9,10 +9,10 @@ calls that enter a body (`bounds_conflict`, in the examples of `ElabTotal`).
 `ReachedDecreasesV2` is the same condition under that guard, hence weaker, and
 is still enough for the cut agreement and for stability.
 
-The guard is necessary for a dispatch, not sufficient. It leaves out the rest of
-what the arm tests (`targets = false`, a function type for a callee not in scope,
-an argument for `callValueName`), and it is one for all clauses: it does not
-separate the function-value branch from the one of a callee not in scope. -/
+The guard is necessary for a dispatch, not sufficient. It is one for all clauses
+and does not separate the function-value branch (`f = callValueName`) from the
+scalar one (`f` not in scope), and it leaves out the checks after which the arm
+throws instead: the callee's function type, `targets`, and a missing callee. -/
 namespace Solidity.ElabKnotLaws.CallArm
 open Semantics ElabV2 ElabAgree
 variable (C : Contract) [FreshNames]
@@ -24,15 +24,14 @@ def withDispatches {C : Contract} (rc rc' : ElabRec C) : ElabRec C :=
     fnMemoryDispatch := rc'.fnMemoryDispatch
     callValue := rc'.callValue }
 
-/-- The callee and flag for which `elabCallRetCore` may dispatch: without it no
-dispatch runs (`elabCallRetCore_no_dispatch`), with it the arm may still refuse. -/
+/-- The callee and flag for which `elabCallRetCore` may dispatch. -/
 def Dispatches (sc : ElabScope) (f : String) (ctor : Bool) : Prop :=
   ctor = false ∧ (f = callValueName ∨ sc.funs.all (·.1 != f) = true)
 
 instance (sc : ElabScope) (f : String) (ctor : Bool) : Decidable (Dispatches sc f ctor) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-/-- Outside `Dispatches`, the result of the arm does not depend on the three
+/-- Where the arm does not dispatch, its result does not depend on the three
 dispatch callbacks of the record. -/
 theorem elabCallRetCore_no_dispatch (rc rc' : ElabRec C) (sc : ElabScope) (f : String)
     (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
@@ -50,22 +49,29 @@ theorem elabCallRetCore_no_dispatch (rc rc' : ElabRec C) (sc : ElabScope) (f : S
   rw [h₁, h₂]
   rfl
 
-/-- So an agreement outside `Dispatches` may assume equal dispatch callbacks. -/
-theorem agree_of_no_dispatch {rc rc' : ElabRec C} {sc : ElabScope} {f : String}
-    {args : List RawExpr} {res : Option (Var × PrimTy)} {w : Nat}
-    {targets ctor resNew selfFrame : Bool} (hn : ¬ Dispatches sc f ctor)
-    (h : Agree sc (elabCallRetCore C (withDispatches rc rc')
-        f args res w targets ctor resNew selfFrame)
-      (elabCallRetCore C rc' f args res w targets ctor resNew selfFrame)) :
+/-- `elabCallRetCore_agree` without its dispatch premises, for a call that does
+not dispatch. The two body premises are those of that theorem. -/
+theorem elabCallRetCore_agree_no_dispatch (rc rc' : ElabRec C) (sc : ElabScope) (f : String)
+    (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor resNew selfFrame : Bool) (hn : ¬ Dispatches sc f ctor)
+    (hin : ∀ sc' body, sc'.top = false → sc'.recs = sc.recs →
+      (ctor = true ∨ ∃ i, sc.funs.findIdx? (·.1 == f) = some i ∧ sc'.funs = sc.funs.take i) →
+      Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body))
+    (hfr : isRecursiveC C f = true → sc.recs.find? (·.name == f) = none →
+      ∀ (rf : RecFrame) (sc' : ElabScope) body, rf.name = f → sc'.top = false →
+        sc'.recs = rf :: sc.recs → Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body)) :
     Agree sc (elabCallRetCore C rc f args res w targets ctor resNew selfFrame)
       (elabCallRetCore C rc' f args res w targets ctor resNew selfFrame) := fun st memo =>
   (elabCallRetCore_no_dispatch C rc rc' sc f args res w targets ctor resNew selfFrame hn
-    st memo).trans (h st memo)
+    st memo).trans
+    (elabCallRetCore_agree C (withDispatches rc rc') rc' sc f args res w targets ctor resNew selfFrame
+      (fun _ _ _ _ => agree_refl _ _) (fun _ _ _ => agree_refl _ _) (fun _ => agree_refl _ _)
+      hin hfr st memo)
 
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
-/-- `ReachedDecreases`, asked only of a parent call that satisfies `Dispatches`. -/
+/-- `ReachedDecreases`, asked only of a parent call that may dispatch. -/
 def ReachedDecreasesV2 (p : Call → ElabScope → α) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
     (w : Nat) (targets ctor resNew selfFrame : Bool) : Prop :=
@@ -94,9 +100,7 @@ theorem call_cut_agreeV2 (p : Call → ElabScope → α) (k : Knot Call (Call.Re
   by_cases hd : Dispatches sc f ctor
   · exact call_cut_agree C p k sc f args res w targets ctor resNew selfFrame (d hd)
   · apply elabCallRetWith_agree
-    apply agree_of_no_dispatch C hd
-    apply elabCallRetCore_agree
-    iterate 3 (intros; dsimp only [withDispatches]; apply agree_refl)
+    apply elabCallRetCore_agree_no_dispatch C _ _ sc f args res w targets ctor resNew selfFrame hd
     · intro sc' body ht hr hs
       exact callBody_cut_agree C p k sc sc' body f args res w targets ctor resNew selfFrame
         ht (.inl ⟨hr, hs⟩)
@@ -104,7 +108,7 @@ theorem call_cut_agreeV2 (p : Call → ElabScope → α) (k : Knot Call (Call.Re
       exact callBody_cut_agree C p k sc sc' body f args res w targets ctor resNew selfFrame
         ht (.inr ⟨hrec, hnone, rf, hn, hr⟩)
 
-/-- The guarded condition from the reserve of the parents that satisfy `Dispatches`. -/
+/-- The guarded condition from the reserve of the dispatching parents. -/
 theorem reachedDecreasesV2 {p : Call → ElabScope → Nat} {k : Knot Call (Call.Res C)}
     {sc : ElabScope} {f : String} {args : List RawExpr} {res : Option (Var × PrimTy)} {w : Nat}
     {targets ctor resNew selfFrame : Bool}

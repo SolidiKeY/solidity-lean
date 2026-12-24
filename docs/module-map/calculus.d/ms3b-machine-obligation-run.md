@@ -1,0 +1,2 @@
+| `MachineSpec/ObligationRun/Place.lean` | The block `SProg.chain` places in a context without snapshots, placed past `old` and `oldNet`: the two runs agree and the snapshots keep their values (`Past.chain_run`). |
+| `MachineSpec/ObligationRun/Pieces.lean` | What the pieces of `specObligation` are (`shape`) and which of them `MachineSpec.entry` reads (`entry_pieces`): the same parameters, facts, requires and call, the invariants only in the obligation. |

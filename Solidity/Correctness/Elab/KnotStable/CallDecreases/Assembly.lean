@@ -4,8 +4,8 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching
 /-! `RankDecreases` with the guarded Call condition, and what it assembles.
 
 **This module does not prove `Goals.elabKernelTotal`.** `elabKernelTotal_of_decreasesV2`
-keeps the hypotheses of `elabKernelTotal_of_decreases` open: the hoist, statement
-and (now guarded) Call decreases at one concrete rank, and the two
+keeps the open hypotheses of `elabKernelTotal_of_decreases`, all at one concrete
+rank: the hoist, statement and (now guarded) call decreases, and the two
 production-swap equalities. -/
 namespace Solidity.ElabKnotLaws
 open ElabV2 ElabAgree
@@ -13,8 +13,7 @@ open ElabV2 ElabAgree
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
-/-- `RankDecreases`, with the Call decreases asked only of the parents that
-satisfy `CallArm.Dispatches`. -/
+/-- `RankDecreases`, with the Call decreases asked only where the arm may dispatch. -/
 structure RankDecreasesV2 [FreshNames] (C : Contract) (p : Call → ElabScope → α) : Prop where
   /-- Hoist: as in `RankDecreases`. -/
   hoist : ∀ e sc st memo,
@@ -22,7 +21,7 @@ structure RankDecreasesV2 [FreshNames] (C : Contract) (p : Call → ElabScope �
       (ElabV3.weightedRank C p (.hoist e) sc) (knotWith (ElabV3.weightedRank C p) C) e sc st memo
   /-- Statement: as in `RankDecreases`. -/
   stmt : StmtArmConditional.StmtSelectedDecreases C p
-  /-- Call: the callback sites of a parent call that may dispatch lie below it. -/
+  /-- Call: the callback sites of a parent call that dispatches lie below it. -/
   call : ∀ f args res w targets ctor resNew selfFrame sc,
     CallArm.ReachedDecreasesV2 C p (knotWith (ElabV3.weightedRank C p) C) sc
       f args res w targets ctor resNew selfFrame
@@ -46,7 +45,7 @@ theorem RankDecreasesV2.stable [FreshNames] {C : Contract} {p : Call → ElabSco
         (d.call f args res w t c rn sf sc) st memo).symm)
 
 /-- The guarded decreases from the hoist and statement decreases and the
-reserve `CallBounds` of the parents that satisfy `CallArm.Dispatches`. -/
+reserve `CallBounds` of the dispatching parents. -/
 theorem RankDecreasesV2.of_bounds [FreshNames] {C : Contract} {p : Call → ElabScope → Nat}
     (hoist : ∀ e sc st memo,
       HoistConditional.HoistEntryBelow (ElabV3.weightedRank C p)

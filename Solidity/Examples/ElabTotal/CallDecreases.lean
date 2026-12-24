@@ -275,19 +275,18 @@ theorem reached_conflict {p : Call → ElabScope → Nat} {k : Knot Call (Call.R
 
 end Cycle
 
-/-! ## The guarded condition avoids the conflict of `bounds_conflict`
+/-! ## `bounds_conflict` does not carry over to the guarded condition
 
-With the reserve asked only of the parents that satisfy `Dispatches`, one
-potential has both that reserve and `CallEdge` at the functions in scope: `potV2`
-charges those parents as `pot` does, and every other call nothing, since entering
-a body lowers the scope component. `CallEdge` is about `g()` without arguments,
-and the decreases of `memory_conflict` are not studied here. `potV2` is a witness for the Call arm
-only, not a candidate for the full rank. -/
+With the reserve asked only of the parents that dispatch, one potential has both:
+`potV2` charges a dispatching call as `pot` does, and a call that enters a body
+nothing, since the scope component falls there. It is still a witness for the
+Call arm only: `CallEdge` is the call `g()` without arguments, and it is shown
+only for `g` in scope, not for a callee that may dispatch. -/
 
 section Guarded
 variable (C : Contract) [FreshNames]
 
-/-- `pot`, with a zero charge for a call outside `Dispatches`. -/
+/-- `pot`, with a zero charge for a call that does not dispatch. -/
 def potV2 : Call → ElabScope → Nat
   | .callRet f args res w targets ctor resNew selfFrame, sc =>
       if Dispatches sc f ctor then
@@ -305,7 +304,7 @@ private theorem potV2_le (i : Call) (sc : ElabScope) : potV2 C i sc ≤ pot C i 
     · exact Nat.zero_le _
   | _ => exact Nat.le_refl _
 
-/-- `potV2` grants the reserve to every parent that satisfies `Dispatches`. -/
+/-- `potV2` grants the reserve to every parent that dispatches. -/
 theorem potV2_bounds (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
     (targets ctor resNew selfFrame : Bool) (sc : ElabScope) (hd : Dispatches sc f ctor) :
     CallBounds C (potV2 C) sc f args res w resNew
@@ -343,10 +342,9 @@ local instance : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
 private def sample : Contract := { vars := [], funs := [("g", { params := [], body := [] })] }
 private def scope : ElabScope := { funs := sample.funs, top := false }
 
--- `potV2_edge` applies to a function in scope, and that call is outside `Dispatches`.
+-- `potV2_edge` applies to a function in scope, and that call does not dispatch.
 #guard scope.funs.any (·.1 == "g") && "g" != callValueName && !decide (Dispatches scope "g" false)
--- A name out of scope satisfies `Dispatches`, so the guarded condition is not empty
--- (here the arm would still refuse: `"h"` has no function type).
+-- A name out of scope satisfies the guard, so the guarded condition is not empty.
 #guard decide (Dispatches scope "h" false)
 
 private def start : ECtx × Nat := ([("g", .val .uint 256)], 0)
