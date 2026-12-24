@@ -10,7 +10,7 @@ About committed (`.ok`) runs of the calls of `Benchmark/TokenExtensions/CappedSu
 
 * `initial`, `constructorKeeps`: the invariant `Conserved` at deployment.
 * `update_mint`, `update_burn`, `update_transfer`, `update_self`, `update_zero`: the exact effect of
-  `_update` under `Conserved`, by case; `updateKeeps` joins them.
+  `_update` on balances and supply under `Conserved`, by case; `updateKeeps` joins them.
 * `update_no_wrap`: neither the unchecked credit nor the unchecked supply decrease wraps.
 * `mintKeeps`, `mint_belowCap`: `_mint` keeps `Conserved` and ends with the supply at most the cap.
 * `updateKeepsCap`: under `Conserved`, `_update` also keeps the supply at most the cap. Alone the cap bound
@@ -47,14 +47,6 @@ theorem revertIf {c : Val C Γ .bool} {a b : Ext Γ Γ}
 theorem isZero {x : Simple C Γ .uint} {h₁ h₃} {h₂ : BinOp.eqB.ret .uint = .bool} {b : Bool}
     (h : (Val.binop .eqB h₁ h₂ (.simple x) (.simple (.lit 0 h₃))).evalT σ = .ok b) :
     decide ((x.evalT σ).val = 0) = b := Except.ok.inj h
-/-- The value of `x < y`. -/
-theorem isLt {x y : Simple C Γ .uint} {h₁} {h₂ : BinOp.lt.ret .uint = .bool} {b : Bool}
-    (h : (Val.binop .lt h₁ h₂ (.simple x) (.simple y)).evalT σ = .ok b) :
-    decide ((x.evalT σ).val < (y.evalT σ).val) = b := Except.ok.inj h
-/-- The value of `x > y`. -/
-theorem isGt {x y : Simple C Γ .uint} {h₁} {h₂ : BinOp.gt.ret .uint = .bool} {b : Bool}
-    (h : (Val.binop .gt h₁ h₂ (.simple x) (.simple y)).evalT σ = .ok b) :
-    decide ((x.evalT σ).val > (y.evalT σ).val) = b := Except.ok.inj h
 end General
 
 /-! ## The contract -/
@@ -145,7 +137,7 @@ local macro "capBody " h:ident d:ident e:ident " => " t:tacticSeq : tactic => `(
     apply seq; refine localExact fun m hm => ?_; have hm := read_value (p := cap) rfl hm
     apply MappingSum.done; intro _
     apply seq; refine declValue fun n hn => ?_; have hn := read_value (p := supply) rfl hn
-    apply seq; refine revertIf fun hc => ?_; have hc := Int.not_lt.1 (of_decide_eq_false (isGt hc))
+    apply seq; refine revertIf fun hc => ?_; have hc := Int.not_lt.1 (of_decide_eq_false (Except.ok.inj hc))
     subst hπ; apply MappingSum.done; apply MappingSum.done
     have $h := Updated.mk ⟨_, $d, $e⟩ fun _ => BelowCap.of_reads hn hm hc
     ($t)
@@ -171,7 +163,7 @@ local macro "updateBody " h:ident " => " t:tacticSeq : tactic => `(tactic| (
     have d := Debit.mint (of_decide_eq_true (isZero c₁)) (checked hv) ht
     creditBody $h d => $t
   · apply seq; refine declValue fun b hb => ?_; have hb := read_value resolve hb
-    apply seq; refine revertIf fun hc => ?_; have hc := Int.not_lt.1 (of_decide_eq_false (isLt hc))
+    apply seq; refine revertIf fun hc => ?_; have hc := Int.not_lt.1 (of_decide_eq_false (Except.ok.inj hc))
     apply seq; refine assignSubW resolve fun v t hv ht => ?_; apply MappingSum.done
     have d := Debit.account (of_decide_eq_false (isZero c₁)) hb hc hv ht
     creditBody $h d => $t))
@@ -312,7 +304,7 @@ end Steps
 /-! ### `_update` -/
 section Update
 variable {σ : UpdateState} {o : _}
-/-- The operation `e` happened, exactly, and the sum still equals the supply. -/
+/-- The operation `e` happened to the balances and the supply, exactly, and the sum still equals the supply. -/
 abbrev Did (e : Effect) (s u : Store) : Prop := e.Holds balances supply s u ∧ Conserved u
 theorem Did.of {e : Effect} {s u : Store} (h : e.Holds balances supply s u) (hi : Conserved s) : Did e s u :=
   ⟨h, Effect.keeps h hi⟩
@@ -393,8 +385,10 @@ theorem not_conserved : ¬ Conserved store := fun h => by
   omega
 /-- **Without the invariant a transfer wraps**: `_update(1, 2, 1)` succeeds and takes the receiver's
 balance from `2^256 - 1` to 0. -/
-theorem transfer_wraps : ∃ o, Prog.run (call store (lit 1) (lit 2) (lit 1)) sumCall[ERC20Capped]{ _update } = .ok o ∧
-    bal o.st.storage (lit 2) = 0 := ran (Q := fun u => bal u (lit 2) = 0) (by decide +kernel)
+theorem transfer_wraps : ¬ Conserved store ∧ bal store (lit 2) = Semantics.uintBound - 1 ∧
+    ∃ o, Prog.run (call store (lit 1) (lit 2) (lit 1)) sumCall[ERC20Capped]{ _update } = .ok o ∧
+    bal o.st.storage (lit 2) = 0 :=
+  ⟨not_conserved, store_reads.1, ran (Q := fun u => bal u (lit 2) = 0) (by decide +kernel)⟩
 /-- `_update(1, 0, 1)` burns more than the supply and wraps it from 0 to `2^256 - 1`, above the cap. -/
 theorem burn_wraps : ∃ o, Prog.run (call store (lit 1) (lit 0) (lit 1)) sumCall[ERC20Capped]{ _update } = .ok o ∧
     sup o.st.storage = Semantics.uintBound - 1 ∧ ¬ BelowCap o.st.storage :=
