@@ -8,13 +8,12 @@ import Solidity.Tools.Counterexample
 The benchmark `Enum` (`Examples/Benchmark/SolkeyData/Enum.lean`) with its states as clause
 data. `set(_status)` stores a state the caller chooses, so it has a line to each state.
 
-An obligation reads an enum as a `uint`, both the parameter `_status` and the stored `status`:
-no premise bounds either by the number of members. So the generated obligations of `set`,
-`cancel` and `reset` are false (`set_refuted`, `cancel_refuted`, `reset_refuted`), and bounding
-`_status` alone does not repair `set` (`bounded_set_refuted`). They hold in `Stored`, which also
-has the invariant `status <= Status.Canceled`. The gap is in how enums are read, not in the
-machine: `solc` reverts when it decodes an argument above `4`, and `status` is written by
-these functions only.
+An obligation reads an enum as a `uint`, both the parameter `_status` and the stored `status`.
+The machine's invariant that `status` is a declared state bounds the stored one, so `cancel`
+and `reset` meet their obligations; without it they do not (`Unranged`). Nothing bounds
+`_status`, so the obligation of `set` is false (`set_refuted`), and holds once
+`requires _status <= Status.Canceled` is written (`Bounded`). That gap is in how enums are read,
+not in the machine: `solc` reverts when it decodes an argument above `4`.
 -/
 
 namespace Solidity.Examples.MachineSpec.Enum
@@ -74,8 +73,9 @@ example : status.callClause "set" = .binop .or (.binop .or (.binop .or (.binop .
 example : Enum.ctor.isNone ∧ Specified.ctor.map (·.spec.ensures) =
     some [.member .uint (.name "status") [.field (.name "Status") "Pending"]] := ⟨rfl, rfl⟩
 
-/-- Every external function keeps its written clause and gets one more; no invariant is added. -/
-example : Specified.inv = [] ∧ Specified.funs.map (fun p => (p.1, p.2.spec.ensures.length)) =
+/-- Every external function keeps its written clause and gets one more; the one invariant says that
+`status` is a declared state. -/
+example : Specified.inv = [declared (.name "status")] ∧ Specified.funs.map (fun p => (p.1, p.2.spec.ensures.length)) =
     [("get", 2), ("set", 2), ("cancel", 2), ("reset", 2)] := ⟨rfl, rfl⟩
 
 /-! ## The obligations of the contract itself -/
@@ -84,7 +84,9 @@ example : Specified.inv = [] ∧ Specified.funs.map (fun p => (p.1, p.2.spec.ens
 example : (lookupBy "set" Enum.funs).map (·.params) = some [("_status", .prim .uint)] := rfl
 
 theorem constructor_spec : ⊢ spec[Specified]{constructor} := by sol_prove
-theorem get_spec : ⊢ spec[Specified]{get} := by sol_prove
+theorem get_spec : ⊢ spec[Specified]{get} := by sol_auto
+theorem cancel_spec : ⊢ spec[Specified]{cancel} := by sol_auto
+theorem reset_spec : ⊢ spec[Specified]{reset} := by sol_auto
 
 /-- The storage whose `status` is the word `n`. -/
 private abbrev stored (n : Nat) : Storage Enum := .cons (.prim (uintOfNat n)) .nil
@@ -100,18 +102,21 @@ theorem set_refuted : ¬ (⊢ spec[Specified]{set}) := by
   refine refuted (C := Specified) [(.user "_status", .uint (uintOfNat 5))] (.ofStorage (stored 0)) ?_
   decide +kernel
 
-/-- **`status` is unbounded too.** From the word `5`, `cancel()` ends in `Canceled`, but it did
-not start in a declared state, as each line of the machine says. -/
-theorem cancel_refuted : ¬ (⊢ spec[Specified]{cancel}) := by
-  refine refuted (C := Specified) [] (.ofStorage (stored 5)) ?_
+/-- `Specified` without the invariant that `status` is a declared state. -/
+def Unranged : Contract := { Specified with inv := [] }
+
+/-- **The invariant is needed.** Without it, from the word `5`, `cancel()` ends in `Canceled`,
+but it did not start in a declared state, as each line of the machine says. -/
+theorem cancel_refuted : ¬ (⊢ spec[Unranged]{cancel}) := by
+  refine refuted (C := Unranged) [] (.ofStorage (stored 5)) ?_
   decide +kernel
 
 /-- `reset()` from the word `5`, likewise. -/
-theorem reset_refuted : ¬ (⊢ spec[Specified]{reset}) := by
-  refine refuted (C := Specified) [] (.ofStorage (stored 5)) ?_
+theorem reset_refuted : ¬ (⊢ spec[Unranged]{reset}) := by
+  refine refuted (C := Unranged) [] (.ofStorage (stored 5)) ?_
   decide +kernel
 
-/-! ## With the bounds written out -/
+/-! ## With the bound on the argument written out -/
 
 /-- `x <= Status.Canceled`: `x` is one of the five members. -/
 private abbrev bound (x : Name) : SpecExpr := .binop .le (.name x) spec!(Status.Canceled)
@@ -140,12 +145,19 @@ def BoundedSpecified : Contract := status.annotate Bounded
 
 theorem bounded_accepted : status.Accepted Bounded := Machine.translate_isOk_iff.1 ⟨_, rfl⟩
 
+/-- With the `requires`, `set` meets its obligation too. -/
+theorem bounded_set_spec : ⊢ spec[BoundedSpecified]{set} := by sol_auto
+
+/-- `BoundedSpecified` without the machine's invariant. -/
+def BoundedUnranged : Contract := { BoundedSpecified with inv := [] }
+
 /-- The `requires` alone is not enough: `set(0)` from the word `5` starts in no state. -/
-theorem bounded_set_refuted : ¬ (⊢ spec[BoundedSpecified]{set}) := by
-  refine refuted (C := BoundedSpecified) [(.user "_status", .uint (uintOfNat 0))] (.ofStorage (stored 5)) ?_
+theorem bounded_set_refuted : ¬ (⊢ spec[BoundedUnranged]{set}) := by
+  refine refuted (C := BoundedUnranged) [(.user "_status", .uint (uintOfNat 0))] (.ofStorage (stored 5)) ?_
   decide +kernel
 
-/-- `Bounded` with `invariant status <= Status.Canceled`. -/
+/-- `Bounded` with `invariant status <= Status.Canceled`, the machine's invariant said by hand:
+having both changes nothing. -/
 def Stored : Contract := { Bounded with inv := [bound "status"] }
 
 theorem stored_accepted : status.Accepted Stored := Machine.translate_isOk_iff.1 ⟨_, rfl⟩
@@ -154,7 +166,7 @@ theorem stored_accepted : status.Accepted Stored := Machine.translate_isOk_iff.1
 def StoredSpecified : Contract := status.annotate Stored
 
 theorem stored_constructor_spec : ⊢ spec[StoredSpecified]{constructor} := by sol_prove
-theorem stored_get_spec : ⊢ spec[StoredSpecified]{get} := by sol_prove
+theorem stored_get_spec : ⊢ spec[StoredSpecified]{get} := by sol_auto
 theorem stored_set_spec : ⊢ spec[StoredSpecified]{set} := by sol_auto
 theorem stored_cancel_spec : ⊢ spec[StoredSpecified]{cancel} := by sol_auto
 theorem stored_reset_spec : ⊢ spec[StoredSpecified]{reset} := by sol_auto
@@ -218,6 +230,10 @@ theorem set_lines_weaker :
 #guard_msgs in #print axioms constructor_spec
 /-- info: 'Solidity.Examples.MachineSpec.Enum.get_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms get_spec
+/-- info: 'Solidity.Examples.MachineSpec.Enum.cancel_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms cancel_spec
+/-- info: 'Solidity.Examples.MachineSpec.Enum.reset_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms reset_spec
 /-- info: 'Solidity.Examples.MachineSpec.Enum.set_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms set_refuted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.cancel_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -226,6 +242,8 @@ theorem set_lines_weaker :
 #guard_msgs in #print axioms reset_refuted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.bounded_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms bounded_accepted
+/-- info: 'Solidity.Examples.MachineSpec.Enum.bounded_set_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms bounded_set_spec
 /-- info: 'Solidity.Examples.MachineSpec.Enum.bounded_set_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms bounded_set_refuted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.stored_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
