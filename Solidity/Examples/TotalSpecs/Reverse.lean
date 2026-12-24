@@ -171,7 +171,8 @@ theorem mirror_eval {σ : State Reverse Γ} {n i : Idx Γ (.val .uint)} {m k : N
     let x ← TRes.ofOpt (PrimTy.ofInt? .uint ((TEnv.get n σ.env).val - ((1 : Nat) : Int)))
     TRes.ofOpt (PrimTy.ofInt? .uint (x.val - (TEnv.get i σ.env).val)) : TRes _) = _
   rw [hn, hi, uintOfNat_val hm, uintOfNat_val (by omega), sub_w hm (by omega)]
-  show TRes.ofOpt (PrimTy.ofInt? .uint ((w (m - 1)).val - (k : Int))) = _; rw [uintOfNat_val (by omega), sub_w (by omega) (by omega)]; rfl
+  show TRes.ofOpt (PrimTy.ofInt? .uint ((w (m - 1)).val - (k : Int))) = _
+  rw [uintOfNat_val (by omega), sub_w (by omega) (by omega)]; rfl
 
 /-! ## One turn -/
 /-- `i < n / 2` -/
@@ -278,7 +279,7 @@ theorem step_turn (σ : State Reverse []) (i : Nat) (hi : i < L.length / 2) :
   have : o.st.drop turn.ext = (after σ L S h (i + 1)).st := by
     rw [hs]; simp only [after, swap_part L i hi]
   rw [ho]; show Except.ok (Out.mk (o.st.drop turn.ext) _) = Except.ok (after σ L S h (i + 1))
-  congr 1; generalize after σ L S h (i + 1) = a at this; cases a; cases this; rfl
+  exact congrArg Except.ok (Out.eq_of_st this)
 theorem step_done (σ : State Reverse []) :
     TLoop.step (loopBody σ.H) (loopGuard σ.H) (after σ L S h (L.length / 2)) =
       .inr (.ok (after σ L S h (L.length / 2))) := by
@@ -295,24 +296,24 @@ theorem turns (σ : State Reverse []) : (i : Nat) → i ≤ L.length / 2 →
     rw [show i + 1 + m = i + (m + 1) by omega, turns σ i (by omega), TLoop.iterN,
       step_turn σ i (by omega)]
 
-/-- **The loop from turn `i`** ends, returning, at turn `n / 2`: by induction on `n / 2 - i`. -/
+/-- **The loop from turn `i`** ends, returning, at turn `n / 2`: by induction on `n / 2 - i`
+(`TLoop.iterN_of_steps`). -/
 theorem loop_from (σ : State Reverse []) (m : Nat) : ∀ i, i ≤ L.length / 2 → L.length / 2 - i = m →
     TLoop.run (loopBody σ.H) (loopGuard σ.H) (after σ L S h i) =
-      .ok (after σ L S h (L.length / 2)) := by
-  refine fun i h1 h2 => TLoop.run_of_iterN (n := m + 1) ?_
-  induction m generalizing i with
-  | zero => rw [TLoop.iterN, show i = L.length / 2 by omega, step_done]
-  | succ m ih => rw [TLoop.iterN, step_turn σ i (by omega)]; exact ih (i + 1) (by omega) (by omega)
+      .ok (after σ L S h (L.length / 2)) :=
+  fun i h1 h2 => TLoop.run_of_iterN
+    (TLoop.iterN_of_steps (after σ L S h) _ (step_turn σ) (step_done σ) m i (by omega))
 
 /-- **The relation to the entry storage** after `i` turns: the slots below `i` and from `n - i`
-(`n` the length) are the entry's mirrored, all others are the entry's. -/
+(`n` the length) are the entry's mirrored, all others are the entry's; the length is kept. -/
 theorem relation (σ : State Reverse []) (hs : σ.storage = store L S h) (i : Nat)
     (hi : i ≤ L.length / 2) :
     ∃ o, TLoop.iterN (loopBody σ.H) (loopGuard σ.H) i (after σ L S h 0) = .inl o ∧
-      ∀ k, k < 2 ^ 256 → o.st.storage.find (cell k) =
+      o.st.storage.len arr = σ.storage.len arr ∧ ∀ k, k < 2 ^ 256 → o.st.storage.find (cell k) =
         if k < i ∨ L.length - i ≤ k ∧ k < L.length then σ.storage.find (cell (L.length - 1 - k))
         else σ.storage.find (cell k) := by
-  refine ⟨_, turns σ i hi 0, fun k hk => ?_⟩
+  refine ⟨_, turns σ i hi 0, ?_, fun k hk => ?_⟩
+  · rw [hs]; exact congrArg some (Subtype.ext (congrArg Int.ofNat (part_length L i)))
   show (store (part L i) S _).find _ = _
   rw [hs, find_slot hk, find_slot hk, find_slot (by omega), List.getElem?_append, part_length,
     part_slot]
@@ -476,12 +477,14 @@ theorem two_calls {Γ : Ctx} (σ : State Reverse Γ) :
 element stays. -/
 theorem three (σ : State Reverse [])
     (hs : σ.storage = store [.prim (w 1), .prim (w 2), .prim (w 3)] [] (by decide)) :
-    ∃ o, Stmt.run σ call = .ok o ∧ o.st.storage.find (cell 0) = some (.prim (w 3)) ∧
+    ∃ o, Stmt.run σ call = .ok o ∧ o.st.storage.len arr = some (w 3) ∧
+      o.st.storage.find (cell 0) = some (.prim (w 3)) ∧
       o.st.storage.find (cell 1) = σ.storage.find (cell 1) ∧
       o.st.storage.find (cell 2) = some (.prim (w 1)) := by
   refine ⟨_, call_run σ hs, ?_⟩; rw [hs]
   have p (k : Nat) (hk : k < 3) : k < 2 ^ 256 := by omega
-  refine ⟨(find_slot (p 0 (by decide))).trans rfl, ?_, (find_slot (p 2 (by decide))).trans rfl⟩
+  refine ⟨by rw [w_eq (show 3 < 2 ^ 256 by omega)]; rfl, (find_slot (p 0 (by decide))).trans rfl, ?_,
+    (find_slot (p 2 (by decide))).trans rfl⟩
   show (store _ _ _).find _ = _; rw [find_slot (p 1 (by decide)), find_slot (p 1 (by decide))]; rfl
 
 -- Every statement rests on the standard axioms only.
