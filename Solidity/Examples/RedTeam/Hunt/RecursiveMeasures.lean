@@ -10,17 +10,19 @@ by `Decreases` (over runs) or `Measured` (in the calculus). The diamond without 
 
 ## Finding: `Decreases` reads a parameter where the body leaves it (`Sink`)
 
-**Claim.** `Calculus/FunContract.lean:41`: "post" reads the parameters at the arguments' values, "so
-the body may write its value return variables only (`writesRets`)".
+A gap between two readings of a specification, not a false theorem.
 
-**Culprit.** `RecGroup.Decreases` (`Calculus/TotalRecursion/Basic.lean`) has no `writesRets`
-condition, and `RecGroup.Returns` evaluates `ensures` in the frame the body leaves.
+**Expected.** The use rules read "post" at the arguments' values, "so the body may write its value
+return variables only (`writesRets`)" (`Calculus/FunContract.lean:41`); `Measured` asks for that.
 
-**Witness.** `sink(n)` ends with `n = sink(0); return n;` and returns 0. With `ensures r == n` it has
-the run obligation (`sink_decreases`), hence the total claim (`sink_claim`), while `z = sink(1);`
-leaves 0 in `z` (`sink_run`). `Measured` refuses it (`sink_not_measured`). The goal
-`recursiveDecreases` stays true, as it states `ensures` of that final frame, and the use rule
-`Measured.contract` does not take `Decreases`: no false `dl{ … }` formula is derived here.
+**Found.** `RecGroup.Decreases` has no such condition, and `RecGroup.Returns` evaluates `ensures` in
+the frame the body leaves. `TotalSpecs/Log2.lean` (`log2_writes_param`) records it for `TotalSpec`.
+
+**Witness.** `sink(n)` ends with `n = sink(0); return n;` and returns 0. `Decreases` accepts it with
+`ensures r == n` (`sink_decreases`, `sink_claim`), while `z = sink(1);` leaves 0 in `z`
+(`sink_run`); `Measured` refuses it (`sink_not_measured`). `recursiveDecreases` stays true, as it
+states `ensures` of that final frame, and `Measured.contract` does not take `Decreases`: no false
+`dl{ … }` formula is derived here.
 
 **Suggested fix.** Ask `writesRets` in `Decreases`, or read `ensures`' parameters at entry.
 
@@ -39,7 +41,7 @@ leaves 0 in `z` (`sink_run`). `Measured` refuses it (`sink_not_measured`). The g
 | 6. second call | `again(n)` after `again(n - 1)`, any measure | `again_refused` |
 | | `nest(nest(n - 1))`, by the first call's `ensures` | true: `nest_measured` |
 
-A true case returns, by `Measured.returns`.
+A true case returns where its measure weighs less than the depth (`Measured.returns`).
 -/
 
 namespace Solidity.HuntRecursiveMeasures
@@ -120,9 +122,10 @@ theorem add_negative_refused :
   exact ⟨(hd ·.defined), fun _ h => hd h.defined⟩
 
 /-- (2) The wrapping `y - 1` goes from 0 at `add(0, 1)` up to `2 ^ 256 - 1` at its call. -/
-theorem add_wrap_refused : ¬ (AddLess true).Decreases ∧ ∀ μ, ¬ (AddLess true).Measured μ :=
-  stuck (i := ()) (σ := addAt ⟨0, rfl⟩ ⟨1, rfl⟩) ⟨rfl, rfl⟩ rfl (Γ := [])
-    (.val .uint (.user "r") none) rfl
+theorem add_wrap_refused : (¬ (AddLess true).Decreases ∧ ∀ μ, ¬ (AddLess true).Measured μ) ∧
+    (AddLess true).rank () (addAt ⟨0, rfl⟩ ⟨0, rfl⟩) = (2 ^ 256 - 1, ()) :=
+  ⟨stuck (i := ()) (σ := addAt ⟨0, rfl⟩ ⟨1, rfl⟩) ⟨rfl, rfl⟩ rfl (Γ := [])
+    (.val .uint (.user "r") none) rfl, rfl⟩
 
 end
 
@@ -236,9 +239,9 @@ variable {k : Nat} (m : Measure k) (b : NatTuple k)
 
 /-! ## (3) A measure in storage -/
 
-/-- `climb`, measured by any `m`. -/
+/-- `climb`, `requires i <= limit`, measured by any `m`. -/
 def Climb : RecGroup Hunted Unit k :=
-  One (rec_frame% climbCall "climb" ["climb" ↦ ()]) Always Anything m b
+  One (rec_frame% climbCall "climb" ["climb" ↦ ()]) cdlIn![uint i]{ i <= limit } Anything m b
 
 /-- A frame of `climb(i)` where `limit` is `l`. -/
 def limited (l i : PrimTy.uint.Denote) : State Hunted [.val .uint] :=
@@ -250,13 +253,13 @@ def limited (l i : PrimTy.uint.Denote) : State Hunted [.val .uint] :=
 /-- Below `limit`, `climb` returns at no depth. -/
 theorem climb_refused : ¬ (Climb m b).Decreases ∧ ∀ μ, ¬ (Climb m b).Measured μ :=
   never m b (μ := .nonpayable) (q := cdlIn![uint i]{ i < limit }) (limited ⟨5, rfl⟩ ⟨0, rfl⟩)
-    trivial rfl (RecContract.unroll fun n t ih => by frame_by ih => calls_by ih)
+    rfl rfl (RecContract.unroll fun n t ih => by frame_by ih => calls_by ih)
 
 /-- `limit - i`. -/
 def gap : Measure 1 := .cons (.binop .sub rfl rfl (.read (.root "limit" rfl)) param) .nil
 
-/-- `climb(0)` at `limit == 5`: the measure is 5 where it is entered, 6 if read after the write, and
-5 at the call. The call is smaller than the changed reading, and equal to the one that counts. -/
+/-- `limit - i` at the frames of `climb(0)` where `limit` is 5, after it is raised to 6, and of
+`climb(1)` there: 5, 6, 5. The last is below the changed reading, and equal to the first. -/
 theorem climb_reads :
     LoopMetrics.eval (limited ⟨5, rfl⟩ ⟨0, rfl⟩) gap = .ok (5, ()) ∧
     LoopMetrics.eval (limited ⟨6, rfl⟩ ⟨0, rfl⟩) gap = .ok (6, ()) ∧
@@ -323,7 +326,7 @@ def Hop : RecGroup Hunted Bool 1 :=
 theorem hop_refused : ¬ Hop.Decreases ∧ ∀ μ, ¬ Hop.Measured μ :=
   stuck (i := false) (σ := at1 ⟨0, rfl⟩) trivial rfl (Γ := []) (.val .uint (.user "r") none) rfl
 
-/-- `skip(0)` returns 0, three frames deep. -/
+/-- `skip(0)` returns 0, unrolled to depth 3. -/
 theorem skip_runs : result (Prog.run ((CallRet.val (Γ := []) .uint (.user "r") none).enterT
     (at1 ⟨0, rfl⟩)).st (Hop.callBody 3 false ())) = some 0 := by decide +kernel
 
@@ -463,12 +466,12 @@ theorem sink_source : sinkCall = .cons (.declLocal .uint (.user "z") none) (.con
   rw [h]
   rfl
 
-/-- The accepted claim: `sink` returns with `r == n`. -/
+/-- The accepted claim: `sink` returns with `r == n`, `n` as the body leaves it. -/
 theorem sink_claim (σ : State Hunted [.val .uint]) (D : Nat)
     (hw : weight Sink.bound (Sink.rank () σ) < D) : Sink.Returns () (Sink.callBody D () ()) σ :=
   sink_decreases.returns () D σ trivial hw
 
-/-- `z = sink(1);` leaves 0 in `z`, not the argument 1. -/
+/-- `z = sink(1);`, unrolled to depth 2, leaves 0 in `z`, not the argument 1. -/
 theorem sink_run : result (Stmt.run (at1 ⟨7, rfl⟩) (.callRec "sink" 2
     (Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 1 rfl)))
     (.val .uint (.fresh "se" 2) (some .here)) (Sink.callBody 2 ()))) = some 0 := by decide +kernel
