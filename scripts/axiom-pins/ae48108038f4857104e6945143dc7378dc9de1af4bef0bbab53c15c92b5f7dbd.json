@@ -1,4 +1,19 @@
 {
+ "Solidity/Examples/ElabTotal/HoistOutputs.lean:Solidity.ElabKnotLaws.RankPotential.knotWith_hoist_lighter": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistOutputs.lean:Solidity.ElabKnotLaws.RankPotential.outputsWithin_knotWith": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistOutputs.lean:Solidity.ElabKnotLaws.RankPotential.outputsWithin_layer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/HoistOutputs.lean:Solidity.ElabKnotLaws.RankPotential.structural_weighs": [
   "Classical.choice",
   "Quot.sound",

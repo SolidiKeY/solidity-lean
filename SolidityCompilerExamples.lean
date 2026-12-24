@@ -32,6 +32,7 @@ import Solidity.Examples.ElabTotal.HoistConversionConditional
 import Solidity.Examples.ElabTotal.HoistFunctionValueConditional
 import Solidity.Examples.ElabTotal.HoistHashConditional
 import Solidity.Examples.ElabTotal.HoistIndexConditional
+import Solidity.Examples.ElabTotal.HoistOutputs
 import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
 import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
