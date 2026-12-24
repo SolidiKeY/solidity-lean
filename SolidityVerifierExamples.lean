@@ -538,7 +538,6 @@ import Solidity.Examples.Tactics.SourceLiteralsImport
 import Solidity.Examples.Tactics.SourceUnitsImport
 import Solidity.Examples.Tactics.SourceUnitsMetadata
 import Solidity.Examples.Tactics.Spec
-import Solidity.Examples.Tactics.SpecUnbounded
 import Solidity.Examples.Tactics.StaticStorageCompatibility
 import Solidity.Examples.Tactics.Step
 import Solidity.Examples.Tactics.StorageDangling
@@ -564,5 +563,6 @@ import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
+import Solidity.Examples.TotalSpecs.Average
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
