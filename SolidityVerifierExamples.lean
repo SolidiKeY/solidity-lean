@@ -251,8 +251,10 @@ import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
+import Solidity.Examples.MachineSpec.Enum
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
+import Solidity.Examples.MachineSpec.Stages
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
@@ -374,7 +376,13 @@ import Solidity.Examples.Stress.DoubleEndedQueue
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
+import Solidity.Examples.SumInvariants.ERC721Ownership
+import Solidity.Examples.SumInvariants.FeeOnTransfer
+import Solidity.Examples.SumInvariants.PaymentSplitter
+import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.Vault
+import Solidity.Examples.SumInvariants.Voting
+import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
