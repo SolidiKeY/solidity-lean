@@ -7,7 +7,7 @@ import Solidity.Examples.Benchmark.TokenExtensions.AllowanceDelta
 For the port `Examples/Benchmark/TokenExtensions/AllowanceDelta.lean`: where
 `requires` holds the call returns with `ensures` and the frame, otherwise it
 reverts (`approve_total`, `increase_total`, `decrease_total`).  The bodies
-assign and call, so `TotalSpec.ofValid'` (`Prog.revOnly`) does not apply: each
+assign or call, so `TotalSpec.ofValid'` (`Prog.revOnly`) does not apply: each
 specification is put together by `total_of_parts` from smaller obligations.
 The other two do not use `approve_total`: with `_approve` unfolded, one
 `sol_decide` gives each its values and frames.
@@ -87,13 +87,8 @@ theorem contract_and (h : FunContract ret body req ens m) (h' : FunContract ret 
 
 /-- A weaker postcondition. -/
 theorem contract_mono (h : FunContract ret body req ens m)
-    (hi : ∀ τ, holds τ ens → holds τ ens') : FunContract ret body req ens' m := by
-  intro σ hq
-  have h := h σ hq
-  revert h
-  cases Prog.run (ret.enterT σ).st body with
-  | ok o => exact fun h => ⟨hi _ h.1, h.2⟩
-  | error e => exact id
+    (hi : ∀ τ, holds τ ens → holds τ ens') : FunContract ret body req ens' m :=
+  fun σ hq => Modality.afterRunTR_imp (h σ hq) fun _ => hi _
 
 /-- A stronger precondition (`req'` gives `req`). -/
 theorem contract_weaken (h : FunContract ret body req ens m)
@@ -196,7 +191,7 @@ theorem add_le (hM : M.val = 115792089237316195423570985008687907853269984665640
   rw [CloseS.uintOf_val (show 0 ≤ _ ∧ _ < (115792089237316195423570985008687907853269984665640564039457584007913129639936 : Int) by omega)]
   exact decide_eq_true (by omega)
 
-/-- A checked sum `x == a + d` that returned gives `a <= MAX - d`. -/
+/-- A checked sum `x == a + d` gives `a <= MAX - d`; `x >= z` says that `x` is defined. -/
 theorem le_of_add (hM : M.val = 115792089237316195423570985008687907853269984665640564039457584007913129639935)
     (hx : IsTrue σ (.app2 (.binop .ge rfl) x (.app0 (.lit z))))
     (h : holds σ (.eq x (.app2 (.binop .add rfl) a₁ d))) :
@@ -218,6 +213,24 @@ end Parts
 def apprCall : Fml AllowanceDelta [] := dl!{ [ _approve(o, s, a); ] true }
 def incCall : Fml AllowanceDelta [] := dl!{ [ bool ok = increaseAllowance(s, d); ] true }
 def decCall : Fml AllowanceDelta [] := dl!{ [ bool ok = decreaseAllowance(s, d); ] true }
+
+/-- The allowances of every owner but the caller are kept. -/
+abbrev otherOwners := cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j;
+  (k != msg.sender → find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) }
+
+/-- The allowances of every spender but `spender` are kept. -/
+abbrev otherSpenders := cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j;
+  (j != se1 → find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) }
+
+/-- The frame of both functions: every allowance but the caller's for `spender` is kept. -/
+abbrev otherAllowances := cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j;
+  ((k != msg.sender ∨ j != se1) →
+    find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) }
+
+/-- `ensures` of `increaseAllowance`: it returns `true`, both addresses are nonzero and the
+allowance has grown by exactly `addedValue`. -/
+abbrev increased := cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ se3 == true ∧ msg.sender != 0 ∧ se1 != 0 ∧
+  find(storage, _allowances[msg.sender][se1]) = find(old, _allowances[msg.sender][se1]) + se2 }
 
 /-- Wherever `_approve` returns: the slot holds `amount`, no other slot changed. -/
 theorem approve_box : FunContract (call_part% 1 apprCall) (call_part% 2 apprCall) .tt
@@ -245,16 +258,12 @@ theorem approve_total :
     refine FunContract.ofValid' (args := call_part% 0 apprCall) ?_
     sol_symex; sol_decide
 
-/-- Wherever `increaseAllowance` returns: the allowance has grown by `addedValue`, no other changed. -/
+/-- Wherever `increaseAllowance` returns: the allowance has grown by `addedValue`, no other
+changed (`… >= 0` records that the slot, so the sum, is defined). -/
 theorem increase_box : FunContract (call_part% 1 incCall) (call_part% 2 incCall) .tt
-    (.and (.and cdlIn![uint se1, uint se2, old, oldNet, bool se3]{
-        se3 == true ∧ msg.sender != 0 ∧ se1 != 0 ∧
-          find(storage, _allowances[msg.sender][se1]) = find(old, _allowances[msg.sender][se1]) + se2 }
+    (.and (.and increased
       cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ find(storage, _allowances[msg.sender][se1]) >= 0 })
-    (.and cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j; (k != msg.sender →
-        find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) }
-      cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j; (j != se1 →
-        find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) })) .box := by
+    (.and otherOwners otherSpenders)) .box := by
   refine FunContract.ofValid' (args := call_part% 0 incCall) ?_
   sol_symex; sol_decide
 
@@ -266,11 +275,8 @@ theorem increase_total :
     TotalSpec (call_part% 1 incCall) (call_part% 2 incCall)
       cdlIn![uint se1, uint se2]{ msg.sender != 0 ∧ se1 != 0 ∧
         _allowances[msg.sender][se1] <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - se2 }
-      cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ se3 == true ∧ msg.sender != 0 ∧ se1 != 0 ∧
-        find(storage, _allowances[msg.sender][se1]) = find(old, _allowances[msg.sender][se1]) + se2 }
-      cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j;
-        ((k != msg.sender ∨ j != se1) →
-          find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) } := by
+      increased
+      otherAllowances := by
   refine total_of_parts (by rev_runs) ?_
     (contract_mono increase_box fun _ h => ⟨h.1.1, frame_split h.2.1 h.2.2⟩)
     (contract_notAnd ?_ (contract_notAnd ?_ ?_))
@@ -299,10 +305,7 @@ theorem decrease_box : FunContract (call_part% 1 decCall) (call_part% 2 decCall)
         se3 == true ∧ msg.sender != 0 ∧ se1 != 0 ∧
           find(storage, _allowances[msg.sender][se1]) = find(old, _allowances[msg.sender][se1]) -% se2 }
       cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ find(old, _allowances[msg.sender][se1]) >= se2 })
-    (.and cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j; (k != msg.sender →
-        find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) }
-      cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j; (j != se1 →
-        find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) })) .box := by
+    (.and otherOwners otherSpenders)) .box := by
   refine FunContract.ofValid' (args := call_part% 0 decCall) ?_
   sol_symex; sol_decide
 
@@ -325,9 +328,7 @@ theorem decrease_total :
         _allowances[msg.sender][se1] >= se2 }
       cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ se3 == true ∧ msg.sender != 0 ∧ se1 != 0 ∧
         find(storage, _allowances[msg.sender][se1]) = find(old, _allowances[msg.sender][se1]) - se2 }
-      cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j;
-        ((k != msg.sender ∨ j != se1) →
-          find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) } := by
+      otherAllowances := by
   refine total_of_parts (by rev_runs) decrease_returns
     (contract_mono decrease_box fun _ ⟨⟨⟨hr, ho, hs, hv⟩, hle⟩, hk, hj⟩ =>
       ⟨⟨hr, ho, hs, hv.trans (sub_exact hle)⟩, frame_split hk hj⟩)
@@ -338,7 +339,7 @@ theorem decrease_total :
 
 /-! ## Callers -/
 
-/-- The port's obligation of `increaseAllowance`, by `increase_total` at the box: no
+/-- The port's obligation of `increaseAllowance` holds (`⊨ᶠ`), by `increase_total` at the box: no
 `requires` owed. -/
 theorem increaseAllowance_box : ⊨ᶠ increaseAllowance_obligation := by
   unfold increaseAllowance_obligation
@@ -346,7 +347,7 @@ theorem increaseAllowance_box : ⊨ᶠ increaseAllowance_obligation := by
   total_contract .nonpayable (total_at_call increase_total)
   all_goals (sol_symex; sol_close)
 
-/-- The port's obligation of `decreaseAllowance`, by `decrease_total` at the box. -/
+/-- The port's obligation of `decreaseAllowance` holds (`⊨ᶠ`), by `decrease_total` at the box. -/
 theorem decreaseAllowance_box : ⊨ᶠ decreaseAllowance_obligation := by
   unfold decreaseAllowance_obligation
   sol_step
@@ -385,11 +386,8 @@ call reverts. -/
 theorem not_total_without_bound :
     ¬ TotalSpec (call_part% 1 incCall) (call_part% 2 incCall)
       cdlIn![uint se1, uint se2]{ msg.sender != 0 ∧ se1 != 0 }
-      cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ se3 == true ∧ msg.sender != 0 ∧ se1 != 0 ∧
-        find(storage, _allowances[msg.sender][se1]) = find(old, _allowances[msg.sender][se1]) + se2 }
-      cdlIn![uint se1, uint se2, old, oldNet, bool se3]{ ∀ uint k; ∀ uint j;
-        ((k != msg.sender ∨ j != se1) →
-          find(storage, _allowances[k][j]) = find(old, _allowances[k][j])) } := by
+      increased
+      otherAllowances := by
   obtain ⟨τ, h⟩ := Benchmarks.AlwaysReverts.exists_of_diamond rfl start (overflow_reached start rfl)
   have h := h ⟨1, rfl⟩ ⟨1, rfl⟩ rfl rfl
   exact TotalSpec.not_of_reverts _ ⟨h.1, h.2.1⟩ (increase_total.revert _ fun hq => h.2.2 hq.2.2)
