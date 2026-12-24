@@ -6,6 +6,7 @@ import Solidity.Calculus.Recursion
 import Solidity.Evm.Layout
 import Solidity.Storage.HashedLayoutEvm
 import Solidity.Storage.HashedKeccak
+import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 
 /-!
 # The storage layout against solc 0.8.38: what broke
@@ -36,6 +37,23 @@ documents constants and immutables as roots and `Solidity/Evm/Transient.lean` th
 numbering, but `Solidity/Evm/Layout.lean` says its layout is "what solc does".
 *Culprit.* `Evm.rootSlot`: `offsetIn C.vars r` over all variables.
 *Suggested fix.* Number the persistent variables alone, or state the exception in `Evm/Layout.lean`.
+
+**3. `packedLayout` depends on a struct's name (`struct_name_changes_layout`) and loses an enum
+member's width (`enum_member_is_a_word`).** The docstring claims "solc's rules" and excepts
+enums only as the AST importer reads them; these contracts are written in `contract!`. The
+documented comparison with solc (`checkLayoutV2`) refuses a layout that differs, and no runner path
+calls it yet.
+*Culprit.* `expandStructs` (`Solidity/Syntax/Contract.lean`) takes the struct table's own `D` after
+dropping the `#address` rows from the comparison; `spellTy` there spells an enum member `uint`.
+*Suggested fix.* Compare the `#address` rows too, and spell the enum with its marker.
+
+**4. `contractRoots` misplaces a `string`-keyed mapping's entries (`string_key_accepted`).** The
+module lists `bytesN` keys as left out and calls `Root.place` "solc's place", but a `string` or
+`bytes` key passes as a number. `fragmentReadCorrespondence` stays true; its premise `R1` fails for
+the real world of such a contract. `docs/semantic-gaps.md` puts solc's slot out of scope.
+*Culprit.* `scalarOf` (`Solidity/Tools/DifferentialObservationV2/ReadCorrespondence.lean`) ignores
+the `#hash` row.
+*Suggested fix.* Return `none` for a path with a `#hash` row, as for `#bytes`.
 -/
 
 namespace Solidity.Examples.RedTeam.Hunt.StorageLayout
@@ -77,7 +95,7 @@ theorem stride_wrap_word (H : Pre → Nat) :
   have h := Loc.word_data_alias (2 ^ 256) H (.root 0) (by decide)
   exact ⟨fun e => h.1 (congrArg ofSlot e), h.2⟩
 
-/-- `mapping(uint => uint) m; uint[2**256 - 2] big;`: solc accepts it with warnings 7325 and 3495. -/
+/-- `mapping(uint => uint) m; uint[2**256 - 2] big;`: solc warns 7325 and 3495. -/
 def Cover : Contract := contract!{
   mapping(uint => uint) m;
   uint[115792089237316195423570985008687907853269984665640564039457584007913129639934] big;
@@ -119,10 +137,51 @@ deviation is documented in `Solidity/Evm/Transient.lean`. -/
 theorem transient_shifts :
     rootSlot (contract!{ uint transient t; uint x; }) "x" = .root 1 := by decide
 
+/-! ## 3. `packedLayout` on struct members -/
+
+section
+open Solidity.Tools.DifferentialObservationV2 Layout ReadCorrespondence
+
+/-- Label, slot, byte offset and size of each variable. -/
+def places (C : Contract) : Option (List (String × Nat × Nat × Nat)) :=
+  (packedLayout C).map (·.map fun e => (e.label, e.slot, e.offset, e.bytes))
+
+/-- The same struct under two names has two layouts. solc gives both the second one: `d` takes 32
+bytes (`p` at byte 0, `q` at byte 20) and `x` is at slot `1`. -/
+theorem struct_name_changes_layout :
+    places (contract!{ struct D { address p; bool q; } D d; uint x; }) =
+      some [("d", 0, 0, 64), ("x", 2, 0, 32)] ∧
+    places (contract!{ struct Other { address p; bool q; } Other d; uint x; }) =
+      some [("d", 0, 0, 32), ("x", 1, 0, 32)] := by
+  decide
+
+/-- solc packs `e` (one byte) and `b` into slot `0`, so `t` takes 32 bytes and `y` is at `1`. -/
+theorem enum_member_is_a_word :
+    places (contract!{ enum E { A, B } struct T { E e; uint8 b; } T t; uint y; }) =
+      some [("t", 0, 0, 64), ("y", 2, 0, 32)] := by
+  decide
+
+/-! ## 4. A `string` key is placed as a number -/
+
+/-- `mapping(string => uint) m;` -/
+def Str : Contract := contract!{ mapping(string => uint) m; }
+
+/-- The root is accepted, and the entry of a key is placed by the 64-byte preimage
+`keyWord k ++ slot`, where the model's `k` is the hash of the string. solc hashes the string's own
+bytes followed by the slot: on the EVM, after `m["abc"] = 9`, `sload` reads `9` at
+`keccak256("abc" ++ uint(0))` and `0` at `keccak256(keccak256("abc") ++ uint(0))`. -/
+theorem string_key_accepted (m : SVal (.ref (.mapping .uint (.prim .uint)))) :
+    contractRoots Str (.cons m .nil) = [.mapping (.uint 32) m 0] ∧
+    ∀ (hash : List Nat → Nat) (k : PrimTy.uint.Denote),
+      (Root.mapping (.uint 32) m 0).place hash k = (hash (keyWord k ++ be 32 0), 0) :=
+  ⟨by cases m; rfl, fun _ _ => rfl⟩
+end
+
 open Lean Elab Command in
 run_elab do
   for target in [``stride_wrap, ``stride_wrap_valid, ``stride_wrap_word, ``root_covers_entry,
-      ``constant_shifts, ``immutable_shifts, ``transient_shifts] do
+      ``constant_shifts, ``immutable_shifts, ``transient_shifts, ``struct_name_changes_layout,
+      ``enum_member_is_a_word, ``string_key_accepted] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do
