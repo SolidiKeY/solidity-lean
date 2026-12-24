@@ -455,6 +455,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
+| `Examples/Stress/ERC1967Proxy.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
+| `Examples/Stress/ERC1967Proxy/UpgradeToAndCall.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
+| `Examples/Stress/ERC1967Proxy/ContractWide.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
+| `Examples/Stress/ERC1967Proxy/Limits.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |

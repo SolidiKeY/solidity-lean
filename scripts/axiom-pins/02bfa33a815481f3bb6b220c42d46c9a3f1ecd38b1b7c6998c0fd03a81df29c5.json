@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/ERC1967Proxy/Limits.lean:Solidity.Examples.Stress.ERC1967Proxy.Limits.checkProxiable_may_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

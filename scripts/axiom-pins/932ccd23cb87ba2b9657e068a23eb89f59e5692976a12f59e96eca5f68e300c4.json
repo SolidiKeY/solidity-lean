@@ -1,0 +1,16 @@
+{
+ "Solidity/Examples/Stress/ERC1967Proxy/ContractWide.lean:Solidity.Examples.Stress.ERC1967Proxy.ContractWide.admin_upgrades": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/ERC1967Proxy/ContractWide.lean:Solidity.Examples.Stress.ERC1967Proxy.ContractWide.layout_avoids_slots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/ERC1967Proxy/ContractWide.lean:Solidity.Examples.Stress.ERC1967Proxy.ContractWide.only_admin_changes_implementation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
