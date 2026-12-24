@@ -411,6 +411,7 @@ import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2.Unreserved
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
+import Solidity.Examples.ElabTotal.RankPotential
 import Solidity.Examples.ElabTotal.ShortCircuitPotential
 import Solidity.Examples.ElabTotal.SignedCompoundBudgets
 import Solidity.Examples.ElabTotal.SliceOpenTotal
@@ -1301,6 +1302,7 @@ import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalRecursion.BinarySearch
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
