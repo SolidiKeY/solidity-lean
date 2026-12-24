@@ -39,8 +39,7 @@ theorem May.op {o : Op2 C (.val .uint) (.val .uint) (.val .uint)} (f : Int → I
     (hf : (Tm.app2 o a b).denote τ = (a.denote τ).bind fun x => (b.denote τ).bind fun y => PrimTy.uint.ofInt? (f x.val y.val)) :
     May τ (.app2 o a b) (f m n) := by
   intro v hv; obtain ⟨x, hx, hv⟩ := Option.bind_eq_some_iff.mp (hf.symm.trans hv)
-  obtain ⟨y, hy, hv⟩ := Option.bind_eq_some_iff.mp hv
-  rw [← ha x hx, ← hb y hy]; exact SumInvariants.Accounting.checked hv
+  obtain ⟨y, hy, hv⟩ := Option.bind_eq_some_iff.mp hv; rw [← ha x hx, ← hb y hy]; exact SumInvariants.Accounting.checked hv
 theorem Is.quot {h : BinOp.div.accepts .uint = true} (ht : Is τ t k) (ha : May τ a m) (hb : May τ b n)
     (e : holds τ (.eq t (.app2 (.binop .div h) a b))) : k = m / n := by
   obtain ⟨v, hv, rfl⟩ := ht; rw [holds_eq, hv] at e; obtain ⟨x, hx, hv⟩ := Option.bind_eq_some_iff.mp e.symm
@@ -60,8 +59,7 @@ theorem unwrap {e : Tm C Γ (.val .bool)} {m' n' : Int} (ha' : Is τ a' m') (ha 
     holds τ (.and (.eq a' (.app2 (.binop .add rfl) a v)) (.eq t' (.app2 (.binop .add rfl) t v))) := by
   have h1 : m' = (m + k) % Semantics.uintBound := ha'.eq (.op (fun x y => (x + y) % Semantics.uintBound) ha.may hv.may rfl) h.1
   have h2 : n' = n + k := ht'.eq (.op (· + ·) ht.may hv.may rfl) h.2; have h3 := (ha.le_iff ht he).mp hle
-  have := ha.bounds; have := hv.bounds; have := ht'.bounds
-  exact ⟨ha'.add_eq ha hv (h1.trans (Int.emod_eq_of_lt (by omega) (by omega))), h.2⟩
+  have := ha.bounds; have := hv.bounds; have := ht'.bounds; exact ⟨ha'.add_eq ha hv (h1.trans (Int.emod_eq_of_lt (by omega) (by omega))), h.2⟩
 end Terms
 /-! The words of the storage the property is about. -/
 abbrev tY (s : Storage M) : Int := readWord s (.ofRoot "totalYes" rfl)
@@ -126,8 +124,8 @@ theorem box_run {Γ Γ' Δ : Ctx} {P : Prog M Γ Γ'} {th : Thin Γ' Δ} {P' : P
   | ok b => rw [hp] at hr'; obtain ⟨d, hd, rfl⟩ := hr'; exact ⟨d, hd, box_ok h hp⟩
 theorem root_total (s : Storage M) (n : Name) (h : M.rootType n = some (.prim .uint)) : (s.find (.ofRoot n h)).isSome := by
   change ((s.get h).find .nil).isSome; cases s.get h; rfl
-theorem tx_run {Γ Δ : Ctx} {P : Prog M Γ Δ} {σ : State M Γ} {o} (hw : P.within .nonpayable = true) (h : P.run σ = .ok o) :
-    o.st.tx = σ.tx := (Prog.run_frame P hw 0 h).1.tx
+theorem tx_run {Γ Δ : Ctx} {P : Prog M Γ Δ} {σ : State M Γ} {o} (hw : P.within .nonpayable = true) (h : P.run σ = .ok o) : o.st.tx = σ.tx :=
+  (Prog.run_frame P hw 0 h).1.tx
 theorem or_cases {Γ : Ctx} {τ : State M Γ} {a b : Fml M Γ} (h : holds τ (.not (.and (.not a) (.not b)))) : holds τ a ∨ holds τ b :=
   Classical.byContradiction fun e => h (not_or.mp e)
 theorem word_eq {Γ : Ctx} {τ : State M Γ} {a b : Tm M Γ (.val .uint)} {x y : Word} (ha : a.denote τ = some x)

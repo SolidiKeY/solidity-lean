@@ -48,8 +48,8 @@ example : ⊨ᶠ dl!{ ∀ uint r; ∀ uint b; (r = 0 / b → r = 0) } := by
   fail_if_success exact Proves.fmlValid (by sol_auto)
   exact fun σ r b h => Is.to_eq ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ ((Is.quot (k := r.val) ⟨_, rfl, rfl⟩
     (Is.may ⟨_, rfl, rfl⟩) (Is.may ⟨_, rfl, rfl⟩) h).trans (Int.zero_ediv _))
-/-- In a short function the closer finds the ether sent. The same clause of `redeem` and `refund` stays
-open after more than a minute of `sol_auto`; that is measured, not pinned here. -/
+/-- In a short function `sol_auto` finds the ether sent. With two `delete`s, a total and one more guard,
+as in `redeem` and `refund`, it runs out of heartbeats (measured; `Specs` pins `sol_prove` on `refund`). -/
 example : ⊢ dl!{ { oldNet := net } [ uint r; r = payOut(); ]
     (¬msg.sender = this → net(msg.sender) = net(oldNet, msg.sender) - r) } := by sol_auto
 end Solidity.Examples.Stress.PredictionMarket.Blockers

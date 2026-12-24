@@ -59,8 +59,7 @@ theorem Inv.same (i : Inv a b s) (h : oc t = oc s ∧ Same s t) : Inv a b t := b
 theorem Inv.buy (i : Inv a b s) (h : Bought s t k v) : Inv (a + v) b t := by
   obtain ⟨h0, h1, h2, ho, h⟩ := h; obtain ⟨hy, hn⟩ := ho.sums; obtain ⟨p, q, r, u, w⟩ := i; constructor <;> omega
 theorem Inv.voidExpired (i : Inv a b s) (h : oc s = 0 ∧ oc t = 3 ∧ Same s t) : Inv a b t := by
-  obtain ⟨h0, h1, h⟩ := h; obtain ⟨hy, hn⟩ := h.sums; obtain ⟨h2, h3, h4, -, -⟩ := h; obtain ⟨p, q, r, u, w⟩ := i
-  constructor <;> omega
+  obtain ⟨h0, h1, h⟩ := h; obtain ⟨hy, hn⟩ := h.sums; obtain ⟨h2, h3, h4, -, -⟩ := h; obtain ⟨p, q, r, u, w⟩ := i; constructor <;> omega
 theorem Inv.resolve (i : Inv a b s) (h : Decided s t) : Inv a b t := by
   obtain ⟨h0, h1, h⟩ := h; obtain ⟨hy, hn⟩ := h.sums; obtain ⟨h2, h3, h4, -, -⟩ := h; obtain ⟨p, q, r, u, w⟩ := i
   obtain ⟨b1, b2, -⟩ := nonneg t (PrimTy.dflt .uint); obtain rfl : b = 0 := by omega
