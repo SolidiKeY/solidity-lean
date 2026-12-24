@@ -1055,6 +1055,7 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.UpgradeableBeacon
 import Solidity.Examples.Stress.UpgradeableBeacon.Model
+import Solidity.Examples.Stress.UpgradeableBeacon.World
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

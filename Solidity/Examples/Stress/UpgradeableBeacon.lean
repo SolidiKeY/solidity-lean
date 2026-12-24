@@ -1,4 +1,4 @@
-import Solidity.Examples.Stress.UpgradeableBeacon.Model
+import Solidity.Examples.Stress.UpgradeableBeacon.World
 import Solidity.Calculus.SurfaceRevert
 
 /-!
@@ -10,7 +10,7 @@ clauses included, and the import reports a row per function with the reason it r
 
 Here: the original's import, pinned row by row; the specifications of the eight functions it admits, on the
 original; and minimal reproductions of what is refused, cannot be stated or is not closed.
-`Model.lean` has the refused functions on a changed contract.
+`Model.lean` has the refused functions on a changed contract, `World.lean` the contract-wide property.
 -/
 
 solc_import "UpgradeableBeacon/UpgradeableBeacon.ast.json" hash 0xe1303279876c1b96
@@ -136,7 +136,7 @@ end Refused
 section Open
 local instance : InContract := ⟨ProxyModel⟩
 /-- Two calls of one beacon in a transaction give one answer.  `sol_prove` binds a fresh word per call
-(`tryCallNoCallbackBox`) and leaves `x = y`, as `sol_auto` does. -/
+(`tryCallNoCallbackBox`) and leaves `x = y`, as `sol_auto` does; `same_implementation` proves the fact from the run. -/
 example : True := by
   fail_if_success
     have : ⊢ dl!{ [ address x = proxyImplementation(); address y = proxyImplementation(); ] x == y } := by sol_prove

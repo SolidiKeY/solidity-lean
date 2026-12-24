@@ -36,7 +36,7 @@ theorem upgradeTo_zero : ⊢ dl!{ [ upgradeTo(0); ] false } := by sol_prove
 /-- The owner's to another address succeeds. -/
 theorem upgradeTo_succeeds : ⊢ dl!{ msg.sender == _owner ∧ a != 0 → ⟨ upgradeTo(a); ⟩ _implementation == a } := by
   sol_auto
-/-- What `upgradeTo` stores. -/
+/-- What `upgradeTo` stores, for `World.lean`. -/
 theorem upgradeTo_sets : ⊢ dl!{ [ upgradeTo(a); ] _implementation == a } := by sol_prove
 end Beacon
 
@@ -44,7 +44,7 @@ section Proxy
 local instance : InContract := ⟨ProxyModel⟩
 /-- The proxy's `constructor` attaches it to its argument. -/
 theorem spec_proxyConstructor : ⊢ spec!{ constructor } := by sol_prove
-/-- `proxyImplementation` changes nothing. -/
+/-- `proxyImplementation` changes nothing; what it returns is `World.lean`'s `resolves`. -/
 theorem spec_proxyImplementation : ⊢ spec!{ proxyImplementation } := by sol_prove
 end Proxy
 
