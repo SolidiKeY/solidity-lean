@@ -15,6 +15,7 @@ noncomputable def weight : Call → ElabScope → Nat
     sizeOf (RawStmt.tryCall e g args rets ok err code pnc other)
   | _, _ => 0
 
+/-- No statement weighs more than its size. -/
 theorem weight_le (t : RawStmt) (sc : ElabScope) : weight (.stmt t) sc ≤ sizeOf t := by
   unfold weight; split <;> simp_all
 
@@ -34,8 +35,7 @@ variable (C : Contract) [FreshNames] (e : RawExpr) (g : String) (args : List Raw
   (rets : List (RawTy × String)) (ok err : List RawStmt) (code : Option String)
   (pnc other : List RawStmt) (sc : ElabScope)
 
-/-- **Every inequality of `TryBounds` holds together**, at every entry and for any
-relation on outputs. -/
+/-- **Every inequality of `TryBounds` holds together**, at every entry and for any `R`. -/
 theorem weight_bounds (R : RawExpr → RawExpr → Prop) :
     TryBounds C R weight e g args rets ok err code pnc other sc
       (weight (.stmt (.tryCall e g args rets ok err code pnc other)) sc) where
@@ -44,7 +44,7 @@ theorem weight_bounds (R : RawExpr → RawExpr → Prop) :
   check _ h := by cases h <;> simp [weight] <;> omega
   own t h := by
     refine Nat.lt_of_le_of_lt (weight_le t sc) ?_
-    rcases h with h | h <;> have := List.sizeOf_lt_of_mem h <;> simp [weight] <;> omega
+    rcases h with h | ⟨_, h⟩ <;> have := List.sizeOf_lt_of_mem h <;> simp [weight] <;> omega
   clause t h := by
     refine Nat.lt_of_le_of_lt (weight_le t _) ?_
     rcases h with h | h | h <;> have := List.sizeOf_lt_of_mem h <;> simp [weight] <;> omega

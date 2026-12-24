@@ -111,7 +111,7 @@ local macro "try_stage" : tactic => `(tactic|
   | own_stage)
 
 /-- **The certificate of a `try` entry**, at any knot whose hoisted outputs respect
-`R`. Every premise asks `B` at a site production may issue, from every state. -/
+`R`. The other premises ask `B` at every site production may issue, from every state. -/
 theorem tryCall_below {R : RawExpr → RawExpr → Prop} (sc st memo)
     (outputs : ∀ a, Obs ((callBodyRec C k).hoist a) (fun out => R a out.2))
     (operand : ∀ s', Prepared C sc st.1 (.tryCall e g args rets ok err code pnc other) s' →
