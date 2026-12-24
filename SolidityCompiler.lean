@@ -293,8 +293,9 @@ import Solidity.Backend.WorldCalls.SourceSelfDispatch
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
@@ -647,6 +648,8 @@ import Solidity.Semantics.Panic.Run.RunTests
 import Solidity.Semantics.Panic.Run.Tests
 import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
+import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
