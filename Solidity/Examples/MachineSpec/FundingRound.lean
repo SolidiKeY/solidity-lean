@@ -25,8 +25,8 @@ specification compiler that the kernel cannot evaluate
 (`Examples/MachineSpec/PiggyBankProofs.lean`).
 
 Controls: with `raised > target` in `close`, and with `give` allowed in `Failed` too, the
-machine is still accepted and one obligation is false (`strict_close_refuted`,
-`late_give_refuted`).
+machine is still accepted (`strict_accepted`, `late_accepted`), but the obligation of `close`
+(`strict_close_refuted`), respectively of `give` (`late_give_refuted`), is false.
 -/
 
 namespace Solidity.Examples.MachineSpec.FundingRound
@@ -114,7 +114,7 @@ example : Specified.funs.map (fun p => (p.1, p.2.spec.ensures)) =
 
 /-! ## The obligations -/
 
-/-- Deployment ends in `Funding`, with nothing raised or claimed. -/
+/-- Deployment ends in `Funding`, with nothing claimed. -/
 theorem constructor_spec : ⊢ spec[Specified]{constructor} := by sol_prove
 
 /-- `give(v)`: `Funding -> Funding`. -/
@@ -244,8 +244,7 @@ private theorem ranges : ⊨ᶠ dl[Specified]{
 /-- A word is in range. -/
 private theorem word (v : PrimTy.uint.Denote) : 0 ≤ v.1 ∧
     v.1 ≤ 115792089237316195423570985008687907853269984665640564039457584007913129639935 := by
-  have h := v.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
+  have h := uint_bounds v
   omega
 
 /-- What an equation of two evaluated words says of them. -/
@@ -313,7 +312,7 @@ theorem deployed (d : PrimTy.uint.Denote) (tx : TTx) (σ : State Specified [])
       paid⟩
   exact ⟨i1, i2, i3, i4⟩
 
-/-- The facts hold in every reachable world. -/
+/-- Deployment establishes the facts and every step keeps them. -/
 theorem invariant : Lifetime.Invariant model fun w => holds w.observe inv :=
   .ofFacts (abs := fun w => phase w.storage) (fact := fun _ w => holds w.observe inv) deployed
     (fun a s tx t ok ad here run => (relates a s tx t ok ad here run).2) (fun _ _ => rfl)
