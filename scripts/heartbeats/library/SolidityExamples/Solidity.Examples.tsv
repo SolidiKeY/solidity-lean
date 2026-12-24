@@ -960,6 +960,7 @@ TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.OZNonces	605461	c06a57018b78f631
 TotalSpecs.Ownable2Step	328241	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
+TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631

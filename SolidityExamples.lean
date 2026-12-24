@@ -1298,6 +1298,7 @@ import Solidity.Examples.TotalSpecs.Fibonacci
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
