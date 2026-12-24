@@ -1,0 +1,41 @@
+{
+ "Solidity/Examples/TotalSpecs/VestingWalletRelease.lean:Solidity.Examples.TotalSpecs.VestingWalletRelease.early_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWalletRelease.lean:Solidity.Examples.TotalSpecs.VestingWalletRelease.release_effects": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWalletRelease.lean:Solidity.Examples.TotalSpecs.VestingWalletRelease.release_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWalletRelease.lean:Solidity.Examples.TotalSpecs.VestingWalletRelease.release_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWalletRelease.lean:Solidity.Examples.TotalSpecs.VestingWalletRelease.release_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWalletRelease.lean:Solidity.Examples.TotalSpecs.VestingWalletRelease.release_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWalletRelease.lean:Solidity.Examples.TotalSpecs.VestingWalletRelease.requires_releases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWalletRelease.lean:Solidity.Examples.TotalSpecs.VestingWalletRelease.vested_le_nat": [
+  "Quot.sound",
+  "propext"
+ ]
+}

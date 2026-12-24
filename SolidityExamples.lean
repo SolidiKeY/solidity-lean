@@ -1326,6 +1326,7 @@ import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TotalSpecs.VestingSchedule
+import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.RationalArith
