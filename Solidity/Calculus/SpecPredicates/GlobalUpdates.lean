@@ -40,7 +40,6 @@ instance : LE Globs := ⟨fun a b => a.mem ≤ b.mem ∧ a.bal ≤ b.bal ∧ a.n
 instance (a b : Globs) : Decidable (a ≤ b) :=
   inferInstanceAs (Decidable (a.mem ≤ b.mem ∧ a.bal ≤ b.bal ∧ a.net ≤ b.net))
 
-theorem le_all (a : Globs) : a ≤ all := ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
 theorem le_left (a b : Globs) : a ≤ a.or b := by
   refine ⟨?_, ?_, ?_⟩ <;> intro h <;> simp only [or, h, Bool.true_or]
 theorem le_right (a b : Globs) : b ≤ a.or b := by
@@ -306,12 +305,6 @@ def writes : {Δ : Ctx} → Upd C Γ Δ → Globs
   | _, .snoc U e => (writes U).or (writesE e)
   | _, .decl U _ _ | _, .pop U _ | _, .drop U _ => writes U
 
-/-- The storage an update leaves, whatever else it writes. -/
-def lastSt : {Δ : Ctx} → Upd C Γ Δ → Tm C Γ .st
-  | _, .nil => .app0 .storage
-  | _, .snoc _ (.storage s) => s
-  | _, .snoc U _ | _, .decl U _ _ | _, .pop U _ | _, .drop U _ => lastSt U
-
 /-- Two global parts alike in the parts in `k`. -/
 structure Keep (k : Globs) (g g' : State C []) : Prop where
   tx : g'.tx = g.tx
@@ -344,29 +337,6 @@ section Elem
 variable {k : Globs} {e : UpdElem C Γ Δ} {e' : UpdElem C Γ Γ} {σ : State C Γ}
   {g g' g₁ : GlobT C σ.H}
 
-/-- A kept element writes the residual state as `U` does its own. -/
-theorem globE_lands (he : globE e = some e') (hg : e.globT σ g = some g')
-    (hk : Keep k g₁.1 g.1) : ∃ g₁', e'.globT σ g₁ = some g₁' ∧ Keep k g₁'.1 g'.1 := by
-  cases e with
-  | «local» | storage => cases he
-  | «memory» | setBalance =>
-    cases he
-    obtain ⟨_, h, hg⟩ := Option.bind_eq_some_iff.1 hg
-    cases hg
-    refine ⟨_, Option.bind_eq_some_iff.2 ⟨_, h, rfl⟩, hk.tx, ?_, ?_, hk.net⟩ <;>
-      first | exact fun _ => rfl | exact hk.mem | exact hk.bal
-  | selfBalance | net | netMt | pay =>
-    cases he
-    obtain ⟨_, h, hg⟩ := Option.bind_eq_some_iff.1 hg
-    obtain ⟨_, h', hg⟩ := Option.bind_eq_some_iff.1 hg
-    cases hg
-    refine ⟨_, Option.bind_eq_some_iff.2 ⟨_, h, Option.bind_eq_some_iff.2 ⟨_, h', rfl⟩⟩,
-      hk.tx, hk.mem, ?_, fun hn => ?_⟩ <;>
-      first
-      | exact hk.bal
-      | exact fun _ => rfl
-      | simp only [GlobT.paid, GlobT.withNet, GlobT.withBalance, hk.net hn]
-
 /-- An element changes only what `writesE` names, and the storage if it
 writes that. -/
 theorem globT_frame (e : UpdElem C Γ Δ) (hg : e.globT σ g = some g') :
@@ -385,34 +355,6 @@ theorem globT_frame (e : UpdElem C Γ Δ) (hg : e.globT σ g = some g') :
       first | rfl | exact absurd h Bool.false_ne_true
 
 end Elem
-
-/-- Where `U` lands so does its residual, on the same parts in `k`. -/
-theorem rest_lands (k : Globs) {σ : State C Γ} : {Δ : Ctx} → (U : Upd C Γ Δ) →
-    {g : GlobT C σ.H} → U.globT σ = some g →
-    ∃ g₁, (rest k U).globT σ = some g₁ ∧ Keep k g₁.1 g.1
-  | _, .nil, _, h => ⟨_, h, rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
-  | _, .snoc U e, g, h => by
-    obtain ⟨g₀, h₀, hg⟩ := Option.bind_eq_some_iff.1 (show (U.globT σ).bind _ = some g from h)
-    obtain ⟨g₁, h₁, hk⟩ := rest_lands k U h₀
-    have skip (hw : (writesE e).meets k = false) : Keep k g₁.1 g.1 := by
-      refine hk.trans ((globT_frame e hg).1.mono (Globs.le_compl ?_))
-      rw [← hw]; simp only [Globs.meets, Bool.and_comm]
-    unfold rest
-    split
-    · rename_i e' he
-      cases hw : (writesE e).meets k with
-      | false => exact ⟨g₁, h₁, skip hw⟩
-      | true =>
-        obtain ⟨g₁', h', hk'⟩ := globE_lands he hg hk
-        exact ⟨g₁', Option.bind_eq_some_iff.2 ⟨_, h₁, h'⟩, hk'⟩
-    · rename_i he
-      exact ⟨g₁, h₁, skip (by cases e <;> first | rfl | cases he)⟩
-  | _, .decl U _ _, _, h => by
-    obtain ⟨g₀, h₀, h⟩ := Option.bind_eq_some_iff.1 (show (U.globT σ).bind _ = some _ from h)
-    obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.1 h
-    cases h
-    exact rest_lands k U h₀
-  | _, .pop U _, _, h | _, .drop U _, _, h => rest_lands k U (show U.globT σ = _ from h)
 
 /-- What a residual update leaves: no local or storage changed, nor a part it
 does not write; it writes memory only where `k` asks for it. -/
