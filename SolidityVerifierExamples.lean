@@ -325,6 +325,7 @@ import Solidity.Examples.RedTeam.Typing.ConstantWrite
 import Solidity.Examples.RedTeam.Typing.EnumConversions
 import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
+import Solidity.Examples.Reentrancy.MintLimit
 import Solidity.Examples.Roadmap.V16.CallbackControls
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.Site.Playground.Compose
@@ -439,7 +440,6 @@ import Solidity.Examples.Tactics.CallbackRuns
 import Solidity.Examples.Tactics.CallbackStrategy
 import Solidity.Examples.Tactics.CallbackUnwk
 import Solidity.Examples.Tactics.CallbackWk
-import Solidity.Examples.Tactics.CallerModel
 import Solidity.Examples.Tactics.Calls
 import Solidity.Examples.Tactics.Chains
 import Solidity.Examples.Tactics.Checked

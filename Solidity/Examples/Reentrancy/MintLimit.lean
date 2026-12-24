@@ -1,5 +1,6 @@
 import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Locked
+import Solidity.Examples.Tactics.CallerModel
 
 /-!
 # A mint limit bypassed in the receiver's callback
@@ -11,8 +12,8 @@ control to the receiver, which may call `mint()` again.
 **The untrusted call.** `payable(msg.sender).transfer(0)`, read with callbacks
 (`TransferSem.withCallback`), stands for the token standard's receive hook
 (`onERC721Received`, called by `_safeMint` after the token is issued).  Only
-the hand-over of control is modelled, not the hook's arguments or the value it
-returns.  Token ownership is not modelled either: there are no token
+the hand-over of control is modelled, not gas (a real `transfer` forwards too
+little to re-enter; the hook's call does not), the hook's arguments or its result.  Token ownership is not modelled either: there are no token
 identifiers, owners or balances, and one counter stands for one account.
 
 | Contract | Any callee keeping an invariant | The contract's own entry |
@@ -21,17 +22,25 @@ identifiers, owners or balances, and one counter stands for one account.
 | `Early`: counter raised before the call | `early_any`, invariant kept (`earlyKeeps_any`) | `early_entries`, `earlyKeeps_entries` |
 | `Locked`: `Late` with a lock | `locked_any`, but `mint()` does not keep that invariant (`lockedKeeps_not_any`) | `locked_entries`, `lockedKeeps_entries` |
 
-`Early`'s results assume `counted` when a callee returns; its only entry
-re-establishes it.  `Locked`'s results for its own entry assume no invariant:
-the lock turns the callee away (`locked_guards`).  Under `any`, a callee that
-keeps `lockedInv` may still raise `issued` while the lock is held, which the
-late write of `minted` then forgets: `locked_any` bounds one `mint()` only.
+Without callbacks `Late` keeps the limit (`late_valid`).  The models differ in
+what they assume when a callee returns:
+
+* `Early`'s results, under both models, assume `Early.counted` there.  The
+  entry's model needs an assumption because a nested callee may leave any state
+  the invariant allows; `earlyKeeps_entries` shows the entry re-establishes it.
+* `locked_any` assumes `Locked.lockedInv`, which contains the limit: it bounds
+  one `mint()` and does not credit the lock.  A callee keeping `lockedInv` may
+  raise `issued` while the lock is held, which the late write of `minted` then
+  forgets (`lockedKeeps_not_any`).
+* `locked_entries` and `lockedKeeps_entries` assume nothing: the model turns a
+  callee away from a guarded entry while the lock is held, and `locked_guards`
+  shows that `mint()`'s own `require` does so.
 -/
 
 namespace Solidity.Examples.Reentrancy.MintLimit
 
 open Semantics
-open NoLock (execOfRun)
+open Tactics.CallerModel (u execOfRun execOfRunC)
 
 /-! ## The contracts -/
 
@@ -77,9 +86,6 @@ def Locked : Contract := contract!{
     locked = false;
   }
 }
-
-/-- A `uint`. -/
-def u (n : Int) (h : PrimTy.uint.inRange n = true := by decide) : PrimTy.uint.Denote := ⟨n, h⟩
 
 open scoped Scoped
 
@@ -130,16 +136,12 @@ and issues a third token.  Its own receiver does nothing. -/
 theorem late_reenter : Late.entries.Reach (Invariant.top.fml.stateInv true)
     { lateStart with storage := lateSt (u 1) (u 2) }
     { lateStart with storage := lateSt (u 2) (u 3) } :=
-  have run {Γ Γ' : Ctx} {σ : State Late Γ} {s : Stmt Late Γ Γ'} {o : Out Late σ.H Γ'}
-      (hf : s.forks = false) (h : s.run σ = .ok o) :
-      ExecS (Invariant.top.fml.stateInv true) σ s (.ok o) :=
-    ExecSM.toExecS (M := .any) (execOfRun hf h)
   .tail (.refl _) ⟨(), .inl rfl, {}, _, rfl, rfl,
     .cons (.callBody rfl
-      (.cons (run rfl rfl) (.cons (run rfl rfl) (.cons (run rfl rfl)
+      (.cons (execOfRunC rfl rfl) (.cons (execOfRunC rfl rfl) (.cons (execOfRunC rfl rfl)
         (.cons (ExecS.transferResume (st := lateSt (u 1) (u 3)) (nt := []) (sb := u 0)
             rfl rfl (by exact trivial) (by exact trivial))
-          (.cons (run rfl rfl) .nil)))))) .nil, rfl⟩
+          (.cons (execOfRunC rfl rfl) .nil)))))) .nil, rfl⟩
 
 /-- **The limit bypassed**: from `lateStart`, the receiver of `mint();` calls
 `mint()` once more, and three tokens are issued. -/
@@ -205,12 +207,14 @@ theorem early_any : ValidM .any (.withCallback Early.counted) Early.limitF :=
 
 end EarlySec
 
-/-- **The limit when the receiver may call only `mint()`.** -/
+/-- **The limit when the receiver may call only `mint()`** and `counted` holds
+when it returns. -/
 theorem early_entries :
     ValidM (.nonReentrant Early.entries) (.withCallback Early.counted) Early.limitF :=
   ValidM.weaken (.any _) rfl early_any
 
-/-- `mint();` keeps `counted` when the receiver may call only `mint()`. -/
+/-- `mint();` keeps `counted` when the receiver may call only `mint()` and
+`counted` holds when it returns. -/
 theorem earlyKeeps_entries :
     ValidM (.nonReentrant Early.entries) (.withCallback Early.counted) Early.keepsF :=
   ValidM.weaken (.any _) rfl earlyKeeps_any
@@ -221,17 +225,14 @@ section LockedSec
 
 local instance : InContract := ⟨Locked⟩
 
-/-- `locked == true`, in a storage. -/
-def Locked.held (st : Storage Locked) : Prop :=
-  holds ({ storage := st, H := [], heap := Heap.empty, env := () } : State Locked [])
-    dl!{ locked == true }
-
 /-- `Locked`'s re-entrant callers: `mint()`, guarded by the lock. -/
 def Locked.entries : Reentry Locked where
   Entry := Unit
   body := fun _ => sol{ mint(); }
   guarded := fun _ => true
-  held := Locked.held
+  held := fun st =>
+    holds ({ storage := st, H := [], heap := Heap.empty, env := () } : State Locked [])
+      dl!{ locked == true }
 
 /-- At most two tokens issued, and the counter exact unless the lock is held. -/
 def Locked.lockedInv : Invariant Locked :=
@@ -395,13 +396,10 @@ theorem holdsR_call_inert {C : Contract} {M : CallerModel C} {I : Invariant C} {
 theorem require_storage {C : Contract} {Γ : Ctx} {c : Val C Γ .bool} {σ : State C Γ}
     {o : Out C σ.H Γ} (h : Stmt.run σ (.require c) = .ok o) : o.st.storage = σ.storage := by
   change TRun.require c σ = _ at h
-  unfold TRun.require at h
-  cases hc : c.evalT σ with
-  | error _ => simp only [hc, bind, Except.bind] at h; cases h
-  | ok b =>
-    simp only [hc, bind, Except.bind] at h
-    split at h <;> cases h
-    rfl
+  simp only [TRun.require] at h
+  obtain ⟨b, -, h⟩ := tbind_ok_inv h
+  split at h <;> cases h
+  rfl
 
 /-- An assignment that completes wrote some value at its reference (the
 verifier's side of `Optimizer`'s `assign_ok`, which examples here may not import). -/
@@ -409,19 +407,14 @@ theorem assign_storage {C : Contract} {Γ : Ctx} {T : Ty} {l : Loc C Γ T} {r : 
     {σ : State C Γ} {o : Out C σ.H Γ} (h : Stmt.run σ (.assign l r) = .ok o) :
     ∃ sv ref, l.resolveT σ = .ok ref ∧ σ.storage.write ref sv = some o.st.storage := by
   change TRun.assign l r σ = _ at h
-  unfold TRun.assign at h
-  cases hv : r.valueT σ with
-  | error _ => simp only [hv, bind, Except.bind] at h; cases h
-  | ok sv =>
-    cases hr : l.resolveT σ with
-    | error _ => simp only [hv, hr, bind, Except.bind] at h; cases h
-    | ok ref =>
-      cases hw : σ.storage.write ref sv with
-      | none => simp only [hv, hr, hw, bind, Except.bind] at h; cases h
-      | some st =>
-        simp only [hv, hr, hw, bind, Except.bind] at h
-        cases h
-        exact ⟨sv, ref, rfl, hw⟩
+  simp only [TRun.assign] at h
+  obtain ⟨sv, -, h⟩ := tbind_ok_inv h
+  obtain ⟨ref, hr, h⟩ := tbind_ok_inv h
+  obtain ⟨st, hw, h⟩ := tbind_ok_inv h
+  cases h
+  refine ⟨sv, ref, hr, ?_⟩
+  cases hs : σ.storage.write ref sv <;> rw [hs] at hw <;> cases hw
+  rfl
 
 /-- A box over `Locked`'s `mint();` that holds without callbacks holds when
 the callee may call only `mint()`: the lock is held at the transfer. -/
@@ -447,7 +440,7 @@ theorem locked_box {φ : Fml Locked []} {σ : State Locked []}
   rw [require_storage h₄] at hw
   cases hr
   replace hw := Option.some.inj hw
-  show Locked.held o₅.st.storage
+  show Locked.entries.held o₅.st.storage
   rw [← hw]
   with_unfolding_all exact rfl
 
@@ -464,9 +457,10 @@ theorem locked_entries :
     (fun τ h => by exact Locked.limit_of_counted τ h) lockedKeeps_entries
 
 /-- **The three contracts compared**: `Late`'s limit fails at `lateStart` and
-under both caller models; `Early` keeps the limit and its invariant under both;
-`Locked` keeps the limit under both, and the exact counter against its own
-entry, but not `lockedInv` against every callee that keeps it. -/
+under both caller models; `Early` keeps the limit and `counted` under both,
+against callees that keep `counted`; `Locked` keeps the limit in one `mint();`
+against every callee that keeps `lockedInv`, though not `lockedInv` itself, and
+keeps the limit and the exact counter against its own entry, assuming nothing. -/
 theorem mint_limit :
     (¬ holdsR (.nonReentrant Late.entries) Invariant.top.fml true lateStart Late.limitF ∧
       ¬ ValidM (.nonReentrant Late.entries) (.withCallback .top) Late.limitF ∧

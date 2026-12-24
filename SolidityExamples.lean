@@ -978,6 +978,7 @@ import Solidity.Examples.RedTeam.Typing.EnumConversions
 import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Reentrancy.Locked
+import Solidity.Examples.Reentrancy.MintLimit
 import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Position
 import Solidity.Examples.Roadmap.V16.AbiEntryConsumer
