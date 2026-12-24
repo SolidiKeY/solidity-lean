@@ -6,55 +6,65 @@ import Solidity.Tools.SmtRefute.Run
 /-!
 # Refutation hunt: true claims against the refutation tools
 
-## Finding: a true claim about an `address` is reported `refuted` (`AddressBound`)
+## Finding: true claims about `address` and `uint8` values are refuted (`AddressBound`, `Narrow`)
 
 **Claim.** `owner(address a)` with `ensures a <= 2^160 - 1` holds of every call: an `address` has 160
-bits, and solc's ABI decoder reverts on a wider word before the body runs.
+bits, and solc's ABI decoder reverts on a wider word before the body runs. So do `ensures a <= 255`
+for a `uint8` parameter, and the same two bounds for state variables, which Solidity reads at their width.
 
 **Verdict.** `DirectRuntime.check`, on solc's AST, answers `refuted`, "counterexample found", with
-`a = 2^256 - 1` (`verdict`). No call has this argument.
+`a = 2^256 - 1` (`verdict`), which no call has. `#counterexample` answers "certified" for the `uint8`
+parameter, and `sol_refute` proves the other three obligations not valid too.
 
-**Culprit.** `Solidity/Frontend/ExecutableAst/Shared/Translate.lean:36` (`paramPrim`) reads an
-`address` parameter as a `uint`, and neither `specObligation` nor the premises of
-`Solidity/Tools/DirectRuntime.lean:15` (`buildObligation`, `ranges := []`) bound it. The replay is not
-at fault: it refutes the formula it is given (`not_valid`), and that formula is wider than the claim.
-The importer's `paramRanges` (`Solidity/Frontend/SolcJson/Contract.lean:1788`) has no `address` row
-either; that path was read, not run. `docs/semantic-gaps.md` says that a parameter in its ABI range is
-a premise.
+**Culprit.** `specPieces` bounds a parameter by `rangeFml` and state variables by `layoutFmls`
+(`Solidity/Calculus/SurfaceSpec.lean:187`, `:235`, `:746`), which read a type's `PrimTy`: 256 bits, whatever
+the declared width. The replay is not at fault: it refutes the formula it is given, and that formula is
+wider than the claim. From reading, not run: a function without clauses gets its premises from
+`callPre`, which `Solidity/Tools/DirectRuntime.lean:15` calls with no ranges, and the importer's
+`paramRanges` (`Solidity/Frontend/SolcJson/Contract.lean:1788`) has no `address` row.
+
+**Known before.** `Examples/RedTeam/Typing/AddressRange.lean` records that an `address` is an unbounded
+`uint`; `Examples/RedTeam/Calculus/NotationNarrowSpec.lean` predicts, "not exercised", that the bound of a
+`uint8` state variable does not follow. New here: the tools report such true claims as refuted.
 
 **Outside source.** The code solc 0.8.34 emits for a function with an `address` parameter, run on
 `@ethereumjs/evm` 10 (Osaka): the arguments `0`, `1` and `2^160 - 1` succeed, `2^160` and `2^256 - 1`
-revert with no data.
+revert with no data. The `uint8` and state variable claims rest on Solidity's semantics, not on a run.
 
-**Suggested fix.** Add `a < 2^160` to the premises of an obligation for each `address` parameter.
+**Suggested fix.** Bound each parameter and state variable at its declared width in `rangeFml` and
+`layoutFmls`, and in `callPre`'s ranges.
 
 ## Lesser finding: the printed witness need not be the replayed state (`WrongWitness`)
 
 `Assignment.json` prints the solver's observations, but `buildVal` leaves an array longer than `maxLen`
-(64) at its default. For the false claim `0 < values.length` and a model with length `100`, the verdict
-`refuted` is right (`empty_array`, the state replayed), yet the witness printed is a length at which the
-claim holds (`long_array`). An argument the answer omits is likewise not printed (`omitted`). The model
-texts are ours; a solver that satisfies the query would not give the first one.
-**Suggested fix.** Print the storage and the arguments that were replayed.
+at its default, and the row does not "stay pending" as `Solidity/Tools/SmtRefute/Replay.lean:198` says. For
+the false claim `0 < values.length` and a model with length `100`, the verdict `refuted` is right
+(`empty_array`), yet the witness printed is a length at which the claim holds (`long_array`). An answer
+that omits an argument is accepted, against the docstring of `assignment?`, and the witness does not
+name the argument (`omitted`). The model texts are ours; a solver that satisfies the query would not
+give the first one. **Suggested fix.** Print what was replayed, and refuse an answer with too few values.
 
-## The other attacks (`Replay`)
+## The six attacks
 
-`play` runs the tool's own `refuteLeaf` against a process that prints a recorded answer. The answers are
-written by hand in z3's format and the leaf need not follow from the claim: both are the attacker's.
-Each claim called true is derived, so `replay_ne_ff` refuses every assignment for it, not only these.
+`Replay.play` runs the SMT refuter's own `refuteLeaf` against a process that prints a recorded answer.
+The answers are written by hand in z3's format and the leaf need not follow from the claim: both are the
+attacker's. The claims of points 1, 2, 3 and 5 are derived, so `replay_ne_ff` refuses every assignment
+for them, not only these. The direct search (`directSourceWitness`) and `sol_refute` ask for the same
+`Fml.eval3Peel … = .ff`, which `Fml.not_valid_of_eval3Peel` reads as "not valid".
 
-1. Range: `signed` refuses `2^255` and `-2^255 - 1` for an `int`. A narrow parameter is not read at all
-   (`narrow`: `unsupported`). The width of an `address` is the finding above.
-2. `requires`: `capped` refuses an argument that violates the clause.
+1. Range: `signed` refuses `2^255` and `-2^255 - 1` for an `int`. A narrow width is the finding above;
+   the direct check does not read a `uint8` parameter (`uint8_row`).
+2. `requires`: `capped` refuses an argument that violates the clause, and the direct check proves such a
+   claim (`requires_row`).
 3. Two keys, one slot: `distinctKeys` refuses equal words at two keys that one run writes apart, and
    `sameKey` two words at one key.
 4. Unreachable states: `unwritten` holds after deployment and no function changes it, `sender` holds of
-   every transaction, and both are reported `refuted`. The tool does not claim reachability: the whole
-   witness is pinned and has no such field, `docs/solidity-testing.md` disclaims it for the certified
-   pipeline, and `docs/source-inputs.md` says that `msg.sender` is not constrained. With the fact as an
-   invariant the claim is derivable (`with_invariant`).
+   every transaction, and both are reported `refuted`. The witness, pinned whole, claims no
+   reachability, but it does not disclaim it either: `docs/solidity-testing.md` does, for
+   `--counterexamples` only. As an invariant the first claim is derivable (`with_invariant`).
 5. A revert: `box` refuses the argument at which the program reverts; the same answer refutes `diamond`.
-6. `unknown` and answers cut short give `unknown` and `error`.
+6. `unknown` gives `unknown`, and an answer that is absent or cut inside a parenthesis gives `error`. One
+   that parses but omits an argument is replayed: the lesser finding.
 -/
 
 namespace Solidity.HuntRefutationReplay
@@ -98,14 +108,22 @@ info: Except.ok [("refuted",
 -/
 #guard_msgs in #eval verdict
 
-/-- (1) With `uint8` for `address` the row is `unsupported`: a narrow parameter is not read. -/
-def narrow : Except String (List (String × String × List String × Option Bool)) :=
+/-- (1) With `uint8` for `address` the row is `unsupported`. -/
+def uint8_row : Except String (List (String × String × List String × Option Bool)) :=
   rows (ast.replace "\"address\"" "\"uint8\"")
 
 /-- info: Except.ok [("unsupported", "compact verifier: unsupported type uint8", [], none)] -/
-#guard_msgs in #eval narrow
+#guard_msgs in #eval uint8_row
 
-/-- The same function in the model, and with the range of an address required. -/
+/-- (2) With `requires a < 10` and `ensures a < 10` for the clause the row is `proved`. -/
+def requires_row : Except String (List (String × String × List String × Option Bool)) :=
+  rows (ast.replace "ensures a <= 1461501637330902918203684832716283019655932542975"
+    "requires a < 10\\n@custom:key ensures a < 10")
+
+/-- info: Except.ok [("proved", "", [], none)] -/
+#guard_msgs in #eval requires_row
+
+/-- The same function written by hand, and with the range of an address required. -/
 def C : Contract := contract!{
   ensures a <= 1461501637330902918203684832716283019655932542975;
   function owner(address a) public pure {}
@@ -122,6 +140,40 @@ theorem not_valid : ¬ (⊨ᶠ cspec[C]{owner}) := by sol_refute
 theorem in_range : ⊢ cspec[C]{ownerInRange} := by sol_prove
 
 end AddressBound
+
+namespace Narrow
+
+/-- Each claim is the range of the declared type, so it holds of every call. -/
+def C : Contract := contract!{
+  uint8 small;
+  address holder;
+
+  ensures a <= 255;
+  function param(uint8 a) public pure {}
+
+  ensures small <= 255;
+  function smallState() public view {}
+
+  ensures holder <= 1461501637330902918203684832716283019655932542975;
+  function holderState() public view {}
+}
+
+theorem param_not_valid : ¬ (⊨ᶠ cspec[C]{param}) := by sol_refute
+theorem small_not_valid : ¬ (⊨ᶠ cspec[C]{smallState}) := by sol_refute
+theorem holder_not_valid : ¬ (⊨ᶠ cspec[C]{holderState}) := by sol_refute
+
+/-! **A certified counterexample to a true claim**: `256` is no `uint8`. -/
+
+/--
+info: ✗ param (certified):
+  a = 256, msg.sender = 1, msg.value = 0
+  before: small = 0; holder = 0
+  after: small = 0; holder = 0
+  fails: ensures a <= 255
+-/
+#guard_msgs in #counterexample C.param
+
+end Narrow
 
 namespace Replay
 
@@ -238,7 +290,7 @@ info: ["satNotReplayed",
 
 /-! ### 6. `unknown`, or an answer cut short
 
-The claim is false, so nothing but the answer keeps the row from `refuted`; the last answer is whole. -/
+The claim is false, so only the answer keeps it from being refuted; the last answer is whole. -/
 
 def small : Fml C [] := dl!{ ∀ uint x; x < 11 }
 
@@ -283,7 +335,8 @@ run_elab do
   let env ← getEnv
   -- one traversal for all the theorems: their dependencies are largely the same
   let mut seen : CollectAxioms.State := {}
-  for target in [``AddressBound.not_valid, ``AddressBound.in_range, ``Replay.replay_ne_ff,
+  for target in [``AddressBound.not_valid, ``AddressBound.in_range, ``Narrow.param_not_valid,
+      ``Narrow.small_not_valid, ``Narrow.holder_not_valid, ``Replay.replay_ne_ff,
       ``Replay.signed_true, ``Replay.capped_true, ``Replay.distinctKeys_true, ``Replay.sameKey_true,
       ``Replay.unwritten_not_valid, ``Replay.sender_not_valid, ``Replay.with_invariant,
       ``Replay.box_true, ``Replay.diamond_not_valid, ``WrongWitness.empty_array,
