@@ -192,8 +192,7 @@ theorem local_un_succeeds (hl : LocalRel base env ws) (hm : SimB ws m) (hop : op
   exact ⟨v, ws', m', hv, h⟩
 
 /-- Storing `op y` in `x` and then the undoing operator of `x` back in `y` changes no local but
-`x`; with `x` the same cell as `y` (`x = !x; x = !x;`) both executions restore their whole
-initial state. -/
+`x`. -/
 theorem local_un_undo_assign (hl : LocalRel base env ws) (hm : SimB ws m) (hop : op ≠ .neg)
     (hacc : op.accepts p = true) (x : Nat) (y : Idx Γ (.val p)) :
     ∃ r, (runLocalUn p op hacc x (Evm.lvl base y) ws).bind
@@ -228,5 +227,22 @@ theorem local_un_undo_assign (hl : LocalRel base env ws) (hm : SimB ws m) (hop :
     by_cases hz : z = Evm.lvl base y
     · simp only [Evm.upd, if_pos hz]; rw [hz, hm.locals, hl p y]
     · simp only [Evm.upd, if_neg hz]
+
+/-- `x = !x; x = !x;` and `x = ~x; x = ~x;` restore the whole word and machine state. -/
+theorem local_un_twice_assign (hl : LocalRel base env ws) (hm : SimB ws m)
+    (hop : op = .not ∨ op = .bnot) (hacc : op.accepts p = true) (x : Idx Γ (.val p)) :
+    (runLocalUn p op hacc (Evm.lvl base x) (Evm.lvl base x) ws).bind
+        (runLocalUn p op hacc (Evm.lvl base x) (Evm.lvl base x)) = some ws ∧
+      Evm.run (localUnCode op (Evm.lvl base x) (Evm.lvl base x) ++
+        localUnCode op (Evm.lvl base x) (Evm.lvl base x)) m = .ok m 0 := by
+  have hne : op ≠ .neg := by rcases hop with rfl | rfl <;> decide
+  have same {α : Type} (f : Nat → α) (r : α) : (fun z => if z = Evm.lvl base x then f z else
+      if z = Evm.lvl base x then r else f z) = f := by
+    funext z; split <;> rfl
+  obtain ⟨r, hw, he⟩ := local_un_undo_assign hl hm hne hacc (Evm.lvl base x) x
+  rw [same] at hw he
+  match op, p, hop, hacc with
+  | .not, .bool, _, _ => exact ⟨hw, he⟩
+  | .bnot, .uint, _, _ => exact ⟨hw, he⟩
 
 end Solidity.WordLevel
