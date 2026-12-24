@@ -1,26 +1,28 @@
-import Solidity.Calculus.Closer.Bytes
+import Solidity.Calculus.QuotientCut
 import Solidity.Examples.Benchmark.MemoryAlgorithms.Rotate
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Storage.HashedLayout
 import Solidity.Taclets.Loops.LoopRun
 import Solidity.Theory.Typed.Mem
 
 /-!
 # Rotation into a caller's array: the aliasing counterexample and the total result
 
-The clause of `Examples/Benchmark/MemoryAlgorithms/Rotate.lean`, over the port's own body:
+The clause of `Examples/Benchmark/MemoryAlgorithms/Rotate.lean`, over the port's own function:
 
 * `aliased_run`, `clause_fails`: one array `1, 2, 3` passed twice with `k = 2` ends as `2, 1, 1`,
-  and the clause fails there; so `target_not_valid`, `target_not_proved`, `no_total_spec`.
+  and the clause, whose call runs as that one (`target_call`), fails there; so `target_not_valid`,
+  `target_not_proved`, and `no_contract` for contracts of the body with such an `ensures`.
 * `rotate_returns`: for different references and equal lengths `n` with `n + k % n ≤ 2^256` the
   call returns, element `j` at `(j + k % n) % n` for every `j < n`; all but `r` is kept.
 * `rotate_empty`: an empty `xs` returns at once in the state it was called in.
 * `i + k % n` cannot overflow for `n ≤ 2^255` (`fits_of_length_le`); it does at the admitted length
-  `2^255 + 1` (`overflow_reached`), and the call then reverts (`rotate_overflows`).
+  `2^255 + 1` with `k = 2^255` (`overflow_reached`), and the call then reverts (`rotate_overflows`).
 * `rotate_aliased_multiple`: one array passed twice with `k` a multiple of `n` is kept.
 
 The references' disequality is a hypothesis on the state; no specification syntax states it.
-**Exhaustion**, which the diamond accepts, is not accepted here: each run is an equation with `.ok`
-or `.error .revert`, so the call neither exhausts nor diverges.
+**Exhaustion**, which the diamond accepts, is not accepted by the run theorems: each is an equation
+with `.ok` or `.error .revert`, so under its hypotheses the call neither exhausts nor diverges.
 -/
 
 namespace Solidity.Examples.TotalSpecs.Rotate
@@ -36,7 +38,7 @@ abbrev Arr : RefTy := .array (.prim .uint)
 abbrev Word := PrimTy.uint.Denote
 /-- The parameters `r`, `k`, `xs`, the last on top. -/
 abbrev Params : Ctx := [.mem Arr, .val .uint, .mem Arr]
-/-- The port's body. -/
+/-- The port's body, as the call above elaborates it. -/
 abbrev body := call_part% 2 rotateCall
 
 /-- The elements of the array `r`. -/
@@ -89,13 +91,8 @@ abbrev head (k n i : Word) : State Rotate Locals :=
     selfBalance := sb, tx := tx }
 
 theorem uint_ofNat (m : Nat) (h : m < 2 ^ 256) :
-    PrimTy.uint.ofInt? (m : Int) = some (uintOfNat m) := by
-  have h' := Decide.uint_ofInt?_ival (uintOfNat m)
-  rwa [uintOfNat_val h] at h'
-
-theorem add_evalT {x y : Word} {o : Option Word} (h)
-    (hz : (BinOp.arithInt .add x.1 y.1).bind PrimTy.uint.ofInt? = o) :
-    BinOp.evalT .add (p := .uint) h x y = o := hz
+    PrimTy.uint.ofInt? (m : Int) = some (uintOfNat m) :=
+  Decide.uint_ofInt?_of_val (uintOfNat_val h)
 
 theorem mod_eval {x n : Nat} (hx : x < 2 ^ 256) (hn : n < 2 ^ 256) (h0 : 0 < n) (h) :
     BinOp.mod.evalT (p := .uint) h (uintOfNat x) (uintOfNat n) = some (uintOfNat (x % n)) := by
@@ -109,7 +106,7 @@ theorem mod_eval {x n : Nat} (hx : x < 2 ^ 256) (hn : n < 2 ^ 256) (h0 : 0 < n) 
 theorem add_eval {x y : Nat} (hx : x < 2 ^ 256) (hy : y < 2 ^ 256) (h) :
     BinOp.add.evalT (p := .uint) h (uintOfNat x) (uintOfNat y) =
       if x + y < 2 ^ 256 then some (uintOfNat (x + y)) else none := by
-  refine add_evalT h ?_
+  show (BinOp.arithInt .add (uintOfNat x).1 (uintOfNat y).1).bind PrimTy.uint.ofInt? = _
   rw [uintOfNat_val hx, uintOfNat_val hy, show BinOp.arithInt .add (x : Int) y =
     some ((x + y : Nat) : Int) from congrArg some (Int.natCast_add x y).symm, Option.bind_some]
   split
@@ -153,9 +150,9 @@ theorem turn_run {k n i : Nat} (hk : k < 2 ^ 256) (hn : n < 2 ^ 256) (hi : i < n
       Except.pure]
     rfl
   · rw [if_neg hs, if_neg hs]
+
 theorem elems_put_self (p : Nat) (v : Word) : elems (put hp r p v) r = (elems hp r).set p v := by
-  unfold elems put
-  rw [Heap.get_set_same, MObj.setElem_dyn, MObj.elems_dyn, MObj.elems_dyn]
+  rw [elems, put, Heap.get_set_same, MObj.elems_setElem]; rfl
 
 /-- The turns keep every object but `r`. -/
 theorem turns_get_ne (k n i : Nat) {R : RefTy} (s : HRef H R) (hs : s.id ≠ r.id) :
@@ -270,21 +267,11 @@ theorem call_run (ha : args.evalT σ = .ok (params xs k r)) {n : Nat}
     rw [TEnv.wk_self]; rfl
   · rfl
 
-/-! ## Different references -/
-
-/-- `(j + k % n) % n` without the outer `%`. -/
-theorem place_eq {n j : Nat} (k : Nat) (hj : j < n) :
-    (j + k % n) % n = if j + k % n < n then j + k % n else j + k % n - n := by
-  have h := Nat.mod_lt k (by omega : 0 < n)
-  split
-  · rename_i hs; exact Nat.mod_eq_of_lt hs
-  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-
 /-- `j ↦ (j + k % n) % n` is injective below `n`. -/
 theorem place_injective {n i j : Nat} (k : Nat) (hi : i < n) (hj : j < n)
-    (h : (i + k % n) % n = (j + k % n) % n) : i = j := by
-  rw [place_eq k hi, place_eq k hj] at h
-  split at h <;> split at h <;> omega
+    (h : (i + k % n) % n = (j + k % n) % n) : i = j :=
+  Storage.Loc.off_eq_of_mod_eq (Nat.mod_lt k (by omega)) hi hj
+    (by rwa [Nat.add_comm, Nat.add_comm _ j])
 
 theorem turns_place {H : HTy} (hp : Heap H) {xs r : HRef H Arr} {n : Nat} (k : Nat)
     (hne : r.id ≠ xs.id) (hx : (elems hp xs).length = n) (hr : (elems hp r).length = n) {j : Nat} :
@@ -313,15 +300,13 @@ theorem rotate_returns (ha : args.evalT σ = .ok (params xs k r)) (hne : r.id �
       (elems hp r).length = n ∧
       (∀ j, j < n → (elems hp r)[(j + k.1.toNat % n) % n]? = (elems σ.heap xs)[j]?) ∧
       hp.get xs = σ.heap.get xs ∧
-      ∀ {R : RefTy} (s : HRef σ.H R), s.id ≠ r.id → hp.get s = σ.heap.get s := by
-  exact ⟨turns σ.heap xs r n k.1.toNat n, by rw [call_run σ f ha hx fun _ => hr, if_pos hfit],
+      ∀ {R : RefTy} (s : HRef σ.H R), s.id ≠ r.id → hp.get s = σ.heap.get s :=
+  ⟨turns σ.heap xs r n k.1.toNat n, by rw [call_run σ f ha hx fun _ => hr, if_pos hfit],
     by rw [turns_length, hr], fun j hj => turns_place σ.heap _ hne hx hr (Nat.le_refl n) hj,
     turns_get_ne σ.heap xs r _ n n xs (Ne.symm hne),
     fun s hs => turns_get_ne σ.heap xs r _ n n s hs⟩
 
-/-! ## The empty input, and overflow -/
-
-/-- **An empty `xs`** returns at once, whatever `k` and `r` are: `% n` is never reached. -/
+/-- **An empty `xs`** returns at once, whatever `k` and the array `r` are: `% n` is never reached. -/
 theorem rotate_empty (ha : args.evalT σ = .ok (params xs k r)) (hx : elems σ.heap xs = []) :
     Stmt.run σ (.call f args .none body) = .ok ⟨σ, List.prefix_refl _⟩ := by
   have hk := uint_bounds k
@@ -371,8 +356,7 @@ theorem rotate_aliased_multiple (ha : args.evalT σ = .ok (params r k r)) {n : N
     Stmt.run σ (.call f args .none body) = .ok ⟨σ, List.prefix_refl _⟩ := by
   have h0 : k.1.toNat % n = 0 := Nat.mod_eq_zero_of_dvd hk
   have hn : n < 2 ^ 256 := hr ▸ σ.heap.len_dyn_lt r
-  have hkeep : ∀ i, i ≤ n → turns σ.heap r r n k.1.toNat i = σ.heap := by
-    intro i
+  have hkeep : ∀ i, i ≤ n → turns σ.heap r r n k.1.toNat i = σ.heap := fun i => by
     induction i with
     | zero => exact fun _ => rfl
     | succ i ih =>
@@ -410,19 +394,32 @@ theorem overflow_reached : ∃ (σ : State Rotate Params) (xs r : HRef σ.H Arr)
   generalize hw : 2 ^ 255 + 1 = n at hn
   refine ⟨wide n hn (uintOfNat (2 ^ 255)), ⟨0, rfl⟩, ⟨1, rfl⟩, _, rfl, nofun,
     wide_length n hn _ _ rfl, wide_length n hn _ _ rfl,
-    rotate_overflows _ (xs := ⟨0, rfl⟩) (r := ⟨1, rfl⟩) "rotate" rfl (wide_length n hn _ _ rfl)
-      (wide_length n hn _ _ rfl) ?_⟩
+    rotate_overflows _ (xs := ⟨0, rfl⟩) (r := ⟨1, rfl⟩) "rotate" rfl
+      (wide_length n hn _ _ rfl) (wide_length n hn _ _ rfl) ?_⟩
   show 2 ^ 256 < n + (uintOfNat (2 ^ 255)).1.toNat % n
   rw [uintOfNat_val (by omega), Int.toNat_natCast, Nat.mod_eq_of_lt (by omega)]
   omega
+
+/-- The port's target calls a `B` that runs as `body` does (their fresh names differ), its arguments
+the parameters copied to locals. -/
+theorem target_call : ∃ pre post x y z u v w hx hr p q s, ∃ B : Prog Rotate Params Locals,
+    correctnessTarget = .bind .box x (.mem Arr) (.bind .box y (.val .uint) (.bind .box z (.mem Arr)
+      (.imp pre (.modal .box
+        (.cons (.declMem Arr u (some (.alias (.var (.there (.there .here)) rfl))) hx rfl)
+        (.cons (.declLocal .uint v (some (.simple (.local (.there (.there .here))))))
+        (.cons (.declMem Arr w (some (.alias (.var (.there (.there .here)) rfl))) hr rfl)
+        (.cons (.call "rotate" (.snocMemory (.snoc (.snocMemory .nil Arr p
+          (.var (.there (.there .here)) rfl)) .uint q (.simple (.local (.there .here)))) Arr s
+          (.var .here rfl)) (.rets .nil) B) .nil)))) .nil post)))) ∧
+    ∀ {Γ : Ctx} (σ : State Rotate Γ) f args,
+      Stmt.run σ (.call f args (.rets .nil) B) = Stmt.run σ (.call f args .none body) :=
+  ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, rfl, fun _ _ _ => rfl⟩
 
 /-- The port's docstring: one array `1, 2, 3` in memory. -/
 def aliased : State Rotate [] :=
   { storage := (State.init Rotate).storage, H := [Arr],
     heap := (⟨[uintOfNat 1, uintOfNat 2, uintOfNat 3], by decide⟩, ()), env := (), net := [],
     selfBalance := uintOfNat 0, tx := {} }
-
-/-- That array. -/
 def one : HRef aliased.H Arr := ⟨0, rfl⟩
 
 /-- `xs = r = one`, `k = 2`. -/
@@ -449,22 +446,22 @@ theorem clause_fails : ¬ holds aliased correctnessTarget := by
 
 /-- **The port's target is not valid**. -/
 theorem target_not_valid : ¬ (⊨ᶠ correctnessTarget) := fun h => clause_fails (h aliased)
-
 /-- …so it has no derivation. -/
 theorem target_not_proved : ¬ (⊢ correctnessTarget) := Proves.not_of_not_valid target_not_valid
 
-/-- **No total specification** of the body has the port's `requires` and an `ensures` that puts
-element `j` of `xs` at `(j + k % n) % n` of `r`, whatever the frame. -/
-theorem no_total_spec {ens frame : Fml Rotate (Olds ++ Params)}
+/-- **No contract** of the body, hence no total specification (`TotalSpec.box`), has the port's
+`requires` and an `ensures` that puts element `j` of `xs`, read at the end as the port reads it, at
+`(j + k % n) % n` of `r`, whatever the frame. -/
+theorem no_contract {ens frame : Fml Rotate (Olds ++ Params)}
     (hens : ∀ (σ : State Rotate Params) (xs r : HRef σ.H Arr) (k : Word) nt st,
       σ.env = params xs k r → holds (σ.withOlds [] nt st) ens →
       ∀ j, j < (elems σ.heap xs).length → (elems σ.heap r)[(j + k.1.toNat %
         (elems σ.heap xs).length) % (elems σ.heap xs).length]? = (elems σ.heap xs)[j]?) :
-    ¬ TotalSpec (CallRet.none (Γ := [])) body
+    ¬ FunContract (CallRet.none (Γ := [])) body
       cdlIn![uint[] memory xs, uint k, uint[] memory r]{ xs.length > 0 ∧ r.length = xs.length }
-      ens frame := by
+      (.and ens frame) .box := by
   intro ht
-  have h := ht.box aliasedFrame (Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel))
+  have h := ht aliasedFrame (Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel))
   have hr := (body_run aliasedFrame.storage aliasedFrame.heap [] (uintOfNat 0) {} one one 3
     (uintOfNat 2) (by decide +kernel) fun _ => by decide +kernel).trans (if_pos (by decide +kernel))
   have h' := (congrArg (fun x => Modality.box.afterRunTR _ (Except.map _ x)) hr).mp h
@@ -477,15 +474,18 @@ theorem no_total_spec {ens frame : Fml Rotate (Olds ++ Params)}
 /-- info: 'Solidity.Examples.TotalSpecs.Rotate.target_not_proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms target_not_proved
-/-- info: 'Solidity.Examples.TotalSpecs.Rotate.no_total_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.TotalSpecs.Rotate.no_contract' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms no_total_spec
+#print axioms no_contract
 /-- info: 'Solidity.Examples.TotalSpecs.Rotate.rotate_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms rotate_returns
 /-- info: 'Solidity.Examples.TotalSpecs.Rotate.rotate_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms rotate_empty
+/-- info: 'Solidity.Examples.TotalSpecs.Rotate.fits_of_length_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms fits_of_length_le
 /-- info: 'Solidity.Examples.TotalSpecs.Rotate.overflow_reached' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms overflow_reached
