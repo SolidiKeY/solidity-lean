@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/HookedToken/SupplyClauses.lean:Solidity.Examples.Stress.HookedToken.SupplyClauses.operatorBurn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

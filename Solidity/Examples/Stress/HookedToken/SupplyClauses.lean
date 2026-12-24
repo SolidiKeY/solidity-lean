@@ -7,7 +7,7 @@ import Solidity.Calculus.Closers
 # HookedToken: the clauses proved of the constructor, `mint`, `burn` and `operatorBurn`
 
 Of `HookedTokenModel.sol`. `⊢` reads an external call as one that leaves this contract's storage
-alone; with a re-entrant hook these clauses can fail (`hook_reentered`, `Stress/HookedToken.lean`).
+alone; nothing here is about a re-entrant hook (`hook_reentered`, `Stress/HookedToken.lean`).
 Every obligation is a box, so a call that reverts satisfies it.
 -/
 

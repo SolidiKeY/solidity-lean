@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/HookedToken/MoveClauses.lean:Solidity.Examples.Stress.HookedToken.MoveClauses.transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

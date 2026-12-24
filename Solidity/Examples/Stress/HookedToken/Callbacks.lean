@@ -13,7 +13,6 @@ lets control leave with `I` broken and ends with `I`.
 namespace Solidity.Examples.Stress.HookedToken.Callbacks
 open Solidity MappingSum SumInvariants SumInvariants.Accounting SumInvariants.Operations
 variable {C : Contract} {Γ Δ Ξ : Ctx} {I : Storage C → Prop}
-
 /-- Any external code that leaves a storage satisfying `I`. -/
 abbrev callee (I : Storage C → Prop) : StateInv C := ⟨fun τ => I τ.storage, true⟩
 /-- `P` entered with `I` keeps it at every exit. -/

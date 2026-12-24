@@ -3,11 +3,12 @@ pragma solidity ^0.8.20;
 
 // A token in the style of EIP-777, written from the text of the standard for
 // this repository; no published implementation was copied. This is HookedToken.sol
-// with seven changes: (1)-(5) for refused constructs, (6) and (7) for proofs, each marked
+// under another contract name and with seven changes: (1)-(5) for refused constructs, (6) and (7) for proofs, each marked
 // CHANGED but (7): send, operatorSend, mint, burn and operatorBurn lose their `bytes`
 // parameters, which nothing reads once (1) and (5) are made.
-// The functions that call hooks carry only the clauses that `sol_prove` closes; their full
-// specification is in HookedToken.sol.
+// The functions that call hooks carry only clauses that `sol_prove` closes; the rest are in
+// HookedToken.sol. operatorSend and transferFrom carry none: their supply, owner and
+// third-account clauses close too, in close to two minutes each, and are left out for that.
 
 interface IHookRegistry {
     function getInterfaceImplementer(address account, bytes32 interfaceHash) external view returns (address);
@@ -133,6 +134,7 @@ contract HookedTokenModel {
         _send(msg.sender, from, to, amount, true);
     }
 
+    /// @custom:key ensures \result
     /// @custom:key ensures totalSupply == \old(totalSupply) && owner == \old(owner)
     /// @custom:key ensures \forall address a; a != msg.sender && a != to -> balanceOf[a] == \old(balanceOf[a])
     function transfer(address to, uint256 amount) external returns (bool) {
@@ -213,7 +215,7 @@ contract HookedTokenModel {
     }
 
     function _callSender(address operator, address from, address to, uint256 amount) private {
-        // CHANGED (2): a call that returns a value is a `try` that reverts on failure.
+        // CHANGED (2): a call that returns a value is a `try` that reverts on failure, without the callee's data.
         address hook;
         try IHookRegistry(registry).getInterfaceImplementer(from, SENDER_HOOK) returns (address h) { hook = h; }
         catch { revert(); }

@@ -2,7 +2,9 @@
 pragma solidity ^0.8.20;
 
 // A token in the style of EIP-777, written from the text of the standard for
-// this repository; no published implementation was copied.
+// this repository; no published implementation was copied. Left out: `defaultOperators`
+// and the token's registration of itself with the registry.
+// The clauses do not frame every state variable: a slot no clause names may change.
 
 interface IHookRegistry {
     function getInterfaceImplementer(address account, bytes32 interfaceHash) external view returns (address);

@@ -55,6 +55,18 @@ contract Gaps {
         unchecked { balance[from] = b - a; }
     }
 
+    /// @custom:key ensures b != address(0)
+    function either(address a, address b) external { if (a == address(0) || b == address(0)) revert(); }
+
+    /// @custom:key ensures \old(balance[from]) >= a
+    function covered(address from, uint256 a) external {
+        uint256 b = balance[from];
+        if (b < a) revert();
+        unchecked { balance[from] = b - a; }
+    }
+
+    function bump() external { supply = 1; }
+
     /// @custom:key ensures supply == \old(supply)
     function hook(address h) external { IGapHook(h).note(1); }
 }

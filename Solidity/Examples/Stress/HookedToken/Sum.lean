@@ -16,8 +16,8 @@ token's storage only by completed calls of its entry points, any number, with an
 any sender, their own external calls again under `callee inv`. That such calls nest finitely is
 used informally and not stated in Lean.
 
-The equation is a Lean proposition on the storage: the formula language has no sum, so it can be
-neither an `Invariant` of `⊢`/`ValidT` nor a clause (`docs/semantic-gaps.md`).
+The equation is a Lean proposition on the storage. The formulas of `⊢` have no sum, so it can be
+neither an `Invariant` nor a clause; `MappingSum.Formula` has one, over plain committed runs only.
 -/
 
 namespace Solidity.Examples.Stress.HookedToken.Sum
@@ -38,7 +38,7 @@ local macro "stays" : tactic => `(tactic| repeat first
   | refine Stays.ite ?_ ?_
   | refine Stays.call (fun _ => rfl) ?_
   | refine Stays.external ?_ ?_ ?_ ?_)
-/-- The calls of the specified external and public functions, with the arguments as free locals.
+/-- The calls of the external and public functions, with the arguments as free locals.
 The compiler's getters are left out: they write nothing. -/
 inductive Entry : {Γ Δ : Ctx} → Prog Src.HookedTokenModel Γ Δ → Prop where
   | transfer : Entry sumCall[Src.HookedTokenModel]{ transfer }
@@ -61,10 +61,6 @@ theorem entry_stays {Γ Δ : Ctx} {P : Prog Src.HookedTokenModel Γ Δ} (h : Ent
     Stays inv P := by
   cases h <;> stays
 
-/-- The same on the plain run, where a callee leaves this contract's storage alone. -/
-theorem entry_keeps {Γ Δ : Ctx} {P : Prog Src.HookedTokenModel Γ Δ} (h : Entry P) :
-    Keeps inv P := fun σ o hi hr => (entry_stays h σ hi).run o hr
-
 /-- The storage after deployment is conserved. -/
 theorem deployed {σ : State Src.HookedTokenModel _}
     (h : σ.storage = Storage.init Src.HookedTokenModel) :
@@ -85,7 +81,6 @@ theorem reentered {s t : Storage Src.HookedTokenModel} (h : Reentry.Chain Step s
   | tail _ hs ih =>
     obtain ⟨_, _, P, σ, o, he, rfl, hr, rfl⟩ := hs
     exact entry_stays he σ ih _ hr
-
 /-- info: 'Solidity.Examples.Stress.HookedToken.Sum.reentered' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reentered
