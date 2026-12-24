@@ -1,0 +1,40 @@
+{
+ "Solidity/Examples/TotalSpecs/ERC4626.lean:Solidity.Examples.TotalSpecs.ERC4626._convertToAssets_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC4626.lean:Solidity.Examples.TotalSpecs.ERC4626._convertToShares_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC4626.lean:Solidity.Examples.TotalSpecs.ERC4626.deposit_price_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC4626.lean:Solidity.Examples.TotalSpecs.ERC4626.floor_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC4626.lean:Solidity.Examples.TotalSpecs.ERC4626.floor_mul_le": [
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC4626.lean:Solidity.Examples.TotalSpecs.ERC4626.lossyVault_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC4626.lean:Solidity.Examples.TotalSpecs.ERC4626.roundTrip_not_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC4626.lean:Solidity.Examples.TotalSpecs.ERC4626.roundTrip_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
