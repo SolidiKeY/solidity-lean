@@ -3,9 +3,9 @@ import Solidity.Examples.Stress.ClonesFactory.Source
 /-!
 # Stress test, ClonesFactory: `cloneDeterministic` and `_deploy`
 
-Proved of `ClonesFactoryCreated` (`Source.lean`), for every address `c` the creation may return.
-The combined `spec!{ … }` of a `payable` function stays open (`Blockers.lean`), so it is proved
-clause by clause; "the exact fee" is `creationFee * 1`, as `_checkRequest(implementation, 1)` computes it.
+Proved of `ClonesFactoryCreated` (`Source.lean`), for every address `c` the creation may return. The
+combined `spec!{ … }` of a `payable` function stays open (`Blockers.lean`), so it is proved clause by
+clause; "the exact fee" is `creationFee * 1`, as `_checkRequest(implementation, 1)` computes it.
 -/
 
 namespace Solidity.Examples.Stress.ClonesFactory
@@ -27,13 +27,10 @@ theorem cloneDeterministic_keeps_approved : ⊢ dl!{
       (isImplementation[a] == true ∧ paused == false) } := by sol_prove
 theorem cloneDeterministic_keeps_unapproved : ⊢ dl!{
     isImplementation[a] == false → [ address r = cloneDeterministic(i, s, c); ] isImplementation[a] == false } := by sol_prove
-/-- No return while paused. -/
 theorem cloneDeterministic_paused : ⊢ dl!{
     paused == true → [ address r = cloneDeterministic(i, s, c); ] false } := by sol_prove
-/-- No return for an unapproved implementation. -/
 theorem cloneDeterministic_unapproved : ⊢ dl!{
     isImplementation[i] == false → [ address r = cloneDeterministic(i, s, c); ] false } := by sol_prove
-/-- No return when CREATE2 failed. -/
 theorem cloneDeterministic_failed : ⊢ dl!{
     c == 0 → [ address r = cloneDeterministic(i, s, c); ] false } := by sol_prove
 

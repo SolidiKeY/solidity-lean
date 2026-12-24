@@ -3,8 +3,8 @@ import Solidity.Examples.Stress.ClonesFactory.Source
 /-!
 # Stress test, ClonesFactory: what blocks the rest, minimally
 
-Each block pins one refusal or open leaf, then a weaker statement that holds, if any does.
-The refused functions of the import itself are pinned in `Source.lean`.
+Each block pins one refusal or open leaf, then a weaker statement that holds, if any does. The refused
+functions of the import itself are pinned in `Source.lean`.
 -/
 
 namespace Solidity.Examples.Stress.ClonesFactory.Blockers
@@ -13,10 +13,9 @@ open scoped Scoped
 
 /-! ## 1 · A `payable` specification: the booking of `msg.value`
 
-`spec!{ … }` of a payable function books `msg.value` in `net` and `selfBalance`, and
-`sol_prove` then leaves the leaf open, even where no clause reads the ledger. This
-keeps the combined specifications of `clone`, `cloneDeterministic` and
-`cloneAndInitialize` open. -/
+`spec!{ … }` of a payable function books `msg.value` in `net` and `selfBalance`, and `sol_prove` then
+leaves the leaf open, even where no clause reads the ledger. This keeps the combined specifications of
+`clone`, `cloneDeterministic` and `cloneAndInitialize` open. -/
 
 def Pay : Contract := contract!{
   uint256 public n;
@@ -57,8 +56,8 @@ theorem mul_one : ⊢ (dl[Mul]{ [ uint e = fee * 1; ] e == fee } : Fml Mul []) :
 
 /-! ## 3 · A payment's effect on the balance
 
-"`withdrawFees(to)` leaves no balance" needs `to != address(this)` (a payment to itself
-moves nothing in the model, `State.pay`), and is open with it. -/
+"`withdrawFees(to)` leaves no balance" needs `to != address(this)` (a payment to itself moves nothing in
+the model, `State.pay`), and is open with it. -/
 
 def Withdraw : Contract := contract!{
   function all(address payable x) {
@@ -80,8 +79,8 @@ case leaf1
 
 /-! ## 4 · A loop over an array of keys
 
-`cloneBatch` writes `cloneOf[salts[i]]`. The scalar loop is proved, the one that
-reads its key from a memory array is not. -/
+`cloneBatch` writes `cloneOf[salts[i]]`. The scalar loop is proved, the one that reads its key from a
+memory array is not. -/
 
 def Loop : Contract := contract!{
   address public owner;
@@ -107,9 +106,9 @@ theorem scalar_frame : ⊢ (dl[Loop]{ owner == o → [ scalar(n, c); ] owner == 
 
 /-! ## 5 · A hash encoded again
 
-`predictDeterministicAddress` hashes 85 bytes, 32 of them a hash. `abi.encodePacked` is
-a memory write per byte, and `sol_prove` loses a storage frame behind 32 of them. On the
-contract, `spec!{ predictDeterministicAddress }` is left open after 145 s, too slow to pin. -/
+`predictDeterministicAddress` hashes 85 bytes, 32 of them a hash. `abi.encodePacked` is a memory write
+per byte, and `sol_prove` loses a storage frame behind 32 of them. On the contract,
+`spec!{ predictDeterministicAddress }` is left open after 145 s, too slow to pin. -/
 
 def Hash : Contract := contract!{
   uint256 public n;
@@ -148,19 +147,16 @@ def Keys : Contract := contract!{
 #guard_msgs in example : Fml ClonesFactoryCreated [] := spec[ClonesFactoryCreated]{ cloneBatch }
 example : Fml Keys [] := spec[Keys]{ g }
 
-/-- Whether `text` parses in the syntax category `cat`. -/
-def parses (cat : Lean.Name) (text : String) : CoreM Bool :=
-  return (runParserCategory (← getEnv) cat text).isOk
+/-- Which of `texts` parse in the syntax category `cat`. -/
+def parses (cat : Lean.Name) (texts : List String) : CoreM (List Bool) :=
+  texts.mapM fun text => return (runParserCategory (← getEnv) cat text).isOk
 
--- The hash that `predictDeterministicAddress` returns, and a cast of a bound salt.
-/-- info: false -/
-#guard_msgs in #eval parses `spec_expr "\\result == keccak256(b)"
-/-- info: false -/
-#guard_msgs in #eval parses `spec_expr "cloneOf[bytes32(s)] == 0"
--- `\old` in a loop invariant, which "the batch keeps every used salt" needs; it is a clause of a function.
-/-- info: false -/
-#guard_msgs in #eval parses `sol_expr "cloneOf[s] == \\old(cloneOf[s])"
-/-- info: true -/
-#guard_msgs in #eval parses `spec_expr "cloneOf[s] == \\old(cloneOf[s])"
+-- The hash that `predictDeterministicAddress` returns, and a cast of a bound salt; `\old` is a clause's.
+/-- info: [false, false, true] -/
+#guard_msgs in #eval parses `spec_expr
+  ["\\result == keccak256(b)", "cloneOf[bytes32(s)] == 0", "cloneOf[s] == \\old(cloneOf[s])"]
+-- `\old` in a loop invariant, which "the batch keeps every used salt" needs.
+/-- info: [false] -/
+#guard_msgs in #eval parses `sol_expr ["cloneOf[s] == \\old(cloneOf[s])"]
 
 end Solidity.Examples.Stress.ClonesFactory.Blockers

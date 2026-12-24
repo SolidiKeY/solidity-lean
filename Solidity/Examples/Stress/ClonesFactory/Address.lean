@@ -5,12 +5,11 @@ import Solidity.Tools.Run
 /-!
 # Stress test, ClonesFactory: the predicted address is the deployed one
 
-`predicted` transcribes the return expression of `predictDeterministicAddress`, and
-`initCode` that of `_initCode`. `deployed_at_predicted` says that the repository's CREATE2
-step, run by the factory on that creation code, enters the constructor at `predicted`.
-What ties the transcription to the imported source is evaluation, not a proof: the
-interpreter runs the unchanged function on two inputs below. The general statement
-about the source function is open (`Blockers.lean`).
+`predicted` transcribes the return expression of `predictDeterministicAddress`, and `initCode` that of
+`_initCode`. `deployed_at_predicted` says that the repository's CREATE2 step, run by the factory on that
+creation code, enters the constructor at `predicted`. What ties the transcription to the imported source
+is evaluation, not a proof: the interpreter runs the unchanged function on two inputs below. The general
+statement about the source function is open (`Blockers.lean`).
 -/
 
 namespace Solidity.Examples.Stress.ClonesFactory
@@ -72,8 +71,5 @@ def runsToPredicted (self implementation : Address) (salt : Word) : Bool :=
 
 #guard runsToPredicted 0xd8da6bf26964af9d7eed9e03e53415d37aa96045 0xbebebebebebebebebebebebebebebebebebebebe 7
 #guard runsToPredicted 0x00000000000000000000000000000000deadbeef 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266 (2 ^ 256 - 1)
-
-/-- info: 'Solidity.Examples.Stress.ClonesFactory.deployed_at_predicted' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms deployed_at_predicted
 
 end Solidity.Examples.Stress.ClonesFactory

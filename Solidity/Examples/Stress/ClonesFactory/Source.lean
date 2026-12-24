@@ -6,16 +6,15 @@ import Solidity.Calculus.Closers
 /-!
 # Stress test, ClonesFactory: the two imported contracts
 
-`ClonesFactory.sol` is an EIP-1167 factory written for this test from the public
-standards (EIP-1167, EIP-1014). It comes in through the solc JSON import rather than
-`contract!{ … }` because the import takes the `.sol` file as solc accepts it and
-turns each refused function into a report row, so one `assembly` block does not
-hide the other functions. Regenerate the ASTs with `scripts/solc-ast.mjs` (solc 0.8.34).
+`ClonesFactory.sol` is an EIP-1167 factory written for this test from the public standards (EIP-1167,
+EIP-1014). It comes in through the solc JSON import rather than `contract!{ … }` because the import takes
+the `.sol` file as solc accepts it and turns each refused function into a report row, so one `assembly`
+block does not hide the other functions. Regenerate the ASTs with `scripts/solc-ast.mjs` (solc 0.8.34).
 
-`ClonesFactoryCreated.sol` is the same file with only the refused constructs replaced: the two `create`/`create2` blocks, with the `_initCode` call that only
-feeds them, become `instance = created`, where `created` is an extra parameter (in
-`cloneBatch` an extra array), so a proof holds for every address the opcode may
-return, `0` for a failure included; and `instance.call(data)` becomes
+`ClonesFactoryCreated.sol` is the same file with only the refused constructs replaced: the two
+`create`/`create2` blocks, with the `_initCode` call that only feeds them, become `instance = created`,
+where `created` is an extra parameter (in `cloneBatch` an extra array), so a proof holds for every
+address the opcode may return, `0` for a failure included; and `instance.call(data)` becomes
 `instance.call{value: 0}("")`.
 -/
 

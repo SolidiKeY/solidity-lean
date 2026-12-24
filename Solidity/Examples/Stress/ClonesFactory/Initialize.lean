@@ -3,8 +3,8 @@ import Solidity.Examples.Stress.ClonesFactory.Source
 /-!
 # Stress test, ClonesFactory: `cloneAndInitialize` and `cloneBatch`
 
-Proved of `ClonesFactoryCreated`, clause by clause, as in `Deterministic.lean`.
-The initialization call carries no data here. Of `cloneBatch` only the guards are proved.
+Proved of `ClonesFactoryCreated`, clause by clause, as in `Deterministic.lean`. The initialization call
+carries no data here. Of `cloneBatch` only the guards are proved.
 -/
 
 namespace Solidity.Examples.Stress.ClonesFactory

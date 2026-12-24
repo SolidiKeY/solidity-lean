@@ -3,11 +3,11 @@ import Solidity.Examples.Stress.ClonesFactory.Source
 /-!
 # Stress test, ClonesFactory: a salt cannot be reused
 
-A used salt (`cloneOf[s] != 0`) makes `cloneDeterministic` and `cloneAndInitialize` revert, and it
-stays used: by the `_keeps_salt` theorems here, by `clone_frame` (`Clone.lean`), and for the owner's
-functions, `isClone` and `_checkRequest` by the `assignable` clauses proved in `ClonesFactory.lean`.
-Open: `cloneBatch`, whose step `_deploy` rejects and keeps a used salt but whose loop is not proved,
-and the frame of `predictDeterministicAddress`, a `view` function (`Blockers.lean`).
+A used salt (`cloneOf[s] != 0`) makes `cloneDeterministic` and `cloneAndInitialize` revert, and it stays
+used: by the `_keeps_salt` theorems here, by `clone_frame` (`Clone.lean`), and for the owner's functions,
+`isClone` and `_checkRequest` by the `assignable` clauses proved in `ClonesFactory.lean`. Open:
+`cloneBatch`, whose step `_deploy` rejects and keeps a used salt but whose loop is not proved, and the
+frame of `predictDeterministicAddress`, a `view` function (`Blockers.lean`).
 -/
 
 namespace Solidity.Examples.Stress.ClonesFactory

@@ -9,12 +9,11 @@ import Solidity.Examples.Stress.ClonesFactory.Blockers
 /-!
 # Stress test: ClonesFactory, an EIP-1167 factory with CREATE2
 
-This file proves the functions of the unchanged contract that the import accepts:
-their `@custom:key` clauses (`spec!{ … }`: what a normal return implies, so also when
-the function cannot return, and the frame of its `assignable` clause), and for the
-owner's functions that they do return when they should (`⟨ … ⟩`).
-In `ClonesFactory/`: `Source` (the import, its refusals), `Deterministic`, `Clone` and `Initialize`
-(the functions that create clones), `Salt` (no reuse), `Address` (the prediction), `Blockers`.
+This file proves the functions of the unchanged contract that the import accepts, except
+`predictDeterministicAddress` (`Address`, `Blockers`): their `@custom:key` clauses (`spec!{ … }`: what a
+normal return implies, and the frame of the `assignable` clause), and for the owner's functions that they
+do return when they should (`⟨ … ⟩`). In `ClonesFactory/`: `Source` (the import, its refusals),
+`Deterministic`, `Clone`, `Initialize` (the functions that create clones), `Salt` (no reuse).
 Every box here and there is KeY's: payments and calls to other contracts do not call back.
 -/
 
@@ -48,6 +47,17 @@ theorem acceptOwnership_returns : ⊢ dl!{ msg.sender == pendingOwner ∧ owner 
 theorem setPaused_returns : ⊢ dl!{ msg.sender == owner ∧ paused == false → ⟨ setPaused(true); ⟩ paused == true } := by sol_prove
 theorem setCreationFee_returns : ⊢ dl!{ msg.sender == owner → ⟨ setCreationFee(f); ⟩ creationFee == f } := by sol_prove
 theorem setImplementation_returns : ⊢ dl!{ msg.sender == owner ∧ i != 0 → ⟨ setImplementation(i, true); ⟩ isImplementation[i] == true } := by sol_prove
+
+open Solidity.Tools in
+/-- Does the interpreter return from `f`, called by the owner once implementation `5` is approved? -/
+def returnsApproved (f : String) (args : List RawExpr) : Bool :=
+  match elabProgS ClonesFactoryCreated [.call (.name "setImplementation") [.num 5, .bool true], .call (.name f) args] with
+  | .ok ⟨_, P⟩ => (Prog.run (freshState ClonesFactoryCreated) P).isOk
+  | .error _ => false
+
+-- The boxes over these functions are not vacuous: a request can be served, and a failed creation reverts.
+#guard returnsApproved "clone" [.num 5, .num 9] && returnsApproved "cloneDeterministic" [.num 5, .num 7, .num 9] &&
+  returnsApproved "cloneAndInitialize" [.num 5, .num 7, .num 9] && !returnsApproved "cloneDeterministic" [.num 5, .num 7, .num 0]
 
 open Lean Elab Command in
 /-- Every theorem of the stress test depends on the three standard axioms at most. -/
