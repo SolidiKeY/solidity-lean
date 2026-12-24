@@ -144,7 +144,8 @@ theorem supply_save {s u : Storage ERC1155Supply} {k v : Word} (hs : s.save (sup
   split
   · rename_i e; subst e; exact read_save hs
   · rename_i ne; apply read_frame _ hs
-    unfold SRef.labels; change Theory.diverges [.root "_totalSupply", .key ⟨.uint, k⟩] [.root "_totalSupply", .key ⟨.uint, t⟩] = true
+    unfold SRef.labels
+    change Theory.diverges [.root "_totalSupply", .key ⟨.uint, k⟩] [.root "_totalSupply", .key ⟨.uint, t⟩] = true
     simp [Theory.diverges, ne]
 /-- `++i` on a local word. -/
 theorem increment {C : Contract} {Γ : Ctx} {σ : State C Γ} {R : State C Γ → Prop} {i : Idx Γ (.val .uint)}
@@ -171,12 +172,13 @@ theorem At.next {M : (H : HTy) × Heap H} {ids amounts : List Word} {to : Word} 
 /-- The counter as an index. -/
 abbrev index (σ : State ERC1155Supply (.val .uint :: Frame)) : Nat := (TEnv.get .here σ.env : Word).val.toNat
 section
-variable {M : (H : HTy) × Heap H} {l m : List Word} {a : Word} {G : Word → Int} {σ : State ERC1155Supply (.val .uint :: Frame)}
-  {k x v n : Word} {u : Storage ERC1155Supply}
+variable {M : (H : HTy) × Heap H} {l m : List Word} {a : Word} {G : Word → Int}
+  {σ : State ERC1155Supply (.val .uint :: Frame)} {k x v n : Word} {u : Storage ERC1155Supply}
 /-- One turn of the mint loop: `_totalSupply[ids[i]] += amounts[i]; ++i`. -/
 theorem At.mint (h : At M l m a (fun t i => G t + batch l m t i) σ) (hk : l[index σ]? = some k)
     (hx : m[index σ]? = some x) (hv : v.val = readWord σ.storage (supplies.cell k) + x.val)
-    (hs : σ.storage.save (supplies.cell k) (.prim v) = some u) (hn : n.val = (TEnv.get .here σ.env : Word).val + 1) :
+    (hs : σ.storage.save (supplies.cell k) (.prim v) = some u)
+    (hn : n.val = (TEnv.get .here σ.env : Word).val + 1) :
     At M l m a (fun t i => G t + batch l m t i) ((σ.withStorage u).setLocal .here n) := by
   refine h.next hk (fun t => ?_) hs hn; unfold index at hk hx
   have := h.sum k; rw [batch_succ hk hx]
@@ -187,7 +189,8 @@ theorem At.mint (h : At M l m a (fun t i => G t + batch l m t i) σ) (hk : l[ind
 theorem At.burn (h : At M l m a (fun t i => G t - batch l m t i) σ) (hk : l[index σ]? = some k)
     (hx : m[index σ]? = some x) (hg : x.val ≤ readWord σ.storage (supplies.cell k))
     (hv : v.val = (readWord σ.storage (supplies.cell k) - x.val) % Semantics.uintBound)
-    (hs : σ.storage.save (supplies.cell k) (.prim v) = some u) (hn : n.val = (TEnv.get .here σ.env : Word).val + 1) :
+    (hs : σ.storage.save (supplies.cell k) (.prim v) = some u)
+    (hn : n.val = (TEnv.get .here σ.env : Word).val + 1) :
     At M l m a (fun t i => G t - batch l m t i) ((σ.withStorage u).setLocal .here n) := by
   refine h.next hk (fun t => ?_) hs hn; unfold index at hk hx
   have := h.sum k; have := bounds σ.storage (supplies.cell k); have := (word_bounds x).1
@@ -225,7 +228,8 @@ theorem isZero {C : Contract} {Γ : Ctx} {σ : State C Γ} {i : Simple C Γ .uin
 theorem tested {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ} {R : State C Γ → Prop} {c : Val C Γ .bool}
     {a : Ext Γ Δ} {b : Ext Γ Ξ} {P : TStep C Γ Δ} {other : TStep C Γ Ξ}
     (yes : c.evalT σ = .ok true → After σ P (fun t => R (t.drop a)))
-    (no : c.evalT σ = .ok false → After σ other (fun t => R (t.drop b))) : After σ (TRun.ite c a P b other) R := by
+    (no : c.evalT σ = .ok false → After σ other (fun t => R (t.drop b))) :
+    After σ (TRun.ite c a P b other) R := by
   intro o hr; obtain ⟨v, hv, h⟩ := tbind_ok_inv hr
   split at h <;> obtain ⟨x, hx, rfl⟩ := tmap_ok_inv h
   · rename_i e; exact yes (by rw [hv]; exact congrArg _ e) x hx
@@ -303,7 +307,8 @@ theorem hook_ran {σ : State ERC1155Supply Args} {o} (hr : Prog.run σ hook = .o
   obtain ⟨e₁, h₁, he⟩ := tbind_ok_inv he; obtain ⟨r, hr₁, he⟩ := tbind_ok_inv he; cases he
   obtain ⟨e₂, h₂, h₁⟩ := tbind_ok_inv h₁; obtain ⟨r', hr₂, h₁⟩ := tbind_ok_inv h₁; cases h₁; cases h₂
   rw [pointer hr₁, pointer hr₂] at hτ
-  have start : Mid (memory σ) (ids σ) (amounts σ) (to σ) (supply σ.storage) τ := by subst hτ; exact ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩
+  have start : Mid (memory σ) (ids σ) (amounts σ) (to σ) (supply σ.storage) τ := by
+    subst hτ; exact ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩
   have hh : TEnv.get (.there (.there (.there .here))) τ.env = holder σ := by subst hτ; rfl
   refine PaymentSplitter.weaken (Q := Mid (memory σ) (ids σ) (amounts σ) (to σ) fun t => supply σ.storage t
       + (if (holder σ).val = 0 then batch (ids σ) (amounts σ) t (ids σ).length else 0)
@@ -320,7 +325,8 @@ theorem hook_ran {σ : State ERC1155Supply Args} {o} (hr : Prog.run σ hook = .o
     rw [hh] at hb; simp only [hb, if_true]
     apply seq; refine declValue fun z hz => ?_; cases hz; apply seq
     refine PaymentSplitter.weaken (turns (I := At M l m a fun t i => G t + batch l m t i)
-      (start.enter (fun t => (Int.add_zero _).symm) rfl) fun s hs hc => ?_) fun s h => MappingSum.done (h.1.leave (below h.2))
+      (start.enter (fun t => (Int.add_zero _).symm) rfl) fun s hs hc => ?_)
+      fun s h => MappingSum.done (h.1.leave (below h.2))
     apply seq; refine declValue fun k hk => ?_; have hk := word_read hk
     apply seq; refine credit fun x v u hx hv hu => ?_; have hx := word_read hx
     apply seq; refine increment fun n hn => MappingSum.done ?_
@@ -370,7 +376,8 @@ theorem transfer_keeps (hh : (holder σ).val ≠ 0) (ht : (to σ).val ≠ 0) :
   rw [hook_effect hr, if_neg hh, if_neg ht, Int.add_zero, Int.sub_zero]
 /-- An id that is not in `ids` keeps its supply. -/
 theorem absent_keeps (h : t ∉ ids σ) : supply o.st.storage t = supply σ.storage t := by
-  rw [hook_effect hr, batch_absent fun j _ e => h (List.mem_of_getElem? e)]; simp only [ite_self, Int.add_zero, Int.sub_zero]
+  rw [hook_effect hr, batch_absent fun j _ e => h (List.mem_of_getElem? e)]
+  simp only [ite_self, Int.add_zero, Int.sub_zero]
 /-- With `holder` and `to` both zero the two loops cancel. -/
 theorem both_zero_keeps (hh : (holder σ).val = 0) (ht : (to σ).val = 0) :
     supply o.st.storage t = supply σ.storage t := by
@@ -433,7 +440,8 @@ theorem hook_obligation_valid : Fml.Valid hook_obligation := by
         (.app2 .find (.pvS (.there (.there (.there (.there (.there .here))))))
           (.app2 (.at .map) (.app0 (.root "_totalSupply" rfl)) (.pvV .here)))) := by
     obtain ⟨u, hu, eu⟩ := Runs.eval_find (σ := o.st.push (t := .val .uint) t) (st := .app0 .storage)
-      (l := .app2 (.at .map) (.app0 (.root "_totalSupply" rfl)) (.pvV .here)) (p := supplies.cell t) rfl rfl (supplies.total _ t)
+      (l := .app2 (.at .map) (.app0 (.root "_totalSupply" rfl)) (.pvV .here)) (p := supplies.cell t)
+      rfl rfl (supplies.total _ t)
     obtain ⟨w, hw, ew⟩ := Runs.eval_find (σ := o.st.push (t := .val .uint) t)
       (st := .pvS (.there (.there (.there (.there (.there .here))))))
       (l := .app2 (.at .map) (.app0 (.root "_totalSupply" rfl)) (.pvV .here)) (p := supplies.cell t)
