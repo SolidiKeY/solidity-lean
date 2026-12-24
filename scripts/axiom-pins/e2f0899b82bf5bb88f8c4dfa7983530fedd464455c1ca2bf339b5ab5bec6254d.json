@@ -4,6 +4,15 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/CallDecreases.lean:Solidity.Examples.ElabTotal.CallDecreases.potV2_edge": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/CallDecreases.lean:Solidity.Examples.ElabTotal.CallDecreases.potV2_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/CallDecreases.lean:Solidity.Examples.ElabTotal.CallDecreases.reached_conflict": [
   "Quot.sound",
   "propext"
