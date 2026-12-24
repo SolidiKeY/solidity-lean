@@ -6,10 +6,11 @@ import Solidity.Frontend.SolcJson.YulBuiltinUse
 Each check states a property of a definition in `Frontend/SolcJson/Yul*.lean` that fails
 under a one-change mutant of that definition, although the modules naming the definition
 still checked under it (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`). Most put a small JSON value that must be
-refused beside an accepted neighbour. Checks that scan a string by character are
-evaluated by `#guard`, because the kernel does not unfold `String` iteration; the others
-are kernel-checked theorems.
+`docs/audits/direction-tools/mutation-run/`). For `expressionAux`, `expression` and
+`MetadataWords.check` an existing proof did fail, but no statement names the refusal
+checked here. Most checks put a small JSON value that must be refused beside an accepted
+neighbour. They are kernel-checked theorems where the kernel evaluates the definition, and
+`#guard`s elsewhere, chiefly where it iterates over a `String`.
 -/
 
 namespace Solidity.Examples.MutationKills.YulJsonChecks
@@ -80,6 +81,15 @@ theorem literal_bool :
 theorem literal_annotation :
     (literal (lit "number" "value" "1" "uint256")).isOk = false ∧
     (literal (num "1")).isOk = true := by decide +kernel
+
+-- A call without an `arguments` field is not a call without arguments.
+#guard !(expressionAux 1 (callee "f" [])).isOk &&
+  (expressionAux 1 (callee "f" [("arguments", .arr #[])])).isOk
+
+/-- The depth bound of an expression is the supplied one. -/
+theorem expression_bound :
+    (expression 0 (num "1")).isOk = false ∧ (expression 1 (num "1")).isOk = true := by
+  decide +kernel
 
 /-! ## Names -/
 
@@ -265,6 +275,13 @@ private def parsed (src : String) : Option ScopedParse.Error :=
 #guard (parsed "assembly (\"memory-safe\") { }").isNone
 #guard match parsed "assembly (\"memory-safe\", \"memory-safe\") { }" with
   | some .duplicateMemorySafeFlag => true | _ => false
+-- An unannotated block is refused as unsafe, not for its grammar.
+#guard match MetadataWords.input? table original with
+  | some input => match MetadataWords.check input [] [] none (bytes "assembly { }") with
+    | .error (.safety _) => true
+    | _ => false
+  | none => false
+
 -- Text that is no JSON is refused as JSON.
 #guard match MetadataWords.input? table original with
   | some input => match ScopedJson.checkText input [] [] "{" with
@@ -290,6 +307,8 @@ private def parsed (src : String) : Option ScopedParse.Error :=
 #guard_msgs (whitespace := lax) in #print axioms literal_bool
 /-- info: 'Solidity.Examples.MutationKills.YulJsonChecks.literal_annotation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms literal_annotation
+/-- info: 'Solidity.Examples.MutationKills.YulJsonChecks.expression_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms expression_bound
 /-- info: 'Solidity.Examples.MutationKills.YulJsonChecks.typedName_annotation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms typedName_annotation
 /-- info: 'Solidity.Examples.MutationKills.YulJsonChecks.names_refuses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
