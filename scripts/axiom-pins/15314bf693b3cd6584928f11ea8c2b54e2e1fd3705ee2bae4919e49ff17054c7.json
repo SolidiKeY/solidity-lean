@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/AmmRouter.lean:Solidity.Examples.Stress.AmmRouter.swap_after": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/AmmRouter.lean:Solidity.Examples.Stress.AmmRouter.swap_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
