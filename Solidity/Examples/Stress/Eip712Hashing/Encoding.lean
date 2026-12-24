@@ -1,5 +1,5 @@
 import Solidity.RevertBytes
-import Solidity.Semantics.AllocBytes
+import Solidity.Semantics.RunAccel
 
 /-!
 # EIP-712's `encodeData`, and how far it is injective
@@ -14,11 +14,6 @@ namespace Solidity.Examples.Stress.Eip712Hashing
 open Solidity Semantics
 
 abbrev Word := PrimTy.uint.Denote
-
-theorem word_range (v : Word) : 0 ≤ v.1 ∧ v.1 < 2 ^ 256 := by
-  have h := v.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
-  exact ⟨h.1, by omega⟩
 
 /-- `keccak256` of a byte string, as the model computes it. -/
 def hashBytes (bs : List UInt8) : Word := keccakBytes (bs.map fun b => (b.toNat : Int))
@@ -39,7 +34,7 @@ theorem word32_inj {a b : Word} (h : word32 a = word32 b) : a = b := by
     | zero => intro _; simp [Nat.mod_one]
     | succ k ih => intro hk; rw [Nat.pow_succ, Nat.mod_mul, Nat.mod_mul, ih (by omega), dig k (by omega)]
   have l := low 32 (Nat.le_refl _)
-  have ra := (word_range a); have rb := (word_range b)
+  have ra := (uint_bounds a); have rb := (uint_bounds b)
   apply Subtype.ext
   rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at l
   omega

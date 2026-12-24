@@ -23,7 +23,7 @@ def clauses (es : List String) : Lean.MetaM (List Bool) := do
 
 /-- info: [true, true, true] -/
 #guard_msgs in #eval clauses ["s > 3", "a == address(0)", "p.wallet == a"]
--- No cast, no `type(T).max`, no hash.
+-- No `uint256(x)` cast, no `type(T).max`, no hash.
 /-- info: [false, false, false] -/
 #guard_msgs in #eval clauses ["uint256(s) > 3", "x == type(uint256).max", "h == keccak256(x)"]
 

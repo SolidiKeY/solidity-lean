@@ -16,7 +16,8 @@ the source, and a refusal costs one function instead of the file. The contract i
   refuse. `cancel`'s own `spec!` stays open (`cancel_spec_open`).
 * `isHash`: the hash of every field shape against `Value.enc`, on concrete values only, one of
   them the example the EIP publishes.
-* `item_inj`, `order_inj`: distinct members have distinct pre-images, up to a named collision.
+* `item_inj`, `order_inj`: distinct members have distinct pre-images, for orders up to a named
+  collision. They speak of `Value.enc`; only the runs above tie it to the contract's functions.
 
 `recover` has no theorem here: `sol_symex` does not finish on its 128-byte buffer in a minute.
 `Eip712Hashing/Refusals.lean` holds the refusals that need no import.
@@ -56,13 +57,15 @@ theorem transferOwnership_zero : ⊨ᶠ dl!{ [ transferOwnership(address(0)); ] 
 theorem transferOwnership_returns :
     ⊨ᶠ dl!{ msg.sender == owner → ¬ (a == 0) → ⟨ transferOwnership(a); ⟩ owner == a where address a } := by
   sol_symex; sol_decide
-theorem setPaused_stranger : ⊨ᶠ dl!{ ¬ (msg.sender == owner) → [ setPaused(true); ] false } := by
+theorem setPaused_returns : ⊨ᶠ dl!{ msg.sender == owner → ⟨ setPaused(b); ⟩ true where bool b } := by
   sol_symex; sol_decide
+theorem setPaused_stranger : ⊨ᶠ dl!{ [ setPaused(b); ] msg.sender == owner where bool b } := by sol_symex; sol_decide
 
 theorem cancel_returns :
     ⊨ᶠ dl!{ spent[msg.sender][h] == false → ⟨ cancel(h); ⟩ spent[msg.sender][h] == true } := by sol_symex; sol_decide
 theorem cancel_twice : ⊨ᶠ dl!{ spent[msg.sender][h] == true → [ cancel(h); ] false } := by sol_symex; sol_decide
-/-- Every other order id, of any maker, keeps its flag; so does this id of every other maker. -/
+/-- If `cancel` returns (`cancel_returns`, `cancel_twice` say when), every other order id, of any
+maker, keeps its flag; so does this id of every other maker. -/
 theorem cancel_keeps_ids : ⊨ᶠ dl!{ ¬ (i == h) → (spent[k][i] == true → [ cancel(h); ] spent[k][i] == true) ∧
     (spent[k][i] == false → [ cancel(h); ] spent[k][i] == false) } := by sol_symex <;> sol_decide
 theorem cancel_keeps_makers :
@@ -81,19 +84,22 @@ theorem cancel_spec_open : True := by
 /-- An ASCII string's bytes. -/
 def ascii (s : String) : List UInt8 := s.toList.map fun c => c.toNat.toUInt8
 
-def num (n : Nat) : Value := .word (uintOfNat n)
-def itemValue (p : Nat × Nat) : Value := .struct (ascii "Item(address token,uint256 amount)") [num p.1, num p.2]
-def personValue (name : String) (wallet : Nat) : Value :=
-  .struct (ascii "Person(string name,address wallet)") [.bytes (ascii name), num wallet]
+def itemValue (p : Word × Word) : Value :=
+  .struct (ascii "Item(address token,uint256 amount)") [.word p.1, .word p.2]
+def personValue (name : String) (wallet : Word) : Value :=
+  .struct (ascii "Person(string name,address wallet)") [.bytes (ascii name), .word wallet]
 def mailValue (sender receiver : Value) (contents : String) : Value :=
   .struct (ascii "Mail(Person from,Person to,string contents)Person(string name,address wallet)")
     [sender, receiver, .bytes (ascii contents)]
 /-- The members of an `Order`, a `bool` as `0` or `1`. -/
-def orderValue (maker : Nat) (deposit : Nat × Nat) (wanted : List (Nat × Nat)) (fees : List Nat)
-    (expiry fill salt : Nat) : Value :=
+def orderValue (maker : Word) (deposit : Word × Word) (wanted : List (Word × Word)) (fees : List Word)
+    (expiry fill salt : Word) : Value :=
   .struct (ascii ("Order(address maker,Item deposit,Item[] wanted,uint256[] fees,uint64 expiry,bool partialFill," ++
     "bytes32 salt)Item(address token,uint256 amount)"))
-    [num maker, itemValue deposit, .array (wanted.map itemValue), .array (fees.map num), num expiry, num fill, num salt]
+    [.word maker, itemValue deposit, .array (wanted.map itemValue), .array (fees.map .word), .word expiry, .word fill,
+      .word salt]
+
+instance (n : Nat) : OfNat Word n := ⟨uintOfNat n⟩
 
 /-- Running `ss` from a fresh state leaves in `h` the 32 bytes `v` encodes to. -/
 def isHash [FreshNames] (ss : List RawStmt) (v : Value) : Bool :=
@@ -107,7 +113,8 @@ def isHash [FreshNames] (ss : List RawStmt) (v : Value) : Bool :=
 #guard !isHash (sol_raw!{ bytes32 h = hashItem(5, 6); }) (itemValue (6, 5))
 #guard isHash (sol_raw!{ bytes32 h = hashPerson(Person("Cow", 7)); }) (personValue "Cow" 7)
 #guard isHash (sol_raw!{ uint256[] memory a = new uint256[](2); a[0] = 6; a[1] = 7;
-  bytes32 h = hashWords(a); }) (.array [num 6, num 7])
+  bytes32 h = hashWords(a); }) (.array [.word 6, .word 7])
+#guard isHash (sol_raw!{ Item[] memory a = new Item[](0); bytes32 h = hashItems(a); }) (.array [])
 #guard isHash (sol_raw!{ Item[] memory a = new Item[](2); a[0] = Item(1, 2); a[1] = Item(3, 4);
   bytes32 h = hashItems(a); }) (.array [itemValue (1, 2), itemValue (3, 4)])
 #guard isHash (sol_raw!{
@@ -119,6 +126,8 @@ def isHash [FreshNames] (ss : List RawStmt) (v : Value) : Bool :=
   uint256[] memory f = new uint256[](2); f[0] = 6; f[1] = 7;
   bytes32 h = hashOrder(Order(9, Item(5, 6), a, f, 8, true, 10)); })
   (orderValue 9 (5, 6) [(1, 2), (3, 4)] [6, 7] 8 1 10)
+#guard isHash (sol_raw!{ Item[] memory a = new Item[](0); uint256[] memory f = new uint256[](0);
+  bytes32 h = hashOrder(Order(9, Item(5, 6), a, f, 8, false, 10)); }) (orderValue 9 (5, 6) [] [] 8 0 10)
 -- The mail hash the EIP publishes for its example.
 #guard (mailValue (personValue "Cow" 0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826)
     (personValue "Bob" 0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB) "Hello, Bob!").enc =
@@ -126,9 +135,11 @@ def isHash [FreshNames] (ss : List RawStmt) (v : Value) : Bool :=
 
 /-! ### Distinct members, distinct pre-images -/
 
-/-- `Item`'s members, all atomic: no collision to exclude. -/
-theorem item_inj {t a t' a' : Word} (h : encs [.word t, .word a] = encs [.word t', .word a']) : t = t' ∧ a = a' := by
-  rcases encs_inj _ _ (by simp only [Sames, Value.Same, and_self]) h with e | ⟨p, hp, _⟩
+/-- Two items with one pre-image are equal: the members are atomic, so there is no collision to exclude. -/
+theorem item_inj {t a t' a' : Word} (h : word32 (hashBytes (ascii "Item(address token,uint256 amount)")) ++
+    encs [.word t, .word a] = word32 (hashBytes (ascii "Item(address token,uint256 amount)")) ++
+    encs [.word t', .word a']) : t = t' ∧ a = a' := by
+  rcases encs_inj _ _ (by simp only [Sames, Value.Same, and_self]) (List.append_cancel_left h) with e | ⟨p, hp, _⟩
   · simpa using e
   · simp [hasheds, Value.hashed] at hp
 
@@ -140,15 +151,21 @@ theorem sames_map {α : Type} (f : α → Value) (hf : ∀ x y, (f x).Same (f y)
 
 /-- Two orders with one hash are equal member by member, or two different strings hashed on
 the way, one for each order, collide. -/
-theorem order_inj (m m' : Nat) (d d' : Nat × Nat) (ws ws' : List (Nat × Nat)) (fs fs' : List Nat)
-    (e e' p p' s s' : Nat) (h : (orderValue m d ws fs e p s).enc = (orderValue m' d' ws' fs' e' p' s').enc) :
-    orderValue m d ws fs e p s = orderValue m' d' ws' fs' e' p' s' ∨
+theorem order_inj {m m' e e' p p' s s' : Word} {d d' : Word × Word} {ws ws' : List (Word × Word)} {fs fs' : List Word}
+    (h : (orderValue m d ws fs e p s).enc = (orderValue m' d' ws' fs' e' p' s').enc) :
+    (m = m' ∧ d = d' ∧ ws = ws' ∧ fs = fs' ∧ e = e' ∧ p = p' ∧ s = s') ∨
       Collides (orderValue m d ws fs e p s).hashed (orderValue m' d' ws' fs' e' p' s').hashed := by
-  have hi : ∀ x y, (itemValue x).Same (itemValue y) := fun x y => by
-    simp only [itemValue, num, Value.Same, Sames, and_self, List.length_cons]
-  have hn : ∀ x y, (num x).Same (num y) := fun x y => by simp only [num, Value.Same]
-  refine Value.enc_inj _ _ ?_ h
-  simp only [orderValue, Value.Same, Sames, List.length_cons, hn, hi, sames_map _ hi, sames_map _ hn, and_self]
+  have hs : ∀ x y, (itemValue x).Same (itemValue y) := fun x y => by
+    simp only [itemValue, Value.Same, Sames, and_self, List.length_cons]
+  have hw : ∀ x y, (Value.word x).Same (.word y) := fun x y => by simp only [Value.Same]
+  have hi : ∀ x y, itemValue x = itemValue y → x = y := fun x y e => by
+    simp only [itemValue, Value.struct.injEq, List.cons.injEq, Value.word.injEq] at e
+    exact Prod.ext e.2.1 e.2.2.1
+  refine (Value.enc_inj _ _ ?_ h).imp_left fun e => ?_
+  · simp only [orderValue, Value.Same, Sames, List.length_cons, hs, sames_map _ hs, sames_map _ hw, and_self]
+  · simp only [orderValue, Value.struct.injEq, List.cons.injEq, Value.word.injEq, Value.array.injEq, true_and,
+      and_true, List.map_inj_right hi, List.map_inj_right fun _ _ => Value.word.inj] at e
+    exact ⟨e.1, hi _ _ e.2.1, e.2.2⟩
 
 /-- info: 'Solidity.Examples.Stress.Eip712Hashing.order_inj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms order_inj

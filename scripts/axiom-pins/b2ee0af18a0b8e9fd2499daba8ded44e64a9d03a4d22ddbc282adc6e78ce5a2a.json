@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/Eip712Hashing/Encoding.lean:Solidity.Examples.Stress.Eip712Hashing.Value.enc_inj": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
