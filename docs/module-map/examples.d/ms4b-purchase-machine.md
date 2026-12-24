@@ -1,0 +1,1 @@
+| `Examples/MachineSpec/Purchase.lean` | The Purchase port as machine clause data: accepted, the obligations of the constructor and the four functions, and which of the port's state clauses the generated ones imply. |
