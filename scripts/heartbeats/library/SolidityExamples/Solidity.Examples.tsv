@@ -318,6 +318,7 @@ DependentReduction	210554
 DifferentialObservationV2	103319	c06a57018b78f631
 Docs.HistoryPurgedShapes	518	c06a57018b78f631
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
+ElabTotal.CallDecreases	29839	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
 ElabTotal.HoistBuiltinDecreases	14468	c06a57018b78f631
@@ -723,6 +724,10 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.PaymentChannel	1887256	c06a57018b78f631
+Stress.PaymentChannel.Close	3012397	c06a57018b78f631
+Stress.PaymentChannel.Contract	68540	c06a57018b78f631
+Stress.PaymentChannel.Paths	32258	c06a57018b78f631
 Stress.RebasingToken	350989	c06a57018b78f631
 Stress.RebasingToken.Allowance	1120206	c06a57018b78f631
 Stress.RebasingToken.Contract	191303	c06a57018b78f631
@@ -966,6 +971,7 @@ TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.AccessControl	726554	c06a57018b78f631
 TotalSpecs.AllowanceDelta	869543	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.ConstantProduct	229220	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487245	c06a57018b78f631
 TotalSpecs.LinkedList	123063	c06a57018b78f631
 TotalSpecs.OZNonces	605461	c06a57018b78f631
