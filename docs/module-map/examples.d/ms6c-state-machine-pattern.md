@@ -1,0 +1,1 @@
+| `Examples/MachineSpec/StateMachine.lean` | The timed state-machine port with its hand-written clauses kept and a machine added: accepted, the obligations of the constructor and the five external functions, no way back to an earlier stage, `nextStage` refuted at `Finished`, and a machine without the clock's second step, which `g` refutes. |
