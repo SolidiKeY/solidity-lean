@@ -10,6 +10,9 @@ rejects a high `s` and a bad `v`, and accepts each digest once from an authorize
 
 * `EcdsaLib/Forms.lean`: both forms recover the same address.
 * `EcdsaLib/Specs.lean`: malleable signatures are rejected; `recover` meets its specification.
+* `EcdsaLib/Accept.lean`: so do `recoverCompact`, `messageHash`, `accept` and `acceptCompact`.
+* `EcdsaLib/Runs.lean`: a real signature is recovered, its malleable twin is not.
+* `EcdsaLib/Counter.lean`: the counter, a clause that `_accept`'s specification leaves out.
 * here: the constructor, the admin functions and `_accept` by `sol_prove`, and the refusals.
 
 Not in any specification: events and the data of a custom error, which the model does not have.
