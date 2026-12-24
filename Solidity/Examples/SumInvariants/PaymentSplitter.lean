@@ -25,7 +25,7 @@ invariant `J` holds. `release_keeps_callbacks` takes `Balanced` as `J`;
 `release_frame_callbacks` needs the premise `CalleeFrames`. Both follow from the plain
 run because the payment is last (`TailPays`).
 
-`release_obligation` is a different statement, about the amount paid, and stays unknown.
+`release_obligation` is a different statement and stays unknown.
 -/
 namespace Solidity.Examples.SumInvariants.PaymentSplitter
 open MappingSum Operations
@@ -383,7 +383,7 @@ theorem release_credit (hi : equals released totalReleased σ.storage) (hr : Pro
   exact ⟨p, hi ▸ released.le_sum σ.storage (account σ), e.1 ▸ (bounds _ _).2, e⟩
 /-- **The credit never wraps**, also where the second equality fails: `_pendingPayment`
 returned a checked difference `q - _released[account]`, so the old entry plus the payment
-is the word `q`. Hence no counterexample to `release_credit` without its hypothesis. -/
+is the word `q`. The bound of the old entry by the old total does need the equality: `broken`. -/
 theorem release_credit_always (hr : Prog.run σ release = .ok o) :
     ∃ p : Word, readWord o.st.storage totalReleased = readWord σ.storage totalReleased + p.val ∧
       readWord o.st.storage (released.cell (account σ)) = readWord σ.storage (released.cell (account σ)) + p.val :=
@@ -405,20 +405,19 @@ theorem release_keeps_callbacks (hi : Balanced σ.storage) :
   · intro o he; obtain ⟨_, hr, h | h⟩ := release_pays_last _ _ _ he
     · rw [h]; exact release_keeps _ _ hi hr
     · exact h.2.2
-/-- The premise on the callee: between any two states in which `J` holds, no entry of
-`_released` or `_shares` differs. So a callback that `J` admits changes none. -/
-def CalleeFrames (J : StateInv PaymentSplitter) : Prop :=
-  ∀ τ υ : State PaymentSplitter [], J.holds τ → J.holds υ → ∀ j,
-    readWord υ.storage (released.cell j) = readWord τ.storage (released.cell j) ∧
-    readWord υ.storage (shares.cell j) = readWord τ.storage (shares.cell j)
+/-- The premise on the callee: two states in which `J` holds differ in no entry of `_shares`
+and none of `_released` but `a`'s. Such a `J` describes one call, not the contract: `Balanced`
+is not one, and a callback that releases to another payee is excluded. -/
+def CalleeFrames (J : StateInv PaymentSplitter) (a : Word) : Prop :=
+  ∀ τ υ : State PaymentSplitter [], J.holds τ → J.holds υ → OnlyEntry a τ.storage υ.storage
 /-- `release_frame` over the callback runs. `callee` is used once, from the storage control
 left with at the transfer to the one it came back with; without callbacks it is not needed. -/
-theorem release_frame_callbacks {J : StateInv PaymentSplitter} (callee : J.pay = true → CalleeFrames J)
+theorem release_frame_callbacks {J : StateInv PaymentSplitter} (callee : J.pay = true → CalleeFrames J (account σ))
     (he : ExecP J σ release (.ok o)) : OnlyEntry (account σ) σ.storage o.st.storage := by
   obtain ⟨_, hr, h | ⟨hp, hj, hk⟩⟩ := release_pays_last _ _ _ he
   · rw [h]; exact release_frame hr
   · have hc := callee hp _ _ hj hk; have hf := release_frame hr
-    exact ⟨fun j hj => (hc j).1.trans (hf.1 j hj), fun j => (hc j).2.trans (hf.2 j)⟩
+    exact ⟨fun j hj => (hc.1 j hj).trans (hf.1 j hj), fun j => (hc.2 j).trans (hf.2 j)⟩
 
 /-! ## Control: a store that violates the second equality -/
 /-- One share, held by account 7, to which `2^256 - 2` is recorded as released, with a zero
@@ -485,6 +484,8 @@ theorem constructor_initial {σ o} (h0 : σ.storage = Storage.init PaymentSplitt
 #guard_msgs (whitespace := lax) in #print axioms release_keeps_callbacks
 /-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.release_frame_callbacks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms release_frame_callbacks
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.broken_unbalanced' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms broken_unbalanced
 /-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.broken_release' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms broken_release
 /-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.constructor_initial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
