@@ -3,4 +3,5 @@
 | `Site/Playground/GoalProof/Transport/Run.lean` | `Comm`: two steps that run alike from a state and its image. Lemmas for the statements that run no program. |
 | `Site/Playground/GoalProof/Transport/Program.lean` | `stmt_run`, `prog_run`: `Stmt.run` and `Prog.run` commute with the maps, calls, loops, `try` and `catch` included. |
 | `Site/Playground/GoalProof/Transport/Term.lean` | `tm_eval`, `tm_denote`, `tm_exhB`: terms of the logic read alike in a state and its image. |
+| `Site/Playground/GoalProof/Transport/Update.lean` | `unstate`: the way back (`forall_state`: every state over `withFuns C fs` is an image). `upd_afterT`: updates land alike. |
 | `Site/Playground/GoalProof/Transport/Checks.lean` | Controls for `GoalProof/Transport/`: a mapped loop has no annotation and only the functions change; the results by name. |
