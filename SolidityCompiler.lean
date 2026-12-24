@@ -507,7 +507,7 @@ import Solidity.Frontend.OverrideValidation.Memoized
 import Solidity.Frontend.QualifiedUnits.ConstructorFixtures
 import Solidity.Frontend.QualifiedUnits.Layout
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
-import Solidity.Frontend.SolcJson.YulPrefix
+import Solidity.Frontend.SolcJson.YulExpressionPath
 import Solidity.Frontend.SolcJson.YulRawParse
 import Solidity.Frontend.StatementGrammarH28.AtomDerives
 import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
@@ -818,6 +818,7 @@ import Solidity.Yul.DeclarationParse
 import Solidity.Yul.Layout.Main
 import Solidity.Yul.Layout.Pilot
 import Solidity.Yul.StatefulImport
+import Solidity.Yul.TypingTargetPaths
 import Solidity.Yul.Views.AbiUintArrayWords
 import Solidity.Yul.Views.ActualBankedScalar
 import Solidity.Yul.Views.ArrayStruct
