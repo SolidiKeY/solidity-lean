@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/PairedCounters.lean` | Total specifications of solc-verify's `add`, `add_incorrect` and `add_incorrect_2` without the invariant `x == y`; under it, one bound of `add` is enough, it fails where `add_incorrect_2` enters `add` unless the amount is 0, and exactly which amounts make `add_incorrect` break it. |

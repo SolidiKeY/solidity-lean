@@ -254,7 +254,8 @@ theorem entry_reached :
 
 /-- **At the entry of `add` in `add_incorrect_2`**, called where `x == y`: in the frame the call
 enters (`o`, after `x += amount;`, with the argument's value `b`), `x == y` holds exactly if
-the amount is 0. -/
+the amount is 0.  By `body_eq` these are the body's own first statement and argument, and
+`TRun.call_eq` runs `add`'s body from that frame. -/
 theorem add_entry (σ : State Simple.Simple [.val .uint]) (hi : holds σ cdlIn![uint se1]{ x == y })
     {o} (h : Prog.run σ (.cons addX .nil) = .ok o) {b} (hb : addArg.evalT o.st = .ok b) :
     holds (o.st.withEnv b) cdlIn![uint se1]{ x == y } ↔ holds σ cdlIn![uint se1]{ se1 == 0 } := by
@@ -284,7 +285,7 @@ theorem add_incorrect_keeps : ⊨ᶠ dl!{ ∀ uint a;
   total_contract .nonpayable add_incorrect_total
   all_goals (sol_symex; sol_close)
 
-/-- `add_incorrect_breaks` as a contract of the body. -/
+/-- What `add_incorrect_breaks` says of a call, proved of the body itself. -/
 theorem breaks_contract :
     FunContract (call_part% 1 incorrectCall) (call_part% 2 incorrectCall)
       cdlIn![uint se1]{ x == y ∧ (se1 != 0 ∧ se1 <= x ∧ x + se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935) }
@@ -292,7 +293,7 @@ theorem breaks_contract :
   refine FunContract.ofValid' (args := call_part% 0 incorrectCall) ?_
   sol_symex; sol_close
 
-/-- `add_incorrect_keeps` as a contract of the body. -/
+/-- What `add_incorrect_keeps` says of a call, proved of the body itself. -/
 theorem keeps_contract :
     FunContract (call_part% 1 incorrectCall) (call_part% 2 incorrectCall)
       cdlIn![uint se1]{ x == y ∧ ¬(se1 != 0 ∧ se1 <= x ∧ x + se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935) }
