@@ -1288,6 +1288,7 @@ import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalRecursion.CountUp
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused

@@ -1,0 +1,1 @@
+| `Examples/TotalRecursion/CountUp.lean` | A recursion measured by the distance between its arguments: `hi - lo` alone has no value where `lo > hi`, the truncated distance does; the exact growth of `steps`, the unchanged rest, and a refused variant that keeps the distance. |
