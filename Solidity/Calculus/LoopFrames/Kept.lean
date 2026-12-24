@@ -4,8 +4,9 @@ import Solidity.Calculus.SoundLoops
 /-!
 # Facts a frame keeps
 
-A condition that reads nothing in the frame of a loop holds at every head of
-the loop because it held at the first (`Val.kept`, `keptFact`).  With
+A condition that reads nothing in a frame of locations (`Val.kept`) still holds
+in any state that differs only at places of the frame and in the listed locals
+(`keptFact`).  Under the frame `bank.balances[*]` and the local `i` of
 
 `while (i < n) { bank.balances[i] = 0; i++; }`
 
@@ -15,7 +16,7 @@ the loop because it held at the first (`Val.kept`, `keptFact`).  With
 
 namespace Solidity.LoopFrames
 
-variable {C : Contract} {Γ Γ₁ : Ctx}
+variable {C : Contract} {Γ : Ctx}
 
 /-- The locals outside `xs` hold in `e'` what they hold in `e`. -/
 def Outside {H H' : HTy} (xs : List ((t : LTy) × Idx Γ t)) (e : TEnv C H Γ) (e' : TEnv C H' Γ) :
@@ -146,14 +147,7 @@ theorem Simple.kept_sound (he : Outside xs σ.env e) {p : PrimTy} {s : Simple C 
   | «local» i => exact keptLocal_sound he h
   | _ => rfl
 
-/-- An array's length as a number, from the lengths being equal. -/
-theorem lenU_eq {H : HTy} {a b : Heap H}
-    (h : ∀ {R : RefTy} {E : Ty} (r : HRef H R) (x : ArrTy R E), b.len r x = a.len r x)
-    {E : Ty} (r : HRef H (.array E)) : b.lenU r = a.lenU r := by
-  unfold Heap.lenU
-  simp only [h r .dyn]
-
-/-- `σ.reframe st hp e` is past `{anon(F; xs)}` from `σ`. -/
+/-- `σ.reframe st hp e` differs from `σ` only at places of `F` and in `xs`. -/
 structure Past (F : LoopFrame C Γ) (xs : List ((t : LTy) × Idx Γ t)) (σ : State C Γ)
     (st : Storage C) (hp : Heap σ.H) (e : TEnv C σ.H Γ) : Prop where
   store : KeptSt σ F σ.storage st
@@ -263,7 +257,7 @@ theorem _root_.Solidity.Val.kept_sound (w : Past F xs σ st hp e) :
     simp only [Val.evalT]
     refine tbind_congr (MPath.kept_sound w b h) fun r _ => ?_
     show pure (hq ▸ hp.lenU r) = pure (hq ▸ σ.heap.lenU r)
-    rw [lenU_eq w.mem.len r]
+    rw [Heap.lenU_eq (w.mem.len r .dyn)]
   | _, .modular _ a b k, h => by
     simp only [Val.kept, Bool.and_eq_true] at h
     simp only [Val.evalT]
@@ -282,8 +276,8 @@ end
 /-- `v`, assumed of a state: `bank.total == t`, as an invariant is. -/
 abbrev fact (K : Val C Γ .bool) : Fml C Γ := .isBool K.lower true
 
-/-- **A kept fact goes past the anonymisation for free**, in no invariant:
-`bank.total == t` over a loop that writes `bank.balances[*]`. -/
+/-- **A kept fact still holds** in every state that `F` and `xs` allow:
+`bank.total == t` past changes of `bank.balances[*]`. -/
 theorem keptFact {F : LoopFrame C Γ} {xs : List ((t : LTy) × Idx Γ t)} {K : Val C Γ .bool}
     (hK : K.kept F xs = true) {σ τ : State C Γ} (hk : Keeps σ F σ τ)
     (ho : Outside xs σ.env τ.env) (h : K.evalT σ = .ok true) : holds τ (fact K) := by

@@ -6,7 +6,7 @@ import Solidity.Calculus.LoopFrames.Programs
 
 `Val.kept` (`Calculus/LoopFrames/Kept.lean`) on the facts and frames of
 `Calculus/LoopFrames/Programs.lean`: what it takes, what it refuses, and what
-that says of one run of a loop's body.
+that says of any state the frame allows.
 -/
 
 namespace Solidity.Examples.LoopFrames.Kept
@@ -18,6 +18,10 @@ example : totalFact.kept balancesF clearBody.locals = true := by decide
 
 /-- It does not keep `i < n`, as the body writes `i`. -/
 example : clearCond.kept balancesF clearBody.locals = false := by decide
+
+/-- Nor `bank.balances[0] == 0`, an entry the frame has. -/
+example : (eqU (.read (.index .map (.loc (.field bankP "balances" rfl)) (num 0))) (num 0) :
+    Val Ledgers ClearΓ .bool).kept balancesF clearBody.locals = false := by decide
 
 /-- `a.balance`, `a` an alias, keeps `a.nonce` but not `accounts[1].balance`,
 which `a` may be. -/
