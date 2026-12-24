@@ -1,1 +1,1 @@
-| `Examples/MachineSpec/PiggyBankProofs.lean` | The PiggyBank machine's obligations: three proved, `addMoney` refuted and proved from `state <= 2`; persistent invariants; a refused stateful function without a line. |
+| `Examples/MachineSpec/PiggyBankProofs.lean` | The PiggyBank machine's four obligations proved, its invariants persistent; `addMoney` refuted without the invariant that lists the states, and a function without a line that changes the state refuted. |

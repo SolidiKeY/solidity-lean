@@ -9,7 +9,7 @@ obligations of the generated clauses, and which of the port's state clauses they
 
 The port writes no clause in the contract: its specifications are theorems. It
 has no invariant, so no fact that holds in a state, and the machine has no `in`
-line. Its constructor is marked `skip;` and so has no obligation; `Base` clears that mark.
+line: its one invariant is that `state` is a `State`. Its constructor is marked `skip;` and so has no obligation; `Base` clears that mark.
 -/
 
 namespace Solidity.Examples.MachineSpec.Purchase
@@ -68,10 +68,11 @@ private abbrev E (S : Name) : SpecExpr := .field (.name "State") S
 private abbrev step (S T : Name) : SpecExpr :=
   .binop .and (.member .uint (.old (.name "state")) [E S]) (.binop .eqB (.name "state") (E T))
 
-/-- No fact, no invariant. -/
-example : Specified.inv = [] := rfl
+/-- No fact: the one invariant lists the states. -/
+example : Specified.inv =
+    [.member .uint (.name "state") [E "Created", E "Locked", E "Release", E "Inactive"]] := rfl
 
-/-- Each function ensures its transition, and nothing else. -/
+/-- Each function's `ensures` is its transition, and nothing else. -/
 example : Specified.funs.map (fun p => (p.1, p.2.spec.ensures)) =
     [("abort", [step "Created" "Inactive"]), ("confirmPurchase", [step "Created" "Locked"]),
       ("confirmReceived", [step "Locked" "Release"]),

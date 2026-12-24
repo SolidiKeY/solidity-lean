@@ -8,6 +8,7 @@ transitions of its external functions. `Machine.translate` checks the data
 against a contract and adds the clauses it stands for, as existing `SpecExpr`s:
 
 ```
+always                       invariant VAR \in(all states)
 in S1, S2: P                 invariant VAR \in(S1, S2) -> P
 S1, S2 -> T   (of f)         ensures (\old(VAR) \in(S1, S2) && VAR == T) || …
 no line       (f external)   ensures VAR == \old(VAR)
@@ -72,6 +73,10 @@ def state (S : Name) : SpecExpr := .field (.name m.enum) S
 /-- `e \in(S1, S2)`. -/
 def isIn (e : SpecExpr) (Ss : List Name) : SpecExpr := .member .uint e (Ss.map m.state)
 
+/-- `VAR \in(all states)`: Solidity stores no other value in an enum, but a
+contract reads the variable as a `uint`, so the obligations have to say it. -/
+def rangeClause : SpecExpr := m.isIn m.here (m.states C)
+
 /-- `VAR \in(S1, S2) -> P`. -/
 def factClause (a : Fact) : SpecExpr := .imp (m.isIn m.here a.states) a.holds
 
@@ -96,7 +101,7 @@ def ensure (e : SpecExpr) (d : FunDecl) : FunDecl :=
 out as `constructor() {}`, since only a declared one has an obligation. -/
 def annotate : Contract :=
   { C with
-    inv := C.inv ++ m.facts.map m.factClause
+    inv := C.inv ++ m.rangeClause C :: m.facts.map m.factClause
     funs := C.funs.map fun (f, d) =>
       (f, if m.external.contains f then ensure (m.callClause f) d else d)
     ctor := some (ensure m.initialClause (C.ctor.getD { params := [], body := [] })) }
