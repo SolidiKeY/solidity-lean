@@ -981,6 +981,7 @@ TotalSpecs.ArrayReplaceFromEnd	102942	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143876	c06a57018b78f631
 TotalSpecs.ConstantProduct	229220	c06a57018b78f631
+TotalSpecs.DocsBallot	167607	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487245	c06a57018b78f631
 TotalSpecs.ERC4626	634887	c06a57018b78f631
 TotalSpecs.ERC721	1214802	c06a57018b78f631
