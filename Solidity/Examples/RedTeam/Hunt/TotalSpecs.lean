@@ -15,22 +15,24 @@ attack 2, by decision 15, the finding of `RedTeam/Calculus/DiamondRecursion.lean
    every state (`spec_iff`): refused of a body that returns once (`inc_refused`), true of
    `revert();` with `ensures false` (`reverting_accepted`).  The box contract and the recursive
    obligation are vacuous there (`box_vacuous`, `stay_vacuous`).
-2. **Out of gas** (`Gas`).  No gas is modelled: a call past its last unrolled frame is `exhausted`.
-   The diamond says exactly "returns with the postcondition, or is exhausted" (`diamond_iff`).
+2. **Out of gas** (`Gas`).  No gas is modelled: a call past its last unrolled frame is `exhausted`,
+   as are a push onto a full array and `assume(false)`.  The diamond says exactly "returns with the
+   postcondition, or is exhausted" (`diamond_iff`), so it refuses a revert, a panic and divergence.
    `under` never returns: its source call is exhausted from every state (`source_run`), and
    `requires true; ensures false` is accepted of it (`under_accepted`, `under_diamond`).
    Exhaustion is no revert: a `requires` that fails somewhere is refused (`under_not_revert`).
-   `RecGroup.Returns` excludes exhaustion, hence the premise `weight < D` (`one_frame`).
-3. **A panic or returned data where `requires` fails** (`Halts`).  A panic is refused, at the
-   box too (`guard_refused`, `guard_box_refused`).  Returned revert data is a revert: accepted
-   with the right `requires` (`fail_total`), refused with `true` (`fail_refused`).  In the frame of
-   a self-call the same failed `assert` returns `Panic(1)`'s data, so there it is accepted
-   (`guardSelf_run`, `guardSelf_total`): a specification is of a body, not of a source function.
+   The premise `weight < D` of `recursiveDecreases` cannot be `≤`: `one_frame`, at 1 and 1.
+3. **A panic or returned data where `requires` fails** (`Halts`).  A panic is refused
+   (`guard_refused`); the box refuses it with `requires true` (`guard_box_refused`).  Returned
+   revert data is a revert: accepted with the right `requires` (`fail_total`), refused with `true`
+   (`fail_refused`).  In the frame of a self-call the same failed `assert` returns `Panic(1)`'s
+   data, so there it is accepted (`guardSelf_run`, `guardSelf_total`): a specification is of a
+   body, not of a source function.
 4. **A measure that falls only modulo `2^256`** (`Gas`).  `under(n)` calls `under(n - 1)` unchecked:
    `n` falls exactly where it is not 0 (`falls_unless_zero`), and with `requires true` every measure
    is refused (`under_refused`).  For one that never falls see `Refused.stay_refused`.
 5. **One call of two lowers the measure** (`PingPong`).  `ping(n)` calls `pong(n - 1)`, which calls
-   `ping(n + 1)`: with `requires true` every measure is refused (`ping_refused`).  `down` and
+   `ping(n + 1)`: where neither reverts, every measure is refused (`ping_refused`).  `down` and
    `step` of `TotalRecursion/Mutual.lean` terminate, yet `n` alone, equal at the call of `step`, is
    refused as their measure (`downN_refused`), at the state `n = 1`.
 6. **A frame formula that omits a written location** (`Frame`).  `both` writes `a` and `b`.  A frame
@@ -101,7 +103,7 @@ theorem reverting_accepted :
     TotalSpec (CallRet.none (Γ := [])) (call_part% 2 decCall) (.not .tt) (.not .tt) .tt :=
   ⟨fun _ h => absurd trivial h, fun _ _ => ⟨.revert, rfl, .inl rfl⟩⟩
 
-/-- `stay` never returns; with `requires false` any measure is accepted, and no call may use it. -/
+/-- `stay` never returns; with `requires false` any measure is accepted. -/
 theorem stay_vacuous {k : Nat} (m : LoopMetrics Decreasing [.val .uint] k) (b : NatTuple k) :
     RecGroup.Decreases { Refused.Stay m b with requires := fun _ => .not .tt } :=
   ⟨fun _ _ h => absurd trivial h, fun _ _ _ _ h => absurd trivial h⟩
@@ -109,7 +111,6 @@ theorem stay_vacuous {k : Nat} (m : LoopMetrics Decreasing [.val .uint] k) (b : 
 end Unsat
 
 /-! ## 2 and 4. Exhaustion, and a measure that wraps -/
-
 namespace Gas
 
 /-- What the diamond promises of a run. -/
@@ -285,12 +286,15 @@ theorem fail_refused (ens frame : Fml Attack (Olds ++ [.val .uint])) :
     ¬ TotalSpec (CallRet.none (Γ := [])) failBody .tt ens frame :=
   TotalSpec.not_of_reverts (at1 ⟨0, rfl⟩) trivial ⟨_, rfl, .inr ⟨_, rfl⟩⟩
 
-/-- Where `x > 0` fails, `x` is 0. -/
-theorem reverts_at_zero {body : Prog Attack [.val .uint] [.val .uint]}
+/-- `requires x > 0`, a revert with data at 0 (where it fails, `x` is 0). -/
+theorem total_of_zero {args : Args Attack [] [.val .uint]}
+    {body : Prog Attack [.val .uint] [.val .uint]}
+    (hn : Fml.Valid (Fml.allArgs args (FunContract.obligation (CallRet.none (Γ := [])) body
+      cdlIn![uint x]{ x > 0 } (.and .tt .tt) .diamond)))
     (h : ∀ H st hp n s tx, ∃ d, Prog.run (C := Attack) (Γ := [.val .uint])
       ⟨st, H, hp, ((⟨0, rfl⟩ : PrimTy.uint.Denote), ()), n, s, tx⟩ body = .error (.revertWith d)) :
-    RevertSpec (CallRet.none (Γ := [])) body cdlIn![uint x]{ x > 0 } := by
-  intro ⟨st, H, hp, ⟨v, _⟩, n, s, tx⟩ hv
+    TotalSpec (CallRet.none (Γ := [])) body cdlIn![uint x]{ x > 0 } .tt .tt := by
+  refine ⟨FunContract.ofValid' hn, fun ⟨st, H, hp, ⟨v, _⟩, n, s, tx⟩ hv => ?_⟩
   have hv : ¬ v.1 > 0 := fun h' => hv (congrArg some (decide_eq_true h'))
   have := PrimTy.uint_nonneg v
   cases (Subtype.ext (show v.1 = 0 by omega) : v = ⟨0, rfl⟩)
@@ -298,10 +302,9 @@ theorem reverts_at_zero {body : Prog Attack [.val .uint] [.val .uint]}
   exact ⟨_, h, .inr ⟨d, rfl⟩⟩
 
 theorem fail_total :
-    TotalSpec (CallRet.none (Γ := [])) failBody cdlIn![uint x]{ x > 0 } .tt .tt := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 failCall) ?_,
-    reverts_at_zero fun _ _ _ _ _ _ => ⟨_, rfl⟩⟩
-  sol_symex; sol_close
+    TotalSpec (CallRet.none (Γ := [])) failBody cdlIn![uint x]{ x > 0 } .tt .tt :=
+  total_of_zero (args := call_part% 0 failCall) (by sol_symex; sol_close)
+    fun _ _ _ _ _ _ => ⟨_, rfl⟩
 
 /-- The body of `guard` in the frame of a self-call: a failed `assert` returns data. -/
 def guardSelf : Prog Attack [.val .uint] [.val .uint] :=
@@ -316,10 +319,9 @@ theorem guardSelf_run : Prog.run (at1 ⟨0, rfl⟩) guardSelf =
     .error (.revertWith (Semantics.encodePanic 1)) := by rfl
 
 theorem guardSelf_total :
-    TotalSpec (CallRet.none (Γ := [])) guardSelf cdlIn![uint x]{ x > 0 } .tt .tt := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 guardCall) ?_,
-    reverts_at_zero fun _ _ _ _ _ _ => ⟨_, rfl⟩⟩
-  sol_symex; sol_close
+    TotalSpec (CallRet.none (Γ := [])) guardSelf cdlIn![uint x]{ x > 0 } .tt .tt :=
+  total_of_zero (args := call_part% 0 guardCall) (by sol_symex; sol_close)
+    fun _ _ _ _ _ _ => ⟨_, rfl⟩
 
 end Halts
 
@@ -338,13 +340,16 @@ def frame : Pair → (Pair → Nat) → (Pair → Unit → Word) → Word
   | .ping => rec_frame% pingCall "ping" ["ping" ↦ Pair.ping, "pong" ↦ Pair.pong]
   | .pong => rec_frame% pingCall "pong" ["ping" ↦ Pair.ping, "pong" ↦ Pair.pong]
 
-/-- `ping` and `pong`, `measured_by m`, for any `m`. -/
+/-- `ping` and `pong`, `measured_by m`, for any `m`, where neither argument reverts. -/
 def Ping {k : Nat} (m : Pair → LoopMetrics Attack [.val .uint] k) (b : NatTuple k) :
     RecGroup Attack Pair k where
   ps _ := [.val .uint]
   rs _ := [.val .uint]
   body := frame
-  requires _ := .tt
+  requires
+    | .ping => cdlIn![uint n]{ n > 0 }
+    | .pong => cdlIn![uint n]{
+        n < 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
   ensures _ := .tt
   measure := m
   bound := b
@@ -382,14 +387,13 @@ theorem never (D : Nat) (i : Pair) : Never ((Ping m b).callBody D i ()) :=
 /-- **No measure**: neither obligation holds of the pair. -/
 theorem ping_refused : ¬ (Ping m b).Decreases ∧ ∀ μ, ¬ (Ping m b).Measured μ :=
   (Ping m b).refused (i := .ping) ret1 (at1 ⟨1, rfl⟩)
-    trivial (req := .tt) trivial (fun D => never m b D .ping)
+    rfl (req := .tt) trivial (fun D => never m b D .ping)
 
 /-- `down` and `step`, both `measured_by n`. -/
 def DownN : RecGroup Decreasing Mutual.Pair 1 :=
   { Mutual.Down with measure := fun _ => .cons (param .here) .nil, bound := words 1 }
 
-def one : State Decreasing [.val .uint] :=
-  (State.init Decreasing).push (t := .val .uint) ⟨1, rfl⟩
+def one : State Decreasing [.val .uint] := (State.init Decreasing).push (t := .val .uint) ⟨1, rfl⟩
 
 /-- Callees that are right below `n = 1`: `down(0)` returns 0, `step` is never called there. -/
 def below1 (base : DownN.Body .step) : (j : Mutual.Pair) → Unit → DownN.Body j
@@ -398,8 +402,7 @@ def below1 (base : DownN.Body .step) : (j : Mutual.Pair) → Unit → DownN.Body
 
 theorem lt_one {j : Mutual.Pair} {τ : State Decreasing (DownN.ps j)}
     (h : NatTuple.Lt (DownN.rank j τ) (1, ())) : τ.env.1 = ⟨0, rfl⟩ := by
-  have h : τ.env.1.1.toNat < 1 :=
-    (Prod.lex_def.1 h).elim id fun h => h.2.elim
+  have h : τ.env.1.1.toNat < 1 := (Prod.lex_def.1 h).elim id fun h => h.2.elim
   have := PrimTy.uint_nonneg τ.env.1
   exact Subtype.ext (show τ.env.1.1 = 0 by omega)
 
@@ -430,8 +433,7 @@ theorem downN_refused : ¬ DownN.Decreases ∧ ∀ μ, ¬ DownN.Measured μ := b
     exact run _ h
   · have hd := (h.frame .down (fun _ => 0) (below1 diverges) (⟨1, rfl⟩, ()) (fun j =>
       ⟨fun ret τ hτ => by
-        obtain ⟨o, ho, he⟩ := below1_ok diverges j τ hτ.1
-          ((holds_below τ _ _ rfl).1 hτ.2) ret
+        obtain ⟨o, ho, he⟩ := below1_ok _ j τ hτ.1 ((holds_below τ _ _ rfl).1 hτ.2) ret
         rw [ho]
         exact ⟨he, nofun⟩, by cases j <;> cases μ _ <;> rfl, by cases j <;> rfl⟩)).1
       ret1 one ⟨rfl, rfl, trivial⟩
@@ -482,6 +484,7 @@ end Frame
 
 open Lean Elab Command in
 run_elab do
+  let mut found : CollectAxioms.State := {}
   for target in [``Unsat.inc_refused, ``Unsat.box_vacuous, ``Unsat.reverting_accepted,
       ``Unsat.stay_vacuous, ``Gas.under_accepted, ``Gas.under_not_revert, ``Gas.one_frame,
       ``Gas.under_refused, ``Gas.under_body, ``Gas.source_run, ``Gas.falls_unless_zero,
@@ -489,9 +492,8 @@ run_elab do
       ``Halts.fail_total, ``Halts.guardTry_body, ``Halts.guardSelf_run, ``Halts.guardSelf_total,
       ``PingPong.ping_refused, ``PingPong.downN_refused, ``Frame.keeps_refused,
       ``Frame.post_invalid] do
-    let dependencies ← collectAxioms target
-    unless dependencies.all (fun name =>
-        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
-      throwError "unexpected logical dependencies for {target}: {dependencies}"
+    found := ((CollectAxioms.collect target).run (← getEnv)).run found |>.2
+  unless found.axioms.all [``propext, ``Classical.choice, ``Quot.sound].contains do
+    throwError "unexpected logical dependencies: {found.axioms}"
 
 end Solidity.HuntTotalSpecs
