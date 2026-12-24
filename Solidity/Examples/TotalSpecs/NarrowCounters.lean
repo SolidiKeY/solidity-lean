@@ -200,10 +200,11 @@ theorem try_increment_keeps : ⊨ᶠ dl!{ (counter == 0 ∧ counter2 == 10995116
   sol_symex; sol_close
 
 /-- **Control**: a state where `counter2` overflows and `counter` does not
-(`counter_alone_returns`): `increment();` reverts, and a caller that catches the revert
+(`counter++;` alone meets its diamond): `increment();` reverts, and a caller that catches the revert
 goes on with the old `counter`. -/
 theorem counter2_overflow : ∃ σ : State OldExpr [],
     holds σ cdlIn![]{ counter == 0 ∧ counter2 == 1099511627775 } ∧
+      holds σ dl!{ ⟨ counter++; ⟩ (counter == 1 ∧ counter2 == 1099511627775) } ∧
       Stmt.run σ incrementStmt = .error .revert ∧
       ∃ o, Prog.run σ tryIncrement = .ok o ∧
         holds o.st cdlIn![]{ counter == 0 ∧ counter2 == 1099511627775 } := by
@@ -215,7 +216,8 @@ theorem counter2_overflow : ∃ σ : State OldExpr [],
   have hk : Modality.box.afterRunTR _ (((Prog.run σ tryIncrement).map (·.st)).bind _) :=
     (holds_modal_iff ..).1 (try_increment_keeps σ hσ)
   rw [ho] at hk
-  exact ⟨σ, hσ, increment_reverts σ (max_not_requires σ hσ), o, ho, hk.1⟩
+  exact ⟨σ, hσ, counter_alone_returns σ hσ, increment_reverts σ (max_not_requires σ hσ), o, ho,
+    hk.1⟩
 
 end OldExpr
 
@@ -260,7 +262,8 @@ theorem set_total :
 theorem inv_bound : ⊨ᶠ dl!{ x == y + 1 → ((x < 255 ∧ y < 255) ↔ x < 255) } := by
   sol_symex; sol_close
 
-/-- `(x == y + 1 && x < 255) → ⟨ inc(); ⟩ x == y + 1`: the call returns with the invariant. -/
+/-- `(x == y + 1 && x < 255) → ⟨ inc(); ⟩ x == y + 1`: the call returns with the
+invariant (exhaustion aside). -/
 theorem inc_returns_inv : ⊨ᶠ dl!{ (x == y + 1 ∧ x < 255) → ⟨ inc(); ⟩ x == y + 1 } := by
   total_contract .nonpayable inc_total
   all_goals (sol_symex; sol_close)
@@ -270,7 +273,8 @@ theorem inc_keeps_inv : ⊨ᶠ dl!{ x == y + 1 → [ inc(); ] x == y + 1 } := by
   total_contract .nonpayable inc_total
   all_goals (sol_symex; sol_close)
 
-/-- `⟨ set(); ⟩ !(x == y + 1)`: from every state `set` returns with the invariant broken. -/
+/-- `⟨ set(); ⟩ !(x == y + 1)`: from every state `set` returns with the
+invariant broken (exhaustion aside). -/
 theorem set_breaks_inv : ⊨ᶠ dl!{ ⟨ set(); ⟩ ¬ (x == y + 1) } := by
   total_contract .nonpayable set_total
   all_goals (sol_symex; sol_close)

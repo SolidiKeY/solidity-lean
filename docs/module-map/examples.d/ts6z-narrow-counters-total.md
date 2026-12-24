@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/NarrowCounters.lean` | Total specifications of the solc-verify ports `OldExpr` (`int256` and `uint40` counters, two owner changes) and `OverflowSpec` (`uint8` counters): the exact overflow conditions, the invariant kept by `inc` and broken by `set`, at most 254 calls of `inc` from `x == 1`, `y == 0`, and a state where only `counter2` overflows. |
