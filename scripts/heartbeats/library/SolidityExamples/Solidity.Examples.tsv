@@ -714,6 +714,7 @@ StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
 SumInvariants.Burnable	242658	c06a57018b78f631
+SumInvariants.Capped	35535	c06a57018b78f631
 SumInvariants.Operations	3448
 SumInvariants.Tokens	50485
 Summaries.ArgumentHalts	4469

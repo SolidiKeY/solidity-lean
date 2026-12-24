@@ -431,7 +431,7 @@ private def funded : ContractWorld.World fun _ : Unit => FixedRateVault := .empt
 private def selfCall : ContractWorld.Context := { sender := vault, mode := .ordinary one }
 
 /-- `Credited` is needed in `deposit_enter`. After an ordinary deposit of 1 the vault holds 1 and is
-solvent; a self-call of `deposit` with value 1 succeeds, moves no Ether, and leaves 2 on the books. -/
+solvent; a self-call of `deposit` with value 1 succeeds, moves no Ether, and puts 2 on the books. -/
 theorem self_deposit_insolvent : ∃ (w : ContractWorld.World fun _ : Unit => FixedRateVault)
     (self : ContractWorld.Address) (ctx : ContractWorld.Context) (st : Storage FixedRateVault)
     (σ : State FixedRateVault []) (env : TEnv FixedRateVault σ.H [.old]) (o : _),
