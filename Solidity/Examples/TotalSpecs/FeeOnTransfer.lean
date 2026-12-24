@@ -8,8 +8,8 @@ debits the source, credits the receiver `wad - fee` and credits the sink `balanc
 fee: three writes to one mapping whose keys may coincide.
 * `balance_after`: any balance after the three writes, for every aliasing; `balances_after` reads it off
   for distinct addresses and for each coincidence.
-* `transferFrom_total`: `requires` holds exactly where the call returns, with `ensures` and the frame;
-  elsewhere it reverts.
+* `transferFrom_total`: where `requires` holds the call returns with `ensures` and the frame, elsewhere it
+  reverts; `fromReq_returns`: `requires` holds exactly where it returns.
 * `noFee_not_total`: without `fee <= wad` the specification is not total.
 
 Clause arithmetic is checked: a term out of range has no value. So the credits are bounded as
@@ -241,7 +241,8 @@ theorem range_eq {n : Int} {a : Word} :
 end Reads
 /-- A clause of this token, read as integers. -/
 local macro "read_fml" : tactic => `(tactic| (sol_close_eval; simp only [find_bal, find_allow, find_root,
-  CloseS.denote_storage, den_old, CloseS.denote_pvV, CloseS.denote_env, CloseS.envVal_msgSender, CloseS.denote_lit, Option.getD_some, Option.bind_some, Option.bind_assoc,
+  CloseS.denote_storage, den_old, CloseS.denote_pvV, CloseS.denote_env,
+  CloseS.envVal_msgSender, CloseS.denote_lit, Option.getD_some, Option.bind_some, Option.bind_assoc,
   obs_uint, fee_ref, supply_ref, word_val, range_eq, range_bind_eq, range_bind,
   Option.some.injEq, word_eq, dec, zero_eq]))
 /-- `paid_iff` as the `requires` clauses read: each checked bound is a word. -/
@@ -390,12 +391,15 @@ theorem from_paid (σ : State TransferFeeToken [.val .uint, .val .uint, .val .ui
   exact Iff.symm <| runs_seq.trans <| runs_none.trans <| runs_seq.trans <|
     (runs_call (σ := τ.push (t := .val .bool) false) (I := R)
       (a := show TEnv TransferFeeToken σ.H [.val .uint, .val .uint, .val .uint] from σ.env) rfl fun t => runs_set)
+/-- `fromReq` holds exactly where the body of `transferFrom` returns: `TotalSpec` alone also admits exhaustion. -/
+theorem fromReq_returns (σ : State TransferFeeToken [.val .uint, .val .uint, .val .uint]) : holds σ fromReq ↔
+    ∃ o, Prog.run ((call_part% 1 fromCall).enterT σ).st (call_part% 2 fromCall) = .ok o := by
+  rw [fromReq_iff, ← from_paid]; simp only [and_true]
 /-- **`transferFrom(src, dst, wad)`, total**: it returns with `fromEns` and `fromFrame` where `fromReq`
 holds, for every aliasing of source, receiver, sink and caller, and reverts elsewhere. -/
 theorem transferFrom_total :
     TotalSpec (call_part% 1 fromCall) (call_part% 2 fromCall) fromReq fromEns fromFrame := by
-  refine total_of from_reverts (fun σ => ?_) fun σ o h => ?_
-  · rw [fromReq_iff, ← from_paid]; simp only [and_true]
+  refine total_of from_reverts fromReq_returns fun σ o h => ?_
   · obtain ⟨tx, l, -⟩ := kept h rfl (W := [(.val .bool, 0)]) rfl (by simp)
     have p := (from_paid σ (o.st.storage = ·)).1 ⟨o, h, rfl⟩
     refine from_post _ (from_result _ _ (run_eq.symm.trans h)) ?_
@@ -441,8 +445,8 @@ theorem noFee_not_total {ens frame} :
       rw [show fee small.storage = 3 from f] at h
       exact absurd h (by decide)
 /-- The results, for one pin. -/
-def results := And.intro @balance_after <| And.intro @balances_after <| And.intro transferFrom_total
-  @noFee_not_total
+def results := And.intro @balance_after <| And.intro @balances_after <| And.intro fromReq_returns <|
+  And.intro transferFrom_total @noFee_not_total
 /--
 info: 'Solidity.Examples.TotalSpecs.FeeOnTransfer.results' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
