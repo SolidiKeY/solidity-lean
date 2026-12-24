@@ -1053,6 +1053,9 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.Eip712Hashing
+import Solidity.Examples.Stress.Eip712Hashing.ByteRun
+import Solidity.Examples.Stress.Eip712Hashing.Encoding
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
