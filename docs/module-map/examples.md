@@ -446,12 +446,15 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [si6-vault-share-solvency.md](examples.d/si6-vault-share-solvency.md) |  |
+| `Examples/SumInvariants/PaymentSplitter.lean` | [si7-payment-splitter-sums.md](examples.d/si7-payment-splitter-sums.md) |  |
+| `Examples/SumInvariants/RefundEscrow.lean` | [si8-refund-escrow-solvency.md](examples.d/si8-refund-escrow-solvency.md) |  |
 | `Examples/FrontendValidation/SolcJson.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
+| `Examples/TotalSpecs/ERC4626.lean` | [ts2x-erc4626-rounding-total.md](examples.d/ts2x-erc4626-rounding-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
