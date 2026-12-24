@@ -1,0 +1,61 @@
+{
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burn_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burn_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burn_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burnCore_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burnCore_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burnCore_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burnFrom_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burnFrom_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.burnFrom_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.initial": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.spend_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Burnable.lean:Solidity.Examples.SumInvariants.Burnable.unchecked_wraps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
