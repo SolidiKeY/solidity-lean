@@ -198,6 +198,8 @@ import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
+import Solidity.Language.FixedPoint.Conformance
+import Solidity.Language.FixedPoint.Storage
 import Solidity.LeanInventory.Sound
 import Solidity.MachineSpec.Exact
 import Solidity.PredicateSpec.Meaning

@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2540
+info: verifier 2547
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -226,7 +226,7 @@ Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: Enum PiggyBank PiggyBankProofs Purchase Stages
-Solidity.Examples.MutationKills: HashKeccak TypingRuns
+Solidity.Examples.MutationKills: FixedPoint HashKeccak TypingRuns
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
@@ -284,7 +284,8 @@ Solidity.Frontend.StatementGrammarH28.FixtureControls: Case00 Case01 Case02 Case
 Solidity.Frontend.Static: C3 Closure Consts Infer InferComplete InferStmt InferStmtComplete Units WellFormedCheck
 Solidity.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CleanTailFlowCheck CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal EditorFeaturesProposalV2 ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinSpecBase GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound MachineSpecs OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants Taclets TotalSpecs Verifier VerifierPackageIndependent
 Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCompiler CollisionBridgeControls
-Solidity.Language: Features
+Solidity.Language: Features FixedPoint
+Solidity.Language.FixedPoint: Abi Conformance Laws Literals Storage
 Solidity.LeanInventory: Sound
 Solidity.MachineSpec: Basic Exact Lifetime
 Solidity.PredicateSpec: Data Meaning Translate

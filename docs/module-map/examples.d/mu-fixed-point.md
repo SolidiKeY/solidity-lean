@@ -1,0 +1,1 @@
+| `Examples/MutationKills/FixedPoint.lean` | Properties of fixed-point definitions (`Language/FixedPoint.lean` and its `Abi`, `Literals`, `Storage`, `Conformance` modules) that are false under the one-change mutants their dependent modules did not refute: panic codes, comparison, implicit conversion, packing, mapping keys, constant evaluation and mobile types. |
