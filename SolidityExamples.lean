@@ -361,6 +361,7 @@ import Solidity.Examples.ElabTotal.HoistBytesIndexEntry
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
 import Solidity.Examples.ElabTotal.HoistCallArgumentsConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
+import Solidity.Examples.ElabTotal.HoistCallTailDecreases
 import Solidity.Examples.ElabTotal.HoistCompoundAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistConditional
 import Solidity.Examples.ElabTotal.HoistCongruence
@@ -1311,6 +1312,7 @@ import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.ERC20Pausable
+import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
