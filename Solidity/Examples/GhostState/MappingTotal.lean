@@ -96,15 +96,17 @@ abbrev argsABV : Args Credits ABV ABV :=
     .uint (.fresh "se" 2) (.simple (.local (.there .here))))
     .uint (.fresh "se" 3) (.simple (.local .here))
 
+/-- `f(k, v)`, annotated: `ghost total := total ± v; credit[k] ⊕= v;` -/
+abbrev entryCall (f : Name) (o : GOp) (op : BinOp) (ha : op.hasCompoundAssign = true) :
+    GProg Credits Fields KV [] KV [] :=
+  gp{ (.call f argsKV (.rets .nil) gp{ ghost total := (totalBy o) ;
+    gp{ (.code (entryBy op ha (.there .here))) ; gp{ } } }) ; gp{ } }
+
 /-- `add(k, v)`, annotated: `ghost total := total + v; credit[k] += v;` -/
-abbrev add : GProg Credits Fields KV [] KV [] :=
-  gp{ (.call "add" argsKV (.rets .nil) gp{ ghost total := (totalBy .add) ;
-    gp{ (.code (entryBy .add rfl (.there .here))) ; gp{ } } }) ; gp{ } }
+abbrev add : GProg Credits Fields KV [] KV [] := entryCall "add" .add .add rfl
 
 /-- `take(k, v)`, annotated: `ghost total := total - v; credit[k] -= v;` -/
-abbrev take : GProg Credits Fields KV [] KV [] :=
-  gp{ (.call "take" argsKV (.rets .nil) gp{ ghost total := (totalBy .sub) ;
-    gp{ (.code (entryBy .sub rfl (.there .here))) ; gp{ } } }) ; gp{ } }
+abbrev take : GProg Credits Fields KV [] KV [] := entryCall "take" .sub .sub rfl
 
 /-- `credit[a] -= v; credit[b] += v;` -/
 abbrev moveBody : GProg Credits Fields ABV [] ABV [] :=
@@ -202,24 +204,13 @@ section
 variable {Γ : Ctx} {σ : State Credits (.val .uint :: Γ)} {i : Idx (.val .uint :: Γ) (.val .uint)}
   {R : State Credits (.val .uint :: Γ) → Prop}
 
-/-- `credit[i] += v;` adds `v` to the sum. -/
-private theorem credited
-    (h : ∀ t, credit.sum t = credit.sum σ.storage + σ.env.1.val → R (σ.withStorage t)) :
-    After σ (entryBy .add rfl i).runC R :=
+/-- `credit[i] ⊕= v;` changes the sum by the `d` it changes the entry by. -/
+private theorem entryBy_sum {op : BinOp} {ha : op.hasCompoundAssign = true} {d : Int}
+    (hd : ∀ (x : Int) (w : Word), compoundT op .uint x σ.env.1.val = some w → w.val = x + d)
+    (h : ∀ t, credit.sum t = credit.sum σ.storage + d → R (σ.withStorage t)) :
+    After σ (entryBy op ha i).runC R :=
   mapOp (hm := rfl) fun w t hw hs => h t <| by
-    have hw : w.val = readWord σ.storage (credit.cell (TEnv.get i σ.env)) + σ.env.1.val :=
-      checked hw
-    have := credit.sum_save _ _ _ _ hs
-    simp only [Simple.evalT] at this
-    omega
-
-/-- `credit[i] -= v;` takes `v` from the sum. -/
-private theorem debited
-    (h : ∀ t, credit.sum t = credit.sum σ.storage - σ.env.1.val → R (σ.withStorage t)) :
-    After σ (entryBy .sub rfl i).runC R :=
-  mapOp (hm := rfl) fun w t hw hs => h t <| by
-    have hw : w.val = readWord σ.storage (credit.cell (TEnv.get i σ.env)) - σ.env.1.val :=
-      checked hw
+    have hw : w.val = readWord σ.storage (credit.cell (TEnv.get i σ.env)) + d := hd _ w hw
     have := credit.sum_save _ _ _ _ hs
     simp only [Simple.evalT] at this
     omega
@@ -239,20 +230,21 @@ theorem Moves.inv {s t : Storage Credits} {g h : GEnv Fields} {d : Int} (m : Mov
 /-- `add(k, v)` adds `v` to both. -/
 theorem add_moves (σ : State Credits KV) (g : GSt Fields []) :
     Ends add σ g fun t h => Moves σ.storage g.fields σ.env.1.val t.storage h.fields :=
-  .call (a := (σ.env.1, σ.env.2.1, ())) rfl <| .ghost <| .code <| credited fun _ ht =>
-    .nil ⟨ht, rfl⟩
+  .call (a := (σ.env.1, σ.env.2.1, ())) rfl <| .ghost <| .code <|
+    entryBy_sum (fun _ _ => checked) fun _ ht => .nil ⟨ht, rfl⟩
 
 /-- `take(k, v)` takes `v` from both. -/
 theorem take_moves (σ : State Credits KV) (g : GSt Fields []) :
     Ends take σ g fun t h => Moves σ.storage g.fields (-σ.env.1.val) t.storage h.fields :=
-  .call (a := (σ.env.1, σ.env.2.1, ())) rfl <| .ghost <| .code <| debited fun _ ht =>
-    .nil ⟨ht, rfl⟩
+  .call (a := (σ.env.1, σ.env.2.1, ())) rfl <| .ghost <| .code <|
+    entryBy_sum (fun _ _ => checked) fun _ ht => .nil ⟨ht, rfl⟩
 
 /-- `credit[a] -= v; credit[b] += v;` leaves the sum, `a == b` or not. -/
 private theorem moveBody_sum (σ : State Credits ABV) (g : GSt Fields []) :
     Ends moveBody σ g fun t h => credit.sum t.storage = credit.sum σ.storage ∧ h = g :=
-  .code <| debited fun _ ht => .code <| credited fun _ hu => .nil
-    ⟨hu.trans ((congrArg (· + σ.env.1.val) ht).trans (Int.sub_add_cancel _ _)), rfl⟩
+  .code <| entryBy_sum (d := -σ.env.1.val) (fun _ _ => checked) fun _ ht => .code <|
+    entryBy_sum (d := σ.env.1.val) (fun _ _ => checked) fun _ hu => .nil
+      ⟨hu.trans ((congrArg (· + σ.env.1.val) ht).trans (Int.neg_add_cancel_right _ _)), rfl⟩
 
 /-- `move(a, b, v)` changes neither. -/
 theorem move_moves (σ : State Credits ABV) (g : GSt Fields []) :
