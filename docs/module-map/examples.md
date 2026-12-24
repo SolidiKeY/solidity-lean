@@ -478,6 +478,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/AccessControl.lean` | [ts2g-access-control-total.md](examples.d/ts2g-access-control-total.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [ts2l-wad-math-total.md](examples.d/ts2l-wad-math-total.md) |  |
 | `Examples/TotalSpecs/FeeSplit.lean` | [ts2m-fee-split-total.md](examples.d/ts2m-fee-split-total.md) |  |
+| `Examples/TotalSpecs/VestingSchedule.lean` | [ts2q-vesting-schedule-total.md](examples.d/ts2q-vesting-schedule-total.md) |  |
 | `Examples/TotalSpecs/LinkedList.lean` | [ts2t-linked-list-total.md](examples.d/ts2t-linked-list-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
