@@ -3,7 +3,6 @@ import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Theory.GovernanceLeaves.Snapshots
-import Solidity.Examples.Benchmark.Algorithms.LeafKit
 
 /-!
 # A recursion that writes storage at each level
@@ -28,7 +27,7 @@ by hand up to its call, where `Measured` has `sol_symex_rec`.  Only the two leav
 namespace Solidity.Examples.TotalRecursion.StorageEffect
 
 open Solidity.TotalRecursion
-open Solidity.Examples.Benchmark.Algorithms (uint_nonneg)
+open Solidity.PrimTy (uint_nonneg)
 open Solidity.GovernanceLeaves (word_eq_getD)
 
 /-- `drain`, over one state variable. -/
