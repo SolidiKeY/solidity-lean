@@ -160,6 +160,14 @@ structure Past (F : LoopFrame C Γ) (xs : List ((t : LTy) × Idx Γ t)) (σ : St
   mem : KeptMem σ F σ.heap hp
   env : Outside xs σ.env e
 
+/-- A read at a kept address, apart from `F`, reads what it did. -/
+theorem readT_kept (w : Past F xs σ st hp e) {T : Ty} {l : MLoc C Γ T}
+    (hl : l.addrT (σ.reframe st hp e) = l.addrT σ) (h : apartM F (absMLoc AEnv.start l) = true) :
+    (l.addrT (σ.reframe st hp e) >>= fun a => TRes.ofOpt (hp.readAddr a)) =
+      l.addrT σ >>= fun a => TRes.ofOpt (σ.heap.readAddr a) :=
+  tbind_congr hl fun _ ha => congrArg TRes.ofOpt
+    (apartM_read w.mem h (absMLoc_sound (Rep.start σ) (Fixed.refl σ) ha))
+
 mutual
 
 /-- A kept storage path resolves alike. -/
@@ -200,9 +208,7 @@ theorem _root_.Solidity.MPath.kept_sound (w : Past F xs σ st hp e) :
   | _, .loc l, h => by
     simp only [MPath.kept, Bool.and_eq_true] at h
     simp only [MPath.mvalT]
-    refine tbind_congr (MLoc.kept_sound w l h.1) fun a ha => ?_
-    exact congrArg TRes.ofOpt
-      (apartM_read w.mem h.2 (absMLoc_sound (Rep.start σ) (Fixed.refl σ) ha))
+    exact readT_kept w (MLoc.kept_sound w l h.1) h.2
 
 /-- A kept memory location is at the same address. -/
 theorem _root_.Solidity.MLoc.kept_sound (w : Past F xs σ st hp e) :
@@ -245,9 +251,7 @@ theorem _root_.Solidity.Val.kept_sound (w : Past F xs σ st hp e) :
   | _, .readMem l, h => by
     simp only [Val.kept, Bool.and_eq_true] at h
     simp only [Val.evalT]
-    refine tbind_congr (MLoc.kept_sound w l h.1) fun a ha => ?_
-    exact congrArg TRes.ofOpt
-      (apartM_read w.mem h.2 (absMLoc_sound (Rep.start σ) (Fixed.refl σ) ha))
+    exact readT_kept w (MLoc.kept_sound w l h.1) h.2
   | _, .len b _, h => by
     simp only [Val.kept, Bool.and_eq_true] at h
     simp only [Val.evalT]
