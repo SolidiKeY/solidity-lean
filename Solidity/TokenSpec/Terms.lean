@@ -134,7 +134,7 @@ inductive Party (k : Name) : NTerm D → Prop
 theorem isUint_prim {x : Name} (h : isUint C d (.name x) = true) {T} (hx : (x, T) ∈ d.params) :
     ∃ p, T = .prim p := by
   unfold isUint at h
-  simp only [Bool.and_eq_true, Bool.not_eq_true', SpecExpr.any, SpecExpr.foldMap, Option.getD_some,
+  simp only [Bool.and_eq_true, Bool.not_eq_true', namesRef, SpecExpr.any, SpecExpr.foldMap, Option.getD_some,
     List.any_eq_false] at h
   have := h.1.2 _ hx
   cases T <;> simp_all
