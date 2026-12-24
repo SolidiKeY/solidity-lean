@@ -82,7 +82,7 @@ local macro "roots!" : term => `(by exact of_decide_eq_true (rfl : decide ((_ : 
 /-- The bound of a word, twice. -/
 theorem bound : Semantics.uintBound = maxWord.val + 1 ∧
     maxWord.val = 115792089237316195423570985008687907853269984665640564039457584007913129639935 := ⟨rfl, rfl⟩
-variable {s a t u w : Store} {src dst caller wad k j : Word} {d : Int}
+variable {s a t u w : Store} {src dst caller wad k : Word} {d : Int}
 /-- One checked write `balanceOf[k] = balanceOf[k] + d`, read at any `j`. -/
 theorem adds_at (h : Adds (balances rfl) s k d t) (j : Word) : bal t j = bal s j + if j = k then d else 0 := by
   by_cases e : j = k
@@ -179,12 +179,14 @@ variable {Γ : Ctx} {σ : State TransferFeeToken Γ} {S : Tm TransferFeeToken Γ
   {e i j : Tm TransferFeeToken Γ (.val .uint)}
 section
 attribute [local semireducible] Path.append Path.index
-/-- A present word, observed. -/
-theorem obs_uint (s : Store) (p : SRef TransferFeeToken (.prim .uint)) (hp : (s.find p).isSome) :
+/-- A word, observed. -/
+theorem obs_uint (s : Store) (p : SRef TransferFeeToken (.prim .uint)) :
     (Storage.obs s).word (.ref p) = word s p := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hp
-  cases x with
-  | prim v => rw [Storage.obs_word_ref_some hx]; apply Subtype.ext; unfold word readWord; simp only [hx]; rfl
+  rw [Decide.obs_word_ref_find]; apply Subtype.ext
+  change _ = readWord s p; unfold readWord
+  cases s.find p with
+  | none => rfl
+  | some x => cases x; rfl
 /-- `find(S, balanceOf[e])`. -/
 theorem find_bal {h} :
     (Tm.app2 Op2.find S (Tm.app2 (Op2.at IndexTy.map) (Tm.app0 (Op0.root "balanceOf" h)) e)).denote σ =
@@ -197,29 +199,17 @@ theorem find_allow {h} : (Tm.app2 Op2.find S (Tm.app2 (Op2.at IndexTy.map) (Tm.a
 theorem find_root {x : Name} {h} : (Tm.app2 Op2.find S (Tm.app0 (Op0.root x h))).denote σ =
     some ((S.denote σ).word (.ref (SRef.ofRoot (C := TransferFeeToken) (T := .prim .uint) x h))) := rfl
 end
-/-- A balance, observed. -/ theorem bal_word (s : Store) (k : Word) :
-    (Storage.obs s).word (.ref ((balances rfl).cell k)) = word s ((balances rfl).cell k) :=
-  obs_uint _ _ ((balances rfl).total ..)
-/-- An allowance, observed. -/ theorem allow_word (s : Store) (i j : Word) :
-    (Storage.obs s).word (.ref (allowRef i j)) = word s (allowRef i j) := obs_uint _ _ (allow_total ..)
-/-- `fee`, observed. -/ theorem fee_word (s : Store) {h} :
-    (Storage.obs s).word (.ref (SRef.ofRoot "fee" h)) = word s feeRef := obs_uint _ _ rfl
-/-- `totalSupply`, observed. -/ theorem supply_word (s : Store) {h} :
-    (Storage.obs s).word (.ref (SRef.ofRoot "totalSupply" h)) = word s (supply rfl) := obs_uint _ _ rfl
-/-- `storage`. -/ theorem den_storage : (Tm.app0 Op0.storage).denote σ = Storage.obs σ.storage := rfl
 /-- `old`. -/ theorem den_old {i : Idx Γ .old} :
     (Tm.pvS i).denote σ = Storage.obs (TEnv.get i σ.env : Store) := rfl
-/-- A local. -/ theorem den_loc {p} {i : Idx Γ (.val p)} : (Tm.pvV i).denote σ = some (σ.locV _ i) := rfl
-/-- `msg.sender`. -/ theorem den_sender :
-    (Tm.app0 (Op0.env EnvKey.msgSender)).denote σ = some σ.tx.msgSender := rfl
-/-- A literal. -/ theorem den_lit {p : PrimTy} {v : p.Denote} :
-    (Tm.app0 (Op0.lit v) : Tm TransferFeeToken Γ (.val p)).denote σ = some v := rfl
 /-- A comparison that is `true`. -/ theorem dec {c : Prop} {i : Decidable c} :
     @Eq (BinOp.le.ret PrimTy.uint).Denote (@decide c i) true ↔ c := decide_eq_true_iff
 /-- Words are their integers. -/ theorem val_eq {a b : Word} : a.val = b.val ↔ a = b :=
-  ⟨Subtype.ext, congrArg _⟩
+  (CloseS.uint_eq_iff ..).symm
 /-- A read equal to a word. -/ theorem word_eq {s : Store} {p : SRef TransferFeeToken (.prim .uint)}
     {b : Word} : word s p = b ↔ readWord s p = b.val := val_eq.symm
+/-- `fee`. -/ theorem fee_ref {h} : SRef.ofRoot (C := TransferFeeToken) "fee" h = feeRef := rfl
+/-- `totalSupply`. -/ theorem supply_ref {h} :
+    SRef.ofRoot (C := TransferFeeToken) "totalSupply" h = supply rfl := rfl
 /-- The sink. -/ theorem zero_eq {h} : (⟨0, h⟩ : Word) = zero := rfl
 /-- A read's integer. -/ theorem word_val {s : Store} {p : SRef TransferFeeToken (.prim .uint)} :
     (word s p).val = readWord s p := rfl
@@ -251,8 +241,8 @@ theorem range_eq {n : Int} {a : Word} :
 end Reads
 /-- A clause of this token, read as integers. -/
 local macro "read_fml" : tactic => `(tactic| (sol_close_eval; simp only [find_bal, find_allow, find_root,
-  den_storage, den_old, den_loc, den_sender, den_lit, Option.getD_some, Option.bind_some, Option.bind_assoc,
-  bal_word, allow_word, fee_word, supply_word, word_val, range_eq, range_bind_eq, range_bind,
+  CloseS.denote_storage, den_old, CloseS.denote_pvV, CloseS.denote_env, CloseS.envVal_msgSender, CloseS.denote_lit, Option.getD_some, Option.bind_some, Option.bind_assoc,
+  obs_uint, fee_ref, supply_ref, word_val, range_eq, range_bind_eq, range_bind,
   Option.some.injEq, word_eq, dec, zero_eq]))
 /-- `paid_iff` as the `requires` clauses read: each checked bound is a word. -/
 theorem req_reads : Paid s caller src dst wad (fun _ => True) ↔ wad.val ≤ bal s src ∧
@@ -332,16 +322,12 @@ def Reverts (P : TStep C Γ Δ) : Prop := ∀ σ : State C Γ, (P σ).RevertOnly
   cases P σ with
   | ok o => exact fun _ => (hq _).map' _
   | error e => intro h e' he; cases he; exact h _ rfl
-/-- `require(c)`. -/ theorem rev_require {c : Val C Γ .bool} : Reverts (TRun.require c) := fun σ =>
-  (Val.evalT_revertOnly σ c).bind fun v => by
-    show (if boolT v then _ else _ : TRes _).RevertOnly
-    split
-    · exact .ok _
-    · exact fun _ he => by cases he; rfl
+/-- `require(c)`. -/ theorem rev_require {c : Val C Γ .bool} : Reverts (TRun.require c) :=
+  Stmt.run_revertOnly (.require c) rfl
 /-- `p x = e;`. -/ theorem rev_decl {p : PrimTy} {e : Val C Γ p} : Reverts (TRun.declLocal p (some e)) :=
   fun σ => (Val.evalT_revertOnly σ e).bind fun _ => .ok _
 /-- `x = e;`. -/ theorem rev_local {p : PrimTy} {i : Idx Γ (.val p)} {e : Val C Γ p} :
-    Reverts (TRun.assignLocal i e) := fun σ => (Val.evalT_revertOnly σ e).bind fun _ => .ok _
+    Reverts (TRun.assignLocal i e) := Stmt.run_revertOnly (.assignLocal i e) rfl
 /-- A storage write. -/ theorem rev_assign {T : Ty} {l : Loc C Γ T} {r : Src C Γ T} :
     Reverts (TRun.assign l r) := fun σ => (Src.valueT_revertOnly σ r).bind fun _ =>
   (Loc.resolveT_revertOnly σ l).bind fun _ => (TRes.RevertOnly.ofOpt _).bind fun _ => .ok _
@@ -350,9 +336,8 @@ def Reverts (P : TStep C Γ Δ) : Prop := ∀ σ : State C Γ, (P σ).RevertOnly
   (Val.evalT_revertOnly σ c).bind fun v => by cases v; exact (hq σ).map' _; exact (hp σ).map' _
 /-- What the rest leaves, the whole leaves. -/
 theorem ends_seq {P : TStep C Γ Δ} {N : TStep C Δ Ξ} (R : State C Ξ → Prop)
-    (h : ∀ σ o, N σ = .ok o → R o.st) : ∀ σ o, TRun.seq P N σ = .ok o → R o.st := fun σ o e => by
-  obtain ⟨_, _, o', h', e⟩ := (runs_seq (R := (o.st = ·))).1 ⟨o, e, rfl⟩
-  exact e ▸ h _ _ h'
+    (h : ∀ σ o, N σ = .ok o → R o.st) : ∀ σ o, TRun.seq P N σ = .ok o → R o.st :=
+  fun _ => MappingSum.seq fun o _ => h o.st
 /-- The run and its unfolding. -/ theorem run_eq {σ : State C Γ} {P : Prog C Γ Δ} :
     Prog.run σ P = P.runC σ := by unfold Prog.run; rw [Prog.runR_eq]
 /-- A run that assigns only `bool`s from outside keeps the transaction, the `uint`s and `\old`. -/
