@@ -456,6 +456,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
+| `Examples/Stress/LendingPool.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Import.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Functions.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Operations.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Properties.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Gaps.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |

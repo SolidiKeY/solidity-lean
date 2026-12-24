@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/LendingPool/Properties.lean:Solidity.Examples.Stress.LendingPool.Adapted.deposits_covered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/LendingPool/Properties.lean:Solidity.Examples.Stress.LendingPool.Adapted.healthy_not_liquidated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/LendingPool/Properties.lean:Solidity.Examples.Stress.LendingPool.Adapted.healthy_until_accrued": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

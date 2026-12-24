@@ -1054,6 +1054,12 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.LendingPool
+import Solidity.Examples.Stress.LendingPool.Functions
+import Solidity.Examples.Stress.LendingPool.Gaps
+import Solidity.Examples.Stress.LendingPool.Import
+import Solidity.Examples.Stress.LendingPool.Operations
+import Solidity.Examples.Stress.LendingPool.Properties
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

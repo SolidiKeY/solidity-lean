@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/LendingPool/Operations.lean:Solidity.Examples.Stress.LendingPool.Adapted.operations_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/LendingPool/Gaps.lean:Solidity.Examples.Stress.LendingPool.Adapted.gaps_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
