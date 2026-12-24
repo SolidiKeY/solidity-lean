@@ -1,1 +1,1 @@
-| `Examples/MutationKills/BackendSelection.lean` | Laws of `Backend/Selection/` selectors and full-stack frame examples that surviving mutants of those definitions break. |
+| `Examples/MutationKills/BackendSelection.lean` | Laws of `Backend/Selection/` selectors and full-stack frame examples broken by mutants of those definitions that the modules under `Solidity/` did not notice. |

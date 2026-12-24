@@ -4,8 +4,9 @@ import Solidity.Backend.Selection.StackSelection
 # Mutation kills: instruction selection
 
 Each theorem is a law of a definition of `Backend/Selection/` that one small change of
-the definition breaks, where the modules using the definition still checked.  The
-docstrings name the change.
+the definition breaks, where the modules under `Solidity/` using the definition still
+checked.  `Bridge/` was not rebuilt; its `InstructionSelectionAgreement` states the four
+selector cases one by one.  The docstrings name the change.
 -/
 
 namespace Solidity.MutationKillsBackendSelection
