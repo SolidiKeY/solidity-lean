@@ -1,14 +1,15 @@
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.Benchmark.SolkeyMisc.WETH9
-import Solidity.Calculus.Sum.Update
+import Solidity.Examples.SumInvariants.Voting
 
 /-!
 # WETH9: `approve`, `transferFrom` and `transfer`, totally
 
 What these calls of the port `Benchmark/SolkeyMisc/WETH9.lean` return on, and what they leave.
-`approve` has a `TotalSpec` (`approve_total`). The other two bodies branch or call, so they are
-not `Prog.revOnly` and are specified at run level (`Exact`): the call returns exactly where a
-condition holds, in the state given, and reverts elsewhere.
+`approve` has a `TotalSpec` (`approve_total`), whose revert half is empty as `requires` is true.
+`transferFrom` branches and `transfer` calls it, which `Prog.revOnly` does not cover, so both are
+specified at run level (`Exact`): the call returns exactly where a condition holds, in the state
+given, and reverts elsewhere.
 
 * `transferFrom_exact`, its cases `transferFrom_own` (the caller is the source),
   `transferFrom_unlimited`, `transferFrom_limited`, `transferFrom_self` (the source is the
@@ -19,6 +20,7 @@ condition holds, in the state given, and reverts elsewhere.
 namespace Solidity.Examples.TotalSpecs.WETH9
 
 open MappingSum Support Solidity.Examples.Benchmark.SolkeyMisc.WETH9
+open Solidity.Examples.SumInvariants.Voting (wordAt find_word read_ok cmp_ok)
 open scoped Scoped
 attribute [local semireducible] Path.append Path.index
 local instance : InContract := ⟨WETH9⟩
@@ -27,7 +29,6 @@ local instance : InContract := ⟨WETH9⟩
 local infixl:65 " ▹ " => State.push (t := LTy.val PrimTy.uint)
 local infixl:65 " ▹ᵇ " => State.push (t := LTy.val PrimTy.bool)
 local notation "x₁" => Simple.local (Idx.there Idx.here)
-local notation "x₂" => Simple.local (Idx.there (Idx.there Idx.here))
 local notation "x₃" => Simple.local (Idx.there (Idx.there (Idx.there Idx.here)))
 local notation "me" => Simple.env EnvKey.msgSender rfl
 
@@ -37,7 +38,7 @@ variable {C : Contract} {Γ Δ Ξ : Ctx}
 def approveCall : Fml WETH9 [] := dl!{ [ bool ok = approve(guy, wad); ] true }
 
 /-- `requires true; ensures ok && allowance[msg.sender][guy] == wad;`, every other allowance,
-every balance and `decimals` kept: `approve` never reverts. -/
+every balance, `decimals` and the ledger kept: `approve` never reverts. -/
 theorem approve_total :
     TotalSpec (call_part% 1 approveCall) (call_part% 2 approveCall)
       cdlIn![uint guy, uint wad]{ true }
@@ -47,7 +48,7 @@ theorem approve_total :
         (∀ uint a; ∀ uint b; (a != msg.sender → find(storage, allowance[a][b]) = find(old, allowance[a][b]))) ∧
           (∀ uint a; ∀ uint b; (b != guy → find(storage, allowance[a][b]) = find(old, allowance[a][b]))) ∧
           (∀ uint a; find(storage, balanceOf[a]) = find(old, balanceOf[a])) ∧
-          find(storage, decimals) = find(old, decimals) } :=
+          find(storage, decimals) = find(old, decimals) ∧ (∀ uint a; net(a) = net(oldNet, a)) } :=
   ⟨FunContract.ofValid' (args := call_part% 0 approveCall) (by sol_symex; sol_close),
     fun _ h => absurd trivial h⟩
 
@@ -124,8 +125,6 @@ theorem fits_iff {n : Int} : Fits n ↔ 0 ≤ n ∧ n < Semantics.uintBound := b
 theorem word_fits (w : Word) : Fits w.val := fits_iff.2 (word_bounds w)
 theorem read_fits (s : Storage C) (r) : Fits (readWord s r) := fits_iff.2 (bounds s r)
 
-/-- The word `r` holds in `s`. -/
-def rd (s : Storage C) (r : Cell C) : Word := CloseS.uintOf (readWord s r)
 /-- `s` with `n` written at `r`. -/
 def wr (s : Storage C) (r : Cell C) (n : Int) : Storage C := (s.save r (.prim (CloseS.uintOf n))).getD s
 /-- `t` is `s` with the word at `r` set to `n`, every reference apart from `r` kept. -/
@@ -135,11 +134,6 @@ structure Wrote (s t : Storage C) (r : Cell C) (n : Int) : Prop where
 
 section Words
 variable {s t : Storage C} {r q : Cell C} {n : Int} {σ : State C Γ}
-theorem rd_val : (rd s r).val = readWord s r := CloseS.uintOf_val (bounds s r)
-theorem find_rd (h : r.path.total = true) : s.find r = some (.prim (rd s r)) := by
-  obtain ⟨a, ha⟩ := Option.ne_none_iff_exists'.1 (Storage.find_ne_none_total s r h)
-  cases a with
-  | prim v => rw [ha, show rd s r = v from Subtype.ext (rd_val.trans (by unfold readWord; rw [ha]))]
 theorem wr_save (h : r.path.total = true) : s.save r (.prim (CloseS.uintOf n)) = some (wr s r n) := by
   unfold wr; cases e : s.save r _ with
   | none => exact absurd e (Storage.save_ne_none_total s r h _)
@@ -158,27 +152,25 @@ theorem ends_op {op : BinOp} {R : RefTy} {it : IndexTy R .uint (.prim .uint)} {b
       (σ.withStorage (wr σ.storage r n)) := by
   show Ends (((Loc.index it b (.simple i)).resolveT σ >>= fun r => opStoreT σ op r (e.evalT σ)).map _) _ _
   have hc : compoundT op .uint (PrimTy.key (p := .uint)
-      (SVal.view (.prim (rd σ.storage r) : SVal (.prim .uint)))) (PrimTy.key (e.evalT σ)) =
+      (SVal.view (.prim (wordAt σ.storage r) : SVal (.prim .uint)))) (PrimTy.key (e.evalT σ)) =
       if 0 ≤ n ∧ n < Semantics.uintBound then some (CloseS.uintOf n) else none := by
-    show (BinOp.arithInt op (rd σ.storage r).val (e.evalT σ).val).bind _ = _
-    rw [rd_val, hop]; exact CloseS.ofInt?_uint n
+    show (BinOp.arithInt op (wordAt σ.storage r).val (e.evalT σ).val).bind _ = _
+    exact (congrArg (Option.bind · _) hop).trans (CloseS.ofInt?_uint n)
   rw [hl, ok_bind]; unfold opStoreT
-  rw [find_rd h]; simp only [TRes.ofOpt, ok_bind, hc]
+  rw [find_word h]; simp only [TRes.ofOpt, ok_bind, hc]
   exact ⟨fun k => by rw [if_pos (fits_iff.1 k)]; simp only [ok_bind, wr_save h]; rfl,
     fun k => by rw [if_neg fun x => k (fits_iff.2 x)]; rfl⟩
 
 /-! ## Values -/
 theorem read_eval {l : Loc C Γ (.prim .uint)} (hl : l.resolveT σ = .ok r) (h : r.path.total = true) :
-    (Val.read l).evalT σ = .ok (rd σ.storage r) := by
-  unfold Val.evalT; rw [hl]; simp only [ok_bind, find_rd h, TRes.ofOpt]; rfl
+    (Val.read l).evalT σ = .ok (wordAt σ.storage r) := read_ok hl (find_word h)
 variable {a b : Val C Γ .uint} {x y : Word} (hx : a.evalT σ = .ok x) (hy : b.evalT σ = .ok y)
 include hx hy
-theorem ge_eval : (Val.binop (p := .uint) .ge rfl rfl a b).evalT σ = .ok (decide (y.val ≤ x.val)) := by
-  unfold Val.evalT; rw [hx, hy]; rfl
-theorem ne_eval : (Val.binop (p := .uint) .neB rfl rfl a b).evalT σ = .ok (decide (x ≠ y)) := by
-  unfold Val.evalT; rw [hx, hy]
-  show Except.ok (!decide (x.val = y.val)) = _
-  rw [show decide (x.val = y.val) = decide (x = y) from decide_eq_decide.2 Subtype.ext_iff.symm, decide_not]
+theorem ge_eval : (Val.binop (p := .uint) .ge rfl rfl a b).evalT σ = .ok (decide (y.val ≤ x.val)) :=
+  cmp_ok _ hx hy rfl rfl
+theorem ne_eval : (Val.binop (p := .uint) .neB rfl rfl a b).evalT σ = .ok (decide (x ≠ y)) :=
+  (cmp_ok (!decide (x.val = y.val)) hx hy rfl rfl).trans (by
+    rw [show decide (x.val = y.val) = decide (x = y) from decide_eq_decide.2 Subtype.ext_iff.symm, decide_not])
 omit hx hy
 theorem and_eval {a b : Val C Γ .bool} {x y : Bool} (hx : a.evalT σ = .ok x) (hy : b.evalT σ = .ok y) :
     (Val.binop (p := .bool) .and rfl rfl a b).evalT σ = .ok (x && y) := by
@@ -350,10 +342,9 @@ theorem transferFrom_run (σ : State WETH9 []) (src dst wad : Word) :
     have g1 := ge_eval (read_eval (bal_resolve rfl es) rfl) ew
     have g3 := ge_eval ea ew
     have g2 := and_eval (ne_eval es em) (ne_eval ea (show (Val.simple (.lit maxU rfl)).evalT σ0 = .ok maxW from rfl))
-    rw [rd_val] at g1 g3
-    have hm : rd σ0.storage (alwRef rfl src c) = maxW ↔ alw σ.storage src c = maxU :=
-      ⟨fun e => rd_val.symm.trans (congrArg Subtype.val e), fun e => Subtype.ext (rd_val.trans e)⟩
-    rw [show (decide (src ≠ c) && decide (rd σ0.storage (alwRef rfl src c) ≠ maxW)) = decide L by
+    have hm : wordAt σ0.storage (alwRef rfl src c) = maxW ↔ alw σ.storage src c = maxU :=
+      ⟨fun e => congrArg Subtype.val e, fun e => Subtype.ext e⟩
+    rw [show (decide (src ≠ c) && decide (wordAt σ0.storage (alwRef rfl src c) ≠ maxW)) = decide L by
       unfold L; simp only [ne_eq, hm, Bool.decide_and]] at g2
     refine .cons (ends_require g1) fun _ => .cons (ends_if (ρ := σ0.withStorage s₁) g2
       (fun _ => .cons (ends_require g3) fun _ => .cons (ends_op (alw_resolve rfl es em) rfl rfl)
@@ -413,7 +404,7 @@ theorem transferFrom_self (h : src = dst) : Exact (tfRun σ src dst wad)
   (transferFrom_exact σ src dst wad).imp ⟨fun k => ⟨k.1, k.2.1⟩, fun k => ⟨k.1, k.2, .inl h⟩⟩
     fun t m => ⟨m, fun a => by rw [m.balances, if_pos h]⟩
 /-- **Control**: an unlimited allowance is still unlimited after any returning transfer by its
-spender from another account. -/
+spender from another account (from its own no allowance changes either: `transferFrom_own`). -/
 theorem unlimited_kept (_ : src ≠ σ.tx.msgSender) (hl : alw σ.storage src σ.tx.msgSender = maxU) {τ}
     (hr : tfRun σ src dst wad = .ok τ) : alw τ.storage src σ.tx.msgSender = maxU := by
   have h := transferFrom_unlimited σ src dst wad hl
