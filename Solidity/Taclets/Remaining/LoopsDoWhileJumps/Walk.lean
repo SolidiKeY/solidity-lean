@@ -32,7 +32,7 @@ def Plan.turns? (u : Plan C) : {Γ Γ₁ : Ctx} → (s : Stmt C Γ Γ₁) → Op
         Proves C .all [] H (.modal m (.cons s ω) κ φ) }
   | _, _, .loop (.inv I dec brk qs) c body =>
     (u I dec brk qs c).map fun p =>
-      ⟨loopTurns p.2 c body p.1, fun _ _ _ _ _ h => .unwindInv p.1 p.2 h⟩
+      ⟨loopTurns p.2 c body p.1, fun _ _ _ _ _ h => .unwindInv p.1 p.2 h rfl⟩
   | _, _, _ => none
 
 /-- The premise of the rule where the plan uses it on the first statement. -/

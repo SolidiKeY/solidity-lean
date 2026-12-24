@@ -42,7 +42,7 @@ theorem Proves.toAll {R : RuleSet} {Γ₀ Γ : Ctx} {H : Hyps C Γ₀ Γ} {φ : 
   | updates d _ _ ih => exact .updates d ih
   | guardedUpdates d _ _ _ ihT ihE => exact .guardedUpdates d ihT ihE
   | unfold d _ _ ih => exact .unfold d ih
-  | unwindInv n a' _ _ ih => exact .unwindInv n a' ih
+  | unwindInv n a' _ _ ih => exact .unwindInv n a' ih rfl
   | bind d _ _ ih => exact .bind d ih
   | split d _ _ _ ihT ihE => exact .split d ihT ihE
   | check d _ _ _ ihT ihE => exact .check d ihT ihE

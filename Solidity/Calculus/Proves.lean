@@ -401,7 +401,7 @@ inductive Proves (C : Contract) (R : RuleSet) (Γ₀ : Ctx) :
       (n : Nat) (a' : LoopAnn C Γ)
       (h : Proves C R Γ₀ H (.modal m (.cons (loopTurns a' c body n) .nil)
         (.pop .capture .refl (.seq ω κ)) φ))
-      (hR : R = .all := by rfl) :
+      (hR : R = .all) :
       Proves C R Γ₀ H (.modal m (.cons (.loop (.inv I dec brk qs) c body) ω) κ φ)
   /-- A declaration with its initializer dropped (`localValueDeclInitDrop`):
   the local joins the context, the assignment replaces the declaration. -/
