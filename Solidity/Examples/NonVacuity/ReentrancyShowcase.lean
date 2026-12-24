@@ -6,21 +6,22 @@ import Solidity.Examples.Goals.ReentrancyShowcase
 `Goals.reentrancyShowcase` states box formulas, which a run that reverts meets.
 This module says which of them completing runs meet too.
 
-Two premises cannot be met:
+Two of the witnesses one would ask for do not exist:
 
 * `liquidate_inv_reverts`: from a state in which `Locked.inv` holds, every run
   of `liquidate()` reverts, so `Locked.liquidateKeepsF` constrains reverting
-  runs only.  `liquidate()` completes from the unhealthy, unlocked states
+  runs only.  `liquidate()` completes from an unhealthy, unlocked state
   (`liquidate_completes`), where the invariant is false (`not_inv_unhealthy`).
 * `take_inv_storage`: from a state in which `Locked.inv` holds, a completed
   `take()` under the re-entrant callers ends in the storage it began with.
-  Its writes show at the callback (`take_runs_through_callback`), under the
-  any-caller model (`take_any_changes_storage`), and from an unhealthy start,
-  which `Locked.noLiquidationF` admits (`take_top_changes_storage`).
+  Its writes show at the callback (`take_runs_through_callback`) and in the end
+  from an unhealthy start, which `Locked.noLiquidationF` admits
+  (`take_top_changes_storage`); from the invariant the storage changes only by
+  an any-caller callee's own write (`take_any_changes_storage`).
 
-`Reentry.Reach` records completed callbacks only.  A callback that reverts is
-stated beside the run of `take()`, as `RevertedCall` at the state the callee is
-given (`take_with_reverted_callbacks`).
+`Reentry.Reach` records completed callbacks only, so no run of `take()` mentions
+one that reverts.  `take_with_reverted_callbacks` states those beside the run, as
+a `Trace` from the state the callee is given to the state it resumes from.
 -/
 
 namespace Solidity.Examples.NonVacuity.ReentrancyShowcase
@@ -94,9 +95,7 @@ theorem liquidate_inv_reverts {M : CallerModel Locked} {J : StateInv Locked}
   obtain ⟨st, H, heap, env, net, sb, tx⟩ := σ
   cases hs
   rw [e]
-  cases a <;> cases l <;> first
-    | exact absurd hv (by decide)
-    | with_unfolding_all rfl
+  cases a <;> cases l <;> first | exact absurd hv (by decide) | with_unfolding_all rfl
 
 section Runs
 
@@ -104,8 +103,7 @@ variable {C : Contract} {M : CallerModel C} {J : StateInv C} {Γ Γ₁ Γ₂ : C
   {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂}
 
 /-- A completed sequence completes its first statement and then the rest. -/
-theorem cons_ok {o : Out C σ.H Γ₂}
-    (h : ExecPM M J σ (.cons s P) (.ok o)) :
+theorem cons_ok {o : Out C σ.H Γ₂} (h : ExecPM M J σ (.cons s P) (.ok o)) :
     ∃ o₁ o₂, ExecSM M J σ s (.ok o₁) ∧ ExecPM M J o₁.st P (.ok o₂) ∧
       o.st.storage = o₂.st.storage := by
   generalize hc : (COut.ok o : COut C σ.H Γ₂) = c at h
@@ -117,8 +115,8 @@ theorem cons_ok {o : Out C σ.H Γ₂}
   | halt _ | violated _ => cases hc
 
 /-- `cons_ok` where the first statement calls nobody back. -/
-theorem cons_run {o : Out C σ.H Γ₂}
-    (h : ExecPM M J σ (.cons s P) (.ok o)) (hs : Stmt.callsBack J.pay s = false) :
+theorem cons_run {o : Out C σ.H Γ₂} (h : ExecPM M J σ (.cons s P) (.ok o))
+    (hs : Stmt.callsBack J.pay s = false) :
     ∃ o₁ o₂, s.run σ = .ok o₁ ∧ ExecPM M J o₁.st P (.ok o₂) ∧ o.st.storage = o₂.st.storage := by
   obtain ⟨o₁, o₂, h₁, h₂, e⟩ := cons_ok h
   refine ⟨o₁, o₂, ?_, h₂, e⟩
@@ -235,22 +233,28 @@ theorem take_runs_through_callback (h q : Bool) :
   ⟨_, _, _, _, _, _, rfl, by with_unfolding_all rfl, by with_unfolding_all rfl,
     (held_iff false true q).2 rfl, inv_atCallback q [], fun e => by cases e⟩
 
-/-- **A completing `take()` from the invariant**, both formulas' premises true:
-the callee changes nothing and the storage ends as it began, which
-`take_inv_storage` shows it must. -/
+/-- **A completing `take()` from the invariant**, both formulas' premises true,
+each formula's invariant owed at the callback: the callee changes nothing and
+the storage ends as it began, which `take_inv_storage` shows it must. -/
 theorem take_completes_inv :
     holds (pos true false false) Locked.inv.fml ∧
       Premise Locked.takeKeepsF Locked.take (pos true false false) ∧
       Premise Locked.noLiquidationF Locked.take (pos true false false) ∧
-      ∃ o, ExecPM callers invJ (pos true false false) Locked.take (.ok o) ∧
+      ∀ J, J = invJ ∨ J = topJ → ∃ o, ExecPM callers J (pos true false false) Locked.take (.ok o) ∧
         o.st.storage = lockedSt true false false := by
   have hi := (inv_iff (pos true false false) rfl).2 (.inl rfl)
-  obtain ⟨o, h, e⟩ := take_completes (M := callers) (J := invJ) rfl true false false true false
-    (inv_atCallback false []) (inv_atCallback false []) (CallerModel.allows_refl _ _ _)
-  exact ⟨hi, ⟨_, _, rfl, hi⟩, ⟨_, _, rfl, by with_unfolding_all rfl⟩, o, h, by rw [e]; rfl⟩
+  refine ⟨hi, ⟨_, _, rfl, hi⟩, ⟨_, _, rfl, by with_unfolding_all rfl⟩, fun J hJ => ?_⟩
+  have hc : J.pay = true ∧ J.at (atCallback false) := by
+    rcases hJ with rfl | rfl
+    · exact ⟨rfl, inv_atCallback false []⟩
+    · exact ⟨rfl, trivial⟩
+  obtain ⟨o, h, e⟩ := take_completes (M := callers) hc.1 true false false true false hc.2 hc.2
+    (CallerModel.allows_refl _ _ _)
+  exact ⟨o, h, by rw [e]; rfl⟩
 
-/-- **A completing `take()` from the invariant that changes the storage**, under
-the any-caller model: the callee liquidates, and the invariant holds after. -/
+/-- **A completing `take()` from the invariant with a changed storage**, under the
+any-caller model: the change is the callee's, which liquidates; `take()`'s own
+writes cancel out.  The invariant holds after. -/
 theorem take_any_changes_storage :
     Premise Locked.takeKeepsF Locked.take (pos true false false) ∧
       ∃ o, ExecPM .any invJ (pos true false false) Locked.take (.ok o) ∧
@@ -329,39 +333,39 @@ theorem locked_call_reverts {J : StateInv Locked} {g : State Locked []}
   | take => exact .halt (ExecS.det rfl)
   | liquidate => cases h <;> exact ExecP.of_run (P := Locked.liquidate) rfl
 
-/-- **`take()` completes although its callee calls both entries back**: the
-callee tries `liquidate()` and then `take()`, the lock reverts both, and
-`take()` ends healthy, unlocked and not liquidated. -/
+/-- **`take()` completes with a callee that calls both entries back**: from the
+callback's state the callee tries `liquidate()` and then `take()`, the lock
+reverts both, and `take()` completes from the state `g` this leaves.  The run
+itself, which knows completed callbacks only, does not record the attempts. -/
 theorem take_with_reverted_callbacks :
-    Trace Locked.entries invJ (atCallback false) [(.take, false), (.liquidate, false)]
-        (atCallback false) ∧
+    ∃ g, Trace Locked.entries invJ (atCallback false) [(.take, false), (.liquidate, false)] g ∧
       ∃ o, ExecPM callers invJ (pos true false false) Locked.take (.ok o) ∧
-        o.st = (atCallback false).havoc (lockedSt true false false) (atCallback false).net
-          (atCallback false).selfBalance := by
+        o.st = g.havoc (lockedSt true false false) g.net g.selfBalance := by
   have hr (f : Entry) : RevertedCall Locked.entries invJ f (atCallback false) :=
     ⟨{}, rfl, rfl, locked_call_reverts ((held_iff false true false).2 rfl) f {}⟩
   have ht := Trace.reverts (.reverts .nil (hr .liquidate)) (hr .take)
-  exact ⟨ht, take_completes rfl true false false true false (inv_atCallback false [])
+  exact ⟨_, ht, take_completes rfl true false false true false (inv_atCallback false [])
     (inv_atCallback false []) ht.reach⟩
 
 /-- **The lock is the reason**: at the callback's state with only the lock
 cleared, either entry can be called back, completes and changes the storage;
 with the lock held (`Locked.guards`) neither completes. -/
 theorem unlocked_call_completes (f : Entry) :
-    (∃ g', Locked.entries.Call topJ f
+    (∃ g', Locked.entries.Call invJ f
         ((atCallback false).havoc (lockedSt false false false) (atCallback false).net) g' ∧
       g'.storage ≠ lockedSt false false false) ∧
-    ∀ g', ¬ Locked.entries.Call topJ f (atCallback false) g' := by
+    ∀ g', ¬ Locked.entries.Call invJ f (atCallback false) g' := by
   refine ⟨?_, fun g' => Locked.guards _ f rfl _ g' ((held_iff false true false).2 rfl)⟩
   cases f with
   | take =>
-    obtain ⟨o, h, e⟩ := take_completes (M := .any) (J := topJ) (nt₀ := (atCallback false).net)
-      rfl false false false true false trivial trivial (CallerModel.allows_refl _ _ _)
+    obtain ⟨o, h, e⟩ := take_completes (M := .any) (J := invJ) (nt₀ := (atCallback false).net)
+      rfl false false false true false (inv_atCallback _ _) (inv_atCallback _ _)
+      (CallerModel.allows_refl _ _ _)
     refine ⟨_, ⟨(pos false false false).tx, o, rfl, rfl, ExecPM.toExecP h, rfl⟩, ?_⟩
     rw [e]
     exact fun e => by cases e
   | liquidate =>
-    obtain ⟨o, h, -, hs⟩ := liquidate_completes .any topJ (atCallback false).net
+    obtain ⟨o, h, -, hs⟩ := liquidate_completes .any invJ (atCallback false).net
     exact ⟨_, ⟨(pos false false false).tx, o, rfl, rfl, ExecPM.toExecP h, rfl⟩, hs⟩
 
 /-! ## One lock test removed -/
@@ -396,19 +400,22 @@ def HalfLocked.entries (guarded : Entry → Bool) : Reentry HalfLocked where
     holds ({ storage := st, H := [], heap := Heap.empty, env := () } : State HalfLocked [])
       dl!{ locked == true }
 
-/-- `Locked.noLiquidationF` for this contract. -/
+/-- `Locked.noLiquidationF` for this contract, about `HalfLocked.take`. -/
 def HalfLocked.noLiquidationF : Fml HalfLocked [] := dl!{
   liquidated == false →
     [ require(!locked); locked = true; healthy = false; payable(msg.sender).transfer(0);
       healthy = true; locked = false; ]
       liquidated == false }
 
+theorem HalfLocked.noLiquidationF_body :
+    ∃ a φ, HalfLocked.noLiquidationF = .imp a (.modal .box HalfLocked.take .nil φ) := ⟨_, _, rfl⟩
+
 end HalfLockedSec
 
 /-- Only `take()` tests the lock. -/
 def takeOnly (f : Entry) : Bool := f == .take
 
-/-- `HalfLocked`'s position. -/
+/-- `HalfLocked`'s position, called as `pos` is. -/
 def halfPos (h l q : Bool) : State HalfLocked [] :=
   { storage := .cons (.prim h) (.cons (.prim l) (.cons (.prim q) .nil)), H := [],
     heap := Heap.empty, env := (), tx := { msgSender := uintOfNat 1 } }
@@ -420,8 +427,7 @@ def halfAtCallback (q : Bool) : State HalfLocked [] := (halfPos false true q).pa
 theorem half_call (g : Entry → Bool) (J : StateInv HalfLocked) :
     (HalfLocked.entries g).held (halfAtCallback false).storage ∧
       (HalfLocked.entries g).Call J .liquidate (halfAtCallback false) (halfAtCallback true) :=
-  ⟨by with_unfolding_all exact rfl,
-    {}, _, rfl, rfl, ExecP.of_run rfl, by with_unfolding_all rfl⟩
+  ⟨by with_unfolding_all exact rfl, {}, _, rfl, rfl, ExecP.of_run rfl, by with_unfolding_all rfl⟩
 
 /-- **The lock's claims fail**: `Guards` if `liquidate()` is still listed as
 guarded, and that calls into the entries leave a locked position unchanged
@@ -451,7 +457,8 @@ theorem half_take_liquidated : ∃ o,
     by with_unfolding_all rfl⟩
 
 /-- **The claim fails**: a position not liquidated before `take()` is liquidated
-during it by a re-entrant `liquidate()`, the lock held. -/
+during it by a re-entrant `liquidate()`, the lock held.  `liquidate()` is listed as
+unguarded, as its body is; `half_lock_fails` refutes the listing as guarded. -/
 theorem half_noLiquidation_fails :
     ¬ ValidM (.nonReentrant (HalfLocked.entries takeOnly)) (.withCallback .top)
       HalfLocked.noLiquidationF := by
@@ -461,8 +468,6 @@ theorem half_noLiquidation_fails :
   have post := h (halfPos true false false) (by with_unfolding_all rfl) _ r _ ExecFM.nil
   simp only [COut.after, holdsR, holds] at post
   exact absurd post (by with_unfolding_all exact fun e => nomatch e)
-
-/-! ## Axioms -/
 
 /-- info: 'Solidity.Examples.NonVacuity.ReentrancyShowcase.liquidate_inv_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms liquidate_inv_reverts
