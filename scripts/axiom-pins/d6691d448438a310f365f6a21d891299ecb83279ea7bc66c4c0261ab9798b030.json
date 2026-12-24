@@ -2,13 +2,32 @@
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.address_bytes": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.allowsMemory_eq": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.binOp_roundTrip": [],
- "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.block_nested": [],
- "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.closeParen_nested": [],
+ "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.block_deeper": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.block_nested": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.closeParen_deeper": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.closeParen_nested": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.closure_one": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.defaultOk_fixed": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.digits_append": [],
+ "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.dropPrefix_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.dupKey_none_iff": [
   "Classical.choice",
   "Quot.sound",
@@ -16,7 +35,7 @@
  ],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.elemIsMapping_fixed": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.elemIsPrim_fixed": [],
- "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.encRank_bracket": [
+ "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.encRank_append": [
   "Quot.sound",
   "propext"
  ],
@@ -26,7 +45,11 @@
  ],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.fnRest_void": [],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.graph_fixed_toStr": [],
- "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.hashKey_bytes": [],
+ "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.hashKey_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.hasMapping_fixed": [
   "Quot.sound",
   "propext"
@@ -46,9 +69,6 @@
  ],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.spec_word_clashes": [
   "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.structRank_le": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/CoreSyntax.lean:Solidity.MutationKills.CoreSyntax.suffixes_dynamic": [],

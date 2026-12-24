@@ -16,12 +16,14 @@ namespace Solidity.MutationKills.CoreSyntax
 
 open Semantics
 
-/-! ## Updates -/
+/-! ## Ledger operators -/
 
 /-- `IntOp.quote`: distinct ledger operators have distinct quotations. -/
 theorem quote_injective (op op' : IntOp) (h : op.quote = op'.quote) : op = op' := by
-  cases op <;> cases op' <;> first | rfl | (simp only [IntOp.quote, Lean.mkConst, Lean.Expr.const.injEq, Lean.Name.str.injEq,
-      String.reduceEq, and_false, and_true] at h)
+  cases op <;> cases op' <;> first
+    | rfl
+    | (simp only [IntOp.quote, Lean.mkConst, Lean.Expr.const.injEq, Lean.Name.str.injEq,
+        String.reduceEq, and_false, and_true] at h)
 
 /-! ## KeY sorts -/
 
@@ -57,20 +59,20 @@ theorem field_name_mem {n : Nat} {fs : List (Name × TypeGraph.Ty n)} {T : TypeG
 
 /-! ## Fresh names -/
 
-/-- `FreshNames.reserved`: against every contract, an alias table that takes a
-name of the specification language is reported. -/
+/-- `FreshNames.reserved`: an alias table that gives a fresh variable the name
+`old`, `oldNet` or `result` is reported, against every contract. -/
 theorem spec_word_clashes (n : String) (hn : n ∈ ["old", "oldNet", "result"]) (C : Contract)
-    (d : String) : FreshNames.clashes C [(n, d)] ≠ [] := by
+    (base : FreshNames) (rows : FreshTable) (d : String) (hd : (n, d) ∈ rows) :
+    FreshNames.clashes C rows base ≠ [] := by
   have hr : FreshNames.reserved.contains n = true := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
     rcases hn with rfl | rfl | rfl <;> decide
   intro h
-  simp only [FreshNames.clashes, List.filterMap_cons, List.filterMap_nil, hr, Bool.true_or,
-    if_true] at h
+  have h := List.filterMap_eq_nil_iff.mp h (n, d) hd
+  simp only [hr, Bool.true_or, if_true] at h
   split at h
-  · rename_i heq
-    repeat' (split at heq)
-    all_goals cases heq
+  · repeat' (split at h)
+    all_goals cases h
   · cases h
 
 /-! ## Types -/
@@ -122,15 +124,12 @@ theorem mapping_keySort (m : Bool) (K : PrimTy) (V : Ty) :
 theorem table_rank : ∀ s ∈ defaultOkStructs,
     structRank s = fieldsRank (structDef s) + 1 := by decide
 
-/-- `structRankCap`: no struct, of the table or spelled, ranks above 16. -/
-theorem structRank_le (s : Name) : structRank s ≤ 16 := by
-  unfold structRank; split <;> first | decide | exact Nat.min_le_right _ _
-
-/-- `encRank`: the array suffix `[3]` raises a spelled rank by one, up to the cap. -/
-theorem encRank_bracket (s : Name) : encRank (s ++ "[3]") = min (encRank s + 1) 16 := by
-  have one : ("[3]".data.filter fun c => c == '{' || c == '[').length = 1 := by decide
+/-- `encRank`: appending to a spelled struct's name adds a rank for each `{` and
+`[` of the added text, up to the cap 16. -/
+theorem encRank_append (s t : Name) : encRank (s ++ t) =
+    min (encRank s + (t.data.filter fun c => c == '{' || c == '[').length) 16 := by
   simp only [encRank, structRankCap, String.data_append, List.filter_append,
-    List.length_append, one]
+    List.length_append]
   omega
 
 /-- `dupKey?` finds no repeated member exactly when the names are distinct. -/
@@ -175,32 +174,137 @@ theorem digits_append (cs : List Char) :
     · exact congrArg (c :: ·) ih
     · rfl
 
-/-- `StructEnc.block`: a member list with a nested struct ends at its own brace. -/
-theorem block_nested (cs : List Char) :
-    StructEnc.block 0 ("a:P{x:uint};b:bool}".data ++ cs) =
-      some ("a:P{x:uint};b:bool}".data, cs) := rfl
+/-- `StructEnc.block`: reading at a greater depth `d`, a member list closed by
+its own `}` is passed over whole, and the reading goes on at `d`. -/
+theorem block_deeper (d : Nat) (cs : List Char) : ∀ (e : Nat) (a r : List Char),
+    StructEnc.block e cs = some (a, r) → StructEnc.block (e + d + 1) cs =
+      (StructEnc.block d r).map fun p => (a ++ p.1, p.2) := by
+  induction cs with
+  | nil => intro e a r h; simp only [StructEnc.block, reduceCtorEq] at h
+  | cons c cs ih =>
+    intro e a r h
+    have step : ∀ e', (match StructEnc.block e' cs with
+        | some (a, b) => some (c :: a, b)
+        | none => none) = some (a, r) →
+        (match StructEnc.block (e' + d + 1) cs with
+        | some (a, b) => some (c :: a, b)
+        | none => none) = (StructEnc.block d r).map fun p => (a ++ p.1, p.2) := by
+      intro e' h
+      split at h
+      · rename_i h'
+        cases h
+        rw [ih e' _ _ h']
+        cases StructEnc.block d _ <;> rfl
+      · cases h
+    unfold StructEnc.block at h
+    rw [StructEnc.block]
+    by_cases ho : (c == '{') = true
+    · simp only [ho, if_true] at h ⊢
+      have := step (e + 1) h
+      rwa [show e + 1 + d + 1 = e + d + 1 + 1 by omega] at this
+    · by_cases hc : (c == '}') = true
+      · simp only [ho, hc, if_true, Bool.false_eq_true, if_false] at h ⊢
+        cases e with
+        | zero =>
+          cases h
+          simp only [Nat.zero_add]
+          cases StructEnc.block d cs <;> rfl
+        | succ e =>
+          have := step e h
+          rwa [show e + d + 1 = e + 1 + d by omega] at this
+      · simp only [ho, hc, Bool.false_eq_true, if_false] at h ⊢
+        exact step e h
+
+/-- `StructEnc.block`: a nested struct's braces do not close the outer list. -/
+theorem block_nested {cs a r : List Char} (d : Nat) (h : StructEnc.block 0 cs = some (a, r)) :
+    StructEnc.block d ('{' :: cs) =
+      (StructEnc.block d r).map fun p => ('{' :: a ++ p.1, p.2) := by
+  have hd := block_deeper d cs 0 a r h
+  rw [Nat.zero_add] at hd
+  change (match StructEnc.block (d + 1) cs with
+    | some (a, b) => some ('{' :: a, b)
+    | none => none) = _
+  rw [hd]
+  cases StructEnc.block d r <;> rfl
 
 /-- `StructEnc.primOf`: `int8` to `int256` are all signed. -/
 theorem primOf_int : ∀ k < 32,
     StructEnc.primOf ("int".data ++ (toString (8 * (k + 1))).data) = some .int := by
   decide +kernel
 
-/-- `StructEnc.closeParen`: a nested parameter list does not close the outer one. -/
-theorem closeParen_nested (cs : List Char) :
-    StructEnc.closeParen 0 ("uint,(bool))".data ++ cs) = some cs := rfl
+/-- `StructEnc.closeParen`: reading at a greater depth `d`, a parameter list
+closed by its own `)` is passed over whole, and the reading goes on at `d`. -/
+theorem closeParen_deeper (d : Nat) (cs : List Char) : ∀ (e : Nat) (r : List Char),
+    StructEnc.closeParen e cs = some r →
+      StructEnc.closeParen (e + d + 1) cs = StructEnc.closeParen d r := by
+  induction cs with
+  | nil => intro e r h; simp only [StructEnc.closeParen, reduceCtorEq] at h
+  | cons c cs ih =>
+    intro e r h
+    unfold StructEnc.closeParen at h
+    rw [StructEnc.closeParen]
+    by_cases hc : (c == ')') = true
+    · simp only [hc, if_true] at h ⊢
+      cases e with
+      | zero => cases h; simp only [Nat.zero_add]
+      | succ e =>
+        have := ih e r h
+        rwa [show e + d + 1 = e + 1 + d by omega] at this
+    · by_cases ho : (c == '(') = true
+      · simp only [hc, ho, if_true, Bool.false_eq_true, if_false] at h ⊢
+        have := ih (e + 1) r h
+        rwa [show e + 1 + d + 1 = e + d + 1 + 1 by omega] at this
+      · simp only [hc, ho, Bool.false_eq_true, if_false] at h ⊢
+        exact ih e r h
 
-/-- `StructEnc.fnRest`: a function type without a `returns` clause is read whole. -/
-theorem fnRest_void (cs : List Char)
-    (h : StructEnc.dropPrefix? "returns(".data cs = none) :
-    StructEnc.fnRest (")external".data ++ cs) = some cs := by
-  change (match StructEnc.dropPrefix? "returns(".data cs with
+/-- `StructEnc.closeParen`: a nested parameter list does not close the outer one. -/
+theorem closeParen_nested {cs r : List Char} (d : Nat)
+    (h : StructEnc.closeParen 0 cs = some r) :
+    StructEnc.closeParen d ('(' :: cs) = StructEnc.closeParen d r := by
+  have hd := closeParen_deeper d cs 0 r h
+  rw [Nat.zero_add] at hd
+  exact hd
+
+/-- `StructEnc.fnRest`: an external function type without a `returns` clause is
+read whole, whatever its parameters. -/
+theorem fnRest_void {cs r : List Char}
+    (hp : StructEnc.closeParen 0 cs = some ("external".data ++ r))
+    (h : StructEnc.dropPrefix? "returns(".data r = none) :
+    StructEnc.fnRest cs = some r := by
+  unfold StructEnc.fnRest
+  rw [hp]
+  change (match StructEnc.dropPrefix? "returns(".data r with
     | some r => StructEnc.closeParen 0 r
-    | none => some cs) = some cs
+    | none => some r) = some r
   rw [h]
 
-/-- `StructEnc.hashKey?`: a `bytes` mapping key is hashed as a `string` one is. -/
-theorem hashKey_bytes (cs : List Char) :
-    StructEnc.hashKey? ("bytes=>".data ++ cs) = StructEnc.hashKey? ("string=>".data ++ cs) := rfl
+/-- `StructEnc.dropPrefix?` succeeds exactly on the texts with that prefix. -/
+theorem dropPrefix_iff (p cs r : List Char) :
+    StructEnc.dropPrefix? p cs = some r ↔ cs = p ++ r := by
+  induction p generalizing cs with
+  | nil => simp only [StructEnc.dropPrefix?, Option.some.injEq, List.nil_append]
+  | cons c p ih =>
+    cases cs with
+    | nil => simp only [StructEnc.dropPrefix?, reduceCtorEq, List.cons_append]
+    | cons c' cs =>
+      by_cases h : c = c'
+      · subst h
+        simp only [StructEnc.dropPrefix?, BEq.rfl, if_true, ih, List.cons_append,
+          List.cons.injEq, true_and]
+      · simp only [StructEnc.dropPrefix?, beq_eq_false_iff_ne.mpr h, Bool.false_eq_true,
+          if_false, reduceCtorEq, List.cons_append, List.cons.injEq, Ne.symm h, false_and]
+
+/-- `StructEnc.hashKey?`: the hashed mapping keys are `string` and `bytes`. -/
+theorem hashKey_iff (cs r : List Char) : StructEnc.hashKey? cs = some r ↔
+    cs = "string=>".data ++ r ∨ cs = "bytes=>".data ++ r := by
+  rw [← dropPrefix_iff, ← dropPrefix_iff]
+  unfold StructEnc.hashKey?
+  cases hs : StructEnc.dropPrefix? "string=>".data cs with
+  | some x =>
+    have hb : StructEnc.dropPrefix? "bytes=>".data cs = none := by
+      rw [(dropPrefix_iff _ _ _).mp hs]; rfl
+    simp only [Option.orElse, hb, reduceCtorEq, or_false]
+  | none => simp only [Option.orElse, reduceCtorEq, false_or]
 
 /-- `StructEnc.suffixes`: `[]` after a type makes its dynamic array. -/
 theorem suffixes_dynamic (k : Nat) (T : Ty) (cs : List Char) :
@@ -259,26 +363,30 @@ theorem binOp_roundTrip (op : BinOp) : BinOp.ofSym? op.sym = some op := by
 #guard_msgs in #print axioms mapping_keySort
 /-- info: 'Solidity.MutationKills.CoreSyntax.table_rank' depends on axioms: [propext] -/
 #guard_msgs in #print axioms table_rank
-/-- info: 'Solidity.MutationKills.CoreSyntax.structRank_le' depends on axioms: [propext] -/
-#guard_msgs in #print axioms structRank_le
-/-- info: 'Solidity.MutationKills.CoreSyntax.encRank_bracket' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms encRank_bracket
+/-- info: 'Solidity.MutationKills.CoreSyntax.encRank_append' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms encRank_append
 /-- info: 'Solidity.MutationKills.CoreSyntax.dupKey_none_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms dupKey_none_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.isIdChar_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms isIdChar_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.digits_append' does not depend on any axioms -/
 #guard_msgs in #print axioms digits_append
-/-- info: 'Solidity.MutationKills.CoreSyntax.block_nested' does not depend on any axioms -/
+/-- info: 'Solidity.MutationKills.CoreSyntax.block_deeper' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms block_deeper
+/-- info: 'Solidity.MutationKills.CoreSyntax.block_nested' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms block_nested
 /-- info: 'Solidity.MutationKills.CoreSyntax.primOf_int' does not depend on any axioms -/
 #guard_msgs in #print axioms primOf_int
-/-- info: 'Solidity.MutationKills.CoreSyntax.closeParen_nested' does not depend on any axioms -/
+/-- info: 'Solidity.MutationKills.CoreSyntax.closeParen_deeper' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms closeParen_deeper
+/-- info: 'Solidity.MutationKills.CoreSyntax.closeParen_nested' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms closeParen_nested
 /-- info: 'Solidity.MutationKills.CoreSyntax.fnRest_void' does not depend on any axioms -/
 #guard_msgs in #print axioms fnRest_void
-/-- info: 'Solidity.MutationKills.CoreSyntax.hashKey_bytes' does not depend on any axioms -/
-#guard_msgs in #print axioms hashKey_bytes
+/-- info: 'Solidity.MutationKills.CoreSyntax.dropPrefix_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms dropPrefix_iff
+/-- info: 'Solidity.MutationKills.CoreSyntax.hashKey_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms hashKey_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.suffixes_dynamic' does not depend on any axioms -/
 #guard_msgs in #print axioms suffixes_dynamic
 /-- info: 'Solidity.MutationKills.CoreSyntax.narrowWidth_uint' does not depend on any axioms -/
