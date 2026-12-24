@@ -1,7 +1,7 @@
 import Solidity.Calculus.LifetimeMachine
-import Solidity.Calculus.PaymentConditions
 import Solidity.Examples.Benchmark.Patterns.Withdrawal
 import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.Vault
 
 /-!
 # Pull payments: the contract's Ether covers all pending withdrawals
@@ -155,33 +155,7 @@ theorem reaches {J : StateInv C} {s : Stmt C Γ Ξ} {P : Prog C Ξ Δ} {R : Stat
 theorem of_steps {P : Prog C Γ Δ} (h : Ends σ P.runC b Q) : Ends σ (fun σ => Prog.run σ P) b Q := by
   unfold Ends Prog.run at *; rw [Prog.runR_eq]; exact h
 end Ends
-/-- A transfer that is last in its body, with callbacks: `J` is owed after the payment, and `J` is
-all that is known when control returns. -/
-theorem afterC_transfer {J : StateInv C} {r a : Val C Γ .uint} {Q : State C Γ → Prop}
-    (exit : After σ (TRun.transfer r a) J.at) (h : ∀ t, J.at t → Q t) :
-    AfterC J σ (.cons (.transfer r a) .nil) Q := by
-  apply AfterC.cons; intro o he
-  cases he with
-  | det =>
-    show Commits _ (COut.ofRes (TRun.transfer r a σ))
-    cases hr : TRun.transfer r a σ with
-    | error => trivial
-    | ok o => exact .nil (h _ (exit o hr))
-  | transferHalt => trivial
-  | transferViolated _ hr hj => exact hj (exit _ hr)
-  | transferResume _ _ _ hj => exact .nil (h _ hj)
-/-- A call without results that is last in its program, with callbacks. `AfterC.inline` forgets the
-balance and the arguments. -/
-theorem afterC_call {J : StateInv C} {ps Γf : Ctx} {f : Name} {args : Args C Γ ps}
-    {body : Prog C ([] ++ ps) Γf} {Q : State C ([] ++ Γ) → Prop}
-    (h : ∀ a, args.evalT σ = .ok a → AfterC J (σ.withEnv a) body fun t => ∀ e, Q (t.withEnv e)) :
-    AfterC J σ (.cons (.call f args (.rets .nil) body) .nil) Q := by
-  apply AfterC.cons; intro o he
-  rcases he.call_cases with ⟨_, _, rfl⟩ | ⟨a, o', ha, hb, rfl⟩
-  · trivial
-  have := h a ha _ hb
-  cases o' <;> first | exact .nil (this _) | exact this
-/-- The same for a chosen run. -/
+/-- A call without results that is last in its program, in a chosen run with callbacks. -/
 theorem reaches_call {J : StateInv C} {ps Γf : Ctx} {f : Name} {args : Args C Γ ps} {a}
     {body : Prog C ([] ++ ps) Γf} {Q : State C ([] ++ Γ) → Prop} (ha : args.evalT σ = .ok a)
     (h : Reaches J (σ.withEnv a) body fun t => ∀ e, Q (t.withEnv e)) :
@@ -399,11 +373,11 @@ after the credit is cleared and the payment made: `Solvent` holds there, and it 
 of the state in which control returns, so `Paid` is not claimed. -/
 theorem withdraw_keeps_callback {J : StateInv WithdrawalContract} (callee : CalleeKeepsSolvent J)
     {σ : State WithdrawalContract _} (h : Solvent σ) : AfterC J σ withdrawal Solvent := by
-  refine afterC_call fun a ha => .det rfl (Ends.after (.declRead (pending.cell σ.tx.msgSender)
-    (.nil trivial (.det rfl (Ends.after (.assign (pending.cell σ.tx.msgSender)
-      fun t hs => .nil trivial ?_))))))
-  refine afterC_transfer (Ends.after (.transfer fun hp => ?_)) fun t ht _ => (callee _).1 ht
-  exact (callee _).2 ((Paid.of_save rfl hs hp).solvent h)
+  refine Vault.AfterC.enter fun a ha => .det rfl (Ends.after (.declRead
+    (pending.cell σ.tx.msgSender) (.nil trivial (.det rfl (Ends.after (.assign
+      (pending.cell σ.tx.msgSender) fun t hs => .nil trivial (Vault.AfterC.transfer fun hp =>
+        ⟨(callee _).2 ((Paid.of_save rfl hs hp).solvent h), fun st nt sb hj => .nil ?_⟩)))))))
+  exact fun v hv => .nil (show Solvent v.glob by rw [hv]; exact (callee _).1 hj)
 
 /-! ## Controls -/
 /-- `n` is recorded for the account 1, which is the richest; `mostSent` is 0. -/
