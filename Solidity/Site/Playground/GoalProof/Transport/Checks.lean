@@ -1,4 +1,4 @@
-import Solidity.Site.Playground.GoalProof.Transport.Callback
+import Solidity.Site.Playground.GoalProof.Transport
 
 /-! # Controls for the transport between contracts
 
@@ -40,5 +40,9 @@ example := @upd_afterT
 example := @RelP.symm
 example := @relP_prog
 example := @prog_exec
+example := @holds_fml
+example := @holds_of_transported
+example := @obligationsAgree_iff
+example := @obligationsAgree_of_cases
 
 end Solidity.Site.Playground.GoalProof.Transport.Checks
