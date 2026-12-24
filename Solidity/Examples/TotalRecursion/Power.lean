@@ -160,10 +160,12 @@ theorem pow_measured : Pow.Measured fun _ => .pure where
           have hv := CloseS.uintOf_val (n := p * p) ⟨hP.1, by simp only [Semantics.uintBound]; omega⟩
           have hw := CloseS.uintOf_val (n := q) ⟨hQ.1, by simp only [Semantics.uintBound]; omega⟩
           by_cases hm : n.tmod 2 = 1
-          · refine ⟨CloseS.uintOf q, ?_, fun _ => ⟨by omega, fun _ => ⟨fun _ => hw, by omega⟩⟩⟩
+          · refine ⟨CloseS.uintOf q, ?_,
+              fun _ => ⟨by omega, fun _ => ⟨fun _ => hw, by omega⟩⟩⟩
             simp only [hm, decide_true, cond_true]
             rw [if_pos (by omega), Option.bind_some, hv, ho hm, if_pos (by omega)]
-          · refine ⟨CloseS.uintOf q, ?_, fun _ => ⟨by omega, fun _ => ⟨fun _ => hw, by omega⟩⟩⟩
+          · refine ⟨CloseS.uintOf q, ?_,
+              fun _ => ⟨by omega, fun _ => ⟨fun _ => hw, by omega⟩⟩⟩
             simp only [hm, decide_false, cond_false]
             rw [he hm, if_pos (by omega)]
     · simp only [Prog.within, Stmt.within, ih.2.1, Bool.and_true]
