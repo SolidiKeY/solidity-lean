@@ -7,9 +7,9 @@ import Solidity.SolcValidation.IrErase
 
 Facts about definitions of `SolcValidation/{IrEval,IrErase,DataLayout,Dialect,IrCensusUnique}.lean`
 that fail under a one-change mutant of the definition (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`). The mutants of the first sections passed every module
-that uses the definition; those of the last section first failed there in the proof of a theorem
-that is still true of the mutant. The docstrings name the change.
+`docs/audits/direction-tools/mutation-run/`). The mutants of the first sections passed every
+library module that uses the definition; those of the last section first failed there in the proof
+of a theorem that is still true of the mutant. The docstrings name the change.
 
 The evaluator is tested on Yul text: `run` parses a code block, evaluates it on a machine that
 records every builtin that is not pure, and returns the outcome with the record.
@@ -108,16 +108,14 @@ theorem take_append : ∀ (xs : List String) {L : List String} (front : Vals xs)
   | [], _, .nil, _ => rfl
   | _ :: xs, _, .cons v front, back => congrArg (Vals.cons v) (take_append xs front back)
 
-/-- Targets are assigned in order, so the last of two equal targets wins. The reader refuses such
-an assignment. Mutant: `assignAll` assigns from the last target to the first. -/
+/-- On two equal targets the last value wins. The reader refuses such an assignment. Mutant: `assignAll` assigns from the last target to the first. -/
 theorem assignAll_in_order (v a b : Word) :
     assignAll [⟨"x", .here⟩, ⟨"x", .here⟩] (consFn a (consFn b Fin.elim0))
       (.cons v .nil : Vals ["x"]) = .cons b .nil := rfl
 
 /-! ## Erasure and dialect data -/
 
-/-- An EVM builtin erases with the tag 1, an object operation without a number with 0.
-Mutant: `opErase` tags EVM builtins with 0. -/
+/-- An EVM builtin erases with the tag 1. Mutant: `opErase` tags it with 0. -/
 theorem opErase_evm {a r : Nat} (b : Solidity.Yul.Builtin a r) :
     opErase (.evm b) = ⟨a, r, b.name, "", 1⟩ := rfl
 
@@ -199,7 +197,7 @@ theorem matching_case_only :
     run "switch 1 case 1 { sstore(1, 1) } default { sstore(2, 2) }" =
       (.done, [("sstore", [1, 1])]) := by decide +kernel
 
-/-- The first entry of a label is selected. Mutant: `selectData` takes the last one. -/
+/-- A matching head entry is selected, whatever follows. Mutant: `selectData` takes the last one. -/
 theorem selectData_first {artifact : List DataByte} (label : String) (ref : DataRef artifact)
     (rest : List (String × DataRef artifact)) :
     (selectData label ((label, ref) :: rest)).map (·.ref) = some ref := by
