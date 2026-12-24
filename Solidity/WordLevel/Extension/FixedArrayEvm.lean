@@ -192,13 +192,14 @@ theorem fixedStore_evm (hn : base.val + n ≤ 2 ^ 256) (h : FixedAt ws.phys.stor
     simpa only [List.append_nil, Evm.exec_nil] using hc []
   have hw : CellWritten base i.1.toNat (PrimTy.word p (SVal.prim! x)) ws ws' m m' := by
     refine ⟨?_, ?_, hs'⟩
-    · simp only [fixedStore, WStmt.run, he, Option.map_some, Option.bind_some, WExpr.eval,
-        if_true, fixedLoc_eq hg P, Option.bind_eq_bind, write32 hg P _ _ hlt] at hr
+    · simp only [fixedStore, WStmt.run, he, Option.map_some, Option.bind_some,
+        fixedLoc_eq hg P, Option.bind_eq_bind] at hr
+      simp only [WExpr.eval, if_true, Option.bind_some, write32 hg P _ _ hlt] at hr
       exact (Option.some.inj hr).symm
     · obtain ⟨v, hv, _, hcv⟩ := WExpr.toEvm_run hg P (s.compile_words hg P base) hs
       obtain rfl := Option.some.inj (hv.symm.trans he)
-      simp only [fixedStore, WStmt.toEvm, WExpr.toEvm, fixedLoc_eq hg P, Evm.run,
-        List.append_assoc, hcv] at hc'
+      simp only [fixedStore, WStmt.toEvm, fixedLoc_eq hg P, Evm.run, List.append_assoc,
+        hcv] at hc'
       have hd := (Evm.Out.ok.inj hc').1
       rw [← hd]
       simp only [Evm.WordStore.write, Nat.mod_mod]

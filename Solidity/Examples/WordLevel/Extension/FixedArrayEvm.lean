@@ -12,20 +12,23 @@ open Solidity.Examples.WordLevel.Extension.StoragePaths (u P a3)
 
 abbrev G : Geometry := Yul.Layout.view.geometry
 
-/-- The machine of `a`: one word already on the stack, zero memory cells. -/
+/-- The machine of `StoragePaths.m0`'s storage: one word on the stack, zero memory cells. -/
 def m0 : Evm.Machine := { Evm.Machine.init with
   stack := [ew 99]
-  store := .ofFn fun s => if s = .root 5 then 10 else if s = .root 6 then 20 else
-    if s = .root 7 then 30 else if s = .root 0 then 2 else 0 }
+  store := .ofFn fun
+    | .root k => (StoragePaths.m0.storage (toWord k)).val
+    | _ => 0 }
 def ws0 : WState := ⟨fun _ => 0, physOf m0⟩
 
 theorem sim0 : SimB ws0 m0 := ⟨rfl, fun _ => rfl, fun _ => Nat.pow_pos (by decide)⟩
 
-theorem a3_at : FixedAt ws0.phys.storage (toWord 5) a3 := by
-  intro i x hx
-  simp only [a3, SVec.toList_cons, SVec.toList_nil] at hx
-  rcases i with _ | _ | _ | i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-    List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hx <;> subst hx <;> rfl
+theorem storage0 : ws0.phys.storage = StoragePaths.m0.storage := funext fun w => by
+  apply Fin.ext
+  show (StoragePaths.m0.storage (toWord w.val)).val % Evm.W = _
+  rw [toWord_self]
+  exact Nat.mod_eq_of_lt (StoragePaths.m0.storage w).isLt
+
+theorem a3_at : FixedAt ws0.phys.storage (toWord 5) a3 := storage0 ▸ StoragePaths.a3_at
 
 /-- The code of `a[2]` and of `a[1] = 25;`: literal slots, no bounds check. -/
 example : (fixedLoad G P (toWord 5) 2).toEvm = [.push (.slot (.root 7)), .sload] ∧
