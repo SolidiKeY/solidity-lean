@@ -21,7 +21,8 @@ in `Solidity.XLower.Straight`.
   `src_ite_thn`, `src_ite_els` (each branch in its scope) and, by how the
   branch ends, `src_ite_thn_normal`, `src_ite_thn_jump`, `src_ite_thn_error`,
   `src_ite_els_normal`, `src_ite_els_jump`, `src_ite_els_error`;
-  `src_block_normal`, `src_block_jump`, `src_block_error`.
+  `src_block` (the body in its scope), `src_block_normal`, `src_block_jump`,
+  `src_block_error`.
 -/
 
 namespace Solidity.XLower.Straight
@@ -291,23 +292,23 @@ theorem src_ite_els_error (hv : boolT v = false) {x : THalt} (h : els.run σ = .
 
 end Branches
 
+/-- A block runs as its body in its scope. -/
+theorem src_block : (XStmt.block thn).run σ = XRun.scope thn.ext (thn.run σ) := rfl
+
 /-- A block whose body ends normally pops its locals. -/
 theorem src_block_normal {o : Out C σ.H Γ₁} (h : thn.run σ = .ok (.normal o)) :
     (XStmt.block thn).run σ = .ok (.normal (o.drop thn.ext)) := by
-  show XRun.scope thn.ext (thn.run σ) = _
-  rw [h, scope_normal]
+  rw [src_block, h, scope_normal]
 
 /-- A block passes its body's jump on. -/
 theorem src_block_jump {j : Jump} {o : Out C σ.H Γ} (h : thn.run σ = .ok (.jump j o)) :
     (XStmt.block thn).run σ = .ok (.jump j o) := by
-  show XRun.scope thn.ext (thn.run σ) = _
-  rw [h, scope_jump]
+  rw [src_block, h, scope_jump]
 
 /-- A block halts as its body halts. -/
 theorem src_block_error {x : THalt} (h : thn.run σ = .error x) :
     (XStmt.block thn).run σ = .error x := by
-  show XRun.scope thn.ext (thn.run σ) = _
-  rw [h, scope_error]
+  rw [src_block, h, scope_error]
 
 end Source
 
@@ -334,15 +335,14 @@ example (hf : f.loop = some (b, k)) :
       XStmt.lower th f (.block jumps) = .ok ⟨Γt, th, one (.block B), true⟩ :=
   ⟨lower_ite_ok (jumps_lower hf) rfl, lower_block_ok (jumps_lower hf)⟩
 
-/-- Outside every loop both are refused. -/
-example (hf : f.loop = none) : (∀ r, XStmt.lower th f (.block (jumps (C := C))) ≠ .ok r) ∧
-    XStmt.lower th f (.brk : XStmt C Γ Γ) = .error "break outside a loop" :=
-  ⟨fun _ h => by
+/-- Outside every loop the block does not lower. -/
+example (hf : f.loop = none) (r) : XStmt.lower th f (.block (jumps (C := C))) ≠ .ok r :=
+  fun h => by
     obtain ⟨_, _, h, _⟩ := lower_block.1 h
-    simp only [jumps, XProg.lower, lower_brk_none hf, bind, Except.bind, reduceCtorEq] at h,
-  lower_brk_none hf⟩
+    simp only [jumps, XProg.lower, lower_brk_none hf, bind, Except.bind, reduceCtorEq] at h
 
-/-- The source passes the jump on; the lowered `if` of a jump sets the flag. -/
+/-- The source passes the jump on; a target `if` whose branch only sets a flag
+leaves it set. -/
 example :
     (XStmt.ite (.simple (.bool true)) jumps .nil).run σ =
         .ok (.jump .brk ⟨σ, List.prefix_refl _⟩) ∧
@@ -353,3 +353,88 @@ example :
 end Check
 
 end Solidity.XLower.Straight
+
+/-- info: 'Solidity.XLower.Straight.lower_stmt' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_stmt
+/-- info: 'Solidity.XLower.Straight.lower_brk' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_brk
+/-- info: 'Solidity.XLower.Straight.lower_cont' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_cont
+/-- info: 'Solidity.XLower.Straight.lower_brk_none' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_brk_none
+/-- info: 'Solidity.XLower.Straight.lower_cont_none' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_cont_none
+/-- info: 'Solidity.XLower.Straight.lower_ret' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_ret
+/-- info: 'Solidity.XLower.Straight.lower_ite_ok' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_ite_ok
+/-- info: 'Solidity.XLower.Straight.lower_ite' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_ite
+/-- info: 'Solidity.XLower.Straight.lower_block_ok' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_block_ok
+/-- info: 'Solidity.XLower.Straight.lower_block' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_block
+/-- info: 'Solidity.XLower.Straight.one_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.one_run
+/-- info: 'Solidity.XLower.Straight.set_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.set_run
+/-- info: 'Solidity.XLower.Straight.ite_run_cond_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.ite_run_cond_error
+/-- info: 'Solidity.XLower.Straight.ite_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.ite_run
+/-- info: 'Solidity.XLower.Straight.ite_run_thn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.ite_run_thn
+/-- info: 'Solidity.XLower.Straight.ite_run_thn_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.ite_run_thn_error
+/-- info: 'Solidity.XLower.Straight.ite_run_els' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.ite_run_els
+/-- info: 'Solidity.XLower.Straight.ite_run_els_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.ite_run_els_error
+/-- info: 'Solidity.XLower.Straight.block_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.block_run
+/-- info: 'Solidity.XLower.Straight.block_run_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.block_run_ok
+/-- info: 'Solidity.XLower.Straight.block_run_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.block_run_error
+/-- info: 'Solidity.XLower.Straight.scope_normal' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.scope_normal
+/-- info: 'Solidity.XLower.Straight.scope_jump' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.scope_jump
+/-- info: 'Solidity.XLower.Straight.scope_error' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.scope_error
+/-- info: 'Solidity.XLower.Straight.src_stmt_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_stmt_ok
+/-- info: 'Solidity.XLower.Straight.src_stmt_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_stmt_error
+/-- info: 'Solidity.XLower.Straight.src_brk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_brk
+/-- info: 'Solidity.XLower.Straight.src_cont' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_cont
+/-- info: 'Solidity.XLower.Straight.src_ret' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ret
+/-- info: 'Solidity.XLower.Straight.src_ite_cond_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_cond_error
+/-- info: 'Solidity.XLower.Straight.src_ite_thn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_thn
+/-- info: 'Solidity.XLower.Straight.src_ite_els' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_els
+/-- info: 'Solidity.XLower.Straight.src_ite_thn_normal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_thn_normal
+/-- info: 'Solidity.XLower.Straight.src_ite_thn_jump' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_thn_jump
+/-- info: 'Solidity.XLower.Straight.src_ite_thn_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_thn_error
+/-- info: 'Solidity.XLower.Straight.src_ite_els_normal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_els_normal
+/-- info: 'Solidity.XLower.Straight.src_ite_els_jump' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_els_jump
+/-- info: 'Solidity.XLower.Straight.src_ite_els_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_ite_els_error
+/-- info: 'Solidity.XLower.Straight.src_block' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_block
+/-- info: 'Solidity.XLower.Straight.src_block_normal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_block_normal
+/-- info: 'Solidity.XLower.Straight.src_block_jump' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_block_jump
+/-- info: 'Solidity.XLower.Straight.src_block_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.src_block_error

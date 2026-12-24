@@ -1,0 +1,186 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.block_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.block_run_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.block_run_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.ite_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.ite_run_cond_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.ite_run_els": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.ite_run_els_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.ite_run_thn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.ite_run_thn_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_block": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_block_ok": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_brk": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_brk_none": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_cont": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_cont_none": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_ite": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_ite_ok": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_ret": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_stmt": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.one_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.scope_error": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.scope_jump": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.scope_normal": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.set_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_block": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_block_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_block_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_block_normal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_brk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_cont": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_cond_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_els": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_els_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_els_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_els_normal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_thn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_thn_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_thn_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ite_thn_normal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_ret": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_stmt_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.src_stmt_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
