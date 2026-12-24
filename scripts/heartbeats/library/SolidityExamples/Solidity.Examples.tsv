@@ -720,9 +720,11 @@ StaticLinear	76909
 SumInvariants.Accounting	4021
 SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
+SumInvariants.ERC721Ownership	33220	c06a57018b78f631
 SumInvariants.FeeOnTransfer	127223	c06a57018b78f631
 SumInvariants.Operations	3448
 SumInvariants.PaymentSplitter	78867	c06a57018b78f631
+SumInvariants.RefundEscrow	38869	c06a57018b78f631
 SumInvariants.Tokens	50485
 SumInvariants.Vault	67683	c06a57018b78f631
 Summaries.ArgumentHalts	4469
