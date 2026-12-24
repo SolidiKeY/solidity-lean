@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-/// Specifications of `EcdsaLib` that the specification reader refuses, one per function.
+/// Clauses `EcdsaLib` could not state, or states without: one per function.
 contract Refused {
+    address public authority;
     uint256 public accepted;
+    mapping(bytes32 => bool) public used;
 
     /// @custom:key ensures uint256(s) <= 10
     function castInClause(bytes32 s) external pure {
@@ -20,8 +22,26 @@ contract Refused {
         return keccak256(abi.encodePacked(digest));
     }
 
-    /// @custom:key ensures \old(accepted) < 100 -> accepted == \old(accepted) + 1
+    /// @custom:key ensures \old(accepted) < 115792089237316195423570985008687907853269984665640564039457584007913129639935 -> accepted == \old(accepted) + 1
     function count() external {
+        unchecked {
+            ++accepted;
+        }
+    }
+
+    /// The body of `EcdsaLib._accept`, with the one clause its specification leaves out.
+    /// @custom:key ensures \old(accepted) < 115792089237316195423570985008687907853269984665640564039457584007913129639935 -> accepted == \old(accepted) + 1
+    function countAccepted(bytes32 digest, address signer) external {
+        if (signer != authority) revert();
+        if (used[digest]) revert();
+        used[digest] = true;
+        unchecked {
+            ++accepted;
+        }
+    }
+
+    /// @custom:key ensures accepted == (\old(accepted) + 1) % 2**256
+    function countModulo() external {
         unchecked {
             ++accepted;
         }
