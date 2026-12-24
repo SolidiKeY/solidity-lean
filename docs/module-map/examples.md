@@ -379,7 +379,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/BenchmarkCorpus/LeafExport/AccessRestriction.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/ERC20.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/RoleMint.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
-| `Examples/RedTeam/Statements/SessionLiftV2Names.lean` | [ls4-session-lift-v2-decision.md](examples.d/ls4-session-lift-v2-decision.md) |  |
 | `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
 | `Examples/LifetimeMachine/Job.lean` | [ms3a-lifetime-machine.md](examples.d/ms3a-lifetime-machine.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [ms4a-machine-port-transition-facts.md](examples.d/ms4a-machine-port-transition-facts.md) |  |
@@ -442,6 +441,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/EnumConversions.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/Mutability.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftV2Names.lean` | [session-lift-refused-creation.md](examples.d/session-lift-refused-creation.md) |  |
 | `Examples/SumInvariants/Operations.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
