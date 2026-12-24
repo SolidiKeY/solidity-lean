@@ -109,8 +109,9 @@ theorem getter_signature_of_type {E : Env} {U : STy} (h : T.ty E s .storage = so
   simp only [signature, Decl.varTy, h, Option.bind_eq_bind, Option.bind_some]
 
 /-- The base paths of a contract or an interface are the paths `inheritPaths` reads from its
-`is` list, none dropped and in the same order.  Mutants: `basePaths` skips the first base of a contract, reverses the list,
-or gives an interface no bases. -/
+`is` list, none dropped and in the same order.
+Mutants: `basePaths` skips the first base of a contract, reverses the list, or gives an
+interface no bases. -/
 theorem direct_bases_written {abs : Bool} {lay : Syn (.opt .expr)} {bs : Syn (.list .inherit)}
     {ms : Syn (.list (.part false))} :
     basePaths ⟨.contract, x, s, t, .contract abs x lay bs ms⟩ = inheritPaths bs ∧
