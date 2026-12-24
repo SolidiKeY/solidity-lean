@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/TotalSpecs/Stack.lean:Solidity.Examples.TotalSpecs.Stack.pop_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Stack.lean:Solidity.Examples.TotalSpecs.Stack.popTarget_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Stack.lean:Solidity.Examples.TotalSpecs.Stack.push_requires": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Stack.lean:Solidity.Examples.TotalSpecs.Stack.push_then_pop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Stack.lean:Solidity.Examples.TotalSpecs.Stack.push_then_top": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Stack.lean:Solidity.Examples.TotalSpecs.Stack.pushTarget_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -5,9 +5,9 @@ import Solidity.Examples.TotalSpecs.Support
 # Total specifications of the storage stack
 
 `push`, `pop` and `top` of the ported benchmark `Stack` (`uint256[] arr`) as `TotalSpec`s.
-`push` requires nothing: onto `2^256 - 1` elements it is out of gas (`push_run`), which the
-diamond sets aside and `RevertSpec` does not count.  `pop` and `top` require exactly
-`arr.length > 0`.
+`push` requires nothing: in the model a push onto `2^256 - 1` elements is out of gas (`push_run`),
+which the diamond sets aside and `RevertSpec` does not count (solc panics from `2^64` elements,
+`docs/solc-alignment.md`).  `pop` and `top` require exactly `arr.length > 0`.
 
 `total_contract` applies to `top()` only: `Stmt.within` admits no `push` or `pop`.
 `storage_contract` is that rule for a call without result whose run changes only the storage.
@@ -26,6 +26,7 @@ section Frame
 
 variable {L : Ty → Type} [ObsLoc L] (o : Obs L) {E : Ty} (p : L (.ref (.array E)))
 
+/-- The length read back after a save of the whole array. -/
 theorem save_len (x : TVal (.ref (.array E))) : (o.save p x).len p = x.len .nil := by
   have h := (Obs.find_len (o.save p x) p .nil).symm
   rwa [ObsLoc.app_nil, Obs.find_save_same] at h
@@ -117,6 +118,7 @@ abbrev topFrame : Fml Stack [.val .uint, .oldNet, .old] := cdlIn![old, oldNet, u
   find(storage, arr.length) = find(old, arr.length) ∧
     (∀ uint k; find(storage, arr[k]) = find(old, arr[k])) }
 
+/-- The array `arr`, as a reference and as a location. -/
 abbrev arrR : SRef Stack (.ref (.array (.prim .uint))) := SRef.ofRoot "arr" rfl
 abbrev arrL : SLoc Stack (.ref (.array (.prim .uint))) := .ref arrR
 
@@ -133,11 +135,6 @@ abbrev succW (st : Storage Stack) := (lenW (st.obs.len arrL)).bind fun x =>
 abbrev predW (st : Storage Stack) := (lenW (st.obs.len arrL)).bind fun x =>
   binopT (p := .uint) .sub rfl x (some (PrimTy.ofLit .uint 1 rfl))
 
-theorem uint_inj {a b : Nat} (ha : a < 2 ^ 256) (hb : b < 2 ^ 256)
-    (h : uintOfNat a = uintOfNat b) : a = b := by
-  have h := congrArg Subtype.val h
-  rw [uintOfNat_val ha, uintOfNat_val hb] at h; exact Int.ofNat.inj h
-
 /-- The new length is the old one plus one. -/
 theorem lenW_succ {st so : Storage Stack} :
     lenW (st.obs.len arrL) = succW so ↔ st.obs.len arrL = so.obs.len arrL + 1 := by
@@ -152,6 +149,7 @@ theorem lenW_succ {st so : Storage Stack} :
   · rename_i hn
     exact ⟨fun h => (nomatch h), fun h => absurd (lenU_inRange (h ▸ ha)) hn⟩
 
+/-- `n - 1` does not underflow where `0 < n`. -/
 theorem arith_sub {n : Nat} (h : n < 2 ^ 256) (h0 : 0 < n) : BinOp.evalT .sub (p := .uint) rfl
     (uintOfNat n) (PrimTy.ofLit .uint 1 rfl) = some (uintOfNat (n - 1)) := by
   show PrimTy.uint.ofInt? ((uintOfNat n).1 - 1) = _
@@ -159,6 +157,7 @@ theorem arith_sub {n : Nat} (h : n < 2 ^ 256) (h0 : 0 < n) : BinOp.evalT .sub (p
   rw [uintOfNat_val h, uintOfNat_eq_lenU h', show (n : Int) - 1 = (n - 1 : Nat) by omega]
   exact Decide.ofInt?_uint (lenU_inRange h')
 
+/-- `arr.length - 1` of a nonempty array. -/
 theorem predW_eq {st : Storage Stack} (h : 0 < st.obs.len arrL) :
     predW st = some (uintOfNat (st.obs.len arrL - 1)) := by
   rw [predW, lenW_arr, Option.bind_some, binopT_some, arith_sub (Decide.obs_len_lt st arrR) h]
@@ -198,7 +197,7 @@ def PopFact (st so : Storage Stack) : Prop :=
   ∀ k, binopT (p := .uint) .lt rfl k (lenW (st.obs.len arrL)) = some true →
     some (elemAt st k) = some (elemAt so k)
 
-/-- A push runs out of gas on a full array and changes only the storage elsewhere. -/
+/-- A push onto a full array is out of gas; any other returns, only the storage changed. -/
 theorem push_run (τ : State Stack [.val .uint]) :
     τ.storage.full arrR = true ∧ Prog.run τ (call_part% 2 pushCall) = .error .exhausted ∨
     ∃ st, τ.storage.push arrR (fun _ => some (SVal.prim τ.env.1)) = some st ∧
@@ -222,7 +221,7 @@ theorem push_run (τ : State Stack [.val .uint]) :
       simp only [Option.isSome_none, Option.isSome_some, Bool.true_and] at h
       rw [← h] at hf; cases hf
 
-/-- A pop reverts on the empty array and changes only the storage elsewhere. -/
+/-- A pop of the empty array reverts; any other returns, only the storage changed. -/
 theorem pop_run (τ : State Stack []) :
     τ.storage.obs.len arrL = 0 ∧ Prog.run τ (call_part% 2 popCall) = .error .revert ∨
     0 < τ.storage.obs.len arrL ∧ ∃ st, τ.storage.pop false arrR = some st ∧
@@ -285,7 +284,7 @@ theorem popFact_of {st so : Storage Stack} (h0 : 0 < so.obs.len arrL)
   simp only [elemAt, hp, Path.index_dyn]
   rw [pop_below _ _ _ (Decide.obs_len_lt so arrR) (hl ▸ lt_arr.1 hk)]
 
-/-- **`push(i)`**: `requires true`; `ensures` as `pushEns`. It never reverts. -/
+/-- **`push(i)`**: `requires true`; `ensures` as `pushEns`. It never reverts in the model. -/
 theorem push_total {Γ : Ctx} :
     TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 pushCall) .tt pushEns .tt := by
   refine ⟨fun σ _ => ?_, fun σ h => absurd trivial h⟩
@@ -348,8 +347,8 @@ theorem pop_not_total {Γ : Ctx} : ¬ TotalSpec (CallRet.none (Γ := Γ)) (call_
 
 /-! ## Use -/
 
-/-- `useTotalC` (diamond, which owes `requires`) and `useTotalBoxC` (box, which does not) for a
-call without result whose body changes only the storage (`hs`, in place of `Prog.within`),
+/-- A call without result by a `FunContract` of its body, as `useTotalC` and `useTotalBoxC` use
+it, for a body that changes only the storage (`hs`, in place of `Prog.within` and `writesRets`),
 written with no `returns` or an empty one (`hr`). -/
 theorem useStorageC {m : Modality} {Γ ps Γ₂ Γ₀ : Ctx} {H : Hyps Stack [] Γ} {f : Name}
     {args : Args Stack Γ ps} {ret : CallRet Γ [] Γ} {body : Prog Stack ps ps}
@@ -400,10 +399,12 @@ theorem useStorageC {m : Modality} {Γ ps Γ₂ Γ₀ : Ctx} {H : Hyps Stack [] 
             (TEnv.thin_atop_append ps a σ.env))) rfl rfl rfl
         exact hst ▸ hens
 
+/-- `push` changes only the storage. -/
 theorem push_storage (τ) (o) (h : Prog.run τ (call_part% 2 pushCall) = .ok o) :
     ∃ st, o = ⟨τ.withStorage st, List.prefix_refl _⟩ := by
   rcases push_run τ with ⟨-, h'⟩ | ⟨st, -, h'⟩ <;> cases h'.symm.trans h; exact ⟨st, rfl⟩
 
+/-- `pop` changes only the storage. -/
 theorem pop_storage (τ) (o) (h : Prog.run τ (call_part% 2 popCall) = .ok o) :
     ∃ st, o = ⟨τ.withStorage st, List.prefix_refl _⟩ := by
   rcases pop_run τ with ⟨-, h'⟩ | ⟨-, st, -, h'⟩ <;> cases h'.symm.trans h; exact ⟨st, rfl⟩
@@ -437,8 +438,7 @@ theorem push_then_top : ⊨ᶠ dl!{ ⟨ push(v); uint256 t = top(); ⟩ t == v }
       land <;> land <;> intro st _ _ (h : PushFact st σ.storage v ∧ _) <;>
       have hl := lenW_succ.1 h.1.1 <;> land <;> land <;> land
     · exact (holds_nonempty _).2 (show 0 < st.obs.len arrL from hl ▸ Nat.succ_pos _)
-    · intro r hr
-      land; land
+    · intro r hr; land; land
       have hr' : some r = some (elemAt st ((predW st).getD (PrimTy.dflt .uint))) := hr.1
       have ht := h.1.2.1
       rw [lenW_arr] at ht
@@ -455,14 +455,14 @@ theorem push_then_pop : ⊨ᶠ dl!{ n == arr.length ∧ j < n ∧ x == arr[j] �
       land <;> land <;> intro st _ _ (h : PushFact st σ.storage v ∧ _) <;>
       have hl := lenW_succ.1 h.1.1 <;> land <;> land
     · exact (holds_nonempty _).2 (show 0 < st.obs.len arrL from hl ▸ Nat.succ_pos _)
-    · intro st' _ _ (h' : PopFact st' st ∧ _)
-      land
+    · intro st' _ _ (h' : PopFact st' st ∧ _); land
       obtain ⟨hn, hj, hx⟩ : some n = lenW (σ.storage.obs.len arrL) ∧
         binopT (p := .uint) .lt rfl j (some n) = some true ∧ _ := hp
       rw [hn, lt_arr] at hj
       have hl' := h'.1.1
       rw [lenW_arr, predW_eq (hl ▸ Nat.succ_pos _), hl, Nat.add_sub_cancel] at hl'
-      replace hl' := uint_inj (Decide.obs_len_lt _ arrR) (Decide.obs_len_lt _ arrR) (Option.some.inj hl')
+      replace hl' := Decide.netConst_inj (Decide.obs_len_lt _ arrR) (Decide.obs_len_lt _ arrR)
+        (Option.some.inj hl')
       exact ⟨(congrArg lenW hl').trans hn.symm, (h'.1.2 j (lt_arr.2 (hl' ▸ hj))).trans
         ((h.1.2.2 j (lt_arr.2 hj)).trans hx.symm)⟩
 

@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Stack.lean` | Total specifications of `push`, `pop` and `top` of the ported storage stack with their exact `requires`, the frame of the array elements, the two uses by contract, and the two box obligations the port leaves unknown. |
