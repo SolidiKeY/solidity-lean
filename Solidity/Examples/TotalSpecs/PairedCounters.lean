@@ -14,7 +14,8 @@ and keeps `x == y` as a whole (`add_incorrect_2_keeps`).  `add_incorrect` breaks
 `0 < amount <= x` with `x + amount` in range (`add_incorrect_breaks_iff`).
 
 `TotalSpec.ofValid'` does not take the body of `add_incorrect_2`: `Prog.revOnly` is `false` at
-an internal call (`add_incorrect_2_not_revOnly`).  Its revert half goes through `OZNonces.call_revertOnly` instead.
+an internal call (`add_incorrect_2_not_revOnly`).  Its revert half goes through
+`OZNonces.call_revertOnly` instead.
 -/
 
 namespace Solidity.Examples.TotalSpecs.PairedCounters
@@ -111,31 +112,30 @@ theorem add_incorrect_total :
 
 /-! ## `add_incorrect_2`, by the specification of `add` -/
 
-/-- The normal half for `x`: past `x += amount`, the call of `add` by `add_total`. -/
-theorem add_incorrect_2_normal_x :
-    FunContract (call_part% 1 incorrect2Call) (call_part% 2 incorrect2Call)
-      cdlIn![uint se1]{
+/-- `x + 2 * amount` and `y + 2 * amount` fit, as integers. -/
+local notation "twiceFits" => cdlIn![uint se1]{
         x + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
           y + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
-      cdlIn![uint se1, old, oldNet]{ find(storage, x) = find(old, x) + 2 * se1 } .diamond := by
-  refine FunContract.ofValid' (args := call_part% 0 incorrect2Call) ?_
-  sol_step
-  sol_step
-  total_contract .nonpayable add_total
-  all_goals (sol_symex; sol_close)
 
-/-- The normal half for `y`: past `x += amount`, the call of `add` by `add_total`. -/
-theorem add_incorrect_2_normal_y :
-    FunContract (call_part% 1 incorrect2Call) (call_part% 2 incorrect2Call)
-      cdlIn![uint se1]{
-        x + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
-          y + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
-      cdlIn![uint se1, old, oldNet]{ find(storage, y) = find(old, y) + 2 * se1 } .diamond := by
+/-- A contract of `add_incorrect_2`'s body: past `x += amount`, the call of `add` by `add_total`. -/
+local macro "by_add_total" : tactic => `(tactic| (
   refine FunContract.ofValid' (args := call_part% 0 incorrect2Call) ?_
   sol_step
   sol_step
   total_contract .nonpayable add_total
-  all_goals (sol_symex; sol_close)
+  all_goals (sol_symex; sol_close)))
+
+/-- The normal half for `x`.  One declaration for both counters does not fit the budget. -/
+theorem add_incorrect_2_normal_x :
+    FunContract (call_part% 1 incorrect2Call) (call_part% 2 incorrect2Call) twiceFits
+      cdlIn![uint se1, old, oldNet]{ find(storage, x) = find(old, x) + 2 * se1 } .diamond := by
+  by_add_total
+
+/-- …and for `y`. -/
+theorem add_incorrect_2_normal_y :
+    FunContract (call_part% 1 incorrect2Call) (call_part% 2 incorrect2Call) twiceFits
+      cdlIn![uint se1, old, oldNet]{ find(storage, y) = find(old, y) + 2 * se1 } .diamond := by
+  by_add_total
 
 /-- Where `x + 2 * amount` does not fit, no run returns, the call of `add` by `add_total`. -/
 theorem add_incorrect_2_overflow_x :
@@ -143,11 +143,7 @@ theorem add_incorrect_2_overflow_x :
       (.not cdlIn![uint se1]{
         x + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 })
       .ff .box := by
-  refine FunContract.ofValid' (args := call_part% 0 incorrect2Call) ?_
-  sol_step
-  sol_step
-  total_contract .nonpayable add_total
-  all_goals (sol_symex; sol_close)
+  by_add_total
 
 /-- Where `y + 2 * amount` does not fit, no run returns; here `add` is inlined, since
 `sol_close` does not close the leaf that `add_total` leaves. -/
@@ -185,7 +181,8 @@ theorem add_incorrect_2_total :
     have hx := add_incorrect_2_normal_x σ hq
     have hy := add_incorrect_2_normal_y σ hq
     revert hx hy
-    cases Prog.run (CallRet.enterT (call_part% 1 incorrect2Call) σ).st (call_part% 2 incorrect2Call) with
+    cases Prog.run (CallRet.enterT (call_part% 1 incorrect2Call) σ).st
+      (call_part% 2 incorrect2Call) with
     | ok o => exact fun hx hy => ⟨⟨⟨hx.1, hy.1⟩, trivial⟩, nofun⟩
     | error e => exact fun hx _ => hx
   · intro σ hn
