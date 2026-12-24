@@ -18,11 +18,16 @@ and on) run on an Osaka EVM.
 arrays reach around the `2^256` slots and only warns (7325, 3495). There, two different typed
 places are one storage word. The typed storage keeps them apart, so `⊢` proves a program that
 panics on the EVM.
-*Culprit.* `Storage.find_save_frame` (`Solidity/Calculus/TermLaws/Storage.lean`) at every type;
-neither `contract!` nor the calculus bounds the slots a type takes. The compiler endpoint is not
-refuted: it assumes the hash regions apart. The calculus states no such premise.
+*Culprit.* The typed storage model, through `Storage.find_save_frame`
+(`Solidity/Calculus/TermLaws/Storage.lean`) at every type; neither `contract!` nor the calculus
+bounds the slots a type takes. The compiler theorems are not refuted: `CompilerEndpoint` targets a
+machine with symbolic slots, and the numeric `CompilerBridge` (`Solidity/Goals/Hash.lean`) assumes
+bounded offsets (`Ready`, which excludes `stride_wrap`) and disjoint hash regions (`Premise`, which
+excludes `root_covers_entry`). `⊢` and `Fml.Valid` state neither; `docs/solc-alignment.md`
+("Allocation/length", "Hashes/precompiles") records the boundary in prose only.
 *Suggested fix.* Refuse a contract with a type or root of more than a stated number of slots
-(solc's own warning bound is a natural one), or record the premise with `Proves.sound`.
+(solc's own warning bound is a natural one), and record the remaining hash premise with
+`Proves.sound`.
 
 **2. `Evm.rootSlot` counts variables that solc gives no persistent slot (`constant_shifts`,
 `immutable_shifts`, `transient_shifts`).** An external-layout mismatch, as in
@@ -84,8 +89,8 @@ open scoped Scoped
 
 /-- Derivable: writing `m[5]` leaves `big[k]`, `k = keccak256(5, 0) - 1`. False on the EVM: `big`
 starts at slot `1`, so `big[k]` is the word of `m[5]`, and the `assert` reverts with `Panic(0x01)`.
-The compiler's per-run hash premise (`docs/solidity-scope.md`, "Hash regions") excludes such a
-region; this statement carries no premise. -/
+The per-run hash premise (`docs/solidity-scope.md`, "Hash regions") excludes such a region; this
+statement carries no premise. -/
 theorem root_covers_entry : ⊢ dl!{
     ⟨ big[19511599891424801449367108142964227787403202039135897967463264740723690140169] = 0;
       m[5] = 7;
@@ -109,7 +114,8 @@ theorem constant_shifts :
 theorem immutable_shifts :
     rootSlot (contract!{ uint immutable K = 7; uint x; }) "x" = .root 1 := by decide
 
-/-- solc's `storageLayout` puts `x` at slot `0`: `t` is in `transientStorageLayout`. -/
+/-- solc's `storageLayout` puts `x` at slot `0`: `t` is in `transientStorageLayout`. This
+deviation is documented in `Solidity/Evm/Transient.lean`. -/
 theorem transient_shifts :
     rootSlot (contract!{ uint transient t; uint x; }) "x" = .root 1 := by decide
 
