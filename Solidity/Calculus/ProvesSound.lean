@@ -1,5 +1,6 @@
 import Solidity.Calculus.Proves
 import Solidity.Calculus.PremiseSound
+import Solidity.Calculus.Sound.LoopAnnUnwind.Premise
 
 /-!
 # The scoped sequent is sound: the structure
@@ -214,6 +215,9 @@ theorem Proves.sound_of (hS : Stmt.Sound C) {R : RuleSet} {Γ₀ Γ : Ctx} {H : 
     exact H.wrap_step hS d σ hTE
   | @unfold Γ Γ' Γ'' Γ₁ Γ₂ H m s ω κ φ P e d _ _ ih =>
     exact fun σ => H.wrap_step hS d σ (ih σ)
+  | @unwindInv Γ Γ₁ Γ₂ Γ₃ H m I dec brk qs c body ω κ φ n a' _ _ ih =>
+    exact fun σ => H.wrap_mono (fun τ hτ =>
+      (Premise.sound_loopTurns (m := m) n (.inv I dec brk qs) a' c body τ).sound ω κ φ hτ) σ (ih σ)
   | @bind Γ Γ' Γ₁ Γ₂ H m s ω κ φ x t P d _ _ ih =>
     exact fun σ => H.wrap_step hS d σ (ih σ)
   | @split Γ Γ₁ Γ₂ Δ₁ Δ₂ H m s ω κ φ b c c' P Q d _ _ _ ihT ihE =>

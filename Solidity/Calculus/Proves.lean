@@ -3,6 +3,7 @@ import Solidity.Calculus.FirstOrder
 import Solidity.Calculus.Graft
 import Solidity.Calculus.Hyp
 import Solidity.Calculus.SeqRewrite
+import Solidity.Calculus.Sound.LoopAnnUnwind.Turns
 
 /-!
 # Sequents on scoped formulas: the skeleton
@@ -388,6 +389,17 @@ inductive Proves (C : Contract) (R : RuleSet) (Γ₀ : Ctx) :
       (h : Proves C R Γ₀ H (.modal m P (.pop .capture e (.seq ω κ)) φ))
       (hR : R.admits m s = true := by rule_admits) :
       Proves C R Γ₀ H (.modal m (.cons s ω) κ φ)
+  /-- `n` turns of a loop with a written invariant, the loop left annotated `a'` (`loopTurns`),
+  in the loop's place.  Lean only (`hR`), and a choice: `Stmt.step` takes the invariant rule
+  there, so the walk never uses this one and `n` and `a'` come from its user. -/
+  | unwindInv {Γ Γ₁ Γ₂ Γ₃ : Ctx} {H : Hyps C Γ₀ Γ} {m : Modality} {I : Val C Γ .bool}
+      {dec : Option (Val C Γ .uint)} {brk : Bool} {qs : List (LoopQ C Γ)} {c : Val C Γ .bool}
+      {body : Prog C Γ Γ₁} {ω : Prog C Γ Γ₂} {κ : Frames C Γ₂ Γ₃} {φ : Fml C Γ₃}
+      (n : Nat) (a' : LoopAnn C Γ)
+      (h : Proves C R Γ₀ H (.modal m (.cons (loopTurns a' c body n) .nil)
+        (.pop .capture .refl (.seq ω κ)) φ))
+      (hR : R = .all := by rfl) :
+      Proves C R Γ₀ H (.modal m (.cons (.loop (.inv I dec brk qs) c body) ω) κ φ)
   /-- A declaration with its initializer dropped (`localValueDeclInitDrop`):
   the local joins the context, the assignment replaces the declaration. -/
   | bind {Γ Γ' Γ₁ Γ₂ : Ctx} {H : Hyps C Γ₀ Γ} {m : Modality} {s : Stmt C Γ Γ'}
