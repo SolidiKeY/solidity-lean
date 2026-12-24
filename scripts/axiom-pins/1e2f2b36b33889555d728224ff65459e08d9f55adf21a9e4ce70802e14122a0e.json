@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/MutationKills/FrontendStatic.lean:Solidity.Examples.MutationKills.FrontendStatic.accepts_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendStatic.lean:Solidity.Examples.MutationKills.FrontendStatic.derived_selects_base": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendStatic.lean:Solidity.Examples.MutationKills.FrontendStatic.extra_argument_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendStatic.lean:Solidity.Examples.MutationKills.FrontendStatic.mapping_struct_not_copied": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendStatic.lean:Solidity.Examples.MutationKills.FrontendStatic.unknown_type_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
