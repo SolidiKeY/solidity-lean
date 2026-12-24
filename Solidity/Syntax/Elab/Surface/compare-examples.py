@@ -2,15 +2,17 @@
 """Compare the surface elaborator with production over every imported contract.
 
 For each closed constant of type `Contract` in the built modules under
-Solidity/{Examples,TestSuite,Corpus} and what they import, each function whose body holds a loop, or a jump other than a final `return`, is
-elaborated both ways (`compareContract`,
-Solidity/Examples/Semantics/Surface/ElabCompare.lean). The report groups the
-verdicts; `--all` prints one line per function. Read-only: the generated Lean
-file goes to a temporary directory. A module without a built `.olean`
-(scripts/ci/restore-lake-artifacts.py) is counted and left out. Not covered: loops written directly in
-a `sol[C]{ ... }` block, whose raw statements the environment does not keep.
+Solidity/{Examples,TestSuite,Corpus} and what they import, each function whose
+body holds a loop, or a jump other than a final `return`, is elaborated both
+ways (`compareContract`, Solidity/Examples/Semantics/Surface/ElabCompare.lean).
+The report groups the verdicts; `--all` prints one line per function. Read-
+only: the generated Lean file goes to a temporary directory. A module without a
+built `.olean` (scripts/ci/restore-lake-artifacts.py) is counted and left out.
+Not covered: loops written directly in a `sol[C]{ ... }` block, whose raw
+statements the environment does not keep, and loops in modifiers.
 
-Exit 0 = no run differs, 1 = one does, 2 = Lean failed.
+Exit 0 = no run differs (one-sided refusals and contracts that do not evaluate
+are only reported), 1 = one does, 2 = Lean failed.
 """
 import argparse, collections, pathlib, re, subprocess, sys, tempfile
 
@@ -19,7 +21,7 @@ open Lean Elab Command Solidity in
 run_cmd liftTermElabM do
   let env ← getEnv
   let names := env.constants.fold (init := #[]) fun acc n ci =>
-    if ci.type.isConstOf ``Contract && !n.isInternal && !ci.isUnsafe then acc.push n else acc
+    if ci.type.isConstOf ``Contract && !((privateToUserName? n).getD n).isInternal && !ci.isUnsafe then acc.push n else acc
   for (n, i) in (names.qsort Name.lt).zipIdx do
     if i % {shards} != {shard} then continue
     match env.evalConst Contract (← getOptions) n with
@@ -65,10 +67,10 @@ def main():
         if args.all:
             print(f'{name}.{fn}: {verdict}')
         # a group is the verdict without its counts, or its first refusal words
-        m = re.match(r'runs agree: (\d+) end, (\d+) halt', verdict)
+        m = re.match(r'(?:runs agree|no run ends): (\d+) end, (\d+) halt', verdict)
         if m:
             key = ('runs agree, some end normally' if int(m[1]) else
-                   'runs agree, all halt' if int(m[2]) else 'every run out of fuel')
+                   'inconclusive: no run ends' if int(m[2]) else 'inconclusive: every run out of fuel')
         else:
             key = verdict if len(verdict) < 160 else verdict[:160] + '…'
         groups[key].append(f'{name}.{fn}')

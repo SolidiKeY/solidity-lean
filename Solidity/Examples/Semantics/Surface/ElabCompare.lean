@@ -9,8 +9,12 @@ import Solidity.Tools.Show
 parameters and returns: as production does (`lowerLoops`, `lowerReturns`, then
 `elabStmtsP`) and through `elabXStmts` and `XProg.lowerLoops`.  It compares the
 two programs' text, then their runs from a few states, each loop entered at
-most `fuel` times.  Agreement on those runs is evidence, not a proof.  A body is
-compared without its function's modifiers.
+most `fuel` times.  Agreement on those runs is evidence, not a proof.
+
+Not compared: modifiers, the renaming of a callee's locals, a self-call's
+frame; and loop annotations, which runs ignore.  Those do differ: production
+adds `flag || !flag` to an invariant for each flag and marks a loop with a
+`break` flag (`LoopAnn`'s `brk`); the surface keeps the annotation as written.
 -/
 
 namespace Solidity.Examples.SurfaceElab
@@ -94,8 +98,14 @@ termination_by (d, fs.length + 1)
 
 end
 
+/-- The first state variable of the type `R`, as a storage reference. -/
+def rootOf (C : Contract) (R : RefTy) : Option (SRef C (.ref R)) :=
+  C.vars.findSome? fun (x, _) =>
+    if h : C.rootType x = some (.ref R) then some (.ofRoot x h) else none
+
 /-- A state of the frame: numbers count from `k`, up or down along the locals,
-memory locals are fresh defaults, storage pointers unset. -/
+memory locals hold fresh objects as `seedVal` fills them, a storage pointer
+the first state variable of its type, unset when there is none. -/
 def seedState (C : Contract) (k : Nat) (up : Bool) : (Γ : Ctx) → State C Γ
   | [] => { State.init C with storage := seedFields 3 k C.vars }
   | t :: Γ =>
@@ -104,10 +114,10 @@ def seedState (C : Contract) (k : Nat) (up : Bool) : (Γ : Ctx) → State C Γ
     | .val p => σ.push (t := .val p) (seedPrim k p)
     | .mem R =>
       if h : (Ty.ref R).mapFree = true then
-        let ⟨σ', v⟩ := σ.allocDefault R h
+        let ⟨σ', v⟩ := σ.copyStToM (seedVal 3 k (.ref R)) h
         σ'.push (t := .mem R) (some v)
       else σ.push (t := .mem R) none
-    | .alias R => σ.push (t := .alias R) none
+    | .alias R => σ.push (t := .alias R) (rootOf C R)
     | .old => σ.push (t := .old) (Storage.init C)
     | .oldNet => σ.push (t := .oldNet) []
     | .kint => σ.push (t := .kint) k
@@ -186,7 +196,8 @@ def compare {C : Contract} {Γ : Ctx} (ns : List Var) (p : Except String (Blk C 
         return s!"RUNS DIFFER from {k}, {up}: {observe r} / {observe q}"
       else if r.isOk then normal := normal + 1
       else halted := halted + 1
-    return s!"runs agree: {normal} end, {halted} halt, {out} out of fuel; \
+    let verdict := if normal == 0 then "no run ends" else "runs agree"
+    return s!"{verdict}: {normal} end, {halted} halt, {out} out of fuel; \
       production {tally (p.toStr ns)}; surface {tally (s.toStr ns)}"
 
 /-- The two elaborations of `d`'s body, compared. -/
@@ -206,7 +217,10 @@ def interesting (d : FunDecl) : Bool :=
 /-- `compareBody` on each function of `C`, or on the `interesting` ones only. -/
 def compareContract (C : Contract) (every : Bool := false) : List (String × String) :=
   C.funs.zipIdx.filterMap fun ((f, d), i) =>
-    if every || interesting d then some (f, compareBody C (C.funs.take i) d) else none
+    -- the functions `f`'s body may call, as `elabCallRetCore` scopes them
+    let more := if isRecursiveC C f then
+      (C.funs.drop i).filter ((recPartnersC C f).contains ·.1) else []
+    if every || interesting d then some (f, compareBody C (C.funs.take i ++ more) d) else none
 
 /-! ### The corpus -/
 
@@ -293,6 +307,23 @@ def Corpus : Contract := contract!{
   function callCondition(uint n) public returns (uint r) {
     while (callee(r) < n) { r = r + 1; }
   }
+  function loopWithBreakInTry(uint n) public returns (uint r) {
+    try this.plain(n) returns (uint v) { while (true) { r = v; break; } } catch { r = 7; }
+  }
+  function returnInChecked(uint n) public returns (uint r) {
+    checked { if (n > 2) { return n - 9; } }
+    r = 5;
+  }
+  function breakAfterReturn(uint n) public returns (uint r) { return n; break; }
+  function memoryArray(uint[] memory xs) public returns (uint r) {
+    for (uint i = 0; i < xs.length; i++) { if (xs[i] == 4) { break; } r = r + xs[i]; }
+  }
+  function storagePointer(uint[] storage xs) internal returns (uint r) {
+    for (uint i = 0; i < xs.length; i++) { if (xs[i] == 4) { continue; } xs[i] = 9; }
+  }
+  function recursive(uint n) internal returns (uint r) {
+    while (r < n) { r = r + 1; if (n < 2) { r = r + recursive(n - 1); } }
+  }
   function strayBreak(uint n) public returns (uint r) { if (n > 1) { break; } r = n; }
 }
 
@@ -309,17 +340,23 @@ effectful: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 4 ifs, 
 earlyReturn: runs agree: 5 end, 0 halt, 0 out of fuel; production 0 loops, 1 ifs, 0 bools; surface 0 loops, 3 ifs, 1 bools
 wrapping: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 0 ifs, 0 bools; surface 1 loops, 3 ifs, 4 bools
 annotated: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 2 ifs, 1 bools; surface 1 loops, 6 ifs, 4 bools
-halts: runs agree: 0 end, 4 halt, 1 out of fuel; production 1 loops, 1 ifs, 0 bools; surface 1 loops, 4 ifs, 4 bools
+halts: no run ends: 0 end, 4 halt, 1 out of fuel; production 1 loops, 1 ifs, 0 bools; surface 1 loops, 4 ifs, 4 bools
 calls: same program
 callsInLoop: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 0 ifs, 0 bools; surface 1 loops, 3 ifs, 4 bools
 guarded: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 2 ifs, 1 bools; surface 1 loops, 6 ifs, 4 bools
 deadCode: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 0 ifs, 1 bools; surface 1 loops, 4 ifs, 4 bools
 loopInTry: same program
-returnInTry: only the surface refuses: `break`, `continue` or `return` inside `try` on the surface
-jumpInTry: both refuse: `break`, `continue` or `return` inside `try` inside a loop / `break`, `continue` or `return` inside `try` on the surface
+returnInTry: only the surface refuses: `return` inside `try` on the surface
+jumpInTry: both refuse: `break`, `continue` or `return` inside `try` inside a loop
 returnInUnchecked: only production refuses: `return` inside `unchecked { … }` with statements after the block
 returnPastLocal: only production refuses: `return` in a branch declaring t, which the statements after it name
 callCondition: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 2 ifs, 1 bools; surface 1 loops, 3 ifs, 4 bools
+loopWithBreakInTry: no run ends: 0 end, 5 halt, 0 out of fuel; production 1 loops, 0 ifs, 1 bools; surface 1 loops, 0 ifs, 2 bools
+returnInChecked: only production refuses: `return` inside `checked { … }` with statements after the block
+breakAfterReturn: only production refuses: `break` outside a loop
+memoryArray: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 3 ifs, 1 bools; surface 1 loops, 6 ifs, 4 bools
+storagePointer: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 2 ifs, 1 bools; surface 1 loops, 6 ifs, 4 bools
+recursive: runs agree: 5 end, 0 halt, 0 out of fuel; production 1 loops, 1 ifs, 0 bools; surface 1 loops, 4 ifs, 4 bools
 strayBreak: both refuse: `break` outside a loop
 -/
 #guard_msgs in

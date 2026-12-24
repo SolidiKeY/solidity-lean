@@ -12,8 +12,9 @@ annotation are read by production's own arms, on the statement with empty
 bodies; a loop that production refuses for them is refused here.
 
 Two statements keep the raw pass, because an `XProg` has no place for them: a
-loop inside a `try`'s clause (no jump), and a loop in a callee's body, which
-production inlines.  A jump inside a `try` is refused.
+loop inside a `try`'s clause, and a loop in a callee's body, which production
+inlines.  A `return` inside a `try` is refused, where production takes one
+outside every loop.
 -/
 
 namespace Solidity
@@ -134,7 +135,8 @@ mutual
 /-- **A raw block as a surface sequence**, placed at `Δ` named `ns`.  `rs` are
 the return variables of the body it is in, none outside a function; `lp`,
 inside a loop; `un`, inside `unchecked { … }`.  What follows a jump is dropped
-unread, as production drops it. -/
+unread; production still reads it after a `return` outside every loop, and
+refuses a `break` or `continue` there. -/
 def elabXStmts (rs : Option (List String)) (lp un : Bool) (ns : List Var) (Δ : Ctx)
     (ss : List RawStmt) : ElabM (XBlk C Δ) := do
   if !ss.any RawStmt.needsSurface then
@@ -208,7 +210,9 @@ def elabXStmt (rs : Option (List String)) (lp un : Bool) (ns : List Var) (Δ : C
     let b ← ElabM.scoped (elabXStmts rs true un ns Δ b)
     pure ⟨Δ, .cons (.doWhile a b.prog .nil c) .nil, ns⟩
   | .tryCall .. =>
-    if s.hasJump then throw "`break`, `continue` or `return` inside `try` on the surface"
+    if lp && s.hasJump then
+      throw "`break`, `continue` or `return` inside `try` inside a loop"
+    else if s.hasReturn then throw "`return` inside `try` on the surface"
     else return (← elabPlain C un ns Δ [s]).surface C ns
   -- no other statement holds one
   | s => return (← elabPlain C un ns Δ [s]).surface C ns
