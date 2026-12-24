@@ -16,18 +16,18 @@ and `count_other` are its four cases. `Owned` is the invariant. It leaves out ad
 which is the owner recorded for an unowned id: at deployment its count is `2^256`
 (`initial_zero`), which no balance can hold. `initial` proves the invariant of the initial
 storage; `transferFrom`, `mint`, `burn`, `approve` and `setApprovalForAll` prove that
-every committed call keeps it. No case is split on whether `holder` is `to`.
+every committed call keeps it, also where `holder` is `to`.
 
 Under the invariant an owner other than 0 has a positive balance (`owner_pos`), and an
 address other than 0 with balance 0 owns nothing (`owns_none`). `burn_ends`, `mint_ends` and
 `transfer_ends` give both outcomes of a call whose guards pass, on any store: it commits, or
 it reverts because a balance is at 0 before the debit or at `2^256 - 1` before the credit.
 With the invariant, `burn_commits` and `transfer_commits` exclude the first for an existing
-id. The port also lets `transferFrom` pass its guards for an unowned id with holder 0;
-`zero_control` shows that this call reverts at the debit already at deployment. The overflow
-is not excluded: `overflow` shows that it happens exactly when the credited address holds
-every id but the one it receives, so `mint_commits` and `transfer_commits` are equivalences,
-and `mint_control` is a store with the invariant on which `_mint` reverts. `burn_control` is
+id. An unowned id with holder 0 also passes the guards of `transferFrom`, if the sender is
+authorized for address 0; `zero_control` is such a call by address 0 itself, which reverts at
+the debit already at deployment. The overflow is not excluded: `overflow` shows that it happens
+exactly when the credited address holds every id but the one it receives, so `mint_commits` and
+`transfer_commits` are equivalences, and `mint_control` is a store with the invariant on which `_mint` reverts. `burn_control` is
 a store without the invariant on which `_burn` of an existing id reverts.
 
 `Keeps` speaks of committed runs only. A reachable overflow is not claimed. The bound `2^256` stays symbolic.
@@ -381,7 +381,8 @@ end
 
 /-! ## Both outcomes of a call -/
 
-/-- The step commits in a state with `Q`, or reverts and `F` holds. -/
+/-- The step commits in a state with `Q`, or reverts and `F` holds. `RefundEscrow.lean` has an `Ends`
+that takes one Boolean; here the outcomes need a postcondition and a reason for the revert. -/
 def Ends {Γ Δ : Ctx} (σ : State C Γ) (P : TStep C Γ Δ) (Q : State C Δ → Prop) (F : Prop) : Prop :=
   (∃ o, P σ = .ok o ∧ Q o.st) ∨ (P σ = .error .revert ∧ F)
 namespace Ends
@@ -431,7 +432,7 @@ theorem inside {x : Int} (h : 0 ≤ x ∧ x < Semantics.uintBound) :
     ∃ v : Word, PrimTy.uint.ofInt? x = some v ∧ v.val = x :=
   ⟨⟨x, decide_eq_true h⟩, dif_pos (decide_eq_true h), rfl⟩
 variable {name : Name} {hm : C.rootType name = some MapTy} {k : Simple C Γ .uint}
-/-- A checked update of `m[k]` reverts exactly where its new value is not a word. -/
+/-- A checked new value of `m[k]` is a word that can be saved, or it has no value. -/
 theorem update (d : Int)
     (ok : ∀ (v : Word) t, 0 ≤ v.val → v.val < Semantics.uintBound →
       v.val = readWord σ.storage ((MapSlot.mk name hm).cell (k.evalT σ)) + d →
@@ -529,28 +530,22 @@ end Ends
 def operator (s : Storage ERC721) (o p : Word) : Bool :=
   match s.find (⟨"isApprovedForAll", rfl, .key o (.key p .nil)⟩ : SRef ERC721 (.prim .bool)) with
   | some (.prim b) => b | none => false
-theorem key_find {V : Ty} (v : SVal (.ref (.mapping .uint V))) (k : Word) :
-    (v.find (.key k .nil)).isSome = true := by
-  cases v with | map entries d => rw [SVal.find_key]; split <;> rfl
 theorem operator_find (s : Storage ERC721) (o p : Word) :
     s.find (⟨"isApprovedForAll", rfl, .key o (.key p .nil)⟩ : SRef ERC721 (.prim .bool)) =
         some (.prim (operator s o p)) := by
-  have h : (s.find (⟨"isApprovedForAll", rfl, .key o (.key p .nil)⟩ : SRef ERC721 (.prim .bool))).isSome := by
-    let r : SRef ERC721 (.prim .bool) := ⟨"isApprovedForAll", rfl, .key o (.key p .nil)⟩
-    change ((s.get r.hroot).find (.key o (.key p .nil))).isSome = true
-    cases s.get r.hroot with
-    | map entries d => rw [SVal.find_key]; split <;> exact (key_find _ p)
-  unfold operator; obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 h; rw [hx]; cases x; rfl
+  obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.1 (Storage.find_ne_none_total s
+    (⟨"isApprovedForAll", rfl, .key o (.key p .nil)⟩ : SRef ERC721 (.prim .bool)) rfl)
+  unfold operator; rw [hx]; cases x; rfl
 theorem operator_read {Γ : Ctx} (σ : State ERC721 Γ) (o p : Simple ERC721 Γ .uint) :
     (Val.read (.index .map (.loc (.index .map (.loc (.root "isApprovedForAll" rfl)) (.simple o))) (.simple p))
       : Val ERC721 Γ .bool).evalT σ = .ok (operator σ.storage (o.evalT σ) (p.evalT σ)) := by
   let r : SRef ERC721 (.ref (.mapping .uint (.prim .bool))) := ⟨"isApprovedForAll", rfl, .key (o.evalT σ) .nil⟩
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 (key_find (σ.storage.get r.hroot) (o.evalT σ))
+  obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.1 (Storage.find_ne_none_total σ.storage r rfl)
   have hr : (Loc.index .map (.loc (.index .map (.loc (.root "isApprovedForAll" rfl)) (.simple o)))
       (.simple p)).resolveT σ =
       .ok (r.index .map (p.evalT σ)) := by
     change (TRes.ofOpt (σ.storage.find r >>= _) >>= _) = _
-    rw [show σ.storage.find r = some x from hx]; rfl
+    rw [hx]; rfl
   unfold Val.evalT; rw [hr]
   change (TRes.ofOpt (σ.storage.find ⟨"isApprovedForAll", rfl, .key (o.evalT σ) (.key (p.evalT σ) .nil)⟩) >>= _) = _
   rw [operator_find]; rfl
@@ -581,7 +576,7 @@ theorem burn_ends (σ : State ERC721 [.old, .val .uint])
   intro v t h1 _ _
   apply Ends.seq; apply Ends.erase; intro _ _; apply Ends.seq; apply Ends.erase; intro _ _; apply Ends.done
   intro _; apply Ends.done; exact h1
-/-- `_mint` of an unowned id commits exactly when the new balance is a word. -/
+/-- `_mint` of an unowned id to an address other than 0 commits exactly when the new balance is a word. -/
 theorem mint_ends (σ : State ERC721 [.old, .val .uint, .val .uint]) (ht : σ.env.2.2.1 ≠ zero)
     (ho : word σ.storage (owners.cell σ.env.2.1) = zero) :
     Ends σ (Prog.runC sumCall[ERC721]{ _mint })
@@ -634,8 +629,8 @@ theorem transfer_tail (τ : State ERC721 [.val .bool, .val .uint, .val .uint, .v
   intro v' u h2 _ _
   apply Ends.seq; apply Ends.assign; intro _ _; apply Ends.seq; apply Ends.erase; intro _ _; apply Ends.done
   exact ⟨h1, fun ne => (hr ne) ▸ h2⟩
-/-- An authorized `transferFrom` reverts exactly at the debit of a zero balance, or at the credit of
-a full balance of another address. -/
+/-- An authorized `transferFrom`, from the recorded owner to an address other than 0,
+reverts exactly at the debit of a zero balance, or at the credit of a full balance of another address. -/
 theorem transfer_ends (σ : State ERC721 [.old, .val .uint, .val .uint, .val .uint])
     (ho : word σ.storage (owners.cell σ.env.2.1) = σ.env.2.2.2.1) (ht : σ.env.2.2.1 ≠ zero)
     (hs : allowed σ.storage σ.env.2.2.2.1 (σ.envVal .msgSender) σ.env.2.1 = true) :
@@ -669,7 +664,7 @@ theorem overflow {own bal : MapSlot C} {a id : Word} (h : Owned own bal s) (ha :
     (hi : word s (own.cell id) ≠ a) :
     readWord s (bal.cell a) + 1 = Semantics.uintBound ↔ ∀ j, j ≠ id → word s (own.cell j) = a := by
   rw [h a ha, ← count_full own hi]; unfold Semantics.uintBound; omega
-/-- The mint of an unowned id commits unless `to` holds every other id. -/
+/-- The mint of an unowned id to an address `to` other than 0 commits unless `to` holds every other id. -/
 theorem mint_commits (σ : State ERC721 [.old, .val .uint, .val .uint]) (h : Inv σ.storage) (ht : σ.env.2.2.1 ≠ zero)
     (ho : word σ.storage (owners.cell σ.env.2.1) = zero) :
     (∃ o, Prog.run σ sumCall[ERC721]{ _mint } = .ok o) ↔
@@ -677,8 +672,9 @@ theorem mint_commits (σ : State ERC721 [.old, .val .uint, .val .uint]) (h : Inv
   rw [run_eq, ← overflow h ht (ho ▸ ht.symm)]; constructor
   · rintro ⟨o, hr⟩ full; have := (mint_ends σ ht ho).reverts (fun _ => by omega); cases hr.symm.trans this
   · exact (mint_ends σ ht ho).commits
-/-- An authorized transfer of an existing id commits unless `to` is another address that holds
-every other id. The decrement never fails, and a transfer to the holder itself never overflows. -/
+/-- An authorized transfer of an existing id, from its owner to an address `to` other than 0, commits
+unless `to` is not the holder and holds every other id. The decrement never fails, and a transfer to
+the holder itself never overflows. -/
 theorem transfer_commits (σ : State ERC721 [.old, .val .uint, .val .uint, .val .uint]) (h : Inv σ.storage)
     (ho : word σ.storage (owners.cell σ.env.2.1) = σ.env.2.2.2.1) (hh : σ.env.2.2.2.1 ≠ zero) (ht : σ.env.2.2.1 ≠ zero)
     (hs : allowed σ.storage σ.env.2.2.2.1 (σ.envVal .msgSender) σ.env.2.1 = true) :
@@ -756,7 +752,7 @@ address 0 passes every guard and reverts at the debit of `_balanceOf[0]`. -/
 theorem zero_control : ∃ σ : State ERC721 [.old, .val .uint, .val .uint, .val .uint],
     σ.storage = Storage.init ERC721 ∧ σ.env.2.1 = zero ∧ σ.env.2.2.1 = alice ∧ σ.env.2.2.2.1 = zero ∧
     word σ.storage (owners.cell zero) = zero ∧ allowed σ.storage zero (σ.envVal .msgSender) zero = true ∧
-    readWord σ.storage (balances.cell zero) = 0 ∧
+    σ.envVal .msgSender = zero ∧ readWord σ.storage (balances.cell zero) = 0 ∧
     Prog.run σ sumCall[ERC721]{ transferFrom } = .error .revert := by
   let σ : State ERC721 [.old, .val .uint, .val .uint, .val .uint] :=
     { storage := Storage.init ERC721, H := [], heap := Heap.empty
@@ -764,7 +760,7 @@ theorem zero_control : ∃ σ : State ERC721 [.old, .val .uint, .val .uint, .val
   have ha : allowed σ.storage zero (σ.envVal .msgSender) zero = true := by
     unfold allowed; rw [show σ.envVal .msgSender = zero from rfl, decide_eq_true rfl, Bool.true_or]
   have hb : readWord σ.storage (balances.cell zero) = 0 := read_init _ _
-  refine ⟨σ, rfl, rfl, rfl, rfl, word_init _ _, ha, hb, ?_⟩
+  refine ⟨σ, rfl, rfl, rfl, rfl, word_init _ _, ha, rfl, hb, ?_⟩
   rw [run_eq]; refine (transfer_ends σ (word_init _ _) (by exact (by decide : alice ≠ zero)) ha).reverts fun _ q => ?_
   have := q.1; rw [show readWord σ.storage (balances.cell σ.env.2.2.2.1) = _ from hb] at this; omega
 
