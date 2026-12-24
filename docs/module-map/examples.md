@@ -383,6 +383,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/LifetimeMachine/Job.lean` | [ms3a-lifetime-machine.md](examples.d/ms3a-lifetime-machine.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [ms4a-machine-port-transition-facts.md](examples.d/ms4a-machine-port-transition-facts.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
+| `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
@@ -444,6 +445,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Voting.lean` | [si11-voting-tally-conservation.md](examples.d/si11-voting-tally-conservation.md) |  |
+| `Examples/SumInvariants/FixedRateVault.lean` | [si12-fixed-rate-vault-solvency.md](examples.d/si12-fixed-rate-vault-solvency.md) |  |
+| `Examples/SumInvariants/Withdrawal.lean` | [si13-pull-payment-solvency.md](examples.d/si13-pull-payment-solvency.md) |  |
+| `Examples/SumInvariants/GovernorCounting.lean` | [si14-governor-tally-conservation.md](examples.d/si14-governor-tally-conservation.md) |  |
+| `Examples/SumInvariants/Multisig.lean` | [si15-multisig-confirmation-count.md](examples.d/si15-multisig-confirmation-count.md) |  |
+| `Examples/SumInvariants/HardhatToken.lean` | [si16-hardhat-token-sum-invariant.md](examples.d/si16-hardhat-token-sum-invariant.md) |  |
+| `Examples/SumInvariants/RoleMint.lean` | [si17-role-mint-no-wrap.md](examples.d/si17-role-mint-no-wrap.md) |  |
+| `Examples/SumInvariants/StakingPool.lean` | [si18-staking-pool-sum-invariant.md](examples.d/si18-staking-pool-sum-invariant.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |

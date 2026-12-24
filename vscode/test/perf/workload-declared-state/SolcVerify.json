@@ -1,0 +1,126 @@
+{
+ "schemaVersion": 2,
+ "family": "SolcVerify",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/SolcVerify/OldExpr.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "ef81ddc18d8af28e201ea1347e6d7dd36e23e9a71051afbda74a06c0f136cf00",
+    "fixture": "fixtures/SolcVerify/OldExpr.sol",
+    "fixtureSha256": "73cc299a48d7071f0bbafed170bca97188bb421ba32063e0c0f084263be78d3b"
+   },
+   "workload": {
+    "path": "SolcVerify/OldExprState.sol",
+    "sha256": "9a6fe47f1057098988664af4e6cfee41d99ebbacf74e395c02a003ce3e02ce18"
+   },
+   "contract": "OldExprState",
+   "operations": [
+    {
+     "contract": "OldExpr",
+     "signature": "increment()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "owner": "4097",
+     "counter": "-2",
+     "counter2": "3"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolcVerify/Storage.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "b4eaf01e334367a4fdd03b6bfbc5e0e09009f75e7d552e49dfac0546ea995657",
+    "fixture": "fixtures/SolcVerify/Storage.sol",
+    "fixtureSha256": "5b8b0e1aaa78c039ba8427bf4077a5b957b4a6c354c4f79e52c649e985cb87da"
+   },
+   "workload": {
+    "path": "SolcVerify/StorageState.sol",
+    "sha256": "089ef764014734e0ae6e0215c0952640b352a3e9b9a20c8f36c693be946b81d4"
+   },
+   "contract": "StorageState",
+   "operations": [
+    {
+     "contract": "Storage",
+     "signature": "set(int256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "records": {
+      "entries": [],
+      "default": {
+       "data": "0",
+       "set": false
+      }
+     },
+     "owner": "4097"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolcVerify/StructMapping.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "3f573f73d2d26dd8632414897e697bcb3ccb189183a8dac9c71701f4bb0dae86",
+    "fixture": "fixtures/SolcVerify/StructMapping.sol",
+    "fixtureSha256": "82af145846674dab9126cce33be830f9041281ee6899b965c524fa90b6aa49b8"
+   },
+   "workload": {
+    "path": "SolcVerify/StructMappingState.sol",
+    "sha256": "bcfd8e8303252bb2f1915b4f1948c78d57495fb37552cd3e075ec0a1bb92a9cf"
+   },
+   "contract": "StructMappingState",
+   "operations": [
+    {
+     "contract": "C",
+     "signature": "f(uint256,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "smap": {
+      "entries": [
+       [
+        "1",
+        {
+         "x": "2"
+        }
+       ]
+      ],
+      "default": {
+       "x": "0"
+      }
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}
