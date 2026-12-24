@@ -1,0 +1,1 @@
+| `Examples/MutationKills/LabelledOld.lean` | Mutation testing of the labelled old states: a claim without labels is its formula in the current state, a refusal names its own fault, and different labels declare differently named snapshots. |
