@@ -6,19 +6,20 @@ import Solidity.Examples.Tactics.Houdini
 
 Witnesses for `Goals.invariantCandidatesFiltered`, on the contract and the sites of
 `Examples/Tactics/Houdini.lean` (`C`, `S`: the constructor and three functions). That file
-keeps one of three candidates; here five candidates leave a conjunction of three, two of them
-inductive only together: `poke` sets `z` where `w == 1`, so `z == 1` needs `w == 0`.
+keeps one of three candidates; here five candidates leave a conjunction of three, and
+`z == 1`, not inductive alone (`z1_not_inductive`), stays because `w == 0` does.
 
 * Hypotheses: `O` and `OC` (oracles whose accepted obligations are all derived), `filter_keeps`,
   `filter_keepsC`; the goal at them is `kept_inductive`, `kept_inductiveC`.
-* Kept and dropped: `kept_not_tautology`, `dropped`.
-* Broken by a step: `set_breaks_x0` (from the deployed state), `x0_not_preserved`; the other
-  dropped candidate fails after the constructor, `z2_not_established`.
+* Kept and dropped: `kept_not_tautology`, `dropped`. `rejected` lists the obligations the
+  oracle refuses on the way, and both are really invalid, with callbacks too:
+  `z2_not_established`, `x0_not_preserved` (and `C` versions).
+* Broken by a step: `set_breaks_x0`, from the deployed state.
 * The conjunction says something: `kept_holds_deployed`, `kept_false_somewhere`.
 * Each hypothesis: without a sound oracle, `unsound_oracle`, `unsound_oracleC`; without the
   filter's answer, `not_an_answer`, `not_an_answerC`. No instance exists for `ks ≠ []`: the
-  conclusion holds without it (`nonempty_unneeded`, `nonempty_unneededC`; `empty_answer` is a
-  run that returns `[]`).
+  conclusion holds without it (`filter_sound`, in `Tools/Houdini.lean`, stated here at `[]` as
+  `nonempty_unneeded`, `nonempty_unneededC`; `empty_answer` is a run that returns `[]`).
 -/
 namespace Solidity.Examples.NonVacuity.InvariantFilter
 
@@ -37,30 +38,63 @@ def J : Spec C [] := conj (kept cs [0, 2, 3])
 
 /-! ## The hypotheses -/
 
-/-- What the filter asks about the kept candidates, in its two rounds. -/
-def proved : List Ob :=
-  [.establish 0 0, .establish 0 2, .establish 0 3,
+/-- Round one: every candidate but `z == 2` passes. -/
+def roundOne : List Ob :=
+  [.establish 0 0, .establish 0 2, .establish 0 3, .establish 0 4,
    .preserve 0 [0, 1, 2, 3, 4] 0, .preserve 1 [0, 1, 2, 3, 4] 0, .preserve 2 [0, 1, 2, 3, 4] 0,
    .preserve 0 [0, 1, 2, 3, 4] 2, .preserve 1 [0, 1, 2, 3, 4] 2, .preserve 2 [0, 1, 2, 3, 4] 2,
    .preserve 0 [0, 1, 2, 3, 4] 3, .preserve 1 [0, 1, 2, 3, 4] 3, .preserve 2 [0, 1, 2, 3, 4] 3,
-   .preserve 0 [0, 2, 3] 0, .preserve 1 [0, 2, 3] 0, .preserve 2 [0, 2, 3] 0,
+   .preserve 0 [0, 1, 2, 3, 4] 4, .preserve 1 [0, 1, 2, 3, 4] 4, .preserve 2 [0, 1, 2, 3, 4] 4]
+
+/-- Round two: every candidate left but `x == 0` passes. -/
+def roundTwo : List Ob :=
+  [.preserve 0 [0, 2, 3, 4] 0, .preserve 1 [0, 2, 3, 4] 0, .preserve 2 [0, 2, 3, 4] 0,
+   .preserve 0 [0, 2, 3, 4] 2, .preserve 1 [0, 2, 3, 4] 2, .preserve 2 [0, 2, 3, 4] 2,
+   .preserve 0 [0, 2, 3, 4] 3, .preserve 1 [0, 2, 3, 4] 3, .preserve 2 [0, 2, 3, 4] 3,
+   .preserve 0 [0, 2, 3, 4] 4, .preserve 2 [0, 2, 3, 4] 4]
+
+/-- Round three: the three left pass. -/
+def roundThree : List Ob :=
+  [.preserve 0 [0, 2, 3] 0, .preserve 1 [0, 2, 3] 0, .preserve 2 [0, 2, 3] 0,
    .preserve 0 [0, 2, 3] 2, .preserve 1 [0, 2, 3] 2, .preserve 2 [0, 2, 3] 2,
    .preserve 0 [0, 2, 3] 3, .preserve 1 [0, 2, 3] 3, .preserve 2 [0, 2, 3] 3]
 
-theorem proved_derived : ∀ o ∈ proved, Proves C .all [] .nil (o.spec S cs).toFml := by
-  intro o ho
-  simp only [proved, List.mem_cons, List.not_mem_nil, or_false] at ho
-  rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-  · simp only [Ob.spec, S, cs, z2, x0, cand, conjAt, conj, List.map, List.getD, Site.establishes,
-      Site.preserves, sv, lit, Spec.toFml]
-    sol_prove
-    all_goals sol_leaf
-    all_goals sol_close
+def proved : List Ob := roundOne ++ (roundTwo ++ roundThree)
 
+local macro "filter_obligation" : tactic => `(tactic| (
+  simp only [Ob.spec, S, cs, z2, x0, cand, conjAt, conj, List.map, List.getD, Site.establishes,
+    Site.preserves, sv, lit, Spec.toFml]
+  sol_prove
+  all_goals sol_leaf
+  all_goals sol_close))
+
+theorem roundOne_derived : ∀ o ∈ roundOne, Proves C .all [] .nil (o.spec S cs).toFml := by
+  intro o ho
+  simp only [roundOne, List.mem_cons, List.not_mem_nil, or_false] at ho
+  rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl <;>
+    filter_obligation
+
+theorem roundTwo_derived : ∀ o ∈ roundTwo, Proves C .all [] .nil (o.spec S cs).toFml := by
+  intro o ho
+  simp only [roundTwo, List.mem_cons, List.not_mem_nil, or_false] at ho
+  rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    filter_obligation
+
+theorem roundThree_derived : ∀ o ∈ roundThree, Proves C .all [] .nil (o.spec S cs).toFml := by
+  intro o ho
+  simp only [roundThree, List.mem_cons, List.not_mem_nil, or_false] at ho
+  rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    filter_obligation
+
+theorem proved_derived : ∀ o ∈ proved, Proves C .all [] .nil (o.spec S cs).toFml := fun o ho =>
+  (List.mem_append.1 ho).elim (roundOne_derived o) fun ho =>
+    (List.mem_append.1 ho).elim (roundTwo_derived o) (roundThree_derived o)
+
+/-- An oracle that accepts exactly the derived obligations. -/
 def O : Oracle Spec.Valid S cs := .proves .all proved proved_derived
 
-theorem filter_keeps : filter O 2 = some [0, 2, 3] := by decide +kernel
+theorem filter_keeps : filter O 3 = some [0, 2, 3] := by decide +kernel
 
 theorem proved_derivedC (I : Invariant C) (pay : Bool) :
     ∀ o ∈ proved, ProvesC I.fml pay [] .nil (o.spec S cs).toFml := by
@@ -71,20 +105,19 @@ theorem proved_derivedC (I : Invariant C) (pay : Bool) :
 def OC (I : Invariant C) (pay : Bool) : Oracle (fun φ => Spec.ValidC I φ pay) S cs :=
   .provesC I pay proved (proved_derivedC I pay)
 
-theorem filter_keepsC (I : Invariant C) (pay : Bool) : filter (OC I pay) 2 = some [0, 2, 3] :=
+theorem filter_keepsC (I : Invariant C) (pay : Bool) : filter (OC I pay) 3 = some [0, 2, 3] :=
   filter_keeps
-
-/-- The goal, read from its proof. -/
-theorem goal : Goals.invariantCandidatesFiltered := invariant_candidates_filtered
 
 /-- The goal's first half, at these hypotheses. -/
 theorem kept_inductive : Inductive Spec.Valid S J :=
-  (goal.1 C S cs O 2 _ filter_keeps (List.cons_ne_nil _ _)).2
+  have goal : Goals.invariantCandidatesFiltered := invariant_candidates_filtered
+  (goal.1 C S cs O 3 _ filter_keeps (List.cons_ne_nil _ _)).2
 
 /-- The goal's second half, under every callback invariant. -/
 theorem kept_inductiveC (I : Invariant C) (pay : Bool) :
     Inductive (fun φ => Spec.ValidC I φ pay) S J :=
-  (goal.2 C I pay S cs (OC I pay) 2 _ (filter_keepsC I pay) (List.cons_ne_nil _ _)).2
+  have goal : Goals.invariantCandidatesFiltered := invariant_candidates_filtered
+  (goal.2 C I pay S cs (OC I pay) 3 _ (filter_keepsC I pay) (List.cons_ne_nil _ _)).2
 
 /-! ## Runs of the sites -/
 
@@ -108,6 +141,12 @@ theorem val_eq {σ : State C []} {a b : Tm C [] (.val .uint)} (h : Spec.sat σ (
   obtain ⟨v, ha, hb⟩ := h
   rw [val, val, ha, hb]
 
+/-- An obligation valid with callbacks is valid, where `p` and `c` call nobody back. -/
+theorem valid_of_callback {I : Invariant C} {pay : Bool} {p c : Spec C []} {P : Prog C [] []}
+    (hp : p.toFml.callsBack pay = false) (hc : c.toFml.callsBack pay = false)
+    (h : Spec.ValidC I (.imp p (.box P c)) pay) : Spec.Valid (.imp p (.box P c)) :=
+  (Spec.valid_iff _).2 (valid_of_validC ((Spec.validC_iff I _ pay).1 h) hp hc)
+
 /-! ## Kept and dropped candidates -/
 
 /-- No kept candidate holds in every state. -/
@@ -120,7 +159,7 @@ theorem kept_not_tautology : ∀ c ∈ kept cs [0, 2, 3], ¬ Spec.Valid c := by
   · exact absurd (val_eq (h (after deployed sol[C]{ w = 1; }))) (by decide +kernel)
 
 /-- The candidates `z == 2` and `x == 0` are not in the answer. -/
-theorem dropped : ∀ ks, filter O 2 = some ks → 1 ∉ ks ∧ 4 ∉ ks := by
+theorem dropped : ∀ ks, filter O 3 = some ks → 1 ∉ ks ∧ 4 ∉ ks := by
   intro ks h
   cases filter_keeps.symm.trans h
   decide
@@ -132,17 +171,37 @@ theorem set_breaks_x0 : Spec.sat deployed (.and J x0) ∧
   ⟨⟨⟨⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩⟩, ⟨_, rfl, rfl⟩⟩, _, rfl,
     fun h => absurd (val_eq h) (by decide +kernel)⟩
 
-/-- The site `set` of `S` does not preserve `x == 0`, even with the kept conjunction. -/
-theorem x0_not_preserved : ∃ s ∈ S.steps, ¬ Spec.Valid (s.preserves (.and J x0) x0) := by
-  refine ⟨⟨"set", .tt, sol[C]{ set(); }⟩, .tail _ (.head _), fun h => ?_⟩
-  obtain ⟨hσ, o, hr, hx⟩ := set_breaks_x0
-  have h := h deployed ⟨trivial, hσ⟩
+/-- The obligations `O` refuses: `z == 2` after the constructor in round one, `x == 0` after
+`set()` in round two. -/
+theorem rejected : failures O [0, 1, 2, 3, 4] = [.establish 0 1] ∧
+    failures O [0, 2, 3, 4] = [.preserve 1 [0, 2, 3, 4] 4] ∧ failures O [0, 2, 3] = [] := by
+  decide +kernel
+
+theorem z2_not_established : ¬ Spec.Valid (Ob.spec S cs (.establish 0 1)) := fun h =>
+  absurd (val_eq (h (State.init C) trivial)) (by decide +kernel)
+
+/-- `set()` does not preserve `x == 0`, assuming every candidate left in round two. -/
+theorem x0_not_preserved : ¬ Spec.Valid (Ob.spec S cs (.preserve 1 [0, 2, 3, 4] 4)) := by
+  intro h
+  obtain ⟨⟨⟨hxy, hz, hw⟩, hx0⟩, o, hr, hx⟩ := set_breaks_x0
+  have h : Spec.sat deployed (.box sol[C]{ set(); } x0) := h deployed ⟨trivial, hxy, hz, hw, hx0⟩
   simp only [Spec.sat, hr] at h
   exact hx h
 
-/-- The constructor does not establish `z == 2`. -/
-theorem z2_not_established : ∃ s ∈ S.entries, ¬ Spec.Valid (s.establishes z2) :=
-  ⟨_, .head _, fun h => absurd (val_eq (h (State.init C) trivial)) (by decide +kernel)⟩
+theorem z2_not_establishedC (I : Invariant C) (pay : Bool) :
+    ¬ Spec.ValidC I (Ob.spec S cs (.establish 0 1)) pay := fun h =>
+  z2_not_established (valid_of_callback (by cases pay <;> decide +kernel)
+    (by cases pay <;> decide +kernel) h)
+
+theorem x0_not_preservedC (I : Invariant C) (pay : Bool) :
+    ¬ Spec.ValidC I (Ob.spec S cs (.preserve 1 [0, 2, 3, 4] 4)) pay := fun h =>
+  x0_not_preserved (valid_of_callback (by cases pay <;> decide +kernel)
+    (by cases pay <;> decide +kernel) h)
+
+/-- `z == 1` alone is not inductive: `poke()` breaks it where `w == 1`. -/
+theorem z1_not_inductive : ¬ Inductive Spec.Valid S (conj (kept cs [2])) := fun h =>
+  absurd (val_eq (h.2 _ (.tail _ (.tail _ (.head _))) (after deployed sol[C]{ w = 1; })
+    ⟨trivial, _, rfl, rfl⟩)) (by decide +kernel)
 
 /-! ## The kept conjunction says something -/
 
@@ -153,18 +212,17 @@ theorem kept_false_somewhere : ∃ σ, ¬ Spec.sat σ J :=
 
 /-! ## Each hypothesis -/
 
-/-- A statement that calls nobody back is valid where it is valid with callbacks. -/
-theorem valid_of_callback {I : Invariant C} {pay : Bool} {φ : Spec C []}
-    (hφ : φ.toFml.callsBack pay = false) (h : Spec.ValidC I φ pay) : Spec.Valid φ := fun σ =>
-  (φ.sat_iff_holds σ).2 <| (holdsC_iff_holds φ.toFml hφ σ).1 <| (φ.satC_iff_holdsC I pay σ).1 (h σ)
-
-/-- Where neither the sites nor `K` call back, inductive with callbacks is inductive without. -/
+/-- Inductive with callbacks is inductive without, where `K` calls nobody back. -/
 theorem inductive_of_callback {I : Invariant C} {pay : Bool} {K : Spec C []}
-    (hc : ∀ s ∈ S.entries ++ S.steps, (s.establishes K).toFml.callsBack pay = false ∧
-      (s.preserves K K).toFml.callsBack pay = false)
-    (h : Inductive (fun φ => Spec.ValidC I φ pay) S K) : Inductive Spec.Valid S K :=
-  ⟨fun s hs => valid_of_callback (hc s (List.mem_append_left _ hs)).1 (h.1 s hs),
-    fun s hs => valid_of_callback (hc s (List.mem_append_right _ hs)).2 (h.2 s hs)⟩
+    (hK : K.toFml.callsBack pay = false)
+    (h : Inductive (fun φ => Spec.ValidC I φ pay) S K) : Inductive Spec.Valid S K := by
+  have hpre : ∀ s ∈ S.entries ++ S.steps, s.pre = .tt := by
+    simp [S]
+  refine ⟨fun s hs => valid_of_callback ?_ hK (h.1 s hs),
+    fun s hs => valid_of_callback ?_ hK (h.2 s hs)⟩
+  · rw [hpre s (List.mem_append_left _ hs)]; rfl
+  · rw [hpre s (List.mem_append_right _ hs)]
+    simp only [Spec.toFml, Fml.callsBack, hK, Bool.or_false]
 
 /-- All five candidates together are not inductive. -/
 theorem all_not_inductive : ¬ Inductive Spec.Valid S (conj (kept cs [0, 1, 2, 3, 4])) := fun h =>
@@ -181,22 +239,18 @@ theorem x0_not_inductive : ¬ Inductive Spec.Valid S (conj (kept cs [4])) := by
 /-- An oracle that accepts everything: sound only for the predicate `True`. -/
 def yes : Oracle (fun _ => True) S cs := ⟨fun _ => true, fun _ _ => trivial⟩
 
-theorem yes_unsound : ¬ Spec.Valid (Ob.spec S cs (.establish 0 1)) := fun h =>
-  absurd (val_eq (h (State.init C) trivial)) (by decide +kernel)
-
 /-- **Without a sound oracle**: the answers of `yes` are not all valid, the filter returns a
 nonempty list from them, and its conjunction is not inductive. -/
 theorem unsound_oracle : (¬ ∀ o, yes.check o = true → Spec.Valid (o.spec S cs)) ∧
     ∃ ks, filter yes 1 = some ks ∧ ks ≠ [] ∧
       ¬ Inductive Spec.Valid S (conj (kept cs ks)) :=
-  ⟨fun h => yes_unsound (h _ rfl), _, by decide +kernel, List.cons_ne_nil _ _, all_not_inductive⟩
+  ⟨fun h => z2_not_established (h _ rfl), _, by decide +kernel, List.cons_ne_nil _ _, all_not_inductive⟩
 
 theorem unsound_oracleC (I : Invariant C) (pay : Bool) :
     (¬ ∀ o, yes.check o = true → Spec.ValidC I (o.spec S cs) pay) ∧
     ∃ ks, filter yes 1 = some ks ∧ ks ≠ [] ∧
       ¬ Inductive (fun φ => Spec.ValidC I φ pay) S (conj (kept cs ks)) :=
-  ⟨fun h => yes_unsound (valid_of_callback (by cases pay <;> decide +kernel)
-      (h (.establish 0 1) rfl)), _, by decide +kernel, List.cons_ne_nil _ _,
+  ⟨fun h => z2_not_establishedC I pay (h _ rfl), _, by decide +kernel, List.cons_ne_nil _ _,
     fun h => all_not_inductive (inductive_of_callback (by cases pay <;> decide +kernel) h)⟩
 
 /-- **Without the filter's answer**: `[4]` is nonempty, no number of rounds returns it, and
@@ -296,5 +350,23 @@ theorem empty_answer : filter (Oracle.walk (.plain .all 4000) S [z2]) 1 = some [
 
 /-- info: 'Solidity.Examples.NonVacuity.InvariantFilter.empty_answer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms empty_answer
+
+/-- info: 'Solidity.Examples.NonVacuity.InvariantFilter.rejected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms rejected
+
+/-- info: 'Solidity.Examples.NonVacuity.InvariantFilter.z2_not_establishedC' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms z2_not_establishedC
+
+/-- info: 'Solidity.Examples.NonVacuity.InvariantFilter.x0_not_preservedC' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms x0_not_preservedC
+
+/-- info: 'Solidity.Examples.NonVacuity.InvariantFilter.z1_not_inductive' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms z1_not_inductive
 
 end Solidity.Examples.NonVacuity.InvariantFilter

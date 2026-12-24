@@ -54,6 +54,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.rejected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.set_breaks_x0": [
   "Classical.choice",
   "Quot.sound",
@@ -74,7 +79,22 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.x0_not_preservedC": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.z1_not_inductive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.z2_not_established": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.z2_not_establishedC": [
   "Classical.choice",
   "Quot.sound",
   "propext"
