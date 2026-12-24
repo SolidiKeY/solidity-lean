@@ -254,6 +254,7 @@ import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MachineSpec.Enum
+import Solidity.Examples.MachineSpec.FundingRound
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
 import Solidity.Examples.MachineSpec.Stages
