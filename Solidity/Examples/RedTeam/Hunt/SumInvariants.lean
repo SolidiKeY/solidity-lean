@@ -1,5 +1,5 @@
 import Solidity.Calculus.Sum.Formula
-import Solidity.Examples.SumInvariants.Accounting
+import Solidity.Examples.SumInvariants.Voting
 import Solidity.Syntax.Splice
 
 /-!
@@ -7,17 +7,18 @@ import Solidity.Syntax.Splice
 
 **Result.** No false claim was accepted by the attacks below. This is a list of refuted claims, not
 a soundness theorem. `Accepted P` is the calculus's own sequent `sum == total → committed P;
-sum == total` (`MappingSum.Formula`), so `¬ Accepted P` says that it cannot be derived.
+sum == total` (`MappingSum.Formula`), read by `Formula.sat` in every typed state, so `¬ Accepted P`
+says that it is false in one of them. It speaks of committed runs only.
 
 1. **Equal keys** (`Repeated`). A total that counts two writes to one key (`twice_refused`), a
    self-transfer from balances read before the writes (`cached_refused`), and the two-write rule
    without `j ≠ k` (`distinct_needed`; with it, `distinct`).
 2. **A sum of `2^256`** (`Exceeds`). No word equals it (`no_total`), its residue does not count
    (`wrapping_refused`), a mint with an unchecked total is refused (`unsafeMint_refused`); the
-   checked one is accepted (`mint_accepted`) and reverts there (`mint_stops`).
+   checked one is accepted (`mint_accepted`) and does not commit there (`mint_stops`).
 3. **Outside the support** (`Support`). An entry at the last key is missed by a sum over the first
    four (`finite_refused`, `far_sum`), and a mapping without entries can have a nonzero default
-   (`empty_refused`).
+   (`empty_refused`; typed stores include such a default, unwritten Solidity entries read zero).
 4. **Nested mappings and members** (`Nested`). The calculus has no sum for them (`no_slot`). For the
    same sum written by hand (`famSum`): a row is not framed when two indexes are equal
    (`row_refused`; `row_frame` when they differ); a write of `b` does not count for `a`
@@ -30,15 +31,16 @@ sum == total` (`MappingSum.Formula`), so `¬ Accepted P` says that it cannot be 
    above the total (`two_run`, `entry_above`), so the bound does not follow from the total modulo
    `2^256` (`entry_refused`); it does from the exact sum (`entry_exact`).
 
-**Limit of the reading, not a false claim.** The model types a `uint8` key as a word, so the
-calculus takes `mapping(uint8 => uint)` and sums it over every word. In a typed store with an entry
-at `256` this is not the sum over the `uint8` keys (`width_refused`). The elaborator refuses the
+**Limit of the reading, not a false claim.** The model types a `uint8` key as a word (an `address`
+too), so the calculus takes `mapping(uint8 => uint)` and sums it over every word. In a typed store
+with an entry at `256` this is not the sum over the `uint8` keys (`width_refused`). The elaborator refuses the
 literal key `256` and reduces the cast, but that no program reaches such a store is not proved here.
 -/
 namespace Solidity.HuntSumInvariants
 
 open MappingSum
 open Solidity.Examples.SumInvariants.Operations Solidity.Examples.SumInvariants.Accounting
+open Solidity.Examples.SumInvariants.Voting (bsum_word_replace bsum_word_zero)
 
 attribute [local irreducible] bsum
 
@@ -101,13 +103,8 @@ theorem fam_put {c : Word → SRef C (.prim .uint)} {s : Storage C} {k v : Word}
     (h : (s.save (c k) (.prim v)).isSome = true) :
     famSum c (put s (c k) v) = n - old + v.val := by
   obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp h
-  rw [← hs, ← ho]; unfold put famSum; rw [ht]; dsimp only [Option.getD]
-  have hk := word_bounds k; unfold Semantics.uintBound at hk
-  rw [bsum_replace (k := k.val.toNat) (f := extend fun j => readWord s (c j)) _ (2 ^ 256),
-    if_pos (by omega), extend_word, extend_word, read_save ht]
-  intro i hi; unfold extend; split
-  · exact read_frame (hd _ fun e => hi (by rw [← e]; exact (Int.toNat_natCast i).symm)) ht
-  · rfl
+  rw [← hs, ← ho, ← read_save ht]; unfold put; rw [ht]
+  exact bsum_word_replace fun j hj => read_frame (hd j hj) ht
 
 /-- A write that is independent of every reference of the family. -/
 theorem famSum_frame {c : Word → SRef C (.prim .uint)} {s t : Storage C} {T : Ty} {r : SRef C T}
@@ -328,13 +325,6 @@ theorem memA_apart {k j : Word} (ne : j ≠ k) :
     [.root "members", .key ⟨.uint, j⟩, .field "a"] = true
   simp [Theory.diverges, Ne.symm ne]
 
-/-- The sum of a family that reads zero in the empty store. -/
-theorem fam_zero {c : Word → SRef C (.prim .uint)} (h : ∀ k, readWord zero (c k) = 0) :
-    famSum c zero = 0 := by
-  unfold famSum; rw [funext h]
-  refine Eq.trans (congrArg (fun f => bsum f (2 ^ 256)) (funext fun i => ?_)) (bsum_zero _)
-  unfold extend; split <;> rfl
-
 theorem row_zero (i k : Word) : readWord zero (row i k) = 0 := by
   unfold readWord Storage.find
   rw [show zero.get (f := "nested") rfl = .map .nil (.map .nil (.prim (word 0))) by decide +kernel,
@@ -355,7 +345,7 @@ def rowsEnd : Storage C := put rowsMid (row (word 1) (word 3)) (word 4)
 theorem rows_run : Ends zero rows rowsEnd := by decide +kernel
 
 theorem rowsMid_sum : famSum (row (word 1)) rowsMid = 5 :=
-  fam_put (fun _ => row_apart _) (fam_zero (row_zero _)) (old := 0) (by decide +kernel)
+  fam_put (fun _ => row_apart _) (bsum_word_zero (row_zero _)) (old := 0) (by decide +kernel)
     (by decide +kernel)
 theorem rowsEnd_sum : famSum (row (word 1)) rowsEnd = 9 :=
   fam_put (fun _ => row_apart _) rowsMid_sum (old := 0) (by decide +kernel) (by decide +kernel)
@@ -392,10 +382,10 @@ theorem member_frame {s t : Storage C} {k v : Word} (h : s.save (memB k) (.prim 
 theorem membMid_sum : famSum memA membMid = 5 :=
   (member_frame (s := put zero (memA (word 1)) (word 5)) (k := word 1) (v := word 4)
     (by decide +kernel)).trans
-  (fam_put (fun _ => memA_apart) (fam_zero memA_zero) (old := 0) (by decide +kernel)
+  (fam_put (fun _ => memA_apart) (bsum_word_zero memA_zero) (old := 0) (by decide +kernel)
     (by decide +kernel))
 
-/-- The sum of `a` is `6`: neither `9` (with `b`) nor `5` (without the pointer) nor `11`. -/
+/-- The sum of `a` is `6`: not `10` (with `b`), nor `5` (without the write through the pointer). -/
 theorem membEnd_sum : famSum memA membEnd = 6 :=
   fam_put (fun _ => memA_apart) membMid_sum (old := 5) (by decide +kernel) (by decide +kernel)
 /-- `delete members[1]` clears `a` too. -/
