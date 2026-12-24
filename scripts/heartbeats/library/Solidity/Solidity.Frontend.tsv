@@ -298,6 +298,7 @@ SolcJson.HavocPlan	4364	c06a57018b78f631
 SolcJson.HavocSound	147	c06a57018b78f631
 SolcJson.IrImport	3134
 SolcJson.IrImportControls	42893
+SolcJson.MachineDirectives	13375	c06a57018b78f631
 SolcJson.TryPanicCallMetadata	421
 SolcJson.TryPanicSourceCaller	27858
 SolcJson.TryPanicSourceData	32908
