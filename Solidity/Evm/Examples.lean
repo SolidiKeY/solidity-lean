@@ -24,7 +24,6 @@ def reverted : Out → Bool
   | .revert => true
   | _ => false
 
-/-- A run the checker saw revert reverted: `total += 1;` at `2^256 - 1`. -/
 theorem reverted_eq {o : Out} (h : reverted o = true) : o = .revert := by
   cases o <;> simp_all [reverted]
 
@@ -93,7 +92,6 @@ def elemAlias :=
   (sol{ Person storage p = persons[0]; p.age = 7; total = persons[0].age; } :
     Prog StandardExample [] _)
 
-/-- `CallsExample.addTwo` calls `addOne` twice. -/
 def callTwice := (sol[CallsExample]{ uint y = addTwo(3); total = y; } : Prog CallsExample [] _)
 
 section Signed
@@ -140,7 +138,6 @@ abbrev reverts {C : Contract} {Γ' : Solidity.Ctx} (P : Solidity.Prog C [] Γ')
 abbrev compiles {C : Contract} {Γ' : Solidity.Ctx} (P : Solidity.Prog C [] Γ') : Bool :=
   (inFragP (Frag.init []) P).isSome
 
-/-- `inFrag` rejects `P`. -/
 abbrev rejects {C : Contract} {Γ' : Solidity.Ctx} (P : Solidity.Prog C [] Γ') : Bool :=
   (inFragP (Frag.init []) P).isNone
 
