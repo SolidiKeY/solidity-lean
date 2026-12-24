@@ -403,7 +403,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	47655	c06a57018b78f631
+Goals.OffCriticalPath	47660	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -428,7 +428,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13631	c06a57018b78f631
+Goals.VerifierPackageIndependent	13645	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -714,6 +714,7 @@ SpecCollections.Term	5882	c06a57018b78f631
 SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
 SpecPredicates.Closed	2638	c06a57018b78f631
+SpecPredicates.GlobalUpdates	3854	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
 SpecPredicates.Printed	923	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
@@ -726,12 +727,19 @@ SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
 SumInvariants.ERC721Ownership	33220	c06a57018b78f631
 SumInvariants.FeeOnTransfer	127223	c06a57018b78f631
+SumInvariants.FixedRateVault	43281	c06a57018b78f631
+SumInvariants.GovernorCounting	51151	c06a57018b78f631
+SumInvariants.HardhatToken	32561	c06a57018b78f631
+SumInvariants.Multisig	82307	c06a57018b78f631
 SumInvariants.Operations	3448
 SumInvariants.PaymentSplitter	78867	c06a57018b78f631
 SumInvariants.RefundEscrow	38869	c06a57018b78f631
+SumInvariants.RoleMint	77307	c06a57018b78f631
+SumInvariants.StakingPool	217882	c06a57018b78f631
 SumInvariants.Tokens	50485
 SumInvariants.Vault	67683	c06a57018b78f631
 SumInvariants.Voting	46219	c06a57018b78f631
+SumInvariants.Withdrawal	52521	c06a57018b78f631
 SumInvariants.WrappedEther	44939	c06a57018b78f631
 Summaries.ArgumentHalts	4469
 Summaries.BodyHalts	6162
@@ -949,7 +957,10 @@ TotalRecursion.Refused	21037	c06a57018b78f631
 TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.OZNonces	605461	c06a57018b78f631
+TotalSpecs.Ownable2Step	328241	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
+TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631

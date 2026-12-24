@@ -1,0 +1,175 @@
+{
+ "schemaVersion": 2,
+ "family": "SolkeyData",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyData/ArrayRemoveByShiftingOpen.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "c0c2474d209d07c080b523c4aca2f58d2eb8efe3579884964d7daf2d066da64e",
+    "fixture": "fixtures/SolkeyData/ArrayRemoveByShiftingOpen.sol",
+    "fixtureSha256": "e406e88ae477b523da8037d04d433d3fc28ffdfb5c5e564296f5889913995db5"
+   },
+   "workload": {
+    "path": "SolkeyData/ArrayRemoveByShiftingOpenState.sol",
+    "sha256": "56338ddfd7e299e000baad3d2c07ba6af1c27583b6708978fb7cc7159a78accb"
+   },
+   "contract": "ArrayRemoveByShiftingOpenState",
+   "operations": [
+    {
+     "contract": "ArrayRemoveByShifting",
+     "signature": "remove(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "arr": [
+      "1",
+      "2",
+      "3"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyData/Enum.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "49a15ebb95b7e0a37420ddb74170b875676e4d59b287d76b2314e012b73501fd",
+    "fixture": "fixtures/SolkeyData/Enum.sol",
+    "fixtureSha256": "1abc0d7058b6f36d3d989f92f4d109a7f74794dac663c420af1d806bf83a5122"
+   },
+   "workload": {
+    "path": "SolkeyData/EnumState.sol",
+    "sha256": "e626b5a3a8fd53ab781588ed45fb26c5a557a93299aa9382f1f94a501531992c"
+   },
+   "contract": "EnumState",
+   "operations": [
+    {
+     "contract": "Enum",
+     "signature": "get()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "status": "1"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyData/IterableMapping.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "4609bd311daf015a0eea251afa1b43b45c5df5dc628c3601446c198914731c1a",
+    "fixture": "fixtures/SolkeyData/IterableMapping.sol",
+    "fixtureSha256": "635553b780350821c13ff8f8bfc59701ef2a43a0d3c91201e85664f5e3489377"
+   },
+   "workload": {
+    "path": "SolkeyData/IterableMappingState.sol",
+    "sha256": "a70e1d364b384166f7b700997a3b2f297ecf8b6b442133672c5a21368fdfdf0f"
+   },
+   "contract": "IterableMappingState",
+   "operations": [
+    {
+     "contract": "IterableMapping",
+     "signature": "setInMapping(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "map": {
+      "keys": [],
+      "values": {
+       "entries": [],
+       "default": "0"
+      },
+      "indexOf": {
+       "entries": [],
+       "default": "0"
+      },
+      "inserted": {
+       "entries": [],
+       "default": false
+      }
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyData/NestedMapping.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "3d873be9557edfb570054655ddff7354a32574edb374687d25d544c1636e2d6c",
+    "fixture": "fixtures/SolkeyData/NestedMapping.sol",
+    "fixtureSha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd"
+   },
+   "workload": {
+    "path": "SolkeyData/NestedMappingState.sol",
+    "sha256": "87febc5779293cbc984443026b4a2b517bd6e5224def0cb91a0c0b9cb9048d0c"
+   },
+   "contract": "NestedMappingState",
+   "operations": [
+    {
+     "contract": "NestedMapping",
+     "signature": "get(address,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "nested": {
+      "entries": [
+       [
+        "4099",
+        {
+         "entries": [
+          [
+           "1",
+           true
+          ]
+         ],
+         "default": false
+        }
+       ]
+      ],
+      "default": {
+       "entries": [],
+       "default": false
+      }
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}
