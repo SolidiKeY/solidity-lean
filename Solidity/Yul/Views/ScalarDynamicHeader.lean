@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.PackedDynamicRegions
+import Solidity.Yul.Views.PackedDynamicLengthCodec
 
 namespace Solidity.Yul.Views
 

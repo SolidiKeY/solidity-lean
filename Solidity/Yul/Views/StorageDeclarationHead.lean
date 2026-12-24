@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.DynamicScalarKind
-import Solidity.Yul.Views.LayoutOriginReads
+import Solidity.Yul.Views.LayoutOriginControls
 import Solidity.Yul.Views.LocatedRegistration
 
 namespace Solidity.Yul.Views

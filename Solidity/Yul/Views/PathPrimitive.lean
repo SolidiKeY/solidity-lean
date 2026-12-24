@@ -1,5 +1,6 @@
 import Solidity.Yul.Views.PathIntValues
-import Solidity.Yul.Views.PathScalarValues
+import Solidity.Yul.Views.PathScalarLengthCodec
+import Solidity.Yul.Views.ScalarDynamicValues
 import Solidity.Yul.Views.MemberComputedStorage
 
 namespace Solidity.Yul.Views
