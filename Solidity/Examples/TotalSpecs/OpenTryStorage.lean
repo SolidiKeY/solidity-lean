@@ -1,6 +1,7 @@
 import Solidity.Calculus.FunContract
 import Solidity.Examples.SolkeyOpen.SolcPayments
 import Solidity.Semantics.TryConditions
+import Solidity.Taclets.Loops.LoopRun
 
 /-!
 # Three open `try` calls that write storage
@@ -19,17 +20,20 @@ false, and here they are refuted (`…_refuted`), each at a state where the call
 
 The positive half is `…_self` and `…_foreign`, derived in the calculus, and the exact split is
 `…_iff`: in every state and for every `p`, when no assert fails.  `split_of_success` reads it on a
-successful call.
+successful call.  These are box statements, as the obligations are: a run that reverts fails no
+assert.  That the functions return is shown by example, at the two witness states only.
 
-**What this decides.**  The model without callbacks, not the EVM.  A `try` on the contract's own
+**What this decides.** The model without callbacks, not the EVM. A `try` on the contract's own
 address runs the callee; a `try` on another address takes the answer the state records for the
-call and keeps the caller's storage, whatever code is there.  So the verdicts say nothing of a
-callee that calls back into the contract, of an address without code, or of gas.
+call, reverts where it records none, and keeps the caller's storage, whatever code is there. So
+the verdicts say nothing of a callee that calls back into the contract, of an address without
+code, or of gas.
 -/
 
 namespace Solidity.Examples.TotalSpecs.OpenTryStorage
 
 open SolkeyOpen.SolcPayments Tools Semantics
+open Taclets.LoopRun (run_cons_error)
 
 local instance : InContract := ⟨SolcPayments⟩
 open scoped Scoped
@@ -65,20 +69,13 @@ theorem box_call_iff {ps rs Γf : Ctx} (σ : State C Γ) (f : Name) (args : Args
     exact ⟨fun h he => h.2 (by cases he; rfl), fun h => ⟨trivial, fun he => h (by cases he; rfl)⟩⟩
 
 /-- A statement that returns: the rest decides whether the program panics. -/
-theorem run_cons {σ : State C Γ} {s : Stmt C Γ Γ'} {P : Prog C Γ' Γ''} {o : Out C σ.H Γ'}
+theorem run_cons_ne_panic_iff {σ : State C Γ} {s : Stmt C Γ Γ'} {P : Prog C Γ' Γ''} {o : Out C σ.H Γ'}
     (h : Stmt.run σ s = .ok o) :
     Prog.run σ (.cons s P) ≠ .error .panic ↔ Prog.run o.st P ≠ .error .panic := by
   rw [Prog.run_cons_ok h]
   cases Prog.run o.st P with
   | ok _ => exact ⟨fun _ => nofun, fun _ => nofun⟩
   | error e => exact not_congr ⟨fun h => by cases h; rfl, fun h => by cases h; rfl⟩
-
-/-- A statement that halts: so does the program. -/
-theorem run_cons_error {σ : State C Γ} {s : Stmt C Γ Γ'} {P : Prog C Γ' Γ''} {e : THalt}
-    (h : Stmt.run σ s = .error e) : Prog.run σ (.cons s P) = .error e := by
-  show TRun.seq s.runR P.runR σ = _
-  unfold TRun.seq
-  rw [show s.runR σ = _ from h]
 
 /-- The clause `P` a `try` selects, its locals popped by `x`, then the rest: no panic. -/
 def ClauseSafe (σ : State C Γ) (P : Prog C Γ Γ') (x : Ext Γ Γ') (rest : Prog C Γ Γ'') : Prop :=
@@ -93,14 +90,14 @@ theorem clause_iff {σ : State C Γ} {s : Stmt C Γ Γ} (P : Prog C Γ Γ') (x :
     Prog.run σ (.cons s rest) ≠ .error .panic ↔ ClauseSafe σ P x rest := by
   unfold ClauseSafe
   cases hP : Prog.run σ P with
-  | ok o => exact run_cons (h.trans (by rw [hP]; rfl))
+  | ok o => exact run_cons_ne_panic_iff (h.trans (by rw [hP]; rfl))
   | error e =>
     rw [run_cons_error (h.trans (by rw [hP]; rfl))]
     exact not_congr ⟨fun h => by cases h; rfl, fun h => by cases h; rfl⟩
 
 /-- **Another address**: the answer recorded for the call (`TTx.ext`) selects the clause, which
-starts from the caller's own state; no answer reverts.  Where the success block panics and no
-`catch` does, the program panics exactly on a success. -/
+starts from the caller's own state; no answer reverts.  Where the success block and then the
+rest panic, and no `catch` and then the rest does, the program panics exactly on a success. -/
 theorem foreign_try_iff {Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} (call : ExtCall C Γ)
     (ok : Prog C Γ Γ₁) (err : Prog C Γ Γ₂) (pnc : Prog C Γ Γ₃) (other : Prog C Γ Γ₄)
     (sargs : Args C Γ ps) (sbody : Prog C ps Γf) (rest : Prog C Γ Γ'') (σ : State C Γ)
@@ -150,19 +147,15 @@ theorem self_try_iff {Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} (call : ExtCall C Γ
     rw [if_neg hz, if_pos (by rw [Bool.true_and]; exact decide_eq_true hs), hc]
   unfold ClauseSafe
   cases hP : Prog.run o.st ok with
-  | ok o' => exact run_cons (e.trans (by rw [hP]; rfl))
+  | ok o' => exact run_cons_ne_panic_iff (e.trans (by rw [hP]; rfl))
   | error x =>
     rw [run_cons_error (e.trans (by rw [hP]; rfl))]
     exact not_congr ⟨fun h => by cases h; rfl, fun h => by cases h; rfl⟩
 
 /-- What a modality says with a postcondition, it says with `true`. -/
 theorem holds_true {m : Modality} {Γ₀ : Ctx} {σ : State C Γ} {P : Prog C Γ Γ'} {κ : Frames C Γ' Γ₀}
-    {φ : Fml C Γ₀} (h : holds σ (.modal m P κ φ)) : holds σ (.modal m P κ .tt) := by
-  change Modality.afterRunTR _ _ _ at h
-  change Modality.afterRunTR _ _ _
-  cases hr : Prog.runFrames σ P κ with
-  | ok _ => exact ⟨trivial, nofun⟩
-  | error _ => rw [hr] at h; exact h
+    {φ : Fml C Γ₀} (h : holds σ (.modal m P κ φ)) : holds σ (.modal m P κ .tt) :=
+  Modality.afterRunTR_imp h fun _ _ => trivial
 
 end Run
 
@@ -298,8 +291,8 @@ private theorem runs_foreign {σ : State SolcPayments []} (hs : callee ≠ σ.tx
   obtain ⟨s₀, s₁, s₂, s₃, r, rfl⟩ := storage_eq st
   let W := withIx hp net sb tx s₀ s₁ s₂ r
   refine (box_call_iff _ _ _ _ _ rfl).trans ?_
-  refine (run_cons (σ := W s₃) (o := ⟨W s₃, List.prefix_refl _⟩) rfl).trans ?_
-  refine (run_cons (σ := W s₃) (o := ⟨W (ix 0), List.prefix_refl _⟩) rfl).trans ?_
+  refine (run_cons_ne_panic_iff (σ := W s₃) (o := ⟨W s₃, List.prefix_refl _⟩) rfl).trans ?_
+  refine (run_cons_ne_panic_iff (σ := W s₃) (o := ⟨W (ix 0), List.prefix_refl _⟩) rfl).trans ?_
   refine foreign_try_iff _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · exact callee_ne
   · exact hs
@@ -313,9 +306,9 @@ private theorem multiple_foreign {σ : State SolcPayments []} (hs : callee ≠ �
   obtain ⟨s₀, s₁, s₂, s₃, r, rfl⟩ := storage_eq st
   let W := withIx hp net sb tx s₀ s₁ s₂ r
   refine (box_call_iff _ _ _ _ _ rfl).trans ?_
-  refine (run_cons (σ := W s₃) (o := ⟨W s₃, List.prefix_refl _⟩) rfl).trans ?_
-  refine (run_cons (σ := W s₃) (o := ⟨W (ix 1), List.prefix_refl _⟩) rfl).trans ?_
-  refine (run_cons (σ := W (ix 1))
+  refine (run_cons_ne_panic_iff (σ := W s₃) (o := ⟨W s₃, List.prefix_refl _⟩) rfl).trans ?_
+  refine (run_cons_ne_panic_iff (σ := W s₃) (o := ⟨W (ix 1), List.prefix_refl _⟩) rfl).trans ?_
+  refine (run_cons_ne_panic_iff (σ := W (ix 1))
     (o := ⟨(W (ix 1)).push (t := .val .bool) false, List.prefix_refl _⟩) rfl).trans ?_
   refine foreign_try_iff _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · exact callee_ne
@@ -331,8 +324,8 @@ private theorem keeps_self {σ : State SolcPayments []} (hs : callee = σ.tx.sel
   let W := withIx hp net sb tx s₀ s₁ s₂ r
   intro h
   have h := (box_call_iff _ _ _ _ _ rfl).1 h
-  have h := (run_cons (σ := W s₃) (o := ⟨W s₃, List.prefix_refl _⟩) rfl).1 h
-  have h := (run_cons (σ := W s₃) (o := ⟨W (ix 0), List.prefix_refl _⟩) rfl).1 h
+  have h := (run_cons_ne_panic_iff (σ := W s₃) (o := ⟨W s₃, List.prefix_refl _⟩) rfl).1 h
+  have h := (run_cons_ne_panic_iff (σ := W s₃) (o := ⟨W (ix 0), List.prefix_refl _⟩) rfl).1 h
   refine absurd ((self_try_iff _ _ _ _ _ _ _ _ (W (ix 0))
     (o := ⟨W (ix 42), List.prefix_refl _⟩) ?_ ?_ rfl).1 h) ?_
   · exact callee_ne
@@ -386,7 +379,8 @@ theorem tryMultipleCatchClausesSuccess_iff (σ : State SolcPayments []) (p : Pri
     (fun h => holds_true (h₂ fun e => h (Option.some.inj e))) multiple_foreign
 
 /-- **On a successful call** (`setIx` run in the contract itself, or answered by another) the
-asserts of the three functions hold exactly where `p == this`, `p != this` and `p == this`. -/
+asserts of the three functions hold exactly where `p == this`, `p != this` and `p == this`: no
+assert fails there, and one does elsewhere. -/
 theorem split_of_success (σ : State SolcPayments [])
     (h : callee = σ.tx.selfAddress ∨ Answers σ) :
     (holds (atArg σ callee) runsBox ↔ callee = σ.tx.selfAddress) ∧
