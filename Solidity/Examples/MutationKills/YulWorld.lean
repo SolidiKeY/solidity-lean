@@ -8,10 +8,12 @@ import Solidity.Yul.World.TerminalBuiltin
 /-!
 # Mutation kills: Yul calls, creation and logs
 
-Each theorem is a law of a definition of `Yul/World/` that fails under a one-change mutant
-of that definition, although the modules using the definition still checked under it (for
+Each theorem is a law of a definition of `Yul/World/` that fails under a small mutant of
+that definition, although the modules using the definition still checked under it (for
 `port_acceptOutput_iff`, once one proof script was repaired).  The docstrings name the
-change.  Protocol: `docs/audits/direction-tools/mutation-run/`.
+change; only the one for `observeYul_exact` changes two definitions.  A leaf's `none` means
+that the leaf does not handle the builtin, not an EVM verdict.
+Protocol: `docs/audits/direction-tools/mutation-run/`.
 -/
 
 namespace Solidity.Examples.MutationKills.YulWorld
@@ -43,8 +45,8 @@ theorem returndataBuiltin_other {a r : Nat} (b : Yul.Builtin a r)
     returndataBuiltin b port before args = none := by
   cases b <;> first | rfl | exact absurd (by decide) h
 
-/-- Only `stop`, `return` and `revert` have a terminal outcome in this leaf; `invalid` in
-particular is no normal stop.  Mutants: `invalid`, or `selfdestruct`, succeeds with no data. -/
+/-- The terminal leaf handles `stop`, `return` and `revert` only.
+Mutant: `selfdestruct` succeeds with no data. -/
 theorem terminalBuiltin_other {a : Nat} (b : Yul.Builtin a 0)
     (h : b.name ∉ ["stop", "return", "revert"]) (port : BytePort Memory) (memory : Memory)
     (args : Fin a → Word) : terminalBuiltin b port memory args = none := by
@@ -62,11 +64,12 @@ theorem port_acceptOutput_iff (memory : Backend.Environment.Memory) (offset size
     TargetMemory.port.acceptOutput memory offset size = true ↔
       offset.val + size.val ≤ 2 ^ 256 := decide_eq_true_iff
 
-/-- `LOGn` is observed with its emitter, topics and data.
+/-- `observeYul` keeps the emitter, the topics and the data of a log.
 Mutant: `observeYul` and `observeEmit` both drop the data. -/
 theorem observeYul_exact (log : Log) : observeYul log = .log log := rfl
 
-/-- A log goes to the end of the trace outside a static frame.  Mutant: to its start. -/
+/-- Outside a static frame `appendLog` puts the log at the end of the trace.
+Mutant: at its start. -/
 theorem appendLog_exact (trace : List Observation) (log : Log) :
     appendLog false trace log = some (trace ++ [.log log]) := rfl
 
