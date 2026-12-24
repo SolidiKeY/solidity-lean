@@ -50,24 +50,17 @@ theorem elabCallRetCore_no_dispatch (rc rc' : ElabRec C) (sc : ElabScope) (f : S
   rw [h₁, h₂]
   rfl
 
-/-- `elabCallRetCore_agree` without its dispatch premises, for a call that does
-not dispatch. The two body premises are those of that theorem. -/
-theorem elabCallRetCore_agree_no_dispatch (rc rc' : ElabRec C) (sc : ElabScope) (f : String)
-    (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
-    (targets ctor resNew selfFrame : Bool) (hn : ¬ Dispatches sc f ctor)
-    (hin : ∀ sc' body, sc'.top = false → sc'.recs = sc.recs →
-      (ctor = true ∨ ∃ i, sc.funs.findIdx? (·.1 == f) = some i ∧ sc'.funs = sc.funs.take i) →
-      Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body))
-    (hfr : isRecursiveC C f = true → sc.recs.find? (·.name == f) = none →
-      ∀ (rf : RecFrame) (sc' : ElabScope) body, rf.name = f → sc'.top = false →
-        sc'.recs = rf :: sc.recs → Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body)) :
+/-- So an agreement outside `Dispatches` may assume equal dispatch callbacks. -/
+theorem agree_of_no_dispatch {rc rc' : ElabRec C} {sc : ElabScope} {f : String}
+    {args : List RawExpr} {res : Option (Var × PrimTy)} {w : Nat}
+    {targets ctor resNew selfFrame : Bool} (hn : ¬ Dispatches sc f ctor)
+    (h : Agree sc (elabCallRetCore C (withDispatches rc rc')
+        f args res w targets ctor resNew selfFrame)
+      (elabCallRetCore C rc' f args res w targets ctor resNew selfFrame)) :
     Agree sc (elabCallRetCore C rc f args res w targets ctor resNew selfFrame)
       (elabCallRetCore C rc' f args res w targets ctor resNew selfFrame) := fun st memo =>
   (elabCallRetCore_no_dispatch C rc rc' sc f args res w targets ctor resNew selfFrame hn
-    st memo).trans
-    (elabCallRetCore_agree C (withDispatches rc rc') rc' sc f args res w targets ctor resNew selfFrame
-      (fun _ _ _ _ => agree_refl _ _) (fun _ _ _ => agree_refl _ _) (fun _ => agree_refl _ _)
-      hin hfr st memo)
+    st memo).trans (h st memo)
 
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
@@ -101,7 +94,9 @@ theorem call_cut_agreeV2 (p : Call → ElabScope → α) (k : Knot Call (Call.Re
   by_cases hd : Dispatches sc f ctor
   · exact call_cut_agree C p k sc f args res w targets ctor resNew selfFrame (d hd)
   · apply elabCallRetWith_agree
-    apply elabCallRetCore_agree_no_dispatch C _ _ sc f args res w targets ctor resNew selfFrame hd
+    apply agree_of_no_dispatch C hd
+    apply elabCallRetCore_agree
+    iterate 3 (intros; dsimp only [withDispatches]; apply agree_refl)
     · intro sc' body ht hr hs
       exact callBody_cut_agree C p k sc sc' body f args res w targets ctor resNew selfFrame
         ht (.inl ⟨hr, hs⟩)

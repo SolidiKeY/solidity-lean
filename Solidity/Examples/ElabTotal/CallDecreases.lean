@@ -280,8 +280,8 @@ end Cycle
 With the reserve asked only of the parents that satisfy `Dispatches`, one
 potential has both that reserve and `CallEdge` at the functions in scope: `potV2`
 charges those parents as `pot` does, and every other call nothing, since entering
-a body lowers the scope component. `CallEdge` is about `g()` without arguments;
-`memory_conflict` has no counterpart here. `potV2` is a witness for the Call arm
+a body lowers the scope component. `CallEdge` is about `g()` without arguments,
+and the decreases of `memory_conflict` are not studied here. `potV2` is a witness for the Call arm
 only, not a candidate for the full rank. -/
 
 section Guarded
