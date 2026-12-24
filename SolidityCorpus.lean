@@ -3,6 +3,7 @@
 import Solidity.Corpus.Basic
 import Solidity.Corpus.Imported
 import Solidity.Corpus.TestSuite
+import Solidity.Corpus.Taclets
 import Solidity.Corpus.SolcExpressions
 import Solidity.Corpus.SolcStructs
 import Solidity.Corpus.SolcArrays

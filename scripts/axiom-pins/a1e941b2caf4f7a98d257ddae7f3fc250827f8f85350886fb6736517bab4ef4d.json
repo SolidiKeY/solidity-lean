@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/LifetimeMachine/Job.lean:Solidity.Examples.LifetimeMachine.Job.always": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LifetimeMachine/Job.lean:Solidity.Examples.LifetimeMachine.Job.done_final": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LifetimeMachine/Job.lean:Solidity.Examples.LifetimeMachine.Job.obligation_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

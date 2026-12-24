@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.Examples.SpecPredicates.afterWriteTotal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.Examples.SpecPredicates.boxOnly": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.Examples.SpecPredicates.keepsAnyTotal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.Examples.SpecPredicates.lemmaAfterWrite": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.Examples.SpecPredicates.returns_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.SpecPred.holds_diamond_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.SpecPred.useBox": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.SpecPred.usePred": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

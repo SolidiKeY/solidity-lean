@@ -31,7 +31,8 @@ Modifiers.Derived	104629	c06a57018b78f631
 Modifiers.Report	16804	c06a57018b78f631
 Modifiers.Settled	17253	c06a57018b78f631
 NestedArrays.Derived	351343	c06a57018b78f631
-NestedArrays.Report	16798	c06a57018b78f631
+NestedArrays.Report	20394	c06a57018b78f631
+NestedArrays.Settled	21331	c06a57018b78f631
 Payments.Derived	116843	c06a57018b78f631
 Payments.Report	16798	c06a57018b78f631
 Payments.Settled	17283	c06a57018b78f631
@@ -76,6 +77,13 @@ Remaining.LoopsModifiers	101061	c06a57018b78f631
 Remaining.LoopsModifiers.Unwound	3142	c06a57018b78f631
 Remaining.LoopsReturn	233770	c06a57018b78f631
 Remaining.LoopsReturn.Instance	7563	c06a57018b78f631
+Remaining.LoopsSpecPrefix	94620	c06a57018b78f631
+Remaining.LoopsSpecPrefix.Read	749	c06a57018b78f631
+Remaining.LoopsUnwound	21171	c06a57018b78f631
+Remaining.LoopsUnwound.Continue	328118	c06a57018b78f631
+Remaining.LoopsUnwound.Kept	19053	c06a57018b78f631
+Remaining.LoopsUnwound.Settled	93079	c06a57018b78f631
+Remaining.LoopsUnwound.Turns	2330	c06a57018b78f631
 Remaining.MemoryPending	247856	c06a57018b78f631
 Remaining.StorageArrayCopies	281621	c06a57018b78f631
 Remaining.StorageBitwise	40528	c06a57018b78f631
@@ -92,4 +100,5 @@ StorageArrays.Derived3	486448	c06a57018b78f631
 StorageArrays.Derived4	1140627	c06a57018b78f631
 StorageArrays.Derived5	126828	c06a57018b78f631
 StorageArrays.DerivedSlow	710480	c06a57018b78f631
-StorageArrays.Report	33797	c06a57018b78f631
+StorageArrays.Report	34201	c06a57018b78f631
+StorageArrays.Settled	63771	c06a57018b78f631
