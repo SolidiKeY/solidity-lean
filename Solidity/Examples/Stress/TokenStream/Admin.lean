@@ -26,8 +26,7 @@ every stream `j` is kept. -/
 theorem transferOwnership_effect :
     ⊢ dl!{ w == _streams[j].withdrawn ∧ d == _streams[j].deposit ∧ r == _streams[j].refunded →
       [ transferOwnership(n); ] (owner == n ∧ n != 0 ∧
-        _streams[j].withdrawn == w ∧ _streams[j].deposit == d ∧ _streams[j].refunded == r) } := by
-  sol_prove
+        _streams[j].withdrawn == w ∧ _streams[j].deposit == d ∧ _streams[j].refunded == r) } := by sol_prove
 
 /-- `transferOwnership(n)` by the owner, `n != 0`, returns. -/
 theorem transferOwnership_returns :
@@ -41,8 +40,7 @@ theorem setPaused_only_owner :
 theorem setPaused_effect :
     ⊢ dl!{ o == owner ∧ w == _streams[j].withdrawn ∧ d == _streams[j].deposit ∧
         r == _streams[j].refunded → [ setPaused(b == 1); ] ((paused == true ↔ b == 1) ∧ owner == o ∧
-        _streams[j].withdrawn == w ∧ _streams[j].deposit == d ∧ _streams[j].refunded == r) } := by
-  sol_prove
+        _streams[j].withdrawn == w ∧ _streams[j].deposit == d ∧ _streams[j].refunded == r) } := by sol_prove
 
 /-- `setPaused(true)` by the owner returns. -/
 theorem setPaused_returns :
@@ -64,8 +62,7 @@ stream_theorem setRecipient_effect :
 theorem setRecipient_keeps :
     ⊢ dl!{ w == _streams[j].withdrawn ∧ d == _streams[j].deposit ∧ r == _streams[j].refunded →
       [ setRecipient(id, n); ]
-      (_streams[j].withdrawn == w ∧ _streams[j].deposit == d ∧ _streams[j].refunded == r) } := by
-  sol_prove
+      (_streams[j].withdrawn == w ∧ _streams[j].deposit == d ∧ _streams[j].refunded == r) } := by sol_prove
 
 /-- `createStream(…)` while creation is paused reverts. -/
 theorem createStream_paused :
@@ -88,7 +85,6 @@ stream_theorem createStream_effect :
 theorem createStream_keeps :
     ⊢ dl!{ j != nextStreamId ∧ w == _streams[j].withdrawn ∧ dep == _streams[j].deposit ∧
         r == _streams[j].refunded → [ createStream(to_, d, start, stop); ]
-      (_streams[j].withdrawn == w ∧ _streams[j].deposit == dep ∧ _streams[j].refunded == r) } := by
-  sol_prove
+      (_streams[j].withdrawn == w ∧ _streams[j].deposit == dep ∧ _streams[j].refunded == r) } := by sol_prove
 
 end Solidity.Examples.Stress.TokenStream.Admin

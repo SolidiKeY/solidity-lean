@@ -1,0 +1,2 @@
+| `Examples/Stress/TokenStream.lean` | Stress test on a token-streaming contract: which specifications are proved, and the gaps met as checked facts. |
+| `Examples/Stress/TokenStream/{Contract,Leaf,Admin,Views,Withdraw}.lean` | The contract through `solc_import` with its refusals, an integer closer for its leaves, and the specifications: owner functions, `setRecipient`, `createStream`; the views and the shares of a stream; `withdraw` and when `cancel` reverts. |

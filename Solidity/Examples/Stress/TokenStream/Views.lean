@@ -8,22 +8,15 @@ local instance : InContract := ⟨Tried.TokenStream⟩
 open scoped Scoped
 set_option Elab.async false
 
-/-- `getStream(id)` of a stream that does not exist reverts. -/
-theorem getStream_unknown :
-    ⊢ dl!{ _streams[id].sender == 0 → [ Stream memory r = getStream(id); ] false } := by sol_prove
-
-/-- `getStream(id)` returns the stored amounts. -/
-theorem getStream_value :
-    ⊢ dl!{ [ Stream memory r = getStream(id); ] (r.deposit == _streams[id].deposit ∧
+/-- `getStream(id)` returns only for a stream that exists, with the stored amounts. -/
+theorem getStream_value : ⊢ dl!{ [ Stream memory r = getStream(id); ]
+    (_streams[id].sender != 0 ∧ r.deposit == _streams[id].deposit ∧
       r.withdrawn == _streams[id].withdrawn ∧ r.refunded == _streams[id].refunded) } := by sol_prove
 
-/-- `elapsed(id)` of a stream that does not exist reverts. -/
-theorem elapsed_unknown :
-    ⊢ dl!{ _streams[id].sender == 0 → [ uint r = elapsed(id); ] false } := by sol_prove
-
-/-- `elapsed(id)`: 0 up to the start, then the time since the start, from the stop on the duration. -/
+/-- `elapsed(id)` returns only for a stream that exists: 0 up to the start, then the time since the
+start, from the stop on the duration. -/
 stream_theorem elapsed_value :
-    ⊢ dl!{ [ uint r = elapsed(id); ] (
+    ⊢ dl!{ [ uint r = elapsed(id); ] (_streams[id].sender != 0 ∧
       (block.timestamp <= _streams[id].startTime → r == 0) ∧
       (¬ block.timestamp <= _streams[id].startTime ∧ ¬ block.timestamp >= _streams[id].stopTime →
         r == block.timestamp - _streams[id].startTime) ∧
