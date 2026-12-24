@@ -12,15 +12,15 @@ import Solidity.Theory.GovernanceLeaves.Snapshots
 argument decreases, `hi - lo` does.
 
 * **The measure** is a program expression, and `hi - lo` is checked: it has no
-  value where `lo > hi` (`gap_undefined`), so a group measured by it whose
-  `requires` allows such a call is refused (`gap_refused`).  `Climb` is measured
+  value where `lo > hi` (`gap_undefined`), so `climb` measured by it, under
+  a `requires` that allows such a call, is refused (`gap_refused`).  `Climb` is measured
   by `hi > lo ? hi - lo : 0`, which reads 0 there (`dist_eval`).  This is
   harmless: a frame entered at `lo >= hi` calls nothing (`climb_idle`), and a
   frame's own call has `lo <= hi` again (`next_fits`).
 * **The run**: the call returns and `steps` grows by `hi - lo` where `lo <= hi`,
-  by 0 otherwise (`climb_total` at the diamond, `climb_runs` over runs).  This
-  needs `steps + (hi - lo)` to fit in a `uint`, and more frames than the
-  distance (1024 in a source program).  Nothing else changes (`climb_keeps`).
+  by 0 otherwise (`climb_total` at the diamond, `climb_runs` over runs).  This is
+  proved where `steps + (hi - lo)` fits in a `uint` and the call has more frames
+  than the distance (1024 in a source program).  Nothing else changes (`climb_keeps`).
 * **Control**: `chase` raises `hi` too, and is refused (`chase_refused`).
 -/
 
@@ -351,7 +351,8 @@ theorem climb_runs {Γ : Ctx} (σ : State Climbing Γ) (args : Args Climbing Γ 
   -- the body leaves its parameters as the call set them
   have hq := (Prog.run_frame _ hc.2.1 0 hb).2
   have hw (i : Idx Ps (.val .uint)) :
-      TEnv.get i (State.drop (Climb.callBody D () ()).ext b.st).env = TEnv.get i a := eq_of_heq (hq _ i (Nat.zero_le _) fun hw =>
+      TEnv.get i (State.drop (Climb.callBody D () ()).ext b.st).env = TEnv.get i a :=
+        eq_of_heq (hq _ i (Nat.zero_le _) fun hw =>
         absurd (List.all_eq_true.1 hc.2.2 _ hw) (by simp [Climb, ClimbBy]))
   have := ensures_reads (State.drop (Climb.callBody D () ()).ext b.st) σ.net σ.storage
   rw [show (State.drop (Climb.callBody D () ()).ext b.st).env.1 = a.1 from hw .here,
