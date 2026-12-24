@@ -5,15 +5,16 @@ import Solidity.Keccak
 
 `Ref` transcribes FIPS 202 on bits, at rate 1088, capacity 512 and output 256, sharing nothing with
 `Solidity/Keccak.lean`.  Ethereum's hash is `KECCAK[512](M, 256)`: `M` itself is padded, without
-SHA-3's suffix `01`; in bytes the padding starts with `0x01` (`padBytes`, `pad_spec`).
+SHA-3's suffix `01`; `padBytes` is that padding in bytes (`pad_spec`).
 
 * `keccak256_spec`: `Keccak.keccak256` is `Ref.keccak256` on every byte string, of any length.  Its
   argument is a `List Nat`; lists with an entry of `256` or more are excluded.
-* `theta_spec`, `rho_spec`, `pi_spec`, `chi_spec`, `iota_spec`: the step mappings, of which
-  `Keccak.round` is the composition (`round_steps`, `round_spec`).
-* `absorb_block`, `padded_length`: the sponge absorbs whole blocks; `keccak256_length`: 32 bytes.
+* `theta_spec`, `rho_spec`, `pi_spec`, `chi_spec`, `iota_spec`: the step mappings, on 25 lanes below
+  `2^64` (`WF`) and the 24 round indices; `Keccak.round` is their composition (`round_steps`).
+* `absorb_block`, `padded_length`, `keccak256_blocks`: the sponge absorbs whole blocks only.
+* `keccak256_length`: the hash of a byte string has 32 bytes.
 
-Not here: the round function is a bijection, test vectors, and the gas of the `KECCAK256` opcode.
+Not here: the bijection of the round function, the boundary examples, the opcode's gas.
 -/
 
 namespace Solidity.KeccakSpec
@@ -294,7 +295,6 @@ theorem toString_getD (A : State) (x y : Fin 5) (z : Fin 64) :
 theorem toString_length (A : State) : (Ref.toString A).length = 1600 := by
   simp [Ref.toString]; rfl
 
-
 theorem bitsOf_getD (M : List UInt8) (k : Nat) :
     (bitsOf M).getD k false = (M.getD (k / 8) 0).toNat.testBit (k % 8) := by
   rw [bitsOf, getD_flatMap _ 8 _ (by decide) _ _ (by simp), List.getD_eq_getElem?_getD]
@@ -364,8 +364,8 @@ theorem xorBlock_spec {st : List Nat} (h : WF st) (B : List UInt8) (hB : B.lengt
   rw [e1, e2]
   simp [List.getD_eq_getElem?_getD, List.getElem?_drop, (by omega : z.val / 8 < 8)]
 
-/-- The implementation absorbs one whole block, then the rest. -/
-theorem absorb_block (n : Nat) (st : List Nat) (M : List UInt8) (h : 0 < M.length) :
+/-- On at least a block of input, the implementation absorbs the first block, then the rest. -/
+theorem absorb_block (n : Nat) (st : List Nat) (M : List UInt8) (h : 136 ≤ M.length) :
     Keccak.absorb (n + 1) st (M.map UInt8.toNat) = Keccak.absorb n
       (Keccak.permute (xorBlock st ((M.take 136).map UInt8.toNat))) ((M.drop 136).map UInt8.toNat) := by
   match M, h with
