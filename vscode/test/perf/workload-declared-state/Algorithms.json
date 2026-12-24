@@ -38,6 +38,365 @@
     "balance": "0",
     "ledger": []
    }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/BinarySearch.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "27960b0a507c79caf3289d474f85a0d20ff1bda959877b7e1b7bc3eba26b09d7",
+    "fixture": "fixtures/Algorithms/BinarySearch.sol",
+    "fixtureSha256": "9cf1b761a155b01498a85cb9192ba55164aed68c68438d9c30c1324593bde743"
+   },
+   "workload": {
+    "path": "Algorithms/BinarySearchState.sol",
+    "sha256": "a0b5af404f9e3f4e40121fdcff78cd73ab66420dbd94fbb2af50e7b0e9925ce2"
+   },
+   "contract": "BinarySearchState",
+   "operations": [
+    {
+     "contract": "BinarySearch",
+     "signature": "search(uint256[],uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "values": [
+      "1",
+      "3",
+      "5"
+     ],
+     "wanted": "3"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/Division.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "ad464716e44d1ed8db05330a993cb018f25f57ec5c3e4291047d0005ecbce561",
+    "fixture": "fixtures/Algorithms/Division.sol",
+    "fixtureSha256": "69ba0d68a40026f37e038596cd33f5a3360215363bbf0e62e83690a244db00a2"
+   },
+   "workload": {
+    "path": "Algorithms/DivisionState.sol",
+    "sha256": "720e58610a909650a088381e77f8018a02453c9d93c347a916c27ad7525bb297"
+   },
+   "contract": "DivisionState",
+   "operations": [
+    {
+     "contract": "Division",
+     "signature": "divide(uint256,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "dividend": "17",
+     "divisor": "5"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/FastExponentiation.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "e3275b85c9f8f11d516bc3c901f00c47bc668bf001f6f87573019172ea518a62",
+    "fixture": "fixtures/Algorithms/FastExponentiation.sol",
+    "fixtureSha256": "cf874197b74583649a76dbc27ad5d16f2a4ef866e072499da898c652d29f986f"
+   },
+   "workload": {
+    "path": "Algorithms/FastExponentiationState.sol",
+    "sha256": "1e09632cc0395fcad95272038e7173cc9176ef9760fc4c48e82b8fc088250548"
+   },
+   "contract": "FastExponentiationState",
+   "operations": [
+    {
+     "contract": "FastExponentiation",
+     "signature": "power(uint256,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "factor": "3",
+     "times": "5"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/Fibonacci.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "4a2b4608e057ebb37e1e9d3d16f16718a84dfd99499202bafc57a31b43f88024",
+    "fixture": "fixtures/Algorithms/Fibonacci.sol",
+    "fixtureSha256": "83851fa0f614ca320b7b1587c1eaafed44fd5448b4bddd08883b8cae3ed6c54a"
+   },
+   "workload": {
+    "path": "Algorithms/FibonacciState.sol",
+    "sha256": "48399f75aa8236633d3481754de46af8369bd13a3470bc1d4b87489e10689312"
+   },
+   "contract": "FibonacciState",
+   "operations": [
+    {
+     "contract": "Fibonacci",
+     "signature": "fibonacci(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "position": "7"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/FindIndex.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "4446ffc9356bc839976c75409a7325ea9e4e852f115487e416a20235a265a2d5",
+    "fixture": "fixtures/Algorithms/FindIndex.sol",
+    "fixtureSha256": "4ebc9f94d995247f8673aace0fd21b9ee3dd3cd481aca7c7860eb10c9605b3a4"
+   },
+   "workload": {
+    "path": "Algorithms/FindIndexState.sol",
+    "sha256": "57c9ffefc4fb95f5a00a5bd44fb20caa7425b3b45e2c4c84bad87422e1d37b87"
+   },
+   "contract": "FindIndexState",
+   "operations": [
+    {
+     "contract": "FindIndex",
+     "signature": "firstNegative(int256[])"
+    }
+   ],
+   "state": {
+    "storage": {
+     "values": [
+      "4",
+      "-2",
+      "6"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/Gcd.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "395e7a6189bdce0038b3420eaa328a1d6312d6526f13ed93e7d7e0876e0b782b",
+    "fixture": "fixtures/Algorithms/Gcd.sol",
+    "fixtureSha256": "24d3209597526a9ffa07ff47ae25aea265568de5b9c44926c17a0a46479628cb"
+   },
+   "workload": {
+    "path": "Algorithms/GcdState.sol",
+    "sha256": "4377f7a425eaea00b6f3929aaaed7606f40c830e9eb4d0ca5d97cef8e42aaf20"
+   },
+   "contract": "GcdState",
+   "operations": [
+    {
+     "contract": "Gcd",
+     "signature": "gcd(uint256,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "left": "12",
+     "right": "18"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/InsertionSort.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "034aec928f919e450c8f3b011dbd823f39704496da395ce1e3894c56fad6a512",
+    "fixture": "fixtures/Algorithms/InsertionSort.sol",
+    "fixtureSha256": "dc79224ee4acab6ab2804204d11f3e3ee80d4559cc87f0ca6270b6424a6d802f"
+   },
+   "workload": {
+    "path": "Algorithms/InsertionSortState.sol",
+    "sha256": "b771d1854b478da2c7032c44c3dbf8242b5ffc2c0254470487ef22743493876b"
+   },
+   "contract": "InsertionSortState",
+   "operations": [
+    {
+     "contract": "InsertionSort",
+     "signature": "sort(uint256[])"
+    }
+   ],
+   "state": {
+    "storage": {
+     "values": [
+      "3",
+      "1",
+      "2"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/LinearSearch.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "d1e4a46ae40e21675dbeeffca4092713fdb8f73bf147eaad60dd7b3b755b3845",
+    "fixture": "fixtures/Algorithms/LinearSearch.sol",
+    "fixtureSha256": "1c41b15c993361ea4ed2e5ca3709efa094bde4cd9a9697386d3f0f521c208df4"
+   },
+   "workload": {
+    "path": "Algorithms/LinearSearchState.sol",
+    "sha256": "a0b9e30430e09a9dbe5cd6df7ee6d89610bd9e2be9691594fed315f85b1d53e4"
+   },
+   "contract": "LinearSearchState",
+   "operations": [
+    {
+     "contract": "LinearSearch",
+     "signature": "find(uint256[],uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "values": [
+      "4",
+      "2",
+      "9"
+     ],
+     "wanted": "2"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/Maximum.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "26e47a80d8c68fbb4ba2ded084d05b02db35c3ef31e3a8d33373f280f1054404",
+    "fixture": "fixtures/Algorithms/Maximum.sol",
+    "fixtureSha256": "a2705505df9ba84ec459b01796ff5ace7eb058322a9dd2acd072ddc02273e54d"
+   },
+   "workload": {
+    "path": "Algorithms/MaximumState.sol",
+    "sha256": "033ec8dc6c20ce5fa65774db9d392070742940fac04cd024393033456e8944eb"
+   },
+   "contract": "MaximumState",
+   "operations": [
+    {
+     "contract": "Maximum",
+     "signature": "maximum(uint256[])"
+    }
+   ],
+   "state": {
+    "storage": {
+     "values": [
+      "4",
+      "9",
+      "2"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/Sum.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "fd68f23f00d9b86a18d8436742c82ccb53630eac3986cb90768b7b9b0cc7a1f6",
+    "fixture": "fixtures/Algorithms/Sum.sol",
+    "fixtureSha256": "73cb7c58e169cdb85dbb5977ac940517d4696c0df8875135c8a059192e46ffd9"
+   },
+   "workload": {
+    "path": "Algorithms/SumState.sol",
+    "sha256": "406227b5a148fe53f0d95e8a76814e036a4c1aa9427d5bfbc5cbff72d884eef8"
+   },
+   "contract": "SumState",
+   "operations": [
+    {
+     "contract": "Sum",
+     "signature": "sum(uint256[])"
+    }
+   ],
+   "state": {
+    "storage": {
+     "values": [
+      "4",
+      "9",
+      "2"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
   }
  ]
 }

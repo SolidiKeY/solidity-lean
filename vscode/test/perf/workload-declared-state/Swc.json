@@ -85,6 +85,78 @@
     "balance": "0",
     "ledger": []
    }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Swc/HashForEther.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "54fc09be5457d9ac3176ded628bf01656e11b084948784aa9a758c7101884543",
+    "fixture": "fixtures/Swc/HashForEther.sol",
+    "fixtureSha256": "d3f3629308cda888f04294868ee09b6a30e8be4d23f96a807336b66a99bad081"
+   },
+   "workload": {
+    "path": "Swc/HashForEtherState.sol",
+    "sha256": "f4cfffb78b7ea71a4e62e4b461378b1b01c015e52d13d5c5ff966caaf55a2d1a"
+   },
+   "contract": "HashForEtherState",
+   "operations": [
+    {
+     "contract": "HashForEther",
+     "signature": "withdrawWinnings()"
+    }
+   ],
+   "state": {
+    "storage": {},
+    "transaction": {
+     "msgSender": "4294967296",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "5",
+    "ledger": [
+     {
+      "address": "4294967296",
+      "amount": "0"
+     }
+    ]
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Swc/HashForEtherFixed.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "ebb4a8225280a5eade06dd80c772dc5af446a2c4ef81f763ec9fdf3090e57117",
+    "fixture": "fixtures/Swc/HashForEtherFixed.sol",
+    "fixtureSha256": "b5c330e2ce8cd1220a97ab06a72071d6d3fe5ee4f411c9643c96b1823949a1a5"
+   },
+   "workload": {
+    "path": "Swc/HashForEtherFixedState.sol",
+    "sha256": "dbd6d56fee59c3ba2ea26c44c2d08fad492cc0147366e978337f0b7c2fe1a543"
+   },
+   "contract": "HashForEtherFixedState",
+   "operations": [
+    {
+     "contract": "HashForEther",
+     "signature": "withdrawWinnings()"
+    }
+   ],
+   "state": {
+    "storage": {},
+    "transaction": {
+     "msgSender": "4294967296",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "5",
+    "ledger": [
+     {
+      "address": "4294967296",
+      "amount": "0"
+     }
+    ]
+   }
   }
  ]
 }

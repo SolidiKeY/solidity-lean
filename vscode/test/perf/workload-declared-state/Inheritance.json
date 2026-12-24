@@ -67,6 +67,68 @@
     "balance": "0",
     "ledger": []
    }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Inheritance/AbstractHook.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "49585e31db7b9f8bc22830bfb9999e5cb111af388d4ae1751ed0433e7354d10d",
+    "fixture": "fixtures/Inheritance/AbstractHook.sol",
+    "fixtureSha256": "5c10aecd0e8341163a33d6cd07f8f3b13a3127b6891807fff11223aee056ab21"
+   },
+   "workload": {
+    "path": "Inheritance/AbstractHookState.sol",
+    "sha256": "472bc03e52727c968da83b0f7e858859af300d131765fb83fae08106839c6934"
+   },
+   "contract": "AbstractHookState",
+   "operations": [
+    {
+     "contract": "C",
+     "signature": "b()"
+    }
+   ],
+   "state": {
+    "storage": {},
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Inheritance/ExplicitBase.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "b861d6bf31deaa3a99929cc8249f451a04ad053d74f07363514e4b00ba9a1b79",
+    "fixture": "fixtures/Inheritance/ExplicitBase.sol",
+    "fixtureSha256": "ec036712b7389bd5a49ff53a72ca6d6ed4a663449d442d40e22e3da23b6b124f"
+   },
+   "workload": {
+    "path": "Inheritance/ExplicitBaseState.sol",
+    "sha256": "dc0aff64b79013acc9093e02b7e3155405c7891315adcee2647646a86be921e9"
+   },
+   "contract": "ExplicitBaseState",
+   "operations": [
+    {
+     "contract": "Derived",
+     "signature": "f()"
+    }
+   ],
+   "state": {
+    "storage": {},
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
   }
  ]
 }

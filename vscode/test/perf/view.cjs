@@ -8,7 +8,9 @@ const language=require('../../src/language-services.cjs');
 // Same minimal VS Code surface as counterexample-view.test.cjs.
 // With `beside`, a document that the view opens for an imported declaration is
 // also visible, as in a split editor, so its decorations are rendered too.
-function view(rpc,uri,text,point,{beside=false}={}){
+// With `treeOnly` nothing can be shown at a source line, so the tree must be
+// populated and every decoration must stay absent.
+function view(rpc,uri,text,point,{beside=false,treeOnly=false}={}){
   const service=new EventEmitter(),subscriptions=[],handlers={};let provider,decorations=[],errors=[];
   const records=new Map(),documents=[],listeners={};
   function document(key,value,owned=false){
@@ -54,7 +56,7 @@ function view(rpc,uri,text,point,{beside=false}={}){
     snapshot:()=>({decorations,errors}),
     async show({populated=true}={}){decorations=[];besideDecorations.clear();errors=[];await handlers['solidityLean.showCounterexample']();
       if(errors.length)throw new Error(errors.join('\n'));
-      const tree=await provider.getChildren(),decorated=()=>decorations.length>0||[...besideDecorations.values()].some(d=>d.length);if(populated&&(!tree.length||!decorated()))throw new Error('Counterexample view did not populate tree and decorations');
+      const tree=await provider.getChildren(),decorated=()=>decorations.length>0||[...besideDecorations.values()].some(d=>d.length);if(populated&&(!tree.length||decorated()===treeOnly))throw new Error('Counterexample view did not populate tree and '+(treeOnly?'nothing else':'decorations'));
       const visit=async rows=>{for(const row of rows){provider.getTreeItem(row);await visit(await provider.getChildren(row));}};await visit(tree);
       if(!populated&&(tree.length||decorated()))throw new Error('Stale or invalid counterexample populated the view');
       return {tree,decorations,...(beside?{beside:Object.fromEntries(besideDecorations)}:{})};
@@ -91,7 +93,8 @@ function assertDeclaredStateViewEvidence(shown,binding,index){
     {label:'Transaction',value:undefined,children:[...['msgSender','selfAddress','msgValue','timestamp'].map(k=>leaf(k,transaction[k])),leaf('ext','[]')]},
     leaf('Initial balance',initialBalance),
     {label:'Initial ledger',value:undefined,children:initialLedger.map(e=>leaf(e.address,e.amount))},
-    {label:'Initial storage',value:undefined,children:binding.storage.map(node)}],'Tree matches the declared starting state');
+    // Without storage the backend prints an empty line.
+    {label:'Initial storage',value:binding.storage.length?undefined:'',children:binding.storage.map(node)}],'Tree matches the declared starting state');
   const main=index.origins.get(binding.fn),lines=new Map();
   for(const s of binding.storage){
     const origin=index.origins.get(s.declaration),range=index.nameRange(s.declaration);assert.ok(origin?.uri&&range,'declared storage needs a source declaration');
@@ -100,7 +103,7 @@ function assertDeclaredStateViewEvidence(shown,binding,index){
   }
   const expected=origin=>[...(lines.get(origin)??[])].map(([line,values])=>({
     range:{start:{line,character:0},end:{line,character:origin.text.split(/\r\n|\r|\n/)[line].length}},renderOptions:{after:{contentText:values.join('; ')}}}));
-  assert.ok(lines.size,'Declared state must decorate a source declaration');
+  assert.ok(binding.treeOnly===true?!lines.size:lines.size,'Declared state must decorate a source declaration, or the original has none');
   assert.deepEqual(shown.decorations,expected(main),'Decorations match the declarations of the caller');
   const others=[...lines.keys()].filter(o=>o!==main);
   assert.deepEqual(Object.fromEntries(Object.entries(shown.beside).filter(([,d])=>d.length)),Object.fromEntries(others.map(o=>[o.uri,expected(o)])),'Decorations match the declarations of the original');

@@ -113,6 +113,147 @@
     "balance": "0",
     "ledger": []
    }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Bytes/Bytes32Cast.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "6c2082e13fd7863832a9441b3a29ff907d1f793db369d9311ce56d8b29db0c9b",
+    "fixture": "fixtures/Bytes/Bytes32Cast.sol",
+    "fixtureSha256": "06847dedae30c10e69eacaa21a85a948225216fac7e25c55ca6a9298698e0559"
+   },
+   "workload": {
+    "path": "Bytes/Bytes32CastState.sol",
+    "sha256": "d8fdadb8307f3238e5d44ecae7949a7190d88acee35101a6b83aa8b7b5db562a"
+   },
+   "contract": "Bytes32CastState",
+   "operations": [
+    {
+     "contract": "Bytes32Cast",
+     "signature": "toBytes32(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "number": "258"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Bytes/EncodePackedLength.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "7d40522525b0f6e5c5d2499e84e95a002c59c175a0c037f093a1abe5225169bd",
+    "fixture": "fixtures/Bytes/EncodePackedLength.sol",
+    "fixtureSha256": "f2a882293dec269c8f01bc14e53172685971780c8f4c0b275e137422bdc77bba"
+   },
+   "workload": {
+    "path": "Bytes/EncodePackedLengthState.sol",
+    "sha256": "6939713427b3b3c473c0076d5ed6dd059235b29a0dca7711d9581d29d47d5701"
+   },
+   "contract": "EncodePackedLengthState",
+   "operations": [
+    {
+     "contract": "EncodePackedLength",
+     "signature": "packedValues(int16,bytes1,uint16)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "first": "-1",
+     "second": "66",
+     "third": "3"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Bytes/HexDigit.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "b1936d43386e5b3756ddbb2bab75a5c7cf3ab42cb1dfcaa8ccd7d764aaeb6c66",
+    "fixture": "fixtures/Bytes/HexDigit.sol",
+    "fixtureSha256": "c8b385d4cb49a39c76ff1500511327995247755adcdb8fcfe5f4b70294b7df94"
+   },
+   "workload": {
+    "path": "Bytes/HexDigitState.sol",
+    "sha256": "39b3b3316e15e803cc68db611dae8cbbc20afa5e2fe0ea4723bd279a3177b398"
+   },
+   "contract": "HexDigitState",
+   "operations": [
+    {
+     "contract": "HexDigit",
+     "signature": "hexDigit(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "number": "171"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Bytes/StringEquality.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "32adf271284872455b0d62a3b2f6957b0bfd2aba4514bfde679cca9378cb55d4",
+    "fixture": "fixtures/Bytes/StringEquality.sol",
+    "fixtureSha256": "fb6cddb75e96d02f69475433ec9a3d5ef5f00e29cbf658bf52f6639726e1f254"
+   },
+   "workload": {
+    "path": "Bytes/StringEqualityState.sol",
+    "sha256": "d9fc855de327f3aae38a248b5f28d1ade30a303ff88af50d9e96499416a7db26"
+   },
+   "contract": "StringEqualityState",
+   "operations": [
+    {
+     "contract": "StringEquality",
+     "signature": "equal(string,string)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "left": [
+      "104",
+      "105"
+     ],
+     "right": [
+      "104",
+      "111"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
   }
  ]
 }
