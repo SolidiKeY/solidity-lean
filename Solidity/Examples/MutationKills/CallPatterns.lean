@@ -31,7 +31,7 @@ theorem no_code_reverts (c : SafeCall C Γ) (σ : State C Γ) (h : (c.token.eval
   simp [SafeCall.resultBy, SafeCall.outcome, h, safeAccepts]
 
 /-- A token that answers with a word meets `standardERC20`, whatever the word: the premise
-does not assume that the transfer succeeded. -/
+does not assume that the answer is `true`. -/
 theorem answer_is_standard (c : SafeCall C Γ) (σ : State C Γ) {w : Word} {ws : List Word}
     (h : c.outcome σ = some (.ok (w :: ws))) : c.StandardReturn σ := by
   simp [SafeCall.StandardReturn, h]
@@ -74,7 +74,7 @@ theorem self_transfer_not_accounted (m : TokenMove) (h : m.src = m.dst) : ¬ m.A
 theorem bystander_unchanged (m : TokenMove) (h : m.Accounting) {a : Nat} (hs : a ≠ m.src)
     (hd : a ≠ m.dst) : m.post a = m.pre a := h.2.2.2 a hs hd
 
-/-- `transferFrom(src, to, amount)` debits `src`, not this contract. -/
+/-- `transferFrom(src, to, amount)` debits its `src` argument by the amount. -/
 theorem transferFrom_debits_src (token src to amount : Simple C Γ .uint) (σ : State C Γ)
     {pre post : TokenLedger} {credit : Nat} {m : TokenMove}
     (h : SafeCall.move ⟨token, .transferFrom src to amount⟩ σ pre post credit = some m) :
@@ -83,8 +83,9 @@ theorem transferFrom_debits_src (token src to amount : Simple C Γ .uint) (σ : 
   cases h
   exact TokenMove.mirror_out _ _ rfl
 
-/-- A token that takes a fee credits the receiver of a `transfer` what is left of it. -/
-theorem transfer_credits_after_fee (token to amount : Simple C Γ .uint) (σ : State C Γ)
+/-- An accounted `transfer` credits its receiver `credit`, which need not be the amount sent:
+a token may take a fee. -/
+theorem transfer_credits_credit (token to amount : Simple C Γ .uint) (σ : State C Γ)
     {pre post : TokenLedger} {credit : Nat} {m : TokenMove}
     (h : SafeCall.move ⟨token, .transfer to amount⟩ σ pre post credit = some m)
     (books : m.Accounting) :
@@ -92,8 +93,9 @@ theorem transfer_credits_after_fee (token to amount : Simple C Γ .uint) (σ : S
   cases h
   exact books.2.2.1
 
-/-- A token that takes a fee credits the receiver of a `transferFrom` what is left of it. -/
-theorem transferFrom_credits_after_fee (token src to amount : Simple C Γ .uint) (σ : State C Γ)
+/-- An accounted `transferFrom` credits its receiver `credit`, which need not be the amount
+sent: a token may take a fee. -/
+theorem transferFrom_credits_credit (token src to amount : Simple C Γ .uint) (σ : State C Γ)
     {pre post : TokenLedger} {credit : Nat} {m : TokenMove}
     (h : SafeCall.move ⟨token, .transferFrom src to amount⟩ σ pre post credit = some m)
     (books : m.Accounting) :
@@ -129,10 +131,10 @@ theorem valueCall_may_call_back (call : ValueCall C Γ) (pay : Bool) :
 #guard_msgs in #print axioms bystander_unchanged
 /-- info: 'Solidity.Examples.MutationKills.CallPatterns.transferFrom_debits_src' depends on axioms: [propext] -/
 #guard_msgs in #print axioms transferFrom_debits_src
-/-- info: 'Solidity.Examples.MutationKills.CallPatterns.transfer_credits_after_fee' depends on axioms: [propext] -/
-#guard_msgs in #print axioms transfer_credits_after_fee
-/-- info: 'Solidity.Examples.MutationKills.CallPatterns.transferFrom_credits_after_fee' depends on axioms: [propext] -/
-#guard_msgs in #print axioms transferFrom_credits_after_fee
+/-- info: 'Solidity.Examples.MutationKills.CallPatterns.transfer_credits_credit' depends on axioms: [propext] -/
+#guard_msgs in #print axioms transfer_credits_credit
+/-- info: 'Solidity.Examples.MutationKills.CallPatterns.transferFrom_credits_credit' depends on axioms: [propext] -/
+#guard_msgs in #print axioms transferFrom_credits_credit
 /-- info: 'Solidity.Examples.MutationKills.CallPatterns.valueCall_may_call_back' depends on axioms: [propext] -/
 #guard_msgs in #print axioms valueCall_may_call_back
 

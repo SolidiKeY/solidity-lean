@@ -22,10 +22,10 @@
   "propext"
  ],
  "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.self_transfer_not_accounted": [],
- "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.transfer_credits_after_fee": [
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.transfer_credits_credit": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.transferFrom_credits_after_fee": [
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.transferFrom_credits_credit": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.transferFrom_debits_src": [
