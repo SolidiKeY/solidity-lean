@@ -23,7 +23,9 @@ array, so `total` is defined here: `bsum` of the counts up to `proposals.length`
 * Control: `unmarked`, `vote` without `sender.voted = true`; two calls break both statements (`unmarked_breaks`).
 The clauses `delegate_obligation`, `winningProposal_obligation` and `winnerName_obligation` stay unknown. -/
 namespace Solidity.Examples.SumInvariants.DocsBallot
-open MappingSum Operations
+open Operations
+open MappingSum hiding done
+open MappingSum renaming done → fin
 open Voting (readFlag bsum_word_replace bsum_word_zero bsum_word_le flag_save flag_frame find_word wordAt read_ok cmp_ok
   not_ok one)
 open PaymentSplitter (guarded assignValue assignLocal called counted looped weaken)
@@ -32,11 +34,16 @@ attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
 
 /-! ## The cells and the view of a store -/
-abbrev VoterTy : RefTy := .struct "Voter{weight:uint;voted:bool;delegate:address;vote:uint}"
+abbrev Store := Storage DocsBallot
+/-- States that call `giveRightToVote`, `vote` or `delegate`; the argument is `σ.env.2.1`. -/
+abbrev At := State DocsBallot [.old, .val .uint]
+/-- A call of a function of the port on the values that its parameters hold. -/
+local macro "call[" f:ident "]" : term => `(sumCall[DocsBallot]{ $f })
+local notation "voterS" => "Voter{weight:uint;voted:bool;delegate:address;vote:uint}"
+abbrev VoterTy : RefTy := .struct voterS
 abbrev ProposalTy : RefTy := .struct "Proposal{name:uint;voteCount:uint}"
 /-- `voters[a]`. -/ abbrev voter (a : Word) : SRef DocsBallot (.ref VoterTy) := ⟨"voters", rfl, .key a .nil⟩
-abbrev member (a : Word) (f : Name) {q : PrimTy} (h : DocsBallot.fieldType "Voter{weight:uint;voted:bool;delegate:address;vote:uint}" f = some (.prim q)) :
-    SRef DocsBallot (.prim q) := ⟨"voters", rfl, .key a (.field h .nil)⟩
+abbrev member (a : Word) (f : Name) {q : PrimTy} (h : DocsBallot.fieldType voterS f = some (.prim q)) : SRef DocsBallot (.prim q) := ⟨"voters", rfl, .key a (.field h .nil)⟩
 /-- `voters[a].weight`. -/ abbrev weight (a : Word) := member (q := .uint) a "weight" rfl
 /-- `voters[a].voted`. -/ abbrev voted (a : Word) := member (q := .bool) a "voted" rfl
 /-- `voters[a].delegate`. -/ abbrev proxy (a : Word) := member (q := .uint) a "delegate" rfl
@@ -47,15 +54,21 @@ abbrev member (a : Word) (f : Name) {q : PrimTy} (h : DocsBallot.fieldType "Vote
 /-- `chairperson`. -/ abbrev chair : SRef DocsBallot (.prim .uint) := .ofRoot "chairperson" rfl
 /-- What the invariants read of a store: the weights, the flags, the counts and `proposals.length`. -/
 structure View where (W : Word → Int) (V : Word → Bool) (K : Word → Int) (n : Nat)
-def view (s : Storage DocsBallot) : View := ⟨fun a => readWord s (weight a), fun a => readFlag s (voted a),
+def view (s : Store) : View := ⟨fun a => readWord s (weight a), fun a => readFlag s (voted a),
   fun i => readWord s (count i), match s.len polls with | some n => n.val.toNat | none => 0⟩
+/-- The view of the store of a state. -/
+local macro "now " t:term:max : term => `(view (State.storage $t))
 /-- `f` with the value `v` at `k`. -/
 def upd {α : Type} (f : Word → α) (k : Word) (v : α) : Word → α := fun a => if a = k then v else f a
+/-- The compiled body of a call. -/
+local macro "enter" : tactic => `(tactic| simp only [Prog.runC, Stmt.runC])
+/-- The next statement, by a rule for it. -/
+local macro "step " t:term : tactic => `(tactic| (apply MappingSum.seq; refine $t))
 /-- The labels of two cells diverge. -/
 local macro "apart" : tactic => `(tactic| (unfold SRef.labels; simp [SRef.segments, SRef.ofRoot, Path.segments,
   RefSegments.labels, Semantics.Segs.labels, Semantics.Segs.labelsM, Semantics.Seg.label, Theory.diverges, Theory.lengthSeg, *]))
 section Views
-variable {α : Type} {f g : Word → α} {v : α} {s t : Storage DocsBallot} {a k p : Word}
+variable {α : Type} {f g : Word → α} {v : α} {s t : Store} {a k p : Word}
 theorem upd_same : upd f k v k = v := if_pos rfl
 theorem upd_ne (h : a ≠ k) : upd f k v a = f a := if_neg h
 theorem upd_eq (h : g k = v) (h' : ∀ a, a ≠ k → g a = f a) : g = upd f k v := by
@@ -89,7 +102,7 @@ theorem view_name {x : SVal (.prim .uint)}
   unfold view; congr 1 <;> same h
 theorem view_chair {x : SVal (.prim .uint)} (h : s.save chair x = some t) : view t = view s := by
   unfold view; congr 1 <;> same h
-theorem polls_found (s : Storage DocsBallot) : ∃ (n : Nat) (e : SVec _ n) (sh : _) (hn : _),
+theorem polls_found (s : Store) : ∃ (n : Nat) (e : SVec _ n) (sh : _) (hn : _),
     s.find polls = some (.array e sh hn) := by
   obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.1 (s.find_ne_none_total polls rfl)
   cases x with | array e sh hn => exact ⟨_, e, sh, hn, hx⟩
@@ -191,22 +204,8 @@ theorem zero_sums (n : Nat) : total (.zero n) = 0 ∧ Tally (.zero n) ∧ Inv (.
   have h : total (.zero n) = 0 := by
     unfold total; rw [show extend (View.zero n).K = fun _ => 0 by funext i; unfold extend View.zero; simp]; exact bsum_zero _
   unfold Tally Inv cast pending holders; rw [h, z rfl, z rfl, z rfl]; decide
-theorem le_bsum {f : Word → Int} (h : ∀ a, 0 ≤ f a) (n : Nat) :
-    0 ≤ bsum (extend f) n ∧ ∀ a : Word, a.val.toNat < n → f a ≤ bsum (extend f) n := by
-  have h (i : Nat) : 0 ≤ extend f i := by unfold extend; split; exact h _; omega
-  suffices k : 0 ≤ bsum (extend f) n ∧ ∀ i, i < n → extend f i ≤ bsum (extend f) n from
-    ⟨k.1, fun a ha => extend_word f a ▸ k.2 _ ha⟩
-  induction n with
-  | zero => exact ⟨by rw [bsum_empty]; decide, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-  | succ n ih => rw [bsum_step]; have := h n; grind
-/-- With the invariant and one word key without a weight, every live count stays below the word bound. -/
-theorem Inv.small (hi : Inv x) (hW : ∀ a, 0 ≤ x.W a) (hK : ∀ i, 0 ≤ x.K i) (h0 : x.W a = 0)
-    (hp : p.val.toNat < x.n) : x.K p < Semantics.uintBound := by
-  have h1 := (le_bsum hK x.n).2 p hp
-  have h2 : 0 ≤ pending x := (le_bsum (fun a => by dsimp only; split; omega; exact hW a) _).1
-  have b := bsum_word_le (f := fun a => if x.W a = 0 then 0 else 1) fun a => by dsimp only; split <;> omega
-  have hh : holders x < Semantics.uintBound := Int.lt_iff_le_and_ne.2 ⟨b.1, fun e => by simpa [h0] using b.2.1 e a⟩
-  have h3 := hi.1; unfold total at h3; omega
+theorem nonneg {f : Word → Int} (h : ∀ a, 0 ≤ f a) (n : Nat) : 0 ≤ bsum (extend f) n :=
+  bsum_zero n ▸ ERC721Ownership.bsum_mono n fun i _ => by unfold extend; split; exact h _; omega
 end Sums
 
 /-! ## Rules -/
@@ -249,15 +248,15 @@ theorem memory {C : Contract} {Γ : Ctx} {σ : State C Γ} {R : RefTy} {q : MPat
   intro o hr; obtain ⟨g, hg, he⟩ := tbind_ok_inv hr; cases he
   obtain ⟨a, _, he⟩ := tbind_ok_inv hg; cases he; exact ⟨h, rfl⟩
 end Rules
-variable {s t : Storage DocsBallot} {p : Word}
+variable {s t : Store} {p : Word}
 /-- A flag cell holds the flag that `readFlag` reads. -/
-theorem find_bool (s : Storage DocsBallot) (a : Word) :
+theorem find_bool (s : Store) (a : Word) :
     s.find (voted a) = some (.prim (p := .bool) (readFlag s (voted a))) := by
   obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.1 (s.find_ne_none_total (voted a) rfl)
   cases x with | prim b => unfold readFlag; rw [hx]
 /-- `proposals[i].voteCount += w` that commits: the index is live, the sum is a word, and it is stored. -/
 theorem raised {Γ : Ctx} {σ : State DocsBallot Γ} {i a : Val DocsBallot Γ .uint} {w : Word} {R : State DocsBallot Γ → Prop}
-    {x : View} {m : Int} (e : view σ.storage = x) (hw : w.val = m) (hi : i.evalT σ = .ok p) (ha : a.evalT σ = .ok w)
+    {x : View} {m : Int} (e : now σ = x) (hw : w.val = m) (hi : i.evalT σ = .ok p) (ha : a.evalT σ = .ok w)
     (h : ∀ t, p.val.toNat < x.n → x.K p + m < Semantics.uintBound → view t = { x with K := upd x.K p (x.K p + m) } →
       R (σ.withStorage t)) :
     After σ (TRun.opAssign .add (.field (.loc (.index (.arr .dyn) (.loc (.root "proposals" rfl)) i)) "voteCount" rfl) a) R := by
@@ -266,91 +265,90 @@ theorem raised {Γ : Ctx} {σ : State DocsBallot Γ} {i a : Val DocsBallot Γ .u
   obtain ⟨_, e, e'⟩ := tbind_ok_inv e'; cases e; obtain ⟨j, hj, e'⟩ := tbind_ok_inv e'; rw [hi] at hj; cases hj
   obtain ⟨_, hc, e'⟩ := tbind_ok_inv e'; cases e'
   refine store (R := R) (x := w) (op := .add) (p := count p) (fun v t hv ht => ?_) o hr
-  have e := Accounting.checked (x := (view σ.storage).K p + w.val) hv
+  have e := Accounting.checked (x := (now σ).K p + w.val) hv
   exact h t (in_range (TRes.ofOpt_ok hc)) (e ▸ (word_bounds v).2) (e ▸ view_count ht)
 /-- The opening of `vote` and `delegate`: the alias of the caller `c` and the two guards on it. -/
 local macro "opening " s:ident c:ident h1:ident h2:ident : tactic => `(tactic| (
-  apply seq; refine aliased (r := voter $c) rfl ?_
-  apply seq; refine passed (cmp_ok (!decide (readWord $s (weight $c) = 0)) (read_ok (r := weight $c) rfl
+  step aliased (r := voter $c) rfl ?_
+  step passed (cmp_ok (!decide (readWord $s (weight $c) = 0)) (read_ok (r := weight $c) rfl
     (find_word rfl)) (y := PrimTy.dflt .uint) rfl rfl rfl) fun h => ?_
   have $h1 : (view $s).W $c ≠ 0 := by simpa using h
-  apply seq; refine passed (not_ok (read_ok (r := voted $c) rfl (find_bool ..))) fun h => ?_
+  step passed (not_ok (read_ok (r := voted $c) rfl (find_bool ..))) fun h => ?_
   have $h2 : (view $s).V $c = false := by simpa using h))
 /-- `sender.voted = true`, then the write of the member `r`, then what is left: `e` is the view of the store `b`. -/
 local macro "marking " s:ident c:ident r:ident b:ident ha:ident hb:ident e:ident : tactic => `(tactic| (
-  apply seq; refine assignValue (r := voted $c) rfl fun x a hx' $ha => ?_; cases hx'
-  apply seq; refine assignValue (r := $r $c) rfl fun x $b hx' $hb => ?_; cases hx'
+  step assignValue (r := voted $c) rfl fun x a hx' $ha => ?_; cases hx'
+  step assignValue (r := $r $c) rfl fun x $b hx' $hb => ?_; cases hx'
   have $e : view $b = { view $s with V := upd (view $s).V $c true } :=
     (view_member (by decide) (by decide) $hb).trans (view_voted $ha)))
 
 /-! ## What a committed run does -/
-/-- `giveRightToVote(v)`: the guards on `v` held and the one write landed. -/
-theorem give_ran (σ : State DocsBallot [.old, .val .uint]) (o)
-    (hr : Prog.run σ sumCall[DocsBallot]{ giveRightToVote } = .ok o) :
-    ((view σ.storage).V σ.env.2.1 = false ∧ (view σ.storage).W σ.env.2.1 = 0) ∧
-      view o.st.storage = (view σ.storage).gives σ.env.2.1 := by
-  refine Runs.runs (Q := fun t => _ ∧ view t.storage = _) ?_ hr; simp only [Prog.runC, Stmt.runC]
-  apply seq; refine called fun a ha => ?_; cases ha; apply seq; refine guarded fun _ => ?_
-  apply seq; refine passed (not_ok (read_ok rfl (find_bool σ.storage σ.env.2.1))) fun h2 => ?_
-  apply seq; refine passed (cmp_ok (decide (readWord σ.storage (weight σ.env.2.1) = 0))
+/-- `giveRightToVote(v)`: `v` had no weight and had not voted, and gets the weight 1. No count changes. -/
+theorem give_exact (σ : At) (o)
+    (hr : Prog.run σ call[giveRightToVote] = .ok o) :
+    ((now σ).V σ.env.2.1 = false ∧ (now σ).W σ.env.2.1 = 0) ∧
+      now o.st = (now σ).gives σ.env.2.1 := by
+  refine Runs.runs (Q := fun t => _ ∧ view t.storage = _) ?_ hr; enter
+  step called fun a ha => ?_; cases ha; step guarded fun _ => ?_
+  step passed (not_ok (read_ok rfl (find_bool σ.storage σ.env.2.1))) fun h2 => ?_
+  step passed (cmp_ok (decide (readWord σ.storage (weight σ.env.2.1) = 0))
     (read_ok rfl (find_word rfl)) (y := PrimTy.dflt .uint) rfl rfl rfl) fun h3 => ?_
-  apply seq; refine assignValue rfl fun x t hx ht => ?_; cases hx
-  exact MappingSum.done fun _ => MappingSum.done ⟨⟨by simpa using h2, of_decide_eq_true h3⟩, view_weight ht⟩
-/-- `vote(p)`: its guards held, and it marked the caller and raised one count by the caller's weight, without a wrap. -/
-theorem vote_ran (σ : State DocsBallot [.old, .val .uint]) (o) (hr : Prog.run σ sumCall[DocsBallot]{ vote } = .ok o) :
-    let x := view σ.storage; let c := σ.tx.msgSender; let p := σ.env.2.1
+  step assignValue rfl fun x t hx ht => ?_; cases hx
+  exact fin fun _ => fin ⟨⟨by simpa using h2, of_decide_eq_true h3⟩, view_weight ht⟩
+/-- `vote(p)`: the caller is marked and the count `p`, no other, grows by the caller's weight, without a wrap. -/
+theorem vote_exact (σ : At) (o) (hr : Prog.run σ call[vote] = .ok o) :
+    let x := now σ; let c := σ.tx.msgSender; let p := σ.env.2.1
     x.W c ≠ 0 ∧ x.V c = false ∧ p.val.toNat < x.n ∧ x.K p + x.W c < Semantics.uintBound ∧
-      view o.st.storage = x.votes c p := by
+      now o.st = x.votes c p := by
   obtain ⟨s, H, hp, ⟨old, p, _⟩, net, bal, tx⟩ := σ; let c := tx.msgSender
-  refine Runs.runs (Q := fun t => _ ∧ _ ∧ _ ∧ _ ∧ view t.storage = _) ?_ hr; simp only [Prog.runC, Stmt.runC]
-  apply seq; refine called fun a ha => ?_; cases ha
+  refine Runs.runs (Q := fun t => _ ∧ _ ∧ _ ∧ _ ∧ view t.storage = _) ?_ hr; enter
+  step called fun a ha => ?_; cases ha
   opening s c h1 h2
   marking s c choice b ha hb e
-  apply seq; refine declared (v := wordAt b (weight c)) (read_ok rfl (find_word rfl)) ?_
-  apply seq; exact raised e (congrFun (congrArg View.W e) c) (p := p) rfl rfl fun t h3 h4 h5 =>
-    MappingSum.done fun _ => MappingSum.done ⟨h1, h2, h3, h4, h5⟩
+  step declared (v := wordAt b (weight c)) (read_ok rfl (find_word rfl)) ?_
+  step raised e (congrFun (congrArg View.W e) c) (p := p) rfl rfl fun t h3 h4 h5 =>
+    fin fun _ => fin ⟨h1, h2, h3, h4, h5⟩
 /-- What a committed `delegate` of `c` did, for the final delegate `d`, who delegates to nobody. If `d` had voted, the
 count that `d` voted for grows; otherwise the weight of `d` grows. -/
-def Handed (s : Storage DocsBallot) (c d : Word) (t : Storage DocsBallot) : Prop :=
+def Handed (s : Store) (c d : Word) (t : Store) : Prop :=
   d ≠ c ∧ (view s).W c ≠ 0 ∧ (view s).V c = false ∧ 1 ≤ (view s).W d ∧ readWord s (proxy d) = 0 ∧
     if (view s).V d then ∃ p : Word, p.val = readWord s (choice d) ∧ p.val.toNat < (view s).n ∧ view t = (view s).votes c p
     else view t = (view s).hands c d
-theorem delegate_ran (σ : State DocsBallot [.old, .val .uint]) (o)
-    (hr : Prog.run σ sumCall[DocsBallot]{ delegate } = .ok o) : ∃ d, Handed σ.storage σ.tx.msgSender d o.st.storage := by
+theorem delegate_exact (σ : At) (o)
+    (hr : Prog.run σ call[delegate] = .ok o) : ∃ d, Handed σ.storage σ.tx.msgSender d o.st.storage := by
   obtain ⟨s, H, hp, ⟨old, to, _⟩, net, bal, tx⟩ := σ; let c : Word := tx.msgSender
-  refine Runs.runs (Q := fun t => ∃ d, Handed s c d t.storage) ?_ hr; simp only [Prog.runC, Stmt.runC]
+  refine Runs.runs (Q := fun t => ∃ d, Handed s c d t.storage) ?_ hr; enter
   have ne_ok {Γ : Ctx} {τ : State DocsBallot Γ} {a b : Val DocsBallot Γ .uint} {x y : Word} (ha : a.evalT τ = .ok x)
       (hb : b.evalT τ = .ok y) : (Val.binop .neB rfl rfl a b).evalT τ = .ok (!decide (x.val = y.val)) :=
     cmp_ok _ ha hb rfl rfl
   have parts (d e : Word) (h : (!decide (d.val = e.val)) = true) : d ≠ e := by rintro rfl; simp at h
-  apply seq; refine called fun a ha => ?_; cases ha
+  step called fun a ha => ?_; cases ha
   opening s c h1 h2
-  apply seq; refine passed (ne_ok (x := to) (y := c) rfl rfl) fun h3 => ?_
-  apply seq
-  refine weaken (iterated (I := fun u : State DocsBallot [.alias _, .val .uint] => s = u.storage ∧ tx = u.tx ∧
+  step passed (ne_ok (x := to) (y := c) rfl rfl) fun h3 => ?_
+  step weaken (iterated (I := fun u : State DocsBallot [.alias _, .val .uint] => s = u.storage ∧ tx = u.tx ∧
     some (voter c) = u.env.1 ∧ u.env.2.1 ≠ c) ⟨rfl, rfl, rfl, parts _ _ h3⟩ ?_) ?_
-  · rintro ⟨s, H, hp, ⟨al, d, _⟩, net, bal, tx⟩ ⟨rfl, rfl, rfl, -⟩; apply seq; refine assignLocal fun d' _ => ?_
-    apply seq; exact passed (ne_ok (x := d') (y := c) rfl rfl) fun h => MappingSum.done ⟨rfl, rfl, rfl, parts _ _ h⟩
+  · rintro ⟨s, H, hp, ⟨al, d, _⟩, net, bal, tx⟩ ⟨rfl, rfl, rfl, -⟩; step assignLocal fun d' _ => ?_
+    step passed (ne_ok (x := d') (y := c) rfl rfl) fun h => fin ⟨rfl, rfl, rfl, parts _ _ h⟩
   rintro ⟨s, H, hp, ⟨al, d, _⟩, net, bal, tx⟩ ⟨⟨rfl, rfl, rfl, ne⟩, hx⟩
   have hx := hx.symm.trans (ne_ok (x := wordAt s (proxy d)) (y := PrimTy.dflt .uint) (read_ok rfl (find_word rfl)) rfl)
   have hx : readWord s (proxy d) = 0 := Decidable.byContradiction fun h =>
     nomatch (Except.ok.inj hx).trans (congrArg not (decide_eq_false h))
-  apply seq; refine aliased (r := voter d) rfl ?_
-  apply seq; refine passed (cmp_ok (decide (readWord s (weight d) ≥ 1)) (read_ok (r := weight d) rfl (find_word rfl))
+  step aliased (r := voter d) rfl ?_
+  step passed (cmp_ok (decide (readWord s (weight d) ≥ 1)) (read_ok (r := weight d) rfl (find_word rfl))
     (y := one) rfl rfl rfl) fun h4 => ?_
   marking s c proxy b ha hb e
   have hW (a) : (wordAt b (weight a)).val = (view s).W a := congrFun (congrArg View.W e) a
   have hV : readFlag b (voted d) = (view s).V d := (congrFun (congrArg View.V e) d).trans (upd_ne ne)
-  apply seq; refine weaken (Q := fun t => Handed s c d t.storage) ?_
-    fun t ht => MappingSum.done fun _ => MappingSum.done ⟨d, ht⟩
+  step weaken (Q := fun t => Handed s c d t.storage) ?_
+    fun t ht => fin fun _ => fin ⟨d, ht⟩
   refine branched (read_ok (r := voted d) rfl (find_bool ..)) (fun hv => ?_) fun hv => ?_ <;> replace hv := hV.symm.trans hv <;>
     apply seq <;> refine declared (v := wordAt b (weight c)) (read_ok rfl (find_word rfl)) ?_ <;> apply seq
-  · refine raised e (hW c) (read_ok (r := choice d) rfl (find_word rfl)) rfl fun t h5 _ h7 => MappingSum.done
+  · refine raised e (hW c) (read_ok (r := choice d) rfl (find_word rfl)) rfl fun t h5 _ h7 => fin
       ⟨ne, h1, h2, of_decide_eq_true h4, hx, ?_⟩
     rw [if_pos hv]; refine ⟨_, ?_, h5, h7⟩
     exact (read_frame (by apart) hb).trans (read_frame (by apart) ha)
   · refine weaken (Q := fun t => Handed s c d t.storage) (fun o hr => Operations.store (R := fun t => Handed s c d t.storage)
-      (op := .add) (p := weight d) (x := wordAt b (weight c)) (fun x t hc ht => ?_) o hr) fun t ht => MappingSum.done ht
+      (op := .add) (p := weight d) (x := wordAt b (weight c)) (fun x t hc ht => ?_) o hr) fun t ht => fin ht
     refine ⟨ne, h1, h2, of_decide_eq_true h4, hx, ?_⟩; rw [hv, if_neg Bool.false_ne_true]
     have h7 : view t = { view b with W := upd (view b).W d x.val } := view_weight ht
     rw [Accounting.checked (x := (wordAt b (weight d)).val + _) hc, hW, hW, e] at h7; exact h7
@@ -379,137 +377,126 @@ theorem init_view : view (Storage.init DocsBallot) = .zero 0 := by
   · unfold readWord; rw [Storage.find_init_total _ rfl]; rfl
   · unfold readFlag; rw [Storage.find_init_total _ rfl]; rfl
   · exact (count_read (s := Storage.init DocsBallot) (e := .nil) (sh := .nil) (hn := by decide) rfl a).trans (by simp [slot, SVec.toList, SList.toList])
-/-- The constructor leaves no count and no marked voter, and only the deployer has a weight, 1. -/
-theorem deployed (σ : State DocsBallot [.mem (.array (.prim .uint))]) (o) (h0 : σ.storage = Storage.init DocsBallot)
+/-- The constructor, run from the initial storage, establishes both. -/
+theorem constructor_establishes (σ : State DocsBallot [.mem (.array (.prim .uint))]) (o) (h0 : σ.storage = Storage.init DocsBallot)
     (hr : Prog.run σ sumCall[DocsBallot]{ constructor } = .ok o) :
-    ∃ n, view o.st.storage = (View.zero n).gives σ.tx.msgSender := by
-  let J := fun t : Storage DocsBallot => ∃ n, view t = (View.zero n).gives σ.tx.msgSender
+    Tally (now o.st) ∧ Inv (now o.st) := by
+  let J := fun t : Store => ∃ n, view t = (View.zero n).gives σ.tx.msgSender
+  suffices h : J o.st.storage by
+    obtain ⟨n, e⟩ := h; rw [e]; obtain ⟨_, z⟩ := zero_sums n; have g := gives_sums (x := .zero n) (v := σ.tx.msgSender) rfl rfl
+    exact ⟨g.1 z.1, g.2 z.2⟩
   refine Runs.runs (Q := fun t => J t.storage) ?_ hr
-  simp only [Prog.runC, Stmt.runC]
-  apply seq; refine weaken (memory h0) fun u hu => ?_; obtain ⟨hu, htx⟩ := hu
-  apply seq; refine called fun a _ => ?_
-  apply seq; refine assignValue (r := chair) rfl fun v b hv hb => ?_; cases hv
-  apply seq; refine assignValue (r := weight u.tx.msgSender) ?_ fun v c hv hc => ?_
+  enter
+  step weaken (memory h0) fun u hu => ?_; obtain ⟨hu, htx⟩ := hu
+  step called fun a _ => ?_
+  step assignValue (r := chair) rfl fun v b hv hb => ?_; cases hv
+  step assignValue (r := weight u.tx.msgSender) ?_ fun v c hv hc => ?_
   · simp only [Loc.resolveT, SPath.resolveT]
     rw [show (Val.read _).evalT _ = _ from read_ok (r := chair) (v := u.tx.msgSender) rfl (Storage.find_save_same hb)]; rfl
   cases hv
   have hJ : J c := ⟨0, by
     have e : view c = { view b with W := upd (view b).W u.tx.msgSender 1 } := view_weight hc
     rw [show view b = .zero 0 from (view_chair hb).trans ((congrArg view hu).trans init_view), htx] at e; exact e⟩
-  apply seq; refine weaken (memory rfl) fun u hu => ?_
-  apply seq; apply MappingSum.decl; intro _
-  apply seq; refine weaken (looped (I := J) (by change J u.storage; rw [hu.1]; exact hJ)
-    fun t ht => ?_) fun _ hu => MappingSum.done fun _ => MappingSum.done hu
+  step weaken (memory rfl) fun u hu => ?_
+  step decl fun _ => ?_
+  step weaken (looped (I := J) (by change J u.storage; rw [hu.1]; exact hJ)
+    fun t ht => ?_) fun _ hu => fin fun _ => fin hu
   obtain ⟨n, ht⟩ := ht
   apply seq; apply pushed; intro a ha; obtain ⟨m, ha⟩ := view_push ha
   apply seq; apply slot_write; intro _ _ b _ hb; have hb := view_name hb; rw [show view (t.withStorage a).storage = _ from ha, ht] at hb
   apply seq; apply slot_write; intro j z d hz hd; cases hz
-  apply seq; apply counted; intro _; refine MappingSum.done ⟨m, (view_count hd).trans ?_⟩
+  step counted fun _ => ?_; refine fin ⟨m, (view_count hd).trans ?_⟩
   rw [show view (State.storage _) = _ from hb]
   exact congrArg (fun k => (⟨_, _, k, m⟩ : View)) (funext fun a => by unfold upd; split <;> rfl)
 local macro "views " I:term : tactic => `(tactic| (
-  apply seq; apply MappingSum.decl; intro _; apply seq; apply MappingSum.decl; intro _
-  apply seq; refine weaken (looped (I := $I) (by assumption) fun t ht => ?_)
-    fun _ hu => MappingSum.done hu
-  apply seq; apply MappingSum.branch
-  · apply seq; apply MappingSum.localWrite; intro _; apply seq; apply MappingSum.localWrite; intro _; apply MappingSum.done
-    apply seq; apply counted; intro _; exact MappingSum.done ht
-  · apply MappingSum.done; apply seq; apply counted; intro _; exact MappingSum.done ht))
+  step decl fun _ => ?_; step decl fun _ => ?_
+  step weaken (looped (I := $I) (by assumption) fun t ht => ?_)
+    fun _ hu => fin hu
+  step branch ?_ ?_
+  · step localWrite fun _ => ?_; step localWrite fun _ => ?_; apply fin
+    step counted fun _ => ?_; exact fin ht
+  · apply fin; step counted fun _ => ?_; exact fin ht))
 /-- `winningProposal` and `winnerName` keep every storage predicate: they write no storage. -/
-theorem views_keep {I : Storage DocsBallot → Prop} : Keeps I sumCall[DocsBallot]{ winningProposal } ∧
-    Keeps I sumCall[DocsBallot]{ winnerName } := by
-  constructor <;> apply keeps <;> intro σ hi <;> simp only [Prog.runC, Stmt.runC] <;> apply seq <;>
-    apply MappingSum.decl <;> intro _ <;> apply seq <;> refine invoke (I := I) hi ?_ fun _ hu =>
-      MappingSum.seq (MappingSum.localWrite fun _ => MappingSum.done hu)
+theorem views_keep {I : Store → Prop} : Keeps I call[winningProposal] ∧
+    Keeps I call[winnerName] := by
+  constructor <;> apply keeps <;> intro σ hi <;> enter <;> apply seq <;>
+    apply decl <;> intro _ <;> apply seq <;> refine invoke (I := I) hi ?_ fun _ hu =>
+      seq (localWrite fun _ => fin hu)
   · intro s hs; views I
-  · intro s hs; apply seq; apply MappingSum.decl; intro _
-    apply seq; refine invoke (I := I) hs ?_ fun _ hu => MappingSum.seq (MappingSum.localWrite fun _ => MappingSum.done hu)
+  · intro s hs; step decl fun _ => ?_
+    step invoke (I := I) hs ?_ fun _ hu => seq (localWrite fun _ => fin hu)
     intro s hs; views I
 
 /-! ## The results -/
-/-- The invariant of a store. -/ abbrev inv (s : Storage DocsBallot) : Prop := Inv (view s)
-/-- The naive equation of a store. -/ abbrev tally (s : Storage DocsBallot) : Prop := Tally (view s)
-theorem weight_nonneg (s : Storage DocsBallot) (a : Word) : 0 ≤ (view s).W a := (MappingSum.bounds s (weight a)).1
-theorem count_nonneg (s : Storage DocsBallot) (i : Word) : 0 ≤ (view s).K i := (MappingSum.bounds s (count i)).1
-/-- The constructor, run from the initial storage, establishes both. -/
-theorem constructor_establishes (σ : State DocsBallot [.mem (.array (.prim .uint))]) (o)
-    (h0 : σ.storage = Storage.init DocsBallot) (hr : Prog.run σ sumCall[DocsBallot]{ constructor } = .ok o) :
-    tally o.st.storage ∧ inv o.st.storage := by
-  obtain ⟨n, e⟩ := deployed σ o h0 hr; unfold inv tally; rw [e]; obtain ⟨_, z⟩ := zero_sums n
-  have g := gives_sums (x := .zero n) (v := σ.tx.msgSender) rfl rfl; exact ⟨g.1 z.1, g.2 z.2⟩
-/-- `giveRightToVote` changes no count, no length and no flag. -/
-theorem give_exact (σ : State DocsBallot [.old, .val .uint]) (o)
-    (hr : Prog.run σ sumCall[DocsBallot]{ giveRightToVote } = .ok o) : let t := view o.st.storage
-    t.K = (view σ.storage).K ∧ t.n = (view σ.storage).n ∧ t.V = (view σ.storage).V := by
-  intro t; rw [show t = _ from (give_ran σ o hr).2]; exact ⟨rfl, rfl, rfl⟩
+/-- The invariant of a store. -/ abbrev inv (s : Store) : Prop := Inv (view s)
+/-- The naive equation of a store. -/ abbrev tally (s : Store) : Prop := Tally (view s)
+theorem weight_nonneg (s : Store) (a : Word) : 0 ≤ (view s).W a := (bounds s (weight a)).1
 /-- `giveRightToVote` keeps both. -/
-theorem give_keeps : Keeps inv sumCall[DocsBallot]{ giveRightToVote } ∧ Keeps tally sumCall[DocsBallot]{ giveRightToVote } := by
-  constructor <;> intro σ o hi hr <;> obtain ⟨⟨h2, h3⟩, e⟩ := give_ran σ o hr <;> have g := gives_sums h2 h3
+theorem give_keeps : Keeps inv call[giveRightToVote] ∧ Keeps tally call[giveRightToVote] := by
+  constructor <;> intro σ o hi hr <;> obtain ⟨⟨h2, h3⟩, e⟩ := give_exact σ o hr <;> have g := gives_sums h2 h3
   · unfold inv; rw [e]; exact g.2 hi
   · unfold tally; rw [e]; exact g.1 hi
 /-- `vote` keeps both. -/
-theorem vote_keeps : Keeps inv sumCall[DocsBallot]{ vote } ∧ Keeps tally sumCall[DocsBallot]{ vote } := by
-  constructor <;> intro σ o hi hr <;> obtain ⟨_, h2, h3, _, e⟩ := vote_ran σ o hr <;> have g := votes_sums h2 h3
+theorem vote_keeps : Keeps inv call[vote] ∧ Keeps tally call[vote] := by
+  constructor <;> intro σ o hi hr <;> obtain ⟨_, h2, h3, _, e⟩ := vote_exact σ o hr <;> have g := votes_sums h2 h3
   · unfold inv; rw [e]; exact g.2.2 hi
   · unfold tally Tally at *; rw [e, g.1, g.2.1, hi]
-/-- A vote that returns raises the count it names by the caller's weight and no other, and marks the caller alone. -/
-theorem vote_exact (σ : State DocsBallot [.old, .val .uint]) (o) (hr : Prog.run σ sumCall[DocsBallot]{ vote } = .ok o) :
-    let s := view σ.storage; let t := view o.st.storage; let c := σ.tx.msgSender; let p := σ.env.2.1
-    0 < s.W c ∧ p.val.toNat < s.n ∧ t.K p = s.K p + s.W c ∧ (∀ i, i ≠ p → t.K i = s.K i) ∧ s.V c = false ∧
-      t.V c = true ∧ (∀ a, a ≠ c → t.V a = s.V a) ∧ t.W = s.W := by
-  obtain ⟨h1, h2, h3, _, e⟩ := vote_ran σ o hr; intro s t c p; have h0 : 0 ≤ s.W c := weight_nonneg σ.storage c
-  have e : t = s.votes c p := e
-  rw [e]; exact ⟨by change s.W c ≠ 0 at h1; omega, h3, upd_same, fun _ h => upd_ne h, h2, upd_same, fun _ h => upd_ne h, rfl⟩
 /-- `delegate` keeps the invariant. -/
-theorem delegate_keeps : Keeps inv sumCall[DocsBallot]{ delegate } := by
-  intro σ o hi hr; obtain ⟨d, h1, _, h3, h4, _, h⟩ := delegate_ran σ o hr; unfold inv; split at h
+theorem delegate_keeps : Keeps inv call[delegate] := by
+  intro σ o hi hr; obtain ⟨d, h1, _, h3, h4, _, h⟩ := delegate_exact σ o hr; unfold inv; split at h
   · obtain ⟨p, _, hp, e⟩ := h; rw [e]; exact (votes_sums h3 hp).2.2 hi
   · rw [h]; exact (hands_sums h3 (Bool.eq_false_iff.2 ‹_›) h1 h4 (weight_nonneg ..)).2 hi
 /-- After a `delegate` the naive equation is off by the caller's weight if the final delegate `d` had not voted. -/
-theorem delegate_tally (σ : State DocsBallot [.old, .val .uint]) (o) (hi : tally σ.storage)
-    (hr : Prog.run σ sumCall[DocsBallot]{ delegate } = .ok o) : ∃ d, Handed σ.storage σ.tx.msgSender d o.st.storage ∧
-      cast (view o.st.storage) = total (view o.st.storage) +
-        if (view σ.storage).V d then 0 else (view σ.storage).W σ.tx.msgSender := by
-  obtain ⟨d, hd⟩ := delegate_ran σ o hr; refine ⟨d, hd, ?_⟩; obtain ⟨h1, _, h3, h4, _, h⟩ := hd
+theorem delegate_tally (σ : At) (o) (hi : tally σ.storage)
+    (hr : Prog.run σ call[delegate] = .ok o) : ∃ d, Handed σ.storage σ.tx.msgSender d o.st.storage ∧
+      cast (now o.st) = total (now o.st) +
+        if (now σ).V d then 0 else (now σ).W σ.tx.msgSender := by
+  obtain ⟨d, hd⟩ := delegate_exact σ o hr; refine ⟨d, hd, ?_⟩; obtain ⟨h1, _, h3, h4, _, h⟩ := hd
   unfold tally Tally at hi; split at h
   · obtain ⟨p, _, hp, e⟩ := h; obtain ⟨h5, h6, _⟩ := votes_sums h3 hp; rw [e, h5, h6, hi, if_pos ‹_›, Int.add_zero]
   · rw [h, (hands_sums h3 (Bool.eq_false_iff.2 ‹_›) h1 h4 (weight_nonneg σ.storage _)).1, if_neg ‹_›, ← hi]; rfl
 /-- After a voter has voted, no `vote` or `delegate` of that voter returns. -/
-theorem voted_blocks (σ : State DocsBallot [.old, .val .uint]) (hv : (view σ.storage).V σ.tx.msgSender = true) :
-    (∀ o, Prog.run σ sumCall[DocsBallot]{ vote } ≠ .ok o) ∧ ∀ o, Prog.run σ sumCall[DocsBallot]{ delegate } ≠ .ok o := by
+theorem voted_blocks (σ : At) (hv : (now σ).V σ.tx.msgSender = true) :
+    (∀ o, Prog.run σ call[vote] ≠ .ok o) ∧ ∀ o, Prog.run σ call[delegate] ≠ .ok o := by
   constructor <;> intro o hr
-  · have := (vote_ran σ o hr).2.1; rw [hv] at this; cases this
-  · obtain ⟨_, _, _, h, _⟩ := delegate_ran σ o hr; rw [hv] at h; cases h
+  · have := (vote_exact σ o hr).2.1; rw [hv] at this; cases this
+  · obtain ⟨_, _, _, h, _⟩ := delegate_exact σ o hr; rw [hv] at h; cases h
 /-- No call unmarks a voter, so `voted_blocks` applies after any later calls. -/
-theorem voted_stays (a : Word) : let I := fun s : Storage DocsBallot => (view s).V a = true
-    Keeps I sumCall[DocsBallot]{ giveRightToVote } ∧ Keeps I sumCall[DocsBallot]{ vote } ∧
-    Keeps I sumCall[DocsBallot]{ delegate } ∧ Keeps I sumCall[DocsBallot]{ winningProposal } ∧
-    Keeps I sumCall[DocsBallot]{ winnerName } := by
+theorem voted_stays (a : Word) : let I := fun s : Store => (view s).V a = true
+    Keeps I call[giveRightToVote] ∧ Keeps I call[vote] ∧
+    Keeps I call[delegate] ∧ Keeps I call[winningProposal] ∧
+    Keeps I call[winnerName] := by
   have m {x : View} {c : Word} (h : x.V a = true) : upd x.V c true a = true := by unfold upd; split; rfl; exact h
   refine ⟨fun σ o hi hr => ?_, fun σ o hi hr => ?_, fun σ o hi hr => ?_, views_keep.1, views_keep.2⟩
-  · exact (congrFun (give_exact σ o hr).2.2 a).trans hi
-  · dsimp only; rw [(vote_ran σ o hr).2.2.2.2]; exact m hi
-  · obtain ⟨d, _, _, _, _, _, h⟩ := delegate_ran σ o hr; split at h
+  · exact (congrArg (View.V · a) (give_exact σ o hr).2).trans hi
+  · dsimp only; rw [(vote_exact σ o hr).2.2.2.2]; exact m hi
+  · obtain ⟨d, _, _, _, _, _, h⟩ := delegate_exact σ o hr; split at h
     · obtain ⟨p, _, _, e⟩ := h; exact (congrArg (View.V · a) e).trans (m hi)
     · exact (congrArg (View.V · a) h).trans (m hi)
 /-- The overflow condition: a vote whose sum leaves the word does not return. -/
-theorem vote_overflow (σ : State DocsBallot [.old, .val .uint]) (h : Semantics.uintBound ≤
-    (view σ.storage).K σ.env.2.1 + (view σ.storage).W σ.tx.msgSender) (o) :
-    Prog.run σ sumCall[DocsBallot]{ vote } ≠ .ok o := fun hr => Int.not_lt.2 h (vote_ran σ o hr).2.2.2.1
+theorem vote_overflow (σ : At) (h : Semantics.uintBound ≤
+    (now σ).K σ.env.2.1 + (now σ).W σ.tx.msgSender) (o) :
+    Prog.run σ call[vote] ≠ .ok o := fun hr => Int.not_lt.2 h (vote_exact σ o hr).2.2.2.1
 /-- With the invariant and one word key without a weight, the sum of a vote fits, for every live proposal. -/
-theorem room {s : Storage DocsBallot} (hi : inv s) {a c p : Word} (h0 : (view s).W a = 0) (hc : (view s).V c = false)
+theorem room {s : Store} {a c p : Word} (hi : inv s) (h0 : (view s).W a = 0) (hc : (view s).V c = false)
     (hp : p.val.toNat < (view s).n) : (view s).K p + (view s).W c < Semantics.uintBound := by
-  have hK (i) : 0 ≤ ((view s).votes c p).K i := by
-    have := weight_nonneg s c; have := count_nonneg s; unfold View.votes upd; dsimp only; split; have := this p; omega; exact this i
-  simpa only [View.votes, upd_same] using ((votes_sums hc hp).2.2 hi).small (weight_nonneg s) hK h0 hp
+  have hW := weight_nonneg s; have hK (i) : 0 ≤ (view s).K i := (bounds s (count i)).1; unfold inv at hi; generalize view s = x at *
+  have pos {f : Word → Int} {k : Word} (h : ∀ a, 0 ≤ f a) (a) : 0 ≤ upd f k 0 a := by unfold upd; split; omega; exact h a
+  have h1 := total_count (x := x) (w := 0) hp; have n1 : 0 ≤ total { x with K := upd x.K p 0 } := nonneg (pos hK) x.n
+  have h2 : pending { x with W := upd x.W c 0 } = pending x - (if x.V c then 0 else x.W c) + _ := over_weight
+  have n2 : 0 ≤ pending { x with W := upd x.W c 0 } := nonneg (fun a => by dsimp only; split; omega; exact pos hW a) _
+  have b := bsum_word_le (f := fun a => if x.W a = 0 then 0 else 1) fun a => by dsimp only; split <;> omega
+  have hh : holders x < Semantics.uintBound := Int.lt_iff_le_and_ne.2 ⟨b.1, fun e => by simpa [h0] using b.2.1 e a⟩
+  have key {T T' P P' H k w B : Int} : T' = T - k + 0 → 0 ≤ T' → P' = P - w + 0 → 0 ≤ P' → T + P = H → H < B → k + w < B := by omega
+  rw [hc, if_neg Bool.false_ne_true, if_neg Bool.false_ne_true] at h2; exact key h1 n1 h2 n2 hi.1 hh
 /-- `s` with `voters[a].weight = 1`. -/
-def grant (s : Storage DocsBallot) (a : Word) : Storage DocsBallot := (s.save (weight a) (.prim one)).getD s
+def grant (s : Store) (a : Word) : Store := (s.save (weight a) (.prim one)).getD s
 theorem view_grant (s a) : view (grant s a) = (view s).gives a := by
   obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.1 (s.save_ne_none_total (weight a) rfl (.prim one))
   unfold grant; rw [ht]; exact view_weight ht
 def two : Word := uintOfNat 2
 /-- One proposal; voters 1 and 2 have the weight 1; nobody has voted. -/
-def start : Storage DocsBallot :=
+def start : Store :=
   grant (grant (((Storage.init DocsBallot).push polls some).getD (Storage.init DocsBallot)) one) two
 theorem start_view : (∃ n, view start = ((View.zero n).gives one).gives two) ∧ total (view start) = 0 ∧ tally start ∧ inv start := by
   obtain ⟨b, hb⟩ : ∃ b, (Storage.init DocsBallot).push polls some = some b := Option.isSome_iff_exists.1 (by decide +kernel)
@@ -520,17 +507,17 @@ theorem start_view : (∃ n, view start = ((View.zero n).gives one).gives two) �
   have g' := gives_sums (x := (View.zero n).gives one) (v := two) rfl (upd_ne (f := fun _ => 0) (k := one) (a := two) (v := 1) (by decide))
   unfold tally inv; rw [e]; exact ⟨⟨n, rfl⟩, z0, g'.1 (g.1 z1), g'.2 (g.2 z2)⟩
 /-- The naive equation is false of `delegate`: from `start`, voter 1 calls `delegate(2)`; the call returns and breaks it. -/
-theorem delegate_breaks : ∃ σ o, σ.storage = start ∧ Prog.run σ sumCall[DocsBallot]{ delegate } = .ok o ∧
+theorem delegate_breaks : ∃ σ o, σ.storage = start ∧ Prog.run σ call[delegate] = .ok o ∧
     inv o.st.storage ∧ ¬ tally o.st.storage := by
   obtain ⟨⟨n, e⟩, _, ht, hi⟩ := start_view
-  let σ : State DocsBallot [.old, .val .uint] :=
+  let σ : At :=
     { State.init DocsBallot with storage := start, env := (start, two, ()), tx := { msgSender := one } }
-  have k : (match Prog.runF 2 sumCall[DocsBallot]{ delegate } σ with | .ok _ => true | _ => false) = true := by decide +kernel
-  have ⟨o, hr⟩ : ∃ o, Prog.run σ sumCall[DocsBallot]{ delegate } = .ok o := by
-    cases h : Prog.runF 2 sumCall[DocsBallot]{ delegate } σ with | error => rw [h] at k; cases k | ok o =>
+  have k : (match Prog.runF 2 call[delegate] σ with | .ok _ => true | _ => false) = true := by decide +kernel
+  have ⟨o, hr⟩ : ∃ o, Prog.run σ call[delegate] = .ok o := by
+    cases h : Prog.runF 2 call[delegate] σ with | error => rw [h] at k; cases k | ok o =>
     exact ⟨o, ((h ▸ Prog.runF_approx 2 _ σ).eq (by simp)).symm⟩
   refine ⟨σ, o, rfl, hr, delegate_keeps _ _ hi hr, fun h => ?_⟩; obtain ⟨d, hd, h'⟩ := delegate_tally σ o ht hr
-  have hV : (view σ.storage).V d = false := by change (view start).V d = _; rw [e]; rfl
+  have hV : (now σ).V d = false := by change (view start).V d = _; rw [e]; rfl
   rw [hV, ← show total _ = cast _ from h] at h'; exact hd.2.1 (by simp at h'; omega)
 /-- The body of `vote`, for `proposal = 0`, without `sender.voted = true`. -/
 def unmarked := (sol[DocsBallot]{ uint proposal = 0; Voter storage sender = voters[msg.sender];
@@ -538,17 +525,17 @@ def unmarked := (sol[DocsBallot]{ uint proposal = 0; Voter storage sender = vote
   proposals[proposal].voteCount += w; } : Prog DocsBallot [] _)
 /-- It raises the total by the caller's weight and marks nobody. -/
 theorem unmarked_ran (σ : State DocsBallot []) (o) (hr : Prog.run σ unmarked = .ok o) :
-    let x := view σ.storage; let y := view o.st.storage
+    let x := now σ; let y := now o.st
     y.W = x.W ∧ total y = total x + x.W σ.tx.msgSender ∧ cast y = cast x := by
-  let c := σ.tx.msgSender; let x := view σ.storage
+  let c := σ.tx.msgSender; let x := now σ
   refine Runs.runs (Q := fun t => (view t.storage).W = x.W ∧ total (view t.storage) = total x + x.W c ∧ cast (view t.storage) = cast x) ?_ hr
-  simp only [unmarked, Prog.runC, Stmt.runC]
-  apply seq; refine declared (v := PrimTy.dflt .uint) rfl ?_; apply seq; refine aliased (r := voter c) rfl ?_
-  apply seq; refine guarded fun _ => ?_; apply seq; refine guarded fun _ => ?_
-  apply seq; refine assignValue (r := choice c) rfl fun _ a _ ha => ?_
-  apply seq; refine declared (v := wordAt a (weight c)) (read_ok rfl (find_word rfl)) ?_
+  unfold unmarked; enter
+  step declared (v := PrimTy.dflt .uint) rfl ?_; step aliased (r := voter c) rfl ?_
+  step guarded fun _ => ?_; step guarded fun _ => ?_
+  step assignValue (r := choice c) rfl fun _ a _ ha => ?_
+  step declared (v := wordAt a (weight c)) (read_ok rfl (find_word rfl)) ?_
   have e : view a = x := view_member (by decide) (by decide) ha
-  apply seq; refine raised e (congrFun (congrArg View.W e) c) (p := PrimTy.dflt .uint) rfl rfl fun t h _ h' => MappingSum.done ?_
+  step raised e (congrFun (congrArg View.W e) c) (p := PrimTy.dflt .uint) rfl rfl fun t h _ h' => fin ?_
   have := total_count (x := x) (w := x.K (PrimTy.dflt .uint) + x.W c) h
   rw [show view (State.storage _) = _ from h']; exact ⟨rfl, by omega, rfl⟩
 /-- Control: from `start`, where both hold, two such calls by voter 1 return, and count 2 votes with no weight cast. -/
