@@ -14,6 +14,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.renounceReturns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.reverts_after_renounce": [
   "Classical.choice",
   "Quot.sound",
