@@ -120,7 +120,7 @@ theorem set_remove :
   total_contract .nonpayable remove_total
   all_goals (sol_symex; sol_close)
 
-/-! ## The port's open obligations -/
+/-! ## The port's `setTarget` and `removeTarget` -/
 
 /-- A specification of a call that returns nothing, for the form `spec!{ f }` gives it. -/
 theorem toRets {Γ ps Γf : Ctx} {body : Prog NestedMapping ps Γf} {req : Fml NestedMapping ps}
@@ -183,6 +183,7 @@ def zeros : SLoc NestedMapping (.prim .bool) :=
   ObsLoc.app (ObsLoc.app (.ref (SRef.ofRoot "nested" rfl)) (Path.index .map zero))
     (Path.index .map zero)
 
+/-- `nested[0][0]` is `false` in the initial storage. -/
 theorem start_entry : (Storage.init NestedMapping).obs.word zeros = false := by decide +kernel
 
 /-- `set_total` with the row `nested[a]` claimed unchanged as well is no total
