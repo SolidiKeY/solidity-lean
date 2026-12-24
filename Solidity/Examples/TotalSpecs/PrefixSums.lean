@@ -20,10 +20,10 @@ stated of the run, from any state and for any arguments that evaluate; no loop r
   later slots of `out` (`Filled.rest`) and every other object (`Filled.kept`).
 * `Filled.ensures`, `correctnessTarget_valid`: the port's ensures and its contract.  The contract
   is a box, so a call that reverts meets it; its length premise is not used.
-* Controls: `same_length_reverts`, `portRequires_not_total` and two concrete calls.
+* Controls: `same_length_reverts`, `portRequires_not_total` and two concrete runs of the body.
 
-Exhaustion: boxes and total specifications also accept a run halted by `exhausted`.  Here none
-is: each run is shown to be `.ok` or `.error .revert`, so it neither exhausts nor diverges.
+Exhaustion: a box and the normal half of a total specification accept an `exhausted` run.  None
+occurs: each run is shown to be `.ok` or `.error .revert`, so it neither exhausts nor diverges.
 -/
 
 namespace Solidity.Examples.TotalSpecs.PrefixSums
@@ -235,7 +235,7 @@ theorem loop_long (hlong : σ.heap.len xs .dyn < σ.heap.len out .dyn) : (m n : 
     · rw [if_neg fun h' => h h'.1]
       exact have hle := psum_le σ xs (n + 1); .inr ⟨by omega, rfl⟩
 
-/-- **`out` no longer than `xs`**, the same array included: the loop reverts,
+/-- **`out` no longer than `xs`** (the same array included) and `i` within `out`: the loop reverts,
 at the first write past `out`'s end if not before. -/
 theorem loop_short : (m n : Nat) → (hp : Heap σ.H) → (i : Word) → i.1 = n →
     n + (m + 1) = hp.len out .dyn → hp.len out .dyn ≤ hp.len xs .dyn →
@@ -383,7 +383,7 @@ theorem eval_add {a b : Tm PrefixSums Δ (.val .uint)} {x y z : Word} {h}
 theorem denote_some {t : Tm PrefixSums Δ (.val .uint)} {v : Word} (h : t.eval τ = some v) :
     t.denote τ = some v := Tm.denote_eval τ t v h
 
-/-- **The port's contract is valid**: `correctnessTarget`, which the port records as unknown. -/
+/-- **The port's contract is valid**, `correctnessTarget`; a derivation in the calculus stays open. -/
 theorem correctnessTarget_valid : ⊨ᶠ correctnessTarget := by
   intro σ0 x o _
   refine (holds_modal_iff _ _ _ _).2 ?_
