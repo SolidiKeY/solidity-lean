@@ -2,6 +2,7 @@ import Solidity.Calculus.PaymentConditions
 import Solidity.Examples.Benchmark.SolkeyBench.Fund
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.RefundEscrow
+import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Tools.Counterexample
 
@@ -20,13 +21,13 @@ theorem here says how a positive share comes about.
 * **The net clause**, `net(msg.sender) == \old(net(msg.sender)) - \old(shares[msg.sender])`:
   `net_clause` proves it of every successful run whose caller is not the contract. A payment to
   oneself books nothing (`State.pay`), so for the contract calling itself it holds only of a zero
-  share (`net_clause_iff`); `selfCall_net` is a solvent state where it fails, and
-  `obligation_not_valid` refutes the port's `withdraw_obligation` in that state.
+  share (`net_clause_iff`); `selfCall_net` is a solvent state where it fails.
+  `obligation_not_valid`: the port's `withdraw_obligation` is not valid (its proof runs that call).
 * `withdraw_unpaid`: without `Solvent`, a share that cannot be paid.
 
 **Callbacks.** In `Prog.run` the receiver of a transfer runs no code. In `ExecP J`, with `J.pay`
 set, it may leave any storage, ledger and balance satisfying `J`. The premise
-`callee : CalleeKeeps J K` of `withdraw_callback` says `J` is exactly `K`; it is used at the
+`callee : CalleeLeaves J K` of `withdraw_callback` says `J` is exactly `K`; it is used at the
 transfer only, where `K` is owed when control leaves and assumed when it returns.
 `callee_needed`: with a `J` that says nothing, `withdraw` can end insolvent.
 -/
@@ -77,8 +78,8 @@ theorem withdraw_steps (J) (σ : State Fund _)
   cases hr; cases ha; have hf := of_decide_eq_true (Bool.and_eq_true_iff.1 hp).1
   exact ⟨hf, read_save hs, fun k hk => ERC721Ownership.read_key (Ne.symm hk) hs,
     (shares.sum_save _ _ _ _ hs).trans (Int.add_zero _), pay_balance hf, net_pay _ _⟩
-/-- Every successful `withdraw`: the caller's share is paid out and cleared, `sum(shares)` falls by
-it, and every other share stays. -/
+/-- Every successful `withdraw`: the caller's share is cleared, `sum(shares)` falls by it, and every
+other share stays. The balance falls by it too, unless the contract calls itself. -/
 theorem withdraw_paid {σ : State Fund _} {o} (run : Prog.run σ withdrawal = .ok o) :
     Paid σ o.st :=
   Paid.withEnv ((withdraw_steps ⟨fun t => Paid σ t, true⟩ σ fun _ h => h.withEnv (Ξ := []) ()).run o run :
@@ -139,23 +140,25 @@ theorem net_clause {σ : State Fund _} {o} (other : σ.tx.msgSender ≠ σ.tx.se
 
 /-! ## With callbacks -/
 /-- **The premise on the callee**: `J` says exactly `K` of the state. `→` is what the callee
-guarantees when it returns; `←` makes `K` owed when control leaves. -/
-def CalleeKeeps (J : StateInv Fund) (K : State Fund [] → Prop) : Prop := ∀ g, J.holds g ↔ K g
-/-- `withdraw` ends with any `K` that the payment establishes and the callee keeps (`callee`: used
-at the transfer, after the share is cleared and the payment made). -/
+guarantees when it returns; `←` makes `K` owed when control leaves. `MappingSum.CalleeKeeps` speaks
+of the storage alone; this one also of the balance and the ledger. -/
+def CalleeLeaves (J : StateInv Fund) (K : State Fund [] → Prop) : Prop := ∀ g, J.holds g ↔ K g
+/-- Every run of `withdraw` that commits ends with any `K` that the payment establishes and the
+callee keeps, and none leaves with `J` broken (`callee`: used at the transfer, after the share is
+cleared and the payment made). -/
 theorem withdraw_callback {J : StateInv Fund} {K : State Fund [] → Prop} {σ : State Fund _}
-    (callee : CalleeKeeps J K) (paid : ∀ g : State Fund [], Paid σ g → K g) :
+    (callee : CalleeLeaves J K) (paid : ∀ g : State Fund [], Paid σ g → K g) :
     AfterC J σ withdrawal fun t => K (t.withEnv (Δ := []) ()) :=
   (withdraw_steps J σ fun _ p => (callee _).2 (paid _ (p.withEnv (Ξ := []) ()))).mono fun _ => (callee _).1
-/-- `withdraw` keeps the invariant if the callee does. -/
-theorem withdraw_keeps_callback {J : StateInv Fund} (callee : CalleeKeeps J Solvent)
+/-- A `withdraw` that commits keeps the invariant if the callee does. -/
+theorem withdraw_keeps_callback {J : StateInv Fund} (callee : CalleeLeaves J Solvent)
     {σ : State Fund _} (h : Solvent σ) : AfterC J σ withdrawal Solvent :=
   withdraw_callback callee fun _ p => p.solvent h
-/-- `withdraw` ends with the effects `Paid`, the net entry among them, if the callee leaves them:
+/-- A `withdraw` that commits has the effects `Paid`, the net entry too, if the callee leaves them:
 here `callee` fixes the sum, the balance and every share, so it speaks of a callee that moves
 none of them. -/
 theorem withdraw_paid_callback {J : StateInv Fund} {σ : State Fund _}
-    (callee : CalleeKeeps J (Paid σ)) : AfterC J σ withdrawal fun t => Paid σ (t.withEnv (Δ := []) ()) :=
+    (callee : CalleeLeaves J (Paid σ)) : AfterC J σ withdrawal fun t => Paid σ (t.withEnv (Δ := []) ()) :=
   withdraw_callback callee fun _ p => p
 
 /-! ## Controls -/
@@ -194,7 +197,7 @@ theorem selfCall_net : let σ := calling ⟨7, rfl⟩ ⟨5, rfl⟩
   obtain ⟨o, run⟩ := (withdraw_succeeds_iff h).1.2 rfl
   refine ⟨h, o, run, withdraw_keeps _ _ h run, fun hn => ?_⟩
   exact absurd (book_share.symm.trans ((net_clause_iff run).1 hn rfl)) (by decide)
-/-- **The port's `withdraw_obligation` is not valid**: the same call refutes it. -/
+/-- **The port's `withdraw_obligation` is not valid**; the proof evaluates it for the same call. -/
 theorem obligation_not_valid : ¬ Fml.Valid withdraw_obligation := by
   unfold withdraw_obligation
   let σ : State Fund [] := (calling ⟨7, rfl⟩ ⟨5, rfl⟩).withEnv ()
@@ -219,19 +222,15 @@ theorem callee_needed : ∃ (J : StateInv Fund) (σ : State Fund _), Solvent σ 
   let J : StateInv Fund := ⟨fun _ => True, true⟩
   let σ := calling ⟨9, rfl⟩ ⟨5, rfl⟩
   refine ⟨J, σ, calling_solvent _, Reaches.refutes (Q := fun t => ¬ Solvent t) ?_ fun _ h => h⟩
-  have enter {Γf f} {body : Prog Fund ([] ++ []) Γf}
-      (h : Reaches J (σ.withEnv (Δ := []) ()) body fun t => ¬ Solvent t) :
-      Reaches J σ (.cons (.call f .nil (.rets .nil) body) .nil) fun t => ¬ Solvent t :=
-    let ⟨_, hb, hq⟩ := h
-    ⟨_, .cons (.callBody (args := .nil) (ret := .rets .nil) (a := ()) rfl hb) .nil, fun hs => hq hs⟩
   have pay {Γ} {τ : State Fund Γ} {r a} (h : (TRun.transfer r a τ).isOk = true) :
-      Reaches J τ (.cons (.transfer r a) .nil) fun t => ¬ Solvent t := by
+      Reaches J τ (.cons (.transfer r a) .nil) fun t =>
+        ∀ e, ¬ Solvent (t.withEnv (Δ := [.oldNet, .old]) e) := by
     cases e : TRun.transfer r a τ with
     | error => rw [e] at h; cases h
     | ok o =>
       exact .cons (.transferResume (st := book) (nt := []) (sb := ⟨0, rfl⟩) rfl e trivial trivial)
-        (.nil fun h => absurd (book_sum ▸ h : (5 : Int) ≤ 0) (by decide))
-  refine enter ?_
+        (.nil fun _ h => absurd (book_sum ▸ h : (5 : Int) ≤ 0) (by decide))
+  refine Withdrawal.reaches_call (args := .nil) (a := ()) rfl ?_
   refine .after rfl (R := fun _ => True) (fun _ _ => trivial) (by decide +kernel) fun _ => ?_
   refine .after rfl (R := fun _ => True) (fun _ _ => trivial) (by decide +kernel) fun _ => ?_
   exact pay (by decide +kernel)
