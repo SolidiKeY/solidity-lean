@@ -64,7 +64,7 @@ import Solidity.Backend.FailurePaths.TransientCallback
 import Solidity.Backend.FailurePaths.TransientComposition
 import Solidity.Backend.FunctionValues.Execution
 import Solidity.Backend.InternalDispatch
-import Solidity.Backend.InternalFlow.CallsProgramBridgeFixture
+import Solidity.Backend.InternalFlow.CallsProgramBridge
 import Solidity.Backend.InternalFlow.RuntimeFrameCodeAuthentication
 import Solidity.Backend.InternalFlow.RuntimeFrameNested
 import Solidity.Backend.InternalFlow.RuntimeFrameP1Bridge
@@ -143,10 +143,7 @@ import Solidity.Backend.Passes.AssignmentMultiplicationPins
 import Solidity.Backend.Passes.AssignmentSubtractionPins
 import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Bytes.Coverage
-import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
-import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
-import Solidity.Backend.Passes.Bytes.FullMachine.NumericSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.ProducedExit
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
@@ -507,7 +504,7 @@ import Solidity.Frontend.OverrideValidation.Memoized
 import Solidity.Frontend.QualifiedUnits.ConstructorFixtures
 import Solidity.Frontend.QualifiedUnits.Layout
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
-import Solidity.Frontend.SolcJson.YulPrefix
+import Solidity.Frontend.SolcJson.YulExpressionPath
 import Solidity.Frontend.SolcJson.YulRawParse
 import Solidity.Frontend.StatementGrammarH28.AtomDerives
 import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
@@ -666,8 +663,8 @@ import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
-import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Taclets.Calls.Report
+import Solidity.Taclets.Compose
 import Solidity.Taclets.EvaluationOrder.Report
 import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Loops.Report
@@ -675,7 +672,6 @@ import Solidity.Taclets.Loops.Settled
 import Solidity.Taclets.Memory.Report
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.NestedArrays.Report
-import Solidity.Taclets.NestedArrays.Settled
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
@@ -684,7 +680,6 @@ import Solidity.Taclets.Remaining.LoopsSpecPrefix
 import Solidity.Taclets.Remaining.LoopsUnwound
 import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Report
-import Solidity.Taclets.StorageArrays.Settled
 import Solidity.Theory.Progress.Program
 import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.OldKept
@@ -819,6 +814,7 @@ import Solidity.Yul.DeclarationParse
 import Solidity.Yul.Layout.Main
 import Solidity.Yul.Layout.Pilot
 import Solidity.Yul.StatefulImport
+import Solidity.Yul.TypingTargetPaths
 import Solidity.Yul.Views.AbiUintArrayWords
 import Solidity.Yul.Views.ActualBankedScalar
 import Solidity.Yul.Views.ArrayStruct
