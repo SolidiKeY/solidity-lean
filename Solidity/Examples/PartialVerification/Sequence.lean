@@ -265,7 +265,7 @@ theorem variant_runs (σ : State Total []) (a b : PrimTy.uint.Denote) (h : b.1 �
     (runs_seq (checkX_runs σ _ _ (show (0 : Int) ≤ 100 by decide)) (runs_seq
       (asm_runs σ _ _ a b (by simp) (by simp)) (checkY_runs σ _ _ h))))
 
-/-- An outcome of the variant past the bound: `x = y = 101`, `total = 202`. -/
+/-- An outcome of the variant past the bound: `total = 202`, stored from `x = y = 101`. -/
 theorem variant_exceeds (σ : State Total []) :
     ∃ o, (body variant).Runs havoc σ (.ok o) ∧ total o.st = 202 := by
   obtain ⟨o, hs, ht⟩ := store_locals σ ⟨101, rfl⟩ ⟨101, rfl⟩ (show (101 : Int) + 101 < 2 ^ 256 by omega)
@@ -275,8 +275,9 @@ def maxWord : PrimTy.uint.Denote := ⟨2 ^ 256 - 1, by simp only [PrimTy.inRange
 
 /-- An outcome of the variant whose store overflows, and reverts: both locals the largest word. -/
 theorem variant_overflows (σ : State Total []) :
-    ∃ o, variant.Runs havoc σ (.ok o) ∧ store.runR o.st = .error .revert :=
-  ⟨_, variant_runs σ maxWord maxWord (Int.le_refl _),
+    variant.Runs havoc σ (.ok ⟨locals σ maxWord maxWord, List.prefix_refl _⟩) ∧
+      store.runR (locals σ maxWord maxWord) = .error .revert :=
+  ⟨variant_runs σ maxWord maxWord (Int.le_refl _),
     (store_run _).2 (show (2 : Int) ^ 256 ≤ (2 ^ 256 - 1) + (2 ^ 256 - 1) by omega)⟩
 
 /-- **The variant refutes both parts of the claim.** -/
@@ -285,8 +286,8 @@ theorem variant_refuted :
     (¬ ∀ σ o, variant.Runs havoc σ (.ok o) → StoreOk o.st) := by
   constructor <;> intro h
   · obtain ⟨o, hr, ht⟩ := variant_exceeds (State.init Total); have := h _ o hr; omega
-  · obtain ⟨o, hr, hs⟩ := variant_overflows (State.init Total)
-    obtain ⟨_, hk, _⟩ := h _ o hr; cases hs.symm.trans hk
+  · obtain ⟨hr, hs⟩ := variant_overflows (State.init Total)
+    obtain ⟨_, hk, _⟩ := h _ _ hr; cases hs.symm.trans hk
 
 /-! ## Every conforming filler -/
 
@@ -421,7 +422,7 @@ theorem swap_half {a b : Footprint Γ} (hm : NoFreshRef a b) {j k : HavocKind} {
       have := runs_seq (runs_hole (k := k) hb) (runs_hole (k := j) ha); exact this
 
 /-- **Two adjacent holes exchange**: the same outcomes in either order, halts
-included, unless one writes memory and the other assigns a memory local. The
+included, when neither writes memory while the other assigns a memory local. The
 footprints need not be disjoint. -/
 theorem swap_holes {a b : Footprint Γ} (hab : NoFreshRef a b) (hba : NoFreshRef b a)
     (j k : HavocKind) (σ : State C Γ) (r : TRes (Out C σ.H Γ)) :
