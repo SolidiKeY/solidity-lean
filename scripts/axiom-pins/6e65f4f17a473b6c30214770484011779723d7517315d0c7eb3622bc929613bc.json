@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/NftMarketplace/Solvency.lean:Solidity.Examples.Stress.NftMarketplace.Reached.books": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

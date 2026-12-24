@@ -1,6 +1,6 @@
 import Solidity.Examples.Stress.NftMarketplace.Blockers
-import Solidity.Examples.Stress.NftMarketplace.Books
 import Solidity.Examples.Stress.NftMarketplace.Sales
+import Solidity.Examples.Stress.NftMarketplace.Solvency
 import Solidity.Examples.Stress.NftMarketplace.Specs
 
 /-!
@@ -17,6 +17,8 @@ Solidity 0.8 written for this test (`NftMarketplace/NftMarketplace.sol`).
 * `Blockers.lean`: each refusal and open clause on a small program.
 * `Books.lean`: that the balance covers what is owed, and what each write does to that; on
   `Rules.lean`, steps of a run with callbacks.
+* `Functions.lean`, `Solvency.lean`: every function keeps that, when re-entering code does too, and so
+  does every world reached from a deployment.
 * `Clauses.lean`: `clauses_theorem`, which proves a specification a few clauses at a time.
 
 **What a specification cannot say.** That the token moved: the call leaves no trace in a formula.

@@ -6,3 +6,5 @@
 | `Examples/Stress/NftMarketplace/Blockers.lean` | What stops the automation, each on a small program beside what holds. |
 | `Examples/Stress/NftMarketplace/Rules.lean` | Steps of a run with callbacks, for any contract: guards, `try` calls, payments, calls with results, structs in memory, `delete`. |
 | `Examples/Stress/NftMarketplace/Books.lean` | `Books`: the balance covers all pending withdrawals and escrowed offers; what each kind of write does to it. |
+| `Examples/Stress/NftMarketplace/Functions.lean` | Every function keeps the books, with callbacks. |
+| `Examples/Stress/NftMarketplace/Solvency.lean` | Solvency of every world reached from a deployment, when re-entering code hands back the books in order; a reached world that holds an offer. |
