@@ -373,7 +373,6 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
-import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.FeeOnTransfer
@@ -561,5 +560,6 @@ import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
+import Solidity.Examples.TotalSpecs.ERC20Burnable
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
