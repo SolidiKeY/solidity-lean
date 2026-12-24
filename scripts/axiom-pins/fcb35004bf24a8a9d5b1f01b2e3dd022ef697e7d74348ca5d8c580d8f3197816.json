@@ -1,0 +1,65 @@
+{
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.and_notation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.block_keeps_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.call_keeps_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.drop_push": [],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.drop_refl": [],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.eval_add": [],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.eval_sub": [],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.eval_toInt_bool": [],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.eval_toInt_int": [],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.get_dflt": [],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.le_notation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.read_int": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.receiver_keeps_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.receiverPush_keeps_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_and": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_free": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_imp": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_not": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_update_and": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_update_imp": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_update_not": [
+  "propext"
+ ]
+}
