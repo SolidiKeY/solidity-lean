@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/RateLimiter.lean:Solidity.Examples.TotalSpecs.RateLimiter.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
