@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/WadMath.lean:Solidity.Examples.TotalSpecs.WadMath.mulDivDown_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WadMath.lean:Solidity.Examples.TotalSpecs.WadMath.mulDivDown_needs_pos": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WadMath.lean:Solidity.Examples.TotalSpecs.WadMath.mulDivUp_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WadMath.lean:Solidity.Examples.TotalSpecs.WadMath.mulDivUp_needs_sum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WadMath.lean:Solidity.Examples.TotalSpecs.WadMath.wDivDown_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WadMath.lean:Solidity.Examples.TotalSpecs.WadMath.wDivUp_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WadMath.lean:Solidity.Examples.TotalSpecs.WadMath.wMulDown_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
