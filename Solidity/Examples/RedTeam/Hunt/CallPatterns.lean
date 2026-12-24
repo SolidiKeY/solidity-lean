@@ -1,6 +1,7 @@
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.Close
 import Solidity.Calculus.Closers
+import Solidity.Calculus.PaymentConditions
 import Solidity.Calculus.Surface
 import Solidity.Tools.Run
 
@@ -12,24 +13,27 @@ is refuted here. One false claim is accepted next to it, by the elaboration of a
 the value pattern is compared with.
 
 ## Finding: a payment to the contract itself ignores its funds (`Value`)
-**Claim.** `State.canPay` (`Semantics/Run.lean`): "A self-payment still needs funding".
-**Culprit.** `elabValueCallWith` (`Syntax/Elab/Stmt.lean`): where the contract declares `receive`,
-`r.call{value: v}("")` becomes, for `r == address(this)`, a `try` of `receive`, which nothing guards
-with `v <= address(this).balance`. **Witness.** `to_receiver_beyond`: with balance `0` and value `1`
-the source runs `receive` and sets `ok`, while the pattern returns `false`; `accepted`: the calculus
-proves that the payment succeeds, with no premise on the funds. The EVM's `CALL` fails there.
-**Suggested fix.** Guard the `receive` arm with the funds and set `ok = false` beyond them.
+**Claim.** `docs/semantic-gaps.md`, "Closed": "a value call to `this` runs `receive`".
+**Culprit.** `elabValueCallWith` (`Syntax/Elab/Stmt.lean`): where a `receive` is in scope and its
+body can be inlined, `r.call{value: v}("")` becomes, for `r == address(this)`, a `try` of `receive`
+that nothing guards with `v <= address(this).balance`. The plain `send` is guarded (`State.canPay`:
+"A self-payment still needs funding"), and so is `World.receiveRun` (`World.receiveRun_unfunded`).
+**Witness.** `to_receiver`: with balance `0` and value `1` the source runs `receive` and sets `ok`,
+while the pattern returns `false`; `accepted`: the calculus proves that the payment succeeds, with
+no premise on the funds. The EVM's `CALL` fails there. **Suggested fix.** Guard the `receive` arm
+with the funds and set `ok = false` beyond them.
 
 ## Limits of the patterns
 1. *Contradictory premises* (`Contradiction`). An invariant that admits another ledger refutes
    `noCallbackDuringCall` and the value call's `balanceAccounting`; the proof is then empty and its
-   keys do not show it (`false_reported`). The premises are consistent for a client that meets them
-   (`consistent`, `accounting_consistent`).
-2. *Unlisted premises* (`Unlisted`). An empty list assumes nothing (`none_listed`), and the ledger
-   theorems need what they list (`ledger_needed`). But a key is a label no one checks against its
-   claim (`mislabelled`), and `run_safe`, a theorem about the run without callbacks, does not list
-   that reading: denying `noCallbackDuringCall` accepts it, though a `try` may call back in the
-   callback reading whatever its payment flag (`unreported`).
+   keys do not show it (`false_reported`). Some invariant satisfies each premise (`consistent`,
+   `accounting_consistent`): one that pins the state, or the ledger and the balance.
+2. *Unlisted premises* (`Unlisted`). The ledger theorems need what they list (`ledger_needed`), but
+   the keys tell less than the types. No one checks a key against its claim (`mislabelled`).
+   `run_safe` is about the run without callbacks, as its file says, and no key says so: denying
+   `noCallbackDuringCall` accepts it (`unreported`), though a `try` may call back under any
+   invariant that allows it (`resumes`). The exit conditions of `callbackFree` and
+   `callbackAccounting` are ordinary hypotheses, with no key either.
 3. *Answers* (`Answer`). `false` and a malformed word revert in the model and in its SafeERC20
    specification (`false_or_malformed`); on an empty answer the two part, which `standardERC20`
    excludes (`nothing`). The token's revert reason is lost (`no_reason`), and
@@ -37,12 +41,13 @@ proves that the payment succeeds, with no premise on the funds. The EVM's `CALL`
    words, so data shorter than a word cannot be stated.
 4. *Addresses* (`Address`). `0` and an address with no recorded outcome revert (`no_code`). The
    callback reading lets the call at `0` succeed too (`zero_callback`). Code is not modelled at any
-   other address: `safeAccepts` accepts an empty answer there, although SafeERC20 refuses it where
-   there is no code. A token that is the client itself is outside the pattern: the source runs the
-   client's own `transfer` (`self_call`, `source_ne`).
+   other address: `safeAccepts` accepts an empty answer there, as its file says, although SafeERC20
+   refuses it where there is no code. A token that is the client itself is outside the
+   pattern: the source runs the client's own `transfer` (`self_call`, `source_ne`).
 5. *Self-moves* (`SelfMove`). `balanceAccounting` excludes them (`excluded`), so the mirrors say
-   nothing there, and both would be false of a standard token (`conclusions_false`). The books
-   subtract in `Nat`, so a sender may pay more than it owns (`overdraft_allowed`).
+   nothing there, and both would be false of a standard token, for a positive amount and a sender
+   that owns something (`conclusions_false`). The books subtract in `Nat`, so a sender may pay more
+   than it owns (`overdraft_allowed`).
 6. *Value calls* (`Value`). To itself the balance and ledger stay (`to_self`); beyond the funds the
    call returns `false`, with callbacks too (`beyond`, `beyond_callback`). The pattern never runs
    `receive` (`to_receiver`) nor asks whether there is one (`no_receive`).
@@ -120,6 +125,10 @@ def honest : TokenMove :=
   ⟨fun a => if a = 5 then 10 else 0, fun a => if a = 5 then 7 else if a = 2 then 3 else 0,
     5, 2, 3, 3⟩
 
+theorem honest_books : honest.Accounting ∧ honest.FeeFree := by
+  refine ⟨⟨by decide, rfl, rfl, fun a (h5 : a ≠ 5) (h2 : a ≠ 2) => ?_⟩, rfl⟩
+  simp [honest, h5, h2]
+
 /-- The premises of the SafeERC20 patterns hold together for one accepted call. -/
 theorem consistent : ∃ (σ : State Holder [.val .uint]) (J : StateInv Holder),
     (push3 Holder).StandardReturn σ ∧ J.at σ ∧ SafeCall.NoCallback J σ ∧
@@ -128,14 +137,12 @@ theorem consistent : ∃ (σ : State Holder [.val .uint]) (J : StateInv Holder),
     (push3 Holder).stmt.runR σ = .ok ⟨σ, List.prefix_refl _⟩ := by
   let σ := world Holder ⟨7, rfl⟩ (answers ⟨7, rfl⟩ (.ok [⟨1, rfl⟩]))
   refine ⟨σ, ⟨fun τ => τ = σ.withEnv (Δ := []) (), false⟩, nofun, rfl, ?_, rfl,
-    ⟨by decide, rfl, rfl, ?_⟩, rfl, ?_⟩
+    honest_books.1, honest_books.2, ?_⟩
   · intro st nt sb h
     cases (congrArg State.storage h : st = σ.storage)
     cases (congrArg State.net h : nt = σ.net)
     cases (congrArg State.selfBalance h : sb = σ.selfBalance)
     rfl
-  · intro a (h5 : a ≠ 5) (h2 : a ≠ 2)
-    simp [honest, h5, h2]
   · rw [SafeCall.run]; rfl
 
 /-- The value call's premise and exit obligation hold together, whatever the payment. -/
@@ -268,8 +275,9 @@ theorem refused_moves : ∃ σ : State Holder [.val .uint],
     (push3 Holder).stmt.runR σ = .error .revert ∧
     (push3 Holder).move σ Contradiction.honest.pre Contradiction.honest.post 3 =
       some Contradiction.honest ∧
-    Contradiction.honest.post 5 = Contradiction.honest.pre 5 - 3 :=
-  ⟨world Holder ⟨7, rfl⟩ (answers ⟨7, rfl⟩ (.ok [⟨0, rfl⟩])), refused _ _ rfl, rfl, rfl⟩
+    Contradiction.honest.Accounting ∧ Contradiction.honest.FeeFree :=
+  ⟨world Holder ⟨7, rfl⟩ (answers ⟨7, rfl⟩ (.ok [⟨0, rfl⟩])), refused _ _ rfl, rfl,
+    Contradiction.honest_books⟩
 end Answer
 
 /-! ## 4. An address without code, and the contract itself -/
@@ -398,19 +406,15 @@ theorem to_self (call : ValueCall C Γ) (σ : State C Γ)
 /-- Beyond the funds, to any recipient, the call returns `false` and books nothing … -/
 theorem beyond (call : ValueCall C Γ) (σ : State C Γ)
     (h : σ.selfBalance.1 < (call.amount.evalT σ).1) :
-    call.stmt.runR σ = .ok ⟨σ.setLocal call.success (false : Bool), List.prefix_refl _⟩ := by
-  rw [call.run]
-  simp [ValueCall.result, unfunded h]
+    call.stmt.runR σ = .ok ⟨σ.setLocal call.success (false : Bool), List.prefix_refl _⟩ :=
+  PaymentConditions.send_refused_run σ _ _ _ (unfunded h)
 
-/-- … also with callbacks, under any invariant: the callee is not entered. -/
+/-- … also with callbacks, under any invariant: this is its only outcome. -/
 theorem beyond_callback (call : ValueCall C Γ) (J : StateInv C) (σ : State C Γ)
-    (h : σ.selfBalance.1 < (call.amount.evalT σ).1) :
-    ∀ o, ExecS J σ call.stmt o → o.after .diamond (· = σ.setLocal call.success (false : Bool)) := by
-  have never paid : TRun.transfer (.simple call.recipient) (.simple call.amount) σ ≠ .ok paid := by
-    rw [PaymentWitness.transfer_run, unfunded h]
-    exact fun ran => nomatch ran
-  exact call.callbackDiamond J σ _ (fun paid ran => absurd ran (never paid))
-    (fun paid _ _ _ ran => absurd ran (never paid)) rfl
+    (h : σ.selfBalance.1 < (call.amount.evalT σ).1) (o : COut C σ.H Γ) :
+    ExecS J σ call.stmt o ↔
+      o = .ok ⟨σ.setLocal call.success (false : Bool), List.prefix_refl _⟩ :=
+  PaymentConditions.send_refused_outcome_iff J true (Bool.or_true _) σ _ _ _ (unfunded h) o
 
 /-- A client with a `receive` that writes storage. -/
 def Receiver : Contract := contract!{
@@ -432,7 +436,7 @@ def pattern (C : Contract) : Prog C [] [.val .bool] :=
 section
 local instance : InContract := ⟨Holder⟩
 open scoped Scoped
-/-- Without a `receive` the source is the pattern. -/
+/-- In `Holder`, which declares no `receive`, the source is the pattern. -/
 theorem source_eq : (sol{ (bool ok, ) = payable(address(this)).call{value: 1}(""); }
     : Prog Holder [] _) = pattern Holder := rfl
 end
@@ -447,18 +451,14 @@ def seen {H : HTy} {Γ : Ctx} (i : Idx Γ (.val .bool)) :
   | .ok o => some (o.st.env.get i, o.st.storage.get (f := "held") rfl)
   | .error _ => none
 
-/-- Within its funds the source runs `receive`; the pattern keeps the storage. Both succeed. -/
-theorem to_receiver :
-    seen (.there .here) (Prog.runR source (start Receiver ⟨1, rfl⟩)) = some (true, .prim ⟨9, rfl⟩) ∧
-    seen .here (Prog.runR (pattern Receiver) (start Receiver ⟨1, rfl⟩)) =
-      some (true, .prim ⟨0, rfl⟩) := by decide +kernel
-
-/-- **Finding, in the elaborated `receive` arm and not in the pattern.** With no funds the source
-still runs `receive` and sets `ok`; the pattern refuses the payment, as the EVM does. -/
-theorem to_receiver_beyond :
-    seen (.there .here) (Prog.runR source (start Receiver ⟨0, rfl⟩)) = some (true, .prim ⟨9, rfl⟩) ∧
-    seen .here (Prog.runR (pattern Receiver) (start Receiver ⟨0, rfl⟩)) =
-      some (false, .prim ⟨0, rfl⟩) := by decide +kernel
+/-- **Finding, in the elaborated `receive` arm and not in the pattern.** With and without the funds
+for its payment of `1` the source runs `receive` and sets `ok`. The pattern keeps the storage and
+returns `true` only with the funds, as the EVM does. -/
+theorem to_receiver : ∀ funded : Bool,
+    let σ := start Receiver (if funded then ⟨1, rfl⟩ else ⟨0, rfl⟩)
+    seen (.there .here) (Prog.runR source σ) = some (true, .prim ⟨9, rfl⟩) ∧
+    seen .here (Prog.runR (pattern Receiver) σ) = some (funded, .prim ⟨0, rfl⟩) := by
+  decide +kernel
 
 /-- A self-payment with no recorded outcome is accepted, also by a contract that declares no
 `receive`, which on the EVM refuses it. -/
