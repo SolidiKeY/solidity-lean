@@ -1,4 +1,5 @@
 import Solidity.Calculus.CloseFrame
+import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.RefundEscrow
 
@@ -88,10 +89,6 @@ theorem callVal {R : State C Γ → Prop} {ps Γf : Ctx} {p : PrimTy} {x : Var} 
     After σ (TRun.call args (.val p x (some i)) ext body) R := by
   intro o hr; obtain ⟨a, ha, hr⟩ := tbind_ok_inv hr
   obtain ⟨o', hb, he⟩ := tbind_ok_inv hr; cases he; exact h a ha o' hb _
-/-- `x = e;`, as `PaymentSplitter.assignLocal`, whose file would bring its whole contract. -/
-theorem localVal {R : State C Γ → Prop} {p : PrimTy} {i : Idx Γ (.val p)} {e : Val C Γ p}
-    (h : ∀ v, e.evalT σ = .ok v → R (σ.setLocal i v)) : After σ (TRun.assignLocal i e) R := by
-  intro o hr; obtain ⟨v, hv, he⟩ := tbind_ok_inv hr; cases he; exact h v hv
 /-- `S memory x = p;`, a struct copied from storage. -/
 theorem declCopy {S : Name} {p : SPath C Γ (.ref (.struct S))} {h₁ h₂} {Q : State C (.mem (.struct S) :: Γ) → Prop}
     (h : ∀ r sv, p.resolveT σ = .ok r → σ.storage.find r = some sv →

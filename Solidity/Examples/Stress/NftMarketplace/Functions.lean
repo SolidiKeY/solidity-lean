@@ -21,12 +21,12 @@ local macro "settled" : tactic => `(tactic| (
   step decl; intro _
   step callVal; intro c hc; obtain ⟨_, hq, hc⟩ := tbind_ok_inv hc; cases hq; cases hc
   apply seq; apply declVal; intro b hb
-  apply seq; apply localVal; intro f hf
+  apply seq; apply Capped.localExact; intro f hf
   replace hf : f.val ≤ p.val := hp ▸ fee_le (by exact h) (by cases hb; rfl) hf
   apply done
   intro _
   step decl; intro _
-  step localVal; intro d hd
+  step Capped.localExact; intro d hd
   have hd : d.val = p.val - f.val := by
     have e := Accounting.checked (x := ((TEnv.get (t := .val .uint) .here τ.env : Word).val - f.val) % Semantics.uintBound) (TRes.ofOpt_ok hd)
     have hb := word_bounds p; have := word_bounds f
@@ -89,7 +89,7 @@ theorem make_books (σ : State M _) (hB : Books (σ.envVal .msgValue).val σ) :
   guarded
   guarded
   guarded
-  step localVal; intro k hk
+  step Capped.localExact; intro k hk
   step assignVal; intro r v t hr _ hs; cases hr
   replace hB : Books (σ.envVal .msgValue).val (σ.withStorage t) := hB.other (by decide) hs
   apply AfterC.det rfl; intro o ho; cases ho
@@ -109,7 +109,7 @@ theorem make_books (σ : State M _) (hB : Books (σ.envVal .msgValue).val σ) :
   have hB := Books.offer (by exact hB) hs'
   rw [e] at hB
   refine AfterC.nil fun e => ?_
-  step localVal; intro _ _
+  step Capped.localExact; intro _ _
   exact AfterC.nil (hB.weaken (by
     show (0 : Int) ≤ (σ.envVal .msgValue).val + readWord t (amountAt k) - (σ.envVal .msgValue).val
     have := (bounds t (amountAt k)).1; omega))
@@ -208,9 +208,9 @@ theorem feeOf_books (σ : State M _) (hB : Books 0 σ) :
   step decl; intro _
   apply AfterC.call; intro a ha
   step decl; intro _
-  step localVal; intro f hf
+  step Capped.localExact; intro f hf
   refine AfterC.nil fun e => ?_
-  step localVal; intro _ _
+  step Capped.localExact; intro _ _
   exact AfterC.nil hB
 theorem list_books (σ : State M _) (hB : Books 0 σ) :
     AfterC books σ sumCall[NftMarketplaceTry]{ list } (Books 0) := by
