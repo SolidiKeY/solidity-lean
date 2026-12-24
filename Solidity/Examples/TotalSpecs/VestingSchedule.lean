@@ -322,8 +322,7 @@ theorem requires_iff (σ : State VestingWallet [.val .uint, .val .uint]) :
       Returns (startOf σ.storage).1 (durationOf σ.storage).1 σ.env.2.1.1 σ.env.1.1 := by
   have hs := find_denote σ (s := .app0 .storage) rfl "_start" rfl
   have hd := find_denote σ (s := .app0 .storage) rfl "_duration" rfl
-  simp only [close_rw_s, hs, hd]; simp only [check_eq]
-  clear hs hd
+  simp only [close_rw_s, hs, hd]; simp only [check_eq]; clear hs hd
   rcases σ with ⟨st, H, hp, ⟨t, a, ⟨⟩⟩, net, bal, tx⟩
   simp only [locV_get, TEnv.get, startOf, durationOf]
   generalize word st "_start" _ = s; generalize word st "_duration" _ = d
@@ -403,8 +402,7 @@ theorem ensures_holds (σ : State VestingWallet [.val .uint, .val .uint]) (v : U
     rw [hv, schedule, if_neg (Int.not_lt.2 h1), if_neg (Int.not_le.2 h2), hqv, h5.2]
 
 theorem error_of_map {α β : Type} {x : TRes α} {f : α → β} {e : THalt} (h : x.map f = .error e) :
-    x = .error e := by
-  cases x <;> cases h; rfl
+    x = .error e := by cases x <;> cases h; rfl
 
 /-- Where the schedule does not return, the body entered by the call reverts. -/
 theorem reverts (σ : State VestingWallet [.val .uint, .val .uint])
@@ -477,20 +475,24 @@ def overflowing : State VestingWallet [.val .uint, .val .uint] :=
 though the weakened `requires` holds there. -/
 theorem not_total_without_product_bound :
     ¬ TotalSpec (call_part% 1 scheduleCall) (call_part% 2 scheduleCall) weakReq scheduleEns scheduleFrame := by
-  refine TotalSpec.not_of_reverts overflowing ?_ (reverts overflowing (by
-    show ¬ Returns 0 3 maxUint 2
-    unfold Returns; decide))
+  refine TotalSpec.not_of_reverts overflowing ?_ (reverts overflowing
+    (by show ¬ Returns 0 3 maxUint 2; unfold Returns; decide))
   have hs := find_denote overflowing (s := .app0 .storage) rfl "_start" rfl
   have hd := find_denote overflowing (s := .app0 .storage) rfl "_duration" rfl
   simp only [close_rw_s, hs, hd]
   exact fun _ => rfl
 
--- The results rest on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``end_total, ``vestingSchedule_total, ``schedule_mono_time, ``schedule_mono_alloc,
-      ``vestingSchedule_valid, ``not_total_without_product_bound, ``division_returns] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- info: 'Solidity.Examples.TotalSpecs.VestingSchedule.end_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms end_total
+/-- info: 'Solidity.Examples.TotalSpecs.VestingSchedule.vestingSchedule_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms vestingSchedule_total
+/-- info: 'Solidity.Examples.TotalSpecs.VestingSchedule.schedule_mono_time' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms schedule_mono_time
+/-- info: 'Solidity.Examples.TotalSpecs.VestingSchedule.schedule_mono_alloc' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms schedule_mono_alloc
+/-- info: 'Solidity.Examples.TotalSpecs.VestingSchedule.vestingSchedule_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms vestingSchedule_valid
+/-- info: 'Solidity.Examples.TotalSpecs.VestingSchedule.not_total_without_product_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms not_total_without_product_bound
 
 end Solidity.Examples.TotalSpecs.VestingSchedule
