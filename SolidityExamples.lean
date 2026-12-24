@@ -375,6 +375,7 @@ import Solidity.Examples.ElabTotal.HoistEncodePackedConditional
 import Solidity.Examples.ElabTotal.HoistFunctionValueConditional
 import Solidity.Examples.ElabTotal.HoistHashConditional
 import Solidity.Examples.ElabTotal.HoistIndexConditional
+import Solidity.Examples.ElabTotal.HoistOutputs
 import Solidity.Examples.ElabTotal.HoistPowerConditional
 import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceConditional
