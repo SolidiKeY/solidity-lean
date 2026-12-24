@@ -472,6 +472,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/TotalSpecs/Queue.lean` | [total-specs-queue.md](examples.d/total-specs-queue.md) |  |
+| `Examples/TotalSpecs/ERC721.lean` | [ts2e-erc721-total.md](examples.d/ts2e-erc721-total.md) |  |
 | `Examples/TotalSpecs/Timelock.lean` | [ts2f-timelock-total.md](examples.d/ts2f-timelock-total.md) |  |
 | `Examples/TotalSpecs/AccessControl.lean` | [ts2g-access-control-total.md](examples.d/ts2g-access-control-total.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [ts2l-wad-math-total.md](examples.d/ts2l-wad-math-total.md) |  |

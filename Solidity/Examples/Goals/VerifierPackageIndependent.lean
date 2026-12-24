@@ -263,7 +263,7 @@ Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
 Solidity.Examples.TotalRecursion: Functions Mutual Refused Sum Walk
-Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta Benchmarks ConstantProduct ERC20Pausable LinkedList OZNonces Ownable2Step Queue Support Timelock UniswapV2Library WadMath
+Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta Benchmarks ConstantProduct ERC20Pausable ERC721 LinkedList OZNonces Ownable2Step Queue Support Timelock UniswapV2Library WadMath
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
