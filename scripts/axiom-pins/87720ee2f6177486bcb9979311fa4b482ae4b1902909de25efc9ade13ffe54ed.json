@@ -1,0 +1,67 @@
+{
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.addOwner_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.addOwner_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.addOwner_wraps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.cancelNonce_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.cancelNonce_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.changeThreshold_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.changeThreshold_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.receive_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.RemoveOwner.frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.RemoveOwner.owner": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.RemoveOwner.returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.RemoveOwnerCount.count": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig.lean:Solidity.SignatureMultisig.RemoveOwnerCount.threshold": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
