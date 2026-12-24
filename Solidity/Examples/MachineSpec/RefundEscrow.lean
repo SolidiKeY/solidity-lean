@@ -11,12 +11,16 @@ The port `Examples/Benchmark/Defi/RefundEscrow.lean` with its phases as clause d
 The port stores its phase in a plain `uint` (Active 0, Refunding 1, Closed 2) and
 declares no enum, and a machine names the states of an enum. So the front end refuses
 every machine for the port itself (`port_refused`). The machine is accepted for
-`Phased`, the port with `state` declared at the source's `enum State`: same variables,
-bodies and written clauses, one enum and one width mark more. All six obligations
-hold there, each with the port's written clauses included. For the port itself,
-`Numbered` states the machine's clauses with the stored numbers, and the same six hold.
+`Phased`, the port's contract data with `state` marked as the source's `enum State`:
+same variables, bodies and written clauses, one enum and one width mark more. The bodies
+keep the port's numbers, where Solidity source would write the members.
 
-Each body requires one phase by equality, so no obligation needs `state <= 2` on entry.
+All six obligations hold there, each with the port's written clauses included: five are
+derived in the calculus (`⊢`), `beneficiaryWithdraw`'s is shown valid (`⊨ᶠ`). For the port
+itself, `Numbered` states the machine's clauses with the stored numbers, and the same six
+hold in the same way.
+
+Each function requires one phase by equality, so no obligation needs `state <= 2` on entry.
 -/
 
 namespace Solidity.Examples.MachineSpec.RefundEscrow
@@ -116,7 +120,7 @@ theorem close_spec : ⊢ spec[Specified]{close} := by sol_prove
 /-- `enableRefunds()`: `Active -> Refunding`. -/
 theorem enableRefunds_spec : ⊢ spec[Specified]{enableRefunds} := by sol_prove
 
-/-- `sol_spec` leaves one goal, the port's written `address(this).balance == 0`: it does
+/-- `sol_spec_try` leaves one goal, the port's written `address(this).balance == 0`: it does
 not unfold what the transfer leaves of the contract's own balance. -/
 local macro "sol_spec_paid" : tactic => `(tactic|
   (sol_spec_try
@@ -125,7 +129,8 @@ local macro "sol_spec_paid" : tactic => `(tactic|
      if_neg h, Int.sub_self, Int.toNat_zero]
    rfl))
 
-/-- `beneficiaryWithdraw()`: `Closed -> Closed`. -/
+/-- `beneficiaryWithdraw()`: `Closed -> Closed`. Valid, not derived: the port records that the
+calculus has no rule for the balance a transfer leaves, which its written clause asks for. -/
 theorem beneficiaryWithdraw_spec : ⊨ᶠ spec[Specified]{beneficiaryWithdraw} := by
   sol_spec_paid
 
@@ -136,11 +141,23 @@ theorem withdraw_spec : ⊢ spec[Specified]{withdraw} := by sol_auto
 
 The same clauses with `0`, `1` and `2` for the members, over the port as it is. -/
 
-/-- The port with the clauses of `escrow` in its own numbers. -/
+/-- A member as the number the port stores: its position in the enum. -/
+private def number (S : Name) : SpecExpr := .num ((escrow.states Phased).idxOf S)
+
+/-- The functions' clauses in numbers, in the order of the port's functions. -/
+def numbers : List SpecExpr :=
+  [step (.num 0) (.num 0), step (.num 0) (.num 2), step (.num 0) (.num 1),
+    step (.num 2) (.num 2), step (.num 1) (.num 1)]
+
+/-- They are the lines of `escrow`, and `Active` is `0`. -/
+example : (numbers.map fun e => [e]) = Port.funs.map (fun p => (escrow.linesOf p.1).map fun l =>
+      .binop .and (.member .uint (.old escrow.here) (l.sources.map number))
+        (.binop .eqB escrow.here (number l.target))) ∧
+    escrow.initial.map number = [.num 0] := ⟨rfl, rfl⟩
+
+/-- The port with these clauses. -/
 def Numbered : Contract := { Port with
-  funs := Port.funs.zipWith (fun (f, d) e => (f, Machine.ensure e d))
-    [step (.num 0) (.num 0), step (.num 0) (.num 2), step (.num 0) (.num 1),
-      step (.num 2) (.num 2), step (.num 1) (.num 1)]
+  funs := Port.funs.zipWith (fun (f, d) e => (f, Machine.ensure e d)) numbers
   ctor := Port.ctor.map (Machine.ensure (.member .uint (.name "state") [.num 0])) }
 
 /-- No function is lost, and no declaration added. -/
