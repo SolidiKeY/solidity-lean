@@ -1,24 +1,25 @@
 import Solidity.Calculus.ProvesDerive
+import Solidity.Taclets.Remaining.ComposedCallReceiver.Cut
 import Solidity.Taclets.Remaining.LoopsDoWhile.FirstIteration
 
 /-!
 # A walk that unwinds loops with a written invariant
 
-`Stmt.step` takes the invariant rule at such a loop, so `sol_prove` never uses
-`Proves.unwindInv`.  `run u` is its walk with one choice more: at a loop with a written
-invariant for which the plan `u` gives `(n, a')`, that rule with these arguments.
-`sol_prove_unwinding u` is the tactic: one kernel evaluation, a goal `leafᵢ` per leaf the
-closer leaves, as `sol_prove`.  A `¬X` premise is assumed, never proved instead (`notLeft`).
+`Stmt.step` never unwinds such a loop, so `sol_prove` never uses `Proves.unwindInv`.  `run u`
+is its walk with one choice more: at a loop with a written invariant for which the plan `u`
+gives `(n, a')`, that rule with these arguments.  `proves_of_run` derives `⊢ φ` from it, by one
+kernel evaluation and proofs of the leaves.  A `¬X` premise is assumed, never proved instead
+(`notLeft`), and a conjunction is a leaf, also where it holds a program (a break test's).
 -/
 
 namespace Solidity.Taclets.Remaining.LoopsDoWhileJumps
 
 open Solidity Solidity.Seq
 
-variable {C : Contract} {α : Type}
+variable {C : Contract}
 
 /-- What to do at the loop `while (c) body` with the written invariant `I`: `(n, a')` for `n`
-turns, the loop left annotated `a'`; `none` for the invariant rule.  Its arguments are the
+turns, the loop left annotated `a'`; `none` for `Stmt.step`'s rule.  Its arguments are the
 invariant, `decreases`, whether there is a break test, the quantified clauses and `c`. -/
 def Plan (C : Contract) : Type :=
   {Γ : Ctx} → Val C Γ .bool → Option (Val C Γ .uint) → Bool → List (LoopQ C Γ) →
@@ -51,49 +52,38 @@ theorem Plan.premise?_sound {u : Plan C} {m : Modality} {Γ₀ : Ctx} {φ : Fml 
     obtain ⟨s', _, rfl⟩ := Option.map_eq_some_iff.1 h
     exact s'.2 H m ω κ φ d
 
-/-- `Seq.runK` with the plan `u`: `n` bounds a path, `b` the walk, `k` is the largest index
-`H` binds. -/
-def runK (u : Plan C) (leaf : {Γ : Ctx} → Hyps C [] Γ → Fml C Γ → Option (List α)) :
-    Nat → {Γ : Ctx} → Hyps C [] Γ → Nat → Fml C Γ → Nat → Option (List α × Nat)
+/-- `Seq.runK` with the plan `u` and the closer of `sol_prove`, `leafS`: `n` bounds a path, `b`
+the walk, `k` is the largest index `H` binds. -/
+def runK (u : Plan C) : Nat → {Γ : Ctx} → Hyps C [] Γ → Nat → Fml C Γ → Nat →
+    Option (List (SLeaf C) × Nat)
   | 0, _, _, _, _, _ => none
   | _ + 1, _, _, _, _, 0 => none
   | n + 1, _, H, k, φ, b + 1 =>
     match φ with
-    | .tt => cond H.boxOnly (some ([], b)) ((leaf H .tt).map (·, b))
-    | .and ψ χ => cond (Fml.and ψ χ).modalFree ((leaf H (.and ψ χ)).map (·, b))
-        (both (runK u leaf n H k ψ) (runK u leaf n H k χ) b)
-    | .imp a ψ => runK u leaf n (H.pre a) (max k a.maxIdx) ψ b
-    | .upd m U ψ => runK u leaf n (H.upd m U) (max k U.maxIdx) ψ b
-    | .all x p ψ => runK u leaf n (H.all x p) (max k x.idx) ψ b
-    | .bind m x t ψ => runK u leaf n (H.bind m x t) (max k x.idx) ψ b
-    | .allocAll x A ψ => runK u leaf n (H.allocAll x A) (max k x.idx) ψ b
+    | .tt => cond H.boxOnly (some ([], b)) ((leafS H .tt).map (·, b))
+    | .imp a ψ => runK u n (H.pre a) (max k a.maxIdx) ψ b
+    | .upd m U ψ => runK u n (H.upd m U) (max k U.maxIdx) ψ b
+    | .all x p ψ => runK u n (H.all x p) (max k x.idx) ψ b
+    | .bind m x t ψ => runK u n (H.bind m x t) (max k x.idx) ψ b
+    | .allocAll x A ψ => runK u n (H.allocAll x A) (max k x.idx) ψ b
     | .modal m P κ ψ => match u.premise? m ψ P κ with
-      | some χ => runK u leaf n H k χ b
-      | none => Seq.modal .all (fun H k φ b => runK u leaf n H k φ b) refuteLanded m H k P κ ψ b
-    | φ => (leaf H φ).map (·, b)
+      | some χ => runK u n H k χ b
+      | none => Seq.modal .all (fun H k φ b => runK u n H k φ b) refuteLanded m H k P κ ψ b
+    | φ => (leafS H φ).map (·, b)
 
-/-- **The walk is a derivation.** -/
-theorem runK_sound {u : Plan C} {P : α → Prop}
-    {leaf : {Γ : Ctx} → Hyps C [] Γ → Fml C Γ → Option (List α)}
-    (hleaf : ∀ {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) ls, leaf H φ = some ls →
-      (∀ l ∈ ls, P l) → Proves C .all [] H φ) :
-    ∀ (n : Nat) {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) (b : Nat) (ls : List α) (b' : Nat),
-      runK u leaf n H H.maxIdxH φ b = some (ls, b') → (∀ l ∈ ls, P l) → Proves C .all [] H φ
+/-- **The walk is a derivation**, its leaves proved. -/
+theorem runK_sound {u : Plan C} : ∀ (n : Nat) {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) (b : Nat)
+    (ls : List (SLeaf C)) (b' : Nat), runK u n H H.maxIdxH φ b = some (ls, b') →
+      (∀ l ∈ ls, Proves C .all [] l.2.1 l.2.2) → Proves C .all [] H φ
   | 0, _, _, _, _, _, _, h, _ => by simp only [runK, reduceCtorEq] at h
   | _ + 1, _, _, _, 0, _, _, h, _ => by simp only [runK, reduceCtorEq] at h
   | n + 1, _, H, φ, b + 1, ls, b', h, hl => by
-    have ih := fun {Γ : Ctx} => @runK_sound u P leaf hleaf n Γ
+    have ih := fun {Γ : Ctx} => @runK_sound u n Γ
     cases φ with
     | tt =>
       cases hb : H.boxOnly
-      · exact leaf_sound hleaf (b := b) (by simpa only [runK, hb, cond_false] using h) hl
+      · exact leaf_sound leafS_sound (b := b) (by simpa only [runK, hb, cond_false] using h) hl
       · exact .closeTrue hb
-    | and ψ χ =>
-      cases hm : (Fml.and ψ χ).modalFree
-      · simp only [runK, hm, cond_false] at h
-        have := both_sound h hl (ih _ _) (ih _ _)
-        exact .andIntro this.1 this.2
-      · exact leaf_sound hleaf (b := b) (by simpa only [runK, hm, cond_true] using h) hl
     | imp a ψ => exact .intro (ih _ _ _ _ _ h hl)
     | upd m U ψ => exact .updIntro (ih _ _ _ _ _ h hl)
     | all x p ψ => exact .allIntro (ih _ _ _ _ _ h hl)
@@ -114,21 +104,48 @@ theorem runK_sound {u : Plan C} {P : α → Prop}
             exact premise_sound ih (fun {_} H c h {_ _} live => refuteLanded_sound H c h live)
               H m s ω κ ψ p hp h hl
           · cases h
-    | eq | wellFormed | not | havoc | anon | grow => exact leaf_sound hleaf h hl
+    | eq | wellFormed | not | and | havoc | anon | grow => exact leaf_sound leafS_sound h hl
 
-/-- The walk of `⊢ φ` from the empty context, `steps` its bounds. -/
-def run (u : Plan C) (leaf : {Γ : Ctx} → Hyps C [] Γ → Fml C Γ → Option (List α)) (steps : Nat)
-    (φ : Fml C []) : Option (List α) :=
-  (runK u leaf steps .nil 0 φ steps).map (·.1)
+/-- The leaves the walk of `⊢ φ` leaves, `steps` its bounds. -/
+def run (u : Plan C) (steps : Nat) (φ : Fml C []) : Option (List (SLeaf C)) :=
+  (runK u steps .nil 0 φ steps).map (·.1)
 
-/-- The proof `sol_prove_unwinding` gives: the walk's leaves, each proved. -/
-theorem proves_of_run {u : Plan C} {steps : Nat} {φ : Fml C []} {ls : List (SLeaf C)}
-    (h : run u leafS steps φ = some ls) (hl : ∀ l ∈ ls, Proves C .all [] l.2.1 l.2.2) :
+/-- **`⊢ φ` from the walk's leaves**, each proved: `ls` is read off the proofs `hl`, and the
+kernel evaluates the walk (`h`). -/
+theorem proves_of_run (u : Plan C) {φ : Fml C []} {ls : List (SLeaf C)}
+    (hl : ∀ l ∈ ls, Proves C .all [] l.2.1 l.2.2) (h : run u 512 φ = some ls) :
     Proves C .all [] .nil φ := by
   obtain ⟨⟨ls', b'⟩, hr, he⟩ := Option.map_eq_some_iff.1 h
   cases he
-  exact runK_sound (P := fun l : SLeaf C => Proves C .all [] l.2.1 l.2.2) leafS_sound
-    _ .nil φ _ _ _ hr hl
+  exact runK_sound _ .nil φ _ _ _ hr hl
+
+/-! ## The end of the rule's scope
+
+Past the loop the rule leaves an update that pops nothing (`.pop .capture .refl`), which the
+leaves of a program with the turn written out in it do not have. -/
+
+/-- The leaf `H ⊢ φ` with an update that pops nothing `n` entries before the end of its
+context; the leaf itself where the context has no such place in its last block. -/
+def withPop (m : Modality) : Nat → {Γ : Ctx} → Hyps C [] Γ → Hyps C [] Γ
+  | 0, _, H => .upd H m (.pop .nil .refl)
+  | n + 1, _, .pre H a => .pre (withPop m n H) a
+  | n + 1, _, .upd H m' U => .upd (withPop m n H) m' U
+  | n + 1, _, .bind H m' x t => .bind (withPop m n H) m' x t
+  | _ + 1, _, H => H
+
+theorem holds_withPop (m : Modality) (n : Nat) {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ)
+    (σ : State C []) (h : holds σ (H.wrap φ)) : holds σ ((withPop m n H).wrap φ) := by
+  fun_induction withPop m n H with
+  | case1 =>
+    rename_i H
+    exact H.wrap_mono (ψ := .upd m (.pop .nil .refl) φ)
+      (fun τ hτ => (holds_upd_popNil m .refl τ φ).2 hτ) σ h
+  | case5 => exact h
+  | _ => rename_i ih; exact ih _ h
+
+theorem addPop (n : Nat) {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ} (d : Proves C .all [] H φ)
+    (hm : ((withPop .box n H).wrap φ).modalFree = true) : Proves C .all [] (withPop .box n H) φ :=
+  .closeHolds (fun σ => holds_withPop .box n H φ σ (d.sound σ)) hm
 
 /-! ## Plans -/
 
@@ -142,44 +159,5 @@ def pastFirst : Plan C := fun I dec brk qs c =>
   | .binop .and _ _ _ (.unop .not _ _ _) => none
   | I => (LoopsDoWhile.firstFlag c).map fun x => (1, .inv (.binop (p := .bool) .and rfl rfl I
       (.unop (p := .bool) .not rfl rfl (.simple (.local x)))) dec brk qs)
-
-/-! ## The tactic -/
-
-/-- `sol_prove_unwinding (steps := n) u`: `⊢ φ` by the walk `run u`, a goal `leafᵢ` per leaf
-left. -/
-syntax (name := solProveUnwinding) "sol_prove_unwinding" "(" &"steps" ":=" num ")" term : tactic
-
-open Lean Elab Tactic Meta in
-@[tactic solProveUnwinding]
-def evalSolProveUnwinding : Tactic := fun stx => withMainContext do
-  let `(tactic| sol_prove_unwinding (steps := $n) $u) := stx | throwUnsupportedSyntax
-  let g ← getMainGoal
-  let_expr Proves C R Γ₀ _ H φ := (← instantiateMVars (← g.getType)) | throwUnsupportedSyntax
-  unless R.isConstOf ``RuleSet.all && Γ₀.isAppOf ``List.nil && H.isAppOf ``Hyps.nil do
-    throwError "sol_prove_unwinding: not `⊢ φ`"
-  let some c := C.constName? | throwError "sol_prove_unwinding: the contract is not a constant"
-  let u ← instantiateMVars (← Term.elabTermEnsuringType u (mkApp (mkConst ``Plan) C))
-  let φe ← Symex.evaluable φ
-  let np := toExpr (← Seq.paramCount H φe)
-  let leafTy := mkApp (mkConst ``SLeaf) C
-  let quoted ← unsafe evalExpr (Option (List Expr))
-    (mkApp (mkConst ``Option [0]) (mkApp (mkConst ``List [0]) (mkConst ``Expr)))
-    (mkAppN (mkConst ``run) #[C, mkConst ``Expr, u,
-      mkApp3 (mkConst ``leafQuoteS) C (quoteConstName c) np, toExpr n.getNat, φe])
-  let some leaves := quoted | throwError "sol_prove_unwinding: the walk does not end"
-  let ls ← mkListLit leafTy leaves
-  let lhs := mkAppN (mkConst ``run) #[C, leafTy, u, mkApp (mkConst ``leafS) C, toExpr n.getNat, φ]
-  let rhs ← mkAppM ``Option.some #[ls]
-  let h ← Derive.kernelLemma (← mkEq lhs rhs) (← mkEqRefl rhs)
-  let mut hl := mkApp2 (mkConst ``SLeaf.nil) C R
-  let mut goals := []
-  for l in leaves.reverse, i in [0:leaves.length] do
-    let #[_, _, Γ, p] := l.getAppArgs | throwError "sol_prove_unwinding: not a leaf"
-    let ty := mkAppN (mkConst ``Proves) #[C, R, ctxE [], Γ, p.getArg! 2, p.getArg! 3]
-    let gi ← mkFreshExprSyntheticOpaqueMVar ty (Name.mkSimple s!"leaf{leaves.length - i}")
-    goals := gi.mvarId! :: goals
-    hl ← mkAppM ``SLeaf.cons #[gi, hl]
-  g.assign (← mkAppOptM ``proves_of_run #[C, u, mkNatLit n.getNat, φ, ls, h, hl])
-  replaceMainGoal goals
 
 end Solidity.Taclets.Remaining.LoopsDoWhileJumps

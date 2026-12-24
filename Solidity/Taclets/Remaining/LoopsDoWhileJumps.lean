@@ -20,6 +20,7 @@ The invariant rule alone does not do: `f.residual` certifies that `sol_prove`'s 
   return flag. -/
 
 open Solidity Solidity.Tools Solidity.Taclets.Remaining.LoopsDoWhileJumps
+open Solidity.Seq Solidity.Taclets.Remaining.ComposedCallReceiver
 open scoped Scoped
 
 namespace Solidity.Taclets.Remaining.LoopsDoWhileJumps
@@ -61,13 +62,13 @@ theorem Solkey.Taclets.Loops.invariantDoWhileReturn.residual :
 
 /-- The first turn breaks. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.proved :
-    ⊢ Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.problem := by
-  sol_prove_unwinding (steps := 512) (bounded 1)
+    ⊢ Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.problem :=
+  proves_of_run (bounded 1) SLeaf.nil (by kernel_eq)
 
 /-- The third turn returns. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileReturn.proved :
-    ⊢ Solkey.Taclets.Loops.invariantDoWhileReturn.problem := by
-  sol_prove_unwinding (steps := 512) (bounded 3)
+    ⊢ Solkey.Taclets.Loops.invariantDoWhileReturn.problem :=
+  proves_of_run (bounded 3) SLeaf.nil (by kernel_eq)
 
 /-- info: 'Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.proved

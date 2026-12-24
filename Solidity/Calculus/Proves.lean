@@ -25,6 +25,8 @@ under solkey's names where solkey has the rule:
   `split` has KeY's two goals, under either modality: a `bool` local of
   the typed state holds a `bool`, so one of a branch's conditions holds and
   no third goal covers a stuck one;
+* `unwindInv` (Lean only): turns of a loop with a written invariant, written out; the one
+  program rule that is not `Stmt.step`'s;
 * `empty` (`emptyModality`): a finished program goes through its frames
   (`Frames.exit`), a scope end a popping update, which `updIntro` takes;
 * `closeTrue`, behind a context with no diamond update but scope ends
@@ -47,7 +49,7 @@ under solkey's names where solkey has the rule:
   (`Proves.eqRefl`, `applyOnRigidBox`, `simplify`, the
   rewrites of the goal) are derived from it (`Calculus/UpdateRules.lean`).
 
-A program rule fires the rule the strategy fires (`Stmt.step`, one per
+A program rule but `unwindInv` fires the rule the strategy fires (`Stmt.step`, one per
 statement): its premise is `s.step k m = p`, which `rfl` proves and
 `Taclet.step_eq` gives from a named taclet (`Calculus/Taclet.lean`).
 The rule must be one of `R`'s (`hR : R.admits m s = true`, last, proved by
@@ -390,8 +392,9 @@ inductive Proves (C : Contract) (R : RuleSet) (Γ₀ : Ctx) :
       (hR : R.admits m s = true := by rule_admits) :
       Proves C R Γ₀ H (.modal m (.cons s ω) κ φ)
   /-- `n` turns of a loop with a written invariant, the loop left annotated `a'` (`loopTurns`),
-  in the loop's place.  Lean only (`hR`), and a choice: `Stmt.step` takes the invariant rule
-  there, so the walk never uses this one and `n` and `a'` come from its user. -/
+  in the loop's place.  Lean only (`hR`), and a choice: `Stmt.step` never unwinds such a loop
+  (it takes the invariant rule, or closes to `false`), so the walk never uses this rule, and
+  `n` and `a'` come from its user. -/
   | unwindInv {Γ Γ₁ Γ₂ Γ₃ : Ctx} {H : Hyps C Γ₀ Γ} {m : Modality} {I : Val C Γ .bool}
       {dec : Option (Val C Γ .uint)} {brk : Bool} {qs : List (LoopQ C Γ)} {c : Val C Γ .bool}
       {body : Prog C Γ Γ₁} {ω : Prog C Γ Γ₂} {κ : Frames C Γ₂ Γ₃} {φ : Fml C Γ₃}
