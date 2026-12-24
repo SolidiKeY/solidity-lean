@@ -1,0 +1,55 @@
+{
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.balancePrice_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.balancePrice_unanswered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.bookedPrice_later": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.bookedPrice_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.donation_raises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.donation_raises_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.fee_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.prices_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.prices_differ": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.source_balance": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/BalanceRead.lean:Solidity.Examples.CallPatternClients.BalanceRead.source_booked": [
+  "propext"
+ ]
+}
