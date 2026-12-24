@@ -1,0 +1,20 @@
+{
+ "Solidity/Examples/MutationKills/FrontendConstants.lean:Solidity.Examples.MutationKills.FrontendConstants.constLiteral_number_unit": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendConstants.lean:Solidity.Examples.MutationKills.FrontendConstants.operatorFunction_kind": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendConstants.lean:Solidity.Examples.MutationKills.FrontendConstants.pow_last": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendConstants.lean:Solidity.Examples.MutationKills.FrontendConstants.typeRef_direct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendConstants.lean:Solidity.Examples.MutationKills.FrontendConstants.validHexBytes_controls": []
+}
