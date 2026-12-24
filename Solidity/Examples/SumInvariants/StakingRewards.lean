@@ -15,8 +15,8 @@ The invariant is stated about `Ledger`, a contract **written here, not ported**:
 variables the port takes as arguments, contains the port's two functions unchanged
 (`ledger_equations`), and adds `updateReward`, `stake` and `withdraw` in the shape of the original's
 stake accounting, without its token transfers, clock, owner or funding (elapsed time and rate are
-arguments, as in the port). Its `stake` and `withdraw` do not call `updateReward`, as the
-original's modifier does.
+arguments, as in the port). The original runs its bookkeeping inside `stake`
+and `withdraw` (a modifier); here `updateReward` is a separate function.
 
 * `pooled`: `sum(balanceOf) == totalSupply`. `Ledger` declares no constructor (`ledger_no_ctor`),
   so `initial_pooled` is the state after construction.
@@ -159,27 +159,30 @@ theorem updateReward_untouched {σ : State Ledger _} {o}
     (h : Prog.run σ sumCall[Ledger]{ updateReward } = .ok o) : Untouched σ.storage o.st.storage := by
   refine keeps (I := Untouched σ.storage) (fun τ hi => ?_) σ o ⟨fun _ => rfl, rfl⟩ h
   calm (Untouched σ.storage)
+
+section
+variable {C : Contract} {Γ Δ : Ctx} {P : Prog C Γ Δ}
+/-- A program that keeps every storage predicate writes no storage. -/
+theorem frame (h : ∀ I : Storage C → Prop, Keeps I P) {σ : State C Γ} {o}
+    (hr : Prog.run σ P = .ok o) : o.st.storage = σ.storage := h (· = σ.storage) σ o rfl hr
+end
+/-- One of the two equations: it keeps any storage predicate. -/
+local macro "equation" : tactic =>
+  `(tactic| (intro I; apply keeps; intro σ hi; calm I))
 /-- `rewardPerToken` of the ledger writes no storage. -/
-theorem rewardPerToken_frame {σ : State Ledger _} {o}
-    (h : Prog.run σ sumCall[Ledger]{ rewardPerToken } = .ok o) : o.st.storage = σ.storage := by
-  refine keeps (I := (· = σ.storage)) (fun τ hi => ?_) σ o rfl h
-  calm (· = σ.storage)
+theorem rewardPerToken_frame {σ : State Ledger _} {o} : Prog.run σ sumCall[Ledger]{ rewardPerToken } =
+    .ok o → o.st.storage = σ.storage := frame (by equation)
 /-- `earned` of the ledger writes no storage. -/
-theorem earned_frame {σ : State Ledger _} {o}
-    (h : Prog.run σ sumCall[Ledger]{ earned } = .ok o) : o.st.storage = σ.storage := by
-  refine keeps (I := (· = σ.storage)) (fun τ hi => ?_) σ o rfl h
-  calm (· = σ.storage)
+theorem earned_frame {σ : State Ledger _} {o} : Prog.run σ sumCall[Ledger]{ earned } =
+    .ok o → o.st.storage = σ.storage := frame (by equation)
 /-- `rewardPerToken` of the port writes no storage. -/
-theorem port_rewardPerToken_frame {σ : State StakingRewards _} {o}
-    (h : Prog.run σ sumCall[StakingRewards]{ rewardPerToken } = .ok o) :
-    o.st.storage = σ.storage := by
-  refine keeps (I := (· = σ.storage)) (fun τ hi => ?_) σ o rfl h
-  calm (· = σ.storage)
+theorem port_rewardPerToken_frame {σ : State StakingRewards _} {o} :
+    Prog.run σ sumCall[StakingRewards]{ rewardPerToken } = .ok o → o.st.storage = σ.storage :=
+  frame (by equation)
 /-- `earned` of the port writes no storage. -/
-theorem port_earned_frame {σ : State StakingRewards _} {o}
-    (h : Prog.run σ sumCall[StakingRewards]{ earned } = .ok o) : o.st.storage = σ.storage := by
-  refine keeps (I := (· = σ.storage)) (fun τ hi => ?_) σ o rfl h
-  calm (· = σ.storage)
+theorem port_earned_frame {σ : State StakingRewards _} {o} :
+    Prog.run σ sumCall[StakingRewards]{ earned } = .ok o → o.st.storage = σ.storage :=
+  frame (by equation)
 
 /-! ## Every function but the control keeps the invariant -/
 

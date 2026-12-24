@@ -1,0 +1,89 @@
+{
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.earned_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.initial_pooled": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.ledger_equations": [
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.port_earned_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.port_functions": [
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.port_no_mapping": [
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.port_rewardPerToken_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.rewardPerToken_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.stake_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.stake_le_total": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.staked_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.stakeOnly_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.stakeOnly_gap": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.stakeOnly_not_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.updateReward_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.updateReward_untouched": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.updateReward_writes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.withdraw_commits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.withdraw_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
