@@ -1,9 +1,11 @@
 'use strict';
 // Offline structural provenance checks. Git-bound local bytes are authenticated
-// against corpusRevision; remote revision-to-byte binding remains an external
+// against corpusRevision, except that a corpus module may change outside its
+// contract text (H12781; reported as drift); remote revision-to-byte binding remains an external
 // retrieval claim, even when a fixture and a declared hash agree.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {execFileSync}=require('node:child_process');
 const {openProof,blobOid}=require('./git-corpus.cjs');
 const prefix='Solidity/Examples/Benchmark/';
 const adjacentInput=prefix+'Defi/StakingPool.lean';
@@ -17,6 +19,8 @@ const lists=Object.freeze({
   accepted:Object.freeze({manifest:'corpus-current.json',directory:'corpus-current/'}),
   record:Object.freeze({manifest:'corpus-manifest.json',directory:'corpus/'})
 });
+// The accepted list's contract digests; needed where the frozen blobs are absent.
+const contractsDigest='89387d9f6114ec9e92b16a078e16e758b0fe9b1e0b6ca1125e87bbf0ebe9bc8d';
 const recordDigest='b4835db3451e986ba34370e641c7c21bfc35948112e3886e771efbce84a88e81';
 const sha256=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const object=(value,label)=>assert.ok(value&&typeof value==='object'&&!Array.isArray(value),label+' must be an object');
@@ -50,15 +54,25 @@ function revision(value,label){assert.match(value??'',/^[a-f0-9]{40}$/,label+' m
 // Lean comments, or one member of such a contract block. Every fixture is
 // regenerated from input spans alone: nothing but the fixed envelope below is
 // text the input does not contain.
-function solidityBlocks(source){
+// The source with Lean comments blanked; offsets and lines are unchanged.
+// A comment marker inside a string literal opens no comment.
+function leanCode(source){
   let code='',depth=0;
   for(let i=0;i<source.length;){
-    if(source.startsWith('/-',i)){depth++;code+='  ';i+=2;}
+    if(!depth&&(source[i]==='"'||source.startsWith("'\"'",i))){
+      const literal=source[i]==='"'?/"(?:[^"\\]|\\[^])*"/y:/'"'/y;literal.lastIndex=i;
+      const match=literal.exec(source);assert.ok(match,'Unbalanced Lean string');code+=match[0];i+=match[0].length;
+    }
+    else if(source.startsWith('/-',i)){depth++;code+='  ';i+=2;}
     else if(depth&&source.startsWith('-/',i)){depth--;code+='  ';i+=2;}
     else if(!depth&&source.startsWith('--',i)){while(i<source.length&&source[i]!=='\n'){code+=' ';i++;}}
     else{code+=depth&&source[i]!=='\n'?' ':source[i];i++;}
   }
   assert.equal(depth,0,'Unbalanced Lean comment');
+  return code;
+}
+function solidityBlocks(source){
+  const code=leanCode(source);
   const position=at=>{const before=source.slice(0,at).split('\n');return {line:before.length,character:before.at(-1).length};};
   const blocks=[],opener=/(contract!|sol(?:\[([A-Za-z_][A-Za-z0-9_]*)\])?)\{/g;
   for(let m;(m=opener.exec(code));){
@@ -78,7 +92,7 @@ const solidityTraces=[
   ['a Solidity block opener',/\b(?:contract!|sol)\s*(?:\[[^\]\n]*\])?\s*\{/],
   ['a code fence',/```|~~~/],
   ['a contract value',/\bContract\b|\bInContract\b/],
-  ['a compiler import',/\bsolc_import\b/],
+  ['a compiler import',/\bsolc_import\b|\bsolc_\w+\s+"/],
   ['a Solidity source name',/\.sol\b|\bpragma\s+solidity\b/],
   ['a Solidity declaration',/\b(?:contract|interface|library|struct|enum)\s+[A-Za-z_$][\w$]*[^.;{}]*\{|\b(?:function|modifier|event|error)\s+[A-Za-z_$][\w$]*\s*\(|\b(?:constructor|receive|fallback|mapping)\s*\(/],
   ['a Solidity variable',/\b(?:u?int\d*|address|bool|string|bytes\d*)(?:\s*\[[^\]\n]*\])*\s+(?:(?:public|private|internal|constant|immutable|payable|memory|storage|calldata)\s+)*[A-Za-z_$][\w$]*\s*(?:=|;)/]
@@ -106,6 +120,43 @@ function blockContract(source,block){
   assert.equal(instances.length,1,'A bare sol{…} block needs exactly one InContract instance');
   assert.ok(instances[0].index<block.opener,'InContract instance must precede its sol{…} blocks');
   return instances[0][1];
+}
+// The contract text of a module (H12781, DP3-Q16-LIST-DRIFT option C): every
+// `contract!{…}` block outside Lean comments, verbatim with its clauses, under
+// the name it defines, and every whole compiler-import command (`solc_…  "file"`).
+// Nothing else of a module is compared with the pinned module. A contract value
+// built by hand is refused where it is recognized: a definition of the type, the
+// constructor, or a structure literal or update of its fields. This is a scan of
+// text, not of elaborated Lean: a macro of another module could still hide one.
+const contractType=String.raw`:\s*\(?\s*(?:[A-Za-z_]\w*\.)*Contract\s*\)?\s*`;
+function contractText(source){
+  const code=leanCode(source),blocks=solidityBlocks(source).filter(block=>block.form==='contract');
+  assert.equal([...code.matchAll(/\bcontract!/g)].length,blocks.length,'Unsupported spelling of a contract block');
+  for(const match of code.matchAll(new RegExp(contractType+String.raw`(?::=|where\b|\|)`,'g')))
+    assert.match(code.slice(match.index),new RegExp('^'+contractType+String.raw`:=\s*contract!\{`),'Unsupported contract definition');
+  assert.doesNotMatch(code,/\bContract\.mk\b(?!\.)|(?:[{,]|\bwith\b)\s*(?:vars|transientRoots|funs|enums|inv|widths|ctor|inits|structs|errors)\s*:=/,'Unsupported contract definition');
+  const named=new RegExp(String.raw`\b(?:def|abbrev)\s+([^\s:({\[]+)\s*`+contractType+String.raw`:=\s*$`);
+  const items=blocks.map(block=>({at:block.opener,name:named.exec(code.slice(0,block.opener))?.[1]??null,text:block.text}));
+  // An import command runs to the next blank line, so a clause on a later line counts.
+  for(const match of code.matchAll(/\bsolc_\w+\s+"[^]*?(?=\n[ \t]*\n|$(?![^]))/g))items.push({at:match.index,name:null,text:match[0].trim().replace(/\s+/g,' ')});
+  return items.sort((a,b)=>a.at-b.at).map(({name,text})=>({name,text}));
+}
+const contractDigest=source=>sha256(JSON.stringify(contractText(source)));
+// The bytes of one blob of the frozen revision from local history, checked against
+// its identity in the proof. Null in a shallow checkout; never fetched.
+function historicalBytes(root,oid){
+  let bytes;
+  try{bytes=execFileSync('git',['cat-file','blob',oid],{cwd:root,maxBuffer:1<<26,stdio:['ignore','pipe','ignore'],env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});}catch{return null;}
+  assert.equal(blobOid(bytes),oid,'Git returned other bytes than the frozen blob');return bytes;
+}
+// Modules on disk that no list names. One without a contract of its own owes no
+// editor input, whatever it proves about other modules' contracts; one with a
+// contract must be listed.
+function unlistedModules(manifest,root){
+  const listed=new Set([...manifest.inputs,...manifest.exclusions].map(entry=>entry.input));
+  const names=files(path.join(root,prefix),'.lean').map(f=>path.relative(root,f).split(path.sep).join('/')).filter(input=>!listed.has(input)).sort();
+  for(const input of names)assert.deepEqual(contractText(fs.readFileSync(inside(root,input),'utf8')),[],'Unlisted module defines a contract: '+input);
+  return names;
 }
 function constructFixtureHeader(input,inputRevision){
   return '// H9841 construct fixture; local DSL text, not recovered original Solidity.\n// Input: '+input+'\n// Input revision: '+inputRevision+
@@ -367,7 +418,9 @@ function validateExclusions(manifest,root){
     assert.equal(item.inputRevision,manifest.corpusRevision,'Excluded module revision must equal frozen corpus revision');
     assert.ok(fs.existsSync(path.join(root,item.input)),'Excluded module is missing: '+item.input);
     const bytes=fs.readFileSync(inside(root,item.input));
-    assert.equal(sha256(bytes),item.inputSha256,'Excluded module digest mismatch: '+item.input);
+    // Under the contract rule a proof edit of an excluded module does not matter
+    // as long as it still holds no Solidity.
+    if(!manifest.contractDigests)assert.equal(sha256(bytes),item.inputSha256,'Excluded module digest mismatch: '+item.input);
     assert.deepEqual(solidityText(bytes.toString('utf8')),[],'Excluded module contains Solidity text: '+item.input);
   }
   return manifest.exclusions.map(item=>item.input);
@@ -393,16 +446,35 @@ function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
     }
     return cached.get(file);
   }
+  // Original modules. Without contract digests (the recorded list) current bytes
+  // must be the frozen bytes. With them, a module whose bytes changed keeps its
+  // place exactly when its contract text is the frozen one; what the manifest
+  // says about the module is then checked on the frozen bytes, if history has them.
+  const digests=manifest.contractDigests,drift=[];
+  function originalBytes(file,strict=false){
+    if(!digests)return boundBytes(file);
+    const item=proof.blob(file);assert.ok(['100644','100755'].includes(item.mode),'Git-bound source must be a regular tracked blob: '+file);
+    const target=inside(root,file);assert.ok(fs.lstatSync(target).isFile(),'Git-bound current source must be a regular file');
+    const current=fs.readFileSync(target),same=blobOid(current)===item.oid;
+    assert.ok(same||!strict,'Current bytes differ from corpus revision: '+file);
+    assert.equal(contractDigest(current.toString('utf8')),digests[file],'Contract text differs from corpus revision: '+file);
+    if(same)return current;
+    const frozen=historicalBytes(root,item.oid);
+    if(frozen)assert.equal(contractDigest(frozen.toString('utf8')),digests[file],'Contract digest is not that of the frozen module: '+file);
+    drift.push({input:file,frozenTextChecked:frozen!==null});return frozen;
+  }
   const excluded=validateExclusions(manifest,root);
   const expected=proof.inventory(prefix,'.lean').sort();
   assert.ok(expected.length,'Frozen Git corpus must not be empty');
   const current=files(path.join(root,prefix),'.lean').map(f=>path.relative(root,f).split(path.sep).join('/')).sort();
-  assert.deepEqual(current,expected,'Current corpus must exactly match frozen Git inventory');
+  const withoutContract=digests?unlistedModules(manifest,root):[];
+  assert.deepEqual(current.filter(input=>!withoutContract.includes(input)),expected,'Current corpus must exactly match frozen Git inventory');
+  if(digests)assert.deepEqual(Object.keys(digests).sort(),expected,'Contract digests must cover the frozen inventory exactly');
   assert.ok(Array.isArray(manifest.inputs)&&manifest.inputs.length,'Corpus manifest needs every original input');
   for(const entry of manifest.inputs)object(entry,'Corpus input');
   for(const input of expected)assert.ok(excluded.includes(input)||manifest.inputs.some(e=>e.input===input),'Manifest must retain every original input exactly once; neither in the corpus nor excluded: '+input);
   assert.deepEqual([...manifest.inputs.map(e=>e.input),...excluded].sort(),expected,'Manifest must retain every original input exactly once, in the corpus or on the exclusion list');
-  excluded.forEach(boundBytes);
+  for(const item of manifest.exclusions){const bytes=originalBytes(item.input);if(bytes)assert.equal(sha256(bytes),item.inputSha256,'Excluded module digest mismatch: '+item.input);}
   const fixtureNames=new Set(),constructFixtures=[],constructs=[],evidenceOnly=[],correspondences=[],unresolved=[],externalRetrievalClaims=[],openObligations=[];
   function trackedSource(source){
     shape(source,['repository','revision','path','sha256','trackedPath','snapshotManifestSha256'],[],'Tracked source');
@@ -429,8 +501,10 @@ function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
     assert.ok(entry.input.startsWith(prefix)&&entry.input.endsWith('.lean'),'Expected original corpus module');
     assert.equal(entry.inputRevision,manifest.corpusRevision,'Input revision must equal frozen corpus revision');
     digest(entry.inputSha256,'Input digest');
-    const inputBytes=boundBytes(entry.input),inputText=inputBytes.toString('utf8');
-    assert.equal(sha256(inputBytes),entry.inputSha256,'Original input digest mismatch: '+entry.input);
+    // Construct fixtures quote spans and verdicts of the whole module: exact bytes.
+    const inputBytes=originalBytes(entry.input,entry.constructCorrespondence!==undefined),inputText=inputBytes?.toString('utf8');
+    const quotes=check=>inputBytes===null||check(inputText);
+    if(inputBytes)assert.equal(sha256(inputBytes),entry.inputSha256,'Original input digest mismatch: '+entry.input);
     assert.ok(['pinned-source','reconstructed','unresolved'].includes(entry.kind),'Unknown source correspondence kind');
     object(entry.source,'Source provenance');relativeFile(entry.source.path,'Source path');
     digest(entry.source.sha256,'Source digest');revision(entry.source.revision,'Source revision');
@@ -448,14 +522,14 @@ function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
       assert.equal(entry.originalEquivalence.status,'UNVERIFIABLE','Reconstruction or missing fixture cannot establish original identity');
     }else if(entry.source.trackedPath!==undefined){
       trackedSource(entry.source);
-      assert.ok(inputText.includes(entry.source.path),'Tracked candidate must be named by checked input');
+      assert.ok(quotes(s=>s.includes(entry.source.path)),'Tracked candidate must be named by checked input');
     }else if(entry.source.url!==undefined){
       shape(entry.source,['repository','revision','path','sha256','url','trackedCandidate'],[],'Historical source');
       assert.equal(entry.source.repository,solkeyRepository,'Historical source repository must be Solkey');
       const raw='https://raw.githubusercontent.com/SolidiKeY/solkey/'+entry.source.revision+'/'+entry.source.path;
       const blob=entry.source.repository+'/blob/'+entry.source.revision+'/'+entry.source.path;
       assert.equal(entry.source.url,raw,'Historical URL must canonically bind immutable repository/revision/path');
-      assert.ok(inputText.includes(blob)||inputText.includes(raw),'Historical source must match an actual checked-input citation');
+      assert.ok(quotes(s=>s.includes(blob)||s.includes(raw)),'Historical source must match an actual checked-input citation');
       trackedSource(entry.source.trackedCandidate);
       assert.equal(entry.source.trackedCandidate.path,entry.source.path.replace('/contracts/','/'),'Historical candidate path correspondence must be explicit');
       externalRetrievalClaims.push({input:entry.input,repository:entry.source.repository,revision:entry.source.revision,path:entry.source.path,sha256:entry.source.sha256,boundary:'Remote revision-to-byte binding is an external retrieval claim; it is not reauthenticated by this offline checker.'});
@@ -473,11 +547,11 @@ function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
         object(row,'Provenance row');text(row.kind,'Provenance kind');
         if(row.kind==='local-module-narrative'){
           shape(row,['kind','text'],[],'Narrative provenance');text(row.text,'Narrative');
-          assert.ok(inputText.includes(row.text),'Narrative provenance must occur in checked input');
+          assert.ok(quotes(s=>s.includes(row.text)),'Narrative provenance must occur in checked input');
         }else if(['input-citation','cited-url-unverified'].includes(row.kind)){
           shape(row,['kind','url'],row.kind==='input-citation'?['inputLine']:[],'Citation provenance');text(row.url,'Citation URL');
-          assert.ok(/^https?:\/\//.test(row.url)&&inputText.includes(row.url),'Citation must occur in checked input');
-          if(row.inputLine!==undefined){assert.ok(Number.isSafeInteger(row.inputLine)&&row.inputLine>0,'Citation line must be positive');assert.ok(inputText.split('\n')[row.inputLine-1]?.includes(row.url),'Citation line must contain its URL');}
+          assert.ok(/^https?:\/\//.test(row.url)&&quotes(s=>s.includes(row.url)),'Citation must occur in checked input');
+          if(row.inputLine!==undefined){assert.ok(Number.isSafeInteger(row.inputLine)&&row.inputLine>0,'Citation line must be positive');assert.ok(quotes(s=>s.split('\n')[row.inputLine-1]?.includes(row.url)),'Citation line must contain its URL');}
         }else if(row.kind==='historical-citation'){
           shape(row,['kind','url','revision','path','sha256','snapshotByteIdentity'],[],'Historical provenance');
           assert.ok(entry.source.url,'Historical provenance needs a historical source');
@@ -488,16 +562,16 @@ function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
           assert.equal(entry.input,adjacentInput,'Adjacent import mapping is StakingPool only');
           assert.equal(row.path,entry.input.replace(/\.lean$/,'.ast.json'),'Adjacent AST path mismatch');digest(row.sha256,'Adjacent AST digest');
           const bytes=boundBytes(row.path);assert.equal(sha256(bytes),row.sha256,'Adjacent AST digest mismatch');
-          assert.ok(inputText.includes('solc_import "'+path.posix.basename(row.path)+'"'),'Checked input must import adjacent AST');
+          assert.ok(quotes(s=>s.includes('solc_import "'+path.posix.basename(row.path)+'"')),'Checked input must import adjacent AST');
           const header=JSON.parse(bytes).header;assert.equal(header?.sourceSha256,entry.source.sha256,'Adjacent AST must identify source bytes');assert.equal(header?.source,entry.source.path,'Adjacent AST must identify source path');
         }else assert.fail('Unsupported provenance kind: '+row.kind);
       }
     }else{
       shape(entry.provenance,['basis','urls','moduleNarrative'],[],'Local provenance');
       text(entry.provenance.basis,'Provenance basis');text(entry.provenance.moduleNarrative,'Module narrative');
-      assert.ok(inputText.includes(entry.provenance.moduleNarrative),'Module narrative must occur in checked input');
+      assert.ok(quotes(s=>s.includes(entry.provenance.moduleNarrative)),'Module narrative must occur in checked input');
       assert.ok(Array.isArray(entry.provenance.urls),'Provenance URLs must be an array');
-      for(const url of entry.provenance.urls)assert.ok(typeof url==='string'&&/^https?:\/\//.test(url)&&inputText.includes(url),'Provenance URL must occur in checked input');
+      for(const url of entry.provenance.urls)assert.ok(typeof url==='string'&&/^https?:\/\//.test(url)&&quotes(s=>s.includes(url)),'Provenance URL must occur in checked input');
     }
     if(entry.source.url)assert.ok(Array.isArray(entry.provenance)&&entry.provenance.some(row=>row.kind==='historical-citation'),'Historical source needs explicit retrieval-claim provenance');
     if(entry.kind==='unresolved')assert.equal(entry.fixture,null,'Unresolved input must not invent a physical workload');
@@ -544,12 +618,12 @@ function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
   // Evidence is declared so that no file is unaccounted for, and only that.
   for(const item of evidenceOnly){assert.ok(!declaredFixtures.has(item.path),'An evidence-only fixture is never counted: '+item.path);declaredFixtures.add(item.path);}
   assert.deepEqual([...declaredFixtures].sort(),physical,'Physical Solidity fixtures must exactly match declared workload mappings');
-  return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,constructFixtures,constructs,evidenceOnly,correspondences,exclusions:manifest.exclusions,originalCoverageComplete:unresolved.length===0};
+  return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,constructFixtures,constructs,evidenceOnly,correspondences,exclusions:manifest.exclusions,originalCoverageComplete:unresolved.length===0,drift,withoutContract};
 }
-function loadManifest(fixtureRoot,list=lists.accepted){
+function loadManifest(fixtureRoot,list=lists.accepted,expectedContracts=contractsDigest){
   assert.ok(Object.values(lists).includes(list),'Unknown corpus list');
   const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,list.manifest),'utf8'));
-  shape(manifest,['schemaVersion','corpusRevision','disposition','fragments','gitProof'],[],'Corpus index');
+  shape(manifest,['schemaVersion','corpusRevision','disposition','fragments','gitProof'],['contractDigests'],'Corpus index');
   text(manifest.disposition,'Corpus disposition');
   assert.ok(Array.isArray(manifest.fragments)&&manifest.fragments.length,'Corpus index needs fragments');
   assert.equal(new Set(manifest.fragments).size,manifest.fragments.length,'Duplicate corpus fragment');
@@ -563,7 +637,13 @@ function loadManifest(fixtureRoot,list=lists.accepted){
   }
   const physical=files(path.join(fixtureRoot,list.directory),'.json').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
   assert.deepEqual([...manifest.fragments].sort(),physical,'Corpus fragments must exactly match declared index');
-  return {...manifest,inputs,exclusions};
+  if(manifest.contractDigests===undefined)return {...manifest,inputs,exclusions};
+  const contractBytes=fs.readFileSync(inside(fixtureRoot,manifest.contractDigests)),contracts=JSON.parse(contractBytes);
+  assert.equal(sha256(contractBytes),expectedContracts,'The contract digests must stay those generated from the frozen modules');
+  shape(contracts,['corpusRevision','digests'],[],'Contract digests');object(contracts.digests,'Contract digests');
+  assert.equal(contracts.corpusRevision,manifest.corpusRevision,'Contract digests belong to another corpus revision');
+  for(const value of Object.values(contracts.digests))digest(value,'Contract digest');
+  return {...manifest,inputs,exclusions,contractDigests:contracts.digests};
 }
 // The replaced list, as a record: its own bytes are pinned, and its inventory and
 // revisions must agree with its own Git proof. It says nothing about current files
@@ -582,6 +662,16 @@ function validateRecord(fixtureRoot,expectedDigest=recordDigest){
   }
   return {record:true,corpusRevision:manifest.corpusRevision,inputs:manifest.inputs.length,exclusions:manifest.exclusions.length};
 }
+// Generator of the contract digests: from the frozen blobs alone, never from
+// current files, so it needs the history of the corpus revision.
+function contractDigests(manifest,root,fixtureRoot){
+  const proof=openProof(JSON.parse(fs.readFileSync(inside(fixtureRoot,manifest.gitProof),'utf8')),manifest.corpusRevision);
+  const digests=Object.fromEntries(proof.inventory(prefix,'.lean').sort().map(input=>{
+    const bytes=historicalBytes(root,proof.blob(input).oid);assert.ok(bytes,'The frozen module is not in local history: '+input);
+    return [input,contractDigest(bytes.toString('utf8'))];
+  }));
+  return JSON.stringify({corpusRevision:manifest.corpusRevision,digests},null,1)+'\n';
+}
 function requireOriginals(result){
   assert.ok(result.record!==true,'The recorded list is not acceptance evidence');
   assert.equal(result.unresolved.length,0,'Original corpus equivalence remains UNVERIFIABLE; reconstruction is not acceptance');
@@ -590,10 +680,14 @@ function requireOriginals(result){
 if(require.main===module){
   try{
     const root=path.resolve(__dirname,'../../..');
+    if(process.argv.includes('--write-contract-digests')){
+      const index=JSON.parse(fs.readFileSync(inside(__dirname,lists.accepted.manifest),'utf8'));
+      fs.writeFileSync(inside(__dirname,index.contractDigests),contractDigests(index,root,__dirname));
+    }
     const result=validate(loadManifest(__dirname),root,__dirname);
     result.record=validateRecord(__dirname);
     console.log(JSON.stringify(result,null,2));
     if(process.argv.includes('--require-originals'))requireOriginals(result);
   }catch(error){console.error(error.message);process.exitCode=1;}
 }
-module.exports={sha256,lists,validateRecord,validate,validateExclusions,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};
+module.exports={sha256,lists,contractText,contractDigest,contractDigests,unlistedModules,validateRecord,validate,validateExclusions,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};
