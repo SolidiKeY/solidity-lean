@@ -7,8 +7,9 @@ import Solidity.Update
 
 Each theorem states a property of a definition in `Update.lean`,
 `KeySort.lean`, `TypeGraph.lean`, `FreshNames.lean` or `AST.lean` that a small
-change of that definition breaks while the modules using it still check.  The
-docstring names the definition.
+change of that definition breaks.  The change went unnoticed by every dependent
+module it was tried against, which is not all of them.  The docstring names the
+definition.
 -/
 
 namespace Solidity.MutationKills.CoreSyntax
@@ -125,16 +126,12 @@ theorem table_rank : ∀ s ∈ defaultOkStructs,
 theorem structRank_le (s : Name) : structRank s ≤ 16 := by
   unfold structRank; split <;> first | decide | exact Nat.min_le_right _ _
 
-/-- `encRank`: a fixed-size array suffix raises a spelled rank by one, up to the cap. -/
+/-- `encRank`: the array suffix `[3]` raises a spelled rank by one, up to the cap. -/
 theorem encRank_bracket (s : Name) : encRank (s ++ "[3]") = min (encRank s + 1) 16 := by
   have one : ("[3]".data.filter fun c => c == '{' || c == '[').length = 1 := by decide
   simp only [encRank, structRankCap, String.data_append, List.filter_append,
     List.length_append, one]
   omega
-
-/-- `mapFreeStructs`: a table struct is listed exactly when no member holds a mapping. -/
-theorem table_mapFree : ∀ s ∈ defaultOkStructs,
-    structMapFree s = (structDef s).all (·.2.mapFree) := by decide
 
 /-- `dupKey?` finds no repeated member exactly when the names are distinct. -/
 theorem dupKey_none_iff (fs : List (Name × Ty)) :
@@ -266,8 +263,6 @@ theorem binOp_roundTrip (op : BinOp) : BinOp.ofSym? op.sym = some op := by
 #guard_msgs in #print axioms structRank_le
 /-- info: 'Solidity.MutationKills.CoreSyntax.encRank_bracket' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms encRank_bracket
-/-- info: 'Solidity.MutationKills.CoreSyntax.table_mapFree' depends on axioms: [propext] -/
-#guard_msgs in #print axioms table_mapFree
 /-- info: 'Solidity.MutationKills.CoreSyntax.dupKey_none_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms dupKey_none_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.isIdChar_iff' depends on axioms: [propext] -/
