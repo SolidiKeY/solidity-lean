@@ -1,7 +1,7 @@
 import Solidity.Examples.Benchmark.Defi.StakingPool
 import Solidity.Examples.SumInvariants.Withdrawal
+import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.UniswapV2Library
-import Solidity.Taclets.Loops.LoopRun
 
 /-!
 # Total specifications of the staking pool's owner setter and views
@@ -13,6 +13,10 @@ Where `requires` holds the call returns with `ensures`, otherwise it reverts (`*
 final sum (`AddOk`). The division cannot revert there: its divisor is a nonzero supply. Each of
 the four can be the first to fail (`rewardPerToken_controls`); those are typed states of the
 model, not claimed reachable by the contract's calls.
+
+`rewardPerToken_obligation_valid` proves the obligation the port leaves unknown: under the box, so
+it says nothing about a reverting call, and with the premises `spec!{…}` adds. The specifications
+are of the internal bodies: they do not state the revert of an external call that sends value.
 -/
 
 namespace Solidity.Examples.TotalSpecs.StakingPool
@@ -36,14 +40,11 @@ def rateCall : Fml StakingRewards [] := dl!{ [ uint z = rewardPerToken(); ] true
 def var (s : Storage StakingRewards) (n : Name)
     (h : StakingRewards.rootType n = some (.prim .uint) := by rfl) : PrimTy.uint.Denote :=
   word s (.ofRoot n h)
-
 /-- A run reads it. -/
 theorem find_var (s : Storage StakingRewards) (n : Name)
     (h : StakingRewards.rootType n = some (.prim .uint)) :
     s.find (.ofRoot n h) = some (.prim (var s n h)) := find_word s rfl
-
 attribute [irreducible] var
-
 /-- A clause reads it. -/
 theorem denote_var {Γ : Ctx} (σ : State StakingRewards Γ) (n : Name)
     (h : StakingRewards.rootType n = some (.prim .uint)) :
@@ -80,8 +81,8 @@ theorem setReq_iff (σ : State StakingRewards [.val .uint]) :
   eval_fml [denote_var]
   exact fun _ => Subtype.ext_iff
 
-/-- `setRewardsDuration` returns exactly for the owner after `finishAt`, sets `duration`, and keeps
-every other state variable. -/
+/-- `setRewardsDuration` returns exactly where the sender is the owner and `finishAt` has passed;
+it sets `duration` and keeps every other state variable. -/
 theorem setRewardsDuration_total :
     TotalSpec (call_part% 1 setCall) (call_part% 2 setCall)
       cdlIn![uint se1]{ msg.sender == owner ∧ finishAt < block.timestamp }
@@ -114,7 +115,7 @@ theorem min_total :
   refine ⟨FunContract.ofValid' (args := call_part% 0 minCall) ?_, fun _ h => absurd trivial h⟩
   sol_symex <;> sol_close
 
-/-- `lastTimeRewardApplicable` always returns the earlier of `finishAt` and now; `last_run`
+/-- `lastTimeRewardApplicable` always returns the earlier of `finishAt` and now; `lastTime_run`
 says it keeps the state. -/
 theorem lastTimeRewardApplicable_total :
     TotalSpec (call_part% 1 lastCall) (call_part% 2 lastCall)
@@ -164,7 +165,6 @@ def checks (last updated supply rate stored : Int) : Option PrimTy.uint.Denote :
   (PrimTy.uint.ofInt? (rate * a.val)).bind fun b =>
   (PrimTy.uint.ofInt? (b.val * 1000000000000000000)).bind fun c =>
   (PrimTy.uint.ofInt? (c.val.tdiv supply)).bind fun q => PrimTy.uint.ofInt? (stored + q.val)
-
 /-- What the body computes. -/
 def value {Γ : Ctx} (σ : State StakingRewards Γ) : Option PrimTy.uint.Denote :=
   if supply σ = 0 then some (var σ.storage "rewardPerTokenStored")
@@ -190,7 +190,7 @@ theorem min_run (σ : State StakingRewards [.val .uint, .val .uint, .val .uint])
   obtain ⟨st, H, hp, ⟨r, y, x, ⟨⟩⟩, nt, sb, tx⟩ := σ
   by_cases h : x.val ≤ y.val <;> eval_pool [h]
 
-/-- `lastTimeRewardApplicable`, run. -/
+/-- The body of `lastTimeRewardApplicable`, run, for any fresh names. -/
 theorem last_run (x y z : Var) (σ : State StakingRewards [.val .uint]) :
     Prog.run σ (.cons (.call "_min" (.snoc (.snoc .nil .uint x (.read (.root "finishAt" rfl)))
       .uint y (.simple (.env .timestamp rfl))) (.val .uint z (some .here)) (call_part% 2 minCall))
@@ -199,6 +199,10 @@ theorem last_run (x y z : Var) (σ : State StakingRewards [.val .uint]) :
   rw [Prog.run_cons_ok (call_run (ps := [.val .uint, .val .uint])
     (a := (tx.timestamp, var st "finishAt", ())) (by eval_pool []) (min_run _))]
   rfl
+/-- `lastTimeRewardApplicable`, run. -/
+theorem lastTime_run (σ : State StakingRewards [.val .uint]) :
+    Prog.run σ (call_part% 2 lastCall) = .ok ⟨σ.setLocal .here (cap σ), List.prefix_refl _⟩ :=
+  last_run _ _ _ σ
 
 /-- The final checked expression, once the locals hold what was read. -/
 theorem sum_run (st H hp nt sb tx) (t u s r : PrimTy.uint.Denote) (hs : s.val ≠ 0) :
@@ -223,18 +227,15 @@ theorem sum_run (st H hp nt sb tx) (t u s r : PrimTy.uint.Denote) (hs : s.val �
   dsimp only; rcases f (c.val.tdiv s.val) with _ | q; · rfl
   dsimp only; cases f ((var st "rewardPerTokenStored").val + q.val) <;> rfl
 
-theorem decl_run (x : Var) {Γ : Ctx} (σ : State StakingRewards Γ) (n : Name)
+/-- A state variable, read by a run. -/
+theorem read_var {Γ : Ctx} (σ : State StakingRewards Γ) (n : Name)
     (h : StakingRewards.rootType n = some (.prim .uint)) :
-    Stmt.run σ (.declLocal .uint x (some (.read (.root n h)))) =
-      .ok ⟨σ.push (t := .val .uint) (var σ.storage n h), List.prefix_refl _⟩ := by
-  have e : (Val.read (.root n h)).evalT σ = .ok (var σ.storage n h) := by eval_pool []
-  show ((Val.read _).evalT σ >>= _) = _
-  rw [e]; rfl
-
+    (Val.read (.root n h)).evalT σ = .ok (var σ.storage n h) := by eval_pool []
+/-- `uint x;`, run. -/
 theorem decl_none_run {C : Contract} {Γ : Ctx} {p : PrimTy} (x : Var) (σ : State C Γ) :
     Stmt.run σ (.declLocal p x none) =
       .ok ⟨σ.push (t := .val p) (PrimTy.dflt p), List.prefix_refl _⟩ := rfl
-
+/-- A program of one statement. -/
 theorem run_one {C : Contract} {Γ Γ₁ : Ctx} (σ : State C Γ) (s : Stmt C Γ Γ₁) :
     Prog.run σ (.cons s .nil) = s.run σ := by
   cases h : s.run σ with
@@ -257,8 +258,8 @@ theorem rewardPerToken_run (σ : State StakingRewards []) :
   · eval_pool [value, h0]
   rw [run_one, Taclets.LoopRun.run_ite, Taclets.LoopRun.ite_of_false (by eval_pool [h0])]
   change Except.map _ (Prog.run _ _) = _
-  rw [Prog.run_cons_ok (decl_run _ _ _ _),
-    Prog.run_cons_ok (decl_run _ _ _ _), Prog.run_cons_ok (decl_none_run _ _),
+  rw [Prog.run_cons_ok (Queue.run_decl _ (read_var _ _ _)),
+    Prog.run_cons_ok (Queue.run_decl _ (read_var _ _ _)), Prog.run_cons_ok (decl_none_run _ _),
     Prog.run_cons_ok (call_run (ps := []) (a := ()) rfl (last_run _ _ _ _))]
   have e := sum_run st H hp nt sb tx (cap (Γ := []) ⟨st, H, hp, (), nt, sb, tx⟩)
     (var st "updatedAt") (var st "totalSupply") (PrimTy.dflt .uint) h0
@@ -270,6 +271,7 @@ theorem rewardPerToken_run (σ : State StakingRewards []) :
   generalize checks _ _ _ _ _ = v
   cases v <;> rfl
 
+/-- Where `Returns` holds the checks pass, with the value `reward`. -/
 theorem value_eq_some {Γ : Ctx} (σ : State StakingRewards Γ) (h : Returns σ) :
     ∃ r, value σ = some r ∧ r.val = reward σ := by
   unfold value checks reward
@@ -291,10 +293,11 @@ theorem value_eq_some {Γ : Ctx} (σ : State StakingRewards Γ) (h : Returns σ)
     Option.bind_some, e5]
   exact ⟨_, rfl, rfl⟩
 
+/-- A word made from an integer. -/
 theorem of_some {n : Int} {r : PrimTy.uint.Denote} (h : PrimTy.uint.ofInt? n = some r) :
     r.val = n ∧ 0 ≤ n ∧ n ≤ MAX :=
   have e := Taclets.LoopRun.ofInt_uint_val h; ⟨e, e ▸ range r⟩
-
+/-- Where the checks pass `Returns` holds. -/
 theorem returns_of_value {Γ : Ctx} (σ : State StakingRewards Γ) {r} (h : value σ = some r) :
     Returns σ := by
   unfold value checks at h
@@ -457,14 +460,12 @@ theorem rewardPerToken_obligation_valid : ⊨ᶠ rewardPerToken_obligation := by
 def put (s : Storage StakingRewards) (n : Name) (v : PrimTy.uint.Denote)
     (h : StakingRewards.rootType n = some (.prim .uint) := by rfl) : Storage StakingRewards :=
   (s.save (.ofRoot n h) (.prim v)).getD s
-
-/-- A pool with one token staked, at time `2` and `finishAt = 2`, and the other values given. -/
+/-- A pool with `totalSupply = 1`, at time `2` and `finishAt = 2`, and the other values given. -/
 def pool (updatedAt rewardRate stored : PrimTy.uint.Denote) : State StakingRewards [] :=
   { storage := put (put (put (put (put (Storage.init _) "totalSupply" ⟨1, by decide⟩)
       "finishAt" ⟨2, by decide⟩) "updatedAt" updatedAt) "rewardRate" rewardRate)
       "rewardPerTokenStored" stored
     H := [], heap := Heap.empty, env := (), tx := { timestamp := ⟨2, by decide⟩ } }
-
 attribute [local semireducible] var
 
 /-- Each check can be the first to fail, and the call reverts: the subtraction with

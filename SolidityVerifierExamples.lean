@@ -573,7 +573,6 @@ import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
-import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.WadMath
