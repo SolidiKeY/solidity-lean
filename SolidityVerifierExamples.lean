@@ -374,6 +374,7 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.CappedSupply
+import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.Vault
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
