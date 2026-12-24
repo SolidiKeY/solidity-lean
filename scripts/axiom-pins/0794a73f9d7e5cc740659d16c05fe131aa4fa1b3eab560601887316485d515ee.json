@@ -1,0 +1,25 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/CalculusStorage.lean:Solidity.Examples.RedTeam.Hunt.CalculusStorage.assert_holds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusStorage.lean:Solidity.Examples.RedTeam.Hunt.CalculusStorage.element_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusStorage.lean:Solidity.Examples.RedTeam.Hunt.CalculusStorage.elements_overlap": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusStorage.lean:Solidity.Examples.RedTeam.Hunt.CalculusStorage.entry_is_root": [
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusStorage.lean:Solidity.Examples.RedTeam.Hunt.CalculusStorage.root_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusStorage.lean:Solidity.Examples.RedTeam.Hunt.CalculusStorage.rows_not_fit": []
+}
