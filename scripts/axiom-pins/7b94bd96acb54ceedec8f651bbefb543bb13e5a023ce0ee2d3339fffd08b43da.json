@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/Base64Lib/Specs.lean:Solidity.Examples.Stress.Base64Lib.encodedLength_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/Base64Lib/Specs.lean:Solidity.Examples.Stress.Base64Lib.setMaxInput_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/Base64Lib/Specs.lean:Solidity.Examples.Stress.Base64Lib.sextet_rejects": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -454,6 +454,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
+| `Examples/Stress/Base64Lib.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/Base64Lib/Import.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/Base64Lib/Specs.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/Base64Lib/Codec.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/Base64Lib/Reference.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |

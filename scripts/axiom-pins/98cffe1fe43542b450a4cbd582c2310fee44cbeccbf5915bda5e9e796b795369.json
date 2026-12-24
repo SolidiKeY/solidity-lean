@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/Base64Lib/Codec.lean:Solidity.Examples.Stress.Base64Lib.publish_one": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/Base64Lib/Codec.lean:Solidity.Examples.Stress.Base64Lib.vector6": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
