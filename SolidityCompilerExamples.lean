@@ -74,7 +74,6 @@ import Solidity.Examples.Goals.LoopsProducer
 import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
-import Solidity.Examples.Goals.LoweringSessionV2
 import Solidity.Examples.Goals.OpcodeEval
 import Solidity.Examples.Goals.Optimized
 import Solidity.Examples.Goals.Pins
