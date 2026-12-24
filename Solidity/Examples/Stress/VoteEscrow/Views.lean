@@ -10,17 +10,19 @@ open scoped Scoped
 local instance : InContract := ⟨VoteEscrowTry⟩
 variable {t o n : Word} {p e : Bool} {L L' : Locks} {H : HTy} {hh : Heap H} {net : Ledger} {sb : Word} {tx : TTx}
 /-- The invariant: no lock ends more than `MAX_TIME` after `now`. -/ def Inv (L : Locks) (now : Word) : Prop := ∀ a, now.val < (en L a).val → (en L a).val - now.val ≤ 126144000
-/-- The invariant, as its formula is read. -/ theorem inv_iff {now : Word} : (∀ (k : Int) (h₀ : 0 ≤ k) (h₁ : k < B), (decide (now.val < (en L ⟨k, decide_eq_true ⟨h₀, h₁⟩⟩).val) : PrimTy.bool.Denote) = (true : PrimTy.bool.Denote) →
+/-- The invariant, as its formula is read. -/ theorem inv_iff {now : Word} :
+    (∀ (k : Int) (h₀ : 0 ≤ k) (h₁ : k < B), (decide (now.val < (en L ⟨k, decide_eq_true ⟨h₀, h₁⟩⟩).val) : PrimTy.bool.Denote) = (true : PrimTy.bool.Denote) →
     (((if 0 ≤ (en L ⟨k, decide_eq_true ⟨h₀, h₁⟩⟩).val - now.val ∧ (en L ⟨k, decide_eq_true ⟨h₀, h₁⟩⟩).val - now.val < B then
       some (CloseS.uintOf ((en L ⟨k, decide_eq_true ⟨h₀, h₁⟩⟩).val - now.val)) else none).bind fun x => some (decide (x.val ≤ 126144000) : PrimTy.bool.Denote)) =
     some (true : PrimTy.bool.Denote))) ↔ Inv L now := by
   constructor
   · intro h a ha
-    exact (chk_le.1 (h a.val (word_bounds a).1 (word_bounds a).2 (decide_eq_true ha))).2
+    exact ((chk (· ≤ 126144000)).1 (h a.val (word_bounds a).1 (word_bounds a).2 (decide_eq_true ha))).2
   · intro h k h₀ h₁ hk
     have := h _ (of_decide_eq_true hk); have hk := of_decide_eq_true hk
-    exact chk_le.2 ⟨⟨by omega, by unfold B; omega⟩, this⟩
-/-- One lock changed keeps the invariant, if the new end is near enough. -/ theorem Cells.inv {a x y now : Word} (h : Cells L L' a x y) (hi : Inv L now) (hy : now.val < y.val → y.val - now.val ≤ 126144000) :
+    exact (chk (· ≤ 126144000)).2 ⟨⟨by omega, by unfold B; omega⟩, this⟩
+/-- One lock changed keeps the invariant, if the new end is near enough. -/ theorem Cells.inv {a x y now : Word} (h : Cells L L' a x y) (hi : Inv L now)
+    (hy : now.val < y.val → y.val - now.val ≤ 126144000) :
     Inv L' now := by
   intro b hb
   by_cases e : b = a
@@ -62,7 +64,8 @@ variable {t o n : Word} {p e : Bool} {L L' : Locks} {H : HTy} {hh : Heap H} {net
   refine done ⟨rfl, he, hp, ha, by omega, by omega, ?_, ?_, L', rfl, hc⟩
   · show x.val ≤ tx.timestamp.val + N.val; omega
   · show tx.timestamp.val + N.val < 2^256; have := (word_bounds mx).2; unfold Semantics.uintBound at this; omega
-/-- `r` is `locks[a].amount * (locks[a].end - ts) / MAX_TIME`, and `0` from `locks[a].end` on. -/ def Power (L : Locks) (a ts r : Word) : Prop := ((en L a).val ≤ ts.val → r.val = 0) ∧ (ts.val < (en L a).val →
+/-- `r` is `locks[a].amount * (locks[a].end - ts) / MAX_TIME`, and `0` from `locks[a].end` on. -/ def Power (L : Locks) (a ts r : Word) : Prop :=
+  ((en L a).val ≤ ts.val → r.val = 0) ∧ (ts.val < (en L a).val →
   (am L a).val * ((en L a).val - ts.val) < Semantics.uintBound ∧ r.val = (am L a).val * ((en L a).val - ts.val) / 126144000)
 /-- What `votingPowerAt(a, ts)` returns; the storage is kept. -/ theorem votingPowerAt_run {r₀ a ts : Word} :
     After (Γ := [.val .uint, .val .uint, .val .uint]) ⟨S t o p e n L, H, hh, (r₀, ts, a, ()), net, sb, tx⟩ body!{ votingPowerAt }
@@ -104,7 +107,8 @@ variable {t o n : Word} {p e : Bool} {L L' : Locks} {H : HTy} {hh : Heap H} {net
   refine call (tx.timestamp, a, ()) rfl (After.mono votingPowerAt_run ?_)
   rintro u ⟨h₁, h₂, _, h₃⟩ _
   exact done ⟨h₁, h₂, h₃⟩
-/-- Power is at most the locked amount when the lock ends within `MAX_TIME`. -/ theorem Power.le {a ts r : Word} (h : Power L a ts r) (hi : ts.val < (en L a).val → (en L a).val - ts.val ≤ 126144000) : r.val ≤ (am L a).val := by
+/-- Power is at most the locked amount when the lock ends within `MAX_TIME`. -/ theorem Power.le {a ts r : Word} (h : Power L a ts r)
+    (hi : ts.val < (en L a).val → (en L a).val - ts.val ≤ 126144000) : r.val ≤ (am L a).val := by
   have ha := (word_bounds (am L a)).1
   by_cases ht : (en L a).val ≤ ts.val
   · rw [h.1 ht]; exact ha
@@ -118,7 +122,7 @@ variable {t o n : Word} {p e : Bool} {L L' : Locks} {H : HTy} {hh : Heap H} {net
     ⟨by omega, by have := (word_bounds (en L a)).2; have := (word_bounds ts).1; unfold Semantics.uintBound at *; unfold B; omega⟩
   obtain ⟨hm, hr⟩ := h.2 ht
   have hm : 0 ≤ (am L a).val * ((en L a).val - ts.val) ∧ (am L a).val * ((en L a).val - ts.val) < B := ⟨Int.mul_nonneg (word_bounds _).1 hb.1, hm⟩
-  rw [if_pos hb, Option.bind_some, uintOf_val hb, if_pos hm, Option.bind_some, uintOf_val hm]
+  rw [if_pos hb, Option.bind_some, CloseS.uintOf_val hb, if_pos hm, Option.bind_some, CloseS.uintOf_val hm]
   exact sum_eq (hr.trans (Int.tdiv_eq_ediv_of_nonneg hm.1).symm)
 /-- `extendLock(newEnd)`: only the caller's `end` moves, later and at most `MAX_TIME` ahead. -/
 theorem extendLock_spec : ⊨ᶠ spec!{ extendLock } := by
@@ -133,7 +137,7 @@ theorem extendLock_spec : ⊨ᶠ spec!{ extendLock } := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hi⟩ := hp
   have := word_bounds (am L tx.msgSender); have := word_bounds tx.timestamp
   refine ⟨inv_iff.2 (hc.inv (inv_iff.1 hi) fun _ => by omega), decide_eq_true (by omega), decide_eq_true hn, decide_eq_true hx,
-    chk_ge.2 ⟨⟨by omega, by unfold B; omega⟩, hl⟩, congrArg _ hc.1.2, fun k _ _ => congrArg _ (hc.amounts _), fun k h₀ h₁ h => (hc.all k h₀ h₁ h).2⟩
+    (chk (x.val ≤ ·)).2 ⟨⟨by omega, by unfold B; omega⟩, hl⟩, congrArg _ hc.1.2, fun k _ _ => congrArg _ (hc.amounts _), fun k h₀ h₁ h => (hc.all k h₀ h₁ h).2⟩
 /-- `votingPowerAt(account, timestamp)`: the decayed amount, `0` from the end on, never above the amount. -/
 theorem votingPowerAt_spec : ⊨ᶠ spec!{ votingPowerAt } := by
   rintro ⟨s, H, hh, _, net, sb, tx⟩ a ts hp; obtain ⟨t, o, p, e, n, L, rfl⟩ := storage_eq s
@@ -143,7 +147,8 @@ theorem votingPowerAt_spec : ⊨ᶠ spec!{ votingPowerAt } := by
   rintro ⟨_, H₂, hh₂, env, _, _, tx'⟩ ⟨ht, hs, hn, hw⟩ _
   cases (show tx' = tx from ht); cases hs
   refine seq (fun o' ho => ?_); cases ho; refine done ?_
-  show holds (State.mk (Γ := [.val .uint, .val .uint, .val .uint, .val .uint]) (S _ _ _ _ _ _) H₂ hh₂ ((TEnv.get (.there (.there .here)) env : Word), (TEnv.get (.there (.there .here)) env : Word), (ts : Word), (a : Word), ()) _ _ _) _
+  show holds (State.mk (Γ := [.val .uint, .val .uint, .val .uint, .val .uint]) (S _ _ _ _ _ _) H₂ hh₂
+    ((TEnv.get (.there (.there .here)) env : Word), (TEnv.get (.there (.there .here)) env : Word), (ts : Word), (a : Word), ()) _ _ _) _
   generalize (TEnv.get (.there (.there .here)) env : Word) = r at hw ⊢
   reads at hp ⊢
   have hi := inv_iff.1 (by repeat (first | exact hp | replace hp := hp.2))

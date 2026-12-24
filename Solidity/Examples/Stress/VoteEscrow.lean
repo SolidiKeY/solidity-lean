@@ -5,13 +5,13 @@ import Solidity.Examples.Stress.VoteEscrow.Views
 
 `VoteEscrow/VoteEscrow.sol` locks a token until a time, for votes that decay to zero at that time.
 It was written for this test. This is part 1: what the importer refuses, what `sol_auto` closes,
-and the functions that call no token but `transferOwnership`.
+and three functions that call no token.
 
 | function | contract | proof |
 |---|---|---|
 | `constructor`, `setPaused` | `VoteEscrow` | `sol_auto`, here |
 | `extendLock`, `votingPowerAt`, `votingPower` | `VoteEscrowTry` | by hand, `VoteEscrow/Views.lean` |
-| `transferOwnership` | | not in this part; `sol_auto` does not close it |
+| `transferOwnership`, private `_checkActive`, `_checkEnd` | | no theorem in this part |
 | `createLock`, `increaseAmount`, `withdraw` | | refused in `VoteEscrow`; not in this part |
 
 Not proved here: that `totalLocked` is the sum of the locks. `⊢` and `⊨ᶠ` read an external call
@@ -67,7 +67,7 @@ error: sol_auto: no tactic closes leaf1:
     { storage := save(storage, plain[b], d) }, ∀ uint a ⟹ find(storage, plain[a]) <= m }
 -/
 #guard_msgs (whitespace := lax) in
-/-- `plain[b] = d;` keeps a bound on every key: this stops `extendLock` and the three refused functions. -/
+/-- `plain[b] = d;` keeps a bound on every key; `extendLock` writes `lock.end` under such an invariant. -/
 example : ⊨ᶠ dl!{ (∀ uint a; plain[a] <= m) → d <= m → [ plain[b] = d; ] (∀ uint a; plain[a] <= m) } := by sol_auto
 /-- The same at one key is closed. -/ theorem bound_at_key : ⊨ᶠ dl!{ (∀ uint a; plain[a] <= m) → d <= m → [ plain[b] = d; ] plain[c] <= m } := by sol_auto
 

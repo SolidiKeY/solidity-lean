@@ -35,7 +35,8 @@ variable {t o n : Word} {p e : Bool} {L : Locks}
 /-- A write under `locks` keeps the other variables. -/ theorem save_locks {T : Ty} {q : Path _ T} {v : SVal T} {s'} (h : (S t o p e n L).save ⟨"locks", rfl, q⟩ v = some s') :
     ∃ L', s' = S t o p e n L' := by
   obtain ⟨x', hs, rfl⟩ := Storage.save_some h; exact ⟨x', rfl⟩
-/-- A write under `locks[a]` keeps the other keys. -/ theorem frame {T : Ty} {a : Word} {q : Path Lock T} {v : SVal T} {L'} (h : (S t o p e n L).save ⟨"locks", rfl, .key a q⟩ v = some (S t o p e n L')) :
+/-- A write under `locks[a]` keeps the other keys. -/ theorem frame {T : Ty} {a : Word} {q : Path Lock T}
+    {v : SVal T} {L'} (h : (S t o p e n L).save ⟨"locks", rfl, .key a q⟩ v = some (S t o p e n L')) :
     ∀ b, b ≠ a → am L' b = am L b ∧ en L' b = en L b := fun b hb => by
   have hd : ∀ q', Theory.diverges (SRef.labels (C := VoteEscrowTry) ⟨"locks", rfl, .key a q⟩) (SRef.labels (C := VoteEscrowTry) (T := .prim .uint) ⟨"locks", rfl, .key b q'⟩) = true := by
     intro q'; simp [SRef.labels, Path.labels, Theory.diverges, Ne.symm hb]
@@ -59,7 +60,9 @@ variable {t o n : Word} {p e : Bool} {L : Locks}
 section
 variable {Γ : Ctx}
 /-- A key. -/ abbrev Key (Γ : Ctx) := Tm VoteEscrowTry Γ (.val .uint)
-/-- `locks[i].f` in `s`. -/ abbrev cellT {Γ : Ctx} (f : Name) (s : Tm VoteEscrowTry Γ .st) (i : Key Γ) (h : VoteEscrowTry.fieldType "Lock{amount:uint;end:uint}" f = some (.prim .uint)) (h' : VoteEscrowTry.rootType "locks" = some (.ref (.mapping .uint Lock))) : Tm VoteEscrowTry Γ (.val .uint) :=
+/-- `locks[i].f` in `s`. -/ abbrev cellT {Γ : Ctx} (f : Name) (s : Tm VoteEscrowTry Γ .st) (i : Key Γ)
+    (h : VoteEscrowTry.fieldType "Lock{amount:uint;end:uint}" f = some (.prim .uint))
+    (h' : VoteEscrowTry.rootType "locks" = some (.ref (.mapping .uint Lock))) : Tm VoteEscrowTry Γ (.val .uint) :=
   .app2 .find s (.app1 (.field (s := "Lock{amount:uint;end:uint}") (T := .prim .uint) h) (.app2 (.at .map) (.app0 (.root "locks" h')) i))
 /-- A one-word variable of `s`. -/ theorem den_root {σ : State VoteEscrowTry Γ} {f : Name} {T : PrimTy} {h : VoteEscrowTry.rootType f = some (.prim T)} {s st} (hs : s.denote σ = Storage.obs st) :
     (.app2 .find s (.app0 (.root f h)) : Tm VoteEscrowTry Γ (.val T)).denote σ = some (st.get h).view := by
@@ -86,21 +89,16 @@ end
 /-- `entered` -/ theorem get_e {h : VoteEscrowTry.rootType "entered" = some (.prim .bool)} : (S t o p e n L).get (f := "entered") h = .prim (e : PrimTy.bool.Denote) := rfl
 /-- `totalLocked` -/ theorem get_n {h} : (S t o p e n L).get (f := "totalLocked") h = .prim n := rfl
 /-- `2^256` -/ abbrev B : Int := 115792089237316195423570985008687907853269984665640564039457584007913129639936
-/-- A checked result in range is itself. -/ theorem uintOf_val {k : Int} (h : 0 ≤ k ∧ k < B) : (CloseS.uintOf k).val = k := by
-  unfold CloseS.uintOf; exact congrArg Subtype.val (dif_pos (decide_eq_true h))
-/-- `k <= c`, `k` checked. -/ theorem chk_le {k c : Int} : (((if 0 ≤ k ∧ k < B then some (CloseS.uintOf k) else none).bind fun x => some (decide (x.val ≤ c) : PrimTy.bool.Denote)) =
-    some (true : PrimTy.bool.Denote)) ↔ (0 ≤ k ∧ k < B) ∧ k ≤ c := by
+/-- `P k`, `k` checked. -/ theorem chk {k : Int} (P : Int → Prop) [DecidablePred P] :
+    (((if 0 ≤ k ∧ k < B then some (CloseS.uintOf k) else none).bind fun x => some (decide (P x.val) : PrimTy.bool.Denote)) =
+      some (true : PrimTy.bool.Denote)) ↔ (0 ≤ k ∧ k < B) ∧ P k := by
   split
-  · rename_i h; rw [Option.bind_some, uintOf_val h]; exact Iff.intro (fun e => ⟨h, of_decide_eq_true (Option.some.inj e)⟩) (fun e => congrArg some (decide_eq_true e.2))
-  · rename_i h; exact Iff.intro (fun e => by cases e) (fun e => absurd e.1 h)
-/-- `c <= k`, `k` checked. -/ theorem chk_ge {k c : Int} : (((if 0 ≤ k ∧ k < B then some (CloseS.uintOf k) else none).bind fun x => some (decide (c ≤ x.val) : PrimTy.bool.Denote)) =
-    some (true : PrimTy.bool.Denote)) ↔ (0 ≤ k ∧ k < B) ∧ c ≤ k := by
-  split
-  · rename_i h; rw [Option.bind_some, uintOf_val h]; exact Iff.intro (fun e => ⟨h, of_decide_eq_true (Option.some.inj e)⟩) (fun e => congrArg some (decide_eq_true e.2))
+  · rename_i h; rw [Option.bind_some, CloseS.uintOf_val h]
+    exact Iff.intro (fun e => ⟨h, of_decide_eq_true (Option.some.inj e)⟩) (fun e => congrArg some (decide_eq_true e.2))
   · rename_i h; exact Iff.intro (fun e => by cases e) (fun e => absurd e.1 h)
 /-- `v == k`, `k` checked. -/ theorem sum_eq {k : Int} {v : Word} (h : v.val = k) : some v = (if 0 ≤ k ∧ k < B then some (CloseS.uintOf k) else none) := by
   have hb : 0 ≤ k ∧ k < B := h ▸ word_bounds v
-  rw [if_pos hb]; exact congrArg some (Subtype.ext (h.trans (uintOf_val hb).symm))
+  rw [if_pos hb]; exact congrArg some (Subtype.ext (h.trans (CloseS.uintOf_val hb).symm))
 /-- Read the formulas of a specification on the tuple. -/
 macro "reads" l:(Lean.Parser.Tactic.location)? : tactic => `(tactic|
   simp (config := { maxSteps := 400000 }) only [close_rw_s, close_rw_s_last, State.push, State.locV, TEnv.get, root_new, root_old, am_new, am_old, en_new, en_old,
