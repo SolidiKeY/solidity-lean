@@ -12,17 +12,19 @@ Three versions of `bid()` refund the old leader:
 * `bidA` pays the old leader, then stores the new one.  The stored bid can fall
   (`bidA_falls`): the callee outbids, and the outer `bid()` overwrites the higher
   bid.  Refuted for callees that call only entries (`bidA_not_nonReentrant`).
-* `bidB` stores the new leader, then pays the old one from saved locals.  The bid
-  never falls, for every callee that keeps the invariant (`bidB_any`).
+* `bidB` stores the new leader, then pays the old one from saved locals.  It never
+  stores a lower bid, for every callee that keeps the invariant (`bidB_any`).
 * `bidPull` credits the old leader and calls nobody (`bidPull_run`); `withdraw`
   clears the credit, then pays it.
 
-A refused payment makes both push versions revert; it cannot stop `bidPull`
-(`refusal_contrast`).
+A refused payment makes both push versions revert; it cannot stop a `bidPull` that
+is high enough and whose credit does not overflow (`refusal_contrast`).
 
-**"Never falls"** is read off the ghost flag `fell`, set where a lower bid is about
-to be stored.  The bid before and after one `bid()` would not show the fault: in
-`bidA_falls` it is 5 at entry, 20 inside the callback and 10 at the end.
+**"Never falls"** is the ghost flag `fell`, which `bid()` sets where it is about to
+store a bid below the stored one.  So the invariant is about the contract's stores:
+a callee that lowers `bid` by other means, leaving `fell`, is not excluded.  The
+bid before and after one `bid()` would not show the fault: in `bidA_falls` it is 5
+at entry, 20 inside the callback and 10 at the end.
 
 **Modelling choices.**  `bid()` bids the caller's earlier deposit, because a
 re-entrant call carries no value (`Reentry.Call`) and could not outbid by
@@ -68,7 +70,7 @@ def deposit : Prog Auction [] [] := sol[Auction]{ funds[msg.sender] += msg.value
 /-- No store has lowered the bid. -/
 def inv : Invariant Auction := ⟨dl!{ fell == false }, rfl⟩
 
-/-- `fell == false → [ P ] fell == false`: a run of `P` never lowers the stored bid. -/
+/-- `fell == false → [ P ] fell == false`: `P` never stores a lower bid. -/
 def keeps {Γ : Ctx} (P : Prog Auction [] Γ) : Fml Auction [] :=
   .imp inv.fml (.modal .box P .nil (.eq (.app2 .find (.app0 .storage) (.app0 (.root "fell" rfl)))
     (.app0 (.lit false))))
@@ -146,7 +148,6 @@ end Programs
 variable {M : CallerModel Auction} {J : StateInv Auction}
 
 /-! ## `bidPull` never gives control away -/
-
 /-- **`bidPull` hands control to nobody**: whoever may call back, its only run is
 the one without callbacks. -/
 theorem bidPull_run (σ : State Auction []) {o : COut Auction σ.H _} :
@@ -167,7 +168,6 @@ theorem bidPull_completes (σ : State Auction []) (h : holds σ canBid) :
   exact ⟨o, (bidPull_run σ).2 (by rw [hr]; rfl)⟩
 
 /-! ## A refused payment -/
-
 /-- Every run of `P` from `σ` reverts, whatever the callee does. -/
 def Reverts (M : CallerModel Auction) (J : StateInv Auction) {Γ Γ' : Ctx} (σ : State Auction Γ)
     (P : Prog Auction Γ Γ') : Prop := ∀ o, ExecPM M J σ P o → o = .halt .revert
@@ -252,6 +252,11 @@ theorem Reverts.require {c : Val Auction Γ .bool} {b : Bool} {P : Prog Auction 
   cases b with
   | true => exact .step rfl (.inr ⟨_, hr, h rfl⟩)
   | false => exact .step rfl (.inl hr)
+/-- **Whatever made the payment fail**, a refusal or a revert after calling back
+(`ExecSM.sendFailed`), `ok` is `false` and `require(ok)` reverts. -/
+theorem Reverts.unpaid {P : Prog Auction (.val .bool :: Γ) Γ'} (τ : State Auction _) : Reverts M J
+    (τ.setLocal .here (false : Bool)) (.cons (.require (.simple (.local .here))) P) :=
+  .require (b := false) rfl nofun
 end Refusal
 
 /-- `amount > bid` reads the caller's deposit and the bid. -/
@@ -270,7 +275,7 @@ abbrev Refused (σ : State Auction []) : Prop :=
 theorem bidA_refused (σ : State Auction []) (hc : Refused σ) : Reverts M J σ bidA := by
   refine .decl (fundsR σ.tx.msgSender) (.require (higher σ) fun _ =>
     .write (fundsR σ.tx.msgSender) fun t ht => .step rfl <| .inr <| .intro _ <| .intro rfl
-      (.refused (eval_read rfl rfl) (eval_read rfl rfl) ?_ (.require (b := false) rfl nofun)))
+      (.refused (eval_read rfl rfl) (eval_read rfl rfl) ?_ (.unpaid _)))
   show State.canPay _ (word t leaderR) (word t bidR) = false
   have frame (p) (ne : "funds" ≠ p.root) : word t p = word σ.storage p :=
     Subtype.ext (root_frame ne ht)
@@ -290,13 +295,7 @@ theorem bidB_refused (σ : State Auction []) (hc : Refused σ) : Reverts M J σ 
     rw [hf]; rfl
   · exact .decl leaderR (.decl bidR (.write leaderR fun _ _ => .write bidR fun _ _ =>
       .write (fundsR σ.tx.msgSender) fun _ _ => .step rfl <| .inr <| .intro _ <| .intro rfl
-        (.refused rfl rfl hc (.require (b := false) rfl nofun))))
-
-/-- An address whose recorded answer to this payment is not a success refuses it. -/
-theorem canPay_of_refuses {Γ : Ctx} {σ : State Auction Γ} {addr amt : PrimTy.uint.Denote}
-    {r : ExtResult} (h : lookupBy (sendKey addr amt) σ.tx.ext = some r) (hr : ∀ vs, r ≠ .ok vs) :
-    σ.canPay addr amt = false := by
-  unfold State.canPay; rw [h]; cases r <;> first | exact Bool.and_false _ | exact absurd rfl (hr _)
+        (.refused rfl rfl hc (.unpaid _))))
 
 /-- **One refusing leader blocks both push versions and not the pull version.** -/
 theorem refusal_contrast (σ : State Auction []) (hc : Refused σ) (hb : holds σ canBid) :
@@ -304,7 +303,6 @@ theorem refusal_contrast (σ : State Auction []) (hc : Refused σ) (hb : holds �
   ⟨bidA_refused σ hc, bidB_refused σ hc, bidPull_completes σ hb⟩
 
 /-! ## Version A lets the stored bid fall -/
-
 /-- Leader, bid, flag and deposits; nobody has a credit. -/
 def aSt (l b : Nat) (d : Bool) (f : SMap .uint .uint) : Storage Auction :=
   .cons (.prim (uintOfNat l)) (.cons (.prim (uintOfNat b)) (.cons (.prim d)
@@ -331,7 +329,7 @@ def entry {Γ : Ctx} (P : Prog Auction [] Γ) : Prog Auction [] [] := .cons (.bl
 inductive PushEntry where | bid | deposit
 inductive PullEntry where | bid | withdraw | deposit
 /-- The entries of a push version whose `bid()` is `P`.  The contract has no lock;
-`marked` and `held` are left open to ask which lock it could be said to have. -/
+`marked` and `held` are parameters, so that `Guards` can be asked of any lock. -/
 def push {Γ : Ctx} (P : Prog Auction [] Γ) (marked : PushEntry → Bool)
     (held : Storage Auction → Prop) : Reentry Auction :=
   { Entry := PushEntry, guarded := marked, held
@@ -359,7 +357,7 @@ local macro "eval%" : term => `(by with_unfolding_all rfl)
 local macro "run_step" : tactic =>
   `(tactic| (apply RunsTo.cons; · exact NoLock.execOfRun rfl eval%))
 
-/-- `fell == false` implies `I`: the callees of `inv` are among those of `I`. -/
+/-- `fell == false` implies `I`: a callee that keeps `inv` keeps `I`. -/
 def Covers (I : Invariant Auction) : Prop := ∀ g : State Auction [], holds g inv.fml → holds g I.fml
 variable {I : Invariant Auction} {held : Storage Auction → Prop}
 
@@ -367,10 +365,11 @@ variable {I : Invariant Auction} {held : Storage Auction → Prop}
 theorem inner_runA (hI : Covers I) :
     RunsTo .any (I.fml.stateInv true) inner bidA (aSt 3 20 false (funds2 0 0)) := by
   iterate 4 run_step
-  refine .cons _ (.sendResume (st := aSt 1 5 false (funds2 0 0)) (nt := []) (sb := uintOfNat 90)
-    rfl eval% (hI _ eval%) (hI _ eval%) trivial) ?_
+  refine .cons _ (.sendResume (st := aSt 1 5 false (funds2 0 0)) (sb := uintOfNat 90)
+    (nt := [(uintOfNat 1, -10)]) rfl eval% (hI _ eval%) (hI _ eval%) trivial) ?_
   with_unfolding_all
-    change RunsTo _ _ (paid (atSt (aSt 1 5 false (funds2 0 0)) [] (uintOfNat 90) 3) 20) _ _
+    change RunsTo _ _ (paid (atSt (aSt 1 5 false (funds2 0 0)) [(uintOfNat 1, -10)]
+      (uintOfNat 90) 3) 20) _ _
   run_step
   refine .cons _ (.iteElse eval% .nil) ?_
   iterate 2 run_step
@@ -410,8 +409,8 @@ theorem bidA_not_nonReentrant (hI : Covers I) :
 /-! ## `Reentry.Guards`
 
 As written no entry is guarded, so `Guards` holds for each version and says
-nothing.  It fails as soon as `bid()` is marked as guarded by a lock that can be
-held at `inner`: `bid()` completes there. -/
+nothing.  It fails once `bid()` is marked as guarded by a lock held at `inner`,
+where `bid()` completes.  Only `bidA` itself exposes `inner` to a callee. -/
 
 /-- **As written, every version satisfies `Guards`, vacuously.** -/
 theorem push_guards {Γ : Ctx} (P : Prog Auction [] Γ) : (push P (fun _ => false) held).Guards J :=
@@ -456,8 +455,8 @@ theorem inner_runB (hI : Covers I) :
     (uintOfNat 95) 3).push (t := .val .uint) (uintOfNat 20)).push (t := .val .uint)
     (uintOfNat 1)).push (t := .val .uint) (uintOfNat 5))) _ _
   run_step
-  refine .cons _ (.sendResume (st := aSt 3 20 false (funds2 0 0)) (nt := []) (sb := uintOfNat 90)
-    rfl eval% (hI _ eval%) (hI _ eval%) trivial) ?_
+  refine .cons _ (.sendResume (st := aSt 3 20 false (funds2 0 0)) (sb := uintOfNat 90)
+    (nt := [(uintOfNat 1, -10)]) rfl eval% (hI _ eval%) (hI _ eval%) trivial) ?_
   run_step
   exact ⟨_, .nil, eval%⟩
 
@@ -472,6 +471,11 @@ theorem bidPull_not_guards {marked : PullEntry → Bool} (hm : marked .bid = tru
   have ⟨o, h⟩ := bidPull_completes (M := .any) inner ⟨eval%, eval%⟩
   not_guards (f := .bid) rfl hm hh ⟨o, h.toExecP⟩
 
+/-- `refusal_contrast` is not empty: at `inner`, leader 1 refuses the 5. -/
+theorem refusal_witness : ∃ σ : State Auction [], Refused σ ∧ holds σ canBid :=
+  ⟨{ inner with tx := { inner.tx with
+    ext := [(sendKey (uintOfNat 1) (uintOfNat 5), .error [])] } }, eval%, eval%, eval%⟩
+
 /-- info: 'Solidity.Examples.Reentrancy.PushPull.bidA_not_nonReentrant' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms bidA_not_nonReentrant
 /-- info: 'Solidity.Examples.Reentrancy.PushPull.bidB_any' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -480,8 +484,6 @@ theorem bidPull_not_guards {marked : PullEntry → Bool} (hm : marked .bid = tru
 #guard_msgs (whitespace := lax) in #print axioms bidPull_any
 /-- info: 'Solidity.Examples.Reentrancy.PushPull.withdraw_any' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms withdraw_any
-/-- info: 'Solidity.Examples.Reentrancy.PushPull.bidPull_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms bidPull_run
 /-- info: 'Solidity.Examples.Reentrancy.PushPull.refusal_contrast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms refusal_contrast
 /-- info: 'Solidity.Examples.Reentrancy.PushPull.bidA_not_guards' depends on axioms: [propext, Classical.choice, Quot.sound] -/
