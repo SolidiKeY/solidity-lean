@@ -374,6 +374,10 @@ import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.Subscriptions.Charge
+import Solidity.Examples.Stress.Subscriptions.ChargeKeeps
+import Solidity.Examples.Stress.Subscriptions.Keeps
+import Solidity.Examples.Stress.Subscriptions.Refusals
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
