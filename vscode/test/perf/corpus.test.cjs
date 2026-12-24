@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
-const {sha256,lists,validateRecord,validate,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture}=require('./corpus.cjs');
+const {sha256,lists,contractText,contractDigest,contractDigests,validateRecord,validate,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture}=require('./corpus.cjs');
 const {createProof}=require('./git-corpus.cjs');
 require('./git-corpus.test.cjs');
 const prefix='Solidity/Examples/Benchmark/';
@@ -62,7 +62,7 @@ function writeEvidence(entry,item,write,perf){
   const g=renderEvidenceFixture(fs.readFileSync(path.join(perf,row.fixture)),Buffer.byteLength(constructFixtureHeader(entry.input,entry.inputRevision)),row.fixtureSpan,item.edits,evidenceFixtureHeader(row.fixture,entry.input,entry.inputRevision));
   write(perf,item.path,g.bytes);item.sha256=sha256(g.bytes);return g;
 }
-function fixture(t,withConstructs=false){
+function fixture(t,withConstructs=false,source='/- Local adaptation source. -/\ndef A := 1\n'){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'editor-corpus-')),root=path.join(directory,'repo'),perf=path.join(directory,'perf');
   fs.mkdirSync(root);fs.mkdirSync(perf);
   t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
@@ -74,7 +74,7 @@ function fixture(t,withConstructs=false){
   const repository='https://github.com/SolidiKeY/solkey',url='https://raw.githubusercontent.com/SolidiKeY/solkey/'+remoteRevision+'/'+remotePath;
   const sourceBytes='pragma solidity 0.8.34; contract Coin { function f() public {} }\n';
   const original={
-    [prefix+'A.lean']:'/- Local adaptation source. -/\ndef A := 1\n',
+    [prefix+'A.lean']:source,
     [prefix+'Algorithms/LeafKit.lean']:'/- Lean-only helper. -/\ndef helper := 2\n',
     [prefix+'Open.lean']:'/- Undecided module. -/\ndef undecided := 4\n',
     [prefix+'Coin.lean']:'/- '+repository+'/blob/'+remoteRevision+'/'+remotePath+'; snapshot candidate '+snapshotPath+' -/\ndef Coin := 3\n',
@@ -229,9 +229,86 @@ test('unresolved inputs cannot be silently assigned synthetic physical workloads
   assert.throws(()=>f.check(),/must not invent a physical workload/);
 });
 
-test('committed corpus provenance matches frozen and working source bytes',()=>{
-  const manifest=loadManifest(__dirname);
-  validate(manifest,path.resolve(__dirname,'../../..'),__dirname);
+test('committed corpus keeps the frozen contract text and reports every other change',t=>{
+  const root=path.resolve(__dirname,'../../..'),manifest=loadManifest(__dirname),result=validate(manifest,root,__dirname);
+  const rows=[...manifest.inputs,...manifest.exclusions],changed=rows.filter(e=>sha256(fs.readFileSync(path.join(root,e.input)))!==e.inputSha256).map(e=>e.input).sort();
+  assert.deepEqual(result.drift.map(d=>d.input).sort(),changed,'every changed module is reported, and no other');
+  for(const input of result.withoutContract)assert.ok(!rows.some(e=>e.input===input),'a listed module is never dropped as contract-free');
+  // Only the excluded helper and nothing owed has an empty contract text.
+  const empty=contractDigest('');assert.deepEqual(Object.keys(manifest.contractDigests).filter(f=>manifest.contractDigests[f]===empty),manifest.exclusions.map(e=>e.input));
+  let generated;try{generated=contractDigests(manifest,root,__dirname);}catch(error){assert.match(error.message,/not in local history/);t.diagnostic('shallow checkout: digests not regenerated');return;}
+  assert.equal(generated,fs.readFileSync(path.join(__dirname,'corpus-current-contracts.json'),'utf8'),'contract digests are the generator output from the frozen blobs');
+});
+// H12781 (DP3-Q16-LIST-DRIFT, option C): the frozen contract text is compared, not proofs.
+const contractSource='/- Local adaptation source. -/\nimport X\ndef A : Contract := contract!{\n  ensures x == 1;\n  function f() public { x = 1; }\n}\ntheorem t : p := by simp\n';
+function contractFixture(t,withConstructs=false){
+  const f=fixture(t,withConstructs,contractSource);
+  f.manifest.contractDigests=JSON.parse(contractDigests(f.manifest,f.root,f.perf)).digests;return f;
+}
+test('proof edits keep a module accepted and every contract change is refused',t=>{
+  const f=contractFixture(t),input=f.reconstructed.input,put=text=>f.write(f.root,input,text);
+  assert.deepEqual(f.check().drift,[]);
+  // Proofs, comments, imports and even the quoted narrative may change: the manifest
+  // is still checked, on the frozen bytes.
+  put(contractSource.replace('by simp','by decide').replace('Local adaptation source.','Rewritten.').replace('import X','import Y -- contract!{ uint z; }'));
+  assert.deepEqual(f.check().drift,[{input,frozenTextChecked:true}]);
+  const narrative=structuredClone(f.manifest);narrative.inputs[0].provenance[0].text='Rewritten.';assert.throws(()=>f.check(narrative),/Narrative provenance must occur/);
+  const row=structuredClone(f.manifest);row.inputs[0].inputSha256=row.inputs[0].source.sha256=sha256(fs.readFileSync(path.join(f.root,input)));assert.throws(()=>f.check(row),/Original input digest mismatch/);
+  for(const [from,to] of [['x = 1; }','x = 2; }'],['ensures x == 1','ensures x == 2'],['def A :','def B :'],['theorem t','def B : Contract := contract!{ uint y; }\ntheorem t']]){
+    assert.ok(contractSource.includes(from));put(contractSource.replace(from,to));assert.throws(()=>f.check(),/Contract text differs from corpus revision/,to);
+  }
+  put('/- Local adaptation source. -/\n/-\n'+contractSource.split('\n').slice(1).join('\n')+'-/\n');assert.throws(()=>f.check(),/Contract text differs/,'a commented-out contract is gone');
+  put(contractSource.replace('contract!{','contract! {'));assert.throws(()=>f.check(),/Unsupported spelling of a contract block/);
+  put(contractSource+'def C : Contract := { A with name := "C" }\n');assert.throws(()=>f.check(),/Unsupported contract definition/);
+  put(contractSource);assert.deepEqual(f.check().drift,[]);
+  f.write(f.root,f.adjacent.input,'solc_import "Other.ast.json"\n');assert.throws(()=>f.check(),/Contract text differs/);
+  f.write(f.root,f.adjacent.input,'solc_import "StakingPool.ast.json"\n-- a comment\n');assert.equal(f.check().drift.length,1);
+});
+test('contract digests are complete, frozen and bound to their revision',t=>{
+  const f=contractFixture(t),input=f.reconstructed.input,changed=contractSource.replace('x = 1; }','x = 2; }');
+  // A digest updated together with the module is not that of the frozen module.
+  f.write(f.root,input,changed);f.manifest.contractDigests[input]=contractDigest(changed);assert.throws(()=>f.check(),/not that of the frozen module/);
+  f.write(f.root,input,contractSource);assert.throws(()=>f.check(),/Contract text differs/);
+  f.manifest.contractDigests[input]=contractDigest(contractSource);f.check();
+  const lost=structuredClone(f.manifest);delete lost.contractDigests[input];assert.throws(()=>f.check(lost),/cover the frozen inventory/);
+  const extra=structuredClone(f.manifest);extra.contractDigests[prefix+'New.lean']=contractDigest('');assert.throws(()=>f.check(extra),/cover the frozen inventory/);
+});
+test('a module without a contract of its own owes no input, and one with a contract must be listed',t=>{
+  const f=contractFixture(t),extra=prefix+'Shares.lean',put=text=>f.write(f.root,extra,text);
+  put('import A\nvariable {C : Contract}\nlocal instance : InContract := ⟨A⟩\ntheorem s : dl{ x } := by simp\n');
+  assert.deepEqual(f.check().withoutContract,[extra]);assert.equal(f.check().inputs,4);
+  put('def N : Contract := contract!{ uint y; }\n');assert.throws(()=>f.check(),/Unlisted module defines a contract/);
+  put('solc_import "N.ast.json"\n');assert.throws(()=>f.check(),/Unlisted module defines a contract/);
+  for(const text of ['def N : Contract := Other.C\n','def N : Contract where\n','def N := Contract.mk a b\n'])
+    {put(text);assert.throws(()=>f.check(),/Unsupported contract definition/,text);}
+  put('def N : Contract := contract!\n  { uint y; }\n');assert.throws(()=>f.check(),/Unsupported spelling/);
+  fs.unlinkSync(path.join(f.root,extra));
+  // A listed module cannot leave by losing its contract or its file.
+  f.write(f.root,f.reconstructed.input,'def A := 1\n');assert.throws(()=>f.check(),/Contract text differs/);
+  fs.unlinkSync(path.join(f.root,f.reconstructed.input));assert.throws(()=>f.check(),/frozen Git inventory/);
+});
+test('the excluded helper may change its proofs but gains no Solidity; construct inputs and bound sources stay exact',t=>{
+  const f=contractFixture(t,true),helper=f.excluded.input;
+  f.write(f.root,helper,'/- Lean-only helper, edited. -/\ndef helper := 3\n');assert.deepEqual(f.check().drift.map(d=>d.input),[helper]);
+  f.write(f.root,helper,'def helper := sol{ n = 1; }\n');assert.throws(()=>f.check(),/Excluded module contains Solidity text/);
+  f.write(f.root,helper,'/- Lean-only helper. -/\ndef helper := 2\n');
+  f.write(f.root,constructInput,constructSource+'\n-- a comment\n');assert.throws(()=>f.check(),/Current bytes differ from corpus revision/);
+  f.write(f.root,constructInput,constructSource);f.check();
+  f.write(f.root,f.adjacent.source.path,'contract ChangedAdjacent {}');assert.throws(()=>f.check(),/Current bytes differ from corpus revision/);
+});
+test('a shallow checkout compares contract text and says that the frozen bytes were not read',t=>{
+  const f=contractFixture(t),shallow=path.join(path.dirname(f.root),'shallow'),input=f.reconstructed.input;
+  f.write(f.root,input,contractSource.replace('by simp','by decide'));f.git('add','.');
+  f.git('-c','user.name=Corpus Test','-c','user.email=corpus-test@example.invalid','-c','commit.gpgsign=false','commit','-qm','proof edit');
+  execFileSync('git',['clone','--quiet','--depth=1',require('node:url').pathToFileURL(f.root).href,shallow]);
+  assert.deepEqual(validate(f.manifest,shallow,f.perf).drift,[{input,frozenTextChecked:false}]);
+  f.write(shallow,input,contractSource.replace('x = 1; }','x = 2; }'));assert.throws(()=>validate(f.manifest,shallow,f.perf),/Contract text differs/);
+  assert.throws(()=>contractDigests(f.manifest,shallow,f.perf),/not in local history/);
+});
+test('contract text is the named verbatim block, independent of comments and statement blocks around it',()=>{
+  assert.deepEqual(contractText(contractSource),[{name:'A',text:'ensures x == 1;\n  function f() public { x = 1; }'}]);
+  assert.deepEqual(contractText('/- contract!{ a } solc_import "x" -/\nexample : sol{ n = 1; } = x := rfl\n'),[]);
+  assert.deepEqual(contractText('solc_import "S.ast.json" hash 0x1 \ndef B : Contract := contract!{ uint x; }\n').map(x=>x.name??x.text),['solc_import "S.ast.json" hash 0x1','B']);
 });
 // H12613: the replaced list is a record. It is checked against its own proof and
 // its pinned bytes; only the accepted list is compared with current files.
@@ -253,7 +330,7 @@ test('the recorded list agrees with its own Git proof and is not the accepted li
   assert.deepEqual(accepted.inputs.filter((e,i)=>e.inputSha256!==old.inputs[i].inputSha256).map(e=>e.input.slice(prefix.length)),
     ['Defi/ERC4626.lean','Swc/WalletOk.lean','Swc/WalletRefundNoSub.lean','Tokens/ERC20.lean','Tokens/SolmateERC20.lean']);
   // The record cannot stand in for the accepted list: current files refuse it.
-  assert.throws(()=>validate(old,root,__dirname),/Current bytes differ from corpus revision/);
+  assert.throws(()=>validate(old,root,__dirname),/Current bytes differ from corpus revision|exactly match frozen Git inventory/);
   assert.throws(()=>requireOriginals(record),/recorded list is not acceptance evidence/);
   // It needs neither current sources nor fixtures.
   assert.deepEqual(validateRecord(recordTree(t).perf),record);
