@@ -48,7 +48,8 @@ example : (fixedLoad G P (toWord 5) 2).eval G P ws0 = some 30 ∧
   exact ⟨he, hc⟩
 
 /-- `a[1] = 25;` holds `[10, 25, 30]`; the scalar at slot `0` keeps its `2`. -/
-example : ∃ ws' m', (fixedStore G P (toWord 5) 1 (.lit (p := .uint) (u 25))).run G P ws0 = some ws' ∧
+example : ∃ ws' m',
+    (fixedStore G P (toWord 5) 1 (.lit (p := .uint) (u 25))).run G P ws0 = some ws' ∧
     Evm.run (fixedStore G P (toWord 5) 1 (.lit (p := .uint) (u 25))).toEvm m0 = .ok m' 0 ∧
     FixedAt ws'.phys.storage (toWord 5) (a3.set 1 (.prim (u 25))) ∧
     FixedAt (physOf m').storage (toWord 5) (a3.set 1 (.prim (u 25))) ∧
@@ -61,7 +62,8 @@ example : ∃ ws' m', (fixedStore G P (toWord 5) 1 (.lit (p := .uint) (u 25))).r
   rfl
 
 /-- `a[0] = a[2];` holds `[30, 20, 30]`. -/
-example : ∃ ws' m', (fixedStore G P (toWord 5) 0 (.elem (p := .uint) (u 2))).run G P ws0 = some ws' ∧
+example : ∃ ws' m',
+    (fixedStore G P (toWord 5) 0 (.elem (p := .uint) (u 2))).run G P ws0 = some ws' ∧
     Evm.run (fixedStore G P (toWord 5) 0 (.elem (p := .uint) (u 2))).toEvm m0 = .ok m' 0 ∧
     FixedAt (physOf m').storage (toWord 5) (a3.set 0 (.prim (u 30))) ∧ m'.stack = [ew 99] := by
   obtain ⟨x, ws', m', hx, _, hr, hc, _, _, hf, hk⟩ := fixedStore_evm Yul.Layout.view_geometric P
