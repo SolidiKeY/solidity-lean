@@ -4322,6 +4322,7 @@ import Solidity.Site.Playground.GoalProof.Transport.Checks
 import Solidity.Site.Playground.GoalProof.Transport.Eval
 import Solidity.Site.Playground.GoalProof.Transport.Map
 import Solidity.Site.Playground.GoalProof.Transport.Program
+import Solidity.Site.Playground.GoalProof.Transport.Relation
 import Solidity.Site.Playground.GoalProof.Transport.Run
 import Solidity.Site.Playground.GoalProof.Transport.Term
 import Solidity.Site.Playground.GoalProof.Transport.Update

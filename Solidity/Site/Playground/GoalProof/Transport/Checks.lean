@@ -1,5 +1,4 @@
-import Solidity.Site.Playground.GoalProof.Transport.Program
-import Solidity.Site.Playground.GoalProof.Transport.Update
+import Solidity.Site.Playground.GoalProof.Transport.Relation
 
 /-! # Controls for the transport between contracts
 
@@ -38,5 +37,7 @@ example := @tm_eval
 example := @tm_denote
 example := @tm_exhB
 example := @upd_afterT
+example := @RelP.symm
+example := @relP_prog
 
 end Solidity.Site.Playground.GoalProof.Transport.Checks
