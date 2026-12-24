@@ -1,9 +1,12 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Inert
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoweredLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 
 /-! Decreases of the Stmt arm from inequalities on the potential. `StmtBounds C p`
-speaks of `p`, raw syntax, scopes and the outcomes of pure passes (at any typing
-context); each theorem below supplies a certificate that follows
+speaks of `p`, raw syntax, scopes, the outcomes of pure passes (at any typing
+context) and of loop lowering (from any fresh names); each theorem below supplies a certificate that follows
 production and concludes `StmtSelectedDecreasesAt`.
 
 This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
@@ -11,14 +14,15 @@ This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 theorems are. An own expression must be `quiet` after the passes: otherwise the
 hoister elaborates generated statements, and some of their bounds need the size
 of an earlier hoist's output. Every other form
-is left open, among them initialized declarations, `=`, loops, calls and `try`. -/
+is left open, among them initialized declarations, `=`, lowered loops with
+clauses, calls and `try`. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
 /-- The statements whose own expressions are bounded by `StmtBounds.own`. -/
 def ownHoisted : RawStmt → Bool
   | .ite .. | .require _ | .assert _ | .incDec .. | .opAssign .. | .declPush ..
-  | .declStoragePush .. => true
+  | .declStoragePush .. | .loop .. => true
   | _ => false
 
 /-- Inequalities on the potential, at the readers production uses. -/
@@ -28,6 +32,8 @@ structure StmtBounds [FreshNames] (C : Contract) (p : Call → ElabScope → Nat
   /-- A conditional's branch statements, at their body reader. -/
   branch : ∀ c t e sc, ∀ s, s ∈ t ∨ s ∈ e →
     p (.stmt s) {sc with top := false} < p (.stmt (.ite c t e)) sc
+  /-- A lowered loop's body statements, at their body reader. -/
+  body : ∀ a c ss sc, ∀ t ∈ ss, p (.stmt t) {sc with top := false} < p (.stmt (.loop a c ss)) sc
   /-- Unchecked bodies are entered after their pure lowering. -/
   unchecked : ∀ ss body sc, uncheckStmts ss = .ok body → ∀ t ∈ body,
     p (.stmt t) {sc with unchecked := true, top := false} < p (.stmt (.unchecked ss)) sc
@@ -38,6 +44,9 @@ structure StmtBounds [FreshNames] (C : Contract) (p : Call → ElabScope → Nat
   when `quiet`, hands only smaller calls to the knot, at the same reader. -/
   own : ∀ s s' Γ sc, ownHoisted s = true → Prepared C sc Γ s s' →
     ∀ e ∈ s'.exprs, quiet e = true → ∀ r ∈ requests C e, p (.hoist r) sc < p (.stmt s) sc
+  /-- What a source loop is lowered to, after its passes, is below it at the same reader. -/
+  loop : ∀ s s' Γ sc ss, sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss →
+    ∀ t ∈ ss, p (.stmt t) sc < p (.stmt s) sc
 
 variable (C : Contract)
 
@@ -184,5 +193,31 @@ theorem opAssign (b : StmtBounds C p) (op : BinOp) (l r : RawExpr) (sc st memo)
   opAssign_below op l r sc st memo compound fun l' r' prep => ⟨calm l' r' prep, fun _ he =>
     (List.mem_append.mp he).elim (own_under b rfl prep (by simp [RawStmt.exprs]) (calm l' r' prep).1)
       (own_under b rfl prep (by simp [RawStmt.exprs]) (calm l' r' prep).2)⟩
+
+/-- `while`, `do … while` and `for`, with no condition on their parts. -/
+theorem loop (b : StmtBounds C p) (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
+    StmtSelectedDecreasesAt C p s sc st memo := by
+  have body (s' ss) (prep : LoopPrepared C sc st.1 s s') (low : Lowers sc s' ss) (t) (ht : t ∈ ss)
+      (st memo) : Under C p s sc ⟨.stmt t, sc, st, memo⟩ :=
+    Prod.Lex.right _ (b.loop s s' _ sc ss source prep low t ht)
+  cases s <;> simp only [sourceLoop, Bool.false_eq_true] at source
+  · exact while_below _ _ _ sc st memo body
+  · exact for_below _ _ _ _ _ sc st memo body
+  · exact doWhile_below _ _ _ sc st memo body
+
+/-- A lowered loop without clauses, whose prepared condition is `quiet`. -/
+theorem rawLoop (b : StmtBounds C p) (u : Option Nat) (brk : Bool) (c : RawExpr)
+    (ss : List RawStmt) (sc st memo)
+    (calm : ∀ c', Prepared C sc st.1 (.loop {unwind := u, brk := brk} c ss)
+      (.loop {unwind := u, brk := brk} c' ss) → quiet c' = true) :
+    StmtSelectedDecreasesAt C p (.loop {unwind := u, brk := brk} c ss) sc st memo :=
+  rawLoop_below u brk c ss sc st memo
+    (fun c' prep => ⟨calm c' prep, fun _ hr =>
+      own_under b rfl prep (by simp [RawStmt.exprs]) (calm c' prep) hr⟩)
+    fun t ht _ _ => under_branch rfl rfl rfl (b.body _ c ss sc t ht)
+
+/-- Statements without an expression or a block need no inequality. -/
+theorem inertStmt (s : RawStmt) (h : inert s = true) (sc st memo) :
+    StmtSelectedDecreasesAt C p s sc st memo := inert_below s h sc st memo
 
 end Solidity.ElabAgree.StmtDecreases
