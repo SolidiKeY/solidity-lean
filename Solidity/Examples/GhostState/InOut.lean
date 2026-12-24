@@ -22,6 +22,7 @@ contract InOut {
 }
 ```
 
+`withdraw(v)` reverts where `v` is larger than the balance (`withdraw_reverts`).
 The contract stores one number and forgets how it came about.  The ghost
 integers record it: both functions keep `balance == paidIn - paidOut`
 (`deposit_keeps`, `withdraw_keeps`).  Erasing the ghost code gives the
@@ -319,6 +320,12 @@ theorem five_reached : Reached five [5] [] := by
   rw [h]
   exact Reached.deposit (σ := entry (Storage.init InOut) ⟨5, rfl⟩) .deployed h
 
+/-- The annotated `deposit(5)`, from deployment with both ghost integers `0`, ends in the
+storage `five` with `paidIn == 5` and `paidOut == 0`. -/
+theorem five_ledger : ∃ o,
+    deposit.run (entry (Storage.init InOut) ⟨5, rfl⟩) (ledger 0 0) = .ok o ∧
+      o.1.st.storage = five ∧ o.2 = ledger 5 0 := ⟨_, rfl, rfl, rfl⟩
+
 /-- `withdraw(3)` at a balance of `5`. -/
 def takeThree : State InOut [.val .uint] := entry five ⟨3, rfl⟩
 
@@ -330,7 +337,7 @@ example : ∃ s, Reached s [5] [3] ∧ readWord s balanceAt = 2 := by
   exact ⟨_, hr, reached_balance hr⟩
 
 /-- **Without the ghost assignment the invariant breaks**: `withdraw(3)`, from
-the storage and the ghost state that `deposit(5)` leaves, returns with
+the storage and the ghost state that `deposit(5)` leaves (`five_ledger`), returns with
 `balance == 2`, `paidIn == 5` and `paidOut == 0`. -/
 theorem forgetful_breaks : inv.sat takeThree (ledger 5 0) ∧
     ∃ o, forgetful.run takeThree (ledger 5 0) = .ok o ∧
