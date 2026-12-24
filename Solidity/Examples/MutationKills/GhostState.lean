@@ -7,8 +7,8 @@ import Solidity.Syntax.Splice
 Each theorem states a property of a definition of `Types.lean`, `Syntax.lean`, `Run.lean` or
 `Rules.lean` in `Calculus/GhostState/` that one small change of the definition breaks, although
 the modules that use the definition still checked under it (protocol of
-`docs/audits/direction-tools/mutation-run/`).  The docstrings name the change.  A printer has no
-theorem: its output is guarded.
+`docs/audits/direction-tools/mutation-run/`).  The docstrings and the section comments
+name the change.  A printer has no theorem: its output is guarded.
 -/
 
 namespace Solidity.Examples.MutationKills.GhostState
@@ -95,19 +95,19 @@ private abbrev items : GProg Log Fields ([.alias (.array (.prim .uint))] ++ []) 
 locals outside the block. -/
 theorem block_keeps_local : left (around (.block .nil)) = some [5] := by decide +kernel
 
-/-- A ghost local keeps its value over a call.  Mutant: `GRun.call` resets the caller's
-locals. -/
+/-- A ghost local keeps its value over a call, here `f();` with an empty body.  Mutant:
+`GRun.call` resets the caller's locals. -/
 theorem call_keeps_local : left (around (.call "f" .nil .none .nil)) = some [5] := by
   decide +kernel
 
-/-- `f().push();`: what `f` assigned to a ghost field stays.  Mutant: `GRun.callReceiver`
-returns the ghost state from before the call. -/
+/-- `f().push();`, the body of `f` being `items`: what `f` assigned to a ghost field stays.
+Mutant: `GRun.callReceiver` returns the ghost state from before the call. -/
 theorem receiver_keeps_field :
     left (.stmt (.callReceiver "f" .nil (.user "r") items (.push none rfl)) .nil) = some [1] := by
   decide +kernel
 
-/-- `f().push(v);`: what the code of `v` assigned to a ghost field stays too, after what `f`
-assigned.  Mutant: `GRun.callReceiverPush` returns the ghost state from before that code. -/
+/-- `f().push(5);`, the same `f`: what the code of the pushed value assigned to a ghost field
+stays too, after what `f` assigned.  Mutant: `GRun.callReceiverPush` returns the ghost state from before that code. -/
 theorem receiverPush_keeps_field :
     left (.stmt (.callReceiverPush "f" .nil (.user "r") items (.ghost (log (.num 2)) .nil)
       (.val (.simple (.lit (p := .uint) 5 rfl)))) .nil) = some [1, 2] := by
@@ -150,7 +150,8 @@ theorem steps_decl_binary {φ ψ : GSpec C F Γ (T :: Δ)} {φ' ψ' : GSpec C F 
       GhostSteps dl{ ghostDecl y := d ; .imp φ ψ } (.imp φ' ψ') :=
   ⟨.trans (.rule (.ghostDeclAnd ..)) (.and h h'), .trans (.rule (.ghostDeclImp ..)) (.imp h h')⟩
 
-/-- `{T y := d} φ` is `φ` where `φ` names no ghost variable, by `GhostTaclet.ghostDeclDrop`. -/
+/-- `{T y := d} φ` is `φ` where `φ` names no ghost variable, by `GhostTaclet.ghostDeclDrop`.
+Mutant: that rule rewrites the formula to itself. -/
 theorem steps_decl_free (φ : Spec C Γ) :
     GhostSteps (F := F) dl{ ghostDecl y := d ; .base φ } (.base φ) :=
   .rule (.ghostDeclDrop ..)
