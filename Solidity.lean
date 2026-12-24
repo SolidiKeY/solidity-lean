@@ -2237,6 +2237,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBytesIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
@@ -2805,6 +2806,8 @@ import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
+import Solidity.DecreasesSpec.Data
+import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
@@ -4834,7 +4837,10 @@ import Solidity.Theory.Typed.Obs.Paths
 import Solidity.Theory.Typed.Obs.Values
 import Solidity.TokenSpec.Clauses
 import Solidity.TokenSpec.Conservation
+import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.Obligation
+import Solidity.TokenSpec.OldKept
+import Solidity.TokenSpec.Reads
 import Solidity.TokenSpec.Translate
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.Common

@@ -316,7 +316,7 @@ Docs.HistoryPurgedShapes	518	c06a57018b78f631
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
-ElabTotal.HoistBuiltinDecreases	13585	c06a57018b78f631
+ElabTotal.HoistBuiltinDecreases	14467	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
 ElabTotal.HoistConditional	49965	c06a57018b78f631
 ElabTotal.HoistSliceConditional	6795	c06a57018b78f631
@@ -424,7 +424,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13613	c06a57018b78f631
+Goals.VerifierPackageIndependent	13617	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -577,6 +577,8 @@ Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MachineSpec.PiggyBank	25924	c06a57018b78f631
+MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
+MachineSpec.Purchase	353832	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787
 MemoryNegativeCountermodel	5996
