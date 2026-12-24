@@ -24,5 +24,6 @@
     "corpus-current/TokenExtensions.json",
     "corpus-current/Tokens.json"
   ],
+  "contractDigests": "corpus-current-contracts.json",
   "gitProof": "git-corpus-current-proof.json"
 }
