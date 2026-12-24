@@ -137,17 +137,17 @@ def limitedUse : Lemma Quota [.val .uint, .val .uint] where
   requires := .and (now limited) (hasRoom v₁ v₀)
   ensures := after limited (put (usedAt v₁) (sum (used v₁) v₀))
   proved σ h i := by
-    have same : ⊨ᶠ dl!{ ∀ uint k; ∀ uint v; ∀ uint i;
-        used[i] <= limit ∧ used[k] + v <= limit ∧ i == k →
-        find(save(storage, used[k], used[k] + v), used[i]) <=
+    have same : ⊨ᶠ dl!{ ∀ uint k; ∀ uint v; used[k] + v <= limit →
+        find(save(storage, used[k], used[k] + v), used[k]) <=
           find(save(storage, used[k], used[k] + v), limit) } := by sol_close
     have other : ⊨ᶠ dl!{ ∀ uint k; ∀ uint v; ∀ uint i;
         used[i] <= limit ∧ used[k] + v <= limit ∧ ¬ i == k →
         find(save(storage, used[k], used[k] + v), used[i]) <=
           find(save(storage, used[k], used[k] + v), limit) } := by sol_close
-    exact (Classical.em _).elim
-      (fun e => same { σ with env := () } σ.env.2.1 σ.env.1 i ⟨h.1 i, h.2, e⟩)
-      (fun e => other { σ with env := () } σ.env.2.1 σ.env.1 i ⟨h.1 i, h.2, e⟩)
+    by_cases e : i = σ.env.2.1
+    · subst e; exact same { σ with env := () } σ.env.2.1 σ.env.1 h.2
+    · exact other { σ with env := () } σ.env.2.1 σ.env.1 i
+        ⟨h.1 i, h.2, fun hk => e ((holds_eq_of_eval rfl rfl).1 hk)⟩
 
 /-- `lemma limitedReset(uint k) requires limited() ensures limited()` where
 `used[k]` is `0`. -/
@@ -156,15 +156,16 @@ def limitedReset : Lemma Quota [.val .uint] where
   requires := now limited
   ensures := after limited (put (usedAt v₀) (.app0 (.lit ⟨0, rfl⟩)))
   proved σ h i := by
-    have same : ⊨ᶠ dl!{ ∀ uint k; ∀ uint i; used[i] <= limit ∧ i == k →
-        find(save(storage, used[k], 0), used[i]) <= find(save(storage, used[k], 0), limit) } := by
+    have same : ⊨ᶠ dl!{ ∀ uint k;
+        find(save(storage, used[k], 0), used[k]) <= find(save(storage, used[k], 0), limit) } := by
       sol_close
     have other : ⊨ᶠ dl!{ ∀ uint k; ∀ uint i; used[i] <= limit ∧ ¬ i == k →
         find(save(storage, used[k], 0), used[i]) <= find(save(storage, used[k], 0), limit) } := by
       sol_close
-    exact (Classical.em _).elim
-      (fun e => same { σ with env := () } σ.env.1 i ⟨h i, e⟩)
-      (fun e => other { σ with env := () } σ.env.1 i ⟨h i, e⟩)
+    by_cases e : i = σ.env.1
+    · subst e; exact same { σ with env := () } σ.env.1
+    · exact other { σ with env := () } σ.env.1 i
+        ⟨h i, fun hk => e ((holds_eq_of_eval rfl rfl).1 hk)⟩
 
 /-! ## A walk with the postcondition closed -/
 
