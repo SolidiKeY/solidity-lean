@@ -1,6 +1,9 @@
 import Solidity.Goals.LoweringSessionV2
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
+import Solidity.Examples.Goals.LoweringSessionV2
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
+import Solidity.Lowering.P9.InferenceCuts
+import Solidity.Source.SemanticsExamples
 
 /-! # `SessionLiftV2` is false for every diagram, and `SessionLiftV3` holds vacuously
 
@@ -9,8 +12,9 @@ every Source program of the fragment a compilation whose lowered session refines
 
 **Culprit.** `ContractWorld.World.create` refuses a creation before the constructor body when
 the deployer cannot pay the deployment value, or is the created address (`RefusedCreation`).
-`Source.deploy` checks neither, and `SessionEnv.Allowed` with `SessionEnv.ToDeployed` excludes
-neither.
+`Source.deploy` checks neither (a third case is not used here: `World.enter` also refuses a value
+that overflows the created address's opening funds, which `Source.deploy` ignores), and
+`SessionEnv.Allowed` with `SessionEnv.ToDeployed` excludes neither.
 
 **Witness.** `contract Pay { constructor() payable {} }` deployed with value 1 by an account
 without funds, at every `Fixed`: Source succeeds (`pay_events`). Every compilation shows a revert
@@ -25,16 +29,17 @@ answers declarations the unit does not contain and `SrcFun` does not ask members
 functions have every name and no compilation satisfies `Names` (`not_names_elaborated`).
 
 **`SessionLiftV3`.** `Origin` does not exclude the mismatch: it holds of the elaborated
-`contract Empty {}` with an accepted compilation (`empty_origin`, `emptyCompilation_accepted`),
-and `LiftV3` fails there when the deployer is the created address (`empty_not_liftV3`, at
-parameters with a constant hash). `Names` hides it: that premise fails for every elaborated
+`contract C {}` with an accepted compilation (`empty_origin`, `compEmpty_accepted`), and `LiftV3`
+fails there when the deployer is the created address (`empty_not_liftV3`, at the toy hash
+`toyFixed`). `Names` hides it: that premise fails for every elaborated
 program, so `SessionLiftV3 D` and `SessionLiftV4 D` hold for every `D` without any content
-(`sessionLiftV3_vacuous`, `sessionLiftV4_vacuous`). Whether `Origin` admits `Pay` is not proved
+(`sessionLiftV3_vacuous`, `sessionLiftV4_vacuous`); `sessionLiftV3DiagramV4` and
+`sessionLiftV4DiagramV4` are instances. Whether `Origin` admits `Pay` is not proved
 here: its deployment program goes through the opaque raw elaborator.
 
 **Suggested fix.** Restrict the environments to funded deployments by another account than the
-created one, and make `SrcFun` ask that the declaration is one of the unit's. Both change goal
-statements, which stay as they are here. -/
+created one, whose opening funds the value does not overflow, and make `SrcFun` ask that the
+declaration is one of the unit's. Both change goal statements, which stay as they are here. -/
 
 namespace Solidity.Examples.RedTeam.Statements.SessionLiftV2Names
 
@@ -45,10 +50,11 @@ open Solidity.ContractWorld (World Context Role)
 open Solidity.Lowering.V08.EnvironmentProjection (liftWord liftAddress lower_lift_address)
 open Solidity.Correctness.Lowering.Sim.SessionLiftV4
 open Solidity.Goals.Shrink.Lowering
+open Solidity.Source.SemanticsExamples (toyFixed)
 
 /-! ## The raw side: a creation refused before its constructor -/
 
-/-- The raw creation is refused before the constructor body: the deployer cannot
+/-- Two cases where the raw creation is refused before the constructor body: the deployer cannot
 pay the deployment value, or is the created address itself. -/
 def RefusedCreation (F : Fixed) (e : SessionEnv) : Prop :=
   (e.balance e.deployer).val < e.deployValue.val ∨
@@ -207,14 +213,6 @@ theorem idleEnv_allowed (who : Address) (value : Word) : (idleEnv who value).All
 theorem idleEnv_toDeployed (F : Fixed) (who : Address) (value : Word) :
     SessionEnv.ToDeployed F (idleEnv who value) := fun _ _ _ h => nomatch h
 
-/-- Parameters whose hash is constantly 5, so every creation has address 5. -/
-def constFixed : Fixed where
-  evm := { keccak := fun _ => 5, keccak_lt := fun _ => by decide,
-           precompile := fun _ _ => none, precompileGas := fun _ _ => 0 }
-  ledger := fun balance _ a => balance a
-  regionLen := 1
-  rootSlots := 1
-
 /-! ## Witness 1: an unfunded payable deployment -/
 
 /-- `contract Pay { constructor() payable {} }`. -/
@@ -291,8 +289,8 @@ theorem pay_inFragment (F : Fixed) : InFragment (pay F) :=
 
 /-- **`SessionLiftV2` is false for every diagram.** -/
 theorem not_sessionLiftV2 (D : Diagram) : ¬ SessionLiftV2 D := fun lift =>
-  let ⟨c, _, _, _, refines⟩ := lift _ (pay constFixed) (pay_inFragment constFixed)
-  pay_not_liftV2 D constFixed c refines
+  let ⟨c, _, _, _, refines⟩ := lift _ (pay toyFixed) (pay_inFragment toyFixed)
+  pay_not_liftV2 D toyFixed c refines
 
 end Goals
 
@@ -304,14 +302,10 @@ theorem not_loweringBySimulationV4 : ¬ Solidity.Goals.loweringBySimulationV4 :=
 
 /-! ## Witness 2: a deployer at the created address, inside `Origin` -/
 
-/-- `contract Empty {}`. -/
-def unitEmpty : Source.Syn .unit :=
-  .unit (.cons (.contract false "Empty" .none .nil .nil) .nil)
-
-/-- Its resolution. -/
+/-- The resolution of `contract C {}`. -/
 def emptyResolution : Source.Resolution := Source.resolveUnit { pipeline := .legacy } unitEmpty
 
-/-- `Empty` passes no base constructor arguments. -/
+/-- `contract C {}` passes no base constructor arguments. -/
 theorem empty_baseArgs (c : String) : ∃ h, Source.elabBaseArgs emptyResolution.env c = some ⟨[], h⟩ := by
   have inherits : (emptyResolution.env.inheritOf c).inheritList = [] := by
     have nil_ : emptyResolution.env.inheritOf c = .nil := by
@@ -331,26 +325,33 @@ theorem empty_baseArgs (c : String) : ∃ h, Source.elabBaseArgs emptyResolution
   rw [none_]
   exact ⟨_, rfl⟩
 
-/-- `Empty` as elaborated, where every creation has address 5. -/
+/-- `contract C {}` as elaborated, with the toy hash. -/
 def empty : Source.SrcProg emptyResolution.env :=
-  ⟨Source.progOf emptyResolution.env, .legacy, constFixed, "Empty"⟩
+  ⟨Source.progOf emptyResolution.env, .legacy, toyFixed, "C"⟩
 
 /-- `empty` is what `SessionLiftV3` reads from the elaboration of the unit. -/
 theorem empty_elaborated : ∃ el, Source.elaborate emptyResolution = some el ∧
-    HEq (srcProgOf el constFixed "Empty") empty := by
+    HEq (srcProgOf el toyFixed "C") empty := by
   have ok : Source.elaborates emptyResolution.env = true := by
-    show (true && ((Source.elabBaseArgs emptyResolution.env "Empty").isSome && true)) = true
-    obtain ⟨_, eq⟩ := empty_baseArgs "Empty"
+    show (true && ((Source.elabBaseArgs emptyResolution.env "C").isSome && true)) = true
+    obtain ⟨_, eq⟩ := empty_baseArgs "C"
     rw [eq]
     rfl
   simp only [Source.elaborate, ok, if_true]
   exact ⟨_, rfl, HEq.rfl⟩
 
-/-- A deployment by account 5. -/
-def selfEnv : SessionEnv := idleEnv ⟨5, by decide⟩ ⟨0, by decide⟩
+/-- The toy hash is a multiple of `2 ^ 224`, so every creation has address 0. -/
+theorem toy_createAddress (who : Address) (nonce : Fin (2 ^ 64)) :
+    toyFixed.createAddress who nonce = ⟨0, by decide⟩ := by
+  apply Fin.ext
+  show ((_ % 2 ^ 32) * 2 ^ 224) % 2 ^ 256 % 2 ^ 160 = 0
+  omega
+
+/-- A deployment by account 0, the address `toyFixed` gives every creation. -/
+def selfEnv : SessionEnv := idleEnv ⟨0, by decide⟩ ⟨0, by decide⟩
 
 theorem empty_events : ((Source.sourceLangEvents emptyResolution.env).sem empty selfEnv (1 : Nat)).events =
-    [deployEvent selfEnv (.success []) (some ⟨5, by decide⟩)] := by
+    [deployEvent selfEnv (.success []) (some (toyFixed.createAddress selfEnv.deployer selfEnv.deployNonce))] := by
   have args : (Source.progOf emptyResolution.env).baseArgs = fun _ => [] := funext fun c => by
     obtain ⟨_, eq⟩ := empty_baseArgs c
     show ((Source.elabBaseArgs emptyResolution.env c).map Subtype.val).getD [] = []
@@ -362,18 +363,15 @@ theorem empty_events : ((Source.sourceLangEvents emptyResolution.env).sem empty 
   rw [prog]
   rfl
 
-/-- `LiftV3` fails at `Empty` for every diagram and every compilation. -/
+/-- `LiftV3` fails at `contract C {}` for every diagram and every compilation. -/
 theorem empty_not_liftV3 (D : Diagram) (c : Compilation) : ¬ LiftV3 D empty c :=
   fun lift => not_refines D empty c selfEnv 1 (idleEnv_allowed _ _) (fun _ _ => rfl)
-    (.inr rfl) empty_events lift.1
+    (.inr (toy_createAddress _ _)) empty_events lift.1
 
 section Origin
 
-/-- The compilation `unitEmpty` spells: deployed without arguments, no entry. -/
-def emptyCompilation : Compilation := ⟨{ vars := [] }, fun _ => some [], fun _ => none⟩
-
-/-- **`Origin` does not exclude the mismatch**: it holds of `Empty`. -/
-theorem empty_origin : Origin empty unitEmpty emptyCompilation where
+/-- **`Origin` does not exclude the mismatch**: it holds of `contract C {}`. -/
+theorem empty_origin : Origin empty unitEmpty compEmpty where
   plain := ⟨rfl, rfl, rfl, rfl, .nil⟩
   spelled := ⟨_, _, .nil, .nil, [], [], [], rfl, .cons .nil, .contract nofun, rfl, .nil, .nil,
     .inl ⟨rfl, rfl⟩, nofun⟩
@@ -386,7 +384,7 @@ theorem empty_origin : Origin empty unitEmpty emptyCompilation where
   deploys _ := rfl
   enters _ h := nomatch h
 
-theorem emptyCompilation_accepted [FreshNames] : emptyCompilation.Accepted :=
+theorem compEmpty_accepted [FreshNames] : compEmpty.Accepted :=
   ⟨fun _ _ h => by cases h; exact .nil, fun _ _ h => nomatch h⟩
 
 end Origin
@@ -411,18 +409,8 @@ theorem exists_fresh : ∀ names : List String, ∃ n, ∀ s ∈ names, s.length
 /-- The Source elaborator gives a stray function a body in every unit. -/
 theorem stray_body (E : Source.Env) (main f : String) :
     (Source.elabBody E (stray main f)).isSome = true := by
-  have invs : (stray main f).modInvs.invList = [] := by
-    rw [show (stray main f).modInvs = .nil from rfl, Source.Syn.invList]
-  unfold Source.elabBody
-  split
-  · rename_i h; exact nomatch h
-  · rename_i frame
-    cases frame
-    split
-    · rename_i h; exact nomatch h
-    · split
-      · rename_i h; rw [invs] at h; exact nomatch h
-      · rfl
+  refine Solidity.Lowering.P9.InferenceCuts.body_some E _ _ rfl rfl ?_
+  rw [show (stray main f).modInvs = .nil from rfl, Source.Syn.invList]
 
 /-- **No compilation has the names of an elaborated program**: the elaborated
 `body` table answers declarations the unit does not contain, so `SrcFun` holds
@@ -464,7 +452,7 @@ open Lean Elab Command in
 run_elab do
   for target in [``not_refines, ``pay_events, ``pay_ctor, ``pay_not_liftV2,
       ``not_sessionLiftV2, ``not_loweringBySimulationV4, ``empty_elaborated, ``empty_events, ``empty_not_liftV3,
-      ``empty_origin, ``emptyCompilation_accepted, ``not_names_elaborated,
+      ``empty_origin, ``compEmpty_accepted, ``not_names_elaborated,
       ``sessionLiftV3_vacuous, ``sessionLiftV4_vacuous] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
