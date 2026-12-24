@@ -2240,6 +2240,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.BoundsV2
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
@@ -2249,6 +2250,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Bounds
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Hoisting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
@@ -2804,6 +2806,8 @@ import Solidity.Correctness.Panic.Provenance
 import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
 import Solidity.Correctness.Panic.Provenance.Updates
+import Solidity.Correctness.Panic.Session.Checks
+import Solidity.Correctness.Panic.Session.Step
 import Solidity.Correctness.Panic.SessionFrame
 import Solidity.Correctness.Panic.SessionLaw
 import Solidity.Correctness.Panic.SessionLaw.Creation
@@ -3625,6 +3629,7 @@ import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
+import Solidity.Goals.SurfaceLoops
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalSpecs
@@ -4315,6 +4320,11 @@ import Solidity.Semantics.Storage.Ops
 import Solidity.Semantics.Storage.TypeLayout
 import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
+import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
+import Solidity.Semantics.Surface.Run
+import Solidity.Semantics.Surface.Syntax
 import Solidity.Semantics.Termination
 import Solidity.Semantics.Transient
 import Solidity.Semantics.TransientWorld
