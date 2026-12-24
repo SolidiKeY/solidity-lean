@@ -4,8 +4,8 @@ import Solidity.Semantics.Surface.Run
 # The turns of the source `do … while` loop
 
 Facts about `XRun.doWhile` alone (`Semantics/Surface/Run.lean`); the lowered
-loop does not occur here.  In all names below, `x = (o, k)` is a loop state:
-the outcome so far and the stop flag.
+loop does not occur here.  A loop state is a pair of the outcome so far and the
+stop flag.
 
 * The turn: `XRun.doWhileTurn`, `XRun.doWhileGoes` (the loop's test),
   `XRun.doWhileRun` (the loop from any state) and `XRun.doWhile_eq_leave`.
@@ -15,7 +15,8 @@ the outcome so far and the stop flag.
   `XRun.doWhileTurn_brk`, `XRun.doWhileTurn_ret`.
 * One turn, the condition reached: `XRun.doWhileTurn_reaches` (prefix and
   condition run), `XRun.doWhileTurn_pre_error`, `XRun.doWhileTurn_cond_error`,
-  `XRun.doWhileTurn_true`, `XRun.doWhileTurn_false`.
+  `XRun.doWhileTurn_cond` (the condition is the flag), its cases
+  `XRun.doWhileTurn_true` and `XRun.doWhileTurn_false`.
 * Turns in sequence: `XRun.doWhileRun_go`, `XRun.doWhileRun_stop`.
 * The first turn: `XRun.doWhile_first`; it decides the loop when it halts
   (`XRun.doWhile_error`) or stops (`XRun.doWhile_stop`); so does a body that
@@ -120,17 +121,24 @@ theorem doWhileTurn_cond_error (h : DoWhileReaches h₁ body x.1 o) (hp : pre o.
     doWhileTurn h₁ body hc pre c x = .error e := by
   simp only [doWhileTurn_reaches h, cond, hp, bind, Except.bind, hv]; rfl
 
-/-- The condition is true: the loop goes on, the prefix's locals popped. -/
+/-- The condition is read: it is the flag, the prefix's locals popped. -/
+theorem doWhileTurn_cond (h : DoWhileReaches h₁ body x.1 o) (hp : pre o.st = .ok o₂)
+    {v : PrimTy.bool.Denote} (hv : c.evalT o₂.st = .ok v) :
+    doWhileTurn h₁ body hc pre c x =
+      .ok (Out.drop hc (o.cat o₂), if boolT v then .go else .done) := by
+  simp only [doWhileTurn_reaches h, cond, hp, bind, Except.bind, hv]; rfl
+
+/-- The condition is true: the loop goes on. -/
 theorem doWhileTurn_true (h : DoWhileReaches h₁ body x.1 o) (hp : pre o.st = .ok o₂)
     {v : PrimTy.bool.Denote} (hv : c.evalT o₂.st = .ok v) (hb : boolT v = true) :
-    doWhileTurn h₁ body hc pre c x = .ok (Out.drop hc (o.cat o₂), .go) := by
-  simp only [doWhileTurn_reaches h, cond, hp, bind, Except.bind, hv, hb]; rfl
+    doWhileTurn h₁ body hc pre c x = .ok (Out.drop hc (o.cat o₂), .go) :=
+  (doWhileTurn_cond h hp hv).trans (by rw [if_pos hb])
 
-/-- The condition is false: the loop is done, the prefix's locals popped. -/
+/-- The condition is false: the loop is done. -/
 theorem doWhileTurn_false (h : DoWhileReaches h₁ body x.1 o) (hp : pre o.st = .ok o₂)
     {v : PrimTy.bool.Denote} (hv : c.evalT o₂.st = .ok v) (hb : boolT v = false) :
-    doWhileTurn h₁ body hc pre c x = .ok (Out.drop hc (o.cat o₂), .done) := by
-  simp only [doWhileTurn_reaches h, cond, hp, bind, Except.bind, hv, hb]; rfl
+    doWhileTurn h₁ body hc pre c x = .ok (Out.drop hc (o.cat o₂), .done) :=
+  (doWhileTurn_cond h hp hv).trans (by rw [if_neg (Bool.eq_false_iff.mp hb)])
 
 /-! ## Turns in sequence -/
 
@@ -216,6 +224,8 @@ end Solidity.XRun
 #guard_msgs in #print axioms Solidity.XRun.doWhileTurn_pre_error
 /-- info: 'Solidity.XRun.doWhileTurn_cond_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XRun.doWhileTurn_cond_error
+/-- info: 'Solidity.XRun.doWhileTurn_cond' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XRun.doWhileTurn_cond
 /-- info: 'Solidity.XRun.doWhileTurn_true' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XRun.doWhileTurn_true
 /-- info: 'Solidity.XRun.doWhileTurn_false' depends on axioms: [propext, Classical.choice, Quot.sound] -/

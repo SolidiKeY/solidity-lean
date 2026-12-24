@@ -59,6 +59,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_cond": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_cond_error": [
   "Classical.choice",
   "Quot.sound",
