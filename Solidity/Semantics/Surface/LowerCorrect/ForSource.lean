@@ -114,19 +114,48 @@ theorem forTurn_stop {x : Out C H Γ × Stop}
   | go => exact absurd rfl hx
   | _ => simp only [forTurn, cond, hp, hv, hb, hs, bind, Except.bind, pure, Except.pure, if_true]
 
+section Jump
+
+variable {ob : Out C (Out.drop hc (o.cat oc)).st.H Γ}
+
 /-- The body breaks: the turn ends the loop, the update not run. -/
-theorem forTurn_brk {ob : Out C (Out.drop hc (o.cat oc)).st.H Γ}
+theorem forTurn_brk
     (hs : body (Out.drop hc (o.cat oc)).st = .ok (.jump .brk ob)) :
     forTurn hc pre c h₁ body hu u (o, k) =
       .ok ((Out.drop hc (o.cat oc)).cat ob, .done) :=
   forTurn_stop hp hv hb (by simp only [turn, hs, Except.map]) nofun
 
 /-- The body returns: the turn ends the loop by `.ret`, the update not run. -/
-theorem forTurn_ret {ob : Out C (Out.drop hc (o.cat oc)).st.H Γ}
+theorem forTurn_ret
     (hs : body (Out.drop hc (o.cat oc)).st = .ok (.jump .ret ob)) :
     forTurn hc pre c h₁ body hu u (o, k) =
       .ok ((Out.drop hc (o.cat oc)).cat ob, .ret) :=
   forTurn_stop hp hv hb (by simp only [turn, hs, Except.map]) nofun
+
+section Continue
+
+variable (hs : body (Out.drop hc (o.cat oc)).st = .ok (.jump .cont ob))
+include hs
+
+/-- The body continues and the update runs: the loop goes on.  The jump has
+popped the body's locals already; those of the prefix and the update are
+popped here. -/
+theorem forTurn_cont {ou : Out C ((Out.drop hc (o.cat oc)).cat ob).st.H Γu}
+    (ht : u ((Out.drop hc (o.cat oc)).cat ob).st = .ok ou) :
+    forTurn hc pre c h₁ body hu u (o, k) =
+      .ok (Out.drop hu (((Out.drop hc (o.cat oc)).cat ob).cat ou), .go) := by
+  simp only [forTurn, cond, turn, upd, hp, hv, hb, hs, ht, bind, Except.bind, pure,
+    Except.pure, if_true, Except.map]
+
+/-- The body continues and the update halts: so does the turn. -/
+theorem forTurn_cont_upd_halt (ht : u ((Out.drop hc (o.cat oc)).cat ob).st = .error e) :
+    forTurn hc pre c h₁ body hu u (o, k) = .error e := by
+  simp only [forTurn, cond, turn, upd, hp, hv, hb, hs, ht, bind, Except.bind, pure,
+    Except.pure, if_true, Except.map]
+
+end Continue
+
+end Jump
 
 section Normal
 
@@ -151,30 +180,6 @@ theorem forTurn_normal_upd_halt
     Except.pure, if_true, Except.map]
 
 end Normal
-
-section Continue
-
-variable {ob : Out C (Out.drop hc (o.cat oc)).st.H Γ}
-  (hs : body (Out.drop hc (o.cat oc)).st = .ok (.jump .cont ob))
-include hs
-
-/-- The body continues and the update runs: the loop goes on.  The jump has
-popped the body's locals already; those of the prefix and the update are
-popped here. -/
-theorem forTurn_cont {ou : Out C ((Out.drop hc (o.cat oc)).cat ob).st.H Γu}
-    (ht : u ((Out.drop hc (o.cat oc)).cat ob).st = .ok ou) :
-    forTurn hc pre c h₁ body hu u (o, k) =
-      .ok (Out.drop hu (((Out.drop hc (o.cat oc)).cat ob).cat ou), .go) := by
-  simp only [forTurn, cond, turn, upd, hp, hv, hb, hs, ht, bind, Except.bind, pure,
-    Except.pure, if_true, Except.map]
-
-/-- The body continues and the update halts: so does the turn. -/
-theorem forTurn_cont_upd_halt (ht : u ((Out.drop hc (o.cat oc)).cat ob).st = .error e) :
-    forTurn hc pre c h₁ body hu u (o, k) = .error e := by
-  simp only [forTurn, cond, turn, upd, hp, hv, hb, hs, ht, bind, Except.bind, pure,
-    Except.pure, if_true, Except.map]
-
-end Continue
 
 end Turn
 
