@@ -985,13 +985,16 @@ TotalSpecs.LinearInterest	274006	c06a57018b78f631
 TotalSpecs.LinkedList	123063	c06a57018b78f631
 TotalSpecs.Log2	35716	c06a57018b78f631
 TotalSpecs.MinMax	612195	c06a57018b78f631
+TotalSpecs.Mutex	357818	c06a57018b78f631
 TotalSpecs.NestedMapping	511768	c06a57018b78f631
 TotalSpecs.OZNonces	605461	c06a57018b78f631
+TotalSpecs.OZPausable	311352	c06a57018b78f631
 TotalSpecs.Ownable2Step	328241	c06a57018b78f631
 TotalSpecs.Queue	180451	c06a57018b78f631
 TotalSpecs.RingBuffer	604450	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TotalSpecs.Timelock	547417	c06a57018b78f631
+TotalSpecs.TwoStepOwnership	437131	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
 TotalSpecs.WadMath	706084	c06a57018b78f631
