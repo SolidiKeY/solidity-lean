@@ -9,13 +9,14 @@ import Solidity.Examples.TotalSpecs.VestingSchedule
 * `release_ok`, `release_reverts`: `release` returns exactly where `Releases` holds, with the effects of
   `release_effects`.  They are about the run, not a `TotalSpec`: whether the payment succeeds is the
   callee's outcome, which no `requires` blind to it can state (`release_not_total`), and a contract
-  snapshots the storage and the ledger (`Olds`), not the balance the payment lowers.
+  snapshots the storage and the ledger (`Olds`), not the balance the payment lowers.  A `requires` with
+  a modality could read the outcome, by running the payment itself.
 * `release_valid`: the port's obligation is valid (`⊨ᶠ`, not `⊢`).
 * `early_reverts`: before the start `release` reverts where something was released.
 
 In the typed run a payment moves the balance and the ledger and runs no code of the callee
-(`State.pay`), so no premise about a callback is needed; the callback runs of `Semantics/Callback.lean`
-are not covered.  `sol_prove` leaves two leaves of `release_obligation` open: past the start the schedule
+(`State.pay`), so no premise about a callback is needed.  The runs of `Semantics/Callback.lean`, where
+this full-gas call may also fail or change the state, are not covered.  `sol_prove` leaves two leaves of `release_obligation` open: past the start the schedule
 is a ternary over the inlined returns, and the clauses read past the payment.
 -/
 
@@ -88,23 +89,6 @@ theorem call_run_havoc {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Γ'
   · cases (Except.ok.inj h : τ = _)
     exact congrArg Except.ok (by simp only [State.withEnv, State.havoc, TEnv.wk_self])
 
-/-- `scheduleBody` up to the fresh names `x` and `y` an inlining picks. -/
-abbrev inlined (x y : Var) : Prog VestingWallet Frame Frame :=
-  .cons (.ite (.binop (p := .uint) .lt rfl rfl (var (.there .here)) startV)
-    (.cons (.assignLocal .here (.simple (.lit 0 rfl))) .nil)
-    (.cons (.declLocal .uint x none)
-      (.cons (.call "end_" .nil (.val .uint y (some .here)) endBody)
-        (.cons (.ite (.binop (p := .uint) .ge rfl rfl (var (.there (.there .here))) (var .here))
-          (.cons (.assignLocal (.there .here) (var (.there (.there (.there .here))))) .nil)
-          (.cons (.assignLocal (.there .here) proRata) .nil)) .nil)))) .nil
-
-/-- `schedule_run`: a run does not depend on the names. -/
-theorem inlined_run (x y : Var) (σ : State VestingWallet Γ) (a t r : UInt) :
-    Prog.runSt (σ.withEnv (Δ := Frame) (r, t, a, ())) (inlined x y) =
-      (value (startOf σ.storage) (durationOf σ.storage) a t).map
-        fun v => σ.withEnv (Δ := Frame) (v, t, a, ()) :=
-  schedule_run σ a t r
-
 /-! ## `release` -/
 
 def releaseCall : Fml VestingWallet [] := dl!{ [ release(); ] true }
@@ -165,12 +149,19 @@ theorem body_run (σ : State VestingWallet Γ) :
   have hc := call_run (f := "_vestingSchedule") (σ := ρ (PrimTy.dflt .uint)) (args := .snoc (.snoc .nil .uint
       (.fresh "se" 5) (var (.there .here))) .uint (.fresh "se" 6) (.simple (.env .timestamp rfl)))
     (ret := .val .uint (.fresh "se" 7) (some .here)) rfl
-    (inlined_run (.fresh "se" 8) (.fresh "se" 9) _ total σ.tx.timestamp (PrimTy.dflt .uint))
+    (schedule_run _ total σ.tx.timestamp (PrimTy.dflt .uint))
+  -- `release` inlines the schedule with other fresh names, on which the run does not depend.
+  rw [Prog.runSt_cons]
+  generalize hx : Stmt.runSt (ρ (PrimTy.dflt .uint)) _ = x
+  replace hc := hx.symm.trans hc
+  clear hx
   by_cases hS : Returns (startOf σ.storage).1 (durationOf σ.storage).1 total.1 σ.tx.timestamp.1
   case neg => exact ⟨fun h => absurd (ht ▸ h.schedule) hS,
-    fun _ => step_error (hc.trans (congrArg (Except.map _) (value_error hS)))⟩
+    fun _ => by
+      rw [show x = .error .revert from hc.trans (congrArg (Except.map _) (value_error hS))]; rfl⟩
   obtain ⟨v, hv, hv'⟩ := value_ok hS
-  rw [step_ok (τ := ρ v) (hc.trans (congrArg (Except.map _) hv'))]
+  rw [show x = .ok (ρ v) from hc.trans (congrArg (Except.map _) hv')]
+  change (_ → ∃ _ _ _ _, _ ∧ _ ∧ _ ∧ Prog.runSt (ρ v) _ = _) ∧ (_ → Prog.runSt (ρ v) _ = _)
   clear hc hv'
   rw [ht] at hv hS
   change v.1 = vestedNow σ at hv
@@ -242,9 +233,9 @@ theorem release_reverts {σ : State VestingWallet Γ} (h : ¬ Releases σ) :
     (sb := σ.selfBalance) (env := nofun) rfl ((body_run σ).2 h)
 
 /-- **The effects of a `release` that returns.**  `_released` becomes the vested amount and never
-falls; before the start it was and stays 0; the other variables keep their values.  An owner other than
-the wallet receives the amount from its balance, which is 0 after the end; an owner equal to the wallet
-leaves balance and ledger as they were. -/
+falls; before the start it was and stays 0; the other variables keep their values.  With an owner other
+than the wallet, the wallet's balance and the owner's entry in the ledger fall by the amount paid, and
+the balance is 0 from the end on; with an owner equal to the wallet, both stay as they were. -/
 theorem release_effects {σ τ : State VestingWallet Γ} (h : Stmt.runSt σ releaseStmt = .ok τ) : Releases σ ∧
     (word τ.storage "_released" rfl).1 = vestedNow σ ∧ word τ.storage "_owner" rfl = word σ.storage "_owner" rfl ∧
     word τ.storage "_start" rfl = startOf σ.storage ∧ word τ.storage "_duration" rfl = durationOf σ.storage ∧
@@ -312,8 +303,8 @@ theorem requires_releases {req : Fml VestingWallet []} {ens frame : Fml VestingW
   rw [show Prog.run (σ.withEnv (Δ := []) ()) _ = _ from he] at h'
   cases h'
 
-/-- **Why `release` has no `TotalSpec` here.**  A `requires` that does not depend on the callees'
-outcomes `TTx.ext` is none, whatever `ensures` and frame: from the initial state `release` returns, and
+/-- **No `TotalSpec` of `release` has a `requires` blind to the callees' outcomes** `TTx.ext`, whatever
+its `ensures` and frame: from the initial state `release` returns, and
 with its payment refused it reverts. -/
 theorem release_not_total {req : Fml VestingWallet []} {ens frame : Fml VestingWallet ([] ++ (Olds ++ []))}
     (blind : ∀ (σ : State VestingWallet []) x, holds { σ with tx := { σ.tx with ext := x } } req ↔ holds σ req) :
