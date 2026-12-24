@@ -1053,6 +1053,14 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.ClonesFactory
+import Solidity.Examples.Stress.ClonesFactory.Address
+import Solidity.Examples.Stress.ClonesFactory.Blockers
+import Solidity.Examples.Stress.ClonesFactory.Clone
+import Solidity.Examples.Stress.ClonesFactory.Deterministic
+import Solidity.Examples.Stress.ClonesFactory.Initialize
+import Solidity.Examples.Stress.ClonesFactory.Salt
+import Solidity.Examples.Stress.ClonesFactory.Source
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

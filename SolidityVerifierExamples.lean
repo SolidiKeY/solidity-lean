@@ -372,6 +372,11 @@ import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.ClonesFactory.Blockers
+import Solidity.Examples.Stress.ClonesFactory.Clone
+import Solidity.Examples.Stress.ClonesFactory.Deterministic
+import Solidity.Examples.Stress.ClonesFactory.Initialize
+import Solidity.Examples.Stress.ClonesFactory.Salt
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
