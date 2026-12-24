@@ -245,7 +245,7 @@ Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation Assu
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Notation Print Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed Meaning Printed Rewriting TotalUpdates UseLemma
-Solidity.Examples.SumInvariants: Accounting Operations Tokens
+Solidity.Examples.SumInvariants: Accounting Burnable Operations Tokens
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
 Solidity.Examples.Syntax.Elab: ValuesV2
