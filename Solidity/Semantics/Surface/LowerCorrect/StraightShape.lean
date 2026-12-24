@@ -8,10 +8,11 @@ yields, how that sequence runs, and how the source statement runs.  Nothing
 here relates the two runs, reads a flag back or thins a state.  All names are
 in `Solidity.XLower.Straight`.
 
-* Lowering, each an equivalence with success: `lower_stmt`, `lower_brk`,
-  `lower_cont`, `lower_ret`, `lower_ite`, `lower_block`; from given
-  lowerings of the sub-programs: `lower_ite_ok`, `lower_block_ok`; the
-  refusals outside a loop: `lower_brk_none`, `lower_cont_none`.
+* Lowering, to a `Lowered`, each an equivalence with success: `lower_stmt`,
+  `lower_brk`, `lower_cont`, `lower_ret`, `lower_ite`, `lower_block`; both
+  jumps inside a given loop: `lower_loop_jump_ok`; from given lowerings of the
+  sub-programs: `lower_ite_ok`, `lower_block_ok`; the refusals outside a loop:
+  `lower_brk_none`, `lower_cont_none`.
 * Target runs: `one_run` (a lowered intrinsic statement), `set_run` (a jump),
   `ite_run` and `block_run` (over any result of the branch or body), and one
   equation per end: `ite_run_cond_error`, `ite_run_thn`, `ite_run_thn_error`,
@@ -31,34 +32,31 @@ variable {C : Contract} {Γ Γt : Ctx}
 
 /-! ## When the lowering succeeds, and with what -/
 
+/-- What a statement ending in `Γ'` lowers to: the target context, the
+thinning, the sequence and the may-flag. -/
+abbrev Lowered (C : Contract) (Γt Γ' : Ctx) : Type :=
+  (Γt' : Ctx) × Thin Γ' Γt' × Prog C Γt Γt' × Bool
+
+/-- What yields `F b k` inside a loop with flags `b`, `k`, and is refused
+outside, succeeds exactly inside a loop. -/
+private theorem loop_iff {α β ε : Type} {l : Option (α × α)} {x : Except ε β} {F : α → α → β}
+    {e : ε} {r : β} (hs : ∀ {b k}, l = some (b, k) → x = .ok (F b k)) (hn : l = none → x = .error e) :
+    x = .ok r ↔ ∃ b k, l = some (b, k) ∧ r = F b k := by
+  refine ⟨fun h => ?_, fun ⟨_, _, hl, hr⟩ => hr ▸ hs hl⟩
+  obtain _ | ⟨b, k⟩ := l
+  · exact nomatch (hn rfl).symm.trans h
+  · exact ⟨b, k, rfl, Except.ok.inj (h.symm.trans (hs rfl))⟩
+
 section Lower
 
 variable {th : Thin Γ Γt} {f : Flags Γt}
 
-/-- An intrinsic statement always lowers, to its weakening; it sets no flag. -/
+/-- An intrinsic statement always lowers, to its weakening, the may-flag false. -/
 theorem lower_stmt {Γ' : Ctx} {s : Stmt C Γ Γ'}
-    {r : (Γt' : Ctx) × Thin Γ' Γt' × Prog C Γt Γt' × Bool} :
+    {r : Lowered C Γt Γ'} :
     XStmt.lower th f (.stmt s) = .ok r ↔
       r = ⟨(s.wk th).1, (s.wk th).2.1, one (s.wk th).2.2, false⟩ :=
   ⟨fun h => (Except.ok.inj h).symm, fun h => h ▸ rfl⟩
-
-/-- `break` lowers exactly inside a loop, to its flag set. -/
-theorem lower_brk {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
-    XStmt.lower th f .brk = .ok r ↔
-      ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set b true), true⟩ := by
-  obtain ⟨_, _ | ⟨b, k⟩⟩ := f
-  · exact ⟨nofun, nofun⟩
-  · exact ⟨fun h => ⟨b, k, rfl, (Except.ok.inj h).symm⟩,
-      fun ⟨_, _, hf, hr⟩ => by cases hf; exact hr ▸ rfl⟩
-
-/-- `continue` lowers exactly inside a loop, to its flag set. -/
-theorem lower_cont {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
-    XStmt.lower th f .cont = .ok r ↔
-      ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set k true), true⟩ := by
-  obtain ⟨_, _ | ⟨b, k⟩⟩ := f
-  · exact ⟨nofun, nofun⟩
-  · exact ⟨fun h => ⟨b, k, rfl, (Except.ok.inj h).symm⟩,
-      fun ⟨_, _, hf, hr⟩ => by cases hf; exact hr ▸ rfl⟩
 
 /-- `break` outside every loop is refused. -/
 theorem lower_brk_none (h : f.loop = none) :
@@ -70,8 +68,27 @@ theorem lower_cont_none (h : f.loop = none) :
     XStmt.lower th f (.cont : XStmt C Γ Γ) = .error "continue outside a loop" := by
   obtain ⟨_, _⟩ := f; cases h; rfl
 
+/-- In a loop with flags `b`, `k`, `break` lowers to `b` set and `continue`
+to `k` set. -/
+theorem lower_loop_jump_ok {b k : Idx Γt (.val .bool)} (h : f.loop = some (b, k)) :
+    XStmt.lower th f (.brk : XStmt C Γ Γ) = .ok ⟨Γt, th, one (set b true), true⟩ ∧
+      XStmt.lower th f (.cont : XStmt C Γ Γ) = .ok ⟨Γt, th, one (set k true), true⟩ := by
+  obtain ⟨_, _⟩ := f; cases h; exact ⟨rfl, rfl⟩
+
+/-- `break` lowers exactly inside a loop, to its flag set. -/
+theorem lower_brk {r : Lowered C Γt Γ} :
+    XStmt.lower th f .brk = .ok r ↔
+      ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set b true), true⟩ :=
+  loop_iff (fun h => (lower_loop_jump_ok h).1) lower_brk_none
+
+/-- `continue` lowers exactly inside a loop, to its flag set. -/
+theorem lower_cont {r : Lowered C Γt Γ} :
+    XStmt.lower th f .cont = .ok r ↔
+      ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set k true), true⟩ :=
+  loop_iff (fun h => (lower_loop_jump_ok h).2) lower_cont_none
+
 /-- `return` always lowers, to its flag set. -/
-theorem lower_ret {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
+theorem lower_ret {r : Lowered C Γt Γ} :
     XStmt.lower th f .ret = .ok r ↔ r = ⟨Γt, th, one (set f.ret true), true⟩ :=
   ⟨fun h => (Except.ok.inj h).symm, fun h => h ▸ rfl⟩
 
@@ -86,7 +103,7 @@ theorem lower_ite_ok {Δ₁ Δ₂ : Ctx} {t : Prog C Γt Δ₁} {e : Prog C Γt 
   simp only [XStmt.lower, ht, he, bind, Except.bind, pure, Except.pure]
 
 /-- An `if` lowers exactly when both branches do. -/
-theorem lower_ite {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
+theorem lower_ite {r : Lowered C Γt Γ} :
     XStmt.lower th f (.ite c thn els) = .ok r ↔
       ∃ (Δ₁ Δ₂ : Ctx) (t : Prog C Γt Δ₁) (e : Prog C Γt Δ₂),
         thn.lower th f = .ok ⟨Δ₁, t⟩ ∧ els.lower th f = .ok ⟨Δ₂, e⟩ ∧
@@ -111,7 +128,7 @@ theorem lower_block_ok {Δ : Ctx} {B : Prog C Γt Δ} (hB : body.lower th f = .o
   simp only [XStmt.lower, hB, bind, Except.bind, pure, Except.pure]
 
 /-- A block lowers exactly when its body does. -/
-theorem lower_block {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
+theorem lower_block {r : Lowered C Γt Γ} :
     XStmt.lower th f (.block body) = .ok r ↔
       ∃ (Δ : Ctx) (B : Prog C Γt Δ), body.lower th f = .ok ⟨Δ, B⟩ ∧
         r = ⟨Γt, th, one (.block B), true⟩ := by
@@ -261,7 +278,7 @@ theorem src_ite_els {v : PrimTy.bool.Denote} (hc : c.evalT σ = .ok v) (hv : boo
 
 section Branches
 
-variable {v : PrimTy.bool.Denote} (hc : c.evalT σ = .ok v)
+variable {v : PrimTy.bool.Denote} (hc : c.evalT σ = .ok v) {j : Jump} {o : Out C σ.H Γ}
 include hc
 
 theorem src_ite_thn_normal (hv : boolT v = true) {o : Out C σ.H Γ₁}
@@ -269,8 +286,8 @@ theorem src_ite_thn_normal (hv : boolT v = true) {o : Out C σ.H Γ₁}
     (XStmt.ite c thn els).run σ = .ok (.normal (o.drop thn.ext)) := by
   rw [src_ite_thn hc hv, h, scope_normal]
 
-theorem src_ite_thn_jump (hv : boolT v = true) {j : Jump} {o : Out C σ.H Γ}
-    (h : thn.run σ = .ok (.jump j o)) : (XStmt.ite c thn els).run σ = .ok (.jump j o) := by
+theorem src_ite_thn_jump (hv : boolT v = true) (h : thn.run σ = .ok (.jump j o)) :
+    (XStmt.ite c thn els).run σ = .ok (.jump j o) := by
   rw [src_ite_thn hc hv, h, scope_jump]
 
 theorem src_ite_thn_error (hv : boolT v = true) {x : THalt} (h : thn.run σ = .error x) :
@@ -282,8 +299,8 @@ theorem src_ite_els_normal (hv : boolT v = false) {o : Out C σ.H Γ₂}
     (XStmt.ite c thn els).run σ = .ok (.normal (o.drop els.ext)) := by
   rw [src_ite_els hc hv, h, scope_normal]
 
-theorem src_ite_els_jump (hv : boolT v = false) {j : Jump} {o : Out C σ.H Γ}
-    (h : els.run σ = .ok (.jump j o)) : (XStmt.ite c thn els).run σ = .ok (.jump j o) := by
+theorem src_ite_els_jump (hv : boolT v = false) (h : els.run σ = .ok (.jump j o)) :
+    (XStmt.ite c thn els).run σ = .ok (.jump j o) := by
   rw [src_ite_els hc hv, h, scope_jump]
 
 theorem src_ite_els_error (hv : boolT v = false) {x : THalt} (h : els.run σ = .error x) :
@@ -356,14 +373,16 @@ end Solidity.XLower.Straight
 
 /-- info: 'Solidity.XLower.Straight.lower_stmt' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XLower.Straight.lower_stmt
-/-- info: 'Solidity.XLower.Straight.lower_brk' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XLower.Straight.lower_brk
-/-- info: 'Solidity.XLower.Straight.lower_cont' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XLower.Straight.lower_cont
 /-- info: 'Solidity.XLower.Straight.lower_brk_none' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XLower.Straight.lower_brk_none
 /-- info: 'Solidity.XLower.Straight.lower_cont_none' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XLower.Straight.lower_cont_none
+/-- info: 'Solidity.XLower.Straight.lower_loop_jump_ok' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_loop_jump_ok
+/-- info: 'Solidity.XLower.Straight.lower_brk' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_brk
+/-- info: 'Solidity.XLower.Straight.lower_cont' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XLower.Straight.lower_cont
 /-- info: 'Solidity.XLower.Straight.lower_ret' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XLower.Straight.lower_ret
 /-- info: 'Solidity.XLower.Straight.lower_ite_ok' depends on axioms: [propext] -/

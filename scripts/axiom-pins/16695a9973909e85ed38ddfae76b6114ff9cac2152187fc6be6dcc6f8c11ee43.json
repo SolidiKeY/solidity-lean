@@ -68,6 +68,9 @@
  "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_ite_ok": [
   "propext"
  ],
+ "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_loop_jump_ok": [
+  "propext"
+ ],
  "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_ret": [
   "propext"
  ],
