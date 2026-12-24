@@ -170,6 +170,7 @@ import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
 import Solidity.Examples.GhostState.Syntax
+import Solidity.Examples.GhostState.Wrapping
 import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
 import Solidity.Examples.GoalPins.EncodeDerive
