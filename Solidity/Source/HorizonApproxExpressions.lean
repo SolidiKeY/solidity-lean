@@ -77,6 +77,22 @@ macro_rules
       | ((refine Approx.of_below ?_ ?_ ?_) <;> (first | (first $[| with_reducible apply $bs:ident]*) | (const_go [$cs,*])) <;> done)
       | (dsimp only)))
 
+/-- `approx_go` with every bind step reducible and `split` before `Approx.of_below`: a
+failed `Approx.attempt_bind` at default transparency unfolds the monad on both sides. -/
+local syntax "approx_red" "[" ident,* "]" "[" ident,* "]" "[" ident,* "]" "[" ident,* "]" : tactic
+local macro_rules
+  | `(tactic| approx_red [$ls,*] [$gs,*] [$bs,*] [$cs,*]) => `(tactic| repeat' (first
+      | (with_reducible refine Approx.bind ?_ ?_)
+      | (with_reducible exact Approx.refl (by grow_go [$gs,*]))
+      | (first $[| with_reducible apply $ls:ident]*)
+      | (with_reducible apply Approx.sub)
+      | (with_reducible refine Approx.attempt_bind ?_ ?_ ?_)
+      | (with_reducible intro _)
+      | (with_reducible exact ⟨rfl, rfl⟩)
+      | split
+      | ((with_reducible refine Approx.of_below ?_ ?_ ?_) <;> (first | (first $[| with_reducible apply $bs:ident]*) | (const_go [$cs,*])) <;> done)
+      | (dsimp only)))
+
 section
 variable {G : Glob E} {n : Nat}
 
@@ -140,47 +156,47 @@ theorem callLibrary_astep_known (ih : ApproxAtKnown G n) (F : Fr) (d : Decl) {ps
 
 theorem evalE_apart_0_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 0 ≤ e.ctorIdx ∧ e.ctorIdx < 12) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.evalE, ih.evalArgs] [readAt_grow, storRef_grow, getV_grow] [convRV_below, convExplicitRV_below] [convRV_const, convExplicitRV_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.evalE, ih.evalArgs] [readAt_grow, storRef_grow, getV_grow] [convRV_below, convExplicitRV_below] [convRV_const, convExplicitRV_const])
 
 
 theorem evalE_apart_1_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 12 ≤ e.ctorIdx ∧ e.ctorIdx < 24) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.evalE, ih.evalPair, ih.evalLoc] [readAt_grow, readLen_grow, getV_grow, readLoc_grow, indexLoc_grow, indexNat_grow] [convRV_below, writeLoc_below, deleteLoc_below, keyStep_below] [convRV_const, writeLoc_const, deleteLoc_const, keyStep_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.evalE, ih.evalPair, ih.evalLoc] [readAt_grow, readLen_grow, getV_grow, readLoc_grow, indexLoc_grow, indexNat_grow] [convRV_below, writeLoc_below, deleteLoc_below, keyStep_below] [convRV_const, writeLoc_const, deleteLoc_const, keyStep_const])
 
 
 theorem evalE_apart_2_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 24 ≤ e.ctorIdx ∧ e.ctorIdx < 28) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.evalE, ih.evalConvArgs, ih.callInternal] [getV_grow, lengthOf_grow] [zeroVal_below] [zeroVal_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.evalE, ih.evalConvArgs, ih.callInternal] [getV_grow, lengthOf_grow] [zeroVal_below] [zeroVal_const])
 
 
 theorem evalE_apart_3_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 28 ≤ e.ctorIdx ∧ e.ctorIdx < 32) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.evalE, ih.evalConvArgs, ih.evalBuiltin] [allocRef_grow, getV_grow, readLoc_grow, fieldsOf_grow] [zeroVal_below] [zeroVal_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.evalE, ih.evalConvArgs, ih.evalBuiltin] [allocRef_grow, getV_grow, readLoc_grow, fieldsOf_grow] [zeroVal_below] [zeroVal_const])
 
 
 theorem evalE_apart_4_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 32 ≤ e.ctorIdx ∧ e.ctorIdx < 33) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.evalE, ih.evalConvArgs, ih.callAddr] [getV_grow, instanceAt_grow, extReturn_grow] [encodeVals_below] [encodeVals_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.evalE, ih.evalConvArgs, ih.callAddr] [getV_grow, instanceAt_grow, extReturn_grow] [encodeVals_below] [encodeVals_const])
 
 
 theorem evalE_apart_5_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 33 ≤ e.ctorIdx ∧ e.ctorIdx < 34) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.pay] [getV_grow] [zeroVal_below] [zeroVal_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.pay] [getV_grow] [zeroVal_below] [zeroVal_const])
 
 
 theorem evalE_apart_6_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 34 ≤ e.ctorIdx ∧ e.ctorIdx < 35) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.pay] [getV_grow] [zeroVal_below] [zeroVal_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.pay] [getV_grow] [zeroVal_below] [zeroVal_const])
 
 
 theorem evalE_apart_7_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 35 ≤ e.ctorIdx ∧ e.ctorIdx < 36) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.evalArgs] [allocRef_grow, getV_grow] [convRV_below, bytesOfRV_below, encodeVals_below] [bytesOfRV_const, encodeVals_const, convRV_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.evalArgs] [allocRef_grow, getV_grow] [convRV_below, bytesOfRV_below, encodeVals_below] [bytesOfRV_const, encodeVals_const, convRV_const])
 
 
 theorem evalE_apart_8_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 36 ≤ e.ctorIdx ∧ e.ctorIdx < 60) : Approx (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [ih.evalE, ih.evalConvArgs, ih.evalLoc] [allocRef_grow, storRef_grow, getV_grow, indexNat_grow, abiDecodeData_grow] [bytesOfRV_below, copyInto_below] [bytesOfRV_const, copyInto_const])
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_red [ih.evalE, ih.evalConvArgs, ih.evalLoc] [allocRef_grow, storRef_grow, getV_grow, indexNat_grow, abiDecodeData_grow] [bytesOfRV_below, copyInto_below] [bytesOfRV_const, copyInto_const])
 
 
 theorem evalE_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) :
@@ -208,52 +224,52 @@ theorem evalE_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ :
 theorem evalPair_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σ τ : STy} (a : RExpr E Γ σ) (b : RExpr E Γ τ) :
     Approx (evalPair G F (n + 1) a b (calldataKnown := known)) (evalPair G F (n + 1 + 1) a b (calldataKnown := known)) := by
   below_unfold evalPair n
-  approx_go [ih.evalE] [getV_grow] [zeroVal_below] [zeroVal_const]
+  approx_red [ih.evalE] [getV_grow] [zeroVal_below] [zeroVal_const]
 
 
 theorem evalArgs_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
     Approx (evalArgs G F (n + 1) es (calldataKnown := known)) (evalArgs G F (n + 1 + 1) es (calldataKnown := known)) := by
-  cases es <;> below_unfold evalArgs n <;> approx_go [ih.evalE, ih.evalArgs] [getV_grow] [zeroVal_below] [zeroVal_const]
+  cases es <;> below_unfold evalArgs n <;> approx_red [ih.evalE, ih.evalArgs] [getV_grow] [zeroVal_below] [zeroVal_const]
 
 
 theorem evalConvArgs_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RConvArgs E Γ τs) :
     Approx (evalConvArgs G F (n + 1) es (calldataKnown := known)) (evalConvArgs G F (n + 1 + 1) es (calldataKnown := known)) := by
-  cases es <;> below_unfold evalConvArgs n <;> approx_go [ih.evalE, ih.evalConvArgs] [getV_grow] [convRV_below] [convRV_const]
+  cases es <;> below_unfold evalConvArgs n <;> approx_red [ih.evalE, ih.evalConvArgs] [getV_grow] [convRV_below] [convRV_const]
 
 
 theorem evalLoc_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (l : RLVal E Γ τ) :
     Approx (evalLoc G F (n + 1) l (calldataKnown := known)) (evalLoc G F (n + 1 + 1) l (calldataKnown := known)) := by
-  cases l <;> below_unfold evalLoc n <;> approx_go [ih.evalE] [readLen_grow, getV_grow, indexLoc_grow, indexNat_grow] [keyStep_below] [keyStep_const]
+  cases l <;> below_unfold evalLoc n <;> approx_red [ih.evalE] [readLen_grow, getV_grow, indexLoc_grow, indexNat_grow] [keyStep_below] [keyStep_const]
 
 
 theorem evalBuiltin_apart_0_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σs : List STy}
     (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .require ∨ b = .assert ∨ b = .revert) :
     Approx (evalBuiltin G F (n + 1) b args τ (calldataKnown := known)) (evalBuiltin G F (n + 1 + 1) b args τ (calldataKnown := known)) := by
-  rcases hb with rfl | rfl | rfl <;> below_unfold evalBuiltin n <;> approx_go [ih.evalArgs, ih.evalArgsRev] [getV_grow] [bytesOfRV_below] [bytesOfRV_const]
+  rcases hb with rfl | rfl | rfl <;> below_unfold evalBuiltin n <;> approx_red [ih.evalArgs, ih.evalArgsRev] [getV_grow] [bytesOfRV_below] [bytesOfRV_const]
 
 
 theorem evalBuiltin_apart_1_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σs : List STy}
     (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .keccak256 ∨ b = .sha256 ∨ b = .ripemd160) :
     Approx (evalBuiltin G F (n + 1) b args τ (calldataKnown := known)) (evalBuiltin G F (n + 1 + 1) b args τ (calldataKnown := known)) := by
-  rcases hb with rfl | rfl | rfl <;> below_unfold evalBuiltin n <;> approx_go [ih.evalArgs, ih.evalArgsRev] [ret32_grow] [convRV_below, bytesOfRV_below] [bytesOfRV_const, convRV_const]
+  rcases hb with rfl | rfl | rfl <;> below_unfold evalBuiltin n <;> approx_red [ih.evalArgs, ih.evalArgsRev] [ret32_grow] [convRV_below, bytesOfRV_below] [bytesOfRV_const, convRV_const]
 
 
 theorem evalBuiltin_apart_2_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σs : List STy}
     (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .addmod) :
     Approx (evalBuiltin G F (n + 1) b args τ (calldataKnown := known)) (evalBuiltin G F (n + 1 + 1) b args τ (calldataKnown := known)) := by
-  rcases hb with rfl <;> below_unfold evalBuiltin n <;> approx_go [ih.evalArgs, ih.evalArgsRev] [getV_grow] [convRV_below] [convRV_const]
+  rcases hb with rfl <;> below_unfold evalBuiltin n <;> approx_red [ih.evalArgs, ih.evalArgsRev] [getV_grow] [convRV_below] [convRV_const]
 
 
 theorem evalBuiltin_apart_3_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σs : List STy}
     (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .mulmod) :
     Approx (evalBuiltin G F (n + 1) b args τ (calldataKnown := known)) (evalBuiltin G F (n + 1 + 1) b args τ (calldataKnown := known)) := by
-  rcases hb with rfl <;> below_unfold evalBuiltin n <;> approx_go [ih.evalArgs, ih.evalArgsRev] [getV_grow] [convRV_below] [convRV_const]
+  rcases hb with rfl <;> below_unfold evalBuiltin n <;> approx_red [ih.evalArgs, ih.evalArgsRev] [getV_grow] [convRV_below] [convRV_const]
 
 
 theorem evalBuiltin_apart_4_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σs : List STy}
     (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .ecrecover) :
     Approx (evalBuiltin G F (n + 1) b args τ (calldataKnown := known)) (evalBuiltin G F (n + 1 + 1) b args τ (calldataKnown := known)) := by
-  rcases hb with rfl <;> below_unfold evalBuiltin n <;> approx_go [ih.evalArgs, ih.evalArgsRev] [getV_grow] [convRV_below] [convRV_const]
+  rcases hb with rfl <;> below_unfold evalBuiltin n <;> approx_red [ih.evalArgs, ih.evalArgsRev] [getV_grow] [convRV_below] [convRV_const]
 
 
 theorem evalBuiltin_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σs : List STy} (b : Builtin)
@@ -266,18 +282,18 @@ theorem evalBuiltin_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr)
     | exact evalBuiltin_apart_2_known ih known F _ args τ (by decide)
     | exact evalBuiltin_apart_3_known ih known F _ args τ (by decide)
     | exact evalBuiltin_apart_4_known ih known F _ args τ (by decide)
-    | (below_unfold evalBuiltin n; approx_go [ih.evalArgs, ih.evalArgsRev] [getV_grow] [zeroVal_below] [zeroVal_const])
+    | (below_unfold evalBuiltin n; approx_red [ih.evalArgs, ih.evalArgsRev] [getV_grow] [zeroVal_below] [zeroVal_const])
 
 
 theorem evalArgsRev_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
     Approx (evalArgsRev G F (n + 1) es (calldataKnown := known)) (evalArgsRev G F (n + 1 + 1) es (calldataKnown := known)) := by
-  cases es <;> below_unfold evalArgsRev n <;> approx_go [ih.evalE, ih.evalArgsRev] [getV_grow] [zeroVal_below] [zeroVal_const]
+  cases es <;> below_unfold evalArgsRev n <;> approx_red [ih.evalE, ih.evalArgsRev] [getV_grow] [zeroVal_below] [zeroVal_const]
 
 
 theorem pay_astep_known (ih : ApproxAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} (a : RExpr E Γ (.address true))
     (v : RExpr E Γ (.int IntTy.u256)) : Approx (pay G F (n + 1) a v (calldataKnown := known)) (pay G F (n + 1 + 1) a v (calldataKnown := known)) := by
   below_unfold pay n
-  approx_go [ih.evalE, ih.callAddr] [getV_grow] [zeroVal_below] [zeroVal_const]
+  approx_red [ih.evalE, ih.callAddr] [getV_grow] [zeroVal_below] [zeroVal_const]
 
 
 

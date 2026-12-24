@@ -1788,8 +1788,9 @@ theorem Defs.Good.amod {n m : Nat} {ds : List (LFml C)} (h : Defs.Good n m ds) {
   · rcases List.mem_append.mp hd with hd | hd
     · exact Nat.le_succ_of_le (h.bound d hd)
     · rw [List.mem_singleton.mp hd]
-      simp only [amodDef, amodGuard, amodCond, LTm.subFrom, LTm.incr, LFml.atomBound, LTm.atomBound]
-      omega
+      simp only [amodDef, amodGuard, amodCond, LTm.subFrom, LTm.incr, LFml.atomBound, LTm.atomBound,
+        Nat.max_le, Nat.le_succ_of_le hg, Nat.le_succ_of_le hu, Nat.le_succ_of_le hv, Nat.zero_le,
+        Nat.le_refl, and_self]
   · obtain ⟨μ, hμ, hd⟩ := h.extend σ ν
     let w : PrimTy.uint.Denote := ((u.eval σ μ).bind fun x => (v.eval σ μ).bind fun y =>
       PrimTy.uint.ofInt? ((x.val + y.val) % c.val)).getD (PrimTy.dflt .uint)
