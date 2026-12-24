@@ -4,8 +4,9 @@ import Solidity.Correctness.Panic.Session.Iterate
 # The iteration is the current one
 
 `iterate` with the current step and deployment gives the current `runOf` (`iterate_current`): the
-same prefix, worlds and frames at every bound. So the panic-carrying session differs from the
-current one only in its step and its deployment.
+same prefix, worlds and frames at every bound. So the run of `Session/Machine.lean` differs from
+the current one only in its step and its deployment. This says nothing of preimages, nor of
+`Boundary`, which is stated through `At` and not through the current `Stands`.
 -/
 
 namespace Solidity.Correctness.Panic.Session

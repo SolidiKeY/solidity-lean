@@ -20,7 +20,7 @@ open Solidity.ContractWorld (World)
 variable {contracts : List Contract}
 
 /-- `a` below `b` below `c`. -/
-theorem Le.trans {a b c : Run contracts} (ab : a.Le b) (bc : b.Le c) : a.Le c :=
+theorem _root_.Solidity.Semantics.IntrinsicSession.Run.Le.trans {a b c : Run contracts} (ab : a.Le b) (bc : b.Le c) : a.Le c :=
   ⟨ab.1.trans bc.1, ab.2.1.trans bc.2.1, ab.2.2.trans bc.2.2⟩
 
 /-- A run and the boundary world it stands at, none when it ended or stopped. -/
@@ -97,7 +97,7 @@ theorem iterate_mono (le : k ≤ m) :
   induction le with
   | refl => exact Run.Le.refl _
   | step _ ih =>
-    refine Le.trans ih ?_
+    refine ih.trans ?_
     rename_i m _
     have fin := (iterate_final (e := e) (step := step) (deploy := deploy) (start := start) m).2
     simp only [iterate, advance]
