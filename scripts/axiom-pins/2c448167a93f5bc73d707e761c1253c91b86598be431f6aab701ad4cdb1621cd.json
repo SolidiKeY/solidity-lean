@@ -1,0 +1,45 @@
+{
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.best_is_max": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.bid_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.bid_raises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.bids_end": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.erase_bid": [
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.never_falls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.overwrite_falls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.overwrite_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/HighWater.lean:Solidity.Examples.GhostState.HighWater.overwrite_not_max": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
