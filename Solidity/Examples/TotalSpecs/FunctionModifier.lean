@@ -409,7 +409,8 @@ function's own recursion. -/
 theorem decrement_not_total {Γ : Ctx} (se : Var) :
     ¬ TotalSpec (.none (Γ := Γ)) (decBody se recDepth) cdlIn![uint i]{ locked == false ∧ i <= x }
       decEns decFrame :=
-  TotalSpec.not_of_reverts two ⟨rfl, rfl⟩ ⟨.revert, decrement_big (show ¬ (2 : Int) ≤ 1 by decide), .inl rfl⟩
+  TotalSpec.not_of_reverts two ⟨rfl, rfl⟩
+    ⟨.revert, decrement_big (show ¬ (2 : Int) ≤ 1 by decide), .inl rfl⟩
 
 /--
 info: 'Solidity.Examples.TotalSpecs.FunctionModifier.changeOwner_total' depends on axioms: [propext, Classical.choice, Quot.sound]
