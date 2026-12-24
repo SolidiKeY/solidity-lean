@@ -4,7 +4,9 @@ import Solidity.Tools.Counterexample
 /-!
 # DoubleEndedQueue: what the verifier refused or could not close
 
-Each blocker the contract met, on the smallest contract that shows it.
+The blockers the contract met, on the smallest contract that shows each.  Two are
+stated elsewhere: that an obligation is a box (`Reverts.lean`), and that the
+general bound of `at` exceeds the default heartbeats (`Views.lean`).
 -/
 namespace Solidity.Examples.Stress.DoubleEndedQueue.Gaps
 open scoped Scoped
@@ -35,6 +37,11 @@ def Unranged : Contract := contract!{
 (`layoutFmls`) give it the range of an `int256`, where the clause on `inc();` is
 false: hence the two invariants of the contract. -/
 theorem unranged_inc_refuted : ¬ (⊢ spec[Unranged]{ inc }) := by sol_refute
+
+/-- **Funds sent to a call that is not payable.**  Solidity reverts; the model has no
+such check at a call, and `spec!{ … }` assumes `msg.value = 0`. -/
+theorem paid_inc_commits : ⊢ dl[Unranged]{ (msg.value = 5 ∧ x = 0) → ⟨ inc(); ⟩ true } := by
+  sol_prove
 
 /-- `get(index)` reads `index` steps after `b`; its clause adds a `uint` to an `int`. -/
 def Mixed : Contract := contract!{

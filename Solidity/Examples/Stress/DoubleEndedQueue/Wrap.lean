@@ -22,8 +22,6 @@ ordinary proofs.
 namespace Solidity.Examples.Stress.DoubleEndedQueue
 open scoped Scoped
 open Semantics CloseS
-
-open Semantics CloseS
 theorem addW_folded (hp) (x y : Int) (h) :
     BinOp.evalNum .uint hp x y .addW h = some (uintOf ((x + y) % uintBound)) := by
   show PrimTy.uint.ofInt? _ = _

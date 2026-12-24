@@ -13,8 +13,8 @@ import Solidity.Examples.Stress.DoubleEndedQueue.Gaps
 `bytes32` over a `mapping(int128 => bytes32)`, with events, custom errors, a
 modifier and `unchecked` indices that may wrap.  `Contract.lean` imports it
 unchanged.  `Push`, `Pop` and `Rest` prove the clauses of every function,
-`Reverts` and `Full` say when a call reverts, `Views` what `at` and `length`
-return, and `Gaps` pins what the verifier could not do.
+`Reverts` and `Full` say when a call reverts (of `at`, only on an empty queue),
+`Views` what `at` and `length` return, and `Gaps` pins what the verifier could not do.
 
 The events are not verified: the model keeps no log (`docs/semantic-gaps.md`).
 -/

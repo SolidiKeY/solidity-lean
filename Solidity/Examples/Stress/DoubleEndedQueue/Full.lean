@@ -5,7 +5,7 @@ import Solidity.Examples.Stress.DoubleEndedQueue.Wrap
 
 The queue is full where one index more would make the two meet: at
 `_begin = _end + 1`, or across the wrap at `_end = 2^127 - 1`,
-`_begin = -2^127`.  It holds `2^128 - 1` items then.
+`_begin = -2^127`.
 -/
 namespace Solidity.Examples.Stress.DoubleEndedQueue
 open scoped Scoped
