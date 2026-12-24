@@ -1,5 +1,8 @@
+import Solidity.Calculus.LabelledOld.Simulation
 import Solidity.Calculus.PaymentConditions
+import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.PaymentSplitter
+import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.TotalSpecs.Support
 
 /-!
@@ -16,22 +19,20 @@ For the contract of `Examples/Benchmark/Defi/PaymentSplitter.lean`, in the plain
   `Effects.room`: the unchecked credit does not wrap, by the checked subtraction (`credit_room`).
 * `release_valid`: the port's `release_obligation` is valid (`⊨ᶠ`; no derivation `⊢` is given).
 * `release_once`: the same call right after a successful one to another account reverts. `self_again`: to the
-  contract itself it can succeed. `nothing_due`: a revert, for an account with shares, because nothing is due.
+  contract itself it can succeed. `paid_once`: a payment followed by that revert. `nothing_due`: a revert, for an account with shares, because nothing is due.
 -/
 namespace Solidity.Examples.TotalSpecs.PaymentSplitter
-
 open MappingSum Support PaymentConditions
 open Semantics (uintBound)
 open Benchmark.Defi.PaymentSplitter (PaymentSplitter release_obligation)
 open SumInvariants.PaymentSplitter (shares released totalShares totalReleased release account Booked OnlyEntry read_off)
+open SumInvariants.FeeOnTransfer (word)
 open scoped Scoped
 local instance : InContract := ⟨PaymentSplitter⟩
 attribute [local semireducible] Path.append Path.index
-
 /-! ## Runs that return exactly under a condition and otherwise revert -/
 section Rules
 variable {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ} {p p' : Prop}
-
 /-- `P` returns, in a state with `Q`, exactly where `p` holds; elsewhere it reverts. -/
 def Exact (σ : State C Γ) (P : TStep C Γ Δ) (p : Prop) (Q : State C Δ → Prop) : Prop :=
   (p → ∃ o, P σ = .ok o ∧ Q o.st) ∧ (¬ p → P σ = .error .revert)
@@ -101,15 +102,13 @@ theorem Exact.call {ps Γf : Ctx} {args : Args C Γ ps} {r : Var} {i : Idx Γ (.
     Exact σ (TRun.call args (.val .uint r (some i)) ext body) p (fun t => ∃ v : Word, v.val = x ∧ t = σ.setLocal i v) :=
   (Exact.called (ret := .val .uint r (some i)) ha h).imp fun _ ⟨_, ⟨_, he, _, hx⟩, y, ht⟩ =>
     ⟨_, hx, by subst he; rw [ht, TEnv.wk_self]; rfl⟩
-/-- The word stored at `q`. -/
-def word (s : Storage C) (q : SRef C (.prim .uint)) : Word := ⟨readWord s q, decide_eq_true (bounds s q)⟩
 theorem find_word (s : Storage C) (q : SRef C (.prim .uint)) (h : q.path.total = true) :
     s.find q = some (.prim (word s q)) := by
   obtain ⟨v, hv⟩ := Option.ne_none_iff_exists'.1 (s.find_ne_none_total q h)
   cases v with | prim v => rw [hv]; congr; apply Subtype.ext; show _ = readWord s q; unfold readWord; rw [hv]
 theorem read_word {l : Loc C Γ (.prim .uint)} {q} (hl : l.resolveT σ = .ok q) (h : q.path.total = true) :
-    (Val.read l).evalT σ = .ok (word σ.storage q) := by
-  unfold Val.evalT; simp only [hl, bind, Except.bind, find_word _ _ h]; rfl
+    (Val.read l).evalT σ = .ok (word σ.storage q) :=
+  SumInvariants.FeeOnTransfer.read_ok hl (by rw [find_word _ _ h]; rfl)
 theorem Value.of {r : TRes Word} {v : Word} {x : Int} (h : r = .ok v) (e : v.val = x) : Value r True x :=
   ⟨fun _ => ⟨v, h, e⟩, fun h => absurd trivial h⟩
 theorem Value.iff {r : TRes Word} {x : Int} (h : Value r p x) (e : p ↔ p') : Value r p' x := propext e ▸ h
@@ -164,10 +163,6 @@ theorem Exact.addW {l : Loc C Γ (.prim .uint)} {q} {a : Simple C Γ .uint} {ha 
   unfold TRun.assign; simp only [Src.valueT, he, hl, bind, Except.bind]
   cases TRes.ofOpt (compoundT .addW .uint (readWord σ.storage q) (a.evalT σ).val) <;> rfl
 theorem run_of {P : Prog C Γ Δ} : Prog.run σ P = P.runC σ := by unfold Prog.run; rw [Prog.runR_eq]
-theorem holds_snap {X : Fml C (Olds ++ Γ)} (h : holds σ.snap X) : holds σ (.upd .box snapOld X) := by
-  have hL : (snapOld : Upd C Γ _).Lands σ σ.globG σ.snap :=
-    ⟨rfl, rfl, fun i => match i with | .here => rfl | .there .here => rfl | .there (.there _) => rfl⟩
-  exact fun σ' hl => Upd.Lands.eq hL hl ▸ h
 end Rules
 /-! ## The exact conditions -/
 /-- `_pendingPayment(k, t, d)` returns: the product fits, the total shares are nonzero, the quotient covers `d`. -/
@@ -237,8 +232,7 @@ theorem credit_room {s : Storage PaymentSplitter} {k : Word} {b : Int} (hb : 0 �
     (bounds s totalShares).1
   unfold pending due; omega
 variable {σ : State PaymentSplitter [.oldNet, .old, .val .uint]}
-/-- **`release` returns exactly where `Succeeds` holds**, having booked and paid the pending payment; elsewhere it
-reverts. -/
+/-- **`release` returns exactly where `Succeeds` holds**, having booked and paid the pending payment; else it reverts. -/
 theorem release_exact (σ : State PaymentSplitter [.oldNet, .old, .val .uint]) :
     Exact σ (Prog.run · release) (Succeeds σ (account σ)) fun t => ∃ v s',
       v.val = pending σ.storage (account σ) σ.selfBalance.val ∧ Booked σ.storage (account σ) v s' ∧
@@ -272,16 +266,13 @@ def Paid {Γ : Ctx} (σ t : State PaymentSplitter Γ) (k v : Word) : Prop :=
     paidIn t k = paidIn σ k - v.val ∧ ∀ j, j ≠ k → paidIn t j = paidIn σ j)
 theorem pay_words {Γ : Ctx} (σ : State PaymentSplitter Γ) (k v : Word) (h : v.val ≤ σ.selfBalance.val) :
     Paid σ (σ.pay k v.val) k v := by
-  have hv := word_bounds v; have hb := word_bounds σ.selfBalance
-  refine ⟨fun e => ?_, fun e => ?_⟩
+  refine ⟨fun e => ?_, fun e => ⟨(pay_balance h).trans (if_neg e), ?_⟩⟩
   · have e := congrArg Subtype.val e; unfold State.pay; simp only [e, if_true, and_self]
   · have e : k.val ≠ σ.tx.selfAddress.val := fun h => e (Subtype.ext h)
     unfold paidIn State.pay; simp only [e, if_false, Close.lookupBy_setBy_int, if_true]
-    refine ⟨?_, rfl, fun j hj => by rw [if_neg hj]⟩
-    have h2 : ((2 ^ 256 : Nat) : Int) = uintBound := by decide
-    rw [uintOfNat_val] <;> omega
+    exact ⟨rfl, fun j hj => by rw [if_neg hj]⟩
 /-- What a successful `release` to `k` did, `v` the payment, on both totals, both mappings,
-the balance and the ledger (`_payees` is not described). -/
+the balance and the ledger (`_payees` and the heap are not described). -/
 structure Effects (σ t : State PaymentSplitter [.oldNet, .old, .val .uint]) (k v : Word) : Prop where
   amount : v.val = pending σ.storage k σ.selfBalance.val
   room : readWord σ.storage (released.cell k) + v.val < uintBound
@@ -425,7 +416,7 @@ theorem net_less {o : Option Word} {x y z : Int} (h : Num o z) (e : x = y - z) :
   obtain ⟨w, rfl, rfl⟩ := h; exact net_eq e
 /-- **The port's `release_obligation` is valid**: every clause holds after every run that returns. -/
 theorem release_valid : ⊨ᶠ release_obligation := by
-  intro σ a _; refine holds_snap ((holds_modal_iff _ _ _ _).2 ?_)
+  intro σ a _; refine (LabelledOld.holds_snapAt .entry _ _).2 ((holds_modal_iff _ _ _ _).2 ?_)
   change Modality.box.afterRunTR _ (((Prog.run (State.snap (σ.push (t := .val .uint) a)) release).map (·.st)).bind _)
   by_cases hs : Succeeds (State.snap (σ.push (t := .val .uint) a)) a
   · obtain ⟨o, hr, -⟩ := (release_exact _).1 hs
@@ -473,6 +464,11 @@ theorem refused : let σ := world 0 1 1 1 [(sendKey (uintOfNat 7) (uintOfNat 1),
     Owed σ (account σ) ∧ Prog.run σ release = .error .revert := by
   refine ⟨by unfold Owed Releases Pays pending due; decide +kernel, (release_exact _).2 fun hs => ?_⟩
   exact absurd (hs.2 (uintOfNat 1) (by unfold pending due; decide +kernel)) (by unfold RecipientAccepts; decide +kernel)
+/-- With an accepting recipient the same release to account 7 returns: `release_once` is not vacuous. -/
+theorem paid_once : ∃ o, Prog.run (world 0 1 1 1 []) release = .ok o ∧ Prog.run o.st release = .error .revert := by
+  obtain ⟨o, ho, -⟩ := (release_exact (world 0 1 1 1 [])).1
+    ⟨by unfold Owed Releases Pays pending due; decide +kernel, fun _ _ => (recipient_iff ..).2 (.inl rfl)⟩
+  exact ⟨o, ho, release_once ho (by decide +kernel)⟩
 /-- The contract as its own payee keeps its balance, so it can release again: `release_once` needs its premise. -/
 theorem self_again : ∃ o o', Prog.run (world 7 1 1 1 []) release = .ok o ∧ Prog.run o.st release = .ok o' := by
   have h : (match Prog.run (world 7 1 1 1 []) release with
@@ -491,6 +487,10 @@ theorem self_again : ∃ o o', Prog.run (world 7 1 1 1 []) release = .ok o ∧ P
 #guard_msgs (whitespace := lax) in #print axioms release_valid
 /-- info: 'Solidity.Examples.TotalSpecs.PaymentSplitter.nothing_due' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms nothing_due
+/-- info: 'Solidity.Examples.TotalSpecs.PaymentSplitter.refused' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms refused
+/-- info: 'Solidity.Examples.TotalSpecs.PaymentSplitter.paid_once' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms paid_once
 /-- info: 'Solidity.Examples.TotalSpecs.PaymentSplitter.self_again' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms self_again
 end Solidity.Examples.TotalSpecs.PaymentSplitter
