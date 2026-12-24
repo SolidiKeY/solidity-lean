@@ -44,13 +44,6 @@ theorem members_frame {st st' : Storage AccessControl} {role account r a : PrimT
     grind
   · simpa only [Storage.write, SVal.isPrim, if_true] using hw
 
-/-- The frame leaf of the three functions, by `members_frame` over the write
-in the context. -/
-local macro "members_leaf" : tactic => `(tactic|
-  (refine congrArg (fun x : Option (SVal (.prim .bool)) => (x.getD (.prim false)).view) ?_
-   refine members_frame ‹_› ?_
-   grind))
-
 /-! ## Two facts on total specifications -/
 
 /-- A total specification of a callee with no return variable does not
@@ -89,9 +82,31 @@ theorem revertSpec_of_head {C : Contract} {Γ rs Γ' ps Γ₁ Γf : Ctx} {ret : 
 
 /-! ## The specifications -/
 
+/-- The frame: every other membership and every admin role is kept. -/
+abbrev othersKept : Fml AccessControl (Olds ++ [.val .uint, .val .uint]) :=
+  cdlIn![uint role, uint account, old, oldNet]{
+    (∀ uint r; ∀ uint a; ((r != role ∨ a != account) →
+      find(storage, members[r][a]) = find(old, members[r][a]))) ∧
+    (∀ uint r; find(storage, adminRole[r]) = find(old, adminRole[r])) }
+
+/-- `members_total call`: the diamond half of the called function by the
+strategy and `members_frame`, the revert half by its leading `require`. -/
+local macro "members_total " c:ident : tactic => `(tactic|
+  (refine totalSpec_ret (ret := call_part% 1 $c)
+    ⟨FunContract.ofValid' (args := call_part% 0 $c) ?_,
+      revertSpec_of_head (TotalSpec.ofValid' (args := call_part% 0 $c)
+        (ens := .tt) (frame := .tt) ?_ ?_).revert⟩ _
+   · unfold othersKept
+     sol_symex; sol_merge; sol_spec_prep
+     refine congrArg (fun x : Option (SVal (.prim .bool)) => (x.getD (.prim false)).view) ?_
+     refine members_frame ‹_› ?_
+     grind
+   all_goals (sol_symex; sol_close)))
+
 def grantCall : Fml AccessControl [] := dl!{ [ grantRole(role, account); ] true }
 
-/-- `requires members[adminRole[role]][msg.sender]; ensures members[role][account];
+/-- `requires members[adminRole[role]][msg.sender]; ensures \old(members[adminRole[role]][msg.sender]) &&
+members[role][account];
 assignable members[role][account];`, a revert otherwise, of `function
 grantRole(uint256 role, address account)`. -/
 theorem grant_total {Γ Γ' : Ctx} {ret : CallRet Γ [] Γ'} :
@@ -100,20 +115,13 @@ theorem grant_total {Γ Γ' : Ctx} {ret : CallRet Γ [] Γ'} :
       cdlIn![uint role, uint account, old, oldNet]{
         find(old, members[find(old, adminRole[role])][msg.sender]) = true ∧
           find(storage, members[role][account]) = true }
-      cdlIn![uint role, uint account, old, oldNet]{
-        (∀ uint r; ∀ uint a; ((r != role ∨ a != account) →
-          find(storage, members[r][a]) = find(old, members[r][a]))) ∧
-        (∀ uint r; find(storage, adminRole[r]) = find(old, adminRole[r])) } := by
-  refine totalSpec_ret (ret := call_part% 1 grantCall)
-    ⟨FunContract.ofValid' (args := call_part% 0 grantCall) ?_,
-      revertSpec_of_head (TotalSpec.ofValid' (args := call_part% 0 grantCall)
-        (ens := .tt) (frame := .tt) ?_ ?_).revert⟩ ret
-  · sol_symex; sol_merge; sol_spec_prep; members_leaf
-  all_goals (sol_symex; sol_close)
+      othersKept := by
+  members_total grantCall
 
 def revokeCall : Fml AccessControl [] := dl!{ [ revokeRole(role, account); ] true }
 
-/-- `requires members[adminRole[role]][msg.sender]; ensures !members[role][account];
+/-- `requires members[adminRole[role]][msg.sender]; ensures \old(members[adminRole[role]][msg.sender]) &&
+!members[role][account];
 assignable members[role][account];`, a revert otherwise, of `function
 revokeRole(uint256 role, address account)`. -/
 theorem revoke_total {Γ Γ' : Ctx} {ret : CallRet Γ [] Γ'} :
@@ -122,20 +130,13 @@ theorem revoke_total {Γ Γ' : Ctx} {ret : CallRet Γ [] Γ'} :
       cdlIn![uint role, uint account, old, oldNet]{
         find(old, members[find(old, adminRole[role])][msg.sender]) = true ∧
           ¬ find(storage, members[role][account]) = true }
-      cdlIn![uint role, uint account, old, oldNet]{
-        (∀ uint r; ∀ uint a; ((r != role ∨ a != account) →
-          find(storage, members[r][a]) = find(old, members[r][a]))) ∧
-        (∀ uint r; find(storage, adminRole[r]) = find(old, adminRole[r])) } := by
-  refine totalSpec_ret (ret := call_part% 1 revokeCall)
-    ⟨FunContract.ofValid' (args := call_part% 0 revokeCall) ?_,
-      revertSpec_of_head (TotalSpec.ofValid' (args := call_part% 0 revokeCall)
-        (ens := .tt) (frame := .tt) ?_ ?_).revert⟩ ret
-  · sol_symex; sol_merge; sol_spec_prep; members_leaf
-  all_goals (sol_symex; sol_close)
+      othersKept := by
+  members_total revokeCall
 
 def renounceCall : Fml AccessControl [] := dl!{ [ renounceRole(role, account); ] true }
 
-/-- `requires account == msg.sender; ensures !members[role][account];
+/-- `requires account == msg.sender; ensures account == msg.sender &&
+!members[role][account];
 assignable members[role][account];`, a revert otherwise, of `function
 renounceRole(uint256 role, address account)`. -/
 theorem renounce_total {Γ Γ' : Ctx} {ret : CallRet Γ [] Γ'} :
@@ -144,16 +145,8 @@ theorem renounce_total {Γ Γ' : Ctx} {ret : CallRet Γ [] Γ'} :
       cdlIn![uint role, uint account, old, oldNet]{
         account = msg.sender ∧
           ¬ find(storage, members[role][account]) = true }
-      cdlIn![uint role, uint account, old, oldNet]{
-        (∀ uint r; ∀ uint a; ((r != role ∨ a != account) →
-          find(storage, members[r][a]) = find(old, members[r][a]))) ∧
-        (∀ uint r; find(storage, adminRole[r]) = find(old, adminRole[r])) } := by
-  refine totalSpec_ret (ret := call_part% 1 renounceCall)
-    ⟨FunContract.ofValid' (args := call_part% 0 renounceCall) ?_,
-      revertSpec_of_head (TotalSpec.ofValid' (args := call_part% 0 renounceCall)
-        (ens := .tt) (frame := .tt) ?_ ?_).revert⟩ ret
-  · sol_symex; sol_merge; sol_spec_prep; members_leaf
-  all_goals (sol_symex; sol_close)
+      othersKept := by
+  members_total renounceCall
 
 /-! ## Both branches
 
@@ -244,5 +237,17 @@ theorem grant_true_not_total {Γ Γ' : Ctx} {ret : CallRet Γ [] Γ'}
 #guard_msgs (whitespace := lax) in #print axioms renounceRole_port
 /-- info: 'Solidity.Examples.TotalSpecs.AccessControl.grant_true_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms grant_true_not_total
+/-- info: 'Solidity.Examples.TotalSpecs.AccessControl.grant_changes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms grant_changes
+/-- info: 'Solidity.Examples.TotalSpecs.AccessControl.grant_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms grant_keeps
+/-- info: 'Solidity.Examples.TotalSpecs.AccessControl.revoke_changes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms revoke_changes
+/-- info: 'Solidity.Examples.TotalSpecs.AccessControl.revoke_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms revoke_keeps
+/-- info: 'Solidity.Examples.TotalSpecs.AccessControl.renounce_changes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms renounce_changes
+/-- info: 'Solidity.Examples.TotalSpecs.AccessControl.renounce_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms renounce_keeps
 
 end Solidity.Examples.TotalSpecs.AccessControl
