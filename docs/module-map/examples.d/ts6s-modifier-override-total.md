@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/ModifierOverride.lean` | Exact typed runs of the overridden-modifier port as or-masks on `data` (`f1`–`f4`, the constructor), total specifications of `A_f3` and `getData`, order and repetition of `f3` and `f4`, and the bits `0x1` and `0x20` that stay clear. |

@@ -1,0 +1,110 @@
+{
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.A_f3_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.body_sets_bit0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.constructor_bit5": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.constructor_ors": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.constructor_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.constructor_zeroed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.deploy_data": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f1_ors": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f1_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f1_skips": [
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f2_ors": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f2_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f2_sets_bit5": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f3_f4_comm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f3_idem": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f3_ors": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f3_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f4_idem": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f4_ors": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.f4_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.getData_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierOverride.lean:Solidity.Examples.TotalSpecs.ModifierOverride.writers_bit0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
