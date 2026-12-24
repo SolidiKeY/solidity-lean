@@ -26,7 +26,7 @@ is about a run that returns (`.ok`); that a run does return is claimed only for 
 namespace Solidity.Examples.SumInvariants.Coin
 open Operations Accounting MappingSum Solidity.Examples.Benchmark.Coin
 open Burnable (enter steps)
-open FeeOnTransfer (Adds Adds.sum)
+open FeeOnTransfer (Adds Adds.sum maxWord)
 
 attribute [local irreducible] bsum
 
@@ -113,9 +113,7 @@ theorem constructor_sum {σ : State Coin []} {o} (hr : Prog.run σ ctorCore = .o
 
 /-! ## The exact sum can exceed a word -/
 
-/-- The largest word. -/
-def top : Word := ⟨115792089237316195423570985008687907853269984665640564039457584007913129639935, rfl⟩
-theorem top_val : top.val = Semantics.uintBound - 1 := by decide +kernel
+theorem maxWord_val : maxWord.val = Semantics.uintBound - 1 := by decide +kernel
 local instance : InContract := ⟨Coin⟩
 open scoped Scoped
 /-- `7` deploys and mints the largest word to itself and to `9`. -/
@@ -125,13 +123,13 @@ def twoMints := (sol{ constructor();
   Prog Coin [] _)
 /-- The explicit state: minter 7, and 2^256 - 1 coins each at 7 and at 9. -/
 def fullStorage : Storage Coin :=
-  .cons (.prim ⟨7, rfl⟩) (.cons (.map (.cons ⟨7, rfl⟩ (.prim top) (.cons ⟨9, rfl⟩ (.prim top) .nil))
+  .cons (.prim ⟨7, rfl⟩) (.cons (.map (.cons ⟨7, rfl⟩ (.prim maxWord) (.cons ⟨9, rfl⟩ (.prim maxWord) .nil))
     (.prim ⟨0, rfl⟩)) .nil)
 /-- The deployment returns, in the explicit state. -/
 theorem twoMints_storage :
     (Contract.deployT Coin twoMints tx).toOption.map (·.storage.beq fullStorage) = some true := by
   decide +kernel
-/-- `constructor(); mint(7, top); mint(9, top);` adds 2^257 - 2 to the sum whenever it returns. -/
+/-- `constructor(); mint(7, 2^256 - 1); mint(9, 2^256 - 1);` adds 2^257 - 2 to the sum whenever it returns. -/
 theorem twoMints_sum {σ : State Coin []} {o} (hr : Prog.run σ twoMints = .ok o) :
     bal.sum o.st.storage = bal.sum σ.storage + 2 * (Semantics.uintBound - 1) := by
   refine steps (Q := fun u => bal.sum u.storage = _) ?_ hr
@@ -139,8 +137,8 @@ theorem twoMints_sum {σ : State Coin []} {o} (hr : Prog.run σ twoMints = .ok o
   enterCall h₁; ctorBody k₁; enterCall h₂; mintBody m₂ k₂; enterCall h₃; mintBody m₃ k₃
   apply MappingSum.done; subst h₃ h₂ h₁
   refine k₃.trans ((congrArg (· + _) (k₂.trans (congrArg (· + _) k₁))).trans
-    (?_ : bal.sum σ.storage + top.val + top.val = _))
-  rw [top_val]; generalize bal.sum σ.storage = a; generalize Semantics.uintBound = b; omega
+    (?_ : bal.sum σ.storage + maxWord.val + maxWord.val = _))
+  rw [maxWord_val]; generalize bal.sum σ.storage = a; generalize Semantics.uintBound = b; omega
 /-- **Refuted: the exact sum need not fit in a `uint256`.** Two mints after the deployment return
 in `fullStorage`, where each balance is a word and the sum is 2^257 - 2. -/
 theorem sum_exceeds_word : ∃ σ, Contract.deployT Coin twoMints tx = .ok σ ∧
@@ -167,7 +165,7 @@ def tenAtSeven {C : Contract} (m : MapSlot C) (receiver : Word) : State C Locals
   { State.init C with
     storage := single m (w! 7) (w! 10), tx := tx
     env := (single m (w! 7) (w! 10), w! 4, receiver, ()) }
-/-- The port's `send(receiver, 4)` returns with the sum 10 it started from. -/
+/-- If the port's `send(receiver, 4)` returns, it does so with the sum 10 it started from. -/
 theorem send_returns {r : Word}
     (h : (Prog.run (tenAtSeven bal r) sumCall[Coin]{ send }).isOk = true) :
     ∃ o, Prog.run (tenAtSeven bal r) sumCall[Coin]{ send } = .ok o ∧
