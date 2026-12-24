@@ -195,6 +195,13 @@ theorem det_wk {Γ Γ' Δ : Ctx} (J : StateInv C) (s : Stmt C Γ Γ')
       CWkRel (s.wk h).2.1 (TEnv.off h d) (.ofRes (s.run σ)) o' :=
   ⟨_, .det ((forksIn_stmt s h).trans hf), CWkRel.of_res (Stmt.run_wk s h σ d)⟩
 
+/-- A statement that does not fork runs only by `ExecS.det`. -/
+private theorem det_only {Γ Γ' : Ctx} (J : StateInv C) (s : Stmt C Γ Γ')
+    (hf : s.forksIn J.pay = false) : WkS J s := by
+  intro Δ h σ d o he
+  rw [ExecS.eq_run_of_forksIn he hf]
+  exact det_wk J s h σ d hf
+
 theorem callLeave_wk {Γ Δ Γ' ps rs Γf : Ctx} (h : Thin Γ Δ) (σ : State C Γ)
     (d : TEnv C σ.H Δ) (ret : CallRet Γ rs Γ') (hb : Ext (rs ++ ps) Γf)
     (a : Out C σ.H (rs ++ ps)) (o : COut C a.st.H Γf) :
@@ -665,10 +672,7 @@ theorem stmt_wk (J : StateInv C) : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → Wk
   | _, _, .assignFromMem .. | _, _, .assignMem ..
   | _, _, .delete .. | _, _, .deleteMem .. | _, _, .assignNew ..
   | _, _, .require .. | _, _, .assert .. | _, _, .revert | _, _, .assumeFalse
-  | _, _, .revertData .. => by
-    intro h σ d o he
-    cases he with
-    | det hf => exact det_wk J _ h σ d hf
+  | _, _, .revertData .. => det_only J _ rfl
 
 theorem prog_wk (J : StateInv C) : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') → WkP J P
   | _, _, .nil => by

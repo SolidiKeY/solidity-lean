@@ -73,6 +73,14 @@ theorem initial_repr : StateRepr 1 1 128 (Frag.init []) initial bases machine �
       · omega
       · rfl
 
+/-- The shared public input: a compiled call with its computed frame and cost bounds. -/
+private theorem input_of_facts {Δ : Ctx} {P : Prog C [] Δ}
+    (r : Compiler.Compilation 1 (Frag.init []) P)
+    (h : r.isMemoryCalls = true ∧ 1 + r.requiredFrame ≤ 128 ∧
+      (wmod 256).val + r.allocationCost initial < W) : r.Input 1 128 bases initial machine :=
+  (r.memoryCalls_input h.1 1 128 bases initial machine).mpr
+    ⟨initial_repr.1, h.2.1, .inr ⟨by decide, wmod 256, initial_repr.2, h.2.2⟩⟩
+
 private def mutation := (sol{
   uint[] memory xs = new uint[](1);
   uint untouched = 42;
@@ -136,45 +144,54 @@ example : (calleeFailure.run initial).halt? = some .revert := by decide +kernel
 
 
 
-theorem mutation_input : compiledMutation.Input 1 128 bases initial machine := by
-  apply (compiledMutation.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem mutation_facts :
+    (compiledMutation.isMemoryCalls = true ∧ 1 + compiledMutation.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledMutation.allocationCost initial < W) ∧
+    compiledMutation.allocationCost initial = 5 ∧
+    compiledMutation.requiredFrame = 12 := by decide +kernel
+theorem mutation_input : compiledMutation.Input 1 128 bases initial machine :=
+  input_of_facts _ mutation_facts.1
 theorem mutation_agrees : compiledMutation.Agrees 1 128 bases initial machine :=
   compiledMutation.correct mutation_input
 
-theorem references_input : compiledReferences.Input 1 128 bases initial machine := by
-  apply (compiledReferences.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem references_facts :
+    (compiledReferences.isMemoryCalls = true ∧ 1 + compiledReferences.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledReferences.allocationCost initial < W) := by decide +kernel
+theorem references_input : compiledReferences.Input 1 128 bases initial machine :=
+  input_of_facts _ references_facts
 theorem references_agrees : compiledReferences.Agrees 1 128 bases initial machine :=
   compiledReferences.correct references_input
 
-theorem copies_input : compiledCopies.Input 1 128 bases initial machine := by
-  apply (compiledCopies.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem copies_facts :
+    (compiledCopies.isMemoryCalls = true ∧ 1 + compiledCopies.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledCopies.allocationCost initial < W) ∧
+    compiledCopies.allocationCost initial = 2 := by decide +kernel
+theorem copies_input : compiledCopies.Input 1 128 bases initial machine :=
+  input_of_facts _ copies_facts.1
 theorem copies_agrees : compiledCopies.Agrees 1 128 bases initial machine :=
   compiledCopies.correct copies_input
 
-theorem boundsFailure_input : compiledBoundsFailure.Input 1 128 bases initial machine := by
-  apply (compiledBoundsFailure.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem boundsFailure_facts :
+    (compiledBoundsFailure.isMemoryCalls = true ∧ 1 + compiledBoundsFailure.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledBoundsFailure.allocationCost initial < W) := by decide +kernel
+theorem boundsFailure_input : compiledBoundsFailure.Input 1 128 bases initial machine :=
+  input_of_facts _ boundsFailure_facts
 theorem boundsFailure_agrees : compiledBoundsFailure.Agrees 1 128 bases initial machine :=
   compiledBoundsFailure.correct boundsFailure_input
 
-theorem calleeFailure_input : compiledCalleeFailure.Input 1 128 bases initial machine := by
-  apply (compiledCalleeFailure.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem calleeFailure_facts :
+    (compiledCalleeFailure.isMemoryCalls = true ∧ 1 + compiledCalleeFailure.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledCalleeFailure.allocationCost initial < W) := by decide +kernel
+theorem calleeFailure_input : compiledCalleeFailure.Input 1 128 bases initial machine :=
+  input_of_facts _ calleeFailure_facts
 theorem calleeFailure_agrees : compiledCalleeFailure.Agrees 1 128 bases initial machine :=
   compiledCalleeFailure.correct calleeFailure_input
 
-theorem branches_input : compiledBranches.Input 1 128 bases initial machine := by
-  apply (compiledBranches.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem branches_facts :
+    (compiledBranches.isMemoryCalls = true ∧ 1 + compiledBranches.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledBranches.allocationCost initial < W) := by decide +kernel
+theorem branches_input : compiledBranches.Input 1 128 bases initial machine :=
+  input_of_facts _ branches_facts
 theorem branches_agrees : compiledBranches.Agrees 1 128 bases initial machine :=
   compiledBranches.correct branches_input
 
@@ -240,17 +257,19 @@ example : reverted (run compiledCalleeFailure.code machine) = true := by decide 
 example : targetWords (run compiledBranches.code machine) [0, 127, 256, 257] =
     some [77, 261, 99, 1, 7] := by decide +kernel
 
-example : compiledMutation.allocationCost initial = 5 := by decide +kernel
+example : compiledMutation.allocationCost initial = 5 :=
+  mutation_facts.2.1
 example : compiledReferences.allocationCost initial = 5 := by decide +kernel
-example : compiledCopies.allocationCost initial = 2 := by decide +kernel
+example : compiledCopies.allocationCost initial = 2 :=
+  copies_facts.2
 /-- An earlier revert reaches neither the callee's nor the caller's later allocations. -/
 example : compiledCalleeFailure.allocationCost initial = 1 := by decide +kernel
 
 private def tooFull := writeMachine machine 0 (.val (wmod (W - 4)))
 theorem capacity_refused : ¬ compiledMutation.Input 1 128 bases initial tooFull := by
   intro h
-  have hi := ((compiledMutation.memoryCalls_input (by decide +kernel) 1 128 bases initial tooFull).mp h).2.2
-  have hcost : compiledMutation.allocationCost initial = 5 := by decide +kernel
+  have hi := ((compiledMutation.memoryCalls_input mutation_facts.1.1 1 128 bases initial tooFull).mp h).2.2
+  have hcost : compiledMutation.allocationCost initial = 5 := mutation_facts.2.1
   rcases hi with hz | ⟨_, c, ha, hs⟩
   · rw [hcost] at hz; cases hz
   · have he : c = wmod (W - 4) := Word.val.inj ha.arrays.free.cell.symm
@@ -261,8 +280,8 @@ theorem capacity_refused : ¬ compiledMutation.Input 1 128 bases initial tooFull
 
 theorem frame_refused : ¬ compiledMutation.Input 1 1 bases initial machine := by
   intro h
-  have hc := ((compiledMutation.memoryCalls_input (by decide +kernel) 1 1 bases initial machine).mp h).2.1
-  have hn : 0 < compiledMutation.requiredFrame := by decide +kernel
+  have hc := ((compiledMutation.memoryCalls_input mutation_facts.1.1 1 1 bases initial machine).mp h).2.1
+  have hn := mutation_facts.2.2
   omega
 
 example : (Compiler.compile 0 (Frag.init []) mutation).isSome = false := by decide +kernel
@@ -304,26 +323,37 @@ private def compiledFalseBranch : Compiler.Compilation 1 (Frag.init []) falseBra
   (Compiler.compile 1 (Frag.init []) falseBranch).get (by decide +kernel)
 attribute [irreducible] compiledFailedReturnArgument compiledNoCapacityNeeded compiledFalseBranch
 
-theorem failedReturnArgument_input : compiledFailedReturnArgument.Input 1 128 bases initial machine := by
-  apply (compiledFailedReturnArgument.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem failedReturnArgument_facts :
+    (compiledFailedReturnArgument.isMemoryCalls = true ∧ 1 + compiledFailedReturnArgument.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledFailedReturnArgument.allocationCost initial < W) ∧
+    (failedReturnArgument.run initial).halt? = some .revert ∧
+    reverted (run compiledFailedReturnArgument.code machine) = true ∧
+    compiledFailedReturnArgument.allocationCost initial = 1 := by decide +kernel
+theorem failedReturnArgument_input : compiledFailedReturnArgument.Input 1 128 bases initial machine :=
+  input_of_facts _ failedReturnArgument_facts.1
 theorem failedReturnArgument_agrees : compiledFailedReturnArgument.Agrees 1 128 bases initial machine :=
   compiledFailedReturnArgument.correct failedReturnArgument_input
 
-theorem falseBranch_input : compiledFalseBranch.Input 1 128 bases initial machine := by
-  apply (compiledFalseBranch.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem falseBranch_facts :
+    (compiledFalseBranch.isMemoryCalls = true ∧ 1 + compiledFalseBranch.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledFalseBranch.allocationCost initial < W) ∧
+    targetWords (run compiledFalseBranch.code machine) [0, 127, 256, 257] =
+    some [77, 261, 99, 1, 7] := by decide +kernel
+theorem falseBranch_input : compiledFalseBranch.Input 1 128 bases initial machine :=
+  input_of_facts _ falseBranch_facts.1
 theorem falseBranch_agrees : compiledFalseBranch.Agrees 1 128 bases initial machine :=
   compiledFalseBranch.correct falseBranch_input
 
-example : (failedReturnArgument.run initial).halt? = some .revert := by decide +kernel
-example : reverted (run compiledFailedReturnArgument.code machine) = true := by decide +kernel
-example : compiledFailedReturnArgument.allocationCost initial = 1 := by decide +kernel
+example : (failedReturnArgument.run initial).halt? = some .revert :=
+  failedReturnArgument_facts.2.1
+example : reverted (run compiledFailedReturnArgument.code machine) = true :=
+  failedReturnArgument_facts.2.2.1
+example : compiledFailedReturnArgument.allocationCost initial = 1 :=
+  failedReturnArgument_facts.2.2.2
 example : (falseBranch.run initial).toOption.isSome = true := by decide +kernel
 example : targetWords (run compiledFalseBranch.code machine) [0, 127, 256, 257] =
-    some [77, 261, 99, 1, 7] := by decide +kernel
+    some [77, 261, 99, 1, 7] :=
+  falseBranch_facts.2
 
 private def invalidCursor := writeMachine machine 0 w[0]
 private theorem invalidCursor_repr : StateRepr 1 1 128 (Frag.init []) initial bases invalidCursor := by
@@ -362,16 +392,24 @@ private def compiledVoidCall : Compiler.Compilation 1 (Frag.init []) voidCall :=
   (Compiler.compile 1 (Frag.init []) voidCall).get (by decide +kernel)
 attribute [irreducible] compiledVoidCall
 
-theorem voidCall_input : compiledVoidCall.Input 1 128 bases initial machine := by
-  apply (compiledVoidCall.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem voidCall_facts :
+    (compiledVoidCall.isMemoryCalls = true ∧ 1 + compiledVoidCall.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledVoidCall.allocationCost initial < W) ∧
+    (voidCall.run initial).toOption.isSome = true ∧
+    sourceArrays (voidCall.run initial) [(0, 0)] = some [1, 17] ∧
+    targetWords (run compiledVoidCall.code machine) [0, 127, 1, 256, 257] =
+    some [77, 258, 99, 42, 1, 17] := by decide +kernel
+theorem voidCall_input : compiledVoidCall.Input 1 128 bases initial machine :=
+  input_of_facts _ voidCall_facts.1
 theorem voidCall_agrees : compiledVoidCall.Agrees 1 128 bases initial machine :=
   compiledVoidCall.correct voidCall_input
-example : (voidCall.run initial).toOption.isSome = true := by decide +kernel
-example : sourceArrays (voidCall.run initial) [(0, 0)] = some [1, 17] := by decide +kernel
+example : (voidCall.run initial).toOption.isSome = true :=
+  voidCall_facts.2.1
+example : sourceArrays (voidCall.run initial) [(0, 0)] = some [1, 17] :=
+  voidCall_facts.2.2.1
 example : targetWords (run compiledVoidCall.code machine) [0, 127, 1, 256, 257] =
-    some [77, 258, 99, 42, 1, 17] := by decide +kernel
+    some [77, 258, 99, 42, 1, 17] :=
+  voidCall_facts.2.2.2
 
 
 
@@ -391,29 +429,43 @@ private def compiledForwarding : Compiler.Compilation 1 (Frag.init []) forwardin
   (Compiler.compile 1 (Frag.init []) forwarding).get (by decide +kernel)
 attribute [irreducible] compiledDirectCopy compiledForwarding
 
-theorem directCopy_input : compiledDirectCopy.Input 1 128 bases initial machine := by
-  apply (compiledDirectCopy.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem directCopy_facts :
+    (compiledDirectCopy.isMemoryCalls = true ∧ 1 + compiledDirectCopy.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledDirectCopy.allocationCost initial < W) ∧
+    sourceRecords (directCopy.run initial) = some [2, 9, 0] ∧
+    targetWords (run compiledDirectCopy.code machine) [0, 127, 256, 257] =
+    some [77, 258, 99, 9, 0] ∧
+    storedWord (run compiledDirectCopy.code machine) = some 4 := by decide +kernel
+theorem directCopy_input : compiledDirectCopy.Input 1 128 bases initial machine :=
+  input_of_facts _ directCopy_facts.1
 theorem directCopy_agrees : compiledDirectCopy.Agrees 1 128 bases initial machine :=
   compiledDirectCopy.correct directCopy_input
 
-theorem forwarding_input : compiledForwarding.Input 1 128 bases initial machine := by
-  apply (compiledForwarding.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem forwarding_facts :
+    (compiledForwarding.isMemoryCalls = true ∧ 1 + compiledForwarding.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledForwarding.allocationCost initial < W) ∧
+    sourceArrays (forwarding.run initial) [(2, 0)] = some [3, 21] ∧
+    targetWords (run compiledForwarding.code machine) [0, 127, 256, 257, 258, 259] =
+    some [77, 260, 99, 0, 0, 1, 21] := by decide +kernel
+theorem forwarding_input : compiledForwarding.Input 1 128 bases initial machine :=
+  input_of_facts _ forwarding_facts.1
 theorem forwarding_agrees : compiledForwarding.Agrees 1 128 bases initial machine :=
   compiledForwarding.correct forwarding_input
 
 example : (directCopy.run initial).toOption.isSome = true := by decide +kernel
-example : sourceRecords (directCopy.run initial) = some [2, 9, 0] := by decide +kernel
+example : sourceRecords (directCopy.run initial) = some [2, 9, 0] :=
+  directCopy_facts.2.1
 example : targetWords (run compiledDirectCopy.code machine) [0, 127, 256, 257] =
-    some [77, 258, 99, 9, 0] := by decide +kernel
-example : storedWord (run compiledDirectCopy.code machine) = some 4 := by decide +kernel
+    some [77, 258, 99, 9, 0] :=
+  directCopy_facts.2.2.1
+example : storedWord (run compiledDirectCopy.code machine) = some 4 :=
+  directCopy_facts.2.2.2
 example : (forwarding.run initial).toOption.isSome = true := by decide +kernel
-example : sourceArrays (forwarding.run initial) [(2, 0)] = some [3, 21] := by decide +kernel
+example : sourceArrays (forwarding.run initial) [(2, 0)] = some [3, 21] :=
+  forwarding_facts.2.1
 example : targetWords (run compiledForwarding.code machine) [0, 127, 256, 257, 258, 259] =
-    some [77, 260, 99, 0, 0, 1, 21] := by decide +kernel
+    some [77, 260, 99, 0, 0, 1, 21] :=
+  forwarding_facts.2.2
 
 
 
@@ -424,16 +476,24 @@ private def compiledLargeCost : Compiler.Compilation 1 (Frag.init []) largeCost 
 attribute [irreducible] compiledLargeCost
 example : compiledLargeCost.allocationCost initial = 4097 := by decide +kernel
 
-theorem largeCost_input : compiledLargeCost.Input 1 128 bases initial machine := by
-  apply (compiledLargeCost.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem largeCost_facts :
+    (compiledLargeCost.isMemoryCalls = true ∧ 1 + compiledLargeCost.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledLargeCost.allocationCost initial < W) ∧
+    (largeCost.run initial).toOption.isSome = true ∧
+    sourceArrays (largeCost.run initial) [(0, 0)] = some [1, 0] ∧
+    targetWords (run compiledLargeCost.code machine) [0, 127, 256, 257, 4352] =
+    some [77, 4353, 99, 4096, 0, 0] := by decide +kernel
+theorem largeCost_input : compiledLargeCost.Input 1 128 bases initial machine :=
+  input_of_facts _ largeCost_facts.1
 theorem largeCost_agrees : compiledLargeCost.Agrees 1 128 bases initial machine :=
   compiledLargeCost.correct largeCost_input
-example : (largeCost.run initial).toOption.isSome = true := by decide +kernel
-example : sourceArrays (largeCost.run initial) [(0, 0)] = some [1, 0] := by decide +kernel
+example : (largeCost.run initial).toOption.isSome = true :=
+  largeCost_facts.2.1
+example : sourceArrays (largeCost.run initial) [(0, 0)] = some [1, 0] :=
+  largeCost_facts.2.2.1
 example : targetWords (run compiledLargeCost.code machine) [0, 127, 256, 257, 4352] =
-    some [77, 4353, 99, 4096, 0, 0] := by decide +kernel
+    some [77, 4353, 99, 4096, 0, 0] :=
+  largeCost_facts.2.2.2
 
 /-- A body-local object escapes by reference. Later calls reuse private frames;
 caller aliases remain shared, and rebinding the parameter preserves the caller. -/
@@ -452,20 +512,30 @@ private def compiledCallerOwnership : Compiler.Compilation 1 (Frag.init []) call
   (Compiler.compile 1 (Frag.init []) callerOwnership).get (by decide +kernel)
 attribute [irreducible] compiledCallerOwnership
 
-theorem callerOwnership_input : compiledCallerOwnership.Input 1 128 bases initial machine := by
-  apply (compiledCallerOwnership.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem callerOwnership_facts :
+    (compiledCallerOwnership.isMemoryCalls = true ∧ 1 + compiledCallerOwnership.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledCallerOwnership.allocationCost initial < W) ∧
+    sourceArrays (callerOwnership.run initial) [(0, 0), (3, 0), (3, 1), (4, 0), (6, 0)] =
+    some [7, 17, 33, 0, 44, 11] ∧
+    compiledCallerOwnership.allocationCost initial = 12 ∧
+    targetWords (run compiledCallerOwnership.code machine)
+    [0, 127, 1, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267] =
+    some [77, 268, 99, 42, 1, 17, 0, 0, 2, 33, 0, 1, 44, 0, 1, 11] := by decide +kernel
+theorem callerOwnership_input : compiledCallerOwnership.Input 1 128 bases initial machine :=
+  input_of_facts _ callerOwnership_facts.1
 theorem callerOwnership_agrees : compiledCallerOwnership.Agrees 1 128 bases initial machine :=
   compiledCallerOwnership.correct callerOwnership_input
 
 example : (callerOwnership.run initial).toOption.isSome = true := by decide +kernel
 example : sourceArrays (callerOwnership.run initial) [(0, 0), (3, 0), (3, 1), (4, 0), (6, 0)] =
-    some [7, 17, 33, 0, 44, 11] := by decide +kernel
-example : compiledCallerOwnership.allocationCost initial = 12 := by decide +kernel
+    some [7, 17, 33, 0, 44, 11] :=
+  callerOwnership_facts.2.1
+example : compiledCallerOwnership.allocationCost initial = 12 :=
+  callerOwnership_facts.2.2.1
 example : targetWords (run compiledCallerOwnership.code machine)
     [0, 127, 1, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267] =
-    some [77, 268, 99, 42, 1, 17, 0, 0, 2, 33, 0, 1, 44, 0, 1, 11] := by decide +kernel
+    some [77, 268, 99, 42, 1, 17, 0, 0, 2, 33, 0, 1, 44, 0, 1, 11] :=
+  callerOwnership_facts.2.2.2
 #print axioms callerOwnership_agrees
 
 /-- All non-frame premises are inhabited with room for every caller local. -/
@@ -496,18 +566,19 @@ private theorem callerOnly_repr : StateRepr 1 1 5 (Frag.init []) initial bases m
       · rfl
 
 example : Memory.frameNeedProg mutation = 4 := by decide +kernel
-example : compiledMutation.requiredFrame = 12 := by decide +kernel
+example : compiledMutation.requiredFrame = 12 :=
+  mutation_facts.2.2
 
 theorem callerOnly_preconditions : StateRepr 1 1 5 (Frag.init []) initial bases machine ∧
     1 + Memory.frameNeedProg mutation ≤ 5 ∧
     AllocationInput 1 5 (compiledMutation.allocationCost initial) initial bases machine := by
   exact ⟨callerOnly_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, callerOnly_repr.2, by decide +kernel⟩⟩
+    .inr ⟨by decide, wmod 256, callerOnly_repr.2, mutation_facts.1.2.2⟩⟩
 
 theorem privateFrame_refused : ¬ compiledMutation.Input 1 5 bases initial machine := by
   intro h
-  have hc := ((compiledMutation.memoryCalls_input (by decide +kernel) 1 5 bases initial machine).mp h).2.1
-  have hn : 5 < 1 + compiledMutation.requiredFrame := by decide +kernel
+  have hc := ((compiledMutation.memoryCalls_input mutation_facts.1.1 1 5 bases initial machine).mp h).2.1
+  have hn := mutation_facts.2.2
   omega
 
 private def discardedReturn := (sol{
@@ -530,29 +601,43 @@ private def compiledPrimitiveTypes : Compiler.Compilation 1 (Frag.init []) primi
   (Compiler.compile 1 (Frag.init []) primitiveTypes).get (by decide +kernel)
 attribute [irreducible] compiledDiscardedReturn compiledPrimitiveTypes
 
-theorem discardedReturn_input : compiledDiscardedReturn.Input 1 128 bases initial machine := by
-  apply (compiledDiscardedReturn.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem discardedReturn_facts :
+    (compiledDiscardedReturn.isMemoryCalls = true ∧ 1 + compiledDiscardedReturn.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledDiscardedReturn.allocationCost initial < W) ∧
+    (discardedReturn.run initial).toOption.isSome = true ∧
+    sourceArrays (discardedReturn.run initial) [(0, 0), (1, 0)] = some [2, 7, 88] ∧
+    targetWords (run compiledDiscardedReturn.code machine) [0, 127, 1, 256, 257, 258, 259, 260] =
+    some [77, 261, 99, 42, 1, 7, 2, 88, 0] := by decide +kernel
+theorem discardedReturn_input : compiledDiscardedReturn.Input 1 128 bases initial machine :=
+  input_of_facts _ discardedReturn_facts.1
 theorem discardedReturn_agrees : compiledDiscardedReturn.Agrees 1 128 bases initial machine :=
   compiledDiscardedReturn.correct discardedReturn_input
 
-theorem primitiveTypes_input : compiledPrimitiveTypes.Input 1 128 bases initial machine := by
-  apply (compiledPrimitiveTypes.memoryCalls_input (by decide +kernel) 1 128 bases initial machine).mpr
-  exact ⟨initial_repr.1, by decide +kernel,
-    .inr ⟨by decide, wmod 256, initial_repr.2, by decide +kernel⟩⟩
+private theorem primitiveTypes_facts :
+    (compiledPrimitiveTypes.isMemoryCalls = true ∧ 1 + compiledPrimitiveTypes.requiredFrame ≤ 128 ∧
+      (wmod 256).val + compiledPrimitiveTypes.allocationCost initial < W) ∧
+    sourceArrays (primitiveTypes.run initial) [(0, 0)] = some [1, 19] ∧
+    targetWords (run compiledPrimitiveTypes.code machine) [0, 127, 1, 4, 6, 256, 257] =
+    some [77, 258, 99, 42, W - 3, 1, 1, 19] := by decide +kernel
+theorem primitiveTypes_input : compiledPrimitiveTypes.Input 1 128 bases initial machine :=
+  input_of_facts _ primitiveTypes_facts.1
 theorem primitiveTypes_agrees : compiledPrimitiveTypes.Agrees 1 128 bases initial machine :=
   compiledPrimitiveTypes.correct primitiveTypes_input
 
-example : (discardedReturn.run initial).toOption.isSome = true := by decide +kernel
-example : sourceArrays (discardedReturn.run initial) [(0, 0), (1, 0)] = some [2, 7, 88] := by decide +kernel
+example : (discardedReturn.run initial).toOption.isSome = true :=
+  discardedReturn_facts.2.1
+example : sourceArrays (discardedReturn.run initial) [(0, 0), (1, 0)] = some [2, 7, 88] :=
+  discardedReturn_facts.2.2.1
 example : targetWords (run compiledDiscardedReturn.code machine) [0, 127, 1, 256, 257, 258, 259, 260] =
-    some [77, 261, 99, 42, 1, 7, 2, 88, 0] := by decide +kernel
+    some [77, 261, 99, 42, 1, 7, 2, 88, 0] :=
+  discardedReturn_facts.2.2.2
 example : (primitiveTypes.run initial).toOption.isSome = true := by decide +kernel
-example : sourceArrays (primitiveTypes.run initial) [(0, 0)] = some [1, 19] := by decide +kernel
+example : sourceArrays (primitiveTypes.run initial) [(0, 0)] = some [1, 19] :=
+  primitiveTypes_facts.2.1
 example : primitiveTypes.ext.depth = 6 := by decide +kernel
 example : targetWords (run compiledPrimitiveTypes.code machine) [0, 127, 1, 4, 6, 256, 257] =
-    some [77, 258, 99, 42, W - 3, 1, 1, 19] := by decide +kernel
+    some [77, 258, 99, 42, W - 3, 1, 1, 19] :=
+  primitiveTypes_facts.2.2
 #print axioms discardedReturn_agrees
 #print axioms primitiveTypes_agrees
 
