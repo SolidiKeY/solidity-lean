@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2478
+info: verifier 2483
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -195,6 +195,7 @@ Solidity.Examples.Benchmark.TokenExtensions: AllowanceDelta Burnable CappedSuppl
 Solidity.Examples.Benchmark.Tokens: ERC1155 ERC1155Supply ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC721 ERC721Burnable HardhatToken SolmateERC20
 Solidity.Examples.BenchmarkCorpus: CorpusCensus CorpusStatement CorpusVerdicts
 Solidity.Examples.BenchmarkCorpus.LeafExport: AccessRestriction ERC20 RoleMint WalletOk WalletRefundNoSub
+Solidity.Examples.BenchmarkCorpus.MachineSpec: OzTransitions PurchaseTransitions SimpleAuctionTransitions
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallFrames: Bodies Callees Frames Known Locations SameRuns Steps Views
@@ -223,7 +224,7 @@ Solidity.Examples.LifetimeMachine: Job
 Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
-Solidity.Examples.MachineSpec: PiggyBank PiggyBankProofs Purchase
+Solidity.Examples.MachineSpec: PiggyBank PiggyBankProofs Purchase Stages
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
@@ -245,7 +246,7 @@ Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation Assu
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Notation Print Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed Meaning Printed Rewriting TotalUpdates UseLemma
-Solidity.Examples.SumInvariants: Accounting Burnable Capped Operations Tokens Vault
+Solidity.Examples.SumInvariants: Accounting Burnable Capped FeeOnTransfer Operations Tokens Vault
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
 Solidity.Examples.Syntax.Elab: ValuesV2
