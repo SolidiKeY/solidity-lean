@@ -416,6 +416,7 @@ SpecPredicates.Print	30811	c06a57018b78f631
 SpecPredicates.Reading	42925	c06a57018b78f631
 SpecPredicates.Rewrites	31109	c06a57018b78f631
 SpecPredicates.Syntax	12328	c06a57018b78f631
+SpecPredicates.TotalUpdates	14166	c06a57018b78f631
 SpecUnbounded	10864
 StateFacts	18774
 StatePartsScoped	105760
