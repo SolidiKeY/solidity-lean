@@ -7,8 +7,9 @@ import Solidity.Examples.TotalSpecs.Support
 
 `hexDigit` of `Examples/Benchmark/Bytes/HexDigit.lean` (OpenZeppelin's
 `HEX_DIGITS[value & 0xf]`) with `requires true` and the port's two `ensures` clauses
-(`hexDigit_total`); its runs return and keep the storage (`run_ok`).  The two facts the
-port names as missing are `and_fifteen_eq_mod` and `literal_byte`; the obligation it
+(`hexDigit_total`); its runs return (`hexDigitRun_eq`).  `HexDigit` declares no state
+variable, so that the storage is kept says nothing more here (`hexFrame_iff`).  The two
+facts the port names as missing are `and_fifteen_eq_mod` and `literal_byte`; the obligation it
 records as unknown is `spec_hexDigit`.
 
 `sol_symex; sol_close` runs out of heartbeats on the leaf of the lookup (in
@@ -179,8 +180,7 @@ theorem hexEnsures_iff : holds ρ hexEnsures ↔ TEnv.get .here ρ.env = digit i
 end
 
 /-- `hexFrame` holds exactly where the whole storage is the one at entry (`old`): both
-always, as a contract without state variables has one storage.  That the run writes no
-storage, for no such reason, is in `run_ok` (`Prog.run_frame` of a `pure` body). -/
+always, as a contract without state variables has one storage. -/
 theorem hexFrame_iff (ρ : State HexDigit Post) :
     holds ρ hexFrame ↔ ρ.storage = TEnv.get (.there (.there .here)) ρ.env := by
   have hs : ∀ s t : Storage HexDigit, s = t := fun
@@ -249,7 +249,8 @@ local macro "walk_lookup " i:term:max ppSpace hv:term:max ppSpace hm:term:max : 
 
 /-- `requires true; ensures value % 16 < 10 -> \result == 48 + value % 16;
 ensures value % 16 >= 10 -> \result == 87 + value % 16;`, the storage kept: `hexDigit`
-returns for every `value`, since `value & 0xf` is an index of the `bytes16`. -/
+returns for every `value`, since `value & 0xf` is an index of the `bytes16`.  The revert
+half is vacuous under `requires true`. -/
 theorem hexDigit_total :
     TotalSpec (call_part% 1 hexCall) (call_part% 2 hexCall) cdlIn![uint se1]{ true }
       hexEnsures hexFrame := by
@@ -282,7 +283,8 @@ theorem callerEnsures_of (ρ : State HexDigit [.val .uint, .val .uint, .val .uin
   (hexEnsures_iff (ρ.withEnv (Δ := Post) (TEnv.get (.there .here) ρ.env, ρ.net, ρ.storage,
     TEnv.get (.there (.there .here)) ρ.env, ())) i hi).2 hr
 
-/-- `hexDigitTarget` derived in the calculus, as the corpus census states a proved entry. -/
+/-- `hexDigitTarget` derived in the calculus: the form of a proved entry of the corpus
+census, which still lists it as unknown. -/
 theorem spec_hexDigit : ⊢ hexDigitTarget := by
   unfold hexDigitTarget
   sol_prove
