@@ -4318,6 +4318,8 @@ import Solidity.Site.Playground.GoalProof.RenameClean
 import Solidity.Site.Playground.GoalProof.RenamePost
 import Solidity.Site.Playground.GoalProof.RenameUnroll
 import Solidity.Site.Playground.GoalProof.ReturnPath
+import Solidity.Site.Playground.GoalProof.Transport.Checks
+import Solidity.Site.Playground.GoalProof.Transport.Map
 import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LoopReturnUnroll
