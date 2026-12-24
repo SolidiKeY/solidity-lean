@@ -11,17 +11,18 @@ specifications (`TotalSpec`), then the values `status` takes over sequences of c
   `requires true`, the only condition possible (`get_requires`, `set_requires`,
   `cancel_requires`, `reset_requires`), and the runs exist (`get_returns`, …), which the
   diamond alone does not say, since it accepts exhaustion.
-* After `set(v)`, `get()` returns `v` (`set_get`). `cancel` and `reset` are idempotent and
-  overwrite any earlier calls (`cancel_overwrites`, `reset_overwrites`).
+* After `set(v)`, `get()` returns `v` (`set_get`). On the storage, `cancel` and
+  `reset` are idempotent (`cancel_idempotent`, `reset_idempotent`) and overwrite any earlier
+  calls (`cancel_overwrites`, `reset_overwrites`).
 * `status` after calls from the initial storage: exactly `0 … 4` when every argument is at most
   `4` (`bounded_range`), every word otherwise (`unbounded_range`, `five_reached`).
 * From the word `5`, `get()` returns `5` (`get_five`, `get_five_diamond`).
 
 **How enum parameters are read.** The model reads an enum as a `uint` and bounds neither
-`_status` nor `status`; `Examples/MachineSpec/Enum.lean` shows it (`set_refuted`). In `solc`,
-`set` called with an argument above `4` reverts, without data, when the argument is decoded, so
-there `set` has the condition `_status <= 4` and `bounded_range` is the range. This records the
-reading; it changes nothing.
+`_status` nor `status`; `Examples/MachineSpec/Enum.lean` shows it (`set_refuted`,
+`cancel_refuted`). In `solc`, `set` called with an argument above `4` reverts, without data,
+when the argument is decoded, so there `set` has the condition `_status <= 4` and
+`bounded_range` is the range. This records the reading; it changes nothing.
 -/
 
 namespace Solidity.Examples.TotalSpecs.EnumStatus
@@ -153,6 +154,13 @@ theorem set_cancel : ⊨ᶠ dl!{ ⟨ set(v); cancel(); ⟩ status == Status.Canc
   iterate 3 sol_step
   total_contract .nonpayable cancel_total <;> (sol_symex; sol_close)
 
+/-- After `set(v)`, `reset()` ends in `Pending`. -/
+theorem set_reset : ⊨ᶠ dl!{ ⟨ set(v); reset(); ⟩ status == Status.Pending } := by
+  total_contract .nonpayable set_total
+  case pre => sol_symex; sol_close
+  iterate 3 sol_step
+  total_contract .nonpayable reset_total <;> (sol_symex; sol_close)
+
 /-! ## Storages and calls -/
 
 abbrev Word := PrimTy.uint.Denote
@@ -183,8 +191,10 @@ inductive Call where
   | cancel
   | reset
 
-/-- One call from the storage `s` to `t`: a run of the body that returns, from any sender, with
-any payment, balance and memory. No call reverts (`Step.total`), so no step rolls back. -/
+/-- One call from the storage `s` to `t`: a run of the body that returns, from any
+sender, balance and memory, chosen anew for each call. The bodies only: the check that a call
+sends no ether and the decoding of its argument are not part of the step. No body reverts
+(`get_returns`, `set_returns`, `cancel_returns`, `reset_returns`), so no step rolls back. -/
 inductive Step : Call → Storage Enum → Storage Enum → Prop where
   | get {σ : State Enum []} {o}
       (h : Prog.run ((getRet (Γ := [.val .uint]) .here).enterT σ).st getBody = .ok o) :
@@ -277,11 +287,11 @@ theorem reset_overwrites (cs : List Call) {s t : Storage Enum} :
     Steps (cs ++ [.reset]) s t ↔ Step .reset s t := by
   rw [steps_iff, step_iff, List.foldl_append]; rfl
 
-/-- `cancel(); cancel();` is `cancel();`. -/
+/-- `cancel(); cancel();` leaves the same storage as `cancel();`. -/
 theorem cancel_idempotent {s t : Storage Enum} :
     Steps [.cancel, .cancel] s t ↔ Step .cancel s t := cancel_overwrites [.cancel]
 
-/-- `reset(); reset();` is `reset();`. -/
+/-- `reset(); reset();` leaves the same storage as `reset();`. -/
 theorem reset_idempotent {s t : Storage Enum} :
     Steps [.reset, .reset] s t ↔ Step .reset s t := reset_overwrites [.reset]
 
@@ -352,6 +362,12 @@ The four total specifications are used by `bounded_range`. -/
 #guard_msgs in #print axioms set_get
 /-- info: 'Solidity.Examples.TotalSpecs.EnumStatus.set_cancel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms set_cancel
+/-- info: 'Solidity.Examples.TotalSpecs.EnumStatus.set_reset' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms set_reset
+/-- info: 'Solidity.Examples.TotalSpecs.EnumStatus.set_requires' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms set_requires
+/-- info: 'Solidity.Examples.TotalSpecs.EnumStatus.five_reached' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms five_reached
 /-- info: 'Solidity.Examples.TotalSpecs.EnumStatus.cancel_idempotent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms cancel_idempotent
 /-- info: 'Solidity.Examples.TotalSpecs.EnumStatus.reset_idempotent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
