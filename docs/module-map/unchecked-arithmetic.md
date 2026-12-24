@@ -671,7 +671,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Sim/Match/UncheckedV2.lean` | [unchecked-spelling.md](unchecked-arithmetic.d/unchecked-spelling.md) |  |
 | `Examples/Lowering/Sim/UncheckedV2.lean` | [unchecked-spelling.md](unchecked-arithmetic.d/unchecked-spelling.md) |  |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/Arithmetic.lean` | [unchecked-spelling.md](unchecked-arithmetic.d/unchecked-spelling.md) |  |
-| `Correctness/Lowering/Unchecked/CalleeMode.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/Composition.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/CompoundOne.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/IntegerOne.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
@@ -684,7 +683,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Unchecked/WrappingArithmetic.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/WordAssociation.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/WordProgram.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
-| `Correctness/Lowering/Unchecked/UpdateArithmetic.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/Discarded.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/SourceOne.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/PowerV2Arithmetic.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
@@ -692,7 +690,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Unchecked/NamedOne.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/PowerCutoffWitness.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/VersionedPowerWitness.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
-| `Correctness/Lowering/Unchecked/SourceSpelling.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | `Correctness/Lowering/Unchecked/WordUpdateWitness.lean` | [unchecked.md](unchecked-arithmetic.d/unchecked.md) |  |
 | — | [unsigned-continuation.md](unchecked-arithmetic.d/unsigned-continuation.md) |  |
 | `Correctness/Lowering/Total/Versions/AddressEnvironment.lean` | [versioned-address-decoder.md](unchecked-arithmetic.d/versioned-address-decoder.md) |  |
