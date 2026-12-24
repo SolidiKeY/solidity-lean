@@ -3,10 +3,12 @@ import Solidity.SolcValidation.IrParse
 /-!
 # Mutation kills: the solc IR reader
 
-Each theorem of the first part is a law of a definition of `SolcValidation/IrSyntax.lean`
-or `IrParse.lean` that one small change of the definition breaks, where the library
-modules that use it still checked.  The docstrings name the change; most laws put a refused text
-beside its accepted neighbour.
+Each theorem of the first part is a law of a definition of `SolcValidation/IrParse.lean` that one
+small change of the definition breaks, where the library modules that use it still checked.  The
+docstrings name the change; most laws put a refused text beside its accepted neighbour.  For the
+parser definitions a later check (the token certificate or `objectWf`) often still refuses the text
+under the mutant; the law then fixes the message, that is, where the text is refused.
+The second part proves that the reader accepts some texts solc refuses.
 -/
 
 namespace Solidity.MutationKillsIrReader
@@ -39,7 +41,7 @@ theorem lex_open_string :
     lex "\"a\"" = some [.str "a"] ∧ lex "\"a" = none := by
   decide +kernel
 
-/-- A string may not run over a line end.  Mutant: it may. -/
+/-- An unescaped `\n` may not stand in a string.  Mutant: it may. -/
 theorem lex_string_newline :
     lex "\"a b\"" = some [.str "a b"] ∧ lex "\"a\nb\"" = none := by
   decide +kernel
@@ -116,7 +118,7 @@ theorem parseArgs_open :
     refusal (parseArgs [] [] 3 []) = "expected expression at end of input" := by
   decide +kernel
 
-/-- A nonempty argument list needs its `)`.  Mutant: any other token closes it. -/
+/-- A nonempty argument list needs its `)`.  Mutant: anything but `,` ends it, unread. -/
 theorem parseArgs1_open :
     refusal (parseArgs1 [] [] 2 [.num 1, .rparen]) = "" ∧
     refusal (parseArgs1 [] [] 2 [.num 1, .rbrace]) = "expected , or ) in arguments" := by
@@ -272,8 +274,8 @@ theorem switch_nonempty :
       "tree violates scoping or static rules" := by
   decide +kernel
 
-/-- A `for` initializer defines no function, at any depth.  Mutant: `Loop.wf` checks its statements
-as ordinary ones. -/
+/-- A `for` initializer defines no function, not even in a nested block.  Mutant: `Loop.wf` checks
+its statements as ordinary ones. -/
 theorem loop_init_function :
     refusal (parse (code "for { { } } 1 { } { }")) = "" ∧
     refusal (parse (code "for { { function f() { } } } 1 { } { }")) =
@@ -286,7 +288,7 @@ theorem items_all_functions :
     (Items.nil (F := []) (c := ⟨false, false⟩) (L := []) (g := 1)).wf false 0 = false := by
   decide +kernel
 
-/-- A block that defines a function is refused in a `for` initializer and nowhere else.  Mutant:
+/-- `oneFunction` is well-formed as an ordinary block and not in a `for` initializer.  Mutant:
 `Block.wf` drops the check. -/
 theorem block_init :
     (oneFunction.wf false) = true ∧ (oneFunction.wf true) = false := by
@@ -303,7 +305,7 @@ theorem members_distinct :
 
 Each text below was given to solc 0.8.38 (`--strict-assembly`), which refuses it with the quoted
 error.  The refusals are observations of that compiler, not theorems; the theorems say that the
-reader accepts.  solc prints no such text itself. -/
+reader accepts. -/
 
 /-- solc: `"x." is not a valid identifier (ends with a dot)` and
 `"a..b" is not a valid identifier (contains consecutive dots)`. -/
@@ -324,7 +326,8 @@ theorem accepts_shadowing_across_function :
   decide +kernel
 
 /-- solc: `Object name cannot be empty`; `Expected 'StringLiteral' but got 'ILLEGAL'` (an invalid
-escape, and an unescaped non-ASCII character). -/
+escape, and an unescaped non-ASCII character).  The reader keeps object names as raw text, as the
+header of `IrParse.lean` says; it refuses such characters in literals only. -/
 theorem accepts_bad_object_names :
     refusal (parse "object \"\" { code { } }") = "" ∧
       refusal (parse "object \"\\q\" { code { } }") = "" ∧
@@ -332,7 +335,8 @@ theorem accepts_bad_object_names :
   decide +kernel
 
 /-- solc: `Object name cannot be the same as the name of the containing object`;
-`Object name "a" already exists inside the containing object` (`\x61` is `a`). -/
+`Object name "a" already exists inside the containing object` (`\x61` is `a`; the
+reader compares raw text, as the header of `IrParse.lean` says). -/
 theorem accepts_repeated_object_names :
     refusal (parse "object \"A\" { code { } object \"A\" { code { } } }") = "" ∧
       refusal (parse "object \"A\" { code { } data \"a\" hex\"00\" data \"\\x61\" hex\"01\" }")
