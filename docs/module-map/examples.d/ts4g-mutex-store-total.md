@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Mutex.lean` | Total specifications of the mutex-guarded Ether store: `deposit`, and `withdraw` with the exact condition for its value call to succeed; no success while the lock is set, no second withdraw after a first; the specification without the lock condition refuted. Recipient code is not run. |
