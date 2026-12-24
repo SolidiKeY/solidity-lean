@@ -87,6 +87,13 @@ def Later.after (σ : State Ownable []) (tx : TTx) (c : Later) : State Ownable [
   | .ok o => o.st
   | .error _ => σ
 
+/-- `msg.sender == currentOwner → ⟨ renounceOwnership(); ⟩ currentOwner == 0`: the owner's
+call returns, by `renounceOwnership_total` at the diamond. -/
+theorem renounceReturns : ⊨ᶠ dl!{ msg.sender == currentOwner →
+    ⟨ renounceOwnership(); ⟩ currentOwner == 0 } := by
+  total_contract .nonpayable renounceOwnership_total
+  all_goals (sol_symex; sol_close)
+
 /-- `[ renounceOwnership(); ] currentOwner == 0`, by `renounceOwnership_total` at the box. -/
 theorem renounceBox : ⊨ᶠ dl!{ [ renounceOwnership(); ] currentOwner == 0 } := by
   total_contract .nonpayable renounceOwnership_total
@@ -111,15 +118,16 @@ theorem renounce_zero {σ : State Ownable []} {tx : TTx} {o}
     (h : Later.renounce.run σ tx = .ok o) : holds o.st cdlIn![]{ currentOwner == 0 } := by
   have hr : Prog.runSt { σ with tx } (.cons Later.renounce.stmt .nil) = .ok o.st := by
     have h' : Stmt.run { σ with tx } Later.renounce.stmt = .ok o := h
-    rw [Prog.runSt_cons, Stmt.runSt, h']; rfl
+    rw [Prog.runSt_single, Stmt.runSt, h']; rfl
   have hb : Modality.box.afterRunTR (holds · cdlIn![]{ currentOwner == 0 })
       ((Prog.runSt { σ with tx } (.cons Later.renounce.stmt .nil)).bind (Frames.runSt · .nil)) :=
     (holds_modal_iff _ _ _ _).1 (renounceBox { σ with tx })
   rw [hr] at hb
   exact hb.1
 
-/-- **After `renounceOwnership()` returned**, whatever calls `cs` by callers other than 0
-came since, every `renounceOwnership()` and `transferOwnership(n)` by such a caller reverts. -/
+/-- **After `renounceOwnership()` returned**, whatever `renounceOwnership()` and
+`transferOwnership(n)` calls `cs` by callers other than 0 came since, every later such
+call by a caller other than 0 reverts. -/
 theorem reverts_after_renounce {σ : State Ownable []} {tx₀ : TTx} {o}
     (h : Later.renounce.run σ tx₀ = .ok o) (cs : List (TTx × Later))
     (hcs : ∀ p ∈ cs, p.1.msgSender ≠ PrimTy.dflt .uint) {tx : TTx}
@@ -167,8 +175,9 @@ theorem exists_owner : ∃ τ : State Ownable [],
 
 /-- Control: `requires msg.sender == currentOwner` alone is not a total specification of
 `transferOwnership`, whatever it ensures: the owner's `transferOwnership(0)` reverts. -/
-theorem transferOwnership_not_owner_only {ens frame : Fml Ownable (Olds ++ [.val .uint])} :
-    ¬ TotalSpec (CallRet.none (Γ := [])) (call_part% 2 transferCall)
+theorem transferOwnership_not_owner_only {Γ : Ctx}
+    {ens frame : Fml Ownable (Olds ++ [.val .uint])} :
+    ¬ TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 transferCall)
       cdlIn![uint se1]{ msg.sender == currentOwner } ens frame := by
   obtain ⟨τ, ho, _⟩ := exists_owner
   exact TotalSpec.not_of_reverts (τ.withEnv (PrimTy.dflt .uint, ())) ho
@@ -212,6 +221,8 @@ end Solmate
 #guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.renounceOwnership_total
 /-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.transferOwnership_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.transferOwnership_total
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.renounceReturns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.renounceReturns
 /-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.reverts_after_renounce' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.reverts_after_renounce
 /-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.zeroCallerReturns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
