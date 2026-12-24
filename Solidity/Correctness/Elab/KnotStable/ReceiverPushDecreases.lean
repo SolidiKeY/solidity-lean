@@ -8,10 +8,12 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
 `receiverPush` proves `StmtSelectedDecreasesAt` for this entry at every argument, reader,
 state and memo, for every potential with `ReceiverPushBounds`. Production hoists the getter's
 arguments, calls the getter (`.callRet`) at the hoisted ones, then hoists the pushed argument
-(`entry_below`, `final_below`); `refused_sites` covers every refusal of the final arm.
+(`entry_below`, `final_below`); a receiver that the passes made no call is hoisted first, with
+the argument (`value_steps`). `refused_sites` covers every refusal of the receiver.
 
 Remaining hypotheses: the bounds, and `OutputsWithin R` on what hoisting returns, which
-`et3r-hoist-outputs-within` is to supply; `receiverPush_quiet` replaces the latter by quietness.
+`et3r-hoist-outputs-within` is to supply. `receiverPush_quiet` needs no `OutputsWithin`, only
+that the passes leave a getter without arguments and a `quiet` pushed argument.
 This file neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`.
 -/
 
@@ -318,7 +320,7 @@ def hoistedFirst (b : RawExpr) : RawExpr → List RawExpr
   | .call _ as => as
   | r => [r, b]
 
-/-- **The inequalities `f(args).push(a);` owes**, all at its own reader. `r.push(b);`
+/-- **Inequalities that suffice for `f(args).push(a);`**, all at its own reader. `r.push(b);`
 ranges over the outcomes of the pure passes at any typing context, `R e e'` over
 what hoisting `e` may return. Only `p`, raw syntax, scopes and the passes occur. -/
 structure ReceiverPushBounds (C : Contract) (R : RawExpr → RawExpr → Prop)
@@ -326,7 +328,8 @@ structure ReceiverPushBounds (C : Contract) (R : RawExpr → RawExpr → Prop)
   /-- What production hoists before the final arm. -/
   first : ∀ f args a sc Γ r b, Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) →
     ∀ e ∈ hoistedFirst b r, ∀ i, Requests C R e i → p i sc < p (.stmt (pushOn (.call f args) a)) sc
-  /-- The copy of a storage argument that the source-order schedule runs last. -/
+  /-- The copy of a storage argument that the source-order schedule runs last; asked at every
+  type and name, more than production requests, as in `CallTailBounds.lateCopy`. -/
   late : ∀ f args a sc T y x,
     p (.stmt (.declMemory T y (some (.name x)))) sc < p (.stmt (pushOn (.call f args) a)) sc
   /-- The getter call, at its hoisted arguments. -/
@@ -430,7 +433,7 @@ theorem receiverPush_quiet (bounds : ReceiverPushBounds C R p)
     fun _ _ _ _ _ => hoist_below b hq sc _ _ fun r hr _ _ => Prod.Lex.right _
       (bounds.pushed f args a sc _ _ b _ _ b prep received _ (requests_mem b r hr))⟩
 
-/-- **Every refusal**: when the getter call fails or returns no storage dynamic array, the
+/-- **Every refusal of the receiver**: when the getter call fails or returns no storage dynamic array, the
 final arm reaches that call and nothing further; a receiver that is no call reaches nothing. -/
 theorem refused_sites (r b : RawExpr) (sc : ElabScope) (st memo)
     (refused : ∀ g as, r = .call g as → ∀ out st' memo',
