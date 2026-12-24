@@ -574,6 +574,7 @@ import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.PairedCounters
+import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TypedLinear
