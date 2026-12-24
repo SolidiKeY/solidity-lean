@@ -388,6 +388,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Panic/Eval.lean` | [panic-eval.md](language.d/panic-eval.md) |  |
 | `Examples/Panic/Eval.lean` | [panic-eval.md](language.d/panic-eval.md) |  |
 | `Semantics/Panic/Origins.lean` | [panic-origins.md](language.d/panic-origins.md) |  |
+| `Correctness/Panic/Preimages.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Slots.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Replay.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/{Good,Success}.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Failure.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Frames.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Checks.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Provenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Examples/Goals/PanicProvenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Semantics/Panic/Result.lean` | [panic-result.md](language.d/panic-result.md) |  |
