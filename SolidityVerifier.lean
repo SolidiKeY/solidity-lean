@@ -117,6 +117,7 @@ import Solidity.Frontend.ExpressionUniqueness.SpanControls
 import Solidity.Frontend.ExpressionUniqueness.UnaryControls
 import Solidity.Frontend.LiteralGrammarH28.FullControls
 import Solidity.Frontend.NumericLiteralProofs.Controls
+import Solidity.Frontend.OverrideValidation.Validator
 import Solidity.Frontend.PaymentImport
 import Solidity.Frontend.QualifiedUnits.NormalizationAdequacy
 import Solidity.Frontend.QualifiedUnits.SignatureGap
