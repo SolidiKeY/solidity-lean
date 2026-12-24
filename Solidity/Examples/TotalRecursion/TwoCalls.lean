@@ -7,7 +7,7 @@ import Solidity.Calculus.TotalRecursion.Frames
 # A body with two recursive calls: the moves of Hanoi
 
 `moves(n)` calls itself twice at `n - 1`, one call after the other, and
-returns `2 ^ n - 1`.  The bound `n <= 255` keeps every operation and
+returns `2 ^ n - 1`.  The bound `n <= 255` keeps its sum and
 the `2 ** n` of `ensures` within a word (`moves_fits`).  The formula grammar
 has no `**`, but the calculus has the term, so `ensures` names the power by it
 (`hanoi`).  The goal `Solidity.Goals.recursiveDecreases` gives that the call
@@ -64,9 +64,9 @@ def Moves : RecGroup Hanoi Unit 1 where
   complete _ := List.mem_singleton.2 rfl
 
 /-- **The bound is enough**: up to `n = 255` the sum the body returns is
-`2 ^ n - 1`, and a word. -/
+`2 ^ n - 1`, and `2 ^ n` is a word. -/
 theorem moves_fits {n : Nat} (hn : n ≤ 255) :
-    (n ≠ 0 → (2 ^ (n - 1) - 1) + (2 ^ (n - 1) - 1) + 1 = 2 ^ n - 1) ∧ 2 ^ n - 1 < 2 ^ 256 := by
+    (n ≠ 0 → (2 ^ (n - 1) - 1) + (2 ^ (n - 1) - 1) + 1 = 2 ^ n - 1) ∧ 2 ^ n < 2 ^ 256 := by
   have := Nat.pow_le_pow_right (n := 2) (by decide) hn
   refine ⟨fun h => ?_, by omega⟩
   have h2 : 2 ^ n = 2 ^ (n - 1) * 2 := by rw [← Nat.pow_succ, Nat.succ_eq_add_one,
@@ -74,7 +74,8 @@ theorem moves_fits {n : Nat} (hn : n ≤ 255) :
   have := Nat.two_pow_pos (n - 1)
   omega
 
-/-- `2 ^ n` is twice `2 ^ (n - 1)`, and a word up to `n = 255`. -/
+/-- For `n ≠ 0`, `2 ^ n` is twice `2 ^ (n - 1)`; both are positive, and `2 ^ n` is at most
+`2 ^ 255`. -/
 theorem pow_step {n : Int} (h₀ : 0 ≤ n) (hn : n ≤ 255) :
     (n ≠ 0 → (2 : Int) ^ n.toNat = 2 * 2 ^ (n - 1).toNat) ∧ 1 ≤ (2 : Int) ^ (n - 1).toNat ∧
       1 ≤ (2 : Int) ^ n.toNat ∧ (2 : Int) ^ n.toNat ≤ 2 ^ 255 := by
@@ -126,7 +127,8 @@ theorem moves_leaf (d : Unit → Nat) (t : (j : Unit) → Unit → Moves.Body j)
   repeat' (first | intro _ | apply And.intro)
   all_goals omega
 
-/-- Both calls, at `n - 1`, are at a smaller `n`. -/
+/-- **The frame obligation**: both calls, at `n - 1`, are at a smaller `n`, and the frame
+returns `2 ** n - 1`. -/
 theorem moves_measured : Moves.Measured fun _ => .pure where
   defined _ σ h :=
     have : σ.env.1.1 ≤ 255 := of_decide_eq_true (Option.some.inj h)
@@ -148,7 +150,8 @@ theorem moves_weight (σ : State Hanoi [.val .uint]) (h : holds σ (Moves.requir
   show σ.env.1.1.toNat * 1 + 0 < 1024
   omega
 
-/-- **At the diamond**: `z = moves(x)` ends with `z = 2 ** x - 1`. -/
+/-- **At the diamond**: `z = moves(x)` ends with `z = 2 ** x - 1`
+(`moves_value`: the run is `.ok`). -/
 theorem moves_total : ⊨ᶠ dl!{ x <= 255 → ⟨ z = moves(x); ⟩
     ‹.eq (.pvV (.there .here)) (hanoi (.pvV .here))› } := by
   have h := moves_measured.contract () recDepth moves_weight
