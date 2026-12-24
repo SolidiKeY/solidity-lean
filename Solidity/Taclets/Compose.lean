@@ -24,8 +24,8 @@ open Solidity
 /-- `Solidity.Goals.solkeyTacletsDerived` from its one conjunct not yet proved.
 The goal stays open: `st9-solkey-taclets-replace-testsuite` discharges the
 hypothesis and proves the goal without it.  The hypothesis `loops` is the `Loops`
-conjunct of the goal, word for word, to be proved by `st9b-loops-settled` with the
-`st7r-loops` steps. -/
+conjunct of the goal, word for word; `Loops.settled_of` (`st9b-loops-settled`)
+reduces it to the obligations left to the `st7r-loops` steps. -/
 theorem solkey_taclets_derived_of
     (loops : Settled (Solkey.Taclets.Loops.problems ++
         [spec[Solkey.Taclets.Loops]{invariantQuantifiedOverUintPrefix}])
