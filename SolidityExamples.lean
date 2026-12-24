@@ -380,6 +380,7 @@ import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
+import Solidity.Examples.ElabTotal.HoistStructuralDecreases
 import Solidity.Examples.ElabTotal.HoistViewCongruence
 import Solidity.Examples.ElabTotal.HoistWriteCongruence
 import Solidity.Examples.ElabTotal.KernelAssembly
