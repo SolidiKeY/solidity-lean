@@ -1,4 +1,5 @@
 import Solidity.Site.Playground.GoalProof.Transport.Program
+import Solidity.Site.Playground.GoalProof.Transport.Term
 
 /-! # Controls for the transport between contracts
 
@@ -33,5 +34,8 @@ example := @drop_state
 example := @grow_state
 example := @stmt_run
 example := @prog_run
+example := @tm_eval
+example := @tm_denote
+example := @tm_exhB
 
 end Solidity.Site.Playground.GoalProof.Transport.Checks
