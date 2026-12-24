@@ -377,9 +377,10 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.NftMarketplace
 import Solidity.Examples.StringLaws
-import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.FeeOnTransfer
+import Solidity.Examples.SumInvariants.GovernorCounting
+import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.Voting
 import Solidity.Examples.SumInvariants.Withdrawal
