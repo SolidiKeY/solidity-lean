@@ -26,3 +26,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Tactics/SignedCasts.lean` | [00-base.md](typing.d/00-base.md) |  |
 | `Examples/Tactics/SolcOpen.lean` | [00-base.md](typing.d/00-base.md) |  |
 | `Examples/Tactics/StorageDangling.lean` | [00-base.md](typing.d/00-base.md) |  |
+| `Typing/CleanTailFlow.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
+| `Typing/CleanTailFlow/Accepts.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |

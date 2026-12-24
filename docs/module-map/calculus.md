@@ -266,6 +266,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Term.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Values.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
+| `PredicateSpec/Data.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
+| `PredicateSpec/Translate.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
+| `PredicateSpec/Meaning.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
 | `Calculus/LeafExport/Reads.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
