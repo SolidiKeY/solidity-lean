@@ -112,12 +112,7 @@ theorem add_incorrect_total :
 
 /-! ## `add_incorrect_2`, by the specification of `add` -/
 
-/-- `x + 2 * amount` and `y + 2 * amount` fit, as integers. -/
-local notation "twiceFits" => cdlIn![uint se1]{
-        x + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
-          y + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
-
-/-- A contract of `add_incorrect_2`'s body: past `x += amount`, the call of `add` by `add_total`. -/
+/-- Proves a contract of `add_incorrect_2`'s body: past `x += amount`, the call of `add` by `add_total`. -/
 local macro "by_add_total" : tactic => `(tactic| (
   refine FunContract.ofValid' (args := call_part% 0 incorrect2Call) ?_
   sol_step
@@ -127,13 +122,19 @@ local macro "by_add_total" : tactic => `(tactic| (
 
 /-- The normal half for `x`.  One declaration for both counters does not fit the budget. -/
 theorem add_incorrect_2_normal_x :
-    FunContract (call_part% 1 incorrect2Call) (call_part% 2 incorrect2Call) twiceFits
+    FunContract (call_part% 1 incorrect2Call) (call_part% 2 incorrect2Call)
+      cdlIn![uint se1]{
+        x + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
+          y + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
       cdlIn![uint se1, old, oldNet]{ find(storage, x) = find(old, x) + 2 * se1 } .diamond := by
   by_add_total
 
 /-- …and for `y`. -/
 theorem add_incorrect_2_normal_y :
-    FunContract (call_part% 1 incorrect2Call) (call_part% 2 incorrect2Call) twiceFits
+    FunContract (call_part% 1 incorrect2Call) (call_part% 2 incorrect2Call)
+      cdlIn![uint se1]{
+        x + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
+          y + 2 * se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
       cdlIn![uint se1, old, oldNet]{ find(storage, y) = find(old, y) + 2 * se1 } .diamond := by
   by_add_total
 
