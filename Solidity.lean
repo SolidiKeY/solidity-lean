@@ -2237,6 +2237,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBytesIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
@@ -2277,6 +2278,8 @@ import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence
@@ -2803,6 +2806,8 @@ import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
+import Solidity.DecreasesSpec.Data
+import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
@@ -3350,6 +3355,7 @@ import Solidity.Frontend.SolcJson.HavocPlan
 import Solidity.Frontend.SolcJson.HavocSound
 import Solidity.Frontend.SolcJson.IrImport
 import Solidity.Frontend.SolcJson.IrImportControls
+import Solidity.Frontend.SolcJson.MachineDirectives
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
 import Solidity.Frontend.SolcJson.TryPanicSourceCaller
 import Solidity.Frontend.SolcJson.TryPanicSourceData
@@ -3535,6 +3541,8 @@ import Solidity.Frontend.Yul.OccurrenceParse
 import Solidity.Frontend.Yul.Parsing
 import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
+import Solidity.GhostSpec.Data
+import Solidity.GhostSpec.Expr
 import Solidity.Goals
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
@@ -4830,7 +4838,10 @@ import Solidity.Theory.Typed.Obs.Paths
 import Solidity.Theory.Typed.Obs.Values
 import Solidity.TokenSpec.Clauses
 import Solidity.TokenSpec.Conservation
+import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.Obligation
+import Solidity.TokenSpec.OldKept
+import Solidity.TokenSpec.Reads
 import Solidity.TokenSpec.Translate
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.Common

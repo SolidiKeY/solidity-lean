@@ -158,6 +158,7 @@ import Solidity.Examples.Finish.VerifierAssembly
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
 import Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
+import Solidity.Examples.Frontend.MachineDirectives
 import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
@@ -248,7 +249,8 @@ import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
-import Solidity.Examples.MachineSpec.PiggyBank
+import Solidity.Examples.MachineSpec.PiggyBankProofs
+import Solidity.Examples.MachineSpec.Purchase
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
