@@ -1057,6 +1057,12 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.RebasingToken
+import Solidity.Examples.Stress.RebasingToken.Allowance
+import Solidity.Examples.Stress.RebasingToken.Contract
+import Solidity.Examples.Stress.RebasingToken.Shares
+import Solidity.Examples.Stress.RebasingToken.Transfer
+import Solidity.Examples.Stress.RebasingToken.TransferFrom
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

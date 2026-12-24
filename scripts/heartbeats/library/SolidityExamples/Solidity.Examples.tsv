@@ -722,6 +722,12 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.RebasingToken	350989	c06a57018b78f631
+Stress.RebasingToken.Allowance	1120206	c06a57018b78f631
+Stress.RebasingToken.Contract	191303	c06a57018b78f631
+Stress.RebasingToken.Shares	525061	c06a57018b78f631
+Stress.RebasingToken.Transfer	487496	c06a57018b78f631
+Stress.RebasingToken.TransferFrom	1066040	c06a57018b78f631
 SumInvariants.Accounting	4021
 SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
