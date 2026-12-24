@@ -4,6 +4,7 @@ import Solidity.Examples.Stress.RebasingToken.Contract
 # RebasingToken: `transferFrom`, the shares
 
 Two cases, since the allowance write runs only for an allowance below `2^256 - 1`.
+The premises on the sums are those of `Shares.lean`.
 -/
 namespace Solidity.Examples.Stress.RebasingToken
 open scoped Scoped

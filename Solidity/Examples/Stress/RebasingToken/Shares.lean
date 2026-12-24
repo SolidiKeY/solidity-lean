@@ -49,6 +49,7 @@ theorem mint_keeps : ⊢ dl!{ ONE = u ∧ owner = o ∧ pendingOwner = p ∧ pau
     [ uint256 r = mint(to, amount); ] ONE = u ∧ owner = o ∧ pendingOwner = p ∧ paused = false ∧ index = i ∧ allowance[e][d] = l0 ∧ sharesOf[c] = c0 } := by sol_prove
 theorem mint_notOwner : ⊢ dl!{ msg.sender != owner → [ uint256 r = mint(to, amount); ] false } := by sol_prove
 theorem mint_paused : ⊢ dl!{ paused == true → [ uint256 r = mint(to, amount); ] false } := by sol_prove
+theorem mint_noIndex : ⊢ dl!{ index == 0 → [ uint256 r = mint(to, amount); ] false } := by sol_prove
 theorem mint_toZero : ⊢ dl!{ to == 0 → [ uint256 r = mint(to, amount); ] false } := by sol_prove
 /-! ## `burnShares` -/
 theorem burnShares_debits_wrapped : ⊢ dl!{ sharesOf[msg.sender] = s0 ∧ s1 = s0 -% shares → [ burnShares(shares); ] sharesOf[msg.sender] = s1 } := by sol_prove
@@ -56,7 +57,7 @@ theorem burnShares_debits_wrapped : ⊢ dl!{ sharesOf[msg.sender] = s0 ∧ s1 = 
 theorem burnShares_debits : ⊨ᶠ dl!{ sharesOf[msg.sender] = s0 ∧ s0 = s1 + shares →
     [ burnShares(shares); ] sharesOf[msg.sender] = s1 } := fun σ a b c h => burnShares_debits_wrapped.sound σ a b c ⟨h.1, subExact h.2⟩
 theorem burnShares_total_wrapped : ⊢ dl!{ totalShares = t0 ∧ t1 = t0 -% shares → [ burnShares(shares); ] totalShares = t1 } := by sol_prove
-/-- The counter falls by them; `shares <= totalShares` holds in every backed storage. -/
+/-- The counter falls by them; that it holds at least `shares` is a premise here. -/
 theorem burnShares_total : ⊨ᶠ dl!{ totalShares = t0 ∧ t0 = t1 + shares →
     [ burnShares(shares); ] totalShares = t1 } := fun σ a b c h => burnShares_total_wrapped.sound σ a b c ⟨h.1, subExact h.2⟩
 /-- Every other holder, every allowance and every other word is kept. -/

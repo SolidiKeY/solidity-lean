@@ -9,16 +9,13 @@ import Solidity.Examples.SumInvariants.Accounting
 /-!
 # RebasingToken: the contract, and the functions whose whole specification `sol_prove` proves
 
-The source is `RebasingToken.sol` beside this file, original text (no published
-implementation), compiled by solc 0.8.38. `contract!` reads it with the changes listed in
-`Stress/RebasingToken.lean`. The clauses above a function are its specification. They list
-what is kept instead of `assignable`, whose frame over the `string` constants stays open.
-The six functions without clauses are specified clause by clause: `approve` below, the others in
-`Shares.lean`, `Transfer.lean` and `TransferFrom.lean`, since `spec!` of all clauses stays open.
-The six functions without clauses are specified clause by clause: `approve` below, the others in
-`Shares.lean`, `Transfer.lean` and `TransferFrom.lean`, since `spec!` of all clauses stays open.
-The six functions without clauses are specified clause by clause: `approve` below, the others in
-`Shares.lean`, `Transfer.lean` and `TransferFrom.lean`, since `spec!` of all clauses stays open.
+`contract!` below transcribes `RebasingToken.sol` beside this file, original text, with the
+changes listed in `Stress/RebasingToken.lean`. The clauses above a function list what is kept instead of `assignable`, whose frame over
+the `string` constants `sol_prove` leaves open; the constants `name`, `symbol` and `decimals`,
+which solc lets no function assign, are left out of every frame. The six functions without
+clauses are specified clause by clause: `approve` below, the others in `Shares.lean`,
+`Transfer.lean`, `TransferFrom.lean` and `Allowance.lean`. Written as one `spec!`, they stay
+open under `sol_prove`, also followed by `sol_export` (tried for four of the six).
 -/
 namespace Solidity.Examples.Stress.RebasingToken
 
@@ -57,8 +54,9 @@ def Token : Contract := contract!{
     _;
   }
   ensures initialOwner != 0 && owner == initialOwner && pendingOwner == 0 && !paused;
-  ensures ONE == 1000000000000000000 && index == ONE && totalShares == 0;
+  ensures ONE == 1000000000000000000 && decimals == 18 && index == ONE && totalShares == 0;
   ensures \forall address a; sharesOf[a] == 0;
+  ensures \forall address a; \forall address b; allowance[a][b] == 0;
   constructor(address initialOwner) {
     if (initialOwner == address(0)) { revert ZeroAddress(); }
     owner = initialOwner;
@@ -180,7 +178,7 @@ def Token : Contract := contract!{
 }
 scoped instance inToken : InContract := ⟨Token⟩
 open scoped Scoped
-/-- Deployment sets the owner and the index `ONE`, with no shares. -/
+/-- Deployment sets the owner and the index `ONE`, with no shares and no allowances. -/
 theorem constructor_spec : ⊢ spec!{ constructor } := by sol_prove
 /-- Exact, or reverts on overflow of `totalShares * index`. -/
 theorem totalSupply_spec : ⊢ spec!{ totalSupply } := by sol_prove
@@ -214,21 +212,18 @@ theorem acceptOwnership_succeeds : ⊢ dl!{ msg.value == 0 ∧ 0 <= owner ∧ ow
 /-! ## Exact effects from wrapping ones -/
 section
 variable {Γ : Ctx} {σ : State Token Γ} {i j k : Idx Γ (.val .uint)}
-theorem sumOf {ha} (h : holds σ (.eq (.pvV i) (.app2 (.binop (p := .uint) .add ha) (.pvV j) (.pvV k)))) :
-    (TEnv.get i σ.env).val = (TEnv.get j σ.env).val + (TEnv.get k σ.env).val :=
-  SumInvariants.Accounting.checked (Eq.symm h)
 /-- `i = j + k` without overflow gives `j = i -% k`. -/
 theorem subExact {ha hc} (h : holds σ (.eq (.pvV i) (.app2 (.binop (p := .uint) .add ha) (.pvV j) (.pvV k)))) :
     holds σ (.eq (.pvV j) (.app2 (.binop (p := .uint) .subW hc) (.pvV i) (.pvV k))) := by
   refine (Decide.uint_ofInt?_of_val ?_).symm
-  have := sumOf h; have := MappingSum.word_bounds (TEnv.get j σ.env)
+  have := SumInvariants.Accounting.checked (Eq.symm h); have := MappingSum.word_bounds (TEnv.get j σ.env)
   show _ = (_ - _) % Semantics.uintBound
   rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega
 /-- `i = j + k` without overflow gives `i = j +% k`. -/
 theorem addExact {ha hc} (h : holds σ (.eq (.pvV i) (.app2 (.binop (p := .uint) .add ha) (.pvV j) (.pvV k)))) :
     holds σ (.eq (.pvV i) (.app2 (.binop (p := .uint) .addW hc) (.pvV j) (.pvV k))) := by
   refine (Decide.uint_ofInt?_of_val ?_).symm
-  have := sumOf h; have := MappingSum.word_bounds (TEnv.get i σ.env)
+  have := SumInvariants.Accounting.checked (Eq.symm h); have := MappingSum.word_bounds (TEnv.get i σ.env)
   show _ = (_ + _) % Semantics.uintBound
   rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega
 end

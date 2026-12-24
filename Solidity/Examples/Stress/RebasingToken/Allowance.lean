@@ -23,6 +23,7 @@ theorem transferFrom_keeps : ⊢ dl!{ ONE = u ∧ owner = o ∧ pendingOwner = p
     [ bool ok = transferFrom(holder, to, amount); ] ONE = u ∧ owner = o ∧ pendingOwner = p ∧ paused = false ∧ index = i ∧ totalShares = t0 } := by sol_prove
 theorem transferFrom_paused : ⊢ dl!{ paused == true → [ bool ok = transferFrom(holder, to, amount); ] false } := by sol_prove
 theorem transferFrom_overAllowance : ⊢ dl!{ allowance[holder][msg.sender] != 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧ allowance[holder][msg.sender] < amount → [ bool ok = transferFrom(holder, to, amount); ] false } := by sol_prove
+theorem transferFrom_noIndex : ⊢ dl!{ index == 0 → [ bool ok = transferFrom(holder, to, amount); ] false } := by sol_prove
 theorem transferFrom_toZero : ⊢ dl!{ to == 0 → [ bool ok = transferFrom(holder, to, amount); ] false } := by sol_prove
 theorem transferFrom_short : ⊢ dl!{ x = amount * ONE / index ∧ sharesOf[holder] < x → [ bool ok = transferFrom(holder, to, amount); ] false } := by sol_prove
 end Solidity.Examples.Stress.RebasingToken
