@@ -1,0 +1,59 @@
+{
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.capKeeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.constructorKeeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.Control.hypothesis_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.Control.not_conserved": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.creditExact": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.deployed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.initial": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.mint_balances_le_cap": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.mint_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.mint_no_wrap": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.mintKeeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Capped.lean:Solidity.Examples.SumInvariants.Capped.mintKeepsCap": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
