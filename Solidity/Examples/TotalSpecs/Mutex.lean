@@ -24,7 +24,7 @@ so real re-entry is not covered: `withdraw_locked` and `second_withdraw` speak o
 while the lock is set and of a call made after the first one ended. The specifications are of the
 function bodies; the credit of `msg.value` to the contract on entry to `deposit` precedes its
 body and is not part of them. The debit of the contract's own funds by `withdraw` is not stated
-either: there is no `\old` of the funds.
+either: there is no `\old` of the funds. Nor do they say that other ledger entries are kept.
 -/
 
 namespace Solidity.Examples.TotalSpecs.Mutex
