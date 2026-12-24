@@ -1,9 +1,8 @@
-import Solidity.Site.Playground.GoalProof.Transport
+import Solidity.Site.Playground.GoalProof.Transport.Map
 
 /-! # Controls for the transport between contracts
 
-The map keeps every constructor and drops a loop's annotation, and the results of
-`GoalProof/Transport/` by name. -/
+The map keeps every constructor and drops a loop's annotation. -/
 
 namespace Solidity.Site.Playground.GoalProof.Transport.Checks
 
@@ -20,29 +19,5 @@ example (m : Modality) (P : Prog C Γ Γ₁) (κ : Frames C Γ₁ Γ₀) (φ : F
 
 /-- Only the functions change. -/
 example : (withFuns C fs).funs = fs ∧ (withFuns C fs).vars = C.vars := ⟨rfl, rfl⟩
-
-/-! ## The results, by name -/
-
-example := @val_evalT
-example := @loc_resolveT
-example := @src_valueT
-example := @args_evalT
-example := @setLocal_state
-example := @append_env
-example := @drop_state
-example := @grow_state
-example := @stmt_run
-example := @prog_run
-example := @tm_eval
-example := @tm_denote
-example := @tm_exhB
-example := @upd_afterT
-example := @RelP.symm
-example := @relP_prog
-example := @prog_exec
-example := @holds_fml
-example := @holds_of_transported
-example := @obligationsAgree_iff
-example := @obligationsAgree_of_cases
 
 end Solidity.Site.Playground.GoalProof.Transport.Checks

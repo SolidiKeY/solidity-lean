@@ -52,16 +52,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Site/Playground.lean` | [pg-playground-unsupported-label.md](tools.d/pg-playground-unsupported-label.md) |  |
 | `Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
 | `Examples/Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
-| `Site/Playground/GoalProof/Transport.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
 | `Site/Playground/GoalProof/Transport/Map.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
-| `Site/Playground/GoalProof/Transport/Eval.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
-| `Site/Playground/GoalProof/Transport/Run.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
-| `Site/Playground/GoalProof/Transport/Program.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
-| `Site/Playground/GoalProof/Transport/Term.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
-| `Site/Playground/GoalProof/Transport/Update.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
-| `Site/Playground/GoalProof/Transport/Relation.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
-| `Site/Playground/GoalProof/Transport/Callback.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
-| `Site/Playground/GoalProof/Transport/Formula.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
 | `Site/Playground/GoalProof/Transport/Checks.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
 | `Site/Playground/GoalProof/RenameUnroll.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
 | `Site/Playground/GoalProof/Commutes.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
