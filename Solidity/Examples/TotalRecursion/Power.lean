@@ -141,11 +141,12 @@ theorem pow_measured : Pow.Measured fun _ => .pure where
         case pre => at_literals sol_symex; sol_close
         case post =>
           at_literals sol_symex
+          sol_merge
           sol_close_eval
           intro b hb₀ _ n hn₀ _ hb hn hr
           clear hr
           obtain ⟨p, q, hp, hq, _, _, _, hQ, hP, ho, he⟩ := word_step hb₀ hn₀ hb hn
-          simp only [hp, hq]
+          simp only [Int.ofNat_eq_coe, Int.cast_ofNat_Int, hp, hq]
           sol_close_landed
           intros
           sol_close_reads_all
