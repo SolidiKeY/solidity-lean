@@ -318,9 +318,11 @@ DependentReduction	210554
 DifferentialObservationV2	103319	c06a57018b78f631
 Docs.HistoryPurgedShapes	518	c06a57018b78f631
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
+ElabTotal.CallDecreases	29839	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
 ElabTotal.HoistBuiltinDecreases	14468	c06a57018b78f631
+ElabTotal.HoistCallTailDecreases	192	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
 ElabTotal.HoistConditional	49965	c06a57018b78f631
 ElabTotal.HoistSliceConditional	6795	c06a57018b78f631
@@ -342,7 +344,7 @@ ElabTotal.StatementPreprocessingControl	15024	c06a57018b78f631
 ElabTotal.StmtArmConditional	38226	c06a57018b78f631
 ElabTotal.StmtClosureCongruence	1925	c06a57018b78f631
 ElabTotal.StmtConditional	124795	c06a57018b78f631
-ElabTotal.StmtDecreases	19965	c06a57018b78f631
+ElabTotal.StmtDecreases	19890	c06a57018b78f631
 ElabTotal.StmtTraceExistence	639711	c06a57018b78f631
 ElabTotal.StmtTraceExistence.Final	71229	c06a57018b78f631
 ElabTotal.StmtTraceExistence.Hoist	10174	c06a57018b78f631
@@ -404,7 +406,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	47666	c06a57018b78f631
+Goals.OffCriticalPath	47686	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -723,6 +725,10 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.PaymentChannel	1887256	c06a57018b78f631
+Stress.PaymentChannel.Close	3012397	c06a57018b78f631
+Stress.PaymentChannel.Contract	68540	c06a57018b78f631
+Stress.PaymentChannel.Paths	32258	c06a57018b78f631
 Stress.RebasingToken	350989	c06a57018b78f631
 Stress.RebasingToken.Allowance	1120206	c06a57018b78f631
 Stress.RebasingToken.Contract	191303	c06a57018b78f631
@@ -968,6 +974,7 @@ TotalSpecs.AllowanceDelta	869543	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.ConstantProduct	229220	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487245	c06a57018b78f631
+TotalSpecs.ERC721	1214802	c06a57018b78f631
 TotalSpecs.LinkedList	123063	c06a57018b78f631
 TotalSpecs.OZNonces	605461	c06a57018b78f631
 TotalSpecs.Ownable2Step	328241	c06a57018b78f631
