@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.pointerPushes_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenPushLoops.lean:Solidity.Examples.TotalSpecs.OpenPushLoops.pushLoop_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
