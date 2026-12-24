@@ -7,6 +7,7 @@ import Solidity.AST
 import Solidity.AuditData.RegenerationSound
 import Solidity.Automation.Certificate.Basic
 import Solidity.Automation.Certificate.Sound
+import Solidity.Automation.Certificate.TrackedLand
 import Solidity.Automation.Certificate.TrackedRead
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
@@ -2128,6 +2129,7 @@ import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.SpecPredicates.Syntax
+import Solidity.Calculus.SpecPredicates.TotalUpdates
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
 import Solidity.Calculus.StatePartsScoped
@@ -2223,6 +2225,8 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallArmConditional
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.Hoist
@@ -3538,6 +3542,7 @@ import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
+import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
@@ -4167,6 +4172,9 @@ import Solidity.Precompiles.Osaka
 import Solidity.Precompiles.P256
 import Solidity.Precompiles.Pairing
 import Solidity.Precompiles.PointEval
+import Solidity.PredicateSpec.Data
+import Solidity.PredicateSpec.Meaning
+import Solidity.PredicateSpec.Translate
 import Solidity.RevertBytes
 import Solidity.Roadmap.Contracts
 import Solidity.Roadmap.Controls
@@ -4868,11 +4876,14 @@ import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.RefuteFirst.All
 import Solidity.Tools.RefuteFirst.Core
+import Solidity.Tools.RefuteFirst.Data
+import Solidity.Tools.RefuteFirst.DataTest
 import Solidity.Tools.RefuteFirst.Elab
 import Solidity.Tools.RefuteFirst.Gen
 import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.SessionModel
 import Solidity.Tools.RefuteFirst.Statement
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.Tools.RefuteFirst.Taclets
@@ -4896,6 +4907,8 @@ import Solidity.TrustSurface.Pins
 import Solidity.TypeGraph
 import Solidity.Typing.CanonTest
 import Solidity.Typing.CleanTail
+import Solidity.Typing.CleanTailFlow
+import Solidity.Typing.CleanTailFlow.Accepts
 import Solidity.Typing.CleanTailRun
 import Solidity.Typing.Constructibility
 import Solidity.Typing.Fits
