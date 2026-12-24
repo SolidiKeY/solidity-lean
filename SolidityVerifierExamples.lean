@@ -570,5 +570,6 @@ import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.Composed
+import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
