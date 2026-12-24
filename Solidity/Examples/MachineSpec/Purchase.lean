@@ -101,7 +101,8 @@ theorem abort_spec : ⊢ spec[Specified]{abort} := by
 /-- `confirmPurchase()`: `Created -> Locked`. -/
 theorem confirmPurchase_spec : ⊢ spec[Specified]{confirmPurchase} := by
   sol_prove
-  all_goals (sol_leaf; sol_close)
+  -- merged first, the leaf has fewer updates for `sol_close` to read
+  all_goals (sol_leaf; sol_merge; sol_close)
 
 /-- `confirmReceived()`: `Locked -> Release`. -/
 theorem confirmReceived_spec : ⊢ spec[Specified]{confirmReceived} := by
