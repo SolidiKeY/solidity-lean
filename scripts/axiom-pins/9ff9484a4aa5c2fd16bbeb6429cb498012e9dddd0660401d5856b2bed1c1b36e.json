@@ -1,0 +1,30 @@
+{
+ "Solidity/Examples/TotalSpecs/VestingSchedule.lean:Solidity.Examples.TotalSpecs.VestingSchedule.end_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingSchedule.lean:Solidity.Examples.TotalSpecs.VestingSchedule.not_total_without_product_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingSchedule.lean:Solidity.Examples.TotalSpecs.VestingSchedule.schedule_mono_alloc": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingSchedule.lean:Solidity.Examples.TotalSpecs.VestingSchedule.schedule_mono_time": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingSchedule.lean:Solidity.Examples.TotalSpecs.VestingSchedule.vestingSchedule_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingSchedule.lean:Solidity.Examples.TotalSpecs.VestingSchedule.vestingSchedule_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
