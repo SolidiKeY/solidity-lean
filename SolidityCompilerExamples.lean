@@ -350,6 +350,7 @@ import Solidity.Examples.Tactics.TryPanicCarrier
 import Solidity.Examples.Tactics.TryPanicSourceDeterminism
 import Solidity.Examples.Tactics.TryPanicSourceWhole
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalSpecs.OpenArrayCopy
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic

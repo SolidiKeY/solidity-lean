@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/TotalSpecs/OpenArrayCopy.lean:Solidity.Examples.TotalSpecs.OpenArrayCopy.copy_elements": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenArrayCopy.lean:Solidity.Examples.TotalSpecs.OpenArrayCopy.push_loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenArrayCopy.lean:Solidity.Examples.TotalSpecs.OpenArrayCopy.write_after_copy": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
