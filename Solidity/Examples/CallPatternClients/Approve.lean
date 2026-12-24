@@ -2,16 +2,18 @@ import Solidity.Calculus.ReadRealization
 import Solidity.Examples.SumInvariants.Vault
 
 /-!
-# Approving a spender and recording the allowance
+# Approving a spender and recording the amount
 
 A client of the goal `Solidity.Goals.externalCallPatterns`: a contract that makes the SafeERC20
-`approve` pattern call (`SafeCall`) for a fixed token and spender and stores the amount in `granted`.
+`approve` pattern call (`SafeCall`) for a fixed token and spender and stores the amount in
+`granted`.
 
 **The model keeps no token allowance.** `granted` is this contract's own variable. No theorem
 here says what the token recorded, only what this contract does with the token's answer.
 
-`Prog.run` is the reading without callbacks, `ExecP J` the one with them: control leaves where
-`J` is owed and comes back in any storage for which `J` holds.
+`Prog.run` is the reading without callbacks: the token's answer is the outcome the transaction
+records. `ExecP J` is the one with them: control leaves where `J` is owed and comes back in any
+storage for which `J` holds, with any answer, whatever outcome is recorded.
 
 * `grant` calls, then stores: `grant_result`, under `standardERC20` alone. `grant_no_data` shows
   that it fails without that premise; `grant_or_revert` is the part that needs none.
@@ -20,7 +22,7 @@ here says what the token recorded, only what this contract does with the token's
   differs is the state control leaves in (`grant_exit`, `grantFirst_exit`) and whether the callee
   can change what is left in `granted` (`grant_callback`, `grantFirst_callback`, `grantFirst_any`).
 * `regrant` approves `0`, then `v`: `regrant_result`, `regrant_reverts`.
-* A transaction that does not commit stores nothing: `transaction`.
+* A transaction, without callbacks, commits with `granted == v` or stores nothing: `transaction`.
 * Denying a premise that a proof lists refuses it: `grant_denied`, `regrant_denied`.
 -/
 
@@ -77,6 +79,7 @@ def grantBy (accepted : Bool) (σ : Entry) : TRes (Out Granter σ.H [.val .uint]
 section Runs
 variable {σ : Entry} {b : Bool}
 
+/-- `f(v);` runs as `f`'s body, for a body that runs as `grantBy`. -/
 private theorem run_call {f x} {body : Prog Granter ([] ++ [.val .uint]) [.val .uint]}
     (h : body.runR σ = grantBy b σ) :
     Prog.run σ (.cons (.call f (.snoc .nil .uint x (.simple (.local .here))) (.rets .nil) body)
@@ -89,6 +92,7 @@ private theorem run_call {f x} {body : Prog Granter ([] ++ [.val .uint]) [.val .
   simp only [TRun.seq, e]
   cases b <;> rfl
 
+/-- `try token.approve(spender, a) … ; P` runs `P` if the answer is accepted, else reverts. -/
 private theorem run_try (a) (x : Var) (P : Prog Granter [.val .uint] [.val .uint]) :
     (Prog.cons (safeTry (approve a).ext x) P).runR σ =
       if strictAccepts ((approve a).outcome σ) then P.runR σ else .error .revert := by
@@ -103,25 +107,22 @@ private theorem run_try (a) (x : Var) (P : Prog Granter [.val .uint] [.val .uint
 private abbrev store : Stmt Granter [.val .uint] [.val .uint] :=
   .assign (.root "granted" rfl) (.val (.simple (.local .here)))
 
+/-- `granted = v;` ends in `booked σ`. -/
 private theorem run_assign : store.runR σ = .ok ⟨booked σ, List.prefix_refl _⟩ := by
   show (do
     let st ← TRes.ofOpt (σ.storage.save granted.ref (.prim (amount σ)))
     pure (⟨σ.withStorage st, List.prefix_refl _⟩ : Out Granter σ.H [.val .uint])) = _
   rw [granted.write_spec]; rfl
 
+/-- `granted = v; P` runs `P` from `booked σ`. -/
 private theorem run_store (P : Prog Granter [.val .uint] [.val .uint]) :
     (Prog.cons store P).runR σ = P.runR (booked σ) := by
-  show TRun.seq store.runR P.runR σ = _
-  simp only [TRun.seq, run_assign]
+  refine (Prog.run_cons_ok (P := P) run_assign).trans ?_
   show (P.runR (booked σ)).map _ = _
   cases P.runR (booked σ) <;> rfl
-
-/-- A refusal by SafeERC20 is one by the model. -/
-private theorem strict_of_safe {r : Option ExtResult} (h : safeAccepts r = false) :
-    strictAccepts r = false :=
-  (strictAccepts_eq_safeAccepts r fun e => by rw [e] at h; cases h).trans h
 end Runs
 
+/-- The body of `grant`: the call, then `granted = v;`. -/
 private theorem run_body (σ : Entry) (x : Var) :
     (Prog.cons (safeTry approveV.ext x) (.cons store .nil)).runR σ =
       grantBy (strictAccepts (approveV.outcome σ)) σ :=
@@ -206,7 +207,8 @@ theorem grantFirst_callback (exit : J.at (booked σ)) :
   have e : v.storage = st := congrArg (·.storage) hv
   rw [e]; exact back
 
-/-- Every storage for which `J` holds is one `grantFirst` can end in. -/
+/-- Every storage for which `J` holds, the ledger and the balance as they were, is one
+`grantFirst` can end in. -/
 theorem grantFirst_any (exit : J.at (booked σ)) (st : Storage Granter)
     (back : J.at (σ.havoc st σ.net)) : Reaches J σ grantFirstCall (·.storage = st) :=
   Reaches.inline rfl <| Reaches.det rfl run_assign <| Reaches.tokenCall st exit back <|
@@ -235,8 +237,10 @@ end Callbacks
 
 /-! ## Approving `0` first -/
 
+/-- The body of `regrant`: both calls, then `granted = v;`. -/
 private theorem run_twice (σ : Entry) (x y : Var) :
-    (Prog.cons (safeTry approve0.ext x) (.cons (safeTry approveV.ext y) (.cons store .nil))).runR σ =
+    (Prog.cons (safeTry approve0.ext x)
+        (.cons (safeTry approveV.ext y) (.cons store .nil))).runR σ =
       grantBy (strictAccepts (approve0.outcome σ) && strictAccepts (approveV.outcome σ)) σ := by
   rw [run_try, run_body]
   cases strictAccepts (approve0.outcome σ) <;> rfl
@@ -256,11 +260,12 @@ theorem regrant_result (σ : Entry) :
     rw [regrant_run, strictAccepts_eq_safeAccepts _ (premises _ (List.Mem.head _)),
       strictAccepts_eq_safeAccepts _ (premises _ (List.Mem.tail _ (List.Mem.head _)))]
 
-/-- `regrant(v)` reverts if SafeERC20 refuses either call: no code, a revert, or `false`. -/
-theorem regrant_reverts {σ : Entry} (h : safeAccepts (approve0.outcome σ) = false ∨
-    safeAccepts (approveV.outcome σ) = false) : Prog.run σ regrantCall = .error .revert := by
+/-- `regrant(v)` reverts if either call fails, that is, answers anything but data whose first word
+is `true`: address `0`, a failed call, `false`, or no data (which SafeERC20 would accept). -/
+theorem regrant_reverts {σ : Entry} (h : strictAccepts (approve0.outcome σ) = false ∨
+    strictAccepts (approveV.outcome σ) = false) : Prog.run σ regrantCall = .error .revert := by
   rw [regrant_run]
-  rcases h with h | h <;> rw [strict_of_safe h]
+  rcases h with h | h <;> rw [h]
   · rfl
   · rw [Bool.and_false]; rfl
 
@@ -274,6 +279,7 @@ def Fn.call : Fn → Prog Granter [.val .uint] [.val .uint]
   | .grantFirst => grantFirstCall
   | .regrant => regrantCall
 
+/-- Each of the three runs as `grantBy` for some answer. -/
 private theorem Fn.run_eq (f : Fn) (σ : Entry) : ∃ b, Prog.run σ f.call = grantBy b σ := by
   cases f
   · exact ⟨_, grant_run σ⟩
@@ -286,14 +292,16 @@ def interface : Lifetime.System Granter Unit (Fn × PrimTy.uint.Denote) where
   call := fun (f, v) => .cons (.block
     (.cons (.declLocal .uint (.user "v") (some (.simple (.lit v.1 v.2)))) f.call)) .nil
 
-/-- **A transaction** calling one of the three with `v`, without callbacks, leaves `granted == v`
-in the world, or the storage as it was. -/
+/-- **A transaction** calling one of the three with `v`, without callbacks: its run returns and the
+world has `granted == v`, or its run halts and the world has the storage it had. -/
 theorem transaction {s t : Lifetime.World Granter} {f : Fn} {v : PrimTy.uint.Denote} {tx : TTx}
     (h : Lifetime.Step interface s (.call (f, v) tx) t) :
-    granted.read t.storage = v ∨ t.storage = s.storage := by
+    (interface.run s (f, v) tx = .ok t ∧ granted.read t.storage = v) ∨
+      ∃ e, interface.run s (f, v) tx = .error e ∧ t.storage = s.storage := by
   cases h with
-  | rollback => exact .inr rfl
+  | rollback _ _ run => exact .inr ⟨_, run, rfl⟩
   | commit _ _ run =>
+    refine .inl ⟨run, ?_⟩
     obtain ⟨σ, o, _, hr, rfl⟩ := Lifetime.System.run_ok run
     obtain ⟨b, hb⟩ := f.run_eq (σ.push (t := .val .uint) v)
     change TRun.seq (TRun.block _ (TRun.seq (TRun.declLocal .uint _) f.call.runR)) TRun.nil σ = _
@@ -304,8 +312,8 @@ theorem transaction {s t : Lifetime.World Granter} {f : Fn} {v : PrimTy.uint.Den
     dsimp only at hr
     rw [show f.call.runR _ = _ from hb] at hr
     cases b <;> cases hr
-    exact .inl ((congrArg granted.read (Storage.resetTransient_none _ rfl)).trans
-      (granted.read_write _ _))
+    exact (congrArg granted.read (Storage.resetTransient_none _ rfl)).trans
+      (granted.read_write _ _)
 
 /-! ## Policy -/
 
@@ -344,7 +352,8 @@ private def answers (r₀ r : ExtResult) : Entry :=
 private abbrev yes : ExtResult := .ok [⟨1, rfl⟩]
 private abbrev no : ExtResult := .ok [⟨0, rfl⟩]
 
-example : Prog.run (answers yes yes) grantCall = .ok ⟨booked (answers yes yes), List.prefix_refl _⟩ :=
+example : Prog.run (answers yes yes) grantCall =
+    .ok ⟨booked (answers yes yes), List.prefix_refl _⟩ :=
   grant_result _ (by intro p hp; cases hp with | head => exact nofun | tail _ h => cases h)
 example : Prog.run (answers yes no) grantCall = .error .revert := grant_false (ws := []) rfl
 example : Prog.run (answers yes (.ok [])) grantCall = .error .revert := (grant_no_data rfl).1
@@ -352,6 +361,15 @@ example : Prog.run (answers yes yes) regrantCall =
     .ok ⟨booked (answers yes yes), List.prefix_refl _⟩ := regrant_run _
 example : Prog.run (answers no yes) regrantCall = .error .revert := regrant_reverts (.inl rfl)
 example : Prog.run (answers yes no) regrantCall = .error .revert := regrant_reverts (.inr rfl)
+
+/-- Each premise of `regrant_result` is needed: without either one its conclusion fails. -/
+example : ∀ σ ∈ [answers (.ok []) yes, answers yes (.ok [])], Prog.run σ regrantCall ≠
+    grantBy (safeAccepts (approve0.outcome σ) && safeAccepts (approveV.outcome σ)) σ := by
+  intro σ h
+  rcases h with _ | ⟨_, _ | ⟨_, h⟩⟩
+  · rw [regrant_reverts (.inl rfl)]; exact nofun
+  · rw [regrant_reverts (.inr rfl)]; exact nofun
+  · cases h
 
 /-- info: 'Solidity.Examples.CallPatternClients.Approve.grant_result' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms grant_result
