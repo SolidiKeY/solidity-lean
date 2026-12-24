@@ -2,11 +2,10 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 
 /-! `StmtBounds` is satisfiable: a statement weight that counts source loops
-twice, with every request at zero, meets every inequality together. Blocks,
-source loops and declarations without an initializer then decrease with no other
-premise, and the other families where their prepared expressions are `quiet`. A
-constant potential fails. A zero request
-makes `own` trivial, so this shows consistency, not a rank that also serves the
+twice, with every request at zero, meets every inequality together. Blocks and
+source loops then decrease with no other premise, and the other families under
+the premises their theorems state. A constant potential fails. A zero request
+makes `own` and `clause` trivial, so this shows consistency, not a rank that also serves the
 hoist arm; it is not `rankV3`. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.StmtDecreases

@@ -14,8 +14,10 @@ This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 `StmtSelectedDecreases` itself is not concluded: only the entries named by the
 theorems are. An own expression must be `quiet` after the passes: otherwise the
 hoister elaborates generated statements, and some of their bounds need the size
-of an earlier hoist's output. Every other form is left open, among them
-initialized declarations, `=`, push arithmetic inside `unchecked`, calls and `try`. -/
+of an earlier hoist's output. Every other form is left open: initialized
+declarations and `T memory x;`, `=` and tuples, the operators outside
+`hasCompoundAssign`, push arithmetic inside `unchecked`, reasons and custom
+errors, `return e`, discarded expressions, calls, sends and `try`. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
@@ -197,7 +199,7 @@ theorem declStoragePush (b : StmtBounds C p) (T : RawTy) (x : String) (e : RawEx
     (own_single b (.declStoragePush T x) rfl (by simp [RawStmt.exprs]) calm)
 
 /-- `l op= r;` for `+= -= *= /= %=`, whose prepared operands are `quiet`. The
-wrapping forms elaborate a generated assignment and are not covered. -/
+other operators elaborate a generated assignment and are not covered. -/
 theorem opAssign (b : StmtBounds C p) (op : BinOp) (l r : RawExpr) (sc st memo)
     (compound : op.hasCompoundAssign = true)
     (calm : ∀ l' r', Prepared C sc st.1 (.opAssign op l r) (.opAssign op l' r') →
