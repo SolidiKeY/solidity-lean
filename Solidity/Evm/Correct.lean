@@ -8,7 +8,8 @@ The compiler's headline over the scoped syntax and the typed run
 each statement dispatched to its lemma in `Evm/Stmt.lean` or, for the
 statements with a sub-program, to a lemma here that takes the sub-program's
 outcome as a hypothesis (`ite_sim`, `block_sim`, `call_family`), so that every
-family elaborates on its own.
+family elaborates on its own.  Then `compile_correct`, `compile_exact`,
+`compile_box`, `compile_net` and `compile_storage`.
 
 A scope's end pops its locals in the state (`State.drop`) and nothing on
 the machine: the cells stay, above the enclosing scope's level, and
@@ -53,11 +54,13 @@ theorem divOut_append {pays : Bool} {c₁ c₂ : List Instr} {m : Machine}
     run (c₁ ++ c₂) m = .fault ∨ (pays = true ∧ run (c₁ ++ c₂) m = .revert) :=
   h.imp run_append_fault fun ⟨hp, hr⟩ => ⟨hp, run_append_revert hr⟩
 
+/-- A scope's end in the state: its locals popped. -/
 theorem Sim.dropState {Γ Δ : Ctx} {G : Frag Δ} {τ : State C Δ} (h : Ext Γ Δ)
     (hm : Sim C L b G τ m) :
     Sim C L b (G.restrict Γ) (τ.drop h) m :=
   (hm.drop h).congrLook fun i => Look.ofTEnv_drop h τ.env i
 
+/-- The outcome of a scope, its locals popped. -/
 theorem StmtOut.drop {Γ Δ : Ctx} {G : Frag Δ} (h : Ext Γ Δ) {H : HTy}
     {res : TRes (Solidity.Out C H Δ)} (hs : StmtOut C L b G sh pays asserts res out m) :
     StmtOut C L b (G.restrict Γ) sh pays asserts
@@ -199,6 +202,7 @@ inductive TurnRel (C : Contract) (L b : Nat) {Γ : Ctx} (F : Frag Γ) (asserts :
   | panic (ha : asserts = true) : TurnRel C L b F asserts m₀ (.inr (.error .panic)) (.inr .revert)
   | diverge : TurnRel C L b F asserts m₀ (.inr (.error .diverge)) (.inr .fault)
 
+/-- A machine with a word pushed, then its stack put back, is the machine. -/
 theorem Machine.push_stack (m : Machine) (w : Word) : { m.push w with stack := m.stack } = m := rfl
 
 /-- **One turn** of a loop of the fragment: the condition, then, where it
@@ -431,6 +435,7 @@ theorem TEnv.get_drop {H : HTy} {Γ₀ Δ : Ctx} (h : Ext Γ₀ Δ) (e : TEnv C 
   | refl => rfl
   | push h ih => exact ih e.2
 
+/-- A call with no return value, run. -/
 theorem callNone_run_eq {ps Γf : Ctx} (f : Name) (args : Solidity.Args C Γ ps)
     (body : Solidity.Prog C ([] ++ ps) Γf) {a : TEnv C σ.H ps}
     (ha : Solidity.Args.evalT σ args = .ok a) :
@@ -439,6 +444,8 @@ theorem callNone_run_eq {ps Γf : Ctx} (f : Name) (args : Solidity.Args C Γ ps)
         ⟨o.st.withEnv (TEnv.wk o.ext Γ σ.env), o.ext⟩ :=
   call_run_eq f args .none body ha
 
+/-- A call with one return value, run: the body from the frame with the
+return variable at its default. -/
 theorem callVal_run_eq {ps Γf : Ctx} (f : Name) (args : Solidity.Args C Γ ps) (p : PrimTy)
     (r : Var) (res : Option (Idx Γ (.val p))) (body : Solidity.Prog C ([.val p] ++ ps) Γf)
     {a : TEnv C σ.H ps} (ha : Solidity.Args.evalT σ args = .ok a) :
@@ -460,7 +467,8 @@ theorem callVal_run_eq {ps Γf : Ctx} (f : Name) (args : Solidity.Args C Γ ps) 
     rw [show (TEnv.drop body.ext o.st.env).1 = TEnv.get Idx.here (TEnv.drop body.ext o.st.env)
       from rfl, TEnv.get_drop]
 
-/-- **`f(e);`**, no return value: arguments in the frame, body, back. -/
+/-- **A call with no return value**, `f(e);`: the arguments in the frame,
+the body, back. -/
 theorem callNone_sim {ps Γf : Ctx} (f : Name) (args : Solidity.Args C Γ ps)
     (body : Solidity.Prog C ([] ++ ps) Γf) {L' : Nat} {sh pays asserts : Bool}
     (hL : L ≤ L') (hm : Sim C L b F σ m) (hwa : argsIn F args = true)
@@ -576,8 +584,8 @@ end Calls
 
 /-! ## One lemma per family
 
-What `inFrag` admits of each statement (`…_frag` where it has a sub-program)
-and that statement's lemma, of `Evm/Stmt.lean` or above. -/
+What `inFrag` admits of each statement with no sub-program, and that
+statement's lemma of `Evm/Stmt.lean`. -/
 
 section Families
 
@@ -749,6 +757,7 @@ theorem assert_family (c : Solidity.Val C Γ .bool) {F' : Frag Γ}
   obtain ⟨hok, rfl⟩ := Frag.guard_some hw
   exact assert_sim c hm hok
 
+/-- What `inFrag` admits of a branch. -/
 theorem ite_frag {Γ₁ Γ₂ : Ctx} {c : Solidity.Val C Γ .bool} {t : Solidity.Prog C Γ Γ₁}
     {e : Solidity.Prog C Γ Γ₂} {F' : Frag Γ} (hw : inFrag F (.ite c t e) = some F') :
     valIn F c = true ∧ ∃ F₁ F₂, inFragP F t = some F₁ ∧ inFragP F e = some F₂ ∧
@@ -763,6 +772,7 @@ theorem ite_frag {Γ₁ Γ₂ : Ctx} {c : Solidity.Val C Γ .bool} {t : Solidity
     · cases hw
   · cases hw
 
+/-- What `inFrag` admits of a block. -/
 theorem block_frag {Γ₁ : Ctx} {body : Solidity.Prog C Γ Γ₁} {F' : Frag Γ}
     (hw : inFrag F (.block body) = some F') :
     ∃ G, inFragP F body = some G ∧ F' = G.restrict Γ := by
@@ -770,6 +780,8 @@ theorem block_frag {Γ₁ : Ctx} {body : Solidity.Prog C Γ Γ₁} {F' : Frag Γ
   obtain ⟨G, hG, rfl⟩ := hw
   exact ⟨G, hG, rfl⟩
 
+/-- What `inFrag` admits of a loop: its condition, and a body that pushes,
+pays and shrinks nothing and leaves the fragment as it found it. -/
 theorem loop_frag {Γ₁ : Ctx} {a : Solidity.LoopAnn C Γ} {c : Solidity.Val C Γ .bool}
     {body : Solidity.Prog C Γ Γ₁} {F' : Frag Γ} (hw : inFrag F (.loop a c body) = some F') :
     valIn F c = true ∧ Prog.pushes body = 0 ∧ Prog.pays body = false ∧
@@ -819,6 +831,7 @@ theorem loop_family {Γ₁ : Ctx} (a : Solidity.LoopAnn C Γ) (c : Solidity.Val 
   rw [e₁, e₂, e₃, Nat.add_zero]
   exact h
 
+/-- What `inFrag` admits of a call. -/
 theorem call_frag {Γ' ps rs Γf : Ctx} {f : Name} {args : Solidity.Args C Γ ps}
     {ret : Solidity.CallRet Γ rs Γ'} {body : Solidity.Prog C (rs ++ ps) Γf}
     {F' : Frag Γ'} (hw : inFrag F (.call f args ret body) = some F') :
@@ -871,6 +884,7 @@ section Sim
 
 variable {L b : Nat} {Γ : Ctx} {F : Frag Γ} {σ : State C Γ} {m : Machine}
 
+/-- A sequence whose first statement halts halts the same way. -/
 theorem Prog.run_cons_error {Γ₁ Γ₂ : Ctx} {s : Solidity.Stmt C Γ Γ₁}
     {P : Solidity.Prog C Γ₁ Γ₂} {e : Solidity.THalt}
     (h : Solidity.Stmt.run σ s = .error e) :
@@ -936,11 +950,13 @@ def Stmt.evmOutside {Γ Γ' : Ctx} : Solidity.Stmt C Γ Γ' → Bool
   | .callReceiver .. | .callReceiverPush .. | .callRec .. | .revertData .. | .catchData .. => true
   | _ => false
 
-/-- Stated apart, as `inFrag_tryCall`, for `stmt_sim` not to unfold `inFrag`. -/
+/-- Those statements are outside the fragment (stated apart, as
+`inFrag_tryCall`, so that `stmt_sim` does not unfold `inFrag` on each). -/
 theorem inFrag_outside {Γ Γ' : Ctx} (F : Frag Γ) (s : Solidity.Stmt C Γ Γ')
     (h : Stmt.evmOutside s = true) : inFrag F s = none := by
   cases s <;> first | (cases h; done) | rfl | (unfold inFrag; rfl)
 
+/-- `stmt_sim` of a statement outside the fragment: vacuous. -/
 theorem stmt_sim_outside {Γ Γ' : Ctx} (s : Solidity.Stmt C Γ Γ') (h : Stmt.evmOutside s = true)
     {L b : Nat} {F : Frag Γ} {F' : Frag Γ'} {σ : State C Γ} {m : Machine} :
     Sim C L b F σ m → inFrag F s = some F' → L + Stmt.pushes s ≤ Lmax →
@@ -1015,6 +1031,7 @@ theorem stmt_sim : ∀ {Γ Γ' : Ctx} (s : Solidity.Stmt C Γ Γ') {L b : Nat} {
   | _, _, .catchData c rets sargs sbody self kind x body =>
     stmt_sim_outside (.catchData c rets sargs sbody self kind x body) rfl
 
+/-- A block's code does what the block does. -/
 theorem prog_sim : ∀ {Γ Γ' : Ctx} (P : Solidity.Prog C Γ Γ') {L b : Nat} {F : Frag Γ}
     {F' : Frag Γ'} {σ : State C Γ} {m : Machine},
     Sim C L b F σ m → inFragP F P = some F' → L + Prog.pushes P ≤ Lmax →
@@ -1107,7 +1124,10 @@ theorem compile_exact {P : Solidity.Prog C Γ Γ'} (hP : inFragP F P = some F')
 
 /-- **What the machine does, the typed run did**: the box reading of
 `compile_correct`.  Where the compiled code succeeds, so does the typed run,
-in a state the final machine represents (`compile_net` has an example). -/
+in a state the final machine represents.
+
+Example: `to.transfer(5);` that the machine completes is one the typed run
+completes, its ledger `5` less at `to` (`compile_net`). -/
 theorem compile_box {P : Solidity.Prog C Γ Γ'} {m' : Machine} (hP : inFragP F P = some F')
     (hm : Sim C L b F σ m) (hL : L + Prog.pushes P ≤ Lmax)
     (hrun : run (compileProg b P) m = .ok m' 0) :
@@ -1142,14 +1162,16 @@ def uintT (n : Nat) (h : n < W) : PrimTy.uint.Denote :=
   (⟨n, by simp only [PrimTy.inRange, decide_eq_true_eq]; unfold W at h; omega⟩ :
     {n : Int // PrimTy.uint.inRange n = true})
 
-/-- A fresh contract, typed: its storage at deployment, its funds `balance`. -/
+/-- A fresh contract, typed: its storage at deployment, no memory, no
+locals, its funds `balance` and its address `self`. -/
 def freshT (C : Contract) (balance : Nat) (hb : balance < W) (self : Fin W) :
     State C [] :=
   { storage := Solidity.Storage.init C, H := [], heap := Solidity.Heap.empty, env := (),
     selfBalance := uintT balance hb, tx := { selfAddress := uintT self.1 self.2 } }
 
-/-- A fresh machine (every slot `0`, nothing moved) represents a fresh
-contract, whatever the world's balances and the contract's address. -/
+/-- A fresh machine represents a fresh contract with no locals: every slot
+`0`, nothing moved, whatever the world's balances and the contract's
+address. -/
 theorem Sim.init (C : Contract) (balance : Nat) (hb : balance < W) (bal : Fin W → Nat)
     (self : Fin W) (hbalance : balance = bal self) :
     Sim C 1 0 (Frag.init []) (freshT C balance hb self) (Machine.init bal self) :=
