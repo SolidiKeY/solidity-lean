@@ -1,11 +1,13 @@
 import Solidity.Calculus.ExactRun
 import Solidity.Examples.Benchmark.Patterns.CommitReveal
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Taclets.Loops.LoopRun
 
 /-! Total specifications of the commit phase of commit-reveal: a struct in a mapping,
 `commits[msg.sender]`, behind the modifier `gameActive`. `commit_total` and
 `getMySolution_total` specify the two functions; `commitThenGet` uses both at the diamond;
-`secondCommit` and `secondCommit_no_run` rule out a second commit at a nonzero block time;
+`secondCommit` and `secondCommit_no_run` rule out two commits in a row, by one caller at one
+nonzero block time;
 `zeroTime_secondCommit` is the control at block time `0`. `revealSolution` is not specified here. -/
 
 namespace Solidity.Examples.TotalSpecs.CommitReveal
@@ -44,9 +46,7 @@ theorem cons_revertOnly {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ'} (hs : ∀ �
   cases h : s.run σ with
   | ok o => rw [Prog.run_cons_ok h]; exact (hP o.st).map' _
   | error e =>
-    show (TRun.seq s.runR P.runR σ).RevertOnly
-    unfold TRun.seq
-    rw [show s.runR σ = .error e from h]
+    rw [Taclets.LoopRun.run_cons_error h]
     exact fun _ he => by cases he; exact hs σ e h
 
 /-- `TotalSpec.ofValid'` for a body shown to halt only by a revert. -/
@@ -106,7 +106,7 @@ theorem commit_total {Γ : Ctx} :
 /-- `requires !ended && commits[msg.sender].commitTime != 0;` the three unnamed returns, the
 slots `h`, `t` and `r`, are the caller's `solutionHash`, `commitTime` and `revealed`; every
 state variable and every commit is kept (`getMySolution_storage`: the storage itself).
-A revert otherwise. -/
+A revert otherwise. The call is `getCall`'s, to the caller's locals `a`, `t` and `r`. -/
 theorem getMySolution_total :
     TotalSpec (call_part% 1 getCall) (call_part% 2 getCall)
       cdlIn![]{ ended == false ∧ commits[msg.sender].commitTime != 0 }
