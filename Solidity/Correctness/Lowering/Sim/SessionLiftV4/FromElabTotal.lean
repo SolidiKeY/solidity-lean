@@ -2,12 +2,7 @@ import Solidity.Goals.LoweringSessionV2
 import Solidity.Lowering.P9.InferenceCuts
 
 /-!
-# The v3 and v4 session lifts hold vacuously
-
-`SessionLiftV3 D` and `SessionLiftV4 D` hold for every diagram `D`, because no
-program that `Source.elaborate` accepts meets their premise `Compilation.Names`.
-The proof says nothing about lowering, and it uses neither `elabKernelTotalV2`
-nor `Origin.deploys` or `Origin.enters`.
+# `Compilation.Names` and elaborated programs
 
 * `Names` (`Goals/LoweringSession.lean`) asks a raw function for every `SrcFun`:
   every `Source.Decl` value of kind `function` and scope the main contract to
@@ -15,17 +10,9 @@ nor `Origin.deploys` or `Origin.enters`.
 * `Source.progOf` gives a body to every `Decl` value that elaborates, whether or
   not the environment declares it (`Source/Elaborate.lean`). So an empty function
   of any name is a `SrcFun` (`empty_srcFun`).
-* A compilation has finitely many functions, so `Names` fails (`not_names`).
-
-`sessionLiftV4DiagramV4_vacuous` therefore is **no evidence that lowering refines
-the Source session**, and must not be registered as the goal's proof. The goal
-`sessionLiftV3DiagramV4` and the lift conjunct of `loweringBySimulationV5` and
-`loweringBySimulationV6` are vacuous for the same reason. The v1 and v2 lifts
-range over every `SrcProg`; here only their elaborated programs are excluded
-(`not_inFragment`). One repair is a successor of `SrcFun` limited to declared
-functions (`d ∈ E.decls`); whether the lift then holds is not examined here.
-`Tools/RefuteFirst/Session.lean` argues that `Names` holds and that a mismatch
-of events refutes these goals; `not_names` contradicts that step.
+* A compilation has finitely many functions, so `Names` fails for every program
+  that `Source.elaborate` returns (`not_names`), and no such program is
+  `InFragment` (`not_inFragment`).
 -/
 
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4
@@ -83,33 +70,16 @@ theorem not_names {r : Source.Resolution} {el : Source.Elaborated}
   obtain ⟨fd, mem⟩ := names.1 _ rb src
   exact unused (List.mem_map_of_mem (f := Prod.fst) mem)
 
-/-- No elaborated program is in the fragment of the v1 and v2 lifts. -/
+/-- No elaborated program is `InFragment`. -/
 theorem not_inFragment [FreshNames] {r : Source.Resolution} {el : Source.Elaborated}
     (h : Source.elaborate r = some el) (fixed : Roadmap.Fixed) (main : String) :
     ¬ InFragment (srcProgOf el fixed main) :=
   fun ⟨c, names, _⟩ => not_names h fixed main c names
-
-/-- The v3 lift holds for every diagram, by its false premise. -/
-theorem sessionLiftV3_vacuous [FreshNames] (D : Diagram) : SessionLiftV3 D :=
-  fun _ _ _ fixed main c elaborated _ names _ =>
-    (not_names elaborated fixed main c names).elim
-
-/-- The statement of the open goal `sessionLiftV4DiagramV4`, by its false premise.
-No hypothesis about the elaborator is needed; see the module header before using it. -/
-theorem sessionLiftV4DiagramV4_vacuous : Solidity.Goals.sessionLiftV4DiagramV4 :=
-  letI : FreshNames := productionNames
-  sessionLiftV4_of diagramV4 (sessionLiftV3_vacuous diagramV4)
 
 /-- info: 'Solidity.Correctness.Lowering.Sim.SessionLiftV4.not_inFragment' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
 #print axioms not_inFragment
-
-/-- info: 'Solidity.Correctness.Lowering.Sim.SessionLiftV4.sessionLiftV4DiagramV4_vacuous' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms sessionLiftV4DiagramV4_vacuous
 
 end Solidity.Correctness.Lowering.Sim.SessionLiftV4

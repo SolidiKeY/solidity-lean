@@ -3,10 +3,5 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
- ],
- "Solidity/Correctness/Lowering/Sim/SessionLiftV4/FromElabTotal.lean:Solidity.Correctness.Lowering.Sim.SessionLiftV4.sessionLiftV4DiagramV4_vacuous": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
  ]
 }
