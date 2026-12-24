@@ -10,8 +10,8 @@ import Solidity.Examples.TotalSpecs.Support
   already says that both products fit (`swap_total_checked` has no separate bounds).
   `swapRequires` states the products over the unbounded `int`, where each bound is a clause.
 - `arithmetic_returns`: with both old reserves and the new `reserve0` within `uint112`, no
-  arithmetic operation of `swap` fails; `fits_reverts_iff`: the call then reverts exactly where one
-  of its three `require`s is false.
+  arithmetic operation of `swap` fails after its check `amountOut < reserve1`;
+  `fits_reverts_iff`: the call then reverts exactly where one of its three `require`s is false.
 - `swap_returns`, `swaps_keep`: at the diamond, one swap and two swaps in sequence return and do
   not lower the product; both calls go by `swap_total`.
 - `no_zero_swap`, `no_lowering_swap`: no successful run with `amountIn` 0, or with a new product
@@ -51,7 +51,8 @@ abbrev le (a b : IntTm) : Fml CP Params := .eq (.app2 (.zcmp .le rfl) a b) (.app
 abbrev oldProduct : IntTm := mul (reserve "reserve0") (reserve "reserve1")
 abbrev newProduct : IntTm := mul (add (reserve "reserve0") amountIn) (sub (reserve "reserve1") amountOut)
 /-- The success condition: the argument checks, the new `reserve0` within `uint`, both products
-within `uint`, and the new product at least the old one. `se1` is `amountIn`, `se2` `amountOut`. -/
+within `uint`, and the new product at least the old one. `se1` is `amountIn`, `se2` `amountOut`.
+The bound on the old product is kept, though the last clause and the bound on the new one imply it. -/
 abbrev swapRequires : Fml CP Params := cdlIn![uint se1, uint se2]{
   se1 > 0 ∧ se2 < reserve1 ∧
   se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - reserve0 ∧
@@ -272,11 +273,8 @@ theorem arithmetic_returns : ⊨ᶠ dl!{
 
 theorem lands_upd {Γ Δ : Ctx} {m : Modality} {σ : State CP Γ} {U : Upd CP Γ Δ}
     {g : GlobT CP σ.H} {τ : State CP Δ} {φ : Fml CP Δ}
-    (hl : U.Lands σ g τ) (h : holds τ φ) : holds σ (.upd m U φ) := by
-  refine Upd.afterT_introX (fun hn => ?_) fun g' τ' hl' => ?_
-  · rw [hl.1] at hn; cases hn
-  · obtain rfl : g = g' := Option.some.inj (hl.1.symm.trans hl'.1)
-    exact Upd.Lands.eq hl hl' ▸ h
+    (hl : U.Lands σ g τ) (h : holds τ φ) : holds σ (.upd m U φ) :=
+  (Upd.afterT_lands_iff hl m _).2 h
 
 theorem snap_lands (σ : State CP Γ) : (snapOld (C := CP)).Lands σ σ.globG σ.snap := by
   refine ⟨rfl, rfl, fun i => ?_⟩
@@ -368,9 +366,9 @@ theorem swap_returns : ⊨ᶠ dl!{
     rw [← hu, ← hv] at h5
     exact product_kept (u := u) (v := v) (k := k) (by omega) (by have := word_range b; omega) (by omega)
 
-/-- **Two swaps in sequence return and never lower the product**: the reserves and both amounts fit
-`uint112`, and each swap meets the argument checks and the product condition on the reserves it
-starts from. Both calls go by `swap_total`. -/
+/-- **Two swaps in sequence return and never lower the product**: the old reserves and `reserve0`
+after both swaps are within `uint112`, and each swap meets the argument checks and the product
+condition on the reserves it starts from. Both calls go by `swap_total`. -/
 theorem swaps_keep : ⊨ᶠ dl!{
     reserve0 <= 5192296858534827628530496329220095 → reserve1 <= 5192296858534827628530496329220095 →
     a <= 5192296858534827628530496329220095 - reserve0 →
