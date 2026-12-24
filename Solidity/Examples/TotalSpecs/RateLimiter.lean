@@ -13,7 +13,8 @@ needs the funds. The oracle is not a term of the logic, so `requires` states acc
 exactly when the later `transfer` does (`pays_iff`), since nothing before it changes the balance or
 the transaction.
 **No premise on callbacks.** `TotalSpec` is about `Prog.run`, in which the recipient of a transfer
-changes no state. Runs in which it may (`ExecP`) are not treated here.
+changes no state. Runs in which it may (`ExecP`) are not treated here. It is also about the body
+alone: the entry check that `msg.value` is 0 and gas are outside.
 **Why the proof is about runs.** The calculus closes a diamond over a `transfer` to `false`
 (`LeanTaclet.transferDiamond`), so `sol_symex` cannot prove that the call returns. `withdraw_ends`
 describes every run of the body instead; the port's box obligation then follows by `sol_close`.
@@ -208,7 +209,6 @@ theorem withdraw_ends (σ : State RateLimiter [.val .uint]) :
   · refine Ends.callNone rfl (Ends.ite (eval_bin (eval_read (p := periodEndAt) rfl rfl) rfl)
       (fun roll => ?_) fun roll => ?_)
     · have roll : readWord σ.storage periodEndAt < σ.tx.timestamp.val := of_decide_eq_true roll
-      have := word_bounds σ.tx.timestamp; have := bounds σ.storage periodAt
       refine Ends.assignChecked periodEndAt (eval_bin rfl (eval_read (p := periodAt) rfl rfl))
         (Int.add_nonneg (word_bounds _).1 (word_bounds _).1) (fun h => h roll) fun v t ev ht => ?_
       refine .assign periodAmountAt fun u hu => .nil (fun _ => ev ▸ (word_bounds v).2)
@@ -282,16 +282,19 @@ theorem evalAdd (ha : a.eval σ = some x) (hb : b.eval σ = some y) :
     (Tm.app2 (.binop .add rfl) a b).eval σ = PrimTy.uint.ofInt? (x.val + y.val) := evalBin ha hb
 /-- A condition as a formula. -/
 abbrev isTrue (c : Tm C Γ (.val .bool)) : Fml C Γ := .eq c (.app0 (.lit true))
+/-- A condition holds as a formula if it holds. -/
 theorem holdsTrue {c : Tm C Γ (.val .bool)} {p : Prop} [Decidable p]
     (h : c.eval σ = some (decide p : Bool)) : holds σ (isTrue c) ↔ p :=
   (holds_eq_of_eval (p := .bool) (y := true) h rfl).trans decide_eq_true_iff
+/-- `<`, `<=`, `>=` and `=` on two operands that evaluate. -/
 theorem holdsLt (ha : a.eval σ = some x) (hb : b.eval σ = some y) :
     holds σ (isTrue (.app2 (.binop .lt rfl) a b)) ↔ x.val < y.val := holdsTrue (evalBin ha hb)
-theorem holdsLe (ha : a.eval σ = some x) (hb : b.eval σ = some y) :
+@[inherit_doc holdsLt] theorem holdsLe (ha : a.eval σ = some x) (hb : b.eval σ = some y) :
     holds σ (isTrue (.app2 (.binop .le rfl) a b)) ↔ x.val ≤ y.val := holdsTrue (evalBin ha hb)
-theorem holdsGe (ha : a.eval σ = some x) (hb : b.eval σ = some y) :
+@[inherit_doc holdsLt] theorem holdsGe (ha : a.eval σ = some x) (hb : b.eval σ = some y) :
     holds σ (isTrue (.app2 (.binop .ge rfl) a b)) ↔ y.val ≤ x.val := holdsTrue (evalBin ha hb)
-theorem holdsEq (ha : a.eval σ = some x) (hb : b.eval σ = some y) (h : x.val = y.val) :
+@[inherit_doc holdsLt] theorem holdsEq (ha : a.eval σ = some x) (hb : b.eval σ = some y)
+    (h : x.val = y.val) :
     holds σ (.eq a b) := (holds_eq_of_eval ha hb).2 (Subtype.ext h)
 end Clauses
 /-- `paysReq` says that the payment succeeds: `send` accepts exactly what `transfer` does. -/
@@ -354,7 +357,9 @@ theorem netAt_pay {Γ : Ctx} (σ : State RateLimiter Γ) (w k : Word) (n : Int) 
     netAt (σ.pay w n) k =
       if k = w ∧ w ≠ σ.tx.selfAddress then netAt σ k - n else netAt σ k := by
   by_cases h : k = w
-  · subst h; rw [net_pay]; split <;> simp_all
+  · subst h; rw [net_pay]; by_cases hs : k = σ.tx.selfAddress
+    · rw [if_pos hs, if_neg fun h => h.2 hs]
+    · rw [if_neg hs, if_pos ⟨rfl, hs⟩]
   · rw [if_neg fun h' => h h'.1]; unfold netAt State.pay; dsimp only; split
     · rfl
     · rw [Semantics.lookupBy_setBy_ne h]
@@ -418,7 +423,8 @@ theorem withdraw_total {Γ : Ctx} :
   show Modality.diamond.afterRunTR _ ((Prog.run σ withdrawBody).map _)
   rw [hr]
   exact ⟨ens_holds ok ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩ rfl rfl ha, nofun⟩
-/-- **The port's obligation**, recorded there as unknown, by the total specification at the box. -/
+/-- **The port's obligation is valid** (`⊨ᶠ`), by the total specification at the box. The verdict
+recorded in the port is about the calculus and is not changed by this. -/
 theorem obligation_proved : ⊨ᶠ withdraw_obligation := by
   unfold withdraw_obligation
   -- `spec!{ … }` writes a call without results as `.rets .nil`, which enters the same frame
@@ -440,8 +446,8 @@ theorem withdraw_balance {σ : State RateLimiter [.val .uint]} {o}
   rw [h.balance]; exact SumInvariants.Withdrawal.pay_balance ((canPay_iff ..).1 ok.2.2).1
 /-! ## The limit -/
 /-- **Two withdrawals in one period stay below the limit.** The second call starts from the storage
-the first left, before that period ends; the caller and the ledger may differ, and the first call
-may have started the period. -/
+the first left, no later than that period's end; the caller and the ledger may differ, and the
+first call may have started the period. -/
 theorem two_withdrawals {σ τ : State RateLimiter [.val .uint]} {o₁ o₂}
     (run₁ : Prog.run σ withdrawBody = .ok o₁) (run₂ : Prog.run τ withdrawBody = .ok o₂)
     (next : τ.storage = o₁.st.storage)
