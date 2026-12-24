@@ -1,3 +1,4 @@
+import Solidity.Calculus.Lifetime
 import Solidity.Calculus.Recursion
 import Solidity.Calculus.TotalRecursion.Transfer
 import Solidity.Examples.Benchmark.Inheritance.AbstractHook
@@ -73,15 +74,6 @@ theorem returns_of_diamond {C : Contract} {Γ : Ctx} {P : Prog C [] Γ} {φ : Fm
   unfold Prog.runSt at h
   revert h
   cases Prog.run σ P <;> exact id
-
-/-- A valid diamond holds of a run that returned. -/
-theorem holds_of_diamond {C : Contract} {Γ : Ctx} {P : Prog C [] Γ} {φ : Fml C Γ}
-    (h : Fml.Valid (.modal .diamond P .nil φ)) (σ : State C []) (o : Out C σ.H Γ)
-    (run : Prog.run σ P = .ok o) : holds o.st φ := by
-  have h := (holds_modal_iff σ _ _ _).1 (h σ)
-  unfold Prog.runSt at h
-  rw [run] at h
-  exact h.1
 
 /-- `Unbounded P P` of internal calls and straight-line statements. -/
 local macro "unbounded" : tactic => `(tactic|
@@ -260,13 +252,13 @@ theorem constructor_returns (σ : State D []) :
   refine returns_of_diamond ?_ constructor_diamond σ
   unbounded
 
-theorem constructor_not_15_diamond : ⊨ᶠ dl!{ ⟨ constructor(); ⟩ data != 15 } := by
+theorem constructor_not_15_box : ⊨ᶠ dl!{ [ constructor(); ] data != 15 } := by
   sol_symex; sol_close
 
 /-- …so from no typed state does it leave the linearized order's `15`. -/
 theorem constructor_not_15 (σ : State D []) (o : Out D σ.H [])
     (run : Prog.run σ sol{ constructor(); } = .ok o) : ¬ holds o.st dl!{ data == 15 } := by
-  exact holds_of_diamond constructor_not_15_diamond σ o run
+  exact Lifetime.post_of_fml_box (constructor_not_15_box σ) run
 
 end OwnParent
 
