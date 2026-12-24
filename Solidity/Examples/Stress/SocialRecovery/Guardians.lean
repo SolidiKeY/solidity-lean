@@ -8,7 +8,7 @@ As in `Owner.lean`: walked by `sol_parts`, each leaf decided from the premises n
 namespace Solidity.Examples.Stress.SocialRecovery
 
 open scoped Scoped
-local instance : InContract := ⟨SocialRecovery⟩
+local instance guarded : InContract := ⟨SocialRecovery⟩
 
 noncomputable def finalize_leaves : Parts (⊢ spec!{ finalizeRecovery }) := by sol_parts
 theorem finalize_0 : finalize_leaves.1.getD 0 True := by impossible [0]

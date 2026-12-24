@@ -2,6 +2,8 @@
 pragma solidity ^0.8.26;
 
 /// @title A wallet whose ownership a quorum of guardians can recover after a delay.
+/// @dev One recovery runs at a time and only the owner ends it early, so a guardian's proposal the
+/// others reject blocks recovery until the owner acts. The wallet itself is not excluded as owner or guardian.
 /// @custom:key invariant owner != address(0) && threshold >= 1 && threshold <= guardianCount
 /// @custom:key invariant recovery.proposedOwner == address(0) -> recovery.readyAt == 0 && recovery.approvals == 0
 /// @custom:key invariant recovery.readyAt != 0 -> recovery.approvals >= threshold

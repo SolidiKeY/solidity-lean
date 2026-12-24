@@ -4,7 +4,8 @@ import Solidity.Examples.Stress.SocialRecovery.Owner
 /-! # Stress test: a social-recovery wallet
 
 `Contract` imports the source and pins what is refused, `Clauses` closes what `sol_auto` leaves;
-`Owner` and `Guardians` prove every function with a NatSpec specification that is read. -/
+`Owner` and `Guardians` prove every function with a NatSpec specification that is read.
+The constructor and `execute` are not covered. -/
 
 namespace Solidity.Examples.Stress.SocialRecovery
 

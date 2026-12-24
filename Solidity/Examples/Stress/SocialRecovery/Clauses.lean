@@ -167,17 +167,9 @@ def clauses : Fml C Γ → List (Fml C Γ)
 theorem clauses_holds (τ : State C Γ) (φ : Fml C Γ) : (∀ ψ ∈ clauses φ, holds τ ψ) → holds τ φ := by
   fun_induction clauses φ <;> simp_all [holds, or_imp, forall_and]
 
-def conj : List (Fml C Γ) → Fml C Γ
-  | [] => .tt
-  | [φ] => φ
-  | φ :: l => .and φ (conj l)
-
-theorem conj_holds (τ : State C Γ) (l) (h : holds τ (conj l)) : ∀ ψ ∈ l, holds τ ψ := by
-  fun_induction conj l <;> simp_all [holds]
-
 /-- The clauses of `φ` whose positions are in `is`, or those that are not. -/
 def part (b : Bool) (is : List Nat) (φ : Fml C Γ) : Fml C Γ :=
-  conj (((clauses φ).zipIdx.filter (is.contains ·.2 == b)).map (·.1))
+  Fml.conj (((clauses φ).zipIdx.filter (is.contains ·.2 == b)).map (·.1))
 
 /-- A leaf from its clauses `is`, after the others. -/
 theorem parts {H : Hyps C [] Γ} {φ : Fml C Γ} (is : List Nat)
@@ -189,8 +181,8 @@ theorem parts {H : Hyps C [] Γ} {φ : Fml C Γ} (is : List Nat)
   have mem : ((clauses φ)[i], i) ∈ (clauses φ).zipIdx := by
     simp [List.mem_zipIdx_iff_getElem?, List.getElem?_eq_getElem hi]
   cases e : is.contains i
-  · exact conj_holds τ _ h' _ (List.mem_map.2 ⟨_, List.mem_filter.2 ⟨mem, by simpa using e⟩, rfl⟩)
-  · exact conj_holds τ _ h _ (List.mem_map.2 ⟨_, List.mem_filter.2 ⟨mem, by simpa using e⟩, rfl⟩)
+  · exact (holds_conj ..).1 h' _ (List.mem_map.2 ⟨_, List.mem_filter.2 ⟨mem, by simpa using e⟩, rfl⟩)
+  · exact (holds_conj ..).1 h _ (List.mem_map.2 ⟨_, List.mem_filter.2 ⟨mem, by simpa using e⟩, rfl⟩)
 
 /-! ## Linear steps on a counter -/
 /-- An operation on words, a word's literal, and the equation a condition stands for. -/

@@ -6,7 +6,8 @@ import Solidity.Examples.Stress.SocialRecovery.Contract
 
 `⊢ spec!{ f }` is `f`'s obligation from the `@custom:key` clauses of `SocialRecovery.sol`: from the
 three contract invariants, what changes, what is kept (`assignable`) and the invariants again, on
-every run that returns.  The standard automation closes `transferOwnership`, `cancelRecovery` and
+every run that returns.  Which runs revert, and the events (the import drops them), are not part of
+it.  The invariants are kept, not established: the constructor is refused.  The standard automation closes `transferOwnership`, `cancelRecovery` and
 the view `isRecoverable`.  The others are walked by the standard strategy (`sol_parts`), and each
 leaf is decided from the premises named (`Clauses.lean`).
 -/
@@ -14,7 +15,7 @@ leaf is decided from the premises named (`Clauses.lean`).
 namespace Solidity.Examples.Stress.SocialRecovery
 
 open scoped Scoped
-local instance : InContract := ⟨SocialRecovery⟩
+local instance owned : InContract := ⟨SocialRecovery⟩
 
 theorem transferOwnership_ok : ⊢ spec!{ transferOwnership } := by sol_prove
 theorem cancelRecovery_ok : ⊢ spec!{ cancelRecovery } := by sol_prove
