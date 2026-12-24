@@ -9,7 +9,8 @@ import Solidity.Examples.TotalSpecs.Support
 
 * `maximum_returns`: on a nonempty array the body returns an element that bounds every
   element, by induction on the remaining length (`scan`).
-* `maximum_empty`, `empty_first_read`: on an empty array the body reverts, at `xs[0]`.
+* `maximum_empty`, `empty_first_read`: on an empty array the body reverts, at `xs[0]`;
+  `maximum_call_reverts` says it of the call statement.
 * `maximum_total`: the `TotalSpec`, with the port's two `ensures`.
 * `ensures_determine`: a value that meets both `ensures` is the returned one.
 * `maximum_keeps`: a run that returns keeps the storage, the heap and the ledger.
@@ -17,8 +18,9 @@ import Solidity.Examples.TotalSpecs.Support
 
 The memory parameter is accepted: `requires` and `ensures` read `xs` in the heap.  A frame
 formula cannot say that the heap is kept, since a contract snapshots the storage and the
-ledger only (`Olds`); nor is there a state variable for it to name, as the port declares
-none.  So `maxFrame` says that the ledger is kept, and `maximum_keeps` says the rest of the run.
+ledger only (`Olds`).  Nor can it equate two storages, only values read from them, and the
+port declares no state variable to read.  So `maxFrame` says that every net amount is kept,
+and `maximum_keeps`, at run level, that the storage, the heap and the ledger are.
 
 A memory local may be unset; it then has no length, `requires` fails, and `xs[0]` reverts.
 `elems` reads it as `[]`, so each statement about an empty array covers it as well.
@@ -55,7 +57,7 @@ abbrev maxEns : Fml Maximum ([.val .uint] ++ (Olds ++ [Arr])) :=
   cdlIn![uint[] memory xs, old, oldNet, uint r]{
     (∀ uint j; (j < xs.length → xs[j] <= r)) ∧ (∃ uint j; (j < xs.length ∧ xs[j] = r)) }
 
-/-- The ledger is kept. -/
+/-- Every net amount is kept. -/
 abbrev maxFrame : Fml Maximum ([.val .uint] ++ (Olds ++ [Arr])) :=
   cdlIn![uint[] memory xs, old, oldNet, uint r]{ ∀ uint a; net(a) = net(oldNet, a) }
 
@@ -118,15 +120,20 @@ theorem elems_cases (σ : State Maximum [Arr]) :
 
 /-! ## The run -/
 
-/-- `maximum` of an empty array reverts. -/
+/-- `xs[0]` of an empty array reverts. -/
+theorem read_first {σ : State Maximum [Arr]} (h : elems σ = []) {hm hr} :
+    (Val.readMem (.index .dyn (.var (.there .here) hm) (.simple (.lit 0 hr)))).evalT (enter σ) =
+      .error .revert := by
+  rcases elems_cases σ with ⟨hn, _⟩ | ⟨r, hr, he⟩
+  · exact read_none (τ := enter σ) (x := .there .here) hn
+  · rw [read_elem (τ := enter σ) (x := .there .here) (r := r) hr,
+      show MObj.elems .dyn ((enter σ).heap.get r) = [] from he ▸ h]; rfl
+
+/-- `maximum` of an empty array reverts, read through its states. -/
 theorem empty_runSt (σ : State Maximum [Arr]) (h : elems σ = []) :
     Prog.runSt (enter σ) maxBody = .error .revert := by
   unfold maxBody
-  rw [Prog.runSt_declLocal_cons]
-  rcases elems_cases σ with ⟨hn, _⟩ | ⟨r, hr, he⟩
-  · rw [read_none (τ := enter σ) (x := .there .here) hn]; rfl
-  · rw [read_elem (τ := enter σ) (x := .there .here) (r := r) hr,
-      show MObj.elems .dyn ((enter σ).heap.get r) = [] from he ▸ h]; rfl
+  rw [Prog.runSt_declLocal_cons, read_first h]; rfl
 
 /-- **The scan**, by induction on the remaining length `n`: a loop whose condition is
 `i < xs.length` and whose turn sets `m` to the larger of `m` and `xs[i]` and increments `i`
@@ -384,10 +391,7 @@ theorem empty_first_read (σ : State Maximum [Arr]) (h : elems σ = []) :
   unfold maxBody
   show TRes.halt? (TRun.declLocal .uint (some _) (enter σ)) = _
   simp only [TRun.declLocal]
-  rcases elems_cases σ with ⟨hn, _⟩ | ⟨r, hr, he⟩
-  · rw [read_none (τ := enter σ) (x := .there .here) hn]; rfl
-  · rw [read_elem (τ := enter σ) (x := .there .here) (r := r) hr,
-      show MObj.elems .dyn ((enter σ).heap.get r) = [] from he ▸ h]; rfl
+  rw [read_first h]; rfl
 
 /-- A run that returns keeps the global part of the state: the storage, the heap, the ledger,
 the balance and the transaction. -/
@@ -399,8 +403,8 @@ theorem maximum_keeps (σ : State Maximum [Arr]) {o} (h : Prog.run (enter σ) ma
     rw [h] at hr
     exact congrArg State.glob (Except.ok.inj hr)
 
-/-- **The total specification**: `requires xs.length > 0;`, the port's two `ensures` and the
-ledger kept; a revert where `requires` fails. -/
+/-- **The total specification**: `requires xs.length > 0;`, the port's two `ensures` and every
+net amount kept; a revert where `requires` fails. -/
 theorem maximum_total :
     TotalSpec (call_part% 1 maxCall) (call_part% 2 maxCall) maxReq maxEns maxFrame := by
   refine ⟨fun σ hq => ?_, fun σ hq => ⟨_, maximum_empty σ ?_, .inl rfl⟩⟩
@@ -410,6 +414,13 @@ theorem maximum_total :
     sol_close_eval
     exact fun _ _ _ => congrArg some (decide_eq_true rfl)
   · exact Classical.byContradiction fun he => hq ((req_iff σ).2 he)
+
+/-- A call `r = maximum(…)` whose argument is an empty array reverts. -/
+theorem maximum_call_reverts (f : Name) {args : Args Maximum _ [Arr]} {σ : State Maximum _}
+    {a : TEnv Maximum σ.H [Arr]} (ha : args.evalT σ = .ok a) (h : elems (σ.withEnv a) = []) :
+    ∃ e, Stmt.run σ (.call f args (call_part% 1 maxCall) maxBody) = .error e ∧
+      (e = .revert ∨ ∃ d, e = .revertWith d) :=
+  maximum_total.revert.call_reverts f ha fun hq => (req_iff _).1 hq h
 
 /-- **The two `ensures` determine the result**: a value that meets both is the returned one. -/
 theorem ensures_determine (σ : State Maximum [Arr]) (v : U)
@@ -452,6 +463,10 @@ theorem maximum_true_not_total {ens frame} :
 /-- info: 'Solidity.Examples.TotalSpecs.Maximum.maximum_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms maximum_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.maximum_call_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms maximum_call_reverts
 
 /-- info: 'Solidity.Examples.TotalSpecs.Maximum.ensures_determine' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
