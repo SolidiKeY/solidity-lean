@@ -409,7 +409,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	47822	c06a57018b78f631
+Goals.OffCriticalPath	47825	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -435,7 +435,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13709	c06a57018b78f631
+Goals.VerifierPackageIndependent	13712	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -1004,6 +1004,7 @@ TotalSpecs.Timelock	547417	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437131	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
+TotalSpecs.Voting	397838	c06a57018b78f631
 TotalSpecs.WadMath	706084	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
