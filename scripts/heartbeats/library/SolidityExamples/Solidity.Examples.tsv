@@ -723,6 +723,10 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.PaymentChannel	1887256	c06a57018b78f631
+Stress.PaymentChannel.Close	3012397	c06a57018b78f631
+Stress.PaymentChannel.Contract	68540	c06a57018b78f631
+Stress.PaymentChannel.Paths	32258	c06a57018b78f631
 Stress.RebasingToken	350989	c06a57018b78f631
 Stress.RebasingToken.Allowance	1120206	c06a57018b78f631
 Stress.RebasingToken.Contract	191303	c06a57018b78f631
