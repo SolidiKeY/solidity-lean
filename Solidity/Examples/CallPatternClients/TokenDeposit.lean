@@ -1,4 +1,4 @@
-import Solidity.Examples.SumInvariants.RefundEscrow
+import Solidity.Examples.SumInvariants.Burnable
 
 /-!
 # A vault that books token deposits
@@ -38,6 +38,7 @@ namespace Solidity.Examples.CallPatternClients.TokenDeposit
 open Solidity.CallPatterns MappingSum
 open Semantics hiding Word
 open SumInvariants.Accounting (checked)
+open SumInvariants.Burnable (declValue)
 
 /-- The vault: `deposit` books the amount, `depositMeasured` the measured difference. -/
 def TokenVault : Contract := contract!{
@@ -345,11 +346,11 @@ theorem measured_body_run {σ : DepositState} {o} (hr : Prog.run σ measuredBody
   change After σ _ fun t => readWord t.storage booked = readWord σ.storage booked ∧ t.tx = σ.tx ∧
     before t = after t
   simp only [measuredBody, bookMeasured, readAsset, Prog.runC, Stmt.runC]
-  iterate 3 (apply seq; apply declVal; intro _ h; cases h)
+  iterate 3 (apply seq; apply declValue; intro _ h; cases h)
   apply seq; apply after_balance; intro w ws hw
-  apply seq; apply declVal; intro _ h; cases h
+  apply seq; apply declValue; intro _ h; cases h
   apply seq; apply after_token
-  apply seq; apply declVal; intro _ h; cases h
+  apply seq; apply declValue; intro _ h; cases h
   apply seq; apply after_balance; intro w' ws' hw'
   cases hw.symm.trans hw'
   apply seq; apply bookDifference; intro t ht
@@ -375,13 +376,13 @@ theorem measured_backed (J : StateInv TokenVault) (σ : DepositState) (m : Token
     have e := (premises _ (.head _) : SafeCall.NoCallback J σ) st nt sb hj
     ⟨congrArg State.storage e, congrArg State.net e, congrArg State.selfBalance e⟩
   unfold measuredBody bookMeasured
-  iterate 3 (refine .det rfl (declVal fun _ e => ?_); cases e)
+  iterate 3 (refine .det rfl (declValue fun _ e => ?_); cases e)
   refine afterC_balance exit fun st nt sb w hj => ?_
   obtain ⟨rfl, rfl, rfl⟩ := same st nt sb hj
-  refine .det rfl (declVal fun _ e => ?_); cases e
+  refine .det rfl (declValue fun _ e => ?_); cases e
   refine .tokenCall exit fun st nt sb hj => ?_
   obtain ⟨rfl, rfl, rfl⟩ := same st nt sb hj
-  refine .det rfl (declVal fun _ e => ?_); cases e
+  refine .det rfl (declValue fun _ e => ?_); cases e
   refine afterC_balance exit fun st nt sb w' hj => ?_
   obtain ⟨rfl, rfl, rfl⟩ := same st nt sb hj
   refine .det rfl (bookDifference fun t ht => .nil fun hb ha => ?_)
