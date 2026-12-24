@@ -1076,6 +1076,7 @@ import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
+import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.FixedRateVault
@@ -1314,6 +1315,7 @@ import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.ERC20Pausable
+import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.LinkedList
