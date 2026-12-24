@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases
 
 /-!
 # The landed arm decreases composed
@@ -17,7 +18,9 @@ throughout. The running step that is to discharge each hypothesis:
   makes it trivial but is no way out: `bounds` then puts `bool x = address(a && b);`
   below `a && b`, while the statement arm hoists that initializer;
 * `OpenRoutes.slices`, `encoding`, `decode`: `et3r-hoist-builtin-call-decreases`;
-* `OpenRoutes.tail`: `et3r-hoist-call-tail-decreases`;
+* `OpenRoutes.tail`: `et3r-hoist-call-tail-decreases`, landed for potentials in `Nat`
+  (`tail_of_bounds`); its `CallTailBounds` also oppose the statement arm
+  at one literal (`dispatch_literal_conflict`), so the route stays open;
 * `RankOpen.stmt`: `et3r-stmt-decrease-bounds`;
 * the Call hypotheses `reached`, `reserve`, `dispatch` and `others`:
   `et3r-call-decrease-bounds-rest`. Its landed part (`call_cut_agreeV2`) is used below
@@ -32,9 +35,9 @@ Where the arm lemmas do not fit together:
   (`builtinBounds_tail_conflict`). Composed at every call it
   would be vacuous, so `callEntry_of_routes` uses `BuiltinBoundsV2` at
   `MemberRequest C` and the open routes are reached predicates.
-* **Order.** `reachedDecreases` is for potentials in `Nat`; the hoist part holds in
-  any transitive order, and `encoding_unbounded` speaks against `Nat` there. So
-  `CallBounds` enters only through `reached_of_reserves`.
+* **Order.** `reachedDecreases` and `CallTailBounds` are for potentials in `Nat`; the
+  hoist part holds in any transitive order, and `encoding_unbounded` speaks against
+  `Nat` there. So they enter only through `reached_of_reserves` and `tail_of_bounds`.
 * **Scope.** `RankDecreases.call` also constrains a call of a function in scope, where
   `reached_conflict` (in the examples of `ElabTotal`) opposes the statement arm at
   `g();`. `RankDecreasesV2` drops those parents except a declared function named
@@ -49,7 +52,7 @@ open Semantics ElabV2 ElabAgree ElabAgree.HoistConditional ElabAgree.HoistBuilti
 variable {α : Type} [WellFoundedRelation α] [FreshNames]
   {C : Contract} {R : RawExpr → RawExpr → Prop} {p : Call → ElabScope → α}
 
-/-- The routes of a call entry that no landed theorem bounds, each asked only
+/-- The routes of a call entry that stay open in a general order, each asked only
 where production selects it and below the call's own weighted rank. -/
 structure OpenRoutes (C : Contract) (p : Call → ElabScope → α) (k : DecodeKnot C) : Prop where
   /-- The dedicated slice and index shapes. -/
@@ -75,6 +78,16 @@ structure OpenRoutes (C : Contract) (p : Call → ElabScope → α) (k : DecodeK
     CallTailBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
 
+/-- `OpenRoutes.tail` for a potential in `Nat`, from the bounds of the call tail.
+As landed these exclude `BuiltinBounds` (`named_redirect_conflict`) and the
+descent of `revertRaw` (`dispatch_literal_conflict`), so they do not close the route. -/
+theorem tail_of_bounds {p : Call → ElabScope → Nat} (k : DecodeKnot C)
+    (bounds : HoistCallTailDecreases.CallTailBounds C R p)
+    (outputs : ∀ e, ElabControlProof.Obs ((callBodyRec C k).hoist e) fun out => R e out.2) :
+    ∀ f args sc st memo, CallTailBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo :=
+  HoistCallTailDecreases.callTailBelow_of_outputs bounds k outputs
+
 omit [FreshNames] in
 private theorem of_ite {c P Q : Prop} [Decidable c] (yes : c → P) (no : ¬c → Q) :
     if c then P else Q := by
@@ -82,7 +95,8 @@ private theorem of_ite {c P Q : Prop} [Decidable c] (yes : c → P) (no : ¬c �
   · exact yes ‹_›
   · exact no ‹_›
 
-/-- The generic calls: hashes and early built-ins from the bounds, the other routes from `OpenRoutes`. -/
+/-- The generic calls: hashes and early built-ins from the bounds, the other
+routes from `OpenRoutes`. -/
 theorem genericCall_of_routes (trans : Transitive α)
     (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p)
     (E : BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) p) {k : DecodeKnot C}

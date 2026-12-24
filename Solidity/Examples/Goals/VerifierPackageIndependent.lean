@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2552
+info: verifier 2553
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -155,6 +155,7 @@ Solidity.Corpus: Basic Imported SolcArrays SolcControlFlow SolcExpressions SolcM
 Solidity.Correctness.Elab: AbiDecodeCongruence CallBodyCut CallDispatchCaptures CallExternalDispatch CallInternalDispatch CallMemoryDispatch CallValueCongruence CaptureAtoms Congruence HashCongruence HoistArithmeticCongruence HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchCongruence HoistCongruence HoistEncodeCongruence HoistPowerCongruence HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 PowerBody StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence Total
 Solidity.Correctness.Elab.KnotLaws: Fix Induction Names
 Solidity.Correctness.Elab.KnotStable: CallArmConditional CallDispatchConditional HoistArgumentTrace HoistArithmeticConditional HoistArrayConditional HoistBranchConditional HoistCallArgumentsConditional HoistCallResultConditional HoistDecodeConditional HoistERC7201Conditional HoistEncodeConditional HoistEncodeFlatConditional HoistEncodePackedConditional HoistPowerConditional HoistSliceConditional ShortCircuitPotential SignedCompoundBudgets StmtLoopConditional StmtReceiverPushConditional StmtTryConditional
+Solidity.Correctness.Elab.KnotStable.CallDecreases: Bounds
 Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases: Bounds Hoisting Operands Preparation Traces
 Solidity.Correctness.IntrinsicSession: EnvironmentProjection Main Run Spec Step Storage View
 Solidity.Correctness.IntrinsicSession.Laws: Boundary Common Frames Structure
