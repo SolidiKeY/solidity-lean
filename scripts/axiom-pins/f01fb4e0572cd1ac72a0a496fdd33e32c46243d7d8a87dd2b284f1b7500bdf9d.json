@@ -1,0 +1,71 @@
+{
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.admitted_at_limit": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.cleared_not_restored": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.emits_runs": [],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.empty_payload": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.encoding_reaches": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.execute_child_owner": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.failure_unwinds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.observed_result": [],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.panic_emitter_bare_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.payload_reverts": [],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.plan_fields": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.refused_no_code": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.site_is_caller": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.source_child_owner": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.statement_clauses": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.static_write_no_reset": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.view_contexts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
