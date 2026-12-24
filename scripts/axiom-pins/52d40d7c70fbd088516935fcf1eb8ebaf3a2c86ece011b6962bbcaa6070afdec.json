@@ -1,0 +1,12 @@
+{
+ "Solidity/MachineSpec/LifetimeCompose.lean:Solidity.MachineSpec.Deployed.absorbing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/LifetimeCompose.lean:Solidity.MachineSpec.machineLifetime_of": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
