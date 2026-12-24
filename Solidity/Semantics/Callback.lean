@@ -1306,193 +1306,152 @@ end Det
 
 section NoPay
 
-mutual
-
-/-- **A statement that pays nothing has one callback run**, the
-deterministic one. -/
-theorem Stmt.eq_run (J : StateInv C) : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') →
-    Stmt.callsBack J.pay s = false → ∀ {σ : State C Γ} {o : COut C σ.H Γ'}, ExecS J σ s o →
-      o = .ofRes (s.run σ)
-  | _, _, .tryCall .., ht, _, _, _ => by simp only [Stmt.callsBack, Bool.true_eq_false] at ht
-  | _, _, .transfer .., ht, _, _, h | _, _, .send .., ht, _, _, h => by
-    simp only [Stmt.callsBack] at ht
-    cases h <;> first | rfl | simp_all only [Bool.true_eq_false, Bool.false_eq_true]
-  | _, _, .ite c thn els, ht, σ, _, h => by
-    simp only [Stmt.callsBack, Bool.or_eq_false_iff] at ht
-    cases h with
-    | det _ => rfl
-    | iteHalt hc =>
-      show _ = COut.ofRes (TRun.ite _ _ _ _ _ _)
-      rw [TRun.ite_eval, hc]
-      rfl
-    | iteThen hc h =>
-      rw [Prog.eq_run J thn ht.1 h]
-      show _ = COut.ofRes (TRun.ite _ _ _ _ _ _)
-      rw [TRun.ite_eval, hc]
-      exact COut.map_ofRes _ _
-    | iteElse hc h =>
-      rw [Prog.eq_run J els ht.2 h]
-      show _ = COut.ofRes (TRun.ite _ _ _ _ _ _)
-      rw [TRun.ite_eval, hc]
-      exact COut.map_ofRes _ _
-  | _, _, .call f args ret body, ht, σ, _, h => by
-    simp only [Stmt.callsBack] at ht
-    cases h with
-    | det _ => rfl
-    | callArgs ha =>
-      show _ = COut.ofRes (TRun.call _ _ _ _ _)
-      rw [TRun.call_eq, ha]
-      rfl
-    | @callBody _ _ _ _ _ _ _ _ _ _ a _ ha h =>
-      rw [Prog.eq_run J body ht h]
-      show _ = COut.ofRes (TRun.call _ _ _ _ _)
-      rw [TRun.call_eq, ha]
-      show _ = COut.ofRes (TRun.callFrom ret body.ext body.runR σ (ret.enterT (σ.withEnv a)))
-      rw [TRun.callFrom_eq, COut.map_ofRes]
-  | _, _, .callRec f d args ret body, ht, σ, _, h => by
-    have ht : Prog.callsBack J.pay (body ()) = false := ht
-    cases h with
-    | det _ => rfl
-    | callRec hc =>
-      show _ = COut.ofRes (TRun.call _ _ _ _ _)
-      cases hc with
-      | det _ => rfl
-      | callArgs ha =>
-        rw [TRun.call_eq, ha]
-        rfl
-      | @callBody _ _ _ _ _ _ _ _ _ _ a _ ha h =>
-        rw [Prog.eq_run J (body ()) ht h]
-        rw [TRun.call_eq, ha]
-        show _ = COut.ofRes (TRun.callFrom ret (body ()).ext (body ()).runR σ
-          (ret.enterT (σ.withEnv a)))
-        rw [TRun.callFrom_eq, COut.map_ofRes]
-  | _, _, .callReceiver f args r body op, ht, σ, _, h => by
-    cases h with
-    | det _ => rfl
-    | callReceiver hc =>
-      have he : ∀ {o}, ExecS J σ (.call f args (.storage _ r) body) o →
-          o = COut.ofRes (TRun.call args (.storage _ r) body.ext body.runR σ) := by
-        intro o h
-        cases h with
-        | det _ => rfl
-        | callArgs ha =>
-          rw [TRun.call_eq, ha]
-          rfl
-        | @callBody _ _ _ _ _ _ _ _ _ _ a _ ha hp =>
-          rw [Prog.eq_run J body ht hp]
-          rw [TRun.call_eq, ha]
-          simp only [bind, Except.bind, TRun.callFrom_eq, COut.map_ofRes]
-      rw [he hc]
-      exact COut.receiverOp_of_call args r body.ext body.runR op σ
-  | _, _, .callReceiverPush f args r body code value, ht, σ, _, h => by
-    obtain ⟨hb, hp⟩ := Bool.or_eq_false_iff.mp ht
-    have he : ∀ {o}, ExecS J σ (.call f args (.storage _ r) body) o →
-        o = COut.ofRes (TRun.call args (.storage _ r) body.ext body.runR σ) := by
-      intro o hc
-      cases hc with
-      | det _ => rfl
-      | callArgs ha => rw [TRun.call_eq, ha]; rfl
-      | @callBody _ _ _ _ _ _ _ _ _ _ a _ ha hc =>
-        rw [Prog.eq_run J body hb hc, TRun.call_eq, ha]
-        simp only [bind, Except.bind, TRun.callFrom_eq, COut.map_ofRes]
-    change _ = COut.ofRes (TRun.callReceiverPush args r body.ext body.runR
-      code.ext code.runR value σ)
-    cases h with
-    | det _ => rfl
-    | @callReceiverPush _ _ _ _ _ _ _ _ _ _ _ _ a ref u hc hr hu =>
-      have hg := he hc
-      cases ht : TRun.call args (.storage _ r) body.ext body.runR σ with
-      | error err => rw [ht] at hg; cases hg
-      | ok a' =>
-        rw [ht] at hg
-        have ha : a = a' := COut.ok.inj hg
-        subst a'
-        rw [Prog.eq_run J code hp hu, COut.pushPrefix_ofRes, COut.map_ofRes]
-        simp only [TRun.callReceiverPush, ht, TRun.afterReceiverPrefix,
-          SPath.resolveT, TEnv.get, hr, bind, Except.bind]
-    | @callReceiverPushUnset _ _ _ _ _ _ _ _ _ _ _ _ a hc hr =>
-      have hg := he hc
-      cases ht : TRun.call args (.storage _ r) body.ext body.runR σ with
-      | error err => rw [ht] at hg; cases hg
-      | ok a' =>
-        rw [ht] at hg
-        have ha : a = a' := COut.ok.inj hg
-        subst a'
-        simp only [TRun.callReceiverPush, ht, TRun.afterReceiverPrefix,
-          SPath.resolveT, TEnv.get, hr, bind, Except.bind, Except.map, COut.ofRes]
-    | callReceiverPushHalt hc =>
-      have hg := he hc
-      cases ht : TRun.call args (.storage _ r) body.ext body.runR σ <;>
-        simp only [ht, COut.ofRes] at hg
-      · cases hg
-        simp only [TRun.callReceiverPush, ht, bind, Except.bind, COut.ofRes]
-      · cases hg
-    | callReceiverPushViolated hc =>
-      have hg := he hc
-      cases ht : TRun.call args (.storage _ r) body.ext body.runR σ <;>
-        simp only [ht, COut.ofRes] at hg <;> cases hg
-  | _, _, .loop _ _ body, ht, _, _, h => by
-    simp only [Stmt.callsBack] at ht
-    cases h with
-    | det _ => rfl
-    | loopHalt hb _ | loopExit hb _ | loopIter hb _ _ _ | loopStop hb _ _ _ | loopDiverge hb =>
-      rw [hb] at ht; cases ht
-  | _, _, .block body, ht, _, _, h => by
-    simp only [Stmt.callsBack] at ht
-    cases h with
-    | det _ => rfl
-    | block hb _ => rw [hb] at ht; cases ht
-  | _, _, .catchData .., ht, _, _, h => by
-    cases h with
-    | det _ => rfl
-    | catchDataHalt hb _ | catchDataBody hb _ _ =>
-      have ht' : (Prog.callsBack J.pay _ || Prog.callsBack J.pay _) = false := ht
-      rw [ht'] at hb; cases hb
-  | _, _, .assign .., _, _, _, h | _, _, .rebind .., _, _, _, h
-  | _, _, .assignLocal .., _, _, _, h | _, _, .declLocal .., _, _, _, h
-  | _, _, .declStorage .., _, _, _, h | _, _, .opAssign .., _, _, _, h
-  | _, _, .incDec .., _, _, _, h | _, _, .assignIncDec .., _, _, _, h
-  | _, _, .assignLocalPush .., _, _, _, h
-  | _, _, .pushOpAssign .., _, _, _, h | _, _, .pushIncDec .., _, _, _, h
-  | _, _, .push .., _, _, _, h | _, _, .pop .., _, _, _, h | _, _, .declMem .., _, _, _, h
-  | _, _, .rebindMem .., _, _, _, h | _, _, .assignFromMem .., _, _, _, h
-  | _, _, .assignMem .., _, _, _, h | _, _, .delete .., _, _, _, h
-  | _, _, .deleteMem .., _, _, _, h | _, _, .assignNew .., _, _, _, h
-  | _, _, .require .., _, _, _, h | _, _, .assert .., _, _, _, h
-  | _, _, .revert, _, _, _, h | _, _, .assumeFalse, _, _, _, h
-  | _, _, .revertData .., _, _, _, h => by cases h; rfl
-
-/-- The same, for a sequence. -/
+/-- **A sequence that pays nothing has one callback run**, the deterministic
+one: by induction on the run, so each case is one constructor of `ExecS` or
+`ExecP`. -/
 theorem Prog.eq_run (J : StateInv C) : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') →
     Prog.callsBack J.pay P = false → ∀ {σ : State C Γ} {o : COut C σ.H Γ'}, ExecP J σ P o →
-      o = .ofRes (Prog.run σ P)
-  | _, _, .nil, _, _, _, h => by cases h; rfl
-  | _, _, .cons s P, ht, σ, _, h => by
-    simp only [Prog.callsBack_cons, Bool.or_eq_false_iff] at ht
-    cases h with
-    | @cons _ _ _ _ _ _ o₁ _ hs hP =>
-      have e₁ := Stmt.eq_run J s ht.1 hs
-      have hs' : Stmt.run σ s = .ok o₁ := by
-        revert e₁
-        cases Stmt.run σ s with
-        | error _ => exact fun e₁ => nomatch e₁
-        | ok _ => intro e₁; cases e₁; rfl
-      rw [Prog.run_cons_ok hs', Prog.eq_run J P ht.2 hP, COut.map_ofRes]
-      rfl
-    | @halt _ _ _ _ _ _ e hs =>
-      have e₁ : (COut.halt e : COut C σ.H _) = COut.ofRes (s.runR σ) := Stmt.eq_run J s ht.1 hs
-      show _ = COut.ofRes (TRun.seq s.runR P.runR σ)
-      unfold TRun.seq
+      o = .ofRes (Prog.run σ P) := by
+  intro Γ Γ' P ht σ o h
+  refine ExecP.rec (J := J)
+    (motive_1 := fun σ s o _ => Stmt.callsBack J.pay s = false → o = .ofRes (s.run σ))
+    (motive_2 := fun σ P o _ => Prog.callsBack J.pay P = false → o = .ofRes (Prog.run σ P))
+    ?det ?transferHalt ?transferViolated ?transferResume ?sendHalt ?sendFailed ?sendRefused
+    ?sendViolated ?sendResume ?iteHalt ?iteThen ?iteElse ?callArgs ?callBody ?callRec ?callReceiver
+    ?callReceiverPush ?callReceiverPushUnset ?callReceiverPushHalt ?callReceiverPushViolated
+    ?tryRevert ?tryDecode ?tryViolated ?tryOk ?tryError ?tryPanic ?tryOther ?trySelfOk ?trySelfHalt
+    ?trySelfError ?trySelfOther ?trySelfPanic ?trySelfViolated ?loopHalt ?loopExit ?loopIter
+    ?loopStop ?loopDiverge ?block ?catchDataHalt ?catchDataBody ?nil ?cons ?halt ?violated h ht
+  case det => intro _ _ _ _ _ _; rfl
+  case iteHalt =>
+    intro _ _ _ σ c thn els e hc _
+    show _ = COut.ofRes (TRun.ite _ _ _ _ _ _)
+    rw [TRun.ite_eval, hc]; rfl
+  case iteThen =>
+    intro _ _ _ σ c thn els o hc _ ih ht
+    rw [ih (Bool.or_eq_false_iff.mp ht).1]
+    show _ = COut.ofRes (TRun.ite _ _ _ _ _ _)
+    rw [TRun.ite_eval, hc]
+    exact COut.map_ofRes _ _
+  case iteElse =>
+    intro _ _ _ σ c thn els o hc _ ih ht
+    rw [ih (Bool.or_eq_false_iff.mp ht).2]
+    show _ = COut.ofRes (TRun.ite _ _ _ _ _ _)
+    rw [TRun.ite_eval, hc]
+    exact COut.map_ofRes _ _
+  case callArgs =>
+    intro _ _ _ _ _ σ f args ret body e ha _
+    show _ = COut.ofRes (TRun.call _ _ _ _ _)
+    rw [TRun.call_eq, ha]; rfl
+  case callBody =>
+    intro _ _ _ _ _ σ f args ret body a o ha _ ih ht
+    rw [ih ht]
+    show _ = COut.ofRes (TRun.call _ _ _ _ _)
+    rw [TRun.call_eq, ha]
+    show _ = COut.ofRes (TRun.callFrom ret body.ext body.runR σ (ret.enterT (σ.withEnv a)))
+    rw [TRun.callFrom_eq, COut.map_ofRes]
+  case callRec => intro _ _ _ _ _ _ _ _ _ _ _ _ ih ht; exact ih ht
+  case callReceiver =>
+    intro _ _ _ _ σ f args r body op o _ ih ht
+    rw [ih ht]
+    exact COut.receiverOp_of_call args r body.ext body.runR op σ
+  case callReceiverPush =>
+    intro _ _ _ _ _ σ f args r body code value a ref u _ hr _ ihc ihu ht
+    obtain ⟨hb, hp⟩ := Bool.or_eq_false_iff.mp ht
+    have hg : _ = COut.ofRes (TRun.call args (.storage _ r) body.ext body.runR σ) := ihc hb
+    change _ = COut.ofRes (TRun.callReceiverPush args r body.ext body.runR code.ext code.runR value σ)
+    cases ht : TRun.call args (.storage _ r) body.ext body.runR σ with
+    | error err => rw [ht] at hg; cases hg
+    | ok a' =>
+      rw [ht] at hg
+      cases COut.ok.inj hg
+      rw [ihu hp, COut.pushPrefix_ofRes, COut.map_ofRes]
+      simp only [TRun.callReceiverPush, ht, TRun.afterReceiverPrefix,
+        SPath.resolveT, TEnv.get, hr, bind, Except.bind]
+  case callReceiverPushUnset =>
+    intro _ _ _ _ _ σ f args r body code value a _ hr ihc ht
+    have hg : _ = COut.ofRes (TRun.call args (.storage _ r) body.ext body.runR σ) :=
+      ihc (Bool.or_eq_false_iff.mp ht).1
+    change _ = COut.ofRes (TRun.callReceiverPush args r body.ext body.runR code.ext code.runR value σ)
+    cases ht : TRun.call args (.storage _ r) body.ext body.runR σ with
+    | error err => rw [ht] at hg; cases hg
+    | ok a' =>
+      rw [ht] at hg
+      cases COut.ok.inj hg
+      simp only [TRun.callReceiverPush, ht, TRun.afterReceiverPrefix,
+        SPath.resolveT, TEnv.get, hr, bind, Except.bind, Except.map, COut.ofRes]
+  case callReceiverPushHalt =>
+    intro _ _ _ _ _ σ f args r body code value err _ ihc ht
+    have hg : _ = COut.ofRes (TRun.call args (.storage _ r) body.ext body.runR σ) :=
+      ihc (Bool.or_eq_false_iff.mp ht).1
+    change _ = COut.ofRes (TRun.callReceiverPush args r body.ext body.runR code.ext code.runR value σ)
+    cases ht : TRun.call args (.storage _ r) body.ext body.runR σ with
+    | error err =>
+      rw [ht] at hg
+      cases hg
+      simp only [TRun.callReceiverPush, ht, bind, Except.bind, COut.ofRes]
+    | ok a => rw [ht] at hg; cases hg
+  case callReceiverPushViolated =>
+    intro _ _ _ _ _ σ f args r body code value _ ihc ht
+    have hg : _ = COut.ofRes (TRun.call args (.storage _ r) body.ext body.runR σ) :=
+      ihc (Bool.or_eq_false_iff.mp ht).1
+    cases ht : TRun.call args (.storage _ r) body.ext body.runR σ <;> rw [ht] at hg <;> cases hg
+  case nil => intro _ _ _; rfl
+  case cons =>
+    intro _ _ _ σ s P o₁ o _ _ ihs ihP ht
+    have ht := Bool.or_eq_false_iff.mp ht
+    have hs' : Stmt.run σ s = .ok o₁ := by
+      have e₁ := ihs ht.1
       revert e₁
-      cases s.runR σ with
-      | error _ => intro e₁; cases e₁; rfl
-      | ok _ => exact fun e₁ => nomatch e₁
-    | violated hs =>
-      have e₁ := Stmt.eq_run J s ht.1 hs
-      revert e₁
-      cases Stmt.run σ s <;> exact fun e₁ => nomatch e₁
+      cases Stmt.run σ s with
+      | error _ => exact fun e₁ => nomatch e₁
+      | ok _ => intro e₁; cases e₁; rfl
+    rw [Prog.run_cons_ok hs', ihP ht.2, COut.map_ofRes]
+    rfl
+  case halt =>
+    intro _ _ _ σ s P e _ ihs ht
+    have e₁ : (COut.halt e : COut C σ.H _) = COut.ofRes (s.runR σ) := ihs (Bool.or_eq_false_iff.mp ht).1
+    show _ = COut.ofRes (TRun.seq s.runR P.runR σ)
+    unfold TRun.seq
+    revert e₁
+    cases s.runR σ with
+    | error _ => intro e₁; cases e₁; rfl
+    | ok _ => exact fun e₁ => nomatch e₁
+  case violated =>
+    intro _ _ _ σ s P _ ihs ht
+    have e₁ := ihs (Bool.or_eq_false_iff.mp ht).1
+    revert e₁
+    cases Stmt.run σ s <;> exact fun e₁ => nomatch e₁
+  -- What is left runs only where `callsBack` is `true`.
+  case transferHalt | transferViolated | transferResume =>
+    intros; intro ht
+    exact nomatch ‹J.pay = true›.symm.trans ht
+  case sendHalt | sendFailed | sendRefused | sendViolated | sendResume =>
+    intros; intro ht
+    exact nomatch ‹(J.pay || _) = true›.symm.trans ht
+  case loopHalt | loopExit | loopIter | loopStop | loopDiverge | block =>
+    intros; intro ht
+    exact nomatch ‹Prog.callsBack J.pay _ = true›.symm.trans ht
+  case catchDataHalt | catchDataBody =>
+    intros; intro ht
+    exact nomatch ‹(Prog.callsBack J.pay _ || Prog.callsBack J.pay _) = true›.symm.trans ht
+  all_goals intros; intro ht; exact nomatch (show true = false from ht)
 
-end
+/-- **A statement that pays nothing has one callback run**: that of the
+sequence it makes alone (`Prog.eq_run`). -/
+theorem Stmt.eq_run (J : StateInv C) : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') →
+    Stmt.callsBack J.pay s = false → ∀ {σ : State C Γ} {o : COut C σ.H Γ'}, ExecS J σ s o →
+      o = .ofRes (s.run σ) := by
+  intro Γ Γ' s ht σ o h
+  have ht' : Prog.callsBack J.pay (.cons s .nil) = false := Bool.or_eq_false_iff.mpr ⟨ht, rfl⟩
+  have run : ∀ {o}, ExecP J σ (.cons s .nil) o →
+      o = .ofRes (TRun.seq s.runR (Prog.runR .nil) σ) := Prog.eq_run J _ ht'
+  unfold TRun.seq at run
+  show o = .ofRes (s.runR σ)
+  cases o with
+  | ok o₁ => have e := run (.cons h .nil); revert e; cases s.runR σ <;> exact id
+  | halt e => have e := run (.halt h); revert e; cases s.runR σ <;> exact id
+  | violated => have e := run (.violated h); revert e; cases s.runR σ <;> exact id
 
 /-- **A statement that pays nothing has one callback run** (`Stmt.eq_run`). -/
 theorem ExecS.eq_run {J : StateInv C} {Γ Γ' : Ctx} {σ : State C Γ} {s : Stmt C Γ Γ'}

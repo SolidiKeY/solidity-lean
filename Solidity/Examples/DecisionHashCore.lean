@@ -45,9 +45,17 @@ open Solidity.Examples.Tactics.Hashing (Names)
 #guard_msgs in
 #eval [namesSet, namesSetBad, namesEq, namesEqBad, namesTwoKinds, namesTwoKindsBad].map (Fml.inTarget {})
 
+/-- One kernel check for the coverage theorems here and in
+`DecisionHashThreeKinds` and `DecisionHashUpdates`: the kernel then computes
+each hash of the string family once, not once per theorem. -/
+theorem names_covered_joint :
+    namesThreeKindsBad.coveredK3 .ripemd160 .keccak .sha256 = true ∧ namesTwoKinds.hashCovered = true ∧
+      namesSet.hashCovered = true ∧ namesEqBad.hashCovered = true ∧ namesLanded.hashCovered = true := by
+  decide +kernel
+
 /-- Two kinds of hash, by the kernel: the reading with the `sha256` words
 and its instances covered. -/
-theorem namesTwoKinds_covered : namesTwoKinds.hashCovered = true := by decide +kernel
+theorem namesTwoKinds_covered : namesTwoKinds.hashCovered = true := names_covered_joint.2.1
 
 /-- `decideGoal_complete_hash`, applied to two kinds. -/
 theorem namesTwoKinds_answers : decideGoal namesTwoKinds ≠ .unknown :=
@@ -55,12 +63,12 @@ theorem namesTwoKinds_answers : decideGoal namesTwoKinds ≠ .unknown :=
 
 /-- The leaf is covered, by the kernel: its swapped reading and its two
 instances (one class, two classes) in `Fml.Covered`, its keyed root `ids`. -/
-theorem namesSet_covered : namesSet.hashCovered = true := by decide +kernel
+theorem namesSet_covered : namesSet.hashCovered = true := names_covered_joint.2.2.1
 
 /-- `decideGoal_complete_hash`, applied. -/
 theorem namesSet_answers : decideGoal namesSet ≠ .unknown := decideGoal_complete_hash namesSet_covered
 
-theorem namesEqBad_covered : namesEqBad.hashCovered = true := by decide +kernel
+theorem namesEqBad_covered : namesEqBad.hashCovered = true := names_covered_joint.2.2.2.1
 
 
 end Hashes
