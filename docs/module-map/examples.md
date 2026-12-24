@@ -448,6 +448,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Vault.lean` | [si6-vault-share-solvency.md](examples.d/si6-vault-share-solvency.md) |  |
 | `Examples/SumInvariants/PaymentSplitter.lean` | [si7-payment-splitter-sums.md](examples.d/si7-payment-splitter-sums.md) |  |
 | `Examples/SumInvariants/RefundEscrow.lean` | [si8-refund-escrow-solvency.md](examples.d/si8-refund-escrow-solvency.md) |  |
+| `Examples/SumInvariants/ERC721Ownership.lean` | [si9-erc721-ownership-count.md](examples.d/si9-erc721-ownership-count.md) |  |
 | `Examples/FrontendValidation/SolcJson.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
@@ -457,6 +458,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/SocialRecovery/Clauses.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
 | `Examples/Stress/SocialRecovery/Owner.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
 | `Examples/Stress/SocialRecovery/Guardians.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
+| `Examples/Stress/SocialRecovery/Reverts.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
+| `Examples/Stress/SocialRecovery/Gaps.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
