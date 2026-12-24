@@ -59,32 +59,25 @@ variable {t o n : Word} {p e : Bool} {L : Locks}
 section
 variable {Γ : Ctx}
 /-- A key. -/ abbrev Key (Γ : Ctx) := Tm VoteEscrowTry Γ (.val .uint)
-/-- `locks[i].amount` in `s`. -/ abbrev amT {Γ : Ctx} (s : Tm VoteEscrowTry Γ .st) (i : Key Γ) {h : VoteEscrowTry.fieldType "Lock{amount:uint;end:uint}" "amount" = some (.prim .uint)} {h' : VoteEscrowTry.rootType "locks" = some (.ref (.mapping .uint Lock))} : Tm VoteEscrowTry Γ (.val .uint) :=
-  .app2 .find s (.app1 (.field (s := "Lock{amount:uint;end:uint}") (f := "amount") (T := .prim .uint) h) (.app2 (.at .map) (.app0 (.root "locks" h')) i))
-/-- `locks[i].end` in `s`. -/ abbrev enT {Γ : Ctx} (s : Tm VoteEscrowTry Γ .st) (i : Key Γ) {h : VoteEscrowTry.fieldType "Lock{amount:uint;end:uint}" "end" = some (.prim .uint)} {h' : VoteEscrowTry.rootType "locks" = some (.ref (.mapping .uint Lock))} : Tm VoteEscrowTry Γ (.val .uint) :=
-  .app2 .find s (.app1 (.field (s := "Lock{amount:uint;end:uint}") (f := "end") (T := .prim .uint) h) (.app2 (.at .map) (.app0 (.root "locks" h')) i))
+/-- `locks[i].f` in `s`. -/ abbrev cellT {Γ : Ctx} (f : Name) (s : Tm VoteEscrowTry Γ .st) (i : Key Γ) (h : VoteEscrowTry.fieldType "Lock{amount:uint;end:uint}" f = some (.prim .uint)) (h' : VoteEscrowTry.rootType "locks" = some (.ref (.mapping .uint Lock))) : Tm VoteEscrowTry Γ (.val .uint) :=
+  .app2 .find s (.app1 (.field (s := "Lock{amount:uint;end:uint}") (T := .prim .uint) h) (.app2 (.at .map) (.app0 (.root "locks" h')) i))
 /-- A one-word variable of `s`. -/ theorem den_root {σ : State VoteEscrowTry Γ} {f : Name} {T : PrimTy} {h : VoteEscrowTry.rootType f = some (.prim T)} {s st} (hs : s.denote σ = Storage.obs st) :
     (.app2 .find s (.app0 (.root f h)) : Tm VoteEscrowTry Γ (.val T)).denote σ = some (st.get h).view := by
   with_unfolding_all show some ((s.denote σ).word (.ref (SRef.ofRoot f h))) = _
   rw [hs]; show some (SVal.wordOf ((st.get h).findM .nil)) = _
   rw [← SVal.find_eq_findM, SVal.find_nil]; cases st.get h; rfl
-/-- `locks[i].amount` of `s`. -/ theorem den_am {σ : State VoteEscrowTry Γ} {s i h h' st} (hs : s.denote σ = Storage.obs st) :
-    (amT s i (h := h) (h' := h')).denote σ = some (am (st.get h') ((i.denote σ).getD (PrimTy.dflt _))) := by
-  with_unfolding_all show some ((s.denote σ).word (.ref (amtRef ((i.denote σ).getD (PrimTy.dflt _))))) = _
-  rw [hs]; show some (SVal.wordOf ((st.get h').findM (amtRef _).path)) = _
-  rw [← SVal.find_eq_findM, find_path rfl]; rfl
-/-- `locks[i].end` of `s`. -/ theorem den_en {σ : State VoteEscrowTry Γ} {s i h h' st} (hs : s.denote σ = Storage.obs st) :
-    (enT s i (h := h) (h' := h')).denote σ = some (en (st.get h') ((i.denote σ).getD (PrimTy.dflt _))) := by
-  with_unfolding_all show some ((s.denote σ).word (.ref (endRef ((i.denote σ).getD (PrimTy.dflt _))))) = _
-  rw [hs]; show some (SVal.wordOf ((st.get h').findM (endRef _).path)) = _
+/-- `locks[i].f` of `s`. -/ theorem den_cell {σ : State VoteEscrowTry Γ} {f s i h h' st} (hs : s.denote σ = Storage.obs st) :
+    (cellT f s i h h').denote σ = some (wordOf (st.get h') (.key ((i.denote σ).getD (PrimTy.dflt _)) (.field h .nil))) := by
+  with_unfolding_all show some ((s.denote σ).word (.ref ⟨"locks", h', .key ((i.denote σ).getD (PrimTy.dflt _)) (.field h .nil)⟩)) = _
+  rw [hs]; show some (SVal.wordOf ((st.get h').findM _)) = _
   rw [← SVal.find_eq_findM, find_path rfl]; rfl
 variable {σ : State VoteEscrowTry Γ} {j : Idx Γ .old} {i : Key Γ} {f : Name} {T : PrimTy} {h : VoteEscrowTry.rootType f = some (.prim T)} {h₁ h₂ h'}
 /-- `x` -/ theorem root_new : (Tm.app2 .find (.app0 .storage) (.app0 (.root f h))).denote σ = some (σ.storage.get h).view := den_root rfl
 /-- `\old(x)` -/ theorem root_old : (Tm.app2 .find (.pvS j) (.app0 (.root f h))).denote σ = some (SFields.get (TEnv.get j σ.env) h).view := den_root rfl
-/-- `locks[i].amount` -/ theorem am_new : (amT (.app0 .storage) i (h := h₁) (h' := h')).denote σ = some (am (σ.storage.get h') ((i.denote σ).getD (PrimTy.dflt _))) := den_am rfl
-/-- `\old(locks[i].amount)` -/ theorem am_old : (amT (.pvS j) i (h := h₁) (h' := h')).denote σ = some (am (SFields.get (TEnv.get j σ.env) h') ((i.denote σ).getD (PrimTy.dflt _))) := den_am rfl
-/-- `locks[i].end` -/ theorem en_new : (enT (.app0 .storage) i (h := h₂) (h' := h')).denote σ = some (en (σ.storage.get h') ((i.denote σ).getD (PrimTy.dflt _))) := den_en rfl
-/-- `\old(locks[i].end)` -/ theorem en_old : (enT (.pvS j) i (h := h₂) (h' := h')).denote σ = some (en (SFields.get (TEnv.get j σ.env) h') ((i.denote σ).getD (PrimTy.dflt _))) := den_en rfl
+/-- `locks[i].amount` -/ theorem am_new : (cellT "amount" (.app0 .storage) i h₁ h').denote σ = some (am (σ.storage.get h') ((i.denote σ).getD (PrimTy.dflt _))) := den_cell rfl
+/-- `\old(locks[i].amount)` -/ theorem am_old : (cellT "amount" (.pvS j) i h₁ h').denote σ = some (am (SFields.get (TEnv.get j σ.env) h') ((i.denote σ).getD (PrimTy.dflt _))) := den_cell rfl
+/-- `locks[i].end` -/ theorem en_new : (cellT "end" (.app0 .storage) i h₂ h').denote σ = some (en (σ.storage.get h') ((i.denote σ).getD (PrimTy.dflt _))) := den_cell rfl
+/-- `\old(locks[i].end)` -/ theorem en_old : (cellT "end" (.pvS j) i h₂ h').denote σ = some (en (SFields.get (TEnv.get j σ.env) h') ((i.denote σ).getD (PrimTy.dflt _))) := den_cell rfl
 end
 /-- `locks` -/ theorem get_L {h} : (S t o p e n L).get (f := "locks") h = L := rfl
 /-- `token` -/ theorem get_t {h} : (S t o p e n L).get (f := "token") h = .prim t := rfl
