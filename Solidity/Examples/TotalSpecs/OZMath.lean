@@ -137,15 +137,14 @@ theorem tryAdd_returns : Returns (call_part% 1 tryAddCall) (call_part% 2 tryAddC
   have e : BinOp.evalT .addW (p := .uint) rfl a b = some (wrap (a.val + b.val)) := ofInt?_wrap _
   have ha := uint_val_nonneg a
   have hb := uint_val_nonneg b
-  have hw := addW_lt_iff a b
   show _ = Except.ok (returned _ (PrimTy.uint.ofInt? (a.val + b.val)))
   by_cases h : a.val + b.val < Semantics.uintBound
   · have c : BinOp.evalT .lt (p := .uint) rfl (wrap (a.val + b.val)) a = some false :=
-      congrArg some (decide_eq_false (fun hc => hw.1 hc h))
+      congrArg some (decide_eq_false (fun hc => (addW_lt_iff a b).1 hc h))
     rw [ofInt?_of_lt (by omega) h]
     eval_body [e, c]
   · have c : BinOp.evalT .lt (p := .uint) rfl (wrap (a.val + b.val)) a = some true :=
-      congrArg some (decide_eq_true (hw.2 h))
+      congrArg some (decide_eq_true ((addW_lt_iff a b).2 h))
     rw [ofInt?_none (fun hc => h hc.2)]
     eval_body [e, c]
 
@@ -171,7 +170,6 @@ theorem tryMul_returns : Returns (call_part% 1 tryMulCall) (call_part% 2 tryMulC
     (BinOp.evalT .mul rfl) := by
   rintro ⟨st, H, hp, ⟨b, a, u⟩, net, sb, tx⟩
   have ha := uint_val_nonneg a
-  have hb := uint_val_nonneg b
   show _ = Except.ok (returned _ (PrimTy.uint.ofInt? (a.val * b.val)))
   by_cases h0 : a.val = 0
   · have c : BinOp.evalT .eqB (p := .uint) rfl a (PrimTy.ofLit .uint 0 rfl) = some true :=
@@ -186,7 +184,7 @@ theorem tryMul_returns : Returns (call_part% 1 tryMulCall) (call_part% 2 tryMulC
     by_cases h : a.val * b.val < Semantics.uintBound
     · have n : BinOp.evalT .neB (p := .uint) rfl q b = some false :=
         congrArg some (by rw [decide_eq_true (hq.trans (hw.2 h))]; rfl)
-      rw [ofInt?_of_lt (Int.mul_nonneg ha hb) h]
+      rw [ofInt?_of_lt (Int.mul_nonneg ha (uint_val_nonneg b)) h]
       eval_body [c, e, d, n]
     · have n : BinOp.evalT .neB (p := .uint) rfl q b = some true :=
         congrArg some (by rw [decide_eq_false (fun hc => h (hw.1 (hq.symm.trans hc)))]; rfl)
@@ -414,10 +412,9 @@ theorem spec_trySub : ⊢ trySub_obligation := by
   by_cases h : a < b
   · leaf_simp [h]
   · have l : a - b < W256 := by omega
-    have g : b ≤ a := by omega
     have e := Int.emod_eq_of_lt (show 0 ≤ a - b by omega) l
     have w : PrimTy.uint.inRange (a - b) = true := uint_inRange (by omega) l
-    leaf_simp [h, e, l, g, w]
+    leaf_simp [h, e, l, Int.not_lt.1 h, w]
 
 /-- `ensures success -> r == a * b`, `!success -> r == 0`. -/
 theorem spec_tryMul : ⊢ tryMul_obligation := by
