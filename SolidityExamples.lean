@@ -1050,6 +1050,10 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.PaymentChannel
+import Solidity.Examples.Stress.PaymentChannel.Close
+import Solidity.Examples.Stress.PaymentChannel.Contract
+import Solidity.Examples.Stress.PaymentChannel.Paths
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
