@@ -335,6 +335,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.Abrupt
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
+import Solidity.Examples.NonVacuity.WordLevelPipeline
 import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
@@ -354,7 +355,6 @@ import Solidity.Examples.Tactics.TryPanicSourceDeterminism
 import Solidity.Examples.Tactics.TryPanicSourceWhole
 import Solidity.Examples.Tools
 import Solidity.Examples.ValidatorsExercised.RationalArith
-import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
