@@ -106,5 +106,9 @@ example (C : Contract) :
 #guard_msgs in #print axioms LocalSeq.typedRun_frame
 /-- info: 'Solidity.WordLevel.LocalSeq.code_append_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms LocalSeq.code_append_run
+/-- info: 'Solidity.WordLevel.LocalSeq.typedRun_append' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms LocalSeq.typedRun_append
+/-- info: 'Solidity.WordLevel.LocalSeq.wordRun_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms LocalSeq.wordRun_append
 
 end Solidity.Examples.WordLevel.LocalSequence

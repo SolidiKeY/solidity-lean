@@ -14,7 +14,16 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/WordLevel/Extension/LocalSequence.lean:Solidity.WordLevel.LocalSeq.typedRun_append": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/WordLevel/Extension/LocalSequence.lean:Solidity.WordLevel.LocalSeq.typedRun_frame": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalSequence.lean:Solidity.WordLevel.LocalSeq.wordRun_append": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ]
