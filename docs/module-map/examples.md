@@ -430,6 +430,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Statements/InFragmentNames.lean` | [rt-statements.md](examples.d/rt-statements.md) |  |
 | `Examples/RedTeam/Statements/BackendTotalZeroBound.lean` | [rt-statements.md](examples.d/rt-statements.md) |  |
 | `Examples/RedTeam/Statements/GoalPinsUnsat.lean` | [rt-statements.md](examples.d/rt-statements.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftPanic.lean` | [rt-statements.md](examples.d/rt-statements.md) |  |
 | `Examples/RedTeam/Syntax/LiteralFolding.lean` | [rt-syntax.md](examples.d/rt-syntax.md) |  |
 | `Examples/RedTeam/Syntax/NegNegPrinter.lean` | [rt-syntax.md](examples.d/rt-syntax.md) |  |
 | `Examples/RedTeam/Trust/ExternBoundary.lean` | [rt-trust.md](examples.d/rt-trust.md) |  |
