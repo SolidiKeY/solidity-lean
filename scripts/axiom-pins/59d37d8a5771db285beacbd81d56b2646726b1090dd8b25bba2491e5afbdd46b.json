@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/EnumerableMap.lean:Solidity.Examples.Stress.EnumerableMap.spec_remove": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/EnumerableMap.lean:Solidity.Examples.Stress.EnumerableMap.spec_set": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

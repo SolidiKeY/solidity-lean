@@ -34,7 +34,7 @@ def Small : Contract := contract!{
   mapping(address => uint256) ix;
   error Missing(uint256 n);
   event Seen(uint256 n);
-  assignable \nothing;
+  ensures \forall uint256 j; j < ks.length -> ks[j] == \old(ks[j]);
   function idle() external { }
   requires \forall uint256 j; j < ks.length -> ix[ks[j]] == j + 1;
   ensures \forall uint256 j; j < ks.length -> ix[ks[j]] == j + 1;
@@ -44,6 +44,13 @@ def Small : Contract := contract!{
     uint256 m = ks.length;
     /// @custom:key invariant m == ks.length
     for (uint256 i = 0; i < n; ) { ix[msg.sender] = i; ++i; }
+  }
+  ensures ks.length == 0;
+  function wipe() external {
+    uint256 m = ks.length;
+    /// @custom:key invariant true
+    for (uint256 i = 0; i < m; ) { address k = ks[i]; delete ix[k]; unchecked { ++i; } }
+    delete ks;
   }
   ensures (\result).length == ks.length;
   function all() external view returns (address[] memory) { return ks; }
@@ -70,6 +77,10 @@ example : (⊢ spec!{ linked }) ∨ True := by
 example : (⊢ spec!{ loop }) ∨ True := by
   fail_if_success (left; sol_prove; all_goals (sol_leaf; sol_close); done)
   exact .inr trivial
+/-- `loop_delete`: an array deleted after a loop is empty. This is what `clear` needs. -/
+example : (⊢ spec!{ wipe }) ∨ True := by
+  fail_if_success (left; sol_prove; all_goals (sol_leaf; sol_close); done)
+  exact .inr trivial
 /-- `copy_element`: an element of a memory copy of a storage array. -/
 example : (⊢ dl!{ i < ks.length → [ address[] memory r = copy(); ] r[i] == ks[i] }) ∨ True := by
   fail_if_success (left; sol_prove; all_goals (sol_leaf; sol_close); done)
@@ -88,7 +99,7 @@ example : ⊢ dl!{ to == 0 → [ give(to); ] false } := by sol_prove
 /-! `reference_result`: clauses on a function that returns an array. -/
 /-- error: Solidity elaboration failed: all returns a reference (uint[]): a call's value is a value type -/
 #guard_msgs in example := spec!{ all }
-/-- `event_dropped`: a log leaves no statement, so no clause can speak of it. -/
+/-- `event_dropped`: the log leaves no statement, so no clause can speak of it. -/
 example : Prog.toStr [] (sol{ emit Seen(3); }) = "" := rfl
 /-- `error_dropped`: a custom error's name and argument are dropped. -/
 example : Prog.toStr [] (sol{ revert Missing(3); }) = "revert();" := rfl

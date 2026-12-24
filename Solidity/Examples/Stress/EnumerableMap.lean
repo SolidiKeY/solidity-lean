@@ -11,12 +11,13 @@ An owner-managed map with a key array, a one-based index and swap-and-pop remova
 for this test from the well-known design; no published source was copied. `contract!{ … }`
 reads it, rather than the solc JSON import, because the clauses then stand on the functions
 and no generated file is needed. solc 0.8.34 accepts the Solidity text without a warning.
-Two things differ from that text: comments are left out (`comments_refused`), and the
-function `at` is written `«at»` (`at_refused`). The clauses and the loop's `@custom:key`
+The members and bodies are that text, except that comments are left out (`comments_refused`)
+and the function `at` is written `«at»` (`at_refused`); the pragma and the `contract` line give way
+to `contract!{`. The clauses and the loop's `@custom:key`
 line are the specification.
 
-* `spec_*`: the clauses of eleven of the thirteen functions, by `sol_prove`. An `ensures` is a
-  box: it speaks of runs that commit. `clear` and `keys` have weaker theorems here
+* `spec_*`: the clauses of the constructor and of ten of the twelve functions, by `sol_prove`. An `ensures` is a
+  box: it speaks of runs that commit. `clear` and `keys` have weaker theorems
   (`clear_owner`, `keys_length`).
 * `*_reverts`: when a call cannot commit. `get_commits`, `set_commits`: when it does.
 * `EnumerableMap/Blockers.lean`: what is refused or stays open, on the smallest contract that
@@ -205,7 +206,8 @@ theorem spec_set : ⊢ spec!{ set } := by
 /-- `increase`: every clause. -/
 theorem spec_increase : ⊢ spec!{ increase } := by
   sol_prove
-/-- `remove`: every clause. -/
+/-- `remove`: every clause. None speaks of the key array or of another key's index, since the
+last key may move. -/
 theorem spec_remove : ⊢ spec!{ remove } := by
   sol_prove
 /-- `get`: every clause. -/
@@ -226,10 +228,12 @@ theorem spec_length : ⊢ spec!{ length } := by
 /-- `at`: every clause. -/
 theorem spec_at : ⊢ spec!{ «at» } := by
   sol_prove
-/-- `clear`: only the owner's call commits. Its other clauses are open (`Blockers.loop_length`). -/
+/-- `clear`: only the owner's call commits. `sol_prove` leaves its clauses open;
+`loop_delete` in `EnumerableMap/Blockers.lean` shows the failure on a smaller function. -/
 theorem clear_owner : ⊢ dl!{ msg.sender != owner → [ clear(); ] false } := by
   sol_prove
-/-- `keys`: the copy has the array's length. Its elements are open (`Blockers.copy_element`). -/
+/-- `keys`: the copy has the array's length. Its elements are open: `copy_element` in
+`EnumerableMap/Blockers.lean`. -/
 theorem keys_length : ⊢ dl!{ [ address[] memory r = keys(); ] r.length == _keys.length } := by
   sol_prove
 
