@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/TwoPools.lean` | A staking ledger with two mappings: `sum(active) + sum(pending) == total` holds initially and is kept by `deposit`, `activate`, `deactivate` and `withdraw`; moving stake leaves `total` and the other accounts alone; no account's two entries exceed `total`; an `activate` without the debit breaks it. |
