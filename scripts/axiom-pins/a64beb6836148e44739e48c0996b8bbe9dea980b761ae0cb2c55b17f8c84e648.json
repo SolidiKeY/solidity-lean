@@ -1,0 +1,24 @@
+{
+ "Solidity/Examples/MutationKills/CallSummaries.lean:Solidity.Examples.MutationKills.CallSummaries.alwaysB_pvV": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallSummaries.lean:Solidity.Examples.MutationKills.CallSummaries.checkAll_cache": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallSummaries.lean:Solidity.Examples.MutationKills.CallSummaries.checkAll_cons": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallSummaries.lean:Solidity.Examples.MutationKills.CallSummaries.fingerprint_default": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallSummaries.lean:Solidity.Examples.MutationKills.CallSummaries.lazyB_iff": [],
+ "Solidity/Examples/MutationKills/CallSummaries.lean:Solidity.Examples.MutationKills.CallSummaries.modality_default": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallSummaries.lean:Solidity.Examples.MutationKills.CallSummaries.noPushB_eq_pushFree": [
+  "propext"
+ ]
+}
