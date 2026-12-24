@@ -1,34 +1,37 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 
-/-! `StmtBounds` is satisfiable: the lowering's statement weight, with every
-request at zero, meets every inequality, so the block, unchecked and checked decreases hold at it with no
-other premise, and the conditional ones where the prepared condition is `quiet`. A constant potential does not. A zero request
+/-! `StmtBounds` is satisfiable: a statement weight that counts source loops
+twice, with every request at zero, meets every inequality together. Blocks
+and declarations without an initializer then decrease with no other
+premise, and the other families where their prepared expressions are `quiet`. A
+constant potential fails. A zero request
 makes `own` trivial, so this shows consistency, not a rank that also serves the
 hoist arm; it is not `rankV3`. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
-open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.StmtDecreases CalleeKernel
+open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
-/-- The statement weight; requests cost nothing. -/
+/-- The loop weight; requests cost nothing. -/
 def weight : Call → ElabScope → Nat
-  | .stmt s, _ => stmtWeight s
+  | .stmt s, _ => loopWeight s
   | _, _ => 0
 
 theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight where
   block _ _ t ht := by
-    have le := (mem_le ht).2.2
-    simp only [weight, stmtWeight]
+    have le := loopWeight_mem ht
+    simp only [weight, loopWeight]
     omega
   branch _ _ _ _ _ h := by
-    rcases h with h | h <;> have le := (mem_le h).2.2 <;> simp only [weight, stmtWeight] <;> omega
-  own s _ _ _ _ _ _ _ _ _ _ := stmtWeight_pos s
+    rcases h with h | h <;> have le := loopWeight_mem h <;> simp only [weight, loopWeight] <;> omega
+  own s _ _ _ _ _ _ _ _ _ _ := loopWeight_pos s
   unchecked ss body _ lowered t ht := by
-    have le := (mem_le ht).2.2
-    have same := uncheckStmts_weight ss body lowered
-    simp only [weight, stmtWeight]
+    have le := loopWeight_mem ht
+    have same := uncheck_weight _ ss body rfl lowered
+    simp only [weight, loopWeight]
     omega
   checked _ _ _ _ t ht := by
-    have le := (mem_le ht).2.2
-    simp only [weight, stmtWeight]
+    have le := loopWeight_mem ht
+    simp only [weight, loopWeight]
     omega
 
 /-- A potential that ignores its entry pays for no nested statement. -/
