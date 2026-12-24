@@ -19,6 +19,9 @@
  "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.committedC_ok": [
   "propext"
  ],
+ "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.committedC_violated": [
+  "propext"
+ ],
  "Solidity/Examples/MutationKills/MutabilityReachable.lean:Solidity.Examples.MutationKills.MutabilityReachable.committedFrames_find": [
   "propext"
  ],
