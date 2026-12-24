@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.call_returns_iff_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.call_reverts_at_370": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.fibonacci_call_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.fibonacci_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.fibonacci_returns_of_adds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.fibonacci_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.fibonacci_totalSpec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.result_fits_but_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fibonacci.lean:Solidity.Examples.TotalSpecs.Fibonacci.returns_iff_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
