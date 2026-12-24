@@ -1,7 +1,7 @@
 import Solidity.Calculus.DecideEval.Storages
 import Solidity.Examples.Benchmark.Tokens.HardhatToken
 import Solidity.Examples.SumInvariants.Burnable
-import Solidity.TokenSpec.Conservation
+import Solidity.Examples.SumInvariants.Capped
 
 /-!
 # Hardhat Token: `sum(balances) == totalSupply` from deployment on
@@ -78,16 +78,6 @@ theorem credit_fits (hi : equals m p s)
   have h₃ := bounds s p; have h₄ := bounds t (m.cell y); have h₅ := PrimTy.uint_nonneg a
   unfold equals at hi
   exact compound_fits rfl (by omega) (by omega)
-
-/-- `l = e` at a word reference, with the value of `e` kept. -/
-theorem assignValue {q : PrimTy} {l : Loc C Γ (.prim q)} {r : SRef C (.prim q)} {e : Val C Γ q}
-    {R : State C Γ → Prop} (hl : l.resolveT σ = .ok r)
-    (h : ∀ (v : q.Denote) t, e.evalT σ = .ok v → σ.storage.save r (.prim v) = some t →
-      R (σ.withStorage t)) : After σ (TRun.assign l (.val e)) R := by
-  intro o hr; obtain ⟨x, hx, hr⟩ := tbind_ok_inv hr
-  obtain ⟨r, hr', hr⟩ := tbind_ok_inv hr; rw [hl] at hr'; cases hr'
-  obtain ⟨t, ht, he⟩ := tbind_ok_inv hr; cases he
-  obtain ⟨v, hv, he⟩ := tbind_ok_inv hx; cases he; exact h v t hv (TRes.ofOpt_ok ht)
 
 /-- The step succeeds and ends in `Q`: the total counterpart of `After`. -/
 def Runs (σ : State C Γ) (step : TStep C Γ Δ) (Q : State C Δ → Prop) : Prop :=
@@ -171,10 +161,10 @@ theorem constructor_run {σ : State HardhatToken []} {o} (h₀ : σ.storage = St
   refine steps (Q := fun u => inv u.storage ∧ readWord u.storage sup = 1000000) ?_ hr
   simp only [Prog.runC, Stmt.runC]
   apply seq; refine enter fun e he τ hτ => ?_; cases he
-  apply seq; refine assignValue rfl fun v s hv hs => ?_; cases hv
-  apply seq; refine assignValue resolve fun w t hw ht => ?_
+  apply seq; refine Capped.assignVal rfl fun v s hv hs => ?_; cases hv
+  apply seq; refine Capped.assignVal resolve fun w t hw ht => ?_
   have hw := read_value rfl hw
-  apply seq; refine assignValue rfl fun x u _ hu => ?_
+  apply seq; refine Capped.assignVal rfl fun x u _ hu => ?_
   apply MappingSum.done; intro g; apply MappingSum.done
   have hτ : τ.storage = Storage.init HardhatToken := by subst hτ; exact h₀
   have h₁ : bal.sum s = 0 := by
@@ -190,6 +180,15 @@ theorem constructor_run {σ : State HardhatToken []} {o} (h₀ : σ.storage = St
   change bal.sum t = bal.sum s - readWord s (bal.cell τ.tx.msgSender) + w.val at h₃
   change inv u ∧ readWord u sup = 1000000
   exact ⟨h₅.keeps (by unfold equals; omega), by rw [h₅.2.2]; omega⟩
+
+/-- The constructor does run successfully from the initial state, so `constructor_run` applies. -/
+theorem constructor_succeeds :
+    ∃ o, Prog.run (State.init HardhatToken) sumCall[HardhatToken]{ constructor } = .ok o := by
+  have h : (Prog.run (State.init HardhatToken)
+      sumCall[HardhatToken]{ constructor }).toBool = true := by decide +kernel
+  revert h; cases Prog.run (State.init HardhatToken) sumCall[HardhatToken]{ constructor } with
+  | ok o => exact fun _ => ⟨o, rfl⟩
+  | error => intro h; cases h
 
 /-! ## Calls -/
 
@@ -320,6 +319,10 @@ theorem credit_reverts : ∃ σ : State HardhatToken [.old, .val .uint, .val .ui
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms constructor_run
+/-- info: 'Solidity.Examples.SumInvariants.HardhatToken.constructor_succeeds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms constructor_succeeds
 /-- info: 'Solidity.Examples.SumInvariants.HardhatToken.transfer_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms transfer_run
 /-- info: 'Solidity.Examples.SumInvariants.HardhatToken.transfer_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/

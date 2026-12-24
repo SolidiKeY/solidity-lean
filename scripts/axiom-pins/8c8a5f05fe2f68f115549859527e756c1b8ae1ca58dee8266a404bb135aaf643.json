@@ -13,6 +13,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.constructor_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.credit_fits": [
   "Quot.sound",
   "propext"
