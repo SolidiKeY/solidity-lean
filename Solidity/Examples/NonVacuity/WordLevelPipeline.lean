@@ -18,9 +18,13 @@ import Solidity.Examples.WordLevel.Extension.IntrinsicRun
   final word or a failed run is false, for the run and as a certified pass.
 * `not_geometric_fails`, `not_frag_type_fails`, `not_frag_slots_fails`: without
   `Geometric`, or without either half of `Frag`, the conclusion can fail
-  (each time its first part, Pass A's certificate).
-* The last section separates each definition the statement uses, and names
-  the ones that hold trivially by design.
+  (each time its first part, Pass A's certificate).  Lost writes break the
+  simulation; without `Frag` Pass A's domain is empty, and what breaks is that
+  every storage must be the image of a machine (`envOnto`).
+* The last section refutes `Rel`, `Allowed`, `Words` and `Prefix.Le` at
+  neighbours of this instance and moves `decode` and the semantics (so
+  `physTrees`); `Geometric`, `Frag` and `Cert` are refuted above.
+  `trivial_by_design` names the parts that say nothing in this pilot.
 
 The contract, its fragment proof and its paths are those of
 `Examples/WordLevel/Extension/IntrinsicRun.lean`, which runs another program
@@ -34,7 +38,7 @@ open Solidity.Goals.Shrink
 open Solidity.Roadmap (Cert Pass Lang)
 open Solidity.Examples.WordLevel.Extension.IntrinsicRun (toggle toggle_frag five pn pon ptn)
 
-/-! ## The premise that cannot be met: a packed write -/
+/-! ## What the pilot lacks: a packed write -/
 
 /-- Every write Pass A emits is a 32-byte store at byte offset `0`. -/
 theorem write_full_slot {V : LayoutView} (hg : V.Geometric) (P : Params) {C : Contract}
@@ -122,8 +126,8 @@ theorem cert_final {π : Pass (typedLang toggle) (evmLang V.geometry P toggle)}
     simp only [henv, decode_start] at this
     exact this
 
-/-- **What the goal says here**: from the goal alone, not from the pass
-lemmas, the compiled code runs to the word `7` in `n`. -/
+/-- **What the goal says here**: by the goal, without the simulation lemmas,
+the compiled code runs to the word `7` in `n`. -/
 theorem goal_final (goal : Goals.wordLevelPipeline) : evmFinal code = some final := by
   obtain ⟨_, _, _, ⟨c⟩⟩ := goal V premises.1 P toggle premises.2
   have h := cert_final rfl c prog toggle_frag
@@ -356,7 +360,7 @@ theorem many_fails (V : LayoutView) (P : Params) (n : Nat) (h : toWord (n + 1) =
   have := h5.symm.trans h7
   injection this with _ h; exact absurd (congrArg (PrimTy.word .uint) h) (by decide)
 
-/-- `Frag`'s second half (all slots below `2 ^ 256`) fails and so does the
+/-- `Frag`'s second half (fewer than `2 ^ 256` slots) fails and so does the
 conclusion; the view is `Geometric` and the first half holds. -/
 theorem not_frag_slots_fails : ∃ C : Contract, ¬ Frag C ∧ V.Geometric ∧
     C.vars.all (fun f => (Ty.layout? f.2).isSome) = true ∧ ¬ Conclusion V P C := by
@@ -366,7 +370,7 @@ theorem not_frag_slots_fails : ∃ C : Contract, ¬ Frag C ∧ V.Geometric ∧
   exact ⟨many (n + 2), fun hf => hc (pipeline_correct V premises.1 P _ hf), premises.1,
     List.all_eq_true.mpr fun f hf => by rw [(uints_mem hf).1]; rfl, hc⟩
 
-/-! ## No definition of the statement is trivial here, but by design -/
+/-! ## What is not trivial here, and what is by design -/
 
 /-- `Rel` relates the start machine to the start storage and to no other. -/
 theorem rel_start (σ : Storage toggle) :
@@ -377,10 +381,6 @@ theorem start_ne_final : start ≠ prog.run start := fun h => by
   have := congrArg SFields.trees h
   rw [typed_final] at this
   simp [final, start, store, SFields.trees, SVal.tree?, PrimTy.word, five] at this
-
-/-- `Rel` fails at the final storage on the start machine. -/
-theorem rel_not_final : ¬ Rel V.geometry P toggle (prog.run start) (physOf (encode start)) :=
-  fun h => start_ne_final ((rel_start _).mp h).symm
 
 /-- `decode` is not constant. -/
 theorem decode_moves : decode V.geometry P toggle (physOf (encode start)) ≠
@@ -393,6 +393,27 @@ theorem word_not_allowed : ¬ (wordLang V.geometry P toggle).Allowed
     { physOf (encode start) with transient := fun _ => 1 } := by
   rintro ⟨_, h, _⟩
   exact absurd (congrFun h 0) (by decide)
+
+/-- The word layer refuses a clean machine whose slot `1` (`t.on`) is `2`. -/
+theorem word_not_related : ¬ (wordLang V.geometry P toggle).Allowed
+    ⟨fun _ => toWord 2, fun _ => 0, fun _ => 0⟩ := by
+  rintro ⟨⟨σ, h⟩, _⟩
+  have h1 := (rel_iff premises.1 P toggle_frag.2 σ _).mp h _ (.there .here)
+  match σ, h1 with
+  | .cons _ (.cons (.struct (.cons (.prim b) (.cons (.prim _) .nil))) .nil), h1 =>
+    have h2 : (2 : Nat) = PrimTy.word .bool b :=
+      Tree.leaf.inj (List.cons.inj (Tree.node.inj (Option.some.inj h1))).1
+    revert h2; cases b <;> decide
+
+/-- A completed run is not below an unfinished one, nor below another result. -/
+theorem le_strict : ¬ (Roadmap.Prefix.mk ([] : List Roadmap.Event) (some final)).Le ⟨[], none⟩ ∧
+    ¬ (Roadmap.Prefix.mk ([] : List Roadmap.Event) (some final)).Le
+      ⟨[], some (SFields.trees start)⟩ := by
+  constructor <;> rintro ⟨_, h | h⟩
+  · cases h
+  · cases congrArg Roadmap.Prefix.final h
+  · cases h
+  · exact absurd (congrArg (fun q => firstWord q.final) h) (by decide)
 
 /-- The EVM layer refuses a machine with a word on its stack. -/
 theorem evm_not_allowed : ¬ (evmLang V.geometry P toggle).Allowed
@@ -424,19 +445,24 @@ theorem sem_moves :
   rw [← h, goal_final pipeline_correct] at h5
   exact absurd (congrArg firstWord h5) (by decide)
 
-/-- Trivial by design, on every instance: the pilot has no resources and no
-hashes, so `Admissible`, `Forward` and `Guard` always hold, and every typed
-storage is allowed.  As premises of a certificate they ask nothing; the
-matching parts of its conclusion say nothing. -/
-theorem trivial_by_design (p : TStmt toggle) (σ : Storage toggle) (s : WStmt) (m : Phys)
-    (c : List Evm.Instr) (e : Evm.Machine) (r : Nat) :
-    ((typedLang toggle).Allowed σ ∧ (typedLang toggle).Admissible r ∧
-      (typedLang toggle).Forward p σ r ∧ (typedLang toggle).Guard p σ r) ∧
-    ((wordLang V.geometry P toggle).Admissible r ∧ (wordLang V.geometry P toggle).Forward s m r ∧
-      (wordLang V.geometry P toggle).Guard s m r) ∧
-    ((evmLang V.geometry P toggle).Admissible r ∧ (evmLang V.geometry P toggle).Forward c e r ∧
-      (evmLang V.geometry P toggle).Guard c e r) :=
-  ⟨⟨trivial, trivial, trivial, trivial⟩, ⟨trivial, trivial, trivial⟩, trivial, trivial, trivial⟩
+/-- Trivial by design, for every view, parameters and contract: the pilot has
+no resources, hashes or events, so `Admissible`, `Forward` and `Guard` always
+hold, a run ignores its bound and emits nothing, every typed storage is
+allowed, and Pass A's domain is `Frag C` whatever the program. -/
+theorem trivial_by_design (G : Geometry) (P : Params) (C : Contract) :
+    (∀ σ, (typedLang C).Allowed σ) ∧ (∀ p, (passA G P C).Dom p ↔ Frag C) ∧
+    (∀ p σ r r', (typedLang C).Admissible r ∧ (typedLang C).Forward p σ r ∧
+      (typedLang C).Guard p σ r ∧ ((typedLang C).sem p σ r).events = [] ∧
+      (typedLang C).sem p σ r = (typedLang C).sem p σ r') ∧
+    (∀ p m r r', (wordLang G P C).Admissible r ∧ (wordLang G P C).Forward p m r ∧
+      (wordLang G P C).Guard p m r ∧ ((wordLang G P C).sem p m r).events = [] ∧
+      (wordLang G P C).sem p m r = (wordLang G P C).sem p m r') ∧
+    (∀ p e r r', (evmLang G P C).Admissible r ∧ (evmLang G P C).Forward p e r ∧
+      (evmLang G P C).Guard p e r ∧ ((evmLang G P C).sem p e r).events = [] ∧
+      (evmLang G P C).sem p e r = (evmLang G P C).sem p e r') :=
+  ⟨fun _ => trivial, fun _ => Iff.rfl, fun _ _ _ _ => ⟨trivial, trivial, trivial, rfl, rfl⟩,
+    fun _ _ _ _ => ⟨trivial, trivial, trivial, rfl, rfl⟩,
+    fun _ _ _ _ => ⟨trivial, trivial, trivial, rfl, rfl⟩⟩
 
 /-! ## Axioms -/
 
@@ -448,9 +474,6 @@ theorem trivial_by_design (p : TStmt toggle) (σ : Storage toggle) (s : WStmt) (
 
 /-- info: 'Solidity.Examples.NonVacuity.WordLevelPipeline.write_full_slot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms write_full_slot
-
-/-- info: 'Solidity.Examples.NonVacuity.WordLevelPipeline.wrong_word' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms wrong_word
 
 /-- info: 'Solidity.Examples.NonVacuity.WordLevelPipeline.no_cert_wrong_word' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms no_cert_wrong_word
@@ -466,12 +489,6 @@ theorem trivial_by_design (p : TStmt toggle) (σ : Storage toggle) (s : WStmt) (
 
 /-- info: 'Solidity.Examples.NonVacuity.WordLevelPipeline.not_frag_slots_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms not_frag_slots_fails
-
-/-- info: 'Solidity.Examples.NonVacuity.WordLevelPipeline.rel_start' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rel_start
-
-/-- info: 'Solidity.Examples.NonVacuity.WordLevelPipeline.decode_moves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms decode_moves
 
 /-- info: 'Solidity.Examples.NonVacuity.WordLevelPipeline.sem_moves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sem_moves

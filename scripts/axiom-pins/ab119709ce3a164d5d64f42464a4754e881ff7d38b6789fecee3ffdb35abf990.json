@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.conclusion": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.goal_final": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.no_cert_fault": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.no_cert_wrong_word": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.not_frag_slots_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.not_frag_type_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.not_geometric_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.sem_moves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/WordLevelPipeline.lean:Solidity.Examples.NonVacuity.WordLevelPipeline.write_full_slot": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
