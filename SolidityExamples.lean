@@ -1048,13 +1048,16 @@ import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.DoubleEndedQueue
+import Solidity.Examples.Stress.DoubleEndedQueue.Behaviour
 import Solidity.Examples.Stress.DoubleEndedQueue.Contract
 import Solidity.Examples.Stress.DoubleEndedQueue.Full
 import Solidity.Examples.Stress.DoubleEndedQueue.Gaps
+import Solidity.Examples.Stress.DoubleEndedQueue.ListModel
 import Solidity.Examples.Stress.DoubleEndedQueue.Pop
 import Solidity.Examples.Stress.DoubleEndedQueue.Push
 import Solidity.Examples.Stress.DoubleEndedQueue.Rest
 import Solidity.Examples.Stress.DoubleEndedQueue.Reverts
+import Solidity.Examples.Stress.DoubleEndedQueue.Runs
 import Solidity.Examples.Stress.DoubleEndedQueue.Views
 import Solidity.Examples.Stress.DoubleEndedQueue.Wrap
 import Solidity.Examples.StringLaws

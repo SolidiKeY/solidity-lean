@@ -5,6 +5,7 @@ import Solidity.Examples.Stress.DoubleEndedQueue.Reverts
 import Solidity.Examples.Stress.DoubleEndedQueue.Full
 import Solidity.Examples.Stress.DoubleEndedQueue.Views
 import Solidity.Examples.Stress.DoubleEndedQueue.Gaps
+import Solidity.Examples.Stress.DoubleEndedQueue.Behaviour
 
 /-!
 # Stress test: a double-ended queue with wrapping `int128` indices
@@ -15,6 +16,8 @@ modifier and `unchecked` indices that may wrap.  `Contract.lean` imports it
 unchanged.  `Push`, `Pop` and `Rest` prove the clauses of every function,
 `Reverts` and `Full` say when a call reverts (of `at`, only on an empty queue),
 `Views` what `at` and `length` return, and `Gaps` pins what the verifier could not do.
+`Behaviour` is the contract-wide property: any sequence of committed pushes, pops,
+`clear`s and ownership transfers does to the queue what it does to a list.
 
 The events are not verified: the model keeps no log (`docs/semantic-gaps.md`).
 -/
