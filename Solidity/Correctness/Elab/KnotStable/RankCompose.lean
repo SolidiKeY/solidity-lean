@@ -18,7 +18,8 @@ throughout. The running step that is to discharge each hypothesis:
 * `OpenRoutes.slices`, `early`, `encoding`, `decode`: `et3r-hoist-builtin-call-decreases`;
 * `OpenRoutes.tail`: `et3r-hoist-call-tail-decreases`;
 * `RankOpen.stmt`: `et3r-stmt-decrease-bounds`;
-* the Call decreases: `et3r-call-decrease-bounds-rest`;
+* the Call hypotheses `reached`, `reserve`, `dispatch` and `bodies`:
+  `et3r-call-decrease-bounds-rest`;
 * the equalities `record` and `call` with production: no step yet.
 
 Where the arm lemmas do not fit together:
@@ -33,7 +34,9 @@ Where the arm lemmas do not fit together:
 * **Scope.** `RankDecreases.call` also constrains parents that enter a body, where
   `reached_conflict` (in the examples of `ElabTotal`) opposes the statement arm at
   `g();`. `elabKernelTotal_of_open_guarded` asks those parents only for the cut
-  agreement of the Call arm, and is the version meant to be discharged.
+  agreement of the Call arm, so it is the version to aim at.
+
+Whether one potential meets all hypotheses together is open for both versions.
 -/
 namespace Solidity.ElabKnotLaws.RankCompose
 open Semantics ElabV2 ElabAgree ElabAgree.HoistConditional ElabAgree.HoistBuiltinDecreases
@@ -72,6 +75,54 @@ structure OpenRoutes (C : Contract) (p : Call → ElabScope → α) (k : DecodeK
     CallTailBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
 
+omit [FreshNames] in
+private theorem of_ite {c P Q : Prop} [Decidable c] (yes : c → P) (no : ¬c → Q) :
+    if c then P else Q := by
+  split
+  · exact yes ‹_›
+  · exact no ‹_›
+
+/-- The generic calls: hashes from the bounds, the other routes from `OpenRoutes`. -/
+theorem genericCall_of_routes (trans : Transitive α)
+    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p) {k : DecodeKnot C}
+    (out : OutputsWithin R k) (routes : OpenRoutes C p k) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (literal : (RawExpr.call f args).bytesLit? = none) :
+    GenericCallBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo := by
+  have tail := routes.tail f args sc st memo generic literal
+  unfold GenericCallBelow
+  refine of_ite (fun builtin => ?_) fun shadowed =>
+    tail (by rw [Bool.eq_false_iff.mpr shadowed, Bool.false_and])
+  have low := routes.early f args sc st memo builtin
+  have rest : (f.startsWith "#bytesPrefix" || f == "erc7201") = false →
+      Conversion.earlierBuiltin f = (isHashName f || f == "abi.encodeWithSelector" ||
+        f == "abi.encodeWithSignature" || f == "abi.encodeCall" || f == "abi.encode" ||
+        f == "abi.encodePacked" || f == "string.concat" || f == "bytes.concat" ||
+        f == "abi.decode" || f == abiDecodeName) := fun h => by
+    unfold Conversion.earlierBuiltin; rw [h, Bool.false_or]
+  -- Lean would otherwise evaluate `startsWith` while checking the branches.
+  generalize (f.startsWith "#bytesPrefix" || f == "erc7201") = early at low rest ⊢
+  cases early with
+  | true => exact low rfl
+  | false =>
+  replace rest := rest rfl
+  rw [if_neg Bool.false_ne_true]
+  cases named : HashKind.ofName? f with
+  | some kind =>
+    have name : f = kind.toStr := by
+      unfold HashKind.ofName? at named
+      split at named <;> cases named <;> rfl
+    subst name
+    exact hash_belowV2 trans B out kind args sc st memo
+  | none =>
+    refine of_ite (routes.encoding f args sc st memo builtin) fun encoder =>
+      of_ite (routes.decode f args sc st memo builtin) fun decoder => tail ?_
+    simp only [Bool.not_eq_true, Bool.or_eq_false_iff] at encoder decoder
+    simp only [rest, isHashName, named, Option.isSome_none, encoder,
+      decoder, Bool.or_false, Bool.and_false]
+
 /-- **The call entry** in any transitive order: arrays, byte literals and hashes
 from the bounds, every other route from `OpenRoutes`. -/
 theorem callEntry_of_routes (trans : Transitive α)
@@ -81,39 +132,17 @@ theorem callEntry_of_routes (trans : Transitive α)
     CallEntryBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo := by
   unfold CallEntryBelow
-  split
-  · subst f; exact array_belowV2 B k args sc st memo
-  split
-  · exact routes.slices f args sc st memo ‹_› ‹_›
-  rename_i generic
-  replace generic := Bool.eq_false_iff.mpr generic
-  split
-  · exact bytesLiteral_belowV2 B k f args _ ‹_› sc st memo
-  rename_i literal
-  have tail := routes.tail f args sc st memo generic literal
-  unfold GenericCallBelow
-  split
-  · rename_i builtin
-    split
-    · exact routes.early f args sc st memo builtin ‹_›
-    rename_i early
-    split
-    · rename_i kind named
-      have name : f = kind.toStr := by
-        unfold HashKind.ofName? at named
-        split at named <;> cases named <;> rfl
-      subst name
-      exact hash_belowV2 trans B out kind args sc st memo
-    rename_i unhashed
-    split
-    · exact routes.encoding f args sc st memo builtin ‹_›
-    rename_i unencoded
-    split
-    · exact routes.decode f args sc st memo builtin ‹_›
-    · refine tail ?_
-      simp_all [Conversion.earlierBuiltin, isHashName]
-  · rename_i shadowed
-    exact tail (by simp only [Bool.eq_false_iff.mpr shadowed, Bool.false_and])
+  by_cases array : f = "#array"
+  · subst f; rw [if_pos rfl]; exact array_belowV2 B k args sc st memo
+  rw [if_neg array]
+  by_cases slice : Conversion.dedicated f args = true
+  · rw [if_pos slice]; exact routes.slices f args sc st memo array slice
+  rw [if_neg slice]
+  cases literal : (RawExpr.call f args).bytesLit? with
+  | some bs => exact bytesLiteral_belowV2 B k f args bs literal sc st memo
+  | none =>
+    exact genericCall_of_routes trans B out routes f args sc st memo
+      (Bool.eq_false_iff.mpr slice) literal
 
 /-- **`HoistEntryBelow` at every expression**, at the entry's own weighted rank,
 for every knot whose hoisted values `R` admits. -/
@@ -262,7 +291,17 @@ theorem builtinBounds_tail_conflict {p : Potential} {k : DecodeKnot C}
   let sc : ElabScope := { funs := [(callValueName, { params := [], body := [] })] }
   let args (n : Nat) : List RawExpr := List.replicate n (.name callValueName)
   have shadowed : sc.funs.all (·.1 != callValueName) = false := by simp [sc]
-  have cast : castTy? callValueName = none := by decide
+  have cast : castTy? callValueName = none := by
+    have unsigned : callValueName.startsWith "uint" = false :=
+      prefix_first_ne_export _ _ (by decide) (by decide)
+    have signed : callValueName.startsWith "int" = false :=
+      prefix_first_ne_export _ _ (by decide) (by decide)
+    unfold castTy? narrowTy?
+    rw [unsigned, signed]
+    rfl
+  have irrefl (a : Nat × Nat × Nat) : ¬WellFoundedRelation.rel a a :=
+    WellFoundedRelation.wf.induction (C := fun a => ¬WellFoundedRelation.rel a a) a
+      fun a ih h => ih a h h
   have redirect (n : Nat) : p (.hoist (.call callValueName (args n))) sc <
       p (.hoist (.call callValueName (args (n + 1)))) sc := by
     have generic : Conversion.dedicated callValueName (args (n + 1)) = false := rfl
@@ -275,7 +314,7 @@ theorem builtinBounds_tail_conflict {p : Potential} {k : DecodeKnot C}
       Bool.false_and, Bool.false_eq_true, if_false, if_true] at below
     have low := below.redirect callValueName (args n) rfl (by simp [sc])
     cases low with
-    | left _ _ h => exact (WellFoundedRelation.wf.irrefl.irrefl _ h).elim
+    | left _ _ h => exact (irrefl _ h).elim
     | right _ h => exact h
   have growth (n : Nat) : n ≤ p (.hoist (.call callValueName (args n))) sc := by
     induction n with
