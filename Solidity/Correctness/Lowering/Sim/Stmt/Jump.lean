@@ -98,9 +98,9 @@ theorem Stmt.Refuses.retBytes {β : Type} (Γ : ECtx) (i : Option RawExpr)
 
 /-- A statement without captures is handed over by the record's capture. -/
 theorem Stmt.Refuses.capture {β : Type} {rc : ElabRec C} (tied : Stmt.Tied C rc) {s : RawStmt}
-    (none : hoistStmtWith C rc s = Pure.pure ([], s)) (k : SProg C × RawStmt → ElabM β)
+    (captureless : hoistStmtWith C rc s = Pure.pure ([], s)) (k : SProg C × RawStmt → ElabM β)
     (h : Stmt.Refuses (k ([], s))) : Stmt.Refuses (rc.hoistStmt s >>= k) := by
-  rwa [tied.1, none]
+  rwa [tied.1, captureless]
 
 /-- A statement whose arm throws is refused by the record's arm. -/
 theorem Stmt.Refuses.arm {β : Type} {rc : ElabRec C} (tied : Stmt.Tied C rc) {s : RawStmt}
@@ -112,14 +112,14 @@ theorem Stmt.Refuses.arm {β : Type} {rc : ElabRec C} (tied : Stmt.Tied C rc) {s
 
 /-- `elabStmtPWith` on the jump `s`, at a tied record: one step lemma per step up to the
 refusal. Reduction alone matches the steps against the body (the shape of `s` decides its
-`match`es): a `simp only` of the body gives proof terms over fifty times as large. -/
+`match`es); a `simp only` of the whole body gives far larger proof terms. -/
 macro "refuse_jump" tied:ident s:term : tactic => `(tactic| (
   unfold elabStmtPWith
   repeat first
     | with_reducible refine Stmt.Refuses.arm _ $tied ?throws _
       case throws => exact ⟨_, rfl⟩
-    | with_reducible refine Stmt.Refuses.capture _ $tied ?none _ ?_
-      case none => exact rfl
+    | with_reducible refine Stmt.Refuses.capture _ $tied ?captureless _ ?_
+      case captureless => exact rfl
     | with_reducible first
         | refine Stmt.Refuses.pure _ _ ?_
         | refine Stmt.Refuses.els Bool.false_ne_true _ ?_
