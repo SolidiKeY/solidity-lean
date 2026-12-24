@@ -1063,6 +1063,7 @@ import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.FeeOnTransfer
+import Solidity.Examples.SumInvariants.Fund
 import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
