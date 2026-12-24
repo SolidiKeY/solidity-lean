@@ -1,4 +1,5 @@
 import Solidity.Examples.Benchmark.SolkeyBench.Fund
+import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.TotalSpecs.Support
@@ -16,12 +17,13 @@ The port `Examples/Benchmark/SolkeyBench/Fund.lean` leaves `withdraw_obligation`
   `withdraw_box`.
 * `withdraw_not_valid`, `withdraw_refuted`: **the port's obligation is refuted**. Its clause
   `net(msg.sender) == \old(net(msg.sender)) - \old(shares[msg.sender])` fails when the
-  contract with a positive share calls itself (`selfCaller_run`).
+  contract has a positive share, calls itself and the call returns (`selfCaller_run`).
 * `withdraw_other_caller`: the port's formula under the extra hypothesis `msg.sender != this`.
   This is a different, weaker statement and does not prove the obligation.
 
 All of this is about the plain run (`Prog.run`), in which the recipient of a payment runs no
-code. Whether the contract holds enough for every share is not treated here.
+code: it accepts unless the transaction's table of outside answers (`tx.ext`) says otherwise.
+`selfCaller` is a state of this model; the source of `Fund` has no call to itself. Whether the contract holds enough for every share is not treated here.
 -/
 
 namespace Solidity.Examples.TotalSpecs.Fund
@@ -78,10 +80,7 @@ theorem body_ends (σ : State Fund []) :
   refine .declRead (shares.cell σ.tx.msgSender) (.assign (shares.cell σ.tx.msgSender)
     fun t hs => .transfer fun _ => ⟨read_save hs, fun a ha => ?_, fun h => ?_, fun a ha => ?_,
       fun h => if_pos (congrArg Subtype.val h), rfl⟩)
-  · refine Subtype.ext (read_frame ?_ hs)
-    unfold SRef.labels; change Theory.diverges [.root "shares", .key ⟨.uint, σ.tx.msgSender⟩]
-      [.root "shares", .key ⟨.uint, a⟩] = true
-    simp [Theory.diverges, Ne.symm ha]
+  · exact Subtype.ext (SumInvariants.ERC721Ownership.read_key (Ne.symm ha) hs)
   · exact (net_pay _ _).trans (if_neg h)
   · unfold netAt State.pay; dsimp only; split
     · rfl
@@ -191,6 +190,15 @@ theorem holds_net_self {σ : State Fund Δ} {t : State Fund [.oldNet, .old]} (h 
   show netAt t t.tx.msgSender = (Semantics.lookupBy t.tx.msgSender t.env.1).getD 0
   rw [hn]; unfold netAt; rw [h.selfCall (h.tx ▸ hs)]
 
+/-- Every other ledger entry is the old one. -/
+theorem holds_net_others {σ : State Fund Δ} {t : State Fund [.oldNet, .old]} (h : Withdrawn σ t)
+    (hn : t.env.1 = σ.net) :
+    holds t cdlIn![old, oldNet]{ ∀ uint a; (a != msg.sender → net(a) = net(oldNet, a)) } := by
+  refine fun a ha => congrArg some (decide_eq_true ?_)
+  show netAt t a = (Semantics.lookupBy a t.env.1).getD 0
+  rw [hn]
+  exact h.netOthers a fun e => ha (congrArg some (e.trans (congrArg TTx.msgSender h.tx).symm))
+
 /-! ## The total specification -/
 
 /-- `requires`: a payment of the caller's share would succeed. -/
@@ -224,15 +232,16 @@ theorem holds_payment (σ : State Fund []) : holds σ payment ↔ Returns σ := 
     exact ⟨fun h => (nomatch h.1), fun h => (hn h).elim⟩
 
 /-- **The total specification of `withdraw`**: where the payment would succeed the call returns,
-the share cleared, the ledger debited unless the contract calls itself, every other share kept;
-elsewhere it reverts. -/
+the share cleared, the ledger debited unless the contract calls itself, every other share
+and ledger entry kept; elsewhere it reverts. -/
 theorem withdraw_total : TotalSpec (CallRet.none (Γ := Γ)) body payment
       cdlIn![old, oldNet]{ find(storage, shares[msg.sender]) = 0 ∧
         (msg.sender != this → net(msg.sender) =
           net(oldNet, msg.sender) - find(old, shares[msg.sender])) ∧
         (msg.sender == this → net(msg.sender) = net(oldNet, msg.sender)) }
-      cdlIn![old, oldNet]{ ∀ uint a; (a != msg.sender →
-        find(storage, shares[a]) = find(old, shares[a])) } := by
+      cdlIn![old, oldNet]{ (∀ uint a; (a != msg.sender →
+        find(storage, shares[a]) = find(old, shares[a]))) ∧
+        (∀ uint a; (a != msg.sender → net(a) = net(oldNet, a))) } := by
   constructor
   · intro σ hq
     have h := body_ends σ
@@ -248,7 +257,7 @@ theorem withdraw_total : TotalSpec (CallRet.none (Γ := Γ)) body payment
       have hs := holds_shares w rfl
       exact ⟨⟨hs.1, fun ne => (holds_net_iff w rfl rfl).2 (w.debit fun e => ne <| congrArg some <|
           (congrArg TTx.msgSender w.tx).trans (e.trans (congrArg TTx.selfAddress w.tx).symm)),
-        fun e => holds_net_self w rfl (Option.some.inj e)⟩, hs.2⟩
+        fun e => holds_net_self w rfl (Option.some.inj e)⟩, hs.2, holds_net_others w rfl⟩
   · intro σ hq
     exact ⟨_, (body_ends σ).reverts (mt (holds_payment σ).2 hq), .inl rfl⟩
 
@@ -351,9 +360,9 @@ def claim (n : Nat) (ext : List (Semantics.ExtKey × Semantics.ExtResult) := [])
 theorem claim_paid : ((Prog.run (claim 5) (call [])).toOption.map fun o =>
     ((share o.st.storage (uintOfNat 1)).val, netAt o.st (uintOfNat 1))) = some (0, -5) := by
   decide +kernel
-/-- With 4 held it is not, though the caller accepts. -/
+/-- With 4 held it does not return; `ext` is empty, so the caller accepts. -/
 theorem claim_unfunded : ¬ Returns (claim 4) := fun h => absurd h.1 (by decide +kernel)
-/-- With 5 held and a caller that refuses the payment it is not either. -/
+/-- With 5 held and a caller that refuses the payment it does not return either. -/
 theorem claim_refused :
     ¬ Returns (claim 5 [(sendKey (uintOfNat 1) (uintOfNat 5), .other [])]) :=
   fun h => absurd ((canPay_iff _ _ _).2 h) (by decide +kernel)

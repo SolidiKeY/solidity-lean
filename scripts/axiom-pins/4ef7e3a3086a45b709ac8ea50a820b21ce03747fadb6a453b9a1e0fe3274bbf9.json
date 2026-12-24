@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.selfCaller_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_debit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_diamond": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_not_total_of_funds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_other_caller": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_self": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_shares": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Fund.lean:Solidity.Examples.TotalSpecs.Fund.withdraw_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
