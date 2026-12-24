@@ -55,6 +55,8 @@ example (rs : Option (List String)) (h : (try_ [.revert] [] [] []).hasJump = fal
   simp only [try_] at h
   exact lowerLoops_succeeds rs _ (by simp [acceptedList, acceptedStmt, errorSource, loop, try_, h])
 
+example (rs) (s : RawStmt) (hs : (s matches .tryCall ..) = true) (h : s.hasJump = true) :=
+  lowerStmt_refuses_try rs s hs h { inLoop := true } rfl
 #guard (try_ [.brk] [] [] []).hasJump
 #guard (try_ [loop [.brk]] [] [] []).hasJump
 #guard !(try_ [.revert] [] [] []).hasJump

@@ -10,8 +10,8 @@ dropped unread, and a `for`'s initializer and update are never read.
 * `lowerLoops_decided`: `lowerLoops` succeeds when `acceptedList` holds and reports an
   error when it does not, at every scope, state and memo. Which error is not stated.
   `lowerLoops_succeeds` is the first half.
-* `lowerLoops_refuses_stray`: so a `break` or `continue` outside every loop, at any
-  depth (`strayList`), is refused.
+* `lowerLoops_refuses_stray`: so a `break` or `continue` outside every loop (`strayList`:
+  not in a `for`'s initializer or update, which are accepted) is refused.
 * `lowerStmt_refuses_try`: a `try` reached inside a loop is refused when its
   `RawStmt.hasJump` is true. That runs the `partial def` `RawStmt.anyDeep`, of which
   the kernel knows no equation, so its value is a hypothesis.
@@ -25,8 +25,8 @@ namespace Solidity.Correctness.Lowering.Loops.Refusals
 open Solidity Solidity.LowerKernel
 
 mutual
-/-- A `break` or `continue` outside every loop, at any depth: under blocks,
-`unchecked` and `checked` blocks, branches and the four blocks of a `try`. -/
+/-- A `break` or `continue` outside every loop, at any depth of blocks, `unchecked` and
+`checked` blocks, branches and the four blocks of a `try`. Nothing in a `for` counts. -/
 def strayStmt : RawStmt → Bool
   | .brk | .cont => true
   | .block b | .unchecked b | .checked _ b => strayList b
@@ -112,8 +112,8 @@ theorem Decides.bind {x : LowerM α} {f : α → LowerM β} (hx : Decides x fl b
     simpa [Bind.bind, Except.bind] using hf v fl' hQ scope st' memo'
 
 theorem Decides.step {x : LowerM α} {f : α → LowerM β} (hx : Decides x fl true Q)
-    (hf : ∀ v fl', Q v fl' → Decides (f v) fl' b R) : Decides (x >>= f) fl b R := by
-  simpa using hx.bind hf
+    (hf : ∀ v fl', Q v fl' → Decides (f v) fl' b R) : Decides (x >>= f) fl b R :=
+  hx.bind hf
 
 theorem Decides.last {x : LowerM α} {f : α → LowerM β} (hx : Decides x fl b Q)
     (hf : ∀ v fl', Q v fl' → Decides (f v) fl' true R) : Decides (x >>= f) fl b R := by
@@ -376,8 +376,8 @@ theorem strayList_not_accepted (rs : Option (List String)) (ss : List RawStmt)
     exact h.imp (strayStmt_not_accepted rs s) (strayList_not_accepted rs ss)
 end
 
-/-- **A `break` or `continue` outside every loop is refused**, at any depth. Another
-error may come first, so the message is not stated. -/
+/-- **A `break` or `continue` outside every loop is refused**, at any depth `strayList`
+looks into. Another error may come first, so the message is not stated. -/
 theorem lowerLoops_refuses_stray (rs : Option (List String)) (ss : List RawStmt)
     (h : strayList ss = true) : Refused (lowerLoops rs ss) := by
   simpa [strayList_not_accepted rs ss h] using lowerLoops_decided rs ss
