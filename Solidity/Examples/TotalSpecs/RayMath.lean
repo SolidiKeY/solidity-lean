@@ -10,9 +10,9 @@ half-up rounding clauses, and `requires` the exact condition under which the bod
 `rayDiv_obligation_valid` derive from them that the port's two obligations are valid (`⊨ᶠ`, not
 the calculus's `⊢`, which the benchmark census records).
 
-Both halves are proved on the typed run, not by `sol_symex; sol_close`: the closer exhausts its
-heartbeats on `rayDiv`'s quotient leaf, and `TotalSpec.ofValid'` does not take these bodies
-(`Prog.revOnly` refuses a declaration and an `if`).
+Both halves are proved on the typed run, not by `sol_symex; sol_close`: the closer runs out of
+heartbeats on the quotient bounds (the port's status note), and `TotalSpec.ofValid'` does not
+take these bodies (`Prog.revOnly` refuses a declaration and an `if`).
 -/
 
 namespace Solidity.Examples.TotalSpecs.RayMath
@@ -44,8 +44,8 @@ example : ¬ ((0 : Nat) ≤ (0 - 1) / 1 ↔ 0 * 1 + 1 ≤ 0) := by decide
 
 abbrev U := PrimTy.uint.Denote
 
-/-- `type(uint256).max`, `RAY` and `RAY / 2`: plain definitions, so that no
-tactic below computes with their digits. -/
+/-- `type(uint256).max`, `RAY` and `RAY / 2`: plain definitions, so that `omega` and `simp`
+take them as atoms. -/
 def maxN : Nat := 115792089237316195423570985008687907853269984665640564039457584007913129639935
 def rayN : Nat := 1000000000000000000000000000
 def halfN : Nat := 500000000000000000000000000
@@ -53,10 +53,8 @@ def halfN : Nat := 500000000000000000000000000
 /-- A `uint` value as the natural number it is. -/
 def nat (x : U) : Nat := x.1.toNat
 
-theorem val_eq (x : U) : x.1 = (nat x : Int) := by
-  have h := x.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
-  exact (Int.toNat_of_nonneg h.1).symm
+theorem val_eq (x : U) : x.1 = (nat x : Int) :=
+  (Int.toNat_of_nonneg (PrimTy.uint_nonneg x)).symm
 
 theorem nat_le (x : U) : nat x ≤ maxN := by
   have h := x.2
@@ -65,40 +63,33 @@ theorem nat_le (x : U) : nat x ≤ maxN := by
   have hm : maxN + 1 = 2 ^ 256 := by decide
   omega
 
-theorem ofNat_some {n : Nat} (h : n ≤ maxN) :
-    ∃ v : U, PrimTy.uint.ofInt? (n : Int) = some v ∧ nat v = n := by
+/-- An operator whose range check reads a `Nat` within the range returns it. -/
+theorem ev_some {o : Option U} {n : Nat} (h : n ≤ maxN)
+    (ho : o = PrimTy.uint.ofInt? (n : Int)) : ∃ z, o = some z ∧ nat z = n := by
   have hm : maxN + 1 = 2 ^ 256 := by decide
   obtain ⟨v, hv, e⟩ := Decide.uint_ofInt?_some (n := (n : Int)) (by omega) (by omega)
-  exact ⟨v, hv, by rw [nat, e]; rfl⟩
+  exact ⟨v, ho.trans hv, by rw [nat, e]; rfl⟩
 
 theorem ev_mul {x y : U} (h : nat x * nat y ≤ maxN) :
-    ∃ z, BinOp.mul.evalT (p := .uint) rfl x y = some z ∧ nat z = nat x * nat y := by
-  obtain ⟨v, hv, e⟩ := ofNat_some h
-  refine ⟨v, ?_, e⟩
-  show PrimTy.uint.ofInt? (x.1 * y.1) = _
-  rw [val_eq x, val_eq y, ← Int.natCast_mul]; exact hv
+    ∃ z, BinOp.mul.evalT (p := .uint) rfl x y = some z ∧ nat z = nat x * nat y :=
+  ev_some h (by rw [Int.natCast_mul, ← val_eq, ← val_eq]; rfl)
 
 theorem ev_add {x y : U} (h : nat x + nat y ≤ maxN) :
-    ∃ z, BinOp.add.evalT (p := .uint) rfl x y = some z ∧ nat z = nat x + nat y := by
-  obtain ⟨v, hv, e⟩ := ofNat_some h
-  refine ⟨v, ?_, e⟩
-  show PrimTy.uint.ofInt? (x.1 + y.1) = _
-  rw [val_eq x, val_eq y, ← Int.natCast_add]; exact hv
+    ∃ z, BinOp.add.evalT (p := .uint) rfl x y = some z ∧ nat z = nat x + nat y :=
+  ev_some h (by rw [Int.natCast_add, ← val_eq, ← val_eq]; rfl)
 
 theorem ev_sub {x y : U} (h : nat y ≤ nat x) :
-    ∃ z, BinOp.sub.evalT (p := .uint) rfl x y = some z ∧ nat z = nat x - nat y := by
-  obtain ⟨v, hv, e⟩ := ofNat_some (Nat.le_trans (Nat.sub_le _ (nat y)) (nat_le x))
-  refine ⟨v, ?_, e⟩
-  show PrimTy.uint.ofInt? (x.1 - y.1) = _
-  rw [val_eq x, val_eq y, ← Int.ofNat_sub h]; exact hv
+    ∃ z, BinOp.sub.evalT (p := .uint) rfl x y = some z ∧ nat z = nat x - nat y :=
+  ev_some (Nat.le_trans (Nat.sub_le _ _) (nat_le x))
+    (by rw [Int.ofNat_sub h, ← val_eq, ← val_eq]; rfl)
 
 theorem ev_div {x y : U} (h : 0 < nat y) :
     ∃ z, BinOp.div.evalT (p := .uint) rfl x y = some z ∧ nat z = nat x / nat y := by
-  obtain ⟨v, hv, e⟩ := ofNat_some (Nat.le_trans (Nat.div_le_self _ (nat y)) (nat_le x))
-  refine ⟨v, ?_, e⟩
+  refine ev_some (Nat.le_trans (Nat.div_le_self _ _) (nat_le x)) ?_
   have h0 : y.1 ≠ 0 := by rw [val_eq y]; omega
+  rw [Int.ofNat_tdiv, ← val_eq, ← val_eq]
   show (if y.1 = 0 then none else some (x.1.tdiv y.1)).bind PrimTy.uint.ofInt? = _
-  rw [if_neg h0, Option.bind_some, val_eq x, val_eq y, ← Int.ofNat_tdiv]; exact hv
+  rw [if_neg h0]; rfl
 
 theorem ev_le (x y : U) :
     BinOp.le.evalT (p := .uint) rfl x y = some (decide (nat x ≤ nat y)) := by

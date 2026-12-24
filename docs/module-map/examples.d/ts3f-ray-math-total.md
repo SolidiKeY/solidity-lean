@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/RayMath.lean` | Total specifications of Aave's `rayMul` and `rayDiv`: half-up rounding where the code's bound holds, a revert elsewhere; the port's two obligations valid (`⊨ᶠ`) by them. |
