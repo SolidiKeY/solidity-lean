@@ -1,4 +1,5 @@
 import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.Benchmark.Governance.Multisig
 
 /-!
@@ -20,6 +21,7 @@ namespace Solidity.Examples.SumInvariants.Multisig
 open Operations MappingSum Solidity.Examples.Benchmark.Governance.Multisig
 open Accounting (checked)
 open Burnable (enter steps)
+open Capped (requireTrue)
 attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
 section General
@@ -45,10 +47,6 @@ theorem value_off {T : Ty} {r : SRef C T} {x : SVal T} (h : s.save r x = some t)
 theorem value_init {p : SRef C (.prim q)} (total : p.path.total = true) :
     value (Storage.init C) p = PrimTy.dflt q := by
   unfold value; rw [Storage.find_init_total _ total]; rfl
-/-- `require(c)` passes only where `c` holds. -/
-theorem requireTrue {c : Val C Γ .bool} (h : c.evalT σ = .ok true → R σ) :
-    After σ (TRun.require c) R := by
-  intro o hr; obtain ⟨v, hv, hr⟩ := tbind_ok_inv hr; cases v <;> cases hr; exact h hv
 /-- An assignment to a primitive location whose reference and value are known. -/
 theorem assign {l : Loc C Γ (.prim q)} {e : Val C Γ q} {p : SRef C (.prim q)} {v : q.Denote}
     (hl : l.resolveT σ = .ok p) (he : e.evalT σ = .ok v)
@@ -75,14 +73,15 @@ theorem eval_word {op : BinOp} {ha : op.accepts .uint = true} {hq : op.ret .uint
     (hs : op.shortT x = none) (h₁ : e₁.evalT σ = .ok x) (h₂ : e₂.evalT σ = .ok y) :
     (Val.binop op ha hq e₁ e₂).evalT σ = hq ▸ TRes.ofOpt (op.evalT ha x y) := by
   subst hq; simp only [Val.evalT, h₁, h₂, ok_bind, hs]
-theorem eval_or {ha} {hq : BinOp.or.ret .bool = .bool} (h₁ : b₁.evalT σ = .ok c)
-    (h₂ : b₂.evalT σ = .ok d) :
-    (Val.binop .or ha hq b₁ b₂).evalT σ = .ok (show Bool from boolT c || boolT d) := by
-  simp only [Val.evalT, h₁, h₂, ok_bind]; cases c <;> rfl
-theorem eval_and {ha} {hq : BinOp.and.ret .bool = .bool} (h₁ : b₁.evalT σ = .ok c)
-    (h₂ : b₂.evalT σ = .ok d) :
-    (Val.binop .and ha hq b₁ b₂).evalT σ = .ok (show Bool from boolT c && boolT d) := by
-  simp only [Val.evalT, h₁, h₂, ok_bind]; cases c <;> rfl
+/-- `||` or `&&`, whose second operand is read only where the first does not decide. -/
+theorem eval_bool {op : BinOp} (f : Bool → Bool → Bool) {ha} {hq : op.ret .bool = .bool}
+    (h₁ : b₁.evalT σ = .ok c) (h₂ : b₂.evalT σ = .ok d) (hf : ∀ x y : Bool,
+      (match op.shortT (p := .bool) x with
+      | some z => pure (hq ▸ z)
+      | none => hq ▸ TRes.ofOpt (op.evalT ha x y)) = (pure (f x y) : TRes PrimTy.bool.Denote) := by
+      intro x y; cases x <;> cases y <;> rfl) :
+    (Val.binop op ha hq b₁ b₂).evalT σ = .ok (f c d) := by
+  refine Eq.trans ?_ (hf c d); simp only [Val.evalT, h₁, h₂, ok_bind]; cases op.shortT c <;> rfl
 theorem eval_not {ha} {hq : UnOp.not.ret .bool = .bool} (h₁ : b₁.evalT σ = .ok c) :
     (Val.unop .not ha hq b₁).evalT σ = .ok (show Bool from !boolT c) := by
   simp only [Val.evalT, h₁, ok_bind]; rfl
@@ -267,7 +266,7 @@ theorem guard {Γ : Ctx} {σ : State Multisig Γ}
       (.binop .eqB rfl rfl (.simple (.env .msgSender rfl)) (.read (.root "firstOwner" rfl)))
       (.binop .eqB rfl rfl (.simple (.env .msgSender rfl)) (.read (.root "secondOwner" rfl)))
       ).evalT σ = .ok true) : Owner σ.storage σ.tx.msgSender := by
-  have e := (eval_or (eval_word rfl rfl read_root) (eval_word rfl rfl read_root)).symm.trans h
+  have e := (eval_bool or (eval_word rfl rfl read_root) (eval_word rfl rfl read_root)).symm.trans h
   exact ((Bool.or_eq_true _ _).mp (Except.ok.inj e)).imp
     (fun e => Subtype.ext (of_decide_eq_true e)) fun e => Subtype.ext (of_decide_eq_true e)
 
@@ -324,9 +323,9 @@ theorem constructor_inv {σ : State Multisig [.val .uint, .val .uint, .val .uint
   stmt enter fun e he τ hτ => ?_; cases he
   replace hs : τ.storage = Storage.init Multisig := hτ ▸ hs
   stmt requireTrue fun c₁ => ?_; stmt requireTrue fun c₂ => ?_
-  have c₁ := (eval_and (eval_word rfl rfl rfl)
-    (eval_and (eval_word rfl rfl rfl) (eval_word rfl rfl rfl))).symm.trans c₁
-  have c₂ := (eval_and (eval_word rfl rfl rfl) (eval_word rfl rfl rfl)).symm.trans c₂
+  have c₁ := (eval_bool and (eval_word rfl rfl rfl)
+    (eval_bool and (eval_word rfl rfl rfl) (eval_word rfl rfl rfl))).symm.trans c₁
+  have c₂ := (eval_bool and (eval_word rfl rfl rfl) (eval_word rfl rfl rfl)).symm.trans c₂
   stmt assign rfl rfl fun t₁ h₁ => ?_; stmt assign rfl rfl fun t₂ h₂ => ?_
   stmt assign rfl rfl fun t₃ h₃ => ?_; stmt assign rfl rfl fun t₄ h₄ => ?_
   leave; exact Inv.deploy (hs ▸ h₁) h₂ h₃ h₄ (Except.ok.inj c₁) (Except.ok.inj c₂)
