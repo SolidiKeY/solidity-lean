@@ -9,7 +9,7 @@ import Solidity.Examples.TotalSpecs.Support
 increment is unchecked, so a nonce at the `uint` maximum wraps to `0`: each
 `ensures` says the new nonce in both cases.
 
-* `nonces_total`, `useNonce_total`: `requires true`, the call always returns.
+* `nonces_total`, `useNonce_total`: `requires true`, the call always returns (exhaustion aside).
 * `useCheckedNonce_total`: `requires nonce == _nonces[owner]`, a revert otherwise.
 * `reuse_fails_below_max`: a second `useCheckedNonce` with one value never returns.
 * `useCheckedNonce_obligation_valid`: the clause the port leaves unknown.
@@ -73,17 +73,14 @@ theorem cons_revertOnly {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {s : Stmt C Γ Γ�
   | ok o => exact fun _ => TRes.RevertOnly.map' (hP o.st) _
   | error e => exact fun h e' he => by cases he; exact h _ rfl
 
-/-- The empty program does not halt. -/
-theorem nil_revertOnly {C : Contract} {Γ : Ctx} (σ : State C Γ) :
-    (Prog.run σ (.nil : Prog C Γ Γ)).RevertOnly := TRes.RevertOnly.ok _
-
 /-- `useCheckedNonce`'s body halts only by a revert (`Prog.revOnly` reads no calls). -/
 theorem useCheckedNonce_revertOnly (σ : State OZNonces [.val .uint, .val .uint]) :
     (Prog.run σ (call_part% 2 checkedCall)).RevertOnly := by
+  have hnil {Γ : Ctx} := Prog.run_revertOnly (C := OZNonces) (Γ := Γ) .nil rfl
   refine cons_revertOnly (call_revertOnly _ _ _ (cons_revertOnly ?_
     (cons_revertOnly (call_revertOnly _ _ _ (cons_revertOnly ?_ (cons_revertOnly ?_
-      (cons_revertOnly ?_ nil_revertOnly)))) (cons_revertOnly ?_ nil_revertOnly))))
-    nil_revertOnly σ
+      (cons_revertOnly ?_ hnil)))) (cons_revertOnly ?_ hnil))))
+    hnil σ
   · exact fun _ => TRes.RevertOnly.ok _
   · exact fun σ => (Val.evalT_revertOnly σ _).bind fun _ => TRes.RevertOnly.ok _
   · exact fun σ => (Src.valueT_revertOnly σ _).bind fun _ => (Loc.resolveT_revertOnly σ _).bind
@@ -127,7 +124,8 @@ theorem useCheckedNonce_total :
   refine ⟨FunContract.ofValid' (args := call_part% 0 checkedCall) ?_, useCheckedNonce_reverts⟩
   sol_symex; sol_close
 
-/-- The clause the port records as unknown holds, by `useCheckedNonce_total` at the box. -/
+/-- The clause the port records as unknown holds, by `useCheckedNonce_total` at the box:
+validity (`⊨ᶠ`), not the derivation `⊢ spec!{ useCheckedNonce }` a census row reads. -/
 theorem useCheckedNonce_obligation_valid : ⊨ᶠ useCheckedNonce_obligation := by
   unfold useCheckedNonce_obligation
   have h {Γ : Ctx} : TotalSpec (CallRet.rets (Γ := Γ) RetBinders.nil) (call_part% 2 checkedCall)
@@ -140,10 +138,8 @@ theorem holds_modal_cons_of {C : Contract} {Γ Γ' Γ₁ : Ctx} {m : Modality} {
     {P : Prog C Γ' Γ₁} {ψ : Fml C Γ₁} {σ : State C Γ}
     (h : holds σ (.modal m (.cons s .nil) .nil (.modal m P .nil ψ))) :
     holds σ (.modal m (.cons s P) .nil ψ) := by
-  have h := (holds_modal_iff ..).1 h
-  refine (holds_modal_iff ..).2 ?_
-  rw [runSt_cons_frames, Modality.afterRunTR_bind_iff] at h ⊢
-  exact Modality.afterRunTR_imp h fun τ hτ => (holds_modal_iff ..).1 hτ.1
+  exact (holds_modal_cons_iff ..).2 <| Modality.afterRunTR_imp ((holds_modal_cons_iff ..).1 h)
+    fun _ hτ => ((holds_modal_iff ..).1 hτ).1
 
 /-- A modality's postcondition weakened. -/
 theorem holds_modal_mono {C : Contract} {Γ Γ₁ : Ctx} {m : Modality} {P : Prog C Γ Γ₁}
