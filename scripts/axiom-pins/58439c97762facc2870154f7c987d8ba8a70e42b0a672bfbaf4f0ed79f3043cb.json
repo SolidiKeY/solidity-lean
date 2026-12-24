@@ -1,0 +1,18 @@
+{
+ "Solidity/Examples/Frontend/MachineDirectives.lean:Solidity.Frontend.keyClauses_eq": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Frontend/MachineDirectives.lean:Solidity.Frontend.nodeClauses_of_keyClauses": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Frontend/MachineDirectives.lean:Solidity.Frontend.nodeClauses_of_no_directive": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Frontend/MachineDirectives.lean:Solidity.Frontend.nodeClauses_source_order": [
+  "Quot.sound",
+  "propext"
+ ]
+}
