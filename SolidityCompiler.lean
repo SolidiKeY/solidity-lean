@@ -517,6 +517,7 @@ import Solidity.Frontend.Yul.Checks.Occurrences
 import Solidity.Frontend.Yul.Checks.ScopedSyntax
 import Solidity.Frontend.Yul.Checks.WordSyntax
 import Solidity.Frontend.Yul.Parsing
+import Solidity.GhostSpec.Expr
 import Solidity.Goals
 import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
@@ -681,6 +682,9 @@ import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Report
 import Solidity.Taclets.StorageArrays.Settled
 import Solidity.Theory.Progress.Program
+import Solidity.TokenSpec.Fresh
+import Solidity.TokenSpec.OldKept
+import Solidity.TokenSpec.Reads
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
 import Solidity.Tools.FastMode.Meta
