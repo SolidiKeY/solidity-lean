@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Multisig.lean` | Multisig: `confirmations[id]` is the bounded sum of the confirmation flags of `id`; the constructor establishes the invariant, and submit, confirm and revoke keep it. |
