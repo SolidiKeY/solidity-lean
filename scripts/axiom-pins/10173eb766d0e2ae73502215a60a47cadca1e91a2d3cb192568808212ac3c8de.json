@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/TokenStream.lean:Solidity.Examples.Stress.TokenStream.Admin.createStream_effect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/TokenStream.lean:Solidity.Examples.Stress.TokenStream.Views.shares_sum_to_deposit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/TokenStream.lean:Solidity.Examples.Stress.TokenStream.Withdraw.withdraw_effect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -20,14 +20,18 @@ theorem withdraw_only_recipient :
 theorem withdraw_canceled :
     ⊢ dl!{ _streams[id].canceled == true → [ withdraw(id, a); ] false } := by sol_prove
 
-/-- `withdraw(id, a)` between start and stop adds `a` to the withdrawn amount, which stays within the
-streamed amount; `a` is not 0, and the deposit is kept. -/
+/-- `withdraw(id, a)` adds `a`, which is not 0, to the withdrawn amount and keeps the deposit and the
+refund. It returns only after the start. -/
 stream_theorem withdraw_effect :
-    ⊢ dl!{ ¬ block.timestamp <= _streams[id].startTime ∧ ¬ block.timestamp >= _streams[id].stopTime ∧
-        w == _streams[id].withdrawn ∧ d == _streams[id].deposit →
+    ⊢ dl!{ w == _streams[id].withdrawn ∧ d == _streams[id].deposit ∧ r == _streams[id].refunded →
       [ withdraw(id, a); ] (_streams[id].withdrawn == w + a ∧ a != 0 ∧ _streams[id].deposit == d ∧
-        _streams[id].withdrawn <=
-          (block.timestamp - _streams[id].startTime) * _streams[id].ratePerSecond) }
+        _streams[id].refunded == r ∧ ¬ block.timestamp <= _streams[id].startTime) }
+
+/-- After `withdraw(id, a)` between start and stop, no more than the streamed amount is withdrawn. -/
+stream_theorem withdraw_bound :
+    ⊢ dl!{ ¬ block.timestamp <= _streams[id].startTime ∧ ¬ block.timestamp >= _streams[id].stopTime →
+      [ withdraw(id, a); ] _streams[id].withdrawn <=
+        (block.timestamp - _streams[id].startTime) * _streams[id].ratePerSecond }
 
 /-- `withdraw(id, a)` keeps the accounting of every other stream `j`. -/
 stream_theorem withdraw_keeps :

@@ -1,12 +1,9 @@
 import Solidity.Examples.Stress.TokenStream.Leaf
 import Solidity.Examples.Stress.TokenStream.Contract
 
-/-!
-# Token stream: constructor, owner functions, `setRecipient`, `createStream`
+/-! # Token stream: constructor, owner functions, `setRecipient`, `createStream`
 
-A box `[ … ]` says what holds if the call returns, `false` after it that it never does, a diamond
-`⟨ … ⟩` that it returns.
--/
+A box `[ … ]` says what holds if the call returns, a diamond `⟨ … ⟩` also that it returns. -/
 
 namespace Solidity.Examples.Stress.TokenStream.Admin
 local instance : InContract := ⟨Tried.TokenStream⟩

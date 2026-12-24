@@ -16,20 +16,18 @@ namespace Solidity.Examples.Stress.TokenStream
 
 local notation "wordBound" =>
   115792089237316195423570985008687907853269984665640564039457584007913129639936
-
 /-- The range of a `uint` value. -/
 theorem uint_bounds (x : PrimTy.uint.Denote) : 0 ≤ x.val ∧ x.val < wordBound := by
   have h : PrimTy.uint.inRange x.val = true := x.property
   simpa only [PrimTy.inRange, decide_eq_true_eq] using h
-
 theorem true_eq_decide {p : Prop} [Decidable p] : (true = decide p) ↔ p := by simp
 theorem false_eq_decide {p : Prop} [Decidable p] : (false = decide p) ↔ ¬ p := by simp
-
 /-- `CloseS.uintOf_val'`, the bound a literal for `omega`. -/
 theorem word_val (n : Int) : (CloseS.uintOf n).val = if 0 ≤ n ∧ n < wordBound then n else 0 :=
   CloseS.uintOf_val' n
 theorem eq_word (n : Int) (a : PrimTy.uint.Denote) : a = CloseS.uintOf n ↔
     a.val = if 0 ≤ n ∧ n < wordBound then n else 0 := CloseS.eq_uintOf' n a
+/-- An evaluation equal to itself says that it is defined. -/
 theorem returns_iff {α : Type} {a : Option α} :
     (∃ x, a = some x ∧ a = some x) ↔ a.isSome = true := by cases a <;> simp
 
@@ -161,7 +159,8 @@ macro "leaf_ints" : tactic => `(tactic| (
       decide_eq_false_iff_not, forall_const] at *)
   all_goals (drop_dups; name_words; word_ranges; decide_conds)
   all_goals drop_wraps
-  all_goals ((repeat' first | intro _ | apply And.intro) <;> omega)))
+  all_goals ((repeat' first | intro _ | apply And.intro) <;>
+    first | omega | (subst_vars; try simp only [true_eq_decide, false_eq_decide] at *; omega))))
 
 /-- `stream_theorem n : ⊢ φ` proves `n` by the chunked walk; leaf `k` is the theorem `n.leafk`. -/
 syntax (docComment)? "stream_theorem " ident " : " term : command
@@ -170,6 +169,7 @@ elab_rules : command
   | `(command| $[$doc:docComment]? stream_theorem $x : $φ) => Command.liftTermElabM do
   let name := (← getCurrNamespace) ++ x.getId
   let add (n : Lean.Name) (type value : Expr) : TermElabM Unit := withCurrHeartbeats do
+    if type.hasSorry || value.hasSorry then throwError "stream_theorem: {n} uses sorry"
     addDecl (.thmDecl { name := n, levelParams := [], type, value })
   let count ← IO.mkRef 0
   let leaf (g : MVarId) : TacticM (List MVarId) := do
