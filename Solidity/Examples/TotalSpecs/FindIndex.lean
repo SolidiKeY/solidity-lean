@@ -18,8 +18,9 @@ on the typed runs of their lowered bodies.
   are **false** (`true_not_total`): a `TotalSpec` ranges over every typed frame, also one whose
   memory parameter is unset, where `xs.length` reverts.  `requires xs.length >= 0` holds
   exactly of a set array (`isSet_iff`), and every call passes one (`args_isSet`).
-* **Frame**: the frame formula is `true`, as the contract has no state variable to compare with
-  `old` and no snapshot of the heap exists; `Finds.returns` states what is kept.
+* **Frame**: the frame formula `ledgerKept` keeps the ledger.  The contract has no state variable
+  to compare with `old`, and formulas have no old heap; `Finds.returns` states that storage and
+  heap are kept too.
 * `correctnessTarget_valid`: the target the port leaves unknown is valid.
 * `same_run`: both functions end alike on every frame.  `controls`: two concrete arrays.
 -/
@@ -205,9 +206,9 @@ theorem firstNegative_finds : Finds scan where
   returns σ r hr := by
     have hL : (elems σ.heap r).length < 2 ^ 256 := σ.heap.len_dyn_lt r
     have hF := firstNeg_le (elems σ.heap r)
-    refine run_cons rfl (run_cons rfl ?_)
-    refine run_loop (σ := scanAt σ false (ix 0 (by decide)) (PrimTy.dflt .uint))
-      (left σ r) (Inv σ r) ⟨false, 0, by decide, _, rfl, Nat.zero_le _, nofun⟩ ?_ ?_ ?_
+    refine run_cons rfl <| run_cons rfl <| run_loop
+      (σ := scanAt σ false (ix 0 (by decide)) (PrimTy.dflt .uint)) (left σ r) (Inv σ r)
+      ⟨false, 0, by decide, _, rfl, Nat.zero_le _, nofun⟩ ?_ ?_ ?_
     · rintro _ ⟨ret, i, hi, slot, rfl, -⟩
       cases ret; exact ⟨_, scan_guard hr⟩; exact ⟨false, rfl⟩
     · rintro _ ⟨ret, i, hi, slot, rfl, hle, hret⟩ hc
@@ -288,8 +289,7 @@ theorem firstNegativeGuarded_finds : Finds guarded where
   returns σ r hr := by
     have hL : (elems σ.heap r).length < 2 ^ 256 := σ.heap.len_dyn_lt r
     have hF := firstNeg_le (elems σ.heap r)
-    refine run_cons rfl ?_
-    refine run_loop (σ := guardedAt σ (ix 0 (by decide)) (PrimTy.dflt .uint))
+    refine run_cons rfl <| run_loop (σ := guardedAt σ (ix 0 (by decide)) (PrimTy.dflt .uint))
       (fun τ => (elems σ.heap r).length - (TEnv.get .here τ.env).1.toNat) (GInv σ r)
       ⟨0, by decide, _, rfl, Nat.zero_le _⟩ ?_ ?_ ?_
     · rintro _ ⟨i, hi, slot, rfl, hle⟩
@@ -307,12 +307,15 @@ theorem firstNegativeGuarded_finds : Finds guarded where
     rw [Prog.run_cons_ok rfl, LoopRun.run_cons_error (loop_error ?_)]; rfl
     exact and_error (lt_unset (k := .there (.there .here)) hr)
 
-/-- `0 <= xs.length`: holds exactly of a set array. -/
+/-- `xs.length >= 0`: holds exactly of a set array. -/
 abbrev isSet : Fml FindIndex [Ints] := cdlIn![int[] memory se1]{ se1.length >= 0 }
 /-- The port's three `ensures`. -/
 abbrev ensures : Fml FindIndex [.val .uint, .oldNet, .old, Ints] :=
   cdlIn![int[] memory se1, old, oldNet, uint n]{
     n <= se1.length ∧ (n < se1.length → se1[n] < 0) ∧ (∀ uint j; (j < n → se1[j] >= 0)) }
+/-- The frame: every address keeps its net transfer. -/
+abbrev ledgerKept : Fml FindIndex [.val .uint, .oldNet, .old, Ints] :=
+  cdlIn![int[] memory se1, old, oldNet, uint n]{ ∀ address a; net(a) = net(oldNet, a) }
 /-- A lowered condition holds where the condition is true. -/
 theorem holds_val {Γ : Ctx} {σ : State FindIndex Γ} (c : Val FindIndex Γ .bool) {b : Bool}
     (h : c.evalT σ = .ok b) : holds σ (Fml.isBool c.lower true) ↔ b = true :=
@@ -354,8 +357,7 @@ theorem ensAt_holds {Γ : Ctx} {τ : State FindIndex Γ} {k : Idx Γ Ints} {n : 
   · have h := of_decide_eq_true ((holds_val (σ := τ.push (t := .val .uint) v)
       (.binop (p := .uint) .lt rfl rfl (.simple (.local .here)) (.simple (.local (.there n))))
       (b := decide (v.1 < (TEnv.get n τ.env).1)) rfl).1 h)
-    have h0 := PrimTy.uint_nonneg v
-    have hl : v.1.toNat < firstNeg (elems τ.heap r) := by omega
+    have hl : v.1.toNat < firstNeg (elems τ.heap r) := by have := PrimTy.uint_nonneg v; omega
     refine (holds_val _ (nonneg_eval (σ := τ.push (t := .val .uint) v) (k := .there k) (j := .here)
       hr (List.getElem?_eq_getElem (Nat.lt_of_lt_of_le hl hF)))).2 ?_
     simpa using List.not_of_lt_findIdx hl
@@ -364,19 +366,19 @@ theorem ensAt_holds {Γ : Ctx} {τ : State FindIndex Γ} {k : Idx Γ Ints} {n : 
 theorem Finds.total {Γ Γ' Γf : Ctx} {ret : CallRet Γ [.val .uint] Γ'}
     {body : Prog FindIndex ([.val .uint] ++ [Ints]) Γf} (h : Finds body)
     (hret : ∀ σ : Entry, ret.enterT σ = ⟨enter σ, List.prefix_refl _⟩) :
-    TotalSpec ret body isSet ensures .tt := by
+    TotalSpec ret body isSet ensures ledgerKept := by
   refine ⟨fun σ hσ => ?_, fun σ hσ => ?_⟩ <;> rw [hret]
   · obtain ⟨r, hr⟩ := Option.ne_none_iff_exists'.1 ((isSet_iff σ).1 hσ)
     obtain ⟨o, ho, he⟩ := h.returns σ r hr
     rw [show Prog.run _ body = _ from ho]
     refine ⟨(?_ : holds ((o.st.drop body.ext).withOlds _ σ.net σ.storage) _), nofun⟩
-    rw [he]; exact ⟨ensAt_holds (k := .there (.there (.there .here))) (n := .here) hr rfl, trivial⟩
-  · refine ⟨_, h.unset σ ?_, .inl rfl⟩
-    exact Classical.byContradiction fun hn => hσ ((isSet_iff σ).2 hn)
+    rw [he]; exact ⟨ensAt_holds (k := .there (.there (.there .here))) (n := .here) hr rfl,
+      fun _ => congrArg some (decide_eq_true rfl)⟩
+  · exact ⟨_, h.unset σ (Classical.byContradiction fun hn => hσ ((isSet_iff σ).2 hn)), .inl rfl⟩
 
 /-- **The total specifications** of both functions. -/
-theorem finds_total : TotalSpec (call_part% 1 scanCall) scan isSet ensures .tt ∧
-    TotalSpec (call_part% 1 guardedCall) guarded isSet ensures .tt :=
+theorem finds_total : TotalSpec (call_part% 1 scanCall) scan isSet ensures ledgerKept ∧
+    TotalSpec (call_part% 1 guardedCall) guarded isSet ensures ledgerKept :=
   ⟨firstNegative_finds.total fun _ => rfl, firstNegativeGuarded_finds.total fun _ => rfl⟩
 /-- **Counterexample**: `requires true` fails for both, at an unset parameter. -/
 theorem true_not_total {ens frame} :
@@ -459,8 +461,7 @@ def Gives {Γf : Ctx} (body : Prog FindIndex [.val .uint, Ints] Γf) (l : List P
     (n : Nat) : Prop := ∀ h, ∃ o, Prog.run (enter (entry l h)) body = .ok o ∧
       (TEnv.get .here (o.st.drop body.ext).env).1 = n
 theorem Finds.gives {Γf : Ctx} {body : Prog FindIndex [.val .uint, Ints] Γf} (h : Finds body)
-    (l) : Gives body l (firstNeg l) := by
-  intro hl
+    (l) : Gives body l (firstNeg l) := fun hl => by
   obtain ⟨o, ho, hd⟩ := h.returns (entry l hl) ⟨0, rfl⟩ rfl
   refine ⟨o, ho, hd ▸ ?_⟩
   show ((firstNeg (elems (entry l hl).heap _) : Nat) : Int) = _
