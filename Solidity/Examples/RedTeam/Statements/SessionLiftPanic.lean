@@ -7,24 +7,26 @@ import Solidity.Tools.RefuteFirst.Session
 `loweringBySimulationV6`): a program elaborated from a unit is refined by its compilation.
 
 **Two findings.**
-* *The mismatch is real.* For `contract C { function f() public { assert(false); } }` the Source
-  request reverts with the 36 bytes of `Panic(0x01)` (`source_events`), the lowered one with no data
-  (`lowered_events`). So `LiftV3 D` fails for every `D` (`liftV3_refused`), given `Elaborates`.
-* *The session lifts do not see it.* `Compilation.Names` asks a raw function for every `d : Decl`
-  with `P.prog.body d = some rb`, and `Source.progOf` gives a body also to declarations the program
-  does not have (`undeclared_body`). No compilation meets `Names` for an elaborated program
-  (`names_refused`), so both lifts hold for every `D` with no content (`sessionLiftV3_vacuous`,
-  `sessionLiftV4_vacuous`) and cannot be refuted.
+* *The mismatch is real*, given `Elaborates`. For `contract C { function f() public
+  { assert(false); } }` the Source request reverts with the 36 bytes of `Panic(0x01)`
+  (`source_events`), the lowered one with no data (`lowered_events`), so `LiftV3 D` fails for every
+  `D` (`liftV3_refused`).
+* *The session lifts do not see it.* `Compilation.Names` asks a raw function for every function
+  `d : Decl` in the main contract's scope with a body in `P.prog`, and `Source.progOf` gives a body
+  also to declarations the program does not have (`undeclared_body`). No compilation meets `Names`
+  for an elaborated program (`names_refused`), so both lifts hold for every `D` with no content
+  (`sessionLiftV3_vacuous`, `sessionLiftV4_vacuous`), in particular at `diagramV4`, and cannot be
+  refuted. Models of `Tools/RefuteFirst/Session.lean` that take `Names` for granted refute neither.
 
 **Culprit.** `SrcFun` (`Solidity/Goals/LoweringSession.lean`) does not ask that the program declares
-`d`. With that asked (`DeclaredNames`) the contract above meets every premise, and the lift fails
-for every `D` and every binding of bodies (`sessionLift_declared_refused`), given `Elaborates`.
+`d`. With `Names` over the declarations (`DeclaredNames`) the contract above meets every premise and
+the lift fails for every `D` and binding of bodies (`sessionLift_declared_refused`), given
+`Elaborates`: the opaque raw elaborator turns `f();` into the call of `assert(false);`. A `#guard`
+runs it; no theorem proves it.
 
-**The hypothesis.** `Elaborates`: the opaque raw elaborator turns `f();` into the call of
-`assert(false);`. A `#guard` runs it; no theorem proves it.
-
-**Suggested fix.** Quantify `Names` over the program's declarations, together with a session that
-carries panic data: the first alone makes the lifts false. No statement is changed here. -/
+**Suggested fix.** Ask in `SrcFun` that `d` is declared, together with a session that carries panic
+data (its frame law is `Correctness/Panic/SessionLaw.lean`; the session is not defined yet). The
+first alone makes the lifts false, given `Elaborates`. No statement is changed here. -/
 
 namespace Solidity.Examples.RedTeam.Statements.SessionLiftPanic
 
@@ -57,7 +59,8 @@ theorem liftV3_refused_at (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) 
   exact other (by rw [← eq, List.getElem?_append_left lt, source])
 
 /-- **The law on a panic**: `Laws.transacts` relates the result of a request's frame to the shown
-outcome by `Matches`, which for a panic admits every revert, whatever its data, and nothing else. -/
+outcome by `Matches`, which for a panic admits every revert, whatever its data, and nothing else.
+The missing data is a choice of the concrete session, not of the law. -/
 theorem matches_panic {out : Outcome} :
     Goals.IntrinsicSession.Matches (.error .panic) out ↔ ∃ d, out = .revert d :=
   ⟨fun ⟨_, d, h, _⟩ => ⟨d, h⟩, fun ⟨d, h⟩ => ⟨rfl, d, h, fun no => absurd rfl no⟩⟩
