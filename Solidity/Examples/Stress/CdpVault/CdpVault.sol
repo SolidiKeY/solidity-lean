@@ -189,7 +189,7 @@ contract CdpVault {
         emit Liquidated(account, msg.sender, debt, seized);
     }
 
-    /// Whether a position could be liquidated at the oracle's price.
+    /// Whether a position is below the ratio at the oracle's price, however old that price is.
     function isLiquidatable(address account) external view returns (bool) {
         Position storage position = positions[account];
         (uint256 price, ) = oracle.latestPrice();

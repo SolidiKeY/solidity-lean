@@ -6,29 +6,32 @@ import Solidity.Examples.Stress.CdpVault.Specs
 # CdpVault: collateralized debt positions under an oracle price
 
 A stress test. `Contract.lean` has the source and what the import refuses, `Specs.lean` and `Liquidate.lean`
-what the standard automation proves, `Blockers.lean` what stopped it, in small. Here is the contract-wide
-property, for `CdpVaultTry` and committed runs of one call, proved by hand on the runs: after
-`mint` or `withdraw` every open position meets the ratio at the price the vault stored, provided
-the positions of the others met it at that price (`mint_all`, `withdraw_all`). Without that
-premise it is false (`others_can_be_unsafe`). As everywhere in the model, external calls do not
-call back.
+what the standard automation proves, `Blockers.lean` most of what stopped it, in small. Here is the
+contract-wide property, for `CdpVaultTry` and committed runs of one call, by hand: after `mint` or
+`withdraw` every open position meets the ratio at the stored price `lastPrice`, provided the
+positions of the others met it at that price (`mint_all`, `withdraw_all`). Without that premise
+it is false (`others_can_be_unsafe`). `mint_run` and `withdraw_run` also give the caller's new
+position and that no other position moved; not the totals, the flags, or that `lastPrice` is what
+the oracle said. A withdrawal without debt asks no price and leaves the old one. The runs are
+those of `Prog.run`, without callbacks, so the reentrancy guard is not tested here.
 -/
 namespace Solidity.Examples.Stress.CdpVault.Runs
 open MappingSum
+open SumInvariants.PaymentSplitter (weaken assignValue called read_ok)
 attribute [local semireducible] Path.append Path.index
 /-- `mint(amount)`: the caller's debt grows by `amount` and the caller's position meets the ratio. -/
 theorem mint_run (σ : State V _) : After σ sumCall[V]{ mint }.runC fun u =>
     Post σ.storage u.storage σ.tx.msgSender (coll σ.storage σ.tx.msgSender)
       (debt σ.storage σ.tx.msgSender + σ.env.2.1.val) := by
   obtain ⟨st, H, hp, ⟨_, ⟨a, ⟨⟩⟩⟩, net, sb, tx⟩ := σ
-  simp only [Prog.runC, Stmt.runC]; apply seq; apply callV; intro x hx; cases hx; past_guard; intro _
+  simp only [Prog.runC, Stmt.runC]; apply seq; apply called; intro x hx; cases hx; past_guard; intro _
   writes (.ofRoot "entered" rfl); intro _ s1 _ h1; past_guard; intro _; past_guard; intro _
-  apply seq; apply declRef; intro r hr; cases posV hr; clear hr; apply seq; apply declV; intro d hd
+  apply seq; apply declRef; intro r hr; cases posV hr; clear hr; apply seq; apply SumInvariants.ERC721Ownership.declare; intro d hd
   apply seq; apply decl; intro t; apply seq; apply decl; intro _; past_guard; intro _; past_guard; intro _
-  apply seq; apply decl; intro _; apply seq; apply callV; intro x hx; cases hx
+  apply seq; apply decl; intro _; apply seq; apply called; intro x hx; cases hx
   refine weaken (fetch_run _) fun u ⟨p, h2, hpr, htx⟩ e => ?_
   obtain ⟨s2, H2, hp2, ⟨o2, q2, ⟨⟩⟩, net2, sb2, tx2⟩ := u
-  cases hpr; cases htx; apply seq; apply declV; intro c hc; apply seq; apply callV; intro x hx; cases hx
+  cases hpr; cases htx; apply seq; apply SumInvariants.ERC721Ownership.declare; intro c hc; apply seq; apply called; intro x hx; cases hx
   refine weaken (safe_run _) fun u ⟨hs, htx, safe⟩ e => ?_
   obtain ⟨s3, H3, hp3, env3, net3, sb3, tx3⟩ := u
   cases hs; cases htx; writes (cell tx.msgSender "debt" rfl); intro _ s4 h h4; cases h
@@ -36,8 +39,8 @@ theorem mint_run (σ : State V _) : After σ sumCall[V]{ mint }.runC fun u =>
   past_try; intro r; apply done
   writes (.ofRoot "entered" rfl); intro _ s6 _ h6; apply done; intro e; apply done
   obtain ⟨x, y, hx, hy, hd⟩ := numV (.inl rfl) hd; cases hy
-  replace hx := readV (p := cell tx.msgSender "debt" rfl) hx rfl
-  replace hc := readV (p := cell tx.msgSender "collateral" rfl) hc rfl
+  replace hx := read_ok (r := cell tx.msgSender "debt" rfl) rfl hx
+  replace hc := read_ok (r := cell tx.msgSender "collateral" rfl) rfl hc
   replace hd := SumInvariants.Accounting.checked hd
   exact ((mint_writes h1 h2 h4 hx hd hc safe).write h5 (by decide) (by decide) (by decide)).write h6
     (by decide) (by decide) (by decide)
@@ -46,33 +49,33 @@ theorem withdraw_run (σ : State V _) : After σ sumCall[V]{ withdraw }.runC fun
     Post σ.storage u.storage σ.tx.msgSender (coll σ.storage σ.tx.msgSender - σ.env.2.1.val)
       (debt σ.storage σ.tx.msgSender) := by
   obtain ⟨st, H, hp, ⟨_, ⟨a, ⟨⟩⟩⟩, net, sb, tx⟩ := σ
-  simp only [Prog.runC, Stmt.runC]; apply seq; apply callV; intro x hx; cases hx; past_guard; intro _
+  simp only [Prog.runC, Stmt.runC]; apply seq; apply called; intro x hx; cases hx; past_guard; intro _
   writes (.ofRoot "entered" rfl); intro _ s1 _ h1; past_guard; intro _
-  apply seq; apply declRef; intro r hr; cases posV hr; clear hr; apply seq; apply declV; intro c hc
+  apply seq; apply declRef; intro r hr; cases posV hr; clear hr; apply seq; apply SumInvariants.ERC721Ownership.declare; intro c hc
   past_guard; intro hg; writes (cell tx.msgSender "collateral" rfl); intro v s2 hv h2
   apply seq; apply SumInvariants.Operations.rootOp; intro t s3 _ h3
   obtain ⟨x, y, hx, hy, hv⟩ := numV (.inr (.inr rfl)) hv; cases hx; cases hy
-  replace hc := readV (p := cell tx.msgSender "collateral" rfl) hc rfl
+  replace hc := read_ok (r := cell tx.msgSender "collateral" rfl) rfl hc
   have k := withdraw_writes (a := a) (v := v) h1 hc h2 (within hg hv) h3
   apply seq
   refine weaken (Q := fun t => Post st t.storage tx.msgSender (coll st tx.msgSender - a.val) (debt st tx.msgSender)) ?_ ?_
   · apply iteV
     · apply seq; apply decl; intro _
-      apply seq; apply callV; intro x hx; cases hx
+      apply seq; apply called; intro x hx; cases hx
       refine weaken (fetch_run _) fun u ⟨p, h4, hpr, htx⟩ e => ?_
       obtain ⟨s4, H2, hp2, ⟨o2, q2, ⟨⟩⟩, net2, sb2, tx2⟩ := u
-      cases hpr; cases htx; apply seq; apply declV; intro x hx; apply seq; apply declV; intro y hy
-      apply seq; apply callV; intro z hz; cases hz
+      cases hpr; cases htx; apply seq; apply SumInvariants.ERC721Ownership.declare; intro x hx; apply seq; apply SumInvariants.ERC721Ownership.declare; intro y hy
+      apply seq; apply called; intro z hz; cases hz
       refine weaken (safe_run _) fun u ⟨hs, htx, safe⟩ e => ?_
       apply done
-      replace hx := readV (p := cell tx.msgSender "collateral" rfl) hx rfl
-      replace hy := readV (p := cell tx.msgSender "debt" rfl) hy rfl
+      replace hx := read_ok (r := cell tx.msgSender "collateral" rfl) rfl hx
+      replace hy := read_ok (r := cell tx.msgSender "debt" rfl) rfl hy
       obtain ⟨s5, H5, hp5, env5, net5, sb5, tx5⟩ := u
       cases hs; exact checked_price k h4 hx hy safe
     · intro hz; apply done
       exact ⟨k.1, k.2.1, k.2.2.1, k.2.2.2, fun hn => (hn (noDebt (me := tx.msgSender) rfl hz)).elim⟩
   · intro t ht
-    apply seq; apply decl; intro _; apply seq; apply callV; intro x hx; clear hx; apply seq; apply decl; intro _
+    apply seq; apply decl; intro _; apply seq; apply called; intro x hx; clear hx; apply seq; apply decl; intro _
     apply seq; apply sendV; intro u hu; past_guard; intro _; apply done; intro e
     writes (.ofRoot "entered" rfl); intro _ s6 _ h6; apply done; intro e; apply done
     exact Post.write (hu ▸ ht) h6 (by decide) (by decide) (by decide)

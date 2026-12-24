@@ -1,31 +1,28 @@
 import Solidity.Examples.Stress.CdpVault.Contract
 import Solidity.Calculus.Sum.Syntax
+import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.Operations
-import Solidity.Examples.SumInvariants.Accounting
+import Solidity.Examples.SumInvariants.PaymentSplitter
+import Solidity.Examples.SumInvariants.Voting
 /-!
 # CdpVault: rules for committed runs
-Continuation rules (`After`) beyond those of `Solidity.Calculus.Sum.Rules` that keep the value a
-step computed, the storage cells of a position, and what the two internal functions with the
-price do. `Post` is what `mint` and `withdraw` establish; the runs are in `CdpVault.lean`.
+Rules for the steps of these two functions that `Calculus/Sum/Rules.lean` and
+`Examples/SumInvariants/` lack, the storage cells of a position, and what the two internal
+functions with the price do. `Post` is what `mint` and `withdraw` establish of the positions;
+the runs are in `CdpVault.lean`. `After` is about committed runs, without callbacks.
 -/
 namespace Solidity.Examples.Stress.CdpVault.Runs
 open MappingSum
-open Semantics (lookupBy)
+open SumInvariants.PaymentSplitter (weaken assignLocal assignValue called read_ok)
+open SumInvariants.Voting (diverges_root)
 attribute [local semireducible] Path.append Path.index
 section
 variable {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ}
-theorem declV {p : PrimTy} {e : Val C Γ p} {Q : State C (.val p :: Γ) → Prop}
-    (h : ∀ v : p.Denote, e.evalT σ = .ok v → Q (σ.push (t := .val p) v)) :
-    After σ (TRun.declLocal p (some e)) Q := by
-  intro o hr; obtain ⟨v, hv, he⟩ := tbind_ok_inv hr; cases he; exact h v hv
 theorem declRef {R : RefTy} {p : SPath C Γ (.ref R)} {Q : State C (.alias R :: Γ) → Prop}
     (h : ∀ r, p.resolveT σ = .ok r → Q (σ.push (t := .alias R) (some r))) :
     After σ (TRun.declStorage R (some (.path p))) Q := by
   intro o hr; obtain ⟨⟨st, r⟩, hv, he⟩ := tbind_ok_inv hr
   obtain ⟨r', hr', hx⟩ := tbind_ok_inv hv; cases hx; cases he; exact h r hr'
-theorem localV {p : PrimTy} {i : Idx Γ (.val p)} {e : Val C Γ p} {R : State C Γ → Prop}
-    (h : ∀ v : p.Denote, e.evalT σ = .ok v → R (σ.setLocal i v)) : After σ (TRun.assignLocal i e) R := by
-  intro o hr; obtain ⟨v, hv, he⟩ := tbind_ok_inv hr; cases he; exact h v hv
 /-- A branch, with the value of its condition. -/
 theorem iteV {c : Val C Γ .bool} {a : Ext Γ Δ} {b : Ext Γ Ξ} {P : TStep C Γ Δ} {P' : TStep C Γ Ξ}
     {R : State C Γ → Prop} (yes : After σ P (fun t => R (t.drop a)))
@@ -39,20 +36,6 @@ theorem iteV {c : Val C Γ .bool} {a : Ext Γ Δ} {b : Ext Γ Ξ} {P : TStep C �
 theorem guardV {c : Val C Γ .bool} {a : Ext Γ Δ} {P : TStep C Γ Δ} {R : State C Γ → Prop}
     (stop : ∀ o, P σ ≠ .ok o) (go : c.evalT σ = .ok false → R σ) : After σ (TRun.ite c a P .refl TRun.nil) R :=
   iteV (fun o h => (stop o h).elim) fun h => done (go h)
-theorem assignV {P : PrimTy} {l : Loc C Γ (.prim P)} {e : Val C Γ P} {p : SRef C (.prim P)}
-    {R : State C Γ → Prop} (hl : l.resolveT σ = .ok p)
-    (h : ∀ v t, e.evalT σ = .ok v → σ.storage.save p (.prim v) = some t → R (σ.withStorage t)) :
-    After σ (TRun.assign l (.val e)) R := by
-  intro o hr; obtain ⟨x, hx, hr⟩ := tbind_ok_inv hr
-  obtain ⟨r, hr', hr⟩ := tbind_ok_inv hr; rw [hl] at hr'; cases hr'; obtain ⟨t, ht, he⟩ := tbind_ok_inv hr; cases he
-  obtain ⟨v, hv, he⟩ := tbind_ok_inv hx; cases he; exact h v t hv (TRes.ofOpt_ok ht)
-theorem callV {ps rs Γf : Ctx} {args : Args C Γ ps} {ret : CallRet Γ rs Δ}
-    {ext : Ext (rs ++ ps) Γf} {body : TStep C (rs ++ ps) Γf} {Q : State C Δ → Prop}
-    (h : ∀ a, args.evalT σ = .ok a → After (ret.enterT (σ.withEnv a)).st body fun u =>
-      ∀ e : σ.H <+: u.H, Q (u.withEnv (ret.leaveT (TEnv.wk e Γ σ.env) (TEnv.take rs (TEnv.drop ext u.env))))) :
-    After σ (TRun.call args ret ext body) Q := by
-  intro o hr; obtain ⟨a, ha, hr⟩ := tbind_ok_inv hr
-  obtain ⟨x, hx, he⟩ := tbind_ok_inv hr; cases he; exact h a ha x hx _
 /-- `try I(a).g(…) returns (…) { ok } catch { revert … }`: `ok` runs on some returned words. -/
 theorem tryV {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} {call : ExtCall C Γ} {rets : Binders ρ}
     {h₁ : Ext (ρ ++ Γ) Γ₁} {ok : TStep C (ρ ++ Γ) Γ₁} {h₂ : Ext Γ Γ₂} {err : TStep C Γ Γ₂}
@@ -69,10 +52,6 @@ theorem tryV {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} {call : ExtCall C Γ} 
     obtain ⟨x, hx, rfl⟩ := tmap_ok_inv hr; exact h r x hx
   all_goals (obtain ⟨x, hx, _⟩ := tmap_ok_inv hr; first
     | exact (he _ _ hx).elim | exact (hp _ _ hx).elim | exact (ho _ _ hx).elim)
-theorem readV {l : Loc C Γ (.prim .uint)} {p : SRef C (.prim .uint)} {v : Word}
-    (h : (Val.read l).evalT σ = .ok v) (hl : l.resolveT σ = .ok p) : v.val = readWord σ.storage p := by
-  obtain ⟨r, hr, h⟩ := tbind_ok_inv h; rw [hl] at hr; cases hr; obtain ⟨w, hw, h⟩ := tbind_ok_inv h; cases h
-  unfold readWord; rw [TRes.ofOpt_ok hw]; cases w; rfl
 /-- A send may move ether; it leaves the storage. -/
 theorem sendV {pv : Idx Γ (.val .bool)} {r a : Val C Γ .uint} {R : State C Γ → Prop}
     (h : ∀ u : State C Γ, u.storage = σ.storage → R u) : After σ (TRun.send pv r a) R := by
@@ -103,12 +82,9 @@ theorem cell_apart {a b : Word} {f g : Name} {hf hg} (h : a ≠ b ∨ f ≠ g) :
   unfold SRef.labels; change Theory.diverges [.root "positions", .key ⟨.uint, a⟩, .field f]
     [.root "positions", .key ⟨.uint, b⟩, .field g] = true
   by_cases e : a = b <;> simp_all [Theory.diverges]
-theorem root_apart {T : Ty} {r : SRef V T} {q : SRef V (.prim .uint)} (h : r.root ≠ q.root) :
-    Theory.diverges r.labels q.labels = true := by
-  rw [SRef.labels_eq, SRef.labels_eq, Theory.diverges, if_neg]
-  simp only [Semantics.Selector.root.injEq]; exact h
-theorem posV {Γ} {σ : State V Γ} {h i r} 
-    (hr : (SPath.loc (Loc.index .map (.loc (.root "positions" h)) (.simple i))).resolveT σ = .ok r) : r = posRef (i.evalT σ) := by
+theorem posV {Γ} {σ : State V Γ} {h i r}
+    (hr : (SPath.loc (Loc.index .map (.loc (.root "positions" h)) (.simple i))).resolveT σ = .ok r) :
+    r = posRef (i.evalT σ) := by
   obtain ⟨_, h1, hr⟩ := tbind_ok_inv hr; cases h1; obtain ⟨_, h1, hr⟩ := tbind_ok_inv hr; cases h1
   obtain ⟨_, _, hr⟩ := tbind_ok_inv hr; cases hr; rfl
 /-- A halting block: every declaration in it may halt or go on, and it ends in `revert`. -/
@@ -119,7 +95,7 @@ macro "past_guard" : tactic => `(tactic| (apply seq; apply guardV; · halts))
 /-- Past a `try` whose `catch` reverts. -/
 macro "past_try" : tactic => `(tactic| (apply seq; apply tryV <;> try (intro _ _ h; cases h; done)))
 /-- Past an assignment to the storage reference `p`. -/
-macro "writes " p:term:max : tactic => `(tactic| (apply seq; refine assignV (p := $p) (hl := ?_) ?_; rfl))
+macro "writes " p:term:max : tactic => `(tactic| (apply seq; refine assignValue (r := $p) (hl := ?_) ?_; rfl))
 open Lean Elab Term Meta in
 /-- `bodyOf[P]{ g }`: the body of the first call of `g` inlined in the program `P`. -/
 elab "bodyOf[" p:term "]{ " g:ident " }" : term => do
@@ -127,9 +103,7 @@ elab "bodyOf[" p:term "]{ " g:ident " }" : term => do
   let some c := e.find? fun x => x.isAppOf ``Stmt.call &&
       (x.getAppArgs.any fun a => a == toExpr g.getId.toString) | throwError "no call of {g}"
   return c.appArg!
-theorem weaken {C : Contract} {Γ Δ : Ctx} {σ : State C Γ} {P : TStep C Γ Δ} {Q R : State C Δ → Prop} (h : After σ P Q)
-    (w : ∀ t, Q t → R t) : After σ P R := fun o ho => w _ (h o ho)
-/-- `_fetchPrice()`: the price it returns is the one it stores. -/
+/-- `_fetchPrice()`: the price it returns is the one it stores. That the oracle gave it is not stated. -/
 theorem fetch_run (σ : State V _) : After σ bodyOf[sumCall[V]{ mint }]{ _fetchPrice }.runC fun u =>
     ∃ p : Word, σ.storage.save (.ofRoot "lastPrice" rfl) (.prim p) = some u.storage ∧
       TEnv.get (.there .here) u.env = p ∧ u.tx = σ.tx := by
@@ -140,18 +114,18 @@ theorem fetch_run (σ : State V _) : After σ bodyOf[sumCall[V]{ mint }]{ _fetch
     first | apply done | (apply seq; apply decl; intro _; apply seq; apply localWrite; intro _; apply done)
     past_guard; intro _; apply seq; apply localWrite; intro p; apply done
     writes (.ofRoot "lastPrice" rfl); intro _ s1 h h1; cases h; apply done; exact ⟨p, h1, rfl, rfl⟩
-/-- `_requireSafe(collateral, debt, price)` returns only when the ratio holds, and changes nothing. -/
+/-- `_requireSafe(collateral, debt, price)` returns only when the ratio holds, and leaves the storage. -/
 theorem safe_run (σ : State V _) : After σ bodyOf[sumCall[V]{ mint }]{ _requireSafe }.runC fun u =>
     u.storage = σ.storage ∧ u.tx = σ.tx ∧
       σ.env.2.1.val * ratio σ.storage ≤ σ.env.2.2.1.val * σ.env.1.val := by
   obtain ⟨st, H, hp, ⟨p, d, c, ⟨⟩⟩, net, sb, tx⟩ := σ
-  simp only [Prog.runC, Stmt.runC]; apply seq; apply decl; intro _; apply seq; apply callV; intro x hx; cases hx
-  apply seq; apply localV; intro b hb; apply done; intro e; past_guard; intro hg; apply done
+  simp only [Prog.runC, Stmt.runC]; apply seq; apply decl; intro _; apply seq; apply called; intro x hx; cases hx
+  apply seq; apply assignLocal; intro b hb; apply done; intro e; past_guard; intro hg; apply done
   cases b; · cases hg
   obtain ⟨x, y, hx, hy, le⟩ := geV hb
   obtain ⟨c', p', h1, h2, hx⟩ := numV (.inr (.inl rfl)) hx; cases h1; cases h2
   obtain ⟨d', m, h1, h2, hy⟩ := numV (.inr (.inl rfl)) hy; cases h1
-  have h2 := readV (p := .ofRoot "minRatio" rfl) h2 rfl
+  have h2 := read_ok (r := .ofRoot "minRatio" rfl) rfl h2
   rw [SumInvariants.Accounting.checked hx, SumInvariants.Accounting.checked hy, h2] at le; exact ⟨rfl, rfl, le⟩
 /-- `t` has every position of `s` but the one of `me`. -/
 def Others (s t : Storage V) (me : Word) : Prop := ∀ b, b ≠ me → coll t b = coll s b ∧ debt t b = debt s b
@@ -159,11 +133,11 @@ variable {s t u : Storage V} {me : Word}
 /-- A write to another state variable leaves every cell a position or the ratio reads. -/
 theorem other_root {T : Ty} {r : SRef V T} {v} (h : s.save r v = some t) (hr : r.root ≠ "positions")
     (hm : r.root ≠ "minRatio") : (∀ b, coll t b = coll s b ∧ debt t b = debt s b) ∧ ratio t = ratio s :=
-  ⟨fun _ => ⟨read_frame (root_apart hr) h, read_frame (root_apart hr) h⟩, read_frame (root_apart hm) h⟩
+  ⟨fun _ => ⟨read_frame (diverges_root hr) h, read_frame (diverges_root hr) h⟩, read_frame (diverges_root hm) h⟩
 /-- A write to the position of `me` leaves the others, the ratio and the price. -/
 theorem other_pos {f h v} (hs : s.save (cell me f h) v = some t) :
     Others s t me ∧ ratio t = ratio s ∧ price t = price s := by
-  refine ⟨fun _ hb => ?_, read_frame (root_apart ?_) hs, read_frame (root_apart ?_) hs⟩
+  refine ⟨fun _ hb => ?_, read_frame (diverges_root ?_) hs, read_frame (diverges_root ?_) hs⟩
   · constructor <;> exact read_frame (cell_apart (.inl (Ne.symm hb))) hs
   all_goals (change "positions" ≠ _; decide)
 /-- After a call by `me` from storage `s`: `me` has collateral `c` and debt `d`, no other position moved, and the
@@ -181,7 +155,7 @@ theorem Post.write {c d} (k : Post s t me c d) {T : Ty} {r : SRef V T} {v}
   have o := other_root h h1 h2
   refine ⟨(o.1 me).1.trans k.coll, (o.1 me).2.trans k.debt, fun b hb => ?_, o.2.trans k.ratio, ?_⟩
   · rw [(o.1 b).1, (o.1 b).2]; exact k.others b hb
-  · rw [(o.1 me).1, (o.1 me).2, o.2, show price u = price t from read_frame (root_apart h3) h]; exact k.safe
+  · rw [(o.1 me).1, (o.1 me).2, o.2, show price u = price t from read_frame (diverges_root h3) h]; exact k.safe
 /-- What `mint` writes up to the debt. -/
 theorem mint_writes {s1 s2 s4 : Storage V} {d p c x : Word} {a : Int} {e}
     (h1 : s.save (.ofRoot (T := .prim .bool) "entered" rfl) e = some s1)
@@ -236,7 +210,7 @@ theorem noDebt {Γ} {σ : State V Γ} {l : Loc V Γ (.prim .uint)} {me : Word} {
     {hq : BinOp.ret .neB .uint = .bool} (hl : l.resolveT σ = .ok (cell me "debt" rfl))
     (h : (Val.binop (C := V) .neB ha hq (.read l) (.simple (.lit 0 h0))).evalT σ = .ok (false : Bool)) :
     debt σ.storage me = 0 := by
-  obtain ⟨x, hx, h⟩ := tbind_ok_inv h; obtain ⟨_, h1, h⟩ := tbind_ok_inv h; cases h1; have := readV hx hl
+  obtain ⟨x, hx, h⟩ := tbind_ok_inv h; obtain ⟨_, h1, h⟩ := tbind_ok_inv h; cases h1; have := read_ok hl hx
   have h : (!decide (x.val = 0)) = false := Option.some.inj (TRes.ofOpt_ok h)
   unfold debt; rw [← this]; simpa using h
 /-- Every open position of `s` but that of `me` meets the ratio at the price stored in `t`. -/

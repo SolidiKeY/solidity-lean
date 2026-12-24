@@ -226,7 +226,7 @@ contract CdpVaultTry {
         emit Liquidated(account, msg.sender, debt, seized);
     }
 
-    /// Whether a position could be liquidated at the oracle's price.
+    /// Whether a position is below the ratio at the oracle's price, however old that price is.
     /// @custom:key ensures positions[account].debt == 0 -> \result == false
     /// @custom:key assignable \nothing
     function isLiquidatable(address account) external view returns (bool) {

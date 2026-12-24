@@ -3,10 +3,13 @@ import Solidity.Examples.Stress.CdpVault.Contract
 # CdpVault: what the standard automation proves
 
 About `CdpVaultTry`, on runs that commit. Whole written specs (`spec!{ f }`, the `@custom:key`
-clauses): the owner's functions, `deposit`, `isLiquidatable` and `_isSafe`. Of the constructor,
-`withdraw`, `mint`, `repay` (and `liquidate`, in `Liquidate.lean`) only clauses: states in which the
-call reverts, and part of what it writes. `CdpVault.lean` has what `mint` and `withdraw` write.
-Not proved: the debt `repay` leaves, the constructor's checks on its arguments.
+clauses): the owner's functions, `deposit`, `_isSafe`, and `isLiquidatable`, whose spec is weak: it
+says only that an account without debt is not liquidatable, as no clause can name the oracle's
+answer. Of the others only clauses, here and in `Liquidate.lean`. Not proved by any file:
+* constructor: the checks on its arguments, and that flags, totals and positions start at zero.
+* `mint`: the new total debt, its ceiling and the price being nonzero as postconditions, the frame.
+* `withdraw`: the new total collateral of an account with debt, the frame.
+* `repay`: the debt it leaves the caller, and the rest of the frame.
 -/
 namespace Solidity.Examples.Stress.CdpVault.Specs
 open scoped Scoped
@@ -28,6 +31,9 @@ theorem mint_paused : ⊢ dl!{ paused == true → [ mint(a); ] false } := by sol
 theorem mint_small : ⊢ dl!{ positions[msg.sender].debt + a < 100000000000000000000 → [ mint(a); ] false } := by sol_prove
 theorem mint_ceiling : ⊢ dl!{ totalDebt + a > debtCeiling → [ mint(a); ] false } := by sol_prove
 theorem repay_excess : ⊢ dl!{ positions[msg.sender].debt < a → [ repay(a); ] false } := by sol_prove
+/-- A withdrawal without debt lowers the total collateral. -/
+theorem withdraw_total : ⊢ dl!{ positions[msg.sender].debt == 0 ∧ t == totalCollateral → [ withdraw(a); ]
+    totalCollateral == t - a } := by sol_prove
 /-- `repay` lowers the total debt, leaves no debt below the minimum and no other debt changed. -/
 theorem repay_total : ⊢ dl!{ ¬(o = msg.sender) ∧ t == totalDebt ∧ c == positions[o].debt → [ repay(a); ]
     (totalDebt == t - a ∧ (positions[msg.sender].debt == 0 ∨ positions[msg.sender].debt >= 100000000000000000000) ∧

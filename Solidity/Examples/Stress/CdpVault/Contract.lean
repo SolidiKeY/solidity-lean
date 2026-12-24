@@ -10,8 +10,8 @@ price of an oracle, and a position below the ratio can be liquidated. It is read
 `solc_import`, not `sol{}`, so that solc has compiled the source the statements are about.
 
 Ten of its fifteen functions (the constructor counted) elaborate. The other five need the price,
-the first result of `(price, updatedAt) = oracle.latestPrice();`: `_fetchPrice` and
-`isLiquidatable` have that call, `withdraw`, `mint` and `liquidate` call `_fetchPrice`.
+the first result of `oracle.latestPrice()`: `_fetchPrice` assigns and `isLiquidatable` declares
+a tuple from that call, `withdraw`, `mint` and `liquidate` call `_fetchPrice`.
 
 `CdpVaultTry.sol` differs in its name, its `@custom:key` clauses and these two calls, written
 `try oracle.latestPrice() returns (…) { … } catch { revert OracleCallFailed(); }` with that new
@@ -20,9 +20,9 @@ error. All of it elaborates. An oracle call that fails then reverts with other d
 the oracle's answer.
 -/
 namespace Solidity.Examples.Stress.CdpVault
-solc_import "CdpVault.ast.json" hash 0x7b11e35934e107b4
+solc_import "CdpVault.ast.json" hash 0x186ae97aa26f253e
   as Solidity.Examples.Stress.CdpVault.CdpVault testing
-solc_import "CdpVaultTry.ast.json" hash 0x8d66e3b5213721ff
+solc_import "CdpVaultTry.ast.json" hash 0x1af88af8b5c48855
   as Solidity.Examples.Stress.CdpVault.CdpVaultTry testing
 /-- The refusal of the oracle's two results. -/
 def refusal : String := "a tuple assigned from neither a tuple, nor a call of a function of this contract, \

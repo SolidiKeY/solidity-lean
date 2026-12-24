@@ -58,4 +58,23 @@ contract Blockers {
         if (had < amount) revert();
         position.collateral = had - amount;
     }
+
+    /// The ratio test of `liquidate`.
+    function ratioTest(address account, uint256 price) external {
+        Position storage position = positions[account];
+        uint256 debt = position.debt;
+        if (debt == 0 || position.collateral * price >= debt * lastPrice) revert();
+        position.debt = 0;
+    }
+
+    /// What `liquidate` takes, capped by what is there.
+    function seize(uint256 amount) external returns (uint256 seized) {
+        Position storage position = positions[msg.sender];
+        uint256 had = position.collateral;
+        seized = amount;
+        if (seized > had) seized = had;
+        unchecked {
+            position.collateral = had - seized;
+        }
+    }
 }
