@@ -17,11 +17,14 @@ Facts about the calls of `Benchmark/SolkeyMisc/WETH9.lean`, unchanged. It has no
 elaborate: the contract's own `transfer(dst, wad)` shadows the built-in in
 `msg.sender.transfer(wad)`. So nothing here says that `withdraw` keeps the sum or the invariant.
 
-**When `msg.value` is credited.** On entry (`World.enter`), not in the body. For a caller equal to
-the contract, whose payment moves no Ether, `deposit_solvent_iff` is the exact premise and
-`selfCall_breaks` shows that it is needed. The other functions need no premise on the caller.
+**When `msg.value` is credited.** On entry, not in the body. `World.enter` credits every sender
+alike, so `deposit_keeps` needs no premise on the sender; for the contract itself, whose payment
+moves no Ether (`State.pay`), that credit would be wrong, and `World.accepts` excludes it
+(`accepted_sender`). However the body is entered, `deposit_solvent_iff` is the exact premise, and
+`selfCall_breaks` is an uncredited self-call. The other functions need no premise on the caller.
 
-The theorems are about one call each, in `Prog.run`. `transferFrom_obligation` is not proved here.
+The theorems are about one call each, in `Prog.run`. Not covered: the state after deployment
+(`decimals = 18` is written after `Storage.init`) and `transferFrom_obligation`.
 -/
 
 namespace Solidity.Examples.SumInvariants.WETH9
