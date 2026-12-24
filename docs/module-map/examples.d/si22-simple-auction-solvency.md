@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/SimpleAuction.lean` | SimpleAuction: `sum(pendingReturns)`, plus the highest bid until the end, is at most the contract's balance, kept by each call with the credit of `msg.value` explicit; the payment callee's premise; a bid that commits after `auctionEnd`; a refund that cannot be paid without the invariant. |
