@@ -1,0 +1,1 @@
+| `Examples/MutationKills/MachineSpec.lean` | Properties of the machine-specification definitions (`Machine.mentions`, `EnumVar`, `Reached`, `Visible`, `annotated`, `Persistent`, `Runs`) that fail under the mutants the existing modules accepted. |
