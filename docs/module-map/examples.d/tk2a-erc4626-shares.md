@@ -1,0 +1,1 @@
+| `Examples/Benchmark/Defi/ERC4626/Shares.lean` | ERC4626 `deposit` and `redeem`: other holders' shares unchanged and `sum(balanceOf) == totalSupply` kept, without callbacks and against a callee that keeps the same fact; runs showing each callback premise is needed. |
