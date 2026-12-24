@@ -1,5 +1,6 @@
 import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Locked
+import Solidity.Calculus.Lifetime
 
 /-!
 # A one-time release guarded by its status instead of a lock
@@ -27,7 +28,7 @@ nothing).  There is no lock.
 * Under the any-caller model with no invariant the claim is **false** for `Early`
   too (`Early.releaseF_not_any`): such a callee may write `payments` itself.
 
-`status_guard` collects these.
+`status_guard` collects these claims.
 -/
 
 namespace Solidity.Examples.Reentrancy.StatusGuard
@@ -87,8 +88,8 @@ def closed (st : Storage Escrow) : Prop :=
     dl!{ status != Status.Open }
 
 /-- Re-entrant callers of the given bodies.  With `asLock := false` neither entry
-is marked guarded, so nothing about the callee is assumed: it may call either
-at any time.  With `asLock := true` both are, `status != Open` being the lock. -/
+is marked guarded, so the model does not assume that the status keeps the callee
+out: it may call either at any time.  With `asLock := true` both are, `status != Open` being the lock. -/
 def callers (body : Entry → Prog Escrow [] []) (asLock : Bool) : Reentry Escrow where
   Entry := Entry
   body := body
@@ -174,30 +175,22 @@ theorem body_reverts {body : Entry → Prog Escrow [] []} (hb : body = Late.body
     rcases hb with rfl | rfl <;> cases f <;>
       exact head rfl rfl (by with_unfolding_all exact rfl)
 
-/-- **The lock judgment**, `status != Open` being the lock: neither function of
-`body` completes once it holds. -/
+/-- **The lock judgment** for either version, both functions marked guarded and
+`status != Open` being the lock. -/
 theorem guards {body : Entry → Prog Escrow [] []} (hb : body = Late.body ∨ body = Early.body)
-    (asLock : Bool) (J : StateInv Escrow) : (callers body asLock).Guards J := by
+    (J : StateInv Escrow) : (callers body true).Guards J := by
   rintro f - g g' hh ⟨tx, o, -, -, hr, -⟩
   exact nomatch (body_reverts hb (σ := Reentry.frame g tx) hh).1 hr
 
 /-- **`Early` satisfies `Reentry.Guards`**, both functions marked guarded and
 the status being the lock. -/
 theorem Early.guards (J : StateInv Escrow) : (callers Early.body true).Guards J :=
-  StatusGuard.guards (.inr rfl) true J
+  StatusGuard.guards (.inr rfl) J
 
 /-- So does `Late`: `Guards` says nothing of a call made before the status is
 set, so it is not what tells the versions apart. -/
 theorem Late.guards (J : StateInv Escrow) : (callers Late.body true).Guards J :=
-  StatusGuard.guards (.inl rfl) true J
-
-/-- What a valid box says of a completed run. -/
-theorem box_run {Γ : Ctx} {P : Prog Escrow [] Γ} {φ : Fml Escrow Γ}
-    {σ : State Escrow []} (h : holds σ (.modal .box P .nil φ)) {o : Out Escrow σ.H Γ}
-    (hr : Prog.run σ P = .ok o) : holds o.st φ := by
-  change Modality.box.afterRunTR (holds · φ) (Prog.runFrames σ P .nil) at h
-  rw [Prog.runFrames_ok .nil hr] at h
-  exact (afterRunTR_ok Modality.box (holds · φ) o.st).1 h
+  StatusGuard.guards (.inl rfl) J
 
 /-- `release()`'s effects close the status. -/
 theorem release_effects : ⊨ᶠ dl!{
@@ -231,14 +224,14 @@ theorem Early.held_at_payment {Q : Storage Escrow → Prop} (hQ : ∀ st, closed
           .ok ⟨o₃.st, o₁.ext.trans (o₂.ext.trans o₃.ext)⟩ := by
       rw [Prog.run_cons_ok h₁, Prog.run_cons_ok h₂, Prog.run_cons_ok h₃]; rfl
     first
-    | exact box_run (release_effects σ) (run h₁ h₂ h₃)
-    | exact box_run (refund_effects σ) (run h₁ h₂ h₃)
+    | exact Lifetime.post_of_fml_box (release_effects σ) (run h₁ h₂ h₃)
+    | exact Lifetime.post_of_fml_box (refund_effects σ) (run h₁ h₂ h₃)
 
 /-- Wherever `Late` pays, the status is still `Open`: its lock is not held. -/
 theorem Late.not_held_at_payment (f : Entry) (σ : State Escrow []) :
     Prog.LockedAt (fun st => ¬ closed st) σ (Late.body f) := by
   cases f <;>
-  exact ⟨nofun, fun o₁ h₁ => ⟨fun _ => box_run (require_open σ)
+  exact ⟨nofun, fun o₁ h₁ => ⟨fun _ => Lifetime.post_of_fml_box (require_open σ)
       (o := o₁) (by rw [Prog.run_cons_ok h₁]; rfl),
     fun _ _ => ⟨nofun, fun _ _ => ⟨nofun, fun _ _ => trivial⟩⟩⟩⟩
 
@@ -298,22 +291,31 @@ theorem Early.release_any : ValidM .any (.withCallback inv) Early.releaseF :=
 theorem Early.refund_any : ValidM .any (.withCallback inv) Early.refundF :=
   once_of_keeps Early.refundKeeps_any
 
+/-- What holds against callees that keep `inv` holds under the contract's own
+entries with no invariant assumed: the status turns the callee away, so a run
+is one without callbacks. -/
+theorem own_of_any (f : Entry)
+    (h : ValidM .any (.withCallback inv)
+      (.imp dl!{ status == Status.Open ∧ payments == 0 }
+        (.modal .box (Early.body f) .nil dl!{ payments <= 1 }))) :
+    ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top)
+      (.imp dl!{ status == Status.Open ∧ payments == 0 }
+        (.modal .box (Early.body f) .nil dl!{ payments <= 1 })) :=
+  fun σ ha => holdsR_box_inert (I := .top) (Early.inertAt _)
+    (fun _ => by simp only [Invariant.top, holds]) (by cases f <;> rfl)
+    (Early.held_at_payment (fun _ h => h) f σ) (fun _ => Iff.rfl)
+    (holds_of_holdsC_imp (validM_any.1 h σ) rfl (by cases f <;> rfl) ha)
+
 /-- **At most one payment by `release()`, under the contract's own entries**,
-with no invariant assumed of the callee: the status turns it away. -/
+with no invariant assumed of the callee and neither function marked guarded. -/
 theorem Early.release_own :
     ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top) Early.releaseF :=
-  fun σ ha => holdsR_box_inert (I := .top) (Early.inertAt _)
-    (fun _ => by simp only [Invariant.top, holds]) rfl
-    (Early.held_at_payment (fun _ h => h) .release σ) (fun _ => Iff.rfl)
-    (holds_of_holdsC_imp (validM_any.1 Early.release_any σ) rfl rfl ha)
+  own_of_any .release Early.release_any
 
 /-- **At most one payment by `refund()`, under the contract's own entries.** -/
 theorem Early.refund_own :
     ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top) Early.refundF :=
-  fun σ ha => holdsR_box_inert (I := .top) (Early.inertAt _)
-    (fun _ => by simp only [Invariant.top, holds]) rfl
-    (Early.held_at_payment (fun _ h => h) .refund σ) (fun _ => Iff.rfl)
-    (holds_of_holdsC_imp (validM_any.1 Early.refund_any σ) rfl rfl ha)
+  own_of_any .refund Early.refund_any
 
 /-! ## The runs that pay twice -/
 
@@ -367,7 +369,7 @@ theorem Late.double_payment (asLock : Bool) {J : StateInv Escrow} (hpay : J.pay 
   exact hrelease
 
 /-- **Refuted for `Late` when callees may call the contract's entries**,
-whichever invariant they keep: none, or the very `inv` that suffices for
+with no invariant asked of them, and with the very `inv` that suffices for
 `Early`; and even if the status is taken for a lock (`asLock`). -/
 theorem Late.releaseF_not_nonReentrant (asLock : Bool) {I : Invariant Escrow}
     (hI : I = .top ∨ I = inv) :
@@ -402,7 +404,7 @@ theorem Early.releaseF_not_any : ¬ ValidM .any (.withCallback .top) Early.relea
   simp only [COut.after, holdsR, holds] at H2
   exact absurd H2 (by with_unfolding_all decide)
 
-/-- The claims are not vacuous: `Early.release()` runs from `start`, pays the
+/-- `Early.releaseF` is not vacuous: `Early.release()` runs from `start`, pays the
 receiver once and counts it. -/
 theorem Early.release_pays : Prog.run start Early.release =
     .ok ⟨{ start with
@@ -411,25 +413,31 @@ theorem Early.release_pays : Prog.run start Early.release =
 
 /-- **The five answers**, in the order of the module header: `Late` refuted under
 its own entries; `Early` proved against callees that keep `inv` and under its own
-entries; its callbacks revert; it satisfies `Reentry.Guards`; and it is refuted
-under the any-caller model with no invariant. -/
+entries; its callbacks revert; it satisfies `Reentry.Guards`, as does `Late`, which pays
+while the lock is not held; and it is refuted under the any-caller model with no
+invariant. -/
 theorem status_guard :
     (∀ asLock, ¬ ValidM (.nonReentrant (callers Late.body asLock)) (.withCallback .top)
         Late.releaseF ∧
       ¬ ValidM (.nonReentrant (callers Late.body asLock)) (.withCallback inv) Late.releaseF) ∧
-    (ValidM .any (.withCallback inv) Early.releaseF ∧
+    (ValidM .any (.withCallback inv) Early.releaseKeepsF ∧
+      ValidM .any (.withCallback inv) Early.refundKeepsF ∧
+      ValidM .any (.withCallback inv) Early.releaseF ∧
       ValidM .any (.withCallback inv) Early.refundF ∧
       ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top) Early.releaseF ∧
       ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top) Early.refundF) ∧
     (∀ (J : StateInv Escrow) (caller f : Entry) (σ : State Escrow []),
       Prog.LockedAt (fun st => ∀ g : State Escrow [], g.storage = st → ∀ o,
         ExecP J g (Early.body f) o ↔ o = .halt .revert) σ (Early.body caller)) ∧
-    (∀ J, (callers Early.body true).Guards J) ∧
+    ((∀ J, (callers Early.body true).Guards J) ∧ (∀ J, (callers Late.body true).Guards J) ∧
+      ∀ f σ, Prog.LockedAt (fun st => ¬ closed st) σ (Late.body f)) ∧
     ¬ ValidM .any (.withCallback .top) Early.releaseF :=
   ⟨fun b => ⟨Late.releaseF_not_nonReentrant b (.inl rfl),
       Late.releaseF_not_nonReentrant b (.inr rfl)⟩,
-    ⟨Early.release_any, Early.refund_any, Early.release_own, Early.refund_own⟩,
-    Early.callback_reverts, Early.guards, Early.releaseF_not_any⟩
+    ⟨Early.releaseKeeps_any, Early.refundKeeps_any, Early.release_any, Early.refund_any,
+      Early.release_own, Early.refund_own⟩,
+    Early.callback_reverts, ⟨Early.guards, Late.guards, Late.not_held_at_payment⟩,
+    Early.releaseF_not_any⟩
 
 /--
 info: 'Solidity.Examples.Reentrancy.StatusGuard.status_guard' depends on axioms: [propext, Classical.choice, Quot.sound]
