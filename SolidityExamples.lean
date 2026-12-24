@@ -1048,14 +1048,8 @@ import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.RewardAccumulator
-import Solidity.Examples.Stress.RewardAccumulator.Accrual
-import Solidity.Examples.Stress.RewardAccumulator.Admin
 import Solidity.Examples.Stress.RewardAccumulator.Contract
-import Solidity.Examples.Stress.RewardAccumulator.Exit
 import Solidity.Examples.Stress.RewardAccumulator.Property
-import Solidity.Examples.Stress.RewardAccumulator.Reach
-import Solidity.Examples.Stress.RewardAccumulator.Stake
-import Solidity.Examples.Stress.RewardAccumulator.Steps
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
