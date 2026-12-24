@@ -12,9 +12,12 @@ the specifications.
 `ensures` on the old state (`msg.sender == sender && !\old(closed)`): a call
 that breaks it reverts.
 
-**Proved.**  All seven state-changing or paying functions that import, `remaining`, and the
-constructor of `Opening.sol`.  `extend_succeeds` and `topUp_succeeds` are the
+**Proved.**  The six state-changing functions that import (`withdraw` and `close`
+in `PaymentChannel/Close.lean`), `remaining`, and the constructor of `Opening.sol`.  `extend_succeeds` and `topUp_succeeds` are the
 other direction, where no foreign code runs.
+
+**Not proved.**  `voucherDigest` and `closeWithSignature`, and that the redeemed
+voucher was signed by the sender, which a clause cannot say.
 
 **Contract-wide.**  Three invariants of the contract say where the ether is:
 the recipient's net payment is `-withdrawn`, the sender's is `deposit` while the
@@ -75,6 +78,25 @@ theorem recipient_paid_at_most_deposit : ⊨ᶠ dl!{
     (recipient != this → net(recipient) <= 0 ∧ 0 <= net(recipient) + toInt(deposit)) ∧
     (recipient != this ∧ sender != this ∧ closed == true ∧ pendingRefund == 0 →
       net(sender) + net(recipient) = 0) } := by sol_close
+
+/-- info: 'Solidity.Stress.PaymentChannel.constructor_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms constructor_spec
+/-- info: 'Solidity.Stress.PaymentChannel.topUp_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms topUp_spec
+/-- info: 'Solidity.Stress.PaymentChannel.extend_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms extend_spec
+/-- info: 'Solidity.Stress.PaymentChannel.claimTimeout_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms claimTimeout_spec
+/-- info: 'Solidity.Stress.PaymentChannel.claimRefund_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms claimRefund_spec
+/-- info: 'Solidity.Stress.PaymentChannel.remaining_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms remaining_spec
+/-- info: 'Solidity.Stress.PaymentChannel.extend_succeeds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms extend_succeeds
+/-- info: 'Solidity.Stress.PaymentChannel.topUp_succeeds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms topUp_succeeds
+/-- info: 'Solidity.Stress.PaymentChannel.recipient_paid_at_most_deposit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms recipient_paid_at_most_deposit
 
 /-! ## What did not go through
 
