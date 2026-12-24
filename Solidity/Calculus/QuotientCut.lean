@@ -1031,7 +1031,20 @@ theorem cut2_default {op : BinOp} {p : PrimTy} (h : op.accepts p = true)
     (prev : List (LFml C)) (A B : CutTm C (.val p)) :
     cut2 (.binop op h) prev A B = ⟨.app2 (.binop op h) A.term B.term, A.defs ++ B.defs, B.next⟩ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hop
-  cases op <;> cases p <;> first | rfl | exact absurd rfl h1 | exact absurd rfl h2 | exact absurd rfl h3 | exact absurd rfl h4 | exact absurd rfl h5 | exact absurd rfl h6 | exact absurd rfl h7 | exact absurd rfl h8 | exact absurd rfl h9 | exact absurd rfl h10 | exact absurd rfl h11 | exact absurd rfl h12
+  cases op
+  case div => exact absurd rfl h1
+  case mod => exact absurd rfl h2
+  case shr => exact absurd rfl h3
+  case shl => exact absurd rfl h4
+  case addW => exact absurd rfl h5
+  case subW => exact absurd rfl h6
+  case band => exact absurd rfl h7
+  case pow => exact absurd rfl h8
+  case powW => exact absurd rfl h9
+  case mulW => exact absurd rfl h10
+  case bor => exact absurd rfl h11
+  case bxor => exact absurd rfl h12
+  all_goals cases p <;> rfl
 
 /-- A unary operator the cut leaves. -/
 theorem cut1_default {op : UnOp} {p : PrimTy} (h : op.accepts p = true)
@@ -2952,13 +2965,14 @@ theorem LTm.cut_good : ∀ {s : Srt} (t : LTm C s) (prev : List (LFml C)) (n : N
     exact cut2_good o hA (LTm.cut_good b _ _
       (Nat.le_trans (Nat.le_trans (Nat.le_max_right _ _) h) hA.defs.le) (hp.ext hA.defs)) hp
   | _, .app3 o a b c, prev, n, h, hp => by
-    have h' : max a.atomBound (max b.atomBound c.atomBound) ≤ n := h
-    have hA := LTm.cut_good a prev n (by omega) hp
+    obtain ⟨ha, hbc⟩ := Nat.max_le.mp h
+    obtain ⟨hb, hc⟩ := Nat.max_le.mp hbc
+    have hA := LTm.cut_good a prev n ha hp
     have hB := LTm.cut_good b (prev ++ (a.cut prev n).defs) (a.cut prev n).next
-      (by have := hA.defs.le; omega) (hp.ext hA.defs)
+      (Nat.le_trans hb hA.defs.le) (hp.ext hA.defs)
     have hZ := LTm.cut_good c (prev ++ (a.cut prev n).defs ++ (b.cut (prev ++ (a.cut prev n).defs) (a.cut prev n).next).defs)
       (b.cut (prev ++ (a.cut prev n).defs) (a.cut prev n).next).next
-      (by have := hA.defs.le; have := hB.defs.le; omega) ((hp.ext hA.defs).ext hB.defs)
+      (Nat.le_trans (Nat.le_trans hc hA.defs.le) hB.defs.le) ((hp.ext hA.defs).ext hB.defs)
     exact cut3_good o hA hB hZ hp
   | _, .index it a b, prev, n, h, hp => by
     have hA := LTm.cut_good a prev n (Nat.le_trans (Nat.le_max_left _ _) h) hp
@@ -2988,15 +3002,17 @@ theorem LTm.cut_good : ∀ {s : Srt} (t : LTm C s) (prev : List (LFml C)) (n : N
     exact hA.node2 hB LTm.orElse (fun _ _ => rfl)
       (fun g ν x' y' hx hy => by rw [LTm.eval_orElse, LTm.eval_orElse, hx, hy])
   | _, .kite a b t e, prev, n, h, hp => by
-    have h' : max a.atomBound (max b.atomBound (max t.atomBound e.atomBound)) ≤ n := h
-    have hA := LTm.cut_good a prev n (by omega) hp
+    obtain ⟨ha, hbte⟩ := Nat.max_le.mp h
+    obtain ⟨hb, hte⟩ := Nat.max_le.mp hbte
+    obtain ⟨ht, he⟩ := Nat.max_le.mp hte
+    have hA := LTm.cut_good a prev n ha hp
     have hB := LTm.cut_good b (prev ++ (a.cut prev n).defs) (a.cut prev n).next
-      (by have := hA.defs.le; omega) (hp.ext hA.defs)
+      (Nat.le_trans hb hA.defs.le) (hp.ext hA.defs)
     have hT := LTm.cut_good t (prev ++ (a.cut prev n).defs ++ (b.cut (prev ++ (a.cut prev n).defs) (a.cut prev n).next).defs)
       (b.cut (prev ++ (a.cut prev n).defs) (a.cut prev n).next).next
-      (by have := hA.defs.le; have := hB.defs.le; omega) ((hp.ext hA.defs).ext hB.defs)
+      (Nat.le_trans (Nat.le_trans ht hA.defs.le) hB.defs.le) ((hp.ext hA.defs).ext hB.defs)
     have hE := LTm.cut_good e _ _
-      (by have := hA.defs.le; have := hB.defs.le; have := hT.defs.le; omega)
+      (Nat.le_trans (Nat.le_trans (Nat.le_trans he hA.defs.le) hB.defs.le) hT.defs.le)
       (((hp.ext hA.defs).ext hB.defs).ext hT.defs)
     exact hA.node4 hB hT hE LTm.kite (fun _ _ _ _ => Nat.le_refl _)
       (fun g ν x' y' z' w' hx hy hz hw => by rw [LTm.eval_kite, LTm.eval_kite, hx, hy, hz, hw])

@@ -18,18 +18,9 @@ theorem nested_inTarget : nested.inTarget {} = true := by decide +kernel
 /-- `apf` is in the named fragment, and decided (below). -/
 theorem apf_inTarget : apf.inTarget {} = true := by decide +kernel
 
-/-- info: ["proved", "unknown"] -/
-#guard_msgs in #eval [apf, notApf].map verdict
-
 /-! Array property blocks (M7, step 5): each verdict exact, each refutation
 a state whose mapping holds, at each key, what the key's floor in the
 index set held (`MRoot.surgery`, `FloorShape.rebuild`). -/
-
-/-- info: ["proved", "refuted", "refuted", "proved", "refuted"] -/
-#guard_msgs in #eval [apf, apfBad, apfOut, apfTwo, apfTwoBad].map verdict
-
-/-- info: [true, true, true, true, true] -/
-#guard_msgs in #eval [apf, apfBad, apfOut, apfTwo, apfTwoBad].map Fml.Covered
 
 theorem apf_covered : apf.Covered = true := by decide +kernel
 theorem apfBad_covered : apfBad.Covered = true := by decide +kernel
@@ -46,12 +37,6 @@ theorem apfBad_iff : decideLeaf apfBad = .proved ↔ Fml.Valid apfBad :=
 
 theorem rowApf_inTarget : rowApf.inTarget {} = true := by decide +kernel
 
-/-- info: ["proved", "refuted", "refuted", "proved"] -/
-#guard_msgs in #eval [rowApf, rowBad, rowOut, rowVar].map verdict
-
-/-- info: [true, true, true, true] -/
-#guard_msgs in #eval [rowApf, rowBad, rowOut, rowVar].map Fml.Covered
-
 theorem rowApf_covered : rowApf.Covered = true := by decide +kernel
 theorem rowBad_covered : rowBad.Covered = true := by decide +kernel
 
@@ -61,16 +46,27 @@ def allowRows (σ : State Allow []) : List Nat :=
   | .map m d => (m.toList.map fun e => match e.2 with | .map m' _ => m'.toList.length) ++
       [match d with | .map m' _ => m'.toList.length]
 
-/-- info: ("refuted", true, true) -/
-#guard_msgs in #eval (verdict rowFar, rowFar.Covered, rowFar.inTarget {})
-
 /-! The refutation's `allow`, listed region by region (`regionList`, a
 region left out where it holds the default, the far key's word): seven
 rows of twelve entries and an empty default row, where the floor
 construction listed `2^200` keys. -/
 
-/-- info: some [12, 12, 12, 12, 12, 12, 12, 0] -/
-#guard_msgs in #eval match decideGoal rowFar with | .refuted σ => some (allowRows σ) | _ => none
+/-! Every verdict and coverage flag above, in one `#eval`: each `#eval` walks the
+decision procedure's axioms, so one per list costs as much as this one. -/
+
+/--
+info: (["proved", "unknown"], ["proved", "refuted", "refuted", "proved", "refuted"], [true, true, true, true, true],
+  ["proved", "refuted", "refuted", "proved"], [true, true, true, true], ("refuted", true, true),
+  some [12, 12, 12, 12, 12, 12, 12, 0])
+-/
+#guard_msgs in #eval (
+  [apf, notApf].map verdict,
+  [apf, apfBad, apfOut, apfTwo, apfTwoBad].map verdict,
+  [apf, apfBad, apfOut, apfTwo, apfTwoBad].map Fml.Covered,
+  [rowApf, rowBad, rowOut, rowVar].map verdict,
+  [rowApf, rowBad, rowOut, rowVar].map Fml.Covered,
+  (verdict rowFar, rowFar.Covered, rowFar.inTarget {}),
+  match decideGoal rowFar with | .refuted σ => some (allowRows σ) | _ => none)
 
 /-- The far key's leaf, by the kernel. -/
 theorem rowFar_covered : rowFar.Covered = true := by decide +kernel
