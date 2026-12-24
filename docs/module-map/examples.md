@@ -438,6 +438,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Operations.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
+| `Examples/SumInvariants/RefundEscrow.lean` | [si8-refund-escrow-solvency.md](examples.d/si8-refund-escrow-solvency.md) |  |
 | `Examples/FrontendValidation/SolcJson.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
