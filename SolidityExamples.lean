@@ -1049,8 +1049,6 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.DoubleEndedQueue
 import Solidity.Examples.Stress.DoubleEndedQueue.Behaviour
-import Solidity.Examples.Stress.DoubleEndedQueue.Commits
-import Solidity.Examples.Stress.DoubleEndedQueue.CommitsRest
 import Solidity.Examples.Stress.DoubleEndedQueue.Contract
 import Solidity.Examples.Stress.DoubleEndedQueue.Full
 import Solidity.Examples.Stress.DoubleEndedQueue.Gaps
