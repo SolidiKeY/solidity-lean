@@ -11,9 +11,10 @@ import Solidity.Examples.TotalSpecs.Support
 unchecked write is specified in both word cases, for arbitrary typed stores (no assumption that
 a balance is at most `totalSupply`), and each frame keeps the rest of the storage.
 
-A specification is proved in three parts (`totalOfParts`).  `sol_close` does not close the box
-parts of `approve` (the two-key frame) and of the unchecked writes: they are exported (`sol_export`) and
-closed as integer goals, the wrapped write read by `wrapped_add_cases` or `wrapped_sub_cases`.
+A specification is proved in three parts (`totalOfParts`), `approve`'s in one.  `sol_close`
+does not close the two-key frame, nor a `+%` or `-%` against the word cases: those leaves are
+exported (`sol_export`) and closed as integer goals, the wrapped write read by
+`wrapped_add_cases` or `wrapped_sub_cases`.
 `transferFrom`'s three writes exceed one declaration's heartbeats: its body is cut after the
 allowance step (`cutBody`).
 
