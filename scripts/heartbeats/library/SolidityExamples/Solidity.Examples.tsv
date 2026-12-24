@@ -428,7 +428,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13617	c06a57018b78f631
+Goals.VerifierPackageIndependent	13637	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -728,6 +728,7 @@ SumInvariants.PaymentSplitter	78867	c06a57018b78f631
 SumInvariants.RefundEscrow	38869	c06a57018b78f631
 SumInvariants.Tokens	50485
 SumInvariants.Vault	67683	c06a57018b78f631
+SumInvariants.WrappedEther	44939	c06a57018b78f631
 Summaries.ArgumentHalts	4469
 Summaries.BodyHalts	6162
 Summaries.CallChain	130210
