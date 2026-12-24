@@ -9,7 +9,9 @@ Elab.KnotLaws.Fix	2775	c06a57018b78f631
 Elab.KnotLaws.Induction	15690	c06a57018b78f631
 Elab.KnotStable.Assembly	1561	c06a57018b78f631
 Elab.KnotStable.CallArmConditional	2945	c06a57018b78f631
+Elab.KnotStable.CallDecreases	8210	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Bounds	2355	c06a57018b78f631
+Elab.KnotStable.CallDecreases.External	14742	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Prefixes	33349	c06a57018b78f631
 Elab.KnotStable.Hoist	340595	c06a57018b78f631
 Elab.KnotStable.HoistArgumentTrace	1295	c06a57018b78f631
@@ -18,7 +20,7 @@ Elab.KnotStable.HoistAssignmentEntry	66837	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases	3397	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.Bounds	909	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting	5519	c06a57018b78f631
-Elab.KnotStable.HoistBuiltinDecreases.Reached	15298	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.Reached	15620	c06a57018b78f631
 Elab.KnotStable.HoistBytesIndexRefusal	1901	c06a57018b78f631
 Elab.KnotStable.HoistBytesTupleIndexRefusal	1897	c06a57018b78f631
 Elab.KnotStable.HoistCallArgumentsConditional	39061	c06a57018b78f631
@@ -43,12 +45,15 @@ Elab.KnotStable.HoistSliceDescriptorLength	8661	c06a57018b78f631
 Elab.KnotStable.HoistSliceIndexRefusal	1990	c06a57018b78f631
 Elab.KnotStable.HoistSliceLengthRefusal	1010	c06a57018b78f631
 Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
+Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
 Elab.KnotStable.StmtArmConditional	4468	c06a57018b78f631
 Elab.KnotStable.StmtConditional	528334	c06a57018b78f631
-Elab.KnotStable.StmtDecreases	3252	c06a57018b78f631
+Elab.KnotStable.StmtDecreases	4130	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Certificate	2591	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.Compound	45223	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Condition	241650	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Own	97584	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.Place	160678	c06a57018b78f631
 Elab.KnotStable.StmtReceiverPushConditional	51871	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence	189364	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence.Final	1678946	c06a57018b78f631
@@ -56,7 +61,7 @@ Elab.KnotStable.StmtTraceExistence.Hoist	88582	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence.IntermediateV2	3063	c06a57018b78f631
 Elab.KnotStable.StmtTryConditional	148126	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
-Elab.KnotV2Assembled	69708
+Elab.KnotV2Assembled	69708	c06a57018b78f631
 Elab.ModifiedCallbackAssemblyV2	799	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2	537908	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Call	35004	c06a57018b78f631
@@ -148,9 +153,9 @@ Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage	9799
 Lowering.Sim.Match.CalleeResidualV4	1288
 Lowering.Sim.Match.CalleeResidualV4.Constructor	262017	c06a57018b78f631
 Lowering.Sim.Match.Cases	5718
-Lowering.Sim.Match.CasesV2	863
+Lowering.Sim.Match.CasesV2	863	c06a57018b78f631
 Lowering.Sim.Match.CheckedOverflowV4	25898
-Lowering.Sim.Match.CompositionV2	3912
+Lowering.Sim.Match.CompositionV2	3912	c06a57018b78f631
 Lowering.Sim.Match.ConstructorV4	6087
 Lowering.Sim.Match.DiagramV2	1412
 Lowering.Sim.Match.DiagramV4	2831
@@ -158,7 +163,7 @@ Lowering.Sim.Match.DiagramV4.Freshness	541	c06a57018b78f631
 Lowering.Sim.Match.DiagramV5	3142	c06a57018b78f631
 Lowering.Sim.Match.OrdinaryCalleeV4	4609
 Lowering.Sim.Match.Relations	2833
-Lowering.Sim.Match.StatementV2	2945
+Lowering.Sim.Match.StatementV2	2945	c06a57018b78f631
 Lowering.Sim.Match.UncheckedV2	11721
 Lowering.Sim.Match.UncheckedV2.Arithmetic	268869	c06a57018b78f631
 Lowering.Sim.Match.UncheckedV2.EffectPower	17975	c06a57018b78f631
@@ -197,9 +202,9 @@ Lowering.Sim.Smoke	4299
 Lowering.Sim.State.Calls	2811
 Lowering.Sim.State.Storage	35657
 Lowering.Sim.Stmt.Frame	165339
-Lowering.Sim.Stmt.Framed	937
-Lowering.Sim.Stmt.Jump	996454
-Lowering.Sim.Stmt.Main	187
+Lowering.Sim.Stmt.Framed	937	c06a57018b78f631
+Lowering.Sim.Stmt.Jump	71037	c06a57018b78f631
+Lowering.Sim.Stmt.Main	187	c06a57018b78f631
 Lowering.Sim.UncheckedConditional	6595
 Lowering.Sim.UncheckedShortCircuit	17096
 Lowering.Total.ArgumentInference	4603
