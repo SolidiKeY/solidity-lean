@@ -11,7 +11,7 @@ Each theorem is about a definition of `Backend/FailurePaths/`, `Backend/TryCall/
 `Backend/AbiWorld/P1RevertBridge.lean` that one small change of the definition breaks,
 where the modules depending on the definition still checked: as they are, or, where the
 docstring says "repaired", after a repair of their proofs.  `emits_runs` alone is about
-mutants that existing proofs reject.  The docstrings name the change.
+a mutant that existing proofs reject.  The docstrings name the change.
 -/
 
 namespace Solidity.MutationKillsBackendFailurePackets
@@ -24,9 +24,9 @@ Mutant: `View.contexts` compares only the lengths of the contexts. -/
 theorem view_contexts {E : Source.Env} {Γ Δ : RCtx} {stmt : RStmt E [.bool] false .body Γ Δ}
     (v : BooleanReturn.View stmt) : Δ = Γ := v.contexts
 
-/-- Emitted code runs to its observation before any suffix and up to stack height 1022.
-Mutants, already rejected by the proof of `literal_statement`: `Emits` drops the suffix;
-`Emits` admits one stack slot fewer. -/
+/-- Emitted code whose bytes fit runs to its observation, before any suffix and up to stack
+height 1022.  Mutant, already rejected by the proof of `literal_statement`: `Emits` admits
+one stack slot fewer. -/
 theorem emits_runs {code : Backend.Program} {offset : Nat} {input : Failure.Input}
     (h : Emits code offset input) (suffix : Backend.Program) (machine : Failure.Slice.Machine)
     (fits : Failure.Fits offset input.bytes) (stack : machine.stack.length + 2 ≤ 1024) :
@@ -34,7 +34,7 @@ theorem emits_runs {code : Backend.Program} {offset : Nat} {input : Failure.Inpu
       some ({machine with memory := Failure.Slice.putBytes machine.memory offset input.bytes},
         some input.observation) := h suffix machine fits stack
 
-/-- A revert payload that fits unwinds: the checkpoint is restored and the outcome is a
+/-- A revert payload that fits unwinds, up to stack height 1022: the checkpoint is restored and the outcome is a
 revert with that payload.  Mutants: `Unwinds` keeps the live state; `Unwinds` is about
 returned data and reports success. -/
 theorem failure_unwinds {P T : Type} (checkpoint : Failure.Local.Checkpoint P T)
@@ -52,19 +52,21 @@ theorem encoding_reaches {E : Source.Env} {types : List STy} {frame : Fr} {fuel 
       reached := by
   rw [h]
 
-/-- The panic emitter's bare reverts satisfy the bare-revert premise.
-Mutant: `InternalBareRevert` is the claim about returns. -/
-theorem panic_emitter_bare_revert {C : Contract} (b lo pointer : Nat)
-    (F : Evm.Frag TryCall.PanicEmitter.Γ) :
-    Premises.InternalBareRevert b F TryCall.PanicEmitter.site.statement
-      (TryCall.PanicEmitter.plan (C := C) b lo pointer F) :=
-  TryCall.PanicEmitter.reverts b lo pointer F
+/-- Under the bare-revert premise the plan's code reverts from every entry whose source run
+is a bare revert.  Mutant: `InternalBareRevert` is the claim about returns. -/
+theorem bare_revert_runs {C : Contract} {Γ Δ : Ctx} {b : Nat} {F : Evm.Frag Γ}
+    {s : Solidity.Stmt C Γ Δ} {plan : TryCall.RF.Emission C Γ Δ}
+    (h : Premises.InternalBareRevert b F s plan) {L frame : Nat} {caller : State C Γ}
+    {base : Nat → Fin Evm.W} {machine : Evm.Machine} {start : Nat}
+    (entry : TryCall.RF.Entry plan L b frame F caller base machine start)
+    (reverts : s.run caller = .error .revert) : Evm.run plan.code machine = .revert :=
+  h L frame caller base machine start entry reverts
 
 section
 open Lowering.V08.SourceCustomErrorControls
 
-/-- Clearing transient storage keeps the world and does not restore a state whose transient
-slot was set.  Mutant: `TransientRestored` compares the worlds. -/
+/-- Clearing the transient storage of the control state `populated` keeps its world and does
+not restore it.  Mutant: `TransientRestored` compares the worlds. -/
 theorem cleared_not_restored :
     populated.ex.endTx.world = populated.ex.world ∧
       ¬ Premises.TransientRestored populated.ex populated.ex.endTx := by
@@ -83,7 +85,8 @@ theorem payload_reverts {frame : Fr} {code : Backend.Program} {entry : Transient
   rw [h.2.1]
   rfl
 
-/-- The empty revert satisfies `TransientPayloadAt` with the empty payload and no framed cell.
+/-- Up to stack height 1022, the empty revert satisfies `TransientPayloadAt` with the empty
+payload and no framed cell.
 Mutants: the framed cells are those outside the list; the target callback succeeds. -/
 theorem empty_payload (frame : Fr) (entry : Transient.State) (bytes : Failure.Slice.Machine)
     (stack : bytes.stack.length + 2 ≤ 1024) :
@@ -186,8 +189,8 @@ end Solidity.MutationKillsBackendFailurePackets
 #guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsBackendFailurePackets.failure_unwinds
 /-- info: 'Solidity.MutationKillsBackendFailurePackets.encoding_reaches' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsBackendFailurePackets.encoding_reaches
-/-- info: 'Solidity.MutationKillsBackendFailurePackets.panic_emitter_bare_revert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsBackendFailurePackets.panic_emitter_bare_revert
+/-- info: 'Solidity.MutationKillsBackendFailurePackets.bare_revert_runs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsBackendFailurePackets.bare_revert_runs
 /-- info: 'Solidity.MutationKillsBackendFailurePackets.cleared_not_restored' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsBackendFailurePackets.cleared_not_restored
 /-- info: 'Solidity.MutationKillsBackendFailurePackets.payload_reverts' does not depend on any axioms -/

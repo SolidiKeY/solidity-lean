@@ -3,6 +3,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.bare_revert_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.cleared_not_restored": [
   "Classical.choice",
   "Quot.sound",
@@ -30,11 +35,6 @@
   "propext"
  ],
  "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.observed_result": [],
- "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.panic_emitter_bare_revert": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.payload_reverts": [],
  "Solidity/Examples/MutationKills/BackendFailurePackets.lean:Solidity.MutationKillsBackendFailurePackets.plan_fields": [
   "Classical.choice",
