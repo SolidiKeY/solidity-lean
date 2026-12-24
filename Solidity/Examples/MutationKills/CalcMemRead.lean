@@ -38,7 +38,8 @@ def pastWrites (ws : List ((T : Ty) × LTm C (.addr T) × LTm C (.mv T))) (m : L
     LTm C .mem :=
   ws.foldr (fun w m => .app3 .write m w.2.1 w.2.2) m
 
-/-- The length of a fresh dynamic array reads `0` past any 255 writes.
+/-- The length of a dynamic array allocated by default on the initial memory reads `0`
+past up to 255 writes, whatever they write.
 Mutant: `memFuel` is 255. -/
 theorem fresh_length_past_writes {E : Ty} (h : (Ty.ref (.array E)).mapFree = true)
     (ws : List ((T : Ty) × LTm C (.addr T) × LTm C (.mv T))) (hw : ws.length ≤ 255) :
@@ -98,8 +99,8 @@ private def hashed (n : Nat) : Bool :=
 #guard hashed 64
 #guard !hashed 65
 
-/-- Every storage read left in a term is noticed, so that it is eliminated once more:
-a word, a length, a stored value, whatever the storage and the path.
+/-- A term that is itself a `find`, `len` or `sfind` counts as having a storage read
+left, whatever the storage and the path.
 Mutants: `Op2.isStRd` drops `find`, `len` or `sfind`. -/
 theorem storage_read_noticed {p : PrimTy} {E T : Ty} (st : LTm C .st)
     (q : LTm C (.path (.prim p))) (a : LTm C (.path (.ref (.array E)))) (r : LTm C (.path T)) :
