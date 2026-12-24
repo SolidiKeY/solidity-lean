@@ -1301,6 +1301,7 @@ import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.Benchmarks
+import Solidity.Examples.TotalSpecs.EtherWallet
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.Support
