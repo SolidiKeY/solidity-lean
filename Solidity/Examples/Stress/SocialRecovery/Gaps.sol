@@ -11,6 +11,7 @@ contract Gaps {
     uint256 public limit;
     uint256 public value;
     uint256 public round;
+    address public boss;
     Rec public rec;
     mapping(address => bool) public member;
 
@@ -86,5 +87,41 @@ contract Gaps {
         unchecked {
             ++round;
         }
+    }
+
+    function replaceInline(address x) external {
+        if (msg.sender != boss) revert();
+        if (x == address(0) || x == boss || member[x]) revert();
+        delete rec;
+        unchecked {
+            ++round;
+        }
+        boss = x;
+    }
+
+    modifier onlyBoss() {
+        if (msg.sender != boss) revert();
+        _;
+    }
+
+    function _check(address x) private view {
+        if (x == address(0) || x == boss || member[x]) revert();
+    }
+
+    function _clear() private {
+        delete rec;
+        unchecked {
+            ++round;
+        }
+    }
+
+    function _setBoss(address x) private {
+        boss = x;
+    }
+
+    function replaceSplit(address x) external onlyBoss {
+        _check(x);
+        _clear();
+        _setBoss(x);
     }
 }

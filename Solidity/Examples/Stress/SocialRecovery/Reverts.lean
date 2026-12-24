@@ -4,11 +4,13 @@ import Solidity.Examples.Stress.SocialRecovery.Contract
 /-!
 # When the wallet's functions revert
 
-One theorem for each condition a function tests: called in it, the function has no run that returns.
-Each stands alone, since `sol_prove` leaves the negated conjunction of them open (`Gaps.lean`).  Not
-stated: the reverts by checked arithmetic (`guardianCount`, `approvals`, `block.timestamp + delay`).
-The converse, that the function returns otherwise, is proved for the four `_returns`; the last example
-is the first of the leaves that stop it for the rest.
+One theorem for each condition a read function tests: called in it, the function has no run that
+returns.  Each stands alone, since `sol_prove` leaves the negated conjunction of them open
+(`Gaps.lean`).  Not stated: the reverts by checked arithmetic (`guardianCount`, `approvals`,
+`block.timestamp + delay` past `uint256`) and by a payment to a function that is not payable (a
+premise of the calculus); and all of the constructor's and `execute`'s, which the import refuses.
+That a function returns otherwise is proved for the four `_returns`; it is open for the others
+(`replaceSplit` in `Gaps.lean`), and false without a bound on the sums.
 -/
 
 namespace Solidity.Examples.Stress.SocialRecovery
@@ -20,7 +22,7 @@ theorem transferOwnership_auth : ⊢ dl!{ msg.sender != owner →
     [ transferOwnership(newOwner); ] false } := by sol_prove
 theorem transferOwnership_zero : ⊢ dl!{ newOwner == 0 →
     [ transferOwnership(newOwner); ] false } := by sol_prove
-theorem transferOwnership_same : ⊢ dl!{ newOwner == owner →
+theorem transferOwnership_owner : ⊢ dl!{ newOwner == owner →
     [ transferOwnership(newOwner); ] false } := by sol_prove
 theorem transferOwnership_guardian : ⊢ dl!{ isGuardian[newOwner] == true →
     [ transferOwnership(newOwner); ] false } := by sol_prove
@@ -54,9 +56,9 @@ theorem cancelRecovery_none : ⊢ dl!{ recovery.proposedOwner == 0 →
 
 theorem finalizeRecovery_none : ⊢ dl!{ recovery.proposedOwner == 0 →
     [ finalizeRecovery(); ] false } := by sol_prove
-theorem finalizeRecovery_scheduled : ⊢ dl!{ recovery.readyAt == 0 →
+theorem finalizeRecovery_unscheduled : ⊢ dl!{ recovery.readyAt == 0 →
     [ finalizeRecovery(); ] false } := by sol_prove
-theorem finalizeRecovery_delayed : ⊢ dl!{ block.timestamp < recovery.readyAt →
+theorem finalizeRecovery_early : ⊢ dl!{ block.timestamp < recovery.readyAt →
     [ finalizeRecovery(); ] false } := by sol_prove
 
 theorem proposeRecovery_auth : ⊢ dl!{ isGuardian[msg.sender] == false →
@@ -65,12 +67,14 @@ theorem proposeRecovery_active : ⊢ dl!{ recovery.proposedOwner != 0 →
     [ proposeRecovery(newOwner); ] false } := by sol_prove
 theorem proposeRecovery_zero : ⊢ dl!{ newOwner == 0 →
     [ proposeRecovery(newOwner); ] false } := by sol_prove
-theorem proposeRecovery_same : ⊢ dl!{ newOwner == owner →
+theorem proposeRecovery_owner : ⊢ dl!{ newOwner == owner →
     [ proposeRecovery(newOwner); ] false } := by sol_prove
 theorem proposeRecovery_guardian : ⊢ dl!{ isGuardian[newOwner] == true →
     [ proposeRecovery(newOwner); ] false } := by sol_prove
-theorem proposeRecovery_fresh : ⊢ dl!{ hasApproved[round][msg.sender] == true →
+theorem proposeRecovery_again : ⊢ dl!{ hasApproved[round][msg.sender] == true →
     [ proposeRecovery(newOwner); ] false } := by sol_prove
+theorem proposeRecovery_late : ⊢ dl!{ recovery.approvals + 1 == threshold ∧
+    block.timestamp + delay > 18446744073709551615 → [ proposeRecovery(newOwner); ] false } := by sol_auto
 
 theorem approveRecovery_auth : ⊢ dl!{ isGuardian[msg.sender] == false →
     [ approveRecovery(newOwner); ] false } := by sol_prove
@@ -78,8 +82,10 @@ theorem approveRecovery_none : ⊢ dl!{ recovery.proposedOwner == 0 →
     [ approveRecovery(newOwner); ] false } := by sol_prove
 theorem approveRecovery_other : ⊢ dl!{ recovery.proposedOwner != newOwner →
     [ approveRecovery(newOwner); ] false } := by sol_prove
-theorem approveRecovery_fresh : ⊢ dl!{ hasApproved[round][msg.sender] == true →
+theorem approveRecovery_again : ⊢ dl!{ hasApproved[round][msg.sender] == true →
     [ approveRecovery(newOwner); ] false } := by sol_prove
+theorem approveRecovery_late : ⊢ dl!{ recovery.approvals + 1 == threshold ∧
+    block.timestamp + delay > 18446744073709551615 → [ approveRecovery(newOwner); ] false } := by sol_prove
 
 /-! ## Calls that return -/
 
@@ -89,21 +95,5 @@ theorem cancelRecovery_returns : ⊢ dl!{ msg.sender == owner ∧ recovery.propo
     ⟨ cancelRecovery(); ⟩ true } := by sol_auto
 theorem setThreshold_returns : ⊢ dl!{ msg.sender == owner ∧ newThreshold != 0 ∧
     newThreshold <= guardianCount → ⟨ setThreshold(newThreshold); ⟩ true } := by sol_auto
-
--- **Not closed**: that the updates of the path that returns are defined.
-/--
-error: sol_auto: no tactic closes leaf1:
-  dl{ ∀ uint newOwner,
-    msg.sender = find(storage, owner) ∧
-        ¬newOwner = 0 ∧ ¬newOwner = find(storage, owner) ∧ find(storage, isGuardian[newOwner]) = false,
-    { se1 := newOwner }, { se7 := find(storage, owner) }, { se6 := msg.sender != se7 }, se6 = false, { se3 := se1 },
-    { se10 := se3 == 0 }, se10 = false, { se11 := find(storage, owner) }, { se9 := se3 == se11 },
-    { se9 := se9 || false }, se9 = false, { se8 := find(storage, isGuardian[se3]) }, { se8 := se8 || false },
-    se8 = false, { storage := delAt(storage, recovery) }, { se13 := find(storage, round) }, { se12 := se13 +% 1 },
-    { storage := save(storage, round, se12) }, { se5 := se1 }, { storage := save(storage, owner, se5) } ⟹ true }
--/
-#guard_msgs in
-example : ⊢ dl!{ msg.sender == owner ∧ newOwner != 0 ∧ newOwner != owner ∧
-    isGuardian[newOwner] == false → ⟨ transferOwnership(newOwner); ⟩ true } := by sol_auto
 
 end Solidity.Examples.Stress.SocialRecovery
