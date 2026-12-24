@@ -9,12 +9,22 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.bounded_set_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.cancel_generated": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.cancel_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.cancel_spec": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -40,6 +50,11 @@
   "propext"
  ],
  "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.reset_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.reset_spec": [
   "Classical.choice",
   "Quot.sound",
   "propext"
