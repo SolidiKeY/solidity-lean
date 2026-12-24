@@ -1,0 +1,1 @@
+| `Examples/MachineSpec/EnglishAuction.lean` | The phases of the English auction as a machine: refused over the port, which has no enum; over a small contract with one phase variable, accepted, its five obligations, no function leaving `Ended`, and refuted controls with a bid after the end. |

@@ -265,43 +265,39 @@ def Late : Contract := (withBid [⟨["Ended"], "Ended"⟩]).annotate Auction
 /-- The front end accepts the machine: only the obligation can object. -/
 example : (withBid [⟨["Ended"], "Ended"⟩]).translate Auction = .ok Late := rfl
 
-/-- A bid of 1 while the auction runs. -/
-def bidRunning : Tools.Cand Late where
-  st := .cons (.prim ⟨1, rfl⟩) (.cons (.prim ⟨0, rfl⟩) (.cons (.prim ⟨0, rfl⟩)
-    (.cons (.prim ⟨0, rfl⟩) (.cons (.prim ⟨0, rfl⟩) (.cons (.map .nil (.prim ⟨0, rfl⟩)) .nil)))))
+/-- A bid of 1 in the phase `n`, every other variable and the time 0. -/
+def bidIn (m : Machine) (funs : List (Name × FunDecl)) (n : PrimTy.uint.Denote) :
+    Tools.Cand (m.annotate { Auction with funs }) where
+  st := .cons (.prim n) (.cons (.prim ⟨0, rfl⟩) (.cons (.prim ⟨0, rfl⟩) (.cons (.prim ⟨0, rfl⟩)
+    (.cons (.prim ⟨0, rfl⟩) (.cons (.map .nil (.prim ⟨0, rfl⟩)) .nil)))))
   args := []
   tx := { msgValue := ⟨1, rfl⟩ }
 
-/-- The obligation fails: that bid returns, and did not begin in `Ended`. -/
+/-- The obligation fails: a bid while the auction runs did not begin in `Ended`. -/
 theorem bid_late_refuted : ¬ (⊨ᶠ spec[Late]{bid}) :=
-  Fml.not_valid_of_eval3Peel (dom := Tools.poolDom []) [] bidRunning.tstate (by decide +kernel)
+  Fml.not_valid_of_eval3Peel (dom := Tools.poolDom []) []
+    (bidIn _ Auction.funs ⟨1, rfl⟩).tstate (by decide +kernel)
 
 /-- `Running -> Running` and also `Ended -> Running`. -/
-def Permissive : Contract :=
-  (withBid [⟨["Running"], "Running"⟩, ⟨["Ended"], "Running"⟩]).annotate Auction
+def permissive : Machine := withBid [⟨["Running"], "Running"⟩, ⟨["Ended"], "Running"⟩]
+
+def Permissive : Contract := permissive.annotate Auction
 
 /-- A line more only weakens the clause: this obligation still holds. What the line costs is
 that `Ended` is no longer final. -/
 theorem bid_permissive : ⊨ᶠ spec[Permissive]{bid} := by prove_by_updates
 
-example : ((withBid [⟨["Running"], "Running"⟩, ⟨["Ended"], "Running"⟩]).states Auction).filter
-    (withBid [⟨["Running"], "Running"⟩, ⟨["Ended"], "Running"⟩]).final = [] := by decide
+example : (permissive.states Auction).filter permissive.final = [] := by decide
 
 /-- `Auction` whose `bid` checks the time but not the phase, as the port's does. -/
 def Unchecked : Contract := auction.annotate { Auction with
   funs := Auction.funs.map fun (f, d) =>
     (f, if f == "bid" then { d with body := d.body.drop 1 } else d) }
 
-/-- A bid of 1 after the end. -/
-def bidEnded : Tools.Cand Unchecked where
-  st := .cons (.prim ⟨2, rfl⟩) (.cons (.prim ⟨0, rfl⟩) (.cons (.prim ⟨0, rfl⟩)
-    (.cons (.prim ⟨0, rfl⟩) (.cons (.prim ⟨0, rfl⟩) (.cons (.map .nil (.prim ⟨0, rfl⟩)) .nil)))))
-  args := []
-  tx := { msgValue := ⟨1, rfl⟩ }
-
-/-- `auction`'s own obligation for `bid` finds it. -/
+/-- `auction`'s own obligation for `bid` finds it: a bid after the end returns. -/
 theorem bid_unchecked_refuted : ¬ (⊨ᶠ spec[Unchecked]{bid}) :=
-  Fml.not_valid_of_eval3Peel (dom := Tools.poolDom []) [] bidEnded.tstate (by decide +kernel)
+  Fml.not_valid_of_eval3Peel (dom := Tools.poolDom []) []
+    (bidIn auction _ ⟨2, rfl⟩).tstate (by decide +kernel)
 
 /-! ## Axioms -/
 
