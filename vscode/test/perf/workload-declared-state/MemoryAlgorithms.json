@@ -1,0 +1,43 @@
+{
+ "schemaVersion": 2,
+ "family": "MemoryAlgorithms",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/IsSorted.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "8bd459426014d16701837f755f0e30d32bf602d382ed5bf2414b7e3ae63c1033",
+    "fixture": "fixtures/MemoryAlgorithms/IsSorted.sol",
+    "fixtureSha256": "18e968cbc8051f718569e46ef85556d122cad21034ca5e79f389b340038a629e"
+   },
+   "workload": {
+    "path": "MemoryAlgorithms/IsSortedState.sol",
+    "sha256": "ad5ca70b31ca992fa023686ec4c0cb22c6ef4d0fee3f3de194c20f64e167d944"
+   },
+   "contract": "IsSortedState",
+   "operations": [
+    {
+     "contract": "IsSorted",
+     "signature": "isSorted(uint256[])"
+    }
+   ],
+   "state": {
+    "storage": {
+     "values": [
+      "1",
+      "2",
+      "3"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}

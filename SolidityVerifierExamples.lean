@@ -369,6 +369,7 @@ import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
+import Solidity.Examples.SpecPredicates.GlobalUpdates
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.TotalUpdates
@@ -376,11 +377,13 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.CdpVault
 import Solidity.Examples.StringLaws
-import Solidity.Examples.SumInvariants.Burnable
-import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.FeeOnTransfer
+import Solidity.Examples.SumInvariants.GovernorCounting
+import Solidity.Examples.SumInvariants.HardhatToken
+import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.RefundEscrow
-import Solidity.Examples.SumInvariants.Vault
+import Solidity.Examples.SumInvariants.RoleMint
+import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
