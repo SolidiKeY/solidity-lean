@@ -15,13 +15,14 @@ The functions are the port's (`Examples/Benchmark/MathLib/SignedAbs.lean`).
 * Two negations return the start value exactly off the minimum
   (`neg_neg`, `neg_neg_iff`).
 
-A clause compares two terms of one type, so `ensures` of `abs` does not relate
-the `uint` result to the `int` argument: `abs_total` compares each with
+A clause compares two terms of one type, so the `ensures` of `abs_total` does
+not relate the `uint` result to the `int` argument: it compares each with
 literals only, and `|n|` is stated of the run. Missing: a comparison of an
-`int` and a `uint` in clauses. Neither can a clause equate `storage` and `old`,
-and this contract has no state variable to read, so its frame formulas are
-`true`; that this is the whole storage is `storage_eq`, and `neg_run` and
-`abs_natural` state `τ.storage = σ.storage` of the run.
+`int` and a `uint` in clauses. (A formula with a cast under a modality is not
+a clause.) Neither can a formula equate `storage` and `old`, and this contract
+has no state variable to read, so the frame formulas are `true`. The contract
+has one storage (`storage_eq`), and `neg_run` and `abs_natural` state
+`τ.storage = σ.storage` of the run.
 -/
 
 namespace Solidity.Examples.TotalSpecs.SignedAbs
@@ -53,9 +54,10 @@ theorem neg_total_call :
       cdlIn![int se1, old, oldNet, int se2]{ true } := by
   refine TotalSpec.ofValid' (args := call_part% 0 negCall) ?_ ?_ <;> (sol_symex; sol_close)
 
-/-- `requires n != type(int256).min; ensures \result == -n; assignable
-\strictly_nothing;`, a revert otherwise, of `function neg(int256 n) { return -n; }`,
-for a call in any context `Γ` whose result goes to any local. -/
+/-- `requires n != type(int256).min; ensures \result == -n;`, a revert
+otherwise, of `function neg(int256 n) { return -n; }`, for a call in any
+context `Γ` whose result goes to any local. The frame formula is `true`:
+there is one storage (`storage_eq`), and `neg_run` keeps it. -/
 theorem neg_total {Γ : Ctx} (r : Var) (res : Option (Idx Γ (.val .int))) :
     TotalSpec (.val .int r res) (call_part% 2 negCall)
       cdlIn![int se1]{
@@ -132,7 +134,8 @@ theorem neg_neg_iff (σ : State SignedAbs []) (n r : PrimTy.int.Denote) :
 
 /-! ## Absolute value -/
 
-/-- `abs(n)` returns from every state. -/
+/-- `abs(n)` returns from every state. Its `ensures` compares the result and `n`
+with literals only: at most `2^255`, `0` exactly at `0`, `2^255` exactly at the minimum. -/
 theorem abs_total :
     TotalSpec (call_part% 1 absCall) (call_part% 2 absCall)
       cdlIn![int se1]{ true }
@@ -162,18 +165,9 @@ private theorem int_ofInt?_some {n : Int} (h0 : -2 ^ 255 ≤ n) (h1 : n < 2 ^ 25
       (by simp only [PrimTy.lo]; omega) (by simp only [PrimTy.hi]; omega))
   exact ⟨v, hv, Decide.ofInt?_ival hv⟩
 
-private theorem int_range (n : PrimTy.int.Denote) : -2 ^ 255 ≤ n.1 ∧ n.1 < 2 ^ 255 := by
-  have h := n.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
-  omega
-
-private theorem uintBound_eq : Semantics.uintBound = 2 ^ 256 := by decide +kernel
-
-private theorem intBound_eq : Semantics.intBound = 2 ^ 255 := by decide +kernel
-
 private theorem word_some (n : Int) : ∃ v : PrimTy.uint.Denote,
     PrimTy.uint.ofInt? (n % Semantics.uintBound) = some v ∧ v.1 = n % 2 ^ 256 := by
-  rw [uintBound_eq]
+  rw [show Semantics.uintBound = 2 ^ 256 by decide +kernel]
   exact Decide.uint_ofInt?_some (Int.emod_nonneg _ (by decide +kernel))
     (Int.emod_lt_of_pos _ (by decide +kernel))
 
@@ -182,7 +176,7 @@ state off the minimum. -/
 theorem neg_run (σ : State SignedAbs [.val .int]) (hn : σ.env.1.1 ≠ intMin) : ∃ τ,
     Prog.runSt ((call_part% 1 negCall).enterT σ).st (call_part% 2 negCall) = .ok τ ∧
       τ.env.1.1 = -σ.env.1.1 ∧ τ.storage = σ.storage := by
-  have hr := int_range σ.env.1
+  have hr := Decide.int_val_bounds σ.env.1
   unfold intMin at hn
   obtain ⟨z, hz, hv⟩ := int_ofInt?_some (n := -σ.env.1.1) (by omega) (by omega)
   exact ⟨_, runSt_step ((Stmt.runSt_assignLocal ..).trans
@@ -224,7 +218,7 @@ theorem abs_natural (σ : State SignedAbs [.val .int]) : ∃ τ,
     Prog.runSt ((call_part% 1 absCall).enterT σ).st (call_part% 2 absCall) = .ok τ ∧
       AbsNaturalSpec σ.env.1.1 (τ.drop (call_part% 2 absCall).ext).env.1.1 ∧
       τ.storage = σ.storage := by
-  have hr := int_range σ.env.1
+  have hr := Decide.int_val_bounds σ.env.1
   by_cases h : 0 ≤ σ.env.1.1
   · obtain ⟨v, hv, e⟩ := word_some σ.env.1.1
     obtain ⟨τ, hτ, hτv, hs⟩ := abs_run σ σ.env.1 v hv (by rw [if_pos h])
@@ -235,13 +229,13 @@ theorem abs_natural (σ : State SignedAbs [.val .int]) : ∃ τ,
     obtain ⟨z, hz, ez⟩ := word_some (0 - w.1)
     obtain ⟨r, hr', er⟩ := int_ofInt?_some
       (n := if z.1 < Semantics.intBound then z.1 else z.1 - Semantics.uintBound)
-      (by simp only [uintBound_eq, intBound_eq]; split <;> omega)
-      (by simp only [uintBound_eq, intBound_eq]; split <;> omega)
+      (by simp only [CloseS.uintBound_eq, CloseS.intBound_eq]; split <;> omega)
+      (by simp only [CloseS.uintBound_eq, CloseS.intBound_eq]; split <;> omega)
     obtain ⟨v, hv, e⟩ := word_some r.1
     obtain ⟨τ, hτ, hτv, hs⟩ := abs_run σ r v hv (by rw [if_neg h]; exact ⟨w, z, hw, hz, hr'⟩)
     refine ⟨τ, hτ, ?_, hs⟩
     rw [hτv, AbsNaturalSpec, if_neg h]
-    simp only [uintBound_eq, intBound_eq] at er
+    simp only [CloseS.uintBound_eq, CloseS.intBound_eq] at er
     split at er <;> omega
 
 /-- `abs(type(int256).min)` is `2^255`, from every state. -/

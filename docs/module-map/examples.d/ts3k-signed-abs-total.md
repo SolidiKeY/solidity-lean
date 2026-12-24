@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/SignedAbs.lean` | Total specifications of the SignedAbs port: `neg` off `type(int256).min`, its revert there and the refuted `requires true`; `abs` from every state with its run-level absolute value; two negations by `total_contract` under the exact condition. |
