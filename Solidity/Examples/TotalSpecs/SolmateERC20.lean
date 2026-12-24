@@ -134,7 +134,8 @@ theorem subW_cases (a b : PrimTy.uint.Denote) :
   exact ⟨⟨(a.val - b.val) % WORD, (LeafExport.uint_inRange_iff _).2 (by omega)⟩, dif_pos _,
     wrapped_sub_cases (LeafExport.uint_range a) (LeafExport.uint_range b)⟩
 
-/-- **The two-key allowance frame**: a write at `allowance[h][s]` keeps every other pair. -/
+/-- **The two-key allowance frame**: a write at `allowance[h][s]` keeps every other pair (stated
+alone: the specifications below frame the exported leaf directly). -/
 theorem allowance_frame : ⊨ᶠ dl!{ (¬ (k == h ∧ j == s) ∧ x == allowance[k][j]) →
     [ allowance[h][s] = v; ] (allowance[h][s] == v ∧ allowance[k][j] == x) } := by
   sol_symex; sol_export; grind
@@ -383,7 +384,7 @@ abbrev finiteSpent : Fml SolmateERC20 [.val .bool, .oldNet, .old, .val .uint, .v
   cdlIn![uint se1, uint se2, uint se3, old, oldNet, bool r]{
     find(storage, allowance[se1][msg.sender]) = find(old, allowance[se1][msg.sender]) - se3 }
 
-/-- The state of the control: an unlimited allowance, a balance of 1, `amount` 1. -/
+/-- The state of the control: an unlimited allowance, `amount` 1 and a balance covering it. -/
 abbrev unlimited : Fml SolmateERC20 [.val .uint, .val .uint, .val .uint] :=
   .and finiteReq cdlIn![uint se1, uint se2, uint se3]{
     find(storage, allowance[se1][msg.sender]) = 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧ se3 == 1 }
@@ -416,7 +417,7 @@ theorem kept_spend : keptCut.1 := by show Fml.Valid _; sol_prove <;> (sol_export
 theorem kept_move : keptCut.2.1 := by show Fml.Valid _; sol_prove; sol_export; sol_plain
 
 /-- **Without the unlimited case the specification is no total one**: from `unlimited_state`
-the body returns with the allowance kept, not debited. -/
+a return keeps the allowance, not debited (and the body returns: `transferFrom_total`). -/
 theorem finite_not_total :
     ¬ TotalSpec (call_part% 1 transferFromCall) (call_part% 2 transferFromCall)
       finiteReq (.and fromMoved finiteSpent) fromFrame := by
@@ -432,8 +433,8 @@ theorem finite_not_total :
   | ok o => exact fun hn hk _ => hk.1 hn.1.1.2
   | error e => exact fun hn _ hr => nomatch (hr e rfl).symm.trans hn.1
 
-/-- The two `requires` agree (a maximal allowance covers every `amount`): the control fails
-by `ensures`. -/
+/-- The two `requires` agree (a maximal allowance covers every `amount`), so the control
+differs from `transferFrom_total` in `ensures` alone. -/
 theorem finiteReq_iff (σ : State SolmateERC20 [.val .uint, .val .uint, .val .uint]) :
     holds σ finiteReq ↔ holds σ fromReq := by
   refine ⟨fun h => ⟨fun hn => hn.2 h.1, h.2⟩,
