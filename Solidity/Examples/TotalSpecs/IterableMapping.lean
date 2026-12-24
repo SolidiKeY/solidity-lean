@@ -9,8 +9,11 @@ import Solidity.Examples.TotalSpecs.Support
 
 * Getters: `get_total`, `size_total` (`requires true`) and `key_total` (`requires index <
   map.keys.length`), each with every member of `map` and every balance unchanged as its frame.
+* `set_total`: `setInMapping` has no revert, so `requires true`; a `push` onto `2^256 - 1` keys is
+  `exhausted` (out of gas), which the diamond accepts and which is not a revert.  `set_returns`: a
+  known sender, or a shorter array, returns.
 * The port's obligations, valid (`⊨ᶠ`, not derived): `getFromMap_target`, `sizeOfMapping_target`,
-  `getKeyAtIndex_target`.
+  `getKeyAtIndex_target`, `setInMapping_target`.
 
 The proofs run the bodies in the typed semantics and read the storage as the formulas do
 (`rlen`, `rkey`, `rval`, `ridx`, `rins`).  An `address` is a `uint`, as the port has it.
@@ -416,10 +419,374 @@ theorem getKeyAtIndex_target : ⊨ᶠ getKeyAtIndexTarget := by
     split at e <;> cases e
     exact ⟨j.1, j.2.1, j.2.2, rfl⟩
 
+/-! ## `setInMapping` -/
+
+theorem save_map {K : PrimTy} {V : Ty} (m : SMap K V) (d : SVal V) (k : K.Denote) (w : SVal V) :
+    (SVal.map m d).save (.key k .nil) w = some (.map (.ofList (setBy k w m.toList)) d) := by
+  rw [SVal.save_eq_saveM, SVal.saveM]; cases lookupBy k m.toList <;> simp [SVal.saveM]
+
+section
+variable {l sh : WL} {h : l.length < 2 ^ 256} {vm im : SMap .uint (.prim .uint)} {vd id : SVal (.prim .uint)}
+  {bm : SMap .uint (.prim .bool)} {bd : SVal (.prim .bool)} (k : W)
+
+theorem save_val (w : SVal (.prim .uint)) : (mk l sh h vm im vd id bm bd).save (valR k) w =
+    some (mk l sh h (.ofList (setBy k w vm.toList)) im vd id bm bd) := by
+  rw [show (mk l sh h vm im vd id bm bd).save (valR k) w = (((SVal.map vm vd).save (.key k .nil) w).bind _).bind _
+    by with_unfolding_all rfl, save_map]; rfl
+theorem save_idx (w : SVal (.prim .uint)) : (mk l sh h vm im vd id bm bd).save (idxR k) w =
+    some (mk l sh h vm (.ofList (setBy k w im.toList)) vd id bm bd) := by
+  rw [show (mk l sh h vm im vd id bm bd).save (idxR k) w = (((SVal.map im id).save (.key k .nil) w).bind _).bind _
+    by with_unfolding_all rfl, save_map]; rfl
+theorem save_ins (w : SVal (.prim .bool)) : (mk l sh h vm im vd id bm bd).save (insR k) w =
+    some (mk l sh h vm im vd id (.ofList (setBy k w bm.toList)) bd) := by
+  rw [show (mk l sh h vm im vd id bm bd).save (insR k) w = (((SVal.map bm bd).save (.key k .nil) w).bind _).bind _
+    by with_unfolding_all rfl, save_map]; rfl
+theorem save_keys {n : Nat} (e : SVec (.prim .uint) n) (s : SList (.prim .uint)) (hn : n < 2 ^ 256)
+    (l' sh' : WL) (h' : l'.length < 2 ^ 256) (hl : e.toList = l') (hs : s.toList = sh') :
+    (mk l sh h vm im vd id bm bd).save keysR (.array e s hn) = some (mk l' sh' h' vm im vd id bm bd) := by
+  rw [array_eq e s hn l' sh' h' hl hs]; with_unfolding_all rfl
+theorem rkey_mk : rkey (mk l sh h vm im vd id bm bd) k = SVal.wordOf (l ++ sh)[k.1.toNat]? := by
+  rw [rkey, word_find, find_key]
+theorem rval_mk : rval (mk l sh h vm im vd id bm bd) k = ((lookupBy k vm.toList).getD vd).view := by
+  rw [rval, word_find, find_val]; rfl
+theorem ridx_mk : ridx (mk l sh h vm im vd id bm bd) k = ((lookupBy k im.toList).getD id).view := by
+  rw [ridx, word_find, find_idx]; rfl
+theorem rins_mk : rins (mk l sh h vm im vd id bm bd) k = ((lookupBy k bm.toList).getD bd).view := by
+  rw [rins, word_find, find_ins]; rfl
+theorem look_set {V : Ty} (m : SMap .uint V) (d w : SVal V) (s : W) :
+    (lookupBy k (SMap.ofList (setBy s w m.toList)).toList).getD d =
+      if k = s then w else (lookupBy k m.toList).getD d := by
+  rw [SMap.toList_ofList]; split
+  · subst k; rw [Solidity.Semantics.lookupBy_setBy_self]; rfl
+  · rename_i hk; rw [Solidity.Semantics.lookupBy_setBy_ne hk]
+end
+
+section
+variable {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {σ : State C Γ}
+
+theorem runSt_assign {p : PrimTy} {l : Loc C Γ (.prim p)} {v : Val C Γ p} {r : SRef C (.prim p)}
+    {x : p.Denote} {S : Storage C} (hv : v.evalT σ = .ok x) (hl : l.resolveT σ = .ok r)
+    (hs : σ.storage.save r (.prim x) = some S) : Stmt.runSt σ (.assign l (.val v)) = .ok (σ.withStorage S) := by
+  show (TRun.assign l (.val v) σ).map _ = _
+  simp only [TRun.assign, Src.valueT, hv, hl, ok_bind, Storage.write, SVal.isPrim, Ty.isPrimitive,
+    if_true, hs, TRes.ofOpt, pure, Except.pure, Except.map]
+theorem runSt_step {τ : State C Γ₁} {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂} (h : Stmt.runSt σ s = .ok τ) :
+    Prog.runSt σ (.cons s P) = Prog.runSt τ P := by rw [Prog.runSt_cons, h]; rfl
+theorem runSt_if {c : Val C Γ .bool} {v : B} {A : Prog C Γ Γ₁} {A' : Prog C Γ Γ₂} (h : c.evalT σ = .ok v) :
+    Prog.runSt σ (.cons (.ite c A A') .nil) = if boolT v then (Prog.runSt σ A).map (State.drop A.ext)
+      else (Prog.runSt σ A').map (State.drop A'.ext) := by
+  rw [Prog.runSt_cons, Stmt.runSt_ite, h]
+  show Except.bind (if _ then _ else _) (fun τ => .ok τ) = _
+  cases (if boolT v then (Prog.runSt σ A).map (State.drop A.ext)
+      else (Prog.runSt σ A').map (State.drop A'.ext)) <;> rfl
+end
+
+section
+variable {l sh : WL} {h : l.length < 2 ^ 256} {vm im : SMap .uint (.prim .uint)} {vd id : SVal (.prim .uint)}
+  {bm : SMap .uint (.prim .bool)} {bd : SVal (.prim .bool)} {Γ : Ctx} {σ : State IterableMapping Γ}
+theorem res_keys (hr hf) : (keysP hr hf).resolveT σ = .ok keysR := by with_unfolding_all rfl
+
+/-- `map.keys.push(v);`: one more key, or exhaustion at the `uint` length bound. -/
+theorem runSt_push (hr hf) {v : Val IterableMapping Γ .uint} {x : W} (hp) (hv : v.evalT σ = .ok x)
+    (hs : σ.storage = mk l sh h vm im vd id bm bd) :
+    Stmt.runSt σ (.push (keysP hr hf) (some (.val v)) hp) =
+      if hl : l.length + 1 < 2 ^ 256 then .ok (σ.withStorage (mk (l ++ [.prim x]) sh.tail
+        (by rw [List.length_append]; exact hl) vm im vd id bm bd)) else .error .exhausted := by
+  show (TRun.push (keysP hr hf) (some (.val v)) σ).map _ = _
+  have hfull : σ.storage.full keysR = !decide (l.length + 1 < 2 ^ 256) := by rw [hs, Storage.full, find_keys]; rfl
+  simp only [TRun.push, res_keys, ok_bind, Src.valueT, hv, hfull, pure, Except.pure]
+  by_cases hl : l.length + 1 < 2 ^ 256
+  · have hp : σ.storage.push keysR (fun slot => some ((some (SVal.strip (.prim x))).getD slot)) =
+        some (mk (l ++ [.prim x]) sh.tail (by rw [List.length_append]; exact hl) vm im vd id bm bd) := by
+      rw [hs, Storage.push, find_keys]
+      simp only [Option.bind_eq_bind, Option.bind_some, SVal.view_array, dif_pos hl]
+      refine save_keys _ _ _ _ _ _ ?_ ?_
+      · rw [SVec.toList_ofList, SVec.toList_ofList, SVal.strip_prim]; rfl
+      · rw [SList.toList_ofList, SList.toList_ofList]; cases sh <;> rfl
+    simp only [hp, hl, dif_pos, decide_true, Bool.not_true, Bool.false_eq_true, if_false, TRes.ofOpt,
+      ok_bind, Except.map]
+  · simp only [hl, decide_false, Bool.not_false, if_true, dif_neg, not_false_eq_true, Except.map]
+end
+
+def setCall : Fml IterableMapping [] := dl!{ [ setInMapping(x); ] true }
+def removeCall : Fml IterableMapping [] := dl!{ [ removeFromMapping(); ] true }
+
+/-- What `setInMapping(x)` from `S`, sent by `s`, leaves in `S'`. -/
+structure SetPost (s x : W) (S S' : St) : Prop where
+  val : rval S' s = x
+  ins : rins S' s = true
+  known : rins S s = true → rlen S' = rlen S ∧ ridx S' s = ridx S s
+  new : rins S s = false → rlen S' = rlen S + 1 ∧ (∀ i : W, i.1.toNat = rlen S → rkey S' i = s) ∧
+    ridx S' s = lenU (rlen S) (rlen_lt S)
+  others : ∀ k, k ≠ s → rval S' k = rval S k ∧ ridx S' k = ridx S k ∧ rins S' k = rins S k
+  keys : ∀ i : W, i.1.toNat < rlen S → rkey S' i = rkey S i
+
+section
+variable {l sh : WL} {h : l.length < 2 ^ 256} {vm im : SMap .uint (.prim .uint)}
+  {vd id : SVal (.prim .uint)} {bm : SMap .uint (.prim .bool)} {bd : SVal (.prim .bool)} {s x : W}
+
+theorem setPost_known (hs : rins (mk l sh h vm im vd id bm bd) s = true) :
+    SetPost s x (mk l sh h vm im vd id bm bd)
+      (mk l sh h (.ofList (setBy s (.prim x) vm.toList)) im vd id bm bd) where
+  val := by rw [rval_mk, look_set, if_pos rfl]; rfl
+  ins := by rw [rins_mk] at hs ⊢; exact hs
+  known _ := by simp only [rlen_mk, ridx_mk, and_self]
+  new hn := by rw [hs] at hn; cases hn
+  others k hk := by simp only [rval_mk, ridx_mk, rins_mk, look_set, if_neg hk, and_self]
+  keys i _ := by simp only [rkey_mk]
+
+theorem setPost_new (hs : ¬ rins (mk l sh h vm im vd id bm bd) s = true) (h') (n : W)
+    (hn : n.1 = l.length) :
+    SetPost s x (mk l sh h vm im vd id bm bd)
+      (mk (l ++ [.prim s]) sh.tail h' (.ofList (setBy s (.prim x) vm.toList))
+        (.ofList (setBy s (.prim n) im.toList)) vd id
+        (.ofList (setBy s (.prim (p := .bool) true) bm.toList)) bd) where
+  val := by rw [rval_mk, look_set, if_pos rfl]; rfl
+  ins := by rw [rins_mk, look_set, if_pos rfl]; rfl
+  known hk := absurd hk hs
+  new _ := by
+    refine ⟨by simp only [rlen_mk, List.length_append, List.length_singleton], fun i hi => ?_, ?_⟩
+    · rw [rlen_mk] at hi
+      rw [rkey_mk, hi, List.append_assoc, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]; rfl
+    · rw [ridx_mk, look_set, if_pos rfl]
+      exact Subtype.ext (by simp only [lenU, rlen_mk]; exact hn)
+  others k hk := by simp only [rval_mk, ridx_mk, rins_mk, look_set, if_neg hk, and_self]
+  keys i hi := by
+    rw [rlen_mk] at hi
+    rw [rkey_mk, rkey_mk, List.append_assoc, List.getElem?_append_left hi, List.getElem?_append_left hi]
+end
+
+/-- The body of `setInMapping`, as the call elaborates it. -/
+def setBody := call_part% 2 setCall
+
+/-- `setInMapping(val)` returns with `SetPost`, or is exhausted: a new key on a full array. -/
+theorem set_run (σ : State IterableMapping [.val .uint]) :
+    (∃ S', SetPost σ.tx.msgSender (σ.env.1) σ.storage S' ∧
+      (Prog.runSt σ setBody).map (State.drop setBody.ext) = .ok (σ.withStorage S')) ∨
+    rins σ.storage σ.tx.msgSender = false ∧ ¬ rlen σ.storage + 1 < 2 ^ 256 ∧
+      (Prog.runSt σ setBody).map (State.drop setBody.ext) = .error .exhausted := by
+  obtain ⟨S, H, hp, ⟨x, u⟩, net, sb, tx⟩ := σ
+  obtain ⟨l, sh, h, vm, im, vd, id, bm, bd, e⟩ := exists_mk S
+  subst e
+  unfold setBody
+  rw [runSt_step (Stmt.runSt_declLocal ..), runSt_if (read_ins _ _ rfl)]
+  split
+  · rename_i hb
+    rw [runSt_step (runSt_assign rfl (res_cell _ _ rfl) (save_val ..))]
+    refine .inl ⟨_, ?_, rfl⟩
+    exact setPost_known hb
+  · rename_i hb
+    rw [runSt_step (runSt_assign rfl (res_cell _ _ rfl) (save_ins ..)),
+      runSt_step (runSt_assign rfl (res_cell _ _ rfl) (save_val ..)),
+      runSt_step (runSt_assign (read_len ..) (res_cell _ _ rfl) (save_idx ..)),
+      Prog.runSt_cons, runSt_push _ _ _ rfl rfl]
+    split
+    · refine .inl ⟨_, ?_, rfl⟩
+      exact setPost_new hb _ _ (congrArg Int.ofNat (rlen_mk ..))
+    · rename_i hl
+      exact .inr ⟨Bool.eq_false_iff.2 hb, by rw [rlen_mk]; simpa using hl, rfl⟩
+
+/-- `setInMapping`: `requires true`, since nothing in the body reverts. -/
+def setReq : Fml IterableMapping ([] ++ [.val .uint]) := cdlIn![uint se1]{ true }
+
+/-- `setInMapping`: the class invariants kept, the entry written; a known key keeps the length and
+its index, a new one is appended. -/
+def setEns : Fml IterableMapping ([] ++ (Olds ++ [.val .uint])) := cdlIn![uint se1, old, oldNet]{
+  ({storage := old} ‹inv _› → ‹inv _›) ∧
+  find(storage, map.values[msg.sender]) = se1 ∧ find(storage, map.inserted[msg.sender]) = true ∧
+  (find(old, map.inserted[msg.sender]) = true →
+    find(storage, map.keys.length) = find(old, map.keys.length) ∧
+      find(storage, map.indexOf[msg.sender]) = find(old, map.indexOf[msg.sender])) ∧
+  (find(old, map.inserted[msg.sender]) = false →
+    find(storage, map.keys.length) = find(old, map.keys.length) + 1 ∧
+      find(storage, map.keys[find(old, map.keys.length)]) = msg.sender ∧
+        find(storage, map.indexOf[msg.sender]) = find(old, map.keys.length)) }
+
+/-- `setInMapping`: every other key's entry and every old element of `keys`, and the balances, are unchanged. -/
+def setFrame : Fml IterableMapping ([] ++ (Olds ++ [.val .uint])) := cdlIn![uint se1, old, oldNet]{
+  (∀ uint a; net(a) = net(oldNet, a)) ∧
+  (∀ uint a; (¬ a = msg.sender → find(storage, map.values[a]) = find(old, map.values[a]) ∧
+    find(storage, map.indexOf[a]) = find(old, map.indexOf[a]) ∧
+      find(storage, map.inserted[a]) = find(old, map.inserted[a]))) ∧
+  (∀ uint i; (i < find(old, map.keys.length) → find(storage, map.keys[i]) = find(old, map.keys[i]))) }
+
+/-- `setInMapping` keeps the class invariants. -/
+theorem inv_set {s x : W} {S S' : St} (hi : InvP S) (h : SetPost s x S S') : InvP S' := by
+  obtain ⟨h1, h2, h3⟩ := hi
+  refine ⟨fun a => ⟨PrimTy.uint_nonneg _, fun ha => ?_⟩, fun a ha => ⟨⟨PrimTy.uint_nonneg _, ?_⟩, ?_⟩, fun i hl => ?_⟩
+  · have hs : a ≠ s := fun e => ha (e ▸ h.ins)
+    rw [(h.others a hs).1]; exact (h1 a).2 ((h.others a hs).2.2 ▸ ha)
+  · by_cases hs : a = s
+    · subst hs
+      cases hn : rins S a
+      · obtain ⟨e1, -, e2⟩ := h.new hn; rw [e1, e2]; simp only [lenU]; omega
+      · obtain ⟨e1, e2⟩ := h.known hn; rw [e1, e2]; exact (h2 a hn).1.2
+    · rw [(h.others a hs).2.1]
+      have := (h2 a ((h.others a hs).2.2 ▸ ha)).1.2
+      cases hn : rins S s
+      · rw [(h.new hn).1]; omega
+      · rw [(h.known hn).1]; exact this
+  · by_cases hs : a = s
+    · subst hs
+      cases hn : rins S a
+      · obtain ⟨-, e1, e2⟩ := h.new hn; exact e1 _ (by rw [e2]; simp only [lenU]; omega)
+      · obtain ⟨-, e2⟩ := h.known hn
+        obtain ⟨⟨-, q⟩, q'⟩ := h2 a hn
+        rw [e2, h.keys _ (by have := u_nat (ridx S a); omega)]; exact q'
+    · obtain ⟨⟨-, q⟩, q'⟩ := h2 a ((h.others a hs).2.2 ▸ ha)
+      rw [(h.others a hs).2.1, h.keys _ (by have := u_nat (ridx S a); omega)]; exact q'
+  · have hu := u_nat i
+    by_cases hk : i.1.toNat < rlen S
+    · obtain ⟨q, q'⟩ := h3 i ⟨hl.1, by omega⟩
+      rw [h.keys i hk]
+      by_cases hs : rkey S i = s
+      · rw [hs] at q q' ⊢; exact ⟨h.ins, (h.known q).2.trans q'⟩
+      · rw [(h.others _ hs).2.1, (h.others _ hs).2.2]; exact ⟨q, q'⟩
+    · cases hn : rins S s
+      · obtain ⟨e1, e2, e3⟩ := h.new hn
+        have hi : i.1.toNat = rlen S := by omega
+        rw [e2 i hi, e3]; exact ⟨h.ins, u_ext (by simp only [lenU]; omega)⟩
+      · have := (h.known hn).1; omega
+
+/-- `{storage := old} classInv` is `InvP` of the old storage. -/
+theorem holds_old {Γ : Ctx} (σ : State IterableMapping Γ) (i : Idx Γ .old)
+    (h : Upd.afterT .diamond σ (.snoc .nil (.storage (.pvS i))) (fun τ => holds τ (inv Γ))) :
+    InvP (σ.env.get i) :=
+  (holds_inv (σ.withStorage (σ.env.get i))).1 ((Upd.afterT_applyV ..).1 h _ rfl fun _ => rfl)
+
+theorem u_add (a b : W) (h) : binopT (p := .uint) .add rfl a (some b) = some ⟨a.1 + b.1, h⟩ := dif_pos h
+def oneW : W := ⟨1, rfl⟩
+theorem len_add {S S' : St} (h : rlen S' = rlen S + 1) : lenW (S'.obs.len (.ref keysR)) =
+    (lenW (S.obs.len (.ref keysR))).bind fun x => binopT (p := .uint) .add rfl x (some oneW) := by
+  have := rlen_lt S'
+  have e : oneW.1 = 1 := rfl
+  rw [w_len, w_len, Option.bind_some, u_add _ _ (by simp only [PrimTy.inRange, decide_eq_true_eq, lenU]; omega)]
+  exact congrArg some (u_ext (by simp only [lenU]; omega))
+
+/-- `SetPost` gives `setEns` and `setFrame`. -/
+theorem setPost_holds (σ : State IterableMapping [.val .uint]) {S'}
+    (h : SetPost σ.tx.msgSender σ.env.1 σ.storage S') :
+    holds ((σ.withStorage S').withOlds [] σ.net σ.storage) (.and setEns setFrame) := by
+  refine ⟨⟨fun hi => (holds_inv _).2 (inv_set (holds_old _ _ hi) h), congrArg some h.val, congrArg some h.ins,
+    fun hk => ?_, fun hn => ?_⟩, fun _ => congrArg some (decide_eq_true rfl),
+    fun a ha => ?_, fun i hi => ?_⟩
+  · obtain ⟨e1, e2⟩ := h.known (Option.some.inj hk)
+    refine ⟨(w_len _).trans (.trans (congrArg some (u_ext ?_)) (w_len _).symm), congrArg some e2⟩
+    exact congrArg Int.ofNat e1
+  · obtain ⟨e1, e2, e3⟩ := h.new (Option.some.inj hn)
+    refine ⟨len_add e1, ?_, (congrArg some e3).trans (w_len _).symm⟩
+    show some (rkey S' ((lenW (σ.storage.obs.len (.ref keysR))).getD (PrimTy.dflt .uint))) = _
+    rw [w_len]; exact congrArg some (e2 _ rfl)
+  · obtain ⟨e1, e2, e3⟩ := h.others a fun h => ha (congrArg some h)
+    exact ⟨congrArg some e1, congrArg some e2, congrArg some e3⟩
+  · have hl : i.1 < rlen σ.storage := (b_lt i (lenU _ (rlen_lt σ.storage)) rfl).1 (w_len _ ▸ hi)
+    exact congrArg some (h.keys i (by have := u_nat i; omega))
+
+/-- `setInMapping(val)` returns, with `setEns` and `setFrame`, for a known sender or below the length bound. -/
+theorem set_returns (σ : State IterableMapping [.val .uint])
+    (h : rins σ.storage σ.tx.msgSender = true ∨ rlen σ.storage + 1 < 2 ^ 256) : ∃ S',
+    (Prog.runSt σ setBody).map (State.drop setBody.ext) = .ok (σ.withStorage S') ∧
+      holds ((σ.withStorage S').withOlds [] σ.net σ.storage) (.and setEns setFrame) := by
+  rcases set_run σ with ⟨S', hp, hr⟩ | ⟨h1, h2, -⟩
+  · exact ⟨S', hr, setPost_holds σ hp⟩
+  · rcases h with h | h
+    · rw [h] at h1; cases h1
+    · exact absurd h h2
+
+/-- A total specification from the exact run of a body with no return. -/
+theorem total_of_run {Γ ps Γf : Ctx} {body : Prog IterableMapping ([] ++ ps) Γf} {req : Fml IterableMapping ps}
+    {ens frame : Fml IterableMapping ([] ++ (Olds ++ ps))}
+    (hn : ∀ σ : State IterableMapping ps, holds σ req →
+      (∃ S', holds ((σ.withStorage S').withOlds [] σ.net σ.storage) (.and ens frame) ∧
+        (Prog.runSt σ body).map (State.drop body.ext) = .ok (σ.withStorage S')) ∨
+      (Prog.runSt σ body).map (State.drop body.ext) = .error .exhausted)
+    (hr : ∀ σ : State IterableMapping ps, ¬ holds σ req →
+      (Prog.runSt σ body).map (State.drop body.ext) = .error .revert) :
+    TotalSpec (CallRet.none (Γ := Γ)) body req ens frame := by
+  refine ⟨fun σ h => ?_, fun σ h => ?_⟩
+  · have h := hn σ h
+    unfold Prog.runSt at h
+    show Modality.diamond.afterRunTR _ ((Prog.run σ body).map _)
+    cases he : Prog.run σ body <;> rw [he] at h <;> rcases h with ⟨S', hp, h⟩ | h
+    · cases h
+    · cases h; exact ⟨rfl, nofun⟩
+    · refine ⟨?_, nofun⟩
+      show holds (State.withOlds [] _ _ (State.drop _ _)) _
+      rw [Except.ok.inj h]; exact hp
+    · cases h
+  · have h := hr σ h
+    unfold Prog.runSt at h
+    show ∃ e, Prog.run σ body = .error e ∧ _
+    cases he : Prog.run σ body <;> rw [he] at h <;> cases h
+    exact ⟨_, rfl, .inl rfl⟩
+
+/-- **`setInMapping(uint256 val)`, total**: `requires true`, `setEns` and `setFrame`. -/
+theorem set_total {Γ : Ctx} : TotalSpec (CallRet.none (Γ := Γ)) setBody setReq setEns setFrame :=
+  total_of_run (fun σ _ => (set_run σ).imp (fun ⟨S', hp, h⟩ => ⟨S', setPost_holds σ hp, h⟩) (·.2.2))
+    fun _ h => absurd trivial h
+
+/-- A call with no result, from the run of its body. -/
+theorem call_none {Γ ps Γf : Ctx} {f : Name} {args : Args IterableMapping Γ ps}
+    {body : Prog IterableMapping ([] ++ ps) Γf} {σ : State IterableMapping Γ} {a : TEnv IterableMapping σ.H ps}
+    (ha : args.evalT σ = .ok a) {r : TRes St}
+    (h : (Prog.runSt (σ.withEnv a) body).map (State.drop body.ext) = r.map (σ.withEnv a).withStorage) :
+    Stmt.runSt σ (.call f args (.rets .nil) body) = r.map σ.withStorage := by
+  show (TRun.call args (.rets .nil) body.ext body.runR σ).map (·.st) = _
+  rw [TRun.call_eq, ha]
+  show (TRun.callFrom (.rets .nil) body.ext body.runR σ ⟨σ.withEnv a, List.prefix_refl _⟩).map _ = _
+  unfold TRun.callFrom
+  revert h
+  unfold Prog.runSt Prog.run
+  cases body.runR (σ.withEnv a) with
+  | error e => cases r <;> intro h <;> cases h; rfl
+  | ok o =>
+    cases r with
+    | error => nofun
+    | ok S' =>
+      intro h
+      obtain ⟨⟨st, H', hp, env, net, sb, tx⟩, e⟩ := o
+      have h := Except.ok.inj h
+      injection h with h1 h2 h3 h4 h5 h6 h7
+      subst h1 h2 h5 h6 h7
+      cases h3
+      exact congrArg Except.ok (by simp only [CallRet.leaveT, TEnv.wk_self]; rfl)
+
+/-- `[ f(args); ] φ`, from the run of the body. -/
+theorem box_callNone {Γ ps Γf : Ctx} {f : Name} {args : Args IterableMapping Γ ps}
+    {body : Prog IterableMapping ([] ++ ps) Γf} {σ : State IterableMapping Γ} {φ : Fml IterableMapping Γ}
+    (a : TEnv IterableMapping σ.H ps) (r : TRes St) (ha : args.evalT σ = .ok a)
+    (h : (Prog.runSt (σ.withEnv a) body).map (State.drop body.ext) = r.map (σ.withEnv a).withStorage)
+    (hr : r ≠ .error .panic) (hk : ∀ S', r = .ok S' → holds (σ.withStorage S') φ) :
+    holds σ (.modal .box (.cons (.call f args (.rets .nil) body) .nil) .nil φ) := by
+  rw [holds_modal_iff, Prog.runSt_cons, call_none ha h]
+  cases r with
+  | error e => exact ⟨trivial, fun h => hr (by cases h; rfl)⟩
+  | ok S' => exact ⟨hk S' rfl, nofun⟩
+
+/-- The port's obligation for `setInMapping(val)`. -/
+theorem setInMapping_target : ⊨ᶠ setInMappingTarget := by
+  intro σ v ⟨_, _, _, _, _, i1, i2, i3, _⟩
+  have hi := (holds_classInv (σ.withEnv ())).1 ⟨i1, i2, i3⟩
+  refine (Upd.afterT_applyV ..).2 fun τ hg he => ?_
+  obtain ⟨S, H, hp, ⟨o, x, u⟩, net, sb, tx⟩ := τ
+  injection hg with h1 h2 h3 h4 h5 h6 h7
+  subst h1
+  obtain rfl : o = σ.storage := he .here
+  let a : TEnv IterableMapping H [.val .uint] := (x, ())
+  rcases set_run ⟨σ.storage, H, hp, a, net, sb, tx⟩ with ⟨S', hs, h⟩ | ⟨-, -, h⟩
+  · refine box_callNone a (.ok S') rfl h nofun fun _ e => ?_
+    cases e
+    obtain ⟨⟨_, a, b, c, d⟩, _⟩ := setPost_holds ⟨σ.storage, H, hp, a, net, sb, tx⟩ hs
+    obtain ⟨j1, j2, j3⟩ := (holds_classInv ⟨S', H, hp, (), net, sb, tx⟩).2 (inv_set hi hs)
+    refine ⟨j1, j2, j3, ⟨a, b⟩, fun h => (c h).1, fun h => ?_⟩
+    obtain ⟨d1, d2, d3⟩ := d (congrArg some (Bool.eq_false_iff.2 fun e => h (congrArg some e)))
+    exact ⟨⟨d1, d2⟩, d3⟩
+  · exact box_callNone a (.error .exhausted) rfl h nofun nofun
+
 -- The results rest on the standard axioms only.
 open Lean Elab Command in run_elab do
   for decl in [``classInv_init, ``get_total, ``size_total, ``key_total, ``getFromMap_target,
-      ``sizeOfMapping_target, ``getKeyAtIndex_target] do
+      ``sizeOfMapping_target, ``getKeyAtIndex_target, ``set_total, ``set_returns, ``setInMapping_target] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected logical dependencies of {decl}: {deps}"
