@@ -27,17 +27,18 @@ ghost state that an explicit run refutes.
    (`shadow_state`, `shadow_local`, `shadow_field`).
 5. **Reverts.** A ghost update in a branch that reverts is not seen after it (`branch_undone`,
    `diamond_refuted`), nor in the `catch` of a self-call that reverted (`catch_undone`).
-6. **Arithmetic.** It is exact, and no `uint` ghost can be given a sum (pinned).  After
+6. **Arithmetic.** The ghost operators are exact, and their result is no `uint` (pinned).  After
    `n := total + 1`, `total == n` holds where a checked `total = total + 1` ends (`checked_exact`),
    and is false after an unchecked one at `2^256 - 1` (`unchecked_refuted`), where the wrapped
-   `total == 0` holds with and without the ghost (`plain_wraps`); no ghost sum wraps (`no_wrap`).
+   `total == 0` holds with and without the ghost (`plain_wraps`); ghost `total + 1` is never `0`
+   (`no_wrap`).  A ghost *read* of the runtime sum is the runtime's: `0` there (`read_sum`).
 
 **A reading to know, not a finding.** A ghost atom gives a runtime read with no value the default of
 its type (`Calculus/GhostState/Types.lean`), where the plain equation is false: `list[0] == 0` holds
 of the empty array as a ghost atom only (`default_read`).
 
 Not attacked: the written form of ghost code, where names are resolved (`Solidity/GhostSpec/`).
-Points 3 to 6 are attacked in the calculus only, not in Source bodies.
+Points 2 to 6 are attacked in the calculus only, not in Source bodies.
 -/
 
 namespace Solidity.HuntGhostState
@@ -66,7 +67,6 @@ abbrev totalInt : GExp (Read Purse Γ) Fields Δ .int := .toInt (.read (.val tot
 /-- `k`, a term of the logic. -/
 abbrev word (k : PrimTy.uint.Denote) : Tm Purse Γ (.val .uint) := .app0 (.lit k)
 
-/-- `total = v;` -/
 abbrev store (v : Val Purse Γ .uint) : Stmt Purse Γ Γ := .assign (.root "total" rfl) (.val v)
 
 /-- `total`, a value of the program. -/
@@ -247,14 +247,12 @@ theorem bad_read :
 /-- `n == 0 && n == 1` -/
 abbrev impossible : GSpec Purse Fields [] [] := .and (.eq (.var n) (.num 0)) (.eq (.var n) (.num 1))
 
-/-- It proves every statement, of every program. -/
+/-- It proves every statement over `Purse` and these ghost fields. -/
 theorem impossible_proves (φ : GSpec Purse Fields [] []) : (GSpec.imp impossible φ).Valid :=
   fun _ _ ⟨h, h'⟩ => absurd (show (0 : Int) = 1 from h.symm.trans h') (by decide)
 
-/-- `total == 2 * n` -/
 abbrev even : GSpec Purse Fields [] [] := .eq totalInt (.op .mul (.num 2) (.var n))
 
-/-- `total != 1` -/
 abbrev notOne : Spec Purse [] := .not (.eq total (word ⟨1, rfl⟩))
 
 /-- `total == 2 * n -> [ ghost n := 0; ] total != 1` is valid, -/
@@ -266,8 +264,7 @@ theorem even_proves :
   have h' : toInt (p := .uint) ((total.eval σ).getD (PrimTy.dflt .uint)) = 2 * g.fields.1 := h
   rw [show total.eval σ = some v from hv] at h'
   cases h1
-  have h' : (1 : Int) = 2 * g.fields.1 := h'
-  omega
+  exact absurd (show (1 : Int) = 2 * g.fields.1 from h') (by omega)
 
 /-- its plain part, of the erased program, is false at `total == 1`, under both modalities, -/
 theorem plain_false (m : Modality) : ¬ (specModal m .nil notOne).sat (holding ⟨1, rfl⟩) := fun h =>
@@ -275,9 +272,7 @@ theorem plain_false (m : Modality) : ¬ (specModal m .nil notOne).sat (holding �
 
 /-- where no ghost state satisfies the assumption. -/
 theorem no_ghost (g : GSt Fields []) : ¬ even.sat (holding ⟨1, rfl⟩) g := by
-  intro h
-  have h : (1 : Int) = 2 * g.fields.1 := h
-  omega
+  exact fun h => by have h : (1 : Int) = 2 * g.fields.1 := h; omega
 
 /-- The plain claim follows where some ghost state satisfies the assumption. -/
 theorem discharge {C : Contract} {F : GCtx} {Γ' : Ctx} {Δ Δ' : GCtx} {A : GSpec C F [] Δ}
@@ -334,9 +329,8 @@ theorem branch_undone (σ : State Purse []) (g : GSt Fields []) (o)
   | error e => rw [hc] at h; exact nomatch h
   | ok v =>
     rw [hc] at h
-    cases (v : Bool) with
-    | false => cases h; rfl
-    | true => exact nomatch h
+    cases (v : Bool) <;> cases h
+    rfl
 
 /-- `⟨ … ⟩ n == 1` is false where the branch is taken, and the erased program reverts there. -/
 theorem diamond_refuted (g : GSt Fields []) :
@@ -439,9 +433,8 @@ theorem unchecked_refuted (m : Modality) :
   change m.afterRunTR _ (GProg.run _ _ _) at h
   obtain ⟨o, ho, e⟩ := ends unchecked_run
   rw [ho] at h
-  have h1 : (0 : Int) = 2 ^ 256 :=
-    (congrArg Prod.fst e).symm.trans ((show _ = _ from h.1).trans (congrArg Prod.snd e))
-  exact absurd h1 (by decide +kernel)
+  exact absurd (show (0 : Int) = 2 ^ 256 from (congrArg Prod.fst e).symm.trans
+    ((show _ = _ from h.1).trans (congrArg Prod.snd e))) (by decide +kernel)
 
 /-- `total == 0`, the sum wrapped, holds of the annotated and of the erased program. -/
 theorem plain_wraps (m : Modality) :
@@ -460,10 +453,17 @@ theorem plain_wraps (m : Modality) :
 /-- `total + 1 == 0`, as if ghost `+` wrapped, holds in no state. -/
 theorem no_wrap (σ : State Purse []) (g : GSt Fields []) :
     ¬ (GSpec.eq (.op .add totalInt (.num 1)) (.num 0) : GSpec Purse Fields [] []).sat σ g := by
-  intro h
-  have h : ((Read.val total).eval σ).1 + 1 = (0 : Int) := h
   have := PrimTy.uint_nonneg ((Read.val total).eval σ)
-  omega
+  exact fun h => by have h : ((Read.val total).eval σ).1 + 1 = (0 : Int) := h; omega
+
+/-- `ghost n := total + 1;`, a read of the runtime sum at `2^256 - 1`: `0`, the wrapped sum of the
+unchecked `+`, and the default where the checked one has no value. -/
+theorem read_sum : ∀ v ∈ [(.binop .addW rfl rfl readTotal one : Val Purse [] .uint),
+      .binop .add rfl rfl readTotal one],
+    left (.ghost (.set n (.toInt (.read (.val v.lower)))) .nil) (holding top) (ghosts 0) =
+      some (2 ^ 256 - 1, 0) := by
+  simp only [List.forall_mem_cons]
+  exact ⟨by decide +kernel, by decide +kernel, nofun⟩
 
 /-! ## A runtime read with no value -/
 
@@ -486,7 +486,7 @@ def results : List ((P : Prop) ×' P) :=
    ⟨_, @shadow_state⟩, ⟨_, @shadow_local⟩, ⟨_, @shadow_field⟩,
    ⟨_, @branch_undone⟩, ⟨_, @diamond_refuted⟩, ⟨_, @catch_undone⟩,
    ⟨_, @checked_exact⟩, ⟨_, @unchecked_refuted⟩,
-   ⟨_, @plain_wraps⟩, ⟨_, @no_wrap⟩, ⟨_, @default_read⟩]
+   ⟨_, @plain_wraps⟩, ⟨_, @no_wrap⟩, ⟨_, @read_sum⟩, ⟨_, @default_read⟩]
 
 /--
 info: 'Solidity.HuntGhostState.results' depends on axioms: [propext, Classical.choice, Quot.sound]
