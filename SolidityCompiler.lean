@@ -430,12 +430,9 @@ import Solidity.Correctness.Lowering.Total.SemanticAdapter.Stage1
 import Solidity.Correctness.Lowering.Total.StructTableAgreement
 import Solidity.Correctness.Lowering.Total.StructUnitInference
 import Solidity.Correctness.Lowering.Unchecked.CallWitness
-import Solidity.Correctness.Lowering.Unchecked.CalleeMode
 import Solidity.Correctness.Lowering.Unchecked.Composition
 import Solidity.Correctness.Lowering.Unchecked.PanicData
 import Solidity.Correctness.Lowering.Unchecked.PowerCutoffWitness
-import Solidity.Correctness.Lowering.Unchecked.SourceSpelling
-import Solidity.Correctness.Lowering.Unchecked.UpdateArithmetic
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Sim.Examples
@@ -474,12 +471,12 @@ import Solidity.Evm.MemoryLoopScopeAllocExamples
 import Solidity.Evm.MemoryLoopScopeExamples
 import Solidity.Evm.MemoryLoopScopeSourceExamples
 import Solidity.Evm.MemoryLoopSourceExamples
-import Solidity.Evm.MemoryMixedLoopAllocation
+import Solidity.Evm.MemoryMixedLoopFinite
 import Solidity.Evm.MemoryNestedFixedDefaultExamples
 import Solidity.Evm.MemoryObjectConstructionExamples
 import Solidity.Evm.MemoryPathExamples
 import Solidity.Evm.MemoryPrimitiveStructArrayDefaultExamples
-import Solidity.Evm.MemoryRecursiveAllocation
+import Solidity.Evm.MemoryRecursiveBranchRoom
 import Solidity.Evm.MemoryRecursiveHorizon
 import Solidity.Evm.MemoryRecursiveNestingBudget
 import Solidity.Evm.MemoryRefArrayExamples
@@ -591,6 +588,7 @@ import Solidity.Lowering.V07.P12NegatedCondition
 import Solidity.Lowering.V07.RegisteredScalarClients
 import Solidity.Lowering.V07.SignedComplement
 import Solidity.Lowering.V07.SignedEnumTransport
+import Solidity.Lowering.V07.SignedLocalUpdate
 import Solidity.Lowering.V07.SignedNegationEffects
 import Solidity.Lowering.V07.UdvtAddressAssignment
 import Solidity.Lowering.V07.UdvtBoolAssignment
