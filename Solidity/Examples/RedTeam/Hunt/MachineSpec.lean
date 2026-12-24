@@ -12,19 +12,23 @@ of the contract", so the lines are all the moves, and a state is final when no l
 **Culprit.** `Machine.Accepted` checks that each listed function is declared (`declared`,
 `Basic.lean:144`), not that each public function is listed. A function left out gets no clause, and
 no obligation is asked of it. The header there says that `external` is an input, read off the
-source, because a contract keeps no visibility. But an imported declaration does keep it
-(`FunDecl.sourceDecl`), and the translation does not read it.
+source, because a contract keeps no visibility: a wrong list breaks a documented assumption, and
+this is a missing check of an input. But a declaration can carry its visibility
+(`FunDecl.sourceDecl`, which `Solidity/Frontend/Import.lean:284` copies), and the translation does
+not read it.
 
-**Witness.** `gate` leaves out the public `reopen`. The translation accepts it although the
-declaration records `reopen` as an ABI entry (`translated`, `omitted`); the obligations asked for,
-those of the constructor and of `close`, are valid (`spec_constructor`, `spec_close`), and `Closed`
-is final (`claimed_final`). Yet from a reachable world in `Closed`, `reopen();` commits to `Open`
-(`escapes`), which is no move of the machine.
+**Witness.** `gate` leaves out the public `reopen`. The translation accepts it (`translated`),
+although `Gate` records `reopen` as an ABI entry (`omitted`); `Gate` stamps this identity by hand,
+in place of an import. The obligations asked for, `spec[…]` of the constructor and of `close`, are
+valid (`spec_constructor`, `spec_close`), and `Closed` is final (`claimed_final`). Yet from a
+reachable world in `Closed`, `reopen();` commits to `Open`, which is no move of the machine
+(`escapes`).
 
 **Not refuted.** `Solidity.Goals.machineLifetime` keeps its premise `Interface`, which asks for a
-model that calls exactly the listed functions: a model whose action is named `reopen` does not meet
-it (`interface_refuses`). Nothing but that premise objects. A function that is listed without a line
-is caught by its obligation: `spec_reopen_refuted` in `Examples/MachineSpec/PiggyBankProofs.lean`.
+model that calls exactly the listed functions: `model`, with its action named `reopen`, does not
+meet it (`interface_refuses`). That premise compares the model with `external`, not with the
+contract. In the one control with such a function listed and given no line, its obligation is
+refuted: `spec_reopen_refuted` in `Examples/MachineSpec/PiggyBankProofs.lean`.
 
 **Suggested fix.** Refuse in `Machine.errors` a function that is not listed and whose `sourceDecl`
 is an external entry, `receive` or `fallback`; for a contract without source identities, report the
@@ -48,7 +52,7 @@ def Written : Contract := contract!{
   function reopen() public { phase = Phase.Open; }
 }
 
-/-- `Written`, each function with the source identity of a public ABI entry. -/
+/-- `Written`, each function stamped by hand with the source identity of a public ABI entry. -/
 def Gate : Contract := { Written with
   funs := Written.funs.map fun (f, d) => (f, { d with
     sourceDecl := some { name := f, callable := .abi .publicFn .selected none } }) }
