@@ -5,7 +5,7 @@ import Solidity.Examples.TotalSpecs.Support
 /-! Total specifications (`requires true`) of the functions of the storage ports `SimpleStorage`
 and `Mapping`, and the laws of `Mapping`'s setters on runs.  A mapping keeps its written entries in
 the order of their first writes, so `set`s at different keys commute at every value location
-(`sets_commute`), not as equal storages (`sets_commute_not_eq`). -/
+(`sets_commute`), not in the order of the entries (`sets_commute_not_eq`). -/
 
 namespace Solidity.Examples.TotalSpecs.StorageMapping
 
@@ -47,7 +47,7 @@ def setCall : Fml SimpleStorage [] := dl!{ [ set(x); ] true }
 def getCall : Fml SimpleStorage [] := dl!{ [ uint y = get(); ] true }
 
 /-- `requires true; ensures storedData == x;` of
-`function set(uint x) { storedData = x; }`: it always returns. The contract
+`function set(uint x) { storedData = x; }`. The contract
 has no other state variable, so the frame is `true`. -/
 theorem set_total :
     TotalSpec (call_part% 1 setCall) (call_part% 2 setCall)
@@ -238,23 +238,33 @@ theorem remove_run {Γ : Ctx} {args : Args Mapping Γ [.val .uint]} {σ : State 
 
 /-! ### Laws of runs -/
 
-/-- `set(a, i); set(a, j);` ends as `set(a, j);` does: the second wins. -/
+/-- `set(a, i); set(a, j);` and `set(a, j);` both return, in the same
+storage: the second wins. -/
 theorem set_set (σ : State Mapping []) (a i j : PrimTy.uint.Denote) :
-    leaves cdlIn![uint a, uint i, uint j]{ [ set(a, i); set(a, j); ] true }
-        (σ.withEnv (j, i, a, ())) =
-      leaves cdlIn![uint a, uint i, uint j]{ [ set(a, j); ] true } (σ.withEnv (j, i, a, ())) := by
-  show Except.map _ (Prog.run _ _) = Except.map _ (Prog.run _ _)
-  rw [Prog.run_cons_ok (set_run rfl), Prog.run_cons_ok (set_run rfl),
-    Prog.run_cons_ok (set_run rfl)]
-  exact congrArg (fun s => Except.ok (σ.withStorage s)) (put_put σ.storage a i j)
+    ∃ s : Storage Mapping,
+      leaves cdlIn![uint a, uint i, uint j]{ [ set(a, i); set(a, j); ] true }
+        (σ.withEnv (j, i, a, ())) = .ok (σ.withStorage s) ∧
+      leaves cdlIn![uint a, uint i, uint j]{ [ set(a, j); ] true }
+        (σ.withEnv (j, i, a, ())) = .ok (σ.withStorage s) := by
+  refine ⟨put σ.storage a j, ?_, ?_⟩
+  · show Except.map _ (Prog.run _ _) = _
+    rw [Prog.run_cons_ok (set_run rfl), Prog.run_cons_ok (set_run rfl)]
+    exact congrArg (fun s => Except.ok (σ.withStorage s)) (put_put σ.storage a i j)
+  · show Except.map _ (Prog.run _ _) = _
+    rw [Prog.run_cons_ok (set_run rfl)]; rfl
 
-/-- `remove(a);` ends as `set(a, 0);` does, in the same storage. -/
+/-- `remove(a);` and `set(a, 0);` both return, in the same storage. -/
 theorem remove_eq_set (σ : State Mapping []) (a : PrimTy.uint.Denote) :
-    leaves cdlIn![uint a]{ [ remove(a); ] true } (σ.withEnv (a, ())) =
-      leaves cdlIn![uint a]{ [ set(a, 0); ] true } (σ.withEnv (a, ())) := by
-  show Except.map _ (Prog.run _ _) = Except.map _ (Prog.run _ _)
-  rw [Prog.run_cons_ok (set_run rfl), Prog.run_cons_ok (remove_run rfl)]
-  rfl
+    ∃ s : Storage Mapping,
+      leaves cdlIn![uint a]{ [ remove(a); ] true } (σ.withEnv (a, ())) =
+        .ok (σ.withStorage s) ∧
+      leaves cdlIn![uint a]{ [ set(a, 0); ] true } (σ.withEnv (a, ())) =
+        .ok (σ.withStorage s) := by
+  refine ⟨put σ.storage a (PrimTy.dflt .uint), ?_, ?_⟩
+  · show Except.map _ (Prog.run _ _) = _
+    rw [Prog.run_cons_ok (remove_run rfl)]; rfl
+  · show Except.map _ (Prog.run _ _) = _
+    rw [Prog.run_cons_ok (set_run rfl)]; rfl
 
 /-- **`set`s at different keys commute**: `set(a, i); set(b, j);` and
 `set(b, j); set(a, i);` both return, in states that differ in their storages
@@ -285,12 +295,20 @@ def keysAfter (r : TRes (State Mapping [])) : List Int :=
   | .ok ⟨.cons (.map m _) .nil, _, _, _, _, _, _⟩ => m.toList.map (·.1.1)
   | .error _ => []
 
-/-- **Counterexample**: the two orders do not leave equal storages. From the
-initial state `myMap`'s entries are listed as `1, 2` and as `2, 1`. -/
+/-- From the initial state `myMap`'s entries are listed as `1, 2` after one
+order of two `set`s at different keys and as `2, 1` after the other. -/
+theorem different_key_runs :
+    keysAfter (leaves dl!{ [ set(1, 7); set(2, 8); ] true } (State.init Mapping)) = [1, 2] ∧
+      keysAfter (leaves dl!{ [ set(2, 8); set(1, 7); ] true } (State.init Mapping)) = [2, 1] := by
+  decide +kernel
+
+/-- **Counterexample** to commuting as equal states: the two orders of
+`different_key_runs` do not end in the same state. -/
 theorem sets_commute_not_eq :
     leaves dl!{ [ set(1, 7); set(2, 8); ] true } (State.init Mapping) ≠
       leaves dl!{ [ set(2, 8); set(1, 7); ] true } (State.init Mapping) := fun h =>
-  absurd (congrArg keysAfter h) (by decide +kernel)
+  absurd (different_key_runs.1.symm.trans ((congrArg keysAfter h).trans different_key_runs.2))
+    (by decide)
 
 /-- What `myMap[1]` holds after a run. -/
 def oneAfter (r : TRes (State Mapping [])) : Option Int :=
@@ -312,57 +330,15 @@ theorem same_key_not_commute :
 
 end Mapping
 
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.SimpleStorage.set_total' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms SimpleStorage.set_total
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.SimpleStorage.get_total' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms SimpleStorage.get_total
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.get_total' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.get_total
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.set_total' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.set_total
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.remove_total' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.remove_total
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.setGet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Mapping.setGet
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.remove_noPremise' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.remove_noPremise
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.removeReturns' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.removeReturns
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.set_set' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Mapping.set_set
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.remove_eq_set' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.remove_eq_set
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.sets_commute' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.sets_commute
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.sets_commute_not_eq' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.sets_commute_not_eq
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.same_key_runs' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.same_key_runs
-/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.Mapping.same_key_not_commute' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Mapping.same_key_not_commute
+/-- The results of this file, for one axiom check. -/
+def results := And.intro (And.intro SimpleStorage.set_total SimpleStorage.get_total)
+  (And.intro Mapping.get_total (And.intro (@Mapping.set_total) (And.intro Mapping.remove_total
+  (And.intro Mapping.setGet (And.intro Mapping.remove_noPremise (And.intro Mapping.removeReturns
+  (And.intro Mapping.set_set (And.intro Mapping.remove_eq_set (And.intro @Mapping.sets_commute
+  (And.intro Mapping.different_key_runs (And.intro Mapping.sets_commute_not_eq
+  (And.intro Mapping.same_key_runs Mapping.same_key_not_commute))))))))))))
+
+/-- info: 'Solidity.Examples.TotalSpecs.StorageMapping.results' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms results
 
 end Solidity.Examples.TotalSpecs.StorageMapping
