@@ -1,4 +1,4 @@
-import Solidity.Calculus.LoopFrames.Run
+import Solidity.Calculus.LoopFrames.Kept
 import Solidity.Calculus.SoundLoops
 
 /-!
@@ -24,12 +24,6 @@ namespace Solidity.LoopFrames
 variable {C : Contract} {Γ Γ₁ : Ctx}
 
 /-! ## The anonymising modality -/
-
-/-- The locals outside `xs` hold in `e'` what they hold in `e`. -/
-def Outside {H H' : HTy} (xs : List ((t : LTy) × Idx Γ t)) (e : TEnv C H Γ) (e' : TEnv C H' Γ) :
-    Prop :=
-  ∀ (t : LTy) (i : Idx Γ t), (⟨t, i⟩ : (t : LTy) × Idx Γ t) ∉ xs →
-    HEq (TEnv.get i e') (TEnv.get i e)
 
 /-- **What a premise over a frame of locations says**: a formula, two of them,
 or `{anon(F; xs)} φ`: `φ` in every state that differs from this one only at

@@ -194,6 +194,7 @@ import Solidity.Examples.Goals.EndCleanup
 import Solidity.Examples.Goals.ExternalCallPatterns
 import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
+import Solidity.Examples.Goals.FineLoopFrames
 import Solidity.Examples.Goals.GenericYulViewsPreserve
 import Solidity.Examples.Goals.GhostErasure
 import Solidity.Examples.Goals.GoalPinsCorrect
@@ -247,11 +248,16 @@ import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LifetimeMachine.Job
 import Solidity.Examples.LinearDecision
+import Solidity.Examples.LoopFrames.Aliases
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
+import Solidity.Examples.LoopFrames.Kept
+import Solidity.Examples.LoopFrames.Memory
 import Solidity.Examples.LoopFrames.Places
+import Solidity.Examples.LoopFrames.Printing
 import Solidity.Examples.LoopFrames.Rules
 import Solidity.Examples.LoopFrames.Runs
+import Solidity.Examples.LoopFrames.Siblings
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MachineSpec.Enum
