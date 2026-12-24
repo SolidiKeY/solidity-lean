@@ -4173,6 +4173,9 @@ import Solidity.Precompiles.Osaka
 import Solidity.Precompiles.P256
 import Solidity.Precompiles.Pairing
 import Solidity.Precompiles.PointEval
+import Solidity.PredicateSpec.Data
+import Solidity.PredicateSpec.Meaning
+import Solidity.PredicateSpec.Translate
 import Solidity.RevertBytes
 import Solidity.Roadmap.Contracts
 import Solidity.Roadmap.Controls
