@@ -1,0 +1,43 @@
+{
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.deposit_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.erase_deposit": [
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.erase_withdraw": [
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.forgetful_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.forgetful_not_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.reached_balance": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.withdraw_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.withdraw_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/InOut.lean:Solidity.Examples.GhostState.InOut.withdrawn_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
