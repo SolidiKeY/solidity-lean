@@ -10,55 +10,52 @@ The proof says nothing about lowering, and it uses neither `elabKernelTotalV2`
 nor `Origin.deploys` or `Origin.enters`.
 
 * `Names` (`Goals/LoweringSession.lean`) asks a raw function for every `SrcFun`:
-  every `Source.Decl` value of the main contract to which `P.prog.body` gives a
-  body.
+  every `Source.Decl` value of kind `function` and scope the main contract to
+  which `P.prog.body` gives a body.
 * `Source.progOf` gives a body to every `Decl` value that elaborates, whether or
   not the environment declares it (`Source/Elaborate.lean`). So an empty function
-  of any name is a `SrcFun` (`undeclared_srcFun`).
+  of any name is a `SrcFun` (`empty_srcFun`).
 * A compilation has finitely many functions, so `Names` fails (`not_names`).
 
 `sessionLiftV4DiagramV4_vacuous` therefore is **no evidence that lowering refines
-the Source session**, and must not be registered as the goal's proof. A lift with
-content needs `SrcFun` limited to declared functions (`d ∈ E.decls`), which is a
-change of the goal. `Tools/RefuteFirst/Session.lean` compares the two sessions as
-if `Names` held; what it finds concerns such a statement, not the one here.
+the Source session**, and must not be registered as the goal's proof. The goal
+`sessionLiftV3DiagramV4` and the lift conjunct of `loweringBySimulationV5` and
+`loweringBySimulationV6` are vacuous for the same reason. The v1 and v2 lifts
+range over every `SrcProg`; here only their elaborated programs are excluded
+(`not_inFragment`). One repair is a successor of `SrcFun` limited to declared
+functions (`d ∈ E.decls`); whether the lift then holds is not examined here.
+`Tools/RefuteFirst/Session.lean` argues that `Names` holds and that a mismatch
+of events refutes these goals; `not_names` contradicts that step.
 -/
 
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4
 
 open Solidity.Goals.Shrink.Lowering
 
-/-- A function `f` of the contract `main` with an empty body, declared nowhere. -/
-def undeclared (main f : String) : Source.Decl :=
+/-- A function `f` of the contract `main` with an empty body, whether or not it is declared. -/
+def emptyFun (main f : String) : Source.Decl :=
   ⟨.function, f, some main, false,
     .function (.ident f) .nil none none .nil false none .nil (.some (.block .nil))⟩
 
-/-- The undeclared function has a body in the program of every environment. -/
-theorem undeclared_body (E : Source.Env) (main f : String) :
-    ∃ rb, (Source.progOf E).body (undeclared main f) = some rb := by
-  have some : (Source.elabBody E (undeclared main f)).isSome = true := by
+/-- The empty function has a body in the program of every environment. -/
+theorem empty_body (E : Source.Env) (main f : String) :
+    ∃ rb, (Source.progOf E).body (emptyFun main f) = some rb := by
+  have some : (Source.elabBody E (emptyFun main f)).isSome = true := by
     refine Solidity.Lowering.P9.InferenceCuts.body_some E _
       ⟨[], [], [], [], .nil, Source.readsValue none none, false⟩ ?_ ?_ ?_
-    · simp [Source.Decl.frame?, undeclared, Source.Frame.mk?, Source.Syn.tys, Source.Syn.paramNames]
+    · simp [Source.Decl.frame?, emptyFun, Source.Frame.mk?, Source.Syn.tys, Source.Syn.paramNames]
     · rw [Source.ItemsD.infer, Source.ItemsD.inferN]; rfl
-    · simp [undeclared, Source.Decl.modInvs, Source.Syn.invList]
+    · simp [emptyFun, Source.Decl.modInvs, Source.Syn.invList]
   obtain ⟨rb, h⟩ := Option.isSome_iff_exists.mp some
   exact ⟨rb.1, by simp [Source.progOf, h]⟩
 
-/-- `Source.elaborate` returns the program `Source.progOf` of its environment. -/
-theorem elaborate_prog {r : Source.Resolution} {el : Source.Elaborated}
-    (h : Source.elaborate r = some el) : el.prog = Source.progOf el.res.env := by
-  unfold Source.elaborate at h
-  split at h
-  · rw [← Option.some.inj h]
-  · cases h
-
-/-- In an elaborated program, an undeclared function of any name is a `SrcFun`. -/
-theorem undeclared_srcFun {r : Source.Resolution} {el : Source.Elaborated}
+/-- In an elaborated program, the empty function of any name is a `SrcFun`. -/
+theorem empty_srcFun {r : Source.Resolution} {el : Source.Elaborated}
     (h : Source.elaborate r = some el) (fixed : Roadmap.Fixed) (main f : String) :
-    ∃ rb, SrcFun (srcProgOf el fixed main) (undeclared main f) rb := by
-  obtain ⟨rb, body⟩ := undeclared_body el.res.env main f
-  exact ⟨rb, (congrArg (fun p => p.body (undeclared main f)) (elaborate_prog h)).trans body, rfl, rfl⟩
+    ∃ rb, SrcFun (srcProgOf el fixed main) (emptyFun main f) rb := by
+  obtain ⟨rfl, prog⟩ := Solidity.Lowering.P9.elaborate_program h
+  obtain ⟨rb, body⟩ := empty_body el.res.env main f
+  exact ⟨rb, (congrArg (fun p => p.body (emptyFun main f)) (eq_of_heq prog)).trans body, rfl, rfl⟩
 
 /-- Some name is in none of finitely many. -/
 theorem exists_unused (l : List String) : ∃ f, f ∉ l := by
@@ -82,7 +79,7 @@ theorem not_names {r : Source.Resolution} {el : Source.Elaborated}
     ¬ c.Names (srcProgOf el fixed main) := by
   intro names
   obtain ⟨f, unused⟩ := exists_unused (c.C.funs.map Prod.fst)
-  obtain ⟨rb, src⟩ := undeclared_srcFun h fixed main f
+  obtain ⟨rb, src⟩ := empty_srcFun h fixed main f
   obtain ⟨fd, mem⟩ := names.1 _ rb src
   exact unused (List.mem_map_of_mem (f := Prod.fst) mem)
 
