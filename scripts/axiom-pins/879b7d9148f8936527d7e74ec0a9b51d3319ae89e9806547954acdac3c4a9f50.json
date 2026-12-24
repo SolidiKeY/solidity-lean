@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/Subscriptions/Once.lean:Solidity.Examples.Stress.Subscriptions.never_after_cancel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/Subscriptions/Once.lean:Solidity.Examples.Stress.Subscriptions.never_after_cancelFor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/Subscriptions/Once.lean:Solidity.Examples.Stress.Subscriptions.once_per_period": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

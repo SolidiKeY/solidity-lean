@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/Subscriptions/Overflow.lean:Solidity.Examples.Stress.Subscriptions.charged_twice": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

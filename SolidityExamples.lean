@@ -1062,6 +1062,8 @@ import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.ChargeKeeps
 import Solidity.Examples.Stress.Subscriptions.Entry
 import Solidity.Examples.Stress.Subscriptions.Keeps
+import Solidity.Examples.Stress.Subscriptions.Once
+import Solidity.Examples.Stress.Subscriptions.Overflow
 import Solidity.Examples.Stress.Subscriptions.Parts
 import Solidity.Examples.Stress.Subscriptions.Refusals
 import Solidity.Examples.StringLaws

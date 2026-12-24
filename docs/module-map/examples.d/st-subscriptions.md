@@ -2,3 +2,4 @@
 | `Examples/Stress/Subscriptions/Keeps.lean` | What the functions but `charge` and `chargeMany` keep of a watched subscription; `cancel` returns when active. |
 | `Examples/Stress/Subscriptions/Refusals.lean` | What the import refuses and `sol_prove` does not close there, pinned with the nearest statement that holds. |
 | `Examples/Stress/Subscriptions/Entry.lean`, `Examples/Stress/Subscriptions/ChargeKeeps.lean` | From a proved box over locals to a committed transaction with literal arguments; what `charge` keeps of another subscription. |
+| `Examples/Stress/Subscriptions/Once.lean`, `Examples/Stress/Subscriptions/Overflow.lean` | At most one charge per period and none after cancelling, over every sequence of calls without `chargeMany`; false from time `2^64` on. |
