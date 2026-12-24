@@ -480,3 +480,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
+| `Examples/CallPatternClients/Sweep.lean` | [xc8-token-sweep-client.md](examples.d/xc8-token-sweep-client.md) |  |
