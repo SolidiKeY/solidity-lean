@@ -1047,6 +1047,11 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.VoteEscrow
+import Solidity.Examples.Stress.VoteEscrow.Cells
+import Solidity.Examples.Stress.VoteEscrow.Contract
+import Solidity.Examples.Stress.VoteEscrow.Run
+import Solidity.Examples.Stress.VoteEscrow.Views
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Operations
