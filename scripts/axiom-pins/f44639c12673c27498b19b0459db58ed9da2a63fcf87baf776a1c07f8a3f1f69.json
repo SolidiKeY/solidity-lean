@@ -1,0 +1,7 @@
+{
+ "Solidity/Semantics/Surface/Checks.lean:Solidity.Prog.surface_runTop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
