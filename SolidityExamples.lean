@@ -184,6 +184,9 @@ import Solidity.Examples.BenchmarkCorpus.LeafExport.ERC20
 import Solidity.Examples.BenchmarkCorpus.LeafExport.RoleMint
 import Solidity.Examples.BenchmarkCorpus.LeafExport.WalletOk
 import Solidity.Examples.BenchmarkCorpus.LeafExport.WalletRefundNoSub
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.OzTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.PurchaseTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.SimpleAuctionTransitions
 import Solidity.Examples.BenchmarkCorpus.Refutations.HashForEther
 import Solidity.Examples.BenchmarkCorpus.Refutations.IntegerOverflowMinimal
 import Solidity.Examples.BenchmarkCorpus.Refutations.MultiOwnedVulnerable
@@ -442,6 +445,7 @@ import Solidity.Examples.FixedArrayFloor
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
 import Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
+import Solidity.Examples.Frontend.MachineDirectives
 import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
@@ -464,6 +468,7 @@ import Solidity.Examples.Goals.BenchmarkCorpus
 import Solidity.Examples.Goals.BytesEndpoint
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
+import Solidity.Examples.Goals.CleanTailFlowCheck
 import Solidity.Examples.Goals.CommentsAsCode
 import Solidity.Examples.Goals.CounterexamplesReplayed
 import Solidity.Examples.Goals.DedupStatementsPreserved
@@ -876,7 +881,11 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.Abrupt
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
+import Solidity.Examples.MachineSpec.Enum
 import Solidity.Examples.MachineSpec.PiggyBank
+import Solidity.Examples.MachineSpec.PiggyBankProofs
+import Solidity.Examples.MachineSpec.Purchase
+import Solidity.Examples.MachineSpec.Stages
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeCountermodel
@@ -897,6 +906,7 @@ import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
 import Solidity.Examples.Preconditions
+import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
 import Solidity.Examples.ProofTree
 import Solidity.Examples.QueryArithmetic
@@ -1044,8 +1054,14 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
+import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.Capped
+import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.Operations
+import Solidity.Examples.SumInvariants.PaymentSplitter
+import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.Tokens
+import Solidity.Examples.SumInvariants.Vault
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
