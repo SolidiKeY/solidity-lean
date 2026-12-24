@@ -1293,6 +1293,7 @@ import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.Benchmarks
+import Solidity.Examples.TotalSpecs.BondingCurve
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.RationalArith
