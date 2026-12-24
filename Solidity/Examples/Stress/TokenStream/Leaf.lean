@@ -169,7 +169,7 @@ elab_rules : command
   | `(command| $[$doc:docComment]? stream_theorem $x : $φ) => Command.liftTermElabM do
   let name := (← getCurrNamespace) ++ x.getId
   let add (n : Lean.Name) (type value : Expr) : TermElabM Unit := withCurrHeartbeats do
-    if type.hasSorry || value.hasSorry then throwError "stream_theorem: {n} uses sorry"
+    if type.hasSorry || value.hasSorry then throwError "stream_theorem: {n} has an unproved part"
     addDecl (.thmDecl { name := n, levelParams := [], type, value })
   let count ← IO.mkRef 0
   let leaf (g : MVarId) : TacticM (List MVarId) := do
