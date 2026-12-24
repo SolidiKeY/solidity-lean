@@ -7,6 +7,7 @@ import Solidity.Examples.TotalSpecs.Benchmarks
 `TotalSpec`s of the functions of `Benchmark/SolkeyOz/OZPausable.lean`, whose
 bodies branch (inlined modifiers) and call internal functions: where `requires`
 holds the call returns with `ensures` and the frame, otherwise it reverts.
+As in every diamond here, "returns" is exhaustion aside.
 `TotalSpec.ofValid'` takes straight-line bodies only (`Prog.revOnly`), so
 `ofValidReverting` takes a proof that the body halts only by a revert.
 The port's clause of `normalProcess` does not mention the overflow of the
@@ -165,39 +166,17 @@ theorem normalProcess_total {Γ : Ctx} :
 "post" of `total_contract` puts the rest of the program behind an empty
 modality and a frame end, where the tactic does not see the next call. -/
 
-/-- An empty modality before `φ`. -/
-theorem valid_empty {C : Contract} {Γ : Ctx} {H : Hyps C [] Γ} {m : Modality} {φ : Fml C Γ}
-    (h : Fml.Valid (H.wrap φ)) : Fml.Valid (H.wrap (.modal m .nil .nil φ)) :=
-  fun σ => H.wrap_mono (fun τ (h : holds τ φ) => show holds τ (.modal m .nil .nil φ) from
-    (holds_modal_iff ..).2 ⟨h, nofun⟩) σ (h σ)
-
-/-- A frame end before `P`, as an update. -/
-theorem valid_popped {C : Contract} {Γ Γ' Γ₁ Γ₀ : Ctx} {H : Hyps C [] Γ'} {m : Modality}
-    {b : BlockKind} {e : Ext Γ Γ'} {P : Prog C Γ Γ₁} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
-    (h : Fml.Valid (H.wrap (.upd .box (.pop .nil e) (.modal m P κ φ)))) :
-    Fml.Valid (H.wrap (.modal m .nil (.pop b e (.seq P κ)) φ)) := by
-  refine fun σ => H.wrap_mono (fun τ h => ?_) σ (h σ)
-  replace h : holds (τ.drop e) (.modal m P κ φ) := Upd.afterT.of_lands h (Upd.lands_pop_nil e τ)
-  rw [holds_modal_iff] at h ⊢
-  revert h
-  show Modality.afterRunTR m _ _ → Modality.afterRunTR m _
-    ((TRun.seq (fun τ => Prog.run τ P) (fun τ => Frames.run τ κ) (τ.drop e)).map (·.st))
-  unfold TRun.seq Prog.runSt Frames.runSt
-  dsimp only
-  cases Prog.run (τ.drop e) P with
-  | error => exact id
-  | ok o =>
-    dsimp only [Except.map, Except.bind]
-    cases Frames.run o.st κ <;> exact id
-
-/-- "post" of a call without parameters and results, `P` at the head of its
-modality. -/
-theorem valid_callPost {C : Contract} {Γ Γ₁ Γ₀ : Ctx} {H : Hyps C [] Γ} {m : Modality}
-    {ens : Fml C ([] ++ (Olds ++ []))} {P : Prog C Γ Γ₁} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
+/-- "post" of a call without parameters and results, the next statement `s`
+at the head of its modality (`holds_exit` at both). -/
+theorem valid_callPost {C : Contract} {Γ Γ' Γ₁ Γ₀ : Ctx} {H : Hyps C [] Γ} {m : Modality}
+    {ens : Fml C ([] ++ (Olds ++ []))} {s : Stmt C Γ Γ'} {ω : Prog C Γ' Γ₁}
+    {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
     (h : Fml.Valid (H.wrap (.upd .box snapOld (.havoc (.imp (ens.wkD (Thin.atop (Olds ++ []) Γ))
-      (.upd .box (.pop .nil (Ext.append Γ (Olds ++ []))) (.modal m P κ φ))))))) :
-    Fml.Valid (H.wrap (.callPost .nonpayable .nil .none ens P κ φ m)) :=
-  valid_empty (valid_popped (H := .pre (.havoc (.upd H .box snapOld)) _) h)
+      (.upd m (.pop .nil (Ext.append Γ (Olds ++ []))) (.modal m (.cons s ω) κ φ))))))) :
+    Fml.Valid (H.wrap (.callPost .nonpayable .nil .none ens (.cons s ω) κ φ m)) := fun σ =>
+  H.wrap_mono (holds_exit m .nil _) σ <|
+    (Hyps.pre (.havoc (.upd H .box snapOld)) _).wrap_mono
+      (holds_exit m (.pop .block _ (.seq (.cons s ω) κ)) φ) σ (h σ)
 
 /-! ## Uses -/
 
@@ -249,12 +228,12 @@ theorem pause_blocks_run (σ : State OZPausable []) (o : Out OZPausable σ.H [])
 
 /-! ## Control: the counter bound is needed -/
 
-/-- An unpaused state with `count` at the `uint` maximum is reached. -/
+/-- From an unpaused state one with `count` at the `uint` maximum is reached. -/
 theorem reachMax : ⊨ᶠ dl!{ _paused == false → ⟨ count -= count; count += 115792089237316195423570985008687907853269984665640564039457584007913129639935; ⟩
     (_paused == false ∧ count == 115792089237316195423570985008687907853269984665640564039457584007913129639935) } := by
   sol_symex; sol_close
 
-/-- A typed state at the maximum, reached from the initial one. -/
+/-- An unpaused typed state with `count` at the `uint` maximum. -/
 theorem max_state : ∃ τ : State OZPausable [],
     holds τ cdlIn![]{ _paused == false ∧ count == 115792089237316195423570985008687907853269984665640564039457584007913129639935 } :=
   Benchmarks.AlwaysReverts.exists_of_diamond rfl _ (reachMax (State.init _) rfl)
