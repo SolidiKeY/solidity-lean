@@ -29,12 +29,12 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/TotalSpecs/EtherTimeLock.lean:Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_net": [
+ "Solidity/Examples/TotalSpecs/EtherTimeLock.lean:Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_ends": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/TotalSpecs/EtherTimeLock.lean:Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_run": [
+ "Solidity/Examples/TotalSpecs/EtherTimeLock.lean:Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_net": [
   "Classical.choice",
   "Quot.sound",
   "propext"
