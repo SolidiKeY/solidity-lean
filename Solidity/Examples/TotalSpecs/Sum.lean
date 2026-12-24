@@ -108,9 +108,11 @@ attribute [local irreducible] CloseS.uintOf compoundT bumpT
 
 /-! ## The loop -/
 
+/-- A call of `sum`, elaborated for its body and return. -/
 def sumCall : Fml Sum Pars := cdlIn![uint[] memory xs]{ [ uint r = sum(xs); ] true }
-/-- `sum`'s body and return, as a call elaborates them. -/
+/-- `sum`'s body, as a call runs it. -/
 abbrev body := call_part% 2 sumCall
+/-- `sum`'s return. -/
 abbrev ret := call_part% 1 sumCall
 
 /-- `i`, `s`, the return variable, `xs`. -/
@@ -421,7 +423,8 @@ theorem pair_reverts : ∃ r, (pair (2 ^ 255) (2 ^ 255)).env.1 = some r ∧
 /-- The call `sum(xs)` on it reverts. -/
 theorem pair_call_reverts (f : Name) (x y : Var) :
     Stmt.run (pair (2 ^ 255) (2 ^ 255))
-      (.call f (.snocMemory .nil Arr x (.var .here rfl)) (.val .uint y none) body) = .error .revert := by
+      (.call f (.snocMemory .nil Arr x (.var .here rfl)) (.val .uint y none) body) =
+        .error .revert := by
   obtain ⟨r, hr, _, hs, _⟩ := pair_reverts
   exact call_reverts (r := r)
     (by simp only [Args.evalT, MPath.mvalT, TEnv.get, hr]; rfl) (by rw [hs]; decide) f y none
