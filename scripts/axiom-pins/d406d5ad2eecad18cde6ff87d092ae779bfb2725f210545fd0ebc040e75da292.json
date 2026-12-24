@@ -1,0 +1,29 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/TurnMatch.lean:Solidity.TLoop.done_iff_of_match": [],
+ "Solidity/Semantics/Surface/LowerCorrect/TurnMatch.lean:Solidity.TLoop.iterN_match": [],
+ "Solidity/Semantics/Surface/LowerCorrect/TurnMatch.lean:Solidity.TLoop.run_map_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/TurnMatch.lean:Solidity.TLoop.run_match": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/TurnMatch.lean:Solidity.TLoop.run_rel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/TurnMatch.lean:Solidity.TurnMatchCheck.boolRun_diverges": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/TurnMatch.lean:Solidity.TurnMatchCheck.boolRun_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
