@@ -318,7 +318,7 @@ DependentReduction	210554
 DifferentialObservationV2	103319	c06a57018b78f631
 Docs.HistoryPurgedShapes	518	c06a57018b78f631
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
-ElabTotal.CallDecreases	29839	c06a57018b78f631
+ElabTotal.CallDecreases	35793	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
 ElabTotal.HoistBuiltinDecreases	14468	c06a57018b78f631
@@ -432,7 +432,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13677	c06a57018b78f631
+Goals.VerifierPackageIndependent	13686	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -739,6 +739,7 @@ Stress.RebasingToken.TransferFrom	1066040	c06a57018b78f631
 SumInvariants.Accounting	4021
 SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
+SumInvariants.CappedSupply	94919	c06a57018b78f631
 SumInvariants.ERC721Ownership	33220	c06a57018b78f631
 SumInvariants.FeeOnTransfer	127223	c06a57018b78f631
 SumInvariants.FixedRateVault	43281	c06a57018b78f631
@@ -972,17 +973,29 @@ TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.AccessControl	726554	c06a57018b78f631
 TotalSpecs.AllowanceDelta	869543	c06a57018b78f631
+TotalSpecs.ArrayReplaceFromEnd	102942	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.CircuitBreaker	143876	c06a57018b78f631
 TotalSpecs.ConstantProduct	229220	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487245	c06a57018b78f631
+TotalSpecs.ERC4626	634887	c06a57018b78f631
 TotalSpecs.ERC721	1214802	c06a57018b78f631
+TotalSpecs.FeeSplit	635555	c06a57018b78f631
+TotalSpecs.LinearInterest	274006	c06a57018b78f631
 TotalSpecs.LinkedList	123063	c06a57018b78f631
+TotalSpecs.Log2	35716	c06a57018b78f631
+TotalSpecs.MinMax	612195	c06a57018b78f631
+TotalSpecs.Mutex	357818	c06a57018b78f631
+TotalSpecs.NestedMapping	511768	c06a57018b78f631
 TotalSpecs.OZNonces	605461	c06a57018b78f631
 TotalSpecs.Ownable2Step	328241	c06a57018b78f631
 TotalSpecs.Queue	180451	c06a57018b78f631
+TotalSpecs.RingBuffer	604450	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TotalSpecs.Timelock	547417	c06a57018b78f631
+TotalSpecs.TwoStepOwnership	437131	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
+TotalSpecs.VestingSchedule	96014	c06a57018b78f631
 TotalSpecs.WadMath	706084	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
