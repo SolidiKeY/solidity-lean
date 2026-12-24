@@ -1,4 +1,5 @@
-import Solidity.Semantics.Run
+import Solidity.Semantics.Callback
+import Solidity.Semantics.RunWk
 import Solidity.Semantics.Surface.Syntax
 
 /-!
@@ -37,14 +38,6 @@ namespace XRun
 
 variable {Γ : Ctx}
 
-/-- An outcome over a later state, as one over an earlier heap. -/
-def after {H : HTy} {Γ' : Ctx} (o : Out C H Γ) (o' : Out C o.st.H Γ') : Out C H Γ' :=
-  ⟨o'.st, o.ext.trans o'.ext⟩
-
-/-- An outcome with the locals `h` pushed popped. -/
-def pop {H : HTy} {Γ' : Ctx} (h : Ext Γ Γ') (o : Out C H Γ') : Out C H Γ :=
-  ⟨o.st.drop h, o.ext⟩
-
 /-- An intrinsic statement: it ends normally or halts. -/
 def stmt {Γ' : Ctx} (s : TStep C Γ Γ') : XStep C Γ Γ' := fun σ =>
   (s σ).map .normal
@@ -63,13 +56,13 @@ def seq {Γ₁ Γ₂ : Ctx} (h : Ext Γ Γ₁) (s : XStep C Γ Γ₁) (P : XStep
   | .ok (.normal o) =>
     match P o.st with
     | .error e => .error e
-    | .ok (.normal o') => .ok (.normal (after o o'))
-    | .ok (.jump j o') => .ok (.jump j (pop h (after o o')))
+    | .ok (.normal o') => .ok (.normal (o.cat o'))
+    | .ok (.jump j o') => .ok (.jump j (Out.drop h (o.cat o')))
 
 /-- A scope: its locals popped at its end, a jump passed on. -/
 def scope {Γ₁ : Ctx} (h : Ext Γ Γ₁) (r : TRes (XOut C H Γ Γ₁)) : TRes (XOut C H Γ Γ) :=
   r.map fun
-    | .normal o => .normal (pop h o)
+    | .normal o => .normal (Out.drop h o)
     | .jump j o => .jump j o
 
 def ite {Γ₁ Γ₂ : Ctx} (c : Val C Γ .bool) (h₁ : Ext Γ Γ₁) (thn : XStep C Γ Γ₁)
@@ -85,21 +78,21 @@ def cond {H : HTy} {Γc : Ctx} (hc : Ext Γ Γc) (pre : TStep C Γ Γc) (c : Val
     (o : Out C H Γ) : TRes (Out C H Γ × Bool) := do
   let oc ← pre o.st
   let v ← c.evalT oc.st
-  pure (pop hc (after o oc), boolT v)
+  pure (Out.drop hc (o.cat oc), boolT v)
 
 /-- A loop's body from `o`: where it goes on, and whether it stopped. -/
 def turn {H : HTy} {Γ₁ : Ctx} (h₁ : Ext Γ Γ₁) (body : XStep C Γ Γ₁) (o : Out C H Γ) :
     TRes (Out C H Γ × Stop) :=
   (body o.st).map fun
-    | .normal o' => (pop h₁ (after o o'), .go)
-    | .jump .cont o' => (after o o', .go)
-    | .jump .brk o' => (after o o', .done)
-    | .jump .ret o' => (after o o', .ret)
+    | .normal o' => (Out.drop h₁ (o.cat o'), .go)
+    | .jump .cont o' => (o.cat o', .go)
+    | .jump .brk o' => (o.cat o', .done)
+    | .jump .ret o' => (o.cat o', .ret)
 
 /-- A scope of the update run from `o`, its locals popped. -/
 def upd {H : HTy} {Γu : Ctx} (hu : Ext Γ Γu) (u : TStep C Γ Γu) (o : Out C H Γ) :
     TRes (Out C H Γ) :=
-  (u o.st).map fun o' => pop hu (after o o')
+  (u o.st).map fun o' => Out.drop hu (o.cat o')
 
 /-- A loop's result: a `return` passed on, else a normal end. -/
 def leave {H : HTy} (r : TRes (Out C H Γ × Stop)) : TRes (XOut C H Γ Γ) :=
@@ -163,7 +156,7 @@ early.  A `break` or `continue` outside every loop also ends it there;
 the lowering refuses those (`Surface/Lower.lean`). -/
 def XProg.runTop {Γ Δ : Ctx} (σ : State C Γ) (X : XProg C Γ Δ) : TRes (Out C σ.H Γ) :=
   (X.run σ).map fun
-    | .normal o => XRun.pop X.ext o
+    | .normal o => Out.drop X.ext o
     | .jump _ o => o
 
 /-- **An intrinsic sequence runs on the surface as it runs**: the
@@ -198,7 +191,7 @@ theorem Prog.surface_runTop {Γ Δ : Ctx} (P : Prog C Γ Δ) (σ : State C Γ) :
   simp only [XProg.runTop, Prog.surface_run]
   show _ = TRun.block P.ext P.runR σ
   cases h : P.run σ <;> simp only [Except.map, TRun.block, Prog.run] at h ⊢ <;> rw [h]
-  simp only [XRun.pop, Prog.surface_ext]
+  simp only [Out.drop, Prog.surface_ext]
 
 end Solidity
 

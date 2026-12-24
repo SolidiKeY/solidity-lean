@@ -1,8 +1,8 @@
 import Solidity.Semantics.Surface.Lower
 
-/-! Checks of the surface loops (`Surface/Lower.lean`): a loop with
-`break` lowers, a stray `break` is refused, and an intrinsic body runs on
-the surface as its block. -/
+/-! Checks of the surface loops (`Surface/Lower.lean`): `while (true) { break; }`
+lowers and its surface run ends, a stray `break` is refused, and the axioms of
+`Prog.surface_runTop`. No check here runs a lowered program. -/
 
 namespace Solidity.SurfaceChecks
 
@@ -18,9 +18,11 @@ theorem brkLoop_lowers : (match brkLoop.lowerLoops with | .ok _ => true | .error
 theorem stray_refused : (XProg.cons .brk .nil : XProg C0 G G).lowerLoops = .error "break outside a loop" :=
   rfl
 
-theorem intrinsic_body (σ : State C0 G) :
-    XProg.runTop σ (Prog.surface (Prog.nil : Prog C0 G G)) = (Stmt.block .nil).run σ :=
-  Prog.surface_runTop _ _
+/-- On the surface, `brkLoop` ends normally with the state unchanged. -/
+theorem brkLoop_runs (σ : State C0 G) : brkLoop.runTop σ = .ok ⟨σ, List.prefix_refl _⟩ := by
+  simp only [XProg.runTop, brkLoop, XProg.run, XStmt.run, XRun.seq, XRun.loop]
+  rw [TLoop.run_of_iterN (n := 2) rfl]
+  rfl
 
 /-- info: 'Solidity.Prog.surface_runTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

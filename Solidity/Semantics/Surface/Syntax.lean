@@ -5,8 +5,8 @@ import Solidity.Syntax.Scoped
 
 Intrinsic statements plus `for`/`while` (`loop`, its condition `pre` then
 `c`), `do … while`, `break`, `continue` and a bare `return` (`return e`
-assigns the return locals first).  The calculus verifies their lowering
-(`Surface/Lower.lean`); design in `docs/audits/one-source-semantics.md`.
+assigns the return locals first).  `Surface/Lower.lean` lowers them; no
+elaborator emits them yet.  Design: `docs/audits/one-source-semantics.md`.
 Nested intrinsic programs (call bodies, `try` branches) take no jump.
 -/
 
