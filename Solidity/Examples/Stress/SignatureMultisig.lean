@@ -10,9 +10,10 @@ the importer reads a real `.sol` file, type-checked by solc, with its `@custom:k
 pins what it refuses function by function; `sol{ … }` would need the contract rewritten first.
 
 The importer admits five of the ten functions of the unchanged contract. Four of them satisfy their
-whole specification below by the standard automation. `removeOwner` satisfies every clause but
-`ownerCount == \old(ownerCount) - 1`, whose unchecked decrement no closer reads (`Decrement`).
-The other five are refused; `Refusals.sol` has each reason in one line of Solidity.
+whole specification below by the standard automation. For `removeOwner` the guards, the removed owner and the frame are proved as
+specified; `threshold <= ownerCount` needs the `uint` ranges as premises, and of
+`ownerCount == \old(ownerCount) - 1` only `<` is proved: no closer reads the unchecked decrement
+(`Decrement`). The other five functions are refused, each reason reproduced in `Refusals.sol`.
 `SignatureMultisigPort` is the variant with those lines changed; it admits all but the constructor.
 
 A specification has no word for a hash or a signer (`SignerSpec`), so "executes only with
@@ -22,7 +23,6 @@ runs, which this module does not prove.
 
 namespace Solidity.SignatureMultisig
 open scoped Solidity.Scoped
-
 
 /-! ## The admitted functions -/
 
