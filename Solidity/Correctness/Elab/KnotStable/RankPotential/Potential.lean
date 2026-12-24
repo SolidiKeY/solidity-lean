@@ -12,10 +12,12 @@ Proved for `potential C`:
   `MemberBounds`.
 
 Open here: the bounds of statements (`StmtBounds`), of the call tail (`CallTailBounds`) and
-of `callRet` (`CallBounds`); requests of loops and of `try`, which have no landed bound;
-that the outputs of the production knot are `Within`. The encoder is outside every
-potential in `Nat`: `HoistBuiltinDecreases.encoding_unbounded` refutes its descent from
-loops to bodies, so that route needs a second component.
+of `callRet` (`CallBounds`), and that the outputs of the production knot are `Within`.
+No landed bound covers loops, `try`, initialized declarations, assignments, call statements,
+encoding, decoding, slices, `erc7201`, `#bytesIndex` or `#bytesPrefix…`.
+A potential in `Nat` that also descends from every loop to its body puts the encoder's
+statements below no cutoff common to all `AbiTy` (`HoistBuiltinDecreases.encoding_unbounded`,
+which does not say which types production reaches), so the encoder may need a second component.
 
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential

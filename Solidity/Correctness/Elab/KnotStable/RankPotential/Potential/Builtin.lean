@@ -130,7 +130,7 @@ private theorem recover_cost (args : List RawExpr) :
   rw [hoistCost, lit, if_neg (by simp), call_weight, callReserve,
     show ElabCallHeight.cost "ecrecover" = 2 from rfl, if_neg (by decide), Nat.mul_comm, Nat.add_zero]
 
-/-- **The Hoist arm at built-in calls**: `MemberBounds` holds in full. -/
+/-- **The Hoist arm at the requests `BuiltinBounds` lists**: `MemberBounds` holds in full. -/
 theorem potential_memberBounds (C : Contract) : MemberBounds C (Within C) (potential C) where
   request sc e a r count := by
     show hoistCost C a < hoistCost C e
