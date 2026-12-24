@@ -15,7 +15,8 @@ division by zero included, so a run is a partial value (`scheduleM`, `vestedM`, 
   where balance plus `_released` is a `uint256` and the schedule of it returns.
 * `releasable_returns`, `releasable_reverts`: `releasable()` returns exactly
   where `vestedAmount(uint64(block.timestamp))` does and is at least `_released`.
-* `atStart_reverts`: a state with zero duration at the start time.
+* `atStart_reverts`: a state with zero duration at the start time; `beforeStart_returns`:
+  before the start it returns zero for any duration.
 
 A `uint64` is a word below `2^256` in a typed state, so `_start + _duration`
 can overflow here (`ScheduleOk`); the parameter ranges over every word.
@@ -34,13 +35,8 @@ local instance : InContract := ⟨VestingWallet⟩
 abbrev W : Type := PrimTy.uint.Denote
 /-- The largest `uint256`. -/
 local notation "MAX" => (115792089237316195423570985008687907853269984665640564039457584007913129639935 : Int)
-/-- An integer as a `uint256`, `none` out of range. -/
+/-- An integer as a `uint256`, `none` out of CloseS.uintRange. -/
 def toW (n : Int) : Option W := PrimTy.ofInt? .uint n
-
-theorem range (v : W) : 0 ≤ v.1 ∧ v.1 ≤ MAX := by
-  have h := v.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
-  omega
 
 theorem toW_def (n : Int) :
     toW n = if h : PrimTy.uint.inRange n = true then some (⟨n, h⟩ : W) else none := rfl
@@ -57,10 +53,8 @@ theorem toW_none {n : Int} : toW n = none ↔ n < 0 ∨ MAX < n := by
   · simp only [reduceCtorEq, false_iff]; omega
   · simp only [true_iff]; omega
 
-theorem toW_some {n : Int} (h0 : 0 ≤ n) (h1 : n ≤ MAX) : ∃ v : W, toW n = some v ∧ v.1 = n := by
-  cases e : toW n with
-  | none => exact absurd (toW_none.1 e) (by omega)
-  | some v => exact ⟨v, rfl, toW_eq.1 e⟩
+theorem toW_some {n : Int} (h0 : 0 ≤ n) (h1 : n ≤ MAX) : ∃ v : W, toW n = some v ∧ v.1 = n :=
+  Decide.uint_ofInt?_some h0 (by omega)
 
 section Runs
 
@@ -70,16 +64,6 @@ variable {C : Contract} {Γ Γ₁ Γ₂ rs Γ' ps Γf : Ctx}
 def bodySt (ret : CallRet Γ rs Γ') (body : Prog C (rs ++ ps) Γf) (σ : State C ps) :
     TRes (State C (rs ++ ps)) :=
   (Prog.runSt (ret.enterT σ).st body).map (State.drop body.ext)
-
-theorem wk_refl {H : HTy} : (Γ : Ctx) → (e : TEnv C H Γ) → TEnv.wk (List.prefix_refl H) Γ e = e
-  | [], _ => rfl
-  | t :: Γ, e => by
-    refine Prod.ext ?_ (wk_refl Γ e.2)
-    cases t with
-    | mem R =>
-      show Option.map _ e.1 = e.1
-      cases e.1 <;> rfl
-    | _ => rfl
 
 /-- A call of a callee that only computes `m`: the result assigned. -/
 theorem call_val {f : Name} {args : Args C Γ ps} {ret : CallRet Γ [.val .uint] Γ'}
@@ -107,7 +91,7 @@ theorem call_val {f : Name} {args : Args C Γ ps} {ret : CallRet Γ [.val .uint]
             σ.withEnv (ret.leaveT σ.env (v, ())) := by
         rintro _ i rfl
         show σ.withEnv (ret.leaveT (TEnv.wk i Γ σ.env) _) = _
-        rw [show TEnv.wk i Γ σ.env = σ.env from wk_refl Γ _]; rfl
+        rw [show TEnv.wk i Γ σ.env = σ.env from TEnv.wk_self i Γ _]; rfl
       exact congrArg Except.ok (key _ _ (Except.ok.inj h : o.st.drop body.ext = _))
 
 theorem cons_ok {σ : State C Γ} {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂} {τ : State C Γ₁}
@@ -132,10 +116,7 @@ theorem ite_error {e : THalt} (h : c.evalT σ = .error e) :
 
 theorem assign_run {p : PrimTy} {i : Idx Γ (.val p)} {v : Val C Γ p} {r : TRes p.Denote}
     (h : v.evalT σ = r) : Stmt.runSt σ (.assignLocal i v) = r.map (σ.setLocal i) := by
-  subst h
-  show (TRun.assignLocal i v σ).map _ = _
-  unfold TRun.assignLocal
-  cases v.evalT σ <;> rfl
+  rw [Stmt.runSt_assignLocal, h]
 
 end Runs
 
@@ -280,7 +261,7 @@ theorem releasable_run (σ : State VestingWallet []) :
     show Except.map _ (TRes.ofOpt (toW (Int.tmod tx.timestamp.1 18446744073709551616))) = _
     rw [show toW (Int.tmod tx.timestamp.1 18446744073709551616) = some T from ?_]
     · rfl
-    · have h := range tx.timestamp
+    · have h := CloseS.uintRange tx.timestamp
       rw [Int.tmod_eq_emod_of_nonneg h.1]
       exact toW_eq.2 rfl
   rw [Prog.runSt_cons, call_val (ps := [u]) (m := vestedM (E (Δ := [u]) (T, ())) T) (a := (T, ())) ?_ ?_]
@@ -306,7 +287,8 @@ def ScheduleOk (A t S D : Int) : Prop :=
 
 theorem scheduleM_some {A t S D : W} (h : ScheduleOk A.1 t.1 S.1 D.1) :
     ∃ v, scheduleM A t S D = some v ∧ v.1 = schedule A.1 t.1 S.1 D.1 := by
-  have hA := range A; have ht := range t; have hS := range S; have hD := range D
+  have hA := CloseS.uintRange A; have ht := CloseS.uintRange t
+  have hS := CloseS.uintRange S; have hD := CloseS.uintRange D
   unfold scheduleM schedule
   by_cases h1 : t.1 < S.1
   · exact ⟨_, if_pos h1, (if_pos h1).symm⟩
@@ -319,7 +301,7 @@ theorem scheduleM_some {A t S D : W} (h : ScheduleOk A.1 t.1 S.1 D.1) :
   rw [if_neg (by omega), if_neg h4]
   obtain ⟨h5, h6⟩ := h3.resolve_left h4
   obtain ⟨x, hx, hx'⟩ := toW_some (n := t.1 - S.1) (by omega) (by omega)
-  have h7 : 0 ≤ A.1 * x.1 := Int.mul_nonneg hA.1 (range x).1
+  have h7 : 0 ≤ A.1 * x.1 := Int.mul_nonneg hA.1 (CloseS.uintRange x).1
   have h8 : A.1 * x.1 ≤ MAX := by
     rcases h6 with h6 | h6
     · rw [show x.1 = 0 by omega, Int.mul_zero]; decide
@@ -332,7 +314,7 @@ theorem scheduleM_some {A t S D : W} (h : ScheduleOk A.1 t.1 S.1 D.1) :
 
 theorem scheduleM_none {A t S D : W} (h : ¬ ScheduleOk A.1 t.1 S.1 D.1) :
     scheduleM A t S D = none := by
-  have hD := range D
+  have hD := CloseS.uintRange D
   simp only [ScheduleOk, not_or, not_and] at h
   obtain ⟨h1, h⟩ := h
   unfold scheduleM
@@ -340,7 +322,7 @@ theorem scheduleM_none {A t S D : W} (h : ¬ ScheduleOk A.1 t.1 S.1 D.1) :
   cases he : toW (S.1 + D.1) with
   | none => rfl
   | some e =>
-    have he := toW_eq.1 he; have he' := range e
+    have he := toW_eq.1 he; have he' := CloseS.uintRange e
     obtain ⟨h4, h⟩ := h (by omega)
     rw [Option.bind_some, if_neg (by omega)]
     cases hx : toW (t.1 - S.1) with
@@ -356,7 +338,7 @@ theorem scheduleM_none {A t S D : W} (h : ¬ ScheduleOk A.1 t.1 S.1 D.1) :
         · exact if_pos h5
         · have h6 := h h5
           exact absurd ((Int.le_ediv_iff_mul_le (by omega)).2
-            (hx ▸ toW_eq.1 hy ▸ (range y).2)) h6.2
+            (hx ▸ toW_eq.1 hy ▸ Int.le_of_lt_add_one (CloseS.uintRange y).2)) h6.2
 
 /-- **`_vestingSchedule(A, t)` returns** `schedule` where `ScheduleOk` holds. -/
 theorem schedule_returns {σ : State VestingWallet [u, u]}
@@ -366,7 +348,7 @@ theorem schedule_returns {σ : State VestingWallet [u, u]}
   obtain ⟨v, hv, hv'⟩ := scheduleM_some h
   exact ⟨v, by rw [schedule_run, hv]; rfl, hv'⟩
 
-/-- Elsewhere it reverts: a sum, a product or the division. -/
+/-- Elsewhere it reverts. -/
 theorem schedule_reverts {σ : State VestingWallet [u, u]}
     (h : ¬ ScheduleOk σ.env.2.1.1 σ.env.1.1 (rd σ.storage "_start").1 (rd σ.storage "_duration").1) :
     bodySt (call_part% 1 scheduleCall) (call_part% 2 scheduleCall) σ = .error .revert := by
@@ -389,7 +371,7 @@ def VestedOk (σ : State VestingWallet Γ) (t : Int) : Prop :=
 
 theorem vestedM_some {σ : State VestingWallet Γ} {t : W} (h : VestedOk σ t.1) :
     ∃ v, vestedM σ t = some v ∧ v.1 = vested σ t.1 := by
-  have hb := range σ.selfBalance; have hR := range (rd σ.storage "_released")
+  have hb := CloseS.uintRange σ.selfBalance; have hR := CloseS.uintRange (rd σ.storage "_released")
   obtain ⟨h1, h2⟩ := h
   obtain ⟨A, hA, hA'⟩ := toW_some (n := σ.selfBalance.1 + (rd σ.storage "_released").1)
     (by omega) (by omega)
@@ -403,7 +385,7 @@ theorem vestedM_none {σ : State VestingWallet Γ} {t : W} (h : ¬ VestedOk σ t
   cases hA : toW (σ.selfBalance.1 + (rd σ.storage "_released").1) with
   | none => rfl
   | some A =>
-    have hA' := toW_eq.1 hA; have := range A
+    have hA' := toW_eq.1 hA; have := CloseS.uintRange A
     exact scheduleM_none fun h' => h ⟨by omega, hA' ▸ h'⟩
 
 /-- Where `releasable()` returns. -/
@@ -416,7 +398,7 @@ theorem releasableM_some {σ : State VestingWallet Γ} (h : ReleasableOk σ) :
       v.1 = vested σ (low64 σ.tx.timestamp).1 - (rd σ.storage "_released").1 := by
   obtain ⟨h1, h2⟩ := h
   obtain ⟨v, hv, hv'⟩ := vestedM_some h1
-  have := range v; have := range (rd σ.storage "_released")
+  have := CloseS.uintRange v; have := CloseS.uintRange (rd σ.storage "_released")
   unfold releasableM
   rw [hv, Option.bind_some, ← hv']
   exact toW_some (by omega) (by omega)
@@ -458,14 +440,15 @@ end Specs
 
 /-! ## Control: zero duration at the start -/
 
-/-- With a zero duration, `vestedAmount` at the start time divides by zero and reverts. -/
+/-- With a zero duration, `vestedAmount` at the start time reverts. -/
 theorem zero_duration_reverts {σ : State VestingWallet [u]}
     (hS : σ.env.1.1 = (rd σ.storage "_start").1) (hD : (rd σ.storage "_duration").1 = 0) :
     bodySt (call_part% 1 vestedCall) (call_part% 2 vestedCall) σ = .error .revert := by
   refine vestedAmount_reverts ?_
   unfold VestedOk ScheduleOk; omega
 
-/-- The initial storage with `_start` set to `7` (`_duration` is zero), the argument `7`. -/
+/-- The initial storage with `_start` set to `7` (`_duration` is zero), the argument
+`7`: a typed state, not one the constructor leaves (it has no beneficiary). -/
 def atStart : State VestingWallet [u] :=
   (State.ofStorage (SFields.set (T := .prim .uint) (Storage.init VestingWallet) (f := "_start") rfl
     (.prim (PrimTy.ofLit .uint 7 (by decide) : W)))).push (t := u) (PrimTy.ofLit .uint 7 (by decide) : W)
@@ -475,12 +458,22 @@ theorem atStart_reverts :
     bodySt (call_part% 1 vestedCall) (call_part% 2 vestedCall) atStart = .error .revert :=
   zero_duration_reverts rfl rfl
 
+/-- Before the start `vestedAmount` returns, whatever the duration, if balance plus released fits. -/
+theorem beforeStart_returns {σ : State VestingWallet [u]}
+    (hA : (rd σ.storage "_released").1 ≤ MAX - σ.selfBalance.1)
+    (hS : σ.env.1.1 < (rd σ.storage "_start").1) :
+    ∃ v, bodySt (call_part% 1 vestedCall) (call_part% 2 vestedCall) σ = .ok (σ.push (t := u) v) ∧ v.1 = 0 := by
+  obtain ⟨v, h, hv⟩ := vestedAmount_returns ⟨hA, .inl hS⟩
+  exact ⟨v, h, hv.trans (if_pos hS)⟩
+
 /-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.schedule_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms schedule_returns
 /-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.schedule_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms schedule_reverts
 /-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.vestedAmount_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms vestedAmount_returns
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.vestedAmount_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms vestedAmount_reverts
 /-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.releasable_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms releasable_returns
 /-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.releasable_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
