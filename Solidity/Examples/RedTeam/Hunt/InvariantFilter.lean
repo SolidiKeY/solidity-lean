@@ -6,7 +6,8 @@ import Solidity.Tools.Houdini
 /-!
 # Hunt: the invariant-candidate filter
 
-No false claim was found: `Solidity.Goals.invariantCandidatesFiltered` survives the six attacks.
+No false claim was found. The attacks run against the plain half of
+`Solidity.Goals.invariantCandidatesFiltered`; attacks 4 and 6 also against its callback half.
 
 `trace` deploys a contract on fresh storage and runs numbered steps. `not_kept`: a candidate that is
 false after some trace is kept by no sound oracle, at no round limit; `not_kept_callback` is its
@@ -18,21 +19,23 @@ form for the callback half of the goal, for sites and candidates that call nobod
 2. **A round limit reached too early.** The filter refuses (`RoundLimit.refused`). The list it held
    is not inductive (`RoundLimit.held_not_inductive`). An answer is the same at every larger limit
    (`filter_limit`).
-3. **Duplicates and `false`.** Both copies stay, and the conjunction is inductive
-   (`Duplicates.run_inductive`). `false` is refused where the deployment can succeed
-   (`FalseCandidate.refused`). *Boundary*: with a constructor that always reverts it is kept, and is
+3. **Duplicates and `false`.** Here both copies stay (`Duplicates.run`), and the conjunction is
+   inductive (`Duplicates.run_inductive`). `false` is refused where the first entry returns from
+   the fresh state (`FalseCandidate.refused`). *Boundary*: with a constructor that always reverts it is kept, and is
    inductive because nothing is deployed (`FalseCandidate.kept_vacuously`).
 4. **A candidate that the constructor does not establish.** It is dropped although every function
-   preserves it (`NotEstablished.run`, `NotEstablished.preserved`, `NotEstablished.refused`).
+   preserves it with the other candidate (`NotEstablished.run`, `NotEstablished.preserved`), and no
+   oracle keeps it (`NotEstablished.refused`, `NotEstablished.refused_callback`).
 5. **A function missing from the system.** The filter answers for the system it is given, so
    without `poke` it keeps a conjunction that is not inductive for the contract
    (`MissingFunction.run`). `System.ofContract` does not generate that system
-   (`MissingFunction.not_generated`). *Boundary*, stated at `System.ofContract`: a generated system
-   covers one choice of arguments. `x == 0` is kept for `set(0)` and refused for `set(1)`
+   (`MissingFunction.not_generated`). *Boundary*, stated in `Solidity/Tools/Houdini.lean`: a
+   generated system covers the functions in `Contract.funs`, for one choice of arguments. `x == 0` is kept for `set(0)` and refused for `set(1)`
    (`MissingFunction.one_argument`).
 6. **A candidate that needs a dropped one.** It survives the round that drops the other and is
-   dropped in the next (`Dependent.rounds`); what stays is inductive (`Dependent.run_inductive`),
-   and no oracle keeps either (`Dependent.refused`, `Dependent.refused_callback`).
+   dropped in the next (`Dependent.rounds`); what stays is inductive (`Dependent.run_inductive`,
+   `Dependent.run_callback`), and no oracle keeps either (`Dependent.refused`,
+   `Dependent.refused_callback`).
 -/
 
 namespace Solidity.HuntInvariantFilter
@@ -243,12 +246,22 @@ local macro "hunt_obligations" "[" ds:Lean.Parser.Tactic.simpLemma,* "]" : tacti
   all_goals sol_leaf
   all_goals sol_close))
 
-def O : Oracle Spec.Valid S cs :=
-  .proves .all [.establish 0 0, .establish 0 1, .establish 0 2,
+def proved : List Ob :=
+  [.establish 0 0, .establish 0 1, .establish 0 2,
     .preserve 0 [0, 1, 2] 0, .preserve 1 [0, 1, 2] 0, .preserve 1 [0, 1, 2] 1,
     .preserve 0 [0, 1, 2] 2, .preserve 1 [0, 1, 2] 2,
     .preserve 0 [0, 2] 0, .preserve 1 [0, 2] 0, .preserve 0 [0, 2] 2,
-    .preserve 0 [0] 0, .preserve 1 [0] 0] (by hunt_obligations [S, cs])
+    .preserve 0 [0] 0, .preserve 1 [0] 0]
+
+theorem derived : ∀ o ∈ proved, Proves C .all [] .nil (o.spec S cs).toFml := by
+  unfold proved
+  hunt_obligations [S, cs]
+
+def O : Oracle Spec.Valid S cs := .proves .all proved derived
+
+theorem quiet {pay : Bool} :
+    ∀ s ∈ S.entries ++ S.steps, (s.establishes .tt).toFml.callsBack pay = false := by
+  cases pay <;> decide +kernel
 
 /-! ## 6. A candidate that needs a dropped one -/
 
@@ -263,6 +276,17 @@ theorem run : filter O 3 = some [0] := by decide +kernel
 theorem run_inductive : Inductive Spec.Valid S (is "x" 0) :=
   (invariant_candidates_filtered.1 C S cs O 3 [0] run (List.cons_ne_nil _ _)).2
 
+/-- The same run and result with callbacks. -/
+theorem run_callback (I : Invariant C) (pay : Bool) :
+    ∃ A : Oracle (fun φ => Spec.ValidC I φ pay) S cs, filter A 3 = some [0] ∧
+      Inductive (fun φ => Spec.ValidC I φ pay) S (is "x" 0) :=
+  have hq : ∀ o ∈ proved, (o.spec S cs).toFml.callsBack pay = false := by
+    cases pay <;> decide +kernel
+  let A : Oracle (fun φ => Spec.ValidC I φ pay) S cs :=
+    .provesC I pay proved fun o ho => .plain (derived o ho) (hq o ho)
+  have hA : filter A 3 = some [0] := run
+  ⟨A, hA, (invariant_candidates_filtered.2 C I pay S cs A 3 [0] hA (List.cons_ne_nil _ _)).2⟩
+
 /-- `constructor(); arm();` leaves `w = 1`, and `poke();` then `z = 2`. -/
 theorem broken : Breaks S [0] (cand cs 1) ∧ Breaks S [0, 1] (cand cs 2) := by decide +kernel
 
@@ -275,10 +299,8 @@ theorem refused (O : Oracle Spec.Valid S cs) {n : Nat} {ks : List Nat}
 theorem refused_callback {I : Invariant C} {pay : Bool}
     (O : Oracle (fun φ => Spec.ValidC I φ pay) S cs) {n : Nat} {ks : List Nat}
     (h : filter O n = some ks) : 1 ∉ ks ∧ 2 ∉ ks := by
-  have hS : ∀ s ∈ S.entries ++ S.steps, (s.establishes .tt).toFml.callsBack pay = false := by
-    cases pay <;> decide +kernel
   have hcs : ∀ c ∈ cs, c.toFml.callsBack pay = false := by cases pay <;> decide +kernel
-  exact ⟨not_kept_callback hS hcs O h broken.1, not_kept_callback hS hcs O h broken.2⟩
+  exact ⟨not_kept_callback quiet hcs O h broken.1, not_kept_callback quiet hcs O h broken.2⟩
 
 end Dependent
 
@@ -346,7 +368,7 @@ end Duplicates
 
 namespace FalseCandidate
 
-/-- No oracle keeps `false` where the deployment can succeed. -/
+/-- No oracle keeps `false` where the first entry returns from the fresh state. -/
 theorem refused {C : Contract} {S : System C} {cs : List (Spec C [])}
     (O : Oracle Spec.Valid S cs) {n i : Nat} {ks : List Nat} (hd : (trace S []).isSome = true)
     (hi : cand cs i = .not .tt) (h : filter O n = some ks) : i ∉ ks := by
@@ -381,7 +403,7 @@ end FalseCandidate
 
 namespace NotEstablished
 
-/-- Every function preserves `z == 2`; the constructor sets `z = 1`. -/
+/-- Every function preserves `x == 0 ∧ z == 2`; the constructor sets `z = 1`. -/
 def late : List (Spec C []) := [is "x" 0, is "z" 2]
 
 def table : Oracle Spec.Valid S late :=
@@ -400,6 +422,11 @@ theorem preserved : ∀ s < 2, Spec.Valid ((Ob.preserve s [0, 1] 1).spec S late)
 theorem refused (O : Oracle Spec.Valid S late) {n : Nat} {ks : List Nat}
     (h : filter O n = some ks) : 1 ∉ ks :=
   not_kept (js := []) O h (by decide +kernel)
+
+theorem refused_callback {I : Invariant C} {pay : Bool}
+    (O : Oracle (fun φ => Spec.ValidC I φ pay) S late) {n : Nat} {ks : List Nat}
+    (h : filter O n = some ks) : 1 ∉ ks :=
+  not_kept_callback (js := []) quiet (by cases pay <;> decide +kernel) O h (by decide +kernel)
 
 end NotEstablished
 
@@ -455,7 +482,8 @@ end MissingFunction
 open Lean Elab Command in
 run_elab do
   let targets := [``not_kept, ``not_kept_callback, ``filter_limit, ``Dependent.rounds,
-    ``Dependent.run_inductive, ``Dependent.refused, ``Dependent.refused_callback,
+    ``Dependent.run_inductive, ``Dependent.run_callback, ``NotEstablished.refused_callback,
+    ``Dependent.refused, ``Dependent.refused_callback,
     ``RoundLimit.refused, ``RoundLimit.held_not_inductive, ``WrongOracle.bad_result,
     ``WrongOracle.excluded, ``Duplicates.run_inductive, ``FalseCandidate.refused,
     ``FalseCandidate.deploys, ``FalseCandidate.kept_vacuously, ``NotEstablished.run,
