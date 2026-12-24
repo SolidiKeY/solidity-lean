@@ -13,13 +13,14 @@ value of them; none assumes the port's invariants.
 
 * `entered_no_return`: with `_status == ENTERED` no call of the four returns.
 * `two_callbacks`: two callbacks in sequence, by `callback_total` at the diamond, where the
-  constants differ.
+  constants differ, the lock is free and the counter is two below its maximum.
 * `equal_constants`, `two_callbacks_needs_distinct`: with equal constants the second
   callback reverts, so `two_callbacks` needs its hypothesis `NOT_ENTERED != ENTERED`.
 
 `sol_symex` stops at a recursive call, and `TotalSpec.ofValid'` takes bodies of `Prog.revOnly`
-statements only (no `if`, storage assignment or call).  So the exceptional halves are proved
-from `TRes.RevertOnly` lemmas below, and `countLocalRecursive` through `cutBody`, its body
+statements only (no `if`, plain storage assignment or call).  So the exceptional halves are
+proved from the box contract `¬requires → [ body ] false` and the `TRes.RevertOnly` lemmas
+below (`totalSpec_of`), and `countLocalRecursive` through `cutBody`, its body
 with `revert();` for the recursive call, which runs alike (`recBody_run`): the call is made
 with `_status == ENTERED`, where every frame above the bottom one reverts (`frame_reverts`).
 -/
@@ -80,7 +81,8 @@ theorem ite_revertOnly {c : Val C Γ .bool} {thn : Prog C Γ Γ₁} {els : Prog 
   · exact he.map' _
 
 theorem call_revertOnly {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Γ'}
-    {body : Prog C (rs ++ ps) Γf} (h : ∀ a, (Prog.run (ret.enterT (σ.withEnv a)).st body).RevertOnly) :
+    {body : Prog C (rs ++ ps) Γf}
+    (h : ∀ a, (Prog.run (ret.enterT (σ.withEnv a)).st body).RevertOnly) :
     (Stmt.run σ (.call f args ret body)).RevertOnly :=
   (Args.evalT_revertOnly σ args).bind fun a => (h a).bind fun _ => TRes.RevertOnly.ok _
 
@@ -89,14 +91,10 @@ theorem assign_revertOnly {T : Ty} {l : Loc C Γ T} {r : Src C Γ T} :
   (Src.valueT_revertOnly σ r).bind fun _ => (Loc.resolveT_revertOnly σ l).bind fun _ =>
     (TRes.RevertOnly.ofOpt _).bind fun _ => TRes.RevertOnly.ok _
 
-theorem block_revertOnly {P : Prog C Γ Γ₁} (h : (Prog.run σ P).RevertOnly) :
-    (Stmt.run σ (.block P)).RevertOnly := h.map' _
-
 /-- A sequence halts as its first statement does. -/
 theorem cons_error {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂} {e : THalt}
-    (h : Stmt.run σ s = .error e) : Prog.run σ (.cons s P) = .error e := by
-  show TRun.seq s.runR P.runR σ = _
-  simp only [TRun.seq, show s.runR σ = _ from h]
+    (h : Stmt.run σ s = .error e) : Prog.run σ (.cons s P) = .error e :=
+  TRun.seq_err h
 
 theorem block_error {P : Prog C Γ Γ₁} {e : THalt} (h : Prog.run σ P = .error e) :
     Stmt.run σ (.block P) = .error e := by
@@ -277,7 +275,7 @@ theorem cut_normal : FunContract (CallRet.none (Γ := [])) cutBody
 /-- `cutBody` does not return elsewhere. -/
 theorem cut_never : FunContract (CallRet.none (Γ := [])) cutBody
     (.not cdlIn![uint n]{ _status != ENTERED ∧ n = 0 }) .ff .box :=
-  FunContract.ofValidCtx [.user "n"] (by unfold cutBody; sol_auto)
+  FunContract.ofValidCtx [.user "n"] (by unfold cutBody; sol_symex; sol_close)
 
 /-! ## The total specifications -/
 
@@ -305,7 +303,8 @@ theorem countLocalRecursive_total {Γ : Ctx} :
 \old(counter) + 1 && _status == NOT_ENTERED;`, both constants kept, a revert otherwise. -/
 theorem callback_total {Γ : Ctx} :
     TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 callbackCall)
-      cdlIn![]{ _status != ENTERED ∧ counter < 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
+      cdlIn![]{ _status != ENTERED ∧
+        counter < 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
       cdlIn![old, oldNet]{
         find(storage, counter) = find(old, counter) + 1 ∧
           find(storage, _status) = find(old, NOT_ENTERED) }
@@ -405,12 +404,13 @@ def callbackStmt : Stmt OZReentrancyGuard [] [] :=
 
 example : (sol{ callback(); callback(); }) = .cons callbackStmt (.cons callbackStmt .nil) := rfl
 
-/-- With equal constants a callback leaves the lock taken. -/
+/-- With equal constants a callback that returns leaves the lock taken. -/
 theorem callback_leaves : ⊨ᶠ dl!{ NOT_ENTERED == ENTERED → [ callback(); ] _status = ENTERED } := by
   total_contract .nonpayable callback_total
   all_goals (sol_symex; sol_close)
 
-/-- **With equal constants a second callback reverts**, from every typed state. -/
+/-- **With equal constants a second callback reverts**, whatever typed state the first one
+returned from. -/
 theorem second_fails (σ : State OZReentrancyGuard []) (h : holds σ dl!{ NOT_ENTERED == ENTERED })
     {o : Out OZReentrancyGuard σ.H []} (ho : Stmt.run σ callbackStmt = .ok o) :
     Stmt.run o.st callbackStmt = .error .revert := by
@@ -431,13 +431,15 @@ theorem callback_returns : ⊨ᶠ dl!{ _status != ENTERED →
 
 /-- `_status = 1;` from zero constants and counter leaves equal constants, the lock free. -/
 theorem equal_witness : ⊨ᶠ dl!{ NOT_ENTERED = 0 → ENTERED = 0 → counter = 0 → ⟨ _status = 1; ⟩
-    (NOT_ENTERED == ENTERED ∧ _status != ENTERED ∧ counter + 2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935) } := by
+    (NOT_ENTERED == ENTERED ∧ _status != ENTERED ∧
+      counter + 2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935) } := by
   sol_prove
 
 /-- **The control**: a typed state with equal constants, and `two_callbacks`' other hypotheses,
 where the first callback returns and the second reverts. -/
 theorem equal_constants : ∃ σ : State OZReentrancyGuard [],
-    holds σ dl!{ NOT_ENTERED == ENTERED ∧ _status != ENTERED ∧ counter + 2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 } ∧
+    holds σ dl!{ NOT_ENTERED == ENTERED ∧ _status != ENTERED ∧
+      counter + 2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 } ∧
       ∃ o, Stmt.run σ callbackStmt = .ok o ∧ Stmt.run o.st callbackStmt = .error .revert := by
   obtain ⟨τ, _, h⟩ := returns_of_diamond (by revert_only) (equal_witness (State.init _) rfl rfl rfl)
   obtain ⟨o, ho, _⟩ := returns_of_diamond (P := .cons callbackStmt .nil)
@@ -445,7 +447,8 @@ theorem equal_constants : ∃ σ : State OZReentrancyGuard [],
   rw [run_single] at ho
   exact ⟨τ.st, h, o, ho, second_fails τ.st h.1 ho⟩
 
-/-- So `two_callbacks` fails without `NOT_ENTERED != ENTERED`, whatever it ensures. -/
+/-- So `two_callbacks` fails without `NOT_ENTERED != ENTERED`, even with the postcondition
+`true`. -/
 theorem two_callbacks_needs_distinct : ¬ (⊨ᶠ dl!{ _status != ENTERED →
     counter + 2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 →
       ⟨ callback(); callback(); ⟩ true }) := by
@@ -454,35 +457,24 @@ theorem two_callbacks_needs_distinct : ¬ (⊨ᶠ dl!{ _status != ENTERED →
   obtain ⟨o₂, h₂, _⟩ := returns_of_diamond (P := .cons callbackStmt (.cons callbackStmt .nil))
     (by unfold callbackStmt; revert_only) (hv σ h.2.1 h.2.2)
   have hs : Prog.run σ (.cons callbackStmt (.cons callbackStmt .nil)) = .error .revert := by
-    show TRun.seq callbackStmt.runR (Prog.runR (.cons callbackStmt .nil)) σ = _
-    simp only [TRun.seq, show callbackStmt.runR σ = _ from ho,
-      show Prog.runR (.cons callbackStmt .nil) o.st = _ from run_single.trans hr]
+    rw [Prog.run_cons_ok ho, run_single, hr]
     rfl
   exact nomatch h₂.symm.trans hs
 
-/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.callback_total' depends on axioms: [propext,
+/-- Every result of this module, for one axiom check. -/
+theorem pinned : True := by
+  have := @callback_total
+  have := @countLocalRecursive_total
+  have := @guardedCheckEntered_total
+  have := @unguardedCheckNotEntered_total
+  have := @entered_no_return
+  have := @two_callbacks
+  have := @equal_constants
+  have := @two_callbacks_needs_distinct
+  trivial
+
+/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.pinned' depends on axioms: [propext,
 Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms callback_total
-/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.countLocalRecursive_total' depends on axioms: [propext,
-Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms countLocalRecursive_total
-/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.guardedCheckEntered_total' depends on axioms: [propext,
-Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms guardedCheckEntered_total
-/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.unguardedCheckNotEntered_total' depends on axioms: [propext,
-Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms unguardedCheckNotEntered_total
-/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.entered_no_return' depends on axioms: [propext,
-Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms entered_no_return
-/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.two_callbacks' depends on axioms: [propext,
-Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms two_callbacks
-/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.equal_constants' depends on axioms: [propext,
-Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms equal_constants
-/-- info: 'Solidity.Examples.TotalSpecs.OZReentrancyGuard.two_callbacks_needs_distinct' depends on axioms: [propext,
-Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms two_callbacks_needs_distinct
+#guard_msgs (whitespace := lax) in #print axioms pinned
 
 end Solidity.Examples.TotalSpecs.OZReentrancyGuard
