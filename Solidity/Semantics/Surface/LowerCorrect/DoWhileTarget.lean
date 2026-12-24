@@ -17,13 +17,13 @@ alone; nothing here relates it to the surface run.  Everything is in
 * **The block's run.**  `flagsExt`, `enter`: the three flags pushed, `break`
   and `continue` unset, `go` set (`enter_flags`, `enter_drop`).  `turn`: an
   iteration with its locals popped.  `loopRun`: `TLoop.run` on it.
-  `block_run`, with `block_ok` for its ends and `block_error_iff` for its
+  `block_run` (`lowered_run` for `lowered`), with `block_ok` for its ends and `block_error_iff` for its
   halts, `diverge` included.
 * **An iteration's run.**  `resume`, `resume_drop`: the state after
   `continue := false`.  `cond_run`: the condition part.  `turn_run`: all of an
   iteration in one equation.  Read off it: `turn_again` and `turn_stop` where
   it ends, `turn_body_error`, `turn_pre_error` and `turn_cond_error` where it
-  halts.  The value of `goes` is a hypothesis of each of these after the body.
+  halts.  All but `turn_body_error` take the value of `goes` as a hypothesis.
 -/
 
 namespace Solidity.XLower.DoWhile
@@ -160,6 +160,14 @@ theorem block_run (a : LoopAnn C (loopCtx Γ)) (it : Prog C (loopCtx Γ) Γ₁) 
   rw [hd]
   rfl
 
+/-- `block_run` for the lowering's own output. -/
+theorem lowered_run {Γs Γc : Ctx} (th : Thin Γs Γ) (f : Flags Γ) (a : LoopAnn C Γs)
+    (body : Prog C (loopCtx Γ) Γ₁) (pre : Prog C Γs Γc) (c : Val C Γc .bool) (σ : State C Γ) :
+    (lowered th f a body pre c).run σ =
+      (loopRun (iter f body (pre.wk ((past th).trans (Thin.ofExt body.ext))).2.2
+        (c.wk (pre.wk ((past th).trans (Thin.ofExt body.ext))).2.1)) σ).map (Out.drop flagsExt) :=
+  block_run _ _ σ
+
 /-- Where the loop ends, the block ends there, the flags popped. -/
 theorem block_ok {a : LoopAnn C (loopCtx Γ)} {it : Prog C (loopCtx Γ) Γ₁} {σ : State C Γ}
     {o : Out C σ.H (loopCtx Γ)} (h : loopRun it σ = .ok o) :
@@ -194,10 +202,6 @@ private theorem run_join (P : Prog C Γ Γ₁) (Q : Prog C Γ₁ Γ₂) (σ : St
   rw [DeferredSource.join_run]
   simp only [TRun.seq, Prog.run]
   cases P.runR σ <;> rfl
-
-private theorem ite_run (v : Val C Γ .bool) (P : Prog C Γ Γ₁) (Q : Prog C Γ Γ₂) (σ : State C Γ) :
-    (Stmt.ite v P Q).run σ = v.evalT σ >>= fun x =>
-      if boolT x then (P.run σ).map (Out.drop P.ext) else (Q.run σ).map (Out.drop Q.ext) := rfl
 
 private theorem unset_run (i : Idx Γ (.val .bool)) (b : Bool) (σ : State C Γ) :
     ((one (set i b)).run σ).map (Out.drop (one (set (C := C) i b)).ext) =
@@ -266,7 +270,8 @@ theorem turn_run (τ : State C (loopCtx Γ)) :
     show Except.map _ (Except.map (Out.cat o) (Prog.run o.st _)) = _
     rw [rest, Prog.run_cons_ok (σ := o.st) (o := ⟨resume body.ext o.st, List.prefix_refl _⟩) rfl,
       run_one]
-    rw [ite_run]
+    show Except.map _ (Except.map _ (Except.map _ (TRun.ite (goes f body.ext) _ _ _ _ _))) = _
+    rw [TRun.ite_eval]
     simp only [bind, Except.bind]
     cases (goes f body.ext).evalT (resume body.ext o.st) with
     | error => rfl
@@ -274,12 +279,14 @@ theorem turn_run (τ : State C (loopCtx Γ)) :
       cases v with
       | false =>
         dsimp only
-        rw [if_neg Bool.false_ne_true, if_neg Bool.false_ne_true, unset_run]
+        rw [if_neg Bool.false_ne_true]
+        erw [unset_run]
         simp only [Except.map, Out.drop, Out.cat, drop_setLocal]
         rfl
       | true =>
         dsimp only
-        rw [if_pos rfl, if_pos rfl, cond_run]
+        rw [if_pos rfl]
+        erw [cond_run]
         simp only [bind, Except.bind]
         cases pre.run (resume body.ext o.st) with
         | error => rfl
@@ -357,6 +364,8 @@ end Solidity.XLower.DoWhile
 #guard_msgs in #print axioms Solidity.XLower.DoWhile.enter_drop
 /-- info: 'Solidity.XLower.DoWhile.block_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XLower.DoWhile.block_run
+/-- info: 'Solidity.XLower.DoWhile.lowered_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.XLower.DoWhile.lowered_run
 /-- info: 'Solidity.XLower.DoWhile.block_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XLower.DoWhile.block_ok
 /-- info: 'Solidity.XLower.DoWhile.block_error_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
