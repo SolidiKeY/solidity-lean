@@ -1,0 +1,1 @@
+| `Examples/CallPatternClients/ValuePayout.lean` | Client of the value-call pattern: a payout that reverts on a false flag, one that ignores it and one that puts the amount back; exact runs without callbacks, and the first with callbacks under `balanceAccounting`. |
