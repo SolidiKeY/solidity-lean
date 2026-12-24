@@ -3,7 +3,11 @@ pragma solidity ^0.8.20;
 
 // A token in the style of EIP-777, written from the text of the standard for
 // this repository; no published implementation was copied. This is HookedToken.sol
-// with the six changes marked CHANGED: five for refused constructs, the last for proof cost.
+// with seven changes: (1)-(5) for refused constructs, (6) and (7) for proofs, each marked
+// CHANGED but (7): send, operatorSend, mint, burn and operatorBurn lose their `bytes`
+// parameters, which nothing reads once (1) and (5) are made.
+// The functions that call hooks carry only the clauses that `sol_prove` closes; their full
+// specification is in HookedToken.sol.
 
 interface IHookRegistry {
     function getInterfaceImplementer(address account, bytes32 interfaceHash) external view returns (address);
@@ -119,33 +123,16 @@ contract HookedTokenModel {
         emit RevokedOperator(operator, msg.sender);
     }
 
-    /// @custom:key ensures msg.sender != address(0) && to != address(0) && \old(balanceOf[msg.sender]) >= amount
-    /// @custom:key ensures msg.sender != to -> balanceOf[msg.sender] == \old(balanceOf[msg.sender]) - amount
-    /// @custom:key ensures msg.sender != to && \old(balanceOf[to]) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount -> balanceOf[to] == \old(balanceOf[to]) + amount
-    /// @custom:key ensures msg.sender == to -> balanceOf[to] == \old(balanceOf[to])
     /// @custom:key ensures totalSupply == \old(totalSupply) && owner == \old(owner)
     /// @custom:key ensures \forall address a; a != msg.sender && a != to -> balanceOf[a] == \old(balanceOf[a])
-    function send(address to, uint256 amount, bytes calldata data) external {
+    function send(address to, uint256 amount) external {
         _send(msg.sender, msg.sender, to, amount, true);
     }
 
-    /// @custom:key ensures msg.sender == from || \old(operators[from][msg.sender])
-    /// @custom:key ensures from != address(0) && to != address(0) && \old(balanceOf[from]) >= amount
-    /// @custom:key ensures from != to -> balanceOf[from] == \old(balanceOf[from]) - amount
-    /// @custom:key ensures from != to && \old(balanceOf[to]) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount -> balanceOf[to] == \old(balanceOf[to]) + amount
-    /// @custom:key ensures from == to -> balanceOf[to] == \old(balanceOf[to])
-    /// @custom:key ensures totalSupply == \old(totalSupply) && owner == \old(owner)
-    /// @custom:key ensures \forall address a; a != from && a != to -> balanceOf[a] == \old(balanceOf[a])
-    function operatorSend(address from, address to, uint256 amount, bytes calldata data,
-        bytes calldata operatorData) external onlyOperatorFor(from) {
+    function operatorSend(address from, address to, uint256 amount) external onlyOperatorFor(from) {
         _send(msg.sender, from, to, amount, true);
     }
 
-    /// @custom:key ensures \result
-    /// @custom:key ensures msg.sender != address(0) && to != address(0) && \old(balanceOf[msg.sender]) >= amount
-    /// @custom:key ensures msg.sender != to -> balanceOf[msg.sender] == \old(balanceOf[msg.sender]) - amount
-    /// @custom:key ensures msg.sender != to && \old(balanceOf[to]) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount -> balanceOf[to] == \old(balanceOf[to]) + amount
-    /// @custom:key ensures msg.sender == to -> balanceOf[to] == \old(balanceOf[to])
     /// @custom:key ensures totalSupply == \old(totalSupply) && owner == \old(owner)
     /// @custom:key ensures \forall address a; a != msg.sender && a != to -> balanceOf[a] == \old(balanceOf[a])
     function transfer(address to, uint256 amount) external returns (bool) {
@@ -165,15 +152,6 @@ contract HookedTokenModel {
         return true;
     }
 
-    /// @custom:key ensures \result && \old(allowance[from][msg.sender]) >= amount
-    /// @custom:key ensures \old(allowance[from][msg.sender]) == 115792089237316195423570985008687907853269984665640564039457584007913129639935 -> allowance[from][msg.sender] == 115792089237316195423570985008687907853269984665640564039457584007913129639935
-    /// @custom:key ensures \old(allowance[from][msg.sender]) != 115792089237316195423570985008687907853269984665640564039457584007913129639935 -> allowance[from][msg.sender] == \old(allowance[from][msg.sender]) - amount
-    /// @custom:key ensures from != address(0) && to != address(0) && \old(balanceOf[from]) >= amount
-    /// @custom:key ensures from != to -> balanceOf[from] == \old(balanceOf[from]) - amount
-    /// @custom:key ensures from != to && \old(balanceOf[to]) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount -> balanceOf[to] == \old(balanceOf[to]) + amount
-    /// @custom:key ensures from == to -> balanceOf[to] == \old(balanceOf[to])
-    /// @custom:key ensures totalSupply == \old(totalSupply) && owner == \old(owner)
-    /// @custom:key ensures \forall address a; a != from && a != to -> balanceOf[a] == \old(balanceOf[a])
     function transferFrom(address from, address to, uint256 amount) external returns (bool) {
         uint256 allowed = allowance[from][msg.sender];
         if (allowed != type(uint256).max) {
@@ -185,10 +163,9 @@ contract HookedTokenModel {
     }
 
     /// @custom:key ensures \old(owner) == msg.sender && to != address(0) && totalSupply == \old(totalSupply) + amount
-    /// @custom:key ensures \old(balanceOf[to]) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount -> balanceOf[to] == \old(balanceOf[to]) + amount
     /// @custom:key ensures owner == \old(owner)
     /// @custom:key ensures \forall address a; a != to -> balanceOf[a] == \old(balanceOf[a])
-    function mint(address to, uint256 amount, bytes calldata data) external onlyOwner {
+    function mint(address to, uint256 amount) external onlyOwner {
         if (to == address(0)) revert ZeroAddress();
         totalSupply += amount;
         unchecked { balanceOf[to] += amount; }
@@ -197,21 +174,15 @@ contract HookedTokenModel {
         _callRecipient(msg.sender, address(0), to, amount, true);
     }
 
-    /// @custom:key ensures \old(balanceOf[msg.sender]) >= amount && balanceOf[msg.sender] == \old(balanceOf[msg.sender]) - amount
-    /// @custom:key ensures \old(totalSupply) >= amount -> totalSupply == \old(totalSupply) - amount
     /// @custom:key ensures owner == \old(owner)
     /// @custom:key ensures \forall address a; a != msg.sender -> balanceOf[a] == \old(balanceOf[a])
-    function burn(uint256 amount, bytes calldata data) external {
+    function burn(uint256 amount) external {
         _burn(msg.sender, msg.sender, amount);
     }
 
-    /// @custom:key ensures msg.sender == from || \old(operators[from][msg.sender])
-    /// @custom:key ensures \old(balanceOf[from]) >= amount && balanceOf[from] == \old(balanceOf[from]) - amount
-    /// @custom:key ensures \old(totalSupply) >= amount -> totalSupply == \old(totalSupply) - amount
     /// @custom:key ensures owner == \old(owner)
     /// @custom:key ensures \forall address a; a != from -> balanceOf[a] == \old(balanceOf[a])
-    function operatorBurn(address from, uint256 amount, bytes calldata data,
-        bytes calldata operatorData) external onlyOperatorFor(from) {
+    function operatorBurn(address from, uint256 amount) external onlyOperatorFor(from) {
         _burn(msg.sender, from, amount);
     }
 

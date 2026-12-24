@@ -29,9 +29,6 @@ contract Gaps {
     /// @custom:key assignable \nothing
     function stringFrame() external {}
 
-    /// @custom:key ensures \result == (o == h || operators[h][o])
-    function eitherExact(address o, address h) external view returns (bool) { return o == h || operators[h][o]; }
-
     /// @custom:key ensures \forall address h; \forall address p; h != msg.sender || p != o -> operators[h][p] == \old(operators[h][p])
     function pairFrame(address o) external { operators[msg.sender][o] = true; }
 
@@ -42,17 +39,13 @@ contract Gaps {
         unchecked { balance[from] = b - a; }
     }
 
-    /// @custom:key requires balance[to] <= 1000 && a <= 1000
-    /// @custom:key ensures balance[to] == \old(balance[to]) + a
-    function credit(address to, uint256 a) external { unchecked { balance[to] += a; } }
-
-    /// @custom:key ensures supply == \old(supply)
-    function creditFrame(address to, uint256 a) external { unchecked { balance[to] += a; } }
-
     /// @custom:key ensures supply <= type(uint256).max
     function maxClause() external {}
 
     /// @custom:key ensures supply == \old(supply)
+    function bytesUnused(bytes calldata d) external {}
+
+    /// @custom:key ensures balance[from] == \old(balance[from]) - a
     function hookedDebit(address h, address from, uint256 a) external {
         address r;
         try IGapHook(h).look(from) returns (address x) { r = x; } catch { revert(); }

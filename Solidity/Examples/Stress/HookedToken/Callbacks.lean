@@ -83,15 +83,16 @@ def misses : Option (List Name) → Bool
   | some L => !L.contains "balanceOf" && !L.contains "totalSupply"
   | none => false
 
-/-- Code that calls nobody and writes neither root keeps the equation (`Prog.run_keeps`). -/
-theorem Stays.quiet {P : Prog C Γ Δ} (hc : P.callsBack true = false)
-    (hw : misses P.storeAt = true) : Stays (conserved hm hp) P := fun σ h o ho => by
-  rw [Prog.eq_run (callee _) P hc ho]
-  cases hr : Prog.run σ P with
+/-- A statement that calls nobody and writes neither root keeps the equation
+(`Stmt.run_keeps`). -/
+theorem Stays.quiet {s : Stmt C Γ Δ} (hc : s.callsBack true = false)
+    (hw : misses s.storeAt = true) : StaysS (conserved hm hp) s := fun σ h o ho => by
+  rw [Stmt.eq_run (callee _) s hc ho]
+  cases hr : s.run σ with
   | error => trivial
   | ok u =>
-    have hk := Prog.run_keeps P hr
-    cases hL : P.storeAt with
+    have hk := Stmt.run_keeps s hr
+    cases hL : s.storeAt with
     | none => rw [hL] at hw; cases hw
     | some L =>
       rw [hL] at hk hw
@@ -103,19 +104,10 @@ theorem Stays.quiet {P : Prog C Γ Δ} (hc : P.callsBack true = false)
       show (balances hm).sum u.st.storage = _
       rw [same _ hw.2, ← show (balances hm).sum σ.storage = _ from h]
       unfold MapSlot.sum; congr 2; funext k; exact same ((balances hm).cell _) hw.1
-/-- The same of a statement. -/
-theorem Stays.quietS {s : Stmt C Γ Δ} (hc : s.callsBack true = false)
-    (hw : misses (Prog.storeAt (.cons s .nil)) = true) : StaysS (conserved hm hp) s :=
-  fun σ h o ho => by
-    have hq := Stays.quiet (hm := hm) (hp := hp) (P := .cons s .nil)
-      (by rw [Prog.callsBack_cons, hc]; rfl) hw σ h
-    cases o with
-    | ok u => exact hq _ (.cons ho .nil)
-    | halt => trivial
-    | violated => exact hq _ (.violated ho)
 /-- No run of `P` ends normally. -/
 def Halts (P : Prog C Γ Δ) : Prop := ∀ τ, After τ P.runC fun _ => False
-theorem Halts.revert {P : Prog C Γ Δ} : Halts (.cons .revert P) := fun _ => seq fun _ h => nomatch h
+theorem Halts.revert {P : Prog C Γ Δ} : Halts (.cons .revert P) :=
+  fun _ => seq fun _ h => nomatch h
 theorem Halts.cons {s : Stmt C Γ Ξ} {P : Prog C Ξ Δ} (h : Halts P) : Halts (.cons s P) :=
   fun _ => seq fun _ _ => h _
 /-- An `if` whose branch only reverts is passed where its condition is false. -/
@@ -135,16 +127,6 @@ theorem guarded {J : StateInv C} {c : Val C Γ .bool} {thn : Prog C Γ Ξ} {P : 
     · cases hx; cases v with
       | false => exact h hv
       | true => exact absurd rfl ‹_›
-/-- A `bytes` argument copied to a local of the caller. -/
-theorem Stays.alias {R : RefTy} {x : Var} {i : Idx Γ (.mem R)} {h₁ h₂ h₃} :
-    StaysS I (.declMem R x (some (.alias (.var i h₁))) h₂ h₃ : Stmt C Γ _) := fun σ h o ho => by
-  rw [ho.eq_run_of_forksIn rfl]
-  cases hr : Stmt.run σ (.declMem R x (some (.alias (.var i h₁))) h₂ h₃) with
-  | error => trivial
-  | ok u =>
-    obtain ⟨g, hg, hr⟩ := tbind_ok_inv hr; cases hr
-    obtain ⟨m, _, hg⟩ := tbind_ok_inv hg; cases hg; exact h
-
 /-! ## The writes -/
 section Core
 attribute [local semireducible] Path.append Path.index
@@ -155,8 +137,17 @@ variable {i j k : Idx Γ (.val .uint)} {x : Var} {thn : Prog C (.val .uint :: Γ
 abbrev bal (hm : C.rootType "balanceOf" = some MapTy) (k : Idx Γ (.val .uint)) :
     Loc C Γ (.prim .uint) := .index .map (.loc (.root "balanceOf" hm)) (.simple (.local k))
 
-/-- `uint256 b = balanceOf[i]; if (b < j) revert …; unchecked { balanceOf[i] = b - j; }`:
-the amount is covered and the debit is exact. -/
+/-- `uint256 b = balanceOf[i]; if (b < j) revert …; unchecked { balanceOf[i] = b - j; }`, then
+`P`. -/
+abbrev debit (hm : C.rootType "balanceOf" = some MapTy) (x : Var) (i j : Idx Γ (.val .uint))
+    (thn : Prog C (.val .uint :: Γ) Ξ) (ha₁ : BinOp.lt.accepts .uint = true)
+    (hq₁ : BinOp.lt.ret .uint = .bool) (ha₂ : BinOp.subW.accepts .uint = true)
+    (hq₂ : BinOp.subW.ret .uint = .uint) (P : Prog C (.val .uint :: Γ) Δ) : Prog C Γ Δ :=
+  .cons (.declLocal .uint x (some (.read (bal hm i)))) (.cons (.ite (.binop .lt ha₁ hq₁
+    (.simple (.local .here)) (.simple (.local (.there j)))) thn .nil)
+  (.cons (.assign (bal hm (.there i)) (.val (.binop .subW ha₂ hq₂ (.simple (.local .here))
+    (.simple (.local (.there j)))))) P))
+/-- The amount is covered and the debit is exact. -/
 theorem debited {J : StateInv C} {P : Prog C (.val .uint :: Γ) Δ} {Q : State C Δ → Prop}
     (hc : thn.callsBack J.pay = false) (ht : Halts thn)
     (hP : (Simple.evalT σ (.local j)).val ≤
@@ -166,11 +157,7 @@ theorem debited {J : StateInv C} {P : Prog C (.val .uint :: Γ) Δ} {Q : State C
         (Simple.evalT σ (.local j)).val) % Semantics.uintBound →
       σ.storage.save ((balances hm).cell (Simple.evalT σ (.local i))) (.prim v) = some t →
       AfterC J ((σ.push (t := .val .uint) b).withStorage t) P Q) :
-    AfterC J σ
-      (.cons (.declLocal .uint x (some (.read (bal hm i))))
-        (.cons (.ite (.binop .lt ha₁ hq₁ (.simple (.local .here)) (.simple (.local (.there j)))) thn .nil)
-          (.cons (.assign (bal hm (.there i)) (.val (.binop .subW ha₂ hq₂ (.simple (.local .here))
-            (.simple (.local (.there j)))))) P))) Q := by
+    AfterC J σ (debit hm x i j thn ha₁ hq₁ ha₂ hq₂ P) Q := by
   apply AfterC.det rfl; apply Burnable.declValue; intro b hb
   have hb := Burnable.read_value (p := (balances hm).cell (Simple.evalT σ (.local i)))
     (by exact rfl) hb
@@ -187,12 +174,8 @@ where `i` and `k` are the same account. -/
 theorem moved {P : Prog C (.val .uint :: Γ) Δ} (hc : thn.callsBack true = false)
     (ht : Halts thn) (hP : Stays (conserved hm hp) P) :
     Stays (conserved hm hp)
-      (.cons (.declLocal .uint x (some (.read (bal hm i))))
-        (.cons (.ite (.binop .lt ha₁ hq₁ (.simple (.local .here)) (.simple (.local (.there j)))) thn .nil)
-          (.cons (.assign (bal hm (.there i)) (.val (.binop .subW ha₂ hq₂ (.simple (.local .here))
-            (.simple (.local (.there j))))))
-            (.cons (.assign (bal hm (.there k)) (.val (.binop .addW ha₃ hq₃ (.read (bal hm (.there k)))
-              (.simple (.local (.there j)))))) P)))) := fun σ h => by
+      (debit hm x i j thn ha₁ hq₁ ha₂ hq₂ (.cons (.assign (bal hm (.there k)) (.val (.binop .addW
+        ha₃ hq₃ (.read (bal hm (.there k))) (.simple (.local (.there j)))))) P)) := fun σ h => by
   refine debited hc ht fun hle b v t hv hs => ?_
   have hv : v.val = readWord σ.storage ((balances hm).cell (Simple.evalT σ (.local i))) +
       -(Simple.evalT σ (.local j)).val := by
@@ -208,12 +191,9 @@ theorem moved {P : Prog C (.val .uint :: Γ) Δ} (hc : thn.callsBack true = fals
 theorem burnt {P : Prog C (.val .uint :: Γ) Δ} (hc : thn.callsBack true = false)
     (ht : Halts thn) (hP : Stays (conserved hm hp) P) :
     Stays (conserved hm hp)
-      (.cons (.declLocal .uint x (some (.read (bal hm i))))
-        (.cons (.ite (.binop .lt ha₁ hq₁ (.simple (.local .here)) (.simple (.local (.there j)))) thn .nil)
-          (.cons (.assign (bal hm (.there i)) (.val (.binop .subW ha₂ hq₂ (.simple (.local .here))
-            (.simple (.local (.there j))))))
-            (.cons (.assign (.root "totalSupply" hp) (.val (.binop .subW ha₃ hq₃
-              (.read (.root "totalSupply" hp)) (.simple (.local (.there j)))))) P)))) := fun σ h => by
+      (debit hm x i j thn ha₁ hq₁ ha₂ hq₂ (.cons (.assign (.root "totalSupply" hp) (.val (.binop
+        .subW ha₃ hq₃ (.read (.root "totalSupply" hp)) (.simple (.local (.there j)))))) P)) :=
+    fun σ h => by
   refine debited hc ht fun hle b v t hv hs => ?_
   apply AfterC.det rfl
   refine wrapping (p := supply hp) rfl (Or.inr rfl) ?_

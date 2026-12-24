@@ -1053,6 +1053,12 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.HookedToken
+import Solidity.Examples.Stress.HookedToken.Callbacks
+import Solidity.Examples.Stress.HookedToken.Model
+import Solidity.Examples.Stress.HookedToken.MoveClauses
+import Solidity.Examples.Stress.HookedToken.Sum
+import Solidity.Examples.Stress.HookedToken.SupplyClauses
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

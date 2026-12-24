@@ -1,0 +1,5 @@
+| `Examples/Stress/HookedToken.lean` | Stress test on an EIP-777-style token written for it: what the solc import refuses, full specifications of the six functions it accepts, and a minimal reproduction of each refusal and failed proof; an exact clause that a re-entrant hook breaks. |
+| `Examples/Stress/HookedToken/Callbacks.lean` | Composition rules for a storage invariant through external calls that may re-enter, and the debit, credit, burn and mint steps for `sum(balanceOf) == totalSupply`. |
+| `Examples/Stress/HookedToken/Sum.lean` | Every entry point of the token's model keeps `sum(balanceOf) == totalSupply` when the hooks re-enter, under the callback premise of `ExecP`; completed re-entrant calls meet that premise. |
+| `Examples/Stress/HookedToken/Model.lean` | The solc import of the token's model, shared by the three modules about it. |
+| `Examples/Stress/HookedToken/SupplyClauses.lean`, `Examples/Stress/HookedToken/MoveClauses.lean` | The clauses `sol_prove` closes of the model's constructor, `mint`, `burn`, `operatorBurn`; of `send` and `transfer`. No exact balance change. |

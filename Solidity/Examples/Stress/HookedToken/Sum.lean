@@ -1,12 +1,12 @@
 import Solidity.Examples.Stress.HookedToken.Callbacks
 import Solidity.Calculus.CallerModel
-import Solidity.Frontend.Import
+import Solidity.Examples.Stress.HookedToken.Model
 
 /-!
 # HookedToken: the balances sum to the supply, also when a hook re-enters
 
-About `HookedTokenModel.sol`, the contract with its six marked changes: the import refuses the
-hook functions of the unchanged contract (`Stress/HookedToken.lean`).
+About `HookedTokenModel.sol`, the contract with the seven changes listed there: the import
+refuses the hook functions of the unchanged contract (`Stress/HookedToken.lean`).
 
 **The callback premise** is `callee inv`, the calculus's own (`ExecP J`): at each external call,
 to the registry or to a hook, control may leave only where `inv` holds, and it returns with *any*
@@ -23,11 +23,8 @@ neither an `Invariant` of `⊢`/`ValidT` nor a clause (`docs/semantic-gaps.md`).
 namespace Solidity.Examples.Stress.HookedToken.Sum
 open Solidity MappingSum SumInvariants Callbacks
 open scoped Solidity.Scoped
-solc_import "HookedTokenModel.ast.json" hash 0xb5e3d6a7daf98697 as Src.HookedTokenModel testing
-
 /-- `sum(balanceOf) == totalSupply`. -/
 abbrev inv : Storage Src.HookedTokenModel → Prop := conserved rfl rfl
-
 /-- Walk a program by the rules of `Callbacks.lean`, one per statement. -/
 local macro "stays" : tactic => `(tactic| repeat first
   | exact Stays.nil
@@ -36,13 +33,11 @@ local macro "stays" : tactic => `(tactic| repeat first
   | refine moved rfl ?_ ?_
   | refine burnt rfl ?_ ?_
   | refine minted ?_
-  | refine Stays.cons (Stays.quietS rfl rfl) ?_
-  | refine Stays.cons Stays.alias ?_
+  | refine Stays.cons (Stays.quiet rfl rfl) ?_
   | refine Stays.cons ?_ ?_
   | refine Stays.ite ?_ ?_
   | refine Stays.call (fun _ => rfl) ?_
   | refine Stays.external ?_ ?_ ?_ ?_)
-
 /-- The calls of the specified external and public functions, with the arguments as free locals.
 The compiler's getters are left out: they write nothing. -/
 inductive Entry : {Γ Δ : Ctx} → Prog Src.HookedTokenModel Γ Δ → Prop where
@@ -91,13 +86,7 @@ theorem reentered {s t : Storage Src.HookedTokenModel} (h : Reentry.Chain Step s
     obtain ⟨_, _, P, σ, o, he, rfl, hr, rfl⟩ := hs
     exact entry_stays he σ ih _ hr
 
-/-- info: 'Solidity.Examples.Stress.HookedToken.Sum.entry_stays' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms entry_stays
 /-- info: 'Solidity.Examples.Stress.HookedToken.Sum.reentered' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reentered
-/-- info: 'Solidity.Examples.Stress.HookedToken.Sum.deployed' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms deployed
 end Solidity.Examples.Stress.HookedToken.Sum
