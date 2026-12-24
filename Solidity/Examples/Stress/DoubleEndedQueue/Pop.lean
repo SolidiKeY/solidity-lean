@@ -6,7 +6,6 @@ import Solidity.Examples.Stress.DoubleEndedQueue.Wrap
 The clauses are the NatSpec lines of `DoubleEndedQueue.sol`.
 -/
 namespace Solidity.Examples.Stress.DoubleEndedQueue
-local instance : InContract := ⟨DoubleEndedQueue⟩
 open scoped Scoped
 
 /-- `popBack()`: the owner takes the slot before the old `_end` (across the wrap),

@@ -20,7 +20,6 @@ updates on.  Nothing here adds a rule or a premise: the tactics build
 ordinary proofs.
 -/
 namespace Solidity.Examples.Stress.DoubleEndedQueue
-local instance : InContract := ⟨DoubleEndedQueue⟩
 open scoped Scoped
 open Semantics CloseS
 

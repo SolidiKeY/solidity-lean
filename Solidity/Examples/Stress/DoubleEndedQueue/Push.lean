@@ -6,7 +6,6 @@ import Solidity.Examples.Stress.DoubleEndedQueue.Wrap
 The clauses are the NatSpec lines of `DoubleEndedQueue.sol`.
 -/
 namespace Solidity.Examples.Stress.DoubleEndedQueue
-local instance : InContract := ⟨DoubleEndedQueue⟩
 open scoped Scoped
 
 /-- `pushBack(value)`: the owner stores `value` at the old `_end`, which advances by one,

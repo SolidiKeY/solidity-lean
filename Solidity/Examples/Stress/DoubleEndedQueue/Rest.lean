@@ -7,7 +7,6 @@ The clauses are the NatSpec lines of `DoubleEndedQueue.sol`.  `at` is a
 keyword of Lean, so its obligation is spelled `spec!{ «at» }`.
 -/
 namespace Solidity.Examples.Stress.DoubleEndedQueue
-local instance : InContract := ⟨DoubleEndedQueue⟩
 open scoped Scoped
 
 /-- `constructor(initialOwner)`: sets the owner, which is not zero, of an empty queue. -/
