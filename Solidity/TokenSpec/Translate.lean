@@ -12,13 +12,16 @@ def Rule.check : List Rule → Except String Unit
   | [] => .ok ()
   | r :: rs => have := r.dec; if r.holds then Rule.check rs else .error r.fault
 /-- `e` is a `uint` read on entry, by the specification compiler itself. `\old`, `\result`,
-memory contents and `this.balance`, which has no entry snapshot, are not. -/
+memory contents and `this.balance`, which has no entry snapshot, are not. Nor is an `e` that
+names an array, struct or mapping parameter: the compiler misses one of narrow elements
+(`uint8[] x`) and would read a state variable of its name. -/
 def isUint (C : Contract) (d : FunDecl) (e : SpecExpr) : Bool :=
   let ctx : SpecCtx C := {
     storage := .storage, ensures := true, result := none
     locals := d.params.filterMap fun (n, T) => match T with | .prim p => some (n, p) | _ => none
     refs := (d.paramCtx.toOption.getD []).filter fun (_, t) => t matches .alias _ | .mem _ }
   !e.any (fun | .field (.name "this") "balance" => some true | _ => none) &&
+    !e.any (fun | .name x => some (d.params.any fun p => p.1 == x && !p.2 matches .prim _) | _ => none) &&
     match (atEntry C d e).term C ctx with | .ok (.prim .uint, _) => true | _ => false
 /-- A sender or receiver: a name, a literal, `this` or `msg.sender`. Any other expression
 may overflow, and an equation of two undefined reads holds, so it could hide a credit. -/
