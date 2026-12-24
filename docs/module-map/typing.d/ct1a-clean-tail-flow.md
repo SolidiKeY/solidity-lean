@@ -1,0 +1,2 @@
+| `Typing/CleanTailFlow.lean` | The flow-sensitive clean-tail check `Prog.exposesNoneFlow` (`Stmt.flow`, `Prog.flow`): the storage aliases a release may have left dangling, as a set along the context (`Stale`), joined at branches, a fixpoint at loops, every caller's alias after a callee that releases; only a write through one is refused. Receiver calls, `try` and `catch` stay with `Stmt.ctSafe`. |
+| `Typing/CleanTailFlow/Accepts.lean` | It accepts what `Prog.exposesNone` accepts (`Prog.exposesNoneFlow_of_exposesNone`). |
