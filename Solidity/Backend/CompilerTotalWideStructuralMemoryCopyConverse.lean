@@ -19,7 +19,7 @@ theorem memoryCopyStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
     cases hb : compileProg b (AliasEnv.toFrag _ K) body with
     | none => simp only [hb, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
     | some result =>
-      simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+      simp only [hb, Option.bind_eq_bind, Option.bind_some] at h
       cases h
       dsimp only [CompiledStmt.frag]
       rw [← AliasEnv.toFrag_ofFrag result.frag, ← AliasEnv.toFrag_restrict, AliasEnv.ofFrag_toFrag]
@@ -36,7 +36,7 @@ theorem memoryCopyStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
         cases he : compileProg b (AliasEnv.toFrag _ K) e with
         | none => simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
         | some right =>
-          simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+          simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some] at h
           cases h
           dsimp only [CompiledStmt.frag]
           rw [← AliasEnv.toFrag_ofFrag left.frag, ← AliasEnv.toFrag_ofFrag right.frag,
@@ -56,7 +56,7 @@ theorem memoryCopyStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
       cases hp : compileProg b head.frag P with
       | none => simp only [hs, hp, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
       | some tail =>
-        simp only [hs, hp, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+        simp only [hs, hp, Option.bind_eq_bind, Option.bind_some] at h
         cases h
         have ht := ihp (AliasEnv.ofFrag head.frag)
         rw [AliasEnv.toFrag_ofFrag] at ht
@@ -94,20 +94,25 @@ theorem memoryCopyStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
   case revert =>
     intro K out h
     exact (memoryCopyRevertSyntax_iff b ).mpr ⟨out, h, (AliasEnv.toFrag_ofFrag _).symm⟩
-  case assign =>
+  case assign r =>
     intro K out h
-    cases out with | mk F code cert =>
-      cases cert
-      exact (memoryCopyStorageWriteSyntax_iff b _ _).mpr ⟨_, h, (AliasEnv.toFrag_ofFrag _).symm⟩
-  case assignFromMem =>
-    intro K out h
-    cases out with | mk F code cert =>
-      cases cert with
-      | copyArrayToStorage _ _ _ _ _ _ => exact (memoryCopyArraySyntax_iff b _ _).mpr ⟨_, h, (AliasEnv.toFrag_ofFrag _).symm⟩
-      | copyStructToStorage _ _ _ _ _ _ _ _ _ => exact (memoryCopyStructSyntax_iff b _ _).mpr ⟨_, h, (AliasEnv.toFrag_ofFrag _).symm⟩
+    cases r with
+    | val v => exact (memoryCopyStorageWriteSyntax_iff b _ _).mpr ⟨out, h, (AliasEnv.toFrag_ofFrag _).symm⟩
+    | _ => cases h
+  case assignFromMem R l q =>
+    cases R with
+    | array E => cases E with
+      | prim p =>
+        intro K out h
+        exact (memoryCopyArraySyntax_iff b l q).mpr ⟨out, h, (AliasEnv.toFrag_ofFrag _).symm⟩
+      | ref => intro K out h; cases h
+    | struct s =>
+      intro K out h
+      exact (memoryCopyStructSyntax_iff b l q).mpr ⟨out, h, (AliasEnv.toFrag_ofFrag _).symm⟩
+    | _ => intro K out h; cases h
   all_goals
     intro K out h
-    cases out with | mk F code cert => cases cert
+    cases h
 
 theorem memoryCopyProgSyntax_of {Γ Δ : Ctx} (P : Prog C Γ Δ) :
     ∀ K (out : CompiledProg b (AliasEnv.toFrag Γ K) P),
@@ -127,7 +132,7 @@ theorem memoryCopyProgSyntax_of {Γ Δ : Ctx} (P : Prog C Γ Δ) :
       cases ep : compileProg b head.frag P with
       | none => simp only [es, ep, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
       | some tail =>
-        simp only [es, ep, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+        simp only [es, ep, Option.bind_eq_bind, Option.bind_some] at h
         cases h
         have ht := ih (AliasEnv.ofFrag head.frag)
         rw [AliasEnv.toFrag_ofFrag] at ht
