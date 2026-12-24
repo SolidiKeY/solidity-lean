@@ -8,13 +8,15 @@ import Solidity.Calculus.Closers
 
 `Blockers.sol` holds a small function for each thing `GovernorTimelock.sol`
 runs into.  `Refused` has the five constructs the solc import refuses and
-`Ported` the rewriting of each that `GovernorTimelockPort.sol` uses, which it
-takes; `HashClause` has the one clause of a user's specification that cannot
-be stated.  The other two are specifications the import takes and `sol_auto`
-does not close: the frame of a write to a two-key mapping, and a checked sum
-in a struct with four fields nothing reads.  Beside each is the nearest fact
-that is proved.  `#sol_auto_stops` pins only that the tactic stops on a goal, and
-claims nothing about whether the goal holds.
+`Ported` what `GovernorTimelockPort.sol` has in place of each, which it takes:
+`callWithData` and `emitData` then send and log no data, so those two are not
+the same program.  `HashClause` has a clause of a user's specification that
+cannot be stated.  The other two are specifications the import takes and
+`sol_auto` does not close: the frame of a write to a two-key mapping, and a
+checked sum in a struct with four more fields, which nothing reads.  Beside
+each is a weaker or smaller fact that is proved.  `#sol_auto_stops` pins only
+that the tactic does not close a goal; it says neither why nor whether the
+goal holds.
 -/
 
 solc_import "Blockers.ast.json" hash 0x9467323370294225
@@ -34,8 +36,9 @@ namespace Solidity.Examples.Stress.GovernorTimelock.Blockers
 open scoped Scoped
 
 open Lean Elab Command Term Meta in
-/-- `#sol_auto_stops φ`: `sol_auto` leaves a leaf of `φ` open, within the
-standard heartbeats; an error where it closes `φ` or fails another way. -/
+/-- `#sol_auto_stops φ`: the leaf search of `sol_auto` does not close `φ`,
+because no closer applies or because each runs out of the standard heartbeats;
+an error where it closes `φ` or fails before the search. -/
 elab "#sol_auto_stops " t:term : command => liftTermElabM do
   let goal ← elabType t
   synthesizeSyntheticMVarsNoPostponing
@@ -80,9 +83,20 @@ theorem vote_spec : ⊢ spec!{ vote } := by sol_auto
 -- With `assignable voted[id][msg.sender]` as well, `sol_auto` stops.
 #sol_auto_stops ⊢ spec!{ voteFramed }
 
-/-- The same frame written as a clause over the keys is proved. -/
-theorem vote_keeps : ⊨ᶠ dl!{ voted[k][l] == true →
-    [ voted[x][msg.sender] = true; ] (¬(k = x ∧ l = msg.sender) → voted[k][l] == true) } := by
+-- The part of that frame about `voted`: an unset entry stays unset where
+-- one of the two keys differs.
+#sol_auto_stops ⊨ᶠ dl!{ voted[k][l] == false →
+    [ voted[x][msg.sender] = true; ] (¬(k = x ∧ l = msg.sender) → voted[k][l] == false) }
+
+/-- It is proved where the first key differs. -/
+theorem vote_keeps_other_id : ⊨ᶠ dl!{ voted[k][l] == false →
+    [ voted[x][msg.sender] = true; ] (k != x → voted[k][l] == false) } := by
+  sol_auto
+
+/-- It is proved where the second key differs.  A case split would give the whole
+from these two; `sol_auto` does not find it. -/
+theorem vote_keeps_other_voter : ⊨ᶠ dl!{ voted[k][l] == false →
+    [ voted[x][msg.sender] = true; ] (l != msg.sender → voted[k][l] == false) } := by
   sol_auto
 
 end NestedFrame
@@ -109,10 +123,14 @@ end WideSum
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms vote_spec
-/-- info: 'Solidity.Examples.Stress.GovernorTimelock.Blockers.vote_keeps' depends on axioms: [propext,
+/-- info: 'Solidity.Examples.Stress.GovernorTimelock.Blockers.vote_keeps_other_id' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in #print axioms vote_keeps
+#guard_msgs in #print axioms vote_keeps_other_id
+/-- info: 'Solidity.Examples.Stress.GovernorTimelock.Blockers.vote_keeps_other_voter' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms vote_keeps_other_voter
 /-- info: 'Solidity.Examples.Stress.GovernorTimelock.Blockers.narrow_outcome_spec' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

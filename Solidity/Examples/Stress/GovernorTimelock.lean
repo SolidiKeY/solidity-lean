@@ -20,22 +20,28 @@ functions as written and refuses `propose`, `castVote` and `execute`
 the import takes them, and with specifications (`@custom:key`):
 
 * the two calls of `token.getPastVotes` go through an internal `_pastVotes`,
-  which calls it under `try` and reverts in the `catch`;
+  which calls it under `try` and reverts with no data in the `catch`, so the
+  token's own reason is lost;
 * `unchecked { id = ++proposalCount; }` is two statements;
 * `keccak256(data)` is read into a local before the storage pointer is taken;
 * `ProposalCreated` is emitted with an empty `data` and `description`, which
   no specification can see: the model has no logs;
 * `execute` calls the target with **no data** instead of `data`.  This changes
-  the contract: it can pay the target but call none of its functions.
+  the contract: it can pay the target but call none of its functions, its own
+  setters included.  The setters' specifications then speak of calls that no
+  proposal of the port can make.
 
 Every other statement is the source's.  Proved here, by `sol_auto` alone, are
 the specifications of `constructor`, `setGuardian`, `setVotingSettings` and
 `setTimelockDelay`.  Those of `state`, `propose`, `castVote`, `queue`,
-`execute` and `cancel` are stated and **not proved** in this module:
-`sol_auto` stops on each, for the reasons reduced in
-`GovernorTimelock/Blockers.lean`.  So is the property of the whole contract,
+`execute` and `cancel` are stated and **not proved** in this module: `sol_auto`
+closed none of them in separate runs, which are not repeated here.
+`GovernorTimelock/Blockers.lean` reduces two goals of these shapes on which it
+stops; that they are the only causes is not shown.  So is the property of the whole contract,
 that a proposal executes at most once and only after it succeeded and waited:
-nothing here proves it.  Each specification is a box, so it says what holds
+nothing here proves it.  `⊢` reads an external call as one that leaves this
+contract's storage alone; a target that calls back is not covered, which
+matters for `execute`.  Each specification is a box, so it says what holds
 where the call returns; "reverts unless `c`" is the clause `c` of the state
 before the call.
 -/
@@ -64,7 +70,8 @@ local instance : InContract := ⟨GovernorTimelock⟩
 
 /-! ## Proved -/
 
-/-- The constructor stores its arguments, checks the settings and leaves no proposal. -/
+/-- The constructor stores its arguments, checks the settings and leaves no
+proposal; `locked` and `hasVoted` are not in the clauses. -/
 theorem constructor_spec : ⊢ spec!{ constructor } := by sol_auto
 
 /-- Only the contract itself changes the guardian, and nothing else changes. -/
@@ -81,16 +88,19 @@ theorem setTimelockDelay_spec : ⊢ spec!{ setTimelockDelay } := by sol_auto
 /-- `state` returns the stage of a proposal that exists; not proved here. -/
 def state_obligation : Fml GovernorTimelock [] := spec!{ state }
 
-/-- `propose` opens a new proposal and keeps the others' start and execution; not proved here. -/
+/-- `propose` fills in proposal `proposalCount` and keeps the others' start and
+execution; not that the number is new, nor the data's hash.  Not proved here. -/
 def propose_obligation : Fml GovernorTimelock [] := spec!{ propose }
 
-/-- `castVote` adds an account's weight once, while voting is open; not proved here. -/
+/-- `castVote` adds the returned weight once per account, while voting is open;
+not that the weight is the token's answer.  Not proved here. -/
 def castVote_obligation : Fml GovernorTimelock [] := spec!{ castVote }
 
 /-- `queue` starts the delay of a proposal that succeeded; not proved here. -/
 def queue_obligation : Fml GovernorTimelock [] := spec!{ queue }
 
-/-- `execute` runs a queued proposal once, after its delay; not proved here. -/
+/-- `execute` marks a queued proposal executed, after its delay; not that the
+data matches the hash, nor the payment.  Not proved here. -/
 def execute_obligation : Fml GovernorTimelock [] := spec!{ execute }
 
 /-- `cancel` is the guardian's or the proposer's, before execution; not proved here. -/
