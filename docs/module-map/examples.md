@@ -364,6 +364,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/Refused.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Walk.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Mutual.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
+| `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
