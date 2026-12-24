@@ -16,8 +16,8 @@ namespace Solidity.Examples.MutationKills.MappingSums
 open MappingSum
 variable {C : Contract} {Γ Δ : Ctx}
 
-/-- A location that does not exist reads as 0, Solidity's default.
-Mutant: `readWord` returns 1 there. -/
+/-- `readWord`, the reading the sum laws use, is 0 at a location that does not exist (a program
+that reads an array past its end panics instead).  Mutant: `readWord` is 1 there. -/
 theorem readWord_missing {s : Storage C} {p : SRef C (.prim .uint)} (h : s.find p = none) :
     readWord s p = 0 := by
   unfold readWord; rw [h]
@@ -35,8 +35,8 @@ theorem readWord_empty_array {name : Name}
       SVec.toList_nil, SList.toList_nil]; rfl
   exact ⟨none, readWord_missing none⟩
 
-/-- An index that is no 256-bit key adds nothing to a mapping sum.
-Mutants: `extend` is 1, or the entry of key 0, at such an index. -/
+/-- The entries of a mapping are extended by 0 to the indices that are no 256-bit key.
+`MapSlot.sum` stops below them.  Mutants: `extend` is 1, or the entry of key 0, there. -/
 theorem extend_outside (f : Word → Int) {i : Nat} (h : 2 ^ 256 ≤ i) : extend f i = 0 := by
   unfold extend; exact dif_neg (Nat.not_lt.mpr h)
 
@@ -45,8 +45,7 @@ Mutant: `Formula.sat` accepts every embedded specification. -/
 theorem sat_base (s : State C Γ) (φ : Spec C Γ) : Formula.sat s (.base φ) ↔ φ.sat s := by
   rw [Formula.sat]
 
-/-- So embedding `[ P ] true` does require that `P` never panics, which a committed call alone
-does not ask. -/
+/-- So embedding `[ P ] true` does require that `P` does not panic from `s`. -/
 theorem base_box_no_panic {s : State C Γ} {P : Prog C Γ Δ}
     (h : Formula.sat s (.base (.box P .tt))) : Prog.run s P ≠ .error .panic := by
   intro e
@@ -62,7 +61,7 @@ def Dollar : Contract := contract!{
 
 /-- `sumCall` finds a function by its Solidity name, `$` included: `$mint(5)` on a new
 contract leaves `total == 5`.  Mutant: `sumCall` looks up the Lean spelling `«$mint»`, which
-no contract declares. -/
+`Dollar` does not declare. -/
 theorem dollar_call :
     (match Prog.run ((State.init Dollar).push (t := .val .uint) (⟨5, by decide⟩ : Word))
         sumCall[Dollar]{ «$mint» } with
