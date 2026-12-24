@@ -4,9 +4,9 @@ import Solidity.Calculus.MemRead
 # Mutation kills: the memory-read rules
 
 Each theorem is a law of a definition of `Calculus/MemRead/` that one small change of
-the definition breaks, where the memory-read files and the consumers and examples
-rebuilt on them still checked: the change only makes the reader weaker (or answers
-outside its domain), so no soundness theorem sees it.  The docstrings name the change.
+the definition breaks, where no theorem or example rebuilt on the change reported an
+error: the change only makes the reader weaker (or answers outside its domain), so no
+soundness theorem sees it.  The docstrings name the change.
 -/
 
 namespace Solidity.MutationKillsCalcMemRead

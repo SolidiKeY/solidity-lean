@@ -893,6 +893,7 @@ import Solidity.Examples.MemoryNegativeCountermodel
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MemoryStructWitness
 import Solidity.Examples.MutationKills.CalcMemRead
+import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
@@ -946,6 +947,7 @@ import Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant
 import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
+import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
