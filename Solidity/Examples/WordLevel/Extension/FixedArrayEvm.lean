@@ -65,7 +65,7 @@ example : ∃ ws' m', (fixedStore G P (toWord 5) 0 (.elem (p := .uint) (u 2))).r
     Evm.run (fixedStore G P (toWord 5) 0 (.elem (p := .uint) (u 2))).toEvm m0 = .ok m' 0 ∧
     FixedAt (physOf m').storage (toWord 5) (a3.set 0 (.prim (u 30))) ∧ m'.stack = [ew 99] := by
   obtain ⟨x, ws', m', hx, _, hr, hc, _, _, hf, hk⟩ := fixedStore_evm Yul.Layout.view_geometric P
-    (by decide) a3_at sim0 (u 0) (by decide) (.elem (u 2)) (by decide)
+    (by decide) a3_at sim0 (u 0) (by decide) (.elem (u 2)) (show (u 2).1.toNat < 3 by decide)
   rw [FixedSrc.value, find_fixed] at hx
   simp only [a3, SVec.toList_cons, SVec.toList_nil] at hx
   cases hx
@@ -75,36 +75,43 @@ example : ∃ ws' m', (fixedStore G P (toWord 5) 0 (.elem (p := .uint) (u 2))).r
 example : ∃ m', Evm.run (WStmt.seq (fixedStore G P (toWord 5) 1 (.lit (p := .uint) (u 25)))
       (fixedStore G P (toWord 5) 1 (.lit (p := .uint) (u 26)))).toEvm m0 = .ok m' 0 ∧
     FixedAt (physOf m').storage (toWord 5) (a3.set 1 (.prim (u 26))) ∧ m'.stack = [ew 99] := by
-  obtain ⟨x, y, _, _, _, m', hx, hy, _, hc, _, _, _, hf, hk⟩ :=
+  obtain ⟨x, y, _, _, _, m', hx, hy, _, hc, _, _, _, hf, _, hk⟩ :=
     fixedStore_two Yul.Layout.view_geometric P (by decide) a3_at sim0 (u 1) (u 1) (by decide)
       (by decide) (.lit (u 25)) (.lit (u 26)) trivial trivial
   cases hx; cases hy
   exact ⟨m', hc, hf.set_same, hk⟩
 
-/-- `a[1] = 25; a[0] = a[1];` holds `25` at slots `5` and `6`: the second write reads the first. -/
+/-- `a[1] = 25; a[0] = a[1];` holds `25` at slots `5` and `6`: the second write reads the first.
+The scalar at slot `0` is kept. -/
 example : ∃ m', Evm.run (WStmt.seq (fixedStore G P (toWord 5) 1 (.lit (p := .uint) (u 25)))
       (fixedStore G P (toWord 5) 0 (.elem (p := .uint) (u 1)))).toEvm m0 = .ok m' 0 ∧
     ((physOf m').storage (toWord 6)).val = 25 ∧ ((physOf m').storage (toWord 5)).val = 25 ∧
-    m'.stack = [ew 99] := by
-  obtain ⟨x, y, _, _, _, m', hx, hy, _, hc, _, _, _, hf, hk⟩ :=
+    ((physOf m').storage (toWord 0)).val = 2 ∧ m'.stack = [ew 99] := by
+  obtain ⟨x, y, _, _, _, m', hx, hy, _, hc, _, hw, _, hf, ho, hk⟩ :=
     fixedStore_two Yul.Layout.view_geometric P (by decide) a3_at sim0 (u 1) (u 0) (by decide)
-      (by decide) (.lit (u 25)) (.elem (u 1)) trivial (by decide)
+      (by decide) (.lit (u 25)) (.elem (u 1)) trivial
+      (show (u 1).1.toNat < 3 by decide)
   cases hx
   rw [FixedSrc.value, find_fixed, SVec.toList_set] at hy
   simp only [a3, SVec.toList_cons, SVec.toList_nil] at hy
   cases hy
   obtain ⟨h1, h0⟩ := hf.set_ne (by decide) (by decide) (by decide)
-  exact ⟨m', hc, h1, h0, hk⟩
+  exact ⟨m', hc, h1, h0, hw.sim.phys ▸ congrArg Fin.val
+    (ho (toWord 0) (by decide) (by decide)), hk⟩
 
-/-- A second array `uint[3]` at slot `8` keeps its relation across a write to `a`. -/
-example {e' : SVec (.prim .uint) 3} {w : Nat} {ws' : WState} {m' : Evm.Machine}
-    (hw : CellWritten (toWord 5) 1 w ws0 ws' m0 m')
-    (h : FixedAt ws0.phys.storage (toWord 8) e') : FixedAt ws'.phys.storage (toWord 8) e' :=
-  hw.frame_fixed h fun _ hj => fixedSlot_ne (n := 3) (k := 3) (by decide) (by decide)
-    (.inl (by decide)) (by decide) hj
+/-- Any second array `uint[3]` held at slot `8` is still held after `a[1] = 25;`. -/
+example {e' : SVec (.prim .uint) 3} (h : FixedAt ws0.phys.storage (toWord 8) e') :
+    ∃ m', Evm.run (fixedStore G P (toWord 5) 1 (.lit (p := .uint) (u 25))).toEvm m0 = .ok m' 0 ∧
+      FixedAt (physOf m').storage (toWord 8) e' := by
+  obtain ⟨_, _, m', _, _, _, hc, hw, _⟩ := fixedStore_evm Yul.Layout.view_geometric P
+    (by decide) a3_at sim0 (u 1) (by decide) (.lit (u 25)) trivial
+  exact ⟨m', hc, (hw.frame_fixed h fun _ hj => fixedSlot_ne (n := 3) (k := 3) (by decide)
+    (by decide) (.inl (by decide)) (by decide) hj).2⟩
 
 /-- `a[3]` has no typed read or write. -/
 example : (SVal.fixed a3).find (.atF (u 3) .nil) = none ∧
-    ∀ y, (SVal.fixed a3).save (.atF (u 3) .nil) y = none := fixed_index_ge a3 (u 3) (by decide)
+    ∀ y, (SVal.fixed a3).save (.atF (u 3) .nil) y = none :=
+  ⟨(fixed_index_none_iff a3 (u 3)).1.mpr (by decide),
+    fun y => ((fixed_index_none_iff a3 (u 3)).2 y).mpr (by decide)⟩
 
 end Solidity.Examples.WordLevel.Extension.FixedArrayEvm

@@ -4,8 +4,9 @@ import Solidity.WordLevel.PassBCorrect
 /-!
 Word programs and EVM code for a fixed storage array of primitives, at constant indices only:
 `fixedLoad` and `fixedStore` put the index in the program text, so the compiled code holds one
-literal slot.  No run-time bounds check is generated or claimed: every execution theorem assumes
-`i < n`, and at `n ≤ i` the typed array has no read and no write (`fixed_index_ge`).
+literal slot.  No run-time bounds check is generated or claimed: the EVM theorems assume that
+every index used is below `n`, and at `n ≤ i` the typed array has no read and no write
+(`fixed_index_none_iff`).
 One slot per element, as in `StoragePaths`.  Out of scope: dynamic arrays and mappings.
 -/
 
@@ -17,11 +18,12 @@ open Solidity.Yul.Views
 def fixedLoc (G : Geometry) (P : Params) (base : Roadmap.Word) (i : Nat) : Goals.Shrink.Loc :=
   G.elem P (.scalar 32) ⟨.storage, base.val, 0⟩ i
 
-theorem LeafPath.loc_fixed (G : Geometry) (P : Params) (base : Roadmap.Word) (n i : Nat) (m : Phys) :
-    (LeafPath.fixed n i).loc G P base m = fixedLoc G P base i := rfl
-
 def fixedLoad (G : Geometry) (P : Params) (base : Roadmap.Word) (i : Nat) : WExpr :=
   .load 32 (fixedLoc G P base i)
+
+/-- The read is the word load at the location of `LeafPath.fixed`. -/
+theorem fixedLoad_leaf (G : Geometry) (P : Params) (base : Roadmap.Word) (n i : Nat) (m : Phys) :
+    fixedLoad G P base i = .load 32 ((LeafPath.fixed n i).loc G P base m) := rfl
 
 /-- What a write stores: a literal, or the element of the same array at a constant index. -/
 inductive FixedSrc (p : PrimTy) where
@@ -47,13 +49,13 @@ def fixedStore (G : Geometry) (P : Params) (base : Roadmap.Word) (i : Nat) (s : 
     WStmt :=
   .seq (.set tmp (s.compile G P base)) (.store 32 (fixedLoc G P base i) (.var tmp))
 
-/-- An index at or above the length has no typed read and no typed write. -/
-theorem fixed_index_ge {E : Ty} (e : SVec E n) (i : PrimTy.uint.Denote) (hi : n ≤ i.1.toNat) :
-    (SVal.fixed e).find (.atF i .nil) = none ∧
-      ∀ y, (SVal.fixed e).save (.atF i .nil) y = none := by
-  refine ⟨?_, fun y => ?_⟩
-  · rw [find_fixed, List.getElem?_eq_none (by rw [SVec.length_toList]; exact hi)]
-  · rw [save_fixed, if_neg (Nat.not_lt.mpr hi)]
+/-- The typed read and the typed write fail exactly at an index at or above the length. -/
+theorem fixed_index_none_iff {E : Ty} (e : SVec E n) (i : PrimTy.uint.Denote) :
+    ((SVal.fixed e).find (.atF i .nil) = none ↔ n ≤ i.1.toNat) ∧
+      ∀ y, (SVal.fixed e).save (.atF i .nil) y = none ↔ n ≤ i.1.toNat := by
+  refine ⟨by rw [find_fixed, List.getElem?_eq_none_iff, SVec.length_toList], fun y => ?_⟩
+  rw [save_fixed]
+  split <;> simp only [reduceCtorEq, true_iff, false_iff] <;> omega
 
 /-- One element write: storage changes at the element's slot, the locals at `tmp`, and the
 machine in the matching storage and memory cells alone. -/
@@ -85,9 +87,11 @@ theorem CellWritten.frame (h : CellWritten base i w ws ws' m m') :
 theorem CellWritten.frame_fixed (h : CellWritten base i w ws ws' m m') {q : PrimTy} {k : Nat}
     {base' : Roadmap.Word} {e' : SVec (.prim q) k} (he : FixedAt ws.phys.storage base' e')
     (hs : ∀ j, j < k → fixedSlot base' j ≠ fixedSlot base i) :
-    FixedAt ws'.phys.storage base' e' := by
-  rw [h.word]
-  exact WordsAt.saveSlot_ne he _ _ fun j hj => hs j (SVec.length_toList e' ▸ hj)
+    FixedAt ws'.phys.storage base' e' ∧ FixedAt (physOf m').storage base' e' := by
+  have hf : FixedAt ws'.phys.storage base' e' := by
+    rw [h.word]
+    exact WordsAt.saveSlot_ne he _ _ fun j hj => hs j (SVec.length_toList e' ▸ hj)
+  exact ⟨hf, h.sim.phys ▸ hf⟩
 
 end frame
 
@@ -100,11 +104,9 @@ theorem fixedSlot_ne {base base' : Roadmap.Word} {k i j : Nat} (hn : base.val + 
 
 /-- A slot outside the array's range is no element slot. -/
 theorem fixedSlot_ne_scalar {base s : Roadmap.Word} {i : Nat} (hn : base.val + n ≤ 2 ^ 256)
-    (hd : s.val < base.val ∨ base.val + n ≤ s.val) (hi : i < n) : s ≠ fixedSlot base i :=
-  fun h => by
-    have := congrArg Fin.val h
-    rw [fixedSlot, toWord_val (by omega)] at this
-    omega
+    (hd : s.val < base.val ∨ base.val + n ≤ s.val) (hi : i < n) : s ≠ fixedSlot base i := by
+  have h := fixedSlot_ne (k := 1) hn s.isLt hd.symm hi Nat.zero_lt_one
+  rwa [fixedSlot, Nat.add_zero, toWord_self] at h
 
 section code
 variable {V : LayoutView} (hg : V.Geometric) (P : Params) {base : Roadmap.Word}
@@ -209,8 +211,8 @@ theorem fixedStore_evm (hn : base.val + n ≤ 2 ^ 256) (h : FixedAt ws.phys.stor
 
 include hg in
 /-- **Two element writes in sequence**, at any two constant indices; the second value is read
-after the first write.  Both steps are given as `CellWritten`, so `CellWritten.frame` and
-`CellWritten.frame_fixed` apply twice. -/
+after the first write.  Every slot but the two written ones keeps its word; both steps are given
+as `CellWritten`, so `CellWritten.frame_fixed` applies to each. -/
 theorem fixedStore_two (hn : base.val + n ≤ 2 ^ 256) (h : FixedAt ws.phys.storage base e)
     (hs : SimB ws m) (i j : PrimTy.uint.Denote) (hi : i.1.toNat < n) (hj : j.1.toNat < n)
     (s t : FixedSrc p) (hb : s.InBounds n) (hb' : t.InBounds n) :
@@ -223,11 +225,13 @@ theorem fixedStore_two (hn : base.val + n ≤ 2 ^ 256) (h : FixedAt ws.phys.stor
       CellWritten base j.1.toNat (PrimTy.word p (SVal.prim! y)) ws₁ ws' m₁ m' ∧
       FixedAt ws'.phys.storage base ((e.set i.1.toNat x).set j.1.toNat y) ∧
       FixedAt (physOf m').storage base ((e.set i.1.toNat x).set j.1.toNat y) ∧
-      m'.stack = m.stack := by
+      (∀ k, k ≠ fixedSlot base i.1.toNat → k ≠ fixedSlot base j.1.toNat →
+        ws'.phys.storage k = ws.phys.storage k) ∧ m'.stack = m.stack := by
   obtain ⟨x, ws₁, m₁, hx, _, r₁, c₁, w₁, f₁, _, k₁⟩ := fixedStore_evm hg P hn h hs i hi s hb
   obtain ⟨y, ws', m', hy, _, r₂, c₂, w₂, f₂, g₂, k₂⟩ :=
     fixedStore_evm hg P hn f₁ w₁.sim j hj t hb'
-  refine ⟨x, y, ws₁, m₁, ws', m', hx, hy, ?_, ?_, w₁, w₂, f₂, g₂, k₂.trans k₁⟩
+  refine ⟨x, y, ws₁, m₁, ws', m', hx, hy, ?_, ?_, w₁, w₂, f₂, g₂,
+    fun k hk hk' => (w₂.frame.1 k hk').trans (w₁.frame.1 k hk), k₂.trans k₁⟩
   · rw [WStmt.run, r₁, Option.bind_some, r₂]
   · rw [Evm.run] at c₁ c₂ ⊢
     rw [WStmt.toEvm, Evm.exec_append, c₁]
