@@ -29,11 +29,12 @@ What is unfolded, and where:
 
 * `limited`: in `entryBound`, `limitedRaise`, `limitedUse`, `limitedReset` and
   `full_limited`;
-* `room`: in `limitedUse`, and in `useRuns`, which folds the `require` into it.
+* `room`: in `limitedUse`, and in `useRuns`, which folds the `require` into it;
+* both: in the two `example`s after the definitions, by `rfl`.
 
 The three `_keeps` theorems, `raiseStep` and `entry_bounded` unfold nothing
-themselves.  `not_every_predicate`: no function here keeps every predicate, so
-each needs a fact about the body.  The refutations and runs at explicit states
+themselves.  `not_every_predicate`: none of `use`, `reset` and `raise` keeps
+every predicate, so each needs a fact about the body.  The refutations and runs at explicit states
 evaluate the core formula.
 -/
 
@@ -427,7 +428,7 @@ def asFull : Pred Quota [] :=
   ⟨"asFull", .and (.eq (used (lit ⟨1, rfl⟩)) (lit ⟨5, rfl⟩))
     (.and (.eq (used (lit ⟨2, rfl⟩)) (lit ⟨0, rfl⟩)) (.eq limit (lit ⟨5, rfl⟩)))⟩
 
-/-- No function keeps every predicate: `asFull` holds in `full` and not after
+/-- None of `reset`, `raise` and `use` keeps every predicate: `asFull` holds in `full` and not after
 `reset(1)`, `raise(1)` or `use(2, 1)`. -/
 theorem not_every_predicate : holds full (now asFull).toFml ∧
     ¬ holds full dl!{ [ reset(1); ] ‹(now asFull).toFml› } ∧

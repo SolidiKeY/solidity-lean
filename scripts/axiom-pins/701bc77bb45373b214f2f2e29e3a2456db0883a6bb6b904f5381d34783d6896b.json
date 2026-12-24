@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/SpecPredicates/Limited.lean:Solidity.Examples.SpecPredicates.Limited.entry_bounded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Limited.lean:Solidity.Examples.SpecPredicates.Limited.lower_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Limited.lean:Solidity.Examples.SpecPredicates.Limited.lower_not_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Limited.lean:Solidity.Examples.SpecPredicates.Limited.not_every_predicate": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Limited.lean:Solidity.Examples.SpecPredicates.Limited.raise_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Limited.lean:Solidity.Examples.SpecPredicates.Limited.reset_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Limited.lean:Solidity.Examples.SpecPredicates.Limited.use_checks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Limited.lean:Solidity.Examples.SpecPredicates.Limited.use_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
