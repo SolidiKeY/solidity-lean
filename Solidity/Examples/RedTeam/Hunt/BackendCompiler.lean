@@ -16,20 +16,22 @@ term, "the assumption solc makes". So a program accepted by `Compiler.compile` l
 the typed run leaves there, and `⟨ c = 5; m[0][K] = 7; ⟩ c == 5` is derivable.
 
 **Culprit.** `Solidity/Evm/Machine.lean:106` (`Slot.add`) adds an offset without reducing it modulo
-`2^256` ("unbounded", `:36`), and `inFrag` accepts an entry of any size. This is no hash collision:
-`keccak256(0,0) + K = 2^256 + 1`.
+`2^256` ("unbounded", `:35`), and `inFrag` bounds the length of a fixed array and the offset of a
+member, not the base plus the offset. This is no hash collision: `keccak256(0,0) + K = 2^256 + 1`.
 
-**Outside source.** solc 0.8.38 accepts the contract, with the warning that `m` "covers a large part
-of storage and thus makes collisions likely". Its code (legacy and via-IR, optimizer off), run on
-`@ethereumjs/evm` (Osaka), reverts at `require(c == 5)`; without the `require`, slot 1 holds 7.
+**Outside source.** solc 0.8.38 accepts the contract, with the warning that the array type "covers a
+large part of storage and thus makes collisions likely". Its code (legacy and via-IR,
+optimizer off), run on `@ethereumjs/evm` (Osaka), reverts at `require(c == 5)`; without the `require`, slot 1 holds 7.
 
 **Witness.** `accepted`, `symbolic_run`, `typed_run` and `calculus` are the model's answer;
 `one_word`, `numeric_revert` and `numeric_store` are the EVM's, from the repository's own numeric
 machine and Keccak. `compiler_endpoint_correct` stays true: it speaks of the symbolic machine.
-`compiler_correct_collisionFree` is not refuted: its region premise excludes this run.
+`compiler_correct_collisionFree` is not refuted, by an argument not proved here: a region bound
+of at most `K` fails its `Ready`, a larger one makes the regions meet and fails its hash premise.
 The missing wrap-around is already recorded for the machine (R34 in
-`docs/feature-work/roadmap-g04-restrictions.md`); new here are an accepted program and a derivable
-sequent that are false on the EVM.
+`docs/feature-work/roadmap-g04-restrictions.md`, `slot_add_wrap_mismatch` in
+`Bridge/SolidityBridge/ExternalEvm/Obstructions.lean`); new here are an accepted program and a
+derivable sequent that are false on the EVM.
 
 **Suggested fix.** Refuse in `inFrag` a contract with a type that solc warns about (`2^64` slots or
 more), and list the assumption for the calculus in `docs/solc-alignment.md`.
@@ -44,21 +46,22 @@ one that solc lays out.
 "Contract requires too much storage."
 
 **Witness.** `d` is given the slot `2^256`, which no EVM word names; its word is that of `c`, and
-the numeric machine reverts where the symbolic one succeeds. **Suggested fix.** Refuse a contract whose
-total size is above `W`.
+the numeric machine reverts where the symbolic one succeeds. **Suggested fix.** Refuse a contract
+of `W` slots or more, as solc does.
 
 ## 3. The static check skips the frame on the core branch (`Frame`)
 
 **Claim.** `Solidity/Backend/CompilerEndpoint.lean:30`: `staticRefused` checks "the array bound `L`
 against `Lmax`, the locals and the reserved frame on every branch".
 
-**Culprit.** `Solidity/Backend/Passes/WholeProgram/Refusal.lean:44`: the `core` arm checks `L` only.
+**Culprit.** `Solidity/Backend/Passes/WholeProgram/Refusal.lean:39`: the `core` arm checks `L` only.
 The check is sound, since the core `Input` does not read `frame` either: the text is wrong, not the
-theorem.
+theorem. `Refusal.lean:88` already excepts `core`, `referenceArrays` and `fixedMemory` from the
+reserved frame, but says that their `Input` bounds the locals, which the core one does not.
 
 **Witness.** A program that reserves one cell passes with `frame = 0`, and the fresh world is an
-accepted input there. **Suggested fix.** Correct the docstring: `core` checks `L` alone,
-`referenceArrays` and `fixedMemory` no reserved frame.
+accepted input there. **Suggested fix.** Correct both docstrings: `core` checks `L`
+alone, `referenceArrays` and `fixedMemory` no reserved frame.
 -/
 
 namespace Solidity.HuntBackendCompiler
