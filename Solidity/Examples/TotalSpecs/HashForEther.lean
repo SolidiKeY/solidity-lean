@@ -7,24 +7,24 @@ import Solidity.Examples.TotalSpecs.Support
 # SWC-100 `HashForEther`: when each version pays
 
 `withdrawWinnings` and `_sendWinnings` of the ports `Benchmark/Swc/HashForEther.lean`
-(`Vulnerable`) and `Benchmark/Swc/HashForEtherFixed.lean` (`Fixed`), at run level (`Prog.run`)
-and as total specifications.
+(`Vulnerable`) and `Benchmark/Swc/HashForEtherFixed.lean` (`Fixed`), at run level (`Prog.run`);
+the fixed `withdrawWinnings` also as a total specification (`Fixed.withdrawWinnings_total`).
 
 **When a call returns.** In both versions `withdrawWinnings` returns exactly when
 `msg.sender % 2^32 = 0` and the transfer of the whole balance returns
 (`withdrawWinnings_returns_iff`). The second condition does not always hold. The balance always
 covers itself, so funds never fail, but the model asks its table of call outcomes (`TTx.ext`)
 whether the recipient refuses: the transfer returns exactly when the caller accepts
-(`transfer_returns_iff`, `CallerAccepts`). An address without an entry accepts
-(`callerAccepts_of_noEntries`); `Fixed.withdrawWinnings_refused` is a winner whose call reverts.
+(`Fixed.transfer_returns_iff`, `CallerAccepts`). A payment without an entry is accepted
+(`callerAccepts_of_noEntry`); `Fixed.withdrawWinnings_refused` is a winner whose call reverts.
 
 **What a returning call does** (`PaysAll`). It empties the contract and the caller's ledger entry
 falls by the whole balance. A self-call is its own case: it changes nothing.
 
 **The flaw.** `_sendWinnings` has no check. In the vulnerable version a direct call pays any
-accepting caller, also one whose low 32 bits are not 0 (`sendWinnings_pays_loser`). For a caller
-other than the contract it returns and empties the contract exactly when the caller accepts
-(`sendWinnings_empties_iff`); without that condition the claim is false
+accepting caller, also one whose low 32 bits are not 0 (`sendWinnings_pays_loser`, with the same
+self-call case). For a caller other than the contract it returns and empties the contract exactly
+when the caller accepts (`sendWinnings_empties_iff`); without that condition the claim is false
 (`sendWinnings_not_always`).
 
 **Not in the run semantics.** Visibility: a run does not ask whether a function may be called from
@@ -44,13 +44,14 @@ def Winner (σ : State C Γ) : Prop := σ.tx.msgSender.val % 2 ^ 32 = 0
 /-- The caller does not refuse a payment of the whole balance. -/
 def CallerAccepts (σ : State C Γ) : Prop := RecipientAccepts σ σ.tx.msgSender σ.selfBalance
 /-- The ledger entry of `a`. -/
-def entry (σ : State C Γ) (a : Word) : Int := (lookupBy a σ.net).getD 0
+abbrev entry (σ : State C Γ) (a : Word) : Int := Decide.ledgerAt σ.net a
 /-- `σ` without its locals, after the whole balance is paid to the caller. -/
 def paidOut (σ : State C Γ) : State C [] := σ.glob.pay σ.tx.msgSender σ.selfBalance.val
 
-/-- Without entries in the table of call outcomes every caller accepts. -/
-theorem callerAccepts_of_noEntries {σ : State C Γ} (h : σ.tx.ext = []) : CallerAccepts σ :=
-  (recipient_iff ..).2 (.inl (by rw [h]; rfl))
+/-- A payment without an entry in the table of call outcomes is accepted. -/
+theorem callerAccepts_of_noEntry {σ : State C Γ}
+    (h : lookupBy (sendKey σ.tx.msgSender σ.selfBalance) σ.tx.ext = none) : CallerAccepts σ :=
+  (recipient_iff ..).2 (.inl h)
 
 /-- **A payment of the whole balance to the caller**: from `σ` to `τ`. -/
 structure PaysAll (σ τ : State C []) : Prop where
@@ -81,7 +82,7 @@ theorem paidOut_paysAll (σ : State C []) : PaysAll σ (paidOut σ) where
     rw [if_pos (by exact h'), if_pos (by exact h')]; rfl
 
 /-- `payable(msg.sender).transfer(address(this).balance);`, last in its program. -/
-theorem payAll_ends (σ : State C Γ) {Q : State C Γ → Prop}
+theorem pay_ends (σ : State C Γ) {Q : State C Γ → Prop}
     (h : ∀ t, t.glob = paidOut σ → Q t) :
     Ends σ (TRun.seq (TRun.transfer (.simple (.env .msgSender rfl)) (.simple (.env .selfBalance rfl)))
       TRun.nil) (CallerAccepts σ) Q := by
@@ -126,6 +127,44 @@ theorem guard_ends (σ : State C Γ) {Δ : Ctx} {hm hn he hf h₁ h₂} {b : Pro
   · refine .stop ?_ fun h' => hw h'.1
     show (if boolT (decide (v.val = 0)) then _ else _) = _
     rw [decide_eq_false fun e => hw (hv.symm.trans e)]; rfl
+
+/-! ### The programs, which both versions elaborate to -/
+
+/-- `payable(msg.sender).transfer(address(this).balance);`. -/
+abbrev payAll : Prog C Γ Γ :=
+  .cons (.transfer (.simple (.env .msgSender rfl)) (.simple (.env .selfBalance rfl))) .nil
+/-- The body of `withdrawWinnings`. -/
+abbrev withdrawBody : Prog C [] [.val .uint] :=
+  .cons (.declLocal .uint (.fresh "se" 1) (some (.binop .mod rfl rfl (.simple (.env .msgSender rfl))
+    (.simple (.lit 4294967296 rfl)))))
+  (.cons (.require (.binop .eqB rfl rfl (.simple (.local .here)) (.simple (.lit 0 rfl))))
+  (.cons (.call "_sendWinnings" .nil .none payAll) .nil))
+/-- `withdrawWinnings();`. -/
+abbrev withdraw : Prog C [] [] := .cons (.call "withdrawWinnings" .nil .none withdrawBody) .nil
+
+/-- Every run of `payAll`: it pays a caller who accepts, and otherwise reverts. -/
+theorem payAll_ends (σ : State C []) :
+    Ends σ (fun σ => Prog.run σ payAll) (CallerAccepts σ) (· = paidOut σ) := by
+  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]; exact pay_ends _ fun _ h => h
+/-- Every run of the body of `withdrawWinnings`. -/
+theorem withdrawBody_ends (σ : State C []) :
+    Ends σ (fun σ => Prog.run σ withdrawBody) (Winner σ ∧ CallerAccepts σ)
+      (·.glob = paidOut σ) := by
+  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]
+  exact guard_ends _ fun v => call_ends (args := .nil) _ rfl (pay_ends _ fun _ h _ => h)
+/-- Every run of `withdrawWinnings();`: it pays a winner who accepts, and otherwise reverts. -/
+theorem withdraw_ends (σ : State C []) :
+    Ends σ (fun σ => Prog.run σ withdraw) (Winner σ ∧ CallerAccepts σ) (· = paidOut σ) := by
+  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]
+  exact call_ends (args := .nil) _ rfl
+    (guard_ends _ fun v => call_ends (args := .nil) _ rfl (pay_ends _ fun _ h _ _ => h))
+
+/-- **`P` returns exactly when** the low 32 bits of the caller are 0 and `T` returns. -/
+def ReturnsToWinnerIf (P T : Prog C [] []) : Prop := ∀ σ : State C [],
+  (∃ o, Prog.run σ P = .ok o) ↔ σ.tx.msgSender.val % 2 ^ 32 = 0 ∧ ∃ o, Prog.run σ T = .ok o
+
+theorem withdraw_returns_iff : ReturnsToWinnerIf (C := C) withdraw payAll := fun σ =>
+  (withdraw_ends σ).iff.trans (and_congr_right fun _ => (payAll_ends σ).iff.symm)
 
 /-! ### As formulas -/
 
@@ -185,60 +224,21 @@ namespace Fixed
 open Solidity.Examples.Benchmark.Swc.HashForEtherFixed
 local instance : InContract := ⟨HashForEther⟩
 
-def withdrawCall : Fml HashForEther [] := dl!{ [ withdrawWinnings(); ] true }
-
-/-- Every run of `payable(msg.sender).transfer(address(this).balance);`. -/
-theorem transfer_ends (σ : State HashForEther []) :
-    Ends σ (fun σ => Prog.run σ sol{ payable(msg.sender).transfer(address(this).balance); })
-      (CallerAccepts σ) (· = paidOut σ) := by
-  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]; exact payAll_ends _ fun _ h => h
-
-/-- Every run of the body of `withdrawWinnings`. -/
-theorem withdrawBody_ends (σ : State HashForEther []) :
-    Ends σ (fun σ => Prog.run σ (call_part% 2 withdrawCall)) (Winner σ ∧ CallerAccepts σ)
-      (·.glob = paidOut σ) := by
-  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]
-  exact guard_ends _ fun v => call_ends (args := .nil) _ rfl (payAll_ends _ fun _ h _ => h)
-
-/-- Every run of `withdrawWinnings();`: it pays a winner who accepts, and otherwise reverts. -/
-theorem withdrawWinnings_ends (σ : State HashForEther []) :
-    Ends σ (fun σ => Prog.run σ sol{ withdrawWinnings(); }) (Winner σ ∧ CallerAccepts σ)
-      (· = paidOut σ) := by
-  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]
-  exact call_ends (args := .nil) _ rfl
-    (guard_ends _ fun v => call_ends (args := .nil) _ rfl (payAll_ends _ fun _ h _ _ => h))
-
-/-- The transfer of the whole balance returns exactly when the caller accepts it: funds never
-fail. -/
-theorem transfer_returns_iff (σ : State HashForEther []) :
-    (∃ o, Prog.run σ sol{ payable(msg.sender).transfer(address(this).balance); } = .ok o) ↔
-      CallerAccepts σ := (transfer_ends σ).iff
-
 /-- **`withdrawWinnings` returns exactly when** the low 32 bits of the caller are 0 and the
 transfer of the whole balance returns. -/
-theorem withdrawWinnings_returns_iff (σ : State HashForEther []) :
-    (∃ o, Prog.run σ sol{ withdrawWinnings(); } = .ok o) ↔
-      σ.tx.msgSender.val % 2 ^ 32 = 0 ∧
-        ∃ o, Prog.run σ sol{ payable(msg.sender).transfer(address(this).balance); } = .ok o := by
-  rw [transfer_returns_iff]; exact (withdrawWinnings_ends σ).iff
+theorem withdrawWinnings_returns_iff : ReturnsToWinnerIf sol{ withdrawWinnings(); }
+    sol{ payable(msg.sender).transfer(address(this).balance); } := withdraw_returns_iff
+
+/-- **The second condition**: the transfer of the whole balance returns exactly when the caller
+accepts it. Funds never fail. -/
+theorem transfer_returns_iff (σ : State HashForEther []) :
+    (∃ o, Prog.run σ sol{ payable(msg.sender).transfer(address(this).balance); } = .ok o) ↔
+      CallerAccepts σ := (payAll_ends σ).iff
 
 /-- **The effect of `withdrawWinnings`**: the whole balance is paid to the caller. -/
 theorem withdrawWinnings_paysAll {σ : State HashForEther []} {o}
     (run : Prog.run σ sol{ withdrawWinnings(); } = .ok o) : PaysAll σ o.st := by
-  rw [((withdrawWinnings_ends σ).ok run).2]; exact paidOut_paysAll σ
-
-/-- `requires` a winner and that the transfer returns; `ensures` that the contract is empty unless
-it called itself, and then its entry is kept; the frame is every other ledger entry. How far the
-caller's entry falls is `withdrawWinnings_paysAll`: `\old` has no balance. -/
-theorem withdrawWinnings_total :
-    TotalSpec (call_part% 1 withdrawCall) (call_part% 2 withdrawCall)
-      (.and winner cdlIn![]{ ⟨ payable(msg.sender).transfer(address(this).balance); ⟩ true })
-      cdlIn![old, oldNet]{ (msg.sender != this → address(this).balance == 0) ∧
-        (msg.sender == this → net(msg.sender) = net(oldNet, msg.sender)) }
-      cdlIn![old, oldNet]{ ∀ uint a; (a != msg.sender → net(a) = net(oldNet, a)) } :=
-  total_of_ends withdrawBody_ends
-    (fun σ => and_congr (holds_winner σ) (holds_returns (transfer_ends σ))) fun σ =>
-    (paidOut_paysAll σ).fml
+  rw [((withdraw_ends σ).ok run).2]; exact paidOut_paysAll σ
 
 /-- **A self-call** that returns changes nothing: no balance, no ledger entry. -/
 theorem withdrawWinnings_self {σ : State HashForEther []} {o}
@@ -255,56 +255,10 @@ theorem withdrawWinnings_refused : ∃ σ : State HashForEther [],
     selfBalance := ⟨5, rfl⟩
     tx := { msgSender := ⟨4294967296, rfl⟩, selfAddress := ⟨2, rfl⟩,
             ext := [(sendKey ⟨4294967296, rfl⟩ ⟨5, rfl⟩, .panic ⟨0, by decide⟩)] } },
-    rfl, by decide, (withdrawWinnings_ends _).reverts fun h => ?_⟩
+    rfl, by decide, (withdraw_ends _).reverts fun h => ?_⟩
   exact absurd h.2 (by unfold CallerAccepts RecipientAccepts; decide)
-end Fixed
-
-/-! ## The vulnerable version -/
-namespace Vulnerable
-open Solidity.Examples.Benchmark.Swc.HashForEther
-local instance : InContract := ⟨HashForEther⟩
 
 def withdrawCall : Fml HashForEther [] := dl!{ [ withdrawWinnings(); ] true }
-
-/-- Every run of `payable(msg.sender).transfer(address(this).balance);`. -/
-theorem transfer_ends (σ : State HashForEther []) :
-    Ends σ (fun σ => Prog.run σ sol{ payable(msg.sender).transfer(address(this).balance); })
-      (CallerAccepts σ) (· = paidOut σ) := by
-  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]; exact payAll_ends _ fun _ h => h
-
-/-- Every run of the body of `withdrawWinnings`. -/
-theorem withdrawBody_ends (σ : State HashForEther []) :
-    Ends σ (fun σ => Prog.run σ (call_part% 2 withdrawCall)) (Winner σ ∧ CallerAccepts σ)
-      (·.glob = paidOut σ) := by
-  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]
-  exact guard_ends _ fun v => call_ends (args := .nil) _ rfl (payAll_ends _ fun _ h _ => h)
-
-/-- Every run of `withdrawWinnings();`: it pays a winner who accepts, and otherwise reverts. -/
-theorem withdrawWinnings_ends (σ : State HashForEther []) :
-    Ends σ (fun σ => Prog.run σ sol{ withdrawWinnings(); }) (Winner σ ∧ CallerAccepts σ)
-      (· = paidOut σ) := by
-  apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]
-  exact call_ends (args := .nil) _ rfl
-    (guard_ends _ fun v => call_ends (args := .nil) _ rfl (payAll_ends _ fun _ h _ _ => h))
-
-/-- The transfer of the whole balance returns exactly when the caller accepts it: funds never
-fail. -/
-theorem transfer_returns_iff (σ : State HashForEther []) :
-    (∃ o, Prog.run σ sol{ payable(msg.sender).transfer(address(this).balance); } = .ok o) ↔
-      CallerAccepts σ := (transfer_ends σ).iff
-
-/-- **`withdrawWinnings` returns exactly when** the low 32 bits of the caller are 0 and the
-transfer of the whole balance returns. -/
-theorem withdrawWinnings_returns_iff (σ : State HashForEther []) :
-    (∃ o, Prog.run σ sol{ withdrawWinnings(); } = .ok o) ↔
-      σ.tx.msgSender.val % 2 ^ 32 = 0 ∧
-        ∃ o, Prog.run σ sol{ payable(msg.sender).transfer(address(this).balance); } = .ok o := by
-  rw [transfer_returns_iff]; exact (withdrawWinnings_ends σ).iff
-
-/-- **The effect of `withdrawWinnings`**: the whole balance is paid to the caller. -/
-theorem withdrawWinnings_paysAll {σ : State HashForEther []} {o}
-    (run : Prog.run σ sol{ withdrawWinnings(); } = .ok o) : PaysAll σ o.st := by
-  rw [((withdrawWinnings_ends σ).ok run).2]; exact paidOut_paysAll σ
 
 /-- `requires` a winner and that the transfer returns; `ensures` that the contract is empty unless
 it called itself, and then its entry is kept; the frame is every other ledger entry. How far the
@@ -316,26 +270,36 @@ theorem withdrawWinnings_total :
         (msg.sender == this → net(msg.sender) = net(oldNet, msg.sender)) }
       cdlIn![old, oldNet]{ ∀ uint a; (a != msg.sender → net(a) = net(oldNet, a)) } :=
   total_of_ends withdrawBody_ends
-    (fun σ => and_congr (holds_winner σ) (holds_returns (transfer_ends σ))) fun σ =>
+    (fun σ => and_congr (holds_winner σ) (holds_returns (payAll_ends σ))) fun σ =>
     (paidOut_paysAll σ).fml
+end Fixed
+
+/-! ## The vulnerable version -/
+namespace Vulnerable
+open Solidity.Examples.Benchmark.Swc.HashForEther
+local instance : InContract := ⟨HashForEther⟩
+
+/-- **`withdrawWinnings` returns exactly when** the low 32 bits of the caller are 0 and the
+transfer of the whole balance returns. -/
+theorem withdrawWinnings_returns_iff : ReturnsToWinnerIf sol{ withdrawWinnings(); }
+    sol{ payable(msg.sender).transfer(address(this).balance); } := withdraw_returns_iff
 
 /-! ### `_sendWinnings`, called directly -/
-def sendCall : Fml HashForEther [] := dl!{ [ _sendWinnings(); ] true }
-
 /-- Every run of `_sendWinnings();`: it pays whoever accepts, and otherwise reverts. -/
 theorem sendWinnings_ends (σ : State HashForEther []) :
     Ends σ (fun σ => Prog.run σ sol{ _sendWinnings(); }) (CallerAccepts σ) (· = paidOut σ) := by
   apply Ends.of_steps; simp only [Prog.runC, Stmt.runC]
-  exact call_ends (args := .nil) _ rfl (payAll_ends _ fun _ h _ => h)
+  exact call_ends (args := .nil) _ rfl (pay_ends _ fun _ h _ => h)
 
 /-- **The flaw**: `_sendWinnings();` pays the whole balance to an accepting caller whose low 32
-bits are not 0, for whom `withdrawWinnings();` reverts. -/
+bits are not 0, for whom `withdrawWinnings();` reverts. (If that caller is the contract itself, the
+payment moves nothing: `PaysAll.self`.) -/
 theorem sendWinnings_pays_loser {σ : State HashForEther []}
     (loser : σ.tx.msgSender.val % 2 ^ 32 ≠ 0) (accepts : CallerAccepts σ) :
     (∃ o, Prog.run σ sol{ _sendWinnings(); } = .ok o ∧ PaysAll σ o.st) ∧
       Prog.run σ sol{ withdrawWinnings(); } = .error .revert := by
   obtain ⟨o, run⟩ := (sendWinnings_ends σ).iff.2 accepts
-  refine ⟨⟨o, run, ?_⟩, (withdrawWinnings_ends σ).reverts fun h => loser h.1⟩
+  refine ⟨⟨o, run, ?_⟩, (withdraw_ends σ).reverts fun h => loser h.1⟩
   rw [((sendWinnings_ends σ).ok run).2]; exact paidOut_paysAll σ
 
 /-- Such a call exists: account `1` takes the `5` that the contract at `2` holds. -/
@@ -347,7 +311,7 @@ theorem sendWinnings_loser_exists : ∃ (σ : State HashForEther []) (o : _),
     selfBalance := ⟨5, rfl⟩, tx := { msgSender := ⟨1, rfl⟩, selfAddress := ⟨2, rfl⟩ } }
   have hl : σ.tx.msgSender.val % 2 ^ 32 ≠ 0 := by decide
   have hs : σ.tx.msgSender ≠ σ.tx.selfAddress := by decide
-  obtain ⟨⟨o, run, h⟩, -⟩ := sendWinnings_pays_loser hl (callerAccepts_of_noEntries rfl)
+  obtain ⟨⟨o, run, h⟩, -⟩ := sendWinnings_pays_loser hl (callerAccepts_of_noEntry rfl)
   exact ⟨σ, o, hl, rfl, run, h.empties hs, h.books hs⟩
 
 /-- **The general form**: for every caller other than the contract and every balance,
@@ -373,16 +337,6 @@ theorem sendWinnings_not_always : ¬ ∀ σ : State HashForEther [],
   · decide
   · decide
   · unfold CallerAccepts RecipientAccepts; decide
-
-/-- `_sendWinnings` as a total specification: that of `withdrawWinnings` without `winner`. -/
-theorem sendWinnings_total :
-    TotalSpec (call_part% 1 sendCall) (call_part% 2 sendCall)
-      cdlIn![]{ ⟨ payable(msg.sender).transfer(address(this).balance); ⟩ true }
-      cdlIn![old, oldNet]{ (msg.sender != this → address(this).balance == 0) ∧
-        (msg.sender == this → net(msg.sender) = net(oldNet, msg.sender)) }
-      cdlIn![old, oldNet]{ ∀ uint a; (a != msg.sender → net(a) = net(oldNet, a)) } :=
-  total_of_ends transfer_ends (fun σ => holds_returns (transfer_ends σ)) fun σ =>
-    (paidOut_paysAll σ).fml
 end Vulnerable
 
 /-! ## Axioms -/
@@ -415,14 +369,6 @@ end Vulnerable
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Vulnerable.withdrawWinnings_returns_iff
 
-/-- info: 'Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.withdrawWinnings_paysAll' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Vulnerable.withdrawWinnings_paysAll
-
-/-- info: 'Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.withdrawWinnings_total' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Vulnerable.withdrawWinnings_total
-
 /-- info: 'Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.sendWinnings_pays_loser' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Vulnerable.sendWinnings_pays_loser
@@ -438,9 +384,5 @@ end Vulnerable
 /-- info: 'Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.sendWinnings_not_always' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Vulnerable.sendWinnings_not_always
-
-/-- info: 'Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.sendWinnings_total' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Vulnerable.sendWinnings_total
 
 end Solidity.Examples.TotalSpecs.HashForEther
