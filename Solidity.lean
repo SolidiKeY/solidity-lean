@@ -383,7 +383,6 @@ import Solidity.Backend.InternalDispatch.FrozenV2
 import Solidity.Backend.InternalDispatch.FrozenV3
 import Solidity.Backend.InternalDispatch.Typed
 import Solidity.Backend.InternalFlow.CallsProgramBridge
-import Solidity.Backend.InternalFlow.CallsProgramBridgeFixture
 import Solidity.Backend.InternalFlow.RuntimeFrameArgumentAgreement
 import Solidity.Backend.InternalFlow.RuntimeFrameBytes
 import Solidity.Backend.InternalFlow.RuntimeFrameCallAgreement
@@ -1002,7 +1001,6 @@ import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragmentTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckSuccess
 import Solidity.Backend.Passes.Bytes.FullMachine.Checked
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedDivergence
-import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.CompiledReads
 import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
@@ -1019,7 +1017,6 @@ import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentIsolation
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
 import Solidity.Backend.Passes.Bytes.FullMachine.ExitObservation
-import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 import Solidity.Backend.Passes.Bytes.FullMachine.HeapRepresentation
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
@@ -1030,10 +1027,8 @@ import Solidity.Backend.Passes.Bytes.FullMachine.LocalInputStoreRead
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
-import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.NumericMemory
-import Solidity.Backend.Passes.Bytes.FullMachine.NumericSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
@@ -2226,7 +2221,9 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallArmConditional
+import Solidity.Correctness.Elab.KnotStable.CallDecreases
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.External
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
@@ -2273,14 +2270,17 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence
@@ -2764,7 +2764,6 @@ import Solidity.Correctness.Lowering.Total.Versions.Matching
 import Solidity.Correctness.Lowering.Total.Versions.Primitive
 import Solidity.Correctness.Lowering.Total.Versions.Self
 import Solidity.Correctness.Lowering.Unchecked.CallWitness
-import Solidity.Correctness.Lowering.Unchecked.CalleeMode
 import Solidity.Correctness.Lowering.Unchecked.Composition
 import Solidity.Correctness.Lowering.Unchecked.CompoundOne
 import Solidity.Correctness.Lowering.Unchecked.Discarded
@@ -2778,8 +2777,6 @@ import Solidity.Correctness.Lowering.Unchecked.PowerV2Arithmetic
 import Solidity.Correctness.Lowering.Unchecked.RawOne
 import Solidity.Correctness.Lowering.Unchecked.Relation
 import Solidity.Correctness.Lowering.Unchecked.SourceOne
-import Solidity.Correctness.Lowering.Unchecked.SourceSpelling
-import Solidity.Correctness.Lowering.Unchecked.UpdateArithmetic
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordAssociation
 import Solidity.Correctness.Lowering.Unchecked.WordOne
@@ -2935,7 +2932,6 @@ import Solidity.Evm.MemoryLoopScopeSound
 import Solidity.Evm.MemoryLoopScopeSourceExamples
 import Solidity.Evm.MemoryLoopSourceExamples
 import Solidity.Evm.MemoryMixedLoop
-import Solidity.Evm.MemoryMixedLoopAllocation
 import Solidity.Evm.MemoryMixedLoopCompile
 import Solidity.Evm.MemoryMixedLoopFinite
 import Solidity.Evm.MemoryNestedFixedDefaultExamples
@@ -2967,13 +2963,10 @@ import Solidity.Evm.MemoryObjects
 import Solidity.Evm.MemoryPathExamples
 import Solidity.Evm.MemoryPaths
 import Solidity.Evm.MemoryPrimitiveStructArrayDefaultExamples
-import Solidity.Evm.MemoryRecursiveAllocation
 import Solidity.Evm.MemoryRecursiveBranchRoom
 import Solidity.Evm.MemoryRecursiveCert
 import Solidity.Evm.MemoryRecursiveCompile
 import Solidity.Evm.MemoryRecursiveComposition
-import Solidity.Evm.MemoryRecursiveDemandBounds
-import Solidity.Evm.MemoryRecursiveDemandViews
 import Solidity.Evm.MemoryRecursiveDispatch
 import Solidity.Evm.MemoryRecursiveFinite
 import Solidity.Evm.MemoryRecursiveHorizon
@@ -3029,7 +3022,6 @@ import Solidity.Evm.MemoryStructReferenceAlloc
 import Solidity.Evm.MemoryStructReferenceCode
 import Solidity.Evm.MemoryStructReferenceDefaultBoundaries
 import Solidity.Evm.MemoryStructReferenceDefaultExamples
-import Solidity.Evm.MemoryStructReferenceDefaultLiterals
 import Solidity.Evm.MemoryStructReferenceDefaultModes
 import Solidity.Evm.MemoryStructSource
 import Solidity.Evm.Repr
@@ -3362,11 +3354,8 @@ import Solidity.Frontend.SolcJson.TryPanicSourceCaller
 import Solidity.Frontend.SolcJson.TryPanicSourceData
 import Solidity.Frontend.SolcJson.TryPanicSourcePlan
 import Solidity.Frontend.SolcJson.Yul
-import Solidity.Frontend.SolcJson.YulAssignmentPath
 import Solidity.Frontend.SolcJson.YulAttachedUse
-import Solidity.Frontend.SolcJson.YulBlockPath
 import Solidity.Frontend.SolcJson.YulBuiltinUse
-import Solidity.Frontend.SolcJson.YulControlFields
 import Solidity.Frontend.SolcJson.YulExpressionPath
 import Solidity.Frontend.SolcJson.YulExpressionPositions
 import Solidity.Frontend.SolcJson.YulForwardJson
@@ -3378,17 +3367,12 @@ import Solidity.Frontend.SolcJson.YulNamespaceBinding
 import Solidity.Frontend.SolcJson.YulObjectLookup
 import Solidity.Frontend.SolcJson.YulOccurrenceCollect
 import Solidity.Frontend.SolcJson.YulOccurrenceSchema
-import Solidity.Frontend.SolcJson.YulPrefix
 import Solidity.Frontend.SolcJson.YulRawParse
 import Solidity.Frontend.SolcJson.YulReferenceAttachment
 import Solidity.Frontend.SolcJson.YulReferenceCover
 import Solidity.Frontend.SolcJson.YulSafety
 import Solidity.Frontend.SolcJson.YulScopedJson
 import Solidity.Frontend.SolcJson.YulScopedParse
-import Solidity.Frontend.SolcJson.YulStatementTags
-import Solidity.Frontend.SolcJson.YulStatementTrace
-import Solidity.Frontend.SolcJson.YulTargetPath
-import Solidity.Frontend.SolcJson.YulTypedChildren
 import Solidity.Frontend.SolcJson.YulWords
 import Solidity.Frontend.Source
 import Solidity.Frontend.SourceUnits
@@ -4701,6 +4685,7 @@ import Solidity.Taclets.Calls.Refuted
 import Solidity.Taclets.Calls.Report
 import Solidity.Taclets.Calls.Settled
 import Solidity.Taclets.Common.Settled
+import Solidity.Taclets.Compose
 import Solidity.Taclets.EvaluationOrder.Derived1
 import Solidity.Taclets.EvaluationOrder.Derived2
 import Solidity.Taclets.EvaluationOrder.Report
@@ -4894,7 +4879,9 @@ import Solidity.Tools.RefuteFirst.Gen
 import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.Session
 import Solidity.Tools.RefuteFirst.SessionModel
+import Solidity.Tools.RefuteFirst.SessionTest
 import Solidity.Tools.RefuteFirst.Statement
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.Tools.RefuteFirst.Taclets
@@ -4920,6 +4907,8 @@ import Solidity.Typing.CanonTest
 import Solidity.Typing.CleanTail
 import Solidity.Typing.CleanTailFlow
 import Solidity.Typing.CleanTailFlow.Accepts
+import Solidity.Typing.CleanTailFlow.Live
+import Solidity.Typing.CleanTailFlow.Steps
 import Solidity.Typing.CleanTailRun
 import Solidity.Typing.Constructibility
 import Solidity.Typing.Fits
