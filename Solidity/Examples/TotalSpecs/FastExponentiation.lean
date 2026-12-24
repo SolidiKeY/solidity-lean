@@ -6,10 +6,13 @@ import Solidity.Semantics.RunFuel
 # Total specification of exponentiation by squaring, at run level
 
 `power` of `Examples/Benchmark/Algorithms/FastExponentiation.lean`.  Its
-`requires` is `base ^ exponent < 2 ^ 256`, which no clause writes, so the two
+`requires` is `base ^ exponent < 2 ^ 256` over the naturals.  The clauses have
+no such power, and a formula has only Solidity's checked `**`, so the two
 halves of `TotalSpec` are stated over typed states (`RunTotalSpec`).
 
-* `square_step`: over `Nat`, one turn keeps `r * x ^ e`.
+* `square_step`: over `Nat`, `r * x ^ e` is kept when `e` is halved, `r` takes
+  the odd factor and `x` is squared; `square_step_skip`: also where the
+  square is skipped, as in the program's last turn.
 * `power_total`: where the power fits, the body returns it and leaves
   everything but its return variable as it was; elsewhere it reverts.
 * `power_naturalSpec`, `power_keeps_storage`, `power_returns_iff`: the port's
@@ -316,12 +319,6 @@ def exponentOf (σ : State FastExponentiation Params) : Nat :=
 def resultOf (τ : State FastExponentiation (.val .uint :: Params)) : Nat :=
   (TEnv.get .here τ.env : PrimTy.uint.Denote).1.toNat
 
-theorem uint_toNat (v : PrimTy.uint.Denote) : v.1.toNat < 2 ^ 256 ∧ v = uintOfNat v.1.toNat := by
-  have hv := v.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at hv
-  have h : v.1.toNat < 2 ^ 256 := by omega
-  exact ⟨h, Subtype.ext (by rw [uintOfNat_val h]; omega)⟩
-
 /-- The body as its loop: the loop starts at `r = 1`, `x = base`, `e = exponent`. -/
 theorem body_run (σ : State FastExponentiation Params) :
     Prog.runSt (powerRet.enterT σ).st powerBody =
@@ -332,7 +329,7 @@ theorem body_run (σ : State FastExponentiation Params) :
       (((powerRet.enterT σ).st.push (t := .val .uint) (uintOfNat 1)).push (t := .val .uint)
         (TEnv.get (.there .here) σ.env)).push (t := .val .uint) (TEnv.get .here σ.env) := by
     unfold locals baseOf exponentOf
-    rw [← (uint_toNat _).2, ← (uint_toNat _).2]
+    rw [uintOfNat_toNat, uintOfNat_toNat]
   rw [powerBody_shape, hs, Prog.runSt_cons, Stmt.runSt_declLocal]
   show Prog.runSt _ _ = _
   rw [Prog.runSt_cons, Stmt.runSt_declLocal]
@@ -350,7 +347,7 @@ theorem power_total : RunTotalSpec powerRet powerBody
     (fun σ τ => τ = σ.push (t := .val .uint) (uintOfNat (baseOf σ ^ exponentOf σ))) := by
   have key (σ : State FastExponentiation Params) :=
     loop_run (σ := (powerRet.enterT σ).st) (r := 1) (x := baseOf σ) (e := exponentOf σ) (by decide)
-      (uint_toNat (TEnv.get (.there .here) σ.env)).1 (uint_toNat (TEnv.get .here σ.env)).1
+      (Decide.uint_toNat_lt _) (Decide.uint_toNat_lt _)
       (fun _ => Nat.one_pos)
   constructor
   · intro σ hσ
