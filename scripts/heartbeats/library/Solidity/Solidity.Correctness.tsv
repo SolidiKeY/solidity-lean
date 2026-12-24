@@ -31,7 +31,8 @@ Elab.KnotStable.HoistBytesTupleIndexRefusal	1897	c06a57018b78f631
 Elab.KnotStable.HoistCallArgumentsConditional	39061	c06a57018b78f631
 Elab.KnotStable.HoistCallAssembly	13762	c06a57018b78f631
 Elab.KnotStable.HoistCallResultConditional	127592	c06a57018b78f631
-Elab.KnotStable.HoistCallTailDecreases.Bounds	2035	c06a57018b78f631
+Elab.KnotStable.HoistCallTailDecreases	13852	c06a57018b78f631
+Elab.KnotStable.HoistCallTailDecreases.Bounds	1951	c06a57018b78f631
 Elab.KnotStable.HoistCallTailDecreases.Hoisting	132332	c06a57018b78f631
 Elab.KnotStable.HoistCallTailDecreases.Operands	43690	c06a57018b78f631
 Elab.KnotStable.HoistCallTailDecreases.Preparation	9282	c06a57018b78f631
@@ -54,6 +55,7 @@ Elab.KnotStable.HoistSliceLengthRefusal	1010	c06a57018b78f631
 Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
 Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
 Elab.KnotStable.RankPotential.Conflicts	1243	c06a57018b78f631
+Elab.KnotStable.RankPotential.Outputs.Structural	752169	c06a57018b78f631
 Elab.KnotStable.RankPotential.Weight	28793	c06a57018b78f631
 Elab.KnotStable.StmtArmConditional	4468	c06a57018b78f631
 Elab.KnotStable.StmtConditional	528334	c06a57018b78f631
@@ -126,6 +128,7 @@ Lowering.Loops.DoContinue	16199
 Lowering.Loops.Family	5859
 Lowering.Loops.ForBreak	5925
 Lowering.Loops.Horizon	110866
+Lowering.Loops.Identity	73457	c06a57018b78f631
 Lowering.Loops.ReturnFamily	3898
 Lowering.Loops.ReturnThen	109576
 Lowering.Loops.Returns	13014
