@@ -2250,6 +2250,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Bounds
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Hoisting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
@@ -2281,6 +2282,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Structural
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
@@ -4321,6 +4323,7 @@ import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run
 import Solidity.Semantics.Surface.Syntax
 import Solidity.Semantics.Termination
