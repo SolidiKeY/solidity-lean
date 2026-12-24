@@ -1,0 +1,65 @@
+{
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.approve_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.burn_obligation_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.burn_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.burnCore_obligation_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.burnCore_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.burnFrom_maximal_apart": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.burnFrom_needs_allowance": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.burnFrom_obligation_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.burnFrom_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.spendAllowance_obligation_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.spendAllowance_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.subW_val": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Burnable.lean:Solidity.Examples.TotalSpecs.Burnable.wrapped_sub": [
+  "Quot.sound",
+  "propext"
+ ]
+}

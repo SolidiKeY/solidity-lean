@@ -8,7 +8,8 @@ import Solidity.Examples.TotalSpecs.Support
 `_approve`, `_spendAllowance`, `_burn`, `burn` and `burnFrom` of the port
 `Benchmark/TokenExtensions/Burnable.lean`: where `requires` holds the call returns
 with `ensures` and the frame, elsewhere it reverts.  No premise relates the supply
-to the value: `ensures` keeps both word cases of the unchecked supply write.
+to the value: `ensures` keeps both word cases of the unchecked supply write.  The
+frames are of the storage; they say nothing of the ledger.
 
 * `wrapped_sub`, `subW_val`: a wrapped difference by its guard.
 * `approve_total`, `spendAllowance_total`, `burnCore_total`: from the inlined bodies.
@@ -449,14 +450,33 @@ theorem burnFrom_maximal_apart {ens frame : Fml ERC20Burnable ([] ++ (Olds ++ [.
   obtain ⟨τ, hq, hn⟩ := Quiet.exists_of_diamond (by quiet_body) _ (maximal (State.init _) rfl)
   exact TotalSpec.not_of_reverts τ hq (h.revert τ hn) burnFrom_total
 
--- The headline theorems rest on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``wrapped_sub, ``subW_val, ``approve_total, ``spendAllowance_total,
-      ``burnCore_total, ``burn_total, ``burnFrom_total, ``spendAllowance_obligation_valid,
-      ``burnCore_obligation_valid, ``burn_obligation_valid, ``burnFrom_obligation_valid,
-      ``burnFrom_needs_allowance, ``burnFrom_maximal_apart] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-! ## Axioms -/
+
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.wrapped_sub' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms wrapped_sub
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.subW_val' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms subW_val
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.approve_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms approve_total
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.spendAllowance_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms spendAllowance_total
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.burnCore_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burnCore_total
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.burn_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burn_total
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.burnFrom_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burnFrom_total
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.spendAllowance_obligation_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms spendAllowance_obligation_valid
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.burnCore_obligation_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burnCore_obligation_valid
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.burn_obligation_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burn_obligation_valid
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.burnFrom_obligation_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burnFrom_obligation_valid
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.burnFrom_needs_allowance' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burnFrom_needs_allowance
+/-- info: 'Solidity.Examples.TotalSpecs.Burnable.burnFrom_maximal_apart' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burnFrom_maximal_apart
 
 end Solidity.Examples.TotalSpecs.Burnable
