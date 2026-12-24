@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.answer_is_standard": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.approve_calls_approve": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.balanceOf_asks_owner": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.balanceOf_keeps_storage": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.balanceOf_prints": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.bystander_unchanged": [],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.no_code_reverts": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.pinned_noCallback": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.self_transfer_not_accounted": [],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.transfer_credits_after_fee": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.transferFrom_credits_after_fee": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.transferFrom_debits_src": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallPatterns.lean:Solidity.Examples.MutationKills.CallPatterns.valueCall_may_call_back": [
+  "propext"
+ ]
+}

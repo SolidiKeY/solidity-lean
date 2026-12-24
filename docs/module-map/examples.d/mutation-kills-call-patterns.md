@@ -1,0 +1,1 @@
+| `Examples/MutationKills/CallPatterns.lean` | Properties of external-call pattern definitions (`ERC20Fn.name`, `ERC20Fn.args`, `SafeCall.outcome`, `SafeCall.StandardReturn`, `SafeCall.NoCallback`, `SafeCall.move`, `BalanceOf.ext`, `BalanceOf.binder`, `TokenMove.Accounting`, `ValueCall.stmt`) that fail under the mutants the existing modules accepted. |
