@@ -51,6 +51,7 @@ import Solidity.Examples.Benchmark.DataStructures.RingBuffer
 import Solidity.Examples.Benchmark.DataStructures.Stack
 import Solidity.Examples.Benchmark.Defi.ConstantProduct
 import Solidity.Examples.Benchmark.Defi.ERC4626
+import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.Benchmark.Defi.Escrow
 import Solidity.Examples.Benchmark.Defi.FixedRateVault
 import Solidity.Examples.Benchmark.Defi.PaymentSplitter
@@ -442,6 +443,7 @@ import Solidity.Examples.FixedArrayFloor
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
 import Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
+import Solidity.Examples.Frontend.MachineDirectives
 import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
@@ -464,6 +466,7 @@ import Solidity.Examples.Goals.BenchmarkCorpus
 import Solidity.Examples.Goals.BytesEndpoint
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
+import Solidity.Examples.Goals.CleanTailFlowCheck
 import Solidity.Examples.Goals.CommentsAsCode
 import Solidity.Examples.Goals.CounterexamplesReplayed
 import Solidity.Examples.Goals.DedupStatementsPreserved
@@ -897,6 +900,7 @@ import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
 import Solidity.Examples.Preconditions
+import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
 import Solidity.Examples.ProofTree
 import Solidity.Examples.QueryArithmetic
@@ -1038,6 +1042,7 @@ import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
+import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear

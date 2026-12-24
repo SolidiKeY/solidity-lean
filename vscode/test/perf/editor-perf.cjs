@@ -451,13 +451,18 @@ async function openSession({root,backendRoot,workloads,workloadByFile,began=perf
         // Catalog snapshots cannot authenticate edited bytes. Demonstrate the
         // strict refusal, then restore exact bytes at a fresh editor version.
         assert.throws(()=>bindWorkload(workload,doc.index),/snapshot mismatch|hash mismatch/);
+        // This edit is not a sample: the verify request analyzes the restored
+        // version at once, so the idle debounce wait of an edit is not repeated.
+        // Its compiled diagnostics are still awaited and its bytes rebound.
         const restored=version+1;
-        await notificationTiming({waiters,accept:p=>p.uri===uri&&p.version===restored&&!!doc.compiled,
+        const published=notificationTiming({waiters,accept:p=>p.uri===uri&&p.version===restored&&!!doc.compiled,
           send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:restored},contentChanges:[{text:originalText}]})});
         text=originalText;version=restored;shift=0;activeView.update(text,version,selection);
+        // Both are awaited together so that neither failure is left unhandled.
+        const [receipt]=await Promise.all([published,verify()]);
+        assert.equal(receipt.params.sourceHash,hash(originalText),'restored diagnostics identify the original source');
         bindWorkload(workload,doc.index);
-      }
-      await verify(); // restore current report outside language-service measurements
+      }else await verify(); // restore current report outside language-service measurements
     }
     // Unrecorded control after the last sample: the valid-edit trials only ever
     // expect an empty error list, so prove the same endpoint reports a real

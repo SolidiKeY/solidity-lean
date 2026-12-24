@@ -103,6 +103,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Goals/LoweringDiagramV3.lean` | [caller-placement.md](roadmap.d/caller-placement.md) |  |
 | `Controls/ImportClosure.lean` | [controls-off-path-completion.md](roadmap.d/controls-off-path-completion.md) |  |
 | `Controls/OffPath.lean` | [controls-off-path-completion.md](roadmap.d/controls-off-path-completion.md) |  |
+| `Goals/CleanTailFlowCheck.lean` | [ct1a-clean-tail-flow.md](roadmap.d/ct1a-clean-tail-flow.md) |  |
+| `Examples/Goals/CleanTailFlowCheck.lean` | [ct1a-clean-tail-flow.md](roadmap.d/ct1a-clean-tail-flow.md) |  |
 | `Dedup/Preserved.lean` | [dedup-statements-preserved.md](roadmap.d/dedup-statements-preserved.md) |  |
 | `DocLint/Model.lean` | [doc-lint-clean.md](roadmap.d/doc-lint-clean.md) |  |
 | `DocLint/Corpus.lean` | [doc-lint-clean.md](roadmap.d/doc-lint-clean.md) |  |

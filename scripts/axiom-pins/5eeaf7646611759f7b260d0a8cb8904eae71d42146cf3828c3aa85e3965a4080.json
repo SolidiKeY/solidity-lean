@@ -1,0 +1,56 @@
+{
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.deposit_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.deposit_others_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.deposit_sum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.deposit_sum_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.initial": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.others_need_premise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.redeem_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.redeem_others_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.redeem_sum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.redeem_sum_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Benchmark/Defi/ERC4626/Shares.lean:Solidity.Examples.Benchmark.Defi.ERC4626.Shares.sum_needs_premise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
