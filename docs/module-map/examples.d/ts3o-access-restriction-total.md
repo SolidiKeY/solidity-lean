@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/AccessRestriction.lean` | Total specifications of `changeOwner` and `disown` (with the overflow bound of the six weeks, and the control without it), the exact success condition and effects of the runs of `forceOwnerChange`, and the port's net clause: valid for a caller other than the contract, refuted for the contract calling itself. |
