@@ -7,7 +7,7 @@ import Solidity.Backend.Transient.SourceCallback
 
 Each theorem is a law of a definition of `Backend/Transient/` that one small change of the
 definition breaks, where every module importing the definition still checked.  The docstrings
-name the change, and the clause of EIP-1153 where the law is an instance of one.
+name the change, and say where the law is an instance of EIP-1153.
 -/
 
 namespace Solidity.MutationKillsBackendTransient
@@ -21,8 +21,8 @@ Mutant: `undo` clears the store on an empty journal. -/
 theorem undo_empty_journal (s : State) (h : s.journal = []) : undo s = s := by
   simp only [undo, h]
 
-/-- EIP-1153: a frame that halts exceptionally undoes its transient writes.  Here the halt is
-the stack underflow of a second `TSTORE`.
+/-- An exceptional halt undoes the frame's state changes, its transient writes (EIP-1153)
+included.  Here the halt is the stack underflow of a second `TSTORE`.
 Mutant: `finish` keeps the write on an underflow. -/
 theorem callback_underflow_undoes_write (owner : Roadmap.Address) (k v : Word) (entry : State) :
     callback owner false (storeCode k v ++ [.op .TSTORE]) entry = .error .underflow entry := by
@@ -36,7 +36,7 @@ reported as it is.  Mutant: `finish` rolls it back. -/
 theorem finish_symbolic (entry dirty : State) :
     finish entry (.error .symbolic dirty) = .error .symbolic dirty := rfl
 
-/-- The word of an address has the address's value, so distinct addresses have distinct words.
+/-- The word of an address has the address's value.
 Mutant: `addressWord` is `0`. -/
 theorem addressWord_val (a : Roadmap.Address) : (addressWord a).val = a.val := rfl
 
@@ -127,14 +127,15 @@ theorem payload_callback_memory (owner : Roadmap.Address) (static : Bool) (offse
     rw [PayloadV2.byte_store_pushed]
   simp only [PayloadV2.callback, body, PayloadV2.finish]
 
-/-- EIP-1153, for a call that ends by returning `data`: its transient writes stay.
+/-- `finish` keeps the transient writes on a supplied successful exit, as EIP-1153 asks of a
+frame that does not revert.  No instruction of this evaluator produces that exit.
 Mutant: `PayloadV2.finish` rolls them back. -/
 theorem payload_finish_success (entry : State) (ops : List Write) (data : Roadmap.Bytes)
     (m dirty : PayloadV2.Memory) :
     PayloadV2.finish entry m (.exit (.success data) (writes entry ops) dirty) =
       .exit (.success data) {writes entry ops with machine := entry.machine} m := rfl
 
-/-- EIP-1153: a frame that halts exceptionally undoes its transient writes, in the payload
+/-- An exceptional halt undoes the frame's transient writes (EIP-1153) in the payload
 evaluator too.  Mutant: `PayloadV2.finish` keeps them. -/
 theorem payload_underflow_undoes_write (owner : Roadmap.Address) (k v : Word) (entry : State)
     (m : PayloadV2.Memory) :
@@ -184,13 +185,18 @@ theorem fallback_same_value : ∃ v : Bool,
         (.bool v))) .nil :=
   ⟨true, rfl, rfl⟩
 
-/-- EIP-1153: transient storage is private to its address.  In the fixture the other address's
-cell is `true` before the callback and after it.  Mutant: the cell starts at the default `false`. -/
-theorem other_address_kept (bytes : Roadmap.Bytes) :
+/-- EIP-1153: transient storage is private to its address.  The executed callback writes its
+own cell and leaves the other address's cell at the `true` it held before.
+Mutant: that cell starts at the default `false`. -/
+theorem other_address_kept (pipeline : Roadmap.Pipeline) (bytes : Roadmap.Bytes) :
+    let final := ((SourceCallback.run pipeline (.success bytes) false 10).run
+      SourceCallback.before).2
     (SourceCallback.before.2.ex.transient.cells Controls.other).read Controls.path =
       some (.bool true) ∧
-    ((SourceCallback.after (.success bytes) false).2.ex.transient.cells Controls.other).read
-      Controls.path = some (.bool true) := ⟨rfl, rfl⟩
+    (final.2.ex.transient.cells Controls.other).read Controls.path = some (.bool true) ∧
+    (final.2.ex.transient.cells Controls.owner).read Controls.path = some (.bool true) := by
+  simp only [SourceCallback.success]
+  exact ⟨rfl, rfl, rfl⟩
 
 /-- The callback fixture and the target fixture use one key.  Mutant: another key. -/
 theorem slot_key : SourceCallback.slot.key = Controls.slot.key := rfl
