@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/OZReentrancyGuard.lean` | Total specifications of the four functions of the reentrancy guard port, no return under the lock, two callbacks in sequence, and the control with equal constants. |
