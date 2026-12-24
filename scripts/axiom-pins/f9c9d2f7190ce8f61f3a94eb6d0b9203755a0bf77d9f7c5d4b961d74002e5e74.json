@@ -1,0 +1,64 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.assign_width": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.assign_width_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.builtin_calls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.builtin_msg": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.conversions": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.declarations": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.lean_comments": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.lean_strings": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.literals": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.overloads": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.overloads_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.receiver_kept": [],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.try_receiver": [],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.unnamed_return": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
