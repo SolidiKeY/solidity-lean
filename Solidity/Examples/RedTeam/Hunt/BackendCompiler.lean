@@ -36,14 +36,15 @@ more), and list the assumption for the calculus in `docs/solc-alignment.md`.
 
 ## 2. A contract larger than storage is compiled (`Oversized`)
 
-**Claim.** The checked entry accepts only contracts whose variables have a slot.
+**Claim.** `Solidity/Evm/Layout.lean:7`: the layout is "what solc does", so an accepted contract is
+one that solc lays out.
 
 **Culprit.** `inFrag` checks `offsetIn` of a member and the length of a fixed array against `W`, not
 `rootSlot` nor the size of the contract. **Outside source.** solc 0.8.38 rejects the contract:
 "Contract requires too much storage."
 
-**Witness.** `d` is given the slot `2^256`, which no EVM word names; its word is that of `c`, and the
-numeric machine reverts where the symbolic one succeeds. **Suggested fix.** Refuse a contract whose
+**Witness.** `d` is given the slot `2^256`, which no EVM word names; its word is that of `c`, and
+the numeric machine reverts where the symbolic one succeeds. **Suggested fix.** Refuse a contract whose
 total size is above `W`.
 
 ## 3. The static check skips the frame on the core branch (`Frame`)
@@ -103,7 +104,8 @@ theorem typed_of_run {C : Contract} {Γ : Ctx} {P : Prog C [] Γ} {s t : Slot} {
 namespace Wrap
 
 def C : Contract := contract!{
-  mapping(uint => uint[115792089237316195423570985008687907853269984665640564039457584007913129639935]) m;
+  mapping(uint =>
+    uint[115792089237316195423570985008687907853269984665640564039457584007913129639935]) m;
   uint c; }
 
 /-- `c = 5; m[0][K] = 7;` -/
