@@ -1069,12 +1069,14 @@ import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.FeeOnTransfer
+import Solidity.Examples.SumInvariants.GovernorCounting
 import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.Tokens
 import Solidity.Examples.SumInvariants.Vault
 import Solidity.Examples.SumInvariants.Voting
+import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
