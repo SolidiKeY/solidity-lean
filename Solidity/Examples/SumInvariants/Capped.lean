@@ -1,5 +1,6 @@
 import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.Benchmark.Tokens.ERC20Capped
+import Solidity.TokenSpec.Conservation
 
 /-! # ERC20Capped: the balances sum to the supply, and `_mint` does not wrap
 
@@ -136,7 +137,7 @@ theorem mint_run (σ) (o) (hr : Prog.run σ sumCall[ERC20Capped]{ _mint } = .ok 
 /-! ### Conservation -/
 /-- No balances and no supply before the constructor runs. -/
 theorem initial : Conserved (Storage.init ERC20Capped) := initialEquals balances rfl
-/-- The constructor writes `_cap` only. -/
+/-- The constructor keeps `sum(_balances) == _totalSupply`: its one write is to `_cap`. -/
 theorem constructorKeeps : Keeps Conserved sumCall[ERC20Capped]{ «constructor» } := by
   apply keeps; intro σ hi; simp only [Prog.runC, Stmt.runC]
   apply seq; refine invoke (I := Conserved) hi ?_ (fun _ h => MappingSum.done h)
@@ -178,13 +179,8 @@ theorem credit (h : Minted k a s u) (hi : Conserved s) :
     readWord u (balances.cell k) = readWord s (balances.cell k) + a.val := by
   obtain ⟨v, w, t, hv, hs, hw, hu⟩ := h.writes
   rw [read_save hu]; exact creditExact (by decide) hi hv hs hw
-theorem conserved (h : Minted k a s u) (hi : Conserved s) : Conserved u := by
-  have e := h.credit hi
-  obtain ⟨v, w, t, hv, hs, hw, hu⟩ := h.writes
-  rw [read_save hu] at e
-  refine ((Moved.supply (k := k) (by decide) hv hs).trans (.entry rfl (by decide) ?_ hu)
-    (Int.add_left_neg _)).keeps hi
-  rw [e, readRoot (by exact (by decide : "_totalSupply" ≠ "_balances")) hs]
+theorem conserved (h : Minted k a s u) (hi : Conserved s) : Conserved u :=
+  TokenSpec.Effect.keeps (e := .mints a k) ⟨h.credit hi, h.frame.2.2, h.frame.1⟩ hi
 end Minted
 
 /-- `_mint` keeps `sum(_balances) == _totalSupply`. -/
