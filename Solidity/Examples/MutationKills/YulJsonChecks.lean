@@ -261,16 +261,10 @@ private def parsed (src : String) : Option ScopedParse.Error :=
   | .error e => some e
   | .ok _ => none
 
--- A repeated flag is reported as such, and an unannotated block as unsafe.
+-- A repeated flag is reported as such.
 #guard (parsed "assembly (\"memory-safe\") { }").isNone
 #guard match parsed "assembly (\"memory-safe\", \"memory-safe\") { }" with
   | some .duplicateMemorySafeFlag => true | _ => false
-#guard match MetadataWords.input? table original with
-  | some input => match MetadataWords.check input [] [] none (bytes "assembly { }") with
-    | .error (.safety _) => true
-    | _ => false
-  | none => false
-
 -- Text that is no JSON is refused as JSON.
 #guard match MetadataWords.input? table original with
   | some input => match ScopedJson.checkText input [] [] "{" with

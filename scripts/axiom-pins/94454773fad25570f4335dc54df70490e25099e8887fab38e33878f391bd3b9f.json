@@ -1,0 +1,94 @@
+{
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.blanks": [],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.blockAux_kind": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.boolean_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.emptyAnnotation_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.finishLiteral_range": [],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.functionDefinition_name": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.includeField_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.includeField_loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.isIdentifier_kind": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.literal_annotation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.literal_bool": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.literal_hexValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.names_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.natural_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.optionalNames_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.statementAux_kind": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.string_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.switch_default_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.switch_duplicate": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.typedName_annotation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
