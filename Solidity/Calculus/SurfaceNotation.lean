@@ -483,10 +483,23 @@ def RawTerm.names : RawTerm → List String
   | .app "delAt" [s, p] => s.names ++ (if s.hasSelect then p.frameNames else p.names)
   | .app _ ts => RawTerm.namesList ts
   | .num _ | .env _ => []
+termination_by x1 => (sizeOf x1, 0)
+decreasing_by
+  all_goals
+    apply Prod.Lex.left
+    simp only [RawTerm.field.sizeOf_spec, RawTerm.at.sizeOf_spec, RawTerm.add.sizeOf_spec, RawTerm.sub.sizeOf_spec, RawTerm.cmp.sizeOf_spec, RawTerm.arith.sizeOf_spec, RawTerm.atIn.sizeOf_spec, RawTerm.app.sizeOf_spec,
+      List.cons.sizeOf_spec, List.nil.sizeOf_spec]
+    omega
 
 def RawTerm.namesList : List RawTerm → List String
   | [] => []
   | t :: ts => t.names ++ RawTerm.namesList ts
+termination_by x1 => (sizeOf x1, 0)
+decreasing_by
+  all_goals
+    apply Prod.Lex.left
+    simp only [List.cons.sizeOf_spec]
+    omega
 
 /-- The names of a path in the frame of a `select`: its root is a member, not
 a name. -/
@@ -496,6 +509,13 @@ def RawTerm.frameNames : RawTerm → List String
   | .at t i => t.frameNames ++ i.names
   | .atIn t i s => t.frameNames ++ i.names ++ s.names
   | t => t.names
+termination_by x1 => (sizeOf x1, 1)
+decreasing_by
+  all_goals first
+    | exact Prod.Lex.right _ Nat.zero_lt_one
+    | (apply Prod.Lex.left
+       simp only [RawTerm.field.sizeOf_spec, RawTerm.at.sizeOf_spec, RawTerm.atIn.sizeOf_spec]
+       omega)
 
 /-- The term reads through a `select`: its paths are in a frame. -/
 def RawTerm.hasSelect : RawTerm → Bool
@@ -966,6 +986,17 @@ def RawStmt.aliasHints : RawStmt → List (String × RefTy)
   | .forLoop _ i _ u b => (i.attach.flatMap fun ⟨s, _⟩ => s.aliasHints) ++
       (b.attach.flatMap fun ⟨s, _⟩ => s.aliasHints) ++ u.attach.flatMap fun ⟨s, _⟩ => s.aliasHints
   | _ => []
+termination_by x1 => x1
+decreasing_by
+  all_goals
+    have h := List.sizeOf_lt_of_mem ‹_ ∈ _›
+    simp only [RawStmt.ite.sizeOf_spec, RawStmt.block.sizeOf_spec, RawStmt.unchecked.sizeOf_spec,
+      RawStmt.checked.sizeOf_spec, RawStmt.whileLoop.sizeOf_spec, RawStmt.loop.sizeOf_spec,
+      RawStmt.doWhile.sizeOf_spec, RawStmt.forLoop.sizeOf_spec]
+    first
+      | exact Nat.lt_add_left _ h
+      | exact Nat.lt_add_right _ (Nat.lt_add_left _ h)
+      | omega
 
 /-- A parallel update, and the scope under it: `x := p` for a path `p` of
 reference type binds `x` as an alias of that type, `x := i` for a memory

@@ -225,13 +225,13 @@ theorem uniqE_cond {Γ : Ctx} {c a b : Syn .expr} (ih : Uniq Γ (sizeOf (Syn.con
   have hbo : (Syn.cond c a b).binOp? = Option.none := rfl
   cases d
   all_goals first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
     | skip
   cases d'
   all_goals first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
     | skip
   rename_i τa τb dc da db hc τa' τb' dc' da' db' hc'
   have hs : sizeOf c < sizeOf (Syn.cond c a b) ∧ sizeOf a < sizeOf (Syn.cond c a b) ∧
@@ -255,241 +255,128 @@ theorem bin_const_false {Γ : Ctx} {a b : Syn .expr} {qa qb : Q} {τa τb τ : S
   rw [STy.common?_const (Typed.constShape da ha).isConstTy (Typed.constShape db hb).isConstTy] at hc
   cases hc
 
+/-- The derivations of a binary expression that is no constant, by its kind. -/
+private theorem Typed.bin_inv {Γ : Ctx} {e a b : Syn .expr} {k : BinKind} {τ : STy}
+    (hb : e.binOp? = Option.some (k, a, b)) (hce : e.const = Option.none) (d : Typed Γ e τ) :
+    match k with
+    | .arith => ∃ (τa τb : STy) (h1 : _) (da : Typed Γ a τa) (db : Typed Γ b τb) (h2 : _) (h3 : _) (h4 : _),
+        d = .arith h1 da db h2 h3 h4
+    | .bit => ∃ (τa τb : STy) (h1 : _) (da : Typed Γ a τa) (db : Typed Γ b τb) (h2 : _) (h3 : _),
+        d = .bit h1 da db h2 h3
+    | .shift => ∃ (τa τb : STy) (h1 : _) (da : Typed Γ a τa) (db : Typed Γ b τb) (h2 : _) (h3 : _) (h4 : _),
+        τ = τa.shiftTy ∧ HEq d (Typed.shift (e := e) h1 da db h2 h3 h4)
+    | .exp => ∃ (τa τb : STy) (h1 : _) (da : Typed Γ a τa) (db : Typed Γ b τb) (h2 : _) (h3 : _) (h4 : _),
+        τ = τa.shiftTy ∧ HEq d (Typed.exp (e := e) h1 da db h2 h3 h4)
+    | .order => τ = .bool ∧ ((∃ (τa τb σ : STy) (h1 : _) (da : Typed Γ a τa) (db : Typed Γ b τb) (h2 : _)
+          (h3 : σ.isOrdered = true), HEq d (Typed.order (e := e) h1 da db h2 h3)) ∨
+        ∃ (qa qb : Q) (h1 : e.binOp? = Option.some (.order, a, b)) (h2 : _) (h3 : a.const = Option.some qa) (h4 : b.const = Option.some qb),
+          HEq d (Typed.compareConst (Γ := Γ) (e := e) h1 h2 h3 h4))
+    | .eq => τ = .bool ∧ ((∃ (τa τb σ : STy) (h1 : _) (da : Typed Γ a τa) (db : Typed Γ b τb) (h2 : _)
+          (h3 : σ.hasEq = true), HEq d (Typed.eq (e := e) h1 da db h2 h3)) ∨
+        ∃ (qa qb : Q) (h1 : e.binOp? = Option.some (.eq, a, b)) (h2 : _) (h3 : a.const = Option.some qa) (h4 : b.const = Option.some qb),
+          HEq d (Typed.compareConst (Γ := Γ) (e := e) h1 h2 h3 h4))
+    | .logic => ∃ (h1 : e.binOp? = Option.some (.logic, a, b)) (da : Typed Γ a .bool) (db : Typed Γ b .bool),
+        τ = .bool ∧ HEq d (Typed.logic (e := e) h1 da db) := by
+  cases d with
+  | arith hb1 da db hc hn hz => cases hb.symm.trans hb1; exact ⟨_, _, hb1, da, db, hc, hn, hz, rfl⟩
+  | bit hb1 da db hc hn => cases hb.symm.trans hb1; exact ⟨_, _, hb1, da, db, hc, hn, rfl⟩
+  | shift hb1 da db hm ham hk => cases hb.symm.trans hb1; exact ⟨_, _, hb1, da, db, hm, ham, hk, rfl, HEq.rfl⟩
+  | exp hb1 da db hm ham hk => cases hb.symm.trans hb1; exact ⟨_, _, hb1, da, db, hm, ham, hk, rfl, HEq.rfl⟩
+  | order hb1 da db hc ho =>
+    cases hb.symm.trans hb1; exact ⟨rfl, .inl ⟨_, _, _, hb1, da, db, hc, ho, HEq.rfl⟩⟩
+  | eq hb1 da db hc ho =>
+    cases hb.symm.trans hb1; exact ⟨rfl, .inl ⟨_, _, _, hb1, da, db, hc, ho, HEq.rfl⟩⟩
+  | compareConst hb1 hk ha hq =>
+    cases hb.symm.trans hb1
+    rcases hk with rfl | rfl
+    · exact ⟨rfl, .inr ⟨_, _, hb1, .inl rfl, ha, hq, HEq.rfl⟩⟩
+    · exact ⟨rfl, .inr ⟨_, _, hb1, .inr rfl, ha, hq, HEq.rfl⟩⟩
+  | logic hb1 da db => cases hb.symm.trans hb1; exact ⟨hb1, da, db, rfl, HEq.rfl⟩
+  | const h _ _ => exact (no_const hce h).elim
+  | _ => cases hb
+
 theorem uniqE_bin {Γ : Ctx} {e a b : Syn .expr} {k : BinKind} (hb : e.binOp? = Option.some (k, a, b))
     (hce : e.const = Option.none) (ih : Uniq Γ (sizeOf e)) : UniqE Γ e := by
   intro τ τ' d d'
   have hs := Syn.binOp?_sizeOf hb
-  cases d with
-  | arith hb1 da1 db1 hc1 hn1 hz1 =>
-    obtain ⟨rfl, rfl, rfl⟩ := bin_same hb hb1
-    cases d' with
-    | arith hb2 da2 db2 hc2 hn2 hz2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da1 da2
-        obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db1 db2
-        rw [hc1] at hc2; cases hc2
-        refine ⟨rfl, ?_⟩
-        simp only [Typed.toR]
-        rw [eq_of_heq e1, eq_of_heq e2]
-    | bit hb2 da2 db2 hc2 hn2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | shift hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | exp hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | order hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | eq hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | compareConst hb2 hk2 ha2 hq2 =>
-        obtain ⟨rfl, -, -⟩ := bin_same hb hb2
-        rcases hk2 with h | h <;> cases h
-    | logic hb2 da2 db2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | _ => first
-      | exact (no_const hce ‹_›).elim
-      | (cases hb; done)
-  | bit hb1 da1 db1 hc1 hn1 =>
-    obtain ⟨rfl, rfl, rfl⟩ := bin_same hb hb1
-    cases d' with
-    | arith hb2 da2 db2 hc2 hn2 hz2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | bit hb2 da2 db2 hc2 hn2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da1 da2
-        obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db1 db2
-        rw [hc1] at hc2; cases hc2
-        refine ⟨rfl, ?_⟩
-        simp only [Typed.toR]
-        rw [eq_of_heq e1, eq_of_heq e2]
-    | shift hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | exp hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | order hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | eq hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | compareConst hb2 hk2 ha2 hq2 =>
-        obtain ⟨rfl, -, -⟩ := bin_same hb hb2
-        rcases hk2 with h | h <;> cases h
-    | logic hb2 da2 db2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | _ => first
-      | exact (no_const hce ‹_›).elim
-      | (cases hb; done)
-  | shift hb1 da1 db1 hm1 ham1 hk1 =>
-    obtain ⟨rfl, rfl, rfl⟩ := bin_same hb hb1
-    cases d' with
-    | arith hb2 da2 db2 hc2 hn2 hz2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | bit hb2 da2 db2 hc2 hn2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | shift hb2 da2 db2 hm2 ham2 hk2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da1 da2
-        obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db1 db2
-        refine ⟨rfl, ?_⟩
-        simp only [Typed.toR]
-        rw [eq_of_heq e1, eq_of_heq e2]
-    | exp hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | order hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | eq hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | compareConst hb2 hk2 ha2 hq2 =>
-        obtain ⟨rfl, -, -⟩ := bin_same hb hb2
-        rcases hk2 with h | h <;> cases h
-    | logic hb2 da2 db2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | _ => first
-      | exact (no_const hce ‹_›).elim
-      | (cases hb; done)
-  | exp hb1 da1 db1 hm1 ham1 hk1 =>
-    obtain ⟨rfl, rfl, rfl⟩ := bin_same hb hb1
-    cases d' with
-    | arith hb2 da2 db2 hc2 hn2 hz2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | bit hb2 da2 db2 hc2 hn2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | shift hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | exp hb2 da2 db2 hm2 ham2 hk2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da1 da2
-        obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db1 db2
-        refine ⟨rfl, ?_⟩
-        simp only [Typed.toR]
-        rw [eq_of_heq e1, eq_of_heq e2]
-    | order hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | eq hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | compareConst hb2 hk2 ha2 hq2 =>
-        obtain ⟨rfl, -, -⟩ := bin_same hb hb2
-        rcases hk2 with h | h <;> cases h
-    | logic hb2 da2 db2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | _ => first
-      | exact (no_const hce ‹_›).elim
-      | (cases hb; done)
-  | order hb1 da1 db1 hc1 ho1 =>
-    obtain ⟨rfl, rfl, rfl⟩ := bin_same hb hb1
-    cases d' with
-    | arith hb2 da2 db2 hc2 hn2 hz2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | bit hb2 da2 db2 hc2 hn2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | shift hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | exp hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | order hb2 da2 db2 hc2 ho2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da1 da2
-        obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db1 db2
-        rw [hc1] at hc2; cases hc2
-        refine ⟨rfl, ?_⟩
-        simp only [Typed.toR]
-        rw [eq_of_heq e1, eq_of_heq e2]
-    | eq hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | compareConst hb2 hk2 ha2 hq2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        exact (bin_const_false ha2 hq2 da1 db1 hc1).elim
-    | logic hb2 da2 db2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | _ => first
-      | exact (no_const hce ‹_›).elim
-      | (cases hb; done)
-  | eq hb1 da1 db1 hc1 ho1 =>
-    obtain ⟨rfl, rfl, rfl⟩ := bin_same hb hb1
-    cases d' with
-    | arith hb2 da2 db2 hc2 hn2 hz2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | bit hb2 da2 db2 hc2 hn2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | shift hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | exp hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | order hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | eq hb2 da2 db2 hc2 ho2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da1 da2
-        obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db1 db2
-        rw [hc1] at hc2; cases hc2
-        refine ⟨rfl, ?_⟩
-        simp only [Typed.toR]
-        rw [eq_of_heq e1, eq_of_heq e2]
-    | compareConst hb2 hk2 ha2 hq2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        exact (bin_const_false ha2 hq2 da1 db1 hc1).elim
-    | logic hb2 da2 db2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | _ => first
-      | exact (no_const hce ‹_›).elim
-      | (cases hb; done)
-  | compareConst hb1 hk1 ha1 hq1 =>
-    obtain ⟨rfl, rfl, rfl⟩ := bin_same hb hb1
-    cases d' with
-    | arith hb2 da2 db2 hc2 hn2 hz2 =>
-        rcases hk1 with rfl | rfl <;> exact absurd (bin_same hb hb2).1 (by decide)
-    | bit hb2 da2 db2 hc2 hn2 =>
-        rcases hk1 with rfl | rfl <;> exact absurd (bin_same hb hb2).1 (by decide)
-    | shift hb2 da2 db2 hm2 ham2 hk2 =>
-        rcases hk1 with rfl | rfl <;> exact absurd (bin_same hb hb2).1 (by decide)
-    | exp hb2 da2 db2 hm2 ham2 hk2 =>
-        rcases hk1 with rfl | rfl <;> exact absurd (bin_same hb hb2).1 (by decide)
-    | order hb2 da2 db2 hc2 ho2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        exact (bin_const_false ha1 hq1 da2 db2 hc2).elim
-    | eq hb2 da2 db2 hc2 ho2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        exact (bin_const_false ha1 hq1 da2 db2 hc2).elim
-    | compareConst hb2 hk2 ha2 hq2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        rw [ha1] at ha2; cases ha2
-        rw [hq1] at hq2; cases hq2
-        exact ⟨rfl, HEq.rfl⟩
-    | logic hb2 da2 db2 =>
-        rcases hk1 with rfl | rfl <;> exact absurd (bin_same hb hb2).1 (by decide)
-    | _ => first
-      | exact (no_const hce ‹_›).elim
-      | (cases hb; done)
-  | logic hb1 da1 db1 =>
-    obtain ⟨rfl, rfl, rfl⟩ := bin_same hb hb1
-    cases d' with
-    | arith hb2 da2 db2 hc2 hn2 hz2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | bit hb2 da2 db2 hc2 hn2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | shift hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | exp hb2 da2 db2 hm2 ham2 hk2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | order hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | eq hb2 da2 db2 hc2 ho2 =>
-        exact absurd (bin_same hb hb2).1 (by decide)
-    | compareConst hb2 hk2 ha2 hq2 =>
-        obtain ⟨rfl, -, -⟩ := bin_same hb hb2
-        rcases hk2 with h | h <;> cases h
-    | logic hb2 da2 db2 =>
-        obtain ⟨-, rfl, rfl⟩ := bin_same hb hb2
-        obtain ⟨-, e1⟩ := ih.e _ hs.1 da1 da2
-        obtain ⟨-, e2⟩ := ih.e _ hs.2 db1 db2
-        refine ⟨rfl, ?_⟩
-        simp only [Typed.toR]
-        rw [eq_of_heq e1, eq_of_heq e2]
-    | _ => first
-      | exact (no_const hce ‹_›).elim
-      | (cases hb; done)
-  | _ => first
-    | exact (no_const hce ‹_›).elim
-    | (cases hb; done)
+  have i := Typed.bin_inv hb hce d
+  have i' := Typed.bin_inv hb hce d'
+  cases k with
+  | arith =>
+    obtain ⟨_, _, _, da, db, hc, _, _, rfl⟩ := i
+    obtain ⟨_, _, _, da', db', hc', _, _, rfl⟩ := i'
+    obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da da'
+    obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db db'
+    cases hc.symm.trans hc'
+    refine ⟨rfl, ?_⟩
+    simp only [Typed.toR]
+    rw [eq_of_heq e1, eq_of_heq e2]
+  | bit =>
+    obtain ⟨_, _, _, da, db, hc, _, rfl⟩ := i
+    obtain ⟨_, _, _, da', db', hc', _, rfl⟩ := i'
+    obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da da'
+    obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db db'
+    cases hc.symm.trans hc'
+    refine ⟨rfl, ?_⟩
+    simp only [Typed.toR]
+    rw [eq_of_heq e1, eq_of_heq e2]
+  | shift =>
+    obtain ⟨_, _, _, da, db, _, _, _, rfl, h⟩ := i
+    obtain ⟨_, _, _, da', db', _, _, _, rfl, h'⟩ := i'
+    cases h; cases h'
+    obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da da'
+    obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db db'
+    refine ⟨rfl, ?_⟩
+    simp only [Typed.toR]
+    rw [eq_of_heq e1, eq_of_heq e2]
+  | exp =>
+    obtain ⟨_, _, _, da, db, _, _, _, rfl, h⟩ := i
+    obtain ⟨_, _, _, da', db', _, _, _, rfl, h'⟩ := i'
+    cases h; cases h'
+    obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da da'
+    obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db db'
+    refine ⟨rfl, ?_⟩
+    simp only [Typed.toR]
+    rw [eq_of_heq e1, eq_of_heq e2]
+  | order =>
+    obtain ⟨rfl, i⟩ := i
+    obtain ⟨rfl, i'⟩ := i'
+    rcases i with ⟨_, _, _, _, da, db, hc, _, h⟩ | ⟨_, _, _, _, ha, hq, h⟩ <;>
+      rcases i' with ⟨_, _, _, _, da', db', hc', _, h'⟩ | ⟨_, _, _, _, ha', hq', h'⟩ <;> cases h <;> cases h'
+    · obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da da'
+      obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db db'
+      cases hc.symm.trans hc'
+      refine ⟨rfl, ?_⟩
+      simp only [Typed.toR]
+      rw [eq_of_heq e1, eq_of_heq e2]
+    · exact (bin_const_false ha' hq' da db hc).elim
+    · exact (bin_const_false ha hq da' db' hc').elim
+    · cases ha.symm.trans ha'; cases hq.symm.trans hq'
+      exact ⟨rfl, HEq.rfl⟩
+  | eq =>
+    obtain ⟨rfl, i⟩ := i
+    obtain ⟨rfl, i'⟩ := i'
+    rcases i with ⟨_, _, _, _, da, db, hc, _, h⟩ | ⟨_, _, _, _, ha, hq, h⟩ <;>
+      rcases i' with ⟨_, _, _, _, da', db', hc', _, h'⟩ | ⟨_, _, _, _, ha', hq', h'⟩ <;> cases h <;> cases h'
+    · obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da da'
+      obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db db'
+      cases hc.symm.trans hc'
+      refine ⟨rfl, ?_⟩
+      simp only [Typed.toR]
+      rw [eq_of_heq e1, eq_of_heq e2]
+    · exact (bin_const_false ha' hq' da db hc).elim
+    · exact (bin_const_false ha hq da' db' hc').elim
+    · cases ha.symm.trans ha'; cases hq.symm.trans hq'
+      exact ⟨rfl, HEq.rfl⟩
+  | logic =>
+    obtain ⟨_, da, db, rfl, h⟩ := i
+    obtain ⟨_, da', db', rfl, h'⟩ := i'
+    cases h; cases h'
+    obtain ⟨-, e1⟩ := ih.e _ hs.1 da da'
+    obtain ⟨-, e2⟩ := ih.e _ hs.2 db db'
+    refine ⟨rfl, ?_⟩
+    simp only [Typed.toR]
+    rw [eq_of_heq e1, eq_of_heq e2]
 
 theorem Uniq.mono {Γ : Ctx} {n m : Nat} (h : Uniq Γ n) (hm : m ≤ n) : Uniq Γ m :=
   ⟨fun e he => h.e e (by omega), fun e he => h.l e (by omega), fun es he => h.a es (by omega),
@@ -504,8 +391,8 @@ theorem Typed.ident_builtin {Γ : Ctx} {g : String} {b : Builtin} {τ : STy}
   | state h _ => rw [hr] at h; cases h
   | this h _ => rw [hr] at h; cases h; rfl
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_ident {Γ : Ctx} {x : String} (ih : Uniq Γ (sizeOf (Syn.ident x))) : UniqE Γ (.ident x) := by
   intro τ τ' d d'
@@ -518,27 +405,27 @@ theorem uniqE_ident {Γ : Ctx} {x : String} (ih : Uniq Γ (sizeOf (Syn.ident x))
     | state hr' _ => rw [hr] at hr'; cases hr'
     | this hr' _ => rw [hr] at hr'; cases hr'
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | state hr hv =>
     cases d' with
     | loc hr' _ => rw [hr] at hr'; cases hr'
     | state hr' hv' => rw [hr] at hr'; cases hr'; rw [hv] at hv'; cases hv'; exact ⟨rfl, HEq.rfl⟩
     | this hr' _ => rw [hr] at hr'; cases hr'
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | this hr hs =>
     cases d' with
     | loc hr' _ => rw [hr] at hr'; cases hr'
     | state hr' _ => rw [hr] at hr'; cases hr'
     | this hr' hs' => rw [hs] at hs'; cases hs'; exact ⟨rfl, HEq.rfl⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem Syn.hexLen?_addressLike {ds : List (Fin 16)} {cs : Bool} (h : ds.length = 40) :
     (Syn.lit (.num (.hex ds cs))).hexLen? = Option.none := by
@@ -563,38 +450,38 @@ theorem uniqE_lit {Γ : Ctx} {l : Lit} (hce : (Syn.lit l).const = Option.none) :
     | litBytes hl' => rw [hl] at hl'; cases hl'; exact ⟨rfl, HEq.rfl⟩
     | litAddress h40 => rw [Syn.hexLen?_addressLike h40] at hl; cases hl
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | litAddress h40 =>
     cases d' with
     | litBytes hl' => rw [Syn.hexLen?_addressLike h40] at hl'; cases hl'
     | litAddress _ => exact ⟨rfl, HEq.rfl⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | bool b => cases d' with
     | bool _ => exact ⟨rfl, HEq.rfl⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | str bs => cases d' with
     | str _ => exact ⟨rfl, HEq.rfl⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | hexStr bs => cases d' with
     | hexStr _ => exact ⟨rfl, HEq.rfl⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | unicodeStr bs => cases d' with
     | unicodeStr _ => exact ⟨rfl, HEq.rfl⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_payable {Γ : Ctx} {args : Syn .callArgs} (ih : Uniq Γ (sizeOf (Syn.payableConv args))) :
     UniqE Γ (.payableConv args) := by
@@ -613,11 +500,11 @@ theorem uniqE_payable {Γ : Ctx} {args : Syn .callArgs} (ih : Uniq Γ (sizeOf (S
       simp only [Typed.toR]
       rw [eq_of_heq e1]
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_tuple {Γ : Ctx} {o : Syn (.opt .expr)} {sl : Syn (.list (.opt .expr))}
     (hce : (Syn.tuple o sl).const = Option.none) (ih : Uniq Γ (sizeOf (Syn.tuple o sl))) :
@@ -635,8 +522,8 @@ theorem uniqE_tuple {Γ : Ctx} {o : Syn (.opt .expr)} {sl : Syn (.list (.opt .ex
       exact ⟨rfl, by simp only [Typed.toR]; exact e1⟩
     | tuple _ ds hne => cases ds; exact absurd rfl hne
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @tuple x sl σ σs d1 ds hne =>
     have hs : sizeOf x < sizeOf (Syn.tuple (.some x) sl) ∧ sizeOf sl < sizeOf (Syn.tuple (.some x) sl) := by
       simp only [Syn.tuple.sizeOf_spec, Syn.some.sizeOf_spec]; omega
@@ -651,11 +538,11 @@ theorem uniqE_tuple {Γ : Ctx} {o : Syn (.opt .expr)} {sl : Syn (.list (.opt .ex
       simp only [Typed.toR]
       rw [eq_of_heq e1, eq_of_heq e2]
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_prefix {Γ : Ctx} {op : PrefixOp} {x : Syn .expr}
     (hce : (Syn.unaryPrefix op x).const = Option.none) (ih : Uniq Γ (sizeOf (Syn.unaryPrefix op x))) :
@@ -674,8 +561,8 @@ theorem uniqE_prefix {Γ : Ctx} {op : PrefixOp} {x : Syn .expr}
     | negFixed d2 => cases (ih.e x hs d1 d2).1
     | incDec hop _ _ => rcases hop with h | h <;> cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | negFixed d1 =>
     cases d' with
     | neg d2 _ => cases (ih.e x hs d1 d2).1
@@ -685,8 +572,8 @@ theorem uniqE_prefix {Γ : Ctx} {op : PrefixOp} {x : Syn .expr}
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | incDec hop _ _ => rcases hop with h | h <;> cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | not d1 =>
     cases d' with
     | not d2 =>
@@ -694,8 +581,8 @@ theorem uniqE_prefix {Γ : Ctx} {op : PrefixOp} {x : Syn .expr}
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | incDec hop _ _ => rcases hop with h | h <;> cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | bitNot d1 _ =>
     cases d' with
     | bitNot d2 _ =>
@@ -704,8 +591,8 @@ theorem uniqE_prefix {Γ : Ctx} {op : PrefixOp} {x : Syn .expr}
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | incDec hop _ _ => rcases hop with h | h <;> cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | incDec hop l1 _ =>
     cases d' with
     | incDec _ l2 _ =>
@@ -718,8 +605,8 @@ theorem uniqE_prefix {Γ : Ctx} {op : PrefixOp} {x : Syn .expr}
     | not _ => rcases hop with h | h <;> cases h
     | bitNot _ _ => rcases hop with h | h <;> cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | delete l1 _ _ =>
     cases d' with
     | delete l2 _ _ =>
@@ -728,11 +615,11 @@ theorem uniqE_prefix {Γ : Ctx} {op : PrefixOp} {x : Syn .expr}
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | incDec hop _ _ => rcases hop with h | h <;> cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_suffix {Γ : Ctx} {op : SuffixOp} {x : Syn .expr} (ih : Uniq Γ (sizeOf (Syn.unarySuffix op x))) :
     UniqE Γ (.unarySuffix op x) := by
@@ -749,11 +636,11 @@ theorem uniqE_suffix {Γ : Ctx} {op : SuffixOp} {x : Syn .expr} (ih : Uniq Γ (s
       cases h1
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem STy.implicit_of_copiesTo {B : DeclName → DeclName → Bool} {M : DeclName → Bool} {σ τ : STy} (h : σ.copiesTo τ = true) :
     σ.implicit B M τ = false := by
@@ -798,8 +685,8 @@ theorem uniqE_index {Γ : Ctx} {a : Syn .expr} {o : Syn (.opt .expr)} (ih : Uniq
       obtain ⟨h1, -⟩ := ih.e a hs.1 da da'
       cases h1; cases hk
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @indexMapping a i τk τv σ da di h =>
     have hs : sizeOf a < sizeOf (Syn.index a (.some i)) ∧ sizeOf i < sizeOf (Syn.index a (.some i)) := by
       simp only [Syn.index.sizeOf_spec, Syn.some.sizeOf_spec]; omega
@@ -817,8 +704,8 @@ theorem uniqE_index {Γ : Ctx} {a : Syn .expr} {o : Syn (.opt .expr)} (ih : Uniq
       obtain ⟨h1, -⟩ := ih.e a hs.1 da da'
       cases h1; cases hk
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @indexBytes a i τa σ da hk di h hb =>
     have hs : sizeOf a < sizeOf (Syn.index a (.some i)) ∧ sizeOf i < sizeOf (Syn.index a (.some i)) := by
       simp only [Syn.index.sizeOf_spec, Syn.some.sizeOf_spec]; omega
@@ -838,11 +725,11 @@ theorem uniqE_index {Γ : Ctx} {a : Syn .expr} {o : Syn (.opt .expr)} (ih : Uniq
       simp only [Typed.toR]
       rw [eq_of_heq e1, eq_of_heq e2]
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_assign {Γ : Ctx} {op : AssignOp} {a b : Syn .expr} (ih : Uniq Γ (sizeOf (Syn.assign op a b))) :
     UniqE Γ (.assign op a b) := by
@@ -870,8 +757,8 @@ theorem uniqE_assign {Γ : Ctx} {op : AssignOp} {a b : Syn .expr} (ih : Uniq Γ 
       cases h2
       rw [STy.implicit_of_copiesTo h'] at h; cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | compound l1 db h =>
     cases d' with
     | assign _ _ _ _ => cases h
@@ -885,8 +772,8 @@ theorem uniqE_assign {Γ : Ctx} {op : AssignOp} {a b : Syn .expr} (ih : Uniq Γ 
       rw [eq_of_heq e1, eq_of_heq e2]
     | assignCopy _ _ _ _ => cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | assignCopy l1 db h _ =>
     cases d' with
     | assign l2 db' h' _ =>
@@ -905,11 +792,11 @@ theorem uniqE_assign {Γ : Ctx} {op : AssignOp} {a b : Syn .expr} (ih : Uniq Γ 
       simp only [Typed.toR]
       rw [eq_of_heq e1, eq_of_heq e2]
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_member {Γ : Ctx} {a : Syn .expr} {x : String} (ih : Uniq Γ (sizeOf (Syn.member a x))) :
     UniqE Γ (.member a x) := by
@@ -934,8 +821,8 @@ theorem uniqE_member {Γ : Ctx} {a : Syn .expr} {x : String} (ih : Uniq Γ (size
       obtain ⟨h1, -⟩ := ih.e a hs da da'
       cases h1; cases h
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | balance da =>
     cases d' with
     | length _ _ => exact absurd hx (by decide)
@@ -946,8 +833,8 @@ theorem uniqE_member {Γ : Ctx} {a : Syn .expr} {x : String} (ih : Uniq Γ (size
     | magic hr _ hm _ => cases Typed.ident_builtin hr da; cases hm
     | member da' _ => cases (ih.e a hs da da').1
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | magic hr _ hm _ =>
     cases d' with
     | length da' _ => cases Typed.ident_builtin hr da'; cases hm
@@ -959,8 +846,8 @@ theorem uniqE_member {Γ : Ctx} {a : Syn .expr} {x : String} (ih : Uniq Γ (size
       exact ⟨rfl, HEq.rfl⟩
     | member da' _ => cases Typed.ident_builtin hr da'; cases hm
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | member da h =>
     cases d' with
     | length da' h' =>
@@ -975,11 +862,11 @@ theorem uniqE_member {Γ : Ctx} {a : Syn .expr} {x : String} (ih : Uniq Γ (size
       rw [h] at h'; cases h'
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 
 theorem Ctx.convTarget_spec {Γ : Ctx} {n : String} {τ : STy} (h : Γ.convTarget n = Option.some τ) :
@@ -1046,8 +933,8 @@ theorem uniqE_callIdent {Γ : Ctx} {n : String} {A : Syn .callArgs}
       cases resolve_conflict hr0 hr1
       exact absurd hk hk2
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @callInternal _ args dd ps rs σs da hf hs =>
     obtain ⟨ds, hr0, hm0, hk0⟩ := Ctx.functions_spec (mem_of_filter_singleton hf)
     cases d' with
@@ -1069,8 +956,8 @@ theorem uniqE_callIdent {Γ : Ctx} {n : String} {A : Syn .callArgs}
       cases List.mem_singleton.1 hm0
       rw [hk0] at hk; cases hk
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @builtinCall _ args b σs τ1 _ hr hst da h =>
     cases d' with
     | convUser hc _ _ =>
@@ -1089,8 +976,8 @@ theorem uniqE_callIdent {Γ : Ctx} {n : String} {A : Syn .callArgs}
       obtain ⟨d1, hr1, -, -⟩ := Ctx.structOf_spec hs
       cases resolve_conflict hr hr1
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @structNew _ args dn fs σs hs hf da h =>
     obtain ⟨d0, hr0, hk0, -⟩ := Ctx.structOf_spec hs
     cases d' with
@@ -1111,11 +998,11 @@ theorem uniqE_callIdent {Γ : Ctx} {n : String} {A : Syn .callArgs}
       cases h1
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem AbiKind.ofMember_decode : AbiKind.ofMember "decode" = Option.none := by decide
 
@@ -1148,8 +1035,8 @@ theorem uniqE_callMember {Γ : Ctx} {c : Syn .expr} {n : String} {A : Syn .callA
     | abiEncode hr _ _ _ => cases Typed.ident_builtin hr dc
     | abiDecode hr _ _ _ _ => cases Typed.ident_builtin hr dc
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @transfer _ v σ da dv h =>
     have hsz : sizeOf c < sizeOf (Syn.call (.member c "transfer") (.positional (.cons v .nil))) ∧
         sizeOf v < sizeOf (Syn.call (.member c "transfer") (.positional (.cons v .nil))) := by simp only [Syn.call.sizeOf_spec, Syn.member.sizeOf_spec, Syn.positional.sizeOf_spec, Syn.cons.sizeOf_spec]; omega
@@ -1165,8 +1052,8 @@ theorem uniqE_callMember {Γ : Ctx} {c : Syn .expr} {n : String} {A : Syn .callA
     | send _ _ _ => exact absurd hn (by decide)
     | abiEncode hr _ _ _ => cases Typed.ident_builtin hr da
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @send _ v σ da dv h =>
     have hsz : sizeOf c < sizeOf (Syn.call (.member c "send") (.positional (.cons v .nil))) ∧
         sizeOf v < sizeOf (Syn.call (.member c "send") (.positional (.cons v .nil))) := by simp only [Syn.call.sizeOf_spec, Syn.member.sizeOf_spec, Syn.positional.sizeOf_spec, Syn.cons.sizeOf_spec]; omega
@@ -1182,8 +1069,8 @@ theorem uniqE_callMember {Γ : Ctx} {c : Syn .expr} {n : String} {A : Syn .callA
       rw [eq_of_heq e1, eq_of_heq e2]
     | abiEncode hr _ _ _ => cases Typed.ident_builtin hr da
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @abiEncode g m args σs k hr hk da h =>
     cases d' with
     | extCall dc' _ _ _ => cases Typed.ident_builtin hr dc'
@@ -1201,8 +1088,8 @@ theorem uniqE_callMember {Γ : Ctx} {c : Syn .expr} {n : String} {A : Syn .callA
       cases (eq_of_beq hn)
       rw [AbiKind.ofMember_decode] at hk; cases hk
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @abiDecode g x ts σ τs hr dx hs hd hok =>
     cases d' with
     | extCall dc' _ _ _ => cases Typed.ident_builtin hr dc'
@@ -1217,11 +1104,11 @@ theorem uniqE_callMember {Γ : Ctx} {c : Syn .expr} {n : String} {A : Syn .callA
       rw [hd] at hd'; cases hd'
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_inline {Γ : Ctx} {x : Syn .expr} {xs : Syn (.list .expr)}
     (ih : Uniq Γ (sizeOf (Syn.inlineArray x xs))) : UniqE Γ (.inlineArray x xs) := by
@@ -1241,11 +1128,11 @@ theorem uniqE_inline {Γ : Ctx} {x : Syn .expr} {xs : Syn (.list .expr)}
       rw [hc] at hc'; cases hc'
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1, eq_of_heq e2]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_slice {Γ : Ctx} {a : Syn .expr} {o o' : Syn (.opt .expr)}
     (ih : Uniq Γ (sizeOf (Syn.slice a o o'))) : UniqE Γ (.slice a o o') := by
@@ -1269,8 +1156,8 @@ theorem uniqE_slice {Γ : Ctx} {a : Syn .expr} {o o' : Syn (.opt .expr)}
       cases h3
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1, eq_of_heq e2, eq_of_heq e3]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @sliceFrom _ s _ _ da _ ds _ =>
     cases d' with
     | sliceFrom da' _ ds' _ =>
@@ -1282,8 +1169,8 @@ theorem uniqE_slice {Γ : Ctx} {a : Syn .expr} {o o' : Syn (.opt .expr)}
       cases h2
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1, eq_of_heq e2]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | @sliceTo _ e _ _ da _ de _ =>
     cases d' with
     | sliceTo da' _ de' _ =>
@@ -1295,8 +1182,8 @@ theorem uniqE_slice {Γ : Ctx} {a : Syn .expr} {o o' : Syn (.opt .expr)}
       cases h2
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1, eq_of_heq e2]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | sliceAll da _ =>
     cases d' with
     | sliceAll da' _ =>
@@ -1304,11 +1191,11 @@ theorem uniqE_slice {Γ : Ctx} {a : Syn .expr} {o o' : Syn (.opt .expr)}
       cases h1
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_callElem {Γ : Ctx} {el : Elem} {hel : el ≠ .addressPayable} {A : Syn .callArgs}
     (ih : Uniq Γ (sizeOf (Syn.call (.elemType el hel) A))) : UniqE Γ (.call (.elemType el hel) A) := by
@@ -1326,11 +1213,11 @@ theorem uniqE_callElem {Γ : Ctx} {el : Elem} {hel : el ≠ .addressPayable} {A 
       subst hτ hτ'
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_callNew {Γ : Ctx} {t : Syn .typeName} {A : Syn .callArgs}
     (ih : Uniq Γ (sizeOf (Syn.call (.new t) A))) : UniqE Γ (.call (.new t) A) := by
@@ -1348,11 +1235,11 @@ theorem uniqE_callNew {Γ : Ctx} {t : Syn .typeName} {A : Syn .callArgs}
       rw [ht] at ht'; cases ht'
       exact ⟨rfl, by simp only [Typed.toR]; rw [eq_of_heq e1]⟩
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqE_callOpts {Γ : Ctx} {f : Syn .expr} {o : Syn .namedArg} {os : Syn (.list .namedArg)}
     {A : Syn .callArgs} (ih : Uniq Γ (sizeOf (Syn.call (.callOptions f o os) A))) :
@@ -1381,11 +1268,11 @@ theorem uniqE_callOpts {Γ : Ctx} {f : Syn .expr} {o : Syn .namedArg} {os : Syn 
       simp only [Typed.toR]
       rw [eq_of_heq e1, eq_of_heq e2, eq_of_heq e3]
     | _ => first
+      | exact (no_binOp hbo ‹_›).elim
       | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hbo; assumption)
   | _ => first
+    | exact (no_binOp hbo ‹_›).elim
     | exact (no_const hce ‹_›).elim
-    | (exfalso; apply no_binOp hbo; assumption)
 
 theorem uniqL_of {Γ : Ctx} {e : Syn .expr} (ih : Uniq Γ (sizeOf e)) : UniqL Γ e := by
   intro τ τ' l l'
@@ -1496,6 +1383,21 @@ theorem uniqS_of {Γ : Ctx} {sl : Syn (.list (.opt .expr))} (ih : Uniq Γ (sizeO
 theorem uniqE_empty {Γ : Ctx} {e : Syn .expr} (h : ∀ τ, Typed Γ e τ → False) : UniqE Γ e :=
   fun d _ => (h _ d).elim
 
+/-- A typed expression that is neither a constant nor a binary operation has a form some rule types. -/
+private theorem Typed.form_ne {Γ : Ctx} {e : Syn .expr} {τ : STy} (hce : e.const = Option.none)
+    (hbo : e.binOp? = Option.none) (d : Typed Γ e τ) :
+    match e with
+    | .metaType _ | .new _ | .litUnit _ _ | .elemType _ _ | .callOptions _ _ _ => False
+    | .call f _ => match f with
+      | .ident _ | .member _ _ | .elemType _ _ | .new _ | .callOptions _ _ _ => True
+      | _ => False
+    | _ => True := by
+  cases d with
+  | const h _ _ => exact (no_const hce h).elim
+  | arith h _ _ _ _ _ | bit h _ _ _ _ | shift h _ _ _ _ _ | exp h _ _ _ _ _ | order h _ _ _ _ | eq h _ _ _ _
+  | compareConst h _ _ _ | logic h _ _ => exact (no_binOp hbo h).elim
+  | _ => trivial
+
 theorem uniqE_of {Γ : Ctx} {e : Syn .expr} (ih : Uniq Γ (sizeOf e)) : UniqE Γ e := by
   cases hce : e.const with
   | some q => exact fun d d' => Typed.const_unique d d' hce
@@ -1526,20 +1428,12 @@ theorem uniqE_of {Γ : Ctx} {e : Syn .expr} (ih : Uniq Γ (sizeOf e)) : UniqE Γ
     | new t => exact uniqE_callNew ih
     | callOptions f o os => exact uniqE_callOpts ih
     | _ =>
-      apply uniqE_empty
-      intro τ d
-      cases d <;> first
-      | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hb; assumption)
+      exact uniqE_empty fun _ d => Typed.form_ne hce hb d
   | _ =>
     first
     | (cases hb; done)
     | (rename_i op _ _; cases op <;> cases hb; done)
-    | (apply uniqE_empty
-       intro τ d
-       cases d <;> first
-      | exact (no_const hce ‹_›).elim
-      | (exfalso; apply no_binOp hb; assumption))
+    | exact uniqE_empty fun _ d => Typed.form_ne hce hb d
 
 theorem uniq_all (Γ : Ctx) : ∀ n, Uniq Γ n
   | 0 => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),

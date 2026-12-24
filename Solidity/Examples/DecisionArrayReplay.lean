@@ -7,8 +7,8 @@ set_option Elab.async false
 /- The generic arithmetic walk has a 2^64 node budget. These three closed
 observations need no repeated search: the two true leaves have universal
 arithmetic proofs, and the false one has a checked finite assignment. Each
-normalized arithmetic template is checked against the ACTUAL reduction by
-`change` under local full unfolding; it is not a new premise or trusted model.
+normalized arithmetic template is proved equal to the ACTUAL reduction by
+`decide +kernel`; it is not a new premise or trusted model.
 The equality at the end certifies the original three verdict calls exactly. -/
 
 private def normalized0 : Linear.AFml :=
