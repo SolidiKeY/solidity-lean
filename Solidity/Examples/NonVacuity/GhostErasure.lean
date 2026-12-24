@@ -7,16 +7,18 @@ import Solidity.Source.SemanticsExamples
 # The ghost erasure goal speaks about ghost code that does something
 
 `Goals.ghostErasure` has one hypothesis, `P.erase = .nil`, in its part 3 (a
-program of ghost code alone).  No program with a runtime statement meets it
-(`erase_stmt_ne_nil`), so part 3 cannot be instantiated at `noted` below; it
-is at the ghost statement of `noted` alone (`note_ends`).  Parts 1, 2, 4 and 5
+program of ghost code alone).  `noted` below, which writes, cannot meet it
+(`noted_not_ghostOnly`), so part 3 is instantiated at the ghost statement of
+`noted` alone (`note_ends`).  Parts 1, 2, 4 and 5
 have no hypothesis.
 
 The instances that existed: `Examples/GhostState/History.lean` (a call whose
 ghost line reads the parameter, before the writes), `Examples/GhostState/Run.lean`
-(a loop and a `try`), `Examples/GhostState/Source.lean` (a Source loop with no
-runtime write).  Here, on `History`'s contract, the ghost code depends on what
-was written, and there is ghost code in a branch:
+(ghost code that reads what was written, in a branch, a loop and a `try`, with
+the ghost state it leaves; parts 1 and 2 at the loop, part 3 at one ghost
+statement), `Examples/GhostState/Source.lean` (a Source loop with no runtime
+write).  New here: one program with a write, ghost code that reads it and a
+branch, with both its states at the end, on `History`'s contract:
 
 ```solidity
 total += v;
@@ -41,8 +43,8 @@ if (x > 4) { /* ghost history := history + [1]; */ emit Noted(); x = 6; }
   `dropWrites_sat`, `dropWrites_ghostOnly`, `dropWritesSrc_exec`,
   `dropWritesSrc_hoare`, for the goal's own statement with the erasure a
   parameter (`goal_eq`);
-* where the hypothesis fails, the conclusion does: `write_not_ghostOnly`, and
-  `revert_not_ghostOnly`.  That the statements of parts 2 and 5 name no ghost
+* programs at which the hypothesis and the conclusion of part 3 both fail:
+  `write_not_ghostOnly` and `revert_not_ghostOnly`.  That the statements of parts 2 and 5 name no ghost
   variable is in their types; without it they fail: `noted_names_ghost`,
   `body_names_ghost`.
 -/
@@ -55,7 +57,7 @@ open Solidity.Examples.GhostState.History (MatchedVault Fields history total pai
 
 /-! ## The hypothesis of part 3 -/
 
-/-- A program with a runtime statement does not erase to nothing. -/
+/-- A program that starts with a runtime statement does not erase to nothing. -/
 theorem erase_stmt_ne_nil {C : Contract} {F Δ Δ' : GCtx} {Γ Γ₁ : Ctx} (s : GStmt C F Γ Δ Γ₁)
     (P : GProg C F Γ₁ Δ Γ Δ') : (GProg.stmt s P).erase ≠ .nil := by
   unfold GProg.erase; exact nofun
@@ -259,7 +261,7 @@ theorem dropWrites_sat (m : Modality) (g : GSt Fields []) :
   obtain ⟨v, h₁, h₂⟩ := hn.1
   exact absurd (Option.some.inj (hpaid.symm.trans (h₁.trans h₂.symm))) (by decide)
 
-/-! ## Where the hypothesis fails -/
+/-! ## Programs at which the hypothesis and the conclusion fail -/
 
 /-- `total += v;` -/
 abbrev write : GProg MatchedVault Fields [.val .uint] [] [.val .uint] [] := .stmt (.code addV) .nil
@@ -399,11 +401,11 @@ theorem body_ends : endsAt left (bodyRun []) = (some (some [5, 1]), some 6, 1) �
 from `[]` to `[5, 1]`; the erased body ends normally in the same state, all of
 it (accounts, journal, memory, events, logs). -/
 theorem body_run : seen atThree = (some 3, 0) ∧
-    ∃ o r y, (bodyRun []).run atThree = (.ok o, y) ∧ left o = some [5, 1] ∧
-      (plainRun plainBody).run atThree = (.ok r, y) ∧ seen y = (some 6, 1) := by
+    ∃ o y, (bodyRun []).run atThree = (.ok o, y) ∧ left o = some [5, 1] ∧
+      (plainRun plainBody).run atThree = (.ok o.rt, y) ∧ seen y = (some 6, 1) := by
   refine ⟨by decide +kernel, ?_⟩
   obtain ⟨o, y, h, hl, hs⟩ := exists_of_endsAt body_ends.1
-  refine ⟨o, o.rt, y, h, hl, ?_, hs⟩
+  refine ⟨o, y, h, hl, ?_, hs⟩
   have he := (body_erases (GB answerOnly) FC 12 0 none (hist []) none true).1
   rw [← bind_pure_comp] at he
   rw [show plainRun plainBody = _ from he.symm, Hoare.run_bind, h]
@@ -423,8 +425,8 @@ termination_by structural _ _ _ _ _ b => b
 theorem dropWritesSrc_body : dropWritesSrc body = .stmt branch .nil := rfl
 
 /-- The wrongly erased body ends normally too, with nothing written or logged. -/
-theorem dropped_ends :
-    endsAt (fun _ => ()) (plainRun (dropWritesSrc body)) = (some (), some 3, 0) := by
+theorem dropped_ends : endsAt (fun o => o matches .normal _) (plainRun (dropWritesSrc body)) =
+    (some true, some 3, 0) := by
   decide +kernel
 
 /-- **Part 4 fails** for the wrong erasure. -/
@@ -464,8 +466,9 @@ end Source
 
 /-! ## The wrong erasures against the goal's own statement -/
 
-/-- **With an erasure that drops the real write too, each part of the goal is
-false.** -/
+/-- **With erasures that drop the real write too, each conjunct of the goal is
+false**: at parts 1, 3 and 4; for 2 and 5 see `dropWrites_sat` and
+`dropWritesSrc_hoare`. -/
 theorem wrong_erasure : ¬ Runs dropWrites ∧ ¬ GhostOnly dropWrites ∧ ¬ Execs @dropWritesSrc :=
   ⟨fun h => dropWrites_run (hist []) (h noted _ _).1, dropWrites_ghostOnly,
     fun h => dropWritesSrc_exec (h body ..).1⟩
