@@ -262,6 +262,7 @@ import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
@@ -465,7 +466,6 @@ import Solidity.Examples.Tactics.FilteredSets
 import Solidity.Examples.Tactics.FiniteSets
 import Solidity.Examples.Tactics.FunctionTypes
 import Solidity.Examples.Tactics.Hashing
-import Solidity.Examples.Tactics.Houdini
 import Solidity.Examples.Tactics.Inheritance
 import Solidity.Examples.Tactics.InheritedSelectorsImport
 import Solidity.Examples.Tactics.Join

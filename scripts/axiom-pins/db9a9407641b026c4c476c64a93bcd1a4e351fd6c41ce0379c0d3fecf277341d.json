@@ -1,0 +1,82 @@
+{
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.dropped": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.empty_answer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.filter_keepsC": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.kept_false_somewhere": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.kept_inductive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.kept_inductiveC": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.kept_not_tautology": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.nonempty_unneeded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.nonempty_unneededC": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.not_an_answer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.not_an_answerC": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.set_breaks_x0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.unsound_oracle": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.unsound_oracleC": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.x0_not_preserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/InvariantFilter.lean:Solidity.Examples.NonVacuity.InvariantFilter.z2_not_established": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

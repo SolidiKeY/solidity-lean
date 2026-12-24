@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/InvariantFilter.lean` | Non-vacuity of `Goals.invariantCandidatesFiltered`: five candidates over `Examples/Tactics/Houdini.lean`'s sites, three kept and false in some state, a step breaking a dropped one, and what fails without each hypothesis (`ks ≠ []` is not needed). |
