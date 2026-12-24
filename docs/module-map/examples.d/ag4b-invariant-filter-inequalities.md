@@ -1,0 +1,1 @@
+| `Examples/InvariantCandidates/Reserve.lean` | Candidate invariants as inequalities on a contract with parameters: the filter keeps `owed <= reserve` and `reserve <= cap`, and runs break the two dropped equalities. |
