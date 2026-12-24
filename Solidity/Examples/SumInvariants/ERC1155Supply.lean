@@ -279,12 +279,11 @@ theorem At.leave {M : (H : HTy) × Heap H} {l m : List Word} {a : Word} {F : Wor
   exact ⟨h.mem, h.hids, h.hamounts, h.hto, fun t => (h.sum t).trans (by rw [e])⟩
 
 /-- What a returning run of the hook leaves: the supplies moved by the filtered sums over the
-whole batch, and the memory, the snapshot and the parameters as they were. -/
+whole batch, and the snapshot, the words of `ids`, `to` and `holder` as they were. -/
 structure Ran (σ : State ERC1155Supply Args) (u : State ERC1155Supply (Frame ++ Args)) : Prop where
   sum : ∀ t, supply u.storage t = supply σ.storage t
       + (if (holder σ).val = 0 then batch (ids σ) (amounts σ) t (ids σ).length else 0)
       - (if (to σ).val = 0 then batch (ids σ) (amounts σ) t (ids σ).length else 0)
-  mem : memory u = memory σ
   old : u.env.2.2.2.2.1 = σ.env.1
   ids : words u (.there (.there (.there (.there (.there (.there .here)))))) = ids σ
   to : u.env.2.2.2.2.2.2.2.1 = to σ
@@ -313,7 +312,7 @@ theorem hook_ran {σ : State ERC1155Supply Args} {o} (hr : Prog.run σ hook = .o
   refine PaymentSplitter.weaken (Q := Mid (memory σ) (ids σ) (amounts σ) (to σ) fun t => supply σ.storage t
       + (if (holder σ).val = 0 then batch (ids σ) (amounts σ) t (ids σ).length else 0)
       - (if (to σ).val = 0 then batch (ids σ) (amounts σ) t (ids σ).length else 0)) ?_
-    fun u h g => ⟨h.sum, h.mem, rfl, wordsAt_wk g h.mem _, rfl, rfl⟩
+    fun u h g => ⟨h.sum, rfl, wordsAt_wk g h.mem _, rfl, rfl⟩
   generalize ids σ = l at start ⊢; generalize amounts σ = m at start ⊢
   generalize to σ = a at start ⊢; generalize holder σ = b at hh ⊢
   generalize supply σ.storage = G at start ⊢; generalize memory σ = M at start ⊢
@@ -397,8 +396,9 @@ private def repeated : State ERC1155Supply Args :=
 def PerIndex (σ : State ERC1155Supply Args) (s : Storage ERC1155Supply) : Prop :=
   ∀ (j : Nat) (k a : Word), (ids σ)[j]? = some k → (amounts σ)[j]? = some a →
     supply s k = supply σ.storage k + a.val
-/-- With a repeated id the per-index reading is false; the filtered sum is the change. -/
+/-- With the repeated id 1 the per-index reading is false; the filtered sum is the change. -/
 theorem repeated_id : ∃ (σ : State ERC1155Supply Args) (o : _), Prog.run σ hook = .ok o ∧
+    (ids σ).map (·.val) = [1, 1] ∧ (amounts σ).map (·.val) = [2, 3] ∧
     (ids σ).length = (amounts σ).length ∧ (holder σ).val = 0 ∧ (to σ).val ≠ 0 ∧ ¬ PerIndex σ o.st.storage ∧
     ∀ t, supply o.st.storage t = supply σ.storage t + batch (ids σ) (amounts σ) t (ids σ).length := by
   have h : (Prog.runF 3 hook repeated).toBool = true := by decide +kernel
@@ -409,7 +409,7 @@ theorem repeated_id : ∃ (σ : State ERC1155Supply Args) (o : _), Prog.run σ h
   | ok o =>
     rw [e] at hr
     have add := fun t => mint_adds hr t (by decide +kernel) (by decide +kernel)
-    refine ⟨repeated, o, hr, by decide +kernel, by decide +kernel, by decide +kernel, fun hp => ?_, add⟩
+    refine ⟨repeated, o, hr, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, fun hp => ?_, add⟩
     have h1 := hp 0 (word 1) (word 2) (by decide +kernel) (by decide +kernel)
     rw [add, show batch (ids repeated) (amounts repeated) (word 1) (ids repeated).length = 5 by decide +kernel,
       show (word 2).val = 2 by decide +kernel] at h1
