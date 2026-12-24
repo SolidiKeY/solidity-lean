@@ -216,20 +216,30 @@ theorem transferFrom_total : TotalSpec (call_part% 1 transferFromCall)
 /-! ## `_mint` and `mint` -/
 
 /-- `requires balanceOf[to] <= type(uint).max - amount && totalSupply <=
-type(uint).max - amount; assignable balanceOf[to], totalSupply;`. -/
-theorem mintInternal_total :
-    TotalSpec (call_part% 1 mintInternalCall) (call_part% 2 mintInternalCall)
-      cdlIn![uint t, uint amount]{
-        balanceOf[t] <=
-          115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount ∧
-        totalSupply <=
-          115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount }
-      cdlIn![uint t, uint amount, old, oldNet]{
-        find(storage, balanceOf[t]) = find(old, balanceOf[t]) + amount ∧
-          find(storage, totalSupply) = find(old, totalSupply) + amount }
-      cdlIn![uint t, uint amount, old, oldNet]{
-        (∀ uint k; (k != t → find(storage, balanceOf[k]) = find(old, balanceOf[k]))) ∧
-          (∀ uint k; ∀ uint j; find(storage, allowance[k][j]) = find(old, allowance[k][j])) } := by
+type(uint).max - amount;`: the new balance and the new supply are within `uint`. -/
+abbrev mintReq : Fml ERC20 [.val .uint, .val .uint] :=
+  cdlIn![uint t, uint amount]{
+    balanceOf[t] <=
+      115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount ∧
+    totalSupply <=
+      115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount }
+
+/-- The balance and the supply grow by `amount`. -/
+abbrev mintEns : Fml ERC20 ([] ++ (Olds ++ [.val .uint, .val .uint])) :=
+  cdlIn![uint t, uint amount, old, oldNet]{
+    find(storage, balanceOf[t]) = find(old, balanceOf[t]) + amount ∧
+      find(storage, totalSupply) = find(old, totalSupply) + amount }
+
+/-- Every other balance and every allowance are kept. -/
+abbrev mintFrame : Fml ERC20 ([] ++ (Olds ++ [.val .uint, .val .uint])) :=
+  cdlIn![uint t, uint amount, old, oldNet]{
+    (∀ uint k; (k != t → find(storage, balanceOf[k]) = find(old, balanceOf[k]))) ∧
+      (∀ uint k; ∀ uint j; find(storage, allowance[k][j]) = find(old, allowance[k][j])) }
+
+/-- `_mint` returns with `mintEns` and `mintFrame` where `mintReq` holds, and
+reverts otherwise. -/
+theorem mintInternal_total : TotalSpec (call_part% 1 mintInternalCall)
+    (call_part% 2 mintInternalCall) mintReq mintEns mintFrame := by
   refine TotalSpec.ofValid' (args := call_part% 0 mintInternalCall) ?_ ?_ <;>
     (sol_symex; sol_close)
 
@@ -241,21 +251,10 @@ theorem run_single_error {C : Contract} {Γ₁ Γ₂ : Ctx} {σ : State C Γ₁}
   unfold TRun.seq
   rw [show s.runR σ = _ from h]
 
-/-- `mint` calls `_mint`, with the same specification; where `requires` fails
+/-- `mint` calls `_mint`, with the same specification; where `mintReq` fails
 the inner call reverts (`mintInternal_total`), and `mint` with it. -/
-theorem mint_total :
-    TotalSpec (call_part% 1 mintCall) (call_part% 2 mintCall)
-      cdlIn![uint t, uint amount]{
-        balanceOf[t] <=
-          115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount ∧
-        totalSupply <=
-          115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount }
-      cdlIn![uint t, uint amount, old, oldNet]{
-        find(storage, balanceOf[t]) = find(old, balanceOf[t]) + amount ∧
-          find(storage, totalSupply) = find(old, totalSupply) + amount }
-      cdlIn![uint t, uint amount, old, oldNet]{
-        (∀ uint k; (k != t → find(storage, balanceOf[k]) = find(old, balanceOf[k]))) ∧
-          (∀ uint k; ∀ uint j; find(storage, allowance[k][j]) = find(old, allowance[k][j])) } := by
+theorem mint_total : TotalSpec (call_part% 1 mintCall) (call_part% 2 mintCall)
+    mintReq mintEns mintFrame := by
   refine ⟨FunContract.ofValid' (args := call_part% 0 mintCall) ?_, fun σ hσ => ?_⟩
   · sol_symex; sol_close
   · obtain ⟨e, he, hr⟩ := mintInternal_total.revert.call_reverts "_mint" (σ := σ)
