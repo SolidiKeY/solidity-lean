@@ -36,12 +36,16 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_stmtBounds": [
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_scopeBounds": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.prepared_length_conflict": [
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.Examples.ElabTotal.RankPotential.no_stmtBounds": [
+  "Quot.sound",
   "propext"
  ]
 }

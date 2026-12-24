@@ -2,7 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Statements
 
-/-! The potential, and its inequalities at the covered statements (`StmtBounds`)
+/-! The potential, and its inequalities at nested scopes (`ScopeBounds`)
 and at built-in calls (`MemberBounds`). -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabV2 ElabAgree ElabCaptureProof
@@ -29,11 +29,37 @@ private theorem stmtCharge_scope (sc sc' : ElabScope) (h : sc'.funs = sc.funs) (
     | cons e es ih => simp only [roots, root, ih, h]
   simp only [stmtCharge, this]
 
-/-- **The Stmt arm at `{ … }`, `unchecked { … }` and `ignoringOverflow { … }`.** -/
-theorem potential_stmtBounds (C : Contract) (charge : Bool) :
-    StmtDecreases.StmtBounds (potential C charge) where
+/-- The fields of `StmtDecreases.StmtBounds` on statements entered in a nested
+scope. Its remaining field, `own`, compares a statement with its condition after
+three rewriting passes; `potential` does not meet it. -/
+structure ScopeBounds (p : Call → ElabScope → Nat) : Prop where
+  block : ∀ ss sc, ∀ t ∈ ss, p (.stmt t) {sc with top := false} < p (.stmt (.block ss)) sc
+  branch : ∀ c t e sc, ∀ s, s ∈ t ∨ s ∈ e →
+    p (.stmt s) {sc with top := false} < p (.stmt (.ite c t e)) sc
+  unchecked : ∀ ss body sc, uncheckStmts ss = .ok body → ∀ t ∈ body,
+    p (.stmt t) {sc with unchecked := true, top := false} < p (.stmt (.unchecked ss)) sc
+  checked : ∀ o ss sc, sc.overflow = none ∨ sc.overflow = some o → ∀ t ∈ ss,
+    p (.stmt t) {sc with overflow := some o, top := false} < p (.stmt (.checked o ss)) sc
+
+/-- `StmtBounds` is `ScopeBounds` and its field `own`. -/
+theorem stmtBounds_iff [FreshNames] {p : Call → ElabScope → Nat} :
+    StmtDecreases.StmtBounds C p ↔ ScopeBounds p ∧
+      ∀ s s' Γ sc, (s matches .ite .. | .require _ | .assert _) = true →
+        StmtDecreases.Prepared C sc Γ s s' → ∀ e ∈ s'.exprs, StmtDecreases.quiet e = true →
+        ∀ r ∈ StmtDecreases.requests C e, p (.hoist r) sc < p (.stmt s) sc :=
+  ⟨fun b => ⟨⟨b.block, b.branch, b.unchecked, b.checked⟩, b.own⟩,
+    fun ⟨b, own⟩ => ⟨b.block, b.branch, b.unchecked, b.checked, own⟩⟩
+
+/-- **The Stmt arm at `{ … }`, branches, `unchecked { … }` and `ignoringOverflow { … }`.** -/
+theorem potential_scopeBounds (C : Contract) (charge : Bool) :
+    ScopeBounds (potential C charge) where
   block ss sc t ht :=
     Nat.lt_of_le_of_lt (Nat.le_of_eq (stmtCharge_scope sc { sc with top := false } rfl t)) <| stmtCharge_child (s := .block ss) List.mem_cons_self ht
+  branch c t e sc s hs := by
+    refine Nat.lt_of_le_of_lt (Nat.le_of_eq (stmtCharge_scope sc { sc with top := false } rfl s)) ?_
+    rcases hs with h | h
+    · exact stmtCharge_child (s := .ite c t e) (b := t) (by simp [RawStmt.blocks]) h
+    · exact stmtCharge_child (s := .ite c t e) (b := e) (by simp [RawStmt.blocks]) h
   unchecked _ _ sc lowered t ht :=
     Nat.lt_of_le_of_lt (Nat.le_of_eq (stmtCharge_scope sc { sc with top := false, unchecked := true } rfl t)) <| stmtCharge_uncheck lowered ht
   checked o ss sc _ t ht :=

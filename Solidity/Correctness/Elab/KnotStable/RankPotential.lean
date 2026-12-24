@@ -9,8 +9,9 @@ call reserves of `ElabCallHeight.cost`, the statement roots
 for any rank: it settles which landed inequalities one potential can meet.
 
 **Proved** for every contract, at `Within C true` ("no heavier than the input"):
-`potential_stmtBounds` (`StmtBounds`), `potential_memberBounds` (`MemberBounds`,
-which is `BuiltinBounds` with one clause restricted) and
+`potential_scopeBounds` (`ScopeBounds`, the fields `block`, `branch`, `unchecked`
+and `checked` of `StmtBounds`), `potential_memberBounds` (`MemberBounds`, which is
+`BuiltinBounds` with one clause restricted) and
 `potential_callTailBounds` (`CallTailBounds`). Also `initializer_descent`: a
 statement costs more than hoisting its own expression, apart from byte literals
 and calls of declared names, which are charged for their arguments only.
@@ -38,23 +39,25 @@ its own input-output graph (`outputsWithin_iff`). What `potential C true` asks o
 knot is **`OutputsNeverHeavier`, the obligation the covered bounds leave**, besides
 the uncovered arms below. It is not proved for the production knot.
 
-**Not covered**, from reading the running lanes; nothing here is proved about them.
+**Not covered**; except `own_fails`, this is from reading, not proved.
 
-* The Call arm. `callValueWith` goes from a `.callRet` at `#callValue` to one at a
-  declared function or a local function value, and a call through a local is a chain
+* The field `own` of `StmtBounds`: a condition, after three rewriting passes at any
+  typing context, against its statement. `own_fails` shows that `potential` breaks it at
+  `require(f())`, where the condition itself is requested but only its arguments are
+  charged. Charging conditions whole would not suffice: a pass may raise a weight, so `p`
+  also needs a factor per pass that is kept through nested `#callValue`.
+* The Call arm, `CallArm.CallBounds`. `callValueWith` goes from a `.callRet` at
+  `#callValue` to one at a declared function or a local function value, and a call through a local is a chain
   of statements that call declared ones. So `potential` at `.callRet`, now one more
   than the arguments, must also put `#callValue` above locals above declared names,
   with a reserve per function of `C` for the chain, as `unit` is for hoisting.
 * The structural Hoist arm. `&&`, `||`, `?:` and assignments reserve more than a
   captured byte literal weighs, with this arm in mind; that is not checked.
-* The other statements: branches, loops, `try`, prepared conditions and the
-  whole-expression descent at a declared name, as `require(f(x))` needs
-  (`initializer_descent` stops there). Preprocessing an expression may raise its weight, and `potential`
-  has no reserve for that and no loop coordinate.
+* The other statements, as loops and `try`; `potential` has no loop coordinate.
 * ABI encoding, `abi.decode`, slices and the early built-ins. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabV2 ElabAgree ElabCaptureProof
-variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope}
+variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {Γ : ECtx}
 
 /-- A statement costs more than hoisting its own expression, unless that is a
 byte literal or a call of a declared name. -/
@@ -76,16 +79,29 @@ theorem argument_descent {s : RawStmt} {g : String} {args : List RawExpr} {a : R
   simp only [potential, root, weight, if_true]
   split <;> omega
 
+/-- **`potential` does not meet the field `own`**: `require(f())` for a declared `f`
+requests the whole call, which is not charged. -/
+theorem own_fails [FreshNames] {f : String} (declared : sc.funs.any (·.1 == f) = true)
+    (prep : StmtDecreases.Prepared C sc Γ (.require (.call f [])) (.require (.call f []))) :
+    ¬ StmtDecreases.StmtBounds C (potential C true) := fun b => by
+  have low := b.own _ _ _ _ rfl prep (.call f []) (by simp [RawStmt.exprs]) rfl
+    (.call f []) (by simp [StmtDecreases.requests])
+  have := unit_le_reserve (C := C) f 0
+  simp [potential, stmtCharge, RawStmt.flatMapDeep, ElabV3.statementCallExprs, RawStmt.exprs,
+    roots, root, declared, weight, weights, CalleeKernel.stmtWeight] at low
+  simp only [unit] at this
+  omega
+
 /-- `potential C false` admits every output. -/
 theorem within_false (C : Contract) : Within C false = fun _ _ => True := by
   funext _ _; simp [Within]
 
 /-- **Every output admitted, the inequalities are consistent.** -/
 theorem every_output_consistent (C : Contract) :
-    StmtDecreases.StmtBounds (potential C false) ∧
+    ScopeBounds (potential C false) ∧
       MemberBounds C (fun _ _ => True) (potential C false) ∧
       HoistCallTailDecreases.CallTailBounds C (fun _ _ => True) (potential C false) :=
-  ⟨potential_stmtBounds C false, within_false C ▸ potential_memberBounds C false,
+  ⟨potential_scopeBounds C false, within_false C ▸ potential_memberBounds C false,
     within_false C ▸ potential_callTailBounds C false⟩
 
 /-- Every output admitted, no solution puts a memory declaration above its
