@@ -481,14 +481,14 @@ theorem remove_valid : ⊨ᶠ removeTarget := by
     exact Modality.afterRunTR_box_of_revert hr
 
 /-- info: 'Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd.remove_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms remove_total
+#guard_msgs (whitespace := lax) in #print axioms remove_total
 /-- info: 'Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd.not_total_true' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms not_total_true
+#guard_msgs (whitespace := lax) in #print axioms not_total_true
 /-- info: 'Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd.remove_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms remove_last
+#guard_msgs (whitespace := lax) in #print axioms remove_last
 /-- info: 'Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd.remove_twice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms remove_twice
+#guard_msgs (whitespace := lax) in #print axioms remove_twice
 /-- info: 'Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd.remove_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms remove_valid
+#guard_msgs (whitespace := lax) in #print axioms remove_valid
 
 end Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
