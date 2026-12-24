@@ -35,7 +35,8 @@ theorem cons_revertOnly {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂}
   | ok o => exact fun _ => TRes.RevertOnly.map' (hP o.st) _
   | error e' => intro h e he; cases he; exact h _ rfl
 
-/-- A total specification from boxes and one diamond: the body returns where `req` holds;
+/-- A total specification of a body that halts only by a revert (`hb`), from boxes and one
+diamond: the body returns where `req` holds;
 what a run that returns does; and `oldReq`, `req` read at the entry storage, holds after
 every run that returns and fails where `req` fails. -/
 theorem totalSpec_of_parts {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf}
@@ -200,7 +201,8 @@ theorem vote_total :
 
 /-! ## Both functions at the diamond -/
 
-/-- `give_total`, its frame at the entries a later `vote` reads. -/
+/-- `give_total` with the part of its frame a later `vote` reads: `giveRightToVote(voter)`
+keeps `voted[voter]`, `proposalCount` and every `tally[k]`. -/
 theorem give_total_votes :
     TotalSpec (call_part% 1 giveCall) (call_part% 2 giveCall)
       cdlIn![uint se1]{ msg.sender == chairperson ∧ voted[se1] = false ∧ weight[se1] == 0 }
@@ -212,7 +214,8 @@ theorem give_total_votes :
   totalSpec_weaken give_total fun τ h =>
     ⟨h.1, h.2.2.2.2.1 τ.env.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2⟩
 
-/-- `vote_total`, its frame at the caller's weight. -/
+/-- `vote_total` with only `weight[msg.sender]` of its frame: `vote(proposal)` keeps the
+caller's weight. -/
 theorem vote_total_weight :
     TotalSpec (call_part% 1 voteCall) (call_part% 2 voteCall)
       cdlIn![uint se1]{ weight[msg.sender] != 0 ∧ voted[msg.sender] = false ∧
