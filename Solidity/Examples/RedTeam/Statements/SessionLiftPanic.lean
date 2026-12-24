@@ -24,9 +24,10 @@ the lift fails for every `D` and binding of bodies (`sessionLift_declared_refuse
 `Elaborates`: the opaque raw elaborator turns `f();` into the call of `assert(false);`. A `#guard`
 runs it; no theorem proves it.
 
-**Suggested fix.** Ask in `SrcFun` that `d` is declared, together with a session that carries panic
-data (its frame law is `Correctness/Panic/SessionLaw.lean`; the session is not defined yet). The
-first alone makes the lifts false, given `Elaborates`. No statement is changed here. -/
+**Suggested fix.** A new lift statement over the program's declarations, in the names premise and in
+the body binding, on a session that carries panic data (its frame law is
+`Correctness/Panic/SessionLaw.lean`; the session is not defined yet). On the current session the
+restricted lifts are false, given `Elaborates`; on the new one they are open. -/
 
 namespace Solidity.Examples.RedTeam.Statements.SessionLiftPanic
 
