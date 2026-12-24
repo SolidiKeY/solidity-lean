@@ -25,7 +25,7 @@ const {RpcPeer}=require('../../src/rpc.cjs');
 const {WorkerPool,fingerprint}=require('../../src/worker-pool.cjs');
 const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
-const {lists,loadManifest,validate,validateExclusions}=require('./corpus.cjs');
+const {lists,loadManifest,validate,validateExclusions,unlistedModules}=require('./corpus.cjs');
 const {discoverWorkloads,selectWorkloads,bindWorkload}=require('./workloads.cjs');
 const {validateCounterexample}=require('../../src/counterexample.cjs');
 const {view,assertViewEvidence,assertWorkloadViewEvidence}=require('./view.cjs');
@@ -36,10 +36,12 @@ const trialsPerFile=20;
 const hash=text=>createHash('sha256').update(text).digest('hex');
 function sources(directory,suffix='.sol'){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name),suffix):e.isFile()&&e.name.endsWith(suffix)?[path.join(directory,e.name)]:[]);}
 // The original inputs that owe a measurement: every corpus module except those
-// on the exclusion list, which corpus.cjs checks here in every mode. A tree
+// on the exclusion list, which corpus.cjs checks here in every mode, and those
+// on no list, which it admits only without a contract of their own. A tree
 // without a corpus manifest has no list, so all of its modules are owed.
 function owedOriginals(repository,fixtureRoot){
-  const excluded=new Set(fs.existsSync(path.join(fixtureRoot,lists.accepted.manifest))?validateExclusions(loadManifest(fixtureRoot),repository):[]);
+  const manifest=fs.existsSync(path.join(fixtureRoot,lists.accepted.manifest))?loadManifest(fixtureRoot):null;
+  const excluded=new Set(manifest?[...validateExclusions(manifest,repository),...(manifest.contractDigests?unlistedModules(manifest,repository):[])]:[]);
   return sources(path.join(repository,'Solidity/Examples/Benchmark'),'.lean').map(file=>path.relative(repository,file).split(path.sep).join('/')).filter(input=>!excluded.has(input));
 }
 // Stdout must say how much of the original corpus a passing run measured: a
@@ -549,6 +551,8 @@ async function run({prepared=false,workloads=false,only,concurrent=false,reposit
   const each=select=>inputs?inputs.flatMap(input=>select(input)):select(undefined);
   const selected=workloadDiscovery?each(input=>selectWorkloads(workloadDiscovery,input)).map(w=>({file:w.sourceFile,workload:w})):discovery?each(input=>selectPrepared(discovery,input)):null;
   const owed=owedOriginals(root,perfRoot);
+  // Reported in every mode: modules on no list owe nothing, but are never dropped silently.
+  console.error(JSON.stringify({kind:'modules-without-contract',modules:unlistedModules(loadManifest(perfRoot),root)}));
   const workloadByFile=new Map((selected||[]).filter(e=>e.workload).map(e=>[e.file,e.workload]));
   const files=selected?selected.map(e=>e.file):sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const expectedFiles=files.map(file=>path.relative(root,file));
