@@ -7,8 +7,9 @@ import Solidity.Examples.TotalSpecs.Support
 The port `Examples/Benchmark/MathLib/Log2.lean` defines `NaturalSpec` and
 leaves its obligation `log2Target` unknown, since the leaf joins eight
 conditional updates.  Here the run of the body is followed line by line
-instead, each line by one lemma for every width (`line_run`) and the eight
-composed through an invariant (`Inv`), so no goal splits on two lines at once.
+instead: the first seven lines by `line_run`, the eighth, which does not shift
+`value`, by `lastLine_run`, both for every width where the sum does not wrap.
+An invariant (`Inv`) composes them, so no goal splits on two lines at once.
 
 `log2_natural`: from every state `log2` returns, with a result that satisfies
 `NaturalSpec` and is below `256`, and storage, ledger and funds as they were.
@@ -89,11 +90,8 @@ abbrev lastLine : Stmt C [U, U, U] [U, U, U] :=
 
 end Line
 
-theorem uint_nat (a : PrimTy.uint.Denote) : a.1 = (nat a : Int) ∧ nat a < 2 ^ 256 := by
-  have h := a.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
-  have h0 : a.1 = (nat a : Int) := (Int.toNat_of_nonneg h.1).symm
-  exact ⟨h0, by omega⟩
+theorem uint_nat (a : PrimTy.uint.Denote) : a.1 = (nat a : Int) ∧ nat a < 2 ^ 256 :=
+  ⟨(Decide.uint_toNat_cast a).symm, Decide.uint_toNat_lt a⟩
 
 theorem runSt_cons_ok {Γ Γ₁ Γ₂ : Ctx} {σ : State C Γ} {τ : State C Γ₁} {s : Stmt C Γ Γ₁}
     {P : Prog C Γ₁ Γ₂} (h : Stmt.runSt σ s = .ok τ) :
@@ -251,7 +249,8 @@ def log2Call : Fml Log2 [] := dl!{ [ uint result = log2(value); ] true }
 theorem body_eq : (call_part% 2 log2Call : Prog Log2 [U, U] [U, U, U]) = body := rfl
 
 /-- **The run of `log2`** from any state, `value` the parameter: it returns
-the logarithm of `value`, below `256`, and changes nothing but its locals. -/
+the logarithm of `value`, below `256`, and changes nothing but its locals; the
+shifted `value` is zero exactly where the argument is. -/
 theorem log2_run (σ : State C [U]) :
     ∃ (r value' : PrimTy.uint.Denote) (e : σ.H <+: σ.H),
       Prog.run (σ.push (t := U) (PrimTy.dflt .uint)) body = .ok ⟨frame σ r r value', e⟩ ∧
@@ -323,7 +322,10 @@ theorem clauses {a b : PrimTy.uint.Denote} (h0 : nat a = 0 → nat b = 0) (h1 : 
 
 /-- **The total specification**, `requires true`: `log2` always returns, with
 the port's two clauses and any `frame` that holds where the storage and the
-ledger are the entry's (`old`, `oldNet`). -/
+ledger are the entry's (`old`, `oldNet`): no formula equates two storages, so
+the whole storage enters through `hf`.  In `ens`, `value` is the parameter as
+the body leaves it, zero exactly where the argument is; `log2_natural` speaks
+of the argument. -/
 theorem log2_total (frame : Fml Log2 ([U] ++ (Olds ++ [U])))
     (hf : ∀ τ : State Log2 ([U] ++ (Olds ++ [U])),
       TEnv.get (.there (.there .here)) τ.env = τ.storage →
