@@ -9,10 +9,10 @@ constructor, and `owed == 0` fails only once `reserve == owed` is dropped. Both 
 candidates are false on a run from deployment (`deploy_breaks`, `promise_breaks`), so none
 here is true but not inductive.
 
-The generator takes one argument expression per call. Every call here passes
-`block.timestamp`, which the contract does not read and which validity, over all states,
-leaves arbitrary. The results are stated for those calls; no theorem here transfers them
-to calls written with other arguments. -/
+The generator takes one fixed list of argument expressions per function. The constructor
+takes none; each function is called with `block.timestamp`, which its body does not read and
+which validity, over all states, leaves arbitrary. The results are stated for those calls; no
+theorem here transfers them to calls written with other arguments. -/
 namespace Solidity.Examples.InvariantCandidates.Reserve
 
 open Solidity Solidity.Houdini
@@ -46,32 +46,44 @@ def cs : List (Spec Reserve []) :=
   [atMost (root "owed") (root "reserve"), atMost (root "reserve") (root "cap"),
    .eq (root "owed") (.app0 (.lit ⟨0, by decide⟩)), .eq (root "reserve") (root "owed")]
 
-/-! ## Derived obligations, each from the candidates it needs -/
+/-! ## Derived obligations, each from the candidates listed in it -/
 
 abbrev Derives (o : Ob) : Prop := Proves Reserve .all [] .nil (o.spec S cs).toFml
 
 macro "reserve_obligation" : tactic => `(tactic| (simp only [Derives, S, cs]; houdini_obligation))
 
+/-- `constructor();` gives `owed <= reserve`. -/
 theorem ctor_solvent : Derives (.establish 0 0) := by reserve_obligation
+/-- `constructor();` gives `reserve <= cap`. -/
 theorem ctor_capped : Derives (.establish 0 1) := by reserve_obligation
+/-- `constructor();` gives `owed == 0`. -/
 theorem ctor_zero : Derives (.establish 0 2) := by reserve_obligation
+/-- `fund(block.timestamp);` keeps `owed <= reserve`. -/
 theorem fund_solvent : Derives (.preserve 0 [0] 0) := by reserve_obligation
-theorem promise_solvent : Derives (.preserve 1 [0] 0) := by reserve_obligation
+/-- `promise(block.timestamp);` gives `owed <= reserve` by its guard alone. -/
+theorem promise_solvent : Derives (.preserve 1 [] 0) := by reserve_obligation
+/-- `settle(block.timestamp);` keeps `owed <= reserve`. -/
 theorem settle_solvent : Derives (.preserve 2 [0] 0) := by reserve_obligation
+/-- `fund(block.timestamp);` gives `reserve <= cap` by its guard alone. -/
 theorem fund_capped : Derives (.preserve 0 [] 1) := by reserve_obligation
+/-- `promise(block.timestamp);` keeps `reserve <= cap`. -/
 theorem promise_capped : Derives (.preserve 1 [1] 1) := by reserve_obligation
+/-- `settle(block.timestamp);` keeps `reserve <= cap`. -/
 theorem settle_capped : Derives (.preserve 2 [1] 1) := by reserve_obligation
+/-- `fund(block.timestamp);` keeps `owed == 0`. -/
 theorem fund_zero : Derives (.preserve 0 [2] 2) := by reserve_obligation
 /-- `owed == 0` survives `promise` only with `reserve == owed`: nothing is left to promise. -/
 theorem promise_zero : Derives (.preserve 1 [2, 3] 2) := by reserve_obligation
+/-- `settle(block.timestamp);` keeps `owed == 0`. -/
 theorem settle_zero : Derives (.preserve 2 [2] 2) := by reserve_obligation
 
 def derived : List Ob :=
   [.establish 0 0, .establish 0 1, .establish 0 2,
-   .preserve 0 [0] 0, .preserve 1 [0] 0, .preserve 2 [0] 0,
+   .preserve 0 [0] 0, .preserve 1 [] 0, .preserve 2 [0] 0,
    .preserve 0 [] 1, .preserve 1 [1] 1, .preserve 2 [1] 1,
    .preserve 0 [2] 2, .preserve 1 [2, 3] 2, .preserve 2 [2] 2]
 
+/-- Every listed obligation is derived. -/
 theorem derived_derives : ∀ o ∈ derived, Derives o := by
   simp only [derived, List.forall_mem_cons]
   exact ⟨ctor_solvent, ctor_capped, ctor_zero, fund_solvent, promise_solvent, settle_solvent,
@@ -79,6 +91,7 @@ theorem derived_derives : ∀ o ∈ derived, Derives o := by
 
 /-! ## The oracle: a derived obligation also answers for any larger conjunction -/
 
+/-- A conjunction holds when every member does. -/
 theorem sat_conj {C : Contract} {σ : State C []} :
     ∀ {l : List (Spec C [])}, Spec.sat σ (conj l) ↔ ∀ φ ∈ l, Spec.sat σ φ
   | [] => by simp [conj, Spec.sat]
@@ -91,6 +104,7 @@ def covers (b o : Ob) : Bool :=
   | .preserve s js c, .preserve s' ks c' => s == s' && c == c' && js.all ks.contains
   | b, o => b == o
 
+/-- Assuming more candidates keeps an obligation valid. -/
 theorem covers_valid {C : Contract} {S : System C} {cs : List (Spec C [])} {b o : Ob}
     (h : covers b o = true) (hb : Spec.Valid (b.spec S cs)) : Spec.Valid (o.spec S cs) := by
   unfold covers at h
@@ -125,6 +139,7 @@ example : failures O [0, 1, 2, 3] = [.establish 0 3] := by decide +kernel
 example : failures O [0, 1, 2] = [.preserve 1 [0, 1, 2] 2] := by decide +kernel
 example : failures O [0, 1] = [] := by decide +kernel
 
+/-- The filter keeps `owed <= reserve` and `reserve <= cap`. -/
 theorem kept_solvent_capped : filter O 3 = some [0, 1] := by decide +kernel
 
 /-- `owed <= reserve && reserve <= cap` is inductive, from the goal. -/
@@ -151,6 +166,7 @@ def values (σ : State Reserve []) : List (Option Int) :=
 example : deployed.toOption.map values = some [some 5, some 0, some 10] := by decide +kernel
 example : promised.toOption.map values = some [some 5, some 1, some 10] := by decide +kernel
 
+/-- A run whose end state evaluates `a` and `b` apart breaks `a == b`. -/
 theorem breaks {C : Contract} {r : TRes (State C [])} {p : PrimTy} {a b : Tm C [] (.val p)}
     (h : (r.toOption.map fun σ => decide (a.eval σ = b.eval σ)) = some false) :
     ∃ σ, r = .ok σ ∧ ¬ Spec.sat σ (.eq a b) := by
