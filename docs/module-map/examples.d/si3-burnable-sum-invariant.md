@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Burnable.lean` | ERC20Burnable: burns keep the sum of balances equal to the supply, lower the supply exactly under that invariant, and frame the other balances; a store without the invariant where the supply wraps. |
