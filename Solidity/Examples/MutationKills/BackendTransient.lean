@@ -48,7 +48,7 @@ theorem framed_load_underflow (F : Source.Fr) (entry : State) :
 
 /-! ## Instructions -/
 
-/-- EIP-1153: `TLOAD` pops one word.  Mutant: on an empty stack it succeeds. -/
+/-- EIP-1153: `TLOAD` needs one operand.  Mutant: on an empty stack it succeeds. -/
 theorem tload_underflow (a : Roadmap.Address) (static : Bool) (s : State)
     (h : s.machine.stack = []) : step a static (.op .TLOAD) s = .error .underflow s := by
   simp only [step, h]
@@ -59,7 +59,7 @@ theorem tload_symbolic (a : Roadmap.Address) (static : Bool) (s : State) (k : Ev
     step a static (.op .TLOAD) s = .error .symbolic s := by
   simp only [step, h]
 
-/-- `TSTORE` (EIP-1153) and `REVERT` pop two words.
+/-- `TSTORE` (EIP-1153) and `REVERT` need two operands.
 Mutants: with fewer, `TSTORE` succeeds; with fewer, `REVERT` is a revert. -/
 theorem two_operands_underflow (i : Backend.Instr) (hi : i = .op .TSTORE ∨ i = .op .REVERT)
     (a : Roadmap.Address) (static : Bool) (s : State) (h : s.machine.stack.length < 2) :
@@ -88,7 +88,7 @@ theorem resumeOrdinary_failed (s : State) :
 
 /-! ## The payload evaluator -/
 
-/-- The byte instructions pop two words.  Mutant: with fewer, `byteStep` succeeds. -/
+/-- The byte instructions need two operands.  Mutant: with fewer, `byteStep` succeeds. -/
 theorem byteStep_underflow (i : Backend.Instr) (s : State) (m : PayloadV2.Memory)
     (h : s.machine.stack.length < 2) : PayloadV2.byteStep i s m = .error .underflow s m := by
   match hs : s.machine.stack, h with
@@ -107,8 +107,8 @@ theorem byteStep_unsupported (s : State) (m : PayloadV2.Memory) (a b : Word)
     PayloadV2.byteStep (.op .TLOAD) s m = .error .unsupported s m := by
   simp only [PayloadV2.byteStep, h, Backend.Failure.Slice.step]
 
-/-- EIP-1153: a transient write of a call that succeeds is there for the rest of the
-transaction.  Mutant: `PayloadV2.finish` clears the store when the call returns. -/
+/-- EIP-1153: the transient write of a call that succeeds is in the store the caller goes on
+with.  Mutant: `PayloadV2.finish` clears the store when the call returns. -/
 theorem payload_callback_keeps_write (owner : Roadmap.Address) (k v : Word) (entry : State)
     (m : PayloadV2.Memory) :
     PayloadV2.callback owner false (storeCode k v) entry m = .ok (write entry owner k v) m := by
@@ -184,8 +184,8 @@ theorem fallback_same_value : ∃ v : Bool,
         (.bool v))) .nil :=
   ⟨true, rfl, rfl⟩
 
-/-- EIP-1153: transient storage is private to its address.  The other address's cell is `true`
-before the callback and after it.  Mutant: the cell starts at the default `false`. -/
+/-- EIP-1153: transient storage is private to its address.  In the fixture the other address's
+cell is `true` before the callback and after it.  Mutant: the cell starts at the default `false`. -/
 theorem other_address_kept (bytes : Roadmap.Bytes) :
     (SourceCallback.before.2.ex.transient.cells Controls.other).read Controls.path =
       some (.bool true) ∧
