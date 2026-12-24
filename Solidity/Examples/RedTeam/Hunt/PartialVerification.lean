@@ -10,8 +10,8 @@ import Solidity.Syntax.Splice
 
 The target is `Solidity.Goals.partialVerificationSound` with `HavocPlan`, which plans the footprint
 of an `assembly` block. The theorem stands: it assumes that each construct conforms. Two blocks
-the planner accepts do not, so a row proved on the abstraction is false of the contract. No import
-mode uses the planner yet, so no user-facing verdict is wrong today.
+the planner accepts have effects that no `State` expresses, so a row proved on the abstraction is
+false of the contract. No import mode uses the planner yet, so no user-facing verdict is wrong.
 
 ## Finding A. A rebound memory pointer is accepted (`Rebind`)
 
@@ -20,9 +20,9 @@ refused" (also `docs/semantic-gaps.md:54`). **Culprit.** `HavocPlan.lean:77` tes
 `.offset` and `.length` only, so `p := add(p, 0x20)` on `uint[] memory p` is planned as "the local
 `p`"; a havocked memory local is unset or names an object of the heap, never an address inside one.
 
-**Witness.** After `uint[] memory p = new uint[](1);`, `Rebind.row` proves that `uint n = p.length;`
-gives 1 on every run that returns. **Outside source.** solc 0.8.38's code (legacy and via-IR,
-optimizer off and on), run on `@ethereumjs/evm` (Osaka), returns `n = 0`.
+**Witness.** From empty memory, after `uint[] memory p = new uint[](1);`, `Rebind.row` proves that
+`uint n = p.length;` gives 1 on every run that returns. **Outside source.** solc 0.8.38's code
+(legacy and via-IR, optimizer off and on), run on `@ethereumjs/evm` (Osaka), returns `n = 0`.
 **Suggested fix.** Refuse an assigned reference whose declaration is of a memory type.
 
 ## Finding B. A rewound free-memory pointer is accepted (`FreePtr`)
@@ -44,15 +44,15 @@ traversal is `partial`), and the EVM's answers are runs outside Lean.
 
 1. *Outside the footprint.* `world_iff` and `local_iff` say when a write is an outcome, `escapes`
    that a reading with another outcome does not conform, `premise_needed` that this matters.
-   **Limits of the model, not proved refusals:** `State` has no return data, allocator, pointer
-   inside an object, logs or other contracts' code; and no hole changes the transaction
-   (`world_iff`), so two equal external calls around one read the same entry of `tx.ext`.
+   **Limits of the model, not proved refusals:** `State` has no return data, allocator (B), pointer
+   inside an object (A), out-of-range word, logs or other contracts' code; no hole changes the
+   transaction (`world_iff`), so two equal external calls around one read one entry of `tx.ext`.
 2. *Halts.* Every halt, `diverge` included, is a run (`halts_run`). A successful end of the call at
-   the hole is no outcome (`no_early_return`): a limit of the model; the planner refuses the three
-   builtins that do it. A construct given no outcome conforms, so the existence of a run does not
-   transfer (`existence_not_transferred`); the goal claims no such transfer.
-3. *Callback that pays.* `callback_covered` for any typed callback and payment; `payment`: a
-   footprint without balances refuses it.
+   the hole is no outcome, shown on `{hole} n = 5;` (`no_early_return`): a limit of the model; the
+   planner refuses the three builtins that do it. A construct given no outcome conforms, so the
+   existence of a run does not transfer (`existence_not_transferred`); the goal claims none.
+3. *Callback that pays.* `callback_covered` for one typed callback with any payment, no returned
+   data; `payment`: a footprint without balances refuses it.
 4. *Memory and references.* `reference_kept`: a memory local outside the footprint keeps its
    object; `contents_change`: not what the object holds. Finding A is the case inside the footprint.
 5. *Kinds and holes.* `kinds_nil_iff`, `kinds_nil_runs`; a hole that never runs is still listed
@@ -76,8 +76,6 @@ def one : PrimTy.uint.Denote := PrimTy.ofLit .uint 1 rfl
 /-- The row "`n`, the last local declared, is `v`" on every run that returns. -/
 def Ends {H : HTy} (v : Int) (r : TRes (Out C H (.val .uint :: Γ))) : Prop :=
   ∀ o, r = .ok o → (TEnv.get .here o.st.env).1 = v
-
-/-! ## Findings -/
 
 /-- `uint[] memory p = new uint[](1);` -/
 def alloc : Prog C Γ (.mem bytesR :: Γ) :=
@@ -267,7 +265,8 @@ abbrev Same (fp : Footprint Γ) (σ σ' : State C Γ) (h : σ.H = σ'.H) : Prop 
   fp.Outcome σ (.ok ⟨σ', h ▸ List.prefix_refl _⟩)
 
 /-- A change of the transaction, storage, balances or memory contents is an outcome exactly when
-the footprint has that part or the part is unchanged; none covers the transaction. -/
+the footprint has that part or the part is unchanged, over the same heap typing; none covers the
+transaction. -/
 theorem world_iff (fp : Footprint Γ) (σ : State C Γ) (tx : TTx) (st : Storage C) (nt : Ledger)
     (b : PrimTy.uint.Denote) (hp : Heap σ.H) :
     Same fp σ { σ with tx, storage := st, net := nt, selfBalance := b, heap := hp } rfl ↔
@@ -320,12 +319,12 @@ theorem halts_run (k : HavocKind) (fp : Footprint Γ) (q : HProg C Γ Δ) (σ : 
     (e : THalt) : HProg.Runs havoc (.seq (.hole k fp) q) σ (.error e) :=
   .seqErr (.hole trivial)
 
-/-- `n = 5;` -/
 def setN : Prog C [.val .uint] [.val .uint] :=
   .cons (.assignLocal .here (.simple (.lit 5 rfl))) .nil
 
 /-- No outcome ends the call successfully at the hole: whatever `{hole} n = 5;` abstracts, a run
-that returns has `n = 5`, where solc's `assembly { return(0, 0x20) } n = 5;` returns 0. -/
+that returns has `n = 5`, where solc's `assembly { return(0, 0x20) } n = 5;` returns 0 in the
+runs of the header. -/
 theorem no_early_return (k : HavocKind) (fp : Footprint [.val .uint])
     (σ : State C [.val .uint]) (r : TRes (Out C σ.H _))
     (h : HProg.Runs havoc (.seq (.hole k fp) (.prog setN)) σ r) : Ends 5 r := by
@@ -334,7 +333,6 @@ theorem no_early_return (k : HavocKind) (fp : Footprint [.val .uint])
   cases (runs_prog_iff _ _ _ _).mp h₂
   rfl
 
--- The planner refuses the three builtins that end the call successfully, as its header says.
 #guard ["return", "stop", "selfdestruct"].all fun f => planned (yulCall f "") "" == none
 
 /-- The reading of a construct that never ends and is given no outcome. -/
@@ -350,7 +348,7 @@ theorem existence_not_transferred (k : HavocKind) (fp : Footprint Γ) (σ : Stat
 /-! ## 3. A callback that pays -/
 
 /-- The world a callback from `payer` with `v` wei enters: storage kept (the transaction is the
-same), the payment credited as `World.enter` does, fresh memory and locals. -/
+same), the payment credited as by `World.enter` but without its overflow failure, fresh memory. -/
 def entered (σ : State C Γ) (payer v : PrimTy.uint.Denote) : State C [] :=
   { storage := σ.storage, H := [], heap := Heap.empty, env := ()
     net := Semantics.setBy payer ((Semantics.lookupBy payer σ.net).getD 0 + v.1) σ.net
@@ -392,7 +390,6 @@ theorem reference_kept (fp : Footprint Γ) (σ : State C Γ) (o : Out C σ.H Γ)
   show Option.map _ (Option.map _ _) = _
   rw [Option.map_map]; rfl
 
-/-- `p[0]` -/
 def first : Val C [.mem bytesR] .uint :=
   .readMem (.index .dyn (.var .here rfl) (.simple (.lit 0 rfl)))
 
