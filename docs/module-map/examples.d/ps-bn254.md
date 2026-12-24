@@ -1,0 +1,1 @@
+| `Examples/PrecompileSpec/Bn254.lean` | EIP-196's `ECADD` as an independent reference, met by `Precompiles/Bn254.lean` on every input (`add_eq_ecadd`); the rejected inputs of `ECADD` and `ECMUL`, short and overlong input, boundary controls. |

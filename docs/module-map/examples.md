@@ -386,6 +386,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
+| `Examples/PrecompileSpec/Bn254.lean` | [ps-bn254.md](examples.d/ps-bn254.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
 | `Examples/RedTeam/Backend/AliasNoWorld.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |
 | `Examples/RedTeam/Backend/TransientSstore.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |

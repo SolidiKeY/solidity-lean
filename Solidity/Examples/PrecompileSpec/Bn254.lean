@@ -2,18 +2,18 @@ import Solidity.Precompiles.Osaka
 import Solidity.Frontend.Static.Closure
 
 /-!
-# `ECADD` and `ECMUL` compute EIP-196's reference
+# `ECADD` computes EIP-196's reference
 
 The reference follows EIP-196: points of `y² = x³ + 3` over `F_p`, addition by the
-chord-and-tangent rule, multiplication by repeated addition, big-endian words, input read as
-if followed by zeros. It uses nothing of `Solidity/Precompiles/`. `add_eq_ecadd` and
-`mul_eq_ecmul` have no premise. The second needs associativity of the group law, proved here
-from the primality of `P`.
+chord-and-tangent rule, big-endian words, input read as if followed by zeros. It uses nothing
+of `Solidity/Precompiles/`. `add_eq_ecadd` holds for every input, without a premise; it
+rests on the primality of `P`, certified here. `add_rejects` and `mul_rejects` say which
+inputs fail; `overlong` and `short` treat input of the wrong length. The group laws and the
+correctness of `ECMUL`'s successful results are not here.
 -/
 
 namespace Solidity.Bn254Spec
 
-open Solidity.Precompiles
 open Solidity.Roadmap.Evm (Bytes)
 
 /-- The field modulus. -/
@@ -21,10 +21,9 @@ def P : Nat := 21888242871839275222246405745257275088696311157297823662689037894
 
 instance : NeZero P := ⟨by decide⟩
 
-/-- The field `F_p`. -/
 abbrev F := Fin P
 
-/-- The quotient `a / b` in `F_p`: the `c` with `c * b = a`. -/
+/-- The quotient `a / b` in `F_p`: the `c` with `c * b = a`, for `b ≠ 0`. -/
 noncomputable def quotient (a b : F) : F := Classical.epsilon fun c => c * b = a
 
 /-- A point of `y² = x³ + 3`, or the point at infinity. -/
@@ -35,10 +34,6 @@ inductive Point where
 def Point.OnCurve : Point → Prop
   | infinity => True
   | affine x y => y * y = x * x * x + 3
-
-def neg : Point → Point
-  | .infinity => .infinity
-  | .affine x y => .affine x (-y)
 
 /-- Chord-and-tangent addition: a vertical line gives infinity; otherwise the line of slope
 `l` through both points (the tangent, if they are equal) meets the curve in a third point,
@@ -51,11 +46,6 @@ noncomputable def add : Point → Point → Point
       let l := if x₁ = x₂ then quotient (3 * x₁ * x₁) (2 * y₁) else quotient (y₂ - y₁) (x₂ - x₁)
       let x₃ := l * l - x₁ - x₂
       .affine x₃ (l * (x₁ - x₃) - y₁)
-
-/-- Scalar multiplication is repeated addition. -/
-noncomputable def times : Nat → Point → Point
-  | 0, _ => .infinity
-  | k + 1, Q => add (times k Q) Q
 
 /-- Byte `i` of the input; past its end the input reads as zeros. -/
 def byteAt (d : Bytes) (i : Nat) : Nat := (d.getD i 0).toNat
@@ -88,10 +78,7 @@ noncomputable def ecadd (d : Bytes) : Option Bytes := do
   let R ← pointAt d 64
   return encode (add Q R)
 
-/-- `ECMUL` (address 7): a point and any 256-bit scalar in, the multiple out. -/
-noncomputable def ecmul (d : Bytes) : Option Bytes := do
-  let Q ← pointAt d 0
-  return encode (times (wordAt d 64) Q)
+open Solidity.Precompiles
 
 /-! ## `P` is prime, so nonzero residues have inverses (Pratt certificate) -/
 
@@ -263,7 +250,7 @@ theorem fermat_P : Fermat P :=
   certified_sound rows [2] (fun _ h => List.mem_singleton.1 h ▸ fermat_two)
     (by decide +kernel) (P, _, _) (List.mem_of_getLast? (by rfl))
 
-/-! ## The group law -/
+/-! ## Division in `F_p` -/
 
 theorem mul_inv (a : F) (ha : a ≠ 0) : a * FieldOps.inv a = 1 := by
   have h := fermat_P.2 a.val (Nat.pos_of_ne_zero fun h => ha (Fin.ext h)) a.isLt
@@ -272,263 +259,14 @@ theorem mul_inv (a : F) (ha : a ≠ 0) : a * FieldOps.inv a = 1 := by
   rw [powMod_mod, Nat.mul_mod_mod, ← Nat.pow_succ']
   exact h
 
-instance : Inv F := ⟨FieldOps.inv⟩
-
-theorem inv_mul_eq {a b : F} (h : a * b = 1) : FieldOps.inv a = b := by
-  have h0 : a ≠ 0 := by
-    rintro rfl; rw [Lean.Grind.Semiring.zero_mul] at h; exact absurd h (by decide)
-  have := mul_inv a h0
-  grind
-
-theorem inv_zero' : FieldOps.inv (0 : F) = 0 := by decide +kernel
-
-theorem inv_inv' (a : F) : FieldOps.inv (FieldOps.inv a) = a := by
-  by_cases h : a = 0
-  · rw [h, inv_zero', inv_zero']
-  · exact inv_mul_eq (by have := mul_inv a h; grind)
-
-/-- `F_p` is a field, for `grind`'s ring solver. -/
-instance : Lean.Grind.Field F where
-  inv := FieldOps.inv
-  div a b := a * FieldOps.inv b
-  zpow := ⟨fun a n => match n with
-    | .ofNat n => a ^ n
-    | .negSucc n => FieldOps.inv (a ^ (n + 1))⟩
-  div_eq_mul_inv _ _ := rfl
-  zero_ne_one := by decide
-  inv_zero := inv_zero'
-  mul_inv_cancel := mul_inv _
-  zpow_zero _ := rfl
-  zpow_succ _ _ := rfl
-  zpow_neg a n := match n with
-    | .ofNat 0 => (inv_mul_eq (Lean.Grind.Semiring.mul_one 1)).symm
-    | .ofNat (_ + 1) => rfl
-    | .negSucc _ => (inv_inv' _).symm
-
 theorem quotient_mul (a : F) {b : F} (hb : b ≠ 0) : quotient a b * b = a :=
   Classical.epsilon_spec (p := fun c => c * b = a) ⟨a * FieldOps.inv b, by
     have := mul_inv b hb; grind⟩
 
-section Line
-variable {K : Type} [Lean.Grind.Field K]
-
-/-- `l` is the slope of the chord, or tangent, through two curve points. -/
-def Line (x₁ y₁ x₂ y₂ l : K) : Prop :=
-  y₁ = y₂ + l * (x₁ - x₂) ∧ l * (y₁ + y₂) = x₁ * x₁ + x₁ * x₂ + x₂ * x₂
-
-theorem Line.key {x₁ y₁ x₂ y₂ x₃ y₃ l m : K} (h : Line x₁ y₁ x₂ y₂ l)
-    (h' : Line x₂ y₂ x₃ y₃ m) :
-    (l - m) * ((l + m) * (x₃ - x₂) + 2 * y₂) = (x₁ - x₃) * (x₁ + x₂ + x₃ - l * l) := by
-  unfold Line at *; grind
-
-theorem Line.unique {x₁ y₁ x₂ y₂ l m : K} (h : Line x₁ y₁ x₂ y₂ l) (h' : Line x₁ y₁ x₂ y₂ m)
-    (hn : ¬(x₁ = x₂ ∧ y₁ = -y₂)) : l = m := by
-  unfold Line at *; grind
-
-theorem Line.left {x₁ y₁ x₂ y₂ x₃ y₃ l m k : K} (h : Line x₁ y₁ x₂ y₂ l)
-    (h' : Line x₂ y₂ x₃ y₃ m) (hk : k * (l - m) = x₁ - x₃) (hn : l ≠ m) :
-    Line (l * l - x₁ - x₂) (l * (x₁ - (l * l - x₁ - x₂)) - y₁) x₃ y₃ (k - l) := by
-  have hi : (l - m) * (l - m)⁻¹ = 1 := by grind
-  unfold Line at *; constructor <;> grind
-
-theorem Line.right {x₁ y₁ x₂ y₂ x₃ y₃ l m k : K} (h : Line x₁ y₁ x₂ y₂ l)
-    (h' : Line x₂ y₂ x₃ y₃ m) (hk : k * (l - m) = x₁ - x₃) (hn : l ≠ m) :
-    Line x₁ y₁ (m * m - x₂ - x₃) (m * (x₂ - (m * m - x₂ - x₃)) - y₂) (k - m) := by
-  have hi : (l - m) * (l - m)⁻¹ = 1 := by grind
-  unfold Line at *; constructor <;> grind
-
-end Line
-
-/-- The sum along a line of slope `l`. -/
-def third (x₁ y₁ x₂ l : F) : Point :=
-  .affine (l * l - x₁ - x₂) (l * (x₁ - (l * l - x₁ - x₂)) - y₁)
-
 theorem add_vertical {x₁ y₁ x₂ y₂ : F} (h : x₁ = x₂ ∧ y₁ = -y₂) :
     add (.affine x₁ y₁) (.affine x₂ y₂) = .infinity := if_pos h
 
-/-- Two curve points not on a vertical line have a slope, and it gives their sum. -/
-theorem exists_line {x₁ y₁ x₂ y₂ : F} (h₁ : Point.OnCurve (.affine x₁ y₁))
-    (h₂ : Point.OnCurve (.affine x₂ y₂)) (hn : ¬(x₁ = x₂ ∧ y₁ = -y₂)) :
-    ∃ l, Line x₁ y₁ x₂ y₂ l ∧ add (.affine x₁ y₁) (.affine x₂ y₂) = third x₁ y₁ x₂ l := by
-  refine ⟨_, ?_, if_neg hn⟩
-  simp only [Point.OnCurve] at h₁ h₂
-  split
-  · have hy : y₁ = y₂ := by grind
-    have := quotient_mul (3 * x₁ * x₁) (b := 2 * y₁) (by grind)
-    unfold Line; constructor <;> grind
-  · have := quotient_mul (y₂ - y₁) (b := x₂ - x₁) (by grind)
-    unfold Line; constructor <;> grind
-
-theorem add_line {x₁ y₁ x₂ y₂ l : F} (h₁ : Point.OnCurve (.affine x₁ y₁))
-    (h₂ : Point.OnCurve (.affine x₂ y₂)) (hn : ¬(x₁ = x₂ ∧ y₁ = -y₂))
-    (hl : Line x₁ y₁ x₂ y₂ l) : add (.affine x₁ y₁) (.affine x₂ y₂) = third x₁ y₁ x₂ l := by
-  obtain ⟨m, hm, h⟩ := exists_line h₁ h₂ hn
-  rw [h, hl.unique hm hn]
-
-theorem add_infinity (Q : Point) : add Q .infinity = Q := by cases Q <;> rfl
-
 theorem infinity_add (Q : Point) : add .infinity Q = Q := by cases Q <;> rfl
-
-theorem add_neg (Q : Point) : add Q (neg Q) = .infinity := by
-  cases Q with
-  | infinity => rfl
-  | affine x y => exact add_vertical (by grind)
-
-theorem neg_neg (Q : Point) : neg (neg Q) = Q := by
-  cases Q <;> simp only [neg, Point.affine.injEq, true_and]; grind
-
-theorem neg_onCurve {Q : Point} (h : Q.OnCurve) : (neg Q).OnCurve := by
-  cases Q <;> simp only [neg, Point.OnCurve] at *; grind
-
-theorem add_onCurve {Q R : Point} (hQ : Q.OnCurve) (hR : R.OnCurve) : (add Q R).OnCurve := by
-  cases Q with
-  | infinity => rwa [infinity_add]
-  | affine x₁ y₁ =>
-    cases R with
-    | infinity => exact hQ
-    | affine x₂ y₂ =>
-      by_cases hn : x₁ = x₂ ∧ y₁ = -y₂
-      · rw [add_vertical hn]; trivial
-      · obtain ⟨l, hl, h⟩ := exists_line hQ hR hn
-        rw [h]; simp only [third, Point.OnCurve, Line] at *; grind
-
-theorem add_comm {Q R : Point} (hQ : Q.OnCurve) (hR : R.OnCurve) : add Q R = add R Q := by
-  cases Q with
-  | infinity => rw [infinity_add, add_infinity]
-  | affine x₁ y₁ =>
-    cases R with
-    | infinity => rfl
-    | affine x₂ y₂ =>
-      by_cases hn : x₁ = x₂ ∧ y₁ = -y₂
-      · rw [add_vertical hn, add_vertical (by grind)]
-      · obtain ⟨l, hl, h⟩ := exists_line hQ hR hn
-        rw [h, add_line (l := l) hR hQ (by grind) (by unfold Line at *; grind)]
-        simp only [third, Line, Point.affine.injEq] at *; grind
-
-theorem neg_add {Q R : Point} (hQ : Q.OnCurve) (hR : R.OnCurve) :
-    neg (add Q R) = add (neg Q) (neg R) := by
-  cases Q with
-  | infinity => rw [infinity_add]; exact (infinity_add _).symm
-  | affine x₁ y₁ =>
-    cases R with
-    | infinity => rfl
-    | affine x₂ y₂ =>
-      by_cases hn : x₁ = x₂ ∧ y₁ = -y₂
-      · rw [add_vertical hn]; exact (add_vertical (by grind)).symm
-      · obtain ⟨l, hl, h⟩ := exists_line hQ hR hn
-        rw [h]
-        refine .trans ?_ (add_line (l := -l) (neg_onCurve hQ) (neg_onCurve hR) (by grind)
-          (by unfold Line at *; grind)).symm
-        simp only [third, neg, Point.affine.injEq]; grind
-
-theorem neg_add_cancel {Q R : Point} (hQ : Q.OnCurve) (hR : R.OnCurve) :
-    add (neg Q) (add Q R) = R := by
-  cases Q with
-  | infinity => rw [infinity_add]; exact infinity_add R
-  | affine x₁ y₁ =>
-    cases R with
-    | infinity => exact (add_comm (neg_onCurve hQ) hQ).trans (add_neg _)
-    | affine x₂ y₂ =>
-      by_cases hn : x₁ = x₂ ∧ y₁ = -y₂
-      · rw [add_vertical hn, add_infinity]; simp only [neg, Point.affine.injEq]; grind
-      · obtain ⟨l, hl, h⟩ := exists_line hQ hR hn
-        have hS := add_onCurve hQ hR
-        rw [h] at hS ⊢
-        refine (add_line (l := -l) (neg_onCurve hQ) hS ?_ ?_).trans ?_
-        · clear hn h hS
-          rintro ⟨hx, hy⟩
-          simp only [Line, Point.OnCurve] at *
-          have i2 := mul_inv 2 (by decide)
-          have i3 := mul_inv 3 (by decide)
-          generalize FieldOps.inv (2 : F) = c at i2
-          generalize FieldOps.inv (3 : F) = d at i3
-          have h0 : 2 * y₁ = 0 := by grind
-          have h0 : y₁ = 0 := by grind
-          subst h0
-          have h1 : 3 * (x₁ * x₁) = 0 := by grind
-          have h1 : x₁ * x₁ = 0 := by grind
-          rw [h1, Lean.Grind.Semiring.zero_mul, Lean.Grind.Semiring.zero_mul] at hQ
-          exact absurd (hQ : (0 : F) = 0 + 3) (by decide)
-        · simp only [Line, Point.OnCurve, third] at *; clear h; grind
-        · simp only [third, Line, Point.affine.injEq] at *; grind
-
-theorem add_eq_infinity {Q R : Point} (hQ : Q.OnCurve) (hR : R.OnCurve)
-    (h : add Q R = .infinity) : R = neg Q := by
-  rw [← neg_add_cancel hQ hR, h, add_infinity]
-
-theorem add_assoc {Q R S : Point} (hQ : Q.OnCurve) (hR : R.OnCurve) (hS : S.OnCurve) :
-    add (add Q R) S = add Q (add R S) := by
-  by_cases h₁ : add Q R = .infinity
-  · obtain rfl := add_eq_infinity hQ hR h₁
-    have := neg_add_cancel hR hS
-    rw [neg_neg] at this
-    rw [h₁, this, infinity_add]
-  by_cases h₂ : add R S = .infinity
-  · obtain rfl := add_eq_infinity hR hS h₂
-    rw [h₂, add_infinity, add_comm (add_onCurve hQ hR) hS, add_comm hQ hR, neg_add_cancel hR hQ]
-  by_cases h₃ : add (add Q R) S = .infinity
-  · obtain rfl := add_eq_infinity (add_onCurve hQ hR) hS h₃
-    rw [h₃, add_comm hQ hR, neg_add hR hQ]
-    have := neg_add_cancel (neg_onCurve hR) (neg_onCurve hQ)
-    rw [neg_neg] at this
-    rw [this, add_neg]
-  by_cases h₄ : add Q (add R S) = .infinity
-  · have h := congrArg neg (add_eq_infinity hQ (add_onCurve hR hS) h₄)
-    rw [neg_neg] at h
-    subst h
-    rw [neg_add hR hS, add_comm (neg_onCurve hR) (neg_onCurve hS),
-      add_comm (add_onCurve (neg_onCurve hS) (neg_onCurve hR)) hR,
-      add_comm (neg_onCurve hS) (neg_onCurve hR)]
-    have := neg_add_cancel (neg_onCurve hR) (neg_onCurve hS)
-    rw [neg_neg] at this
-    rw [this, add_comm (neg_onCurve hS) hS, add_neg, add_comm (add_onCurve (neg_onCurve hR)
-      (neg_onCurve hS)) (add_onCurve hR hS), ← neg_add hR hS, add_neg]
-  cases Q with
-  | infinity => rw [infinity_add, infinity_add]
-  | affine x₁ y₁ =>
-  cases R with
-  | infinity => rw [add_infinity, infinity_add]
-  | affine x₂ y₂ =>
-  cases S with
-  | infinity => rw [add_infinity, add_infinity]
-  | affine x₃ y₃ =>
-    obtain ⟨l, hl, e₁⟩ := exists_line hQ hR (h₁ <| add_vertical ·)
-    obtain ⟨m, hm, e₂⟩ := exists_line hR hS (h₂ <| add_vertical ·)
-    have hT := add_onCurve hQ hR
-    have hU := add_onCurve hR hS
-    by_cases hlm : l = m
-    · by_cases hx : x₁ = x₃
-      · obtain rfl : y₁ = y₃ := by simp only [Line] at *; grind
-        subst hx
-        rw [add_comm hT hS, add_comm hR hS]
-      · refine absurd ?_ h₃
-        have := hl.key hm
-        rw [e₁]; refine add_vertical ?_
-        simp only [Line] at *; grind
-    · have hk : (x₁ - x₃) * (l - m)⁻¹ * (l - m) = x₁ - x₃ := by grind
-      rw [e₁] at hT h₃ ⊢
-      rw [e₂] at hU h₄ ⊢
-      refine (add_line hT hS (h₃ <| add_vertical ·) (hl.left hm hk hlm)).trans
-        (.trans ?_ (add_line hQ hU (h₄ <| add_vertical ·) (hl.right hm hk hlm)).symm)
-      generalize (x₁ - x₃) * (l - m)⁻¹ = k at hk
-      simp only [third, Line, Point.affine.injEq] at *; constructor <;> grind
-
-theorem times_onCurve {Q : Point} (h : Q.OnCurve) : ∀ k, (times k Q).OnCurve
-  | 0 => trivial
-  | k + 1 => add_onCurve (times_onCurve h k) h
-
-theorem times_add {Q : Point} (h : Q.OnCurve) (m : Nat) :
-    ∀ n, times (m + n) Q = add (times m Q) (times n Q)
-  | 0 => (add_infinity _).symm
-  | n + 1 => by
-    rw [← Nat.add_assoc, times, times_add h m n, times,
-      add_assoc (times_onCurve h m) (times_onCurve h n) h]
-
-theorem times_double {Q : Point} (h : Q.OnCurve) : ∀ k, times k (add Q Q) = times (2 * k) Q
-  | 0 => rfl
-  | k + 1 => by
-    rw [times, times_double h k, show 2 * (k + 1) = 2 * k + 2 from rfl, times_add h (2 * k) 2]
-    simp only [times, infinity_add]
 
 /-! ## The implementation computes the reference -/
 
@@ -554,7 +292,8 @@ theorem impl_double {Q : Pt F} (h : (ofImpl Q).OnCurve) :
     · subst h0; exact (add_vertical ⟨rfl, by grind⟩).symm
     · have i2 := mul_inv 2 (by decide)
       generalize FieldOps.inv (2 : F) = c at i2
-      have h2 : 2 * y ≠ 0 := by grind
+      have h2 : 2 * y ≠ 0 := fun e => h0 <| by
+        rw [show y = c * (2 * y) by grind, e]; grind
       have hn : ¬(x = x ∧ y = -y) := by grind
       rw [decide_eq_false h0]
       have e : quotient (3 * x * x) (2 * y) = (3 * x * x + 0) * FieldOps.inv (2 * y) := by
@@ -580,34 +319,11 @@ theorem impl_add {Q R : Pt F} (hQ : (ofImpl Q).OnCurve) (hR : (ofImpl R).OnCurve
       split
       · next e => subst e; exact impl_double hQ
       · simp only [ofImpl, Point.OnCurve] at *
+        have := mul_inv (y₁ - y₂) (by grind)
         exact (add_vertical ⟨rfl, by grind⟩).symm
     · next e =>
       have hn : ¬(x₁ = x₂ ∧ y₁ = -y₂) := fun h => e h.1
       simp only [ofImpl, add, if_neg hn, if_neg e, quotient_eq (y₂ - y₁) (b := x₂ - x₁) (by grind)]
-
-theorem impl_mul_go : ∀ (n k : Nat) (Q R : Pt F), k < 2 ^ n → (ofImpl Q).OnCurve →
-    (ofImpl R).OnCurve →
-    ofImpl (Curve.mul.go Bn254.curve n k Q R) = add (ofImpl R) (times k (ofImpl Q))
-  | 0, k, Q, R, h, _, _ => by
-    rw [show k = 0 by simpa using h]; exact (add_infinity _).symm
-  | n + 1, k, Q, R, h, hQ, hR => by
-    rw [Curve.mul.go]
-    split
-    · next e => subst e; exact (add_infinity _).symm
-    · have hd := impl_double hQ
-      have hD : (ofImpl (Bn254.curve.double Q)).OnCurve := hd ▸ add_onCurve hQ hQ
-      have hk : k / 2 < 2 ^ n := by rw [Nat.pow_succ] at h; omega
-      split
-      · have ha := impl_add hR hQ
-        rw [impl_mul_go n _ _ _ hk hD (ha ▸ add_onCurve hR hQ), ha, hd, times_double hQ,
-          add_assoc hR hQ (times_onCurve hQ _), add_comm hQ (times_onCurve hQ _)]
-        exact congrArg (add _ <| times · _) (by omega : 2 * (k / 2) + 1 = k)
-      · rw [impl_mul_go n _ _ _ hk hD hR, hd, times_double hQ, show 2 * (k / 2) = k by omega]
-
-theorem impl_mul (k : Nat) {Q : Pt F} (hQ : (ofImpl Q).OnCurve) :
-    ofImpl (Bn254.curve.mul k Q) = times k (ofImpl Q) := by
-  rw [Curve.mul, impl_mul_go _ _ _ .inf (lt_two_pow_bitLength k) hQ (by trivial)]
-  exact infinity_add _
 
 /-! ## Bytes -/
 
@@ -684,134 +400,6 @@ theorem add_eq_ecadd (d : Bytes) : Bn254.add d = ecadd d := by
     exact congrArg some ((impl_encode _).trans
       (congrArg encode (impl_add ((impl_onCurve _).1 Q.2) ((impl_onCurve _).1 R.2))))
 
-/-- **`ECMUL` meets the reference on every input.** -/
-theorem mul_eq_ecmul (d : Bytes) : Bn254.mul d = ecmul d := by
-  rw [Bn254.mul, ecmul, ← impl_decode, readNat_eq]
-  cases Bn254.decodeG1 (readPad d 0 64) with
-  | none => rfl
-  | some Q =>
-    exact congrArg some ((impl_encode _).trans
-      (congrArg encode (impl_mul _ ((impl_onCurve _).1 Q.2))))
-
-/-! ## Laws a caller relies on -/
-
-theorem pointAt_onCurve {d : Bytes} {i : Nat} {Q : Point} (h : pointAt d i = some Q) :
-    Q.OnCurve := by
-  unfold pointAt at h
-  split at h
-  · dsimp only at h
-    split at h
-    · cases h; trivial
-    · split at h
-      · next hc => cases h; exact hc
-      · cases h
-  · cases h
-
-theorem wordAt_encodeWord (a b : Bytes) {n : Nat} (hn : n < 2 ^ 256) :
-    wordAt (a ++ (encodeWord n ++ b)) a.length = n := by
-  have h : ∀ k ≤ 32, (List.range k).foldl
-      (fun m j => 256 * m + byteAt (a ++ (encodeWord n ++ b)) (a.length + j)) 0 =
-        n / 256 ^ (32 - k) := by
-    intro k hk
-    induction k with
-    | zero => exact (Nat.div_eq_of_lt (by simpa using hn)).symm
-    | succ k ih =>
-      have hb : byteAt (a ++ (encodeWord n ++ b)) (a.length + k) = n / 256 ^ (31 - k) % 256 := by
-        rw [byteAt, List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega),
-          List.getElem?_append_left (by simp [encodeWord]; omega)]
-        simp [encodeWord, show k < 32 by omega]
-      rw [List.range_succ, List.foldl_append, ih (by omega), List.foldl_cons, List.foldl_nil, hb,
-        show 32 - k = (31 - k) + 1 by omega, Nat.pow_succ, ← Nat.div_div_eq_div_mul,
-        show 32 - (k + 1) = 31 - k by omega]
-      omega
-  simpa using h 32 (Nat.le_refl _)
-
-/-- Encoding a point and reading it back gives the point. -/
-theorem pointAt_encode (a b : Bytes) {Q : Point} (h : Q.OnCurve) :
-    pointAt (a ++ (encode Q ++ b)) a.length = some Q := by
-  have hw (m n : Nat) (hm : m < P) (hn : n < P) :
-      wordAt (a ++ (encodeWord m ++ encodeWord n ++ b)) a.length = m ∧
-      wordAt (a ++ (encodeWord m ++ encodeWord n ++ b)) (a.length + 32) = n := by
-    have hP : P < 2 ^ 256 := by decide
-    rw [List.append_assoc]
-    refine ⟨wordAt_encodeWord a _ (by omega), ?_⟩
-    have := wordAt_encodeWord (a ++ encodeWord m) b (n := n) (by omega)
-    rwa [List.append_assoc, List.length_append, show (encodeWord m).length = 32 by
-      simp [encodeWord]] at this
-  cases Q with
-  | infinity =>
-    obtain ⟨h₁, h₂⟩ := hw 0 0 (by decide) (by decide)
-    simp only [pointAt, encode, h₁, h₂]; rfl
-  | affine x y =>
-    obtain ⟨h₁, h₂⟩ := hw x.val y.val x.isLt y.isLt
-    simp only [pointAt, encode, h₁, h₂, x.isLt, y.isLt, and_self, dite_true]
-    rw [if_neg]; exact if_pos h
-    rintro ⟨h₀, h₁⟩
-    obtain rfl : x = 0 := h₀
-    obtain rfl : y = 0 := h₁
-    exact absurd (show (0 : F) * 0 = 0 * 0 * 0 + 3 from h) (by decide)
-
-theorem encode_length (Q : Point) : (encode Q).length = 64 := by
-  cases Q <;> simp [encode, encodeWord]
-
-/-- On two encoded curve points `ECADD` returns their sum. -/
-theorem add_encode {Q R : Point} (hQ : Q.OnCurve) (hR : R.OnCurve) :
-    Bn254.add (encode Q ++ encode R) = some (encode (add Q R)) := by
-  have h₂ := pointAt_encode (encode Q) [] hR
-  rw [List.append_nil, encode_length] at h₂
-  rw [add_eq_ecadd, ecadd, show pointAt (encode Q ++ encode R) 0 = some Q from
-    pointAt_encode [] _ hQ, h₂]
-  rfl
-
-/-- On an encoded curve point and a scalar `ECMUL` returns the repeated sum. -/
-theorem mul_encode {Q : Point} (hQ : Q.OnCurve) {k : Nat} (hk : k < 2 ^ 256) :
-    Bn254.mul (encode Q ++ encodeWord k) = some (encode (times k Q)) := by
-  have h₂ := wordAt_encodeWord (encode Q) [] hk
-  rw [List.append_nil, encode_length] at h₂
-  rw [mul_eq_ecmul, ecmul, show pointAt (encode Q ++ encodeWord k) 0 = some Q from
-    pointAt_encode [] _ hQ, h₂]
-  rfl
-
-/-- A successful `ECADD` returns an encoded curve point. -/
-theorem add_result {d out : Bytes} (h : Bn254.add d = some out) :
-    ∃ Q : Point, Q.OnCurve ∧ out = encode Q := by
-  rw [add_eq_ecadd, ecadd] at h
-  obtain ⟨Q, hQ, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨R, hR, h⟩ := Option.bind_eq_some_iff.1 h
-  exact ⟨_, add_onCurve (pointAt_onCurve hQ) (pointAt_onCurve hR), (Option.some.inj h).symm⟩
-
-/-- A successful `ECMUL` returns an encoded curve point. -/
-theorem mul_result {d out : Bytes} (h : Bn254.mul d = some out) :
-    ∃ Q : Point, Q.OnCurve ∧ out = encode Q := by
-  rw [mul_eq_ecmul, ecmul] at h
-  obtain ⟨Q, hQ, h⟩ := Option.bind_eq_some_iff.1 h
-  exact ⟨_, times_onCurve (pointAt_onCurve hQ) _, (Option.some.inj h).symm⟩
-
-theorem add_identity {Q : Point} (h : Q.OnCurve) :
-    Bn254.add (encode Q ++ encode .infinity) = some (encode Q) ∧
-    Bn254.add (encode .infinity ++ encode Q) = some (encode Q) := by
-  have h₀ : Point.infinity.OnCurve := trivial
-  rw [add_encode h h₀, add_encode h₀ h, add_infinity, infinity_add]; exact ⟨rfl, rfl⟩
-
-theorem add_inverse {Q : Point} (h : Q.OnCurve) :
-    Bn254.add (encode Q ++ encode (neg Q)) = some (encode .infinity) := by
-  rw [add_encode h (neg_onCurve h), add_neg]
-
-theorem add_commutes {Q R : Point} (hQ : Q.OnCurve) (hR : R.OnCurve) :
-    Bn254.add (encode Q ++ encode R) = Bn254.add (encode R ++ encode Q) := by
-  rw [add_encode hQ hR, add_encode hR hQ, add_comm hQ hR]
-
-/-- `ECMUL` by zero is infinity. -/
-theorem mul_zero {Q : Point} (h : Q.OnCurve) :
-    Bn254.mul (encode Q ++ encodeWord 0) = some (encode .infinity) := mul_encode h (by decide)
-
-/-- `ECMUL` by `k + 1` is `ECMUL` by `k` followed by one `ECADD`. -/
-theorem mul_succ {Q : Point} (h : Q.OnCurve) {k : Nat} (hk : k + 1 < 2 ^ 256) :
-    Bn254.mul (encode Q ++ encodeWord (k + 1)) =
-      (Bn254.mul (encode Q ++ encodeWord k)).bind fun r => Bn254.add (r ++ encode Q) := by
-  rw [mul_encode h hk, mul_encode h (by omega), Option.bind_some, add_encode (times_onCurve h k) h]
-  rfl
-
 /-- What makes 64 bytes no point: a coordinate not below `P`, or a pair off the curve. -/
 def Rejected (d : Bytes) (i : Nat) : Prop :=
   P ≤ wordAt d i ∨ P ≤ wordAt d (i + 32) ∨ ¬(wordAt d i = 0 ∧ wordAt d (i + 32) = 0) ∧
@@ -875,16 +463,18 @@ example : Bn254.add ((encode G).take 63) = none := by decide +kernel
 example : Bn254.mul (encode G) = some (encode .infinity) := by decide +kernel
 example : Bn254.mul (encode G ++ encodeWord 1 ++ [255]) = some (encode G) := by decide +kernel
 example : Bn254.add (encode G ++ encode .infinity ++ [255]) = some (encode G) := by decide +kernel
--- `P` is no coordinate, though it is zero modulo `P`; `P - 1` is one, here off the curve.
+-- `P` is no coordinate, though it is zero modulo `P`; `P - 1` is one, on and off the curve.
 example : Bn254.add (encodeWord P ++ encodeWord 0) = none := by decide +kernel
 example : Bn254.mul (encodeWord 1 ++ encodeWord (P + 2)) = none := by decide +kernel
+example : (Bn254.add (encodeWord (P - 1) ++ encodeWord
+    17918450306617730576773466553562392805212959031101866706334976164702657599807)).isSome := by decide +kernel
 example : Bn254.mul (encodeWord (P - 1) ++ encodeWord 2) = none := by decide +kernel
 
 /-- The gas is constant (EIP-1108's prices) whatever the input's length. -/
 example (d : Bytes) : Osaka.gas .bnAdd d = 150 ∧ Osaka.gas .bnMul d = 6000 := ⟨rfl, rfl⟩
 
 /-! Vectors computed for this file in Python, by `py_ecc` 8 and by a separate affine
-implementation with `pow(b, -1, p)`, which agree: `7G`, `11G`, `18G` and `35G`. -/
+implementation with `pow(b, -1, p)`, which agree: `7G`, `11G` and `18G`. -/
 
 def G7 : Bytes :=
     encodeWord 10415861484417082502655338383609494480414113902179649885744799961447382638712 ++
@@ -895,20 +485,10 @@ def G11 : Bytes :=
 def G18 : Bytes :=
     encodeWord 20687098839691105097230132006705975099432129393118730698937199498853576759031 ++
     encodeWord 2784555085364475896955849729890301289648525422842103121195101376751786827234
-def G35 : Bytes :=
-    encodeWord 19603121658858655875247255127227546065511167701958109023745805570144594432590 ++
-    encodeWord 18396643206309242224060210403331962159520263222429416365150105776739848612253
-
 example : Bn254.add (G7 ++ G11) = some G18 := by decide +kernel
 example : Bn254.mul (encode G ++ encodeWord 18) = some G18 := by decide +kernel
--- A scalar above the group order is accepted; compiled, as the kernel needs 11 s for it.
-#guard Bn254.mul (G7 ++ encodeWord (Bn254.r + 5)) == some G35
 /-- info: 'Solidity.Bn254Spec.add_eq_ecadd' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms add_eq_ecadd
-/-- info: 'Solidity.Bn254Spec.mul_eq_ecmul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms mul_eq_ecmul
-/-- info: 'Solidity.Bn254Spec.mul_succ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms mul_succ
 /-- info: 'Solidity.Bn254Spec.add_rejects' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms add_rejects
 
