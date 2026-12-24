@@ -7,7 +7,7 @@ interface IERC20 {
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
 }
 
-/// Splits a constant reward stream over staking pools by allocation points.
+/// Splits a reward stream over staking pools by allocation points.
 /// Each pool accumulates its reward per staked unit; a position stores the
 /// part it is not entitled to (its reward debt).
 contract RewardAccumulator {
@@ -93,12 +93,14 @@ contract RewardAccumulator {
     }
 
     /// @custom:key ensures \old(owner) == msg.sender && owner == \old(owner) && pendingOwner == newOwner
+    /// @custom:key ensures paused == \old(paused) && rewardPerSecond == \old(rewardPerSecond) && totalAllocPoint == \old(totalAllocPoint) && totalEmitted == \old(totalEmitted) && totalPaid == \old(totalPaid) && pools.length == \old(pools.length)
     function transferOwnership(address newOwner) external onlyOwner {
         pendingOwner = newOwner;
         emit OwnershipTransferStarted(owner, newOwner);
     }
 
     /// @custom:key ensures \old(pendingOwner) == msg.sender && owner == msg.sender && pendingOwner == 0
+    /// @custom:key ensures paused == \old(paused) && rewardPerSecond == \old(rewardPerSecond) && totalAllocPoint == \old(totalAllocPoint) && totalEmitted == \old(totalEmitted) && totalPaid == \old(totalPaid) && pools.length == \old(pools.length)
     function acceptOwnership() external {
         if (msg.sender != pendingOwner) revert Unauthorized(msg.sender);
         emit OwnershipTransferred(owner, msg.sender);
@@ -107,6 +109,7 @@ contract RewardAccumulator {
     }
 
     /// @custom:key ensures \old(owner) == msg.sender && paused == paused_ && owner == \old(owner)
+    /// @custom:key ensures pendingOwner == \old(pendingOwner) && rewardPerSecond == \old(rewardPerSecond) && totalAllocPoint == \old(totalAllocPoint) && totalEmitted == \old(totalEmitted) && totalPaid == \old(totalPaid) && pools.length == \old(pools.length)
     function setPaused(bool paused_) external onlyOwner {
         paused = paused_;
         emit PausedSet(paused_);
@@ -224,6 +227,7 @@ contract RewardAccumulator {
     /// @custom:key ensures positions[pid][msg.sender].amount == 0 && positions[pid][msg.sender].rewardDebt == 0
     /// @custom:key ensures pools[pid].totalStaked == \old(pools[pid].totalStaked) - \old(positions[pid][msg.sender].amount)
     /// @custom:key ensures totalPaid == \old(totalPaid) && totalEmitted == \old(totalEmitted)
+    /// @custom:key ensures \old(_entered) == 0 && _entered == 0 && owner == \old(owner) && pools.length == \old(pools.length) && pools[pid].accRewardPerShare == \old(pools[pid].accRewardPerShare) && pools[pid].lastRewardTime == \old(pools[pid].lastRewardTime) && pools[pid].allocPoint == \old(pools[pid].allocPoint)
     function emergencyWithdraw(uint256 pid) external nonReentrant poolExists(pid) {
         Pool storage pool = pools[pid];
         uint256 amount = positions[pid][msg.sender].amount;

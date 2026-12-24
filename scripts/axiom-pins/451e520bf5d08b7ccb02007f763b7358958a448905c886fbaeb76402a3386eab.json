@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/RewardAccumulator/Reach.lean:Solidity.Examples.Stress.RewardAccumulator.exits_return": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator/Reach.lean:Solidity.Examples.Stress.RewardAccumulator.pending_le_emitted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator/Reach.lean:Solidity.Examples.Stress.RewardAccumulator.rounding_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

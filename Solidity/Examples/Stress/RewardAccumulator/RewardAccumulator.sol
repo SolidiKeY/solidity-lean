@@ -7,7 +7,7 @@ interface IERC20 {
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
 }
 
-/// Splits a constant reward stream over staking pools by allocation points.
+/// Splits a reward stream over staking pools by allocation points.
 /// Each pool accumulates its reward per staked unit; a position stores the
 /// part it is not entitled to (its reward debt).
 contract RewardAccumulator {

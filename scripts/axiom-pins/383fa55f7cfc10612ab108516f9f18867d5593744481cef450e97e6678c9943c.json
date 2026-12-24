@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/RewardAccumulator/Accrual.lean:Solidity.Examples.Stress.RewardAccumulator.massUpdatePools_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator/Accrual.lean:Solidity.Examples.Stress.RewardAccumulator.updatePool_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

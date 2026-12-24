@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/Stress/RewardAccumulator/Admin.lean:Solidity.Examples.Stress.RewardAccumulator.addPool_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator/Admin.lean:Solidity.Examples.Stress.RewardAccumulator.constructor_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator/Admin.lean:Solidity.Examples.Stress.RewardAccumulator.setPool_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator/Admin.lean:Solidity.Examples.Stress.RewardAccumulator.setRewardPerSecond_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

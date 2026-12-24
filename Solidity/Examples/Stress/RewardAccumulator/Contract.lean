@@ -19,9 +19,9 @@ the constructor and three private ones) import as written. `RewardAccumulatorPor
 Everything imports then. The port also carries the `@custom:key` clauses that
 `Solidity.Examples.Stress.RewardAccumulator` proves. -/
 
-solc_import "RewardAccumulator.ast.json" hash 0x653b58c4896760a3
+solc_import "RewardAccumulator.ast.json" hash 0x0d89184a7784979d
   as Solidity.Examples.Stress.RewardAccumulator.Original.RewardAccumulator testing
-solc_import "RewardAccumulatorPort.ast.json" hash 0xb2843795b8e2fbaf
+solc_import "RewardAccumulatorPort.ast.json" hash 0x99eff291be4f4d25
   as Solidity.Examples.Stress.RewardAccumulator.RewardAccumulator testing
 solc_import "Refused.ast.json" hash 0xcb8a94b387a19ea7
   as Solidity.Examples.Stress.RewardAccumulator.Refused.TokenField testing

@@ -450,6 +450,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/RewardAccumulator.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
 | `Examples/Stress/RewardAccumulator/Contract.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
 | `Examples/Stress/RewardAccumulator/Property.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
+| `Examples/Stress/RewardAccumulator/Steps.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
+| `Examples/Stress/RewardAccumulator/Accrual.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
+| `Examples/Stress/RewardAccumulator/Stake.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
+| `Examples/Stress/RewardAccumulator/Exit.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
+| `Examples/Stress/RewardAccumulator/Admin.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
+| `Examples/Stress/RewardAccumulator/Reach.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |

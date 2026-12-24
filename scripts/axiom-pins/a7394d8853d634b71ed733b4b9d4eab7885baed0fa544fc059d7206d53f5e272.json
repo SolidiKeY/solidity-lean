@@ -4,6 +4,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.addPool_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.constructor_spec": [
   "Classical.choice",
   "Quot.sound",

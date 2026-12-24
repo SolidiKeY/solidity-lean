@@ -4,8 +4,10 @@ import Solidity.Examples.Stress.RewardAccumulator.Property
 
 `RewardAccumulator/Contract.lean` has the contract, how it is imported, and the
 two refusals. `RewardAccumulator/Property.lean` states the contract-wide
-property and derives it from an invariant of the storage. This file has one specification per external
-function, on the port, proved by `sol_auto` or `sol_prove`.
+property and derives it from an invariant of the storage. This file has what
+`sol_auto` or `sol_prove` proves of the port's external functions: the
+`ensures` clauses of six, and for the other functions the guards that come first.
+`massUpdatePools` has no guard, so nothing here is about it.
 
 An obligation is a box: it says what holds if the call returns. "It reverts
 when `g`" is therefore `g → [ call ] false`, or an `ensures` clause that
@@ -15,7 +17,11 @@ namespace Solidity.Examples.Stress.RewardAccumulator
 local instance : InContract := ⟨RewardAccumulator⟩
 open scoped Scoped
 
-/-! ## Full specifications: what changes, what is kept, when it reverts -/
+/-! ## The functions with `ensures` clauses
+
+The clauses say what changes, when the call reverts, and what is kept of the
+state variables. `emergencyWithdraw` has no clause for the positions of other
+accounts, the other pools and the token transfer. -/
 
 theorem constructor_spec : ⊢ spec!{ constructor } := by sol_auto
 theorem transferOwnership_spec : ⊢ spec!{ transferOwnership } := by sol_auto
@@ -31,6 +37,8 @@ reward. Only the guards that come before that are specified here. -/
 
 theorem setRewardPerSecond_owner : ⊢ dl!{ owner != msg.sender → [ setRewardPerSecond(rate); ] false } := by sol_prove
 theorem addPool_owner : ⊢ dl!{ owner != msg.sender → [ addPool(token, points); ] false } := by sol_prove
+/-- A Solidity address is a word here, so the zero address is 0. -/
+theorem addPool_zero : ⊢ dl!{ token == 0 → [ addPool(token, points); ] false } := by sol_prove
 theorem setPool_owner : ⊢ dl!{ owner != msg.sender → [ setPool(pid, points); ] false } := by sol_prove
 theorem setPool_exists : ⊢ dl!{ pid >= pools.length → [ setPool(pid, points); ] false } := by sol_prove
 theorem updatePool_exists : ⊢ dl!{ pid >= pools.length → [ updatePool(pid); ] false } := by sol_prove
@@ -47,9 +55,9 @@ theorem setRewardPerSecond_empty :
 
 /-! ## A guard `sol_prove` does not use
 
-`pid >= pools.length` above is written as the contract writes it. From
-`pools.length <= pid` the reverting branch is not found, and the whole body is
-executed. The failure without the contract, which `sol_auto` does close: -/
+`pid >= pools.length` above is written as the contract writes it. With
+`pools.length <= pid` the proofs were only measured not to finish. Checked here
+is the same mismatch without the contract, which `sol_auto` does close: -/
 
 example : ⊢ dl!{ y <= x → [ bool b = x >= y; ] b == true } := by
   fail_if_success (solve | sol_prove)
@@ -83,4 +91,6 @@ theorem same_comparison : ⊢ dl!{ x >= y → [ bool b = x >= y; ] b == true } :
 /-- info: 'Solidity.Examples.Stress.RewardAccumulator.pending_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pending_bound
 
+/-- info: 'Solidity.Examples.Stress.RewardAccumulator.addPool_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms addPool_zero
 end Solidity.Examples.Stress.RewardAccumulator

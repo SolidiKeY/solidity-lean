@@ -5,8 +5,8 @@ import Solidity.Calculus.Sum.Update
 
 The property is `pending_bound`: the pending rewards of all positions of all
 pools, with the rewards already paid, exceed the emitted rewards by at most
-`(PREC - 1) / PREC` per stake change. It follows from `Inv n s`, the invariant
-after `n` stake changes, which counts in units of `1 / PREC` so that no
+`(PREC - 1) / PREC` per `deposit` or `withdraw`. It follows from `Inv n s`, the invariant
+after `n` of them, which counts in units of `1 / PREC` so that no
 division is hidden in it. This module is the arithmetic: it reads a storage and
 runs no program. -/
 namespace Solidity.Examples.Stress.RewardAccumulator
@@ -79,9 +79,9 @@ attribute [irreducible] acc staked amount debt emitted paid count
 theorem PREC_pos : 0 < PREC := by unfold PREC; decide
 /-- `PREC` times the reward owed to a position, before the division rounds it. -/
 def owed (s : St) (p a : Word) : Int := amount s p a * acc s p - PREC * debt s p a
-/-- What `pendingReward` returns at the stored accumulator. -/
+/-- The formula of `pendingReward` at the stored accumulator; not proved equal to what the function returns. -/
 def pending (s : St) (p a : Word) : Int := amount s p a * acc s p / PREC - debt s p a
-/-- The invariant after `n` stake changes. -/
+/-- The invariant after `n` calls of `deposit` or `withdraw`. -/
 structure Inv (n : Int) (s : St) : Prop where
   /-- No pool holds less than its positions. -/
   amounts : ∀ p, wsum (amount s p) ≤ staked s p
