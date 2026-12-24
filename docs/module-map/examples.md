@@ -384,6 +384,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [ms4a-machine-port-transition-facts.md](examples.d/ms4a-machine-port-transition-facts.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
+| `Examples/MutationKills/LabelledOld.lean` | [mu-labelled-old.md](examples.d/mu-labelled-old.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
@@ -476,6 +477,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Timelock.lean` | [ts2f-timelock-total.md](examples.d/ts2f-timelock-total.md) |  |
 | `Examples/TotalSpecs/AccessControl.lean` | [ts2g-access-control-total.md](examples.d/ts2g-access-control-total.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [ts2l-wad-math-total.md](examples.d/ts2l-wad-math-total.md) |  |
+| `Examples/TotalSpecs/FeeSplit.lean` | [ts2m-fee-split-total.md](examples.d/ts2m-fee-split-total.md) |  |
 | `Examples/TotalSpecs/LinkedList.lean` | [ts2t-linked-list-total.md](examples.d/ts2t-linked-list-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |

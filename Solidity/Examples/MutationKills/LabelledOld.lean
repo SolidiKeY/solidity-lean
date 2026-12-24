@@ -16,11 +16,13 @@ open Solidity.LabelledOld Solidity.Examples.LabelledOld
 
 variable {C : Contract}
 
-/-- **A claim without labels is its formula in the current state**, whatever was captured. -/
+/-- **A claim without labels is its formula in the current state**, whatever was captured.
+Mutant: `Claim.now` claims `true`. -/
 theorem holds_now {Γ : Ctx} (φ : Fml C Γ) (s : Config C Γ) : (Claim.now φ).Holds s ↔ holds s.1 φ :=
   ⟨fun ⟨_, e, h⟩ => by cases e; exact h, fun h => ⟨_, rfl, h⟩⟩
 
-/-- Labels are refused only for one that is read and not in scope. -/
+/-- Labels are refused only for one that is read and not in scope.  Mutant: `Scope.ren`
+names the first label read where a later one is missing. -/
 theorem ren_refusal {Γ Δ : Ctx} (Λ : Solidity.LabelledOld.Scope Δ) (θ : Thin Γ Δ) {r : Refusal} :
     (Ls : List Label) → Λ.ren θ Ls = .error r → ∃ L ∈ Ls, r = .outOfScope L ∧ Λ.at? L = none
   | [], h => by cases h
@@ -35,7 +37,8 @@ theorem ren_refusal {Γ Δ : Ctx} (Λ : Solidity.LabelledOld.Scope Δ) (θ : Thi
     · cases h
 
 /-- **A refused claim is refused for its own fault**: the refusal names a label
-the claim reads and that is not in scope, or the claim is no first-order formula. -/
+the claim reads and that is not in scope, or the claim is no first-order formula.
+Mutant: `Scope.resolve` refuses the latter as a loop without a frame. -/
 theorem resolve_refusal {Γ Δ : Ctx} (Λ : Solidity.LabelledOld.Scope Δ) (θ : Thin Γ Δ)
     (A : Claim C Γ) {r : Refusal} (h : Λ.resolve θ A = .error r) :
     (∃ L ∈ A.labels, r = .outOfScope L ∧ Λ.at? L = none) ∨ r = .notFirstOrder := by
@@ -46,7 +49,8 @@ theorem resolve_refusal {Γ Δ : Ctx} (Λ : Solidity.LabelledOld.Scope Δ) (θ :
     · cases h; exact .inr rfl
     · cases h
 
-/-- **A loop whose body has no frame is refused for that**, its invariant resolved. -/
+/-- **A loop whose body has no frame is refused for that**, its invariant resolved.
+Mutant: `Labelled.vc` refuses it as no first-order formula. -/
 theorem noFrame_refusal {Γ Γ₁ Γ' Δ : Ctx} {θ : Thin Γ Δ} {Λ : Solidity.LabelledOld.Scope Δ}
     {I : Claim C Γ} {c : Val C Γ .bool} {body : Labelled C Γ Γ₁} {Q : Labelled C Γ Γ'}
     {post : PostC C Γ' Δ} {ι : Fml C Δ} (hI : Λ.resolve θ I = .ok ι)
@@ -56,7 +60,7 @@ theorem noFrame_refusal {Γ Γ₁ Γ' Δ : Ctx} {θ : Thin Γ Δ} {Λ : Solidity
   simp only [hI, hf]
 
 /-- **Different labels have different snapshots by name**: the updates of two
-labels declare locals of different names. -/
+labels declare locals of different names.  Mutant: `Label.vars` names all of them as the entry's. -/
 theorem snapAt_names_inj {Δ : Ctx} {L M : Label} (ns : List Var)
     (h : (snapAt L : Upd C Δ (Olds ++ Δ)).names ns = (snapAt M : Upd C Δ (Olds ++ Δ)).names ns) :
     L = M := by
