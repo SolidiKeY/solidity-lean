@@ -1,4 +1,5 @@
 import Solidity.Calculus.CallPatterns.Sound
+import Solidity.Semantics.DeferredCallback
 import Solidity.Syntax.Splice
 
 /-!
@@ -11,11 +12,13 @@ zero `owed` and make the pattern's value call of the old amount to the caller.
   `payoutRestoring_exact`). `payout()` returns paid or reverts (`payout_returns_or_reverts`),
   `payoutUnchecked()` can return unpaid with `owed` zero (`payoutUnchecked_loses`), and
   `payoutRestoring()` returns paid, or unpaid with `owed` unchanged (`payoutRestoring_returns`).
-* With callbacks, `payout()` keeps the payment booked under `balanceAccounting`
+* With callbacks, if the invariant holds where control leaves, then under `balanceAccounting`
+  `payout()` reverts or returns with the payment booked
   (`payout_callbacks`); it says nothing about `owed` afterwards, as the pattern leaves the
   storage to the callee.
   Denying the premise refuses the proof (`payout_denied`), the statement fails without it
-  (`payout_needs_accounting`), and an invariant meets it (`payout_accounting_met`).
+  (`payout_needs_accounting`), and an invariant meets it (`payout_accounting_met`), under which
+  a run returns with `owed` nonzero (`payout_owed_open`).
 -/
 
 namespace Solidity.Examples.CallPatternClients.ValuePayout
@@ -70,7 +73,8 @@ def setOwed {Γ : Ctx} (σ : State Payouts Γ) (v : PrimTy.uint.Denote) : State 
 /-- Whether the caller can be paid what is owed: funded and accepted. -/
 def payable (σ : State Payouts []) : Bool := σ.canPay σ.tx.msgSender (owed σ)
 
-/-- `owed` zeroed and the old amount paid to the caller. -/
+/-- `owed` zeroed and the old amount paid to the caller, as `State.pay` books it (a payment to
+the contract itself changes neither ledger nor balance). -/
 def paid (σ : State Payouts []) : State Payouts [] :=
   (setOwed σ ⟨0, rfl⟩).pay σ.tx.msgSender (owed σ).1
 
@@ -168,7 +172,7 @@ theorem payoutRestoring_exact (σ : State Payouts []) :
   · rfl
 
 /-- (2) Whenever `payout()` is called without callbacks, it returns with `owed` zero and the
-payment made, or it reverts. -/
+payment made, or it reverts; `payout_exact` says when. -/
 theorem payout_returns_or_reverts (σ : State Payouts []) :
     (∃ o, payout.run σ = .ok o ∧ (owed o.st).1 = 0 ∧ o.st = paid σ) ∨
       payout.run σ = .error .revert := by
@@ -267,13 +271,10 @@ theorem withTail_exec (J : StateInv Payouts) (f : Name) (tail : Prog Payouts Loc
     · intro h
       refine ⟨o', (exec_step rfl e₂ _).2 ⟨o', (exec_step rfl e₃ _).2 ⟨o', h, ?_⟩, ?_⟩, ?_⟩ <;>
         cases o' <;> rfl
+  unfold withTail
+  rw [Solidity.DeferredSource.Callback.singleton_iff]
   constructor
-  · intro h
-    have hs : ExecS J σ (.call f .nil .none (body tail)) o := by
-      cases h with
-      | cons hs hp => cases hp; exact hs
-      | halt hs => exact hs
-      | violated hs => exact hs
+  · intro hs
     rcases hs.call_cases with ⟨_, he, _⟩ | ⟨_, o', _, hb, e⟩
     · cases he
     · refine ⟨o', (inner o').1 hb, ?_⟩
@@ -281,18 +282,15 @@ theorem withTail_exec (J : StateInv Payouts) (f : Name) (tail : Prog Payouts Loc
   · rintro ⟨o', h, rfl⟩
     have hs := ExecS.callBody (f := f) (args := .nil) (ret := (.none : CallRet [] [] []))
       (a := ()) rfl ((inner o').2 h)
-    cases o' with
-    | ok a => exact .cons (P := .nil) hs .nil
-    | halt e => exact .halt hs
-    | violated => exact .violated hs
+    cases o' <;> exact hs
 
 /-- (5) **`payout()` with callbacks**, from the pattern's callback theorem. If the invariant holds
-where control leaves, then under `balanceAccounting` alone every run reverts, halts without a
-panic, or returns with the payment booked. The final storage, `owed` included, is left open. -/
+where control leaves, then with `balanceAccounting` the only protocol premise every run reverts
+or returns with the payment booked. The final storage, `owed` included, is left open. -/
 theorem payout_callbacks (J : StateInv Payouts) (σ : State Payouts [])
     (exit : payable σ = true → J.at (paid σ)) :
     ProtocolProof (call.accountingPremises J (atCall σ))
-      (∀ o, ExecP J σ payout o → o.after .box (Booked σ)) := by
+      (∀ o, ExecP J σ payout o → o = .halt .revert ∨ ∃ a, o = .ok a ∧ Booked σ a.st) := by
   intro premises o run
   have pattern := externalCallPatterns_sound.2.2.2.2.2.2.2.2.1 _ _ call J (atCall σ)
     (fun p ran => by
@@ -302,22 +300,24 @@ theorem payout_callbacks (J : StateInv Payouts) (σ : State Payouts [])
       rw [e]; exact this) premises
   obtain ⟨o, h, rfl⟩ := (withTail_exec J _ checkTail σ _).1 run
   cases h with
-  | halt hs => exact ⟨trivial, (pattern _ hs).2⟩
-  | violated hs => exact pattern _ hs
+  | halt hs =>
+    cases hs with
+    | sendHalt _ ran => rw [PaymentWitness.send_run] at ran; cases ran
+  | violated hs => exact (pattern _ hs).elim
   | cons hs hp =>
     rw [ExecP.eq_run hp rfl]
     rename_i o₁ _
     obtain ⟨τ, ext⟩ := o₁
     rcases pattern _ hs with e | ⟨p, st, ran, e⟩
     · cases e
-      exact ⟨trivial, nofun⟩
+      exact .inl rfl
     · obtain ⟨h, e'⟩ := transfer_paid σ ran
       obtain ⟨p, _⟩ := p
       cases e'
       cases e
-      exact ⟨h, st, rfl⟩
+      exact .inr ⟨_, rfl, h, st, rfl⟩
 
-/-- The proof lists one premise, and reports it by its key. -/
+/-- The proof lists one protocol premise, and reports it by its key. -/
 theorem payout_reports (J : StateInv Payouts) (σ : State Payouts []) :
     ProtocolPremise.reportKeys (call.accountingPremises J (atCall σ)) = ["balanceAccounting"] :=
   rfl
@@ -332,13 +332,15 @@ theorem payout_denied (J : StateInv Payouts) (σ : State Payouts []) :
 returns with another ledger than the payment's. -/
 theorem payout_needs_accounting : ∃ (J : StateInv Payouts) (σ : State Payouts []),
     (payable σ = true → J.at (paid σ)) ∧
-      ¬ ∀ o, ExecP J σ payout o → o.after .box (Booked σ) := by
+      ¬ ∀ o, ExecP J σ payout o → o = .halt .revert ∨ ∃ a, o = .ok a ∧ Booked σ a.st := by
   refine ⟨⟨fun _ => True, false⟩, owing ⟨10, rfl⟩, fun _ => trivial, fun all => ?_⟩
   have sent := ExecS.sendResume (J := ⟨fun _ => True, false⟩) (σ := atCall (owing ⟨10, rfl⟩))
     (pv := .here) (r := .simple call.recipient) (a := .simple call.amount) (full := true)
     (st := (owing ⟨10, rfl⟩).storage) (nt := []) (sb := ⟨0, rfl⟩) rfl rfl trivial trivial
   have run := (withTail_exec _ "payout" checkTail _ _).2 ⟨_, .cons sent (.of_run rfl), rfl⟩
-  obtain ⟨_, st, e⟩ := all _ run
+  rcases all _ run with e | ⟨a, e', _, st, e⟩
+  · cases e
+  cases e'
   have wrong : (0 : Int) = 5 := congrArg (·.selfBalance.1) e
   cases wrong
 
@@ -346,14 +348,26 @@ theorem payout_needs_accounting : ∃ (J : StateInv Payouts) (σ : State Payouts
 def bookedInv (σ : State Payouts []) : StateInv Payouts :=
   ⟨fun τ => τ.net = (paid σ).net ∧ τ.selfBalance = (paid σ).selfBalance, false⟩
 
-/-- The premise can be met: `bookedInv` satisfies it, so `payout_callbacks` is not vacuous. -/
+/-- The premise can be met: `bookedInv` satisfies it. -/
 theorem payout_accounting_met (σ : State Payouts []) (o : COut Payouts σ.H [])
-    (run : ExecP (bookedInv σ) σ payout o) : o.after .box (Booked σ) := by
+    (run : ExecP (bookedInv σ) σ payout o) :
+    o = .halt .revert ∨ ∃ a, o = .ok a ∧ Booked σ a.st := by
   refine payout_callbacks (bookedInv σ) σ (fun _ => ⟨rfl, rfl⟩) (fun premise listed => ?_) o run
   cases List.mem_singleton.1 listed
   intro p st nt sb ran kept
   obtain ⟨_, e⟩ := transfer_paid σ ran
   rw [e]; exact kept
+
+/-- Under `bookedInv`, which meets every premise, `payout()` can return, and with `owed` 7: the
+callee may leave any storage. -/
+theorem payout_owed_open : ∃ a, ExecP (bookedInv (owing ⟨10, rfl⟩)) (owing ⟨10, rfl⟩) payout
+    (.ok a) ∧ (owed a.st).1 = 7 := by
+  have sent := ExecS.sendResume (J := bookedInv (owing ⟨10, rfl⟩))
+    (σ := atCall (owing ⟨10, rfl⟩)) (pv := .here) (r := .simple call.recipient)
+    (a := .simple call.amount) (full := true) (st := .cons (.prim (p := .uint) ⟨7, rfl⟩) .nil)
+    (nt := (paid (owing ⟨10, rfl⟩)).net) (sb := (paid (owing ⟨10, rfl⟩)).selfBalance)
+    rfl rfl ⟨rfl, rfl⟩ ⟨rfl, rfl⟩
+  exact ⟨_, (withTail_exec _ "payout" checkTail _ _).2 ⟨_, .cons sent (.of_run rfl), rfl⟩, rfl⟩
 
 /-- info: 'Solidity.Examples.CallPatternClients.ValuePayout.payout_returns_or_reverts'
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -383,5 +397,9 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms payout_accounting_met
+/-- info: 'Solidity.Examples.CallPatternClients.ValuePayout.payout_owed_open'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms payout_owed_open
 
 end Solidity.Examples.CallPatternClients.ValuePayout
