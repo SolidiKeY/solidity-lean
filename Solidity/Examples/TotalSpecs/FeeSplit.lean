@@ -484,12 +484,15 @@ theorem splitTwo_box : Fml.Valid splitTwo_obligation := by
   unfold splitTwo_obligation; sol_step
   total_contract .pure (splitTwo_total _) <;> (sol_symex; sol_close)
 
--- The results rest on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``pendingPayment_total, ``pendingPayment_not_total, ``splitTwo_total,
-      ``splitTwo_gap_reached, ``pendingPayment_box, ``splitTwo_box] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- The results, for one pin. -/
+def results := And.intro @pendingPayment_total <| And.intro @pendingPayment_not_total <|
+  And.intro @splitTwo_total <| And.intro splitTwo_gap_reached <|
+  And.intro pendingPayment_box splitTwo_box
+
+/--
+info: 'Solidity.Examples.TotalSpecs.FeeSplit.results' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms results
 
 end Solidity.Examples.TotalSpecs.FeeSplit
