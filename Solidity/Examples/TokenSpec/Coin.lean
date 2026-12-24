@@ -80,7 +80,25 @@ def deposit : Clause := ⟨"USD", .moves spec!(v) spec!(msg.sender) spec!(this)�
 /-- With `no fee` the deposit is accepted: it owes `safeTransferFrom(msg.sender, this, v)`. -/
 def usd : ExtToken := ⟨"USD", "IERC20", spec!(asset), "reserve", standard ++ [.noFeeOnTransfer]⟩
 #guard refusal [deposit] (assumes := usd.assumes) == "ok"
-example : (TokenData.specs Coin ⟨[.ext usd], [⟨"transfer", some .publicFn, [deposit]⟩]⟩).map
-    (fun r => (r.spec.ensures, r.calls)) = [([spec!(reserve == \old(reserve) + v)],
+/-- A deposit from the vault itself moves nothing, so `deposit` has to rule it out. -/
+def Vault : Contract := contract!{
+  uint reserve; address asset;
+  function deposit(uint v) external { require(msg.sender != address(this)); reserve += v; }
+}
+def vault : TokenData := ⟨[.ext usd], [⟨"deposit", some .externalFn, [deposit]⟩]⟩
+#guard verdict Vault vault == "ok"
+example : (vault.specs Vault).map (fun r => (r.spec.ensures, r.calls)) =
+    [([spec!(msg.sender != this), spec!(reserve == \old(reserve) + v)],
       [⟨usd, true, spec!(msg.sender), spec!(v)⟩])] := rfl
+def CheckedVault : Contract := install Vault (vault.specs Vault)
+theorem deposit_obligation : ⊢ spec[CheckedVault]{ deposit } := by sol_prove
+/-- An operand that names an array parameter is refused, also where a state variable has its name. -/
+def Hidden : Contract := contract!{
+  uint x; uint total; mapping(address => uint) bal;
+  function mint(uint8[] calldata x) external { total += 1; }
+}
+#guard [Clause.mk "COIN" (.mints spec!(1) spec!(x)), ⟨"COIN", .mints spec!(x + 1) spec!(1)⟩].map
+    (fun c => verdict Hidden ⟨[token], [⟨"mint", some .externalFn, [c]⟩]⟩) == [
+  "mint, token COIN: a party is not an address: write a variable, a literal, this or msg.sender",
+  "mint, token COIN: the amount is not a uint read on entry"]
 end Solidity.Examples.TokenSpec

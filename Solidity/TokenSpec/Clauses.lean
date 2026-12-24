@@ -89,12 +89,13 @@ def Token.call? (C : Contract) (d : FunDecl) : Token → Option Op → Option Ca
   | .ext t, some (.moves a x y) => if isThis C d x == isThis C d y then none else
       some ⟨t, isThis C d y, if isThis C d y then x else y, a⟩
   | _, _ => none
-/-- What a function owes of the token: its clause, or that nothing changes. -/
+/-- What a function owes of the token: its clause, or that nothing changes. A move of an
+external token owes too that the other party is not `this`: a move to oneself changes nothing. -/
 def Token.ensures (C : Contract) (d : FunDecl) (op : Option Op) : Token → List SpecExpr
   | .own t => t.ensures (atEntry C d) op
   | .ext t => match (Token.ext t).call? C d op with
     | none => [kept (.name t.held)]
-    | some c => [same (.name t.held) (.binop (if c.inbound then .add else .sub)
+    | some c => [differ (atEntry C d c.party) (.name "this"), same (.name t.held) (.binop (if c.inbound then .add else .sub)
         (.old (.name t.held)) (atEntry C d c.amount))]
 structure FnSpec where (fn : Name) (spec : FunSpec) (calls : List CallOb)
 /-- One specification per public or external function, with no `requires`: every

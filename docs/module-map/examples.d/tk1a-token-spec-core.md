@@ -1,1 +1,1 @@
-| `Examples/TokenSpec/Coin.lean` | An own token as clause data: its pinned clauses, conservation, one proved obligation, and a refusal per check. |
+| `Examples/TokenSpec/Coin.lean` | An own token as clause data: its pinned clauses, conservation, one proved obligation, and a refusal per check. A vault whose deposit meets the clause of a token it holds. |

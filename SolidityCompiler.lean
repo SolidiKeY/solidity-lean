@@ -688,7 +688,7 @@ import Solidity.Taclets.StorageArrays.Settled
 import Solidity.Theory.Progress.Program
 import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.OldKept
-import Solidity.TokenSpec.Reads
+import Solidity.TokenSpec.Terms
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
 import Solidity.Tools.FastMode.Meta

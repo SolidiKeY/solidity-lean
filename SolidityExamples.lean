@@ -530,6 +530,7 @@ import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
+import Solidity.Examples.Goals.TokenSpecs
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalSpecs
 import Solidity.Examples.Goals.TotalWide
