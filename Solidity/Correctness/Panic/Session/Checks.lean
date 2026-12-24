@@ -1,3 +1,4 @@
+import Solidity.Correctness.Panic.Session.Current
 import Solidity.Correctness.Panic.Session.Machine
 
 /-!
@@ -194,6 +195,10 @@ section Axioms
 /-- info: 'Solidity.Correctness.Panic.Session.runOf_good' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms runOf_good
+
+/-- info: 'Solidity.Correctness.Panic.Session.iterate_current' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms iterate_current
 
 end Axioms
 
