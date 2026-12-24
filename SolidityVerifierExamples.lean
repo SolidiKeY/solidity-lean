@@ -4,6 +4,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Automation.Certificate.TrackedWalks
 import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
@@ -91,6 +92,7 @@ import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.AbiTyExpr
 import Solidity.Examples.ElabTotal.CallArmConditional
 import Solidity.Examples.ElabTotal.CallBodyCut
+import Solidity.Examples.ElabTotal.CallDecreases
 import Solidity.Examples.ElabTotal.CallDispatchCaptures
 import Solidity.Examples.ElabTotal.CallExternalDispatch
 import Solidity.Examples.ElabTotal.CallFrameIntegrationV2
@@ -110,6 +112,7 @@ import Solidity.Examples.ElabTotal.HoistBranchCongruence
 import Solidity.Examples.ElabTotal.HoistBytesIndexEntry
 import Solidity.Examples.ElabTotal.HoistCallArgumentsConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
+import Solidity.Examples.ElabTotal.HoistCallTailDecreases
 import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistDecodeConditional
 import Solidity.Examples.ElabTotal.HoistERC7201Conditional
@@ -375,6 +378,7 @@ import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.ERC721Ownership
@@ -570,8 +574,17 @@ import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
+import Solidity.Examples.TotalSpecs.AccessControl
+import Solidity.Examples.TotalSpecs.AllowanceDelta
+import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.ERC20Pausable
+import Solidity.Examples.TotalSpecs.ERC721
+import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.Queue
+import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.UniswapV2Library
+import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify

@@ -1,0 +1,7 @@
+{
+ "Solidity/MachineSpec/ObligationRun/Pieces.lean:Solidity.MachineSpec.entry_pieces": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
