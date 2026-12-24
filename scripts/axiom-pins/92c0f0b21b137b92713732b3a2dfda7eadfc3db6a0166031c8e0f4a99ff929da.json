@@ -1,7 +1,0 @@
-{
- "Solidity/MachineSpec/ObligationRun/Land.lean:Solidity.MachineSpec.resolve_lands": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}

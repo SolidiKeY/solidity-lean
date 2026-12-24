@@ -1,7 +1,0 @@
-{
- "Solidity/MachineSpec/ObligationRun/Compile.lean:Solidity.MachineSpec.term_blind": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}
