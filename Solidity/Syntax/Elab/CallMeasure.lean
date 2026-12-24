@@ -940,6 +940,15 @@ theorem bytes_index_request_lt (b i b' i' : RawExpr) (n : Nat)
   simp only [height, heights, hc]
   omega
 
+/-- A fold that succeeded hands its value to the continuation. Stated once, so that no
+arm's proof rewrites (and so repeats) the whole of `hoistWith`: unifying a bind lemma
+with what is left reduces it to the arm of the folded expression. -/
+theorem obs_folded {α β : Type} {x : Except String α} {a : α} {f : α → ElabM β}
+    {Q : β → Prop} (hx : x = .ok a) (h : Obs (f a) Q) :
+    Obs ((liftM x : ElabM α) >>= f) Q := by
+  subst hx
+  exact h
+
 variable (C : Contract) [FreshNames]
 
 /-- Fixed-bytes indexing preserves output height under smaller-request callback bounds. -/
@@ -951,13 +960,7 @@ theorem bytes_index_output_height (rc : ElabRec C) (e b i : RawExpr) (n : Nat)
       (fun out => height out.2 ≤ height (.call "#bytesIndex" [b, i, .num n])) := by
   have hb := hh b (argument_lt_call "#bytesIndex" (by simp))
   have hi := hh i (argument_lt_call "#bytesIndex" (by simp))
-  have hfold : (liftM e.foldConst : ElabM RawExpr) =
-      pure (.call "#bytesIndex" [b, i, .num n]) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  with_reducible apply obs_bind hb
+  refine obs_folded hf (obs_bind hb ?_)
   rintro ⟨P, b'⟩ hb'
   with_reducible apply obs_bind (captureExpr_height_bound C b')
   rintro ⟨Pb, b''⟩ hbc
@@ -1002,31 +1005,20 @@ theorem slice_index_output_height (rc : ElabRec C) (e off len k past : RawExpr)
     Obs (hoistWith C rc e)
       (fun out => height out.2 ≤ height (.call "#sliceIndex" [off, len, k, past])) := by
   have hk := hh k (argument_lt_call "#sliceIndex" (by simp))
-  have hfold : (liftM e.foldConst : ElabM RawExpr) =
-      pure (.call "#sliceIndex" [off, len, k, past]) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  with_reducible apply obs_bind hk
+  refine obs_folded hf (obs_bind hk ?_)
   rintro ⟨P, k'⟩ hk'
-  with_reducible apply obs_any
-  intro Γk
-  have hrequest (xv : RawExpr) (hxv : height xv ≤ height k) :
-      Obs (rc.hoist (sliceAdd off xv))
-        (fun out => height out.2 ≤ height (.call "#sliceIndex" [off, len, k, past])) := by
-    have hlt := slice_index_request_lt off len k past xv hxv
-    intro sc st m out st' m' hrun
-    exact Nat.le_trans (hh _ hlt sc st m out st' m' hrun) (Nat.le_of_lt hlt)
-  have hdirect := hrequest k' hk'
-  have hcaptured (x : Var) := hrequest (.name (toString x)) (height_pos k)
-  repeat' first
-    | contradiction
-    | (with_reducible apply obs_bind hdirect; rintro ⟨S, out⟩ hout)
-    | (with_reducible apply obs_bind (hcaptured _); rintro ⟨S, out⟩ hout)
-    | (with_reducible apply obs_pure; exact hout)
-    | (with_reducible apply obs_any; intro value)
-    | split
+  refine obs_any fun Γk => ?_
+  extract_lets direct finish
+  have hf : ∀ y : SProg C × RawExpr, height y.2 ≤ height k → Obs (finish y)
+      (fun out => height out.2 ≤ height (.call "#sliceIndex" [off, len, k, past])) := by
+    intro y hy
+    have hlt := slice_index_request_lt off len k past y.2 hy
+    exact obs_any fun _ => obs_any fun _ => obs_any fun _ => obs_any fun _ =>
+      obs_bind (hh _ hlt) fun _ hout => obs_pure (Nat.le_trans hout (Nat.le_of_lt hlt))
+  clear_value finish direct
+  split
+  · exact obs_bind (obs_pure hk') hf
+  · exact obs_any fun _ => obs_any fun _ => obs_bind (obs_pure (height_pos k)) hf
 
 end Solidity.ElabCallHeight
 namespace Solidity.ElabCallHeight
@@ -1041,40 +1033,22 @@ private theorem captured_output_height (P : SProg C) (x : String) :
 /-- Successful array elaboration returns a captured name. -/
 theorem array_output_height (rc : ElabRec C) (e : RawExpr) (args : List RawExpr)
     (hf : e.foldConst = .ok (.call "#array" args)) :
-    Obs (hoistWith C rc e) (fun out => height out.2 = 1) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.call "#array" args) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  repeat' first
-    | contradiction
-    | (exfalso; simp_all; done)
-    | (with_reducible exact captured_output_height C _ _)
-    | (with_reducible exact obs_throw)
-    | (with_reducible apply obs_any; intro value)
-    | split
+    Obs (hoistWith C rc e) (fun out => height out.2 = 1) :=
+  obs_folded hf <| obs_any fun _ => obs_any fun _ => obs_any fun _ => obs_any fun _ =>
+    captured_output_height C _ _
 
 /-- Successful sliceCopy elaboration returns a captured name. -/
 theorem sliceCopy_output_height (rc : ElabRec C) (e : RawExpr) (view : RawExpr)
     (hf : e.foldConst = .ok (.call "#sliceCopy" [view])) :
     Obs (hoistWith C rc e) (fun out => height out.2 = 1) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.call "#sliceCopy" [view]) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf <| obs_any fun _ => obs_any fun _ => obs_any fun _ => obs_any fun _ =>
+    obs_any fun _ => ?_
   repeat' first
-    | contradiction
-    | (exfalso; simp_all; done)
     | (with_reducible exact captured_output_height C _ _)
     | (with_reducible exact obs_throw)
     | (with_reducible apply obs_any; intro value)
     | split
-
-  rename_i hcopy harray heq ob hno
-  obtain ⟨rfl, rfl⟩ := RawExpr.call.inj heq
-  exact False.elim (hcopy view rfl rfl)
+    | extract_lets
 
 end Solidity.ElabCallHeight
 
@@ -1094,23 +1068,12 @@ theorem bytes_literal_output_height (rc : ElabRec C) (e : RawExpr)
     · simpa only [beq_iff_eq] using ‹(f == bytesLitName) = true›
     · cases hb
   subst f
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.call bytesLitName args) := by rw [hf]; rfl
-  have hresult (P : SProg C) (x : String) :
-      Obs (pure (P, RawExpr.name x) : ElabM (SProg C × RawExpr))
-        (fun out => height out.2 = 1) := obs_pure rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only [bytesLitName]
-  split <;> try (exfalso; simp_all [RawExpr.call.injEq, bytesLitName]; done)
-  rename_i heq
-  obtain ⟨rfl, rfl⟩ := RawExpr.call.inj heq
+  change e.foldConst = .ok (.call "#bytes" args) at hf
   change (RawExpr.call "#bytes" args).bytesLit? = some bs at hb
+  refine obs_folded hf ?_
+  conv => arg 1; whnf
   rw [hb]
-  simp -zeta only
-  repeat' first
-    | (with_reducible exact hresult _ _)
-    | (with_reducible apply obs_any; intro value)
+  exact obs_any fun _ => obs_any fun _ => captured_output_height C _ _
 
 end Solidity.ElabCallHeight
 

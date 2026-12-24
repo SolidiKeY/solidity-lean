@@ -46,12 +46,8 @@ theorem unop_output_height (rc : ElabRec C) (e a : RawExpr) (op : UnOp)
     (hf : e.foldConst = .ok (.unop op a))
     (ha : Obs (rc.hoist a) (fun out => height out.2 ≤ height a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.unop op a)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.unop op a) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   with_reducible apply obs_bind ha
   rintro ⟨P, a'⟩ ha'
   with_reducible apply obs_bind (narrowCapture_height_bound C (.unop op a'))
@@ -65,12 +61,8 @@ theorem field_output_height (rc : ElabRec C) (e a : RawExpr) (f : String)
     (hf : e.foldConst = .ok (.field a f))
     (ha : Obs (rc.hoist a) (fun out => height out.2 ≤ height a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.field a f)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.field a f) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   with_reducible apply obs_bind ha
   rintro ⟨P, a'⟩ ha'
   repeat' first
@@ -85,32 +77,40 @@ theorem index_output_height (rc : ElabRec C) (e a b : RawExpr)
     (ha : Obs (rc.hoist a) (fun out => height out.2 ≤ height a))
     (hb : Obs (rc.hoist b) (fun out => height out.2 ≤ height b)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.index a b)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.index a b) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  with_reducible apply obs_bind ha
+  refine obs_folded hf (obs_bind ha ?_)
   rintro ⟨P, a'⟩ ha'
-  repeat' first
-    | (with_reducible apply obs_bind (captureExpr_height_bound C a'); rintro ⟨Pc, a''⟩ hcap)
-    | (with_reducible apply obs_bind (forceArg_height_bound C a' none); rintro ⟨Pc, a''⟩ hcap)
-    | (with_reducible apply obs_bind hb; rintro ⟨Q, b'⟩ hb')
-    | (with_reducible apply obs_pure; simp only [height] at *; omega)
-    | (with_reducible apply obs_any; intro value)
-    | split
+  dsimp -zeta only
+  have hdone (Q : SProg C) (i j : RawExpr) (hi : height i ≤ height a) (hj : height j ≤ height b) :
+      Obs (pure (Q, RawExpr.index i j) : ElabM (SProg C × RawExpr))
+        (fun out => height out.2 ≤ height (.index a b)) := by
+    apply obs_pure
+    simp only [height]
+    omega
+  split
+  · refine obs_any fun _ => ?_
+    extract_lets rebinds held
+    have hheld (y : SProg C × RawExpr) (hy : height y.2 ≤ height a') : Obs (held y)
+        (fun out => height out.2 ≤ height (.index a b)) :=
+      obs_bind hb fun _ hk => hdone _ _ _ (Nat.le_trans hy ha') hk
+    clear_value rebinds held
+    split
+    · exact obs_bind (forceArg_height_bound C a' none) hheld
+    · exact obs_bind (captureExpr_height_bound C a') hheld
+  · refine obs_any fun _ => obs_any fun _ => ?_
+    split
+    · exact obs_bind (captureExpr_height_bound C a') fun _ hc => obs_bind hb fun _ hk =>
+        hdone _ _ _ (Nat.le_trans hc ha') hk
+    · refine obs_any fun _ => ?_
+      split
+      · exact obs_bind hb fun _ hk => hdone _ _ _ ha' hk
+      · exact hdone _ _ _ ha' (Nat.le_refl _)
 
 /-- Successful incDec hoisting returns a captured expression of height one. -/
 theorem incDec_output_height (rc : ElabRec C) (e a : RawExpr) (op : IncDec)
     (hf : e.foldConst = .ok (.incDec op a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 = 1) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.incDec op a) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   repeat' first
     | (with_reducible apply obs_pure; simp only [height])
     | exact obs_throw
@@ -122,12 +122,8 @@ theorem incDec_output_height (rc : ElabRec C) (e a : RawExpr) (op : IncDec)
 theorem newArr_output_height (rc : ElabRec C) (e a : RawExpr) (op : RawTy)
     (hf : e.foldConst = .ok (.newArr op a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 = 1) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.newArr op a) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   repeat' first
     | (with_reducible apply obs_pure; simp only [height])
     | exact obs_throw
@@ -140,13 +136,9 @@ theorem ternary_output_height (rc : ElabRec C) (e c a b : RawExpr)
     (hf : e.foldConst = .ok (.ternary c a b))
     (hc : Obs (rc.hoist c) (fun out => height out.2 ≤ height c)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.ternary c a b)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.ternary c a b) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  with_reducible apply obs_bind hc
+  refine obs_folded hf (obs_bind hc ?_)
   rintro ⟨P, c'⟩ hc'
+  dsimp -zeta only
   have hname (Q : SProg C) (x : String) :
       Obs (pure (Q, RawExpr.name x) : ElabM (SProg C × RawExpr))
         (fun out => height out.2 ≤ height (.ternary c a b)) :=
@@ -158,13 +150,33 @@ theorem ternary_output_height (rc : ElabRec C) (e c a b : RawExpr)
     simp only [height]
     simp only at hc'
     omega
-  repeat' first
-    | (with_reducible exact hname _ _)
-    | (with_reducible exact hkeep _)
-    | (with_reducible exact obs_throw)
-    | (with_reducible apply obs_any; intro value)
-    | split
-
+  extract_lets join typed probe effects
+  have hjoin : ∀ u, Obs (join u) (fun out => height out.2 ≤ height (.ternary c a b)) := by
+    intro u
+    refine obs_any fun Γ => ?_
+    generalize synth C Γ a = ra, synth C Γ b = rb
+    repeat' first
+      | (with_reducible exact hname _ _)
+      | (with_reducible exact hkeep _)
+      | (with_reducible exact obs_throw)
+      | (with_reducible apply obs_any; intro value)
+      | split
+      | extract_lets
+  clear_value join typed probe
+  have heffects : ∀ u, Obs (effects u) (fun out => height out.2 ≤ height (.ternary c a b)) := by
+    intro u
+    iterate 6 refine obs_any fun _ => ?_
+    repeat' first
+      | (with_reducible exact hname _ _)
+      | (with_reducible exact hjoin _)
+      | (with_reducible exact obs_throw)
+      | (with_reducible apply obs_any; intro value)
+      | split
+      | extract_lets
+  clear_value effects
+  split
+  · exact obs_any fun _ => obs_any fun _ => hname _ _
+  · exact obs_any fun _ => heffects _
 
 /-- Binary hoisting composes operand and ordinary binary-helper bounds. -/
 theorem binary_output_height (rc : ElabRec C) (e a b : RawExpr) (op : BinOp)
@@ -173,11 +185,8 @@ theorem binary_output_height (rc : ElabRec C) (e a b : RawExpr) (op : BinOp)
     (hbin : Obs (rc.hoistBinop op a b)
       (fun out => height out.2 ≤ height (.binop op a b))) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.binop op a b)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.binop op a b) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   repeat' first
     | (with_reducible apply obs_bind ha; rintro ⟨P, a'⟩ ha')
     | (with_reducible apply obs_bind hbin; rintro ⟨P, e'⟩ he')
@@ -196,6 +205,24 @@ namespace Solidity.ElabCallHeight
 open Semantics ElabControlProof
 variable (C : Contract) [FreshNames]
 
+omit [FreshNames] in
+private theorem modular_height_le {op : ModOp} {a b k a' b' k' : RawExpr}
+    (h : heights [b', a'] ≤ heights [b, a]) (hk : height k' ≤ height k) :
+    height (.modular op a' b' k') ≤ height (.modular op a b k) := by
+  simp only [heights, Nat.max_zero] at h
+  rw [Nat.max_comm, Nat.max_comm (height b)] at h
+  simp only [height]
+  rw [← Nat.max_assoc, ← Nat.max_assoc]
+  exact Nat.add_le_add_left (Nat.max_le.mpr
+    ⟨Nat.le_trans h (Nat.le_max_left ..), Nat.le_trans hk (Nat.le_max_right ..)⟩) 1
+
+omit [FreshNames] in
+private theorem modular_height_le_left {op : ModOp} {a b k a' b' k' : RawExpr}
+    (h : heights [a', b', k'] ≤ heights [a, b, k]) :
+    height (.modular op a' b' k') ≤ height (.modular op a b k) := by
+  simp only [heights, Nat.max_zero] at h
+  exact Nat.add_le_add_left h 1
+
 /-- Both modular evaluation schedules preserve the maximum source operand height. -/
 theorem modular_output_height (rc : ElabRec C) (e a b k : RawExpr) (op : ModOp)
     (hf : e.foldConst = .ok (.modular op a b k))
@@ -203,20 +230,19 @@ theorem modular_output_height (rc : ElabRec C) (e a b k : RawExpr) (op : ModOp)
     (hleft : Obs (rc.hoistArgs [a, b, k]) (fun out => heights out.2 ≤ heights [a, b, k]))
     (hright : Obs (rc.hoistArgs [b, a]) (fun out => heights out.2 ≤ heights [b, a])) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.modular op a b k)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.modular op a b k) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   repeat' first
     | (with_reducible apply obs_bind hk; rintro ⟨P, k'⟩ hk')
     | (with_reducible apply obs_bind hleft; rintro ⟨P, args⟩ hargs)
     | (with_reducible apply obs_bind hright; rintro ⟨Q, args⟩ hargs)
     | (with_reducible apply obs_bind (captureExpr_height_bound C k'); rintro ⟨Pc, k''⟩ hcap)
-    | (with_reducible apply obs_pure; simp_all only [height, heights]; omega)
+    | (with_reducible apply obs_pure; rename_i he; cases he; exact modular_height_le hargs (Nat.le_trans hcap hk'))
+    | (with_reducible apply obs_pure; rename_i he; cases he; exact modular_height_le_left hargs)
     | (with_reducible exact obs_throw)
     | (with_reducible apply obs_any; intro value)
     | split
+    | extract_lets
 
 end Solidity.ElabCallHeight
 
@@ -229,11 +255,8 @@ theorem assignment_output_height (rc : ElabRec C) (e l r : RawExpr)
     (hf : e.foldConst = .ok (.assign l r))
     (hr : Obs (rc.hoist r) (fun out => height out.2 ≤ height r)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height r) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.assign l r) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   with_reducible apply obs_bind hr
   rintro ⟨P, r'⟩ hr'
   repeat' first
@@ -247,11 +270,8 @@ theorem assignment_output_height (rc : ElabRec C) (e l r : RawExpr)
 theorem compound_assignment_output (rc : ElabRec C) (e l r : RawExpr) (op : BinOp)
     (hf : e.foldConst = .ok (.opAssign op l r)) :
     Obs (hoistWith C rc e) (fun out => out.2 = l) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.opAssign op l r) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   repeat' first
     | (with_reducible apply obs_pure; rfl)
     | (with_reducible exact obs_throw)
@@ -278,11 +298,8 @@ theorem named_output_height (rc : ElabRec C) (e : RawExpr) (f : String)
     intro sc st m out st' m' hrun
     exact Nat.le_trans (hr sc st m out st' m' hrun)
       (Nat.le_of_lt (named_request_lt C f ns args))
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.named f ns args) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  refine obs_folded hf ?_
+  dsimp -zeta only
   simp only [List.map_map, Function.comp_def]
   repeat' first
     | (with_reducible exact hrequest)
@@ -334,52 +351,27 @@ variable (C : Contract) [FreshNames]
 private theorem tuple_folded_output_height (rc : ElabRec C) (e : RawExpr) (n : List RawExpr)
     (hf : e.foldConst = .ok (.tuple n)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.tuple n)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.tuple n) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  exact obs_throw
+  exact obs_folded hf obs_throw
 
 private theorem num_folded_output_height (rc : ElabRec C) (e : RawExpr) (n : Nat)
     (hf : e.foldConst = .ok (.num n)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.num n)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.num n) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  exact obs_pure (Nat.le_refl _)
+  exact obs_folded hf (obs_pure (Nat.le_refl _))
 
 private theorem name_folded_output_height (rc : ElabRec C) (e : RawExpr) (n : String)
     (hf : e.foldConst = .ok (.name n)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.name n)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.name n) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  exact obs_pure (Nat.le_refl _)
+  exact obs_folded hf (obs_pure (Nat.le_refl _))
 
 private theorem bool_folded_output_height (rc : ElabRec C) (e : RawExpr) (n : Bool)
     (hf : e.foldConst = .ok (.bool n)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.bool n)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.bool n) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  exact obs_pure (Nat.le_refl _)
+  exact obs_folded hf (obs_pure (Nat.le_refl _))
 
 private theorem env_folded_output_height (rc : ElabRec C) (e : RawExpr) (n : EnvKey)
     (hf : e.foldConst = .ok (.env n)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.env n)) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.env n) := by rw [hf]; rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  exact obs_pure (Nat.le_refl _)
+  exact obs_folded hf (obs_pure (Nat.le_refl _))
 
 /-- Structural arms preserve height when smaller expression callbacks and the
 binary helper preserve their bounds. Ordinary and named calls remain separate obligations. -/
@@ -852,21 +844,10 @@ theorem slice_length_output_height_of_request (rc : ElabRec C) (e view : RawExpr
     (hh : ∀ a, height a < height (.call "#sliceLength" [view]) →
       Obs (rc.hoist a) (fun out => height out.2 ≤ height a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.call "#sliceLength" [view])) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.call "#sliceLength" [view]) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  with_reducible apply obs_any
-  intro fresh
-  with_reducible apply obs_bind (obs_lift (fun out h => hreq (toString fresh) out.1 out.2 h))
-  rintro ⟨v, pre⟩ hlt
-  have hrequest := hh _ hlt
-  repeat' first
-    | (with_reducible apply obs_bind hrequest; rintro ⟨R, out⟩ hout)
-    | (with_reducible apply obs_pure; exact Nat.le_trans hout (Nat.le_of_lt hlt))
-    | (with_reducible apply obs_any; intro value)
-    | split
+  exact obs_folded hf <| obs_any fun fresh =>
+    obs_bind (obs_lift fun out h => hreq (toString fresh) out.1 out.2 h) fun _ hlt =>
+      obs_any fun _ => obs_bind (hh _ hlt) fun _ hout =>
+        obs_pure (Nat.le_trans hout (Nat.le_of_lt hlt))
 
 /-- Slice at preserves height when opening supplies a smaller request. -/
 theorem slice_at_output_height_of_request (rc : ElabRec C) (e view k : RawExpr)
@@ -876,21 +857,10 @@ theorem slice_at_output_height_of_request (rc : ElabRec C) (e view k : RawExpr)
     (hh : ∀ a, height a < height (.call "#sliceAt" [view, k]) →
       Obs (rc.hoist a) (fun out => height out.2 ≤ height a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.call "#sliceAt" [view, k])) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.call "#sliceAt" [view, k]) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  with_reducible apply obs_any
-  intro fresh
-  with_reducible apply obs_bind (obs_lift (fun out h => hreq (toString fresh) out.1 out.2 h))
-  rintro ⟨v, pre⟩ hlt
-  have hrequest := hh _ hlt
-  repeat' first
-    | (with_reducible apply obs_bind hrequest; rintro ⟨R, out⟩ hout)
-    | (with_reducible apply obs_pure; exact Nat.le_trans hout (Nat.le_of_lt hlt))
-    | (with_reducible apply obs_any; intro value)
-    | split
+  exact obs_folded hf <| obs_any fun fresh =>
+    obs_bind (obs_lift fun out h => hreq (toString fresh) out.1 out.2 h) fun _ hlt =>
+      obs_any fun _ => obs_bind (hh _ hlt) fun _ hout =>
+        obs_pure (Nat.le_trans hout (Nat.le_of_lt hlt))
 
 /-- Slice decoding preserves height when opening supplies a smaller request. -/
 theorem slice_decode_output_height_of_request (rc : ElabRec C) (e view : RawExpr)
@@ -902,29 +872,10 @@ theorem slice_decode_output_height_of_request (rc : ElabRec C) (e view : RawExpr
     (hh : ∀ a, height a < height (.call "#sliceDecode" (view :: rest)) →
       Obs (rc.hoist a) (fun out => height out.2 ≤ height a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.call "#sliceDecode" (view :: rest))) := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) =
-      pure (.call "#sliceDecode" (view :: rest)) := by rw [hf]; rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  split <;> try (exfalso; simp_all [RawExpr.call.injEq]; done)
-  case h_14 =>
-    rename_i heq
-    obtain ⟨rfl, rfl⟩ := List.cons.inj (RawExpr.call.inj heq).2
-    with_reducible apply obs_any
-    intro fresh
-    with_reducible apply obs_bind (obs_lift (fun out h => hreq (toString fresh) out.1 out.2 h))
-    rintro ⟨v, pre⟩ hlt
-    have hrequest := hh _ hlt
-    repeat' first
-      | (with_reducible apply obs_bind hrequest; rintro ⟨R, out⟩ hout)
-      | (with_reducible apply obs_pure; exact Nat.le_trans hout (Nat.le_of_lt hlt))
-      | (with_reducible apply obs_any; intro value)
-  case h_17 =>
-    rename_i hdecode hcopy harray heq
-    obtain ⟨rfl, rfl⟩ := RawExpr.call.inj heq
-    exact False.elim (hdecode view rest rfl rfl)
+  exact obs_folded hf <| obs_any fun fresh =>
+    obs_bind (obs_lift fun out h => hreq (toString fresh) out.1 out.2 h) fun _ hlt =>
+      obs_any fun _ => obs_bind (hh _ hlt) fun _ hout =>
+        obs_pure (Nat.le_trans hout (Nat.le_of_lt hlt))
 
 /-- Earlier specialized contract, derived from the shared arm proof. -/
 theorem descriptor_length_output_height (rc : ElabRec C) (e : RawExpr)
@@ -1127,11 +1078,7 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
     intro hf
     subst f
     exact erc_args_output_height C rc.hoist args (fun e he => hh e (Or.inl he))
-  have hfold : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) =
-      pure (.call f args) := rfl
-  unfold hoistWith
-  rw [hfold]
-  simp -zeta only [pure_bind]
+  refine obs_folded (a := .call f args) rfl ?_
   extract_lets
   split
   case h_17 =>
@@ -1150,13 +1097,14 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         | (with_reducible apply obs_any; intro value)
         | split
         | extract_lets
-    clear_value declared
     have hkeep (P : SProg C) (a : RawExpr) (ha : height a = 1) :
         Obs (pure (P, a) : ElabM (SProg C × RawExpr))
           (fun out => height out.2 = 1) := obs_pure ha
     have hbyName : ∀ u, Obs (byName u) (fun out => height out.2 = 1) := by
       intro u
       simp -zeta only [byName]
+      clear byName byValue structFinish structBuild structOrValue castTail enumTail markedArgs builtinTail
+      clear_value declared
       repeat' first
         | (with_reducible exact hdecl _)
         | (with_reducible exact hname _ _)
@@ -1166,7 +1114,6 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         | (with_reducible apply obs_any; intro value)
         | split
         | extract_lets
-    clear_value byName
     have weaken {x : ElabM (SProg C × RawExpr)}
         (hx : Obs x (fun out => height out.2 = 1)) :
         Obs x (fun out => height out.2 ≤ height (.call f args)) := by
@@ -1197,6 +1144,8 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         (fun out => height out.2 ≤ height (.call f args)) := by
       intro u
       simp -zeta only [byValue]
+      clear byValue structFinish structBuild structOrValue castTail enumTail markedArgs builtinTail
+      clear_value byName
       repeat' first
         | (with_reducible exact weaken (hbyName _))
         | (with_reducible exact weaken (hname _ _))
@@ -1207,7 +1156,6 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         | (with_reducible apply obs_any; intro value)
         | split
         | extract_lets
-    clear_value byValue
     have hfinish : ∀ u, Obs (structFinish u) (fun out => height out.2 = 1) := by
       intro u
       simp -zeta only [structFinish]
@@ -1217,21 +1165,23 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         | (with_reducible apply obs_any; intro value)
         | split
         | extract_lets
-    clear_value structFinish
     have hbuild : ∀ u, Obs (structBuild u) (fun out => height out.2 = 1) := by
       intro u
       simp -zeta only [structBuild]
+      clear structBuild structOrValue castTail enumTail markedArgs builtinTail
+      clear_value structFinish
       repeat' first
         | (with_reducible exact hfinish _)
         | (with_reducible exact obs_throw)
         | (with_reducible apply obs_any; intro value)
         | split
         | extract_lets
-    clear_value structBuild
     have hstructOrValue : ∀ u, Obs (structOrValue u)
         (fun out => height out.2 ≤ height (.call f args)) := by
       intro u
       simp -zeta only [structOrValue]
+      clear structOrValue castTail enumTail markedArgs builtinTail
+      clear_value structBuild byValue
       repeat' first
         | (with_reducible exact weaken (hbuild _))
         | (with_reducible exact hvalue _)
@@ -1239,11 +1189,12 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         | (with_reducible apply obs_any; intro value)
         | split
         | extract_lets
-    clear_value structOrValue
     have hcast : ∀ u, Obs (castTail u)
         (fun out => height out.2 ≤ height (.call f args)) := by
       intro u
       simp -zeta only [castTail]
+      clear castTail enumTail markedArgs builtinTail
+      clear_value structOrValue
       repeat' first
         | (with_reducible exact hstructOrValue _)
         | (with_reducible exact weaken (hkeep _ _ (by assumption)))
@@ -1252,11 +1203,12 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         | (with_reducible apply obs_any; intro value)
         | split
         | extract_lets
-    clear_value castTail
     have henum : ∀ u, Obs (enumTail u)
         (fun out => height out.2 ≤ height (.call f args)) := by
       intro u
       simp -zeta only [enumTail]
+      clear enumTail markedArgs builtinTail
+      clear_value castTail
       repeat' first
         | (with_reducible exact hcast _)
         | (with_reducible exact weaken (hkeep _ _ (by assumption)))
@@ -1265,7 +1217,6 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         | (with_reducible apply obs_any; intro value)
         | split
         | extract_lets
-    clear_value enumTail
     have hH (a : RawExpr) (ha : height a < height (.call f args)) :
         Obs (rc.hoist a) (fun out => height out.2 ≤ height (.call f args)) := by
       intro sc st m out st' m' hr
@@ -1274,6 +1225,8 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
         (fun out => height out.2 ≤ height (.call f args)) := by
       intro u
       simp -zeta only [builtinTail]
+      clear builtinTail
+      clear_value enumTail
       apply obs_any
       intro scope
       extract_lets builtin addressTail decodeTail encodeTail selectorTail hashTail fallback
@@ -1290,22 +1243,25 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
           | (with_reducible apply obs_any; intro value)
           | split
           | extract_lets
-      clear_value addressTail
       have hdecodeTail : ∀ u, Obs (decodeTail u)
           (fun out => height out.2 ≤ height (.call f args)) := by
         intro u
         simp -zeta only [decodeTail]
+        clear decodeTail encodeTail selectorTail hashTail fallback
+        clear_value addressTail
         repeat' first
           | (with_reducible exact haddressTail _)
           | (with_reducible exact pureBound _ _ (by assumption))
           | (with_reducible apply obs_bind hdecode; rintro ⟨Q, a⟩ ha)
+          | (with_reducible apply obs_any; intro value)
           | split
           | extract_lets
-      clear_value decodeTail
       have hencodeTail : ∀ u, Obs (encodeTail u)
           (fun out => height out.2 ≤ height (.call f args)) := by
         intro u
         simp -zeta only [encodeTail]
+        clear encodeTail selectorTail hashTail fallback
+        clear_value decodeTail
         repeat' first
           | (with_reducible exact hdecodeTail _)
           | (with_reducible exact weaken (hkeep _ _ (by assumption)))
@@ -1313,11 +1269,12 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
           | (with_reducible apply obs_any; intro value)
           | split
           | extract_lets
-      clear_value encodeTail
       have hselectorTail : ∀ u, Obs (selectorTail u)
           (fun out => height out.2 ≤ height (.call f args)) := by
         intro u
         simp -zeta only [selectorTail]
+        clear selectorTail hashTail fallback
+        clear_value encodeTail
         repeat' first
           | (with_reducible exact hencodeTail _)
           | (with_reducible exact weaken (hkeep _ _ (by assumption)))
@@ -1326,28 +1283,31 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
           | (with_reducible apply obs_any; intro value)
           | split
           | extract_lets
-      clear_value selectorTail
       have hhashTail : ∀ u, Obs (hashTail u)
           (fun out => height out.2 ≤ height (.call f args)) := by
         intro u
         simp -zeta only [hashTail]
+        clear hashTail fallback
+        clear_value selectorTail
         repeat' first
           | (with_reducible exact hselectorTail _)
           | (with_reducible exact weaken (hkeep _ _ (by assumption)))
           | (with_reducible apply obs_bind hhash; rintro ⟨Q, a⟩ ha)
+          | (with_reducible apply obs_any; intro value)
           | split
           | extract_lets
-      clear_value hashTail
       have hfallback : ∀ u, Obs (fallback u)
           (fun out => height out.2 ≤ height (.call f args)) := by
         intro u
         simp -zeta only [fallback]
+        clear fallback
+        clear_value hashTail
         split
         · rename_i hb
           have heq : f = "erc7201" := by
             simpa only [beq_iff_eq] using (Bool.and_eq_true_iff.mp hb).2
           exact obs_bind (herc heq) (fun out hout => obs_pure hout)
-        · exact hhashTail _
+        · exact obs_any fun _ => hhashTail _
       clear_value fallback
       split
       · rename_i hpref
@@ -1371,7 +1331,7 @@ theorem call_output_height_of_raw_bounds (C : Contract) [FreshNames] (rc : ElabR
             cases hr
         · intro sc st m out st' m' hr
           cases hr
-      · exact hfallback _
+      · exact obs_any fun _ => hfallback _
     clear_value builtinTail
     repeat' first
       | (with_reducible exact hbuiltin _)
