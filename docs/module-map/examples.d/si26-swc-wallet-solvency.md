@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/SwcWallet.lean` | SWC-105 wallet: `sum(balances)` is at most the contract's balance, kept by the fixed wallet's constructor, `deposit`, `withdraw` and `refund`; exact conditions and runs for `migrateTo` and the vulnerable `refund`, which break it; the transfer callee's premise. |
