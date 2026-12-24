@@ -130,6 +130,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionHash*` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/WordLevel/Extension/LocalArithmetic.lean` | [ab11-word-local-arithmetic.md](examples.d/ab11-word-local-arithmetic.md) |  |
+| `Examples/InvariantCandidates/CountingLoop.lean` | [ag4c-invariant-filter-counting-loop.md](examples.d/ag4c-invariant-filter-counting-loop.md) |  |
 | `Examples/Benchmark/Algorithms/BinarySearch.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
 | `Examples/Benchmark/Algorithms/FastExponentiation.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
 | `Examples/Benchmark/Algorithms/Fibonacci.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |

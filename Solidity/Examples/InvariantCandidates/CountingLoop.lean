@@ -19,9 +19,10 @@ Without `i <= n` the entry and body parts still hold (`weak_inductive`), the
 exit part is false (`weak_exit_refuted`).
 
 Overflow: `+` and `*` are checked. The box needs no bound on `n`: a turn that
-overflows reverts, and an equation holds only where `2 * i` is defined. That a
-turn ends normally needs `2 * n < 2 ^ 256` (`body_ends`); without it the kept
-invariant admits a revert (`body_overflows`). -/
+overflows reverts, and an equation holds only where `2 * i` is defined.
+Under the guard and `twice == 2 * i`, `2 * n < 2 ^ 256` suffices for a turn to
+end normally (`body_ends`); without it `J` and the guard admit a revert
+(`body_overflows`). -/
 namespace Solidity.Examples.InvariantCandidates.CountingLoop
 
 open Solidity Solidity.Houdini
@@ -64,7 +65,7 @@ def S : System Counting := .ofLoop entry body guard
 
 /-! ### The oracle: six derivations, the other obligations by weakening -/
 
-macro "obligation" : tactic => `(tactic| (
+local macro "obligation" : tactic => `(tactic| (
   apply Proves.valid (R := .all)
   simp only [cs, cand, List.getD, sv, lit, cmp, dbl, guard, Spec.toFml]
   sol_prove
@@ -161,7 +162,9 @@ theorem kept_inductive : Inductive Spec.Valid S J :=
 
 /-- `whileInvariantBox` for this body, by its soundness theorem: `K`, which the
 annotation `I` reads as, holds first; the body keeps it under the guard (what
-`Inductive` states); and with the guard false it gives `φ`. -/
+`Inductive` states); and with the guard false it gives `φ`. The last two are
+asked in every state, which suffices for the rule's premises: those assume the
+loop's frame too. -/
 theorem loop_rule {I c : Val Counting [] .bool} {K : Spec Counting []} {φ : Fml Counting []}
     (hI : ∀ σ, holds σ (invFml I []) ↔ K.sat σ)
     (hc : ∀ σ, holds σ (.isBool c.lower true) ↔ guard.sat σ)
@@ -210,23 +213,15 @@ theorem iff_of_valid {A B : Fml Counting []} (h : ⊨ᶠ (.and (.imp A B) (.imp 
     (σ : State Counting []) : holds σ A ↔ holds σ B :=
   ⟨(h σ).1, (h σ).2⟩
 
-/-- `[entry; loop]` from `[entry]` and `[loop]`. -/
+/-- `[a b d Q]` from `[a b d]` and `[Q]`, for a prefix of three statements. -/
 theorem box_entry {a b d : Stmt Counting [] []} {Q : Prog Counting [] []}
     {K : Spec Counting []} {φ : Fml Counting []} {σ : State Counting []}
     (h : Spec.sat σ (.box (.cons a (.cons b (.cons d .nil))) K))
     (hQ : ∀ τ, K.sat τ → holds τ (.modal .box Q .nil φ)) :
     holds σ (.modal .box (.cons a (.cons b (.cons d Q))) .nil φ) := by
-  simp only [Spec.sat_iff_holds, Spec.toFml, holds_modal_iff, Prog.runSt_cons, Prog.runSt_nil]
-    at h hQ ⊢
-  cases ha : Stmt.runSt σ a with
-  | error e => rw [ha] at h; exact h
-  | ok σ₁ =>
-    cases hb : Stmt.runSt σ₁ b with
-    | error e => simp only [ha, hb, Except.bind] at h ⊢; exact h
-    | ok σ₂ =>
-      cases hd : Stmt.runSt σ₂ d with
-      | error e => simp only [ha, hb, hd, Except.bind] at h ⊢; exact h
-      | ok σ₃ => simp only [ha, hb, hd, Except.bind] at h ⊢; exact hQ σ₃ h.1
+  simp only [Spec.sat_iff_holds, Spec.toFml, holds_modal_cons_iff] at h hQ ⊢
+  exact Modality.afterRunTR_imp h fun _ h => Modality.afterRunTR_imp h fun _ h =>
+    Modality.afterRunTR_imp h fun τ h => hQ τ ((holds_modal_iff ..).1 h).1
 
 def program : Prog Counting [] [] := sol{
   i = 0; twice = 0; n = 3;
@@ -285,16 +280,15 @@ theorem weak_inductive : Inductive Spec.Valid S (cand cs 1) :=
   (invariant_candidates_filtered.1 _ S weakCs weakO 2 [0] (by decide +kernel)
     (List.cons_ne_nil _ _)).2
 
-/-- The exit part fails: `i = 4, n = 3, twice = 8` satisfies `twice == 2 * i`
-and leaves the loop, with `twice` not `2 * n`. The state has the `n` of the
-prefix, so the loop's frame does not exclude it. -/
+/-- The exit part, `hexit` of `loop_rule`, fails: `i = 4, n = 3, twice = 8`
+satisfies `twice == 2 * i` and leaves the loop, with `twice` not `2 * n`. -/
 theorem weak_exit_refuted :
     ¬ Spec.Valid (.imp (.and (cand cs 1) (.not guard)) (.eq (sv "twice") (dbl (sv "n")))) :=
   fun h => not_sat_eq (by decide +kernel)
     (h (st 4 3 8) ⟨sat_eq (by decide +kernel), not_sat_eq (by decide +kernel)⟩)
 
-/-- Only the rule's exit part fails: a run ignores the annotation, so the
-program's claim is still true with the weak one. -/
+/-- The program's claim is still true with the weak annotation, since a run
+ignores it; what fails is the exit part (`weak_exit_refuted`). -/
 theorem weak_annotation_exit :
     ⊨ᶠ dl!{ [ i = 0; twice = 0; n = 3;
              /// @custom:key invariant twice == 2 * i
@@ -307,7 +301,7 @@ theorem weak_annotation_exit :
 theorem body_ends : Spec.Valid (.imp (.and guard (.and (cand cs 1)
     (.eq (dbl (sv "n")) (dbl (sv "n"))))) (.diamond body .tt)) := by obligation
 
-/-- The bound is needed: at `i = 2 ^ 255 - 1, n = 2 ^ 255, twice = 2 * i` the
+/-- The bound cannot be dropped: at `i = 2 ^ 255 - 1, n = 2 ^ 255, twice = 2 * i` the
 guard and `J` hold and the turn reverts, which the box accepts. -/
 theorem body_overflows : ¬ Spec.Valid (.imp (.and guard J) (.diamond body .tt)) := by
   intro h
