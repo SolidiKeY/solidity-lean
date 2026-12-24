@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/DocsBallot.lean:Solidity.Examples.TotalSpecs.DocsBallot.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
