@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/CappedSupply.lean:Solidity.Examples.SumInvariants.CappedSupply.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
