@@ -1,1 +1,1 @@
-| `Examples/SumInvariants/ERC721Ownership.lean` | ERC721 balances as the bounded count of owned token ids: update law, invariant, preservation by every writing call. |
+| `Examples/SumInvariants/ERC721Ownership.lean` | ERC721 balances as the bounded count of owned token ids: update law, invariant, preservation by every writing call, exact commit conditions of transfer, mint and burn, and control stores. |
