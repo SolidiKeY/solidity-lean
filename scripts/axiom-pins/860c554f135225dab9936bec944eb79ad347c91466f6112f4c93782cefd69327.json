@@ -1,0 +1,14 @@
+{
+ "Solidity/Examples/MutationKills/BackendScalar.lean:Solidity.MutationKillsBackendScalar.bodyBytes_decode": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendScalar.lean:Solidity.MutationKillsBackendScalar.numericDelta_nonpos": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendScalar.lean:Solidity.MutationKillsBackendScalar.testBytes_decode": [
+  "Quot.sound",
+  "propext"
+ ]
+}
