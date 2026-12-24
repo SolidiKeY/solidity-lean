@@ -4,9 +4,9 @@ import Solidity.Calculus.MemRead
 # Mutation kills: the memory-read rules
 
 Each theorem is a law of a definition of `Calculus/MemRead/` that one small change of
-the definition breaks, where the memory-read files themselves still checked: the change
-only makes the reader weaker (or answers outside its domain), so no soundness theorem
-sees it.  The docstrings name the change.
+the definition breaks, where the memory-read files and the consumers and examples
+rebuilt on them still checked: the change only makes the reader weaker (or answers
+outside its domain), so no soundness theorem sees it.  The docstrings name the change.
 -/
 
 namespace Solidity.MutationKillsCalcMemRead
@@ -25,8 +25,8 @@ theorem boundedIn_sort {u : Srt} {t : LTm C u} {M : LTm C .mem} (h : t.boundedIn
   | _ => cases h
 
 /-- A struct member and an array element never meet, whatever their objects and the
-index, in either order.  Mutants: `LTm.apart?` answers `false` at a member and an
-element, or at an element and a member. -/
+index, in either order.  Mutant: `LTm.apart?` answers `false` at a member and an
+element (in that order). -/
 theorem member_apart_element {s f : Name} {T E : Ty} {R : RefTy} (hf : C.fieldType s f = some T)
     (o : LTm C (.ident (.struct s))) (arr : ArrTy R E) (a : LTm C (.ident R))
     (i : LTm C (.val .uint)) :
