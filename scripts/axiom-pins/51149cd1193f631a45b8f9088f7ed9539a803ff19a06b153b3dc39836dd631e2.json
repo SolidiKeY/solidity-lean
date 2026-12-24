@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.lowerBound_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.lowerBound_turn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.search_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.search_turn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
