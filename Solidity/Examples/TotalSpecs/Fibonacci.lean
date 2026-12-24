@@ -17,9 +17,10 @@ result, so `requires` is `fib (n + 1) < 2 ^ 256`, at `n = 0` too (`fib 1 = 1`).
 * `fibonacci_returns_of_adds`: `fib n` is returned if every addition fits.
 * `fibonacci_total`: the two halves; `fibonacci_returns_iff`: the exact condition.
 * `fibonacci_call_total`: the halves at a call `r = fibonacci(e)`.
-* `returns_iff_le`: the call returns exactly for `n ≤ 369`.
-* `fibonacci_totalSpec`: `TotalSpec` itself for `n <= 369`, with `ensures true`.
-* `result_fits_but_reverts`: at `n = 370` the result fits and the call reverts.
+* `returns_iff_le`: the body returns exactly for `n ≤ 369`.
+* `fibonacci_totalSpec`: `TotalSpec` itself for `n <= 369`, with `ensures` and frame `true`.
+* `result_fits_but_reverts`: at `n = 370` the result fits and the body reverts.
+* `call_returns_iff_le`, `call_reverts_at_370`: the same two at a call.
 
 **Exhaustion.** The diamond of `TotalSpec` accepts a run that ends
 `exhausted`.  Nothing is accepted here: the normal half is an equation with
@@ -372,8 +373,34 @@ theorem result_fits_but_reverts : fib 370 < 2 ^ 256 ∧
   refine ⟨(fib_fits_iff 369).2 (Nat.le_refl _), fun σ h => fibonacci_total.2 σ fun hf => ?_⟩
   exact absurd ((fib_fits_iff _).1 hf) (by omega)
 
+section Call
+
+variable {Γ : Ctx} (σ : State Fibonacci Γ) (f : Name) (r : Var) (x : Idx Γ (.val .uint))
+  {args : Args Fibonacci Γ [.val .uint]} {a : TEnv Fibonacci σ.H [.val .uint]}
+  (ha : args.evalT σ = .ok a)
+
+include ha
+
+/-- `x = fibonacci(e);` returns exactly where `e` is at most `369`. -/
+theorem call_returns_iff_le :
+    (∃ o, Stmt.run σ (.call f args (.val .uint r (some x)) body) = .ok o) ↔
+      arg (σ.withEnv a) ≤ 369 := by
+  have h := fibonacci_call_total σ f r x ha
+  rw [← fib_fits_iff]
+  refine ⟨fun ⟨o, ho⟩ => Decidable.byContradiction fun hn => ?_, fun hf => (h.1 hf).imp fun _ h => h.1⟩
+  exact nomatch ho.symm.trans (h.2 hn)
+
+/-- `x = fibonacci(e);` reverts where `e` is `370`, though `fib 370` fits. -/
+theorem call_reverts_at_370 (hn : arg (σ.withEnv a) = 370) :
+    Stmt.run σ (.call f args (.val .uint r (some x)) body) = .error .revert :=
+  (fibonacci_call_total σ f r x ha).2 fun hf => absurd ((fib_fits_iff _).1 hf) (by omega)
+
+end Call
+
 /-- `TotalSpec` itself, its `requires` the bound as a literal.  A `Fml` cannot name
-`fib`, so `ensures` is `true`: this says when a call returns, not what. -/
+`fib`, so `ensures` and the frame are `true`: where `n <= 369` the body returns
+(exhaustion aside, the diamond's reading), otherwise it reverts.  The value and the
+storage are `fibonacci_total`'s. -/
 theorem fibonacci_totalSpec :
     TotalSpec (call_part% 1 fibCall) body
       cdlIn![uint se1]{ se1 <= 369 }
@@ -413,3 +440,7 @@ open Solidity.Examples.TotalSpecs.Fibonacci
 #guard_msgs (whitespace := lax) in #print axioms result_fits_but_reverts
 /-- info: 'Solidity.Examples.TotalSpecs.Fibonacci.fibonacci_totalSpec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms fibonacci_totalSpec
+/-- info: 'Solidity.Examples.TotalSpecs.Fibonacci.call_returns_iff_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms call_returns_iff_le
+/-- info: 'Solidity.Examples.TotalSpecs.Fibonacci.call_reverts_at_370' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms call_reverts_at_370
