@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/RefundEscrow.lean:Solidity.Examples.TotalSpecs.RefundEscrow.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
