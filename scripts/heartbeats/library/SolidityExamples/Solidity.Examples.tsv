@@ -972,6 +972,7 @@ TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.AccessControl	726554	c06a57018b78f631
 TotalSpecs.AllowanceDelta	869543	c06a57018b78f631
+TotalSpecs.ArrayReplaceFromEnd	102942	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.ConstantProduct	229220	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487245	c06a57018b78f631
@@ -985,6 +986,7 @@ TotalSpecs.RingBuffer	604450	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TotalSpecs.Timelock	547417	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
+TotalSpecs.VestingSchedule	96014	c06a57018b78f631
 TotalSpecs.WadMath	706084	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
