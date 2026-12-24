@@ -13,7 +13,7 @@ For every successful run of the producer, at every scope, state and return-slot 
 `loopFinish` copies a `for`'s header unlowered, so the first two need a premise on it: see the
 counterexamples in `Solidity.Examples.Lowering.Loops.OutputShape`. A `try` in a loop is lowered as
 if outside, once `RawStmt.hasJump` finds no jump in it: that runs the `partial def` `anyDeep`, of
-whose answer nothing can be proved. -/
+whose answer nothing can be proved. The premise on `try` is sufficient, not necessary. -/
 namespace Solidity.Correctness.Lowering.Loops.OutputShape
 
 open Solidity.LowerKernel Solidity.Correctness.Lowering.Total
@@ -48,10 +48,10 @@ def ReturnNode (i : Bool) (s : RawStmt) : Prop := i = true → ¬ s matches .ret
 /-- **(1)** No `while`, `for`, `do … while`, `break` or `continue`, at any depth. -/
 def Structured : List RawStmt → Prop := All StructuredNode false
 
-/-- **(2)** No `return` inside a loop, at any depth. -/
+/-- **(2)** No `return` inside a loop, at any depth. (`hasLoopReturn` uses a `partial` test.) -/
 def NoReturnInLoop : List RawStmt → Prop := All ReturnNode false
 
-/-- No `try` inside a loop, at any depth. -/
+/-- No `try` inside a loop, at any depth; a `for`'s header counts as inside. -/
 def NoTryInLoop : List RawStmt → Prop := All (fun i s => i = true → isTry s = false) false
 
 /-- `N` holds of a `for`'s initialisation, where the loop is, and of its update, in the loop. -/
@@ -118,10 +118,9 @@ theorem keeps_node (ok : Allows N) {j : Bool} (pairs : List (List RawStmt × Lis
   rw [plain.2.1, Bool.or_false]
   obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (hs' ▸ hb)
   have input := ks q.1 (hs ▸ List.mem_map_of_mem hq)
-  rcases hj with rfl | ⟨on, isT⟩
+  rcases hj with rfl | ⟨on, e⟩
   · exact h q hq input t ht
-  · have u := tr on isT
-    exact (h q hq (fun t ht => (input t ht).move (Input.uniform u) j) t ht).move u i
+  · exact (h q hq (fun t m => (input t m).move (Input.uniform (tr on e)) j) t ht).move (tr on e) i
 
 theorem keeps_cons (h : Keeps N i [s] [s']) (k : Keeps N i ss ss') :
     Keeps N i (s :: ss) (s' :: ss') := fun a =>
@@ -137,9 +136,7 @@ theorem input_rewrite (g : loopGuard s = true) (h : Holds (Input N) i s) :
       Holds (Input N) j s := fun a c => .mk ⟨a.1, by simp [a.2]⟩ c
   simp only [loopRewrite, loopParts]
   repeat' first
-    | exact ⟨trivial, rfl⟩
-    | apply node
-    | apply And.intro
+    | exact ⟨trivial, rfl⟩ | apply node | apply And.intro
     | exact fun t ht => by simpa [isLoop] using h _ (.head _) t ht
     | simp [RawStmt.blocks, All, isLoop]
 
@@ -170,9 +167,7 @@ private theorem ends_set (new : LoopFlags) (f : PUnit → LowerM α) (h : Ends n
 private theorem ends_lift (x : Except String β) (f : β → LowerM α)
     (h : ∀ a, x = .ok a → Ends fl Q (f a)) :
     Ends fl Q ((show LowerM β from liftM (ElabM.lift x)) >>= f) := by
-  cases x
-  · exact ends_throw _
-  · exact h _ rfl
+  cases x <;> first | exact ends_throw _ | exact h _ rfl
 private theorem ends_mono {x : LowerM α} (h : Ends fl Q x) (le : ∀ a fl', Q a fl' → R a fl') :
     Ends fl R x := fun _ _ _ _ _ _ _ run => le _ _ (h _ _ _ _ _ _ _ run)
 private theorem ends_any (x : LowerM α) : Ends fl (fun _ _ => True) x :=

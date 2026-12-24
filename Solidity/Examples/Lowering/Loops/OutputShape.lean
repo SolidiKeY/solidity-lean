@@ -28,17 +28,21 @@ local macro "holds" : tactic => `(tactic| (
   simp only [Headers, NoTryInLoop, nested, RawStmt.setBool, All, List.forall_mem_singleton]
   repeat' first
     | exact trivial
-    | exact fun _ => Bool.false_ne_true
-    | exact fun _ => rfl
-    | constructor
-    | simp [RawStmt.blocks, All]))
+    | exact fun _ => Bool.false_ne_true | exact fun _ => rfl
+    | constructor | simp [RawStmt.blocks, All]))
+
+/-- Before lowering, `nested` violates both predicates. -/
+theorem nested_input : ¬ Structured nested ∧ ¬ NoReturnInLoop nested := by
+  refine ⟨fun h => match h _ (.head _) with | ⟨h, _⟩ => h, fun h => ?_⟩
+  have ⟨_, k⟩ := h _ (.head _)
+  have ⟨_, k⟩ := k _ (.tail _ (.head _)) _ (.head _)
+  exact match k _ (.tail _ (.head _)) _ (.tail _ (.tail _ (.head _))) with | ⟨h, _⟩ => h rfl rfl
 
 theorem nested_shape : ∃ out s memo, lowering nested = .ok ((out, s), memo) ∧
     Structured out ∧ NoReturnInLoop out := by
   have ok : (lowering nested).isOk := by lower
-  cases run : lowering nested with
-  | error => rw [run] at ok; cases ok
-  | ok => exact ⟨_, _, _, rfl, lowerLoops_structured run (by holds),
+  match run : lowering nested, ok with
+  | .ok _, _ => exact ⟨_, _, _, rfl, lowerLoops_structured run (by holds),
       lowerLoops_noReturnInLoop run (by holds) (by holds)⟩
 
 /-- `for (while (true) {} ; ; ) {}` keeps its `while`. -/
@@ -55,6 +59,7 @@ theorem returnInLoop : ∃ out, ¬ NoReturnInLoop out ∧
   have ⟨_, h⟩ := h _ (.head _)
   exact match h _ (.head _) _ (.head _) with | ⟨h, _⟩ => h rfl rfl
 
+#print axioms nested_input
 #print axioms nested_shape
 #print axioms not_structured
 #print axioms returnInLoop
