@@ -1,0 +1,73 @@
+{
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.deposit_covered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.deposit_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.deposit_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.enter_covered": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.initial": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.later_subtractions": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.shares_le": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.withdraw_balance": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.withdraw_covered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.withdraw_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.withdraw_keeps_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.withdraw_needs_solvent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.withdraw_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.withdraw_others_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Vault.lean:Solidity.Examples.SumInvariants.Vault.withdraw_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
