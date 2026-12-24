@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Statements/SessionLiftAddress.lean` | Refutation: `Shrink.Lowering.SessionLift D` is false for every `D` (target parameters creating at the deployer make every compilation ready), so `loweringBySimulation` and `loweringBySimulationV2` are false. |
