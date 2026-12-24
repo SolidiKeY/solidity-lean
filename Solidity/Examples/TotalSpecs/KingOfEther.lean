@@ -13,8 +13,8 @@ import Solidity.Examples.TotalSpecs.Support
 only records it, so `claim_total` says nothing of the Ether received.
 
 **The payment of a refund.** Whether `msg.sender.call{value: credit}("")` succeeds is `State.canPay`:
-the contract holds the credit and the callee, an oracle of the transaction, accepts. No first-order
-term reads the oracle, so `withdrawReq` says it by the payment itself, `⟨ …call…; require(ok); ⟩ true`
+the contract holds the credit and the callee, an oracle of the transaction, accepts. `requires`
+has no notation for the oracle, so `withdrawReq` says it by the payment itself, `⟨ …call…; require(ok); ⟩ true`
 (`pays_iff`). With it the reverting half holds and `withdraw_total` is a `TotalSpec`. `ensures` has
 no snapshot of the contract's Ether, so its debit is stated of the run (`withdraw_effects`).
 
@@ -105,8 +105,8 @@ abbrev word (s : Storage KingOfEther) (p : SRef KingOfEther (.prim .uint)) : Wor
 /-- `word` is the word stored. -/
 theorem word_val (s : Storage KingOfEther) (p) : (word s p).val = readWord s p := by
   unfold word readWord
-  rw [Storage.obs_word_ref, SVal.obs_word, Storage.find, SVal.find_eq_findM]
-  cases ((s.get p.hroot).findM p.path) with
+  rw [Decide.obs_word_ref_find]
+  cases s.find p with
   | none => rfl
   | some x => cases x; rfl
 /-- `[ claimThrone(); ] true`, read for the callee's body. -/
@@ -359,14 +359,16 @@ theorem withdraw_keeps {σ : State KingOfEther []} {o} (run : Prog.run σ withdr
 
 /-- **No `withdraw` makes a later `claimThrone` fail.** From the world `s`, where the claim `claim`
 could enter and `claimReq` holds of it, any `withdraw` that commits, whoever sends it, leaves a world
-where the same claim enters and returns. (One that reverts commits nothing. `unpaid`: `withdraw` is
+where the same claim enters, `claimReq` holds of it again, so that any number of withdrawals can
+follow, and it returns. (One that reverts commits nothing. `unpaid`: `withdraw` is
 not payable.) -/
 theorem claim_after_withdraw {s : World KingOfEther} {refund claim : TTx}
     {σ₁ σ₂ : State KingOfEther []} {o} (enter₁ : s.enter refund = .ok σ₁)
     (unpaid : refund.msgValue.val = 0)
     (run : Prog.run σ₁ withdrawBody = .ok o) (enter₂ : s.enter claim = .ok σ₂)
     (h : holds σ₂ claimReq) :
-    ∃ σ₃ o', (World.ofState o.st).enter claim = .ok σ₃ ∧ Prog.run σ₃ claimBody = .ok o' := by
+    ∃ σ₃ o', (World.ofState o.st).enter claim = .ok σ₃ ∧ holds σ₃ claimReq ∧
+      Prog.run σ₃ claimBody = .ok o' := by
   have store {tx : TTx} {σ : State KingOfEther []} (h : s.enter tx = .ok σ) :
       σ.storage = s.storage ∧ σ.tx = tx ∧ σ.selfBalance.val = s.balance.val + tx.msgValue.val := by
     obtain ⟨b, hb, rfl⟩ := World.enter_ok h
@@ -394,7 +396,7 @@ theorem claim_after_withdraw {s : World KingOfEther} {refund claim : TTx}
     have := withdraw_keeps run h₁
     rw [claimReq_iff] at this ⊢; rw [hs₃, ht₃]; exact this
   obtain ⟨o', ho⟩ := claim_returns h₃
-  exact ⟨σ₃, o', enter₃, ho⟩
+  exact ⟨σ₃, o', enter₃, h₃, ho⟩
 
 /-! ## Controls -/
 /-- The king `5` calls, with a credit of `1` that the contract at `0` holds. -/
