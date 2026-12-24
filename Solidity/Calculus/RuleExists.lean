@@ -300,7 +300,8 @@ partial def go (plan : Option (List Tok)) (depth : Nat := 0) :
   if ← isPremise e' then return ← withCurrHeartbeats (atLeaf plan depth)
   let some (e'', s) ← blockerOf e' | throwError "rule_exists: the step is blocked on nothing to split{indentExpr e'}"
   let gs ← match s with
-    -- the goal keeps the step folded, so that the split's motive is the lemma's statement
+    -- a split on a local leaves the step as it stands in the goal, which keeps its motive
+    -- small; only a computed test needs the blocked point `d` visible there
     | .fvar x => do
       let gs ← g.cases x.fvarId!
       pure (gs.map (·.mvarId)).toList

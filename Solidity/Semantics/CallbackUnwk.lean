@@ -34,16 +34,18 @@ def UWkP (J : StateInv C) {Γ Γ' : Ctx} (P : Prog C Γ Γ') : Prop :=
     ExecP J τ (P.wk h).2.2 o' →
       ∃ o, ExecP J (τ.thin h) P o ∧ CWkRel (P.wk h).2.1 (TEnv.off h τ.env) o o'
 
-/-- A run related to one that ends is that run's, its environment thinned. -/
+/-- A run related to one that ends ends too, the other's state being its state lifted. -/
 theorem _root_.Solidity.CallbackWk.CWkRel.of_ok {Γ Δ : Ctx} {H : HTy} {h : Thin Γ Δ}
     {off : List ((t : LTy) × t.TDenote C H)} {o : COut C H Γ} {b : Out C H Δ}
     (hr : CWkRel h off o (.ok b)) :
-    ∃ (a : Out C H Γ) (d' : TEnv C a.st.H Δ), o = .ok a ∧ TEnv.off h d' = offWk a.ext off ∧ b = ⟨a.st.lift h d', a.ext⟩ := by
+    ∃ (a : Out C H Γ) (d' : TEnv C a.st.H Δ), o = .ok a ∧ TEnv.off h d' = offWk a.ext off ∧
+      b = ⟨a.st.lift h d', a.ext⟩ := by
   cases o with
   | ok a => obtain ⟨d', hd, e⟩ := hr; exact ⟨a, d', rfl, hd, e⟩
   | halt _ => cases hr
   | violated => cases hr
 
+/-- A run related to one that halts halts alike. -/
 theorem _root_.Solidity.CallbackWk.CWkRel.of_halt {Γ Δ : Ctx} {H : HTy} {h : Thin Γ Δ}
     {off : List ((t : LTy) × t.TDenote C H)} {o : COut C H Γ} {e : THalt}
     (hr : CWkRel h off o (.halt e)) : o = .halt e := by
@@ -52,6 +54,7 @@ theorem _root_.Solidity.CallbackWk.CWkRel.of_halt {Γ Δ : Ctx} {H : HTy} {h : T
   | ok _ => cases hr
   | violated => cases hr
 
+/-- A run related to one that breaks the invariant breaks it. -/
 theorem _root_.Solidity.CallbackWk.CWkRel.of_violated {Γ Δ : Ctx} {H : HTy} {h : Thin Γ Δ}
     {off : List ((t : LTy) × t.TDenote C H)} {o : COut C H Γ}
     (hr : CWkRel h off o .violated) : o = .violated := by
@@ -115,9 +118,10 @@ theorem asLoop {J : StateInv C} {Γ Γ' : Ctx} {σ : State C Γ} {s : Stmt C Γ 
   | _ => trivial
 
 /-- **What a statement's callback run is, read off the statement**: one arm per statement
-that runs others or hands control out (`.call` and `.loop` have `ExecS.call_cases` and
-`asLoop`). `forks` proves it once, so that a proof about one statement need not refute
-the constructors of all the others. -/
+that runs others or hands control out. The `.call` and `.loop` arms are `True` and say
+nothing: use `ExecS.call_cases` and `asLoop` there. Every other statement has only its
+typed run (`False` here). `forks` proves it once, so that a proof about one statement need
+not refute the constructors of all the others. -/
 def Forks (J : StateInv C) {Γ Γ' : Ctx} (σ : State C Γ) (s : Stmt C Γ Γ')
     (o : COut C σ.H Γ') : Prop :=
   match s with

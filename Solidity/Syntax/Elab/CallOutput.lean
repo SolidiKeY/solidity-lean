@@ -836,6 +836,13 @@ namespace Solidity.ElabCallHeight
 open Semantics ElabControlProof
 variable (C : Contract) [FreshNames]
 
+/-- The arm of a slice form: its view opened, the smaller request hoisted. -/
+local macro "slice_arm " hf:ident hreq:ident hh:ident : tactic => `(tactic|
+  exact obs_folded $hf <| obs_any fun fresh =>
+    obs_bind (obs_lift fun out h => $hreq (toString fresh) out.1 out.2 h) fun _ hlt =>
+      obs_any fun _ => obs_bind ($hh _ hlt) fun _ hout =>
+        obs_pure (Nat.le_trans hout (Nat.le_of_lt hlt)))
+
 /-- Slice length preserves height when opening supplies a smaller request. -/
 theorem slice_length_output_height_of_request (rc : ElabRec C) (e view : RawExpr)
     (hf : e.foldConst = .ok (.call "#sliceLength" [view]))
@@ -844,10 +851,7 @@ theorem slice_length_output_height_of_request (rc : ElabRec C) (e view : RawExpr
     (hh : ∀ a, height a < height (.call "#sliceLength" [view]) →
       Obs (rc.hoist a) (fun out => height out.2 ≤ height a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.call "#sliceLength" [view])) := by
-  exact obs_folded hf <| obs_any fun fresh =>
-    obs_bind (obs_lift fun out h => hreq (toString fresh) out.1 out.2 h) fun _ hlt =>
-      obs_any fun _ => obs_bind (hh _ hlt) fun _ hout =>
-        obs_pure (Nat.le_trans hout (Nat.le_of_lt hlt))
+  slice_arm hf hreq hh
 
 /-- Slice at preserves height when opening supplies a smaller request. -/
 theorem slice_at_output_height_of_request (rc : ElabRec C) (e view k : RawExpr)
@@ -857,10 +861,7 @@ theorem slice_at_output_height_of_request (rc : ElabRec C) (e view k : RawExpr)
     (hh : ∀ a, height a < height (.call "#sliceAt" [view, k]) →
       Obs (rc.hoist a) (fun out => height out.2 ≤ height a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.call "#sliceAt" [view, k])) := by
-  exact obs_folded hf <| obs_any fun fresh =>
-    obs_bind (obs_lift fun out h => hreq (toString fresh) out.1 out.2 h) fun _ hlt =>
-      obs_any fun _ => obs_bind (hh _ hlt) fun _ hout =>
-        obs_pure (Nat.le_trans hout (Nat.le_of_lt hlt))
+  slice_arm hf hreq hh
 
 /-- Slice decoding preserves height when opening supplies a smaller request. -/
 theorem slice_decode_output_height_of_request (rc : ElabRec C) (e view : RawExpr)
@@ -872,10 +873,7 @@ theorem slice_decode_output_height_of_request (rc : ElabRec C) (e view : RawExpr
     (hh : ∀ a, height a < height (.call "#sliceDecode" (view :: rest)) →
       Obs (rc.hoist a) (fun out => height out.2 ≤ height a)) :
     Obs (hoistWith C rc e) (fun out => height out.2 ≤ height (.call "#sliceDecode" (view :: rest))) := by
-  exact obs_folded hf <| obs_any fun fresh =>
-    obs_bind (obs_lift fun out h => hreq (toString fresh) out.1 out.2 h) fun _ hlt =>
-      obs_any fun _ => obs_bind (hh _ hlt) fun _ hout =>
-        obs_pure (Nat.le_trans hout (Nat.le_of_lt hlt))
+  slice_arm hf hreq hh
 
 /-- Earlier specialized contract, derived from the shared arm proof. -/
 theorem descriptor_length_output_height (rc : ElabRec C) (e : RawExpr)

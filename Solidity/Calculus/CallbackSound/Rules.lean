@@ -458,6 +458,15 @@ private theorem transfer_halt (sadr se : Simple C Γ .uint) {e : THalt}
   split at h <;> cases h
   rfl
 
+/-- The invariant proved after the booking holds where the payment leaves. -/
+private theorem transfer_kept {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = false)
+    (sadr se : Simple C Γ .uint)
+    (hx : holdsC I pay σ (.upd m (Upd.nil.snoc (UpdElem.payTo sadr se)) (Fml.closedAt I)))
+    {o₁ : Out C σ.H Γ} (h : TRun.transfer (.simple sadr) (.simple se) σ = .ok o₁) :
+    (I.stateInv pay).at o₁.st :=
+  (holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx
+    (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec)
+
 /-- **`transferWithCallbackBox` is sound with callbacks** (`ProvesC.callback`). -/
 theorem holdsC_transferCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     (sadr se : Simple C Γ .uint)
@@ -477,19 +486,15 @@ theorem holdsC_transferCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hr
       (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec st nt sb
         ((holdsC_closedAt_iff hI hT _).2 hJ)))
-  have kept {b : Out C σ.H Γ} (h : TRun.transfer (.simple sadr) (.simple se) σ = .ok b) :
-      (I.stateInv pay).at b.st :=
-    (holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx
-      (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec)
   refine holdsC_cons fun o₁ he => ?_
   rcases CallbackUnwk.forks he with ⟨_, rfl⟩ | ⟨_, ⟨e, h, rfl⟩ | ⟨b, h, ⟨hn, rfl⟩ |
     ⟨st, nt, sb, _, hJ, rfl⟩⟩⟩
   · change COut.thenF _ _ _ _ (COut.ofRes (TRun.transfer _ _ σ))
     cases h : TRun.transfer (.simple sadr) (.simple se) σ with
     | error e => exact halt h
-    | ok b => exact resume h b.st.storage b.st.net b.st.selfBalance (kept h)
+    | ok b => exact resume h b.st.storage b.st.net b.st.selfBalance (transfer_kept hI hT sadr se hx h)
   · exact halt h
-  · exact (hn (kept h)).elim
+  · exact (hn (transfer_kept hI hT sadr se hx h)).elim
   · exact resume h st nt sb hJ
 
 /-- **`sendWithCallbackBox` is sound with callbacks** (`ProvesC.send`). -/
@@ -515,10 +520,6 @@ theorem holdsC_sendCb {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = fa
     COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hok
       (Upd.lands_snoc_local (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec pv
         (v := (true : Bool)) rfl) st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ)))
-  have kept {b : Out C σ.H Γ} (h : TRun.transfer (.simple sadr) (.simple se) σ = .ok b) :
-      (I.stateInv pay).at b.st :=
-    (holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx
-      (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec)
   refine holdsC_cons fun o₁ he => ?_
   rcases CallbackUnwk.forks he with ⟨_, rfl⟩ | ⟨_, ⟨e, h, rfl⟩ | ⟨rfl, _⟩ | ⟨b, h, ⟨hn, rfl⟩ |
     ⟨st, nt, sb, _, hJ, rfl⟩⟩⟩
@@ -527,12 +528,12 @@ theorem holdsC_sendCb {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = fa
     rcases TRun.send_cases pv (.simple sadr) (.simple se) σ with ⟨e, hs⟩ | ⟨b, h, hs⟩ | hs
     · exact nomatch hs
     · rw [hs]
-      exact resume h b.st.storage b.st.net b.st.selfBalance (kept h)
+      exact resume h b.st.storage b.st.net b.st.selfBalance (transfer_kept hI hT sadr se hx h)
     · rw [hs]
       exact refused
   · exact nomatch h
   · exact refused
-  · exact (hn (kept h)).elim
+  · exact (hn (transfer_kept hI hT sadr se hx h)).elim
   · exact resume h st nt sb hJ
 
 /-- **`tryCallWithCallbackBox` is sound with callbacks** (`ProvesC.tryCall`). -/
