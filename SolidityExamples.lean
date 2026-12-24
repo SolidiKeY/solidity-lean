@@ -1053,6 +1053,7 @@ import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.Tokens
+import Solidity.Examples.SumInvariants.Vault
 import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
