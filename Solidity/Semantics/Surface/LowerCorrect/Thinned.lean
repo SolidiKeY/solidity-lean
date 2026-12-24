@@ -17,8 +17,9 @@ these start from any target state.
   v.evalT (σ.thin h)`, is `CallbackUnwk.val_thin`.
 * Dropped positions: `Thin.Drops`, `Thin.Drops.wk_ne`, `Thin.Drops.or_wk`,
   `Thin.Drops.ext`, `Thin.Drops.trans`, `Thin.Drops.trans_wk`.
-* A dropped local set: `State.get_setLocal`, `State.get_setLocal_ne`,
-  `TEnv.thin_set`, `State.thin_setLocal`, `TRun.assignLocal_ok`.
+* A dropped local set: `TEnv.thin_set`, `State.thin_setLocal`,
+  `TRun.assignLocal_ok`.  It reads the value set (`TEnv.get_set`) and every
+  other local reads as before (`TEnv.get_set_ne`, `Semantics/RunFrame.lean`).
 * A dropped local over a weakened run: `TEnv.get_congr_off`,
   `TWkRel.get_dropped`, `Stmt.run_dropped`, `Prog.run_dropped`.
 * Heap growth over a sequence: `Out.cat_assoc`, `Out.lift_cat`, `TWkRel.cat`,
@@ -168,17 +169,6 @@ end Thin.Drops
 
 /-! ## A dropped local, set -/
 
-/-- A local just set reads the value set. -/
-theorem State.get_setLocal {t : LTy} (σ : State C Γ) (i : Idx Γ t) (v : t.TDenote C σ.H) :
-    TEnv.get i (σ.setLocal i v).env = v :=
-  TEnv.get_set i v σ.env
-
-/-- Every other local reads as before. -/
-theorem State.get_setLocal_ne {t u : LTy} (σ : State C Γ) (i : Idx Γ t) (j : Idx Γ u)
-    (v : t.TDenote C σ.H) (hij : i.toNat ≠ j.toNat) :
-    TEnv.get j (σ.setLocal i v).env = TEnv.get j σ.env :=
-  TEnv.get_set_ne i j v σ.env hij
-
 /-- Setting a dropped local changes no kept one. -/
 theorem TEnv.thin_set {H : HTy} {h : Thin Γ Δ} {t : LTy} {i : Idx Δ t} (hi : h.Drops i)
     (v : t.TDenote C H) (d : TEnv C H Δ) : TEnv.thin h (TEnv.set i v d) = TEnv.thin h d := by
@@ -190,6 +180,13 @@ theorem TEnv.thin_set {H : HTy} {h : Thin Γ Δ} {t : LTy} {i : Idx Δ t} (hi : 
 theorem State.thin_setLocal {h : Thin Γ Δ} {t : LTy} {i : Idx Δ t} (hi : h.Drops i)
     (σ : State C Δ) (v : t.TDenote C σ.H) : (σ.setLocal i v).thin h = σ.thin h := by
   simp only [State.thin, State.setLocal, State.withEnv, TEnv.thin_set hi]
+
+/-- A state's local just set, and another one, by `TEnv.get_set` and
+`TEnv.get_set_ne`. -/
+example {t u : LTy} (σ : State C Γ) (i : Idx Γ t) (j : Idx Γ u) (v : t.TDenote C σ.H)
+    (hij : i.toNat ≠ j.toNat) : TEnv.get i (σ.setLocal i v).env = v ∧
+      TEnv.get j (σ.setLocal i v).env = TEnv.get j σ.env :=
+  ⟨TEnv.get_set i v σ.env, TEnv.get_set_ne i j v σ.env hij⟩
 
 /-- An assignment of a value that evaluates sets the local, and nothing else. -/
 theorem TRun.assignLocal_ok {p : PrimTy} (i : Idx Γ (.val p)) {r : Val C Γ p} {σ : State C Γ}
@@ -318,10 +315,6 @@ end Solidity
 #guard_msgs in #print axioms Solidity.Thin.Drops.trans
 /-- info: 'Solidity.Thin.Drops.trans_wk' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.Thin.Drops.trans_wk
-/-- info: 'Solidity.State.get_setLocal' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.State.get_setLocal
-/-- info: 'Solidity.State.get_setLocal_ne' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.State.get_setLocal_ne
 /-- info: 'Solidity.TEnv.thin_set' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.TEnv.thin_set
 /-- info: 'Solidity.State.thin_setLocal' depends on axioms: [propext] -/
