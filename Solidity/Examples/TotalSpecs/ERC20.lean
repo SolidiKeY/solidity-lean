@@ -1,9 +1,9 @@
 import Solidity.Examples.TotalSpecs.Benchmarks
 
 /-! Total specifications of the ERC20 benchmark's `approve`, `transfer`, `transferFrom`, `_mint`
-and `mint` (`_burn` is `Benchmarks.ERC20.burn_total`): where `requires` holds the call returns with
-`ensures` and the frame, otherwise it reverts.  An upper bound is written `b <= max - amount`,
-which cannot overflow.  The caller is a parameter, as in the port.  Then `approve` followed by
+and `mint` (`_burn` is `Benchmarks.ERC20.burn_total`): where `requires` holds the call returns
+(exhaustion aside) with `ensures` and the frame, otherwise it reverts.  An upper bound is written
+`b <= max - amount`, which cannot overflow.  The caller is a parameter, as in the port.  Then `approve` followed by
 `transferFrom`, by their specifications, and a control: `transfer` without the recipient's bound
 has no total specification. -/
 
@@ -243,14 +243,6 @@ theorem mintInternal_total : TotalSpec (call_part% 1 mintInternalCall)
   refine TotalSpec.ofValid' (args := call_part% 0 mintInternalCall) ?_ ?_ <;>
     (sol_symex; sol_close)
 
-/-- A program of one statement that halts, halts with it. -/
-theorem run_single_error {C : Contract} {Γ₁ Γ₂ : Ctx} {σ : State C Γ₁} {s : Stmt C Γ₁ Γ₂}
-    {e : THalt}
-    (h : Stmt.run σ s = .error e) : Prog.run σ (.cons s .nil) = .error e := by
-  show TRun.seq s.runR _ σ = _
-  unfold TRun.seq
-  rw [show s.runR σ = _ from h]
-
 /-- `mint` calls `_mint`, with the same specification; where `mintReq` fails
 the inner call reverts (`mintInternal_total`), and `mint` with it. -/
 theorem mint_total : TotalSpec (call_part% 1 mintCall) (call_part% 2 mintCall)
@@ -260,7 +252,7 @@ theorem mint_total : TotalSpec (call_part% 1 mintCall) (call_part% 2 mintCall)
   · obtain ⟨e, he, hr⟩ := mintInternal_total.revert.call_reverts "_mint" (σ := σ)
       (args := (Args.nil.snoc .uint (.fresh "se" 3) (.simple (.local (.there .here)))).snoc .uint
         (.fresh "se" 4) (.simple (.local .here))) rfl hσ
-    exact ⟨e, run_single_error he, hr⟩
+    exact ⟨e, TRun.seq_err he, hr⟩
 
 /-! ## `approve`, then `transferFrom` -/
 
@@ -273,7 +265,8 @@ theorem atFrame {C : Contract} {ps Γ₁ Γ₂ Γf : Ctx} {p : PrimTy}
     (h : TotalSpec (.val p x j) body req ens frame) :
     TotalSpec (.val p y i) body req ens frame := ⟨h.normal, h.revert⟩
 
-/-- What returns, and satisfies `p` if it ends, returns with `p`. -/
+/-- A run the diamond accepts, which satisfies `p` if it ends, satisfies the
+diamond of `p`. -/
 theorem afterRunTR_of_box {α : Type} {p q : α → Prop} {r : TRes α}
     (h : Modality.diamond.afterRunTR q r) (h' : Modality.box.afterRunTR p r) :
     Modality.diamond.afterRunTR p r := by
@@ -308,7 +301,7 @@ theorem transferFrom_spends {Γ₂ : Ctx} {y : Var} {i : Option (Idx Γ₂ (.val
       cdlIn![uint c, uint s, uint r, uint amount, old, oldNet, bool ok]{ true } :=
   weaken (atFrame transferFrom_total) fun _ h => ⟨⟨h.1.1, h.1.2.1⟩, trivial⟩
 
-/-- Under the balance bounds both calls return: `approve` gives the allowance
+/-- Under the balance bounds both calls return (exhaustion aside): `approve` gives the allowance
 and keeps the balances `transferFrom` requires. -/
 theorem approve_transferFrom_returns :
     ⊨ᶠ dl!{ (amount <= balanceOf[s] ∧ (r != s → balanceOf[r] <=
@@ -335,8 +328,8 @@ theorem approve_transferFrom_spends :
     all_goals (sol_symex; sol_close)
 
 /-- `s` approves `c` for `amount`, then `c` transfers `amount` from `s` to `r`:
-under `transfer`'s balance bounds both calls return `true` and leave the
-allowance `0`. -/
+under `transfer`'s balance bounds both calls return `true` (exhaustion aside,
+as the diamond reads it) and leave the allowance `0`. -/
 theorem approve_then_transferFrom :
     ⊨ᶠ dl!{ (amount <= balanceOf[s] ∧ (r != s → balanceOf[r] <=
         115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount)) →
