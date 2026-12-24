@@ -1050,6 +1050,7 @@ import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.HardhatToken
 import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.Tokens
 import Solidity.Examples.Summaries.ArgumentHalts
