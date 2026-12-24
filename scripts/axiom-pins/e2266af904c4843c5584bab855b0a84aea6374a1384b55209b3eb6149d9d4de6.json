@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/TotalSpecs/LinearInterest.lean:Solidity.Examples.TotalSpecs.LinearInterest.future_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinearInterest.lean:Solidity.Examples.TotalSpecs.LinearInterest.interest_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinearInterest.lean:Solidity.Examples.TotalSpecs.LinearInterest.interest_mono": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinearInterest.lean:Solidity.Examples.TotalSpecs.LinearInterest.interest_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinearInterest.lean:Solidity.Examples.TotalSpecs.LinearInterest.interestAt_ok_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinearInterest.lean:Solidity.Examples.TotalSpecs.LinearInterest.not_total_without_inTime": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinearInterest.lean:Solidity.Examples.TotalSpecs.LinearInterest.oneRay": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinearInterest.lean:Solidity.Examples.TotalSpecs.LinearInterest.sumFits_of_productFits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

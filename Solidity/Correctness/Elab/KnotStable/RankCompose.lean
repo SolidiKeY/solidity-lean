@@ -1,5 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.Assembly
-import Solidity.Correctness.Elab.KnotStable.CallDecreases
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
 
@@ -20,7 +20,9 @@ throughout. The running step that is to discharge each hypothesis:
 * `OpenRoutes.tail`: `et3r-hoist-call-tail-decreases`;
 * `RankOpen.stmt`: `et3r-stmt-decrease-bounds`;
 * the Call hypotheses `reached`, `reserve`, `dispatch` and `others`:
-  `et3r-call-decrease-bounds-rest`;
+  `et3r-call-decrease-bounds-rest`. Its landed part (`call_cut_agreeV2`) is used below
+  for the parents that do not dispatch; the reserves are left to the potential;
+* `DeclaredCallValue`: no step, see **Scope**;
 * the equalities `record` and `call` with production: no step yet.
 
 Where the arm lemmas do not fit together:
@@ -35,8 +37,9 @@ Where the arm lemmas do not fit together:
   `CallBounds` enters only through `reached_of_reserves`.
 * **Scope.** `RankDecreases.call` also constrains a call of a function in scope, where
   `reached_conflict` (in the examples of `ElabTotal`) opposes the statement arm at
-  `g();`, also for a function named `#callValue`. `elabKernelTotal_of_open_guarded`
-  asks those parents only for the cut agreement of the Call arm.
+  `g();`. `RankDecreasesV2` drops those parents except a declared function named
+  `#callValue`, for which its guard `Dispatches` still holds. `elabKernelTotal_of_open_guarded`
+  asks that parent only for the cut agreement of the Call arm (`DeclaredCallValue`).
 
 No potential is shown to meet all hypotheses of either version together.
 -/
@@ -216,16 +219,22 @@ theorem RankOpen.decreases_of_reserves {p : Call → ElabScope → Nat} (o : Ran
     if h : Outside sc f c then reached_of_reserves reserve f args res w t c rn sf sc h
     else others f args res w t c rn sf sc h
 
+/-- The cut agreement of the Call arm at `#callValue(…)` where a function of that
+name is in scope: the one parent that dispatches without being `Outside`. -/
+def DeclaredCallValue (C : Contract) (p : Call → ElabScope → α) : Prop :=
+  ∀ args res w t rn sf sc, sc.funs.all (·.1 != callValueName) = false →
+    Agree sc (knotF C (knotWith (ElabV3.weightedRank C p) C)
+        (.callRet callValueName args res w t false rn sf))
+      (knotF C (cut (ElabV3.weightedRank C p)
+        (ElabV3.weightedRank C p (.callRet callValueName args res w t false rn sf) sc)
+        (knotWith (ElabV3.weightedRank C p) C)) (.callRet callValueName args res w t false rn sf))
+
 /-- Stability with the Call decreases asked only of the parents that are `Outside`.
-The remaining parents owe the arm's cut agreement. -/
+A parent that does not dispatch owes nothing (`call_cut_agreeV2`). -/
 theorem RankOpen.stable_guarded (o : RankOpen C R p) (trans : Transitive α)
     (dispatch : ∀ f args res w t c rn sf sc, Outside sc f c → CallArm.ReachedDecreases C p
       (knotWith (ElabV3.weightedRank C p) C) sc f args res w t c rn sf)
-    (others : ∀ f args res w t c rn sf sc, ¬Outside sc f c →
-      Agree sc (knotF C (knotWith (ElabV3.weightedRank C p) C) (.callRet f args res w t c rn sf))
-        (knotF C (cut (ElabV3.weightedRank C p)
-          (ElabV3.weightedRank C p (.callRet f args res w t c rn sf) sc)
-          (knotWith (ElabV3.weightedRank C p) C)) (.callRet f args res w t c rn sf))) :
+    (declared : DeclaredCallValue C p) :
     Stable (ElabV3.weightedRank C p) (knotF C) (knotWith (ElabV3.weightedRank C p) C) :=
   stableOfArms C _
     (fun e sc => funext fun st => funext fun memo => hoist_cut_agreement _ _ e sc st memo
@@ -234,7 +243,12 @@ theorem RankOpen.stable_guarded (o : RankOpen C R p) (trans : Transitive α)
     fun f args res w t c rn sf sc => funext fun st => funext fun memo => Eq.symm <|
       if h : Outside sc f c then CallArm.call_cut_agree C p _ sc f args res w t c rn sf
         (dispatch f args res w t c rn sf sc h) st memo
-      else others f args res w t c rn sf sc h st memo
+      else if d : CallArm.Dispatches sc f c then by
+        obtain ⟨rfl, rfl | all⟩ := d
+        · exact declared args res w t rn sf sc
+            (Bool.eq_false_iff.mpr fun all => h ⟨rfl, all⟩) st memo
+        · exact absurd ⟨rfl, all⟩ h
+      else CallArm.call_cut_agreeV2 C p _ sc f args res w t c rn sf (fun hd => absurd hd d) st memo
 
 omit [FreshNames] in
 /-- **The public goal conditionally**, through `elabKernelTotal_of_decreases`. No
@@ -265,12 +279,7 @@ theorem elabKernelTotal_of_open_guarded (trans : Transitive α)
     (dispatch : ∀ [FreshNames] (C : Contract) f args res w t c rn sf sc, Outside sc f c →
       CallArm.ReachedDecreases C (p C) (knotWith (ElabV3.weightedRank C (p C)) C) sc
         f args res w t c rn sf)
-    (others : ∀ [FreshNames] (C : Contract) f args res w t c rn sf sc, ¬Outside sc f c →
-      Agree sc (knotF C (knotWith (ElabV3.weightedRank C (p C)) C)
-          (.callRet f args res w t c rn sf))
-        (knotF C (cut (ElabV3.weightedRank C (p C))
-          (ElabV3.weightedRank C (p C) (.callRet f args res w t c rn sf) sc)
-          (knotWith (ElabV3.weightedRank C (p C)) C)) (.callRet f args res w t c rn sf)))
+    (declared : ∀ [FreshNames] (C : Contract), DeclaredCallValue C (p C))
     (record : ∀ [FreshNames] (C : Contract),
       elabRec C () = elabRecV2 (ElabV3.weightedRank C (p C)) C ())
     (call : ∀ [FreshNames] (C : Contract) f args res resW targets ctor resNew selfFrame,
@@ -279,7 +288,7 @@ theorem elabKernelTotal_of_open_guarded (trans : Transitive α)
           f args res resW targets ctor resNew selfFrame) :
     Goals.elabKernelTotal :=
   kernelTotalOfMeasured (fun C => ElabV3.weightedRank C (p C))
-    (fun C => (parts C).stable_guarded trans (dispatch C) (others C)) record call
+    (fun C => (parts C).stable_guarded trans (dispatch C) (declared C)) record call
 
 /-! ## Why `callEntry_below` is not used at every call -/
 

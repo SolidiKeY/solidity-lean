@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.CallDecreases
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Assembly
 import Solidity.Syntax.Elab.MeasureV3.StatementChildren
 
 /-! `CallBounds` is satisfiable, and what stands between it and `rankV3`. -/
@@ -275,10 +275,78 @@ theorem reached_conflict {p : Call → ElabScope → Nat} {k : Knot Call (Call.R
 
 end Cycle
 
+/-! ## `bounds_conflict` does not carry over to the guarded condition
+
+With the reserve asked only of the parents that dispatch, one potential has both:
+`potV2` charges a dispatching call as `pot` does, and a call that enters a body
+nothing, since the scope component falls there. It is still a witness for the
+Call arm only: `CallEdge` is the call `g()` without arguments, and it is shown
+only for `g` in scope, not for a callee that may dispatch. -/
+
+section Guarded
+variable (C : Contract) [FreshNames]
+
+/-- `pot`, with a zero charge for a call that does not dispatch. -/
+def potV2 : Call → ElabScope → Nat
+  | .callRet f args res w targets ctor resNew selfFrame, sc =>
+      if Dispatches sc f ctor then
+        pot C (.callRet f args res w targets ctor resNew selfFrame) sc
+      else 0
+  | i, sc => pot C i sc
+
+omit [FreshNames] in
+private theorem potV2_le (i : Call) (sc : ElabScope) : potV2 C i sc ≤ pot C i sc := by
+  cases i with
+  | callRet =>
+    simp only [potV2]
+    split
+    · exact Nat.le_refl _
+    · exact Nat.zero_le _
+  | _ => exact Nat.le_refl _
+
+/-- `potV2` grants the reserve to every parent that dispatches. -/
+theorem potV2_bounds (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor resNew selfFrame : Bool) (sc : ElabScope) (hd : Dispatches sc f ctor) :
+    CallBounds C (potV2 C) sc f args res w resNew
+      (potV2 C (.callRet f args res w targets ctor resNew selfFrame) sc) := by
+  have b := pot_bounds C f args res w targets ctor resNew selfFrame sc
+  simp only [potV2, if_pos hd]
+  exact { b with named := fun g as he => Nat.lt_of_le_of_lt (potV2_le C _ sc) (b.named g as he) }
+
+/-- Hence the Call field of `RankDecreasesV2` holds at `potV2`. -/
+theorem potV2_reached (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (t c rn sf : Bool) (sc : ElabScope) :
+    ReachedDecreasesV2 C (potV2 C) (knotWith (weightedRank C (potV2 C)) C) sc
+      f args res w t c rn sf :=
+  reachedDecreasesV2 C (potV2_bounds C f args res w t c rn sf sc)
+
+omit [FreshNames] in
+/-- `potV2` also decreases from the statement `g();` to its call, at every
+function `g` in scope: `bounds_conflict` does not carry over to the guard. The
+excluded name `callValueName` is no identifier. -/
+theorem potV2_edge {g : String} {sc : ElabScope} (hg : sc.funs.any (·.1 == g) = true)
+    (hn : g ≠ callValueName) : CallEdge (potV2 C) g sc := by
+  have hd : ¬ Dispatches sc g false := by
+    rintro ⟨_, h | h⟩
+    · exact hn h
+    · obtain ⟨x, hx, he⟩ := List.any_eq_true.mp hg
+      have := List.all_eq_true.mp h x hx
+      simp_all
+  simp only [CallEdge, potV2, if_neg hd, pot, stmtPot, CalleeKernel.stmtWeight]
+  omega
+
+end Guarded
+
 local instance : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
 
 private def sample : Contract := { vars := [], funs := [("g", { params := [], body := [] })] }
 private def scope : ElabScope := { funs := sample.funs, top := false }
+
+-- `potV2_edge` applies to a function in scope, and that call does not dispatch.
+#guard scope.funs.any (·.1 == "g") && "g" != callValueName && !decide (Dispatches scope "g" false)
+-- A name out of scope satisfies the guard, so the guarded condition is not empty.
+#guard decide (Dispatches scope "h" false)
+
 private def start : ECtx × Nat := ([("g", .val .uint 256)], 0)
 
 -- The hypotheses of `reached_conflict` at `sample`: the parent is `g()` itself.
@@ -318,5 +386,11 @@ private def returns (bad : Call → Bool) (i : Call) : Bool :=
 
 /-- info: 'Solidity.Examples.ElabTotal.CallDecreases.reached_conflict' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms reached_conflict
+
+/-- info: 'Solidity.Examples.ElabTotal.CallDecreases.potV2_reached' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms potV2_reached
+
+/-- info: 'Solidity.Examples.ElabTotal.CallDecreases.potV2_edge' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms potV2_edge
 
 end Solidity.Examples.ElabTotal.CallDecreases
