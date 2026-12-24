@@ -31,7 +31,8 @@ abbrev productFits : Fml LinearInterest Params :=
     se1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 /
       (block.timestamp - se2) }
 
-/-- The final sum is a `uint`: the quotient is at most `type(uint).max - 1e27`. -/
+/-- The final sum is a `uint`: the quotient is at most `type(uint).max - 1e27`.
+Read only under `inTime` and `productFits`, where its own arithmetic returns. -/
 abbrev sumFits : Fml LinearInterest Params :=
   cdlIn![uint se1, uint se2]{ se1 * (block.timestamp - se2) / 31536000 <=
     115792089237316195423570985008687907853269984665639564039457584007913129639935 }
@@ -42,6 +43,7 @@ abbrev accrued : Fml LinearInterest ([.val .uint] ++ (Olds ++ Params)) :=
     r >= 1000000000000000000000000000 ∧
       r = se1 * (block.timestamp - se2) / 31536000 + 1000000000000000000000000000 }
 
+/-- The frame a clause can say: the ledger. The storage is `interest_frame`'s. -/
 abbrev ledgerKept : Fml LinearInterest ([.val .uint] ++ (Olds ++ Params)) :=
   cdlIn![uint se1, uint se2, old, oldNet, uint r]{ ∀ uint a; net(oldNet, a) = net(a) }
 
@@ -65,8 +67,7 @@ abbrev rateOf (σ : State LinearInterest Params) : PrimTy.uint.Denote :=
 abbrev lastOf (σ : State LinearInterest Params) : PrimTy.uint.Denote := TEnv.get .here σ.env
 
 private theorem range (a : PrimTy.uint.Denote) : 0 ≤ a.1 ∧ a.1 ≤ MAX := by
-  have h := a.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
+  have := uint_bounds a
   omega
 
 private theorem ofInt_some {n : Int} (h₀ : 0 ≤ n) (h₁ : n ≤ MAX) :
@@ -125,7 +126,7 @@ private theorem productReturns_iff (σ : State LinearInterest Params)
   · rw [ofInt_none (by omega)]
     exact ⟨fun h => (Option.noConfusion h), fun h' => absurd h' h⟩
 
-/-- **The third condition follows from the second**: a `uint` over `31536000`
+/-- **The third condition follows from the first two**: a `uint` over `31536000`
 is far below `type(uint).max - 1e27`. So `interest_total` does not require it. -/
 theorem sumFits_of_productFits (σ : State LinearInterest Params) (ht : holds σ inTime)
     (hp : holds σ productFits) : holds σ sumFits := by
@@ -178,7 +179,8 @@ theorem body_revertOnly (σ : State LinearInterest ([.val .uint] ++ Params)) :
 
 /-- `requires last <= block.timestamp && rate * (block.timestamp - last) <=
 type(uint).max; ensures \result >= 1e27 && \result == rate *
-(block.timestamp - last) / 31536000 + 1e27;`, a revert otherwise. -/
+(block.timestamp - last) / 31536000 + 1e27;`, a revert otherwise. The product bound is
+written as a quotient (`productFits_iff`). -/
 theorem interest_total :
     TotalSpec (call_part% 1 interestCall) (call_part% 2 interestCall)
       (.and inTime productFits) accrued ledgerKept := by
@@ -266,14 +268,6 @@ private theorem interestAt_eq (g : State LinearInterest []) (rate last : PrimTy.
   rw [callProg_run]
   cases bodyRun g rate last <;> rfl
 
-private theorem ofInt_eq {n : Int} {v : PrimTy.uint.Denote}
-    (h : PrimTy.uint.ofInt? n = some v) : v.1 = n := by
-  by_cases hr : PrimTy.uint.inRange n = true
-  · rw [show PrimTy.uint.ofInt? n = some ⟨n, hr⟩ from dif_pos hr] at h
-    cases h; rfl
-  · rw [show PrimTy.uint.ofInt? n = none from dif_neg hr] at h
-    cases h
-
 /-- A returned value is the port's, on integers, with `last` in time and the
 product a `uint`. -/
 theorem interestAt_ok {g : State LinearInterest []} {rate last v : PrimTy.uint.Denote}
@@ -304,11 +298,11 @@ theorem interestAt_ok {g : State LinearInterest []} {rate last v : PrimTy.uint.D
     obtain ⟨d, hd, hp⟩ := Option.bind_eq_some_iff.1 hp
     have hpr := range p
     have hdr := range d
-    have hpi := ofInt_eq hp
-    rw [ofInt_eq hd] at hpi hdr
-    have hqi := ofInt_eq hq
+    have hpi := Taclets.LoopRun.ofInt_uint_val hp
+    rw [Taclets.LoopRun.ofInt_uint_val hd] at hpi hdr
+    have hqi := Taclets.LoopRun.ofInt_uint_val hq
     rw [Int.tdiv_eq_ediv_of_nonneg hpr.1] at hqi
-    rw [← hpi, ofInt_eq he, hqi]
+    rw [← hpi, Taclets.LoopRun.ofInt_uint_val he, hqi]
     exact ⟨by omega, hpr.2, rfl⟩
 
 /-- **When the call returns, and what**: exactly where `last` is in time and
