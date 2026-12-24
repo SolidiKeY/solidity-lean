@@ -4,8 +4,8 @@ import Solidity.Examples.TotalSpecs.Support
 /-! Total specifications of the Hardhat tutorial token's `transfer` and `balanceOf`
 (`Examples/Benchmark/Tokens/HardhatToken.lean`): `transfer` returns exactly where the
 caller has `amount` and, `to` being another account, its credit does not overflow;
-elsewhere it reverts.  Each is used at a call, and `transfer`'s specification without
-the overflow condition is refuted at a typed state. -/
+elsewhere it reverts.  `transfer`'s specification is used at a call under the diamond and
+the box; without the overflow condition it is refuted at a typed state. -/
 
 namespace Solidity.Examples.TotalSpecs.HardhatToken
 
@@ -42,7 +42,8 @@ abbrev transferFrame : Fml HardhatToken (Olds ++ [.val .uint, .val .uint]) :=
     find(storage, totalSupply) = find(old, totalSupply) ∧
     find(storage, owner) = find(old, owner) }
 
-/-- `msg.sender != to`: the debit, the credit and the frame. -/
+/-- `msg.sender != to && amount <= balances[msg.sender] && balances[to] + amount <=
+type(uint).max → ⟨ transfer(to, amount); ⟩`: the debit, the credit and the frame. -/
 theorem transfer_distinct : transferObl%
     cdlIn![address se1, uint se2]{
       msg.sender != se1 ∧ se2 <= balances[msg.sender] ∧
@@ -50,7 +51,8 @@ theorem transfer_distinct : transferObl%
     (.and transferEns transferFrame) .diamond := by
   sol_symex; sol_close
 
-/-- `msg.sender == to`: the debit comes first, so the credit restores the balance.
+/-- `msg.sender == to && amount <= balances[msg.sender] → ⟨ transfer(to, amount); ⟩
+balances[msg.sender] == \old(balances[msg.sender])` and the frame: the debit comes first, so the credit restores the balance.
 `sol_close` leaves the premise `msg.sender = se1` unsubstituted, its two keys apart:
 its steps, with the substitution after the evaluation. -/
 theorem transfer_self : transferObl%
@@ -69,12 +71,14 @@ theorem transfer_self : transferObl%
   all_goals (repeat' (first | intro _ | apply And.intro))
   all_goals sol_close_finish
 
-/-- Without the funds, `transfer` does not return. -/
+/-- `!(amount <= balances[msg.sender]) → [ transfer(to, amount); ] false`: without the
+funds, `transfer` does not return. -/
 theorem transfer_noFunds : transferObl%
     cdlIn![address se1, uint se2]{ ¬(se2 <= balances[msg.sender]) } .ff .box := by
   sol_symex; sol_close
 
-/-- Where the credit overflows, `transfer` does not return. -/
+/-- `msg.sender != to && !(balances[to] + amount <= type(uint).max) →
+[ transfer(to, amount); ] false`: where the credit overflows, `transfer` does not return. -/
 theorem transfer_overflow : transferObl%
     cdlIn![address se1, uint se2]{
       msg.sender != se1 ∧
