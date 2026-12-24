@@ -29,7 +29,8 @@ theorem bodyBytes_decode (v : CheckedInvocation c a b tail) :
   Backend.decode_encode c.body
 
 /-- `numericDelta` charges no opcode a rise of the stack, including the opcodes outside
-the numeric slice.  Mutant: an opcode outside the slice raises the height by one. -/
+the numeric slice; `stackDelta` charges PUSH and DUP separately.  Mutant: an opcode
+outside the slice raises the height by one. -/
 theorem numericDelta_nonpos (o : Op) : numericDelta o ≤ 0 := by
   unfold numericDelta
   repeat' split
