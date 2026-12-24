@@ -1,0 +1,41 @@
+{
+ "Solidity/Examples/SumInvariants/PaymentSplitter.lean:Solidity.Examples.SumInvariants.PaymentSplitter.addPayee": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/PaymentSplitter.lean:Solidity.Examples.SumInvariants.PaymentSplitter.broken_release": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/PaymentSplitter.lean:Solidity.Examples.SumInvariants.PaymentSplitter.broken_unbalanced": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/PaymentSplitter.lean:Solidity.Examples.SumInvariants.PaymentSplitter.constructor_initial": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/PaymentSplitter.lean:Solidity.Examples.SumInvariants.PaymentSplitter.release_credit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/PaymentSplitter.lean:Solidity.Examples.SumInvariants.PaymentSplitter.release_credit_always": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/PaymentSplitter.lean:Solidity.Examples.SumInvariants.PaymentSplitter.release_frame_callbacks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/PaymentSplitter.lean:Solidity.Examples.SumInvariants.PaymentSplitter.release_keeps_callbacks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

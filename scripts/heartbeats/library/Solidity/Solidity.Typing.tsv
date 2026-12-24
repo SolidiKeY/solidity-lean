@@ -4,6 +4,8 @@ CanonTest	877
 CleanTail	9967
 CleanTailFlow	5462	c06a57018b78f631
 CleanTailFlow.Accepts	13339	c06a57018b78f631
+CleanTailFlow.Live	12728	c06a57018b78f631
+CleanTailFlow.Steps	3962	c06a57018b78f631
 CleanTailRun	64571
 Constructibility	38161
 Fits	4188

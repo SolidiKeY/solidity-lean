@@ -1,8 +1,9 @@
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Syntax.Elab.MeasureV3.Narrow
 
-/-! The structural weight behind `RankPotential.potential`, and the fact that the
-wrapping rewrite of `unchecked` never raises it.
+/-! A structural weight of expressions, meant for one potential that meets the landed
+decrease bounds, and the fact that the wrapping rewrite of `unchecked` never raises it.
+No bound is proved here, and nothing here proves `Solidity.Goals.elabKernelTotal`.
 
 `weight` is a maximum expression weight with the call reserves of
 `ElabCallHeight.cost`, as `ElabV3.exprPotential`; it also counts the arguments
