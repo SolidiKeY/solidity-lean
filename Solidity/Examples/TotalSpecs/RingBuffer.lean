@@ -288,12 +288,22 @@ theorem push_true_not_total :
   let σ : State RingBuffer [.val .uint] := τ.push (t := .val .uint) (PrimTy.dflt .uint)
   exact TotalSpec.not_of_reverts σ trivial (push_total.revert σ hτ)
 
--- The standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``push_total, ``count_total, ``last_total, ``last_steps, ``push_last,
-      ``push_true_not_total] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- info: 'Solidity.Examples.TotalSpecs.RingBuffer.push_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms push_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.RingBuffer.count_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms count_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.RingBuffer.last_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms last_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.RingBuffer.last_steps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms last_steps
+
+/-- info: 'Solidity.Examples.TotalSpecs.RingBuffer.push_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms push_last
+
+/-- info: 'Solidity.Examples.TotalSpecs.RingBuffer.push_true_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms push_true_not_total
 
 end Solidity.Examples.TotalSpecs.RingBuffer
