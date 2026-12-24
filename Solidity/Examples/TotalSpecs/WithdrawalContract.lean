@@ -10,17 +10,19 @@ import Solidity.Tools.Counterexample
 The port `Benchmark/SolkeyBench/WithdrawalContract.lean` is unchanged; it records both functions'
 obligations as unknown.
 
-* `becomeRichest_total`: `becomeRichest` returns exactly where `msg.value` is above `mostSent` and
-  the old richest account's credit plus `msg.value` is a `uint`; otherwise it reverts.  Without the
-  second condition this is false (`becomeRichest_unbounded_refuted`).
-* `withdraw_total`: `withdraw` returns exactly where the transfer of the caller's credit does.  Its
-  `requires` is that transfer's diamond, since whether the callee accepts is no term of the logic;
-  `canWithdraw_iff` reads it as `State.canPay`, and `withdraw_run` gives the whole final state.
-  A credit of zero needs no funds, but still an accepting callee (`withdraw_zero`).
+* `becomeRichest_total`: where `msg.value` is above `mostSent` and the old richest account's credit
+  plus `msg.value` is a `uint`, `becomeRichest` meets its diamond contract; elsewhere it reverts.
+  Without the second condition this is false (`becomeRichest_unbounded_refuted`).
+* `withdraw_total`: the same of `withdraw`, where the transfer of the caller's credit returns.  That
+  transfer's diamond is the `requires`, since whether the callee accepts is no term of the logic;
+  `canWithdraw_iff` reads it as `State.canPay`.  `withdraw_returns_iff` is the exact condition for a
+  return and `withdraw_run` the whole final state.  A credit of zero needs no funds, but still an
+  accepting callee (`withdraw_zero`).
 * `becomeRichest_spec` proves the port's `becomeRichest_obligation`.
 * `withdraw_refuted` refutes the port's `withdraw_obligation`: a payment to oneself books nothing
-  (`State.pay`), so the `net` clause fails when the contract calls itself with a credit
-  (`netClause_refuted`).  For any other caller the whole obligation holds (`withdraw_spec_other`).
+  (`State.pay`), so the `net` clause fails when the contract, with a credit of `5` and
+  funds to pay it, calls itself (`netClause_refuted`).  For any other caller the whole obligation
+  holds (`withdraw_spec_other`).
 
 **Payment on entry.**  `msg.value` is booked before the body runs, by the obligation's update or by
 `World.enter`; no total specification here speaks of that booking.  A transfer's callee is taken to
@@ -44,26 +46,25 @@ def withdrawCall : Fml WithdrawalContract [] := dl!{ [ withdraw(); ] true }
 section Runs
 variable {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {s : TStep C Γ Γ₁} {P : TStep C Γ₁ Γ₂} {σ : State C Γ}
 
-theorem seq_ok {o : Out C σ.H Γ₁} {o' : Out C o.st.H Γ₂} (h : s σ = .ok o)
+/-- `TRun.seq_ok` where the rest returns too. -/
+theorem seq_ok_ok {o : Out C σ.H Γ₁} {o' : Out C o.st.H Γ₂} (h : s σ = .ok o)
     (h' : P o.st = .ok o') : TRun.seq s P σ = .ok ⟨o'.st, o.ext.trans o'.ext⟩ := by
-  unfold TRun.seq; rw [h]; dsimp only; rw [h']; rfl
+  rw [TRun.seq_ok h, h']; rfl
 
-theorem seq_error {e : THalt} (h : s σ = .error e) : TRun.seq s P σ = .error e := by
-  unfold TRun.seq; rw [h]
-
+/-- `TRun.seq_ok` where the rest halts. -/
 theorem seq_ok_error {o : Out C σ.H Γ₁} {e : THalt} (h : s σ = .ok o) (h' : P o.st = .error e) :
     TRun.seq s P σ = .error e := by
-  unfold TRun.seq; rw [h]; dsimp only; rw [h']; rfl
+  rw [TRun.seq_ok h, h']; rfl
 
 theorem seq_revertOnly (hs : (s σ).RevertOnly) (hP : ∀ τ, (P τ).RevertOnly) :
     (TRun.seq s P σ).RevertOnly := by
   intro e he
   cases h : s σ with
-  | error e' => rw [seq_error h] at he; cases he; exact hs _ h
+  | error e' => rw [TRun.seq_err h] at he; cases he; exact hs _ h
   | ok o =>
     cases h' : P o.st with
     | error e' => rw [seq_ok_error h h'] at he; cases he; exact hP _ _ h'
-    | ok o' => rw [seq_ok h h'] at he; cases he
+    | ok o' => rw [seq_ok_ok h h'] at he; cases he
 
 theorem assign_revertOnly {T : Ty} (l : Loc C Γ T) (r : Src C Γ T) (σ : State C Γ) :
     (TRun.assign l r σ).RevertOnly :=
@@ -193,8 +194,8 @@ theorem withdraw_run (σ : State WithdrawalContract []) :
       else .error .revert := rfl
   refine ⟨t, ht, fun h => ?_, fun h => ?_⟩ <;> rw [h] at hp <;> unfold Prog.run <;>
     rw [Prog.runR_eq]
-  · exact ⟨_, seq_ok hd (seq_ok ha (seq_ok hp rfl)), rfl⟩
-  · exact seq_ok_error hd (seq_ok_error ha (seq_error hp))
+  · exact ⟨_, seq_ok_ok hd (seq_ok_ok ha (seq_ok_ok hp rfl)), rfl⟩
+  · exact seq_ok_error hd (seq_ok_error ha (TRun.seq_err hp))
 
 /-- The transfer of the caller's credit returns. -/
 def canWithdraw : Fml WithdrawalContract [] :=
@@ -301,9 +302,10 @@ theorem withdraw_refuted : ¬ (⊢ withdraw_obligation) := by
 
 /-! ## Uses at calls -/
 
-/-- `becomeRichest_total` at the diamond: the payment is credited and the call returns. -/
-theorem creditReturns : ⊨ᶠ dl!{ mostSent == 3 → msg.value == 5 → pendingWithdrawals[richest] == 7 →
-    ⟨ becomeRichest(); ⟩ (mostSent == 5 ∧ richest == msg.sender) } := by
+/-- `becomeRichest_total` at the diamond: the call returns, the old richest account `c` credited. -/
+theorem creditReturns : ⊨ᶠ dl!{ mostSent == 3 → msg.value == 5 → c == richest →
+    pendingWithdrawals[richest] == 7 →
+    ⟨ becomeRichest(); ⟩ (pendingWithdrawals[c] == 12 ∧ mostSent == 5 ∧ richest == msg.sender) } := by
   total_contract .nonpayable becomeRichest_total
   all_goals (sol_symex; sol_close)
 
@@ -314,8 +316,10 @@ theorem withdrawReturns : ⊨ᶠ dl!{ ⟨ msg.sender.transfer(pendingWithdrawals
   case pre => exact fun σ h => ⟨h, nofun⟩
   case post => sol_symex; sol_close
 
-/-- A payment, by `becomeRichest_total` at the box, then a withdrawal, inlined. -/
-theorem creditThenWithdraw : ⊨ᶠ dl!{ [ becomeRichest(); withdraw(); ]
+/-- The richest account outbids itself, so the payment is credited to the caller
+(`becomeRichest_total` at the box), who withdraws it (the body inlined) in the same transaction.
+A box: a run where either call reverts is accepted. -/
+theorem creditThenWithdraw : ⊨ᶠ dl!{ richest == msg.sender → [ becomeRichest(); withdraw(); ]
     (pendingWithdrawals[msg.sender] == 0 ∧ richest == msg.sender ∧ mostSent == msg.value) } := by
   total_contract .nonpayable becomeRichest_total
   all_goals (sol_symex; sol_close)
