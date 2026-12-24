@@ -64,35 +64,95 @@ theorem Stmt.ret_capture (rc : ElabRec C) (i : Option RawExpr) :
 theorem Stmt.ret_refused (rc : ElabRec C) (i : Option RawExpr) :
     elabStmt1With C rc (.ret i) = throw "`return` outside a function's body" := rfl
 
-/-- `elabStmtPWith` on a jump, at a tied record: the passes reduced on the
-statement, then every remaining step skipped up to the refusal. -/
-macro "refuse_jump" tied:ident : tactic => `(tactic| (
+omit [FreshNames] in
+/-- A pure step hands over its value. -/
+theorem Stmt.Refuses.pure {α β : Type} (a : α) (k : α → ElabM β) (h : Stmt.Refuses (k a)) :
+    Stmt.Refuses (Pure.pure a >>= k) := h
+
+omit [FreshNames] in
+/-- A refuted test takes its other branch. -/
+theorem Stmt.Refuses.els {α : Type} {c : Prop} [Decidable c] (hc : ¬c) (x : ElabM α)
+    {y : ElabM α} (h : Stmt.Refuses y) : Stmt.Refuses (if c then x else y) := by
+  rwa [if_neg hc]
+
+omit [FreshNames] in
+/-- A test whose branches agree is skipped. -/
+theorem Stmt.Refuses.same {α : Type} {c : Prop} [Decidable c] {x : ElabM α}
+    (h : Stmt.Refuses x) : Stmt.Refuses (if c then x else x) := by
+  rwa [ite_self]
+
+omit [FreshNames] in
+/-- A pass over the expressions of a `return` leaves a `return`. -/
+theorem Stmt.Refuses.retPass {β : Type} (f : RawExpr → Except String RawExpr) (i : Option RawExpr)
+    (k : RawStmt → ElabM β) (h : ∀ i, Stmt.Refuses (k (.ret i))) :
+    Stmt.Refuses (ElabM.lift (RawStmt.mapExprsM f (.ret i)) >>= k) := by
+  rw [RawStmt.mapExprsM, Stmt.lift_bind, bind_assoc]
+  exact .bind _ _ h
+
+/-- `bytesStmt` leaves a `return`. -/
+theorem Stmt.Refuses.retBytes {β : Type} (Γ : ECtx) (i : Option RawExpr)
+    (k : RawStmt → ElabM β) (h : ∀ i, Stmt.Refuses (k (.ret i))) :
+    Stmt.Refuses (ElabM.lift (bytesStmt C Γ (.ret i)) >>= k) := by
+  rw [bytesStmt, Stmt.lift_bind, bind_assoc]
+  exact .retPass _ i _ h
+
+/-- A statement without captures is handed over by the record's capture. -/
+theorem Stmt.Refuses.capture {β : Type} {rc : ElabRec C} (tied : Stmt.Tied C rc) {s : RawStmt}
+    (captureless : hoistStmtWith C rc s = Pure.pure ([], s)) (k : SProg C × RawStmt → ElabM β)
+    (h : Stmt.Refuses (k ([], s))) : Stmt.Refuses (rc.hoistStmt s >>= k) := by
+  rwa [tied.1, captureless]
+
+/-- A statement whose arm throws is refused by the record's arm. -/
+theorem Stmt.Refuses.arm {β : Type} {rc : ElabRec C} (tied : Stmt.Tied C rc) {s : RawStmt}
+    (throws : ∃ e : String, elabStmt1With C rc s = throw e) (k : SProg C → ElabM β) :
+    Stmt.Refuses (rc.elabStmt1 s >>= k) := by
+  obtain ⟨_, throws⟩ := throws
+  rw [tied.2, throws]
+  exact .first (fun _ _ _ => ⟨_, rfl⟩) k
+
+/-- `elabStmtPWith` on the jump `s`, at a tied record: one step lemma per step up to the
+refusal. Reduction alone matches the steps against the body (the shape of `s` decides its
+`match`es); a `simp only` of the whole body gives far larger proof terms. -/
+macro "refuse_jump" tied:ident s:term : tactic => `(tactic| (
   unfold elabStmtPWith
-  simp only [($tied).1, ($tied).2, RawStmt.mapExprsM, bytesStmt, RawStmt.exprs, Stmt.lift_pure,
-    Stmt.lift_bind, map_eq_pure_bind, pure_bind, bind_assoc, Bool.false_eq_true, if_false,
-    List.map_nil, List.forIn_nil, ite_self, Option.mapM, Option.toList, Stmt.ret_capture,
-    Stmt.ret_refused]
-  repeat (first | exact fun _ _ _ => ⟨_, rfl⟩ | refine Stmt.Refuses.bind _ _ fun _ => ?_)))
+  repeat first
+    | with_reducible refine Stmt.Refuses.arm _ $tied ?throws _
+      case throws => exact ⟨_, rfl⟩
+    | with_reducible refine Stmt.Refuses.capture _ $tied ?captureless _ ?_
+      case captureless => exact rfl
+    | with_reducible first
+        | refine Stmt.Refuses.pure _ _ ?_
+        | refine Stmt.Refuses.els Bool.false_ne_true _ ?_
+        | refine Stmt.Refuses.same ?_
+        | refine Stmt.Refuses.retPass _ _ _ fun _ => ?_
+        | refine Stmt.Refuses.retBytes _ _ _ _ fun _ => ?_
+    | refine Stmt.Refuses.pure (α := RawStmt) $s _ ?_
+    | with_reducible refine Stmt.Refuses.bind _ _ fun _ => ?_))
 
 theorem Stmt.brk_refuses (rc : ElabRec C) (tied : Stmt.Tied C rc) :
     Stmt.Refuses (elabStmtPWith C rc .brk) := by
-  refuse_jump tied
+  refuse_jump tied .brk
 
 theorem Stmt.cont_refuses (rc : ElabRec C) (tied : Stmt.Tied C rc) :
     Stmt.Refuses (elabStmtPWith C rc .cont) := by
-  refuse_jump tied
+  refuse_jump tied .cont
 
 theorem Stmt.hole_refuses (rc : ElabRec C) (tied : Stmt.Tied C rc) :
     Stmt.Refuses (elabStmtPWith C rc .hole) := by
-  refuse_jump tied
+  refuse_jump tied .hole
+
+/-- A `return`, with or without a value. -/
+theorem Stmt.anyRet_refuses (rc : ElabRec C) (tied : Stmt.Tied C rc) (i : Option RawExpr) :
+    Stmt.Refuses (elabStmtPWith C rc (.ret i)) := by
+  refuse_jump tied (.ret i)
 
 theorem Stmt.ret_refuses (rc : ElabRec C) (tied : Stmt.Tied C rc) :
-    Stmt.Refuses (elabStmtPWith C rc (.ret none)) := by
-  refuse_jump tied
+    Stmt.Refuses (elabStmtPWith C rc (.ret none)) :=
+  Stmt.anyRet_refuses C rc tied none
 
 theorem Stmt.retValue_refuses (rc : ElabRec C) (tied : Stmt.Tied C rc) (e : RawExpr) :
-    Stmt.Refuses (elabStmtPWith C rc (.ret (some e))) := by
-  refuse_jump tied
+    Stmt.Refuses (elabStmtPWith C rc (.ret (some e))) :=
+  Stmt.anyRet_refuses C rc tied (some e)
 
 omit [FreshNames] in
 /-- The statements of the jump family. -/
