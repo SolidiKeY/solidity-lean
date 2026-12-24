@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/TotalSpecs/SimpleAuction.lean:Solidity.Examples.TotalSpecs.SimpleAuction.bid_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SimpleAuction.lean:Solidity.Examples.TotalSpecs.SimpleAuction.verdicts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
