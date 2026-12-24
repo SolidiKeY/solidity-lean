@@ -464,6 +464,7 @@ import Solidity.Examples.Goals.BenchmarkCorpus
 import Solidity.Examples.Goals.BytesEndpoint
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
+import Solidity.Examples.Goals.CleanTailFlowCheck
 import Solidity.Examples.Goals.CommentsAsCode
 import Solidity.Examples.Goals.CounterexamplesReplayed
 import Solidity.Examples.Goals.DedupStatementsPreserved
@@ -897,6 +898,7 @@ import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
 import Solidity.Examples.Preconditions
+import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
 import Solidity.Examples.ProofTree
 import Solidity.Examples.QueryArithmetic
