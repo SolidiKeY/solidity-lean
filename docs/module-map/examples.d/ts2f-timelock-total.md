@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Timelock.lean` | Total specifications of the timelock's `schedule` and `cancel`, schedule–cancel–schedule through them by `total_contract`, and the overflow bound's necessity by a reverting state. |
