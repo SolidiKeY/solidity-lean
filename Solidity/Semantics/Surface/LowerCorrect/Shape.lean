@@ -25,6 +25,11 @@ variable {C : Contract} {Γ Γt : Ctx}
 
 open XLower
 
+/-- What `XStmt.lower` returns: the target context, the thinning into it, the
+lowered sequence and whether it may set a flag. -/
+abbrev XLower.Lowered (C : Contract) (Γt Γ' : Ctx) : Type :=
+  (Γt' : Ctx) × Thin Γ' Γt' × Prog C Γt Γt' × Bool
+
 /-! ## Inversion -/
 
 section Inversion
@@ -32,12 +37,12 @@ section Inversion
 variable {th : Thin Γ Γt} {f : Flags Γt}
 
 theorem XStmt.lower_stmt {Γ' : Ctx} {s : Stmt C Γ Γ'}
-    {r : (Γt' : Ctx) × Thin Γ' Γt' × Prog C Γt Γt' × Bool} :
+    {r : Lowered C Γt Γ'} :
     XStmt.lower th f (.stmt s) = .ok r ↔ r = ⟨_, (s.wk th).2.1, one (s.wk th).2.2, false⟩ :=
   ⟨fun h => (Except.ok.inj h).symm, fun h => h ▸ rfl⟩
 
 theorem XStmt.lower_ite {Γ₁ Γ₂ : Ctx} {c : Val C Γ .bool} {thn : XProg C Γ Γ₁} {els : XProg C Γ Γ₂}
-    {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
+    {r : Lowered C Γt Γ} :
     XStmt.lower th f (.ite c thn els) = .ok r ↔
       ∃ thn' els', XProg.lower th f thn = .ok thn' ∧ XProg.lower th f els = .ok els' ∧
         r = ⟨Γt, th, one (.ite (c.wk th) thn'.2 els'.2), true⟩ := by
@@ -46,38 +51,34 @@ theorem XStmt.lower_ite {Γ₁ Γ₂ : Ctx} {c : Val C Γ .bool} {thn : XProg C 
     simp [eq_comm]
 
 theorem XStmt.lower_block {Γ₁ : Ctx} {body : XProg C Γ Γ₁}
-    {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
+    {r : Lowered C Γt Γ} :
     XStmt.lower th f (.block body) = .ok r ↔
       ∃ body', XProg.lower th f body = .ok body' ∧ r = ⟨Γt, th, one (.block body'.2), true⟩ := by
   simp only [XStmt.lower, bind, Except.bind, pure, Except.pure]
   cases XProg.lower th f body <;> simp [eq_comm]
 
-theorem XStmt.lower_brk {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
-    XStmt.lower th f .brk = .ok r ↔
-      ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set b true), true⟩ := by
+/-- Closes the inversion of a jump: it reads the innermost loop's flags. -/
+local macro "loop_flags " f:ident : tactic => `(tactic| (
   simp only [XStmt.lower]
-  rcases f.loop with _ | ⟨b, k⟩
+  rcases ($f).loop with _ | ⟨b, k⟩
   · exact ⟨nofun, nofun⟩
   · exact ⟨fun h => ⟨b, k, rfl, (Except.ok.inj h).symm⟩,
-      fun ⟨_, _, hl, h⟩ => by cases hl; cases h; rfl⟩
+      fun ⟨_, _, ho, h⟩ => by cases ho; cases h; rfl⟩))
 
-theorem XStmt.lower_cont {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
-    XStmt.lower th f .cont = .ok r ↔
-      ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set k true), true⟩ := by
-  simp only [XStmt.lower]
-  rcases f.loop with _ | ⟨b, k⟩
-  · exact ⟨nofun, nofun⟩
-  · exact ⟨fun h => ⟨b, k, rfl, (Except.ok.inj h).symm⟩,
-      fun ⟨_, _, hl, h⟩ => by cases hl; cases h; rfl⟩
+theorem XStmt.lower_brk {r : Lowered C Γt Γ} : XStmt.lower th f .brk = .ok r ↔
+    ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set b true), true⟩ := by loop_flags f
 
-theorem XStmt.lower_ret {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool} :
+theorem XStmt.lower_cont {r : Lowered C Γt Γ} : XStmt.lower th f .cont = .ok r ↔
+    ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set k true), true⟩ := by loop_flags f
+
+theorem XStmt.lower_ret {r : Lowered C Γt Γ} :
     XStmt.lower th f .ret = .ok r ↔ r = ⟨Γt, th, one (set f.ret true), true⟩ :=
   ⟨fun h => (Except.ok.inj h).symm, fun h => h ▸ rfl⟩
 
 /-- A lowered `for` is one block, in the same scope, that may set a flag. -/
 theorem XStmt.lower_loop_block {Γc Γ₁ Γu : Ctx} {a : LoopAnn C Γ} {pre : Prog C Γ Γc}
     {c : Val C Γc .bool} {body : XProg C Γ Γ₁} {u : Prog C Γ Γu}
-    {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool}
+    {r : Lowered C Γt Γ}
     (h : XStmt.lower th f (.loop a pre c body u) = .ok r) :
     ∃ (Δ : Ctx) (B : Prog C Γt Δ), r = ⟨Γt, th, one (.block B), true⟩ := by
   simp only [XStmt.lower, bind, Except.bind, pure, Except.pure] at h
@@ -89,7 +90,7 @@ theorem XStmt.lower_loop_block {Γc Γ₁ Γu : Ctx} {a : LoopAnn C Γ} {pre : P
 flag. -/
 theorem XStmt.lower_doWhile_block {Γ₁ Γc : Ctx} {a : LoopAnn C Γ} {body : XProg C Γ Γ₁}
     {pre : Prog C Γ Γc} {c : Val C Γc .bool}
-    {r : (Γt' : Ctx) × Thin Γ Γt' × Prog C Γt Γt' × Bool}
+    {r : Lowered C Γt Γ}
     (h : XStmt.lower th f (.doWhile a body pre c) = .ok r) :
     ∃ (Δ : Ctx) (B : Prog C Γt Δ), r = ⟨Γt, th, one (.block B), true⟩ := by
   simp only [XStmt.lower, bind, Except.bind, pure, Except.pure] at h
@@ -335,6 +336,10 @@ theorem seq_lower (C : Contract) :
 /-- The declaration's scope ends together on both sides. -/
 example (C : Contract) : Thin.Over (decl C).ext th (declT C).ext (.keep th) :=
   XStmt.lower_over (decl_lower C)
+
+/-- The branch pushes nothing on either side. -/
+example (C : Contract) : Thin.Over .refl (.keep th) (branchT C).ext (.keep th) :=
+  XStmt.lower_over (branch_lower C)
 
 theorem hidden : Hidden th f := Hidden.init.inner
 
