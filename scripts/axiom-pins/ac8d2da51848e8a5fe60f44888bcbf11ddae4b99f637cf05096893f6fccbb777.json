@@ -1,0 +1,7 @@
+{
+ "Solidity/Automation/Certificate/TrackedSound.lean:Solidity.Automation.Certificate.TSeq.Goal.of_segment": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
