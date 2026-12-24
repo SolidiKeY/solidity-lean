@@ -5,7 +5,8 @@ import Solidity.Taclets.Loops.LoopRun
 /-! Total specifications of the public functions of OpenZeppelin's `Ownable2Step`
 (`Examples/Benchmark/Governance/Ownable2Step.lean`): the guarded ones return exactly for
 their caller (the owner, or the nominee) and revert for every other one, the two views
-always return (at the diamond, exhaustion aside).  Each `ensures` with its frame gives both state variables. -/
+always return (at the diamond, exhaustion aside).  Each `ensures` with its frame gives
+both state variables. -/
 
 namespace Solidity.Examples.TotalSpecs.Ownable2Step
 
@@ -16,9 +17,8 @@ local instance : InContract := ⟨Ownable2Step⟩
 /-! ## The revert half from the guard
 
 `TotalSpec.ofValid'` asks that every statement of the body halts only by a
-revert (`Prog.revOnly`), which leaves out storage
-assignments, declarations, `delete` and calls.
-Here only the statements up to the `require` are asked. -/
+revert (`Prog.revOnly`), which leaves out storage assignments,
+declarations, `delete` and calls.  Here only the statements up to the `require` are asked. -/
 
 section Guard
 
