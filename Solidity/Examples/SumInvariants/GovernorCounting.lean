@@ -1,6 +1,7 @@
 import Solidity.Calculus.Sum.Syntax
 import Solidity.Examples.Benchmark.Governance.GovernorCounting
 import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.Vault
 
 /-!
 # GovernorCounting: the three tallies of a proposal sum to the voting power of its voters
@@ -13,10 +14,11 @@ About `Benchmark/Governance/GovernorCounting.lean`, unchanged.
 * Update laws: `castPower_vote`, `castPower_other`, `castPower_tally`.
 * Invariant `Counted`: `initial` and `castVote_keeps`, for every vote type, on successful runs as in every
   `Keeps`. A vote type above 2 always reverts (`castVote_unsupported`).
-* **The invariant depends on `votingPower` being fixed.** No function of this port writes it. A write to the
+* **The invariant depends on `votingPower` being fixed.** By inspection, no function of this port writes it. A write to the
   power of an account that has voted breaks the invariant (`power_write_breaks`).
 * Consequences: `tally_le` and `no_votes`.
-* Overflow: `castVote_overflow_iff` and `quorumReached_reverts_iff` are exact, with no invariant.
+* Overflow, exactly and without the invariant: `quorumReached_reverts_iff`, and `castVote_overflow_iff` for a caller
+  that has not voted and a vote type of at most 2 (`castVote_reverts_iff` covers all callers and types).
   `quorumReached_counted_iff` restates the second under the invariant. The invariant alone excludes neither
   overflow (`counted_overflow`); no claim is made that calls can reach those stores.
 * Control: `uncounted_reverts`, a typed store without the invariant where `quorumReached` reverts at its addition.
@@ -65,14 +67,14 @@ theorem hasVoted_other {x : SVal (.prim .bool)} (hs : s.save (ballot p a) x = so
   by_cases e : p = q <;> simp_all [Theory.diverges]
 theorem hasVoted_frame {T : Ty} {r : SRef GovernorCounting T} {x : SVal T} (ne : r.root ≠ "voted")
     (hs : s.save r x = some t) : hasVoted t p a = hasVoted s p a := by
-  unfold hasVoted; rw [Storage.find_save_frame _ hs]
-  rw [SRef.labels_eq, SRef.labels_eq, Theory.diverges, if_neg]
+  unfold hasVoted; rw [Storage.find_save_frame _ hs]; rw [SRef.labels_eq, SRef.labels_eq, Theory.diverges, if_neg]
   simp only [Semantics.Selector.root.injEq]; exact ne
 /-- A write at another key of the same word mapping. -/
 theorem cell_other {m : Slot} (ne : q ≠ p) (hs : s.save (m.cell p) (.prim v) = some t) :
     readWord t (m.cell q) = readWord s (m.cell q) :=
-  if h : "quorumVotes" = m.name then absurd (h ▸ m.typed) (by decide) else
-    (Moved.entry (p := .ofRoot "quorumVotes" rfl) (d := v.val - readWord s (m.cell p)) rfl h (by omega) hs).others q ne
+  read_frame (by
+    unfold SRef.labels; change Theory.diverges [.root m.name, .key ⟨.uint, p⟩] [.root m.name, .key ⟨.uint, q⟩] = true
+    simp [Theory.diverges, Ne.symm ne]) hs
 theorem castPower_congr (hv : ∀ a, hasVoted t p a = hasVoted s p a)
     (hw : ∀ a, hasVoted s p a = true → readWord t (power.cell a) = readWord s (power.cell a)) :
     castPower t p = castPower s p := by
@@ -121,11 +123,9 @@ def Counted (s : Store) : Prop := ∀ p,
   readWord s (against.cell p) + readWord s (fors.cell p) + readWord s (abstain.cell p) = castPower s p
 theorem hasVoted_init (p a : Word) : hasVoted (Storage.init _) p a = false := by
   unfold hasVoted ballot; rw [Storage.find_init_total _ rfl]; rfl
-theorem read_init (m : Slot) (p : Word) : readWord (Storage.init _) (m.cell p) = 0 := by
-  unfold readWord MapSlot.cell; rw [Storage.find_init_total _ rfl]; rfl
 /-- The initial storage. -/
 theorem initial : Counted (Storage.init _) := fun p => by
-  rw [read_init, read_init, read_init, castPower_none (hasVoted_init p)]; rfl
+  rw [Vault.initial_read _ rfl, Vault.initial_read _ rfl, Vault.initial_read _ rfl, castPower_none (hasVoted_init p)]; rfl
 
 /-- The invariant needs `votingPower` to stay fixed: changing the power of an account that has voted breaks it. -/
 theorem power_write_breaks (hi : Counted s) (hv : hasVoted s p a = true) (ne : v.val ≠ readWord s (power.cell a))
@@ -281,10 +281,9 @@ theorem castVote_run (σ : Voter) : left (Prog.run σ sumCall[GovernorCounting]{
 theorem add_some {s t : Store} {a b : SRef GovernorCounting (.prim .uint)} :
     (∃ v, compoundT .add .uint (readWord s a) (readWord t b) = some v) ↔
       readWord s a + readWord t b < uintBound := by
-  have ha := bounds s a; have hb := bounds t b
-  constructor
-  · rintro ⟨v, hv⟩; have := (word_bounds v).2; rwa [checked (x := _ + _) hv] at this
-  · intro h; exact ⟨⟨_, decide_eq_true ⟨by omega, h⟩⟩, dif_pos (decide_eq_true ⟨by omega, h⟩)⟩
+  have ha := bounds s a; have hb := bounds t b; refine ⟨fun ⟨v, hv⟩ => ?_, fun h => ?_⟩
+  · have := (word_bounds v).2; rwa [checked (x := _ + _) hv] at this
+  · exact ⟨⟨_, decide_eq_true ⟨by omega, h⟩⟩, dif_pos (decide_eq_true ⟨by omega, h⟩)⟩
 /-- The parameter of `quorumReached`. -/
 abbrev queried (σ : Asker) : Word := σ.env.1
 abbrev quorum : SRef GovernorCounting (.prim .uint) := .ofRoot "quorumVotes" rfl
@@ -298,8 +297,7 @@ theorem quorumReached_run (σ : Asker) : left (Prog.run σ sumCall[GovernorCount
   unfold Prog.run; rw [Prog.runR_eq]; simp only [Prog.runC, Stmt.runC]
   refine Eq.trans (left_seq (σ.push (t := .val .bool) false) ⟨List.prefix_refl _, ?_⟩) ?_
   · rfl
-  refine Eq.trans (left_tail ?_) ?_
-  · exact fun _ => rfl
+  refine Eq.trans (left_tail ?_) ?_; · exact fun _ => rfl
   let a : TEnv GovernorCounting σ.H [.val .uint] := (queried σ, ())
   refine Eq.trans (left_call (σ := σ.push (t := .val .bool) false) (a := a) ?_) (Eq.trans left_last (Eq.trans
     (left_leSum (x := x) (x₁ := f) (x₂ := g) (r := quorum) (r₁ := fors.cell (queried σ))
@@ -307,8 +305,7 @@ theorem quorumReached_run (σ : Asker) : left (Prog.run σ sumCall[GovernorCount
   · rfl
   iterate 3 (· rfl); (· first | exact hx | exact hf | exact hg)
   rw [ef, eg]; split
-  · rename_i hlt; obtain ⟨v, hv⟩ := (add_some (a := fors.cell (queried σ)) (b := abstain.cell (queried σ))).2 hlt
-    rw [hv]; rfl
+  · obtain ⟨v, hv⟩ := (add_some (a := fors.cell (queried σ)) (b := abstain.cell (queried σ))).2 ‹_›; rw [hv]; rfl
   · rename_i hlt; rw [Option.eq_none_iff_forall_ne_some.2 fun v hv => hlt (add_some.1 ⟨v, hv⟩)]; rfl
 end Run
 
@@ -325,8 +322,7 @@ voting power of `a` stays below the word bound. -/
 theorem castStore_iff {x : Word} : (∃ t, castStore s a p x = some t) ↔ hasVoted s p a = false ∧
     ∃ m, selected x = some m ∧ readWord s (m.cell p) + readWord s (power.cell a) < uintBound := by
   obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.1 (s.save_ne_none_total (ballot p a) rfl (.prim (p := .bool) true))
-  unfold castStore
-  cases hasVoted s p a with
+  unfold castStore; cases hasVoted s p a with
   | true => simp
   | false =>
     cases hm : selected x with
@@ -345,10 +341,9 @@ theorem castStore_cast {x : Word} (h : castStore s a p x = some u) : ∃ m, sele
   rename_i hn; replace hn := Bool.eq_false_iff.2 hn
   obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.1 h; obtain ⟨m, hm, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨v, hv, hu⟩ := Option.bind_eq_some_iff.1 h; refine ⟨m, hm, ?_⟩
-  have mem := selected_mem hm
+  have mem := selected_mem hm; have ne := tally_root mem
   have hb : ∀ n ∈ tallies, ∀ q, readWord t (n.cell q) = readWord s (n.cell q) := fun n hn q =>
     Burnable.root_frame (r := ballot p a) (p := n.cell q) (Ne.symm (tally_root hn).1) ht
-  have ne := tally_root mem
   have hv := checked (x := readWord t (m.cell p) + readWord s (power.cell a)) hv
   rw [hb m mem] at hv
   refine ⟨hn, fun n hn q => ?_, fun q => ?_, fun b => ?_, fun q b h => ?_⟩
@@ -418,10 +413,11 @@ theorem quorumReached_counted_iff (σ : Asker) (hi : Counted σ.storage) :
     Prog.run σ sumCall[GovernorCounting]{ quorumReached } = .error .revert ↔ uintBound ≤
       castPower σ.storage (queried σ) - readWord σ.storage (against.cell (queried σ)) := by
   rw [quorumReached_reverts_iff, ← hi (queried σ)]; omega
-/-- The largest word, with the bound kept symbolic. -/
-def top : Word := ⟨uintBound - 1, decide_eq_true (by unfold uintBound; omega)⟩
 abbrev zero : Word := PrimTy.dflt .uint
 def one : Word := ⟨1, by decide⟩
+/-- The largest word. -/
+def top : Word := ⟨uintBound - 1, decide_eq_true (p := _ ∧ _ < uintBound) (by
+  have := (word_bounds one).2; change 1 < _ at this; omega)⟩
 theorem save_cell (m : Slot) (s : Store) (p v : Word) : ∃ t, s.save (m.cell p) (.prim v) = some t :=
   Option.ne_none_iff_exists'.1 (s.save_ne_none_total (m.cell p) rfl _)
 /-- Control: proposal 0 has `forVotes` at the largest word and `abstainVotes` 1, and nobody has voted. The invariant
@@ -446,7 +442,8 @@ theorem uncounted_reverts : ∃ σ : Asker, ¬ Counted σ.storage ∧
   · refine Option.eq_none_iff_forall_ne_some.2 fun v h => ?_
     have := add_some.1 ⟨v, h⟩; change readWord t (fors.cell zero) + readWord t (abstain.cell zero) < _ at this
     omega
-/-- The invariant alone excludes neither overflow: voting powers `2^256 - 1` and 1 cast on one proposal. -/
+/-- The invariant alone excludes neither overflow: one proposal and voting powers `2^256 - 1` and 1.
+The second vote reverts if both are for; if the second abstains instead, `quorumReached` reverts. -/
 theorem counted_overflow : (∃ σ : Voter, Counted σ.storage ∧
       hasVoted σ.storage (proposal σ) σ.tx.msgSender = false ∧ (support σ).val = 1 ∧
       Prog.run σ sumCall[GovernorCounting]{ castVote } = .error .revert) ∧ ∃ σ : Asker, Counted σ.storage ∧
@@ -461,7 +458,7 @@ theorem counted_overflow : (∃ σ : Voter, Counted σ.storage ∧
       ((hasVoted_frame (by exact (by decide : "votingPower" ≠ "voted")) ha).trans (hasVoted_init ..))
   have h0 : ∀ m ∈ tallies, ∀ p, readWord b (m.cell p) = 0 := fun m hm p =>
     (Burnable.root_frame (Ne.symm (tally_root hm).2) hb).trans
-      ((Burnable.root_frame (Ne.symm (tally_root hm).2) ha).trans (read_init m p))
+      ((Burnable.root_frame (Ne.symm (tally_root hm).2) ha).trans (Vault.initial_read _ rfl))
   have hi : Counted b := fun p => by
     rw [h0 against (by simp), h0 fors (by simp), h0 abstain (by simp), castPower_none (hv p)]; rfl
   obtain ⟨c, hc⟩ := (castStore_iff (s := b) (a := zero) (p := zero) (x := one)).2
