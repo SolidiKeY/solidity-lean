@@ -275,8 +275,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LifetimeMachine.lean` | [ms3a-lifetime-machine.md](calculus.d/ms3a-lifetime-machine.md) |  |
+| `MachineSpec/ObligationRun/Place.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
+| `MachineSpec/ObligationRun/Pieces.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
 | `MachineSpec/ClauseMeaning.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
 | `MachineSpec/ClauseMeaning/Range.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
+| `MachineSpec/LifetimeCompose.lean` | [ms3d-machine-lifetime-composition.md](calculus.d/ms3d-machine-lifetime-composition.md) |  |
 | `Calculus/PortedMemory.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedMemory/Delab.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedStorage.lean` | [ported-storage-taclets.md](calculus.d/ported-storage-taclets.md) |  |

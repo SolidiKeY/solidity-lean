@@ -21,7 +21,7 @@ open Lifetime Semantics
 variable {C : Contract} {m : Machine} {s t : World C}
 
 /-- A `do` step returns where both its parts do. -/
-theorem bind_ok {ε α β : Type} {x : Except ε α} {f : α → Except ε β} {b : β} :
+theorem bind_eq_ok {ε α β : Type} {x : Except ε α} {f : α → Except ε β} {b : β} :
     (x >>= f) = .ok b ↔ ∃ a, x = .ok a ∧ f a = .ok b := by
   cases x <;> simp only [bind, Except.bind, reduceCtorEq, false_and, exists_false,
     Except.ok.injEq, exists_eq_left']
@@ -160,7 +160,7 @@ private theorem mapM_exists {α β : Type} {f : α → Except String β} {P : β
     cases hb
     simp only [List.not_mem_nil, false_and, exists_false]
   | a :: as, bs, hb => by
-    simp only [List.mapM_cons, bind_ok] at hb
+    simp only [List.mapM_cons, bind_eq_ok] at hb
     obtain ⟨b, hab, bs', hbs, e⟩ := hb
     cases e
     simp only [List.mem_cons, exists_eq_or_imp, h a b hab, mapM_exists h hbs]
@@ -169,7 +169,7 @@ private theorem mapM_ok_iff {α β : Type} {f : α → Except String β} : {as :
     ((∃ bs, as.mapM f = .ok bs) ↔ ∀ a ∈ as, ∃ b, f a = .ok b)
   | [] => ⟨fun _ _ h => (nomatch h), fun _ => ⟨[], rfl⟩⟩
   | a :: as => by
-    simp only [List.mapM_cons, bind_ok, List.mem_cons, forall_eq_or_imp, ← mapM_ok_iff (as := as)]
+    simp only [List.mapM_cons, bind_eq_ok, List.mem_cons, forall_eq_or_imp, ← mapM_ok_iff (as := as)]
     constructor
     · rintro ⟨_, b, hb, bs, hbs, _⟩
       exact ⟨⟨b, hb⟩, bs, hbs⟩
@@ -206,7 +206,7 @@ theorem holds_member (acc : m.Accepted C) {ctx : SpecCtx C} (hr : m.Reads ctx)
     (hψ : φ Γ = .ok ψ) : holds σ ψ ↔ ∃ S ∈ Ss, m.Holds st S := by
   obtain ⟨φ', hφ', e⟩ := member_fml acc hr hk r hS
   cases hφ.symm.trans hφ'
-  obtain ⟨vals, hv, h⟩ := bind_ok.1 (e.symm.trans hψ)
+  obtain ⟨vals, hv, h⟩ := bind_eq_ok.1 (e.symm.trans hψ)
   cases h
   rw [holds_finiteMember]
   exact mapM_exists (fun S y hy => r.eq_num hy) hv
@@ -323,7 +323,7 @@ theorem isIn_compiles_iff (acc : m.Accepted C) {Ss : List Name} (hS : ∀ S ∈ 
   have h : stateFml C (m.isIn m.here Ss) = φ [] := by
     simp only [stateFml, hφ]
     rfl
-  simp only [h, e, bind_ok]
+  simp only [h, e, bind_eq_ok]
   refine ⟨fun ⟨_, vals, hv, _⟩ S hS => ?_, fun lt => ?_⟩
   · obtain ⟨y, hy⟩ := mapM_ok_iff.1 ⟨vals, hv⟩ S hS
     obtain ⟨v, hv, _⟩ := num_check (σ := State.init C) hy
