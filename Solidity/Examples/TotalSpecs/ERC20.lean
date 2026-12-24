@@ -369,31 +369,31 @@ theorem transfer_unbounded_not_total
 /-! ## Axioms -/
 
 /-- info: 'Solidity.Examples.TotalSpecs.ERC20.approve_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms approve_total
 
 /-- info: 'Solidity.Examples.TotalSpecs.ERC20.transfer_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms transfer_total
 
 /-- info: 'Solidity.Examples.TotalSpecs.ERC20.transferFrom_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms transferFrom_total
 
 /-- info: 'Solidity.Examples.TotalSpecs.ERC20.mintInternal_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms mintInternal_total
 
 /-- info: 'Solidity.Examples.TotalSpecs.ERC20.mint_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms mint_total
 
 /-- info: 'Solidity.Examples.TotalSpecs.ERC20.approve_then_transferFrom' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms approve_then_transferFrom
 
 /-- info: 'Solidity.Examples.TotalSpecs.ERC20.transfer_unbounded_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms transfer_unbounded_not_total
 
 end Solidity.Examples.TotalSpecs.ERC20
