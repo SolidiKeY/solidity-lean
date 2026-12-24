@@ -190,6 +190,8 @@ structure Outbid {Δ : Ctx} (σ : State EnglishAuction Γ) (t : State EnglishAuc
   endTime : endTime t.storage = EnglishAuction.endTime σ.storage
   ended : ended t.storage = EnglishAuction.ended σ.storage
   tx : t.tx = σ.tx
+  balance : t.selfBalance = σ.selfBalance
+  net : t.net = σ.net
 
 theorem bid_body (σ : State EnglishAuction ([] ++ [])) :
     Ends σ (Prog.runC (call_part% 2 bidCall)) (BidOk σ) (Outbid σ) := by
@@ -216,7 +218,7 @@ theorem bid_body (σ : State EnglishAuction ([] ++ [])) :
       (kept hu (by decide)).trans ((kept ht (by decide)).trans (kept hs (pending_ne (by decide)))),
       (kept hu (by decide)).trans ((kept ht (by decide)).trans (kept hs (pending_ne (by decide)))),
       (kept_ended hu (by decide)).trans ((kept_ended ht (by decide)).trans
-        (kept_ended hs (pending_ne (by decide)))), rfl⟩
+        (kept_ended hs (pending_ne (by decide)))), rfl, rfl, rfl⟩
   · have h0 : (highest σ.storage).val = 0 := by simpa using h
     refine .nil ⟨h₁, h₂, absurd h0⟩ (.assign (var "highestBidder") fun t ht =>
       .assign (var "highestBid") fun u hu => .nil trivial ?_)
@@ -225,7 +227,7 @@ theorem bid_body (σ : State EnglishAuction ([] ++ [])) :
     exact ⟨saved hu, (kept hu (by decide)).trans (saved ht), absurd h0, fun _ => o, fun k _ => o k,
       (kept hu (by decide)).trans (kept ht (by decide)),
       (kept hu (by decide)).trans (kept ht (by decide)),
-      (kept_ended hu (by decide)).trans (kept_ended ht (by decide)), rfl⟩
+      (kept_ended hu (by decide)).trans (kept_ended ht (by decide)), rfl, rfl, rfl⟩
 
 /-- **`bid` in every state**: it returns exactly when `BidOk`, and otherwise reverts. -/
 theorem bid_ends (σ : State EnglishAuction []) :
@@ -310,7 +312,7 @@ theorem bid_total :
 /-- `bool r = withdraw();`. -/
 abbrev withdrawP : Prog EnglishAuction [] [.val .bool] := sol{ bool r = withdraw(); }
 def withdrawCall : Fml EnglishAuction [] := dl!{ [ bool r = withdraw(); ] true }
-/-- What `withdraw` leaves when it returns `r`. -/
+/-- What `withdraw` does to the credits when it returns `r`. The payment itself is not stated. -/
 structure Withdrew (σ : State EnglishAuction []) (r : Bool) (t : Storage EnglishAuction) :
     Prop where
   result : r = true ↔ (owed σ.storage σ.tx.msgSender).val = 0 ∨
@@ -456,8 +458,9 @@ theorem both_return : let σ := atEnd ⟨3, rfl⟩ ⟨2, rfl⟩ ⟨0, rfl⟩
       ∃ o, Prog.run σ endP = .ok o :=
   ⟨rfl, (overlap rfl).1.2 ⟨by decide +kernel, fun _ => by decide +kernel⟩,
     (overlap rfl).2.2 ⟨rfl, by decide +kernel, rfl⟩⟩
-/-- **A bid after the end**: once `auctionEnd` has returned, a higher bid no later than
-`auctionEndTime` still returns, with `ended` set and the old highest bid already paid out. -/
+/-- **A bid after the end**: once `auctionEnd` has returned (and paid `highestBid`, `Closed`), a
+higher bid no later than `auctionEndTime` still returns if the refund credit fits, and leaves
+`ended` set. -/
 theorem bid_after_end {σ τ : State EnglishAuction []} {o} (first : Prog.run σ endP = .ok o)
     (later : τ.storage = o.st.storage) (now : τ.tx.timestamp.val ≤ (endTime σ.storage).val)
     (higher : (highest σ.storage).val < τ.tx.msgValue.val)
