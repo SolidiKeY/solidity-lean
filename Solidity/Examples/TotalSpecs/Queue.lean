@@ -74,10 +74,6 @@ end Steps
 
 /-! ## The `unchecked` increment at `int128` -/
 
-theorem uintBound_lit : Semantics.uintBound =
-    115792089237316195423570985008687907853269984665640564039457584007913129639936 := rfl
-theorem intBound_lit : Semantics.intBound =
-    57896044618658097711785492504343953926634992332820282019728792003956564819968 := rfl
 theorem uint_ret {n : Int} (h : 0 ≤ n ∧ n < Semantics.uintBound) :
     ∃ a, PrimTy.uint.ofInt? n = some a ∧ a.1 = n :=
   ⟨_, by rw [CloseS.ofInt?_uint, if_pos h], CloseS.uintOf_val h⟩
@@ -87,17 +83,12 @@ theorem int_range (x : PrimTy.int.Denote) :
     -Semantics.intBound ≤ x.1 ∧ x.1 < Semantics.intBound := by simpa [PrimTy.inRange] using x.2
 theorem mod_range (n : Int) :
     0 ≤ n % Semantics.uintBound ∧ n % Semantics.uintBound < Semantics.uintBound := by
-  rw [uintBound_lit]; omega
+  rw [CloseS.uintBound_eq]; omega
 
 /-- What `unchecked { e + 1 }` is at `int128` (`inc_eval`). -/
 def wrapInc (e : PrimTy.int.Denote) : PrimTy.int.Denote :=
   CloseS.intOf ((e.1 + 1 + 170141183460469231731687303715884105728) %
     340282366920938463463374607431768211456 - 170141183460469231731687303715884105728)
-
-theorem wrapInc_val (e : PrimTy.int.Denote) :
-    (wrapInc e).1 = (e.1 + 1 + 170141183460469231731687303715884105728) %
-      340282366920938463463374607431768211456 - 170141183460469231731687303715884105728 :=
-  CloseS.intOf_val (by rw [intBound_lit]; omega)
 
 /-- **The increment of an `int128` value**: the successor below `type(int128).max`, and
 `type(int128).min` at it. -/
@@ -106,7 +97,7 @@ theorem wrapInc_int128 (e : PrimTy.int.Denote) :
       e.1 < 170141183460469231731687303715884105727 → (wrapInc e).1 = e.1 + 1) ∧
     (e.1 = 170141183460469231731687303715884105727 →
       (wrapInc e).1 = -170141183460469231731687303715884105728) := by
-  rw [wrapInc_val]; omega
+  rw [wrapInc, CloseS.intOf_val (by rw [CloseS.intBound_eq]; omega)]; omega
 
 /-- `int128(((w +% 1) +% 2^127) % 2^128 -% 2^127)`: what the elaborator writes for
 `unchecked { e + 1 }`, `w` the word of `e`. -/
@@ -125,7 +116,7 @@ theorem inc_eval {Γ : Ctx} (σ : State Queue Γ) {e : PrimTy.int.Denote} {w : P
   have hm := Int.tmod_eq_emod_of_nonneg (b := 340282366920938463463374607431768211456)
     (show 0 ≤ b.1 by rw [vb]; exact (mod_range _).1)
   obtain ⟨c, hc, vc⟩ := uint_ret (n := b.1.tmod 340282366920938463463374607431768211456)
-    (by rw [hm, uintBound_lit]; omega)
+    (by rw [hm, CloseS.uintBound_eq]; omega)
   obtain ⟨d, hd, vd⟩ := uint_ret (mod_range (c.1 - 170141183460469231731687303715884105728))
   refine eval_unop rfl (eval_binop rfl (eval_binop rfl (eval_binop rfl (eval_binop rfl
     (x := w) rfl rfl rfl ha) rfl rfl hb) rfl rfl hc) rfl rfl hd) ?_
@@ -133,9 +124,18 @@ theorem inc_eval {Γ : Ctx} (σ : State Queue Γ) {e : PrimTy.int.Denote} {w : P
   have h : (if d.1 < Semantics.intBound then d.1 else d.1 - Semantics.uintBound) =
       (e.1 + 1 + 170141183460469231731687303715884105728) %
         340282366920938463463374607431768211456 - 170141183460469231731687303715884105728 := by
-    rw [hm] at vc; rw [uintBound_lit] at *; rw [intBound_lit]
+    rw [hm] at vc; rw [CloseS.uintBound_eq] at *; rw [CloseS.intBound_eq]
     split <;> omega
-  rw [h, int_some (by rw [intBound_lit]; omega)]; rfl
+  rw [h, int_some (by rw [CloseS.intBound_eq]; omega)]; rfl
+
+/-- **What the model evaluates `unchecked { e + 1 }` to** (`wrapInc_int128`). -/
+theorem inc_int128 {Γ : Ctx} (σ : State Queue Γ) {e : PrimTy.int.Denote} {w : PrimTy.uint.Denote}
+    (hw : w.1 = e.1 % Semantics.uintBound) :
+    ∃ r, incVal.evalT (σ.push (t := .val .uint) w) = .ok r ∧
+      (-170141183460469231731687303715884105728 ≤ e.1 →
+        e.1 < 170141183460469231731687303715884105727 → r.1 = e.1 + 1) ∧
+      (e.1 = 170141183460469231731687303715884105727 →
+        r.1 = -170141183460469231731687303715884105728) := ⟨_, inc_eval σ hw, wrapInc_int128 e⟩
 
 /-! ## Reads and writes of the queue's words -/
 
@@ -255,8 +255,8 @@ theorem inc_steps {Γ : Ctx} (τ : State Queue (.val .int :: Γ)) (r : Name)
 
 /-! ## `pushBack` -/
 
-/-- `ensures _data[\old(_end)] == value`, and `_end` advanced: the successor below
-`type(int128).max`, `type(int128).min` at it. -/
+/-- `ensures _data[\old(_end)] == value`, and `_end` advanced: the successor from
+`type(int128).min` to below `type(int128).max`, `type(int128).min` at it, unsaid elsewhere. -/
 def pushEns : Fml Queue ([] ++ (Olds ++ [.val .uint])) := cdlIn![uint se1, old, oldNet]{
     find(storage, _data[find(old, _end)]) = se1 ∧
       ((-170141183460469231731687303715884105728 <= find(old, _end) ∧
@@ -285,7 +285,7 @@ theorem pushBack_run (σ : State Queue [.val .uint]) :
     (l := slotLoc .here) (v := .simple (.local (.there .here))) (a := σ.env.1) rfl
     (slot_resolve rfl) h1) ho), congrArg (State.drop (.push .refl)) hd, hw⟩
 
-/-- **`pushBack` never reverts**: `requires true`, both cases of the increment in `ensures`. -/
+/-- **`pushBack` never reverts**: `requires true`, both `int128` cases of the increment. -/
 theorem pushBack_total {Γ Γ' : Ctx} (ret : CallRet Γ [] Γ') :
     TotalSpec ret (call_part% 2 pushCall) cdlIn![uint se1]{ true } pushEns pushFrame := by
   refine ⟨fun σ _ => ?_, fun _ h => absurd trivial h⟩
@@ -310,7 +310,6 @@ theorem pushBack_total {Γ Γ' : Ctx} (ret : CallRet Γ [] Γ') :
         hk' ((holds_eq_of_eval (a := .pvV .here) rfl (den_read (r := endRef) rfl rfl)).2 h))
 
 /-! ## `popFront` and `front` -/
-
 def popReq : Fml Queue [] := cdlIn![]{ _begin < _end }
 
 /-- `ensures \result == \old(_data[_begin]) && _data[\old(_begin)] == 0`, and `_begin` advanced
@@ -478,8 +477,8 @@ theorem popFront_port_refuted : ¬ (⊨ᶠ popFrontTarget) := by
     (Fml.not_holds_imp_of_eval3 (Tools.poolDom []) ?_ (by decide +kernel))
   port_premises
 
-/-- info: 'Solidity.Examples.TotalSpecs.Queue.wrapInc_int128' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms wrapInc_int128
+/-- info: 'Solidity.Examples.TotalSpecs.Queue.inc_int128' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms inc_int128
 /-- info: 'Solidity.Examples.TotalSpecs.Queue.pushBack_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms pushBack_total
 /-- info: 'Solidity.Examples.TotalSpecs.Queue.popFront_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
