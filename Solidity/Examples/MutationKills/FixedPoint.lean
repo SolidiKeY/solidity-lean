@@ -26,7 +26,7 @@ theorem panicCode_values :
 theorem le_iff {t : FxTy} (a b : Fx t) : le a b = true ↔ a.1 ≤ b.1 := by
   simp only [le, decide_eq_true_eq]
 
-/-- An integer type whose range is exactly the whole numbers of `t` converts to `t`
+/-- An integer range that is exactly the whole numbers of `t` converts to `t`
 implicitly.  Mutant: `intImplicit` asks its upper bound to be strictly below `t.maxInt`. -/
 theorem intImplicit_full (t : FxTy) : t.intImplicit t.minInt t.maxInt = true := by
   simp only [FxTy.intImplicit, Int.le_refl, decide_true, Bool.and_self]
@@ -37,7 +37,8 @@ theorem solcImplicit_bits {t t' : FxTy} (h : t.solcImplicit t' = true) : t.bits 
   simp only [FxTy.solcImplicit, Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.1.1.2
 
-/-- solc converts a type implicitly only to one that reaches as far below zero.
+/-- solc converts a type implicitly only to one whose least whole number is no greater
+(a fraction below it can still be lost, `solc_lossy`).
 Mutant: `solcImplicit` without the comparison of lower bounds. -/
 theorem solcImplicit_minInt {t t' : FxTy} (h : t.solcImplicit t' = true) :
     t'.minInt ≤ t.minInt := by
@@ -70,13 +71,14 @@ theorem layout_head (t : FxTy) (ts : List FxTy) :
 
 /-! ## Constant expressions -/
 
-/-- A constant may have a numerator of 4097 bits and no more.
+/-- `fitsPrecision` accepts `2^4096`, of 4097 bits, and refuses `2^4097`, of 4098 bits.
 Mutant: `fitsPrecision` stops at 4096 bits. -/
 theorem fitsPrecision_num :
     fitsPrecision (2 ^ 4096) = true ∧ fitsPrecision (2 ^ 4097) = false := by decide +kernel
 
-/-- A base of more than 4097 bits is refused at every exponent.
-Mutant: `fitsPrecisionExp` without its bound on the base. -/
+/-- A base of more than 4097 bits is refused at every exponent, also at `0`.
+Mutant: `fitsPrecisionExp` without its bound on the base; it differs at exponent `0` only,
+which `ratPow` handles before asking. -/
 theorem fitsPrecisionExp_base {base : Nat} (h : 4096 < base.log2) (e : Nat) :
     fitsPrecisionExp base e = false := by
   have h0 : base ≠ 0 := fun hb => by subst hb; exact absurd h (by decide)
@@ -115,7 +117,7 @@ theorem eval_neg_lit (q : Rat) : CExpr.eval (.neg (.lit q)) = some (-q) := rfl
 
 /-- A constant that passed `precise` is within the precision bound (used by the next two
 theorems). -/
-theorem precise_fits {p q : Rat} (h : precise p = some q) : fitsPrecision q = true := by
+private theorem precise_fits {p q : Rat} (h : precise p = some q) : fitsPrecision q = true := by
   unfold precise at h
   split at h
   · cases h; assumption
@@ -148,19 +150,15 @@ theorem ofLiteral?_den_zero (t : FxTy) (n : Int) : ofLiteral? t n 0 = none := rf
 zero. -/
 theorem explicitConst?_den_zero (t : FxTy) (n : Int) : explicitConst? t n 0 = none := rfl
 
-/-- The extreme constants with a mobile type: `2^256 - 1` is a `ufixed256x0` and `2^256`
-has none; `-2^255` is a `fixed256x0` and `-2^255 - 1` has none.
-Mutants: `maxMag` with its two bounds swapped; with either bound lower by one. -/
+/-- The extreme whole values `mobileFx?` accepts: `2^256 - 1` at `ufixed256x0` but not
+`2^256`, and `-2^255` at the signed `fixed256x0` but not `-2^255 - 1`.
+Mutants: `maxMag` with its two bounds swapped; with either bound lower by one;
+`Conformance.sig` reporting every type as unsigned. -/
 theorem mobileFx?_extremes :
     Conformance.sig (mobileFx? (2 ^ 256 - 1)) = some (false, 256, 0) ∧
     mobileFx? (2 ^ 256) = none ∧
     Conformance.sig (mobileFx? (-2 ^ 255)) = some (true, 256, 0) ∧
     mobileFx? (-2 ^ 255 - 1) = none := by decide +kernel
-
-/-- The mobile type of `-0.5` is the signed `fixed8x1`.
-Mutant: `Conformance.sig` reports every type as unsigned. -/
-theorem mobileFx?_negative :
-    Conformance.sig (mobileFx? (mkRat (-1) 2)) = some (true, 8, 1) := by decide +kernel
 
 /-- An operand of type `ufixed8x0` and the literal `300.5` have the literal's mobile type
 `ufixed16x1` in common.  Mutant: `litCommon?` answers only with the operand's type. -/
@@ -214,8 +212,6 @@ end Solidity.Examples.MutationKills.FixedPoint
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FixedPoint.eval_half_pow
 /-- info: 'Solidity.Examples.MutationKills.FixedPoint.eval_neg_lit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FixedPoint.eval_neg_lit
-/-- info: 'Solidity.Examples.MutationKills.FixedPoint.precise_fits' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FixedPoint.precise_fits
 /-- info: 'Solidity.Examples.MutationKills.FixedPoint.eval_sub_fits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FixedPoint.eval_sub_fits
 /-- info: 'Solidity.Examples.MutationKills.FixedPoint.eval_mod_fits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -228,10 +224,6 @@ end Solidity.Examples.MutationKills.FixedPoint
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FixedPoint.mobileFx?_extremes
-/-- info: 'Solidity.Examples.MutationKills.FixedPoint.mobileFx?_negative' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FixedPoint.mobileFx?_negative
 /-- info: 'Solidity.Examples.MutationKills.FixedPoint.litCommon?_mobile' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
