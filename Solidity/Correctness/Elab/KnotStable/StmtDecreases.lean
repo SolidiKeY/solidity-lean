@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 
 /-! Decreases of the Stmt arm from inequalities on the potential. `StmtBounds C p`
 speaks of `p`, raw syntax, scopes and the outcomes of pure passes (at any typing
@@ -9,9 +10,16 @@ This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 `StmtSelectedDecreases` itself is not concluded: only the entries named by the
 theorems are. An own expression must be `quiet` after the passes: otherwise the
 hoister elaborates generated statements, and some of their bounds need the size
-of an earlier hoist's output. Not treated here: every other statement family. -/
+of an earlier hoist's output. Every other form
+is left open, among them initialized declarations, `=`, loops, calls and `try`. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
+
+/-- The statements whose own expressions are bounded by `StmtBounds.own`. -/
+def ownHoisted : RawStmt → Bool
+  | .ite .. | .require _ | .assert _ | .incDec .. | .opAssign .. | .declPush ..
+  | .declStoragePush .. => true
+  | _ => false
 
 /-- Inequalities on the potential, at the readers production uses. -/
 structure StmtBounds [FreshNames] (C : Contract) (p : Call → ElabScope → Nat) : Prop where
@@ -26,9 +34,9 @@ structure StmtBounds [FreshNames] (C : Contract) (p : Call → ElabScope → Nat
   /-- Checked bodies are entered with their mode recorded, unless the nesting is refused. -/
   checked : ∀ o ss sc, sc.overflow = none ∨ sc.overflow = some o → ∀ t ∈ ss,
     p (.stmt t) {sc with overflow := some o, top := false} < p (.stmt (.checked o ss)) sc
-  /-- A conditional's, `require`'s or `assert`'s condition, after the pure
-  preprocessing, when `quiet`, hands only smaller calls to the knot, at the same reader. -/
-  own : ∀ s s' Γ sc, (s matches .ite .. | .require _ | .assert _) = true → Prepared C sc Γ s s' →
+  /-- An own expression of an `ownHoisted` statement, after the pure preprocessing,
+  when `quiet`, hands only smaller calls to the knot, at the same reader. -/
+  own : ∀ s s' Γ sc, ownHoisted s = true → Prepared C sc Γ s s' →
     ∀ e ∈ s'.exprs, quiet e = true → ∀ r ∈ requests C e, p (.hoist r) sc < p (.stmt s) sc
 
 variable (C : Contract)
@@ -108,7 +116,7 @@ theorem checked (b : StmtBounds C p) (o : OFMode) (ss : List RawStmt) (sc st mem
 
 /-- Requests of a prepared own expression, at the entry's reader. -/
 theorem own_under (b : StmtBounds C p) {s s' : RawStmt} {sc : ElabScope} {Γ : ECtx}
-    (one : (s matches .ite .. | .require _ | .assert _) = true) (prep : Prepared C sc Γ s s')
+    (one : ownHoisted s = true) (prep : Prepared C sc Γ s s')
     {e r : RawExpr} (he : e ∈ s'.exprs) (hq : quiet e = true)
     (hr : r ∈ requests C e) (st memo) :
     Under C p s sc ⟨.hoist r, sc, st, memo⟩ :=
@@ -136,5 +144,45 @@ theorem assert (b : StmtBounds C p) (c : RawExpr) (sc st memo)
     StmtSelectedDecreasesAt C p (.assert c) sc st memo :=
   assert_below c sc st memo fun c' prep =>
     ⟨calm c' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm c' prep) hr⟩
+
+/-- `T x;` needs no inequality. -/
+theorem decl (T : RawTy) (x : String) (sc st memo) :
+    StmtSelectedDecreasesAt C p (.decl T x none) sc st memo := decl_below T x sc st memo
+
+/-- `T storage x;` needs no inequality. -/
+theorem declStorage (T : RawTy) (x : String) (sc st memo) :
+    StmtSelectedDecreasesAt C p (.declStorage T x none) sc st memo := declStorage_below T x sc st memo
+
+/-- `e++;` and `e--;` whose prepared place is `quiet`. -/
+theorem incDec (b : StmtBounds C p) (op : IncDec) (e : RawExpr) (sc st memo)
+    (calm : ∀ e', Prepared C sc st.1 (.incDec op e) (.incDec op e') → quiet e' = true) :
+    StmtSelectedDecreasesAt C p (.incDec op e) sc st memo :=
+  incDec_below op e sc st memo fun e' prep =>
+    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+
+/-- `T x = e.push();` whose prepared array is `quiet`. -/
+theorem declPush (b : StmtBounds C p) (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
+    (calm : ∀ e', Prepared C sc st.1 (.declPush T x e) (.declPush T x e') → quiet e' = true) :
+    StmtSelectedDecreasesAt C p (.declPush T x e) sc st memo :=
+  declPush_below T x e sc st memo fun e' prep =>
+    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+
+/-- `T storage x = e.push();` whose prepared array is `quiet`. -/
+theorem declStoragePush (b : StmtBounds C p) (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
+    (calm : ∀ e', Prepared C sc st.1 (.declStoragePush T x e) (.declStoragePush T x e') → quiet e' = true) :
+    StmtSelectedDecreasesAt C p (.declStoragePush T x e) sc st memo :=
+  declStoragePush_below T x e sc st memo fun e' prep =>
+    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+
+/-- `l op= r;` for `+= -= *= /= %=`, whose prepared operands are `quiet`. The
+wrapping forms elaborate a generated assignment and are not covered. -/
+theorem opAssign (b : StmtBounds C p) (op : BinOp) (l r : RawExpr) (sc st memo)
+    (compound : op.hasCompoundAssign = true)
+    (calm : ∀ l' r', Prepared C sc st.1 (.opAssign op l r) (.opAssign op l' r') →
+      quiet l' = true ∧ quiet r' = true) :
+    StmtSelectedDecreasesAt C p (.opAssign op l r) sc st memo :=
+  opAssign_below op l r sc st memo compound fun l' r' prep => ⟨calm l' r' prep, fun _ he =>
+    (List.mem_append.mp he).elim (own_under b rfl prep (by simp [RawStmt.exprs]) (calm l' r' prep).1)
+      (own_under b rfl prep (by simp [RawStmt.exprs]) (calm l' r' prep).2)⟩
 
 end Solidity.ElabAgree.StmtDecreases

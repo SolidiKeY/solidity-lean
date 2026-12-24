@@ -20,11 +20,11 @@ import Solidity.Examples.Correctness.CompiledTwinMigrationV2
 import Solidity.Examples.Correctness.Lowering.EmptyCallerInitial
 import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiFnType
+import Solidity.Examples.ElabTotal.CallDecreases
 import Solidity.Examples.ElabTotal.CallDispatchConditional
 import Solidity.Examples.ElabTotal.CallMemoryDispatch
 import Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
 import Solidity.Examples.ElabTotal.HoistAssignmentEntry
-import Solidity.Examples.ElabTotal.HoistBuiltinDecreases
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
 import Solidity.Examples.ElabTotal.HoistCompoundAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistConditional
@@ -35,6 +35,7 @@ import Solidity.Examples.ElabTotal.HoistIndexConditional
 import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
 import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
+import Solidity.Examples.ElabTotal.HoistStructuralDecreases
 import Solidity.Examples.ElabTotal.KnotEdges
 import Solidity.Examples.ElabTotal.KnotStableAssembly
 import Solidity.Examples.ElabTotal.KnotStableHoist
@@ -44,6 +45,7 @@ import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
 import Solidity.Examples.ElabTotal.ModifiedCallbackAssemblyV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2.Unreserved
+import Solidity.Examples.ElabTotal.RankPotential
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtConditional
 import Solidity.Examples.ElabTotal.StmtDecreases
@@ -84,6 +86,7 @@ import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.WordLevel
+import Solidity.Examples.Lowering.Loops.Identity
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
@@ -337,6 +340,7 @@ import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
 import Solidity.Examples.RedTeam.Evm.Dup17
+import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.InFragmentNames

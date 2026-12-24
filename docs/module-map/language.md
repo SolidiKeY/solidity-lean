@@ -473,6 +473,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Syntax/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
 | `Solidity/Examples/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
+| `Semantics/Surface/LowerCorrect/Thinning.lean` | [surface-thinning.md](language.d/surface-thinning.md) |  |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
 | `elabCallRetCoreTraceV2_erase` | [traced-integration.md](language.d/traced-integration.md) |  |
@@ -492,7 +493,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/UncheckedQuotRemProducerV2.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
-| `Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/Values.lean` (total helpers) | [values-helpers-total.md](language.d/values-helpers-total.md) |  |

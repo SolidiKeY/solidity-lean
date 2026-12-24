@@ -10,7 +10,7 @@ DocHistoryPurged	16
 DocLintClean	16	c06a57018b78f631
 EditorFeaturesProposal	17565
 EditorFeaturesProposalV2	2929	c06a57018b78f631
-ElabKernelTotalV2	18
+ElabKernelTotalV2	18	c06a57018b78f631
 ElabTotal	6895	c06a57018b78f631
 EndCleanup	3483	c06a57018b78f631
 Endpoint	13
@@ -62,6 +62,7 @@ SpecStrengthChecked	2469
 StmtTraceExistence	206	c06a57018b78f631
 StructuralTotalWide	364
 SumInvariants	2835
+SurfaceLoops	12	c06a57018b78f631
 Taclets	186
 Total	61
 TotalSpecs	512	c06a57018b78f631

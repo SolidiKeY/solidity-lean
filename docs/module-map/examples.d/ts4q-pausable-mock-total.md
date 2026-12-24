@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/OZPausable.lean` | Total specifications of the pausable mock: each function returns with `ensures` and its frame where `requires` holds and reverts otherwise; `pause(); unpause();` restores the state, and `normalProcess` needs the counter bound. |
