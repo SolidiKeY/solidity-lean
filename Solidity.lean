@@ -2129,6 +2129,7 @@ import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.SpecPredicates.Syntax
+import Solidity.Calculus.SpecPredicates.TotalUpdates
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
 import Solidity.Calculus.StatePartsScoped
