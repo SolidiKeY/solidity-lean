@@ -1,5 +1,5 @@
 import Solidity.Examples.Benchmark.Patterns.TwoStepOwnership
-import Solidity.Examples.TotalSpecs.Benchmarks
+import Solidity.Examples.TotalSpecs.Support
 
 /-! Total specifications of Compound's admin handover
 (`Examples/Benchmark/Patterns/TwoStepOwnership.lean`), which reports failure by its
@@ -36,8 +36,8 @@ theorem TotalSpec.ofParts {C : Contract} {Γ ps Γf : Ctx} {p : PrimTy} {r : Var
   | ok o => exact fun h₁ h₂ => ⟨⟨⟨h₁.1, h₂.1.1⟩, h₂.1.2⟩, h₁.2⟩
   | error e => exact fun h₁ _ => h₁
 
-/-- A total specification of a body holds of any body that runs alike, such as the same
-function inlined with other fresh names. -/
+/-- A total specification of a body holds of any body with the same runs and the same
+locals to drop, such as the same function inlined with other fresh names. -/
 theorem TotalSpec.ofRun {C : Contract} {Γ rs Γ' ps Γf : Ctx} {ret : CallRet Γ rs Γ'}
     {body body' : Prog C (rs ++ ps) Γf} {req : Fml C ps} {ens frame : Fml C (rs ++ (Olds ++ ps))}
     (h : TotalSpec ret body req ens frame)
@@ -94,7 +94,8 @@ theorem selfHandover : ⊨ᶠ dl!{ msg.sender == admin && msg.sender != 0 →
 
 /-! ## Who can change the admin -/
 
-/-- After `_setPendingAdmin(n)` the admin is the old one. -/
+/-- After `_setPendingAdmin(n)` the admin differs from the old one only if the caller was the
+nonzero pending admin (by the frame of `setPendingAdmin_total` it never differs). -/
 theorem setPendingAdmin_admin : ⊨ᶠ dl!{ a == admin && p == pendingAdmin →
     ⟨ r = _setPendingAdmin(n); ⟩ (admin != a → msg.sender == p && msg.sender != 0) } := by
   total_contract .nonpayable setPendingAdmin_total
