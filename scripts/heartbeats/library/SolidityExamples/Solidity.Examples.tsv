@@ -424,7 +424,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13613	c06a57018b78f631
+Goals.VerifierPackageIndependent	13617	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -577,6 +577,8 @@ Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MachineSpec.PiggyBank	25924	c06a57018b78f631
+MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
+MachineSpec.Purchase	353832	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787
 MemoryNegativeCountermodel	5996
@@ -711,6 +713,8 @@ SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
+SumInvariants.Burnable	242658	c06a57018b78f631
+SumInvariants.Capped	35535	c06a57018b78f631
 SumInvariants.Operations	3448
 SumInvariants.Tokens	50485
 Summaries.ArgumentHalts	4469
