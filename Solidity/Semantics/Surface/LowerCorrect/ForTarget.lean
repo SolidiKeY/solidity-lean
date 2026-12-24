@@ -14,7 +14,7 @@ results or hypotheses.
   (the loop under its flags), `forLowered` (the iteration `XStmt.lower` builds
   around a lowered body), and the inversion `XStmt.lower_loop_iff`.
 * The block: `XLower.forStart` (the state after the flags' declarations),
-  `forStart_flags`, `forStart_drop`, `forBlock_run`, and by outcome
+  `flagsExt` (the flags' scope), `forStart_flags`, `forStart_drop`, `forBlock_run`, and by outcome
   `forBlock_run_ok`, `forBlock_run_halt`, `forBlock_run_diverge`.
 * A turn: `XLower.setFlag`, `forTurn` (the iteration run, its locals popped),
   `loopBody_forIter` (it is the body the block's `TLoop.run` iterates),
@@ -136,7 +136,7 @@ theorem forBlock_run (a : LoopAnn C (loopCtx Γ)) (iter : Prog C (loopCtx Γ) Γ
     (TRun.loop (flag go) iter.ext iter.runR) TRun.nil))) σ).map (Out.drop flagsExt) = _
   have h : TRun.loop (flag go) iter.ext iter.runR (forStart σ) =
       TLoop.run (TRun.loopBody iter.ext iter.runR σ.H) (fun o => (flag go).evalT o.st)
-        ⟨forStart σ, List.prefix_refl _⟩ := rfl
+        ⟨forStart σ, List.prefix_refl _⟩ := TRun.loop_eq ..
   rw [← h]
   change ((((TRun.seq (TRun.loop (flag go) iter.ext iter.runR) TRun.nil (forStart σ)).map _).map
     _).map _).map _ = _
@@ -354,8 +354,8 @@ theorem forTurn_update {w : Out C (setFlag ((cntIx.ext pre.ext).ext body.ext) fa
   change ((forGoOn r pre.ext body.ext).evalT (w.st.drop upd.ext) >>= _).map _ = _
   rw [hg']; rfl
 
-/-- **The update is skipped**: the body left `break` or `return` set, so `go`
-is cleared; the locals of the body and the prefix are popped. -/
+/-- **The update is skipped**: `goOn` is false after the body, so `go` is
+cleared; the locals of the body and the prefix are popped. -/
 theorem forTurn_skip (hp : pre.run σ = .ok p) (hc : c.evalT p.st = .ok true)
     (hb : body.run (setFlag (go.ext pre.ext) true p).st = .ok b)
     (hg : (forGoOn r pre.ext body.ext).evalT
