@@ -1,0 +1,90 @@
+{
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.auction_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.auctionEnd_keeps_ended": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.bid_keeps_ended": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.bid_late_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.bid_permissive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.bid_unchecked_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.moves_keep_ended": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.phase_known": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.phase_unique": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.port_bid_after_end": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.port_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.spec_auctionEnd": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.spec_bid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.spec_constructor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.spec_start": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.spec_withdraw": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.start_keeps_ended": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/EnglishAuction.lean:Solidity.Examples.MachineSpec.EnglishAuction.withdraw_keeps_ended": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
