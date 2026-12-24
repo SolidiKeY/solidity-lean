@@ -20,7 +20,7 @@ Six attacks on both checkers found no false claim accepted.
    `entries_missing_refused`: an accepted list, longer or shorter at its end, is refused.
 3. *Another rule.* `wrong_rule_refused`: at a statement a rule entry passes only if it names the
    kind of the rule that fires, or `closeFalse`, which `closeFalse_valid` accepts for a valid claim.
-   A name is a premise's kind, not a taclet, so `update` passes for any assignment rule.
+   A name is a premise's kind, not a taclet: `update` names every rule with an `update` premise.
 4. *Leaf witnesses.* `false_leaf_refused`, `false_here_refused`, `undecided_refused`.
 5. *Undeclared rules.* `outside_rules_refused`, `check_derives`, `outside_declared_rules`.
 6. *Budget.* `budget_agrees`, `any_budget_sound`, `short_budget_refused`: a walk cut off by its
