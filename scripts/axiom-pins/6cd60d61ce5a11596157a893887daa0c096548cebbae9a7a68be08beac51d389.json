@@ -11,6 +11,11 @@
  "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.ledger_equations": [
   "propext"
  ],
+ "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.port_commits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/SumInvariants/StakingRewards.lean:Solidity.Examples.SumInvariants.StakingRewards.port_earned_frame": [
   "Classical.choice",
   "Quot.sound",

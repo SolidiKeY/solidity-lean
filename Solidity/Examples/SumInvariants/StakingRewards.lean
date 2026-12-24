@@ -11,25 +11,27 @@ stakes (`port_functions`). The invariant therefore cannot be stated about the po
 this file proves that a committed call of either function leaves the whole storage as it was
 (`port_rewardPerToken_frame`, `port_earned_frame`).
 
-The invariant is stated about `Ledger`, a contract **written here, not ported**: it declares the
-variables the port takes as arguments, contains the port's two functions unchanged
-(`ledger_equations`), and adds `updateReward`, `stake` and `withdraw` in the shape of the original's
-stake accounting, without its token transfers, clock, owner or funding (elapsed time and rate are
-arguments, as in the port). The original runs its bookkeeping inside `stake`
-and `withdraw` (a modifier); here `updateReward` is a separate function.
+The invariant is stated about `Ledger`, a contract **written here, not ported**. It contains the
+port's two functions unchanged (`ledger_equations`), declares storage for the balances, the supply
+and the reward values they are given, and adds `updateReward`, `stake` and `withdraw` in the shape of
+the original's stake accounting. It leaves out the original's token transfers, clock, owner, funding,
+`getReward` and checks for a positive amount; elapsed time and rate are arguments, as in the port. The
+original runs its bookkeeping inside `stake` and `withdraw` (a modifier); here `updateReward` is a
+separate function.
 
 * `pooled`: `sum(balanceOf) == totalSupply`. `Ledger` declares no constructor (`ledger_no_ctor`),
   so `initial_pooled` is the state after construction.
 * `rewardPerToken_keeps`, `earned_keeps`, `updateReward_keeps`, `stake_keeps`, `withdraw_keeps`:
-  every committed call keeps it; `ledger_functions` lists the functions.
+  every committed call keeps it. `ledger_functions` lists them, and last the control, which does not.
 * `stake_le_total`: each stake is at most the total.
 * `updateReward_untouched`: the reward bookkeeping changes no stake and not the total; the two
   equations write no storage at all (`rewardPerToken_frame`, `earned_frame`).
   `updateReward_writes` runs the bookkeeping where it does write.
 * Control: `withdrawStakeOnly` lowers only the stake. `stakeOnly_gap` gives the sum it leaves, and
-  `stakeOnly_breaks` a state with the invariant from which it commits to one without.
+  `stakeOnly_breaks` a reached state with the invariant from which it commits to one without.
 
-Nothing is said about reverted runs. The full original contract is `StakingPool.lean`'s subject.
+Nothing is said about reverted runs. `StakingPool.lean` treats the imported original (without
+`notifyRewardAmount`); the write rules `elsewhere` and `elsewhereMap` and the tactic `calm` follow it.
 -/
 
 namespace Solidity.Examples.SumInvariants.StakingRewards
@@ -50,7 +52,7 @@ theorem port_functions : StakingRewards.funs.map (·.1) = ["rewardPerToken", "ea
 
 /-! ## The ledger -/
 
-/-- The port's two functions over the state they take as arguments. Not a port.
+/-- Written here, not a port: the port's two functions, storage, and three functions around them.
 `withdrawStakeOnly` is the control: it forgets the total. -/
 def Ledger : Contract := contract!{
   mapping(address => uint) balanceOf;
@@ -262,13 +264,14 @@ theorem staked_pooled : pooled staked := by
   obtain ⟨⟨o, h, e⟩, _⟩ := staked_reached
   exact e ▸ stake_keeps _ o initial_pooled h
 
-/-- **The control.** From a reached state with the invariant `withdrawStakeOnly(1)` commits and
+/-- **The control.** From `staked`, reached and with the invariant, `withdrawStakeOnly(1)` commits and
 the invariant is gone. -/
-theorem stakeOnly_breaks : ∃ (σ : Entry) (o : Out Ledger σ.H _), pooled σ.storage ∧
-    Prog.run σ sumCall[Ledger]{ withdrawStakeOnly } = .ok o ∧ ¬ pooled o.st.storage := by
+theorem stakeOnly_breaks : pooled (entering staked (w 1)).storage ∧ ∃ o,
+    Prog.run (entering staked (w 1)) sumCall[Ledger]{ withdrawStakeOnly } = .ok o ∧
+      ¬ pooled o.st.storage := by
   obtain ⟨o, h⟩ := ran (x := Prog.run (entering staked (w 1))
     sumCall[Ledger]{ withdrawStakeOnly }) (by decide +kernel)
-  refine ⟨_, o, staked_pooled, h, fun hi => ?_⟩
+  refine ⟨staked_pooled, o, h, fun hi => ?_⟩
   obtain ⟨hs, ht⟩ := stakeOnly_gap h
   have h₀ : stakes.sum staked = readWord staked total := staked_pooled
   have h₁ : stakes.sum o.st.storage = readWord o.st.storage total := hi
@@ -277,7 +280,7 @@ theorem stakeOnly_breaks : ∃ (σ : Entry) (o : Out Ledger σ.H _), pooled σ.s
   omega
 /-- So it does not keep the invariant. -/
 theorem stakeOnly_not_keeps : ¬ Keeps pooled sumCall[Ledger]{ withdrawStakeOnly } := fun h =>
-  let ⟨σ, o, hi, hr, no⟩ := stakeOnly_breaks; no (h σ o hi hr)
+  let ⟨hi, o, hr, no⟩ := stakeOnly_breaks; no (h _ o hi hr)
 
 /-! ## The other runs commit too -/
 
@@ -293,6 +296,16 @@ theorem updateReward_writes : (match Prog.run (Γ := [.val .uint, .val .uint, .v
     | .ok o => decide (readWord o.st.storage ((⟨"rewards", rfl⟩ : MapSlot Ledger).cell (w 1)) = 6 ∧
         readWord o.st.storage (.ofRoot "rewardPerTokenStored" rfl) = 2000000000000000000)
     | .error _ => false) = true := by decide +kernel
+/-- The port's functions commit on these arguments, so their frames are not vacuous: supply 3 and
+balance 3, with the numbers of `updateReward_writes`. -/
+theorem port_commits (tx : TTx) (s : Storage StakingRewards) :
+    (Prog.run (Γ := [.val .uint, .val .uint, .val .uint, .val .uint])
+      { storage := s, H := [], heap := Heap.empty, env := (w 1, (w 6, (w 0, (w 3, ())))), tx := tx }
+      sumCall[StakingRewards]{ rewardPerToken }).isOk = true ∧
+    (Prog.run (Γ := [.val .uint, .val .uint, .val .uint, .val .uint])
+      { storage := s, H := [], heap := Heap.empty,
+        env := (w 0, (w 0, (w 2000000000000000000, (w 3, ())))), tx := tx }
+      sumCall[StakingRewards]{ earned }).isOk = true := ⟨rfl, rfl⟩
 
 /-- info: 'Solidity.Examples.SumInvariants.StakingRewards.port_no_mapping' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms port_no_mapping
@@ -332,4 +345,6 @@ theorem updateReward_writes : (match Prog.run (Γ := [.val .uint, .val .uint, .v
 #guard_msgs (whitespace := lax) in #print axioms withdraw_commits
 /-- info: 'Solidity.Examples.SumInvariants.StakingRewards.updateReward_writes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms updateReward_writes
+/-- info: 'Solidity.Examples.SumInvariants.StakingRewards.port_commits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms port_commits
 end Solidity.Examples.SumInvariants.StakingRewards
