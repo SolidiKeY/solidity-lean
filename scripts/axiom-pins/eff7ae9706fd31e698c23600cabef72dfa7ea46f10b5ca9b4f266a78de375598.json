@@ -1,0 +1,102 @@
+{
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.bounded_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.bounded_set_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.cancel_generated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.cancel_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.get_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.get_written": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.reset_generated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.reset_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.set_generated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.set_lines_weaker": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.set_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.set_written": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.status_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.stored_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.stored_cancel_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.stored_constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.stored_get_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.stored_reset_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.stored_set_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
