@@ -35,6 +35,7 @@ Benchmark.DataStructures.RingBuffer	44436
 Benchmark.DataStructures.Stack	20028
 Benchmark.Defi.ConstantProduct	44015
 Benchmark.Defi.ERC4626	130384	c06a57018b78f631
+Benchmark.Defi.ERC4626.Shares	308565	c06a57018b78f631
 Benchmark.Defi.Escrow	99453
 Benchmark.Defi.FixedRateVault	72940
 Benchmark.Defi.PaymentSplitter	68856
@@ -123,6 +124,7 @@ Benchmark.SolkeyData.ArrayReplaceFromEnd	52628
 Benchmark.SolkeyData.Enum	7868
 Benchmark.SolkeyData.IterableMapping	216989
 Benchmark.SolkeyData.NestedMapping	31600
+Benchmark.SolkeyGames.EtherGame	232020	c06a57018b78f631
 Benchmark.SolkeyGames.EtherStore	10278
 Benchmark.SolkeyGames.KingOfEther	181212
 Benchmark.SolkeyGames.SendEther	4232
@@ -164,7 +166,7 @@ Benchmark.Tokens.ERC721Burnable	41438
 Benchmark.Tokens.HardhatToken	31865
 Benchmark.Tokens.SolmateERC20	11493
 BenchmarkCorpus.CorpusCensus	95649	c06a57018b78f631
-BenchmarkCorpus.CorpusStatement	320705	c06a57018b78f631
+BenchmarkCorpus.CorpusStatement	320802	c06a57018b78f631
 BenchmarkCorpus.CorpusVerdicts	13	c06a57018b78f631
 BenchmarkCorpus.LeafExport.AccessRestriction	103517	c06a57018b78f631
 BenchmarkCorpus.LeafExport.ERC20	93670	c06a57018b78f631
@@ -314,6 +316,7 @@ Docs.HistoryPurgedShapes	518	c06a57018b78f631
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
+ElabTotal.HoistBuiltinDecreases	13585	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
 ElabTotal.HoistConditional	49965	c06a57018b78f631
 ElabTotal.HoistSliceConditional	6795	c06a57018b78f631
@@ -393,7 +396,8 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	47404	c06a57018b78f631
+Goals.MachineSpecs	161	c06a57018b78f631
+Goals.OffCriticalPath	47566	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -418,7 +422,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13561	c06a57018b78f631
+Goals.VerifierPackageIndependent	13591	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -438,6 +442,7 @@ LexMetrics	8938
 LexRuleSyntax	17340
 LexTermSize	1480
 LexVariant	1322
+LifetimeMachine.Job	67986	c06a57018b78f631
 LinearDecision	19890
 LoopFrames.Footprints	11212	c06a57018b78f631
 LoopFrames.Keeps	10997	c06a57018b78f631
@@ -569,6 +574,7 @@ Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
+MachineSpec.PiggyBank	25924	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787
 MemoryNegativeCountermodel	5996
@@ -585,7 +591,7 @@ Panic.ProvenanceEval	1961	c06a57018b78f631
 Panic.ProvenanceUpdates	6896	c06a57018b78f631
 Panic.Result	2578	c06a57018b78f631
 Panic.SessionFrame	16229	c06a57018b78f631
-Panic.SessionLaw	4165	c06a57018b78f631
+Panic.SessionLaw	5941	c06a57018b78f631
 Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
 Preconditions	29253
@@ -697,6 +703,7 @@ SpecPredicates.Closed	2638	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
 SpecPredicates.Printed	923	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
+SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
@@ -720,6 +727,7 @@ Tactics.AbiHexCall	69409	c06a57018b78f631
 Tactics.AggregateSlices	23085
 Tactics.Aggregates	30953
 Tactics.AggregatesImport	51669	c06a57018b78f631
+Tactics.AllLeftLater	72657	c06a57018b78f631
 Tactics.AnonLocalCapture	57975
 Tactics.ApplySteps	19873
 Tactics.ArrayScans	365139
@@ -745,6 +753,7 @@ Tactics.CallFunctionTransform	18638
 Tactics.CallOperands	200520
 Tactics.CallResultCapture	5251
 Tactics.CallResultRestore	7246
+Tactics.CallSharingDefault	333811	c06a57018b78f631
 Tactics.CallSummary	503689
 Tactics.Callback	429958	c06a57018b78f631
 Tactics.CallbackRuns	4190	c06a57018b78f631
@@ -909,6 +918,7 @@ Tactics.UpdRulesScoped	12184
 Tactics.UpdateRules	40045
 Tactics.Values	192675
 Termination	7877
+TokenSpec.Coin	16384	c06a57018b78f631
 Tools	34756
 TotalRecursion.Functions	1257	c06a57018b78f631
 TotalRecursion.Mutual	97605	c06a57018b78f631
