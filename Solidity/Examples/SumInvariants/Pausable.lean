@@ -137,6 +137,20 @@ local macro "open_run " hr:ident q:term : tactic => `(tactic|
   (refine steps (Q := $q) ?_ $hr
    simp only [Prog.runC, Stmt.runC]))
 
+/-- The run of a function that is only a flag guard. -/
+local macro "guard_run " hr:ident want:term : tactic => `(tactic|
+  (open_run $hr fun u => Flag $want _ ∧ u.storage = _
+   apply seq; refine enter fun e he τ hτ => ?_; cases he; guard τ h $want
+   intro _; apply MappingSum.done; subst hτ; exact ⟨h, rfl⟩))
+
+/-- The run of a flag guard followed by the opposite assignment. -/
+local macro "switch_run " hr:ident want:term:max new:term:max : tactic => `(tactic|
+  (open_run $hr fun u => Flag $want _ ∧ Storage.save _ flag (.prim $new) = some u.storage
+   apply seq; refine enter fun e he τ hτ => ?_; cases he
+   apply seq; refine enter fun e he π hπ => ?_; cases he; guard π h $want
+   intro _; apply seq; refine assignValue (r := flag) rfl fun b t hb hs => ?_; cases hb
+   apply MappingSum.done; intro _; apply MappingSum.done; subst hπ hτ; exact ⟨h, hs⟩))
+
 /-- The constructor only clears the flag. -/
 theorem constructor_run {σ : State ERC20Pausable []} {o}
     (hr : Prog.run σ sumCall[ERC20Pausable]{ constructor } = .ok o) :
@@ -159,45 +173,31 @@ theorem paused_run {σ : State ERC20Pausable [.old]} {o}
 theorem requireNotPaused_run {σ : State ERC20Pausable [.old]} {o}
     (hr : Prog.run σ sumCall[ERC20Pausable]{ _requireNotPaused } = .ok o) :
     Flag false σ.storage ∧ o.st.storage = σ.storage := by
-  open_run hr fun u => Flag false σ.storage ∧ u.storage = σ.storage
-  apply seq; refine enter fun e he τ hτ => ?_; cases he; guard τ h false
-  intro _; apply MappingSum.done; subst hτ; exact ⟨h, rfl⟩
+  guard_run hr false
 
 /-- `_requirePaused` returns only while paused, and writes nothing. -/
 theorem requirePaused_run {σ : State ERC20Pausable [.old]} {o}
     (hr : Prog.run σ sumCall[ERC20Pausable]{ _requirePaused } = .ok o) :
     Flag true σ.storage ∧ o.st.storage = σ.storage := by
-  open_run hr fun u => Flag true σ.storage ∧ u.storage = σ.storage
-  apply seq; refine enter fun e he τ hτ => ?_; cases he; guard τ h true
-  intro _; apply MappingSum.done; subst hτ; exact ⟨h, rfl⟩
+  guard_run hr true
 
 /-- `_pause` returns only while not paused, and its one write sets the flag. -/
 theorem pause_run {σ : State ERC20Pausable [.old]} {o}
     (hr : Prog.run σ sumCall[ERC20Pausable]{ _pause } = .ok o) :
     Flag false σ.storage ∧ σ.storage.save flag (.prim true) = some o.st.storage := by
-  open_run hr fun u => Flag false σ.storage ∧ σ.storage.save flag (.prim true) = some u.storage
-  apply seq; refine enter fun e he τ hτ => ?_; cases he
-  apply seq; refine enter fun e he π hπ => ?_; cases he; guard π h false
-  intro _; apply seq; refine assignValue (r := flag) rfl fun b t hb hs => ?_; cases hb
-  apply MappingSum.done; intro _; apply MappingSum.done; subst hπ hτ; exact ⟨h, hs⟩
+  switch_run hr false true
 
 /-- `_unpause` returns only while paused, and its one write clears the flag. -/
 theorem unpause_run {σ : State ERC20Pausable [.old]} {o}
     (hr : Prog.run σ sumCall[ERC20Pausable]{ _unpause } = .ok o) :
     Flag true σ.storage ∧ σ.storage.save flag (.prim false) = some o.st.storage := by
-  open_run hr fun u => Flag true σ.storage ∧ σ.storage.save flag (.prim false) = some u.storage
-  apply seq; refine enter fun e he τ hτ => ?_; cases he
-  apply seq; refine enter fun e he π hπ => ?_; cases he; guard π h true
-  intro _; apply seq; refine assignValue (r := flag) rfl fun b t hb hs => ?_; cases hb
-  apply MappingSum.done; intro _; apply MappingSum.done; subst hπ hτ; exact ⟨h, hs⟩
+  switch_run hr true false
 
 /-- The hook returns only while not paused, and writes nothing. -/
 theorem hook_run {σ : State ERC20Pausable [.old, .val .uint, .val .uint, .val .uint]} {o}
     (hr : Prog.run σ sumCall[ERC20Pausable]{ _beforeTokenTransfer } = .ok o) :
     Flag false σ.storage ∧ o.st.storage = σ.storage := by
-  open_run hr fun u => Flag false σ.storage ∧ u.storage = σ.storage
-  apply seq; refine enter fun e he τ hτ => ?_; cases he; guard τ h false
-  intro _; apply MappingSum.done; subst hτ; exact ⟨h, rfl⟩
+  guard_run hr false
 
 /-- `_transfer(holder, to, amount)` returns only while not paused, with the effect `Sent`. -/
 theorem transferCore_run {σ : State ERC20Pausable [.old, .val .uint, .val .uint, .val .uint]} {o}
