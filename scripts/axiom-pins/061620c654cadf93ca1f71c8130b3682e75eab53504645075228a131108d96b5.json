@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/Log2.lean:Solidity.Examples.TotalSpecs.Log2.line_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Log2.lean:Solidity.Examples.TotalSpecs.Log2.log2_natural": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Log2.lean:Solidity.Examples.TotalSpecs.Log2.log2_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Log2.lean:Solidity.Examples.TotalSpecs.Log2.log2_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Log2.lean:Solidity.Examples.TotalSpecs.Log2.log2_total_net": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Log2.lean:Solidity.Examples.TotalSpecs.Log2.log2Target_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Log2.lean:Solidity.Examples.TotalSpecs.Log2.result_not_injective": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
