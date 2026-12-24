@@ -389,7 +389,6 @@ import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.Voting
-import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
@@ -573,6 +572,7 @@ import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.EtherWallet
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify

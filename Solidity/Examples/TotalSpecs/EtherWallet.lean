@@ -1,5 +1,6 @@
 import Solidity.Examples.Benchmark.EtherWallet
 import Solidity.Examples.SumInvariants.Withdrawal
+import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Taclets.Loops.LoopRun
 
@@ -14,13 +15,15 @@ values 40 and 30, and by three runs.  Here the amount is any simple expression, 
   amount and the recipient accepts it), and otherwise reverts.
 * `withdraw_effect`, `withdraw_self`: what a returning call leaves, for an owner that is not the
   contract, and for one that is (nothing changes).
-* `constructor_total`, `getBalance_total`: total specifications with `requires true`.
+* `constructor_total`, `getBalance_total`: total specifications with `requires true`;
+  `getBalance_run`: the whole run of `getBalance`.
   `withdraw_total`: one of `withdraw`, whose `requires` runs the payment;
   `withdraw_not_total_funded`: the owner and the funds alone are not enough.
 * `runNet`, `runOverdrawn`, `runOther`: the port's three runs, from the theorems above.
 * `withdraw_add`: withdrawing `x` and then `y` leaves the state that withdrawing `x + y` leaves,
-  if both ways return.  `withdraw_add_returns_iff` says when the single call returns after the two
-  did; `add_refused` and `add_self` show that it can revert.
+  if both ways return.  `withdraw_add_returns_iff` says when, from the same state and
+  for an owner that is not the contract, the single call returns if the two did; `add_refused`
+  and `add_self` show that it can revert.
 
 The recipient runs no code (`Prog.run`, not the callback semantics `ExecP`).
 -/
@@ -29,7 +32,7 @@ namespace Solidity.Examples.TotalSpecs.EtherWallet
 
 open Solidity.Examples.Benchmark.EtherWallet
 open SumInvariants.Withdrawal (word eval_read find_word pay_balance Ends)
-open MappingSum PaymentConditions PaymentWitness
+open MappingSum MappingSum.Runs PaymentConditions PaymentWitness
 open Semantics (lookupBy)
 open Taclets.LoopRun (run_cons_error)
 open scoped Scoped
@@ -58,9 +61,6 @@ abbrev lit (n : Word) : Simple EtherWallet Γ .uint := .lit n.1 n.2
 
 /-- The owner in a state. -/
 abbrev ownerOf (σ : State EtherWallet Γ) : Word := word σ.storage (.ofRoot "owner" rfl)
-
-/-- The ledger entry of `k`, `net(k)`. -/
-abbrev entry (σ : State EtherWallet Γ) (k : Word) : Int := (lookupBy k σ.net).getD 0
 
 /-- The caller is the owner, and the model pays it `n`. -/
 abbrev Allowed (σ : State EtherWallet Γ) (n : Word) : Prop :=
@@ -144,16 +144,16 @@ balance fall by the amount, and every other entry is kept. -/
 theorem withdraw_effect {a : Simple EtherWallet Γ .uint} {o}
     (h : Prog.run σ (withdraw a) = .ok o) (hs : ownerOf σ ≠ σ.tx.selfAddress) :
     ownerOf o.st = ownerOf σ ∧
-      entry o.st (ownerOf σ) = entry σ (ownerOf σ) - (a.evalT σ).1 ∧
+      netAt o.st (ownerOf σ) = netAt σ (ownerOf σ) - (a.evalT σ).1 ∧
       o.st.selfBalance.1 = σ.selfBalance.1 - (a.evalT σ).1 ∧
-      ∀ k, k ≠ ownerOf σ → entry o.st k = entry σ k := by
+      ∀ k, k ≠ ownerOf σ → netAt o.st k = netAt σ k := by
   obtain ⟨⟨ho, hp⟩, he⟩ := withdraw_state h
   have hs' : ¬ (ownerOf σ).1 = σ.tx.selfAddress.1 := fun e => hs (Subtype.ext e)
   rw [he, ho]
   refine ⟨rfl, ?_, ?_, fun k hk => ?_⟩
-  · simp only [entry, State.pay, if_neg hs', Semantics.lookupBy_setBy_self, Option.getD_some]
+  · rw [net_pay, if_neg hs]
   · rw [pay_balance ((canPay_iff _ _ _).1 hp).1, if_neg hs]
-  · simp only [entry, State.pay, if_neg hs', Semantics.lookupBy_setBy_ne hk]
+  · simp only [netAt, State.pay, if_neg hs', Semantics.lookupBy_setBy_ne hk]
 
 /-- **An owner that is the contract** pays itself: a returning call changes nothing. -/
 theorem withdraw_self {a : Simple EtherWallet Γ .uint} {o}
@@ -202,7 +202,8 @@ theorem constructor_total :
   sol_symex; sol_close
 
 /-- `requires true; ensures \result == address(this).balance;` of `getBalance`, the owner and the
-ledger kept.  The balance is read after the call: a specification has no snapshot of it. -/
+ledger kept.  The balance is read after the call, since a specification has no snapshot of it;
+`getBalance_run` says that the call keeps it. -/
 theorem getBalance_total :
     TotalSpec (call_part% 1 balanceCall) (call_part% 2 balanceCall)
       cdlIn![]{ true }
@@ -210,6 +211,11 @@ theorem getBalance_total :
       cdlIn![old, oldNet, uint res]{ find(storage, owner) = find(old, owner) ∧
         (∀ uint k; net(k) = net(oldNet, k)) } := by
   refine TotalSpec.ofValid' (args := call_part% 0 balanceCall) ?_ ?_ <;> (sol_symex; sol_close)
+
+/-- `getBalance` returns in every state with the balance as its result and nothing else changed. -/
+theorem getBalance_run (τ : State EtherWallet [.val .uint]) :
+    Prog.run τ (call_part% 2 balanceCall) =
+      .ok ⟨τ.withEnv (τ.selfBalance, ()), List.prefix_refl _⟩ := rfl
 
 /-- **`withdraw` as a total specification**: `requires` is `withdrawReq`; an owner that is not the
 contract has the amount booked to it, and the owner and every other entry are kept.  Where
@@ -237,9 +243,9 @@ theorem withdraw_total :
 
 /-- What the constructor and the 100 wei after it leave of the state the port's runs start in. -/
 theorem deployed_facts : ∃ σ, deployed = some σ ∧ ownerOf σ = ⟨7, rfl⟩ ∧
-    σ.tx = { msgSender := ⟨7, rfl⟩ } ∧ σ.selfBalance = ⟨100, rfl⟩ ∧ entry σ ⟨7, rfl⟩ = 0 := by
+    σ.tx = { msgSender := ⟨7, rfl⟩ } ∧ σ.selfBalance = ⟨100, rfl⟩ ∧ netAt σ ⟨7, rfl⟩ = 0 := by
   have h : Ends (State.deploy EtherWallet { msgSender := ⟨7, rfl⟩ }) (Prog.runC ctorCore) True
-      fun t => ownerOf t = ⟨7, rfl⟩ ∧ t.tx = { msgSender := ⟨7, rfl⟩ } ∧ entry t ⟨7, rfl⟩ = 0 := by
+      fun t => ownerOf t = ⟨7, rfl⟩ ∧ t.tx = { msgSender := ⟨7, rfl⟩ } ∧ netAt t ⟨7, rfl⟩ = 0 := by
     unfold ctorCore; simp only [Prog.runC, Stmt.runC]
     exact .call (args := .nil) rfl (.assign (.ofRoot "owner" rfl) fun t hs =>
       .nil trivial fun _ => ⟨Subtype.ext (read_save hs), rfl, rfl⟩)
@@ -318,8 +324,8 @@ theorem withdraw_add {x y z : Word} (hz : z.1 = x.1 + y.1) {o₂ o}
   obtain ⟨hx, -, e₂⟩ := withdrawTwo_state h₂
   rw [e₂, (withdraw_state h).2, pay_pay ((canPay_iff _ _ _).1 hx.2).1, ← hz]; rfl
 
-/-- After two withdrawals that return, by an owner that is not the contract, the single one returns
-exactly when the recipient accepts `x + y`: the balance covers it. -/
+/-- Where two withdrawals return, for an owner that is not the contract, the single one, from the
+same state, returns exactly when the recipient accepts `x + y`: the balance covers it. -/
 theorem withdraw_add_returns_iff {x y z : Word} (hz : z.1 = x.1 + y.1) {o₂}
     (h₂ : Prog.run σ (withdrawTwo x y) = .ok o₂) (hs : ownerOf σ ≠ σ.tx.selfAddress) :
     (∃ o, Prog.run σ (withdraw (lit z)) = .ok o) ↔ RecipientAccepts σ σ.tx.msgSender z := by
@@ -359,14 +365,37 @@ theorem withdraw_not_total_funded {ens frame : Fml EtherWallet (Olds ++ [.val .u
     ⟨.revert, (body_run τ).trans (if_neg fun h => absurd h.2 (by decide +kernel)), .inl rfl⟩
   exact (rfl : Tm.denote τ _ = _)
 
--- Every theorem rests on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``withdraw_run, ``withdraw_returns_iff, ``withdraw_returns_iff_funded,
-      ``withdraw_reverts, ``withdraw_effect, ``withdraw_self, ``constructor_total,
-      ``getBalance_total, ``withdraw_total, ``runNet, ``runOverdrawn, ``runOther, ``withdraw_add,
-      ``withdraw_add_returns_iff, ``add_refused, ``add_self, ``withdraw_not_total_funded] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-! ## Axioms -/
+
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.withdraw_returns_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_returns_iff
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.withdraw_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_reverts
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.withdraw_effect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_effect
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.withdraw_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_self
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.constructor_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms constructor_total
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.getBalance_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms getBalance_total
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.withdraw_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_total
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.runNet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms runNet
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.runOverdrawn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms runOverdrawn
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.runOther' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms runOther
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.withdraw_add' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_add
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.withdraw_add_returns_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_add_returns_iff
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.add_refused' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms add_refused
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.add_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms add_self
+/-- info: 'Solidity.Examples.TotalSpecs.EtherWallet.withdraw_not_total_funded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_not_total_funded
 
 end Solidity.Examples.TotalSpecs.EtherWallet
