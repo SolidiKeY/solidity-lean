@@ -12,10 +12,9 @@ version 1 is the instance at `Request` and `Generated R` on `Nat` (`boundsV2_iff
 
 The structural requests are `MemberRequest C`, narrower than version 1's `Request` in
 one case: a named construction requests exactly the call production builds, one
-argument per struct member. `Request.named` admits any number of repeated arguments,
+argument per struct member (`namedCall`). `Request.named` admits any number of repeated arguments,
 which no natural-number potential growing with the argument count can bound.
-This defines no `rankV3` and does not prove
-`Solidity.Goals.elabKernelTotal`.
+This defines no `rankV3` and does not prove `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases
 open Semantics ElabCallHeight
@@ -65,36 +64,18 @@ theorem request_height {e a : RawExpr} (h : Request e a) : height a < height e :
     have : cost "ecrecover" = 2 ∧ cost "abi.encode" = 1 := ⟨rfl, rfl⟩
     simp only [height]; omega
 
-/-- The call a named construction becomes: one argument per struct member, zero where
-the member is not given. -/
-def memberCall (C : Contract) (f : String) (ns : List String) (args : List RawExpr) : RawExpr :=
-  .call f (((C.structFields f).map (·.1)).map fun g => (lookupBy g (ns.zip args)).getD (.num 0))
-
 /-- The expressions the structural hoister re-issues. -/
 inductive MemberRequest (C : Contract) : RawExpr → RawExpr → Prop
   | operand {e a : RawExpr} (h : a ∈ operands e) : MemberRequest C e a
   | named (f : String) (ns : List String) (args : List RawExpr) :
-      MemberRequest C (.named f ns args) (memberCall C f ns args)
+      MemberRequest C (.named f ns args) (namedCall C f ns args)
   | ecrecover (args : List RawExpr) :
       MemberRequest C (.call "ecrecover" args) (.call "abi.encode" args)
-
-/-- A named argument looked up by member is an argument or the zero default. -/
-private theorem lookup_mem (g : String) : ∀ (ns : List String) (args : List RawExpr),
-    (lookupBy g (ns.zip args)).getD (.num 0) ∈ args ∨
-      (lookupBy g (ns.zip args)).getD (.num 0) = .num 0
-  | [], _ | _ :: _, [] => .inr rfl
-  | n :: ns, a :: args => by
-    simp only [List.zip_cons_cons, lookupBy]
-    split
-    · exact .inl List.mem_cons_self
-    · exact (lookup_mem g ns args).imp_left (List.mem_cons_of_mem _)
 
 /-- Each is a request of version 1. -/
 theorem MemberRequest.request {e a : RawExpr} : MemberRequest C e a → Request e a
   | .operand h => .operand h
-  | .named f ns args => .named f ns args _ fun a ha => by
-      obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
-      exact lookup_mem g _ _
+  | .named f ns args => .namedCall C f ns args
   | .ecrecover args => .ecrecover args
 
 /-- The weighted rank a route must stay below, for a potential in any order. -/
