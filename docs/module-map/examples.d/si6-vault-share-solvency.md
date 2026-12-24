@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Vault.lean` | FixedRateVault `deposit` and `withdraw`: `sum(shares) == totalSupply == totalAssets` kept and other holders' shares unchanged, without callbacks and against a callee that keeps the same fact; when `withdraw` succeeds; a store violating the invariant on which it reverts. |
