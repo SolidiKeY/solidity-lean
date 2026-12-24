@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/SumInvariants/WrappedEther.lean:Solidity.Examples.SumInvariants.WrappedEther.withdraw_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/WrappedEther.lean:Solidity.Examples.SumInvariants.WrappedEther.wrapped_ether_sum_invariant": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
