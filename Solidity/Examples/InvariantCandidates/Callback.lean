@@ -26,12 +26,14 @@ oracle for plain validity and one for callback validity:
 * `settle_leaves`: the callback states that explain the losses.  Candidate 1 is
   lost because `I` lets the callee leave `owed = 10`, `paid = 0` (`lost_1`);
   against a callee that also keeps candidate 1 nothing is lost (`kept_strong`).
+  So `I` is too weak for candidate 1, it is not a re-entrancy bug: without
+  callbacks this contract's functions preserve the plain list (`kept_plain`).
 * `callback_inductive`: from the goal `invariantCandidatesFiltered`, the
   conjunction kept with callbacks is inductive with callbacks.
 * `Early`: the call before the bookkeeping.  Without callbacks the same three
   candidates are kept; with them the filter returns `none`, whatever the oracle
-  (`Early.callback_none`), and here the callback state is one that a re-entrant
-  `settle()` leaves (`Early.reentered`).
+  (`Early.callback_none`), and here the callback state is the storage
+  a second `settle()` leaves (`Early.reentered`).
 
 `Examples/Tactics/Houdini.lean` filters with a callback oracle too, on a
 contract that calls nobody, where the two readings agree.  Here they differ.
@@ -146,7 +148,7 @@ def candidates {C : Contract} (owed paid : T C) : List (Spec C []) :=
 macro "books(" owed:num ", " paid:num ")" : term =>
   `(.cons (.prim (u $owed)) (.cons (.prim (u $paid)) .nil))
 
-/-- A state with `10` in funds. -/
+/-- A state with `10` in funds; the sender and the contract are at the default address. -/
 def world {C : Contract} (st : Storage C) : State C [] :=
   { storage := st, H := [], heap := Heap.empty, env := (), selfBalance := ⟨10, rfl⟩ }
 
@@ -387,8 +389,8 @@ theorem kept_callback : filter OC 3 = none ∧
     [0, 1, 2, 3, 4].filter (keeps OC [0, 1, 2, 3, 4]) = [1] ∧
     [1].filter (keeps OC [1]) = [] := by decide +kernel
 
-/-- **The callback state is a re-entrant one**: `settle()` called again from
-`owed = 5`, `paid = 5` leaves `0` and `10`. -/
+/-- **The callback storage is what a second `settle()` leaves**: run from
+`owed = 5`, `paid = 5`, it ends in `0` and `10`. -/
 theorem reentered :
     (Prog.run (world books(5, 5)) (S.steps.getD 1 default).prog).map (·.st.storage) =
       .ok books(0, 10) := by
