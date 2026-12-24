@@ -12,7 +12,7 @@ import Solidity.Examples.TotalSpecs.UniswapV2Library
 * `gcd_total`: `requires true`, the port's two `ensures` (`port_ensures`), the ledger kept.
   `gcd_total_of`: any frame that holds where the storage and the ledger are kept. `Gcd` declares no
   state variable, so no clause reads its storage; `gcd_run` says that it is the entry storage.
-* `gcd_zero_right`: `⟨ z = gcd(a, 0); ⟩ z == a`, from `gcd_total`.
+* `gcd_zero_right`: `⟨ z = gcd(a, 0); ⟩ z == a`, from `gcd_total` (exhaustion aside, as below).
 * `gcd_comm_run`: `gcd(a, b)` and `gcd(b, a)` return the same value.
 * `Reverting.box_not_enough`: the control, a body that always reverts.
 
@@ -26,7 +26,7 @@ the normal one from the run, the exceptional one void, as `requires` is `true`.
 namespace Solidity.Examples.TotalSpecs.Gcd
 
 open Solidity.Examples.Benchmark.Algorithms.Gcd
-open Solidity.Examples.TotalSpecs.UniswapV2Library (range checked)
+open Solidity.Examples.TotalSpecs.UniswapV2Library (range)
 open scoped Scoped
 local instance : InContract := ⟨Gcd⟩
 
@@ -43,7 +43,7 @@ def gcdCall : Fml Gcd [] := dl!{ [ uint z = gcd(a, b); ] true }
 /-- The natural number a `uint` holds. -/
 def nat (a : PrimTy.uint.Denote) : Nat := a.val.toNat
 
-theorem nat_cast (a : PrimTy.uint.Denote) : (nat a : Int) = a.val := Int.toNat_of_nonneg (range a).1
+theorem nat_cast (a : PrimTy.uint.Denote) : (nat a : Int) = a.val := Decide.uint_toNat_cast a
 
 /-- A natural number at most a `uint`, as a `uint`. -/
 def natU (n : Nat) (a : PrimTy.uint.Denote) (h : n ≤ nat a) : PrimTy.uint.Denote :=
@@ -70,8 +70,8 @@ theorem modU_val (x y : PrimTy.uint.Denote) : (modU x y).val = x.val.tmod y.val 
   rw [← nat_cast x, ← nat_cast y]; rfl
 
 theorem ofInt?_mod (x y : PrimTy.uint.Denote) :
-    PrimTy.uint.ofInt? (x.val.tmod y.val) = some (modU x y) := by
-  rw [← modU_val]; exact (checked (range _).1 (range _).2).1
+    PrimTy.uint.ofInt? (x.val.tmod y.val) = some (modU x y) :=
+  Decide.uint_ofInt?_of_val (modU_val x y)
 
 /-- The loop's guard `y != 0`. -/
 def loopCond : Val Gcd Ls .bool :=
@@ -205,10 +205,10 @@ end Clauses
 
 /-- `ensAt` is the postcondition of the port's `spec!{ gcd }`, read there over a captured local,
 `result`, `b` and `a`. -/
-theorem port_ensures : ∃ x y R, ∃ P : Prog Gcd Ps (.val .uint :: .val .uint :: Ps), spec!{ gcd } =
-    .bind .box x (.val .uint) (.bind .box y (.val .uint) (.imp R (.modal .box P .nil
-      (ensAt (.there .here) (.there (.there (.there .here))) (.there (.there .here)))))) :=
-  ⟨_, _, _, _, rfl⟩
+theorem port_ensures : ∃ R, ∃ P : Prog Gcd Ps (.val .uint :: .val .uint :: Ps), spec!{ gcd } =
+    .bind .box (.user "a") (.val .uint) (.bind .box (.user "b") (.val .uint) (.imp R
+      (.modal .box P .nil (ensAt (.there .here) (.there (.there (.there .here))) (.there (.there .here)))))) :=
+  ⟨_, _, rfl⟩
 
 /-- The port's `ensures` in the frame of a contract. -/
 abbrev gcdEns : Fml Gcd Es :=
@@ -239,6 +239,7 @@ theorem ens_holds (st H hp nt sb tx n o) (b a : PrimTy.uint.Denote) :
   have m (x : PrimTy.uint.Denote) {h} := mod_eq_zero x ⟨d, CloseS.inRange_uint_of h₀ h₁⟩ (h := h)
   simp only [Int.ne_of_gt h, if_false, Option.bind_some, m, hd]
   exact ⟨fun p q => ⟨p, q⟩, id⟩
+
 /-- **`gcd`'s total specification with any frame** that holds where the storage and the ledger are
 those of the entry, whatever the result. -/
 theorem gcd_total_of {frame : Fml Gcd Es}
@@ -249,15 +250,17 @@ theorem gcd_total_of {frame : Fml Gcd Es}
   rw [gcd_run]
   exact ⟨⟨ens_holds .., hf σ _⟩, nofun⟩
 
-/-- **`requires true; ensures` the port's two clauses**, the ledger kept: `gcd` always returns. -/
+/-- **`requires true; ensures` the port's two clauses**, the ledger kept: `gcd` returns
+(exhaustion aside; `gcd_run` excludes it). No clause of `Gcd` reads the storage: that it is kept
+is `gcd_run`. -/
 theorem gcd_total :
     TotalSpec (call_part% 1 gcdCall) (call_part% 2 gcdCall) .tt gcdEns gcdFrame :=
   gcd_total_of fun σ r k => (holds_eq ..).2 (by
     simp [Tm.denote, Op2.denote, Op1.denote, Op0.denote, State.push, State.withEnv, State.glob,
       TEnv.get, BinOp.cmpZ])
 
-/-- **`gcd(a, 0)` returns `a`**, by `gcd_total` at the diamond: the second `ensures` at `d = a`
-and at `d = z` makes each divide the other. -/
+/-- **`gcd(a, 0)` returns `a`** (exhaustion aside), by `gcd_total` at the diamond: the second
+`ensures` at `d = a` and at `d = z` makes each divide the other. -/
 theorem gcd_zero_right : ⊨ᶠ dl!{ ∀ uint a; ⟨ z = gcd(a, 0); ⟩ z == a } := by
   total_contract .pure ⟨gcd_total.normal, gcd_total.revert⟩
   · sol_symex; sol_close
@@ -291,17 +294,21 @@ def revCall : Fml RevGcd [] := dl!{ [ uint z = gcd(a, b); ] true }
 abbrev revFrame : Fml RevGcd Es :=
   cdlIn![uint se1, uint se2, old, oldNet, uint res]{ ∀ uint k; net(k) = net(oldNet, k) }
 
+/-- `gcd`'s `ensures` and frame. -/
+abbrev revPost : Fml RevGcd Es :=
+  .and (ensAt .here (.there (.there (.there (.there .here)))) (.there (.there (.there .here))))
+    revFrame
+
 /-- `revert();` meets the box contract with `gcd`'s `ensures` and frame. -/
 theorem box_spec :
-    FunContract (call_part% 1 revCall) (call_part% 2 revCall) .tt
-      (.and (ensAt .here (.there (.there (.there (.there .here)))) (.there (.there (.there .here))))
-        revFrame) .box :=
+    FunContract (call_part% 1 revCall) (call_part% 2 revCall) .tt revPost .box :=
   FunContract.of_reverts fun _ => ⟨.revert, rfl, .inl rfl⟩
 
 /-- …and no total specification with `requires true`, whatever `ensures` and frame. -/
 theorem not_total {ens frame} :
     ¬ TotalSpec (call_part% 1 revCall) (call_part% 2 revCall) .tt ens frame :=
-  TotalSpec.not_of_reverts ((State.init _).withEnv (Γ := []) (PrimTy.dflt .uint, PrimTy.dflt .uint, ()))
+  TotalSpec.not_of_reverts
+    ((State.init _).withEnv (Γ := []) (PrimTy.dflt .uint, PrimTy.dflt .uint, ()))
     trivial ⟨.revert, rfl, .inl rfl⟩
 
 /-- `gcd_zero_right`'s formula fails of it: the call does not return. -/
@@ -313,9 +320,7 @@ theorem not_returns : ¬ (⊨ᶠ dl!{ ∀ uint a; ⟨ z = gcd(a, 0); ⟩ z == a 
 /-- **Control**: a body that meets the box contract with `gcd`'s `ensures` and fails
 `gcd_zero_right`'s formula. -/
 theorem box_not_enough :
-    FunContract (call_part% 1 revCall) (call_part% 2 revCall) .tt
-      (.and (ensAt .here (.there (.there (.there (.there .here)))) (.there (.there (.there .here))))
-        revFrame) .box ∧
+    FunContract (call_part% 1 revCall) (call_part% 2 revCall) .tt revPost .box ∧
       ¬ (⊨ᶠ dl!{ ∀ uint a; ⟨ z = gcd(a, 0); ⟩ z == a }) :=
   ⟨box_spec, not_returns⟩
 
