@@ -1,0 +1,1 @@
+| `Examples/CallPatternClients/Sweep.lean` | Client of the external-call patterns: `sweep(to)` sends the token balance it reads; the balance is `0` after under an assumed ledger link, fails without it, and stays in a self-sweep. |
