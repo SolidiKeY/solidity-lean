@@ -98,17 +98,19 @@ theorem set_total {Γ : Ctx} : TotalSpec (CallRet.none (Γ := Γ)) setBody cdlIn
   refine ofAlways (args := .snoc .nil .uint (.fresh "se" 1) (.simple (.lit 0 (by decide)))) ?_
   sol_symex; sol_close
 
+/-- The total specification of a setter without parameters: `requires true; ensures ens;`. -/
+abbrev Leaves (Γ : Ctx) (body : Prog Enum [] []) (ens : Fml Enum (Olds ++ [])) : Prop :=
+  TotalSpec (CallRet.none (Γ := Γ)) body cdlIn![]{ true } ens cdlIn![old, oldNet]{ true }
+
 /-- `ensures status == Status.Canceled;`. -/
-theorem cancel_total {Γ : Ctx} : TotalSpec (CallRet.none (Γ := Γ)) cancelBody cdlIn![]{ true }
-    cdlIn![old, oldNet]{ find(storage, status) = 4 } cdlIn![old, oldNet]{ true } := by
-  refine ofAlways (args := .nil) ?_
-  sol_symex; sol_close
+theorem cancel_total {Γ : Ctx} :
+    Leaves Γ cancelBody cdlIn![old, oldNet]{ find(storage, status) = 4 } :=
+  ofAlways (args := .nil) (by sol_symex; sol_close)
 
 /-- `ensures status == Status.Pending;`. -/
-theorem reset_total {Γ : Ctx} : TotalSpec (CallRet.none (Γ := Γ)) resetBody cdlIn![]{ true }
-    cdlIn![old, oldNet]{ find(storage, status) = 0 } cdlIn![old, oldNet]{ true } := by
-  refine ofAlways (args := .nil) ?_
-  sol_symex; sol_close
+theorem reset_total {Γ : Ctx} :
+    Leaves Γ resetBody cdlIn![old, oldNet]{ find(storage, status) = 0 } :=
+  ofAlways (args := .nil) (by sol_symex; sol_close)
 
 /-! ### `true` is the exact condition: every run returns -/
 
