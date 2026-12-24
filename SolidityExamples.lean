@@ -51,6 +51,7 @@ import Solidity.Examples.Benchmark.DataStructures.RingBuffer
 import Solidity.Examples.Benchmark.DataStructures.Stack
 import Solidity.Examples.Benchmark.Defi.ConstantProduct
 import Solidity.Examples.Benchmark.Defi.ERC4626
+import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.Benchmark.Defi.Escrow
 import Solidity.Examples.Benchmark.Defi.FixedRateVault
 import Solidity.Examples.Benchmark.Defi.PaymentSplitter
@@ -1040,6 +1041,7 @@ import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
+import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear

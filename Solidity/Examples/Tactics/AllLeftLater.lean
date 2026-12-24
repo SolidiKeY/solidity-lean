@@ -34,7 +34,21 @@ theorem loopCounter : ⊨ᶠ dl!{ (∀ uint k; balances[k] <= 255) →
     ] i == 3 } := by
   sol_prove
   all_goals sol_leaf
-  all_goals sol_close
+  case leaf1 => sol_close
+  case leaf3 => sol_close
+  case leaf2 =>
+    -- the `assert`: `sol_close` takes the nonlinear search here and exhausts it when
+    -- kernel checking counts (`Elab.async=false`), so its steps are written out, the
+    -- premise's instances (`sol_close_all`) before the last `grind`
+    sol_close_unwrap
+    intro σ
+    sol_close_eval
+    all_goals try (intros; sol_close_reads_all)
+    all_goals (repeat' (first | intro _ | apply And.intro))
+    sol_close_all
+    all_goals (try sol_close_enrich)
+    all_goals (repeat' (first | intro _ | apply And.intro))
+    all_goals grind [Subtype.eta]
 
 
 /-- Guard proofs are required before a bounded universal can yield its conclusion. -/

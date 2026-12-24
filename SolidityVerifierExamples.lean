@@ -7,6 +7,7 @@ import Solidity.Examples.AutoComplete
 import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
+import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.Benchmark.MachineSpec.OzTransitions
 import Solidity.Examples.Benchmark.MachineSpec.PurchaseTransitions
 import Solidity.Examples.Benchmark.MachineSpec.SimpleAuctionTransitions
@@ -361,10 +362,9 @@ import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
-import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
-import Solidity.Examples.SpecPredicates.UseLemma
+import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
