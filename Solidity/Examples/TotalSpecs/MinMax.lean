@@ -41,6 +41,12 @@ theorem anyCaller {C : Contract} {Γ₁ Γ₂ ps Γf : Ctx} {p : PrimTy}
     (h : TotalSpec (.val p r₁ t₁) body req ens frame) :
     TotalSpec (.val p r₂ t₂) body req ens frame := ⟨h.normal, h.revert⟩
 
+/-- `total_spec c`: a total specification from its two obligations at the call
+`c`, closed by the strategy, for any caller. -/
+local macro "total_spec " c:ident : tactic => `(tactic|
+  refine anyCaller (TotalSpec.ofValid' (args := call_part% 0 $c)
+    (ret := call_part% 1 $c) ?_ ?_) <;> (sol_symex; sol_close))
+
 /-! ## The specifications -/
 
 section Specs
@@ -52,18 +58,14 @@ variable {Γ : Ctx} {r : Var} {t : Option (Idx Γ (.val .uint))}
 theorem max_total :
     TotalSpec (.val .uint r t) (call_part% 2 maxCall) cdlIn![uint a, uint b]{ true }
       cdlIn![uint a, uint b, old, oldNet, uint r]{ r >= a ∧ r >= b ∧ (r == a ∨ r == b) }
-      cdlIn![uint a, uint b, old, oldNet, uint r]{ true } := by
-  refine anyCaller (TotalSpec.ofValid' (args := call_part% 0 maxCall)
-    (ret := call_part% 1 maxCall) ?_ ?_) <;> (sol_symex; sol_close)
+      cdlIn![uint a, uint b, old, oldNet, uint r]{ true } := by total_spec maxCall
 
 /-- `requires true; ensures \result <= a && \result <= b; ensures \result == a
 || \result == b;` of `function min(uint256 a, uint256 b)`, as normal behavior. -/
 theorem min_total :
     TotalSpec (.val .uint r t) (call_part% 2 minCall) cdlIn![uint a, uint b]{ true }
       cdlIn![uint a, uint b, old, oldNet, uint r]{ r <= a ∧ r <= b ∧ (r == a ∨ r == b) }
-      cdlIn![uint a, uint b, old, oldNet, uint r]{ true } := by
-  refine anyCaller (TotalSpec.ofValid' (args := call_part% 0 minCall)
-    (ret := call_part% 1 minCall) ?_ ?_) <;> (sol_symex; sol_close)
+      cdlIn![uint a, uint b, old, oldNet, uint r]{ true } := by total_spec minCall
 
 /-- `requires true;` and the port's four `ensures` clauses of `function
 clamp(uint256 x, uint256 minValue, uint256 maxValue) returns (uint256 z)`, as
@@ -76,9 +78,7 @@ theorem clamp_total :
         (minValue <= x ∧ x <= maxValue → z == x) ∧
         (x < minValue ∧ minValue <= maxValue → z == minValue) ∧
         (maxValue < x → z == maxValue) }
-      cdlIn![uint x, uint minValue, uint maxValue, old, oldNet, uint z]{ true } := by
-  refine anyCaller (TotalSpec.ofValid' (args := call_part% 0 clampCall)
-    (ret := call_part% 1 clampCall) ?_ ?_) <;> (sol_symex; sol_close)
+      cdlIn![uint x, uint minValue, uint maxValue, old, oldNet, uint z]{ true } := by total_spec clampCall
 
 /-- `clamp` again, by the port's first two clauses and `ensures maxValue <
 minValue -> z == maxValue`, which the port does not state. -/
@@ -89,9 +89,7 @@ theorem clamp_range_total :
         (minValue <= maxValue → minValue <= z ∧ z <= maxValue) ∧
         (minValue <= x ∧ x <= maxValue → z == x) ∧
         (maxValue < minValue → z == maxValue) }
-      cdlIn![uint x, uint minValue, uint maxValue, old, oldNet, uint z]{ true } := by
-  refine anyCaller (TotalSpec.ofValid' (args := call_part% 0 clampCall)
-    (ret := call_part% 1 clampCall) ?_ ?_) <;> (sol_symex; sol_close)
+      cdlIn![uint x, uint minValue, uint maxValue, old, oldNet, uint z]{ true } := by total_spec clampCall
 
 end Specs
 
