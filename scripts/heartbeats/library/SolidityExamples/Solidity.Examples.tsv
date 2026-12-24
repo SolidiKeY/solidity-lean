@@ -723,6 +723,7 @@ SumInvariants.Capped	35535	c06a57018b78f631
 SumInvariants.FeeOnTransfer	127223	c06a57018b78f631
 SumInvariants.Operations	3448
 SumInvariants.PaymentSplitter	78867	c06a57018b78f631
+SumInvariants.RefundEscrow	38869	c06a57018b78f631
 SumInvariants.Tokens	50485
 SumInvariants.Vault	67683	c06a57018b78f631
 Summaries.ArgumentHalts	4469
