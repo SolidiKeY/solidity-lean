@@ -333,12 +333,10 @@ import Solidity.Examples.Site.Playground.Sound
 import Solidity.Examples.Site.Playground.Witnessed
 import Solidity.Examples.SolCases
 import Solidity.Examples.SolkeyOpen.ArrayRemoveByShifting
-import Solidity.Examples.SolkeyOpen.SolcArithmetic
 import Solidity.Examples.SolkeyOpen.SolcArrayMembers
 import Solidity.Examples.SolkeyOpen.SolcConstructors
 import Solidity.Examples.SolkeyOpen.SolcControlFlow
 import Solidity.Examples.SolkeyOpen.SolcFunctionCalls
-import Solidity.Examples.SolkeyOpen.SolcHigherLevel
 import Solidity.Examples.SolkeyOpen.SolcLoops
 import Solidity.Examples.SolkeyOpen.SolcPayments
 import Solidity.Examples.SolkeyOpen.SolcSmtControlFlow
@@ -562,5 +560,6 @@ import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
+import Solidity.Examples.TotalSpecs.OpenWordOperations
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
