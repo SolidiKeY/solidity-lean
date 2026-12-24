@@ -1,7 +1,29 @@
 import Solidity.Examples.Benchmark.Tokens.ERC1155Supply
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.PaymentSplitter
+import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Semantics.RunFuel
+
+/-!
+# ERC1155Supply: the hook moves each supply by a filtered sum over the batch
+
+Facts about the returning runs (`Prog.run`) of `_beforeTokenTransfer(holder, to, ids, amounts)` of
+`Benchmark/Tokens/ERC1155Supply.lean`, unchanged. `batch ids amounts t i` is the sum of
+`amounts[j]` over the indices `j < i` with `ids[j] = t`, on the words the run's memory holds
+(`words`); `batch_succ` extends it by one index.
+
+* `hook_effect`: the supply of every id `t` gains `batch` at `ids.length` if `holder` is zero and
+  loses it if `to` is zero. `mint_adds` and `burn_subtracts` are the cases with one of them zero.
+  The proof is by induction on the turns of each loop (`turns`, `At.mint`, `At.burn`).
+* `transfer_keeps`, `absent_keeps`, `both_zero_keeps`: the runs and ids whose supply stays.
+* `repeated_id`: for `ids = [1, 1]` the per-index reading of a mint is false.
+* `hook_obligation_valid`: the formula of the port's `hook_obligation` is true in every state.
+
+The port requires `ids.length == amounts.length`. No theorem here needs it: a run that enters a
+loop and returns has read `amounts[j]` for every `j < ids.length`, and one that enters none moves
+no supply. Reverted runs are not covered. `hook_obligation_valid` is about `Fml.Valid`; it is not
+a derivation `⊢ hook_obligation`, which stays unknown.
+-/
 
 namespace Solidity.Examples.SumInvariants.ERC1155Supply
 open MappingSum
@@ -12,6 +34,7 @@ open Solidity.Examples.Benchmark.Tokens.ERC1155Supply (ERC1155Supply hook_obliga
 /-! ## The filtered sum over two memory arrays -/
 section Memory
 variable {C : Contract} {Γ Γ₁ : Ctx} {σ : State C Γ}
+/-- `uint[] memory`. -/
 abbrev WordsTy : LTy := .mem (.array (.prim .uint))
 /-- The words of an array in memory; none for an unset pointer. -/
 def wordsAt {H : HTy} (heap : Heap H) : Option (HRef H (.array (.prim .uint))) → List Word
@@ -40,6 +63,11 @@ theorem batch_absent {ids amounts : List Word} {t : Word} {i : Nat}
     unfold batch at ih ⊢; rw [bsum_step, ih fun j hj => h j (by omega)]; unfold term
     rw [if_neg (h i (by omega))]; rfl
 variable {x : Idx Γ WordsTy} {i : Simple C Γ .uint}
+/-- An array in memory has fewer than `2 ^ 256` words. -/
+theorem words_lt : (words σ x).length < 2 ^ 256 := by
+  unfold words wordsAt; split
+  · exact Heap.len_dyn_lt _ _
+  · decide
 /-- A pointer that is read is set. -/
 theorem pointer {R : RefTy} {y : Idx Γ (.mem R)} {hy : (Ty.ref R).mapFree = true} {r : HRef σ.H R}
     (h : (MPath.var y hy).mvalT σ = .ok r) : (some r : Option (HRef σ.H R)) = TEnv.get y σ.env := by
@@ -57,6 +85,25 @@ theorem below {b : Bool} {ha : BinOp.lt.accepts .uint = true} {hq : BinOp.lt.ret
     b = decide ((i.evalT σ).val < (words σ x).length) := by
   obtain ⟨n, hn, h⟩ := tbind_ok_inv h; cases hn; obtain ⟨m, hm, h⟩ := tbind_ok_inv h
   obtain ⟨r, hr, hm⟩ := tbind_ok_inv hm; cases hm; unfold words; rw [← pointer hr]; exact (Except.ok.inj h).symm
+/-- The element `x[i]` in range, and the test `i < x.length`, as terms. -/
+theorem element {v : Word}
+    (h : (words σ x)[(i.evalT σ).val.toNat]? = some v) :
+    (Val.readMem (.index .dyn (.var x rfl) (.simple i))).evalT σ = .ok v ∧
+    (Val.binop .lt rfl rfl (.simple i) (.mlen (.var x rfl) rfl)).evalT σ = .ok true := by
+  unfold words at h; cases hp : (TEnv.get x σ.env : Option (HRef σ.H (.array (.prim .uint)))) with
+  | none => rw [hp] at h; cases h
+  | some r =>
+    rw [hp] at h
+    have e : (MPath.var x rfl).mvalT σ = .ok r := by unfold MPath.mvalT; rw [hp]
+    have hl := (List.getElem?_eq_some_iff.mp h).1; have h0 := (word_bounds (i.evalT σ)).1
+    have h : σ.heap.readAddr (.index r .dyn (i.evalT σ)) = some v := h
+    constructor
+    · unfold Val.evalT MLoc.addrT; rw [e]
+      change TRes.ofOpt (σ.heap.readAddr (.index r .dyn (i.evalT σ))) = _; rw [h]; rfl
+    · unfold Val.evalT; change (Except.bind (Val.evalT σ (.mlen (.var x rfl) rfl)) _ : TRes _) = _
+      unfold Val.evalT; rw [e]
+      exact congrArg Except.ok (decide_eq_true (p := (i.evalT σ).val < ((MObj.elems .dyn (σ.heap.get r)).length : Int))
+        (by change _ < (List.length (MObj.elems .dyn (σ.heap.get r)) : Nat) at hl; omega))
 /-- Induction on the turns of a loop, for a predicate of the whole state. -/
 theorem turns {c : Val C Γ .bool} {ext : Ext Γ Γ₁} {body : TStep C Γ Γ₁} {I : State C Γ → Prop}
     (hi : I σ) (h : ∀ t, I t → c.evalT t = .ok true → After t body fun u => I (u.drop ext)) :
@@ -154,16 +201,22 @@ end
 /-- The program of `_beforeTokenTransfer(holder, to, ids, amounts)`, called from its
 specification's context. -/
 abbrev hook := sumCall[ERC1155Supply]{ _beforeTokenTransfer }
+/-- The caller's locals: the snapshot `old`, then the parameters, last one first. -/
 abbrev Args : Ctx := [.old, WordsTy, WordsTy, .val .uint, .val .uint]
 section
 variable (σ : State ERC1155Supply Args)
+/-- The words of `amounts`. -/
 abbrev amounts : List Word := words σ (.there .here)
+/-- The words of `ids`. -/
 abbrev ids : List Word := words σ (.there (.there .here))
+/-- The recipient. -/
 abbrev to : Word := TEnv.get (.there (.there (.there .here))) σ.env
+/-- The parameter `holder` (`from` in the source). -/
 abbrev holder : Word := TEnv.get (.there (.there (.there (.there .here)))) σ.env
 /-- The supply of `t`. -/
 abbrev supply (s : Storage ERC1155Supply) (t : Word) : Int := readWord s (supplies.cell t)
 end
+/-- The test `x == 0`. -/
 theorem isZero {C : Contract} {Γ : Ctx} {σ : State C Γ} {i : Simple C Γ .uint} {b : Bool}
     {ha : BinOp.eqB.accepts .uint = true} {hq : BinOp.eqB.ret .uint = .bool} {h0 : PrimTy.uint.inRange 0 = true}
     (h : (Val.binop .eqB ha hq (.simple i) (.simple (.lit 0 h0))).evalT σ = .ok b) :
@@ -238,6 +291,7 @@ theorem wordsAt_wk {H H' : HTy} {h : Heap H} {h' : Heap H'} (g : H <+: H')
     wordsAt h' (LTy.TDenote.wk (C := ERC1155Supply) g WordsTy r) = wordsAt h r := by
   cases e; cases r <;> rfl
 
+/-- The run of the hook, by one induction for each loop. -/
 theorem hook_ran {σ : State ERC1155Supply Args} {o} (hr : Prog.run σ hook = .ok o) : Ran σ o.st := by
   refine steps (Q := Ran σ) ?_ hr
   simp only [Prog.runC, Stmt.runC]
@@ -353,4 +407,67 @@ theorem repeated_id : ∃ (σ : State ERC1155Supply Args) (o : _), Prog.run σ h
     rw [add, show batch (ids repeated) (amounts repeated) (word 1) (ids repeated).length = 5 by decide +kernel,
       show (word 2).val = 2 by decide +kernel] at h1
     omega
+
+/-! ## The port's obligation -/
+/-- The formula of `hook_obligation`, clause for clause, is true in every state: its box is about
+returning runs, `transfer_keeps` gives the first clause and `absent_keeps` the second. -/
+theorem hook_obligation_valid : Fml.Valid hook_obligation := by
+  intro σ₀
+  unfold hook_obligation
+  intro a b c d _
+  show Upd.afterT _ _ _ _
+  unfold Upd.afterT
+  split
+  · exact .inl trivial
+  intro τ hL
+  rename_i g hg
+  have hold : some (State.storage _) = some τ.env.1 := hL.2.2 .here
+  cases hg
+  have hs : τ.storage = _ := congrArg (fun s : State ERC1155Supply [] => s.storage) hL.2.1
+  have hold : τ.env.1 = τ.storage := (Option.some.inj hold).symm.trans hs.symm
+  refine Solidity.MappingSum.Runs.box_of_runs rfl fun o hr => ?_
+  have h := hook_ran hr
+  have same (t : Word) (e : supply o.st.storage t = supply τ.storage t) :
+      holds (o.st.push (t := .val .uint) t) (.eq
+        (.app2 .find (.app0 .storage) (.app2 (.at .map) (.app0 (.root "_totalSupply" rfl)) (.pvV .here)))
+        (.app2 .find (.pvS (.there (.there (.there (.there (.there .here))))))
+          (.app2 (.at .map) (.app0 (.root "_totalSupply" rfl)) (.pvV .here)))) := by
+    obtain ⟨u, hu, eu⟩ := Runs.eval_find (σ := o.st.push (t := .val .uint) t) (st := .app0 .storage)
+      (l := .app2 (.at .map) (.app0 (.root "_totalSupply" rfl)) (.pvV .here)) (p := supplies.cell t) rfl rfl (supplies.total _ t)
+    obtain ⟨w, hw, ew⟩ := Runs.eval_find (σ := o.st.push (t := .val .uint) t)
+      (st := .pvS (.there (.there (.there (.there (.there .here))))))
+      (l := .app2 (.at .map) (.app0 (.root "_totalSupply" rfl)) (.pvV .here)) (p := supplies.cell t)
+      (congrArg some (h.old.trans hold)) rfl (supplies.total _ t)
+    exact (holds_eq_of_eval hu hw).mpr (Subtype.ext (eu.trans (e.trans ew.symm)))
+  refine ⟨fun hc t => same t ?_, fun t hc => same t ?_⟩
+  · exact transfer_keeps hr t
+      (fun e => hc.1 ((holds_eq_pvV_lit _ _ _).mpr (h.holder.trans (Subtype.ext e))))
+      (fun e => hc.2 ((holds_eq_pvV_lit _ _ _).mpr (h.to.trans (Subtype.ext e))))
+  · refine absent_keeps hr t fun ht => ?_
+    obtain ⟨j, hj, e⟩ := List.getElem_of_mem ht
+    have hb : j < 2 ^ 256 := Nat.lt_trans hj words_lt
+    have e : (words o.st (.there (.there (.there (.there (.there (.there .here)))))))[j]? = some t := by
+      rw [h.ids]; exact List.getElem?_eq_some_iff.mpr ⟨hj, e⟩
+    obtain ⟨h1, h2⟩ := element (σ := (o.st.push (t := .val .uint) t).push (t := .val .uint) (lenU j hb))
+      (x := .there (.there (.there (.there (.there (.there (.there (.there .here)))))))) (i := .local .here) e
+    exact hc (lenU j hb) (holds_isBool_lower _ _ h2) ((holds_eq_of_eval (Val.lower_eval_ok _ _ h1) rfl).mpr rfl)
+
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.batch_succ' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms batch_succ
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.hook_effect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hook_effect
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.mint_adds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms mint_adds
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.burn_subtracts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms burn_subtracts
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.transfer_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms transfer_keeps
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.absent_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms absent_keeps
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.both_zero_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms both_zero_keeps
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.repeated_id' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms repeated_id
+/-- info: 'Solidity.Examples.SumInvariants.ERC1155Supply.hook_obligation_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hook_obligation_valid
 end Solidity.Examples.SumInvariants.ERC1155Supply
