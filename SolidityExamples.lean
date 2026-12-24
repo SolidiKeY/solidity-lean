@@ -1323,6 +1323,7 @@ import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.EtherGame
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.FunctionModifier
+import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest
 import Solidity.Examples.TotalSpecs.LinkedList
