@@ -55,6 +55,11 @@
   "propext"
  ],
  "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.receiver_kept": [],
+ "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.try_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.try_receiver": [],
  "Solidity/Examples/RedTeam/Hunt/SurfaceSyntax.lean:Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.unnamed_return": [
   "Classical.choice",

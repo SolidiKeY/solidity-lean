@@ -19,13 +19,13 @@ Silently different, on programs solc accepts:
 | `AssignWidth` | `(a = 200) << 1` at `uint8 a` | `144` | `400` |
 | `Overloads` | `k(address(5))`, `k(uint)` declared first | the `address` one | the `uint` one |
 | `UnnamedReturn` | a parameter or state variable named `_ret` | itself | the return variable |
-| `BuiltinNames` | a local `msg`, functions `assert`, `revert`, `require` | the declared ones | the builtins |
+| `BuiltinNames` | locals `msg`, `block`; functions `assert`, `revert`, `require` | the declared ones | the builtins |
 | `LeanStrings` | `"\x80"`, a line continuation | bytes `80`; indentation kept | `c2 80`; dropped |
 | `LeanComments` | `a--` at the end of a line, a division by `-b` spelt without a space | operators | Lean comments |
 
 Accepted here, rejected by solc: `TryReceiver` (which also drops a call), `Literals`,
 `Conversions`, `Declarations`. No existing theorem is refuted: the calculus and the typed run
-agree with each other about the program the elaborator built, which is not the one written.
+agree about the program the elaborator built, which is not the one written.
 -/
 
 namespace Solidity.Examples.RedTeam.Hunt.SurfaceSyntax
@@ -115,7 +115,8 @@ end
 is a Solidity identifier: a parameter or a state variable of that name is captured by it.
 
 Culprit: `expandFun` (`Solidity/Syntax/Contract.lean:328`). Suggested fix: a name no Solidity
-source can hold, as `catch$reason` is one the grammar cannot read, or refuse the clash. -/
+source can hold (`#ret`), there and in the import (`Solidity/Frontend/Import.lean:208`), or refuse
+the clash. -/
 
 def UnnamedReturn : Contract := contract!{
   uint _ret;
@@ -138,23 +139,26 @@ theorem unnamed_return :
     })).isOk = true := by
   decide +kernel
 
-/-! ## A declaration cannot shadow `msg`, `block`, `assert`, `require` or `revert`
+/-! ## Declarations named `msg`, `block`, `assert`, `require` or `revert` are passed over
 
 solc accepts each declaration (warning 2319, "This declaration shadows a builtin symbol") and
 the name then means the declaration.
 
-Culprit: `expandIdent` (`Solidity/Syntax/Grammar.lean:451`) turns `msg.value` into the
-environment's before any scope is known, and the statements `assert(…)`, `require(…)`,
-`revert()` (`:264`) are keywords. A function `addmod` or `keccak256` is called as declared.
+Culprit: `expandIdent` (`Solidity/Syntax/Grammar.lean:451`) turns the members `msg.sender`,
+`msg.value` and `block.timestamp` into the environment's before any scope is known, and the
+statements `assert(…)`, `require(…)`, `revert()` (`:264`) are keywords. A local `assert` read as a
+value, and a function `addmod` or `keccak256`, are the declared ones.
 Suggested fix: refuse a declaration of a name the grammar reads as a builtin. -/
 
 def BuiltinNames : Contract := contract!{
   struct Q { uint value; }
+  struct T { uint timestamp; }
   uint t;
   function assert(bool a) internal { t = 9; }
   function revert() internal { t = 8; }
   function require(bool a) internal { t = 7; }
   function local_() public returns (uint r) { Q memory msg = Q(7); r = msg.value; }
+  function block_() public returns (uint r) { T memory block = T(7); r = block.timestamp; }
   function read(Q memory msg) internal returns (uint) { return msg.value; }
   function param() public returns (uint r) { r = read(Q(7)); }
   function callAssert() public returns (uint r) { assert(false); r = t; }
@@ -162,11 +166,12 @@ def BuiltinNames : Contract := contract!{
   function callRequire() public returns (uint r) { require(false); r = t; }
 }
 
-/-- solc: `local_` and `param` return 7. -/
+/-- solc: `local_`, `block_` and `param` return 7. -/
 theorem builtin_msg :
     (Prog.run (State.init BuiltinNames) (sol[BuiltinNames]{
       uint x = local_(); assert(x == 0);
       uint y = param(); assert(y == 0);
+      uint z = block_(); assert(z == 0);
     })).isOk = true := by
   decide +kernel
 
@@ -252,6 +257,11 @@ def TryReceiver : Contract := contract!{
     try g(address(1)).h(1) returns (uint v) { r = v; } catch { r = 9; } }
 }
 
+/-- `f` is accepted; it reverts, as no outcome is given for the external call. -/
+theorem try_accepted :
+    (Prog.run (State.init TryReceiver) (sol[TryReceiver]{ uint r = f(); })).halt? = some .revert := by
+  decide +kernel
+
 /-- The call of `g` is gone from the raw statement, which is the one written with `a`. -/
 theorem try_receiver :
     (sol_raw!{ try g(a).h(1) { } catch { }; } : List RawStmt) =
@@ -271,7 +281,9 @@ end of a number."), `1__000` ("Invalid use of underscores in number literal."), 
 int_const -1 is not implicitly convertible"), `"é"` ("Invalid character in string."), `r"a\b"`.
 
 Culprit: Lean's `num` and `str` tokens in the grammar. Suggested fix: check the token's source
-text (`Syntax.getSubstring?`) against Solidity's lexical classes. -/
+text (`Syntax.getSubstring?`) against Solidity's lexical classes. `~0` is another matter: `~` is
+missing from `RawExpr.constRat?` (`Solidity/Syntax/Elab/Context.lean:842`), as the operators of
+`RedTeam/Syntax/LiteralFolding.lean` are. -/
 
 def Literals : Contract := contract!{
   function nums() public returns (uint r) { r = 010 + 0b11 + 0o17 + 0XFF + 1__000 + 0x10 wei; }
@@ -304,7 +316,8 @@ and `uintN` without a conversion `BytesIntMix`'s.
 
 Culprit: a cast is by its target alone (`castTy?`), and `payable(e)`, `address(e)` and `string`,
 `bytes` share one raw form or type. Suggested fix: check a cast's source type in the elaborator
-against solc's table (`Solidity/Source/ExpressionTyping.lean` types the source language's). -/
+against solc's table (`Solidity/Source/ExpressionTyping.lean` types the source language's); the
+implicit conversions, the operands and the members of a `string` need checks of their own. -/
 
 def Conversions : Contract := contract!{
   function ints() public returns (uint r) { int8 a = -1; r = uint256(a); }
@@ -348,9 +361,12 @@ read before it is assigned; nested `unchecked`; `emit` of an undeclared event or
 number of arguments; a write to a byte of a `bytes4` ("Single bytes in fixed bytes arrays cannot
 be modified.").
 
-Culprit: `contract!{ … }` drops visibility and events (`Solidity/Syntax/Contract.lean`) and checks only
-the state variables' names. Suggested fix: refuse a repeated name per scope and an `emit` whose
-event and arity are not declared; keep `external` on `FunDecl`. -/
+Culprit: `contract!{ … }` drops events and visibility (as `RedTeam/Typing/Mutability.lean` records of
+mutability) and checks repeated names only among state variables (`Contract.vars_nodup`,
+`Solidity/Syntax/Raw.lean:445`), one struct's members and constructors (`Solidity/Syntax/Contract.lean:178`,
+`:444`). Suggested fix: refuse a repeated name per scope and an `emit` whose event and arity are
+not declared; keep `external` on `FunDecl`. The bare `return;`, the unassigned pointer, nested
+`unchecked` and the `bytes4` byte write need a check each. -/
 
 def Declarations : Contract := contract!{
   enum E { A, A }
@@ -402,6 +418,8 @@ theorem declarations :
 #guard_msgs (whitespace := lax) in #print axioms lean_strings
 /-- info: 'Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.lean_comments' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms lean_comments
+/-- info: 'Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.try_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms try_accepted
 /-- info: 'Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.try_receiver' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms try_receiver
 /-- info: 'Solidity.Examples.RedTeam.Hunt.SurfaceSyntax.receiver_kept' does not depend on any axioms -/
