@@ -184,6 +184,9 @@ import Solidity.Examples.BenchmarkCorpus.LeafExport.ERC20
 import Solidity.Examples.BenchmarkCorpus.LeafExport.RoleMint
 import Solidity.Examples.BenchmarkCorpus.LeafExport.WalletOk
 import Solidity.Examples.BenchmarkCorpus.LeafExport.WalletRefundNoSub
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.OzTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.PurchaseTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.SimpleAuctionTransitions
 import Solidity.Examples.BenchmarkCorpus.Refutations.HashForEther
 import Solidity.Examples.BenchmarkCorpus.Refutations.IntegerOverflowMinimal
 import Solidity.Examples.BenchmarkCorpus.Refutations.MultiOwnedVulnerable

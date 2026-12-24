@@ -173,6 +173,9 @@ BenchmarkCorpus.LeafExport.ERC20	93670	c06a57018b78f631
 BenchmarkCorpus.LeafExport.RoleMint	220479	c06a57018b78f631
 BenchmarkCorpus.LeafExport.WalletOk	46001	c06a57018b78f631
 BenchmarkCorpus.LeafExport.WalletRefundNoSub	46000	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.OzTransitions	57872	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.PurchaseTransitions	305386	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.SimpleAuctionTransitions	640066	c06a57018b78f631
 BenchmarkCorpus.Refutations.HashForEther	443
 BenchmarkCorpus.Refutations.IntegerOverflowMinimal	5956
 BenchmarkCorpus.Refutations.MultiOwnedVulnerable	10606
