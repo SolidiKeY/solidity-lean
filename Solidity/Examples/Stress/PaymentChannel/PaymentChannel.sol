@@ -17,7 +17,7 @@ contract PaymentChannel {
     bytes32 private constant DOMAIN_TYPEHASH =
         keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
     bytes32 private constant VOUCHER_TYPEHASH = keccak256("Voucher(uint256 cumulativeAmount)");
-    /// Upper half of the curve order: a larger `s` is a malleable signature.
+    /// Half the curve order: a larger `s` is a malleable signature.
     uint256 private constant MAX_S =
         0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0;
     uint256 public constant MIN_DURATION = 1 hours;
@@ -126,8 +126,8 @@ contract PaymentChannel {
         _pay(recipient, amount);
     }
 
-    /// @notice Settle with the latest voucher: the recipient gets what it still
-    /// owes, the sender the rest. A sender that refuses ether cannot block it.
+    /// @notice Settle with the latest voucher: the recipient gets what the
+    /// voucher adds, the sender the rest. A sender whose call fails does not block it.
     /// @custom:key ensures msg.sender == recipient && !\old(closed) && closed
     /// @custom:key ensures \old(withdrawn) <= cumulativeAmount && cumulativeAmount <= deposit
     /// @custom:key ensures withdrawn == cumulativeAmount

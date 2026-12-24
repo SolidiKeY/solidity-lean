@@ -19,13 +19,13 @@ below: the constructor (`block.chainid`) and `closeWithSignature` (an
 a parameter.
 -/
 
-solc_import "PaymentChannel.ast.json" hash 0x9f0faf2dcc496893
-  as Solidity.Stress.PaymentChannel.PaymentChannel testing
+solc_import "PaymentChannel.ast.json" hash 0xad3b3eeb65e67187
+  as Solidity.Examples.Stress.PaymentChannel.PaymentChannel testing
 
 solc_import "Opening.ast.json" hash 0x050ade925413f647
-  as Solidity.Stress.PaymentChannel.Opening testing
+  as Solidity.Examples.Stress.PaymentChannel.Opening testing
 
-namespace Solidity.Stress.PaymentChannel
+namespace Solidity.Examples.Stress.PaymentChannel
 
 #guard PaymentChannel.report.length == 14
 #guard (PaymentChannel.report.filter (·.status != .elaborated)).map (fun r => (r.name, r.reason)) ==
@@ -37,4 +37,4 @@ namespace Solidity.Stress.PaymentChannel
       whole-buffer rethrow is abstracted.")]
 #guard Opening.report.all (·.status == .elaborated)
 
-end Solidity.Stress.PaymentChannel
+end Solidity.Examples.Stress.PaymentChannel

@@ -1,29 +1,32 @@
 import Solidity.Examples.Stress.PaymentChannel.Contract
-import Solidity.Examples.Summaries.Support
 
 /-!
 # One theorem per path, and past a signature check
 
 `path_theorem n : φ` proves a function's obligation with the standard steps
 (`sol_symex`, `sol_merge`, `CloseJ.peel`, `sol_close_eval`, `omega`, `grind`),
-one theorem per path.  `sol_auto` closes only `extend` and `remaining`.
+one theorem per path.  `sol_close` does not close these paths; the two steps it
+lacks are `read_through_grow` and `read_frames`.  They belong in
+`Calculus/CloseScoped/Steps.lean`, and `viewCall_valid` next to
+`holds_callMemM` in `Calculus/MemContract.lean`; this module holds them
+because the stress test may change no existing file.
 
 `withdraw` and `close` also call `_requireVoucher`, a private view function
 that hashes an EIP-712 voucher in memory and compares `ecrecover`'s answer
 with the sender.  Two things stop the standard tactics there:
 
-* its inlined body is about 14.6 million nodes written out (it hashes byte by
+* its inlined body was measured at 14.6 million nodes written out (it hashes byte by
   byte), and every compiled step compiles the whole formula;
 * no call rule covers a callee that allocates memory and returns nothing:
   `Prog.within .view` is false of it.
 
-`viewCall_valid` is the missing rule: such a call is dropped and the heap grown
+`viewCall_valid` is such a rule, for the box: the call is dropped and the heap grown
 (`Fml.grow`).  The command names the body by a constant, walks to the call and
 applies the rule.  Nothing assumes what `keccak256` or `ecrecover` return, so
 nothing about *who signed* is concluded.
 -/
 
-namespace Solidity.Stress.PaymentChannel
+namespace Solidity.Examples.Stress.PaymentChannel
 
 section Rule
 set_option maxRecDepth 4096
@@ -82,18 +85,10 @@ end Rule
 
 open Lean Elab Tactic Meta
 
-/-- The context in front of the goal `⊨ᶠ φ`, and the formula under it. -/
-def peelGoal (g : MVarId) : MetaM (Expr × Expr × Expr × Expr) := do
-  let some (C, φ) ← Symex.validGoal? g | throwError "expected a goal `⊨ᶠ φ`"
-  let nil := ctxE []
-  let (H, Γ, χ) ← match φ.getAppFnArgs with
-    | (``Hyps.wrap, #[_, _, Γ, H, ψ]) => Contract.peel C H Γ ψ
-    | _ => Contract.peel C (mkApp2 (mkConst ``Hyps.nil) C nil) nil φ
-  return (C, H, Γ, χ)
-
 /-- Split the goal where a condition splits the path, not in the postcondition. -/
 partial def splitPaths (g : MVarId) : MetaM (List MVarId) := g.withContext do
-  let (C, H, Γ, χ) ← peelGoal g
+  let some (C, H, χ) ← Recursion.goalParts g | throwError "expected a goal `⊨ᶠ φ`"
+  let Γ := (← inferType H).appArg!
   let_expr Fml.and _ _ a b := χ | return [g]
   let isPath := (χ.find? fun e => e.isAppOf ``Fml.upd || e.isAppOf ``Fml.bind).isSome ||
     a.isAppOfArity ``Fml.imp 4 && a.appArg!.isAppOf ``Fml.tt ||
@@ -144,12 +139,6 @@ elab "read_frames" : tactic => withMainContext do
     else unless t.isConstOf ``True do others := others.push h
   evalTactic (← `(tactic| simp (config := { maxSteps := 400000 }) only
     [close_rw_s, close_rw_s_last, $frames,*] at $[$others]* ⊢))
-
-/-- `net` is read at equal words, not only at the same one: the caller is the
-sender. -/
-theorem lookup_congr {n : List (PrimTy.uint.Denote × Int)} (i j : PrimTy.uint.Denote)
-    (h : i.val = j.val) : Semantics.lookupBy i n = Semantics.lookupBy j n := by
-  rw [show i = j from Subtype.ext h]
 
 /-- Introduce the parameters and the precondition, read as Lean facts. -/
 elab "open_pre" : tactic => do
@@ -207,10 +196,13 @@ elab doc:(docComment)? "path_theorem " n:ident k:(num)? " : " φ:term : command 
         let g₁ ← Symex.applyValid "path_theorem" (← getMainGoal)
           (mkApp2 (mkConst ``symexS_valid) C (mkRawNatLit k.getNat))
         replaceMainGoal [← g₁.replaceTargetDefEq (fold (← g₁.getType))]
+        let context : TacticM Term := do
+          let some (_, H, _) ← Recursion.goalParts (← getMainGoal) | throwError "path_theorem: a goal"
+          Term.exprToSyntax H
         for _ in [0:2] do
-          let H ← Term.exprToSyntax (← peelGoal (← getMainGoal)).2.1
+          let H ← context
           evalTactic (← `(tactic| refine valid_wrap_and (H := $H) (by sol_close) ?_))
-        let H ← Term.exprToSyntax (← peelGoal (← getMainGoal)).2.1
+        let H ← context
         evalTactic (← `(tactic| refine viewCall_valid (H := $H) (body := $b) (by decide +kernel)
           (by decide +kernel) rfl ?_)) | throwError "path_theorem: the call"
     start := g'
@@ -221,7 +213,7 @@ elab doc:(docComment)? "path_theorem " n:ident k:(num)? " : " φ:term : command 
     let ty ← instantiateMVars (← g.getType)
     let pf ← mkFreshExprSyntheticOpaqueMVar ty
     for c in ← withCurrHeartbeats <| Tactic.run pf.mvarId! <| evalTactic (← `(tactic| open_path)) do
-      let [] ← withCurrHeartbeats <| Tactic.run c <| evalTactic (← `(tactic| first | omega | grind [lookup_congr]))
+      let [] ← withCurrHeartbeats <| Tactic.run c <| evalTactic (← `(tactic| first | omega | grind [Close.lookupBy_uint_congr]))
         | throwError "path_theorem: path {i} is open"
     let path := name ++ .mkSimple s!"path{i}"
     withCurrHeartbeats do addDecl <| .thmDecl {
@@ -231,4 +223,4 @@ elab doc:(docComment)? "path_theorem " n:ident k:(num)? " : " φ:term : command 
     name, levelParams := [], type := valid e, value := ← instantiateMVars root }
   if let some doc := doc then addDocStringCore name (← getDocStringText doc)
 
-end Solidity.Stress.PaymentChannel
+end Solidity.Examples.Stress.PaymentChannel
