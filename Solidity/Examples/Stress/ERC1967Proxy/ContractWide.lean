@@ -15,7 +15,10 @@ distinct from a fixed word by construction; that Keccak has no such collision is
 
 What this does **not** say: in the original, `fallback`, `receive` and the setup call run foreign
 code on the proxy's storage, and that code can write the slot for any caller. `delegatecall_may_write`
-records it for the importer's planned over-approximation of such a call.
+records it for the importer's planned over-approximation of such a call. The proxy's `_pendingAdmin`,
+`_frozen`, `_upgradeCount` and `_approved` are in slots 0 to 2, where an implementation keeps its own first
+variables: `layout_avoids_slots` does not rule out **that** collision, a real defect of this contract. An
+implementation that lets a caller write its slot 0 lets the caller become the pending admin.
 -/
 
 namespace Solidity.Examples.Stress.ERC1967Proxy.ContractWide
@@ -147,7 +150,8 @@ noncomputable def externals : List Entry :=
    ("setApproval", ⟨_, _, ERC1967Proxy.setApproval⟩), ("freezeUpgrades", ⟨_, _, ERC1967Proxy.freezeUpgrades⟩),
    ("upgradeTo", ⟨_, _, ERC1967Proxy.upgradeTo⟩), ("upgradeToAndCall", ⟨_, _, ERC1967Proxy.upgradeToAndCall⟩)]
 
-/-- The list is every non-internal function the importer reports, but the constructor. -/
+/-- The names are every non-internal function the importer reports, but the constructor. That each name
+is beside its own body is by inspection. -/
 theorem externals_complete : externals.map (·.1) =
     ((Model.ERC1967Proxy.report.filter (·.tag != .internal)).map (·.name)).erase "constructor" := by
   decide +kernel
@@ -170,29 +174,36 @@ theorem only_admin_changes_implementation :
   case refine_12 => exact upgradeToAndCall_admin σ τ h
   all_goals exact absurd (congrArg implementationOf (view_run (by rfl) h)) hne
 
-/-! ### The property is not vacuous: a run where the admin upgrades -/
+/-! ### Closed runs of an upgrade
+
+Admin `5` deploys with implementation `8`, approves `7` and calls `upgradeTo(7)`, in a transaction where
+address `7` answers `proxiableUUID()` as `answer` says. -/
 
 def w (n : Nat) : Word := uintOfNat n
-def slotWord : Word := w 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc
+def IMPLEMENTATION_SLOT : Nat := 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc
+def ADMIN_SLOT : Nat := 0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103
 
-/-- The caller is `5`; the contract at `7` answers `proxiableUUID()` with the ERC-1967 slot. -/
-def start : State C [.val .uint, .val .uint] :=
-  { State.init C with
-    env := (w 5, (w 7, ()))
-    tx := { msgSender := w 5, ext := [(⟨w 7, "proxiableUUID", []⟩, .ok [slotWord])] } }
+noncomputable def ready (answer : Semantics.ExtResult) : TRes (State C [.val .uint]) := do
+  let start : State C [] :=
+    { State.init C with tx := { msgSender := w 5, ext := [(⟨w 7, "proxiableUUID", []⟩, answer)] } }
+  let σ ← Prog.runSt (start.withEnv (Δ := [.val .uint, .val .uint]) (w 5, (w 8, ()))) Model.ERC1967Proxy.constructor
+  let τ ← Prog.runSt (σ.withEnv (Δ := [.val .bool, .val .uint]) (true, (w 7, ()))) Model.ERC1967Proxy.setApproval
+  pure (τ.withEnv (w 7, ()))
 
-/-- Deployed with implementation `7` and admin `5`, the proxy lets `5` upgrade to `7`; the counter is `2`. -/
+/-- The property is not vacuous: with the ERC-1967 slot as the answer the implementation goes from `8` to `7`. -/
 theorem admin_upgrades :
-    ((Prog.run start Model.ERC1967Proxy.constructor).toOption.bind fun o =>
-      (Prog.run (o.st.withEnv (Δ := [.val .uint]) (w 7, ())) Model.ERC1967Proxy.upgradeTo).toOption.map fun o' =>
-        (implementationOf o'.st.storage, o'.st.storage.obs.word (.ref (.ofRoot "_upgradeCount" rfl)))) =
-      some (w 7, w 2) := by
+    (ready (.ok [w IMPLEMENTATION_SLOT])).toOption.map (implementationOf ·.storage) = some (w 8) ∧
+    ((ready (.ok [w IMPLEMENTATION_SLOT])).bind (Prog.runSt · Model.ERC1967Proxy.upgradeTo)).toOption.map
+      (implementationOf ·.storage) = some (w 7) := by decide +kernel
+
+/-- `upgradeTo` cannot be promised to return to the admin of an unfrozen proxy, even for an approved
+address: it does not return when the address answers another UUID, or its call fails. -/
+theorem upgradeTo_checks_uuid : ∀ answer ∈ [.ok [w 1], .error []],
+    (ready answer).toOption.isSome = true ∧
+    ((ready answer).bind (Prog.runSt · Model.ERC1967Proxy.upgradeTo)).toOption.isNone = true := by
   decide +kernel
 
 /-! ## The layout of the original -/
-
-def IMPLEMENTATION_SLOT : Nat := 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc
-def ADMIN_SLOT : Nat := 0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103
 
 /-- The constants are one less than the hashes of `eip1967.proxy.implementation` and `….admin`. -/
 theorem implementation_slot_eq : Keccak.keccak256Nat [101, 105, 112, 49, 57, 54, 55, 46, 112, 114, 111, 120, 121, 46,

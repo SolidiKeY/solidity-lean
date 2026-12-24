@@ -11,9 +11,11 @@ through `solc_import`, not `sol{}`: the contract needs constants, modifiers, eve
 a `fallback` and `assembly`, and the importer reports a refusal per function.
 
 `ERC1967ProxyModel.sol` is **not** the same contract. The importer refuses `assembly`,
-`.code.length` and `delegatecall`, so the model keeps the two slot words in ordinary state variables
-and drops the fallback, the setup call (it reverts) and the code check. Each edit is marked
-`CHANGED` in the source. Every theorem named after a function is about the model.
+`.code.length`, `delegatecall` and a constructor's `bytes`, so the model keeps the two slot words in
+state variables and drops `fallback`, `receive`, the constructor's `data`, the setup call (it reverts)
+and the code check. Each edit is marked `CHANGED`. Every theorem named after a function is about
+the model. Logs are not modelled, so no spec speaks of an event, and a run does not check that a
+nonpayable function gets no value: solc's own revert there is not covered.
 
 `UpgradeToAndCall.lean` has the last function, proved in part; `ContractWide.lean` who changes the
 implementation, and the layout; `Limits.lean` the refusals and the specs that cannot be written.
@@ -69,10 +71,12 @@ theorem proposeAdmin_reverts : ⊢ dl!{ msg.sender != _admin → [ proposeAdmin(
 theorem proposeAdmin_zero_reverts : ⊢ dl!{ [ proposeAdmin(a); ] a != 0 } := by sol_auto
 theorem acceptAdmin_reverts : ⊢ dl!{ msg.sender != _pendingAdmin → [ acceptAdmin(); ] false } := by sol_auto
 theorem setApproval_reverts : ⊢ dl!{ msg.sender != _admin → [ setApproval(a, true); ] false } := by sol_auto
+theorem setApproval_zero_reverts : ⊢ dl!{ [ setApproval(a, false); ] a != 0 } := by sol_auto
 theorem freezeUpgrades_reverts : ⊢ dl!{ msg.sender != _admin → [ freezeUpgrades(); ] false } := by sol_auto
 theorem freezeUpgrades_twice_reverts : ⊢ dl!{ _frozen == true → [ freezeUpgrades(); ] false } := by sol_auto
 theorem upgradeTo_reverts : ⊢ dl!{ msg.sender != _admin → [ upgradeTo(a); ] false } := by sol_auto
 theorem upgradeTo_frozen_reverts : ⊢ dl!{ _frozen == true → [ upgradeTo(a); ] false } := by sol_auto
+theorem upgradeTo_unapproved_reverts : ⊢ dl!{ _approved[a] == false → [ upgradeTo(a); ] false } := by sol_auto
 
 /-! ## When a call returns: `⟨ f(); ⟩` -/
 
@@ -84,7 +88,9 @@ theorem setApproval_returns :
     ⊢ dl!{ msg.sender == _admin && a != 0 → ⟨ setApproval(a, true); ⟩ _approved[a] == true } := by sol_auto
 theorem freezeUpgrades_returns :
     ⊢ dl!{ msg.sender == _admin && _frozen == false → ⟨ freezeUpgrades(); ⟩ _frozen == true } := by sol_auto
-/-- The part of `upgradeTo` after the call to the new implementation. -/
+theorem setApproval_revokes :
+    ⊢ dl!{ msg.sender == _admin && a != 0 → ⟨ setApproval(a, false); ⟩ _approved[a] == false } := by sol_auto
+/-- The part of `upgradeTo` after the call to the new implementation; that call can fail (`ContractWide.upgradeTo_checks_uuid`). -/
 theorem upgradeTo_tail_returns :
     ⊢ dl!{ _approved[a] == true → ⟨ _upgradeTo(a); ⟩ _implementation == a } := by sol_auto
 

@@ -79,34 +79,15 @@ local instance : InContract := ⟨Model.ERC1967Proxy⟩
 #guard_msgs in
 #check (dl!{ _upgradeCount == c0 → [ upgradeTo(a); ] _upgradeCount == c0 +% 1 })
 
-/- With a bound it can be stated and `sol_auto` does not prove it under the standard budget; it is
-true (`ContractWide.admin_upgrades` runs it). -/
+/- With a bound it can be stated and `sol_auto` does not prove it under the standard budget; proved
+of `_upgradeTo`, the part after the guards and the external call. -/
 example : True := by
   fail_if_success have : ⊢ dl!{
     _upgradeCount == c0 && c0 < 7 → [ upgradeTo(a); ] _upgradeCount == c0 + 1 } := by sol_auto
   trivial
 
-/-- After the guards and the external call it is proved. -/
 theorem counter_tail :
     ⊢ dl!{ _upgradeCount == c0 && c0 < 7 → [ _upgradeTo(a); ] _upgradeCount == c0 + 1 } := by sol_auto
 end
 
-/-! ## `upgradeTo` cannot be promised to return -/
-
-/-- `⟨ upgradeTo(a); ⟩ true` has no proof from facts of the proxy alone: the check of the new
-implementation is a call, and it reverts in a transaction where address `7` does not answer. -/
-theorem checkProxiable_may_revert :
-    ¬ (⊨ᶠ (Fml.all (.user "newImplementation") .uint
-      (.modal .diamond Model.ERC1967Proxy._checkProxiable .nil .tt) : Fml Model.ERC1967Proxy [])) := by
-  intro h
-  have h := (h (State.init _) (uintOfNat 7)).1
-  unfold Prog.runFrames at h
-  have he : ∃ e, Prog.run ((State.init Model.ERC1967Proxy).push (t := .val .uint) (uintOfNat 7))
-      Model.ERC1967Proxy._checkProxiable = .error e ∧ e = .revert := ⟨_, rfl, rfl⟩
-  obtain ⟨e, he, rfl⟩ := he
-  rw [he] at h
-  exact nomatch h
-
-/-- info: 'Solidity.Examples.Stress.ERC1967Proxy.Limits.checkProxiable_may_revert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms checkProxiable_may_revert
 end Solidity.Examples.Stress.ERC1967Proxy.Limits
