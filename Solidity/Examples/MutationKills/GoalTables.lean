@@ -10,7 +10,7 @@ Some goals hold because a Boolean checker returns `true` on a recorded table.  E
 theorem of the first four sections, but the control `checked_verdicts`, fails under a
 small change of such a checker that the goal's own module and its checks accepted; the
 docstrings name the change.  Most give a small bad table that the checker refuses.  The last section gives two tables
-that a checker, or a goal's conditions, accept against their docstring.
+that a checker, or a goal's conditions, accept against the words of their docstring.
 -/
 
 namespace Solidity.Examples.MutationKills.GoalTables
@@ -119,8 +119,10 @@ end AgentServer
 section Accepted
 
 open Solidity.Goals.AgentServer in
-/-- The docstring of `agrees` says that each side has exactly one row per function, but
-the checker accepts two rows for one function of one call, with different statuses. -/
+/-- The docstring of `agrees` says that "each side has exactly one row per function
+(neither `"missing"` nor `"ambiguous"`)".  The checker tests only those two status
+markers: it accepts two transcript rows for one function of one call, with different
+statuses. -/
 theorem agrees_accepts_two_rows_for_one_function :
     agrees [⟨1, "main", "f()", "proved", "proved", true⟩,
       ⟨1, "main", "f()", "refuted", "refuted", false⟩] = true := by decide
