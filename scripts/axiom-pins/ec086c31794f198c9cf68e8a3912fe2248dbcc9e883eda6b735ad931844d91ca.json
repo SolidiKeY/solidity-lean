@@ -1,0 +1,45 @@
+{
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.absent_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.batch_succ": [
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.both_zero_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.burn_subtracts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.hook_effect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.hook_obligation_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.mint_adds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.repeated_id": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/ERC1155Supply.lean:Solidity.Examples.SumInvariants.ERC1155Supply.transfer_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
