@@ -1,5 +1,6 @@
 import Solidity.Examples.Benchmark.TokenExtensions.RoleMint
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Calculus.Recursion
 /-!
 # Total specifications of role-gated granting and minting
 
@@ -14,11 +15,11 @@ returns with the promised state exactly where its `requires` holds, and reverts 
   itself that role and mints, at the diamond.
 * `mint_port`: the port's obligation `mint_obligation`, by the same reading of the credit
   (`credit_cases`). `_mint`'s is `Benchmark.LeafExport.RoleMint.mint_proved`.
-* `mint_not_total_without_role`: without the role condition no `ensures` and frame give a total
-  specification of `mint`.
+* `mint_not_total_without_role`: with `_mint`'s `requires` alone, no `ensures` and frame give a
+  total specification of `mint`.
 
-`TotalSpec.ofValid'` covers bodies without calls and branches, so `RevertOnly` below reads the
-halting of these inlined bodies.
+`TotalSpec.ofValid'` needs `Prog.revOnly`, which rejects calls, branches and plain assignments, so
+`RevertOnly` below reads the halting of these inlined bodies.
 -/
 
 namespace Solidity.Examples.TotalSpecs.RoleMint
@@ -118,11 +119,6 @@ theorem revertContract {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} 
   intro σ hσ
   obtain ⟨e, he, hr⟩ := h.revert σ hσ
   rw [he]; exact Modality.afterRunTR_box_of_revert hr
-
-/-- A conjunction under a context, its parts apart. -/
-theorem validAnd (H : Hyps C [] Γ) {φ ψ : Fml C Γ} (h₁ : Fml.Valid (H.wrap φ))
-    (h₂ : Fml.Valid (H.wrap ψ)) : Fml.Valid (H.wrap (.and φ ψ)) :=
-  fun σ => H.wrap_and (χ := .and φ ψ) (fun _ a b => And.intro a b) σ (h₁ σ) (h₂ σ)
 
 /-- A call's `requires`, its parts apart. -/
 theorem preAnd (H : Hyps C [] Γ) {args : Args C Γ ps} {φ ψ : Fml C ps} {m : Modality}
@@ -332,7 +328,7 @@ theorem mint_box : ⊨ᶠ Fml.allArgs (call_part% 0 mintCall) (FunContract.oblig
 theorem mint_returns : ⊨ᶠ Fml.allArgs (call_part% 0 mintCall) (FunContract.obligation (call_part% 1 mintCall)
     (call_part% 2 mintCall) (.and minterReq mintReq) .tt .diamond) := by
   iterate 18 sol_step
-  at_context validAnd
+  at_context fun H => valid_wrap_and (H := H)
   · total_contract .nonpayable (reuse (ens' := .tt) mintCore_total (fun _ _ _ => trivial) rfl rfl)
     · sol_prove
     · sol_symex; sol_close
@@ -340,7 +336,7 @@ theorem mint_returns : ⊨ᶠ Fml.allArgs (call_part% 0 mintCall) (FunContract.o
 theorem mint_revert : ⊨ᶠ Fml.allArgs (call_part% 0 mintCall) (FunContract.obligation (call_part% 1 mintCall)
     (call_part% 2 mintCall) (.not (.and minterReq mintReq)) .ff .box) := by
   iterate 18 sol_step
-  at_context validAnd
+  at_context fun H => valid_wrap_and (H := H)
   · at_context fun H => useContractC_of_valid (H := H) (μ := .nonpayable) (revertContract mintCore_total)
     · sol_symex; sol_close
     · sol_symex; sol_close
@@ -424,7 +420,7 @@ theorem outsider_no_minter : ¬ holds outsider minterReq := by
     first | rfl | (decide +kernel)
   cases e.symm.trans h
 
-/-- Without the role condition `mint` has no total specification: `outsider` meets `_mint`'s
+/-- With `_mint`'s `requires` alone `mint` has no total specification: `outsider` meets `_mint`'s
 bounds, and the call reverts there. -/
 theorem mint_not_total_without_role (ens frame : Fml RoleMint (Olds ++ [.val .uint, .val .uint])) :
     ¬ TotalSpec (CallRet.none (Γ := [])) (call_part% 2 mintCall) mintReq ens frame :=
