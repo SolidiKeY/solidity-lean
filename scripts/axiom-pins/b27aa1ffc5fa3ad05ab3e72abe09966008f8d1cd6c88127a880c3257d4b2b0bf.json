@@ -1,0 +1,90 @@
+{
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.abort_post": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.abort_pre": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.abort_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.confirmPurchase_buyer_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.confirmPurchase_post": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.confirmPurchase_pre": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.confirmPurchase_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.confirmReceived_post": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.confirmReceived_pre": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.confirmReceived_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.constructor_seller_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.constructor_value_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.purchase_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.refundSeller_post": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.refundSeller_pre": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.refundSeller_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Purchase.lean:Solidity.Examples.MachineSpec.Purchase.unlocked_refused": [
+  "propext"
+ ]
+}
