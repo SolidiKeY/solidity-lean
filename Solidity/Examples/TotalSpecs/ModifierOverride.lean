@@ -58,6 +58,7 @@ theorem calls_elaborated :
 
 /-! ## `data`, read and written -/
 
+/-- `C` declares `uint256 data`. -/
 theorem dataMem : C.rootType "data" = some (.prim .uint) := rfl
 
 /-- `data`, as a number. -/
@@ -67,18 +68,22 @@ def dataNat (σ : State C Γ) : Nat := (σ.storage.get dataMem).view.1.toNat
 def putData (σ : State C Γ) (n : Nat) : State C Γ :=
   σ.withStorage (σ.storage.set dataMem (.prim (uintD n)))
 
+/-- `data` is a word. -/
 theorem dataNat_lt (σ : State C Γ) : dataNat σ < 2 ^ 256 := Decide.uint_toNat_lt _
 
+/-- A word written is read back. -/
 theorem dataNat_putData (σ : State C Γ) {n : Nat} (h : n < 2 ^ 256) :
     dataNat (putData σ n) = n := by
   show ((σ.storage.set dataMem (.prim (uintD n))).get dataMem).view.1.toNat = n
   rw [SFields.get_set_same, SVal.view_prim, uintD_val (by omega) (by omega)]; rfl
 
+/-- The second write wins. -/
 theorem putData_putData (σ : State C Γ) (n k : Nat) :
     putData (putData σ n) k = putData σ k := by
   show σ.withStorage ((σ.storage.set dataMem _).set dataMem _) = _
   rw [SFields.set_set]; rfl
 
+/-- Writing `data` back changes nothing. -/
 theorem putData_self (σ : State C Γ) : putData σ (dataNat σ) = σ := by
   have h : SVal.prim (uintD (dataNat σ)) = σ.storage.get dataMem := by
     generalize hv : σ.storage.get dataMem = v
@@ -103,21 +108,18 @@ def Ors (s : TStep C Γ Γ) (m : Nat) : Prop :=
 
 namespace Ors
 
+/-- The empty program ors nothing. -/
 theorem nil : Ors (Prog.runR (.nil : Prog C Γ Γ)) 0 :=
   ⟨by decide, fun σ => ⟨_, rfl, by rw [Nat.or_zero, putData_self]⟩⟩
 
+/-- The masks of a sequence are or-ed. -/
 theorem cons {s : Stmt C Γ Γ} {P : Prog C Γ Γ} {a b : Nat} (hs : Ors s.runR a)
     (hP : Ors P.runR b) : Ors (Prog.runR (.cons s P)) (a ||| b) := by
   refine ⟨Nat.or_lt_two_pow hs.1 hP.1, fun σ => ?_⟩
   obtain ⟨o, ho, hσ⟩ := hs.2 σ
   obtain ⟨o', ho', hσ'⟩ := hP.2 o.st
   refine ⟨⟨o'.st, o.ext.trans o'.ext⟩, ?_, ?_⟩
-  · show TRun.seq s.runR P.runR σ = _
-    unfold TRun.seq
-    rw [ho]
-    dsimp only
-    rw [ho']
-    rfl
+  · exact (Prog.run_cons_ok ho).trans (congrArg (Except.map _) ho')
   · show o'.st = _
     rw [hσ', hσ, dataNat_putData _ (Nat.or_lt_two_pow (dataNat_lt σ) hs.1), putData_putData,
       Nat.or_assoc]
@@ -131,13 +133,11 @@ theorem assign (c : Nat) (hc : c < 2 ^ 256) (h₁ h₂ h₃) :
       .ok (uintD (dataNat σ ||| c : Nat)) := by
     have hb := Decide.bor_val h₁ (σ.storage.get dataMem).view ⟨c, h₃⟩
     rw [show ((⟨c, h₃⟩ : PrimTy.uint.Denote).val.toNat) = c from rfl] at hb
-    have hr : PrimTy.uint.inRange ((dataNat σ ||| c : Nat) : Int) = true := by
-      have := Nat.or_lt_two_pow (dataNat_lt σ) hc
-      simp only [PrimTy.inRange, decide_eq_true_eq]; omega
+    have hn := Nat.or_lt_two_pow (dataNat_lt σ) hc
     show (TRes.ofOpt (BinOp.bor.evalT h₁ (σ.storage.get dataMem).view ⟨c, h₃⟩) : TRes _) = _
     rw [hb]
     show TRes.ofOpt (PrimTy.uint.ofInt? ((dataNat σ ||| c : Nat) : Int)) = _
-    simp only [uintD, PrimTy.ofInt?, hr, dite_true, Option.getD_some]
+    rw [Decide.uint_ofInt?_of_val (uintD_val (by omega) (by omega))]
     rfl
   refine ⟨⟨putData σ (dataNat σ ||| c), List.prefix_refl _⟩, ?_, rfl⟩
   show ((Val.evalT σ _ >>= fun v => pure (SVal.prim v)) >>= _) = _
@@ -332,8 +332,12 @@ theorem body_sets_bit0 (σ : State C []) :
 
 /-! ## (6): bit `0x20` -/
 
+/-- The constructor calls `f4` and `f1`, whose body calls `f3` (`f1_skips`), and not `f2`. -/
+theorem ctor_calls : (ctor : Stmt C Γ Γ) =
+    .call "constructor" .nil (.rets .nil) (.cons f4 (.cons f1 .nil)) := rfl
+
 /-- **From zeroed storage the constructor returns with bit `0x20` clear**: it does not
-reach `f2`. -/
+reach `f2` (`ctor_calls`). -/
 theorem constructor_bit5 (σ : State C Γ) (h : dataNat σ = 0) :
     ∃ o, Stmt.run σ ctor = .ok o ∧ dataNat o.st &&& 0x20 = 0 := by
   obtain ⟨o, ho, hd⟩ := constructor_zeroed σ h
