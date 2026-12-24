@@ -27,9 +27,10 @@ Closed, proved for arbitrary predicates, so nothing can have been unfolded:
   (`lemma_closed`).
 
 Unfolded, at the four facts that compare the two variables:
-`coversSolvent_valid`, `fundStep`, `promiseStep` and `settleStep`.  For the
-last three this cannot be avoided: `not_every_predicate` gives one predicate
-that none of the functions keeps.
+`coversSolvent_valid`, `fundStep`, `promiseStep` and `settleStep`; and in the
+controls, by evaluation.  No contract of a function holds for every `R` and
+`S` (`not_every_predicate`, at `R = S = fives()`), so each needs a fact about
+the bodies.
 
 Control: `promise_needs_covers`, `promise(v)` with `requires solvent()` only.
 -/
@@ -156,6 +157,7 @@ reads in `τ`, it reads in `σ` under `η`. -/
 def Reads {C : Contract} (σ : State C Γ) (η : Binding C Γ Δ) (τ : State C Δ) : Prop :=
   ∃ st n e, τ = frame σ st n e ∧ η.rd (base σ) (.of σ) = .of (frame σ st n e)
 
+/-- A state leads to itself. -/
 theorem Reads.refl {C : Contract} (σ : State C Γ) : Reads σ (.id Γ) σ :=
   ⟨σ.storage, σ.net, σ.env, rfl, rd_id _⟩
 
@@ -273,14 +275,10 @@ theorem wkFO_some {C : Contract} : {Δ : Ctx} → (φ : Form C Δ) → {Γ Θ : 
   | _, .not φ, _, _, θ, h => by
     obtain ⟨a, ha⟩ := wkFO_some φ θ h
     exact ⟨_, by rw [Form.expand, Fml.wkFO_not, ha]; rfl⟩
-  | _, .and φ ψ, _, _, θ, h => by
+  | _, .and φ ψ, _, _, θ, h | _, .imp φ ψ, _, _, θ, h => by
     obtain ⟨a, ha⟩ := wkFO_some φ θ h
     obtain ⟨b, hb⟩ := wkFO_some ψ θ h
-    exact ⟨_, by rw [Form.expand, Fml.wkFO_and, ha, hb]; rfl⟩
-  | _, .imp φ ψ, _, _, θ, h => by
-    obtain ⟨a, ha⟩ := wkFO_some φ θ h
-    obtain ⟨b, hb⟩ := wkFO_some ψ θ h
-    exact ⟨_, by rw [Form.expand, Fml.wkFO_imp, ha, hb]; rfl⟩
+    exact ⟨_, by rw [Form.expand]; simp only [Fml.wkFO_and, Fml.wkFO_imp, ha, hb]; rfl⟩
   | _, .all _ _ φ, _, _, θ, h => by
     obtain ⟨a, ha⟩ := wkFO_some φ θ.lift h.keep
     exact ⟨_, by rw [Form.expand, Fml.wkFO_all, ha]; rfl⟩
@@ -391,13 +389,14 @@ def fives : Pred Pool [] :=
   ⟨"fives", .and (.eq (readAt (.app0 .storage) reserve) (.app0 (.lit (p := .uint) ⟨5, rfl⟩)))
     (.eq (readAt (.app0 .storage) owed) (.app0 (.lit (p := .uint) ⟨5, rfl⟩)))⟩
 
+/-- `full` satisfies `fives()`. -/
 theorem full_fives : holds full (fives.call { args := args![] }).toFml := by
   show _ = _ ∧ _ = _
   decide +kernel
 
 /-- None of the functions keeps every predicate: `fives()` holds in `full` and
-not after `fund(1)`, `promise(1)` or `settle(1)`.  So no proof that a function
-keeps `solvent()` leaves it closed throughout. -/
+not after `fund(1)`, `promise(1)` or `settle(1)`.  So none of the contracts
+`requires R(v) ensures S()` holds for every `R` and `S`. -/
 theorem not_every_predicate :
     ¬ (Keeps fundBody (fives.call { args := args![] }) fives).Certified ∧
     ¬ (Keeps promiseBody (fives.call { args := args![] }) fives).Certified ∧
