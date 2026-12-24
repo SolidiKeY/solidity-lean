@@ -1,1 +1,1 @@
-| `Examples/SumInvariants/EnglishAuction.lean` | EnglishAuction's balance covers `sum(pendingReturns)` plus the open highest bid in every reachable state; `withdraw` and `auctionEnd` also under a callback premise; call and payment rules for any contract. |
+| `Examples/SumInvariants/EnglishAuction.lean` | EnglishAuction's balance covers `sum(pendingReturns)` plus the open highest bid in every state reachable without callbacks; `withdraw` and `auctionEnd` also per call under a callback premise; a bid after the end; call and payment rules for any contract. |

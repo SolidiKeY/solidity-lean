@@ -1,6 +1,6 @@
 import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.Benchmark.Governance.EnglishAuction
-import Solidity.Calculus.Lifetime
+import Solidity.Calculus.LifetimeMachine
 
 /-!
 # English auction: the contract's Ether covers every refund and the open bid
@@ -9,17 +9,19 @@ import Solidity.Calculus.Lifetime
 contract's balance; an inequality, because Ether can reach a contract without a bid. The first
 section holds for any contract; the port `Benchmark/Governance/EnglishAuction.lean` is unchanged.
 
-* **Credit.** `World.enter` books `msg.value` before the body runs (`enter_credits`): the premise
+* **Credit.** `World.enter` books `msg.value` before the body runs (`World.enter_ok`): the premise
   `credit` of `bid_keeps`. `run_keeps` goes from the world before the payment to the one after the
-  call. A zero old bid and a sender who is the old bidder need no premise (`bid_moves`), nor does
-  the contract as sender, which `enter` credits too; uncredited, its bid can break solvency
-  (`self_bid_needs_credit`).
-* **Callbacks.** `Prog.run` calls nobody back. In `ExecP J` the payee of a `transfer` or a `send`
-  may leave any state in which `J` holds; the premise is `callee : CalleeSolvent J`.
+  call. A zero old bid and a sender who is the old bidder need no premise (`bid_moves`). A bid of
+  the contract to itself needs `credit` too (`self_bid_needs_credit`); `enter` supplies it, though
+  `World.accepts` admits no such transaction.
+* **Callbacks.** `Prog.run`, and so `always_solvent`, calls nobody back. In `ExecP J` with `J.pay`
+  the payee of a `transfer` or a `send` may leave any storage and funds in which `J` holds; the
+  premise is `callee : CalleeSolvent J`, and the claim is per call.
 * **A property of this port.** `bid` does not test `ended`, and `bid` and `auctionEnd` both admit
-  the time `auctionEndTime`, so a bid can succeed after the end (`late_bid_uncovered`). Solvency
-  survives, but no claim covers the late `highestBid`, and `auctionEnd` cannot run again
-  (`no_second_end`).
+  the time `auctionEndTime`, so a bid can succeed after the end. Solvency survives, but the bid
+  already paid out is recorded again as a refund, backed by the late bidder's Ether; no claim
+  covers the late `highestBid` (`late_bid_uncovered`), and `auctionEnd` never succeeds again
+  (`ended_stays`).
 -/
 namespace Solidity.MappingSum
 open Examples.SumInvariants.Operations (Writes store)
@@ -29,13 +31,8 @@ attribute [local semireducible] Path.append Path.index
 /-- What entering and leaving an internal call keep: storage, funds and transaction. -/
 structure SameWorld (t : State C Γ) (σ : State C Δ) : Prop where
   (storage : t.storage = σ.storage) (funds : t.selfBalance = σ.selfBalance) (tx : t.tx = σ.tx)
-theorem enterT_funds {ps : Ctx} : {ρ : Ctx} → (bs : RetBinders ρ) → (τ : State C ps) →
-    (bs.enterT τ).st.selfBalance = τ.selfBalance
-  | _, .nil, _ => rfl
-  | _, .snoc bs _ _, τ => enterT_funds bs τ
-  | _, .snocMem bs _ _ _ _, τ => enterT_funds bs τ
 variable {T U : Ty} {r : SRef C T} {s t : Storage C} {x : SVal T}
-/-- A write at another state variable. -/
+/-- A write at another state variable (`Storage.find_save_other` of the optimizer, not imported). -/
 theorem find_off {q : SRef C U} (ne : r.root ≠ q.root) (h : s.save r x = some t) :
     t.find q = s.find q := by
   apply Storage.find_save_frame _ h
@@ -44,16 +41,6 @@ theorem find_off {q : SRef C U} (ne : r.root ≠ q.root) (h : s.save r x = some 
 /-- `find_off` at a word. -/
 theorem read_off {q : SRef C (.prim .uint)} (ne : r.root ≠ q.root) (h : s.save r x = some t) :
     readWord t q = readWord s q := by unfold readWord; rw [find_off ne h]
-/-- A transaction's reset leaves the sum of a persistent mapping. -/
-theorem MapSlot.sum_reset (m : MapSlot C) (hm : m.name ∉ C.transientRoots) (s : Storage C) :
-    m.sum (Storage.resetTransient s) = m.sum s := by
-  unfold MapSlot.sum; congr 2; funext k; unfold readWord
-  rw [Storage.resetTransient_find, if_neg (show (m.cell _).root ∉ C.transientRoots from hm)]
-/-- **The credit on entry**: `World.enter` books `msg.value` before the body runs. -/
-theorem enter_credits {w : Lifetime.World C} {tx : TTx} {σ : State C []} (h : w.enter tx = .ok σ) :
-    σ.selfBalance.1 = w.balance.1 + tx.msgValue.1 ∧ σ.tx = tx := by
-  obtain ⟨b, hb, h⟩ := tbind_ok_inv h; cases h
-  exact ⟨Examples.SumInvariants.Accounting.checked (TRes.ofOpt_ok hb), rfl⟩
 theorem okVal_eq {ε α : Type} {x : Except ε α} (h : x.isOk = true) : x = .ok (okVal x h) := by
   cases x <;> first | rfl | cases h
 section
@@ -118,7 +105,7 @@ theorem enter {ps rs Γf : Ctx} {f : Name} {args : Args C Γ ps} {ret : CallRet 
   rcases he.call_cases with ⟨_, _, rfl⟩ | ⟨a, o', _, hb, rfl⟩
   · trivial
   have := h _ ⟨CallRet.enterT_storage ret (σ.withEnv a),
-    by cases ret <;> first | rfl | exact enterT_funds _ _,
+    by cases ret <;> first | rfl | exact (RetBinders.enterT_keeps _ _).2.2,
     by cases ret <;> first | rfl | exact enterT_tx _ _⟩ _ hb
   cases o' <;> first | trivial | exact this _ ⟨rfl, rfl, rfl⟩ | exact this
 /-- An `if`, with callbacks in its branches. -/
@@ -257,11 +244,11 @@ variable (tx : TTx) (s : Storage Auction) (b : Int) (s' : Storage Auction) (b' :
 /-- No claim and no funds changed. -/
 structure Kept : Prop where
   (sum : refunds.sum s' = refunds.sum s) (openBid : openBid s' = openBid s)
-  (entry : due tx s' = due tx s) (funds : b' = b)
+  (ended : isEnded s' = isEnded s) (entry : due tx s' = due tx s) (funds : b' = b)
 /-- The sender's refund cleared and paid. -/
 structure Refunded : Prop where
   (owed : 0 < due tx s) (funded : due tx s ≤ b) (sum : refunds.sum s' = refunds.sum s - due tx s)
-  (openBid : openBid s' = openBid s) (entry : due tx s' = 0)
+  (openBid : openBid s' = openBid s) (ended : isEnded s' = isEnded s) (entry : due tx s' = 0)
   funds : b' = b - if tx.msgSender.1 = tx.selfAddress.1 then 0 else due tx s
 /-- The auction ended and the highest bid paid out. -/
 structure Closed : Prop where
@@ -297,7 +284,7 @@ theorem withdraw_runs (callee : ∀ g, J.holds g ↔ K g.storage g.selfBalance.1
     · intro to amt' hto ha' hp; cases hto; cases ha'
       have := pay_funds hp
       exact (callee _).2 (exit _ _ ⟨by omega, ha ▸ this.1, sum₁.trans (Int.add_zero _),
-        (entry_off h₁).1, read₁, ha ▸ this.2⟩)
+        (entry_off h₁).1, (entry_off h₁).2, read₁, ha ▸ this.2⟩)
     · intro u hu
       apply AfterC.ite <;> intro hc <;> try cases hc
       step localWrite; intro _; refine AfterC.nil (AfterC.nil ?_); leave
@@ -308,10 +295,12 @@ theorem withdraw_runs (callee : ∀ g, J.holds g ↔ K g.storage g.selfBalance.1
         refunds.sum_save _ _ _ _ h₂
       step localWrite; intro _; refine AfterC.nil (AfterC.nil ?_); leave
       exact .inr (.inr ⟨by omega, show refunds.sum s₂ = _ by omega,
-        (entry_off h₂).1.trans (entry_off h₁).1, (read_save h₂).trans ha, rfl⟩)
+        (entry_off h₂).1.trans (entry_off h₁).1,
+        (entry_off h₂).2.trans (entry_off h₁).2, (read_save h₂).trans ha, rfl⟩)
   · have zero : ¬ 0 < amt.val := of_decide_eq_false (Except.ok.inj hc)
     have : 0 ≤ due t.tx t.storage := (bounds t.storage (refunds.cell t.tx.msgSender)).1
-    step localWrite; intro _; refine AfterC.nil ?_; leave; exact .inl ⟨by omega, rfl, rfl, rfl, rfl⟩
+    step localWrite; intro _; refine AfterC.nil ?_; leave
+    exact .inl ⟨by omega, rfl, rfl, rfl, rfl, rfl⟩
 /-- `auctionEnd` when the payee keeps `K`; it runs only while `ended` is false. -/
 theorem auctionEnd_runs (callee : ∀ g, J.holds g ↔ K g.storage g.selfBalance.1)
     (exit : ∀ s b, Closed σ.tx σ.storage σ.selfBalance.1 s b → K s b) :
@@ -366,10 +355,6 @@ theorem auctionEnd_closes {o} (run : Prog.run σ sol[Auction]{ auctionEnd(); } =
 /-- **`auctionEnd` keeps solvency.** -/ theorem auctionEnd_keeps (h : Solvent σ) {o}
     (run : Prog.run σ sol[Auction]{ auctionEnd(); } = .ok o) : Solvent o.st :=
   (auctionEnd_closes run).covered h
-/-- After the end `auctionEnd` never succeeds. -/
-theorem no_second_end (h : isEnded σ.storage = true) (o) :
-    Prog.run σ sol[Auction]{ auctionEnd(); } ≠ .ok o := fun run => by
-  have := (auctionEnd_closes run).running; rw [h] at this; cases this
 end
 /-! ## (3) The constructor, and the lifetime -/
 /-- The initial storage claims nothing. -/
@@ -395,11 +380,9 @@ def auction : System Auction (Word × Word) Action where
     | .withdraw => sol[Auction]{ withdraw(); }
     | .auctionEnd => sol[Auction]{ auctionEnd(); }
   payable := fun a => match a with | .bid => true | _ => false
-theorem covered_reset {s : Storage Auction} {b : Int} :
-    Covered (Storage.resetTransient s) b ↔ Covered s b := by
-  have off {T : Ty} (q : SRef Auction T) : (Storage.resetTransient s).find q = s.find q := by
-    rw [Storage.resetTransient_find, if_neg (by exact List.not_mem_nil)]
-  unfold Covered openBid isEnded readWord; rw [refunds.sum_reset (by decide), off, off]
+/-- The auction has no transient storage. -/
+theorem no_transient (s : Storage Auction) : Storage.resetTransient s = s :=
+  Storage.resetTransient_none s rfl
 /-- **A successful deployment is solvent.** -/
 theorem deployed {d : Word × Word} {tx : TTx} {σ : State Auction []}
     (run : Auction.deployT (auction.deploy d) tx = .ok σ) : SolventWorld (.ofState σ) := by
@@ -412,20 +395,32 @@ theorem deployed {d : Word × Word} {tx : TTx} {σ : State Auction []}
     refine AfterC.run (J := ⟨fun _ => True, false⟩) (Q := Solvent) ?_ o' ho'
     step decl; intro _; step decl; intro _
     exact constructor_keeps _ (Int.le_trans (Int.le_of_eq initial) (PrimTy.uint_nonneg tx.msgValue))
-  exact covered_reset.2 (this.run o hr)
+  unfold SolventWorld World.ofState; rw [no_transient]; exact this.run o hr
 /-- **Every committed transaction keeps solvency**, from the world before its payment. -/
 theorem run_keeps {w v : World Auction} {a : Action} {tx : TTx} (h : SolventWorld w)
     (run : auction.run w a tx = .ok v) : SolventWorld v := by
-  obtain ⟨σ, o, he, hr, rfl⟩ := System.run_ok run; obtain ⟨hb, ht⟩ := enter_credits he
-  have hs : Covered σ.storage w.balance.1 := World.enter_storage he ▸ covered_reset.2 h
+  obtain ⟨σ, o, he, hr, rfl⟩ := System.run_ok run
+  have hs : Covered σ.storage w.balance.1 := by rw [World.enter_storage he, no_transient]; exact h
+  have credit : w.balance.1 + σ.tx.msgValue.1 = σ.selfBalance.1 := by
+    obtain ⟨b, hb, rfl⟩ := World.enter_ok he; exact hb.symm
   have paid : Solvent σ := by
-    have := PrimTy.uint_nonneg tx.msgValue; unfold Solvent Covered at *; omega
-  refine covered_reset.2 (?_ : Solvent o.st)
+    have := PrimTy.uint_nonneg σ.tx.msgValue; unfold Solvent Covered at *; omega
+  unfold SolventWorld World.ofState; rw [no_transient]
   cases a with
-  | bid => exact bid_keeps (by rw [ht, hb]; exact Int.le_refl _) hs o hr
+  | bid => exact bid_keeps (Int.le_of_eq credit) hs o hr
   | withdraw => exact withdraw_keeps paid hr
   | auctionEnd => exact auctionEnd_keeps paid hr
-/-- **Solvency holds in every reachable state.** -/
+/-- Once `ended` is set it stays, and `auctionEnd` never succeeds again. -/
+theorem ended_stays {w v : World Auction} {a : Action} {tx : TTx} (h : isEnded w.storage = true)
+    (run : auction.run w a tx = .ok v) : isEnded v.storage = true ∧ a ≠ .auctionEnd := by
+  obtain ⟨σ, o, he, hr, rfl⟩ := System.run_ok run
+  rw [← no_transient w.storage, ← World.enter_storage he] at h
+  unfold World.ofState; rw [no_transient, ← h]
+  cases a with
+  | bid => exact ⟨((bid_moves ⟨fun _ => True, false⟩ σ).run o hr).1.ended, nofun⟩
+  | withdraw => exact ⟨(withdraw_cases hr).elim (·.2.ended) (·.elim (·.ended) (·.2.ended)), nofun⟩
+  | auctionEnd => cases h.symm.trans (auctionEnd_closes hr).running
+/-- **Solvency holds in every reachable state** (`System.run`: no callbacks). -/
 theorem always_solvent : AG auction SolventWorld :=
   (Invariant.ofRuns (fun _ _ _ _ => deployed) (fun _ _ _ _ _ _ => run_keeps)
     fun _ _ _ h => h).always
@@ -447,19 +442,20 @@ def closed : World Auction :=
   okVal (auction.run w .auctionEnd (call ⟨3, rfl⟩ ⟨0, rfl⟩)) (by decide +kernel)
 /-- Then `2` bids 2, at the same time. -/ def lateBid : World Auction :=
   okVal (auction.run closed .bid (call ⟨2, rfl⟩ ⟨2, rfl⟩)) (by decide +kernel)
-/-- **`bid` can succeed after the end** (`closed` has ended), and then the balance does not cover
-the refunds and the recorded highest bid together. -/
+/-- **`bid` can succeed after the end** (`closed` has ended), and then the refund of
+`1`, whose bid was paid out, and the highest bid together exceed the balance. -/
 theorem late_bid_uncovered : isEnded closed.storage = true ∧
     auction.run closed .bid (call ⟨2, rfl⟩ ⟨2, rfl⟩) = .ok lateBid ∧
-    Lifetime.Reachable auction lateBid ∧
+    Lifetime.Reachable auction lateBid ∧ readWord lateBid.storage (refunds.cell ⟨1, rfl⟩) = 1 ∧
     lateBid.balance.1 < refunds.sum lateBid.storage + readWord lateBid.storage bidVar := by
   have commit {w v : World Auction} {a : Action} {tx : TTx} (r : Lifetime.Reachable auction w)
       (e : auction.run w a tx = .ok v) (acc : w.accepts tx) : Lifetime.Reachable auction v :=
     .step r (.commit acc trivial e)
   refine ⟨by decide +kernel, okVal_eq _, commit (commit (commit
     (.init ⟨_, _, _, trivial, okVal_eq _, rfl⟩) (okVal_eq _) ?_) (okVal_eq _) ?_)
-    (okVal_eq _) ?_, ?_⟩
-  iterate 3 refine ⟨?_, ?_, ?_⟩ <;> decide +kernel; have := refunds.le_sum lateBid.storage ⟨1, rfl⟩
+    (okVal_eq _) ?_, by decide +kernel, ?_⟩
+  iterate 3 refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
+  have := refunds.le_sum lateBid.storage ⟨1, rfl⟩
   have h : readWord lateBid.storage (refunds.cell ⟨1, rfl⟩) = 1 ∧
     readWord lateBid.storage bidVar = 2 ∧ lateBid.balance.1 = 2 := by decide +kernel
   omega
@@ -470,13 +466,14 @@ def entering (s : Storage Auction) (tx : TTx) (funds : Word) : State Auction [] 
 theorem self_bid_needs_credit : ∃ σ : State Auction [], σ.tx.msgSender = σ.tx.selfAddress ∧
     Solvent σ ∧ ∃ o, Prog.run σ sol[Auction]{ bid(); } = .ok o ∧ ¬ Solvent o.st :=
   ⟨entering (Storage.init Auction) (call ⟨9, rfl⟩ ⟨1, rfl⟩) ⟨0, rfl⟩, rfl,
-    covered_reset.2 (Int.le_of_eq initial), _, okVal_eq (by decide +kernel), fun h =>
+    show Covered (Storage.resetTransient _) _ by rw [no_transient]; exact Int.le_of_eq initial,
+    _, okVal_eq (by decide +kernel), fun h =>
       absurd ((covers h ⟨0, rfl⟩).2 (by decide +kernel)) (by decide +kernel)⟩
 /-- `1` is due 5 and the contract holds 4: a typed state, not a reachable one. -/
 def insolvent : State Auction [] :=
   entering (((Storage.init Auction).save (refunds.cell ⟨1, rfl⟩) (.prim ⟨5, rfl⟩)).getD
     (Storage.init Auction)) (call ⟨1, rfl⟩ ⟨0, rfl⟩) ⟨4, rfl⟩
-/-- **Control**: without solvency the refund is not paid; `withdraw` returns `false`. -/
+/-- **Control**: the refund is not paid; `withdraw` returns `false` and restores it. -/
 theorem insolvent_refund : ¬ Solvent insolvent ∧
     ∃ o, Prog.run insolvent sol[Auction]{ bool ok = withdraw(); } = .ok o ∧ o.st.env.1 = false ∧
       readWord o.st.storage (refunds.cell ⟨1, rfl⟩) = 5 ∧ o.st.selfBalance.1 = 4 :=
