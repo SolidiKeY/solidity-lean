@@ -184,6 +184,9 @@ import Solidity.Examples.BenchmarkCorpus.LeafExport.ERC20
 import Solidity.Examples.BenchmarkCorpus.LeafExport.RoleMint
 import Solidity.Examples.BenchmarkCorpus.LeafExport.WalletOk
 import Solidity.Examples.BenchmarkCorpus.LeafExport.WalletRefundNoSub
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.OzTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.PurchaseTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.SimpleAuctionTransitions
 import Solidity.Examples.BenchmarkCorpus.Refutations.HashForEther
 import Solidity.Examples.BenchmarkCorpus.Refutations.IntegerOverflowMinimal
 import Solidity.Examples.BenchmarkCorpus.Refutations.MultiOwnedVulnerable
@@ -1050,6 +1053,8 @@ import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.VaultVirtualShares
 import Solidity.Examples.Stress.VaultVirtualShares.Contract
 import Solidity.Examples.Stress.VaultVirtualShares.Flows
+import Solidity.Examples.Stress.VaultVirtualShares.Gaps
+import Solidity.Examples.Stress.VaultVirtualShares.Reverts
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
