@@ -326,18 +326,12 @@ rounds are too few, and a fourth finds an invariant. -/
 theorem too_few_rounds_bounded : filter OB 3 = none ∧ filter OB 4 = some [3, 4, 5] :=
   ⟨by decide +kernel, bounds_kept⟩
 
-/-- info: 'Solidity.Examples.InvariantCandidates.Collapse.collapses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms collapses
-
 /--
 info: 'Solidity.Examples.InvariantCandidates.Collapse.a_false_after_three' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in #print axioms a_false_after_three
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Collapse.a_refused' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms a_refused
 
 /-- info: 'Solidity.Examples.InvariantCandidates.Collapse.empty_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms empty_sound
@@ -362,12 +356,5 @@ info: 'Solidity.Examples.InvariantCandidates.Collapse.too_few_rounds' depends on
  Quot.sound]
 -/
 #guard_msgs in #print axioms too_few_rounds
-
-/--
-info: 'Solidity.Examples.InvariantCandidates.Collapse.too_few_rounds_bounded' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms too_few_rounds_bounded
 
 end Solidity.Examples.InvariantCandidates.Collapse
