@@ -25,7 +25,7 @@
   "check": "example : @GenericP10.ByteControls.second_byte = @SolidityBridge.RoadmapV15.P10.ByteObservationControls.second_byte := rfl  -- accepted; the statements differ only in copied fixtures with equal definitions (run as Meta.isDefEq on the imported constants)",
   "note": "Keep both for now: the test copy belongs to the tests/h62/item4/generic-p10 candidate package, which its scripts rebuild and check. If that package is retired, keep the Bridge one.",
   "users": {
-   "GenericP10.ByteControls.second_byte": {"refs": 1, "own_file": 1, "other_files": []},
+   "GenericP10.ByteControls.second_byte": {"refs": 3, "own_file": 1, "other_files": ["tests/h62/item4/generic-p10/GenericP10/AxiomAudit.lean", "tests/h62/item4/generic-p10/GenericP10/Correspondence.lean"]},
    "SolidityBridge.RoadmapV15.P10.ByteObservationControls.second_byte": {"refs": 2, "own_file": 1, "other_files": ["tests/h62/item4/generic-p10/GenericP10/Correspondence.lean"]}},
   "lines_removable": 0},
  {
@@ -102,6 +102,7 @@
   "users": {
    "H62.AuditYul.Refutations.scalar_not_globals": {"refs": 2, "own_file": 1, "other_files": ["tests/h62/item2/audit-yul/RefutationFidelity.lean"]},
    "Solidity.Yul.ScalarRef.not_globals": {"refs": 2, "own_file": 0, "other_files": ["tests/h62/item2/audit-yul/RefutationFidelity.lean", "tests/h62/item2/audit-yul/Refutations.lean"]}},
+  "axiom_pins": ["tests/h62/item2/audit-yul/Refutations.lean"],
   "lines_removable": 4},
  {
   "index": 181,
@@ -118,6 +119,7 @@
   "users": {
    "H62.PrimitivePackets.SignedMulCorrespondence.original_inputs": {"refs": 1, "own_file": 1, "other_files": []},
    "H62.PrimitivePackets.SignedSubCorrespondence.original_inputs": {"refs": 1, "own_file": 1, "other_files": []}},
+  "axiom_pins": ["tests/h62/item4/generic-primitive-packets/SignedSubCorrespondence.lean"],
   "lines_removable": 6},
  {
   "index": 205,
@@ -132,8 +134,12 @@
   "check": "example : @Solidity.Assurance.NonVacuityH28.correct_success = @Solidity.Assurance.NonVacuityH28.correct_v2_success := rfl  -- accepted; identical types (run as Meta.isDefEq on the imported constants)",
   "note": "The V2 theorem is proved as correct_success; FamiliesV2.lean already imports Families.lean.",
   "users": {
-   "Solidity.Assurance.NonVacuityH28.correct_success": {"refs": 0, "own_file": 0, "other_files": []},
+   "Solidity.Assurance.NonVacuityH28.correct_success": {"refs": 4, "own_file": 0, "other_files": ["tests/h28-sol/non-vacuity/lean/Solidity/Assurance/NonVacuityH28/FamiliesV2.lean", "tests/h28-sol/non-vacuity/lean/Solidity/Assurance/NonVacuityH28/Pins.lean", "tests/h28-sol/non-vacuity/lean/Solidity/Assurance/NonVacuityH28/Signatures.lean"]},
    "Solidity.Assurance.NonVacuityH28.correct_v2_success": {"refs": 1, "own_file": 1, "other_files": []}},
+  "axiom_pins": [
+   "scripts/g07-axiom-pins.d/tests/h28-sol/non-vacuity/lean/Solidity/Assurance/NonVacuityH28/FamiliesV2.json",
+   "scripts/g07-axiom-pins.json",
+   "tests/h28-sol/non-vacuity/lean/Solidity/Assurance/NonVacuityH28/FamiliesV2.lean"],
   "lines_removable": 10},
  {
   "index": 229,
@@ -154,6 +160,12 @@
   "users": {
    "Solidity.Backend.AbiEntry.SelectorBranches.branch_selected": {"refs": 10, "own_file": 5, "other_files": ["Solidity/Backend/AbiEntry/SelectorBranchesControls.lean"]},
    "Solidity.Backend.AbiEntry.SizeBranches.branch_selected": {"refs": 9, "own_file": 5, "other_files": ["Solidity/Backend/AbiEntry/SizeBranchesControls.lean"]}},
+  "axiom_pins": [
+   "Solidity/Backend/AbiEntry/SelectorBranches.lean",
+   "Solidity/Backend/AbiEntry/SizeBranches.lean",
+   "scripts/g07-axiom-pins.d/Solidity/Backend/AbiEntry/SelectorBranches.json",
+   "scripts/g07-axiom-pins.d/Solidity/Backend/AbiEntry/SizeBranches.json",
+   "scripts/g07-axiom-pins.json"],
   "lines_removable": 10},
  {
   "index": 253,
@@ -194,7 +206,7 @@
   "keep": "all",
   "replace": {},
   "check": "example : @Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingPrefixes.Checks.addresses = @Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingResume.Checks.addresses := rfl  -- rejected (run as Meta.isDefEq); structurally same type, different value; no two members agree structurally",
-  "note": "Three different literal address tables.",
+  "note": "Each `addresses` is the same projection from its own file's `available` theorem, and the three `available` statements differ (AllocatingResume adds Continuation; MutatingResume is about MutatingActivation).",
   "users": {
    "Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingPrefixes.Checks.addresses": {"refs": 13, "own_file": 13, "other_files": []},
    "Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingResume.Checks.addresses": {"refs": 12, "own_file": 11, "other_files": ["tests/runtime-frame/AllocatingResumeAxioms.lean"]},
@@ -286,6 +298,9 @@
   "users": {
    "Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.two_demand": {"refs": 3, "own_file": 3, "other_files": []},
    "Solidity.Backend.MemoryCopies.FixedReferencePathCopyControls.two_demand": {"refs": 3, "own_file": 3, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Backend.MemoryCopies.FixedReferencePathCopyControls",
+   "in": ["Solidity/Backend/MemoryCopies/FixedReferenceDeclareControls.lean"]},
   "lines_removable": 3},
  {
   "index": 469,
@@ -313,7 +328,7 @@
   "keep": "all",
   "replace": {},
   "check": "example : @Solidity.Backend.MemoryCopies.NestedMemoryPathBindSuccess = @Solidity.Backend.MemoryCopies.NestedMemoryPathFramedBindSuccess := rfl  -- rejected (run as Meta.isDefEq); structurally same type, different value",
-  "note": "The framed version has an extra gap conjunct; it implies the plain one but not the reverse.",
+  "note": "The framed version has an extra gap conjunct; it implies the plain one but not the reverse. A shared definition with an extra predicate could save about 10 lines, but was not elaborated here.",
   "users": {
    "Solidity.Backend.MemoryCopies.NestedMemoryPathBindSuccess": {"refs": 2, "own_file": 1, "other_files": ["Solidity/Backend/MemoryCopies/NestedMemoryPath.lean"]},
    "Solidity.Backend.MemoryCopies.NestedMemoryPathFramedBindSuccess": {"refs": 2, "own_file": 1, "other_files": ["Solidity/Backend/MemoryCopies/NestedMemoryPathFrame.lean"]}}},
@@ -365,6 +380,9 @@
    "Solidity.Backend.Passes.AssignmentAdditionPass.Controls.input": {"refs": 3, "own_file": 1, "other_files": ["tests/h62/item4/generic-passes/Correspondence.lean"]},
    "Solidity.Backend.Passes.AssignmentMultiplicationPass.Controls.input": {"refs": 5, "own_file": 1, "other_files": ["Solidity/Backend/Passes/MemoryScopeControls.lean", "tests/h62/item4/generic-passes/Correspondence.lean"]},
    "Solidity.Backend.Passes.AssignmentSubtractionPass.Controls.input": {"refs": 4, "own_file": 1, "other_files": ["Solidity/Backend/Passes/AssignmentSubtractionPins.lean", "tests/h62/item4/generic-passes/Correspondence.lean"]}},
+  "needs_import": {
+   "module": "Solidity.Backend.Passes.AssignmentAdditionControls",
+   "in": ["Solidity/Backend/Passes/AssignmentMultiplicationControls.lean"]},
   "lines_removable": 3},
  {
   "index": 589,
@@ -486,7 +504,7 @@
   "keep": "all",
   "replace": {},
   "check": "example : @Solidity.Backend.StorageOps.CopyLifecycleControls.beforeA = @Solidity.Backend.StorageOps.NumericCopyCommutationControls.beforeA := rfl  -- rejected (run as Meta.isDefEq); structurally different types (first difference: Solidity.Backend.StorageOps.CopyLifecycleControls.graph / Solidity.Backend.StorageOps.NumericCopyCommutationControls.graph)",
-  "note": "Different graphs and stores.",
+  "note": "Different graphs and stores. The two 14-line proofs have the same text; a lemma generic in the graph and store, with the five reads as hypotheses, could save about 10 lines, but was not elaborated here.",
   "users": {
    "Solidity.Backend.StorageOps.CopyLifecycleControls.beforeA": {"refs": 1, "own_file": 1, "other_files": []},
    "Solidity.Backend.StorageOps.NumericCopyCommutationControls.beforeA": {"refs": 3, "own_file": 3, "other_files": []}}},
@@ -542,6 +560,9 @@
    "Solidity.Backend.StorageOps.NumericClearCommutation.Controls.run": {"refs": 2, "own_file": 2, "other_files": []},
    "Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.run": {"refs": 1, "own_file": 1, "other_files": []},
    "Solidity.Backend.StorageOps.TwoClearRepresentation.Controls.run": {"refs": 2, "own_file": 2, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Lowering.StorageOps.TwoClearRepresentationControls",
+   "in": ["Solidity/Backend/StorageOps/NumericClearCommutationControls.lean", "Solidity/Lowering/StorageOps/SourceTwoArrayDeleteNumericControls.lean"]},
   "lines_removable": 26},
  {
   "index": 829,
@@ -602,6 +623,9 @@
   "users": {
    "Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.leftVisited": {"refs": 1, "own_file": 1, "other_files": []},
    "Solidity.Backend.StorageOps.TwoClearRepresentation.Controls.leftVisited": {"refs": 2, "own_file": 2, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Lowering.StorageOps.TwoClearRepresentationControls",
+   "in": ["Solidity/Lowering/StorageOps/SourceTwoArrayDeleteNumericControls.lean"]},
   "lines_removable": 5},
  {
   "index": 925,
@@ -614,10 +638,17 @@
   "replace": {
    "Solidity.Backend.StructuredFlow.ForReturnCompiler.code_exact": "Solidity.Backend.StructuredFlow.ForBreakCompiler.code_exact"},
   "check": "example : @Solidity.Backend.StructuredFlow.ForBreakCompiler.code_exact = @Solidity.Backend.StructuredFlow.ForReturnCompiler.code_exact := rfl  -- accepted; the two `emit` definitions are definitionally equal (run as Meta.isDefEq on the imported constants)",
-  "note": "The two `emit` definitions are also definitionally equal (checked), so ForReturnCompiler.emit can go with it.",
+  "note": "The two `emit` definitions are also definitionally equal (checked), so ForReturnCompiler.emit can go with it; its users in ForReturnCompiler.lean, ForReturnCompilerControls.lean and tests/roadmap-g36/ForReturnCompilerAxioms.lean then change too.",
   "users": {
    "Solidity.Backend.StructuredFlow.ForBreakCompiler.code_exact": {"refs": 1, "own_file": 0, "other_files": ["tests/roadmap-g36/ForBreakCompilerAxioms.lean"]},
    "Solidity.Backend.StructuredFlow.ForReturnCompiler.code_exact": {"refs": 1, "own_file": 0, "other_files": ["tests/roadmap-g36/ForReturnCompilerAxioms.lean"]}},
+  "needs_import": {
+   "module": "Solidity.Backend.StructuredFlow.ForBreakCompiler",
+   "in": ["Solidity/Backend/StructuredFlow/ForReturnCompiler.lean"]},
+  "axiom_pins": [
+   "scripts/g07-axiom-pins.d/tests/roadmap-g36/ForReturnCompilerAxioms.json",
+   "scripts/g07-axiom-pins.json",
+   "tests/roadmap-g36/ForReturnCompilerAxioms.lean"],
   "lines_removable": 5},
  {
   "index": 949,
@@ -746,16 +777,16 @@
    "Solidity.Evm.External.prepare",
    "Solidity.Evm.StorageSlots.prepare"],
   "verdict": "same",
-  "keep": "Solidity.Evm.External.Assembly.prepare",
+  "keep": "Solidity.Evm.External.Memory.prepare",
   "replace": {
-   "Solidity.Evm.External.Memory.prepare": "Solidity.Evm.External.Assembly.prepare",
-   "Solidity.Evm.External.prepare": "Solidity.Evm.External.Assembly.prepare",
-   "Solidity.Evm.StorageSlots.prepare": "Solidity.Evm.External.Assembly.prepare"},
+   "Solidity.Evm.External.Assembly.prepare": "Solidity.Evm.External.Memory.prepare",
+   "Solidity.Evm.External.prepare": "Solidity.Evm.External.Memory.prepare",
+   "Solidity.Evm.StorageSlots.prepare": "Solidity.Evm.External.Memory.prepare"},
   "stay_apart": [
    "Solidity.Evm.External.Assembly.destState",
    "Solidity.Evm.External.Assembly.trueHeader"],
-  "check": "example : @Solidity.Evm.External.Assembly.prepare = @Solidity.Evm.External.Memory.prepare := rfl  -- accepted; identical types (run as Meta.isDefEq on the imported constants); the other replaced members agree too",
-  "note": "The four `prepare` definitions agree. destState (prepare then incrPC) and trueHeader (loads a loop body) are different functions and stay. Assembly.prepare has the smallest import closure.",
+  "check": "example : @Solidity.Evm.External.Memory.prepare = @Solidity.Evm.External.Assembly.prepare := rfl  -- accepted; identical types (run as Meta.isDefEq on the imported constants); the other replaced members agree too",
+  "note": "The four `prepare` definitions agree. destState (prepare then incrPC) and trueHeader (loads a loop body) are different functions and stay. Memory.lean has the smallest import closure of the four, and none of the four imports another, so the other three files gain an import of it.",
   "users": {
    "Solidity.Evm.External.Assembly.destState": {"refs": 99, "own_file": 38, "other_files": ["Bridge/SolidityBridge/ExternalEvm/Assembly/CompositionChecks.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/NestedDivergence.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/SafeDivergence.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/SafeLocal.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/SafeStructured.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/SafeTrace.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/StackLoopChecks.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/Static.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/StaticLoop.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/Structured.lean"]},
    "Solidity.Evm.External.Assembly.prepare": {"refs": 26, "own_file": 3, "other_files": ["Bridge/SolidityBridge/ExternalEvm/Assembly/Composition.lean", "Bridge/SolidityBridge/ExternalEvm/Assembly/Loop.lean"]},
@@ -763,6 +794,9 @@
    "Solidity.Evm.External.Memory.prepare": {"refs": 6, "own_file": 5, "other_files": ["Bridge/SolidityBridge/ExternalEvm/MemoryComposition.lean"]},
    "Solidity.Evm.External.prepare": {"refs": 49, "own_file": 25, "other_files": ["Bridge/SolidityBridge/ExternalEvm/ChargedDispatch.lean", "Bridge/SolidityBridge/ExternalEvm/RequireCut.lean", "Bridge/SolidityBridge/ExternalEvm/RequireLocalState.lean", "Bridge/SolidityBridge/ExternalEvm/StackOps.lean"]},
    "Solidity.Evm.StorageSlots.prepare": {"refs": 7, "own_file": 7, "other_files": []}},
+  "needs_import": {
+   "module": "SolidityBridge.ExternalEvm.Memory",
+   "in": ["Bridge/SolidityBridge/ExternalEvm/Assembly/Control.lean", "Bridge/SolidityBridge/ExternalEvm/Dispatch.lean", "Bridge/SolidityBridge/ExternalEvm/StorageOpcode.lean"]},
   "lines_removable": 9},
  {
   "index": 1165,
@@ -810,6 +844,9 @@
    "Solidity.Evm.Memory.NestedFixedDefaultExamples.failed_agrees": {"refs": 3, "own_file": 1, "other_files": ["TrustAudit.lean", "docs/audits/direction-tools/declgraph/v2/TrustAuditV2.lean"]},
    "Solidity.Evm.Memory.PrimitiveStructArrayDefaultExamples.failed_agrees": {"refs": 3, "own_file": 1, "other_files": ["TrustAudit.lean", "docs/audits/direction-tools/declgraph/v2/TrustAuditV2.lean"]},
    "Solidity.Evm.Memory.ReferenceArrayRebindExamples.failed_agrees": {"refs": 3, "own_file": 1, "other_files": ["TrustAudit.lean", "docs/audits/direction-tools/declgraph/v2/TrustAuditV2.lean"]}},
+  "needs_import": {
+   "module": "Solidity.Evm.MemoryDynamicFixedDefaultExamples",
+   "in": ["Solidity/Evm/MemoryReferenceArrayRebindExamples.lean"]},
   "lines_removable": 3},
  {
   "index": 1213,
@@ -840,6 +877,9 @@
   "users": {
    "Solidity.Evm.Memory.LoopAllocExamples.compiled": {"refs": 5, "own_file": 5, "other_files": []},
    "Solidity.Evm.Memory.LoopScopeAllocExamples.compiled": {"refs": 2, "own_file": 2, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Evm.MemoryLoopAllocExamples",
+   "in": ["Solidity/Evm/MemoryLoopScopeAllocExamples.lean"]},
   "lines_removable": 2},
  {
   "index": 1261,
@@ -884,6 +924,9 @@
   "users": {
    "Solidity.Evm.Memory.ReferenceArrays.run_cons_revert": {"refs": 1, "own_file": 1, "other_files": []},
    "Solidity.Evm.Memory.run_cons_revert": {"refs": 6, "own_file": 1, "other_files": ["Solidity/Evm/MemoryFixedCompile.lean", "Solidity/Evm/MemoryObjectCompile.lean", "Solidity/Evm/MemoryObjectConstructionCompile.lean", "Solidity/Evm/MemoryStorageConstructionCompile.lean", "Solidity/Evm/MemoryStorageCopyCompile.lean"]}},
+  "needs_import": {
+   "module": "Solidity.Evm.MemoryCompile",
+   "in": ["Solidity/Evm/MemoryRefArrayCompile.lean"]},
   "lines_removable": 7},
  {
   "index": 1333,
@@ -900,6 +943,10 @@
   "users": {
    "Solidity.Evm.Memory.horizonBody": {"refs": 147, "own_file": 5, "other_files": ["Solidity/Evm/MemoryLoopFiniteHorizon.lean", "Solidity/Evm/MemoryLoopFiniteHorizonControls.lean", "Solidity/Evm/MemoryLoopHorizonAllocControls.lean", "Solidity/Evm/MemoryLoopHorizonAppendControls.lean", "Solidity/Evm/MemoryLoopHorizonCapacityControls.lean", "Solidity/Evm/MemoryLoopHorizonCompleted.lean", "Solidity/Evm/MemoryLoopHorizonCompletedAllocator.lean", "Solidity/Evm/MemoryLoopHorizonCompletedAllocatorControls.lean", "Solidity/Evm/MemoryLoopHorizonCompletedControls.lean", "Solidity/Evm/MemoryLoopHorizonControls.lean", "Solidity/Evm/MemoryLoopHorizonCost.lean", "Solidity/Evm/MemoryLoopHorizonCostControls.lean", "Solidity/Evm/MemoryLoopHorizonCostGrowth.lean", "Solidity/Evm/MemoryLoopHorizonCostGrowthControls.lean", "Solidity/Evm/MemoryLoopHorizonObjectAllocating.lean", "Solidity/Evm/MemoryLoopHorizonObjectAllocatingPrefixes.lean", "Solidity/Evm/MemoryLoopHorizonObjectAllocatingTarget.lean", "Solidity/Evm/MemoryLoopHorizonObjectCapacityControls.lean", "Solidity/Evm/MemoryLoopHorizonObjectCompile.lean", "Solidity/Evm/MemoryLoopHorizonObjectCompileAllocating.lean", "Solidity/Evm/MemoryLoopHorizonObjectCost.lean", "Solidity/Evm/MemoryLoopHorizonObjectCoverage.lean", "Solidity/Evm/MemoryLoopHorizonObjectCursorControls.lean", "Solidity/Evm/MemoryLoopHorizonObjectFinite.lean", "Solidity/Evm/MemoryLoopHorizonObjectFiniteControls.lean", "Solidity/Evm/MemoryLoopHorizonObjectHeapControls.lean", "Solidity/Evm/MemoryLoopHorizonObjectPrefix.lean", "Solidity/Evm/MemoryLoopHorizonObjectRuns.lean", "Solidity/Evm/MemoryLoopHorizonObjectStability.lean", "Solidity/Evm/MemoryLoopHorizonObjectStatement.lean", "Solidity/Evm/MemoryLoopHorizonObjectStep.lean", "Solidity/Evm/MemoryLoopHorizonObservedRoom.lean", "Solidity/Evm/MemoryLoopHorizonObservedRoomControls.lean", "Solidity/Evm/MemoryLoopHorizonOutcomesControls.lean", "Solidity/Evm/MemoryLoopHorizonPending.lean", "Solidity/Evm/MemoryLoopHorizonPendingControls.lean", "Solidity/Evm/MemoryLoopHorizonPrefixCapacity.lean", "Solidity/Evm/MemoryLoopHorizonRestriction.lean", "Solidity/Evm/MemoryLoopHorizonRestrictionControls.lean", "Solidity/Evm/MemoryLoopHorizonResume.lean", "Solidity/Evm/MemoryLoopHorizonResumeControls.lean", "Solidity/Evm/MemoryLoopHorizonRevert.lean", "Solidity/Evm/MemoryLoopHorizonRevertControls.lean", "Solidity/Evm/MemoryLoopHorizonStability.lean", "Solidity/Evm/MemoryLoopHorizonStabilityControls.lean", "Solidity/Evm/MemoryMixedLoop.lean", "Solidity/Evm/MemoryMixedLoopAllocation.lean", "Solidity/Evm/MemoryMixedLoopCompile.lean", "Solidity/Evm/MemoryMixedLoopControls.lean", "Solidity/Evm/MemoryMixedLoopFinite.lean", "Solidity/Evm/MemoryRecursiveControls.lean", "Solidity/Evm/MemoryRecursiveFinite.lean", "Solidity/Evm/MemoryRecursiveHorizon.lean", "Solidity/Evm/MemoryRecursiveLift.lean", "Solidity/Evm/MemoryRecursiveLiftFull.lean"]},
    "Solidity.Evm.Memory.loopBody": {"refs": 7, "own_file": 7, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Evm.MemoryLoopHorizon",
+   "in": ["Solidity/Evm/MemoryLoop.lean"]},
+  "import_cycle": ["Solidity/Evm/MemoryLoop.lean"],
   "lines_removable": 4},
  {
   "index": 1357,
@@ -981,6 +1028,9 @@
    "Solidity.Examples.Lowering.Total.OperationOverflowByteStringCopy.byte": {"refs": 2, "own_file": 2, "other_files": []},
    "Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyStores.byte": {"refs": 12, "own_file": 12, "other_files": []},
    "Solidity.Examples.Lowering.Total.OperationOverflowStorageStoreCorrespondence.byte": {"refs": 9, "own_file": 9, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Examples.Lowering.Total.OperationOverflowByteCopy",
+   "in": ["Solidity/Examples/Lowering/Total/OperationOverflowByteStringCopy.lean", "Solidity/Examples/Lowering/Total/OperationOverflowStorageCopyStores.lean"]},
   "lines_removable": 6},
  {
   "index": 1453,
@@ -1020,6 +1070,9 @@
    "Solidity.Examples.Tactics.CallResultCapture.lit": {"refs": 5, "own_file": 5, "other_files": []},
    "Solidity.Examples.Tactics.CallResultRestore.lit": {"refs": 4, "own_file": 4, "other_files": []},
    "Solidity.Examples.Tactics.JoinSequence.uint": {"refs": 4, "own_file": 4, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Examples.Tactics.CallResultCapture",
+   "in": ["Solidity/Examples/Tactics/CallResultRestore.lean"]},
   "lines_removable": 2},
  {
   "index": 1501,
@@ -1060,7 +1113,7 @@
   "keep": "all",
   "replace": {},
   "check": "example : @Solidity.Frontend.GenericSourceControls.certificate11 = @Solidity.Frontend.StatementGrammarH28.statementFixture11_checked := rfl  -- accepted (run as Meta.isDefEq), also for the third; identical types",
-  "note": "FixtureTable.lean is written by scripts/h62/item4/generic-source-frontend/generate.py; the CaseNN.lean modules are reproduced by scripts/h55/vectors-tables/fixture_controls.py.",
+  "note": "FixtureTable.lean is written by scripts/h62/item4/generic-source-frontend/generate.py; the CaseNN.lean modules are templated files that scripts/h55/vectors-tables/fixture_controls.py regenerates outside the checkout and compares.",
   "users": {
    "Solidity.Frontend.GenericSourceControls.certificate11": {"refs": 1, "own_file": 1, "other_files": []},
    "Solidity.Frontend.GenericSourceControls.instance11": {"refs": 0, "own_file": 0, "other_files": []},
@@ -1076,7 +1129,7 @@
   "keep": "all",
   "replace": {},
   "check": "example : @Solidity.Frontend.GenericSourceControls.certificate33 = @Solidity.Frontend.StatementGrammarH28.statementFixture33_checked := rfl  -- accepted (run as Meta.isDefEq), also for the third; identical types",
-  "note": "FixtureTable.lean is written by scripts/h62/item4/generic-source-frontend/generate.py; the CaseNN.lean modules are reproduced by scripts/h55/vectors-tables/fixture_controls.py.",
+  "note": "FixtureTable.lean is written by scripts/h62/item4/generic-source-frontend/generate.py; the CaseNN.lean modules are templated files that scripts/h55/vectors-tables/fixture_controls.py regenerates outside the checkout and compares.",
   "users": {
    "Solidity.Frontend.GenericSourceControls.certificate33": {"refs": 1, "own_file": 1, "other_files": []},
    "Solidity.Frontend.GenericSourceControls.instance33": {"refs": 0, "own_file": 0, "other_files": []},
@@ -1124,6 +1177,9 @@
   "users": {
    "Solidity.Goals.IntrinsicSession.Funded": {"refs": 23, "own_file": 3, "other_files": ["Solidity/Correctness/IntrinsicSession/Laws/Boundary.lean", "Solidity/Correctness/IntrinsicSession/Laws/Common.lean", "Solidity/Correctness/IntrinsicSession/Laws/Frames.lean", "Solidity/Correctness/IntrinsicSession/Laws/Frames/Steps.lean", "Solidity/Correctness/IntrinsicSession/Storage/Frames.lean", "Solidity/Examples/IntrinsicSession/Laws/Boundary.lean", "Solidity/Examples/IntrinsicSession/Laws/Common.lean", "Solidity/Examples/IntrinsicSession/Spec.lean", "Solidity/Examples/IntrinsicStorage/Accounting.lean", "Solidity/Goals/IntrinsicStorage.lean"]},
    "Solidity.Semantics.IntrinsicSession.Funded": {"refs": 20, "own_file": 2, "other_files": ["Solidity/Correctness/IntrinsicSession/Laws/Boundary.lean", "Solidity/Correctness/IntrinsicSession/Laws/Common.lean", "Solidity/Correctness/IntrinsicSession/Laws/Frames/Steps.lean", "Solidity/Examples/IntrinsicSession/Laws/Boundary.lean", "Solidity/Examples/IntrinsicSession/Laws/Common.lean", "Solidity/Examples/IntrinsicSession/Run.lean", "Solidity/Examples/IntrinsicSession/Spec.lean", "Solidity/Examples/IntrinsicSession/Step.lean", "Solidity/Tools/RefuteFirst/SessionModel.lean"]}},
+  "needs_import": {
+   "module": "Solidity.Goals.IntrinsicSession",
+   "in": ["Solidity/Correctness/IntrinsicSession/Step.lean"]},
   "lines_removable": 3},
  {
   "index": 1669,
@@ -1189,7 +1245,7 @@
   "keep": "all",
   "replace": {},
   "check": "cmp: the two files are byte-identical",
-  "note": "The test copy is byte-identical and is written and verified by scripts/h62/item1/readonly-bind/overlay.py from the Solidity/ source.",
+  "note": "The test copy is byte-identical and is written by scripts/h62/item1/readonly-bind/overlay.py from a pinned commit; its --check also compares it with the current Solidity/ file.",
   "users": {
    "Solidity.Lowering.Readonly.CaptureFailures.code_rejected @ Solidity/Lowering/Readonly/CaptureFailures.lean": {"refs": 2, "own_file": 0, "other_files": ["Solidity/Lowering/Readonly/CaptureFailureControls.lean", "tests/h62/item1/readonly-bind/CaptureJointControls.lean"]},
    "Solidity.Lowering.Readonly.CaptureFailures.code_rejected @ tests/h62/item1/readonly-bind/overlay/Solidity/Lowering/Readonly/CaptureFailures.lean": {"refs": 0, "own_file": 0, "other_files": []}}},
@@ -1234,6 +1290,12 @@
   "users": {
    "Solidity.Lowering.V07.EnumSignedCasts.source_value": {"refs": 2, "own_file": 1, "other_files": ["Solidity/Lowering/V07/EnumSignedCastControls.lean"]},
    "Solidity.Lowering.V07.EnumUnsignedCasts.source_value": {"refs": 2, "own_file": 1, "other_files": ["Solidity/Lowering/V07/EnumUnsignedCastControls.lean"]}},
+  "axiom_pins": [
+   "Solidity/Lowering/V07/EnumSignedCasts.lean",
+   "Solidity/Lowering/V07/EnumUnsignedCasts.lean",
+   "scripts/g07-axiom-pins.d/Solidity/Lowering/V07/EnumSignedCasts.json",
+   "scripts/g07-axiom-pins.d/Solidity/Lowering/V07/EnumUnsignedCasts.json",
+   "scripts/g07-axiom-pins.json"],
   "lines_removable": 8},
  {
   "index": 1813,
@@ -1275,6 +1337,12 @@
   "users": {
    "Solidity.Lowering.V07.SignedLocalUpdate.source_run": {"refs": 4, "own_file": 2, "other_files": ["Solidity/Lowering/V07/SignedLocalUpdateControls.lean"]},
    "Solidity.Lowering.V07.UnsignedLocalUpdate.source_run": {"refs": 9, "own_file": 2, "other_files": ["Solidity/Lowering/V07/SignedLocalUpdate.lean", "Solidity/Lowering/V07/SignedLocalUpdateControls.lean", "Solidity/Lowering/V07/UnsignedLocalUpdateControls.lean", "Solidity/Lowering/V08/UnsignedUpdateCallable.lean"]}},
+  "axiom_pins": [
+   "Solidity/Lowering/V07/SignedLocalUpdate.lean",
+   "Solidity/Lowering/V07/UnsignedLocalUpdate.lean",
+   "scripts/g07-axiom-pins.d/Solidity/Lowering/V07/SignedLocalUpdate.json",
+   "scripts/g07-axiom-pins.d/Solidity/Lowering/V07/UnsignedLocalUpdate.json",
+   "scripts/g07-axiom-pins.json"],
   "lines_removable": 21},
  {
   "index": 1861,
@@ -1353,15 +1421,23 @@
    "Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.state",
    "Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.state",
    "Solidity.Lowering.V08.LiteralFailureTypedFieldsControls.state"],
-  "verdict": "different",
-  "keep": "all",
-  "replace": {},
-  "check": "example : @Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.state = @Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.state := rfl  -- rejected (run as Meta.isDefEq); structurally different types (first difference: Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.declaration / Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.declaration); no two members agree structurally",
-  "note": "The records have the same text over three different environments (three error declarations).",
+  "verdict": "instance-of",
+  "general": {
+   "name": "literalState",
+   "status": "proposed",
+   "statement": "def emptyState {E : Env} : St E :=\n ⟨⟨⟨fun _=>Account.empty _⟩,Transient.empty,[]⟩,Source.Heap.empty,[],[],⟨[],.nil⟩,Source.FailureExecution.Cursor.empty⟩\ndef literalState {E : Env}\n (savedValue : Source.Val E.layout (E.cellTy SourceCustomErrorControls.saved))\n (scratchValue : Source.Val E.layout (E.lay SourceCustomErrorControls.frame.this SourceCustomErrorControls.scratch)) (first second third : Roadmap.Bytes) : St E :=\n let frame := SourceCustomErrorControls.frame\n {(emptyState : St E) with\n  heap:=((((Source.Heap.empty.alloc ⟨.bytes .memory,.bytes [9,7]⟩).1.alloc\n   ⟨.string .memory,.string first⟩).1.alloc ⟨.bytes .memory,.bytes second⟩).1.alloc\n   ⟨.string .memory,.string third⟩).1\n  ex:=emptyState.ex.run [.account frame.this (fun account=>{account with balance:=73,nonce:=4,storage:=account.storage.write SourceCustomErrorControls.saved savedValue}),\n   .transient frame.this (fun transient=>transient.write SourceCustomErrorControls.scratch scratchValue)]\n  events:=[.call frame.this ⟨7,by decide +kernel⟩ [0,255] false]\n  logs:=[(frame.this,[171,0,255])]\n  fnLocals:=⟨[.bool],.cons (.bool true) .nil⟩}"},
+  "keep": "literalState",
+  "replace": {
+   "Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.state": "literalState",
+   "Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.state": "literalState",
+   "Solidity.Lowering.V08.LiteralFailureTypedFieldsControls.state": "literalState"},
+  "note": "The environments differ, so the generic definition takes the two stored values as arguments. Keep each `state` as a one-line instance, because the three files use the name 80 times. `empty` is copied in all three too and becomes `emptyState`.",
+  "check": "example : @LiteralFailureBoolPrefixControls.state = literalState (E := LiteralFailureBoolPrefixControls.environment) (.bool true) (.bool true) := rfl  (and the same for the other two)  -- accepted",
   "users": {
    "Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.state": {"refs": 32, "own_file": 32, "other_files": []},
    "Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.state": {"refs": 26, "own_file": 26, "other_files": []},
-   "Solidity.Lowering.V08.LiteralFailureTypedFieldsControls.state": {"refs": 22, "own_file": 21, "other_files": ["Solidity/Lowering/V08/LiteralFailureCopySequenceControls.lean"]}}},
+   "Solidity.Lowering.V08.LiteralFailureTypedFieldsControls.state": {"refs": 22, "own_file": 21, "other_files": ["Solidity/Lowering/V08/LiteralFailureCopySequenceControls.lean"]}},
+  "lines_removable": 12},
  {
   "index": 1933,
   "kind": "same-statement",
@@ -1391,6 +1467,9 @@
   "users": {
    "Solidity.Lowering.V08.LiteralFailureNestedSliceControls.word": {"refs": 101, "own_file": 40, "other_files": ["Solidity/Lowering/V08/LiteralFailureSliceChainControls.lean"]},
    "Solidity.Lowering.V08.ScalarCallableTransport.word": {"refs": 28, "own_file": 6, "other_files": ["Solidity/Lowering/V08/LocalCallableTransport.lean", "Solidity/Lowering/V08/PureArgumentCallable.lean", "Solidity/Lowering/V08/SignedCallableControls.lean", "Solidity/Lowering/V08/TupleCallable.lean", "Solidity/Lowering/V08/UnsignedUpdateCallableControls.lean", "tests/h62/item2/audit-v08-adapters/IntegerCallableJoint.lean"]}},
+  "needs_import": {
+   "module": "Solidity.Lowering.V08.ScalarCallableTransport",
+   "in": ["Solidity/Lowering/V08/LiteralFailureNestedSliceControls.lean"]},
   "lines_removable": 1},
  {
   "index": 1981,
@@ -1602,19 +1681,23 @@
   "verdict": "same",
   "keep": "Solidity.Yul.Adapters.ComputedFrameHeap.Controls.text",
   "replace": {
-   "Solidity.Yul.Adapters.ObjectWriteback.Controls.rawString": "Solidity.Yul.Adapters.ComputedFrameHeap.Controls.text",
    "Solidity.Yul.Views.ComputedAllocationWrite.Controls.text": "Solidity.Yul.Adapters.ComputedFrameHeap.Controls.text",
    "Solidity.Yul.Views.ComputedPlacement.Controls.text": "Solidity.Yul.Adapters.ComputedFrameHeap.Controls.text"},
-  "stay_apart": ["Solidity.Yul.Views.AllocationRefresh.Controls.second"],
-  "check": "example : @Solidity.Yul.Adapters.ComputedFrameHeap.Controls.text = @Solidity.Yul.Adapters.ObjectWriteback.Controls.rawString := rfl  -- accepted; the statements differ only in copied fixtures with equal definitions (run as Meta.isDefEq on the imported constants); the other replaced members agree too",
-  "note": "One-line fixtures. `Controls.second` stays: its bytes are [17]. The copies at members 1, 3 and 4 need 65, 1 and 1 extra imported modules, so member 1 is not worth merging.",
+  "stay_apart": [
+   "Solidity.Yul.Adapters.ObjectWriteback.Controls.rawString",
+   "Solidity.Yul.Views.AllocationRefresh.Controls.second"],
+  "check": "example : @Solidity.Yul.Adapters.ComputedFrameHeap.Controls.text = @Solidity.Yul.Views.ComputedAllocationWrite.Controls.text := rfl  -- accepted; the statements differ only in copied fixtures with equal definitions (run as Meta.isDefEq on the imported constants); the other replaced members agree too",
+  "note": "One-line fixtures. `Controls.second` stays: its bytes are [17]. ObjectWriteback.Controls.rawString is the same value too, but importing the kept one there adds 65 modules, so it stays; the two Views files each gain 1.",
   "users": {
    "Solidity.Yul.Adapters.ComputedFrameHeap.Controls.text": {"refs": 4, "own_file": 4, "other_files": []},
    "Solidity.Yul.Adapters.ObjectWriteback.Controls.rawString": {"refs": 5, "own_file": 5, "other_files": []},
    "Solidity.Yul.Views.AllocationRefresh.Controls.second": {"refs": 10, "own_file": 6, "other_files": ["Solidity/Yul/Views/AllocationPointerControls.lean", "Solidity/Yul/Views/AllocationSequenceControls.lean"]},
    "Solidity.Yul.Views.ComputedAllocationWrite.Controls.text": {"refs": 6, "own_file": 6, "other_files": []},
    "Solidity.Yul.Views.ComputedPlacement.Controls.text": {"refs": 8, "own_file": 8, "other_files": []}},
-  "lines_removable": 3},
+  "needs_import": {
+   "module": "Solidity.Yul.Adapters.ComputedFrameHeapControls",
+   "in": ["Solidity/Yul/Views/ComputedAllocationControls.lean", "Solidity/Yul/Views/ComputedAllocationWriteControls.lean"]},
+  "lines_removable": 2},
  {
   "index": 2293,
   "kind": "same-statement",
@@ -1661,6 +1744,9 @@
    "Solidity.Yul.Adapters.RawPhysicalHash.Controls.emptyInput": {"refs": 2, "own_file": 2, "other_files": []},
    "Solidity.Yul.Adapters.RawPhysicalHash.Controls.input": {"refs": 10, "own_file": 10, "other_files": []},
    "Solidity.Yul.Adapters.RawPhysicalReturndata.Controls.area": {"refs": 5, "own_file": 5, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Yul.Adapters.RawPhysicalAnyImageControls",
+   "in": ["Solidity/Yul/Adapters/RawPhysicalHashControls.lean"]},
   "lines_removable": 2},
  {
   "index": 2317,
@@ -1765,6 +1851,7 @@
   "users": {
    "Solidity.Yul.Checks.LocalBoolForPostRepresentation.postHaltKeepsFrame": {"refs": 2, "own_file": 1, "other_files": ["Solidity/Yul/Checks/LocalForInitHorizon.lean"]},
    "Solidity.Yul.Checks.LocalForInitHorizon.postKeepsFrame": {"refs": 1, "own_file": 1, "other_files": []}},
+  "axiom_pins": ["Solidity/Yul/Checks/LocalForInitHorizon.lean"],
   "lines_removable": 3},
  {
   "index": 2365,
@@ -1781,6 +1868,7 @@
   "users": {
    "Solidity.Yul.Checks.LocalDefaultNoGuard.withoutPost": {"refs": 2, "own_file": 1, "other_files": ["Solidity/Yul/Checks/LocalLoopFailure.lean"]},
    "Solidity.Yul.Checks.LocalLoopFailure.omittedTimeout": {"refs": 1, "own_file": 1, "other_files": []}},
+  "axiom_pins": ["Solidity/Yul/Checks/LocalLoopFailure.lean"],
   "lines_removable": 3},
  {
   "index": 2389,
@@ -1800,6 +1888,9 @@
    "Solidity.Yul.Checks.RawCheckedControlDoWhile.witness": {"refs": 0, "own_file": 0, "other_files": []},
    "Solidity.Yul.Checks.RawCheckedControlDoWhileHorizon.witness": {"refs": 0, "own_file": 0, "other_files": []},
    "Solidity.Yul.Checks.RawCheckedControlWhileHorizon.witness": {"refs": 0, "own_file": 0, "other_files": []}},
+  "needs_import": {
+   "module": "Solidity.Yul.Checks.RawCheckedControlDoWhile",
+   "in": ["Solidity/Yul/Checks/RawCheckedControlWhileHorizon.lean"]},
   "lines_removable": 2},
  {
   "index": 2413,
@@ -1869,7 +1960,7 @@
   "keep": "all",
   "replace": {},
   "check": "example : @Solidity.Yul.Compilation.ScopedControlCompilation.compile = @Solidity.Yul.Compilation.StructuredSequenceCompilation.compile := rfl  -- rejected (run as Meta.isDefEq); structurally different types (first difference: Solidity.Yul.Compilation.ScopedControlCompilation.Compiled / Solidity.Yul.Compilation.StructuredSequenceCompilation.Compiled)",
-  "note": "Different Compiled leaf families.",
+  "note": "Different Compiled leaf families. The two `compile` bodies differ in one line and the inductives in one constructor, so one Compiled/compile generic in the leaf artifact and its lowerer could save about 40 lines. That would change both inductives; it was not elaborated here.",
   "users": {
    "Solidity.Yul.Compilation.ScopedControlCompilation.compile": {"refs": 2, "own_file": 2, "other_files": []},
    "Solidity.Yul.Compilation.StructuredSequenceCompilation.compile": {"refs": 4, "own_file": 2, "other_files": ["tests/h55/yul-artifact/ControlFamilyAdapters.lean"]}}},
@@ -2121,7 +2212,7 @@
    "Solidity.Yul.Views.ScalarOwnershipPlan.batch_static": "Solidity.Yul.Views.GenericFlow.Batch.static",
    "Solidity.Yul.Views.runScalarOwnership?_MemOK": "Solidity.Yul.Views.GenericFlow.Batch.MemOK",
    "Solidity.Yul.Views.ScalarOwnershipPlan.batch_late_unsupported": "Solidity.Yul.Views.GenericFlow.Batch.late_unsupported"},
-  "note": "Keep each `run…Ownership?` name as a one-line definition by GenericFlow.Batch.run? at its interface, and drop the private `_generic` lemma and the five wrappers. The replacement changes the definition, so uses that unfold the old recursion need checking; the files say they keep the recursion for its generated equations. `lines_removable` leaves 9 lines per file.",
+  "note": "Keep each `run…Ownership?` name as a one-line definition by GenericFlow.Batch.run? at its interface, and drop the private `_generic` lemma and the five wrappers. The replacement changes the definition, so uses that unfold the old recursion need checking; the files say they keep the recursion for its generated equations. `lines_removable` is an estimate that leaves 15 lines per file (imports, docstring, definition). The direct users of the wrappers are listed under `wrapper_users`. `replace` is not a plain rename (read from the source, not elaborated): `p.batch_nonstatic _ h` becomes `GenericFlow.Batch.nonstatic p _ h` (`p.nonstatic` is a different lemma), `rw` users must unfold `run…Ownership?` first, and `unsupported` takes two more explicit arguments (interface, check). Lower-risk choice: delete only the wrappers without users and keep the rest.",
   "check": "theorem T.runOwnership_g : runOwnership? F layout fixed requests s r = GenericFlow.Batch.run? F (ownershipInterface d active Γ F) layout fixed packedSeparationCheck requests s r := GenericFlow.Batch.eq_run_of_equations …  (accepted for all seven, with `smartUnfolding false`)  -- accepted",
   "users": {
    "Solidity/Yul/Views/IntOwnershipBatch.lean": {"imported_by": ["Solidity/Yul/Views/IntDynamicValues.lean", "Solidity/Yul/Views/SignedDynamicControls.lean"]},
@@ -2131,7 +2222,17 @@
    "Solidity/Yul/Views/PrimitiveOwnershipBatch.lean": {"imported_by": ["Solidity/Yul/Views/PrimitiveOwnershipPreservation.lean"]},
    "Solidity/Yul/Views/RecursiveOwnershipBatch.lean": {"imported_by": ["Solidity/Yul/Views/RecursiveOwnershipPreservation.lean"]},
    "Solidity/Yul/Views/ScalarOwnershipBatch.lean": {"imported_by": ["Solidity/Yul/Views/ScalarDynamicValues.lean", "Solidity/Yul/Views/ScalarFamilyControls.lean"]}},
-  "lines_removable": 420},
+  "wrapper_users": [
+   "Solidity/Yul/Views/MemberDynamicBoundaryControls.lean",
+   "Solidity/Yul/Views/OwnedBoolDynamicFrameControls.lean",
+   "Solidity/Yul/Views/OwnershipBatchControls.lean",
+   "Solidity/Yul/Views/PackedDynamicSequence.lean",
+   "Solidity/Yul/Views/PrimitiveDynamicFinalControls.lean",
+   "Solidity/Yul/Views/RecursiveDynamicBoundaryControls.lean",
+   "Solidity/Yul/Views/ScalarFamilyAliasControls.lean",
+   "Solidity/Yul/Views/ScalarFamilySequence.lean",
+   "Solidity/Yul/Views/SignedDynamicSequence.lean"],
+  "lines_removable": 378},
  {
   "index": 2821,
   "kind": "same-statement",
@@ -2163,6 +2264,9 @@
   "users": {
    "SolidityBridge.RoadmapV15.P10.PublishedDivisionControls.source": {"refs": 13, "own_file": 13, "other_files": []},
    "SolidityBridge.RoadmapV15.P10.PublishedSignedOrderControls.source": {"refs": 12, "own_file": 12, "other_files": []}},
+  "needs_import": {
+   "module": "SolidityBridge.RoadmapV15.P10.PublishedDivisionControls",
+   "in": ["Bridge/SolidityBridge/RoadmapV15/P10/PublishedSignedOrderControls.lean"]},
   "lines_removable": 2},
  {
   "index": 2869,
@@ -2207,7 +2311,7 @@
   "check": "Source text: the definitions are identical. Both are root-level `memL`, so they cannot be imported together.",
   "note": "Two generator scripts, each with a root-level `memL`; the files also share most other printers. Extract the shared printers instead of importing one script from the other, since each runs `#eval` on import.",
   "users": {
-   "memL @ tests/fullscope-20261104/vt1/IrCensusGen.lean": {"refs": 0, "own_file": 0, "other_files": []},
-   "memL @ tests/fullscope-20261104/vt1/IrLeanGen.lean": {"refs": 0, "own_file": 0, "other_files": []}},
+   "memL @ tests/fullscope-20261104/vt1/IrCensusGen.lean": {"refs": 1, "own_file": 0, "other_files": ["tests/fullscope-20261104/vt1/IrLeanGen.lean"]},
+   "memL @ tests/fullscope-20261104/vt1/IrLeanGen.lean": {"refs": 1, "own_file": 0, "other_files": ["tests/fullscope-20261104/vt1/IrCensusGen.lean"]}},
   "lines_removable": 4}
 ]
