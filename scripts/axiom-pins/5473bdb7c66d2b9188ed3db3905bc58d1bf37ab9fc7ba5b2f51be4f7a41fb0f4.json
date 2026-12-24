@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/HashedTimelock/Runs.lean:Solidity.Examples.Stress.HashedTimelock.Runs.refund_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

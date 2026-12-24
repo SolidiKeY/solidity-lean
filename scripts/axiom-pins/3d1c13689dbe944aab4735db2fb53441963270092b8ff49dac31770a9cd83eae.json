@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/HashedTimelock/AnyId.lean:Solidity.Examples.Stress.HashedTimelock.AnyId.open_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/HashedTimelock/AnyId.lean:Solidity.Examples.Stress.HashedTimelock.AnyId.open_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

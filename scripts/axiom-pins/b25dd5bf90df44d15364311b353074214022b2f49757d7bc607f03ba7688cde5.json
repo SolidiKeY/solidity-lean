@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/HashedTimelock.lean:Solidity.Examples.Stress.HashedTimelock.isRefundable_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/HashedTimelock.lean:Solidity.Examples.Stress.HashedTimelock.refund_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1047,6 +1047,10 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.HashedTimelock
+import Solidity.Examples.Stress.HashedTimelock.AnyId
+import Solidity.Examples.Stress.HashedTimelock.Blockers
+import Solidity.Examples.Stress.HashedTimelock.Runs
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

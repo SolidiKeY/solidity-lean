@@ -448,6 +448,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
+| `Examples/Stress/HashedTimelock.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/AnyId.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/Blockers.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/Runs.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
