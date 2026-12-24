@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Hunt/TotalSpecs.lean` | Total specification hunt: false totality claims on `TotalSpec` and `RecGroup` refused or disproved at a state or run: an unsatisfiable `requires`, exhaustion (accepted by the diamond, decision 15), a panic or returned data, a wrapping measure, mutual recursion with one lowering call, a frame that omits a write. |
