@@ -18,8 +18,7 @@ where a claim is refuted: `sol_refute` finds and certifies a failing run of the 
 | 3. a write that `ensures` does not mention | the caller loses the location | `Unmentioned.kept_run`, `Unmentioned.caller_refused` |
 | 3. the same write declared `view` or `pure`, a written parameter | refused | `Unmentioned.readonly_refused`, `Unmentioned.parameter_refused` |
 | 3. a derived summary of a body that writes storage | none exists | `Derived.writer_none`, `Derived.writer_run` |
-| 4. revert | box: the claim holds; diamond: refused | `Halts.undo_claim`, `Halts.undo_diamond` |
-| 4. panic | refused under both | `Halts.bad_refused` |
+| 4. revert; panic | revert, box: the claim holds; revert, diamond and panic, both: refused | `Halts.undo_claim`, `Halts.undo_diamond`; `Halts.bad_refused` |
 | 4. `while (true) { }` | box: the claim holds; diamond: refused | `Halts.loop_box`, `Halts.loop_diverges`, `Halts.loop_diamond` |
 | 5. two storage parameters bound to one array | the naive `ensures` is refused | `Alias.run`, `Alias.naive_refused`, `Alias.caller_refused` |
 | 5. a write through a memory parameter | refused | `Alias.zero_run`, `Alias.zero_refused` |
@@ -27,7 +26,7 @@ where a claim is refuted: `sol_refute` finds and certifies a failing run of the 
 | 6. unbounded recursion under the diamond | **accepted** | `Recursive.spin_certified`, `Recursive.spin_run` |
 
 **The accepted case is a known defect, not a new one.** `RedTeam/Calculus/DiamondRecursion.lean`
-catalogues it for the recursive-contract rule (`spinEnds`, `⟨ spin(); ⟩ false`): the diamond accepts the model's `exhausted`, where
+catalogues it for the recursive-contract rule (`spinEnds`): the diamond accepts `exhausted`, where
 the bottom frame of a recursive call halts (`docs/solc-alignment.md`, "Exhaustion"). New here is
 only its reach: the same `ensures false` is a `Specification.Certified` diamond summary, so a cache
 may store it. `callSummarySound` stays true, since `Modality.onTHalt` admits that halt.
@@ -38,7 +37,6 @@ type, not the key, is what keeps the old certificate from the new body.
 -/
 
 namespace Solidity.HuntCallSummaries
-
 open Solidity.Automation.Summary Solidity.Examples.Summaries.Support
 
 section General
@@ -82,7 +80,6 @@ theorem lookup_insert_ne {valid : Key → Prop} (cache : Cache valid) {k k' : Ke
 end General
 
 /-! ## 1. A cached summary at a changed body, or at another contract -/
-
 namespace Cached
 /-- `f` calls `g`. -/
 def Old : Contract := contract!{
@@ -116,7 +113,6 @@ def old := spec (summary_body dl!{ [ y = f(7); ] true })
 theorem old_certified : old.Certified := by
   apply certifyScalar _ ?_ rfl rfl
   sol_prove
-  all_goals (sol_leaf; sol_close)
 
 /-- The old contract's certificate is stored at the shared key. -/
 theorem old_hit (verify : (k : Key) → Option (Verdict (fun _ => old.Certified) k)) :
@@ -144,7 +140,6 @@ end
 end Cached
 
 /-! ## 2. A call whose `requires` does not hold -/
-
 namespace Requires
 def C : Contract := contract!{
   function pick(uint x) pure returns (uint r) { if (x < 10) { r = 1; } else { r = 2; } } }
@@ -158,7 +153,6 @@ def pick : Specification C [.val .uint] [.val .uint] [.val .uint, .val .uint] :=
 theorem certified : pick.Certified := by
   apply certifyScalar _ ?_ rfl rfl
   sol_prove
-  all_goals (sol_leaf; sol_close)
 
 /-- Where `requires` holds the summary is used. -/
 theorem used : ⊨ᶠ dl!{ [ uint y = pick(7); ] y == 1 } := by summary_calls 1 pick certified
@@ -180,7 +174,6 @@ theorem pre_refused {Γ : Ctx} (σ : State C Γ) (m : Modality) :
 end Requires
 
 /-! ## 3. A write that the summary does not mention -/
-
 namespace Unmentioned
 def C : Contract := contract!{
   uint a; uint b;
@@ -197,7 +190,6 @@ def two : Specification C [] [] [] :=
 theorem certified : two.Certified := by
   apply certifyVoid _ .nil ?_ rfl rfl
   sol_prove
-  all_goals (sol_leaf; sol_close)
 
 /-- `two()` ends with `b == 2` from every state. -/
 theorem kept_run : ¬ (⊨ᶠ dl!{ [ two(); ] b == 5 }) := by sol_refute
@@ -232,7 +224,6 @@ theorem parameter_refused (s : Specification C [.val .uint] [.val .uint] [.val .
 end Unmentioned
 
 /-! ### The summary derived from a body -/
-
 namespace Derived
 def C : Contract := contract!{
   uint a;
@@ -253,11 +244,9 @@ theorem writer_run : ¬ (⊨ᶠ dl!{ [ a = 5; uint y = writer(7); ] a == 5 }) :=
 end Derived
 
 /-! ## 4. A callee that reverts, panics or does not terminate -/
-
 namespace Halts
 def C : Contract := contract!{
-  function undo() pure { revert(); }
-  function bad() pure { assert(false); }
+  function undo() pure { revert(); } function bad() pure { assert(false); }
   function loop() pure { while (true) { } } }
 local instance : InContract := ⟨C⟩
 open scoped Solidity.Scoped
@@ -266,7 +255,7 @@ open scoped Solidity.Scoped
 def never (body : Prog C [] []) (m : Modality) : Specification C [] [] [] :=
   { body, requires := .tt, ensures := .ff, modality := m, mutability := .pure }
 
-/-- The three bodies. -/
+/-- The three bodies, each taken from an elaborated call. -/
 def undo := summary_body dl!{ [ undo(); ] true }
 def bad := summary_body dl!{ [ bad(); ] true }
 def loop := summary_body dl!{ [ loop(); ] true }
@@ -318,7 +307,6 @@ theorem loop_diamond (s : Specification C [] [] []) (hb : s.body = loop)
 end Halts
 
 /-! ## 5. Arguments that alias what the callee writes -/
-
 namespace Alias
 def C : Contract := contract!{
   uint[] u; uint[] v;
@@ -330,7 +318,7 @@ abbrev Two : Ctx := [.alias (.array (.prim .uint)), .alias (.array (.prim .uint)
 def both (ens : Fml C ([] ++ (Olds ++ Two))) : Specification C Two [] Two :=
   { body := summary_body dl!{ [ both(u, v); ] true }, requires := .tt, ensures := ens }
 
-/-- True of `both(u, v)`, silent about the case `p = q`. -/
+/-- `ensures` as if `p` and `q` were distinct arrays. -/
 def naive := both cdlIn![uint[] storage p, uint[] storage q, old, oldNet]{ p[0] == 1 }
 
 /-- `both(u, u)` leaves `2` in `u[0]`. -/
@@ -405,7 +393,7 @@ def zero := summary_body dl!{ [ Person memory m; zero(m); ] true }
 theorem zero_run : ¬ (⊨ᶠ dl!{ [ Person memory m; m.age = 5; zero(m); ] m.age == 5 }) := by
   sol_refute
 
-/-- "post" keeps the heap, and no specification covers a body that writes it. -/
+/-- "post" keeps the heap; this body writes it, so no specification of it has a certificate. -/
 theorem zero_refused (s : Specification C [.mem (.struct "Person")] [] [.mem (.struct "Person")])
     (hb : s.body = zero) : ¬ s.Certified := by
   intro c
@@ -416,7 +404,6 @@ theorem zero_refused (s : Specification C [.mem (.struct "Person")] [] [.mem (.s
 end Alias
 
 /-! ## 6. A recursive function whose summary is used in its own proof -/
-
 namespace Recursive
 open Solidity.Examples.RedTeam.Calculus.DiamondRecursion
 
@@ -425,9 +412,7 @@ open Lean Elab Meta Term in
 elab "rec_body " φ:term : term => do
   let mut e ← whnf (← elabTerm φ none)
   while e.isAppOf ``Fml.all do e ← whnf e.getAppArgs.back!
-  unless e.isAppOf ``Fml.modal do throwError "expected a modality"
   let P ← whnf e.getAppArgs[e.getAppArgs.size - 3]!
-  unless P.isAppOf ``Prog.cons do throwError "expected a statement"
   let s ← whnf P.getAppArgs[P.getAppArgs.size - 2]!
   unless s.isAppOf ``Stmt.callRec do throwError "expected a recursive call"
   return (mkApp s.getAppArgs.back! (mkConst ``Unit.unit)).headBeta
@@ -443,7 +428,7 @@ section
 local instance : InContract := ⟨C⟩
 open scoped Solidity.Scoped
 
-/-- `zero` returns `1`: false, but true of each frame that calls itself, given the frame below. -/
+/-- `ensures r == 1`, false of the frame that returns `0`. -/
 def zero : Specification C [.val .uint] [.val .uint] [.val .uint, .val .uint] :=
   { body := rec_body dl!{ [ y = zero(7); ] true }
     requires := .tt

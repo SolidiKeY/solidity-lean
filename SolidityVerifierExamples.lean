@@ -280,7 +280,6 @@ import Solidity.Examples.ProgramReduction
 import Solidity.Examples.ProofTree
 import Solidity.Examples.RecursiveCopy
 import Solidity.Examples.RedTeam.Backend.ShortErrorData
-import Solidity.Examples.RedTeam.Calculus.DiamondRecursion
 import Solidity.Examples.RedTeam.Calculus.NotationAndPrecedence
 import Solidity.Examples.RedTeam.Calculus.NotationHiddenBinder
 import Solidity.Examples.RedTeam.Calculus.NotationInternalMsgValue
@@ -302,6 +301,7 @@ import Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant
 import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
+import Solidity.Examples.RedTeam.Hunt.CallSummaries
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
