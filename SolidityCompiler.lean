@@ -696,6 +696,7 @@ import Solidity.Tools.RefuteFirst.SessionModel
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
+import Solidity.Typing.CleanTailFlow.Accepts
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Extension.StoragePaths

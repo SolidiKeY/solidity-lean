@@ -3544,6 +3544,7 @@ import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
+import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
@@ -4904,6 +4905,8 @@ import Solidity.TrustSurface.Pins
 import Solidity.TypeGraph
 import Solidity.Typing.CanonTest
 import Solidity.Typing.CleanTail
+import Solidity.Typing.CleanTailFlow
+import Solidity.Typing.CleanTailFlow.Accepts
 import Solidity.Typing.CleanTailRun
 import Solidity.Typing.Constructibility
 import Solidity.Typing.Fits
