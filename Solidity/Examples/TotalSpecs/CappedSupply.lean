@@ -337,7 +337,7 @@ def updateEns : Fml ERC20Capped (Olds ++ [.val .uint, .val .uint, .val .uint]) :
       find(storage, _balances[se2]) = find(old, _balances[se2]) + se3) ∧
     (se2 != 0 ∧ se1 != se2 ∧ find(old, _balances[se2]) > 115792089237316195423570985008687907853269984665640564039457584007913129639935 - se3 →
       find(storage, _balances[se2]) = find(old, _balances[se2]) - (115792089237316195423570985008687907853269984665640564039457584007913129639935 - se3) - 1) }
-/-- `_cap` and every balance but the sender's and the receiver's are kept. -/
+/-- `_cap` and every balance but a nonzero sender's or receiver's are kept. -/
 def updateFrame : Fml ERC20Capped (Olds ++ [.val .uint, .val .uint, .val .uint]) :=
   cdlIn![uint se1, uint se2, uint se3, old, oldNet]{
     find(storage, _cap) = find(old, _cap) ∧
@@ -441,8 +441,8 @@ theorem mint_total : TotalSpec (call_part% 1 mintCall) (call_part% 2 mintCall) m
       fun v e => k₂ v ⟨fun h => h.1 rfl, fun h => h.2 e⟩⟩
 
 /-! ## The port's obligations -/
-/-- The part of `update_total` that the port's obligation needs, called with no targets. -/
-theorem update_total_mint : TotalSpec (CallRet.rets (Γ := [.old, .val .uint, .val .uint, .val .uint]) .nil)
+/-- `_update` with only the supply clauses that the port's obligation needs, called with no targets. -/
+theorem update_total_supply : TotalSpec (CallRet.rets (Γ := [.old, .val .uint, .val .uint, .val .uint]) .nil)
     (call_part% 2 updateCall) updateReq
     cdlIn![uint se1, uint se2, uint se3, old, oldNet]{
       (se1 == 0 → find(storage, _totalSupply) <= find(storage, _cap)) ∧
@@ -453,7 +453,7 @@ theorem update_total_mint : TotalSpec (CallRet.rets (Γ := [.old, .val .uint, .v
   exact ⟨⟨e.2.2.1, e.1⟩, trivial⟩
 /-- **The port's `_update` obligation.** -/
 theorem update_obligation_valid : ⊨ᶠ update_obligation := by
-  unfold update_obligation; total_contract .nonpayable update_total_mint <;> (sol_symex; sol_close)
+  unfold update_obligation; total_contract .nonpayable update_total_supply <;> (sol_symex; sol_close)
 /-- **The port's `_mint` obligation.** -/
 theorem mint_obligation_valid : ⊨ᶠ mint_obligation := by
   unfold mint_obligation; total_contract .nonpayable (total_rets mint_total)
