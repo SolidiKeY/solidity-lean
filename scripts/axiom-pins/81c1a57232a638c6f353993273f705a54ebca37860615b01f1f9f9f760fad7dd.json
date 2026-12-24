@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/MutationKills/BackendSelection.lean:Solidity.MutationKillsBackendSelection.fullSwap_code": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSelection.lean:Solidity.MutationKillsBackendSelection.nearFullDup_code": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSelection.lean:Solidity.MutationKillsBackendSelection.selectNumeric_components": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
