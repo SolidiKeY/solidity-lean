@@ -9,10 +9,10 @@ where `src`, `dst` and `address(0)` are distinct, and leaves that leaf unknown. 
 whole mapping is kept without that premise, since each write re-reads its balance.
 
 `transferFrom_runs`, `transfer_runs` and `constructor_runs` say exactly which storages a committed
-call ends in. The results follow from them: `constructor_conserved`, `transferFrom_keeps`,
-`transfer_keeps`, `no_overflow`, `transferFrom_commits`, `transfer_commits`, `transferFrom_three`,
-`transfer_three`, and the runs `self_transfer` and `sink_transfer`. The port's obligations are not
-proved here. The section `General` is not specific to this contract. -/
+call ends in, and `no_overflow` bounds the two balance additions. The results follow:
+`constructor_conserved`, `transferFrom_keeps`, `transfer_keeps`, `transferFrom_commits`,
+`transfer_commits`, `transferFrom_three`, `transfer_three`, and the runs `self_transfer` and `sink_transfer`. The port's obligations are not
+proved here. The section `General` is for any contract; `Adds.gap` needs `balanceOf` and `totalSupply`. -/
 namespace Solidity.Examples.SumInvariants.FeeOnTransfer
 open MappingSum Accounting Solidity.Examples.Benchmark.TokenExtensions.FeeOnTransfer
 attribute [local semireducible] Path.append Path.index
@@ -297,6 +297,8 @@ theorem constructor_runs (σ : State Tok [.val .uint, .val .uint]) (R : Store �
     exists_congr fun u => and_congr Iff.rfl runs_nil
 /-- `sum(balanceOf) == totalSupply`. -/ abbrev inv := conserved (C := Tok) rfl rfl
 /-- `sum == totalSupply + d`. -/ abbrev gap (d : Int) (s : Store) : Prop := Gap (C := Tok) rfl rfl s d
+/-- Conservation is the gap zero. -/ theorem inv_iff {s : Store} : inv s ↔ gap 0 s := by
+  unfold gap Gap; rw [Int.add_zero]; exact Iff.rfl
 /-- The library's sum, at `balanceOf`. -/ abbrev total (s : Store) : Int := (balances rfl).sum s
 /-- `totalSupply`. -/ abbrev sup (s : Store) : Int := readWord s (supply rfl)
 /-- `omega` past the abbreviations. -/
@@ -334,12 +336,12 @@ theorem Paid.other (h : Paid s caller src dst wad (t = ·)) (hs : k ≠ src) (hd
     (hz : k ≠ zero) : bal t k = bal s k := by
   obtain ⟨_, a, ha, u, hu, w, ⟨_, _, hw⟩, _, ht, rfl⟩ := h
   exact (ht.other hz).trans <| (hw.other hd).trans <| (hu.other hs).trans <| ha.frame roots!
-/-- Under conservation neither balance addition leaves the word range. The debit leaves the sum `wad`
-below the supply, and no balance is above the sum. -/
-theorem no_overflow (hi : Gap rfl rfl s 0) (hu : Adds (balances rfl) s src (-wad.val) u) :
+/-- Neither balance addition leaves the word range if the storage `s` at the debit (after the allowance
+branch) is conserved. The debit leaves the sum `wad` below the supply, and no balance is above the sum. -/
+theorem no_overflow (hi : inv s) (hu : Adds (balances rfl) s src (-wad.val) u) :
     bal u dst + (wad.val - fee u) < Semantics.uintBound ∧
       ∀ w, Adds (balances rfl) u dst (wad.val - fee u) w → bal w zero + fee w < Semantics.uintBound := by
-  have g := hu.gap hi
+  have g := hu.gap (inv_iff.1 hi)
   have hb := bounds u (supply rfl); have hl := (balances rfl).le_sum u dst; have h0 := bounds u feeRef
   unfold Gap at g; refine ⟨by arith, fun w hw => ?_⟩
   have g' := hw.gap g; have hb := bounds w (supply rfl); have hl := (balances rfl).le_sum w zero
@@ -360,8 +362,7 @@ theorem paid_exists (hi : inv s) : Paid s caller src dst wad (fun _ => True) ↔
   · rintro ⟨h, hf, hs⟩
     obtain ⟨a, ha⟩ := spent_exists.2 hs
     have hab : bal a src = bal s src := ha.frame roots!
-    have ga : Gap rfl rfl a 0 := by
-      unfold Gap; rw [ha.frame roots!]; exact (ha.sum.trans hi).trans (Int.add_zero _).symm
+    have ga : inv a := ha.sum.trans (hi.trans (ha.frame roots!).symm)
     have hw := word_bounds wad; have hb := bounds a ((balances rfl).cell src)
     obtain ⟨u, hu⟩ := (adds_iff (s := a) (k := src) (d := -wad.val)).2 ⟨by arith, by arith⟩
     have hf : fee u ≤ wad.val := fees ha hu ▸ hf
@@ -397,8 +398,6 @@ theorem transferFrom_gap : Keeps (gap d) sumCall[TransferFeeToken]{ transferFrom
   fun _ _ hi h => (transferFrom_paid h).gap hi
 /-- `transfer` keeps the gap. -/ theorem transfer_gap : Keeps (gap d) sumCall[TransferFeeToken]{ transfer } :=
   fun _ _ hi h => (transfer_paid h).gap hi
-/-- Conservation is the gap zero. -/ theorem inv_iff {s : Store} : inv s ↔ gap 0 s := by
-  unfold gap Gap; rw [Int.add_zero]; exact Iff.rfl
 /-- **`transferFrom` keeps `sum(balanceOf) == totalSupply`.** -/
 theorem transferFrom_keeps : Keeps inv sumCall[TransferFeeToken]{ transferFrom } :=
   fun σ o hi h => inv_iff.2 (transferFrom_gap σ o (inv_iff.1 hi) h)
@@ -418,7 +417,8 @@ theorem constructor_conserved (σ : State Tok [.val .uint, .val .uint]) (o)
   rw [total, MapSlot.frame _ roots! hw, sup, read_root roots! hw, read_root roots! hu, read_save ht]
   unfold total at hs; arith
 /-- **When `transferFrom` commits**, under conservation. The causes of failure that remain are a balance
-below `wad`, a fee above `wad`, and a third party's finite allowance below `wad`. -/
+below `wad`, a fee above `wad`, and a third party's finite allowance below `wad`. The infinite case is
+listed as in the code; it also satisfies the last bound. -/
 theorem transferFrom_commits (hi : inv σ.storage) :
     (∃ o, Prog.run σ sumCall[TransferFeeToken]{ transferFrom } = .ok o) ↔
       (Wad σ).val ≤ bal σ.storage (Src σ) ∧ fee σ.storage ≤ (Wad σ).val ∧
@@ -433,8 +433,8 @@ theorem transfer_commits (hi : inv τ.storage) :
   have h := paid_exists (src := τ.tx.msgSender) (caller := τ.tx.msgSender) (dst := Dst τ) (wad := Wad τ) hi
   simp only [true_or, and_true] at h; rw [← h]
   simpa only [and_true] using transfer_runs τ fun _ => True
-/-- **The port's three-balance clause**, on committed runs. It uses the three disequalities and no
-conservation, since a transfer keeps the sum from every state. Its `\old` is the storage before the call. -/
+/-- **The port's three-balance clause**, restated on the storages of committed runs. It uses the three
+disequalities and no conservation, since a transfer keeps the gap between sum and supply, and the supply. -/
 theorem transferFrom_three {o} (h : Prog.run σ sumCall[TransferFeeToken]{ transferFrom } = .ok o)
     (h1 : Src σ ≠ Dst σ) (h2 : Src σ ≠ zero) (h3 : Dst σ ≠ zero) :
     bal o.st.storage (Src σ) + bal o.st.storage (Dst σ) + bal o.st.storage zero =

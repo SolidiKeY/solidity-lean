@@ -1,1 +1,1 @@
-| `Examples/SumInvariants/FeeOnTransfer.lean` | The fee-on-transfer token: committed runs as three balance writes, conservation by constructor and transfers for every aliasing, and when a transfer commits. |
+| `Examples/SumInvariants/FeeOnTransfer.lean` | The fee-on-transfer token: committed runs as three balance writes, conservation by constructor and transfers for every aliasing, no overflow, when a transfer commits, the three-balance clause and two concrete runs. |
