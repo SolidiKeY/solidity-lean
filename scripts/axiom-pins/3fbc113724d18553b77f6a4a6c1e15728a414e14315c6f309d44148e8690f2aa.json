@@ -1,0 +1,50 @@
+{
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.allowed_precompile_noCode": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.allowed_timestamp_le": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.artifact_empty": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.blobhash?_none": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.blockField?_ofViews": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.blockField?_slotnum": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.blockhash_old": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.const_blobhash?": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.const_historicalHash": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.const_readsD1": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.constProg_pipeline": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.difficultyControl_has": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.envA_oneRequest": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.forked_admissible": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.forked_allowed_chain": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.forked_readsD1": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.forward_mul": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.gasOracle_const_read": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.noStipend_callStipend": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.ofViews_timestamp": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.orderProg_own": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.osaka_access_costs": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.osaka_sstoreSentry": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.osakaWithSlotnum_custom": [],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.pin?_limits": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.prague_precompile": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.stipendRule_reserve": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SemNondeterminism.lean:Solidity.Examples.MutationKills.SemNondeterminism.toEvm?_eq_some": []
+}

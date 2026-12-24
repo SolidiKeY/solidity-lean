@@ -57,7 +57,8 @@ theorem pin?_limits {F : ForkSpec} {P : Evm.Pin} (h : F.pin? = some P) :
   obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.1 h
   exact ⟨rfl, rfl, rfl⟩
 
-/-- A call forwards all but one part in the fork's own `forwardDivisor`.
+/-- Of a gas amount that is a multiple of the fork's own `forwardDivisor`, a call forwards
+all but one part in `forwardDivisor` (EIP-150's rule).
 Mutant: Osaka's divisor 64 at every fork. -/
 theorem forward_mul (F : ForkSpec) (h : 0 < F.gas.forwardDivisor) (k : Nat) :
     F.forward (F.gas.forwardDivisor * k) = F.gas.forwardDivisor * k - k := by
@@ -76,7 +77,8 @@ theorem blockhash_old {F : ForkSpec} (e : BlockEnv F) (q : Word)
     (h : F.blockhashWindow < e.number.val - q.val) : (e.blockhash q).val = 0 := by
   rw [BlockEnv.blockhash, if_neg fun hq => Nat.not_le_of_lt h hq.2]
 
-/-- `blobhash` has no reading at a fork without blobs (no `blobbasefee`, EIP-7516).
+/-- `blobhash` has no reading at a fork without blobs (EIP-4844; the model gates on
+`blobbasefee`, EIP-7516).
 Mutants: gated on `basefee`; zero instead of no reading. -/
 theorem blobhash?_none {F : ForkSpec} (e : BlockEnv F) (i : Word)
     (h : F.has .blobbasefee = false) : e.blobhash? i = none := by
@@ -88,23 +90,27 @@ Mutant: they are zero. -/
 theorem const_historicalHash (F : ForkSpec) (w q : Word) :
     (BlockEnv.const F w).historicalHash q = w := rfl
 
-/-- In the constant environment the transaction carries no blob, so `blobhash` answers zero.
+/-- In the constant environment the transaction carries no blob, so at a fork with blobs
+`blobhash` answers zero.
 Mutant: it carries the blob hash `w`. -/
 theorem const_blobhash? (F : ForkSpec) (w i : Word) (h : F.has .blobbasefee = true) :
     (BlockEnv.const F w).blobhash? i = some ⟨0, by decide⟩ := by
   rw [BlockEnv.blobhash?, if_pos h]
   rfl
 
-/-- Under Osaka each `block.*` member reads the Yul environment's field of the same name.
+/-- Under Osaka each `block.*` member except `difficulty` and `slotnum` reads the Yul
+environment's field of the same name.
 Mutants: `block.coinbase` reads `origin`, `block.number` the timestamp, `block.prevrandao`
 the old difficulty; `block.basefee` and `block.blobbasefee` swapped. -/
 theorem blockField?_ofViews (v : Yul.Views.Environment) :
     (BlockEnv.ofViews v).blockField? .coinbase = some (v.read .coinbase) ∧
     (BlockEnv.ofViews v).blockField? .number = some (v.read .number) ∧
     (BlockEnv.ofViews v).blockField? .prevrandao = some (v.read .prevrandao) ∧
+    (BlockEnv.ofViews v).blockField? .gaslimit = some (v.read .gaslimit) ∧
+    (BlockEnv.ofViews v).blockField? .chainid = some (v.read .chainid) ∧
     (BlockEnv.ofViews v).blockField? .basefee = some (v.read .basefee) ∧
     (BlockEnv.ofViews v).blockField? .blobbasefee = some (v.read .blobbasefee) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- `block.slotnum` reads the slot number where the fork has one.
 Mutant: it reads the difficulty. -/
@@ -185,7 +191,7 @@ theorem orderProg_own : ((sourceLang EB).sem orderProg (envA callG) (30 : Nat)).
 /-- The constant witness program asks for legacy.  Mutant: via-IR. -/
 theorem constProg_pipeline : SourceWitness.constProg.pipeline = .legacy := rfl
 
-/-- The witness session issues one request.  Mutant: it repeats the request once. -/
+/-- The witness session issues no request after the first.  Mutant: it repeats the request once. -/
 theorem envA_oneRequest (input : Bytes) : (SourceWitness.envA input).OneRequest :=
   fun _ _ hi => if_neg (Nat.ne_of_gt hi)
 
