@@ -39,6 +39,8 @@ async function registrations() {
     e.vscode.ThemeColor = class {constructor(id) {this.id = id;}};
     e.vscode.workspace.registerTextDocumentContentProvider = noop;
     e.vscode.window.createTreeView = noop;
+    e.vscode.languages.onDidChangeDiagnostics = noop;
+    e.service.onNotification = noop;
     const serial = value => JSON.parse(JSON.stringify(value, (key, item) => typeof item === 'function' ? '<function>' : item));
     for (const [area, object] of Object.entries({languages: e.vscode.languages, workspace: e.vscode.workspace, window: e.vscode.window})) {
       for (const name of Object.keys(object)) {
