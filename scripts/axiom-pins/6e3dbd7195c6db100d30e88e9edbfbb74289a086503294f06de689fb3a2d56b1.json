@@ -4,21 +4,36 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.deposit_backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.deposit_enter": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.deposit_keeps": [
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.holder_paid": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.initial": [
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.holder_unpaid": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.self_deposit_insolvent": [
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.initial_backed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.self_deposit_uncovered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_backed": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -28,22 +43,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_keeps": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_needs_inv": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_solvent": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_succeeds": [
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_enter": [
   "Classical.choice",
   "Quot.sound",
   "propext"
