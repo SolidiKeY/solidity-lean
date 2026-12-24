@@ -6,20 +6,21 @@ Preparation toward `Solidity.Goals.playground` (plan step `pg2-total-deep-walks`
 H13073); it proves no part of the goal. `RawStmt.anyDeep`
 (`Syntax/Elab/Context.lean`), `readsMsgValue` and `layoutAt`
 (`Calculus/SurfaceSpec.lean`) are `partial def`s: the kernel sees opaque
-constants, so no theorem can relate them to anything, and this file claims no
-agreement with them. It defines total versions and proves that these satisfy the
+constants, so no theorem can prove their equations, or that they agree with a
+total version, and this file claims no agreement. It defines total versions and proves that these satisfy the
 equations the originals are written as:
 
 - `anyDeep_eq`; the definition is structural and short-circuits as the original does;
 - `readsMsgValue_eq`; the definition is `anyDeep` on each statement, with no `flatten`;
 - `layoutAt_eq`, and one equation per arm. `layoutAt` ends on every type: a struct's
-  members rank strictly below it (`structDef_rank_lt`), so no struct of `structDef`
-  has itself as a member (`not_mem_structDef_self`);
+  members rank strictly below it (`structDef_rank_lt`), which also gives that no
+  struct is its own direct member (`not_mem_structDef_self`);
 - `hasReturn_eq`: `hasReturn` on the total `anyDeep` has the equation `HasReturnEq` states.
 
-`anyDeepEq_iff` and `hasReturnEq_iff` record that `AnyDeepEq` and `HasReturnEq`, the
-hypotheses of `Commutes.lean` and `ReturnPath.lean`, are these same equations at the
-originals: they stay hypotheses until the definitions are swapped. -/
+`anyDeepEq_iff` and `hasReturnEq_iff` record that `AnyDeepEq`, the hypothesis of
+`Commutes.lean` and `ReturnPath.lean`, and `HasReturnEq`, which follows from it, are
+these same equations at the originals: `AnyDeepEq` stays a hypothesis until the
+definitions are swapped. -/
 
 namespace Solidity.Site.Playground.GoalProof.TotalWalks
 
@@ -172,8 +173,8 @@ theorem layoutAt_fixed (E : Ty) (n : Nat) (p : NPTerm C) (keys : List (Var × Pr
     layoutAt (.ref (.fixed E n)) p keys k = [] := by
   rw [layoutAt] <;> simp
 
-/-- Why no struct makes `layoutAt` run forever: `structDef` keeps members only
-where they rank below their struct, so none has the struct's own type. -/
+/-- No struct is its own direct member. `layoutAt` ends by the rank drop this
+follows from (`tyRank_lt_of_mem_structDef`), which excludes longer cycles too. -/
 theorem not_mem_structDef_self (s f : Name) : (f, Ty.ref (.struct s)) ∉ structDef s :=
   fun h => Nat.lt_irrefl _ (tyRank_lt_of_mem_structDef h)
 
