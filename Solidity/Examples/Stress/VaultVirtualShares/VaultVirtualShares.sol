@@ -292,6 +292,3 @@ interface IERC20 {
     function transfer(address to, uint256 value) external returns (bool);
     function transferFrom(address from, address to, uint256 value) external returns (bool);
 }
-
-/// The same vault with each token call written as `try … returns`, the only
-/// form of an external call with a result that the frontend admits.

@@ -5,7 +5,7 @@ import Solidity.Examples.Stress.VaultVirtualShares.Contract
 
 The specifications of `Solidity/Examples/Stress/VaultVirtualShares.lean` whose
 walks take over ten seconds each, in a module of their own; `constructor_spec` gives
-the class invariant `asset != address(this)`, which `deposit` and `mint` assume.
+the class invariant `asset != address(this)`, which every `spec!` of the vault assumes.
 -/
 namespace Solidity.Examples.Stress.VaultVirtualShares.Flows
 open scoped Scoped

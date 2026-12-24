@@ -1,5 +1,7 @@
 import Solidity.Examples.Benchmark.Algorithms.LeafKit
 import Solidity.Examples.Stress.VaultVirtualShares.Flows
+import Solidity.Examples.Stress.VaultVirtualShares.Gaps
+import Solidity.Examples.Stress.VaultVirtualShares.Reverts
 
 /-!
 # Stress test: an ERC-4626 vault with virtual shares
@@ -8,25 +10,45 @@ Source: `VaultVirtualShares/VaultVirtualShares.sol`, read by the solc import
 (`VaultVirtualShares/Contract.lean`: why that path, what it refuses). Everything below is
 about `VaultVirtualSharesTry.sol`, which differs in the three token calls only.
 
-**Specified and closed by the automation.** Every function but `withdraw` and
-`redeem`: the `…_spec` theorems here and in `VaultVirtualShares/Flows.lean` (`_divUp` with a
-hand-closed leaf). Reverts: the `…_reverts`, `…_returns`, `…_paused`, `…_reentered` theorems.
+**What a token call means here.** Every theorem reads it as leaving the vault's storage
+unchanged (`tryCallNoCallbackBox`): nothing is proved for a token that calls back, and
+`transfer`, `transferFrom`, `approve` are not `nonReentrant`. `deposit_reentered` and
+`redeem_reentered` only show that the flag reverts. Every `spec!` also assumes the class
+invariant `asset != address(this)`, which `Flows.constructor_spec` establishes.
+
+**Specified and proved.** The constructor, every external and public function but
+`withdraw` and `redeem`, and `_sharesDown`, `_assetsDown`, `_divUp`: the `…_spec` theorems here
+and in `VaultVirtualShares/Flows.lean` (`divUp_spec` with a hand-closed leaf). Reverts:
+`VaultVirtualShares/Reverts.lean`. No `spec!` for `_sharesUp`, `_assetsUp`,
+`_transfer`, `_spendAllowance`, `_mint`, `_burn`, `_pull`, `_push`; `Flows.mint_credit`,
+`burn_others` and `burn_reverts` are about two of them.
 
 **Not here: the contract-wide property** (deposit then redeem never returns more; the
-bound on a donation). No formula can state it (blocker 2); its proof on runs is a second part.
+bound on a donation). Over `deposit` and `redeem` the two balance reports are unrelated in
+the calculus (blocker 2); a proof on runs is a second part.
 
-**Weaker than a user would write**, by blocker (the sections at the end):
+**Weaker than a user would write**, by blocker (shown in
+`VaultVirtualShares/Gaps.lean`):
 1. an external call as a value is refused (`CallValue`): 14 of the source's 32 functions;
 2. a token's answer is any word, so the price of `convertTo*`, `preview*`, `deposit`,
-   `mint`, `withdraw`, `redeem` has no clause (`held_word`);
-3. `withdraw`, `redeem`: `withdraw_obligation`, `redeem_obligation` are not proved;
-4. exact debits and credits of `transfer`, `transferFrom`, `_burn`, unchecked arithmetic
-   behind a guard, are not in the clauses (`sub_exact`; `Flows.mint_credit` is the one closed);
-5. no floor law (`price_exact`): `_sharesUp`,
-   `_assetsUp`, `previewMint`, `previewWithdraw` have no rounding clause;
+   `mint`, `withdraw`, `redeem` has no clause (`held_word`). That a call was made is not in
+   the state either: no clause says that `deposit` pulls or `redeem` pays;
+3. `withdraw`, `redeem`: `withdraw_obligation`, `redeem_obligation` are not proved (the walk
+   runs out of memory); only when `redeem` reverts (`redeem_reverts_allowance`,
+   `redeem_reverts_balance`);
+4. unchecked arithmetic behind a guard: the exact debits and credits of `transfer`,
+   `transferFrom`, `_burn` and the receiver's credit in `deposit`, `mint` have no clause
+   (`sub_exact`; `Flows.mint_credit` is the one closed);
+5. no floor law (`price_exact`): `_sharesUp`, `_assetsUp`, `previewMint`, `previewWithdraw`
+   have no rounding clause;
 6. an existential price (`price_exists`);
 7. the one-slot frame of `allowance` in `approve`, `transferFrom` (`frame_owner`,
-   `frame_spender`): their clause frames the root.
+   `frame_spender`): their clause frames the root;
+8. a `try` never closes under `⟨ … ⟩`, so no function calling the token is shown to return
+   (`…_returns` covers `setPaused`, `setGuardian`, `approve`).
+
+Logs are not modelled: no theorem is about an event. The source fixes `decimals` for an
+18-decimal asset and credits the requested amount, so a token taking a fee is outside it.
 -/
 namespace Solidity.Examples.Stress.VaultVirtualShares.Specs
 open scoped Scoped
@@ -132,133 +154,7 @@ theorem burn_others : ⊢ dl!{ b == balanceOf[x] ∧ ¬(x = o) →
 /-- `_burn(o, a)` beyond the balance reverts. -/
 theorem burn_reverts : ⊢ dl!{ balanceOf[o] < a → [ _burn(o, a); ] false } := by sol_prove
 
-/-! ## When a call reverts -/
-
-/-- `setPaused(true)` by another account. -/
-theorem setPaused_reverts : ⊢ dl!{ ¬(guardian = msg.sender) → [ setPaused(true); ] false } := by sol_prove
-/-- … and it returns for the guardian. -/
-theorem setPaused_returns : ⊢ dl!{ guardian = msg.sender → ⟨ setPaused(true); ⟩ true } := by sol_prove
-/-- `setGuardian(n)` returns for the guardian and `n != 0`. -/
-theorem setGuardian_returns : ⊢ dl!{ guardian = msg.sender ∧ ¬(n = 0) → ⟨ setGuardian(n); ⟩ guardian = n } := by
-  sol_prove
-/-- `approve(sp, v)` never reverts. -/
-theorem approve_returns : ⊢ dl!{ ⟨ bool ok = approve(sp, v); ⟩ ok == true } := by sol_prove
-/-- `transfer(t, v)` beyond the balance. -/
-theorem transfer_reverts : ⊢ dl!{ balanceOf[msg.sender] < v → [ bool ok = transfer(t, v); ] false } := by sol_prove
-/-- `deposit` while paused. -/
-theorem deposit_paused : ⊢ dl!{ paused = true → [ uint s = deposit(a, r); ] false } := by sol_prove
-/-- `mint` while paused. -/
-theorem mint_paused : ⊢ dl!{ paused = true → [ uint x = mint(s, r); ] false } := by sol_prove
-/-- `withdraw` while paused. -/
-theorem withdraw_paused : ⊢ dl!{ paused = true → [ uint s = withdraw(a, r, o); ] false } := by sol_prove
-/-- `redeem` while paused. -/
-theorem redeem_paused : ⊢ dl!{ paused = true → [ uint a = redeem(s, r, o); ] false } := by sol_prove
-/-- A reentrant `deposit`. -/
-theorem deposit_reentered : ⊢ dl!{ entered = true → [ uint s = deposit(a, r); ] false } := by sol_prove
-/-- A reentrant `redeem`. -/
-theorem redeem_reentered : ⊢ dl!{ entered = true → [ uint a = redeem(s, r, o); ] false } := by sol_prove
-
-/-! Blockers 4 and 6 on the vault itself: `_burn`'s debit, `convertToShares`'s price. (An
-`example` assumes its own formula, `open_`: it proves nothing about it, only that the
-tactic does not close it.) -/
-example (open_ : ⊢ dl!{ b == balanceOf[o] → [ _burn(o, a); ] balanceOf[o] == b - a }) :
-    ⊢ dl!{ b == balanceOf[o] → [ _burn(o, a); ] balanceOf[o] == b - a } := by
-  fail_if_success (sol_prove; done)
-  exact open_
-example (open_ : ⊢ dl!{ asset != this ∧ ts == totalSupply →
-      [ uint s = convertToShares(a); ] (∃ uint h; s = a * (ts + 1000) / (h + 1)) }) :
-    ⊢ dl!{ asset != this ∧ ts == totalSupply →
-      [ uint s = convertToShares(a); ] (∃ uint h; s = a * (ts + 1000) / (h + 1)) } := by
-  fail_if_success (sol_prove; done)
-  exact open_
-
 end Vault
-
-/-! ## Blockers, each on the smallest contract that shows it
-
-The theorem beside an open `example` is what closes. -/
-
-/-- 1. An external call's result used as a value, refused by the frontend. -/
-def CallValue : Contract := contract!{
-  uint token;
-  function pull(uint v) public {
-    if (!IERC20(token).transferFrom(msg.sender, address(this), v)) { revert(); }
-  }
-}
-section
-local instance : InContract := ⟨CallValue⟩
-/--
-error: Solidity elaboration failed: IERC20(token).transferFrom(…): the callee is not a function value
--/
-#guard_msgs in #check dl!{ [ pull(v); ] true }
-end
-
-/-- The accepted constructs of the vault that the calculus or a closer misses. -/
-def Gaps : Contract := contract!{
-  uint token;
-  mapping(address => mapping(address => uint)) allowance;
-  function held() public returns (uint) {
-    try IERC20(token).balanceOf(address(this)) returns (uint h) { return h; } catch { revert(); }
-  }
-  function sub(uint b, uint v) public returns (uint) {
-    if (b < v) { revert(); } unchecked { return b - v; }
-  }
-  function price(uint n, uint d) public returns (uint) { return n / d; }
-  function approve(address s, uint v) public { allowance[msg.sender][s] = v; }
-}
-section
-local instance : InContract := ⟨Gaps⟩
-
-/-! 2. Two reports of one token are unrelated words: `h == k` stays open, though a
-run answers both from one table (`TTx.ext`). All that is known is that each is a word. -/
-example (open_ : ⊢ dl!{ [ uint h = held(); uint k = held(); ] h == k }) :
-    ⊢ dl!{ [ uint h = held(); uint k = held(); ] h == k } := by
-  fail_if_success (sol_prove; done)
-  fail_if_success sol_auto
-  exact open_
-/-- `h = held()` is a word. -/
-theorem held_word : ⊢ dl!{ [ uint h = held(); ] 0 <= h } := by sol_prove
-
-/-! 4. `unchecked { b - v }` behind its guard: `sol_prove` leaves it; `sol_auto` closes it here,
-not in the vault's `transfer` and `_burn` (the exact debits). -/
-example (open_ : ⊢ dl!{ [ uint r = sub(b, v); ] r == b - v }) :
-    ⊢ dl!{ [ uint r = sub(b, v); ] r == b - v } := by
-  fail_if_success (sol_prove; done)
-  exact open_
-/-- `sub(b, v)` is `b - v`. -/
-theorem sub_exact : ⊢ dl!{ [ uint r = sub(b, v); ] r == b - v } := by sol_auto
-
-/-! 5. No floor law: `q * d <= n` stays open although `q = n / d` closes. -/
-example (open_ : ⊢ dl!{ [ uint q = price(n, d); ] q * d <= n }) :
-    ⊢ dl!{ [ uint q = price(n, d); ] q * d <= n } := by
-  fail_if_success sol_auto
-  exact open_
-/-- `price(n, d)` is `n / d`. -/
-theorem price_exact : ⊢ dl!{ [ uint q = price(n, d); ] q = n / d } := by sol_prove
-
-/-! 6. An existential price ("at some reported balance"): `sol_prove` offers no witness. -/
-example (open_ : ⊢ dl!{ [ uint q = price(n, d); ] (∃ uint h; q = n / h) }) :
-    ⊢ dl!{ [ uint q = price(n, d); ] (∃ uint h; q = n / h) } := by
-  fail_if_success (sol_prove; done)
-  exact open_
-/-- `sol_auto` does, here; not on the vault's `convertToShares`. -/
-theorem price_exists : ⊢ dl!{ [ uint q = price(n, d); ] (∃ uint h; q = n / h) } := by sol_auto
-
-/-! 7. The frame of a nested mapping's one slot, excluded by a pair of keys (`sol_auto`
-fails on it too). Excluding either key alone closes. -/
-example (open_ : ⊢ dl!{ a == allowance[o][p] ∧ ¬(o = msg.sender ∧ p = s) →
-    [ approve(s, v); ] allowance[o][p] == a }) :
-    ⊢ dl!{ a == allowance[o][p] ∧ ¬(o = msg.sender ∧ p = s) →
-    [ approve(s, v); ] allowance[o][p] == a } := by
-  fail_if_success (sol_prove; done)
-  exact open_
-/-- `approve` by another owner. -/
-theorem frame_owner : ⊢ dl!{ a == allowance[o][p] ∧ ¬(o = msg.sender) →
-    [ approve(s, v); ] allowance[o][p] == a } := by sol_prove
-/-- `approve` of another spender. -/
-theorem frame_spender : ⊢ dl!{ a == allowance[o][p] ∧ ¬(p = s) →
-    [ approve(s, v); ] allowance[o][p] == a } := by sol_prove
-end
 
 /-! Kernel-only axioms. -/
 /-- info: 'Solidity.Examples.Stress.VaultVirtualShares.Specs.divUp_spec' depends on axioms: [propext,

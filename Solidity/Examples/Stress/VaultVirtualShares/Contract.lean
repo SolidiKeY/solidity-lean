@@ -12,7 +12,7 @@ import Solidity.Calculus.DecideComplete
 one virtual asset, written for this test from EIP-20 and EIP-4626. It is read
 through the solc AST import, not `contract!{ … }`, because the import takes the
 source verbatim: modifiers, events, custom errors, constants, an immutable and
-unchecked blocks included.
+unchecked blocks included (an event is read, but no log is modelled).
 
 * `VaultVirtualShares`: the source as written. 18 of its 32 functions elaborate; the other 14
   are refused, all for one reason (`refusals` below).
@@ -22,9 +22,9 @@ unchecked blocks included.
   specification and proof of this stress test is about it.
 -/
 
-solc_import "VaultVirtualShares.ast.json" hash 0xf7c0dd4a50dbc968
+solc_import "VaultVirtualShares.ast.json" hash 0x26396f2de1571a5f
   as Solidity.Examples.Stress.VaultVirtualShares.VaultVirtualShares testing
-solc_import "VaultVirtualSharesTry.ast.json" hash 0x0949443976c747fa
+solc_import "VaultVirtualSharesTry.ast.json" hash 0x39d3bc4455fdb4a9
   as Solidity.Examples.Stress.VaultVirtualShares.VaultVirtualSharesTry testing
 
 namespace Solidity.Examples.Stress.VaultVirtualShares

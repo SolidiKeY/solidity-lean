@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/VaultVirtualShares.lean:Solidity.Examples.Stress.VaultVirtualShares.Specs.divUp_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/VaultVirtualShares.lean:Solidity.Examples.Stress.VaultVirtualShares.Specs.transfer_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
