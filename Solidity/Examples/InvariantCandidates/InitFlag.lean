@@ -1,4 +1,5 @@
 import Solidity.Goals.InvariantCandidatesFiltered
+import Solidity.Calculus.Lifetime
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Calculus.Close
@@ -228,7 +229,9 @@ theorem stop_breaks : Runs (S.steps.getD 1 default) (store true false 7) (store 
   ⟨by with_unfolding_all rfl, by at_store, by at_store⟩
 
 /-- The storages of a deployed contract: the constructor from the default
-storage, then calls that return, each in any state with the current storage. -/
+storage, then calls that return, each in any state with the current storage.
+`Lifetime.System` has its own notion for whole transactions; this one runs the
+sites the filter is about. -/
 inductive Reach : Storage C → Prop
   | deploy {σ : State C []} {s} {o} : σ.storage = Storage.init C → s ∈ S.entries →
       Prog.run σ s.prog = .ok o → Reach o.st.storage
@@ -259,8 +262,7 @@ theorem site_sat {s : Site C} (hs : s ∈ S.entries ++ S.steps) {J φ : Spec C [
     simp only [S, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at hs
     rcases hs with rfl | rfl | rfl | rfl <;> rfl
-  have := h σ ⟨hp ▸ trivial, hJ⟩
-  simpa only [Spec.sat, hr] using this
+  exact Lifetime.post_of_box (h σ ⟨hp ▸ trivial, hJ⟩) hr
 
 theorem cand_storage (σ : State C []) (i : Nat) :
     Spec.sat σ (cand cs i) ↔ Spec.sat (State.ofStorage σ.storage) (cand cs i) :=
