@@ -7,6 +7,7 @@ import Solidity.Examples.TotalSpecs.OZNonces
 `byteAt(i)` of `Examples/Benchmark/Bytes/ByteAt.lean`, `return data[i];` on a storage `bytes`.
 Out of bounds the model reverts without data, where solc reverts with `Panic(0x32)`
 (`docs/semantic-gaps.md`, "Panic data"): `RevertSpec` says that the call reverts, not with what.
+That a call returns is said at the diamond, exhaustion aside.
 
 * `byteAt_total`: `requires i < data.length`, the byte returned, a revert otherwise.
 * `byteAt_storage`: a run that returns leaves the storage as it was.
@@ -112,7 +113,7 @@ theorem byteAt_storage {σ : State ByteAt _} {o}
 /-! ## The use rules -/
 
 /-- `data.length > 0 → ⟨ r = byteAt(0); ⟩ r == data[0]`: the first byte of a nonempty `data` is
-returned, by `byteAt_total` at the diamond. -/
+returned (exhaustion aside), by `byteAt_total` at the diamond. -/
 theorem byteAt_zero_returns :
     ⊨ᶠ dl!{ ∀ uint r; (data.length > 0 → ⟨ r = byteAt(0); ⟩ r == data[0]) } := by
   total_contract .view byteAt_total
@@ -164,7 +165,7 @@ theorem byteAt_twice :
   fun σ i r s => holds_modal_cons_of <| holds_modal_mono (first_box σ i r s)
     fun τ hτ => second_box (τ.withEnv ()) τ.env.2.2.1 τ.env.2.1 τ.env.1 hτ
 
-/-- …and in bounds both return. -/
+/-- …and in bounds both return (exhaustion aside). -/
 theorem byteAt_twice_returns : ⊨ᶠ dl!{ ∀ uint i; ∀ uint r; ∀ uint s;
     (i < data.length → ⟨ r = byteAt(i); s = byteAt(i); ⟩ r == s) } :=
   fun σ i r s h => holds_modal_cons_of <| holds_modal_mono (first_diamond σ i r s h)
