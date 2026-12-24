@@ -433,8 +433,8 @@ theorem receiverPush_quiet (bounds : ReceiverPushBounds C R p)
     fun _ _ _ _ _ => hoist_below b hq sc _ _ fun r hr _ _ => Prod.Lex.right _
       (bounds.pushed f args a sc _ _ b _ _ b prep received _ (requests_mem b r hr))⟩
 
-/-- **Every refusal of the receiver**: when the getter call fails or returns no storage dynamic array, the
-final arm reaches that call and nothing further; a receiver that is no call reaches nothing. -/
+/-- **Every refusal of the receiver**: when the getter call fails or returns no storage
+dynamic array, the final arm reaches that call only; a receiver that is no call, nothing. -/
 theorem refused_sites (r b : RawExpr) (sc : ElabScope) (st memo)
     (refused : ∀ g as, r = .call g as → ∀ out st' memo',
       k (getterCall g as) sc st memo = .ok ((out, st'), memo') → ¬StorageArray out.1) :
