@@ -484,7 +484,7 @@ theorem constructor_initial {σ o} (h0 : σ.storage = Storage.init PaymentSplitt
 #guard_msgs (whitespace := lax) in #print axioms release_keeps_callbacks
 /-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.release_frame_callbacks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms release_frame_callbacks
-/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.broken_unbalanced' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.broken_unbalanced' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms broken_unbalanced
 /-- info: 'Solidity.Examples.SumInvariants.PaymentSplitter.broken_release' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms broken_release
