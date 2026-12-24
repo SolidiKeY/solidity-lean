@@ -225,10 +225,11 @@ theorem addThenDelete : ⊨ᶠ dl!{
       sol_close_eval
       all_goals (try sol_close_landed)
       intros
-      rename_i hs _ hne _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hk _ _ _ _ _ _ _ _
+      have hk := ‹∀ (n : Int) (_ : 0 ≤ n) (_ : n < _), ¬ n = _ → _ = _›
       have hm := σ.tx.msgSender.property
       simp only [PrimTy.inRange, decide_eq_true_eq] at hm
-      exact fun h0 => hs ((hk _ hm.1 hm.2 (Ne.symm hne)).symm.trans h0)
+      have hs := hk _ hm.1 hm.2 (Ne.symm ‹_›)
+      exact fun h0 => absurd (hs.symm.trans h0) ‹_›
     · sol_close
   case post => sol_symex; sol_close
 
