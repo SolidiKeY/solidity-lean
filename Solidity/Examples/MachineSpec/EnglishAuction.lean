@@ -15,10 +15,15 @@ type, so the front end refuses every machine over `Port` (`port_refused`).
 * `start` is new: it sets `auctionEndTime`, which the port's constructor does;
 * `phase` replaces `ended`, and `bid` requires `Running`. The port's `bid` reads the time
   only and may return with `ended` set (`port_bid_after_end`);
-* the hand-written clauses on money are gone, and so are the getters (`public` variables).
+* `Running` lasts until `auctionEnd` is called. In the port the time between the deadline
+  and that call is neither running nor ended;
+* all hand-written clauses are gone, and so are the getters (`public` variables).
 
-The bodies of `bid`, `withdraw` and `auctionEnd` are otherwise the port's. All obligations
-hold. They are proved for `spec[…]{f}`; `MachineSpec.Proved` and the lifetime theorem
+The bodies of `bid`, `withdraw` and `auctionEnd` are otherwise the port's. All five
+obligations of `auction` hold. A machine whose bids come after the end only is refuted, and
+so is `auction` over a `bid` that does not check the phase. But a machine with a late-bid
+line added to the running one is not: the line only weakens the clause (`bid_permissive`).
+The obligations are proved for `spec[…]{f}`; `MachineSpec.Proved` and the lifetime theorem
 (`Goals.machineLifetime`) are not claimed.
 -/
 
@@ -53,8 +58,8 @@ def PortNoLateBid : Contract := { Port with
   funs := Port.funs.map fun (f, d) =>
     (f, if f == "bid" then { d with spec := { ensures := [spec!(!\old(ended))] } } else d) }
 
-/-- `ended` set, a payment of 1, and the time exactly `auctionEndTime`, when `auctionEnd`
-and `bid` are both allowed. -/
+/-- `ended` set, a payment of 1, and the time exactly `auctionEndTime`, the one time that
+the checks of both `auctionEnd` and `bid` allow. -/
 def lateInPort : Tools.Cand PortNoLateBid where
   st := .cons (.prim ⟨0, rfl⟩) (.cons (.prim ⟨0, rfl⟩) (.cons (.prim ⟨0, rfl⟩)
     (.cons (.prim ⟨0, rfl⟩) (.cons (.map .nil (.prim ⟨0, rfl⟩)) (.cons (.prim true) .nil)))))
@@ -100,8 +105,8 @@ def Auction : Contract := contract!{
     return true;
   }
   function auctionEnd() public {
-    require(phase == Phase.Running);
     require(block.timestamp >= auctionEndTime);
+    require(phase == Phase.Running);
     phase = Phase.Ended;
     beneficiary.transfer(highestBid);
   }
@@ -259,7 +264,7 @@ theorem moves_keep_ended {f : Name} {s t : Lifetime.World Specified}
 def withBid (ls : List Line) : Machine := { auction with
   lines := auction.lines.filter (·.1 != "bid") ++ ls.map ("bid", ·) }
 
-/-- `bid` after the end only: `Ended -> Ended`. -/
+/-- `bid` after the end and at no other time: `Ended -> Ended`. -/
 def Late : Contract := (withBid [⟨["Ended"], "Ended"⟩]).annotate Auction
 
 /-- The front end accepts the machine: only the obligation can object. -/
