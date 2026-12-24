@@ -1,0 +1,112 @@
+{
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.bid0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.bid1": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.bid2_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.ctor0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.g0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.g1": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.g2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.h0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.h1": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.i0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.i1": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.reveal_tooFew_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.reveal0": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.reveal1": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.reveal2_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.spec_bid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.spec_constructor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.spec_g": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.spec_h": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.spec_i": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.spec_reveal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Stages.lean:Solidity.Examples.MachineSpec.Stages.stages_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

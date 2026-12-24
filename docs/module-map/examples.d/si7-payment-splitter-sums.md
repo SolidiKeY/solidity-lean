@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/PaymentSplitter.lean` | PaymentSplitter: `_shares` sums to `_totalShares` and `_released` to `_totalReleased`, kept by `_addPayee`, `release` and the constructor body; the unchecked credit never wraps; `release` changes no other entry, against callees under a named premise. |

@@ -7,6 +7,7 @@ import Solidity.AST
 import Solidity.AuditData.RegenerationSound
 import Solidity.Automation.Certificate.Basic
 import Solidity.Automation.Certificate.Sound
+import Solidity.Automation.Certificate.Tracked
 import Solidity.Automation.Certificate.TrackedLand
 import Solidity.Automation.Certificate.TrackedRead
 import Solidity.Automation.H28.Chain
@@ -1729,7 +1730,6 @@ import Solidity.Calculus.Blocks
 import Solidity.Calculus.Budget
 import Solidity.Calculus.CallFrames.Agree
 import Solidity.Calculus.CallFrames.Check
-import Solidity.Calculus.CallFrames.Contract
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
@@ -2226,7 +2226,9 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallArmConditional
+import Solidity.Correctness.Elab.KnotStable.CallDecreases
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.External
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
@@ -2238,6 +2240,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBytesIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
@@ -2806,6 +2809,8 @@ import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
+import Solidity.DecreasesSpec.Data
+import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
@@ -3539,6 +3544,8 @@ import Solidity.Frontend.Yul.OccurrenceParse
 import Solidity.Frontend.Yul.Parsing
 import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
+import Solidity.GhostSpec.Data
+import Solidity.GhostSpec.Expr
 import Solidity.Goals
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
@@ -4833,7 +4840,10 @@ import Solidity.Theory.Typed.Obs.Paths
 import Solidity.Theory.Typed.Obs.Values
 import Solidity.TokenSpec.Clauses
 import Solidity.TokenSpec.Conservation
+import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.Obligation
+import Solidity.TokenSpec.OldKept
+import Solidity.TokenSpec.Reads
 import Solidity.TokenSpec.Translate
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.Common
