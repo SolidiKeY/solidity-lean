@@ -1055,6 +1055,10 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.AmmRouter
+import Solidity.Examples.Stress.AmmRouter.Rules
+import Solidity.Examples.Stress.AmmRouter.Swap
+import Solidity.Examples.Stress.AmmRouter.Variant
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
