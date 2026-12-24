@@ -1,0 +1,28 @@
+{
+ "Solidity/Examples/MutationKills/CallerModel.lean:Solidity.Examples.MutationKills.CallerModel.call_iff_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallerModel.lean:Solidity.Examples.MutationKills.CallerModel.le_chain": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallerModel.lean:Solidity.Examples.MutationKills.CallerModel.posModal_of_FO": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallerModel.lean:Solidity.Examples.MutationKills.CallerModel.reach_nested": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallerModel.lean:Solidity.Examples.MutationKills.CallerModel.send_staticOnly_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallerModel.lean:Solidity.Examples.MutationKills.CallerModel.try_staticOnly_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
