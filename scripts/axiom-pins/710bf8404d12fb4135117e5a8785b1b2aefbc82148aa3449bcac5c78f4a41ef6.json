@@ -1,0 +1,17 @@
+{
+ "Solidity/WordLevel/Extension/FixedArrayEvm.lean:Solidity.WordLevel.fixedLoad_evm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/WordLevel/Extension/FixedArrayEvm.lean:Solidity.WordLevel.fixedStore_evm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/WordLevel/Extension/FixedArrayEvm.lean:Solidity.WordLevel.fixedStore_two": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
