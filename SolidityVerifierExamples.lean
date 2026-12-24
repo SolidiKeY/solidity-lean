@@ -368,8 +368,8 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
-import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
+import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
