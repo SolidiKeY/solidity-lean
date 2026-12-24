@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2535
+info: verifier 2536
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -201,6 +201,7 @@ Solidity.Examples.BenchmarkCorpus.MachineSpec: OzTransitions PurchaseTransitions
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallFrames: Bodies Callees Frames Known Locations SameRuns Steps Views
+Solidity.Examples.CallPatternClients: Approve
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
