@@ -1,2 +1,3 @@
 | `Site/Playground/GoalProof/Transport/Map.lean` | `withFuns C fs`: `C` with functions `fs`. `Transport.stmt`, `prog`, `fml` (with `val`, `loc`, `tm`, `upd`, `frames`, …): programs and formulas over `C` carried to `withFuns C fs`, every constructor kept and each loop's `LoopAnn` replaced by `.auto`. |
+| `Site/Playground/GoalProof/Transport/Eval.lean` | `Transport.state`, `env`, `den`, `out`, `grew`: states, locals and outcomes over `C` carried to `withFuns C fs`; mapped expressions and arguments evaluate alike there (`val_evalT`, `loc_resolveT`, `src_valueT`, `args_evalT`). |
 | `Site/Playground/GoalProof/Transport/Checks.lean` | Controls for `GoalProof/Transport/`: a mapped loop has no annotation and only the functions change; the results by name. |

@@ -1,4 +1,4 @@
-import Solidity.Site.Playground.GoalProof.Transport.Map
+import Solidity.Site.Playground.GoalProof.Transport.Eval
 
 /-! # Controls for the transport between contracts
 
@@ -20,5 +20,16 @@ example (m : Modality) (P : Prog C Γ Γ₁) (κ : Frames C Γ₁ Γ₀) (φ : F
 
 /-- Only the functions change. -/
 example : (withFuns C fs).funs = fs ∧ (withFuns C fs).vars = C.vars := ⟨rfl, rfl⟩
+
+/-! ## The results, by name -/
+
+example := @val_evalT
+example := @loc_resolveT
+example := @src_valueT
+example := @args_evalT
+example := @setLocal_state
+example := @append_env
+example := @drop_state
+example := @grow_state
 
 end Solidity.Site.Playground.GoalProof.Transport.Checks
