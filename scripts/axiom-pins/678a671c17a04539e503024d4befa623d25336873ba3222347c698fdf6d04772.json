@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/GhostState/Wrapping.lean:Solidity.Examples.GhostState.Wrapping.acc_falls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/Wrapping.lean:Solidity.Examples.GhostState.Wrapping.bound_sharp": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/Wrapping.lean:Solidity.Examples.GhostState.Wrapping.grow_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/Wrapping.lean:Solidity.Examples.GhostState.Wrapping.since_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/Wrapping.lean:Solidity.Examples.GhostState.Wrapping.since_sum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
