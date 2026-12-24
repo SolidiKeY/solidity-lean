@@ -1056,9 +1056,11 @@ import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.SocialRecovery
 import Solidity.Examples.Stress.SocialRecovery.Clauses
 import Solidity.Examples.Stress.SocialRecovery.Contract
+import Solidity.Examples.Stress.SocialRecovery.Facts
 import Solidity.Examples.Stress.SocialRecovery.Gaps
 import Solidity.Examples.Stress.SocialRecovery.Guardians
 import Solidity.Examples.Stress.SocialRecovery.Owner
+import Solidity.Examples.Stress.SocialRecovery.Ownership
 import Solidity.Examples.Stress.SocialRecovery.Reverts
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
