@@ -9,9 +9,11 @@ plan in `docs/audits/one-source-semantics.md`).
 
 * `Sim`: a source result over `Γ → Γ'` and a target result over
   `Γt → Γt'` agree: equal halts, or the source state is the target's thinned
-  and the target flags name the source's completion (`Flags.At`).
-* `StmtOk s`, `ProgOk X`: every successful lowering of `s`, `X` is in `Sim`
-  with it, from every state whose flags are clear.
+  and the target flags name the source's completion (`Flags.At`), every other
+  hidden Boolean local unchanged (`Left.keep`).
+* `StmtOk s`, `ProgOk X`: every successful lowering of `s`, `X` under hidden,
+  distinct flags (`Flags.Ok`) is in `Sim` with it, from every state whose
+  flags are clear; for `X`, once both sides have popped their own locals.
 * The proof's cases, each taking its sub-programs' hypotheses as arguments:
   `StmtCases`, `SeqCases`, `ForCase`, `DoWhileCase`.  **They are stated here,
   not proved.**
@@ -131,8 +133,8 @@ end Sim
 
 /-! ## What a lowering has to satisfy -/
 
-/-- **A lowered statement simulates its source**: for every thinning and
-flags it is lowered under, whenever that succeeds,
+/-- **A lowered statement simulates its source** (`StmtOk` asks this of every
+successful lowering under hidden, distinct flags):
 * `over`: the target's scope pops what the source's does, the thinning kept;
 * `noJump`: a statement reported to set no flag never jumps, so the rest of
   its sequence needs no guard;
@@ -145,15 +147,16 @@ structure StmtOkAt {Γ Γ' Γt Γt' : Ctx} (s : XStmt C Γ Γ') (th : Thin Γ Γ
   sim : ∀ σt : State C Γt, f.At none σt →
     Sim th f th' s'.ext σt (s.run (σt.thin th)) (s'.run σt)
 
-/-- `StmtOkAt` of every successful lowering of `s`. -/
+/-- `StmtOkAt` of every successful lowering of `s` under hidden, distinct
+flags. -/
 def StmtOk {Γ Γ' : Ctx} (s : XStmt C Γ Γ') : Prop :=
   ∀ ⦃Γt Γt' : Ctx⦄ (th : Thin Γ Γt) (f : Flags Γt) (th' : Thin Γ' Γt') (s' : Prog C Γt Γt')
     (may : Bool), f.Ok th → s.lower th f = .ok ⟨Γt', th', s', may⟩ → StmtOkAt s th f th' s' may
 
-/-- **A lowered sequence simulates its source**: from every target state with
-clear flags, both results with their own locals popped are in `Sim`.  The
-locals are popped because a guard ends the target's scope early: after a jump
-statement the source's later locals have no counterpart in `Γt'`. -/
+/-- **A lowered sequence simulates its source**: lowered under hidden,
+distinct flags, from every target state with clear flags, both results with their own locals popped are in `Sim`.  The
+locals are popped because a guard ends the target's scope early: after a
+statement that may set a flag, the source's later locals have no counterpart in `Γt'`. -/
 def ProgOk {Γ Δ : Ctx} (X : XProg C Γ Δ) : Prop :=
   ∀ ⦃Γt Γt' : Ctx⦄ (th : Thin Γ Γt) (f : Flags Γt) (P' : Prog C Γt Γt'),
     f.Ok th → X.lower th f = .ok ⟨Γt', P'⟩ → ∀ σt : State C Γt, f.At none σt →
