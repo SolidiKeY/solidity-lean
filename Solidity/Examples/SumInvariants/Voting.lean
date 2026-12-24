@@ -8,8 +8,9 @@ This is the direct-vote variant without delegation of `Benchmark/Governance/Voti
   `castWeight_vote`, `castWeight_weight` and `castWeight_frame`. `readFlag` reads the bool cells.
 * Invariant `Conserved`: `initial`, `constructor_establishes`, `giveRightToVote_keeps`, `vote_keeps`, for committed
   calls as in every `Keeps`. Consequences: `tally_le_castWeight` and `vote_adds_one`.
-* Overflow: the keys are all 2^256 words, so the invariant alone does not exclude it (`almost_control`).
-  `vote_overflow_iff` is the exact condition; one other key that has not voted excludes it (`vote_succeeds`).
+* Overflow: the keys are all 2^256 words, so the invariant alone does not exclude it (`almost_control`,
+  whose voters are not all 160-bit addresses). `vote_overflow_iff` is the exact condition; one other key that
+  has not voted excludes it (`vote_succeeds`).
 * Proposals at or above `proposalCount` keep tally 0: `unused_initial`, `constructor_establishes`,
   `giveRightToVote_unused`, `vote_unused`. Control for the invariant: `broken_control` with `full_reverts`. -/
 namespace Solidity.Examples.SumInvariants.Voting
@@ -97,16 +98,10 @@ theorem castWeight_frame {T : Ty} {r : SRef C T} {x : SVal T} (nw : r.root ≠ w
     (hs : s.save r x = some t) : castWeight w m t = castWeight w m s := by
   unfold castWeight; congr 2; funext a
   rw [flag_frame (diverges_root (q := m.cell a) nm) hs, read_frame (diverges_root (q := w.cell a) nw) hs]
-/-- Every key reads the default in the initial storage. -/
-theorem find_initial {n : Name} {p : PrimTy} (h : C.rootType n = some (.ref (.mapping .uint (.prim p)))) (k : Word) :
-    (Storage.init C).find ⟨n, h, .key k .nil⟩ = some (.prim (PrimTy.dflt p)) := by
-  unfold Storage.find Storage.init; dsimp only
-  have hd : SVal.dflt (.ref (.mapping .uint (.prim p))) = .map .nil (.prim (PrimTy.dflt p)) := rfl
-  rw [SFields.dflt_get h, hd, SVal.find_key, SMap.toList_nil]; rfl
 theorem read_initial (k : Word) : readWord (Storage.init C) (w.cell k) = 0 := by
-  unfold readWord MapSlot.cell; rw [find_initial w.typed]; rfl
+  unfold readWord MapSlot.cell; rw [Storage.find_init_total _ rfl]; rfl
 theorem castWeight_initial : castWeight w m (Storage.init C) = 0 := bsum_word_zero fun a => by
-  rw [if_neg]; unfold readFlag FlagSlot.cell; rw [find_initial m.typed]; decide
+  rw [if_neg]; unfold readFlag FlagSlot.cell; rw [Storage.find_init_total _ rfl]; decide
 end CastWeight
 section Steps
 variable {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ}
@@ -138,27 +133,36 @@ theorem left_assign {p : PrimTy} {l : Loc C Γ (.prim p)} {e : Val C Γ p} {r : 
 /-- A write to a mapping cell succeeds in every typed store. -/
 theorem save_cell {n : Name} {p : PrimTy} (h : C.rootType n = some (.ref (.mapping .uint (.prim p)))) (s : Storage C)
     (k : Word) (v : p.Denote) : ∃ t, s.save ⟨n, h, .key k .nil⟩ (.prim v) = some t := by
-  have hv (y : SVal (.prim p)) : y.saveM .nil (.prim v) = some (.prim v) := by cases y; rfl
-  unfold Storage.save; dsimp only; cases s.get h with
-  | map e d => rw [SVal.save_eq_saveM]; unfold SVal.saveM; split <;> rw [hv] <;> exact ⟨_, rfl⟩
+  exact Option.ne_none_iff_exists'.1 (s.save_ne_none_total ⟨n, h, .key k .nil⟩ rfl _)
 theorem save_root {n : Name} {p : PrimTy} (h : C.rootType n = some (.prim p)) (s : Storage C) (v : p.Denote) :
     ∃ t, s.save (.ofRoot n h) (.prim v) = some t := by
-  unfold Storage.save SRef.ofRoot; dsimp only; cases s.get h; exact ⟨_, rfl⟩
+  exact Option.ne_none_iff_exists'.1 (s.save_ne_none_total (.ofRoot n h) rfl _)
+/-- One cell is the whole sum of a mapping exactly if every other cell is 0. -/
+theorem sum_eq_cell {m : MapSlot C} {s : Storage C} {p : Word} : m.sum s = readWord s (m.cell p) ↔
+    ∀ q, q ≠ p → readWord s (m.cell q) = 0 := by
+  obtain ⟨t, ht⟩ := save_cell m.typed s p (PrimTy.dflt .uint)
+  have hs := m.sum_save _ _ _ _ ht; have h0 : (PrimTy.dflt .uint).val = 0 := rfl
+  have hr (q) (hq : q ≠ p) : readWord t (m.cell q) = readWord s (m.cell q) :=
+    read_frame (diverges_key (Ne.symm hq)) ht
+  rw [h0] at hs; constructor
+  · intro h q hq; have := m.le_sum t q; have := (bounds t (m.cell q)).1; rw [← hr q hq]; omega
+  · intro h
+    have : m.sum t = 0 := bsum_word_zero fun q => by
+      by_cases e : q = p
+      · rw [e]; exact (read_save ht).trans h0
+      · rw [hr q e]; exact h q e
+    omega
 /-- A uint cell as a word. -/
 def wordAt (s : Storage C) (p : SRef C (.prim .uint)) : Word := ⟨readWord s p, decide_eq_true (bounds s p)⟩
-theorem find_word {s : Storage C} {p : SRef C (.prim .uint)} (h : (s.find p).isSome = true) :
+theorem find_word {s : Storage C} {p : SRef C (.prim .uint)} (h : p.path.total = true) :
     s.find p = some (.prim (wordAt s p)) := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 h; cases x with
-  | prim v => exact hx.trans (congrArg (fun v => some (SVal.prim v)) (Subtype.ext 
+  obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.1 (s.find_ne_none_total p h); cases x with
+  | prim v => exact hx.trans (congrArg (fun v => some (SVal.prim v)) (Subtype.ext
       (show v.val = readWord s p by unfold readWord; rw [hx])))
-theorem root_total {n : Name} (h : C.rootType n = some (.prim .uint)) (s : Storage C) :
-    (s.find (.ofRoot n h)).isSome = true := by unfold Storage.find SRef.ofRoot; cases s.get h; rfl
 theorem find_flag (m : FlagSlot C) (s : Storage C) (k : Word) :
     s.find (m.cell k) = some (.prim (p := .bool) (readFlag s (m.cell k))) := by
-  have h : (s.find (m.cell k)).isSome = true := by
-    change ((s.get m.typed).find (.key k .nil)).isSome = true
-    cases s.get m.typed with | map e d => rw [SVal.find_key]; split <;> rfl
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 h; cases x with | prim b => unfold readFlag; rw [hx]
+  obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.1 (s.find_ne_none_total (m.cell k) rfl)
+  cases x with | prim b => unfold readFlag; rw [hx]
 variable {x y : Word}
 theorem read_ok {p : PrimTy} {l : Loc C Γ (.prim p)} {r : SRef C (.prim p)} {v : p.Denote} (hl : l.resolveT σ = .ok r)
     (hf : σ.storage.find r = some (.prim v)) : (Val.read l).evalT σ = .ok v := by
@@ -180,7 +184,7 @@ theorem opAssign_cell {n : Name} {h : C.rootType n = some MapTy} {op : BinOp} {k
       σ.storage.save ((MapSlot.mk n h).cell (k.evalT σ)) (.prim v)) := by
   unfold TRun.opAssign; rw [ha, ok_bind]
   change left (opStoreT σ op ((MapSlot.mk n h).cell (k.evalT σ)) x) = _
-  unfold opStoreT; rw [find_word ((MapSlot.mk n h).total _ _)]
+  unfold opStoreT; rw [find_word (p := (MapSlot.mk n h).cell _) rfl]
   change left (TRes.ofOpt (compoundT op .uint (readWord σ.storage _) x.val) >>= _) = _
   cases compoundT op .uint (readWord σ.storage _) x.val with
   | none => rfl
@@ -222,14 +226,14 @@ theorem vote_run (σ : State Voting [.old, .val .uint]) : left (Prog.run σ sumC
     if MayVote s x.msgSender e.1 then TRes.ofOpt (voteStore s x.msgSender e.1) else .error .revert) rfl fun τ => ?_
   dsimp only
   rw [left_require (cmp_ok (!decide (readWord τ.storage (weight.cell τ.tx.msgSender) = 0))
-    (read_ok rfl (find_word (weight.total ..))) (y := PrimTy.dflt .uint) rfl rfl rfl)]
+    (read_ok rfl (find_word rfl)) (y := PrimTy.dflt .uint) rfl rfl rfl)]
   rw [left_require (not_ok (read_ok rfl (find_flag voted ..)))]
   rw [left_require (cmp_ok (decide (τ.env.1.val < readWord τ.storage count))
-    (x := τ.env.1) rfl (read_ok rfl (find_word (root_total ..))) rfl rfl)]
+    (x := τ.env.1) rfl (read_ok rfl (find_word rfl)) rfl rfl)]
   obtain ⟨t, ht⟩ := save_cell voted.typed τ.storage τ.tx.msgSender true
   obtain ⟨u, hu⟩ := save_cell choice.typed t τ.tx.msgSender τ.env.1
   rw [left_assign (p := .bool) (v := true) rfl rfl ht, left_assign (p := .uint) (v := τ.env.1) rfl rfl hu,
-    left_last, opAssign_cell (read_ok rfl (find_word (weight.total ..)))]
+    left_last, opAssign_cell (read_ok rfl (find_word rfl))]
   refine guards ?_ (by rw [voteStore_eq ht hu]; rfl)
   simp only [Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_true_eq]; rfl
 /-- The three `require`s of `giveRightToVote`. -/ abbrev MayGive (s : Storage Voting) (c v : Word) : Prop :=
@@ -244,10 +248,10 @@ theorem give_run (σ : State Voting [.val .uint]) : left (Prog.run σ sumCall[Vo
     fun τ => ?_
   dsimp only
   rw [left_require (cmp_ok (decide (τ.tx.msgSender.val = readWord τ.storage chair))
-    (x := τ.tx.msgSender) rfl (read_ok rfl (find_word (root_total ..))) rfl rfl)]
+    (x := τ.tx.msgSender) rfl (read_ok rfl (find_word rfl)) rfl rfl)]
   rw [left_require (not_ok (read_ok rfl (find_flag voted ..)))]
   rw [left_require (cmp_ok (decide (readWord τ.storage (weight.cell τ.env.1) = 0))
-    (read_ok rfl (find_word (weight.total ..))) (y := PrimTy.dflt .uint) rfl rfl rfl)]
+    (read_ok rfl (find_word rfl)) (y := PrimTy.dflt .uint) rfl rfl rfl)]
   obtain ⟨t, ht⟩ := save_cell weight.typed τ.storage τ.env.1 one
   rw [left_assign (p := .uint) (v := one) rfl rfl ht]
   refine guards ?_ (by unfold MapSlot.cell; rw [ht]; rfl)
@@ -324,7 +328,7 @@ theorem deploy_effect (h : deployStore (Storage.init Voting) c p = some t) :
     · rw [read_frame (diverges_root (q := weight.cell a) h1) h]; exact hi.2 a
   have hv : readFlag b (voted.cell c) = false := by
     rw [flag_frame (diverges_root apart) hb, flag_frame (diverges_root apart) ha]
-    unfold readFlag FlagSlot.cell; rw [find_initial voted.typed]; rfl
+    unfold readFlag FlagSlot.cell; rw [Storage.find_init_total _ rfl]; rfl
   refine ⟨grant (other hb apart apart apart (other ha apart apart apart initial)) hv h, fun q => ?_⟩
   rw [read_frame (diverges_root apart) h, read_frame (diverges_root apart) hb, read_frame (diverges_root apart) ha]
   exact read_initial q
@@ -397,21 +401,6 @@ theorem castWeight_lt (hi : ∀ a, readWord s (weight.cell a) ≤ 1) (hc : readF
   · simp only [ha, ↓reduceIte, ne_eq, not_true_eq_false, false_implies]
   · rw [if_neg ha]; unfold f
     cases readFlag s (voted.cell a) <;> simp [ha]
-/-- One tally is the whole sum exactly if every other tally is 0. -/
-theorem sum_eq_tally : tally.sum s = readWord s (tally.cell p) ↔
-    ∀ q, q ≠ p → readWord s (tally.cell q) = 0 := by
-  obtain ⟨t, ht⟩ := save_cell tally.typed s p (PrimTy.dflt .uint)
-  have hs := tally.sum_save _ _ _ _ ht; have h0 : (PrimTy.dflt .uint).val = 0 := rfl
-  have hr (q) (hq : q ≠ p) : readWord t (tally.cell q) = readWord s (tally.cell q) :=
-    read_frame (diverges_key (Ne.symm hq)) ht
-  rw [h0] at hs; constructor
-  · intro h q hq; have := tally.le_sum t q; have := (bounds t (tally.cell q)).1; rw [← hr q hq]; omega
-  · intro h
-    have : tally.sum t = 0 := bsum_word_zero fun q => by
-      by_cases e : q = p
-      · rw [e]; exact (read_save ht).trans h0
-      · rw [hr q e]; exact h q e
-    omega
 /-- The exact overflow condition. Under the invariant, a vote that passes the three guards reverts exactly if all
 other word keys have voted with weight 1, all for the same proposal `p`. -/
 theorem vote_overflow_iff (σ : State Voting [.old, .val .uint]) (hi : Conserved σ.storage)
@@ -422,7 +411,7 @@ theorem vote_overflow_iff (σ : State Voting [.old, .val .uint]) (hi : Conserved
       ∀ q, q ≠ σ.env.2.1 → readWord σ.storage (tally.cell q) = 0 := by
   have hb := bounds σ.storage (tally.cell σ.env.2.1); have hl := tally_le_castWeight hi σ.env.2.1
   obtain ⟨hc, hiff⟩ := castWeight_lt hi.2 hg.2.1
-  rw [vote_reverts_iff σ hg, weight_one hi hg.1, add_none (by omega), ← hiff, ← sum_eq_tally, hi.1]; omega
+  rw [vote_reverts_iff σ hg, weight_one hi hg.1, add_none (by omega), ← hiff, ← sum_eq_cell, hi.1]; omega
 /-- One other word key that has not voted is enough for the vote to succeed. -/
 theorem vote_succeeds (σ : State Voting [.old, .val .uint]) (hi : Conserved σ.storage)
     (hg : MayVote σ.storage σ.tx.msgSender σ.env.2.1) {a : Word} (ha : a ≠ σ.tx.msgSender)
@@ -449,7 +438,7 @@ theorem full_others (q : Word) (hq : q ≠ PrimTy.dflt .uint) : readWord (full m
       .map (.cons (PrimTy.dflt .uint) (.prim top) .nil) (.prim (PrimTy.dflt .uint)) := by with_unfolding_all rfl
   unfold readWord Storage.find; dsimp only [MapSlot.cell]
   rw [h, SVal.find_key, SMap.toList_cons, SMap.toList_nil, Semantics.lookupBy, if_neg hq]; rfl
-theorem full_sum : tally.sum (full m d) = Semantics.uintBound - 1 := (sum_eq_tally.2 full_others).trans full_tally
+theorem full_sum : tally.sum (full m d) = Semantics.uintBound - 1 := (sum_eq_cell.2 full_others).trans full_tally
 theorem full_voted (a : Word) : (full m d).find (voted.cell a) =
     (SVal.map m (.prim (p := .bool) d)).find (.key a .nil) := by
   have h : SFields.get (full m d) voted.typed = .map m (.prim (p := .bool) d) := by with_unfolding_all rfl
@@ -487,11 +476,11 @@ theorem almost_control (c : Word) : let s := full (.cons c (.prim (p := .bool) f
   have h := (castWeight_lt hw hc).2.2 fun a ha => ⟨by rw [hv, decide_eq_false ha]; rfl, full_weight a⟩
   exact ⟨⟨by rw [full_sum]; omega, hw⟩, hc⟩
 /-- The results named in the header, for one axiom check. -/
-def results := And.intro @castWeight_vote (And.intro @castWeight_weight (And.intro @initial
+def results := And.intro @castWeight_vote (And.intro @castWeight_weight (And.intro @castWeight_frame (And.intro @initial
   (And.intro @constructor_establishes (And.intro @giveRightToVote_keeps (And.intro @vote_keeps
   (And.intro @tally_le_castWeight (And.intro @vote_adds_one (And.intro @vote_overflow_iff (And.intro @vote_succeeds
   (And.intro @unused_initial (And.intro @giveRightToVote_unused (And.intro @vote_unused
-  (And.intro @full_reverts (And.intro @broken_control @almost_control))))))))))))))
+  (And.intro @full_reverts (And.intro @broken_control @almost_control)))))))))))))))
 /-- info: 'Solidity.Examples.SumInvariants.Voting.results' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms results
