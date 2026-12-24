@@ -249,11 +249,17 @@ test('workload mode is explicit, separate from prepared and refuses absent famil
 test('coverage owes every corpus module except the checked exclusion',t=>{
   const lost=missingFixtureTree(t),helper='Solidity/Examples/Benchmark/Algorithms/LeafKit.lean',owed=owedOriginals(lost.root,lost.perf);
   const all=sources(path.join(lost.root,'Solidity/Examples/Benchmark'),'.lean').map(file=>path.relative(lost.root,file).split(path.sep).join('/'));
-  assert.deepEqual(owed,all.filter(input=>input!==helper));assert.ok(all.includes(helper));
+  // Modules on no list are admitted only without a contract of their own, and owe nothing.
+  const listed=new Set(discoverPrepared(lost.root,lost.perf).entries.map(e=>e.input));assert.equal(listed.size,152);
+  assert.deepEqual(owed,all.filter(input=>listed.has(input)));assert.ok(all.includes(helper)&&!owed.includes(helper));
   // A lost fixture stays owed and is reported as unmeasured.
   assert.deepEqual(originalCoverage(owed,owed.filter(input=>input!==lost.input),{equivalenceComplete:true}).unmeasured,[lost.input]);
-  // The list is checked here too: a listed module that gains Solidity or other bytes is refused.
-  fs.appendFileSync(path.join(lost.root,helper),'\n-- changed\n');assert.throws(()=>owedOriginals(lost.root,lost.perf),/Excluded module digest mismatch/);
+  // The rule is checked here too: a proof edit of the helper changes nothing, but it
+  // may not gain Solidity, and no unlisted module may bring a contract.
+  fs.appendFileSync(path.join(lost.root,helper),'\n-- changed\n');assert.deepEqual(owedOriginals(lost.root,lost.perf),owed);
+  const extra=path.join(lost.root,'Solidity/Examples/Benchmark/Extra.lean');fs.writeFileSync(extra,'def E : Contract := contract!{ uint x; }\n');
+  assert.throws(()=>owedOriginals(lost.root,lost.perf),/Unlisted module defines a contract/);fs.unlinkSync(extra);
+  fs.appendFileSync(path.join(lost.root,helper),'\ndef E : Contract := contract!{ uint x; }\n');assert.throws(()=>owedOriginals(lost.root,lost.perf),/Excluded module contains Solidity text/);
 });
 test('workload view checks actual declaration values and retains unsupported address UI refusal',async()=>{
   const f=indexed(),options={contract:'C',function:'f(uint256)'},row=sourceLinkedResult(f.index,f.text,'/C.sol',options);
