@@ -26,7 +26,7 @@ variable {L : Ty → Type} [ObsLoc L] (o : Obs L) {P : PrimTy} (p : L (.ref (.ar
 /-- A read past a write at another index. -/
 theorem word_write_other {i j : PrimTy.uint.Denote} (v : TVal (.prim P)) (h : i.1 ≠ j.1) :
     (o.copyTo (slot p i) v).word (slot p j) = o.word (slot p j) := by
-  refine Obs.save_word_frame _ _ ?_
+  refine Obs.findOnSaveFrame _ _ (Option.isNone_iff_eq_none.2 ?_)
   rw [ObsLoc.strip?_app_app]
   simp [Path.strip?, show i ≠ j from fun e => h (congrArg _ e)]
 
@@ -47,7 +47,7 @@ theorem word_pop_below {i : PrimTy.uint.Denote} (hi : i.1 < (o.len p : Int) - 1)
   have hu := uintOfNat_val (show o.len p - 1 < 2 ^ 256 by omega)
   rw [Obs.pop_prim o p (by omega), Obs.pop, Obs.save_word_below, TVal.popA]
   have key : (o.delAt (slot p (uintOfNat (o.len p - 1)))).word (slot p i) = o.word (slot p i) := by
-    refine Obs.save_word_frame _ _ ?_
+    refine Obs.findOnDelAtFrame _ (Option.isNone_iff_eq_none.2 ?_)
     rw [ObsLoc.strip?_app_app]
     have : uintOfNat (o.len p - 1) ≠ i := fun e => by
       have := congrArg (·.1) e; simp only [hu] at this; omega
@@ -71,15 +71,9 @@ theorem pop_some {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E))}
     {w : SVal (.ref (.array E))}
     (h : st.find r = some w) (h0 : (SVal.view w : ArrView E).n ≠ 0) :
     ∃ st', st.pop false r = some st' := by
-  unfold Storage.pop
-  rw [h]
-  simp only [Option.bind_eq_bind, Option.bind_some]
-  split
-  · rename_i hr
-    have := congrArg List.length hr
-    rw [List.length_reverse, SVec.length_toList] at this
-    exact absurd this h0
-  · exact Storage.save_of_find h _
+  refine Option.isSome_iff_exists.1 ?_
+  rw [Decide.Storage.pop_isSome, Storage.obs_len_ref_some h, Decide.has_obs, h]
+  simpa using Nat.pos_of_ne_zero h0
 
 /-- An index below the length has a value. -/
 theorem find_slot {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E))}
@@ -87,13 +81,9 @@ theorem find_slot {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E))}
     (h : st.find r = some w) {i : PrimTy.uint.Denote}
     (hi : i.1.toNat < (SVal.view w : ArrView E).n) :
     ∃ x, st.find (r.append (.at i .nil)) = some x := by
-  rw [Storage.find_append, h]
-  cases w with
-  | array e sh hn =>
-    have hl : i.1.toNat < (e.toList ++ sh.toList).length := by
-      rw [List.length_append, SVec.length_toList]; exact Nat.lt_add_right _ hi
-    refine ⟨(e.toList ++ sh.toList)[i.1.toNat], ?_⟩
-    simp [SVal.find_eq_findM, SVal.findM, List.getElem?_eq_getElem hl]
+  have h0 := PrimTy.uint_nonneg i
+  rw [Storage.find_append, h, Option.bind_some, SVal.find_eq_findM]
+  exact Option.isSome_iff_exists.1 (Decide.findM_at_isSome w h0 (by omega))
 
 /-- An index below the length passes the bounds check. -/
 theorem checkIndex_lt {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E))}
@@ -416,7 +406,8 @@ theorem remove_call {Γ : Ctx} {ret : CallRet Γ [] Γ} {f : Name}
   rw [hr] at hn
   exact ⟨st, call_run ha hr, hn.1.1⟩
 
-/-- Two removals at index 0 from at least two elements return, two elements shorter. -/
+/-- Two removals at index 0 from at least two elements return, two elements shorter
+(the diamond, exhaustion aside; `remove_call` gives the run of each). -/
 theorem remove_twice : ⊨ᶠ dl!{
     n == arr.length && n >= 2 → ⟨ remove(0); remove(0); ⟩ arr.length == n - 2 } := by
   intro σ n ⟨h1, h2⟩
@@ -457,7 +448,8 @@ theorem remove_twice : ⊨ᶠ dl!{
 theorem remove_not_within (μ : Mutability) : Prog.within μ (call_part% 2 removeCall) = false := by
   simp [Prog.within, Stmt.within]
 
-/-- `spec!{ remove }`, the port's `removeTarget`, from `remove_total`. -/
+/-- `spec!{ remove }`, the port's `removeTarget`, is valid, from `remove_total`; no derivation
+`⊢` is given. -/
 theorem remove_valid : ⊨ᶠ removeTarget := by
   intro σ i _
   refine (Upd.afterT_lands_iff (Upd.lands_decl (Upd.lands_nil _) _ (v := σ.storage) rfl) _ _).2 ?_
