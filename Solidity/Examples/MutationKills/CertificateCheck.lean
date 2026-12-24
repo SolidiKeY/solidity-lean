@@ -50,8 +50,8 @@ theorem reflectTrue_keeps_premise :
         false := by
   decide +kernel
 
-/-- The certificate that proves `true` is `closeTrue` and nothing after it: an entry left over
-refuses it.  Mutant: `Cert.check` accepts whatever the walk leaves unread. -/
+/-- Once `closeTrue` has closed the goal `true`, any entry left over refuses the certificate.
+Mutant: `Cert.check` accepts whatever the walk leaves unread. -/
 theorem check_true_no_entry_left (cs : List Step) :
     ({ goal := .tt, steps := .rule .closeTrue :: cs } : Cert C).check = cs.isEmpty := by
   cases cs <;> rfl
