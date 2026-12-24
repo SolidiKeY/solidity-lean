@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/Escrow.lean:Solidity.Examples.SumInvariants.Escrow.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
