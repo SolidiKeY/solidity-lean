@@ -9,7 +9,9 @@ Elab.KnotLaws.Fix	2775	c06a57018b78f631
 Elab.KnotLaws.Induction	15690	c06a57018b78f631
 Elab.KnotStable.Assembly	1561	c06a57018b78f631
 Elab.KnotStable.CallArmConditional	2945	c06a57018b78f631
+Elab.KnotStable.CallDecreases	8210	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Bounds	2355	c06a57018b78f631
+Elab.KnotStable.CallDecreases.External	14742	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Prefixes	33349	c06a57018b78f631
 Elab.KnotStable.Hoist	340595	c06a57018b78f631
 Elab.KnotStable.HoistArgumentTrace	1295	c06a57018b78f631
