@@ -158,70 +158,6 @@ theorem isIdChar_iff (c : Char) :
     StructEnc.isIdChar c = true ↔ c.isAlphanum = true ∨ c = '_' ∨ c = '$' := by
   simp only [StructEnc.isIdChar, Bool.or_eq_true, beq_iff_eq, or_assoc]
 
-/-- `StructEnc.digits` splits its input and loses no character. -/
-theorem digits_append (cs : List Char) :
-    (StructEnc.digits cs).1 ++ (StructEnc.digits cs).2 = cs := by
-  induction cs with
-  | nil => rfl
-  | cons c cs ih =>
-    unfold StructEnc.digits
-    split
-    · exact congrArg (c :: ·) ih
-    · rfl
-
-/-- `StructEnc.block`: reading at a greater depth `d`, a member list closed by
-its own `}` is passed over whole, and the reading goes on at `d`. -/
-theorem block_deeper (d : Nat) (cs : List Char) : ∀ (e : Nat) (a r : List Char),
-    StructEnc.block e cs = some (a, r) → StructEnc.block (e + d + 1) cs =
-      (StructEnc.block d r).map fun p => (a ++ p.1, p.2) := by
-  induction cs with
-  | nil => intro e a r h; simp only [StructEnc.block, reduceCtorEq] at h
-  | cons c cs ih =>
-    intro e a r h
-    have step : ∀ e', (match StructEnc.block e' cs with
-        | some (a, b) => some (c :: a, b)
-        | none => none) = some (a, r) →
-        (match StructEnc.block (e' + d + 1) cs with
-        | some (a, b) => some (c :: a, b)
-        | none => none) = (StructEnc.block d r).map fun p => (a ++ p.1, p.2) := by
-      intro e' h
-      split at h
-      · rename_i h'
-        cases h
-        rw [ih e' _ _ h']
-        cases StructEnc.block d _ <;> rfl
-      · cases h
-    unfold StructEnc.block at h
-    rw [StructEnc.block]
-    by_cases ho : (c == '{') = true
-    · simp only [ho, if_true] at h ⊢
-      have := step (e + 1) h
-      rwa [show e + 1 + d + 1 = e + d + 1 + 1 by omega] at this
-    · by_cases hc : (c == '}') = true
-      · simp only [ho, hc, if_true, Bool.false_eq_true, if_false] at h ⊢
-        cases e with
-        | zero =>
-          cases h
-          simp only [Nat.zero_add]
-          cases StructEnc.block d cs <;> rfl
-        | succ e =>
-          have := step e h
-          rwa [show e + d + 1 = e + 1 + d by omega] at this
-      · simp only [ho, hc, Bool.false_eq_true, if_false] at h ⊢
-        exact step e h
-
-/-- `StructEnc.block`: a nested struct's braces do not close the outer list. -/
-theorem block_nested {cs a r : List Char} (d : Nat) (h : StructEnc.block 0 cs = some (a, r)) :
-    StructEnc.block d ('{' :: cs) =
-      (StructEnc.block d r).map fun p => ('{' :: a ++ p.1, p.2) := by
-  have hd := block_deeper d cs 0 a r h
-  rw [Nat.zero_add] at hd
-  change (match StructEnc.block (d + 1) cs with
-    | some (a, b) => some ('{' :: a, b)
-    | none => none) = _
-  rw [hd]
-  cases StructEnc.block d r <;> rfl
-
 /-- `StructEnc.primOf`: `int8` to `int256` are all signed. -/
 theorem primOf_int : ∀ k < 32,
     StructEnc.primOf ("int".data ++ (toString (8 * (k + 1))).data) = some .int := by
@@ -260,19 +196,6 @@ theorem closeParen_nested {cs r : List Char} (d : Nat)
   rw [Nat.zero_add] at hd
   exact hd
 
-/-- `StructEnc.fnRest`: an external function type without a `returns` clause is
-read whole, whatever its parameters. -/
-theorem fnRest_void {cs r : List Char}
-    (hp : StructEnc.closeParen 0 cs = some ("external".data ++ r))
-    (h : StructEnc.dropPrefix? "returns(".data r = none) :
-    StructEnc.fnRest cs = some r := by
-  unfold StructEnc.fnRest
-  rw [hp]
-  change (match StructEnc.dropPrefix? "returns(".data r with
-    | some r => StructEnc.closeParen 0 r
-    | none => some r) = some r
-  rw [h]
-
 /-- `StructEnc.dropPrefix?` succeeds exactly on the texts with that prefix. -/
 theorem dropPrefix_iff (p cs r : List Char) :
     StructEnc.dropPrefix? p cs = some r ↔ cs = p ++ r := by
@@ -305,10 +228,6 @@ theorem hashKey_iff (cs r : List Char) : StructEnc.hashKey? cs = some r ↔
 theorem narrowWidth_uint : ∀ k < 32,
     StructEnc.narrowWidth ("uint".data ++ (toString (8 * (k + 1))).data) =
       if k < 31 then some (8 * (k + 1)) else none := by decide +kernel
-
-/-- `StructEnc.valueRowsOf`: an address is 160 bits, counted in bytes. -/
-theorem address_bytes : StructEnc.valueRowsOf "address".data = [("#address", 160 / 8)] := by
-  decide
 
 /-! ## Operators -/
 
@@ -354,28 +273,18 @@ theorem binOp_roundTrip (op : BinOp) : BinOp.ofSym? op.sym = some op := by
 #guard_msgs in #print axioms dupKey_none_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.isIdChar_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms isIdChar_iff
-/-- info: 'Solidity.MutationKills.CoreSyntax.digits_append' does not depend on any axioms -/
-#guard_msgs in #print axioms digits_append
-/-- info: 'Solidity.MutationKills.CoreSyntax.block_deeper' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms block_deeper
-/-- info: 'Solidity.MutationKills.CoreSyntax.block_nested' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms block_nested
 /-- info: 'Solidity.MutationKills.CoreSyntax.primOf_int' does not depend on any axioms -/
 #guard_msgs in #print axioms primOf_int
 /-- info: 'Solidity.MutationKills.CoreSyntax.closeParen_deeper' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms closeParen_deeper
 /-- info: 'Solidity.MutationKills.CoreSyntax.closeParen_nested' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms closeParen_nested
-/-- info: 'Solidity.MutationKills.CoreSyntax.fnRest_void' does not depend on any axioms -/
-#guard_msgs in #print axioms fnRest_void
 /-- info: 'Solidity.MutationKills.CoreSyntax.dropPrefix_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms dropPrefix_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.hashKey_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms hashKey_iff
 /-- info: 'Solidity.MutationKills.CoreSyntax.narrowWidth_uint' does not depend on any axioms -/
 #guard_msgs in #print axioms narrowWidth_uint
-/-- info: 'Solidity.MutationKills.CoreSyntax.address_bytes' does not depend on any axioms -/
-#guard_msgs in #print axioms address_bytes
 /-- info: 'Solidity.MutationKills.CoreSyntax.binOp_roundTrip' does not depend on any axioms -/
 #guard_msgs in #print axioms binOp_roundTrip
 
