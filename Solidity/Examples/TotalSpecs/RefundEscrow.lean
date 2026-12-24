@@ -1,3 +1,4 @@
+import Solidity.Calculus.CheckedLinear
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.TotalSpecs.Support
 
@@ -7,13 +8,16 @@ import Solidity.Examples.TotalSpecs.Support
 The port is `Benchmark/Defi/RefundEscrow.lean`, unchanged; its solvency is
 `SumInvariants/RefundEscrow.lean`, whose run lemmas are used here.
 
-* `close_total`, `enableRefunds_total`, `deposit_total`: `TotalSpec`s. `deposit` is specified from
+* `close_total`, `enableRefunds_total`, `deposit_total`: `TotalSpec`s. Their diamond would also
+  accept an exhausted run, but these bodies halt only by a revert. `deposit` is specified from
   its body on: `msg.value` is credited on entry, before it.
 * `beneficiaryWithdraw_exact`, `withdraw_exact`: when the two paying bodies return, that they
   revert otherwise, and what they did, a payment to the contract itself included. They are
-  theorems about `Prog.run`: a transfer also needs its callee to take the payment
-  (`State.canPay`, from the table `TTx.ext`), so `requires` clauses on the caller, the state and
-  the funds do not make a `TotalSpec` (`beneficiaryWithdraw_not_total`, `withdraw_not_total`).
+  theorems about `Prog.run`, not `TotalSpec`s: a transfer also needs its callee to take the
+  payment (`State.canPay`, from the table `TTx.ext`). With the rest of the success condition as
+  `requires`, the body does revert where it fails, but need not return where it holds, so there
+  is no `TotalSpec` (`beneficiaryWithdraw_not_total`, `withdraw_not_total`). Any other `requires`
+  that does not tell the callee's answers apart fails too (`not_total_of_same_requires`).
   `Prog.run` takes the callee to change nothing: no callback is modelled.
 * `beneficiaryWithdraw_spec`: the obligation the port leaves open.
 * `no_refund_after_close`, `no_release_after_enableRefunds`: one following call.
@@ -25,6 +29,7 @@ namespace Solidity.Examples.TotalSpecs.RefundEscrow
 open Solidity.Examples.Benchmark.Defi.RefundEscrow MappingSum
 open Solidity.Examples.SumInvariants.RefundEscrow (deposits phase owner accepts book
   withdraw_ends phaseIs phase_cell close_exact enableRefunds_exact)
+open Solidity.Decide (ledgerAt)
 open scoped Scoped
 local instance : InContract := ⟨RefundEscrow⟩
 attribute [local semireducible] Path.append Path.index
@@ -150,18 +155,16 @@ abbrev beneficiary : SRef RefundEscrow (.prim .uint) := .ofRoot "beneficiary" rf
 /-- What a `uint` slot holds, as a word. -/
 def word (s : Storage RefundEscrow) (p : SRef RefundEscrow (.prim .uint)) : Word :=
   ⟨readWord s p, decide_eq_true (bounds s p)⟩
-/-- `net(a)`. -/
-def net (n : Ledger) (a : Word) : Int := (Semantics.lookupBy a n).getD 0
 /-- `τ` is `σ` after a payment of `amt` to `k`: one to the contract itself moves nothing. -/
 def Moved {Γ Δ : Ctx} (σ : State RefundEscrow Γ) (τ : State RefundEscrow Δ) (k amt : Word) : Prop :=
   τ.selfBalance.val = (if k = σ.tx.selfAddress then σ.selfBalance.val
     else σ.selfBalance.val - amt.val) ∧
-  ∀ a, net τ.net a = if a = k ∧ k ≠ σ.tx.selfAddress then net σ.net a - amt.val else net σ.net a
+  ∀ a, ledgerAt τ.net a = if a = k ∧ k ≠ σ.tx.selfAddress then ledgerAt σ.net a - amt.val else ledgerAt σ.net a
 
 theorem moved_pay {Γ : Ctx} {σ : State RefundEscrow Γ} {k amt : Word}
     (h : amt.val ≤ σ.selfBalance.val) : Moved σ (σ.pay k amt.1) k amt := by
   refine ⟨pay_balance h, fun a => ?_⟩
-  unfold State.pay net; simp only [← Subtype.ext_iff]
+  unfold State.pay ledgerAt; simp only [← Subtype.ext_iff]
   by_cases hs : k = σ.tx.selfAddress
   · simp [hs]
   · simp only [if_neg hs, Close.lookupBy_setBy_int]
