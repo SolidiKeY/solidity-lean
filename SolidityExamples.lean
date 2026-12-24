@@ -1054,6 +1054,11 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.SignatureMultisig
+import Solidity.Examples.Stress.SignatureMultisig.Port
+import Solidity.Examples.Stress.SignatureMultisig.Refusals
+import Solidity.Examples.Stress.SignatureMultisig.RemoveOwner
+import Solidity.Examples.Stress.SignatureMultisig.RemoveOwnerCount
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

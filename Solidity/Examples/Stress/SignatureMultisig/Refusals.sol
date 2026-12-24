@@ -47,3 +47,39 @@ contract OwnersFunction {
     address public first;
     function f(address[] memory owners) external { first = owners[0]; }
 }
+
+contract SignerSpec {
+    /// @custom:key ensures \result == ecrecover(h, v, r, s)
+    function f(bytes32 h, uint8 v, bytes32 r, bytes32 s) external pure returns (address) {
+        return ecrecover(h, v, r, s);
+    }
+}
+
+contract LengthSpec {
+    /// @custom:key ensures v.length >= 1
+    function f(uint8[] calldata v) external pure { require(v.length >= 1); }
+}
+
+contract LengthSpecWide {
+    /// @custom:key ensures v.length >= 1
+    function f(uint256[] calldata v) external pure { require(v.length >= 1); }
+}
+
+contract Decrement {
+    uint256 public n;
+    uint256 public low;
+    /// @custom:key ensures n == \old(n) - 1
+    function f() external {
+        if (n <= low) revert();
+        unchecked { --n; }
+    }
+    /// @custom:key ensures n == \old(n) - 1
+    function g() external {
+        if (n <= low) revert();
+        n -= 1;
+    }
+}
+
+contract Encode {
+    function f(uint256 a) external pure returns (bytes32) { return keccak256(abi.encode(a)); }
+}
