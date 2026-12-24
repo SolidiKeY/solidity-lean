@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Hunt/RefutationReplay.lean` | Red team: the direct check reports `refuted` for a true claim about an `address` parameter; recorded solver answers against the SMT refuter's replay. |
