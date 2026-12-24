@@ -101,7 +101,9 @@ theorem no_overflow {b n : Nat} (hb : b ≤ 10) (hn : n ≤ 77) :
 /-- A frame's arithmetic, on the integers its words hold. -/
 theorem word_step {b n : Int} (hb₀ : 0 ≤ b) (hn₀ : 0 ≤ n) (hb : b ≤ 10) (hn : n ≤ 77) :
     ∃ p q : Int, b ^ (n.tdiv 2).toNat = p ∧ b ^ n.toNat = q ∧
-      (0 ≤ n.tdiv 2 ∧ n.tdiv 2 ≤ 77) ∧ (0 ≤ n.tmod 2 ∧ n.tmod 2 ≤ 1) ∧ (0 ≤ p ∧ p < 2 ^ 256) ∧ (0 ≤ q ∧ q < 2 ^ 256) ∧ (0 ≤ p * p ∧ p * p < 2 ^ 256) ∧
+      (0 ≤ n.tdiv 2 ∧ n.tdiv 2 ≤ 77) ∧ (0 ≤ n.tmod 2 ∧ n.tmod 2 ≤ 1) ∧
+      (0 ≤ p ∧ p < 2 ^ 256) ∧ (0 ≤ q ∧ q < 2 ^ 256) ∧
+      (0 ≤ p * p ∧ p * p < 2 ^ 256) ∧
       (n.tmod 2 = 1 → p * p * b = q) ∧ (n.tmod 2 ≠ 1 → p * p = q) := by
   obtain ⟨b, rfl⟩ := Int.eq_ofNat_of_zero_le hb₀
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hn₀
@@ -170,8 +172,7 @@ theorem pow_measured : Pow.Measured fun _ => .pure where
     dsimp only [Pow] at h ⊢
     unbounded h
 
-
-/-- The source's call runs the group's body, `recDepth` frames deep. -/
+/-- The source's call runs the group's body, `D` frames deep. -/
 theorem pow_callBody (D : Nat) : Pow.callBody D () = fun _ => recUnroll Prog.recBase
     (fun n t => Pow.body () (fun _ => n) (fun _ => t)) D := rfl
 
@@ -189,7 +190,8 @@ theorem pow_contract : RecContract .pure (Pow.callBody recDepth () ()) (Pow.requ
 
 /-! ## The calls -/
 
-/-- **The diamond**: `z = pow(x, y);` ends where `z == x ** y`. -/
+/-- **The diamond**: `z = pow(x, y);` ends where `z == x ** y`
+(`pow_runs`: the run is `.ok`). -/
 theorem pow_total : ⊨ᶠ dl!{ x <= 10 → y <= 77 → ⟨ z = pow(x, y); ⟩
     ‹.eq (.pvV (.there (.there .here))) (power .here (.there .here))› } := by
   have h := pow_contract
