@@ -1,17 +1,30 @@
-import Solidity.Calculus.TermLaws.Fresh
+import Solidity.Calculus.TailMode
+import Solidity.Examples.SolkeyOpen.SolcArrayMembers
+import Solidity.Examples.TotalSpecs.Support
 import Solidity.Optimizer.Loads
-import Solidity.Semantics.RunFuel
-import Solidity.Theory.Typed.Leaves
+import Solidity.Taclets.Loops.LoopRun
 
 /-!
-# Pushes and copies of fixed arrays inside a dynamic array
+# `copyIncludingArray`: copies of fixed arrays inside a dynamic array
 
-For the open `copyIncludingArray` example: what `n` pushes onto an empty array
-expose (`push_loop`), what `b[i] = b[j]` between its elements does
-(`copy_elements`), and that the copy is a value (`write_after_copy`).
+**Verdict: `copyIncludingArray_obligation` is not valid** (`not_valid`), as
+stated over every starting storage, so no sound calculus derives it.  An empty
+`push()` of a reference element exposes what the slot past the end holds
+(`pushSlot`), and the obligation has no premise on those slots.  From
+`witness`, both arrays empty, `copySmall`'s third slot past the end holding
+`7` at `[2][0]`, the seven pushes expose that row, `copySmall[1] =
+copySmall[2]` copies it, `r` is `0x02070202` and `assert` panics
+(`run_witness`).  `witness`'s storage passes `wt(storage)` (`dirty_wt`).
 
-An array is its lists of live and past-the-end elements (`Arr`), read at the
-indices the program reads, so no element is evaluated as a whole.
+**Under clean tails it is valid** (`valid_clean`, semantic validity
+`ValidTail .clean`; no calculus derivation is given), and at every state whose
+stale `copySmall[2][2][0]` is `0` (`holds_of_stale`).
+
+From states where an array is not empty the `require` reverts, which the box
+accepts (`empty_or_revert`).
+
+The 90 rows of `copyLarge` are never evaluated: an array is its lists of live
+and past-the-end elements (`Arr`), read at the indices the program reads.
 -/
 
 namespace Solidity.Examples.TotalSpecs.OpenArrayCopy
@@ -385,6 +398,298 @@ theorem write_after_copy (hr : C.rootType n = some (.ref (.array (Row m)))) (hm 
       ((List.getElem?_set_ne (by decide)).trans (List.getElem?_set_self h1))).trans
       (read_cell hr h hm (i := u 3) rfl hx).symm
 
+/-! ## The contract -/
+
+open SolkeyOpen.SolcArrayMembers
+
+abbrev large : SRef SolcArrayMembers (.ref (.array (Row 90))) := .ofRoot "copyLarge" rfl
+abbrev small : SRef SolcArrayMembers (.ref (.array (Row 3))) := .ofRoot "copySmall" rfl
+
+theorem rootNe : ("copyLarge" : Name) ≠ "copySmall" := by decide
+
+/-- The head of the push loop after `k` rounds from two empty arrays, `S` and
+`S'` their slots past the end at the start. -/
+def Head (S : List (SVal (Row 90))) (S' : List (SVal (Row 3))) (k : Nat)
+    (τ : State SolcArrayMembers [.val .uint]) : Prop :=
+  k ≤ 7 ∧ (TEnv.get .here τ.env : PrimTy.uint.Denote).1 = (k : Int) ∧
+    Arr τ.storage large ((List.range k).map (slotAt _ S)) (S.drop k) ∧
+    Arr τ.storage small ((List.range k).map (slotAt _ S')) (S'.drop k)
+
+/-- `for (uint i = 0; i < 7; i++) { copyLarge.push(); copySmall.push(); }` from two empty arrays. -/
+theorem run_pushes {a} {hl hs h₁ h₂ h₃ h₄ h₅} {σ : State SolcArrayMembers [.val .uint]}
+    {S : List (SVal (Row 90))} {S' : List (SVal (Row 3))} (h : Head S S' 0 σ) :
+    Ends (Stmt.run σ (.loop a (.binop .lt h₁ h₂ (.simple (.local .here)) (lit 7))
+      (.cons (.push (.loc (.root "copyLarge" hl)) (none (α := Src _ _ (Row 90))) h₃)
+        (.cons (.push (.loc (.root "copySmall" hs)) (none (α := Src _ _ (Row 3))) h₄)
+          (.cons (.incDec .postInc h₅ (.local .here)) .nil))))) (Head S S' 7) := by
+  refine run_loop_count (P := Head S S') h (fun k τ ⟨_, hv, _⟩ => ?_) fun k τ hk ⟨_, hv, hL, hS⟩ => ?_
+  · show Except.ok (decide ((TEnv.get .here τ.env : PrimTy.uint.Denote).1 < 7)) = _
+    rw [hv]
+    simp only [Except.ok.injEq, decide_eq_decide]
+    omega
+  · obtain ⟨st₁, h₁, hL₁, hf₁⟩ := run_push (hp := h₃) (b := .loc (.root "copyLarge" hl)) rfl hL (by omega)
+    obtain ⟨st₂, h₂, hS₂, hf₂⟩ := run_push (hp := h₄) (σ := τ.withStorage st₁)
+      (b := .loc (.root "copySmall" hs)) rfl (hS.frame hf₁ rootNe.symm) (by omega)
+    have hr : PrimTy.uint.inRange ((k + 1 : Nat) : Int) = true := lenU_inRange (by omega)
+    refine Res.step h₁ (Res.step h₂ (Res.step (o := ⟨(τ.withStorage st₂).setLocal .here
+      (⟨((k + 1 : Nat) : Int), hr⟩ : PrimTy.uint.Denote), List.prefix_refl _⟩) ?_
+      ⟨by omega, rfl, hL₁.frame hf₂ rootNe, hS₂⟩))
+    show TRun.incDec .postInc _ (τ.withStorage st₂) = _
+    have hb : bumpT .postInc .uint (PrimTy.key (TEnv.get .here (τ.withStorage st₂).env : PrimTy.uint.Denote)) =
+        some (⟨((k + 1 : Nat) : Int), hr⟩ : PrimTy.uint.Denote) := by
+      show PrimTy.ofInt? .uint ((TEnv.get .here τ.env : PrimTy.uint.Denote).1 + 1) = _
+      rw [hv, show (k : Int) + 1 = ((k + 1 : Nat) : Int) from rfl]
+      simp only [PrimTy.ofInt?, hr, dite_true]
+    simp only [TRun.incDec, OpLoc.bumpT, hb, TRes.ofOpt, bind, Except.bind, pure, Except.pure]
+
+/-- `x * 0x100 | y`, checked. -/
+def orShift (x y : PrimTy.uint.Denote) : TRes PrimTy.uint.Denote := do
+  let t ← TRes.ofOpt (BinOp.evalT .mul (p := .uint) rfl x (u 256))
+  TRes.ofOpt (BinOp.evalT .bor (p := .uint) rfl t y)
+
+theorem eval_orShift {a b : Val C Γ .uint} {A : TRes PrimTy.uint.Denote}
+    {y : PrimTy.uint.Denote} (ha : a.evalT σ = A) (hb : b.evalT σ = .ok y) {h₁ h₂ h₃ h₄} :
+    (Val.binop (p := .uint) .bor h₁ h₂ (.binop (p := .uint) .mul h₃ h₄ a (lit 256)) b).evalT σ =
+      A.bind (orShift · y) := by
+  subst ha
+  simp only [Val.evalT, hb]
+  cases a.evalT σ with
+  | error e => rfl
+  | ok x =>
+    simp only [bind, Except.bind, orShift, BinOp.shortT, Simple.evalT]
+    cases TRes.ofOpt (BinOp.evalT .mul (p := .uint) h₃ x (u 256)) <;> rfl
+
+/-- `r` as the program computes it, `s` the value of `copySmall[1][2][0]` and
+the other three `2`. -/
+def rOf (s : PrimTy.uint.Denote) : TRes PrimTy.uint.Denote :=
+  ((orShift (u 2) s).bind (orShift · (u 2))).bind (orShift · (u 2))
+
+/-- **The four values that enter `r`**, from the lists the pushes, the writes
+and the copies leave: `2`, what the third push of `copySmall` exposed, `2`, `2`.
+`run_body` computes `r` from them, as `rOf` of the second. -/
+theorem four_values {τ : State SolcArrayMembers Γ} {S T : List (SVal (Row 90))}
+    {S' T' : List (SVal (Row 3))} {x : SVal (Row 90)} {y : SVal (Row 3)}
+    (hx : cell x = u 2) (hy : cell y = u 2)
+    (hL : Arr τ.storage large ((((List.range 7).map (slotAt _ S)).set 3 x).set 1 x) T)
+    (hS : Arr τ.storage small ((((List.range 7).map (slotAt _ S')).set 3 y).set 1 (slotAt _ S' 2)) T') :
+    (Val.read (cellLoc (n := "copySmall") (m := 3) rfl (lit 3))).evalT τ = .ok (u 2) ∧
+    (Val.read (cellLoc (n := "copySmall") (m := 3) rfl (lit 1))).evalT τ =
+      .ok (cell (slotAt _ S' 2)) ∧
+    (Val.read (cellLoc (n := "copyLarge") (m := 90) rfl (lit 3))).evalT τ = .ok (u 2) ∧
+    (Val.read (cellLoc (n := "copyLarge") (m := 90) rfl (lit 1))).evalT τ = .ok (u 2) :=
+  ⟨hy ▸ read_cell rfl hS (by decide) (iv := lit 3) rfl (x := y) rfl,
+    read_cell rfl hS (by decide) (iv := lit 1) rfl (x := slotAt _ S' 2) rfl,
+    hx ▸ read_cell rfl hL (by decide) (iv := lit 3) rfl (x := x) rfl,
+    hx ▸ read_cell rfl hL (by decide) (iv := lit 1) rfl (x := x) rfl⟩
+
+/-- With clean slots `r` is `0x02000202`. -/
+theorem rOf_zero : rOf (u 0) = .ok (u 0x02000202) := rfl
+
+/-- `copySmall[2][2][0]`, read past the end where the array is empty. -/
+def stale (st : Storage SolcArrayMembers) : PrimTy.uint.Denote :=
+  SVal.wordOf (st.find (small.append (.at (u 2) (cellPath 3))))
+
+theorem stale_eq {st : Storage SolcArrayMembers} {S : List (SVal (Row 3))} (h : Arr st small [] S) :
+    cell (slotAt _ S 2) = stale st := by
+  obtain ⟨hn, h⟩ := h
+  rw [stale, Storage.find_append, h, Option.bind_some, SVal.find_at, SVec.toList_ofList,
+    SList.toList_ofList, List.nil_append]
+  show cell ((S[(u 2).1.toNat]?).getD (SVal.dflt _)) = _
+  cases S[(u 2).1.toNat]? with
+  | none => decide +kernel
+  | some x => rfl
+
+/-- Both arrays empty. -/
+def Empty (st : Storage SolcArrayMembers) : Prop := (∃ S, Arr st large [] S) ∧ ∃ S, Arr st small [] S
+
+/-- The function's body. -/
+abbrev body := call_part% 2 copyIncludingArray_obligation
+
+/-- **The body from two empty arrays**, where `rOf` of the stale value does not
+overflow and is `r`: if `r` is `0x02000202` it returns with that in its local `r`
+and both arrays empty again, otherwise it panics. -/
+theorem run_body {σ : State SolcArrayMembers []} (he : Empty σ.storage) {r : PrimTy.uint.Denote}
+    (hr : rOf (stale σ.storage) = .ok r) :
+    Res (Prog.run σ body) (fun τ => r = u 0x02000202 ∧ TEnv.get .here τ.env = r ∧
+      Empty τ.storage) (r ≠ u 0x02000202) := by
+  obtain ⟨⟨S, hL⟩, S', hS⟩ := he
+  rw [← stale_eq hS] at hr
+  refine Res.step (o := ⟨σ, List.prefix_refl _⟩) ?_ ?_
+  · obtain ⟨_, hl⟩ := hL.len
+    obtain ⟨_, hs⟩ := hS.len
+    show TRun.require _ σ = _
+    simp only [TRun.require, Val.evalT, SPath.resolveT, Loc.resolveT, bind, Except.bind, pure,
+      Except.pure, hl, hs, TRes.ofOpt]
+    rfl
+  refine Res.step (o := ⟨State.push (t := .val .uint) σ (u 0), List.prefix_refl _⟩) rfl ?_
+  obtain ⟨⟨τ, e⟩, h₀, -, -, hL, hS⟩ := (run_pushes (S := S) (S' := S')
+    (σ := State.push (t := .val .uint) σ (u 0)) ⟨by decide, rfl, hL, hS⟩).out
+  refine Res.step h₀ ?_
+  obtain ⟨st₁, x, h₁, hx, hL₁, hf₁⟩ := run_cell (iv := lit 3) (i := u 3) (vv := lit 2) rfl hL
+    (by decide) rfl rfl (by simp; decide)
+  obtain ⟨st₂, h₂, -, -, hL₂, hf₂⟩ := copy_elements (σ := τ.withStorage st₁) (r := large)
+    (b := .loc (.root "copyLarge" rfl)) rfl hL₁ overlay_row (iv := lit 1) (i := u 1) (jv := lit 3)
+    rfl rfl (by simp; decide) (x := x) rfl
+  obtain ⟨st₃, y, h₃, hy, hS₃, hf₃⟩ := run_cell (σ := τ.withStorage st₂) (iv := lit 3) (i := u 3)
+    (vv := lit 2) rfl ((hS.frame hf₁ rootNe.symm).frame hf₂ rootNe.symm) (by decide) rfl rfl
+    (by simp; decide)
+  obtain ⟨st₄, h₄, -, -, hS₄, hf₄⟩ := copy_elements (σ := τ.withStorage st₃) (r := small)
+    (b := .loc (.root "copySmall" rfl)) rfl hS₃ overlay_row (iv := lit 1) (i := u 1) (jv := lit 2)
+    rfl rfl (by simp; decide) (x := slotAt _ S' 2) rfl
+  have hL₄ := (hL₂.frame hf₃ rootNe).frame hf₄ rootNe
+  refine Res.step h₁ (Res.step h₂ (Res.step h₃ (Res.step h₄ ?_)))
+  obtain ⟨r₁, r₂, r₃, r₄⟩ := four_values (τ := τ.withStorage st₄) hx hy hL₄ hS₄
+  refine Res.step (o := ⟨State.push (t := .val .uint) (τ.withStorage st₄) r, List.prefix_refl _⟩) ?_ ?_
+  · show TRun.declLocal .uint (some _) (τ.withStorage st₄) = _
+    simp only [TRun.declLocal]
+    rw [eval_orShift (eval_orShift (eval_orShift r₁ r₂) r₃) r₄]
+    exact congrArg (fun v : TRes PrimTy.uint.Denote => v.bind _) hr
+  obtain ⟨st₅, h₅, hS₅, hf₅⟩ := run_delete
+    (σ := State.push (t := .val .uint) (τ.withStorage st₄) r) (n := "copySmall") rfl hS₄
+  obtain ⟨st₆, h₆, hL₆, hf₆⟩ := run_delete
+    (σ := (State.push (t := .val .uint) (τ.withStorage st₄) r).withStorage st₅)
+    (n := "copyLarge") rfl (hL₄.frame hf₅ rootNe)
+  refine Res.step h₅ (Res.step h₆ ?_)
+  have hE : Empty st₆ := ⟨⟨_, hL₆⟩, _, hS₅.frame hf₆ rootNe.symm⟩
+  by_cases hrv : r = u 0x02000202
+  · subst hrv
+    exact Res.step (o := ⟨_, List.prefix_refl _⟩) rfl ⟨rfl, rfl, hE⟩
+  · have ha : Stmt.run ((State.push (t := .val .uint) (τ.withStorage st₄) r).withStorage st₆)
+        (.assert (.binop .eqB rfl rfl (.simple (.local .here)) (lit 0x02000202))) =
+        .error .panic := by
+      show (if boolT (decide (r.1 = 0x02000202) : Bool) then _ else _ : TRes _) = _
+      rw [show decide (r.1 = (0x02000202 : Int)) = false from
+        decide_eq_false fun h => hrv (Subtype.ext h)]
+      rfl
+    exact (Taclets.LoopRun.run_cons_error ha).symm ▸ ⟨rfl, hrv⟩
+
+/-! ### The verdict -/
+
+theorem find_arr (st : Storage C) (hr : C.rootType n = some (.ref (.array E))) :
+    ∃ L S, Arr st (.ofRoot n hr) L S := by
+  have h : st.find (.ofRoot n hr) = some (st.get hr) := SVal.find_nil _
+  cases hv : st.get hr with | @array _ k e sh hn =>
+  rw [hv] at h
+  have key : ∀ {k' : Nat} (e' : SVec E k') (hn' : k' < 2 ^ 256), k' = k → e'.toList = e.toList →
+      SVal.array e sh hn = SVal.array e' sh hn' := by
+    intro k' e' hn' hk he
+    subst hk
+    rw [SVec.eq_of_toList_eq _ _ he]
+  refine ⟨e.toList, sh.toList, by rw [SVec.length_toList]; exact hn, h.trans ?_⟩
+  rw [SList.ofList_toList]
+  exact congrArg some (key _ _ (SVec.length_toList e) (SVec.toList_ofList _))
+
+/-- Where an array is not empty the `require` reverts. -/
+theorem empty_or_revert (σ : State SolcArrayMembers []) :
+    Empty σ.storage ∨ Prog.run σ body = .error .revert := by
+  obtain ⟨L, S, hL⟩ := find_arr σ.storage (n := "copyLarge") (E := Row 90) rfl
+  obtain ⟨L', S', hS⟩ := find_arr σ.storage (n := "copySmall") (E := Row 3) rfl
+  by_cases h : L = [] ∧ L' = []
+  · obtain ⟨rfl, rfl⟩ := h; exact .inl ⟨⟨S, hL⟩, S', hS⟩
+  · refine .inr (Taclets.LoopRun.run_cons_error ?_)
+    obtain ⟨p, hl⟩ := hL.len
+    obtain ⟨q, hs⟩ := hS.len
+    show TRun.require _ σ = _
+    simp only [TRun.require, Val.evalT, SPath.resolveT, Loc.resolveT, bind, Except.bind, pure,
+      Except.pure, hl, hs, TRes.ofOpt]
+    cases L <;> cases L' <;> first | rfl | exact absurd ⟨rfl, rfl⟩ h
+
+/-- The obligation at a state, by the body's run there. -/
+theorem holds_iff (σ : State SolcArrayMembers []) :
+    holds σ copyIncludingArray_obligation ↔ (σ.tx.msgValue = u 0 →
+      Modality.box.afterRunTR (fun _ => True) (Prog.run σ body)) := by
+  show (some σ.tx.msgValue = some (u 0) → Modality.box.afterRunTR (fun _ => True)
+    (Prog.runFrames σ (.cons (.call "copyIncludingArray" .nil (.rets .nil) body) .nil) .nil)) ↔ _
+  rw [Option.some.injEq]
+  have hc : Stmt.run σ (.call "copyIncludingArray" .nil (.rets .nil) body) =
+      (Prog.run σ body).bind _ := rfl
+  refine imp_congr_right fun _ => ?_
+  unfold Prog.runFrames
+  cases h : Prog.run σ body with
+  | ok o =>
+    rw [h] at hc
+    rw [Prog.run_cons_ok hc]
+    exact ⟨fun _ => ⟨trivial, nofun⟩, fun _ => ⟨trivial, nofun⟩⟩
+  | error e =>
+    rw [h] at hc
+    rw [Taclets.LoopRun.run_cons_error hc]
+    constructor <;> exact fun h => ⟨h.1, fun he => h.2 (by cases he; rfl)⟩
+
+/-- **From two empty arrays with stale value `0`** the body returns, its local
+`r` is `0x02000202`, and both arrays are empty after the two deletes. -/
+theorem empty_after {σ : State SolcArrayMembers []} (he : Empty σ.storage)
+    (h : stale σ.storage = u 0) :
+    Ends (Prog.run σ body) fun τ => TEnv.get .here τ.env = u 0x02000202 ∧
+      τ.storage.len large = some (u 0) ∧ τ.storage.len small = some (u 0) := by
+  have hb := run_body he (r := u 0x02000202) (by rw [h]; exact rOf_zero)
+  revert hb
+  cases Prog.run σ body with
+  | ok o => exact fun ⟨_, hr, ⟨_, hL⟩, _, hS⟩ => ⟨hr, hL.len.choose_spec, hS.len.choose_spec⟩
+  | error e => exact fun hb => absurd rfl hb.2
+
+/-- The obligation holds where the stale `copySmall[2][2][0]` is `0`. -/
+theorem holds_of_stale {σ : State SolcArrayMembers []} (h : stale σ.storage = u 0) :
+    holds σ copyIncludingArray_obligation := by
+  rw [holds_iff]
+  intro _
+  rcases empty_or_revert σ with he | hr
+  · obtain ⟨o, ho, -⟩ := (empty_after he h).out
+    rw [ho]; exact ⟨trivial, nofun⟩
+  · rw [hr]; exact ⟨trivial, nofun⟩
+
+/-- Clean tails make the stale value `0`. -/
+theorem stale_of_clean {st : Storage SolcArrayMembers} (he : Empty st)
+    (h : TSto.CleanTails st.obs) : stale st = u 0 := by
+  obtain ⟨-, S, hn, hS⟩ := he
+  have hl : st.obs.len (.ref small) = 0 := by
+    show SVal.lenOf ((st.get _).findM _) = 0
+    rw [Storage.find] at hS
+    rw [← SVal.find_eq_findM, hS]; rfl
+  have := h.1 (small.append (.at (u 2) (cellPath 3)))
+    ⟨_, small, u 2, cellPath 3, trivial, by rw [hl]; exact Nat.zero_le _, rfl⟩
+  rw [stale, Storage.find, SVal.find_eq_findM]
+  exact this
+
+/-- **The obligation is valid under clean tails**, every array's slots past its
+end at their defaults. -/
+theorem valid_clean : ValidTail .clean copyIncludingArray_obligation := by
+  intro σ hσ
+  rcases empty_or_revert σ with he | hr
+  · exact holds_of_stale (stale_of_clean he (holds_cleanTail.1 hσ))
+  · rw [holds_iff, hr]; exact fun _ => ⟨trivial, nofun⟩
+
+/-- A row whose `[2][0]` is `7`. -/
+def staleRow : SVal (Row 3) :=
+  .fixed (.cons (SVal.dflt _) (.cons (SVal.dflt _) (.cons
+    (.fixed (.cons (.prim (u 7)) (.cons (.prim (u 0)) (.cons (.prim (u 0)) .nil)))) .nil)))
+
+/-- Both arrays empty, `staleRow` third past the end of `copySmall`. -/
+def dirty : Storage SolcArrayMembers :=
+  .cons (SVal.dflt (.ref (.array (Row 90)))) (.cons
+    (.array .nil (.ofList [SVal.dflt _, SVal.dflt _, staleRow]) SVal.zero_lt_bound) .nil)
+
+/-- The countermodel. -/
+def witness : State SolcArrayMembers [] := State.ofStorage dirty
+
+/-- It is a storage `wt(storage)` accepts. -/
+theorem dirty_wt : dirty.wtB = true := by decide +kernel
+
+/-- `assert(r == 0x02000202)` panics from `witness`. -/
+theorem run_witness : Prog.run witness body = .error .panic := by
+  have hb := run_body (σ := witness) (r := u 0x02070202)
+    ⟨⟨[], SVal.zero_lt_bound, rfl⟩, _, SVal.zero_lt_bound, rfl⟩
+    (by rw [show stale witness.storage = u 7 by decide +kernel]; rfl)
+  revert hb
+  cases Prog.run witness body with
+  | ok o => exact fun hb => absurd hb.1 (by decide)
+  | error e => exact fun hb => by rw [hb.1]
+
+/-- **The obligation is not valid.** -/
+theorem not_valid : ¬ copyIncludingArray_obligation.Valid := fun h => by
+  have h := (holds_iff witness).1 (h witness) rfl
+  rw [run_witness] at h
+  exact h.2 rfl
+
 end Solidity.Examples.TotalSpecs.OpenArrayCopy
 
 /-- info: 'Solidity.Examples.TotalSpecs.OpenArrayCopy.push_loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -393,3 +698,11 @@ end Solidity.Examples.TotalSpecs.OpenArrayCopy
 #guard_msgs in #print axioms Solidity.Examples.TotalSpecs.OpenArrayCopy.copy_elements
 /-- info: 'Solidity.Examples.TotalSpecs.OpenArrayCopy.write_after_copy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.TotalSpecs.OpenArrayCopy.write_after_copy
+/-- info: 'Solidity.Examples.TotalSpecs.OpenArrayCopy.four_values' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.OpenArrayCopy.four_values
+/-- info: 'Solidity.Examples.TotalSpecs.OpenArrayCopy.empty_after' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.OpenArrayCopy.empty_after
+/-- info: 'Solidity.Examples.TotalSpecs.OpenArrayCopy.valid_clean' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.OpenArrayCopy.valid_clean
+/-- info: 'Solidity.Examples.TotalSpecs.OpenArrayCopy.not_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.OpenArrayCopy.not_valid
