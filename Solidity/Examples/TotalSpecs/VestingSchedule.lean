@@ -10,7 +10,8 @@ import Solidity.Examples.TotalSpecs.Support
 holds, with the value `schedule s d a t`, and reverts elsewhere.
 
 `sol_symex; sol_close` proves `end_total`.  On `_vestingSchedule` it exceeds the default heartbeats,
-even one phase at a time, so `vestingSchedule_total` is proved on the typed run (`schedule_run`).
+even one phase at a time, and `TotalSpec.ofValid'` does not cover a body with a branch or a call, so
+`vestingSchedule_total` is proved on the typed run (`schedule_run`).
 -/
 
 namespace Solidity.Examples.TotalSpecs.VestingSchedule
@@ -27,7 +28,7 @@ variable {C : Contract} {Γ rs Γ' ps Γf : Ctx}
 def endCall : Fml VestingWallet [] := dl!{ [ uint r = end_(); ] true }
 
 /-- `requires _start <= type(uint).max - _duration; ensures \result == _start + _duration;`,
-nothing written, and a revert otherwise.  The bound is a subtraction, which cannot overflow. -/
+no state variable written, and a revert otherwise.  The bound is a subtraction, which cannot overflow. -/
 theorem end_total :
     TotalSpec (call_part% 1 endCall) (call_part% 2 endCall)
       cdlIn![]{ _start <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - _duration }
@@ -93,10 +94,8 @@ theorem schedule_mono_alloc {s d a a' t : Int} (h : a ≤ a') :
 
 abbrev UInt := PrimTy.uint.Denote
 
-theorem uint_le (x : UInt) : 0 ≤ x.1 ∧ x.1 ≤ maxUint := by
-  have h := x.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
-  exact ⟨h.1, Int.le_of_lt_add_one h.2⟩
+theorem uint_le (x : UInt) : 0 ≤ x.1 ∧ x.1 ≤ maxUint :=
+  ⟨(CloseS.uintRange x).1, Int.le_of_lt_add_one (CloseS.uintRange x).2⟩
 
 theorem ofInt_some {n : Int} (h0 : 0 ≤ n) (h1 : n ≤ maxUint) :
     PrimTy.uint.ofInt? n = some (CloseS.uintOf n) ∧ (CloseS.uintOf n).1 = n :=
@@ -143,9 +142,9 @@ theorem read_eval (σ : State VestingWallet Γ) (n : Name)
 
 /-- An operator that does not short-circuit. -/
 theorem binop_eval {op : BinOp} {h : op.accepts .uint = true} (l r : Val C Γ .uint) (σ : State C Γ)
-    (hs : ∀ x : UInt, op.shortT (p := .uint) x = none) : (Val.binop op h rfl l r).evalT σ =
+    (hs : op.shortCircuits = false) : (Val.binop op h rfl l r).evalT σ =
       l.evalT σ >>= fun x => r.evalT σ >>= fun y => TRes.ofOpt (op.evalT h x y) := by
-  simp only [Val.evalT, hs]
+  simp only [Val.evalT, BinOp.shortT_none hs]
 
 /-- A call whose body changes only its own locals, run to the end or to the halt. -/
 theorem call_run {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Γ'}
@@ -200,7 +199,7 @@ theorem schedule_run (σ : State VestingWallet Γ) (a t r : UInt) :
     Prog.runSt (σ.withEnv (Δ := Frame) (r, t, a, ())) scheduleBody =
       (value (startOf σ.storage) (durationOf σ.storage) a t).map
         fun v => σ.withEnv (Δ := Frame) (v, t, a, ()) := by
-  rw [Prog.runSt_single, Stmt.runSt_ite, binop_eval _ _ _ fun _ => rfl, read_eval, value]
+  rw [Prog.runSt_single, Stmt.runSt_ite, binop_eval _ _ _ rfl, read_eval, value]
   show (if decide (t.1 < (startOf σ.storage).1) = true then _ else _) = _
   by_cases h : t.1 < (startOf σ.storage).1
   · rw [if_pos (decide_eq_true h), if_pos h]; rfl
@@ -210,13 +209,13 @@ theorem schedule_run (σ : State VestingWallet Γ) (a t r : UInt) :
   rw [Prog.runSt_cons, call_run (rs := [.val .uint]) (ps := []) (σ := τ _) (a := ())
     (res := TRes.ofOpt (PrimTy.uint.ofInt? ((startOf σ.storage).1 + (durationOf σ.storage).1)))
     (env := fun v => show TEnv VestingWallet σ.H [.val .uint] from (v, ())) rfl (by
-      rw [Prog.runSt_single, Stmt.runSt_assignLocal, binop_eval _ _ _ fun _ => rfl, read_eval, read_eval]
+      rw [Prog.runSt_single, Stmt.runSt_assignLocal, binop_eval _ _ _ rfl, read_eval, read_eval]
       rfl)]
   cases TRes.ofOpt (PrimTy.uint.ofInt? ((startOf σ.storage).1 + (durationOf σ.storage).1)) with
   | error => rfl
   | ok e =>
     show Except.map _ (Prog.runSt (τ e) _) = Except.map _ (if _ then _ else _)
-    rw [Prog.runSt_single, Stmt.runSt_ite, binop_eval _ _ _ fun _ => rfl]
+    rw [Prog.runSt_single, Stmt.runSt_ite, binop_eval _ _ _ rfl]
     show Except.map _ (if decide (e.1 ≤ t.1) = true then _ else _) = _
     by_cases h2 : e.1 ≤ t.1
     · rw [if_pos (decide_eq_true h2), if_pos h2]; rfl
@@ -225,7 +224,7 @@ theorem schedule_run (σ : State VestingWallet Γ) (a t r : UInt) :
     have hv : proRata.evalT (τ e) =
         TRes.ofOpt (PrimTy.uint.ofInt? (a.1 * (t.1 - (startOf σ.storage).1))) >>= fun p =>
           TRes.ofOpt ((BinOp.arithInt .div p.1 (durationOf σ.storage).1).bind PrimTy.uint.ofInt?) := by
-      iterate 3 rw [binop_eval _ _ _ fun _ => rfl]
+      iterate 3 rw [binop_eval _ _ _ rfl]
       rw [read_eval, read_eval]
       show (TRes.ofOpt (PrimTy.uint.ofInt? (t.1 - (startOf σ.storage).1)) >>= fun y : UInt =>
         TRes.ofOpt (PrimTy.uint.ofInt? (a.1 * y.1))) >>= _ = _
@@ -413,7 +412,7 @@ theorem reverts (σ : State VestingWallet [.val .uint, .val .uint])
     (congrArg (Except.map _) (value_error h))), .inl rfl⟩
 
 /-- **The total specification of `_vestingSchedule`**: where `requires` holds it returns the exact
-value of the phase and writes nothing; elsewhere it reverts. -/
+value of the phase and writes no state variable; elsewhere it reverts. -/
 theorem vestingSchedule_total : TotalSpec (call_part% 1 scheduleCall) (call_part% 2 scheduleCall)
     scheduleReq scheduleEns scheduleFrame := by
   refine ⟨fun σ hq => ?_, fun σ hq => reverts σ fun h => hq ((requires_iff σ).2 h)⟩
