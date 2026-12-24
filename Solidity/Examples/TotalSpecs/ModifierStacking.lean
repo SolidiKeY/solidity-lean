@@ -14,11 +14,14 @@ function f(uint256 x) public mod(2) mod(5) mod(x) returns (uint256) { return a; 
 
 * `f_total`: `f(x)` returns `a + 7 + x` and leaves it in `a` where that sum is a `uint`
   (`fReq_iff`), and reverts elsewhere.
-* `partials_fit`, `partial_overflows`: the bound on the total stands for the three checked
-  additions.
+* `mod2_total`, `mod25_total`: the body up to `mod(2)`, and up to `mod(5)`, returns `a + 2`,
+  `a + 7` in `a` where that partial sum fits, and reverts elsewhere.
+* `partials_fit`, `partial_overflows`: the bound on the total stands for the three partial sums.
 * `f_then_f`: two calls by specification at the diamond.
 * `f_grows`: the box, owing no `requires`.
 * `third_reverts`: the control, `mod(2)` and `mod(5)` pass and `mod(x)` reverts.
+
+"Returns" is the diamond's: exhaustion aside.
 
 Inlining binds each modifier's argument to a local, so the body is not `Prog.revOnly` and
 `TotalSpec.ofValid'` does not take it: the statement kind it lacks is the declaration with an
@@ -31,7 +34,7 @@ namespace Solidity.Examples.TotalSpecs.ModifierStacking
 open Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 open Ownable2Step (revertSpec_ofGuard run_cons_revertOnly declLocal_revertOnly)
 open OZNonces (holds_modal_cons_of holds_modal_mono)
-open UniswapV2Library (checked overflow range decide_cmp)
+open UniswapV2Library (checked overflow range)
 open scoped Scoped
 local instance : InContract := ⟨C⟩
 
@@ -94,7 +97,43 @@ theorem fReq_iff (σ : State C [.val .uint]) :
   · eval_fml [ha, overflow h]
     omega
 
-/-- What `a` holds after `mod(2)`, `mod(5)` and `mod(x)`, from `a` and `x`. -/
+/-- The first `n` statements of a program. -/
+def firstStmts : Nat → {Γ Δ : Ctx} → Prog C Γ Δ → Σ Θ, Prog C Γ Θ
+  | n + 1, _, _, .cons s P => ⟨_, .cons s (firstStmts n P).2⟩
+  | _, Γ, _, _ => ⟨Γ, .nil⟩
+
+/-- `mod(2)` of `f`'s body: `uint256 x = 2; a += x;`. -/
+abbrev mods2 := (firstStmts 2 (call_part% 2 fCall)).2
+
+/-- `mod(2) mod(5)` of `f`'s body: `uint256 x = 2; a += x;`, then the same with `5`. -/
+abbrev mods25 := (firstStmts 4 (call_part% 2 fCall)).2
+
+/-- `mod(2)` leaves `a + 2` in `a` where it fits, and reverts elsewhere. -/
+theorem mod2_total : TotalSpec (call_part% 1 fCall) mods2
+    cdlIn![uint se1]{
+      a + 2 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
+    cdlIn![uint se1, old, oldNet, uint res]{ find(storage, a) = find(old, a) + 2 } .tt := by
+  refine ⟨FunContract.ofValid' (args := call_part% 0 fCall) ?_,
+    revertSpec_ofGuard (args := call_part% 0 fCall) mods2 ?_ ?_ fun _ _ h => h⟩
+  · simp only [firstStmts]; sol_symex; sol_close
+  · simp only [firstStmts]; sol_symex; sol_close
+  · exact run_cons_revertOnly (declLocal_revertOnly _ _) <| Prog.run_revertOnly _ rfl
+
+/-- `mod(2) mod(5)` leaves `a + 7` in `a` where it fits, and reverts elsewhere. -/
+theorem mod25_total : TotalSpec (call_part% 1 fCall) mods25
+    cdlIn![uint se1]{
+      a + 7 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
+    cdlIn![uint se1, old, oldNet, uint res]{ find(storage, a) = find(old, a) + 7 } .tt := by
+  refine ⟨FunContract.ofValid' (args := call_part% 0 fCall) ?_,
+    revertSpec_ofGuard (args := call_part% 0 fCall) mods25 ?_ ?_ fun _ _ h => h⟩
+  · simp only [firstStmts]; sol_symex; sol_close
+  · simp only [firstStmts]; sol_symex; sol_close
+  · exact run_cons_revertOnly (declLocal_revertOnly _ _) <|
+      run_cons_revertOnly (Stmt.run_revertOnly _ rfl) <|
+      run_cons_revertOnly (declLocal_revertOnly _ _) <| Prog.run_revertOnly _ rfl
+
+/-- The partial sums, from `a` and `x`: what `mod2_total`, `mod25_total` and `f_total` leave
+in `a`. -/
 def partials (a x : Int) : List Int := [a + 2, a + 2 + 5, a + 2 + 5 + x]
 
 /-- Where `fReq` holds, no partial sum overflows. -/
@@ -147,14 +186,6 @@ theorem f_grows : ⊨ᶠ dl!{ c == a → [ r = f(x); ] c + 7 <= a } := by
 
 /-! ## Control -/
 
-/-- The first `n` statements of a program. -/
-def firstStmts : Nat → {Γ Δ : Ctx} → Prog C Γ Δ → Σ Θ, Prog C Γ Θ
-  | n + 1, _, _, .cons s P => ⟨_, .cons s (firstStmts n P).2⟩
-  | _, Γ, _, _ => ⟨Γ, .nil⟩
-
-/-- `mod(2) mod(5)` of `f`'s body: `uint256 x = 2; a += x;`, then the same with `5`. -/
-abbrev mods25 := (firstStmts 4 (call_part% 2 fCall)).2
-
 /-- A state before `r = f(x);`: the initial storage, `a == 0`, and the largest `uint` in `x`. -/
 def start : State C [.val .uint, .val .uint] :=
   ((State.init C).push (t := .val .uint) ⟨MAX, by decide⟩).push (t := .val .uint) ⟨0, by decide⟩
@@ -162,7 +193,7 @@ def start : State C [.val .uint, .val .uint] :=
 /-- `f`'s frame there: `x` alone. -/
 def frame : State C [.val .uint] := start.withEnv (start.env.2.1, ())
 
-/-- The call `r = f(x)`, as `fCall` elaborates it. -/
+/-- The call `r = f(x)`, with the arguments, return and body of `fCall`. -/
 abbrev callF : Stmt C [.val .uint, .val .uint] [.val .uint, .val .uint] :=
   .call "f" (call_part% 0 fCall) (call_part% 1 fCall) (call_part% 2 fCall)
 
@@ -190,6 +221,14 @@ theorem third_reverts :
 /-- info: 'Solidity.Examples.TotalSpecs.ModifierStacking.f_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms f_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.ModifierStacking.mod2_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms mod2_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.ModifierStacking.mod25_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms mod25_total
 
 /-- info: 'Solidity.Examples.TotalSpecs.ModifierStacking.fReq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
