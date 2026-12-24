@@ -1,7 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 
 /-!
 # The landed arm decreases composed
@@ -12,11 +12,11 @@ prove `Solidity.Goals.elabKernelTotal`. The potential takes values in any
 transitive well-founded order, and one relation `R` admits the hoisted values
 throughout. The running step that is to discharge each hypothesis:
 
-* `RankOpen.bounds`: `et3r-rank-potential-core`, which owns the potential;
+* `RankOpen.bounds` and `RankOpen.early`: `et3r-rank-potential-core`, which owns the potential;
 * `RankOpen.outputs`: no step proves it at the measured knot. The always-true `R`
   makes it trivial but is no way out: `bounds` then puts `bool x = address(a && b);`
   below `a && b`, while the statement arm hoists that initializer;
-* `OpenRoutes.slices`, `early`, `encoding`, `decode`: `et3r-hoist-builtin-call-decreases`;
+* `OpenRoutes.slices`, `encoding`, `decode`: `et3r-hoist-builtin-call-decreases`;
 * `OpenRoutes.tail`: `et3r-hoist-call-tail-decreases`;
 * `RankOpen.stmt`: `et3r-stmt-decrease-bounds`;
 * the Call hypotheses `reached`, `reserve`, `dispatch` and `others`:
@@ -56,11 +56,6 @@ structure OpenRoutes (C : Contract) (p : Call → ElabScope → α) (k : DecodeK
   slices : ∀ f args sc st memo, f ≠ "#array" → Conversion.dedicated f args = true →
     SliceEntryBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
-  /-- `#bytesPrefix<n>` and `erc7201`. -/
-  early : ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
-    (f.startsWith "#bytesPrefix" || f == "erc7201") = true →
-    EarlyBuiltinBelow (ElabV3.weightedRank C p)
-      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
   /-- The encoders and the two concatenations. -/
   encoding : ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
     (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall" ||
@@ -87,9 +82,10 @@ private theorem of_ite {c P Q : Prop} [Decidable c] (yes : c → P) (no : ¬c �
   · exact yes ‹_›
   · exact no ‹_›
 
-/-- The generic calls: hashes from the bounds, the other routes from `OpenRoutes`. -/
+/-- The generic calls: hashes and early built-ins from the bounds, the other routes from `OpenRoutes`. -/
 theorem genericCall_of_routes (trans : Transitive α)
-    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p) {k : DecodeKnot C}
+    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p)
+    (E : BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) p) {k : DecodeKnot C}
     (out : OutputsWithin R k) (routes : OpenRoutes C p k) (f : String) (args : List RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (generic : Conversion.dedicated f args = false)
@@ -100,7 +96,7 @@ theorem genericCall_of_routes (trans : Transitive α)
   unfold GenericCallBelow
   refine of_ite (fun builtin => ?_) fun shadowed =>
     tail (by rw [Bool.eq_false_iff.mpr shadowed, Bool.false_and])
-  have low := routes.early f args sc st memo builtin
+  have low := early_below trans B E out f args sc st memo builtin
   have rest : (f.startsWith "#bytesPrefix" || f == "erc7201") = false →
       Conversion.earlierBuiltin f = (isHashName f || f == "abi.encodeWithSelector" ||
         f == "abi.encodeWithSignature" || f == "abi.encodeCall" || f == "abi.encode" ||
@@ -128,10 +124,11 @@ theorem genericCall_of_routes (trans : Transitive α)
     simp only [rest, isHashName, named, Option.isSome_none, encoder,
       decoder, Bool.or_false, Bool.and_false]
 
-/-- **The call entry** in any transitive order: arrays, byte literals and hashes
-from the bounds, every other route from `OpenRoutes`. -/
+/-- **The call entry** in any transitive order: arrays, byte literals, hashes
+and early built-ins from the bounds, every other route from `OpenRoutes`. -/
 theorem callEntry_of_routes (trans : Transitive α)
-    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p) {k : DecodeKnot C}
+    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p)
+    (E : BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) p) {k : DecodeKnot C}
     (out : OutputsWithin R k) (routes : OpenRoutes C p k) (f : String) (args : List RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     CallEntryBelow (ElabV3.weightedRank C p)
@@ -146,20 +143,21 @@ theorem callEntry_of_routes (trans : Transitive α)
   cases literal : (RawExpr.call f args).bytesLit? with
   | some bs => exact bytesLiteral_belowV2 B k f args bs literal sc st memo
   | none =>
-    exact genericCall_of_routes trans B out routes f args sc st memo
+    exact genericCall_of_routes trans B E out routes f args sc st memo
       (Bool.eq_false_iff.mpr slice) literal
 
 /-- **`HoistEntryBelow` at every expression**, at the entry's own weighted rank,
 for every knot whose hoisted values `R` admits. -/
 theorem hoistEntryBelow (trans : Transitive α)
-    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p) {k : DecodeKnot C}
+    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p)
+    (E : BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) p) {k : DecodeKnot C}
     (out : OutputsWithin R k) (routes : OpenRoutes C p k) (e : RawExpr) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) :
     HoistEntryBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist e) sc) k e sc st memo := by
   by_cases called : ∃ f args, e = .call f args
   · obtain ⟨f, args, rfl⟩ := called
-    exact callEntry_of_routes trans B out routes f args sc st memo
+    exact callEntry_of_routes trans B E out routes f args sc st memo
   · exact HoistStructuralDecreases.hoistEntryBelow_structural
       { operand := fun e _ a ha => B.request sc e a (.operand ha)
         named := fun f ns args => B.request sc _ _ (.named f ns args)
@@ -174,6 +172,8 @@ structure RankOpen (C : Contract) (R : RawExpr → RawExpr → Prop)
     (p : Call → ElabScope → α) : Prop where
   /-- The inequalities of the structural traversal, arrays, byte literals and hashes. -/
   bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) p
+  /-- The inequalities of `#bytesPrefix<n>` and `erc7201`. -/
+  early : BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) p
   /-- The hoisted values of the measured knot lie in `R`. -/
   outputs : OutputsWithin R (knotWith (ElabV3.weightedRank C p) C)
   /-- The call routes without a landed bound. -/
@@ -187,7 +187,7 @@ theorem RankOpen.decreases (o : RankOpen C R p) (trans : Transitive α)
     (call : ∀ f args res w t c rn sf sc, CallArm.ReachedDecreases C p
       (knotWith (ElabV3.weightedRank C p) C) sc f args res w t c rn sf) :
     RankDecreases C p :=
-  ⟨hoistEntryBelow trans o.bounds o.outputs o.routes, o.stmt, call⟩
+  ⟨hoistEntryBelow trans o.bounds o.early o.outputs o.routes, o.stmt, call⟩
 
 /-- A parent call of no function in scope, and no constructor: a candidate
 of its dispatches is a function in scope, so never its own callee. A declared `#callValue`
@@ -238,7 +238,7 @@ theorem RankOpen.stable_guarded (o : RankOpen C R p) (trans : Transitive α)
     Stable (ElabV3.weightedRank C p) (knotF C) (knotWith (ElabV3.weightedRank C p) C) :=
   stableOfArms C _
     (fun e sc => funext fun st => funext fun memo => hoist_cut_agreement _ _ e sc st memo
-      (hoistEntryBelow trans o.bounds o.outputs o.routes e sc st memo))
+      (hoistEntryBelow trans o.bounds o.early o.outputs o.routes e sc st memo))
     (StmtArmConditional.stmtArm C p o.stmt)
     fun f args res w t c rn sf sc => funext fun st => funext fun memo => Eq.symm <|
       if h : Outside sc f c then CallArm.call_cut_agree C p _ sc f args res w t c rn sf
