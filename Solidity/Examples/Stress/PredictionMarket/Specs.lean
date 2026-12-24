@@ -1,5 +1,11 @@
 import Solidity.Examples.Stress.PredictionMarket.Source
 
+/-! # The specification of each function, by the automation
+
+`spec!{ f }` is the `@custom:key` contract of `f` in `PredictionMarket.sol`. The obligations
+are boxes: they say what holds when a call returns, so `ensures c` over the entry state reads
+"reverts unless `c`"; none says that a call succeeds. `buy` is in `Runs` (`buy_spec`). -/
+
 namespace Solidity.Examples.Stress.PredictionMarket
 open scoped Scoped
 set_option Elab.async false
