@@ -16,9 +16,9 @@ is the revert data of a token that reverts. The proofs are about that copy.
 -/
 
 -- both hashes pin the imported AST
-solc_import "NftMarketplace.ast.json" hash 0x63e28fa69c32da50
+solc_import "NftMarketplace.ast.json" hash 0x9ab08133781cb815
   as Solidity.Examples.Stress.NftMarketplace.NftMarketplace testing
-solc_import "NftMarketplaceTry.ast.json" hash 0xbf5d5ff9cb5db1d1
+solc_import "NftMarketplaceTry.ast.json" hash 0x5ae88d98dfc4e3e2
   as Solidity.Examples.Stress.NftMarketplace.NftMarketplaceTry testing
 
 namespace Solidity.Examples.Stress.NftMarketplace

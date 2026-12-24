@@ -18,4 +18,5 @@ Solidity 0.8 written for this test (`NftMarketplace/NftMarketplace.sol`).
 
 **What a specification cannot say.** That the token moved: the call leaves no trace in a formula.
 That a call commits: a specification is a box. Anything over a sum: the clause grammar has none.
+What re-entering code does: a call changes nothing under `⊢`.
 -/

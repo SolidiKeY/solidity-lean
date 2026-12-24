@@ -30,8 +30,8 @@ example : ⊨ᶠ dl!{ [ g(c, id); ] true } := by sol_auto
 end
 
 /-! **Six credits.** Each `+=` reads the storage before it twice, and the leaf doubles. Past
-`Seq.closeSize` no closer takes it, though the clause is a frame. This leaves `buy`'s credits and
-all but one clause of `acceptOffer`. -/
+`Seq.closeSize` no closer takes it, though the clause is a frame. This stops `buy`'s credits (9 and 11
+below) and clauses of `acceptOffer` that only say a variable is kept. -/
 section
 def Many : Contract := contract!{
   mapping(address => uint256) owed;
@@ -56,6 +56,18 @@ example : ⊨ᶠ dl!{ { old := storage } [ six(x, y, z, w, u, v, a); ]
 end
 section
 local instance : InContract := ⟨NftMarketplaceTry⟩
+/-- error: sol_decide: the leaf is past the closer's bounds (`Seq.closeSize` nodes, `Seq.stackSize` storage updates; `concreteSize`, `concreteDepth` for a concrete history) -/
+#guard_msgs in
+example : ⊨ᶠ unbooked% (clauses% 9 9 spec!{ buy }) := by
+  sol_prove
+  all_goals sol_leaf
+  all_goals sol_decide
+/-- error: sol_decide: the leaf is past the closer's bounds (`Seq.closeSize` nodes, `Seq.stackSize` storage updates; `concreteSize`, `concreteDepth` for a concrete history) -/
+#guard_msgs in
+example : ⊨ᶠ unbooked% (clauses% 11 11 spec!{ buy }) := by
+  sol_prove
+  all_goals sol_leaf
+  all_goals sol_decide
 /-- error: sol_decide: the leaf is past the closer's bounds (`Seq.closeSize` nodes, `Seq.stackSize` storage updates; `concreteSize`, `concreteDepth` for a concrete history) -/
 #guard_msgs in
 example : ⊨ᶠ dl!{ { old := storage } [ acceptOffer(id); ]
@@ -117,6 +129,22 @@ clauses_theorem late_spec 9 : spec!{ late }
 /-- error: sol_within: failed, or past 15000000 heartbeats -/
 #guard_msgs in example : ⊨ᶠ spec!{ count } := by sol_within 15000 (sol_auto)
 clauses_theorem count_spec 9 : spec!{ count }
+end
+
+/-! **What a box does not say.** That a call commits: a function that always reverts meets every
+specification. That the token moved: after the call the caller's storage is as before, whatever the
+token did, and no formula names the token's. -/
+section
+def Calls : Contract := contract!{
+  uint256 n;
+  function never() public { revert(); }
+  function move(address c, address u, uint256 id) public {
+    try IERC721(c).transferFrom(msg.sender, u, id) { } catch { revert(); }
+  }
+}
+local instance : InContract := ⟨Calls⟩
+example : ⊨ᶠ dl!{ [ never(); ] false } := by sol_auto
+example : ⊨ᶠ dl!{ { old := storage } [ move(c, u, id); ] find(storage, n) = find(old, n) } := by sol_auto
 end
 
 end Solidity.Examples.Stress.NftMarketplace.Blockers

@@ -164,7 +164,7 @@ contract NftMarketplaceTry {
     }
 
     /// @notice Take an offer back; its ether can then be withdrawn.
-    /// @custom:key ensures \old(offers[offerId].maker) == msg.sender && offers[offerId].amount == 0
+    /// @custom:key ensures \old(offers[offerId].maker) == msg.sender && offers[offerId].maker == 0 && offers[offerId].amount == 0
     /// @custom:key ensures pendingWithdrawals[msg.sender] == \old(pendingWithdrawals[msg.sender]) + \old(offers[offerId].amount)
     /// @custom:key assignable offers[offerId], pendingWithdrawals[msg.sender]
     function cancelOffer(uint256 offerId) external {
@@ -180,12 +180,12 @@ contract NftMarketplaceTry {
     /// @custom:key ensures !paused && !\old(entered) && !entered
     /// @custom:key ensures \old(offers[offerId].maker) != 0 && \old(offers[offerId].expiry) >= block.timestamp
     /// @custom:key ensures offers[offerId].maker == 0 && offers[offerId].amount == 0
-    /// @custom:key ensures listings[\old(offers[offerId].collection)][\old(offers[offerId].tokenId)].seller == 0
+    /// @custom:key ensures listings[\old(offers[offerId].collection)][\old(offers[offerId].tokenId)].seller == 0 && listings[\old(offers[offerId].collection)][\old(offers[offerId].tokenId)].price == 0
     /// @custom:key ensures \forall address a; a != msg.sender && a != feeRecipient -> pendingWithdrawals[a] == \old(pendingWithdrawals[a])
     /// @custom:key ensures msg.sender != feeRecipient -> pendingWithdrawals[msg.sender] == \old(pendingWithdrawals[msg.sender]) + (\old(offers[offerId].amount) - \old(offers[offerId].amount) * feeBps / 10000)
     /// @custom:key ensures msg.sender != feeRecipient -> pendingWithdrawals[feeRecipient] == \old(pendingWithdrawals[feeRecipient]) + \old(offers[offerId].amount) * feeBps / 10000
     /// @custom:key ensures msg.sender == feeRecipient -> pendingWithdrawals[feeRecipient] == \old(pendingWithdrawals[feeRecipient]) + \old(offers[offerId].amount)
-    /// @custom:key assignable offers[offerId], listings[*], pendingWithdrawals[*], entered
+    /// @custom:key assignable offers[offerId], listings[\old(offers[offerId].collection)][\old(offers[offerId].tokenId)], pendingWithdrawals[*], entered
     function acceptOffer(uint256 offerId) external nonReentrant whenNotPaused {
         Offer memory offer = offers[offerId];
         if (offer.maker == address(0)) revert NoSuchOffer(offerId);

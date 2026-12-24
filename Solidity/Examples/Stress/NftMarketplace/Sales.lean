@@ -6,9 +6,10 @@ import Solidity.Examples.Stress.NftMarketplace.Clauses
 
 `buy` has 24 clauses. Here are 0 to 8 (who may buy, at what price, the listing gone, nobody else
 credited) and 12 to 16 (the plain state variables kept). Missing are 9 to 11, what the seller and
-the fee recipient are credited, which no closer proves (`Blockers.lean`), and 17 to 23, the other
-listings and the offers kept, which `clauses_theorem` proves at about half a minute a clause.
-Of `acceptOffer` the closers prove one clause of 23, that it is not re-entered.
+the fee recipient are credited, past the closer's bounds (`Blockers.lean`), and 17 to 23, the other
+listings and the offers kept, left out for their checking time. Of `acceptOffer` there is one
+clause, that it is not re-entered. As in `Specs.lean` the token call changes nothing: a buyer who
+lists the token again from `onERC721Received` leaves a listing that `buy`'s specification excludes.
 -/
 
 namespace Solidity.Examples.Stress.NftMarketplace

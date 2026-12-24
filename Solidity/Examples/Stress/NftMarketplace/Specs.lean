@@ -7,7 +7,8 @@ import Solidity.Examples.Stress.NftMarketplace.Clauses
 `f_spec` is the whole of `f`'s specification in the source: every `ensures`, the contract's
 invariant `feeBps <= MAX_FEE_BPS`, and the frame of its `assignable` clause. A box says these of
 the runs that commit, so `ensures c` on `\old` is "reverts unless `c`"; it does not say that a call
-commits. An external call changes nothing here.
+commits. An external call changes nothing here, so these are the calls that nobody re-enters: under
+`withdraw`'s payment a receiver may call `cancelOffer` and be credited again.
 -/
 
 namespace Solidity.Examples.Stress.NftMarketplace
