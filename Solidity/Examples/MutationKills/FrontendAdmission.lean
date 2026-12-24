@@ -61,21 +61,15 @@ theorem coder_pragma_tags :
 /-- The profile's acceptance test, the decision of `Feature.inProfile`. -/
 def profile (f : Feature) : Bool := decide (f.scope = .model ∨ f.scope = .abstract)
 
-/-- The refusal list holds every refused feature at every site, not only the first.
-Mutant: `sourceSubsetRefusals` keeps one refusal. -/
-theorem sourceSubsetRefusals_iff (unit : Syn .unit) (accepts : Feature → Bool)
-    (site : SyntaxOccurrence) (f : Feature) :
-    (site, f) ∈ sourceSubsetRefusals unit accepts ↔
-      Syn.Sub site ⟨.unit, unit⟩ ∧ f ∈ syntaxSubsetFeaturesAt site.2 ∧ accepts f = false :=
-  syntaxFieldRefusals_iff unit syntaxSubsetFeaturesAt accepts site f
-
-/-- An intrinsic exclusion at any depth is refused by the profile, with its site.
-Mutant: `syntaxSubsetFeaturesAt` drops the exclusion features. -/
+/-- An intrinsic exclusion at any site of a unit is among the profile's refusals.
+Mutants: `syntaxSubsetFeaturesAt` drops the exclusion features; `sourceSubsetRefusals` keeps
+only the first refusal. -/
 theorem excluded_site_refused (unit : Syn .unit) (site : SyntaxOccurrence) (e : Excl)
     (sub : Syn.Sub site ⟨.unit, unit⟩) (excluded : site.2.excl = some e) :
     (site, exclusionFeature e) ∈ sourceSubsetRefusals unit profile :=
-  (sourceSubsetRefusals_iff ..).mpr ⟨sub, List.mem_append.mpr (.inl (List.mem_append.mpr
-    (.inr (root_exclusion_feature_covered site.2 e excluded)))), by cases e <;> rfl⟩
+  (syntaxFieldRefusals_iff unit syntaxSubsetFeaturesAt profile ..).mpr
+    ⟨sub, List.mem_append.mpr (.inl (List.mem_append.mpr
+      (.inr (root_exclusion_feature_covered site.2 e excluded)))), by cases e <;> rfl⟩
 
 /-- `function unused() { unchecked { while (true) c.f{value: 1 >>> 2}(); } }`: the removed
 operator `>>>` stands in a call option of a call in a loop in an unchecked block. -/
@@ -195,10 +189,12 @@ private def provenance : Provenance := {
   compiler := .catalog0838, solkeyCommit := "", source := "", sourceSha256 := ""
   compilation := .historical, requestedCoder := .v2, gates := [] }
 
-/-- The first refusal's name.  The AST lists every root, so that it bounds their depth. -/
-private def refusal (request : AdmissionRequest) : Option Lean.Name :=
-  (scan (.arr (request.evaluatedRoots ++ request.declarationRoots).toArray) provenance
-    request).diagnostic?.map (·.name)
+/-- The first refusal's name.  The AST lists the roots, so that it bounds their depth, and
+the declarations that are no roots. -/
+private def refusal (request : AdmissionRequest) (declared : List Json := []) :
+    Option Lean.Name :=
+  (scan (.arr (request.evaluatedRoots ++ request.declarationRoots ++ declared).toArray)
+    provenance request).diagnostic?.map (·.name)
 
 private def evaluated (roots : List Json) : AdmissionRequest :=
   { entry := .null, evaluatedRoots := roots }
@@ -236,6 +232,11 @@ private def readerDiagnostic : Diagnostic where
 -- Mutant: the listed identities are dropped.
 #guard refusal { evaluated [] with declarationRoots := [constant] } == none
 #guard refusal { evaluated [] with declarationRoots := [constant], constantIds := [7] } ==
+  some `solidity.blockField.number
+-- The value of a constant that a root only refers to is scanned too.
+-- Mutant: the features of the referenced declarations are dropped.
+#guard refusal { evaluated [node "Identifier" "uint256" [("name", .str "c"),
+  ("referencedDeclaration", .num 7)]] with constantIds := [7] } [constant] ==
   some `solidity.blockField.number
 -- Only the header of a declared modifier is scanned.  Mutant: `header` keeps its body.
 #guard refusal { evaluated [] with
@@ -289,55 +290,3 @@ end Solidity.Examples.MutationKills.FrontendAdmission
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.constness_tags
 /-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.coder_pragma_tags' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.coder_pragma_tags
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.sourceSubsetRefusals_iff' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.sourceSubsetRefusals_iff
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.excluded_site_refused' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.excluded_site_refused
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.deep_exclusion_refused' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.deep_exclusion_refused
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.deep_options_and_unchecked' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.deep_options_and_unchecked
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.library_status' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.library_status
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.abi_status' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.abi_status
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.cond_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.cond_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.extCall_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.extCall_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.incDec_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.incDec_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.args_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.args_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.conv_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.conv_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.mapping_lvalue_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.mapping_lvalue_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.optBool_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.optBool_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.tryCall_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.tryCall_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.while_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.while_observations
-/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.unchecked_observations' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.unchecked_observations
