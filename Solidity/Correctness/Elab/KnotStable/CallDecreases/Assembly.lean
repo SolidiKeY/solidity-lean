@@ -4,15 +4,16 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching
 /-! `RankDecreases` with the guarded Call condition, and what it assembles.
 
 **This module does not prove `Goals.elabKernelTotal`.** `elabKernelTotal_of_decreasesV2`
-keeps the open hypotheses of `elabKernelTotal_of_decreases`: the hoist and
-statement decreases of a concrete rank, and the two production-swap equalities. -/
+keeps the open hypotheses of `elabKernelTotal_of_decreases`, all at one concrete
+rank: the hoist, statement and (now guarded) call decreases, and the two
+production-swap equalities. -/
 namespace Solidity.ElabKnotLaws
 open ElabV2 ElabAgree
 
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
-/-- `RankDecreases`, with the Call decreases asked only where the arm dispatches. -/
+/-- `RankDecreases`, with the Call decreases asked only where the arm may dispatch. -/
 structure RankDecreasesV2 [FreshNames] (C : Contract) (p : Call → ElabScope → α) : Prop where
   /-- Hoist: as in `RankDecreases`. -/
   hoist : ∀ e sc st memo,

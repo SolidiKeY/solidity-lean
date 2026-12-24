@@ -275,12 +275,13 @@ theorem reached_conflict {p : Call → ElabScope → Nat} {k : Knot Call (Call.R
 
 end Cycle
 
-/-! ## The guarded condition has no such conflict
+/-! ## `bounds_conflict` does not carry over to the guarded condition
 
 With the reserve asked only of the parents that dispatch, one potential has both:
 `potV2` charges a dispatching call as `pot` does, and a call that enters a body
 nothing, since the scope component falls there. It is still a witness for the
-Call arm only: at a callee that dispatches it has no `CallEdge`. -/
+Call arm only: `CallEdge` is the call `g()` without arguments, and it is shown
+only for `g` in scope, not for a callee that may dispatch. -/
 
 section Guarded
 variable (C : Contract) [FreshNames]
@@ -343,7 +344,7 @@ private def scope : ElabScope := { funs := sample.funs, top := false }
 
 -- `potV2_edge` applies to a function in scope, and that call does not dispatch.
 #guard scope.funs.any (·.1 == "g") && "g" != callValueName && !decide (Dispatches scope "g" false)
--- A name out of scope does dispatch, so the guarded condition is not empty.
+-- A name out of scope satisfies the guard, so the guarded condition is not empty.
 #guard decide (Dispatches scope "h" false)
 
 private def start : ECtx × Nat := ([("g", .val .uint 256)], 0)

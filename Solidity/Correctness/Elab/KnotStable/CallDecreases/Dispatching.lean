@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.CallDecreases
 
-/-! **The Call arm's decreases, asked only where the arm dispatches.**
+/-! **The Call arm's decreases, asked only where the arm may dispatch.**
 
 `elabCallRetCore` invokes the memory, function-value and scalar dispatches only
 for a call that is no constructor and whose callee is `callValueName` or no
@@ -9,8 +9,10 @@ calls that enter a body (`bounds_conflict`, in the examples of `ElabTotal`).
 `ReachedDecreasesV2` is the same condition under that guard, hence weaker, and
 is still enough for the cut agreement and for stability.
 
-The guard is one for all clauses: it does not separate the function-value
-branch (`f = callValueName`) from the scalar one (`f` not in scope). -/
+The guard is necessary for a dispatch, not sufficient. It is one for all clauses
+and does not separate the function-value branch (`f = callValueName`) from the
+scalar one (`f` not in scope), and it leaves out the checks after which the arm
+throws instead: the callee's function type, `targets`, and a missing callee. -/
 namespace Solidity.ElabKnotLaws.CallArm
 open Semantics ElabV2 ElabAgree
 variable (C : Contract) [FreshNames]
@@ -69,7 +71,7 @@ theorem elabCallRetCore_agree_no_dispatch (rc rc' : ElabRec C) (sc : ElabScope) 
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
-/-- `ReachedDecreases`, asked only of a parent call that dispatches. -/
+/-- `ReachedDecreases`, asked only of a parent call that may dispatch. -/
 def ReachedDecreasesV2 (p : Call → ElabScope → α) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
     (w : Nat) (targets ctor resNew selfFrame : Bool) : Prop :=
