@@ -1,4 +1,5 @@
 import Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
+import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.TotalSpecs.Support
 
 /-!
@@ -10,19 +11,28 @@ Total specifications (`TotalSpec`) of the three functions of the port
 the state its call enters: the credit of `msg.value` to the ledger and to the
 funds comes before it, so `deposit`'s frame leaves the ledger alone.
 
-Every bound is a subtraction from the largest `uint`, which cannot overflow.  Whether a payment is taken is the transaction's
-(`State.canPay`), which no first-order clause reads; `withdraw`'s `requires`
-says it by the transfer itself, `⟨ msg.sender.transfer(balances[msg.sender]); ⟩ true`
-(`pays_iff`).  The calculus has no diamond rule for a payment
+Every bound is a subtraction from the largest `uint`, which cannot overflow.
+
+`withdraw`'s `requires` names its own transfer,
+`⟨ msg.sender.transfer(balances[msg.sender]); ⟩ true`: whether a payment is
+taken is the transaction's (`State.canPay`, `pays_iff`), which no first-order
+clause reads.  The calculus closes a diamond over a payment to `false`
 (`LeanTaclet.transferDiamond`), so when `withdraw` returns is read off the
-typed run (`withdraw_run`), and its effects are proved at the box.
+typed run (`withdraw_ends`), and its effects are proved at the box.
+
+The snapshots of a contract are the storage and the ledger (`Olds`), so no
+clause compares the contract's funds with those before the call; what
+`withdraw` does to them is `withdraw_ends`.
 -/
 
 namespace Solidity.Examples.TotalSpecs.EtherTimeLock
 
 open scoped Scoped
 open Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
+open MappingSum (MapSlot)
+open SumInvariants.Withdrawal (word find_word eval_read pay_balance Ends)
 local instance : InContract := ⟨TimeLock⟩
+attribute [local semireducible] Path.append Path.index
 
 /-- The calls whose returns and bodies the specifications are of. -/
 def depositCall : Fml TimeLock [] := dl!{ [ deposit(); ] true }
@@ -131,56 +141,37 @@ theorem increase_not_total {ens frame : Fml TimeLock ([] ++ (Olds ++ [.val .uint
 
 /-! ## `withdraw`: when it returns -/
 
-/-- The slot `m[msg.sender]` of a mapping `m` of the contract. -/
-abbrev cellRef {Γ : Ctx} (σ : State TimeLock Γ) (m : Name)
-    (h : TimeLock.rootType m = some (.ref (.mapping .uint .uint))) : SRef TimeLock .uint :=
-  (SRef.ofRoot m h).index .map σ.tx.msgSender
-
-/-- A mapping takes every key: the slot has a value. -/
-theorem cellRef_total {Γ : Ctx} (σ : State TimeLock Γ) (m : Name)
-    (h : TimeLock.rootType m = some (.ref (.mapping .uint .uint))) :
-    (cellRef σ m h).path.total = true := by
-  simp only [SRef.index, SRef.append, SRef.ofRoot, Path.append, Path.index, Path.total]
-
-/-- The caller's entry `m[msg.sender]`. -/
-def cell {Γ : Ctx} (σ : State TimeLock Γ) (m : Name)
-    (h : TimeLock.rootType m = some (.ref (.mapping .uint .uint))) : PrimTy.uint.Denote :=
-  ((σ.storage.find (cellRef σ m h)).map SVal.view).getD (PrimTy.dflt .uint)
+/-- `balances` and `lockTime`. -/
+abbrev balances : MapSlot TimeLock := ⟨"balances", rfl⟩
+abbrev locks : MapSlot TimeLock := ⟨"lockTime", rfl⟩
 
 /-- `balances[msg.sender]`, `lockTime[msg.sender]` and `timeNow` of a state. -/
-abbrev balance {Γ : Ctx} (σ : State TimeLock Γ) : PrimTy.uint.Denote := cell σ "balances" rfl
-abbrev lock {Γ : Ctx} (σ : State TimeLock Γ) : PrimTy.uint.Denote := cell σ "lockTime" rfl
-def now {Γ : Ctx} (σ : State TimeLock Γ) : PrimTy.uint.Denote :=
-  (SFields.get (f := "timeNow") σ.storage rfl).view
+abbrev balance {Γ : Ctx} (σ : State TimeLock Γ) : MappingSum.Word :=
+  word σ.storage (balances.cell σ.tx.msgSender)
+abbrev lock {Γ : Ctx} (σ : State TimeLock Γ) : MappingSum.Word := word σ.storage (locks.cell σ.tx.msgSender)
+abbrev now {Γ : Ctx} (σ : State TimeLock Γ) : MappingSum.Word := word σ.storage (.ofRoot "timeNow" rfl)
 
-/-- The slot of the caller holds its entry… -/
-theorem find_cell {Γ : Ctx} (σ : State TimeLock Γ) (m : Name)
-    (h : TimeLock.rootType m = some (.ref (.mapping .uint .uint))) :
-    ∃ v, σ.storage.find (cellRef σ m h) = some v ∧ v.view = cell σ m h := by
-  unfold cell
-  cases hf : σ.storage.find (cellRef σ m h) with
-  | none => exact absurd hf (Storage.find_ne_none_total _ _ (cellRef_total σ m h))
-  | some v => exact ⟨v, rfl, rfl⟩
+/-- The program expression `m[msg.sender]` reads the caller's entry. -/
+theorem read_cell {Γ : Ctx} (σ : State TimeLock Γ) (m : MapSlot TimeLock) :
+    (Val.read (.index .map (.loc (.root m.name m.typed)) (.simple (.env .msgSender rfl)))).evalT σ =
+      .ok (word σ.storage (m.cell σ.tx.msgSender)) :=
+  eval_read rfl rfl
 
-/-- …which the program expression `m[msg.sender]` reads… -/
-theorem evalT_cell {Γ : Ctx} (σ : State TimeLock Γ) (m : Name)
-    (h : TimeLock.rootType m = some (.ref (.mapping .uint .uint))) :
-    (Val.read (.index .map (.loc (.root m h)) (.simple (.env .msgSender rfl)))).evalT σ =
-      .ok (cell σ m h) := by
-  obtain ⟨v, hv, e⟩ := find_cell σ m h
-  show (TRes.ofOpt (σ.storage.find (cellRef σ m h)) >>= fun v => pure v.view) = _
-  rw [hv, ← e]; rfl
-
-/-- …and so does the term `find(storage, m[msg.sender])`. -/
-theorem eval_cell {Γ : Ctx} (σ : State TimeLock Γ) (m : Name)
-    (h : TimeLock.rootType m = some (.ref (.mapping .uint .uint))) :
+/-- The term `find(storage, m[msg.sender])` reads the caller's entry. -/
+theorem eval_cell {Γ : Ctx} (σ : State TimeLock Γ) (m : MapSlot TimeLock) :
     (Tm.app2 .find (.app0 .storage)
-      (.app2 (.at .map) (.app0 (.root m h)) (.app0 (.env .msgSender)))).eval σ =
-      some (cell σ m h) := by
-  obtain ⟨v, hv, e⟩ := find_cell σ m h
+      (.app2 (.at .map) (.app0 (.root m.name m.typed)) (.app0 (.env .msgSender)))).eval σ =
+      some (word σ.storage (m.cell σ.tx.msgSender)) := by
   rw [Tm.eval_find]
-  show ((σ.storage.find (cellRef σ m h)).bind fun w => some w.view) = _
-  rw [hv, ← e]; rfl
+  show ((σ.storage.find (m.cell σ.tx.msgSender)).bind fun w => some w.view) = _
+  rw [find_word _ rfl]; rfl
+
+/-- The term `find(storage, timeNow)` reads the time. -/
+theorem eval_now {Γ : Ctx} (σ : State TimeLock Γ) :
+    (Tm.app2 .find (.app0 .storage) (.app0 (.root "timeNow" rfl))).eval σ = some (now σ) := by
+  rw [Tm.eval_find]
+  show ((σ.storage.find (.ofRoot "timeNow" rfl)).bind fun w => some w.view) = _
+  rw [find_word _ rfl]; rfl
 
 /-- `balances[msg.sender] > 0 ∧ lockTime[msg.sender] < timeNow`. -/
 def unlocked : Fml TimeLock [] :=
@@ -197,107 +188,66 @@ theorem unlocked_iff (σ : State TimeLock []) :
     ((holds_eq_of_eval (p := .bool) (x := (decide ((balance σ).1 > 0) : Bool))
       (y := (true : Bool)) ?_ rfl).trans decide_eq_true_iff)
     ((holds_eq_of_eval (p := .bool) (x := (decide ((lock σ).1 < (now σ).1) : Bool))
-      (y := (true : Bool)) ?_ rfl).trans decide_eq_true_iff) <;>
-  · rw [Tm.eval_binop, eval_cell]; rfl
+      (y := (true : Bool)) ?_ rfl).trans decide_eq_true_iff)
+  · rw [Tm.eval_binop, eval_cell σ balances]; rfl
+  · rw [Tm.eval_binop, eval_cell σ locks, eval_now]; rfl
 
-/-- The transfer returns exactly where the contract's funds cover the
-caller's balance and the caller accepts it. -/
+/-- The transfer returns exactly where the contract's funds cover the caller's
+balance and the caller accepts it (`State.canPay`, `PaymentConditions.canPay_iff`). -/
 theorem pays_iff (σ : State TimeLock []) :
     holds σ pays ↔ σ.canPay σ.tx.msgSender (balance σ) = true := by
   unfold pays
   rw [holds_modal_iff, Prog.runSt_single]
   show Modality.diamond.afterRunTR (fun _ => True)
     (((TRun.transfer _ _ σ).map (·.st)).bind (Frames.runSt · .nil)) ↔ _
-  simp only [TRun.transfer, evalT_cell, ok_bind, show (Val.simple (C := TimeLock) (Γ := [])
-    (.env .msgSender rfl)).evalT σ = .ok σ.tx.msgSender from rfl]
+  simp only [TRun.transfer, read_cell σ balances, ok_bind,
+    show (Val.simple (C := TimeLock) (Γ := []) (.env .msgSender rfl)).evalT σ =
+      .ok σ.tx.msgSender from rfl]
   cases σ.canPay σ.tx.msgSender (balance σ) with
   | true => exact ⟨fun _ => rfl, fun _ => ⟨trivial, nofun⟩⟩
   | false => exact ⟨fun h => absurd (show THalt.revert = .exhausted from h.1) nofun, nofun⟩
 
-/-- `require(balances[msg.sender] > 0);`, run. -/
-theorem require_balance (σ : State TimeLock []) :
-    TRun.require (.binop .gt rfl rfl (.read (.index .map (.loc (.root "balances" rfl))
-      (.simple (.env .msgSender rfl)))) (.simple (.lit 0 rfl))) σ =
-      if 0 < (balance σ).1 then .ok ⟨σ, List.prefix_refl _⟩ else .error .revert := by
-  simp only [TRun.require, Val.evalT.eq_3, evalT_cell, ok_bind]
+/-- `require(a > b);`, run, for `a` and `b` that return. -/
+theorem require_gt {σ : State TimeLock []} {a b : Val TimeLock [] .uint} {x y : MappingSum.Word}
+    (ha : a.evalT σ = .ok x) (hb : b.evalT σ = .ok y) :
+    TRun.require (.binop .gt rfl rfl a b) σ =
+      if y.1 < x.1 then .ok ⟨σ, List.prefix_refl _⟩ else .error .revert := by
+  simp only [TRun.require, Val.evalT.eq_3, ha, hb, ok_bind]
   show (if decide (_ > _) = true then _ else _) = _
   simp only [decide_eq_true_eq]; rfl
 
-/-- `require(timeNow > lockTime[msg.sender]);`, run. -/
-theorem require_lock (σ : State TimeLock []) :
-    TRun.require (.binop .gt rfl rfl (.read (.root "timeNow" rfl)) (.read (.index .map
-      (.loc (.root "lockTime" rfl)) (.simple (.env .msgSender rfl))))) σ =
-      if (lock σ).1 < (now σ).1 then .ok ⟨σ, List.prefix_refl _⟩ else .error .revert := by
-  simp only [TRun.require, Val.evalT.eq_3, evalT_cell, ok_bind, show (Val.read (C := TimeLock)
-    (Γ := []) (p := .uint) (.root "timeNow" rfl)).evalT σ = .ok (now σ) from rfl]
-  show (if decide (_ > _) = true then _ else _) = _
-  simp only [decide_eq_true_eq]; rfl
-
-/-- Without a balance or before the lock is over, `withdraw` reverts. -/
-theorem withdraw_locked (σ : State TimeLock [])
-    (h : ¬ (0 < (balance σ).1 ∧ (lock σ).1 < (now σ).1)) :
-    Prog.run σ (call_part% 2 withdrawCall) = .error .revert := by
-  have hr : Prog.run σ (call_part% 2 withdrawCall) =
-    TRun.seq (TRun.require _) (TRun.seq (TRun.require _) _) σ := rfl
-  simp only [TRun.seq] at hr
-  rw [require_balance] at hr
+/-- **All that `withdraw`'s body does to the funds and when it returns**: it
+returns exactly with a balance, after the lock, where the transfer is taken,
+and then the funds are debited by the balance (not for a payment to the
+contract itself); otherwise it reverts. -/
+theorem withdraw_ends (σ : State TimeLock []) :
+    Ends σ (fun σ => Prog.run σ (call_part% 2 withdrawCall))
+      ((0 < (balance σ).1 ∧ (lock σ).1 < (now σ).1) ∧
+        σ.canPay σ.tx.msgSender (balance σ) = true)
+      fun t => t.selfBalance.1 = if σ.tx.msgSender = σ.tx.selfAddress then σ.selfBalance.1
+        else σ.selfBalance.1 - (balance σ).1 := by
+  refine Ends.of_steps ?_
+  have r1 := require_gt (σ := σ) (read_cell σ balances)
+    (show (Val.simple (.lit 0 rfl)).evalT σ = .ok (PrimTy.ofLit .uint 0 rfl) from rfl)
+  have r2 := require_gt (σ := σ) (a := .read (.root "timeNow" rfl)) (eval_read rfl rfl)
+    (read_cell σ locks)
   by_cases h1 : 0 < (balance σ).1
-  · rw [if_pos h1] at hr
-    dsimp only at hr
-    rw [require_lock, if_neg fun h2 => h ⟨h1, h2⟩] at hr
-    exact hr
-  · rw [if_neg h1] at hr; exact hr
+  · refine Ends.seq (r1.trans (if_pos h1)) ?_
+    by_cases h2 : (lock σ).1 < (now σ).1
+    · refine Ends.seq (r2.trans (if_pos h2)) ?_
+      rw [show ((0 < (balance σ).1 ∧ (lock σ).1 < (now σ).1) ∧ _) = _ from
+        propext (and_iff_right ⟨h1, h2⟩)]
+      refine .declRead (balances.cell σ.tx.msgSender) (.assign (balances.cell σ.tx.msgSender)
+        fun t _ => .transfer fun hp => ?_)
+      exact pay_balance (σ := (σ.push (t := .val .uint) (balance σ)).withStorage t)
+        (PaymentConditions.canPay_iff _ _ _ |>.1 hp).1
+    · exact Ends.stop (r2.trans (if_neg h2)) fun h => h2 h.1.2
+  · exact Ends.stop (r1.trans (if_neg h1)) fun h => h1 h.1.1
 
-/-- With a balance and after the lock, `withdraw` ends as its transfer does. -/
-theorem withdraw_unlocked (σ : State TimeLock []) (h1 : 0 < (balance σ).1)
-    (h2 : (lock σ).1 < (now σ).1) :
-    if σ.canPay σ.tx.msgSender (balance σ) = true
-      then ∃ o, Prog.run σ (call_part% 2 withdrawCall) = .ok o
-      else Prog.run σ (call_part% 2 withdrawCall) = .error .revert := by
-  obtain ⟨st, hst⟩ := Option.ne_none_iff_exists'.1 (Storage.write_ne_none_total σ.storage
-    (cellRef σ "balances" rfl) (cellRef_total σ _ rfl) (.prim (PrimTy.ofLit .uint 0 rfl)))
-  have ha : TRun.assign (C := TimeLock) (Γ := [.val .uint])
-      (.index .map (.loc (.root "balances" rfl)) (.simple (.env .msgSender rfl)))
-      (.val (.simple (.lit 0 rfl))) (σ.push (t := .val .uint) (balance σ)) =
-      .ok ⟨(σ.push (t := .val .uint) (balance σ)).withStorage st, List.prefix_refl _⟩ := by
-    show (TRes.ofOpt (σ.storage.write (cellRef σ "balances" rfl)
-      (.prim (PrimTy.ofLit .uint 0 rfl))) >>= _) = _
-    rw [hst]; rfl
-  have hp : TRun.transfer (C := TimeLock) (Γ := [.val .uint]) (.simple (.env .msgSender rfl))
-      (.simple (.local .here)) ((σ.push (t := .val .uint) (balance σ)).withStorage st) =
-      if σ.canPay σ.tx.msgSender (balance σ) = true then
-        .ok ⟨((σ.push (t := .val .uint) (balance σ)).withStorage st).pay σ.tx.msgSender
-          (balance σ).1, List.prefix_refl _⟩
-      else .error .revert := rfl
-  have hr : Prog.run σ (call_part% 2 withdrawCall) =
-    TRun.seq (TRun.require _) (TRun.seq (TRun.require _) (TRun.seq (TRun.declLocal _ _)
-      (TRun.seq (TRun.assign _ _) (TRun.seq (TRun.transfer _ _) TRun.nil)))) σ := rfl
-  simp only [TRun.seq] at hr
-  rw [require_balance, if_pos h1] at hr
-  dsimp only at hr
-  rw [require_lock, if_pos h2] at hr
-  simp only [TRun.declLocal, evalT_cell, ok_bind, pure, Except.pure] at hr
-  rw [ha] at hr
-  dsimp only at hr
-  rw [hp] at hr
-  split
-  · next h3 => rw [if_pos h3] at hr; exact ⟨_, hr⟩
-  · next h3 => rw [if_neg h3] at hr; exact hr
-
-/-- **When `withdraw` returns**: `requires balances[msg.sender] > 0`, the lock
-over, and the transfer taken; it reverts otherwise. -/
-theorem withdraw_run (σ : State TimeLock []) :
-    (holds σ (.and unlocked pays) → ∃ o, Prog.run σ (call_part% 2 withdrawCall) = .ok o) ∧
-    (¬ holds σ (.and unlocked pays) →
-      Prog.run σ (call_part% 2 withdrawCall) = .error .revert) := by
-  have e : holds σ (.and unlocked pays) ↔ _ := and_congr (unlocked_iff σ) (pays_iff σ)
-  rw [e]
-  by_cases h : 0 < (balance σ).1 ∧ (lock σ).1 < (now σ).1
-  · have hr := withdraw_unlocked σ h.1 h.2
-    split at hr
-    · next h3 => exact ⟨fun _ => hr, fun hn => absurd ⟨h, h3⟩ hn⟩
-    · next h3 => exact ⟨fun hq => absurd hq.2 h3, fun _ => hr⟩
-  · exact ⟨fun hq => absurd hq.1 h, fun _ => withdraw_locked σ h⟩
+/-- The condition of `withdraw_ends`, as a formula. -/
+theorem withdraw_when (σ : State TimeLock []) : holds σ (.and unlocked pays) ↔
+    (0 < (balance σ).1 ∧ (lock σ).1 < (now σ).1) ∧ σ.canPay σ.tx.msgSender (balance σ) = true :=
+  and_congr (unlocked_iff σ) (pays_iff σ)
 
 /-! ## `withdraw`: its effects -/
 
@@ -344,8 +294,10 @@ theorem withdraw_total {Γ : Ctx} :
           ((∀ uint k; find(storage, lockTime[k]) = find(old, lockTime[k])) ∧
           ((∀ uint k; (k != msg.sender → find(storage, balances[k]) = find(old, balances[k]))) ∧
           (∀ uint k; (k != msg.sender → net(k) = net(oldNet, k))))) } := by
-  refine ⟨fun σ hq => ?_, fun σ hq => ⟨.revert, (withdraw_run σ).2 hq, .inl rfl⟩⟩
-  obtain ⟨o, ho⟩ := (withdraw_run σ).1 hq
+  refine ⟨fun σ hq => ?_, fun σ hq =>
+    ⟨.revert, (withdraw_ends σ).reverts fun h => hq ((withdraw_when σ).2 h), .inl rfl⟩⟩
+  obtain ⟨o, ho⟩ := (withdraw_ends σ).iff.2 ((withdraw_when σ).1 hq)
+  change Prog.run σ _ = .ok o at ho
   have h1 := withdraw_effects σ trivial
   have h2 := withdraw_frame σ trivial
   change Modality.box.afterRunTR _ ((Prog.run σ _).map _) at h1 h2
@@ -356,7 +308,7 @@ theorem withdraw_total {Γ : Ctx} :
 /-- The port's clause
 `ensures net(msg.sender) == \old(net(msg.sender)) - \old(balances[msg.sender]);`
 of `withdraw()`, for a caller other than the contract; for the contract
-itself the port refutes it (`BenchmarkCorpus/Refutations/TimeLock.lean`). -/
+itself the port refutes it (`Examples/BenchmarkCorpus/Refutations/TimeLock.lean`). -/
 theorem withdraw_net : ⊨ᶠ dl!{ msg.sender != this →
     { old := storage ‖ oldNet := net } [ withdraw(); ]
       net(msg.sender) = net(oldNet, msg.sender) - find(old, balances[msg.sender]) } := by
@@ -387,31 +339,29 @@ theorem increase_keeps_lock :
   sol_symex; sol_close
 
 /-- The same over two transactions: from `σ`, where the lock is not over,
-`increaseLockTime` returns in `o`; any later `withdraw` by the same caller
-from that storage, whatever its other transaction data, funds and ledger,
-reverts. -/
+`increaseLockTime` returns in `o`; a `withdraw` by the same caller from that
+same storage (so at the same `timeNow`), whatever its other transaction data,
+funds and ledger, reverts. -/
 theorem increase_withdraw_reverts {σ : State TimeLock [.val .uint]} (h : (now σ).1 ≤ (lock σ).1)
     {o : Out TimeLock σ.H [.val .uint]} (ho : Prog.run σ (call_part% 2 increaseCall) = .ok o)
     {τ : State TimeLock []} (hs : τ.storage = o.st.storage)
     (ha : τ.tx.msgSender = o.st.tx.msgSender) :
     Prog.run τ (call_part% 2 withdrawCall) = .error .revert := by
-  refine withdraw_locked τ fun hu => ?_
+  refine (withdraw_ends τ).reverts fun hu => ?_
   have hle {Γ : Ctx} (υ : State TimeLock Γ) := (holds_eq_of_eval (σ := υ) (p := .bool)
     (a := .app2 (.binop .le rfl) (.app2 .find (.app0 .storage) (.app0 (.root "timeNow" rfl)))
       (.app2 .find (.app0 .storage) (.app2 (.at .map) (.app0 (.root "lockTime" rfl))
         (.app0 (.env .msgSender))))) (b := .app0 (.lit (true : Bool)))
     (x := (decide ((now υ).1 ≤ (lock υ).1) : Bool)) (y := (true : Bool))
-    (by rw [Tm.eval_binop, eval_cell]; rfl) rfl).trans decide_eq_true_iff
+    (by rw [Tm.eval_binop, eval_cell υ locks, eval_now]; rfl) rfl).trans decide_eq_true_iff
   have hk := increase_keeps_lock σ ((hle σ).2 h)
   change Modality.box.afterRunTR _ ((Prog.run σ _).map _) at hk
   rw [ho] at hk
   have hl := (hle _).1 hk.1
-  have e : lock τ = cell o.st "lockTime" rfl := by
-    show cell τ "lockTime" rfl = _
-    unfold cell cellRef; rw [hs, ha]
-  have e' : now τ = now o.st := by unfold now; rw [hs]
-  rw [e, e'] at hu
-  exact absurd (show (now o.st).1 ≤ (cell o.st "lockTime" rfl).1 from hl) (Int.not_le.2 hu.2)
+  have hu := hu.1.2
+  dsimp only [lock, now] at hu
+  rw [hs, ha] at hu
+  exact absurd (show (now o.st).1 ≤ (lock o.st).1 from hl) (Int.not_le.2 hu)
 
 /-! ## Axioms -/
 
@@ -426,8 +376,8 @@ theorem increase_withdraw_reverts {σ : State TimeLock [.val .uint]} (h : (now �
  Quot.sound] -/
 #guard_msgs in #print axioms increase_not_total
 
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms withdraw_run
+/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms withdraw_ends
 
 /-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.pays_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms pays_iff
