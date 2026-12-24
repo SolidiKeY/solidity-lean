@@ -44,26 +44,24 @@ contract Gaps {
 
     /// @custom:key requires balance[to] <= 1000 && a <= 1000
     /// @custom:key ensures balance[to] == \old(balance[to]) + a
-    function creditSmall(address to, uint256 a) external { unchecked { balance[to] += a; } }
+    function credit(address to, uint256 a) external { unchecked { balance[to] += a; } }
 
-    /// @custom:key ensures \old(balance[to]) <= 1000 && a <= 1000 -> balance[to] == \old(balance[to]) + a
-    function creditOld(address to, uint256 a) external { unchecked { balance[to] += a; } }
+    /// @custom:key ensures supply == \old(supply)
+    function creditFrame(address to, uint256 a) external { unchecked { balance[to] += a; } }
 
-    /// @custom:key requires a <= supply
-    /// @custom:key ensures supply == \old(supply) - a
-    function lower(uint256 a) external { unchecked { supply -= a; } }
+    /// @custom:key ensures supply <= type(uint256).max
+    function maxClause() external {}
+
+    /// @custom:key ensures supply == \old(supply)
+    function hookedDebit(address h, address from, uint256 a) external {
+        address r;
+        try IGapHook(h).look(from) returns (address x) { r = x; } catch { revert(); }
+        if (r != address(0)) { IGapHook(r).note(a); }
+        uint256 b = balance[from];
+        if (b < a) revert();
+        unchecked { balance[from] = b - a; }
+    }
 
     /// @custom:key ensures supply == \old(supply)
     function hook(address h) external { IGapHook(h).note(1); }
-
-    /// @custom:key ensures supply == \old(supply) + a
-    function hookThenAdd(address h, uint256 a) external { IGapHook(h).note(a); supply += a; }
-
-    /// @custom:key ensures supply == \old(supply) + a
-    function lookThenAdd(address h, uint256 a) external {
-        address r;
-        try IGapHook(h).look(h) returns (address x) { r = x; } catch { revert(); }
-        if (r != address(0)) { IGapHook(r).note(a); }
-        supply += a;
-    }
 }
