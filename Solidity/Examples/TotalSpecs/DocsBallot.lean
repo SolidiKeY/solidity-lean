@@ -7,7 +7,8 @@ import Solidity.Taclets.Loops.LoopRun
 
 Source: solkey's `DocsBallot.sol` (`Examples/Benchmark/SolkeyMisc/DocsBallot.lean`).
 Each function has one `requires` under which every call returns with `ensures` and the
-frame, and without which every call reverts (`TotalSpec`). `delegate`, `winningProposal`
+frame, and without which every call reverts (`TotalSpec`; a diamond accepts exhausted memory, but
+`give_run` and `vote_run` show that these bodies do return). `delegate`, `winningProposal`
 and `winnerName` contain or call loops and are not specified here.
 
 `TotalSpec.ofValid'` does not apply: the bodies assign plainly and declare locals, which
@@ -81,8 +82,8 @@ abbrev rd {q : PrimTy} (st : Sto) (r : SRef DocsBallot (.prim q)) : q.Denote :=
   st.obs.word (.ref r)
 
 theorem rd_same {q : PrimTy} {st st' : Sto} {r : SRef DocsBallot (.prim q)} {v : q.Denote}
-    (h : st.save r (.prim v) = some st') : rd st' r = v := by
-  rw [rd, Decide.obs_word_ref_find, Storage.find_save_same h]; rfl
+    (h : st.save r (.prim v) = some st') : rd st' r = v :=
+  Storage.obs_word_ref_some (Storage.find_save_same h)
 
 theorem rd_frame {q q' : PrimTy} {st st' : Sto} {r : SRef DocsBallot (.prim q)}
     {v : SVal (.prim q)} (h : st.save r v = some st') (r' : SRef DocsBallot (.prim q'))
@@ -191,14 +192,11 @@ theorem prop_labels
     ((propsR.index (.arr .dyn) k).field h).labels = [.root "proposals", .idx k, .field f] := by
   simp only [SRef.labels, SRef.field, SRef.index, SRef.append, SRef.ofRoot, Path.index_dyn,
     Path.append_nil, Path.append_at, Path.labels_at, Path.labels_field, Path.labels_nil]
-
-theorem root_labels {T : Ty} (r : Name) (h : DocsBallot.rootType r = some T) :
-    (SRef.ofRoot r h).labels = [.root r] := CloseS.labels_ofRoot r h
 end Labels
 
 /-- `Theory.diverges` of two references of the ballot, by their labels. -/
 macro "apart" : tactic => `(tactic| (
-  simp only [voter_labels, prop_labels, root_labels]
+  simp only [voter_labels, prop_labels, CloseS.labels_ofRoot]
   simp [Theory.diverges, Theory.lengthSeg, *]))
 
 /-- A total specification from one dichotomy on the run: `requires` fails and it reverts,
@@ -299,11 +297,12 @@ abbrev maxW : Word :=
 
 /-- What holds of the snapshots holds past `snapOld`. -/
 theorem snap_upd {Δ : Ctx} {X : Fml DocsBallot (Olds ++ Δ)} {σ : State DocsBallot Δ}
-    (h : holds σ.snap X) : holds σ (.upd .box snapOld X) := fun _ hl =>
-  hl.eq (σ'' := σ.snap) (g' := σ.globG) ⟨rfl, rfl, fun i => match i with
+    (h : holds σ.snap X) : holds σ (.upd .box snapOld X) :=
+  (Upd.afterT_lands_iff (U := snapOld) (g := σ.globG) (τ := σ.snap)
+    ⟨rfl, rfl, fun i => match i with
     | .here => rfl
     | .there .here => rfl
-    | .there (.there _) => rfl⟩ ▸ h
+    | .there (.there _) => rfl⟩ .box _).2 h
 
 /-- `giveRightToVote(a)` by the chairperson, for a voter who has not voted and has weight
 0, returns and leaves the preconditions of a vote by `a` for `p`: the bounds of `voteReq`
@@ -405,9 +404,6 @@ theorem count_find (h : i.1 < len st) : st.find (countR i) = some (.prim (rd st 
   rw [Storage.find_append, hw', Option.bind_some, SVal.find_eq_findM]
   exact SVal.findM_total _ _ rfl
 
-theorem word_lt (x : Word) : x.1 < 2 ^ 256 := by
-  have h := x.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h; omega
 end Array
 
 /-- `voteReq` over the reads, its two bounds on integers. -/
@@ -428,7 +424,7 @@ theorem voteReq_iff (σ : State DocsBallot [.val .uint]) : holds σ voteReq ↔
   generalize rd σ.storage (weightR σ.tx.msgSender) = w
   generalize rd σ.storage (countR σ.env.1) = c
   have c0 := PrimTy.uint_nonneg c
-  have c1 := word_lt c
+  have c1 := Decide.uint_lt c
   refine and_congr (not_congr ⟨fun h => congrArg Subtype.val (Option.some.inj h),
     fun h => congrArg some (Subtype.ext h)⟩)
     (and_congr ⟨Option.some.inj, congrArg some⟩ (and_congr ?_ ?_))
@@ -693,46 +689,78 @@ def giveStmt : Stmt DocsBallot [.val .uint, .val .uint] [.val .uint, .val .uint]
   .call "giveRightToVote" (call_part% 0 (cdlIn![uint p, uint a]{
     [ giveRightToVote(a); ] true } : Fml DocsBallot [.val .uint, .val .uint])) .none giveBody
 
-/-- Where `giveReq` holds of `a`, `giveRightToVote(a);` returns. The diamond alone would
-also accept a run out of memory. -/
-theorem give_returns (σ : State DocsBallot [.val .uint, .val .uint])
-    (h : holds (σ.withEnv (Δ := [.val .uint]) (σ.env.1, ())) giveReq) :
-    ∃ τ, Prog.runSt σ (.cons giveStmt .nil) = .ok τ := by
-  obtain ⟨hn, -⟩ | ⟨-, _, o, -, hr, -⟩ :=
-    give_run (σ.withEnv (Δ := [.val .uint]) (σ.env.1, ()))
-  · exact absurd h hn
-  · have hs : ∃ o, Stmt.run σ giveStmt = .ok o := by
-      unfold Stmt.run
-      show ∃ o, TRun.call _ _ (rs := []) (ps := [.val .uint]) giveBody.ext
-        (Prog.runC giveBody) σ = .ok o
-      unfold TRun.call
-      show ∃ o', (Prog.run (σ.withEnv (Δ := [.val .uint]) (σ.env.1, ())) giveBody).bind _ =
-        .ok o'
-      rw [hr]
-      exact ⟨_, rfl⟩
-    obtain ⟨o, hs⟩ := hs
-    exact ⟨_, congrArg (Except.map _) (Prog.run_cons_ok hs)⟩
+/-- `vote(p);` over the locals `a` and `p`. -/
+def voteStmt : Stmt DocsBallot [.val .uint, .val .uint] [.val .uint, .val .uint] :=
+  .call "vote" (call_part% 0 (cdlIn![uint p, uint a]{
+    [ vote(p); ] true } : Fml DocsBallot [.val .uint, .val .uint])) .none voteBody
+
+/-- A call returns where its body does. -/
+theorem call_returns {Γ Γf : Ctx} {f : Name} {args : Args DocsBallot Γ [.val .uint]}
+    {body : Prog DocsBallot ([] ++ [.val .uint]) Γf} {σ : State DocsBallot Γ}
+    {a : TEnv DocsBallot σ.H [.val .uint]} (ha : args.evalT σ = .ok a)
+    {o} (hr : Prog.run (σ.withEnv a) body = .ok o) :
+    ∃ τ, Prog.runSt σ (.cons (.call f args .none body) .nil) = .ok τ := by
+  have hs : ∃ o, Stmt.run σ (.call f args .none body) = .ok o := by
+    unfold Stmt.run
+    show ∃ o, TRun.call args .none (rs := []) body.ext body.runR σ = .ok o
+    unfold TRun.call
+    rw [ha]
+    show ∃ o', (Prog.run (σ.withEnv a) body).bind _ = .ok o'
+    rw [hr]
+    exact ⟨_, rfl⟩
+  obtain ⟨o, hs⟩ := hs
+  exact ⟨_, congrArg (Except.map _) (Prog.run_cons_ok hs)⟩
+
+/-- `msg.sender` may give `a` the right to vote, and `a` may then vote for `p`: the bounds
+are those of `voteReq` for weight 1. -/
+abbrev newVoterReq : Fml DocsBallot [.val .uint, .val .uint] := cdlIn![uint p, uint a]{
+  msg.sender == chairperson ∧ voters[a].voted == false ∧ voters[a].weight == 0 ∧
+    p < proposals.length ∧
+    1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 -
+      proposals[p].voteCount }
 
 /-- **A voter who was just given the right can vote**: the chairperson's
-`giveRightToVote(a);` returns, and in the state it leaves, with `a` as the sender, `vote(p);`
-returns at the diamond with the vote recorded. The bounds are those of `voteReq` for weight 1. A formula
-has no change of `msg.sender`, so the second transaction's sender is set in the state. -/
+`giveRightToVote(a);` returns in `τ`, and from `τ` with `a` as the sender `vote(p);` returns
+with the vote recorded. A formula has no change of `msg.sender`, so the second
+transaction's sender is set in the state. -/
 theorem new_voter_votes (σ : State DocsBallot [.val .uint, .val .uint])
-    (h : holds σ cdlIn![uint p, uint a]{
-      msg.sender == chairperson ∧ voters[a].voted == false ∧ voters[a].weight == 0 ∧
-        p < proposals.length ∧
-      1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 -
-        proposals[p].voteCount }) :
+    (h : holds σ newVoterReq) :
     ∃ τ, Prog.runSt σ (.cons giveStmt .nil) = .ok τ ∧
-      holds { τ with tx := { τ.tx with msgSender := τ.env.1 } } cdlIn![uint p, uint a]{
-        ⟨ vote(p); ⟩ (voters[msg.sender].voted == true ∧ voters[msg.sender].vote == p) } := by
-  obtain ⟨τ, hr⟩ := give_returns σ ⟨h.1, h.2.1, h.2.2.1⟩
+      ∃ τ', Prog.runSt { τ with tx := { τ.tx with msgSender := τ.env.1 } }
+          (.cons voteStmt .nil) = .ok τ' ∧
+        holds τ' cdlIn![uint p, uint a]{
+          voters[msg.sender].voted == true ∧ voters[msg.sender].vote == p } := by
   have hg := (holds_modal_iff ..).1 (right_given σ.glob σ.env.2.1 σ.env.1 h)
   have hg : Modality.diamond.afterRunTR _
       (Except.bind (Prog.runSt σ (.cons giveStmt .nil)) _) := hg
+  obtain ⟨hn, -⟩ | ⟨-, _, o, -, hr, -⟩ :=
+    give_run (σ.withEnv (Δ := [.val .uint]) (σ.env.1, ()))
+  · exact absurd ⟨h.1, h.2.1, h.2.2.1⟩ hn
+  obtain ⟨τ, hr⟩ : ∃ τ, Prog.runSt σ (.cons giveStmt .nil) = .ok τ := call_returns rfl hr
   rw [hr] at hg
-  exact ⟨τ, hr, can_vote { τ.glob with tx := { τ.tx with msgSender := τ.env.1 } }
-    τ.env.2.1 τ.env.1 hg.1⟩
+  refine ⟨τ, hr, ?_⟩
+  let ρ : State DocsBallot [.val .uint, .val .uint] :=
+    { τ with tx := { τ.tx with msgSender := τ.env.1 } }
+  have hv := (holds_modal_iff ..).1 (can_vote ρ.glob ρ.env.2.1 ρ.env.1 hg.1)
+  have hv : Modality.diamond.afterRunTR _
+      (Except.bind (Prog.runSt ρ (.cons voteStmt .nil)) _) := hv
+  obtain ⟨hn, -⟩ | ⟨-, _, o, -, hr, -⟩ :=
+    vote_run (ρ.withEnv (Δ := [.val .uint]) (ρ.env.2.1, ()))
+  · exact absurd hg.1 hn
+  obtain ⟨τ', hr⟩ : ∃ τ', Prog.runSt ρ (.cons voteStmt .nil) = .ok τ' := call_returns rfl hr
+  rw [hr] at hv
+  exact ⟨τ', hr, hv.1⟩
+
+/-- `new_voter_votes` is not vacuous: its hypothesis holds of a ballot with one proposal and
+no votes, the chairperson as the sender. -/
+theorem new_voter_exists : ∃ σ, holds σ newVoterReq := by
+  let st := match Stmt.runSt (State.init DocsBallot)
+      (.push (.loc (.root "proposals" rfl)) none rfl) with
+    | .ok τ => τ.storage
+    | .error _ => (State.init DocsBallot).storage
+  refine ⟨((State.init DocsBallot).withStorage st |>.push (t := .val .uint) ⟨0, by decide⟩).push
+    (t := .val .uint) ⟨1, by decide⟩, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals with_unfolding_all rfl
 
 /-- A caller already marked has no successful `vote`, for any proposal. -/
 theorem marked_cannot_vote : ⊨ᶠ dl!{ ∀ uint q; ∀ uint p;
@@ -740,8 +768,8 @@ theorem marked_cannot_vote : ⊨ᶠ dl!{ ∀ uint q; ∀ uint p;
   total_contract .nonpayable vote_unmarked
   all_goals (sol_symex; sol_close)
 
-/-- `[s; P] ψ` from `[s;] φ` and `φ → [P] ψ` in every state. -/
-theorem box_seq {Γ Γ₁ Γ₂ Γ₀ : Ctx} {H : Hyps DocsBallot [] Γ} {s : Stmt DocsBallot Γ Γ₁}
+/-- `[s; P] ψ` from `[s;] φ` and `φ → [P] ψ` in every state, and the same at the diamond. -/
+theorem modal_seq {Γ Γ₁ Γ₂ Γ₀ : Ctx} {H : Hyps DocsBallot [] Γ} {s : Stmt DocsBallot Γ Γ₁}
     {P : Prog DocsBallot Γ₁ Γ₂}
     {κ : Frames DocsBallot Γ₂ Γ₀} {m : Modality} (φ : Fml DocsBallot Γ₁) {ψ : Fml DocsBallot Γ₀}
     (h1 : Fml.Valid (H.wrap (.modal m (.cons s .nil) .nil φ)))
@@ -756,7 +784,7 @@ theorem box_seq {Γ Γ₁ Γ₂ Γ₀ : Ctx} {H : Hyps DocsBallot [] Γ} {s : St
 
 /-- **A second vote by the same caller has no successful run**, for any two proposals. -/
 theorem no_second_vote : ⊨ᶠ dl!{ [ vote(p); vote(q); ] false } := by
-  refine box_seq (H := (Hyps.nil.all (Var.user "q") PrimTy.uint).all (Var.user "p") PrimTy.uint)
+  refine modal_seq (H := (Hyps.nil.all (Var.user "q") PrimTy.uint).all (Var.user "p") PrimTy.uint)
     cdlIn![uint q, uint p]{ voters[msg.sender].voted == true } ?_
     (fun τ => marked_cannot_vote τ.glob τ.env.2.1 τ.env.1)
   dsimp only [Hyps.wrap]
@@ -772,7 +800,8 @@ abbrev looseReq : Fml DocsBallot [.val .uint] := cdlIn![uint se1]{
 
 /-- **Control**: without `proposal < proposals.length` the specification of `vote` is not
 total, whatever it ensures. An entitled caller of a ballot with no proposals reverts. In
-the source the bound is checked last, by `proposals[proposal].voteCount += w`, after
+the source the bound is checked only in the last statement,
+`proposals[proposal].voteCount += w`, after
 `sender.voted` and `sender.vote` were written; the whole call then reverts, writes included. -/
 theorem vote_needs_bound {Γ : Ctx} {ens frame : Fml DocsBallot (Olds ++ [.val .uint])} :
     ¬ TotalSpec (CallRet.none (Γ := Γ)) voteBody looseReq ens frame := by
@@ -799,7 +828,8 @@ theorem vote_needs_bound {Γ : Ctx} {ens frame : Fml DocsBallot (Olds ++ [.val .
 
 /-- The results, for one pin. -/
 def results := And.intro @give_total <| And.intro @vote_total <| And.intro @right_given <|
-  And.intro @can_vote <| And.intro @new_voter_votes <| And.intro @marked_cannot_vote <|
+  And.intro @can_vote <| And.intro @new_voter_votes <| And.intro new_voter_exists <|
+  And.intro @marked_cannot_vote <|
   And.intro @no_second_vote @vote_needs_bound
 /--
 info: 'Solidity.Examples.TotalSpecs.DocsBallot.results' depends on axioms: [propext, Classical.choice, Quot.sound]
