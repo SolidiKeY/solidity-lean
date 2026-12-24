@@ -7,15 +7,20 @@ import Solidity.Taclets.Loops.LoopRun
 # The array sum returns the exact sum or reverts
 
 A total specification of `sum` (`Examples/Benchmark/Algorithms/Sum.lean`) at run level: its
-`requires`, that the elements sum below `2 ^ 256`, cannot be written as a clause, so the two
-halves are stated over states (`RunSpec`, the halves of `TotalSpec` with predicates for clauses).
+`requires`, that the elements sum below `2 ^ 256`, has no clause to name it (the specification
+language has no sequence fold), so the two halves are stated over states: `RunSpec`, the halves
+of `TotalSpec` with predicates for clauses, which gives the `TotalSpec` at predicates that are
+clauses (`RunSpec.totalSpec`).
 
+* `values`: the numbers the heap holds at the array, the sequence of `memSeqV`
+  (`memSeqV_values`).
 * `body_run`: the body's run as one equation, by induction on the elements left (`loop_run`):
   the frame with the sum returned, or a revert where the sum does not fit.
 * `sum_total`: the two halves, for every frame; `sum_natural`: the port's `NaturalSpec`.
 * `sum_keeps`: a run that returns keeps the storage, the heap, the ledger, the balance and
   the transaction.
-* `call_returns`, `call_reverts`: the same at a call statement, in any context.
+* `call_returns`, `call_reverts`: at a call statement in any context, the sum assigned to a
+  local where it fits, and a revert, whatever takes the result, where it does not.
 * `pair_reverts`, `pair_call_reverts`: `[2 ^ 255, 2 ^ 255]` sums to exactly `2 ^ 256` and
   reverts; `pair_returns`: with the second element one less, the sum is returned.
 
@@ -359,7 +364,7 @@ theorem sum_keeps {σ : State Sum Pars} {τ : State Sum (.val .uint :: Pars)} (h
 section Call
 variable {Γ : Ctx} {σ : State Sum Γ} {args : Args Sum Γ Pars} {r : HRef σ.H Arr}
 
-/-- `x = sum(xs);` where the sum fits: `x` is the sum, and nothing else of the caller changed. -/
+/-- `x = sum(xs);` where the sum fits: the local `x` is the sum, and nothing else of the caller changed. -/
 theorem call_returns (ha : args.evalT σ = .ok (some r, ())) (hs : (values σ.heap r).sum < 2 ^ 256)
     (f : Name) (y : Var) (x : Idx Γ (.val .uint)) :
     Stmt.run σ (.call f args (.val .uint y (some x)) body) =
