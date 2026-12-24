@@ -25,8 +25,7 @@ the lift fails for every `D` and binding of bodies (`sessionLift_declared_refuse
 runs it; no theorem proves it.
 
 **Suggested fix.** A new lift statement over the program's declarations, in the names premise and in
-the body binding, on a session that carries panic data (its frame law is
-`Correctness/Panic/SessionLaw.lean`; the session is not defined yet). On the current session the
+the body binding, on a session that carries panic data (not defined yet). On the current session the
 restricted lifts are false, given `Elaborates`; on the new one they are open. -/
 
 namespace Solidity.Examples.RedTeam.Statements.SessionLiftPanic
