@@ -1,0 +1,48 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.assign_add": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.assign_shl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.decode_shl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.fnValue_shl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.inline_shl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.mixed_signs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.mod_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.mod_wraps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.power_literal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/CalculusArithmetic.lean:Solidity.Examples.RedTeam.Hunt.CalculusArithmetic.source_implicit": []
+}
