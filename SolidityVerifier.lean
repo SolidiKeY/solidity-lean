@@ -178,6 +178,7 @@ import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CertificateCheckSound
+import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DifferentialAgreement
@@ -199,6 +200,7 @@ import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
 import Solidity.MachineSpec.Exact
+import Solidity.PredicateSpec.Meaning
 import Solidity.Roadmap.Controls
 import Solidity.Roadmap.V16.Relational
 import Solidity.Roadmap.V16.Specifications
