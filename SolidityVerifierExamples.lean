@@ -322,6 +322,7 @@ import Solidity.Examples.RedTeam.Typing.ConstantWrite
 import Solidity.Examples.RedTeam.Typing.EnumConversions
 import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
+import Solidity.Examples.Reentrancy.StatusGuard
 import Solidity.Examples.Roadmap.V16.CallbackControls
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.Site.Playground.Compose
