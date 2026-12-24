@@ -1,4 +1,4 @@
-import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
+import Solidity.Examples.SumInvariants.RefundEscrow
 
 /-!
 # A vault that books token deposits
@@ -12,19 +12,23 @@ is a ghost the theorems quantify over: that the token moved so is assumed, never
 
 * `deposit_result`: without callbacks `deposit` runs as SafeERC20's call followed by the checked
   `booked += v`, under `standardERC20` alone; `deposit_result_needs_standard`: not without it.
-* `deposit_backed`: a successful `deposit` keeps `booked` at most the vault's token balance
-  (`Backed`), under `balanceAccounting` and `noFeeOnTransfer` alone. `standardERC20` is not used:
-  a run that succeeds in the model had a `true` return.
+* `deposit_backed`: without callbacks, a successful `deposit` keeps `booked` at most the vault's
+  token balance (`Backed`), under `balanceAccounting` and `noFeeOnTransfer`. `standardERC20` is
+  not used: a run that succeeds in the model had a `true` return. Nothing is claimed of `deposit`
+  with callbacks.
 * `deposit_backed_denied`: the goal's policy refuses that proof when `noFeeOnTransfer` is denied.
 * `fee_breaks_backing`: a fee-charging move that keeps the accounting, after which `booked`
   exceeds the balance.
 * `depositMeasured` books the difference of two `balanceOf` reads, in two readings of the calls:
-  * Callback runs (`ExecP`), where each call may return anything. `measured_backed`: `Backed` is
-    kept where the reads are the ledger's balances, whatever the fee, under `noCallbackDuringCall`;
-    `measured_needs_quiet`: not without it. `measured_fee_run`: a run with a fee.
-  * The run without callbacks (`Prog.run`). `measured_run_backed`: `Backed` is kept under
-    `balanceAccounting`, but only because identical calls of one transaction have one recorded
-    outcome: both reads agree, whatever was credited, and nothing is booked (`measured_body_run`).
+  * Callback runs (`ExecP`) of its body, whose end state holds the reads; each call may return
+    anything. `measured_backed`: `Backed` is kept if the reads are the ledger's balances, whatever
+    the fee, under `noCallbackDuringCall`; `measured_needs_quiet`: not without it.
+    `measured_fee_run`: a run with a fee. That the reads are the ledger's is a further assumption
+    about the token; no `ProtocolAssumption` names it, so it stands in the conclusion.
+  * The call without callbacks (`Prog.run`). `measured_run_backed`: `Backed` is kept under
+    `balanceAccounting`. There identical calls of one transaction have one recorded outcome, so both
+    reads agree and nothing is booked (`measured_body_run`): with a nonzero credit they are not both
+    the ledger's balances, and this run does not describe an honest token.
 
 A run that reverts has no end state; `Backed` is stated of the runs that succeed.
 -/
@@ -95,7 +99,6 @@ def depositRest : Prog TokenVault [.val .uint, .val .uint] [.val .uint, .val .ui
 theorem seq_nil {Γ Δ : Ctx} {X : TStep TokenVault Γ Δ} {σ : State TokenVault Γ}
     {r : TRes (Out TokenVault σ.H Δ)} (h : X σ = r) : TRun.seq X TRun.nil σ = r := by
   unfold TRun.seq; rw [h]; cases r <;> rfl
-
 /-- `booked += v;` is the checked sum. -/
 theorem rest_run (τ : State TokenVault [.val .uint, .val .uint]) :
     depositRest.run τ = match PrimTy.uint.ofInt? (readWord τ.storage booked + τ.env.2.1.val) with
@@ -143,7 +146,6 @@ theorem deposit_result (σ : DepositState) :
       (Prog.run σ sumCall[TokenVault]{ deposit } = depositBy safeAccepts σ) :=
   have ⟨safe, _⟩ := externalCallPatterns_sound
   fun premises => run_by (safe _ _ pull (calling σ) premises)
-
 example (σ : DepositState) :
     ProtocolPremise.reportKeys (pull.safePremises (calling σ)) = ["standardERC20"] := rfl
 
@@ -152,7 +154,6 @@ example (σ : DepositState) :
 /-- `booked` is at most the vault's token balance on the ledger. -/
 def Backed {Γ : Ctx} (σ : State TokenVault Γ) (ledger : TokenLedger) : Prop :=
   readWord σ.storage booked ≤ ledger σ.tx.selfAddress.1.toNat
-
 /-- A successful `deposit(v);` adds exactly `v` to `booked`. -/
 theorem deposit_books {σ : DepositState} {o}
     (hr : Prog.run σ sumCall[TokenVault]{ deposit } = .ok o) :
@@ -163,13 +164,12 @@ theorem deposit_books {σ : DepositState} {o}
   split at hr <;> cases hr
   rename_i b hb
   exact ⟨(read_save (p := booked) (s := σ.storage) (v := b) rfl).trans (checked hb), rfl⟩
-
 /-- The premises of `deposit_backed`: the token keeps its books and takes no fee. -/
 def ledgerPremises (m : TokenMove) : List ProtocolPremise := [m.accountingPremise, m.feePremise]
 
-/-- **A successful `deposit(v);` keeps `booked` at most the vault's token balance**, when the token
-moved as the call's arguments say (`hm`), under `balanceAccounting` and `noFeeOnTransfer`. With
-`msg.sender == address(this)` the first is false. -/
+/-- **Without callbacks a successful `deposit(v);` keeps `booked` at most the vault's token balance**,
+when the token moved as the call's arguments say (`hm`), under `balanceAccounting` and
+`noFeeOnTransfer`. The first includes `src ≠ dst`: a deposit by the vault itself is not covered. -/
 theorem deposit_backed (σ : DepositState) (o) (m : TokenMove)
     (hr : Prog.run σ sumCall[TokenVault]{ deposit } = .ok o)
     (hm : pull.move (calling σ) m.pre m.post m.credit = some m) (h : Backed σ m.pre) :
@@ -191,7 +191,6 @@ theorem deposit_backed_denied (m : TokenMove) :
       ((ledgerPremises m).map ProtocolPremise.assumption) = false :=
   have ⟨_, _, _, _, _, _, _, _, _, deny, _⟩ := externalCallPatterns_sound
   deny _ _ (.tail _ (.head _))
-
 /-- Denying only keys that proof does not list admits it. -/
 example (m : TokenMove) : ProtocolAssumption.allows [] [.standardERC20, .noCallbackDuringCall]
     ((ledgerPremises m).map ProtocolPremise.assumption) = true := rfl
@@ -208,7 +207,6 @@ def entering (r : ExtResult) : DepositState :=
   { storage := vault ⟨10, rfl⟩, H := [], heap := Heap.empty, env := (⟨2, rfl⟩, ()),
     tx := { selfAddress := ⟨1, rfl⟩
             ext := [(⟨⟨7, rfl⟩, "transferFrom", [.uint ⟨0, rfl⟩, .uint ⟨1, rfl⟩, .uint ⟨2, rfl⟩]⟩, r)] } }
-
 /-- `standardERC20` is needed: on an empty return SafeERC20 goes on and the model reverts. -/
 theorem deposit_result_needs_standard :
     ∃ σ, pull.outcome (calling σ) = some (.ok []) ∧
@@ -220,11 +218,11 @@ its books, `booked` starts at the balance `10` and ends at `12` with a balance o
 theorem fee_breaks_backing : ∃ (σ : DepositState) (o : Out TokenVault σ.H [.val .uint]),
     Prog.run σ sumCall[TokenVault]{ deposit } = .ok o ∧
     pull.move (calling σ) feeMove.pre feeMove.post feeMove.credit = some feeMove ∧
-    feeMove.Accounting ∧ Backed σ feeMove.pre ∧
+    feeMove.Accounting ∧ ¬ feeMove.FeeFree ∧ Backed σ feeMove.pre ∧
     (feeMove.post o.st.tx.selfAddress.1.toNat : Int) < readWord o.st.storage booked := by
   refine ⟨entering (.ok [⟨1, rfl⟩]), ⟨(entering (.ok [⟨1, rfl⟩])).withStorage
       (((vault ⟨10, rfl⟩).save booked (.prim ⟨12, rfl⟩)).getD (vault ⟨10, rfl⟩)), List.prefix_refl _⟩,
-    (run_by (pull.run _)).trans rfl, rfl, feeMove_accounting, ?_, ?_⟩
+    (run_by (pull.run _)).trans rfl, rfl, feeMove_accounting, by unfold TokenMove.FeeFree; decide, ?_, ?_⟩
   · unfold Backed; decide +kernel
   · decide +kernel
 
@@ -258,7 +256,6 @@ def bookMeasured : Prog TokenVault Measured Measured :=
   .cons (.opAssign .add rfl rfl (.root "booked" rfl) (.binop .sub rfl rfl
     (.simple (.local (.there (.there (.there .here)))))
     (.simple (.local (.there (.there (.there (.there .here)))))))) .nil
-
 /-- The body of `depositMeasured`, whose end state still holds what the two reads returned. -/
 def measuredBody : Prog TokenVault [.val .uint] Measured :=
   .cons (.declLocal .uint (.fresh "se" 2) (some (.simple (.lit 0 rfl)))) <|
@@ -281,13 +278,6 @@ section Rules
 variable {Γ Δ : Ctx} {σ : State TokenVault Γ} {J : StateInv TokenVault} {x : Var}
   {i : Idx (.val .uint :: Γ) (.val .uint)} {τ : State TokenVault (.val .uint :: Γ)}
   {P : Prog TokenVault (.val .uint :: Γ) Δ} {Q : State TokenVault Δ → Prop}
-
-/-- A declared local, its value known (`MappingSum.decl` forgets it). -/
-theorem declExact {p : PrimTy} {e : Val TokenVault Γ p} {Q : State TokenVault (.val p :: Γ) → Prop}
-    (h : ∀ v, e.evalT σ = .ok v → Q (σ.push (t := .val p) v)) :
-    After σ (TRun.declLocal p (some e)) Q := by
-  intro o hr; obtain ⟨v, hv, he⟩ := tbind_ok_inv hr; cases he; exact h v hv
-
 /-- `booked += x - y;` for locals `x` and `y`. -/
 theorem bookDifference {i j : Idx Γ (.val .uint)} {Q : State TokenVault Γ → Prop}
     (h : ∀ t : Storage TokenVault, readWord t booked = readWord σ.storage booked +
@@ -300,7 +290,6 @@ theorem bookDifference {i j : Idx Γ (.val .uint)} {Q : State TokenVault Γ → 
   refine SumInvariants.Operations.store (p := booked) (op := .add) (x := d)
     (fun v t hv ht => h t ?_) o hr
   rw [read_save ht, checked (x := readWord σ.storage booked + d.val) hv, hd]
-
 /-- A callback run of a balance read: any word comes back, in any state `J` allows. -/
 theorem afterC_balance (exit : J.at τ) (h : ∀ st nt sb w, J.at (τ.havoc st nt sb) →
       AfterC J ((τ.havoc st nt sb).setLocal i w) P Q) :
@@ -319,7 +308,6 @@ theorem afterC_balance (exit : J.at τ) (h : ∀ st nt sb w, J.at (τ.havoc st n
       exact h st nt sb r.1 resumed
     | halt hs | violated hs => cases hs.eq_run_of_forksIn rfl
   case tryError hp _ | tryPanic hp _ | tryOther hp _ => rw [SafeCall.execP_revert hp]; trivial
-
 /-- A balance read without callbacks, by the goal's `balanceOf` pattern: the recorded word. -/
 theorem after_balance {R : State TokenVault (.val .uint :: Γ) → Prop}
     (h : ∀ w ws, (balanceOfSelf i).outcome τ = some (.ok (w :: ws)) → R (τ.setLocal i w)) :
@@ -331,7 +319,6 @@ theorem after_balance {R : State TokenVault (.val .uint :: Γ) → Prop}
   rw [reads] at hr; unfold BalanceOf.result at hr
   split at hr <;> cases hr
   exact h _ _ ‹_›
-
 /-- A balance read may return `w` and leave the state. -/
 theorem reaches_balance (w : Word) (exit : J.at τ) (h : Reaches J (τ.setLocal i w) P Q) :
     Reaches J τ (.cons (readBalance x i) P) Q :=
@@ -358,18 +345,17 @@ theorem measured_body_run {σ : DepositState} {o} (hr : Prog.run σ measuredBody
   change After σ _ fun t => readWord t.storage booked = readWord σ.storage booked ∧ t.tx = σ.tx ∧
     before t = after t
   simp only [measuredBody, bookMeasured, readAsset, Prog.runC, Stmt.runC]
-  iterate 3 (apply seq; apply declExact; intro _ h; cases h)
+  iterate 3 (apply seq; apply declVal; intro _ h; cases h)
   apply seq; apply after_balance; intro w ws hw
-  apply seq; apply declExact; intro _ h; cases h
+  apply seq; apply declVal; intro _ h; cases h
   apply seq; apply after_token
-  apply seq; apply declExact; intro _ h; cases h
+  apply seq; apply declVal; intro _ h; cases h
   apply seq; apply after_balance; intro w' ws' hw'
   cases hw.symm.trans hw'
   apply seq; apply bookDifference; intro t ht
   apply MappingSum.done
   change readWord t booked = readWord σ.storage booked + (w.val - w.val) at ht
   exact ⟨by change readWord t booked = _; omega, rfl, rfl⟩
-
 /-- `Backed` after the move, where the two reads were the ledger's balances before and after it. -/
 def BackedIfRead (m : TokenMove) (t : State TokenVault Measured) : Prop :=
   (before t).val = m.pre t.tx.selfAddress.1.toNat →
@@ -377,7 +363,8 @@ def BackedIfRead (m : TokenMove) (t : State TokenVault Measured) : Prop :=
 
 /-- **Booking the measured difference keeps `booked` at most the balance, whatever the fee**: `m` need
 not satisfy `noFeeOnTransfer` nor `balanceAccounting`. It needs `noCallbackDuringCall`, and as in
-the goal the invariant holds where control leaves (`exit`). -/
+the goal the invariant holds where control leaves (`exit`). `BackedIfRead` adds what no key names:
+that the two reads are the ledger's balances. -/
 theorem measured_backed (J : StateInv TokenVault) (σ : DepositState) (m : TokenMove)
     (exit : J.at σ) (h : Backed σ m.pre) :
     ProtocolProof [⟨.noCallbackDuringCall, SafeCall.NoCallback J σ⟩]
@@ -388,13 +375,13 @@ theorem measured_backed (J : StateInv TokenVault) (σ : DepositState) (m : Token
     have e := (premises _ (.head _) : SafeCall.NoCallback J σ) st nt sb hj
     ⟨congrArg State.storage e, congrArg State.net e, congrArg State.selfBalance e⟩
   unfold measuredBody bookMeasured
-  iterate 3 (refine .det rfl (declExact fun _ e => ?_); cases e)
+  iterate 3 (refine .det rfl (declVal fun _ e => ?_); cases e)
   refine afterC_balance exit fun st nt sb w hj => ?_
   obtain ⟨rfl, rfl, rfl⟩ := same st nt sb hj
-  refine .det rfl (declExact fun _ e => ?_); cases e
+  refine .det rfl (declVal fun _ e => ?_); cases e
   refine .tokenCall exit fun st nt sb hj => ?_
   obtain ⟨rfl, rfl, rfl⟩ := same st nt sb hj
-  refine .det rfl (declExact fun _ e => ?_); cases e
+  refine .det rfl (declVal fun _ e => ?_); cases e
   refine afterC_balance exit fun st nt sb w' hj => ?_
   obtain ⟨rfl, rfl, rfl⟩ := same st nt sb hj
   refine .det rfl (bookDifference fun t ht => .nil fun hb ha => ?_)
@@ -406,17 +393,29 @@ theorem measured_backed (J : StateInv TokenVault) (σ : DepositState) (m : Token
   change _ = (m.pre σ.tx.selfAddress.1.toNat : Int) at hb
   rw [ht, ha, hb]; omega
 
-/-- `measured_backed` for the run without callbacks, under `balanceAccounting` alone: nothing is
-booked (`measured_body_run`) and a credit does not lower the balance. -/
+/-- `depositMeasured(v);` leaves the storage and transaction its body does. -/
+theorem measured_call_run {σ : DepositState} {o}
+    (hr : Prog.run σ sumCall[TokenVault]{ depositMeasured } = .ok o) : ∃ u,
+    Prog.run σ measuredBody = .ok u ∧ o.st.storage = u.st.storage ∧ o.st.tx = u.st.tx := by
+  have source : Prog.run σ sumCall[TokenVault]{ depositMeasured } = TRun.seq (fun σ : DepositState =>
+    TRun.callFrom (.rets .nil) measuredBody.ext measuredBody.runR σ ⟨σ, List.prefix_refl _⟩)
+    TRun.nil σ := rfl
+  rw [source, seq_nil rfl] at hr; obtain ⟨u, hu, he⟩ := tbind_ok_inv hr
+  cases he; exact ⟨u, hu, rfl, rfl⟩
+
+/-- `depositMeasured(v);` without callbacks keeps `Backed` under `balanceAccounting` alone: nothing
+is booked (`measured_body_run`) and a credit does not lower the balance. -/
 theorem measured_run_backed {σ : DepositState} {o} (m : TokenMove)
-    (hr : Prog.run σ measuredBody = .ok o) (hd : m.dst = σ.tx.selfAddress.1.toNat)
-    (h : Backed σ m.pre) : ProtocolProof [m.accountingPremise] (Backed o.st m.post) := by
+    (hr : Prog.run σ sumCall[TokenVault]{ depositMeasured } = .ok o)
+    (hd : m.dst = σ.tx.selfAddress.1.toNat) (h : Backed σ m.pre) :
+    ProtocolProof [m.accountingPremise] (Backed o.st m.post) := by
   intro premises
   obtain ⟨_, _, credited, _⟩ : m.Accounting := premises _ (.head _)
-  have run := measured_body_run hr
+  obtain ⟨u, hu, hs, ht⟩ := measured_call_run hr
+  have run := measured_body_run hu
   unfold Backed at h ⊢
   rw [← hd] at h
-  rw [run.1, run.2.1, ← hd, credited]; omega
+  rw [hs, ht, run.1, run.2.1, ← hd, credited]; omega
 
 /-! ### Controls on `depositMeasured` -/
 
@@ -426,11 +425,9 @@ def pinned (σ : DepositState) : StateInv TokenVault :=
 /-- `noCallbackDuringCall` holds of it. -/
 theorem pinned_quiet (σ : DepositState) : SafeCall.NoCallback (pinned σ) σ := by
   rintro st nt sb ⟨hs, hn, hb⟩; cases hs; cases hn; cases hb; rfl
-
 /-- Where `booked += post - pre;` starts after reads of `w` and `w'`, the token call leaving `st`. -/
 def booking (σ : DepositState) (st : Storage TokenVault) (w w' : Word) : State TokenVault Measured :=
   { σ with storage := st, env := (token st, token σ.storage, token σ.storage, w', w, σ.env) }
-
 /-- `depositMeasured` may read `w`, then `w'`, the token call leaving `st`. -/
 theorem measured_reaches {J : StateInv TokenVault} (σ : DepositState) (st : Storage TokenVault)
     (w w' : Word) (exit : J.at σ) (resume : J.at (σ.withStorage st))
@@ -448,7 +445,6 @@ theorem measured_fee_run :
   measured_reaches (J := pinned (entering (.ok []))) (entering (.ok []))
     (vault ⟨10, rfl⟩) ⟨10, rfl⟩ ⟨11, rfl⟩ ⟨rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl⟩
     (.rest rfl (by decide +kernel) fun _ h => h)
-
 /-- `3` tokens from `0` to `1`, no fee: the balance of `1` goes from `10` to `13`. -/
 def wholeMove : TokenMove :=
   ⟨fun _ => 10, fun a => if a = 0 then 7 else if a = 1 then 13 else 10, 0, 1, 3, 3⟩
@@ -488,5 +484,9 @@ theorem measured_needs_quiet : ∃ (J : StateInv TokenVault) (σ : DepositState)
 #guard_msgs (whitespace := lax) in #print axioms measured_run_backed
 /-- info: 'Solidity.Examples.CallPatternClients.TokenDeposit.measured_needs_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms measured_needs_quiet
+/-- info: 'Solidity.Examples.CallPatternClients.TokenDeposit.measured_fee_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms measured_fee_run
+/-- info: 'Solidity.Examples.CallPatternClients.TokenDeposit.deposit_result_needs_standard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms deposit_result_needs_standard
 
 end Solidity.Examples.CallPatternClients.TokenDeposit
