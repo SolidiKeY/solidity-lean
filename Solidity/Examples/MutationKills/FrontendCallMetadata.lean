@@ -199,9 +199,11 @@ private def erased : Candidate := candidate [] 7 "f" (function
 
 /-- Dispatch of one call through a variable of type `type`: its targets and
 the number of calls it leaves unresolved. -/
-private def dispatch (type : String) (target : Candidate) : List Int × Nat :=
+private def dispatch (type : String) (target : Candidate) (overrides : List Candidate := []) :
+    List Int × Nat :=
   let holder := node "VariableDeclaration" type [("id", toJson (9 : Int))]
-  let result := inspectCall [holder] [target] [] (called (node "Identifier" type
+  let result := inspectCall [holder] (target :: overrides)
+    (overrides.map fun other => (target.id, other.id)) (called (node "Identifier" type
     [("referencedDeclaration", toJson (9 : Int))]))
   (result.targets, result.unresolved.length)
 
@@ -213,6 +215,14 @@ private def external : Candidate :=
 #guard dispatch "function (uint256) external" { external with native := none } == ([], 1)
 #guard dispatch "function (uint256) external" { external with visibility := "internal" } == ([], 1)
 #guard dispatch "function (uint256)" { external with kind := "getter", getter := true } == ([], 0)
+
+-- An overridden candidate is checked itself, not only the function that overrides it.
+#guard dispatch "function (address) external" { external with source := some ⟨[.address], []⟩ }
+  [{ external with id := 8, source := some ⟨[.address], []⟩ }] == ([7, 8], 0)
+#guard dispatch "function (address) external" external
+  [{ external with id := 8, source := some ⟨[.address], []⟩ }] == ([], 1)
+#guard dispatch "function (uint256) external" { external with visibility := "internal" }
+  [{ external with id := 8 }] == ([], 1)
 
 end Dispatch
 
