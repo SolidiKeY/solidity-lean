@@ -1,0 +1,124 @@
+{
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_bad_object_names": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_dotted_names": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_repeated_object_names": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_reserved_names": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_shadowing_across_function": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.args_head": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.assemble_count": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.block_init": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.case_bodies": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.declOk_function": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.declOk_reserved": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.hexValue_digit": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.init_checked": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.items_all_functions": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_fuel": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_id_char": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_id_start": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_leading_zero": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_number_then_letter": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_open_comment": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_open_hex": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_open_string": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_string_newline": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.lex_unknown_char": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.litTok_bool": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.loop_init_function": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.members_distinct": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.mkLit_range": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parse_case_label": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parse_code_word": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parse_leave": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parse_loop_let": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parse_missing_block": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parse_object_end": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parse_trailing": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parse_unknown_function": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parseArgs_open": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parseArgs1_open": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parseExpr_unknown": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parseHeader_arrow": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parseInit_arity": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.parseItems_shadow": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.pc_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.reserved_object_name": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.resolveTargets_unknown": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.scanSigs_open": [],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.switch_nonempty": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.switch_values": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.targets_distinct": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.var_binder": [
+  "propext"
+ ]
+}
