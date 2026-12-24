@@ -6,14 +6,15 @@ import Solidity.Semantics.Termination
 # Binary search never reverts, and is correct on sorted arrays
 
 Runs of `search` and `lowerBound` (`Benchmark/Algorithms/BinarySearch.lean`).
-* Every array, sorted or not: the midpoint lies in `[lo, hi)` (`mid_eval`) and no turn of either
-  loop reverts (`search_turn`, `lowerBound_turn`); both bodies return, by the measure `hi - lo`
+* Every array, sorted or not: where `lo < hi <= xs.length`, as the invariants keep it, the
+  midpoint lies in `[lo, hi)` (`mid_eval`) and no turn of either loop reverts (`search_turn`,
+  `lowerBound_turn`); both bodies return, by the measure `hi - lo`
   (`search_returns`, `lowerBound_returns`).
 * A sorted array: `search` returns an index of `key`, or the length when `key` is absent
   (`Found`); `lowerBound` returns the leftmost insertion point (`Leftmost`).
 
-Exhaustion: the runs are `.ok`, so none is exhausted. `xs` is a set memory reference, as a call
-passes one.
+Exhaustion: the runs are `.ok`, so none is exhausted. The theorems take `xs` as a
+set memory reference `r`.
 -/
 
 namespace Solidity.Examples.TotalSpecs.BinarySearch
@@ -63,14 +64,10 @@ def lowerTurn := loop_part% 2 lowerBoundBody
 def elems {Γ : Ctx} (σ : State BinarySearch Γ) (r : HRef σ.H Arr) : List U :=
   MObj.elems .dyn (σ.heap.get r)
 
-theorem uint_range (x : U) :
-    0 ≤ x.1 ∧ x.1 < 115792089237316195423570985008687907853269984665640564039457584007913129639936 := by
-  have := x.2; simpa only [PrimTy.inRange, decide_eq_true_eq] using this
-
 theorem ofInt_some {n : Int} (h0 : 0 ≤ n)
     (h1 : n < 115792089237316195423570985008687907853269984665640564039457584007913129639936) :
     ∃ m : U, PrimTy.uint.ofInt? n = some m ∧ m.1 = n := by
-  have h : PrimTy.uint.inRange n = true := by simp only [PrimTy.inRange, decide_eq_true_eq]; omega
+  have h := CloseS.inRange_uint_of h0 h1
   exact ⟨⟨n, h⟩, dif_pos h, rfl⟩
 
 abbrev SCtx : Ctx := [.val .bool, .val .uint, .val .uint, .val .uint, .val .uint, .mem Arr]
@@ -92,14 +89,12 @@ variable {Γ Γ' : Ctx} {σ : State BinarySearch Γ}
 theorem runSt_decl {p : PrimTy} {x : Var} {e : Val BinarySearch Γ p} {v : p.Denote}
     {P : Prog BinarySearch (.val p :: Γ) Γ'} (h : e.evalT σ = .ok v) :
     Prog.runSt σ (.cons (.declLocal p x (some e)) P) = Prog.runSt (σ.push (t := .val p) v) P := by
-  rw [Prog.runSt_cons, Stmt.runSt_declLocal, h]; rfl
+  rw [Prog.runSt_declLocal_cons, h]; rfl
 
 theorem runSt_assign {p : PrimTy} {i : Idx Γ (.val p)} {e : Val BinarySearch Γ p} {v : p.Denote}
     {P : Prog BinarySearch Γ Γ'} (h : e.evalT σ = .ok v) :
     Prog.runSt σ (.cons (.assignLocal i e) P) = Prog.runSt (σ.setLocal i v) P := by
-  rw [Prog.runSt_cons]
-  show ((TRun.assignLocal i e σ).map _).bind _ = _
-  simp only [TRun.assignLocal, h, bind, Except.bind, pure, Except.pure, Except.map]
+  rw [Prog.runSt_cons, Stmt.runSt_assignLocal, h]; rfl
 
 theorem runSt_ite {Γ₁ Γ₂ : Ctx} {c : Val BinarySearch Γ .bool} {b : Bool}
     {T : Prog BinarySearch Γ Γ₁} {E : Prog BinarySearch Γ Γ₂} {P : Prog BinarySearch Γ Γ'}
@@ -109,6 +104,17 @@ theorem runSt_ite {Γ₁ Γ₂ : Ctx} {c : Val BinarySearch Γ .bool} {b : Bool}
         (Prog.runSt · P) := by
   rw [Prog.runSt_cons, Stmt.runSt_ite, h]; rfl
 
+/-- A turn whose test `c` holds: the midpoint `m` declared, then one local set. -/
+theorem runSt_turn {p q : PrimTy} {x : Var} {e : Val BinarySearch Γ p} {m : p.Denote}
+    {c : Val BinarySearch (.val p :: Γ) .bool} {i : Idx (.val p :: Γ) (.val q)}
+    {d : Val BinarySearch (.val p :: Γ) q} {v : q.Denote} {Γ₂ : Ctx}
+    {E : Prog BinarySearch (.val p :: Γ) Γ₂} (he : e.evalT σ = .ok m)
+    (hc : c.evalT (σ.push (t := .val p) m) = .ok true)
+    (hd : d.evalT (σ.push (t := .val p) m) = .ok v) :
+    Prog.runSt σ (.cons (.declLocal p x (some e)) (.cons (.ite c (.cons (.assignLocal i d) .nil) E) .nil)) =
+      .ok ((σ.push (t := .val p) m).setLocal i v) := by
+  rw [runSt_decl he, runSt_ite hc, if_pos rfl, runSt_assign hd]; rfl
+
 /-- **The midpoint**: where `lo < hi`, `lo + (hi - lo) / 2` is evaluated without a
 revert and lies in `[lo, hi)`. -/
 theorem mid_eval (σ : State BinarySearch Γ) (lo hi : Idx Γ (.val .uint))
@@ -117,8 +123,8 @@ theorem mid_eval (σ : State BinarySearch Γ) (lo hi : Idx Γ (.val .uint))
       Val.evalT σ (p := .uint) (.binop .add rfl rfl (.simple (.local lo)) (.binop .div rfl rfl
         (.binop .sub rfl rfl (.simple (.local hi)) (.simple (.local lo)))
         (.simple (.lit 2 rfl)))) = .ok m := by
-  have hl := uint_range (TEnv.get lo σ.env)
-  have hh := uint_range (TEnv.get hi σ.env)
+  have hl := CloseS.uintRange (TEnv.get lo σ.env)
+  have hh := CloseS.uintRange (TEnv.get hi σ.env)
   obtain ⟨d, hd, hd'⟩ := ofInt_some (n := (TEnv.get hi σ.env : U).1 - (TEnv.get lo σ.env : U).1)
     (by omega) (by omega)
   obtain ⟨q, hq, hq'⟩ := ofInt_some (n := Int.tdiv d.1 2)
@@ -164,8 +170,8 @@ theorem search_turn (lo hi ret : U) (h : lo.1 < hi.1) (hn : hi.1 ≤ (elems σ r
   obtain ⟨m, hm, he⟩ := mid_eval (sHead σ r key false lo hi ret)
     (.there (.there .here)) (.there .here) h
   replace hm : lo.1 ≤ m.1 ∧ m.1 < hi.1 := hm
-  have hl := uint_range lo
-  have hh := uint_range hi
+  have hl := CloseS.uintRange lo
+  have hh := CloseS.uintRange hi
   obtain ⟨v, hv⟩ : ∃ v, (elems σ r)[m.1.toNat]? = some v :=
     ⟨_, List.getElem?_eq_getElem (by omega)⟩
   refine ⟨m, v, hm, hv, ?_⟩
@@ -175,13 +181,12 @@ theorem search_turn (lo hi ret : U) (h : lo.1 < hi.1) (hn : hi.1 ≤ (elems σ r
       (.there (.there .here)))))) rfl) (.simple (.local .here)))) = .ok v := by
     show TRes.ofOpt (elems σ r)[m.1.toNat]? = _
     rw [hv]; rfl
-  have c1 := lt_eval rd (y := .local (.there (.there (.there (.there (.there .here)))))) 
+  have c1 := lt_eval rd (y := .local (.there (.there (.there (.there (.there .here))))))
   have c2 := lt_eval' rd (x := .local (.there (.there (.there (.there (.there .here))))))
   by_cases hc : v.1 < key.1
   · refine ⟨false, m', hi, ret, ?_, .inl ⟨hc, rfl, h2, rfl⟩⟩
-    exact congrArg (Except.map _) ((runSt_decl he).trans ((runSt_ite (c1.trans
-      (congrArg Except.ok (decide_eq_true hc)))).trans (congrArg (Except.bind · _)
-        (congrArg (Except.map _) (runSt_assign (succ_eval τ .here h1))))))
+    exact congrArg (Except.map _) (runSt_turn he (c1.trans (congrArg Except.ok (decide_eq_true hc)))
+      (succ_eval τ .here h1))
   have c1 := c1.trans (congrArg Except.ok (decide_eq_false hc))
   by_cases hc' : key.1 < v.1
   · refine ⟨false, lo, m, ret, ?_, .inr (.inl ⟨hc', rfl, rfl, rfl⟩)⟩
@@ -197,7 +202,8 @@ theorem search_guard (f : Bool) (lo hi ret : U) :
     searchGuard.evalT (sHead σ r key f lo hi ret) = .ok (!f && decide (lo.1 < hi.1)) := by
   cases f <;> rfl
 
-/-- **No operation of `lowerBound`'s loop body reverts**, sorted or not. -/
+/-- **No operation of `lowerBound`'s loop body reverts**, sorted or not, from a head with
+`lo < hi <= xs.length`; its midpoint `m` lies in `[lo, hi)`. -/
 theorem lowerBound_turn (lo hi ret : U) (h : lo.1 < hi.1) (hn : hi.1 ≤ (elems σ r).length) :
     ∃ m v : U, (lo.1 ≤ m.1 ∧ m.1 < hi.1) ∧ (elems σ r)[m.1.toNat]? = some v ∧
       ∃ lo' hi', (Prog.runSt (lHead σ r key lo hi ret) lowerTurn).map
@@ -205,8 +211,8 @@ theorem lowerBound_turn (lo hi ret : U) (h : lo.1 < hi.1) (hn : hi.1 ≤ (elems 
         ((v.1 < key.1 ∧ lo'.1 = m.1 + 1 ∧ hi' = hi) ∨ (key.1 ≤ v.1 ∧ lo' = lo ∧ hi' = m)) := by
   obtain ⟨m, hm, he⟩ := mid_eval (lHead σ r key lo hi ret) (.there .here) .here h
   replace hm : lo.1 ≤ m.1 ∧ m.1 < hi.1 := hm
-  have hl := uint_range lo
-  have hh := uint_range hi
+  have hl := CloseS.uintRange lo
+  have hh := CloseS.uintRange hi
   obtain ⟨v, hv⟩ : ∃ v, (elems σ r)[m.1.toNat]? = some v :=
     ⟨_, List.getElem?_eq_getElem (by omega)⟩
   refine ⟨m, v, hm, hv, ?_⟩
@@ -219,9 +225,8 @@ theorem lowerBound_turn (lo hi ret : U) (h : lo.1 < hi.1) (hn : hi.1 ≤ (elems 
   have c1 := lt_eval rd (y := .local (.there (.there (.there (.there .here)))))
   by_cases hc : v.1 < key.1
   · refine ⟨m', hi, ?_, .inl ⟨hc, h2, rfl⟩⟩
-    exact congrArg (Except.map _) ((runSt_decl he).trans ((runSt_ite (c1.trans
-      (congrArg Except.ok (decide_eq_true hc)))).trans (congrArg (Except.bind · _)
-        (congrArg (Except.map _) (runSt_assign (succ_eval τ .here h1))))))
+    exact congrArg (Except.map _) (runSt_turn he (c1.trans (congrArg Except.ok (decide_eq_true hc)))
+      (succ_eval τ .here h1))
   · refine ⟨lo, m, ?_, .inr ⟨by omega, rfl, rfl⟩⟩
     exact congrArg (Except.map _) ((runSt_decl he).trans (runSt_ite (c1.trans
       (congrArg Except.ok (decide_eq_false hc)))))
@@ -278,7 +283,7 @@ theorem search_loop (lo hi ret : U) (h : SearchInv key (elems σ r) false lo hi 
       obtain ⟨rfl, hlt⟩ := hg
       obtain ⟨m, v, hm, hv, f', lo', hi', ret', hrun, hcase⟩ := search_turn σ r key lo hi ret hlt hb.2
       refine ⟨_, hrun, ⟨_, _, _, _, rfl, ?_⟩, ?_⟩
-      · have h0 := uint_range lo
+      · have h0 := CloseS.uintRange lo
         rcases hcase with ⟨hc, rfl, e, rfl⟩ | ⟨hc, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩
         · refine ⟨by omega, nofun, fun S j w hw => ⟨fun hj => ?_, (hs S j w hw).2⟩⟩
           rcases Nat.lt_trichotomy j m.1.toNat with h | rfl | h
@@ -320,7 +325,7 @@ theorem lowerBound_loop (lo hi ret : U) (h : LowerInv key (elems σ r) lo hi) :
       rintro _ ⟨lo, hi, rfl, ⟨hb, hs⟩⟩ hg
       have hlt := of_decide_eq_true (Except.ok.inj ((guard lo hi).symm.trans hg))
       obtain ⟨m, v, hm, hv, lo', hi', hrun, hcase⟩ := lowerBound_turn σ r key lo hi ret hlt hb.2
-      have h0 := uint_range lo
+      have h0 := CloseS.uintRange lo
       refine ⟨_, hrun, ⟨_, _, rfl, ?_⟩, ?_⟩
       · rcases hcase with ⟨hc, e, rfl⟩ | ⟨hc, rfl, rfl⟩
         · refine ⟨by omega, fun S j w hw => ⟨fun hj => ?_, (hs S j w hw).2⟩⟩
@@ -357,7 +362,7 @@ theorem search_returns (ret₀ : U) : ∃ f lo hi ret,
   let zero : U := ⟨0, rfl⟩
   have hn : (σ.heap.lenU r).1 = (elems σ r).length := rfl
   obtain ⟨f, lo, hi, ret, hrun, ⟨hb, hk, hs⟩, hx⟩ := search_loop σ r key zero (σ.heap.lenU r) ret₀
-    ⟨⟨(uint_range _).1, Int.le_of_eq hn⟩, nofun, fun _ j v hv =>
+    ⟨⟨(CloseS.uintRange _).1, Int.le_of_eq hn⟩, nofun, fun _ j v hv =>
       ⟨fun hj => absurd hj (by show ¬ (j : Int) < 0; omega), fun hj => by
         have := (List.getElem?_eq_some_iff.1 hv).1; omega⟩⟩
   have start : Prog.runSt (entered σ r key ret₀) searchBody = _ :=
@@ -367,7 +372,7 @@ theorem search_returns (ret₀ : U) : ∃ f lo hi ret,
   cases f with
   | true =>
     have h := (List.getElem?_eq_some_iff.1 (hk rfl)).1
-    have := uint_range ret
+    have := CloseS.uintRange ret
     exact ⟨_, _, _, _, start.trans (runSt_ite (b := true) rfl), by omega, fun _ => hk rfl,
       fun _ e => by omega⟩
   | false =>
@@ -392,7 +397,7 @@ theorem lowerBound_returns (ret₀ : U) : ∃ lo hi ret,
   let zero : U := ⟨0, rfl⟩
   have hn : (σ.heap.lenU r).1 = (elems σ r).length := rfl
   obtain ⟨lo, hi, hrun, ⟨hb, hs⟩, hx⟩ := lowerBound_loop σ r key zero (σ.heap.lenU r) ret₀
-    ⟨⟨(uint_range _).1, Int.le_of_eq hn⟩, fun _ j v hv =>
+    ⟨⟨(CloseS.uintRange _).1, Int.le_of_eq hn⟩, fun _ j v hv =>
       ⟨fun hj => absurd hj (by show ¬ (j : Int) < 0; omega), fun hj => by
         have := (List.getElem?_eq_some_iff.1 hv).1; omega⟩⟩
   refine ⟨lo, hi, lo, (runSt_decl (v := zero) rfl).trans <| (runSt_decl (v := σ.heap.lenU r) rfl).trans <|
