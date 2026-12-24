@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 
 /-! `BuiltinBounds` is satisfiable for every hoisted output. That instance is no
 `rankV3`: it conflicts with a statement's descent to its initializer, which
@@ -47,11 +48,21 @@ theorem unbounded_outputs_conflict {p : Potential} (B : BuiltinBounds (fun _ _ =
   Nat.lt_asymm (init _ "x" _) (B.statement sc (.call "keccak256" [.num 0]) _
     (.hashBytes .keccak "x" trivial))
 
+/-- The loop descent `encoding_unbounded` assumes holds for syntax size, so
+its refutation is not vacuous. -/
+theorem size_loop (a : RawLoopSpec) (c : RawExpr) (body : List RawStmt) (s : RawStmt)
+    (h : s ∈ body) : sizeOf s < sizeOf (RawStmt.whileLoop a c body) := by
+  have := List.sizeOf_lt_of_mem h
+  simp only [RawStmt.whileLoop.sizeOf_spec]
+  omega
+
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.callEntry_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms callEntry_below
 /-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.simple_bounds' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms simple_bounds
 /-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.unbounded_outputs_conflict' depends on axioms: [propext] -/
 #guard_msgs in #print axioms unbounded_outputs_conflict
+/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.encoding_unbounded' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms encoding_unbounded
 
 end Solidity.Examples.ElabTotal.HoistBuiltinDecreases

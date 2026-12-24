@@ -173,6 +173,9 @@ BenchmarkCorpus.LeafExport.ERC20	93670	c06a57018b78f631
 BenchmarkCorpus.LeafExport.RoleMint	220479	c06a57018b78f631
 BenchmarkCorpus.LeafExport.WalletOk	46001	c06a57018b78f631
 BenchmarkCorpus.LeafExport.WalletRefundNoSub	46000	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.OzTransitions	57872	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.PurchaseTransitions	305386	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.SimpleAuctionTransitions	640066	c06a57018b78f631
 BenchmarkCorpus.Refutations.HashForEther	443
 BenchmarkCorpus.Refutations.IntegerOverflowMinimal	5956
 BenchmarkCorpus.Refutations.MultiOwnedVulnerable	10606
@@ -316,7 +319,7 @@ Docs.HistoryPurgedShapes	518	c06a57018b78f631
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
-ElabTotal.HoistBuiltinDecreases	13585	c06a57018b78f631
+ElabTotal.HoistBuiltinDecreases	14467	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
 ElabTotal.HoistConditional	49965	c06a57018b78f631
 ElabTotal.HoistSliceConditional	6795	c06a57018b78f631
@@ -424,7 +427,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13613	c06a57018b78f631
+Goals.VerifierPackageIndependent	13617	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -577,6 +580,9 @@ Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MachineSpec.PiggyBank	25924	c06a57018b78f631
+MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
+MachineSpec.Purchase	353832	c06a57018b78f631
+MachineSpec.Stages	1224177	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787
 MemoryNegativeCountermodel	5996
@@ -711,8 +717,11 @@ SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
+SumInvariants.Burnable	242658	c06a57018b78f631
+SumInvariants.Capped	35535	c06a57018b78f631
 SumInvariants.Operations	3448
 SumInvariants.Tokens	50485
+SumInvariants.Vault	67683	c06a57018b78f631
 Summaries.ArgumentHalts	4469
 Summaries.BodyHalts	6162
 Summaries.CallChain	130210
