@@ -1,0 +1,91 @@
+{
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.addressWord_val": [],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.byteStep_symbolic": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.byteStep_underflow": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.byteStep_unsupported": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.callback_underflow_undoes_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.child_depth": [],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.fallback_same_value": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.finish_symbolic": [],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.framed_load_underflow": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.observed_failure": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.observed_top": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.other_address_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.payload_callback_keeps_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.payload_callback_memory": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.payload_finish_success": [],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.payload_underflow_undoes_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.payload_unsupported_keeps_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.resumeOrdinary_failed": [],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.resumeOrdinary_skip": [],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.revert_symbolic": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.revert_underflow": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.slot_key": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.tload_symbolic": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.tload_underflow": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.tstore_symbolic": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.tstore_underflow": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendTransient.lean:Solidity.MutationKillsBackendTransient.undo_empty_journal": [
+  "propext"
+ ]
+}
