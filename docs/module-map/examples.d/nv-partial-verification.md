@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/PartialVerification.lean` | `partialVerificationSound` at a body with an assembly hole: its premises met, two behaviours of the hole, a claim true outside the footprint and false inside it, and each premise dropped with the conclusion false. |
