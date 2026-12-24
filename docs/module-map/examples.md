@@ -454,6 +454,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
+| `Examples/Stress/SlashingStaking.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
+| `Examples/Stress/SlashingStaking/Source.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
+| `Examples/Stress/SlashingStaking/Books.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
+| `Examples/Stress/SlashingStaking/Blockers.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |

@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/SlashingStaking.lean:Solidity.Examples.Stress.SlashingStaking.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
