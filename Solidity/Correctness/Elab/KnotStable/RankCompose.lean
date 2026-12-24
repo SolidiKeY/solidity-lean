@@ -1,0 +1,303 @@
+import Solidity.Correctness.Elab.KnotStable.Assembly
+import Solidity.Correctness.Elab.KnotStable.CallDecreases
+import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
+
+/-!
+# The landed arm decreases composed
+
+`RankOpen.decreases` gives `RankDecreases C p`, and `elabKernelTotal_of_open` the
+public goal, **from hypotheses that are all still open**: this module does not
+prove `Solidity.Goals.elabKernelTotal`. The potential takes values in any
+transitive well-founded order, and one relation `R` admits the hoisted values
+throughout. The running step that is to discharge each hypothesis:
+
+* `RankOpen.bounds`: `et3r-rank-potential-core`, which owns the potential;
+* `RankOpen.outputs`: no step proves it at the measured knot; it is trivial for
+  the always-true `R`, which asks more of `bounds`;
+* `OpenRoutes.slices`, `early`, `encoding`, `decode`: `et3r-hoist-builtin-call-decreases`;
+* `OpenRoutes.tail`: `et3r-hoist-call-tail-decreases`;
+* `RankOpen.stmt`: `et3r-stmt-decrease-bounds`;
+* the Call decreases: `et3r-call-decrease-bounds-rest`;
+* the equalities `record` and `call` with production: no step yet.
+
+Where the arm lemmas do not fit together:
+
+* **Relation.** `callEntry_below` takes `BuiltinBounds`, whose `request` no potential
+  meets beside the reached call tail (`builtinBounds_tail_conflict`). Composed at
+  every call it would be vacuous, so `callEntry_of_routes` uses `BuiltinBoundsV2`
+  at `MemberRequest C` and the open routes are reached predicates.
+* **Order.** `reachedDecreases` is for potentials in `Nat`; the hoist part holds in
+  any transitive order, and `encoding_unbounded` speaks against `Nat` there. So
+  `CallBounds` enters only through `reached_of_reserves`.
+* **Scope.** `RankDecreases.call` also constrains parents that enter a body, where
+  `reached_conflict` (in the examples of `ElabTotal`) opposes the statement arm at
+  `g();`. `elabKernelTotal_of_open_guarded` asks those parents only for the cut
+  agreement of the Call arm, and is the version meant to be discharged.
+-/
+namespace Solidity.ElabKnotLaws.RankCompose
+open Semantics ElabV2 ElabAgree ElabAgree.HoistConditional ElabAgree.HoistBuiltinDecreases
+
+variable {α : Type} [WellFoundedRelation α] [FreshNames]
+  {C : Contract} {R : RawExpr → RawExpr → Prop} {p : Call → ElabScope → α}
+
+/-- The routes of a call entry that no landed theorem bounds, each asked only
+where production selects it and below the call's own weighted rank. -/
+structure OpenRoutes (C : Contract) (p : Call → ElabScope → α) (k : DecodeKnot C) : Prop where
+  /-- The dedicated slice and index shapes. -/
+  slices : ∀ f args sc st memo, f ≠ "#array" → Conversion.dedicated f args = true →
+    SliceEntryBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
+  /-- `#bytesPrefix<n>` and `erc7201`. -/
+  early : ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
+    (f.startsWith "#bytesPrefix" || f == "erc7201") = true →
+    EarlyBuiltinBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
+  /-- The encoders and the two concatenations. -/
+  encoding : ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
+    (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall" ||
+      f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" ||
+      f == "bytes.concat") = true →
+    EncodingEntryBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
+  /-- `abi.decode`. -/
+  decode : ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
+    (f == "abi.decode" || f == abiDecodeName) = true →
+    ∀ site, DecodeReached k (fun K => hoistDecode C K f args) sc st memo site →
+      LowerV2 C p (.call f args) sc site.entry site.scope
+  /-- Conversions, struct literals and function calls. -/
+  tail : ∀ f args sc st memo, Conversion.dedicated f args = false →
+    (RawExpr.call f args).bytesLit? = none →
+    (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false →
+    CallTailBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
+
+/-- **The call entry** in any transitive order: arrays, byte literals and hashes
+from the bounds, every other route from `OpenRoutes`. -/
+theorem callEntry_of_routes (trans : Transitive α)
+    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p) {k : DecodeKnot C}
+    (out : OutputsWithin R k) (routes : OpenRoutes C p k) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    CallEntryBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo := by
+  unfold CallEntryBelow
+  split
+  · subst f; exact array_belowV2 B k args sc st memo
+  split
+  · exact routes.slices f args sc st memo ‹_› ‹_›
+  rename_i generic
+  replace generic := Bool.eq_false_iff.mpr generic
+  split
+  · exact bytesLiteral_belowV2 B k f args _ ‹_› sc st memo
+  rename_i literal
+  have tail := routes.tail f args sc st memo generic literal
+  unfold GenericCallBelow
+  split
+  · rename_i builtin
+    split
+    · exact routes.early f args sc st memo builtin ‹_›
+    rename_i early
+    split
+    · rename_i kind named
+      have name : f = kind.toStr := by
+        unfold HashKind.ofName? at named
+        split at named <;> cases named <;> rfl
+      subst name
+      exact hash_belowV2 trans B out kind args sc st memo
+    rename_i unhashed
+    split
+    · exact routes.encoding f args sc st memo builtin ‹_›
+    rename_i unencoded
+    split
+    · exact routes.decode f args sc st memo builtin ‹_›
+    · refine tail ?_
+      simp_all [Conversion.earlierBuiltin, isHashName]
+  · rename_i shadowed
+    exact tail (by simp only [Bool.eq_false_iff.mpr shadowed, Bool.false_and])
+
+/-- **`HoistEntryBelow` at every expression**, at the entry's own weighted rank,
+for every knot whose hoisted values `R` admits. -/
+theorem hoistEntryBelow (trans : Transitive α)
+    (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p) {k : DecodeKnot C}
+    (out : OutputsWithin R k) (routes : OpenRoutes C p k) (e : RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    HoistEntryBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist e) sc) k e sc st memo := by
+  by_cases called : ∃ f args, e = .call f args
+  · obtain ⟨f, args, rfl⟩ := called
+    exact callEntry_of_routes trans B out routes f args sc st memo
+  · exact HoistStructuralDecreases.hoistEntryBelow_structural
+      { operand := fun e _ a ha => B.request sc e a (.operand ha)
+        named := fun f ns args => B.request sc _ _ (.named f ns args)
+        statement := fun e _ s hs => B.statement sc e s hs }
+      trans out e (fun f args h => called ⟨f, args, h⟩) st memo
+
+variable [DecidableRel (WellFoundedRelation.rel (α := α))]
+
+/-- What the hoist and statement arms leave open at one potential and one `R`,
+at the measured knot. -/
+structure RankOpen (C : Contract) (R : RawExpr → RawExpr → Prop)
+    (p : Call → ElabScope → α) : Prop where
+  /-- The inequalities of the structural traversal, arrays, byte literals and hashes. -/
+  bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) p
+  /-- The hoisted values of the measured knot lie in `R`. -/
+  outputs : OutputsWithin R (knotWith (ElabV3.weightedRank C p) C)
+  /-- The call routes without a landed bound. -/
+  routes : OpenRoutes C p (knotWith (ElabV3.weightedRank C p) C)
+  /-- The whole statement arm. -/
+  stmt : StmtArmConditional.StmtSelectedDecreases C p
+
+/-- **`RankDecreases` from the open parts.** Its `call` clause covers every
+parent, so it opposes `RankOpen.stmt` wherever `reached_conflict` applies. -/
+theorem RankOpen.decreases (o : RankOpen C R p) (trans : Transitive α)
+    (call : ∀ f args res w t c rn sf sc, CallArm.ReachedDecreases C p
+      (knotWith (ElabV3.weightedRank C p) C) sc f args res w t c rn sf) :
+    RankDecreases C p :=
+  ⟨hoistEntryBelow trans o.bounds o.outputs o.routes, o.stmt, call⟩
+
+/-- The parents at which `elabCallRetCore` may dispatch: no constructor, and a
+callee that is `callValueName` or no function in scope. -/
+abbrev MayDispatch (sc : ElabScope) (f : String) (ctor : Bool) : Prop :=
+  ctor = false ∧ (f = callValueName ∨ sc.funs.all (·.1 != f) = true)
+
+omit [DecidableRel (WellFoundedRelation.rel (α := α))] [WellFoundedRelation α] in
+/-- For a potential in `Nat`, the Call decreases of the parents that may
+dispatch follow from their reserves, at any knot. -/
+theorem reached_of_reserves {p : Call → ElabScope → Nat} {k : DecodeKnot C}
+    (reserve : ∀ f args res w t c rn sf sc, MayDispatch sc f c →
+      CallArm.CallBounds C p sc f args res w rn (p (.callRet f args res w t c rn sf) sc)) :
+    ∀ f args res w t c rn sf sc, MayDispatch sc f c →
+      CallArm.ReachedDecreases C p k sc f args res w t c rn sf :=
+  fun f args res w t c rn sf sc h =>
+    CallArm.reachedDecreases C (reserve f args res w t c rn sf sc h)
+
+/-- `RankDecreases` for a potential in `Nat`, with the Call arm through
+`reachedDecreases` where it may dispatch. The other parents owe their
+decreases as they stand, since `CallBounds` there opposes the statement arm (`bounds_conflict`). -/
+theorem RankOpen.decreases_of_reserves {p : Call → ElabScope → Nat} (o : RankOpen C R p)
+    (reserve : ∀ f args res w t c rn sf sc, MayDispatch sc f c →
+      CallArm.CallBounds C p sc f args res w rn (p (.callRet f args res w t c rn sf) sc))
+    (bodies : ∀ f args res w t c rn sf sc, ¬MayDispatch sc f c → CallArm.ReachedDecreases C p
+      (knotWith (ElabV3.weightedRank C p) C) sc f args res w t c rn sf) :
+    RankDecreases C p :=
+  o.decreases Nat.lt_trans fun f args res w t c rn sf sc =>
+    if h : MayDispatch sc f c then reached_of_reserves reserve f args res w t c rn sf sc h
+    else bodies f args res w t c rn sf sc h
+
+/-- Stability with the Call decreases asked only where the arm may dispatch.
+The remaining parents owe the arm's cut agreement. -/
+theorem RankOpen.stable_guarded (o : RankOpen C R p) (trans : Transitive α)
+    (dispatch : ∀ f args res w t c rn sf sc, MayDispatch sc f c → CallArm.ReachedDecreases C p
+      (knotWith (ElabV3.weightedRank C p) C) sc f args res w t c rn sf)
+    (bodies : ∀ f args res w t c rn sf sc, ¬MayDispatch sc f c →
+      Agree sc (knotF C (knotWith (ElabV3.weightedRank C p) C) (.callRet f args res w t c rn sf))
+        (knotF C (cut (ElabV3.weightedRank C p)
+          (ElabV3.weightedRank C p (.callRet f args res w t c rn sf) sc)
+          (knotWith (ElabV3.weightedRank C p) C)) (.callRet f args res w t c rn sf))) :
+    Stable (ElabV3.weightedRank C p) (knotF C) (knotWith (ElabV3.weightedRank C p) C) :=
+  stableOfArms C _
+    (fun e sc => funext fun st => funext fun memo => hoist_cut_agreement _ _ e sc st memo
+      (hoistEntryBelow trans o.bounds o.outputs o.routes e sc st memo))
+    (StmtArmConditional.stmtArm C p o.stmt)
+    fun f args res w t c rn sf sc => funext fun st => funext fun memo => Eq.symm <|
+      if h : MayDispatch sc f c then CallArm.call_cut_agree C p _ sc f args res w t c rn sf
+        (dispatch f args res w t c rn sf sc h) st memo
+      else bodies f args res w t c rn sf sc h st memo
+
+omit [FreshNames] in
+/-- **The public goal conditionally**, through `elabKernelTotal_of_decreases`. No
+hypothesis is proved here, and `call` covers every parent (see `RankOpen.decreases`). -/
+theorem elabKernelTotal_of_open (trans : Transitive α) (p : Contract → Call → ElabScope → α)
+    (R : ∀ [FreshNames], Contract → RawExpr → RawExpr → Prop)
+    (parts : ∀ [FreshNames] (C : Contract), RankOpen C (R C) (p C))
+    (reached : ∀ [FreshNames] (C : Contract) f args res w t c rn sf sc,
+      CallArm.ReachedDecreases C (p C) (knotWith (ElabV3.weightedRank C (p C)) C) sc
+        f args res w t c rn sf)
+    (record : ∀ [FreshNames] (C : Contract),
+      elabRec C () = elabRecV2 (ElabV3.weightedRank C (p C)) C ())
+    (call : ∀ [FreshNames] (C : Contract) f args res resW targets ctor resNew selfFrame,
+      elabCallRet C f args res resW targets ctor resNew selfFrame =
+        elabCallRetV2 (ElabV3.weightedRank C (p C)) C
+          f args res resW targets ctor resNew selfFrame) :
+    Goals.elabKernelTotal :=
+  elabKernelTotal_of_decreases p (fun C => (parts C).decreases trans (reached C)) record call
+
+omit [FreshNames] in
+/-- **The public goal conditionally, with the guarded Call arm.** No hypothesis
+is proved here. It does not pass through `RankDecreases`, whose `call` clause is
+stronger than stability needs. -/
+theorem elabKernelTotal_of_open_guarded (trans : Transitive α)
+    (p : Contract → Call → ElabScope → α)
+    (R : ∀ [FreshNames], Contract → RawExpr → RawExpr → Prop)
+    (parts : ∀ [FreshNames] (C : Contract), RankOpen C (R C) (p C))
+    (dispatch : ∀ [FreshNames] (C : Contract) f args res w t c rn sf sc, MayDispatch sc f c →
+      CallArm.ReachedDecreases C (p C) (knotWith (ElabV3.weightedRank C (p C)) C) sc
+        f args res w t c rn sf)
+    (bodies : ∀ [FreshNames] (C : Contract) f args res w t c rn sf sc, ¬MayDispatch sc f c →
+      Agree sc (knotF C (knotWith (ElabV3.weightedRank C (p C)) C)
+          (.callRet f args res w t c rn sf))
+        (knotF C (cut (ElabV3.weightedRank C (p C))
+          (ElabV3.weightedRank C (p C) (.callRet f args res w t c rn sf) sc)
+          (knotWith (ElabV3.weightedRank C (p C)) C)) (.callRet f args res w t c rn sf)))
+    (record : ∀ [FreshNames] (C : Contract),
+      elabRec C () = elabRecV2 (ElabV3.weightedRank C (p C)) C ())
+    (call : ∀ [FreshNames] (C : Contract) f args res resW targets ctor resNew selfFrame,
+      elabCallRet C f args res resW targets ctor resNew selfFrame =
+        elabCallRetV2 (ElabV3.weightedRank C (p C)) C
+          f args res resW targets ctor resNew selfFrame) :
+    Goals.elabKernelTotal :=
+  kernelTotalOfMeasured (fun C => ElabV3.weightedRank C (p C))
+    (fun C => (parts C).stable_guarded trans (dispatch C) (bodies C)) record call
+
+/-! ## Why `callEntry_below` is not used at every call -/
+
+/-- **`BuiltinBounds` excludes the open premise of `callEntry_below` at every
+call**, for every potential in `Nat`, knot and relation, in a contract without an
+enum named `#callValue`. Hoisting `#callValue(g, as…)` reaches `g(as…)` for a
+declared `g`, so the potential grows with the argument count; `Request.named`
+bounds it. This is `named_redirect_conflict` at the reached predicate. -/
+theorem builtinBounds_tail_conflict {p : Potential} {k : DecodeKnot C}
+    (enums : lookupBy callValueName C.enums = none) (B : BuiltinBounds R p)
+    (rest : ∀ args sc st memo, GenericOpen C p k callValueName args sc st memo) : False := by
+  let sc : ElabScope := { funs := [(callValueName, { params := [], body := [] })] }
+  let args (n : Nat) : List RawExpr := List.replicate n (.name callValueName)
+  have shadowed : sc.funs.all (·.1 != callValueName) = false := by simp [sc]
+  have cast : castTy? callValueName = none := by decide
+  have redirect (n : Nat) : p (.hoist (.call callValueName (args n))) sc <
+      p (.hoist (.call callValueName (args (n + 1)))) sc := by
+    have generic : Conversion.dedicated callValueName (args (n + 1)) = false := rfl
+    have literal : (RawExpr.call callValueName (args (n + 1))).bytesLit? = none := rfl
+    have below := rest (args (n + 1)) sc ([], 0) {} generic literal
+      (fun h => by rw [shadowed] at h; cases h)
+    have select : Conversion.select C sc callValueName (args (n + 1)) = none := by
+      simp [Conversion.select, generic, literal, shadowed, enums, cast]
+    simp only [GenericCallBelow, shadowed, CallTailBelow, select, DispatchBelow, beq_self_eq_true,
+      Bool.false_and, Bool.false_eq_true, if_false, if_true] at below
+    have low := below.redirect callValueName (args n) rfl (by simp [sc])
+    cases low with
+    | left _ _ h => exact (WellFoundedRelation.wf.irrefl.irrefl _ h).elim
+    | right _ h => exact h
+  have growth (n : Nat) : n ≤ p (.hoist (.call callValueName (args n))) sc := by
+    induction n with
+    | zero => exact Nat.zero_le _
+    | succ n ih => exact Nat.lt_of_le_of_lt ih (redirect n)
+  exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt (growth _)
+    (B.request sc (.named callValueName [] [.name callValueName]) _
+      (.named callValueName [] _ (args _) fun a h => .inl (by simp [List.eq_of_mem_replicate h]))))
+
+/-- info: 'Solidity.ElabKnotLaws.RankCompose.hoistEntryBelow' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hoistEntryBelow
+
+/-- info: 'Solidity.ElabKnotLaws.RankCompose.RankOpen.decreases_of_reserves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms RankOpen.decreases_of_reserves
+
+/-- info: 'Solidity.ElabKnotLaws.RankCompose.elabKernelTotal_of_open' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms elabKernelTotal_of_open
+
+/-- info: 'Solidity.ElabKnotLaws.RankCompose.elabKernelTotal_of_open_guarded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms elabKernelTotal_of_open_guarded
+
+/-- info: 'Solidity.ElabKnotLaws.RankCompose.builtinBounds_tail_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms builtinBounds_tail_conflict
+
+end Solidity.ElabKnotLaws.RankCompose
