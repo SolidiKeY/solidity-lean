@@ -108,7 +108,7 @@ structure CallTailBounds (C : Contract) (R : RawExpr → RawExpr → Prop)
     ∀ tag dst fail (ys : List String) cands, (tag = h ∨ tag ∈ rest ∨ ∃ t, tag = .name t) →
     ys.length = rest.length → cands.length ≤ C.funs.length →
     (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) →
-    fail ∈ [.revert, panicRevert] →
+    fail ∈ [.revert, .revertRaw (.bytesLit ((encodePanic 0x51).map UInt8.toNat))] →
     p (.stmt (memoryChain tag dst (ys.map .name) fail cands)) sc <
       p (.hoist (.call f args)) sc
 

@@ -133,7 +133,7 @@ theorem memory_below (bounds : CallTailBounds C R p) {h : RawExpr} {rest : List 
         exact ⟨y :: ys, rfl⟩
     have := bounds.dispatchTree sc f args h rest callee d.tag d.dst
       (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert)
-      ys d.cands tag (by simpa [actuals] using len) count declared (by split <;> simp)
+      ys d.cands tag (by simpa [actuals] using len) count declared (by split <;> simp [panicRevert])
     rw [← actuals] at this
     exact this
 
