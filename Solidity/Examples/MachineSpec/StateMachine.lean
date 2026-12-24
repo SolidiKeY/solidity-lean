@@ -7,17 +7,21 @@ import Solidity.Examples.Benchmark.Patterns.StateMachine
 # The timed state-machine port, its hand-written clauses kept
 
 `Stages.lean` replaces the stage clauses of `Examples/Benchmark/Patterns/StateMachine.lean`
-by machine data. Here the machine is added to the port as it is, so each obligation owes the
-port's own `ensures` and the generated clause together, `bid`'s and `reveal`'s included.
+by machine data. Here the machine is added to the port as it is, so the obligation of each
+external function owes the port's own `ensures` and the generated clause together (`spec_bid`
+to `spec_i`).
 
 The lines are computed from two tables: `own`, the stage each body tests for and the one it
 leaves, and `clock`, the two steps `timedTransitions` makes before that test. So a step of the
-clock can be left out by itself (`untimed`), which the front end accepts and `g`'s obligation
-refutes.
+clock can be left out by itself: the front end accepts that machine (`untimed_accepted`), and
+the obligation of `g` fails (`g_untimed_refuted`).
 
 No external function lowers `stage`: `bid_forward` to `i_forward` for the bodies, and
-`moves_forward` for the machine's transitions. Neither does the internal `nextStage` below
-`Finished`; at `Finished` its conversion to `Stages` fails (`nextStage_refuted`).
+`moves_forward` for the machine's transitions. `calls_forward` says it of the calls of a
+deployed contract, on two hypotheses: the goal's open half `machineLifetime`, and that the
+compiler gives the formulas proved here (`Compiled`). The internal `nextStage` does not lower
+it from a stage below 4 (`nextStage_forward`); without that bound its obligation is false, by
+the state `finished` (`nextStage_refuted`).
 -/
 
 namespace Solidity.Examples.MachineSpec.StateMachine
@@ -43,8 +47,8 @@ def sources (steps : List (Name × Name)) (S : Name) : List Name :=
   steps.foldr (fun (A, B) Ss => if Ss.contains B then A :: Ss else Ss) [S]
 
 /-- The port's machine, for a given clock. No call ends in `AnotherStage`, but the front end
-asks that something does, so `initial` names it too: the constructor's clause is that much
-weaker than what the constructor does. -/
+asks that something does, so `initial` names it too, and the constructor's clause allows it.
+`Stages.lean` excludes it again by a state fact. -/
 def machine (steps : List (Name × Name) := clock) : Machine where
   var := "stage"
   enum := "Stages"
@@ -65,7 +69,7 @@ example : machine.lines = [
 /-- The front end accepts the machine; in particular the port marks `stage` as an enum. -/
 theorem accepted : machine.Accepted Port := Machine.errors_eq_nil_iff.1 (by decide +kernel)
 
-/-- With the constructor's real end alone it does not. -/
+/-- With `AcceptingBlindedBids` as the only initial state it does not. -/
 theorem initial_refused : ¬ { machine with initial := ["AcceptingBlindedBids"] }.Accepted Port :=
   fun h => absurd (h.reached "AnotherStage" (by decide)) (by decide)
 
@@ -102,7 +106,10 @@ example : Specified.funs.map (fun p => (p.1, p.2.spec.ensures)) =
 example : Specified.inv = [] ∧ Specified.ctor.map (·.spec.ensures) =
     some [.member .uint (.name "stage") [E "AcceptingBlindedBids", E "AnotherStage"]] := ⟨rfl, rfl⟩
 
-/-! ## Two steps the closer does not take -/
+/-! ## Two steps the closer does not take
+
+`Stages.lean` states these two for its own contract `Staged` only, so they are restated here for
+any contract: the payment `bid` books (`of_saved`), and the deadline (`lt_of_untilTest`). -/
 
 /-- What an obligation starts with: `old := storage`. -/
 abbrev saved {C : Contract} (x : Var) : Upd C [] [.old] := .decl .nil x (.store (.app0 .storage))
@@ -171,7 +178,7 @@ theorem deadline {C : Contract} {Γ : Ctx} {a g : Fml C Γ} {b : Tm C Γ (.val .
 
 /-! ## The obligations: the port's clause and the machine's -/
 
-/-- The constructor leaves `stage` 0. -/
+/-- The constructor leaves `stage` 0 or 2, the machine's `initial`. -/
 theorem spec_constructor : ⊨ᶠ spec[Specified]{constructor} := by sol_prove
 
 /-- `bid`: 0 -> 0, before the first deadline. -/
@@ -238,8 +245,8 @@ def finished : Tools.Cand Forward where
   st := .cons (.prim ⟨4, rfl⟩) (.cons (.prim ⟨0, rfl⟩) .nil)
   args := []
 
-/-- `nextStage`'s obligation is false: at `Finished`, `Stages(uint(stage) + 1)` is no stage, and
-an obligation also owes that a conversion succeeds. -/
+/-- `nextStage`'s obligation is false, by the state `finished`: `Stages(uint(stage) + 1)` is no
+stage there, and an obligation also owes that a conversion succeeds. -/
 theorem nextStage_refuted : ¬ (⊨ᶠ spec[Forward]{nextStage}) :=
   Fml.not_valid_of_eval3Peel (dom := Tools.poolDom []) [] finished.tstate (by decide +kernel)
 
@@ -247,7 +254,7 @@ theorem nextStage_refuted : ¬ (⊨ᶠ spec[Forward]{nextStage}) :=
 def Unfinished : Contract := { Forward with funs := Forward.funs.map fun (f, d) =>
   (f, if f == "nextStage" then { d with spec.requires := [spec!(stage < 4)] } else d) }
 
-/-- Below `Finished`, `nextStage` does not go back either. -/
+/-- From a stage below 4, `nextStage` does not go back either. -/
 theorem nextStage_forward : ⊨ᶠ spec[Unfinished]{nextStage} := by
   sol_prove
   all_goals (sol_leaf; sol_close)
@@ -270,7 +277,8 @@ theorem number_of_at {s : Lifetime.World Specified} {S : Name} (hS : S ∈ machi
     obtain ⟨ψ, e, k⟩ := this
     cases e.symm.trans hc
     exact k _ h
-  have hS : S ∈ ["AcceptingBlindedBids", "RevealBids", "AnotherStage", "AreWeDoneYet", "Finished"] := hS
+  have hS : S ∈ ["AcceptingBlindedBids", "RevealBids", "AnotherStage", "AreWeDoneYet",
+    "Finished"] := hS
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hS
   rcases hS with rfl | rfl | rfl | rfl | rfl <;>
   · refine ⟨_, by
@@ -285,7 +293,8 @@ theorem lines_forward : ∀ l ∈ machine.lines, l.2.target ∈ machine.states P
     ∀ S ∈ l.2.sources, S ∈ machine.states Port ∧
       (machine.states Port).idxOf S ≤ (machine.states Port).idxOf l.2.target := by decide
 
-/-- **No transition leads back**: what the machine allows an external function never lowers `stage`. -/
+/-- **No transition leads back**: what the machine allows an external function never lowers
+`stage`. -/
 theorem moves_forward {f : Name} (hf : f ∈ machine.external) {s t : Lifetime.World Specified}
     (h : machine.Moves f s t) : number s ≤ number t := by
   rcases h with ⟨l, hl, S, hS, hs, ht⟩ | ⟨hn, -⟩
