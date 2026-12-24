@@ -2,7 +2,7 @@ import Solidity.Examples.Benchmark.Bytes.Bytes32Cast
 import Solidity.Examples.Benchmark.Bytes.EncodePackedLength
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Lowering.V08.SelectorObservations
-import Solidity.Source.Eval
+import Solidity.Source.ValueProgress
 import Solidity.Yul.DirtyReadback
 import Solidity.Yul.Views.MemoryScalarCodec
 
@@ -13,13 +13,15 @@ The ports of `Examples/Benchmark/Bytes/` with total specifications, each with `r
 and laws of the Source semantics' packed encoder (`Source.encodeVals`) and casts
 (`Source.convExplicitVal`).  The contracts store nothing, so every frame formula is `true`.
 
-* `encodePacked_length`: the packed length is the sum of the types' widths.  A user-defined value
-  type is outside the law (`udvt_padded`).  `packedValues_encoded`: the 5 returned by
-  `packedValues` is the length of the encoder's bytes, by the law.
+* `encodePacked_length`: the packed length of static value types is the sum of their widths.
+  Function types and user-defined value types (`udvt_padded`) are outside the law.
+* `documented_total` (18) and `packedValues_total` (5), by symbolic execution, where the
+  elaborator has folded the widths; `packedValues_encoded`: the encoder's length is that 5.
 * `packedValues_injective`, and `dynamic_collision`: not so with `bytes` arguments.
-* The casts are inverse, so injective: at the calls (`toUint256_toBytes32`,
-  `toBytes32_toUint256`, `toBytes32_apart`, `toUint256_apart`) and on Source values
-  (`uint_bytes_uint`, `bytes_uint_bytes`, `toBytes32_injective`, `toUint256_injective`).
+* The casts are inverse, so injective, on the Source semantics' bytes (`uint_bytes_uint`,
+  `bytes_uint_bytes`, `toBytes32_injective`, `toUint256_injective`), and at the calls
+  (`toUint256_toBytes32`, `toBytes32_toUint256`, `toBytes32_apart`, `toUint256_apart`), where
+  the calculus has a `bytes32` as its number: the contract specifications are about numbers.
 -/
 
 namespace Solidity.Examples.TotalSpecs.PackedBytes
@@ -110,17 +112,6 @@ def packed (a : Int) (b : Bytes) (c : Int) : Bytes :=
     ((wordBytes (toWord (beValue (b ++ List.replicate (32 - b.length) 0)))).take 1 ++
       ((beBytes 32 (intWord c).val).drop 30 ++ []))
 
-theorem int_val {D : Layout} {t : IntTy} (v : Source.Val D (.int t)) : ∃ x h, v = .int x h := by
-  cases v with
-  | int x h => exact ⟨x, h, rfl⟩
-  | memRef hl _ | storRef hl _ | cdRef hl _ => cases hl
-
-theorem fixedBytes_val {D : Layout} {n : Nat} {hn} (v : Source.Val D (.fixedBytes n hn)) :
-    ∃ bs h, v = .fixedBytes bs h := by
-  cases v with
-  | fixedBytes bs h => exact ⟨bs, h, rfl⟩
-  | memRef hl _ | storRef hl _ | cdRef hl _ => cases hl
-
 theorem encodeOne_int (F : Fr) (n : Nat) {t : IntTy} {a : Int} (h) :
     (encodeOne F n true (.val (.int a h) : RVal E.layout (.int t)) : EM E Γ _) =
       pure (false, (wordBytes (intWord a)).drop (32 - t.bits / 8)) := rfl
@@ -161,12 +152,12 @@ theorem packedValues_injective (F : Fr) (n : Nat) (s : EMState E Γ)
     {c c' : Source.Val E.layout (.int uint16)}
     (h : (encodeVals F n true (args a b c)).run s = (encodeVals F n true (args a' b' c')).run s) :
     a = a' ∧ b = b' ∧ c = c' := by
-  obtain ⟨a, ha, rfl⟩ := int_val a
-  obtain ⟨a', ha', rfl⟩ := int_val a'
-  obtain ⟨b, hb, rfl⟩ := fixedBytes_val b
-  obtain ⟨b', hb', rfl⟩ := fixedBytes_val b'
-  obtain ⟨c, hc, rfl⟩ := int_val c
-  obtain ⟨c', hc', rfl⟩ := int_val c'
+  obtain ⟨a, ha, rfl⟩ := a.eq_int
+  obtain ⟨a', ha', rfl⟩ := a'.eq_int
+  obtain ⟨b, hb, rfl⟩ := b.eq_fixedBytes
+  obtain ⟨b', hb', rfl⟩ := b'.eq_fixedBytes
+  obtain ⟨c, hc, rfl⟩ := c.eq_int
+  obtain ⟨c', hc', rfl⟩ := c'.eq_int
   rw [encode_args, encode_args] at h
   replace h : packed a b c = packed a' b' c' := Except.ok.inj (congrArg Prod.fst h)
   rw [packed, packed, beBytes_drop 30 2, beBytes_drop 30 2, beBytes_drop 30 2, beBytes_drop 30 2,
@@ -208,9 +199,9 @@ def strings {D : Layout} : Source.Heap D :=
 def pair {D : Layout} (p q : Nat) : RVals D [.bytes .memory, .bytes .memory] :=
   .cons (.val (.memRef rfl p)) (.cons (.val (.memRef rfl q)) .nil)
 
-/-- **No injectivity with dynamic arguments**: `abi.encodePacked("a", "bc")` and
-`abi.encodePacked("ab", "c")` read different arguments (the first two runs) and return the
-same bytes, `"abc"` (the last two). -/
+/-- **No injectivity with dynamic arguments**: the encoder at `bytes memory`
+objects holding `"a"`, `"bc"` and at others holding `"ab"`, `"c"` reads different arguments (the first two
+runs) and returns the same bytes, `"abc"` (the last two). -/
 theorem dynamic_collision (F : Fr) (n : Nat) (l : Locals E.layout Γ) (s : St E) :
     let y : EMState E Γ := (l, { s with heap := strings })
     (encodeParts F n true (pair 0 1)).run y = (.ok [(true, [97]), (true, [98, 99])], y) ∧
@@ -302,7 +293,8 @@ def returns (k : Nat) (h : PrimTy.uint.inRange k = true) :
   .eq (.pvV .here) (.app0 (.lit (PrimTy.ofLit (p := .uint) k h)))
 
 /-- **The returned length is the encoder's**: for any arguments of the three types the Source
-encoder returns bytes, and `packedValues` returns their number, by `encodePacked_length`. -/
+encoder returns bytes, `encodePacked_length` gives their number, and `packedValues` returns
+that number.  The two meet at the length only: the call's arguments are its own. -/
 theorem packedValues_encoded {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
     (a : Source.Val E.layout (.int int16)) (b : Source.Val E.layout bytes1)
     (c : Source.Val E.layout (.int uint16)) :
@@ -325,11 +317,11 @@ namespace Bytes32Cast
 section Casts
 
 open Solidity.Source
+open Solidity.Source.STy (bytes32)
 
 variable {D : Layout}
 
 abbrev uint256 : STy := .int .u256
-abbrev bytes32 : STy := .fixedBytes 32 (by decide)
 
 theorem fitBytes_self {n : Nat} {bs : List UInt8} (h : bs.length = n) : fitBytes n bs = bs :=
   List.take_left' h
@@ -337,7 +329,7 @@ theorem fitBytes_self {n : Nat} {bs : List UInt8} (h : bs.length = n) : fitBytes
 /-- `uint256(bytes32(x)) = x`. -/
 theorem uint_bytes_uint (x : Source.Val D uint256) :
     (convExplicitVal bytes32 x >>= convExplicitVal uint256) = .ok x := by
-  obtain ⟨x, h, rfl⟩ := EncodePackedLength.int_val x
+  obtain ⟨x, h, rfl⟩ := x.eq_int
   have hw : wrapBits false 256 x = x := Yul.DirtyReadback.intWrap_of_range .u256 x h
   have hx : 0 ≤ x ∧ x ≤ ((2 ^ 256 - 1 : Nat) : Int) := h
   show Except.ok (intWrap .u256 (bytesNat (fitBytes 32 (natBytes 32 (wrapBits false 256 x).toNat)))) = _
@@ -350,7 +342,7 @@ theorem uint_bytes_uint (x : Source.Val D uint256) :
 /-- `bytes32(uint256(b)) = b`. -/
 theorem bytes_uint_bytes (b : Source.Val D bytes32) :
     (convExplicitVal uint256 b >>= convExplicitVal bytes32) = .ok b := by
-  obtain ⟨b, hb, rfl⟩ := EncodePackedLength.fixedBytes_val b
+  obtain ⟨b, hb, rfl⟩ := b.eq_fixedBytes
   have lt := Yul.Views.scalar_beValue_bound b
   rw [hb] at lt
   have hw : IntTy.u256.wrap (beValue b : Int) = beValue b :=
@@ -386,41 +378,38 @@ def toUint256Call : Fml Bytes32Cast [] := dl!{ [ uint x = toUint256(b); ] true }
 def uintRoundTripCall : Fml Bytes32Cast [] := dl!{ [ uint y = uintRoundTrip(x); ] true }
 def bytesRoundTripCall : Fml Bytes32Cast [] := dl!{ [ bytes32 c = bytesRoundTrip(b); ] true }
 
+/-- The total specification with `requires true` of the called function, by its body. -/
+local macro "total_of_call " c:ident : tactic => `(tactic| (
+  refine ⟨FunContract.ofValid' (args := call_part% 0 $c) ?_, fun _ h => absurd trivial h⟩
+  sol_symex; sol_close))
+
 /-- `requires true; ensures n == x;`: `toBytes32` always returns `x` as a number. -/
 theorem toBytes32_total :
     TotalSpec (call_part% 1 toBytes32Call) (call_part% 2 toBytes32Call)
       cdlIn![uint se1]{ true }
       cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
-      cdlIn![uint se1, old, oldNet, uint n]{ true } := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 toBytes32Call) ?_, fun _ h => absurd trivial h⟩
-  sol_symex; sol_close
+      cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call toBytes32Call
 
 /-- `requires true; ensures n == b;`: `toUint256` always returns `b` as a number. -/
 theorem toUint256_total :
     TotalSpec (call_part% 1 toUint256Call) (call_part% 2 toUint256Call)
       cdlIn![uint se1]{ true }
       cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
-      cdlIn![uint se1, old, oldNet, uint n]{ true } := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 toUint256Call) ?_, fun _ h => absurd trivial h⟩
-  sol_symex; sol_close
+      cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call toUint256Call
 
 /-- `requires true; ensures n == x;`: `uintRoundTrip` always returns `x`. -/
 theorem uintRoundTrip_total :
     TotalSpec (call_part% 1 uintRoundTripCall) (call_part% 2 uintRoundTripCall)
       cdlIn![uint se1]{ true }
       cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
-      cdlIn![uint se1, old, oldNet, uint n]{ true } := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 uintRoundTripCall) ?_, fun _ h => absurd trivial h⟩
-  sol_symex; sol_close
+      cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call uintRoundTripCall
 
-/-- `requires true; ensures n == b;`: `bytesRoundTrip` always returns `b`. -/
+/-- `requires true; ensures n == b;`: `bytesRoundTrip` always returns `b`, as a number. -/
 theorem bytesRoundTrip_total :
     TotalSpec (call_part% 1 bytesRoundTripCall) (call_part% 2 bytesRoundTripCall)
       cdlIn![uint se1]{ true }
       cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
-      cdlIn![uint se1, old, oldNet, uint n]{ true } := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 bytesRoundTripCall) ?_, fun _ h => absurd trivial h⟩
-  sol_symex; sol_close
+      cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call bytesRoundTripCall
 
 /-! In each of these the first call is by its total specification, a second one by its body. -/
 
