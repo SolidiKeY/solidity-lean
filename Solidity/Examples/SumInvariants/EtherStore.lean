@@ -14,17 +14,20 @@ about one call; no sequence of calls is defined here.
 which is what the published attack uses. The statements read the default payment (`Prog.run`), in
 which the receiver runs no code. Nothing here says that the contract is safe with callbacks.
 
-**How the port books `msg.value`.** Not in the body of `deposit`, which only writes the credit
-(`deposit_exact`), but in the update that `deposit_obligation` puts before the call:
-`selfBalance := selfBalance + msg.value` (`port_books`). `deposit_keeps` therefore goes from the
-state before that booking to the state after the call. The booking credits every sender alike, the
-contract itself included. `deposit_solvent_iff` is the exact premise without it.
+**How the port books `msg.value`.** Not in the body of `deposit`, which raises the caller's credit
+and leaves the funds alone (`deposit_exact`), but in the update that `deposit_obligation` puts
+before the call: `net := store(net, at(msg.sender), net(msg.sender) + msg.value) ‖
+selfBalance := selfBalance + msg.value`. `port_books` states the `selfBalance` part, and
+`deposit_keeps` goes from the state before that booking to the state after the call
+(`port_deposit_keeps` puts the two together). The booking credits every sender alike. For the
+contract calling its own `deposit` that is wrong, since no Ether moves: there `deposit_keeps` holds
+only by that credit, and `deposit_solvent_iff` is the exact premise without it.
 
-**The contract calling itself.** A payment to oneself books nothing (`State.pay`): `withdraw`
-clears the credit and the funds stay (`withdraw_keeps_self`). Otherwise both fall by the credit
-(`withdraw_keeps_other`).
+**The contract withdrawing from itself.** A payment to oneself books nothing (`State.pay`): the sum
+falls by the credit and the funds stay (`withdraw_keeps_self`). For any other caller both fall by
+the credit (`withdraw_keeps_other`).
 
-**Control.** `Uncleared` is the contract with a `withdraw` that pays and leaves the credit;
+**Control.** `Uncleared` has only a `withdraw` that pays and leaves the credit;
 `uncleared_breaks` is a run of it from a solvent state to one that is not, and `cleared_keeps` runs
 the port on the same numbers.
 -/
@@ -63,7 +66,7 @@ theorem caller_funded (h : Solvent hm σ) :
   · cases hp
   · cases hp
   · rename_i r hn e; exact ⟨r, e, fun v hv => hn v hv⟩
-/-- A `send` whose flag is then required: it was funded and accepted, and only paid. -/
+/-- A `send`, by its flag: `true` after a funded and accepted payment, `false` with nothing paid. -/
 theorem sendPaid {R : State C Γ → Prop} {pv : Idx Γ (.val .bool)} {r a : Val C Γ .uint}
     (h : ∀ addr amt, r.evalT σ = .ok addr → a.evalT σ = .ok amt → σ.canPay addr amt = true →
       R ((σ.pay addr amt.1).setLocal pv (true : Bool)))
@@ -78,17 +81,23 @@ end Any
 /-! ## What a committed call did -/
 /-- `deposit();`. -/ abbrev depositCall := sumCall[EtherStore]{ deposit }
 /-- `withdraw();`. -/ abbrev withdrawCall := sumCall[EtherStore]{ withdraw }
-/-- The body of `deposit` records `msg.value` and leaves the funds alone. -/
+/-- The body of `deposit` leaves the funds alone; the caller's credit and the sum both rise by
+`msg.value`. -/
 theorem deposit_exact {σ : State EtherStore _} {o} (run : Prog.run σ depositCall = .ok o) :
     o.st.selfBalance = σ.selfBalance ∧
-    (credits rfl).sum o.st.storage = (credits rfl).sum σ.storage + σ.tx.msgValue.val := by
+    (credits rfl).sum o.st.storage = (credits rfl).sum σ.storage + σ.tx.msgValue.val ∧
+    (credit rfl o.st σ.tx.msgSender).val =
+      (credit rfl σ σ.tx.msgSender).val + σ.tx.msgValue.val := by
   refine runs (Q := fun t => t.selfBalance = σ.selfBalance ∧
-    (credits rfl).sum t.storage = (credits rfl).sum σ.storage + σ.tx.msgValue.val) ?_ run
+    (credits rfl).sum t.storage = (credits rfl).sum σ.storage + σ.tx.msgValue.val ∧
+    (credit rfl t σ.tx.msgSender).val =
+      (credit rfl σ σ.tx.msgSender).val + σ.tx.msgValue.val) ?_ run
   simp only [Prog.runC, Stmt.runC]
   apply seq; apply invokeAt; intro a ha
   apply seq; apply mapOp; intro v t hc hs
   apply MappingSum.done; intro x; apply MappingSum.done
-  refine ⟨rfl, ((credits rfl).sum_save _ _ _ _ hs).trans ?_⟩
+  refine ⟨rfl, ((credits rfl).sum_save _ _ _ _ hs).trans ?_,
+    (read_save hs).trans (Accounting.checked hc)⟩
   rw [Accounting.checked hc]
   show (credits rfl).sum σ.storage - ?x + (?x + σ.tx.msgValue.val) = _; omega
 /-- What a `withdraw` that returned did to the caller's credit, the sum and the funds. -/
@@ -142,35 +151,48 @@ theorem port_books : ∃ pre U post,
 theorem deposit_solvent_iff {σ : State EtherStore _} {o}
     (run : Prog.run σ depositCall = .ok o) :
     Solvent rfl o.st ↔ (credits rfl).sum σ.storage + σ.tx.msgValue.val ≤ σ.selfBalance.val := by
-  obtain ⟨hb, hs⟩ := deposit_exact run; unfold Solvent; rw [hb, hs]
+  obtain ⟨hb, hs, _⟩ := deposit_exact run; unfold Solvent; rw [hb, hs]
 /-- **`deposit` keeps the invariant**, from the state `σ` before the value is booked. -/
 theorem deposit_keeps {Γ : Ctx} {σ : State EtherStore Γ} {t : State EtherStore _} {o}
     (h : Solvent rfl σ) (booked : Booked σ t) (run : Prog.run t depositCall = .ok o) :
     Solvent rfl o.st := by
   rw [deposit_solvent_iff run, booked.storage, booked.tx, booked.funds]
   exact Int.add_le_add_right h _
+/-- `deposit_keeps` at the update of `deposit_obligation`. -/
+theorem port_deposit_keeps : ∃ pre U post,
+    deposit_obligation = .imp pre (.upd .box U (.modal .box depositCall .nil post)) ∧
+    ∀ (σ : State EtherStore []) g t o, Solvent rfl σ → U.Lands σ g t →
+      Prog.run t depositCall = .ok o → Solvent rfl o.st :=
+  let ⟨pre, U, post, e, h⟩ := port_books
+  ⟨pre, U, post, e, fun σ g t _ hi hl run => deposit_keeps hi (h σ g t hl) run⟩
 
 /-! ## Withdraw -/
-/-- **The contract withdrawing its own credit**: the funds stay and the sum falls. -/
+/-- **The contract withdrawing its own credit**: the funds stay and the sum falls
+by the credit. -/
 theorem withdraw_keeps_self {σ : State EtherStore _} {o} (h : Solvent rfl σ)
     (self : σ.tx.msgSender = σ.tx.selfAddress) (run : Prog.run σ withdrawCall = .ok o) :
-    Solvent rfl o.st ∧ o.st.selfBalance.val = σ.selfBalance.val := by
+    Solvent rfl o.st ∧ o.st.selfBalance.val = σ.selfBalance.val ∧
+    (credits rfl).sum o.st.storage =
+      (credits rfl).sum σ.storage - (credit rfl σ σ.tx.msgSender).val := by
   have w := withdraw_exact run; have hf := w.funds; rw [if_pos self] at hf
-  have := w.positive; have := w.sum; unfold Solvent at *; exact ⟨by omega, hf⟩
+  have := w.positive; have := w.sum; unfold Solvent at *; exact ⟨by omega, hf, w.sum⟩
 /-- **Anyone else withdrawing**: the funds and the sum both fall by the credit. -/
 theorem withdraw_keeps_other {σ : State EtherStore _} {o} (h : Solvent rfl σ)
     (other : σ.tx.msgSender ≠ σ.tx.selfAddress) (run : Prog.run σ withdrawCall = .ok o) :
     Solvent rfl o.st ∧
-      o.st.selfBalance.val = σ.selfBalance.val - (credit rfl σ σ.tx.msgSender).val := by
+    o.st.selfBalance.val = σ.selfBalance.val - (credit rfl σ σ.tx.msgSender).val ∧
+    (credits rfl).sum o.st.storage =
+      (credits rfl).sum σ.storage - (credit rfl σ σ.tx.msgSender).val := by
   have w := withdraw_exact run; have hf := w.funds; rw [if_neg other] at hf
-  have := w.sum; unfold Solvent at *; exact ⟨by omega, hf⟩
+  have := w.sum; unfold Solvent at *; exact ⟨by omega, hf, w.sum⟩
 /-- **`withdraw` keeps the invariant whenever it returns.** -/
 theorem withdraw_keeps : KeepsState (Solvent (C := EtherStore) rfl) withdrawCall :=
   fun σ _ h run => if e : σ.tx.msgSender = σ.tx.selfAddress
     then (withdraw_keeps_self h e run).1 else (withdraw_keeps_other h e run).1
 
 /-! ## Control: paying without clearing the credit -/
-/-- `EtherStore` without `balances[msg.sender] = 0` (and without its specifications). -/
+/-- Only the mapping and `withdraw` of `EtherStore`, without `balances[msg.sender] = 0` and without
+specifications. -/
 def Uncleared : Contract := contract!{
   mapping(address => uint256) public balances;
   function withdraw() public {
@@ -258,6 +280,7 @@ theorem cleared_keeps : ∃ o, Prog.run owingPort withdrawCall = .ok o ∧
 /-- Uses every theorem it names, so that one pin covers their axioms. -/
 theorem pinned : True := by
   have := @credit_le_funds; have := @caller_funded; have := @deposit_exact; have := @port_books
+  have := @port_deposit_keeps
   have := @deposit_solvent_iff; have := @deposit_keeps; have := @withdraw_exact
   have := @withdraw_keeps_self; have := @withdraw_keeps_other; have := @withdraw_keeps
   have := uncleared_breaks; have := cleared_keeps; trivial
