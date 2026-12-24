@@ -107,7 +107,8 @@ theorem receiver_keeps_field :
   decide +kernel
 
 /-- `f().push(5);`, the same `f`: what the code of the pushed value assigned to a ghost field
-stays too, after what `f` assigned.  Mutant: `GRun.callReceiverPush` returns the ghost state from before that code. -/
+stays too, after what `f` assigned.  Mutant: `GRun.callReceiverPush` returns the
+ghost state from before that code. -/
 theorem receiverPush_keeps_field :
     left (.stmt (.callReceiverPush "f" .nil (.user "r") items (.ghost (log (.num 2)) .nil)
       (.val (.simple (.lit (p := .uint) 5 rfl)))) .nil) = some [1, 2] := by
