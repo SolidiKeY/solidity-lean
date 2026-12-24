@@ -15,12 +15,13 @@ The machine has a line per function and the fact that `readyAt` is not `0` in `Q
 `Executed`. For the fact `queue` must require `t != 0` (`queue_zero_refuted`).
 
 **What the machine does not say.** Its clause for `execute` reads `phase` only. The deadline is
-the separate theorem `execute_due`, and `Eager`, which drops the check, meets the same machine
-(`eager_execute`, `eager_early`). That only the admin queues and cancels is `queue_admin` and
-`cancel_admin`.
+the separate theorem `execute_due`; without the check `execute` still meets its obligation
+(`eager_execute`) and returns early (`eager_early`). That only the admin queues and cancels is
+`queue_admin` and `cancel_admin`.
 
-The theorems about runs are proved from the runs of `model`. They do not use the lifetime half of
-`Solidity.Goals.machineSpecs`, which is open, and no `Proved` is claimed.
+`execute_due` follows from `execute_box`; the finality theorems follow from the runs of `model`.
+Neither uses the lifetime half of `Solidity.Goals.machineSpecs`, which is open, and no `Proved` is
+claimed.
 -/
 
 namespace Solidity.Examples.MachineSpec.Proposal
@@ -57,6 +58,12 @@ def Proposal : Contract := contract!{
     phase = Phase.Cancelled;
   }
 }
+
+/-- Each function body is `require`s and assignments, none of them to `timeNow`. -/
+example : Proposal.funs.all (fun p => p.2.body.all fun
+    | .require _ => true
+    | .assign (.name x) _ => x != "timeNow"
+    | _ => false) = true := by decide
 
 /-- Its machine. -/
 def proposal : Machine where
@@ -126,11 +133,11 @@ theorem queue_zero_refuted : ¬ (⊨ᶠ spec[Unchecked]{queue}) := by sol_refute
 
 /-! ## The caller and the deadline -/
 
-/-- `queue(t)` returns to the admin only. -/
-theorem queue_admin : ⊨ᶠ dl[Specified]{ [ queue(t); ] msg.sender == admin } := by sol_prove
+/-- Called by anyone but the admin, `queue(t)` does not return. -/
+theorem queue_admin : ⊨ᶠ dl[Specified]{ msg.sender != admin → [ queue(t); ] false } := by sol_prove
 
-/-- `cancel()` returns to the admin only. -/
-theorem cancel_admin : ⊨ᶠ dl[Specified]{ [ cancel(); ] msg.sender == admin } := by sol_prove
+/-- Nor does `cancel()`. -/
+theorem cancel_admin : ⊨ᶠ dl[Specified]{ msg.sender != admin → [ cancel(); ] false } := by sol_prove
 
 /-- `execute()` returns only where `readyAt <= timeNow`, before the call and after it. -/
 theorem execute_box : ⊨ᶠ Fml.imp .tt (.upd .box snapOld (.modal .box
@@ -143,7 +150,10 @@ theorem execute_box : ⊨ᶠ Fml.imp .tt (.upd .box snapOld (.modal .box
 /-- `execute` without `require(timeNow >= readyAt)`. -/
 def Eager : Contract := proposal.annotate (edit "execute" (·.eraseIdx 1))
 
-/-- **The machine does not state the deadline**: `Eager` meets the same clauses, … -/
+/-- The machine accepts it. -/
+example : proposal.Accepted (edit "execute" (·.eraseIdx 1)) := Machine.translate_isOk_iff.1 ⟨_, rfl⟩
+
+/-- **The machine does not state the deadline**: `Eager`'s `execute` meets its obligation, … -/
 theorem eager_execute : ⊨ᶠ spec[Eager]{execute} := by sol_spec
 
 /-- … and its `execute()` returns early. -/
@@ -333,6 +343,8 @@ theorem loose_cancel_refuted : ¬ (⊨ᶠ spec[LooseSpecified]{cancel}) :=
 /-- The machine that says so: `Queued, Executed -> Cancelled`. -/
 def loosened : Machine := { proposal with lines := proposal.lines.map fun (f, l) =>
   (f, if f == "cancel" then { l with sources := ["Queued", "Executed"] } else l) }
+
+example : loosened.Accepted Loose := Machine.translate_isOk_iff.1 ⟨_, rfl⟩
 
 def Loosened : Contract := loosened.annotate Loose
 

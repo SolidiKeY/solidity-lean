@@ -1,0 +1,105 @@
+{
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.at_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.cancel_admin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.cancelled_never_executed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.cancelled_reachable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.eager_early": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.eager_execute": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.execute_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.execute_due": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.executed_reachable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.final_states": [
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.final_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.loose_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.loose_cancel_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.loosened_cancel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.proposal_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.queue_admin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.queue_zero_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.spec_cancel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.spec_constructor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.spec_execute": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.spec_queue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
