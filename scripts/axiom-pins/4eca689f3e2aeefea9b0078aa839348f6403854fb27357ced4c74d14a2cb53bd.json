@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Remaining/LoopsDoWhileJumps/Continue.lean:Solkey.Taclets.Loops.invariantDoWhileContinueInFirstIteration.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

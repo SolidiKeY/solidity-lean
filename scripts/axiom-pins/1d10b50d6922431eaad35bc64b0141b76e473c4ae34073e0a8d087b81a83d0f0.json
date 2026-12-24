@@ -1,0 +1,27 @@
+{
+ "Solidity/Taclets/Remaining/LoopsDoWhileJumps/ReturnsModifiers.lean:Solkey.Taclets.Loops.invariantCalleeModifierReadsMemory.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhileJumps/ReturnsModifiers.lean:Solkey.Taclets.Loops.invariantCalleeModifierWritesMemory.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhileJumps/ReturnsModifiers.lean:Solkey.Taclets.Loops.invariantInModifier.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhileJumps/ReturnsModifiers.lean:Solkey.Taclets.Loops.invariantReturnFromNestedLoop.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhileJumps/ReturnsModifiers.lean:Solkey.Taclets.Loops.invariantReturnLeavesLoop.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

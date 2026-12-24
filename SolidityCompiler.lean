@@ -675,6 +675,8 @@ import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
+import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Counters
+import Solidity.Taclets.Remaining.LoopsDoWhileJumps.ReturnsModifiers
 import Solidity.Taclets.Remaining.LoopsModifiers
 import Solidity.Taclets.Remaining.LoopsSpecPrefix
 import Solidity.Taclets.Remaining.LoopsUnwound

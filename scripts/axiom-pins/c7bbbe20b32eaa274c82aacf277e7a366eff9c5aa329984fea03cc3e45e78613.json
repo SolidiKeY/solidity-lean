@@ -1,10 +1,20 @@
 {
+ "Solidity/Taclets/Remaining/LoopsDoWhileJumps.lean:Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Taclets/Remaining/LoopsDoWhileJumps.lean:Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.residual": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Taclets/Remaining/LoopsDoWhileJumps.lean:Solkey.Taclets.Loops.invariantDoWhileContinueInFirstIteration.residual": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhileJumps.lean:Solkey.Taclets.Loops.invariantDoWhileReturn.proved": [
   "Classical.choice",
   "Quot.sound",
   "propext"
