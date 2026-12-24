@@ -2129,6 +2129,7 @@ import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.SpecPredicates.Syntax
+import Solidity.Calculus.SpecPredicates.TotalUpdates
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
 import Solidity.Calculus.StatePartsScoped
@@ -2224,6 +2225,8 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallArmConditional
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.Hoist
@@ -4860,11 +4863,14 @@ import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.RefuteFirst.All
 import Solidity.Tools.RefuteFirst.Core
+import Solidity.Tools.RefuteFirst.Data
+import Solidity.Tools.RefuteFirst.DataTest
 import Solidity.Tools.RefuteFirst.Elab
 import Solidity.Tools.RefuteFirst.Gen
 import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.SessionModel
 import Solidity.Tools.RefuteFirst.Statement
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.Tools.RefuteFirst.Taclets
