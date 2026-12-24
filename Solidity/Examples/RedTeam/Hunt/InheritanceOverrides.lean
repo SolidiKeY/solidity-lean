@@ -20,9 +20,9 @@ and via-IR) on `@ethereumjs/evm`. Sections are those of the Solidity documentati
 | 1 | `super.f` calls the next `f` in the linearization of the deployed contract, a sibling in a diamond | Inheritance; Multiple Inheritance and Linearization | same linearization (`diamond_chain`); `super` calls refused (`super_refused`) |
 | 2 | a call that fits several overloads, inherited ones included, is an error | Function Overloading: Overload Resolution and Argument Matching | agrees in one contract (`overloads_agree`); **finding A** across contracts |
 | 3 | a private function is called only from its own contract; solc still rejects its redeclaration in a derived one | Visibility and Getters: Function Visibility; Function Overriding | **finding B** |
-| 4 | `override(…)` names exactly the bases that define the function, if there are several | Function Overriding | agrees (`lists_agree`) |
+| 4 | `override(…)` names exactly the contracts whose function is overridden directly (the first definition on each path of bases); it is required if there are several | Function Overriding | agrees (`lists_agree`) |
 | 5 | a public state variable may override an external function; its getter then answers | Function Overriding; Getter Functions | **finding C**; a recorded gap (`getter_gap`) |
-| 6 | only `external` may become `public`; nonpayable may become `view` or `pure`, `view` may become `pure` | Function Overriding | agrees (`mutability_agrees`, `visibility_agrees`); **finding D** on data locations |
+| 6 | only `external` may become `public`; nonpayable may become `view` or `pure`, `view` may become `pure` | Function Overriding | agrees (`mutability_agrees`; `visibility_agrees` for `public`, `external`, `internal`); **finding D** on data locations |
 
 ## A. An inherited overload is not seen (`hidden_accepted`, `hidden_ambiguous`)
 
@@ -30,7 +30,9 @@ and via-IR) on `@ethereumjs/evm`. Sections are those of the Solidity documentati
 the name, so `Γ.functions` holds `B.f(uint256)` and not `A.f(uint8)`. `f(7)` is accepted and runs `B.f`;
 solc: 4487, "No unique declaration found after argument-dependent lookup". `Env.inheritedFns` is the
 right set, and `UnitsExamples.crossBase_s01` shows the short lookup; new here is that the wired check
-accepts a program solc rejects. **Suggested fix.** Take `Γ.functions` from `Env.inheritedFns`.
+accepts a program solc rejects. **Suggested fix.** When the name
+resolves to functions of a contract, take them from `Env.inheritedFns`; keep locals and file-level
+functions as they are.
 
 ## B. A private call runs the derived contract's function (`private_resolves_to_derived`)
 
@@ -53,17 +55,18 @@ getters together, contract by contract.
 ## D. A changed data location is accepted (`location_accepted`)
 
 **Culprit.** `Solidity/Source/Inheritance.lean`, `FnOverrideOK`: signatures are compared up to
-locations, also when the base function is not `external`. solc: 7723. `Compatible` of the validator has
-the rule. **Suggested fix.** Add `Compatible`'s location condition to `FnOverrideOK`.
+locations, also when the base function is not `external`. solc: 7723. The validator has the rule in
+`PairTypes`. Only a parameter is tested here. **Suggested fix.** Add the location condition of
+`PairTypes` to `FnOverrideOK`.
 
-The run results (`answer`) and the positive verdicts of the validator are evaluated by `#guard`; the
-theorems are checked by the kernel.
+The run results (`answer`) and the validator's verdicts that no theorem states are evaluated by
+`#guard`; the theorems are checked by the kernel.
 -/
 
 namespace Solidity.HuntInheritanceOverrides
 
 open Solidity.Source Solidity.Frontend.Static Solidity.Frontend.OverrideValidation
-open Solidity.Source.SemanticsExamples (toyFixed word addr selOf)
+open Solidity.Source.SemanticsExamples (toyFixed word selOf)
 open Solidity.Frontend.Static.InheritanceExamples (A B u256T u8T p rU con mkUnit res num arrP)
 open Solidity.Lowering.P8.SourceMetadata (unitCheck)
 open Solidity.Lowering.P9 (InferenceCuts.body_some)
@@ -85,9 +88,6 @@ def fn (n : String) (ps : Syn (.list .param)) (vis : Visibility) (e : Syn .expr)
 
 /-- `contract A { b }  contract B is A { d }` -/
 def pair (b d : List (Syn (.part false))) : Syn .unit := mkUnit [con false "A" [] b, con false "B" ["A"] d]
-
-/-- The verdicts of the wired check and of the independent validator. -/
-def verdicts (u : Syn .unit) : Bool × Bool := (unitCheck (res u), validateB (res u).env)
 
 /-- `src` parses to `u`. -/
 def reads (src : String) (u : Syn .unit) : Bool :=
@@ -278,10 +278,10 @@ interface A { function x() external view returns (uint256); }
 contract B is A { uint256 public override x = 2; }"
 def getterA : Decl := ⟨.function, "x", some "A", false, fn "x" .nil .external (num 1) (some .view) true⟩
 
-/-- solc accepts both. The wired check accepts the first and refuses the second: it does not count
-the getter as an implementation (3656), the recorded gap on its safe side. -/
+/-- solc accepts both. The wired check accepts the first and refuses the second, whose function it
+takes for unimplemented (`implB`): the recorded getter gap on its safe side. -/
 theorem getter_accepted : unitCheck (res (getter .external true true)) = true ∧
-    unitCheck (res getterIface) = false := by decide +kernel
+    unitCheck (res getterIface) = false ∧ implB (res getterIface).env = false := by decide +kernel
 
 /-- **Wrong resolution.** In a deployed `B`, the selector of `x()` picks the overridden `A.x`. -/
 theorem getter_resolves_to_base (F : Fr) (hF : F.contract = "B") :
