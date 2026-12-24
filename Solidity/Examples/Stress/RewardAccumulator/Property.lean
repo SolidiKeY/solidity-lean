@@ -3,12 +3,15 @@ import Solidity.Calculus.Sum.Update
 
 /-! # Pending rewards against emitted rewards
 
-The property is `pending_bound`: the pending rewards of all positions of all
-pools, with the rewards already paid, exceed the emitted rewards by at most
-`(PREC - 1) / PREC` per `deposit` or `withdraw`. It follows from `Inv n s`, the invariant
-after `n` of them, which counts in units of `1 / PREC` so that no
-division is hidden in it. This module is the arithmetic: it reads a storage and
-runs no program. -/
+`pending_bound`: if a storage `s` meets `Inv n s`, the pending rewards of all
+positions of all pools, with the rewards already paid, exceed the emitted
+rewards by at most `n * (PREC - 1) / PREC`. `Inv` counts in units of `1 / PREC`,
+so that no division is hidden in it.
+
+`Inv n s` is a hypothesis here. It is meant to hold after `n` calls of
+`deposit` or `withdraw`, but nothing in this module or its imports proves it of
+the deployed storage or of any call, so the bound is not yet a fact about the
+contract. This module is only the arithmetic from `Inv` to the bound. -/
 namespace Solidity.Examples.Stress.RewardAccumulator
 open MappingSum
 
@@ -81,7 +84,8 @@ theorem PREC_pos : 0 < PREC := by unfold PREC; decide
 def owed (s : St) (p a : Word) : Int := amount s p a * acc s p - PREC * debt s p a
 /-- The formula of `pendingReward` at the stored accumulator; not proved equal to what the function returns. -/
 def pending (s : St) (p a : Word) : Int := amount s p a * acc s p / PREC - debt s p a
-/-- The invariant after `n` calls of `deposit` or `withdraw`. -/
+/-- The candidate invariant, `n` standing for the number of `deposit` and `withdraw` calls so far.
+No storage is shown to meet it here. -/
 structure Inv (n : Int) (s : St) : Prop where
   /-- No pool holds less than its positions. -/
   amounts : ∀ p, wsum (amount s p) ≤ staked s p
@@ -91,11 +95,13 @@ structure Inv (n : Int) (s : St) : Prop where
   solvent : ∀ p a, 0 ≤ owed s p a
   /-- What is owed and paid, against what was emitted. -/
   total : wsum (fun p => wsum (owed s p)) + PREC * paid s ≤ PREC * emitted s + (PREC - 1) * n
+/-- Under the hypothesis `Inv`, no pending reward is negative. -/
 theorem pending_nonneg {n s} (h : Inv n s) (p a : Word) : 0 ≤ pending s p a := by
   have := h.solvent p a; unfold owed at this; unfold pending
   have : debt s p a ≤ amount s p a * acc s p / PREC :=
     (Int.le_ediv_iff_mul_le PREC_pos).mpr (by rw [Int.mul_comm]; omega)
   omega
+/-- Under the hypothesis `Inv`, pending and paid rewards against emitted ones. -/
 theorem pending_bound {n s} (h : Inv n s) :
     PREC * (wsum (fun p => wsum (pending s p)) + paid s) ≤ PREC * emitted s + (PREC - 1) * n := by
   have e : ∀ f : Word → Int, wsum (fun i => PREC * f i) = PREC * wsum f := fun f => by

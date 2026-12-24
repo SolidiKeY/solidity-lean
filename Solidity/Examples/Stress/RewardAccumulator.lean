@@ -3,15 +3,23 @@ import Solidity.Examples.Stress.RewardAccumulator.Property
 /-! # Stress test: a staking contract with accumulated rewards per share
 
 `RewardAccumulator/Contract.lean` has the contract, how it is imported, and the
-two refusals. `RewardAccumulator/Property.lean` states the contract-wide
-property and derives it from an invariant of the storage. This file has what
+two refusals. `RewardAccumulator/Property.lean` derives the
+contract-wide bound on pending rewards from a condition `Inv` on the storage.
+`Inv` is a hypothesis there: it is not yet proved of the deployed storage, nor
+kept by any function, so the contract-wide property is still open. This file has what
 `sol_auto` or `sol_prove` proves of the port's external functions: the
 `ensures` clauses of six, and for the other functions the guards that come first.
 `massUpdatePools` has no guard, so nothing here is about it.
 
 An obligation is a box: it says what holds if the call returns. "It reverts
 when `g`" is therefore `g → [ call ] false`, or an `ensures` clause that
-contradicts `g`. -/
+contradicts `g`.
+
+A token call answers from the transaction's table and the token never calls
+back. What is proved here of `emergencyWithdraw` therefore assumes a token that
+does not re-enter: `updatePool` has no reentrancy guard, so a token that called
+it during the transfer could change the accumulator, the last reward time and
+`totalEmitted`, which the clauses say are kept. -/
 
 namespace Solidity.Examples.Stress.RewardAccumulator
 local instance : InContract := ⟨RewardAccumulator⟩
@@ -19,9 +27,16 @@ open scoped Scoped
 
 /-! ## The functions with `ensures` clauses
 
-The clauses say what changes, when the call reverts, and what is kept of the
-state variables. `emergencyWithdraw` has no clause for the positions of other
-accounts, the other pools and the token transfer. -/
+The clauses say what changes, when the call reverts, and part of what is kept.
+They do not mention:
+
+* the constructor: `_entered` and `positions`;
+* `transferOwnership`, `acceptOwnership`, `setPaused`: `rewardToken` (immutable),
+  `_entered`, `positions` and the contents of `pools`;
+* `emergencyWithdraw`: `rewardToken`, `paused`, `pendingOwner`, `rewardPerSecond`,
+  `totalAllocPoint`, the pool's `stakeToken`, the positions of other accounts,
+  the other pools and the token transfer;
+* `poolCount`: any state variable but the length of `pools`. -/
 
 theorem constructor_spec : ⊢ spec!{ constructor } := by sol_auto
 theorem transferOwnership_spec : ⊢ spec!{ transferOwnership } := by sol_auto
@@ -33,7 +48,8 @@ theorem emergencyWithdraw_spec : ⊢ spec!{ emergencyWithdraw } := by sol_auto
 /-! ## When the other functions revert
 
 Every function below runs `updatePool`, or a loop over it, or reads the pool's
-reward. Only the guards that come before that are specified here. -/
+reward. Only the guards that come before that are specified here, and one case
+of `setRewardPerSecond` in which the loop does nothing. -/
 
 theorem setRewardPerSecond_owner : ⊢ dl!{ owner != msg.sender → [ setRewardPerSecond(rate); ] false } := by sol_prove
 theorem addPool_owner : ⊢ dl!{ owner != msg.sender → [ addPool(token, points); ] false } := by sol_prove
