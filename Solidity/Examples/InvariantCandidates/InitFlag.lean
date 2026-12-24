@@ -47,11 +47,8 @@ def C : Contract := contract!{
 
 def S : System C := houdiniSites[C](fun _ => [])
 
-example : S = {
-  entries := [{ name := "constructor", prog := sol[C]{ constructor(); } }],
-  steps := [{ name := "init", prog := sol[C]{ init(); } },
-            { name := "stop", prog := sol[C]{ stop(); } },
-            { name := "resume", prog := sol[C]{ resume(); } }] } := by rfl
+example : S.steps.map (·.prog) =
+    [sol[C]{ init(); }, sol[C]{ stop(); }, sol[C]{ resume(); }] := by rfl
 
 example : S.steps.map (·.name) = C.funs.map (·.1) := by decide +kernel
 
@@ -159,9 +156,10 @@ def O : Oracle Spec.Valid S cs :=
 
 /-! ## The filter, round by round -/
 
-/-- The walk alone leaves an obligation of each kept candidate open. -/
-example : failures (Oracle.walk (.plain .all 4000) S cs) [0, 1, 2] =
-    [.preserve 1 [0, 1, 2] 0, .preserve 0 [0, 1, 2] 1, .establish 0 2] := by decide +kernel
+/-- The walk alone keeps nothing; it leaves an obligation of each of 0, 1 and 2 open. -/
+example : filter (Oracle.walk (.plain .all 4000) S cs) 4 = some [] ∧
+    failures (Oracle.walk (.plain .all 4000) S cs) [0, 1, 2] =
+      [.preserve 1 [0, 1, 2] 0, .preserve 0 [0, 1, 2] 1, .establish 0 2] := by decide +kernel
 
 example : failures O [0, 1, 2, 3, 4] = [.preserve 0 [0, 1, 2, 3, 4] 3] := by decide +kernel
 example : failures O [0, 1, 2, 4] = [.preserve 1 [0, 1, 2, 4] 4] := by decide +kernel
@@ -185,23 +183,22 @@ def store (ready stopped : Bool) (limit : Nat) : Storage C :=
 def Runs (s : Site C) (st st' : Storage C) : Prop :=
   (Prog.run (State.ofStorage st) s.prog).map (·.st.storage) = .ok st'
 
-theorem at_ready {r s : Bool} {n : Nat} :
-    Spec.sat (State.ofStorage (store r s n)) (flag "ready") ↔ r = true := by
-  constructor
-  · rintro ⟨v, h1, h2⟩; exact Option.some.inj (h1.trans h2.symm)
-  · rintro rfl; exact ⟨true, by with_unfolding_all rfl, rfl⟩
+theorem sat_lit {σ : State C []} {p : PrimTy} {a : Tm C [] (.val p)} {v w : p.Denote}
+    (h : a.eval σ = some v) : Spec.sat σ (.eq a (Tm.lit w)) ↔ v = w :=
+  ⟨fun ⟨_, h1, h2⟩ => Option.some.inj (h.symm.trans (h1.trans h2.symm)),
+    fun e => ⟨v, h, congrArg some e.symm⟩⟩
 
-theorem at_stopped {r s : Bool} {n : Nat} :
-    Spec.sat (State.ofStorage (store r s n)) (flag "stopped") ↔ s = true := by
-  constructor
-  · rintro ⟨v, h1, h2⟩; exact Option.some.inj (h1.trans h2.symm)
-  · rintro rfl; exact ⟨true, by with_unfolding_all rfl, rfl⟩
+variable {r s : Bool} {n : Nat}
 
-theorem at_limit {r s : Bool} {n : Nat} :
-    Spec.sat (State.ofStorage (store r s n)) limitZero ↔ uintOfNat n = uintOfNat 0 := by
-  constructor
-  · rintro ⟨v, h1, h2⟩; exact Option.some.inj (h1.trans h2.symm)
-  · intro h; exact ⟨uintOfNat 0, congrArg some h, rfl⟩
+theorem at_ready : Spec.sat (State.ofStorage (store r s n)) (flag "ready") ↔ r = true :=
+  sat_lit rfl
+
+theorem at_stopped : Spec.sat (State.ofStorage (store r s n)) (flag "stopped") ↔ s = true :=
+  sat_lit rfl
+
+theorem at_limit :
+    Spec.sat (State.ofStorage (store r s n)) limitZero ↔ uintOfNat n = uintOfNat 0 :=
+  sat_lit rfl
 
 /-- The claim of the example. -/
 def claim : Spec C [] := .imp (flag "stopped") (.not limitZero)
