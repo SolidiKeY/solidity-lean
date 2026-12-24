@@ -8,7 +8,7 @@ import Solidity.Tools.Counterexample
 The benchmark `Enum` (`Examples/Benchmark/SolkeyData/Enum.lean`) with its states as clause
 data. `set(_status)` stores a state the caller chooses, so it has a line to each state.
 
-The model reads an enum as a `uint`, both the parameter `_status` and the stored `status`:
+An obligation reads an enum as a `uint`, both the parameter `_status` and the stored `status`:
 no premise bounds either by the number of members. So the generated obligations of `set`,
 `cancel` and `reset` are false (`set_refuted`, `cancel_refuted`, `reset_refuted`), and bounding
 `_status` alone does not repair `set` (`bounded_set_refuted`). They hold in `Stored`, which also
@@ -80,7 +80,7 @@ example : Specified.inv = [] ∧ Specified.funs.map (fun p => (p.1, p.2.spec.ens
 
 /-! ## The obligations of the contract itself -/
 
-/-- The parameter is a `uint` for the model. -/
+/-- The parameter is a `uint`. -/
 example : (lookupBy "set" Enum.funs).map (·.params) = some [("_status", .prim .uint)] := rfl
 
 theorem constructor_spec : ⊢ spec[Specified]{constructor} := by sol_prove
@@ -89,24 +89,26 @@ theorem get_spec : ⊢ spec[Specified]{get} := by sol_prove
 /-- The storage whose `status` is the word `n`. -/
 private abbrev stored (n : Nat) : Storage Enum := .cons (.prim (uintOfNat n)) .nil
 
+/-- `¬ ⊢ φ` from a state where `φ`, its parameters bound to `vals`, evaluates to false. -/
+private theorem refuted {C : Contract} {φ : Fml C []} (vals : List (Var × CallValue))
+    (σ : State C []) (h : Fml.eval3Peel (Tools.poolDom []) vals σ φ = .ff) : ¬ (⊢ φ) :=
+  Proves.not_of_not_valid (Fml.not_valid_of_eval3Peel vals σ h)
+
 /-- **`_status` is unbounded.** From `Pending`, `set(5)` stores `5`, which is no state. `solc`
 refuses the call: it reverts, without data, when it decodes an argument above `4`. -/
 theorem set_refuted : ¬ (⊢ spec[Specified]{set}) := by
-  refine Proves.not_of_not_valid (Fml.not_valid_of_eval3Peel (C := Specified)
-    (dom := Tools.poolDom []) [(.user "_status", .uint (uintOfNat 5))] (.ofStorage (stored 0)) ?_)
+  refine refuted (C := Specified) [(.user "_status", .uint (uintOfNat 5))] (.ofStorage (stored 0)) ?_
   decide +kernel
 
 /-- **`status` is unbounded too.** From the word `5`, `cancel()` ends in `Canceled`, but it did
 not start in a declared state, as each line of the machine says. -/
 theorem cancel_refuted : ¬ (⊢ spec[Specified]{cancel}) := by
-  refine Proves.not_of_not_valid (Fml.not_valid_of_eval3Peel (C := Specified)
-    (dom := Tools.poolDom []) [] (.ofStorage (stored 5)) ?_)
+  refine refuted (C := Specified) [] (.ofStorage (stored 5)) ?_
   decide +kernel
 
 /-- `reset()` from the word `5`, likewise. -/
 theorem reset_refuted : ¬ (⊢ spec[Specified]{reset}) := by
-  refine Proves.not_of_not_valid (Fml.not_valid_of_eval3Peel (C := Specified)
-    (dom := Tools.poolDom []) [] (.ofStorage (stored 5)) ?_)
+  refine refuted (C := Specified) [] (.ofStorage (stored 5)) ?_
   decide +kernel
 
 /-! ## With the bounds written out -/
@@ -136,10 +138,11 @@ example : Bounded = { Enum with funs := Enum.funs.map fun (f, d) =>
 /-- The translated contract. -/
 def BoundedSpecified : Contract := status.annotate Bounded
 
+theorem bounded_accepted : status.Accepted Bounded := Machine.translate_isOk_iff.1 ⟨_, rfl⟩
+
 /-- The `requires` alone is not enough: `set(0)` from the word `5` starts in no state. -/
 theorem bounded_set_refuted : ¬ (⊢ spec[BoundedSpecified]{set}) := by
-  refine Proves.not_of_not_valid (Fml.not_valid_of_eval3Peel (C := BoundedSpecified)
-    (dom := Tools.poolDom []) [(.user "_status", .uint (uintOfNat 0))] (.ofStorage (stored 5)) ?_)
+  refine refuted (C := BoundedSpecified) [(.user "_status", .uint (uintOfNat 0))] (.ofStorage (stored 5)) ?_
   decide +kernel
 
 /-- `Bounded` with `invariant status <= Status.Canceled`. -/
@@ -160,7 +163,8 @@ theorem stored_reset_spec : ⊢ spec[StoredSpecified]{reset} := by sol_auto
 
 `written f` and `generated f` are the two `ensures` of `f` in `Specified`; an implication
 between them is read where `f`'s obligation reads its `ensures`, for every value of the
-locals, of `old` and of the storage. -/
+locals, of `old` and of the storage. The source has no constructor, so the constructor's
+clause has no written one to compare with. -/
 
 private def written (f : Name) : SpecExpr :=
   ((lookupBy f Enum.funs).bind (·.spec.ensures.head?)).getD (.bool false)
@@ -193,13 +197,17 @@ theorem cancel_generated : ⊢ clause% "cancel", .iff (generated "cancel")
 theorem reset_generated : ⊢ clause% "reset", .iff (generated "reset")
     (.binop .and (declared (.old (.name "status"))) (written "reset")) := by sol_auto
 
+/-- `set`: its five lines say no more than that it goes from a state to a state. -/
+theorem set_generated : ⊢ clause% "set", .iff (generated "set")
+    (.binop .and (declared (.old (.name "status"))) (declared (.name "status"))) := by sol_auto
+
 /-- `set`: between declared states the written clause gives the generated one. -/
 theorem set_written : ⊢ clause% "set", .imp (.binop .and (declared (.old (.name "status")))
     (.binop .and (declared (.name "_status")) (written "set"))) (generated "set") := by sol_auto
 
 /-- The lines of `set` do not say which state was asked for, so `status == _status` stays an
 ordinary clause. -/
-theorem set_written_stronger :
+theorem set_lines_weaker :
     ¬ (⊢ clause% "set", .imp (generated "set") (written "set")) := by sol_refute
 
 /-! ## Axioms -/
@@ -216,6 +224,8 @@ theorem set_written_stronger :
 #guard_msgs in #print axioms cancel_refuted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.reset_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms reset_refuted
+/-- info: 'Solidity.Examples.MachineSpec.Enum.bounded_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms bounded_accepted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.bounded_set_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms bounded_set_refuted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.stored_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -236,9 +246,11 @@ theorem set_written_stronger :
 #guard_msgs in #print axioms cancel_generated
 /-- info: 'Solidity.Examples.MachineSpec.Enum.reset_generated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms reset_generated
+/-- info: 'Solidity.Examples.MachineSpec.Enum.set_generated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms set_generated
 /-- info: 'Solidity.Examples.MachineSpec.Enum.set_written' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms set_written
-/-- info: 'Solidity.Examples.MachineSpec.Enum.set_written_stronger' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms set_written_stronger
+/-- info: 'Solidity.Examples.MachineSpec.Enum.set_lines_weaker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms set_lines_weaker
 
 end Solidity.Examples.MachineSpec.Enum
