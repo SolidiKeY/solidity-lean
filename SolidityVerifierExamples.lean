@@ -367,6 +367,7 @@ import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.Summaries.ArgumentHalts

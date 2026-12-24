@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.acceptOwnership_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.deposit_locked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.emergencyWithdraw_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.pending_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.pending_nonneg": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.pendingReward_exists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.poolCount_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.setPaused_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.setPool_exists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.setRewardPerSecond_empty": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RewardAccumulator.lean:Solidity.Examples.Stress.RewardAccumulator.transferOwnership_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
