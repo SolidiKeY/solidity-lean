@@ -4,6 +4,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.cancel_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.cancel_spec": [
   "Classical.choice",
   "Quot.sound",
@@ -47,6 +52,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.moves_to_final": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.no_moves": [
   "Classical.choice",
   "Quot.sound",
@@ -67,12 +77,22 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.pay_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.pay_spec": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.ship_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.ship_returns": [
   "Classical.choice",
   "Quot.sound",
   "propext"
