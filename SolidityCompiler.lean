@@ -696,7 +696,7 @@ import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
 import Solidity.Tools.RefuteFirst.DataTest
-import Solidity.Tools.RefuteFirst.SessionModel
+import Solidity.Tools.RefuteFirst.SessionTest
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
