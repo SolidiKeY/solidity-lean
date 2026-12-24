@@ -584,6 +584,7 @@ import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.EtherGame
 import Solidity.Examples.TotalSpecs.FeeSplit
+import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest
 import Solidity.Examples.TotalSpecs.LinkedList
@@ -596,6 +597,7 @@ import Solidity.Examples.TotalSpecs.OZPausable
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.RingBuffer
+import Solidity.Examples.TotalSpecs.SendContract
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.UniswapV2Library

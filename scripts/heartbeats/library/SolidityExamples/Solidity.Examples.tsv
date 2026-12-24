@@ -985,6 +985,7 @@ TotalSpecs.ERC4626	634887	c06a57018b78f631
 TotalSpecs.ERC721	1214802	c06a57018b78f631
 TotalSpecs.EtherGame	466787	c06a57018b78f631
 TotalSpecs.FeeSplit	635555	c06a57018b78f631
+TotalSpecs.FunctionModifier	361337	c06a57018b78f631
 TotalSpecs.KingOfEther	457955	c06a57018b78f631
 TotalSpecs.LinearInterest	274006	c06a57018b78f631
 TotalSpecs.LinkedList	123063	c06a57018b78f631
@@ -997,6 +998,7 @@ TotalSpecs.OZPausable	311352	c06a57018b78f631
 TotalSpecs.Ownable2Step	328241	c06a57018b78f631
 TotalSpecs.Queue	180451	c06a57018b78f631
 TotalSpecs.RingBuffer	604450	c06a57018b78f631
+TotalSpecs.SendContract	135143	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TotalSpecs.Timelock	547417	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437131	c06a57018b78f631
