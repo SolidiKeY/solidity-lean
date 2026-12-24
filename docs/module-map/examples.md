@@ -449,6 +449,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/GovernorCounting.lean` | [si14-governor-tally-conservation.md](examples.d/si14-governor-tally-conservation.md) |  |
 | `Examples/SumInvariants/Multisig.lean` | [si15-multisig-confirmation-count.md](examples.d/si15-multisig-confirmation-count.md) |  |
 | `Examples/SumInvariants/HardhatToken.lean` | [si16-hardhat-token-sum-invariant.md](examples.d/si16-hardhat-token-sum-invariant.md) |  |
+| `Examples/SumInvariants/RoleMint.lean` | [si17-role-mint-no-wrap.md](examples.d/si17-role-mint-no-wrap.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
