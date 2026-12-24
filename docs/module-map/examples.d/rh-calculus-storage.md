@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Hunt/CalculusStorage.lean` | Red-team witness: with a `mapping(uint => uint[2**255])` before `uint z`, `z = 5; hm[0][off] = 9;` is proved to keep `z == 5`, though `hm[0][off]` and `z` are both slot `1` and solc 0.8.38's code leaves `9`; likewise `big[0][0]` and `big[2][0]` of a `uint[2**255][]`. |
