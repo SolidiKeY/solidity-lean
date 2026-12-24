@@ -7,6 +7,7 @@ import Solidity.AST
 import Solidity.AuditData.RegenerationSound
 import Solidity.Automation.Certificate.Basic
 import Solidity.Automation.Certificate.Sound
+import Solidity.Automation.Certificate.Tracked
 import Solidity.Automation.Certificate.TrackedLand
 import Solidity.Automation.Certificate.TrackedRead
 import Solidity.Automation.H28.Chain
@@ -2806,6 +2807,8 @@ import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
+import Solidity.DecreasesSpec.Data
+import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
