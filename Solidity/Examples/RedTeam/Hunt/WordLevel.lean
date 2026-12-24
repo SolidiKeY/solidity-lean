@@ -8,55 +8,48 @@ import Solidity.WordLevel.Extension.StoragePaths
 
 **Claim.** `wordLevelPipeline` (`Solidity/Goals/WordLevel.lean`): for a contract in `Frag`, over
 every geometric view, Pass A, Pass B and their composition have certificates. **Result.** No false
-claim found: a named premise stops each attack, and without it the levels differ (for `hsep`, an
-array's slots stop holding it).
+claim found.
 
-| Attack | What holds | Premise, and why it is needed |
+| Attack | What holds | Premise that excludes the rest, and what happens without it |
 |---|---|---|
 | 1. packed write | `neighbour_kept` (word level) | `WStmt.Words`: `packed_disagrees` |
 | 2. unclean bits | `signed_clean`, `minus_one` | `Allowed`: `dirty_refused`, `dirty_disagrees` |
 | 3. colliding slots | `distinct_paths` | `Frag`, each half: `layout_needed`, `bound_needed` |
+| 3. colliding keys | `keySlot_ne` | its `RegionsDisjoint`: `hash_needed` |
 | 4. array index | see the limits | `Frag`: `array_refused`, `length_clobbered` |
-| 4. length near `2 ^ 256` | `DynAt.save` | its `hsep`: `hsep_needed` |
-| 5. failure after a write | `revert_after_write` | `WStmt.Words`: `refusal_disagrees` |
+| 4. length near `2 ^ 256` | `DynAt.save` | its `hsep`: `long_array`, `hsep_needed` |
+| 5. failure after a write | `revert_after_write` | `WStmt.Words`, for a bad width: `refusal_disagrees` |
 | 6. another program | `same_code` | none beyond `Frag`: it holds of every certificate |
 
-`dyn_at_length`, `fixed_at_length`, `hsep_needed` and `revert_after_write` are about
-`Solidity/WordLevel/Extension/`: the pilot has no arrays and no operation that fails.
+Mapping keys, array elements and `revert_after_write` belong to `Solidity/WordLevel/Extension/`: the
+pilot has no such paths and no operation that fails, and Pass A emits no packed write.
 
 **Limits of the model**, not false claims:
-* `slots_unobserved`: a certificate also accepts code that overwrites a mapping's slot, as only
-  root slots are observed (the goal's docstring says so).
-* `failure_silent`: a revert and a fault look like an unfinished run; no level reports the state.
+* `slots_unobserved`: a certificate also accepts code that writes a hashed slot, as only root slots
+  are observed (the goal's docstring says so).
+* `failure_silent`: the EVM level shows a revert and a fault as it shows an unfinished run.
 * `dyn_at_length`, `fixed_at_length`: the view checks no index: it reads and writes at the length.
+* `bool` is the only type narrower than a word, so narrow signed types cannot be tested.
 -/
 
 namespace Solidity.HuntWordLevel
 open Solidity.WordLevel Solidity.Goals.Shrink Solidity.Yul.Views
 open Solidity.Roadmap (Cert Pass Event)
 open Semantics (structDef lookupBy nodupKeysB)
-
 variable {C : Contract} {V : LayoutView} (hg : V.Geometric) (P : Params)
 
 /-! ## What a certificate says -/
-/-- A certified pass from typed programs ends, on an allowed machine, with the typed run's trees. -/
+/-- A certified pass from typed programs ends, on an allowed machine, with the typed run's trees.
+`pipeline_correct` certifies such a pass: Pass A followed by Pass B. -/
 theorem Cert.final {G : Geometry} {π : Pass (typedLang C) (evmLang G P C)} (c : Cert π)
     (p : TStmt C) (h : π.Dom p) (e : Evm.Machine) (he : (evmLang G P C).Allowed e) (r : Nat) :
     ((evmLang G P C).sem (π.run p h) e r).final = some (SFields.trees (p.run (π.envAbs e))) :=
   congrArg Roadmap.Prefix.final
     ((c.need_ok p h e r he trivial trivial trivial).2.2.2.final_eq (o := _) rfl)
-
-/-- The composed pass of the goal. -/
-noncomputable def pipeline (hf : Frag C) : Pass (typedLang C) (evmLang V.geometry P C) :=
-  (passA V.geometry P C).comp (passB V.geometry P C) fun p _ => TStmt.compile_words hg P hf p
-theorem pipeline_cert (hf : Frag C) : Nonempty (Cert (pipeline hg P hf)) :=
-  (pipeline_correct V hg P C hf).2.2.2
-
 /-- Pass A with its domain opened to every program. -/
 noncomputable def openA (G : Geometry) (P : Params) (C : Contract) :
     Pass (typedLang C) (wordLang G P C) :=
   { passA G P C with Dom := fun _ => True, run := fun p _ => p.compile G P }
-
 theorem trees_inj : ∀ {fs : List (Name × Ty)} (x y : SFields fs),
     fs.all (fun f => (Ty.layout? f.2).isSome) = true → SFields.trees x = SFields.trees y → x = y
   | _, .nil, .nil, _, _ => rfl
@@ -73,8 +66,7 @@ theorem physTrees_at (G : Geometry) (m : Phys) : ∀ {fs : List (Name × Ty)} {T
       G.read P L ⟨.storage, (toWord (s + i.slot)).val, 0⟩ m)
   | _, _, .here, s => rfl
   | _, _, @Pos.there _ U _ _ i, s => by
-    simp only [Pos.toNat, Pos.slot, physTrees, List.getElem?_cons_succ, physTrees_at G m i,
-      Nat.add_assoc]
+    simp only [Pos.toNat, Pos.slot, physTrees, List.getElem?_cons_succ, physTrees_at, Nat.add_assoc]
 
 /-! ## Helpers -/
 /-- `uint n;` -/
@@ -135,7 +127,6 @@ def many (N : Nat) : Contract where
   vars := cells N
   vars_ok := cells_all _ (fun _ => rfl) N
   vars_nodup := cells_nodup N
-
 theorem compile_locals (G : Geometry) : ∀ (s : TStmt C) (ws ws' : WState),
     (s.compile G P).run G P ws = some ws' → ∀ x, x ≠ tmp → ws'.locals x = ws.locals x
   | .skip, _, _, h, _, _ => by cases h; rfl
@@ -149,7 +140,7 @@ theorem compile_locals (G : Geometry) : ∀ (s : TStmt C) (ws ws' : WState),
     exact if_neg hx
 
 /-! ## 6. A certificate for a different program -/
-/-- Two programs with one code are one program: they leave the same storage from every storage. -/
+/-- Two programs that a certified pass gives one code leave the same storage, from every storage. -/
 theorem same_code (hf : Frag C) {G : Geometry} {π : Pass (typedLang C) (evmLang G P C)}
     (c : Cert π) {p q : TStmt C} (hp : π.Dom p) (hq : π.Dom q) (h : π.run p hp = π.run q hq)
     (σ : Storage C) : p.run σ = q.run σ := by
@@ -157,7 +148,6 @@ theorem same_code (hf : Frag C) {G : Geometry} {π : Pass (typedLang C) (evmLang
   have hp' := Cert.final P c p hp e he 0
   rw [h, Cert.final P c q hq e he 0] at hp'
   exact trees_inj _ _ hf.1 (Option.some.inj hp').symm
-
 /-- The slot of `m[0]`, for a mapping `m` at slot `0`. -/
 def entry : Evm.Slot := .hash ⟨0, Evm.W_pos⟩ (.root 0) 0
 /-- `m[0] = 1;`, as code. -/
@@ -215,7 +205,6 @@ theorem neighbour_kept (ws : WState) : ∃ ws', packed.run V.geometry P ws = som
   · simp only [Phys.withStorage, patchScalarSlot, find_saveSlot, Field.find_saveWord]
   · simp only [Phys.withStorage, patchScalarSlot, find_saveSlot]
     exact Fin.ext (Field.find_save_disjoint low high _ _ (.inl (by decide)))
-
 /-- A machine whose slot `0` holds `n`, and every other slot `0`. -/
 def world (n : Nat) (h : n < 2 ^ 256 := by decide) : Evm.Machine :=
   encode (C := one) (.cons (.prim (uint n h)) .nil)
@@ -265,14 +254,13 @@ theorem signed_clean (w : Roadmap.Word) : ∃ v : PrimTy.int.Denote, PrimTy.word
   exact h
 /-- `x = -1;` -/
 def minusOne : TStmt ints := .write (.root .here) (.lit ⟨-1, by decide⟩)
-/-- The EVM level ends `x = -1;` with all bits of the slot set. -/
-theorem minus_one (e : Evm.Machine) (he : (evmLang V.geometry P ints).Allowed e) (r : Nat) :
-    ((evmLang V.geometry P ints).sem ((pipeline hg P ints_frag).run minusOne ints_frag) e r).final =
-      some [some (.leaf (2 ^ 256 - 1))] := by
-  obtain ⟨c⟩ := pipeline_cert hg P ints_frag
-  rw [Cert.final P c minusOne ints_frag e he r]
-  generalize (pipeline hg P ints_frag).envAbs e = σ
-  rcases σ with _ | ⟨v, _ | _⟩
+omit hg in
+/-- A certified pass ends `x = -1;` with all bits of the slot set. -/
+theorem minus_one {G : Geometry} {π : Pass (typedLang ints) (evmLang G P ints)} (c : Cert π)
+    (h : π.Dom minusOne) (e : Evm.Machine) (he : (evmLang G P ints).Allowed e) (r : Nat) :
+    ((evmLang G P ints).sem (π.run _ h) e r).final = some [some (.leaf (2 ^ 256 - 1))] := by
+  rw [Cert.final P c minusOne h e he r]
+  rcases π.envAbs e with _ | ⟨v, _ | _⟩
   exact congrArg (fun n => some [some (Tree.leaf n)])
     (show PrimTy.word .int ⟨-1, by decide⟩ = 2 ^ 256 - 1 by decide +kernel)
 
@@ -326,7 +314,6 @@ theorem collision (i : Pos C.vars (.prim .uint)) (q : TPath C .uint)
     read32 hg P, Nat.zero_add, Phys.withStorage, find_saveSlot, hx,
     toWord_val (PrimTy.word_lt .uint v)] at h
   exact hv (Tree.leaf.inj (Option.some.inj (Option.some.inj h)))
-
 /-- `Wallet w; uint n;`, where `struct Wallet { uint owner; mapping(uint => uint) stash; }`. -/
 def wallet : Contract := { vars := [("w", .ref (.struct "Wallet")), ("n", .prim .uint)] }
 /-- A machine whose storage is all zeroes. -/
@@ -346,7 +333,7 @@ theorem layout_needed : ¬ Frag wallet ∧ slotSum wallet.vars < 2 ^ 256 ∧
     exact fun T i => match i with | .here => rfl | .there .here => rfl
 
 /-- **`Frag`'s second half is needed**: past `2 ^ 256` variables the slot of number `2 ^ 256` is
-slot `0`, though every variable has a layout. -/
+slot `0`, though every variable has a layout. (`Frag` also refuses exactly `2 ^ 256`.) -/
 theorem bound_needed (N : Nat) (hN : 2 ^ 256 < N) : ¬ Frag (many N) ∧
     (many N).vars.all (fun f => (Ty.layout? f.2).isSome) = true ∧
       ¬ Nonempty (Cert (openA V.geometry P (many N))) := by
@@ -364,6 +351,12 @@ theorem bound_needed (N : Nat) (hN : 2 ^ 256 < N) : ¬ Frag (many N) ∧
     refine Eq.trans ?_ h.symm
     simp only [Ty.layout?, Option.bind_some, rootLoc, read32 hg P]; rfl
 
+omit hg in
+/-- **`RegionsDisjoint` is needed**: with a constant hash every two keys have one slot. -/
+theorem hash_needed : ∃ H : Storage.Pre → Nat, (∀ p, H p < 2 ^ 256) ∧
+    ∀ base k k', keySlot H base k = keySlot H base k' :=
+  ⟨fun _ => 0, fun _ => Nat.pow_pos (by decide), fun _ _ _ => rfl⟩
+
 /-! ## 4. An index at the length, and a length near `2 ^ 256` -/
 omit hg in
 /-- The fragment refuses every array and mapping. -/
@@ -375,13 +368,12 @@ theorem array_refused {R : RefTy} (i : Pos C.vars (.ref R)) (h : ∀ n, R ≠ .s
   | _ => cases this
 /-- `uint[] a; uint n;` -/
 def arr : Contract := { vars := [("a", .ref (.array (.prim .uint))), ("n", .prim .uint)] }
-/-- The refusal is needed: the pilot gives the array no slot, so a write of `n` sets its length. -/
+/-- What the refusal prevents: the array gets no slot, so a write of `n` sets its length. -/
 theorem length_clobbered (m : Phys) (v : Nat) (hv : v < 2 ^ 256) : ¬ Frag arr ∧
     ∃ m', V.geometry.write P (.scalar 32) ((TPath.root (C := arr) (.there .here)).loc V.geometry P)
         (.leaf v) m = some m' ∧ V.geometry.length P (rootLoc (C := arr) .here) m' = v :=
   ⟨array_refused (C := arr) .here (fun _ h => by cases h), _, write32 hg P 0 v hv m,
     (hg.length P .storage 0 0 _).1.trans (toWord_val hv)⟩
-
 /-- The view reads and writes the word `s` at the location `l`. -/
 abbrev Accessible (G : Geometry) (P : Params) (l : Goals.Shrink.Loc) (s : Roadmap.Word)
     (m : Phys) :=
@@ -398,7 +390,7 @@ theorem dyn_at_length (h : DynAt m.storage P.hash base e sh) (hn : n < 2 ^ 256) 
     (LeafPath.dyn n).access hg P base m⟩
 
 /-- At the length the typed read and write of a fixed array fail. **Limit:** the view reads and
-writes the slot after the array, the next variable's. -/
+writes the slot past the array. -/
 theorem fixed_at_length (hn : n < 2 ^ 256) (y : SVal (.prim p)) :
     (SVal.fixed e).find (.atF (uint n hn) .nil) = none ∧
     (SVal.fixed e).save (.atF (uint n hn) .nil) y = none ∧
@@ -410,9 +402,23 @@ theorem fixed_at_length (hn : n < 2 ^ 256) (y : SVal (.prim p)) :
   · rw [save_fixed, hi, if_neg (Nat.lt_irrefl n)]
 
 omit hg in
+/-- An array of any length `n < 2 ^ 256` is related to a storage whose length slot holds `n`. -/
+theorem long_array (st : SlotView) (H : Storage.Pre → Nat) (base : Roadmap.Word) :
+    ∃ (n : Nat) (e : SVec (.prim .uint) n), n = (st base).val ∧ DynAt st H base e .nil := by
+  let l : List (SVal (.prim .uint)) := (List.range (st base).val).map fun i =>
+    .prim (uintOfWord (st (dynSlot H base i)).val (st (dynSlot H base i)).isLt)
+  have hl : l.length = (st base).val := by simp [l]
+  refine ⟨_, SVec.ofList l, hl, hl.symm, fun i x hx => ?_⟩
+  simp only [SVec.toList_ofList, SList.toList_nil, List.append_nil, l, List.getElem?_map,
+    Option.map_eq_some_iff] at hx
+  obtain ⟨j, hj, rfl⟩ := hx
+  obtain ⟨_, rfl⟩ := List.getElem?_eq_some_iff.1 hj
+  simp only [List.getElem_range]; exact (Int.toNat_natCast _).symm
+
+omit hg in
 /-- **`hsep` of `DynAt.save` is needed**: at the greatest length `2 ^ 256 - 1`, unless the data
-starts just past the length slot, an index below the length has the length slot, and a write
-there of another word ends the relation. -/
+starts just past the length slot, an index below the length has the length slot, and after a write
+there of another word no array of that length is related. -/
 theorem hsep_needed (H : Storage.Pre → Nat) (hn : n = 2 ^ 256 - 1)
     (hd : dynSlot H base n ≠ base) : ∃ i, i < n ∧ dynSlot H base i = base ∧
       ∀ (st : SlotView) (v : Nat), v < 2 ^ 256 → v ≠ n →
@@ -443,7 +449,7 @@ theorem refusal_disagrees (r : Nat) : ¬ refused.Words ∧
     rw [read32 hg P]; rfl
 
 omit hg in
-/-- **Limit.** A revert after a write, a fault and an unfinished run have one observation. -/
+/-- **Limit.** A revert after a write and a fault both show no events and no final state. -/
 theorem failure_silent (G : Geometry) (e : Evm.Machine) (he : (evmLang G P C).Allowed e) (r : Nat) :
     (evmLang G P C).sem (stray ++ [.revert]) e r = ⟨[], none⟩ ∧
     (evmLang G P C).sem [.pop] e r = ⟨[], none⟩ := by
@@ -481,14 +487,9 @@ theorem revert_after_write (hf : Frag C) (s : TStmt C) {Γ : Ctx} (σ : State C 
   apply Evm.Prog.run_cons_error; show TRun.assignLocal dst _ _ = _
   simp only [TRun.assignLocal, Val.evalT, Simple.evalT, State.withStorage, bind, Except.bind, hs',
     hfail, TRes.ofOpt]
-
 open Lean Elab Command in
 run_elab do
-  for target in [``Cert.final, ``pipeline_cert, ``same_code, ``slots_unobserved, ``neighbour_kept,
-      ``packed_disagrees, ``dirty_refused, ``dirty_disagrees, ``signed_clean, ``minus_one,
-      ``distinct_paths, ``layout_needed, ``bound_needed, ``array_refused, ``length_clobbered,
-      ``dyn_at_length, ``fixed_at_length, ``hsep_needed, ``refusal_disagrees, ``failure_silent,
-      ``revert_after_write] do
+  for (target, _) in (← getEnv).constants.map₂.toList do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do
