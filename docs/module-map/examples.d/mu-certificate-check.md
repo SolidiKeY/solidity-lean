@@ -1,0 +1,1 @@
+| `Examples/MutationKills/CertificateCheck.lean` | Properties of the certificate checker's definitions (`Premise.rule`, `Witness.decide`, `walk`, `Cert.check`, `Track.updOk`, `Track.lands`, `tboth`, `twalk`, `noVar`, `rhsLands`) that fail under the mutants the existing modules accepted. |

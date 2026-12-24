@@ -1,0 +1,51 @@
+{
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.and_goals_in_turn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.box_update_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.check_true_no_entry_left": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.check_true_rule": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.halting_noVar": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.lost_state_not_lands": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.premise_rule_own_name": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.reflectTrue_keeps_premise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.stop_reads_one_entry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.unset_lands": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CertificateCheck.lean:Solidity.Examples.MutationKills.CertificateCheck.wrong_rule_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
