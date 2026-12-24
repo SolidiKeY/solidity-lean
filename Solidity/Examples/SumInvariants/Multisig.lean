@@ -8,7 +8,8 @@ import Solidity.Examples.Benchmark.Governance.Multisig
 `count s id` is the bounded sum `MappingSum.bsum`, over all word keys `a`, of 1 where
 `confirmed[id][a]` is true and 0 otherwise. `Inv` says that this is `confirmations[id]` for every
 id, that only owners have flags, and that the owners are distinct and nonzero and the threshold is
-1 or 2. `value` reads a primitive cell, here the flag; `readWord` reads words only.
+1 or 2. `readWord` reads words only, so `value` is the one added reading: the primitive at a
+reference, with no case for nested mappings. The sum itself is the existing `bsum`.
 
 `Inv` covers ids at or above `transactionCount` too: `submit` clears only the two owners' flags of
 the new id, so a claim about the ids below `transactionCount` alone is not kept (`stray_submit`).
@@ -334,14 +335,14 @@ theorem constructor_inv {σ : State Multisig [.val .uint, .val .uint, .val .uint
 /-- No id has more than two confirmations. -/
 theorem Inv.le_two (h : Inv s) (id : Word) : readWord s (confirmations.cell id) ≤ 2 := by
   rw [h.counted, h.count_eq]; unfold tally; split <;> split <;> omega
-/-- The checked `confirmations[id] += 1` of `confirm`, in the storage `t` that its flag write
-leaves, does not overflow. -/
+/-- The checked `confirmations[id] += 1` of `confirm` does not overflow: `compoundT`, which
+`State.opStoreT` evaluates, has a value in the storage `t` that the flag write leaves. This is about
+that operation, not a claim that a whole run succeeds. -/
 theorem Inv.confirm_add (h : Inv s) (hs : s.save (flag id a) (.prim true) = some t) :
     ∃ v, compoundT .add .uint (readWord t (confirmations.cell id)) 1 = some v := by
   have := h.le_two id; have := (bounds s (confirmations.cell id)).1
   rw [← value_word, value_off hs, value_word]; exact ⟨_, dif_pos (decide_eq_true (by omega))⟩
-/-- The checked `confirmations[id] -= 1` of `revoke`, in the storage `t` that its flag write
-leaves, does not fail: `revoke` requires the flag that it clears. -/
+/-- The same for the checked `confirmations[id] -= 1` of `revoke`, which requires the flag `set`. -/
 theorem Inv.revoke_sub (h : Inv s) (set : value s (flag id a) = true)
     (hs : s.save (flag id a) (.prim false) = some t) :
     ∃ v, compoundT .sub .uint (readWord t (confirmations.cell id)) 1 = some v := by
@@ -459,16 +460,19 @@ private def stray : State Multisig [.old, .val .uint, .val .uint] :=
   let s := write (flag (word 0) (word 3)) true (owners 1)
   { State.init Multisig with
     storage := s, env := (s, word 0, word 0, ()), tx := { msgSender := word 1 } }
-/-- Why `Inv` covers unused ids: before this `submit` there is no id below `transactionCount`, so a
-claim about those ids alone holds; after it id 0 is one, and a key that is no owner has its flag. -/
+/-- Why `Inv` covers unused ids: before this `submit` the owners and the threshold are as in `Inv`
+and no id is below `transactionCount`, so a claim about those ids alone holds; after it id 0 is one,
+and a key that is no owner has its flag. -/
 theorem stray_submit : ∃ (σ : State Multisig [.old, .val .uint, .val .uint]) (o : _),
+    (value σ.storage first ≠ value σ.storage second ∧ readWord σ.storage first ≠ 0 ∧
+      readWord σ.storage second ≠ 0 ∧ readWord σ.storage needed = 1) ∧
     readWord σ.storage next = 0 ∧ Prog.run σ sumCall[Multisig]{ submit } = .ok o ∧
       0 < readWord o.st.storage next ∧ value o.st.storage (flag (word 0) (word 3)) = true ∧
       word 3 ≠ value o.st.storage first ∧ word 3 ≠ value o.st.storage second := by
   obtain ⟨o, hr, h⟩ := runs (σ := stray) (P := sumCall[Multisig]{ submit })
     (D := fun t => 0 < readWord t.storage next ∧ value t.storage (flag (word 0) (word 3)) = true ∧
       word 3 ≠ value t.storage first ∧ word 3 ≠ value t.storage second) (by decide +kernel)
-  exact ⟨stray, o, by decide +kernel, hr, h⟩
+  exact ⟨stray, o, by decide +kernel, by decide +kernel, hr, h⟩
 
 /-- info: 'Solidity.Examples.SumInvariants.Multisig.constructor_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms constructor_inv
