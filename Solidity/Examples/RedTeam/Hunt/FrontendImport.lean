@@ -188,7 +188,10 @@ false. The import accepts the constructor and `get`, and the clause is proved.
 Culprit: `writtenIds` (Solidity/Frontend/SolcJson/Body.lean:1139) collects a write only
 when the target is a bare `Identifier`. A `TupleExpression` target is missed, so
 `readContract` takes `z` for an immutable nothing writes and inlines its default
-(`immutables`, Solidity/Frontend/SolcJson/Contract.lean:1173). Observed outside this file
+(`immutables`, Solidity/Frontend/SolcJson/Contract.lean:1173). Via IR this inlining is
+off for a contract with bases (`phasedInits`). The assignment's own target is replaced by
+the constant too (`assignText`, Body.lean:1943), and the constructor is still accepted.
+Observed outside this file
 with the same outcome: the qualified target `C.z = 3`; and the tuple target
 `(x, y) = (5, 6)`, where the constructor is refused but the functions that read `x`
 and `y` are accepted at 0. Suggested fix: collect every declaration referenced as an
@@ -225,8 +228,10 @@ named `_ret`, hides the parameter, and `return _ret` returns the default.
 Culprit: an unnamed return variable is named `_ret`, or `_ret0`, `_ret1`, … of several
 (Solidity/Syntax/Contract.lean:328, `retNames` at Solidity/Frontend/Import.lean:206), and
 `renames` (Solidity/Frontend/SolcJson/Contract.lean:154) does not reserve those names.
+The precheck that leaves out the callers of a refused function (`badMembers`,
+Solidity/Frontend/Import.lean:733) passes `id`; only its later row is refused.
 Suggested fix: rename a source local that has one of them, as one named like a state
-variable is; and leave a caller out when its callee's row is refused. -/
+variable is; and leave a caller out when its callee's row is refused, not only its precheck. -/
 
 #guard ReturnNameParam.report.map (fun r => (r.name, r.status)) ==
   [("id", .unsupported), ("get", .elaborated)]
@@ -258,7 +263,7 @@ along the linearization, so `a` is 2 and `m` is 1, and deploys. The import of th
 via-IR fixture succeeds: it has the legacy order. The source semantics has the via-IR
 order here (`Source/BaseArgOrder.lean`, `src2`), so two parts of the model disagree.
 
-Culprit: `compositeBody` (Solidity/Frontend/SolcJson/Contract.lean) evaluates the
+Culprit: `compositeBody` (Solidity/Frontend/SolcJson/Contract.lean:2056) evaluates the
 arguments along the linearization in both pipelines. Suggested fix: under via IR,
 order them by the contract that gives them (`ctorArgs`), or refuse arguments with
 effects given by more than one contract. -/
