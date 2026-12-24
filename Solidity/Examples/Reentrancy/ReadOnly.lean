@@ -1,6 +1,5 @@
 import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Locked
-import Solidity.Syntax.Join
 
 /-!
 # Read-only reentrancy: a view that is wrong during a callback
@@ -17,9 +16,11 @@ share is backed (`assets == shares`), which `backed()` reports.
   `remove()`, not a function that only reads.
 * `guarded_right`: `backedGuarded()` reverts while the lock is held; from any
   state with `assets == shares || locked` (`inv`), when it returns the
-  relation holds and the answer is `true`.
+  relation holds and the answer is `true`.  It does return when the lock is
+  free (`guarded_returns`); `backed()` has no such guarantee (`view_not_right`).
 * `removeKeeps`, `viewKeeps`: `remove()` and `backedGuarded()` keep `inv`,
-  owed at the callback too, against callees that call these two entries.
+  owed at the callback too, against callees that call these two entries; the
+  lock turns both away (`guards`).
 
 **The callee matters.**  `removeKeeps` is false under the any-caller model
 (`removeKeeps_not_any`): `inv` allows any `assets` and `shares` while locked,
@@ -73,11 +74,11 @@ def held (st : Storage Pool) : Prop :=
   holds ({ storage := st, H := [], heap := Heap.empty, env := () } : State Pool [])
     dl!{ locked == true }
 
-/-- The entries a callee may call. -/
+/-- The entries that `entries` lets a callee call.  `backed()` is left out: it
+takes no lock, and `view_wrong` runs it on its own. -/
 inductive Entry where
   | remove
   | backedGuarded
-deriving DecidableEq
 
 /-- The re-entrant callers: `remove()` and the guarded view, both turned away
 by a held lock (`guards`). -/
@@ -143,6 +144,13 @@ meets `inv`, the relation holds and the answer is `true`. -/
 theorem guarded_right : ⊨ᶠ dl!{
     assets == shares ∨ locked == true →
       [ bool ok = backedGuarded(); ] (assets == shares ∧ ok == true) } := by
+  sol_symex
+  sol_close
+
+/-- The guarded view returns `true` when the relation holds and the lock is
+free: `guarded_right` is not vacuous. -/
+theorem guarded_returns : ⊨ᶠ dl!{
+    assets == shares ∧ locked == false → ⟨ bool ok = backedGuarded(); ⟩ ok == true } := by
   sol_symex
   sol_close
 
@@ -229,6 +237,18 @@ theorem box_inert {I : Invariant C} {pay : Bool} (hM : M.InertAt (I.fml.stateInv
   | halt _ => exact H
   | violated => exact H
 
+/-- A prefix that calls nobody back asks nothing of the lock. -/
+theorem lockedAt_join : {Γ Δ Ε : Ctx} → {σ : State C Γ} → (P : Prog C Γ Δ) → {R : Prog C Δ Ε} →
+    P.callsBack true = false → (∀ o, Prog.run σ P = .ok o → Prog.LockedAt Q o.st R) →
+    Prog.LockedAt Q σ (P.join R)
+  | _, _, _, σ, .nil, _, _, h => h ⟨σ, List.prefix_refl _⟩ rfl
+  | _, _, _, σ, .cons s P, _, hc, h => by
+    rw [Prog.callsBack_cons, Bool.or_eq_false_iff] at hc
+    refine ⟨fun ht => ?_, fun o₁ h₁ => lockedAt_join P hc.2 fun o ho =>
+      h ⟨o.st, o₁.ext.trans o.ext⟩ (by rw [Prog.run_cons_ok h₁, ho]; rfl)⟩
+    have hc₁ := hc.1
+    cases s <;> first | (cases ht; done) | cases hc₁
+
 end Inert
 
 /-! ## `remove()` -/
@@ -245,29 +265,24 @@ theorem beforeCall_locked : ⊨ᶠ dl!{
 
 /-- `remove()` holds the lock where it pays. -/
 theorem remove_lockedAt (σ : State Pool []) : Prog.LockedAt held σ remove := by
-  refine ⟨fun h => (nomatch h), fun o₁ h₁ => ⟨fun h => (nomatch h), fun o₂ h₂ =>
-    ⟨fun h => (nomatch h), fun o₃ h₃ => ⟨fun _ => ?_, fun _ _ =>
-      ⟨fun h => (nomatch h), fun _ _ =>
-        ⟨fun h => (nomatch h), fun _ _ => trivial⟩⟩⟩⟩⟩⟩
-  have hr : Prog.run σ beforeCall = .ok ⟨o₃.st, (o₁.ext.trans (o₂.ext.trans o₃.ext))⟩ := by
-    rw [beforeCall, Prog.run_cons_ok h₁, Prog.run_cons_ok h₂, Prog.run_cons_ok h₃]
-    rfl
+  rw [remove_parts]
+  refine lockedAt_join beforeCall rfl fun o hr => ⟨fun _ => ?_, fun _ _ =>
+    lockedAt_join afterCall (R := .nil) rfl fun _ _ => trivial⟩
   have h := beforeCall_locked σ
   change Modality.box.afterRunTR _ (Prog.runFrames σ beforeCall .nil) at h
   rw [Prog.runFrames_ok .nil hr] at h
-  exact (afterRunTR_ok Modality.box (holds · dl!{ locked == true }) o₃.st).1 h
-
-/-- **`remove()` restores the relation when the callee keeps the state**; the
-callee is owed `inv`, which the held lock gives. -/
-theorem remove_restores : ValidM .staticOnly (.withCallback inv) restoresF := fun σ h =>
-  box_inert (CallerModel.inert_staticOnly _ held) inv_of_held rfl (remove_lockedAt σ)
-    (fun _ _ _ => Iff.rfl) (restores_valid σ h)
+  exact (afterRunTR_ok Modality.box (holds · dl!{ locked == true }) o.st).1 h
 
 /-- `remove()` restores the relation against callees that call the entries. -/
 theorem remove_restores_reentrant :
     ValidM (.nonReentrant entries) (.withCallback inv) restoresF := fun σ h =>
   box_inert (Reentry.inertAt fun _ => rfl) inv_of_held rfl (remove_lockedAt σ)
     (fun _ _ _ => Iff.rfl) (restores_valid σ h)
+
+/-- **`remove()` restores the relation when the callee keeps the state**; the
+callee is owed `inv`, which the held lock gives. -/
+theorem remove_restores : ValidM .staticOnly (.withCallback inv) restoresF :=
+  ValidM.weaken (.staticNr entries) rfl remove_restores_reentrant
 
 /-- **`remove()` keeps `inv`** against callees that call the entries. -/
 theorem removeKeeps : ValidM (.nonReentrant entries) (.withCallback inv) removeKeepsF :=
@@ -390,7 +405,7 @@ theorem removeKeeps_not_any : ¬ ValidM .any (.withCallback inv) removeKeepsF :=
   simp only [COut.after, holdsR, holds] at replayPost
   exact absurd replayPost (by with_unfolding_all decide)
 
-/-- **The example**, one conjunct per claim of the header. -/
+/-- **The example**: the theorems above, together. -/
 theorem read_only_reentrancy :
     ValidM .staticOnly (.withCallback inv) restoresF ∧
     ValidM (.nonReentrant entries) (.withCallback inv) restoresF ∧
@@ -401,6 +416,8 @@ theorem read_only_reentrancy :
       ∀ tx, Prog.run (Reentry.frame away tx) (entries.body .backedGuarded) = .error .revert) ∧
     Fml.Valid (dl!{ assets == shares ∨ locked == true →
       [ bool ok = backedGuarded(); ] (assets == shares ∧ ok == true) } : Fml Pool []) ∧
+    Fml.Valid (dl!{ assets == shares ∧ locked == false →
+      ⟨ bool ok = backedGuarded(); ⟩ ok == true } : Fml Pool []) ∧
     ¬ Fml.Valid (dl!{ assets == shares ∨ locked == true →
       [ bool ok = backed(); ] ok == true } : Fml Pool []) ∧
     ValidM (.nonReentrant entries) (.withCallback inv) removeKeepsF ∧
@@ -408,7 +425,7 @@ theorem read_only_reentrancy :
     (∀ J : StateInv Pool, entries.Guards J) ∧
     ¬ ValidM .any (.withCallback inv) removeKeepsF :=
   ⟨remove_restores, remove_restores_reentrant, remove_completes.imp fun _ h => h.1, start_away,
-    view_wrong, guarded_right, view_not_right, removeKeeps, viewKeeps, guards,
+    view_wrong, guarded_right, guarded_returns, view_not_right, removeKeeps, viewKeeps, guards,
     removeKeeps_not_any⟩
 
 end Solidity.Examples.Reentrancy.ReadOnly
