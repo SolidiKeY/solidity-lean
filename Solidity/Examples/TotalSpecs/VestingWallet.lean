@@ -7,6 +7,7 @@ namespace Solidity.Examples.TotalSpecs.VestingWallet
 open scoped Scoped
 open Solidity.Examples.Benchmark.Defi.VestingWallet
 open Solidity.PaymentConditions (RecipientAccepts canPay_iff)
+open Semantics (lookupBy setBy)
 
 local instance : InContract := ⟨VestingWallet⟩
 
@@ -825,3 +826,100 @@ theorem releasable_total :
     exact releasable_phases h.1 hv'
 
 end Specs
+
+/-! ## `release()` -/
+
+/-- Where `release()` returns: `releasable()` does, and the beneficiary accepts
+the difference.  The wallet always holds it (`release_ok`), so funding is no condition. -/
+def ReleaseOk (σ : State VestingWallet []) : Prop :=
+  ReleasableOk σ ∧ ∀ m, releasableM σ = some m → RecipientAccepts σ (rd σ.storage "_beneficiary") m
+
+theorem releaseM_ok {σ : State VestingWallet []} (h : ReleaseOk σ) :
+    ∃ v m : W, v.1 = vested σ (low64 σ.tx.timestamp).1 ∧ m.1 = v.1 - (rd σ.storage "_released").1 ∧
+      m.1 ≤ σ.selfBalance.1 ∧ releaseM σ =
+        .ok ((σ.withStorage (setRel σ.storage v)).pay (rd σ.storage "_beneficiary") m.1) := by
+  obtain ⟨m, hm, hm'⟩ := releasableM_some h.1
+  obtain ⟨v, -, hv'⟩ := vestedM_some h.1.1
+  have hb := range σ.selfBalance
+  have hR := range (rd σ.storage "_released")
+  have hs := (schedule_range (A := σ.selfBalance.1 + (rd σ.storage "_released").1)
+    (t := (low64 σ.tx.timestamp).1) (S := (rd σ.storage "_start").1) (by omega)
+    (range (rd σ.storage "_duration")).1).2
+  have hs : vested σ (low64 σ.tx.timestamp).1 ≤ _ := hs
+  refine ⟨v, m, hv', by omega, by omega, ?_⟩
+  unfold releaseM
+  rw [hm]
+  show Except.bind (TRes.ofOpt (toW ((rd σ.storage "_released").1 + m.1))) _ = _
+  rw [show toW ((rd σ.storage "_released").1 + m.1) = some v from toW_eq.2 (by omega)]
+  exact if_pos ((canPay_iff ..).2 ⟨by omega, h.2 m hm⟩)
+
+/-- **`release()` returns exactly where** `ReleaseOk` holds; elsewhere it reverts. -/
+theorem release_reverts {σ : State VestingWallet []} (h : ¬ ReleaseOk σ) :
+    bodySt (call_part% 1 releaseCall) (call_part% 2 releaseCall) σ = .error .revert := by
+  rw [release_run, releaseM]
+  cases hm : releasableM σ with
+  | none => rfl
+  | some m =>
+    show Except.bind (TRes.ofOpt (toW ((rd σ.storage "_released").1 + m.1))) _ = _
+    cases toW ((rd σ.storage "_released").1 + m.1) with
+    | none => rfl
+    | some v =>
+      refine if_neg fun hp => h ⟨Classical.byContradiction fun hn => ?_, fun m' hm' => ?_⟩
+      · rw [releasableM_none hn] at hm; cases hm
+      · cases hm.symm.trans hm'; exact ((canPay_iff ..).1 hp).2
+
+/-- What `release()` does: `_released` becomes the vested amount `v`, the other
+variables stay; a beneficiary other than the wallet is paid `v - _released`, and for the
+wallet itself balance and ledger stay. -/
+theorem release_ok {σ : State VestingWallet []} (h : ReleaseOk σ) :
+    ∃ τ, bodySt (call_part% 1 releaseCall) (call_part% 2 releaseCall) σ = .ok τ ∧
+      (rd τ.storage "_released").1 = vested σ (low64 σ.tx.timestamp).1 ∧
+      rd τ.storage "_beneficiary" = rd σ.storage "_beneficiary" ∧
+      rd τ.storage "_start" = rd σ.storage "_start" ∧
+      rd τ.storage "_duration" = rd σ.storage "_duration" ∧
+      ((rd σ.storage "_beneficiary").1 = σ.tx.selfAddress.1 →
+        τ.selfBalance = σ.selfBalance ∧ τ.net = σ.net) ∧
+      ((rd σ.storage "_beneficiary").1 ≠ σ.tx.selfAddress.1 →
+        let paid := vested σ (low64 σ.tx.timestamp).1 - (rd σ.storage "_released").1
+        τ.selfBalance.1 = σ.selfBalance.1 - paid ∧ ∀ k, (lookupBy k τ.net).getD 0 =
+          (lookupBy k σ.net).getD 0 - if k = rd σ.storage "_beneficiary" then paid else 0) := by
+  obtain ⟨v, m, hv, hm, hle, hr⟩ := releaseM_ok h
+  refine ⟨_, (release_run σ).trans hr, ?_, ?_, ?_, ?_, fun e => ⟨if_pos e, if_pos e⟩, fun e => ⟨?_, fun k => ?_⟩⟩
+  · rw [← hv]
+    exact congrArg (fun x : SVal (.prim .uint) => (SVal.view x : W).1) (SFields.get_set_same σ.storage _ (.prim v))
+  iterate 3 exact congrArg SVal.view (SFields.get_set_ne σ.storage _ _ (by decide) _)
+  · have hb := range σ.selfBalance
+    have := range m
+    refine (congrArg Subtype.val (if_neg e)).trans ?_
+    show (uintOfNat (σ.selfBalance.1 - m.1).toNat).1 = _
+    rw [uintOfNat_val (by omega), ← hv, ← hm]
+    omega
+  · refine (congrArg (fun L => (lookupBy k L).getD 0) (if_neg e)).trans ?_
+    refine (congrArg (Option.getD · (0 : Int)) (Close.lookupBy_setBy_int k _ _ _)).trans ?_
+    by_cases hk : k = rd σ.storage "_beneficiary"
+    · rw [if_pos hk, if_pos hk, hk, ← hv, ← hm]; rfl
+    · rw [if_neg hk, if_neg hk, Int.sub_zero]; rfl
+
+/-! ## Control: zero duration at the start -/
+
+/-- With a zero duration, `vestedAmount` at the start time divides by zero and reverts. -/
+theorem zero_duration_reverts {σ : State VestingWallet [u]}
+    (hS : σ.env.1.1 = (rd σ.storage "_start").1) (hD : (rd σ.storage "_duration").1 = 0) :
+    bodySt (call_part% 1 vestedCall) (call_part% 2 vestedCall) σ = .error .revert := by
+  rw [vested_run, vestedM_none]
+  · rfl
+  · unfold VestedOk ScheduleOk; omega
+
+/-- The initial state at time `7`, with `_start` set to `7`: `vestedAmount(7)` does not return. -/
+def atStart : State VestingWallet [u] :=
+  (State.ofStorage (SFields.set (T := .prim .uint) (Storage.init VestingWallet) (f := "_start") rfl
+    (.prim (PrimTy.ofLit .uint 7 (by decide) : W)))).push (t := u) (PrimTy.ofLit .uint 7 (by decide) : W)
+
+theorem atStart_reverts :
+    bodySt (call_part% 1 vestedCall) (call_part% 2 vestedCall) atStart = .error .revert :=
+  zero_duration_reverts rfl rfl
+
+/-- info: 'Solidity.Examples.TotalSpecs.VestingWallet.release_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms release_ok
+
+end Solidity.Examples.TotalSpecs.VestingWallet
