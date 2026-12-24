@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/GovernorTimelock/Blockers.lean:Solidity.Examples.Stress.GovernorTimelock.Blockers.narrow_outcome_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/GovernorTimelock/Blockers.lean:Solidity.Examples.Stress.GovernorTimelock.Blockers.vote_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/GovernorTimelock/Blockers.lean:Solidity.Examples.Stress.GovernorTimelock.Blockers.vote_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
