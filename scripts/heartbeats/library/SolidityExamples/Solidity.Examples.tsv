@@ -428,7 +428,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13637	c06a57018b78f631
+Goals.VerifierPackageIndependent	13645	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -957,7 +957,10 @@ TotalRecursion.Refused	21037	c06a57018b78f631
 TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.OZNonces	605461	c06a57018b78f631
+TotalSpecs.Ownable2Step	328241	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
+TotalSpecs.UniswapV2Library	465991	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
