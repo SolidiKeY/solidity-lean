@@ -2,7 +2,6 @@
 
 | Module | Purpose |
 |---|---|
-| `Correctness/Lowering/Unchecked/CalleeMode.lean` | Caller mode at the internal-call boundary; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/Composition.lean` | Composition of arithmetic/effect obligations; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/CompoundOne.lean` | Compound-one evaluation for integer lvalues; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/IntegerOne.lean` | The exact constant one at every integer type; unchecked-lowering component, full production endpoint remains unproved. |
@@ -15,7 +14,6 @@
 | `Correctness/Lowering/Unchecked/WrappingArithmetic.lean` | Shared typed wrapping arithmetic; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/WordAssociation.lean` | Supplied word-value association; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/WordProgram.lean` | Supplied wrapping word-update programs; unchecked-lowering component, full production endpoint remains unproved. |
-| `Correctness/Lowering/Unchecked/UpdateArithmetic.lean` | Shared typed update arithmetic; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/Discarded.lean` | Discarded increment results; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/SourceOne.lean` | Supplied typed Source one-update boundary; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/PowerV2Arithmetic.lean` | Explicit V2 power operator consumer; unchecked-lowering component, full production endpoint remains unproved. |
@@ -23,5 +21,4 @@
 | `Correctness/Lowering/Unchecked/NamedOne.lean` | Named raw/output/program association for one updates; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/PowerCutoffWitness.lean` | Source power cutoff witness; unchecked-lowering component, full production endpoint remains unproved. |
 | `Correctness/Lowering/Unchecked/VersionedPowerWitness.lean` | V2 operator migration controls; unchecked-lowering component, full production endpoint remains unproved. |
-| `Correctness/Lowering/Unchecked/SourceSpelling.lean` | Total raw/typed/named/model update association and actual original-context paired execution; partial producer, full state/resources and pass remain unproved. |
 | `Correctness/Lowering/Unchecked/WordUpdateWitness.lean` | Actual-output word-association controls; unchecked-lowering component, full production endpoint remains unproved. |
