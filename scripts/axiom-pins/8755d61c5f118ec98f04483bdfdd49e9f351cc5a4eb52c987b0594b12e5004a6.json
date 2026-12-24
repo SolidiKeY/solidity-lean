@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/NonVacuity/MachineSpecs.lean:Solidity.Examples.NonVacuity.MachineSpecs.all": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
