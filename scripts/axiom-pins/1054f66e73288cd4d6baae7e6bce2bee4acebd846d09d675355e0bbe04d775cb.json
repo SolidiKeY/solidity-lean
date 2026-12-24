@@ -1,0 +1,36 @@
+{
+ "Solidity/Examples/WordLevel/Extension/LocalNot.lean:Solidity.WordLevel.compileVal_unop": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalNot.lean:Solidity.WordLevel.evalLocalUn_undo": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalNot.lean:Solidity.WordLevel.local_un_assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalNot.lean:Solidity.WordLevel.local_un_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalNot.lean:Solidity.WordLevel.local_un_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalNot.lean:Solidity.WordLevel.local_un_twice_assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalNot.lean:Solidity.WordLevel.local_un_undo_assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
