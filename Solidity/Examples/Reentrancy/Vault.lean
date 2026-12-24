@@ -16,8 +16,9 @@ owner), and the `total` of all credits, the other ones not modelled.
   It does not keep `inv` at the callback (`PayFirst.violated`).
 * `PayLast.withdraw` clears the credit, then pays.  It keeps `inv` at the callback and at the
   end, for every callee that keeps `inv` (`PayLast.keeps_any`).  `PayLast.paidF`, the property
-  that fails above, holds against the same callers (`PayLast.paid_nonReentrant`).
-  Its payment is its last statement, so what holds at the end is what the callee kept.
+  that fails above, holds when the callee may call this vault's own entries
+  (`PayLast.paid_nonReentrant`).  Its payment is its last statement, so what holds at the end is
+  what the callee kept.
 * `deposit` keeps `inv` (`deposit_keeps`), the balance booked before the body as the EVM does; a
   value the balance cannot hold is no transaction.
 
@@ -28,9 +29,12 @@ owner), and the `total` of all credits, the other ones not modelled.
 * Under `any`, which calls it makes: only that `inv` holds when it returns.
 * Under `nonReentrant R`, how its calls nest.  The callee runs entries of `R` one after another,
   each with any sender, no value and the vault's address; a payment inside such an entry hands
-  over to a callee of the model `any`, which may leave any storage, ledger and balance.  The run
-  that refutes `PayFirst.paidF` does not use that freedom: its inner callee changes nothing.
-* Ether that reaches the vault other than through `deposit()` is not a step of `nonReentrant`.
+  over to a callee of the model `any`, which may leave any state that keeps the invariant in
+  force (`.top` for the two `paidF`, so any state at all).  The run that refutes `PayFirst.paidF`
+  does not use that freedom: its inner callee changes nothing.
+* Under `nonReentrant R`, any ether it sends: a re-entrant `deposit()` brings none, and neither
+  does a forced transfer.  `PayLast.paid_nonReentrant` relies on this: the credit has no owner, so
+  a funded re-entrant `deposit()` would be a new credit that the callee could withdraw.
 
 No entry takes a lock, so `nonReentrant` restricts the callee to the vault's entries and turns
 none of them away.
@@ -39,6 +43,7 @@ none of them away.
 namespace Solidity.Examples.Reentrancy.Vault
 
 open Semantics
+open DeferredSource.Callback (ofRes_eq_ok)
 open scoped Scoped
 
 /-- The credit of the caller, and the total of all credits. -/
@@ -81,7 +86,8 @@ def inv : Invariant Vault :=
 
 /-! ## The claims -/
 
-/-- **The caller is paid at most the credit**: over `withdraw()`, the caller's ledger entry
+/-- **The claim refuted** (`PayFirst.paid_not_nonReentrant`), "the caller is paid at most the
+credit": over `withdraw()`, the caller's ledger entry
 (paid in less paid out) falls by at most the credit `c` it started with. -/
 def PayFirst.paidF : Fml Vault [] := dl!{ ∀ uint c; (credit == c → { oldNet := net }
   [ uint amt = credit; require(amt > 0); payable(msg.sender).transfer(amt);
@@ -94,7 +100,7 @@ def PayLast.paidF : Fml Vault [] := dl!{ ∀ uint c; (credit == c → { oldNet :
     payable(msg.sender).transfer(amt); ]
     net(oldNet, msg.sender) - c <= net(msg.sender)) }
 
-/-- `PayFirst.withdraw` keeps the invariant. -/
+/-- **The claim refuted** (`PayFirst.keeps_not_staticOnly`): `PayFirst.withdraw` keeps `inv`. -/
 def PayFirst.keepsF : Fml Vault [] := dl!{
   credit <= total ∧ total <= address(this).balance →
     [ uint amt = credit; require(amt > 0); payable(msg.sender).transfer(amt);
@@ -192,7 +198,8 @@ theorem PayFirst.paid_not_nonReentrant :
   fun h => PayFirst.paid_fails (h start)
 
 /-- **Control**: from `start`, where the invariant holds, control leaves for the callee with
-the invariant broken, under every caller model: `5` is paid out and still in the total. -/
+the invariant broken, in the runs of every caller model: `5` is paid out and still in the total.
+(`ValidM .none` reads the deterministic run instead, which owes nothing at the callback.) -/
 theorem PayFirst.violated (M : CallerModel Vault) :
     ExecPM M (inv.fml.stateInv true) start PayFirst.withdraw .violated := by
   refine .cons (o := .violated) (NoLock.execOfRun rfl rfl) (.cons (o := .violated)
@@ -312,29 +319,19 @@ theorem PayLast.paid_noCallback : ⊨ᶠ dl!{ ∀ uint c; (credit == c → { old
   sol_symex
   sol_close
 
-
 /-- A run of a sequence that completes, split after its first statement. -/
 theorem ExecP.ok_split {C : Contract} {J : StateInv C} {Γ Γ₁ Γ₂ : Ctx} {σ : State C Γ}
     {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂} {o : Out C σ.H Γ₂}
     (h : ExecP J σ (.cons s P) (.ok o)) :
-    ∃ (o₁ : Out C σ.H Γ₁) (o₂ : Out C o₁.st.H Γ₂), 
+    ∃ (o₁ : Out C σ.H Γ₁) (o₂ : Out C o₁.st.H Γ₂),
       ExecS J σ s (.ok o₁) ∧ ExecP J o₁.st P (.ok o₂) ∧ o.st = o₂.st := by
-  generalize hc : (COut.ok o : COut C σ.H Γ₂) = c at h
-  cases h with
-  | @cons _ _ _ _ _ _ o₁ o₂ hs hP =>
-    cases o₂ with
-    | ok o₂ => cases hc; exact ⟨o₁, o₂, hs, hP, rfl⟩
-    | halt _ => cases hc
-    | violated => cases hc
-  | halt _ => cases hc
-  | violated _ => cases hc
-
-/-- A run that completes, read off its outcome. -/
-theorem run_ok {C : Contract} {H : HTy} {Γ : Ctx} {r : TRes (Out C H Γ)} {o : Out C H Γ}
-    (h : COut.ok o = .ofRes r) : r = .ok o := by
-  cases r with
-  | error _ => exact nomatch h
-  | ok _ => cases h; rfl
+  obtain ⟨o₁, b, hs, hP, e⟩ | ⟨_, _, e⟩ | ⟨_, e⟩ := CallbackUnwk.cons_cases J σ s P h
+  · cases b with
+    | ok o₂ => cases e; exact ⟨o₁, o₂, hs, hP, rfl⟩
+    | halt _ => cases e
+    | violated => cases e
+  · cases e
+  · cases e
 
 /-- The credit is cleared. -/
 def cleared (st : Storage Vault) : Prop := ∃ t, st = vaultSt ⟨0, rfl⟩ t
@@ -387,9 +384,10 @@ theorem PayLast.call_cleared {f : Entry} {g g' : State Vault []}
     obtain ⟨o₁, o₂, h₁, h₂, e⟩ := ExecP.ok_split hr
     obtain ⟨o₃, o₄, h₃, h₄, e'⟩ := ExecP.ok_split h₂
     cases h₄
-    obtain ⟨v, hv, e₁⟩ := credit_op rfl o₁ (run_ok (ExecS.eq_run h₁ rfl))
+    obtain ⟨v, hv, e₁⟩ := credit_op rfl o₁ (ofRes_eq_ok.1 (ExecS.eq_run h₁ rfl).symm)
     cases add_zero rfl hv
-    obtain ⟨w, hw, e₃⟩ := total_op (by rw [e₁]; rfl) o₃ (run_ok (ExecS.eq_run h₃ rfl))
+    obtain ⟨w, hw, e₃⟩ := total_op (by rw [e₁]; rfl) o₃
+      (ofRes_eq_ok.1 (ExecS.eq_run h₃ rfl).symm)
     rw [e₁] at hw
     cases add_zero rfl hw
     rw [he, e, e']
@@ -431,8 +429,8 @@ theorem PayLast.inert : (CallerModel.nonReentrant (entries PayLast.withdraw)).In
   have e := PayLast.reach_cleared h hc
   exact ⟨congrArg State.storage e, congrArg State.net e, congrArg State.selfBalance e⟩
 
-/-- **Paying last, the caller is paid at most the credit** against the callers that refute
-`PayFirst.paidF`: at the payment the credit is cleared, so they can change nothing. -/
+/-- **Paying last, the caller is paid at most the credit** when the callee may call
+this vault's own entries: at the payment the credit is cleared, so they change nothing. -/
 theorem PayLast.paid_nonReentrant :
     ValidM (.nonReentrant (entries PayLast.withdraw)) (.withCallback .top) PayLast.paidF := by
   intro σ c hc
