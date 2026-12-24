@@ -16,9 +16,9 @@ import Solidity.Taclets.Loops.LoopRun
 * `burn_obligation_valid`: the port's `burn_obligation`.
 * `not_ownerOnly`: `requires` with the owner as only caller has no total specification.
 
-`sol_symex; sol_close` runs out of heartbeats on both obligations of `TotalSpec.ofValid'`
-here (the short-circuit `||` of the second `require`), so the body's run is computed once
-in the typed semantics (`body_run`), and the specification is read off it.
+`TotalSpec.ofValid'` does not apply: `Prog.revOnly` excludes `delete` and storage writes. So the
+body's run is computed once in the typed semantics (`body_run`), and the specification is read
+off it. The port's "verdict UNKNOWN" is about its own automatic proof attempt; the port is unchanged.
 -/
 
 namespace Solidity.Examples.TotalSpecs.ERC721Burnable
@@ -62,7 +62,10 @@ abbrev burnFrame : Fml ERC721Burnable [.oldNet, .old, .val .uint] := cdlIn![uint
   (∀ uint k; ∀ uint j;
     find(storage, _operatorApprovals[k][j]) = find(old, _operatorApprovals[k][j])) }
 
-/-! ## Reads and writes of single words -/
+/-! ## Reads and writes of single words
+
+For every word type, and read as `find` in a formula denotes them, so that `holds_requires` and
+`holds_post` unfold; `readWord` and `readFlag` of the sum invariants are per type. -/
 
 section Words
 variable {C : Contract} {s t : Storage C} {p q : PrimTy} {r : SRef C (.prim p)}
@@ -87,13 +90,11 @@ theorem rd_other {T : Ty} {r : SRef C T} {v : SVal T} {r' : SRef C (.prim q)}
   rd_frame h (diverges_root ne)
 
 /-- `delete` of a word returns, and saves the default. -/
-theorem delete_save (s : Storage C) (r : SRef C (.prim p)) (h : r.path.total = true) :
+theorem delete_word (s : Storage C) (r : SRef C (.prim p)) (h : r.path.total = true) :
     ∃ t, s.delete r = some t ∧ s.save r (.prim (PrimTy.dflt p)) = some t := by
   obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.1 (Storage.delete_ne_none_total s r h)
-  refine ⟨t, ht, ?_⟩
-  rw [← ht, Storage.delete, find_rd _ _ h]
-  show _ = s.save r (SVal.defaultOf _)
-  rw [SVal.defaultOf_prim']
+  obtain ⟨x, -, hx⟩ := Storage.delete_save ht
+  exact ⟨t, ht, SVal.defaultOf_prim' x ▸ hx⟩
 
 end Words
 
@@ -114,10 +115,7 @@ theorem run_require {c : Val C Γ .bool} {b : Bool} {P : Prog C Γ Γ₂} (h : c
 theorem eval_or {a b : Val C Γ .bool} {x y : Bool} {ha hq} (hx : a.evalT σ = .ok x)
     (hy : b.evalT σ = .ok y) :
     (Val.binop (p := .bool) .or ha hq a b : Val C Γ .bool).evalT σ = .ok (x || y : Bool) := by
-  cases x
-  · show (a.evalT σ >>= _) = _; rw [hx]
-    show (b.evalT σ >>= _) = _; rw [hy]; rfl
-  · show (a.evalT σ >>= _) = _; rw [hx]; rfl
+  rw [Val.evalT, hx]; cases x <;> first | rfl | exact (congrArg (· >>= _) hy).trans rfl
 
 theorem eval_eq {a b : Val C Γ .uint} {x y : PrimTy.uint.Denote} {ha hq} (hx : a.evalT σ = .ok x)
     (hy : b.evalT σ = .ok y) :
@@ -212,13 +210,13 @@ theorem allowed_eval (σ : State ERC721Burnable [.val .uint, .val .uint]) :
 theorem writes_run (σ : State ERC721Burnable [.val .uint, .val .uint]) :
     ∃ t, Burnt σ.storage t σ.env.2.1 σ.env.1 ∧
       ∃ h, Prog.run σ writes = .ok ⟨σ.withStorage t, h⟩ := by
-  obtain ⟨s₁, d₁, w₁⟩ := delete_save σ.storage (approvedAt σ.env.2.1) rfl
+  obtain ⟨s₁, d₁, w₁⟩ := delete_word σ.storage (approvedAt σ.env.2.1) rfl
   have hc : rd s₁ (countAt σ.env.1) = rd σ.storage (countAt σ.env.1) := rd_other w₁
   have hr : PrimTy.uint.inRange (((rd s₁ (countAt σ.env.1)).val - 1) % Semantics.uintBound) = true :=
     decide_eq_true ⟨Int.emod_nonneg _ (by decide), Int.emod_lt_of_pos _ (by decide)⟩
   obtain ⟨s₂, w₂⟩ := Option.ne_none_iff_exists'.1 (Storage.save_ne_none_total s₁ (countAt σ.env.1) rfl
     (.prim (⟨((rd s₁ (countAt σ.env.1)).val - 1) % Semantics.uintBound, hr⟩ : W)))
-  obtain ⟨s₃, d₃, w₃⟩ := delete_save s₂ (ownerAt σ.env.2.1) rfl
+  obtain ⟨s₃, d₃, w₃⟩ := delete_word s₂ (ownerAt σ.env.2.1) rfl
   refine ⟨s₃, ⟨rd_save w₃, ?_, ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k j => ?_⟩,
     List.prefix_refl _, ?_⟩
   · rw [rd_other w₃, rd_other w₂, rd_save w₁]
@@ -392,7 +390,8 @@ theorem burn_obligation_valid : ⊨ᶠ burn_obligation := by
     repeat' apply And.intro
     all_goals first
       | assumption
-      | (rename_i allowed _ _ _ _ _ _ _ _ _
+      | -- the authorisation: its premise with `sender = owner` flipped and `||` reassociated
+        (rename_i allowed _ _ _ _ _ _ _ _ _
          exact fun h => allowed (fun e => h fun e' => absurd e.symm e') fun b => h fun _ => b)
 
 /-! ## Control: an operator is not the owner -/
