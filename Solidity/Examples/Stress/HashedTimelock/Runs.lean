@@ -5,8 +5,10 @@ import Solidity.Examples.Stress.HashedTimelock
 # What a run of `HashedTimelock` does to one swap
 
 `box_run` reads a box theorem over the entry snapshot `old` as a fact about a
-successful run of the call, from any state. By it, `refund` settles one open
-swap to its sender, and the guardian's calls change no swap's status.
+successful run of the call, from any state. By it, `refund` is a call by the
+sender of one open swap whose deadline has passed, and the guardian's calls change no swap's status. None of them changes a swap's sender, recipient or
+deadline. Runs are deterministic: the callee of the payment does not call back.
+`LifetimeMachine`'s bridge is for calls with no open argument; these have some.
 -/
 
 namespace Solidity.Examples.Stress.HashedTimelock.Runs
@@ -68,6 +70,49 @@ noncomputable def member (φ : Fml HashedTimelock [.val .uint]) (s : Storage Has
 noncomputable abbrev status := member cdlIn![uint k]{ find(storage, swaps[k].status) = 0 }
 noncomputable abbrev sender := member cdlIn![uint k]{ find(storage, swaps[k].sender) = 0 }
 noncomputable abbrev recipient := member cdlIn![uint k]{ find(storage, swaps[k].recipient) = 0 }
+noncomputable abbrev deadline := member cdlIn![uint k]{ find(storage, swaps[k].deadline) = 0 }
+
+/-- Who may settle the swap `k`, and the time that parts them. -/
+noncomputable def terms (s : Storage HashedTimelock) (k : PrimTy.uint.Denote) :=
+  (sender s k, recipient s k, deadline s k)
+
+/-- The deadline `d` has passed at `now`, or has not. -/
+def Late (now : PrimTy.uint.Denote) (d : Option PrimTy.uint.Denote) : Prop :=
+  ∃ t, d = some t ∧ t.1 ≤ now.1
+def Early (now : PrimTy.uint.Denote) (d : Option PrimTy.uint.Denote) : Prop :=
+  ∃ t, d = some t ∧ now.1 < t.1
+
+theorem late_or : ⊨ᶠ dl!{ ¬ block.timestamp < find(storage, swaps[k].deadline) →
+    find(storage, swaps[k].deadline) <= block.timestamp } := by sol_auto
+
+theorem early_or : ⊨ᶠ dl!{ ¬ block.timestamp >= find(storage, swaps[k].deadline) →
+    block.timestamp < find(storage, swaps[k].deadline) } := by sol_auto
+
+/-- A state to read a storage and a transaction in. -/
+def look (s : Storage HashedTimelock) (tx : TTx) : State HashedTimelock [] :=
+  ⟨s, [], Heap.empty, (), [], ⟨0, rfl⟩, tx⟩
+
+theorem late_of {s : Storage HashedTimelock} {tx : TTx} {k : PrimTy.uint.Denote}
+    (h : ¬ holds ((look s tx).push (t := .val .uint) k)
+      cdlIn![uint k]{ block.timestamp < find(storage, swaps[k].deadline) }) :
+    Late tx.timestamp (deadline s k) := by
+  have h := late_or (look s tx) k h
+  change Op2.denote _ (.binop .le _) _ _ (deadline s k) (some tx.timestamp) = some true at h
+  generalize deadline s k = d at h ⊢
+  cases d with
+  | none => cases h
+  | some t => exact ⟨t, rfl, of_decide_eq_true (p := t.1 ≤ _) (Option.some.inj h)⟩
+
+theorem early_of {s : Storage HashedTimelock} {tx : TTx} {k : PrimTy.uint.Denote}
+    (h : ¬ holds ((look s tx).push (t := .val .uint) k)
+      cdlIn![uint k]{ block.timestamp >= find(storage, swaps[k].deadline) }) :
+    Early tx.timestamp (deadline s k) := by
+  have h := early_or (look s tx) k h
+  change Op2.denote _ (.binop .lt _) _ _ (some tx.timestamp) (deadline s k) = some true at h
+  generalize deadline s k = d at h ⊢
+  cases d with
+  | none => cases h
+  | some t => exact ⟨t, rfl, of_decide_eq_true (p := _ < t.1) (Option.some.inj h)⟩
 
 /-- `Status.Open`, `Status.Claimed` and `Status.Refunded`. -/
 abbrev opened : Option PrimTy.uint.Denote := some ⟨1, rfl⟩
@@ -81,35 +126,59 @@ theorem refund_step : ⊨ᶠ dl!{ ∀ uint id; ∀ uint p; ∀ bool b; { old := 
       (∀ uint k; (¬ k = id → find(storage, swaps[k].status) = find(old, swaps[k].status)))) } := by
   sol_prove
 
+theorem refund_terms : ⊨ᶠ dl!{ ∀ uint id; ∀ uint p; ∀ bool b; { old := storage } [ refund(id); ]
+    (∀ uint k; (find(storage, swaps[k].sender) = find(old, swaps[k].sender) ∧
+      find(storage, swaps[k].recipient) = find(old, swaps[k].recipient) ∧
+      find(storage, swaps[k].deadline) = find(old, swaps[k].deadline))) } := by
+  sol_prove
+
 theorem setPaused_step : ⊨ᶠ dl!{ ∀ uint id; ∀ uint p; ∀ bool b; { old := storage }
-    [ setPaused(b); ] (∀ uint k; find(storage, swaps[k].status) = find(old, swaps[k].status)) } := by
+    [ setPaused(b); ] (∀ uint k; (find(storage, swaps[k].status) = find(old, swaps[k].status) ∧
+      find(storage, swaps[k].sender) = find(old, swaps[k].sender) ∧
+      find(storage, swaps[k].recipient) = find(old, swaps[k].recipient) ∧
+      find(storage, swaps[k].deadline) = find(old, swaps[k].deadline))) } := by
   sol_prove
 
 theorem setGuardian_step : ⊨ᶠ dl!{ ∀ uint id; ∀ uint p; ∀ bool b; { old := storage }
-    [ setGuardian(id); ] (∀ uint k; find(storage, swaps[k].status) = find(old, swaps[k].status)) } := by
+    [ setGuardian(id); ] (∀ uint k; (find(storage, swaps[k].status) = find(old, swaps[k].status) ∧
+      find(storage, swaps[k].sender) = find(old, swaps[k].sender) ∧
+      find(storage, swaps[k].recipient) = find(old, swaps[k].recipient) ∧
+      find(storage, swaps[k].deadline) = find(old, swaps[k].deadline))) } := by
   sol_prove
 
 variable {σ : State HashedTimelock Params} {o : Out HashedTimelock σ.H Params}
 
+/-- The conjunction the box theorems end in, as an equation of `terms`. -/
+theorem terms_eq {s t : Storage HashedTimelock} {k : PrimTy.uint.Denote}
+    (h : sender t k = sender s k ∧ recipient t k = recipient s k ∧ deadline t k = deadline s k) :
+    terms t k = terms s k := by
+  unfold terms; rw [h.1, h.2.1, h.2.2]
+
 /-- **`refund` settles at most the swap it names**: any swap `k` keeps its
-status, or goes from `Open` to `Refunded` in a call by its sender. -/
+status, or goes from `Open` to `Refunded` in a call by its sender, its deadline
+passed. The terms of every swap stay. -/
 theorem refund_run (hr : refund.run σ = .ok o) (k : PrimTy.uint.Denote) :
-    status o.st.storage k = status σ.storage k ∨
+    terms o.st.storage k = terms σ.storage k ∧ (status o.st.storage k = status σ.storage k ∨
       (status σ.storage k = opened ∧ status o.st.storage k = refunded ∧
-        some o.st.tx.msgSender = sender σ.storage k) := by
+        some o.st.tx.msgSender = sender σ.storage k ∧
+        Late o.st.tx.timestamp (deadline σ.storage k))) := by
+  refine ⟨terms_eq (box_run refund_terms rfl hr k), ?_⟩
   have h := box_run refund_step rfl hr
   by_cases hk : k = o.st.env.2.2.1
   · subst hk
-    exact .inr ⟨(holds_eq ..).1 h.1.1, (holds_eq ..).1 h.1.2.1, (holds_eq ..).1 h.1.2.2.1⟩
+    exact .inr ⟨(holds_eq ..).1 h.1.1, (holds_eq ..).1 h.1.2.1, (holds_eq ..).1 h.1.2.2.1,
+      late_of h.1.2.2.2⟩
   · exact .inl ((holds_eq ..).1 (h.2 k fun e => hk (Option.some.inj ((holds_eq ..).1 e))))
 
 theorem setPaused_run (hr : setPaused.run σ = .ok o) (k : PrimTy.uint.Denote) :
-    status o.st.storage k = status σ.storage k :=
-  (holds_eq ..).1 (box_run setPaused_step rfl hr k)
+    terms o.st.storage k = terms σ.storage k ∧ status o.st.storage k = status σ.storage k :=
+  have h := box_run setPaused_step rfl hr k
+  ⟨terms_eq h.2, (holds_eq ..).1 h.1⟩
 
 theorem setGuardian_run (hr : setGuardian.run σ = .ok o) (k : PrimTy.uint.Denote) :
-    status o.st.storage k = status σ.storage k :=
-  (holds_eq ..).1 (box_run setGuardian_step rfl hr k)
+    terms o.st.storage k = terms σ.storage k ∧ status o.st.storage k = status σ.storage k :=
+  have h := box_run setGuardian_step rfl hr k
+  ⟨terms_eq h.2, (holds_eq ..).1 h.1⟩
 
 /-- info: 'Solidity.Examples.Stress.HashedTimelock.Runs.refund_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms refund_run

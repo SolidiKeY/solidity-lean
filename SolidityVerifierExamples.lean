@@ -8,6 +8,9 @@ import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.OzTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.PurchaseTransitions
+import Solidity.Examples.BenchmarkCorpus.MachineSpec.SimpleAuctionTransitions
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
@@ -250,6 +253,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
+import Solidity.Examples.MachineSpec.Stages
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision

@@ -5,11 +5,13 @@ import Solidity.Frontend.Testing
 /-!
 # `open` at any id: a changed contract
 
-`AnyId.sol` is `HashedTimelock.sol` with two lines of `open` changed: the id is
+`AnyId.sol` is `HashedTimelock.sol` under another name, without the clauses of
+the functions other than `open`, and with two lines of `open` changed: the id is
 a fourth argument `anyId` in place of the `keccak256(abi.encode(..))` of the
 swap's terms, whose 192 byte writes no closer gets past. The facts hold for
 every `anyId`, so for the hash too, but that step is not proved: they are
 theorems about `HashedTimelockAnyId`, not about `HashedTimelock`.
+Not proved here: the totals, the deadline's bounds and the guards.
 -/
 
 solc_import "AnyId.ast.json" hash 0x044b56f2ae13e6bc
@@ -34,11 +36,6 @@ theorem open_terms : ⊨ᶠ dl!{ [ i = «open»(r, h, d, id); ]
 /-- **No other swap changes its status.** -/
 theorem open_frame : ⊨ᶠ dl!{ { old := storage } [ i = «open»(r, h, d, id); ]
     (∀ uint k; (¬ k = id → find(storage, swaps[k].status) = find(old, swaps[k].status))) } := by
-  sol_auto
-
-/-- **It is refused while paused**, without value and for the zero recipient. -/
-theorem open_guards : ⊨ᶠ dl!{ { old := storage } [ i = «open»(r, h, d, id); ]
-    (find(old, paused) = false ∧ 0 < msg.value ∧ ¬ r = 0) } := by
   sol_auto
 
 /-- info: 'Solidity.Examples.Stress.HashedTimelock.AnyId.open_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -18,10 +18,16 @@ Per function, against the clauses in the source:
 
 * proved: the constructor, `refund` but for its payment, `setPaused`,
   `setGuardian`, `isRefundable`;
-* `claim`: not by `sol_prove`, which runs out of heartbeats in its hash;
-* not proved: `open` (`HashedTimelock/AnyId.lean` proves a changed contract),
-  `getSwap` and `hashOf`, the two that carry `@custom:key skip`.
+* not proved here: `claim`, whose hash takes `sol_prove` past its heartbeats;
+  `open` (`HashedTimelock/AnyId.lean` proves a changed contract); and
+  `getSwap`, whose `spec!` is refused; `hashOf` and the private `_release` carry
+  `@custom:key skip`, since no clause can name a hash or a private call.
 
+Runs are deterministic: the payee of `_release` does not call back in. No clause
+here is shown under callbacks.
+
+Of the contract-wide property, that each swap is settled at most once and by the
+right party, `HashedTimelock/Runs.lean` has every call but `open` and `claim`.
 `HashedTimelock/Blockers.lean` pins what the frontend refuses and the closers
 leave, each on the smallest contract that shows it.
 -/

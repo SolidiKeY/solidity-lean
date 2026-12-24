@@ -173,6 +173,9 @@ BenchmarkCorpus.LeafExport.ERC20	93670	c06a57018b78f631
 BenchmarkCorpus.LeafExport.RoleMint	220479	c06a57018b78f631
 BenchmarkCorpus.LeafExport.WalletOk	46001	c06a57018b78f631
 BenchmarkCorpus.LeafExport.WalletRefundNoSub	46000	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.OzTransitions	57872	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.PurchaseTransitions	305386	c06a57018b78f631
+BenchmarkCorpus.MachineSpec.SimpleAuctionTransitions	640066	c06a57018b78f631
 BenchmarkCorpus.Refutations.HashForEther	443
 BenchmarkCorpus.Refutations.IntegerOverflowMinimal	5956
 BenchmarkCorpus.Refutations.MultiOwnedVulnerable	10606
@@ -579,6 +582,7 @@ Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MachineSpec.PiggyBank	25924	c06a57018b78f631
 MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
 MachineSpec.Purchase	353832	c06a57018b78f631
+MachineSpec.Stages	1224177	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787
 MemoryNegativeCountermodel	5996

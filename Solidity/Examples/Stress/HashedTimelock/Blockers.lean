@@ -4,7 +4,8 @@ import Solidity.Examples.Stress.HashedTimelock
 # What stops the automation on `HashedTimelock`
 
 Each refusal of the frontend, and each clause the closers leave, pinned on the
-smallest program that shows it, next to the nearest statement that holds.
+smallest program that shows it, with the nearest statement that holds where
+there is one.
 -/
 
 namespace Solidity.Examples.Stress.HashedTimelock.Blockers
@@ -19,8 +20,8 @@ local instance : InContract := ⟨HashedTimelock⟩
 
 **The inline encoding.** `abi.encode` and `abi.encodePacked` are lowered to
 one shift and one memory write a byte, so a hash of six words is most of `open`.
-The walk of `open` runs out of recursion depth here, and out of heartbeats with
-more depth or with `sol_prove`. -/
+The walk of `open` runs out of recursion depth. (With more depth, and in
+`sol_prove`, it ran out of heartbeats; those runs are not repeated here.) -/
 
 /-- The size of the program a formula runs, called bodies counted. -/
 def size {Γ : Ctx} : Fml HashedTimelock Γ → Nat
@@ -40,7 +41,8 @@ use `set_option diagnostics true` to get diagnostic information
 #guard_msgs in
 example : ⊨ᶠ dl!{ [ i = «open»(r, h, d); ] true } := by sol_symex
 
-/-! **A call that allocates has no contract rule.** `useContractC_of_valid`
+/-! **A value-returning call that allocates has no contract rule.** (A memory
+return has `useContractM_of_valid`.) `useContractC_of_valid`
 asks that the body be `Prog.within` its mutability; `hashOf` builds the byte
 string it hashes. -/
 
@@ -64,6 +66,25 @@ def Quantified : Contract := contract!{
   function f() public { }
 }
 
+/-! **A hash in a clause.** The clause grammar has no hash, so `claim` cannot
+say `hashlock == sha256(abi.encodePacked(preimage))`; a program can. -/
+
+/-- The parser's answer to the command `s`. -/
+def parse (s : String) : Lean.CoreM String := do
+  match Lean.Parser.runParserCategory (← Lean.getEnv) `command s with
+  | .ok _ => return "parsed"
+  | .error e => return e
+
+/-- info: "<input>:1:58: expected ';'" -/
+#guard_msgs in
+#eval parse "example : Contract := contract!{ bytes32 h; ensures sha256(abi.encode(p)) == h; \
+  function f(bytes32 p) public { } }"
+
+/-- info: "parsed" -/
+#guard_msgs in
+#eval parse "example : Contract := contract!{ bytes32 h; ensures p == h; \
+  function f(bytes32 p) public { require(sha256(abi.encode(p)) == h); } }"
+
 /-! **A struct result has no `spec!`**, so `getSwap` has none. -/
 
 /--
@@ -78,7 +99,8 @@ end Timelock
 
 **A payment after an arithmetic write.** `net(msg.sender)` going down by the
 amount is what `refund` and `claim` are for. The closers prove it after a plain
-write and leave it after `total -= s.n`; `sol_auto` too, after a minute. -/
+write and leave it after `total -= s.n`. (`sol_auto` leaves the same goal,
+after a minute; that run is not repeated here.) -/
 
 namespace Pay
 
@@ -108,15 +130,40 @@ theorem plain_pays : ⊨ᶠ dl!{ v = find(storage, m[id].n) → { oldNet := net 
     (¬ msg.sender = this → net(msg.sender) = net(oldNet, msg.sender) - v) } := by
   sol_auto
 
-example : True := by
-  fail_if_success
-    have : ⊨ᶠ dl!{ v = find(storage, m[id].n) → { oldNet := net } [ counted(id); ]
-        (¬ msg.sender = this → net(msg.sender) = net(oldNet, msg.sender) - v) } := by
-      sol_prove
-      done
-  trivial
+/--
+error: unsolved goals
+case leaf1
+⊢ dl{ ∀ uint id, ∀ uint v, v = find(storage, m[id].n), { oldNet := net }, { se1 := id }, { sp2 := m[se1] },
+    { se5 := find(storage, sp2.owner) }, { se4 := msg.sender == se5 }, se4 = true, { se7 := find(storage, total) },
+    { se8 := find(storage, sp2.n) }, { se6 := se7 -% se8 }, { storage := save(storage, total, se6) }, { se3 := false },
+    { se9 := find(storage, sp2.owner) }, { se10 := find(storage, sp2.n) }, { pay(se9,se10) ‖ se3 := true }, se3 = true,
+    ¬msg.sender = this ⟹ net(msg.sender) = net(oldNet, msg.sender) - v }
+-/
+#guard_msgs in
+example : ⊨ᶠ dl!{ v = find(storage, m[id].n) → { oldNet := net } [ counted(id); ]
+    (¬ msg.sender = this → net(msg.sender) = net(oldNet, msg.sender) - v) } := by
+  sol_prove
 
 end Pay
+
+/-! **A named result inside `\old`** is not in scope there, so `open` says its
+id was free by a quantifier over an equal one. -/
+
+namespace Named
+
+def Named : Contract := contract!{
+  mapping(uint256 => uint256) m;
+  ensures \old(m[id]) == 0;
+  function f() public returns (uint256 id) { id = 1; require(m[id] == 0); }
+}
+
+local instance : InContract := ⟨Named⟩
+
+/-- error: Solidity elaboration failed: unknown name id -/
+#guard_msgs in
+example : Prop := ⊢ spec!{ f }
+
+end Named
 
 /-! **A deadline read through its negation.** After `if (now < d) revert`,
 `sol_prove` closes `!(now < d)` and leaves `now >= d`, which `sol_auto` closes
