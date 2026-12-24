@@ -20,7 +20,7 @@ and two sums that both overflow are equal: `total_exact` is the sum over the int
 
 **Controls.**  The claim with its labels exchanged is refuted from the state `start`
 (`exchanged_not_correct`), and a program that sets `mid` in one branch only has no
-obligation (`oneBranch_refused`).
+obligation for `phases` (`oneBranch_refused`).
 -/
 
 namespace Solidity.Examples.LabelledOld.Phases
@@ -94,11 +94,8 @@ def moves : Claim Pots Params := ⟨[.named "mid", .entry], movesBody⟩
 
 /-- An integer in range is the one value it is read back as. -/
 theorem some_ofInt {z : PrimTy.uint.Denote} {n : Int} :
-    some z = PrimTy.ofInt? .uint n ↔ z.1 = n := by
-  show some z = (if h : PrimTy.uint.inRange n = true then some ⟨n, h⟩ else none) ↔ _
-  split
-  · rw [Option.some.injEq]; exact Subtype.ext_iff
-  · next hn => simp only [reduceCtorEq, false_iff]; exact fun h => hn (h ▸ z.2)
+    some z = PrimTy.ofInt? .uint n ↔ z.1 = n :=
+  eq_comm.trans (Solidity.Decide.PrimTy.ofInt?_eq_some_iff rfl n z)
 
 /-- A checked sum that returns is the integers'. -/
 theorem add_some {x y z : PrimTy.uint.Denote} :
@@ -193,7 +190,8 @@ theorem grown_of_phases (t : Config Pots Params) (h : phases.Holds t) :
     rw [← h₁, ← h₂]
     exact h₃
 
-/-- **The contract of the program without its marks**: the credit is all it adds. -/
+/-- **The contract of the program without its marks**: the credit is all it adds,
+as checked sums (`total_exact`: as integers). -/
 theorem pots_contract :
     FunContract (CallRet.none (Γ := [])) program.erase .tt grown .box :=
   funContract_of_correct (req' := .tt) rfl correct (fun _ h => h) grown_of_phases
@@ -377,7 +375,7 @@ def oneBranch : Labelled Pots Params Params :=
       (.label "mid" .nil) .nil <|
     .code moved <| .label "done" .nil
 
-/-- Refused: the other branch has no `mid`. -/
+/-- Refused: the scope of `mid` ends with its branch, and `phases` reads it at the end. -/
 theorem oneBranch_refused :
     oneBranch.obligation .tt phases = .error (.outOfScope (.named "mid")) := rfl
 
