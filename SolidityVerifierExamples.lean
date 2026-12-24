@@ -236,6 +236,7 @@ import Solidity.Examples.IntrinsicSession.Step
 import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
+import Solidity.Examples.InvariantCandidates.Reserve
 import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
@@ -466,7 +467,6 @@ import Solidity.Examples.Tactics.FilteredSets
 import Solidity.Examples.Tactics.FiniteSets
 import Solidity.Examples.Tactics.FunctionTypes
 import Solidity.Examples.Tactics.Hashing
-import Solidity.Examples.Tactics.Houdini
 import Solidity.Examples.Tactics.Inheritance
 import Solidity.Examples.Tactics.InheritedSelectorsImport
 import Solidity.Examples.Tactics.Join
