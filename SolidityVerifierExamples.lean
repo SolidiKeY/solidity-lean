@@ -573,6 +573,7 @@ import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
+import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.OZNonces
