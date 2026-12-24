@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.less": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.permit_grants_less": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.permit_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.permit_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.use_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.use_rejects": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.use_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.use_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Permits.lean:Solidity.Examples.SpecPredicates.Permits.use_same_pair_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
