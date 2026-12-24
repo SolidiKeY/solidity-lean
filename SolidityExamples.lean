@@ -879,6 +879,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.MachineSpec.PiggyBank
+import Solidity.Examples.MachineSpec.Purchase
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeCountermodel
