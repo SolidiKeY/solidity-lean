@@ -1259,17 +1259,20 @@ theorem bandGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
           w.val = ((X &&& c : Nat) : Int)
   | 0, a, c, ds, m, _, _, hc, hcf => absurd hcf (by simp only [Nat.pow_zero]; omega)
   | f + 1, a, c, ds, m, hds, ha, hc, hcf => by
+    generalize hT : bandGo prev (f + 1) a c ds m = T
+    unfold bandGo at hT
     obtain ⟨hQg, hQlt, hQm, -, hQh⟩ := quotAtom_good (prev := prev) hds hprev (g := a)
       (e := a.divLit uintTwo) ha (by show max a.atomBound 0 ≤ m; omega) (half_isSome a)
-    have hlow : ∀ σ ν, (LFml.defn a (a.divLit uintTwo) (quotAtom prev ds a (a.divLit uintTwo) m).1).holds σ ν →
+    generalize quotAtom prev ds a (a.divLit uintTwo) m = Q at hT hQg hQlt hQm hQh
+    have hlow : ∀ σ ν, (LFml.defn a (a.divLit uintTwo) Q.1).holds σ ν →
         ∀ (X : Nat) (x : PrimTy.uint.Denote), a.eval σ ν = some x → x.val = X →
         ∃ w : PrimTy.uint.Denote,
-          (a.remOf (quotAtom prev ds a (a.divLit uintTwo) m).1 uintTwo).eval σ ν = some w ∧
+          (a.remOf Q.1 uintTwo).eval σ ν = some w ∧
           w.val = ((X % 2 : Nat) : Int) := by
       intro σ ν hd X x hx hX
       have hq := half_val hd hx
       have hx1 := uint_val_lt x
-      obtain ⟨u, hu, hu'⟩ := ev_mul (a := LTm.var (C := C) (p := .uint) (quotAtom prev ds a (a.divLit uintTwo) m).1)
+      obtain ⟨u, hu, hu'⟩ := ev_mul (a := LTm.var (C := C) (p := .uint) Q.1)
         (b := .app0 (.lit uintTwo)) (LTm.eval_var σ ν _) (ev_lit _ σ ν)
         (by show (ν.get .uint _).val * 2 < _; rw [hq]; omega)
       obtain ⟨w, hw, hw'⟩ := ev_sub hx hu (by rw [hu']; show (ν.get .uint _).val * 2 ≤ _; rw [hq]; omega)
@@ -1277,9 +1280,9 @@ theorem bandGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
       rw [hw', hu']
       show x.val - (ν.get .uint _).val * 2 = _
       rw [hq]; omega
-    unfold bandGo
-    split
+    split at hT
     · rename_i h2
+      subst hT
       have hc1 : c = 1 := by omega
       subst hc1
       dsimp only
@@ -1291,19 +1294,18 @@ theorem bandGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
         rw [Nat.and_one_is_mod]
         exact hlow σ ν hdefn X x hx hX
     · rename_i h2
-      dsimp only
-      obtain ⟨hRg, hRm, hRb, hRh⟩ := bandGo_spec hprev f (.var (quotAtom prev ds a (a.divLit uintTwo) m).1)
+      dsimp only at hT
+      obtain ⟨hRg, hRm, hRb, hRh⟩ := bandGo_spec hprev f (.var Q.1)
         (c / 2) _ _ hQg (by show _ + 1 ≤ _; omega) (by omega)
         (by rw [Nat.pow_succ] at hcf; omega)
+      generalize bandGo prev f (.var Q.1) (c / 2) Q.2.1 Q.2.2 = R at hT hRg hRm hRb hRh
       have hval : ∀ σ ν, LFml.AllHold σ ν prev →
-          LFml.AllHold σ ν (bandGo prev f (.var (quotAtom prev ds a (a.divLit uintTwo) m).1) (c / 2)
-            (quotAtom prev ds a (a.divLit uintTwo) m).2.1 (quotAtom prev ds a (a.divLit uintTwo) m).2.2).defs →
+          LFml.AllHold σ ν R.defs →
           LFml.AllHold σ ν ds ∧ ∀ (X : Nat) (x : PrimTy.uint.Denote), a.eval σ ν = some x → x.val = X →
-            (∃ w : PrimTy.uint.Denote, (a.remOf (quotAtom prev ds a (a.divLit uintTwo) m).1 uintTwo).eval σ ν = some w ∧
+            (∃ w : PrimTy.uint.Denote, (a.remOf Q.1 uintTwo).eval σ ν = some w ∧
               w.val = ((X % 2 : Nat) : Int)) ∧
             ∃ w : PrimTy.uint.Denote, (LTm.app2 (.binop .mul rfl) (.app0 (.lit uintTwo))
-              (bandGo prev f (.var (quotAtom prev ds a (a.divLit uintTwo) m).1) (c / 2)
-                (quotAtom prev ds a (a.divLit uintTwo) m).2.1 (quotAtom prev ds a (a.divLit uintTwo) m).2.2).term).eval σ ν = some w ∧
+              R.term).eval σ ν = some w ∧
               w.val = ((2 * ((X / 2) &&& (c / 2)) : Nat) : Int) := by
         intro σ ν hp hd
         obtain ⟨hQd, hrest⟩ := hRh σ ν hp hd
@@ -1316,8 +1318,9 @@ theorem bandGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
         obtain ⟨w, hw, hw'⟩ := ev_mul (ev_lit uintTwo σ ν) hr
           (by rw [hr']; show 2 * _ < _; omega)
         exact ⟨w, hw, by rw [hw', hr']; show 2 * _ = _; omega⟩
-      split
+      split at hT
       · rename_i h3
+        subst hT
         dsimp only
         refine ⟨hRg, by omega, by show max 0 _ ≤ _; omega, fun σ ν hp hd => ?_⟩
         obtain ⟨hds', hv⟩ := hval σ ν hp hd
@@ -1327,6 +1330,7 @@ theorem bandGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
         rw [hw', BitArith.and_split X c, h3]
         simp only [Nat.mul_zero, Nat.zero_add]
       · rename_i h3
+        subst hT
         dsimp only
         refine ⟨hRg, by omega, ?_, fun σ ν hp hd => ?_⟩
         · show max (max a.atomBound (max (max (_ + 1) 0) 0)) (max 0 _) ≤ _
@@ -1380,9 +1384,11 @@ theorem mulWGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
           w.val = x.val * (c : Int) % ((2 ^ 256 : Nat) : Int)
   | 0, c, _, _, _, _, hc, hcf => absurd hcf (by simp only [Nat.pow_zero]; omega)
   | f + 1, c, ds, m, hds, ha, hc, hcf => by
-    unfold mulWGo
-    split
+    generalize hT : mulWGo prev a (f + 1) c ds m = T
+    unfold mulWGo at hT
+    split at hT
     · rename_i h2
+      subst hT
       have hc1 : c = 1 := by omega
       subst hc1
       dsimp only
@@ -1391,24 +1397,23 @@ theorem mulWGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
     · rename_i h2
       obtain ⟨hHg, hHm, hHb, hHs, hHh⟩ := mulWGo_spec hprev a f (c / 2) ds m hds ha (by omega)
         (by rw [Nat.pow_succ] at hcf; omega)
+      generalize mulWGo prev a f (c / 2) ds m = H at hT hHg hHm hHb hHs hHh
+      dsimp only at hT
       have hHt : ∀ σ ν, (a.eval σ ν).isSome = true →
-          ((LTm.app2 (.binop .addW rfl) (mulWGo prev a f (c / 2) ds m).term
-            (mulWGo prev a f (c / 2) ds m).term).eval σ ν).isSome = true := by
+          ((LTm.app2 (.binop .addW rfl) H.term
+            H.term).eval σ ν).isSome = true := by
         intro σ ν hg
         obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp ((hHs σ ν).trans hg)
         obtain ⟨w, hw, -⟩ := ev_addW hx hx
         rw [hw]; rfl
       obtain ⟨hDg, hDlt, hDm, -, hDh⟩ := quotAtom_good (prev := prev) hHg hprev (g := a)
-        (e := .app2 (.binop .addW rfl) (mulWGo prev a f (c / 2) ds m).term (mulWGo prev a f (c / 2) ds m).term)
+        (e := .app2 (.binop .addW rfl) H.term H.term)
         (by omega) (by show max _ _ ≤ _; omega) hHt
+      generalize quotAtom prev H.defs a (.app2 (.binop .addW rfl) H.term H.term) H.next = D at hT hDg hDlt hDm hDh
       have hDv : ∀ σ ν, LFml.AllHold σ ν prev →
-          LFml.AllHold σ ν (quotAtom prev (mulWGo prev a f (c / 2) ds m).defs a
-            (.app2 (.binop .addW rfl) (mulWGo prev a f (c / 2) ds m).term (mulWGo prev a f (c / 2) ds m).term)
-            (mulWGo prev a f (c / 2) ds m).next).2.1 →
+          LFml.AllHold σ ν D.2.1 →
           LFml.AllHold σ ν ds ∧ ∀ x : PrimTy.uint.Denote, a.eval σ ν = some x →
-            (ν.get .uint (quotAtom prev (mulWGo prev a f (c / 2) ds m).defs a
-              (.app2 (.binop .addW rfl) (mulWGo prev a f (c / 2) ds m).term (mulWGo prev a f (c / 2) ds m).term)
-              (mulWGo prev a f (c / 2) ds m).next).1).val =
+            (ν.get .uint D.1).val =
               x.val * ((2 * (c / 2) : Nat) : Int) % ((2 ^ 256 : Nat) : Int) := by
         intro σ ν hp hd
         obtain ⟨hHd, hdefn⟩ := hDh σ ν hp hd
@@ -1419,8 +1424,9 @@ theorem mulWGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
         have hq : ν.get PrimTy.uint _ = w := atom_val hdefn hx hw
         rw [hq, hw', hu', BitArith.mulMod_double]
         congr 2
-      split
+      split at hT
       · rename_i h3
+        subst hT
         dsimp only
         refine ⟨hDg, by omega, by show max a.atomBound (_ + 1) ≤ _; omega, fun σ ν => seq_var_isSome a _ σ ν,
           fun σ ν hp hd => ?_⟩
@@ -1430,17 +1436,17 @@ theorem mulWGo_spec {prev : List (LFml C)} {n : Nat} (hprev : Defs.Below n prev)
         congr 2
         omega
       · rename_i h3
+        subst hT
         dsimp only
         have hEt : ∀ σ ν, (a.eval σ ν).isSome = true →
-            ((LTm.app2 (.binop .addW rfl) (LTm.seq a (LTm.var (p := .uint) (quotAtom prev
-              (mulWGo prev a f (c / 2) ds m).defs a (.app2 (.binop .addW rfl) (mulWGo prev a f (c / 2) ds m).term
-                (mulWGo prev a f (c / 2) ds m).term) (mulWGo prev a f (c / 2) ds m).next).1)) a).eval σ ν).isSome = true := by
+            ((LTm.app2 (.binop .addW rfl) (LTm.seq a (LTm.var (p := .uint) D.1)) a).eval σ ν).isSome = true := by
           intro σ ν hg
           obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hg
           obtain ⟨w, hw, -⟩ := ev_addW (seq_var_eval _ hx) hx
           rw [hw]; rfl
         obtain ⟨hEg, hElt, hEm, -, hEh⟩ := quotAtom_good (prev := prev) hDg hprev (g := a)
           (by omega) (by show max (max a.atomBound (_ + 1)) a.atomBound ≤ _; omega) hEt
+        generalize quotAtom prev D.2.1 a (.app2 (.binop .addW rfl) (.seq a (.var D.1)) a) D.2.2 = Q at hEg hElt hEm hEh ⊢
         refine ⟨hEg, by omega, by show max a.atomBound (_ + 1) ≤ _; omega, fun σ ν => seq_var_isSome a _ σ ν,
           fun σ ν hp hd => ?_⟩
         obtain ⟨hDd, hdefn⟩ := hEh σ ν hp hd
@@ -1956,9 +1962,11 @@ theorem mulmodGo_spec {n : Nat} (a : LTm C (.val .uint)) (c : PrimTy.uint.Denote
           w.val = x.val * (k : Int) % c.val
   | 0, k, _, _, _, _, hk, hkf => absurd hkf (by simp only [Nat.pow_zero]; omega)
   | f + 1, k, ds, m, hds, ha, hk, hkf => by
-    unfold mulmodGo
-    split
+    generalize hT : mulmodGo a c (f + 1) k ds m = T
+    unfold mulmodGo at hT
+    split at hT
     · rename_i h2
+      subst hT
       have hk1 : k = 1 := by omega
       subst hk1
       dsimp only
@@ -1968,12 +1976,13 @@ theorem mulmodGo_spec {n : Nat} (a : LTm C (.val .uint)) (c : PrimTy.uint.Denote
     · rename_i h2
       obtain ⟨hHg, hHm, hHb, hHs, hHh⟩ := mulmodGo_spec a c f (k / 2) ds m hds ha (by omega)
         (by rw [Nat.pow_succ] at hkf; omega)
-      generalize mulmodGo a c f (k / 2) ds m = H at hHg hHm hHb hHs hHh
-      dsimp only
+      generalize mulmodGo a c f (k / 2) ds m = H at hT hHg hHm hHb hHs hHh
+      dsimp only at hT
       obtain ⟨hDg, hDm, hDb, hDs, hDh⟩ := amodAtom_spec hHg c (g := a) (by omega) hHb hHb
-      have hDv : ∀ σ ν, LFml.AllHold σ ν (amodAtom a H.term H.term c H.defs H.next).defs →
+      generalize amodAtom a H.term H.term c H.defs H.next = D at hT hDg hDm hDb hDs hDh
+      have hDv : ∀ σ ν, LFml.AllHold σ ν D.defs →
           LFml.AllHold σ ν ds ∧ ∀ x : PrimTy.uint.Denote, a.eval σ ν = some x → x.val < c.val →
-            ∃ w : PrimTy.uint.Denote, (amodAtom a H.term H.term c H.defs H.next).term.eval σ ν = some w ∧
+            ∃ w : PrimTy.uint.Denote, D.term.eval σ ν = some w ∧
               w.val = x.val * ((2 * (k / 2) : Nat) : Int) % c.val := by
         intro σ ν hd
         obtain ⟨hHd, hD⟩ := hDh σ ν hd
@@ -1986,8 +1995,9 @@ theorem mulmodGo_spec {n : Nat} (a : LTm C (.val .uint)) (c : PrimTy.uint.Denote
         refine ⟨w, hw, ?_⟩
         rw [hw', hh', BitArith.mulMod_double]
         congr 2
-      split
+      split at hT
       · rename_i h3
+        subst hT
         refine ⟨hDg, by omega, hDb, fun σ ν => (hDs σ ν), fun σ ν hd => ?_⟩
         obtain ⟨hds', hv⟩ := hDv σ ν hd
         refine ⟨hds', fun x hx hxc => ?_⟩
@@ -1997,7 +2007,8 @@ theorem mulmodGo_spec {n : Nat} (a : LTm C (.val .uint)) (c : PrimTy.uint.Denote
         congr 2
         omega
       · rename_i h3
-        obtain ⟨hEg, hEm, hEb, hEs, hEh⟩ := amodAtom_spec hDg c (g := a) (u := (amodAtom a H.term H.term c H.defs H.next).term)
+        subst hT
+        obtain ⟨hEg, hEm, hEb, hEs, hEh⟩ := amodAtom_spec hDg c (g := a) (u := D.term)
           (v := a) (by omega) hDb (by omega)
         refine ⟨hEg, by omega, hEb, fun σ ν => hEs σ ν, fun σ ν hd => ?_⟩
         obtain ⟨hDd, hE⟩ := hEh σ ν hd
@@ -2476,7 +2487,7 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
           exact good_litR h ⟨by decide, by decide⟩ heq hxe hye g1 g2 g3
         · rename_i hv
           exact CutTm.Good.atom hds hprev' hAb
-            (by show max A.term.atomBound B.term.atomBound ≤ B.next; have := hB.bound; omega)
+            (Nat.max_le.mpr ⟨hAb, hB.bound⟩)
             (isSome_binop_lit h ⟨by decide, by decide⟩ A.term B.term v heq (fun x => div_isSome h x v hv))
             hev
       · exact hgen
@@ -2491,7 +2502,7 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
           exact good_litR h ⟨by decide, by decide⟩ heq hxe hye g1 g2 g3
         · rename_i hv
           refine CutTm.Good.quot hds hprev' (fun k => A.term.remOf k v) hAb
-            (by show max A.term.atomBound 0 ≤ B.next; omega)
+            (Nat.max_le.mpr ⟨hAb, Nat.zero_le _⟩)
             (fun k j hk hm => by
               show max A.term.atomBound (max (k + 1) 0) ≤ j
               omega)
@@ -2535,7 +2546,7 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
             have he : v.val.toNat < 256 := by have := uint_val_nonneg v; omega
             refine CutTm.Good.quot hds hprev' (fun k => LTm.app2 (.binop .mul rfl)
               (A.term.remOf k (uintPow (256 - v.val.toNat) hd)) (.app0 (.lit (uintPow v.val.toNat he)))) hAb
-              (by show max A.term.atomBound 0 ≤ B.next; omega)
+              (Nat.max_le.mpr ⟨hAb, Nat.zero_le _⟩)
               (fun k j hk' hm => by
                 show max (max A.term.atomBound (max (k + 1) 0)) 0 ≤ j
                 omega)
@@ -2573,7 +2584,7 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
       split
       · rename_i v heq
         exact CutTm.Good.atom hds hprev' hAb
-          (by show max A.term.atomBound B.term.atomBound ≤ B.next; have := hB.bound; omega)
+          (Nat.max_le.mpr ⟨hAb, hB.bound⟩)
           (isSome_binop_lit h ⟨by decide, by decide⟩ A.term B.term v heq (fun x => shr_isSome h x v))
           hev
       · exact hgen
@@ -2614,8 +2625,8 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
           · exact hgen
     case addW.uint =>
       exact CutTm.Good.atom hds hprev'
-        (by show max A.term.atomBound B.term.atomBound ≤ B.next; have := hB.bound; omega)
-        (by show max A.term.atomBound B.term.atomBound ≤ B.next; have := hB.bound; omega)
+        (Nat.max_le.mpr ⟨hAb, hB.bound⟩)
+        (Nat.max_le.mpr ⟨hAb, hB.bound⟩)
         (isSome_binop2 h ⟨by decide, by decide⟩ A.term B.term (addW_isSome h)) hev
     case pow.uint =>
       dsimp only [cut2]
@@ -2763,7 +2774,7 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
             congr 1; funext xv; rw [int_div_neg_one h xv v hv1]
           · rename_i hv0 hv1
             exact CutTm.Good.atom hds hprev' hAb
-              (by show max A.term.atomBound B.term.atomBound ≤ B.next; have := hB.bound; omega)
+              (Nat.max_le.mpr ⟨hAb, hB.bound⟩)
               (isSome_binop_lit h ⟨by decide, by decide⟩ A.term B.term v heq
                 (fun xv => int_div_isSome h xv v hv0 hv1)) hev
       · exact hgen
@@ -2779,7 +2790,7 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
         · split
           · rename_i hv0 hv1
             refine good_litR h ⟨by decide, by decide⟩ heq hxe hye hds
-              (by show max A.term.atomBound 0 ≤ B.next; omega) (fun σ ν _ hd => ⟨hd, ?_⟩)
+              (Nat.max_le.mpr ⟨hAb, Nat.zero_le _⟩) (fun σ ν _ hd => ⟨hd, ?_⟩)
             rw [LTm.eval_seq]
             cases A.term.eval σ ν with
             | none => rfl
@@ -2787,7 +2798,7 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
           · rename_i hv0 hv1
             refine CutTm.Good.quot hds hprev' (fun k => LTm.app2 (.binop .sub rfl) A.term
               (.app2 (.binop .mul rfl) (.var k) (.app0 (.lit v)))) hAb
-              (by show max A.term.atomBound B.term.atomBound ≤ B.next; have := hB.bound; omega)
+              (Nat.max_le.mpr ⟨hAb, hB.bound⟩)
               (fun k j hk hm => by
                 show max A.term.atomBound (max (k + 1) 0) ≤ j
                 omega)
@@ -2810,8 +2821,8 @@ theorem cut2_good {a b s : Srt} (o : Op2 C a b s) {x : LTm C a} {y : LTm C b} {n
       · exact hgen
     case subW.uint =>
       exact CutTm.Good.atom hds hprev'
-        (by show max A.term.atomBound B.term.atomBound ≤ B.next; have := hB.bound; omega)
-        (by show max A.term.atomBound B.term.atomBound ≤ B.next; have := hB.bound; omega)
+        (Nat.max_le.mpr ⟨hAb, hB.bound⟩)
+        (Nat.max_le.mpr ⟨hAb, hB.bound⟩)
         (isSome_binop2 h ⟨by decide, by decide⟩ A.term B.term (subW_isSome h)) hev
   | _ => exact hgen
 
