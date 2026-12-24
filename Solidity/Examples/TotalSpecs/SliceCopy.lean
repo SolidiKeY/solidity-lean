@@ -14,8 +14,8 @@ import Solidity.Theory.Typed.Leaves
 * `save_reads`: a saved array of words reads back with its length and elements, by the copy's structure.
 * `keep_returns_iff`: with `data` set, `keep` returns exactly within the bounds and reverts otherwise.
 * `keep_stores`: the stored length and bytes; bytes of an earlier longer value read `0`.
-* `keep_total`: the same as a total specification; an unset `data` is outside `requires`.
-* `keepTarget_valid`: the port's obligation.
+* `keep_total`: length, bytes and cleared bytes as a total specification; `requires` excludes an unset `data`.
+* `keepTarget_valid`: the port's obligation is valid (`⊨ᶠ`, by the run; no derivation is given).
 * `three_empty`, `three_past_end`: the controls.
 -/
 
@@ -348,7 +348,7 @@ def ens : Fml SliceCopy [.oldNet, .old, .val .uint, .val .uint, .mem bytesR] :=
     find(storage, stored.length) = endIndex - startIndex ∧
     (∀ uint j; (j < endIndex - startIndex → find(storage, stored[j]) = data[startIndex + j])) }
 
-/-- The frame clause: bytes of an earlier longer value read `0`. -/
+/-- In the place of the frame clause: bytes of an earlier longer value read `0`. -/
 def cleared : Fml SliceCopy [.oldNet, .old, .val .uint, .val .uint, .mem bytesR] :=
   cdlIn![uint[] memory data, uint startIndex, uint endIndex, old, oldNet]{
     (∀ uint j; (endIndex - startIndex <= j → (j < find(old, stored.length) → find(storage, stored[j]) = 0))) }
@@ -453,7 +453,7 @@ theorem box_keep {Γ : Ctx} {τ : State SliceCopy Γ} {args : Args SliceCopy Γ 
   · have h := run_drop _ (keep_reverts _ hq)
     cases hx : Prog.run (τ.withEnv a) keepBody <;> rw [hx] at h <;> cases h; exact ⟨trivial, nofun⟩
 
-/-- The port's obligation: the call returns only with `stored.length == endIndex - startIndex`. -/
+/-- The port's obligation is valid: the call returns only with `stored.length == endIndex - startIndex`. -/
 theorem keepTarget_valid : ⊨ᶠ keepTarget := by
   unfold keepTarget
   intro σ dd s e _
