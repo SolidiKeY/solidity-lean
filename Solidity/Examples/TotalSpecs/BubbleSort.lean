@@ -1,5 +1,5 @@
 import Solidity.Examples.Benchmark.MemoryAlgorithms.BubbleSort
-import Solidity.Examples.TotalSpecs.Support
+import Solidity.Calculus.TotalSpec.Basic
 import Solidity.Semantics.Termination
 
 /-!
@@ -14,7 +14,7 @@ outer one (`turn_run`, `outer_run`) follow:
 * `bubbleSort_total`: the total specification with the port's `ensures`; an unset reference
   reverts.  No formula names the entry memory, so the permutation is `bubbleSort_returns`' only;
 * `correctnessTarget_valid`: the obligation the port records as unknown is valid;
-* `sorted_one_turn`, `sorted3_run`: a sorted array leaves after one outer turn.
+* `sorted_one_turn`, `sorted3_run`: a sorted array that is not empty leaves after one outer turn.
 
 The loops are run by their measures (`Stmt.loop_terminates_of_wellFounded`), by no loop rule: the
 runs end in `.ok`, so none is exhausted, and that `TotalSpec` accepts exhaustion is not used.
@@ -79,13 +79,6 @@ local macro "eval_run" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(t
     State.push, State.setLocal, Heap.readAddr, Heap.writeAddr, decide_true, decide_false,
     if_true, if_false, Bool.false_eq_true, $ts,*])
 
-/-- A checked `uint` result in range. -/
-theorem checked {z : Int} (h₀ : 0 ≤ z) (h₁ : z < 2 ^ 256) :
-    ∃ k : Word, PrimTy.uint.ofInt? z = some k ∧ k.1 = z := by
-  have hr : PrimTy.uint.inRange z = true := by
-    simp only [PrimTy.inRange, decide_eq_true_eq]; omega
-  exact ⟨⟨_, hr⟩, dif_pos hr, rfl⟩
-
 variable {H : HTy}
 
 /-- The elements the heap holds at `r`, and the numbers they are. -/
@@ -127,7 +120,7 @@ theorem swap_spec (σ : Entry) (hp : Heap σ.H) (r : HRef σ.H Arr) (j i n : Wor
           val (elems hp r) (j.1.toNat + 1) < val (elems hp r) j.1.toNat)) := by
   have h0 := PrimTy.uint_nonneg j
   have hlt : (elems hp r).length < 2 ^ 256 := hp.len_dyn_lt r
-  obtain ⟨k, hk, hkv⟩ := checked (z := j.1 + 1) (by omega) (by omega)
+  obtain ⟨k, hk, hkv⟩ := Decide.uint_ofInt?_some (n := j.1 + 1) (by omega) (by omega)
   have hkn : k.1.toNat = j.1.toNat + 1 := by omega
   obtain ⟨x, hx, ex⟩ : ∃ x, hp.index r .dyn j = some x ∧ x = (elems hp r)[j.1.toNat] :=
     ⟨_, getElem?_pos .., rfl⟩
@@ -192,7 +185,7 @@ theorem inner_run (σ : Entry) (hp₀ : Heap σ.H) (r : HRef σ.H Arr) (z i n : 
       ∃ hp j ns, o.st = Si σ hp r j brk i ns n ∧ Kept r hp₀ hp ∧
         Inner (elems hp₀ r) (elems hp r) i.1.toNat (i.1.toNat - 1) ns := by
   have hlt : (elems hp₀ r).length < 2 ^ 256 := hp₀.len_dyn_lt r
-  obtain ⟨m, hm, hmv⟩ := checked (z := i.1 - 1) (by omega) (by omega)
+  obtain ⟨m, hm, hmv⟩ := Decide.uint_ofInt?_some (n := i.1 - 1) (by omega) (by omega)
   have guard : ∀ (hp : Heap σ.H) (j : Word) (ns : Bool), Val.evalT (Si σ hp r j brk i ns n)
       (arg_path% [1] innerLoop) = .ok (decide (j.1 < m.1)) := fun hp j ns => by eval_run [hm]
   refine Stmt.loop_terminates_of_wellFounded (Si σ hp₀ r z brk i true n) _ _ innerTurn
@@ -212,7 +205,7 @@ theorem inner_run (σ : Entry) (hp₀ : Heap σ.H) (r : HRef σ.H Arr) (z i n : 
     have hlen := hI.perm.length_eq
     have hj : j.1.toNat + 1 < (elems hp r).length := by omega
     obtain ⟨hp', ns', hr, hk', hp1, hcase⟩ := swap_spec σ hp r j i n brk ns hj
-    obtain ⟨k, hkk, hkv⟩ := checked (z := j.1 + 1) (by omega) (by omega)
+    obtain ⟨k, hkk, hkv⟩ := Decide.uint_ofInt?_some (n := j.1 + 1) (by omega) (by omega)
     have hinc : Stmt.run (Si σ hp' r j brk i ns' n) (arg_path% [0, 1] innerTurn) =
         .ok ⟨Si σ hp' r k brk i ns' n, List.prefix_refl _⟩ := by
       eval_run [IncDec.isIncrement, bumpT, hkk]
@@ -243,7 +236,7 @@ theorem turn_run (σ : Entry) (hp₀ : Heap σ.H) (r : HRef σ.H Arr) (i n : Wor
           Suf (elems hp r) m.1.toNat)) := by
   obtain ⟨⟨τ, e⟩, h3, hp, j, ns, rfl, hk, hI⟩ := inner_run σ hp₀ r ⟨0, rfl⟩ i n false rfl hi hl hs
   have hlt : (elems hp₀ r).length < 2 ^ 256 := hp₀.len_dyn_lt r
-  obtain ⟨m, hm, hmv⟩ := checked (z := i.1 - 1) (by omega) (by omega)
+  obtain ⟨m, hm, hmv⟩ := Decide.uint_ofInt?_some (n := i.1 - 1) (by omega) (by omega)
   have h1 : Stmt.run (So σ hp₀ r false i ns₀ n) (arg_path% [1] turn) =
     .ok ⟨So σ hp₀ r false i true n, List.prefix_refl _⟩ := rfl
   have h2 : Stmt.run (So σ hp₀ r false i true n) (arg_path% [0, 1] turn) =
