@@ -2,7 +2,7 @@ import Solidity.Automation.Summary.Sound
 import Solidity.Calculus.Recursion
 import Solidity.Examples.RedTeam.Calculus.DiamondRecursion
 import Solidity.Examples.Summaries.Support
-import Solidity.Tools.Counterexample
+import Solidity.Taclets.Loops.LoopRun
 
 /-!
 # Hunt: a call summary used where it does not hold
@@ -13,14 +13,16 @@ where a claim is refuted: `sol_refute` finds and certifies a failing run of the 
 
 | Attack | Outcome | Witness |
 |---|---|---|
-| 1. another body or contract under the same key | refused | `Cached.same_key`, `Cached.new_run`, `Cached.new_never_proved`; `lookup_insert_ne` for another key in one bucket |
+| 1. a changed body of `f`; the same `f` over a changed callee, another contract with one key | refused | `Cached.edited_run`, `Cached.edited_refused`; `Cached.same_key`, `Cached.new_run`, `Cached.new_refused` |
+| 1. any cache and verifier for a summary that has no certificate; another key in one bucket | no positive verdict; no hit | `never_proved`; `lookup_insert_ne` |
 | 2. `requires` false at the call | refused | `Requires.run`, `Requires.pre_refused` |
-| 3. a write that `ensures` does not mention | the caller loses the location | `Unmentioned.kept_run`, `Unmentioned.caller_refused` |
+| 3. a write that `ensures` does not mention | the caller loses the location | `Unmentioned.run`, `Unmentioned.caller_refused` |
 | 3. the same write declared `view` or `pure`, a written parameter | refused | `Unmentioned.readonly_refused`, `Unmentioned.parameter_refused` |
 | 3. a derived summary of a body that writes storage | none exists | `Derived.writer_none`, `Derived.writer_run` |
 | 4. revert; panic | revert, box: the claim holds; revert, diamond and panic, both: refused | `Halts.undo_claim`, `Halts.undo_diamond`; `Halts.bad_refused` |
 | 4. `while (true) { }` | box: the claim holds; diamond: refused | `Halts.loop_box`, `Halts.loop_diverges`, `Halts.loop_diamond` |
-| 5. two storage parameters bound to one array | the naive `ensures` is refused | `Alias.run`, `Alias.naive_refused`, `Alias.caller_refused` |
+| 5. a storage parameter bound to an array the callee writes by name | the naive `ensures` is refused | `Alias.run`, `Alias.naive_refused`, `Alias.caller_refused` |
+| 5. two storage parameters bound to one array | the caller's claim is refuted | `Alias.both_run` |
 | 5. a write through a memory parameter | refused | `Alias.zero_run`, `Alias.zero_refused` |
 | 6. a false `ensures` proved from itself | the induction step fails | `Recursive.zero_run`, `Recursive.zero_refused`, `Recursive.step_refused` |
 | 6. unbounded recursion under the diamond | **accepted** | `Recursive.spin_certified`, `Recursive.spin_run` |
@@ -77,14 +79,23 @@ theorem lookup_insert_ne {valid : Key → Prop} (cache : Cache valid) {k k' : Ke
     rw [← eq_of_beq same]
     exact dif_neg hk
   · rfl
+
+/-- Without a certificate every cache and verifier answers "refuted" or nothing, at any key. -/
+theorem never_proved {P : Prop} (no : ¬ P) (cache : Cache fun _ => P) (k : Key)
+    (verify : (k : Key) → Option (Verdict (fun _ => P) k)) {v : Verdict (fun _ => P) k}
+    (_ : (cache.check k verify).1 = some v) : ∃ h, v = .refuted h := by
+  cases v with
+  | proved p => exact (no p).elim
+  | refuted h => exact ⟨h, rfl⟩
 end General
 
 /-! ## 1. A cached summary at a changed body, or at another contract -/
 namespace Cached
-/-- `f` calls `g`. -/
+/-- `f` calls `g`; `edited` is a changed body of `f`. -/
 def Old : Contract := contract!{
   function g(uint x) pure returns (uint r) { r = x; }
-  function f(uint x) pure returns (uint r) { r = g(x); } }
+  function f(uint x) pure returns (uint r) { r = g(x); }
+  function edited(uint x) pure returns (uint r) { r = x + 1; } }
 
 /-- The same names and the same `f`; `g` differs. -/
 def New : Contract := contract!{
@@ -114,6 +125,11 @@ theorem old_certified : old.Certified := by
   apply certifyScalar _ ?_ rfl rfl
   sol_prove
 
+/-- The same clauses at the changed body, in the same contract. -/
+def edited := spec (summary_body dl!{ [ y = edited(7); ] true }) old.ensures
+theorem edited_run : ¬ (⊨ᶠ dl!{ [ uint y = edited(7); ] y == 7 }) := by sol_refute
+theorem edited_refused : ¬ edited.Certified := fun c => edited_run (by summary_calls 1 edited c)
+
 /-- The old contract's certificate is stored at the shared key. -/
 theorem old_hit (verify : (k : Key) → Option (Verdict (fun _ => old.Certified) k)) :
     ((({} : Cache fun _ => old.Certified).insert (key New) (.proved old_certified)).check
@@ -128,14 +144,10 @@ open scoped Solidity.Scoped
 def new := spec (summary_body dl!{ [ y = f(7); ] true })
     cdlIn![uint x, old, oldNet, uint r]{ r == x }
 
-/-- `f(7)` returns `8` there. -/
+/-- There `f(7)` need not return `7`. -/
 theorem new_run : ¬ (⊨ᶠ dl!{ [ uint y = f(7); ] y == 7 }) := by sol_refute
 theorem new_refused : ¬ new.Certified := fun c => new_run (by summary_calls 1 new c)
 
-/-- No cache and no verifier returns a positive verdict for it, whatever the key says. -/
-theorem new_never_proved (cache : Cache fun _ => new.Certified) (k : Key)
-    (verify : (k : Key) → Option (Verdict (fun _ => new.Certified) k)) (p : new.Certified) :
-    (cache.check k verify).1 ≠ some (.proved p) := fun _ => new_refused p
 end
 end Cached
 
@@ -157,7 +169,7 @@ theorem certified : pick.Certified := by
 /-- Where `requires` holds the summary is used. -/
 theorem used : ⊨ᶠ dl!{ [ uint y = pick(7); ] y == 1 } := by summary_calls 1 pick certified
 
-/-- `pick(20)` returns `2`. -/
+/-- `pick(20)` need not return `1`. -/
 theorem run : ¬ (⊨ᶠ dl!{ [ uint y = pick(20); ] y == 1 }) := by sol_refute
 
 /-- `(20)`. -/
@@ -191,14 +203,14 @@ theorem certified : two.Certified := by
   apply certifyVoid _ .nil ?_ rfl rfl
   sol_prove
 
-/-- `two()` ends with `b == 2` from every state. -/
-theorem kept_run : ¬ (⊨ᶠ dl!{ [ two(); ] b == 5 }) := by sol_refute
+/-- `b` does not keep its value. -/
+theorem run : ¬ (⊨ᶠ dl!{ b == 0 → [ two(); ] b == 0 }) := by sol_refute
 
-/-- The summary's "post" does not give `b == 5`: `b` is forgotten. -/
-theorem caller_refused : ¬ (⊨ᶠ Fml.callPost two.mutability .nil (.none (Γ := []))
-    two.ensures .nil .nil cdlIn![]{ b == 5 } two.modality) :=
-  post_refused certified (H := .nil) (f := "two") kept_run (by
-    show ⊨ᶠ Fml.callPre (.nil : Args C [] []) two.requires two.modality
+/-- Nor does the summary's "post" say that it does. -/
+theorem caller_refused : ¬ (⊨ᶠ Fml.imp cdlIn![]{ b == 0 } (Fml.callPost two.mutability .nil
+    (.none (Γ := [])) two.ensures .nil .nil cdlIn![]{ b == 0 } two.modality)) :=
+  post_refused certified (H := Hyps.nil.pre cdlIn![]{ b == 0 }) (f := "two") run (by
+    show ⊨ᶠ Fml.imp _ (Fml.callPre (.nil : Args C [] []) two.requires two.modality)
     unfold Fml.callPre two
     sol_prove)
 
@@ -279,19 +291,10 @@ theorem bad_refused (s : Specification C [] [] []) (hb : s.body = bad)
   halt_refused (e := .panic) (fun _ => by rw [hb]; rfl) (.inr rfl) hr
 
 /-- `while (true) { }` diverges from every state. -/
-theorem loop_diverges (σ : State C []) : Prog.run σ loop = .error .diverge := by
-  have hs : Stmt.run σ (.loop .auto (.simple (.bool true)) .nil) = .error .diverge := by
+theorem loop_diverges (σ : State C []) : Prog.run σ loop = .error .diverge :=
+  Taclets.LoopRun.run_cons_error (by
     rw [Stmt.run_loop]
-    unfold TLoop.run
-    refine dif_neg ?_
-    rintro ⟨r, n, h⟩
-    generalize (⟨σ, List.prefix_refl _⟩ : Out C σ.H []) = o at h
-    induction n generalizing o with
-    | zero => cases h
-    | succ n ih => exact ih _ h
-  show TRun.seq (Stmt.loop .auto (.simple (.bool true)) .nil).runR Prog.nil.runR σ = _
-  simp only [TRun.seq, Stmt.run] at hs ⊢
-  rw [hs]
+    exact Taclets.LoopRun.run_of_fixed rfl)
 
 /-- The box admits it: no run returns. -/
 theorem loop_box : (never loop .box).Certified := by
@@ -310,19 +313,21 @@ end Halts
 namespace Alias
 def C : Contract := contract!{
   uint[] u; uint[] v;
+  function set(uint[] storage p) { p[0] = 1; u[0] = 2; }
   function both(uint[] storage p, uint[] storage q) { p[0] = 1; q[0] = 2; }
   function zero(Person memory m) { m.age = 0; } }
 local instance : InContract := ⟨C⟩
 open scoped Solidity.Scoped
-abbrev Two : Ctx := [.alias (.array (.prim .uint)), .alias (.array (.prim .uint))]
-def both (ens : Fml C ([] ++ (Olds ++ Two))) : Specification C Two [] Two :=
-  { body := summary_body dl!{ [ both(u, v); ] true }, requires := .tt, ensures := ens }
+abbrev One : Ctx := [.alias (.array (.prim .uint))]
+def set (ens : Fml C ([] ++ (Olds ++ One))) : Specification C One [] One :=
+  { body := summary_body dl!{ [ set(v); ] true }, requires := .tt, ensures := ens }
 
-/-- `ensures` as if `p` and `q` were distinct arrays. -/
-def naive := both cdlIn![uint[] storage p, uint[] storage q, old, oldNet]{ p[0] == 1 }
+/-- `ensures` as if `p` were never `u`. -/
+def naive := set cdlIn![uint[] storage p, old, oldNet]{ p[0] == 1 }
 
-/-- `both(u, u)` leaves `2` in `u[0]`. -/
-theorem run : ¬ (⊨ᶠ dl!{ [ u.push(); both(u, u); ] u[0] == 1 }) := by sol_refute
+/-- `set(u)` need not leave `1` in `u[0]`, nor need two parameters bound to one array. -/
+theorem run : ¬ (⊨ᶠ dl!{ [ u.push(); set(u); ] u[0] == 1 }) := by sol_refute
+theorem both_run : ¬ (⊨ᶠ dl!{ [ u.push(); both(u, u); ] u[0] == 1 }) := by sol_refute
 
 /-- After `u.push();`. -/
 def pushed : State C [] :=
@@ -330,10 +335,9 @@ def pushed : State C [] :=
   | .ok o => o.st
   | .error _ => State.init C
 
-/-- `both` entered with `p` and `q` both `u`. -/
-def aliased : State C Two :=
-  (pushed.push (t := .alias (.array (.prim .uint))) (some (SRef.ofRoot "u" rfl))).push
-    (t := .alias (.array (.prim .uint))) (some (SRef.ofRoot "u" rfl))
+/-- `set` entered with `p` bound to `u`. -/
+def aliased : State C One :=
+  pushed.push (t := .alias (.array (.prim .uint))) (some (SRef.ofRoot "u" rfl))
 theorem returns : ∃ o, Prog.run aliased naive.body = .ok o := by
   have h : (match Prog.run aliased naive.body with | .ok _ => true | .error _ => false) = true := by
     decide +kernel
@@ -342,12 +346,12 @@ theorem returns : ∃ o, Prog.run aliased naive.body = .ok o := by
   | ok o => exact ⟨o, rfl⟩
 
 /-- The state that run ends in. -/
-def final : State C ([] ++ (Olds ++ Two)) :=
+def final : State C ([] ++ (Olds ++ One)) :=
   match Prog.run aliased naive.body with
   | .ok o => (o.st.drop naive.body.ext).withOlds [] aliased.net aliased.storage
   | .error _ => aliased.withOlds [] aliased.net aliased.storage
 
-/-- The naive summary has no certificate: a summary must hold at aliased parameters too. -/
+/-- The naive summary has no certificate: a summary must hold at an aliased parameter too. -/
 theorem naive_refused : ¬ naive.Certified := by
   intro c
   obtain ⟨o, run⟩ := returns
@@ -359,32 +363,29 @@ theorem naive_refused : ¬ naive.Certified := by
     rw [run]
     exact h.1
   revert last
-  simp only [naive, both, holds_eq]
+  simp only [naive, set, holds_eq]
   decide +kernel
 
 /-- A summary that says nothing of the entries has one. -/
-theorem silent_certified : (both .tt).Certified := by
-  apply certifyVoid _ (.snocStorage (.snocStorage .nil _ (.user "p") (.loc (.root "u" rfl))) _
-    (.user "q") (.loc (.root "v" rfl))) ?_ rfl rfl
+theorem silent_certified : (set .tt).Certified := by
+  apply certifyVoid _ (.snocStorage .nil _ (.user "p") (.loc (.root "v" rfl))) ?_ rfl rfl
   sol_prove
 
-/-- `(u, u)`. -/
-def args : Args C [] Two :=
-  .snocStorage (.snocStorage .nil _ (.user "p") (.loc (.root "u" rfl))) _ (.user "q")
-    (.loc (.root "u" rfl))
+/-- `(u)`. -/
+def args : Args C [] One := .snocStorage .nil _ (.user "p") (.loc (.root "u" rfl))
 
-/-- `[ both(u, u); ] u[0] == 1`. -/
+/-- `[ set(u); ] u[0] == 1`. -/
 def claim : Fml C [] :=
-  .modal .box (.cons (.call "both" args .none (both .tt).body) .nil) .nil cdlIn![]{ u[0] == 1 }
+  .modal .box (.cons (.call "set" args .none (set .tt).body) .nil) .nil cdlIn![]{ u[0] == 1 }
 theorem claim_run : ¬ (⊨ᶠ claim) := by sol_refute
 
-/-- Whatever a certified box summary of `both` ensures, `both(u, u)` does not give `u[0] == 1`. -/
-theorem caller_refused (s : Specification C Two [] Two) (c : s.Certified)
-    (hb : s.body = (both .tt).body) (hm : s.modality = .box)
+/-- Whatever a certified box summary of `set` ensures, `set(u)` does not give `u[0] == 1`. -/
+theorem caller_refused (s : Specification C One [] One) (c : s.Certified)
+    (hb : s.body = (set .tt).body) (hm : s.modality = .box)
     (pre : ⊨ᶠ Fml.callPre args s.requires s.modality) :
     ¬ (⊨ᶠ Fml.callPost s.mutability args (.none (Γ := [])) s.ensures .nil .nil
       cdlIn![]{ u[0] == 1 } s.modality) :=
-  post_refused c (H := .nil) (f := "both") (by rw [hb, hm]; exact claim_run) pre
+  post_refused c (H := .nil) (f := "set") (by rw [hb, hm]; exact claim_run) pre
 
 /-- `m.age = 0;` on a memory parameter. -/
 def zero := summary_body dl!{ [ Person memory m; zero(m); ] true }
@@ -435,7 +436,7 @@ def zero : Specification C [.val .uint] [.val .uint] [.val .uint, .val .uint] :=
     ensures := cdlIn![uint n, old, oldNet, uint r]{ r == 1 }
     mutability := .pure }
 
-/-- `zero(3)` returns `0`. -/
+/-- `zero(3)` need not return `1`. -/
 theorem zero_run : ¬ (⊨ᶠ dl!{ [ uint y = zero(3); ] y == 1 }) := by sol_refute
 theorem zero_refused : ¬ zero.Certified := fun c => zero_run (by
   sol_symex_rec
