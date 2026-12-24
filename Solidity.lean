@@ -10,6 +10,7 @@ import Solidity.Automation.Certificate.Sound
 import Solidity.Automation.Certificate.Tracked
 import Solidity.Automation.Certificate.TrackedLand
 import Solidity.Automation.Certificate.TrackedRead
+import Solidity.Automation.Certificate.TrackedSound
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
