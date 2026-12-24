@@ -9,10 +9,11 @@ import Solidity.Taclets.Loops.LoopRun
 
 `divide` of `Examples/Benchmark/Algorithms/Division.lean`: `uint q = 0; uint r = a;
 while (r >= b) { r -= b; q++; } return q;`.  `TotalSpec.ofValid'` takes only
-bodies without loops, so both halves are proved on the typed run (`Prog.run`,
+bodies of revert-only statements (`Prog.revOnly`: no loop), so both halves are proved on the typed run (`Prog.run`,
 `TLoop.run`) by induction, not by the calculus.
 
-* `divide_run`: for `b > 0` it returns `a / b` and keeps the entry state, the storage included.
+* `divide_run`: for `b > 0` it returns, the entry state kept under the value `a / b`;
+  `divide_returns` reads off the value and the storage.
 * `divide_turns_return`: for `b > 0` neither `r -= b` nor `q++` reverts at a head the loop reaches.
 * `divide_zero`: for `b == 0` it reverts.  Each turn keeps `r` and increments
   `q`; the model bounds neither turns nor gas, so the loop runs until `q++`
@@ -262,6 +263,12 @@ theorem divide_run (σ : State Division [U, U]) (hb : 0 < (argB σ).1) :
   obtain ⟨r', h⟩ := loop_run hb _ (argA σ) ⟨0, rfl⟩ (Nat.le_refl _) (inv_entry σ)
   exact divideRun_of_loop (t := .ok (r', quo σ)) h
 
+/-- **(1)**, read off: the return value is `a / b`, the storage the entry's. -/
+theorem divide_returns (σ : State Division [U, U]) (hb : 0 < (argB σ).1) :
+    ∃ τ, divideRun σ = .ok τ ∧ (TEnv.get .here τ.env : W).1 = (argA σ).1 / (argB σ).1 ∧
+      τ.storage = σ.storage :=
+  ⟨_, divide_run σ hb, rfl, rfl⟩
+
 /-- **(2)** For `b > 0`, at every head the loop of `divide` reaches with
 `r >= b`, `r -= b` returns, and `q++` returns from where it left. -/
 theorem divide_turns_return (σ : State Division [U, U]) (hb : 0 < (argB σ).1) (n : Nat)
@@ -341,11 +348,12 @@ theorem holds_ens (σ : State Division [U, U]) (hb : 0 < (argB σ).1) :
       (show (argA σ).1 - (quo σ).1 * (argB σ).1 < (argB σ).1 by omega))
 
 /-- **(4)** `divide`'s total specification: for `b > 0` it returns with the
-port's two `ensures`, otherwise it reverts.  `Division` has no state variable
-for a frame formula to read, so the frame is `true`; `divide_run` keeps the
+port's two `ensures`, otherwise it reverts, from any caller `Γ`.  `Division` has no state variable
+for a frame formula to read, so the frame is `true`; `divide_returns` keeps the
 storage.  No run is exhausted, which the diamond would accept. -/
-theorem divide_total : TotalSpec divideRet divideBody req ens
-    cdlIn![uint a, uint b, old, oldNet, uint res]{ true } := by
+theorem divide_total {Γ : Ctx} (x : Var) (res : Option (Idx Γ U)) :
+    TotalSpec (CallRet.val .uint x res) divideBody req ens
+      cdlIn![uint a, uint b, old, oldNet, uint res]{ true } := by
   refine ⟨fun σ hq => ?_, fun σ hq => ?_⟩
   · have hb := (holds_req σ).1 hq
     show Modality.diamond.afterRunTR _ (divideRun σ)
@@ -366,6 +374,8 @@ end Solidity.Examples.TotalSpecs.Division
 
 /-- info: 'Solidity.Examples.TotalSpecs.Division.divide_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_run
+/-- info: 'Solidity.Examples.TotalSpecs.Division.divide_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_returns
 /-- info: 'Solidity.Examples.TotalSpecs.Division.divide_turns_return' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_turns_return
 /-- info: 'Solidity.Examples.TotalSpecs.Division.divide_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
