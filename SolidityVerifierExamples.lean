@@ -383,7 +383,6 @@ import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.Voting
-import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
@@ -565,5 +564,6 @@ import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
+import Solidity.Examples.TotalSpecs.CappedSupply
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
