@@ -1,0 +1,267 @@
+import Solidity.Calculus.ProvesDerive
+import Solidity.Calculus.DecideComplete
+import Solidity.Calculus.SurfaceSpec
+import Solidity.Calculus.Surface
+import Solidity.Calculus.Closers
+
+/-!
+# Stress test: an enumerable map from address to uint256
+
+An owner-managed map with a key array, a one-based index and swap-and-pop removal, written
+for this test from the well-known design; no published source was copied. `contract!{ … }`
+reads it, rather than the solc JSON import, because the clauses then stand on the functions
+and no generated file is needed. solc 0.8.34 accepts the Solidity text without a warning.
+Two things differ from that text: comments are left out (`comments_refused`), and the
+function `at` is written `«at»` (`at_refused`). The clauses and the loop's `@custom:key`
+line are the specification.
+
+* `spec_*`: the clauses of eleven of the thirteen functions, by `sol_prove`. An `ensures` is a
+  box: it speaks of runs that commit. `clear` and `keys` have weaker theorems here
+  (`clear_owner`, `keys_length`).
+* `*_reverts`: when a call cannot commit. `get_commits`, `set_commits`: when it does.
+* `EnumerableMap/Blockers.lean`: what is refused or stays open, on the smallest contract that
+  shows it. `EnumerableMap/Invariant.lean`: the contract-wide property.
+-/
+namespace Solidity.Examples.Stress.EnumerableMap
+
+def EnumerableMap : Contract := contract!{
+  address public owner;
+  address[] private _keys;
+  mapping(address => uint256) private _index;
+  mapping(address => uint256) private _values;
+  event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+  event EntrySet(address indexed key, uint256 value, bool added);
+  event EntryRemoved(address indexed key, uint256 value);
+  event Cleared(uint256 count);
+  error NotOwner(address caller);
+  error ZeroOwner();
+  error KeyNotFound(address key);
+  error IndexOutOfBounds(uint256 index, uint256 length);
+  modifier onlyOwner() {
+    if (msg.sender != owner) {
+      revert NotOwner(msg.sender);
+    }
+    _;
+  }
+  ensures owner == initialOwner && initialOwner != 0 && _keys.length == 0;
+  ensures \forall address a; _index[a] == 0 && _values[a] == 0;
+  constructor(address initialOwner) {
+    if (initialOwner == address(0)) {
+      revert ZeroOwner();
+    }
+    owner = initialOwner;
+    emit OwnershipTransferred(address(0), initialOwner);
+  }
+  ensures msg.sender == \old(owner) && newOwner != 0 && owner == newOwner;
+  ensures _keys.length == \old(_keys.length);
+  ensures \forall address a; _index[a] == \old(_index[a]);
+  ensures \forall address a; _values[a] == \old(_values[a]);
+  function transferOwnership(address newOwner) external onlyOwner {
+    if (newOwner == address(0)) {
+      revert ZeroOwner();
+    }
+    address previousOwner = owner;
+    owner = newOwner;
+    emit OwnershipTransferred(previousOwner, newOwner);
+  }
+  ensures msg.sender == owner && owner == \old(owner);
+  ensures added == (\old(_index[key]) == 0);
+  ensures _index[key] != 0 && _values[key] == value;
+  ensures added -> _keys.length == \old(_keys.length) + 1 && _index[key] == _keys.length && _keys[_index[key] - 1] == key;
+  ensures !added -> _keys.length == \old(_keys.length) && _index[key] == \old(_index[key]);
+  ensures \forall address a; a != key -> _index[a] == \old(_index[a]);
+  ensures \forall address a; a != key -> _values[a] == \old(_values[a]);
+  function set(address key, uint256 value) external onlyOwner returns (bool added) {
+    added = _index[key] == 0;
+    if (added) {
+      _keys.push(key);
+      _index[key] = _keys.length;
+    }
+    _values[key] = value;
+    emit EntrySet(key, value, added);
+  }
+  ensures msg.sender == owner && _index[key] != 0 && owner == \old(owner);
+  ensures value == \old(_values[key]) + amount && _values[key] == value;
+  ensures _keys.length == \old(_keys.length);
+  ensures \forall address a; _index[a] == \old(_index[a]);
+  ensures \forall address a; a != key -> _values[a] == \old(_values[a]);
+  function increase(address key, uint256 amount) external onlyOwner returns (uint256 value) {
+    if (_index[key] == 0) {
+      revert KeyNotFound(key);
+    }
+    _values[key] += amount;
+    value = _values[key];
+    emit EntrySet(key, value, false);
+  }
+  ensures msg.sender == owner && owner == \old(owner);
+  ensures removed == (\old(_index[key]) != 0);
+  ensures _index[key] == 0;
+  ensures removed -> _values[key] == 0 && _keys.length == \old(_keys.length) - 1;
+  ensures !removed -> _keys.length == \old(_keys.length) && _values[key] == \old(_values[key]);
+  ensures \forall address a; a != key -> _values[a] == \old(_values[a]);
+  function remove(address key) external onlyOwner returns (bool removed) {
+    uint256 position = _index[key];
+    if (position == 0) {
+      return false;
+    }
+    uint256 value = _values[key];
+    uint256 last = _keys.length;
+    if (position != last) {
+      unchecked {
+        address moved = _keys[last - 1];
+        _keys[position - 1] = moved;
+        _index[moved] = position;
+      }
+    }
+    _keys.pop();
+    delete _index[key];
+    delete _values[key];
+    emit EntryRemoved(key, value);
+    return true;
+  }
+  ensures msg.sender == owner && owner == \old(owner) && _keys.length == 0;
+  function clear() external onlyOwner {
+    uint256 count = _keys.length;
+    /// @custom:key invariant owner == msg.sender
+    for (uint256 i = 0; i < count; ) {
+      address key = _keys[i];
+      delete _index[key];
+      delete _values[key];
+      unchecked {
+        ++i;
+      }
+    }
+    delete _keys;
+    emit Cleared(count);
+  }
+  ensures _index[key] != 0 && \result == _values[key];
+  ensures owner == \old(owner) && _keys.length == \old(_keys.length);
+  ensures \forall address a; _index[a] == \old(_index[a]);
+  ensures \forall address a; _values[a] == \old(_values[a]);
+  function get(address key) external view returns (uint256) {
+    if (_index[key] == 0) {
+      revert KeyNotFound(key);
+    }
+    return _values[key];
+  }
+  ensures present == (_index[key] != 0) && value == _values[key];
+  ensures owner == \old(owner) && _keys.length == \old(_keys.length);
+  ensures \forall address a; _index[a] == \old(_index[a]);
+  ensures \forall address a; _values[a] == \old(_values[a]);
+  function tryGet(address key) external view returns (bool present, uint256 value) {
+    present = _index[key] != 0;
+    value = _values[key];
+  }
+  ensures _index[key] != 0 -> \result == _values[key];
+  ensures _index[key] == 0 -> \result == fallbackValue;
+  ensures owner == \old(owner) && _keys.length == \old(_keys.length);
+  ensures \forall address a; _index[a] == \old(_index[a]);
+  ensures \forall address a; _values[a] == \old(_values[a]);
+  function getOr(address key, uint256 fallbackValue) external view returns (uint256) {
+    return _index[key] != 0 ? _values[key] : fallbackValue;
+  }
+  ensures \result == (_index[key] != 0);
+  ensures owner == \old(owner) && _keys.length == \old(_keys.length);
+  ensures \forall address a; _index[a] == \old(_index[a]);
+  ensures \forall address a; _values[a] == \old(_values[a]);
+  function contains(address key) external view returns (bool) {
+    return _index[key] != 0;
+  }
+  ensures \result == _keys.length;
+  ensures owner == \old(owner) && _keys.length == \old(_keys.length);
+  ensures \forall address a; _index[a] == \old(_index[a]);
+  ensures \forall address a; _values[a] == \old(_values[a]);
+  function length() external view returns (uint256) {
+    return _keys.length;
+  }
+  ensures index < _keys.length && key == _keys[index] && value == _values[key];
+  ensures owner == \old(owner) && _keys.length == \old(_keys.length);
+  ensures \forall address a; _index[a] == \old(_index[a]);
+  ensures \forall address a; _values[a] == \old(_values[a]);
+  function «at»(uint256 index) external view returns (address key, uint256 value) {
+    if (index >= _keys.length) {
+      revert IndexOutOfBounds(index, _keys.length);
+    }
+    key = _keys[index];
+    value = _values[key];
+  }
+  function keys() external view returns (address[] memory) {
+    return _keys;
+  }
+}
+local instance : InContract := ⟨EnumerableMap⟩
+open scoped Scoped
+
+/-! ## The clauses -/
+/-- `constructor`: every clause. -/
+theorem spec_constructor : ⊢ spec!{ constructor } := by
+  sol_prove
+/-- `transferOwnership`: every clause. -/
+theorem spec_transferOwnership : ⊢ spec!{ transferOwnership } := by
+  sol_prove
+/-- `set`: every clause. -/
+theorem spec_set : ⊢ spec!{ set } := by
+  sol_prove
+/-- `increase`: every clause. -/
+theorem spec_increase : ⊢ spec!{ increase } := by
+  sol_prove
+/-- `remove`: every clause. -/
+theorem spec_remove : ⊢ spec!{ remove } := by
+  sol_prove
+/-- `get`: every clause. -/
+theorem spec_get : ⊢ spec!{ get } := by
+  sol_prove
+/-- `tryGet`: every clause. -/
+theorem spec_tryGet : ⊢ spec!{ tryGet } := by
+  sol_prove
+/-- `getOr`: every clause. -/
+theorem spec_getOr : ⊢ spec!{ getOr } := by
+  sol_prove
+/-- `contains`: every clause. -/
+theorem spec_contains : ⊢ spec!{ contains } := by
+  sol_prove
+/-- `length`: every clause. -/
+theorem spec_length : ⊢ spec!{ length } := by
+  sol_prove
+/-- `at`: every clause. -/
+theorem spec_at : ⊢ spec!{ «at» } := by
+  sol_prove
+/-- `clear`: only the owner's call commits. Its other clauses are open (`Blockers.loop_length`). -/
+theorem clear_owner : ⊢ dl!{ msg.sender != owner → [ clear(); ] false } := by
+  sol_prove
+/-- `keys`: the copy has the array's length. Its elements are open (`Blockers.copy_element`). -/
+theorem keys_length : ⊢ dl!{ [ address[] memory r = keys(); ] r.length == _keys.length } := by
+  sol_prove
+
+/-! ## When a call reverts, when it commits -/
+theorem transferOwnership_reverts : ⊢ dl!{ msg.sender != owner → [ transferOwnership(to); ] false } := by
+  sol_prove
+theorem transferOwnership_zero_reverts : ⊢ dl!{ to == 0 → [ transferOwnership(to); ] false } := by
+  sol_prove
+theorem set_reverts : ⊢ dl!{ msg.sender != owner → [ bool b = set(k, v); ] false } := by
+  sol_prove
+theorem increase_reverts : ⊢ dl!{ msg.sender != owner → [ uint256 r = increase(k, v); ] false } := by
+  sol_prove
+theorem increase_absent_reverts : ⊢ dl!{ _index[k] == 0 → [ uint256 r = increase(k, v); ] false } := by
+  sol_prove
+theorem remove_reverts : ⊢ dl!{ msg.sender != owner → [ bool b = remove(k); ] false } := by
+  sol_prove
+theorem get_reverts : ⊢ dl!{ _index[k] == 0 → [ uint256 r = get(k); ] false } := by
+  sol_prove
+theorem at_reverts : ⊢ dl!{ i >= _keys.length → [ (address a, uint256 b) = «at»(i); ] false } := by
+  sol_prove
+theorem get_commits : ⊢ dl!{ _index[k] != 0 → ⟨ uint256 r = get(k); ⟩ r == _values[k] } := by
+  sol_prove
+/-- Overwriting a present key. For an absent one the push may run out of gas. -/
+theorem set_commits :
+    ⊢ dl!{ msg.sender == owner → _index[k] != 0 → ⟨ bool b = set(k, v); ⟩ _values[k] == v } := by
+  sol_prove
+/-- `get` returns the value just set. -/
+theorem get_after_set : ⊢ dl!{ [ bool b = set(k, v); uint256 r = get(k); ] r == v } := by
+  sol_prove
+
+/-- info: 'Solidity.Examples.Stress.EnumerableMap.spec_set' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms spec_set
+/-- info: 'Solidity.Examples.Stress.EnumerableMap.spec_remove' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms spec_remove
+end Solidity.Examples.Stress.EnumerableMap
