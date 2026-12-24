@@ -11,9 +11,9 @@ iteration map (`XRun.loopTurn`, `XRun.doTurn`) while the flag is `.go`
 
 * The parts of a turn, for both loops: `XRun.cond_*`, `XRun.turn_*`,
   `XRun.upd_*`.
-* One turn of each loop, one equation for each way its parts end:
-  `XRun.loopTurn_*` and `XRun.doTurn_*`.  A turn does not read its flag, so
-  they hold at every flag `k`.
+* One turn of each loop, for every way its parts end: `XRun.loopTurn_*` and
+  `XRun.doTurn_*` (a `do … while` condition true or false in one equation).
+  A turn does not read its flag, so they hold at every flag `k`.
 * The flag and the exit, for any iteration map: `XRun.goOn_*`,
   `XRun.step_*`, `XRun.run_ne_go`, `XRun.leave_*`.
 
@@ -290,7 +290,7 @@ theorem step_error {e : THalt} (h : f (o, .go) = .error e) :
     TLoop.step f goOn (o, .go) = .inr (.error e) := by
   simp only [TLoop.step, goOn_true.mpr, h]
 
-/-- A step at `.go` goes on from where its turn ends. -/
+/-- A step at `.go` leads to where its turn ends, whatever flag that has. -/
 theorem step_ok {y : Out C H Γ × Stop} (h : f (o, .go) = .ok y) :
     TLoop.step f goOn (o, .go) = .inl y := by
   simp only [TLoop.step, goOn_true.mpr, h]
@@ -460,3 +460,19 @@ end Solidity
 #guard_msgs in #print axioms Solidity.SourceTurnCheck.forLoop_runs
 /-- info: 'Solidity.SourceTurnCheck.doLoop_runs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.SourceTurnCheck.doLoop_runs
+/-- info: 'Solidity.XRun.goOn_true' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XRun.goOn_true
+/-- info: 'Solidity.XRun.goOn_false' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XRun.goOn_false
+/-- info: 'Solidity.XRun.step_error' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XRun.step_error
+/-- info: 'Solidity.XRun.step_ok' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XRun.step_ok
+/-- info: 'Solidity.XRun.step_stop' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XRun.step_stop
+/-- info: 'Solidity.XRun.leave_done' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XRun.leave_done
+/-- info: 'Solidity.XRun.leave_ret' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XRun.leave_ret
+/-- info: 'Solidity.XRun.leave_error' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XRun.leave_error
