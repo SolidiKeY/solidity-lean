@@ -1299,6 +1299,7 @@ import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
+import Solidity.Examples.WordLevel.Extension.LocalSequence
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle

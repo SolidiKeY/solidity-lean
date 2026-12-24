@@ -1,0 +1,21 @@
+{
+ "Solidity/Examples/WordLevel/Extension/LocalSequence.lean:Solidity.WordLevel.LocalSeq.all_or_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalSequence.lean:Solidity.WordLevel.LocalSeq.code_append_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalSequence.lean:Solidity.WordLevel.LocalSeq.simulates": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalSequence.lean:Solidity.WordLevel.LocalSeq.typedRun_frame": [
+  "Quot.sound",
+  "propext"
+ ]
+}
