@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/CallPatternClients/ValuePayout.lean:Solidity.Examples.CallPatternClients.ValuePayout.payout_accounting_met": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/ValuePayout.lean:Solidity.Examples.CallPatternClients.ValuePayout.payout_callbacks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/ValuePayout.lean:Solidity.Examples.CallPatternClients.ValuePayout.payout_denied": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/ValuePayout.lean:Solidity.Examples.CallPatternClients.ValuePayout.payout_needs_accounting": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/ValuePayout.lean:Solidity.Examples.CallPatternClients.ValuePayout.payout_owed_open": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/ValuePayout.lean:Solidity.Examples.CallPatternClients.ValuePayout.payout_returns_or_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/ValuePayout.lean:Solidity.Examples.CallPatternClients.ValuePayout.payoutRestoring_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/ValuePayout.lean:Solidity.Examples.CallPatternClients.ValuePayout.payoutUnchecked_loses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
