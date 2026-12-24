@@ -10,7 +10,9 @@ solc 0.8.38 computes `+` at the common type of its operands
 (`docs/types/value-types.rst`, "Shifts"), and truncates or range-checks the
 result there. The elaborator recovers that type with `intTyOf`
 (`Solidity/Syntax/Elab/Values.lean:1745`). Where it gives the wrong width, the
-run below differs from the bytecode, and the verifier proves the wrong value.
+run below differs from the bytecode. On functions with the bodies of
+`assign_shl`, `assign_add`, `fnValue_shl`, `inline_shl` and `mod_wraps`,
+`scripts/test-solidity.mjs` reports `proved` (the `decode_shl` one timed out).
 
 Every solc value below was observed with the pinned solc 0.8.38 and EthereumJS
 (`scripts/differential/run.mjs`, `prepareFuzz` and `referenceFuzz`), legacy and
@@ -28,7 +30,7 @@ it as `revert`.
 | `mod_reverts` | `(a % 256) + b` | 400 | panic |
 | `power_literal` | `a * 2 ** 4` at `a = 16` | panic | 256 |
 | `mixed_signs` | `c ? -100 : 1` | type error | runs |
-| `source_accepts` | `int16 x = y` at `uint8 y` | type error | accepted |
+| `source_implicit` | `int16 x = y` at `uint8 y` | type error | accepted |
 -/
 
 namespace Solidity.Examples.RedTeam.Hunt.CalculusArithmetic
@@ -110,7 +112,8 @@ theorem power_literal : ends powerLiteral = none := by decide +kernel
 /-! ## Types solc refuses -/
 
 /-- solc: "True expression's type int8 does not match false expression's type
-uint8." `mobileTy` joins the two at `int8`. -/
+uint8." `mobileTy` joins the two at `int8`. `contract!{ … }` only: the import
+starts from solc's own output. -/
 def mixedSigns := sol[C]{ bool c = true; int r = c ? -100 : 1; assert(r == -100); }
 
 theorem mixed_signs : ends mixedSigns = none := by decide +kernel
@@ -122,12 +125,14 @@ semantics does (`Solidity/Source/Types.lean:41`). -/
 theorem source_implicit :
     Source.IntTy.implicit ⟨false, 8, by decide⟩ ⟨true, 16, by decide⟩ = true := by decide
 
-/-- solc: "Type uint8 is not implicitly convertible to expected type int16." -/
+/-- solc: "Type uint8 is not implicitly convertible to expected type int16." (and
+it refuses `x + y` at `int16` and `uint8`). -/
 def sourceText : String := "contract T {
   function t() public returns (int16) { uint8 y = 5; int16 x = y; return x + y; }
 }"
 
-/-- The text is in the profile the checked frontend documents. -/
+/-- The checked frontend's syntax profile admits the text (it types nothing; the
+run below is what shows the source semantics accepts it). -/
 def inProfile (s : String) : Bool :=
   match Solidity.Frontend.Checked.parseInProfile s.toUTF8.toList with
   | .ok _ => true
