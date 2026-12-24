@@ -5,8 +5,8 @@ import Solidity.Calculus.HashSwap
 /-!
 # Bitwise or and mixed wrapping addition, at run level
 
-Three obligations `Examples/SolkeyOpen/` leaves open because no closer reads
-the word operation: `creationF3_obligation`, `creationF4_obligation`
+Three obligations `Examples/SolkeyOpen/` leaves open, as the automatic closer
+does not finish their leaves: `creationF3_obligation`, `creationF4_obligation`
 (`creationData |= 0x300`, `|= 0x4000`) and
 `checkedCalledByUncheckedWraps_obligation` (a checked `add16` inside an
 `unchecked` sum).  All three are true.
@@ -28,11 +28,12 @@ the strategy's walk (`sol_prove`), then its one leaf closed by the rule
 by hand.  The smallest closer rule each leaf lacks, not added here:
 
 * `creationF3`, `creationF4`: the range of `|`, `0 ≤ x | n < 2^256` for words
-  `x` and `n` (`or_inRange`).  `sol_spec_prep` leaves exactly that goal.
+  `x` and `n`, on the model's `uintBitwise`: the goal `sol_spec_prep` leaves
+  (`or_leaf`, from `uintBitwise_or` and `or_inRange`).
 * `checkedCalledByUncheckedWraps`: for a premise that captures `x == n` with a
   parameter `x` and a literal `n`, a split on `x = n`, which replaces `x` by
   `n` or refutes the premise.  With the three literals in place the closer
-  evaluates `+%` and `%` itself (`sol_close`); no new law for them is needed.
+  evaluates `+%` and `%` itself, as `checked_derives` does with `sol_close`.
 -/
 
 namespace Solidity.Examples.TotalSpecs.OpenWordOperations
@@ -44,10 +45,6 @@ abbrev Word := PrimTy.uint.Denote
 theorem inRange_iff (n : Int) :
     PrimTy.uint.inRange n = true ↔ 0 ≤ n ∧ n < ((2 ^ 256 : Nat) : Int) := decide_eq_true_iff
 
-/-- An integer in range is its word. -/
-theorem ofInt?_eq {n : Int} (h : PrimTy.uint.inRange n = true) :
-    PrimTy.uint.ofInt? n = some ⟨n, h⟩ := dif_pos h
-
 namespace SolcHigherLevel
 
 open Solidity.Examples.SolkeyOpen.SolcHigherLevel
@@ -56,7 +53,7 @@ open scoped Scoped
 
 /-! ## `creationData |= n` -/
 
-/-- **`|` stays in range**: what the closer lacks for these leaves. -/
+/-- **`|` stays in range.** -/
 theorem or_inRange (d : Word) {n : Nat} (hn : PrimTy.uint.inRange n = true) :
     PrimTy.uint.inRange ((d.1.toNat ||| n : Nat) : Int) = true := by
   have hd := (inRange_iff _).1 d.2
@@ -75,7 +72,7 @@ theorem uintBitwise_or (d : Word) (n : Nat) :
 theorem evalT_or (d : Word) (n : Nat) (hn : PrimTy.uint.inRange n = true) :
     BinOp.evalT .bor (p := .uint) rfl d ⟨n, hn⟩ = some (orWord d n hn) := by
   show PrimTy.uint.ofInt? (Semantics.uintBitwise (· ||| ·) d.1 n) = _
-  rw [uintBitwise_or, ofInt?_eq (or_inRange d hn)]
+  rw [uintBitwise_or, Decide.ofInt?_uint (or_inRange d hn)]
   rfl
 
 /-- The contract's storage. -/
@@ -295,7 +292,7 @@ theorem addBody_ok {Γ : Ctx} (σ : State SolcArithmetic Γ) (a b : Word)
   unfold addBody
   rw [Prog.runSt_cons, Stmt.runSt_assignLocal]
   show ((Except.map _ (TRes.ofOpt (PrimTy.uint.ofInt? (a.1 + b.1)))).bind _) = _
-  rw [ofInt?_eq hs]
+  rw [Decide.ofInt?_uint hs]
   refine Prog.runSt_require_true ?_ .nil
   exact congrArg Except.ok (decide_eq_true (show a.1 + b.1 ≤ 65535 by omega))
 
@@ -307,7 +304,7 @@ theorem addBody_error {Γ : Ctx} (σ : State SolcArithmetic Γ) (a b : Word)
   rw [Prog.runSt_cons, Stmt.runSt_assignLocal]
   show ((Except.map _ (TRes.ofOpt (PrimTy.uint.ofInt? (a.1 + b.1)))).bind _) = _
   by_cases hs : PrimTy.uint.inRange (a.1 + b.1) = true
-  · rw [ofInt?_eq hs]
+  · rw [Decide.ofInt?_uint hs]
     refine Prog.runSt_require_false ?_ .nil
     exact congrArg Except.ok (decide_eq_false (show ¬ a.1 + b.1 ≤ 65535 by omega))
   · rw [show PrimTy.uint.ofInt? (a.1 + b.1) = none from dif_neg hs]; rfl
@@ -417,13 +414,14 @@ theorem checked_run :
 /-! ## The derivation
 
 `sol_prove` leaves one leaf, a stack of updates over the parameters.  Its
-validity is proved by stepping through them, each value computed before the
-next is set, by cases on the three equations of the `require`. -/
+validity is proved by cases on the three equations of the `require`.  Where all
+hold the closer finishes; where one fails, the updates before it are stepped
+through, each value computed before the next is set. -/
 
 open Lean Meta Elab Tactic in
 /-- Compute the value the first update sets; fails where it is not a variable
 or a literal. -/
-elab "eval_step" : tactic => withMainContext do
+local elab "eval_step" : tactic => withMainContext do
   let g ← getMainGoal
   let ty ← instantiateMVars (← g.getType)
   let some e := ty.find? (·.isAppOf ``Tm.eval) | throwError "eval_step: nothing to evaluate"
@@ -438,7 +436,7 @@ theorem ne_lit {x y : Word} {o : Option Bool} (h : x ≠ y) (e : some (decide (x
   e.symm.trans (congrArg some (decide_eq_false fun h' => h (Subtype.ext h')))
 
 /-- One binder, update or premise of the leaf. -/
-macro "leaf_step" : tactic => `(tactic| first
+local macro "leaf_step" : tactic => `(tactic| first
   | exact fun h => Bool.noConfusion (Option.some.inj h)
   | refine (Upd.afterT_lands_iff (Upd.lands_pop_nil _ _) _ _).2 ?_
   | (first
@@ -461,8 +459,8 @@ theorem checked_derives : ⊢ checkedCalledByUncheckedWraps_obligation := by
   case neg => subst ha; repeat leaf_step
   by_cases hc : c = (⟨0x1000, rfl⟩ : Word)
   case neg => subst ha hb; repeat leaf_step
-  subst ha hb hc; repeat leaf_step
-  rfl
+  subst ha hb hc
+  sol_close
 
 /-- Validity of `checkedCalledByUncheckedWraps_obligation`, from its derivation
 by soundness.  The obligation is a box: it says that the `assert` never fails;
