@@ -17,7 +17,7 @@ proves no `RankDecreases`, no landed bound structure and no part of
 
 `candidate` starts from the landed `ElabV3.exprPotential`. Its reserves are
 *meant* to meet the inequalities of `BuiltinBounds`, `CallTailBounds`,
-`StmtBounds` and `CallBounds`; `reserves` evaluates at `sample` five premises
+`StmtBounds` and `CallBounds` (which leave ABI coding and slices open); `reserves` evaluates at `sample` five premises
 shaped like the landed ones, the loop costs adapted to this potential. Those structures take a potential in `Nat`, while the
 variant that passes the corpus is a pair in `Nat × Nat`.
 
@@ -25,10 +25,15 @@ variant that passes the corpus is a pair in `Nat × Nat`.
 three improvements after the first. The first three, and `final` without its
 tie-break, stay as controls with the corpus entries they fail pinned.
 
-**One failure of `final` remains** (`remaining`): a value call with all the gas,
-`(bool b, ) = a.call{value: v}("")`, in a contract that declares `receive`. The
-statement is not charged for the inlined `receive(v)` nor for the assignments of
-`b` written after it. It is outside `corpus`, which `final` passes.
+**`final` is not a working potential.** It passes `corpus` and fails every entry
+of `known`, which is pinned with the callback that does not decrease: ABI coding
+of arrays, and of `bytes` in a contract with few functions, whose generated loops
+outgrow the constant reserve of the call; `require(c, s)`; `require(c, E(a))`
+where a `try` reads the data; `xs.push()++` in `unchecked`; a tuple assignment to
+a place; and a value call that may run the contract's own `receive`.
+
+Not run here: calldata slices, fixed-bytes prefixes, `_;` and `return` outside a
+callee's body, and a checked power whose failure data is kept outside `try`.
 -/
 namespace Solidity.Examples.ElabTotal.MeasuredKnotCompare
 
@@ -113,19 +118,22 @@ abbrev rankAt (v : Variant) (C : Contract) := weightedRank C (candidate v C)
 
 /-! ## Observing the callbacks -/
 
-/-- A callback that does not decrease: the parent, the callback, both ranks. -/
+/-- A callback that does not decrease: the parent, the callback, both ranks. Long
+statements are cut short. -/
 def ascent (v : Variant) (C : Contract) (i j : Call) (sc sc' : ElabScope) : String :=
   let text : Call → String
     | .hoist e => s!"hoist {e.toStr}"
-    | .stmt s => s!"stmt {((repr s).pretty 100000).replace "Solidity." ""}"
+    | .stmt s => 
+      let t := (((repr s).pretty 100000).replace "Solidity." "").replace "RawExpr." ""
+      s!"stmt {if t.length > 160 then t.take 160 ++ "…" else t}"
     | .callRet f xs .. => s!"callRet {f}({", ".intercalate (xs.map RawExpr.toStr)})"
   s!"{text i} at {rankAt v C i sc} calls {text j} at {rankAt v C j sc'}"
 
 variable [FreshNames]
 
-/-- The bodies `knotF` iterated without a cut. Every callback that does not
-decrease is recorded in the memo under a key no callee has, or, with `stop`,
-raised as the error. Fuel replaces the rank, which is what is under test. -/
+/-- The bodies `knotF` iterated without a cut. A callback that does not decrease
+is recorded in the memo under a key no callee has, or, with `stop`, raised as the
+error. Fuel replaces the rank, which is what is under test. -/
 def observe (v : Variant) (C : Contract) (stop : Bool) : Nat → Knot Call (Call.Res C)
   | 0, _ => throw "observer out of fuel"
   | n + 1, i => do
@@ -140,7 +148,8 @@ def observe (v : Variant) (C : Contract) (stop : Bool) : Nat → Knot Call (Call
 /-- An unprinted result, with the memo that holds the observer's records. -/
 abbrev Result (C : Contract) := Except String ((SProg C × (ECtx × Nat)) × CallMemo)
 
-/-- Run a block as `elabProgS` does, from an outermost or an inner scope. -/
+/-- Run a block as `elabProgS` does before it chains the statements, from an
+outermost or an inner scope. -/
 def run (C : Contract) (top : Bool) (block : List RawStmt → ElabM (SProg C)) (ss : List RawStmt) :
     Result C := do
   let ss' ← freshenBlocks (C.vars.map (·.1)) [] ss
@@ -152,8 +161,9 @@ def observed (v : Variant) (C : Contract) (top stop : Bool) :=
   run C top (elabStmtsPWith C fun s => observe v C stop 10000 (.stmt s))
 
 /-- What is compared: the error, or the program, the locals, the counter and the
-callees elaborated. The keys matter: `trySelfBodyWith` and `receiveSelfBodyWith`
-catch an error of the body they inline, and the printer does not show that body. -/
+callees elaborated. The printer shows no inlined body. An error in one fails the
+run, except under `trySelfBodyWith` and `receiveSelfBodyWith`, which catch it; a
+body dropped there shows only in the counter and the callee keys. -/
 def printed {C : Contract} (r : Result C) : String :=
   match r with
   | .error e => s!"error: {e}"
@@ -161,16 +171,20 @@ def printed {C : Contract} (r : Result C) : String :=
     let callees := m.starts.filter (!·.1.startsWith "!")
     s!"{P.map fun s => s.s.toStr s.Γ.names} {Γ.map fun (x, t) => (x, reprStr t)} {k} {callees}"
 
-/-- The callbacks that do not decrease in a run production accepts, or the first
-one where it refuses. A callback under a body whose own error is caught leaves no
-record; that body is dropped with or without the cut. -/
-def ascents (v : Variant) (C : Contract) (top : Bool) (ss : List RawStmt) : List String :=
+/-- The callbacks recorded not to decrease in a run production accepts. Those in a
+recursive callee, whose memo is dropped, or in a body whose own error is caught
+leave no record. -/
+def recorded (v : Variant) (C : Contract) (top : Bool) (ss : List RawStmt) : List String :=
   match observed v C top false ss with
   | .ok (_, m) => (m.starts.filterMap fun (k, _) =>
       if k.startsWith "!" then some (k.drop 1) else none).reverse.eraseDups
-  | .error e => match observed v C top true ss with
-    | .error e' => if e' == e then [] else [e']
-    | .ok _ => ["the stopping observer succeeds"]
+  | .error _ => []
+
+/-- `recorded`, and what stops the stopping run, which also sees recursive callees. -/
+def ascents (v : Variant) (C : Contract) (top : Bool) (ss : List RawStmt) : List String :=
+  (recorded v C top ss ++ match observed v C top true ss, production C top ss with
+    | .error e, .ok _ => [e]
+    | _, _ => []).eraseDups
 
 /-! ## The corpus -/
 
@@ -194,6 +208,11 @@ def sample : Contract := contract!{
   function idm(int8 a) internal returns (int8) { return a; }
   modifier only(uint a) { require(a > 1); _; x = a; }
   function guarded(uint a) internal only(a) { x = 2; if (a > 3) { return; } x = 4; }
+  function rej(uint a) external { require(a > 0, Bad(a + 1)); }
+  function rejs(uint a) external {
+    require(a > 0, "no"); if (a > 5) { revert Bad(a); } if (a > 4) { revert("x"); } x = x ** a; }
+  function stor() internal returns (uint[] storage r) { r = xs; }
+  constructor(uint a) { x = a; }
   function note(uint a) internal { x = a; }
 }
 /-- Named statement lists. Exactly the names starting with `err` are refused by
@@ -249,6 +268,15 @@ def corpus : List (String × List RawStmt) := [
     while (x < 3) { x++; } }),
   ("deepSigned", sol_raw!{ unchecked { s = ((((((((s - 1) * s - 1) * s - 1) * s - 1) * s - 1) * s - 1) * s - 1) * s - 1) * s; m += ((((m - 1) * m - 1) * m - 1) * m - 1) * m; } }),
   ("deepCalls", sol_raw!{ unchecked { m = idm(idm(m - 1) - idm(m * idm(m - 2))); uint8 z = uint8(inc(uint8(inc(x)))); } }),
+  ("selfData", sol_raw!{ try this.rejs(1) { } catch { } }),
+  ("revertReason", sol_raw!{ string memory r = "m"; revert(r); }),
+  ("revertRaw", sol_raw!{ bytes memory d = "a"; assembly { revert(add(d, 32), mload(d)) } }),
+  ("revert", sol_raw!{ if (ok) { revert(); } assume(false); }),
+  ("pushStmts", sol_raw!{ xs.push()++; uint y; y = xs.push(); y = x++; y = −−x; }),
+  ("sendAssign", sol_raw!{ bool a; a = who.send(1); (a, ) = who.call{value: 1}(""); }),
+  ("storcall", sol_raw!{ uint[] storage r = stor(); x = stor()[0]; stor().push(3); }),
+  ("hashes", sol_raw!{ x = mulmod(x, 2, 3); bytes memory b = "ab"; b = bytes.concat(b, b); }),
+  ("signedOps", sol_raw!{ m *= 2; m /= 3; m %= 2; m <<= 1; m >>= 1; m++; −−m; unchecked { m *= 2; m /= 3; m++; s -= 1; } }),
   ("errName", sol_raw!{ x = missing; }),
   ("errType", sol_raw!{ x = true; }),
   ("errArity", sol_raw!{ x = inc(1, 2); }),
@@ -261,12 +289,12 @@ def wide : Contract := { sample with funs := sample.funs ++ (List.range 40).map 
 
 /-! ## The checks -/
 
-/-- Five reserve premises, evaluated: the power body and the slice copy
-with their loops, the signed compound rewrite, the array and lazy writes. -/
+/-- Five reserve premises, evaluated: the eight statements of the power body with
+their loop, a slice copy of twelve statements in two loops, the signed compound rewrite, the array and lazy writes. -/
 def reserves (v : Variant) (C : Contract) : List Bool :=
   let w := weights v C { funs := C.funs }
-  [loopBase * 10 + powerBodyPotentialBudget w < w.binary .pow,
-   loopBase ^ 2 * 10 < w.call "#sliceCopy",
+  [loopBase * 16 + powerBodyPotentialBudget w < w.binary .pow,
+   loopBase ^ 2 * 24 < w.call "#sliceCopy",
    w.assignment + (w.call (tyName .int 8) + max (w.binary .addW) (w.binary .subW) +
      w.call "uint" + w.atom) < w.compound .addW,
    w.unary + w.atom < w.call "#array",
@@ -279,7 +307,7 @@ def reserves (v : Variant) (C : Contract) : List Bool :=
 
 /-- Entries with a callback that does not decrease. -/
 def ascending (v : Variant) (top : Bool) : List String :=
-  corpus.filterMap fun (n, ss) => if (ascents v sample top ss).isEmpty then none else some n
+  corpus.filterMap fun (n, ss) => if (recorded v sample top ss).isEmpty then none else some n
 
 /-- Everything wrong at `v`: a difference with its ascending callbacks, an ascent
 without a difference, an observer unlike production, an unexpected outcome. -/
@@ -287,10 +315,11 @@ def failures (v : Variant) (top : Bool) : List String :=
   corpus.flatMap fun (n, ss) =>
     let p := production sample top ss
     let text := printed p
-    (if text == printed (measured v sample top ss) then [] else [s!"{n}: the knots differ"]) ++
+    let same := text == printed (measured v sample top ss)
+    (if same then [] else [s!"{n}: the knots differ"]) ++
     (if text == printed (observed v sample top false ss) then [] else [s!"{n}: the observer differs"]) ++
     (if p.isOk == !n.startsWith "err" then [] else [s!"{n}: unexpected {text}"]) ++
-    (ascents v sample top ss).map (s!"{n}: {·}")
+    ((if same then recorded else ascents) v sample top ss).map (s!"{n}: {·}")
 
 /-- **The comparison**: an error unless `failures` is empty; otherwise the time
 of each knot, elaboration alone, summed over two runs in either order. -/
@@ -322,7 +351,7 @@ What each earlier candidate fails, from an inner scope: from an outermost one a
 branch already lowers the scope component and hides the last two of `freeCasts`. -/
 
 #guard ascending initial false == ["unchecked", "fail", "fnexternal", "external", "hash", "packed",
-  "encSelector", "encCall", "deepSigned", "deepCalls"]
+  "encSelector", "encCall", "deepSigned", "deepCalls", "selfData", "signedOps"]
 #guard ascending cheapCasts false == ["unchecked", "fail", "fnexternal", "deepSigned", "deepCalls"]
 #guard ascending freeCasts false == ["fail", "fnexternal"]
 #guard ascending freeCasts true == []
@@ -334,28 +363,53 @@ branch already lowers the scope component and hides the last two of `freeCasts`.
 def cutRefuses (v : Variant) (top : Bool) (ss : List RawStmt) : Bool :=
   (production sample top ss).isOk && printed (measured v sample top ss) == "error: "
 
-/-- info: ["stmt RawStmt.tryCall (RawExpr.env (EnvKey.selfAddress)) \"ext\" [RawExpr.num 1] [] [] [] none [] [] at ((1, (11, 11)), (3, 0)) calls callRet ext(1) at ((1, (11, 11)), (32, 0))"] -/
+/-- info: ["stmt RawStmt.tryCall (env (EnvKey.selfAddress)) \"ext\" [num 1] [] [] [] none [] [] at ((1, (14, 14)), (3, 0)) calls callRet ext(1) at ((1, (14, 14)), (32, 0))"] -/
 #guard_msgs (whitespace := lax) in #eval ascents initial sample true (sol_raw!{ try this.ext(1) { } catch { } })
 #guard cutRefuses cheapCasts true (sol_raw!{ unchecked { s = s - 1; } })
-/-- info: ["stmt RawStmt.assign (RawExpr.name \"s\") (RawExpr.binop (BinOp.subW) (RawExpr.name \"s\") (RawExpr.num 1)) at ((0, (11, 11)), (7, 0)) calls hoist int(uint(s) -% 1) at ((0, (11, 11)), (7, 0))"] -/
+/-- info: ["stmt RawStmt.assign (name \"s\") (binop (BinOp.subW) (name \"s\") (num 1)) at ((0, (14, 14)), (7, 0)) calls hoist int(uint(s) -% 1) at ((0, (14, 14)), (7, 0))"] -/
 #guard_msgs (whitespace := lax) in #eval ascents cheapCasts sample true (sol_raw!{ unchecked { s = s - 1; } })
 #guard cutRefuses freeCasts false (sol_raw!{ require(ok, Bad(x + 1)); })
-/-- info: ["stmt RawStmt.requireErr (RawExpr.name \"ok\") \"Bad\" [RawExpr.binop (BinOp.add) (RawExpr.name \"x\") (RawExpr.num 1)] at ((0, (11, 11)), (7, 0)) calls stmt RawStmt.eval [RawExpr.binop (BinOp.add) (RawExpr.name \"x\") (RawExpr.num 1)] at ((0, (11, 11)), (7, 0))"] -/
+/-- info: ["stmt RawStmt.requireErr (name \"ok\") \"Bad\" [binop (BinOp.add) (name \"x\") (num 1)] at ((0, (14, 14)), (7, 0)) calls stmt RawStmt.eval [binop (BinOp.add) (name \"x\") (num 1)] at ((0, (14, 14)), (7, 0))"] -/
 #guard_msgs (whitespace := lax) in #eval ascents freeCasts sample false (sol_raw!{ require(ok, Bad(x + 1)); })
 
 /-- The sample with a `receive`, which a value call may run. -/
 def payee : Contract := { sample with funs := sample.funs ++
   [("receive", { params := [], body := [.assign (.name "x") (.num 1)], payable := true })] }
 
-/-- **The remaining failure of `final`.** -/
-def remaining : List RawStmt := sol_raw!{ (bool b, ) = who.call{value: 1}(""); }
-#guard let p := production payee true remaining
-  p.isOk && printed p != printed (measured final payee true remaining) &&
-    (ascents final payee true remaining).length == 3
-/-- info: ["stmt RawStmt.send (some (RawTy.named \"bool\")) (RawExpr.name \"b\") (RawExpr.name \"who\") (RawExpr.num 1) true at ((1, (12, 12)), (3, 0)) calls callRet receive(1) at ((1, (12, 12)), (32, 0))",
-  "stmt RawStmt.send (some (RawTy.named \"bool\")) (RawExpr.name \"b\") (RawExpr.name \"who\") (RawExpr.num 1) true at ((1, (12, 12)), (3, 0)) calls stmt RawStmt.assign (RawExpr.name \"b\") (RawExpr.bool true) at ((1, (12, 12)), (3, 0))",
-  "stmt RawStmt.send (some (RawTy.named \"bool\")) (RawExpr.name \"b\") (RawExpr.name \"who\") (RawExpr.num 1) true at ((1, (12, 12)), (3, 0)) calls stmt RawStmt.assign (RawExpr.name \"b\") (RawExpr.bool false) at ((1, (12, 12)), (3, 0))"] -/
-#guard_msgs (whitespace := lax) in #eval ascents final payee true remaining
+/-- No function, so the least reserve of a call. -/
+def bare : Contract := contract!{ uint x; }
+
+/-- **Every failure of `final` found**, each from an inner scope. -/
+def known : List (String × Contract × List RawStmt) := [
+  ("encodeArray", sample, sol_raw!{ uint[] memory y = new uint[](2); bytes memory b = abi.encode(y); }),
+  ("decodeArray", sample, sol_raw!{ bytes memory b = "a"; uint[] memory y = abi.decode(b, (uint[])); }),
+  ("encodeBytes", bare, sol_raw!{ bytes memory b = "a"; bytes memory c = abi.encode(b); }),
+  ("decodeString", bare, sol_raw!{ bytes memory b = "a"; string memory c = abi.decode(b, (string)); }),
+  ("requireReason", sample, sol_raw!{ string memory r = "m"; require(ok, r); }),
+  ("selfRequireErr", sample, sol_raw!{ try this.rej(1) { } catch { } }),
+  ("uncheckedPush", sample, sol_raw!{ unchecked { xs.push()++; } }),
+  ("tuplePlace", sample, sol_raw!{ (xs[0], x) = (1, 2); }),
+  ("tupleMember", sample, sol_raw!{ (p.a, x) = (1, 2); }),
+  ("receive", payee, sol_raw!{ (bool b, ) = who.call{value: 1}(""); })]
+
+#guard known.all fun (_, C, ss) => (production C false ss).isOk &&
+  printed (production C false ss) != printed (measured final C false ss)
+/-- info:
+encodeArray: hoist abi.encode(y) at ((0, (14, 14)), (513, 2)) calls stmt RawStmt.whileLoop { inv := [], dec := none, unwind := none, brk := false, qinv := [] } (binop (BinOp.lt) (name "se5") (name "se1")) [RawStmt.decl (RawTy.named "… at ((0, (14, 14)), (4494, 0))
+decodeArray: hoist #abiDecode(b, uint[], 0, 1) at ((0, (14, 14)), (513, 5)) calls stmt RawStmt.whileLoop { inv := [], dec := none, unwind := none, brk := false, qinv := [] } (binop (BinOp.lt) (name "se5") (name "se4")) [RawStmt.decl (RawTy.named "… at ((0, (14, 14)), (4498, 0))
+encodeBytes: hoist abi.encode(b) at ((0, (0, 0)), (65, 2)) calls stmt RawStmt.whileLoop { inv := [], dec := none, unwind := none, brk := false, qinv := [] } (binop (BinOp.lt) (name "se6") (name "se2")) [RawStmt.assign (index (name… at ((0, (0, 0)), (394, 0))
+decodeString: hoist #abiDecode(b, string, 0, 1) at ((0, (0, 0)), (65, 5)) calls stmt RawStmt.whileLoop { inv := [], dec := none, unwind := none, brk := false, qinv := [] } (binop (BinOp.lt) (name "se5") (name "se3")) [RawStmt.assign (index (name… at ((0, (0, 0)), (394, 0))
+requireReason: stmt RawStmt.requireReason (name "ok") (name "r") at ((0, (14, 14)), (17, 0)) calls stmt RawStmt.revertReason (name "mv3") at ((0, (14, 14)), (17, 0))
+selfRequireErr: stmt RawStmt.requireErr (binop (BinOp.gt) (name "se1") (num 0)) "Bad" [binop (BinOp.add) (name "se1") (num 1)] at ((0, (14, 10)), (21, 0)) calls stmt RawStmt.revertErr "Bad" [binop (BinOp.add) (name "se1") (num 1)] at ((0, (14, 10)), (21, 0))
+uncheckedPush: stmt RawStmt.pushIncDec (IncDec.postInc) (name "xs") at ((0, (14, 14)), (3, 0)) calls stmt RawStmt.call (field (name "xs") "push") [num 1] at ((0, (14, 14)), (4, 0))
+tuplePlace: stmt RawStmt.tupleAssign [some (index (name "xs") (num 0)), some (name "x")] (tuple [num 1, num 2]) at ((0, (14, 14)), (4, 0)) calls stmt RawStmt.assign (index (name "xs") (num 0)) (name "se1") at ((0, (14, 14)), (4, 0))
+tupleMember: stmt RawStmt.tupleAssign [some (field (name "p") "a"), some (name "x")] (tuple [num 1, num 2]) at ((0, (14, 14)), (4, 0)) calls stmt RawStmt.assign (field (name "p") "a") (name "se1") at ((0, (14, 14)), (4, 0))
+receive: stmt RawStmt.send (some (RawTy.named "bool")) (name "b") (name "who") (num 1) true at ((0, (15, 15)), (3, 0)) calls callRet receive(1) at ((0, (15, 15)), (32, 0))
+receive: stmt RawStmt.send (some (RawTy.named "bool")) (name "b") (name "who") (num 1) true at ((0, (15, 15)), (3, 0)) calls stmt RawStmt.assign (name "b") (bool true) at ((0, (15, 15)), (3, 0))
+receive: stmt RawStmt.send (some (RawTy.named "bool")) (name "b") (name "who") (num 1) true at ((0, (15, 15)), (3, 0)) calls stmt RawStmt.assign (name "b") (bool false) at ((0, (15, 15)), (3, 0))
+-/
+#guard_msgs (whitespace := lax) in #eval show IO Unit from do
+  for (n, C, ss) in known do for a in ascents final C false ss do IO.println s!"{n}: {a}"
 
 -- Under `try this.f()` the cut does not surface: the measured knot succeeds
 -- without the callee's body, so a wrong rank would change a result silently.
@@ -363,14 +417,17 @@ def remaining : List RawStmt := sol_raw!{ (bool b, ) = who.call{value: 1}(""); }
   (measured initial sample true ss).isOk &&
     printed (production sample true ss) != printed (measured initial sample true ss)
 
-/-- Costly entries, run once each: both kinds of function value over the larger
-contract, and `ecrecover`, whose encoded input is written word by word. -/
-def heavy : List (Contract × List RawStmt) := [
-  (wide, sol_raw!{ function(uint) returns (uint) f = inc; x = f(3);
+/-- Entries run once each: both kinds of function value over the larger contract,
+`ripemd160`, `ecrecover`, whose encoded input is written word by word, and a deployment, which
+only an outermost scope admits. -/
+def single : List (Contract × Bool × List RawStmt) := [
+  (wide, false, sol_raw!{ function(uint) returns (uint) f = inc; x = f(3);
     function(uint) external returns (uint) g = this.ext; x = g(3); }),
-  (sample, sol_raw!{ who = ecrecover(bytes32(3), 27, bytes32(1), bytes32(2)); })]
-#guard heavy.all fun (C, ss) =>
-  let p := production C false ss
-  p.isOk && (ascents final C false ss).isEmpty && printed p == printed (measured final C false ss)
+  (sample, false, sol_raw!{ bytes20 h = ripemd160("ab"); }),
+  (sample, false, sol_raw!{ who = ecrecover(bytes32(3), 27, bytes32(1), bytes32(2)); }),
+  (sample, true, [.call (.name "constructor") [.num 1]])]
+#guard single.all fun (C, top, ss) =>
+  let p := production C top ss
+  p.isOk && (ascents final C top ss).isEmpty && printed p == printed (measured final C top ss)
 
 end Solidity.Examples.ElabTotal.MeasuredKnotCompare
