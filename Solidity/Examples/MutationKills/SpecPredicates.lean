@@ -51,8 +51,9 @@ theorem fill_upd {Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (φ : Fml C Δ) :
 
 /-! ## Updates the check accepts
 
-`updReturnsB` accepts each update below exactly where it accepts the terms named on the
-right, so a refused operator would leave "the update returns" to be proved by hand. -/
+`updReturnsB` accepts each update below where `tmReturnsB` accepts the terms on the right
+(`snapOld` has none), so a refused operator would leave "the update returns" to be proved by
+hand. -/
 
 /-- `storage := s`. -/
 abbrev write (s : Tm C Γ .st) : Upd C Γ Γ := .snoc .nil (.storage s)
@@ -95,7 +96,7 @@ theorem int_lt (b : Idx Γ (.val .bool)) (t u : Tm C Γ .kint) :
 theorem net_read (z : Idx Γ .kint) (a : Tm C Γ (.val .uint)) :
     updReturnsB (.snoc .nil (.local z (.zint (.app1 .net a)))) = tmReturnsB a := rfl
 
-/-- `old := storage ‖ oldNet := net`, the snapshots `\old` reads, always returns.
+/-- `old := storage ‖ oldNet := net`, the snapshots `\old` reads, is accepted.
 Mutant: `rhsReturnsB` refuses the ledger's snapshot. -/
 theorem snapOld_returns : updReturnsB (snapOld : Upd C Γ (Olds ++ Γ)) = true := rfl
 
