@@ -31,7 +31,8 @@ Elab.KnotStable.HoistBytesTupleIndexRefusal	1897	c06a57018b78f631
 Elab.KnotStable.HoistCallArgumentsConditional	39061	c06a57018b78f631
 Elab.KnotStable.HoistCallAssembly	13762	c06a57018b78f631
 Elab.KnotStable.HoistCallResultConditional	127592	c06a57018b78f631
-Elab.KnotStable.HoistCallTailDecreases.Bounds	2035	c06a57018b78f631
+Elab.KnotStable.HoistCallTailDecreases	13852	c06a57018b78f631
+Elab.KnotStable.HoistCallTailDecreases.Bounds	1951	c06a57018b78f631
 Elab.KnotStable.HoistCallTailDecreases.Hoisting	132332	c06a57018b78f631
 Elab.KnotStable.HoistCallTailDecreases.Operands	43690	c06a57018b78f631
 Elab.KnotStable.HoistCallTailDecreases.Preparation	9282	c06a57018b78f631
