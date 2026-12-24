@@ -568,6 +568,7 @@ import Solidity.Examples.LabelledOld.Loop
 import Solidity.Examples.LabelledOld.Meaning
 import Solidity.Examples.LabelledOld.Programs
 import Solidity.Examples.LabelledOld.Refusals
+import Solidity.Examples.LabelledOld.Restore
 import Solidity.Examples.LabelledOld.Rules
 import Solidity.Examples.LabelledOld.Run
 import Solidity.Examples.LeanInventory.Sound
