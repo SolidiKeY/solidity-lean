@@ -24,6 +24,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.runOf_good": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.step_bound": [
   "Classical.choice",
   "Quot.sound",
@@ -40,6 +45,11 @@
   "propext"
  ],
  "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.step_silent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.view": [
   "Classical.choice",
   "Quot.sound",
   "propext"

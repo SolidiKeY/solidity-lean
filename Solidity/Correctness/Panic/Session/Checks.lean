@@ -1,12 +1,12 @@
-import Solidity.Correctness.Panic.Session.Step
+import Solidity.Correctness.Panic.Session.Machine
 
 /-!
-# Checks: the panic-carrying step
+# Checks: the panic-carrying step and session
 
 One contract with a word `x`, deployed with `x = 7`. In the world the deployment left, a request
 that writes `x` and overflows shows the 36 literal bytes of `Panic(0x11)` and changes nothing, and
 a request that adds 1 to `x` returns 8. An entry whose return decoder halts with the codeless
-`THalt.panic` shows no event and stops the session.
+`THalt.panic` shows no event and stops the session. The same requests then run as whole sessions.
 
 Limits (H12616). The bodies here are intrinsic programs, not compiled source. With the present
 compilation, the overflow of a type narrower than 256 bits, a failed enum conversion and the text
@@ -124,7 +124,30 @@ example : (after [2]).events = [] ∧ (after [2]).stops = true ∧ stored (after
     (after [2]).frames.length = 1 := by
   decide +kernel
 
-/-! ## The axioms of the laws of a step -/
+/-! ## Whole sessions -/
+
+/-- The session that deploys and then sends `inputs`, observed past its last request. -/
+noncomputable def session (inputs : List Bytes) : Semantics.IntrinsicSession.Run code.contracts :=
+  runOf F (.initial code) (env inputs) (.upto (inputs.length + 1))
+
+/-- **One session**: the deployment, the overflow with its 36 bytes, and a later success that
+returns 8 because the failed request left `x = 7`. -/
+example : (session [[0], [1]]).pfx.events =
+      [deployed, sent [0] (.revert panic11), sent [1] (.success (List.replicate 31 0 ++ [8]))] ∧
+    (session [[0], [1]]).pfx.final = some (.success (List.replicate 31 0 ++ [8])) ∧
+    (session [[0], [1]]).worlds.map stored = [some 7, some 7, some 8] ∧
+    (session [[0], [1]]).frames.length = 3 := by
+  decide +kernel
+
+/-- **A result without a panic code ends the session** with no final observation: the later request
+is not run, and the frame that halted is the last one recorded. -/
+example : (session [[2], [1]]).pfx.events = [deployed] ∧
+    (session [[2], [1]]).pfx.final = none ∧
+    (session [[2], [1]]).worlds.map stored = [some 7] ∧
+    (session [[2], [1]]).frames.length = 2 := by
+  decide +kernel
+
+/-! ## The axioms of the laws of a step and of the session -/
 
 section Axioms
 
@@ -163,6 +186,14 @@ section Axioms
 /-- info: 'Solidity.Correctness.Panic.Session.deploy_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms deploy_fails
+
+/-- info: 'Solidity.Correctness.Panic.Session.view' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms view
+
+/-- info: 'Solidity.Correctness.Panic.Session.runOf_good' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms runOf_good
 
 end Axioms
 
