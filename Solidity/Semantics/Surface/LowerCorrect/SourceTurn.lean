@@ -15,7 +15,7 @@ iteration map (`XRun.loopTurn`, `XRun.doTurn`) while the flag is `.go`
   `XRun.loopTurn_*` and `XRun.doTurn_*`.  A turn does not read its flag, so
   they hold at every flag `k`.
 * The flag and the exit, for any iteration map: `XRun.goOn_*`,
-  `XRun.step_*`, `XRun.run_*`, `XRun.leave_*`.
+  `XRun.step_*`, `XRun.run_ne_go`, `XRun.leave_*`.
 
 Only the source side is here; nothing relates these loops to their lowering.
 The last section runs both loops through one `continue` and one `break`.
