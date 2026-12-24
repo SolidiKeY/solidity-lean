@@ -362,7 +362,8 @@ could enter and `claimReq` holds of it, any `withdraw` that commits, whoever sen
 where the same claim enters and returns. (One that reverts commits nothing. `unpaid`: `withdraw` is
 not payable.) -/
 theorem claim_after_withdraw {s : World KingOfEther} {refund claim : TTx}
-    {σ₁ σ₂ : State KingOfEther []} {o} (enter₁ : s.enter refund = .ok σ₁) (unpaid : refund.msgValue.val = 0)
+    {σ₁ σ₂ : State KingOfEther []} {o} (enter₁ : s.enter refund = .ok σ₁)
+    (unpaid : refund.msgValue.val = 0)
     (run : Prog.run σ₁ withdrawBody = .ok o) (enter₂ : s.enter claim = .ok σ₂)
     (h : holds σ₂ claimReq) :
     ∃ σ₃ o', (World.ofState o.st).enter claim = .ok σ₃ ∧ Prog.run σ₃ claimBody = .ok o' := by
