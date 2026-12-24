@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Saturating.lean` | Total specifications of saturating addition and subtraction `Math.saturatingAdd` and `Math.saturatingSub` (`Examples/Benchmark/MathLib/Saturating.lean`) return at every argument, with the port's clauses (`saturatingAdd_total`, `saturatingSub_total`, `requires true`). |
