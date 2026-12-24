@@ -303,6 +303,7 @@ import Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant
 import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
+import Solidity.Examples.RedTeam.Hunt.ReentrancyGuards
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
@@ -439,7 +440,6 @@ import Solidity.Examples.Tactics.CallbackRuns
 import Solidity.Examples.Tactics.CallbackStrategy
 import Solidity.Examples.Tactics.CallbackUnwk
 import Solidity.Examples.Tactics.CallbackWk
-import Solidity.Examples.Tactics.CallerModel
 import Solidity.Examples.Tactics.Calls
 import Solidity.Examples.Tactics.Chains
 import Solidity.Examples.Tactics.Checked
