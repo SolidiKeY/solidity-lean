@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/SessionOrigin.lean` | Non-vacuity of `SessionLiftV4`: no elaborated program meets its premise `Compilation.Names` (so the goal `sessionLiftV4DiagramV4` holds vacuously), and with `Names` read over the unit's declarations, one-contract units that meet every premise, with variants failing at one clause of `Origin`. |
