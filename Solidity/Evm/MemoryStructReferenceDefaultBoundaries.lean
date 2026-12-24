@@ -1,4 +1,4 @@
-import Solidity.Evm.MemoryStructReferenceDefaultLiterals
+import Solidity.Evm.MemoryStructReferenceDefaultModes
 
 /-! Finite member/whole-local deletion, model-only empty children, zero-word
 refusal, insufficient capacity and an unreached allocation with no usable cursor. -/
