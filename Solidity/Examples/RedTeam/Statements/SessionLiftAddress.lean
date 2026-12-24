@@ -7,7 +7,8 @@ import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
 **Claim.** `Shrink.Lowering.SessionLift D` is false for every diagram `D` under the production
 fresh-name policy (`sessionLift_refuted`), so the goals `loweringBySimulation` and
 `loweringBySimulationV2`, which have it as a conjunct, are false
-(`loweringBySimulation_refuted`, `loweringBySimulationV2_refuted`).
+(`loweringBySimulation_refuted`, `loweringBySimulationV2_refuted`). `loweringBySimulationV3`
+(`Solidity/Goals/LoweringDiagramV3.lean`) has the same conjunct; no corollary is stated for it.
 
 **Culprit.** `SessionLift` (`Solidity/Goals/LoweringSession.lean`) quantifies the target
 parameters `F` independently of the Source program's own `P.fixed`.
