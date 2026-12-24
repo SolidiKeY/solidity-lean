@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.acceptOwnership_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.hashPair_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.isClaimed_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.setClaimed_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.setPaused_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.sweep_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.transferOwnership_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/MerkleDistributor.lean:Solidity.Examples.Stress.MerkleDistributor.verify_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

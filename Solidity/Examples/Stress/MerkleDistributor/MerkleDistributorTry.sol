@@ -49,6 +49,7 @@ contract MerkleDistributor {
     }
 
     /// @custom:key ensures owner == msg.sender && pendingOwner == address(0) && !paused && totalClaimed == 0
+    /// @custom:key ensures address(token_) != address(0) && address(token) == address(token_)
     /// @custom:key ensures merkleRoot == merkleRoot_ && claimDeadline == claimDeadline_
     constructor(IERC20 token_, bytes32 merkleRoot_, uint256 claimDeadline_) {
         if (address(token_) == address(0)) revert ZeroAddress();
@@ -137,7 +138,7 @@ contract MerkleDistributor {
         emit Swept(to, amount);
     }
 
-    /// @custom:key ensures totalClaimed == \old(totalClaimed) && paused == \old(paused) && owner == \old(owner)
+    /// @custom:key assignable claimedBitMap[*]
     function _setClaimed(uint256 index) private {
         uint256 wordIndex = index >> 8;
         uint256 mask = 1 << (index & 0xff);

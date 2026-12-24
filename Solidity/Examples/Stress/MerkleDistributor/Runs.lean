@@ -7,14 +7,17 @@ import Solidity.Calculus.SoundKit
 
 `Adapted.MerkleDistributor` is `MerkleDistributorTry.sol`: `MerkleDistributor.sol` with its three
 token calls inside `try`, the form the frontend accepts, each `catch` reverting with the token's own
-data. Nothing else differs.
+data (`sweep` declares `amount` before its `try`). Nothing else differs.
 
-`*_ok` reads a successful typed run of a statement backwards: a guard's condition was false, a
-called body ran from its arguments. `view_ok` is `Prog.run_frameW` from bound `0`: it also covers
-the loops of `_verify` and `_hashPair`, whose bodies allocate and which the loop rule refuses.
+`view_ok` is `Prog.run_frameW` from bound `0`: a completed run of a program that writes no storage
+keeps it. It covers the loop of `_verify`, whose body allocates and which the loop rule refuses.
+
+The other `*_ok` lemmas read a successful typed run of one statement backwards: a guard's condition
+was false, a called body ran from its arguments. They are for proofs about whole runs of `claim`;
+no result of `MerkleDistributor.lean` uses them.
 -/
 
-solc_import "MerkleDistributorTry.ast.json" hash 0x8821fd7c49be6546
+solc_import "MerkleDistributorTry.ast.json" hash 0x7a63998163571898
   as Solidity.Examples.Stress.MerkleDistributor.Adapted.MerkleDistributor testing
 
 namespace Solidity.Examples.Stress.MerkleDistributor

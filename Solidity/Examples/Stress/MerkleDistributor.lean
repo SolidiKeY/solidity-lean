@@ -18,24 +18,26 @@ import reports each function's status and reason, which `contract!` does not.
 | Function | Import | Specification |
 |---|---|---|
 | `constructor`, `setPaused`, `transferOwnership`, `acceptOwnership` | accepted | proved |
-| `isClaimed`, `_setClaimed` | accepted | frame proved; the bit is not statable |
+| `isClaimed`, `_setClaimed` | accepted | only what they may write is proved: no clause can name the bit |
 | `sweep` | refused; accepted with `try` | proved for `try` |
 | `claim` | refused; accepted with `try` | open (`claimTarget`): the loop rule |
-| `_verify`, `_hashPair` | accepted | `assignable \nothing` by the typed run only |
+| `_verify`, `_hashPair` | accepted | `assignable \nothing`, by the typed run of the adapted contract |
 
-The clauses are the `@custom:key` lines of the source. Every obligation is a box: "when it
-reverts" is written as what a completed run found (`\old(owner) == msg.sender`), and no theorem here
-says that a call must revert or complete.
+The clauses are the `@custom:key` lines of the source; none mentions an event or the balance the
+token holds. Every obligation is a box in the deterministic reading (`Proves`): a reverting run
+satisfies it, so "when it reverts" is written as what a completed run found
+(`\old(owner) == msg.sender`), and the token does not call back during `sweep` or `claim`
+(`docs/options.md`).
 
-`claimTarget`: `sol_auto` ends after about 45 s in the one leaf `false`, at the loop of `_verify`,
-for every clause and invariant tried (`allocating_loop` is the small case).
+`claimTarget`: `sol_auto` ends after about 45 s in the one leaf `false`, at the loop of `_verify`
+(`hashLoop` below is the small case). Its clauses say nothing of the bitmap or the proof.
 `spec!{ _hashPair }`: `sol_derive` exceeds the 200k heartbeats, `sol_prove` 5 GB:
 `abi.encodePacked` of two `bytes32` is a statement per byte (`encodePacked_cost`).
 
-"Each index is paid at most once and only with a valid proof" is not proved in this file.
+"Each index is paid at most once and only with a valid proof" is neither stated nor proved here.
 -/
 
-solc_import "MerkleDistributor/MerkleDistributor.ast.json" hash 0xdd43c8e2be23443b
+solc_import "MerkleDistributor/MerkleDistributor.ast.json" hash 0xb39c524b60a1bc9b
   as Solidity.Examples.Stress.MerkleDistributor.MerkleDistributor testing
 solc_import "MerkleDistributor/TokenCalls.ast.json" hash 0x542591ac7c86b4ef
   as Solidity.Examples.Stress.MerkleDistributor.TokenCalls testing
@@ -54,8 +56,8 @@ def refused (rows : List ImportRow) : List (String × String) :=
   (rows.filter (·.status != .elaborated)).map fun r => (r.sourceName, r.reason)
 
 #guard MerkleDistributor.report.length == 10 && refused MerkleDistributor.report == [
-  ("claim", "MerkleDistributor.sol:75: token.transfer(…): the callee is not a function value"),
-  ("sweep", "MerkleDistributor.sol:119: member access .balanceOf on a non-struct")]
+  ("claim", "MerkleDistributor.sol:76: token.transfer(…): the callee is not a function value"),
+  ("sweep", "MerkleDistributor.sol:120: member access .balanceOf on a non-struct")]
 #guard Adapted.MerkleDistributor.report.length == 10 && refused Adapted.MerkleDistributor.report == []
 
 /-- Minimal: the result of a typed external call is refused in a condition and in an initializer;
@@ -75,7 +77,7 @@ theorem acceptOwnership_spec : ⊢ spec!{ acceptOwnership } := by sol_prove
 theorem setClaimed_spec : ⊢ spec!{ _setClaimed } := by sol_prove
 theorem sweep_spec : ⊢ spec[A]{ sweep } := by sol_auto
 
-/-- Open: the clauses of `claim` (header). -/
+/-- Open: the clauses of `claim`, which are not the contract-wide property (header). -/
 def claimTarget := spec[A]{ claim }
 
 /-- `assignable \nothing` of `_hashPair` and `_verify`, for a completed run. -/
@@ -118,14 +120,20 @@ error: sol_auto: no tactic closes leaf1:
 -/
 #guard_msgs in
 /-- A loop whose body allocates (`abi.encodePacked`) leaves the goal `false`, although the invariant
-and the postcondition are `true` (`LeanTaclet.whileClose`). What holds: `verify_keeps`. -/
+and the postcondition are `true`: `LeanTaclet.whileClose` is the rule with that premise. For the loop
+of the contract, `verify_keeps` holds. -/
 example : ⊢ dl!{ [ bytes32 r = hashLoop(n); ] true } := by sol_auto
 
-/-- No closer has bitwise laws: `isClaimed` after `_setClaimed` stops on this equation. -/
-example : True := by
-  fail_if_success
-    have : ⊢ dl!{ [ uint r = (x | m) & m; ] r == m } := by sol_auto
-  trivial
+/--
+error: sol_auto: no tactic closes leaf1:
+  dl{ ∀ uint m, ∀ uint x,
+    { se1 := ‹Tm.app2 (Op2.binop BinOp.bor ⋯) (Tm.pvV Idx.here.there.there) (Tm.pvV Idx.here.there.there.there)› },
+    { r := ‹Tm.app2 (Op2.binop BinOp.band ⋯) (Tm.pvV Idx.here) (Tm.pvV Idx.here.there.there.there)› } ⟹ r = m }
+-/
+#guard_msgs in
+/-- `isClaimed` after `_setClaimed` is statable as a box and needs this law, absorption with symbolic
+operands. The closers have `x & x`, and `&` with `0` and `1` (`Calculus/CloseLemmas.lean`). -/
+example : ⊢ dl!{ [ uint r = (x | m) & m; ] r == m } := by sol_auto
 
 /-- Control: a clause names a `uint256[] calldata` parameter. -/
 theorem noWords_spec : ⊢ spec!{ noWords } := by sol_auto
@@ -181,6 +189,8 @@ theorem encodePacked_cost : hashPairBranches = (137, 137) := by decide +kernel
 #guard_msgs (whitespace := lax) in #print axioms setClaimed_spec
 /-- info: 'Solidity.Examples.Stress.MerkleDistributor.sweep_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sweep_spec
+/-- info: 'Solidity.Examples.Stress.MerkleDistributor.hashPair_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hashPair_keeps
 /-- info: 'Solidity.Examples.Stress.MerkleDistributor.verify_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms verify_keeps
 
