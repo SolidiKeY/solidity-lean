@@ -220,6 +220,7 @@ import Solidity.Examples.Goals.SolkeyTaclets
 import Solidity.Examples.Goals.SpecPredicates
 import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.SumInvariants
+import Solidity.Examples.Goals.SurfaceLoops
 import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.TotalSpecs

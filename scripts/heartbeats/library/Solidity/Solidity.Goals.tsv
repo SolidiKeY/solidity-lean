@@ -62,6 +62,7 @@ SpecStrengthChecked	2469
 StmtTraceExistence	206	c06a57018b78f631
 StructuralTotalWide	364
 SumInvariants	2835
+SurfaceLoops	12	c06a57018b78f631
 Taclets	186
 Total	61
 TotalSpecs	512	c06a57018b78f631
