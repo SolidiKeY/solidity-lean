@@ -1,0 +1,31 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/SumInvariants.lean:Solidity.HuntSumInvariants.Exceeds.entry_refused": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SumInvariants.lean:Solidity.HuntSumInvariants.Exceeds.no_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SumInvariants.lean:Solidity.HuntSumInvariants.Narrow.del_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SumInvariants.lean:Solidity.HuntSumInvariants.Nested.wipe_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SumInvariants.lean:Solidity.HuntSumInvariants.Repeated.twice_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/SumInvariants.lean:Solidity.HuntSumInvariants.Support.finite_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
