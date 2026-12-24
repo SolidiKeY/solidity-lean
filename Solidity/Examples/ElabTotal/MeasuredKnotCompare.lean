@@ -19,7 +19,8 @@ proves no `RankDecreases`, no landed bound structure and no part of
 *meant* to meet the inequalities of `BuiltinBounds`, `CallTailBounds`,
 `StmtBounds` and `CallBounds` (which leave ABI coding and slices open); `reserves` evaluates at `sample` five premises
 shaped like the landed ones, the loop costs adapted to this potential. Those structures take a potential in `Nat`, while the
-variant that passes the corpus is a pair in `Nat × Nat`.
+variant that passes the corpus is a pair in `Nat × Nat`. No potential meets the first two
+together (`RankPotential.named_redirect_conflict`), so they guide the reserves only.
 
 `initial`, `cheapCasts`, `freeCasts` and `final` are the four candidates tried:
 three improvements after the first. The first three, and `final` without its
