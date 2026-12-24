@@ -293,13 +293,13 @@ import Solidity.Backend.WorldCalls.SourceSelfDispatch
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotV2Assembled
@@ -310,6 +310,7 @@ import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
 import Solidity.Correctness.Frontend.ValidatorsExercised
 import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
 import Solidity.Correctness.Lowering.Checker.MeasuredPilot
+import Solidity.Correctness.Lowering.Loops.Identity
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanBlocksV3
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
 import Solidity.Correctness.Lowering.Sim.CoverageV4.Callee
@@ -647,6 +648,9 @@ import Solidity.Semantics.Panic.Run.RunTests
 import Solidity.Semantics.Panic.Run.Tests
 import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
+import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.LowerCorrect.Thinning
+import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
