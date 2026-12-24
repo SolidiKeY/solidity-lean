@@ -80,7 +80,7 @@ partial def blockerOf (e : Expr) (gen : Bool := true) : MetaM (Option (Expr × B
   let .const n ls := e.getAppFn | return none
   if ← isMatcher n then
     let v ← instantiateValueLevelParams (← getConstInfo n) ls
-    return ← blockerOf (← whnfCore (v.beta e.getAppArgs)) gen
+    return ← blockerOf (← whnfD (v.beta e.getAppArgs)) gen
   let some (.recInfo r) := (← getEnv).find? n | return none
   let i := r.getMajorIdx
   unless i < e.getAppNumArgs do return none
@@ -299,12 +299,13 @@ partial def go (plan : Option (List Tok)) (depth : Nat := 0) :
   -- each leaf in a heartbeat budget of its own (its search tries rules)
   if ← isPremise e' then return ← withCurrHeartbeats (atLeaf plan depth)
   let some (e'', s) ← blockerOf e' | throwError "rule_exists: the step is blocked on nothing to split{indentExpr e'}"
-  let g ← g.replaceTargetDefEq (← replaceStep (← g.getType) e'')
   let gs ← match s with
+    -- the goal keeps the step folded, so that the split's motive is the lemma's statement
     | .fvar x => do
       let gs ← g.cases x.fvarId!
       pure (gs.map (·.mvarId)).toList
     | .gen d => do
+      let g ← g.replaceTargetDefEq (← replaceStep (← g.getType) e'')
       let (fvs, g) ← g.generalize #[{ expr := d, xName? := `x, hName? := `hx }]
       let gs ← g.cases fvs[0]!
       pure (gs.map (·.mvarId)).toList

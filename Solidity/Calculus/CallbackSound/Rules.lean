@@ -76,13 +76,8 @@ theorem holdsC_exit_after {I : Fml C []} {Γ₀ : Ctx} : {Γ : Ctx} → (κ : Fr
     ∀ (φ : Fml C Γ₀) (σ : State C Γ), holdsC I pay σ (κ.exit m φ) →
       ∀ o', ExecF (I.stateInv pay) σ κ o' → o'.after m (holdsC I pay · φ)
   | _, .nil, φ, σ, h, o', he => by cases he; exact h
-  | _, .seq .nil κ, φ, σ, h, o', he => by
-    cases he with
-    | seq hω hκ =>
-      cases hω
-      exact (COut.after_map_cat _ _ _).2 (holdsC_exit_after κ φ σ h _ hκ)
-    | seqHalt hω => cases hω
-    | seqViolated hω => cases hω
+  | _, .seq .nil κ, φ, σ, h, o', he =>
+    COut.after_seq (ω := .nil) (fun o hω => by cases hω; exact holdsC_exit_after κ φ σ h) o' he
   | _, .seq (.cons s ω) κ, φ, σ, h, o', he => COut.after_seq h o' he
   | _, .pop _ e κ, φ, σ, h, o', he => by
     cases he with
@@ -401,12 +396,11 @@ theorem holdsC_block {Γ₁' : Ctx} {body : Prog C Γ Γ₁'} {ω : Prog C Γ Γ
     (h : holdsC I pay σ (.modal m body (.pop .capture body.ext (.seq ω κ)) φ)) :
     holdsC I pay σ (.modal m (.cons (.block body) ω) κ φ) := by
   refine holdsC_cons fun o₁ he => ?_
-  cases he with
-  | det hf =>
-    have h₁ := COut.thenF_drop _ (h _ (ExecP.of_run (J := I.stateInv pay) hf))
+  rcases CallbackUnwk.forks he with ⟨hf, rfl⟩ | ⟨_, u, hp, rfl⟩
+  · have h₁ := COut.thenF_drop _ (h _ (ExecP.of_run (J := I.stateInv pay) hf))
     rw [COut.map_ofRes] at h₁
     exact h₁
-  | block _ hp => exact COut.thenF_drop _ (h _ hp)
+  · exact COut.thenF_drop _ (h _ hp)
 
 end Rules
 
@@ -471,32 +465,32 @@ theorem holdsC_transferCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     (hr : holdsC I pay σ (.upd .box (Upd.nil.snoc (UpdElem.payTo sadr se))
       (.havoc (.imp (Fml.closedAt I) (Fml.modalK .box ω κ φ))))) :
     holdsC I pay σ (.modal .box (.cons (.transfer (.simple sadr) (.simple se)) ω) κ φ) := by
-  refine holdsC_cons fun o₁ he => ?_
-  cases he with
-  | det _ =>
-    change COut.thenF _ _ _ _ (COut.ofRes (TRun.transfer _ _ σ))
-    cases h : TRun.transfer (.simple sadr) (.simple se) σ with
-    | error e =>
-      have he := transfer_halt sadr se h
-      cases he
-      exact ⟨trivial, by decide⟩
-    | ok o₂ =>
-      have hL := (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec
-      have hJ := (holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx hL)
-      exact COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hr hL o₂.st.storage
-        o₂.st.net o₂.st.selfBalance ((holdsC_closedAt_iff hI hT _).2 hJ)))
-  | transferHalt _ h =>
-    have he := transfer_halt sadr se h
-    cases he
+  have halt {e : THalt} (h : TRun.transfer (.simple sadr) (.simple se) σ = .error e) :
+      (COut.halt e : COut C σ.H Γ).thenF (I.stateInv pay) (.seq ω κ) .box (holdsC I pay · φ) := by
+    cases transfer_halt sadr se h
     exact ⟨trivial, by decide⟩
-  | transferViolated _ h hn =>
-    exact (hn ((holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx
-      (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec))).elim
-  | transferResume _hp h hJ hJ' =>
-    rename_i st nt sb o₂
-    exact COut.after_seq (holdsC_modalK _ ω κ φ
-      (Upd.afterT.of_lands hr (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec st nt sb
-        ((holdsC_closedAt_iff hI hT _).2 hJ')))
+  have resume {b : Out C σ.H Γ} (h : TRun.transfer (.simple sadr) (.simple se) σ = .ok b)
+      (st : Storage C) (nt : Ledger) (sb : PrimTy.uint.Denote)
+      (hJ : (I.stateInv pay).at (b.st.havoc st nt sb)) :
+      (COut.ok ⟨b.st.havoc st nt sb, b.ext⟩).thenF (I.stateInv pay) (.seq ω κ) .box
+        (holdsC I pay · φ) :=
+    COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hr
+      (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec st nt sb
+        ((holdsC_closedAt_iff hI hT _).2 hJ)))
+  have kept {b : Out C σ.H Γ} (h : TRun.transfer (.simple sadr) (.simple se) σ = .ok b) :
+      (I.stateInv pay).at b.st :=
+    (holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx
+      (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec)
+  refine holdsC_cons fun o₁ he => ?_
+  rcases CallbackUnwk.forks he with ⟨_, rfl⟩ | ⟨_, ⟨e, h, rfl⟩ | ⟨b, h, ⟨hn, rfl⟩ |
+    ⟨st, nt, sb, _, hJ, rfl⟩⟩⟩
+  · change COut.thenF _ _ _ _ (COut.ofRes (TRun.transfer _ _ σ))
+    cases h : TRun.transfer (.simple sadr) (.simple se) σ with
+    | error e => exact halt h
+    | ok b => exact resume h b.st.storage b.st.net b.st.selfBalance (kept h)
+  · exact halt h
+  · exact (hn (kept h)).elim
+  · exact resume h st nt sb hJ
 
 /-- **`sendWithCallbackBox` is sound with callbacks** (`ProvesC.send`). -/
 theorem holdsC_sendCb {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = false)
@@ -509,34 +503,37 @@ theorem holdsC_sendCb {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = fa
     (hf : holdsC I pay σ (.upd m (Upd.nil.snoc (.local pv (.val (Tm.lit (p := .bool) false))))
       (Fml.modalK m ω κ φ))) :
     holdsC I pay σ (.modal m (.cons (.send pv (.simple sadr) (.simple se) full) ω) κ φ) := by
+  have refused : (COut.ok ⟨σ.setLocal pv (false : Bool), List.prefix_refl _⟩ :
+      COut C σ.H Γ).thenF (I.stateInv pay) (.seq ω κ) m (holdsC I pay · φ) :=
+    COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hf
+      (Upd.lands_snoc_local (Upd.lands_nil σ) pv (v := (false : Bool)) rfl)))
+  have resume {b : Out C σ.H Γ} (h : TRun.transfer (.simple sadr) (.simple se) σ = .ok b)
+      (st : Storage C) (nt : Ledger) (sb : PrimTy.uint.Denote)
+      (hJ : (I.stateInv pay).at (b.st.havoc st nt sb)) :
+      (COut.ok ⟨(b.st.havoc st nt sb).setLocal pv (true : Bool), b.ext⟩).thenF (I.stateInv pay)
+        (.seq ω κ) m (holdsC I pay · φ) :=
+    COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hok
+      (Upd.lands_snoc_local (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec pv
+        (v := (true : Bool)) rfl) st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ)))
+  have kept {b : Out C σ.H Γ} (h : TRun.transfer (.simple sadr) (.simple se) σ = .ok b) :
+      (I.stateInv pay).at b.st :=
+    (holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx
+      (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec)
   refine holdsC_cons fun o₁ he => ?_
-  cases he with
-  | det _ =>
-    -- `transferSemantics:noCallback`: booked or refused, the callee keeping the state
+  rcases CallbackUnwk.forks he with ⟨_, rfl⟩ | ⟨_, ⟨e, h, rfl⟩ | ⟨rfl, _⟩ | ⟨b, h, ⟨hn, rfl⟩ |
+    ⟨st, nt, sb, _, hJ, rfl⟩⟩⟩
+  · -- `transferSemantics:noCallback`: booked or refused, the callee keeping the state
     change COut.thenF _ _ _ _ (COut.ofRes (TRun.send pv (.simple sadr) (.simple se) σ))
-    rcases TRun.send_cases pv (.simple sadr) (.simple se) σ with ⟨e, hs⟩ | ⟨o₂, ht, hs⟩ | hs
+    rcases TRun.send_cases pv (.simple sadr) (.simple se) σ with ⟨e, hs⟩ | ⟨b, h, hs⟩ | hs
     · exact nomatch hs
     · rw [hs]
-      have hL := (Upd.lands_of_applyP (transfer_booking sadr se ht)).choose_spec
-      have hJ := (holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx hL)
-      exact COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hok
-        (Upd.lands_snoc_local hL pv (v := (true : Bool)) rfl) o₂.st.storage o₂.st.net o₂.st.selfBalance
-        ((holdsC_closedAt_iff hI hT _).2 hJ)))
+      exact resume h b.st.storage b.st.net b.st.selfBalance (kept h)
     · rw [hs]
-      exact COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hf
-        (Upd.lands_snoc_local (Upd.lands_nil σ) pv (v := (false : Bool)) rfl)))
-  | sendHalt _ h => nomatch h
-  | sendFailed _ h | sendRefused _ h =>
-    exact COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hf
-      (Upd.lands_snoc_local (Upd.lands_nil σ) pv (v := (false : Bool)) rfl)))
-  | sendViolated _ h hn =>
-    exact (hn ((holdsC_closedAt_iff hI hT _).1 (Upd.afterT.of_lands hx
-      (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec))).elim
-  | sendResume _hp h hJ hJ' =>
-    rename_i st nt sb o₂
-    exact COut.after_seq (holdsC_modalK _ ω κ φ (Upd.afterT.of_lands hok
-      (Upd.lands_snoc_local (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec pv
-        (v := (true : Bool)) rfl) st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ')))
+      exact refused
+  · exact nomatch h
+  · exact refused
+  · exact (hn (kept h)).elim
+  · exact resume h st nt sb hJ
 
 /-- **`tryCallWithCallbackBox` is sound with callbacks** (`ProvesC.tryCall`). -/
 theorem holdsC_tryCb (hI : I.FO = true) (hT : I.hasTransfer = false)
@@ -556,26 +553,23 @@ theorem holdsC_tryCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     holdsC I pay σ (.modal .box (.cons (.tryCall call rets ok err code pnc other sargs sbody false)
       ω) κ φ) := by
   refine holdsC_cons fun o₁ he => ?_
-  cases he with
-  | det hf => nomatch hf
-  | tryRevert => exact ⟨trivial, nofun⟩
-  | tryDecode hd => exact ⟨trivial, fun he => rets.decodeT_ne_panic _ (he ▸ hd)⟩
-  | tryViolated hn => exact (hn ((holdsC_closedAt_iff hI hT σ).1 hx)).elim
-  | tryOk hJ hJ' hd hP _hg =>
-    rename_i st nt sb _ _ r o
-    have h₁ := hok st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ')
-    have h₂ := holdsC_binders_all rets (σ.havoc st nt sb) _ r h₁
-    exact COut.thenF_drop _ (holdsC_modalK _ ok _ φ h₂ o hP)
-  | tryError _ hP =>
-    rw [show (Ext.append Γ []).trans err.ext = err.ext from Subsingleton.elim _ _] at herr
+  rcases CallbackUnwk.forks he with ⟨hf, _⟩ | rfl | ⟨vs, e, hd, rfl⟩ | ⟨hn, _⟩ |
+    ⟨st, nt, sb, vs, rest, r, u, _, hJ, hd, hP, _, rfl⟩ | ⟨u, hP, rfl, _⟩ |
+    ⟨v, u, hP, rfl, _⟩ | ⟨u, hP, rfl, _⟩ | ⟨⟨hs, _⟩, _⟩
+  · exact nomatch hf
+  · exact ⟨trivial, nofun⟩
+  · exact ⟨trivial, fun he => rets.decodeT_ne_panic _ (he ▸ hd)⟩
+  · exact (hn ((holdsC_closedAt_iff hI hT σ).1 hx)).elim
+  · have h₁ := hok st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ)
+    exact COut.thenF_drop _
+      (holdsC_modalK _ ok _ φ (holdsC_binders_all rets (σ.havoc st nt sb) _ r h₁) u hP)
+  · rw [show (Ext.append Γ []).trans err.ext = err.ext from Subsingleton.elim _ _] at herr
     exact COut.thenF_drop _ (holdsC_modalK σ err _ φ herr _ hP)
-  | tryPanic _hsf hP =>
-    rename_i v o
-    have h₂ := holdsC_binders_all code.binders σ _ (code.decodeT v) hpnc
-    exact COut.thenF_drop _ (holdsC_modalK _ pnc _ φ h₂ o hP)
-  | tryOther _ hP =>
-    rw [show (Ext.append Γ []).trans other.ext = other.ext from Subsingleton.elim _ _] at hoth
+  · exact COut.thenF_drop _
+      (holdsC_modalK _ pnc _ φ (holdsC_binders_all code.binders σ _ (code.decodeT v) hpnc) u hP)
+  · rw [show (Ext.append Γ []).trans other.ext = other.ext from Subsingleton.elim _ _] at hoth
     exact COut.thenF_drop _ (holdsC_modalK σ other _ φ hoth _ hP)
+  · exact nomatch hs
 
 /-- A `require` whose condition holds, with callbacks. -/
 theorem ExecP.require_true {J : StateInv C} {Δ Δ' : Ctx} {τ : State C Δ}
@@ -723,15 +717,22 @@ theorem holdsC_trySelfCb (hI : I.FO = true) (hT : I.hasTransfer = false)
       (Fml.modalK .box other (.pop .block ((Ext.append Γ []).trans other.ext) (.seq ω κ)) φ)))) :
     holdsC I pay σ (.modal .box (.cons (.tryCall call rets ok err code pnc other sargs sbody true)
       ω) κ φ) := by
+  have theirs (h : (call.addr.evalT σ).1 ≠ σ.tx.selfAddress.1) :
+      holdsC I pay σ (call.selfFails rets sargs sbody) :=
+    holdsC_selfFails_notSelf call rets sargs sbody σ h
+  have ours (h : (call.addr.evalT σ).1 = σ.tx.selfAddress.1) {e : THalt} (he : e ≠ .exhausted)
+      (hc : ExecS (I.stateInv pay) σ (.call call.fn sargs (.rets rets.toRet) sbody) (.halt e)) :
+      holdsC I pay σ (call.selfFails rets sargs sbody) :=
+    holdsC_selfFails_halt call rets sargs sbody σ h he hc
   refine holdsC_cons fun o₁ he => ?_
-  cases he with
-  | det hf => nomatch hf
-  | tryRevert => exact ⟨trivial, nofun⟩
-  | tryDecode hd => exact ⟨trivial, fun he => rets.decodeT_ne_panic _ (he ▸ hd)⟩
-  | tryViolated hn => exact (hn ((holdsC_closedAt_iff hI hT σ).1 hx)).elim
-  | tryOk hJ hJ' hd hP hg =>
-    rename_i st nt sb _ _ r o
-    obtain ⟨hz, hs⟩ := hg rfl
+  rcases CallbackUnwk.forks he with ⟨hf, _⟩ | rfl | ⟨vs, e, hd, rfl⟩ | ⟨hn, _⟩ |
+    ⟨st, nt, sb, vs, rest, r, u, _, hJ, hd, hP, hg, rfl⟩ | ⟨u, hP, rfl, hs⟩ |
+    ⟨v, u, hP, rfl, hs⟩ | ⟨u, hP, rfl, hs⟩ | ⟨⟨_, hz, hs⟩, hr⟩
+  · exact nomatch hf
+  · exact ⟨trivial, nofun⟩
+  · exact ⟨trivial, fun he => rets.decodeT_ne_panic _ (he ▸ hd)⟩
+  · exact (hn ((holdsC_closedAt_iff hI hT σ).1 hx)).elim
+  · obtain ⟨hz, hs⟩ := hg rfl
     have hn : call.notSelf.evalT σ = .ok true := by
       rw [ExtCall.notSelf_evalT]
       simp only [hs, decide_false, Bool.not_false]
@@ -741,71 +742,50 @@ theorem holdsC_trySelfCb (hI : I.FO = true) (hT : I.hasTransfer = false)
       (holdsC_iff_holds _ rfl σ).mpr (holds_isBool_lower call.hasCode σ hc0)
     have hguard : holdsC I pay σ (Fml.isBool call.notSelf.lower true) :=
       (holdsC_iff_holds _ rfl σ).mpr (holds_isBool_lower call.notSelf σ hn)
-    have h₁ := hok hcode hguard st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ')
-    have h₂ := holdsC_modalK _ _ _ φ (holdsC_binders_all rets (σ.havoc st nt sb) _ r h₁)
-    exact COut.thenF_drop _ (h₂ o hP)
-
-  | tryError hsf hP =>
-    have herr := herr (holdsC_selfFails_notSelf call rets sargs sbody σ (hsf rfl))
+    have h₁ := hok hcode hguard st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ)
+    exact COut.thenF_drop _
+      (holdsC_modalK _ _ _ φ (holdsC_binders_all rets (σ.havoc st nt sb) _ r h₁) u hP)
+  · replace herr := herr (by
+      rcases hs with hs | ⟨⟨_, _, hs⟩, d, hc⟩
+      · exact theirs (hs rfl)
+      · exact ours hs (e := .revertWith d) nofun hc)
     rw [show (Ext.append Γ []).trans err.ext = err.ext from Subsingleton.elim _ _] at herr
     exact COut.thenF_drop _ (holdsC_modalK σ err _ φ herr _ hP)
-  | tryPanic hsf hP =>
-    rename_i v o
-    have h₂ := holdsC_tryPanicG call code _ pnc σ v ω κ φ (fun _ _ => .inl (hsf rfl))
-      (hpnc (holdsC_selfFails_notSelf call rets sargs sbody σ (hsf rfl)))
-    exact COut.thenF_drop _ (h₂ o hP)
-  | tryOther hsf hP =>
-    have hoth := hoth (holdsC_selfFails_notSelf call rets sargs sbody σ (hsf rfl))
-    rw [show (Ext.append Γ []).trans other.ext = other.ext from Subsingleton.elim _ _] at hoth
-    exact COut.thenF_drop _ (holdsC_modalK σ other _ φ hoth _ hP)
-  | trySelfError _ hs hc hP =>
-    have herr := herr (holdsC_selfFails_halt call rets sargs sbody σ hs (e := .revertWith _) nofun hc)
-    rw [show (Ext.append Γ []).trans err.ext = err.ext from Subsingleton.elim _ _] at herr
-    exact COut.thenF_drop _ (holdsC_modalK σ err _ φ herr _ hP)
-  | trySelfPanic _hz hs hc he hP =>
-    rename_i v e₀ o
-    have hK : ∀ ks, sbody.panicCodes = some ks →
-        (call.addr.evalT σ).1 ≠ σ.tx.selfAddress.1 ∨ v ∈ ks := by
-      intro ks hks
+  · refine COut.thenF_drop _ (holdsC_tryPanicG call code _ pnc σ v ω κ φ ?_ (hpnc ?_) u hP) <;>
+      rcases hs with hs | ⟨⟨_, _, hs⟩, e, hc, he⟩
+    · exact fun _ _ => .inl (hs rfl)
+    · intro ks hks
       obtain ⟨hp, hd⟩ := Prog.panicCodes_exec hks sargs rets σ hc
       rcases he with rfl | ⟨d, rfl, hv⟩
       · exact absurd rfl hp
       · exact .inr (hd d v rfl hv)
-    have h₂ := holdsC_tryPanicG call code _ pnc σ v ω κ φ hK
-      (hpnc (holdsC_selfFails_halt call rets sargs sbody σ hs
-        (by rcases he with rfl | ⟨_, rfl, _⟩ <;> nofun) hc))
-    exact COut.thenF_drop _ (h₂ o hP)
-  | trySelfOther _ hs hc he hP =>
-    have hoth := hoth (holdsC_selfFails_halt call rets sargs sbody σ hs
-      (by rcases he with rfl | ⟨_, rfl⟩ <;> nofun) hc)
+    · exact theirs (hs rfl)
+    · exact ours hs (by rcases he with rfl | ⟨_, rfl, _⟩ <;> nofun) hc
+  · replace hoth := hoth (by
+      rcases hs with hs | ⟨⟨_, _, hs⟩, e, hc, he⟩
+      · exact theirs (hs rfl)
+      · exact ours hs (by rcases he with rfl | ⟨_, rfl⟩ <;> nofun) hc)
     rw [show (Ext.append Γ []).trans other.ext = other.ext from Subsingleton.elim _ _] at hoth
     exact COut.thenF_drop _ (holdsC_modalK σ other _ φ hoth _ hP)
-  | trySelfOk hz hs hc hP =>
-    rename_i o₁ o
-    have hc0 : call.hasCode.evalT σ = .ok true := by
+  · have hc0 : call.hasCode.evalT σ = .ok true := by
       rw [ExtCall.hasCode_evalT]; simp only [hz, decide_false, Bool.not_false]
     have hi : call.isSelf.evalT σ = .ok true := by
       rw [ExtCall.isSelf_evalT]; simp only [hs, decide_true]
-    have h₃ := holdsC_modalK σ (.cons (.require call.hasCode) (.cons (.require call.isSelf)
-        (.cons (.call call.fn sargs (.rets rets.toRet) sbody) ok))) _ φ h0 _
-      (ExecP.require_true hc0 (ExecP.require_true hi (ExecP.cons hc hP)))
-    rw [COut.thenF_map_cat, COut.thenF_map_cat, show (Ext.append Γ []).trans
-      (Prog.cons (.require call.hasCode) (.cons (.require call.isSelf)
-        (.cons (.call call.fn sargs (.rets rets.toRet) sbody) ok))).ext =
-      (Ext.append Γ ρ).trans ok.ext from Subsingleton.elim _ _] at h₃
-    cases o with
-    | ok o' => exact fun o'' he => h₃ o'' (.pop he)
-    | halt _ => exact h₃
-    | violated => exact h₃
-  | trySelfHalt _ _ _ _ h2 => exact ⟨trivial, h2⟩
-  | trySelfViolated hz hs hc =>
-    have hc0 : call.hasCode.evalT σ = .ok true := by
-      rw [ExtCall.hasCode_evalT]; simp only [hz, decide_false, Bool.not_false]
-    have hi : call.isSelf.evalT σ = .ok true := by
-      rw [ExtCall.isSelf_evalT]; simp only [hs, decide_true]
-    exact holdsC_modalK σ (.cons (.require call.hasCode) (.cons (.require call.isSelf)
-        (.cons (.call call.fn sargs (.rets rets.toRet) sbody) ok))) _ φ h0 _
-      (ExecP.require_true hc0 (ExecP.require_true hi (ExecP.violated hc)))
+    have h₃ := fun o hP => holdsC_modalK σ (.cons (.require call.hasCode)
+      (.cons (.require call.isSelf) (.cons (.call call.fn sargs (.rets rets.toRet) sbody) ok)))
+      _ φ h0 _ (ExecP.require_true hc0 (ExecP.require_true (o := o) hi hP))
+    rcases hr with ⟨a, u, hc, hP, rfl⟩ | ⟨e, _, _, h2, _, rfl⟩ | ⟨hc, rfl⟩
+    · replace h₃ := h₃ _ (ExecP.cons hc hP)
+      rw [COut.thenF_map_cat, COut.thenF_map_cat, show (Ext.append Γ []).trans
+        (Prog.cons (.require call.hasCode) (.cons (.require call.isSelf)
+          (.cons (.call call.fn sargs (.rets rets.toRet) sbody) ok))).ext =
+        (Ext.append Γ ρ).trans ok.ext from Subsingleton.elim _ _] at h₃
+      cases u with
+      | ok o' => exact fun o'' he => h₃ o'' (.pop he)
+      | halt _ => exact h₃
+      | violated => exact h₃
+    · exact ⟨trivial, h2⟩
+    · exact h₃ _ (ExecP.violated hc)
 
 /-- **`sendNoCallbackBox`, with callbacks unset** (`ProvesC.sendDet`). -/
 theorem holdsC_sendDet {m : Modality} (hp : pay = false) (pv : Idx Γ (.val .bool))

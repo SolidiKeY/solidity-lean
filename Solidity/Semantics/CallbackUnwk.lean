@@ -34,6 +34,32 @@ def UWkP (J : StateInv C) {Γ Γ' : Ctx} (P : Prog C Γ Γ') : Prop :=
     ExecP J τ (P.wk h).2.2 o' →
       ∃ o, ExecP J (τ.thin h) P o ∧ CWkRel (P.wk h).2.1 (TEnv.off h τ.env) o o'
 
+/-- A run related to one that ends is that run's, its environment thinned. -/
+theorem _root_.Solidity.CallbackWk.CWkRel.of_ok {Γ Δ : Ctx} {H : HTy} {h : Thin Γ Δ}
+    {off : List ((t : LTy) × t.TDenote C H)} {o : COut C H Γ} {b : Out C H Δ}
+    (hr : CWkRel h off o (.ok b)) :
+    ∃ (a : Out C H Γ) (d' : TEnv C a.st.H Δ), o = .ok a ∧ TEnv.off h d' = offWk a.ext off ∧ b = ⟨a.st.lift h d', a.ext⟩ := by
+  cases o with
+  | ok a => obtain ⟨d', hd, e⟩ := hr; exact ⟨a, d', rfl, hd, e⟩
+  | halt _ => cases hr
+  | violated => cases hr
+
+theorem _root_.Solidity.CallbackWk.CWkRel.of_halt {Γ Δ : Ctx} {H : HTy} {h : Thin Γ Δ}
+    {off : List ((t : LTy) × t.TDenote C H)} {o : COut C H Γ} {e : THalt}
+    (hr : CWkRel h off o (.halt e)) : o = .halt e := by
+  cases o with
+  | halt _ => cases hr; rfl
+  | ok _ => cases hr
+  | violated => cases hr
+
+theorem _root_.Solidity.CallbackWk.CWkRel.of_violated {Γ Δ : Ctx} {H : HTy} {h : Thin Γ Δ}
+    {off : List ((t : LTy) × t.TDenote C H)} {o : COut C H Γ}
+    (hr : CWkRel h off o .violated) : o = .violated := by
+  cases o with
+  | violated => rfl
+  | ok _ => cases hr
+  | halt _ => cases hr
+
 theorem at_thin {Γ Δ : Ctx} (J : StateInv C) (h : Thin Γ Δ) (τ : State C Δ) :
     J.at (τ.thin h) ↔ J.at τ := Iff.rfl
 
@@ -87,6 +113,146 @@ theorem asLoop {J : StateInv C} {Γ Γ' : Ctx} {σ : State C Γ} {s : Stmt C Γ 
   | loopStop ht hc hp hn _ => exact .stop ht hc hp hn
   | loopDiverge ht => exact .diverge ht
   | _ => trivial
+
+/-- **What a statement's callback run is, read off the statement**: one arm per statement
+that runs others or hands control out (`.call` and `.loop` have `ExecS.call_cases` and
+`asLoop`). `forks` proves it once, so that a proof about one statement need not refute
+the constructors of all the others. -/
+def Forks (J : StateInv C) {Γ Γ' : Ctx} (σ : State C Γ) (s : Stmt C Γ Γ')
+    (o : COut C σ.H Γ') : Prop :=
+  match s with
+  | .transfer r a => J.pay = true ∧
+    ((∃ e, TRun.transfer r a σ = .error e ∧ o = .halt e) ∨
+      ∃ b, TRun.transfer r a σ = .ok b ∧ ((¬ J.at b.st ∧ o = .violated) ∨
+        ∃ st nt sb, J.at b.st ∧ J.at (b.st.havoc st nt sb) ∧
+          o = .ok ⟨b.st.havoc st nt sb, b.ext⟩))
+  | .send pv r a full => (J.pay || full) = true ∧
+    ((∃ e, TRun.send pv r a σ = .error e ∧ o = .halt e) ∨
+      (o = .ok ⟨σ.setLocal pv (false : Bool), List.prefix_refl _⟩ ∧
+        (TRun.send pv r a σ = .ok ⟨σ.setLocal pv (false : Bool), List.prefix_refl _⟩ ∨
+          ∃ b, TRun.transfer r a σ = .ok b)) ∨
+      ∃ b, TRun.transfer r a σ = .ok b ∧ ((¬ J.at b.st ∧ o = .violated) ∨
+        ∃ st nt sb, J.at b.st ∧ J.at (b.st.havoc st nt sb) ∧
+          o = .ok ⟨(b.st.havoc st nt sb).setLocal pv (true : Bool), b.ext⟩))
+  | .ite c thn els => (∃ e, c.evalT σ = .error e ∧ o = .halt e) ∨
+    (c.evalT σ = .ok true ∧ ∃ u, ExecP J σ thn u ∧ o = u.map (Out.drop thn.ext)) ∨
+    (c.evalT σ = .ok false ∧ ∃ u, ExecP J σ els u ∧ o = u.map (Out.drop els.ext))
+  | .block body => body.callsBack J.pay = true ∧
+    ∃ u, ExecP J σ body u ∧ o = u.map (Out.drop body.ext)
+  | .call .. | .loop .. => True
+  | .callRec f _ args ret body => ExecS J σ (.call f args ret (body ())) o
+  | .callReceiver f args r body op =>
+    ∃ u, ExecS J σ (.call f args (.storage _ r) body) u ∧ o = u.receiverOp op
+  | .callReceiverPush f args r body code value =>
+    ∃ v, ExecS J σ (.call f args (.storage _ r) body) v ∧
+      ((∃ a ref u, v = .ok a ∧ a.st.env.1 = some ref ∧
+          ExecP J (a.st.drop (.push .refl)) code u ∧
+          o = (u.pushPrefix code.ext value ref).map (fun b => ⟨b.st, a.ext.trans b.ext⟩)) ∨
+        (∃ a, v = .ok a ∧ a.st.env.1 = none ∧ o = .halt .revert) ∨
+        (∃ e, v = .halt e ∧ o = .halt e) ∨ (v = .violated ∧ o = .violated))
+  | .catchData _ _ _ sbody _ _ _ body =>
+    (Prog.callsBack J.pay sbody || Prog.callsBack J.pay body) = true ∧
+      ((∃ e, e ≠ .panic ∧ o = .halt e) ∨
+        ∃ bs a u, TRun.litBytesT bs TRun.nil σ = .ok a ∧ ExecP J a.st body u ∧
+          o = u.map fun o' => ⟨o'.st.drop ((Ext.push .refl).trans body.ext), a.ext.trans o'.ext⟩)
+  | .tryCall (ρ := ρ) (κ := κ) call rets ok err code pnc other sargs sbody self =>
+    let mine := self = true ∧ (call.addr.evalT σ).1 ≠ 0 ∧
+      (call.addr.evalT σ).1 = σ.tx.selfAddress.1
+    let theirs := self = true → (call.addr.evalT σ).1 ≠ σ.tx.selfAddress.1
+    let run := ExecS J σ (.call call.fn sargs (.rets rets.toRet) sbody)
+    o = .halt .revert ∨
+    (∃ vs e, rets.decodeT (C := C) (H := σ.H) vs = .error e ∧ o = .halt e) ∨
+    (¬ J.at σ ∧ o = .violated) ∨
+    (∃ st nt sb vs rest r u, J.at σ ∧ J.at (σ.havoc st nt sb) ∧
+      rets.decodeT vs = .ok (r, rest) ∧
+      ExecP J ((σ.havoc st nt sb).withEnv (TEnv.append ρ r σ.env)) ok u ∧
+      (self = true → (call.addr.evalT σ).1 ≠ 0 ∧
+        (call.addr.evalT σ).1 ≠ σ.tx.selfAddress.1) ∧
+      o = u.map (Out.drop ((Ext.append Γ ρ).trans ok.ext))) ∨
+    (∃ u, ExecP J σ err u ∧ o = u.map (Out.drop err.ext) ∧
+      (theirs ∨ mine ∧ ∃ d, run (.halt (.revertWith d)))) ∨
+    (∃ v u, ExecP J (σ.withEnv (TEnv.append κ (code.decodeT v) σ.env)) pnc u ∧
+      o = u.map (Out.drop ((Ext.append Γ κ).trans pnc.ext)) ∧
+      (theirs ∨ mine ∧ ∃ e, run (.halt e) ∧
+        (e = .panic ∨ ∃ d, e = .revertWith d ∧ Semantics.decodePanic d = some v))) ∨
+    (∃ u, ExecP J σ other u ∧ o = u.map (Out.drop other.ext) ∧
+      (theirs ∨ mine ∧ ∃ e, run (.halt e) ∧ (e = .revert ∨ ∃ d, e = .revertWith d))) ∨
+    (mine ∧ ((∃ a u, run (.ok a) ∧ ExecP J a.st ok u ∧
+        o = u.map fun o' => ⟨o'.st.drop ((Ext.append Γ ρ).trans ok.ext), a.ext.trans o'.ext⟩) ∨
+      (∃ e, run (.halt e) ∧ e ≠ .revert ∧ e ≠ .panic ∧ (∀ d, e ≠ .revertWith d) ∧ o = .halt e) ∨
+      (run .violated ∧ o = .violated)))
+  | _ => False
+
+/-- A callback run is the typed run of a statement that does not fork, or its arm of `Forks`. -/
+theorem forks {J : StateInv C} {Γ Γ' : Ctx} {σ : State C Γ} {s : Stmt C Γ Γ'}
+    {o : COut C σ.H Γ'} (he : ExecS J σ s o) :
+    (s.forksIn J.pay = false ∧ o = .ofRes (s.run σ)) ∨ Forks J σ s o :=
+  ExecS.casesOn
+    (motive_1 := fun σ s o _ => (s.forksIn J.pay = false ∧ o = .ofRes (s.run σ)) ∨ Forks J σ s o) he
+    (det := fun h => .inl ⟨h, rfl⟩)
+    (transferHalt := fun hp h => .inr ⟨hp, .inl ⟨_, h, rfl⟩⟩)
+    (transferViolated := fun hp h hj => .inr ⟨hp, .inr ⟨_, h, .inl ⟨hj, rfl⟩⟩⟩)
+    (transferResume := fun hp h hj hk => .inr ⟨hp, .inr ⟨_, h, .inr ⟨_, _, _, hj, hk, rfl⟩⟩⟩)
+    (sendHalt := fun hp h => .inr ⟨hp, .inl ⟨_, h, rfl⟩⟩)
+    (sendFailed := fun hp h => .inr ⟨hp, .inr (.inl ⟨rfl, .inr ⟨_, h⟩⟩)⟩)
+    (sendRefused := fun hp h => .inr ⟨hp, .inr (.inl ⟨rfl, .inl h⟩)⟩)
+    (sendViolated := fun hp h hj => .inr ⟨hp, .inr (.inr ⟨_, h, .inl ⟨hj, rfl⟩⟩)⟩)
+    (sendResume := fun hp h hj hk =>
+      .inr ⟨hp, .inr (.inr ⟨_, h, .inr ⟨_, _, _, hj, hk, rfl⟩⟩)⟩)
+    (iteHalt := fun h => .inr (.inl ⟨_, h, rfl⟩))
+    (iteThen := fun h hu => .inr (.inr (.inl ⟨h, _, hu, rfl⟩)))
+    (iteElse := fun h hu => .inr (.inr (.inr ⟨h, _, hu, rfl⟩)))
+    (callArgs := fun _ => .inr trivial)
+    (callBody := fun _ _ => .inr trivial)
+    (callRec := fun h => .inr h)
+    (callReceiver := fun h => .inr ⟨_, h, rfl⟩)
+    (callReceiverPush := fun h hr hu => .inr ⟨_, h, .inl ⟨_, _, _, rfl, hr, hu, rfl⟩⟩)
+    (callReceiverPushUnset := fun h hr => .inr ⟨_, h, .inr (.inl ⟨_, rfl, hr, rfl⟩)⟩)
+    (callReceiverPushHalt := fun h => .inr ⟨_, h, .inr (.inr (.inl ⟨_, rfl, rfl⟩))⟩)
+    (callReceiverPushViolated := fun h => .inr ⟨_, h, .inr (.inr (.inr ⟨rfl, rfl⟩))⟩)
+    (tryRevert := .inr (.inl rfl))
+    (tryDecode := fun h => .inr (.inr (.inl ⟨_, _, h, rfl⟩)))
+    (tryViolated := fun h => .inr (.inr (.inr (.inl ⟨h, rfl⟩))))
+    (tryOk := fun hj hk hd hu hg =>
+      .inr (.inr (.inr (.inr (.inl ⟨_, _, _, _, _, _, _, hj, hk, hd, hu, hg, rfl⟩)))))
+    (tryError := fun h hu => .inr (.inr (.inr (.inr (.inr (.inl ⟨_, hu, rfl, .inl h⟩))))))
+    (tryPanic := fun h hu =>
+      .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨_, _, hu, rfl, .inl h⟩)))))))
+    (tryOther := fun h hu =>
+      .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨_, hu, rfl, .inl h⟩))))))))
+    (trySelfOk := fun hz hs hc hu => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
+      ⟨⟨rfl, hz, hs⟩, .inl ⟨_, _, hc, hu, rfl⟩⟩))))))))
+    (trySelfHalt := fun hz hs hc h1 h2 h3 => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
+      ⟨⟨rfl, hz, hs⟩, .inr (.inl ⟨_, hc, h1, h2, h3, rfl⟩)⟩))))))))
+    (trySelfError := fun hz hs hc hu =>
+      .inr (.inr (.inr (.inr (.inr (.inl ⟨_, hu, rfl, .inr ⟨⟨rfl, hz, hs⟩, _, hc⟩⟩))))))
+    (trySelfOther := fun hz hs hc h hu => .inr (.inr (.inr (.inr (.inr (.inr (.inr
+      (.inl ⟨_, hu, rfl, .inr ⟨⟨rfl, hz, hs⟩, _, hc, h⟩⟩))))))))
+    (trySelfPanic := fun hz hs hc h hu => .inr (.inr (.inr (.inr (.inr (.inr
+      (.inl ⟨_, _, hu, rfl, .inr ⟨⟨rfl, hz, hs⟩, _, hc, h⟩⟩)))))))
+    (trySelfViolated := fun hz hs hc => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
+      ⟨⟨rfl, hz, hs⟩, .inr (.inr ⟨hc, rfl⟩)⟩))))))))
+    (loopHalt := fun _ _ => .inr trivial)
+    (loopExit := fun _ _ => .inr trivial)
+    (loopIter := fun _ _ _ _ => .inr trivial)
+    (loopStop := fun _ _ _ _ => .inr trivial)
+    (loopDiverge := fun _ => .inr trivial)
+    (block := fun h hu => .inr ⟨h, _, hu, rfl⟩)
+    (catchDataHalt := fun h he => .inr ⟨h, .inl ⟨_, he, rfl⟩⟩)
+    (catchDataBody := fun h hl hu => .inr ⟨h, .inr ⟨_, _, _, hl, hu, rfl⟩⟩)
+
+/-- The run of a statement that does not fork, as `forks` gives it, projects. -/
+theorem det_run {Γ Γ' Δ : Ctx} {J : StateInv C} {s : Stmt C Γ Γ'} {h : Thin Γ Δ} {τ : State C Δ}
+    {o' : COut C τ.H (s.wk h).1}
+    (hd : (s.wk h).2.2.forksIn J.pay = false ∧ o' = .ofRes ((s.wk h).2.2.run τ)) :
+    ∃ o, ExecS J (τ.thin h) s o ∧ CWkRel (s.wk h).2.1 (TEnv.off h τ.env) o o' :=
+  hd.2 ▸ det_unwk J s h τ hd.1
+
+/-- A statement that never forks projects. -/
+theorem leaf_unwk {Γ Γ' : Ctx} (J : StateInv C) (s : Stmt C Γ Γ')
+    (hs : s.forksIn J.pay = false) : UWkS J s := fun h _ _ he =>
+  have hf := (forksIn_stmt s h).trans hs
+  det_run ⟨hf, he.eq_run_of_forksIn hf⟩
 
 theorem loop_unwk {Γ Γ₁ : Ctx} (J : StateInv C) (a : LoopAnn C Γ) (c : Val C Γ .bool)
     (body : Prog C Γ Γ₁) (hb : UWkP J body) : UWkS J (.loop a c body) := by
@@ -146,6 +312,19 @@ theorem call_cases {Γ Γ' ps rs Γf : Ctx} (J : StateInv C) (σ : State C Γ)
       o = u.map (TRun.callLeave ret body.ext σ (ret.enterT (σ.withEnv a)))) :=
   ExecS.call_cases he
 
+/-- What a call's body leaves the weakened caller projects, `ret` still a variable. -/
+theorem call_leave {Γ Γ' Δ ps rs Γf : Ctx} (J : StateInv C) (h : Thin Γ Δ) (τ : State C Δ)
+    (f : Name) {args : Args C Γ ps} (ret : CallRet Γ rs Γ') (body : Prog C (rs ++ ps) Γf)
+    {a : TEnv C τ.H ps} (ha : args.evalT (τ.thin h) = .ok a)
+    {u : COut C (ret.enterT ((τ.thin h).withEnv a)).st.H Γf}
+    (hs : ExecP J (ret.enterT ((τ.thin h).withEnv a)).st body u) :
+    ∃ o, ExecS J (τ.thin h) (.call f args ret body) o ∧ CWkRel (ret.wk h).2.1 (TEnv.off h τ.env) o
+      (u.map (TRun.callLeave (ret.wk h).2.2 body.ext τ (ret.enterT ((τ.thin h).withEnv a)))) := by
+  have hr := callLeave_wk h (τ.thin h) τ.env ret body.ext (ret.enterT ((τ.thin h).withEnv a)) u
+  dsimp only [State.lift, State.thin, State.withEnv] at hr
+  rw [TEnv.put_thin h τ.env] at hr
+  exact ⟨_, ExecS.callBody ha hs, hr⟩
+
 theorem call_unwk {Γ Γ' ps rs Γf : Ctx} (J : StateInv C) (f : Name) (args : Args C Γ ps)
     (ret : CallRet Γ rs Γ') (body : Prog C (rs ++ ps) Γf) : UWkS J (.call f args ret body) := by
   intro Δ h τ o' he
@@ -154,22 +333,14 @@ theorem call_unwk {Γ Γ' ps rs Γf : Ctx} (J : StateInv C) (f : Name) (args : A
     ⟨err, ha, rfl⟩ | ⟨a, u, ha, hp, rfl⟩
   · exact ⟨_, ExecS.callArgs (f := f) (ret := ret) (body := body)
       ((args_thin h τ args).symm.trans ha), rfl⟩
-  · let ret₀ := ret
-    cases ret <;> have hs : ExecP J (ret₀.enterT ((τ.thin h).withEnv a)).st body u := hp
-    all_goals
-      have hr := callLeave_wk h (τ.thin h) τ.env ret₀ body.ext (ret₀.enterT ((τ.thin h).withEnv a)) u
-      dsimp only [State.lift, State.thin, State.withEnv] at hr
-      rw [TEnv.put_thin h τ.env] at hr
-      exact ⟨_, ExecS.callBody (J := J) (σ := τ.thin h) (f := f) (args := args)
-        (ret := ret₀) (body := body) ((args_thin h τ args).symm.trans ha) hs, hr⟩
+  · replace ha := (args_thin h τ args).symm.trans ha
+    cases ret <;> exact call_leave J h τ f _ body ha hp
 
 theorem callRec_cases {Γ Γ' ps rs : Ctx} (J : StateInv C) (σ : State C Γ) (f : Name) (dd : Nat)
     (args : Args C Γ ps) (ret : CallRet Γ rs Γ') (body : Unit → Prog C (rs ++ ps) (rs ++ ps))
     {o : COut C σ.H Γ'} (he : ExecS J σ (.callRec f dd args ret body) o) :
-    ExecS J σ (.call f args ret (body ())) o := by
-  cases he with
-  | det hf => exact nomatch hf
-  | callRec hc => exact hc
+    ExecS J σ (.call f args ret (body ())) o :=
+  (forks he).elim (fun h => nomatch h.1) id
 
 theorem callRec_unwk {Γ Γ' ps rs : Ctx} (J : StateInv C) (f : Name) (dd : Nat)
     (args : Args C Γ ps) (ret : CallRet Γ rs Γ') (body : Unit → Prog C (rs ++ ps) (rs ++ ps)) :
@@ -237,32 +408,28 @@ theorem transfer_ok {Γ Δ : Ctx} (h : Thin Γ Δ) (τ : State C Δ) (r amt : Va
 theorem transfer_unwk {Γ : Ctx} (J : StateInv C) (r amt : Val C Γ .uint) :
     UWkS J (.transfer r amt) := by
   intro Δ h τ o' he
-  cases he with
-  | det hf => exact det_unwk J _ h τ hf
-  | transferHalt hpay hp => exact ⟨_, .transferHalt hpay (transfer_error h τ r amt hp), rfl⟩
-  | @transferViolated _ _ _ _ b hpay hp hj =>
-    obtain ⟨a, ha, hr⟩ := transfer_ok h τ r amt hp
-    exact ⟨_, .transferViolated hpay ha (fun hk => hj ((inv_rel hr J).mp hk)), trivial⟩
-  | @transferResume _ _ _ _ b st nt sb hpay hp hj hk =>
-    obtain ⟨a, ha, hr⟩ := transfer_ok h τ r amt hp
-    have hr' := havoc_rel hr st nt sb
-    exact ⟨_, ExecS.transferResume hpay ha ((inv_rel hr J).mpr hj) ((inv_rel hr' J).mpr hk), hr'⟩
+  rcases forks he with hd | ⟨hpay, ⟨e, hp, rfl⟩ | ⟨b, hp, hb⟩⟩
+  · exact det_run hd
+  · exact ⟨_, .transferHalt hpay (transfer_error h τ r amt hp), rfl⟩
+  · obtain ⟨a, ha, hr⟩ := transfer_ok h τ r amt hp
+    rcases hb with ⟨hj, rfl⟩ | ⟨st, nt, sb, hj, hk, rfl⟩
+    · exact ⟨_, .transferViolated hpay ha (fun hk => hj ((inv_rel hr J).mp hk)), trivial⟩
+    · have hr' := havoc_rel hr st nt sb
+      exact ⟨_, .transferResume hpay ha ((inv_rel hr J).mpr hj) ((inv_rel hr' J).mpr hk), hr'⟩
 
 theorem send_unwk {Γ : Ctx} (J : StateInv C) (pv : Idx Γ (.val .bool))
     (r amt : Val C Γ .uint) (full : Bool) : UWkS J (.send pv r amt full) := by
   intro Δ h τ o' he
-  cases he with
-  | det hf => exact det_unwk J _ h τ hf
-  | sendHalt hpay hp =>
-    have hs := TRun.send_wk h (τ.thin h) τ.env pv r amt
+  rcases forks he with hd | ⟨hpay, ⟨e, hp, rfl⟩ | ⟨rfl, hp | ⟨b, hp⟩⟩ | ⟨b, hp, hb⟩⟩
+  · exact det_run hd
+  · have hs := TRun.send_wk h (τ.thin h) τ.env pv r amt
     dsimp only [State.lift, State.thin, State.withEnv] at hs
     rw [TEnv.put_thin h τ.env, hp] at hs
     change Except.error _ = liftedT h τ.env (TRun.send pv r amt (τ.thin h)) at hs
     cases ha : TRun.send pv r amt (τ.thin h) with
     | error e => rw [ha] at hs; cases hs; exact ⟨_, .sendHalt hpay ha, rfl⟩
     | ok o => rw [ha] at hs; cases hs
-  | sendRefused hpay hp =>
-    have hp' := hp
+  · have hp' := hp
     simp only [TRun.send, val_thin, bind, Except.bind] at hp'
     cases hr : r.evalT (τ.thin h) with
     | error e => rw [hr] at hp'; cases hp'
@@ -281,53 +448,44 @@ theorem send_unwk {Γ : Ctx} (J : StateInv C) (pv : Idx Γ (.val .bool))
         unfold sendT
         rw [hc]
         rfl
-  | sendFailed hpay hp =>
-    obtain ⟨a, ha, hr⟩ := transfer_ok h τ r amt hp
-    exact ⟨_, ExecS.sendFailed hpay ha, local_rel (thin_self h τ) pv false⟩
-  | sendViolated hpay hp hj =>
-    obtain ⟨a, ha, hr⟩ := transfer_ok h τ r amt hp
-    exact ⟨_, .sendViolated hpay ha (fun hk => hj ((inv_rel hr J).mp hk)), trivial⟩
-  | @sendResume _ _ _ _ _ _ b st nt sb hpay hp hj hk =>
-    obtain ⟨a, ha, hr⟩ := transfer_ok h τ r amt hp
-    have hr' := havoc_rel hr st nt sb
-    exact ⟨_, ExecS.sendResume hpay ha ((inv_rel hr J).mpr hj) ((inv_rel hr' J).mpr hk),
-      local_rel hr' pv true⟩
+  · obtain ⟨a, ha, -⟩ := transfer_ok h τ r amt hp
+    exact ⟨_, .sendFailed hpay ha, local_rel (thin_self h τ) pv false⟩
+  · obtain ⟨a, ha, hr⟩ := transfer_ok h τ r amt hp
+    rcases hb with ⟨hj, rfl⟩ | ⟨st, nt, sb, hj, hk, rfl⟩
+    · exact ⟨_, .sendViolated hpay ha (fun hk => hj ((inv_rel hr J).mp hk)), trivial⟩
+    · have hr' := havoc_rel hr st nt sb
+      exact ⟨_, .sendResume hpay ha ((inv_rel hr J).mpr hj) ((inv_rel hr' J).mpr hk),
+        local_rel hr' pv true⟩
 
 theorem ite_unwk {Γ Γ₁ Γ₂ : Ctx} (J : StateInv C) (c : Val C Γ .bool)
     (thn : Prog C Γ Γ₁) (els : Prog C Γ Γ₂) (ht : UWkP J thn) (hels : UWkP J els) :
     UWkS J (.ite c thn els) := by
   intro Δ h τ o' he
-  cases he with
-  | det hf => exact det_unwk J _ h τ hf
-  | iteHalt hc => exact ⟨_, .iteHalt ((val_thin h τ c).symm.trans hc), rfl⟩
-  | iteThen hc hp =>
-    obtain ⟨u, hu, hr⟩ := ht h τ hp
-    exact ⟨_, ExecS.iteThen ((val_thin h τ c).symm.trans hc) hu,
-      CWkRel.drop (Prog.wk_over thn h) hr⟩
-  | iteElse hc hp =>
-    obtain ⟨u, hu, hr⟩ := hels h τ hp
-    exact ⟨_, ExecS.iteElse ((val_thin h τ c).symm.trans hc) hu,
-      CWkRel.drop (Prog.wk_over els h) hr⟩
+  rcases forks he with hd | ⟨e, hc, rfl⟩ | ⟨hc, u', hp, rfl⟩ | ⟨hc, u', hp, rfl⟩
+  · exact det_run hd
+  · exact ⟨_, .iteHalt ((val_thin h τ c).symm.trans hc), rfl⟩
+  · obtain ⟨u, hu, hr⟩ := ht h τ hp
+    exact ⟨_, .iteThen ((val_thin h τ c).symm.trans hc) hu, CWkRel.drop (Prog.wk_over thn h) hr⟩
+  · obtain ⟨u, hu, hr⟩ := hels h τ hp
+    exact ⟨_, .iteElse ((val_thin h τ c).symm.trans hc) hu, CWkRel.drop (Prog.wk_over els h) hr⟩
 
 theorem block_unwk {Γ Γ₁ : Ctx} (J : StateInv C) (body : Prog C Γ Γ₁) (hb : UWkP J body) :
     UWkS J (.block body) := by
   intro Δ h τ o' he
-  cases he with
-  | det hf => exact det_unwk J _ h τ hf
-  | block ht hp =>
-    obtain ⟨u, hu, hr⟩ := hb h τ hp
-    exact ⟨_, ExecS.block ((callsBack_prog body h).symm.trans ht) hu,
+  rcases forks he with hd | ⟨ht, u', hp, rfl⟩
+  · exact det_run hd
+  · obtain ⟨u, hu, hr⟩ := hb h τ hp
+    exact ⟨_, .block ((callsBack_prog body h).symm.trans ht) hu,
       CWkRel.drop (Prog.wk_over body h) hr⟩
 
 theorem callReceiver_unwk {Γ ps Γf : Ctx} {E : Ty} (J : StateInv C) (f : Name)
     (args : Args C Γ ps) (r : Var) (body : Prog C ([.alias (.array E)] ++ ps) Γf)
     (op : ReceiverOp C Γ E) : UWkS J (.callReceiver f args r body op) := by
   intro Δ h τ o' he
-  cases he with
-  | det hf => exact det_unwk J _ h τ hf
-  | callReceiver hc =>
-    obtain ⟨u, hu, hr⟩ := call_unwk J f args (.storage _ r) body h τ hc
-    exact ⟨_, ExecS.callReceiver hu, receiverOp_wk h op hr⟩
+  rcases forks he with hd | ⟨u', hc, rfl⟩
+  · exact det_run hd
+  · obtain ⟨u, hu, hr⟩ := call_unwk J f args (.storage _ r) body h τ hc
+    exact ⟨_, .callReceiver hu, receiverOp_wk h op hr⟩
 
 /-- Every weakened callback run of `f().push(i++)` projects to the original caller. -/
 theorem callReceiverPush_unwk {Γ ps Γf Γv : Ctx} {E : Ty} (J : StateInv C) (f : Name)
@@ -335,38 +493,21 @@ theorem callReceiverPush_unwk {Γ ps Γf Γv : Ctx} {E : Ty} (J : StateInv C) (f
     (code : Prog C Γ Γv) (value : Src C Γv E) (hb : UWkP J code) :
     UWkS J (.callReceiverPush f args r body code value) := by
   intro Δ h τ o' he
-  cases he with
-  | det hf => exact det_unwk J _ h τ hf
-  | @callReceiverPush _ _ _ _ _ _ _ _ _ _ _ _ a ref u hc hp hu =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J f args (.storage _ r) body h τ hc
-    cases v with
-    | halt _ => cases hr
-    | violated => cases hr
-    | ok b =>
-      obtain ⟨d', hd, rfl⟩ := hr
-      obtain ⟨u', hu', hr'⟩ := hb h _ hu
-      dsimp only [State.drop, State.thin, State.lift, State.withEnv, Stmt.wk, CallRet.wk,
-        TEnv.drop, TEnv.put] at hu' hr'
-      rw [TEnv.thin_put h b.st.env.2 d'.2] at hu'
-      rw [TEnv.off_put h b.st.env.2 d'.2] at hr'
-      exact ⟨_, ExecS.callReceiverPush hv hp hu',
-        CWkRel.cat b d' hd (pushPrefix_wk code value ref h hr')⟩
-  | callReceiverPushUnset hc hp =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J f args (.storage _ r) body h τ hc
-    cases v with
-    | halt _ => cases hr
-    | violated => cases hr
-    | ok b =>
-      obtain ⟨d', hd, rfl⟩ := hr
-      exact ⟨_, ExecS.callReceiverPushUnset hv hp, rfl⟩
-  | callReceiverPushHalt hc =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J f args (.storage _ r) body h τ hc
-    cases v <;> cases hr
-    exact ⟨_, ExecS.callReceiverPushHalt hv, rfl⟩
-  | callReceiverPushViolated hc =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J f args (.storage _ r) body h τ hc
-    cases v <;> try cases hr
-    exact ⟨_, ExecS.callReceiverPushViolated hv, trivial⟩
+  rcases forks he with hd | ⟨v', hc, hv'⟩
+  · exact det_run hd
+  obtain ⟨v, hv, hr⟩ := call_unwk J f args (.storage _ r) body h τ hc
+  rcases hv' with ⟨a, ref, u, rfl, hp, hu, rfl⟩ | ⟨a, rfl, hp, rfl⟩ | ⟨e, rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · obtain ⟨b, d', rfl, hd, rfl⟩ := CWkRel.of_ok hr
+    obtain ⟨u', hu', hr'⟩ := hb h _ hu
+    dsimp only [State.drop, State.thin, State.lift, State.withEnv, Stmt.wk, CallRet.wk,
+      TEnv.drop, TEnv.put] at hu' hr'
+    rw [TEnv.thin_put h b.st.env.2 d'.2] at hu'
+    rw [TEnv.off_put h b.st.env.2 d'.2] at hr'
+    exact ⟨_, .callReceiverPush hv hp hu', CWkRel.cat b d' hd (pushPrefix_wk code value ref h hr')⟩
+  · obtain ⟨b, d', rfl, hd, rfl⟩ := CWkRel.of_ok hr
+    exact ⟨_, .callReceiverPushUnset hv hp, rfl⟩
+  · exact ⟨_, .callReceiverPushHalt (CWkRel.of_halt hr ▸ hv), rfl⟩
+  · exact ⟨_, .callReceiverPushViolated (CWkRel.of_violated hr ▸ hv), trivial⟩
 
 theorem thin_keepAll {Γ Δ : Ctx} {H : HTy} (h : Thin Γ Δ) :
     (ρ : Ctx) → (r : TEnv C H ρ) → (d : TEnv C H Δ) →
@@ -386,87 +527,59 @@ theorem tryCall_unwk {Γ ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} (J : StateI
   intro Δ h τ o' he
   have ha : (call.wk h).addr.evalT τ = call.addr.evalT (τ.thin h) := by
     simpa only [State.lift_thin] using Simple.evalT_wk h (τ.thin h) τ.env call.addr
-  cases he with
-  | trySelfOk hz hs hc hp =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
-    cases v with
-    | halt _ => cases hr
-    | violated => cases hr
-    | ok a =>
-      change CWkRel (Thin.keepAll ρ h) (TEnv.off h τ.env) (.ok a) _ at hr
-      obtain ⟨d', hd, rfl⟩ := hr
+  have hrun {e : THalt} (hc : ExecS J τ (.call call.fn (sargs.wk h) (.rets rets.toRet) sbody)
+      (.halt e)) : ExecS J (τ.thin h) (.call call.fn sargs (.rets rets.toRet) sbody) (.halt e) :=
+    let ⟨_, hv, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
+    CWkRel.of_halt hr ▸ hv
+  rcases forks he with hd | rfl | ⟨vs, e, hd, rfl⟩ | ⟨hj, rfl⟩ |
+    ⟨st, nt, sb, vs, rest, r, u', hj, hk, hd, hp, hg, rfl⟩ | ⟨u', hp, rfl, hs⟩ |
+    ⟨v, u', hp, rfl, hs⟩ | ⟨u', hp, rfl, hs⟩ | ⟨⟨rfl, hz, hs⟩, hr⟩
+  · exact det_run hd
+  · exact ⟨_, .tryRevert, rfl⟩
+  · exact ⟨_, .tryDecode hd, rfl⟩
+  · exact ⟨_, .tryViolated (fun hk => hj ((at_thin J h τ).mp hk)), trivial⟩
+  · obtain ⟨u, hu, hr⟩ := hok (Thin.keepAll ρ h)
+      ((τ.havoc st nt sb).withEnv (TEnv.append ρ r τ.env)) hp
+    dsimp only [State.thin, State.withEnv, State.havoc] at hu
+    rw [thin_keepAll h ρ r τ.env] at hu
+    exact ⟨_, .tryOk (J := J) (st := st) (nt := nt) (sb := sb) (vs := vs) (rest := rest)
+      ((at_thin J h τ).mpr hj) ((at_thin J h (τ.havoc st nt sb)).mpr hk) hd hu (ha ▸ hg),
+      CWkRel.drop ((Thin.Over.append h ρ).trans (Prog.wk_over ok (Thin.keepAll ρ h)))
+        (TEnv.off_keepAll h ρ r τ.env ▸ hr)⟩
+  · obtain ⟨u, hu, hr⟩ := herr h τ hp
+    refine ⟨_, ?_, CWkRel.drop (Prog.wk_over err h) hr⟩
+    rcases hs with hs | ⟨⟨rfl, hz, hs⟩, d, hc⟩
+    · exact .tryError (ha ▸ hs) hu
+    · exact .trySelfError (ha ▸ hz) (ha ▸ hs) (hrun hc) hu
+  · obtain ⟨u, hu, hr⟩ := hpnc (Thin.keepAll κ h)
+      (τ.withEnv (TEnv.append κ (code.decodeT v) τ.env)) hp
+    dsimp only [State.thin, State.withEnv] at hu
+    rw [thin_keepAll h κ (code.decodeT v) τ.env] at hu
+    refine ⟨_, ?_, CWkRel.drop ((Thin.Over.append h κ).trans
+      (Prog.wk_over pnc (Thin.keepAll κ h))) (TEnv.off_keepAll h κ (code.decodeT v) τ.env ▸ hr)⟩
+    rcases hs with hs | ⟨⟨rfl, hz, hs⟩, e, hc, he⟩
+    · exact .tryPanic (v := v) (ha ▸ hs) hu
+    · exact .trySelfPanic (v := v) (ha ▸ hz) (ha ▸ hs) (hrun hc) he hu
+  · obtain ⟨u, hu, hr⟩ := hoth h τ hp
+    refine ⟨_, ?_, CWkRel.drop (Prog.wk_over other h) hr⟩
+    rcases hs with hs | ⟨⟨rfl, hz, hs⟩, e, hc, he⟩
+    · exact .tryOther (ha ▸ hs) hu
+    · exact .trySelfOther (ha ▸ hz) (ha ▸ hs) (hrun hc) he hu
+  · rw [ha] at hz hs
+    rcases hr with ⟨b, u', hc, hp, rfl⟩ | ⟨e, hc, h1, h2, h3, rfl⟩ | ⟨hc, rfl⟩
+    · obtain ⟨v, hv, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
+      obtain ⟨a, d', rfl, hd, rfl⟩ := CWkRel.of_ok (h := Thin.keepAll ρ h) hr
       obtain ⟨u, hu, hr'⟩ := hok (Thin.keepAll ρ h) _ hp
       dsimp only [State.thin, State.lift, State.withEnv] at hu hr'
       rw [TEnv.thin_put] at hu
       rw [TEnv.off_put] at hr'
-      refine ⟨_, ExecS.trySelfOk (by rw [← ha]; exact hz) (by rw [← ha]; exact hs) hv hu, ?_⟩
+      refine ⟨_, .trySelfOk hz hs hv hu, ?_⟩
       rw [COut.map_dropCat, COut.map_dropCat]
       exact CWkRel.cat a d' hd (CWkRel.drop ((Thin.Over.append h ρ).trans
         (Prog.wk_over ok (Thin.keepAll ρ h))) hr')
-  | trySelfHalt hz hs hc h1 h2 h3 =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
-    cases v <;> cases hr
-    exact ⟨_, ExecS.trySelfHalt (by rw [← ha]; exact hz) (by rw [← ha]; exact hs) hv h1 h2 h3,
-      rfl⟩
-  | trySelfViolated hz hs hc =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
-    cases v <;> try cases hr
-    exact ⟨_, ExecS.trySelfViolated (by rw [← ha]; exact hz) (by rw [← ha]; exact hs) hv,
-      trivial⟩
-  | det hf => exact det_unwk J _ h τ hf
-  | tryRevert => exact ⟨_, .tryRevert, rfl⟩
-  | tryDecode hd => exact ⟨_, .tryDecode hd, rfl⟩
-  | tryViolated hj => exact ⟨_, .tryViolated (fun hk => hj ((at_thin J h τ).mp hk)), trivial⟩
-  | tryOk hj hk hd hp hg =>
-    rename_i st nt sb vs rest r u'
-    obtain ⟨u, hu, hr⟩ := hok (Thin.keepAll ρ h)
-      ((τ.havoc st nt sb).withEnv (TEnv.append ρ r τ.env)) hp
-    dsimp only [State.thin, State.withEnv, State.havoc] at hu
-    rw [thin_keepAll h ρ r τ.env] at hu
-    refine ⟨_, ExecS.tryOk (J := J) (st := st) (nt := nt) (sb := sb) (vs := vs) (rest := rest)
-      ((at_thin J h τ).mpr hj) ((at_thin J h (τ.havoc st nt sb)).mpr hk) hd hu
-      (by rw [← ha]; exact hg), ?_⟩
-    simpa only [State.withEnv, TEnv.off_keepAll] using
-      (CWkRel.drop ((Thin.Over.append h ρ).trans (Prog.wk_over ok (Thin.keepAll ρ h))) hr)
-  | tryError hsf hp =>
-    obtain ⟨u, hu, hr⟩ := herr h τ hp
-    exact ⟨_, ExecS.tryError (by rw [← ha]; exact hsf) hu, CWkRel.drop (Prog.wk_over err h) hr⟩
-  | tryPanic hsf hp =>
-    rename_i v u'
-    obtain ⟨u, hu, hr⟩ := hpnc (Thin.keepAll κ h)
-      (τ.withEnv (TEnv.append κ (code.decodeT v) τ.env)) hp
-    dsimp only [State.thin, State.withEnv] at hu
-    rw [thin_keepAll h κ (code.decodeT v) τ.env] at hu
-    refine ⟨_, ExecS.tryPanic (v := v) (by rw [← ha]; exact hsf) hu, ?_⟩
-    simpa only [State.withEnv, TEnv.off_keepAll] using
-      (CWkRel.drop ((Thin.Over.append h κ).trans (Prog.wk_over pnc (Thin.keepAll κ h))) hr)
-  | tryOther hsf hp =>
-    obtain ⟨u, hu, hr⟩ := hoth h τ hp
-    exact ⟨_, ExecS.tryOther (by rw [← ha]; exact hsf) hu, CWkRel.drop (Prog.wk_over other h) hr⟩
-  | trySelfError hz hs hc hp =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
-    cases v <;> cases hr
-    obtain ⟨u, hu, hr⟩ := herr h τ hp
-    exact ⟨_, ExecS.trySelfError (by rw [← ha]; exact hz) (by rw [← ha]; exact hs) hv hu,
-      CWkRel.drop (Prog.wk_over err h) hr⟩
-  | trySelfOther hz hs hc he hp =>
-    obtain ⟨v, hv, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
-    cases v <;> cases hr
-    obtain ⟨u, hu, hr⟩ := hoth h τ hp
-    exact ⟨_, ExecS.trySelfOther (by rw [← ha]; exact hz) (by rw [← ha]; exact hs) hv he hu,
-      CWkRel.drop (Prog.wk_over other h) hr⟩
-  | trySelfPanic hz hs hc he hp =>
-    rename_i v u' e₀
-    obtain ⟨w, hw, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
-    cases w <;> cases hr
-    obtain ⟨u, hu, hr⟩ := hpnc (Thin.keepAll κ h)
-      (τ.withEnv (TEnv.append κ (code.decodeT v) τ.env)) hp
-    dsimp only [State.thin, State.withEnv] at hu
-    rw [thin_keepAll h κ (code.decodeT v) τ.env] at hu
-    refine ⟨_, ExecS.trySelfPanic (v := v) (by rw [← ha]; exact hz) (by rw [← ha]; exact hs)
-      hw he hu, ?_⟩
-    simpa only [State.withEnv, TEnv.off_keepAll] using
-      (CWkRel.drop ((Thin.Over.append h κ).trans (Prog.wk_over pnc (Thin.keepAll κ h))) hr)
+    · exact ⟨_, .trySelfHalt hz hs (hrun hc) h1 h2 h3, rfl⟩
+    · obtain ⟨v, hv, hr⟩ := call_unwk J call.fn sargs (.rets rets.toRet) sbody h τ hc
+      exact ⟨_, .trySelfViolated hz hs (CWkRel.of_violated hr ▸ hv), trivial⟩
 
 /-- A `catch` clause binding the data, unweakened: the same bytes allocated
 (`TRun.litBytesT_wk`), its body unweakened under the bound local. -/
@@ -475,17 +588,13 @@ theorem catchData_unwk {Γ ρ ps Γf Γ₁ : Ctx} (J : StateInv C) (call : ExtCa
     (kind : CatchKind) (x : Var) (body : Prog C (.mem bytesR :: Γ) Γ₁) (hb : UWkP J body) :
     UWkS J (.catchData call rets sargs sbody self kind x body) := by
   intro Δ h τ o' he
-  cases he with
-  | det hf => exact det_unwk J _ h τ hf
-  | catchDataHalt hc hne =>
-    refine ⟨_, ExecS.catchDataHalt ?_ hne, rfl⟩
-    have hc' : (Prog.callsBack J.pay sbody || (body.wk (.keep h)).2.2.callsBack J.pay) = true := hc
-    rwa [callsBack_prog body (.keep h)] at hc'
-  | catchDataBody hc hl hp =>
-    rename_i bs o₁ u
-    have hc' : (Prog.callsBack J.pay sbody || (body.wk (.keep h)).2.2.callsBack J.pay) = true := hc
-    rw [callsBack_prog body (.keep h)] at hc'
-    have hw := TRun.litBytesT_wk (k := TRun.nil) (k' := TRun.nil) (h₁ := .keep h) h
+  rcases forks he with hd | ⟨hc, hb'⟩
+  · exact det_run hd
+  replace hc : (Prog.callsBack J.pay sbody || (body.wk (.keep h)).2.2.callsBack J.pay) = true := hc
+  rw [callsBack_prog body (.keep h)] at hc
+  rcases hb' with ⟨e, hne, rfl⟩ | ⟨bs, b, u', hl, hp, rfl⟩
+  · exact ⟨_, .catchDataHalt hc hne, rfl⟩
+  · have hw := TRun.litBytesT_wk (k := TRun.nil) (k' := TRun.nil) (h₁ := .keep h) h
       (fun a d' => ⟨d', (offWk_self _ _).symm, rfl⟩) (τ.thin h) τ.env bs
     dsimp only [State.lift, State.thin, State.withEnv] at hw
     rw [TEnv.put_thin h τ.env] at hw
@@ -493,16 +602,15 @@ theorem catchData_unwk {Γ ρ ps Γf Γ₁ : Ctx} (J : StateInv C) (call : ExtCa
     rw [hl] at hw
     revert hw
     cases hl' : TRun.litBytesT bs TRun.nil (τ.thin h) with
-    | error => intro hw; exact hw.elim
+    | error => exact False.elim
     | ok a =>
-      intro hw
-      obtain ⟨d', hd, he1⟩ := hw
+      rintro ⟨d', hd, he1⟩
       cases he1
-      obtain ⟨u₀, hu, hr⟩ := hb (.keep h) _ hp
+      obtain ⟨u, hu, hr⟩ := hb (.keep h) _ hp
       dsimp only [State.thin, State.lift, State.withEnv] at hu hr
       rw [TEnv.thin_put] at hu
       rw [TEnv.off_put] at hr
-      refine ⟨_, ExecS.catchDataBody hc' hl' hu, ?_⟩
+      refine ⟨_, .catchDataBody hc hl' hu, ?_⟩
       rw [COut.map_dropCat, COut.map_dropCat]
       exact CWkRel.cat a d' hd (CWkRel.drop (Thin.Over.trans (.push (.refl h))
         (Prog.wk_over body (.keep h))) hr)
@@ -546,10 +654,7 @@ theorem stmt_unwk (J : StateInv C) : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → 
   | _, _, .assignFromMem .. | _, _, .assignMem ..
   | _, _, .delete .. | _, _, .deleteMem .. | _, _, .assignNew ..
   | _, _, .require .. | _, _, .assert .. | _, _, .revert | _, _, .assumeFalse
-  | _, _, .revertData .. => by
-    intro h τ o' he
-    rw [he.eq_run rfl]
-    exact det_unwk J _ h τ rfl
+  | _, _, .revertData .. => leaf_unwk J _ rfl
 
 theorem prog_unwk (J : StateInv C) : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') → UWkP J P
   | _, _, .nil => by

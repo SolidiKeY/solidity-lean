@@ -158,6 +158,9 @@ private theorem cost_le (f : String) : cost f ≤ 9 := by
   unfold cost
   split <;> first | decide | (split <;> decide)
 
+private theorem cost_uint : cost "uint" = 1 := rfl
+private theorem cost_int : cost "int" = 1 := rfl
+
 /-- Ten layers suffice: a type-name call costs at most nine, and the
 word conversion adds one beyond the original arithmetic constructor. -/
 def wrapOverhead : Nat := 10
@@ -171,7 +174,7 @@ private theorem word_height_le (l : RawExpr) : height (match l.litVal? with
     | none => .call "uint" [l]) ≤ height l + 1 := by
   split
   · exact Nat.le_add_left ..
-  · exact call_height_le 1 (Nat.le_refl _) (Nat.le_refl _)
+  · exact call_height_le 1 (Nat.le_of_eq cost_uint) (Nat.le_refl _)
 
 /-- The bound at every node. Each continuation of `narrowWrapNode` is proved once, for an
 arbitrary operator, and each result is bounded one layer at a time. -/
@@ -242,7 +245,7 @@ private theorem wrap_node (C : Contract) (unc : Bool) (Γ : ECtx) (e : RawExpr) 
     have hneg (a : RawExpr) (ha : height a + 1 ≤ height e) :
         Obs (pure (neg a) : Except String RawExpr)
           (fun out => height out ≤ height e + wrapOverhead) :=
-      hcast _ _ (binop_height_le h1 (Nat.le_trans (call_height_le 1 (Nat.le_refl _) (Nat.le_refl _)) ha))
+      hcast _ _ (binop_height_le h1 (Nat.le_trans (call_height_le 1 (Nat.le_of_eq cost_uint) (Nat.le_refl _)) ha))
     refine obs_ite ?_ (obs_any fun _ => hsigned ⟨⟩)
     split
     · exact obs_ite hsame (hneg _ (Nat.le_of_eq (Nat.add_comm ..)))
@@ -253,8 +256,8 @@ private theorem wrap_node (C : Contract) (unc : Bool) (Γ : ECtx) (e : RawExpr) 
       · exact hsame
       · refine obs_ite obs_throw_bind (obs_any fun _ => obs_ite ?_ (obs_any fun _ => ?_))
         · exact hcast _ _ (binop_height_le
-            (Nat.le_trans (call_height_le 1 (Nat.le_refl _) (Nat.le_refl _)) h.1)
-            (Nat.le_trans (call_height_le 1 (Nat.le_refl _) (Nat.le_refl _)) h.2))
+            (Nat.le_trans (call_height_le 1 (Nat.le_of_eq cost_uint) (Nat.le_refl _)) h.1)
+            (Nat.le_trans (call_height_le 1 (Nat.le_of_eq cost_uint) (Nat.le_refl _)) h.2))
         · exact obs_pure (Nat.le_trans (fullIntDiv_height_le h.1 h.2)
             (Nat.add_le_add_left (by decide) _))
     · exact obs_any fun _ => hsigned ⟨⟩
