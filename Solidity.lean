@@ -4889,7 +4889,9 @@ import Solidity.Tools.RefuteFirst.Gen
 import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.Session
 import Solidity.Tools.RefuteFirst.SessionModel
+import Solidity.Tools.RefuteFirst.SessionTest
 import Solidity.Tools.RefuteFirst.Statement
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.Tools.RefuteFirst.Taclets
@@ -4915,6 +4917,8 @@ import Solidity.Typing.CanonTest
 import Solidity.Typing.CleanTail
 import Solidity.Typing.CleanTailFlow
 import Solidity.Typing.CleanTailFlow.Accepts
+import Solidity.Typing.CleanTailFlow.Live
+import Solidity.Typing.CleanTailFlow.Steps
 import Solidity.Typing.CleanTailRun
 import Solidity.Typing.Constructibility
 import Solidity.Typing.Fits
