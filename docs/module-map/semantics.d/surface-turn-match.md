@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/LowerCorrect/TurnMatch.lean` | Two `TLoop` loops on different state types related turn by turn: related steps give related states or outcomes after every number of turns (`TLoop.iterN_match`, `TLoop.done_iff_of_match`) and related runs, divergence included (`TLoop.run_match`); the condition and the body apart (`TLoop.run_rel`), and equal outcomes after projecting the final states (`TLoop.run_map_eq`). The checked instance `TurnMatchCheck` relates a loop with a three-way flag to one with two Booleans, one case that ends and one that diverges. No surface syntax. |
