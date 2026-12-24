@@ -280,8 +280,8 @@ theorem balancePrice_ledger {σ : State Vault Frame} {L : TokenLedger} (h : Answ
   refine ⟨_, (balancePrice_answered hw).trans (if_neg hs), ?_⟩
   rw [← hL, Int.toNat_of_nonneg (PrimTy.uint_nonneg w)]; rfl
 
-/-- **The prices before and after a move to the vault**, whose sender is
-then someone else. -/
+/-- **The prices before and after a move to the vault**, whose sender is then
+someone else; that the vault did not start the move is `later`. -/
 theorem donation_prices (σ : State Vault Frame) (tx : TTx) (m : TokenMove)
     (hdst : m.dst = self σ) (hs : (sharesOf σ).1 ≠ 0) :
     ProtocolProof (donationPremises σ tx m) (m.src ≠ self σ ∧
@@ -419,8 +419,10 @@ example : priceByBalance (later before (table (.ok [⟨11, rfl⟩]))) = priceByB
   .trans (b := .ok ⟨1, rfl⟩) (balancePrice_answered (w := ⟨11, rfl⟩) (ws := []) rfl)
     prices_differ.1.symm
 
-/-- Empty return data and a failed call revert. -/
+/-- Empty return data, a failed call and a call with no recorded outcome revert. -/
 example : balancePrice.runR (vault (.ok [])) = .error .revert :=
+  balancePrice_unanswered fun _ _ h => by cases h
+example : balancePrice.runR (vault (.error [])) = .error .revert :=
   balancePrice_unanswered fun _ _ h => by cases h
 example : balancePrice.runR (later before {}) = .error .revert :=
   balancePrice_unanswered fun _ _ h => by cases h
