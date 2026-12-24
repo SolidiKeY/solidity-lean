@@ -1,0 +1,61 @@
+{
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.getRoleAdmin_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.grantRole_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.grantRoleCore_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.hasRole_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.initial": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.mint_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.mint_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.mint_minter": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.mint_wraps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.mintCore_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.mintCore_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/RoleMint.lean:Solidity.Examples.SumInvariants.RoleMint.mintCore_wraps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
