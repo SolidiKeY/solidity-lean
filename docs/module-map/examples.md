@@ -451,6 +451,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Multisig.lean` | [si15-multisig-confirmation-count.md](examples.d/si15-multisig-confirmation-count.md) |  |
 | `Examples/SumInvariants/HardhatToken.lean` | [si16-hardhat-token-sum-invariant.md](examples.d/si16-hardhat-token-sum-invariant.md) |  |
 | `Examples/SumInvariants/RoleMint.lean` | [si17-role-mint-no-wrap.md](examples.d/si17-role-mint-no-wrap.md) |  |
+| `Examples/SumInvariants/StakingPool.lean` | [si18-staking-pool-sum-invariant.md](examples.d/si18-staking-pool-sum-invariant.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
 | `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
