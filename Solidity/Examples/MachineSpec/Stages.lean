@@ -197,7 +197,7 @@ theorem of_early {Γ Δ Γ' Γ₀ : Ctx} {pre : Fml Staged Γ} {U : Upd Staged �
 
 /-! ## The obligations, the kept deadlines included
 
-Each `steps` is the walk's length as `sol_prove?` reports it, which saves the shorter tries. -/
+Each `steps` is the bound `sol_prove?` reports, which saves the tries with smaller ones. -/
 
 open scoped Scoped
 
