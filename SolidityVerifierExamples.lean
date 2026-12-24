@@ -381,8 +381,8 @@ import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
+import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.ERC721Ownership
-import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.FixedRateVault
 import Solidity.Examples.SumInvariants.GovernorCounting
 import Solidity.Examples.SumInvariants.HardhatToken
@@ -579,6 +579,7 @@ import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.ERC20Pausable
+import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.LinkedList
