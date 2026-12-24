@@ -1,0 +1,67 @@
+{
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.bytesRoundTrip_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.toBytes32_apart": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.toBytes32_injective": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.toBytes32_toUint256": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.toUint256_apart": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.toUint256_injective": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.toUint256_toBytes32": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.uintRoundTrip_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.EncodePackedLength.documented_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.EncodePackedLength.dynamic_collision": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.EncodePackedLength.packedValues_encoded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.EncodePackedLength.packedValues_injective": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PackedBytes.lean:Solidity.Examples.TotalSpecs.PackedBytes.EncodePackedLength.udvt_padded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
