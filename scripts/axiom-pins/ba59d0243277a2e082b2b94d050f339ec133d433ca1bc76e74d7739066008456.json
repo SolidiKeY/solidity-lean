@@ -1,0 +1,52 @@
+{
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.exists_owner": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.owner_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.renounceOwnership_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.reverts_after_renounce": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.transferOwnership_not_owner_only": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.transferOwnership_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.transferZeroReverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.zeroCallerReturns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.Solmate.setOwner_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.Solmate.setOwnerZeroReturns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
