@@ -320,7 +320,7 @@ theorem uniqE_bin {Γ : Ctx} {e a b : Syn .expr} {k : BinKind} (hb : e.binOp? = 
     refine ⟨rfl, ?_⟩
     simp only [Typed.toR]
     rw [eq_of_heq e1, eq_of_heq e2]
-  | shift =>
+  | shift | exp =>
     obtain ⟨_, _, _, da, db, _, _, _, rfl, h⟩ := i
     obtain ⟨_, _, _, da', db', _, _, _, rfl, h'⟩ := i'
     cases h; cases h'
@@ -329,31 +329,7 @@ theorem uniqE_bin {Γ : Ctx} {e a b : Syn .expr} {k : BinKind} (hb : e.binOp? = 
     refine ⟨rfl, ?_⟩
     simp only [Typed.toR]
     rw [eq_of_heq e1, eq_of_heq e2]
-  | exp =>
-    obtain ⟨_, _, _, da, db, _, _, _, rfl, h⟩ := i
-    obtain ⟨_, _, _, da', db', _, _, _, rfl, h'⟩ := i'
-    cases h; cases h'
-    obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da da'
-    obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db db'
-    refine ⟨rfl, ?_⟩
-    simp only [Typed.toR]
-    rw [eq_of_heq e1, eq_of_heq e2]
-  | order =>
-    obtain ⟨rfl, i⟩ := i
-    obtain ⟨rfl, i'⟩ := i'
-    rcases i with ⟨_, _, _, _, da, db, hc, _, h⟩ | ⟨_, _, _, _, ha, hq, h⟩ <;>
-      rcases i' with ⟨_, _, _, _, da', db', hc', _, h'⟩ | ⟨_, _, _, _, ha', hq', h'⟩ <;> cases h <;> cases h'
-    · obtain ⟨rfl, e1⟩ := ih.e _ hs.1 da da'
-      obtain ⟨rfl, e2⟩ := ih.e _ hs.2 db db'
-      cases hc.symm.trans hc'
-      refine ⟨rfl, ?_⟩
-      simp only [Typed.toR]
-      rw [eq_of_heq e1, eq_of_heq e2]
-    · exact (bin_const_false ha' hq' da db hc).elim
-    · exact (bin_const_false ha hq da' db' hc').elim
-    · cases ha.symm.trans ha'; cases hq.symm.trans hq'
-      exact ⟨rfl, HEq.rfl⟩
-  | eq =>
+  | order | eq =>
     obtain ⟨rfl, i⟩ := i
     obtain ⟨rfl, i'⟩ := i'
     rcases i with ⟨_, _, _, _, da, db, hc, _, h⟩ | ⟨_, _, _, _, ha, hq, h⟩ <;>
