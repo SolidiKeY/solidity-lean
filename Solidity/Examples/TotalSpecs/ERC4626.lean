@@ -136,45 +136,37 @@ local macro "conversion_leaf " n:str ppSpace d:str : tactic => `(tactic| (
 
 /-! ## The conversions, total -/
 
+set_option hygiene false in
+/-- The total specification of the callee of `c`, a conversion of `x` by the roots `n` and
+`d`: `requires n + 1`, `d + 1` and `x * (n + 1)` within `uint`; `ensures \result ==
+x * (n + 1) / (d + 1)`; the frame keeps every variable of the contract. -/
+local macro "conversion% " c:ident n:ident d:ident : term => `(
+  TotalSpec (call_part% 1 $c) (call_part% 2 $c)
+    cdlIn![uint se1]{
+      $n:ident + 1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
+        $d:ident + 1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
+        se1 * ($n:ident + 1) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
+    cdlIn![uint se1, old, oldNet, uint se2]{
+      se2 = se1 * (find(old, $n:ident) + 1) / (find(old, $d:ident) + 1) }
+    cdlIn![uint se1, old, oldNet, uint se2]{
+      find(storage, asset) = find(old, asset) ∧
+        find(storage, totalAssets) = find(old, totalAssets) ∧
+        find(storage, totalSupply) = find(old, totalSupply) ∧
+        (∀ uint k; find(storage, balanceOf[k]) = find(old, balanceOf[k])) })
+
 def sharesCall : Fml ERC4626 [] := dl!{ [ uint256 r = _convertToShares(a); ] true }
 
-/-- `requires totalSupply + 1`, `totalAssets + 1` and `assets * (totalSupply + 1)` within
-`uint`; `ensures \result == assets * (totalSupply + 1) / (totalAssets + 1)`; every
-variable of the contract kept; a revert otherwise. -/
-theorem _convertToShares_total :
-    TotalSpec (call_part% 1 sharesCall) (call_part% 2 sharesCall)
-      cdlIn![uint se1]{
-        totalSupply + 1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
-          totalAssets + 1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
-          se1 * (totalSupply + 1) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
-      cdlIn![uint se1, old, oldNet, uint se2]{
-        se2 = se1 * (find(old, totalSupply) + 1) / (find(old, totalAssets) + 1) }
-      cdlIn![uint se1, old, oldNet, uint se2]{
-        find(storage, asset) = find(old, asset) ∧
-          find(storage, totalAssets) = find(old, totalAssets) ∧
-          find(storage, totalSupply) = find(old, totalSupply) ∧
-          (∀ uint k; find(storage, balanceOf[k]) = find(old, balanceOf[k])) } := by
+/-- `_convertToShares(assets)` returns `assets * (totalSupply + 1) / (totalAssets + 1)`
+where both increments and the product fit in a `uint`, storage kept, and reverts elsewhere. -/
+theorem _convertToShares_total : conversion% sharesCall totalSupply totalAssets := by
   refine TotalSpec.ofValid' (args := call_part% 0 sharesCall) ?_ ?_ <;>
     (sol_symex; conversion_leaf "totalSupply" "totalAssets")
 
 def assetsCall : Fml ERC4626 [] := dl!{ [ uint256 r = _convertToAssets(s); ] true }
 
-/-- `requires totalAssets + 1`, `totalSupply + 1` and `shares * (totalAssets + 1)` within
-`uint`; `ensures \result == shares * (totalAssets + 1) / (totalSupply + 1)`; every
-variable of the contract kept; a revert otherwise. -/
-theorem _convertToAssets_total :
-    TotalSpec (call_part% 1 assetsCall) (call_part% 2 assetsCall)
-      cdlIn![uint se1]{
-        totalAssets + 1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
-          totalSupply + 1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 ∧
-          se1 * (totalAssets + 1) <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 }
-      cdlIn![uint se1, old, oldNet, uint se2]{
-        se2 = se1 * (find(old, totalAssets) + 1) / (find(old, totalSupply) + 1) }
-      cdlIn![uint se1, old, oldNet, uint se2]{
-        find(storage, asset) = find(old, asset) ∧
-          find(storage, totalAssets) = find(old, totalAssets) ∧
-          find(storage, totalSupply) = find(old, totalSupply) ∧
-          (∀ uint k; find(storage, balanceOf[k]) = find(old, balanceOf[k])) } := by
+/-- `_convertToAssets(shares)` returns `shares * (totalAssets + 1) / (totalSupply + 1)`
+where both increments and the product fit in a `uint`, storage kept, and reverts elsewhere. -/
+theorem _convertToAssets_total : conversion% assetsCall totalAssets totalSupply := by
   refine TotalSpec.ofValid' (args := call_part% 0 assetsCall) ?_ ?_ <;>
     (sol_symex; conversion_leaf "totalAssets" "totalSupply")
 
