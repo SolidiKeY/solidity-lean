@@ -1,0 +1,90 @@
+{
+ "schemaVersion": 2,
+ "family": "Swc",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedFixed.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "a4d51ebabb4d5be0ab8614905c8298a3971c48001636c4e8ca6e5b8bd89a407c",
+    "fixture": "fixtures/Swc/MultiOwnedFixed.sol",
+    "fixtureSha256": "f70c7bd085e6888dce2ba8ad567aaad3337584f50ae6ebc49b62cba4a87ce9ca"
+   },
+   "workload": {
+    "path": "Swc/MultiOwnedFixedState.sol",
+    "sha256": "a2ee6a4ab2b0344b230359abdd1c67761bda30ebed0ea96993378f26471f9d8b"
+   },
+   "contract": "MultiOwnedFixedState",
+   "operations": [
+    {
+     "contract": "MultiOwnable",
+     "signature": "newOwner(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "root": "4098",
+     "owners": {
+      "entries": [
+       [
+        "4098",
+        "4098"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4098",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedVulnerable.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "67010fbb98ae031ab03f972895b356bcea99ffc8a2a139d56dafe9a660cdae4e",
+    "fixture": "fixtures/Swc/MultiOwnedVulnerable.sol",
+    "fixtureSha256": "9411fbfc3d5daab37819f3e18b0949f84f86f7d0fde42e3dceaeb3832fa8af7f"
+   },
+   "workload": {
+    "path": "Swc/MultiOwnedVulnerableState.sol",
+    "sha256": "3f766070d8e7e69cabb1756000f7c1b4ea37f71c7d905d50a16ea97e8332fc34"
+   },
+   "contract": "MultiOwnedVulnerableState",
+   "operations": [
+    {
+     "contract": "MultiOwnable",
+     "signature": "newOwner(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "root": "4098",
+     "owners": {
+      "entries": [
+       [
+        "4098",
+        "4098"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4098",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}
