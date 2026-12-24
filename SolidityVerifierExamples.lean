@@ -391,6 +391,7 @@ import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
+import Solidity.Examples.SumInvariants.StakingRewards
 import Solidity.Examples.SumInvariants.Voting
 import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.SumInvariants.WrappedEther
