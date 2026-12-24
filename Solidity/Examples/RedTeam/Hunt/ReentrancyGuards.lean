@@ -1,5 +1,4 @@
 import Solidity.Examples.Tactics.CallerModel
-import Solidity.Semantics.Lifetime
 
 /-!
 # Reentrancy hunt: a lock that a paid callback opens
@@ -21,18 +20,20 @@ lock a payment opens.
 
 **Witness.** `payToEnter` has the one entry `require(!locked || msg.value > 0); x = 2;`, declared
 guarded. `payToEnter_accepted`: the three conditions hold for `lockF`. `payToEnter_paid`: with
-`1` attached, the entry's own body completes while the lock is held and leaves `x == 2`; the payment
-is booked by the repository's `Lifetime.World.enter`. `payToEnter_broken`: `lockF` is false under
-every caller model that allows this callback. Paying without calling a function does the same to a
+`1` attached, the entry's own body completes while the lock is held and leaves `x == 2` (`PaidCall`:
+`Reentry.Call` with the value booked). `payToEnter_broken`: `lockF` is false under every caller
+model that allows the paid callbacks. Paying without calling a function does the same to a
 claim about the balance: `receiving` adds `receive() external payable {}`, declared unguarded
 (`balance_accepted`, `receive_paid`, `balance_broken`).
 
-**Limits.** No solc or EVM run was made. `lockF` pays by `transfer`, which `withCallback` reads as a
-callee that may call back; on chain its 2300 gas would not pay for `payToEnter`'s write. `Reentry.Call`
-is the same for a call that forwards all the gas (`ExecSM.sendResume`).
+**Limits.** No solc or EVM run was made. Both claims pay by `transfer`, which `withCallback` reads as
+a callee that may call back; on chain its 2300 gas would pay neither for a call with value nor for
+`payToEnter`'s write, so the witnesses are about the model's `transfer`. A call that forwards all the
+gas reads the same `Reentry.Call` (`ExecSM.sendResume`), but no witness for it is proved here.
 
 **Suggested fix.** Let `Reentry` say which entries are payable, and let `Call` attach any value to
-those, booked as `World.enter` does.
+those, booked in the ledger and the balance. Transient storage must stay as it is (it is the same
+transaction, unlike `Lifetime.World.enter`), and a call by the contract to itself moves no funds.
 
 ## The other points
 
@@ -64,7 +65,7 @@ the payment of `0` booked. -/
 def away (x : Int) (hx : PrimTy.uint.inRange x = true := by decide) : State Locked [] :=
   { before with storage := lockSt x true hx, net := [(u 7, 0)] }
 
-/-- The runs of `lockF`'s program from `before` that resume with `x == 2`, for any model that allows it. -/
+/-- `lockF` is false at `before` under every model that lets the callee resume with `x == 2`. -/
 theorem lockF_broken {M : CallerModel Locked} {b : Bool} {nt : Ledger} {sb : PrimTy.uint.Denote}
     (hA : M.Allows (Invariant.top.fml.stateInv true) ((away 1).push (t := .val .uint) (u 7))
       (lockSt 2 b) nt sb) :
@@ -78,26 +79,31 @@ theorem lockF_broken {M : CallerModel Locked} {b : Bool} {nt : Ledger} {sb : Pri
   simp only [COut.after, holdsR, holds] at H2
   cases b <;> exact absurd H2 (by with_unfolding_all exact fun h => nomatch h)
 
-/-- `lockF` for every caller model that changes nothing while the lock is held (`lock_setX`'s proof). -/
+/-- `Locked`'s storage is `x` and `locked`. -/
+theorem storage_eq : (st : Storage Locked) → ∃ a b, st = .cons a (.cons (.prim b) .nil)
+  | .cons a (.cons (.prim b) .nil) => ⟨a, b, rfl⟩
+
+/-- `lockF`'s program holds the lock where it pays. -/
+theorem lockF_lockedAt {P : Prog Locked [.val .uint] [.val .uint]} {φ : Fml Locked [.val .uint]}
+    {to : Var} (hP : lockF = .all to .uint (.modal .box P .nil φ)) (σ : State Locked [])
+    (v : PrimTy.uint.Denote) : Prog.LockedAt lockHeld (σ.push (t := .val .uint) v) P := by
+  cases hP
+  obtain ⟨st, H, heap, env, net, sb, tx⟩ := σ
+  obtain ⟨a, b, rfl⟩ := storage_eq st
+  refine ⟨fun h => (nomatch h), fun o₁ h₁ => ⟨fun h => (nomatch h), fun o₂ h₂ =>
+    ⟨fun _ => ?_, fun _ _ => ⟨fun h => (nomatch h), fun _ _ => trivial⟩⟩⟩⟩
+  injection h₁ with h₁
+  subst h₁
+  injection h₂ with h₂
+  subst h₂
+  with_unfolding_all exact rfl
+
+/-- `lockF` for every caller model that changes nothing while the lock is held. -/
 theorem lockF_inert {R : Reentry Locked}
     (hR : (CallerModel.nonReentrant R).InertAt (Invariant.top.fml.stateInv true) lockHeld) :
-    ValidM (.nonReentrant R) (.withCallback .top) lockF := by
-  intro σ v
-  refine holdsR_box_inert (I := .top) hR
-    (fun _ => by simp only [Invariant.top, holds]) rfl ?_ (fun _ => Iff.rfl) (lock_valid σ v)
-  obtain ⟨st, H, heap, env, net, sb, tx⟩ := σ
-  cases st with
-  | cons a rest =>
-    cases rest with
-    | cons b rest =>
-      cases rest
-      refine ⟨fun h => (nomatch h), fun o₁ h₁ => ⟨fun h => (nomatch h), fun o₂ h₂ =>
-        ⟨fun _ => ?_, fun _ _ => ⟨fun h => (nomatch h), fun _ _ => trivial⟩⟩⟩⟩
-      injection h₁ with h₁
-      subst h₁
-      injection h₂ with h₂
-      subst h₂
-      with_unfolding_all exact rfl
+    ValidM (.nonReentrant R) (.withCallback .top) lockF := fun σ v =>
+  holdsR_box_inert (I := .top) hR (fun _ => by simp only [Invariant.top, holds]) rfl
+    (lockF_lockedAt rfl σ v) (fun _ => Iff.rfl) (lock_valid σ v)
 
 /-! ## 1. An entry that does not check the lock -/
 
@@ -190,19 +196,28 @@ theorem unlockable_refuted :
 
 /-! ## 4. A callback that pays -/
 
-/-- `Reentry.Call` without its premise `msg.value == 0`: the payment is booked as
-`Lifetime.World.enter` books an entry call's. -/
+/-- `Reentry.Call` by another account that may attach a value: the body runs in the same frame
+(`Reentry.frame`, so in the same transaction), the payment booked in the ledger and the balance. -/
 def PaidCall {C : Contract} (R : Reentry C) (J : StateInv C) (f : R.Entry) (g g' : State C []) :
     Prop :=
-  ∃ (tx : TTx) (τ : State C []) (o : Out C τ.H []), tx.selfAddress = g.tx.selfAddress ∧
-    Lifetime.World.enter
-      ⟨g.storage, g.net, g.selfBalance, g.tx.selfAddress, g.tx.timestamp⟩ tx = .ok τ ∧
-    ExecP J τ (R.body f) (.ok o) ∧ g' = g.havoc o.st.storage o.st.net o.st.selfBalance
+  ∃ (tx : TTx) (b : PrimTy.uint.Denote) (o : Out C (Reentry.frame g tx).H []),
+    tx.selfAddress = g.tx.selfAddress ∧ tx.msgSender ≠ tx.selfAddress ∧
+    b.1 = g.selfBalance.1 + tx.msgValue.1 ∧
+    ExecP J { Reentry.frame g tx with
+        net := Semantics.setBy tx.msgSender
+          ((Semantics.lookupBy tx.msgSender g.net).getD 0 + tx.msgValue.1) g.net
+        selfBalance := b } (R.body f) (.ok o) ∧
+    g' = g.havoc o.st.storage o.st.net o.st.selfBalance
 
 /-- `R` and a callee that also pays: one paid call from the state control leaves in. -/
 def PaidAllows {C : Contract} (R : Reentry C) (J : StateInv C) (g : State C []) (st : Storage C)
     (nt : Ledger) (sb : PrimTy.uint.Denote) : Prop :=
   ∃ f, PaidCall R J f g (g.havoc st nt sb)
+
+/-- `M` lets a callee make a paid call into `R`. -/
+def AllowsPaid {C : Contract} (M : CallerModel C) (R : Reentry C) (J : StateInv C) : Prop :=
+  ∀ {Γ : Ctx} (σ : State C Γ) st nt sb,
+    PaidAllows R J (σ.withEnv (Δ := []) ()) st nt sb → M.Allows J σ st nt sb
 
 /-- `setX()`, guarded, and `receive() external payable {}`, not guarded. -/
 def receiving : Reentry Locked where
@@ -248,12 +263,12 @@ theorem receiving_inert (J : StateInv Locked) :
 /-- `address(this).balance == 10`, over `lockF`'s program. -/
 def balanceF : Fml Locked [] := dl!{
   address(this).balance == 10 →
-    [ locked = true; to.transfer(0); locked = false; ] address(this).balance == 10 }
+    [ locked = true; x = 1; to.transfer(0); locked = false; ] address(this).balance == 10 }
 
 /-- Without callbacks, the balance stays `10`. -/
 theorem balance_valid : ⊨ᶠ dl!{
     address(this).balance == 10 →
-      [ locked = true; to.transfer(0); locked = false; ] address(this).balance == 10 } := by
+      [ locked = true; x = 1; to.transfer(0); locked = false; ] address(this).balance == 10 } := by
   sol_prove
 
 /-- **Accepted**: `receiving` passes `Guards` and `KeepsHeld`, and the claim is valid. -/
@@ -261,37 +276,25 @@ theorem balance_accepted :
     (∀ J, receiving.Guards J) ∧ (∀ J, receiving.KeepsHeld J) ∧
       ValidM (.nonReentrant receiving) (.withCallback .top) balanceF := by
   refine ⟨receiving_guards, receiving_keepsHeld, fun σ v hb => ?_⟩
-  refine holdsR_box_inert (I := .top) (receiving_inert _)
-    (fun _ => by simp only [Invariant.top, holds]) rfl ?_ (fun _ => Iff.rfl) (balance_valid σ v hb)
-  obtain ⟨st, H, heap, env, net, sb, tx⟩ := σ
-  cases st with
-  | cons a rest =>
-    cases rest with
-    | cons b rest =>
-      cases rest
-      refine ⟨fun h => (nomatch h), fun o₁ h₁ =>
-        ⟨fun _ => ?_, fun _ _ => ⟨fun h => (nomatch h), fun _ _ => trivial⟩⟩⟩
-      injection h₁ with h₁
-      subst h₁
-      with_unfolding_all exact rfl
+  exact holdsR_box_inert (I := .top) (receiving_inert _)
+    (fun _ => by simp only [Invariant.top, holds]) rfl (lockF_lockedAt rfl σ v) (fun _ => Iff.rfl)
+    (balance_valid σ v hb)
 
 /-- The state after `receive()` is paid `1` by `7`. -/
 theorem receive_paid (J : StateInv Locked) :
-    PaidAllows receiving J (away 0) (lockSt 0 true) [(u 7, 1)] (u 11) :=
-  ⟨false, { msgSender := u 7, msgValue := u 1 }, _, _, rfl, rfl, .nil, rfl⟩
+    PaidAllows receiving J (away 1) (lockSt 1 true) [(u 7, 1)] (u 11) :=
+  ⟨false, { msgSender := u 7, msgValue := u 1 }, u 11, _, rfl, by decide, rfl, .nil, rfl⟩
 
 /-- **Broken**: every caller model that allows the paid callbacks refutes the claim. -/
 theorem balance_broken {M : CallerModel Locked}
-    (hM : ∀ {Γ : Ctx} (σ : State Locked Γ) st nt sb,
-      PaidAllows receiving (Invariant.top.fml.stateInv true) (σ.withEnv (Δ := []) ()) st nt sb →
-        M.Allows (Invariant.top.fml.stateInv true) σ st nt sb) :
+    (hM : AllowsPaid M receiving (Invariant.top.fml.stateInv true)) :
     ¬ holdsR M Invariant.top.fml true before balanceF := by
   intro h
   have H := h (u 7) (by with_unfolding_all exact rfl) _
-    (.cons (execOfRun rfl rfl)
+    (.cons (execOfRun rfl rfl) (.cons (execOfRun rfl rfl)
       (.cons (ExecSM.transferResume rfl rfl trivial trivial
-          (hM ((away 0).push (t := .val .uint) (u 7)) _ _ _ (receive_paid _)))
-        (.cons (execOfRun rfl rfl) .nil)))
+          (hM ((away 1).push (t := .val .uint) (u 7)) _ _ _ (receive_paid _)))
+        (.cons (execOfRun rfl rfl) .nil))))
   have H2 := H _ ExecFM.nil
   simp only [COut.after, holdsR, holds] at H2
   exact absurd H2 (by with_unfolding_all decide)
@@ -313,19 +316,13 @@ theorem payToEnter_guards (J : StateInv Locked) : payToEnter.Guards J := by
   obtain ⟨tx, o, -, hv, hr, -⟩ := hc
   have e := ExecP.eq_run hr rfl
   obtain ⟨st, H, heap, env, net, sb, tx0⟩ := g
+  obtain ⟨a, v, rfl⟩ := storage_eq st
   obtain ⟨ms, sa, ⟨mv, hmv⟩, ts, ex⟩ := tx
   cases hv
-  cases st with
-  | cons a rest =>
-    cases rest with
-    | cons b rest =>
-      cases rest
-      cases b with
-      | prim v =>
-        cases v
-        · exact absurd hh (by with_unfolding_all exact fun h => nomatch h)
-        · revert e
-          with_unfolding_all exact fun h => nomatch h
+  cases v
+  · exact absurd hh (by with_unfolding_all exact fun h => nomatch h)
+  · revert e
+    with_unfolding_all exact fun h => nomatch h
 
 /-- **Accepted**: every entry is guarded, the lock judgment holds, and `lockF` is valid. -/
 theorem payToEnter_accepted :
@@ -337,14 +334,12 @@ theorem payToEnter_accepted :
 /-- **While the lock is held, a call with `1` attached runs `x = 2`.** -/
 theorem payToEnter_paid (J : StateInv Locked) :
     PaidAllows payToEnter J (away 1) (lockSt 2 true) [(u 7, 1)] (u 11) :=
-  ⟨(), { msgSender := u 7, msgValue := u 1 }, _, _, rfl, rfl, ExecP.of_run rfl, rfl⟩
+  ⟨(), { msgSender := u 7, msgValue := u 1 }, u 11, _, rfl, by decide, rfl, ExecP.of_run rfl, rfl⟩
 
 /-- **Broken**: every caller model that allows the paid callbacks refutes `lockF`; `any` is one
 (`lock_any`). -/
 theorem payToEnter_broken {M : CallerModel Locked}
-    (hM : ∀ {Γ : Ctx} (σ : State Locked Γ) st nt sb,
-      PaidAllows payToEnter (Invariant.top.fml.stateInv true) (σ.withEnv (Δ := []) ()) st nt sb →
-        M.Allows (Invariant.top.fml.stateInv true) σ st nt sb) :
+    (hM : AllowsPaid M payToEnter (Invariant.top.fml.stateInv true)) :
     ¬ holdsR M Invariant.top.fml true before lockF :=
   lockF_broken (b := true) (hM _ _ _ _ (payToEnter_paid _))
 
