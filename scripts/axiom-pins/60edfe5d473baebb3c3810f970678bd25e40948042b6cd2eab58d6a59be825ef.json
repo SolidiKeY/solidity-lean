@@ -1,0 +1,72 @@
+{
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.grant_changes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.grant_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.grant_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.grant_true_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.grantRole_port": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.members_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.renounce_changes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.renounce_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.renounce_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.renounceRole_port": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.revoke_changes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.revoke_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.revoke_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AccessControl.lean:Solidity.Examples.TotalSpecs.AccessControl.revokeRole_port": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
