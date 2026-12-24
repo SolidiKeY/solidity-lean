@@ -551,5 +551,6 @@ import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
+import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
