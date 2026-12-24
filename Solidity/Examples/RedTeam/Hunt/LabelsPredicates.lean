@@ -386,14 +386,14 @@ theorem not_captured (σ : State C []) : ¬ holds σ
 /-! ## 7. A false lemma -/
 
 /-- A lemma false in a state is no `Lemma`: the proof is a field. -/
-theorem no_false_lemma {ps : Ctx} (L : Lemma C ps) (σ : State C ps)
-    (hr : holds σ L.requires.toFml) : ¬ ¬ holds σ L.ensures.toFml := fun h => h (L.proved σ hr)
+theorem no_false_lemma {ps : Ctx} (L : Lemma C ps) (σ : State C ps) :
+    ¬ (holds σ L.requires.toFml ∧ ¬ holds σ L.ensures.toFml) := fun h => h.2 (L.proved σ h.1)
 
 /-- `lemma zero(uint a) ensures a == 0`, false at `a == 1`. -/
 theorem false_lemma (L : Lemma C [.val .uint]) (hr : L.requires = .tt)
     (he : L.ensures = .eq (.pvV .here) (lit 0)) : False := by
-  refine no_false_lemma L (fresh.push (t := .val .uint) ⟨1, by decide⟩) (by rw [hr]; trivial)
-    fun h => ?_
+  refine no_false_lemma L (fresh.push (t := .val .uint) ⟨1, by decide⟩)
+    ⟨by rw [hr]; trivial, fun h => ?_⟩
   rw [he] at h
   have h : (some 1 : Option Int) = some 0 :=
     congrArg (Option.map fun v : PrimTy.uint.Denote => v.1) h
