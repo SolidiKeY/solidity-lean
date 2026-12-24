@@ -19,8 +19,8 @@ preservation theorems speak of runs that succeed; `withdraw_succeeds` says when 
 * **A caller equal to the vault.** `World.enter` moves no Ether on a self-call, but `msg.value` is
   still what the caller passed, so `deposit` would count assets that did not arrive
   (`self_deposit_insolvent`). Hence the premise `Credited` of `deposit_enter`: the caller is not the
-  vault, or the value is zero. `withdraw` needs no premise: a payment to the vault itself leaves the
-  balance and lowers `totalAssets`.
+  vault, or the value is zero. No function of this contract makes such a call. `withdraw_enter` has
+  no such premise: in the model a payment to the vault itself (`State.pay`) leaves the balance.
 * **Callbacks.** `Prog.run` lets no callee run during `transfer`. In the reading `ExecP J`
   (`Semantics/Callback.lean`) the recipient may change storage and balance; what it keeps is the
   hypothesis `callee : CalleeKeepsVault J` of `withdraw_callback`. It is assumed, not derived from
@@ -46,7 +46,7 @@ theorem AfterC.enter {J : StateInv C} {Q : State C Δ → Prop} {ps rs Γf : Ctx
   | violated => exact this
 
 /-- A `transfer` whose recipient may call back: `J` is owed once the payment is booked, and is all
-that is known when control returns. -/
+that the rule passes on when control returns. -/
 theorem AfterC.pay {J : StateInv C} {Q : State C Δ → Prop} {r a : Simple C Γ .uint}
     {P : Prog C Γ Δ} (hp : J.pay = true)
     (exit : (a.evalT σ).val ≤ σ.selfBalance.val → J.at (σ.pay (r.evalT σ) (a.evalT σ).val))
@@ -223,7 +223,6 @@ theorem withdraw_run {σ : State FixedRateVault [.old, .val .uint]} {o}
   rw [hs, hb]; exact hg
 
 /-! ## The storage invariant -/
-
 /-- The initial storage. -/
 theorem initial : inv (Storage.init FixedRateVault) :=
   have h := equals_init shares (n := "totalAssets") rfl
@@ -237,7 +236,6 @@ theorem withdraw_keeps : Keeps inv sumCall[FixedRateVault]{ withdraw } :=
   fun _ _ hi hr => (withdraw_run hr).moved.keeps hi
 
 /-! ## Solvency -/
-
 /-- The new vault has no assets on the books, so it is solvent whatever its balance. -/
 theorem initial_assets : readWord (Storage.init FixedRateVault) assets = 0 := by decide +kernel
 
@@ -299,6 +297,15 @@ theorem deposit_enter (credited : Credited ctx self)
     rcases credited with h | h
     · rw [if_neg h]
     · rw [h]; split <;> rfl
+/-- A `withdraw` entered from such a world, for any caller. -/
+theorem withdraw_enter {payable : Bool} (covered : readWord st assets ≤ (w.funds self).val)
+    (he : w.enter (k := ()) self ctx st payable = .ok σ)
+    (env : TEnv FixedRateVault σ.H [.old, .val .uint]) {o}
+    (hr : Prog.run (σ.withEnv env) sumCall[FixedRateVault]{ withdraw } = .ok o) :
+    Solvent o.st := by
+  obtain ⟨hs, _, hb⟩ := enter_credit he; have := PrimTy.uint_nonneg ctx.value
+  refine withdraw_solvent ?_ hr; change readWord σ.storage assets ≤ σ.selfBalance.val
+  rw [hs, hb]; split <;> omega
 end Entry
 
 /-! ## A holder can always be paid -/
@@ -333,12 +340,10 @@ theorem withdraw_succeeds {σ : State FixedRateVault [.old, .val .uint]} (hi : i
   have cell (s : Storage FixedRateVault) (k v : Word) :
       (s.save (shares.cell k) (.prim v)).isSome = true := by
     change (((s.get shares.typed).save (.key k .nil) (.prim v)).bind _).isSome = true
-    rw [SVal.save_eq_saveM]; cases s.get shares.typed; simp only [SVal.saveM]
-    split <;> rfl
+    rw [SVal.save_eq_saveM]; cases s.get shares.typed; simp only [SVal.saveM]; split <;> rfl
   simp only [Prog.runC, Stmt.runC]
-  refine .seq ?_
-  refine Succeeds.call (σ := σ) (ps := [.val .uint]) (e := (amount σ, ())) rfl ?_
-    fun _ => .nil trivial
+  refine .seq (Succeeds.call (σ := σ) (ps := [.val .uint]) (e := (amount σ, ())) rfl ?_
+    fun _ => .nil trivial)
   change Succeeds (σ.withEnv (Δ := [.val .uint]) (amount σ, ())) _ _
   refine .seq (.sub (p := shares.cell σ.tx.msgSender) (a := amount σ) rfl (shares.total _ _)
     (cell _ _) ha fun _ t hx => ?_)
@@ -358,7 +363,8 @@ where control leaves. -/
 def CalleeKeepsVault (J : StateInv FixedRateVault) : Prop :=
   ∀ g, J.holds g ↔ inv g.storage ∧ Solvent g
 
-/-- `withdraw` keeps the invariant and solvency when the recipient may change storage and balance.
+/-- Every callback run of `withdraw` that commits keeps the invariant and solvency, and none leaves
+with them broken. The recipient may change storage and balance.
 `callee` is used at the `transfer` only: `←` for the state in which control leaves, with the shares
 burned and the payment booked, and `→` for the state in which it returns, where the call ends. -/
 theorem withdraw_callback {J : StateInv FixedRateVault} (hp : J.pay = true)
@@ -379,7 +385,6 @@ theorem withdraw_callback {J : StateInv FixedRateVault} (hp : J.pay = true)
 example : Prog.callsBack true sumCall[FixedRateVault]{ deposit } = false := rfl
 
 /-! ## Controls -/
-
 private def one : Word := ⟨1, by decide⟩
 private def two : Word := ⟨2, by decide⟩
 private def zero : Word := ⟨0, by decide⟩
@@ -427,8 +432,6 @@ private def again : State FixedRateVault [.old] :=
   { State.init FixedRateVault with
     storage := deposited, selfBalance := one, env := (deposited, ())
     tx := { msgSender := two, selfAddress := two, msgValue := one } }
-private def funded : ContractWorld.World fun _ : Unit => FixedRateVault := .empty _ fun _ => one
-private def selfCall : ContractWorld.Context := { sender := vault, mode := .ordinary one }
 
 /-- `Credited` is needed in `deposit_enter`. After an ordinary deposit of 1 the vault holds 1 and is
 solvent; a self-call of `deposit` with value 1 succeeds, moves no Ether, and puts 2 on the books. -/
@@ -449,8 +452,8 @@ theorem self_deposit_insolvent : ∃ (w : ContractWorld.World fun _ : Unit => Fi
   cases h : Prog.run again sumCall[FixedRateVault]{ deposit } with
   | error => rw [h] at ok₂; cases ok₂
   | ok o =>
-    refine ⟨funded, vault, selfCall, deposited, again.withEnv (), again.env, o, rfl, hd.1, ?_,
-      rfl, h, ?_⟩
+    refine ⟨.empty _ fun _ => one, vault, { sender := vault, mode := .ordinary one }, deposited,
+      again.withEnv (), again.env, o, rfl, hd.1, ?_, rfl, h, ?_⟩
     · rw [hd.2]; decide
     · have hr := deposit_run h
       have ha : readWord again.storage assets = 1 := hd.2
@@ -464,9 +467,8 @@ theorem callback_needs_premise : ∃ (J : StateInv FixedRateVault)
   refine ⟨⟨fun _ => True, true⟩, { State.init FixedRateVault with
     env := (Storage.init _, zero, ()), tx := { msgSender := one } }, rfl, initial,
     Int.le_of_eq initial_assets, .inline rfl ?_⟩
-  refine .after (R := fun _ => True) rfl (fun _ _ => trivial) (by decide +kernel) fun _ => ?_
-  refine .after (R := fun _ => True) rfl (fun _ _ => trivial) (by decide +kernel) fun _ => ?_
-  refine .after (R := fun _ => True) rfl (fun _ _ => trivial) (by decide +kernel) fun _ => ?_
+  iterate 3
+    refine .after (R := fun _ => True) rfl (fun _ _ => trivial) (by decide +kernel) fun _ => ?_
   refine .cons (.transferResume (st := overstated) (nt := []) (sb := zero) rfl
     ((PaymentWitness.transfer_run _ _ _).trans (if_pos (by decide +kernel))) trivial trivial)
     (.nil fun v hv => .nil fun hi => ?_)
@@ -479,8 +481,8 @@ theorem callback_needs_premise : ∃ (J : StateInv FixedRateVault)
 #guard_msgs (whitespace := lax) in #print axioms deposit_keeps
 /-- info: 'Solidity.Examples.SumInvariants.FixedRateVault.withdraw_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms withdraw_keeps
-/-- info: 'Solidity.Examples.SumInvariants.FixedRateVault.withdraw_solvent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms withdraw_solvent
+/-- info: 'Solidity.Examples.SumInvariants.FixedRateVault.withdraw_enter' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms withdraw_enter
 /-- info: 'Solidity.Examples.SumInvariants.FixedRateVault.deposit_enter' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms deposit_enter
 /-- info: 'Solidity.Examples.SumInvariants.FixedRateVault.withdraw_succeeds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
