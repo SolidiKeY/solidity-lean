@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/Sqrt.lean:Solidity.Examples.TotalSpecs.Sqrt.spec_sqrt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
