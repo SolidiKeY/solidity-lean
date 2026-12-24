@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 
 /-! Statements that write one place: `delete`, a local bound to `x++`, a target
 bound to a push, and push arithmetic outside `unchecked`. Their hoists come
@@ -36,30 +36,23 @@ theorem delete_hoist (e : RawExpr) (hq : quiet e = true)
     · exact .refused _ _ _ _ _
     · exact tail _ _ _ _
 
-/-- The hoists of the two-expression targets, as production orders them. -/
+/-- `x = e++;` hoists the place alone. -/
 theorem assignIncDec_shape (x : RawExpr) (op : IncDec) (e : RawExpr) (K : DecodeKnot C) :
     (callBodyRec C K).hoistStmt (.assignIncDec x op e) = (callBodyRec C K).hoist e >>= fun v =>
       pure (v.1, .assignIncDec x op v.2) := by
   rw [StmtConditional.statementPrepare_eq]; rfl
 
+/-- Push increments hoist the array. -/
 theorem pushIncDec_shape (op : IncDec) (e : RawExpr) (K : DecodeKnot C) :
     (callBodyRec C K).hoistStmt (.pushIncDec op e) = (callBodyRec C K).hoist e >>= fun v =>
       pure (v.1, .pushIncDec op v.2) := by
   rw [StmtConditional.statementPrepare_eq]; rfl
 
+/-- A bound push hoists its array before the target. -/
 theorem assignPush_shape (l e : RawExpr) (K : DecodeKnot C) :
     (callBodyRec C K).hoistStmt (.assignPush l e) = (callBodyRec C K).hoist e >>= fun v =>
       (callBodyRec C K).hoist l >>= fun w => pure (v.1 ++ w.1, .assignPush w.2 v.2) := by
   rw [StmtConditional.statementPrepare_eq]; rfl
-
-theorem pushOpAssign_shape (op : BinOp) (e r : RawExpr) (K : DecodeKnot C) :
-    (callBodyRec C K).hoistStmt (.pushOpAssign op e r) = (callBodyRec C K).hoist r >>= fun v =>
-      (if e.hasIncDec then captureExpr C v.2 else pure ([], v.2)) >>= fun w =>
-        (callBodyRec C K).hoist e >>= fun u => pure (v.1 ++ w.1 ++ u.1, .pushOpAssign op u.2 w.2) := by
-  rw [StmtConditional.statementPrepare_eq]
-  unfold hoistStmtWith
-  dsimp only
-  cases e.hasIncDec <;> rfl
 
 /-- `delete e;`: the place's requests only. -/
 theorem delete_below (e : RawExpr) (sc st memo)
@@ -123,10 +116,9 @@ theorem pushOpAssign_below (op : BinOp) (e r : RawExpr) (sc st memo) (checked : 
     | skip
   all_goals
     have facts := own _ _ own_recorded
-    simp only [pushOpAssign_shape, bind_assoc, pure_bind]
-    refine .bind (hoist_below _ (facts _ (.inr rfl)).1 sc _ _ (facts _ (.inr rfl)).2) fun _ _ _ _ => ?_
-    refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-    refine .bind (hoist_below _ (facts _ (.inl rfl)).1 sc _ _ (facts _ (.inl rfl)).2) fun _ _ _ _ => ?_
+    refine pair_hoist op (.inr rfl) _ _ (facts _ (.inl rfl)).1 (facts _ (.inr rfl)).1 _ _ _ _
+      (fun a ha => (List.mem_append.mp ha).elim ((facts _ (.inl rfl)).2 a) ((facts _ (.inr rfl)).2 a))
+      fun _ _ _ _ _ => ?_
     target_finish
 
 end Solidity.ElabAgree.StmtDecreases

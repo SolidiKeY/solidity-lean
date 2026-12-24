@@ -6,15 +6,16 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 
 /-! Decreases of the Stmt arm from inequalities on the potential. `StmtBounds C p`
 speaks of `p`, raw syntax, scopes, the outcomes of pure passes (at any typing
-context) and of loop lowering (from any fresh names); each theorem below supplies a certificate that follows
-production and concludes `StmtSelectedDecreasesAt`.
+context) and of loop lowering (from any fresh names); each theorem below
+supplies a certificate that follows production and concludes
+`StmtSelectedDecreasesAt`.
 
 This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 `StmtSelectedDecreases` itself is not concluded: only the entries named by the
 theorems are. An own expression must be `quiet` after the passes: otherwise the
 hoister elaborates generated statements, and some of their bounds need the size
-of an earlier hoist's output. Every other form
-is left open, among them initialized declarations, `=`, calls and `try`. -/
+of an earlier hoist's output. Every other form is left open, among them
+initialized declarations, `=`, push arithmetic inside `unchecked`, calls and `try`. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
@@ -136,6 +137,13 @@ theorem own_under (b : StmtBounds C p) {s s' : RawStmt} {sc : ElabScope} {Γ : E
     Under C p s sc ⟨.hoist r, sc, st, memo⟩ :=
   Prod.Lex.right _ (b.own s s' Γ sc one prep e he hq r hr)
 
+/-- The premise of a statement `w e` of one own expression. -/
+theorem own_single (b : StmtBounds C p) (w : RawExpr → RawStmt) {e : RawExpr} {sc : ElabScope} {Γ : ECtx}
+    (one : ownHoisted (w e) = true) (mem : ∀ e, e ∈ (w e).exprs)
+    (calm : ∀ e', Prepared C sc Γ (w e) (w e') → quiet e' = true) (e') (prep : Prepared C sc Γ (w e) (w e')) :
+    quiet e' = true ∧ ∀ r ∈ requests C e', ∀ st memo, Under C p (w e) sc ⟨.hoist r, sc, st, memo⟩ :=
+  ⟨calm e' prep, fun _ hr => own_under b one prep (mem e') (calm e' prep) hr⟩
+
 /-- `if (c) t else e` whose prepared condition is `quiet`. The branches are
 unrestricted; a condition that generates statements is not covered. -/
 theorem conditional (b : StmtBounds C p) (c : RawExpr) (t e : List RawStmt) (sc st memo)
@@ -149,15 +157,15 @@ theorem conditional (b : StmtBounds C p) (c : RawExpr) (t e : List RawStmt) (sc 
 theorem require (b : StmtBounds C p) (c : RawExpr) (sc st memo)
     (calm : ∀ c', Prepared C sc st.1 (.require c) (.require c') → quiet c' = true) :
     StmtSelectedDecreasesAt C p (.require c) sc st memo :=
-  require_below c sc st memo fun c' prep =>
-    ⟨calm c' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm c' prep) hr⟩
+  require_below c sc st memo
+    (own_single b .require rfl (by simp [RawStmt.exprs]) calm)
 
 /-- `assert(c);` whose prepared condition is `quiet`. -/
 theorem assert (b : StmtBounds C p) (c : RawExpr) (sc st memo)
     (calm : ∀ c', Prepared C sc st.1 (.assert c) (.assert c') → quiet c' = true) :
     StmtSelectedDecreasesAt C p (.assert c) sc st memo :=
-  assert_below c sc st memo fun c' prep =>
-    ⟨calm c' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm c' prep) hr⟩
+  assert_below c sc st memo
+    (own_single b .assert rfl (by simp [RawStmt.exprs]) calm)
 
 /-- `T x;` needs no inequality. -/
 theorem decl (T : RawTy) (x : String) (sc st memo) :
@@ -171,22 +179,22 @@ theorem declStorage (T : RawTy) (x : String) (sc st memo) :
 theorem incDec (b : StmtBounds C p) (op : IncDec) (e : RawExpr) (sc st memo)
     (calm : ∀ e', Prepared C sc st.1 (.incDec op e) (.incDec op e') → quiet e' = true) :
     StmtSelectedDecreasesAt C p (.incDec op e) sc st memo :=
-  incDec_below op e sc st memo fun e' prep =>
-    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+  incDec_below op e sc st memo
+    (own_single b (.incDec op) rfl (by simp [RawStmt.exprs]) calm)
 
 /-- `T x = e.push();` whose prepared array is `quiet`. -/
 theorem declPush (b : StmtBounds C p) (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
     (calm : ∀ e', Prepared C sc st.1 (.declPush T x e) (.declPush T x e') → quiet e' = true) :
     StmtSelectedDecreasesAt C p (.declPush T x e) sc st memo :=
-  declPush_below T x e sc st memo fun e' prep =>
-    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+  declPush_below T x e sc st memo
+    (own_single b (.declPush T x) rfl (by simp [RawStmt.exprs]) calm)
 
 /-- `T storage x = e.push();` whose prepared array is `quiet`. -/
 theorem declStoragePush (b : StmtBounds C p) (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
     (calm : ∀ e', Prepared C sc st.1 (.declStoragePush T x e) (.declStoragePush T x e') → quiet e' = true) :
     StmtSelectedDecreasesAt C p (.declStoragePush T x e) sc st memo :=
-  declStoragePush_below T x e sc st memo fun e' prep =>
-    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+  declStoragePush_below T x e sc st memo
+    (own_single b (.declStoragePush T x) rfl (by simp [RawStmt.exprs]) calm)
 
 /-- `l op= r;` for `+= -= *= /= %=`, whose prepared operands are `quiet`. The
 wrapping forms elaborate a generated assignment and are not covered. -/
@@ -224,8 +232,8 @@ theorem inertStmt (s : RawStmt) (h : inert s = true) (sc st memo) :
 theorem delete (b : StmtBounds C p) (e : RawExpr) (sc st memo)
     (calm : ∀ e', Prepared C sc st.1 (.delete e) (.delete e') → quiet e' = true) :
     StmtSelectedDecreasesAt C p (.delete e) sc st memo :=
-  delete_below e sc st memo fun e' prep =>
-    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+  delete_below e sc st memo
+    (own_single b .delete rfl (by simp [RawStmt.exprs]) calm)
 
 /-- `x = e++;` and `x = e--;` whose prepared place is `quiet`. -/
 theorem assignIncDec (b : StmtBounds C p) (x : RawExpr) (op : IncDec) (e : RawExpr) (sc st memo)
@@ -247,8 +255,8 @@ theorem pushIncDec (b : StmtBounds C p) (op : IncDec) (e : RawExpr) (sc st memo)
     (checked : sc.unchecked = false)
     (calm : ∀ e', Prepared C sc st.1 (.pushIncDec op e) (.pushIncDec op e') → quiet e' = true) :
     StmtSelectedDecreasesAt C p (.pushIncDec op e) sc st memo :=
-  pushIncDec_below op e sc st memo checked fun e' prep =>
-    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+  pushIncDec_below op e sc st memo checked
+    (own_single b (.pushIncDec op) rfl (by simp [RawStmt.exprs]) calm)
 
 /-- `e.push() op= r;` outside `unchecked`, whose prepared array and value are `quiet`. -/
 theorem pushOpAssign (b : StmtBounds C p) (op : BinOp) (e r : RawExpr) (sc st memo)
