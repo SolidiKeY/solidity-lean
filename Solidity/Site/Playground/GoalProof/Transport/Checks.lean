@@ -1,4 +1,4 @@
-import Solidity.Site.Playground.GoalProof.Transport.Run
+import Solidity.Site.Playground.GoalProof.Transport.Program
 
 /-! # Controls for the transport between contracts
 
@@ -31,31 +31,7 @@ example := @setLocal_state
 example := @append_env
 example := @drop_state
 example := @grow_state
-example := @assign_run
-example := @rebind_run
-example := @assignLocal_run
-example := @declLocal_run
-example := @declStorage_run
-example := @opAssign_run
-example := @incDec_run
-example := @assignIncDec_run
-example := @push_run
-example := @assignLocalPush_run
-example := @pushOpAssign_run
-example := @pushIncDec_run
-example := @pop_run
-example := @transfer_run
-example := @send_run
-example := @declMem_run
-example := @rebindMem_run
-example := @assignFromMem_run
-example := @assignMem_run
-example := @delete_run
-example := @deleteMem_run
-example := @assignNew_run
-example := @require_run
-example := @assert_run
-example := @revertData_run
-example := @receiverOp_run
+example := @stmt_run
+example := @prog_run
 
 end Solidity.Site.Playground.GoalProof.Transport.Checks

@@ -55,6 +55,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Site/Playground/GoalProof/Transport/Map.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
 | `Site/Playground/GoalProof/Transport/Eval.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
 | `Site/Playground/GoalProof/Transport/Run.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
+| `Site/Playground/GoalProof/Transport/Program.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
 | `Site/Playground/GoalProof/Transport/Checks.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
 | `Site/Playground/GoalProof/RenameUnroll.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
 | `Site/Playground/GoalProof/Commutes.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
