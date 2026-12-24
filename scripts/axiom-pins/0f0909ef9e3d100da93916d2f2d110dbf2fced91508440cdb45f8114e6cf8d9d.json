@@ -1,0 +1,72 @@
+{
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.claim_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.close_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.closed_final": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.each_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.give_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.invariant": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.late_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.late_give_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.never_both": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.relates": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.round_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.strict_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/FundingRound.lean:Solidity.Examples.MachineSpec.FundingRound.strict_close_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
