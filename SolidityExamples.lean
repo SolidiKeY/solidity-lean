@@ -1282,6 +1282,7 @@ import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TotalSpecs.VestingSchedule
+import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
