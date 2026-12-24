@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/FeeOnTransfer.lean:Solidity.Examples.SumInvariants.FeeOnTransfer.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
