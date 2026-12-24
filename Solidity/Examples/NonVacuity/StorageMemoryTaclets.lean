@@ -2,6 +2,7 @@ import Solidity.Calculus.PortedStorage
 import Solidity.Calculus.PortedMemory
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.Close
+import Solidity.Calculus.ExactRun
 import Solidity.Calculus.ProvesDerive
 import Solidity.Goals.Verifier
 import Solidity.Syntax.Splice
@@ -11,11 +12,14 @@ import Solidity.Syntax.Splice
 
 `Goals.storageMemoryTacletsClaimed` says that `RuleShapes.claims` holds of twelve taclets.  The rows behind it name
 constructors of two judgements beside the rule table, `PortedStorage.StorageTaclet` (seven taclets) and
-`PortedMemoryTaclet` (five).  Here each constructor is applied to a statement that comes from Solidity text.
+`PortedMemoryTaclet` (five taclets; the two reads have a second constructor for a memory target, used in
+`Examples/Calculus/PortedMemory.lean` and not here).  Here one constructor of each taclet is applied to a statement
+that comes from Solidity text.
 
 What "fires" means here:
 
-* The strategy (`Stmt.step`) fires none of the twelve (`strategy_claims_none`).  A rule *fires* on a statement if its
+* The strategy (`Stmt.step`) fires none of the twelve (`strategy_claims_none`): on the eight blocks
+  below it takes `blockEmpty` instead.  A rule *fires* on a statement if its
   constructor derives a premise for it.  No trace command knows the two judgements, so the constructor's name in
   the proof term is the check; `#rule_of` names the strategy's rule where a neighbour is one of its statements.
 * Four memory taclets find a statement as the elaborator leaves it.
@@ -43,11 +47,14 @@ What "fires" means here:
 | `memoryIndexWriteStorageRefRhsCapture` | `accounts[2] = alice.account;`, inlined, `put_fires` | `accounts[2] = david.account;`, inlined, `blockEmpty` |
 
 The two last sections prove a storage and a memory formula through the rule, each with a value its postcondition
-rejects: `copy(3);` ends with `total == 4`, `alice.age = carol.age;` with `alice.age == 42`.
+rejects: `copy(3);` ends with `total == 4`, `alice.age = carol.age;`
+from `carol.age == 42` with `alice.age == 42`.
 
-Existing examples, not repeated: `Examples/Calculus/PortedStorage.lean` (each storage rule used under the postcondition
-`true`; the discard at an unset pointer), `Examples/Calculus/PortedMemory.lean` (each memory rule as a step under any
+Existing examples: `Examples/Calculus/PortedStorage.lean` (each storage rule used under the postcondition `true`; the
+discard at an unset pointer), `Examples/Calculus/PortedMemory.lean` (each memory rule as a step under any
 postcondition) and `Examples/Chains/MemoryCoverage.lean` (the strategy's rules on the memory taclets' statements).
+The storage forms and `putS` are the statements of the first two, at the contexts and fresh names a call gives them.
+Their theorems are not repeated.
 -/
 
 namespace Solidity.Examples.NonVacuity.StorageMemoryTaclets
@@ -109,7 +116,7 @@ theorem strategy_claims_none : Goals.storageMemoryTaclets.all (fun t =>
     !(RuleShapes.tacletOrigins ++ RuleShapes.callbackOrigins).any fun r => r.2.taclets.contains t) = true := by
   decide +kernel
 
-/-- On each of the seven storage forms the strategy's table has `blockEmpty`. -/
+/-- On every storage form, as a statement, the strategy's table has `blockEmpty`. -/
 theorem forms_blockEmpty {Γ : Ctx} (k k' : Nat) (F : Find Shop Γ) : ∃ p, Taclet Shop k' m (F.stmt k) p := by
   cases F <;> exact ⟨_, .blockEmpty⟩
 
@@ -310,6 +317,9 @@ theorem put_fires : ∃ p, PortedMemoryTaclet Shop 3 m putS p :=
     (R' := .struct "Account") (mk := .dyn) (ie := .simple (.lit 2 rfl)) (mv₁ := .var .here rfl)
     (src := .loc (.field (.loc (.root "alice" rfl)) "account" rfl)) (hm := rfl)⟩
 
+/-- info: Solidity.Taclet.blockEmpty -/
+#guard_msgs in #rule_of .box putS
+
 /-- No ported memory rule fires on the block `putMem(accounts, david);` is inlined to, `{ accounts[2] = david.account; }`:
 its source is in memory. -/
 theorem putMem_neighbour {k : Nat} {p} : ¬ PortedMemoryTaclet Shop k m (inlined (sol{
@@ -321,13 +331,6 @@ theorem putMem_neighbour {k : Nat} {p} : ¬ PortedMemoryTaclet Shop k m (inlined
 
 /-! ## A storage formula proved through its rule -/
 
-/-- A first statement that runs to `τ` may be run. -/
-theorem run_first {Γ Γ' Γ₁ Γ₀ : Ctx} {σ : State Shop Γ} {τ : State Shop Γ'} {s : Stmt Shop Γ Γ'}
-    {ω : Prog Shop Γ' Γ₁} {κ : Frames Shop Γ₁ Γ₀} {φ : Fml Shop Γ₀} (hs : Stmt.runSt σ s = .ok τ)
-    (h : holds τ (.modal m ω κ φ)) : holds σ (.modal m (.cons s ω) κ φ) := by
-  rw [holds_modal_iff, runSt_cons_frames, hs]
-  rwa [holds_modal_iff] at h
-
 /-- A valid implication under a hidden binder, used at one value. -/
 theorem under {t : LTy} {x : Var} {φ ψ : Fml Shop [t]} (h : Fml.Valid (.bind .diamond x t (.imp φ ψ)))
     {σ : State Shop []} {v : t.TDenote Shop σ.H} (hφ : holds (σ.push v) φ) : holds (σ.push v) ψ :=
@@ -338,7 +341,8 @@ on `v = (total = v + 1);`; the strategy proves the rule's premise. -/
 theorem copy_post : Fml.Valid (dl!{ ⟨ copy(3); ⟩ total == 4 } : Fml Shop []) := by
   intro σ
   refine Stmt.sound 1 .diamond _ _ rfl σ .nil .nil _ ?_
-  refine run_first (τ := σ.push (t := .val .uint) ⟨3, rfl⟩) rfl ?_
+  refine (holds_modal_cons_iff σ _ _ _ _ _).mpr
+    (show holds (σ.push (t := .val .uint) ⟨3, rfl⟩) _ ∧ _ from ⟨?_, nofun⟩)
   refine (copy_rule.mpr rfl).sound _ _ _ _ ?_
   refine under (x := .user "v") (φ := .eq (p := .uint) (.pvV .here) (.app0 (.lit ⟨3, rfl⟩))) ?_ rfl
   apply Proves.fmlValid; sol_derive; sol_leaf; sol_close
