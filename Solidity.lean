@@ -4304,6 +4304,7 @@ import Solidity.Semantics.Storage.Ops
 import Solidity.Semantics.Storage.TypeLayout
 import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
+import Solidity.Semantics.Surface.LowerCorrect.Thinned
 import Solidity.Semantics.Termination
 import Solidity.Semantics.Transient
 import Solidity.Semantics.TransientWorld
