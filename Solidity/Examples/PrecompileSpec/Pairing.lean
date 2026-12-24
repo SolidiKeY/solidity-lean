@@ -8,8 +8,8 @@ and the answer by the sum of products of discrete logarithms.  It shares no defi
 `Precompiles/`.  Proved: the implementation fails exactly when the standard does (`pairing_none_iff`,
 every input), and returns the same bytes when every pair has the point at infinity on some side
 (`pairing_eq`).  Excluded there: accepted inputs with two finite points in one pair, where equality is
-the bilinearity and non-degeneracy of the pairing.  Not here yet: `e(P, Q) * e(-P, Q) = 1`, and
-dropping an identity pair that stands next to finite pairs.
+the bilinearity and non-degeneracy of the pairing.  A pair with the identity contributes nothing, also
+next to finite pairs (`pairing_identity`).  Not here yet: `e(P, Q) * e(-P, Q) = 1`.
 
 Assumed readings, not proved: the standard calls the order test on `G₁` redundant, but the
 implementation makes it and so does `EIP197.element`; `EIP197.mulAdd` is the binary method, not repeated
@@ -109,8 +109,7 @@ open Precompiles
 open EIP197 (F2 Group G1 G2)
 
 theorem lt_bitLength (n : Nat) : n < 2 ^ bitLength n := by
-  unfold bitLength; split; · omega
-  exact Nat.lt_log2_self
+  unfold bitLength; split <;> first | omega | exact Nat.lt_log2_self
 
 /-- A field of the implementation read as one of the reference. -/
 structure Reads {α F : Type} [FieldOps α] [Zero F] [Add F] [Sub F] [Mul F]
@@ -168,12 +167,8 @@ theorem Reads.mulAdd (k : Nat) (A : Pt α) :
 
 omit H in
 theorem mulAdd_none (G : Group F) (n : Nat) : EIP197.mulAdd G n none none = none := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    rw [EIP197.mulAdd]
-    have : (if n % 2 = 1 then EIP197.add G none none else none) = none := by split <;> rfl
-    split; · rfl
-    rw [this]; exact ih _ (by omega)
+  rw [EIP197.mulAdd]; split; · rfl
+  exact (congrArg _ (ite_self _)).trans (mulAdd_none G (n / 2))
 
 open Classical in
 theorem Reads.element (x y : α) (z : Prop) [Decidable z] (hz : z ↔ e x = 0 ∧ e y = 0) :
@@ -282,13 +277,9 @@ theorem pair_eq (d : List UInt8) (i : Nat) :
     EIP197.pair d i =
       (Bn254.decodePair (((d.map UInt8.toNat).drop (192 * i)).take 192)).map points := by
   simp only [EIP197.pair, Bn254.decodePair, Bn254.decodeG1, Bn254.decodeG2]
-  rw [number_eq d (6 * i) _ rfl, number_eq d (6 * i + 1) _ rfl, number_eq d (6 * i + 2) _ rfl,
-    number_eq d (6 * i + 3) _ rfl, number_eq d (6 * i + 4) _ rfl, number_eq d (6 * i + 5) _ rfl]
-  simp only [← List.map_drop, ← List.map_take, List.drop_take, List.take_take, List.drop_drop]
-  simp only [show 32 * (6 * i) = 192 * i by omega, show 32 * (6 * i + 1) = 192 * i + 32 by omega,
-    show 32 * (6 * i + 2) = 192 * i + 64 by omega, show 32 * (6 * i + 3) = 192 * i + 96 by omega,
-    show 32 * (6 * i + 4) = 192 * i + 128 by omega, show 32 * (6 * i + 5) = 192 * i + 160 by omega]
-  simp only [Nat.add_assoc, Nat.reduceAdd, Nat.reduceSub, Nat.min_def, Nat.reduceLeDiff, if_true]
+  simp only [number_eq d _ _ rfl]
+  simp only [← List.map_drop, ← List.map_take, List.drop_take, List.take_take, List.drop_drop, if_true,
+    Nat.mul_add, ← Nat.mul_assoc, Nat.reduceMul, Nat.reduceSub, Nat.min_def, Nat.reduceLeDiff]
   generalize Bn254.coord _ = c0; generalize Bn254.coord _ = c1; generalize Bn254.coord _ = c2
   generalize Bn254.coord _ = c3; generalize Bn254.coord _ = c4; generalize Bn254.coord _ = c5
   rcases c0 with _ | x; · rfl
@@ -301,10 +292,8 @@ theorem pair_eq (d : List UInt8) (i : Nat) :
   by_cases hA : Bn254.curve.onCurve A = true ∧ Bn254.curve.mul Bn254.r A = .inf
   · rw [if_pos hA, dif_pos hA.1]
     simp only [Option.bind_some, hA.2, ne_eq, not_true_eq_false, if_false, Option.pure_def]
-    rcases c2 with _ | a; · rfl
-    rcases c3 with _ | b; · rfl
-    rcases c4 with _ | c; · rfl
-    rcases c5 with _ | d; · rfl
+    rcases c2 with _ | a <;> rcases c3 with _ | b <;> rcases c4 with _ | c <;> rcases c5 with _ | d
+    all_goals try rfl
     simp only [Option.map_some, Option.bind_some]
     have h2 := reads2.element ⟨b, a⟩ ⟨d, c⟩ (a.val = 0 ∧ b.val = 0 ∧ c.val = 0 ∧ d.val = 0)
       ⟨fun h => ⟨F2.ext (Fin.ext h.1) (Fin.ext h.2.1), F2.ext (Fin.ext h.2.2.1) (Fin.ext h.2.2.2)⟩,
@@ -323,28 +312,24 @@ theorem pair_eq (d : List UInt8) (i : Nat) :
       rfl
     · rw [dif_neg hc]; rfl
 
-theorem chunks_eq {α : Type} (n : Nat) (hn : 0 < n) (k : Nat) (l : List α) (h : l.length = n * k) :
-    chunks n l = (List.range k).map fun i => (l.drop (n * i)).take n := by
-  have go (f : Nat) : ∀ k (l : List α), l.length = n * k → l.length ≤ f →
-      chunks.go n f l = (List.range k).map fun i => (l.drop (n * i)).take n := by
-    induction f with
-    | zero =>
-      intro k l h hf
-      rcases Nat.mul_eq_zero.1 (h.symm.trans (Nat.le_zero.1 hf)) with e | e; · omega
-      rw [e]; rfl
-    | succ f ih =>
-      intro k l h hf
-      rw [chunks.go]
-      cases k with
-      | zero => rw [List.eq_nil_of_length_eq_zero h]; rfl
-      | succ k =>
-        rw [Nat.mul_succ] at h
-        have : l.isEmpty = false := by cases l <;> simp_all; omega
-        have hl : (l.drop n).length = n * k := by rw [List.length_drop]; omega
-        rw [this, List.range_succ_eq_map, ih k _ hl (by omega), List.map_cons, List.map_map]
-        simp only [List.drop_drop, Function.comp_def, Nat.succ_eq_add_one, Nat.mul_succ, Nat.add_comm]
-        rfl
-  exact go _ k l h (Nat.le_refl _)
+theorem chunks_eq {α : Type} (n : Nat) (hn : 0 < n) (f : Nat) : ∀ k (l : List α), l.length = n * k →
+    l.length ≤ f → chunks.go n f l = (List.range k).map fun i => (l.drop (n * i)).take n := by
+  induction f with
+  | zero =>
+    intro k l h hf
+    obtain rfl : k = 0 := by have := Nat.mul_eq_zero.1 (h.symm.trans (by omega)); omega
+    rfl
+  | succ f ih =>
+    intro k l h hf
+    rw [chunks.go]
+    cases k with
+    | zero => rw [List.eq_nil_of_length_eq_zero h]; rfl
+    | succ k =>
+      rw [Nat.mul_succ] at h
+      have : l.isEmpty = false := by cases l <;> simp_all; omega
+      have hl : (l.drop n).length = n * k := by rw [List.length_drop]; omega
+      rw [this, List.range_succ_eq_map, ih k _ hl (by omega)]
+      simp [Function.comp_def, Nat.mul_succ, Nat.add_comm]
 
 theorem mapM_map {α β γ : Type} (f : α → Option β) (g : β → γ) (l : List α) :
     l.mapM (fun a => (f a).map g) = (l.mapM f).map (List.map g) := by
@@ -360,8 +345,8 @@ def decode (d : List UInt8) : Option (List (Bn254.G1 × Bn254.G2)) :=
 theorem input_eq (d : List UInt8) : EIP197.input d = (decode d).map (List.map points) := by
   rw [EIP197.input, decode]
   split
-  · rw [chunks_eq 192 (by decide) (d.length / 192) _ (by rw [List.length_map]; omega), List.mapM_map,
-      ← mapM_map]
+  · rw [chunks, chunks_eq 192 (by decide) _ (d.length / 192) _ (by rw [List.length_map]; omega)
+      (Nat.le_refl _), List.mapM_map, ← mapM_map]
     exact congrArg (List.mapM · _) (funext fun i => pair_eq d i)
   · rfl
 
@@ -374,27 +359,44 @@ theorem pairing_decode (d : List UInt8) : Bn254.pairing d =
   · rw [if_neg (not_not_intro h), if_pos h]; generalize List.mapM Bn254.decodePair _ = o; cases o <;> rfl
   · rw [if_pos h, if_neg h]; rfl
 
-/-- If every pair has the identity on some side, the check passes. -/
+theorem Fp12.mul_one {p : Nat} [NeZero p] (k₆ k₀ : Nat) (h : (1 : Fin p).val = 1) (a : Fp12 p) :
+    Fp12.mul k₆ k₀ a ⟨#v[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]⟩ = a := by
+  obtain ⟨a⟩ := a
+  have hv (x : Fin p) : Fin.ofNat p x.val = x := Fin.ext (Nat.mod_eq_of_lt x.isLt)
+  simp only [Fp12.mul, Fp12.ofFn, Fp12.mk.injEq, show (List.range 23).toArray =
+      #[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22] by decide,
+    show List.range 11 = [0,1,2,3,4,5,6,7,8,9,10] by decide,
+    show List.finRange 12 = [0,1,2,3,4,5,6,7,8,9,10,11].pmap Fin.mk (by decide) by decide]
+  simp [h, -Fin.mk_one, -Fin.zero_eta, -Fin.reduceFinMk]; ext i hi
+  match i, hi with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ | 8, _ | 9, _ | 10, _ | 11, _ => simp [hv]
+
+theorem mul_one (a : Fp12 Bn254.p) : Bn254.pairingCurve.mul a Fp12.one = a := by
+  rw [show (Fp12.one : Fp12 Bn254.p) = ⟨#v[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]⟩ by decide +kernel]
+  exact Fp12.mul_one 18 _ (by decide) a
+
+/-- A pair with the identity contributes nothing, whatever stands next to it. -/
+theorem check_identity (xs ys : List (Pt Bn254.Fp × Pt (Fp2 Bn254.p))) (pq)
+    (h : pq.1 = .inf ∨ pq.2 = .inf) :
+    Bn254.pairingCurve.check (xs ++ pq :: ys) = Bn254.pairingCurve.check (xs ++ ys) := by
+  have : Bn254.pairingCurve.miller pq.2 pq.1 = Fp12.one := by
+    obtain ⟨_ | _, _ | _⟩ := pq <;> first | (simp at h; done) | rfl
+  simp only [PairingCurve.check, List.foldl_append, List.foldl_cons, this, mul_one]
+
 theorem check_identities (l : List (Pt Bn254.Fp × Pt (Fp2 Bn254.p)))
     (h : ∀ pq ∈ l, pq.1 = .inf ∨ pq.2 = .inf) : Bn254.pairingCurve.check l = true := by
-  let mul : Fp12 Bn254.p → Fp12 Bn254.p → Fp12 Bn254.p := Fp12.mul 18 (Bn254.p - 82)
-  have one : mul Fp12.one Fp12.one = Fp12.one := by decide +kernel
-  have go (n : Nat) : ∀ e, Fp12.pow.go 18 (Bn254.p - 82) n Fp12.one e Fp12.one =
-      (Fp12.one : Fp12 Bn254.p) := by
-    induction n with
-    | zero => exact fun _ => rfl
-    | succ n ih => intro e; rw [Fp12.pow.go, show Fp12.mul 18 _ _ _ = _ from one, ite_self, ih, ite_self]
-  have fold : l.foldl (fun acc pq => mul acc (Bn254.pairingCurve.miller pq.2 pq.1)) Fp12.one =
-      Fp12.one := by
-    induction l with
-    | nil => rfl
-    | cons pq l ih =>
-      have : Bn254.pairingCurve.miller pq.2 pq.1 = Fp12.one := by
-        obtain ⟨A, B⟩ := pq
-        rcases h _ (List.mem_cons_self ..) with rfl | rfl; · rfl
-        cases A <;> rfl
-      rw [List.foldl_cons, this, one, ih fun b hb => h b (List.mem_cons_of_mem _ hb)]
-  exact beq_iff_eq.2 ((congrArg Bn254.pairingCurve.finalExp fold).trans (go _ _))
+  induction l with
+  | cons pq l ih =>
+    rw [List.forall_mem_cons] at h; exact (check_identity [] l pq h.1).trans (ih h.2)
+  | nil =>
+    have go (n : Nat) : ∀ e, Fp12.pow.go 18 (Bn254.p - 82) n Fp12.one e Fp12.one =
+        (Fp12.one : Fp12 Bn254.p) := by
+      induction n with
+      | zero => exact fun _ => rfl
+      | succ n ih =>
+        intro e; have : Fp12.mul 18 (Bn254.p - 82) _ _ = _ := mul_one Fp12.one
+        rw [Fp12.pow.go, this, ite_self, ih, ite_self]
+    exact beq_iff_eq.2 (go _ _)
 
 theorem log_none {F : Type} [Zero F] [Add F] [Sub F] [Mul F] [DecidableEq F]
     (G : EIP197.Group F) : EIP197.log G none = 0 := by
@@ -405,15 +407,21 @@ theorem log_none {F : Type} [Zero F] [Add F] [Sub F] [Mul F] [DecidableEq F]
 
 /-- On every input, the implementation fails exactly when `EIP197.pairing` does. -/
 theorem pairing_none_iff (d : List UInt8) : Bn254.pairing d = none ↔ EIP197.pairing d = none := by
-  rw [pairing_decode, EIP197.pairing, input_eq]
-  simp only [Option.map_eq_none_iff]
+  simp only [pairing_decode, EIP197.pairing, input_eq, Option.map_eq_none_iff]
+
+/-- Dropping an identity pair from the decoded input leaves the answer unchanged. -/
+theorem pairing_identity (d d' : List UInt8) (xs ys) (pq : Bn254.G1 × Bn254.G2)
+    (hd : decode d = some (xs ++ pq :: ys)) (hd' : decode d' = some (xs ++ ys))
+    (h : pq.1.1 = .inf ∨ pq.2.1 = .inf) : Bn254.pairing d = Bn254.pairing d' := by
+  have := check_identity (plain xs) (plain ys) (pq.1.1, pq.2.1) h
+  simp only [pairing_decode, hd, hd', Option.map_some, plain, List.map_append, List.map_cons] at this ⊢
+  rw [this]
 
 /-- If every pair has the identity on some side, the precompile answers 1. -/
 theorem pairing_identities (d : List UInt8) (l : List (Bn254.G1 × Bn254.G2)) (hd : decode d = some l)
     (h : ∀ pq ∈ l, pq.1.1 = .inf ∨ pq.2.1 = .inf) : Bn254.pairing d = some (word 1) := by
   rw [pairing_decode, hd, Option.map_some, check_identities _ fun pq hpq => by
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hpq; exact h x hx]
-  rfl
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hpq; exact h x hx]; rfl
 
 /-- The implementation is the standard's precompile on every input that is rejected, or in which every
 pair has the identity on at least one side. -/
@@ -428,16 +436,10 @@ theorem pairing_eq (d : List UInt8)
       cases A <;> simp [point]
     rw [pairing_identities d l hd fun pq hpq => (h _ (List.mem_map_of_mem hpq)).imp (inf _ _) (inf _ _),
       EIP197.pairing, input_eq, hd]
-    have hs : ((l.map points).map fun (A, B) => EIP197.log G1 A * EIP197.log G2 B).sum = 0 := by
-      clear hd
-      induction l with
-      | nil => rfl
-      | cons a l ih =>
-        rw [List.map_cons, List.map_cons, List.sum_cons, ih fun b hb => h b (List.mem_cons_of_mem _ hb)]
-        rcases h (points a) (List.mem_cons_self ..) with h | h <;>
-          simp only [h, log_none, Nat.zero_mul, Nat.mul_zero]
-    simp only [Option.map_some, hs]
-    decide +kernel
+    have hs : (l.map points).map (fun (A, B) => EIP197.log G1 A * EIP197.log G2 B) =
+        List.replicate (l.map points).length 0 := List.map_eq_replicate_iff.2 fun AB hAB => by
+      rcases h AB hAB with h | h <;> simp only [h, log_none, Nat.zero_mul, Nat.mul_zero]
+    simp only [Option.map_some, hs, List.sum_replicate_nat, Nat.mul_zero]; decide +kernel
 
 /-- A length that is not a multiple of 192 fails, in both. -/
 theorem pairing_length (d : List UInt8) (h : d.length % 192 ≠ 0) :
