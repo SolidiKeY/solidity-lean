@@ -10,10 +10,11 @@ import Solidity.Examples.Stress.ClonesFactory.Blockers
 # Stress test: ClonesFactory, an EIP-1167 factory with CREATE2
 
 This file proves the functions of the unchanged contract that the import accepts, except
-`predictDeterministicAddress` (`Address`, `Blockers`): their `@custom:key` clauses (`spec!{ … }`: what a
-normal return implies, and the frame of the `assignable` clause), and for the owner's functions that they
-do return when they should (`⟨ … ⟩`). In `ClonesFactory/`: `Source` (the import, its refusals),
-`Deterministic`, `Clone`, `Initialize` (the functions that create clones), `Salt` (no reuse).
+`predictDeterministicAddress` (`Address`, `Blockers`) and its helper `_initCode`: their `@custom:key`
+clauses (`spec!{ … }`: what a normal return implies, and the frame of the `assignable` clause), and that
+four of the owner's functions and `acceptOwnership` do return (`⟨ … ⟩`, the flags set to `true`; a payment may
+fail, so not `withdrawFees`). In `ClonesFactory/`: `Source` (the import, its refusals), `Deterministic`,
+`Clone`, `Initialize` (the functions that create clones), `Salt` (no reuse).
 Every box here and there is KeY's: payments and calls to other contracts do not call back.
 -/
 
@@ -72,5 +73,4 @@ def auditedTheorems : CommandElabM Nat := do
 
 /-- info: 45 -/
 #guard_msgs in #eval auditedTheorems
-
 end Solidity.Examples.Stress.ClonesFactory

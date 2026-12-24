@@ -10,6 +10,7 @@ import Solidity.Tools.Run
 creation code, enters the constructor at `predicted`. What ties the transcription to the imported source
 is evaluation, not a proof: the interpreter runs the unchanged function on two inputs below. The general
 statement about the source function is open (`Blockers.lean`).
+Not covered: address collisions, the code deposit, and a link from this step to `created` or `cloneOf`.
 -/
 
 namespace Solidity.Examples.Stress.ClonesFactory
@@ -35,8 +36,8 @@ theorem predicted_eq_create2 (F : Fixed) (self implementation : Address) (salt :
     predicted F self implementation salt = create2Address F self salt (initCode implementation) := by
   simp only [predicted, create2Address, create2Input, List.append_assoc]
 
-/-- **The predicted address is the deployed one**: when `create2` loads the factory's creation
-code, the constructor runs at `predicted`, and the step ends as that run does. -/
+/-- **The predicted address is the deployed one**: when `create2` loads the factory's creation code (`hl`)
+and the constructor run answers (`hi`), it ran at `predicted`, and the step ends as that run does. -/
 theorem deployed_at_predicted {D : Source.Layout} {L T : Address → Source.SPath → Source.STy} {Memory : Type}
     (F : Fixed) (implementation : Address) (salt : Word) (port : BytePort Memory)
     (invoke : InitcodePort D L T) (entry : ObservedEffects D L T) (mem : Memory)
@@ -71,5 +72,4 @@ def runsToPredicted (self implementation : Address) (salt : Word) : Bool :=
 
 #guard runsToPredicted 0xd8da6bf26964af9d7eed9e03e53415d37aa96045 0xbebebebebebebebebebebebebebebebebebebebe 7
 #guard runsToPredicted 0x00000000000000000000000000000000deadbeef 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266 (2 ^ 256 - 1)
-
 end Solidity.Examples.Stress.ClonesFactory

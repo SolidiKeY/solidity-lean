@@ -79,8 +79,8 @@ case leaf1
 
 /-! ## 4 · A loop over an array of keys
 
-`cloneBatch` writes `cloneOf[salts[i]]`. The scalar loop is proved, the one that reads its key from a
-memory array is not. -/
+`cloneBatch` writes `cloneOf[salts[i]]`. `sol_prove` leaves both loops below open. `sol_auto` proves the
+scalar one, and after 80 s (too slow to pin) still leaves the one that reads its key from memory open. -/
 
 def Loop : Contract := contract!{
   address public owner;
@@ -95,10 +95,10 @@ def Loop : Contract := contract!{
   }
 }
 
+def batchFrame : Fml Loop [] := dl[Loop]{
+  owner == o → [ uint[] memory s = new uint[](n); batch(s, c); ] owner == o }
 example : True := by
-  fail_if_success
-    have : ⊢ (dl[Loop]{ owner == o → [ uint[] memory s = new uint[](n); batch(s, c); ] owner == o } :
-        Fml Loop []) := by sol_prove
+  fail_if_success have : ⊢ batchFrame := by unfold batchFrame; sol_prove
   trivial
 
 theorem scalar_frame : ⊢ (dl[Loop]{ owner == o → [ scalar(n, c); ] owner == o } : Fml Loop []) := by
@@ -116,9 +116,9 @@ def Hash : Contract := contract!{
   function part() { bytes32 h = keccak256(abi.encodePacked(uint8(1))); bytes memory b = abi.encodePacked(bytes1(h)); }
 }
 
+def wholeFrame : Fml Hash [] := dl[Hash]{ n == v → [ whole(); ] n == v }
 example : True := by
-  fail_if_success
-    have : ⊢ (dl[Hash]{ n == v → [ whole(); ] n == v } : Fml Hash []) := by sol_prove
+  fail_if_success have : ⊢ wholeFrame := by unfold wholeFrame; sol_prove
   trivial
 
 theorem part_frame : ⊢ (dl[Hash]{ n == v → [ part(); ] n == v } : Fml Hash []) := by sol_prove
@@ -158,5 +158,4 @@ def parses (cat : Lean.Name) (texts : List String) : CoreM (List Bool) :=
 -- `\old` in a loop invariant, which "the batch keeps every used salt" needs.
 /-- info: [false] -/
 #guard_msgs in #eval parses `sol_expr ["cloneOf[s] == \\old(cloneOf[s])"]
-
 end Solidity.Examples.Stress.ClonesFactory.Blockers

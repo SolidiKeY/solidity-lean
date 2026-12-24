@@ -11,11 +11,11 @@ EIP-1014). It comes in through the solc JSON import rather than `contract!{ … 
 the `.sol` file as solc accepts it and turns each refused function into a report row, so one `assembly`
 block does not hide the other functions. Regenerate the ASTs with `scripts/solc-ast.mjs` (solc 0.8.34).
 
-`ClonesFactoryCreated.sol` is the same file with only the refused constructs replaced: the two
+`ClonesFactoryCreated.sol` is the same file with only the refused constructs replaced. The two
 `create`/`create2` blocks, with the `_initCode` call that only feeds them, become `instance = created`,
-where `created` is an extra parameter (in `cloneBatch` an extra array), so a proof holds for every
-address the opcode may return, `0` for a failure included; and `instance.call(data)` becomes
-`instance.call{value: 0}("")`.
+where `created` is an extra parameter, so a proof holds for every address the opcode may return, `0` for a
+failure included. In `cloneBatch` it is an extra array, and one shorter than `salts` reverts.
+`instance.call(data)` becomes `instance.call{value: 0}("")`, and the parameter `data` is dropped.
 -/
 
 solc_import "ClonesFactory.ast.json" hash 0xae88fdbe0a949eef
@@ -45,5 +45,4 @@ def assemblyReason (line : Nat) : String :=
     byte-oriented external world effects exceed the recognized empty-data payment form."),
   ("cloneBatch", assemblyReason 190), ("_deploy", assemblyReason 190)]
 #guard refused ClonesFactoryCreated.report == []
-
 end Solidity.Examples.Stress.ClonesFactory

@@ -11,7 +11,6 @@ clause; "the exact fee" is `creationFee * 1`, as `_checkRequest(implementation, 
 namespace Solidity.Examples.Stress.ClonesFactory
 local instance inDeterministic : InContract := ⟨ClonesFactoryCreated⟩
 open scoped Scoped
-
 /-- `_deploy`: the salt was free, and now names the returned clone, which is not `0`. -/
 theorem deploy_spec : ⊢ spec!{ _deploy } := by sol_prove
 /-- The clone is returned and recorded under its salt, for exactly the fee. -/
@@ -27,11 +26,12 @@ theorem cloneDeterministic_keeps_approved : ⊢ dl!{
       (isImplementation[a] == true ∧ paused == false) } := by sol_prove
 theorem cloneDeterministic_keeps_unapproved : ⊢ dl!{
     isImplementation[a] == false → [ address r = cloneDeterministic(i, s, c); ] isImplementation[a] == false } := by sol_prove
+theorem cloneDeterministic_keeps_other : ⊢ dl!{
+    cloneOf[t] == v ∧ t != s → [ address r = cloneDeterministic(i, s, c); ] cloneOf[t] == v } := by sol_prove
 theorem cloneDeterministic_paused : ⊢ dl!{
     paused == true → [ address r = cloneDeterministic(i, s, c); ] false } := by sol_prove
 theorem cloneDeterministic_unapproved : ⊢ dl!{
     isImplementation[i] == false → [ address r = cloneDeterministic(i, s, c); ] false } := by sol_prove
 theorem cloneDeterministic_failed : ⊢ dl!{
     c == 0 → [ address r = cloneDeterministic(i, s, c); ] false } := by sol_prove
-
 end Solidity.Examples.Stress.ClonesFactory
