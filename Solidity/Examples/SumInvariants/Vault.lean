@@ -11,15 +11,16 @@ The invariant `solvent` is `sum(shares) == totalSupply` and `totalAssets == tota
 It holds at deployment (`initial`) and every successful call keeps it (`deposit_keeps`,
 `withdraw_keeps`). Under it no holder has more shares than `totalAssets` (`shares_le`), so of
 the subtractions in `withdraw` only the first can fail (`later_subtractions`,
-`withdraw_succeeds`); without it a later one can (`withdraw_needs_solvent`).
+`withdraw_succeeds`); without it `totalAssets -= assets` can (`withdraw_needs_solvent`).
 
 **The storage across the transfer**, which `withdraw` makes after its three writes. Two readings:
 * `Prog.run`, which `⊢` and `Keeps` are about: a transfer changes the ledger and the balance
   (`State.pay`), never the storage (`TRun.transfer_storage`, `Theory/CallerModel/Static.lean`).
-  `withdraw_keeps` and `withdraw_others` need no premise.
+  `withdraw_keeps` and `withdraw_others` need no premise on the payee.
 * `ExecP J` (`Semantics/Callback.lean`): the payee may call back. Control leaves only where `J`
   holds and comes back in *any* storage satisfying `J`. What the callee keeps is the hypothesis
-  `callee : CalleeKeeps J _` of `withdraw_keeps_callback` and `withdraw_others_callback`.
+  `callee : CalleeKeeps J _` (`J` is exactly that fact; for another `J` use `withdraw_runs`) of
+  `withdraw_keeps_callback` and `withdraw_others_callback`.
   It is used at the transfer only.
 
 **Not shown.** `totalAssets` counts managed deposits, so `solvent` says nothing about the
@@ -212,7 +213,7 @@ theorem deposit_runs {σ : State FixedRateVault [.old]}
 abbrev paid (σ : Entry) (s : Storage FixedRateVault) : State FixedRateVault [] :=
   (σ.glob.withStorage s).pay σ.tx.msgSender (amount σ).val
 /-- Every callback run of `withdraw`: `J` is owed at the transfer, after the three writes,
-and is all that is known when it returns. -/
+and is all that is known of the storage, the ledger and the balance when it returns. -/
 theorem withdraw_runs {σ : Entry}
     (h : ∀ s, Booked σ.tx.msgSender (-(amount σ).val) σ.storage s →
       σ.canPay σ.tx.msgSender (amount σ) = true → J.holds (paid σ s) ∧
@@ -233,7 +234,7 @@ theorem withdraw_runs {σ : Entry}
   exact this.2 st nt sb hj
 end
 
-/-- No shares, no supply, no assets at deployment (the contract has no constructor). -/
+/-- The invariant holds at deployment (the contract has no constructor). -/
 theorem initial : solvent (Storage.init FixedRateVault) :=
   ⟨by unfold equals; rw [MapSlot.initial, initial_read _ rfl],
     by rw [initial_read _ rfl, initial_read _ rfl]⟩
@@ -371,13 +372,15 @@ theorem withdraw_balance {σ : Entry} {o}
   · rfl
   · show (uintOfNat (σ.selfBalance.val - (amount σ).val).toNat).1 = _
     rw [uintOfNat_val (by omega)]; omega
-/-- One `withdraw` keeps the balance covering the assets. The only premise is `covered` on entry. -/
+/-- One `withdraw` keeps the balance covering the assets. Beyond success, the only
+premise is `covered` on entry. -/
 theorem withdraw_covered {σ : Entry} {o}
     (h : Prog.run σ sumCall[FixedRateVault]{ withdraw } = .ok o) (hc : covered σ) : covered o.st := by
   have hb := (withdraw_ran h).1.assets; have hw := withdraw_balance h
   have := PrimTy.uint_nonneg (amount σ)
   unfold covered at *; split at hw <;> omega
-/-- A transaction entered from a covered world gives `deposit_covered`'s entry premise. -/
+/-- A transaction entered from a covered world gives the inequality of `deposit_covered`, for the
+state before the specified call adds its snapshot local. -/
 theorem enter_covered {w : Lifetime.World FixedRateVault} {tx : TTx} {σ : State FixedRateVault []}
     (h : w.enter tx = .ok σ) (hc : readWord w.storage assets ≤ w.balance.val) :
     readWord σ.storage assets + σ.tx.msgValue.val ≤ σ.selfBalance.val := by
@@ -404,8 +407,8 @@ theorem short_sum : shares.sum (short ⟨1, rfl⟩) = 1 := by
     shares.frame (by exact (by decide : "totalSupply" ≠ "shares")) g,
     shares.sum_save _ _ _ _ h, MapSlot.initial, initial_read _ rfl]; rfl
 /-- **The invariant is needed**, each half of it: with only one of them false, a holder with
-enough shares, whose payment would be accepted, is refused. The payment being accepted, it is
-a subtraction that fails. -/
+enough shares, whose payment would be accepted, is refused: `totalAssets -= 1` is
+undefined (the first write leaves `totalAssets` alone). -/
 theorem withdraw_needs_solvent :
     (¬ equals shares supply (short ⟨0, rfl⟩) ∧
       readWord (short ⟨0, rfl⟩) assets = readWord (short ⟨0, rfl⟩) supply) ∧
@@ -414,6 +417,7 @@ theorem withdraw_needs_solvent :
     ∀ n ∈ [(⟨0, rfl⟩ : Word), ⟨1, rfl⟩], let σ := leaving (short n)
       (amount σ).val ≤ readWord σ.storage (shares.cell σ.tx.msgSender) ∧
       σ.canPay σ.tx.msgSender (amount σ) = true ∧
+      (compoundT .sub .uint (readWord σ.storage assets) (amount σ).val).isNone ∧
       Prog.run σ sumCall[FixedRateVault]{ withdraw } = .error .revert := by
   have reverts {α} {x : TRes α} (h : (match x with | .error .revert => true | _ => false) = true) :
       x = .error .revert := by split at h <;> first | rfl | cases h
@@ -423,7 +427,7 @@ theorem withdraw_needs_solvent :
   · unfold equals; rw [short_sum]; decide +kernel
   · intro n hn; simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
     rcases hn with rfl | rfl <;>
-      exact ⟨by decide +kernel, by decide +kernel, reverts (by decide +kernel)⟩
+      exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, reverts (by decide +kernel)⟩
 
 /-- info: 'Solidity.Examples.SumInvariants.Vault.initial' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms initial
