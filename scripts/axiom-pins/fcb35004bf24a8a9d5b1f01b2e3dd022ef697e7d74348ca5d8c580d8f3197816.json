@@ -41,22 +41,16 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_and": [
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_binary": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_free": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_imp": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_decl_not": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_update_and": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_update_imp": [
+ "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_update_binary": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/GhostState.lean:Solidity.Examples.MutationKills.GhostState.steps_update_not": [

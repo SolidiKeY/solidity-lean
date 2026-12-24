@@ -128,17 +128,13 @@ theorem steps_update_not {φ φ' : GSpec C F Γ Δ} (h : GhostSteps dl{ ghostUpd
     GhostSteps dl{ ghostUpd x := e ; .not φ } (.not φ') :=
   .trans (.rule (.ghostUpdateNot ..)) (.not h)
 
-/-- `{x := e} (φ ∧ ψ)`, by `GhostTaclet.ghostUpdateAnd`. -/
-theorem steps_update_and {φ φ' ψ ψ' : GSpec C F Γ Δ}
+/-- `{x := e} (φ ∧ ψ)` and `{x := e} (φ → ψ)`, by `GhostTaclet.ghostUpdateAnd` and
+`GhostTaclet.ghostUpdateImp`. -/
+theorem steps_update_binary {φ φ' ψ ψ' : GSpec C F Γ Δ}
     (h : GhostSteps dl{ ghostUpd x := e ; φ } φ') (h' : GhostSteps dl{ ghostUpd x := e ; ψ } ψ') :
-    GhostSteps dl{ ghostUpd x := e ; .and φ ψ } (.and φ' ψ') :=
-  .trans (.rule (.ghostUpdateAnd ..)) (.and h h')
-
-/-- `{x := e} (φ → ψ)`, by `GhostTaclet.ghostUpdateImp`. -/
-theorem steps_update_imp {φ φ' ψ ψ' : GSpec C F Γ Δ}
-    (h : GhostSteps dl{ ghostUpd x := e ; φ } φ') (h' : GhostSteps dl{ ghostUpd x := e ; ψ } ψ') :
-    GhostSteps dl{ ghostUpd x := e ; .imp φ ψ } (.imp φ' ψ') :=
-  .trans (.rule (.ghostUpdateImp ..)) (.imp h h')
+    GhostSteps dl{ ghostUpd x := e ; .and φ ψ } (.and φ' ψ') ∧
+      GhostSteps dl{ ghostUpd x := e ; .imp φ ψ } (.imp φ' ψ') :=
+  ⟨.trans (.rule (.ghostUpdateAnd ..)) (.and h h'), .trans (.rule (.ghostUpdateImp ..)) (.imp h h')⟩
 
 /-- `{T y := d} ¬φ`, by `GhostTaclet.ghostDeclNot`. -/
 theorem steps_decl_not {φ : GSpec C F Γ (T :: Δ)} {φ' : GSpec C F Γ Δ}
@@ -146,17 +142,13 @@ theorem steps_decl_not {φ : GSpec C F Γ (T :: Δ)} {φ' : GSpec C F Γ Δ}
     GhostSteps dl{ ghostDecl y := d ; .not φ } (.not φ') :=
   .trans (.rule (.ghostDeclNot ..)) (.not h)
 
-/-- `{T y := d} (φ ∧ ψ)`, by `GhostTaclet.ghostDeclAnd`. -/
-theorem steps_decl_and {φ ψ : GSpec C F Γ (T :: Δ)} {φ' ψ' : GSpec C F Γ Δ}
+/-- `{T y := d} (φ ∧ ψ)` and `{T y := d} (φ → ψ)`, by `GhostTaclet.ghostDeclAnd` and
+`GhostTaclet.ghostDeclImp`. -/
+theorem steps_decl_binary {φ ψ : GSpec C F Γ (T :: Δ)} {φ' ψ' : GSpec C F Γ Δ}
     (h : GhostSteps dl{ ghostDecl y := d ; φ } φ') (h' : GhostSteps dl{ ghostDecl y := d ; ψ } ψ') :
-    GhostSteps dl{ ghostDecl y := d ; .and φ ψ } (.and φ' ψ') :=
-  .trans (.rule (.ghostDeclAnd ..)) (.and h h')
-
-/-- `{T y := d} (φ → ψ)`, by `GhostTaclet.ghostDeclImp`. -/
-theorem steps_decl_imp {φ ψ : GSpec C F Γ (T :: Δ)} {φ' ψ' : GSpec C F Γ Δ}
-    (h : GhostSteps dl{ ghostDecl y := d ; φ } φ') (h' : GhostSteps dl{ ghostDecl y := d ; ψ } ψ') :
-    GhostSteps dl{ ghostDecl y := d ; .imp φ ψ } (.imp φ' ψ') :=
-  .trans (.rule (.ghostDeclImp ..)) (.imp h h')
+    GhostSteps dl{ ghostDecl y := d ; .and φ ψ } (.and φ' ψ') ∧
+      GhostSteps dl{ ghostDecl y := d ; .imp φ ψ } (.imp φ' ψ') :=
+  ⟨.trans (.rule (.ghostDeclAnd ..)) (.and h h'), .trans (.rule (.ghostDeclImp ..)) (.imp h h')⟩
 
 /-- `{T y := d} φ` is `φ` where `φ` names no ghost variable, by `GhostTaclet.ghostDeclDrop`. -/
 theorem steps_decl_free (φ : Spec C Γ) :
@@ -227,16 +219,12 @@ end Notation
 #guard_msgs in #print axioms receiverPush_keeps_field
 /-- info: 'Solidity.Examples.MutationKills.GhostState.steps_update_not' depends on axioms: [propext] -/
 #guard_msgs in #print axioms steps_update_not
-/-- info: 'Solidity.Examples.MutationKills.GhostState.steps_update_and' depends on axioms: [propext] -/
-#guard_msgs in #print axioms steps_update_and
-/-- info: 'Solidity.Examples.MutationKills.GhostState.steps_update_imp' depends on axioms: [propext] -/
-#guard_msgs in #print axioms steps_update_imp
+/-- info: 'Solidity.Examples.MutationKills.GhostState.steps_update_binary' depends on axioms: [propext] -/
+#guard_msgs in #print axioms steps_update_binary
 /-- info: 'Solidity.Examples.MutationKills.GhostState.steps_decl_not' depends on axioms: [propext] -/
 #guard_msgs in #print axioms steps_decl_not
-/-- info: 'Solidity.Examples.MutationKills.GhostState.steps_decl_and' depends on axioms: [propext] -/
-#guard_msgs in #print axioms steps_decl_and
-/-- info: 'Solidity.Examples.MutationKills.GhostState.steps_decl_imp' depends on axioms: [propext] -/
-#guard_msgs in #print axioms steps_decl_imp
+/-- info: 'Solidity.Examples.MutationKills.GhostState.steps_decl_binary' depends on axioms: [propext] -/
+#guard_msgs in #print axioms steps_decl_binary
 /-- info: 'Solidity.Examples.MutationKills.GhostState.steps_decl_free' depends on axioms: [propext] -/
 #guard_msgs in #print axioms steps_decl_free
 /-- info: 'Solidity.Examples.MutationKills.GhostState.le_notation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
