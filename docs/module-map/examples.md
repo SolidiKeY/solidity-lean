@@ -453,6 +453,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/RoleMint.lean` | [si17-role-mint-no-wrap.md](examples.d/si17-role-mint-no-wrap.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
+| `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [si6-vault-share-solvency.md](examples.d/si6-vault-share-solvency.md) |  |

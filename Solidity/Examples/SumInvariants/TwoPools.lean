@@ -84,7 +84,7 @@ theorem Shift.joint_iff (h : Shift m n p k a b c s t) (hi : Joint m n p s) :
 theorem Joint.account_le (hi : Joint m n p s) (k : Word) :
     readWord s (m.cell k) + readWord s (n.cell k) ≤ readWord s p := by
   have := m.le_sum s k; have := n.le_sum s k; unfold Joint at hi; omega
-/-- Both sums and the word are zero in the initial storage. -/
+/-- `Joint` holds in the initial storage. -/
 theorem Joint.init (m n : MapSlot C) {r : Name} (hr : C.rootType r = some (.prim .uint)) :
     Joint m n (.ofRoot r hr) (Storage.init C) := by
   have h := equals_init m hr; have := n.initial; unfold equals at h; unfold Joint; omega
@@ -194,16 +194,18 @@ def OthersKept (k : Word) (s t : Storage TwoPools) : Prop :=
   readWord t total = readWord s total ∧ ∀ j, j ≠ k →
     readWord t (active.cell j) = readWord s (active.cell j) ∧
       readWord t (pending.cell j) = readWord s (pending.cell j)
+/-- A `Shift` of `k` that does not move `total` leaves `total` and the other accounts alone. -/
+theorem OthersKept.of {s t : Storage TwoPools} {k : Word} {a b : Int}
+    (h : Shift active pending total k a b 0 s t) : OthersKept k s t :=
+  ⟨h.word.trans (Int.add_zero _), h.others⟩
 /-- `activate` changes neither `total` nor an entry of another account. -/
 theorem activate_others {σ : State TwoPools [.val .uint]} {o}
     (hr : Prog.run σ sumCall[TwoPools]{ activate } = .ok o) :
-    OthersKept σ.tx.msgSender σ.storage o.st.storage :=
-  ⟨(activate_run hr).word.trans (Int.add_zero _), (activate_run hr).others⟩
+    OthersKept σ.tx.msgSender σ.storage o.st.storage := .of (activate_run hr)
 /-- `deactivate` changes neither `total` nor an entry of another account. -/
 theorem deactivate_others {σ : State TwoPools [.val .uint]} {o}
     (hr : Prog.run σ sumCall[TwoPools]{ deactivate } = .ok o) :
-    OthersKept σ.tx.msgSender σ.storage o.st.storage :=
-  ⟨(deactivate_run hr).word.trans (Int.add_zero _), (deactivate_run hr).others⟩
+    OthersKept σ.tx.msgSender σ.storage o.st.storage := .of (deactivate_run hr)
 
 /-! ## Bounds under the invariant -/
 
