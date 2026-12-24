@@ -373,9 +373,7 @@ import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
-import Solidity.Examples.Stress.EcdsaLib.Accept
-import Solidity.Examples.Stress.EcdsaLib.Counter
-import Solidity.Examples.Stress.EcdsaLib.Runs
+import Solidity.Examples.Stress.EcdsaLib
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
