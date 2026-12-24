@@ -1,14 +1,15 @@
 import Solidity.Calculus.LifetimeMachine
+import Solidity.Calculus.PaymentConditions
 import Solidity.Examples.Benchmark.Patterns.Withdrawal
 import Solidity.Examples.SumInvariants.Burnable
 
 /-!
 # Pull payments: the contract's Ether covers all pending withdrawals
 
-`Solvent`: `sum(pendingWithdrawals)` is at most the contract's own balance. It is an inequality
-because Ether can reach a contract without a call. The port `Benchmark/Patterns/Withdrawal.lean`
-is unchanged; its `becomeRichest` credits the old richest with the new `msg.value`. The theorems
-are about one call each, not about sequences of calls.
+`Solvent`: `sum(pendingWithdrawals)` is at most the contract's own balance. It is an inequality:
+the balance also holds what nobody can withdraw, such as the first richest's payment. The port
+`Benchmark/Patterns/Withdrawal.lean` is unchanged; its `becomeRichest` credits the old richest with
+the new `msg.value`. The theorems are about one call each, not about sequences of calls.
 
 **When `msg.value` is credited.** On entry, not in the body: `State.deploy` and `World.enter` add
 it to the balance, and `becomeRichest` only records it. The body's exact premise is `Funded`: the
@@ -18,11 +19,12 @@ balance covers the pending withdrawals and `msg.value` (`becomeRichest_solvent_i
 **The caller is the contract itself.** `World.enter` credits every sender alike, so
 `becomeRichest_keeps` has no premise on the sender. A payment to oneself moves no Ether
 (`State.pay`), so for a self-call that credit would be wrong; `World.accepts` excludes one. A
-self-call without the credit breaks the invariant (`selfCall_breaks`). `withdraw` has no such case.
+self-call without the credit needs `Funded` as its premise: `Solvent` alone is not enough
+(`selfCall_breaks`). `withdraw` has no such case.
 
 **Why `withdraw` can still fail.** Under `Solvent` its body reverts exactly when the recipient does
-not accept the payment (`withdraw_commits_iff`). Before the body, `System.run` refuses a call that
-sends value to it. Gas is not modelled.
+not accept the payment (`withdraw_commits_iff`). Before the body, `System.run` refuses value sent
+to an action that the system does not mark payable. Gas is not modelled.
 
 **Callbacks.** `Prog.run` takes the recipient of a transfer to change nothing. In `ExecP J` with
 `J.pay` set, it may leave any storage and balance that satisfy `J`; the premise is
@@ -31,6 +33,7 @@ sends value to it. Gas is not modelled.
 namespace Solidity.Examples.SumInvariants.Withdrawal
 open MappingSum Lifetime Operations Solidity.Examples.Benchmark.Patterns.Withdrawal
 open Burnable (root_frame)
+open PaymentConditions PaymentWitness
 attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
 
@@ -98,7 +101,7 @@ theorem assign {l : Loc C Γ (.prim .uint)} {e : Simple C Γ .uint} (p : SRef C 
   refine seq (o := ⟨σ.withStorage t, List.prefix_refl _⟩) ?_ (h t ht)
   show (l.resolveT σ >>= fun r => TRes.ofOpt (σ.storage.save r (.prim (e.evalT σ))) >>= _) = _
   rw [hl, ok_bind, ht]; rfl
-/-- `m[k] += a;`: the write succeeds exactly when the sum fits in a word. -/
+/-- `m[k] += a;`: it succeeds exactly when the sum fits in a word. -/
 theorem credit {name : Name} {hm : C.rootType name = some MapTy} {k a : Simple C Γ .uint}
     {next : TStep C Γ Δ} (p) (hp : (MapSlot.mk name hm).cell (k.evalT σ) = p)
     (hb : b → readWord σ.storage p + (a.evalT σ).val < Semantics.uintBound)
@@ -111,7 +114,7 @@ theorem credit {name : Name} {hm : C.rootType name = some MapTy} {k a : Simple C
       (TRes.ofOpt (PrimTy.uint.ofInt? (readWord σ.storage p + (a.evalT σ).val)) >>= fun v =>
         TRes.ofOpt (σ.storage.save p (.prim v)) >>= fun t =>
           pure ⟨σ.withStorage t, List.prefix_refl _⟩) := by
-    subst hp; show (TRes.ofOpt (σ.storage.find ((MapSlot.mk name hm).cell _)) >>= _) = _; rw [hf]; rfl
+    subst hp; show (TRes.ofOpt (σ.storage.find (MapSlot.cell ⟨name, hm⟩ _)) >>= _) = _; rw [hf]; rfl
   have := bounds σ.storage p; have := word_bounds (a.evalT σ)
   by_cases fits : readWord σ.storage p + (a.evalT σ).val < Semantics.uintBound
   · let v : Word := ⟨_, decide_eq_true ⟨by omega, fits⟩⟩
@@ -134,12 +137,9 @@ theorem transfer {r a : Simple C Γ .uint} {Q : State C Γ → Prop}
     (h : σ.canPay (r.evalT σ) (a.evalT σ) = true → Q (σ.pay (r.evalT σ) (a.evalT σ).val)) :
     Ends σ (TRun.seq (TRun.transfer (.simple r) (.simple a)) TRun.nil)
       (σ.canPay (r.evalT σ) (a.evalT σ) = true) Q := by
-  have run : TRun.transfer (.simple r) (.simple a) σ =
-      if σ.canPay (r.evalT σ) (a.evalT σ) then
-        .ok ⟨σ.pay (r.evalT σ) (a.evalT σ).val, List.prefix_refl _⟩ else .error .revert := rfl
   by_cases hp : σ.canPay (r.evalT σ) (a.evalT σ) = true
-  · exact seq (by rw [run, if_pos hp]) (.nil hp (h hp))
-  · exact stop (by rw [run, if_neg hp]) hp
+  · exact seq ((transfer_run σ r a).trans (if_pos hp)) (.nil hp (h hp))
+  · exact stop ((transfer_run σ r a).trans (if_neg hp)) hp
 /-- One step, read as an `After` rule. -/
 theorem after {step : TStep C Γ Δ} (h : Ends σ (TRun.seq step TRun.nil) b Q) : After σ step Q := by
   intro o hr; unfold Ends TRun.seq at h; rw [hr] at h; exact h.2
@@ -170,7 +170,8 @@ theorem afterC_transfer {J : StateInv C} {r a : Val C Γ .uint} {Q : State C Γ 
   | transferHalt => trivial
   | transferViolated _ hr hj => exact hj (exit _ hr)
   | transferResume _ _ _ hj => exact .nil (h _ hj)
-/-- A call without results that is last in its program, with callbacks. -/
+/-- A call without results that is last in its program, with callbacks. `AfterC.inline` forgets the
+balance and the arguments. -/
 theorem afterC_call {J : StateInv C} {ps Γf : Ctx} {f : Name} {args : Args C Γ ps}
     {body : Prog C ([] ++ ps) Γf} {Q : State C ([] ++ Γ) → Prop}
     (h : ∀ a, args.evalT σ = .ok a → AfterC J (σ.withEnv a) body fun t => ∀ e, Q (t.withEnv e)) :
@@ -207,7 +208,7 @@ abbrev owed (s : Storage WithdrawalContract) (k : Word) : Int := readWord s (pen
 def Solvent (σ : State WithdrawalContract Γ) : Prop := pending.sum σ.storage ≤ σ.selfBalance.val
 /-- **The invariant** between transactions. -/
 def WorldSolvent (s : World WithdrawalContract) : Prop := pending.sum s.storage ≤ s.balance.val
-/-- The balance covers the pending withdrawals and `msg.value`: solvent before the credit. -/
+/-- The balance covers the pending withdrawals and `msg.value`. -/
 def Funded (σ : State WithdrawalContract Γ) : Prop :=
   pending.sum σ.storage + σ.tx.msgValue.val ≤ σ.selfBalance.val
 theorem reset (s : Storage WithdrawalContract) : s.resetTransient = s := s.resetTransient_none rfl
@@ -216,9 +217,9 @@ theorem worldSolvent_ofState {σ : State WithdrawalContract Γ} :
   unfold WorldSolvent World.ofState Solvent; rw [reset]
 
 /-! ## The constructor -/
-/-- **The payable constructor establishes the invariant** from the initial storage. -/
-theorem constructor_establishes {tx : TTx} {σ : State WithdrawalContract []}
-    (run : WithdrawalContract.deployT sumCall[WithdrawalContract]{ «constructor» } tx = .ok σ) :
+/-- **The payable constructor commits and establishes the invariant** from the initial storage. -/
+theorem constructor_establishes (tx : TTx) : ∃ σ,
+    WithdrawalContract.deployT sumCall[WithdrawalContract]{ «constructor» } tx = .ok σ ∧
     pending.sum σ.storage = 0 ∧ σ.selfBalance = tx.msgValue ∧ WorldSolvent (World.ofState σ) := by
   have h : Ends (State.deploy WithdrawalContract tx)
       (Prog.runC sumCall[WithdrawalContract]{ «constructor» }) True
@@ -227,10 +228,10 @@ theorem constructor_establishes {tx : TTx} {σ : State WithdrawalContract []}
     refine .assign richest fun t h₁ => .assign mostSent fun u h₂ => .nil trivial fun _ => ?_
     exact ⟨(pending.frame (by decide) h₂).trans ((pending.frame (by decide) h₁).trans
       pending.initial), rfl⟩
-  obtain ⟨o, hr, he⟩ := tbind_ok_inv (show (_ >>= _) = _ from run); cases he
-  obtain ⟨-, hs, hb⟩ := h.of_steps.ok hr
-  refine ⟨hs, hb, worldSolvent_ofState.2 ?_⟩
-  unfold Solvent; rw [hs, hb]; exact PrimTy.uint_nonneg _
+  obtain ⟨o, hr⟩ := h.of_steps.iff.2 trivial; obtain ⟨-, hs, hb⟩ := h.of_steps.ok hr
+  refine ⟨o.st, ?_, hs, hb, worldSolvent_ofState.2 ?_⟩
+  · show (Prog.run _ _ >>= _) = _; rw [hr]; rfl
+  · unfold Solvent; rw [hs, hb]; exact PrimTy.uint_nonneg _
 
 /-! ## `becomeRichest` -/
 /-- What a committed `becomeRichest` does to the storage: the old richest is credited with
@@ -274,7 +275,7 @@ theorem becomeRichest_ends (σ : State WithdrawalContract _) : Ends σ (fun σ =
       ((pending.sum_save _ _ _ _ hs).trans ?_))
     rw [hv]; exact (by omega : ∀ a b c : Int, a - b + (b + c) = a + c) _ _ _
 /-- **The exact premise of `becomeRichest`**: a run that commits ends in a solvent state exactly if
-the body starts with `msg.value` credited on top of a solvent state. It holds for every sender. -/
+the balance covers the pending withdrawals and `msg.value` when the body starts, for any sender. -/
 theorem becomeRichest_solvent_iff {σ : State WithdrawalContract _} {o}
     (run : Prog.run σ outbid = .ok o) : Solvent o.st ↔ Funded σ := by
   obtain ⟨-, h, hb⟩ := (becomeRichest_ends σ).ok run
@@ -316,10 +317,19 @@ theorem Funded.fits {σ : State WithdrawalContract Γ} (h : Funded σ) (k : Word
     owed σ.storage k + σ.tx.msgValue.val < Semantics.uintBound := by
   have : owed σ.storage k ≤ _ := pending.le_sum σ.storage k; have := word_bounds σ.selfBalance
   unfold Funded at h; omega
-/-- **So it does not overflow after a payment**, and only a `msg.value` that is too low fails. -/
+/-- **So it does not overflow after a payment**: the body fails only for a `msg.value` too low. -/
 theorem becomeRichest_commits_iff {σ : State WithdrawalContract _} (h : Funded σ) :
     (∃ o, Prog.run σ outbid = .ok o) ↔ readWord σ.storage mostSent < σ.tx.msgValue.val :=
   (becomeRichest_ends σ).iff.trans ⟨And.left, fun h' => ⟨h', h.fits _⟩⟩
+/-- **The bound on balances** acts before the body: a call is entered exactly if the balance and
+`msg.value` fit in a word. -/
+theorem enter_iff {s : World WithdrawalContract} {tx : TTx} :
+    (∃ σ, s.enter tx = .ok σ) ↔ s.balance.val + tx.msgValue.val < Semantics.uintBound := by
+  have := word_bounds s.balance; have := word_bounds tx.msgValue
+  refine ⟨fun ⟨σ, h⟩ => ?_, fun h => ?_⟩
+  · obtain ⟨b, hb, -⟩ := World.enter_ok h; exact hb ▸ (word_bounds b).2
+  · have hi : PrimTy.uint.inRange (s.balance.val + tx.msgValue.val) := decide_eq_true ⟨by omega, h⟩
+    unfold World.enter; rw [PrimTy.ofInt?, dif_pos hi]; exact ⟨_, rfl⟩
 
 /-! ## `withdraw` -/
 /-- What `withdraw` did when it leaves the storage `t` and the balance `b`: the sender's credit is
@@ -369,22 +379,15 @@ theorem withdraw_keeps_world {s t : World WithdrawalContract} {tx : TTx} (h : Wo
 /-- **The balance covers each single credit.** -/
 theorem balance_covers {σ : State WithdrawalContract Γ} (h : Solvent σ) (k : Word) :
     owed σ.storage k ≤ σ.selfBalance.val := Int.le_trans (pending.le_sum _ k) h
-/-- The recipient `k` accepts the payment of `amt`: `State.canPay` but for the funds. -/
-def accepts (σ : State WithdrawalContract Γ) (k amt : Word) : Bool :=
-  match Semantics.lookupBy (sendKey k amt) σ.tx.ext with
-  | none | some (.ok _) => true
-  | some _ => false
 /-- **`withdraw` does not fail for lack of funds**: under the invariant its body commits exactly if
 the recipient accepts the payment. A refusal is the one cause of failure left, and reverts. -/
 theorem withdraw_commits_iff {σ : State WithdrawalContract _} (h : Solvent σ) :
-    let ok := accepts σ σ.tx.msgSender (word σ.storage (pending.cell σ.tx.msgSender)) = true
+    let ok := RecipientAccepts σ σ.tx.msgSender (word σ.storage (pending.cell σ.tx.msgSender))
     ((∃ o, Prog.run σ withdrawal = .ok o) ↔ ok) ∧
       (¬ ok → Prog.run σ withdrawal = .error .revert) := by
-  have e : σ.canPay σ.tx.msgSender (word σ.storage (pending.cell σ.tx.msgSender)) =
-      accepts σ σ.tx.msgSender (word σ.storage (pending.cell σ.tx.msgSender)) := by
-    unfold State.canPay
-    rw [decide_eq_true (show (word σ.storage _).val ≤ _ from balance_covers h σ.tx.msgSender)]; rfl
-  have he := withdraw_ends σ; rw [e] at he; exact ⟨he.iff, he.reverts⟩
+  have e := (canPay_iff σ σ.tx.msgSender (word σ.storage (pending.cell σ.tx.msgSender))).trans
+    (and_iff_right (balance_covers h _))
+  have he := withdraw_ends σ; exact ⟨he.iff.trans e, fun hn => he.reverts (mt e.1 hn)⟩
 
 /-! ## With callbacks -/
 /-- **The premise on the recipient**: `J` says exactly `Solvent`. `→` is what the recipient
@@ -393,7 +396,7 @@ leaves. -/
 def CalleeKeepsSolvent (J : StateInv WithdrawalContract) : Prop := ∀ g, J.holds g ↔ Solvent g
 /-- `withdraw` keeps the invariant if the recipient does. `callee` is used at the transfer only,
 after the credit is cleared and the payment made: `Solvent` holds there, and it is all that is known
-of the state in which control returns. -/
+of the state in which control returns, so `Paid` is not claimed. -/
 theorem withdraw_keeps_callback {J : StateInv WithdrawalContract} (callee : CalleeKeepsSolvent J)
     {σ : State WithdrawalContract _} (h : Solvent σ) : AfterC J σ withdrawal Solvent := by
   refine afterC_call fun a ha => .det rfl (Ends.after (.declRead (pending.cell σ.tx.msgSender)
@@ -433,7 +436,7 @@ abbrev uncredited (n value : Word) := start (Γ := [.old]) (book n, ()) n n valu
 withdrawal reverts though the recipient accepts it. -/
 theorem withdraw_unpaid : let σ := claim ⟨5, rfl⟩ ⟨3, rfl⟩
     owed σ.storage σ.tx.msgSender = 5 ∧ σ.selfBalance.val = 3 ∧
-    (∀ amt, accepts σ σ.tx.msgSender amt = true) ∧ ¬ Solvent σ ∧
+    (∀ amt, RecipientAccepts σ σ.tx.msgSender amt) ∧ ¬ Solvent σ ∧
       Prog.run σ withdrawal = .error .revert := by
   have h : owed (book ⟨5, rfl⟩) ⟨1, rfl⟩ = 5 := (book_reads _).2.1
   refine ⟨h, rfl, fun _ => rfl, fun hs => ?_, (withdraw_ends _).reverts fun hp => ?_⟩
@@ -444,9 +447,9 @@ theorem claim_solvent : Solvent (claim ⟨5, rfl⟩ ⟨5, rfl⟩) := Int.le_of_e
 theorem withdraw_paid : ∃ o, Prog.run (claim ⟨5, rfl⟩ ⟨5, rfl⟩) withdrawal = .ok o :=
   (withdraw_commits_iff claim_solvent).1.2 rfl
 /-- **The premise on the recipient is needed**: a recipient that may leave any state (`J` is `True`)
-can return from the same withdrawal with 5 recorded and no Ether. -/
+can return from the same withdrawal with 5 recorded and no Ether, which is not solvent. -/
 theorem callback_unrestricted : Reaches ⟨fun _ => True, true⟩ (claim ⟨5, rfl⟩ ⟨5, rfl⟩) withdrawal
-    (¬ Solvent ·) := by
+    fun t => pending.sum t.storage = 5 ∧ t.selfBalance.val = 0 ∧ ¬ Solvent t := by
   have hp : (claim _ _).canPay ⟨1, rfl⟩ (word _ (pending.cell ⟨1, rfl⟩)) = true :=
     Bool.and_eq_true_iff.2 ⟨decide_eq_true (balance_covers claim_solvent ⟨1, rfl⟩), rfl⟩
   refine reaches_call (args := .nil) rfl ?_
@@ -455,19 +458,20 @@ theorem callback_unrestricted : Reaches ⟨fun _ => True, true⟩ (claim ⟨5, r
     (.assign (pending.cell ⟨1, rfl⟩) fun u _ => .nil trivial ⟨u, rfl⟩) rfl ?_
   rintro _ ⟨u, rfl⟩
   refine .cons (.transferResume (st := book ⟨5, rfl⟩) (nt := []) (sb := ⟨0, rfl⟩) rfl
-    (if_pos hp) trivial trivial) (.nil fun _ h => ?_)
+    (if_pos hp) trivial trivial) (.nil fun _ =>
+      ⟨(book_reads ⟨5, rfl⟩).1, rfl, fun h => ?_⟩)
   exact absurd (Int.le_trans (Int.le_of_eq (book_reads ⟨5, rfl⟩).1.symm) h : (5 : Int) ≤ 0)
     (by decide)
-/-- **The credit is needed**: the contract sends itself the 5 it holds and owes. No Ether moves,
-the call commits, and the invariant breaks. -/
+/-- **`Solvent` alone is not enough**: the contract holds and owes 5 and sends itself 5, not
+credited. The call commits with the same balance, and the invariant breaks. -/
 theorem selfCall_breaks : let σ := uncredited ⟨5, rfl⟩ ⟨5, rfl⟩
     σ.tx.msgSender = σ.tx.selfAddress ∧ Solvent σ ∧
-      ∃ o, Prog.run σ outbid = .ok o ∧ ¬ Solvent o.st := by
+      ∃ o, Prog.run σ outbid = .ok o ∧ o.st.selfBalance = σ.selfBalance ∧ ¬ Solvent o.st := by
   have ⟨hs, ho, hr, hm⟩ := book_reads ⟨5, rfl⟩
   obtain ⟨o, run⟩ := (becomeRichest_ends (uncredited ⟨5, rfl⟩ ⟨5, rfl⟩)).iff.2
     ⟨by show readWord (book _) mostSent < 5; rw [hm]; decide,
       by show owed (book _) (word (book _) richest) + 5 < _; rw [hr, ho]; decide⟩
-  refine ⟨rfl, Int.le_of_eq hs, o, run, fun h => ?_⟩
+  refine ⟨rfl, Int.le_of_eq hs, o, run, ((becomeRichest_ends _).ok run).2.2, fun h => ?_⟩
   have : pending.sum (book _) + 5 ≤ 5 := (becomeRichest_solvent_iff run).1 h
   rw [hs] at this; exact absurd this (by decide)
 /-- The largest word. -/ def top : Word := ⟨2 ^ 256 - 1, by decide +kernel⟩
@@ -484,10 +488,10 @@ theorem uncredited_overflows : let σ := uncredited top ⟨1, rfl⟩
 /-- Uses every theorem it names, so that one pin covers their axioms. -/ theorem pinned : True := by
   have := @constructor_establishes; have := @becomeRichest_ends; have := @becomeRichest_solvent_iff
   have := @becomeRichest_keeps; have := @becomeRichest_again; have := @credit_overflows_iff
-  have := @becomeRichest_commits_iff; have := @withdraw_ends; have := @withdraw_keeps
-  have := @withdraw_keeps_world; have := @withdraw_commits_iff; have := @withdraw_keeps_callback
-  have := withdraw_unpaid; have := withdraw_paid; have := callback_unrestricted
-  have := selfCall_breaks; have := uncredited_overflows; trivial
+  have := @becomeRichest_commits_iff; have := @enter_iff; have := @withdraw_ends
+  have := @withdraw_keeps; have := @withdraw_keeps_world; have := @withdraw_commits_iff
+  have := @withdraw_keeps_callback; have := withdraw_unpaid; have := withdraw_paid
+  have := callback_unrestricted; have := selfCall_breaks; have := uncredited_overflows; trivial
 /-- info: 'Solidity.Examples.SumInvariants.Withdrawal.pinned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pinned
 end Solidity.Examples.SumInvariants.Withdrawal
