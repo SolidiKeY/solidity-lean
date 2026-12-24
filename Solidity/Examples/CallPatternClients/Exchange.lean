@@ -9,8 +9,8 @@ of `tokenA` from the caller, books it (`bookedA += v`, `bookedB -= v`), and pays
 
 **The run**, without callbacks (`Prog.run`): `exchange_run` has no premise; `exchange_outcome` says
 when it returns, by SafeERC20's acceptance, under `standardERC20` for each call (both needed:
-`standard_needed`). `exchange_step` is the same for a completed transaction (`Lifetime.Step`), and
-`second_failure_undoes` shows the rollback of amounts already booked when the second call fails.
+`standard_needed`). `exchange_step` is the same for a completed transaction (`Lifetime.Step`) that
+sends no ether, and `second_failure_undoes` the rollback of booked amounts if the second call fails.
 
 **The tokens.** The ledger (`TokenLedger`) is an assumption about the tokens, not state of the
 model, which keeps no token balances; no theorem says that a ledger is a deployed token's.
@@ -20,11 +20,12 @@ For both at once, `tokens_covered` takes a ledger for each address and the added
 moves only its own token (`OnlyMoves`, listed as `balanceAccounting`). `TokenMove.Accounting` is
 false for a caller that is the contract itself.
 
-**Equal addresses.** The balance must cover `bookedA + bookedB` (`same_token_covered`). Covering
-each amount alone is not kept (`same_token_not_covered`; its state is not shown reachable).
+**Equal addresses.** The proof needs the balance to cover `bookedA + bookedB`, which is kept
+(`same_token_covered`). Covering each amount alone is not (`same_token_not_covered`; its state is
+not shown reachable).
 
-**Control.** `exchangeSwallowing` ignores a failed second call (`swallowing_returns`): the caller
-pays for nothing (`caller_paid_for_nothing`).
+**Control.** `exchangeSwallowing` ignores a `false` reply and a revert (`swallowing_returns`): the
+caller pays for nothing (`caller_paid_for_nothing`).
 -/
 namespace Solidity.Examples.CallPatternClients.Exchange
 open Solidity.CallPatterns Solidity.MappingSum Solidity.Lifetime
@@ -233,7 +234,7 @@ theorem exchange_run (σ : Entry) :
 /-- The premises of the exchange: neither token's call succeeds with empty return data. -/
 def exchangePremises (σ : Entry) : List ProtocolPremise :=
   pull.safePremises (atPull σ) ++ pay.safePremises (atPay σ)
-/-- **Without callbacks, `exchange` returns with both amounts booked, or reverts.** -/
+/-- **Without callbacks, `exchange` books both amounts or reverts**; the premises say when. -/
 theorem exchange_outcome (σ : Entry) : ProtocolProof (exchangePremises σ)
     ((Settles safeAccepts σ ∧ ∃ t, Booked (amount σ).val σ.storage t ∧
       exchanged σ = .ok (σ.withStorage t)) ∨
@@ -270,7 +271,7 @@ theorem step_run (zero : tx.msgValue.1 = 0) (h : Step system w (.call v tx) t) :
     cases he : exchanged (entered w v tx) <;> rw [he] at run <;> cases run
   · exact .inl ⟨_, rfl, Storage.resetTransient_none _ rfl⟩
   · exact .inr ⟨_, rfl, rfl⟩
-/-- **A completed transaction books both amounts or neither.** -/
+/-- **A completed transaction books both amounts or neither**; the premises only say which. -/
 theorem exchange_step (zero : tx.msgValue.1 = 0) (h : Step system w (.call v tx) t) :
     ProtocolProof (exchangePremises (entered w v tx))
       ((Settles safeAccepts (entered w v tx) ∧ Booked v.val w.storage t.storage) ∨
@@ -358,7 +359,7 @@ theorem tokens_covered (σ : Entry) {a b : Nat} {L₀ L₁ L₂ : Ledgers} {c d 
       (by simp only [List.forall_mem_cons]; exact ⟨m₁, fee, only₂ _ ne, nofun⟩) τ h,
     tokenB_covered σ (b₂ := L₂ (addr σ.storage tokenB)) before.2
       (by simp only [List.forall_mem_cons]; exact ⟨only₁ _ ne.symm, m₂, nofun⟩) τ h⟩
-/-- **One token at both addresses**: the balance has to cover the sum of the booked amounts. -/
+/-- **One token at both addresses**: a balance that covers both booked amounts together still does. -/
 theorem same_token_covered (σ : Entry) {a : Nat} {L₀ L₁ L₂ : Ledgers} {c d : Nat}
     (ha : addr σ.storage tokenA = a) (hb : addr σ.storage tokenB = a)
     (before : readWord σ.storage bookedA + readWord σ.storage bookedB ≤ L₀ a (self σ)) :
@@ -412,8 +413,8 @@ theorem sample_moves {a b x y : Word} {r₁ r₂ : ExtResult} :
 /-- Token `7` at both addresses. -/
 def shared : Entry := start ⟨7, rfl⟩ ⟨7, rfl⟩ ⟨1, rfl⟩ ⟨1, rfl⟩ yes yes
 /-- **With one token at both addresses `Covered` is not kept.** The balance `1` covers
-`bookedA == 1` and `bookedB == 1`, but not their sum. Every premise of `tokens_covered` holds and
-`exchange(1)` returns; the balance is still `1` and `bookedA` is `2`. -/
+`bookedA == 1` and `bookedB == 1`, but not their sum. Every premise of `tokens_covered` but `a ≠ b`
+holds and `exchange(1)` returns; the balance is still `1` and `bookedA` is `2`. -/
 theorem same_token_not_covered : ∃ (L₀ L₁ L₂ : Ledgers) (c d : Nat) (τ : Entry),
     addr shared.storage tokenA = 7 ∧ addr shared.storage tokenB = 7 ∧
     Covered (self shared) shared.storage L₀ ∧
@@ -438,34 +439,37 @@ theorem same_token_not_covered : ∃ (L₀ L₁ L₂ : Ledgers) (c d : Nat) (τ 
 def swallow : Stmt Exchange Frame Frame :=
   .tryCall pay.ext SafeCall.okBinder .nil .nil .none .nil .nil .nil .nil false
 /-- If the second call replies `false` or reverts, `exchangeSwallowing` still books and returns. -/
-theorem swallowing_returns (σ : Entry) (first : Pulls strictAccepts σ)
-    (second : pay.outcome (atPay σ) = some (.ok [⟨0, rfl⟩]) ∨
-      ∃ data, pay.outcome (atPay σ) = some (.other data)) :
+theorem swallowing_returns (σ : Entry) (first : Pulls strictAccepts σ) {r : ExtResult}
+    (second : pay.outcome (atPay σ) = some r) (fails : r = .ok [⟨0, rfl⟩] ∨ ∀ d, r ≠ .ok d) :
     (∃ t, Booked (amount σ).val σ.storage t ∧
       after σ sumCall[Exchange]{ exchangeSwallowing } = .ok (σ.withStorage t)) ∧
     exchanged σ = .error .revert := by
   constructor
   · rcases booking_run (.cons swallow .nil) σ with ⟨_, t, hb, hr⟩ | ⟨no, _⟩
     case inr => exact absurd first no
-    have r : swallow.runR ((atPay σ).withStorage t) =
+    have run : swallow.runR ((atPay σ).withStorage t) =
         .ok ⟨(atPay σ).withStorage t, List.prefix_refl _⟩ := by
       have nz : (pay.ext.addr.evalT ((atPay σ).withStorage t)).1 ≠ 0 := fun z => by
-        rw [show pay.outcome (atPay σ) = none from if_pos z] at second
-        rcases second with h | ⟨_, h⟩ <;> cases h
+        rw [show pay.outcome (atPay σ) = none from if_pos z] at second; cases second
       rw [show pay.outcome (atPay σ) = _ from if_neg nz] at second
-      rcases second with h | ⟨d, h⟩
-      · exact TRun.externalTry_ok pay.ext SafeCall.okBinder .nil .nil .none .nil .nil .nil .nil _
-          _ [] (false, ()) rfl nz h
-      · exact TRun.externalTry_other pay.ext SafeCall.okBinder .nil .nil .none .nil .nil .nil .nil
-          _ d nz h
-    exact ⟨t, hb, (callWith_run (last := swallow)).1 _ (hr.trans (after_ok r))⟩
+      rcases r with d | d | c | d
+      · obtain rfl : d = [⟨0, rfl⟩] := fails.elim ExtResult.ok.inj (fun h => absurd rfl (h d))
+        exact TRun.externalTry_ok pay.ext SafeCall.okBinder .nil .nil .none .nil .nil .nil .nil _
+          _ [] (false, ()) rfl nz second
+      · exact TRun.externalTry_error pay.ext _ .nil .nil .none .nil .nil .nil .nil _ d nz second
+      · exact TRun.externalTry_panic pay.ext _ .nil .nil .none .nil .nil .nil .nil _ c nz second
+      · exact TRun.externalTry_other pay.ext _ .nil .nil .none .nil .nil .nil .nil _ d nz second
+    exact ⟨t, hb, (callWith_run (last := swallow)).1 _ (hr.trans (after_ok run))⟩
   · refine (exchange_run σ).elim (fun h => ?_) (fun h => h.2)
-    have := h.1.2; rcases second with h | ⟨_, h⟩ <;> rw [h] at this <;> cases this
+    have := h.1.2; rw [second] at this
+    rcases fails with rfl | h
+    · cases this
+    · cases r <;> first | cases this | exact absurd rfl (h _)
 /-- Tokens `7` and `8`; the payment reverts. -/
 def refused : Entry := start ⟨7, rfl⟩ ⟨8, rfl⟩ ⟨1, rfl⟩ ⟨1, rfl⟩ yes (.other [])
-/-- **The caller pays and receives nothing.** Tokens `7` and `8` are different, the pull keeps every
-premise, the payment reverts and so moves nothing. `exchangeSwallowing(1)` returns with both amounts
-booked, the caller has lost its one `7` and gained no `8`; `exchange(1)` reverts instead. -/
+/-- **The caller pays and receives nothing.** Tokens `7` and `8` differ and the pull keeps every
+premise. The payment reverts, so `L₁` is final if a reverted call moves nothing (assumed, not
+proved). `exchangeSwallowing(1)` returns with both amounts booked; `exchange(1)` reverts. -/
 theorem caller_paid_for_nothing : ∃ (σ τ : Entry) (L₀ L₁ : Ledgers),
     addr σ.storage tokenA = 7 ∧ addr σ.storage tokenB = 8 ∧
     pay.outcome (atPay σ) = some (.other []) ∧
@@ -474,7 +478,7 @@ theorem caller_paid_for_nothing : ∃ (σ τ : Entry) (L₀ L₁ : Ledgers),
     L₀ 7 (caller σ) = 1 ∧ L₁ 7 (caller σ) = 0 ∧ L₁ 8 (caller σ) = L₀ 8 (caller σ) ∧
     exchanged σ = .error .revert := by
   have second : pay.outcome (atPay refused) = some (.other []) := by decide +kernel
-  obtain ⟨⟨t, bk, e⟩, r⟩ := swallowing_returns refused (by decide +kernel) (.inr ⟨_, second⟩)
+  obtain ⟨⟨t, bk, e⟩, r⟩ := swallowing_returns refused (by decide +kernel) second (.inr nofun)
   exact ⟨_, _, fun _ => holding 1 1, fun z => if z = 7 then holding 0 2 else holding 1 1,
     by decide +kernel, by decide +kernel, second, sample_moves.1, rfl, fun z hz => if_neg hz, e, bk,
     rfl, rfl, rfl, r⟩
