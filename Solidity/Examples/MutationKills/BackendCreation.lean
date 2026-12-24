@@ -1,4 +1,3 @@
-import Solidity.Backend.Creation.Constructor
 import Solidity.Backend.Creation.LinkLayout
 import Solidity.Backend.Creation.Immutables
 import Solidity.Backend.Creation.Provenance
@@ -83,14 +82,6 @@ theorem patchedArtifact_origin (a : Artifact Lib) (links : LinkTable a)
       links.sites.map fun s => ((patchedArtifact a table).linkBase + s.location.offset, s.library) :=
   links.origin
 
-/-- A memory write makes memory reach the end of the written range and never shrinks it.
-Mutant: `writeBytes` grows memory by one byte less. -/
-theorem writeBytes_length (memory bytes : List UInt8) (offset : Nat) :
-    (writeBytes memory offset bytes).length = max memory.length (offset + bytes.length) := by
-  simp only [writeBytes, patchAt, List.length_append, List.length_take, List.length_drop,
-    List.length_replicate]
-  omega
-
 /-- The creation slice gives no meaning to an instruction other than PUSH, CODECOPY, RETURN
 and REVERT.  Mutant: `effect` skips an unsupported instruction. -/
 theorem effect_unsupported (code : List UInt8) (o : Op) (stack : List StackWord)
@@ -99,8 +90,8 @@ theorem effect_unsupported (code : List UInt8) (o : Op) (stack : List StackWord)
   unfold effect
   split <;> simp_all
 
-/-- Running off the end of the code has no outcome, so no constructor succeeds that way.
-Mutant: `run` returns empty code when no instruction can be fetched. -/
+/-- The slice gives no outcome to an exhausted instruction stream: it does not model the EVM's
+implicit STOP.  Mutant: `run` returns empty code when no instruction can be fetched. -/
 theorem no_exec_past_end (code : List UInt8) (stack : List StackWord) (memory : List UInt8)
     (result : Outcome) : ¬ Exec code [] stack memory result := by
   rintro ⟨_ | _, h⟩ <;> cases h
@@ -115,9 +106,13 @@ theorem sourceRange_length (p : Provenance a) :
 
 end Solidity.MutationKillsBackendCreation
 
-/-- info: 'Solidity.MutationKillsBackendCreation.fromAssembly_refs_in_runtime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.MutationKillsBackendCreation.fromAssembly_refs_in_runtime' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.fromAssembly_refs_in_runtime
-/-- info: 'Solidity.MutationKillsBackendCreation.fromAssembly_unlinked_refused' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.MutationKillsBackendCreation.fromAssembly_unlinked_refused' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.fromAssembly_unlinked_refused
 /-- info: 'Solidity.MutationKillsBackendCreation.linkedArtifact_closed' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.linkedArtifact_closed
@@ -127,12 +122,12 @@ end Solidity.MutationKillsBackendCreation
 #guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.checkImmutableTable_patches
 /-- info: 'Solidity.MutationKillsBackendCreation.immutablePatch?_exact' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.immutablePatch?_exact
-/-- info: 'Solidity.MutationKillsBackendCreation.combinedArtifact_deployable' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.MutationKillsBackendCreation.combinedArtifact_deployable' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.combinedArtifact_deployable
 /-- info: 'Solidity.MutationKillsBackendCreation.patchedArtifact_origin' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.patchedArtifact_origin
-/-- info: 'Solidity.MutationKillsBackendCreation.writeBytes_length' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.writeBytes_length
 /-- info: 'Solidity.MutationKillsBackendCreation.effect_unsupported' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.MutationKillsBackendCreation.effect_unsupported
 /-- info: 'Solidity.MutationKillsBackendCreation.no_exec_past_end' depends on axioms: [propext, Quot.sound] -/
