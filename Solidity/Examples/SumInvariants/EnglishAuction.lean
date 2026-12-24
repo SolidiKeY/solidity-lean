@@ -1,6 +1,6 @@
-import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.Benchmark.Governance.EnglishAuction
-import Solidity.Calculus.LifetimeMachine
+import Solidity.Examples.SumInvariants.RefundEscrow
+import Solidity.Examples.SumInvariants.Vault
 
 /-!
 # English auction: the contract's Ether covers every refund and the open bid
@@ -23,10 +23,15 @@ section holds for any contract; the port `Benchmark/Governance/EnglishAuction.le
   covers the late `highestBid` (`late_bid_uncovered`), and `auctionEnd` never succeeds again
   (`ended_stays`).
 -/
-namespace Solidity.MappingSum
-open Examples.SumInvariants.Operations (Writes store)
-variable {C : Contract} {Γ Δ Ξ : Ctx}
+namespace Solidity.Examples.SumInvariants.EnglishAuction
+open MappingSum Lifetime
+open Operations (Writes store)
+open Accounting (checked)
+open Vault (read_off)
+attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
+section
+variable {C : Contract} {Γ Δ Ξ : Ctx}
 /-! ## Any contract -/
 /-- What entering and leaving an internal call keep: storage, funds and transaction. -/
 structure SameWorld (t : State C Γ) (σ : State C Δ) : Prop where
@@ -38,12 +43,8 @@ theorem find_off {q : SRef C U} (ne : r.root ≠ q.root) (h : s.save r x = some 
   apply Storage.find_save_frame _ h
   rw [SRef.labels_eq, SRef.labels_eq, Theory.diverges, if_neg]
   simp only [Semantics.Selector.root.injEq]; exact ne
-/-- `find_off` at a word. -/
-theorem read_off {q : SRef C (.prim .uint)} (ne : r.root ≠ q.root) (h : s.save r x = some t) :
-    readWord t q = readWord s q := by unfold readWord; rw [find_off ne h]
 theorem okVal_eq {ε α : Type} {x : Except ε α} (h : x.isOk = true) : x = .ok (okVal x h) := by
   cases x <;> first | rfl | cases h
-section
 variable {σ : State C Γ} {R : State C Γ → Prop}
 /-- A word read from storage. -/
 theorem read_val {l : Loc C Γ (.prim .uint)} {p : SRef C (.prim .uint)} {v : Word}
@@ -51,47 +52,12 @@ theorem read_val {l : Loc C Γ (.prim .uint)} {p : SRef C (.prim .uint)} {v : Wo
     v.val = readWord σ.storage p := by
   obtain ⟨r, hr, h⟩ := tbind_ok_inv h; rw [hl] at hr; cases hr; obtain ⟨x, hx, h⟩ := tbind_ok_inv h
   cases h; unfold readWord; rw [TRes.ofOpt_ok hx]; cases x; rfl
-variable {p : PrimTy} {e : Val C Γ p}
-/-- An assignment to a state variable or an entry, its value known. -/
-theorem assign {l : Loc C Γ (.prim p)} {r : SRef C (.prim p)} (hl : l.resolveT σ = .ok r)
-    (h : ∀ v t, e.evalT σ = .ok v → σ.storage.save r (.prim v) = some t → R (σ.withStorage t)) :
-    After σ (TRun.assign l (.val e)) R := by
-  intro o hr; obtain ⟨x, hx, hr⟩ := tbind_ok_inv hr; obtain ⟨v, hv, hx⟩ := tbind_ok_inv hx; cases hx
-  obtain ⟨q, hq, hr⟩ := tbind_ok_inv hr; rw [hl] at hq; cases hq
-  obtain ⟨t, ht, hr⟩ := tbind_ok_inv hr; cases hr; exact h v t hv (TRes.ofOpt_ok ht)
-/-- A declaration, its value known. -/
-theorem declVal {Q : State C (.val p :: Γ) → Prop}
-    (h : ∀ v, e.evalT σ = .ok v → Q (σ.push (t := .val p) v)) :
-    After σ (TRun.declLocal p (some e)) Q := by
-  intro o hr; obtain ⟨v, hv, hr⟩ := tbind_ok_inv hr; cases hr; exact h v hv
 /-- `m[k] op= e` with the value of `e` known (`Operations.mapOp` takes a simple `e`). -/
 theorem mapOpVal {op : BinOp} {f : Name} {hm : C.rootType f = some MapTy} {k : Simple C Γ .uint}
     {e : Val C Γ .uint}
     (h : ∀ x, e.evalT σ = .ok x → Writes σ op ((MapSlot.mk f hm).cell (k.evalT σ)) x R) :
     After σ (TRun.opAssign op (.index .map (.loc (.root f hm)) k) e) R := by
   intro o hr; obtain ⟨x, hx, hr⟩ := tbind_ok_inv hr; exact store (h x hx) o hr
-/-- A `require` that passes, its condition known. -/
-theorem requireVal {c : Val C Γ .bool} (h : c.evalT σ = .ok true → R σ) :
-    After σ (TRun.require c) R := by
-  intro o hr; obtain ⟨v, hv, hr⟩ := tbind_ok_inv hr; cases v <;> cases hr; exact h hv
-/-- A funded payment debits exactly the amount, or nothing when it pays the contract itself. -/
-theorem pay_funds {to amt : Word} (h : σ.canPay to amt = true) :
-    amt.1 ≤ σ.selfBalance.1 ∧ (σ.pay to amt.1).selfBalance.1 =
-      σ.selfBalance.1 - if to.1 = σ.tx.selfAddress.1 then 0 else amt.1 := by
-  have hf : amt.1 ≤ σ.selfBalance.1 := of_decide_eq_true (Bool.and_eq_true_iff.mp h).1
-  refine ⟨hf, ?_⟩; unfold State.pay; dsimp only; split
-  · omega
-  · have := word_bounds σ.selfBalance; have := word_bounds amt; unfold Semantics.uintBound at *
-    rw [uintOfNat_val (by omega)]; omega
-/-- What a payment owes to `J`: that it holds once the payment is booked. -/
-def Exit (J : StateInv C) (σ : State C Γ) (r a : Val C Γ .uint) : Prop :=
-  ∀ to amt, r.evalT σ = .ok to → a.evalT σ = .ok amt → σ.canPay to amt = true →
-    J.at (σ.pay to amt.1)
-theorem Exit.at {J : StateInv C} {r a : Val C Γ .uint} (exit : Exit J σ r a) {o : Out C σ.H Γ}
-    (h : TRun.transfer r a σ = .ok o) : J.at o.st := by
-  obtain ⟨to, hto, h⟩ := tbind_ok_inv h; obtain ⟨amt, ha, h⟩ := tbind_ok_inv h
-  split at h <;> cases h; exact exit to amt hto ha ‹_›
-end
 
 namespace AfterC
 variable {J : StateInv C} {σ : State C Γ} {Q : State C Δ → Prop}
@@ -101,62 +67,46 @@ theorem enter {ps rs Γf : Ctx} {f : Name} {args : Args C Γ ps} {ret : CallRet 
     (h : ∀ t : State C (rs ++ ps), SameWorld t σ →
       AfterC J t body fun u => ∀ v : State C Ξ, SameWorld v u → AfterC J v P Q) :
     AfterC J σ (.cons (.call f args ret body) P) Q := by
-  apply cons; intro o he
-  rcases he.call_cases with ⟨_, _, rfl⟩ | ⟨a, o', _, hb, rfl⟩
-  · trivial
-  have := h _ ⟨CallRet.enterT_storage ret (σ.withEnv a),
+  apply Vault.AfterC.enter; intro a _
+  refine AfterC.mono (h _ ⟨CallRet.enterT_storage ret (σ.withEnv a),
     by cases ret <;> first | rfl | exact (RetBinders.enterT_keeps _ _).2.2,
-    by cases ret <;> first | rfl | exact enterT_tx _ _⟩ _ hb
-  cases o' <;> first | trivial | exact this _ ⟨rfl, rfl, rfl⟩ | exact this
+    by cases ret <;> first | rfl | exact enterT_tx _ _⟩) fun u hu v e => hu v ⟨?_, ?_, ?_⟩
+  · exact congrArg (·.storage) e
+  · exact congrArg (·.selfBalance) e
+  · exact congrArg (·.tx) e
 /-- An `if`, with callbacks in its branches. -/
 theorem ite {Γ₁ Γ₂ : Ctx} {c : Val C Γ .bool} {thn : Prog C Γ Γ₁} {els : Prog C Γ Γ₂}
     {P : Prog C Γ Δ}
     (yes : c.evalT σ = .ok true → AfterC J σ thn fun t => AfterC J (t.drop thn.ext) P Q)
     (no : c.evalT σ = .ok false → AfterC J σ els fun t => AfterC J (t.drop els.ext) P Q) :
     AfterC J σ (.cons (.ite c thn els) P) Q := by
-  apply cons; intro o he
+  apply AfterC.cons; intro o he
   cases he with
   | det hf => exact nomatch hf
   | iteHalt => trivial
   | @iteThen _ _ _ _ _ _ _ o hc hp => have := yes hc _ hp; cases o <;> exact this
   | @iteElse _ _ _ _ _ _ _ o hc hp => have := no hc _ hp; cases o <;> exact this
-/-- A `transfer`: `J` is owed at the exit, and is all that is known after it. -/
-theorem transfer {r a : Val C Γ .uint} {P : Prog C Γ Δ} (exit : Exit J σ r a)
-    (h : ∀ t : State C Γ, J.at t → AfterC J t P Q) : AfterC J σ (.cons (.transfer r a) P) Q := by
-  apply cons; intro o he
-  cases he with
-  | det =>
-    show Commits _ (COut.ofRes (TRun.transfer r a σ))
-    cases ht : TRun.transfer r a σ <;> first | trivial | exact h _ (exit.at ht)
-  | transferHalt => trivial
-  | transferViolated _ ht hj => exact hj (exit.at ht)
-  | transferResume _ _ _ hk => exact h _ hk
-/-- A `send` too; one that fails changes its result only. -/
+/-- A `send` that pays is `AfterC.transfer`; one that fails changes its result only. -/
 theorem send {pv : Idx Γ (.val .bool)} {r a : Val C Γ .uint} {full : Bool} {P : Prog C Γ Δ}
-    (exit : Exit J σ r a)
+    (exit : After σ (TRun.transfer r a) J.at)
     (sent : ∀ t : State C Γ, J.at t → AfterC J (t.setLocal pv (true : Bool)) P Q)
     (failed : AfterC J (σ.setLocal pv (false : Bool)) P Q) :
     AfterC J σ (.cons (.send pv r a full) P) Q := by
-  apply cons; intro o he
+  apply AfterC.cons; intro o he
   cases he with
   | det =>
     show Commits _ (COut.ofRes (TRun.send pv r a σ))
     rcases TRun.send_cases pv r a σ with ⟨e, hs⟩ | ⟨o, ht, hs⟩ | hs <;> rw [hs]
     · trivial
-    · exact sent _ (exit.at ht)
+    · exact sent _ (exit _ ht)
     · exact failed
   | sendHalt => trivial
   | sendFailed | sendRefused => exact failed
-  | sendViolated _ ht hj => exact hj (exit.at ht)
+  | sendViolated _ ht hj => exact hj (exit _ ht)
   | sendResume _ _ _ hk => exact sent _ hk
 end AfterC
-end Solidity.MappingSum
+end
 
-namespace Solidity.Examples.SumInvariants.EnglishAuction
-open MappingSum Lifetime
-open Accounting (checked)
-attribute [local irreducible] bsum
-attribute [local semireducible] Path.append Path.index
 /-- The benchmark's contract. -/
 abbrev Auction : Contract := Benchmark.Governance.EnglishAuction.EnglishAuction
 /-- `pendingReturns`. -/ abbrev refunds : MapSlot Auction := ⟨"pendingReturns", rfl⟩
@@ -188,7 +138,9 @@ theorem ended_off {T : Ty} {r : SRef Auction T} {x : SVal T} {s t : Storage Auct
 local macro "step " rule:ident : tactic =>
   `(tactic| (refine AfterC.det rfl ?_; simp only [Stmt.runC]; apply $rule))
 local macro "write " r:term : tactic =>
-  `(tactic| (refine AfterC.det rfl ?_; simp only [Stmt.runC]; refine assign (r := $r) rfl ?_))
+  `(tactic| (refine AfterC.det rfl ?_
+             refine assignVal fun q v t hl => ?_
+             cases (Except.ok.inj hl : $r = q); revert v t))
 /-- Leave the function: only the storage and the funds of its last state matter. -/
 local macro "leave" : tactic =>
   `(tactic| (refine AfterC.nil ?_; rintro v ⟨vs, vb, -⟩; refine AfterC.nil ?_; rw [vs, vb]))
@@ -202,7 +154,7 @@ theorem bid_moves (J : StateInv Auction) (σ : State Auction []) :
     AfterC J σ sol[Auction]{ bid(); } fun t =>
       Bid σ.tx σ.storage t.storage ∧ t.selfBalance = σ.selfBalance := by
   apply AfterC.enter; rintro t ⟨hs, hb, ht⟩; rw [← hs, ← hb, ← ht]; clear hs hb ht σ
-  step requireVal; intro _; step requireVal; intro hc
+  step requireTrue; intro _; step requireTrue; intro hc
   have higher : readWord t.storage bidVar < t.tx.msgValue.1 := by
     obtain ⟨x, hx, hc⟩ := tbind_ok_inv hc; cases hx; obtain ⟨y, hy, hc⟩ := tbind_ok_inv hc
     exact read_val (p := bidVar) rfl hy ▸ of_decide_eq_true (Except.ok.inj hc)
@@ -249,12 +201,12 @@ structure Kept : Prop where
 structure Refunded : Prop where
   (owed : 0 < due tx s) (funded : due tx s ≤ b) (sum : refunds.sum s' = refunds.sum s - due tx s)
   (openBid : openBid s' = openBid s) (ended : isEnded s' = isEnded s) (entry : due tx s' = 0)
-  funds : b' = b - if tx.msgSender.1 = tx.selfAddress.1 then 0 else due tx s
+  funds : b' = if tx.msgSender = tx.selfAddress then b else b - due tx s
 /-- The auction ended and the highest bid paid out. -/
 structure Closed : Prop where
   (running : isEnded s = false) (ended : isEnded s' = true) (sum : refunds.sum s' = refunds.sum s)
   (highest : readWord s' bidVar = readWord s bidVar) (funded : readWord s bidVar ≤ b)
-  funds : b' = b - if readWord s payee = tx.selfAddress.1 then 0 else readWord s bidVar
+  funds : b' = if readWord s payee = tx.selfAddress.1 then b else b - readWord s bidVar
 variable {tx s b s' b'}
 theorem Kept.covered (k : Kept tx s b s' b') (h : Covered s b) : Covered s' b' := by
   unfold Covered; rw [k.sum, k.openBid, k.funds]; exact h
@@ -281,10 +233,10 @@ theorem withdraw_runs (callee : ∀ g, J.holds g ↔ K g.storage g.selfBalance.1
       refunds.sum_save _ _ _ _ h₁
     have read₁ : due t.tx s₁ = 0 := read_save h₁; step decl; intro _
     apply AfterC.send
-    · intro to amt' hto ha' hp; cases hto; cases ha'
-      have := pay_funds hp
-      exact (callee _).2 (exit _ _ ⟨by omega, ha ▸ this.1, sum₁.trans (Int.add_zero _),
-        (entry_off h₁).1, (entry_off h₁).2, read₁, ha ▸ this.2⟩)
+    · apply transferPaid; intro to amt' hto ha' hp; cases hto; cases ha'
+      have := of_decide_eq_true (Bool.and_eq_true_iff.mp hp).1
+      exact (callee _).2 (exit _ _ ⟨by omega, ha ▸ this, sum₁.trans (Int.add_zero _),
+        (entry_off h₁).1, (entry_off h₁).2, read₁, ha ▸ pay_balance this⟩)
     · intro u hu
       apply AfterC.ite <;> intro hc <;> try cases hc
       step localWrite; intro _; refine AfterC.nil (AfterC.nil ?_); leave
@@ -306,7 +258,7 @@ theorem auctionEnd_runs (callee : ∀ g, J.holds g ↔ K g.storage g.selfBalance
     (exit : ∀ s b, Closed σ.tx σ.storage σ.selfBalance.1 s b → K s b) :
     AfterC J σ sol[Auction]{ auctionEnd(); } fun t => K t.storage t.selfBalance.1 := by
   apply AfterC.enter; rintro t ⟨hs, hb, ht⟩; rw [← hs, ← hb, ← ht] at exit
-  step requireVal; intro _; step requireVal; intro hc
+  step requireTrue; intro _; step requireTrue; intro hc
   have running : isEnded t.storage = false := by
     obtain ⟨x, hx, hc⟩ := tbind_ok_inv hc; obtain ⟨r, hr, hx⟩ := tbind_ok_inv hx; cases hr
     obtain ⟨y, hy, hx⟩ := tbind_ok_inv hx; cases hx
@@ -315,13 +267,14 @@ theorem auctionEnd_runs (callee : ∀ g, J.holds g ↔ K g.storage g.selfBalance
   write endedVar; intro z s₁ hz h₁; cases hz
   have ended : isEnded s₁ = true := by unfold isEnded; rw [Storage.find_save_same h₁]; rfl
   apply AfterC.transfer
-  · intro to amt hto ha hp
+  · apply transferPaid; intro to amt hto ha hp
     have e₁ : readWord s₁ payee = readWord t.storage payee := read_off (by decide) h₁
     have e₂ : readWord s₁ bidVar = readWord t.storage bidVar := read_off (by decide) h₁
     replace hto := (read_val (p := payee) rfl hto).trans e₁
-    replace ha := (read_val (p := bidVar) rfl ha).trans e₂; have := pay_funds hp
+    replace ha := (read_val (p := bidVar) rfl ha).trans e₂
+    have := of_decide_eq_true (Bool.and_eq_true_iff.mp hp).1
     exact (callee _).2 (exit _ _ ⟨running, ended, refunds.frame (by decide) h₁, e₂,
-      ha ▸ this.1, by rw [← ha, ← hto]; exact this.2⟩)
+      ha ▸ this, by simp only [← ha, ← hto, ← Subtype.ext_iff]; exact pay_balance this⟩)
   · intro u hu; leave; exact (callee _).1 hu
 /-- **The premise on a callback**: `J` is exactly `Solvent`. `→` is what the payee guarantees
 when it returns; `←` makes `Solvent` owed where control leaves. -/

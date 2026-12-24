@@ -379,7 +379,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/BenchmarkCorpus/LeafExport/AccessRestriction.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/ERC20.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/RoleMint.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
+| `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
 | `Examples/LifetimeMachine/Job.lean` | [ms3a-lifetime-machine.md](examples.d/ms3a-lifetime-machine.md) |  |
+| `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [ms4a-machine-port-transition-facts.md](examples.d/ms4a-machine-port-transition-facts.md) |  |
+| `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
@@ -440,6 +443,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/EnglishAuction.lean` | [si10-english-auction-solvency.md](examples.d/si10-english-auction-solvency.md) |  |
+| `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
+| `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
+| `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
+| `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
+| `Examples/SumInvariants/Vault.lean` | [si6-vault-share-solvency.md](examples.d/si6-vault-share-solvency.md) |  |
+| `Examples/SumInvariants/PaymentSplitter.lean` | [si7-payment-splitter-sums.md](examples.d/si7-payment-splitter-sums.md) |  |
+| `Examples/SumInvariants/RefundEscrow.lean` | [si8-refund-escrow-solvency.md](examples.d/si8-refund-escrow-solvency.md) |  |
+| `Examples/SumInvariants/ERC721Ownership.lean` | [si9-erc721-ownership-count.md](examples.d/si9-erc721-ownership-count.md) |  |
 | `Examples/FrontendValidation/SolcJson.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
 | `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
