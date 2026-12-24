@@ -25,7 +25,8 @@ account, and by cases `distinct`, `same`, `old_is_contract`; `funds` for the con
 **Outside these theorems.** `Prog.run` runs no recipient code. That a recipient refuses is a reply of
 the transaction's oracle (`RecipientAccepts`), and the call then reverts. Which recipients refuse, and
 that one that always does keeps its place for ever (the weakness of the source), is not stated.
-In `ExecP J` with `J.pay` set the recipient may call back; `callback` has the premise `callee` for it.
+In `ExecP J` with `J.pay` set the recipient may call back; `callback` says what a run
+that returns did, under its premise `callee`.
 
 `becomeRichest_proved` derives the port's `becomeRichest_obligation`, which the port records as unknown.
 -/
@@ -33,7 +34,7 @@ In `ExecP J` with `J.pay` set the recipient may call back; `callback` has the pr
 namespace Solidity.Examples.TotalSpecs.SendContract
 open MappingSum Lifetime PaymentConditions
 open Solidity.Examples.Benchmark.SolkeyBench.SendContract
-open SumInvariants.FeeOnTransfer (word read_root)
+open SumInvariants.FeeOnTransfer (word read_root read_ok)
 open scoped Scoped
 local instance : InContract := ⟨SendContract⟩
 attribute [local semireducible] Path.append Path.index
@@ -57,9 +58,8 @@ abbrev entry (n : Ledger) (a : Word) : Int := (Semantics.lookupBy a n).getD 0
 theorem read_eval {name : Name} (h : SendContract.rootType name = some (.prim .uint))
     (σ : State SendContract Γ) :
     (Val.read (Loc.root name h) : Val SendContract Γ .uint).evalT σ =
-      .ok (word σ.storage (.ofRoot name h)) := by
-  obtain ⟨v, hv, e⟩ := evalRoot (σ := σ) h
-  rw [hv]; exact congrArg _ (Subtype.ext e)
+      .ok (word σ.storage (.ofRoot name h)) :=
+  read_ok rfl rfl
 
 theorem save_some {name : Name} (h : SendContract.rootType name = some (.prim .uint))
     (s : Storage SendContract) (v : Word) : ∃ t, s.save (.ofRoot name h) (.prim v) = some t :=
@@ -140,9 +140,10 @@ theorem pay_entry (σ : State SendContract Γ) (r v a : Word) : entry (σ.pay r 
   by_cases hs : r = σ.tx.selfAddress
   · rw [if_pos (congrArg Subtype.val hs), if_neg fun h => h.2 hs]; omega
   · rw [if_neg fun h => hs (Subtype.ext h)]
+    refine (Decide.lookupBy_setBy_getD ..).trans ?_
     by_cases ha : a = r
-    · rw [if_pos ⟨ha, hs⟩, ha]; unfold entry; rw [Semantics.lookupBy_setBy_self]; rfl
-    · rw [if_neg fun h => ha h.1]; unfold entry; rw [Semantics.lookupBy_setBy_ne ha]; omega
+    · rw [if_pos ha, if_pos ⟨ha, hs⟩, ha]
+    · rw [if_neg ha, if_neg fun h => ha h.1]; exact (Int.sub_zero _).symm
 
 /-- What a run that returns did. -/
 theorem run_effects {σ : State SendContract []} {o} (h : Prog.run σ body = .ok o) :
@@ -263,9 +264,10 @@ theorem booked_entry (s : World SendContract) (tx : TTx) (a : Word) : entry (s.b
   by_cases hz : tx.msgValue.1 = 0
   · rw [if_pos hz, hz]; split <;> omega
   · rw [if_neg hz]
+    refine (Decide.lookupBy_setBy_getD ..).trans ?_
     by_cases ha : a = tx.msgSender
-    · rw [if_pos ha, ha]; unfold entry; rw [Semantics.lookupBy_setBy_self]; rfl
-    · rw [if_neg ha]; unfold entry; rw [Semantics.lookupBy_setBy_ne ha]; omega
+    · rw [if_pos ha, if_pos ha, ha]
+    · rw [if_neg ha, if_neg ha]; exact (Int.add_zero _).symm
 
 /-- **Every entry after a transaction**: the caller is credited, the old richest account debited. -/
 theorem ledger (h : Transacts s tx body t) (a : Word) : entry t.net a =
@@ -317,7 +319,7 @@ theorem funds (h : Transacts s tx body t) : t.balance.1 =
 end World
 
 /-! ## The port's obligation -/
-/-- The port's obligation, by the closer as it is: no leaf is left. -/
+/-- The port's obligation; `sol_leaf; sol_close` closes what `sol_prove` leaves. -/
 theorem becomeRichest_proved : ⊢ becomeRichest_obligation := by
   unfold becomeRichest_obligation
   sol_prove
@@ -329,14 +331,16 @@ theorem not_total {req : Fml SendContract []} (σ : State SendContract []) (hq :
     (h : ¬ Pays σ) (e f) : ¬ TotalSpec (CallRet.none (Γ := Γ)) body req e f :=
   TotalSpec.not_of_reverts σ hq ⟨_, run_revert h, .inl rfl⟩
 
-/-- No bid yet, no value sent. -/
-abbrev start : State SendContract [] := State.init _
 /-- One wei. -/ abbrev one : Word := ⟨1, rfl⟩
+/-- Account `1` calls the contract at `9` with `v`. -/
+abbrev bid (v : Word) : TTx := { msgSender := one, selfAddress := ⟨9, rfl⟩, msgValue := v }
+/-- No bid yet (the richest account is `0`), no value sent. -/
+abbrev start : State SendContract [] := { State.init _ with tx := bid ⟨0, rfl⟩ }
 /-- One wei sent and not credited. -/
-abbrev unfunded : State SendContract [] := { start with tx := { msgValue := one } }
-/-- One wei sent and credited; account `0`, the richest, refuses it. -/
-abbrev refused : State SendContract [] := { start with
-  selfBalance := one, tx := { msgValue := one, ext := [(sendKey ⟨0, rfl⟩ one, .error [])] } }
+abbrev unfunded : State SendContract [] := { State.init _ with tx := bid one }
+/-- One wei sent and credited; the richest account, `0`, refuses it. -/
+abbrev refused : State SendContract [] := { State.init _ with
+  selfBalance := one, tx := { bid one with ext := [(sendKey ⟨0, rfl⟩ one, .error [])] } }
 
 /-- **Without the condition on `mostSent`** no total specification holds: at `start` the transfer of
 `0` succeeds and the call reverts. -/
@@ -352,15 +356,24 @@ theorem acceptance_needed (e f) :
     ¬ TotalSpec (CallRet.none (Γ := Γ)) body (.and higher funded) e f := by
   have hq : holds refused (.and higher funded) := ⟨(holds_higher _).2 (by decide +kernel), rfl⟩
   exact not_total refused hq (fun h => absurd h.2 (by decide +kernel)) e f
-/-- The success condition can hold. -/
-theorem satisfiable : Pays { unfunded with selfBalance := one } := by
-  unfold Pays; decide +kernel
+/-- The world after the deployment at `9` without value, before any bid. -/
+abbrev fresh : World SendContract := ⟨(State.init _).storage, [], ⟨0, rfl⟩, ⟨9, rfl⟩, ⟨0, rfl⟩⟩
+/-- A first bid of one wei is accepted and commits, its three accounts distinct: the premises of
+`distinct` can hold. -/
+theorem first_bid : fresh.accepts (bid one) ∧ previous fresh ≠ one ∧
+    previous fresh ≠ (bid one).selfAddress ∧ ∃ t, Transacts fresh (bid one) body t := by
+  refine ⟨⟨rfl, by decide, by decide⟩, by decide +kernel, by decide +kernel, ?_⟩
+  have hp : Pays { State.init _ with selfBalance := one, tx := bid one, net := [(one, 1)] } := by
+    unfold Pays; decide +kernel
+  obtain ⟨_, _, _, _, e⟩ := run_ok hp
+  exact ⟨_, _, (), _, rfl, e, rfl⟩
 
 /-! ## With callbacks -/
 /-- The recipient may call back at the transfer. `callee`: control leaves and returns with the ledger
 as the payment left it (`J` says exactly this; no callback changes the transaction `g.tx`). Then every
 run that returns has the same effects on `richest`, `mostSent` and the ledger. The storage and the
-balance may be any on return: both variables are written after it. -/
+balance may be any on return: both variables are written after it. The premise excludes a recipient
+that moves the ledger, for instance by a bid of its own, and which runs return is not stated. -/
 theorem callback {J : StateInv SendContract} {σ : State SendContract []}
     (callee : ∀ g, J.holds g ↔ g.net = (σ.pay (old σ) σ.tx.msgValue.1).net ∧ g.tx = σ.tx) :
     AfterC J σ body fun t => readWord t.storage richest = σ.tx.msgSender.1 ∧
@@ -412,6 +425,8 @@ theorem callback {J : StateInv SendContract} {σ : State SendContract []}
 #guard_msgs (whitespace := lax) in #print axioms funds_needed
 /-- info: 'Solidity.Examples.TotalSpecs.SendContract.acceptance_needed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms acceptance_needed
+/-- info: 'Solidity.Examples.TotalSpecs.SendContract.first_bid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms first_bid
 /-- info: 'Solidity.Examples.TotalSpecs.SendContract.callback' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callback
 end Solidity.Examples.TotalSpecs.SendContract
