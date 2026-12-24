@@ -1,5 +1,6 @@
 import Solidity.Automation.Certificate.TrackedSound
 import Solidity.Calculus.Notation
+import Solidity.Calculus.Surface
 
 /-!
 # Certificates over a tracked state, by hand
