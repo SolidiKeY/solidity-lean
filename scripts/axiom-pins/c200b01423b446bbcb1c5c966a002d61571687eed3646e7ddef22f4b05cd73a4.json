@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict": [
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.every_output_conflict": [
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.every_output_consistent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.initializer_descent": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.memberCount_named": [
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.outputsWithin_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_callTailBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_memberBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_stmtBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.prepared_length_conflict": [
+  "propext"
+ ]
+}

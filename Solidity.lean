@@ -2269,7 +2269,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
+import Solidity.Correctness.Elab.KnotStable.RankPotential
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Builtin
+import Solidity.Correctness.Elab.KnotStable.RankPotential.CallTail
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Statements
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
