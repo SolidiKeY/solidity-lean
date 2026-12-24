@@ -38,11 +38,16 @@ theorem readOnlyCtx_iff_write_reverts {L : Transient.Layout} {p : PrimTy}
   · intro h
     cases μ <;> cases b <;> first | exact .inl rfl | exact .inr (by decide) | cases h
 
-/-- What a run with callbacks commits is the state it ends in: storage, ledger and balance.
+/-- What a successful run with callbacks commits is the state it ends in: storage, ledger and balance.
 Mutant: `committedC` answers the entry state on success. -/
 theorem committedC_ok {Γ Γ' : Ctx} (σ : State C Γ) (o : Out C σ.H Γ') :
     (committedC σ (.ok o)).storage = o.st.storage ∧ (committedC σ (.ok o)).net = o.st.net ∧
       (committedC σ (.ok o)).selfBalance = o.st.selfBalance := ⟨rfl, rfl, rfl⟩
+
+/-- A run that hands control over with the callback invariant broken commits nothing.
+Mutant: `committedC` answers the initial storage on a violation. -/
+theorem committedC_violated {Γ Γ' : Ctx} (σ : State C Γ) :
+    committedC σ (.violated : COut C σ.H Γ') = globals σ := rfl
 
 /-- Replacing what lies outside a frame replaces the storage, the ledger, the balance and
 the transaction its ordinary code reads. Mutant: `withOutsideCells` replaces the cells only. -/
@@ -50,8 +55,8 @@ theorem outside_withOutsideCells {L : Transient.Layout} (s : Transient.FrameStat
     (w : Outside C) (c : Transient.Store L) :
     outside (Transient.withOutsideCells s w c).base = w := rfl
 
-/-- In a self-call the callee sees the same storage, ledger and balance, the contract
-itself as `msg.sender`, and no value.
+/-- `enterOutside` is what the callee of a self-call sees outside its frame (`enterSelf`:
+the contract as `msg.sender`, no value).
 Mutants: `enterOutside` keeps the outer sender, or the outer value. -/
 theorem outside_enterSelf {L : Transient.Layout} (s : Transient.FrameState C L) :
     outside s.enterSelf.base = Transient.enterOutside (outside s.base) := rfl
@@ -117,15 +122,16 @@ theorem ofStorage_at (φ : Fml C []) (hT : C.transientRoots = [])
     (h : ∀ σ : State C [], holds σ φ ↔ holds { State.init C with storage := σ.storage } φ)
     (s : World C) : (PersistentFml.ofStorage φ hT h).At s ↔ holds s.observe φ := Iff.rfl
 
-/-- Once a call may break the callback invariant, nothing is known: every world counts as
-reached. Mutant: a violated call (`RunE.violated`) leaves the world as it was. -/
+/-- Once an admitted call from a reached world may break the callback invariant, nothing is
+known: every world counts as reached. Mutant: a violated call (`RunE.violated`) leaves the world as it was. -/
 theorem violated_reaches_all {E : Exec C} {M : System C D A} {s : World C} {a : A} {tx : TTx}
     {σ : State C []} (hs : ReachableE E M s) (acc : s.accepts tx) (al : M.allowCall s a tx)
     (g : M.refuses a tx = false) (en : s.enter tx = .ok σ) (run : E σ (M.call a) .violated)
     (t : World C) : ReachableE E M t :=
   .step hs (.commit acc al (.violated g en run (.ok t)))
 
-/-- Under callbacks a transfer made while the invariant `J` is broken is a violation.
+/-- Where transfers may call back (`J.pay`), one that goes through and leaves the invariant
+`J` broken is a violation.
 Mutant: the `withCallback` caller model runs as if nobody called back. -/
 theorem withCallback_transfer_violated {J : StateInv C} {σ : State C []}
     {r a : Val C [] .uint} {o : Out C σ.H []} (hp : J.pay = true)
@@ -154,6 +160,8 @@ theorem pay_violated :
 #guard_msgs in #print axioms readOnlyCtx_iff_write_reverts
 /-- info: 'Solidity.Examples.MutationKills.MutabilityReachable.committedC_ok' depends on axioms: [propext] -/
 #guard_msgs in #print axioms committedC_ok
+/-- info: 'Solidity.Examples.MutationKills.MutabilityReachable.committedC_violated' depends on axioms: [propext] -/
+#guard_msgs in #print axioms committedC_violated
 /-- info: 'Solidity.Examples.MutationKills.MutabilityReachable.outside_withOutsideCells' depends on axioms: [propext] -/
 #guard_msgs in #print axioms outside_withOutsideCells
 /-- info: 'Solidity.Examples.MutationKills.MutabilityReachable.outside_enterSelf' depends on axioms: [propext] -/
