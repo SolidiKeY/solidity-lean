@@ -36,7 +36,7 @@ local instance : InContract := ⟨VestingWallet⟩
 abbrev W : Type := PrimTy.uint.Denote
 /-- The largest `uint256`. -/
 local notation "MAX" => (115792089237316195423570985008687907853269984665640564039457584007913129639935 : Int)
-/-- An integer as a `uint256`, `none` out of CloseS.uintRange. -/
+/-- An integer as a `uint256`, `none` out of range. -/
 def toW (n : Int) : Option W := PrimTy.ofInt? .uint n
 
 theorem toW_def (n : Int) :
@@ -502,15 +502,12 @@ theorem cmp_iff {R : Int → Int → Prop} [∀ m n, Decidable (R m n)] {a b : O
   simp only [Option.bind_eq_some_iff, Option.some.injEq, decide_eq_true_eq, Cmp]
   exact ⟨fun ⟨x, h1, y, h2, h⟩ => ⟨x, y, h1, h2, h⟩, fun ⟨x, y, h1, h2, h⟩ => ⟨x, h1, y, h2, h⟩⟩
 
-theorem holds_le {C : Contract} (σ : State C Γ) {a b : Tm C Γ (.val .uint)} {h}
-    (hab : ((Tm.app2 (.binop .le h) a b).agreeB && true) = true) :
-    holds σ (.eq (.app2 (.binop .le h) a b) (.app0 (.lit (true : Bool)))) ↔ Le (a.eval σ) (b.eval σ) := by
-  rw [holds_eq' σ hab, eval_binop]; exact cmp_iff
-
-theorem holds_lt {C : Contract} (σ : State C Γ) {a b : Tm C Γ (.val .uint)} {h}
-    (hab : ((Tm.app2 (.binop .lt h) a b).agreeB && true) = true) :
-    holds σ (.eq (.app2 (.binop .lt h) a b) (.app0 (.lit (true : Bool)))) ↔ Lt (a.eval σ) (b.eval σ) := by
-  rw [holds_eq' σ hab, eval_binop]; exact cmp_iff
+theorem holds_cmp {C : Contract} {σ : State C Γ} {R : Int → Int → Prop} [∀ m n, Decidable (R m n)]
+    {e : Tm C Γ (.val .bool)} {a b : Option W}
+    (he : e.eval σ = a.bind fun x => b.bind fun y => some (decide (R x.1 y.1)))
+    (hab : (e.agreeB && true) = true) :
+    holds σ (.eq e (.app0 (.lit (true : Bool)))) ↔ Cmp R a b := by
+  rw [holds_eq' σ hab, he]; exact cmp_iff
 
 theorem eval_find (σ : State VestingWallet Γ) (n h) :
     (Tm.app2 .find (.app0 .storage) (.app0 (.root n h)) : Tm VestingWallet Γ (.val .uint)).eval σ =
@@ -518,10 +515,6 @@ theorem eval_find (σ : State VestingWallet Γ) (n h) :
 theorem eval_old (σ : State VestingWallet Γ) (i n h) :
     (Tm.app2 .find (.pvS i) (.app0 (.root n h)) : Tm VestingWallet Γ (.val .uint)).eval σ =
       some (rd (TEnv.get i σ.env) n h) := rfl
-theorem eval_lit {C : Contract} (σ : State C Γ) {p : PrimTy} (v : p.Denote) :
-    (Tm.app0 (.lit v) : Tm C Γ (.val p)).eval σ = some v := rfl
-theorem eval_local {C : Contract} (σ : State C Γ) {p : PrimTy} (i : Idx Γ (.val p)) :
-    (Tm.pvV i : Tm C Γ (.val p)).eval σ = some (TEnv.get i σ.env) := rfl
 theorem eval_self {C : Contract} (σ : State C Γ) :
     (Tm.app0 (.env .selfBalance) : Tm C Γ (.val .uint)).eval σ = some σ.selfBalance := rfl
 theorem eval_time {C : Contract} (σ : State C Γ) :
@@ -588,7 +581,6 @@ theorem ensures_of {A t S D v : W} (h : ScheduleOk A.1 t.1 S.1 D.1)
     (Le (some S) (some t) → Le (toW (t.1 - S.1)) (some D) →
       some v = ((toW (t.1 - S.1)).bind fun y => toW (A.1 * y.1)).bind fun y =>
         if D.1 = 0 then none else toW (Int.tdiv y.1 D.1)) := by
-  have hA := CloseS.uintRange A
   have ht := CloseS.uintRange t
   have hS := CloseS.uintRange S
   have hD := CloseS.uintRange D
@@ -606,12 +598,15 @@ theorem ensures_of {A t S D v : W} (h : ScheduleOk A.1 t.1 S.1 D.1)
     rw [Subtype.ext (hv.trans hw'.symm), ← hw, scheduleM, if_neg (by omega), he, Option.bind_some,
       if_neg (by omega), Option.bind_assoc]
 
+/-- The pro-rata amount, as the clauses write it. -/
+def proRata (b R t S D : W) : Option W :=
+  ((toW (b.1 + R.1)).bind fun x => (toW (t.1 - S.1)).bind fun y =>
+    toW (x.1 * y.1)).bind fun x => if D.1 = 0 then none else toW (Int.tdiv x.1 D.1)
+
 /-- `releasable`'s last two `requires`, by phase: vested is at least released. -/
 theorem released_iff {R b t S D : W} (h : R.1 ≤ MAX - b.1 ∧ ScheduleOk (b.1 + R.1) t.1 S.1 D.1) :
     ((Lt (some t) (some S) → some R = some (PrimTy.ofLit .uint 0 (by decide) : W)) ∧
-    (Le (some S) (some t) → Le (toW (t.1 - S.1)) (some D) → Le (some R)
-      (((toW (b.1 + R.1)).bind fun x => (toW (t.1 - S.1)).bind fun y =>
-        toW (x.1 * y.1)).bind fun x => if D.1 = 0 then none else toW (Int.tdiv x.1 D.1)))) ↔
+    (Le (some S) (some t) → Le (toW (t.1 - S.1)) (some D) → Le (some R) (proRata b R t S D))) ↔
       R.1 ≤ schedule (b.1 + R.1) t.1 S.1 D.1 := by
   have hb := CloseS.uintRange b
   have hR := CloseS.uintRange R
@@ -620,7 +615,7 @@ theorem released_iff {R b t S D : W} (h : R.1 ≤ MAX - b.1 ∧ ScheduleOk (b.1 
   obtain ⟨A, hA, hA'⟩ := @toW_some (b.1 + R.1) (by omega) (by omega)
   have hs := h.2
   rw [← hA'] at hs
-  rw [hA, ← hA']
+  rw [proRata, hA, ← hA']
   obtain ⟨w, -, hw⟩ := scheduleM_some hs
   obtain ⟨e1, -, e3⟩ := ensures_of hs hw
   rw [Option.bind_some, ← hw]
@@ -645,14 +640,13 @@ theorem releasable_phases {R b t S D v : W}
     (Lt (some t) (some S) → toW (v.1 + R.1) = some (PrimTy.ofLit .uint 0 (by decide) : W)) ∧
     (Le (some S) (some t) → Lt (some D) (toW (t.1 - S.1)) → some v = some b) ∧
     (Le (some S) (some t) → Le (toW (t.1 - S.1)) (some D) → toW (v.1 + R.1) =
-      (((toW (b.1 + R.1)).bind fun x => (toW (t.1 - S.1)).bind fun y =>
-        toW (x.1 * y.1)).bind fun x => if D.1 = 0 then none else toW (Int.tdiv x.1 D.1))) := by
+      proRata b R t S D) := by
   have hb := CloseS.uintRange b
   have hR := CloseS.uintRange R
   obtain ⟨A, hA, hA'⟩ := @toW_some (b.1 + R.1) (by omega) (by omega)
   have hs := h.2
   rw [← hA'] at hs hv
-  rw [hA]
+  rw [proRata, hA]
   obtain ⟨w, -, hw⟩ := scheduleM_some hs
   obtain ⟨e1, e2, e3⟩ := ensures_of hs hw
   rw [Option.bind_some, show toW (v.1 + R.1) = some w from toW_eq.2 (by omega)]
@@ -660,16 +654,16 @@ theorem releasable_phases {R b t S D v : W}
 
 macro "read_clauses" : tactic => `(tactic| (
   simp only [CloseS.holds_not, CloseS.holds_and, CloseS.holds_imp]
-  repeat rw [holds_le _ rfl]
-  repeat rw [holds_lt _ rfl]
+  repeat rw [holds_cmp (R := (· ≤ ·)) (eval_binop _ .le _ _ _) rfl]
+  repeat rw [holds_cmp (R := (· < ·)) (eval_binop _ .lt _ _ _) rfl]
   repeat rw [holds_eq' _ rfl]
-  simp only [eval_binop, eval_find, eval_old, eval_lit, eval_local, eval_self, eval_time, Option.bind_some,
+  simp only [eval_binop, eval_find, eval_old, Tm.eval_lit, Tm.eval_pvV, eval_self, eval_time, Option.bind_some,
     add_eval, div_eval, sub_eval, mul_eval, lit_val]))
 /-- **`vestedAmount(se1)` returns exactly where** balance plus released is a
 `uint256` and the schedule returns: before the start, or where the end is a
 `uint256` and either past or both the duration is not zero and the product
-is a `uint256`.  It then returns the schedule and writes nothing; elsewhere
-it reverts. -/
+is a `uint256`.  It then returns the schedule and keeps storage and ledger;
+elsewhere it reverts. -/
 theorem vestedAmount_total :
     TotalSpec (call_part% 1 vestedCall) (call_part% 2 vestedCall)
       cdlIn![uint se1]{
@@ -733,7 +727,7 @@ theorem holds_time {C : Contract} (σ : State C Γ) {x φ h1 h2 h3 h4 h5} :
         (.app0 (.lit (PrimTy.ofLit .uint 18446744073709551616 h5)))))) ↔ t = low64 σ.tx.timestamp := by
     intro t
     rw [holds_eq' _ rfl]
-    simp only [eval_binop, eval_time, eval_lit, Option.bind_some, sub_eval, mul_eval, div_eval, lit_val]
+    simp only [eval_binop, eval_time, Tm.eval_lit, Option.bind_some, sub_eval, mul_eval, div_eval, lit_val]
     show some t = _ ↔ _
     rw [show (σ.push (t := u) t).tx = σ.tx from rfl, ← low64_eq]
     exact Option.some_inj
@@ -741,7 +735,7 @@ theorem holds_time {C : Contract} (σ : State C Γ) {x φ h1 h2 h3 h4 h5} :
 
 /-- **`releasable()` returns exactly where** `vestedAmount(uint64(block.timestamp))`
 does and what is vested is at least what was released (the last two conjuncts, by
-phase); it then returns the difference and writes nothing.  The clauses have no
+phase); it then returns the difference and keeps storage and ledger.  The clauses have no
 cast and read no `%`, so `t` is bound to `uint64(block.timestamp)` by its quotient. -/
 theorem releasable_total :
     TotalSpec (call_part% 1 releasableCall) (call_part% 2 releasableCall)
