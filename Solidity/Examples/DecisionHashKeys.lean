@@ -25,12 +25,27 @@ section TwoKeys
 /-- info: [true, true] -/
 #guard_msgs in #eval [twoKeys, twoKeysBad].map (fun φ => φ.hashCovered && φ.inTarget {})
 
-theorem twoKeys_covered : twoKeys.hashCovered = true := by decide +kernel
+/-- Both leaves in one kernel check, so the hashes of the string family they
+share are computed once. -/
+private theorem keys_coveredK2 : (twoKeys.coveredK2 .keccak .sha256 &&
+    mixedKinds.coveredK2 .keccak .sha256) = true := by decide +kernel
+
+/-- `Fml.hashCovered` by its `keccak256`, `sha256` way. -/
+private theorem hashCovered_of_K2 {φ : Fml Names2 []} (hh : φ.hasHash = true)
+    (hk : φ.coveredK2 .keccak .sha256 = true) : φ.hashCovered = true := by
+  unfold Fml.hashCovered
+  rw [hh, Bool.true_and]
+  refine List.any_eq_true.mpr ⟨tryK2 .keccak .sha256 (by decide) (by decide), ?_, hk⟩
+  simp only [hashTries, List.mem_cons, true_or, or_true]
+
+theorem twoKeys_covered : twoKeys.hashCovered = true :=
+  hashCovered_of_K2 (by decide +kernel) (Bool.and_eq_true_iff.mp keys_coveredK2).1
 
 /-- info: "proved" -/
 #guard_msgs in #eval verdict mixedKinds
 
-theorem mixedKinds_covered : mixedKinds.hashCovered = true := by decide +kernel
+theorem mixedKinds_covered : mixedKinds.hashCovered = true :=
+  hashCovered_of_K2 (by decide +kernel) (Bool.and_eq_true_iff.mp keys_coveredK2).2
 
 end TwoKeys
 

@@ -393,6 +393,26 @@ theorem Below.withLibraryCalldata {Γ : RCtx} {α : Type}
       (Solidity.Source.withLibraryCalldata known ty b) := by
   cases known <;> cases ht : ty.containsCalldata <;> simp only [Solidity.Source.withLibraryCalldata, ht, Bool.false_eq_true, if_false, if_true] <;> first | exact h | exact Below.refl _
 
+private theorem Below.ite {Γ : RCtx} {α : Type} {c : Prop} [Decidable c] {a a' b b' : EM E Γ α}
+    (ha : Below a a') (hb : Below b b') : Below (if c then a else b) (if c then a' else b') := by
+  split
+  · exact ha
+  · exact hb
+
+/-- `below_go` for the evaluator's step lemmas: a bind or an `if` is recognized at
+reducible transparency, and a `match` is split before anything is unfolded. -/
+local syntax "below_steps" "[" ident,* "]" : tactic
+local macro_rules
+  | `(tactic| below_steps [$ls,*]) => `(tactic| repeat' (first
+      | (with_reducible exact Below.refl _)
+      | (first $[| with_reducible apply $ls:ident]*)
+      | (with_reducible refine Below.bind ?_ ?_)
+      | (with_reducible refine Below.ite ?_ ?_)
+      | (with_reducible intro _)
+      | split
+      | (refine Below.bind ?_ ?_)
+      | (dsimp only)))
+
 section
 structure HorizonAt (Rel : ∀ {Γ : RCtx} {α : Type}, EM E Γ α → EM E Γ α → Prop) (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan := none) : Prop where
   evalE : ∀ (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ), Rel (evalE G F n e (calldataKnown := known) (plan := plan)) (evalE G F (n + 1) e (calldataKnown := known) (plan := plan))
@@ -442,60 +462,60 @@ variable {G : Glob E} {n : Nat}
 
 theorem evalE_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) :
     Below (evalE G F (n + 1) e (calldataKnown := known)) (evalE G F (n + 1 + 1) e (calldataKnown := known)) := by
-  cases e <;> below_unfold evalE n <;> apply Below.withLibraryCalldata <;> below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  cases e <;> below_unfold evalE n <;> apply Below.withLibraryCalldata <;> below_steps [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.pay, ih.callInternal, ih.callAddr, convRV_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, copyInto_below, Below.sub]
 
 theorem evalPair_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σ τ : STy} (a : RExpr E Γ σ) (b : RExpr E Γ τ) :
     Below (evalPair G F (n + 1) a b (calldataKnown := known)) (evalPair G F (n + 1 + 1) a b (calldataKnown := known)) := by
   below_unfold evalPair n
-  below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  below_steps [ih.evalE]
 
 theorem evalArgs_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
     Below (evalArgs G F (n + 1) es (calldataKnown := known)) (evalArgs G F (n + 1 + 1) es (calldataKnown := known)) := by
-  cases es <;> below_unfold evalArgs n <;> below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  cases es <;> below_unfold evalArgs n <;> below_steps [ih.evalE, ih.evalArgs]
 
 theorem evalConvArgs_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RConvArgs E Γ τs) :
     Below (evalConvArgs G F (n + 1) es (calldataKnown := known)) (evalConvArgs G F (n + 1 + 1) es (calldataKnown := known)) := by
-  cases es <;> below_unfold evalConvArgs n <;> below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  cases es <;> below_unfold evalConvArgs n <;> below_steps [ih.evalE, ih.evalConvArgs, convRV_below]
 
 theorem evalLoc_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (l : RLVal E Γ τ) :
     Below (evalLoc G F (n + 1) l (calldataKnown := known)) (evalLoc G F (n + 1 + 1) l (calldataKnown := known)) := by
-  cases l <;> below_unfold evalLoc n <;> below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  cases l <;> below_unfold evalLoc n <;> below_steps [ih.evalE, keyStep_below]
 
 theorem evalBuiltin_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {σs : List STy} (b : Builtin)
     (args : RArgs E Γ σs) (τ : STy) :
     Below (evalBuiltin G F (n + 1) b args τ (calldataKnown := known)) (evalBuiltin G F (n + 1 + 1) b args τ (calldataKnown := known)) := by
   below_unfold evalBuiltin n
-  below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  below_steps [ih.evalArgs, ih.evalArgsRev, convRV_below, bytesOfRV_below]
 
 theorem evalArgsRev_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
     Below (evalArgsRev G F (n + 1) es (calldataKnown := known)) (evalArgsRev G F (n + 1 + 1) es (calldataKnown := known)) := by
-  cases es <;> below_unfold evalArgsRev n <;> below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  cases es <;> below_unfold evalArgsRev n <;> below_steps [ih.evalE, ih.evalArgsRev]
 
 theorem pay_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) {Γ : RCtx} (a : RExpr E Γ (.address true))
     (v : RExpr E Γ (.int IntTy.u256)) : Below (pay G F (n + 1) a v (calldataKnown := known)) (pay G F (n + 1 + 1) a v (calldataKnown := known)) := by
   below_unfold pay n
-  below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  below_steps [ih.evalE, ih.callAddr, Below.sub]
 
 theorem execS_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
     {k : SCtx} {Γ Γ' : RCtx} (s : RStmt E R M k Γ Γ') (l : Locals E.layout Γ) :
     Below (execS G F (n + 1) nps ph s l (calldataKnown := known)) (execS G F (n + 1 + 1) nps ph s l (calldataKnown := known)) := by
-  cases s <;> below_unfold execS n <;> below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  cases s <;> below_unfold execS n <;> below_steps [ih.evalE, ih.evalConvArgs, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callLibrary, ih.callAddr, convRV_below, pushVals_below, encodeVals_below, zeroInner_below, zeroVal_below, Below.sub]
 
 theorem forIter_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M u : Bool}
     {Γ₁ Γ₂ : RCtx} (c : ROptBool E Γ₁) (post : ROptExpr E Γ₁) (body : RStmt E R M ⟨true, u⟩ Γ₁ Γ₂)
     (l : Locals E.layout Γ₁) :
     Below (forIter G F (n + 1) nps ph c post body l (calldataKnown := known)) (forIter G F (n + 1 + 1) nps ph c post body l (calldataKnown := known)) := by
-  cases c <;> below_unfold forIter n <;> below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  cases c <;> below_unfold forIter n <;> below_steps [ih.evalE, ih.execS, ih.forIter, Below.sub]
 
 theorem execItems_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
     {k : SCtx} {Γ Γ' : RCtx} (b : RItems E R M k Γ Γ') (l : Locals E.layout Γ) :
     Below (execItems G F (n + 1) nps ph b l (calldataKnown := known)) (execItems G F (n + 1 + 1) nps ph b l (calldataKnown := known)) := by
-  cases b <;> below_unfold execItems n <;> below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  cases b <;> below_unfold execItems n <;> below_steps [ih.execS, ih.execItems]
 
 theorem runMods_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) (b : RBody E) (mods : List (RModInv E b.locals))
     (l : Locals E.layout b.locals) : Below (runMods G F (n + 1) b mods l (calldataKnown := known)) (runMods G F (n + 1 + 1) b mods l (calldataKnown := known)) := by
   cases mods with
-  | nil => below_unfold runMods n; below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  | nil => below_unfold runMods n; below_steps [ih.evalConvArgs, ih.execItems, Below.sub]
   | cons md rest =>
     below_unfold runMods n
     refine Below.bind (Below.sub _ (ih.evalConvArgs known _ _)) fun p => ?_
@@ -505,14 +525,14 @@ theorem runMods_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) (b : 
       · refine Below.bind (Below.refl _) fun s => ?_
         refine Below.bind (Below.refl _) fun _ => ?_
         refine Below.attempt_bind (ih.execItems known _ _ _ _ _) (fun r => ?_) (fun x => ?_)
-        · below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+        · below_steps [ih.evalConvArgs, ih.execItems, Below.sub]
         · rfl
       · exact Below.refl _
 
 theorem callInternal_known_step (ih : BelowAtKnown G n) (known : Bool) (F : Fr) (d : Decl) {ps : List STy} (vs : Vals E.layout ps)
     (rs : List STy) : Below (callInternal G F (n + 1) d vs rs (calldataKnown := known)) (callInternal G F (n + 1 + 1) d vs rs (calldataKnown := known)) := by
   below_unfold callInternal n
-  below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  below_steps [ih.runMods, zeroVals_below]
 
 end
 
@@ -531,7 +551,7 @@ theorem callAddr_known_step (ih : BelowAtKnown G n) (F : Fr) (a : Solidity.Roadm
     (input : Solidity.Roadmap.Bytes) (static : Bool) :
     Below (callAddr G F (n + 1) a v input static) (callAddr G F (n + 1 + 1) a v input static) := by
   below_unfold callAddr n
-  below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  below_steps [ih.enterInstance, ih.envLoop]
 
 theorem enterInstance_known_step (ih : BelowAtKnown G n) (a sender : Solidity.Roadmap.Address) (v : Solidity.Roadmap.Word)
     (input : Solidity.Roadmap.Bytes) (static : Bool) (c : String) (depth : Nat) (m : Nat × Nat × Heap E.layout) :
@@ -546,12 +566,12 @@ theorem enterInstance_known_step (ih : BelowAtKnown G n) (a sender : Solidity.Ro
 theorem envLoop_known_step (ih : BelowAtKnown G n) (depth : Nat) (pstatic : Bool) :
     Below (envLoop G (n + 1) depth pstatic) (envLoop G (n + 1 + 1) depth pstatic) := by
   below_unfold envLoop n
-  below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  below_steps [ih.enterInstance, ih.envLoop]
 
 theorem dispatch_known_step (ih : BelowAtKnown G n) (F : Fr) (input : Solidity.Roadmap.Bytes) :
     Below (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
   below_unfold dispatch n
-  below_go [ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
+  below_steps [ih.evalE, ih.runMods, ih.callInternal, bytesOfRV_below, encodeVals_below, zeroVals_below, getterPath_below, Below.sub]
 
 theorem belowAtKnown (G : Glob E) : ∀ n, BelowAtKnown G n := by
   intro n

@@ -42,16 +42,16 @@ def panic41 := "possible Panic(0x41) allocation failure in memory decoding"
 example : observe (cd [0x20, 1, 0x20, 1, 23]) (arr2 .calldata) =
     ("run", ((cd [0x20, 1, 0x20, 1, 23]).data.drop 4)) := by decide +kernel
 -- inner offset out of range: solc accepts unless accessed; refused by name
-example : (observe (cd [0x20, 1, 0x1000]) (arr2 .calldata)).1 = lazyFail := by decide
+example : (observe (cd [0x20, 1, 0x1000]) (arr2 .calldata)).1 = lazyFail := by decide +kernel
 -- negative relative offset: lazy access accepts, an eager copy reverts
-example : (observe (cd [0x20, 1, neg 32]) (arr2 .calldata)).1 = lazyOnly := by decide
+example : (observe (cd [0x20, 1, neg 32]) (arr2 .calldata)).1 = lazyOnly := by decide +kernel
 -- entry checks: outer offset 2^64, beyond data, length 2^64, region beyond data, short head
-example : (observe (cd [2 ^ 64, 0]) (arr2 .calldata)).1 = "revert" := by decide
-example : (observe (cd [0x40, 0]) (arr2 .calldata)).1 = "revert" := by decide
-example : (observe (cd [0x20, 2 ^ 64]) (arr2 .calldata)).1 = "revert" := by decide
-example : (observe (cd [0x20, 2, 0x40]) (arr2 .calldata)).1 = "revert" := by decide
+example : (observe (cd [2 ^ 64, 0]) (arr2 .calldata)).1 = "revert" := by decide +kernel
+example : (observe (cd [0x40, 0]) (arr2 .calldata)).1 = "revert" := by decide +kernel
+example : (observe (cd [0x20, 2 ^ 64]) (arr2 .calldata)).1 = "revert" := by decide +kernel
+example : (observe (cd [0x20, 2, 0x40]) (arr2 .calldata)).1 = "revert" := by decide +kernel
 example : (observe { data := [0, 0, 0, 0] ++ (wordBytes 0x20).take 31, free := 2 ^ 32 }
-    (arr2 .calldata)).1 = "revert" := by decide
+    (arr2 .calldata)).1 = "revert" := by decide +kernel
 -- trailing data is not observed: the body runs on the canonical prefix
 example : observe (cd [0x20, 0, 7, 7]) (arr2 .calldata) =
     ("run", (cd [0x20, 0]).data.drop 4) := by decide +kernel
@@ -60,41 +60,41 @@ example : observe (cd [0x20, 2, 0x40, 0x40, 1, 23]) (arr2 .calldata) =
     ("run", (cd [0x20, 2, 0x40, 0x80, 1, 23, 1, 23]).data.drop 4) := by decide +kernel
 -- a dirty narrow element is validated on access only
 example : (observe (cd [0x20, 1, 0x100]) [{ shape := .array u8, loc := .calldata }]).1 =
-    lazyFail := by decide
+    lazyFail := by decide +kernel
 -- unpadded bytes tail: accepted
 example : observe (cd [0x20, 3] [0xab, 0xcd, 0xef]) [{ shape := .bytes, loc := .calldata }] =
-    ("run", (cd [0x20, 3] ([0xab, 0xcd, 0xef] ++ List.replicate 29 0)).data.drop 4) := by decide
+    ("run", (cd [0x20, 3] ([0xab, 0xcd, 0xef] ++ List.replicate 29 0)).data.drop 4) := by decide +kernel
 example : (observe (cd [0x20, 33, 1]) [{ shape := .bytes, loc := .calldata }]).1 = "revert" := by
-  decide
+  decide +kernel
 
 /-! Memory parameters (`MemoryNested`): validated at entry. -/
 
-example : (observe (cd [0x20, 1, 0x1000]) (arr2 .memory)).1 = "revert" := by decide
+example : (observe (cd [0x20, 1, 0x1000]) (arr2 .memory)).1 = "revert" := by decide +kernel
 example : (observe (cd [0x20, 1, 0x20, 5]) (arr2 .memory)).1 = "revert" := by decide +kernel
-example : (observe (cd [0x20, 1, neg 32]) (arr2 .memory)).1 = "revert" := by decide
-example : (observe (cd [0x20, 1, 2 ^ 64]) (arr2 .memory)).1 = "revert" := by decide
+example : (observe (cd [0x20, 1, neg 32]) (arr2 .memory)).1 = "revert" := by decide +kernel
+example : (observe (cd [0x20, 1, 2 ^ 64]) (arr2 .memory)).1 = "revert" := by decide +kernel
 example : (observe (cd [0x20, 2, 0x80, 0x40, 1, 23, 0]) (arr2 .memory)) =
     ("run", (cd [0x20, 2, 0x40, 0x60, 0, 1, 23]).data.drop 4) := by decide +kernel
 example : (observe (cd [0x20, 1, 0x100]) [{ shape := .array u8, loc := .memory }]).1 =
-    "revert" := by decide
+    "revert" := by decide +kernel
 -- dirty bytes padding is not checked
 example : (observe (cd [0x20, 3, 0xabcdef * 2 ^ 232 + 0xff]) [{ shape := .bytes, loc := .memory }]).1 =
-    "run" := by decide
+    "run" := by decide +kernel
 example : (observe (cd [0x20, 33, 1]) [{ shape := .bytes, loc := .memory }]).1 = "revert" := by
-  decide
+  decide +kernel
 -- solc: Panic(0x41) for 2^64 - 1 and 2^64; an empty revert for 2^32 (refused only where unsure)
 example : (observe (cd [0x20, 2 ^ 64 - 1]) [{ shape := .bytes, loc := .memory }]).1 = panic41 := by
-  decide
+  decide +kernel
 example : (observe (cd [0x20, 2 ^ 64]) [{ shape := .bytes, loc := .memory }]).1 = panic41 := by
-  decide
+  decide +kernel
 example : (observe (cd [0x20, 2 ^ 32]) [{ shape := .bytes, loc := .memory }]).1 = "revert" := by
-  decide
-example : (observe (cd [0x20, 2 ^ 64]) (arr2 .memory)).1 = panic41 := by decide
+  decide +kernel
+example : (observe (cd [0x20, 2 ^ 64]) (arr2 .memory)).1 = panic41 := by decide +kernel
 -- the first failing parameter decides, whatever follows
 example : (observe (cd [0x40, 0x100, 0]) [{ shape := .bytes, loc := .memory },
-    { shape := u8, loc := .value }]).1 = "revert" := by decide
+    { shape := u8, loc := .value }]).1 = "revert" := by decide +kernel
 example : (observe (cd [0x1000, 1]) [{ shape := .bytes, loc := .memory },
-    { shape := u8, loc := .value }]).1 = "revert" := by decide
+    { shape := u8, loc := .value }]).1 = "revert" := by decide +kernel
 
 /-! Calldata structs and static arrays (`CalldataStruct`, `CalldataStatic`). -/
 
@@ -102,27 +102,27 @@ def S : Shape := .tuple [u256, .array u256]
 example : (observe (cd [0x20, 5, 0x40, 0]) [{ shape := S, loc := .calldata }]).1 = "run" := by
   decide +kernel
 example : (observe (cd [0x20, 5, 0x1000]) [{ shape := S, loc := .calldata }]).1 = lazyFail := by
-  decide
-example : (observe (cd [0x20, 5]) [{ shape := S, loc := .calldata }]).1 = "revert" := by decide
-example : (observe (cd [2 ^ 64]) [{ shape := S, loc := .calldata }]).1 = "revert" := by decide
+  decide +kernel
+example : (observe (cd [0x20, 5]) [{ shape := S, loc := .calldata }]).1 = "revert" := by decide +kernel
+example : (observe (cd [2 ^ 64]) [{ shape := S, loc := .calldata }]).1 = "revert" := by decide +kernel
 example : (observe (cd [0x20, 5, 0x1000]) [{ shape := S, loc := .memory }]).1 = "revert" := by
-  decide
+  decide +kernel
 example : (observe (cd [1, 2, 3]) [{ shape := .fixed (.fixed u256 2) 2, loc := .calldata }]).1 =
-    "revert" := by decide
+    "revert" := by decide +kernel
 example : (observe (cd [0x100, 0]) [{ shape := .fixed u8 2, loc := .calldata }]).1 = lazyFail := by
-  decide
+  decide +kernel
 
 /-! Enum parameters (`EnumEntry`): the declared cardinality at entry. -/
 
 def E3 : Shape := .word (.enumBelow 3)
 example : observe (cd [2]) [{ shape := E3, loc := .value }] = ("run", (cd [2]).data.drop 4) := by
   decide +kernel
-example : (observe (cd [3]) [{ shape := E3, loc := .value }]).1 = "revert" := by decide
-example : (observe (cd [W - 1]) [{ shape := E3, loc := .value }]).1 = "revert" := by decide
+example : (observe (cd [3]) [{ shape := E3, loc := .value }]).1 = "revert" := by decide +kernel
+example : (observe (cd [W - 1]) [{ shape := E3, loc := .value }]).1 = "revert" := by decide +kernel
 example : (observe (cd [3, 0x40, 0]) [{ shape := E3, loc := .value },
-    { shape := .array u8, loc := .calldata }]).1 = "revert" := by decide
+    { shape := .array u8, loc := .calldata }]).1 = "revert" := by decide +kernel
 example : (observe (cd [1, 0x1000]) [{ shape := E3, loc := .value },
-    { shape := .array u8, loc := .calldata }]).1 = "revert" := by decide
+    { shape := .array u8, loc := .calldata }]).1 = "revert" := by decide +kernel
 example : (observe (cd [0, 0x60, 0, 1, 7]) [{ shape := E3, loc := .value },
     { shape := .array u8, loc := .memory }]) = ("run", (cd [0, 0x40, 1, 7]).data.drop 4) := by
   decide +kernel
@@ -132,15 +132,15 @@ example : (observe (cd [0, 0x60, 0, 1, 7]) [{ shape := E3, loc := .value },
 -- calldata_array_length_v2: `f(uint256[][]): 0x20, 1, -32 -> 1, 1, 0` is lazy-only:
 -- refused for a body that may copy, read lazily (`x[0]` is the outer length word
 -- and its one element the offset word `-32`) for one that only reads.
-example : (observe (cd [0x20, 1, neg 32]) (arr2 .calldata)).1 = lazyOnly := by decide
+example : (observe (cd [0x20, 1, neg 32]) (arr2 .calldata)).1 = lazyOnly := by decide +kernel
 example : observe (cd [0x20, 1, neg 32]) [{ shape := .array (.array u256), loc := .calldata, readsOnly := true }] = ("run", (cd [0x20, 1, 0x20, 1, neg 32]).data.drop 4) := by decide +kernel
 -- an element failing on access stays refused even for a reading body
-example : (observe (cd [0x20, 1, 0x1000]) [{ shape := .array (.array u256), loc := .calldata, readsOnly := true }]).1 = lazyFail := by decide
+example : (observe (cd [0x20, 1, 0x1000]) [{ shape := .array (.array u256), loc := .calldata, readsOnly := true }]).1 = lazyFail := by decide +kernel
 example : (observe (cd [0x20, 2, 0xA0, 0x40, 2, 23, 42, 0]) (arr2 .calldata)).1 = "run" := by
   decide +kernel
 -- array_exceeds_calldatasize_no_revert_string: `f(uint256[]): 0x20, 1 -> FAILURE`
 example : (observe (cd [0x20, 1]) [{ shape := .array u256, loc := .calldata }]).1 = "revert" := by
-  decide
+  decide +kernel
 -- bytes_concat_nested: three overlapping `bytes memory`
 example : (observe (cd [0x60, 0x60, 0x60, 2] ([0x61, 0x62] ++ List.replicate 30 0))
     [{ shape := .bytes, loc := .memory }, { shape := .bytes, loc := .memory },
