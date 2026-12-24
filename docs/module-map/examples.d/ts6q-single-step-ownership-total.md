@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Ownable.lean` | Total specifications of OpenZeppelin's `owner`, `renounceOwnership` and `transferOwnership` and of Solmate's `setOwner`; after a renounce every call by a caller other than 0 reverts; `setOwner(0)` by the owner returns while `transferOwnership(0)` always reverts, so the owner check alone is no total `requires`. |

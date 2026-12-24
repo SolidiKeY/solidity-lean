@@ -206,15 +206,25 @@ theorem setOwnerZeroReturns : ⊨ᶠ dl!{ msg.sender == owner → ⟨ setOwner(0
 
 end Solmate
 
--- Every specification, use and control rests on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``OpenZeppelin.owner_total, ``OpenZeppelin.renounceOwnership_total,
-      ``OpenZeppelin.transferOwnership_total, ``OpenZeppelin.reverts_after_renounce,
-      ``OpenZeppelin.zeroCallerReturns, ``OpenZeppelin.transferZeroReverts,
-      ``OpenZeppelin.exists_owner, ``OpenZeppelin.transferOwnership_not_owner_only,
-      ``Solmate.setOwner_total, ``Solmate.setOwnerZeroReturns] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.owner_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.owner_total
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.renounceOwnership_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.renounceOwnership_total
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.transferOwnership_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.transferOwnership_total
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.reverts_after_renounce' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.reverts_after_renounce
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.zeroCallerReturns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.zeroCallerReturns
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.transferZeroReverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.transferZeroReverts
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.exists_owner' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.exists_owner
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.transferOwnership_not_owner_only' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.transferOwnership_not_owner_only
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.Solmate.setOwner_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solmate.setOwner_total
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.Solmate.setOwnerZeroReturns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solmate.setOwnerZeroReturns
 
 end Solidity.Examples.TotalSpecs.Ownable
