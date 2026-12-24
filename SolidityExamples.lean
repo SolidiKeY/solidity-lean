@@ -1058,8 +1058,10 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.NftMarketplace
 import Solidity.Examples.Stress.NftMarketplace.Blockers
+import Solidity.Examples.Stress.NftMarketplace.Books
 import Solidity.Examples.Stress.NftMarketplace.Clauses
 import Solidity.Examples.Stress.NftMarketplace.Contract
+import Solidity.Examples.Stress.NftMarketplace.Rules
 import Solidity.Examples.Stress.NftMarketplace.Sales
 import Solidity.Examples.Stress.NftMarketplace.Specs
 import Solidity.Examples.StringLaws
