@@ -37,7 +37,7 @@ take the premise `Undisturbed`, used there and nowhere else.
 The first two namespaces are not specific to this contract.
 -/
 
-namespace Solidity.MappingSum
+namespace Solidity.MappingSum.Runs
 variable {C : Contract} {Γ Δ : Ctx} {σ : State C Γ}
 
 /-- Read a property of every successful run off its continuation steps. -/
@@ -193,7 +193,7 @@ theorem call_ok {ps rs Γf : Ctx} {args : Args C Γ ps} {ret : CallRet Γ rs Δ}
     TRun.call args ret ext body σ = .ok (TRun.callLeave ret ext σ _ o) := by
   rw [TRun.call_eq, ha]; show TRun.callFrom ret ext body σ _ = _
   rw [TRun.callFrom_eq, hb]; rfl
-end Solidity.MappingSum
+end Solidity.MappingSum.Runs
 
 namespace Solidity.Examples.SumInvariants.Accounting
 open MappingSum
@@ -255,7 +255,7 @@ theorem burn_exact (hi : conserved hm hp s)
 end Solidity.Examples.SumInvariants.Accounting
 
 namespace Solidity.Examples.SumInvariants.WrappedEther
-open Operations Accounting MappingSum Solidity.Examples.Benchmark.Defi.WrappedEther
+open Operations Accounting MappingSum MappingSum.Runs Solidity.Examples.Benchmark.Defi.WrappedEther
 /-- `sum(balanceOf) == totalSupply`. -/
 abbrev wethInv : Storage WrappedEther → Prop := conserved (C := WrappedEther) rfl rfl
 /-- `balanceOf[k]`. -/
