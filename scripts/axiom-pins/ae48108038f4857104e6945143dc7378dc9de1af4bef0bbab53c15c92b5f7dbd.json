@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/ElabTotal/HoistOutputs.lean:Solidity.ElabKnotLaws.RankPotential.structural_weighs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
