@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/TimeLock.lean:Solidity.Examples.SumInvariants.TimeLock.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

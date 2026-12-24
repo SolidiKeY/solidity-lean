@@ -6,21 +6,24 @@ import Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 # TimeLock: the contract's Ether covers all locked credits, and locks do not change them
 
 `Solvent`: the exact sum of `balances` (`MapSlot.sum`) is at most the contract's own balance. The
-port `Benchmark/SolkeyMisc/TimeLock.lean` is unchanged. Every theorem is about one committed call
+port `Benchmark/SolkeyMisc/TimeLock.lean` is unchanged. The theorems on calls are about one committed call each
 (`Prog.run`, where a transfer's callee runs no code); no reachability over sequences is defined.
 
-* `deposit_exact`, `increase_exact`, `withdraw_exact`: what a call that returns did.
+* `deposit_exact`, `increase_exact`, `withdraw_exact`: what a call that returns did to the
+  credits and the funds.
 * `deposit_solvent_iff`: the exact premise of `deposit`. `msg.value` is credited on entry, not in
   the body, so with funds `b` before the payment: a sender that is not the contract keeps the
   invariant (`deposit_other`); **the contract paying itself does not** (`deposit_self`: exactly when
   `sum + msg.value ≤ b`; `deposit_self_breaks`: a run that breaks it).
-* `withdraw_other`, `withdraw_self`: both cases of `withdraw` keep the invariant. In the second no
-  Ether moves, and the credit is gone.
+* `withdraw_keeps`: `withdraw` keeps the invariant whoever calls. For another account the surplus
+  of funds over credits stays (`withdraw_other`); for the contract itself no Ether moves and the
+  surplus grows by the cleared credit (`withdraw_self`).
 * `increase_exact`: `increaseLockTime` changes neither credits nor funds nor the ledger. It adds
   its argument to the sum of `lockTime` (`increase_locks`), so `Solvent` sums `balances` only.
-* `world_keeps`: all three, from world to world, where `World.enter` credits `msg.value`.
-* `spares_others`: no function changes, so none lowers, another account's credit; `functions` lists
-  the functions of the contract.
+* `world_keeps`: all three, from world to world, where `World.enter` credits `msg.value`
+  whoever sends it, so this says nothing against `deposit_self_breaks`.
+* `spares_others`: no function lowers another account's credit (nor raises it: the `_exact`
+  theorems); `functions` lists the functions of the contract.
 * `clears_other_breaks`: the control, a `withdraw` that clears the credit of a second address. On a
   store where the port's `withdraw` commits (`withdraw_commits`) it lowers another account's credit
   and breaks the invariant.
@@ -153,7 +156,8 @@ theorem initially {tx : TTx} : Solvent credits (State.deploy TimeLock tx) :=
 theorem covers {Γ : Ctx} {σ : State TimeLock Γ} (h : Solvent credits σ) (k : Word) :
     credit σ.storage k ≤ σ.selfBalance.val := Int.le_trans (credits.le_sum _ k) h
 /-- The body starts with the funds that `msg.value` leaves of the funds `b` before the payment:
-a payment by the contract to itself moves no Ether. -/
+a payment by the contract to itself moves no Ether. This is the credit of
+`ContractWorld.World.enter`; `Lifetime.World.enter` has no such case. -/
 def Entered {Γ : Ctx} (σ : State TimeLock Γ) (b : Word) : Prop :=
   σ.selfBalance.val = if σ.tx.msgSender = σ.tx.selfAddress then b.val else b.val + σ.tx.msgValue.val
 section Deposit
@@ -234,7 +238,8 @@ theorem spares_others : Spares credits depositCall ∧ Spares credits increaseCa
   have := (deposit_exact r).2.2 k; rw [if_neg hk, Int.add_zero] at this; exact Int.le_of_eq this.symm
 
 /-! ## Controls -/
-/-- The port, but `withdraw` clears the credit of `other` instead of the caller's. -/
+/-- The port's state variables and its `withdraw` alone, which takes an account `other` and clears
+the credit of `other` instead of the caller's. -/
 def ClearsOther : Contract := contract!{
   mapping(address => uint256) public balances;
   mapping(address => uint256) public lockTime;
@@ -288,7 +293,8 @@ theorem withdraw_commits (self : Word) (h : self = ⟨9, rfl⟩ ∨ self = ⟨1,
   cases hr : Prog.run (leaving self) withdrawCall with
   | error => rw [hr] at ok; cases ok
   | ok o => exact ⟨o, rfl⟩
-/-- The contract at `1` calls its own `deposit` with `5`; no Ether arrives. -/
+/-- The contract at `1` calls its own `deposit` with `5`; no Ether arrives.
+A constructed entry state: no code of the port makes this call. -/
 abbrev selfPay := call (Γ := [.old]) good (good, ()) ⟨1, rfl⟩ ⟨1, rfl⟩ ⟨5, rfl⟩
 /-- **The contract paying itself**: funded and committed, it breaks the invariant. -/
 theorem deposit_self_breaks : Entered selfPay ⟨8, rfl⟩ ∧ Solvent credits selfPay ∧
@@ -306,29 +312,33 @@ abbrev bad : Storage ClearsOther := book badCredits (.ofRoot "timeNow" rfl)
 /-- The control's call. -/ abbrev clearing := sumCall[ClearsOther]{ withdraw }
 /-- `1` calls `withdraw(2)` on the control at `9`. -/ abbrev robbing :=
   call (Γ := [.val .uint]) bad (⟨2, rfl⟩, ()) ⟨1, rfl⟩ ⟨9, rfl⟩ ⟨0, rfl⟩
-/-- **Control**: `withdraw(2)` by `1` commits, pays `5` and clears the `3` of `2`. The invariant
-held and does not any more: `5` is still credited and `3` held. Another account's credit fell. -/
+/-- **Control**: `withdraw(2)` by `1` commits, pays `5` of the `8` held and clears the `3` of `2`.
+The invariant held and does not any more: `1` still has its `5`. Another account's credit fell. -/
 theorem clears_other_breaks : Solvent badCredits robbing ∧
-    (∃ o, Prog.run robbing clearing = .ok o ∧ ¬ Solvent badCredits o.st) ∧
+    readWord bad (badCredits.cell ⟨2, rfl⟩) = 3 ∧
+    (∃ o, Prog.run robbing clearing = .ok o ∧ readWord o.st.storage (badCredits.cell ⟨1, rfl⟩) = 5 ∧
+      readWord o.st.storage (badCredits.cell ⟨2, rfl⟩) = 0 ∧ o.st.selfBalance.val = 3 ∧
+      ¬ Solvent badCredits o.st) ∧
     ¬ Spares badCredits clearing := by
   have ok : (match Prog.run robbing clearing with
     | .ok o => decide (readWord o.st.storage (badCredits.cell ⟨1, rfl⟩) = 5 ∧
         readWord o.st.storage (badCredits.cell ⟨2, rfl⟩) = 0 ∧ o.st.selfBalance.val = 3)
     | .error _ => false) = true := by decide +kernel
   have was : readWord bad (badCredits.cell ⟨2, rfl⟩) = 3 := by decide +kernel
-  refine ⟨Int.le_of_eq (book_sum (by decide) rfl), ?_⟩
+  refine ⟨Int.le_of_eq (book_sum (by decide) rfl), was, ?_⟩
   cases hr : Prog.run robbing clearing with
   | error => rw [hr] at ok; cases ok
   | ok o =>
     rw [hr] at ok; obtain ⟨h₁, h₂, h₃⟩ := of_decide_eq_true ok
-    refine ⟨⟨o, rfl, fun h => ?_⟩, fun h => ?_⟩
+    refine ⟨⟨o, rfl, h₁, h₂, h₃, fun h => ?_⟩, fun h => ?_⟩
     · have := badCredits.le_sum o.st.storage ⟨1, rfl⟩; unfold Solvent at h; omega
     · have : readWord bad _ ≤ _ := h _ o hr ⟨2, rfl⟩ two_ne_one
       rw [was, h₂] at this; exact absurd this (by decide)
 
 /-- Uses every theorem it names, so that one pin covers their axioms. -/
 theorem pinned : True := by
-  have := functions; have := @initially; have := @covers; have := @deposit_other
+  have := functions; have := @initially; have := @covers; have := @deposit_exact
+  have := @deposit_solvent_iff; have := @increase_keeps; have := @deposit_other
   have := @deposit_self; have := @deposit_self_breaks; have := @increase_exact
   have := @increase_locks; have := @withdraw_exact; have := @withdraw_other; have := @withdraw_self
   have := @withdraw_keeps; have := @world_keeps; have := spares_others; have := withdraw_commits
