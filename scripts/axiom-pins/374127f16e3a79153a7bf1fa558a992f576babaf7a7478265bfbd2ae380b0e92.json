@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/StateMachine.lean:Solidity.Examples.TotalSpecs.StateMachine.reveal_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

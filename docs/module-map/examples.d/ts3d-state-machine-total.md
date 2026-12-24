@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/StateMachine.lean` | Total specifications of `bid`, `reveal`, `g`, `h` and `i` of the timed state machine: what the two timed transitions do by cases on stage and time, with deadline overflow; no successful call lowers the stage; the port's two unknown obligations are valid; `requires stage == 1` alone is refuted for `reveal`. |
