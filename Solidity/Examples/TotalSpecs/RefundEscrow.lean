@@ -62,6 +62,13 @@ theorem cons_revertOnly {s : Stmt C Γ Γ'} {P : Prog C Γ' Γf}
   | ok o => exact fun _ => TRes.RevertOnly.map' (hP o.st) _
   | error e' => intro h e he; cases he; exact h _ rfl
 
+/-- `require(a); require(b); l = r;` halts only by a revert. -/
+theorem guarded_revertOnly {T : Ty} (a b : Val C Γ .bool) (l : Loc C Γ T) (r : Src C Γ T) :
+    ∀ σ, (Prog.run σ (.cons (.require a) (.cons (.require b)
+      (.cons (.assign l r) .nil)))).RevertOnly :=
+  cons_revertOnly (Stmt.run_revertOnly _ rfl) (cons_revertOnly (Stmt.run_revertOnly _ rfl)
+    (cons_revertOnly (assign_revertOnly l r) fun _ => .ok _))
+
 /-- `TotalSpec.ofValid'` for a body shown to halt only by a revert. -/
 theorem total_of_revertOnly {args : Args C Γ ps} {ret : CallRet Γ rs Γ'}
     {body : Prog C (rs ++ ps) Γf} {req : Fml C ps} {ens frame : Fml C (rs ++ (Olds ++ ps))}
@@ -92,32 +99,28 @@ theorem not_total_of_same_requires {ret : CallRet Γ rs Γ'} {body : Prog C (rs 
     rw [ho] at he; cases he
 end General
 
+/-- The owner calls, in state 0. -/
+abbrev activeOwner : Fml RefundEscrow [] := cdlIn![]{ msg.sender == owner ∧ state == 0 }
+/-- `owner`, `beneficiary` and every credit stay. -/
+abbrev keepsAll : Fml RefundEscrow Olds :=
+  cdlIn![old, oldNet]{ find(storage, owner) = find(old, owner) ∧
+    find(storage, beneficiary) = find(old, beneficiary) ∧
+      (∀ uint k; find(storage, deposits[k]) = find(old, deposits[k])) }
+
 /-- `close` returns exactly when the owner calls it in state 0, in state 2, else it reverts. -/
 theorem close_total :
-    TotalSpec (call_part% 1 closeCall) (call_part% 2 closeCall)
-      cdlIn![]{ msg.sender == owner ∧ state == 0 }
-      cdlIn![old, oldNet]{ find(storage, state) = 2 }
-      cdlIn![old, oldNet]{ find(storage, owner) = find(old, owner) ∧
-        find(storage, beneficiary) = find(old, beneficiary) ∧
-          (∀ uint k; find(storage, deposits[k]) = find(old, deposits[k])) } := by
-  refine total_of_revertOnly (args := call_part% 0 closeCall)
-    (cons_revertOnly (fun σ => Stmt.run_revertOnly _ rfl σ) (cons_revertOnly
-      (fun σ => Stmt.run_revertOnly _ rfl σ) (cons_revertOnly (assign_revertOnly _ _)
-        fun _ => .ok _))) ?_ ?_ <;> (sol_symex; sol_close)
+    TotalSpec (call_part% 1 closeCall) (call_part% 2 closeCall) activeOwner
+      cdlIn![old, oldNet]{ find(storage, state) = 2 } keepsAll := by
+  refine total_of_revertOnly (args := call_part% 0 closeCall) (guarded_revertOnly _ _ _ _) ?_ ?_ <;>
+    (sol_symex; sol_close)
 
 /-- `enableRefunds` returns exactly when the owner calls it in state 0, in state 1, else it
 reverts. -/
 theorem enableRefunds_total :
-    TotalSpec (call_part% 1 enableCall) (call_part% 2 enableCall)
-      cdlIn![]{ msg.sender == owner ∧ state == 0 }
-      cdlIn![old, oldNet]{ find(storage, state) = 1 }
-      cdlIn![old, oldNet]{ find(storage, owner) = find(old, owner) ∧
-        find(storage, beneficiary) = find(old, beneficiary) ∧
-          (∀ uint k; find(storage, deposits[k]) = find(old, deposits[k])) } := by
-  refine total_of_revertOnly (args := call_part% 0 enableCall)
-    (cons_revertOnly (fun σ => Stmt.run_revertOnly _ rfl σ) (cons_revertOnly
-      (fun σ => Stmt.run_revertOnly _ rfl σ) (cons_revertOnly (assign_revertOnly _ _)
-        fun _ => .ok _))) ?_ ?_ <;> (sol_symex; sol_close)
+    TotalSpec (call_part% 1 enableCall) (call_part% 2 enableCall) activeOwner
+      cdlIn![old, oldNet]{ find(storage, state) = 1 } keepsAll := by
+  refine total_of_revertOnly (args := call_part% 0 enableCall) (guarded_revertOnly _ _ _ _) ?_ ?_ <;>
+    (sol_symex; sol_close)
 
 /-- `deposit(payee)` returns exactly when the owner calls it in state 0 and the credit plus
 `msg.value` is a `uint` (written with a subtraction that cannot underflow). -/
