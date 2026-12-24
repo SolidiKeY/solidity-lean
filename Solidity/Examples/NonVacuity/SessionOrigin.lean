@@ -8,12 +8,11 @@ import Solidity.Tools.RefuteFirst.Session
 **`Compilation.Names` holds for no elaborated program** (`names_refuted`). `Source.progOf` gives a
 body to every declaration that types, in the unit or not (`body_undeclared`), and `SrcFun` does not
 ask `d ∈ E.decls`, so `Names` asks a finite raw contract for a function of every name. Hence
-`SessionLiftV3` and `SessionLiftV4` hold vacuously for every diagram, and so does the goal
-`sessionLiftV4DiagramV4` as stated (`goal_vacuous`). This is a defect of the premise, not evidence
-that lowering refines Source.
+`SessionLiftV3` and `SessionLiftV4` hold vacuously for every diagram (`sessionLiftV4_vacuous`).
+This is a defect of the premise, not evidence that lowering refines Source, and it closes no goal.
 
-With `Names` read over the unit's declarations (`DeclaredNames`, local to this file), every premise
-holds (`Meets`) for (1) `contract C {}`; (2) the same with `uint256 x;`; (3) also with `f`, empty or
+So no program here meets every premise as stated. The others hold, together with `DeclaredNames`,
+a restriction of `Names` to the unit's declarations (`Meets`), for (1) `contract C {}`; (2) the same with `uint256 x;`; (3) also with `f`, empty or
 `x = 1;`: internal, outright; public, from the raw elaboration of the entry `f();` (`RawEntry`, a
 hypothesis; `#guard`s run `rawEntryCheck`). `elabKernelTotalV2` alone does not state enough for
 `RawEntry`: every call of `f` runs the `partial` `calldataCheck`, for which it has no equation.
@@ -68,9 +67,8 @@ theorem sessionLiftV3_vacuous (D : Diagram) : SessionLiftV3 D :=
   fun _ _ _ fixed main c h _ names _ => (names_refuted h fixed main c names).elim
 theorem sessionLiftV4_vacuous (D : Diagram) : SessionLiftV4 D :=
   sessionLiftV4_of D (sessionLiftV3_vacuous D)
-/-- The goal holds, vacuously. This does not close it. -/
-theorem goal_vacuous : Goals.sessionLiftV4DiagramV4 := sessionLiftV4_vacuous _
-/-- `Names` over the declarations of the unit only. -/
+/-- `Names` over the declarations of the unit only. A reading local to this file, not a premise of
+any lift; `BodiesBoundV3` keeps its unrestricted binding. -/
 def DeclaredNames {E : Source.Env} (c : Compilation) (P : SrcProg E) : Prop :=
   (∀ d rb, d ∈ E.decls → SrcFun P d rb → ∃ fd, (d.name, fd) ∈ c.C.funs) ∧
   ∀ f fd, (f, fd) ∈ c.C.funs → ∃ d rb, d ∈ E.decls ∧ SrcFun P d rb ∧ d.name = f
@@ -485,7 +483,7 @@ theorem conclusion_iff (D : Diagram) (P : SrcProg (unitOf [varX]).env) :
 
 open Lean Elab Command in
 run_elab do
-  for target in [``goal_vacuous, ``sessionLiftV3_vacuous, ``meets_empty, ``meets_state,
+  for target in [``names_refuted, ``sessionLiftV4_vacuous, ``meets_empty, ``meets_state,
       ``meets_internal_nil, ``meets_internal_set, ``meets_public_nil, ``meets_public_set,
       ``fails_plain, ``fails_spelled, ``fails_ctorArgs, ``ctorArgs_alone,
       ``fails_entries, ``fails_deploys, ``fails_enters, ``conclusion_iff] do
