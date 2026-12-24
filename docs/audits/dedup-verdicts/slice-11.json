@@ -33,9 +33,7 @@
   ],
   "verdict": "same",
   "keep": "SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte",
-  "replace": {
-   "GenericP10.ByteControls.penultimate_byte": "SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte"
-  },
+  "replace": {},
   "check": "example : type_of% @GenericP10.ByteControls.penultimate_byte := @SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte (passed)",
   "users": {
    "SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte": {
@@ -55,7 +53,11 @@
    "tests/h62/item4/generic-p10/GenericP10/ByteControls.lean": "needs an import of Bridge/SolidityBridge/RoadmapV15/P10/ByteObservationControls.lean or a shared module"
   },
   "imports_added": 0,
-  "why": "The test re-proves the original statement from the generic fixture on purpose; deleting it would remove that check. Leave it."
+  "why": "The test re-proves the original statement from the generic fixture on purpose; deleting it would remove that check. Leave it.",
+  "leave": true,
+  "equal_to": {
+   "GenericP10.ByteControls.penultimate_byte": "SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte"
+  }
  },
  {
   "index": 59,
@@ -66,9 +68,7 @@
   ],
   "verdict": "same",
   "keep": "H28.AliasBaseline.second_step",
-  "replace": {
-   "H28.AliasTwiceKill.second_step": "H28.AliasBaseline.second_step"
-  },
+  "replace": {},
   "check": "example : type_of% @H28.AliasBaseline.second_step := @H28.AliasTwiceKill.second_step (passed in one scratch file holding the oracle bodies)",
   "users": {
    "H28.AliasBaseline.second_step": {
@@ -86,7 +86,11 @@
    "tests/h28-sol/mutation-testing/oracles/AliasTwiceKill.lean": "needs an import of tests/h28-sol/mutation-testing/oracles/AliasBaseline.lean or a shared module"
   },
   "imports_added": 0,
-  "why": "Mutation oracle: each file is compiled alone against a mutated rule table, so the copy is deliberate. Leave it."
+  "why": "Mutation oracle: each file is compiled alone against a mutated rule table, so the copy is deliberate. Leave it.",
+  "leave": true,
+  "equal_to": {
+   "H28.AliasTwiceKill.second_step": "H28.AliasBaseline.second_step"
+  }
  },
  {
   "index": 83,
@@ -99,11 +103,7 @@
   ],
   "verdict": "same",
   "keep": "H28.CallbackBaseline.refused_run",
-  "replace": {
-   "H28.CallbackFailureKill.refused_run": "H28.CallbackBaseline.refused_run",
-   "H28.CallbackTacletBaseline.refused_run": "H28.CallbackBaseline.refused_run",
-   "H28.CallbackTacletFailureKill.refused_run": "H28.CallbackBaseline.refused_run"
-  },
+  "replace": {},
   "check": "example : type_of% @H28.CallbackBaseline.refused_run := @H28.CallbackFailureKill.refused_run; example : type_of% @H28.CallbackBaseline.refused_run := @H28.CallbackTacletBaseline.refused_run; example : type_of% @H28.CallbackBaseline.refused_run := @H28.CallbackTacletFailureKill.refused_run (passed in one scratch file holding the oracle bodies)",
   "users": {
    "H28.CallbackBaseline.refused_run": {
@@ -131,7 +131,13 @@
    "tests/h28-sol/mutation-testing/oracles/CallbackTacletFailureKill.lean": "needs an import of tests/h28-sol/mutation-testing/oracles/CallbackBaseline.lean or a shared module"
   },
   "imports_added": 0,
-  "why": "Mutation oracles compiled alone against mutated tables; the copies are deliberate. Leave them."
+  "why": "Mutation oracles compiled alone against mutated tables; the copies are deliberate. Leave them.",
+  "leave": true,
+  "equal_to": {
+   "H28.CallbackFailureKill.refused_run": "H28.CallbackBaseline.refused_run",
+   "H28.CallbackTacletBaseline.refused_run": "H28.CallbackBaseline.refused_run",
+   "H28.CallbackTacletFailureKill.refused_run": "H28.CallbackBaseline.refused_run"
+  }
  },
  {
   "index": 107,
@@ -192,9 +198,7 @@
   ],
   "verdict": "same",
   "keep": "Solidity.Yul.ScopedExternalD.function_noWrites",
-  "replace": {
-   "H62.AuditYul.Refutations.function_noWrites": "Solidity.Yul.ScopedExternalD.function_noWrites"
-  },
+  "replace": {},
   "check": "example : type_of% @H62.AuditYul.Refutations.function_noWrites := @Solidity.Yul.ScopedExternalD.function_noWrites (passed)",
   "users": {
    "Solidity.Yul.ScopedExternalD.function_noWrites": {
@@ -213,12 +217,16 @@
    }
   },
   "lines": 18,
-  "removable": 6,
+  "removable": 0,
   "import": {
    "tests/h62/item2/audit-yul/Refutations.lean": "already imports Solidity/Yul/ExternalScope.lean"
   },
   "imports_added": 0,
-  "why": "Audit file alias of the core theorem; deleting it drops one row of that audit list."
+  "why": "Audit-file copy of the core theorem, kept on purpose: tests/h62/item2/audit-yul/RefutationFidelity.lean pairs the two names and looks both up, and witnesses.json in the same directory names the test one. Leave it.",
+  "leave": true,
+  "equal_to": {
+   "H62.AuditYul.Refutations.function_noWrites": "Solidity.Yul.ScopedExternalD.function_noWrites"
+  }
  },
  {
   "index": 179,
@@ -249,7 +257,7 @@
    "tests/h62/item4/generic-primitive-packets/SignedSubCorrespondence.lean": "needs an import of tests/h62/item4/generic-primitive-packets/SignedMulCorrespondence.lean or a shared module"
   },
   "imports_added": 1,
-  "why": "Test runtime fixture; put one copy in SignedCheckedFixtures, which both files import."
+  "why": "Test runtime fixture. A shared home must import SignedDiv.Controls and take integerValue and the local U and lower along; SignedCheckedFixtures.lean alone does not have them."
  },
  {
   "index": 179,
@@ -433,7 +441,12 @@
    "Solidity/Backend/AbiWorld/MutatingByteLoadControls.lean": "already imports Solidity/Backend/AbiWorld/MutatingByteLoad.lean"
   },
   "imports_added": 0,
-  "why": "The control is a one-line alias; its only other mention is its own #print axioms."
+  "why": "The control is a one-line alias; its only other mention is its own #print axioms.",
+  "also_change": [
+   "Solidity/Backend/AbiWorld/MutatingByteLoadControls.lean (#print axioms no_literal_producer)",
+   "scripts/g07-axiom-pins.d/Solidity/Backend/AbiWorld/MutatingByteLoadControls.json",
+   "scripts/g07-axiom-pins.json"
+  ]
  },
  {
   "index": 275,
@@ -667,7 +680,7 @@
    "Solidity/Backend/InternalFlow/RuntimeFrameV3ScopedScalarClient.lean": "needs an import of Solidity/Backend/InternalFlow/RuntimeFrameV3RecursiveScopeClient.lean or a shared module"
   },
   "imports_added": 1,
-  "why": "Two compilers, one plan: the file itself proves (selected p name depth).plan equal to ScalarSourceCompiler.Client's by rfl. Nothing uses the loser except its #print axioms."
+  "why": "Two compilers, one plan: the file itself proves (selected p name depth).plan equal to ScalarSourceCompiler.Client's by rfl. Nothing uses the loser."
  },
  {
   "index": 419,
@@ -745,8 +758,8 @@
   "removable": 4,
   "make_public": "Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state",
   "import": {
-   "Solidity/Backend/MemoryCopies/FixedReferencePathControls.lean": "needs an import of Solidity/Backend/MemoryCopies/FixedReferenceDeclareControls.lean or a shared module",
-   "Solidity/Backend/MemoryCopies/FixedReferencePathCopyControls.lean": "needs an import of Solidity/Backend/MemoryCopies/FixedReferenceDeclareControls.lean or a shared module"
+   "Solidity/Backend/MemoryCopies/FixedReferencePathControls.lean": "needs an import of Solidity/Backend/MemoryCopies/FixedReferenceDeclareControls.lean or a shared module; the keeper is private and must be made public",
+   "Solidity/Backend/MemoryCopies/FixedReferencePathCopyControls.lean": "needs an import of Solidity/Backend/MemoryCopies/FixedReferenceDeclareControls.lean or a shared module; the keeper is private and must be made public"
   },
   "imports_added": 2,
   "why": "Private fixture copied together with its contract C; move one copy to a shared fixture module."
@@ -803,7 +816,7 @@
   "removable": 5,
   "make_public": "Solidity.Backend.MemoryCopies.NestedLivePipelineControls.right_repr",
   "import": {
-   "Solidity/Backend/MemoryCopies/NestedStorageLiveControls.lean": "needs an import of Solidity/Backend/MemoryCopies/NestedLivePipelineControls.lean or a shared module"
+   "Solidity/Backend/MemoryCopies/NestedStorageLiveControls.lean": "needs an import of Solidity/Backend/MemoryCopies/NestedLivePipelineControls.lean or a shared module; the keeper is private and must be made public"
   },
   "imports_added": 1,
   "why": "Fixture blocks of the two control files are textually equal up to the file header; move one copy to a shared fixture module."
@@ -835,7 +848,7 @@
   "removable": 2,
   "make_public": "Solidity.Backend.MemoryOps.RecaptureControls.hs",
   "import": {
-   "Solidity/Backend/MemoryOps/SnapshotScheduleControls.lean": "already imports Solidity/Backend/MemoryOps/RecaptureRestoration.lean"
+   "Solidity/Backend/MemoryOps/SnapshotScheduleControls.lean": "already imports Solidity/Backend/MemoryOps/RecaptureRestoration.lean; the keeper is private and must be made public"
   },
   "imports_added": 0,
   "why": "The loser already lies downstream of the keeper."
@@ -907,7 +920,7 @@
    "Solidity/Backend/Passes/AssignmentMultiplicationControls.lean": "needs an import of Solidity/Backend/Passes/AssignmentAdditionControls.lean or a shared module"
   },
   "imports_added": 1,
-  "why": "tests/h62/item4/generic-passes/Correspondence.lean names both and must change with it."
+  "why": "tests/h62/item4/generic-passes/Correspondence.lean names both and must change with it. After the replacement, multiplication_family in Correspondence.lean repeats addition_family; drop that row."
  },
  {
   "index": 587,
@@ -973,7 +986,12 @@
    "Solidity/Backend/Passes/RelatedMemoryCaptureControls.lean": "already imports Solidity/Backend/Passes/EffectfulReferencePairControls.lean"
   },
   "imports_added": 0,
-  "why": "RelatedMemoryCapture.Controls.source.2 is EffectfulReferencePair.Controls.source.2 by projection. The two *Pins files print axioms of both."
+  "why": "RelatedMemoryCapture.Controls.source.2 is EffectfulReferencePair.Controls.source.2 by projection. The two *Pins files print axioms of both.",
+  "also_change": [
+   "Solidity/Backend/Passes/RelatedMemoryCapturePins.lean (#print axioms Solidity.Backend.Passes.RelatedMemoryCapture.Controls.source_heap_live)",
+   "scripts/g07-axiom-pins.d/Solidity/Backend/Passes/RelatedMemoryCapturePins.json",
+   "scripts/g07-axiom-pins.json"
+  ]
  },
  {
   "index": 635,
@@ -1035,7 +1053,10 @@
    "Solidity/Backend/PrimitivePackets/CheckedMul/Controls.lean": "needs an import of Solidity/Backend/PrimitivePackets/CheckedAdd/Controls.lean or a shared module"
   },
   "imports_added": 1,
-  "why": "Fixture namespaces are copies; only the refused value is stated."
+  "why": "Fixture namespaces are copies; only the refused value is stated.",
+  "also_change": [
+   "Solidity/Backend/PrimitivePackets/CheckedMul/Controls.lean (#print axioms Fixture.wrong_value_refused)"
+  ]
  },
  {
   "index": 683,
@@ -1095,8 +1116,8 @@
   "removable": 10,
   "make_public": "Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered",
   "import": {
-   "Solidity/Backend/StorageOps/AggregatePopPathControls.lean": "already imports Solidity/Backend/StorageOps/AggregatePopFrameControls.lean",
-   "Solidity/Backend/StorageOps/AggregatePopRootFrameControls.lean": "already imports Solidity/Backend/StorageOps/AggregatePopFrameControls.lean"
+   "Solidity/Backend/StorageOps/AggregatePopPathControls.lean": "already imports Solidity/Backend/StorageOps/AggregatePopFrameControls.lean; the keeper is private and must be made public",
+   "Solidity/Backend/StorageOps/AggregatePopRootFrameControls.lean": "already imports Solidity/Backend/StorageOps/AggregatePopFrameControls.lean; the keeper is private and must be made public"
   },
   "imports_added": 0,
   "why": "Both losers already lie downstream of the keeper."
@@ -1128,7 +1149,7 @@
   "removable": 1,
   "make_public": "Solidity.Backend.StorageOps.CopyOutputControls.rootHeader",
   "import": {
-   "Solidity/Backend/StorageOps/RecursivePathRepresentationControls.lean": "already imports Solidity/Backend/StorageOps/CopyOutputControls.lean"
+   "Solidity/Backend/StorageOps/RecursivePathRepresentationControls.lean": "already imports Solidity/Backend/StorageOps/CopyOutputControls.lean; the keeper is private and must be made public"
   },
   "imports_added": 0,
   "why": "The loser module already imports the keeper module."
@@ -1187,8 +1208,8 @@
   "removable": 4,
   "make_public": "Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair",
   "import": {
-   "Solidity/Backend/StorageOps/FreshDefaultRootControls.lean": "needs an import of Solidity/Backend/StorageOps/FreshDefaultPushControls.lean or a shared module",
-   "Solidity/Backend/StorageOps/TargetDefaultInitControls.lean": "needs an import of Solidity/Backend/StorageOps/FreshDefaultPushControls.lean or a shared module"
+   "Solidity/Backend/StorageOps/FreshDefaultRootControls.lean": "needs an import of Solidity/Backend/StorageOps/FreshDefaultPushControls.lean or a shared module; the keeper is private and must be made public",
+   "Solidity/Backend/StorageOps/TargetDefaultInitControls.lean": "needs an import of Solidity/Backend/StorageOps/FreshDefaultPushControls.lean or a shared module; the keeper is private and must be made public"
   },
   "imports_added": 2,
   "why": "Private fixture with its graph and T copied; move one copy to a shared fixture module."
@@ -1321,8 +1342,8 @@
   "removable": 2,
   "make_public": "Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value",
   "import": {
-   "Solidity/Lowering/StorageOps/SourceArrayDeleteNumeric.lean": "already imports Solidity/Lowering/StorageOps/SourceScalarDeleteLog.lean",
-   "Solidity/Lowering/StorageOps/SourceArrayDeleteTarget.lean": "already imports Solidity/Lowering/StorageOps/SourceScalarDeleteLog.lean"
+   "Solidity/Lowering/StorageOps/SourceArrayDeleteNumeric.lean": "already imports Solidity/Lowering/StorageOps/SourceScalarDeleteLog.lean; the keeper is private and must be made public",
+   "Solidity/Lowering/StorageOps/SourceArrayDeleteTarget.lean": "already imports Solidity/Lowering/StorageOps/SourceScalarDeleteLog.lean; the keeper is private and must be made public"
   },
   "imports_added": 0,
   "why": "Both loser modules already import the keeper module; it is only `Source.Val.int i h` at the fixture layout."
@@ -1408,7 +1429,7 @@
   "removable": 7,
   "make_public": "Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.leftFrame",
   "import": {
-   "Solidity/Lowering/StorageOps/TwoClearRepresentationControls.lean": "needs an import of Solidity/Lowering/StorageOps/SourceTwoArrayDeleteNumericControls.lean or a shared module"
+   "Solidity/Lowering/StorageOps/TwoClearRepresentationControls.lean": "needs an import of Solidity/Lowering/StorageOps/SourceTwoArrayDeleteNumericControls.lean or a shared module; the keeper is private and must be made public"
   },
   "imports_added": 1,
   "why": "Private fixture copied; move one copy to a shared fixture module."
@@ -1459,7 +1480,16 @@
    "Solidity/Backend/StructuredFlow/WhileBreakCompilerControls.lean": "already imports Solidity/Backend/StructuredFlow/MappedConditionControls.lean"
   },
   "imports_added": 0,
-  "why": "Each member is proved `exact MappedCondition.Controls.nonzero_frame flag`; the three emit functions equal MappedCondition.emit by the modules' own code_exact (rfl). The tests/roadmap-g36 *Axioms.lean files print axioms of the members."
+  "why": "Each member is proved `exact MappedCondition.Controls.nonzero_frame flag`; the three emit functions equal MappedCondition.emit by the modules' own code_exact (rfl). The tests/roadmap-g36 *Axioms.lean files print axioms of the members. Outside the cluster, WhileReturnCompiler.Controls.nonzero_frame (Solidity/Backend/StructuredFlow/WhileReturnCompilerControls.lean) is a fourth alias of the keeper with the same proof, pinned in tests/roadmap-g36/WhileReturnCompilerAxioms.lean.",
+  "also_change": [
+   "scripts/g07-axiom-pins.d/tests/roadmap-g36/ForBreakCompilerAxioms.json",
+   "scripts/g07-axiom-pins.d/tests/roadmap-g36/ForReturnCompilerAxioms.json",
+   "scripts/g07-axiom-pins.d/tests/roadmap-g36/WhileBreakCompilerAxioms.json",
+   "scripts/g07-axiom-pins.json",
+   "tests/roadmap-g36/ForBreakCompilerAxioms.lean (#print axioms Solidity.Backend.StructuredFlow.ForBreakCompiler.Controls.nonzero_frame)",
+   "tests/roadmap-g36/ForReturnCompilerAxioms.lean (#print axioms Solidity.Backend.StructuredFlow.ForReturnCompiler.Controls.nonzero_frame)",
+   "tests/roadmap-g36/WhileBreakCompilerAxioms.lean (#print axioms Solidity.Backend.StructuredFlow.WhileBreakCompiler.Controls.nonzero_frame)"
+  ]
  },
  {
   "index": 947,
@@ -1473,7 +1503,7 @@
   "replace": {
    "Solidity.Bridge.Arith.LoweringObstructions.actual_guard": "Solidity.Bridge.Arith.narrowCheck_guard"
   },
-  "check": "not elaborated: statement text equal after joining one line break; same opens.",
+  "check": "example : type_of% @Solidity.Bridge.Arith.LoweringObstructions.actual_guard := @Solidity.Bridge.Arith.narrowCheck_guard (passed)",
   "users": {
    "Solidity.Bridge.Arith.narrowCheck_guard": {
     "own_file": 1,
@@ -1492,7 +1522,12 @@
    "Bridge/SolidityBridge/Arith/LoweringObstructions.lean": "needs an import of Bridge/SolidityBridge/Arith/Lowering.lean or a shared module"
   },
   "imports_added": 1,
-  "why": "Same statement; the texts differ by one line break and by the proof."
+  "why": "Same statement; the texts differ by one line break and by the proof. The rewrite with actual_guard in LoweringObstructions.lean must use the keeper too.",
+  "also_change": [
+   "Bridge/SolidityBridge/Arith/LoweringObstructions.lean (#print axioms actual_guard)",
+   "scripts/g07-axiom-pins.d/Bridge/SolidityBridge/Arith/LoweringObstructions.json",
+   "scripts/g07-axiom-pins.json"
+  ]
  },
  {
   "index": 971,
@@ -1752,7 +1787,7 @@
   "verdict": "different",
   "keep": null,
   "replace": {},
-  "check": "not elaborated; read in the source",
+  "check": "example : @assembleAtoms = @assembleChecked := rfl failed",
   "users": {
    "Solidity.Evm.External.Assembly.assembleChecked": {
     "own_file": 1,
@@ -2260,7 +2295,7 @@
   "removable": 10,
   "make_public": "Solidity.Examples.Lowering.Total.ObservationRefinement.intrinsicSelf",
   "import": {
-   "Solidity/Examples/Lowering/Total/SemanticAdapter/Stage1.lean": "needs an import of Solidity/Examples/Lowering/Total/ObservationRefinement.lean or a shared module"
+   "Solidity/Examples/Lowering/Total/SemanticAdapter/Stage1.lean": "needs an import of Solidity/Examples/Lowering/Total/ObservationRefinement.lean or a shared module; the keeper is private and must be made public"
   },
   "imports_added": 1,
   "why": "Private copies; the keeper must be made public and Stage1 must import it (or both a shared module)."
@@ -2298,8 +2333,8 @@
   "removable": 4,
   "make_public": "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl",
   "import": {
-   "Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Arithmetic.lean": "needs an import of Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarConversionNonName/Conditional.lean or a shared module",
-   "Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Wrapping.lean": "needs an import of Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarConversionNonName/Conditional.lean or a shared module"
+   "Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Arithmetic.lean": "needs an import of Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarConversionNonName/Conditional.lean or a shared module; the keeper is private and must be made public",
+   "Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Wrapping.lean": "needs an import of Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarConversionNonName/Conditional.lean or a shared module; the keeper is private and must be made public"
   },
   "imports_added": 2,
   "why": "Private one-line fixture; move to a shared fixture module."
@@ -2556,7 +2591,7 @@
   "removable": 9,
   "make_public": "Solidity.Frontend.hasCallRec",
   "import": {
-   "Solidity/Tools/FastMode/Meta.lean": "already imports Solidity/Frontend/Testing.lean"
+   "Solidity/Tools/FastMode/Meta.lean": "already imports Solidity/Frontend/Testing.lean; the keeper is private and must be made public"
   },
   "imports_added": 0,
   "why": "Private partial functions (compiled opaquely, so not equal by rfl): the elaborated bodies are equal up to the recursive name. `Tools/FastMode/Meta` already imports `Frontend/Testing`; make hasCallRec public."
@@ -2593,7 +2628,7 @@
    "Solidity/Optimizer/UnusedVar.lean": "needs an import of Solidity/Calculus/RewritePast/Scope.lean or a shared module"
   },
   "imports_added": 1,
-  "why": "UnusedVar uses str? about 85 times; `Optimizer.ConstFold.Idx.str?` can become an `abbrev`, or its uses be renamed."
+  "why": "UnusedVar uses str? about 85 times; `Optimizer.ConstFold.Idx.str?` can become an `abbrev`, or its uses be renamed. Importing the keeper makes UnusedVar's import closure larger; moving unwk? to a lower module avoids that."
  },
  {
   "index": 1691,
@@ -3176,9 +3211,7 @@
   ],
   "verdict": "same",
   "keep": "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/roadmap-v16/CalculusControls.lean)",
-  "replace": {
-   "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/h55/g49-final-theorem/staging/CalculusControls.lean)": "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/roadmap-v16/CalculusControls.lean)"
-  },
+  "replace": {},
   "check": "not elaborated: `diff` of the two files shows only the import and two name-prefix lines.",
   "users": {
    "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/roadmap-v16/CalculusControls.lean)": {
@@ -3191,8 +3224,13 @@
    }
   },
   "lines": 12,
-  "removable": 6,
-  "why": "The staging file is a stale copy: it differs from the keeper only in one import path (Solidity.Roadmap.V16.CalculusConsumer, which does not exist) and two name-prefix tests, so it cannot be compiled. The whole file could go, but scripts/h55/module-times/standalone_runtime_classify.py, its test and scripts/check-tests-used.d/manifest-inputs.json name it."
+  "removable": 0,
+  "why": "The staging file is a frozen payload: tests/h55/g49-final-theorem/staging-manifest.json pins its sha256, and it is compiled beside its own staged Solidity/Roadmap/V16/CalculusConsumer.lean. It differs from the live file only in an import path and two name-prefix tests. Leave it, or retire the whole staging directory with its manifest and scripts.",
+  "leave": true,
+  "equal_to": {
+   "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/h55/g49-final-theorem/staging/CalculusControls.lean)": "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/roadmap-v16/CalculusControls.lean)"
+  },
+  "imports_added": 0
  },
  {
   "index": 2051,
@@ -3376,7 +3414,10 @@
    "Solidity/Source/Progress/ForwardingChainControls.lean": "already imports Solidity/Source/Progress/ForwardingControls.lean"
   },
   "imports_added": 0,
-  "why": "The loser opens ForwardingControls and restates its theorem over the same constants, proved through complete_composition; keep a use of that route as an example."
+  "why": "The loser opens ForwardingControls and restates its theorem over the same constants, proved through complete_composition; keep a use of that route as an example.",
+  "also_change": [
+   "Solidity/Source/Progress/ForwardingChainControls.lean (#print axioms caller_success)"
+  ]
  },
  {
   "index": 2171,
@@ -3407,7 +3448,10 @@
    "Solidity/Source/Progress/InitializedChainControls.lean": "already imports Solidity/Source/Progress/InitializedControls.lean"
   },
   "imports_added": 0,
-  "why": "As above, with InitializedControls."
+  "why": "As above, with InitializedControls.",
+  "also_change": [
+   "Solidity/Source/Progress/InitializedChainControls.lean (#print axioms caller_success)"
+  ]
  },
  {
   "index": 2195,
@@ -4212,9 +4256,7 @@
   ],
   "verdict": "same",
   "keep": "Solidity.Yul.Views.Controls.byte_component_decode",
-  "replace": {
-   "Solidity.Yul.Views.H62.original_byte_component_decode": "Solidity.Yul.Views.Controls.byte_component_decode"
-  },
+  "replace": {},
   "check": "example : type_of% @Solidity.Yul.Views.H62.original_byte_component_decode := @Solidity.Yul.Views.Controls.byte_component_decode (passed)",
   "users": {
    "Solidity.Yul.Views.Controls.byte_component_decode": {
@@ -4234,7 +4276,11 @@
    "tests/h62/item4/generic-yul-views/Fixtures.lean": "already imports Solidity/Yul/Views/ReadControls.lean"
   },
   "imports_added": 0,
-  "why": "The test re-proves the original statement from the generic fixture on purpose; deleting it would remove that check. Leave it."
+  "why": "The test re-proves the original statement from the generic fixture on purpose; deleting it would remove that check. Leave it.",
+  "leave": true,
+  "equal_to": {
+   "Solidity.Yul.Views.H62.original_byte_component_decode": "Solidity.Yul.Views.Controls.byte_component_decode"
+  }
  },
  {
   "index": 2603,
@@ -4279,7 +4325,7 @@
   "verdict": "different",
   "keep": null,
   "replace": {},
-  "check": "rfl did not finish in 60 s; the structure hashes differ, and the difference was read in the source",
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
   "users": {
    "Solidity.Yul.Views.Controls.sfAliases": {
     "own_file": 24,
@@ -4501,13 +4547,21 @@
   },
   "check": "def IntDynamicHeader.toPath (h : IntDynamicHeader E root t cursor) : PathIntHeader E ⟨root,[]⟩ t cursor := ⟨h.declared, h.bounded⟩; example : h.elementValue fixed a i m = h.toPath.elementValue fixed a i m := rfl; example : type_of% @IntDynamicHeader.read_element := fun h => h.toPath.read_element (and element_encode, view_element_cell, header_packed the same way) (passed)",
   "users": {
-   "IntDynamicHeader.elementValue/element_encode/view_element_cell/read_element": {
+   "IntDynamicHeader.{elementValue, element_encode, view_element_cell, read_element}": {
     "own_file": 6,
     "other_files": [
-     "Solidity/Yul/Views/PrimitiveDynamicControls.lean (import)",
-     "Solidity/Yul/Views/SignedDynamicMaskControls.lean (import)",
+     "Solidity/Yul/Views/PrimitiveDynamicReadControls.lean",
+     "Solidity/Yul/Views/PrimitiveDynamicWriteControls.lean",
+     "Solidity/Yul/Views/SignedDynamicBoundaryControls.lean",
      "Solidity/Yul/Views/SignedDynamicCrossControls.lean",
-     "Solidity/Yul/Views/SignedDynamicBoundaryControls.lean"
+     "Solidity/Yul/Views/SignedDynamicMaskControls.lean",
+     "Solidity/Yul/Views/SignedDynamicMixedControls.lean"
+    ]
+   },
+   "import of IntDynamicValues": {
+    "other_files": [
+     "Solidity/Yul/Views/PrimitiveDynamicControls.lean",
+     "Solidity/Yul/Views/SignedDynamicMaskControls.lean"
     ]
    }
   },
@@ -4516,7 +4570,7 @@
   "import": {
    "Solidity/Yul/Views/IntDynamicValues.lean": "define toPath in a module that imports both header modules, and import PathIntValues where IntDynamicValues was imported"
   },
-  "why": "The dynamic header is the path header at the empty path, so the four declarations of IntDynamicValues.lean are instances; the whole file can go once users write h.toPath."
+  "why": "The dynamic header is the path header at the empty path, so the four declarations of IntDynamicValues.lean are instances; the whole file can go once users write h.toPath. IntDynamicValues.lean also imports IntOwnershipBatch, which PathIntValues does not reach; its importers may need that import. Solidity.lean is regenerated."
  },
  {
   "index": 2819,
@@ -4529,7 +4583,7 @@
   "verdict": "different",
   "keep": null,
   "replace": {},
-  "check": "not elaborated; read in the source",
+  "check": "example : @A = @B := rfl failed for all 3 pairs",
   "users": {
    "SolidityBridge.RoadmapV15.P10.BalanceEnvironmentControls.seed": {
     "own_file": 14,
@@ -4562,7 +4616,7 @@
    "SolidityBridge.RoadmapV15.P10.PublishedMultiplyControls.source": "SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source",
    "SolidityBridge.RoadmapV15.P10.PublishedUnsignedOrderControls.source": "SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source"
   },
-  "check": "not elaborated: definition text and opens equal.",
+  "check": "example : @SolidityBridge.RoadmapV15.P10.PublishedMultiplyControls.source = @SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source := rfl; example : @SolidityBridge.RoadmapV15.P10.PublishedUnsignedOrderControls.source = @SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source := rfl (passed)",
   "users": {
    "SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source": {
     "own_file": 10,
@@ -4598,7 +4652,7 @@
   "replace": {
    "SolidityBridge.Yul.ChargedShifts.final": "SolidityBridge.Yul.ChargedArithmeticShift.final"
   },
-  "check": "not elaborated: definition text, section variables and opens equal.",
+  "check": "example : @SolidityBridge.Yul.ChargedShifts.final = @SolidityBridge.Yul.ChargedArithmeticShift.final := rfl (passed)",
   "users": {
    "SolidityBridge.Yul.ChargedArithmeticShift.final": {
     "own_file": 5,
@@ -4628,7 +4682,7 @@
   "verdict": "different",
   "keep": null,
   "replace": {},
-  "check": "not elaborated; read in the source",
+  "check": "example : @A = @B := rfl did not finish in 200 s for the 3 pairs; read in the source",
   "users": {
    "SolidityBridge.Yul.QuotientPlacement.Controls.observe": {
     "own_file": 6,
