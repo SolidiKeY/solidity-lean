@@ -201,16 +201,16 @@ local macro "grantBody " h:ident : tactic => `(tactic|
      (by rw [nested_root hl]; exact (by decide : "_members" ≠ "_balances"))
      (by rw [nested_root hl]; exact (by decide : "_members" ≠ "_totalSupply")) ht).keeps hs))
 
+/-- A function that returns one storage read. -/
+local macro "reader" : tactic => `(tactic|
+  (apply keeps; intro σ hi; simp only [Prog.runC, Stmt.runC]
+   apply seq; apply decl; intro _; apply seq; readCall hi; intro s hs
+   apply seq; apply localWrite; intro _; apply MappingSum.done; exact hs))
+
 /-- The role test. -/
-theorem hasRole_keeps : Keeps inv sumCall[RoleMint]{ hasRole } := by
-  apply keeps; intro σ hi; simp only [Prog.runC, Stmt.runC]
-  apply seq; apply decl; intro _; apply seq; readCall hi; intro s hs
-  apply seq; apply localWrite; intro _; apply MappingSum.done; exact hs
+theorem hasRole_keeps : Keeps inv sumCall[RoleMint]{ hasRole } := by reader
 /-- The admin role of a role. -/
-theorem getRoleAdmin_keeps : Keeps inv sumCall[RoleMint]{ getRoleAdmin } := by
-  apply keeps; intro σ hi; simp only [Prog.runC, Stmt.runC]
-  apply seq; apply decl; intro _; apply seq; readCall hi; intro s hs
-  apply seq; apply localWrite; intro _; apply MappingSum.done; exact hs
+theorem getRoleAdmin_keeps : Keeps inv sumCall[RoleMint]{ getRoleAdmin } := by reader
 /-- The internal grant, for a new and for an existing member. -/
 theorem grantRoleCore_keeps : Keeps inv sumCall[RoleMint]{ _grantRole } := by
   entry h; grantBody h
