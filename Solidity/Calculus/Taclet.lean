@@ -22,8 +22,8 @@ plans it found as a `#replay_toStep` table; the file keeps the table, and
 its replay tries no `rfl` the search saw fail and undoes no split.  The rules
 whose dispatcher branches on what no side condition decides by computing
 (an array's element type, a call's arguments, a read through a hole that
-is a copy, a conditional written to a member), and those whose replay would
-split many constructors, are proved by hand first.
+is a copy, a conditional written to a member), and ten more whose replay was
+among the slowest, are proved by hand first.
 
 `RuleKit.lean` is imported for today's `Premise` and holes, which the
 printers (`Calculus/Delab.lean`) read.
@@ -297,8 +297,8 @@ section Hand
 
 variable {k : Nat} {m : Modality} {Γ : Ctx}
 
-/-! What the dispatcher does on a hole, stated once: the rules below that write
-through a hole follow without a case split per source constructor. -/
+/-! What the dispatcher does on a hole, stated once: a rule below that writes
+through a hole splits its source once, not once per hole. -/
 
 /-- A read into a ready storage hole is the hole's `readStep`. -/
 private theorem SHole.step_fill {T : Ty} (lhs : SHole C Γ T) (h : lhs.isTarget = true)
@@ -411,8 +411,8 @@ theorem Taclet.ternaryToIf.toStep {p : PrimTy} {lhs : VHole C Γ p} {se : Simple
     {thenExpr elseExpr : Val C Γ p} (h : lhs.isTarget = true) :
     Stmt.step k m (lhs.fill ((Val.simple se).ternary thenExpr elseExpr)) =
       Premise.unfold (Prog.cons (Stmt.ite (Val.simple se) (Prog.cons (lhs.fill thenExpr) Prog.nil)
-        (Prog.cons (lhs.fill elseExpr) Prog.nil)) Prog.nil) Ext.refl := by
-  exact lhs.step_fill_ternary h _ _ _
+        (Prog.cons (lhs.fill elseExpr) Prog.nil)) Prog.nil) Ext.refl :=
+  lhs.step_fill_ternary h _ _ _
 
 theorem Taclet.ternaryCaptureCond.toStep {p : PrimTy} {lhs : VHole C Γ p} {nse : Val C Γ .bool}
     {thenExpr elseExpr : Val C Γ p} (h1 : nse.isSimple = false) (h : lhs.isTarget = true) :
@@ -743,7 +743,8 @@ theorem Taclet.binopUnfoldLeft.toStep {p' : PrimTy} {v : Idx Γ (.val p')} {p : 
   cases nse <;> first | rfl | cases h
 
 theorem Taclet.binopUnfoldRight.toStep {k : Nat} {op : BinOp} {m : Modality} {Γ : Ctx}
-    {p' : PrimTy} {v : Idx Γ (.val p')} {p : PrimTy} {hop : op.accepts p = true} {hq : op.ret p = p'} {se : Simple C Γ p}
+    {p' : PrimTy} {v : Idx Γ (.val p')} {p : PrimTy} {hop : op.accepts p = true} {hq : op.ret p = p'}
+    {se : Simple C Γ p}
     {nse : Val C Γ p} (hs : op.shortCircuits = false) (h : nse.isSimple = false) :
     Stmt.step k m (.assignLocal v (.binop op hop hq (.simple se) nse)) =
       .unfold (.cons (.declLocal p (.fresh "se" k) (some nse))

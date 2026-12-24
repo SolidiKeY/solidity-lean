@@ -195,7 +195,7 @@ theorem det_wk {Γ Γ' Δ : Ctx} (J : StateInv C) (s : Stmt C Γ Γ')
       CWkRel (s.wk h).2.1 (TEnv.off h d) (.ofRes (s.run σ)) o' :=
   ⟨_, .det ((forksIn_stmt s h).trans hf), CWkRel.of_res (Stmt.run_wk s h σ d)⟩
 
-/-- A statement that does not fork runs only by `ExecS.det`. -/
+/-- The runs of a statement that does not fork weaken: each is `ExecS.det`'s. -/
 private theorem det_only {Γ Γ' : Ctx} (J : StateInv C) (s : Stmt C Γ Γ')
     (hf : s.forksIn J.pay = false) : WkS J s := by
   intro Δ h σ d o he
