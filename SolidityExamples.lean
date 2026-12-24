@@ -1319,6 +1319,8 @@ import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.LinkedList
+import Solidity.Examples.TotalSpecs.MinMax
+import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.Queue
