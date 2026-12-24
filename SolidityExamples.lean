@@ -1061,6 +1061,7 @@ import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.RebasingToken.Allowance
 import Solidity.Examples.Stress.RebasingToken.Contract
 import Solidity.Examples.Stress.RebasingToken.Shares
+import Solidity.Examples.Stress.RebasingToken.Sum
 import Solidity.Examples.Stress.RebasingToken.Transfer
 import Solidity.Examples.Stress.RebasingToken.TransferFrom
 import Solidity.Examples.StringLaws

@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/RebasingToken/Sum.lean:Solidity.Examples.Stress.RebasingToken.balances_round": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RebasingToken/Sum.lean:Solidity.Examples.Stress.RebasingToken.constructor_backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RebasingToken/Sum.lean:Solidity.Examples.Stress.RebasingToken.transferFrom_backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
