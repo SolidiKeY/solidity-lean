@@ -376,6 +376,7 @@ import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.ERC721Ownership
