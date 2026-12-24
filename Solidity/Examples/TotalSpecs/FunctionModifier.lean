@@ -16,7 +16,7 @@ runs to `.ok` (`decrement_runs`).  A caller uses the specification twice
 A recursive call is a `Stmt.callRec`, which runs as the call of its body
 (`Stmt.run_callRec`).  `TotalSpec` accepts that body.  `TotalSpec.ofValid'` does
 not (a storage assignment, a block, an `if` and a recursive call are not
-`Stmt.revOnly`), so the exceptional halves go through `total_of_revertOnly`;
+`Stmt.revOnly`), so the exceptional halves are proved on runs (`reverts_of_box`);
 `total_contract` reads only a `Stmt.call`, so `rec_as_call` precedes it.
 -/
 
@@ -380,7 +380,8 @@ unfolding them is past the recursion limit. -/
 local macro_rules | `(tactic| rfl) => `(tactic| exact decBody_within _ _)
 
 /-- `!locked && x >= 2 && v == x → ⟨ decrement(1); decrement(1); ⟩ x == v - 2`:
-the first call releases the lock, so the second returns too. -/
+the first call's `ensures` has the lock released, which the second requires.
+A diamond: it also accepts an exhausted run (`decrement_runs` is about one body). -/
 theorem decrement_twice : ⊨ᶠ dl!{ locked == false → x >= 2 → v == x →
     ⟨ decrement(1); decrement(1); ⟩ x == v - 2 } := by
   rec_as_call
@@ -402,10 +403,9 @@ def two : Frame :=
     H := [], heap := Heap.empty, env := (⟨2, rfl⟩, ()) }
 
 /-- **`i <= 1` is needed**: `requires !locked && i <= x;` alone (the source's
-`requires i <= x`, with the lock free) is no total specification.  From `two`,
-`decrement(2)` calls `decrement(1)` with the lock taken and reverts.  This is
-the source's intended demonstration of the lock: `noReentrancy` stops the
-function's own recursion. -/
+`requires i <= x`, with the lock free) is no total specification: it holds at
+`two`, where `i == 2`, and the body reverts.  This is the source's intended
+demonstration of the lock: `noReentrancy` stops the function's own recursion. -/
 theorem decrement_not_total {Γ : Ctx} (se : Var) :
     ¬ TotalSpec (.none (Γ := Γ)) (decBody se recDepth) cdlIn![uint i]{ locked == false ∧ i <= x }
       decEns decFrame :=
