@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/Stress/NftMarketplace/Sales.lean:Solidity.Examples.Stress.NftMarketplace.acceptOffer_not_reentered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Sales.lean:Solidity.Examples.Stress.NftMarketplace.buy_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Sales.lean:Solidity.Examples.Stress.NftMarketplace.buy_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Sales.lean:Solidity.Examples.Stress.NftMarketplace.buy_sale": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
