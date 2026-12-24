@@ -37,6 +37,7 @@ theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight where
     have less := lowerLoops_lighter s' kept _ _ _ _ _ ss run
     rw [loopWeight_control control] at less
     exact Nat.lt_of_le_of_lt (loopWeight_mem ht) less
+  clause _ _ _ _ _ _ _ _ _ _ _ _ _ := loopWeight_pos _
   own s _ _ _ _ _ _ _ _ _ _ := loopWeight_pos s
   unchecked ss body _ lowered t ht := by
     have le := loopWeight_mem ht

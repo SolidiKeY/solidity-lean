@@ -1,8 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Inert
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoweredLoop
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 
 /-! Decreases of the Stmt arm from inequalities on the potential. `StmtBounds C p`
 speaks of `p`, raw syntax, scopes, the outcomes of pure passes (at any typing
@@ -14,15 +14,15 @@ This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 theorems are. An own expression must be `quiet` after the passes: otherwise the
 hoister elaborates generated statements, and some of their bounds need the size
 of an earlier hoist's output. Every other form
-is left open, among them initialized declarations, `=`, lowered loops with
-clauses, calls and `try`. -/
+is left open, among them initialized declarations, `=`, calls and `try`. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
 /-- The statements whose own expressions are bounded by `StmtBounds.own`. -/
 def ownHoisted : RawStmt → Bool
   | .ite .. | .require _ | .assert _ | .incDec .. | .opAssign .. | .declPush ..
-  | .declStoragePush .. | .loop .. => true
+  | .declStoragePush .. | .delete _ | .assignIncDec .. | .assignPush .. | .pushIncDec ..
+  | .pushOpAssign .. => true
   | _ => false
 
 /-- Inequalities on the potential, at the readers production uses. -/
@@ -34,6 +34,11 @@ structure StmtBounds [FreshNames] (C : Contract) (p : Call → ElabScope → Nat
     p (.stmt s) {sc with top := false} < p (.stmt (.ite c t e)) sc
   /-- A lowered loop's body statements, at their body reader. -/
   body : ∀ a c ss sc, ∀ t ∈ ss, p (.stmt t) {sc with top := false} < p (.stmt (.loop a c ss)) sc
+  /-- A lowered loop's condition and clauses, after the pure preprocessing, when
+  `quiet`, hand only smaller calls to the knot, at the same reader. -/
+  clause : ∀ a a' c c' ss Γ sc, Prepared C sc Γ (.loop a c ss) (.loop a' c' ss) →
+    ∀ e ∈ loopHoists a' c', quiet e = true → ∀ r ∈ requests C e,
+      p (.hoist r) sc < p (.stmt (.loop a c ss)) sc
   /-- Unchecked bodies are entered after their pure lowering. -/
   unchecked : ∀ ss body sc, uncheckStmts ss = .ok body → ∀ t ∈ body,
     p (.stmt t) {sc with unchecked := true, top := false} < p (.stmt (.unchecked ss)) sc
@@ -196,28 +201,62 @@ theorem opAssign (b : StmtBounds C p) (op : BinOp) (l r : RawExpr) (sc st memo)
 
 /-- `while`, `do … while` and `for`, with no condition on their parts. -/
 theorem loop (b : StmtBounds C p) (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
-    StmtSelectedDecreasesAt C p s sc st memo := by
-  have body (s' ss) (prep : LoopPrepared C sc st.1 s s') (low : Lowers sc s' ss) (t) (ht : t ∈ ss)
-      (st memo) : Under C p s sc ⟨.stmt t, sc, st, memo⟩ :=
+    StmtSelectedDecreasesAt C p s sc st memo :=
+  sourceLoop_below s source sc st memo fun s' ss prep low t ht _ _ =>
     Prod.Lex.right _ (b.loop s s' _ sc ss source prep low t ht)
-  cases s <;> simp only [sourceLoop, Bool.false_eq_true] at source
-  · exact while_below _ _ _ sc st memo body
-  · exact for_below _ _ _ _ _ sc st memo body
-  · exact doWhile_below _ _ _ sc st memo body
 
-/-- A lowered loop without clauses, whose prepared condition is `quiet`. -/
-theorem rawLoop (b : StmtBounds C p) (u : Option Nat) (brk : Bool) (c : RawExpr)
-    (ss : List RawStmt) (sc st memo)
-    (calm : ∀ c', Prepared C sc st.1 (.loop {unwind := u, brk := brk} c ss)
-      (.loop {unwind := u, brk := brk} c' ss) → quiet c' = true) :
-    StmtSelectedDecreasesAt C p (.loop {unwind := u, brk := brk} c ss) sc st memo :=
-  rawLoop_below u brk c ss sc st memo
-    (fun c' prep => ⟨calm c' prep, fun _ hr =>
-      own_under b rfl prep (by simp [RawStmt.exprs]) (calm c' prep) hr⟩)
-    fun t ht _ _ => under_branch rfl rfl rfl (b.body _ c ss sc t ht)
+/-- A lowered loop with any invariants, variant and quantified clauses, whose
+prepared condition and clauses (`loopHoists`) are `quiet`. -/
+theorem loweredLoop (b : StmtBounds C p) (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) (sc st memo)
+    (calm : ∀ a' c', Prepared C sc st.1 (.loop a c ss) (.loop a' c' ss) →
+      ∀ e ∈ loopHoists a' c', quiet e = true) :
+    StmtSelectedDecreasesAt C p (.loop a c ss) sc st memo :=
+  loweredLoop_below a c ss sc st memo
+    (fun a' c' prep e he => ⟨calm a' c' prep e he, fun r hr _ _ =>
+      Prod.Lex.right _ (b.clause a a' c c' ss _ sc prep e he (calm a' c' prep e he) r hr)⟩)
+    fun t ht _ _ => under_branch rfl rfl rfl (b.body a c ss sc t ht)
 
 /-- Statements without an expression or a block need no inequality. -/
 theorem inertStmt (s : RawStmt) (h : inert s = true) (sc st memo) :
     StmtSelectedDecreasesAt C p s sc st memo := inert_below s h sc st memo
+
+/-- `delete e;` whose prepared place is `quiet`. -/
+theorem delete (b : StmtBounds C p) (e : RawExpr) (sc st memo)
+    (calm : ∀ e', Prepared C sc st.1 (.delete e) (.delete e') → quiet e' = true) :
+    StmtSelectedDecreasesAt C p (.delete e) sc st memo :=
+  delete_below e sc st memo fun e' prep =>
+    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+
+/-- `x = e++;` and `x = e--;` whose prepared place is `quiet`. -/
+theorem assignIncDec (b : StmtBounds C p) (x : RawExpr) (op : IncDec) (e : RawExpr) (sc st memo)
+    (calm : ∀ x' e', Prepared C sc st.1 (.assignIncDec x op e) (.assignIncDec x' op e') → quiet e' = true) :
+    StmtSelectedDecreasesAt C p (.assignIncDec x op e) sc st memo :=
+  assignIncDec_below x op e sc st memo fun x' e' prep =>
+    ⟨calm x' e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm x' e' prep) hr⟩
+
+/-- `l = e.push();` whose prepared target and array are `quiet`. -/
+theorem assignPush (b : StmtBounds C p) (l e : RawExpr) (sc st memo)
+    (calm : ∀ l' e', Prepared C sc st.1 (.assignPush l e) (.assignPush l' e') →
+      ∀ a, a = l' ∨ a = e' → quiet a = true) :
+    StmtSelectedDecreasesAt C p (.assignPush l e) sc st memo :=
+  assignPush_below l e sc st memo fun l' e' prep a ha => ⟨calm l' e' prep a ha, fun _ hr =>
+    own_under b rfl prep (by simpa [RawStmt.exprs] using ha) (calm l' e' prep a ha) hr⟩
+
+/-- `e.push()++;` and `e.push()--;` outside `unchecked`, whose prepared array is `quiet`. -/
+theorem pushIncDec (b : StmtBounds C p) (op : IncDec) (e : RawExpr) (sc st memo)
+    (checked : sc.unchecked = false)
+    (calm : ∀ e', Prepared C sc st.1 (.pushIncDec op e) (.pushIncDec op e') → quiet e' = true) :
+    StmtSelectedDecreasesAt C p (.pushIncDec op e) sc st memo :=
+  pushIncDec_below op e sc st memo checked fun e' prep =>
+    ⟨calm e' prep, fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm e' prep) hr⟩
+
+/-- `e.push() op= r;` outside `unchecked`, whose prepared array and value are `quiet`. -/
+theorem pushOpAssign (b : StmtBounds C p) (op : BinOp) (e r : RawExpr) (sc st memo)
+    (checked : sc.unchecked = false)
+    (calm : ∀ e' r', Prepared C sc st.1 (.pushOpAssign op e r) (.pushOpAssign op e' r') →
+      ∀ a, a = e' ∨ a = r' → quiet a = true) :
+    StmtSelectedDecreasesAt C p (.pushOpAssign op e r) sc st memo :=
+  pushOpAssign_below op e r sc st memo checked fun e' r' prep a ha => ⟨calm e' r' prep a ha, fun _ hr =>
+    own_under b rfl prep (by simpa [RawStmt.exprs] using ha) (calm e' r' prep a ha) hr⟩
 
 end Solidity.ElabAgree.StmtDecreases

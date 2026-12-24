@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 
 /-! Checked compound assignments: the value's requests, then the target's. -/
 
@@ -7,22 +7,6 @@ namespace Solidity.ElabAgree.StmtDecreases
 open ElabV2
 
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
-
-/-- As `own_stage`, for the rewriting passes of a statement of two expressions. -/
-local macro "pair_stage" : tactic => `(tactic|
-  first
-  | refine Below.known rfl ?_
-  | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
-     obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
-     obtain ⟨_, outer, eq⟩ := bind_ok fact
-     obtain ⟨_, _, outer⟩ := bind_ok outer
-     obtain ⟨_, _, outer⟩ := bind_ok outer; cases outer
-     obtain ⟨_, _, eq⟩ := bind_ok eq; cases eq)
-  | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
-     obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
-     obtain ⟨_, _, eq⟩ := bind_ok fact
-     obtain ⟨_, _, eq⟩ := bind_ok eq; cases eq)
-  | own_stage)
 
 /-- The final arm of a checked compound assignment calls nothing. -/
 theorem compound_arm (op : BinOp) (l r : RawExpr) (sc st memo)
@@ -57,11 +41,7 @@ theorem opAssign_below (op : BinOp) (l r : RawExpr) (sc st memo)
       (quiet l' = true ∧ quiet r' = true) ∧
         ∀ e ∈ requests C l' ++ requests C r', ∀ st memo, B ⟨.hoist e, sc, st, memo⟩) :
     Below C k B (fun K => knotF C K (.stmt (.opAssign op l r))) sc st memo := by
-  refine .transfer (fun K => elabStmtPClosedWith_fallback C _ _ _ (by simp) rfl _ _) ?_
-  unfold elabStmtPWith
-  repeat' first
-    | pair_stage
-    | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))
+  pair_preprocess
   all_goals
     have facts := own _ _ own_recorded
     obtain ⟨⟨ql, qr⟩, req⟩ := facts
