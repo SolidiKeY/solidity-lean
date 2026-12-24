@@ -11,13 +11,13 @@ import Solidity.Tools.Counterexample
 
 - `set_total`, `unset_total`, `get_total`: total specifications with
   `requires true`.  `ensures` gives the word written (the bit returned), the
-  frame every other bucket (every bucket).
+  frame every other bucket (every bucket); exhaustion aside, as in every `TotalSpec`.
 - `set_get`, `unset_get`, `set_get_other`, `unset_get_other`: membership, read
   through `get` in the state `Prog.run` returns (`Returns`).  A diamond alone
   would also accept an exhausted run (decision 15).
 - `port_targets`: the port's targets marked
   unknown are derivable.
-- `set_changes_word`: `set(i)` does not keep the word of its own bucket.
+- `set_changes_word`: `set(i)` returns, but need not keep the word of its own bucket.
 
 No closer has bitwise laws or `>> 8` as `/ 256`, so each leaf is closed here:
 `bm_steps` runs its updates and `bm_eval` reads its terms, one lemma each, down
@@ -56,6 +56,12 @@ theorem clear_testBit (x : Nat) {k j : Nat} (hk : k < 256) (hj : j < 256) :
   rw [Nat.testBit_and, show 2 ^ 256 - 1 - 2 ^ k = 2 ^ 256 - (2 ^ k + 1) by omega,
     Nat.testBit_two_pow_sub_succ this, Nat.testBit_two_pow]
   simp [hj]
+
+theorem set_and (x k : Nat) : (x ||| 2 ^ k) &&& 2 ^ k ≠ 0 :=
+  (and_two_pow_ne_zero ..).2 (by simp)
+theorem clear_and (x : Nat) {k : Nat} (h : k < 256) :
+    x &&& (2 ^ 256 - 1 - 2 ^ k) &&& 2 ^ k = 0 := by
+  rw [and_two_pow, clear_testBit x h h]; simp
 
 /-! ## Words -/
 abbrev Word := PrimTy.uint.Denote
@@ -114,8 +120,6 @@ abbrev lit (n : Nat) (h : PrimTy.uint.inRange n = true := by rfl) : Tm BitMap Γ
 abbrev bin (op : BinOp) (h : op.accepts .uint = true) (a b : Tm BitMap Γ (.val .uint)) :
     Tm BitMap Γ (.val (op.ret .uint)) := .app2 (.binop op h) a b
 
-theorem eval_var {p : PrimTy} (k : Idx Γ (.val p)) :
-    (Tm.pvV k : Tm BitMap Γ (.val p)).eval τ = some (TEnv.get k τ.env) := rfl
 theorem eval_bin {p : PrimTy} {op : BinOp} {h : op.accepts p = true} {a b : Tm BitMap Γ (.val p)}
     {x y : p.Denote} (hs : op.shortT x = none) (ha : a.eval τ = some x) (hb : b.eval τ = some y) :
     (Tm.app2 (.binop op h) a b).eval τ = op.evalT h x y := by
@@ -146,7 +150,7 @@ theorem eval_shl (ha : a.eval τ = some (bitWord i)) :
   have e : (1 : Int) * 2 ^ bit i % Semantics.uintBound = ((2 ^ bit i : Nat) : Int) := by
     rw [Int.one_mul, Semantics.uintBound,
       show (2 : Int) ^ bit i = ((2 ^ bit i : Nat) : Int) from (Int.natCast_pow 2 _).symm,
-      ← Int.natCast_emod, Nat.mod_eq_of_lt (pow_bit_lt i)]
+      ← Int.natCast_emod, ← one_shl (bit_lt i), Nat.one_shiftLeft, Nat.mod_mod]
   rw [Word.val_eq (bitWord i), bitWord, word_nat, if_pos (by omega), Option.bind_some, e]
   exact ofInt_word _
 theorem bits_eq (f : Nat → Nat → Nat) (w : Word) {n : Nat} (h : n < 2 ^ 256) :
@@ -228,13 +232,9 @@ theorem eval_write (hs : s.eval τ = some st) (ha : a.eval τ = some i) (hb : b.
     (Tm.app3 .save s (cell a) (.app1 .sval b)).eval τ = some (writeAt st i w) := by
   rw [Tm.eval_app3, hs, eval_cell ha, Tm.eval_app1, hb]
   exact save_eq st i w
-theorem holds_eq_iff {p : PrimTy} {a b : Tm BitMap Γ (.val p)} {x y : p.Denote}
-    (ha : a.eval τ = some x) (hb : b.eval τ = some y) : holds τ (.eq a b) ↔ x = y := by
-  rw [holds_eq, Tm.denote_eval τ a x ha, Tm.denote_eval τ b y hb]
-  exact ⟨fun h => Option.some.inj h, fun h => h ▸ rfl⟩
 theorem holds_eq_of {p : PrimTy} {a b : Tm BitMap Γ (.val p)} {x y : p.Denote}
     (ha : a.eval τ = some x) (hb : b.eval τ = some y) (h : x = y) : holds τ (.eq a b) :=
-  (holds_eq_iff ha hb).2 h
+  (holds_eq_of_eval ha hb).2 h
 
 /-! ## One step per update -/
 variable {m : Modality}
@@ -268,11 +268,6 @@ theorem step_snap {x y : Var} {φ : Fml BitMap (.oldNet :: .old :: Γ)} :
     cases k with
     | here => rfl
     | there k => cases k <;> rfl⟩
-theorem eval_lit {p : PrimTy} (v : p.Denote) :
-    (Tm.app0 (.lit v) : Tm BitMap Γ (.val p)).eval τ = some v := rfl
-theorem eval_storage : (Tm.app0 .storage : Tm BitMap Γ .st).eval τ = some τ.storage := rfl
-theorem eval_old (k : Idx Γ .old) :
-    (Tm.pvS k : Tm BitMap Γ .st).eval τ = some (TEnv.get k τ.env) := rfl
 end Eval
 attribute [local irreducible] bucket bitWord maskWord notMask setWord clearWord testWord member
   readAt writeAt Tm.eval
@@ -299,7 +294,7 @@ local elab "bm_read " n:ident : tactic => Lean.Elab.Tactic.withMainContext do
 /-- Evaluate a term: `t.eval τ = some ?v`. -/
 local syntax "bm_eval" : tactic
 local macro_rules | `(tactic| bm_eval) => `(tactic| first
-  | bm_read eval_var | bm_read eval_lit | bm_read eval_storage | bm_read eval_old
+  | bm_read Tm.eval_pvV | bm_read Tm.eval_lit | bm_read Tm.eval_storage | bm_read CloseS.eval_pvS
   | (bm_apply eval_shr; bm_eval) | (bm_apply eval_div; bm_eval)
   | (bm_apply eval_band255; bm_eval) | (bm_apply eval_shl; bm_eval)
   | (bm_apply eval_bor <;> bm_eval) | (bm_apply eval_bnot; bm_eval)
@@ -463,10 +458,11 @@ theorem port_targets : (⊢ setGetTarget) ∧ (⊢ unsetGetTarget) ∧ (⊢ setT
   ⟨setGetTarget_proves, unsetGetTarget_proves, setTarget_proves, unsetTarget_proves⟩
 
 /-! ## Control -/
-/-- `set(i)` does not keep the word of its own bucket: a run returns with
-another word there. -/
+/-- Every run of `set(i)` returns, and not every one keeps the word of its own bucket. -/
 theorem set_changes_word :
-    ¬ (⊨ᶠ dl!{ b = i / 256 → v == _data[b] → [ set(i); ] _data[b] == v }) := by
+    (∀ σ, Returns σ dl!{ ⟨ set(i); ⟩ true }) ∧
+      ¬ (⊨ᶠ dl!{ b = i / 256 → v == _data[b] → [ set(i); ] _data[b] == v }) := by
+  refine ⟨returns_all (by bm_unbounded) (by sol_symex; intro σ i; bm_steps; trivial), ?_⟩
   sol_refute
 
 /-- info: 'Solidity.Examples.TotalSpecs.BitMap.set_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
