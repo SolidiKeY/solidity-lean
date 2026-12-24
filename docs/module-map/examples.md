@@ -447,6 +447,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Voting.lean` | [si11-voting-tally-conservation.md](examples.d/si11-voting-tally-conservation.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
+| `Examples/SumInvariants/TimeLock.lean` | [si33-time-lock-solvency.md](examples.d/si33-time-lock-solvency.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [si6-vault-share-solvency.md](examples.d/si6-vault-share-solvency.md) |  |

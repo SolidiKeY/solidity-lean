@@ -1065,6 +1065,7 @@ import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
+import Solidity.Examples.SumInvariants.TimeLock
 import Solidity.Examples.SumInvariants.Tokens
 import Solidity.Examples.SumInvariants.Vault
 import Solidity.Examples.SumInvariants.Voting
