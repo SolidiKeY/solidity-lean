@@ -176,7 +176,7 @@ structure Searches {Γ Γ' Γf : Ctx} (ret : CallRet Γ [.val .uint] Γ')
 
 /-- **`find`** returns the first index holding `key`, or the length. The lowered loop
 `while (!ret && i < xs.length) { if (xs[i] == key) { result = i; ret = true; } if (!ret) { i++; } }`
-is followed by `if (!ret) { result = xs.length; }`. -/
+is followed by `if (ret) { } else { result = xs.length; }`. -/
 theorem find_run : Searches (call_part% 1 findCall) (call_part% 2 findCall) := by
   refine ⟨fun σ r h => ?_, fun σ h => ?_⟩ <;>
     obtain ⟨st, H, hp, ⟨key, xs, ⟨⟩⟩, nt, sb, tx⟩ := σ
@@ -479,7 +479,7 @@ theorem second_index_fails :
       ⟨0, by decide⟩ (by decide) (twice_index _)⟩
   show (1 : Int) ≤ ((elems twice.heap twiceRef).length : Nat)
   rw [twice_elems]; decide
-/-- Both functions return index `0` there. -/
+/-- The first index there is `0`, what both return (`find_run`, `findGuarded_run`). -/
 theorem twice_first : firstU twice.heap twiceRef seven = ⟨0, by decide⟩ :=
   Subtype.ext (congrArg (fun l => (first l seven : Int)) twice_elems)
 
