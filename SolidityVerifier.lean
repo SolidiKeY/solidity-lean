@@ -190,7 +190,6 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LabelledOld
-import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
@@ -199,7 +198,8 @@ import Solidity.Goals.SumInvariants
 import Solidity.Goals.SurfaceLoops
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
-import Solidity.MachineSpec.Exact
+import Solidity.MachineSpec.LifetimeCompose
+import Solidity.MachineSpec.ObligationRun.Place
 import Solidity.PredicateSpec.Meaning
 import Solidity.Roadmap.Controls
 import Solidity.Roadmap.V16.Relational
