@@ -25,11 +25,12 @@ every function but `subscribe`, `createPlan` (`Subscriptions/Parts.lean`), `char
 says what it proves.
 
 **The reading.** `⊢` is about the deterministic run, where the token answers but does not call
-back. It says what holds if a call returns, so "reverts when" is a guard that held on return.
-Events are not modelled.
+back. It says what holds if a call returns, not that it does, so "reverts when" is a guard that
+held on return. Events are not modelled, and no clause says that `charge` pays: no specification
+can (`payment_unseen`, `Subscriptions/Refusals.lean`).
 -/
 
-solc_import "Subscriptions/Subscriptions.ast.json" hash 0x1ed09b2086dcd48e
+solc_import "Subscriptions/Subscriptions.ast.json" hash 0xe3ed7a2d7b7dfaf2
   as Solidity.Examples.Stress.Subscriptions.Subscriptions testing
 
 namespace Solidity.Examples.Stress.Subscriptions

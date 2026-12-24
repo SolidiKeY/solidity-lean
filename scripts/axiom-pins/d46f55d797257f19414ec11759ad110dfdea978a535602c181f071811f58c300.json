@@ -1,15 +1,5 @@
 {
- "Solidity/Examples/Stress/Subscriptions/Parts.lean:Solidity.Examples.Stress.Subscriptions.createPlan_spec": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/Stress/Subscriptions/Parts.lean:Solidity.Examples.Stress.Subscriptions.subscribe_spec": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/Stress/Subscriptions/Parts.lean:Solidity.Examples.Stress.Subscriptions.valid_unowed": [
   "Classical.choice",
   "Quot.sound",
   "propext"

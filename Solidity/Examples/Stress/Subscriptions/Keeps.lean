@@ -3,7 +3,8 @@ import Solidity.Examples.Stress.Subscriptions
 /-!
 # What the other functions keep of a watched subscription
 
-No function but `charge` and `subscribe` moves `nextCharge`. `subscribe` moves it only if it lies
+`chargeMany` is left out (`Refusals.lean`). Of the others only `charge` and `subscribe` move
+`nextCharge`. `subscribe` moves it only if it lies
 in the past, and it alone activates a subscription: that of its caller.
 -/
 
@@ -111,6 +112,10 @@ theorem subscribe_payer : ⊢ dl!{ ∀ uint q; ∀ uint a; ∀ uint n; ∀ bool 
 theorem cancel_cancels : ⊢ dl!{ ∀ uint q; ∀ uint a; ∀ uint n; ∀ bool b; ∀ uint x; ∀ uint y;
     (msg.sender == a → [ cancel(x); ] subscriptions[x][a].active == false) } := by
   sol_prove
+/-- An active subscription can always be cancelled, also while the contract is paused: `cancel`
+returns. -/
+theorem cancel_returns : ⊢ dl!{ ∀ uint x; (subscriptions[x][msg.sender].active == true →
+    ⟨ cancel(x); ⟩ true) } := by sol_prove
 theorem cancelFor_cancels : ⊢ dl!{ ∀ uint q; ∀ uint a; ∀ uint n; ∀ bool b; ∀ uint x; ∀ uint y;
     (b == b → [ cancelFor(x, y); ] subscriptions[x][y].active == false) } := by
   sol_prove

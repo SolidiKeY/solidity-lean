@@ -67,4 +67,9 @@ contract Refused {
         /// @custom:key invariant total == \old(total)
         for (uint256 i = 0; i < n; ++i) {}
     }
+
+    function counted(uint256 n) external {
+        /// @custom:key invariant i <= n
+        for (uint256 i = 0; i < n; ++i) {}
+    }
 }

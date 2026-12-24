@@ -85,7 +85,7 @@ contract Subscriptions {
 
     /// @custom:key ensures !(feeBps_ > 1000)
     /// @custom:key ensures owner == msg.sender && token == token_ && feeRecipient == feeRecipient_ && feeBps == feeBps_
-    /// @custom:key ensures !paused && planCount == 0 && pendingOwner == address(0)
+    /// @custom:key ensures !paused && !locked && planCount == 0 && pendingOwner == address(0)
     /// @custom:key ensures \forall uint256 p; \forall address a; !subscriptions[p][a].active && subscriptions[p][a].nextCharge == 0
     constructor(address token_, address feeRecipient_, uint256 feeBps_) {
         if (token_ == address(0) || feeRecipient_ == address(0)) revert ZeroAddress();
@@ -131,7 +131,7 @@ contract Subscriptions {
     /// @custom:key ensures subscriptions[planId][msg.sender].active && subscriptions[planId][msg.sender].price == plans[planId].price
     /// @custom:key ensures subscriptions[planId][msg.sender].nextCharge == \old(subscriptions[planId][msg.sender].nextCharge) || \old(subscriptions[planId][msg.sender].nextCharge) < block.timestamp
     /// @custom:key ensures \old(subscriptions[planId][msg.sender].nextCharge) < block.timestamp -> block.timestamp <= 18446744073709551615 -> subscriptions[planId][msg.sender].nextCharge == block.timestamp
-    /// @custom:key ensures token == \old(token) && owner == \old(owner) && pendingOwner == \old(pendingOwner) && feeRecipient == \old(feeRecipient) && feeBps == \old(feeBps) && paused == \old(paused) && planCount == \old(planCount)
+    /// @custom:key ensures token == \old(token) && owner == \old(owner) && pendingOwner == \old(pendingOwner) && feeRecipient == \old(feeRecipient) && feeBps == \old(feeBps) && paused == \old(paused) && locked == \old(locked) && planCount == \old(planCount)
     /// @custom:key ensures \forall uint256 p; plans[p].merchant == \old(plans[p].merchant) && plans[p].period == \old(plans[p].period) && plans[p].open == \old(plans[p].open) && plans[p].price == \old(plans[p].price)
     /// @custom:key ensures \forall uint256 p; \forall address a; p != planId -> subscriptions[p][a].nextCharge == \old(subscriptions[p][a].nextCharge) && subscriptions[p][a].active == \old(subscriptions[p][a].active) && subscriptions[p][a].price == \old(subscriptions[p][a].price)
     /// @custom:key ensures \forall uint256 p; \forall address a; a != msg.sender -> subscriptions[p][a].nextCharge == \old(subscriptions[p][a].nextCharge) && subscriptions[p][a].active == \old(subscriptions[p][a].active) && subscriptions[p][a].price == \old(subscriptions[p][a].price)
@@ -150,7 +150,7 @@ contract Subscriptions {
     }
 
     /// @custom:key ensures \old(subscriptions[planId][msg.sender].active) && !subscriptions[planId][msg.sender].active
-    /// @custom:key ensures token == \old(token) && owner == \old(owner) && pendingOwner == \old(pendingOwner) && feeRecipient == \old(feeRecipient) && feeBps == \old(feeBps) && paused == \old(paused) && planCount == \old(planCount)
+    /// @custom:key ensures token == \old(token) && owner == \old(owner) && pendingOwner == \old(pendingOwner) && feeRecipient == \old(feeRecipient) && feeBps == \old(feeBps) && paused == \old(paused) && locked == \old(locked) && planCount == \old(planCount)
     /// @custom:key ensures \forall uint256 p; plans[p].merchant == \old(plans[p].merchant) && plans[p].period == \old(plans[p].period) && plans[p].open == \old(plans[p].open) && plans[p].price == \old(plans[p].price)
     /// @custom:key ensures \forall uint256 p; \forall address a; subscriptions[p][a].nextCharge == \old(subscriptions[p][a].nextCharge) && subscriptions[p][a].price == \old(subscriptions[p][a].price)
     /// @custom:key ensures \forall uint256 p; \forall address a; p != planId -> subscriptions[p][a].active == \old(subscriptions[p][a].active)
@@ -160,7 +160,7 @@ contract Subscriptions {
     }
 
     /// @custom:key ensures plans[planId].merchant == msg.sender && \old(subscriptions[planId][subscriber].active) && !subscriptions[planId][subscriber].active
-    /// @custom:key ensures token == \old(token) && owner == \old(owner) && pendingOwner == \old(pendingOwner) && feeRecipient == \old(feeRecipient) && feeBps == \old(feeBps) && paused == \old(paused) && planCount == \old(planCount)
+    /// @custom:key ensures token == \old(token) && owner == \old(owner) && pendingOwner == \old(pendingOwner) && feeRecipient == \old(feeRecipient) && feeBps == \old(feeBps) && paused == \old(paused) && locked == \old(locked) && planCount == \old(planCount)
     /// @custom:key ensures \forall uint256 p; plans[p].merchant == \old(plans[p].merchant) && plans[p].period == \old(plans[p].period) && plans[p].open == \old(plans[p].open) && plans[p].price == \old(plans[p].price)
     /// @custom:key ensures \forall uint256 p; \forall address a; subscriptions[p][a].nextCharge == \old(subscriptions[p][a].nextCharge) && subscriptions[p][a].price == \old(subscriptions[p][a].price)
     /// @custom:key ensures \forall uint256 p; \forall address a; p != planId -> subscriptions[p][a].active == \old(subscriptions[p][a].active)
@@ -171,7 +171,8 @@ contract Subscriptions {
 
     /// @custom:key ensures !paused && \old(subscriptions[planId][subscriber].active) && !(block.timestamp < \old(subscriptions[planId][subscriber].nextCharge))
     /// @custom:key ensures block.timestamp <= 18446744073709551615 -> subscriptions[planId][subscriber].nextCharge == block.timestamp + plans[planId].period
-    /// @custom:key ensures token == \old(token) && owner == \old(owner) && pendingOwner == \old(pendingOwner) && feeRecipient == \old(feeRecipient) && feeBps == \old(feeBps) && paused == \old(paused) && planCount == \old(planCount)
+    /// @custom:key ensures !locked
+    /// @custom:key ensures token == \old(token) && owner == \old(owner) && pendingOwner == \old(pendingOwner) && feeRecipient == \old(feeRecipient) && feeBps == \old(feeBps) && paused == \old(paused) && locked == \old(locked) && planCount == \old(planCount)
     /// @custom:key ensures \forall uint256 p; plans[p].merchant == \old(plans[p].merchant) && plans[p].period == \old(plans[p].period) && plans[p].open == \old(plans[p].open) && plans[p].price == \old(plans[p].price)
     /// @custom:key ensures \forall uint256 p; \forall address a; subscriptions[p][a].active == \old(subscriptions[p][a].active) && subscriptions[p][a].price == \old(subscriptions[p][a].price)
     /// @custom:key ensures \forall uint256 p; \forall address a; p != planId -> subscriptions[p][a].nextCharge == \old(subscriptions[p][a].nextCharge)
@@ -192,6 +193,7 @@ contract Subscriptions {
     }
 
     /// @custom:key ensures \result == (subscriptions[planId][subscriber].active && block.timestamp >= subscriptions[planId][subscriber].nextCharge)
+    /// @custom:key assignable \nothing
     function isDue(uint256 planId, address subscriber) external view returns (bool) {
         Subscription storage sub = subscriptions[planId][subscriber];
         return sub.active && block.timestamp >= sub.nextCharge;
