@@ -1,15 +1,5 @@
 {
- "Solidity/Examples/Stress/SocialRecovery.lean:Solidity.Examples.Stress.SocialRecovery.ownership": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/Stress/SocialRecovery.lean:Solidity.Examples.Stress.SocialRecovery.proposeRecovery_ok": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/Stress/SocialRecovery.lean:Solidity.Examples.Stress.SocialRecovery.recovered_in_time": [
   "Classical.choice",
   "Quot.sound",
   "propext"
