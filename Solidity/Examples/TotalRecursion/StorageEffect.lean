@@ -19,9 +19,9 @@ parameter or second state variable stands for it.
 
 The frame obligation is `Measured`: `total += n;` is a statement `Unbounded`
 follows, and the frame below's contract is used by `rec_contract`, which
-forgets the storage and keeps `ensures`.  `Decreases` is not used: it is not
-false here, but it is stated over runs, where no tactic symbolically executes
-the frame up to its call.  Only the two leaves that read
+forgets the storage and keeps `ensures`.  `Decreases` is neither used nor
+refuted for `Drain`: it is stated over runs, so the frame would have to be run
+by hand up to its call, where `Measured` has `sol_symex_rec`.  Only the two leaves that read
 `n * (n + 1) / 2` at `n` and at `n - 1` are closed by hand (`drain_leaf`).
 -/
 
@@ -208,6 +208,7 @@ theorem drain_requires (τ : State Draining [.val .uint]) (hx : τ.env.1.1 ≤ 1
   simp only [e1, e2, a1, a2, a3, a4, a5, a6, a7, a8, u1, u2, u3, u4, and_self, if_true,
     Option.bind_some, Option.some.injEq]
   exact ⟨decide_eq_true hx, decide_eq_true (by unfold stored at ht; omega)⟩
+
 /-- What `ensures` says of the storage `st` at entry and `τ`'s at exit. -/
 theorem drain_ensures (τ : State Draining [.val .uint]) (nt : Ledger) (st : Storage Draining)
     (hx : τ.env.1.1 ≤ 1000)
@@ -239,6 +240,7 @@ theorem drain_ensures (τ : State Draining [.val .uint]) (nt : Ledger) (st : Sto
     Option.bind_some, if_pos r, Option.some.injEq]
   intro h
   exact (congrArg Subtype.val h).trans u4
+
 /-- **Strictly**: `drain(x);` runs to `.ok`, 1024 frames deep, from every state
 where `x` is at most 1000 and the sum fits, and `total` grows by
 `x * (x + 1) / 2`. -/
