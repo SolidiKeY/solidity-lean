@@ -25,10 +25,8 @@ open Tms
 /-! ## Running the reader and the printers -/
 
 /-- `run% e` is the string the `MacroM` program `e` returns here. -/
-local elab "run% " e:term : term => do
-  let ty ← Lean.Elab.Term.elabType (← `(Lean.MacroM String))
-  let act ← unsafe Lean.Elab.Term.evalTerm (MacroM String) ty e
-  return Lean.toExpr (← Lean.Elab.liftMacroM act)
+local macro "run% " e:term : term =>
+  `(by_elab return Lean.toExpr (← Lean.Elab.liftMacroM ($e : MacroM String)))
 
 /-- `rejects% t` is `false` where a macro reads the notation `t`, and `true`
 where every one refuses it. -/
