@@ -22,8 +22,9 @@ is proved: it depends on which names a scope declares, so that a dispatch from
 an undeclared or reserved callee to declared ones descends, and it counts the
 arguments of every call, where `weight` reserves by name and counts them only
 at `#callValue`. By `RankPotential.named_redirect_conflict` no potential meets
-these inequalities and `BuiltinBounds` at one relation, whose own conflict with
-arbitrary outputs is `HoistBuiltinDecreases.unbounded_outputs_conflict`.
+these inequalities and `BuiltinBounds` at one relation. The counterpart of
+`every_output_conflicts` for `BuiltinBounds`, at a memory declaration, is
+`HoistBuiltinDecreases.unbounded_outputs_conflict`.
 
 None of this defines `rankV3` or proves `Solidity.Goals.elabKernelTotal`. In
 particular `NoHigher` is only a relation for which the inequalities hold. The
@@ -306,7 +307,8 @@ theorem stmt_above (sc : ElabScope) (T : RawTy) (x : String) (e : RawExpr)
     tailRank C (.hoist e) sc < tailRank C (.stmt (.decl T x (some e))) sc := by
   simp [tailRank, stmtPot, RawStmt.flatMapDeep, RawStmt.exprs, h, pots]
 
-/-- A `.callRet` lies above hoisting each argument, and below the call. -/
+/-- A `.callRet` lies above hoisting each argument; that it lies below the call
+is `CallTailBounds.callRet`. -/
 theorem callRet_above (sc : ElabScope) (f : String) (args : List RawExpr) (a : RawExpr)
     (ha : a ∈ args) (res w b1 b2 b3 b4) :
     tailRank C (.hoist a) sc < tailRank C (.callRet f args res w b1 b2 b3 b4) sc := by
