@@ -964,6 +964,7 @@ TotalRecursion.Refused	21037	c06a57018b78f631
 TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.AccessControl	726554	c06a57018b78f631
+TotalSpecs.AllowanceDelta	869543	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487245	c06a57018b78f631
 TotalSpecs.OZNonces	605461	c06a57018b78f631
