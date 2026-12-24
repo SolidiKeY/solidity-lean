@@ -584,8 +584,10 @@ import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.Queue
+import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.UniswapV2Library
+import Solidity.Examples.TotalSpecs.VestingSchedule
 import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
