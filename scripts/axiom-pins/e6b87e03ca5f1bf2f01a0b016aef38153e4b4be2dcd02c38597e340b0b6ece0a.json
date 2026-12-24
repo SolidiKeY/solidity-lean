@@ -1,0 +1,85 @@
+{
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.cancel_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.cancel_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.eager_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.eager_ship_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.final_states": [
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.forgetful_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.forgetful_cancel_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.loose_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.loose_ship_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.no_moves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.not_at_source": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.order_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.pay_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.pay_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.ship_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Order.lean:Solidity.Examples.MachineSpec.Order.ship_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

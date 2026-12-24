@@ -12,13 +12,15 @@ and equals `price` in `Paid` and `Shipped`. Amounts are numbers in storage; no E
 
 The machine is accepted (`order_accepted`), and the constructor and each function meet the
 obligations it generates (`constructor_spec`, `pay_spec`, `ship_spec`, `cancel_spec`).
-`Shipped` and `Cancelled` are final (`final_states`), and no function leaves them
-(`no_moves`, `pay_closed`, `ship_closed`, `cancel_closed`).
+`Shipped` and `Cancelled` are final (`final_states`): no function of the machine has a move
+from them (`no_moves`), and in the contract no call from them returns (`pay_closed`,
+`ship_closed`, `cancel_closed`), while each function does return from some state
+(`pay_returns`, `ship_returns`, `cancel_returns`).
 
 Two controls break a fact: a `cancel` that keeps `paid` (`forgetful_cancel_refuted`) and a
 `ship` that follows a machine with a line from `Open` (`eager_ship_refuted`). That line alone
-breaks nothing: a line permits a transition and does not ask for it, so the guarded `ship`
-of `Order` meets the looser machine too (`loose_ship_spec`).
+does not break `ship`: a line permits a transition and does not ask for it, so the guarded
+`ship` of `Order` meets the looser machine too (`loose_ship_spec`).
 -/
 
 namespace Solidity.Examples.MachineSpec.Order
@@ -118,7 +120,7 @@ theorem not_at_source {s : World Specified} {S S₀ : Name} (hS : S ∈ ["Shippe
     simp only [Tm.denote, Op0.denote] at k
     exact absurd k (by decide)
 
-/-- **No function leaves a final state**: from one, no external function has a move. -/
+/-- **No move leaves a final state**: from one, `Moves` holds for no external function. -/
 theorem no_moves {s t : World Specified} {S f : Name}
     (hS : S ∈ (order.states Order).filter order.final) (hf : f ∈ order.external)
     (h : order.At s S) : ¬ order.Moves f s t := by
@@ -128,6 +130,24 @@ theorem no_moves {s t : World Specified} {S f : Name}
   rintro (⟨l, hl, S₀, h₀, hs, -⟩ | ⟨none, -⟩)
   · exact not_at_source hS ((lines f hf).2 l hl S₀ h₀) h hs
   · exact (lines f hf).1 none
+
+/-- The world with these values. -/
+private abbrev world (phase price paid : Nat) : World Specified :=
+  .ofState (Γ := []) (.ofStorage (.cons (.prim (uintOfNat phase)) (.cons (.prim (uintOfNat price))
+    (.cons (.prim (uintOfNat paid)) .nil))))
+
+/-- The states are inhabited, so the two theorems above are not vacuous: worlds in the source
+and final states, and moves between them. -/
+theorem moves_to_final : order.Moves "ship" (world 1 1 1) (world 2 1 1) ∧
+    order.Moves "cancel" (world 1 1 1) (world 3 1 0) := by
+  refine ⟨.inl ⟨⟨["Paid"], "Shipped"⟩, by decide, "Paid", by decide, ?_, ?_⟩,
+    .inl ⟨⟨["Open", "Paid"], "Cancelled"⟩, by decide, "Paid", by decide, ?_, ?_⟩⟩
+  all_goals
+    refine ⟨_, by
+      simp only [stateFml, Machine.here, Machine.state, order, SpecExpr.fml, SpecExpr.termPair,
+        SpecExpr.term, SpecExpr.read, SpecExpr.path, SpecExpr.memPath]
+      rfl, ?_⟩
+    exact rfl
 
 /-- `Order` without the machine, where each function ensures instead that its call did not
 start in a final state. -/
@@ -139,6 +159,14 @@ def Closed : Contract := { Order with funs := Order.funs.map fun (f, d) =>
 theorem pay_closed : ⊢ spec[Closed]{pay} := by sol_prove
 theorem ship_closed : ⊢ spec[Closed]{ship} := by sol_prove
 theorem cancel_closed : ⊢ spec[Closed]{cancel} := by sol_auto
+
+/-- `Order` where each function ensures `false`: refuting an obligation finds a call that returns. -/
+def Never : Contract := { Order with funs := Order.funs.map fun (f, d) =>
+  (f, Machine.ensure (.bool false) d) }
+
+theorem pay_returns : ¬ (⊢ spec[Never]{pay}) := by sol_refute
+theorem ship_returns : ¬ (⊢ spec[Never]{ship}) := by sol_refute
+theorem cancel_returns : ¬ (⊢ spec[Never]{cancel}) := by sol_refute
 
 /-! ## Controls -/
 
@@ -160,6 +188,12 @@ def Wrong : Contract := contract!{
 def swap (f : Name) : Contract := { Order with funs := Order.funs.map fun (g, d) =>
   (g, if g == f then (lookupBy g Wrong.funs).getD d else d) }
 
+/-- The storage of `swap f` with these values. -/
+private abbrev stored {m : Machine} {f : Name} (phase price paid : Nat) :
+    Storage (m.annotate (swap f)) :=
+  .cons (.prim (uintOfNat phase)) (.cons (.prim (uintOfNat price))
+    (.cons (.prim (uintOfNat paid)) .nil))
+
 /-! ### A `cancel` that forgets to reset `paid` -/
 
 /-- The translated contract. -/
@@ -172,8 +206,7 @@ theorem forgetful_accepted : order.Accepted (swap "cancel") :=
 /-- `cancel()` from `phase = Paid`, `price = 1`, `paid = 1` ends in `Cancelled` with `paid = 1`. -/
 theorem forgetful_cancel_refuted : ¬ (⊢ spec[Forgetful]{cancel}) :=
   Proves.not_of_not_valid (Fml.not_valid_of_eval3Peel (dom := Tools.poolDom []) []
-    (.ofStorage (.cons (.prim (uintOfNat 1)) (.cons (.prim (uintOfNat 1))
-      (.cons (.prim (uintOfNat 1)) .nil)))) (by decide +kernel))
+    (.ofStorage (stored 1 1 1)) (by decide +kernel))
 
 /--
 info: ✗ cancel (certified):
@@ -195,7 +228,12 @@ def Loose : Contract := loose.annotate Order
 
 theorem loose_accepted : loose.Accepted Order := Machine.translate_isOk_iff.1 ⟨_, rfl⟩
 
-/-- The line alone breaks nothing: `Order`'s own `ship` still ships from `Paid` only. -/
+/-- Only the clause of `ship` differs from `Specified`. -/
+example : Loose.inv = Specified.inv ∧ Loose.ctor = Specified.ctor ∧
+    Loose.funs.filter (·.1 != "ship") = Specified.funs.filter (·.1 != "ship") :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- The line alone does not break it: `Order`'s own `ship` still ships from `Paid` only. -/
 theorem loose_ship_spec : ⊢ spec[Loose]{ship} := by sol_auto
 
 /-- The contract that uses the line: its `ship` accepts `Open`. -/
@@ -206,8 +244,7 @@ theorem eager_accepted : loose.Accepted (swap "ship") := Machine.translate_isOk_
 /-- `ship()` from `phase = Open`, `price = 1`, `paid = 0` ends in `Shipped` with `paid ≠ price`. -/
 theorem eager_ship_refuted : ¬ (⊢ spec[Eager]{ship}) :=
   Proves.not_of_not_valid (Fml.not_valid_of_eval3Peel (dom := Tools.poolDom []) []
-    (.ofStorage (.cons (.prim (uintOfNat 0)) (.cons (.prim (uintOfNat 1))
-      (.cons (.prim (uintOfNat 0)) .nil)))) (by decide +kernel))
+    (.ofStorage (stored 0 1 0)) (by decide +kernel))
 
 /--
 info: ✗ ship (certified):
@@ -256,5 +293,13 @@ info: ✗ ship (certified):
 #guard_msgs in #print axioms eager_accepted
 /-- info: 'Solidity.Examples.MachineSpec.Order.eager_ship_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms eager_ship_refuted
+/-- info: 'Solidity.Examples.MachineSpec.Order.moves_to_final' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms moves_to_final
+/-- info: 'Solidity.Examples.MachineSpec.Order.pay_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms pay_returns
+/-- info: 'Solidity.Examples.MachineSpec.Order.ship_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms ship_returns
+/-- info: 'Solidity.Examples.MachineSpec.Order.cancel_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms cancel_returns
 
 end Solidity.Examples.MachineSpec.Order
