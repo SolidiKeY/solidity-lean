@@ -259,19 +259,20 @@ theorem eq_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y)
     holds σ (.eq a b) ↔ x.1 = y.1 := by
   rw [holds_eq_of_agree ha hb, hx, hy, Option.some.injEq]; exact Subtype.ext_iff
 
+theorem true_iff_of {t : Tm StateMachine Γ (.val .bool)} {r : Prop} [Decidable r]
+    (ha : t.agreeB = true) (e : t.eval σ = some (decide r)) :
+    holds σ (.eq t (.app0 (.lit (p := .bool) true))) ↔ r := by
+  rw [holds_eq_of_agree ha rfl, e]; exact (Option.some.injEq ..).to_iff.trans decide_eq_true_iff
+
 theorem lt_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y) {h}
-    (ha : (Tm.app2 (.binop .lt h) a b).agreeB = true := by rfl) :
-    holds σ (.eq (.app2 (.binop .lt h) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 < y.1 := by
-  rw [holds_eq_of_agree ha rfl, show Tm.eval σ (.app2 (.binop .lt h) a b) = (a.eval σ).bind
-    fun x => binopT .lt h x (b.eval σ) from rfl, hx, hy]
-  exact (Option.some.injEq ..).to_iff.trans decide_eq_true_iff
+    (ha : (Tm.app2 (.binop .lt h) a b).agreeB = true := by rfl) : holds σ (.eq
+      (.app2 (.binop .lt h) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 < y.1 :=
+  true_iff_of ha (show (a.eval σ).bind (binopT .lt h · (b.eval σ)) = _ by rw [hx, hy]; rfl)
 
 theorem le_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y) {h}
-    (ha : (Tm.app2 (.binop .le h) a b).agreeB = true := by rfl) :
-    holds σ (.eq (.app2 (.binop .le h) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 ≤ y.1 := by
-  rw [holds_eq_of_agree ha rfl, show Tm.eval σ (.app2 (.binop .le h) a b) = (a.eval σ).bind
-    fun x => binopT .le h x (b.eval σ) from rfl, hx, hy]
-  exact (Option.some.injEq ..).to_iff.trans decide_eq_true_iff
+    (ha : (Tm.app2 (.binop .le h) a b).agreeB = true := by rfl) : holds σ (.eq
+      (.app2 (.binop .le h) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 ≤ y.1 :=
+  true_iff_of ha (show (a.eval σ).bind (binopT .le h · (b.eval σ)) = _ by rw [hx, hy]; rfl)
 
 /-- A checked sum of a clause, where it does not overflow. -/
 theorem sum_eval (hx : a.eval σ = some x) (hy : b.eval σ = some y) (h : x.1 + y.1 < 2 ^ 256) {h'} :
@@ -371,8 +372,7 @@ theorem total {Γ' Γf : Ctx} {h₀ h₁ h₂ h₃} {x y x' y' z : Var} {k : Int
   refine ⟨fun σ hq => ?_, fun σ hq => ?_⟩
   · show Modality.diamond.afterRunTR _ ((Prog.run σ body).map fun o => o.st.drop body.ext)
     obtain ⟨s, h1, h2⟩ := (hreq σ).1 hq
-    rw [key, h1, Option.bind_some, if_pos h2]
-    exact ⟨hens σ hq, nofun⟩
+    rw [key, h1, Option.bind_some, if_pos h2]; exact ⟨hens σ hq, nofun⟩
   · show ∃ e, Prog.run σ body = _ ∧ _
     have hk := key σ
     rw [show Option.bind _ _ = none from ?_] at hk
@@ -397,8 +397,7 @@ local macro "total_spec " n:num rest:term:max req:term:max : tactic => `(tactic|
     all_goals simp only [Option.some.injEq, exists_eq_left', reduceCtorEq, false_and,
       exists_false, iff_false, iff_true, u] <;> omega
   · have h := ($req σ).1 hq
-    clear hq
-    revert σ
+    clear hq; revert σ
     refine state_cases fun s c H hp env net sb tx h => ?_
     simp only [stageOf, creationOf, u] at h
     repeat' first
