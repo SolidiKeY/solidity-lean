@@ -1,0 +1,118 @@
+{
+ "schemaVersion": 2,
+ "family": "Bytes",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/Bytes/ByteAt.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "78f2640ed6b3b986f900a62eacea3c982f682f7473fe38f0659c6b9505ffd718",
+    "fixture": "fixtures/Bytes/ByteAt.sol",
+    "fixtureSha256": "e4fb2e056756079f4b3f6700a89498045f4603cece9b1bd0f350243802580535"
+   },
+   "workload": {
+    "path": "Bytes/ByteAtState.sol",
+    "sha256": "dc4860be5786c54a2e51b37a53bc43122a7024de62314955440e9f2da6c4e8da"
+   },
+   "contract": "ByteAtState",
+   "operations": [
+    {
+     "contract": "ByteAt",
+     "signature": "byteAt(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "data": [
+      "104",
+      "105"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Bytes/ConcatLength.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "531060a23dab94d28e0078cefd7e630e6a37fb17963fc34e836fbd2a38d88813",
+    "fixture": "fixtures/Bytes/ConcatLength.sol",
+    "fixtureSha256": "2dd78099031df1a97561d0855d216586dd5c1c5c1f42d073df0f8fcb4b55ebe2"
+   },
+   "workload": {
+    "path": "Bytes/ConcatLengthState.sol",
+    "sha256": "d2aaa3ae8bd367315fce4edf9e7a102cd4e7ae756a902b5537e9e018ec9c2804"
+   },
+   "contract": "ConcatLengthState",
+   "operations": [
+    {
+     "contract": "ConcatLength",
+     "signature": "f(bytes,string,bytes16)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "s": [
+      "83",
+      "116",
+      "111",
+      "114",
+      "97",
+      "103",
+      "101"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4098",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Bytes/SliceCopy.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "4d49d0a47b280562cf6cd7785f1509b99dd04ba364970b582b3f73f730daa1c1",
+    "fixture": "fixtures/Bytes/SliceCopy.sol",
+    "fixtureSha256": "f14b15d14e1bb586e2d8cb14bb55669be5c0cb8d9bdb2327993db4bea3ab702a"
+   },
+   "workload": {
+    "path": "Bytes/SliceCopyState.sol",
+    "sha256": "399586ac0c762040765a788a13e2e807b186b7ade164d71e8f3582dd7b81e407"
+   },
+   "contract": "SliceCopyState",
+   "operations": [
+    {
+     "contract": "SliceCopy",
+     "signature": "keep(bytes,uint256,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "stored": [
+      "9"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4098",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}
