@@ -4,6 +4,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.ElabAgree.HoistBuiltinDecreases.encoding_unbounded": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.Examples.ElabTotal.HoistBuiltinDecreases.simple_bounds": [
   "Quot.sound",
   "propext"
