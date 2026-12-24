@@ -5,14 +5,15 @@ import Solidity.Frontend.SolcJson.Admission
 /-!
 # Mutation kills: the admission layer
 
-Each theorem or `#guard` states a fact about a definition of `Frontend/Admission/` or about
-`Frontend.Admission.scan` that fails under a one-change mutant of that definition, although
-the dependent modules selected for the mutation run still checked under it (protocol of
-`docs/audits/direction-tools/mutation-run/`).  The docstrings name the change.
+Except for the controls and the last section, each theorem or `#guard` states a fact about a
+definition of `Frontend/Admission/` or about `Frontend.Admission.scan` that fails under a
+one-change mutant of that definition, although the dependent modules selected for the mutation
+run still checked under it (protocol of `docs/audits/direction-tools/mutation-run/`).  The
+docstrings and comments name the change.
 
 `scan` computes through `Json.compress`, which the kernel cannot unfold, so its facts are
-evaluated by `#guard`, not proved.  The last section records excluded features that `scan`
-does not report.
+evaluated by `#guard`, not proved.  The last section records out-of-profile features that
+`scan` does not report.
 -/
 
 namespace Solidity.Examples.MutationKills.FrontendAdmission
@@ -20,7 +21,7 @@ open Solidity.Source Solidity.Language Solidity.Frontend.Admission
 
 /-! ## Features of the source syntax -/
 
-/-- Each elementary type has its own feature.  Mutant: `bytes` is reported as `string`. -/
+/-- The feature of each elementary type; the two address types share one.  Mutant: `bytes` is reported as `string`. -/
 theorem elementary_tags (signed : Bool) (bits : Nat) (h) (n : Nat) (hn) (dims) :
     [Elem.address, .addressPayable, .bool, .string, .bytes, .int signed bits h,
       .fixedBytes n hn, .fixed signed dims].map elementaryFeature =
@@ -81,7 +82,8 @@ def deepUnit : Syn .unit :=
           (.namedArg "value" (.shift .shr (.lit (.num (.dec 1 0 0))) (.lit (.num (.dec 2 0 0))))) .nil)
           (.positional .nil)))))) .nil))) .nil))))) .nil)
 
-/-- The profile refuses `deepUnit` for `>>>` alone. -/
+/-- The profile refuses `deepUnit` for `>>>` alone.  Mutant: `syntaxSubsetFeaturesAt` drops
+the exclusion features. -/
 theorem deep_exclusion_refused :
     (sourceSubsetRefusals deepUnit profile).map Prod.snd = [.unsignedRightShift] := by decide
 
@@ -206,7 +208,7 @@ private def block (kind : String) (statement : Json) : Json :=
 private def deep (e : Json) : Json :=
   block "Block" (block "UncheckedBlock" (node "ExpressionStatement" "" [("expression", e)]))
 
-/-- `uint256 constant c = block.number;`, with identity 7. -/
+/-- The declaration of a `uint256` with value `block.number` and identity 7. -/
 private def constant : Json :=
   node "VariableDeclaration" "uint256"
     [("id", .num 7), ("storageLocation", .str "default"), ("value", blockNumber)]
@@ -249,13 +251,14 @@ private def readerDiagnostic : Diagnostic where
 #guard refusal (evaluated [deep (builtinNode "selfdestruct" "function (address payable)")]) ==
   some `solidity.selfdestruct
 
-/-! ### Excluded features the scan does not report
+/-! ### Out-of-profile features the scan does not report
 
 These guards record the present behavior, not the intended one: each is to become a refusal
 once `scan` is repaired.  `magicMember` recognises `block`, `msg` and `tx` only as a bare
 identifier, so parentheses around the base hide the member; solc 0.8.38 accepts such source.
-The denomination `years` has no tag either, but solc 0.8.38 rejects it, so only an AST made
-by hand holds it. -/
+`solc_import` still refuses `(block).number`, `(msg).data` and `(tx).origin`, but in lowering
+(`unknown name block`), as unsupported and not as excluded.  The denomination `years` has no
+tag in `scan` either; solc 0.8.38 rejects it, so only an AST made by hand holds it. -/
 
 /-- `(base)`, a one-component tuple. -/
 private def grouped (base : Json) (type : String) : Json :=
@@ -290,3 +293,53 @@ end Solidity.Examples.MutationKills.FrontendAdmission
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.constness_tags
 /-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.coder_pragma_tags' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.coder_pragma_tags
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.excluded_site_refused' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.excluded_site_refused
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.deep_exclusion_refused' does not depend on any axioms -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.deep_exclusion_refused
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.deep_options_and_unchecked' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.deep_options_and_unchecked
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.library_status' does not depend on any axioms -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.library_status
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.abi_status' does not depend on any axioms -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.abi_status
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.cond_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.cond_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.extCall_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.extCall_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.incDec_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.incDec_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.args_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.args_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.conv_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.conv_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.mapping_lvalue_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.mapping_lvalue_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.optBool_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.optBool_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.tryCall_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.tryCall_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.while_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.while_observations
+/-- info: 'Solidity.Examples.MutationKills.FrontendAdmission.unchecked_observations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendAdmission.unchecked_observations

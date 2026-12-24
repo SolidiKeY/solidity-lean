@@ -1,1 +1,1 @@
-| `Examples/MutationKills/FrontendAdmission.lean` | Properties of the admission features, the observation visitors and `scan` that fail under mutants the selected dependent modules accepted; records excluded features `scan` does not report. |
+| `Examples/MutationKills/FrontendAdmission.lean` | Properties of the admission features, the observation visitors and `scan` that fail under mutants the selected dependent modules accepted; records out-of-profile features `scan` does not report. |
