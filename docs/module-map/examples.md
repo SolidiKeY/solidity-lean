@@ -388,6 +388,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
+| `Examples/PartialVerification/Sequence.lean` | [pv5-two-holes-in-sequence.md](examples.d/pv5-two-holes-in-sequence.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
 | `Examples/RedTeam/Backend/AliasNoWorld.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |
 | `Examples/RedTeam/Backend/TransientSstore.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |

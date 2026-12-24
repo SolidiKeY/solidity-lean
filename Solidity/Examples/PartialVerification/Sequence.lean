@@ -98,7 +98,6 @@ def Claim (p : HProg Total [] Locals) : Prop :=
   (∀ σ o, p.Runs havoc σ (.ok o) → StoreOk o.st)
 
 /-! ## Runs read back -/
-
 section Runs
 variable {C : Contract} {I : Interp C} {Γ Γ₁ Γ₂ Γ₃ : Ctx}
 
@@ -135,8 +134,7 @@ theorem requireLe_ok {I : Interp Total} {a b : Simple Total Locals .uint} {σ : 
     {o : Out Total σ.H Locals} (h : (one (requireLe a b)).Runs I σ (.ok o)) :
     o.st = σ ∧ (a.evalT σ).1 ≤ (b.evalT σ).1 := by
   obtain ⟨v, hv, hr⟩ := tbind_ok_inv (runs_one.mp h).symm
-  cases v <;> cases hr
-  exact ⟨rfl, of_decide_eq_true (Except.ok.inj hv)⟩
+  cases v <;> cases hr; exact ⟨rfl, of_decide_eq_true (Except.ok.inj hv)⟩
 
 theorem requireLe_runs {I : Interp Total} {a b : Simple Total Locals .uint} {σ : State Total Locals}
     (h : (a.evalT σ).1 ≤ (b.evalT σ).1) :
@@ -337,7 +335,6 @@ theorem idle_returns (σ : State Total []) :
       (fill_seq (hole _ _) (fill_seq hx hy))))) hs⟩⟩
 
 /-! ## Exchanging adjacent holes -/
-
 section Swap
 variable {C : Contract} {Γ Γ' : Ctx}
 
@@ -478,13 +475,11 @@ theorem swap_holes_separated : ∃ (Γ : Ctx) (a b : Footprint Γ) (σ : State T
     | here => exact absurd (List.mem_singleton.mpr rfl) hj
     | there j => cases j
   refine ⟨_, a, b, σ, _, ⟨rfl, rfl, rfl, nofun⟩, runs_seq (runs_hole h₁) (runs_hole h₂), fun h => ?_⟩
-  obtain ⟨m, ⟨_, _⟩, hb, ha, e⟩ := runs_seq_ok h
-  cases e
+  obtain ⟨m, ⟨_, _⟩, hb, ha, e⟩ := runs_seq_ok h; cases e
   have hH : m.st.H = [] := ((runs_hole_ok hb).2.2.2.1 rfl).1
   have hw := (runs_hole_ok ha).2.2.2.2 _ i nofun
   obtain ⟨r, hr, _⟩ := Option.map_eq_some_iff.mp hw.symm
-  have := r.get?
-  simp [hH] at this
+  have := r.get?; simp [hH] at this
 
 open Lean Elab Command in
 run_elab do
