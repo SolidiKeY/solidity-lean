@@ -64,6 +64,7 @@ import Solidity.Calculus.SpecCollections.Definedness
 import Solidity.Calculus.SpecCollections.Print
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print
+import Solidity.Calculus.SpecPredicates.TotalUpdates
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Rules
