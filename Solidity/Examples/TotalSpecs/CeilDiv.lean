@@ -8,8 +8,9 @@ a division by a symbolic divisor: it returns the rounded-up quotient where `a ==
 here, with no data (`div_zero_reverts`; `docs/semantic-gaps.md`, "Panic data"), so the
 exceptional half is a revert, as `TotalSpec` asks.
 
-`sol_symex; sol_close` closes the exceptional half and leaves the normal half and the target:
-the closer has no law relating `(a - 1) / b` to `a / b` and `a % b` at a variable `b`. -/
+`sol_symex; sol_close` closes the exceptional half only: on the normal half its bounded search
+stops, on the target's leaf it exhausts its heartbeats. It has no law relating `(a - 1) / b` to
+`a / b` and `a % b` at a variable `b`. -/
 
 namespace Solidity.Examples.TotalSpecs.CeilDiv
 
