@@ -18,7 +18,9 @@ returns at 0.  This module adds:
   half `refusal_requires_needed` and `refusal_never_needed`; for the parts of `Measured`,
   `defined_needed`, `spin_defined_unbounded` (`frame`) and `unbounded_needed`.
 
-`[DecidableEq ι]` has no such instance (`decidableEq_always`).
+The parts of the other obligation, `Decreases`, are not treated one by one.  `[DecidableEq ι]`
+has no such instance (`decidableEq_always`), and `RecGroup.complete` is a field of the group:
+no group without it can be stated.
 -/
 
 namespace Solidity.Examples.NonVacuity.RecursiveDecreases
@@ -113,16 +115,11 @@ example : Solidity.Goals.recursiveDecreases ↔
       ((∃ i σ, holds σ (F.requires i) ∧ ∀ D, ¬ F.Returns i (F.callBody D i ()) σ) →
         ¬ F.Decreases ∧ ∀ μ, ¬ F.Measured μ) := Iff.rfl
 
-/-- Whether a run is `.ok`. -/
-def returned {α : Type} : TRes α → Bool
-  | .ok _ => true
-  | .error _ => false
-
 /-- A call that does not run to `.ok` refutes the conclusion. -/
 theorem not_returning {C : Contract} {ι : Type} [DecidableEq ι] {n : Nat} {F : RecGroup C ι n}
     {i : ι} {D : Nat} {Γ Γ' : Ctx} {f : Name} {args : Args C Γ (F.ps i)}
     {ret : CallRet Γ (F.rs i) Γ'} {σ : State C Γ} {a : TEnv C σ.H (F.ps i)}
-    (h : returned (Stmt.run σ (.callRec f D args ret (F.callBody D i))) = false) :
+    (h : (Stmt.run σ (.callRec f D args ret (F.callBody D i))).isOk = false) :
     ¬ Returning F i D f args ret σ a := by
   rintro ⟨_, _, _, hr⟩
   rw [hr] at h
@@ -174,7 +171,7 @@ theorem tick_returning :
 /-- `tick(3);` makes three recursive calls: three frames are exhausted, four are not. -/
 theorem tick_frames :
     Stmt.run start (tickAt 3 three) = .error .exhausted ∧
-      returned (Stmt.run start (tickAt 4 three)) = true := by
+      (Stmt.run start (tickAt 4 three)).isOk = true := by
   exact ⟨rfl, by decide +kernel⟩
 
 /-- **(2) The value**: `tick(3);` returns with `total` 3. -/
@@ -253,9 +250,8 @@ theorem spin_never (D : Nat) {Γ Γ' : Ctx} (ret : CallRet Γ [] Γ') (σ : Stat
 theorem spin_no_measure (h : ∃ σ, holds σ req) :
     ¬ (Spin req ens m b).Decreases ∧ ∀ μ, ¬ (Spin req ens m b).Measured μ :=
   have ⟨σ, hσ⟩ := h
-  (recursive_decreases _ _ _ (Spin req ens m b)).2 ⟨(), σ, hσ, fun D hd =>
-    have ⟨o, ho, _⟩ := hd (Γ := []) .none
-    spin_never req ens m b D .none σ o ho⟩
+  (Spin req ens m b).refused (Γ := []) .none (req := cdlIn![uint n]{ true }) σ hσ trivial
+    (spin_box req ens m b)
 
 /-- **(3) The total conclusion is false** of every call of `spin`. -/
 theorem spin_not_returning (D : Nat) {Γ Γ' : Ctx} (f : Name) (args : Args Ticker Γ [.val .uint])
@@ -280,7 +276,7 @@ theorem obligation_needed :
   ⟨fun | .inl d => h d | .inr ⟨μ, d⟩ => h' μ d, rfl, trivial,
     show 3 * 1 + 0 < 1024 by decide, spin_not_returning _ _ _ _ _ _ _ _ _ _⟩
 
-/-- Of the obligation's parts `spin` fails `frame` alone. -/
+/-- The parts of `Measured` but `frame` hold of `spin`: by `spin_no_measure`, `frame` fails. -/
 theorem spin_defined_unbounded : SpinN.Defined ∧ ∀ i d (s t : (j : Unit) → Unit → SpinN.Body j),
     (∀ j, Unbounded (s j ()) (t j ())) → Unbounded (SpinN.body i d s) (SpinN.body i d t) :=
   ⟨fun _ σ _ => ⟨_, rfl, inBox_words σ (.cons param .nil) rfl⟩, fun _ d s t h => by unbounded h⟩
@@ -374,8 +370,8 @@ abbrev walkArgs : Args Decreasing [] [.val .uint, .val .uint] :=
 abbrev walkAt : TEnv Decreasing (State.init Decreasing).H [.val .uint, .val .uint] :=
   ((⟨0, rfl⟩ : PrimTy.uint.Denote), (⟨1, rfl⟩ : PrimTy.uint.Denote), ())
 
-/-- **`Defined` is needed**: `Loose` has the other two parts, and a call `walk(1, 0)` whose weight
-is below its one frame is exhausted. -/
+/-- **`Defined` is needed in `Measured`**: `Loose` has the other two parts, and a call
+`walk(1, 0)` whose weight is below its one frame is exhausted. -/
 theorem defined_needed :
     ¬ Loose.Defined ∧
     (∀ i d (t : (j : Unit) → Unit → Loose.Body j) (r : LoopLex.UIntTuple 2),
@@ -407,7 +403,8 @@ def Halt : RecGroup Ticker Unit 0 where
   funs := [()]
   complete _ := List.mem_singleton.2 rfl
 
-/-- **`unbounded` is needed**: `Halt` has the other two parts, as a diamond accepts exhaustion. -/
+/-- **`unbounded` is needed in `Measured`**: `Halt` has the other two parts, as a diamond accepts
+exhaustion. -/
 theorem unbounded_needed :
     Halt.Defined ∧
     (∀ i d (t : (j : Unit) → Unit → Halt.Body j) (r : LoopLex.UIntTuple 0),

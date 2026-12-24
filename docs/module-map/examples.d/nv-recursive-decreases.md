@@ -1,1 +1,1 @@
-| `Examples/NonVacuity/RecursiveDecreases.lean` | `recursiveDecreases` at a recursion that writes storage, a recursion that never returns, and an instance for each hypothesis that fails without it. |
+| `Examples/NonVacuity/RecursiveDecreases.lean` | `recursiveDecreases` at a recursion that writes storage and at one that never returns; for each hypothesis but `DecidableEq`, an instance where it and the conclusion fail. |
