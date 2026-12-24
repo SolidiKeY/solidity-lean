@@ -192,8 +192,9 @@ theorem timed_run (σ : St []) :
 
 /-- **The timed transitions by cases** on the old stage `s` and the time `t`, created at `c`: no
 move (past the timed stages, or before the deadline of the stage), one move (`0 → 1` between the
-deadlines, `1 → 2` from the second on), two moves (`0 → 2`), or a revert, exactly where a deadline
-that is evaluated overflows: the second one at stage 0 only once the first has passed. -/
+deadlines, `1 → 2` from the second on), two moves (`0 → 2`, stated with the last),
+or a revert, exactly where a deadline that is evaluated overflows: the second one at stage 0 only
+once the first has passed. -/
 theorem timed_cases (σ : St []) {s c t : Int} (hs : (stageOf σ).1 = s) (hc : (creationOf σ).1 = c)
     (ht : σ.tx.timestamp.1 = t) :
     ((2 ≤ s ∨ (s = 0 ∧ c + 864000 < 2 ^ 256 ∧ t < c + 864000) ∨
@@ -259,20 +260,17 @@ theorem eq_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y)
     holds σ (.eq a b) ↔ x.1 = y.1 := by
   rw [holds_eq_of_agree ha hb, hx, hy, Option.some.injEq]; exact Subtype.ext_iff
 
-theorem true_iff_of {t : Tm StateMachine Γ (.val .bool)} {r : Prop} [Decidable r]
-    (ha : t.agreeB = true) (e : t.eval σ = some (decide r)) :
-    holds σ (.eq t (.app0 (.lit (p := .bool) true))) ↔ r := by
-  rw [holds_eq_of_agree ha rfl, e]; exact (Option.some.injEq ..).to_iff.trans decide_eq_true_iff
-
-theorem lt_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y) {h}
-    (ha : (Tm.app2 (.binop .lt h) a b).agreeB = true := by rfl) : holds σ (.eq
-      (.app2 (.binop .lt h) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 < y.1 :=
-  true_iff_of ha (show (a.eval σ).bind (binopT .lt h · (b.eval σ)) = _ by rw [hx, hy]; rfl)
-
-theorem le_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y) {h}
-    (ha : (Tm.app2 (.binop .le h) a b).agreeB = true := by rfl) : holds σ (.eq
-      (.app2 (.binop .le h) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 ≤ y.1 :=
-  true_iff_of ha (show (a.eval σ).bind (binopT .le h · (b.eval σ)) = _ by rw [hx, hy]; rfl)
+/-- The two comparisons of clauses. -/
+theorem cmp_iff (hx : a.eval σ = some x) (hy : b.eval σ = some y)
+    (hl : (Tm.app2 (.binop .lt rfl) a b).agreeB = true := by rfl)
+    (hr : (Tm.app2 (.binop .le rfl) a b).agreeB = true := by rfl) :
+    (holds σ (.eq (.app2 (.binop .lt rfl) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 < y.1) ∧
+    (holds σ (.eq (.app2 (.binop .le rfl) a b) (.app0 (.lit (p := .bool) true))) ↔ x.1 ≤ y.1) := by
+  have e (op h) : Tm.eval σ (.app2 (.binop op h) a b) =
+    (a.eval σ).bind fun x => binopT op h x (b.eval σ) := rfl
+  rw [holds_eq_of_agree hl rfl, holds_eq_of_agree hr rfl, e, e, hx, hy]
+  exact ⟨(Option.some.injEq ..).to_iff.trans decide_eq_true_iff,
+    (Option.some.injEq ..).to_iff.trans decide_eq_true_iff⟩
 
 /-- A checked sum of a clause, where it does not overflow. -/
 theorem sum_eval (hx : a.eval σ = some x) (hy : b.eval σ = some y) (h : x.1 + y.1 < 2 ^ 256) {h'} :
@@ -298,7 +296,8 @@ theorem creation_eval (h) : ∀ σ : St Γ, Tm.eval σ (.app2 .find (.app0 .stor
 /-! ## The total specifications -/
 
 /-- `requires` of `bid`: stage 0 before the first deadline.  The first bound (`type(uint).max`
-less `10 days`) keeps the checked sum of the second from overflowing; so in the next two. -/
+less `10 days`) keeps the checked sum of the second from overflowing;
+the next two do so with `12 days`. -/
 def bidReq : Fml StateMachine [] := cdlIn![]{ stage == 0 ∧
   creationTime <= 115792089237316195423570985008687907853269984665640564039457584007913128775935 ∧
   block.timestamp < creationTime + 864000 }
@@ -317,25 +316,25 @@ def gReq : Fml StateMachine [] := cdlIn![]{ stage == 2 ∨ (stage <= 1 ∧
 theorem bidReq_iff (σ : St []) : holds σ bidReq ↔ (stageOf σ).1 = 0 ∧
     (creationOf σ).1 ≤ (MAX - 864000 : Nat) ∧ σ.tx.timestamp.1 < (creationOf σ).1 + 864000 :=
   and_iff (eq_iff (y := u 0) (stage_eval _ σ) rfl) fun _ =>
-    and_iff (le_iff (y := u (MAX - 864000)) (creation_eval _ σ) rfl) fun h =>
-      lt_iff rfl (sum_eval (y := u 864000) (creation_eval _ σ) rfl (by simp only [u]; omega))
+    and_iff ((cmp_iff (y := u (MAX - 864000)) (creation_eval _ σ) rfl).2) fun h =>
+      (cmp_iff rfl (sum_eval (y := u 864000) (creation_eval _ σ) rfl (by simp only [u]; omega))).1
 
 theorem revealReq_iff (σ : St []) : holds σ revealReq ↔
     (creationOf σ).1 ≤ (MAX - 1036800 : Nat) ∧ σ.tx.timestamp.1 < (creationOf σ).1 + 1036800 ∧
       ((stageOf σ).1 = 1 ∨ ((stageOf σ).1 = 0 ∧ (creationOf σ).1 + 864000 ≤ σ.tx.timestamp.1)) :=
-  and_iff (le_iff (y := u (MAX - 1036800)) (creation_eval _ σ) rfl) fun h => and_iff
-    (lt_iff rfl (sum_eval (y := u 1036800) (creation_eval _ σ) rfl (by simp only [u]; omega)))
+  and_iff ((cmp_iff (y := u (MAX - 1036800)) (creation_eval _ σ) rfl).2) fun h => and_iff
+    ((cmp_iff rfl (sum_eval (y := u 1036800) (creation_eval _ σ) rfl (by simp only [u]; omega))).1)
     fun _ => or_iff (eq_iff (y := u 1) (stage_eval _ σ) rfl)
-      (and_iff (eq_iff (y := u 0) (stage_eval _ σ) rfl) fun _ => le_iff
-        (sum_eval (y := u 864000) (creation_eval _ σ) rfl (by simp only [u]; omega)) rfl)
+      (and_iff (eq_iff (y := u 0) (stage_eval _ σ) rfl) fun _ => (cmp_iff
+        (sum_eval (y := u 864000) (creation_eval _ σ) rfl (by simp only [u]; omega)) rfl).2)
 
 theorem gReq_iff (σ : St []) : holds σ gReq ↔ (stageOf σ).1 = 2 ∨
     ((stageOf σ).1 ≤ 1 ∧ (creationOf σ).1 ≤ (MAX - 1036800 : Nat) ∧
       (creationOf σ).1 + 1036800 ≤ σ.tx.timestamp.1) :=
   or_iff (eq_iff (y := u 2) (stage_eval _ σ) rfl)
-    (and_iff (le_iff (y := u 1) (stage_eval _ σ) rfl) fun _ =>
-      and_iff (le_iff (y := u (MAX - 1036800)) (creation_eval _ σ) rfl) fun h => le_iff
-        (sum_eval (y := u 1036800) (creation_eval _ σ) rfl (by simp only [u]; omega)) rfl)
+    (and_iff ((cmp_iff (y := u 1) (stage_eval _ σ) rfl).2) fun _ =>
+      and_iff ((cmp_iff (y := u (MAX - 1036800)) (creation_eval _ σ) rfl).2) fun h => (cmp_iff
+        (sum_eval (y := u 1036800) (creation_eval _ σ) rfl (by simp only [u]; omega)) rfl).2)
 
 /-- **A total specification** of a body `timedTransitions atStage(k) { P }` where `P` leaves the
 stage `new`: from what `requires` says of `timed`, and `ensures` and the frame at `new`. -/
@@ -402,8 +401,8 @@ local macro "total_spec " n:num rest:term:max req:term:max : tactic => `(tactic|
     simp only [stageOf, creationOf, u] at h
     repeat' first
       | refine (eq_iff (by read_as s c $n) (by read_as s c $n)).2 ?_
-      | refine (le_iff (by read_as s c $n) (by read_as s c $n)).2 ?_
-      | refine (lt_iff (x := tx.timestamp) rfl (sum_eval (by read_as s c $n) rfl ?_)).2 ?_
+      | refine ((cmp_iff (by read_as s c $n) (by read_as s c $n)).2).2 ?_
+      | refine ((cmp_iff (x := tx.timestamp) rfl (sum_eval (by read_as s c $n) rfl ?_)).1).2 ?_
       | refine And.intro ?_ ?_
     all_goals (try simp only [PrimTy.ofLit, u]) <;> omega))
 
