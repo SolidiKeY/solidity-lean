@@ -6,7 +6,7 @@ const {sha256,loadManifest}=require('./corpus.cjs');
 const {discoverWorkloads,selectWorkloads,v2Directory}=require('./workloads.cjs');
 const {discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2,operationState,storageVariables,reachesResult}=require('./declared-state-workloads.cjs');
 const {discoverCorpus,selectCorpus,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,cliOptions,run}=require('./editor-perf.cjs');
-const {assertDeclaredStateViewEvidence}=require('./view.cjs');
+const {view,assertDeclaredStateViewEvidence}=require('./view.cjs');
 const {modelTree}=require('../../src/features/counterexample-view.cjs');
 const language=require('../../src/language-services.cjs');
 const repository=path.resolve(__dirname,'../../..'),prefix='Solidity/Examples/Benchmark/',purchase=prefix+'SolkeyBench/SendContract.lean';
@@ -152,12 +152,27 @@ test('an operand counts when it reaches a result through locals, loops or conver
     ['function f(uint a) public pure returns (uint) { return g(a); }',[false]],
     ['function f(uint a) public pure returns (uint) { uint x = g(a) + 1; return x; }',[false]],
     ['function f(uint[] memory xs) public pure { xs = new uint[](1); xs[0] = 1; }',[false]],
+    ['function f(uint a, uint[] memory xs) public pure { xs = new uint[](1); xs[0] = a; }',[false,false]],
+    // A return without a value is a result only of a function that returns one.
+    ['function f(uint a) public pure { if (a > 1) return; }',[false]],
+    ['function f(uint a) public pure returns (uint r) { if (a > 1) return r; r = 2; }',[true]],
+    // Tuples flow component by component.
+    ['function f(uint a, uint b) public pure returns (uint) { (uint x, uint y) = (a, b); y; return x; }',[true,false]],
+    ['function f(uint a, uint b) public pure returns (uint r) { uint y; (r, y) = (a, b); }',[true,false]],
   ])assert.deepEqual(await check(source),expected,source);
   // The same decision through the published binding.
   const f=tree(t,prefix+'Algorithms/FindIndex.lean');await f.bind(f.row);
   const h=tree(t,prefix+'Defi/UniswapV2Library.lean');await h.bind(h.row);
   const s=tree(t,prefix+'Algorithms/Gcd.lean');await s.bind(s.row);
   const changed=structuredClone(s.row);s.write(s.text.replace('gcd(left, right)','gcd(left + 1, right)'),changed);await assert.rejects(()=>s.bind(changed),/literal or a declared state variable/);
+});
+test('the binding refuses an original argument that reaches no result',async t=>{
+  const f=tree(t,prefix+'Algorithms/Gcd.lean'),selection=()=>selectWorkloadsV2(f.publish([f.row]),f.row.input)[0];
+  const bound=bindWorkloadV2(selection(),(await compile(f.file,f.root)).index);assert.deepEqual(bound.used,['left','right']);
+  const saved=selection(),{index}=await compile(f.file,f.root);
+  // Drop from the compiled tree the declaration that carries b into the loop.
+  const kept=index.allNodes.filter(n=>!(n.nodeType==='VariableDeclarationStatement'&&n.declarations[0].name==='y'));assert.equal(kept.length,index.allNodes.length-1);
+  assert.throws(()=>bindWorkloadV2(saved,Object.assign(Object.create(Object.getPrototypeOf(index)),index,{allNodes:kept})),e=>e.code===code&&/ignored or guard-only original argument b/.test(e.message));
 });
 test('a scenario without storage is admitted only when the original has nothing to show at a source line',async t=>{
   const discovery=discoverWorkloadsV2(),only=[];
@@ -167,7 +182,7 @@ test('a scenario without storage is admitted only when the original has nothing 
   const f=tree(t,prefix+'Bytes/EncodePackedLength.lean'),changed=structuredClone(f.row);changed.state.storage={};changed.operations[0].signature='documented()';
   f.write(f.text.replace(/    int16 first;[^]*?third;\n\n/,'').replace('packedValues(first, second, third)','documented()'),changed);
   await assert.rejects(()=>f.bind(changed),e=>e.code===code&&/uses no declared storage/.test(e.message));
-  // An operation that ignores the storage of its original stays refused.
+  // Nor do operands that are only written in the call open the way to the tree.
   const literals=structuredClone(f.row);literals.state.storage={};f.write(f.text.replace(/    int16 first;[^]*?third;\n\n/,'').replace('first, second, third','1, 0x42, 3'),literals);
   await assert.rejects(()=>f.bind(literals),e=>e.code===code&&/uses no declared storage/.test(e.message));
   // Its view is the whole tree and no decoration at all.
@@ -180,6 +195,21 @@ test('a scenario without storage is admitted only when the original has nothing 
   assert.throws(()=>assertDeclaredStateViewEvidence({...shown,beside:{'file:///x.sol':[decoration]}},bound,index),/original/);
   assert.throws(()=>assertDeclaredStateViewEvidence({...shown,tree:[]},bound,index),/Tree matches/);
   assert.throws(()=>assertDeclaredStateViewEvidence(shown,{...bound,treeOnly:false},index),/must decorate/);
+});
+test('the view harness expects exactly the tree of a tree-only scenario, and decorations of any other',async()=>{
+  const discovery=discoverWorkloadsV2();
+  for(const [input,treeOnly] of [['Swc/HashForEther',true],['MemoryAlgorithms/IsSorted',false]]){
+    const selection=selectWorkloadsV2(discovery,prefix+input+'.lean')[0],{text,index}=await compile(selection.sourceFile),bound=bindWorkloadV2(selection,index),uri=pathToFileURL(selection.sourceFile).href;
+    const row=sourceLinkedResult(index,text,selection.sourceFile,{contract:bound.parent.name,function:'scenario()'},selection);
+    // Both states are held by the caller itself, so its own symbols are enough.
+    const symbol=(n,kind,children=[])=>({name:n.name,kind,range:index.nodeRange(n),selectionRange:index.nameRange(n),children});
+    const symbols=[symbol(bound.parent,5,bound.parent.nodes.filter(n=>n.name).map(n=>symbol(n,n.nodeType==='VariableDeclaration'?13:12)))];
+    const rpc={notify(){},request:async method=>method==='textDocument/documentSymbol'?symbols:null};
+    const show=async option=>{const v=view(rpc,uri,text,index.nodeRange(bound.fn).start,{beside:true,treeOnly:option});
+      try{v.receive({uri,version:1,sourceHash:sha256(text),report:{results:[row],errors:[]}});return await v.show();}finally{v.dispose();}};
+    assert.equal(bound.treeOnly,treeOnly);const shown=await show(treeOnly);assert.equal(shown.decorations.length>0,!treeOnly);
+    await assert.rejects(()=>show(!treeOnly),/did not populate tree and/,input);
+  }
 });
 test('declared values are checked against structs, enums, arrays, mappings and bytes',async t=>{
   const f=tree(t,prefix+'Patterns/CommitReveal.lean');await f.bind(f.row);

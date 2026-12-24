@@ -200,8 +200,10 @@ function operandUse(index,node,fn,parameter){
 // storage, or a memory array that the caller passed in (H13742). It gets there by
 // assignments, and by deciding a condition or loop around an assignment or return.
 // The order of statements is not followed, so a value that is later overwritten
-// still counts, and so does one that cancels out. A guard (require) is no result,
-// and what another function does with an argument is not followed.
+// still counts, and so does one that cancels out or whose length alone matters
+// (EncodePackedLength). Refused although they may matter: a guard (require), an
+// argument of another function, a write through a storage pointer or alias, push,
+// and a condition that only decides a break, a continue or a return without value.
 const pureCalls=new Set(['keccak256','sha256','ripemd160','addmod','mulmod']);
 function reachesResult(index,fn,parameter){
   const inside=index.allNodes.filter(n=>contains(index,fn.body,n));
@@ -220,20 +222,27 @@ function reachesResult(index,fn,parameter){
   const conditions=n=>{const found=[];for(let child=n,p=index.parents.get(n);p&&p!==fn;child=p,p=index.parents.get(p))
     if(p.condition&&child!==p.condition&&child!==p.initializationExpression)found.push(p.condition);return found;};
   const indices=n=>{const found=[];for(;['IndexAccess','MemberAccess'].includes(n?.nodeType);n=n.baseExpression??n.expression)if(n.indexExpression)found.push(n.indexExpression);return found;};
-  const flows=[];
+  const paired=(l,e)=>l.nodeType==='TupleExpression'&&e.nodeType==='TupleExpression'&&l.components.length===e.components.length?l.components.map((x,i)=>[x,e.components[i]]).filter(([x])=>x):null;
+  const flows=[],rebound=new Set();
   for(const n of inside){
     if(n.nodeType==='Assignment'){
       const to=targets(n.leftHandSide);
-      if(n.operator==='='&&to.some(x=>x.id===parameter.id&&!x.element))return false;
+      if(n.operator==='=')for(const x of to)if(!x.element)rebound.add(x.id);
+      const pairs=paired(n.leftHandSide,n.rightHandSide);
+      if(pairs){for(const [l,e] of pairs)flows.push({to:targets(l),from:[e,...indices(l),...conditions(n)].flatMap(reads)});continue;}
       const from=[n.rightHandSide,...(n.leftHandSide.nodeType==='TupleExpression'?[]:indices(n.leftHandSide)),...conditions(n)].flatMap(reads);
       if(n.operator!=='=')from.push(...to.map(x=>x.id));flows.push({to,from});
+    }else if(n.nodeType==='VariableDeclarationStatement'&&n.declarations.length>1&&n.initialValue?.nodeType==='TupleExpression'){
+      n.declarations.forEach((d,i)=>{if(d)flows.push({to:[{id:d.id,element:false}],from:reads(n.initialValue.components[i])});});
     }else if(n.nodeType==='VariableDeclarationStatement')flows.push({to:n.declarations.filter(Boolean).map(d=>({id:d.id,element:false})),from:reads(n.initialValue)});
     else if(n.nodeType==='UnaryOperation'&&['++','--','delete'].includes(n.operator)){
-      const to=targets(n.subExpression);if(n.operator==='delete'&&to.some(x=>x.id===parameter.id&&!x.element))return false;
+      const to=targets(n.subExpression);if(n.operator==='delete')for(const x of to)if(!x.element)rebound.add(x.id);
       flows.push({to,from:[...(n.operator==='delete'?[]:to.map(x=>x.id)),...indices(n.subExpression),...conditions(n).flatMap(reads)].flatMap(x=>typeof x==='object'?reads(x):[x])});
-    }else if(n.nodeType==='Return')flows.push({to:[{id:'return',element:false}],from:[n.expression,...conditions(n)].flatMap(reads)});
+    }else if(n.nodeType==='Return'&&(n.expression||fn.returnParameters.parameters.length))flows.push({to:[{id:'return',element:false}],from:[n.expression,...conditions(n)].flatMap(reads)});
   }
-  const memory=new Set(fn.parameters.parameters.filter(p=>p.storageLocation==='memory').map(p=>p.id));
+  // A parameter that is assigned as a whole no longer holds what the caller passed.
+  if(rebound.has(parameter.id))return false;
+  const memory=new Set(fn.parameters.parameters.filter(p=>p.storageLocation==='memory'&&!rebound.has(p.id)).map(p=>p.id));
   const results=new Set(['return',...fn.returnParameters.parameters.map(p=>p.id)]);
   const isResult=x=>results.has(x.id)||index.declarations.get(x.id)?.stateVariable===true||x.element&&memory.has(x.id);
   // A memory array that the function writes to is itself a result.
@@ -279,8 +288,9 @@ function bindWorkloadV2(selection,index){
   assert.deepEqual(Object.keys(row.state.storage),variables.map(v=>v.name),'the declared storage must list every state variable in layout order');
   const storage=variables.map(v=>({declaration:v,label:v.name,...declaredValue(index,v.typeName,row.state.storage[v.name],v.name)}));
   const operations=calls(fn),used=new Set(),operands=new Set();assert.equal(operations.length,row.operations.length,'unreviewed scenario calls');
-  // Nothing else could be shown: no storage at all, and no parameter to declare.
-  const treeOnly=!variables.length&&index.allNodes.every(n=>n.nodeType!=='FunctionDefinition'||!from(n,base)||!n.parameters.parameters.length);
+  // Nothing else could be shown: the original declares no state variable at all,
+  // and none of its functions and modifiers has a parameter.
+  const treeOnly=!variables.length&&index.allNodes.every(n=>!from(n,base)||!n.stateVariable&&!(['FunctionDefinition','ModifierDefinition'].includes(n.nodeType)&&n.parameters.parameters.length));
   let payable=false;
   operations.forEach((operation,i)=>{
     const link=row.operations[i],callee=operation.expression,target=index.declarations.get(callee.referencedDeclaration);
