@@ -2,15 +2,15 @@ import Solidity.Examples.Benchmark.SolkeyBench.SimpleAuction
 import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.TotalSpecs.Support
 /-! # SimpleAuction: when each function returns, and what it does
-`bid_exact`, `withdraw_exact` and `auctionEnd_exact` give, for every start state, the exact
-condition under which the call returns, its effect and frame, and that it reverts everywhere
-else (`Exact`). They are about plain runs, in which the receiver of a payment does not call
-back; the frames cover storage, ledger, funds and transaction, not memory. The targets the port
-records as unknown follow (`verdicts`): those of `bid` and `auctionEnd` are valid; that of
-`withdraw` is refuted, by a contract that calls itself. `bid` only reverts, so it also has a
-total specification (`bid_total`); the other two depend on whether the callee accepts the
-payment. The controls are reverting runs of `bid` and `auctionEnd`; `withdraw` has none
-(`withdraw_never_reverts`), so its control is a run that returns `false`. -/
+`bid_exact`, `withdraw_exact` and `auctionEnd_exact` give the exact condition under which the
+call returns, its effect and frame, and that it reverts everywhere else (`Exact`). They are
+about plain runs of the call: `msg.value` is already booked, the non-payable check is not part
+of the run, and the receiver of a payment does not call back. The frames cover storage, ledger,
+funds and transaction, not memory. The targets the port records as unknown follow (`verdicts`):
+those of `bid` and `auctionEnd` are valid, that of `withdraw` is refuted in a state with
+`msg.sender == this`. `bid` only reverts, so it also has a total specification (`bid_total`);
+the other two depend on whether the callee accepts. The controls are reverting runs of `bid` and
+`auctionEnd`; `withdraw` has none (`withdraw_never_reverts`): its control returns `false`. -/
 namespace Solidity.Examples.TotalSpecs.SimpleAuction
 open MappingSum MappingSum.Runs Benchmark.SolkeyBench.SimpleAuction
 open Semantics (uintBound)
@@ -359,15 +359,14 @@ theorem BidEffect.clauses {σ : State SimpleAuction Γ} {t : State SimpleAuction
     (hd : BidEffect σ t) (i : Idx Δ .old) (ho : TEnv.get i t.env = σ.storage) :
     holds t (.and (.and (.eq (rd (.app0 .storage) "highestBidder" rfl) (.app0 (.env .msgSender)))
         (.eq (rd (.app0 .storage) "highestBid" rfl) (.app0 (.env .msgValue))))
-      (.imp (.not (.eq (rd (.pvS i) "highestBid" rfl) (.app0 (.lit (PrimTy.uint.ofLit 0 rfl)))))
-        (.eq (.app2 .find (.app0 .storage) (slot (rd (.pvS i) "highestBidder" rfl)))
-          (.app2 (.binop .add rfl) (.app2 .find (.pvS i) (slot (rd (.pvS i) "highestBidder" rfl)))
-            (rd (.pvS i) "highestBid" rfl))))) := by
+      (.eq (.app2 .find (.app0 .storage) (slot (rd (.pvS i) "highestBidder" rfl)))
+        (.app2 (.binop .add rfl) (.app2 .find (.pvS i) (slot (rd (.pvS i) "highestBidder" rfl)))
+          (rd (.pvS i) "highestBid" rfl)))) := by
   have hx := hd.rest.2.2; have hi : (Tm.pvS i).eval t = some σ.storage := congrArg some ho
   refine ⟨⟨(holds_eq_of_eval (eval_find rfl rfl rfl) rfl).mpr
       (hd.leads.1.trans (congrArg TTx.msgSender hx).symm),
     (holds_eq_of_eval (eval_find rfl rfl rfl) rfl).mpr
-      (hd.leads.2.trans (congrArg TTx.msgValue hx).symm)⟩, fun _ => ?_⟩
+      (hd.leads.2.trans (congrArg TTx.msgValue hx).symm)⟩, ?_⟩
   refine holds_read_add rfl hi (eval_slot (eval_find hi rfl rfl))
     (fun s => owedSlot.total s _) (eval_find hi rfl rfl) ?_
   rw [readWord_cur, readWord_cur]; exact (hd.credit _).trans (congrArg _ (if_pos rfl))
@@ -379,8 +378,9 @@ theorem bid_valid : Fml.Valid bid_obligation := by
     obtain ⟨b, _, hg⟩ := Option.bind_eq_some_iff.mp (show Option.bind _ _ = some g from hg)
     cases hg; exact congrArg State.storage hL.2.1
   refine box_of_runs rfl fun o hr => ?_; obtain ⟨hd, he⟩ := (bid_exact τ).effect o hr
+  have hc := hd.clauses .here (he.trans (hold.symm.trans hs.symm))
   exact ⟨holds_nonneg (eval_find rfl rfl rfl), fun _ => holds_nonneg (eval_find rfl rfl rfl),
-    hd.clauses .here (he.trans (hold.symm.trans hs.symm))⟩
+    hc.1, fun _ => hc.2⟩
 theorem auctionEnd_valid : Fml.Valid auctionEnd_obligation := by
   intro σ ⟨_, _, _, _, _, _, _, _, _, _, hthis⟩; show Upd.afterT _ _ _ _; unfold Upd.afterT; split
   · exact .inl trivial
@@ -405,8 +405,8 @@ def store (high credit : Nat) : Store :=
   .cons (.prim (uintOfNat 0)) (.cons (.prim (uintOfNat 0)) (.cons (.prim (uintOfNat 1)) (.cons
     (.prim (uintOfNat high)) (.cons (.map (.cons (uintOfNat 1) (.prim (uintOfNat credit)) .nil)
     (.prim (uintOfNat 0))) (.cons (.prim false) (.cons (.prim (uintOfNat 0)) .nil))))))
-/-- **Counterexample**: the contract calls itself, is owed `5` and holds `5`. The payment to
-itself succeeds and books nothing, so `net` does not go down by `5`. -/
+/-- **Counterexample**: `msg.sender` is the contract, owed `5` and holding `5`; the payment to
+itself books nothing. The target does not exclude this state; it is not shown reachable. -/
 theorem withdraw_refuted : ¬ Fml.Valid withdraw_obligation := by
   refine Fml.not_valid_of_peel [] { State.ofStorage (store 0 5) with
       selfBalance := uintOfNat 5, tx := { msgSender := uintOfNat 1, selfAddress := uintOfNat 1 } }
@@ -436,11 +436,12 @@ theorem bidRequires_iff (σ : State SimpleAuction []) : holds σ bidRequires ↔
       (eval_find rfl (eval_slot (eval_find rfl rfl rfl)) rfl)
       (by rw [eval_bin rfl (eval_find rfl rfl rfl)]; exact dif_pos w.property)))).trans ?_
   exact ⟨fun ⟨⟨a, b⟩, c⟩ => ⟨a, b, by omega⟩, fun ⟨a, b, c⟩ => ⟨⟨a, b⟩, by omega⟩⟩
+/-- `bid`, with a frame over storage; the ledger and funds are in `bid_exact`. -/
 theorem bid_total : TotalSpec (CallRet.rets (Γ := Γ) .nil) bidBody bidRequires
     cdlIn![old, oldNet]{ (find(storage, highestBidder) = msg.sender ∧
         find(storage, highestBid) = msg.value) ∧
-      (¬ find(old, highestBid) = 0 → find(storage, pendingReturns[find(old, highestBidder)]) =
-        find(old, pendingReturns[find(old, highestBidder)]) + find(old, highestBid)) }
+      find(storage, pendingReturns[find(old, highestBidder)]) =
+        find(old, pendingReturns[find(old, highestBidder)]) + find(old, highestBid) }
     cdlIn![old, oldNet]{ find(storage, beneficiary) = find(old, beneficiary) ∧
       find(storage, auctionEndTime) = find(old, auctionEndTime) ∧
       find(storage, ended) = find(old, ended) ∧ find(storage, timeNow) = find(old, timeNow) ∧
