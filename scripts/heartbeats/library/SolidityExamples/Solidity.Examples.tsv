@@ -973,6 +973,7 @@ TotalSpecs.AllowanceDelta	869543	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.ConstantProduct	229220	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487245	c06a57018b78f631
+TotalSpecs.ERC721	1214802	c06a57018b78f631
 TotalSpecs.LinkedList	123063	c06a57018b78f631
 TotalSpecs.OZNonces	605461	c06a57018b78f631
 TotalSpecs.Ownable2Step	328241	c06a57018b78f631
