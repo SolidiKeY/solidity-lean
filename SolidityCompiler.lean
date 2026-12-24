@@ -298,6 +298,7 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
@@ -437,6 +438,7 @@ import Solidity.Correctness.Lowering.Unchecked.UpdateArithmetic
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Sim.Examples
+import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.Docs.ProseCalibrated
