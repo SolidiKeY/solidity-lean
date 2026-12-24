@@ -1,5 +1,6 @@
 import Solidity.Examples.Benchmark.Governance.DutchAuction
-import Solidity.Examples.TotalSpecs.Support
+import Solidity.Examples.TotalSpecs.OZNonces
+import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Semantics.Deploy
 
 /-! Total specification of the Dutch auction's `getPrice` and its uses: `getPrice` returns
@@ -12,6 +13,8 @@ block.timestamp >= startAt` is not enough (`started_not_total`). -/
 namespace Solidity.Examples.TotalSpecs.DutchAuction
 
 open Solidity.Examples.Benchmark.Governance.DutchAuction
+open Solidity.Examples.TotalSpecs.OZNonces (call_revertOnly)
+open Solidity.Examples.TotalSpecs.Ownable2Step (declLocal_revertOnly run_cons_revertOnly)
 open scoped Scoped
 
 local instance : InContract := ⟨DutchAuction⟩
@@ -172,42 +175,12 @@ theorem priceReq_iff_affordable (σ : State DutchAuction []) :
   rw [priceReq_iff]
   exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, Int.le_trans h.2 this, h.2⟩⟩
 
-theorem cons_revertOnly {Γ Γ' Γ'' : Ctx} {s : Stmt DutchAuction Γ Γ'}
-    {P : Prog DutchAuction Γ' Γ''} {σ : State DutchAuction Γ} (hs : (Stmt.run σ s).RevertOnly)
-    (hP : ∀ τ, (Prog.run τ P).RevertOnly) : (Prog.run σ (.cons s P)).RevertOnly := by
-  show (TRun.seq s.runR P.runR σ).RevertOnly
-  unfold TRun.seq
-  change (s.runR σ).RevertOnly at hs
-  revert hs
-  cases s.runR σ with
-  | ok o => exact fun _ => TRes.RevertOnly.map' (hP o.st) _
-  | error e => intro hs e' he; cases he; exact hs _ rfl
-
-theorem call_revertOnly {ps rs Γ Γ' Γf : Ctx} {ret : CallRet Γ rs Γ'}
-    {body : Prog DutchAuction (rs ++ ps) Γf} (hb : ∀ σ, (Prog.run σ body).RevertOnly) (f : Name)
-    (args : Args DutchAuction Γ ps) (σ : State DutchAuction Γ) :
-    (Stmt.run σ (.call f args ret body)).RevertOnly := by
-  show (TRun.call args ret body.ext body.runR σ).RevertOnly
-  rw [TRun.call_eq]
-  refine (args.evalT_revertOnly σ).bind fun a => ?_
-  unfold TRun.callFrom
-  exact TRes.RevertOnly.bind (hb _) fun _ => TRes.RevertOnly.ok _
-
-theorem cons_error {Γ Γ' Γ'' : Ctx} {s : Stmt DutchAuction Γ Γ'} {P : Prog DutchAuction Γ' Γ''}
-    {σ : State DutchAuction Γ} {e : THalt} (h : Stmt.run σ s = .error e) :
-    Prog.run σ (.cons s P) = .error e :=
-  TRun.seq_err h
-
-theorem decl_revertOnly {Γ : Ctx} {p : PrimTy} (x : Var) (e : Val DutchAuction Γ p)
-    (σ : State DutchAuction Γ) : (Stmt.run σ (.declLocal p x (some e))).RevertOnly :=
-  (Val.evalT_revertOnly σ e).bind fun _ => TRes.RevertOnly.ok _
-
 /-- `getPrice`'s body halts only by a revert (`Prog.revOnly` has no case for its
 `uint x = e;`). -/
 theorem body_revertOnly (σ : State DutchAuction [.val .uint]) :
     (Prog.run σ (call_part% 2 priceCall)).RevertOnly :=
-  cons_revertOnly (decl_revertOnly _ _ _) fun _ => cons_revertOnly (decl_revertOnly _ _ _)
-    fun τ => Prog.run_revertOnly _ rfl τ
+  run_cons_revertOnly (declLocal_revertOnly _ _) (run_cons_revertOnly (declLocal_revertOnly _ _)
+    (Prog.run_revertOnly _ rfl)) σ
 
 theorem getPrice_normal : Fml.Valid (FunContract.obligation (call_part% 1 priceCall)
     (call_part% 2 priceCall) checkedReq (.and priceEns priceFrame) .diamond) := by
@@ -315,7 +288,7 @@ def Returns (σ : State DutchAuction [.val .uint]) (t v : PrimTy.uint.Denote) : 
 
 theorem priceProg_revertOnly (σ : State DutchAuction [.val .uint]) :
     (Prog.run σ priceProg).RevertOnly :=
-  cons_revertOnly (call_revertOnly body_revertOnly _ _ σ) fun _ => TRes.RevertOnly.ok _
+  run_cons_revertOnly (call_revertOnly _ _ _ body_revertOnly) (Prog.run_revertOnly .nil rfl) σ
 
 theorem ens_price (τ : State DutchAuction [.val .uint])
     (h : holds τ cdlIn![uint r]{
@@ -367,7 +340,8 @@ theorem getPrice_returns_iff (σ : State DutchAuction [.val .uint]) (t v : PrimT
       obtain ⟨e, he, -⟩ := (getPrice_total (Γ := [.val .uint]) (some .here)).revert.call_reverts
         "getPrice" (args := .nil) (σ := atTime σ t) (a := ()) rfl
         (fun h => hn ((priceReq_iff_affordable _).1 h))
-      rw [show Prog.run (atTime σ t) priceProg = .error e from cons_error he] at ho
+      rw [show Prog.run (atTime σ t) priceProg = .error e from
+        Taclets.LoopRun.run_cons_error he] at ho
       cases ho
     obtain ⟨w, ⟨o', ho', hw⟩, hp⟩ := ok ha
     rw [ho] at ho'

@@ -574,8 +574,6 @@ import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.DutchAuction
 import Solidity.Examples.TotalSpecs.ERC20Pausable
-import Solidity.Examples.TotalSpecs.OZNonces
-import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.UniswapV2Library
