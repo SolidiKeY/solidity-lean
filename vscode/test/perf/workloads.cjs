@@ -10,8 +10,8 @@ const {pathToFileURL}=require('node:url');
 const corpus=require('./corpus.cjs');
 const {imports}=require('../../src/solidity-text.cjs');
 const roots={baseline:'vscode/test/perf',workload:'vscode/test/editor-workloads'};
-// The sources of contract v2 (workloads-v2.cjs) are declared by its own catalog.
-const v2Directory=roots.workload+'/V2';
+// The sources of contract v2 (declared-state-workloads.cjs) are declared by its own catalog.
+const v2Directory=roots.workload+'/DeclaredState';
 const catalogs=new WeakSet(),selections=new WeakMap();
 function shape(x,keys,label){
   assert.ok(x&&typeof x==='object'&&!Array.isArray(x),label+' must be an object');

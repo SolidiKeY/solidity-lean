@@ -27,7 +27,7 @@ const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
 const {lists,loadManifest,validate,validateExclusions,unlistedModules}=require('./corpus.cjs');
 const {discoverWorkloads,selectWorkloads,bindWorkload}=require('./workloads.cjs');
-const {discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2}=require('./workloads-v2.cjs');
+const {discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2}=require('./declared-state-workloads.cjs');
 const {validateCounterexample}=require('../../src/counterexample.cjs');
 const {view,assertViewEvidence,assertWorkloadViewEvidence,assertDeclaredStateViewEvidence}=require('./view.cjs');
 const {notificationTiming}=require('./notification-timing.cjs');
@@ -197,7 +197,8 @@ function selectPrepared(discovery,only){
 }
 // Every original input once, by the one route its catalogs name: a v2 row if it
 // has one, a v1 row if the v2 catalog lists the input under `workloadV1`, and its
-// prepared fixture otherwise. No route is tried after another one refused.
+// prepared fixture otherwise; that list names only inputs whose fixture the
+// harness refuses. No route is tried after another one refused.
 function discoverCorpus(repository=root,fixtureRoot=__dirname){
   const v1=discoverWorkloads(repository,fixtureRoot),v2=discoverWorkloadsV2(repository,fixtureRoot,v1);
   return {manifest:v1.baseline,provenance:v1.provenance,v1,v2,rows:v1.baseline.inputs.map(entry=>{
