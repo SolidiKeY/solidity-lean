@@ -49,32 +49,22 @@ example : ⊨ᶠ dl!{ { old := storage } [ five(x, y, z, w, u, a); ]
 /-- error: sol_decide: the leaf is past the closer's bounds (`Seq.closeSize` nodes, `Seq.stackSize` storage updates; `concreteSize`, `concreteDepth` for a concrete history) -/
 #guard_msgs in
 example : ⊨ᶠ dl!{ { old := storage } [ six(x, y, z, w, u, v, a); ]
-    find(storage, next) = find(old, next) } := by
-  sol_prove
-  sol_leaf
-  sol_decide
+    find(storage, next) = find(old, next) } := by sol_prove; sol_leaf; sol_decide
 end
 section
 local instance : InContract := ⟨NftMarketplaceTry⟩
 /-- error: sol_decide: the leaf is past the closer's bounds (`Seq.closeSize` nodes, `Seq.stackSize` storage updates; `concreteSize`, `concreteDepth` for a concrete history) -/
 #guard_msgs in
 example : ⊨ᶠ unbooked% (clauses% 9 9 spec!{ buy }) := by
-  sol_prove
-  all_goals sol_leaf
-  all_goals sol_decide
+  sol_prove; all_goals (sol_leaf; sol_decide)
 /-- error: sol_decide: the leaf is past the closer's bounds (`Seq.closeSize` nodes, `Seq.stackSize` storage updates; `concreteSize`, `concreteDepth` for a concrete history) -/
 #guard_msgs in
 example : ⊨ᶠ unbooked% (clauses% 11 11 spec!{ buy }) := by
-  sol_prove
-  all_goals sol_leaf
-  all_goals sol_decide
+  sol_prove; all_goals (sol_leaf; sol_decide)
 /-- error: sol_decide: the leaf is past the closer's bounds (`Seq.closeSize` nodes, `Seq.stackSize` storage updates; `concreteSize`, `concreteDepth` for a concrete history) -/
 #guard_msgs in
 example : ⊨ᶠ dl!{ { old := storage } [ acceptOffer(id); ]
-    find(storage, nextOfferId) = find(old, nextOfferId) } := by
-  sol_prove
-  sol_leaf
-  sol_decide
+    find(storage, nextOfferId) = find(old, nextOfferId) } := by sol_prove; sol_leaf; sol_decide
 end
 
 /-! **The frame of a nested mapping's entry**, `¬(k1 = x ∧ k2 = k) → …`: closed from each of
