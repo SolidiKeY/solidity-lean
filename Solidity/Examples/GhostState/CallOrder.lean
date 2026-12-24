@@ -95,7 +95,7 @@ private theorem price_eval {Γ : Ctx} (σ : State FixedPrice Γ) :
     show (TRes.ofOpt (σ.storage.find priceAt) >>= fun v => pure v.view) = _
     rw [h]; rfl
 
-/-- The tests of the bodies, read in the storage. -/
+/-- The tests that read `price`, on the storage. -/
 private theorem conditions_eval (σ : State FixedPrice [.val .uint]) :
     unset.evalT σ = .ok (decide (priceOf σ.storage = 0)) ∧
     isSet.evalT σ = .ok (!decide (priceOf σ.storage = 0)) ∧
@@ -259,6 +259,7 @@ inductive Calls {S : Type} (step : Call → S → S → Prop) : S → List Call 
   | cons {s t u : S} {c : Call} {l : List Call} (h : step c s t) (r : Calls step t l u) :
       Calls step s (c :: l) u
 
+/-- A sequence splits where its list of calls does. -/
 theorem Calls.split {S : Type} {step : Call → S → S → Prop} {l' : List Call} {u : S} :
     {l : List Call} → {s : S} → Calls step s (l ++ l') u →
       ∃ t, Calls step s l t ∧ Calls step t l' u
