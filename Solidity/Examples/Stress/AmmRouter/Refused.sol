@@ -12,7 +12,7 @@ interface IPair {
     function swap(uint256 amount0Out, uint256 amount1Out, address to, bytes calldata data) external;
 }
 
-/// One function for each construct of AmmRouter.sol that the frontend refuses, and nothing else.
+/// One refused construct each: five from AmmRouter.sol, then two met while rewriting it.
 contract Refused {
     error Failed();
 

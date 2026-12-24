@@ -15,7 +15,7 @@ interface IPair {
 
 /// Exact-input router over two constant-product pairs, tokenA -> tokenB -> tokenC.
 /// The input goes from the caller to the first pair, the first pair pays the second,
-/// the second pays the receiver: no token passes through the router.
+/// the second pays the receiver. The deployer passes pairs of exactly these tokens.
 contract AmmRouter {
     error Expired(uint256 deadline, uint256 timestamp);
     error InsufficientOutput(uint256 amountOut, uint256 amountOutMin);
@@ -123,8 +123,8 @@ contract AmmRouter {
         (amountMid, amountOut) = quoteExactInput(amountIn);
         if (amountOut < amountOutMin) revert InsufficientOutput(amountOut, amountOutMin);
 
-        uint256 balanceBefore = IERC20(tokenC).balanceOf(to);
         _safeTransferFrom(tokenA, msg.sender, address(pairAB), amountIn);
+        uint256 balanceBefore = IERC20(tokenC).balanceOf(to);
         _swap(pairAB, aIsToken0, amountMid, address(pairBC));
         _swap(pairBC, bIsToken0, amountOut, to);
         uint256 received = IERC20(tokenC).balanceOf(to) - balanceBefore;
@@ -160,7 +160,7 @@ contract AmmRouter {
         delete pendingOwner;
     }
 
-    /// Returns tokens sent to the router by mistake; no swap leaves any.
+    /// Pays out tokens the router holds: sent by mistake, or by a swap whose receiver is the router.
     /// @custom:key ensures msg.sender == \old(owner) && to != address(0)
     /// @custom:key ensures owner == \old(owner) && paused == \old(paused) && swapCount == \old(swapCount)
     function sweep(address token, address to) external onlyOwner nonReentrant returns (uint256 amount) {

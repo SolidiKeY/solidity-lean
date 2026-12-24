@@ -6,10 +6,11 @@ import Solidity.Examples.Stress.AmmRouter.Variant
 
 `swap_after`: in every callback run (`ExecP`) a committed `swapExactTokensForTokens` returned at
 least `amountOutMin`, within the deadline, unpaused and unlocked at the start, unlocked at the end.
-Nothing is assumed of the pairs and the token: at each call they may call back and leave any storage
-in which `K` holds, `fun _ => True` allowed. `K` is all that is known of the owner and the pause flag
-afterwards. `swap_spec` is the source specification itself, as a validity `⊨ᶠ`, not a derivation `⊢`:
-it comes from the runs without callbacks. The body is cut along its calls to stay in the budget.
+At each call the pairs and the token may call back and leave any storage in which `K` holds. `K` must
+hold of every locked storage with the entry's owner, offer and pause flag (`enter`; `fun _ => True`
+does), and is all that is known of these three afterwards. `swap_spec` is the source specification,
+valid (`⊨ᶠ`, no derivation `⊢`) **over runs without callbacks**: a callee that reaches the owner can
+pause the router. The body is cut along its calls to stay in the budget.
 -/
 
 namespace Solidity.Examples.Stress.AmmRouter
@@ -31,7 +32,6 @@ structure Same (s t : St) : Prop where
   owner : owner t = owner s
   pendingOwner : pendingOwner t = pendingOwner s
   paused : paused t = paused s
-
 theorem Same.refl (s : St) : Same s s := ⟨rfl, rfl, rfl⟩
 theorem Same.trans {s t u : St} (h : Same s t) (i : Same t u) : Same s u :=
   ⟨i.owner.trans h.owner, i.pendingOwner.trans h.pendingOwner, i.paused.trans h.paused⟩
@@ -45,7 +45,6 @@ theorem Same.set (s : St) {f : Name} {T : Ty}
 theorem locked_set (s : St) (h) (b : Bool) :
     locked (SFields.set (f := "locked") (T := .prim .bool) s h (SVal.prim (p := .bool) b)) = b :=
   congrArg SVal.view (SFields.get_set_same _ _ _)
-
 /-- `K` of the storage, and the transaction unchanged. -/
 abbrev Keep {Γ : Ctx} (K : St → Prop) (x : TTx) (u : State AmmRouterTry Γ) : Prop :=
   K u.storage ∧ u.tx = x
@@ -62,7 +61,6 @@ structure Checked {l : LTy} (K : St → Prop)
   unlocked : locked t = false
   kept : ∃ s, K s ∧ Same s t ∧ (swapCount t).1 = ((swapCount s).1 + 1) % Semantics.uintBound
   tx : x = σ.tx
-
 /-- Statements that write locals only, their values forgotten; both branches of an `if`. -/
 local macro "locals" : tactic => `(tactic| repeat' first
   | refine Rules.decl fun _ => ?_
@@ -182,7 +180,7 @@ theorem swapBody_after (K : St → Prop)
   guard h5
   have hm : Rules.uintAt σ (.there (.there (.there .here))) ≤ out.1 := Int.le_trans (Int.le_of_eq
     (congrArg Subtype.val (he .uint (.there (.there (.there (.there (.there .here)))))).symm)) (Rules.least h5)
-  refine Rules.mono (payments_after K _ hu) ?_
+  refine (payments_after K _ hu).mono ?_
   rintro w ⟨ho, hx', hl, hk⟩
   exact ⟨Int.le_trans hm (Int.le_of_eq (congrArg Subtype.val ho.symm)),
     h0, h4, h1, h2, h3, hl, hk, hx'.trans hx⟩
@@ -196,13 +194,13 @@ theorem swap_after (K : St → Prop) (σ : State AmmRouterTry _)
         (∀ p (i : Idx _ (.val p)), TEnv.get (.there (.there i)) t.env = TEnv.get i σ.env) ∧
         ∀ i : Idx _ .old, (TEnv.get (.there (.there i)) t.env : St) = TEnv.get i σ.env) := by
   refine Rules.decl fun _ => Rules.call fun a ha => ?_; cases ha
-  refine Rules.mono (swapBody_after K _ enter) ?_
+  refine (swapBody_after K _ enter).mono ?_
   rintro w ⟨hm, hc⟩ e he ho
   refine Rules.localVal fun v hv => ?_; cases hv
   exact AfterC.nil ⟨hm, ⟨hc.1, hc.2, hc.3, hc.4, hc.5, hc.6, hc.7, hc.8⟩,
     fun p i => he p (.there i), fun i => ho (.there i)⟩
-/-- **The source specification of the swap, every clause, valid**: `sol_prove` runs out of its budget
-on the same formula. -/
+/-- **The source specification of the swap, valid over runs without callbacks**: `sol_prove` runs out
+of its budget on the same formula. -/
 theorem swap_spec : ⊨ᶠ spec!{ swapExactTokensForTokens } := by
   intro σ a m t d _
   refine Rules.snapshot (Rules.box rfl fun o ho => ?_)
@@ -228,5 +226,21 @@ theorem swap_spec : ⊨ᶠ spec!{ swapExactTokensForTokens } := by
   · exact rd (h3.paused.trans hc.notPaused) ((holds_eq_of_eval rfl rfl).1 h)
   · exact (holds_eq_of_eval rfl rfl).2 (h3.owner.trans (congrArg owner hO).symm)
   · exact (holds_eq_of_eval rfl rfl).2 (h3.pendingOwner.trans (congrArg pendingOwner hO).symm)
+/-- A state under which a swap of 1000 through pairs of a million commits: 996 at the middle, 992 out. -/
+def world : State AmmRouterTry [.old, .val .uint, .val .uint, .val .uint, .val .uint] :=
+  let w (n : Int) (h : PrimTy.uint.inRange n = true := by decide) : PrimTy.uint.Denote := ⟨n, h⟩
+  let set (s : St) (f) (h : Semantics.lookupBy f AmmRouterTry.vars = some (.prim .uint)) (n) : St :=
+    SFields.set s h (.prim (p := .uint) n)
+  let s := set (set (set (.init _) "tokenA" rfl (w 1)) "pairAB" rfl (w 2)) "pairBC" rfl (w 3)
+  { storage := s, H := [], heap := Heap.empty, env := (s, w 5, w 9, w 990, w 1000, ())
+    tx := { msgSender := w 7, selfAddress := w 8, timestamp := w 4, ext := [
+      (⟨w 2, "getReserves", []⟩, .ok [w 1000000, w 1000000, w 0]),
+      (⟨w 3, "getReserves", []⟩, .ok [w 1000000, w 1000000, w 0]),
+      (⟨w 1, "transferFrom", [.uint (w 7), .uint (w 2), .uint (w 1000)]⟩, .ok [w 1]),
+      (⟨w 2, "swap", [.uint (w 996), .uint (w 0), .uint (w 3)]⟩, .ok []),
+      (⟨w 3, "swap", [.uint (w 992), .uint (w 0), .uint (w 9)]⟩, .ok [])] } }
+/-- **The swap can succeed**: neither theorem is about a function that always reverts. -/
+example : (Prog.run world sumCall[AmmRouterTry]{ swapExactTokensForTokens }).toOption.map
+    (fun o => Rules.uintAt o.st (.there .here)) = some 992 := by decide +kernel
 
 end Solidity.Examples.Stress.AmmRouter

@@ -1,5 +1,5 @@
 import Solidity.Calculus.ExactRun
-import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
+import Solidity.Examples.SumInvariants.RefundEscrow
 
 /-!
 # Step rules for callback runs that keep the caller's locals
@@ -12,11 +12,6 @@ internal call whose caller keeps its locals, a `try` with any success clause, th
 namespace Solidity.Examples.Stress.AmmRouter.Rules
 open MappingSum CallPatterns
 variable {C : Contract} {Γ Δ Ξ : Ctx} {J : StateInv C} {σ : State C Γ} {Q : State C Δ → Prop}
-/-- Weaken what a run is known to leave. -/
-theorem mono {P : Prog C Γ Δ} {R : State C Δ → Prop} (h : AfterC J σ P Q) (i : ∀ t, Q t → R t) :
-    AfterC J σ P R := by
-  intro o he; have := h o he
-  cases o <;> first | exact i _ this | exact this | trivial
 /-- A statement that calls nobody back, an `if` or a call included, by its `After` rule. -/
 theorem step {s : Stmt C Γ Ξ} {P : Prog C Ξ Δ} (hf : s.callsBack J.pay = false)
     (h : After σ s.runC (fun t => AfterC J t P Q)) : AfterC J σ (.cons s P) Q := by
@@ -58,7 +53,7 @@ theorem callR {ps rs Γf : Ctx} {f : Name} {args : Args C Γ ps} {ret : CallRet 
         (∀ i : Idx Γ .old, (TEnv.get i e : Storage C) = TEnv.get i σ.env) →
         AfterC J (u.withEnv (ret.leaveT e r)) P Q) :
     AfterC J σ (.cons (.call f args ret body) P) Q :=
-  call fun a ha => mono (h a ha) fun u hu e he ho => rest u hu e _ he ho
+  call fun a ha => (h a ha).mono fun u hu e he ho => rest u hu e _ he ho
 /-- `try … returns (…) { ok } catch { revert(); }` for any clause `ok` (`AfterC.tokenCall` has
 `require(ok);` only): `J` is owed at the exit and is all that is known at the return. -/
 theorem tryStop {ρ Γ₁ : Ctx} {call : ExtCall C Γ} {rets : Binders ρ} {ok : Prog C (ρ ++ Γ) Γ₁}

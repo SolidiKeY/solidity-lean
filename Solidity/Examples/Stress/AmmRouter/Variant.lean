@@ -1,6 +1,5 @@
 import Solidity.Frontend.Testing
 import Solidity.Calculus.ProvesDerive
-import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Closers
 import Solidity.Examples.TotalSpecs.Support
 
@@ -15,29 +14,27 @@ nonlinear quote, so no proof is recorded here; for `swapExactTokensForTokens` it
 heartbeat budget, and `AmmRouter/Swap.lean` proves the specification from the runs.
 -/
 
-solc_import "AmmRouterTry.ast.json" hash 0x45326384c14681d6
+solc_import "AmmRouterTry.ast.json" hash 0x50be7d0c8ae2525a
   as Solidity.Examples.Stress.AmmRouter.AmmRouterTry testing
 
 namespace Solidity.Examples.Stress.AmmRouter
 
 local instance : InContract := ⟨AmmRouterTry⟩
 open scoped Scoped
-
 set_option Elab.async false
-
 #guard AmmRouterTry.report.length == 12 && AmmRouterTry.report.all (·.status == .elaborated)
 
 /-- The deployer owns the router; unpaused, unlocked, no swap counted, both end tokens bound. -/
 theorem constructor_spec : ⊢ spec!{ constructor } := by sol_prove
 /-- The constant-product output with the 0.3% fee, rounded down; no zero argument passes. -/
 theorem getAmountOut_spec : ⊢ spec!{ getAmountOut } := by sol_prove
-/-- Only the owner pauses, and nothing else changes. -/
+/-- Only the owner pauses; the owner, the offer and the swap counter stay. -/
 theorem setPaused_spec : ⊢ spec!{ setPaused } := by sol_prove
 /-- Only the owner names a successor, who is not the zero address; the owner stays. -/
 theorem transferOwnership_spec : ⊢ spec!{ transferOwnership } := by sol_prove
 /-- Only the named successor takes over, and the offer is cleared. -/
 theorem acceptOwnership_spec : ⊢ spec!{ acceptOwnership } := by sol_prove
-/-- Only the owner sweeps, never to the zero address; the administration is unchanged. -/
+/-- Only the owner sweeps, never to the zero address; the owner, the pause and the swap counter stay. -/
 theorem sweep_spec : ⊢ spec!{ sweep } := by sol_prove
 
 end Solidity.Examples.Stress.AmmRouter

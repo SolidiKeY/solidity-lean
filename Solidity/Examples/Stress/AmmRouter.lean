@@ -7,20 +7,20 @@ import Solidity.Examples.Stress.AmmRouter.Swap
 deadline, a minimum output, a two-step owner, a pause, a lock, events, custom errors and an
 `unchecked` counter. It enters as a solc AST (`solc_import`), not by `sol{ … }`: the file stays what
 solc compiles, and each function gets its own verdict. **4 of its 12 functions elaborate**;
-`Refused.sol` has one function for each construct refused in the others.
+`Refused.sol` has one refused construct per function, five from this contract.
 
 `AmmRouterTry.sol` elaborates. It changes 14 of the 190 lines: the contract's name; `getReserves`
 returns `uint256`s and `swap` has no `bytes` argument (3 lines); six calls in expressions are
 `try … catch { revert(); }` statements (7 lines); the swap no longer compares the receiver's
-`balanceOf` before and after (3 lines). So **the minimum is proved of the output that the router asks
-of the last pair and returns**, not of a balance. That the router keeps no tokens is not proved: a
-specification cannot name a balance in another contract, and a state does not record the calls made.
-`Variant.lean` has six specifications by `sol_prove`, `Swap.lean` the swap's from its runs.
+`balanceOf` before and after (3 lines). So **the minimum is proved of the returned output**, not of a
+balance. That the router keeps no tokens is not stated: a specification cannot name a balance in
+another contract, nor the calls made. It is false if the receiver is the router, which neither
+contract refuses. `Variant.lean`: six specifications by `sol_prove`; `Swap.lean`: the swap's.
 -/
 
-solc_import "AmmRouter/AmmRouter.ast.json" hash 0x243359a3067487c3
+solc_import "AmmRouter/AmmRouter.ast.json" hash 0x0d0b324ce37dec34
   as Solidity.Examples.Stress.AmmRouter.AmmRouter testing
-solc_import "AmmRouter/Refused.ast.json" hash 0x140035ac4c5fbff2
+solc_import "AmmRouter/Refused.ast.json" hash 0xaab872e88cd38fd7
   as Solidity.Examples.Stress.AmmRouter.Refused testing
 
 namespace Solidity.Examples.Stress.AmmRouter
@@ -32,7 +32,7 @@ def refusals (rs : List Frontend.ImportRow) : List (String × String) :=
 #guard AmmRouter.report.length == 12 && (refusals AmmRouter.report).map (·.1) ==
   ["constructor", "quoteExactInput", "swapExactTokensForTokens", "sweep", "_reserves", "_swap",
     "_safeTransfer", "_safeTransferFrom"]
-/-- **One function per refused construct**: an external call as the right side of an assignment, as an
+/-- **One refused construct per function**: an external call as the right side of an assignment, as an
 initializer, in a condition and as a tuple; a `bytes` argument; a return value narrower than a word;
 and a specification that names a balance in another contract. -/
 example : refusals Refused.report = [
