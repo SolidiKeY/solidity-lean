@@ -1,0 +1,1 @@
+| `Examples/MachineSpec/RefundEscrow.lean` | The refund escrow port as machine clause data: every machine is refused for the port, which stores its phase in a `uint`; accepted with `state` declared at the source's enum, all six obligations proved there and, with the stored numbers, over the port; a wrong transition of `close` refuted. |
