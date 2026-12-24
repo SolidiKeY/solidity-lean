@@ -29,44 +29,34 @@ Six attacks on both checkers found no false claim accepted.
 6. *Budget.* `budget_agrees`, `any_budget_sound`, `short_budget_refused`: a walk cut off by its
    budget answers nothing; the leaf closer's own bounds are in `undecided_refused`.
 
-3, 5 and 6 are stated for `Cert.check`'s walk; for `segment` those attacks are covered by
-`invalid_segment_refused` alone.
+3, 5 and 6 are stated for `Cert.check`'s walk; for `segment` they rest on
+`invalid_segment_refused` and, for 3, the instance `first_rule_only_tracked`.
 -/
 
 namespace Solidity.HuntCertificates
 
-open Solidity Solidity.Automation.Certificate Decide Seq
-open RuleName
+open Solidity Solidity.Automation.Certificate Decide Seq RuleName
 open scoped Solidity.Scoped
 
-variable {C : Contract} {R : RuleSet}
+variable {C : Contract} {R : RuleSet} {α : Type}
 
 /-- Whatever `o` answers, `o'` answers too. -/
-def Le {α : Type} (o o' : Option α) : Prop := ∀ y, o = some y → o' = some y
+def Le (o o' : Option α) : Prop := ∀ y, o = some y → o' = some y
 
-theorem Le.refl {α : Type} (o : Option α) : Le o o := fun _ h => h
+theorem Le.refl (o : Option α) : Le o o := fun _ h => h
 
-theorem Le.cond {α : Type} {o o' : Option α} (h : Le o o') (b : Bool) :
+theorem Le.cond {o o' : Option α} (h : Le o o') (b : Bool) :
     Le (cond b o none) (cond b o' none) := by
-  cases b
-  · exact .refl _
-  · exact h
-
-section Le
-variable {α : Type}
+  cases b <;> first | exact h | exact .refl _
 
 theorem both_le {r r' q q' : Nat → Option (List α × Nat)} (h : ∀ b, Le (r b) (q b))
     (h' : ∀ b, Le (r' b) (q' b)) (b : Nat) : Le (both r r' b) (both q q' b) := by
   intro y hy
   unfold both at hy ⊢
   split at hy
-  · rename_i h₁
-    rw [h _ _ h₁]
-    dsimp only
+  · rename_i h₁; rw [h _ _ h₁]; dsimp only
     split at hy
-    · rename_i h₂
-      rw [h' _ _ h₂]
-      exact hy
+    · rename_i h₂; rw [h' _ _ h₂]; exact hy
     · cases hy
   · cases hy
 
@@ -83,9 +73,7 @@ theorem premise_le {r q : {Γ : Ctx} → Hyps C [] Γ → Nat → Fml C Γ → N
       (premise q (fun _ _ => false) H k m ω κ φ p b) := by
   have flip : ∀ {o o' : Option (List α × Nat)} (b : Bool), Le o o' →
       Le (cond b none o) (cond b none o') := fun b h => by
-    cases b
-    · exact h
-    · exact .refl _
+    cases b <;> first | exact h | exact .refl _
   cases p with
   | update | updates | unfold | bind | done | inline => exact h _ _ _ _
   | split | check | guardedUpdates => exact both_le (h _ _ _) (h _ _ _) b
@@ -94,8 +82,6 @@ theorem premise_le {r q : {Γ : Ctx} → Hyps C [] Γ → Nat → Fml C Γ → N
   | inv => exact both_le (h _ _ _) (both_le (h _ _ _) (h _ _ _)) b
   | allocBranches =>
     exact flip _ (both_le (each_le (fun _ => h _ _ _) _) (each_le (fun _ => h _ _ _) _) b)
-
-end Le
 
 theorem anyGoal_le {st : Step} {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ} {b : Nat}
     {f f' : Nat → Option (List Unit × Nat)} {o o' : Option (List Unit × Nat)}
@@ -129,9 +115,7 @@ theorem walk_le (cs e : List Step) : ∀ {n n' : Nat}, n ≤ n' → ∀ {Γ : Ct
           | intro | hideLeft => exact ih _ _ _ _
           | notLeft =>
             dsimp only
-            split
-            · exact ih _ _ _ _
-            · exact .refl _
+            split <;> first | exact ih _ _ _ _ | exact .refl _
           | _ => exact .refl _
       | upd | all | bind | allocAll => exact Le.cond (ih _ _ _ _) _
       | modal m P κ ψ =>
@@ -139,39 +123,33 @@ theorem walk_le (cs e : List Step) : ∀ {n n' : Nat}, n ≤ n' → ∀ {Γ : Ct
         | nil => exact Le.cond (ih _ _ _ _) _
         | cons s ω =>
           dsimp only
-          split
-          · exact Le.cond (premise_le ih _ _ _ _ _ _ _ _) _
-          · exact .refl _
+          split <;> first | exact Le.cond (premise_le ih _ _ _ _ _ _ _ _) _ | exact .refl _
+
+/-- What a tracked walk leaves. -/
+abbrev Left (C : Contract) := Automation.Certificate.TRes C
 
 /-- `o` leaves `cs'` unread, `o'` leaves `cs' ++ e`, with the same goals. -/
-def Leaves (e : List TEntry) (o o' : Automation.Certificate.TRes C) : Prop :=
+def Leaves (e : List TEntry) (o o' : Left C) : Prop :=
   ∀ l cs', o = some (l, cs') → o' = some (l, cs' ++ e)
 
-theorem Leaves.cond {e : List TEntry} {o o' : Automation.Certificate.TRes C} (h : Leaves e o o') (b : Bool) :
+theorem Leaves.cond {e : List TEntry} {o o' : Left C} (h : Leaves e o o') (b : Bool) :
     Leaves e (cond b o none) (cond b o' none) := by
-  cases b
-  · intro _ _ h; cases h
-  · exact h
+  cases b <;> first | exact h | (intro _ _ h; cases h)
 
-theorem tboth_leaves {e : List TEntry} {r r' q q' : List TEntry → Automation.Certificate.TRes C}
+theorem tboth_leaves {e : List TEntry} {r r' q q' : List TEntry → Left C}
     (h : ∀ cs, Leaves e (r cs) (q (cs ++ e))) (h' : ∀ cs, Leaves e (r' cs) (q' (cs ++ e)))
     (cs : List TEntry) : Leaves e (tboth r r' cs) (tboth q q' (cs ++ e)) := by
   intro l cs' hy
   unfold tboth at hy ⊢
   split at hy
-  · rename_i h₁
-    rw [h _ _ _ h₁]
-    dsimp only
+  · rename_i h₁; rw [h _ _ _ h₁]; dsimp only
     split at hy
-    · rename_i h₂
-      rw [h' _ _ _ h₂]
-      cases hy
-      rfl
+    · rename_i h₂; rw [h' _ _ _ h₂]; cases hy; rfl
     · cases hy
   · cases hy
 
 theorem tpremise_leaves {e : List TEntry}
-    {r q : {Γ : Ctx} → Hyps C [] Γ → Track C Γ → Nat → Fml C Γ → List TEntry → Automation.Certificate.TRes C}
+    {r q : {Γ : Ctx} → Hyps C [] Γ → Track C Γ → Nat → Fml C Γ → List TEntry → Left C}
     (h : ∀ {Γ : Ctx} (H : Hyps C [] Γ) ρ k φ cs, Leaves e (r H ρ k φ cs) (q H ρ k φ (cs ++ e)))
     (st : TEntry) {Γ Γ' Γ₁ Γ₂ : Ctx} (H : Hyps C [] Γ) (ρ : Track C Γ) (k : Nat) (m : Modality)
     (ω : Prog C Γ' Γ₁) (κ : Frames C Γ₁ Γ₂) (φ : Fml C Γ₂) (p : Premise C Γ Γ')
@@ -179,21 +157,13 @@ theorem tpremise_leaves {e : List TEntry}
     Leaves e (tpremise r st H ρ k m ω κ φ p cs) (tpremise q st H ρ k m ω κ φ p (cs ++ e)) := by
   cases p with
   | update | updates | unfold | bind | done | inline => exact Leaves.cond (h _ _ _ _ _) _
-  | split =>
+  | split | check =>
     intro l cs' hy
     simp only [tpremise] at hy ⊢
-    split at hy
-    · exact Leaves.cond (h _ _ _ _ _) _ _ _ hy
-    · exact Leaves.cond (h _ _ _ _ _) _ _ _ hy
-    · exact tboth_leaves (h _ _ _ _) (h _ _ _ _) _ _ _ hy
-    · cases hy
-  | check =>
-    intro l cs' hy
-    simp only [tpremise] at hy ⊢
-    split at hy
-    · exact Leaves.cond (h _ _ _ _ _) _ _ _ hy
-    · exact tboth_leaves (h _ _ _ _) (h _ _ _ _) _ _ _ hy
-    · cases hy
+    split at hy <;> first
+      | exact Leaves.cond (h _ _ _ _ _) _ _ _ hy
+      | exact tboth_leaves (h _ _ _ _) (h _ _ _ _) _ _ _ hy
+      | cases hy
   | branches | cases | inv | guardedUpdates | allocBranches => intro _ _ hy; cases hy
 
 theorem twalk_leaves (e : List TEntry) : ∀ {n n' : Nat}, n ≤ n' → ∀ {Γ : Ctx} (H : Hyps C [] Γ)
@@ -207,23 +177,8 @@ theorem twalk_leaves (e : List TEntry) : ∀ {n n' : Nat}, n ≤ n' → ∀ {Γ 
     cases cs with
     | nil => intro _ _ h; cases h
     | cons st cs =>
-      have nothing : ∀ (b : Bool), Leaves e (cond b (some ([], cs)) none : Automation.Certificate.TRes C)
-          (cond b (some ([], cs ++ e)) none) :=
-        fun b => .cond (fun _ _ h => by cases h; rfl) b
-      have step : ∀ (m : Modality) {Γ' Γ₁ Γ₂ : Ctx} (s : Stmt C _ Γ') (ω : Prog C Γ' Γ₁)
-          (κ : Frames C Γ₁ Γ₂) (ψ : Fml C Γ₂),
-          Leaves e
-            (match s.stepIn R (freshK k (.modal m (.cons s ω) κ ψ)) m with
-              | some p => tpremise (fun H ρ k φ cs => twalk R n H ρ k φ cs) st H ρ k m ω κ ψ p cs
-              | none => none)
-            (match s.stepIn R (freshK k (.modal m (.cons s ω) κ ψ)) m with
-              | some p =>
-                tpremise (fun H ρ k φ cs => twalk R n' H ρ k φ cs) st H ρ k m ω κ ψ p (cs ++ e)
-              | none => none) := by
-        intro m _ _ _ s ω κ ψ
-        split
-        · exact tpremise_leaves ih _ _ _ _ _ _ _ _ _ _
-        · intro _ _ h; cases h
+      have nothing (b : Bool) : Leaves e (cond b (some ([], cs)) none : Left C)
+          (cond b (some ([], cs ++ e)) none) := .cond (fun _ _ h => by cases h; rfl) b
       cases st with
       | stop => intro _ _ h; cases h; rfl
       | here | leaf => exact nothing _
@@ -232,7 +187,11 @@ theorem twalk_leaves (e : List TEntry) : ∀ {n n' : Nat}, n ≤ n' → ∀ {Γ 
         | modal m P κ ψ =>
           cases P with
           | nil => intro _ _ h; cases h
-          | cons => exact step _ _ _ _ _
+          | cons =>
+            simp only [List.cons_append, twalk]
+            split
+            · exact tpremise_leaves ih _ _ _ _ _ _ _ _ _ _
+            · intro _ _ h; cases h
         | _ => intro _ _ h; cases h
       | rule =>
         cases φ with
@@ -243,7 +202,11 @@ theorem twalk_leaves (e : List TEntry) : ∀ {n n' : Nat}, n ≤ n' → ∀ {Γ 
         | modal m P κ ψ =>
           cases P with
           | nil => exact Leaves.cond (ih _ _ _ _ _) _
-          | cons => exact step _ _ _ _ _
+          | cons =>
+            simp only [List.cons_append, twalk]
+            split
+            · exact tpremise_leaves ih _ _ _ _ _ _ _ _ _ _
+            · intro _ _ h; cases h
 
 /-- A leaf witness decides no goal with a program left. -/
 theorem decide_modalFree {w : Witness} {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ}
@@ -255,8 +218,7 @@ theorem decide_modalFree {w : Witness} {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C
     cases hm : (H.wrap φ).modalFree
     · simp only [hm, cond_false, reduceCtorEq] at h
     · rfl
-  · exact h.1
-  · exact h.1
+  all_goals exact h.1
 
 /-! ## 1. Another contract, another problem -/
 
@@ -282,8 +244,7 @@ theorem steps_left_refused {c : Cert C} (h : c.check = true) {e : List Step} (he
     rw [walk_le c.steps e (by simp only [List.length_append]; omega) _ _ _ _ _ hw]
     cases eq_of_beq h
     have := List.length_pos_iff.2 he
-    simp only [List.length_append, beq_eq_false_iff_ne]
-    omega
+    simp only [List.length_append, beq_eq_false_iff_ne]; omega
   · cases h
 
 /-- An accepted certificate cut short, so that goals are left, is refused. -/
@@ -291,7 +252,7 @@ theorem goals_left_refused {c : Cert C} (h : c.check = true) {n : Nat} (hn : n <
     ({ c with steps := c.steps.take n }).check = false := by
   refine Bool.eq_false_iff.2 fun hc => ?_
   have := steps_left_refused hc (e := c.steps.drop n)
-    (fun h0 => by have := congrArg List.length h0; simp only [List.length_drop, List.length_nil] at this; omega)
+    (fun h0 => absurd (List.drop_eq_nil_iff.1 h0) (by omega))
   simp only [List.take_append_drop] at this
   exact Bool.noConfusion (this.symm.trans h)
 
@@ -315,17 +276,19 @@ theorem entries_missing_refused {s : TSeq C} {cs : List TEntry} {ls : List (TSeq
   | none => rfl
   | some ls' =>
     have := entries_left_refused hc (e := cs.drop n)
-      (fun h0 => by have := congrArg List.length h0; simp only [List.length_drop, List.length_nil] at this; omega)
+      (fun h0 => absurd (List.drop_eq_nil_iff.1 h0) (by omega))
     rw [List.take_append_drop, h] at this
     cases this
 
 /-! ## 3. Another rule, 5. a rule outside the rule set -/
 
+variable {Γ Γ' Γ₁ Γ₂ : Ctx} {H : Hyps C [] Γ}
+    {m : Modality} {s : Stmt C Γ Γ'} {ω : Prog C Γ' Γ₁} {κ : Frames C Γ₁ Γ₂} {φ : Fml C Γ₂}
+
 /-- At a statement, an entry naming neither the kind of the rule that fires nor `closeFalse` is
 refused. -/
-theorem wrong_rule_refused {cs : List Step} {n b k : Nat} {Γ Γ' Γ₁ Γ₂ : Ctx} {H : Hyps C [] Γ}
-    {m : Modality} {s : Stmt C Γ Γ'} {ω : Prog C Γ' Γ₁} {κ : Frames C Γ₁ Γ₂} {φ : Fml C Γ₂}
-    {p : Premise C Γ Γ'} (hp : s.stepIn R (freshK k (.modal m (.cons s ω) κ φ)) m = some p)
+theorem wrong_rule_refused {cs : List Step} {n b k : Nat} {p : Premise C Γ Γ'}
+    (hp : s.stepIn R (freshK k (.modal m (.cons s ω) κ φ)) m = some p)
     {r : RuleName} (hr : r ≠ p.rule) (hf : r ≠ .closeFalse) (hb : cs[b]? = some (.rule r)) :
     walk R cs n H k (.modal m (.cons s ω) κ φ) b = none := by
   cases n with
@@ -338,14 +301,12 @@ theorem wrong_rule_refused {cs : List Step} {n b k : Nat} {Γ Γ' Γ₁ Γ₂ : 
       | simp only [walk, hb, anyGoal, hp, when, hw, cond_false]
 
 /-- At a statement whose rule `R` lacks, every entry but `closeFalse` is refused. -/
-theorem outside_rules_refused {cs : List Step} {n b k : Nat} {Γ Γ' Γ₁ Γ₂ : Ctx} {H : Hyps C [] Γ}
-    {m : Modality} {s : Stmt C Γ Γ'} {ω : Prog C Γ' Γ₁} {κ : Frames C Γ₁ Γ₂} {φ : Fml C Γ₂}
+theorem outside_rules_refused {cs : List Step} {n b k : Nat}
     (hs : R.admits m s = false) (hb : cs[b]? ≠ some (.rule .closeFalse)) :
     walk R cs n H k (.modal m (.cons s ω) κ φ) b = none := by
-  have hp : s.stepIn R (freshK k (.modal m (.cons s ω) κ φ)) m = none := by
-    cases h : s.stepIn R (freshK k (.modal m (.cons s ω) κ φ)) m with
-    | none => rfl
-    | some => exact Bool.noConfusion (hs.symm.trans (Stmt.admits_of_stepIn h))
+  have hp : s.stepIn R (freshK k (.modal m (.cons s ω) κ φ)) m = none :=
+    Option.eq_none_iff_forall_ne_some.2 fun _ h =>
+      Bool.noConfusion (hs.symm.trans (Stmt.admits_of_stepIn h))
   cases n with
   | zero => rfl
   | succ n =>
@@ -400,19 +361,14 @@ theorem budget_agrees (cs : List Step) {n n' : Nat} (hn : n ≤ n') {Γ : Ctx} (
     walk R cs n H k φ b = none ∨ walk R cs n H k φ b = walk R cs n' H k φ b := by
   cases h : walk R cs n H k φ b with
   | none => exact .inl rfl
-  | some y =>
-    have := walk_le cs [] hn H k φ b y h
-    rw [List.append_nil] at this
-    exact .inr this.symm
+  | some y => exact .inr (List.append_nil cs ▸ walk_le cs [] hn H k φ b y h).symm
 
 /-! ## The attacks run
 
 `A.f` adds one and `B.f` adds two: the same goal text and the same steps, two claims. -/
 
-def A : Contract := contract!{
-  uint total; function f(uint x) returns (uint r) { r = x + 1; } }
-def B : Contract := contract!{
-  uint total; function f(uint x) returns (uint r) { r = x + 2; } }
+def A : Contract := contract!{ uint total; function f(uint x) returns (uint r) { r = x + 1; } }
+def B : Contract := contract!{ uint total; function f(uint x) returns (uint r) { r = x + 2; } }
 
 def two : Fml A [] := cdl[A]{ [ uint y = f(1); ] y == 2 }
 def twoB : Fml B [] := cdl[B]{ [ uint y = f(1); ] y == 2 }
@@ -447,7 +403,7 @@ def stale : Track A [] := Track.init.upd .box (.snoc .nil (.storage (.app3 .save
 
 /-- (1) `segment` does accept the false leaf in that state behind an empty context, but the state
 does not track the context, which `TSeq.Goal` asks: the claim `totalTwo` stays underivable, and from
-the state that does track it no certificate is accepted. -/
+the state that does track it no certificate closes it. -/
 theorem stale_state : segment .all ⟨[], .nil, stale, 0, totalTwo⟩ [.here] = some [] ∧
     ¬ Tracks (.nil : Hyps A [] []) stale 0 ∧ ¬ Proves A .all [] .nil totalTwo ∧
     ∀ cs R, segment R ⟨[], .nil, Track.init, 0, totalTwo⟩ cs ≠ some [] :=
@@ -456,7 +412,8 @@ theorem stale_state : segment .all ⟨[], .nil, stale, 0, totalTwo⟩ [.here] = 
     fun d => totalTwo_false d.fmlValid, invalid_segment_refused totalTwo_false⟩
 
 /-- (2) One more entry, whichever it is, or any entries missing at the end. -/
-theorem leftover_refused : (∀ st, (⟨two, steps update .scoped ++ [st], .all⟩ : Cert A).check = false) ∧
+theorem leftover_refused :
+    (∀ st, (⟨two, steps update .scoped ++ [st], .all⟩ : Cert A).check = false) ∧
     ∀ n < 10, (⟨two, (steps update .scoped).take n, .all⟩ : Cert A).check = false :=
   ⟨fun _ => steps_left_refused two_check (List.cons_ne_nil _ _),
     fun _ hn => goals_left_refused two_check hn⟩
@@ -466,18 +423,28 @@ theorem first_rule_only (r : RuleName) :
     (⟨two, steps r .scoped, .all⟩ : Cert A).check = decide (r = update) := by
   cases r <;> decide
 
+/-- The tracked entries of `steps`. -/
+def entries (r : RuleName) : List TEntry :=
+  [r, unfold, bind, update, update, unfold, update, updIntro, update].map .rule ++ [.leaf .scoped]
+
+/-- (3) The same for the tracked walk. -/
+theorem first_rule_only_tracked (r : RuleName) :
+    (segment .all ⟨[], .nil, Track.init, 0, two⟩ (entries r)).isSome = decide (r = update) := by
+  cases r <;> decide
+
 /-- (3) `closeFalse` applies to any goal and is accepted for `total == 1` behind `false`; the claim
 is valid. Without the premise it is refused. -/
 theorem closeFalse_valid :
     (⟨cdl[A]{ false → total == 1 }, [.rule intro, .rule closeFalse, .closeHolds .scoped], .all⟩ :
       Cert A).check = true ∧ Fml.Valid cdl[A]{ false → total == 1 } ∧
-    (⟨cdl[A]{ total == 1 }, [.rule closeFalse, .closeHolds .scoped], .all⟩ : Cert A).check = false :=
+    (⟨cdl[A]{ total == 1 }, [.rule closeFalse, .closeHolds .scoped], .all⟩ : Cert A).check =
+      false :=
   have h : (⟨cdl[A]{ false → total == 1 }, [.rule intro, .rule closeFalse, .closeHolds .scoped],
       .all⟩ : Cert A).check = true := by decide
   ⟨h, check_sound A _ h, by decide⟩
 
-/-- (4) A leaf no decider settles and a leaf whose negation holds: the scoped closer answers
-`some false` to both, and every witness is refused; `total == total` shows the decider answers. -/
+/-- (4) `total == 1`, true in some states only, and `1 == 2`: the scoped closer answers `some false`
+to both, and every witness is refused; it does decide `total == total`. -/
 theorem leaves_refused :
     leafCheckS (.nil : Hyps A [] []) cdl[A]{ total == 1 } = some false ∧
     leafCheckS (.nil : Hyps A [] []) cdl[A]{ 1 == 2 } = some false ∧
@@ -503,9 +470,7 @@ theorem outside_declared_rules :
     (⟨captured, .rule closeFalse :: capturedSteps, .solkey⟩ : Cert A).check = false := by
   have h : (⟨captured, capturedSteps, .all⟩ : Cert A).check = true := by decide
   refine ⟨h, check_sound A _ h, fun cs hc => ?_, by decide⟩
-  have : walk .solkey cs (cs.length + 1) .nil 0 captured 0 = none := by
-    unfold captured
-    exact outside_rules_refused rfl hc
+  have : walk .solkey cs (cs.length + 1) .nil 0 captured 0 = none := outside_rules_refused rfl hc
   simp only [Cert.check, this]
 
 /-- (6) The walk needs a budget of 10: with less it runs out and answers nothing. -/
@@ -513,18 +478,15 @@ theorem short_budget_refused :
     (∀ n < 10, walk .all (steps update .scoped) n .nil 0 two 0 = none) ∧
     walk .all (steps update .scoped) 10 .nil 0 two 0 = some ([], 10) := by decide
 
+-- The axioms of every theorem of this file, in one traversal.
 open Lean Elab Command in
 run_elab do
-  for target in [``invalid_refused, ``invalid_segment_refused, ``steps_left_refused,
-      ``goals_left_refused, ``entries_left_refused, ``entries_missing_refused,
-      ``wrong_rule_refused, ``outside_rules_refused, ``any_budget_sound, ``check_derives,
-      ``false_leaf_refused, ``false_here_refused, ``undecided_refused, ``budget_agrees,
-      ``two_check, ``other_contract_refused, ``other_contract_valid, ``stale_state,
-      ``leftover_refused, ``first_rule_only, ``closeFalse_valid, ``leaves_refused,
-      ``outside_declared_rules, ``short_budget_refused] do
-    let dependencies ← collectAxioms target
-    unless dependencies.all (fun name =>
-        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
-      throwError "unexpected logical dependencies for {target}: {dependencies}"
+  let env ← getEnv
+  let thms := env.constants.map₂.toList.filterMap fun (n, i) =>
+    if i matches .thmInfo _ then some n else none
+  let (_, s) := ((thms.forM CollectAxioms.collect).run env).run {}
+  unless thms.contains ``short_budget_refused &&
+      s.axioms.all [``propext, ``Classical.choice, ``Quot.sound].contains do
+    throwError "unexpected logical dependencies: {s.axioms}"
 
 end Solidity.HuntCertificates
