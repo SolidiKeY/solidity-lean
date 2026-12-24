@@ -1,0 +1,51 @@
+{
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.base_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.base_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.baseBase_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.ctor_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.exists_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.getA_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.square_fits": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.UsingFor.double_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.UsingFor.f_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorArgs.lean:Solidity.Examples.TotalSpecs.ConstructorArgs.UsingFor.f_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

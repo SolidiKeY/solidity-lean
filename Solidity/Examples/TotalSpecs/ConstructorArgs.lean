@@ -146,22 +146,25 @@ local instance : InContract := ⟨C⟩
 def doubleCall : Fml C [] := dl!{ [ uint z = D_double(n); ] true }
 def fCall : Fml C [] := dl!{ [ uint z = f(n); ] true }
 
+/-- `requires` of both functions: the argument is below `2^255`. -/
+abbrev doubleReq : Fml C [.val .uint] :=
+  cdlIn![uint se1]{
+    se1 < 57896044618658097711785492504343953926634992332820282019728792003956564819968 }
+
+/-- `ensures` of both functions: the result is twice the argument. -/
+abbrev doubleEns : Fml C (.val .uint :: (Olds ++ [.val .uint])) :=
+  cdlIn![uint se1, old, oldNet, uint res]{ res = 2 * se1 }
+
 /-- `requires self < 2^255; ensures \result == 2 * self;`, a revert otherwise, of
 `D_double(uint self) { return 2 * self; }`. -/
 theorem double_total :
-    TotalSpec (call_part% 1 doubleCall) (call_part% 2 doubleCall)
-      cdlIn![uint se1]{ se1 < 57896044618658097711785492504343953926634992332820282019728792003956564819968 }
-      cdlIn![uint se1, old, oldNet, uint res]{ res = 2 * se1 }
-      cdlIn![uint se1, old, oldNet, uint res]{ true } := by
+    TotalSpec (call_part% 1 doubleCall) (call_part% 2 doubleCall) doubleReq doubleEns .tt := by
   refine TotalSpec.ofValid' (args := call_part% 0 doubleCall) ?_ ?_ <;> (sol_symex; sol_close)
 
 /-- `requires a < 2^255; ensures \result == 2 * a;`, a revert otherwise, of
 `f(uint a) { return D_double(a); }`; the revert is `double_total`'s. -/
 theorem f_total :
-    TotalSpec (call_part% 1 fCall) (call_part% 2 fCall)
-      cdlIn![uint se1]{ se1 < 57896044618658097711785492504343953926634992332820282019728792003956564819968 }
-      cdlIn![uint se1, old, oldNet, uint res]{ res = 2 * se1 }
-      cdlIn![uint se1, old, oldNet, uint res]{ true } := by
+    TotalSpec (call_part% 1 fCall) (call_part% 2 fCall) doubleReq doubleEns .tt := by
   refine ⟨FunContract.ofValid' (args := call_part% 0 fCall) ?_, fun σ h => ?_⟩
   · sol_symex; sol_close
   · obtain ⟨e, he, hr⟩ := double_total.revert.call_reverts "D_double"
@@ -183,13 +186,44 @@ theorem f_reverts (σ : State C [.val .uint]) :
 
 end UsingFor
 
--- Every specification, use and control rests on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``Derived.baseBase_total, ``Derived.getA_total, ``Derived.square_fits,
-      ``Derived.base_total, ``Derived.ctor_returns, ``Derived.base_reverts, ``Derived.exists_bound,
-      ``UsingFor.double_total, ``UsingFor.f_total, ``UsingFor.f_reverts] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.baseBase_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Derived.baseBase_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.getA_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Derived.getA_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.square_fits' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Derived.square_fits
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.base_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Derived.base_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.ctor_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Derived.ctor_returns
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.base_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Derived.base_reverts
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.Derived.exists_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Derived.exists_bound
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.UsingFor.double_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms UsingFor.double_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.UsingFor.f_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms UsingFor.f_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.ConstructorArgs.UsingFor.f_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms UsingFor.f_reverts
 
 end Solidity.Examples.TotalSpecs.ConstructorArgs
