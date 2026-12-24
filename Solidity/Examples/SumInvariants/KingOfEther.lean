@@ -1,5 +1,6 @@
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.Vault
+import Solidity.Examples.SumInvariants.Voting
 import Solidity.Examples.Benchmark.SolkeyGames.KingOfEther
 
 /-!
@@ -38,21 +39,6 @@ open PaymentConditions
 variable {C : Contract} {Γ Δ : Ctx} {σ : State C Γ}
 
 /-! ## Any contract -/
-/-- What a `uint` state variable holds, as a word. -/
-def rootEntry (s : Storage C) (p : SRef C (.prim .uint)) : Word :=
-  ⟨readWord s p, decide_eq_true (bounds s p)⟩
-/-- A read of a `uint` state variable gives its word. -/
-theorem evalRootEntry {name : Name} (hp : C.rootType name = some (.prim .uint)) :
-    (Val.read (Loc.root name hp) : Val C Γ .uint).evalT σ =
-      .ok (rootEntry σ.storage (.ofRoot name hp)) := by
-  obtain ⟨v, hv, e⟩ := evalRoot (σ := σ) hp
-  rw [hv]; exact congrArg Except.ok (Subtype.ext e)
-/-- `!=` on two `uint` operands that evaluate. -/
-theorem evalNe {a b : Val C Γ .uint} {x y : Word} {ha hq} (hx : a.evalT σ = .ok x)
-    (hy : b.evalT σ = .ok y) :
-    (.binop .neB ha hq a b : Val C Γ .bool).evalT σ = .ok (!decide (x.val = y.val) : Bool) := by
-  show (a.evalT σ >>= _) = _; rw [hx]
-  show (b.evalT σ >>= _) = _; rw [hy]; rfl
 /-- A low-level value call: if it is funded and accepted, `J` is owed after the payment and is all
 that is known when control returns; it may also fail, and then nothing is paid. -/
 theorem AfterC.valueCall {J : StateInv C} {pv : Idx Γ (.val .bool)} {r a : Simple C Γ .uint}
@@ -100,8 +86,8 @@ local macro "step " rule:ident : tactic =>
 /-- What `claimThrone` did, from `σ` to the storage `t` and the balance `b`. -/
 structure Claimed (σ : State KingOfEther Γ) (t : Storage KingOfEther) (b : Word) : Prop where
   /-- The old stake moves into the old king's credit. -/
-  credit : readWord t (credits.cell (rootEntry σ.storage king)) =
-    readWord σ.storage (credits.cell (rootEntry σ.storage king)) + readWord σ.storage stake
+  credit : readWord t (credits.cell (Voting.wordAt σ.storage king)) =
+    readWord σ.storage (credits.cell (Voting.wordAt σ.storage king)) + readWord σ.storage stake
   sum : credits.sum t = credits.sum σ.storage + readWord σ.storage stake
   /-- The new stake is `msg.value`. -/
   stake : readWord t stake = σ.tx.msgValue.val
@@ -112,14 +98,14 @@ theorem claim_exact (J) (σ : State KingOfEther _) :
     AfterC J σ claim fun t => Claimed σ t.storage t.selfBalance := by
   apply AfterC.callVoid; intro a ha
   step requireTrue; intro _
-  step declVal; intro b hb; rw [evalRootEntry] at hb; cases hb
-  step declVal; intro k hk; rw [evalRootEntry] at hk; cases hk
+  step declVal; intro b hb; rw [Voting.read_ok rfl (Voting.find_word rfl)] at hb; cases hb
+  step declVal; intro k hk; rw [Voting.read_ok rfl (Voting.find_word rfl)] at hk; cases hk
   step mapOp; intro v t hc hs
   step assignVal; intro r w u hr hw hu; cases hr; cases hw
   step assignVal; intro r w x hr hw hx; cases hr; cases hw
   apply AfterC.nil; intro e; apply AfterC.nil
-  have hv := Accounting.checked (x := readWord σ.storage (credits.cell (rootEntry σ.storage king)) +
-    readWord σ.storage stake) hc
+  have hv := Accounting.checked
+    (x := readWord σ.storage (credits.cell (Voting.wordAt σ.storage king)) + readWord σ.storage stake) hc
   refine ⟨?_, ?_, ?_, read_save hx, rfl⟩
   · exact (Vault.read_off (show "king" ≠ "balances" by decide) hx).trans
       ((Vault.read_off (show "balance" ≠ "balances" by decide) hu).trans ((read_save hs).trans hv))
@@ -230,7 +216,8 @@ theorem withdraw_ends (σ : State KingOfEther _) : Ends σ (Prog.runC withdrawal
   obtain ⟨t, ht⟩ := Storage.save_of_find (credits.find_entry σ.storage σ.tx.msgSender)
     (.prim ⟨0, rfl⟩)
   let υ := (τ.withStorage t).push (t := .val .bool) false
-  refine Ends.last (Ends.callVoid rfl (Ends.require (evalNe rfl (evalRootEntry _))
+  refine Ends.last (Ends.callVoid rfl (Ends.require
+    (Voting.cmp_ok _ rfl (Voting.read_ok rfl (Voting.find_word rfl)) rfl rfl)
     (Ends.seq (o := ⟨τ, List.prefix_refl _⟩) ?_
     (Ends.seq (o := ⟨τ.withStorage t, List.prefix_refl _⟩) ?_
       (Ends.seq (o := ⟨υ, List.prefix_refl _⟩) rfl
@@ -242,15 +229,18 @@ theorem withdraw_ends (σ : State KingOfEther _) : Ends σ (Prog.runC withdrawal
   · have := Ends.require (σ := (sendT υ .here σ.tx.msgSender p).st)
       (v := .simple (.local .here)) (next := TRun.nil) (c := true) rfl rfl
     rwa [Bool.and_true] at this
+/-- A `withdraw` that does not commit reverts without data, solvent or not. -/
+theorem withdraw_reverts {σ : State KingOfEther _} (h : ¬ ∃ o, Prog.run σ withdrawal = .ok o) :
+    Prog.run σ withdrawal = .error .revert := by
+  revert h; unfold Prog.run; rw [Prog.runR_eq]; exact (withdraw_ends σ).iff.2
 /-- **`withdraw` does not fail for lack of funds**: under the invariant it commits exactly when the
-caller is not the king and the callee accepts the payment, and otherwise reverts without data. This
-is about the body in `Prog.run`; with callbacks, the callee may refuse on its own account. -/
+caller is not the king and the callee accepts the payment (else: `withdraw_reverts`). This is
+about the body in `Prog.run`; with callbacks, the callee may refuse on its own account. -/
 theorem withdraw_succeeds_iff {σ : State KingOfEther _} (h : Solvent σ) :
-    ((∃ o, Prog.run σ withdrawal = .ok o) ↔ σ.tx.msgSender.val ≠ readWord σ.storage king ∧
-      RecipientAccepts σ σ.tx.msgSender (credits.entry σ.storage σ.tx.msgSender)) ∧
-    ((¬ ∃ o, Prog.run σ withdrawal = .ok o) → Prog.run σ withdrawal = .error .revert) := by
+    (∃ o, Prog.run σ withdrawal = .ok o) ↔ σ.tx.msgSender.val ≠ readWord σ.storage king ∧
+      RecipientAccepts σ σ.tx.msgSender (credits.entry σ.storage σ.tx.msgSender) := by
   unfold Prog.run; rw [Prog.runR_eq]
-  refine ⟨(withdraw_ends σ).iff.1.trans ?_, (withdraw_ends σ).iff.2⟩
+  refine (withdraw_ends σ).iff.1.trans ?_
   simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, canPay_iff]
   exact ⟨fun ⟨a, _, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, funds_cover h _, b⟩⟩
 
@@ -283,24 +273,24 @@ def calling (sender self funds value : Word) : State KingOfEther [.oldNet, .old]
 theorem calling_solvent (sender self value : Word) :
     Solvent (calling sender self ⟨5, rfl⟩ value) := Int.le_of_eq book_owed
 /-- **The invariant is needed**: `5` is recorded for `7`, the contract has `3`, and the withdrawal
-by `7`, who accepts it, reverts. -/
+by `7`, who is not the king and accepts it, reverts. -/
 theorem withdraw_unpaid : let σ := calling ⟨7, rfl⟩ ⟨9, rfl⟩ ⟨3, rfl⟩ ⟨0, rfl⟩
     readWord σ.storage (credits.cell σ.tx.msgSender) = 5 ∧ σ.selfBalance.val = 3 ∧
+    σ.tx.msgSender.val ≠ readWord σ.storage king ∧
     RecipientAccepts σ σ.tx.msgSender (credits.entry σ.storage σ.tx.msgSender) ∧
     ¬ Solvent σ ∧ Prog.run σ withdrawal = .error .revert := by
-  refine ⟨book_reads.2.2.1, rfl, rfl, fun h => ?_, ?_⟩
+  refine ⟨book_reads.2.2.1, rfl, fun h => absurd (h.trans book_reads.1) (by decide), rfl,
+    fun h => ?_, ?_⟩
   · exact absurd (book_owed ▸ h : (5 : Int) ≤ 3) (by decide)
-  · unfold Prog.run; rw [Prog.runR_eq]; refine (withdraw_ends _).iff.2 fun h => ?_
-    have := (withdraw_ends _).iff.1.1 h
-    simp only [Bool.and_eq_true, canPay_iff] at this
-    exact absurd (book_reads.2.2.1 ▸ this.2.1 : (5 : Int) ≤ 3) (by decide)
+  · exact withdraw_reverts fun ⟨_, hr⟩ =>
+      absurd (book_reads.2.2.1 ▸ (withdraw_paid hr).funded : (5 : Int) ≤ 3) (by decide)
 /-- With `5`, `withdraw` commits: for `7`, for `8` with a zero credit, and for `7` when `7` is the
 contract itself. -/
 theorem withdraw_commits :
     (∃ o, Prog.run (calling ⟨7, rfl⟩ ⟨9, rfl⟩ ⟨5, rfl⟩ ⟨0, rfl⟩) withdrawal = .ok o) ∧
     (∃ o, Prog.run (calling ⟨8, rfl⟩ ⟨9, rfl⟩ ⟨5, rfl⟩ ⟨0, rfl⟩) withdrawal = .ok o) ∧
     (∃ o, Prog.run (calling ⟨7, rfl⟩ ⟨7, rfl⟩ ⟨5, rfl⟩ ⟨0, rfl⟩) withdrawal = .ok o) := by
-  refine ⟨?_, ?_, ?_⟩ <;> refine (withdraw_succeeds_iff (calling_solvent _ _ _)).1.2 ⟨?_, rfl⟩ <;>
+  refine ⟨?_, ?_, ?_⟩ <;> refine (withdraw_succeeds_iff (calling_solvent _ _ _)).2 ⟨?_, rfl⟩ <;>
     exact fun h => absurd (h.trans book_reads.1) (by decide)
 theorem drained {t : State KingOfEther Γ} (h : owed t.storage = 5 ∧ t.selfBalance.val = 0) :
     ¬ Solvent t := by unfold Solvent; omega
@@ -334,7 +324,8 @@ theorem pinned : True := by
   have := @initial; have := @claim_exact; have := @claimThrone_solvent_iff
   have := @claimThrone_keeps; have := @withdraw_paid; have := @withdraw_keeps
   have := @withdraw_keeps_world; have := @withdraw_zero; have := @withdraw_self
-  have := @funds_cover; have := @withdraw_succeeds_iff; have := @withdraw_keeps_callback
+  have := @funds_cover; have := @withdraw_reverts; have := @withdraw_succeeds_iff
+  have := @withdraw_keeps_callback
   have := withdraw_unpaid; have := withdraw_commits; have := callee_needed
   have := selfClaim_breaks; trivial
 /-- info: 'Solidity.Examples.SumInvariants.KingOfEther.pinned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
