@@ -6,7 +6,7 @@ import Solidity.Examples.Stress.CdpVault.Specs
 # CdpVault: collateralized debt positions under an oracle price
 
 A stress test. `Contract.lean` has the source and what the import refuses, `Specs.lean` and `Liquidate.lean`
-what the standard automation proves, `Blockers.lean` most of what stopped it, in small. Here is the
+what the standard automation proves, `Blockers.lean` some of what stopped it, in small. Here is the
 contract-wide property, for `CdpVaultTry` and committed runs of one call, by hand: after `mint` or
 `withdraw` every open position meets the ratio at the stored price `lastPrice`, provided the
 positions of the others met it at that price (`mint_all`, `withdraw_all`). Without that premise
