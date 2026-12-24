@@ -36,7 +36,9 @@ private theorem hashCovered_of_K2 {φ : Fml Names2 []} (hh : φ.hasHash = true)
   unfold Fml.hashCovered
   rw [hh, Bool.true_and]
   refine List.any_eq_true.mpr ⟨tryK2 .keccak .sha256 (by decide) (by decide), ?_, hk⟩
-  simp only [hashTries, List.mem_cons, true_or, or_true]
+  unfold hashTries
+  iterate 3 apply List.mem_cons_of_mem
+  exact List.mem_cons_self
 
 theorem twoKeys_covered : twoKeys.hashCovered = true :=
   hashCovered_of_K2 (by decide +kernel) (Bool.and_eq_true_iff.mp keys_coveredK2).1
