@@ -470,6 +470,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Queue.lean` | [total-specs-queue.md](examples.d/total-specs-queue.md) |  |
 | `Examples/TotalSpecs/Timelock.lean` | [ts2f-timelock-total.md](examples.d/ts2f-timelock-total.md) |  |
 | `Examples/TotalSpecs/AccessControl.lean` | [ts2g-access-control-total.md](examples.d/ts2g-access-control-total.md) |  |
+| `Examples/TotalSpecs/WadMath.lean` | [ts2l-wad-math-total.md](examples.d/ts2l-wad-math-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
