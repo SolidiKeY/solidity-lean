@@ -1,4 +1,4 @@
-import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.Vault
 import Solidity.Examples.Benchmark.Defi.StakingPool
 
 /-!
@@ -20,13 +20,13 @@ import Solidity.Examples.Benchmark.Defi.StakingPool
 * `ExecP J` (`Semantics/Callback.lean`): control leaves only where `J` holds and comes back in any
   storage for which `J` holds (`bareTry_havoc`). The `_callback` theorems therefore have the
   premise `callee : CalleeKeeps J pooled`: the callee, re-entering or not, returns with the sum
-  intact. Each uses it at its one token call, for the exit and for the return: `stake` calls
+  intact (`J` is exactly `pooled`; a stronger `J` is not covered). Each uses it at its one token call, for the exit and for the return: `stake` calls
   before its stake writes, `withdraw` after both, `getReward` only for a positive reward.
   `withdraw_needs_callee` shows that `withdraw` needs a premise: it takes a callee that may leave
   any storage, not one shown reachable.
 
-**Not claimed.** Nothing is said about reverted runs, about the tokens the pool holds, or about
-whether a transfer that returns `false` moved any (`stake_false_token` stakes with such a token).
+**Not claimed.** The `_keeps` theorems say nothing about reverted runs. Nothing is said about the
+tokens the pool holds, or about whether a transfer that returns `false` moved any (`stake_false_token` stakes with such a token).
 `notifyRewardAmount` is not admitted by the importer and is not covered. The obligations of
 `Benchmark/Defi/StakingPool.lean` recorded there as unknown stay unknown: they have no invariant
 hypothesis and say more than this sum.
@@ -310,27 +310,12 @@ theorem debitTotal_succeeds {σ : State StakingRewards Γ} {a : Simple StakingRe
     have := stake_le_total hi (Simple.evalT σ (.env .msgSender rfl))
     have e : a.evalT (σ.withStorage t) = a.evalT σ := by cases a <;> rfl
     have ht : readWord t total = readWord σ.storage total :=
-      Burnable.root_frame (by exact (by decide : "balanceOf" ≠ "totalSupply")) ht
+      Vault.read_off (by exact (by decide : "balanceOf" ≠ "totalSupply")) ht
     show (a.evalT (σ.withStorage t)).val ≤ readWord t total
     rw [e, ht]; omega
   replace hs := hs o (by rw [← Stmt.runR_eq]; exact hr)
-  generalize o.st = τ at hs ⊢
-  obtain ⟨y, hy⟩ : ∃ y, τ.storage.find total = some y := ⟨_, rfl⟩
-  cases y with | prim w =>
-  have hw : readWord τ.storage total = w.val := by unfold readWord; rw [hy]
-  have := word_bounds w; have := word_bounds (a.evalT τ)
-  have hn : PrimTy.uint.inRange (w.val - (a.evalT τ).val) = true := by
-    unfold Semantics.uintBound at *; exact decide_eq_true (by omega)
-  have hc : compoundT .sub .uint w.val (a.evalT τ).val = some ⟨_, hn⟩ := dif_pos hn
-  obtain ⟨t, ht⟩ := Build.Storage.save_exists_of_find hy (.prim ⟨_, hn⟩)
-  refine ⟨⟨τ.withStorage t, List.prefix_refl _⟩, ?_⟩
-  show opStoreT τ .sub total (a.evalT τ) = _
-  unfold opStoreT; rw [hy]
-  show (TRes.ofOpt (compoundT .sub .uint w.val (a.evalT τ).val) >>= _) = _
-  rw [hc]
-  show (do let st ← TRes.ofOpt (τ.storage.save total (.prim ⟨_, hn⟩))
-           pure (⟨τ.withStorage st, List.prefix_refl _⟩ : Out StakingRewards τ.H Γ)) = _
-  rw [ht]; rfl
+  obtain ⟨_, _, _, _, h⟩ := Vault.sub_runs rfl hs
+  exact ⟨_, h⟩
 end
 
 private theorem joined {Γ Δ Ξ Ε : Ctx} {s : Stmt StakingRewards Γ Δ} {R : Prog StakingRewards Δ Ε}
@@ -344,7 +329,8 @@ private theorem called {Γ ps Δ Ξ : Ctx} {f : Name} {args : Args StakingReward
       .cons (.call f args (.rets .nil) (pre.join Q)) .nil := h ▸ rfl
 
 /-- The two subtractions as they stand in `withdraw`: what runs before them (`updateReward` and
-the `require`) keeps the sum, so the total's subtraction is never the one that fails. -/
+the `require`) keeps the sum, and from any state with the sum the total's subtraction succeeds once
+the staker's did. Together: from a store with the sum it is never the one that fails. -/
 theorem withdraw_total_checked : ∃ (Δ : Ctx) (args : Args StakingRewards _ [.val .uint])
     (pre : Prog StakingRewards ([] ++ [.val .uint]) Δ) (a : Simple StakingRewards Δ .uint)
     (Ε : Ctx) (rest : Prog StakingRewards Δ Ε),
@@ -398,9 +384,9 @@ private theorem store_pooled : pooled (store (w 3)) := by
         simp only [Option.bind_some, h₁, h₂, Option.getD_some]
         have i₀ : pooled s₀ := (Moved.off (k := w 1) (by decide) (by decide) h₀).keeps initial
         have t₀ : readWord s₀ total = 0 := by
-          rw [Burnable.root_frame (p := total) (by decide) h₀]; decide +kernel
+          rw [Vault.read_off (q := total) (by decide) h₀]; decide +kernel
         have t₁ : readWord s₁ total = 0 := by
-          rw [Burnable.root_frame (p := total)
+          rw [Vault.read_off (q := total)
             (by exact (by decide : "balanceOf" ≠ "totalSupply")) h₁, t₀]
         exact ((Moved.entry (d := 3) rfl (by decide) (by rw [stake_eq_zero i₀ t₀]; rfl) h₁).trans
           (.supply (d := 3) (by decide) (by rw [t₁]; rfl) h₂) (by decide)).keeps i₀
@@ -442,6 +428,15 @@ theorem unpooled_withdraw_fails : ∃ σ : State StakingRewards [.old, .val .uin
     Prog.run σ sumCall[StakingRewards]{ withdraw } = .error .revert := by
   refine ⟨entering (w 0), store_unpooled, by decide +kernel, ?_⟩
   exact reverted (by decide +kernel)
+
+/-- In that store it is the total's subtraction that fails: the staker's succeeds. -/
+theorem unpooled_debitTotal_fails :
+    ∃ o : Out StakingRewards (entering (w 0)).H [.old, .val .uint],
+    Stmt.run (entering (w 0)) (debitStake (.local (.there .here))) = .ok o ∧
+      Stmt.run o.st (debitTotal (.local (.there .here))) = .error .revert := by
+  have ok {α : Type} {x : TRes α} (h : x.isOk = true) : x = .ok (okVal x h) := by
+    cases x <;> first | rfl | cases h
+  exact ⟨_, ok (by decide +kernel), reverted (by decide +kernel)⟩
 
 /-- Against a callee that may leave any storage, `withdraw` does not keep the sum. -/
 theorem withdraw_needs_callee : ∃ (J : StateInv StakingRewards) (σ : State StakingRewards _),
@@ -491,4 +486,10 @@ theorem withdraw_needs_callee : ∃ (J : StateInv StakingRewards) (σ : State St
 #guard_msgs (whitespace := lax) in #print axioms unpooled_withdraw_fails
 /-- info: 'Solidity.Examples.SumInvariants.StakingPool.withdraw_needs_callee' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms withdraw_needs_callee
+/-- info: 'Solidity.Examples.SumInvariants.StakingPool.debitTotal_succeeds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms debitTotal_succeeds
+/-- info: 'Solidity.Examples.SumInvariants.StakingPool.constructor_succeeds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms constructor_succeeds
+/-- info: 'Solidity.Examples.SumInvariants.StakingPool.unpooled_debitTotal_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms unpooled_debitTotal_fails
 end Solidity.Examples.SumInvariants.StakingPool
