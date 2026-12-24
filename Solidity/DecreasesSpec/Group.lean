@@ -11,8 +11,9 @@ group), one recursive group of the declaration `D`: the `requires` and
 them, and their frames (`rec_frame%`), read off `P`'s calls.  It is a command
 because the frames are.  Nothing trusts it: the kernel checks `F.reads`, that
 every other field is what the functions of this directory compute (`Reads`),
-and for each function `P` calls from outside the group `F.source_f`, that the
-body of `P`'s call is the group's unrolling.
+and for each function `f` that `P` calls from outside the group `F.source_f`,
+that the body of `P`'s first such call is the group's unrolling.  Another call
+may have other fresh names in its body, and has no such theorem.
 -/
 
 namespace Solidity.DecreasesSpec
@@ -38,7 +39,7 @@ variable {C : Contract} {D : List Clause} {ι : Type} {n : Nat} {F : RecGroup C 
 
 /-- **`F` is the group `D` declares**, `i` the function `name i`: its functions
 are a whole recursive group, each with its source contract and its translated
-measure.  Of the bodies it says nothing: `F.source_f` does. -/
+measure.  Of the bodies it says nothing: `F.source_f` does, for `P`'s first call of `f`. -/
 structure Reads (C : Contract) (D : List Clause) (F : RecGroup C ι n) (name : ι → String) :
     Prop where
   group : ∀ i, group (graph C).calls (name i) = F.funs.map name
@@ -67,8 +68,8 @@ theorem Reads.entry (h : Reads C D F name) (i : ι) :
     exact ⟨rfl, rfl, (translate_eval ht).2.2.2.2⟩
 
 /-- **The call theorem of a declaration**: with the obligation `Measured`, a
-call of `name i` (of the group's body: the source's, by `F.source_f`) whose
-arguments meet its `requires` returns with its `ensures`: it is not exhausted,
+call of `name i` with the group's body (a source call's where `F.source_f` says
+so; `Reads` ties `F` to `D`, and the proof does not use it) whose arguments meet its `requires` returns with its `ensures`: it is not exhausted,
 nor does it revert, panic or diverge.  The premise `weight … < D` is the
 caller's to show: fewer tuples below the measure, within the group's bound, than
 the `D` frames the call is unrolled to (`recDepth`, 1024, in a source program).
@@ -162,7 +163,7 @@ open Command in
   let P' ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo P
   let D' ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo D
   let info ← getConstInfo P'
-  let some c := (info.type.getArg! 0).constName?
+  let some c := if info.type.isAppOf ``Prog then (info.type.getArg! 0).constName? else none
     | throwErrorAt P "decreases_group: {P'} is no program of a named contract"
   if fs.isEmpty then throwErrorAt F "decreases_group: a group has a function"
   let members ← liftTermElabM <| Term.withoutErrToSorry <| gs.mapM fun g => do

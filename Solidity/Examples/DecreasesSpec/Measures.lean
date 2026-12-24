@@ -7,7 +7,8 @@ import Solidity.Examples.TotalRecursion.Mutual
 # `decreases` clauses as data, translated and refused
 
 The clauses of `add`, `walk`, `down` and `step` (`TotalRecursion/Functions.lean`)
-translate to the measures written by hand there; each check refuses an input.
+translate to the measures written by hand in `Sum`, `Walk` and `Mutual` there;
+each check refuses an input.
 -/
 
 namespace Solidity.Examples.DecreasesSpec
@@ -24,10 +25,6 @@ def decls : List Clause := [
 theorem decreasing_graph : graph Decreasing = ⟨[("add", ["add"]), ("walk", ["walk", "walk"]),
     ("down", ["step"]), ("step", ["down"]), ("stay", ["stay"])], []⟩ := by
   decreases_graph Decreasing
-
-example : group (graph Decreasing).calls "step" = ["down", "step"] ∧
-    group (graph Decreasing).calls "walk" = ["walk"] := by
-  rw [decreasing_graph]; decide +kernel
 
 /-! ## The measures written by hand -/
 
