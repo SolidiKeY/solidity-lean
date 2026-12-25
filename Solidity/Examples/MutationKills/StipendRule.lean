@@ -42,25 +42,25 @@ Mutants: `maxC` reads a refused branch as cost 0. -/
 theorem maxC_refused (a : Option Nat) : maxC none a = none ∧ maxC a none = none :=
   ⟨rfl, by cases a <;> rfl⟩
 
-/-- Wrapping power is refused; wrapping multiplication beside it is not.
+/-- Wrapping power is refused; `1 * 1`, wrapping, is not.
 Mutants: only `.pow` is refused; `.mulW` is refused too. -/
 theorem powW_refused_mulW_not :
-    valCost (.binop .powW rfl rfl one one : Val C Γ .uint) = none ∧
+    (∀ a b : Val C Γ .uint, valCost (.binop .powW rfl rfl a b : Val C Γ .uint) = none) ∧
       valCost (.binop .mulW rfl rfl one one : Val C Γ .uint) = some 3 :=
-  ⟨rfl, rfl⟩
+  ⟨fun _ _ => rfl, rfl⟩
 
-/-- A unary operator costs one more than its operand.
+/-- `!true` costs the operator and its operand.
 Mutants: the operator is free; the operand is ignored. -/
 theorem unop_cost : valCost (no : Val C Γ .bool) = some 2 := rfl
 
-/-- A ternary costs its condition and its dearer branch.
+/-- `!true ? 1 : 1 + 1`, or with the branches exchanged, costs its condition and its dearer branch.
 Mutants: the ternary is free; its condition, `then` or `else` is ignored; its branches add up. -/
 theorem ternary_cost :
     valCost (.ternary no one sum : Val C Γ .uint) = some 6 ∧
       valCost (.ternary no sum one : Val C Γ .uint) = some 6 :=
   ⟨rfl, rfl⟩
 
-/-- `addmod(1, 1 + 1, 1)` costs all three operands.
+/-- `addmod(1, 1 + 1, 1)` (or `mulmod`) costs all three operands.
 Mutants: the operator is free; one of the operands is ignored. -/
 theorem modular_cost (op : ModOp) :
     valCost (.modular op one sum one : Val C Γ .uint) = some 6 := rfl
@@ -80,21 +80,22 @@ theorem reference_args_refused {ps : Ctx} (as : Args C Γ ps) (R : RefTy) (x : V
   ⟨fun _ => rfl, fun _ => rfl⟩
 
 /-- `f(1, 1 + 1);` with body `revert();` costs the call, both arguments and the nested body.
-Mutants: the call is free; its data, the earlier data or the nested body is ignored; no
+Mutants: the call is free; its arguments, the first argument or the nested body is ignored; no
 arguments cost 1; a call returning nothing is refused; the branches on the return are swapped. -/
 theorem call_cost (f : Name) (x y : Var) :
     stmtCost (.call f (.snoc (.snoc .nil .uint x one) .uint y sum) .none (.cons .revert .nil) :
       Stmt C Γ Γ) = some 6 := rfl
 
 /-- A call returning one value is costed; one returning a tuple, a memory object or a storage
-alias is refused.  Mutants: `retOk` refuses a value, accepts one of the other shapes or all of
+alias is refused, whatever its arguments and body.  Mutants: `retOk` refuses a value, accepts one of the other shapes or all of
 them; `stmtCost` ignores `retOk`. -/
-theorem call_returns (f : Name) (r : Var) :
+theorem call_returns {ps rs Γf : Ctx} (f : Name) (args : Args C Γ ps) (R : RefTy) (r : Var) :
     stmtCost (.call f .nil (.val .uint r none) .nil : Stmt C Γ Γ) = some 1 ∧
-      stmtCost (.call f .nil (.rets .nil) .nil : Stmt C Γ Γ) = none ∧
-      stmtCost (.call f .nil (.mem bytesR r rfl rfl) .nil : Stmt C Γ (.mem bytesR :: Γ)) = none ∧
-      stmtCost (.call f .nil (.storage bytesR r) .nil : Stmt C Γ (.alias bytesR :: Γ)) = none :=
-  ⟨rfl, rfl, rfl, rfl⟩
+      (∀ bs (body : Prog C (rs ++ ps) Γf), stmtCost (.call f args (.rets bs) body) = none) ∧
+      (∀ hd hm (body : Prog C ([.mem R] ++ ps) Γf),
+        stmtCost (.call f args (.mem R r hd hm) body) = none) ∧
+      ∀ body : Prog C ([.alias R] ++ ps) Γf, stmtCost (.call f args (.storage R r) body) = none :=
+  ⟨rfl, fun _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl⟩
 
 /-- 31 bytes of revert data cost 1 and 32 cost 2.
 Mutants: the word size is 31 or 33; the length is ignored; the partial word is free. -/
@@ -113,7 +114,8 @@ theorem revert_data_cost (sig : String) :
 
 /-! ## Statements -/
 
-/-- Each scalar statement costs one more than its value.
+/-- `x = 1 + 1;`, `uint x = 1 + 1;` and `assert(!true);` cost one more than their value; `uint x;`,
+`revert();` and `assume(false);` cost 1.
 Mutants: the statement is free; the value of an assignment or an `assert` is ignored. -/
 theorem scalar_statements_cost (i : Idx Γ (.val .uint)) (x : Var) :
     stmtCost (.assignLocal i sum : Stmt C Γ Γ) = some 4 ∧
