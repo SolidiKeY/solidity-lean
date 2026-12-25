@@ -13,10 +13,11 @@ import Solidity.Syntax.Splice
   body and start state: a run that ends keeps (`Keeps`) all that the frame does not name. No rule
   of the calculus reads this frame yet.
 * **The frame of the invariant rules** (`Prog.frame`, `Calculus/Blocks.lean`) names state
-  variables, or gives up the whole storage (`some (_, none)`), or refuses the loop (`none`,
-  `whileClose`). `rule_sound` says the same of it.
+  variables, or gives up the whole storage (`some (_, none)`), or refuses the invariant
+  (`none`, `rule_refuses`). `rule_sound` says that what the rules take as kept is kept.
 
-Both speak of runs that end; a loop that halts leaves no state to compare.
+These theorems cover memory too, which the programs below leave alone, and speak of runs that end.
+`Examples/LoopFrames/Footprints.lean` has checks of the same kind on bodies in the core syntax.
 
 Each section below attacks one point, on programs in Solidity syntax. `Harmless F` says that `F` is
 the computed frame and is sound; `Wrong F` that the check refuses the tempting smaller frame `F` and
@@ -32,8 +33,8 @@ that a run of that very loop really changes something outside `F`, so the attack
 | 6. Condition or update | `Header.condition_frame`, `call_frame`, `update_frame` | `condition_wrong`, `call_wrong`, `update_wrong` |
 | 7. Keys equal only at run time | `EqualKeys.frame`, `not_apart` | `other_changes` |
 
-The elaborator moves a write in a condition or an update into the body (6): a condition of the
-scoped syntax is a value (`Val`), which cannot write.
+In these programs the elaborator moves the write of a condition or an update into the body (6).
+A condition of the scoped syntax is a value (`Val`), which cannot write.
 -/
 
 namespace Solidity.HuntLoopFrames
@@ -68,20 +69,30 @@ theorem admitted_sound (a : LoopAnn C Γ) (c : Val C Γ .bool) (body : Prog C Γ
     exact (computed_sound a c body hG h).1.of_covers hF
   · cases hF
 
-/-- **The frame of the invariant rules is sound**: the roots outside `hv` and the locals the body is
-not said to write are as they were. -/
+/-- What the invariant rules take as kept, with the frame `(xs, hv)`: memory, the transaction and
+what else `TGFrame` lists, the roots outside `hv` (no root for `none`), the locals not in `xs`. -/
+def RuleKeeps (xs : List ((t : LTy) × Idx Γ t)) (hv : Option (List Name))
+    (σ τ : State C Γ) : Prop :=
+  (∃ μ, TGFrame μ σ τ) ∧ FrameKeeps hv σ τ ∧ ∀ t (i : Idx Γ t),
+    (⟨t, i⟩ : (t : LTy) × Idx Γ t) ∉ xs → HEq (TEnv.get i τ.env) (TEnv.get i σ.env)
+
+/-- **The frame of the invariant rules is sound.** -/
 theorem rule_sound (a : LoopAnn C Γ) (c : Val C Γ .bool) (body : Prog C Γ Γ₁)
     {xs : List ((t : LTy) × Idx Γ t)} {hv : Option (List Name)} (hf : body.frame = some (xs, hv))
     {σ : State C Γ} {o : Out C σ.H Γ} (h : Stmt.run σ (.loop a c body) = .ok o) :
-    FrameKeeps hv σ o.st ∧ TLocAgree 0 (Prog.writesAt 0 body) σ.env o.st.env := by
+    RuleKeeps xs hv σ o.st := by
   obtain ⟨μ, hw⟩ := Prog.frame_within hf
   rw [Stmt.run_loop] at h
+  suffices h' : TGFrame μ σ o.st ∧ FrameKeeps hv σ o.st ∧
+      TLocAgree 0 (Prog.writesAt 0 body) σ.env o.st.env from
+    ⟨⟨μ, h'.1⟩, h'.2.1, fun t i hi => h'.2.2 t i (Nat.zero_le _)
+      fun hm => hi ((Prog.frame_some hf).2 t i hm)⟩
   refine TLoop.run_induct
-    (P := fun x : Out C σ.H Γ => FrameKeeps hv σ x.st ∧
+    (P := fun x : Out C σ.H Γ => TGFrame μ σ x.st ∧ FrameKeeps hv σ x.st ∧
       TLocAgree 0 (Prog.writesAt 0 body) σ.env x.st.env)
-    (Q := fun r => ∀ o, r = .ok o → FrameKeeps hv σ o.st ∧
+    (Q := fun r => ∀ o, r = .ok o → TGFrame μ σ o.st ∧ FrameKeeps hv σ o.st ∧
       TLocAgree 0 (Prog.writesAt 0 body) σ.env o.st.env)
-    ⟨.refl hv σ, .refl _⟩ (fun x hx => ?_) (fun _ h => nomatch h) o h
+    ⟨.refl σ, .refl hv σ, .refl _⟩ (fun x hx => ?_) (fun _ h => nomatch h) o h
   unfold TLoop.step
   dsimp only
   cases c.evalT x.st with
@@ -93,8 +104,15 @@ theorem rule_sound (a : LoopAnn C Γ) (c : Val C Γ .bool) (body : Prog C Γ Γ�
       dsimp only
       cases hb : Prog.run x.st body with
       | error => exact fun _ h => nomatch h
-      | ok o' => exact ⟨hx.1.trans (Prog.frame_keeps hf hb),
-          hx.2.trans (Prog.run_frame body hw 0 hb).2⟩
+      | ok o' =>
+        obtain ⟨hg, hl⟩ := Prog.run_frame body hw 0 hb
+        exact ⟨hx.1.trans (hg.withEnv _), hx.2.1.trans (Prog.frame_keeps hf hb), hx.2.2.trans hl⟩
+
+/-- Without a frame, the invariant rules close the goal to `false` (`whileClose`). -/
+theorem rule_refuses (k : Nat) (m : Modality) (I : Val C Γ .bool) (dec : Option (Val C Γ .uint))
+    (brk : Bool) (qs : List (LoopQ C Γ)) (c : Val C Γ .bool) (body : Prog C Γ Γ₁)
+    (hf : body.frame = none) : loopStep k m (.inv I dec brk qs) c body = .done false := by
+  simp only [loopStep, hf]
 
 end General
 
@@ -170,25 +188,21 @@ theorem not_keeps_len {τ : State C Γ} {F : LoopFrame C Γ} {E : Ty} {r : Name}
   refine h.2 (hk.len _ fun l hl p hp => FLoc.strictlyBelow_sound (h.1 l hl) hp ?_)
   exact ⟨[.root r], [], rfl, trivial, CloseS.labels_ofRoot r hr⟩
 
-/-- The first loop of a program, with the statements before it. -/
+/-- A loop, with the state `σ` that the statements before it leave. -/
 structure Cut (C : Contract) where
   {Γ Γ₁ : Ctx}
   σ : TRes (State C Γ)
   a : LoopAnn C Γ
   c : Val C Γ .bool
   body : Prog C Γ Γ₁
-
-/-- The first loop of `P`, run from `σ` to it. -/
+/-- The first loop at the top level of `P`, run from `σ` to it. -/
 def cut : {Γ Γ' : Ctx} → TRes (State C Γ) → Prog C Γ Γ' → Option (Cut C)
   | _, _, _, .nil => none
   | _, _, σ, .cons (.loop a c body) _ => some ⟨σ, a, c, body⟩
   | _, _, σ, .cons s P => cut (σ.bind fun σ => (s.run σ).map (·.st)) P
-
 namespace Cut
-
 /-- The loop. -/
 abbrev loop (K : Cut C) : Stmt C K.Γ K.Γ := .loop K.a K.c K.body
-
 /-- `t` holds of the state before the loop and of the one after at most `n` turns. -/
 def test (K : Cut C) (n : Nat) (t : State C K.Γ → State C K.Γ → Bool) : Bool :=
   match K.σ with
@@ -198,7 +212,6 @@ def test (K : Cut C) (n : Nat) (t : State C K.Γ → State C K.Γ → Bool) : Bo
     | .inr (.ok o) => t σ o.st
     | _ => false
   | .error _ => false
-
 theorem run_of_test {K : Cut C} {n : Nat} {t : State C K.Γ → State C K.Γ → Bool}
     (h : K.test n t = true) :
     ∃ (σ : State C K.Γ) (o : Out C σ.H K.Γ), Stmt.run σ K.loop = .ok o ∧ t σ o.st = true := by
@@ -209,34 +222,27 @@ theorem run_of_test {K : Cut C} {n : Nat} {t : State C K.Γ → State C K.Γ →
       exact ⟨_, _, (Stmt.run_loop _ K.a K.c K.body).trans (TLoop.run_of_iterN hi), h⟩
     · cases h
   · cases h
-
 /-- **`F` would be an unsound frame** of the loop, and the footprint check refuses it. -/
 def Wrong (K : Cut C) (F : LoopFrame C K.Γ) : Prop :=
   K.body.admits F = false ∧
     ∃ (σ : State C K.Γ) (o : Out C σ.H K.Γ), Stmt.run σ K.loop = .ok o ∧ ¬ Keeps σ F σ o.st
-
 theorem wrong {K : Cut C} {F : LoopFrame C K.Γ} (n : Nat) {T : Ty} (q : SRef C T)
     (ha : K.body.admits F = false) (h : K.test n (missed · · F q) = true) : K.Wrong F :=
   let ⟨σ, o, hr, h⟩ := run_of_test h; ⟨ha, σ, o, hr, not_keeps h⟩
-
 theorem wrong_len {K : Cut C} {F : LoopFrame C K.Γ} (n : Nat) {E : Ty} {r : Name}
     (hr : C.rootType r = some (.ref (.array E))) (ha : K.body.admits F = false)
     (h : K.test n (missedLen · · F r hr) = true) : K.Wrong F :=
   let ⟨σ, o, hr, h⟩ := run_of_test h; ⟨ha, σ, o, hr, not_keeps_len h⟩
-
 /-- **`F` is the computed frame** of the loop, and every run that ends stays in it. -/
 def Harmless (K : Cut C) (F : LoopFrame C K.Γ) : Prop :=
   K.body.fineFrame = some F ∧
     ∀ (σ : State C K.Γ) (o : Out C σ.H K.Γ), Stmt.run σ K.loop = .ok o → Keeps σ F σ o.st
-
 theorem harmless {K : Cut C} {F : LoopFrame C K.Γ} (h : K.body.fineFrame = some F) :
     K.Harmless F := ⟨h, fun _ _ hr => (computed_sound K.a K.c K.body h hr).1⟩
-
 /-- What the invariant rules anonymise: the positions of the locals, and the roots (`none`: all of
 the storage). -/
 def rule (K : Cut C) : Option (List Nat × Option (List Name)) :=
   K.body.frame.map fun (xs, hv) => (xs.map (·.2.toNat), hv)
-
 end Cut
 
 end Missed
@@ -292,7 +298,6 @@ def accountOne : SRef Ledger (.prim .uint) :=
 def cursorAt : SRef Ledger (.prim .uint) := .ofRoot "cursor" rfl
 
 /-! ### 1. An index that is a local the body changes -/
-
 namespace LocalIndex
 def P := (sol[Ledger]{ uint n = 2; uint i = 0; while (i < n) { balances[i] = 7; i = i + 1; } } :
   Prog Ledger [] _)
@@ -311,9 +316,7 @@ theorem copied_frame : (firstLoop Copied).Harmless { store := [account .any] } :
 theorem copied_wrong : (firstLoop Copied).Wrong { store := [account (.at (.local .here))] } :=
   Cut.wrong 3 accountOne (by decide +kernel) (by decide +kernel)
 end LocalIndex
-
 /-! ### 2. An index read from storage that the loop writes -/
-
 namespace StoredIndex
 def P := (sol[Ledger]{ uint n = 2;
   while (cursor < n) { balances[cursor] = 7; cursor = cursor + 1; } } : Prog Ledger [] _)
@@ -325,9 +328,7 @@ theorem rule : K.rule = some ([], some ["balances", "cursor"]) := by decide +ker
 theorem entry_wrong : K.Wrong { store := [balances (.at (.lit 0 rfl)), cursor] } :=
   Cut.wrong 3 (balanceAt ⟨1, rfl⟩) (by decide +kernel) (by decide +kernel)
 end StoredIndex
-
 /-! ### 3. A storage alias rebound in the body -/
-
 namespace Rebound
 /-- Rebound after the write: the second turn writes `accounts[1]`. -/
 def After := (sol[Ledger]{ uint n = 2; uint i = 0; Acc storage a = accounts[0];
@@ -352,9 +353,7 @@ theorem before_frame : (firstLoop Before).Harmless { store := [account (.at (.li
 theorem before_wrong : (firstLoop Before).Wrong { store := [through .here] } :=
   Cut.wrong 2 accountOne (by decide +kernel) (by decide +kernel)
 end Rebound
-
 /-! ### 4. `push`, `pop` and `delete` of an array -/
-
 namespace Resized
 def Push := (sol[Ledger]{ uint n = 2; uint i = 0;
   while (i < n) { values.push(7); i = i + 1; } } : Prog Ledger [] _)
@@ -367,7 +366,7 @@ theorem push_frame : (firstLoop Push).Harmless { store := [values] } := Cut.harm
 theorem pop_frame : (firstLoop Pop).Harmless { store := [values] } := Cut.harmless rfl
 theorem delete_frame : (firstLoop Delete).Harmless { store := [values] } := Cut.harmless rfl
 /-- The invariant rules have no frame for a `push` or a `pop`, so they refuse these loops
-(`whileClose`); for the `delete` they anonymise the root. -/
+(`rule_refuses`); for the `delete` they anonymise the root. -/
 theorem rules : (firstLoop Push).rule = none ∧ (firstLoop Pop).rule = none ∧
     (firstLoop Delete).rule = some ([], some ["values"]) := by decide +kernel
 /-- `values[*]` misses the length. -/
@@ -387,9 +386,7 @@ theorem refused : (firstLoop Bound).body.fineFrame = none ∧
 theorem refused_rules : (firstLoop Bound).rule = none ∧
     (firstLoop Added).rule = none := by decide +kernel
 end Resized
-
 /-! ### 5. A write in a branch, an internal call or a nested loop -/
-
 namespace Inner
 def Branch := (sol[Ledger]{ uint n = 2; uint i = 0;
   while (i < n) { if (i == 0) { cursor = 1; } else { balances[1] = 7; } i = i + 1; } } :
@@ -429,9 +426,7 @@ def Deep := (sol[Ledger]{ uint n = 2; uint i = 0;
   Prog Ledger [] _)
 theorem deep_frame : (firstLoop Deep).Harmless { store := [balances .any] } := Cut.harmless rfl
 end Inner
-
 /-! ### 6. A write in the condition or the update -/
-
 namespace Header
 def Condition := (sol[Ledger]{ uint n = 2; while (cursor++ < n) { } } : Prog Ledger [] _)
 def CallCondition := (sol[Ledger]{ uint n = 2; while (next() < n) { } } : Prog Ledger [] _)
@@ -448,12 +443,10 @@ theorem condition_wrong : (firstLoop Condition).Wrong {} :=
   Cut.wrong 4 cursorAt (by decide +kernel) (by decide +kernel)
 theorem call_wrong : (firstLoop CallCondition).Wrong {} :=
   Cut.wrong 4 cursorAt (by decide +kernel) (by decide +kernel)
-theorem update_wrong : (firstLoop Update).Wrong {} :=
+theorem update_wrong : (firstLoop Update).Wrong { store := [balances (.at (.local .here))] } :=
   Cut.wrong 4 (balanceAt ⟨1, rfl⟩) (by decide +kernel) (by decide +kernel)
 end Header
-
 /-! ### 7. Two mapping keys that are equal only at run time -/
-
 namespace EqualKeys
 def P := (sol[Ledger]{ bool go = true; uint i = 4; uint j = 4;
   while (go) { balances[j] = 7; go = false; } } : Prog Ledger [] _)
