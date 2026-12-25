@@ -2305,11 +2305,13 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Discard
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Inert
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoweredLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
@@ -2841,7 +2843,9 @@ import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Sim.Lang
 import Solidity.Correctness.Sim.Observation
 import Solidity.Correctness.Sim.Steps
+import Solidity.Correctness.Surface.CompiledCode
 import Solidity.Correctness.Surface.Invariants
+import Solidity.Correctness.Surface.VerifiedRuns
 import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
@@ -4355,6 +4359,7 @@ import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
