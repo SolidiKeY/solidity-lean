@@ -760,6 +760,7 @@ SumInvariants.FeeOnTransfer	127223	c06a57018b78f631
 SumInvariants.FixedRateVault	43281	c06a57018b78f631
 SumInvariants.GovernorCounting	51151	c06a57018b78f631
 SumInvariants.HardhatToken	32561	c06a57018b78f631
+SumInvariants.KingOfEther	30074	c06a57018b78f631
 SumInvariants.Multisig	82307	c06a57018b78f631
 SumInvariants.Operations	3448
 SumInvariants.PaymentSplitter	78867	c06a57018b78f631

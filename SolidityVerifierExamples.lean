@@ -386,6 +386,7 @@ import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.FixedRateVault
 import Solidity.Examples.SumInvariants.GovernorCounting
 import Solidity.Examples.SumInvariants.HardhatToken
+import Solidity.Examples.SumInvariants.KingOfEther
 import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
@@ -625,7 +626,6 @@ import Solidity.Examples.TotalSpecs.VestingSchedule
 import Solidity.Examples.TotalSpecs.Voting
 import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TotalSpecs.Withdrawal
-import Solidity.Examples.TotalSpecs.WithdrawalContract
 import Solidity.Examples.TotalSpecs.WrappedEther
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
