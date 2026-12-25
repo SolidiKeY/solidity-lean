@@ -506,7 +506,6 @@ import Solidity.Frontend.LiteralGrammarH28.FullPins
 import Solidity.Frontend.LiteralGrammarH28.HexPins
 import Solidity.Frontend.LiteralGrammarH28.ProofSafety
 import Solidity.Frontend.NumericLiteralProofs.Audit
-import Solidity.Frontend.OverrideValidation.Memoized
 import Solidity.Frontend.QualifiedUnits.ConstructorFixtures
 import Solidity.Frontend.QualifiedUnits.Layout
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
