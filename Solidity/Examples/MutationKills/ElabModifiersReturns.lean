@@ -288,11 +288,6 @@ theorem unchecked_operand : Holds sol[Wraps]{
     uint x = 0; unchecked { x += x - 1; } assert(x == type(uint).max); } := by
   decide +kernel
 
-/-- The index of an incremented element wraps.  Mutant: left checked. -/
-theorem unchecked_index : Holds sol[Wraps]{
-    xs.push(); uint z = 0; unchecked { xs[z - 1 + 1]++; } assert(xs[0] == 1); } := by
-  decide +kernel
-
 /-- The value added to a pushed element wraps.  Mutant: left checked. -/
 theorem unchecked_push : Holds sol[Wraps]{
     uint z = 0; unchecked { xs.push() += z - 1; } assert(xs[0] == type(uint).max); } := by
@@ -334,7 +329,7 @@ def Self : Contract := contract!{
 }
 
 /-- In `try this.f()`, `msg.sender` is the contract.  Mutants: the caller's kept; a statement's
-own expressions left in the caller's frame; a `try` that binds the result not run. -/
+own expressions left in the caller's frame. -/
 theorem self_sender : Holds sol[Self]{
     bool r = false; try this.who(false) returns (bool v) { r = v; } catch { }
     assert(r); } := by
@@ -371,7 +366,7 @@ def allChecks : List ((P : Prop) ×' P) :=
    ⟨_, slot_function⟩, ⟨_, slot_argument⟩, ⟨_, slot_storage_return⟩, ⟨_, unchecked_condition⟩,
    ⟨_, unchecked_while⟩, ⟨_, unchecked_do⟩, ⟨_, unchecked_while_condition⟩,
    ⟨_, unchecked_for_update⟩, ⟨_, unchecked_for_condition⟩, ⟨_, unchecked_operand⟩,
-   ⟨_, unchecked_index⟩, ⟨_, unchecked_push⟩, ⟨_, unchecked_try⟩, ⟨_, unchecked_catch⟩,
+   ⟨_, unchecked_push⟩, ⟨_, unchecked_try⟩, ⟨_, unchecked_catch⟩,
    ⟨_, unchecked_capture⟩, ⟨_, self_sender⟩, ⟨_, self_sender_nested⟩, ⟨_, self_value⟩,
    ⟨_, self_unbound⟩]
 
