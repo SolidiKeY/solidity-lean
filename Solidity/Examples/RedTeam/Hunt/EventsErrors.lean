@@ -20,9 +20,10 @@ from storage. `.emit` and `.revertError` (`:1163`, `:1169`) encode that copy.
 
 **Witness.** `revert_old` and `emit_old`: the text is parsed, elaborated and run in the kernel,
 and the data holds `"old"` under both pipelines. `control`: with `f()` called in an earlier
-statement it holds `"new"`. The calculus encodes `"new"` for the same contract (the first check of
-`Calculus`), so the two models disagree. This is a run of the source semantics, not a refutation
-of an endpoint theorem. The selector is the toy hash's; the claim is about the bytes after it.
+statement it holds `"new"`. The calculus, in its default evaluation order, encodes `"new"` for the
+same `revert` (the first check of `Calculus`), so the two models disagree. This is a run of the
+source semantics, not a refutation of an endpoint theorem. The selector is the toy hash's; the
+claim is about the bytes after it.
 
 **Not a documented limit.** `docs/solc-alignment.md` records the implicit copies of internal
 calls, via IR only; this one concerns errors and events, under both pipelines. An external call
@@ -34,17 +35,18 @@ evaluated.
 ## The eight points
 
 "Source" is the source semantics, "calculus" the `sol[C]{ … }` programs. The calculus drops logs
-(`RawStmt.eval`), so points 1 to 5 concern Source.
+(`RawStmt.eval`), so points 1 to 5 are checked in Source only.
 
 1. *Topics.* solc: the signature hash, then the indexed arguments in declaration order. Source has
    no topics and puts every argument in the data: the known finding `Source/AnonymousEvent.lean`.
    Evaluation order: known, `Source/IndexedEventOrder.lean` and `Frontend/IndexedEmitLegacy.lean`.
 2. *Indexed `string`, `bytes`, struct.* solc: the topic is the Keccak hash of the contents. Source
-   has the contents in the data (same known cause); a struct argument is refused.
+   has the contents in the data (same known cause). `emit E(S(4, 5))` is accepted, but its run is
+   stuck: no log.
 3. *Overloads.* solc: the one declaration the arguments convert to. Source agrees on the checked
    text.
 4. *Named arguments.* solc: data in declaration order. Source refuses them in `emit` and in
-   `revert`.
+   `revert`. Named errors of the solc JSON import are not checked here.
 5. *A reverted inner call.* solc: its logs are dropped. Source agrees.
 6. *Dynamic error arguments.* solc: the ABI encoding with offsets. Source agrees when no later
    argument writes the storage read; otherwise the finding above.
@@ -150,28 +152,34 @@ def accepts (E : Env) : Bool :=
 theorem accepts_eq (E : Env) : elaborates E = accepts E := by
   simp only [elaborates, accepts, ← body_eq, ← bases_eq, Option.isSome_map]
 
-/-- Deploy `T` and call `t()`: the outcome, and the data of the logs, oldest first. -/
-def runT (p : Pipeline) (E : Env) (P : Program E) : Option (Outcome × List (List UInt8)) :=
+/-- Deploy `T` and call `t()`: the result, and the data of the logs, oldest first. -/
+def runT (p : Pipeline) (E : Env) (P : Program E) : Except Halt Outcome × List (List UInt8) :=
   let G : Glob E := ⟨P, p, toyFixed, fun _ => w 0, fun _ _ => false,
     fun _ => .answer (.success []), w 0⟩
-  match runAt (fun n => do
-      let _ ← deploy G n "T" (addr 1) (addr 7) (w 0) []
-      runTx G n ⟨addr 7, addr 1, w 0, w 0, selOf "t()"⟩) (s0 : St E) 60 with
-  | (.ok o, s) => some (o, s.logs.reverse.map (·.2))
+  let (r, s) := runAt (fun n => do
+    let _ ← deploy G n "T" (addr 1) (addr 7) (w 0) []
+    runTx G n ⟨addr 7, addr 1, w 0, w 0, selOf "t()"⟩) (s0 : St E) 60
+  (r, s.logs.reverse.map (·.2))
+
+/-- The outcome and the logs of a run that completes. -/
+def completed : Except Halt Outcome × List (List UInt8) → Option (Outcome × List (List UInt8))
+  | (.ok o, ls) => some (o, ls)
   | _ => none
 
 /-- `runT` of a source text, by the library's parser, resolver and elaborator; `none` when the text
-is refused or the run does not complete. -/
+is refused or the run does not complete. It repeats `RedTeam.Source.runLogs` on a byte list the
+kernel can evaluate. -/
 def call (p : Pipeline) (src : String) : Option (Outcome × List (List UInt8)) :=
   match Frontend.Checked.parse (asciiBytes src.toList) with
   | .error _ => none
-  | .ok u => (elaborate (resolveUnit { pipeline := p } u)).bind fun el => runT p el.res.env el.prog
+  | .ok u => (elaborate (resolveUnit { pipeline := p } u)).bind fun el =>
+      completed (runT p el.res.env el.prog)
 
 /-- `call`, in the form the kernel evaluates. -/
 def callK (p : Pipeline) (src : String) : Option (Outcome × List (List UInt8)) :=
   match Frontend.Checked.parse (asciiBytes src.toList) with
   | .error _ => none
-  | .ok u => if accepts u.env then runT p u.env (prog u.env) else none
+  | .ok u => if accepts u.env then completed (runT p u.env (prog u.env)) else none
 
 theorem call_eq (p : Pipeline) (src : String) : call p src = callK p src := by
   unfold call callK
@@ -237,6 +245,24 @@ def both (src : String) (r : Option (Outcome × List (List UInt8))) : Bool :=
 def member (ms b : String) : String :=
   "contract T { " ++ ms ++ " function t() public { " ++ b ++ " } }"
 
+/-- The text parses and is refused by the elaborator. -/
+def refused (src : String) : Bool :=
+  match Frontend.Checked.parse (asciiBytes src.toList) with
+  | .error _ => false
+  | .ok u => [Pipeline.legacy, .viaIR].all fun p =>
+      (elaborate (resolveUnit { pipeline := p } u)).isNone
+
+/-- The text is elaborated, and its run is stuck. -/
+def stuck (src : String) : Bool :=
+  match Frontend.Checked.parse (asciiBytes src.toList) with
+  | .error _ => false
+  | .ok u => [Pipeline.legacy, .viaIR].all fun p =>
+      match elaborate (resolveUnit { pipeline := p } u) with
+      | none => false
+      | some el => match runT p el.res.env el.prog with
+        | (.error (.stuck _), _) => true
+        | _ => false
+
 def logged (ls : List (List UInt8)) : Option (Outcome × List (List UInt8)) :=
   some (.success [], ls)
 def reverted (d : List UInt8) : Option (Outcome × List (List UInt8)) := some (.revert d, [])
@@ -246,16 +272,26 @@ def reverted (d : List UInt8) : Option (Outcome × List (List UInt8)) := some (.
     function h(string memory x, uint n) external { emit Ev(x, n); }" "this.h(s, f());")
   (logged [selOf "Ev(string,uint256)" ++ encoded "old"])
 
+-- the finding with storage `bytes` (solc: `2`, the new contents, in both)
+def bytesText (decl body : String) : String :=
+  "contract T { " ++ decl ++ " bytes s;
+    function f() internal returns (uint) { s = hex\"02\"; return 7; }
+    function t() public { s = hex\"01\"; " ++ body ++ " } }"
+#guard both (bytesText "error Er(bytes s, uint n);" "revert Er(s, f());")
+  (reverted (selOf "Er(bytes,uint256)" ++ word 64 ++ word 7 ++ word 1 ++ pad32 [1]))
+#guard both (bytesText "event Ev(bytes s, uint n);" "emit Ev(s, f());")
+  (logged [selOf "Ev(bytes,uint256)" ++ word 64 ++ word 7 ++ word 1 ++ pad32 [1]])
+
 -- 1 (known): solc has topics `1`, `3` and data `2`
 #guard both (member "event E(uint indexed a, uint b, uint indexed c);" "emit E(1, 2, 3);")
   (logged [selOf "E(uint256,uint256,uint256)" ++ word 1 ++ word 2 ++ word 3])
 
--- 2 (known): solc has the hash of `"abc"` as a topic and data `9`; a struct is refused
+-- 2 (known): solc has the hash of `"abc"` as a topic and data `9`; a struct run is stuck
 #guard both (member "event E(string indexed s, uint z);" "emit E(\"abc\", 9);")
   (logged [selOf "E(string,uint256)" ++ word 64 ++ word 9 ++ word 3 ++ pad32 (ascii "abc")])
 #guard both (member "event E(bytes indexed s, uint z);" "emit E(hex\"0102\", 9);")
   (logged [selOf "E(bytes,uint256)" ++ word 64 ++ word 9 ++ word 2 ++ pad32 [1, 2]])
-#guard both (member "struct S { uint x; uint y; } event E(S indexed p);" "emit E(S(4, 5));") none
+#guard stuck (member "struct S { uint x; uint y; } event E(S indexed p);" "emit E(S(4, 5));")
 
 -- 3
 #guard both (member "event E(uint a); event E(string s); event E(uint a, uint b);"
@@ -264,8 +300,8 @@ def reverted (d : List UInt8) : Option (Outcome × List (List UInt8)) := some (.
     selOf "E(uint256)" ++ word 7, selOf "E(uint256,uint256)" ++ word 1 ++ word 2])
 
 -- 4: refused; the positional form is accepted
-#guard both (member "event E(uint a, uint b);" "emit E({b: 2, a: 1});") none
-#guard both (member "error E(uint a, uint b);" "revert E({b: 2, a: 1});") none
+#guard refused (member "event E(uint a, uint b);" "emit E({b: 2, a: 1});")
+#guard refused (member "error E(uint a, uint b);" "revert E({b: 2, a: 1});")
 #guard both (member "error E(uint a, uint b);" "revert E(1, 2);")
   (reverted (selOf "E(uint256,uint256)" ++ word 1 ++ word 2))
 
@@ -280,12 +316,14 @@ def reverted (d : List UInt8) : Option (Outcome × List (List UInt8)) := some (.
     word 3 ++ pad32 (ascii "abc") ++ word 1 ++ pad32 [1]))
 
 -- 7: refused; `require` with a string is accepted
-#guard both (member "error Er(uint a);" "require(true, Er(1));") none
+#guard refused (member "error Er(uint a);" "require(true, Er(1));")
 #guard both (member "error Er(uint a);" "require(true, \"m\");") (logged [])
 
 -- 8: a qualified name is refused; an inherited or file-level error has its bare signature
-#guard both ("library L { error Er(uint a); } " ++ member "" "revert L.Er(1);") none
-#guard both ("library L { event Ev(uint a); } " ++ member "" "emit L.Ev(1);") none
+#guard refused ("library L { error Er(uint a); } " ++ member "" "revert L.Er(1);")
+#guard refused ("library L { event Ev(uint a); } " ++ member "" "emit L.Ev(1);")
+#guard both ("library L { error Er(uint a); } " ++ member "error Er(uint a);" "revert Er(1);")
+  (reverted (selOf "Er(uint256)" ++ word 1))
 #guard both "contract B { error Er(uint a); }
     contract T is B { function t() public { revert Er(1); } }"
   (reverted (selOf "Er(uint256)" ++ word 1))
@@ -309,7 +347,7 @@ def C : Contract := contract!{
 
 def σ : State C [] := { State.init C with tx := { selfAddress := ⟨7, rfl⟩ } }
 
--- the finding's contract: solc's data, `"new"` (110, 101, 119)
+-- the finding's `revert`: solc's data, `"new"` (110, 101, 119)
 #guard (Prog.run σ (sol[C]{ try this.late() { assert(false); } catch (bytes memory d) {
   assert(d.length == 132 && d[67] == 7 && d[99] == 3 &&
     d[100] == 110 && d[101] == 101 && d[102] == 119); } })).isOk
