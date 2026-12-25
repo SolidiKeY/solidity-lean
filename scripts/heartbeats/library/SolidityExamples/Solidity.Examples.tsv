@@ -377,6 +377,7 @@ Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
 Frontend.MachineDirectives	3280	c06a57018b78f631
 FrontendValidation.ConstValTotal	44227	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
+GhostState.InOut	46494	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
 GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
