@@ -9,6 +9,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/InferV2/UdvtTyping.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
 | `Examples/Source/InferUdvtV2.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
 | `Semantics/Surface/Annotations.lean` | [surface-annotations.md](semantics.d/surface-annotations.md) |  |
+| `Correctness/Surface/CompiledCode.lean` | [surface-compiled-code.md](semantics.d/surface-compiled-code.md) |  |
 | `Semantics/Surface/LowerCorrect/ForTarget.lean` | [surface-for-target.md](semantics.d/surface-for-target.md) |  |
 | `Semantics/Surface/RunFuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
 | `Examples/Semantics/Surface/Fuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
