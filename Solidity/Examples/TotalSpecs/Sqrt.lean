@@ -751,16 +751,15 @@ theorem body_run (σ : State Sqrt [.val .uint, .val .uint]) (h0 : at' σ .here =
     · exact ret_nil (ret_nil (ret_nil
         ⟨ens_small h3 decide_eq_true_iff (by rw [h]; exact h0), rfl, rfl, rfl⟩))
 
-/-- `sqrt(y)` run from every caller state, for every argument. -/
+/-- The body of `sqrt(y)`, entered as a call enters it, for every argument and state: it returns
+the floor square root over `Nat`, and the storage and the ledger are unchanged. -/
 theorem sqrt_run (σ : State Sqrt [.val .uint]) :
     Returns ((call_part% 1 sqrtCall).enterT σ).st (call_part% 2 sqrtCall) fun τ =>
       Floor (at' σ .here) (at' τ .here) ∧ τ.storage = σ.storage ∧ τ.net = σ.net :=
   let ⟨o, h, he, _, hs⟩ := body_run ((call_part% 1 sqrtCall).enterT σ).st rfl
   ⟨o, h, he.floor, hs⟩
 
-/-- `2 ^ 256 - 1`, the maximal `uint`. -/
-def maxWord : PrimTy.uint.Denote :=
-  ⟨115792089237316195423570985008687907853269984665640564039457584007913129639935, by decide⟩
+open SumInvariants.FeeOnTransfer (maxWord)
 
 theorem maxWord_toNat : maxWord.1.toNat = W - 1 := by decide
 
