@@ -49,7 +49,7 @@ theorem literalBytes_mem {H : HeapTy} (F : Fr) (n : Nat) (bs : Roadmap.Bytes) :
 theorem literalString_mem {H : HeapTy} (F : Fr) (n : Nat) (bs : Roadmap.Bytes) :
     Hoare (MemOK E H) (convRV F n (.string .memory) (.strLit bs) : EM E Γ _)
       (fun v y => MemOK E H y ∧ RValOK E y.2.heap.ty v) (fun _ y => MemOK E H y) := by
-  rw [ConvRVLaws.stringLit_string]
+  change Hoare _ (do let v ← allocRef (Data.string (l := .memory) bs); pure (.val v)) _ _
   exact Hoare.bind (allocString_mem bs) fun v => Hoare.pure' fun _ h => h
 
 #print axioms literalBytes_mem

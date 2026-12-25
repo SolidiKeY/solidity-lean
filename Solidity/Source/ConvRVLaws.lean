@@ -71,14 +71,6 @@ theorem stringLit_bytes (F : Fr) (n : Nat) {bs : List UInt8} (v : RVal E.layout 
   | strLit => rfl
   | val x => cases x <;> contradiction
 
-/-- A string literal converts to `string memory` by one allocation. -/
-theorem stringLit_string (F : Fr) (n : Nat) {bs : List UInt8} (v : RVal E.layout (.stringLit bs)) :
-    convRV F n (.string .memory) v =
-      (do return .val (← allocRef (Data.string (l := .memory) bs)) : EM E Γ _) := by
-  cases v with
-  | strLit => rfl
-  | val x => cases x <;> contradiction
-
 /-- Case analysis on `convRV`: a property of all its branches holds of the conversion. Use it
 in place of `split`; each branch carries what is known about the source type. -/
 theorem cases {σ τ : STy} (P : EM E Γ (RVal E.layout τ) → Prop) (F : Fr) (n : Nat)
