@@ -117,7 +117,8 @@ import Solidity.Frontend.ExpressionUniqueness.RootLevelControls
 import Solidity.Frontend.ExpressionUniqueness.SpanControls
 import Solidity.Frontend.ExpressionUniqueness.UnaryControls
 import Solidity.Frontend.LiteralGrammarH28.FullControls
-import Solidity.Frontend.NumericLiteralProofs.Controls
+import Solidity.Frontend.LiteralGrammarH28.Utf8Shape
+import Solidity.Frontend.NumericLiteralProofs.Fixtures
 import Solidity.Frontend.PaymentImport
 import Solidity.Frontend.QualifiedUnits.NormalizationAdequacy
 import Solidity.Frontend.QualifiedUnits.SignatureGap

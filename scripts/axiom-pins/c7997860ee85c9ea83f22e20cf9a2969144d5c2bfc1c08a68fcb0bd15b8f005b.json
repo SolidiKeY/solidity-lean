@@ -1,0 +1,54 @@
+{
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.absorb_length": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.bidi_restart": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.bodyMode_none": [],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.canonNat_nil": [],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.denominationBytes_table": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.eip55_case_flips": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.eip55_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.fixture_row_control_expected": [],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.hexDigits_separator": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.hexVal_eq": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.isAlpha_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.isHexDigit_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.keccak256_length": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.lowerHex_eq": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.noGlue_yul": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.split_point": [],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.utf8Shape_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.utf8Value_other": [],
+ "Solidity/Examples/MutationKills/LiteralGrammar.lean:Solidity.Examples.MutationKills.LiteralGrammar.wordNonliteral_num": []
+}
