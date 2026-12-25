@@ -6,9 +6,9 @@ import Solidity.Calculus.LoopFrames.Programs
 
 Each theorem states a property of a definition of `Calculus/LoopFrames/` that fails under
 a one-change mutant of it.  Either every module naming the definition still checked under
-the mutant, or only the script of a soundness proof broke, whose statement the mutant
-keeps: a comparison that answers `false` too often is sound, and a footprint of `none` is.
-The docstrings name the change.
+the mutant, or only proof scripts broke, whose statements do not refute it: they allow a
+comparison that answers `false` too often, a local not known, a footprint of `none`, and a
+weaker `FObj.Is`, `KeptSt` or `Keeps`.  The docstrings name the change.
 -/
 
 namespace Solidity.Examples.MutationKills.LoopFrames
@@ -87,7 +87,7 @@ theorem set_other {t : LTy} (ρ : AEnv C Γ₀ Γ) (i j : Idx Γ t) (x : AVal C 
 
 /-! ## Bodies whose writes have a name -/
 
-/-- `accounts[msg.value].balance = 0;` writes that entry.  Mutant: `absSimple` does not
+/-- `accounts[msg.value].balance = 0;` writes that entry's `balance`.  Mutant: `absSimple` does not
 know `msg.value`. -/
 theorem admits_env : Prog.admits (C := Ledgers) (Γ := AliasΓ)
     (.cons (.assign (.field (.loc (.index .map (.loc (.root "accounts" rfl))
@@ -99,8 +99,8 @@ theorem admits_env : Prog.admits (C := Ledgers) (Γ := AliasΓ)
 object of a memory alias. -/
 theorem admits_memAlias : Prog.admits (C := Ledgers) (Γ := MemΓ)
     (.cons (.declMem (.array (.prim .uint)) (.user "zs") (some (.alias (.var xsI rfl))) rfl rfl)
-    (.cons (.assignMem (.index .dyn (.var .here rfl) (num 0)) (.val (num 0))) .nil)) xsF = true := by
-  decide
+    (.cons (.assignMem (.index .dyn (.var .here rfl) (num 0)) (.val (num 0))) .nil))
+    { mem := [⟨_, .at xsI, .index .dyn (.at (.lit 0 rfl))⟩] } = true := by decide
 
 /-- `i = 1; bank.balances[i] = 0;` writes `bank.balances[1]`.  Mutant: `next` forgets the
 value assigned. -/
@@ -111,8 +111,8 @@ theorem admits_assigned : Prog.admits (C := Ledgers) (Γ := ClearΓ)
     { store := [⟨_, .index .map (.field (.root "bank" rfl) "balances" rfl) (.at (.lit 1 rfl))⟩] } =
       true := by decide
 
-/-- A call of a recursive `f` whose body is `bank.total = 0;` writes `bank.total`.
-Mutant: no footprint for a recursive call. -/
+/-- A `callRec` of `f`, whose body is `bank.total = 0;`, writes `bank.total`.
+Mutant: no footprint for a `callRec`. -/
 theorem admits_callRec : Prog.admits (C := Ledgers) (Γ := AliasΓ)
     (.cons (.callRec "f" 1 .nil .none fun _ =>
       .cons (.assign (.field bankP "total" rfl) (.val (num 0))) .nil) .nil)
@@ -133,7 +133,8 @@ theorem foot_require (c : Val C Γ .bool) (P : Prog C Γ Δ) (ρ : AEnv C Γ₀ 
 
 /-! ## What a frame keeps -/
 
-/-- A memory local names one object.  Mutant: `FObj.Is` holds of every identity. -/
+/-- A memory local names one object.  Mutant: `FObj.Is` holds of every
+identity once the local is bound. -/
 theorem obj_is_unique {σ₀ : State C Γ₀} {R : RefTy} {i : Idx Γ₀ (.mem R)} {n m : Nat}
     (hn : (FObj.at i).Is σ₀ n) (hm : (FObj.at i).Is σ₀ m) : n = m := by
   obtain ⟨r, hr, rfl⟩ := hn
