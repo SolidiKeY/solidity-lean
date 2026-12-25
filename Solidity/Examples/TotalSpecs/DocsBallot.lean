@@ -338,6 +338,18 @@ theorem right_given : ⊨ᶠ dl!{
     exact ⟨fun e => absurd (congrArg Subtype.val (hw.symm.trans (Option.some.inj e)))
       (by decide), hv.trans h2, h4, h5⟩
 
+end Semantic
+
+/-- The results, for one pin. -/
+def results := And.intro @give_total @right_given
+/--
+info: 'Solidity.Examples.TotalSpecs.DocsBallot.results' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms results
+
+section Semantic
+
 /-! ## `vote` -/
 
 def voteCall : Fml DocsBallot [] := dl!{ [ vote(p); ] true }
@@ -439,16 +451,11 @@ theorem voteReq_iff (σ : State DocsBallot [.val .uint]) : holds σ voteReq ↔
     simp only [Option.some.injEq, decide_eq_true_eq]
     omega
 
-section Steps
-variable {Γ : Ctx} {σ : State DocsBallot Γ}
-
-theorem ne_ok {c d : Val DocsBallot Γ .uint} {h1 h2} {x y : Word}
-    (hc : c.evalT σ = .ok x) (hd : d.evalT σ = .ok y) :
+theorem ne_ok {Γ : Ctx} {σ : State DocsBallot Γ} {c d : Val DocsBallot Γ .uint} {h1 h2}
+    {x y : Word} (hc : c.evalT σ = .ok x) (hd : d.evalT σ = .ok y) :
     (Val.binop .neB h1 h2 c d).evalT σ =
       .ok (show PrimTy.bool.Denote from !decide (x.1 = y.1)) := by
   simp only [Val.evalT, hc, hd]; rfl
-
-end Steps
 
 section Add
 variable {Γ : Ctx} {τ : State DocsBallot Γ} {i j : Idx Γ (.val .uint)}
@@ -826,15 +833,14 @@ theorem vote_needs_bound {Γ : Ctx} {ens frame : Fml DocsBallot (Olds ++ [.val .
       rw [show len σ.storage = 0 from hl] at this
       exact absurd this (Int.lt_irrefl 0)
 
-/-- The results, for one pin. -/
-def results := And.intro @give_total <| And.intro @vote_total <| And.intro @right_given <|
-  And.intro @can_vote <| And.intro @new_voter_votes <| And.intro new_voter_exists <|
-  And.intro @marked_cannot_vote <|
-  And.intro @no_second_vote @vote_needs_bound
+/-- The results on `vote`, for one pin. -/
+def vote_results := And.intro @vote_total <| And.intro @can_vote <|
+  And.intro @new_voter_votes <| And.intro new_voter_exists <|
+  And.intro @marked_cannot_vote <| And.intro @no_second_vote @vote_needs_bound
 /--
-info: 'Solidity.Examples.TotalSpecs.DocsBallot.results' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Solidity.Examples.TotalSpecs.DocsBallot.vote_results' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms results
+#print axioms vote_results
 
 end Solidity.Examples.TotalSpecs.DocsBallot
