@@ -1,5 +1,7 @@
 {
- "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.boolTable_only": [
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.code_sorted": [
+  "Classical.choice",
+  "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.codec_field_find": [
@@ -25,7 +27,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.uintTable_only": [
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.tables_only": [
   "Quot.sound",
   "propext"
  ]
