@@ -1,19 +1,30 @@
+import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
+import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
+import Solidity.Semantics.Surface.LowerCorrect.StraightShape
 
 /-!
-# The loop lowering's output: shape, scopes and hidden flags
+# The loop lowering's output: may-flags, scopes and hidden flags
 
-Static facts about `XStmt.lower` and `XProg.lower`; no run, no state.
+Static facts about `XStmt.lower` and `XProg.lower`; no run, no state.  What
+each statement lowers to is elsewhere, and used here: `XLower.Straight`
+(`StraightShape.lean`) for `stmt`, `ite`, `block` and the jumps,
+`XStmt.lower_loop_iff` (`ForTarget.lean`), `XLower.DoWhile.lower_ok_iff`
+(`DoWhileTarget.lean`), and `XProg.lower_nil`, `XProg.lower_cons_ok_iff`
+(`SequenceShape.lean`).
 
-* Inversion: `XStmt.lower_stmt`, `_ite`, `_block`, `_brk`, `_cont`, `_ret`;
-  `XProg.lower_nil_iff`, `XProg.lower_cons_false` (the rest joined directly),
-  `XProg.lower_cons_true` (joined under `XLower.guard`) and `XProg.lower_cons`
-  (one of the two).  Of `loop` and `doWhile` only that the result is one block
-  in the same scope (`XStmt.lower_loop_block`, `XStmt.lower_doWhile_block`).
-  A false may-flag is an intrinsic statement's: `XStmt.lower_false`.
-* Scopes: `XStmt.lower_over`.
+* May-flags: a false one is an intrinsic statement's (`XStmt.lower_false`).
+* Sequences, read off `XProg.lower_cons_ok_iff` by the head's may-flag: the
+  rest joined directly (`XProg.lower_cons_false`) or under `XLower.guard`
+  (`XProg.lower_cons_true`), one of the two (`XProg.lower_cons`); the empty one,
+  `XProg.lower_nil_iff`.
+* Scopes: a lowered statement pushes what the statement pushes
+  (`XStmt.lower_over`).
 * Flags: every lowered statement keeps `XLower.Flags.Hidden`
-  (`Flags.Hidden.lower`).
+  (`Flags.Hidden.lower`).  That it holds first, in a loop and past pushed
+  locals is `Flags.hidden_top`, `Hidden.inner` and `Hidden.ofExt`
+  (`Flags/Hidden.lean`).
 -/
 
 namespace Solidity
@@ -21,79 +32,13 @@ namespace Solidity
 variable {C : Contract} {Γ Γt : Ctx}
 
 open XLower
-
-/-- What `XStmt.lower` returns: the target context, the thinning into it, the
-lowered sequence and whether it may set a flag. -/
-abbrev XLower.Lowered (C : Contract) (Γt Γ' : Ctx) : Type :=
-  (Γt' : Ctx) × Thin Γ' Γt' × Prog C Γt Γt' × Bool
-
-/-! ## Inversion -/
+open XLower.Straight (lower_stmt lower_ite lower_block lower_brk lower_cont lower_ret)
 
 section Inversion
 
 variable {th : Thin Γ Γt} {f : Flags Γt}
 
-theorem XStmt.lower_stmt {Γ' : Ctx} {s : Stmt C Γ Γ'}
-    {r : Lowered C Γt Γ'} :
-    XStmt.lower th f (.stmt s) = .ok r ↔ r = ⟨_, (s.wk th).2.1, one (s.wk th).2.2, false⟩ :=
-  ⟨fun h => (Except.ok.inj h).symm, fun h => h ▸ rfl⟩
-
-theorem XStmt.lower_ite {Γ₁ Γ₂ : Ctx} {c : Val C Γ .bool} {thn : XProg C Γ Γ₁} {els : XProg C Γ Γ₂}
-    {r : Lowered C Γt Γ} :
-    XStmt.lower th f (.ite c thn els) = .ok r ↔
-      ∃ thn' els', XProg.lower th f thn = .ok thn' ∧ XProg.lower th f els = .ok els' ∧
-        r = ⟨Γt, th, one (.ite (c.wk th) thn'.2 els'.2), true⟩ := by
-  simp only [XStmt.lower, bind, Except.bind, pure, Except.pure]
-  cases XProg.lower th f thn <;> cases XProg.lower th f els <;>
-    simp [eq_comm]
-
-theorem XStmt.lower_block {Γ₁ : Ctx} {body : XProg C Γ Γ₁}
-    {r : Lowered C Γt Γ} :
-    XStmt.lower th f (.block body) = .ok r ↔
-      ∃ body', XProg.lower th f body = .ok body' ∧ r = ⟨Γt, th, one (.block body'.2), true⟩ := by
-  simp only [XStmt.lower, bind, Except.bind, pure, Except.pure]
-  cases XProg.lower th f body <;> simp [eq_comm]
-
-/-- Closes the inversion of a jump: it reads the innermost loop's flags. -/
-local macro "loop_flags " f:ident : tactic => `(tactic| (
-  simp only [XStmt.lower]
-  rcases ($f).loop with _ | ⟨b, k⟩
-  · exact ⟨nofun, nofun⟩
-  · exact ⟨fun h => ⟨b, k, rfl, (Except.ok.inj h).symm⟩,
-      fun ⟨_, _, ho, h⟩ => by cases ho; cases h; rfl⟩))
-
-theorem XStmt.lower_brk {r : Lowered C Γt Γ} : XStmt.lower th f .brk = .ok r ↔
-    ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set b true), true⟩ := by loop_flags f
-
-theorem XStmt.lower_cont {r : Lowered C Γt Γ} : XStmt.lower th f .cont = .ok r ↔
-    ∃ b k, f.loop = some (b, k) ∧ r = ⟨Γt, th, one (set k true), true⟩ := by loop_flags f
-
-theorem XStmt.lower_ret {r : Lowered C Γt Γ} :
-    XStmt.lower th f .ret = .ok r ↔ r = ⟨Γt, th, one (set f.ret true), true⟩ :=
-  ⟨fun h => (Except.ok.inj h).symm, fun h => h ▸ rfl⟩
-
-/-- A lowered `for` is one block, in the same scope, that may set a flag. -/
-theorem XStmt.lower_loop_block {Γc Γ₁ Γu : Ctx} {a : LoopAnn C Γ} {pre : Prog C Γ Γc}
-    {c : Val C Γc .bool} {body : XProg C Γ Γ₁} {u : Prog C Γ Γu}
-    {r : Lowered C Γt Γ}
-    (h : XStmt.lower th f (.loop a pre c body u) = .ok r) :
-    ∃ (Δ : Ctx) (B : Prog C Γt Δ), r = ⟨Γt, th, one (.block B), true⟩ := by
-  simp only [XStmt.lower, bind, Except.bind, pure, Except.pure] at h
-  split at h
-  · cases h
-  · exact ⟨_, _, (Except.ok.inj h).symm⟩
-
-/-- A lowered `do … while` is one block, in the same scope, that may set a
-flag. -/
-theorem XStmt.lower_doWhile_block {Γ₁ Γc : Ctx} {a : LoopAnn C Γ} {body : XProg C Γ Γ₁}
-    {pre : Prog C Γ Γc} {c : Val C Γc .bool}
-    {r : Lowered C Γt Γ}
-    (h : XStmt.lower th f (.doWhile a body pre c) = .ok r) :
-    ∃ (Δ : Ctx) (B : Prog C Γt Δ), r = ⟨Γt, th, one (.block B), true⟩ := by
-  simp only [XStmt.lower, bind, Except.bind, pure, Except.pure] at h
-  split at h
-  · cases h
-  · exact ⟨_, _, (Except.ok.inj h).symm⟩
+/-! ## May-flags -/
 
 /-- **Only an intrinsic statement is lowered with a false may-flag.** -/
 theorem XStmt.lower_false {Γ' Γt' : Ctx} {s : XStmt C Γ Γ'} {th' : Thin Γ' Γt'}
@@ -101,58 +46,62 @@ theorem XStmt.lower_false {Γ' Γt' : Ctx} {s : XStmt C Γ Γ'} {th' : Thin Γ' 
     ∃ s₀ : Stmt C Γ Γ', s = .stmt s₀ := by
   cases s with
   | stmt s₀ => exact ⟨s₀, rfl⟩
-  | ite => obtain ⟨_, _, _, _, h⟩ := XStmt.lower_ite.1 h; cases h
-  | block => obtain ⟨_, _, h⟩ := XStmt.lower_block.1 h; cases h
-  | loop => obtain ⟨_, _, h⟩ := XStmt.lower_loop_block h; cases h
-  | doWhile => obtain ⟨_, _, h⟩ := XStmt.lower_doWhile_block h; cases h
-  | brk => obtain ⟨_, _, _, h⟩ := XStmt.lower_brk.1 h; cases h
-  | cont => obtain ⟨_, _, _, h⟩ := XStmt.lower_cont.1 h; cases h
-  | ret => cases XStmt.lower_ret.1 h
+  | ite => obtain ⟨_, _, _, _, _, _, h⟩ := lower_ite.1 h; cases h
+  | block => obtain ⟨_, _, _, h⟩ := lower_block.1 h; cases h
+  | loop => obtain ⟨_, _, _, h⟩ := (XStmt.lower_loop_iff ..).1 h; cases h
+  | doWhile => obtain ⟨_, _, _, h⟩ := (DoWhile.lower_ok_iff ..).1 h; cases h
+  | brk => obtain ⟨_, _, _, h⟩ := lower_brk.1 h; cases h
+  | cont => obtain ⟨_, _, _, h⟩ := lower_cont.1 h; cases h
+  | ret => cases lower_ret.1 h
 
+/-! ## Sequences -/
+
+/-- The empty sequence lowers only to the empty sequence. -/
 theorem XProg.lower_nil_iff {r : (Γt' : Ctx) × Prog C Γt Γt'} :
-    XProg.lower th f (.nil : XProg C Γ Γ) = .ok r ↔ r = ⟨Γt, .nil⟩ :=
-  ⟨fun h => (Except.ok.inj h).symm, fun h => h ▸ rfl⟩
+    XProg.lower th f (.nil : XProg C Γ Γ) = .ok r ↔ r = ⟨Γt, .nil⟩ := by
+  rw [XProg.lower_nil, Except.ok.injEq, eq_comm]
 
 section Cons
 
 variable {Γ₁ Γ₂ Γt₁ : Ctx} {s : XStmt C Γ Γ₁} {P : XProg C Γ₁ Γ₂} {th₁ : Thin Γ₁ Γt₁}
-  {s' : Prog C Γt Γt₁}
+  {s' : Prog C Γt Γt₁} {r : (Γt' : Ctx) × Prog C Γt Γt'}
 
-/-- After a statement that sets no flag the rest is joined directly. -/
-theorem XProg.lower_cons_false (hs : XStmt.lower th f s = .ok ⟨Γt₁, th₁, s', false⟩)
-    {r : (Γt' : Ctx) × Prog C Γt Γt'} :
-    XProg.lower th f (.cons s P) = .ok r ↔
-      ∃ P', XProg.lower th₁ (f.ext s'.ext) P = .ok P' ∧ r = ⟨P'.1, s'.join P'.2⟩ := by
-  simp only [XProg.lower, hs, bind, Except.bind, pure, Except.pure]
-  cases XProg.lower th₁ (f.ext s'.ext) P <;> simp [eq_comm]
-
-/-- After a statement that may set a flag the rest is joined under the guard,
-its locals popped. -/
-theorem XProg.lower_cons_true (hs : XStmt.lower th f s = .ok ⟨Γt₁, th₁, s', true⟩)
-    {r : (Γt' : Ctx) × Prog C Γt Γt'} :
+/-- `XProg.lower_cons_ok_iff` for a head already lowered. -/
+private theorem XProg.lower_cons_of {may : Bool}
+    (hs : XStmt.lower th f s = .ok ⟨Γt₁, th₁, s', may⟩) :
     XProg.lower th f (.cons s P) = .ok r ↔
       ∃ P', XProg.lower th₁ (f.ext s'.ext) P = .ok P' ∧
-        r = ⟨Γt₁, s'.join (guard (f.ext s'.ext) P'.2)⟩ := by
-  simp only [XProg.lower, hs, bind, Except.bind, pure, Except.pure]
-  cases XProg.lower th₁ (f.ext s'.ext) P <;> simp [eq_comm]
+        r = if may then ⟨Γt₁, s'.join (guard (f.ext s'.ext) P'.2)⟩ else ⟨P'.1, s'.join P'.2⟩ := by
+  refine XProg.lower_cons_ok_iff.trans ⟨?_, fun ⟨_, hP, hr⟩ => ⟨_, _, _, _, _, _, hs, hP, hr⟩⟩
+  rintro ⟨_, _, _, _, _, _, h, hP, hr⟩
+  cases hs.symm.trans h
+  exact ⟨_, hP, hr⟩
+
+/-- After a statement that sets no flag the rest is joined directly. -/
+theorem XProg.lower_cons_false (hs : XStmt.lower th f s = .ok ⟨Γt₁, th₁, s', false⟩) :
+    XProg.lower th f (.cons s P) = .ok r ↔
+      ∃ P', XProg.lower th₁ (f.ext s'.ext) P = .ok P' ∧ r = ⟨P'.1, s'.join P'.2⟩ :=
+  XProg.lower_cons_of hs
+
+/-- After a statement that may set a flag the rest is joined under the guard,
+the rest's locals popped. -/
+theorem XProg.lower_cons_true (hs : XStmt.lower th f s = .ok ⟨Γt₁, th₁, s', true⟩) :
+    XProg.lower th f (.cons s P) = .ok r ↔
+      ∃ P', XProg.lower th₁ (f.ext s'.ext) P = .ok P' ∧
+        r = ⟨Γt₁, s'.join (guard (f.ext s'.ext) P'.2)⟩ :=
+  XProg.lower_cons_of hs
 
 /-- **A lowered sequence, inverted**: both halves lowered, joined in one of the
 two forms. -/
-theorem XProg.lower_cons {r : (Γt' : Ctx) × Prog C Γt Γt'}
-    (h : XProg.lower th f (.cons s P) = .ok r) :
+theorem XProg.lower_cons (h : XProg.lower th f (.cons s P) = .ok r) :
     ∃ (Γt₁ : Ctx) (th₁ : Thin Γ₁ Γt₁) (s' : Prog C Γt Γt₁) (P' : (Γt' : Ctx) × Prog C Γt₁ Γt'),
       XProg.lower th₁ (f.ext s'.ext) P = .ok P' ∧
       ((XStmt.lower th f s = .ok ⟨Γt₁, th₁, s', false⟩ ∧ r = ⟨P'.1, s'.join P'.2⟩) ∨
        (XStmt.lower th f s = .ok ⟨Γt₁, th₁, s', true⟩ ∧
           r = ⟨Γt₁, s'.join (guard (f.ext s'.ext) P'.2)⟩)) := by
-  cases hs : XStmt.lower th f s with
-  | error e => simp only [XProg.lower, hs, bind, Except.bind] at h; cases h
-  | ok q =>
-    obtain ⟨Γt₁, th₁, s', _ | _⟩ := q
-    · obtain ⟨P', hP, hr⟩ := (XProg.lower_cons_false hs).1 h
-      exact ⟨Γt₁, th₁, s', P', hP, .inl ⟨rfl, hr⟩⟩
-    · obtain ⟨P', hP, hr⟩ := (XProg.lower_cons_true hs).1 h
-      exact ⟨Γt₁, th₁, s', P', hP, .inr ⟨rfl, hr⟩⟩
+  obtain ⟨_, _, _, _ | _, _, _, hs, hP, hr⟩ := XProg.lower_cons_ok_iff.1 h
+  · exact ⟨_, _, _, _, hP, .inl ⟨hs, hr⟩⟩
+  · exact ⟨_, _, _, _, hP, .inr ⟨hs, hr⟩⟩
 
 end Cons
 
@@ -165,16 +114,16 @@ theorem XStmt.lower_over {Γ' Γt' : Ctx} {s : XStmt C Γ Γ'} {th' : Thin Γ' �
     Thin.Over s.ext th s'.ext th' := by
   cases s with
   | stmt s₀ =>
-    cases XStmt.lower_stmt.1 h
+    cases lower_stmt.1 h
     show Thin.Over s₀.ext th ((s₀.wk th).2.2.ext.trans .refl) (s₀.wk th).2.1
     exact Stmt.wk_over th s₀
-  | ite => obtain ⟨_, _, _, _, h⟩ := XStmt.lower_ite.1 h; cases h; exact .refl th
-  | block => obtain ⟨_, _, h⟩ := XStmt.lower_block.1 h; cases h; exact .refl th
-  | loop => obtain ⟨_, _, h⟩ := XStmt.lower_loop_block h; cases h; exact .refl th
-  | doWhile => obtain ⟨_, _, h⟩ := XStmt.lower_doWhile_block h; cases h; exact .refl th
-  | brk => obtain ⟨_, _, _, h⟩ := XStmt.lower_brk.1 h; cases h; exact .refl th
-  | cont => obtain ⟨_, _, _, h⟩ := XStmt.lower_cont.1 h; cases h; exact .refl th
-  | ret => cases XStmt.lower_ret.1 h; exact .refl th
+  | ite => obtain ⟨_, _, _, _, _, _, h⟩ := lower_ite.1 h; cases h; exact .refl th
+  | block => obtain ⟨_, _, _, h⟩ := lower_block.1 h; cases h; exact .refl th
+  | loop => obtain ⟨_, _, _, h⟩ := (XStmt.lower_loop_iff ..).1 h; cases h; exact .refl th
+  | doWhile => obtain ⟨_, _, _, h⟩ := (DoWhile.lower_ok_iff ..).1 h; cases h; exact .refl th
+  | brk => obtain ⟨_, _, _, h⟩ := lower_brk.1 h; cases h; exact .refl th
+  | cont => obtain ⟨_, _, _, h⟩ := lower_cont.1 h; cases h; exact .refl th
+  | ret => cases lower_ret.1 h; exact .refl th
 
 end Inversion
 
@@ -224,12 +173,12 @@ def branchT (C : Contract) : Prog C Δ Δ :=
 
 theorem decl_lower (C : Contract) :
     XStmt.lower th f (.stmt (decl C)) = .ok ⟨Δ, .keep th, declT C, false⟩ :=
-  XStmt.lower_stmt.2 rfl
+  lower_stmt.2 rfl
 
 theorem branch_lower (C : Contract) :
     XStmt.lower (.keep th) f₁ (branch C) = .ok ⟨Δ, .keep th, branchT C, true⟩ :=
-  XStmt.lower_ite.2 ⟨⟨_, _⟩, ⟨_, _⟩,
-    (XProg.lower_cons_true (XStmt.lower_brk.2 ⟨_, _, rfl, rfl⟩)).2 ⟨_, XProg.lower_nil_iff.2 rfl, rfl⟩,
+  lower_ite.2 ⟨_, _, _, _,
+    (XProg.lower_cons_true (lower_brk.2 ⟨_, _, rfl, rfl⟩)).2 ⟨_, XProg.lower_nil_iff.2 rfl, rfl⟩,
     XProg.lower_nil_iff.2 rfl, rfl⟩
 
 /-- The declaration joined directly, the last statement under the guard. -/
@@ -237,7 +186,7 @@ theorem seq_lower (C : Contract) :
     XProg.lower th f (seq C) =
       .ok ⟨Δ, (declT C).join ((branchT C).join (guard f₁ (one (after C _))))⟩ :=
   (XProg.lower_cons_false (decl_lower C)).2 ⟨_, (XProg.lower_cons_true (branch_lower C)).2
-    ⟨_, (XProg.lower_cons_false (XStmt.lower_stmt.2 rfl)).2 ⟨_, XProg.lower_nil_iff.2 rfl, rfl⟩, rfl⟩,
+    ⟨_, (XProg.lower_cons_false (lower_stmt.2 rfl)).2 ⟨_, XProg.lower_nil_iff.2 rfl, rfl⟩, rfl⟩,
     rfl⟩
 
 /-- The declaration's scope ends together on both sides. -/
@@ -262,33 +211,21 @@ end LowerShapeCheck
 
 end Solidity
 
-/-- info: 'Solidity.XStmt.lower_stmt' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XStmt.lower_stmt
-/-- info: 'Solidity.XStmt.lower_ite' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XStmt.lower_ite
-/-- info: 'Solidity.XStmt.lower_block' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XStmt.lower_block
-/-- info: 'Solidity.XStmt.lower_brk' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XStmt.lower_brk
-/-- info: 'Solidity.XStmt.lower_cont' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XStmt.lower_cont
-/-- info: 'Solidity.XStmt.lower_ret' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XStmt.lower_ret
-/-- info: 'Solidity.XStmt.lower_false' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.XStmt.lower_false' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XStmt.lower_false
 /-- info: 'Solidity.XProg.lower_nil_iff' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XProg.lower_nil_iff
-/-- info: 'Solidity.XProg.lower_cons_false' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.XProg.lower_cons_false' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XProg.lower_cons_false
-/-- info: 'Solidity.XProg.lower_cons_true' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.XProg.lower_cons_true' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XProg.lower_cons_true
-/-- info: 'Solidity.XProg.lower_cons' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.XProg.lower_cons' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XProg.lower_cons
-/-- info: 'Solidity.XStmt.lower_over' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.XStmt.lower_over' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XStmt.lower_over
 /-- info: 'Solidity.XLower.Flags.Hidden.lower' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XLower.Flags.Hidden.lower
-/-- info: 'Solidity.LowerShapeCheck.seq_lower' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.LowerShapeCheck.seq_lower' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.LowerShapeCheck.seq_lower
 /-- info: 'Solidity.LowerShapeCheck.hidden' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.LowerShapeCheck.hidden

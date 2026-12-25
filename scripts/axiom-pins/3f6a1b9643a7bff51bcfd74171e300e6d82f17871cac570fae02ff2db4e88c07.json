@@ -3,7 +3,6 @@
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.LowerShapeCheck.seq_lower": [
-  "Quot.sound",
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Flags.Hidden.lower": [
@@ -11,46 +10,21 @@
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_cons": [
-  "Quot.sound",
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_cons_false": [
-  "Quot.sound",
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_cons_true": [
-  "Quot.sound",
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_nil_iff": [
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_block": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_brk": [
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_cont": [
-  "propext"
- ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_false": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_ite": [
-  "Quot.sound",
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_over": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_ret": [
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_stmt": [
   "propext"
  ]
 }
