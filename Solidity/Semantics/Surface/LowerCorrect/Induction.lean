@@ -44,7 +44,7 @@ theorem LowerCases.body_sim (h : LowerCases C) (X : XProg C Γ Δ)
     Sim (.drop .refl) ⟨.here, none⟩ (.drop .refl) .refl (σ.push (t := .val .bool) false)
       (XRun.scope X.ext (X.run σ))
       ((body'.run (σ.push (t := .val .bool) false)).map (Out.drop body'.ext)) :=
-  h.progOk X _ _ body' Flags.ok_start hl _ (Flags.at_start σ)
+  h.progOk X _ _ body' Flags.hidden_top hl _ (Flags.at_start σ)
 
 /-- **A whole body as `XProg.runTop`**: given the cases, the lowered body's
 run, its locals popped and the `return` flag dropped, is the surface body's. -/
