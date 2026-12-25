@@ -1,4 +1,3 @@
-import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.BoundsV2
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Bounds
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Preparation
@@ -7,9 +6,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Preparation
 
 `callTailBelow_of_outputsV2`: `CallTailBelow` holds at `ElabV3.weightedRank C p`, with the
 call's own rank as cutoff, for every knot whose hoisted outputs respect `R`, every reader,
-state and memo, when `p` satisfies `CallTailBoundsV2 C R p`. Its conclusion is the statement
-of the field `RankCompose.OpenRoutes.tail`, side conditions included. The potential takes
-values in any type with a well-founded relation; no transitivity is used.
+state and memo, when `p` satisfies `CallTailBoundsV2 C R p`: the statement of the field
+`RankCompose.OpenRoutes.tail`, for any well-founded relation (no transitivity is used).
 No potential within the bounds is given, and `Solidity.Goals.elabKernelTotal` is not proved. -/
 namespace Solidity.ElabAgree.HoistCallTailDecreases
 open Semantics ElabV2 HoistSlice ElabControlProof HoistConditional HoistBuiltinDecreases
@@ -17,31 +15,27 @@ open Semantics ElabV2 HoistSlice ElabControlProof HoistConditional HoistBuiltinD
 variable {C : Contract} {R : RawExpr → RawExpr → Prop}
   {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α}
   {k : DecodeKnot C} {f : String} {args : List RawExpr} {sc : ElabScope}
-
 local notation "rank" => ElabV3.weightedRank C p
 /-- The rank of the call itself; the lemmas on one route name its parts alike. -/
 local notation "own" => ElabV3.weightedRank C p (Call.hoist (RawExpr.call f args)) sc
-
 private theorem request_belowV2 {e a : RawExpr} {i : Call} (r : Requests C R a i)
     (h : WellFoundedRelation.rel (p i sc) (p (.hoist e) sc)) : LowerV2 C p e sc i sc := by
   induction r with
   | operand _ _ ih => exact ih h
   | _ => exact Prod.Lex.right _ h
-
 private theorem stmtsBelow_of_memV2 {e : RawExpr} (ss : List RawStmt) (st : ECtx × Nat)
     (memo : CallMemo) (h : ∀ s ∈ ss, LowerV2 C p e sc (.stmt s) sc) :
     HoistEncodeConditional.StmtsBelow rank (rank (.hoist e) sc) k sc ss st memo := by
   induction ss generalizing st memo with
   | nil => trivial
-  | cons s ss ih =>
-    exact ⟨h s List.mem_cons_self, fun _ st' memo' _ =>
-      ih st' memo' fun t ht => h t (List.mem_cons_of_mem _ ht)⟩
-
+  | cons s ss ih => exact ⟨h s List.mem_cons_self, fun _ _ _ _ => ih _ _ fun t ht => h t (.tail _ ht)⟩
 variable [FreshNames]
+/-- What hoisting returns respects `R`. -/
+private abbrev Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) (k : DecodeKnot C) : Prop :=
+  ∀ e, Obs ((callBodyRec C k).hoist e) (fun out => R e out.2)
 
 /-- The sites of hoisting `a` lie below the call when its requests do. -/
-private theorem hoist_belowV2
-    (outputs : ∀ e, Obs ((callBodyRec C k).hoist e) (fun out => R e out.2)) {e a : RawExpr}
+private theorem hoist_belowV2 (outputs : Outputs C R k) {e a : RawExpr}
     (low : ∀ i, Requests C R a i → WellFoundedRelation.rel (p i sc) (p (.hoist e) sc))
     (st : ECtx × Nat) (memo : CallMemo) : Covered C k (fun K => (callBodyRec C K).hoist a) sc st memo
       fun site => LowerV2 C p e sc site.entry site.scope :=
@@ -98,12 +92,11 @@ theorem memory_belowV2 (bounds : CallTailBoundsV2 C R p) {h : RawExpr} {rest : L
         exact (List.map_id _).symm.trans (List.map_congr_left fun a ha => by
           obtain ⟨y, rfl⟩ := names a ha; rfl)⟩
     rw [MemoryDispatchInput.dispatch, actuals]
-    exact bounds.dispatchTree sc f args h rest value d.tag d.dst _ ys d.cands tag
-      (by simpa [actuals] using len) count declared (by split <;> simp [panicRevert])
+    exact bounds.dispatchTree sc f args h rest value d.tag d.dst ys d.cands tag
+      (by simpa [actuals] using len) count declared
 
 /-- **Declared call**: argument preparation, then the one `.callRet`. -/
-theorem declared_belowV2 (bounds : CallTailBoundsV2 C R p)
-    (outputs : ∀ e, Obs ((callBodyRec C k).hoist e) (fun out => R e out.2))
+private theorem declared_belowV2 (bounds : CallTailBoundsV2 C R p) (outputs : Outputs C R k)
     (call : Dispatched C sc f args) (ordinary : f ≠ callValueName) (st : ECtx × Nat)
     (memo : CallMemo) (site : DecodeSite) (reached : DecodeReached k
       (fun K => HoistCallResult.declaredCall C K f args) sc st memo site) :
@@ -112,7 +105,7 @@ theorem declared_belowV2 (bounds : CallTailBoundsV2 C R p)
     ?_ site reached
   refine .bind (arguments_coveredV2 (fun K => (callBodyRec C K).hoist) f args st memo
     (fun a ha => hoist_belowV2 outputs fun i => bounds.argument sc f args a i call ordinary ha)
-    fun known T y x st memo => lowerV2_stmt (bounds.lateCopy sc f args T y x call ordinary known))
+    fun on known T y x st memo => lowerV2_stmt (bounds.lateCopy sc f args T y x call ordinary on known))
     fun v next nextMemo run => ?_
   have prepared := prepared_of_outputs outputs _ f args _ _ _ _ _ _ run
   have length := prepared_length _ _ f args _ _ _ _ _ _ run
@@ -127,8 +120,7 @@ theorem declared_belowV2 (bounds : CallTailBoundsV2 C R p)
       prepared length (by simp))
 
 /-- **Function value through the reserved name.** -/
-theorem callValue_belowV2 (bounds : CallTailBoundsV2 C R p)
-    (outputs : ∀ e, Obs ((callBodyRec C k).hoist e) (fun out => R e out.2))
+private theorem callValue_belowV2 (bounds : CallTailBoundsV2 C R p) (outputs : Outputs C R k)
     (call : Dispatched C sc callValueName args) (st : ECtx × Nat) (memo : CallMemo) :
     CallValueBelow rank (rank (.hoist (.call callValueName args)) sc) k args sc st memo where
   base := by
@@ -188,7 +180,6 @@ theorem callTailBelow_of_outputsV2 (bounds : CallTailBoundsV2 C R p) (k : Decode
       · exact namedValue_belowV2 bounds call ‹_› _ st memo
       · exact declared
     · exact declared
-
 /-- info: 'Solidity.ElabAgree.HoistCallTailDecreases.callTailBelow_of_outputsV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callTailBelow_of_outputsV2
 end Solidity.ElabAgree.HoistCallTailDecreases

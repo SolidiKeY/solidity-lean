@@ -3,11 +3,13 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Bounds
 
 /-! # Version 2 of the inequalities of the call tail
 
-`CallTailBoundsV2 C R p` asks of a potential `p`, in any type with a well-founded relation,
-only what the selected route of the generic call tail requests. It speaks of raw syntax and
-scopes: no knot, reached state or `CallTailBelow`. Each clause carries the route that makes
-the request: none is about a call recognised before the tail, such as a byte literal
-(`Enters`), and `declaredResult` is for at most as many arguments as the source has. Version 1 implies version 2 on natural numbers (`CallTailBounds.version2`). -/
+`CallTailBoundsV2 C R p` bounds a potential `p`, in any type with a well-founded relation, at the
+requests of the generic call tail, on raw syntax and scopes alone. Each clause carries its route's
+side conditions: none is about a call recognised before the tail, such as a byte literal (`Enters`),
+and `declaredResult` is for at most as many arguments as the source has. Captures and prepared
+arguments are over-approximated, so a clause may ask more than production requests: `dispatchTree`
+allows an argument as tag, which production never picks.
+Version 1 implies version 2 on natural numbers (`CallTailBounds.version2`). -/
 namespace Solidity.ElabAgree.HoistCallTailDecreases
 open Semantics ElabV2 ElabV3.StructLiterals ElabKnotLaws.CallArm
 
@@ -45,7 +47,7 @@ abbrev Lowers {α : Type} [WellFoundedRelation α] (p : Call → ElabScope → �
   WellFoundedRelation.rel (p i sc) (p (.hoist (.call f args)) sc)
 
 /-- **The inequalities of the call tail, version 2**: one field per kind of request, against
-the requesting call at the same scope, and only for calls whose route makes it. -/
+the requesting call at the same scope, under the side conditions of the route. -/
 structure CallTailBoundsV2 (C : Contract) (R : RawExpr → RawExpr → Prop)
     {α : Type} [WellFoundedRelation α] (p : Call → ElabScope → α) : Prop where
   /-- The one argument of a conversion. -/
@@ -56,7 +58,7 @@ structure CallTailBoundsV2 (C : Contract) (R : RawExpr → RawExpr → Prop)
     Requests C R a i → Lowers p sc f args i
   /-- The copy of a reference argument that the source-order schedule runs last. -/
   lateCopy : ∀ sc f args T y x, Dispatched C sc f args → f ≠ callValueName →
-    f = "constructor" ∨ sc.funs.any (·.1 == f) = true →
+    C.evalOrder.binaryLeftToRight = true → f = "constructor" ∨ sc.funs.any (·.1 == f) = true →
     Lowers p sc f args (.stmt (.declMemory T y (some (.name x))))
   /-- The result of a declared function, at the prepared arguments. -/
   declaredResult : ∀ sc f args args' res w resNew, Dispatched C sc f args → f ≠ callValueName →
@@ -83,8 +85,7 @@ structure CallTailBoundsV2 (C : Contract) (R : RawExpr → RawExpr → Prop)
     Lowers p sc callValueName [.field b "push"] (.stmt (.declStoragePush T x b'))
   /-- A declared name called through the reserved one. -/
   redirect : ∀ sc g rest, Dispatched C sc callValueName (.name g :: rest) →
-    sc.funs.any (·.1 == g) = true →
-    Lowers p sc callValueName (.name g :: rest) (.hoist (.call g rest))
+    sc.funs.any (·.1 == g) = true → Lowers p sc callValueName (.name g :: rest) (.hoist (.call g rest))
   /-- A capture or the destination of a memory dispatch. -/
   dispatchCapture : ∀ sc f args h rest, ValueCall C sc f args h rest → ∀ T y e s,
     (e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) →
@@ -92,10 +93,11 @@ structure CallTailBoundsV2 (C : Contract) (R : RawExpr → RawExpr → Prop)
       .declMemory T y none] → Lowers p sc f args (.stmt s)
   /-- The test chain of a memory dispatch, on the callee, an argument or a capture. -/
   dispatchTree : ∀ sc f args h rest, ValueCall C sc f args h rest →
-    ∀ tag dst fail (ys : List String) cands, (tag = h ∨ tag ∈ rest ∨ ∃ t, tag = .name t) →
+    ∀ tag dst (ys : List String) cands, (tag = h ∨ tag ∈ rest ∨ ∃ t, tag = .name t) →
     ys.length = rest.length → cands.length ≤ C.funs.length →
-    (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) → fail ∈ [.revert, panicRevert] →
-    Lowers p sc f args (.stmt (memoryChain tag dst (ys.map .name) fail cands))
+    (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) →
+    Lowers p sc f args (.stmt (memoryChain tag dst (ys.map .name)
+      (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert) cands))
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {p : Call → ElabScope → Nat}
 
@@ -103,17 +105,17 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop} {p : Call → ElabSco
 theorem CallTailBounds.version2 (b : CallTailBounds C R p) : CallTailBoundsV2 C R p where
   conversion sc f a i _ _ r := b.argument sc f [a] a i List.mem_cons_self r
   argument sc f args a i _ _ ha r := b.argument sc f args a i ha r
-  lateCopy sc f args T y x _ _ _ := b.lateCopy sc f args T y x
+  lateCopy sc f args T y x _ _ _ _ := b.lateCopy sc f args T y x
   declaredResult sc f args args' res w resNew _ _ _ h _ _ := b.callRet sc f args args' res w resNew h
   valueResult sc f args _ _ x w _ := b.callRet sc f args args (some x) w true fun _ h => .inl h
   structCapture sc f args m n y _ _ _ hm := b.structCapture sc f args m.2 n m.1 y (List.of_mem_zip hm).2
-  structWrite sc f args values x s _ hv hs :=
-    b.structWrite sc f args values x s (hv.imp And.right And.right) hs
+  structWrite sc f args values x s _ hv hs := b.structWrite sc f args values x s (hv.imp And.right And.right) hs
   base sc b' i _ r := b.argument sc _ _ _ i List.mem_cons_self
     (.operand (e := .field b' "push") List.mem_cons_self r)
   push sc b' b'' T x _ h := b.push sc b' b'' T x h
   redirect sc g rest _ h := b.redirect sc g rest h
   dispatchCapture sc f args h rest v := b.dispatchCapture sc f args h rest v.callee
-  dispatchTree sc f args h rest v := b.dispatchTree sc f args h rest v.callee
+  dispatchTree sc f args h rest v tag dst ys cands ht hn hc hd :=
+    b.dispatchTree sc f args h rest v.callee tag dst _ ys cands ht hn hc hd (by split <;> simp [panicRevert])
 
 end Solidity.ElabAgree.HoistCallTailDecreases
