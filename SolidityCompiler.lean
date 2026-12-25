@@ -670,7 +670,6 @@ import Solidity.Source.SoundnessExamples
 import Solidity.Source.TryExamples
 import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
-import Solidity.Syntax.Elab.Surface.Plain
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Taclets.Calls.Report

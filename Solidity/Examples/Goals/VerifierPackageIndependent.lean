@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2560
+info: verifier 2563
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -244,6 +244,7 @@ Solidity.Examples.RedTeam.Trust: AxiomInjectionLint ExternBoundary
 Solidity.Examples.RedTeam.Typing: AddressRange BytesIntMix ConstantWrite EnumConversions Mutability NarrowRootWrite
 Solidity.Examples.Reentrancy: Locked NoLock Position
 Solidity.Examples.Roadmap.V16: CallbackConsumers CallbackControls SessionControls
+Solidity.Examples.Semantics.Surface: ElabCompare
 Solidity.Examples.Site: PlaygroundDraft
 Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClosed LowerUnroll Refuses RetryAgree Sound Witnessed
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
@@ -323,6 +324,7 @@ Solidity.Storage.Representation: ArrayControls Arrays Controls Frames GraphCompa
 Solidity.Syntax: Checked Contract DispatchChain Elab Grammar Inlined Join LoopWarnings Numeric NumericV2 NumericV2Controls NumericV2Correct PushSource Quote QuoteMemoV2 Raw Scoped Splice StringLaws
 Solidity.Syntax.Elab: Arms CallFrameIntegrationV2 CallFrameProducerV2 CallFrameTrace CallMeasure CallOutput Context Guard KnotV2 Lower Measure MeasureV2 MeasureV3 NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingHeight NarrowPreprocessingTraversal Panic SliceCopy SliceOpenTotal StatementPreprocessingControl Stmt Values ValuesV2
 Solidity.Syntax.Elab.MeasureV3: Foundation Narrow Preprocessing SignedWrapPotential SlicePrelude StatementChildren StructLiterals WrittenCallBudgets
+Solidity.Syntax.Elab.Surface: Elab Plain
 Solidity.Taclets.Calls: Bitwise Derived1 Derived2 Refuted Settled
 Solidity.Taclets.Common: Settled
 Solidity.Taclets.EvaluationOrder: Derived1 Derived2 Settled
