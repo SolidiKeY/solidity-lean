@@ -9,7 +9,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
 `RankCompose.DeclaredCallValue C (potential C)` holds for every contract (`declaredCallValue`).
 
 Each field is one lemma on `stmtCost` and `callCost`, below the parent's `callCost`. The call
-reserve of `#callValue` is nine units and that of any other name at most eight
+reserve of `#callValue` is nine units and one per argument, and that of any other name at most eight
 (`reserve_le`); `named` at `#callValue` itself decreases by the argument it drops.
 
 This is one hypothesis on the way to `Solidity.Goals.elabKernelTotal`, which is not proved here.
@@ -57,7 +57,7 @@ theorem named_lt (g : String) :
 /-- A statement without blocks whose expressions are no heavier than an argument. -/
 private theorem leaf_lt {s : RawStmt} (leaf : s.blocks = [])
     (own : ∀ e ∈ ElabV3.statementCallExprs s,
-      weight C e ≤ 8 * unit C + max (weight C h) (weights C rest)) :
+      weight C e ≤ max (weight C h) (weights C rest)) :
     stmtCost C sc s < callCost C sc callValueName (h :: rest) := by
   have := sixteen_le_unit (C := C)
   rw [parent_cost]
@@ -93,7 +93,7 @@ theorem destination_lt (T : RawTy) (y : String) : stmtCost C sc (.declMemory T y
   leaf_lt rfl (by simp [ElabV3.statementCallExprs, RawStmt.exprs])
 
 /-- `captured`: the call through any name `g` on the remaining arguments. If `g` is
-`#callValue` or another declared name, the statement owes its arguments only. -/
+`#callValue` or another declared name, the statement owes its arguments and a constant only. -/
 theorem captured_lt [FreshNames] (declared : sc.funs.any (·.1 == callValueName) = true)
     (res : Option (Var × PrimTy)) (g : String) :
     stmtCost C sc (candidateCall res rest g) < callCost C sc callValueName (h :: rest) := by
@@ -137,7 +137,8 @@ theorem member_lt {r r' : RawExpr} {g : String} {s : RawStmt}
         charge, hoistCost, weight]
       omega
 
-/-- The chain of a memory dispatch costs one per test above its heaviest leaf. -/
+/-- The chain of a memory dispatch costs at most one per test, the weight of the
+tag and a constant. -/
 theorem memoryChain_cost {tag : RawExpr} {dst : String} {as : List RawExpr} {fail : RawStmt}
     (names : DispatchNames as) (hf : fail = .revert ∨ fail = panicRevert) :
     ∀ cands : List (String × Nat), (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) →
