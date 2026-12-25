@@ -16,7 +16,7 @@ Static facts about `XStmt.lower` and `XProg.lower`; no run, no state.
 * Flags: `XLower.Hidden th f`, the flags of `f` dropped by `th` and pairwise
   different.  It holds first (`Hidden.init`), after a lowered statement
   (`Hidden.lower`), in a loop (`Hidden.inner`) and past any locals pushed
-  there (`Hidden.past`); `XLower.go_hidden` is the same for `go`.
+  there (`Hidden.past`).
 -/
 
 namespace Solidity
@@ -263,20 +263,6 @@ theorem inner_past (hf : Hidden th f) {Δ : Ctx} (h : Ext (loopCtx Γt) Δ) :
 
 end Hidden
 
-/-- The `go` flag, too, is hidden past any locals, and different from the
-loop's other flags. -/
-theorem go_hidden (th : Thin Γ Γt) (f : Flags Γt) {Δ : Ctx} (h : Ext (loopCtx Γt) Δ) :
-    ((past th).trans (Thin.ofExt h)).Drops (go.ext h) ∧
-      ((inner f).ext h).ret.toNat ≠ (go.ext h).toNat ∧
-      ∀ {b k}, ((inner f).ext h).loop = some (b, k) →
-        b.toNat ≠ (go.ext h).toNat ∧ k.toNat ≠ (go.ext h).toNat := by
-  have hn (j : Idx (.val .bool :: .val .bool :: Γt) (.val .bool)) :
-      (Idx.there j : Idx (loopCtx Γt) _).toNat ≠ (go (Γ := Γt)).toNat := by
-    simp only [go, Idx.toNat, ne_eq, Nat.add_one_ne_zero, not_false_eq_true]
-  refine ⟨(Thin.Drops.here _).past h, Idx.toNat_ext_ne (hn _) h, fun hl => ?_⟩
-  cases hl
-  exact ⟨Idx.toNat_ext_ne (hn _) h, Idx.toNat_ext_ne (hn _) h⟩
-
 end XLower
 
 /-! ## An instance: a declaration, a branch that breaks, a statement after it -/
@@ -389,8 +375,6 @@ end Solidity
 #guard_msgs in #print axioms Solidity.XLower.Hidden.past
 /-- info: 'Solidity.XLower.Hidden.inner_past' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XLower.Hidden.inner_past
-/-- info: 'Solidity.XLower.go_hidden' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XLower.go_hidden
 /-- info: 'Solidity.LowerShapeCheck.seq_lower' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.LowerShapeCheck.seq_lower
 /-- info: 'Solidity.LowerShapeCheck.hidden' depends on axioms: [propext] -/

@@ -6,9 +6,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.go_hidden": [
-  "propext"
- ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Hidden.init": [],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Hidden.inner": [
   "propext"
