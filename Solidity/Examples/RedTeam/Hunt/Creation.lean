@@ -16,16 +16,19 @@ transaction per step on `@ethereumjs/vm` (Osaka). "Source" is `Solidity.Source.d
 
 ## Finding 1. A constructor runs its own contract's code (`SelfCode`)
 
-**Claim.** A self-call body runs "when the receiver is the contract's own address"
-(`Solidity/Examples/Tactics/SelfCall.lean`, `docs/options.md` O8), so a derived constructor
-obligation holds of the deployment. **Culprit.** `Solidity/Syntax/Elab/Stmt.lean:203`
-(`trySelfBodyWith`) and `:236` (`receiveSelfBodyWith`) attach the body without asking whether the
-caller is a constructor. During construction the account has no code.
-**Outside source.** `Value`, deployed with 5: solc leaves `a = 1`, `b = true`; the model leaves
-`a = 2`, and the calculus derives `[ constructor(); ] a == 2` from the deployment's state.
-`Try`: solc's code-size check is outside the `catch`, so the deployment reverts; the model deploys
-with `a = 2`, `b = 5`. **Suggested fix.** In a constructor, its initializers and what they call,
-give both forms no self body: `try this.f()` reverts, a value call to `this` succeeds and runs nothing.
+**Claim.** `Solidity/Examples/Tactics/SelfCall.lean`: a self-call runs the callee "when the receiver
+is the contract's own address". So a derived constructor obligation holds of the deployment.
+**Culprit.** `Solidity/Syntax/Elab/Stmt.lean:203` (`trySelfBodyWith`) and `:236`
+(`receiveSelfBodyWith`) attach the body without asking whether the caller is a constructor. During
+construction the account has no code. `docs/options.md` O8 does not mention it.
+**Outside source.** `Value`, deployed with 1 or more: solc leaves `a = 1`, `b = true`; the model
+leaves `a = 2`, and the calculus derives `[ constructor(); ] a == 2` from the deployment's state.
+`Plain` and `Try`: solc checks the code size, outside the `catch`, so both deployments revert; the
+model deploys them. **Suggested fix.** In a constructor, its initializers and what they call, give
+these forms no self body: `this.f()` reverts, with `try` or without; a funded value call to `this`
+succeeds and runs nothing.
+**Beside it.** `unfunded_run`: the self branch of `TRun.tryCall` has no funding check, so a value call
+to `this` of more than the balance runs `receive` too. solc gives `b = false`, in a constructor or not.
 
 ## Finding 2. A deployment leaves its transient storage (`Transient`)
 
@@ -36,9 +39,9 @@ in the next transaction; Source returns 5. **Suggested fix.** `endTx` after the 
 ## Finding 3. Legacy initializers run before the value check (`CheckOrder`)
 
 **Culprit.** `Solidity/Source/Semantics.lean` (`deploy`) checks the value and the length of the
-arguments first in both pipelines; solc legacy runs the initializers before both checks. **Outside source.** `uint x = 1 / x;` deployed with value 1
-to a constructor that is not payable: solc legacy reverts with `Panic(0x12)`, via IR with no data.
-Too few arguments: the same. Source reverts with no data in all four runs. **Suggested fix.**
+arguments first in both pipelines; solc legacy runs the initializers before both checks.
+**Outside source.** `uint x = 1 / x;` deployed with value 1 to a constructor that is not payable:
+solc legacy reverts with `Panic(0x12)`, via IR with no data. Too few arguments: the same. Source reverts with no data in all four runs. **Suggested fix.**
 Under `.legacy`, run the initializers before the two checks.
 
 These are runs of the models and, in finding 1, a derivable sequent, not refutations of a goal
@@ -49,13 +52,15 @@ Known before and not repeated: `Source/BaseArgOrder`, `Source/ConstructorBalance
 ## The eight points
 
 1. `Order`: legacy runs every initializer, then every body; via IR contract by contract. The typed
-   side has no bases but in an import, checked in `Examples/Tactics/Inheritance.lean`.
+   side has bases only in an import; `Examples/Tactics/Inheritance.lean` checks the legacy order.
+   Not attacked here: an import under via IR.
 2. `Order`: an initializer reads a base's variable and dispatches to the override.
 3. `Immutable`: solc reads 0 before the assignment and allows several, or none on a branch, in the
-   constructor. The typed run agrees; Source agrees on reads and refuses an assignment.
+   constructor. The typed run agrees; Source agrees on reads and refuses an assignment, a
+   known limit (`docs/coverage-plan.md`, S02 status).
 4. `World`, `Reverts`: no contract, no write, no payment; the creator gets the revert.
 5. `World`, `Reverts`: the creation reverts; an implicit constructor is not payable.
-6. Finding 1. `Reverts`: `this.f()` without `try` reverts in Source, as in solc.
+6. Finding 1 for the typed run. `Reverts`: `this.f()` reverts in Source, as in solc.
 7. `World`: the caller of `World.create` names the address, and an occupied one is refused. A
    nonce that a failed creation uses up is not modelled (a limit).
 8. Source refuses `salt`. In `World` the second creation at one address reverts, and one after a
@@ -82,7 +87,8 @@ namespace SelfCode
 def Value : Contract := contract!{
   uint a; bool b;
   function receive() public payable { a = 2; }
-  constructor() payable { a = 1; (bool ok, ) = payable(this).call{value: 1}(""); b = ok; } }
+  constructor() payable {
+    require(msg.value > 0); a = 1; (bool ok, ) = payable(this).call{value: 1}(""); b = ok; } }
 
 def valueCtor : Prog Value [] [] := sol[Value]{ constructor(); }
 
@@ -94,10 +100,30 @@ theorem value_run :
 
 local instance : InContract := ⟨Value⟩
 
-/-- Actual: derived for every deployment. Expected: false, since solc's ends with `a = 1`. -/
+/-- Actual: derived. Expected: false of every deployment that ends, since solc's leaves `a = 1`. -/
 theorem value_calculus : ⊨ᶠ dl!{
     { storage := mtSt ‖ net := store(mtSt, at(msg.sender), msg.value) ‖ selfBalance := msg.value }
       [ constructor(); ] (a == 2) } := by sol_prove
+
+def Unfunded : Contract := contract!{
+  uint a; bool b;
+  function receive() public payable { a = 2; }
+  constructor() payable { a = 1; (bool ok, ) = payable(this).call{value: 9}(""); b = ok; } }
+
+/-- Actual: `a = 2`, `b = true` with a balance of 5. Expected (solc): `a = 1`, `b = false`. -/
+theorem unfunded_run :
+    (valueOf (SRef.ofRoot "a" rfl)
+      (Unfunded.deployT sol[Unfunded]{ constructor(); } (at7 ⟨5, rfl⟩))).map (·.1) = some 2 ∧
+    valueOf (SRef.ofRoot "b" rfl)
+      (Unfunded.deployT sol[Unfunded]{ constructor(); } (at7 ⟨5, rfl⟩)) = some true := by
+  decide +kernel
+
+def Plain : Contract := contract!{
+  uint a; function f() public { a = 2; } constructor() { a = 1; this.f(); } }
+
+/-- Actual: the deployment succeeds. Expected (solc): it reverts. -/
+theorem plain_run : (valueOf (SRef.ofRoot "a" rfl)
+    (Plain.deployT sol[Plain]{ constructor(); } at7)).map (·.1) = some 2 := by decide +kernel
 
 def Try : Contract := contract!{
   uint a; uint b;
@@ -262,9 +288,9 @@ end Immutable
 
 namespace Reverts
 
--- a constructor that reverts: nothing at the address, and the revert's data goes to the creator
-#guard outcomes .legacy "contract C { uint public a = 5; constructor() { a = 1 / (a - 5); } }" ["a()"] ==
-  some [.revert (panicData .divZero), .revert []]
+-- a constructor that reverts: the revert's data goes to the creator
+#guard outcomes .legacy "contract C { uint public a = 5; constructor() { a = 1 / (a - 5); } }" [] ==
+  some [.revert (panicData .divZero)]
 -- value: the constructor of `C` decides, and an implicit one is not payable
 #guard outcomes .legacy "contract C { constructor() {} }" [] 1 == some [.revert []]
 #guard outcomes .legacy "contract A { constructor() payable {} } contract C is A { }" [] 1 ==
@@ -272,7 +298,8 @@ namespace Reverts
 -- the code is empty in the constructor
 #guard outcomes .legacy "contract C { constructor() { this.f(); } function f() public {} }" [] ==
   some [.revert []]
--- creation expressions are refused
+-- creation expressions are refused; the same text without one is accepted
+#guard outcomes .legacy "contract D {} contract C { function f() public { } }" [] == some [.success []]
 #guard ["new D();", "new D{salt: bytes32(0)}();", "try new D() {} catch {}"].all fun e =>
   outcomes .legacy ("contract D {} contract C { function f() public { " ++ e ++ " } }") [] == none
 
@@ -341,6 +368,8 @@ compiled fragment. -/
 theorem compiled_refused :
     (Evm.Compiler.compile 0 (Evm.Frag.init []) SelfCode.valueCtor).isNone = true ∧
     (Evm.Compiler.compile 0 (Evm.Frag.init []) SelfCode.tryCtor).isNone = true ∧
+    (Evm.Compiler.compile 0 (Evm.Frag.init []) sol[SelfCode.Unfunded]{ constructor(); }).isNone = true ∧
+    (Evm.Compiler.compile 0 (Evm.Frag.init []) sol[SelfCode.Plain]{ constructor(); }).isNone = true ∧
     (Evm.Compiler.compile 0 (Evm.Frag.init []) sol[Immutable.Early]{ constructor(); }).isNone = true ∧
     (Evm.Compiler.compile 0 (Evm.Frag.init []) sol[Immutable.Twice]{ constructor(); }).isNone = true ∧
     (Evm.Compiler.compile 0 (Evm.Frag.init []) sol[Immutable.Branch]{ constructor(true); }).isNone = true ∧
@@ -352,6 +381,7 @@ theorem compiled_refused :
 open Lean Elab Command in
 run_elab do
   for target in [``SelfCode.value_run, ``SelfCode.value_calculus, ``SelfCode.try_run,
+      ``SelfCode.unfunded_run, ``SelfCode.plain_run,
       ``Transient.session_leaks, ``CheckOrder.no_data, ``CheckOrder.viaIR_agrees, ``Immutable.typed,
       ``World.two_and_a_failure, ``World.same_address, ``World.unpaid, ``compiled_refused] do
     let dependencies ← collectAxioms target
