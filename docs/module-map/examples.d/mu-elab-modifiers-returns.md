@@ -1,0 +1,1 @@
+| `Examples/MutationKills/ElabModifiersReturns.lean` | Checks that surviving mutants of the modifier, `return`, `unchecked` and self-call passes of `Syntax/Elab/Lower.lean` break: kernel-checked runs of elaborated programs, laws of `fillHole` and `uncheckStmts`, and evaluated `#guard`s. |
