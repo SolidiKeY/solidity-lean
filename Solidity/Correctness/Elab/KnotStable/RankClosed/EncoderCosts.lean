@@ -5,15 +5,17 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
 
 /-! # Encoder statements below their call
 
-`abi.encode` of nested types writes one loop per array level, so no potential in `Nat` puts its
-statements below the call and loop bodies below their loops (`nat_excluded`; at the landed `C`,
-`potential_encoding_unbounded`). `pair` does, in `Nat × Nat` in lexicographic order
+`abi.encode` writes one loop per array level, so no potential in `Nat` puts its statements at every
+`AbiTy` below the call and loop bodies below their loops (`nat_excluded`, `encStmt_nat_excluded`; at the
+landed `C`, `potential_encoding_unbounded`). Which types production reaches is open: `AbiTy.of` is
+`partial`. `pair` meets the inequalities at every type, in `Nat × Nat` in lexicographic order
 (`pair_encoderBounds`): first how deep encoder calls nest (`level`), then `C`. It keeps `MemberBounds`
 where a hoisted value nests encoder calls no deeper than its source (`PairWithin`); at `Within` alone
 it fails (`pair_within_conflict`).
 
 `EncStmt` holds what `abiSizeGen`, `abiWriteGen` and the tuple generators return at every `AbiTy`. The
-flat and packed encoders, the buffer's allocation, the selector and the decoder's loops are not in it.
+flat and packed encoders, what `abiEncodeNested?` writes itself (buffer, position, selector, byte
+literals), the decoder's loops and the lowered form `.loop` are not in it.
 That production's outputs are `PairWithin` is not proved, `ScopeBounds` at the pair and `CallTailBounds`
 are not treated, and lowering a loop need not decrease `C` or the pair (`lowered_loop_same`). Nothing
 here proves `Solidity.Goals.elabKernelTotal`. -/
@@ -227,7 +229,7 @@ variable {α : Type} [WellFoundedRelation α] {G : RawStmt → Prop} {p : Call �
 
 /-- **What a potential owes the statements `G` written for the call `e`**: each is below the call,
 and what one encloses is below it, at the scope of the call or inside a block of it. It asks for
-nothing else, so it is the weakest condition that gives both. -/
+exactly these two families. -/
 structure EncoderBounds (G : RawStmt → Prop) (p : Call → ElabScope → α) (e : RawExpr)
     (sc : ElabScope) : Prop where
   below : ∀ s, G s → p (.stmt s) sc ≺ p (.hoist e) sc
@@ -258,6 +260,12 @@ theorem nat_excluded [FreshNames] {p : Call → ElabScope → Nat} (r q : String
   obtain ⟨ss, st', m', run, s, hs, nest⟩ := tuple_nest r (p (.hoist e) sc) v q sc ([], 0) {}
   have hg := written _ ss ⟨_, _, _, _, run⟩ s hs
   exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt (deep nest hg sc (.inl rfl)) (B.below s hg))
+
+/-- `EncStmt` is such a `G`, over any arguments that hold `v`. -/
+theorem encStmt_nat_excluded [FreshNames] {A : RawExpr → Prop} {p : Call → ElabScope → Nat} {v : RawExpr}
+    (hv : A v) : ¬ EncoderBounds (EncStmt A) p e sc :=
+  nat_excluded "r" "q" v (fun _ _ run => abiTupleWriteGen_enc (by simpa using .arg hv) run)
+    fun _ h _ hb _ ht => h.enter hb ht
 
 end Bounds
 
