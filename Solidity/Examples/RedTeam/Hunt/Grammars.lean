@@ -16,23 +16,26 @@ type" means that no rule of `Solidity/Source/Typing.lean` or `ExpressionTyping.l
    `stateVariableDeclaration` both take a visibility, so `function () internal x;` has two readings.
    `Syn.precNode` (`Solidity/Frontend/Checked/Prec.lean:108`) says nothing about them, so
    `UnitParses` holds of both trees and is not functional, which `Certificate.lean:23` leaves open.
-   solc gives the visibility to the type, and so does the parser; the certificate does not say so.
-   *Fix:* refuse the variable's reading where the visibility follows the function type's attributes
-   directly. That needs the layout, not the tree alone: in `function () immutable internal x = g;`
-   the visibility is the variable's.
+   solc gives the visibility to the type, and so does the parser (`Parser.lean:20`); the certificate
+   does not say so. *Fix:* refuse the variable's reading where the function type has neither a
+   visibility nor `returns` and the variable's first attribute is its visibility. That needs the
+   layout: solc gives the visibility to the variable in `function () immutable internal x = g;`,
+   `function () returns (uint) internal x;` and `function () external public x;`.
 2. **Oversized exponents** (`Oversized`). `DecimalNumber` has no bound, but solc rejects
    `1e1234 / 1e1234` ("Invalid literal value") and accepts the same quotient of `1e1233`.
-   `Syn.const` (`Solidity/Source/Const.lean:141`) bounds the results of operators, not a literal, so
-   the declaration is well typed. *Fix:* bound a literal with an exponent; a literal that spells
-   out its 1235 digits is accepted by solc.
+   `Syn.const` (`Solidity/Source/Const.lean:141`) bounds the results of arithmetic, not a literal, so
+   the declaration is well typed. *Fix:* bound the value of a literal with a nonzero exponent, before
+   any unit; solc accepts `0e1234` and a literal that spells out its 1235 digits.
 3. **Function types solc refuses** (`FunctionTypes`). `functionTypeName` admits a named result,
-   `public` and `private`, and `payable` with `internal`; solc rejects each. `Syn.tys`
+   `public` and `private`, and `payable` without `external`; solc rejects each. `Syn.tys`
    (`Solidity/Source/ExpressionTyping.lean:55`) drops the names and reads every visibility but
-   `external` as internal, so a declaration is well typed. *Fix:* refuse them in `Syn.tys`.
+   `external` as internal, so a declaration is well typed. *Fix:* refuse them in the
+   `.fnType` case only: named parameters, and named results of functions, are legal.
 4. **`1._5` is a member access** (`FractionUnderscore`). solc scans one malformed number. The lexer
    (`numberSpan`, `Solidity/Frontend/Checked/Lexer.lean:512`) stops before `._`, although the header
-   there lists a misplaced `_` as refused. Contained: the member has no type. *Fix:* refuse a number
-   followed by `._`.
+   there lists a misplaced `_` as refused. The member alone has no type, but `try 5._f()` with a
+   library function `_f` is well typed (`try_typed`). *Fix:* refuse `._` directly after a decimal
+   number without fraction and exponent; solc accepts `5 ._f()`, `0x5._f()`, `1e3._f()`, `1.0._f()`.
 5. **Refused by solc's analysis, accepted by `parse`**, all within the published grammar and all
    contained, since typing refuses them: a declaration as a branch or loop body
    (`BranchDeclaration`), a unit after a hexadecimal number (`HexUnit`), and an address-like literal
@@ -40,9 +43,10 @@ type" means that no rule of `Solidity/Source/Typing.lean` or `ExpressionTyping.l
 
 ## Attacks refuted
 
-An underscore does not change the checksum verdict (`AddressLike.underscore_checksum`); the outer
-reading of a dangling `else`, also through a `while`, never passes `Syn.prec` (`DanglingElse`); the
-other texts tried are refused, or read as the tree given (`Texts`).
+An underscore leaves the checksum verdict of the two addresses tried
+(`AddressLike.underscore_checksum`); the outer reading of a dangling `else`, also through a `while`,
+never passes `Syn.prec` (`DanglingElse`); the other texts tried are refused, or read as the tree
+given (`Texts`).
 -/
 
 namespace Solidity.HuntGrammars
@@ -89,12 +93,12 @@ theorem trees_differ (v : Visibility) (w : StateVis) (x y : String) :
   simp only [unitOf, onType, onVariable] at h
   cases h
 
-/-- **Defect.** The parse relation is not functional: the certificate does not fix the tree. -/
+/-- **Defect.** The parse relation is not functional: a text does not fix its certified tree. -/
 theorem parses_not_functional :
     ¬ ∀ (s : Bytes) (t u : Syn .unit), UnitParses s t → UnitParses s u → t = u := fun h =>
   trees_differ .internal .internal "x" "x" (h _ _ _ both_parse.1 both_parse.2)
 
-/-- `private` and `public` are ambiguous in the same way. -/
+/-- `private` and `public` are ambiguous in the same way; solc then rejects both on the type. -/
 theorem same_tokens :
     (onType .priv "x").toks [.attrs [], .attrs [.vis]] =
       (onVariable .priv "x").toks [.attrs [.vis], .attrs []] ∧
@@ -143,7 +147,7 @@ theorem unbounded (m f : Nat) (e : Int) :
 
 end Oversized
 
-/-! `functionTypeName: Function LParen parameterList? RParen (visibility | stateMutability)*
+/-! `functionTypeName: Function LParen … RParen ({…}? visibility | {…}? stateMutability)*
 (Returns LParen returnParameters=parameterList RParen)?;`. -/
 namespace FunctionTypes
 
@@ -249,7 +253,7 @@ def checksummed (s : String) : Option Bool :=
   | some (.hex _ cs) => some cs
   | _ => none
 
-/-- Refuted: an underscore neither hides a wrong checksum nor breaks a right one. -/
+/-- Refuted on one address: an underscore neither hides its wrong checksum nor breaks its right one. -/
 theorem underscore_checksum :
     checksummed "0x5aAeb6053F3E94C9b9A0_9f33669435E7Ef1BeAed" = some true ∧
     checksummed "0x5aaeb6053F3E94C9b9A0_9f33669435E7Ef1BeAed" = some false := by decide +kernel
@@ -329,7 +333,7 @@ theorem parsed :
 never asks for this lexeme. -/
 theorem not_a_number : decNumber (ascii "1._5") = none := by decide +kernel
 
-/-- Contained: no member of a decimal literal has a type, whatever its name. -/
+/-- The member expression alone has no type, whatever its name. -/
 theorem refused (Γ : Ctx) (m f : Nat) (e : Int) (x : String) (τ : STy) :
     ¬ HasType Γ (.member (.lit (.num (.dec m f e))) x) τ := by
   intro ⟨d⟩
@@ -343,6 +347,36 @@ theorem refused (Γ : Ctx) (m f : Nat) (e : Int) (x : String) (τ : STy) :
     cases σ <;> first | (cases hc; done) | (cases hl; done)
   case balance p da => cases (Typed.constShape da rfl).isConstTy
   case member l dn i da _ => cases (Typed.constShape da rfl).isConstTy
+
+/-- `try 5._f() returns (uint y) {} catch Error(string memory r) {}`. -/
+def tryStmt : Syn (.stmt .body) :=
+  .tryStmt (.call (.member (.lit (.num (.dec 5 0 0))) "_f") (.positional .nil))
+    (.cons (.param word none (some "y")) .nil) (.block .nil)
+    (.catchSig (some "Error") (.param (.elem .string) (some .memory) (some "r")) .nil (.block .nil))
+    .nil
+
+def libParts : Syn (.list (.part false)) := .cons
+  (.function (.ident "_f") (.cons (.param word none (some "x")) .nil) (some .external) none .nil
+    false none (.cons (.param word none none) .nil)
+    (.some (.block (.cons (.stmtItem (.returnStmt (.some (.ident "x")))) .nil)))) .nil
+
+def tryUnit : Syn .unit := .unit (.cons (.library "L" libParts) (.cons
+  (.contract false "C" .none .nil (.cons (.usingPart (.usingPath ⟨"L", []⟩ .none false)) (.cons
+    (.function (.ident "f") .nil (some .pub) none .nil false none .nil
+      (.some (.block (.cons (.stmtItem tryStmt) .nil)))) .nil))) .nil))
+
+theorem try_parsed : parsesTo sourceUnit
+    ("library L { function _f(uint x) external returns (uint) { return x; } } " ++
+      "contract C { using L for *; function f() public { " ++
+      "try 5._f() returns (uint y) {} catch Error(string memory r) {} } }") tryUnit = true := by
+  decide +kernel
+
+/-- **Defect.** The statement is well typed in the unit it is read from, since `tryLibrary` does not
+type the member. solc: "Expected '{' but got identifier". -/
+theorem try_typed : StmtOK { env := ⟨tryUnit.decls⟩, scope := some "C", locals := [] } []
+    tryStmt [] :=
+  ⟨.tryLibrary (sigmas := [.rational (NumLit.dec 5 0 0).value]) (tys := [.int IntTy.u256])
+    (.cons (.const rfl rfl rfl) .nil) rfl rfl rfl rfl rfl rfl .nil .nil⟩
 
 end FractionUnderscore
 
@@ -393,6 +427,7 @@ run_elab do
       ``AddressLike.underscore_checksum, ``DanglingElse.same_yield, ``DanglingElse.same_yield_while,
       ``DanglingElse.outer_refused, ``DanglingElse.outer_while_refused, ``DanglingElse.parsed,
       ``FractionUnderscore.parsed, ``FractionUnderscore.not_a_number, ``FractionUnderscore.refused,
+      ``FractionUnderscore.try_parsed, ``FractionUnderscore.try_typed,
       ``Texts.numbers_refused, ``Texts.numbers_read, ``Texts.types_refused,
       ``Texts.statements_refused] do
     let dependencies ← collectAxioms target
@@ -411,5 +446,9 @@ run_elab do
 /-- info: 'Solidity.HuntGrammars.FunctionTypes.well_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms FunctionTypes.well_typed
+
+/-- info: 'Solidity.HuntGrammars.FractionUnderscore.try_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms FractionUnderscore.try_typed
 
 end Solidity.HuntGrammars
