@@ -3,7 +3,13 @@ import Solidity.Tools.Run
 /-!
 # Hunt: the scope of `unchecked` blocks
 
-## Finding: `a /= b` inside `unchecked` keeps the signed overflow check
+## A known mismatch, run: `a /= b` inside `unchecked` keeps the signed overflow check
+
+Already recorded, not a new discovery: SF2-S4 in
+`docs/audits/semantic-fidelity-tools/sf2-theorem-premises.md` (at `int256`) and obstruction O-1 in
+`Solidity/Examples/Lowering/Total/FullDomainCheckedness.lean`. `docs/solc-alignment.md` does not list
+it as a deviation. New here are runs of elaborated programs: a narrow type, every kind of target
+below, and the via-IR schedule.
 
 **Claim.** `unchecked { a /= b; }` on signed operands, with `a` the smallest value of its type and
 `b = -1`, fails in the model. solc wraps: the result is the smallest value again. The same program
@@ -17,7 +23,8 @@ fail with `Panic(0x11)` for the checked `divChecked(-128, -1)`.
 (`Solidity/Syntax/Elab/Context.lean`) leave `/=` as it is, since `/` has no wrapping operator. The
 `.opAssign` arm of `Solidity/Syntax/Elab/Arms.lean` sends only the operators without
 `hasCompoundAssign` through `narrowWrapNode`, whose signed case is what makes `a / b` wrap. So `/=`
-becomes the checked `Stmt.opAssign`, whatever `ElabScope.unchecked` says.
+becomes the checked `Stmt.opAssign`, followed at a narrow type by `narrowCheck` (`-128 / -1` is `128`
+at `int`, and that check refuses it), whatever `ElabScope.unchecked` says.
 
 **Witness.** `div_assign_reverts` (a local at `int8` and at `int`), `div_assign_targets`
 (storage, a struct field, an array element, a mapping value, a memory field, an expression),
@@ -29,8 +36,9 @@ becomes the checked `Stmt.opAssign`, whatever `ElabScope.unchecked` says.
 ## The eight points
 
 solc's rule for each is the documented one ("Checked or Unchecked Arithmetic"): `unchecked` is
-lexical, changes `+ - * ** ++ --`, unary `-`, their compound forms and signed `/` at `MIN / -1`, and
-nothing else. The expected values below are what the two compilers returned.
+lexical and changes the overflow of `+ - * ** ++ --`, unary `-`, `+= -= *=`, and signed `/` and `/=`
+at `MIN / -1`. It lists `%` and `%=` too, which have no overflowing case. The expected values below
+are what the two compilers returned.
 
 1. A called function's arithmetic stays checked: `calls_stay_checked`, `self_call_stays_checked`.
 2. A `_;` inside `unchecked` is refused, as in solc (`Hole`). A modifier's own block, and a modified
@@ -43,8 +51,9 @@ nothing else. The expected values below are what the two compilers returned.
 7. A wrapped index or argument: `wrapped_operands`.
 8. Statements after the block are checked: `after_block`, `afterLoopRun`.
 
-**Limits, not findings.** Refused although solc accepts them: `++` inside an expression of a block,
-and a `return` in a block with statements after it (last section). The model has one failure
+**Limits, not findings.** Refused although solc accepts them, among others: `++` inside an expression
+of a block, a `return` in a block with statements after it, and a signed `/` in a block with an
+effect in an operand (last section). The model has one failure
 `.revert` for the panics `0x11`, `0x12`, `0x31` and `0x32`, so the panic code is not compared.
 A literal `**` is not folded exactly, in or out of a block (`RedTeam/Syntax/LiteralFolding.lean`),
 and a constant's mode via IR is `RedTeam/Frontend/ConstantWrapViaIR.lean`; neither is repeated here.
@@ -153,6 +162,8 @@ def T : Contract := contract!{
   function aftNeg(int8 x) returns (int8) { unchecked { x = -x; } return -x; }
 
   function postIn(uint8 x) returns (uint8) { unchecked { uint8 y = x++; return y; } }
+  function divEffect(int8 a) returns (int8) { unchecked { return a / g(-1); } }
+  function g(int8 x) returns (int8) { return x; }
   function early(uint8 x) returns (uint8) { unchecked { if (x == 255) { return x + 1; } } return x + 1; }
 }
 
@@ -165,7 +176,7 @@ abbrev Ok {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Prop := (Prog.run (Stat
 abbrev Fails {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Prop :=
   (Prog.run (State.init C) P).halt? = some .revert
 
-/-! ## The finding -/
+/-! ## The mismatch -/
 
 /-- solc returns `-128` and `type(int).min`. -/
 theorem div_assign_reverts :
@@ -307,6 +318,11 @@ def afterLoopRun := sol[T]{ uint8 r = aftLoop(255, 2); assert(r == 2); r = aftLo
 
 /-- error: #run: `return` inside `unchecked { … }` with statements after the block -/
 #guard_msgs in #run T.early(255)
+
+/--
+error: #run: se1 / g(-1) inside `unchecked`: a signed quotient of an operand with an effect
+-/
+#guard_msgs in #run T.divEffect(-128)
 
 /-! ## Axioms -/
 
