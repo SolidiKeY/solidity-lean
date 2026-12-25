@@ -1,1 +1,1 @@
-| `Examples/MutationKills/SurfaceLoops.lean` | Checked programs for `if`, `for`, `do … while`, `break`, `continue` and `return` on the surface run and on its lowering, that fail under the mutants of `Semantics/Surface/{Run,Lower}.lean` the existing modules accepted. |
+| `Examples/MutationKills/SurfaceLoops.lean` | `return` inside a block ends the body on the surface and lowered, on one program: fails when `XStmt.lower` reports that a block sets no flag. |
