@@ -8,7 +8,7 @@ import Solidity.Calculus.Close
 `ecrecover` and `ripemd160` as raw statements over bytes.  Each `#run` below executes that code
 and pins one rule of the ABI specification: the words or bytes of an encoding, the value or the
 refusal of a decoding.  The rules were chosen to fail under one-change mutants of those
-definitions that the runs in `Tactics/Hashing.lean` and `Tactics/AbiFeatures.lean` accept.
+definitions, most of which `Tactics/Hashing.lean` and `Tactics/AbiFeatures.lean` accept.
 
 `enum_member_unchecked` and `decoded_shift_untruncated` are counterexamples, not rules: they
 prove results of the model that differ from Solidity's.
