@@ -242,6 +242,7 @@ import Solidity.Source.MonetaryStorage
 import Solidity.Source.Preservation.MemoryBodyCalls
 import Solidity.Source.Progress.StaticDepthReachability
 import Solidity.Storage.Representation.GraphCompatibility
+import Solidity.Syntax.CheckedExact
 import Solidity.Syntax.Elab.CallFrameIntegrationV2
 import Solidity.Syntax.Elab.Guard
 import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
