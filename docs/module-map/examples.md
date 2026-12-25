@@ -479,6 +479,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/WadMath.lean` | [ts2l-wad-math-total.md](examples.d/ts2l-wad-math-total.md) |  |
 | `Examples/TotalSpecs/FeeSplit.lean` | [ts2m-fee-split-total.md](examples.d/ts2m-fee-split-total.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [ts2q-vesting-schedule-total.md](examples.d/ts2q-vesting-schedule-total.md) |  |
+| `Examples/TotalSpecs/DocsBallot.lean` | [ts2r-docs-ballot-total.md](examples.d/ts2r-docs-ballot-total.md) |  |
 | `Examples/TotalSpecs/LinkedList.lean` | [ts2t-linked-list-total.md](examples.d/ts2t-linked-list-total.md) |  |
 | `Examples/TotalSpecs/ERC4626.lean` | [ts2x-erc4626-rounding-total.md](examples.d/ts2x-erc4626-rounding-total.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
@@ -488,6 +489,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/EtherGame.lean` | [ts4o-ether-game-total.md](examples.d/ts4o-ether-game-total.md) |  |
 | `Examples/TotalSpecs/KingOfEther.lean` | [ts4p-king-of-ether-total.md](examples.d/ts4p-king-of-ether-total.md) |  |
 | `Examples/TotalSpecs/OZPausable.lean` | [ts4q-pausable-mock-total.md](examples.d/ts4q-pausable-mock-total.md) |  |
+| `Examples/TotalSpecs/FunctionModifier.lean` | [ts4s-function-modifier-total.md](examples.d/ts4s-function-modifier-total.md) |  |
+| `Examples/TotalSpecs/WithdrawalContract.lean` | [ts4u-withdrawal-contract-total.md](examples.d/ts4u-withdrawal-contract-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [ts4v-send-contract-total.md](examples.d/ts4v-send-contract-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
