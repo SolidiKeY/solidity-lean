@@ -61,3 +61,17 @@ def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option 
   letOne := fun rhs body => scope fuel rhs (LoopControlCompilation.lower fuel body 0) } stmt
 
 end Solidity.Yul.Compilation.LetScopeCompilation
+
+/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.initial_values' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.LetScopeCompilation.initial_values
+
+/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.LetScopeCompilation.lower
+
+/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.source_let' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.LetScopeCompilation.source_let
+
+/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.artifact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.LetScopeCompilation.artifact

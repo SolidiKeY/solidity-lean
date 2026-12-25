@@ -90,3 +90,19 @@ def lower (fuel : Nat) (test : Expr [] [] n 1) (arm : Option (Artifact depth bod
  return artifact condition guard (← arm)
 
 end Solidity.Yul.Compilation.ConditionalCompilation
+
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.source_false' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ConditionalCompilation.source_false
+
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.source_true' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ConditionalCompilation.source_true
+
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.machine' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ConditionalCompilation.machine
+
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.artifact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ConditionalCompilation.artifact

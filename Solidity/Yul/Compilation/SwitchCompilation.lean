@@ -62,3 +62,12 @@ theorem source_default {c : Control} {n fc : Nat} {test : Expr [] [] n 1}
  exact ran
 
 end Solidity.Yul.Compilation.SwitchCompilation
+
+/-- info: 'Solidity.Yul.Compilation.SwitchCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.SwitchCompilation.lower
+
+/-- info: 'Solidity.Yul.Compilation.SwitchCompilation.source_default' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.SwitchCompilation.source_default
+
+/-- info: 'Solidity.Yul.Compilation.SwitchCompilation.source_match' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.SwitchCompilation.source_match

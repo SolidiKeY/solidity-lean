@@ -9,3 +9,6 @@ def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option 
   zero := fun fresh body => (LoopControlCompilation.lower fuel body 0).bind (ZeroLoopScope.lower fresh) } stmt
 
 end Solidity.Yul.Compilation.ZeroScopeCompilation
+
+/-- info: 'Solidity.Yul.Compilation.ZeroScopeCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroScopeCompilation.lower

@@ -177,3 +177,19 @@ def Dispatch.visit {fallback : Stmt [] [] c n} {hf : StmtWordP fallback} (arms :
  case cons => intro F X c n label body rest; cases F <;> cases X; exact fun _ cons => cons label body rest; all_goals exact ()
 
 end Solidity.Yul.Compilation.CaseCompilation
+
+/-- info: 'Solidity.Yul.Compilation.CaseCompilation.source_hit' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.CaseCompilation.source_hit
+
+/-- info: 'Solidity.Yul.Compilation.CaseCompilation.source_miss' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.CaseCompilation.source_miss
+
+/-- info: 'Solidity.Yul.Compilation.CaseCompilation.comparison_value' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.CaseCompilation.comparison_value
+
+/-- info: 'Solidity.Yul.Compilation.CaseCompilation.Dispatch.cons' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.CaseCompilation.Dispatch.cons

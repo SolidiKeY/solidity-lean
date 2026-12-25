@@ -30,3 +30,9 @@ def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) (depth : 
    artifact initializer condition step work depth } stmt
 
 end Solidity.Yul.Compilation.ForCompilation
+
+/-- info: 'Solidity.Yul.Compilation.ForCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ForCompilation.lower
+
+/-- info: 'Solidity.Yul.Compilation.ForCompilation.artifact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ForCompilation.artifact

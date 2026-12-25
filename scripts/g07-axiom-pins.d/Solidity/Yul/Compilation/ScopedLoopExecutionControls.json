@@ -4,8 +4,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Yul/Compilation/ScopedLoopExecutionControls.lean:Solidity.Yul.Compilation.ScopedLoopExecution.Controls.emitted_selected": [
-  "Classical.choice",
+ "Solidity/Yul/Compilation/ScopedLoopExecutionControls.lean:Solidity.Yul.Compilation.ScopedLoopExecution.Controls.guard_selected": [
   "Quot.sound",
   "propext"
  ],

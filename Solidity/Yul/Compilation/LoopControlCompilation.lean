@@ -25,3 +25,9 @@ def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) (depth : 
 termination_by structural fuel
 
 end Solidity.Yul.Compilation.LoopControlCompilation
+
+/-- info: 'Solidity.Yul.Compilation.LoopControlCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.LoopControlCompilation.lower
+
+/-- info: 'Solidity.Yul.Compilation.LoopControlCompilation.leaf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.LoopControlCompilation.leaf

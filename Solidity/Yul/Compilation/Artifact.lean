@@ -316,3 +316,30 @@ def ofTotalRun (code : List Evm.Instr) (value : Input → Output)
 end Realization
 end Artifact
 end Solidity.Yul.Compilation
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.sequence_source' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.sequence_source
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.run_split' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.run_split
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.seq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.seq
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.ofBlock' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.ofBlock
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.forward' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.forward
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.reflected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.reflected
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.normal_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.normal_iff
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.Operand.run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.Operand.run
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.Forms.visit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.Forms.visit

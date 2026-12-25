@@ -1,0 +1,46 @@
+{
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.Forms.visit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.forward": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.normal_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.ofBlock": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.Operand.run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.reflected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.run_split": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.seq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.sequence_source": [
+  "Quot.sound",
+  "propext"
+ ]
+}

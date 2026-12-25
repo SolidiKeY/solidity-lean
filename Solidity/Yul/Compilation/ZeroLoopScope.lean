@@ -105,3 +105,21 @@ theorem entry_capacity (locals : Vector Scalar.Word n) (tail : Stack)
  simpa only [List.length_append,Vector.length_toList,Nat.add_assoc] using height
 
 end Solidity.Yul.Compilation.ZeroLoopScope
+
+/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.entry' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroLoopScope.entry
+
+/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.entry_capacity' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroLoopScope.entry_capacity
+
+/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.initial_values' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroLoopScope.initial_values
+
+/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroLoopScope.lower
+
+/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.scope' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroLoopScope.scope
+
+/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.source_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroLoopScope.source_zero

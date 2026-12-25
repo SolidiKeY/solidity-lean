@@ -1,15 +1,5 @@
 {
- "Solidity/Yul/Compilation/ForCompilation.lean:Solidity.Yul.Compilation.ForCompilation.Artifact.completion_iff": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/ForCompilation.lean:Solidity.Yul.Compilation.ForCompilation.Artifact.reflected": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/ForCompilation.lean:Solidity.Yul.Compilation.ForCompilation.compile": [
+ "Solidity/Yul/Compilation/ForCompilation.lean:Solidity.Yul.Compilation.ForCompilation.artifact": [
   "Classical.choice",
   "Quot.sound",
   "propext"

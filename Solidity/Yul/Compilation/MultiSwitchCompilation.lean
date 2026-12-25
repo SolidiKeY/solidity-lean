@@ -81,3 +81,14 @@ def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option 
    dispatch fuel test (ScopedControlCompilation.lower fuel fallback) (cases fuel arms) } stmt
 
 end Solidity.Yul.Compilation.MultiSwitchCompilation
+
+/-- info: 'Solidity.Yul.Compilation.MultiSwitchCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.MultiSwitchCompilation.lower
+
+/-- info: 'Solidity.Yul.Compilation.MultiSwitchCompilation.source_chosen' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.MultiSwitchCompilation.source_chosen
+
+/-- info: 'Solidity.Yul.Compilation.MultiSwitchCompilation.artifact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.MultiSwitchCompilation.artifact

@@ -70,3 +70,14 @@ def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option 
    return artifact initializer condition guard step work } stmt
 
 end Solidity.Yul.Compilation.ScopedForCompilation
+
+/-- info: 'Solidity.Yul.Compilation.ScopedForCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedForCompilation.lower
+
+/-- info: 'Solidity.Yul.Compilation.ScopedForCompilation.source_for' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedForCompilation.source_for
+
+/-- info: 'Solidity.Yul.Compilation.ScopedForCompilation.artifact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedForCompilation.artifact

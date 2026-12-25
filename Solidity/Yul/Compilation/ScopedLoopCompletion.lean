@@ -9,10 +9,10 @@ variable {c : Control} {n fc : Nat} {test : Expr [] [] n 1}
  {step : Stmt [] [] ⟨c.function,false⟩ n} {work : Stmt [] [] ⟨c.function,true⟩ n}
 
 theorem source_zero (condition : ProducerExpressions.Compiled fc test)
- (post : Artifact 0 step) (body : Artifact 0 work)
+ (post : StmtWordP step) (body : StmtWordP work)
  (locals : Vector Scalar.Word n) (zero : condition.value locals = 0) :
- evalLoop (c := c) (fc+1) .nil True.intro test condition.profile step post.profile
-   work body.profile (sourceLocals locals) = some ⟨sourceLocals locals,.normal⟩ := by
+ evalLoop (c := c) (fc+1) .nil True.intro test condition.profile step post
+   work body (sourceLocals locals) = some ⟨sourceLocals locals,.normal⟩ := by
  change Option.bind (evalExpr fc .nil True.intro test condition.profile (sourceLocals locals)) _ = _
  rw [condition.source locals]
  change (if (condition.value locals).toNat = 0 then _ else _) = _
@@ -21,47 +21,32 @@ theorem source_zero (condition : ProducerExpressions.Compiled fc test)
  rfl
 
 theorem source_more (condition : ProducerExpressions.Compiled fc test)
- (post : Artifact 0 step) (body : Artifact 0 work)
+ (post : StmtWordP step) (body : StmtWordP work)
  (hb hp hr : Nat) (locals mid next out : Vector Scalar.Word n)
  (nonzero : condition.value locals ≠ 0)
- (worked : evalStmt hb .nil True.intro work body.profile (sourceLocals locals) = some ⟨sourceLocals mid,.normal⟩)
- (stepped : evalStmt hp .nil True.intro step post.profile (sourceLocals mid) = some ⟨sourceLocals next,.normal⟩)
- (remaining : evalLoop hr .nil True.intro test condition.profile step post.profile
-   work body.profile (sourceLocals next) = some (⟨sourceLocals out,.normal⟩ : Outcome c n)) :
- evalLoop (max fc (max hb (max hp hr))+1) .nil True.intro test condition.profile step post.profile
-   work body.profile (sourceLocals locals) = some (⟨sourceLocals out,.normal⟩ : Outcome c n) := by
+ (worked : evalStmt hb .nil True.intro work body (sourceLocals locals) = some ⟨sourceLocals mid,.normal⟩)
+ (stepped : evalStmt hp .nil True.intro step post (sourceLocals mid) = some ⟨sourceLocals next,.normal⟩)
+ (remaining : evalLoop hr .nil True.intro test condition.profile step post
+   work body (sourceLocals next) = some (⟨sourceLocals out,.normal⟩ : Outcome c n)) :
+ evalLoop (max fc (max hb (max hp hr))+1) .nil True.intro test condition.profile step post
+   work body (sourceLocals locals) = some (⟨sourceLocals out,.normal⟩ : Outcome c n) := by
  let H := max fc (max hb (max hp hr))
- have tested : evalExpr H .nil True.intro test condition.profile (sourceLocals locals) =
-   some (fun _ => (condition.value locals).toFin) := CompletionControls.completed_horizon
-   (fun fuel => evalExpr fuel .nil True.intro test condition.profile (sourceLocals locals))
-   (fun fuel extra => evalExpr_refines_add fuel extra .nil True.intro test condition.profile (sourceLocals locals))
-   (show fc ≤ H by dsimp only [H]; omega) (condition.source locals)
- have worked' : evalStmt H .nil True.intro work body.profile (sourceLocals locals) =
-   some ⟨sourceLocals mid,.normal⟩ := CompletionControls.completed_horizon
-   (fun fuel => evalStmt fuel .nil True.intro work body.profile (sourceLocals locals))
-   (fun fuel extra => evalStmt_refines_add fuel extra .nil True.intro work body.profile (sourceLocals locals))
-   (show hb ≤ H by dsimp only [H]; omega) worked
- have stepped' : evalStmt H .nil True.intro step post.profile (sourceLocals mid) =
-   some ⟨sourceLocals next,.normal⟩ := CompletionControls.completed_horizon
-   (fun fuel => evalStmt fuel .nil True.intro step post.profile (sourceLocals mid))
-   (fun fuel extra => evalStmt_refines_add fuel extra .nil True.intro step post.profile (sourceLocals mid))
-   (show hp ≤ H by dsimp only [H]; omega) stepped
- have remaining' : evalLoop H .nil True.intro test condition.profile step post.profile
-   work body.profile (sourceLocals next) = some (⟨sourceLocals out,.normal⟩ : Outcome c n) := by
-   exact CompletionControls.completed_horizon
-     (fun fuel => evalLoop fuel .nil True.intro test condition.profile step post.profile
-       work body.profile (sourceLocals next))
-     (fun fuel extra => evalLoop_refines_add fuel extra .nil True.intro test condition.profile
-       step post.profile work body.profile (sourceLocals next))
-     (show hr ≤ H by dsimp only [H]; omega) remaining
+ have tested := evalExpr_stable (show fc ≤ H by omega) .nil True.intro test condition.profile
+   (sourceLocals locals) (condition.source locals)
+ have worked' := evalStmt_stable (show hb ≤ H by omega) .nil True.intro work body (sourceLocals locals) worked
+ have stepped' := evalStmt_stable (show hp ≤ H by omega) .nil True.intro step post (sourceLocals mid) stepped
+ have remaining' := CompletionControls.completed_horizon
+   (fun fuel => evalLoop fuel .nil True.intro test condition.profile step post work body (sourceLocals next))
+   (fun fuel extra => evalLoop_refines_add fuel extra .nil True.intro test condition.profile
+     step post work body (sourceLocals next)) (show hr ≤ H by omega) remaining
  change Option.bind (evalExpr H .nil True.intro test condition.profile (sourceLocals locals)) _ = _
  rw [tested]
  change (if (condition.value locals).toNat = 0 then _ else _) = _
  have nz : (condition.value locals).toNat ≠ 0 := fun h => nonzero (BitVec.eq_of_toNat_eq h)
  rw [if_neg nz]
- change Option.bind (evalStmt H .nil True.intro work body.profile (sourceLocals locals)) _ = _
+ change Option.bind (evalStmt H .nil True.intro work body (sourceLocals locals)) _ = _
  rw [worked']
- change Option.bind (evalStmt H .nil True.intro step post.profile (sourceLocals mid)) _ = _
+ change Option.bind (evalStmt H .nil True.intro step post (sourceLocals mid)) _ = _
  rw [stepped']
  exact remaining'
 
@@ -94,7 +79,7 @@ theorem iteration_completed (condition : ProducerExpressions.Compiled fc test)
    · have zn : (condition.value locals).toNat = 0 := congrArg BitVec.toNat zero
      rw [if_pos zn] at ran
      have parts := Evm.Out.ok.inj (Sum.inr.inj ran)
-     exact ⟨fc+1,locals,source_zero condition post body locals zero,parts.2.symm,parts.1.symm⟩
+     exact ⟨fc+1,locals,source_zero condition post.profile body.profile locals zero,parts.2.symm,parts.1.symm⟩
    · have nz : (condition.value locals).toNat ≠ 0 := fun h => zero (BitVec.eq_of_toNat_eq h)
      rw [if_neg nz] at ran
      cases combined : Evm.run (body.code++post.code) {m with stack := locals.toList.map coreWord++caller} with
@@ -113,7 +98,7 @@ theorem iteration_completed (condition : ProducerExpressions.Compiled fc test)
          obtain ⟨hp,next,postSource,_,postFrame⟩ := post.reflected intermediate m updated caller 0 whole
          rw [postFrame] at ran
          obtain ⟨hr,out,rest,done,frame⟩ := ih next ran
-         exact ⟨_,out,source_more condition post body hb hp hr locals intermediate next out zero bodySource postSource rest,done,frame⟩
+         exact ⟨_,out,source_more condition post.profile body.profile hb hp hr locals intermediate next out zero bodySource postSource rest,done,frame⟩
 
 theorem model_to_source (condition : ProducerExpressions.Compiled fc test)
  (post : Artifact 0 step) (body : Artifact 0 work) (guard : Artifact.Operand condition.lowered 0)
@@ -134,3 +119,19 @@ theorem model_to_source (condition : ProducerExpressions.Compiled fc test)
    cases ran
 
 end Solidity.Yul.Compilation.ScopedLoopCompletion
+
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopCompletion.iteration_completed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedLoopCompletion.iteration_completed
+
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopCompletion.model_to_source' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedLoopCompletion.model_to_source
+
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopCompletion.source_more' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedLoopCompletion.source_more
+
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopCompletion.source_zero' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedLoopCompletion.source_zero

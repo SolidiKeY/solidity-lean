@@ -40,3 +40,9 @@ theorem model (condition : ProducerExpressions.Compiled fc test)
  rfl
 
 end Solidity.Yul.Compilation.ScopedLoopExecution
+
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.finite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedLoopExecution.finite
+
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedLoopExecution.model

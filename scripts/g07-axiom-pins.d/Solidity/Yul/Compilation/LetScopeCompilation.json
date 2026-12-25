@@ -1,15 +1,5 @@
 {
- "Solidity/Yul/Compilation/LetScopeCompilation.lean:Solidity.Yul.Compilation.LetScopeCompilation.Artifact.normal_to_model": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/LetScopeCompilation.lean:Solidity.Yul.Compilation.LetScopeCompilation.Artifact.source_to_model": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/LetScopeCompilation.lean:Solidity.Yul.Compilation.LetScopeCompilation.compile": [
+ "Solidity/Yul/Compilation/LetScopeCompilation.lean:Solidity.Yul.Compilation.LetScopeCompilation.artifact": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -23,7 +13,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Yul/Compilation/LetScopeCompilation.lean:Solidity.Yul.Compilation.LetScopeCompilation.scope_source": [
+ "Solidity/Yul/Compilation/LetScopeCompilation.lean:Solidity.Yul.Compilation.LetScopeCompilation.source_let": [
   "Classical.choice",
   "Quot.sound",
   "propext"

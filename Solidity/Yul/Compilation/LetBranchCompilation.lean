@@ -8,3 +8,6 @@ def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option 
   if_ := fun test body => ConditionalCompilation.lower fuel test (LetSequenceCompilation.lower fuel body) } stmt
 
 end Solidity.Yul.Compilation.LetBranchCompilation
+
+/-- info: 'Solidity.Yul.Compilation.LetBranchCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.LetBranchCompilation.lower
