@@ -8,27 +8,30 @@ import Solidity.Syntax.Splice
 import Solidity.Yul.World.Adapters
 
 /-!
-# Compiled-call hunt: a typed call to a precompile, and seven points that hold
+# Compiled-call hunt: a typed call to a precompile, and eight points without a wrong accepted run
 
 solc 0.8.38 is the outside source throughout: legacy and via-IR give the same outcomes, optimizer
 off, run on `@ethereumjs/evm` (Osaka).
 
 ## Finding: a typed call to a precompile reverts (`Precompile`)
 
-**Claim.** `docs/solc-alignment.md` lists where the Source evaluator leaves solc. Its row on
-precompiles is about their computation; it does not say that a typed call to one reverts.
+**Claim.** A precompile address follows its EVM definition: decision D22 and R33
+(`docs/feature-work/roadmap-g03-ledger.md`, `roadmap-g04-restrictions.md`). The ledger records that
+`ContractWorld` misses it; neither it nor `docs/solc-alignment.md` records the Source evaluator.
 
 **Culprit.** `Solidity/Source/Eval.lean:846` checks for code before every typed call, whatever the
-callee declares. solc leaves the check out when a result is declared, since the length check on the
-returned data covers it. Precompiles have no code (`SessionEnv.Allowed`), so `C(address(2)).g()`
-reverts in every allowed environment. In solc's code it returns `sha256` of the calldata.
+callee declares; `:1198` does so for `try`. solc leaves the check out when a result is declared,
+since the length check on the returned data covers it. Precompiles have no code
+(`SessionEnv.Allowed`), so `C(address(2)).g()` reverts in every allowed environment. In solc's code
+it returns `sha256` of the calldata. Without the check the result would still be wrong: an allowed
+environment answers an account without code with no data (`SessionEnv.CodelessSucceeds`).
 
 **Witness.** `source_reverts` is the Source outcome, `precompile_answers` and `answer_decodes` give
 the word that solc's code returned. The checked compiler refuses typed calls (`inFrag`), so no
 accepted program has this result, and `compilerEndpointCorrect` is untouched.
 
-**Suggested fix.** Answer a call to a precompile address with `Fixed.precompile`; or record the
-deviation in `docs/solc-alignment.md`.
+**Suggested fix.** Answer a call to a precompile address with `Fixed.precompile`, before the code
+check; until then, record the deviation in `docs/solc-alignment.md`.
 
 ## The eight points
 
@@ -38,14 +41,14 @@ calls, `Emitted` is about the emitter `SourceCallProducerV2`, `Model` about the 
 
 | Point | solc's rule | Here |
 |---|---|---|
-| 1 no code | typed call without results reverts empty; `transfer` succeeds | `Model.no_code`, `Payment.moved`; with a result: the finding |
+| 1 no code | typed call reverts empty; `transfer` succeeds | `Model.no_code`, `Payment.moved`; with a result it reverts empty too, except at a precompile: the finding |
 | 2 length | under 32 bytes reverts empty; extra bytes are ignored | `Emitted.whole_reply`, `Model.short_result`, `Model.long_result` |
 | 3 `bool` | a word other than 0 and 1 reverts empty | `Model.bool_result` |
 | 4 failure | writes and value undone, reason passed on | `Payment.refused`, `Model.failed_call` |
 | 5 balance | `transfer` reverts empty; the callee does not run | `Payment.overspent`, `Emitted.unfunded`, `Model.overspent` |
-| 6 self call | a value read before is kept, a later read sees the write | `Payment.own`, `Emitted.locals_kept`; limit below |
+| 6 self call | a value read before is kept, a later read sees the write | `Payment.own`, `Model.locals_kept`; limit below |
 | 7 second call | the buffer is the last call's | `Emitted.second_reply`, `World.second_data` |
-| 8 static | the write fails, the typed call reverts empty | `Model.static_write`, `World.static_child`; limit below |
+| 8 static | the write fails, the typed call reverts empty | `Model.static_write`; `World.static_child` for the flag; limit below |
 
 **Limits, not findings.** The machines run no callee (`Solidity/Evm/Machine.lean`, "the recipient's
 code is not run"; R33 in `docs/feature-work/roadmap-g04-restrictions.md`):
@@ -55,8 +58,12 @@ code is not run"; R33 in `docs/feature-work/roadmap-g04-restrictions.md`):
   the stipend;
 * the emitter gives a `view` call the code of any other (`Emitted.mode_ignored`), which its own list
   of limits does not say;
-* `Evm.Out.revert` holds no reason, so `Payment.refused` says nothing about it.
+* `Evm.Out.revert` holds no reason and no state, so `Payment.refused` and `Payment.overspent` show
+  the revert alone.
 
+Neighbours: `Model.failed_call` and `Model.kept_call` add the sent value to
+`outside_revert_rolls_back` and `reentrant_callback` (`Solidity/Source/SemanticsExamples.lean`);
+`Model.no_code` is `CaptureFailureControls.rejected_after_arguments` for a callee without results.
 Not repeated here: `RedTeam/Backend/ShortErrorData.lean`, `RedTeam/Backend/TransientSstore.lean`,
 `RedTeam/Source/ConstructorSelfPayment.lean`.
 -/
@@ -87,7 +94,8 @@ theorem source_reverts (fixed : Solidity.Roadmap.Fixed) (e : SessionEnv) (allowe
     before before before before before before (by rfl) (by rfl) (by rfl) (by rfl) (by rfl)
     (by
       show (!e.hasCode before.2.events (addr 2)) = true
-      rw [allowed.2.1 _ (addr 2) (show (Solidity.Roadmap.Evm.Precompile.ofAddress? 2).isSome = true by decide)]
+      rw [allowed.2.1 _ (addr 2) 
+        (show (Solidity.Roadmap.Evm.Precompile.ofAddress? 2).isSome = true by decide)]
       rfl)
 
 /-- `g()`'s selector, the calldata of the solc run. -/
@@ -136,11 +144,11 @@ theorem accepted : (Compiler.compile 0 (Frag.init []) P).isSome = true ∧
 /-- (1) An account without code accepts: the value moves and the run goes on. -/
 theorem moved : left (run (compileProg 0 P) (world 7)) = some (1, 2, 2, 5) := by decide +kernel
 
-/-- (4) A recipient that refuses reverts the whole run: no write or payment is left. -/
+/-- (4) A recipient that refuses reverts the whole run. -/
 theorem refused : run (compileProg 0 P) { world 7 with accepts := fun _ _ => false } = .revert :=
   Out.eq_revert (by decide +kernel)
 
-/-- (5) A payment above the balance reverts, whatever the recipient would answer. -/
+/-- (5) A payment above the balance reverts, though the recipient would accept it. -/
 theorem overspent : run (compileProg 0 P) (world 4) = .revert := Out.eq_revert (by decide +kernel)
 
 /-- (6) A payment to the contract itself moves nothing and keeps storage. -/
@@ -212,12 +220,6 @@ theorem self_call_effect (o : Fin W) (m : MachineV2) :
       ∃ m', runV2 (code SelfControls.origin o) m = .ok m' 0 ∧ m'.base.store = m.base.store := by
   obtain ⟨m', run, _, store, _⟩ := call_run SelfControls.origin o m (by decide +kernel)
   exact ⟨by decide +kernel, SelfControls.ordinary_self_mutation, m', run, store⟩
-
-/-- (6) The caller's locals, so a value it read before, are the same after any raw Source call. -/
-theorem locals_kept (i : InvocationFrame.Invocation E Γ dn ps rs) :
-    ((Solidity.Lowering.V08.SourceCallPhase.raw i.global i.frame i.horizon
-      (SourceBridge.request i)).run i.after).2.1 = i.after.1 := by
-  rw [SourceBridge.evaluated_phase]
 
 /-- (8) Limit: the emitted code does not depend on the call's mode. A `view` callee gets the same
 `CALL` as any other, where solc emits `STATICCALL`. -/
@@ -291,6 +293,12 @@ theorem overspent :
     outcomeOf r = some (.revert []) ∧ readX r.2 = some 3 ∧ balance r.2 = 5 ∧ r.2.events = [] := by
   decide +kernel
 
+/-- (6) The caller's locals, so a value it read before, are the same after any raw Source call. -/
+theorem locals_kept (i : InvocationFrame.Invocation E Γ dn ps rs) :
+    ((Solidity.Lowering.V08.SourceCallPhase.raw i.global i.frame i.horizon
+      (Solidity.Backend.WorldCalls.SourceBridge.request i)).run i.after).2.1 = i.after.1 := by
+  rw [Solidity.Backend.WorldCalls.SourceBridge.evaluated_phase]
+
 /-- (8) `cb()` called statically reverts with no data at its write, and `x` is kept. -/
 theorem static_write :
     let r := runAt (fun n => callAddr (GB answerOnly) FC n thisC (word 0) (selOf "cb()") true) sB 30
@@ -323,7 +331,7 @@ run_elab do
       ``Precompile.answer_decodes, ``Payment.accepted, ``Payment.moved, ``Payment.refused,
       ``Payment.overspent, ``Payment.own, ``Payment.calls_refused, ``Payment.stipend_accepted,
       ``Payment.stipend_reads_one, ``Emitted.whole_reply, ``Emitted.unfunded,
-      ``Emitted.second_reply, ``Emitted.self_call_effect, ``Emitted.locals_kept,
+      ``Emitted.second_reply, ``Emitted.self_call_effect, ``Model.locals_kept,
       ``Emitted.mode_ignored, ``Model.no_code, ``Model.short_result, ``Model.long_result,
       ``Model.bool_result, ``Model.failed_call, ``Model.kept_call, ``Model.overspent,
       ``Model.static_write, ``World.second_data, ``World.static_child] do
