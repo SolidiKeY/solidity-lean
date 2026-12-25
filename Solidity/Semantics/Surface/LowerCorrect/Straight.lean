@@ -1,4 +1,3 @@
-import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.Relation
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
 
@@ -28,19 +27,19 @@ variable {C : Contract} {Γ Γt : Ctx} {th : Thin Γ Γt} {f : Flags Γt} {σt :
 /-- **A run that does not change the locals `th` drops does not change the
 flags**, nor any other hidden Boolean local, read after the locals the run
 pushed are popped. -/
-theorem Left.of_hides (hf : f.Ok th) {c : Option Jump} (h : f.At c σt) {Γ' Γt' : Ctx}
+theorem Left.of_hides (hf : f.Hidden th) {c : Option Jump} (h : f.At c σt) {Γ' Γt' : Ctx}
     {e : Ext Γ Γ'} {e' : Ext Γt Γt'} {th' : Thin Γ' Γt'} (ho : Thin.Over e th e' th')
     {b : Out C σt.H Γt'} (hb : b.Hides th' (TEnv.off th σt.env)) :
     Left th f σt c (b.st.drop e') := by
-  have hg : ∀ i, Hidden th i →
+  have hg : ∀ i : Idx Γt (.val .bool), th.Drops i →
       (TEnv.get i (b.st.drop e').env : PrimTy.bool.Denote) = TEnv.get i σt.env :=
     fun i hi => (TEnv.get_ext_drop ..).symm.trans (hb.get_bool ho hi)
   exact
     { flags :=
-        { ret := (hg _ (hf.hidden _ (.inl rfl))).trans h.ret
+        { ret := (hg _ (hf.drops _ f.ret_mem)).trans h.ret
           loop := fun p hp =>
-            ⟨(hg _ (hf.hidden _ (.inr ⟨p, hp, .inl rfl⟩))).trans (h.loop p hp).1,
-              (hg _ (hf.hidden _ (.inr ⟨p, hp, .inr rfl⟩))).trans (h.loop p hp).2⟩
+            ⟨(hg _ (hf.drops _ (Flags.loop_mem hp).1)).trans (h.loop p hp).1,
+              (hg _ (hf.drops _ (Flags.loop_mem hp).2)).trans (h.loop p hp).2⟩
           top := h.top }
       keep := fun i hi _ => hg i hi }
 
@@ -70,13 +69,13 @@ theorem stmtOk_stmt {Γ' : Ctx} (s : Stmt C Γ Γ') : StmtOk (.stmt s) := by
 
 /-- **Setting the flag `i` simulates a jump**: the source pushes no local and
 jumps with its state unchanged, and with `i` set the flags name the jump. -/
-theorem StmtOkAt.jump (hf : f.Ok th) {s : XStmt C Γ Γ} {j : Jump} (hs : s.ext = .refl)
+theorem StmtOkAt.jump (hf : f.Hidden th) {s : XStmt C Γ Γ} {j : Jump} (hs : s.ext = .refl)
     (hrun : ∀ σ, s.run σ = .ok (.jump j ⟨σ, List.prefix_refl _⟩)) {i : Idx Γt (.val .bool)}
-    (hi : f.Has i)
+    (hi : i ∈ f.all)
     (hj : ∀ σt : State C Γt, f.At none σt → f.At (some j) (σt.setLocal (t := .val .bool) i true)) :
     StmtOkAt s th f th (one (set i true)) true := by
   refine ⟨hs ▸ .refl th, nofun, fun σt h => ?_⟩
-  obtain ⟨ht, _, hne⟩ := set_thin (hf.hidden i hi) true σt
+  obtain ⟨ht, _, hne⟩ := set_thin (hf.drops i hi) true σt
   rw [hrun, Straight.set_run]
   refine ⟨?_, hj σt h, fun k _ hk => hne k fun e => hk (e ▸ hi)⟩
   show (⟨σt.thin th, _⟩ : Out C σt.H Γ) = ⟨(σt.setLocal (t := .val .bool) i true).thin th, _⟩
@@ -87,11 +86,11 @@ theorem stmtOk_brk : StmtOk (.brk : XStmt C Γ Γ) := by
   intro Γt Γt' th f th' s' may hf hl
   obtain ⟨b, k, hp, hr⟩ := Straight.lower_brk.1 hl
   cases hr
-  refine .jump hf rfl Straight.src_brk (.inr ⟨_, hp, .inl rfl⟩) fun σt h => ?_
+  refine .jump hf rfl Straight.src_brk (Flags.loop_mem hp).1 fun σt h => ?_
   obtain ⟨hb, hne⟩ := get_set_flag b true σt
-  refine ⟨(hne _ (hf.brk_ne_ret _ hp).symm).trans h.ret, fun p hp' => ?_, fun hn => ?_⟩
+  refine ⟨(hne _ (hf.loop_ne hp).1.symm).trans h.ret, fun p hp' => ?_, fun hn => ?_⟩
   · cases hp.symm.trans hp'
-    exact ⟨hb, (hne _ (hf.brk_ne_cont _ hp).symm).trans (h.loop _ hp).2⟩
+    exact ⟨hb, (hne _ (hf.loop_ne hp).2.2.symm).trans (h.loop _ hp).2⟩
   · cases hp.symm.trans hn
 
 /-- `continue`. -/
@@ -99,21 +98,21 @@ theorem stmtOk_cont : StmtOk (.cont : XStmt C Γ Γ) := by
   intro Γt Γt' th f th' s' may hf hl
   obtain ⟨b, k, hp, hr⟩ := Straight.lower_cont.1 hl
   cases hr
-  refine .jump hf rfl Straight.src_cont (.inr ⟨_, hp, .inr rfl⟩) fun σt h => ?_
+  refine .jump hf rfl Straight.src_cont (Flags.loop_mem hp).2 fun σt h => ?_
   obtain ⟨hk, hne⟩ := get_set_flag k true σt
-  refine ⟨(hne _ (hf.cont_ne_ret _ hp).symm).trans h.ret, fun p hp' => ?_, fun hn => ?_⟩
+  refine ⟨(hne _ (hf.loop_ne hp).2.1.symm).trans h.ret, fun p hp' => ?_, fun hn => ?_⟩
   · cases hp.symm.trans hp'
-    exact ⟨(hne _ (hf.brk_ne_cont _ hp)).trans (h.loop _ hp).1, hk⟩
+    exact ⟨(hne _ (hf.loop_ne hp).2.2).trans (h.loop _ hp).1, hk⟩
   · cases hp.symm.trans hn
 
 /-- `return`. -/
 theorem stmtOk_ret : StmtOk (.ret : XStmt C Γ Γ) := by
   intro Γt Γt' th f th' s' may hf hl
   cases Straight.lower_ret.1 hl
-  refine .jump hf rfl Straight.src_ret (.inl rfl) fun σt h => ?_
+  refine .jump hf rfl Straight.src_ret f.ret_mem fun σt h => ?_
   obtain ⟨hr, hne⟩ := get_set_flag f.ret true σt
-  exact ⟨hr, fun p hp => ⟨(hne _ (hf.brk_ne_ret _ hp)).trans (h.loop _ hp).1,
-    (hne _ (hf.cont_ne_ret _ hp)).trans (h.loop _ hp).2⟩, fun _ => ⟨nofun, nofun⟩⟩
+  exact ⟨hr, fun p hp => ⟨(hne _ (hf.loop_ne hp).1).trans (h.loop _ hp).1,
+    (hne _ (hf.loop_ne hp).2.1).trans (h.loop _ hp).2⟩, fun _ => ⟨nofun, nofun⟩⟩
 
 /-! ## Branches and blocks -/
 
