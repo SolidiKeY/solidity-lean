@@ -632,7 +632,6 @@ import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Optimizer.RoadmapComposition
 import Solidity.Optimizer.UnusedFunctions
-import Solidity.Precompiles.Osaka
 import Solidity.Roadmap.G49Final.PassChain
 import Solidity.Roadmap.V16.CreationLibrarySpec
 import Solidity.Roadmap.V16.H24Input
