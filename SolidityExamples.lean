@@ -1343,6 +1343,7 @@ import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.OZPausable
 import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.SendContract
