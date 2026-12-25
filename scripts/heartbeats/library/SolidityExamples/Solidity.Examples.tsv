@@ -673,6 +673,7 @@ RedTeam.Trust.HeadlineAxioms	56254	c06a57018b78f631
 RedTeam.Typing.BytesIntMix	1459	c06a57018b78f631
 RedTeam.Typing.EnumConversions	1626	c06a57018b78f631
 RedTeam.Typing.Mutability	1508	c06a57018b78f631
+Reentrancy.CrossFunction	87472	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
 Reentrancy.NoLock	5072	c06a57018b78f631
 Reentrancy.Position	8233	c06a57018b78f631
