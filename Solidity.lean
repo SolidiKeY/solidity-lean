@@ -2229,6 +2229,8 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreases.Bounds
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.External
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
+import Solidity.Correctness.Elab.KnotStable.CallDecreasesV2
+import Solidity.Correctness.Elab.KnotStable.CallDecreasesV2.Bounds
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.Hoist
