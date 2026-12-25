@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.get_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.port_targets": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.set_changes_word": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.set_get": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.set_get_other": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.set_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.unset_get": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.unset_get_other": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BitMap.lean:Solidity.Examples.TotalSpecs.BitMap.unset_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

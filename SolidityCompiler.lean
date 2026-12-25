@@ -216,7 +216,6 @@ import Solidity.Backend.Passes.TupleReturnConsumerV2
 import Solidity.Backend.Passes.UnsignedDependentScope
 import Solidity.Backend.Passes.UnsignedWidthCapture
 import Solidity.Backend.Passes.ValueSequencePins
-import Solidity.Backend.Payments.EntrySuccess
 import Solidity.Backend.PrimitivePackets.BitNot.Agreement
 import Solidity.Backend.PrimitivePackets.CheckedMul.Agreement
 import Solidity.Backend.PrimitivePackets.CheckedMul.Populated
@@ -297,8 +296,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.TryDecreases
@@ -439,7 +439,9 @@ import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
+import Solidity.Correctness.Surface.CompiledCode
 import Solidity.Correctness.Surface.Invariants
+import Solidity.Correctness.Surface.VerifiedRuns
 import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
@@ -493,7 +495,7 @@ import Solidity.Evm.MemoryStructDefaultExamples
 import Solidity.Evm.MemoryStructReferenceDefaultBoundaries
 import Solidity.Evm.TransientExamples
 import Solidity.Evm.WideStackExamples
-import Solidity.Finish.Assembly
+import Solidity.Finish.SurfaceLoops
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.C3Exactness.Audit
 import Solidity.Frontend.Checked.LexExamples
@@ -656,13 +658,15 @@ import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
-import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
-import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
-import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
+import Solidity.Semantics.Surface.LowerCorrect.ForSource
+import Solidity.Semantics.Surface.LowerCorrect.ForTurn
+import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
-import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
+import Solidity.Semantics.Surface.LowerCorrect.Thinned
+import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
