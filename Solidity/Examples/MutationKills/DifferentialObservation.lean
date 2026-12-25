@@ -4,11 +4,12 @@ import Solidity.Tools.DifferentialObservationV2.StateWire
 /-!
 # Mutation kills: the differential state observation
 
-Each theorem, and the `#guard`, states a property of a definition of
+Each other theorem, and the `#guard`, states a property of a definition of
 `Tools/DifferentialObservationV2/StateWire.lean` or `.../ReadCorrespondence.lean` that
 fails under a one-change mutant of that definition, although both modules and
 `Examples/DifferentialObservationV2.lean` still checked under it (mutation run of the
-protocol in `docs/audits/direction-tools/mutation-run/`).
+protocol in `docs/audits/direction-tools/mutation-run/`; this run is not recorded there).
+`layoutReport_hides_struct` is a finding on the original instead: a difference it hides.
 -/
 
 namespace Solidity.Examples.MutationKills.DifferentialObservation
@@ -42,20 +43,22 @@ theorem boundarySnap_eq_iff {C : Contract} (s t : State C []) :
 /-- An object with a tag and no fields is not a tagged constructor. -/
 theorem untag_missing_fields : untag (.mkObj [("tag", .str "tx")]) = none := rfl
 
-/-- Each tagged decoder checks its tag: well-formed fields under a foreign one (here one per
-decoder) give nothing. -/
+/-- Each tagged decoder checks its tag: the fields of each of its constructors, under a
+foreign tag, give nothing. -/
 theorem decoders_check_tag :
-    decodePrimitive (tagged "word" [.str "0"]) = none ∧
-    decodeEntryWith (decodeValue 1)
-      (tagged "pair" [encodePrimitive (.uint 0), encodeValue (.prim (.uint 0))]) = none ∧
-    decodeValue 1 (tagged "slice" []) = none ∧
-    decodeKey (tagged "call" [.str "0", .str "f()", .arr #[]]) = none ∧
-    decodeResult (tagged "halt" [.str "0"]) = none ∧
-    decodeExternal (tagged "internal" [encodeKey ⟨0, "f()", []⟩, encodeResult (.ok [])]) = none ∧
-    decodeTransaction (tagged "block" [.str "0", .str "0", .str "0", .str "0", .arr #[]]) = none ∧
-    decodeNet (tagged "gross" [.str "0", .str "0"]) = none ∧
-    decodeBoundary 1 (tagged "state" [.arr #[], .arr #[], .str "0", encodeTransaction ⟨0, 0, 0, 0, []⟩]) = none ∧
-    decodeImmutable (tagged "constant" [.str "0", .str "bool", .str "0"]) = none :=
+    ([[.bool true], [.str "0"]].all fun fs => (decodePrimitive (tagged "?" fs)).isNone) ∧
+    (decodeEntryWith (decodeValue 1)
+      (tagged "?" [encodePrimitive (.uint 0), encodeValue (.prim (.uint 0))])).isNone ∧
+    ([[encodePrimitive (.uint 0)], [.arr #[]], [.str "0", .arr #[], .arr #[]],
+      [.arr #[], encodeValue (.prim (.uint 0))]].all fun fs => (decodeValue 2 (tagged "?" fs)).isNone) ∧
+    (decodeKey (tagged "?" [.str "0", .str "f()", .arr #[]])).isNone ∧
+    ([[.arr #[]], [.str "0x"], [.str "0"]].all fun fs => (decodeResult (tagged "?" fs)).isNone) ∧
+    (decodeExternal (tagged "?" [encodeKey ⟨0, "f()", []⟩, encodeResult (.ok [])])).isNone ∧
+    (decodeTransaction (tagged "?" [.str "0", .str "0", .str "0", .str "0", .arr #[]])).isNone ∧
+    (decodeNet (tagged "?" [.str "0", .str "0"])).isNone ∧
+    (decodeBoundary 1 (tagged "?" [.arr #[], .arr #[], .str "0",
+      encodeTransaction ⟨0, 0, 0, 0, []⟩])).isNone ∧
+    (decodeImmutable (tagged "?" [.str "0", .str "bool", .str "0"])).isNone :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A missing immutables list is not an empty one. -/
@@ -90,15 +93,15 @@ theorem valueBytes_bytes33 : valueBytes [("b#bytes", 33)] "b" .uint = none := by
 theorem placeAll_slots_bytes (x : String) (n s : Nat) (t : Json) :
     (placeAll [(x, .slots n, t)] s 0).1.map (·.bytes) = [32 * n] := rfl
 
-/-- The type of a fixed array carries its length, for packed value elements and for
-elements of whole slots; equal slot totals do not hide it (`uint8[3]`, `uint8[4]`). -/
-theorem shape_fixed_length :
-    (shape 1 [("a[]", 8)] "a" (.ref (.fixed (.prim .uint) 3))).map (fun r => (r.2.getObjVal? "length").toOption) =
-      some (some (.str "3")) ∧
-    (shape 1 [("a[]", 8)] "a" (.ref (.fixed (.prim .uint) 4))).map (fun r => (r.2.getObjVal? "length").toOption) =
-      some (some (.str "4")) ∧
-    (shape 2 [] "a" (.ref (.fixed (.ref (.array (.prim .uint))) 3))).map
-      (fun r => (r.2.getObjVal? "length").toOption) = some (some (.str "3")) := ⟨rfl, rfl, rfl⟩
+/-- The type of a fixed array carries its length `n`, whether the elements are packed
+values (`uint8[n]`) or whole slots (`uint[][n]`). Equal slot totals, as of `uint8[3]` and
+`uint8[4]`, do not hide it. -/
+theorem shape_fixed_length (n : Nat) (h : n ≠ 0) :
+    (shape 1 [("a[]", 8)] "a" (.ref (.fixed (.prim .uint) n))).map
+      (fun r => (r.2.getObjVal? "length").toOption) = some (some (.str (toString n))) ∧
+    (shape 2 [] "a" (.ref (.fixed (.ref (.array (.prim .uint))) n))).map
+      (fun r => (r.2.getObjVal? "length").toOption) = some (some (.str (toString n))) := by
+  constructor <;> (rw [shape, if_neg h]; rfl)
 
 -- A struct's type lists its members with their places: `struct Sub { uint x; uint y; }`.
 #guard (shape 1 [] "s" (.ref (.struct "Sub"))).map (·.2.compress) == some
@@ -107,7 +110,7 @@ theorem shape_fixed_length :
    "{\"label\":\"y\",\"offset\":0,\"slot\":\"1\",\"type\":{\"bytes\":\"32\",\"encoding\":\"inplace\"}}]}")
 
 /-- `n` array brackets around `uint`. -/
-def nested : Nat → Ty
+private def nested : Nat → Ty
   | 0 => .prim .uint
   | n + 1 => .ref (.array (nested n))
 
@@ -115,17 +118,30 @@ def nested : Nat → Ty
 theorem depth_bound : (shape depth [] "a" (nested 32)).isSome = true ∧
     (shape depth [] "a" (nested 33)).isNone = true := by decide +kernel
 
-/-- A struct missing from the table has no member layout. -/
+/-- `NoSuchStruct`, missing from the struct table, has no member layout. -/
 theorem memberLayout_missing : (memberLayout "NoSuchStruct").isNone = true := by decide +kernel
 
 /-- A missing layout is written `null`, and an empty one `[]`. -/
 theorem layoutJson_none : layoutJson none = .null ∧ layoutJson (some []) = .arr #[] := ⟨rfl, rfl⟩
 
-/-- The report carries the variables' layout and every own struct's. -/
+/-- The report carries the variables' layout, and the own structs' keyed by name. -/
 theorem layoutReport_fields (C : Contract) :
     (layoutReport C).getObjVal? "storage" = .ok (layoutJson (packedLayout C)) ∧
     (layoutReport C).getObjVal? "structs" =
       .ok (.mkObj (C.structs.map fun (n, enc) => (n, layoutJson (memberLayout enc)))) := ⟨rfl, rfl⟩
+
+/-- Two rows named `T`: `Sub`'s and `WithSub`'s members. -/
+private def twoT : Contract := { vars := [], structs := [("T", "Sub"), ("T", "WithSub")] }
+/-- One row named `T`: `WithSub`'s. -/
+private def oneT : Contract := { vars := [], structs := [("T", "WithSub")] }
+
+/-- The report hides a struct row whose name a later row repeats, although it is described
+as showing each own struct's members: `Sub`'s, with a different layout, is not seen.
+Nothing in `Contract` excludes such rows. -/
+theorem layoutReport_hides_struct :
+    layoutReport twoT = layoutReport oneT ∧ ("T", "Sub") ∈ twoT.structs ∧
+    (memberLayout "Sub").map (·.map (·.bytes)) ≠ (memberLayout "WithSub").map (·.map (·.bytes)) :=
+  ⟨rfl, by decide, by decide +kernel⟩
 
 end Layout
 
@@ -153,7 +169,7 @@ theorem mapping_holds_own (s : Scalar) (slot : Nat) :
   exact absurd (congrArg Subtype.val h) (by decide)
 
 /-- The slot a root starts at. -/
-def slotOf : Root → Nat
+private def slotOf : Root → Nat
   | .value _ _ slot _ | .mapping _ _ slot => slot
 
 /-- A struct inside a struct passes its absolute slot down: `Packed p` at member slot 1 of a
@@ -219,5 +235,9 @@ end Read
 #guard_msgs in #print axioms nested_struct_array_slot
 /-- info: 'Solidity.Examples.MutationKills.DifferentialObservation.depth_siblings' does not depend on any axioms -/
 #guard_msgs in #print axioms depth_siblings
+/-- info: 'Solidity.Examples.MutationKills.DifferentialObservation.layoutReport_hides_struct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms layoutReport_hides_struct
 
 end Solidity.Examples.MutationKills.DifferentialObservation

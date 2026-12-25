@@ -35,6 +35,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.layoutReport_hides_struct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.mapping_holds_own": [
   "propext"
  ],
