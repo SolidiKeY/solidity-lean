@@ -29,6 +29,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/Flags/Hidden.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
 | `Semantics/Surface/LowerCorrect/Intrinsic.lean` | [surface-lower-intrinsic.md](semantics.d/surface-lower-intrinsic.md) |  |
 | `Semantics/Surface/LowerCorrect/Jumps.lean` | [surface-lower-jumps.md](semantics.d/surface-lower-jumps.md) |  |
+| `Semantics/Surface/LowerCorrect/Relation.lean` | [surface-lower-relation.md](semantics.d/surface-lower-relation.md) |  |
 | `Semantics/Surface/LowerCorrect/Top.lean` | [surface-lower-top.md](semantics.d/surface-lower-top.md) |  |
 | `Correctness/Surface/Frame.lean` | [surface-run-frame.md](semantics.d/surface-run-frame.md) |  |
 | `Correctness/Surface/Invariants.lean` | [surface-run-invariants.md](semantics.d/surface-run-invariants.md) |  |
