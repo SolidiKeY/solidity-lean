@@ -33,6 +33,17 @@ example : hoist (.call "Person" [y, x]) < hoist (.named "Person" ["age", "accoun
       hoist (.binop .pow x y) := by
   decide +kernel
 
+/-- `unchecked { r = x + y; }` is above `r = x +% y;`. -/
+example : potential C (.stmt (.assign (.name "r") (.binop .addW x y))) { funs := [] } <
+    potential C (.stmt (.unchecked [.assign (.name "r") (.binop .add x y)])) { funs := [] } := by
+  decide +kernel
+
+/-- `require(x[y] == b)`, with `x` a `bytes32`, hoists `uint8(#bytesIndex(x, y, 32))`, which costs
+more: `potential` does not decrease there (`own_conflict`). -/
+example : ¬ hoist (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) <
+    potential C (.stmt (.require (.binop .eqB (.index x y) (.name "b")))) { funs := [] } := by
+  decide +kernel
+
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms named_redirect_conflict
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict' depends on axioms: [propext] -/
@@ -51,5 +62,11 @@ example : hoist (.call "Person" [y, x]) < hoist (.named "Person" ["age", "accoun
 #guard_msgs in #print axioms potential_structuralBounds
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.MemberBounds.version2' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms MemberBounds.version2
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_scopeBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms potential_scopeBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_ownBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms potential_ownBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.own_conflict' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms own_conflict
 
 end Solidity.Examples.ElabTotal.RankPotential
