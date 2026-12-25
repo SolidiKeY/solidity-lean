@@ -216,7 +216,6 @@ import Solidity.Backend.Passes.TupleReturnConsumerV2
 import Solidity.Backend.Passes.UnsignedDependentScope
 import Solidity.Backend.Passes.UnsignedWidthCapture
 import Solidity.Backend.Passes.ValueSequencePins
-import Solidity.Backend.Payments.EntrySuccess
 import Solidity.Backend.PrimitivePackets.BitNot.Agreement
 import Solidity.Backend.PrimitivePackets.CheckedMul.Agreement
 import Solidity.Backend.PrimitivePackets.CheckedMul.Populated
@@ -436,6 +435,7 @@ import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
+import Solidity.Correctness.Surface.CompiledCode
 import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
