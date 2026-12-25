@@ -9,13 +9,16 @@ import Solidity.Taclets.Loops.LoopRun
 # Compiled-control-flow hunt: loops, branches and internal calls
 
 No new finding. Every program below that the checked entry accepts agrees with its typed run, and
-its outcome agrees with solc's legacy code. These are finitely many programs, not a general theorem;
-the general statement is `Solidity.Backend.compiler_endpoint_correct`.
+its outcome agrees with solc's legacy code, except `Limit.wide` and `tall 1030`, which that solc
+refuses. These are single programs and the family `tall n`; the general statement is
+`Solidity.Backend.compiler_endpoint_correct`.
 
 What is said of a program `P`, from the fresh contract, over every stack `st` below the code:
 
-* `Follows P`: accepted, an `Input`, both runs succeed, and the code ends with the stack `st`;
-* `Rejects P`: accepted, an `Input`, and both runs revert;
+* `Follows P`: accepted, an `Input`, both runs succeed in states related by `Rep`, and the code ends
+  with the stack `st`;
+* `Rejects P`: accepted, an `Input`, and both runs revert; neither outcome carries a state, so this
+  does not speak of storage after the revert;
 * `Spins P`: accepted, an `Input`, the typed run diverges and the compiled run is `.fault`, so it
   does not end normally (`.fault` also stands for a malformed step: R38 of
   `docs/feature-work/roadmap-g04-restrictions.md`);
@@ -25,7 +28,7 @@ What is said of a program `P`, from the fresh contract, over every stack `st` be
 |---|---|---|
 | 1. no turn, one turn, a halt in the condition | `Turns` | success; revert |
 | 2. a loop that never ends | `Endless` | divergence with `.fault` |
-| 3. nested loops, locals in both bodies | `Nested` | success with `m'.stack = m.stack`; revert |
+| 3. nested loops, locals in both bodies | `Nested`; `Nested.loop_exit` for each loop | success with `m'.stack = m.stack`; revert |
 | 4. locals in one arm only | `Arm` | success |
 | 5. a call in a condition, an index, an argument | `Inside` | success |
 | 6. direct and mutual recursion | `Recursion` | R1: `compile = none` |
@@ -33,8 +36,8 @@ What is said of a program `P`, from the fresh contract, over every stack `st` be
 | 8. a revert in a nested call after a write | `Undone` | revert |
 
 Success, revert and divergence are the cases of `AgreesExact`. Its premise `Input` is, on the core
-branch that takes all programs here, `Sim` of the fresh world (`related`) and the bound
-`L + pushes P ≤ Lmax` (`fits`).
+branch that takes every accepted program here, `Sim` of the fresh world (`related`) and the bound `L
++ pushes P ≤ Lmax` (`fits`).
 
 **Limits, already recorded.**
 * The model's stack has no bound (R27, same file). `tall n` is accepted and runs, and its code holds
@@ -46,11 +49,11 @@ branch that takes all programs here, `Sim` of the fresh world (`related`) and th
   `accepted` and `exhausted_no_input` of `Solidity/Backend/CompilerEndpointScalarBoundary.lean`.
 
 **Outside source.** The bodies were compiled with solc 0.8.38 (`1835d247`), optimizer off, and run
-on `@ethereumjs/evm` (Osaka). Legacy: those of `Follows` and `Refused` succeed, those of `Rejects`
-revert, those of `Spins` run out of gas; it refuses `Limit.wide` ("Stack too deep"). Via-IR gives the
-same and runs `Limit.wide` to success; only `Inside.operands` reverts there, since it states the
-legacy order of operands
-(`docs/solc-alignment.md`, "Evaluation order").
+on `@ethereumjs/evm` (Osaka). Legacy: those of `Follows` (but `Limit`) and `Refused` succeed, those
+of `Rejects` revert, those of `Spins` run out of gas; it refuses `Limit.wide` ("Stack too deep").
+Via-IR gives the same and runs `Limit.wide` to success; only `Inside.operands` reverts there, since
+it states the order of legacy code; that the two differ is recorded in `docs/solc-alignment.md`,
+"Evaluation order".
 -/
 
 namespace Solidity.HuntCompiledControlFlow
@@ -69,6 +72,9 @@ def C : Contract := contract!{
     for (uint i = 0; i < 4; i++) { for (uint j = 0; j < 4; j++) {
       uint s = i + j; if (s == n) { return 10 * i + j; } } }
     return 99; }
+  function arm(uint a) internal returns (uint r) {
+    uint o = a; if (o > 3) { uint x = 5; uint y = x + 1; r = y; } else { r = 1; }
+    uint c; require(o == a && c == 0); }
   function low(uint x) internal { total = 9; require(x > 5); }
   function mid(uint x) internal returns (uint r) {
     count = 4; uint k = x; low(k); r = k; count = 5; }
@@ -103,10 +109,11 @@ theorem related (st : List Word) : Sim C 1 0 (Frag.init []) start (world st) :=
 def Accepted (P : Prog C [] Δ) (r : Compiler.Compilation 0 (Frag.init []) P) : Prop :=
   Compiler.compile 0 (Frag.init []) P = some r ∧ ∀ st, r.Input 1 0 base start (world st)
 
-/-- Both runs succeed, and the code leaves the stack as it found it. -/
+/-- Both runs succeed in related states, and the code leaves the stack as it found it. -/
 def Follows (P : Prog C [] Δ) : Prop :=
-  ∃ r, Accepted P r ∧ (∃ o, P.run start = .ok o) ∧
-    ∀ st, ∃ m, run r.code (world st) = .ok m 0 ∧ m.stack = st
+  ∃ r, Accepted P r ∧ ∃ o, P.run start = .ok o ∧
+    ∀ st, ∃ m, run r.code (world st) = .ok m 0 ∧ m.stack = st ∧
+      r.Rep (1 + Evm.Prog.pushes P) 0 base start (world st) o.st m
 
 /-- Both runs revert. -/
 def Rejects (P : Prog C [] Δ) : Prop :=
@@ -139,9 +146,7 @@ theorem follows {P : Prog C [] Δ} (h : fits P = true) (hs : ends P = some true)
   rename_i o ho
   have hrun : P.run start = .ok o :=
     (((Prog.runF_approx 8 P start).eq (by rw [ho]; exact fun h => nomatch h)).symm.trans ho)
-  exact ⟨r, hr, ⟨o, hrun⟩, fun st =>
-    have ⟨m, hm, hst, _⟩ := r.compile_success (hr.2 st) hrun
-    ⟨m, hm, hst⟩⟩
+  exact ⟨r, hr, o, hrun, fun st => r.compile_success (hr.2 st) hrun⟩
 
 theorem rejects {P : Prog C [] Δ} (h : fits P = true) (hs : ends P = some false) : Rejects P := by
   obtain ⟨r, hr⟩ := accepted h
@@ -237,6 +242,17 @@ end Endless
 /-! ## 3. Nested loops with locals in both bodies -/
 namespace Nested
 
+/-- A loop that ends leaves the stack as it found it, in any context: an inner loop too. The
+elaborator turns `break`, `continue` and `return` into tests, so this is a loop's only exit. -/
+theorem loop_exit {C : Contract} {Γ Γ₁ : Ctx} {L b : Nat} {F F' : Frag Γ} {σ : State C Γ}
+    {m : Machine} {a : LoopAnn C Γ} {c : Val C Γ .bool} {body : Prog C Γ Γ₁}
+    (hP : inFragP F (Prog.cons (.loop a c body) .nil) = some F') (hm : Sim C L b F σ m)
+    {o : Solidity.Out C σ.H Γ} (ho : (Prog.cons (.loop a c body) .nil).run σ = .ok o) :
+    ∃ m', run [.loop (compileVal b c) (compileProg b body)] m = .ok m' 0 ∧ m'.stack = m.stack :=
+  have ⟨m', h, hst, _⟩ := (Compiler.Compilation.core (b := b) F' hP).compile_success
+    (L := L) (frame := 0) (base := base) ⟨hm, hm.bound⟩ ho
+  ⟨m', h, hst⟩
+
 /-- A local without initializer is zero again in every turn, and the outer local survives. -/
 def through := (sol{
   uint a = 11; uint i;
@@ -275,17 +291,9 @@ end Nested
 /-! ## 4. A branch that declares locals in one arm only -/
 namespace Arm
 
-def taken := (sol{
-  uint a = 11; uint b;
-  if (a > 3) { uint x = 5; uint y = x + 1; b = y; } else { b = 1; }
-  uint c; require(a == 11 && b == 6 && c == 0); } : Prog C [] _)
-theorem taken_follows : Follows taken := follows (by decide +kernel) (by decide +kernel)
-
-def skipped := (sol{
-  uint a = 1; uint b;
-  if (a > 3) { uint x = 5; uint y = x + 1; b = y; } else { b = 1; }
-  uint c; require(a == 1 && b == 1 && c == 0); } : Prog C [] _)
-theorem skipped_follows : Follows skipped := follows (by decide +kernel) (by decide +kernel)
+/-- One call takes each arm. -/
+def both := (sol{ uint p = arm(11); uint q = arm(1); require(p == 6 && q == 1); } : Prog C [] _)
+theorem both_follows : Follows both := follows (by decide +kernel) (by decide +kernel)
 
 /-- No `else`; the next local takes the cell the arm's one had, and starts at zero. -/
 def alone := (sol{
@@ -302,7 +310,7 @@ namespace Inside
 def condition := (sol{
   uint a = 11; uint s; if (inc(2) == 3) { s = 5; }
   while (bump() < 4) { uint t = s; s = t + 1; }
-  uint x = count == 4 ? bump() : twice(bump());
+  uint x = inc(2) == 3 ? bump() : twice(bump());
   require(a == 11 && s == 8 && count == 5 && x == 5); } : Prog C [] _)
 theorem condition_follows : Follows condition := follows (by decide +kernel) (by decide +kernel)
 
@@ -360,7 +368,7 @@ namespace Limit
 
 open Examples.RedTeam.Evm.Dup17 (beyond16)
 
-/-- Nine parameters, a result and nine locals, all live at the last statement of `wide`. -/
+/-- Nine parameters, a result and nine locals, all in scope at the last statement of `wide`. -/
 def wide := (sol{
   uint a = 11; uint x = wide(1, 2, 3, 4, 5, 6, 7, 8, 9); require(a == 11 && x == 601); } :
     Prog C [] _)
@@ -447,7 +455,7 @@ run_elab do
       ``Turns.haltFirst_rejects, ``Turns.haltLater_rejects, ``Turns.haltCall_rejects,
       ``Endless.diverges, ``Endless.bare_spins, ``Endless.busy_spins, ``Nested.through_follows,
       ``Nested.jumps_follows, ``Nested.leaves_follows, ``Nested.stops_rejects,
-      ``Arm.taken_follows, ``Arm.skipped_follows, ``Arm.alone_follows, ``Inside.condition_follows,
+      ``Arm.both_follows, ``Nested.loop_exit, ``Arm.alone_follows, ``Inside.condition_follows,
       ``Inside.short_follows, ``Inside.index_follows, ``Inside.argument_follows,
       ``Inside.operands_follows, ``Recursion.refused_v1, ``Recursion.direct_refused,
       ``Recursion.mutual_refused, ``Limit.wide_follows, ``Limit.wide_shallow, ``Limit.nest_in,
