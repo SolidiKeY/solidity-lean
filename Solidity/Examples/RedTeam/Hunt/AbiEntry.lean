@@ -10,8 +10,8 @@ import Solidity.Semantics.AbiEntryChecks
 bytecode run on `@ethereumjs/evm` 10.1.3 (Osaka). All four agree on every case here.
 "The entry" is the compiled code of `Backend/AbiEntry`: `GetterRoutes` picks a label for an ordinary
 function, a getter, `receive` or `fallback`; `SingleWordGate` and `HeadGate` check the head and its word.
-The pieces are attacked one by one, from a machine that holds the selector word and the calldata size;
-nothing here composes them.
+The pieces are attacked one by one, from a machine that holds the calldata size and the selector word
+(the gates: the argument word); nothing here composes them, nor loads those words from calldata.
 
 ## Finding: a public variable that overrides an implemented function is not reached (`Override`)
 
@@ -26,8 +26,8 @@ compiled table is built from the same two lists in the same order.
 { return 1; } } contract Over is Base { uint256 public override v = 2; }`, solc's `Over` answers `v()`
 with `2`. The overridden body is not reachable from outside.
 
-**Witness.** `wrong_route`: for every hash, all bodies and any bytes after the selector, the compiled
-entry of `Over` stores the label of `Base.v`. `elaborated_body`: the premise on the body holds of
+**Witness.** `wrong_route`: for every hash, every program with a body for `Base.v` and any bytes after
+the selector, the compiled entry of `Over`, called without value, stores the label of `Base.v`. `elaborated_body`: the premise on the body holds of
 whatever the elaborator accepts. `wrong_value`: the source run returns `1`. With an interface as the
 base (`interface_base`) the getter is reached. `GetterRoutes.certificate` stays true: it compares the
 entry with the same source dispatcher. `compilerEndpointCorrect` does not speak of dispatch.
@@ -42,12 +42,14 @@ contract overrides (same name, the getter's parameter types), or refuse such a c
 | 1 one to three bytes | never a selector: `fallback`, else an empty revert; not `receive` | follows: `Special.special`, `Special.short` |
 | 2 head one byte short | empty revert | follows: `Head.one_short` (every parameter list), `Head.lengths` |
 | 3 dirty words | empty revert unless the word is its own cleanup | follows: `Head.dirty` |
-| 4 offsets | above `2^64 - 1` or past the end: empty revert; into the head: read as data | no compiled decoder; the decoding model `AbiEntry.entry` follows: `Dynamic.offsets`, `Dynamic.into_head` |
+| 4 offsets | above `2^64 - 1` or past the end: empty revert; into the head: read as data | the decoding model `AbiEntry.entry` follows: `Dynamic.offsets`, `Dynamic.into_head` |
 | 5 lengths | empty revert; for a memory parameter `Panic(0x41)` when the allocation passes `2^64 - 1` | as 4: `Dynamic.calldata_lengths`; `Dynamic.memory_lengths` refuses a possible panic by name |
-| 6 extra bytes | ignored | follows: `Head.lengths`, `Head.trailing`, `Special.value` |
-| 7 value | empty revert unless `payable`, before any decoding; no other target is tried | follows: `Special.value`, `Special.special` |
+| 6 extra bytes | ignored | follows: `Head.lengths`, `Special.value`; `Head.trailing` for the model's word load |
+| 7 value | empty revert unless `payable`, before any decoding; no other target is tried | the routes follow: `Special.value`, `Special.special`; the order only in `Text` |
 | 8 no calldata, with value | `receive`; else a payable `fallback`; else an empty revert | follows: `Special.special` |
 
+Points 4 and 5 have no complete compiled decoder to attack: the emitted `TailGuard`, `LengthCheck` and
+`OffsetChecks` are guards for a nested calldata tail, proved equal to the model's checks there.
 `Text` runs points 2 to 7 on source text through the source dispatcher. It agrees with solc but for
 one limit: for a memory length whose allocation passes `2^64 - 1` with the length itself below `2^64`,
 it reverts with no data where solc reverts with `Panic(0x41)`. The call reverts either way, and
@@ -70,7 +72,6 @@ open Interface (RouteCtx rawSelectorWord)
 /-! ## Harness -/
 
 def noVars : Contract := { vars := [] }
-
 def globalOf {E : Env} (prog : Program E) (p : Pipeline) : Glob E :=
   ⟨prog, p, toyFixed, fun _ => wmod 0, fun _ _ => false, fun _ => .answer (.success []), wmod 0⟩
 
@@ -137,7 +138,6 @@ def unit : Syn .unit := .unit
     (.cons varNode .nil)) .nil))
 
 def E : Env := unit.env
-
 def baseV : Decl := ⟨.function, "v", some "Base", false, fnNode⟩
 def overV : Decl := ⟨.stateVar, "v", some "Over", false, varNode⟩
 
@@ -196,6 +196,8 @@ theorem elaborated_body (s : Settings) (el : Elaborated) (h : elaborate (resolve
     simpa only [Option.isSome_map] using this
   · cases h
 
+#guard [Pipeline.legacy, .viaIR].all fun p => (elaborate (resolveUnit { pipeline := p } unit)).isSome
+
 /-! The wrong value, with the two typed bodies written out: `return 1;` and the initializer `2`. -/
 
 theorem over_ty : overV.varTy E = some (.int IntTy.u256) := rfl
@@ -236,7 +238,6 @@ def unitI : Syn .unit := .unit
     (.cons varNode .nil)) .nil))
 
 def declaredOnly : Program unitI.env := { bodies unitI.env with body := fun _ => none }
-
 theorem interface_base : cell8 (run (GetterRoutes.compiled (globalOf declaredOnly .legacy) "Over"
       label noVars 7).code (start (frame "Over" (selOf "v()") 0))) = some (some 2) ∧
     route unit .legacy "Over" (selOf "v()") = some (some 1) := by decide +kernel
@@ -268,7 +269,6 @@ def solc (r : Bool) (f : Option Bool) (empty : Bool) (value : Nat) : Option Nat 
   if empty && r then some 3 else f.bind fun payable => if payable || value == 0 then some 4 else none
 
 def pipelines : List Pipeline := [.legacy, .viaIR]
-
 /-- No calldata, one to three bytes, the first three bytes of `f()`'s selector, a foreign selector. -/
 def unmatched : List (List UInt8) :=
   [[], [0xaa], [0xaa, 0xbb], [0xaa, 0xbb, 0xcc], (selOf "f()").take 3, [0xaa, 0xbb, 0xcc, 0xdd]]
@@ -369,7 +369,6 @@ open Solidity.AbiEntry.Checks (cd observe neg u256 panic41)
 def calldata (s : AbiEntry.Shape) : List Param := [{ shape := s, loc := .calldata }]
 def memory (s : AbiEntry.Shape) : List Param := [{ shape := s, loc := .memory }]
 def shapes : List AbiEntry.Shape := [.bytes, .array u256]
-
 /-- Point 4: past the end, `2^64 - 1`, `2^64`, `-32`, `-4` (onto the selector) and `1`. -/
 theorem offsets : ∀ s ∈ shapes, ∀ ps ∈ [calldata s, memory s],
     ∀ args ∈ [[0x40, 0], [lim, 0], [lim + 1, 0], [neg 32, 0], [neg 4, 0], [1, 0, 0]],
@@ -436,7 +435,6 @@ def call (sig : String) (args : List Nat) (cut : Nat := 0) (extra : List UInt8 :
     | _ => none
 
 def dynamic : List String := ["bc(bytes)", "bm(bytes)", "ac(uint256[])", "am(uint256[])"]
-
 -- point 3
 #guard [("b(bool)", 1), ("i8(int8)", neg 128), ("e(uint8)", 2)].map (fun x => call x.1 [x.2]) ==
   [some (.inl 1), some (.inl (neg 128)), some (.inl 2)]
