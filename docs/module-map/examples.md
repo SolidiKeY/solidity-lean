@@ -487,8 +487,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ERC4626.lean` | [ts2x-erc4626-rounding-total.md](examples.d/ts2x-erc4626-rounding-total.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [ts4a-min-max-clamp-total.md](examples.d/ts4a-min-max-clamp-total.md) |  |
+| `Examples/TotalSpecs/Sqrt.lean` | [ts4b-sqrt-total.md](examples.d/ts4b-sqrt-total.md) |  |
 | `Examples/TotalSpecs/LinearInterest.lean` | [ts4d-linear-interest-total.md](examples.d/ts4d-linear-interest-total.md) |  |
 | `Examples/TotalSpecs/Mutex.lean` | [ts4g-mutex-store-total.md](examples.d/ts4g-mutex-store-total.md) |  |
+| `Examples/TotalSpecs/FeeOnTransfer.lean` | [ts4i-fee-on-transfer-total.md](examples.d/ts4i-fee-on-transfer-total.md) |  |
 | `Examples/TotalSpecs/EtherGame.lean` | [ts4o-ether-game-total.md](examples.d/ts4o-ether-game-total.md) |  |
 | `Examples/TotalSpecs/KingOfEther.lean` | [ts4p-king-of-ether-total.md](examples.d/ts4p-king-of-ether-total.md) |  |
 | `Examples/TotalSpecs/OZPausable.lean` | [ts4q-pausable-mock-total.md](examples.d/ts4q-pausable-mock-total.md) |  |

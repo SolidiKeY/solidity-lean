@@ -56,6 +56,9 @@ Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
 Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
 Elab.KnotStable.RankCompose	52113	c06a57018b78f631
 Elab.KnotStable.RankPotential.Conflicts	1243	c06a57018b78f631
+Elab.KnotStable.RankPotential.Outputs	2633	c06a57018b78f631
+Elab.KnotStable.RankPotential.Outputs.Calls	149198	c06a57018b78f631
+Elab.KnotStable.RankPotential.Outputs.Requests	43846	c06a57018b78f631
 Elab.KnotStable.RankPotential.Outputs.Structural	752169	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential	32	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Builtin	71702	c06a57018b78f631
