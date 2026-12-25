@@ -1,4 +1,4 @@
-import Solidity.Yul.Compilation.LetScopeCompletion
+import Solidity.Yul.Compilation.LetScopeCompilation
 import Solidity.Yul.Compilation.LetScopeCompilationControls
 /-! Exact reflection over actual let visitor outputs, including a computed
 dirty initializer consumed by a structured loop and the last accessible DUP.
@@ -9,13 +9,13 @@ open LetScopeCompilation.Controls (artifact source lastSource)
 open SourceLoop.Controls (root dirty)
 
 theorem success_iff (locals out : Vector Scalar.Word 1) (m : Evm.Machine) (caller : List Evm.Word) :
- (∃ horizon, evalStmt horizon .nil True.intro source artifact.compiled.profile (sourceLocals locals) =
+ (∃ horizon, evalStmt horizon .nil True.intro source artifact.profile (sourceLocals locals) =
  some ⟨sourceLocals out,.normal⟩) ↔
  Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := completion_iff artifact locals out m caller
+ .ok {m with stack := out.toList.map coreWord++caller} 0 := artifact.normal_iff locals out m caller
 
 theorem recovered (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
- ∃ horizon, evalStmt horizon .nil True.intro source artifact.compiled.profile (sourceLocals #v[b]) =
+ ∃ horizon, evalStmt horizon .nil True.intro source artifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[(~~~(~~~(b+dirty)+3)+3)+3],.normal⟩ :=
  (success_iff #v[b] #v[(~~~(~~~(b+dirty)+3)+3)+3] m caller).mpr
    (LetScopeCompilation.Controls.target_done b m caller)
@@ -23,23 +23,23 @@ theorem recovered (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
 theorem reflected (locals : Vector Scalar.Word 1) (m final : Evm.Machine) (caller : List Evm.Word) (skip : Nat)
  (ran : Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} = .ok final skip) :
  ∃ (horizon : Nat) (out : Vector Scalar.Word 1),
- evalStmt horizon .nil True.intro source artifact.compiled.profile (sourceLocals locals) =
+ evalStmt horizon .nil True.intro source artifact.profile (sourceLocals locals) =
  some ⟨sourceLocals out,.normal⟩ ∧ skip = 0 ∧ final = {m with stack := out.toList.map coreWord++caller} :=
- model_to_source artifact locals m final caller skip ran
+ artifact.reflected locals m final caller skip ran
 
 def boundaryArtifact := (LetScopeCompilation.lower 2 lastSource).get (by rfl)
 def boundaryInitializer := (PureExpressions.compile 2 (Solidity.Yul.Expr.local (F := []) (X := []) (n := 16) 15)).get (by rfl)
 def boundaryBody := (LoopControlCompilation.lower 2 (Solidity.Yul.Stmt.skip (F := []) (X := []) (c := root) (n := 17)) 0).get (by rfl)
 
 theorem boundary_source (locals : Vector Scalar.Word 16) :
- evalStmt 3 .nil True.intro lastSource boundaryArtifact.compiled.profile (sourceLocals locals) =
+ evalStmt 3 .nil True.intro lastSource boundaryArtifact.profile (sourceLocals locals) =
  some ⟨sourceLocals locals,.normal⟩ := by
  have frame : outerLocals (#v[boundaryInitializer.value locals] ++ locals) = locals := by
    apply Vector.toList_inj.mp
    rw [outerLocals_toList,Vector.toList_append]
    change (boundaryInitializer.value locals :: locals.toList).drop 1 = locals.toList
    rfl
- have sourceRun := LetScopeCompilation.scope_source boundaryInitializer boundaryBody 1 locals
+ have sourceRun := LetScopeCompilation.source_let boundaryInitializer boundaryBody.profile 1 locals
    (#v[boundaryInitializer.value locals] ++ locals) (by rfl)
  rw [frame] at sourceRun
  exact sourceRun
@@ -47,13 +47,13 @@ theorem boundary_source (locals : Vector Scalar.Word 16) :
 theorem boundary_target (locals : Vector Scalar.Word 16) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run boundaryArtifact.code {m with stack := locals.toList.map coreWord++caller} =
  .ok {m with stack := locals.toList.map coreWord++caller} 0 :=
- boundaryArtifact.normal_to_model 3 locals locals (boundary_source locals) m caller
+ boundaryArtifact.normal 3 locals locals (boundary_source locals) m caller
 
 theorem boundary_iff (locals out : Vector Scalar.Word 16) (m : Evm.Machine) (caller : List Evm.Word) :
- (∃ horizon, evalStmt horizon .nil True.intro lastSource boundaryArtifact.compiled.profile (sourceLocals locals) =
+ (∃ horizon, evalStmt horizon .nil True.intro lastSource boundaryArtifact.profile (sourceLocals locals) =
  some ⟨sourceLocals out,.normal⟩) ↔
  Evm.run boundaryArtifact.code {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := completion_iff boundaryArtifact locals out m caller
+ .ok {m with stack := out.toList.map coreWord++caller} 0 := boundaryArtifact.normal_iff locals out m caller
 
 theorem oversized_model (m : Evm.Machine) :
  Evm.run boundaryArtifact.code
@@ -68,7 +68,7 @@ theorem oversized_model (m : Evm.Machine) :
 #guard Scalar.stackBound [Backend.Instr.op (.DUP 15)] (1040 : Int) = false
 #guard (LetScopeCompilation.lower 2 LetScopeCompilation.Controls.beyondSource).isNone
 #guard Scalar.run (popPrefix 1) [] = none
-#guard (evalStmt 0 .nil True.intro source artifact.compiled.profile (sourceLocals #v[dirty])).isNone
+#guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty])).isNone
 
 /-- info: 'Solidity.Yul.Compilation.LetScopeCompletion.Controls.success_iff' depends on axioms: [propext,
  Classical.choice,

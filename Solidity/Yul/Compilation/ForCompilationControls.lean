@@ -7,11 +7,11 @@ open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
 open SourceLoop.Controls (root test step work body post dirty)
 open SourceLoopInitializer.Controls
 
-def artifact : Artifact 5 source 0 := (lower 5 source 0).get (by rfl)
+def artifact : Artifact 0 source := (lower 5 source 0).get (by rfl)
 theorem code_eq : artifact.code = code := rfl
 
 theorem source_iff (locals out : Vector Scalar.Word 2) (m : Evm.Machine) (caller : List Evm.Word) :
- (∃ fuel, evalStmt fuel .nil True.intro source artifact.compiled.profile (sourceLocals locals) =
+ (∃ fuel, evalStmt fuel .nil True.intro source artifact.profile (sourceLocals locals) =
    some ⟨sourceLocals out,.normal⟩) ↔
  Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
    .ok {m with stack := out.toList.map coreWord++caller} 0 :=
@@ -34,7 +34,7 @@ def constantGuard : Solidity.Yul.Stmt [] [] root 2 := .for_ .skip (.literal 1) .
 #guard (lower 5 source 15).isNone
 #guard (lower 5 (Solidity.Yul.Stmt.skip (c := root) (n := 2)) 0).isNone
 #guard (lower 5 (Solidity.Yul.Stmt.for_ (c := root) pre test step .break_) 0).isNone
-#guard (evalStmt 0 .nil True.intro source artifact.compiled.profile (sourceLocals #v[99,dirty])).isNone
+#guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[99,dirty])).isNone
 /-- info: 'Solidity.Yul.Compilation.ForCompilation.Controls.artifact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms artifact

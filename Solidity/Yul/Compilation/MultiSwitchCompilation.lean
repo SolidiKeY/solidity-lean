@@ -1,63 +1,16 @@
 import Solidity.Yul.Compilation.CaseCompilation
-/-! Original switch lowering for finite Cases using actual scoped arm/default
-artifacts. The selector is computed once; case fuel and default runtime horizon
+import Solidity.Yul.Compilation.ScopedControlCompilation
+/-! The `switch` constructor of the generic artifact over a finite case
+dispatch. The selector is computed once; case fuel and default runtime horizon
 remain distinct. This supplies no new source/checker admission or G24 closure. -/
 namespace Solidity.Yul.Compilation.MultiSwitchCompilation
 open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
+open CaseCompilation (Chosen Dispatch)
 
-inductive Compiled {c : Control} {n : Nat} (fuel : Nat) : Stmt [] [] c n → Type where
- | many {test : Expr [] [] n 1} {arms : Cases [] [] c n} {fallback : Stmt [] [] c n}
-     (condition : ProducerExpressions.Compiled fuel test)
-     (cases : CaseCompilation.Compiled fuel arms)
-     (default : ScopedControlCompilation.Artifact fuel fallback) : Compiled fuel (.switch test arms fallback)
-
-def Compiled.profile {c n fuel} {stmt : Stmt [] [] c n} (compiled : Compiled fuel stmt) : StmtWordP stmt :=
- Compiled.casesOn (motive := fun stmt _ => StmtWordP stmt) compiled
-   (fun condition cases default => ⟨condition.profile,cases.profile,default.compiled.profile⟩)
-
-def Compiled.emit {c n fuel} {stmt : Stmt [] [] c n} (compiled : Compiled fuel stmt) : Option Backend.Block :=
- Compiled.casesOn (motive := fun _ _ => Option Backend.Block) compiled
-   (fun condition cases default => do
-     let p ← condition.lowered.code 0
-     let next ← cases.emit default.block
-     pure (.seq (.code p) next))
-
-def compile {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option (Compiled fuel stmt) := by
- apply Stmt.casesOn (motive_1 := fun F X c n stmt =>
-   match F,X with
-   | [],[] => Option (Compiled fuel stmt)
-   | _,_ => Unit) stmt
- case switch =>
-   intro F X c n test arms fallback
-   cases F <;> cases X
-   · exact do
-       let condition ← PureExpressions.compile fuel test
-       let cases ← CaseCompilation.compile fuel arms
-       let default ← ScopedControlCompilation.lower fuel fallback
-       pure (.many condition cases default)
-   all_goals exact ()
- all_goals intro F X; cases F <;> cases X <;> intros <;> first | exact none | exact ()
-
-structure Artifact {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) where
- compiled : Compiled fuel stmt
- block : Backend.Block
- code : List Evm.Instr
- emitted : compiled.emit = some block
- selected : WordControl.blockCode block = some code
-
-def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option (Artifact fuel stmt) := do
- let compiled ← compile fuel stmt
- match emitted : compiled.emit with
- | none => none
- | some block =>
-   match selected : WordControl.blockCode block with
-   | none => none
-   | some code => some ⟨compiled,block,code,emitted,selected⟩
+variable {c : Control} {n fc : Nat} {test : Expr [] [] n 1} {arms : Cases [] [] c n} {fallback : Stmt [] [] c n}
 
 /-- Compose the real original selector/case/default source computations. -/
-theorem source_chosen {c : Control} {n fc : Nat} {test : Expr [] [] n 1}
- {arms : Cases [] [] c n} {fallback : Stmt [] [] c n}
- (condition : ProducerExpressions.Compiled fc test) (hc : CasesWordP arms) (hf : StmtWordP fallback)
+theorem source_chosen (condition : ProducerExpressions.Compiled fc test) (hc : CasesWordP arms) (hf : StmtWordP fallback)
  (horizon : Nat) (locals : Vector Scalar.Word n) (chosen : Option (Outcome c n)) (result : Outcome c n)
  (bound : fc ≤ horizon)
  (selected : evalCases horizon .nil True.intro arms hc (condition.value locals).toFin (sourceLocals locals) = some chosen)
@@ -72,74 +25,59 @@ theorem source_chosen {c : Control} {n fc : Nat} {test : Expr [] [] n 1}
  rw [selected]
  cases chosen <;> exact continued
 
-theorem Artifact.source_to_model {c : Control} {n fuel : Nat} {stmt : Stmt [] [] c n}
- (artifact : Artifact fuel stmt) (horizon : Nat) (locals : Vector Scalar.Word n) (result : Outcome c n)
- (ran : evalStmt horizon .nil True.intro stmt artifact.compiled.profile (sourceLocals locals) = some result)
- (m : Evm.Machine) (caller : List Evm.Word) :
- ∃ out : Vector Scalar.Word n, result = ⟨sourceLocals out,.normal⟩ ∧
- Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := by
- rcases artifact with ⟨compiled,block,code,emitted,selected⟩
- cases compiled with
- | many condition cases default =>
-   change (condition.lowered.code 0).bind (fun p => (cases.emit default.block).bind
-     (fun next => some (Backend.Block.seq (.code p) next))) = some block at emitted
-   obtain ⟨p,hp,rest⟩ := Option.bind_eq_some_iff.mp emitted
-   obtain ⟨next,hn,same⟩ := Option.bind_eq_some_iff.mp rest
-   cases Option.some.inj same
-   change (WordMachine.selectCode p).bind (fun ps => (WordControl.blockCode next).map (fun ns => ps++ns)) = some code at selected
-   obtain ⟨ps,sp,rest⟩ := Option.bind_eq_some_iff.mp selected
-   obtain ⟨ns,sn,same⟩ := Option.map_eq_some_iff.mp rest
-   subst code
-   have selectorTarget : Evm.run ps {m with stack := locals.toList.map coreWord++caller} =
-     .ok {m with stack := coreWord (condition.value locals)::(locals.toList.map coreWord++caller)} 0 := by
-     simpa only [Vector.toList_empty,List.nil_append] using
-       WordExecution.loweredExpr_machine condition.lowered 0 p ps hp sp locals #v[] m caller
+/-- `switch` from its compiled selector, the selector's code and a dispatch. -/
+def artifact (condition : ProducerExpressions.Compiled fc test) (selector : Artifact.Operand condition.lowered 0)
+ {hf : StmtWordP fallback} (dispatch : Dispatch arms fallback hf) : Artifact 0 (.switch test arms fallback) :=
+ have entered (locals : Vector Scalar.Word n) (m : Evm.Machine) (caller : List Evm.Word) :
+   Evm.run (selector.code++dispatch.code) {m with stack := locals.toList.map coreWord++caller} =
+   Evm.run dispatch.code {m with stack := coreWord (condition.value locals)::(locals.toList.map coreWord++caller)} :=
+  Evm.run_append_ok (selector.run locals #v[] m caller)
+ .ofZero ⟨condition.profile,dispatch.profile,hf⟩ (selector.code++dispatch.code)
+  (by
+   intro horizon locals result ran m caller
    cases horizon with
    | zero => cases ran
    | succ horizon =>
-     change Option.bind (evalExpr horizon .nil True.intro _ condition.profile (sourceLocals locals)) _ = some result at ran
+     change Option.bind (evalExpr horizon .nil True.intro test condition.profile (sourceLocals locals)) _ = some result at ran
      obtain ⟨values,tested,remaining⟩ := Option.bind_eq_some_iff.mp ran
-     have same := evalExpr_completed_unique .nil True.intro _ condition.profile (sourceLocals locals)
-       tested (condition.source locals)
-     subst values
-     obtain ⟨out,same,target⟩ := CaseCompilation.source_to_model cases default next ns hn sn
-       (condition.value locals) horizon horizon locals result remaining m caller
-     refine ⟨out,same,?_⟩
-     rw [Evm.run_append_ok selectorTarget]
-     exact target
+     cases evalExpr_completed_unique .nil True.intro test condition.profile (sourceLocals locals) tested (condition.source locals)
+     rw [entered]
+     exact dispatch.forward horizon horizon _ locals result (Option.bind_eq_some_iff.mp remaining) m caller)
+  (by
+   intro locals m final caller skip ran
+   rw [entered] at ran
+   obtain ⟨hc,hd,out,⟨chosen,searched,continued⟩,done,frame⟩ := dispatch.backward _ locals m final caller skip ran
+   let H := max fc (max hc hd)
+   refine ⟨H+1,out,source_chosen condition dispatch.profile hf H locals chosen _ (by dsimp only [H]; omega)
+     (CompletionControls.completed_horizon (fun fuel => evalCases fuel .nil True.intro arms dispatch.profile
+         (condition.value locals).toFin (sourceLocals locals))
+       (fun fuel extra => evalCases_refines_add fuel extra .nil True.intro arms dispatch.profile
+         (condition.value locals).toFin (sourceLocals locals))
+       (show hc ≤ H by dsimp only [H]; omega) searched) ?_,done,frame⟩
+   cases chosen with
+   | some actual => exact continued
+   | none => exact evalStmt_stable (show hd ≤ H by dsimp only [H]; omega) .nil True.intro fallback hf _ continued)
 
-theorem Artifact.normal_to_model {c : Control} {n fuel : Nat} {stmt : Stmt [] [] c n}
- (artifact : Artifact fuel stmt) (horizon : Nat) (locals out : Vector Scalar.Word n)
- (ran : evalStmt horizon .nil True.intro stmt artifact.compiled.profile (sourceLocals locals) =
-   some ⟨sourceLocals out,.normal⟩) (m : Evm.Machine) (caller : List Evm.Word) :
- Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := by
- obtain ⟨actual,same,target⟩ := artifact.source_to_model horizon locals ⟨sourceLocals out,.normal⟩ ran m caller
- have equal : out = actual := SourceLoopCompletion.sourceLocals_injective (congrArg Outcome.vars same)
- cases equal
- exact target
+/-- Compile the selector and take the lowered default and its dispatch. -/
+def dispatch (fuel : Nat) (test : Expr [] [] n 1) (default : Option (Artifact 0 fallback))
+ (cases : ∀ default : Artifact 0 fallback, Option (Dispatch arms fallback default.profile)) :
+ Option (Artifact 0 (.switch test arms fallback)) := do
+ let condition ← PureExpressions.compile fuel test
+ let selector ← Artifact.Operand.select condition.lowered 0
+ return artifact condition selector (← cases (← default))
 
+/-- Every case arm costs one unit of compiler fuel. -/
+def cases (fuel : Nat) (arms : Cases [] [] c n) (default : Artifact 0 fallback) : Option (Dispatch arms fallback default.profile) :=
+ match fuel with
+ | 0 => Dispatch.visit arms (some (.nil default)) (fun _ _ _ => none)
+ | fuel+1 => Dispatch.visit arms (some (.nil default)) fun label body rest =>
+   Dispatch.push label (ScopedControlCompilation.lower fuel body) (cases fuel rest default)
+termination_by structural fuel
 
+/-- Only an original `switch` with scoped-control arms and default is accepted. -/
+def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option (Artifact 0 stmt) :=
+ Artifact.Forms.visit {
+  switch := fun test arms fallback =>
+   dispatch fuel test (ScopedControlCompilation.lower fuel fallback) (cases fuel arms) } stmt
 
-
-/-- info: 'Solidity.Yul.Compilation.MultiSwitchCompilation.source_chosen' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms source_chosen
-/-- info: 'Solidity.Yul.Compilation.MultiSwitchCompilation.compile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms compile
-/-- info: 'Solidity.Yul.Compilation.MultiSwitchCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms lower
-/-- info: 'Solidity.Yul.Compilation.MultiSwitchCompilation.Artifact.source_to_model' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Artifact.source_to_model
-/-- info: 'Solidity.Yul.Compilation.MultiSwitchCompilation.Artifact.normal_to_model' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Artifact.normal_to_model
 end Solidity.Yul.Compilation.MultiSwitchCompilation

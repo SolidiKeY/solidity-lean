@@ -1,3 +1,4 @@
+import Solidity.Yul.Compilation.ZeroScopeCompilation
 import Solidity.Yul.Compilation.ZeroControlCompilation
 import Solidity.Yul.Compilation.LetControlCompilationControls
 /-! Actual zero scope around recursive if/seq/let work. The fresh local is
@@ -44,7 +45,7 @@ theorem branch_source (b : Scalar.Word) :
    exact conditional_source b
 
 theorem body_source (b : Scalar.Word) :
- evalStmt 9 .nil True.intro body bodyArtifact.compiled.profile (sourceLocals #v[0,b]) =
+ evalStmt 9 .nil True.intro body bodyArtifact.profile (sourceLocals #v[0,b]) =
  some ⟨sourceLocals #v[dirty,update b],.normal⟩ := by
  have last := CompletionControls.completed_horizon
    (fun fuel => evalStmt fuel .nil True.intro tail tailCompiled.profile
@@ -52,26 +53,26 @@ theorem body_source (b : Scalar.Word) :
    (fun fuel extra => evalStmt_refines_add fuel extra .nil True.intro tail tailCompiled.profile
      (sourceLocals #v[0,intermediate b]))
    (show 7 ≤ 8 by omega) (tail_source (intermediate b))
- exact LoopControlCompilation.sequence_source branch tail ⟨True.intro,conditionalCompiled.profile⟩ tailCompiled.profile
+ exact Artifact.sequence_source branch tail ⟨True.intro,conditionalCompiled.profile⟩ tailCompiled.profile
    8 (sourceLocals #v[0,b]) (sourceLocals #v[0,intermediate b])
    (sourceLocals #v[dirty,update b]) (branch_source b) last
 
 theorem source_done (b : Scalar.Word) :
- evalStmt 10 .nil True.intro source artifact.compiled.profile (sourceLocals #v[b]) =
+ evalStmt 10 .nil True.intro source artifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[update b],.normal⟩ :=
- source_scope bodyArtifact 9 #v[b] #v[dirty,update b] (body_source b)
+ ZeroLoopScope.source_zero bodyArtifact.profile 9 #v[b] #v[dirty,update b] (body_source b)
 
 theorem target_done (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord b::caller} =
  .ok {m with stack := coreWord (update b)::caller} 0 :=
- artifact.normal_to_model 10 #v[b] #v[update b] (source_done b) m caller
+ artifact.normal 10 #v[b] #v[update b] (source_done b) m caller
 
 def emptySource : Solidity.Yul.Stmt [] [] root 1 := .zero 0 LetControlCompilation.Controls.source
 def emptyArtifact := (lower 15 emptySource).get (by rfl)
 theorem empty_source (b : Scalar.Word) :
- evalStmt 21 .nil True.intro emptySource emptyArtifact.compiled.profile (sourceLocals #v[b]) =
+ evalStmt 21 .nil True.intro emptySource emptyArtifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[LetControlCompilation.Controls.update b],.normal⟩ :=
- source_scope (fresh := 0) LetControlCompilation.Controls.artifact 20 #v[b]
+ ZeroLoopScope.source_zero (fresh := 0) LetControlCompilation.Controls.artifact.profile 20 #v[b]
    #v[LetControlCompilation.Controls.update b] (LetControlCompilation.Controls.source_done b)
 
 #guard dirty ≠ 0
@@ -79,7 +80,7 @@ theorem empty_source (b : Scalar.Word) :
 #guard update (BitVec.ofNat 256 (2^200)) = BitVec.ofNat 256 (2*2^200+260)
 #guard (lower 0 source).isNone
 #guard (ZeroScopeCompilation.lower 9 source).isNone
-#guard (evalStmt 0 .nil True.intro source artifact.compiled.profile (sourceLocals #v[dirty])).isNone
+#guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty])).isNone
 def lastSource : Solidity.Yul.Stmt [] [] root 1 :=
  .zero 15 (.if_ (.local 15) (.let_ 1 (.literal 0) .skip))
 def beyondSource : Solidity.Yul.Stmt [] [] root 1 :=

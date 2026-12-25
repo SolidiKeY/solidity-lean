@@ -1,4 +1,4 @@
-import Solidity.Yul.Compilation.SwitchSequence
+import Solidity.Yul.Compilation.MultiSwitchCompilation
 import Solidity.Yul.Compilation.MultiSwitchCompilationControls
 /-! Two genuine original switches: the first changes local 1 from 0 to 3;
 the second dispatches on that changed local and changes it to 6. Selecting on
@@ -10,10 +10,12 @@ open SourceLoop.Controls (root)
 def second : Solidity.Yul.Stmt [] [] root 2 :=
  .switch (.local 1) (.cons 3 MultiSwitchCompilation.Controls.head .nil) .skip
 def secondArtifact := (MultiSwitchCompilation.lower 12 second).get (by rfl)
+def lower (f g : Nat) (a b : Stmt [] [] root 2) : Option (Artifact 0 (.seq a b)) :=
+ return .seq (← MultiSwitchCompilation.lower f a) (← MultiSwitchCompilation.lower g b)
 def artifact := (lower 12 12 MultiSwitchCompilation.Controls.source second).get (by rfl)
 
 theorem second_source :
- evalStmt 5 .nil True.intro second secondArtifact.compiled.profile (sourceLocals #v[0,3]) =
+ evalStmt 5 .nil True.intro second secondArtifact.profile (sourceLocals #v[0,3]) =
  some ⟨sourceLocals #v[0,6],.normal⟩ := by
  have selected := CaseCompilation.source_hit (body := MultiSwitchCompilation.Controls.head) (rest := .nil)
    3 3 MultiSwitchCompilation.Controls.headReference.profile True.intro 3 #v[0,3] #v[0,6] rfl (MultiSwitchCompilation.Controls.head_run 3)
@@ -24,12 +26,12 @@ theorem second_source :
 theorem source_done :
  evalStmt 6 .nil True.intro (.seq MultiSwitchCompilation.Controls.source second) artifact.profile (sourceLocals #v[0,0]) =
  some ⟨sourceLocals #v[0,6],.normal⟩ :=
- artifact.join_source 5 5 #v[0,0] #v[0,3] #v[0,6] (MultiSwitchCompilation.Controls.first_source 0) second_source
+ Artifact.sequence_source _ _ _ _ 5 (sourceLocals #v[0,0]) (sourceLocals #v[0,3]) (sourceLocals #v[0,6]) (MultiSwitchCompilation.Controls.first_source 0) second_source
 
 theorem target_done (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord 0::coreWord 0::caller} =
  .ok {m with stack := coreWord 0::coreWord 6::caller} 0 :=
- artifact.normal_to_model 6 #v[0,0] #v[0,6] source_done m caller
+ artifact.normal 6 #v[0,0] #v[0,6] source_done m caller
 
 theorem lowered : lower 12 12 MultiSwitchCompilation.Controls.source second = some artifact := by rfl
 theorem first_fuel_refusal : lower 0 12 MultiSwitchCompilation.Controls.source second = none := by rfl

@@ -1,62 +1,31 @@
-import Solidity.Yul.Compilation.SwitchCompilation
-/-! Finite original Cases compilation retaining one full-word selector between
-misses and retiring it exactly once before the selected scoped arm/default.
-Evidence is indexed by original Cases, not another source AST. Static label
-admission remains the existing checker obligation, not an execution theorem. -/
+import Solidity.Yul.Compilation.Artifact
+import Solidity.Yul.Compilation.FramedBranch
+/-! Finite original Cases dispatch from generic arm artifacts. One full-word
+selector is retained between misses and retired exactly once before the
+selected arm or default. Static label admission remains the existing checker
+obligation, not an execution theorem. -/
 namespace Solidity.Yul.Compilation.CaseCompilation
 open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
+variable {c : Control} {n : Nat}
 
-inductive Compiled {c : Control} {n : Nat} : Nat → Cases [] [] c n → Type where
- | nil (fuel : Nat) : Compiled fuel .nil
- | cons {fuel : Nat} {label : Solidity.Yul.Word} {body : Stmt [] [] c n} {rest : Cases [] [] c n}
-     (arm : ScopedControlCompilation.Artifact fuel body) (tail : Compiled fuel rest) :
-     Compiled (fuel+1) (.cons label body rest)
+def comparison (label : Solidity.Yul.Word) :
+ LoweredExpr 1 (fun words => WordExpressions.selectEq.value words[0] (BitVec.ofFin label)) :=
+ lowerBinary WordExpressions.selectEq (lowerLocal 0) (lowerLiteral (BitVec.ofFin label))
 
-def Compiled.profile {c n fuel} {arms : Cases [] [] c n} (compiled : Compiled fuel arms) : CasesWordP arms := by
- apply Compiled.casesOn (motive := fun fuel arms _ => CasesWordP arms) compiled
- case nil => intro fuel; exact True.intro
- case cons => intro fuel label body rest arm tail; exact ⟨arm.compiled.profile,tail.profile⟩
-termination_by structural compiled
-
-def Compiled.emit {c n fuel} {arms : Cases [] [] c n} (compiled : Compiled fuel arms)
- (fallback : Backend.Block) : Option Backend.Block := by
- apply Compiled.casesOn (motive := fun _ _ _ => Option Backend.Block) compiled
- case nil => intro fuel; exact some (.seq (.code (popPrefix 1)) fallback)
- case cons =>
-   intro fuel label body rest arm tail
-   exact do
-     let p ← (SwitchCompilation.comparison label).code 0
-     let next ← tail.emit fallback
-     pure (.ite p (.seq (.code (popPrefix 1)) arm.block) next)
-termination_by structural compiled
-
-def compile {c : Control} {n : Nat} (fuel : Nat) (arms : Cases [] [] c n) : Option (Compiled fuel arms) :=
- match fuel with
- | 0 => by
-   apply Cases.casesOn (motive_2 := fun F X c n arms =>
-     match F,X with
-     | [],[] => Option (Compiled 0 arms)
-     | _,_ => Unit) arms
-   case nil => intro F X c n; cases F <;> cases X; exact some (.nil 0); all_goals exact ()
-   case cons => intro F X c n label body rest; cases F <;> cases X; exact none; all_goals exact ()
- | fuel+1 => by
-   apply Cases.casesOn (motive_2 := fun F X c n arms =>
-     match F,X with
-     | [],[] => Option (Compiled (fuel+1) arms)
-     | _,_ => Unit) arms
-   case nil => intro F X c n; cases F <;> cases X; exact some (.nil (fuel+1)); all_goals exact ()
-   case cons =>
-     intro F X c n label body rest
-     cases F <;> cases X
-     · exact do
-         let arm ← ScopedControlCompilation.lower fuel body
-         let tail ← compile fuel rest
-         pure (.cons arm tail)
-     all_goals exact ()
-termination_by structural fuel
+theorem comparison_value (label : Solidity.Yul.Word) (word : Scalar.Word) :
+ WordExpressions.selectEq.value word (BitVec.ofFin label) = if word.toFin = label then 1 else 0 := by
+ by_cases same : word.toFin = label
+ · have equal : word = BitVec.ofFin label := by
+     simpa only [BitVec.ofFin_toFin] using congrArg BitVec.ofFin same
+   subst word
+   simp only [WordExpressions.selectEq,Scalar.binary,Option.getD_some,beq_self_eq_true,
+     Scalar.flag,ite_true]
+ · have ne : word ≠ BitVec.ofFin label := fun h => same (congrArg BitVec.toFin h)
+   simp only [WordExpressions.selectEq,Scalar.binary,Option.getD_some,beq_eq_false_iff_ne.mpr ne,
+     Scalar.flag,Bool.false_eq_true,ite_false,same]
 
 /-- Original matching case evaluation; the tail does not execute. -/
-theorem source_hit {c : Control} {n : Nat} {body : Stmt [] [] c n} {rest : Cases [] [] c n}
+theorem source_hit {body : Stmt [] [] c n} {rest : Cases [] [] c n}
  (label selector : Solidity.Yul.Word) (hb : StmtWordP body) (hr : CasesWordP rest)
  (horizon : Nat) (locals out : Vector Scalar.Word n) (equal : selector = label)
  (ran : evalStmt horizon .nil True.intro body hb (sourceLocals locals) = some ⟨sourceLocals out,.normal⟩) :
@@ -68,7 +37,7 @@ theorem source_hit {c : Control} {n : Nat} {body : Stmt [] [] c n} {rest : Cases
  rfl
 
 /-- A missed original case advances exactly one case horizon. -/
-theorem source_miss {c : Control} {n : Nat} {body : Stmt [] [] c n} {rest : Cases [] [] c n}
+theorem source_miss {body : Stmt [] [] c n} {rest : Cases [] [] c n}
  (label selector : Solidity.Yul.Word) (hb : StmtWordP body) (hr : CasesWordP rest)
  (horizon : Nat) (locals : Vector Scalar.Word n) (chosen : Option (Outcome c n))
  (different : selector ≠ label)
@@ -79,110 +48,132 @@ theorem source_miss {c : Control} {n : Nat} {body : Stmt [] [] c n} {rest : Case
  rw [if_neg different]
  exact ran
 
-theorem source_to_model {c : Control} {n fuel ff : Nat} {arms : Cases [] [] c n} {fallbackStmt : Stmt [] [] c n}
- (compiled : Compiled fuel arms) (fallback : ScopedControlCompilation.Artifact ff fallbackStmt)
- (block : Backend.Block) (code : List Evm.Instr)
- (emitted : compiled.emit fallback.block = some block) (selected : WordControl.blockCode block = some code)
- (selector : Scalar.Word) (horizon fallbackHorizon : Nat) (locals : Vector Scalar.Word n) (result : Outcome c n)
- (ran : (do
-   let chosen ← evalCases horizon .nil True.intro arms compiled.profile selector.toFin (sourceLocals locals)
-   match chosen with
-   | some result => pure result
-   | none => evalStmt fallbackHorizon .nil True.intro fallbackStmt fallback.compiled.profile (sourceLocals locals)) = some result)
- (m : Evm.Machine) (caller : List Evm.Word) :
- ∃ out : Vector Scalar.Word n, result = ⟨sourceLocals out,.normal⟩ ∧
- Evm.run code {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := by
- induction compiled generalizing block code horizon result with
- | nil fuel =>
-   change some (Backend.Block.seq (.code (popPrefix 1)) fallback.block) = some block at emitted
-   cases Option.some.inj emitted
-   change (WordMachine.selectCode (popPrefix 1)).bind (fun p => (WordControl.blockCode fallback.block).map (fun q => p++q)) = some code at selected
-   rw [fallback.selected] at selected
-   change some (.pop::fallback.code) = some code at selected
-   cases Option.some.inj selected
-   cases horizon with
-   | zero => cases ran
-   | succ horizon =>
-     change evalStmt fallbackHorizon .nil True.intro fallbackStmt fallback.compiled.profile (sourceLocals locals) = some result at ran
-     obtain ⟨out,same,target⟩ := fallback.source_to_model fallbackHorizon locals result ran m caller
-     refine ⟨out,same,?_⟩
-     have popped : Evm.run [.pop] {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} =
-       .ok {m with stack := locals.toList.map coreWord++caller} 0 := by rfl
-     change Evm.run ([.pop]++fallback.code) _ = _
-     rw [Evm.run_append_ok popped]
-     exact target
- | @cons fuel label body rest arm tail ih =>
-   change ((SwitchCompilation.comparison label).code 0).bind (fun p => (tail.emit fallback.block).bind
-     (fun next => some (Backend.Block.ite p (.seq (.code (popPrefix 1)) arm.block) next))) = some block at emitted
-   obtain ⟨p,hp,rest⟩ := Option.bind_eq_some_iff.mp emitted
-   obtain ⟨next,ht,same⟩ := Option.bind_eq_some_iff.mp rest
-   cases Option.some.inj same
-   have armSelected : WordControl.blockCode (.seq (.code (popPrefix 1)) arm.block) = some (.pop::arm.code) := by
-     change (WordMachine.selectCode (popPrefix 1)).bind (fun p => (WordControl.blockCode arm.block).map (fun q => p++q)) = _
-     rw [arm.selected]
-     rfl
-   change (WordMachine.selectCode p).bind (fun ps =>
-     (WordControl.blockCode (.seq (.code (popPrefix 1)) arm.block)).bind (fun yes =>
-       (WordControl.blockCode next).map (fun no => MachineControl.branchCode ps yes no))) = some code at selected
-   rw [armSelected] at selected
-   simp only [Option.bind_some] at selected
-   obtain ⟨ps,sp,rest⟩ := Option.bind_eq_some_iff.mp selected
-   obtain ⟨ns,sn,same⟩ := Option.map_eq_some_iff.mp rest
-   subst code
-   have compared : Evm.run ps {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} =
-     .ok {m with stack := (coreWord (WordExpressions.selectEq.value selector (BitVec.ofFin label))::
-       coreWord selector::(locals.toList.map coreWord++caller))} 0 := by
-     simpa only [Vector.toList_empty,Vector.toList_singleton,List.nil_append,List.map_cons,List.map_nil,List.singleton_append] using
-       WordExecution.loweredExpr_machine (SwitchCompilation.comparison label) 0 p ps hp sp #v[selector] #v[] m
-         (locals.toList.map coreWord++caller)
-   cases horizon with
-   | zero => cases ran
-   | succ horizon =>
-     change Option.bind (if selector.toFin = label then
-       (evalStmt horizon .nil True.intro body arm.compiled.profile (sourceLocals locals)).map some
-       else evalCases horizon .nil True.intro _ tail.profile selector.toFin (sourceLocals locals))
-       (fun chosen => match chosen with
-         | some result => some result
-         | none => evalStmt fallbackHorizon .nil True.intro fallbackStmt fallback.compiled.profile (sourceLocals locals)) = some result at ran
-     by_cases equal : selector.toFin = label
-     · rw [if_pos equal] at ran
-       obtain ⟨choice,selectedSource,remaining⟩ := Option.bind_eq_some_iff.mp ran
-       obtain ⟨actual,armSource,same⟩ := Option.map_eq_some_iff.mp selectedSource
-       subst choice
-       change some actual = some result at remaining
-       cases Option.some.inj remaining
-       obtain ⟨out,same,target⟩ := arm.source_to_model horizon locals result armSource m caller
-       refine ⟨out,same,?_⟩
-       rw [MachineControl.branchCode,Evm.run_append_ok compared,SwitchCompilation.comparison_value,if_pos equal]
-       rw [FramedBranch.nonzero_tail 1 (.pop::arm.code) ns
-         {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} (by decide)]
-       have popped : Evm.run [.pop] {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} =
-         .ok {m with stack := locals.toList.map coreWord++caller} 0 := by rfl
-       change Evm.run ([.pop]++arm.code) _ = _
-       rw [Evm.run_append_ok popped]
-       exact target
-     · rw [if_neg equal] at ran
-       obtain ⟨out,same,target⟩ := ih next ns ht sn horizon result ran
-       refine ⟨out,same,?_⟩
-       rw [MachineControl.branchCode,Evm.run_append_ok compared,SwitchCompilation.comparison_value,if_neg equal]
-       change Evm.run (ns++(.jump ((.pop::arm.code).length)::(.pop::arm.code)))
-         {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} =
-         .ok {m with stack := out.toList.map coreWord++caller} 0
-       rw [Evm.run_append_ok target]
-       exact Evm.exec_length (.pop::arm.code) _
+/-- The original case search, then the default when no case was chosen. The
+two horizons are separate because a miss uses up only the case horizon. -/
+def Chosen (arms : Cases [] [] c n) (hc : CasesWordP arms) (fallback : Stmt [] [] c n) (hf : StmtWordP fallback)
+ (caseHorizon fallbackHorizon : Nat) (selector : Solidity.Yul.Word) (vars : Values n) (result : Outcome c n) : Prop :=
+ ∃ chosen, evalCases caseHorizon .nil True.intro arms hc selector vars = some chosen ∧
+ (match chosen with
+  | some result => some result
+  | none => evalStmt fallbackHorizon .nil True.intro fallback hf vars) = some result
 
+/-- Dispatch code for the original cases and default, entered with the selector
+on top of the locals, with completion in both directions. -/
+structure Dispatch (arms : Cases [] [] c n) (fallback : Stmt [] [] c n) (hf : StmtWordP fallback) where
+ profile : CasesWordP arms
+ code : List Evm.Instr
+ forward : ∀ (caseHorizon fallbackHorizon : Nat) (selector : Scalar.Word) (locals : Vector Scalar.Word n) (result : Outcome c n),
+  Chosen arms profile fallback hf caseHorizon fallbackHorizon selector.toFin (sourceLocals locals) result →
+  ∀ (m : Evm.Machine) (caller : List Evm.Word),
+  ∃ out : Vector Scalar.Word n, result = ⟨sourceLocals out,.normal⟩ ∧
+  Evm.run code {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} =
+  .ok {m with stack := out.toList.map coreWord++caller} 0
+ backward : ∀ (selector : Scalar.Word) (locals : Vector Scalar.Word n) (m final : Evm.Machine) (caller : List Evm.Word) (skip : Nat),
+  Evm.run code {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} = .ok final skip →
+  ∃ (caseHorizon fallbackHorizon : Nat) (out : Vector Scalar.Word n),
+  Chosen arms profile fallback hf caseHorizon fallbackHorizon selector.toFin (sourceLocals locals) ⟨sourceLocals out,.normal⟩ ∧
+  skip = 0 ∧ final = {m with stack := out.toList.map coreWord++caller}
 
-/-- info: 'Solidity.Yul.Compilation.CaseCompilation.source_hit' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms source_hit
-/-- info: 'Solidity.Yul.Compilation.CaseCompilation.source_miss' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms source_miss
-/-- info: 'Solidity.Yul.Compilation.CaseCompilation.compile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms compile
-/-- info: 'Solidity.Yul.Compilation.CaseCompilation.source_to_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms source_to_model
+/-- Retiring the selector and running `code` is running `code` on the locals. -/
+theorem retire (code : List Evm.Instr) (selector : Scalar.Word) (stack : List Evm.Word) (m : Evm.Machine) :
+ Evm.run (.pop::code) {m with stack := coreWord selector::stack} = Evm.run code {m with stack := stack} :=
+ Evm.run_append_ok (c₁ := [.pop]) (by rfl)
+
+/-- No case left: retire the selector and run the default. -/
+def Dispatch.nil {fallback : Stmt [] [] c n} (default : Artifact 0 fallback) : Dispatch .nil fallback default.profile where
+ profile := True.intro
+ code := .pop::default.code
+ forward := by
+  rintro (_|horizon) fallbackHorizon selector locals result ⟨chosen,searched,continued⟩ m caller
+  · cases searched
+  · cases Option.some.inj searched
+    rw [retire]
+    exact default.forward m caller _ _ _ continued
+ backward := by
+  intro selector locals m final caller skip ran
+  rw [retire] at ran
+  obtain ⟨horizon,out,source,done,frame⟩ := default.reflected locals m final caller skip ran
+  exact ⟨1,horizon,out,⟨none,rfl,source⟩,done,frame⟩
+
+/-- One more case in front: compare, then retire into the arm or search on. -/
+def Dispatch.cons {body fallback : Stmt [] [] c n} {rest : Cases [] [] c n} {hf : StmtWordP fallback}
+ (label : Solidity.Yul.Word) (compare : Artifact.Operand (comparison label) 0) (arm : Artifact 0 body)
+ (tail : Dispatch rest fallback hf) : Dispatch (.cons label body rest) fallback hf :=
+ have dispatched (selector : Scalar.Word) (locals : Vector Scalar.Word n) (m : Evm.Machine) (caller : List Evm.Word) :
+   Evm.run (MachineControl.branchCode compare.code (.pop::arm.code) tail.code)
+     {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} =
+   if selector.toFin = label then Evm.run arm.code {m with stack := locals.toList.map coreWord++caller}
+   else (Evm.run tail.code {m with stack := coreWord selector::(locals.toList.map coreWord++caller)}).bind
+     (fun middle pending => Evm.exec (.jump ((.pop::arm.code).length)::(.pop::arm.code)) pending middle) := by
+  have compared : Evm.run compare.code {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} =
+    .ok {m with stack := (coreWord (WordExpressions.selectEq.value selector (BitVec.ofFin label))::
+      coreWord selector::(locals.toList.map coreWord++caller))} 0 := by
+    simpa only [Vector.toList_empty,Vector.toList_singleton,List.nil_append,List.map_cons,List.map_nil,List.singleton_append] using
+      compare.run #v[selector] #v[] m (locals.toList.map coreWord++caller)
+  rw [MachineControl.branchCode,Evm.run_append_ok compared,comparison_value]
+  by_cases equal : selector.toFin = label
+  · rw [if_pos equal,if_pos equal,FramedBranch.nonzero_tail 1 (.pop::arm.code) tail.code
+      {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} (by decide)]
+    exact retire _ _ _ _
+  · rw [if_neg equal,if_neg equal]
+    change Evm.run (tail.code++(.jump ((.pop::arm.code).length)::(.pop::arm.code))) _ = _
+    simp only [Evm.run,Evm.exec_append]
+ { profile := ⟨arm.profile,tail.profile⟩
+   code := MachineControl.branchCode compare.code (.pop::arm.code) tail.code
+   forward := by
+    rintro (_|horizon) fallbackHorizon selector locals result ⟨chosen,searched,continued⟩ m caller
+    · cases searched
+    · change (if selector.toFin = label then
+        (evalStmt horizon .nil True.intro body arm.profile (sourceLocals locals)).map some
+        else evalCases horizon .nil True.intro rest tail.profile selector.toFin (sourceLocals locals)) = some chosen at searched
+      rw [dispatched]
+      by_cases equal : selector.toFin = label
+      · rw [if_pos equal] at searched ⊢
+        obtain ⟨actual,source,same⟩ := Option.map_eq_some_iff.mp searched
+        subst chosen
+        cases Option.some.inj continued
+        exact arm.forward m caller _ _ _ source
+      · rw [if_neg equal] at searched ⊢
+        obtain ⟨out,same,target⟩ := tail.forward horizon fallbackHorizon selector locals result ⟨chosen,searched,continued⟩ m caller
+        refine ⟨out,same,?_⟩
+        rw [target]
+        exact Evm.exec_length (.pop::arm.code) _
+   backward := by
+    intro selector locals m final caller skip ran
+    rw [dispatched] at ran
+    by_cases equal : selector.toFin = label
+    · rw [if_pos equal] at ran
+      obtain ⟨horizon,out,source,done,frame⟩ := arm.reflected locals m final caller skip ran
+      exact ⟨horizon+1,0,out,⟨_,source_hit label _ arm.profile tail.profile horizon locals out equal source,rfl⟩,done,frame⟩
+    · rw [if_neg equal] at ran
+      cases actual : Evm.run tail.code {m with stack := coreWord selector::(locals.toList.map coreWord++caller)} with
+      | revert => rw [actual] at ran; cases ran
+      | fault => rw [actual] at ran; cases ran
+      | ok middle pending =>
+        obtain ⟨hc,hd,out,⟨chosen,searched,continued⟩,done,frame⟩ := tail.backward selector locals m middle caller pending actual
+        subst done
+        rw [actual] at ran
+        have parts := Evm.Out.ok.inj ((Evm.exec_length (.pop::arm.code) middle).symm.trans ran)
+        exact ⟨hc+1,hd,out,⟨chosen,source_miss label _ arm.profile tail.profile hc locals chosen equal searched,continued⟩,
+          parts.2.symm,parts.1.symm.trans frame⟩ }
+
+/-- `cons` with the comparison selected and the arm lowered. -/
+def Dispatch.push {body fallback : Stmt [] [] c n} {rest : Cases [] [] c n} {hf : StmtWordP fallback}
+ (label : Solidity.Yul.Word) (arm : Option (Artifact 0 body)) (tail : Option (Dispatch rest fallback hf)) :
+ Option (Dispatch (.cons label body rest) fallback hf) :=
+ return .cons label (← Artifact.Operand.select (comparison label) 0) (← arm) (← tail)
+
+/-- The one inspection of the original case list. -/
+def Dispatch.visit {fallback : Stmt [] [] c n} {hf : StmtWordP fallback} (arms : Cases [] [] c n)
+ (nil : Option (Dispatch .nil fallback hf))
+ (cons : ∀ label body rest, Option (Dispatch (.cons label body rest) fallback hf)) : Option (Dispatch arms fallback hf) := by
+ revert fallback
+ apply Cases.casesOn (motive_2 := fun F X c n arms =>
+   match F,X with
+   | [],[] => ∀ {fallback : Stmt [] [] c n} {hf : StmtWordP fallback}, Option (Dispatch .nil fallback hf) →
+     (∀ label body rest, Option (Dispatch (.cons label body rest) fallback hf)) → Option (Dispatch arms fallback hf)
+   | _,_ => Unit) arms
+ case nil => intro F X c n; cases F <;> cases X; exact fun nil _ => nil; all_goals exact ()
+ case cons => intro F X c n label body rest; cases F <;> cases X; exact fun _ cons => cons label body rest; all_goals exact ()
+
 end Solidity.Yul.Compilation.CaseCompilation

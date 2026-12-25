@@ -1,5 +1,5 @@
 import Solidity.Yul.Compilation.ScopedLoopExecution
-import Solidity.Yul.Compilation.ScopedControlCompletion
+import Solidity.Yul.Compilation.ScopedControlCompilation
 import Solidity.Yul.Compilation.SourceLoopControls
 /-! A genuine conditional/scoped loop body beyond the older normal-component
 visitor: clear the counter, retire dirty fresh words, preserve another local.
@@ -24,10 +24,8 @@ def post := (ScopedControlCompilation.lower 1 postSource).get (by rfl)
 def condition := localExpr (n := 2) 0 0
 def guardCondition := localExpr (n := 2) 5 0
 def scopeProfile : StmtWordP scopeSource := ⟨initializer.profile,innerReference.profile⟩
-def p := (condition.lowered.code 0).get (by rfl)
-def q := (WordMachine.selectCode p).get (by rfl)
-def code := [Evm.Instr.loop q (body.code++post.code)]
-def block := Backend.Block.loop p (.seq body.block post.block)
+def guard := (Artifact.Operand.select condition.lowered 0).get (by rfl)
+def code := [Evm.Instr.loop guard.code (body.code++post.code)]
 
 theorem inner_source (b c : Scalar.Word) :
  evalStmt 3 .nil True.intro inner innerReference.profile (sourceLocals #v[c,0,b,c]) =
@@ -38,13 +36,13 @@ theorem inner_source (b c : Scalar.Word) :
  exact ran
 
 theorem body_source (b c : Scalar.Word) (nonzero : b ≠ 0) :
- evalStmt 6 .nil True.intro work body.compiled.profile (sourceLocals #v[b,c]) =
+ evalStmt 6 .nil True.intro work body.profile (sourceLocals #v[b,c]) =
  some ⟨sourceLocals #v[0,c],.normal⟩ := by
  have projectedInner : outerLocals (fresh := 1) #v[c,(0 : Scalar.Word),0,c] = #v[0,0,c] := by
   apply Vector.toList_inj.mp
   rw [outerLocals_toList]
   rfl
- have letRan := ScopedControlCompletion.source_let initializer innerReference.profile 3 #v[0,b,c]
+ have letRan := LetScopeCompilation.source_let initializer innerReference.profile 3 #v[0,b,c]
    #v[c,0,0,c] (inner_source b c)
  change evalStmt 4 .nil True.intro letSource _ (sourceLocals #v[0,b,c]) = _ at letRan
  rw [projectedInner] at letRan
@@ -52,47 +50,47 @@ theorem body_source (b c : Scalar.Word) (nonzero : b ≠ 0) :
   apply Vector.toList_inj.mp
   rw [outerLocals_toList]
   rfl
- have scopeRan := ScopedControlCompletion.source_zero (c := ⟨false,true⟩) (n := 2) (fresh := 1) (body := letSource) (⟨initializer.profile,innerReference.profile⟩ : StmtWordP letSource)
+ have scopeRan := ZeroLoopScope.source_zero (c := ⟨false,true⟩) (n := 2) (fresh := 1) (body := letSource) (⟨initializer.profile,innerReference.profile⟩ : StmtWordP letSource)
    4 #v[b,c] #v[0,0,c] letRan
  rw [projectedOuter] at scopeRan
- exact LetControlCompletion.source_true guardCondition scopeProfile 5 #v[b,c] #v[0,c] nonzero scopeRan
+ exact ConditionalCompilation.source_true guardCondition scopeProfile 5 #v[b,c] #v[0,c] nonzero scopeRan
 
 theorem loop_source (b c : Scalar.Word) (nonzero : b ≠ 0) :
- evalLoop (c := root) 7 .nil True.intro (.local 0) condition.profile postSource post.compiled.profile
-   work body.compiled.profile (sourceLocals #v[b,c]) = some ⟨sourceLocals #v[0,c],.normal⟩ := by
+ evalLoop (c := root) 7 .nil True.intro (.local 0) condition.profile postSource post.profile
+   work body.profile (sourceLocals #v[b,c]) = some ⟨sourceLocals #v[0,c],.normal⟩ := by
  have nz : b.toNat ≠ 0 := fun h => nonzero (BitVec.eq_of_toNat_eq h)
  change (if b.toNat = 0 then some (⟨sourceLocals #v[b,c],.normal⟩ : Outcome root 2) else _) = _
  rw [if_neg nz]
- change Option.bind (evalStmt 6 .nil True.intro work body.compiled.profile (sourceLocals #v[b,c])) _ = _
+ change Option.bind (evalStmt 6 .nil True.intro work body.profile (sourceLocals #v[b,c])) _ = _
  rw [body_source b c nonzero]
- have stepped : evalStmt 6 .nil True.intro postSource post.compiled.profile (sourceLocals #v[0,c]) =
+ have stepped : evalStmt 6 .nil True.intro postSource post.profile (sourceLocals #v[0,c]) =
    some ⟨sourceLocals #v[0,c],.normal⟩ := by rfl
- change Option.bind (evalStmt 6 .nil True.intro postSource post.compiled.profile (sourceLocals #v[0,c])) _ = _
+ change Option.bind (evalStmt 6 .nil True.intro postSource post.profile (sourceLocals #v[0,c])) _ = _
  rw [stepped]
- change evalLoop (c := root) 6 .nil True.intro (.local 0) condition.profile postSource post.compiled.profile
-   work body.compiled.profile (sourceLocals #v[0,c]) = _
+ change evalLoop (c := root) 6 .nil True.intro (.local 0) condition.profile postSource post.profile
+   work body.profile (sourceLocals #v[0,c]) = _
  rfl
 
-theorem emitted_selected : emit (c := root) condition post body = some block ∧ WordControl.blockCode block = some code :=
- selection (c := root) condition post body p q (by rfl) (by rfl)
+theorem guard_selected : condition.lowered.code 0 = some guard.program ∧
+ WordMachine.selectCode guard.program = some guard.code := ⟨guard.emitted,guard.selected⟩
 
 theorem target_done (b c : Scalar.Word) (nonzero : b ≠ 0) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run code {m with stack := coreWord b::coreWord c::caller} =
  .ok {m with stack := coreWord 0::coreWord c::caller} 0 := by
- obtain ⟨out,same,target⟩ := model condition post body p q (by rfl) (by rfl) 7 #v[b,c]
+ obtain ⟨out,same,target⟩ := model condition post body guard 7 #v[b,c]
    ⟨sourceLocals #v[0,c],.normal⟩ (loop_source b c nonzero) m caller
  have equal : #v[(0 : Scalar.Word),c] = out := SourceLoopCompletion.sourceLocals_injective (congrArg Outcome.vars same)
  cases equal
  exact target
 
 theorem zero_source (c : Scalar.Word) :
- evalLoop (c := root) 2 .nil True.intro (.local 0) condition.profile postSource post.compiled.profile
-   work body.compiled.profile (sourceLocals #v[0,c]) = some ⟨sourceLocals #v[0,c],.normal⟩ := by rfl
+ evalLoop (c := root) 2 .nil True.intro (.local 0) condition.profile postSource post.profile
+   work body.profile (sourceLocals #v[0,c]) = some ⟨sourceLocals #v[0,c],.normal⟩ := by rfl
 
 theorem zero_target (c : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run code {m with stack := coreWord 0::coreWord c::caller} =
  .ok {m with stack := coreWord 0::coreWord c::caller} 0 := by
- obtain ⟨out,same,target⟩ := model condition post body p q (by rfl) (by rfl) 2 #v[0,c]
+ obtain ⟨out,same,target⟩ := model condition post body guard 2 #v[0,c]
    ⟨sourceLocals #v[0,c],.normal⟩ (zero_source c) m caller
  have equal : #v[(0 : Scalar.Word),c] = out := SourceLoopCompletion.sourceLocals_injective (congrArg Outcome.vars same)
  cases equal
@@ -108,8 +106,8 @@ theorem target_all (b c : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word
 
 def wholeSource : Solidity.Yul.Stmt [] [] root 2 := .for_ .skip (.local 0) .skip work
 #guard (ForCompilation.lower 6 wholeSource 0).isNone
-#guard (evalLoop (c := root) 0 .nil True.intro (.local 0) condition.profile postSource post.compiled.profile
- work body.compiled.profile (sourceLocals #v[dirty,dirty])).isNone
+#guard (evalLoop (c := root) 0 .nil True.intro (.local 0) condition.profile postSource post.profile
+ work body.profile (sourceLocals #v[dirty,dirty])).isNone
 #guard Scalar.stackBound [Backend.Instr.op (.DUP 0)] (1024 : Int) = false
 #guard Scalar.run [Backend.Instr.op (.DUP 0)] [] = none
 #guard dirty ≠ 0
@@ -129,11 +127,9 @@ def wholeSource : Solidity.Yul.Stmt [] [] root 2 := .for_ .skip (.local 0) .skip
  Quot.sound] -/
 #guard_msgs in
 #print axioms loop_source
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.emitted_selected' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.guard_selected' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
-#print axioms emitted_selected
+#print axioms guard_selected
 /-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.target_done' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

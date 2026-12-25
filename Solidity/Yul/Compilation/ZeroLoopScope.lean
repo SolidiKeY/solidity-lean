@@ -1,23 +1,63 @@
-import Solidity.Yul.Compilation.LoopControlCompilation
+import Solidity.Yul.Compilation.Artifact
 import Solidity.Yul.Compilation.ScopedStatements
-/-! Source zero binders around actual structured-loop body artifacts. The
-existing top-first prefix operations and original source context are reused.
-Body depth is explicitly zero: no invented V12 frame convention or memory view.
-Source/G24/native/capacity adequacy remains a separate obligation. -/
+/-! Lexical scopes over the generic artifact: `scope` runs an entry that puts
+the fresh words in front, then the body, then retires exactly the fresh prefix.
+`zero` is its first instance. Body depth is explicitly zero: no invented frame
+convention or memory view. Source/G24/native/capacity adequacy stays separate. -/
 namespace Solidity.Yul.Compilation.ZeroLoopScope
 open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
+variable {c : Control} {n fresh : Nat} {body : Stmt [] [] c (fresh+n)}
+
+/-- A scope whose source step opens the body on `front locals ++ locals` from
+horizon `bound` on, and whose entry code has that run. -/
+def scope {stmt : Stmt [] [] c n} (profile : StmtWordP stmt) (inner : Artifact 0 body)
+ (front : Vector Scalar.Word n → Vector Scalar.Word fresh) (bound : Nat)
+ (source : ∀ horizon, bound ≤ horizon → ∀ locals,
+   evalStmt (horizon+1) .nil True.intro stmt profile (sourceLocals locals) =
+   (evalStmt horizon .nil True.intro body inner.profile (sourceLocals (front locals ++ locals))).bind
+     (fun mid => some ⟨dropValues fresh mid.vars,mid.flow⟩))
+ (entry : List Evm.Instr)
+ (enter : ∀ (locals : Vector Scalar.Word n) (m : Evm.Machine) (caller : List Evm.Word),
+   Evm.run entry {m with stack := locals.toList.map coreWord++caller} =
+   .ok {m with stack := (front locals ++ locals).toList.map coreWord++caller} 0) : Option (Artifact 0 stmt) :=
+ match selected : WordMachine.selectCode (popPrefix fresh) with
+ | none => none
+ | some finish =>
+  have leave (out : Vector Scalar.Word (fresh+n)) (m : Evm.Machine) (caller : List Evm.Word) :
+    Evm.run finish {m with stack := out.toList.map coreWord++caller} =
+    .ok {m with stack := (outerLocals out).toList.map coreWord++caller} 0 :=
+   WordExecution.run _ finish selected _ _
+    (by simpa only [List.append_nil] using popFresh_run out []) m caller
+  some (.ofZero profile (entry++(inner.code++finish))
+   (by
+    intro horizon locals result ran m caller
+    have opened := (source _ (Nat.le_max_left bound horizon) locals).symm.trans
+      (evalStmt_stable (Nat.le_succ_of_le (Nat.le_max_right bound horizon)) .nil True.intro _ _ _ ran)
+    obtain ⟨mid,inside,closed⟩ := Option.bind_eq_some_iff.mp opened
+    obtain ⟨out,same,bodyRun⟩ := inner.forward m caller _ _ mid inside
+    subst mid
+    refine ⟨outerLocals out,(Option.some.inj closed).symm.trans ?_,?_⟩
+    · rw [ScopedStatements.locals_outer]
+    · rw [Evm.run_append_ok (enter locals m caller),Evm.run_append_ok bodyRun]
+      exact leave out m caller)
+   (by
+    intro locals m final caller skip ran
+    rw [Evm.run_append_ok (enter locals m caller)] at ran
+    obtain ⟨middle,pending,bodyRun,last⟩ := Artifact.run_split ran
+    obtain ⟨horizon,out,inside,done,frame⟩ := inner.reflected _ m middle caller pending bodyRun
+    subst done frame
+    have parts := Evm.Out.ok.inj ((leave out m caller).symm.trans last)
+    refine ⟨max bound horizon+1,outerLocals out,?_,parts.2.symm,parts.1.symm⟩
+    rw [source _ (Nat.le_max_left bound horizon) locals,
+      evalStmt_stable (Nat.le_max_right bound horizon) .nil True.intro body inner.profile _ inside,
+      ScopedStatements.locals_outer]
+    rfl))
 
 def entry (fresh : Nat) : Backend.Program :=
  pushPrefix (Vector.replicate fresh (0 : Scalar.Word)).toList
 
-def lower (fresh : Nat) {c : Control} {n fuel : Nat} {body : Stmt [] [] c (fresh+n)}
- (artifact : LoopControlCompilation.Artifact fuel body 0) : Option (List Evm.Instr) := do
- let begin ← WordMachine.selectCode (entry fresh)
- let finish ← WordMachine.selectCode (popPrefix fresh)
- pure (begin ++ artifact.code ++ finish)
-
 /-- Reuse the original producer context extension; no alternate layout. -/
-theorem initial_values {n fresh : Nat} (locals : Vector Scalar.Word n) :
+theorem initial_values (locals : Vector Scalar.Word n) :
  sourceLocals (Vector.replicate fresh (0 : Scalar.Word) ++ locals) =
  extendValues (fun _ : Fin fresh => word 0) (sourceLocals locals) := by
  have zeros : sourceLocals (Vector.replicate fresh (0 : Scalar.Word)) = (fun _ : Fin fresh => word 0) := by
@@ -26,90 +66,42 @@ theorem initial_values {n fresh : Nat} (locals : Vector Scalar.Word n) :
    rfl
  rw [ScopedStatements.locals_append,zeros]
 
-/-- Actual body completion closes the original zero binder at one more
-source horizon, dropping exactly its fresh prefix. -/
-theorem source_scope {c : Control} {n fresh fuel : Nat} {body : Stmt [] [] c (fresh+n)}
- (artifact : LoopControlCompilation.Artifact fuel body 0) (horizon : Nat)
+theorem source_step (profile : StmtWordP body) (horizon : Nat) (locals : Vector Scalar.Word n) :
+ evalStmt (horizon+1) .nil True.intro (.zero fresh body) profile (sourceLocals locals) =
+ (evalStmt horizon .nil True.intro body profile
+   (sourceLocals (Vector.replicate fresh (0 : Scalar.Word) ++ locals))).bind
+   (fun mid => some ⟨dropValues fresh mid.vars,mid.flow⟩) := by
+ rw [initial_values]
+ rfl
+
+/-- Body completion closes the original zero binder at one more source
+horizon, dropping exactly its fresh prefix. -/
+theorem source_zero (profile : StmtWordP body) (horizon : Nat)
  (locals : Vector Scalar.Word n) (out : Vector Scalar.Word (fresh+n))
- (ran : evalStmt horizon .nil True.intro body artifact.compiled.profile
+ (ran : evalStmt horizon .nil True.intro body profile
    (sourceLocals (Vector.replicate fresh (0 : Scalar.Word) ++ locals)) = some ⟨sourceLocals out,.normal⟩) :
- evalStmt (horizon+1) .nil True.intro (.zero fresh body) artifact.compiled.profile (sourceLocals locals) =
+ evalStmt (horizon+1) .nil True.intro (.zero fresh body) profile (sourceLocals locals) =
  some ⟨sourceLocals (outerLocals out),.normal⟩ := by
- change Option.bind (evalStmt horizon .nil True.intro body artifact.compiled.profile
-   (extendValues (fun _ : Fin fresh => word 0) (sourceLocals locals))) _ = _
- rw [←initial_values,ran]
- change some (⟨dropValues fresh (sourceLocals out),.normal⟩ : Outcome c n) = _
- rw [←ScopedStatements.locals_outer]
+ rw [source_step,ran,ScopedStatements.locals_outer]
+ rfl
+
+/-- `zero` from its body's artifact, with selected entry and exit code. -/
+def lower (fresh : Nat) {body : Stmt [] [] c (fresh+n)} (inner : Artifact 0 body) :
+ Option (Artifact 0 (.zero fresh body)) :=
+ match selected : WordMachine.selectCode (entry fresh) with
+ | none => none
+ | some begin => scope inner.profile inner (fun _ => Vector.replicate fresh 0) 0
+   (fun horizon _ => source_step inner.profile horizon) begin
+   (fun locals m caller => WordExecution.run _ begin selected _ _
+     (by simpa only [Vector.toList_append] using pushPrefix_run (Vector.replicate fresh (0 : Scalar.Word)).toList locals.toList) m caller)
 
 /-- Entry capacity is a SEPARATE actual trace obligation. Scalar or model
 execution success alone supplies no such 1024-word bound. -/
-theorem entry_capacity {n fresh : Nat} (locals : Vector Scalar.Word n) (tail : Stack)
+theorem entry_capacity (locals : Vector Scalar.Word n) (tail : Stack)
  (bounded : Scalar.stackBound (entry fresh) ((n+tail.length : Nat) : Int) = true) :
  fresh+n+tail.length ≤ 1024 := by
  have executed := pushPrefix_run (Vector.replicate fresh (0 : Scalar.Word)).toList (locals.toList++tail)
  have height := run_capacity executed (by simpa only [List.length_append,Vector.length_toList] using bounded)
  simpa only [List.length_append,Vector.length_toList,Nat.add_assoc] using height
 
-/-- A completed original zero scope derives an actual selected whole run.
-Fresh-local body updates and caller contents come from real compiler laws,
-not desired exchange/body results; the actual body depth remains zero. -/
-theorem source_to_model {c : Control} {n fresh fuel : Nat} {body : Stmt [] [] c (fresh+n)}
- (artifact : LoopControlCompilation.Artifact fuel body 0) (code : List Evm.Instr)
- (lowered : lower fresh artifact = some code) (horizon : Nat)
- (locals : Vector Scalar.Word n) (result : Outcome c n)
- (ran : evalStmt horizon .nil True.intro (.zero fresh body) artifact.compiled.profile (sourceLocals locals) = some result)
- (m : Evm.Machine) (caller : List Evm.Word) :
- ∃ out : Vector Scalar.Word n, result = ⟨sourceLocals out,.normal⟩ ∧
- Evm.run code {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := by
- obtain ⟨begin,beginSelected,rest⟩ := Option.bind_eq_some_iff.mp lowered
- obtain ⟨finish,finishSelected,same⟩ := Option.bind_eq_some_iff.mp rest
- cases Option.some.inj same
- cases horizon with
- | zero => cases ran
- | succ horizon =>
-   change Option.bind (evalStmt horizon .nil True.intro body artifact.compiled.profile
-     (extendValues (fun _ : Fin fresh => word 0) (sourceLocals locals))) _ = some result at ran
-   rw [←initial_values] at ran
-   obtain ⟨middle,bodySource,remaining⟩ := Option.bind_eq_some_iff.mp ran
-   obtain ⟨out,same,bodyRun⟩ := artifact.source_to_model horizon
-     (Vector.replicate fresh (0 : Scalar.Word) ++ locals) middle bodySource #v[] m caller
-   subst middle
-   have projected : result = ⟨sourceLocals (outerLocals out),.normal⟩ := by
-     have same := (Option.some.inj remaining).symm
-     rw [←ScopedStatements.locals_outer] at same
-     exact same
-   have entering := WordExecution.run (entry fresh) begin beginSelected locals.toList
-     ((Vector.replicate fresh (0 : Scalar.Word)).toList++locals.toList)
-     (pushPrefix_run _ _) m caller
-   have bodyRun' : Evm.run artifact.code
-     {m with stack := ((Vector.replicate fresh (0 : Scalar.Word)).toList++locals.toList).map coreWord++caller} =
-     .ok {m with stack := out.toList.map coreWord++caller} 0 := by
-     simpa only [Vector.toList_empty,List.nil_append,Vector.toList_append] using bodyRun
-   have exitScalar : Scalar.run (popPrefix fresh) out.toList = some (outerLocals out).toList := by
-     simpa only [List.append_nil] using popFresh_run out []
-   have exiting := WordExecution.run (popPrefix fresh) finish finishSelected out.toList
-     (outerLocals out).toList exitScalar m caller
-   refine ⟨outerLocals out,projected,?_⟩
-   rw [List.append_assoc,Evm.run_append_ok entering,Evm.run_append_ok bodyRun']
-   exact exiting
-
-/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.entry' depends on axioms: [propext] -/
-#guard_msgs in
-#print axioms entry
-/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.lower' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms lower
-/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.initial_values' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms initial_values
-/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.source_scope' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms source_scope
-/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.entry_capacity' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms entry_capacity
-/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.source_to_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms source_to_model
 end Solidity.Yul.Compilation.ZeroLoopScope

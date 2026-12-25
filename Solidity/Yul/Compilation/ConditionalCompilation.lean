@@ -1,170 +1,92 @@
-import Solidity.Yul.Compilation.SequenceCompletion
-/-! Original if lowering with actual recursive sequence/switch body artifacts.
-The existing pure guard compiler, original word profile and relative-skip Block
-selector are reused. Only the selected arm must complete. This adds no source
-AST/state or native calling convention; Source/G24 and capacity stay separate. -/
+import Solidity.Yul.Compilation.Artifact
+import Solidity.Yul.Compilation.FramedBranch
+import Solidity.Yul.Compilation.PureExpressions
+/-! The `if` constructor of the generic artifact, at every newer-prefix depth.
+Only the selected arm must complete. This adds no source AST, state or native
+calling convention; Source/G24 and capacity stay separate. -/
 namespace Solidity.Yul.Compilation.ConditionalCompilation
 open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
+variable {c : Control} {n fuel depth : Nat} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
 
-structure Artifact {c n} (f g : Nat) (test : Expr [] [] n 1) (body : Stmt [] [] c n) where
- condition : ProducerExpressions.Compiled f test
- arm : SequenceCompilation.Artifact g body
- program : Backend.Program
- guardCode : List Evm.Instr
- emitted : condition.lowered.code 0 = some program
- guardSelected : WordMachine.selectCode program = some guardCode
+/-- A completed guard selects the original arm at the same horizon. -/
+theorem source_step (condition : ProducerExpressions.Compiled fuel test) (hb : StmtWordP body)
+ (horizon : Nat) (bound : fuel ≤ horizon) (locals : Vector Scalar.Word n) :
+ evalStmt (horizon+1) .nil True.intro (.if_ test body) ⟨condition.profile,hb⟩ (sourceLocals locals) =
+ if condition.value locals = 0 then some ⟨sourceLocals locals,.normal⟩
+ else evalStmt horizon .nil True.intro body hb (sourceLocals locals) := by
+ change Option.bind (evalExpr horizon .nil True.intro test condition.profile (sourceLocals locals)) _ = _
+ rw [evalExpr_stable bound .nil True.intro test condition.profile (sourceLocals locals) (condition.source locals)]
+ change (if (condition.value locals).toNat = 0 then _ else _) = _
+ by_cases zero : condition.value locals = 0
+ · rw [if_pos zero,if_pos (show (condition.value locals).toNat = 0 from congrArg BitVec.toNat zero)]
+   rfl
+ · rw [if_neg zero,if_neg (show ¬(condition.value locals).toNat = 0 from fun h => zero (BitVec.eq_of_toNat_eq h))]
+   rfl
 
-def Artifact.profile {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) : StmtWordP (.if_ test body) :=
- ⟨artifact.condition.profile,artifact.arm.compiled.profile⟩
+/-- False source guard completes without a body-run premise. -/
+theorem source_false (condition : ProducerExpressions.Compiled fuel test) (hb : StmtWordP body)
+ (locals : Vector Scalar.Word n) (zero : condition.value locals = 0) :
+ evalStmt (fuel+1) .nil True.intro (.if_ test body) ⟨condition.profile,hb⟩ (sourceLocals locals) =
+ some ⟨sourceLocals locals,.normal⟩ :=
+ (source_step condition hb fuel (Nat.le_refl _) locals).trans (if_pos zero)
 
-def Artifact.block {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) : Backend.Block := .ite artifact.program artifact.arm.block (.code [])
+/-- Taken-body completion gives a sufficient source horizon. -/
+theorem source_true (condition : ProducerExpressions.Compiled fuel test) (hb : StmtWordP body)
+ (horizon : Nat) (locals out : Vector Scalar.Word n) (nonzero : condition.value locals ≠ 0)
+ (ran : evalStmt horizon .nil True.intro body hb (sourceLocals locals) = some ⟨sourceLocals out,.normal⟩) :
+ evalStmt (max fuel horizon+1) .nil True.intro (.if_ test body) ⟨condition.profile,hb⟩ (sourceLocals locals) =
+ some ⟨sourceLocals out,.normal⟩ :=
+ (source_step condition hb _ (Nat.le_max_left _ _) locals).trans ((if_neg nonzero).trans
+   (evalStmt_stable (Nat.le_max_right _ _) .nil True.intro body hb _ ran))
 
-def Artifact.code {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) : List Evm.Instr := MachineControl.branchCode artifact.guardCode artifact.arm.code []
+/-- Exact conditional driver for any arm code, even if the arm fails. -/
+theorem machine {value : Vector Scalar.Word n → Scalar.Word} {expr : LoweredExpr n value}
+ (guard : Artifact.Operand expr depth) (arm : List Evm.Instr)
+ (locals : Vector Scalar.Word n) (newer : Vector Scalar.Word depth) (m : Evm.Machine) (caller : List Evm.Word) :
+ Evm.run (MachineControl.branchCode guard.code arm [])
+   {m with stack := (newer.toList++locals.toList).map coreWord++caller} =
+ if value locals = 0 then .ok {m with stack := (newer.toList++locals.toList).map coreWord++caller} 0
+ else Evm.run arm {m with stack := (newer.toList++locals.toList).map coreWord++caller} := by
+ rw [MachineControl.branchCode,Evm.run_append_ok (guard.run locals newer m caller)]
+ by_cases zero : value locals = 0
+ · rw [if_pos zero,zero]
+   exact Evm.exec_length arm _
+ · rw [if_neg zero]
+   exact FramedBranch.nonzero_tail (value locals) arm []
+     {m with stack := (newer.toList++locals.toList).map coreWord++caller} zero
 
-/-- Actual lowering of an original if node; neither child carries a run field. -/
-def lower {c n} (f g : Nat) (test : Expr [] [] n 1) (body : Stmt [] [] c n) :
- Option (Artifact f g test body) := do
- let condition ← PureExpressions.compile f test
- let arm ← SequenceCompilation.lower g body
- match emitted : condition.lowered.code 0 with
- | none => none
- | some program =>
-   match selected : WordMachine.selectCode program with
-   | none => none
-   | some code => some ⟨condition,arm,program,code,emitted,selected⟩
+/-- `if` from its compiled test, the test's selected code and the arm's artifact. -/
+def artifact (condition : ProducerExpressions.Compiled fuel test)
+ (guard : Artifact.Operand condition.lowered depth) (arm : Artifact depth body) :
+ Artifact depth (.if_ test body) where
+ profile := ⟨condition.profile,arm.profile⟩
+ code := MachineControl.branchCode guard.code arm.code []
+ source_to_model := by
+  intro horizon locals result ran newer m caller
+  have source := (source_step condition arm.profile _ (Nat.le_max_left fuel horizon) locals).symm.trans
+    (evalStmt_stable (Nat.le_succ_of_le (Nat.le_max_right fuel horizon)) .nil True.intro _ _ _ ran)
+  rw [machine guard arm.code locals newer m caller]
+  by_cases zero : condition.value locals = 0
+  · rw [if_pos zero] at source ⊢
+    exact ⟨locals,(Option.some.inj source).symm,rfl⟩
+  · rw [if_neg zero] at source ⊢
+    exact arm.source_to_model _ locals result source newer m caller
+ model_to_source := by
+  intro locals newer m final caller skip ran
+  rw [machine guard arm.code locals newer m caller] at ran
+  by_cases zero : condition.value locals = 0
+  · rw [if_pos zero] at ran
+    have parts := Evm.Out.ok.inj ran
+    exact ⟨_,locals,source_false condition arm.profile locals zero,parts.2.symm,parts.1.symm⟩
+  · rw [if_neg zero] at ran
+    obtain ⟨horizon,out,source,done,frame⟩ := arm.model_to_source locals newer m final caller skip ran
+    exact ⟨_,out,source_true condition arm.profile horizon locals out zero source,done,frame⟩
 
-theorem Artifact.selected {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) : WordControl.blockCode artifact.block = some artifact.code := by
- change (WordMachine.selectCode artifact.program).bind (fun guard =>
-   (WordControl.blockCode artifact.arm.block).bind (fun arm =>
-     (WordControl.blockCode (.code [])).map (fun empty => MachineControl.branchCode guard arm empty))) = _
- rw [artifact.guardSelected,artifact.arm.selected]
- rfl
+/-- Compile the test and take the lowered arm; refusal of either is refusal. -/
+def lower (fuel : Nat) (test : Expr [] [] n 1) (arm : Option (Artifact depth body)) :
+ Option (Artifact depth (.if_ test body)) := do
+ let condition ← PureExpressions.compile fuel test
+ let guard ← Artifact.Operand.select condition.lowered depth
+ return artifact condition guard (← arm)
 
-theorem Artifact.test_run {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) (locals : Vector Scalar.Word n) (m : Evm.Machine) (caller : List Evm.Word) :
- Evm.run artifact.guardCode {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := coreWord (artifact.condition.value locals)::(locals.toList.map coreWord++caller)} 0 := by
- simpa only [Vector.toList_empty,List.nil_append] using
-   WordExecution.loweredExpr_machine artifact.condition.lowered 0 artifact.program artifact.guardCode
-     artifact.emitted artifact.guardSelected locals #v[] m caller
-
-theorem Artifact.source_to_model {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) (horizon : Nat) (locals : Vector Scalar.Word n) (result : Outcome c n)
- (ran : evalStmt horizon .nil True.intro (.if_ test body) artifact.profile (sourceLocals locals) = some result)
- (m : Evm.Machine) (caller : List Evm.Word) :
- ∃ out : Vector Scalar.Word n, result = ⟨sourceLocals out,.normal⟩ ∧
- Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := by
- cases horizon with
- | zero => cases ran
- | succ horizon =>
-   change Option.bind (evalExpr horizon .nil True.intro test artifact.condition.profile (sourceLocals locals)) _ = some result at ran
-   obtain ⟨values,tested,remaining⟩ := Option.bind_eq_some_iff.mp ran
-   have same := evalExpr_completed_unique .nil True.intro test artifact.condition.profile (sourceLocals locals)
-     tested (artifact.condition.source locals)
-   subst values
-   change (if (artifact.condition.value locals).toNat = 0 then
-     some (⟨sourceLocals locals,.normal⟩ : Outcome c n)
-     else evalStmt horizon .nil True.intro body artifact.arm.compiled.profile (sourceLocals locals)) = some result at remaining
-   by_cases zero : artifact.condition.value locals = 0
-   · have zn : (artifact.condition.value locals).toNat = 0 := congrArg BitVec.toNat zero
-     rw [if_pos zn] at remaining
-     refine ⟨locals,(Option.some.inj remaining).symm,?_⟩
-     rw [Artifact.code,MachineControl.branchCode,Evm.run_append_ok (artifact.test_run locals m caller),zero]
-     change Evm.exec artifact.arm.code artifact.arm.code.length {m with stack := locals.toList.map coreWord++caller} = _
-     exact Evm.exec_length artifact.arm.code _
-   · have nz : (artifact.condition.value locals).toNat ≠ 0 := fun h => zero (BitVec.eq_of_toNat_eq h)
-     rw [if_neg nz] at remaining
-     obtain ⟨out,same,armRun⟩ := SequenceCompilation.source_to_model artifact.arm.compiled artifact.arm.block
-       artifact.arm.code artifact.arm.emitted artifact.arm.selected horizon locals result remaining m caller
-     refine ⟨out,same,?_⟩
-     rw [Artifact.code,MachineControl.branchCode,Evm.run_append_ok (artifact.test_run locals m caller)]
-     rw [FramedBranch.nonzero_tail (artifact.condition.value locals) artifact.arm.code []
-       {m with stack := locals.toList.map coreWord++caller} zero]
-     exact armRun
-
-theorem Artifact.model_to_source {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) (locals : Vector Scalar.Word n)
- (m final : Evm.Machine) (caller : List Evm.Word) (skip : Nat)
- (ran : Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} = .ok final skip) :
- ∃ (horizon : Nat) (out : Vector Scalar.Word n),
- evalStmt horizon .nil True.intro (.if_ test body) artifact.profile (sourceLocals locals) =
- some ⟨sourceLocals out,.normal⟩ ∧ skip = 0 ∧ final = {m with stack := out.toList.map coreWord++caller} := by
- rw [Artifact.code,MachineControl.branchCode,Evm.run_append_ok (artifact.test_run locals m caller)] at ran
- by_cases zero : artifact.condition.value locals = 0
- · rw [zero] at ran
-   change Evm.exec artifact.arm.code artifact.arm.code.length {m with stack := locals.toList.map coreWord++caller} = .ok final skip at ran
-   rw [Evm.exec_length] at ran
-   have parts := Evm.Out.ok.inj ran
-   exact ⟨_,locals,LetControlCompletion.source_false artifact.condition artifact.arm.compiled.profile locals zero,
-     parts.2.symm,parts.1.symm⟩
- · rw [FramedBranch.nonzero_tail (artifact.condition.value locals) artifact.arm.code []
-     {m with stack := locals.toList.map coreWord++caller} zero] at ran
-   obtain ⟨horizon,out,source,done,frame⟩ := SequenceCompletion.artifact_reflected artifact.arm locals m final caller skip ran
-   exact ⟨_,out,LetControlCompletion.source_true artifact.condition artifact.arm.compiled.profile horizon locals out zero source,done,frame⟩
-
-theorem Artifact.normal_to_model {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) (horizon : Nat) (locals out : Vector Scalar.Word n)
- (ran : evalStmt horizon .nil True.intro (.if_ test body) artifact.profile (sourceLocals locals) =
-   some ⟨sourceLocals out,.normal⟩) (m : Evm.Machine) (caller : List Evm.Word) :
- Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := by
- obtain ⟨actual,same,target⟩ := artifact.source_to_model horizon locals ⟨sourceLocals out,.normal⟩ ran m caller
- have equal : out = actual := SourceLoopCompletion.sourceLocals_injective (congrArg Outcome.vars same)
- cases equal
- exact target
-
-theorem Artifact.completion_iff {c n f g} {test : Expr [] [] n 1} {body : Stmt [] [] c n}
- (artifact : Artifact f g test body) (locals out : Vector Scalar.Word n)
- (m : Evm.Machine) (caller : List Evm.Word) :
- (∃ horizon, evalStmt horizon .nil True.intro (.if_ test body) artifact.profile (sourceLocals locals) =
-   some ⟨sourceLocals out,.normal⟩) ↔
- Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
- .ok {m with stack := out.toList.map coreWord++caller} 0 := by
- constructor
- · rintro ⟨horizon,source⟩; exact artifact.normal_to_model horizon locals out source m caller
- · intro ran
-   obtain ⟨horizon,actual,source,_,frame⟩ := artifact.model_to_source locals m
-     {m with stack := out.toList.map coreWord++caller} caller 0 ran
-   have stacks := congrArg Evm.Machine.stack frame
-   have mapped : out.toList.map coreWord = actual.toList.map coreWord := List.append_cancel_right stacks
-   have lists : out.toList = actual.toList := (List.map_inj_right (fun _ _ h => coreWord_injective h)).mp mapped
-   have equal : out = actual := Vector.toList_inj.mp lists
-   cases equal
-   exact ⟨horizon,source⟩
-
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Artifact.selected' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Artifact.selected
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Artifact.test_run' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Artifact.test_run
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Artifact.source_to_model' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Artifact.source_to_model
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Artifact.model_to_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Artifact.model_to_source
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Artifact.normal_to_model' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Artifact.normal_to_model
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Artifact.completion_iff' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Artifact.completion_iff
 end Solidity.Yul.Compilation.ConditionalCompilation

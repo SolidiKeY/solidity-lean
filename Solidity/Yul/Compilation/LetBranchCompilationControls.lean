@@ -1,4 +1,3 @@
-import Solidity.Yul.Compilation.LetBranchCompletion
 import Solidity.Yul.Compilation.LetBranchCompilation
 import Solidity.Yul.Compilation.LetSequenceCompilationControls
 /-! Actual conditional let-sequence lowering, with raw high-only conditions
@@ -16,36 +15,36 @@ def update (b : Scalar.Word) : Scalar.Word :=
  if b = 0 then b else LetSequenceCompilation.Controls.update (LetSequenceCompilation.Controls.update b)
 
 theorem source_done (b : Scalar.Word) :
- evalStmt 17 .nil True.intro source artifact.compiled.profile (sourceLocals #v[b]) =
+ evalStmt 17 .nil True.intro source artifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[update b],.normal⟩ := by
  by_cases zero : b = 0
- · have short := LetBranchCompletion.source_false condition LetSequenceCompilation.Controls.artifact
+ · have short := ConditionalCompilation.source_false condition LetSequenceCompilation.Controls.artifact.profile
      #v[b] (by change b = 0; exact zero)
    have completed := CompletionControls.completed_horizon
-     (fun fuel => evalStmt fuel .nil True.intro source artifact.compiled.profile (sourceLocals #v[b]))
-     (fun fuel extra => evalStmt_refines_add fuel extra .nil True.intro source artifact.compiled.profile
+     (fun fuel => evalStmt fuel .nil True.intro source artifact.profile (sourceLocals #v[b]))
+     (fun fuel extra => evalStmt_refines_add fuel extra .nil True.intro source artifact.profile
        (sourceLocals #v[b]))
      (show 12 ≤ 17 by omega) short
    simpa only [update,if_pos zero] using completed
  · simpa only [update,if_neg zero] using
-     LetBranchCompletion.source_true condition LetSequenceCompilation.Controls.artifact
+     ConditionalCompilation.source_true condition LetSequenceCompilation.Controls.artifact.profile
        16 #v[b] #v[LetSequenceCompilation.Controls.update (LetSequenceCompilation.Controls.update b)]
        (by change b ≠ 0; exact zero) (LetSequenceCompilation.Controls.source_done b)
 
 theorem target_done (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord b::caller} =
  .ok {m with stack := coreWord (update b)::caller} 0 :=
- artifact.normal_to_model 17 #v[b] #v[update b] (source_done b) m caller
+ artifact.normal 17 #v[b] #v[update b] (source_done b) m caller
 
 /-- The zero guard completes without requiring a body completion at horizon1. -/
 theorem zero_early_source :
- evalStmt 2 .nil True.intro source artifact.compiled.profile (sourceLocals #v[0]) =
+ evalStmt 2 .nil True.intro source artifact.profile (sourceLocals #v[0]) =
  some ⟨sourceLocals #v[0],.normal⟩ := by rfl
 
 theorem zero_target (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord 0::caller} =
  .ok {m with stack := coreWord 0::caller} 0 :=
- artifact.normal_to_model 2 #v[0] #v[0] zero_early_source m caller
+ artifact.normal 2 #v[0] #v[0] zero_early_source m caller
 
 def highOnly : Scalar.Word := BitVec.ofNat 256 (2^200)
 theorem high_target (m : Evm.Machine) (caller : List Evm.Word) :
@@ -58,10 +57,10 @@ theorem high_target (m : Evm.Machine) (caller : List Evm.Word) :
 #guard update highOnly ≠ highOnly
 #guard update 0 = 0
 #guard (evalStmt 1 .nil True.intro LetSequenceCompilation.Controls.source
- LetSequenceCompilation.Controls.artifact.compiled.profile (sourceLocals #v[0])).isNone
+ LetSequenceCompilation.Controls.artifact.profile (sourceLocals #v[0])).isNone
 #guard (lower 0 source).isNone
 #guard (LetSequenceCompilation.lower 11 source).isNone
-#guard (evalStmt 0 .nil True.intro source artifact.compiled.profile (sourceLocals #v[dirty])).isNone
+#guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty])).isNone
 -- Both condition variables are intrinsically in range; actual DUP selection
 -- accepts only local0..15, independently of source admission or capacity.
 def lastSource : Solidity.Yul.Stmt [] [] root 16 := .if_ (.local 15) (.let_ 1 (.literal 0) .skip)

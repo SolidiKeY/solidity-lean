@@ -1,9 +1,11 @@
-import Solidity.Yul.Compilation.CompletionControls
-import Solidity.Yul.ClosedHorizon
+import Solidity.Yul.Compilation.SourceLoop
+import Solidity.Yul.Compilation.WordControl
+import Solidity.Yul.Compilation.WordExecution
 /-! Intrinsic normal-completion artifact for the existing Yul/Compilation
 source and model. Both directions retain the complete frame and newer prefix.
-Concrete producer adapters must derive these fields from their existing proofs;
-this type is not a new compiler or an assertion that every statement compiles.
+Each statement form exports a constructor of this one type, and `Forms.visit`
+is the one inspection of the original statement; a refusal stays `none`.
+This type is not an assertion that every statement compiles.
 Image retains original producer data for explicitly lossless transport. -/
 namespace Solidity.Yul.Compilation
 open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
@@ -98,6 +100,164 @@ theorem completion_iff (artifact : Artifact depth stmt) (locals out : Vector Sca
       .ok {m with stack := (newer.toList ++ out.toList).map coreWord ++ caller} 0 :=
   CompletionControls.completion_iff stmt artifact.profile artifact.code
     artifact.normal_to_model artifact.model_to_source locals out newer m caller
+
+/-- Normal source completions compose at the same child horizon. -/
+theorem sequence_source (a b : Stmt [] [] c n) (ha : StmtWordP a) (hb : StmtWordP b)
+    (horizon : Nat) (input middle output : Values n)
+    (first : evalStmt horizon .nil True.intro a ha input = some (⟨middle,.normal⟩ : Outcome c n))
+    (last : evalStmt horizon .nil True.intro b hb middle = some (⟨output,.normal⟩ : Outcome c n)) :
+    evalStmt (horizon+1) .nil True.intro (.seq a b) ⟨ha,hb⟩ input = some ⟨output,.normal⟩ := by
+  change Option.bind (evalStmt horizon .nil True.intro a ha input) _ = _
+  rw [first]
+  exact last
+
+/-- A successful run of concatenated code passes through its first part. -/
+theorem run_split {first last : List Evm.Instr} {initial final : Evm.Machine} {skip : Nat}
+    (ran : Evm.run (first ++ last) initial = .ok final skip) :
+    ∃ middle pending, Evm.run first initial = .ok middle pending ∧
+      Evm.exec last pending middle = .ok final skip := by
+  have whole : (Evm.run first initial).bind (fun middle pending => Evm.exec last pending middle) =
+      .ok final skip := by simpa only [Evm.run,Evm.exec_append] using ran
+  cases actual : Evm.run first initial with
+  | revert => rw [actual] at whole; cases whole
+  | fault => rw [actual] at whole; cases whole
+  | ok middle pending => rw [actual] at whole; exact ⟨middle,pending,rfl,whole⟩
+
+/-- Sequence constructor: the two codes are concatenated. -/
+def seq {a b : Stmt [] [] c n} (left : Artifact depth a) (right : Artifact depth b) :
+    Artifact depth (.seq a b) where
+  profile := ⟨left.profile,right.profile⟩
+  code := left.code ++ right.code
+  source_to_model := by
+    intro horizon locals result ran newer m caller
+    cases horizon with
+    | zero => cases ran
+    | succ horizon =>
+      change Option.bind (evalStmt horizon .nil True.intro a left.profile (sourceLocals locals)) _ = some result at ran
+      obtain ⟨middle,first,remaining⟩ := Option.bind_eq_some_iff.mp ran
+      obtain ⟨mid,same,firstRun⟩ := left.source_to_model horizon locals middle first newer m caller
+      subst middle
+      obtain ⟨out,same,lastRun⟩ := right.source_to_model horizon mid result remaining newer m caller
+      exact ⟨out,same,(Evm.run_append_ok firstRun).trans lastRun⟩
+  model_to_source := by
+    intro locals newer m final caller skip ran
+    obtain ⟨middle,pending,first,last⟩ := run_split ran
+    obtain ⟨lo,mid,firstSource,done,frame⟩ := left.model_to_source locals newer m middle caller pending first
+    subst done frame
+    obtain ⟨hi,out,lastSource,done,frame⟩ := right.model_to_source mid newer m final caller skip last
+    exact ⟨max lo hi+1,out,sequence_source a b left.profile right.profile _ _ _ _
+      (evalStmt_stable (Nat.le_max_left lo hi) .nil True.intro a left.profile _ firstSource)
+      (evalStmt_stable (Nat.le_max_right lo hi) .nil True.intro b right.profile _ lastSource),done,frame⟩
+
+/-- Selected code of an emitted block, certified from both equations. -/
+def ofBlock (emission : Option Backend.Block)
+    (certify : ∀ block code, emission = some block → WordControl.blockCode block = some code →
+      Artifact depth stmt) : Option (Artifact depth stmt) :=
+  match (generalizing := false) emitted : emission with
+  | none => none
+  | some block =>
+    match selected : WordControl.blockCode block with
+    | none => none
+    | some code => some (certify block code emitted selected)
+
+/-! ### Empty newer prefix -/
+
+theorem forward (artifact : Artifact 0 stmt) (m : Evm.Machine) (caller : List Evm.Word) :
+    SourceLoop.SourceModel stmt artifact.profile artifact.code m caller :=
+  fun horizon locals result ran => artifact.source_to_model horizon locals result ran #v[] m caller
+
+theorem reflected (artifact : Artifact 0 stmt) (locals : Vector Scalar.Word n)
+    (m final : Evm.Machine) (caller : List Evm.Word) (skip : Nat)
+    (ran : Evm.run artifact.code {m with stack := locals.toList.map coreWord ++ caller} = .ok final skip) :
+    ∃ (horizon : Nat) (out : Vector Scalar.Word n),
+      evalStmt horizon .nil True.intro stmt artifact.profile (sourceLocals locals) =
+        some ⟨sourceLocals out,.normal⟩ ∧ skip = 0 ∧
+        final = {m with stack := out.toList.map coreWord ++ caller} :=
+  artifact.model_to_source locals #v[] m final caller skip ran
+
+theorem normal (artifact : Artifact 0 stmt) (horizon : Nat) (locals out : Vector Scalar.Word n)
+    (ran : evalStmt horizon .nil True.intro stmt artifact.profile (sourceLocals locals) =
+      some ⟨sourceLocals out,.normal⟩) (m : Evm.Machine) (caller : List Evm.Word) :
+    Evm.run artifact.code {m with stack := locals.toList.map coreWord ++ caller} =
+      .ok {m with stack := out.toList.map coreWord ++ caller} 0 :=
+  artifact.normal_to_model horizon locals out ran #v[] m caller
+
+theorem normal_iff (artifact : Artifact 0 stmt) (locals out : Vector Scalar.Word n)
+    (m : Evm.Machine) (caller : List Evm.Word) :
+    (∃ horizon, evalStmt horizon .nil True.intro stmt artifact.profile (sourceLocals locals) =
+      some ⟨sourceLocals out,.normal⟩) ↔
+    Evm.run artifact.code {m with stack := locals.toList.map coreWord ++ caller} =
+      .ok {m with stack := out.toList.map coreWord ++ caller} 0 :=
+  artifact.completion_iff locals out #v[] m caller
+
+/-- Selected code of one pure operand, with its emission and selection. -/
+structure Operand {value : Vector Scalar.Word n → Scalar.Word} (expr : LoweredExpr n value)
+    (depth : Nat) where
+  program : Backend.Program
+  code : List Evm.Instr
+  emitted : expr.code depth = some program
+  selected : WordMachine.selectCode program = some code
+
+namespace Operand
+variable {value : Vector Scalar.Word n → Scalar.Word} {expr : LoweredExpr n value}
+
+def select (expr : LoweredExpr n value) (depth : Nat) : Option (Operand expr depth) :=
+  match emitted : expr.code depth with
+  | none => none
+  | some program =>
+    match selected : WordMachine.selectCode program with
+    | none => none
+    | some code => some ⟨program,code,emitted,selected⟩
+
+theorem run (operand : Operand expr depth) (locals : Vector Scalar.Word n)
+    (newer : Vector Scalar.Word depth) (m : Evm.Machine) (caller : List Evm.Word) :
+    Evm.run operand.code {m with stack := (newer.toList ++ locals.toList).map coreWord ++ caller} =
+      .ok {m with stack := coreWord (value locals) ::
+        ((newer.toList ++ locals.toList).map coreWord ++ caller)} 0 :=
+  WordExecution.loweredExpr_machine expr depth _ _ operand.emitted operand.selected locals newer m caller
+end Operand
+
+/-- One function per inspected statement form. A form that is not given goes
+to `leaf`, and `leaf` refuses by default, so each family states exactly the
+forms it accepts. A `let` that does not bind one word is always refused. -/
+structure Forms (depth : Nat) where
+  leaf : ∀ {c n} (stmt : Stmt [] [] c n), Option (Artifact depth stmt) := fun _ => none
+  seq : ∀ {c n} (a b : Stmt [] [] c n), Option (Artifact depth (.seq a b)) := fun _ _ => leaf _
+  if_ : ∀ {c n} (test : Expr [] [] n 1) (body : Stmt [] [] c n),
+    Option (Artifact depth (.if_ test body)) := fun _ _ => leaf _
+  zero : ∀ {c n} (fresh : Nat) (body : Stmt [] [] c (fresh+n)),
+    Option (Artifact depth (.zero fresh body)) := fun _ _ => leaf _
+  letOne : ∀ {c n} (rhs : Expr [] [] n 1) (body : Stmt [] [] c (1+n)),
+    Option (Artifact depth (.let_ 1 rhs body)) := fun _ _ => leaf _
+  switch : ∀ {c n} (test : Expr [] [] n 1) (arms : Cases [] [] c n) (fallback : Stmt [] [] c n),
+    Option (Artifact depth (.switch test arms fallback)) := fun _ _ _ => leaf _
+  for_ : ∀ {c n} (pre : Stmt [] [] ⟨c.function,false⟩ n) (test : Expr [] [] n 1)
+    (post : Stmt [] [] ⟨c.function,false⟩ n) (body : Stmt [] [] ⟨c.function,true⟩ n),
+    Option (Artifact depth (.for_ (c := c) pre test post body)) := fun _ _ _ _ => leaf _
+
+/-- The one inspection of the original statement constructor. -/
+def Forms.visit (forms : Forms depth) (stmt : Stmt [] [] c n) : Option (Artifact depth stmt) := by
+  apply Stmt.casesOn (motive_1 := fun F X c n stmt =>
+    match F,X with
+    | [],[] => Option (Artifact depth stmt)
+    | _,_ => Unit) stmt
+  case seq => intro F X c n a b; cases F <;> cases X; exact forms.seq a b; all_goals exact ()
+  case if_ => intro F X c n test body; cases F <;> cases X; exact forms.if_ test body; all_goals exact ()
+  case zero => intro F X c n fresh body; cases F <;> cases X; exact forms.zero fresh body; all_goals exact ()
+  case let_ =>
+    intro F X c n arity rhs body
+    cases F <;> cases X
+    · exact match arity with
+        | 1 => forms.letOne rhs body
+        | _ => none
+    all_goals exact ()
+  case switch =>
+    intro F X c n test arms fallback
+    cases F <;> cases X; exact forms.switch test arms fallback; all_goals exact ()
+  case for_ =>
+    intro F X c n pre test post body
+    cases F <;> cases X; exact forms.for_ pre test post body; all_goals exact ()
+  all_goals intro F X; cases F <;> cases X <;> intros <;> first | exact forms.leaf _ | exact ()
 
 /-- The exact image keeps the original constructor evidence, not just code. -/
 structure Image {E : Type} (encode : E → Artifact depth stmt) where

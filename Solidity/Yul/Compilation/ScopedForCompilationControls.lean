@@ -40,41 +40,41 @@ theorem step_source (c : Scalar.Word) :
 
 theorem loop_source (b c : Scalar.Word) (nonzero : b ≠ 0) :
  evalLoop (c := root) 7 .nil True.intro (.local 0) True.intro step stepReference.profile
-   work body.compiled.profile (sourceLocals #v[b,c]) = some ⟨sourceLocals #v[0,c+7],.normal⟩ := by
+   work body.profile (sourceLocals #v[b,c]) = some ⟨sourceLocals #v[0,c+7],.normal⟩ := by
  have nz : b.toNat ≠ 0 := fun h => nonzero (BitVec.eq_of_toNat_eq h)
  change (if b.toNat = 0 then some (⟨sourceLocals #v[b,c],.normal⟩ : Outcome root 2) else _) = _
  rw [if_neg nz]
- change Option.bind (evalStmt 6 .nil True.intro work body.compiled.profile (sourceLocals #v[b,c])) _ = _
+ change Option.bind (evalStmt 6 .nil True.intro work body.profile (sourceLocals #v[b,c])) _ = _
  rw [ScopedLoopExecution.Controls.body_source b c nonzero]
  change Option.bind (evalStmt 6 .nil True.intro step stepReference.profile (sourceLocals #v[0,c])) _ = _
  rw [step_source c]
  change evalLoop (c := root) 6 .nil True.intro (.local 0) True.intro step stepReference.profile
-   work body.compiled.profile (sourceLocals #v[0,c+7]) = _
+   work body.profile (sourceLocals #v[0,c+7]) = _
  rfl
 
 theorem source_done (b c : Scalar.Word) :
- evalStmt 8 .nil True.intro source artifact.compiled.profile (sourceLocals #v[b,c]) =
+ evalStmt 8 .nil True.intro source artifact.profile (sourceLocals #v[b,c]) =
  some ⟨sourceLocals #v[0,finish b c],.normal⟩ := by
  have phase : evalLoop (c := root) 7 .nil True.intro (.local 0) True.intro step stepReference.profile
-   work body.compiled.profile (sourceLocals #v[b,c+3]) = some ⟨sourceLocals #v[0,finish b c],.normal⟩ := by
+   work body.profile (sourceLocals #v[b,c+3]) = some ⟨sourceLocals #v[0,finish b c],.normal⟩ := by
   by_cases zero : b = 0
   · subst b
     rw [finish,if_pos rfl]
     exact CompletionControls.completed_horizon
       (fun fuel => evalLoop (c := root) fuel .nil True.intro (.local 0) True.intro
-        step stepReference.profile work body.compiled.profile (sourceLocals #v[0,c+3]))
+        step stepReference.profile work body.profile (sourceLocals #v[0,c+3]))
       (fun fuel extra => evalLoop_refines_add (c := root) fuel extra .nil True.intro (.local 0) True.intro
-        step stepReference.profile work body.compiled.profile (sourceLocals #v[0,c+3]))
+        step stepReference.profile work body.profile (sourceLocals #v[0,c+3]))
       (show 2 ≤ 7 by omega) (by rfl)
   · rw [finish,if_neg zero]
     exact loop_source b (c+3) zero
- exact source_for (c := root) (pre := startup) (test := .local 0) (post := step) (body := work) startupReference.profile True.intro stepReference.profile body.compiled.profile
+ exact source_for (c := root) (pre := startup) (test := .local 0) (post := step) (body := work) startupReference.profile True.intro stepReference.profile body.profile
    7 #v[b,c] #v[b,c+3] #v[0,finish b c] (startup_source b c) phase
 
 theorem target_done (b c : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord b::coreWord c::caller} =
  .ok {m with stack := coreWord 0::coreWord (finish b c)::caller} 0 :=
- artifact.normal_to_model 8 #v[b,c] #v[0,finish b c] (source_done b c) m caller
+ artifact.normal 8 #v[b,c] #v[0,finish b c] (source_done b c) m caller
 
 theorem zero_target (c : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord 0::coreWord c::caller} =
@@ -88,7 +88,7 @@ theorem nonzero_target (b c : Scalar.Word) (nonzero : b ≠ 0) (m : Evm.Machine)
 
 #guard (ForCompilation.lower 6 source 0).isNone
 #guard (lower 0 source).isNone
-#guard (evalStmt 0 .nil True.intro source artifact.compiled.profile (sourceLocals #v[dirty,dirty])).isNone
+#guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty,dirty])).isNone
 #guard finish dirty dirty = BitVec.ofNat 256 (2^200+267)
 #guard finish 0 dirty = BitVec.ofNat 256 (2^200+260)
 #guard finish 0 dirty ≠ finish dirty dirty

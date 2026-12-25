@@ -8,44 +8,50 @@ open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
 open SourceLoop.Controls (root dirty)
 open SequenceCompilation.Controls (source)
 
+def test : Expr [] [] 2 1 := .literal dirty.toFin
+def lower (f g : Nat) (test : Expr [] [] 2 1) (body : Stmt [] [] root 2) : Option (Artifact 0 (.if_ test body)) :=
+ ConditionalCompilation.lower f test (SequenceCompilation.lower g body)
+def condition := (PureExpressions.compile 2 test).get (by rfl)
+def zeroCondition := (PureExpressions.compile (n := 2) 2 (.literal 0)).get (by rfl)
+def arm := SequenceCompilation.Controls.artifact
 def taken := (lower 2 14 (.literal dirty.toFin) source).get (by rfl)
 def skipped := (lower 2 14 (.literal 0) source).get (by rfl)
 
 theorem taken_source :
  evalStmt 8 .nil True.intro (.if_ (.literal dirty.toFin) source) taken.profile (sourceLocals #v[0,0]) =
  some ⟨sourceLocals #v[0,9],.normal⟩ :=
- LetControlCompletion.source_true taken.condition taken.arm.compiled.profile 7 #v[0,0] #v[0,9]
+ ConditionalCompilation.source_true condition arm.profile 7 #v[0,0] #v[0,9]
    (by decide) SequenceCompilation.Controls.source_done
 
 theorem taken_target (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run taken.code {m with stack := coreWord 0::coreWord 0::caller} =
  .ok {m with stack := coreWord 0::coreWord 9::caller} 0 :=
- taken.normal_to_model 8 #v[0,0] #v[0,9] taken_source m caller
+ taken.normal 8 #v[0,0] #v[0,9] taken_source m caller
 
 theorem skipped_source (locals : Vector Scalar.Word 2) :
  evalStmt 3 .nil True.intro (.if_ (.literal 0) source) skipped.profile (sourceLocals locals) =
  some ⟨sourceLocals locals,.normal⟩ :=
- LetControlCompletion.source_false skipped.condition skipped.arm.compiled.profile locals rfl
+ ConditionalCompilation.source_false zeroCondition arm.profile locals rfl
 
 theorem skipped_target (locals : Vector Scalar.Word 2) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run skipped.code {m with stack := locals.toList.map coreWord++caller} =
  .ok {m with stack := locals.toList.map coreWord++caller} 0 :=
- skipped.normal_to_model 3 locals locals (skipped_source locals) m caller
+ skipped.normal 3 locals locals (skipped_source locals) m caller
 
 /-- The false conditional succeeds at source3 although the untaken body at
 its available source2 horizon cannot complete. No favourable body run assumed. -/
 theorem untaken_incomplete :
- evalStmt 2 .nil True.intro source skipped.arm.compiled.profile (sourceLocals #v[0,0]) = none := by rfl
+ evalStmt 2 .nil True.intro source arm.profile (sourceLocals #v[0,0]) = none := by rfl
 
 theorem source_recovered (m : Evm.Machine) (caller : List Evm.Word) :
  ∃ horizon, evalStmt horizon .nil True.intro (.if_ (.literal dirty.toFin) source) taken.profile (sourceLocals #v[0,0]) =
  some ⟨sourceLocals #v[0,9],.normal⟩ :=
- (taken.completion_iff #v[0,0] #v[0,9] m caller).mpr (taken_target m caller)
+ (taken.normal_iff #v[0,0] #v[0,9] m caller).mpr (taken_target m caller)
 
 theorem final_height (locals : Vector Scalar.Word 2) (m final : Evm.Machine) (caller : List Evm.Word) (skip : Nat)
  (ran : Evm.run taken.code {m with stack := locals.toList.map coreWord++caller} = .ok final skip) :
  skip = 0 ∧ final.stack.length = 2+caller.length := by
- obtain ⟨_,out,_,done,frame⟩ := taken.model_to_source locals m final caller skip ran
+ obtain ⟨_,out,_,done,frame⟩ := taken.reflected locals m final caller skip ran
  refine ⟨done,?_⟩
  rw [frame]
  simp only [List.length_append,List.length_map,Vector.length_toList]

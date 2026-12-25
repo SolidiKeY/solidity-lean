@@ -21,24 +21,24 @@ def artifact := (lower 15 source).get (by rfl)
 def update (b : Scalar.Word) := scopeUpdate (middleUpdate b)
 
 theorem body_source (b : Scalar.Word) :
- evalStmt 18 .nil True.intro bodySource bodyArtifact.compiled.profile (sourceLocals #v[b]) =
+ evalStmt 18 .nil True.intro bodySource bodyArtifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[bodyUpdate b],.normal⟩ := by
  have last := CompletionControls.completed_horizon
    (fun fuel => evalStmt fuel .nil True.intro LetScopeCompilation.Controls.source
-     LetScopeCompilation.Controls.artifact.compiled.profile (sourceLocals #v[LetBranchCompilation.Controls.update b]))
+     LetScopeCompilation.Controls.artifact.profile (sourceLocals #v[LetBranchCompilation.Controls.update b]))
    (fun fuel extra => evalStmt_refines_add fuel extra .nil True.intro LetScopeCompilation.Controls.source
-     LetScopeCompilation.Controls.artifact.compiled.profile (sourceLocals #v[LetBranchCompilation.Controls.update b]))
+     LetScopeCompilation.Controls.artifact.profile (sourceLocals #v[LetBranchCompilation.Controls.update b]))
    (show 15 ≤ 17 by omega) (LetScopeCompilation.Controls.source_done (LetBranchCompilation.Controls.update b))
- exact LoopControlCompilation.sequence_source LetBranchCompilation.Controls.source LetScopeCompilation.Controls.source
-   LetBranchCompilation.Controls.artifact.compiled.profile LetScopeCompilation.Controls.artifact.compiled.profile
+ exact Artifact.sequence_source LetBranchCompilation.Controls.source LetScopeCompilation.Controls.source
+   LetBranchCompilation.Controls.artifact.profile LetScopeCompilation.Controls.artifact.profile
    17 (sourceLocals #v[b]) (sourceLocals #v[LetBranchCompilation.Controls.update b])
    (sourceLocals #v[bodyUpdate b]) (LetBranchCompilation.Controls.source_done b) last
 
 theorem middle_source (b : Scalar.Word) :
- evalStmt 19 .nil True.intro middleSource middleArtifact.compiled.profile (sourceLocals #v[b]) =
+ evalStmt 19 .nil True.intro middleSource middleArtifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[middleUpdate b],.normal⟩ := by
  change (if b.toNat = 0 then some (⟨sourceLocals #v[b],.normal⟩ : Outcome root 1)
-   else evalStmt 18 .nil True.intro bodySource bodyArtifact.compiled.profile (sourceLocals #v[b])) = _
+   else evalStmt 18 .nil True.intro bodySource bodyArtifact.profile (sourceLocals #v[b])) = _
  by_cases zero : b = 0
  · have zn : b.toNat = 0 := congrArg BitVec.toNat zero
    rw [if_pos zn,middleUpdate,if_pos zero]
@@ -47,26 +47,26 @@ theorem middle_source (b : Scalar.Word) :
    exact body_source b
 
 theorem source_done (b : Scalar.Word) :
- evalStmt 20 .nil True.intro source artifact.compiled.profile (sourceLocals #v[b]) =
+ evalStmt 20 .nil True.intro source artifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[update b],.normal⟩ := by
  have last := CompletionControls.completed_horizon
    (fun fuel => evalStmt fuel .nil True.intro LetScopeCompilation.Controls.source
-     LetScopeCompilation.Controls.artifact.compiled.profile (sourceLocals #v[middleUpdate b]))
+     LetScopeCompilation.Controls.artifact.profile (sourceLocals #v[middleUpdate b]))
    (fun fuel extra => evalStmt_refines_add fuel extra .nil True.intro LetScopeCompilation.Controls.source
-     LetScopeCompilation.Controls.artifact.compiled.profile (sourceLocals #v[middleUpdate b]))
+     LetScopeCompilation.Controls.artifact.profile (sourceLocals #v[middleUpdate b]))
    (show 15 ≤ 19 by omega) (LetScopeCompilation.Controls.source_done (middleUpdate b))
- exact LoopControlCompilation.sequence_source middleSource LetScopeCompilation.Controls.source middleArtifact.compiled.profile
-   LetScopeCompilation.Controls.artifact.compiled.profile 19 (sourceLocals #v[b]) (sourceLocals #v[middleUpdate b])
+ exact Artifact.sequence_source middleSource LetScopeCompilation.Controls.source middleArtifact.profile
+   LetScopeCompilation.Controls.artifact.profile 19 (sourceLocals #v[b]) (sourceLocals #v[middleUpdate b])
    (sourceLocals #v[update b]) (middle_source b) last
 
 theorem target_done (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord b::caller} =
  .ok {m with stack := coreWord (update b)::caller} 0 :=
- artifact.normal_to_model 20 #v[b] #v[update b] (source_done b) m caller
+ artifact.normal 20 #v[b] #v[update b] (source_done b) m caller
 
 /-- The outer zero branch completes early without the inner sequence. -/
 theorem middle_zero_early :
- evalStmt 2 .nil True.intro middleSource middleArtifact.compiled.profile (sourceLocals #v[0]) =
+ evalStmt 2 .nil True.intro middleSource middleArtifact.profile (sourceLocals #v[0]) =
  some ⟨sourceLocals #v[0],.normal⟩ := by rfl
 
 #guard update 0 = scopeUpdate 0
@@ -74,11 +74,11 @@ theorem middle_zero_early :
 #guard update highOnly = scopeUpdate (scopeUpdate (scopeUpdate (scopeUpdate highOnly)))
 #guard update highOnly = BitVec.ofNat 256 (5*2^200+4*257+12)
 #guard update highOnly ≠ scopeUpdate highOnly
-#guard (evalStmt 1 .nil True.intro bodySource bodyArtifact.compiled.profile (sourceLocals #v[0])).isNone
+#guard (evalStmt 1 .nil True.intro bodySource bodyArtifact.profile (sourceLocals #v[0])).isNone
 #guard (lower 0 source).isNone
 #guard (LetSequenceCompilation.lower 15 source).isNone
 #guard (LetBranchCompilation.lower 15 source).isNone
-#guard (evalStmt 0 .nil True.intro source artifact.compiled.profile (sourceLocals #v[dirty])).isNone
+#guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty])).isNone
 def unsupported : Solidity.Yul.Stmt [] [] root 1 := .seq source .skip
 #guard (lower 15 unsupported).isNone
 -- Separate operation checks do not establish whole-artifact capacity.

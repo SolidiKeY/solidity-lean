@@ -10,12 +10,12 @@ def left : Solidity.Yul.Stmt [] [] root 2 :=
  .if_ GuardedFor.Controls.zeroExpr ForCompilation.Controls.constantGuard
 def right : Solidity.Yul.Stmt [] [] root 2 :=
  .if_ GuardedFor.Controls.oneExpr SourceLoopInitializer.Controls.source
-def leftProfile : StmtWordP left := ⟨GuardedFor.Controls.zeroGuard.profile,GuardedFor.Controls.endless.compiled.profile⟩
-def rightProfile : StmtWordP right := ⟨GuardedFor.Controls.oneGuard.profile,ForCompilation.Controls.artifact.compiled.profile⟩
+def leftProfile : StmtWordP left := ⟨GuardedFor.Controls.zeroGuard.profile,GuardedFor.Controls.endless.profile⟩
+def rightProfile : StmtWordP right := ⟨GuardedFor.Controls.oneGuard.profile,ForCompilation.Controls.artifact.profile⟩
 def inner : Solidity.Yul.Stmt [] [] root 2 := .seq left right
 def source : Solidity.Yul.Stmt [] [] root 2 := .seq .skip inner
 def profile : StmtWordP source := ⟨True.intro,leftProfile,rightProfile⟩
-def artifact : Artifact 8 source 0 := (lower 8 source 0).get (by rfl)
+def artifact : Artifact 0 source := (lower 8 source 0).get (by rfl)
 
 theorem source_done (a b : Scalar.Word) :
  evalStmt 12 .nil True.intro source profile (sourceLocals #v[a,b]) =
@@ -23,9 +23,9 @@ theorem source_done (a b : Scalar.Word) :
  have first := evalStmt_stable (show 2 ≤ 10 by omega) .nil True.intro left leftProfile
    (sourceLocals #v[a,b]) (GuardedFor.Controls.source_skipped #v[a,b])
  have last := GuardedFor.Controls.source_taken a b
- have innerDone := sequence_source left right leftProfile rightProfile 10
+ have innerDone := Artifact.sequence_source left right leftProfile rightProfile 10
    (sourceLocals #v[a,b]) (sourceLocals #v[a,b]) (sourceLocals #v[0,~~~(~~~b+3)+3]) first last
- exact sequence_source .skip inner True.intro ⟨leftProfile,rightProfile⟩ 11
+ exact Artifact.sequence_source .skip inner True.intro ⟨leftProfile,rightProfile⟩ 11
    (sourceLocals #v[a,b]) (sourceLocals #v[a,b]) (sourceLocals #v[0,~~~(~~~b+3)+3]) rfl innerDone
 
 /-- Actual whole visitor output executes with arbitrary raw locals, caller

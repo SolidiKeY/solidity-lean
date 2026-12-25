@@ -1,6 +1,6 @@
 import Solidity.Yul.Compilation.ScopedControlCompilation
 import Solidity.Yul.Compilation.SourceLoopControls
-import Solidity.Yul.Compilation.LetControlCompletion
+import Solidity.Yul.Compilation.LetControlCompilation
 /-! Inhabited recursive binders over the original source AST and actual
 compiler blocks. These are kernel source/model witnesses, not native EVM,
 resource-validity, admission or logical Source/G24 adequacy claims. -/
@@ -29,7 +29,7 @@ def update (b : Scalar.Word) : Scalar.Word := b+dirty
 private theorem literal_dirty : BitVec.ofFin dirty.toFin = dirty := by rfl
 
 theorem source_done (b c : Scalar.Word) :
- evalStmt 10 .nil True.intro source artifact.compiled.profile (sourceLocals #v[b,c]) =
+ evalStmt 10 .nil True.intro source artifact.profile (sourceLocals #v[b,c]) =
  some ⟨sourceLocals #v[update b,c],.normal⟩ := by
  have same : reference.update #v[b,c] = #v[update b,c] := by
   apply Vector.toList_inj.mp
@@ -48,11 +48,8 @@ theorem source_done (b c : Scalar.Word) :
 
 theorem target_done (b c : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord b::coreWord c::caller} =
- .ok {m with stack := coreWord (update b)::coreWord c::caller} 0 := by
- exact CompletionControls.normal_output (c := root) #v[update b,c]
-   (fun actual => Evm.run artifact.code {m with stack := coreWord b::coreWord c::caller} =
-     .ok {m with stack := actual.toList.map coreWord++caller} 0)
-   (artifact.source_to_model 10 #v[b,c] ⟨sourceLocals #v[update b,c],.normal⟩ (source_done b c) m caller)
+ .ok {m with stack := coreWord (update b)::coreWord c::caller} 0 :=
+ artifact.normal 10 #v[b,c] #v[update b,c] (source_done b c) m caller
 
 /-- A dynamic branch contains the whole recursively changing-context scope. -/
 def branchSource : Solidity.Yul.Stmt [] [] root 2 := .if_ (.local 1) source
@@ -60,24 +57,24 @@ def branchArtifact := (lower 11 branchSource).get (by rfl)
 def condition := (PureExpressions.compile 10 (Solidity.Yul.Expr.local (F := []) (X := []) (n := 2) 1)).get (by rfl)
 
 theorem branch_true (b c : Scalar.Word) (nonzero : c ≠ 0) :
- evalStmt 11 .nil True.intro branchSource branchArtifact.compiled.profile (sourceLocals #v[b,c]) =
+ evalStmt 11 .nil True.intro branchSource branchArtifact.profile (sourceLocals #v[b,c]) =
  some ⟨sourceLocals #v[update b,c],.normal⟩ :=
- LetControlCompletion.source_true condition artifact.compiled.profile 10 #v[b,c] #v[update b,c] nonzero (source_done b c)
+ ConditionalCompilation.source_true condition artifact.profile 10 #v[b,c] #v[update b,c] nonzero (source_done b c)
 
 theorem branch_false (b : Scalar.Word) :
- evalStmt 11 .nil True.intro branchSource branchArtifact.compiled.profile (sourceLocals #v[b,0]) =
+ evalStmt 11 .nil True.intro branchSource branchArtifact.profile (sourceLocals #v[b,0]) =
  some ⟨sourceLocals #v[b,0],.normal⟩ :=
- LetControlCompletion.source_false condition artifact.compiled.profile #v[b,0] (by rfl)
+ ConditionalCompilation.source_false condition artifact.profile #v[b,0] (by rfl)
 
 theorem branch_target_true (b c : Scalar.Word) (nonzero : c ≠ 0) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run branchArtifact.code {m with stack := coreWord b::coreWord c::caller} =
  .ok {m with stack := coreWord (update b)::coreWord c::caller} 0 :=
- branchArtifact.normal_to_model 11 #v[b,c] #v[update b,c] (branch_true b c nonzero) m caller
+ branchArtifact.normal 11 #v[b,c] #v[update b,c] (branch_true b c nonzero) m caller
 
 theorem branch_target_false (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run branchArtifact.code {m with stack := coreWord b::coreWord 0::caller} =
  .ok {m with stack := coreWord b::coreWord 0::caller} 0 :=
- branchArtifact.normal_to_model 11 #v[b,0] #v[b,0] (branch_false b) m caller
+ branchArtifact.normal 11 #v[b,0] #v[b,0] (branch_false b) m caller
 
 /-- Last accessible live slot under a recursively emitted zero prefix. -/
 def lastSource : Solidity.Yul.Stmt [] [] root 1 :=
@@ -88,7 +85,7 @@ def lastReference : ProducerStatements.Compiled 5 lastSource :=
   (ProducerStatements.assign 15 (localExpr 1 0)))
 
 theorem last_source (b : Scalar.Word) :
- evalStmt 5 .nil True.intro lastSource lastArtifact.compiled.profile (sourceLocals #v[b]) =
+ evalStmt 5 .nil True.intro lastSource lastArtifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[b],.normal⟩ := by
  have same : lastReference.update #v[b] = #v[b] := by
   apply Vector.toList_inj.mp
@@ -104,14 +101,14 @@ theorem last_source (b : Scalar.Word) :
 theorem last_target (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run lastArtifact.code {m with stack := coreWord b::caller} =
  .ok {m with stack := coreWord b::caller} 0 :=
- lastArtifact.normal_to_model 5 #v[b] #v[b] (last_source b) m caller
+ lastArtifact.normal 5 #v[b] #v[b] (last_source b) m caller
 
 def beyondSource : Solidity.Yul.Stmt [] [] root 1 :=
  .zero 15 (.let_ 1 (.local 15) (.assign (fun _ : Fin 1 => .local 16) (.local 0)))
 #guard (lower 5 beyondSource).isNone
 #guard (lower 0 source).isNone
 #guard (LetControlCompilation.lower 10 source).isNone
-#guard (evalStmt 0 .nil True.intro source artifact.compiled.profile (sourceLocals #v[dirty,dirty])).isNone
+#guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty,dirty])).isNone
 #guard update dirty = BitVec.ofNat 256 (2*2^200+514)
 #guard (Scalar.run (popPrefix 1) []).isNone
 #guard (Scalar.run [Backend.Instr.op (.DUP 0)] []).isNone

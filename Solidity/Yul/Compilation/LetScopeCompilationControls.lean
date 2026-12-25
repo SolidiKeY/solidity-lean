@@ -19,34 +19,34 @@ def artifact := (lower 10 source).get (by rfl)
 theorem initial (b : Scalar.Word) : initializer.value #v[b] = b+dirty := by rfl
 
 theorem body_source (a b : Scalar.Word) :
- evalStmt 14 .nil True.intro body bodyArtifact.compiled.profile (sourceLocals #v[a,b]) =
+ evalStmt 14 .nil True.intro body bodyArtifact.profile (sourceLocals #v[a,b]) =
  some ⟨sourceLocals #v[0,(~~~(~~~a+3)+3)+3],.normal⟩ := by
  have first := CompletionControls.completed_horizon
    (fun fuel => evalStmt fuel .nil True.intro copy copyCompiled.profile (sourceLocals #v[a,b]))
    (fun fuel extra => evalStmt_refines_add fuel extra .nil True.intro copy copyCompiled.profile
      (sourceLocals #v[a,b]))
    (show 2 ≤ 13 by omega) (copyCompiled.source #v[a,b])
- exact LoopControlCompilation.sequence_source copy ZeroLoopScope.Controls.mutatingBody copyCompiled.profile
-   ZeroLoopScope.Controls.mutatingArtifact.compiled.profile 13 (sourceLocals #v[a,b])
+ exact Artifact.sequence_source copy ZeroLoopScope.Controls.mutatingBody copyCompiled.profile
+   ZeroLoopScope.Controls.mutatingArtifact.profile 13 (sourceLocals #v[a,b])
    (sourceLocals #v[a,a]) (sourceLocals #v[0,(~~~(~~~a+3)+3)+3]) first
    (ZeroLoopScope.Controls.mutating_body_source a a)
 
 theorem source_done (b : Scalar.Word) :
- evalStmt 15 .nil True.intro source artifact.compiled.profile (sourceLocals #v[b]) =
+ evalStmt 15 .nil True.intro source artifact.profile (sourceLocals #v[b]) =
  some ⟨sourceLocals #v[(~~~(~~~(b+dirty)+3)+3)+3],.normal⟩ :=
- scope_source initializer bodyArtifact 14 #v[b] #v[0,(~~~(~~~(b+dirty)+3)+3)+3] (body_source (b+dirty) b)
+ source_let initializer bodyArtifact.profile 14 #v[b] #v[0,(~~~(~~~(b+dirty)+3)+3)+3] (body_source (b+dirty) b)
 
 theorem target_done (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord b::caller} =
  .ok {m with stack := coreWord ((~~~(~~~(b+dirty)+3)+3)+3)::caller} 0 :=
- artifact.normal_to_model 15 #v[b] #v[(~~~(~~~(b+dirty)+3)+3)+3] (source_done b) m caller
+ artifact.normal 15 #v[b] #v[(~~~(~~~(b+dirty)+3)+3)+3] (source_done b) m caller
 
 -- The initial local really keeps the dirty high bits before the loop body.
 #guard initializer.value #v[0] = dirty
 #guard initializer.value #v[0] ≠ BitVec.ofNat 256 257
 #guard (~~~(~~~dirty+3)+3)+3 ≠ 0
 #guard (lower 0 source).isNone
-#guard (evalStmt 0 .nil True.intro source artifact.compiled.profile (sourceLocals #v[dirty])).isNone
+#guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty])).isNone
 #guard (lower 10 (Solidity.Yul.Stmt.zero (c := root) (n := 1) 1 body)).isNone
 -- Actual DUP accessibility: last accepted local15, local16 refuses even
 -- though both source variables are intrinsically in range.

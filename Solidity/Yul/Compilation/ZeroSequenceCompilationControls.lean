@@ -1,4 +1,4 @@
-import Solidity.Yul.Compilation.ZeroSequenceCompilation
+import Solidity.Yul.Compilation.SequenceCompilation
 import Solidity.Yul.Compilation.SequenceCompilationControls
 /-! Actual switch sequences inside initialized scopes. The body updates an
 outer local, writes a full dirty word into a fresh local, then scope exit drops
@@ -11,6 +11,8 @@ def setFresh : Solidity.Yul.Stmt [] [] root 2 := .assign (fun _ : Fin 1 => .loca
 def setReference : ProducerStatements.Compiled 2 setFresh := ProducerStatements.assign 0 (literal 0 dirty.toFin)
 def body : Solidity.Yul.Stmt [] [] root 2 := .seq SequenceCompilation.Controls.source setFresh
 def bodyArtifact := (SequenceCompilation.lower 15 body).get (by rfl)
+def lower {n : Nat} (fresh fuel : Nat) (body : Stmt [] [] root (fresh+n)) : Option (Artifact 0 (.zero fresh body)) :=
+ (SequenceCompilation.lower fuel body).bind (ZeroLoopScope.lower fresh)
 def one := (lower (n := 1) 1 15 body).get (by rfl)
 def two := (lower (n := 0) 2 15 body).get (by rfl)
 
@@ -21,42 +23,42 @@ theorem dirty_write :
  exact written
 
 theorem body_source :
- evalStmt 8 .nil True.intro body bodyArtifact.compiled.profile (sourceLocals #v[0,0]) =
+ evalStmt 8 .nil True.intro body bodyArtifact.profile (sourceLocals #v[0,0]) =
  some ⟨sourceLocals #v[dirty,9],.normal⟩ := by
  have written := evalStmt_stable (by omega : 2 ≤ 7) .nil True.intro setFresh setReference.profile
    (sourceLocals #v[0,9]) dirty_write
- exact LoopControlCompilation.sequence_source _ _ _ _ 7 (sourceLocals #v[0,0]) (sourceLocals #v[0,9])
+ exact Artifact.sequence_source _ _ _ _ 7 (sourceLocals #v[0,0]) (sourceLocals #v[0,9])
    (sourceLocals #v[dirty,9]) SequenceCompilation.Controls.source_done written
 
 theorem one_source :
  evalStmt 9 .nil True.intro (.zero 1 body) one.profile (sourceLocals #v[0]) =
  some ⟨sourceLocals #v[9],.normal⟩ :=
- ScopedControlCompletion.source_zero bodyArtifact.compiled.profile 8 #v[0] #v[dirty,9] body_source
+ ZeroLoopScope.source_zero bodyArtifact.profile 8 #v[0] #v[dirty,9] body_source
 
 theorem one_target (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run one.code {m with stack := coreWord 0::caller} = .ok {m with stack := coreWord 9::caller} 0 :=
- one.normal_to_model 9 #v[0] #v[9] one_source m caller
+ one.normal 9 #v[0] #v[9] one_source m caller
 
 /-- Both updated body locals are fresh here; neither survives the real two-word
 prefix exit, and the entire arbitrary caller is restored unchanged. -/
 theorem two_source :
  evalStmt 9 .nil True.intro (.zero 2 body) two.profile (sourceLocals #v[]) =
  some ⟨sourceLocals #v[],.normal⟩ :=
- ScopedControlCompletion.source_zero bodyArtifact.compiled.profile 8 #v[] #v[dirty,9] body_source
+ ZeroLoopScope.source_zero bodyArtifact.profile 8 #v[] #v[dirty,9] body_source
 
 theorem two_target (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run two.code {m with stack := caller} = .ok {m with stack := caller} 0 :=
- two.normal_to_model 9 #v[] #v[] two_source m caller
+ two.normal 9 #v[] #v[] two_source m caller
 
 theorem source_recovered (m : Evm.Machine) (caller : List Evm.Word) :
  ∃ horizon, evalStmt horizon .nil True.intro (.zero 1 body) one.profile (sourceLocals #v[0]) =
  some ⟨sourceLocals #v[9],.normal⟩ :=
- (one.completion_iff #v[0] #v[9] m caller).mpr (one_target m caller)
+ (one.normal_iff #v[0] #v[9] m caller).mpr (one_target m caller)
 
 theorem final_height (locals : Vector Scalar.Word 1) (m final : Evm.Machine) (caller : List Evm.Word) (skip : Nat)
  (ran : Evm.run one.code {m with stack := locals.toList.map coreWord++caller} = .ok final skip) :
  skip = 0 ∧ final.stack.length = 1+caller.length := by
- obtain ⟨_,out,_,done,frame⟩ := one.model_to_source locals m final caller skip ran
+ obtain ⟨_,out,_,done,frame⟩ := one.reflected locals m final caller skip ran
  refine ⟨done,?_⟩
  rw [frame]
  simp only [List.length_append,List.length_map,Vector.length_toList]
