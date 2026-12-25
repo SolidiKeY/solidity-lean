@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2564
+info: verifier 2566
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -264,7 +264,7 @@ Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
 Solidity.Examples.TotalRecursion: Functions Mutual Refused Sum Walk
-Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks Burnable CircuitBreaker ConstantProduct DocsBallot ERC20Pausable ERC4626 ERC721 EtherGame FeeOnTransfer FeeSplit FunctionModifier HexDigit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard Ownable2Step PaymentSplitter Queue RingBuffer SendContract Sqrt Support Timelock TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath WithdrawalContract
+Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks Burnable CircuitBreaker ConstantProduct DocsBallot ERC20Burnable ERC20Pausable ERC4626 ERC721 EtherGame FeeOnTransfer FeeSplit FunctionModifier HexDigit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard Ownable2Step PaymentSplitter Queue RingBuffer SendContract Sqrt Support Timelock TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath Withdrawal WithdrawalContract
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
