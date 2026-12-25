@@ -519,8 +519,6 @@ import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
 import Solidity.Frontend.StatementGrammarH28.TryCoverage
 import Solidity.Frontend.Static.InferExamples
 import Solidity.Frontend.Static.UnitsExamples
-import Solidity.Frontend.TypeGrammarH28.Counterexamples
-import Solidity.Frontend.TypeGrammarH28.Exactness
 import Solidity.Frontend.Yul.Checks.Occurrences
 import Solidity.Frontend.Yul.Checks.ScopedSyntax
 import Solidity.Frontend.Yul.Checks.WordSyntax

@@ -173,6 +173,8 @@ import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case41
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case42
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case43
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case44
+import Solidity.Frontend.TypeGrammarH28.Counterexamples
+import Solidity.Frontend.TypeGrammarH28.Exactness
 import Solidity.Frontend.WorldImport
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.BenchmarkBudgetsMet
