@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/ElabTotal/ReceiverPushDecreases.lean:Solidity.Examples.ElabTotal.ReceiverPushDecreases.cost_selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
