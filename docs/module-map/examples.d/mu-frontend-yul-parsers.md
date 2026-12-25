@@ -1,0 +1,1 @@
+| `Examples/MutationKills/FrontendYulParsers.lean` | Properties of the Yul source parsers (`parseAssembly`, `parseDeclarationAssembly` and the closed, word, occurrence and scoped `parse`) that fail under the mutants the existing modules accepted, and one text, `pc()`, that Yul refuses and the closed parser accepts. |
