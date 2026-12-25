@@ -1,5 +1,4 @@
 import Solidity.Correctness.Elab.AbiDecodeCongruence
-import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
@@ -9,15 +8,15 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
 `abi.encode` of nested types writes one loop per array level, so no potential in `Nat` puts its
 statements below the call and loop bodies below their loops (`nat_excluded`; at the landed `C`,
 `potential_encoding_unbounded`). `pair` does, in `Nat × Nat` in lexicographic order
-(`pair_encoderBounds`): first how deep encoder calls nest (`level`), then `C`. It keeps `ScopeBounds`
-in full and `MemberBounds` where a hoisted value nests encoder calls no deeper than its source
-(`PairWithin`); at `Within` alone it fails (`pair_within_conflict`).
+(`pair_encoderBounds`): first how deep encoder calls nest (`level`), then `C`. It keeps `MemberBounds`
+where a hoisted value nests encoder calls no deeper than its source (`PairWithin`); at `Within` alone
+it fails (`pair_within_conflict`).
 
 `EncStmt` holds what `abiSizeGen`, `abiWriteGen` and the tuple generators return at every `AbiTy`. The
 flat and packed encoders, the buffer's allocation, the selector and the decoder's loops are not in it.
-That production's outputs are `PairWithin` is not proved, `CallTailBounds` is not treated, and lowering
-a loop need not decrease `C` or the pair (`lowered_loop_same`). Nothing here proves
-`Solidity.Goals.elabKernelTotal`. -/
+That production's outputs are `PairWithin` is not proved, `ScopeBounds` at the pair and `CallTailBounds`
+are not treated, and lowering a loop need not decrease `C` or the pair (`lowered_loop_same`). Nothing
+here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankClosed
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases RankPotential
 
@@ -352,21 +351,9 @@ variable {α : Type} [WellFoundedRelation α] {C : Contract} {R : RawExpr → Ra
 abbrev MemberBoundsV2 (C : Contract) (R : RawExpr → RawExpr → Prop) (p : Call → ElabScope → α) : Prop :=
   BuiltinBoundsV2 (fun e a => Request e a ∧ MemberCount C e a) (Generated R) p
 
-/-- `ScopeBounds` for a potential in any order. -/
-structure ScopeBoundsV2 (p : Call → ElabScope → α) : Prop where
-  block : ∀ ss sc, ∀ t ∈ ss, p (.stmt t) {sc with top := false} ≺ p (.stmt (.block ss)) sc
-  branch : ∀ c t e sc, ∀ s, s ∈ t ∨ s ∈ e →
-    p (.stmt s) {sc with top := false} ≺ p (.stmt (.ite c t e)) sc
-  unchecked : ∀ ss body sc, uncheckStmts ss = .ok body → ∀ t ∈ body,
-    p (.stmt t) {sc with unchecked := true, top := false} ≺ p (.stmt (.unchecked ss)) sc
-  checked : ∀ o ss sc, sc.overflow = none ∨ sc.overflow = some o → ∀ t ∈ ss,
-    p (.stmt t) {sc with overflow := some o, top := false} ≺ p (.stmt (.checked o ss)) sc
-
-/-- On natural numbers the two are the landed bounds. -/
-theorem boundsV2_nat {p : Call → ElabScope → Nat} :
-    (MemberBoundsV2 C R p ↔ MemberBounds C R p) ∧ (ScopeBoundsV2 p ↔ ScopeBounds p) :=
-  ⟨⟨fun ⟨r, s⟩ => ⟨fun sc e a q c => r sc e a ⟨q, c⟩, s⟩, fun ⟨r, s⟩ => ⟨fun sc e a q => r sc e a q.1 q.2, s⟩⟩,
-    fun ⟨a, b, c, d⟩ => ⟨a, b, c, d⟩, fun ⟨a, b, c, d⟩ => ⟨a, b, c, d⟩⟩
+/-- On natural numbers this is the landed `MemberBounds`. -/
+theorem memberBoundsV2_nat {p : Call → ElabScope → Nat} : MemberBoundsV2 C R p ↔ MemberBounds C R p :=
+  ⟨fun ⟨r, s⟩ => ⟨fun sc e a q c => r sc e a ⟨q, c⟩, s⟩, fun ⟨r, s⟩ => ⟨fun sc e a q => r sc e a q.1 q.2, s⟩⟩
 
 /-- The output relation of the pair: no heavier, and no deeper in encoder calls. That production's
 outputs meet the second half is not proved here. -/
@@ -465,97 +452,6 @@ theorem pair_within_conflict (C : Contract) : ¬ MemberBoundsV2 C (Within C) (pa
     stmt_level; decide
   exact absurd (Nat.le_trans (Nat.le_of_eq this.symm) (pair_first low)) (show ¬1 ≤ 0 by decide)
 
-theorem uncheck_level (e out : RawExpr) (h : e.uncheck = .ok out) : level out ≤ level e := by
-  refine mapM_potential encoderWeights _ (fun a b hab => ?_) e out h
-  obtain ⟨mid, hm, hab⟩ := RankPotential.bind_ok hab
-  have := UncheckedNegationEntryV2.foldConst_output_potential encoderWeights rfl rfl a mid hm
-  cases mid <;> simp only [] at hab <;> cases hab <;> exact this
-
-private theorem uncheck_levels {es out : List RawExpr} {m : Nat} (h : es.mapM RawExpr.uncheck = .ok out)
-    (low : ∀ e ∈ es, level e ≤ m) : ∀ e ∈ out, level e ≤ m :=
-  levels_le.mp (Nat.le_trans (mapM_potentials encoderWeights _ uncheck_level es out h) (levels_le.mpr low))
-
-private theorem uncheck_option {e out : Option RawExpr} (h : e.mapM RawExpr.uncheck = .ok out) :
-    ∀ b ∈ out.toList, ∃ a ∈ e.toList, a.uncheck = .ok b := by
-  cases e with
-  | none => cases h; simp
-  | some e =>
-    cases he : e.uncheck <;> simp only [Option.mapM, he, Functor.map, Except.map] at h <;> cases h
-    simpa using he
-
-/-- Rewriting a statement's own expressions keeps its level: they come from the source
-(`mapExprsM_origin`), its blocks stay, and a named call keeps its callee. -/
-private theorem leaf_level {s out : RawStmt} (h : s.mapExprsM RawExpr.uncheck = .ok out) :
-    stmtLevel out ≤ stmtLevel s := by
-  have ⟨own, blocks⟩ := stmtLevel_le.mp (Nat.le_refl (stmtLevel s))
-  have sub : ∀ e ∈ s.exprs, level e ≤ stmtLevel s := fun e he => own e (by
-    unfold statementCallExprs; split <;> simp [he])
-  have low : ∀ e ∈ out.exprs, level e ≤ stmtLevel s := fun e he => by
-    obtain ⟨a, ha, rfl | run⟩ := RawStmt.mapExprsM_origin _ s out h e he
-    · exact sub a ha
-    · exact Nat.le_trans (uncheck_level a e run) (sub a ha)
-  refine stmtLevel_le.mpr ⟨?_, RawStmt.mapExprsM_blocks _ s out h ▸ blocks⟩
-  unfold statementCallExprs
-  split
-  · rename_i g as'
-    refine List.forall_mem_cons.mpr ⟨?_, low⟩
-    cases s <;> simp only [RawStmt.mapExprsM] at h <;>
-      (repeat' (obtain ⟨_, _, h⟩ := RankPotential.bind_ok h)) <;> cases h
-    cases uncheck_name_of_output _ g ‹_ = Except.ok (RawExpr.name g)›
-    exact Nat.le_trans (Nat.add_le_add_left (mapM_potentials encoderWeights _ uncheck_level _ _
-      ‹List.mapM RawExpr.uncheck _ = _›) _) (own (.call g _) (.head _))
-  · exact low
-
-attribute [local irreducible] RawExpr.uncheck
-
-private theorem uncheck_list (n : Nat) : ∀ ss, CalleeKernel.listWeight ss = n → ∀ out m,
-    uncheckStmts ss = .ok out → (∀ s ∈ ss, stmtLevel s ≤ m) → ∀ s ∈ out, stmtLevel s ≤ m := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    rintro (_ | ⟨s, ss⟩) rfl out m h low
-    · rw [uncheckStmts.eq_def] at h; cases h; exact low
-    obtain ⟨hs, htail⟩ := List.forall_mem_cons.mp low
-    have rest {b out : List RawStmt} (h : uncheckStmts b = .ok out)
-        (hb : CalleeKernel.listWeight b < CalleeKernel.stmtWeight s + CalleeKernel.listWeight ss)
-        (low : ∀ s ∈ b, stmtLevel s ≤ m) : ∀ s ∈ out, stmtLevel s ≤ m := ih _ hb b rfl out m h low
-    clear ih low
-    have pos := CalleeKernel.stmtWeight_pos s
-    rw [uncheckStmts.eq_def] at h
-    have ⟨own, blocks⟩ := stmtLevel_le.mp hs
-    cases s <;> try cases ‹OFMode›
-    all_goals first
-      | (cases h; done)
-      | (obtain ⟨s', head, h⟩ := RankPotential.bind_ok h
-         have low := Nat.le_trans (leaf_level head) hs
-         obtain ⟨ss', run, h⟩ := RankPotential.bind_ok h
-         cases h
-         exact List.forall_mem_cons.mpr ⟨low, rest run (by omega) htail⟩)
-      | (simp only [pure_bind] at h
-         repeat' (obtain ⟨_, _, next⟩ := RankPotential.bind_ok h; clear h; have h := next; clear next)
-         cases h
-         refine List.forall_mem_cons.mpr ⟨stmtLevel_le.mpr ?_, rest ‹uncheckStmts ss = .ok _› (by omega) htail⟩
-         clear hs htail
-         simp only [CalleeKernel.stmtWeight, RawStmt.blocks, statementCallExprs, RawStmt.exprs,
-           List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
-           implies_true, and_true, true_and] at *
-         have num (n : Nat) : exprPotential encoderWeights (.num n) = 0 := rfl
-         grind [→ uncheck_level, uncheck_levels, → uncheck_option])
-
-theorem uncheckStmts_level {ss body : List RawStmt} (h : uncheckStmts ss = .ok body) {t : RawStmt}
-    (ht : t ∈ body) : stmtLevel t ≤ stmtLevel (.unchecked ss) :=
-  uncheck_list _ ss rfl body _ h (fun _ hs => stmtLevel_child (s := .unchecked ss) (.head _) hs) t ht
-
-/-- **The pair keeps `ScopeBounds`**, in full. -/
-theorem pair_scopeBounds (C : Contract) : ScopeBoundsV2 (pair C) :=
-  have B := potential_scopeBounds C
-  { block := fun ss sc t ht => pair_lt (stmtLevel_child (s := .block ss) (.head _) ht) (B.block ss sc t ht)
-    branch := fun c t e sc s hs => pair_lt
-      (hs.elim (stmtLevel_child (s := .ite c t e) (.head _))
-        (stmtLevel_child (s := .ite c t e) (.tail _ (.head _)))) (B.branch c t e sc s hs)
-    unchecked := fun ss body sc h t ht => pair_lt (uncheckStmts_level h ht) (B.unchecked ss body sc h t ht)
-    checked := fun o ss sc ho t ht =>
-      pair_lt (stmtLevel_child (s := .checked o ss) (.head _) ht) (B.checked o ss sc ho t ht) }
-
 end Landed
 
 /-- Neither `C` nor the pair pays for lowering a loop: the source form and the lowered form cost the
@@ -579,7 +475,5 @@ theorem lowered_loop_same (C : Contract) (a : RawLoopSpec) (c : RawExpr) (body :
 #guard_msgs in #print axioms pair_memberBounds
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.pair_within_conflict' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms pair_within_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.pair_scopeBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms pair_scopeBounds
 
 end Solidity.ElabKnotLaws.RankClosed
