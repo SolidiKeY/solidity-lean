@@ -252,6 +252,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/Measure.lean` | [elab-measure-spike.md](language.d/elab-measure-spike.md) |  |
 | `Examples/ElabTotal/Measure.lean` | [elab-measure-spike.md](language.d/elab-measure-spike.md) |  |
 | `Examples/ElabTotal/Stmts.lean` | [elab-stmts-total.md](language.d/elab-stmts-total.md) |  |
+| `Syntax/Elab/Surface/Elab.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
+| `Syntax/Elab/Surface/Plain.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
+| `Examples/Semantics/Surface/ElabCompare.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
 | `Syntax/Elab/MeasureV3.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Syntax/Elab/MeasureV3/Foundation.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Syntax/Elab/MeasureV3/Narrow.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
@@ -389,6 +392,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Panic/Eval.lean` | [panic-eval.md](language.d/panic-eval.md) |  |
 | `Examples/Panic/Eval.lean` | [panic-eval.md](language.d/panic-eval.md) |  |
 | `Semantics/Panic/Origins.lean` | [panic-origins.md](language.d/panic-origins.md) |  |
+| `Correctness/Panic/Preimages.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Slots.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Provenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Examples/Goals/PanicProvenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Semantics/Panic/Result.lean` | [panic-result.md](language.d/panic-result.md) |  |

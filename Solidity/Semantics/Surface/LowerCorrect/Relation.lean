@@ -1,5 +1,4 @@
-import Solidity.Calculus.WkOver
-import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 
 /-!
 # The simulation relation of the surface loop lowering
@@ -12,13 +11,13 @@ plan in `docs/audits/one-source-semantics.md`).
   and the target flags name the source's completion (`Flags.At`), every other
   hidden Boolean local unchanged (`Left.keep`).
 * `StmtOk s`, `ProgOk X`: every successful lowering of `s`, `X` under hidden,
-  distinct flags (`Flags.Ok`) is in `Sim` with it, from every state whose
+  distinct flags (`Flags.Hidden`) is in `Sim` with it, from every state whose
   flags are clear; for `X`, once both sides have popped their own locals.
 * The proof's cases, each taking its sub-programs' hypotheses as arguments:
   `StmtCases`, `SeqCases`, `ForCase`, `DoWhileCase`.  **They are stated here,
   not proved.**
 * What is proved: the introduction and elimination of `Sim`, the start state
-  (`Flags.at_start`, `Flags.ok_start`), `ProgOk.lowerLoops_run` (the equality
+  (`Flags.at_start`), `ProgOk.lowerLoops_run` (the equality
   of `LowerLoopsCorrect` from `ProgOk` of the body), and
   `lowerLoopsCorrect_of_cases` (the cases, bundled as `LowerCases`, give `LowerLoopsCorrect`).
 -/
@@ -32,21 +31,6 @@ namespace XLower
 variable {Γ Γ' Γt Γt' : Ctx}
 
 /-! ## Flags -/
-
-/-- `i` is a flag of `f`. -/
-def Flags.Has (f : Flags Γt) (i : Idx Γt (.val .bool)) : Prop :=
-  i = f.ret ∨ ∃ p, f.loop = some p ∧ (i = p.1 ∨ i = p.2)
-
-/-- The thinning drops the Boolean local `i`: no source local is there. -/
-def Hidden (th : Thin Γ Γt) (i : Idx Γt (.val .bool)) : Prop :=
-  ∀ j : Idx Γ (.val .bool), j.wk th ≠ i
-
-/-- The flags are hidden from the source and pairwise different. -/
-structure Flags.Ok (th : Thin Γ Γt) (f : Flags Γt) : Prop where
-  hidden : ∀ i, f.Has i → Hidden th i
-  brk_ne_ret : ∀ p, f.loop = some p → p.1 ≠ f.ret
-  cont_ne_ret : ∀ p, f.loop = some p → p.2 ≠ f.ret
-  brk_ne_cont : ∀ p, f.loop = some p → p.1 ≠ p.2
 
 /-- The flags name the completion `c` (`none`: normal): the flag of `c` is
 set and the others are clear.  Outside every loop `c` is no `break` and no
@@ -63,7 +47,7 @@ hidden one (an outer loop's `break`, `continue` and `go`) as in `σt`. -/
 structure Left (th : Thin Γ Γt) (f : Flags Γt) (σt : State C Γt) (c : Option Jump)
     (σt' : State C Γt) : Prop where
   flags : f.At c σt'
-  keep : ∀ i, Hidden th i → ¬ f.Has i →
+  keep : ∀ i : Idx Γt (.val .bool), th.Drops i → i ∉ f.all →
     (TEnv.get i σt'.env : PrimTy.bool.Denote) = TEnv.get i σt.env
 
 /-! ## The relation of results -/
@@ -77,9 +61,9 @@ the target's from `σt` over `Γt`, which pushed `e'` to reach `Γt'`:
 def Sim (th : Thin Γ Γt) (f : Flags Γt) (th' : Thin Γ' Γt') (e' : Ext Γt Γt') (σt : State C Γt) :
     TRes (XOut C σt.H Γ Γ') → TRes (Out C σt.H Γt') → Prop
   | .error h, .error h' => h = h'
-  | .ok (.normal a), .ok b => a = ⟨b.st.thin th', b.ext⟩ ∧ Left th f σt none (b.st.drop e')
+  | .ok (.normal a), .ok b => a = b.thin th' ∧ Left th f σt none (b.st.drop e')
   | .ok (.jump j a), .ok b =>
-    a = ⟨(b.st.drop e').thin th, b.ext⟩ ∧ Left th f σt (some j) (b.st.drop e')
+    a = (b.drop e').thin th ∧ Left th f σt (some j) (b.st.drop e')
   | _, _ => False
 
 namespace Sim
@@ -90,10 +74,10 @@ variable {th : Thin Γ Γt} {f : Flags Γt} {th' : Thin Γ' Γt'} {e' : Ext Γt 
 theorem error (h : THalt) : Sim th f th' e' σt (.error h) (.error h) := rfl
 
 theorem normal (b : Out C σt.H Γt') (hb : Left th f σt none (b.st.drop e')) :
-    Sim th f th' e' σt (.ok (.normal ⟨b.st.thin th', b.ext⟩)) (.ok b) := ⟨rfl, hb⟩
+    Sim th f th' e' σt (.ok (.normal (b.thin th'))) (.ok b) := ⟨rfl, hb⟩
 
 theorem jump (j : Jump) (b : Out C σt.H Γt') (hb : Left th f σt (some j) (b.st.drop e')) :
-    Sim th f th' e' σt (.ok (.jump j ⟨(b.st.drop e').thin th, b.ext⟩)) (.ok b) := ⟨rfl, hb⟩
+    Sim th f th' e' σt (.ok (.jump j ((b.drop e').thin th))) (.ok b) := ⟨rfl, hb⟩
 
 /-- The results halt together, with the same halt. -/
 theorem error_iff (hs : Sim th f th' e' σt r rt) (h : THalt) : r = .error h ↔ rt = .error h := by
@@ -104,14 +88,14 @@ theorem error_iff (hs : Sim th f th' e' σt r rt) (h : THalt) : r = .error h ↔
 
 /-- From the source: where it ends normally, the target ends. -/
 theorem of_normal {a : Out C σt.H Γ'} (hs : Sim th f th' e' σt (.ok (.normal a)) rt) :
-    ∃ b, rt = .ok b ∧ a = ⟨b.st.thin th', b.ext⟩ ∧ Left th f σt none (b.st.drop e') := by
+    ∃ b, rt = .ok b ∧ a = b.thin th' ∧ Left th f σt none (b.st.drop e') := by
   cases rt with
   | error => exact hs.elim
   | ok b => exact ⟨b, rfl, hs⟩
 
 /-- From the source: where it jumps, the target ends. -/
 theorem of_jump {j : Jump} {a : Out C σt.H Γ} (hs : Sim th f th' e' σt (.ok (.jump j a)) rt) :
-    ∃ b, rt = .ok b ∧ a = ⟨(b.st.drop e').thin th, b.ext⟩ ∧
+    ∃ b, rt = .ok b ∧ a = (b.drop e').thin th ∧
       Left th f σt (some j) (b.st.drop e') := by
   cases rt with
   | error => exact hs.elim
@@ -119,8 +103,8 @@ theorem of_jump {j : Jump} {a : Out C σt.H Γ} (hs : Sim th f th' e' σt (.ok (
 
 /-- From the target: where it ends, the source ends normally or jumps. -/
 theorem of_ok {b : Out C σt.H Γt'} (hs : Sim th f th' e' σt r (.ok b)) :
-    (r = .ok (.normal ⟨b.st.thin th', b.ext⟩) ∧ Left th f σt none (b.st.drop e')) ∨
-      ∃ j, r = .ok (.jump j ⟨(b.st.drop e').thin th, b.ext⟩) ∧
+    (r = .ok (.normal (b.thin th')) ∧ Left th f σt none (b.st.drop e')) ∨
+      ∃ j, r = .ok (.jump j ((b.drop e').thin th)) ∧
         Left th f σt (some j) (b.st.drop e') := by
   rcases r with h | (a | ⟨j, a⟩)
   · exact hs.elim
@@ -151,7 +135,7 @@ structure StmtOkAt {Γ Γ' Γt Γt' : Ctx} (s : XStmt C Γ Γ') (th : Thin Γ Γ
 flags. -/
 def StmtOk {Γ Γ' : Ctx} (s : XStmt C Γ Γ') : Prop :=
   ∀ ⦃Γt Γt' : Ctx⦄ (th : Thin Γ Γt) (f : Flags Γt) (th' : Thin Γ' Γt') (s' : Prog C Γt Γt')
-    (may : Bool), f.Ok th → s.lower th f = .ok ⟨Γt', th', s', may⟩ → StmtOkAt s th f th' s' may
+    (may : Bool), f.Hidden th → s.lower th f = .ok ⟨Γt', th', s', may⟩ → StmtOkAt s th f th' s' may
 
 /-- **A lowered sequence simulates its source**: lowered under hidden,
 distinct flags, from every target state with clear flags, both results with
@@ -160,7 +144,7 @@ ends the target's scope early: after a statement that may set a flag, the
 source's later locals have no counterpart in `Γt'`. -/
 def ProgOk {Γ Δ : Ctx} (X : XProg C Γ Δ) : Prop :=
   ∀ ⦃Γt Γt' : Ctx⦄ (th : Thin Γ Γt) (f : Flags Γt) (P' : Prog C Γt Γt'),
-    f.Ok th → X.lower th f = .ok ⟨Γt', P'⟩ → ∀ σt : State C Γt, f.At none σt →
+    f.Hidden th → X.lower th f = .ok ⟨Γt', P'⟩ → ∀ σt : State C Γt, f.At none σt →
       Sim th f th .refl σt (XRun.scope X.ext (X.run (σt.thin th)))
         ((P'.run σt).map (Out.drop P'.ext))
 
@@ -223,17 +207,8 @@ end
 
 /-! ## The top level -/
 
-/-- The flags of a body: the `return` flag on top, no loop. -/
-theorem Flags.ok_start {Γ : Ctx} :
-    Flags.Ok (.drop .refl) (⟨.here, none⟩ : Flags (.val .bool :: Γ)) where
-  hidden
-    | _, .inl h, _, hj => nomatch hj.trans h
-    | _, .inr ⟨_, h, _⟩, _, _ => nomatch h
-  brk_ne_ret _ h := nomatch h
-  cont_ne_ret _ h := nomatch h
-  brk_ne_cont _ h := nomatch h
-
-/-- They are clear once `return` is declared `false`. -/
+/-- The flags of a body (`Flags.hidden_top`) are clear once `return` is
+declared `false`. -/
 theorem Flags.at_start {Γ : Ctx} (σ : State C Γ) :
     (⟨.here, none⟩ : Flags (.val .bool :: Γ)).At none (σ.push (t := .val .bool) false) where
   ret := rfl
@@ -251,11 +226,11 @@ theorem ProgOk.lowerLoops_run {Γ Δ : Ctx} {X : XProg C Γ Δ} (hX : ProgOk X) 
     obtain ⟨Γt, P'⟩ := r
     rw [hl] at h
     cases h
-    have hsim := hX _ _ P' Flags.ok_start hl _ (Flags.at_start σ)
+    have hsim := hX _ _ P' Flags.hidden_top hl _ (Flags.at_start σ)
     have hrun : (Stmt.block (.cons (.declLocal .bool (.user "ret")
           (some (.simple (.bool false)))) P')).run σ =
         ((P'.run (σ.push (t := .val .bool) false)).map (Out.drop P'.ext)).map
-          fun b => (⟨b.st.thin (.drop .refl), b.ext⟩ : Out C σ.H Γ) := by
+          (Out.thin (.drop .refl)) := by
       generalize hd : (Stmt.declLocal .bool (.user "ret") (some (.simple (.bool false))) :
         Stmt C Γ (.val .bool :: Γ)) = d
       have he : d.ext = .push .refl := by subst hd; rfl
