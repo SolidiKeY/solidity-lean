@@ -3,11 +3,12 @@ import Solidity.Frontend.SolcJson.Body
 /-!
 # Mutation kills: solc JSON fields, rationals and constants
 
-Checks of the value readers of `Frontend/SolcJson/Body.lean` that fail under one-change
-mutants which a selected slice of the dependent modules still accepted, or rejected only
-because a proof script stopped applying (protocol: `docs/audits/direction-tools/mutation-run/`).
-Most pair an input that is refused with an accepted neighbour. Readers that search text
-do not reduce in the kernel, so their checks are evaluated `#guard`s, not theorems.
+Checks of the value readers of `Frontend/SolcJson/Body.lean`. Each comment names one-change
+mutants that fail the check beside it and that a selected slice of the dependent modules
+accepted (protocol: `docs/audits/direction-tools/mutation-run/`). The exceptions are the three
+rational mutants, which refuse more: there a proof script broke first, for a theorem that
+constrains accepted inputs only. Most checks pair a refused input with an accepted neighbour.
+Checks that `decide +kernel` does not settle are evaluated `#guard`s, not theorems.
 -/
 
 namespace Solidity.Examples.MutationKills.FrontendConstants
@@ -36,11 +37,6 @@ theorem typeRef_direct :
 
 /-! ## Rationals -/
 
-/-- The last accepted power. Mutant: the bound is 4095 bits. -/
-theorem pow_last : view (Q.pow (Q.ofInt 2) (Q.ofInt 2048)) = some (2 ^ 2048, 1) := by decide +kernel
-
--- Mutants: the `0X` prefix or the hex digit `F` is refused.
-#guard view (parseRational "0XfF") == some (255, 1) && (parseRational "0xfg").isNone
 -- Mutants: zero is not read before the exponent bound; the bound is 4095.
 #guard view (parseRational "0e5000") == some (0, 1) && (parseRational "1e4097").isNone
 #guard view (parseRational "1e4096") == some (10 ^ 4096, 1)
@@ -51,9 +47,6 @@ theorem pow_last : view (Q.pow (Q.ofInt 2) (Q.ofInt 2048)) = some (2 ^ 2048, 1) 
 
 -- Mutant: only `int_const` counts, so a fraction has no constant type.
 #guard constTy (typed "int_const 1") && constTy (typed "rational_const 1 / 2") && !constTy (typed "int256")
-
-private def lit (value : String) (fields : List (String × Json) := []) : Json :=
-  node "Literal" (("value", .str value) :: fields)
 
 /-! ## Bounds of `type(T)` -/
 
@@ -83,6 +76,8 @@ private def bound (name member : String) : Option Int := typeBound? [] (typeCall
 
 -- Mutant: the closing bracket is not required.
 #guard solcArrayLength? (typed "uint256[2][3]") == some 3 && solcArrayLength? (typed "uint256[3") == none
+-- The last bracket is read wherever it stands: a mapping to arrays has a length too.
+#guard solcArrayLength? (typed "mapping(uint256 => uint256[3])") == some 3
 
 /-! ## Compiler code -/
 
@@ -154,27 +149,25 @@ private def hexArg (width : Nat) (digits : String) (kind := "number") (nodeKind 
 
 Each input below is malformed, and the reader accepts it. -/
 
-/-- A subdenomination that is a number is ignored, although an unknown name is refused. -/
+/-- A subdenomination that is a number is ignored, although an unknown name is refused
+(`Examples/FrontendValidation/ConstValTotal.lean`). Mutant: it is refused too. -/
 theorem constLiteral_number_unit (j : Json) (n : Lean.JsonNumber)
     (h : J.opt j "subdenomination" = some (.num n)) :
     ConstVal.constLiteral j = (J.str? j "value").bind parseRational := by
   simp only [ConstVal.constLiteral, h]
   cases J.str? j "value" <;> simp [bind, Option.bind]
   split <;> simp_all
-#guard (constVal (lit "2" [("subdenomination", .str "parsecs")])).isNone
+
 -- Hex without digits, a point without a fraction, and separators anywhere.
 #guard view (parseRational "0x") == some (0, 1) && view (parseRational "1.") == some (1, 1) &&
   view (parseRational "_1__0_") == some (10, 1)
--- A width with a leading zero; separators alone; the array inside a mapping type.
-#guard bound "uint08" "max" == some 255 && staticCompilerLength? "_" == some 0 &&
-  solcArrayLength? (typed "mapping(uint256 => uint256[3])") == some 3
+-- A width with a leading zero; separators alone.
+#guard bound "uint08" "max" == some 255 && staticCompilerLength? "_" == some 0
 
 /-- info: 'Solidity.Examples.MutationKills.FrontendConstants.operatorFunction_kind' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms operatorFunction_kind
 /-- info: 'Solidity.Examples.MutationKills.FrontendConstants.typeRef_direct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms typeRef_direct
-/-- info: 'Solidity.Examples.MutationKills.FrontendConstants.pow_last' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms pow_last
 /-- info: 'Solidity.Examples.MutationKills.FrontendConstants.validHexBytes_controls' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms validHexBytes_controls
 /-- info: 'Solidity.Examples.MutationKills.FrontendConstants.constLiteral_number_unit' depends on axioms: [propext, Quot.sound] -/

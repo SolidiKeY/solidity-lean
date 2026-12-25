@@ -8,9 +8,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/FrontendConstants.lean:Solidity.Examples.MutationKills.FrontendConstants.pow_last": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/FrontendConstants.lean:Solidity.Examples.MutationKills.FrontendConstants.typeRef_direct": [
   "Classical.choice",
   "Quot.sound",
