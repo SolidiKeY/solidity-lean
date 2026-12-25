@@ -1,5 +1,4 @@
-import Solidity.Correctness.Panic.Session.Current
-import Solidity.Correctness.Panic.Session.Machine
+import Solidity.Correctness.Panic.Session
 
 /-!
 # Checks: the panic-carrying step and session
@@ -147,6 +146,12 @@ example : (session [[2], [1]]).pfx.events = [deployed] ∧
     (session [[2], [1]]).worlds.map stored = [some 7] ∧
     (session [[2], [1]]).frames.length = 2 := by
   decide +kernel
+
+/-! ## The shared laws are the current ones -/
+
+/-- Every field of `SharedLaws` is the field of that name of the current law. -/
+example {F : Fixed} {I : IntrinsicSpec} {V : Goals.IntrinsicSession.View I}
+    (current : Goals.IntrinsicSession.Laws F I V) : SharedLaws F I V := { current with }
 
 /-! ## The axioms of the laws of a step and of the session -/
 
