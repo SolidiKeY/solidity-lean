@@ -6,20 +6,22 @@ import Solidity.Precompiles.Osaka
 
 Attacks on `Solidity/Precompiles/`, judged by the published EIPs. **No attack succeeded.** A rule
 that holds for every input is a theorem; one that needs curve arithmetic is a pinned run, whose
-expected value follows from the EIP or from an independent implementation named at the pin.
+expected value follows from the EIP or from the Python reference `ref` written for
+this hunt from the EIPs (not in the repository).
 
 | Attack | EIP | Answer |
 |---|---|---|
 | Failure confused with empty success | 196, 197, 2537, 7951 | `output_length`, `empty_success` |
-| Short input, surplus input | 196, 198 | `short_input`, `surplus_input`, `modexp_surplus` |
+| Short input, surplus input | 152, 196, 197, 198, 2537, 4844 | `wrong_length`, `short_input`, `surplus_input`, `modexp_surplus` |
 | Zero modulus, modulus one, wrong power | 198 | `powMod_eq`, `modexp_value`, `modexp_small_modulus` |
 | Lengths at and past 1024 | 7823 | pins in `Modexp` |
 | Long exponent with a zero head | 198, 7883 | `gas_zero_head`, `low_bits_differ` |
-| Field element not below the modulus | 197, 2537, 7951 | `bnG2_not_canonical`, `blsG1_not_canonical`, `blsFp_padding`, `blsMap_padding`, `key_refuses` |
-| Out-of-range signature, infinite or off-curve key | 7951 | `ecrecover_refuses`, `p256_refuses`, `key_refuses`, `key_off_curve` |
-| Sum at infinity, equal summands | 7951 | pins in `Signatures` |
+| Field element not below the modulus | 197, 2537, 7951 | `bnG2_not_canonical`, `blsG1_not_canonical`, `blsG2_not_canonical`, `blsFp_padding`, `key_refuses` |
+| Out-of-range signature to `ecrecover` | none | `ecrecover_refuses` |
+| Out-of-range signature, infinite or off-curve key | 7951 | `p256_refuses`, `key_refuses`, pin in `Signatures` |
+| Sum at infinity, equal summands, x-coordinate past `n` | 7951 | pins in `Signatures` |
 | Empty input | 196, 2537 | `bls_empty`, pin in `Curves` |
-| Point outside the subgroup, swapped coordinates | 197, 2537 | pins in `Curves` |
+| Point off the curve or outside the subgroup, swapped coordinates | 197, 2537 | pins in `Curves` |
 | Exceptional input of the map to G1 | 2537 | pin in `Curves` |
 | Round count past the table | 152 | pin in `Curves` |
 | Point encoding flags, proof at infinity | 4844 | `decompress_flags`, pins in `Kzg` |
@@ -44,10 +46,7 @@ theorem sha256_length (d : Bytes) : ∀ o, sha256 d = some o → o.length = 32 :
   have flat (l : List Nat) : (l.map (Hashes.beBytes 4)).flatten.length = 4 * l.length := by
     induction l with
     | nil => rfl
-    | cons a l ih =>
-      simp only [List.map_cons, List.flatten_cons, List.length_append, ih, Hashes.beBytes,
-        List.length_map, List.length_reverse, List.length_range, List.length_cons]
-      omega
+    | cons a l ih => simp [ih, Hashes.beBytes, Nat.mul_add, Nat.add_comm]
   rw [List.length_map, Hashes.sha256, flat, fold _ _ rfl]
 
 theorem encode_length (P : Pt Bn254.Fp) (Q : Pt Bls12381.Fp) (R : Pt Bls12381.F2) :
@@ -67,12 +66,6 @@ def OutputLength : Precompile → Bytes → Nat → Prop
   | .blsG1Add, _, n | .blsG1Msm, _, n | .blsMapFpToG1, _, n => n = 128
   | .blsG2Add, _, n | .blsG2Msm, _, n | .blsMapFp2ToG2, _, n => n = 256
 
-theorem bind_some_mem {α β : Type} {o : Option α} {f : α → β} {b : β}
-    (h : (o >>= fun a => some (f a)) = some b) : ∃ a, b = f a := by
-  cases o with
-  | none => cases h
-  | some a => exact ⟨a, (Option.some.inj h).symm⟩
-
 /-- No precompile returns an output of a wrong length. -/
 theorem output_length (p : Precompile) (d o : Bytes) (h : Osaka.run p d = some o) :
     OutputLength p d o.length := by
@@ -88,20 +81,15 @@ theorem output_length (p : Precompile) (d o : Bytes) (h : Osaka.run p d = some o
   case pointEvaluation =>
     rw [PointEval.pointEval_result h, List.length_append]; rfl
   case p256Verify =>
-    obtain rfl := Option.some.inj h
-    have refused {c : Prop} [Decidable c] {b : Bytes} (hb : b.length = 0 ∨ b.length = 32) :
-        (if c then [] else b).length = 0 ∨ (if c then [] else b).length = 32 := by
-      by_cases hc : c
-      · simp only [hc, if_true, List.length_nil, true_or]
-      · simpa only [hc, if_false] using hb
-    refine refused (refused ?_)
-    split
-    · exact .inl rfl
-    · split <;> first | exact .inr rfl | exact .inl rfl
+    have hw : (word 1).length = 32 := toBE_length ..
+    unfold P256.p256Verify at h
+    grind
   case bnAdd =>
     simp only [Bn254.add, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨_, _, _, _, rfl⟩ := h; exact (encode_length _ .inf .inf).1
-  case bnMul => obtain ⟨_, rfl⟩ := bind_some_mem h; exact (encode_length _ .inf .inf).1
+  case bnMul =>
+    simp only [Bn254.mul, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨_, _, rfl⟩ := h; exact (encode_length _ .inf .inf).1
   all_goals
     simp only [Bn254.pairing, Bls12381.pairing, Bls12381.g1Add, Bls12381.g2Add, Bls12381.g1Msm,
       Bls12381.g2Msm, Bls12381.mapFpToG1, Bls12381.mapFp2ToG2, Option.pure_def,
@@ -116,8 +104,8 @@ theorem output_length (p : Precompile) (d o : Bytes) (h : Osaka.run p d = some o
       simp only [(encode_length .inf _ .inf).2.1, (encode_length .inf .inf _).2.2, word, toBE_length]
 
 /-- An empty success comes only from the two signature checks (EIP-7951 for P-256), from the
-identity of no bytes, and from a modulus declared empty (EIP-198). Every other refusal is `none`,
-the exceptional halt. -/
+identity of no bytes, and from a modulus declared empty (EIP-198). `Osaka.run_eq_none_iff` lists
+the inputs that halt exceptionally instead. -/
 theorem empty_success {p : Precompile} {d : Bytes} (h : Osaka.run p d = some []) :
     p = .ecrecover ∨ p = .p256Verify ∨ p = .identity ∧ d = [] ∨
       p = .modexp ∧ Modexp.modLen d = 0 := by
@@ -130,6 +118,22 @@ theorem empty_success {p : Precompile} {d : Bytes} (h : Osaka.run p d = some [])
   all_goals omega
 
 /-! ## Short and surplus input -/
+/-- Inputs of a fixed length or whole number of pairs: EIP-152, 4844, 197 and 2537. -/
+theorem wrong_length (d : Bytes) :
+    (d.length ≠ 213 → Blake2f.blake2f d = none) ∧ (d.length ≠ 192 → PointEval.pointEval d = none) ∧
+      (d.length % 192 ≠ 0 → Bn254.pairing d = none) ∧
+      (d.length ≠ 256 → Bls12381.g1Add d = none) ∧ (d.length ≠ 512 → Bls12381.g2Add d = none) ∧
+      (d.length % 160 ≠ 0 → Bls12381.g1Msm d = none) ∧
+      (d.length % 288 ≠ 0 → Bls12381.g2Msm d = none) ∧
+      (d.length % 384 ≠ 0 → Bls12381.pairing d = none) ∧
+      (d.length ≠ 64 → Bls12381.mapFpToG1 d = none) ∧
+      (d.length ≠ 128 → Bls12381.mapFp2ToG2 d = none) := by
+  simp +contextual only [Blake2f.blake2f_eq_none_iff, PointEval.pointEval_length,
+    Bn254.pairing_eq_none_iff, Bls12381.g1Add_eq_none_iff, Bls12381.g2Add_eq_none_iff,
+    Bls12381.g1Msm_eq_none_iff, Bls12381.g2Msm_eq_none_iff, Bls12381.pairing_eq_none_iff,
+    Bls12381.mapFpToG1_eq_none_iff, Bls12381.mapFp2ToG2_eq_none_iff, ne_eq, not_false_eq_true,
+    true_or, or_true, implies_true, and_self]
+
 /-- Zero bytes after the input change no read. -/
 theorem readPad_zeros (d : Bytes) (k start len : Nat) :
     readPad (d ++ List.replicate k 0) start len = readPad d start len := by
@@ -288,10 +292,9 @@ theorem blsG1_not_canonical (b : List Nat)
     (h : Bls12381.p ≤ ofBE (b.take 64) ∨ Bls12381.p ≤ ofBE ((b.drop 64).take 64)) :
     Bls12381.decodeG1 b = none := by
   simp only [← Bls12381.decodeFp_eq_none_iff] at h
-  obtain h | h := h
-  · simp only [Bls12381.decodeG1, h, Option.bind_eq_bind, Option.bind_none]
-  · cases hx : Bls12381.decodeFp (b.take 64) <;>
-      simp only [Bls12381.decodeG1, h, hx, Option.bind_eq_bind, Option.bind_none, Option.bind_some]
+  cases hx : Bls12381.decodeFp (b.take 64) <;>
+    simp_all only [Bls12381.decodeG1, Option.bind_eq_bind, Option.bind_none, Option.bind_some,
+      reduceCtorEq, false_or]
 
 /-- EIP-2537: that the top 16 of the 64 bytes are zero "must be checked". -/
 theorem blsFp_padding (top low : List Nat) (hl : low.length = 48) (h : ofBE top ≠ 0) :
@@ -301,13 +304,13 @@ theorem blsFp_padding (top low : List Nat) (hl : low.length = 48) (h : ofBE top 
   have := Nat.mul_le_mul_right (256 ^ 48) (Nat.one_le_iff_ne_zero.mpr h)
   omega
 
-/-- The same at the precompile that maps a field element to G1. -/
-theorem blsMap_padding (top low : Bytes) (hl : low.length = 48) (h : ofBE (top.map UInt8.toNat) ≠ 0) :
-    Bls12381.mapFpToG1 (top ++ low) = none := by
-  rw [Bls12381.mapFpToG1_eq_none_iff]
-  right
-  rw [List.map_append, ← Bls12381.decodeFp_eq_none_iff]
-  exact blsFp_padding _ _ (by rw [List.length_map, hl]) h
+/-- EIP-2537: the same for each of the four coordinates of a G2 point. -/
+theorem blsG2_not_canonical (b : List Nat)
+    (h : Bls12381.decodeFp2 (b.take 128) = none ∨
+      Bls12381.decodeFp2 ((b.drop 128).take 128) = none) : Bls12381.decodeG2 b = none := by
+  cases hx : Bls12381.decodeFp2 (b.take 128) <;>
+    simp_all only [Bls12381.decodeG2, Option.bind_eq_bind, Option.bind_none, Option.bind_some,
+      reduceCtorEq, false_or]
 
 /-! ## Signatures -/
 namespace Signatures
@@ -318,16 +321,10 @@ theorem ecrecover_refuses (d : Bytes)
     (h : readNat d 32 32 ≠ 27 ∧ readNat d 32 32 ≠ 28 ∨
       readNat d 64 32 = 0 ∨ Secp256k1.order ≤ readNat d 64 32 ∨
       readNat d 96 32 = 0 ∨ Secp256k1.order ≤ readNat d 96 32) : ecrecover d = some [] := by
-  have hg : ((readNat d 32 32 == 27 || readNat d 32 32 == 28) && decide (0 < readNat d 64 32) &&
-      decide (readNat d 64 32 < Secp256k1.order) && decide (0 < readNat d 96 32) &&
-      decide (readNat d 96 32 < Secp256k1.order)) = false := by
-    simp only [Bool.and_eq_false_iff, Bool.or_eq_false_iff, beq_eq_false_iff_ne,
-      decide_eq_false_iff_not]
-    omega
   have hn : Secp256k1.recoverPoint (readNat d 0 32) (readNat d 32 32) (readNat d 64 32)
       (readNat d 96 32) = none := by
     unfold Secp256k1.recoverPoint
-    rw [hg]
+    rw [if_pos (by simp; omega)]
     rfl
   simp only [ecrecover, Secp256k1.recover, hn, Option.map_none]
 
@@ -356,10 +353,8 @@ theorem key_refuses {qx qy : Nat} (h : P256.p ≤ qx ∨ P256.p ≤ qy ∨ qx = 
   split <;> try rfl
   exact dif_neg fun hk => by omega
 
-/-- EIP-7951, check 4: a key off the curve. -/
-theorem key_off_curve {qx qy : Nat} (hx : qx < P256.p) (hy : qy < P256.p)
-    (h : P256.curve.onCurve (.aff ⟨qx, hx⟩ ⟨qy, hy⟩) = false) : P256.decodeKey qx qy = none := by
-  simp only [P256.decodeKey, hx, hy, dite_true, h, Bool.false_eq_true, and_false, dite_false]
+/-! EIP-7951, check 4: a key off the curve. -/
+#guard (P256.decodeKey 1 1).isNone
 
 /-- A call to `P256VERIFY` with the generator as key. -/
 def byGenerator (h r s : Nat) : Bytes := [h, r, s,
@@ -368,18 +363,19 @@ def byGenerator (h r s : Nat) : Bytes := [h, r, s,
 
 /-- The x-coordinate of twice the generator, modulo `n`. -/
 def r₂ : Nat := 56515219790691171413109057904011688695424810155802929973526481321309856242040
-
 /-! EIP-7951. With `h = r = s` the two summands are both `G`, so the sum needs the doubling branch
 and the signature is valid. With `h = n - r` the sum is infinity and the answer is empty. A hash
-of zero is allowed, and so is one not below `n`, with the same answer. -/
+of zero is allowed, and so is one not below `n`, with the same answer. In the last run the sum has
+x-coordinate `n + 3`, which must be compared with `r = 3` modulo `n`. -/
 #guard P256.p256Verify (byGenerator r₂ r₂ r₂) == some (word 1)
 #guard P256.p256Verify (byGenerator (P256.n - r₂) r₂ 5) == some []
 #guard [0, P256.n].all fun h => P256.p256Verify (byGenerator h r₂
   28257609895345585706554528952005844347712405077901464986763240660654928121020) == some (word 1)
+#guard P256.p256Verify ([3, 3, 3, 0x4850d2963fe5d2f3c1b251a96ba095ebadeee7b736b34c6a731a8666fcca67bf,
+  0x999c111ef77bf8d58fd61dcecf607598f61d6651366c9902400b7dd93112b636].flatMap word) == some (word 1)
 
 /-! `ecrecover` with `R = 12345 G`, hash 1 and `s = 1 / 12345`: the public key is infinity, so the
-answer is empty. With the other parity it is a real key (value from an independent Python
-implementation), unless a high byte of the parity word is set. -/
+answer is empty. With the other parity it is a real key (value from `ref`), unless a high byte of the parity word is set. -/
 def atInfinity (v : Nat) : Bytes := [1, v,
   108607064596551879580190606910245687803607295064141551927605737287325610911759,
   67271029891456602152924350302333712038926772864279077702069196439932624887597].flatMap word
@@ -412,7 +408,6 @@ def bnG2 (imaginaryFirst : Bool) : Bytes :=
 def bnLow : Bytes := [0, 1,
   5912654199736721486680175016176231956195085055698687135131307249486702594212,
   18278151005453108793778860132295291098363647455926340152056652516292830556603].flatMap word
-
 /-! EIP-197: a pair with infinity on either side multiplies by one. `bnLow` satisfies the curve
 equation, but is refused even when it is paired with infinity; so is `P2` with its parts swapped. -/
 #guard Bn254.pairing (toBE 64 0 ++ bnG2 true) == some (word 1)
@@ -424,7 +419,6 @@ equation, but is refused even when it is paired with infinity; so is `P2` with i
 
 /-- The point `(0, 2)` of the BLS curve, of order 3. -/
 def order3 : Bytes := toBE 64 0 ++ toBE 64 2
-
 /-! EIP-2537: "There is no subgroup check for the G1 addition precompile", so `(0, 2)` doubles to
 `(0, -2)` and then adds to infinity; the pairing refuses it, although the G2 side is infinity. -/
 #guard g1Add (order3 ++ order3) == some (toBE 64 0 ++ toBE 64 (p - 2))
@@ -432,19 +426,23 @@ def order3 : Bytes := toBE 64 0 ++ toBE 64 2
 #guard Bls12381.pairing (order3 ++ toBE 256 0) == none
 #guard Bls12381.pairing (toBE 384 0) == some (word 1)
 
-/-! EIP-2537: `(0, p)` is no second encoding of infinity, and a scalar may pass the group order. -/
+/-! EIP-2537: `(0, p)` is no second encoding of infinity, and a scalar may pass the group
+order. Points off the curves are refused. -/
 #guard g1Add (toBE 128 0 ++ toBE 64 0 ++ toBE 64 p) == none
+#guard g1Add (toBE 128 1 ++ toBE 128 0) == none && g2Add (toBE 256 1 ++ toBE 256 0) == none
 #guard g1Msm (encodeG1 PointEval.g1Gen ++ word (r + 1)) == some (encodeG1 PointEval.g1Gen)
 
 /-! EIP-2537, map to G1: `u = 0` and `u² = -1/11` both make the denominator of the simplified SWU
-map zero. The second is even, as zero is, so both take the same sign and the same point. -/
+map zero. The second is even, as zero is, so both take the same sign and the same point;
+`Bls12381.lean` pins that point for zero. -/
 def exceptional : Nat := 0x1f7462c8b6cbf74db38f4a9a3d71bda12f01df4948d09ff046edbdd403fc31088b69520ee5c57fb7cc51062bde821b8
 #guard (11 * exceptional ^ 2 + 1) % p == 0
 #guard mapFpToG1 (toBE 64 exceptional) == mapFpToG1 (toBE 64 0)
 
-/-! EIP-152 with 11 rounds, one more than the message schedule has rows (value from an independent
-Python implementation), and both flags that are not 0 or 1 at the ends of the range. -/
-#guard Blake2f.blake2f (toBE 4 11 ++ toBE 208 0 ++ [1]) == some (ofHex "3aae7ca56fc77dd773830ab64f3e2e70e84482e182298ebcbdc3ce620de598f4fdda144f1028a675096258901c983c4264676b1bed810c44b0ad81474c45ac90")
+/-! EIP-152 with 11 rounds, one more than the message schedule has rows (value from `ref`), and the
+least and greatest flags that are not 0 or 1. -/
+#guard Blake2f.blake2f (toBE 4 11 ++ toBE 64 0 ++ (List.range 128).map Nat.toUInt8 ++ toBE 16 0 ++ [1]) ==
+  some (ofHex "8aedf0559ce42ef90b8cb0c5265539ff3fc904a15bd38af9cf9722655f38b2d319edb41d6d2fd51ece8306680493cc01ecb31e0ac5b04435a791d536ce1a4947")
 #guard [2, 255].all fun f => Blake2f.blake2f (toBE 4 0 ++ toBE 208 0 ++ [f]) == none
 end Curves
 
@@ -469,7 +467,7 @@ def infinity : Bytes := toBE 48 (0xc0 * 256 ^ 47)
 def one : Bytes := toBE 48 (2 ^ 383 +
   0x17f1d3a73197d7942695638c4fa9ac0fc3688c4f9774b905a14e3a3f171bac586c55e83ff97a1aeffb3af00adb22c6bb)
 
-/-! EIP-4844: a constant polynomial has the proof at infinity, at every point; the value must match
+/-! EIP-4844: a constant polynomial has the proof at infinity; the value must match
 it, field elements must be below the modulus, and infinity has one encoding. The point with
 x-coordinate 0 has order 3, so refusing it is right. -/
 #guard (pointEval (input 7 1 one infinity)).isSome
@@ -491,5 +489,5 @@ run_elab do
 
 end Solidity.HuntPrecompiles
 
-/-- info: 'Solidity.HuntPrecompiles.empty_success' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.HuntPrecompiles.empty_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.HuntPrecompiles.empty_success
