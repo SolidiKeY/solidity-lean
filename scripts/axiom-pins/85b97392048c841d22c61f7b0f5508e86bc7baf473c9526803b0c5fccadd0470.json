@@ -13,6 +13,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.ElabAgree.HoistBuiltinDecreases.sliceEntry_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_bounds": [
   "Classical.choice",
   "Quot.sound",
