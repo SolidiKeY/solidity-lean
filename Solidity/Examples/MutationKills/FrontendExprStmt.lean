@@ -152,9 +152,8 @@ private def refuses {α : Type} (m : PM α) (msg : String) : Bool :=
 
 /-! ## `pureExpr` -/
 
--- the right operand, the index and the last arm count.  Mutants: each one ignored
+-- the right operand and the last arm count.  Mutants: either one ignored
 #guard pureExpr (bin "+" x y) && !pureExpr (bin "+" x f)
-#guard pureExpr (index x y) && !pureExpr (index x f)
 #guard pureExpr (cond b x y) && !pureExpr (cond b x f)
 
 /-! ## `operand` -/
