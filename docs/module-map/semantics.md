@@ -10,6 +10,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Source/InferUdvtV2.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
 | `Semantics/Surface/Annotations.lean` | [surface-annotations.md](semantics.d/surface-annotations.md) |  |
 | `Correctness/Surface/CompiledCode.lean` | [surface-compiled-code.md](semantics.d/surface-compiled-code.md) |  |
+| `Semantics/Surface/LowerCorrect/ForSource.lean` | [surface-for-source.md](semantics.d/surface-for-source.md) |  |
 | `Semantics/Surface/LowerCorrect/ForTarget.lean` | [surface-for-target.md](semantics.d/surface-for-target.md) |  |
 | `Semantics/Surface/LowerCorrect/ForTurn.lean` | [surface-for-turn.md](semantics.d/surface-for-turn.md) |  |
 | `Semantics/Surface/RunFuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
@@ -23,10 +24,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/Accepts.lean` | [surface-lower-accepts.md](semantics.d/surface-lower-accepts.md) |  |
 | `Semantics/Surface/LowerCorrect/DoWhileSource.lean` | [surface-lower-dowhile-source.md](semantics.d/surface-lower-dowhile-source.md) |  |
 | `Semantics/Surface/LowerCorrect/DoWhileTarget.lean` | [surface-lower-dowhile-target.md](semantics.d/surface-lower-dowhile-target.md) |  |
+| `Semantics/Surface/LowerCorrect/DoWhileTurn.lean` | [surface-lower-dowhile-turn.md](semantics.d/surface-lower-dowhile-turn.md) |  |
 | `Semantics/Surface/LowerCorrect/Flags.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
 | `Semantics/Surface/LowerCorrect/Flags/Hidden.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
 | `Semantics/Surface/LowerCorrect/Intrinsic.lean` | [surface-lower-intrinsic.md](semantics.d/surface-lower-intrinsic.md) |  |
 | `Semantics/Surface/LowerCorrect/Jumps.lean` | [surface-lower-jumps.md](semantics.d/surface-lower-jumps.md) |  |
+| `Semantics/Surface/LowerCorrect/Relation.lean` | [surface-lower-relation.md](semantics.d/surface-lower-relation.md) |  |
+| `Semantics/Surface/LowerCorrect/Top.lean` | [surface-lower-top.md](semantics.d/surface-lower-top.md) |  |
 | `Correctness/Surface/Invariants.lean` | [surface-run-invariants.md](semantics.d/surface-run-invariants.md) |  |
 | `Semantics/Surface/LowerCorrect/SequenceShape.lean` | [surface-sequence-shape.md](semantics.d/surface-sequence-shape.md) |  |
 | `Semantics/Surface/LowerCorrect/SourceTurn.lean` | [surface-source-turn.md](semantics.d/surface-source-turn.md) |  |
