@@ -14,8 +14,8 @@ by a concrete callback whose outcome violates the conclusion:
 * Token accounting: `move_met`.
 
 `noCallback_iff` says how strong `noCallbackDuringCall` is: where the
-invariant holds at the call, the premise holds only of an invariant that
-fixes the storage, the ledger and the balance to the call's.
+invariant holds at the call, the premise holds exactly when, among the states
+a callee may leave (`State.havoc`), the invariant holds only of the call's.
 -/
 
 namespace Solidity.Examples.NonVacuity.CallPatterns
@@ -121,7 +121,7 @@ theorem exec_true (c : SafeCall C Γ) (J : StateInv C) (σ : State C Γ) (st : S
   exact .tryOk (self := false) (rets := SafeCall.okBinder) (vs := [⟨1, rfl⟩]) (rest := [])
     (r := ((true : Bool), ())) exit back rfl clause nofun
 
-/-- The invariant that nothing global has changed since `σ`. -/
+/-- The invariant that the storage, the ledger and the balance are `σ`'s. -/
 def unchanged (σ : State C Γ) : StateInv C :=
   ⟨fun τ => τ.storage = σ.storage ∧ τ.net = σ.net ∧ τ.selfBalance = σ.selfBalance, true⟩
 
@@ -133,7 +133,8 @@ theorem unchanged_noCallback (σ : State C Γ) : SafeCall.NoCallback (unchanged 
   rfl
 
 /-- The strength of `noCallbackDuringCall`: with the invariant holding at the
-call, it says the invariant allows no other storage, ledger or balance. -/
+call, it says that of the states a callee may leave, the invariant allows only
+the one with the call's storage, ledger and balance. -/
 theorem noCallback_iff (J : StateInv C) (σ : State C Γ) (exit : J.at σ) :
     SafeCall.NoCallback J σ ↔ ∀ st nt sb, J.at (σ.havoc st nt sb) ↔
       st = σ.storage ∧ nt = σ.net ∧ sb = σ.selfBalance := by
@@ -203,12 +204,14 @@ theorem paid_run :
 def booked : StateInv Holder :=
   ⟨fun τ => τ.net = [(⟨9, rfl⟩, -5)] ∧ τ.selfBalance = ⟨5, rfl⟩, true⟩
 
-/-- The payment under `booked`: a nonzero amount, an invariant that fails
+/-- The payment under `booked`: a nonzero amount, a transfer that succeeds, an invariant that fails
 before the payment, holds after it, and meets the accounting premise. The
 paid branch ends normally with `held` written by the callback; in the failed
 branch the callee reverts and nothing is booked. -/
 theorem payment_met :
-    (payment.amount.evalT funded).1 = 5 ∧ ¬ booked.at funded ∧
+    (payment.amount.evalT funded).1 = 5 ∧
+    TRun.transfer (.simple payment.recipient) (.simple payment.amount) funded = .ok paid ∧
+    ¬ booked.at funded ∧
     (∀ p, TRun.transfer (.simple payment.recipient) (.simple payment.amount) funded = .ok p →
       booked.at p.st) ∧
     Met (payment.accountingPremises booked funded) ∧
@@ -218,7 +221,7 @@ theorem payment_met :
     ExecS booked funded payment.stmt
       (.ok ⟨funded.setLocal payment.success (false : Bool), List.prefix_refl _⟩) := by
   have exit : booked.at paid.st := ⟨rfl, rfl⟩
-  refine ⟨rfl, fun h => (nomatch h.1), ?_, met_one ?_,
+  refine ⟨rfl, paid_run, fun h => (nomatch h.1), ?_, met_one ?_,
     .sendResume rfl paid_run exit ⟨rfl, rfl⟩, .sendFailed rfl paid_run⟩
   · intro p h
     cases paid_run.symm.trans h
