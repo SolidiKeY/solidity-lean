@@ -474,6 +474,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/RebasingToken*` | [st-rebasing-token.md](examples.d/st-rebasing-token.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
+| `Examples/TotalSpecs/Burnable.lean` | [total-specs-burnable.md](examples.d/total-specs-burnable.md) |  |
 | `Examples/TotalSpecs/Queue.lean` | [total-specs-queue.md](examples.d/total-specs-queue.md) |  |
 | `Examples/TotalSpecs/ERC721.lean` | [ts2e-erc721-total.md](examples.d/ts2e-erc721-total.md) |  |
 | `Examples/TotalSpecs/Timelock.lean` | [ts2f-timelock-total.md](examples.d/ts2f-timelock-total.md) |  |
