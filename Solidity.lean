@@ -1726,6 +1726,7 @@ import Solidity.Calculus.Blocks
 import Solidity.Calculus.Budget
 import Solidity.Calculus.CallFrames.Agree
 import Solidity.Calculus.CallFrames.Check
+import Solidity.Calculus.CallFrames.Contract
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
