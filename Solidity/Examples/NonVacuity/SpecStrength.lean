@@ -3,9 +3,9 @@ import Solidity.Goals.SpecStrengthChecked
 /-! Non-vacuity of `Solidity.Goals.specStrengthChecked`.
 
 The committed `recorded` and `reported` tables are non-empty and each contains a strong,
-a weak (with a named survivor) and a vacuous row. `checked` rejects every one-row change
-of verdict, every one-row deletion, and the committed table without one of the verdict
-kinds. These are facts about the committed tables; nothing here reruns the tool. -/
+a weak (with a named survivor) and a vacuous row. `checked` rejects a one-row change of
+verdict or a one-row deletion made to either committed table alone, and the committed
+table, against itself, without its rows of one verdict kind. Nothing here reruns the tool. -/
 
 namespace Solidity.Examples.NonVacuity.SpecStrength
 
@@ -48,8 +48,7 @@ theorem changeVerdict_ne {rows : List Row} {i : Nat} {v : Verdict} (hi : i < row
 theorem eraseIdx_ne {rows : List Row} {i : Nat} (hi : i < rows.length) :
     rows ≠ rows.eraseIdx i := by
   intro h
-  have := congrArg List.length h
-  rw [List.length_eraseIdx_of_lt hi] at this
+  have := List.eraseIdx_eq_self.mp h.symm
   omega
 
 /-- Changing the verdict of any reported row is caught. -/
@@ -130,13 +129,13 @@ info: 'Solidity.Examples.NonVacuity.SpecStrength.checked_changedRecord'
 
 /--
 info: 'Solidity.Examples.NonVacuity.SpecStrength.checked_missingReport'
-  depends on axioms: [propext, Quot.sound]
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms checked_missingReport
 
 /--
 info: 'Solidity.Examples.NonVacuity.SpecStrength.checked_missingRecord'
-  depends on axioms: [propext, Quot.sound]
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms checked_missingRecord
 
