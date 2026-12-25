@@ -9,7 +9,8 @@ under a one-change mutant of that definition, although every module importing it
 checked under the mutant (mutation run of the protocol in
 `docs/audits/direction-tools/mutation-run/`). For `inherited_in_route_order` and the array
 elements of `externalKey_calldata` they checked once one proof was adapted whose statement
-stays true. The units are intrinsic fixtures, not compiler evidence.
+stays true. A `decide` theorem checks one fixture; its docstring names the rule that the
+fixture exercises, not a general theorem. Fixtures are intrinsic, not compiler evidence.
 -/
 
 namespace Solidity.Examples.MutationKills.QualifiedUnits
