@@ -300,7 +300,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
-import Solidity.Correctness.Elab.KnotStable.TryDecreases
+import Solidity.Correctness.Elab.KnotStable.TryDecreasesV2
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2

@@ -267,6 +267,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankPotential/Potential.lean` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
+| `Correctness/Elab/KnotStable/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
+| `Examples/ElabTotal/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
 | `Examples/FreshNamesLaw.lean` | [freshnames-law.md](language.d/freshnames-law.md) |  |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | [h-typelayout.md](language.d/h-typelayout.md) |  |
 | `Hash/Bridge.lean` | [hash-bridge.md](language.d/hash-bridge.md) |  |
