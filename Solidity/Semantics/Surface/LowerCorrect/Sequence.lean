@@ -1,4 +1,3 @@
-import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.Relation
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 
@@ -11,7 +10,7 @@ The cases `nil` and `cons` of the proof of `LowerLoopsCorrect`, as
 themselves and the induction are not here.
 
 * The head's locals, which the rest uses: flags stay distinct and hidden, and
-  clear, past them (`Flags.Ok.over`, `Flags.at_ext`); what the rest leaves is
+  clear, past them (`Flags.Hidden.over`, `Flags.at_ext`); what the rest leaves is
   read after they are popped (`Left.after`, `Sim.after`).
 * The head halts: `cons_sim_halt`, whatever follows it.
 * The head jumps: `cons_sim_jump`; a flag is set (`Flags.At.up`), so the
@@ -53,25 +52,6 @@ variable {Γ Γ₁ Γ₂ Γt Γ₁' Γt' : Ctx} {th : Thin Γ Γt} {f : Flags Γ
 
 /-! ## Flags past the head's locals -/
 
-theorem Flags.has_iff {i : Idx Γt (.val .bool)} : f.Has i ↔ i ∈ f.all := by
-  obtain ⟨r, _ | ⟨b, k⟩⟩ := f <;> simp [Flags.Has, Flags.all]
-
-/-- The interface's flag condition is that of `Flags/Hidden.lean`. -/
-theorem Flags.ok_iff_hidden : f.Ok th ↔ f.Hidden th := by
-  constructor
-  · intro h
-    refine ⟨fun i hi => h.hidden i (has_iff.2 hi), ?_⟩
-    obtain ⟨r, _ | ⟨b, k⟩⟩ := f
-    · simp [Flags.all]
-    · simpa [Flags.all, not_or] using
-        ⟨⟨(h.brk_ne_ret _ rfl).symm, (h.cont_ne_ret _ rfl).symm⟩, h.brk_ne_cont _ rfl⟩
-  · exact fun h => ⟨fun i hi => h.drops i (has_iff.1 hi), fun _ hp => (h.loop_ne hp).1,
-      fun _ hp => (h.loop_ne hp).2.1, fun _ hp => (h.loop_ne hp).2.2⟩
-
-/-- **Past the head's locals** the flags are still hidden and distinct. -/
-theorem Flags.Ok.over (hf : f.Ok th) (ho : Thin.Over e th e' th₁) : (f.ext e').Ok th₁ :=
-  ok_iff_hidden.2 ((ok_iff_hidden.1 hf).over ho)
-
 /-- Past pushed locals the flags name what they name once those are popped. -/
 theorem Flags.at_ext {c : Option Jump} {σ : State C Γ₁'} :
     (f.ext e').At c σ ↔ f.At c (σ.drop e') := by
@@ -109,8 +89,7 @@ theorem Left.after (ho : Thin.Over e th e' th₁) {σt : State C Γt} {b : Out C
     (h : Left th₁ (f.ext e') b.st c τ) : Left th f σt c (τ.drop e') where
   flags := Flags.at_ext.1 h.flags
   keep i hi hn := by
-    have hk := h.keep (i.ext e') (Thin.Drops.over ho hi) fun hh =>
-      Flags.not_mem_ext (fun hm => hn (Flags.has_iff.2 hm)) e' (Flags.has_iff.1 hh)
+    have hk := h.keep (i.ext e') (Thin.Drops.over ho hi) (Flags.not_mem_ext hn e')
     rw [TEnv.get_ext_drop, TEnv.get_ext_drop] at hk
     exact hk.trans (hb.keep i hi hn)
 
@@ -119,7 +98,7 @@ with the head's locals popped on both sides. -/
 theorem Sim.after (ho : Thin.Over e th e' th₁) {σt : State C Γt} {b : Out C σt.H Γ₁'}
     (hb : Left th f σt none (b.st.drop e')) {r : TRes (XOut C b.st.H Γ₁ Γ₁)}
     {rt : TRes (Out C b.st.H Γ₁')} (h : Sim th₁ (f.ext e') th₁ .refl b.st r rt) :
-    Sim th f th .refl σt (XRun.after e (⟨b.st.thin th₁, b.ext⟩ : Out C σt.H Γ₁) r)
+    Sim th f th .refl σt (XRun.after e (b.thin th₁ : Out C σt.H Γ₁) r)
       (rt.map fun q => Out.drop e' (b.cat q)) := by
   rcases r with x | (a | ⟨j, a⟩) <;> rcases rt with y | q
   · exact h
@@ -160,7 +139,7 @@ theorem cons_sim_halt (h : Sim th f th₁ s'.ext σt (s.run (σt.thin th)) (s'.r
 /-- **The head jumps**: the source skips the rest, and the target, whose flag
 for the jump is set, skips the guarded rest. -/
 theorem cons_sim_jump {j : Jump} {b : Out C σt.H Γ₁'}
-    (hs : s.run (σt.thin th) = .ok (.jump j ⟨(b.st.drop s'.ext).thin th, b.ext⟩))
+    (hs : s.run (σt.thin th) = .ok (.jump j ((b.drop s'.ext).thin th)))
     (hx : s'.run σt = .ok b) (hb : Left th f σt (some j) (b.st.drop s'.ext))
     (Q : Prog C Γ₁' Γt') :
     ProgSim th f σt (.cons s P) (s'.join (guard (f.ext s'.ext) Q)) := by
@@ -171,7 +150,7 @@ theorem cons_sim_jump {j : Jump} {b : Out C σt.H Γ₁'}
 /-- **The head ends normally**: what follows it on the target, the rest or its
 guard, need only simulate the rest from there. -/
 theorem cons_sim_normal (ho : Thin.Over s.ext th s'.ext th₁) {b : Out C σt.H Γ₁'}
-    (hs : s.run (σt.thin th) = .ok (.normal ⟨b.st.thin th₁, b.ext⟩))
+    (hs : s.run (σt.thin th) = .ok (.normal (b.thin th₁)))
     (hx : s'.run σt = .ok b) (hb : Left th f σt none (b.st.drop s'.ext)) {Q : Prog C Γ₁' Γt'}
     (hQ : ProgSim th₁ (f.ext s'.ext) b.st P Q) :
     ProgSim th f σt (.cons s P) (s'.join Q) := by
