@@ -488,6 +488,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/VestingSchedule.lean` | [ts2q-vesting-schedule-total.md](examples.d/ts2q-vesting-schedule-total.md) |  |
 | `Examples/TotalSpecs/DocsBallot.lean` | [ts2r-docs-ballot-total.md](examples.d/ts2r-docs-ballot-total.md) |  |
 | `Examples/TotalSpecs/LinkedList.lean` | [ts2t-linked-list-total.md](examples.d/ts2t-linked-list-total.md) |  |
+| `Examples/TotalSpecs/BitMap.lean` | [ts2w-bitmap-total.md](examples.d/ts2w-bitmap-total.md) |  |
 | `Examples/TotalSpecs/ERC4626.lean` | [ts2x-erc4626-rounding-total.md](examples.d/ts2x-erc4626-rounding-total.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [ts4a-min-max-clamp-total.md](examples.d/ts4a-min-max-clamp-total.md) |  |
