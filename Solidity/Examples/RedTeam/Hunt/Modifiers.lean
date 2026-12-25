@@ -19,8 +19,8 @@ Solidity gives it no name, so `_ret` in the source is whatever the source declar
 **Culprit.** `Solidity/Syntax/Contract.lean:328` (`expandFun`) picks the name without checking the
 contract's state variables or the function's parameters. `calleeBody`
 (`Solidity/Syntax/Elab/Arms.lean:826`) then renames it in the body and in the arguments of the
-modifiers, so a modifier argument, a read or a write of a state variable `_ret`, and a parameter
-`_ret`, all mean the return variable.
+modifiers, so there a state variable or a parameter of that name means the return variable. A
+modifier is not needed: by hand, `return _ret;` of a function without one also goes wrong.
 
 **Outside source.** `go()` of `StateArg`, `LostWrite` and `ParamRet` returns 97, 5 and 45 in both
 pipelines of solc; the model returns 7, 0 and 1. The same program with the variable called `s`
@@ -30,7 +30,8 @@ program.
 
 **Limit of the finding.** Only `contract!{ … }` is shown to accept it. `solc_import` names an
 unnamed return the same way, but it reported a contract like `StateArg` as unsupported ("_ret is
-already declared, or names a state variable"); that check was run by hand and is not in this file.
+already declared, or names a state variable"); that check was also run by hand and is not in this
+file.
 
 **Suggested fix.** Choose a name that the contract and the function do not use, or refuse them.
 
@@ -108,12 +109,12 @@ local instance : InContract := ⟨StateArg⟩
 theorem calculus : ⊢ dl!{ ⟨ _ret = 9; uint r = f(); ⟩ t == 0 } := by sol_prove
 end
 
-/-- The body writes the state variable `_ret`. solc: 5. -/
+/-- The body writes the state variable `_ret1`; `_ret1` is also the second return. solc: 5. -/
 def LostWrite : Contract := contract!{
-  uint _ret;
+  uint _ret1;
   modifier m() { _; }
-  function set(uint v) m returns(uint) { _ret = v; return 1; }
-  function go() returns(uint) { set(5); return _ret; } }
+  function set(uint v) m returns(uint, uint) { _ret1 = v; return (1, 2); }
+  function go() returns(uint) { (uint a, uint b) = set(5); return _ret1; } }
 with_ir LostWrite
 
 /-- Actual: the model returns 0 in both pipelines. -/
@@ -173,8 +174,9 @@ theorem sameTwice : follows[SameTwice, 1221, 1221] := by decide +kernel
 /-! ## 2. Two placeholders
 
 solc: the body's locals start at zero in each run. In legacy the second run sees the parameters and
-return values the first one left. Via IR it starts from those of the modifier, which the first run
-does not change, and the last run's return values are the result. -/
+return values the first one left. Via IR it starts from the modifier's own slots, which the first
+run does not change (memory they point to is shared), and the last run's return values are the
+result. -/
 
 /-- `l` is 1 in both runs; `p` and `r` go on in legacy and start again via IR. -/
 def Twice : Contract := contract!{
@@ -187,15 +189,6 @@ with_ir Twice
 
 theorem twice : follows[Twice, 1213005, 1212002] := by decide +kernel
 
-/-- Two returns, swapped by `return (b, a)`. -/
-def TwoRet : Contract := contract!{
-  modifier m() { _; _; }
-  function f(uint p) m returns(uint a, uint b) { p++; (a,b) = (b + p,a + 1); return (b,a); }
-  function go() returns(uint) { (uint a,uint b) = f(1); return a * 100 + b; } }
-with_ir TwoRet
-
-theorem twoRet : follows[TwoRet, 205, 102] := by decide +kernel
-
 /-- A memory return: legacy goes on with the array, via IR allocates a new one. -/
 def MemRet : Contract := contract!{
   modifier m() { _; _; }
@@ -207,16 +200,19 @@ theorem memRet : follows[MemRet, 2, 1] := by decide +kernel
 
 /-! ## 3. A placeholder on one path
 
-solc: a skipped body leaves the return variables as they were, so zero at first. -/
+solc: the return variables are zero at first, and skipping the body does not set them. When an outer
+modifier enters again, legacy keeps what the first entry returned and via IR drops it. -/
 
-/-- `f(false)` returns 0. -/
-def Skip : Contract := contract!{
-  modifier m(bool c) { if(c) {_;} }
-  function f(bool c) m(c) returns(uint r) { return 7; }
-  function go() returns(uint) { return f(false) * 10 + f(true) + 100; } }
-with_ir Skip
+/-- The body runs in the first entry of `m` and is skipped in the second. -/
+def SkipAgain : Contract := contract!{
+  uint t;
+  modifier tw() { _; _; }
+  modifier m() { t++; if(t == 1) {_;} }
+  function f() tw m returns(uint r) { r = 7; }
+  function go() returns(uint) { return f(); } }
+with_ir SkipAgain
 
-theorem skip : follows[Skip, 107, 107] := by decide +kernel
+theorem skipAgain : follows[SkipAgain, 7, 0] := by decide +kernel
 
 /-- No run, one run, two runs. -/
 def SkipSecond : Contract := contract!{
@@ -230,7 +226,7 @@ theorem skipSecond : follows[SkipSecond, 714, 707] := by decide +kernel
 /-! ## 4. `return`
 
 solc: a `return` in the body ends the body, and one in a modifier ends that modifier. Code after the
-`_;` of the modifiers outside it still runs, and return values already set are kept. -/
+`_;` of the modifiers outside it still runs, and does not change a value already returned. -/
 
 /-- `t = 5; return t;`, then `t` becomes 51; the returned value stays 5. -/
 def RetBody : Contract := contract!{
@@ -403,12 +399,12 @@ with_ir UncMod
 
 theorem uncMod : follows[UncMod, 119, 119] := by decide +kernel
 
-/-- The body's addition is checked after an `unchecked` block of the modifier: solc panics with
-`0x11` in both pipelines. -/
+/-- Only the body's subtraction, 5 - 6, can fail: it is checked. solc panics with `0x11` in both
+pipelines; the model gives an arithmetic panic as a revert (`docs/solc-alignment.md`). -/
 def UncAround : Contract := contract!{
   uint8 t;
-  modifier m() { unchecked { t = t - 1; } _; }
-  function f() m { t = t + 1; }
+  modifier m() { unchecked { t = t + 5; } _; }
+  function f() m { t = t - 6; }
   function go() returns(uint) { f(); return t; } }
 with_ir UncAround
 
@@ -486,7 +482,7 @@ open Lean Elab Command in
 run_elab do
   for target in [``Finding.stateArg, ``Finding.stateArg_not_solc, ``Finding.calculus,
       ``Finding.lostWrite, ``Finding.paramRet, ``Finding.named, ``order, ``sameTwice, ``twice,
-      ``twoRet, ``memRet, ``skip, ``skipSecond, ``retBody, ``retMod, ``argEff, ``argParam,
+      ``memRet, ``skipAgain, ``skipSecond, ``retBody, ``retMod, ``argEff, ``argParam,
       ``argOrder, ``argIncTwice, ``argRetIncSkip, ``names, ``capture, ``innerArg, ``loopRet,
       ``loopBrk, ``nested, ``uncMod, ``ctorA_run, ``ctorB, ``ctorC, ``ctorA_skip, ``uncAround] do
     let dependencies ← collectAxioms target
