@@ -57,7 +57,7 @@ test('coherent fabricated native receipts cannot promote a scenario', async () =
 
 test('capability boundary retains injected and native constituent provenance', async () => {
   const capabilities = require('../../parity/row-probes/capabilities.cjs');
-  const spec = capabilities.specs.find(item => !(item.assertions || []).length);
+  const spec = capabilities.specs.find(item => !(item.assertions || []).length && !capabilities.featureBindings.has(item.id));
   const row = {id: spec.id, kind: spec.kind, detail: spec.detail};
   const ctx = {...context(), sourceFiles: ['vscode/src/lsp-server.cjs'], constituents: new Map()};
   assert.equal((await capabilities.probe(spec, row, ctx)).mode, 'injected');

@@ -1,5 +1,6 @@
 'use strict';
 const {isDeepStrictEqual}=require('node:util');
+const {bindFeatures}=require('./feature-bindings.cjs');
 const specs=[
   {
     "id": "callsite:src/extension.ts:21:24:createOutputChannel",
@@ -2631,6 +2632,145 @@ const specs=[
 ];
 const sourceFiles=["vscode/src/automatic-testing.cjs","vscode/src/backend.cjs","vscode/src/build-launcher.cjs","vscode/src/child-lifetime.cjs","vscode/src/counterexample.cjs","vscode/src/diagnostic-state.cjs","vscode/src/direct-model.cjs","vscode/src/direct-runtime.cjs","vscode/src/editor-document.cjs","vscode/src/editor-services.cjs","vscode/src/extension.cjs","vscode/src/features/code-lens.cjs","vscode/src/features/counterexample-view.cjs","vscode/src/features/index.cjs","vscode/src/features/run-function.cjs","vscode/src/features/show-obligation.cjs","vscode/src/language-services.cjs","vscode/src/lean-session.cjs","vscode/src/lookup-state.cjs","vscode/src/lsp-client.cjs","vscode/src/lsp-frames.cjs","vscode/src/lsp-server.cjs","vscode/src/lsp-worker.cjs","vscode/src/model.cjs","vscode/src/native-plugin.cjs","vscode/src/process-state.cjs","vscode/src/project.cjs","vscode/src/report.cjs","vscode/src/rpc.cjs","vscode/src/server-features/code-lens.cjs","vscode/src/server-features/index.cjs","vscode/src/server-features/run-function.cjs","vscode/src/server-features/show-obligation.cjs","vscode/src/solidity-text.cjs","vscode/src/source-commands.cjs","vscode/src/startup.cjs","vscode/src/status-summary.cjs","vscode/src/testing-tree.cjs","vscode/src/trace-presentation.cjs","vscode/src/worker-pool.cjs"];
 const {traceInstall,traceUnmet}=require('./capabilities.cjs');
+const featureBindings = bindFeatures(specs, {
+  'vscode/test/features/compile/compile-commands.test.cjs': {
+    'Build, Build with custom arguments, Run and Test are registered and each runs on the active saved document': [
+      'callsite:src/ui/compileCommands.ts:23:7:registerCommand', 'callsite:src/ui/compileCommands.ts:25:7:registerCommand',
+      'callsite:src/ui/compileCommands.ts:27:7:registerCommand', 'callsite:src/ui/compileCommands.ts:29:7:registerCommand'],
+    'custom Build with no arguments shows the NoArgumentsGiven error before admission; a cancelled prompt stays silent': ['callsite:src/ui/compileCommands.ts:102:7:showErrorMessage'],
+  },
+  'vscode/test/features/compile/compile-status.test.cjs': {
+    'a real document service emits dafny/compilation/status after each core status, per version': ['live-method:dafny/compilation/status'],
+    'verification phases and a recompile that keeps a report close every spinner with ResolutionSucceeded': ['live-method:dafny/compilation/status'],
+    'status bar shows the active document compilation status and ignores stale, foreign and closed packets': [
+      'callsite:src/language/dafnyLanguageClient.ts:186:12:onNotification', 'callsite:src/ui/compilationStatusView.ts:64:27:createStatusBarItem',
+      'callsite:src/ui/compilationStatusView.ts:70:7:onDidCloseTextDocument', 'callsite:src/ui/compilationStatusView.ts:72:7:onDidChangeActiveTextEditor',
+      'visual:open:status-bar', 'visual:first-feedback:status-bar'],
+  },
+  'vscode/test/features/contributions/commands.test.cjs': {
+    'every contributed command is registered at activation and every registered solidityLean command is contributed': [
+      'callsite:src/extension.ts:57:5:registerCommand', 'callsite:src/ui/compilationStatusView.ts:69:7:registerCommand',
+      'callsite:src/ui/verificationTraceView.ts:44:7:registerCommand'],
+  },
+  'vscode/test/features/diagnostics/ghost-highlighting.test.cjs': {
+    'client: ghost ranges decorate only their document version, follow edits and clear on close': [
+      'callsite:src/language/dafnyLanguageClient.ts:174:12:onNotification', 'callsite:src/ui/ghostDiagnosticsView.ts:20:33:createTextEditorDecorationType',
+      'callsite:src/ui/ghostDiagnosticsView.ts:27:7:onDidCloseTextDocument', 'callsite:src/ui/ghostDiagnosticsView.ts:28:7:onDidChangeActiveTextEditor',
+      'callsite:src/ui/ghostDiagnosticsView.ts:29:7:onDidChangeTextDocument', 'callsite:src/ui/ghostDiagnosticsView.ts:54:5:setDecorations'],
+    'client: the decoration type and listeners are owned by the feature registry': ['callsite:src/language/dafnyLanguageClient.ts:174:12:onNotification', 'callsite:src/ui/ghostDiagnosticsView.ts:20:33:createTextEditorDecorationType'],
+  },
+  'vscode/test/features/diagnostics/related-errors.test.cjs': {
+    'related errors decorate same-file locations, expand foreign ones into their own editor, and ignore other sources': [
+      'callsite:src/ui/relatedErrorView.ts:27:38:createTextEditorDecorationType', 'callsite:src/ui/relatedErrorView.ts:36:7:onDidCloseTextDocument',
+      'callsite:src/ui/relatedErrorView.ts:37:7:onDidChangeActiveTextEditor', 'callsite:src/ui/relatedErrorView.ts:67:5:setDecorations'],
+  },
+  'vscode/test/features/diagnostics/squiggles.test.cjs': {
+    'open, first feedback, verified, proof broken and proof fixed publish exactly the expected squiggles': [
+      'visual:open:squiggles', 'visual:first-feedback:squiggles', 'visual:verified:squiggles', 'visual:proof-broken:squiggles',
+      'visual:proof-fixed:squiggles'],
+  },
+  'vscode/test/features/gutter/code-lens.test.cjs': {
+    'an analysed document without a report offers Verify per compiler symbol, addressed by position': ['visual:open:code-lenses', 'visual:first-feedback:code-lenses'],
+    'a running job replaces Verify by Cancel only on the declarations it covers': ['visual:verified:code-lenses', 'visual:proof-broken:code-lenses', 'visual:proof-fixed:code-lenses'],
+    'symbol lenses are served by the one client command pair, with the lens target as sent': ['callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest', 'callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest'],
+  },
+  'vscode/test/features/gutter/gutter-view.test.cjs': {
+    'icon mapping covers every line status and unknown codes draw nothing': ['visual:open:icons', 'visual:first-feedback:icons', 'visual:verified:icons', 'visual:proof-broken:icons', 'visual:proof-fixed:icons'],
+    'decoration types follow the original contract: whole line, closed range, gutter icon and ruler colour': [
+      'callsite:src/ui/verificationGutterStatusView.ts:128:12:createTextEditorDecorationType', 'visual:open:colours', 'visual:open:icons',
+      'visual:first-feedback:colours', 'visual:first-feedback:icons', 'visual:verified:colours', 'visual:verified:icons', 'visual:proof-broken:colours',
+      'visual:proof-broken:icons', 'visual:proof-fixed:colours', 'visual:proof-fixed:icons'],
+    'line statuses draw per icon; closed, foreign, stale and malformed notifications change nothing': [
+      'callsite:src/language/dafnyLanguageClient.ts:178:12:onNotification', 'callsite:src/ui/verificationGutterStatusView.ts:210:7:setDecorations',
+      'visual:verified:gutter', 'visual:proof-broken:gutter', 'visual:proof-fixed:gutter'],
+    'verifying lines animate between two frames and the timer stops when nothing is verifying': ['callsite:src/ui/verificationGutterStatusView.ts:164:7:setDecorations', 'visual:first-feedback:gutter'],
+    'edit, close, editor switches and the display setting redraw without losing other files': [
+      'callsite:src/ui/verificationGutterStatusView.ts:118:7:onDidCloseTextDocument',
+      'callsite:src/ui/verificationGutterStatusView.ts:119:7:onDidChangeActiveTextEditor', 'lifecycle:configuration-change'],
+    'the feature registry owns the listener and every decoration type': ['callsite:src/language/dafnyLanguageClient.ts:178:12:onNotification'],
+  },
+  'vscode/test/features/gutter/server-protocol.test.cjs': {
+    'open publishes the server version once, stale symbols and an empty gutter': ['visual:open:gutter', 'live-method:dafny/textDocument/symbolStatus'],
+    'verifySymbol replies once scheduled; only the named function reports Running, then its outcome': ['visual:verified:gutter', 'live-method:dafny/textDocument/symbolStatus'],
+    'a document job queues every symbol without fabricating Running, and a failure marks its context': ['visual:first-feedback:gutter', 'visual:proof-broken:gutter', 'live-method:dafny/textDocument/symbolStatus'],
+    'an edit keeps earlier outcomes as obsolete lines and stale symbols; re-verification shows verifying': ['visual:proof-fixed:gutter', 'live-method:dafny/verification/status/gutter'],
+    'a compiler failure reports resolution-error lines, and no symbol can be verified': ['live-method:dafny/verification/status/gutter'],
+    'only reported failures are errors; undecided rows stay stale and draw no error': ['live-method:dafny/verification/status/gutter'],
+    'after one symbol is verified the other declarations keep their lens, and a running job shows Cancel': ['visual:verified:code-lenses', 'visual:proof-fixed:code-lenses'],
+  },
+  'vscode/test/features/gutter/symbol-status.test.cjs': {
+    'the client subscribes to the original notification methods and sends the original requests': [
+      'callsite:src/language/dafnyLanguageClient.ts:130:5:onNotification', 'callsite:src/language/dafnyLanguageClient.ts:190:12:onNotification',
+      'callsite:src/language/dafnyLanguageClient.ts:199:12:onNotification', 'callsite:src/language/dafnyLanguageClient.ts:204:12:onNotification',
+      'callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest', 'callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest'],
+    'reported state is recorded per open document version and never from closed, stale or malformed packets': [
+      'callsite:src/language/dafnyLanguageClient.ts:130:5:onNotification', 'callsite:src/language/dafnyLanguageClient.ts:199:12:onNotification',
+      'callsite:src/language/dafnyLanguageClient.ts:204:12:onNotification'],
+  },
+  'vscode/test/features/hover/hover-lifecycle.test.cjs': {
+    'a configuration reset retires pending hover, the report and the index, then answers afresh': ['lifecycle:configuration-change'],
+  },
+  'vscode/test/features/hover/hover-provider.test.cjs': {
+    'hover content through the visual phases: open, first feedback, verified, proof broken, proof fixed': ['visual:open:hover', 'visual:first-feedback:hover', 'visual:verified:hover', 'visual:proof-broken:hover', 'visual:proof-fixed:hover'],
+  },
+  'vscode/test/features/navigation/capabilities.test.cjs': {
+    'handler:DafnyDocumentSymbolHandler, handler:DafnyDefinitionHandler, handler:DafnyReferencesHandler, handler:DafnyRenameHandler, handler:DafnyWorkspaceSymbolHandler: the initialize reply of the production server declares each provider as {} and keeps every other capability': [
+      'capability:/textDocumentSync/openClose', 'capability:/textDocumentSync/change', 'capability:/textDocumentSync/save/includeText',
+      'capability:/completionProvider/triggerCharacters/0', 'capability:/signatureHelpProvider/triggerCharacters/0', 'capability:/definitionProvider',
+      'capability:/referencesProvider', 'capability:/documentSymbolProvider', 'capability:/workspaceSymbolProvider',
+      'capability:/codeActionProvider/codeActionKinds/0', 'capability:/codeActionProvider/resolveProvider', 'capability:/renameProvider'],
+  },
+  'vscode/test/features/project/document-lifecycle.test.cjs': {
+    'open compiles the document within its discovered project and publishes versioned state': ['lifecycle:open'],
+    'edits apply in order, require increasing versions and drop stale compilation': ['lifecycle:edit'],
+    'save checks the saved text and verifies on save only when configured': ['lifecycle:save'],
+  },
+  'vscode/test/features/startup/install.test.cjs': {
+    'latest installs the newest release tag with the Dafny installer message sequence, once': [
+      'callsite:src/language/dafnyToolInstaller.ts:46:7:showInformationMessage',
+      'callsite:src/language/dafnyToolInstaller.ts:101:9:showInformationMessage',
+      'callsite:src/language/githubReleaseInstaller.ts:128:5:showInformationMessage',
+      'callsite:src/language/githubReleaseInstaller.ts:138:7:showInformationMessage'],
+    'an exact version installs its tag; latest-nightly installs the default branch head': ['callsite:src/language/dafnyToolInstaller.ts:112:9:showInformationMessage'],
+    'a failed nightly lookup warns and falls back to the latest stable release': ['callsite:src/language/githubReleaseInstaller.ts:304:7:showWarningMessage'],
+    'a custom backend path is reported once, and the install command can switch to the installed backend': [
+      'callsite:src/language/customPathInstaller.ts:73:7:showInformationMessage',
+      'callsite:src/language/dafnyToolInstaller.ts:50:7:showInformationMessage'],
+    'a pinned major version change asks for confirmation before installing; a failure is an error message': [
+      'callsite:src/language/dafnyInstallation.ts:42:24:showInformationMessage', 'callsite:src/language/dafnyToolInstaller.ts:50:7:showInformationMessage',
+      'callsite:src/language/dafnyToolInstaller.ts:53:7:showErrorMessage'],
+  },
+  'vscode/test/features/startup/status-bar-recovery.test.cjs': {
+    'a crashed server is restarted for the open documents it owned': ['lifecycle:server-crash'],
+    'a killed native server is replaced by a fresh server for its open document': ['lifecycle:server-crash'],
+  },
+  'vscode/test/features/startup/version.test.cjs': {
+    'an agreeing alias is recorded; a disagreeing one is logged and the identity kept': ['callsite:src/language/dafnyLanguageClient.ts:190:12:onNotification'],
+    'the alias is subscribed through LanguageServers.onNotification and released on disposal': ['callsite:src/language/dafnyLanguageClient.ts:190:12:onNotification'],
+  },
+  'vscode/test/features/testing/automatic.test.cjs': {
+    'scenario:testing-automatic-config-restart': ['lifecycle:configuration-change'],
+  },
+  'vscode/test/features/testing/hierarchy.test.cjs': {
+    'scenario:testing-hierarchy-config-restart': ['lifecycle:configuration-change'],
+  },
+  'vscode/test/features/trace/extension-error-channel.test.cjs': {
+    'showVerificationTrace failure reaches the output channel and showErrorMessage': ['callsite:src/extension.ts:21:24:createOutputChannel', 'callsite:src/ui/verificationTraceView.ts:88:9:showErrorMessage'],
+    'copyVerificationTrace failure reaches the output channel and showErrorMessage': ['callsite:src/ui/verificationTraceView.ts:112:9:showErrorMessage'],
+  },
+  'vscode/test/features/trace/trace-wiring.test.cjs': {
+    'a refuted function gives positioned items that validate() accepts and the view shows': [
+      'callsite:src/language/dafnyLanguageClient.ts:134:12:sendRequest', 'callsite:src/ui/verificationTraceView.ts:43:7:registerCommand',
+      'callsite:src/ui/verificationTraceView.ts:45:7:registerCommand', 'callsite:src/ui/verificationTraceView.ts:144:5:setDecorations',
+      'callsite:src/ui/verificationTraceView.ts:186:12:createTextEditorDecorationType'],
+    'a proved function gives null and shows the absent-producer notice': ['callsite:src/language/dafnyLanguageClient.ts:134:12:sendRequest'],
+  },
+  'vscode/test/features/trace/verification-trace-errors.test.cjs': {
+    'show request failure is reported through showErrorMessage and publishes nothing': ['callsite:src/ui/verificationTraceView.ts:88:9:showErrorMessage'],
+    'copy request failure is reported through showErrorMessage and writes nothing': ['callsite:src/ui/verificationTraceView.ts:112:9:showErrorMessage'],
+    'absent producer stays an informational notice, never an error': ['callsite:src/ui/verificationTraceView.ts:43:7:registerCommand'],
+  },
+});
 const byId=new Map(specs.map(row=>[row.id,row]));
 const files=[...new Set(specs.flatMap(row=>row.bindings.map(binding=>binding.file)))].sort();
 const allSourceCache=new WeakMap();
@@ -2665,7 +2805,7 @@ function nativeRequirements(row,ctx){
  return requirements;
 }
 function finish(row,ctx,detail,{missing=false,reason,mode='injected',unmet=[]}={}){
- const assertionEvidence=row.bindings.map(binding=>({kind:'named-assertion',...ctx.requireAssertion(binding.file,binding.name)}));
+ const assertionEvidence=[...row.bindings,...(featureBindings.get(row.id)||[])].map(binding=>({kind:'named-assertion',...ctx.requireAssertion(binding.file,binding.name)}));
  const controlGaps=assertionEvidence.filter(observation=>observation.status!=='pass').map(observation=>`${row.id}: substitute ${observation.file} :: ${observation.name} was ${observation.status}, not pass`);
  const gaps=[...controlGaps,...unmet,...nativeRequirements(row,ctx)];
  const status=missing?'missing':gaps.length?'fail':'pass';
@@ -2775,4 +2915,4 @@ async function probe(input,ctx){
  }
  return finish(row,ctx,detail,{reason:'The exact activated API/command/event observation and named production-controller assertion were checked; original full native/default/lifecycle/appearance and independent judgments remain unmet.'});
 }
-module.exports={specs,files,probe};
+module.exports={specs,featureBindings,files,probe};

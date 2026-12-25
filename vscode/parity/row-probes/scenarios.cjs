@@ -1,4 +1,5 @@
 'use strict';
+const {bindFeatures} = require('./feature-bindings.cjs');
 // Expected original predicates and exact named assertion bindings, never saved verdicts or receipts.
 const assertions = [
 {"file":"vscode/test/concurrency-state.test.cjs","name":"late superseded compiler failure cannot overwrite a current nonconsecutive save error or recovery"},
@@ -457,12 +458,356 @@ const specs=cases.map(([id,kind,detail,feature,indices,gap])=>({id,kind,detail,f
  {id:'independent-row-judgments',description:'Both independent original per-row judgments accepting complete predicates, not merely this injected substitute.'}
 ]}));
 
+const featureBindings = bindFeatures(specs, {
+  'vscode/test/features/code-actions/proof-code-actions.test.cjs': {
+    'proof help resolution refuses untrusted workspaces and missing documentation': ['scenario:native-certified-proof-help-documents'],
+  },
+  'vscode/test/features/code-actions/proof-help.test.cjs': {
+    'both destinations resolve inside the configured or workspace repository': ['scenario:native-certified-proof-help-documents'],
+    'missing configuration, missing files and escaping symlinks are refused': ['scenario:native-certified-proof-help-documents'],
+  },
+  'vscode/test/features/compile/compile-commands.test.cjs': {
+    'Build, Build with custom arguments, Run and Test are registered and each runs on the active saved document': ['scenario:concrete-build-compiler-artifact', 'scenario:concrete-run-typed-model'],
+    'compile commands do nothing for an untrusted workspace or a non-Solidity editor': ['scenario:contributions-trusted-resource-scope'],
+    'a dirty CRLF buffer with UTF-16 surrogate pairs and NatSpec is saved before Build and custom Build bind the saved bytes': ['scenario:native-build-dirty-crlf-utf16', 'scenario:crlf-natspec-custom-build-admission'],
+  },
+  'vscode/test/features/compile/compile-status.test.cjs': {
+    'a real document service emits dafny/compilation/status after each core status, per version': ['scenario:status-native-compiler-failure-recovery'],
+  },
+  'vscode/test/features/concurrency/concurrent-interactions.test.cjs': {
+    'rapid-edits (injected): fifty edits during one compile publish nothing for superseded text and verify only the final text': ['scenario:rapid-edits'],
+    'rapid-edits (injected): automatic verification on change runs once after the burst, not once per keystroke': ['scenario:rapid-edits'],
+    'rapid-edits (injected): a verification running when an edit arrives is aborted and its late answer is discarded': ['scenario:rapid-edits'],
+    'cancellation (injected): cancelling a running verification stops it, reports cancelled and leaves the document verifiable': ['scenario:cancellation'],
+    'cancellation (injected): a request cancelled before it starts never reaches the compiler or the verifier': ['scenario:cancellation'],
+    'cancellation (injected): cancelling one document leaves another document verification running to its result': ['scenario:cancellation'],
+    'cancellation (injected): closing a document cancels its work and withdraws its diagnostics': ['scenario:cancellation'],
+    'concurrency-cached-analysis-preflight: a cached compile of old text cannot start verification of edited text': ['scenario:concurrency-cached-analysis-preflight'],
+    'concurrency-dependency-preflight: a cached compile cannot start verification after an imported file changed on disk': ['scenario:concurrency-dependency-preflight'],
+    'concurrency-shared-analysis-caller-cancel: a cancelled caller leaves at once; the shared compile continues for the others': ['scenario:concurrency-shared-analysis-caller-cancel'],
+    'concurrency-shared-verification-callers: joined callers share one run; it stops only when the last caller cancels': ['scenario:concurrency-shared-verification-callers'],
+    'concurrency-workspace-multiroot-snapshot: a workspace answer never mixes a root read before an edit with roots read after it': ['scenario:concurrency-workspace-multiroot-snapshot'],
+    'concurrency-workspace-caller-cancel: a cancelled workspace query leaves at once without aborting the shared compile': ['scenario:concurrency-workspace-caller-cancel'],
+    'concurrency-workspace-outer-reopen: a document reopened while the workspace query finishes invalidates that answer': ['scenario:concurrency-workspace-outer-reopen'],
+    'concurrency-workspace-outer-dependency: an imported file changed while the workspace query finishes invalidates that answer': ['scenario:concurrency-workspace-outer-dependency'],
+    'concurrency-diagnostic-session-provenance: every diagnostic, status and report names the synchronization and exact text it belongs to': ['scenario:concurrency-diagnostic-session-provenance'],
+    'concurrency-late-compiler-save-storm: a late failure of a superseded compile cannot replace the current error or the later recovery': ['scenario:status-stale-aborted-analysis', 'scenario:concurrency-late-compiler-save-storm'],
+    'concurrency-upstream-skipped-resolution: an edit during resolution cancels it; only the new text is resolved and published': ['scenario:concurrency-upstream-skipped-resolution'],
+    'concurrency-native-three-document-open: three documents opened at once each get their own compiler answer': ['scenario:concurrency-native-three-document-open'],
+    'concurrency-native-final-current-error: after a save storm the last diagnostics are the current compiler error, then the fix': ['scenario:concurrency-native-final-current-error'],
+    'concurrency-native-cold-warm-boundaries: warm queries reuse the server and compiler worker and are answered from the current compile': ['scenario:concurrency-native-cold-warm-boundaries'],
+    'concurrency-native-query-edit: a workspace query spanning an edit is refused or is one consistent snapshot': ['scenario:concurrency-native-query-edit'],
+    'concurrency-diagnostic-session-provenance (native): a same-text reopen gets a new synchronization and no packet of the old one': ['scenario:concurrency-diagnostic-session-provenance'],
+  },
+  'vscode/test/features/concurrency/large-projects.test.cjs': {
+    'large-file-native-1000-declarations: every declaration is a compiler symbol with its exact range': ['scenario:large-file-native-1000-declarations'],
+    'large-file-native-100-accepted-prepends: the server accepts one hundred edits and answers for the last one': ['scenario:large-file-native-100-accepted-prepends'],
+    'large-file-native-symbol-range-shift: every declaration moved down exactly one hundred lines': ['scenario:large-file-native-symbol-range-shift'],
+    'large-file-native-stale-query-ownership: a query overtaken by the edits never becomes an answer for the new text': ['scenario:large-file-native-stale-query-ownership'],
+    'large-file-invalid-attempt-retention: text that does not compile keeps the last compiled symbols, marked outdated': ['scenario:large-file-invalid-attempt-retention'],
+    'large-file-native-current-error-fix: the newest compiler error is current, then the fix and a rename are': ['scenario:large-file-native-current-error-fix'],
+    'large-file-evidence-mutant-rejection: altered answers of the real compiler are rejected by the same check': ['scenario:large-file-evidence-mutant-rejection'],
+    'large-file-native-cancel-quiescence: a cancelled query ends with the cancellation code and nothing arrives late': ['scenario:large-file-native-cancel-quiescence'],
+    'large-file-cold-warm-scheduling-boundaries: a warm reopen reuses the server and stays within the upstream change/open bound': ['scenario:large-file-cold-warm-scheduling-boundaries'],
+    'large-file-native-disposal: disposal leaves no server, no compiler worker and no pending request': ['scenario:large-file-native-disposal'],
+  },
+  'vscode/test/features/concurrency/launch-and-concurrency.test.cjs': {
+    'two workers verify the functions of one contract at the same time and the report keeps declaration order': ['scenario:parallel-verification'],
+    'cancelling a parallel verification stops every split task and the edit that follows verifies only new source': ['scenario:parallel-verification'],
+  },
+  'vscode/test/features/contributions/commands.test.cjs': {
+    'command titles carry the extension category and name what the command really produces': ['scenario:contributions-truthful-context-menu'],
+  },
+  'vscode/test/features/contributions/context-menu.test.cjs': {
+    'the editor context opens one Solidity submenu only in trusted file-backed Solidity editors': ['scenario:contributions-trusted-resource-scope'],
+    'every submenu item names a contributed command and keeps the trusted file scope': ['scenario:contributions-truthful-context-menu', 'scenario:contributions-trusted-resource-scope'],
+  },
+  'vscode/test/features/contributions/keybindings.test.cjs': {
+    'keybindings use the Dafny keys, valid key tokens and the trusted Solidity scope': ['scenario:native-build-keybinding'],
+  },
+  'vscode/test/features/diagnostics/diagnostic-migration.test.cjs': {
+    'scenario:stale-diagnostics: a batch is never reported for text it was not computed on': ['scenario:stale-diagnostics'],
+    'scenario:diagnostics-migrate-incremental and diagnostics-invalid-old-location': ['scenario:diagnostics-migrate-incremental', 'scenario:diagnostics-invalid-old-location'],
+    'scenario:diagnostics-selective-reverification keeps unverified siblings outdated': ['scenario:diagnostics-selective-reverification'],
+    'scenario:diagnostics-dependency-invalidation discards proof display when an import changes': ['scenario:diagnostics-dependency-invalidation'],
+    'scenario:reference-diagnostic-migration and diagnostics-foreign-range-isolation': ['scenario:diagnostics-foreign-range-isolation'],
+    'scenario:diagnostic-close-reopen never restores migrated, related or ghost display': ['scenario:diagnostic-close-reopen'],
+  },
+  'vscode/test/features/diagnostics/related-errors.test.cjs': {
+    'related errors decorate same-file locations, expand foreign ones into their own editor, and ignore other sources': ['scenario:diagnostics-foreign-range-isolation'],
+    'server related information reaches decorations, migrates with edits and is cleared on close': [
+      'scenario:compiler-secondary-locations', 'scenario:compiler-foreign-related-locations', 'scenario:diagnostics-foreign-range-isolation',
+      'scenario:diagnostics-invalid-old-location'],
+  },
+  'vscode/test/features/gutter/server-protocol.test.cjs': {
+    'a document job queues every symbol without fabricating Running, and a failure marks its context': ['scenario:status-document-job-progress-scope'],
+  },
+  'vscode/test/features/hooks/client-hooks.test.cjs': {
+    'language servers deliver subscribed notifications from the document owner and stop after disposal': ['scenario:notification-registration-disposal'],
+  },
+  'vscode/test/features/hover/hover-declarations.test.cjs': {
+    'every workload position hovers its exact Markdown declaration, range and definition': ['scenario:hover-markdown-declaration-signatures'],
+    'a function hover is its documentation followed by the source signature without the body': ['scenario:hover-markdown-declaration-signatures', 'scenario:hover-compiler-documentation'],
+    'shadowed names resolve lexically: inner block, scope exit, parameter and explicit state access': ['scenario:hover-lexical-shadowing-and-scope-exit'],
+    'a modifier argument with nested braces stays in the declaration header': ['scenario:hover-nested-header-braces'],
+    'an incremental UTF-16 edit moves compiler authority only through an Outdated plaintext answer': ['scenario:hover-incremental-utf16-ranges'],
+    'a full replacement with a parse or type error has no hover, and the fix restores exact answers': ['scenario:hover-parse-recovery-difference', 'scenario:hover-type-recovery-difference'],
+    'hover-lexical-declarations-comments': ['scenario:hover-lexical-shadowing-and-scope-exit'],
+    'hover-utf16-incremental': ['scenario:hover-incremental-utf16-ranges'],
+    'hover-parse-error-fix': ['scenario:hover-parse-recovery-difference'],
+    'hover-unknown-invocation': ['scenario:hover-unknown-invocation-null'],
+    'hover-type-error-fix': ['scenario:hover-type-recovery-difference'],
+    'hover-close-reopen': ['scenario:hover-close-reopen'],
+    'hover-config-reset': ['scenario:hover-config-retirement'],
+    'hover-import-update': ['scenario:hover-foreign-dependency-update'],
+    'hover-nested-header-braces': ['scenario:hover-nested-header-braces'],
+    'exact service hover assertion': ['scenario:hover-exact-service-assertion'],
+    'unknown invocation is null in an otherwise valid document': ['scenario:hover-unknown-invocation-null'],
+  },
+  'vscode/test/features/hover/hover-lifecycle.test.cjs': {
+    'hover answers with the declaration while verification is still running': ['scenario:hover-before-verification-completes'],
+    'a cancelled hover leaves the shared analysis running for its sibling': ['scenario:hover-shared-analysis-cancellation'],
+    'closing and reopening the same version cannot deliver the old pending hover': ['scenario:hover-close-reopen'],
+    'a configuration reset retires pending hover, the report and the index, then answers afresh': ['scenario:configuration-changes', 'scenario:hover-config-retirement'],
+    'a backend generation change retires the hover that started before it': ['scenario:hover-config-retirement'],
+  },
+  'vscode/test/features/hover/hover-provider.test.cjs': {
+    'a Markdown declaration answer is appended as Markdown, untrusted and without HTML': ['scenario:hover-provider-markup'],
+    'plaintext answers (proof status, Outdated declarations) are appended as escaped text only': ['scenario:hover-provider-plaintext-escaping'],
+    'null, cancelled, edited and restarted requests produce no hover widget': ['scenario:hover-config-retirement'],
+  },
+  'vscode/test/features/navigation/definition.test.cjs': {
+    'handler:DafnyDefinitionHandler: shadowing follows compiler scopes, and edits, stale versions and cancellation are honoured': ['scenario:cancellation'],
+  },
+  'vscode/test/features/navigation/lookup-migration.test.cjs': {
+    'scenario:lookup-migration-incomplete-edit: lookups away from an incomplete insertion keep exact relocated ranges': ['scenario:lookup-migration-incomplete-edit'],
+    'scenario:lookup-migration-foreign-dependency: a dependency target survives a local edit and is dropped when the dependency or the imports change': ['scenario:lookup-migration-foreign-dependency'],
+    'scenario:lookup-utf16-multichange: several sequential changes in one notification relocate by UTF-16 units across CRLF and astral text': ['scenario:lookup-utf16-multichange'],
+    'scenario:lookup-conservative-invalidation: edited names, crossed declarations, whole-buffer replacement and newly exposed or declared names retire bindings': ['scenario:lookup-conservative-invalidation'],
+    'scenario:lookup-conservative-invalidation: a for-init scope removed without touching a brace, and a name our keyword list rejects, retire their bindings': ['scenario:lookup-conservative-invalidation'],
+    'scenario:lookup-structural-provenance: the outdated outline drops members whose enclosing declaration was closed above them': ['scenario:lookup-structural-provenance'],
+    'scenario:lookup-proof-edit-isolation: historical lookups grant no rename or verification authority, and specification-comment edits disturb nothing': ['scenario:lookup-proof-edit-isolation'],
+    'scenario:lookup-close-reopen-config: close and reopen, a configuration reset and a new backend generation never revive historical lookups': ['scenario:lookup-close-reopen-config'],
+    'scenario:lookup-cancel-stale-generation: cancelled, superseded and wrongly versioned requests get an error, never a historical answer': ['scenario:lookup-cancel-stale-generation'],
+    'scenario:lookup-lexical-context-invalidation: comments, strings and new qualifiers around unchanged text retire its bindings': ['scenario:lookup-lexical-context-invalidation'],
+    'scenario:lookup-structural-provenance: a changed enclosing scope retires the bindings inside it and only those': ['scenario:lookup-structural-provenance'],
+    'scenario:lookup-moved-block-binding: text moved to another scope has no historical binding at its new place': ['scenario:lookup-moved-block-binding'],
+    'scenario:lookup-overload-expression-provenance: a call keeps its overload only while its whole expression is unchanged': ['scenario:lookup-overload-expression-provenance'],
+    'scenario:lookup-declaration-header-invalidation: a changed declaration type, signature or inheritance list voids every historical lookup': ['scenario:lookup-declaration-header-invalidation'],
+    'scenario:lookup-receiver-shadow-provenance: a newly declared receiver name retires member lookups through it': ['scenario:lookup-receiver-shadow-provenance'],
+    'scenario:lookup-same-depth-brace-identity: retyping an enclosing brace retires what it encloses even though depth and text are equal': ['scenario:lookup-same-depth-brace-identity'],
+    'scenario:lookup-metadata-overhead: one change costs a fixed number of text scans and keeps metadata size, whatever the record count': ['scenario:lookup-metadata-overhead'],
+    'scenario:lookup-nested-metadata-overhead: deep brace nesting adds no text scans and keeps every nested binding exact': ['scenario:lookup-nested-metadata-overhead'],
+  },
+  'vscode/test/features/navigation/references.test.cjs': {
+    'handler:DafnyReferencesHandler: unsaved buffers, edits during the search, stale versions and cancellation': ['scenario:cancellation'],
+  },
+  'vscode/test/features/navigation/rename.test.cjs': {
+    'handler:DafnyRenameHandler: a rename the compiler rejects, a broken dependent, stale versions and cancellation never return edits': ['scenario:cancellation'],
+  },
+  'vscode/test/features/project/multi-file.test.cjs': {
+    'dependency edits, opens and closes invalidate only dependent documents': ['scenario:multi-file'],
+    'a project-file change re-resolves every document the project owns': ['scenario:multi-file'],
+    'conflicting open buffers for one aliased file are refused instead of guessed': ['scenario:multi-file'],
+  },
+  'vscode/test/features/retention/managed-request-cancel-delivery.test.cjs': {
+    'scenario:managed-request-cancel-delivery: cancellation after the server reply and before delivery cannot return success': ['scenario:managed-request-cancel-delivery'],
+    'scenario:managed-request-cancel-delivery: a reply that is both cancelled and superseded is never delivered, and an already cancelled request reaches no server': ['scenario:managed-request-cancel-delivery'],
+    'scenario:managed-request-cancel-delivery: the manager alone rejects a cancellation that lands after its client has accepted the reply': ['scenario:managed-request-cancel-delivery'],
+  },
+  'vscode/test/features/retention/managed-request-retirement-source.test.cjs': {
+    'scenario:managed-request-retirement-source: a source edit while the old server retires rejects the waiting request before any client is acquired': ['scenario:managed-request-retirement-source'],
+    'scenario:managed-request-retirement-source: an unchanged source waits for the retirement and is served by the replacement': ['scenario:managed-request-retirement-source'],
+  },
+  'vscode/test/features/retention/managed-request-source-delivery.test.cjs': {
+    'scenario:managed-request-source-delivery: a version edit after the server reply and before delivery rejects the request': ['scenario:managed-request-source-delivery'],
+    'scenario:managed-request-source-delivery: a same-version text change after the server reply and before delivery rejects the request': ['scenario:managed-request-source-delivery'],
+    'scenario:managed-request-source-delivery: a version and text edit after the server reply and before delivery rejects the request': ['scenario:managed-request-source-delivery'],
+    'scenario:managed-request-source-delivery: a close after the server reply and before delivery rejects the request': ['scenario:managed-request-source-delivery'],
+    'scenario:managed-request-source-delivery: an unchanged current source receives the server reply itself': ['scenario:managed-request-source-delivery'],
+    'scenario:managed-request-source-delivery: the manager alone rejects a source that changes after its client has accepted the reply': ['scenario:managed-request-source-delivery'],
+  },
+  'vscode/test/features/retention/managed-workspace-cancel-delivery.test.cjs': {
+    'scenario:managed-workspace-cancel-delivery: cancellation between the server replies and delivery cannot return workspace symbols': ['scenario:managed-workspace-cancel-delivery'],
+  },
+  'vscode/test/features/retention/native-observer-owned-retirement-identity.test.cjs': {
+    'scenario:native-observer-owned-retirement-identity: retirement rechecks the owned birth; a changed identity is not signalled and no replacement is admitted': ['scenario:native-observer-owned-retirement-identity'],
+    'scenario:native-observer-owned-retirement-identity: repeated worker generations retire to quiescence and no owned entry is retained': ['scenario:native-observer-owned-retirement-identity'],
+  },
+  'vscode/test/features/retention/native-observer-source-synchronization.test.cjs': {
+    'scenario:native-observer-source-synchronization: server observations are bound to the synchronized URI, version, text and open lifetime': ['scenario:status-synchronization-reopen-guard', 'scenario:native-observer-source-synchronization'],
+    'scenario:native-observer-source-synchronization: an edit or close during server start-up never synchronizes the superseded source': ['scenario:native-observer-source-synchronization'],
+  },
+  'vscode/test/features/retention/retention-build-admission-ack.test.cjs': {
+    'scenario:retention-build-admission-ack: the launcher waits for the ownership acknowledgement before starting the unchanged build command': ['scenario:retention-build-admission-ack'],
+    'scenario:retention-build-admission-ack: the running build child identity is the one transferred to its owner': ['scenario:retention-owned-process-registration'],
+  },
+  'vscode/test/features/retention/retention-build-deadline-refusal.test.cjs': {
+    'scenario:retention-build-deadline-refusal: a build whose ownership is never acknowledged fails at the build deadline without running the command': ['scenario:retention-build-deadline-refusal'],
+    'scenario:retention-build-deadline-refusal: a refusal that arrives after the launcher is ready cannot be overtaken by a fast build': ['scenario:retention-build-deadline-refusal'],
+  },
+  'vscode/test/features/retention/retention-cancel-replacement-capacity.test.cjs': {
+    'scenario:retention-cancel-replacement-capacity: a cancelled worker closes before the queued replacement spawns and capacity is never exceeded': ['scenario:retention-cancel-replacement-capacity'],
+  },
+  'vscode/test/features/retention/retention-client-shutdown-deadline.test.cjs': {
+    'scenario:retention-client-shutdown-deadline: an uncooperative server rejects disposal at the 1000 ms deadline and is then terminated': ['scenario:retention-client-shutdown-deadline'],
+    'scenario:retention-client-shutdown-deadline: a cooperative server is confirmed closed well inside the same deadline': ['scenario:retention-client-shutdown-deadline'],
+  },
+  'vscode/test/features/retention/retention-directory-lifetime.test.cjs': {
+    'scenario:retention-directory-lifetime: service disposal keeps its directory until the live compiler worker has closed': ['scenario:retention-directory-lifetime'],
+  },
+  'vscode/test/features/retention/retention-invalid-reset-atomic.test.cjs': {
+    'scenario:retention-invalid-reset-atomic: a refused configuration cancels nothing and replaces nothing': ['scenario:retention-invalid-reset-atomic'],
+  },
+  'vscode/test/features/retention/retention-legacy-owner-capability.test.cjs': {
+    'scenario:retention-legacy-owner-capability: an owner without the capability gets spawn notifications and no registration request': ['scenario:retention-legacy-owner-capability'],
+    'scenario:retention-legacy-owner-capability: an owner that advertises the capability must acknowledge before work is dispatched': ['scenario:retention-legacy-owner-capability'],
+  },
+  'vscode/test/features/retention/retention-manager-bounded-failure.test.cjs': {
+    'scenario:retention-manager-bounded-failure: a server that never exits fails its retirement within the closure deadline, is terminated, and stays reported': ['scenario:retention-manager-bounded-failure'],
+  },
+  'vscode/test/features/retention/retention-manager-failure-poison.test.cjs': {
+    'scenario:retention-manager-failure-poison: an unconfirmed physical close keeps exactly its configuration poisoned': ['scenario:retention-manager-failure-poison'],
+  },
+  'vscode/test/features/retention/retention-manager-per-key-barrier.test.cjs': {
+    'scenario:retention-manager-per-key-barrier: only the retiring configuration is barred, and only until its physical close': ['scenario:retention-manager-per-key-barrier'],
+    'scenario:retention-manager-per-key-barrier: a folder restart admits its replacement server only after the old server and workers are gone': ['scenario:retention-manager-per-key-barrier'],
+  },
+  'vscode/test/features/retention/retention-native-close-reopen.test.cjs': {
+    'scenario:retention-native-close-reopen: closing and reopening a document reuses the same processes and retains no document state': ['scenario:retention-native-close-reopen'],
+  },
+  'vscode/test/features/retention/retention-native-compiler-latency.test.cjs': {
+    'scenario:retention-native-compiler-latency: warm edits are served by the retained worker without paying process start-up again': ['scenario:retention-native-compiler-latency'],
+  },
+  'vscode/test/features/retention/retention-native-process-quiescence.test.cjs': {
+    'scenario:retention-native-process-quiescence: after disposal no owned process, descendant, request, handler or directory remains': ['scenario:retention-native-process-quiescence'],
+  },
+  'vscode/test/features/retention/retention-native-scoped-recovery.test.cjs': {
+    'scenario:retention-native-scoped-recovery: restarting one folder retires only its server and workers, repeatedly': ['scenario:retention-native-scoped-recovery'],
+  },
+  'vscode/test/features/retention/retention-native-ten-edits.test.cjs': {
+    'scenario:retention-native-ten-edits: ten edits reuse one server and one compiler worker and leave nothing queued': ['scenario:retention-native-ten-edits'],
+  },
+  'vscode/test/features/retention/retention-native-thread-readback.test.cjs': {
+    'scenario:retention-native-thread-readback: owned thread counts read back from the kernel stay within Dafny\'s tolerance over ten edits': ['scenario:retention-native-thread-readback'],
+    'scenario:retention-native-thread-readback: the readback counts a process that really adds threads and refuses a changed identity': ['scenario:retention-native-thread-readback'],
+  },
+  'vscode/test/features/retention/retention-owned-process-refusal.test.cjs': {
+    'scenario:retention-owned-process-refusal: registration refuses every identity that is not a live private-session child of the owner': ['scenario:retention-owned-process-refusal'],
+    'scenario:retention-owned-process-refusal: a refused registration fails the worker task and leaves no worker behind (injected owner refusal)': ['scenario:retention-owned-process-refusal'],
+  },
+  'vscode/test/features/retention/retention-owned-process-registration.test.cjs': {
+    'scenario:retention-owned-process-registration: the server transfers each compiler worker identity to its client and releases it on confirmed close': ['scenario:retention-owned-process-registration'],
+    'scenario:retention-owned-process-registration: a live private-session child of the owner is accepted with its exact identity': ['scenario:retention-owned-process-registration'],
+  },
+  'vscode/test/features/retention/retention-queued-original-deadline.test.cjs': {
+    'scenario:retention-queued-original-deadline: work queued behind a barrier times out at its original deadline and never spawns after disposal': ['scenario:retention-queued-original-deadline'],
+    'scenario:retention-queued-original-deadline: a delayed dispatch carries the deadline measured at the original request': ['scenario:retention-queued-original-deadline'],
+    'scenario:retention-queued-original-deadline: work queued behind a busy worker keeps its own deadline': ['scenario:retention-queued-original-deadline'],
+  },
+  'vscode/test/features/retention/retention-raw-stdio-group-cleanup.test.cjs': {
+    'scenario:retention-raw-stdio-group-cleanup: a raw stdio owner retires the server group and every registered worker group after an ignored shutdown': ['scenario:retention-raw-stdio-group-cleanup'],
+    'scenario:retention-raw-stdio-group-cleanup: an acknowledged raw shutdown leaves both sessions empty without any forced cleanup': ['scenario:retention-raw-stdio-group-cleanup'],
+  },
+  'vscode/test/features/retention/retention-reset-admission-barrier.test.cjs': {
+    'scenario:retention-reset-admission-barrier: the next generation cannot spawn until the previous generation has physically retired': ['scenario:retention-reset-admission-barrier'],
+  },
+  'vscode/test/features/retention/retention-reset-unique-paths.test.cjs': {
+    'scenario:retention-reset-unique-paths: rapid reset generations never share worker directories': ['scenario:retention-reset-unique-paths'],
+  },
+  'vscode/test/features/retention/retention-resource-guard.test.cjs': {
+    'scenario:retention-resource-guard: a guard cannot attribute or stop a process whose birth is not the owned one': ['scenario:retention-resource-guard'],
+  },
+  'vscode/test/features/retention/retention-server-crash-frozen-worker.test.cjs': {
+    'scenario:retention-server-crash-frozen-worker: a server crash cannot orphan a frozen compiler worker, and the folder recovers': ['scenario:retention-server-crash-frozen-worker'],
+  },
+  'vscode/test/features/retention/retention-worker-close-confirmation.test.cjs': {
+    'scenario:retention-worker-close-confirmation: disposal returns only after a busy compiler worker has physically closed': ['scenario:retention-worker-close-confirmation'],
+    'scenario:retention-worker-close-confirmation: an idle worker retires cooperatively and is closed before disposal returns': ['scenario:retention-worker-close-confirmation'],
+  },
+  'vscode/test/features/retention/retention-worker-crash-descendant.test.cjs': {
+    'scenario:retention-worker-crash-descendant: a crashed worker\'s descendant is retired before its replacement runs': ['scenario:retention-worker-crash-descendant'],
+  },
+  'vscode/test/features/retention/retention-zombie-readback-boundary.test.cjs': {
+    'scenario:retention-zombie-readback-boundary: a zombie entry is visible in the readback but is not live work': ['scenario:retention-zombie-readback-boundary'],
+    'scenario:retention-zombie-readback-boundary: a session holding only zombie entries is confirmed without waiting; an expired deadline is refused': ['scenario:retention-zombie-readback-boundary'],
+    'scenario:retention-zombie-readback-boundary: an exited thread-group leader whose thread still runs is live work, not a zombie entry': ['scenario:retention-zombie-readback-boundary'],
+  },
+  'vscode/test/features/retention/rpc-cancel-write-settlement.test.cjs': {
+    'scenario:rpc-cancel-write-settlement: a cancel whose notification cannot be written still settles once and releases timer, listener and peer': ['scenario:rpc-cancel-write-settlement'],
+    'scenario:rpc-cancel-write-settlement: a successful cancel write settles the request and keeps the peer usable; a late reply is ignored': ['scenario:rpc-cancel-write-settlement'],
+  },
+  'vscode/test/features/retention/rpc-timeout-write-settlement.test.cjs': {
+    'scenario:rpc-timeout-write-settlement: a timeout whose cancel notification cannot be written settles, closes the peer and retains no request state': ['scenario:rpc-timeout-write-settlement'],
+    'scenario:rpc-timeout-write-settlement: a timeout with a signal releases the abort listener, and aborting afterwards does nothing': ['scenario:rpc-timeout-write-settlement'],
+  },
+  'vscode/test/features/startup/status-bar-recovery.test.cjs': {
+    'a crashed server is restarted for the open documents it owned': ['scenario:restarts'],
+    'a killed native server is replaced by a fresh server for its open document': ['scenario:restarts'],
+  },
+  'vscode/test/features/testing/automatic.test.cjs': {
+    'scenario:testing-automatic-terminal': ['scenario:testing-automatic-terminal'],
+    'scenario:testing-automatic-queued-running': ['scenario:testing-automatic-queued-running'],
+    'scenario:testing-automatic-document-job-boundary': ['scenario:testing-automatic-document-job-boundary'],
+    'scenario:testing-automatic-classification': ['scenario:testing-automatic-classification'],
+    'scenario:testing-automatic-entry-audit': ['scenario:testing-automatic-entry-audit'],
+    'scenario:testing-automatic-companion-idempotence': ['scenario:testing-automatic-companion-idempotence'],
+    'scenario:testing-automatic-companion-idempotence: a status-side stop followed by a skip report is one outcome': ['scenario:testing-automatic-companion-idempotence'],
+    'scenario:testing-automatic-manual-overlap': ['scenario:testing-automatic-manual-overlap'],
+    'scenario:testing-automatic-multi-file': ['scenario:testing-automatic-multi-file'],
+    'scenario:testing-automatic-source-guard': ['scenario:testing-automatic-source-guard'],
+    'scenario:testing-automatic-edit-invalidation': ['scenario:testing-automatic-edit-invalidation'],
+    'scenario:testing-automatic-cancel-retry': ['scenario:testing-automatic-cancel-retry'],
+    'scenario:testing-automatic-config-restart': ['scenario:configuration-changes', 'scenario:testing-automatic-config-restart'],
+    'scenario:testing-automatic-crash': ['scenario:testing-automatic-crash'],
+    'scenario:testing-automatic-visibility-stop': ['scenario:testing-automatic-visibility-stop'],
+    'scenario:testing-automatic-disposal-end-once': ['scenario:testing-automatic-disposal-end-once'],
+    'scenario:testing-automatic-compiler-recovery': ['scenario:testing-automatic-compiler-recovery'],
+    'scenario:testing-automatic-report-errors': ['scenario:testing-automatic-report-errors'],
+    'scenario:testing-automatic-malformed-status': ['scenario:testing-automatic-malformed-status'],
+    'scenario:testing-automatic-duration': ['scenario:testing-automatic-duration'],
+  },
+  'vscode/test/features/testing/exclusions-and-state-transitions.test.cjs': {
+    'scenario:testing-overlapping-includes': ['scenario:testing-overlapping-includes'],
+    'scenario:testing-parent-exclusions': ['scenario:testing-parent-exclusions'],
+    'scenario:testing-native-run-cancellation': ['scenario:testing-native-run-cancellation'],
+    'scenario:testing-profile-cancellation': ['scenario:testing-profile-cancellation'],
+    'scenario:testing-command-cancellation': ['scenario:testing-command-cancellation'],
+    'scenario:testing-profile-cancellation: a token cancelled before the handler runs starts nothing': ['scenario:testing-profile-cancellation'],
+    'scenario:testing-command-cancellation: the command cancels every concurrent run': ['scenario:testing-command-cancellation'],
+    'scenario:testing-disposal': ['scenario:testing-disposal'],
+    'scenario:testing-multi-file-identity': ['scenario:testing-multi-file-identity'],
+    'scenario:testing-stale-selection': ['scenario:testing-stale-selection'],
+    'scenario:testing-overlapping-runs': ['scenario:testing-overlapping-runs'],
+    'scenario:testing-visibility-toggle': ['scenario:testing-visibility-toggle'],
+  },
+  'vscode/test/features/testing/hierarchy.test.cjs': {
+    'scenario:testing-hierarchy-current-symbols': ['scenario:testing-hierarchy-current-symbols'],
+    'scenario:testing-hierarchy-fallback-contracts': ['scenario:testing-hierarchy-fallback-contracts'],
+    'scenario:testing-hierarchy-overloaded-identities': ['scenario:testing-hierarchy-overloaded-identities'],
+    'scenario:testing-hierarchy-inherited-context': ['scenario:testing-hierarchy-inherited-context'],
+    'scenario:testing-hierarchy-no-parent-proof-results': ['scenario:testing-hierarchy-no-parent-proof-results'],
+    'scenario:testing-hierarchy-parent-exclusions': ['scenario:testing-hierarchy-parent-exclusions'],
+    'scenario:testing-hierarchy-parent-deduplication': ['scenario:testing-hierarchy-parent-deduplication'],
+    'scenario:testing-hierarchy-recursive-removal': ['scenario:testing-hierarchy-recursive-removal'],
+    'scenario:testing-hierarchy-historical-rejection': ['scenario:testing-hierarchy-historical-rejection'],
+    'scenario:testing-hierarchy-unmatched-symbols': ['scenario:testing-hierarchy-unmatched-symbols'],
+    'scenario:testing-hierarchy-missing-locations': ['scenario:testing-hierarchy-missing-locations'],
+    'scenario:testing-hierarchy-stale-async-source': ['scenario:testing-hierarchy-stale-async-source'],
+    'scenario:testing-hierarchy-reopen-session': ['scenario:testing-hierarchy-reopen-session'],
+    'scenario:testing-hierarchy-config-restart': ['scenario:configuration-changes', 'scenario:testing-hierarchy-config-restart'],
+    'scenario:testing-hierarchy-visibility-disposal': ['scenario:testing-hierarchy-visibility-disposal'],
+    'scenario:testing-hierarchy-automatic-manual-overlap': ['scenario:testing-hierarchy-automatic-manual-overlap'],
+    'scenario:testing-hierarchy-documented-collection-api': ['scenario:testing-hierarchy-documented-collection-api'],
+    'scenario:testing-hierarchy-native-compiler-provenance': ['scenario:testing-hierarchy-native-compiler-provenance'],
+  },
+});
 const byId = new Map(specs.map(spec => [spec.id, spec]));
 async function probe(row, ctx) {
   const spec = byId.get(row.id);
   if (!spec || row.kind !== spec.kind || JSON.stringify(row.detail) !== JSON.stringify(spec.detail)) throw Error('Scenario identity/detail mismatch: ' + row.id);
   const evidence = [], unmet = [];
-  for (const binding of spec.controlAssertions) {
+  for (const binding of [...spec.controlAssertions, ...(featureBindings.get(spec.id) || [])]) {
     let observation;
     try { observation = await ctx.requireAssertion(binding.file, binding.name); }
     catch (error) { observation = {status: 'fail', reason: String(error.message || error)}; }
@@ -495,4 +840,4 @@ async function probe(row, ctx) {
     observationComplete: true
   };
 }
-module.exports = {specs, files, probe};
+module.exports = {specs, featureBindings, files, probe};

@@ -4,6 +4,7 @@
 // A successful bounded observation does not supply paired native evidence or independent judgments.
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
+const {bindFeatures} = require('./feature-bindings.cjs');
 const freeze = value => { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; };
 const specs = freeze([
   {
@@ -1651,6 +1652,59 @@ const contracts = freeze({
   }
 });
 
+const featureBindings = bindFeatures(specs, {
+  'vscode/test/features/contributions/commands.test.cjs': {
+    'every contributed command is registered at activation and every registered solidityLean command is contributed': [
+      'contribution:commands/0', 'contribution:commands/1', 'contribution:commands/2', 'contribution:commands/3', 'contribution:commands/4',
+      'contribution:commands/5', 'contribution:commands/6', 'contribution:commands/7'],
+    'command titles carry the extension category and name what the command really produces': [
+      'contribution:commands/0', 'contribution:commands/1', 'contribution:commands/2', 'contribution:commands/3', 'contribution:commands/4',
+      'contribution:commands/5', 'contribution:commands/6', 'contribution:commands/7'],
+  },
+  'vscode/test/features/contributions/context-menu.test.cjs': {
+    'the editor context opens one Solidity submenu only in trusted file-backed Solidity editors': ['contribution:submenus/0', 'contribution:menus/editor/context/0'],
+    'every submenu item names a contributed command and keeps the trusted file scope': [
+      'contribution:menus/dafny.context/0', 'contribution:menus/dafny.context/1', 'contribution:menus/dafny.context/2',
+      'contribution:menus/dafny.context/3', 'contribution:menus/dafny.context/4', 'contribution:menus/dafny.context/5',
+      'contribution:menus/dafny.context/6'],
+    'submenu items use one 7_SolidityLean group in Dafny order, Solidity-only actions after them': [
+      'contribution:menus/editor/context/0', 'contribution:menus/dafny.context/0', 'contribution:menus/dafny.context/1',
+      'contribution:menus/dafny.context/2', 'contribution:menus/dafny.context/3', 'contribution:menus/dafny.context/4',
+      'contribution:menus/dafny.context/5', 'contribution:menus/dafny.context/6'],
+    'every extra menu condition is a context key that production code sets': ['contribution:menus/dafny.context/4', 'contribution:menus/dafny.context/5', 'contribution:menus/dafny.context/6'],
+  },
+  'vscode/test/features/contributions/keybindings.test.cjs': {
+    'keybindings use the Dafny keys, valid key tokens and the trusted Solidity scope': [
+      'contribution:keybindings/0', 'contribution:keybindings/1', 'contribution:keybindings/2', 'contribution:keybindings/3', 'contribution:keybindings/4',
+      'contribution:keybindings/5'],
+  },
+  'vscode/test/features/contributions/language.test.cjs': {
+    'the Solidity language and grammar contributions point at existing consistent files': ['contribution:languages/0', 'contribution:grammars/0'],
+    'editing configuration covers comments, brackets, auto-closing and surrounding pairs consistently': ['contribution:languages/0'],
+    'the grammar scopes line and block comments with the configured delimiters': ['contribution:grammars/0'],
+  },
+  'vscode/test/features/contributions/settings.test.cjs': {
+    'every contributed setting is read by production code under its own name': [
+      'contribution:configuration/0', 'contribution:configuration/0/properties/dafny.automaticVerification',
+      'contribution:configuration/0/properties/dafny.verificationTimeLimit', 'contribution:configuration/0/properties/dafny.verificationVirtualCores',
+      'contribution:configuration/0/properties/dafny.displayGutterStatus', 'contribution:configuration/0/properties/dafny.displayVerificationAsTests',
+      'contribution:configuration/0/properties/dafny.cliPath', 'contribution:configuration/0/properties/dafny.compilerOutputDir',
+      'contribution:configuration/0/properties/dafny.dotnetExecutablePath', 'contribution:configuration/0/properties/dafny.colorVerificationTrace'],
+    'setting schemas are well formed: defaults validate and executable paths need trust': [
+      'contribution:configuration/0', 'contribution:configuration/0/properties/dafny.automaticVerification',
+      'contribution:configuration/0/properties/dafny.verificationTimeLimit', 'contribution:configuration/0/properties/dafny.verificationVirtualCores',
+      'contribution:configuration/0/properties/dafny.displayGutterStatus', 'contribution:configuration/0/properties/dafny.displayVerificationAsTests',
+      'contribution:configuration/0/properties/dafny.cliPath', 'contribution:configuration/0/properties/dafny.compilerOutputDir',
+      'contribution:configuration/0/properties/dafny.dotnetExecutablePath', 'contribution:configuration/0/properties/dafny.colorVerificationTrace'],
+    'Dafny settings map to the documented analogues and absent ones stay absent until read': [
+      'contribution:configuration/0', 'contribution:configuration/0/properties/dafny.automaticVerification',
+      'contribution:configuration/0/properties/dafny.verificationTimeLimit', 'contribution:configuration/0/properties/dafny.verificationVirtualCores',
+      'contribution:configuration/0/properties/dafny.displayGutterStatus', 'contribution:configuration/0/properties/dafny.displayVerificationAsTests',
+      'contribution:configuration/0/properties/dafny.cliPath', 'contribution:configuration/0/properties/dafny.compilerOutputDir',
+      'contribution:configuration/0/properties/dafny.dotnetExecutablePath', 'contribution:configuration/0/properties/dafny.colorVerificationTrace'],
+  },
+});
+const featureBoundary = 'feature test over the manifest, configuration files or an injected VS Code; not native rendering or dispatch';
 const files = Object.freeze([...new Set(Object.values(contracts).flatMap(entry => entry.assertions.map(row => row.file)))].sort());
 const sourceFiles = Object.freeze(['vscode/package.json','vscode/src/extension.cjs','vscode/src/editor-services.cjs','vscode/src/source-commands.cjs','vscode/src/trace-presentation.cjs','vscode/src/lsp-server.cjs']);
 const byId = new Map(specs.map(row => [row.id, row]));
@@ -1732,14 +1786,15 @@ async function probe(row,ctx) {
   if(observed.ambiguous)unmet.push('Candidate contribution selector is ambiguous; no matching entry may be silently chosen.');
   if(comparison.length)unmet.push('Raw original declaration differs at '+comparison.map(entry=>entry.pointer).join(', ')+'.');
   for(const name of sourceFiles){const item=sourceEvidence(ctx,name);evidence.push(item);if(item.error)unmet.push('Current candidate source evidence unavailable: '+name);}
-  for(const assertion of contract.assertions){
+  const assertions=[...contract.assertions,...(featureBindings.get(spec.id)||[]).map(binding=>({...binding,boundary:featureBoundary}))];
+  for(const assertion of assertions){
     let actual;
     try { actual=await ctx.requireAssertion(assertion.file,assertion.name); }
     catch(error) { actual={file:assertion.file,name:assertion.name,status:'missing',reason:String(error.message||error)}; }
     evidence.push({kind:'bounded-production-assertion',boundary:assertion.boundary,expected:{file:assertion.file,name:assertion.name,status:'pass'},actual});
     if(!actual||actual.status!=='pass'||actual.file!==assertion.file||actual.name!==assertion.name)unmet.push('Exact production assertion has no matching passing observation: '+assertion.file+' :: '+assertion.name);
   }
-  if(!contract.assertions.length)evidence.push({kind:'bounded-production-assertion',available:false,reason:'No existing named production activation assertion establishes this contribution; manifest comparison remains independently executable.'});
+  if(!assertions.length)evidence.push({kind:'bounded-production-assertion',available:false,reason:'No existing named production activation assertion establishes this contribution; manifest comparison remains independently executable.'});
   const prerequisites=ctx.nativePrerequisites;
   evidence.push({kind:'native-prerequisites',actual:prerequisites?structuredClone(prerequisites):null,scope:'Tool/path availability is not a paired current-source native receipt or an independent judgment.'});
   if(prerequisites?.pairedSession!==true)unmet.push('No current paired native session receipt was supplied.');
@@ -1751,6 +1806,6 @@ async function probe(row,ctx) {
   const reason=missing
     ? 'Observed candidate contribution/interface absent; original required declaration remains missing. '+contract.note
     : 'Observed candidate declaration '+(!observed.present?'is absent but lacks a current-source binding':comparison.length?'differs from original':'matches raw original')+'; '+(failedAssertions?failedAssertions+' exact named control observations did not pass; ':'')+'original native/lifecycle/judgment requirements remain unmet. '+contract.note;
-  return {status:missing?'missing':'fail',mode:contract.assertions.length?'injected':'offline',reason,evidence,unmet:[...new Set(unmet)],observationComplete:true};
+  return {status:missing?'missing':'fail',mode:assertions.length?'injected':'offline',reason,evidence,unmet:[...new Set(unmet)],observationComplete:true};
 }
-module.exports={specs,files,sourceFiles,probe};
+module.exports={specs,contracts,featureBindings,files,sourceFiles,probe};

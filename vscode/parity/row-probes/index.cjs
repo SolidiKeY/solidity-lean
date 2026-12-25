@@ -8,7 +8,7 @@ const entries = groups.flatMap(group => group.specs.map(spec => ({group, spec}))
 const byId = new Map(entries.map(entry => [entry.spec.id, entry]));
 assert.equal(byId.size, entries.length, 'duplicate executable row spec');
 const specs = entries.map(({spec}) => ({id: spec.id, kind: spec.kind, detail: spec.detail}));
-const files = [...new Set(groups.flatMap(group => group.files || group.specs.flatMap(spec => (spec.assertions || []).map(binding => binding.file))))].sort();
+const files = [...new Set(groups.flatMap(group => group.files || group.specs.flatMap(spec => (spec.assertions || []).map(binding => binding.file))).concat(groups.flatMap(group => [...group.featureBindings.values()].flat().map(binding => binding.file))))].sort();
 function validateRows(inventory) {
   const all = [...inventory.features, ...inventory.mechanical.rows];
   assert.deepEqual(all.map(row => row.id).sort(), specs.map(row => row.id).sort(), 'executable row coverage mismatch');
@@ -47,4 +47,4 @@ async function probe(row, ctx) {
   assert.ok(Array.isArray(result.evidence) && result.evidence.length, row.id + ': actual observation evidence required');
   return result;
 }
-module.exports = {specs, files, validateRows, fromCatalog, binding, probe};
+module.exports = {groups, specs, files, validateRows, fromCatalog, binding, probe};

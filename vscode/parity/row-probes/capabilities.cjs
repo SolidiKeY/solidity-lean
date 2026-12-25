@@ -1,6 +1,7 @@
 'use strict';
 // Executable capability observations. Expected rows are fixtures, not prior verdicts.
 const assert = require('node:assert/strict');
+const {bindFeatures} = require('./feature-bindings.cjs');
 const specs = [
   {
     "id": "submenus:dafny.context",
@@ -1889,6 +1890,377 @@ const specs = [
     ]
   }
 ];
+const featureBindings = bindFeatures(specs, {
+  'vscode/test/features/code-actions/counterexample.test.cjs': {
+    'items carry the refuted obligation position and named model variables': ['protocol:dafny/counterExample', 'handler:DafnyCounterExampleHandler'],
+    'only validated refuted evidence becomes an item; no fields are invented': ['protocol:dafny/counterExample', 'handler:DafnyCounterExampleHandler'],
+    'handler reads the latest verification of the current version and never starts one': ['protocol:dafny/counterExample', 'handler:DafnyCounterExampleHandler'],
+    'handler waits for running verification and refuses a result superseded by an edit': ['protocol:dafny/counterExample', 'handler:DafnyCounterExampleHandler'],
+    'cancellation releases a waiting request': ['protocol:dafny/counterExample', 'handler:DafnyCounterExampleHandler'],
+    'the server feature registers the exact Dafny wire method over RPC': ['protocol:dafny/counterExample', 'handler:DafnyCounterExampleHandler'],
+  },
+  'vscode/test/features/code-actions/formatting.test.cjs': {
+    'formatting returns one whole-document edit that keeps every token': ['handler:DafnyFormattingHandler'],
+    'an already formatted document gets no edit and is not recompiled': ['handler:DafnyFormattingHandler'],
+    'stale requests and specification moves are refused': ['handler:DafnyFormattingHandler'],
+    'the client provider maps server edits and reports no edit on refusal': ['handler:DafnyFormattingHandler'],
+  },
+  'vscode/test/features/code-actions/proof-code-actions.test.cjs': {
+    'failed verification diagnostics list lazy proof actions; proved and compiler ones do not': ['handler:DafnyCodeActionHandler', 'behavior:proof-code-actions-and-resolution'],
+    'resolution computes the command and refuses an edited document': ['handler:DafnyCodeActionHandler', 'behavior:proof-code-actions-and-resolution'],
+    'proof help resolution refuses untrusted workspaces and missing documentation': ['handler:DafnyCodeActionHandler', 'behavior:proof-code-actions-and-resolution'],
+    'plugin handlers add proof actions with owned edits and are isolated from each other': ['handler:DafnyCodeActionHandler', 'behavior:plugin-handlers-and-code-actions'],
+  },
+  'vscode/test/features/compile/compile-commands.test.cjs': {
+    'Build, Build with custom arguments, Run and Test are registered and each runs on the active saved document': ['commands:dafny.build', 'commands:dafny.buildCustomArgs', 'commands:dafny.test', 'commands:dafny.run'],
+    'custom Build with no arguments shows the NoArgumentsGiven error before admission; a cancelled prompt stays silent': ['commands:dafny.buildCustomArgs'],
+    'compile commands do nothing for an untrusted workspace or a non-Solidity editor': ['commands:dafny.build', 'commands:dafny.buildCustomArgs', 'commands:dafny.test', 'commands:dafny.run'],
+  },
+  'vscode/test/features/compile/compile-status.test.cjs': {
+    'compilation status mapping follows Dafny CompilationStatus names': ['behavior:compilation-status'],
+    'a real document service emits dafny/compilation/status after each core status, per version': ['protocol:dafny/compilation/status', 'behavior:compilation-status'],
+    'verification phases and a recompile that keeps a report close every spinner with ResolutionSucceeded': ['protocol:dafny/compilation/status', 'behavior:compilation-status'],
+    'status bar shows the active document compilation status and ignores stale, foreign and closed packets': ['protocol:dafny/compilation/status', 'behavior:compilation-status'],
+    'every Dafny compilation status name has status-bar text': ['behavior:compilation-status'],
+  },
+  'vscode/test/features/concurrency/assertion-splitting-and-task-scheduling.test.cjs': {
+    'one verification is split into one task per ready obligation, selecting exactly that function': ['behavior:assertion-splitting-and-task-scheduling'],
+    'a task is left whole when splitting cannot help or would lose evidence': ['behavior:assertion-splitting-and-task-scheduling'],
+    'scheduling order: obligations nearest the most recent edit get the highest priority': ['behavior:assertion-splitting-and-task-scheduling'],
+    'merging keeps listing order, keeps unsplit rows and rejects a task that answered another obligation': ['behavior:assertion-splitting-and-task-scheduling'],
+    'runSplit proves the obligations on several workers at once and answers one report in listing order': ['behavior:assertion-splitting-and-task-scheduling'],
+    'runSplit dispatches in scheduling order: the edited function is verified first': ['behavior:assertion-splitting-and-task-scheduling'],
+    'a refuted or pending obligation is reported for its own row only': ['behavior:assertion-splitting-and-task-scheduling'],
+    'the first failing split task cancels its siblings and frees the pool': ['behavior:assertion-splitting-and-task-scheduling'],
+    'cancelling the caller cancels every split task with the cancellation code': ['behavior:assertion-splitting-and-task-scheduling'],
+    'a worker that asks for the legacy build is reported to the caller instead of a merged report': ['behavior:assertion-splitting-and-task-scheduling'],
+    'split tasks ordered by a recent edit still take turns with another document': ['behavior:assertion-splitting-and-task-scheduling'],
+    'a listing that cannot be split runs as the one whole task': ['behavior:assertion-splitting-and-task-scheduling'],
+    'split tasks of one document do not starve another document (shared owner turn)': ['behavior:assertion-splitting-and-task-scheduling'],
+  },
+  'vscode/test/features/concurrency/cache-invalidation-and-migration.test.cjs': {
+    'the backend fingerprint is stable for unchanged inputs and changes with every relevant input': ['behavior:cache-invalidation-and-migration'],
+    'an edit that keeps size and directory metadata still invalidates, and reverting restores the old fingerprint': ['behavior:cache-invalidation-and-migration'],
+    'build artifacts belong to the full fingerprint only': ['behavior:cache-invalidation-and-migration'],
+    'the compiled-verifier fingerprint follows its runtime files and the opt-out': ['behavior:cache-invalidation-and-migration'],
+    'an unchanged document is answered from the cache; an edit misses and editing back hits again': ['behavior:cache-invalidation-and-migration'],
+    'the cache separates verification options and documents': ['behavior:cache-invalidation-and-migration'],
+    'a backend change invalidates every cached result, published report and diagnostic': ['behavior:cache-invalidation-and-migration'],
+    'a backend change during verification discards the late result instead of caching it': ['behavior:cache-invalidation-and-migration'],
+    'the result cache is bounded and evicts the least recently used entry': ['behavior:cache-invalidation-and-migration'],
+    'an edit migrates verification diagnostics to the moved code as outdated warnings, never as results': ['behavior:cache-invalidation-and-migration'],
+    'editing an imported file invalidates the importer and its cached result': ['behavior:cache-invalidation-and-migration'],
+  },
+  'vscode/test/features/concurrency/concurrent-interactions.test.cjs': {
+    'rapid-edits (injected): automatic verification on change runs once after the burst, not once per keystroke': ['setting:dafny.automaticVerification'],
+    'quiescence and disposal: no queued work, no pending request, every process exits': ['behavior:concurrent-interactions-and-large-projects'],
+    'native concurrent interactions (real server, real compiler)': ['behavior:concurrent-interactions-and-large-projects'],
+  },
+  'vscode/test/features/concurrency/frontend-vc-generation-serialization.test.cjs': {
+    'native: concurrent front-end requests run one at a time, in order, on one compiler process': ['behavior:frontend-vc-generation-serialization'],
+    'native: a compile error in one document is reported for it alone and does not disturb the next document': ['behavior:frontend-vc-generation-serialization'],
+    'native: cancelling a queued compile leaves the running one alone; cancelling the running one replaces the worker before the next': ['behavior:frontend-vc-generation-serialization'],
+    'the service keeps one front-end worker whatever the proof worker count, also after reconfiguration': ['setting:dafny.verificationVirtualCores', 'behavior:frontend-vc-generation-serialization'],
+    'one document compiles once however many requests need it at the same time': ['behavior:frontend-vc-generation-serialization'],
+    'a long proof does not delay the front end of another document, and obligations are generated from the compile they were requested for': ['behavior:frontend-vc-generation-serialization'],
+    'the verifier refuses a compile that does not belong to the text it is asked to prove': ['behavior:frontend-vc-generation-serialization'],
+  },
+  'vscode/test/features/concurrency/large-projects.test.cjs': {
+    'large file (real server, real compiler, 1000 declarations)': ['behavior:concurrent-interactions-and-large-projects'],
+  },
+  'vscode/test/features/concurrency/launch-and-concurrency.test.cjs': {
+    'workers launch lazily, never exceed the configured size and run that many tasks at once': ['behavior:launch-and-concurrency'],
+    'a pool of size one is strictly serial on one process': ['behavior:launch-and-concurrency'],
+    'launch waits for the previous generation to retire and for spawn admission': ['behavior:launch-and-concurrency'],
+    'a refused spawn admission fails only that task and the pool launches a replacement': ['behavior:launch-and-concurrency'],
+    'a crashed worker fails its task, is replaced, and concurrent tasks on other workers finish': ['behavior:launch-and-concurrency'],
+    'disposal with running and queued tasks rejects them all and leaves no process': ['behavior:launch-and-concurrency'],
+    'two workers verify the functions of one contract at the same time and the report keeps declaration order': ['behavior:launch-and-concurrency'],
+    'one worker verifies the same contract in one whole-contract task': ['behavior:launch-and-concurrency'],
+    'cancelling a parallel verification stops every split task and the edit that follows verifies only new source': ['behavior:launch-and-concurrency'],
+  },
+  'vscode/test/features/concurrency/scheduling-fairness-and-contention.test.cjs': {
+    'one owner with a deep queue cannot starve another owner (round robin between owners)': ['behavior:scheduling-fairness-and-contention'],
+    'the owner defaults to the task source, so two documents alternate without caller changes': ['behavior:scheduling-fairness-and-contention'],
+    'tasks of one owner and tasks without an owner keep first-come-first-served order': ['behavior:scheduling-fairness-and-contention'],
+    'priority orders the tasks of one owner and never lets one owner overtake another owner turn': ['behavior:scheduling-fairness-and-contention'],
+    'an owner that already waited is not overtaken by a stream of owners seen for the first time': ['behavior:scheduling-fairness-and-contention'],
+    'a continuous stream from one owner alternates with a waiting backlog instead of overtaking it': ['behavior:scheduling-fairness-and-contention'],
+    'fairness holds with several workers: every owner runs before any owner runs twice more': ['behavior:scheduling-fairness-and-contention'],
+    'contention is observable: queued and running load per owner, wait time and dispatch count': ['behavior:scheduling-fairness-and-contention'],
+    'cancelling a queued task under contention frees its turn without retiring the busy worker': ['behavior:scheduling-fairness-and-contention'],
+    'a queued task that times out under contention is rejected and never dispatched': ['behavior:scheduling-fairness-and-contention'],
+    'the owner turn table stays bounded and keeps the turns of owners that still wait': ['behavior:scheduling-fairness-and-contention'],
+  },
+  'vscode/test/features/contributions/commands.test.cjs': {
+    'every contributed command is registered at activation and every registered solidityLean command is contributed': [
+      'commands:dafny.build', 'commands:dafny.buildCustomArgs', 'commands:dafny.test', 'commands:dafny.run', 'commands:dafny.showVerificationTrace',
+      'commands:dafny.hideVerificationTrace', 'commands:dafny.copyVerificationTrace', 'commands:dafny.restartServer', 'commands:dafny.openStatusBarMenu'],
+    'command titles carry the extension category and name what the command really produces': [
+      'commands:dafny.build', 'commands:dafny.buildCustomArgs', 'commands:dafny.test', 'commands:dafny.run', 'commands:dafny.showVerificationTrace',
+      'commands:dafny.hideVerificationTrace', 'commands:dafny.copyVerificationTrace', 'commands:dafny.restartServer', 'commands:dafny.openStatusBarMenu'],
+  },
+  'vscode/test/features/contributions/context-menu.test.cjs': {
+    'the editor context opens one Solidity submenu only in trusted file-backed Solidity editors': ['submenus:dafny.context', 'menus:editor/context'],
+    'every submenu item names a contributed command and keeps the trusted file scope': ['menus:dafny.context'],
+    'submenu items use one 7_SolidityLean group in Dafny order, Solidity-only actions after them': ['menus:editor/context', 'menus:dafny.context'],
+    'every extra menu condition is a context key that production code sets': ['menus:dafny.context'],
+  },
+  'vscode/test/features/contributions/documentation.test.cjs': {
+    'README has the counterparts of Dafny manual sections 14.1 to 14.3': [
+      'documentation:14.1. Dafny functionality within VSCode', 'documentation:14.2. Gutter highlights {#sec-gutter-highlights}',
+      'documentation:14.3. The Dafny Server {#sec-old-dafny-server}'],
+    'documented keybindings, settings and gutter states match the manifest and media': [
+      'documentation:14.1. Dafny functionality within VSCode', 'documentation:14.2. Gutter highlights {#sec-gutter-highlights}',
+      'documentation:14.3. The Dafny Server {#sec-old-dafny-server}'],
+  },
+  'vscode/test/features/contributions/keybindings.test.cjs': {
+    'keybindings use the Dafny keys, valid key tokens and the trusted Solidity scope': [
+      'keybindings:dafny.build', 'keybindings:dafny.run', 'keybindings:dafny.test', 'keybindings:dafny.buildCustomArgs',
+      'keybindings:dafny.showVerificationTrace', 'keybindings:dafny.hideVerificationTrace'],
+  },
+  'vscode/test/features/contributions/language.test.cjs': {
+    'the Solidity language and grammar contributions point at existing consistent files': ['languages:dafny', 'grammars:dafny'],
+    'editing configuration covers comments, brackets, auto-closing and surrounding pairs consistently': ['languages:dafny', 'behavior:language-editing-configuration'],
+    'the grammar scopes line and block comments with the configured delimiters': ['grammars:dafny'],
+  },
+  'vscode/test/features/contributions/settings.test.cjs': {
+    'every contributed setting is read by production code under its own name': [
+      'setting:dafny.automaticVerification', 'setting:dafny.verificationTimeLimit', 'setting:dafny.verificationVirtualCores',
+      'setting:dafny.displayGutterStatus', 'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath', 'setting:dafny.compilerOutputDir',
+      'setting:dafny.dotnetExecutablePath', 'setting:dafny.colorVerificationTrace'],
+    'setting schemas are well formed: defaults validate and executable paths need trust': [
+      'setting:dafny.automaticVerification', 'setting:dafny.verificationTimeLimit', 'setting:dafny.verificationVirtualCores',
+      'setting:dafny.displayGutterStatus', 'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath', 'setting:dafny.compilerOutputDir',
+      'setting:dafny.dotnetExecutablePath', 'setting:dafny.colorVerificationTrace'],
+    'Dafny settings map to the documented analogues and absent ones stay absent until read': [
+      'setting:dafny.automaticVerification', 'setting:dafny.verificationTimeLimit', 'setting:dafny.verificationVirtualCores',
+      'setting:dafny.displayGutterStatus', 'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath', 'setting:dafny.compilerOutputDir',
+      'setting:dafny.dotnetExecutablePath', 'setting:dafny.colorVerificationTrace'],
+  },
+  'vscode/test/features/diagnostics/ghost-highlighting.test.cjs': {
+    'ghost ranges cover exactly the SolKey specification tags, with continuations, in NatSpec only': ['behavior:ghost-highlighting'],
+    'protocol: the server follows each publishDiagnostics with a dafny/ghost/diagnostics batch for that text': ['protocol:dafny/ghost/diagnostics', 'behavior:ghost-highlighting'],
+    'the producer is discovered by the server feature registry, follows the document-status hook without wrapping notify, and disposal unsubscribes': ['protocol:dafny/ghost/diagnostics', 'behavior:ghost-highlighting'],
+    'client: ghost ranges decorate only their document version, follow edits and clear on close': ['setting:dafny.markGhostStatements', 'behavior:ghost-highlighting'],
+    'client: the decoration type and listeners are owned by the feature registry': ['behavior:ghost-highlighting'],
+  },
+  'vscode/test/features/diagnostics/parse-resolution-verification.test.cjs': {
+    'diagnosticPhase names the phase from solc kinds and verifier ownership': ['behavior:parse-resolution-verification-diagnostics'],
+    'a parse failure, then a resolution failure, then a verification failure each reach the document stream': ['behavior:parse-resolution-verification-diagnostics'],
+  },
+  'vscode/test/features/diagnostics/related-errors.test.cjs': {
+    'relatedDecorations keeps only valid locations in the requested document, from any owner': ['behavior:related-errors', 'behavior:expanded-related-diagnostics'],
+    'related errors decorate same-file locations, expand foreign ones into their own editor, and ignore other sources': ['behavior:related-errors', 'behavior:expanded-related-diagnostics'],
+    'server related information reaches decorations, migrates with edits and is cleared on close': ['behavior:related-errors', 'behavior:expanded-related-diagnostics'],
+  },
+  'vscode/test/features/diagnostics/squiggles.test.cjs': {
+    'compiler squiggles keep severity, code and solc source next to proof squiggles': ['behavior:parse-resolution-verification-diagnostics'],
+  },
+  'vscode/test/features/gutter/code-lens.test.cjs': {
+    'symbol lenses are served by the one client command pair, with the lens target as sent': ['protocol:dafny/textDocument/verifySymbol', 'protocol:dafny/textDocument/cancelVerifySymbol'],
+  },
+  'vscode/test/features/gutter/gutter-view.test.cjs': {
+    'icon mapping covers every line status and unknown codes draw nothing': ['behavior:gutter-status'],
+    'decoration types follow the original contract: whole line, closed range, gutter icon and ruler colour': ['behavior:gutter-status'],
+    'line statuses draw per icon; closed, foreign, stale and malformed notifications change nothing': ['protocol:dafny/verification/status/gutter', 'behavior:gutter-status'],
+    'verifying lines animate between two frames and the timer stops when nothing is verifying': ['behavior:gutter-status'],
+    'a resolution failure waits, then grays earlier statuses under the error lines; a newer result wins': ['behavior:gutter-status'],
+    'edit, close, editor switches and the display setting redraw without losing other files': ['setting:dafny.displayGutterStatus', 'behavior:gutter-status'],
+    'the feature registry owns the listener and every decoration type': ['protocol:dafny/verification/status/gutter'],
+  },
+  'vscode/test/features/gutter/server-protocol.test.cjs': {
+    'open publishes the server version once, stale symbols and an empty gutter': ['protocol:dafny/textDocument/symbolStatus', 'protocol:dafnyLanguageServerVersionReceived'],
+    'verifySymbol replies once scheduled; only the named function reports Running, then its outcome': ['protocol:dafny/textDocument/symbolStatus', 'protocol:dafny/textDocument/verifySymbol', 'handler:VerificationHandler'],
+    'a document job queues every symbol without fabricating Running, and a failure marks its context': ['protocol:dafny/textDocument/symbolStatus', 'protocol:dafny/verification/status/gutter'],
+    'an edit keeps earlier outcomes as obsolete lines and stale symbols; re-verification shows verifying': ['protocol:dafny/verification/status/gutter'],
+    'cancelVerifySymbol aborts only a job that covers the symbol and closes the bracket unverified': [
+      'protocol:dafny/verification/started', 'protocol:dafny/verification/completed', 'protocol:dafny/textDocument/cancelVerifySymbol',
+      'handler:VerificationHandler'],
+    'a compiler failure reports resolution-error lines, and no symbol can be verified': ['protocol:dafny/verification/status/gutter'],
+    'verify and cancel requests refuse malformed, foreign, stale and symbol-free targets': ['protocol:dafny/textDocument/verifySymbol', 'protocol:dafny/textDocument/cancelVerifySymbol', 'handler:VerificationHandler'],
+    'a cached result still gets its started/completed bracket; listing jobs get none': ['protocol:dafny/verification/started', 'protocol:dafny/verification/completed'],
+    'the feature is discovered by the server registry, observes without wrapping notify, and disposal unsubscribes': ['protocol:dafny/textDocument/verifySymbol', 'handler:VerificationHandler'],
+    'a job replaced by another closes its bracket before the next one starts': ['protocol:dafny/verification/started', 'protocol:dafny/verification/completed'],
+    'only reported failures are errors; undecided rows stay stale and draw no error': ['protocol:dafny/verification/status/gutter'],
+    'renamed or reordered declarations drop earlier outcomes instead of inheriting them': ['protocol:dafny/verification/status/gutter'],
+  },
+  'vscode/test/features/gutter/symbol-status.test.cjs': {
+    'the client subscribes to the original notification methods and sends the original requests': [
+      'protocol:dafny/textDocument/symbolStatus', 'protocol:dafnyLanguageServerVersionReceived', 'protocol:dafny/verification/started',
+      'protocol:dafny/verification/completed', 'protocol:dafny/textDocument/verifySymbol', 'protocol:dafny/textDocument/cancelVerifySymbol'],
+    'requests need trust, an open current document and a valid position; failures are reported once': ['protocol:dafny/textDocument/verifySymbol'],
+    'reported state is recorded per open document version and never from closed, stale or malformed packets': ['protocol:dafny/textDocument/symbolStatus', 'protocol:dafny/verification/started', 'protocol:dafny/verification/completed'],
+  },
+  'vscode/test/features/hover/completion.test.cjs': {
+    'a documentation comment completes NatSpec tags after @': ['behavior:member-and-attribute-completion'],
+    'the label is the word under the cursor, so inserting it never repeats typed text': ['behavior:member-and-attribute-completion'],
+    '@custom:key completes the clauses the frontend reads, then specification terms after a backslash': ['behavior:member-and-attribute-completion'],
+    'ordinary comments, strings, closed comments and addresses in prose get no attributes': ['behavior:member-and-attribute-completion'],
+    'global objects complete their members unless a declaration shadows the name': ['behavior:member-and-attribute-completion'],
+    'recorded pinned-compiler types decide struct, enum, array, address, contract and global members': ['behavior:member-and-attribute-completion'],
+    'the service answers member and attribute completion, and attributes survive a compiler error': ['handler:DafnyCompletionHandler', 'behavior:member-and-attribute-completion'],
+    'the client hook registers @ and backslash triggers and maps attribute items': ['handler:DafnyCompletionHandler', 'behavior:member-and-attribute-completion'],
+    'the hook leaves every other invocation to the base provider and never opens a code list': ['behavior:member-and-attribute-completion'],
+    'stale, cancelled, disposed and invalid answers never produce suggestions': ['handler:DafnyCompletionHandler', 'behavior:member-and-attribute-completion'],
+    'the production stdio server completes members and attributes on the pinned compiler': ['handler:DafnyCompletionHandler', 'behavior:member-and-attribute-completion'],
+  },
+  'vscode/test/features/hover/hover-cost.test.cjs': {
+    'the cost of the obligation under the cursor is its time, rank and share of the file': ['behavior:assertion-batch-hover-cost'],
+    'an obligation without a reported time has no invented cost or rank': ['behavior:assertion-batch-hover-cost'],
+    'no obligation, no report, malformed rows and invalid positions give no hover': ['behavior:assertion-batch-hover-cost'],
+    'a declaration is preferred to the synthesized constructor that spans its contract': ['behavior:assertion-batch-hover-cost'],
+    'the request reads only the retained report of the current document version': ['behavior:assertion-batch-hover-cost'],
+    'the feature registry discovers the request and serves it from the service': ['behavior:assertion-batch-hover-cost'],
+    'the client hook asks the server once and renders source-derived names as escaped text': ['behavior:assertion-batch-hover-cost'],
+    'an untimed or single obligation shows no rank or ranking list': ['behavior:assertion-batch-hover-cost'],
+    'null, stale, cancelled, disposed and invalid answers never produce a hover': ['behavior:assertion-batch-hover-cost'],
+    'non-Solidity documents are never sent to the server': ['behavior:assertion-batch-hover-cost'],
+    'both hooks are in the discovered feature directories': ['behavior:assertion-batch-hover-cost'],
+  },
+  'vscode/test/features/hover/hover-declarations.test.cjs': {
+    'every workload position hovers its exact Markdown declaration, range and definition': ['handler:DafnyHoverHandler'],
+    'positions without a declaration hover nothing: keywords, literals, whitespace and comments': ['handler:DafnyHoverHandler'],
+  },
+  'vscode/test/features/hover/hover-lifecycle.test.cjs': {
+    'hover answers with the declaration while verification is still running': ['behavior:hover-before-verification-completes'],
+  },
+  'vscode/test/features/hover/hover-provider.test.cjs': {
+    'a Markdown declaration answer is appended as Markdown, untrusted and without HTML': ['handler:DafnyHoverHandler'],
+    'hover content through the visual phases: open, first feedback, verified, proof broken, proof fixed': ['behavior:hover-before-verification-completes'],
+  },
+  'vscode/test/features/hover/signature-help.test.cjs': {
+    'a resolved call shows the declaration it binds to, with returns and its documentation': ['handler:DafnySignatureHelpHandler'],
+    'every parameter label is its own text inside the signature label': ['handler:DafnySignatureHelpHandler'],
+    'unresolved overloads keep every candidate and activate the first that accepts the argument': ['handler:DafnySignatureHelpHandler'],
+    'declarations, unknown callees and missing analysis give no signature': ['handler:DafnySignatureHelpHandler'],
+    'the service answers signature help from the current document index': ['handler:DafnySignatureHelpHandler'],
+    'the production stdio server answers signature help on the pinned compiler': ['handler:DafnySignatureHelpHandler'],
+  },
+  'vscode/test/features/navigation/capabilities.test.cjs': {
+    'handler:DafnyDocumentSymbolHandler, handler:DafnyDefinitionHandler, handler:DafnyReferencesHandler, handler:DafnyRenameHandler, handler:DafnyWorkspaceSymbolHandler: the initialize reply of the production server declares each provider as {} and keeps every other capability': [
+      'handler:DafnyTextDocumentHandler', 'handler:DafnyDocumentSymbolHandler', 'handler:DafnyHoverHandler', 'handler:DafnyDefinitionHandler',
+      'handler:DafnyReferencesHandler', 'handler:DafnyRenameHandler', 'handler:DafnyCompletionHandler', 'handler:DafnySignatureHelpHandler',
+      'handler:DafnyCodeActionHandler', 'handler:DafnyFormattingHandler', 'handler:DafnyWorkspaceSymbolHandler'],
+  },
+  'vscode/test/features/navigation/definition.test.cjs': {
+    'handler:DafnyDefinitionHandler: every kind of use resolves to its compiler declaration name': ['handler:DafnyDefinitionHandler'],
+    'handler:DafnyDefinitionHandler: keywords, literals, comments, builtins and whitespace have no definition': ['handler:DafnyDefinitionHandler'],
+    'handler:DafnyDefinitionHandler: inherited, overridden, overloaded, imported and library declarations resolve across files': ['handler:DafnyDefinitionHandler'],
+    'handler:DafnyDefinitionHandler: an unsaved imported buffer is the definition target, at its own positions': ['handler:DafnyDefinitionHandler'],
+    'handler:DafnyDefinitionHandler: shadowing follows compiler scopes, and edits, stale versions and cancellation are honoured': ['handler:DafnyDefinitionHandler'],
+  },
+  'vscode/test/features/navigation/document-symbol.test.cjs': {
+    'handler:DafnyDocumentSymbolHandler: the outline is the compiler declaration tree with exact UTF-16 CRLF ranges': ['handler:DafnyDocumentSymbolHandler'],
+    'handler:DafnyDocumentSymbolHandler: only the requested document is outlined, never its imports or libraries': ['handler:DafnyDocumentSymbolHandler'],
+    'handler:DafnyDocumentSymbolHandler: edits re-outline the new text; stale versions, closed and unknown documents are refused': ['handler:DafnyDocumentSymbolHandler'],
+    'handler:DafnyDocumentSymbolHandler: a document that never compiled has no outline, and a broken edit keeps a marked relocated one': ['handler:DafnyDocumentSymbolHandler'],
+  },
+  'vscode/test/features/navigation/lookup-migration.test.cjs': {
+    'behavior:symbol-lookup-and-diagnostic-migration: lookups and proof diagnostics migrate together through one edit and are replaced together by the next successful compilation': ['behavior:symbol-lookup-and-diagnostic-migration'],
+  },
+  'vscode/test/features/navigation/references.test.cjs': {
+    'handler:DafnyReferencesHandler: all uses of a declaration are found from its name or from any use, with or without the declaration': ['handler:DafnyReferencesHandler'],
+    'handler:DafnyReferencesHandler: document highlights are exactly the same-file references': ['handler:DafnyReferencesHandler'],
+    'handler:DafnyReferencesHandler: references cross files through imports, overrides stay separate and overloads are not merged': ['handler:DafnyReferencesHandler'],
+    'handler:DafnyReferencesHandler: dependents the document never imported are searched only inside a configured project root': ['handler:DafnyReferencesHandler'],
+    'handler:DafnyReferencesHandler: unsaved buffers, edits during the search, stale versions and cancellation': ['handler:DafnyReferencesHandler'],
+  },
+  'vscode/test/features/navigation/refinement.test.cjs': {
+    'behavior:stdlib-and-refinement-navigation: an override opens the declarations it refines, nearest first, across files': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: modifiers, public state variables and contracts follow compiler override facts': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: implementations are found in dependent workspace files the document never imported': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: an unsaved dependent buffer overrides disk and no project root keeps the search local': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: definitions and refinements resolve into include-path and remapped library files': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: stale, invalid, cancelled and failed-compilation requests never answer from old facts': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: the request is discovered by the server feature registry': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: editor providers map both directions to file locations for Solidity files only': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: editor providers drop stale, cancelled and malformed answers without a modal error': ['behavior:stdlib-and-refinement-navigation'],
+    'behavior:stdlib-and-refinement-navigation: the editor feature is discovered by the feature registry': ['behavior:stdlib-and-refinement-navigation'],
+  },
+  'vscode/test/features/navigation/rename.test.cjs': {
+    'handler:DafnyRenameHandler: prepareRename offers exactly the identifier under the cursor, or nothing': ['handler:DafnyRenameHandler'],
+    'handler:DafnyRenameHandler: a rename edits every reference with exact UTF-16 ranges and the result compiles': ['handler:DafnyRenameHandler'],
+    'handler:DafnyRenameHandler: a workspace rename groups edits per file, versioning open buffers and leaving unopened files unversioned': ['handler:DafnyRenameHandler'],
+    'handler:DafnyRenameHandler: invalid names, collisions and specification text are refused before any edit is offered': ['handler:DafnyRenameHandler'],
+    'handler:DafnyRenameHandler: a rename the compiler rejects, a broken dependent, stale versions and cancellation never return edits': ['handler:DafnyRenameHandler'],
+  },
+  'vscode/test/features/navigation/workspace-symbol.test.cjs': {
+    'handler:DafnyWorkspaceSymbolHandler: a query finds matching declarations in unopened files, case-insensitively, once each': ['handler:DafnyWorkspaceSymbolHandler'],
+    'handler:DafnyWorkspaceSymbolHandler: files that cannot mention the query are not compiled, and excluded directories are not searched': ['handler:DafnyWorkspaceSymbolHandler'],
+    'handler:DafnyWorkspaceSymbolHandler: unsaved buffers replace their saved files': ['handler:DafnyWorkspaceSymbolHandler'],
+    'handler:DafnyWorkspaceSymbolHandler: a file that does not compile is reported in the log and does not hide the others': ['handler:DafnyWorkspaceSymbolHandler'],
+    'handler:DafnyWorkspaceSymbolHandler: cancellation, concurrent edits and a disposed service refuse instead of answering partially': ['handler:DafnyWorkspaceSymbolHandler'],
+  },
+  'vscode/test/features/project/discovery.test.cjs': {
+    'nearest project file owns a source and resolves its imports from that root': ['behavior:project-discovery-and-ownership'],
+    'discovery stops at the configured root, is optional, and leaves unowned files unchanged': ['behavior:project-discovery-and-ownership'],
+    'creating, editing or deleting a project file makes the owning snapshot stale': ['behavior:project-discovery-and-ownership'],
+    'malformed project files are reported with their path instead of being ignored': ['behavior:project-discovery-and-ownership'],
+    'editor project-file helpers match the discovered project files': ['behavior:project-discovery-and-ownership'],
+  },
+  'vscode/test/features/project/document-lifecycle.test.cjs': {
+    'open compiles the document within its discovered project and publishes versioned state': ['handler:DafnyTextDocumentHandler'],
+    'edits apply in order, require increasing versions and drop stale compilation': ['handler:DafnyTextDocumentHandler'],
+    'save checks the saved text and verifies on save only when configured': ['setting:dafny.automaticVerification', 'handler:DafnyTextDocumentHandler'],
+    'close clears published diagnostics and forgets the document': ['handler:DafnyTextDocumentHandler'],
+  },
+  'vscode/test/features/project/includes-options.test.cjs': {
+    'project includes, remappings and auto-detected libraries resolve imports': ['behavior:project-includes-and-solver-options'],
+    'solver and compiler options come from the selected profile and are validated': ['behavior:project-includes-and-solver-options'],
+    'settings includes and the configured root stay import roots inside a nested project': ['behavior:project-includes-and-solver-options'],
+  },
+  'vscode/test/features/retention/solver-process-retention.test.cjs': {
+    'behavior:solver-process-retention: owned process counts are stable across open, edit, cancel, close and reopen, and zero after disposal': ['behavior:solver-process-retention'],
+  },
+  'vscode/test/features/retention/thread-retention.test.cjs': {
+    'behavior:thread-retention: total owned threads stay within tolerance over ten edits per folder and return to zero on disposal': ['behavior:thread-retention'],
+  },
+  'vscode/test/features/startup/install.test.cjs': {
+    'latest-tag selection, declared backend version and install validation': ['behavior:server-installation'],
+    'latest installs the newest release tag with the Dafny installer message sequence, once': ['behavior:server-installation'],
+    'an exact version installs its tag; latest-nightly installs the default branch head': ['behavior:server-installation'],
+    'a failed nightly lookup warns and falls back to the latest stable release': ['behavior:server-installation'],
+    'invalid requests, missing tags, untrusted workspaces and missing storage fail without a checkout': ['behavior:server-installation'],
+    'disposal cancels a running download and removes its partial checkout': ['behavior:server-installation'],
+    'a custom backend path is reported once, and the install command can switch to the installed backend': ['setting:dafny.cliPath', 'behavior:server-installation'],
+    'a pinned major version change asks for confirmation before installing; a failure is an error message': ['setting:dafny.version', 'behavior:server-installation'],
+    'a pinned minor difference offers an install; an unpinned or matching backend asks nothing': ['setting:dafny.version', 'behavior:server-installation'],
+  },
+  'vscode/test/features/startup/status-bar-recovery.test.cjs': {
+    'the fifth crash within 3 minutes halts restarts and offers a status-bar and message restart action': ['behavior:status-bar-actions'],
+  },
+  'vscode/test/features/startup/version.test.cjs': {
+    'the alias is the exact Dafny wire method and accepts a bounded version string': ['protocol:dafnyLanguageServerVersionReceived'],
+    'an agreeing alias is recorded; a disagreeing one is logged and the identity kept': ['protocol:dafnyLanguageServerVersionReceived'],
+    'malformed aliases are ignored, an unknown identity is not compared, and disposal stops both listeners': ['protocol:dafnyLanguageServerVersionReceived'],
+    'the alias is subscribed through LanguageServers.onNotification and released on disposal': ['protocol:dafnyLanguageServerVersionReceived'],
+  },
+  'vscode/test/features/testing/automatic.test.cjs': {
+    'scenario:testing-automatic-visibility-stop': ['setting:dafny.displayVerificationAsTests'],
+  },
+  'vscode/test/features/testing/exclusions-and-state-transitions.test.cjs': {
+    'behavior:testing-exclusions-and-state-transitions': ['behavior:testing-exclusions-and-state-transitions'],
+    'scenario:testing-visibility-toggle': ['setting:dafny.displayVerificationAsTests'],
+  },
+  'vscode/test/features/testing/verification-tests.test.cjs': {
+    'behavior:verification-tests': ['behavior:verification-tests'],
+    'behavior:verification-tests: without a language service, discovery lists and the profile verifies': ['behavior:verification-tests'],
+  },
+  'vscode/test/features/trace/trace-wiring.test.cjs': {
+    'a refuted function gives positioned items that validate() accepts and the view shows': ['commands:dafny.showVerificationTrace', 'commands:dafny.copyVerificationTrace', 'behavior:verification-trace'],
+    'a proved function gives null and shows the absent-producer notice': ['behavior:verification-trace'],
+    'text edited after the report has no trace of the stale result': ['behavior:verification-trace'],
+    'a producer refusal is an error, and a refused function beside a traced one is reported': ['behavior:verification-trace'],
+  },
+  'vscode/test/features/trace/verification-trace-errors.test.cjs': {
+    'show request failure is reported through showErrorMessage and publishes nothing': ['commands:dafny.showVerificationTrace', 'behavior:verification-trace'],
+    'copy request failure is reported through showErrorMessage and writes nothing': ['commands:dafny.copyVerificationTrace', 'behavior:verification-trace'],
+    'clipboard failure during copy is an error and keeps a shown trace': ['behavior:verification-trace'],
+    'an invalid producer response is an error, not a silent trace': ['behavior:verification-trace'],
+    'absent producer stays an informational notice, never an error': ['behavior:verification-trace'],
+  },
+});
 function text(ctx,file) {
   const value=ctx.source(file);
   assert.equal(typeof value,'string','source context must supply UTF8 text: '+file);
@@ -2147,7 +2519,8 @@ async function probe(spec,row,ctx) {
  evidence.push({observation:'constituent-results',rows:constituents.map(result=>({id:result.id,status:result.status,mode:result.mode,unmet:result.unmet||[]}))});
  if(!constituents.length)unmet.push('No mechanical/scenario observation is mapped to this capability.');
  for(const c of constituents)if(c.status==='fail'||c.status==='missing')unmet.push('Constituent '+c.id+' is '+c.status+'.');
- for(const assertion of spec.assertions||[]) {
+ const assertions=[...(spec.assertions||[]),...(featureBindings.get(spec.id)||[])];
+ for(const assertion of assertions) {
    const observed=ctx.requireAssertion(assertion.file,assertion.name);
    assert.ok(observed&&['pass','fail','skip','missing'].includes(observed.status),'invalid named assertion observation');
    evidence.push({observation:'named-assertion',...observed,file:assertion.file,name:assertion.name});
@@ -2218,8 +2591,8 @@ async function probe(spec,row,ctx) {
  if(native?.independentJudgments!==true)unmet.push('Both original independent full-row parity judgments are unavailable.');
  // This offline observer never grants native admission merely because executable paths exist.
  unmet.push('Original full native parity admission is not produced by this offline capability probe.');
- const mode=ctx.registrations!==undefined||(spec.assertions||[]).length||constituents.some(c=>c.mode==='injected')?'injected':constituents.some(c=>c.mode==='native')?'native':'offline';
+ const mode=ctx.registrations!==undefined||assertions.length||constituents.some(c=>c.mode==='injected')?'injected':constituents.some(c=>c.mode==='native')?'native':'offline';
  return {status:absent.length?'missing':'fail',mode,reason:absent.length?absent.join(' '):'Current observations leave full capability parity unmet: '+unmet.join(' '),evidence,unmet:[...absent,...unmet],observationComplete:true};
 }
 for(const spec of specs)spec.probe=(row,ctx)=>probe(spec,row,ctx);
-module.exports={specs,probe,standardMethod,literalMethods,wireMethodCalls,protocolCalls,traceInstall,traceUnmet};
+module.exports={specs,featureBindings,probe,standardMethod,literalMethods,wireMethodCalls,protocolCalls,traceInstall,traceUnmet};
