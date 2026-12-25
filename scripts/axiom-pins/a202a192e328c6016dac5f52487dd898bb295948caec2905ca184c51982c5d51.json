@@ -1,0 +1,16 @@
+{
+ "Solidity/Examples/NonVacuity/AgentServer.lean:Solidity.Examples.NonVacuity.AgentServer.accepted_requests": [],
+ "Solidity/Examples/NonVacuity/AgentServer.lean:Solidity.Examples.NonVacuity.AgentServer.agentServerAgrees_nonvacuous": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/AgentServer.lean:Solidity.Examples.NonVacuity.AgentServer.agrees_changeAnswer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/AgentServer.lean:Solidity.Examples.NonVacuity.AgentServer.falseAccept_eq": [],
+ "Solidity/Examples/NonVacuity/AgentServer.lean:Solidity.Examples.NonVacuity.AgentServer.refused_requests": [],
+ "Solidity/Examples/NonVacuity/AgentServer.lean:Solidity.Examples.NonVacuity.AgentServer.refused_rows": []
+}

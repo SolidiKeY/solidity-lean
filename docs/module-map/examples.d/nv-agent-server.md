@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/AgentServer.lean` | Non-vacuity of the goal `agentServerAgrees`: the committed transcript is non-empty, has accepted and refused requests, and fails `agrees` once any one server answer differs from its one-shot status. |
