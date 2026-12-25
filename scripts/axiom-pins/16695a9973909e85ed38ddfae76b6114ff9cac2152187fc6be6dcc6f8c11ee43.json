@@ -77,11 +77,6 @@
  "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.lower_stmt": [
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.one_run": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Semantics/Surface/LowerCorrect/StraightShape.lean:Solidity.XLower.Straight.scope_error": [
   "propext"
  ],

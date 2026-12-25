@@ -13,10 +13,11 @@ in `Solidity.XLower.Straight`.
   jumps inside a given loop: `lower_loop_jump_ok`; from given lowerings of the
   sub-programs: `lower_ite_ok`, `lower_block_ok`; the refusals outside a loop:
   `lower_brk_none`, `lower_cont_none`.
-* Target runs: `one_run` (a lowered intrinsic statement), `set_run` (a jump),
-  `ite_run` and `block_run` (over any result of the branch or body), and one
-  equation per end: `ite_run_cond_error`, `ite_run_thn`, `ite_run_thn_error`,
-  `ite_run_els`, `ite_run_els_error`, `block_run_ok`, `block_run_error`.
+* Target runs: `set_run` (a jump), `ite_run` and `block_run` (over any result
+  of the branch or body), and one equation per end: `ite_run_cond_error`,
+  `ite_run_thn`, `ite_run_thn_error`, `ite_run_els`, `ite_run_els_error`,
+  `block_run_ok`, `block_run_error`.  A lone plain statement runs as itself by
+  `XLower.one_run` of `Flags.lean`.
 * Source runs: `scope_normal`, `scope_jump`, `scope_error`; `src_stmt_ok`,
   `src_stmt_error`; `src_brk`, `src_cont`, `src_ret`; `src_ite_cond_error`,
   `src_ite_thn`, `src_ite_els` (each branch in its scope) and, by how the
@@ -148,34 +149,27 @@ Stated over any target condition and branches; the lowering uses them at
 
 section Target
 
-/-- One statement alone runs as itself, to the same state or halt. -/
-theorem one_run {Γ' : Ctx} (s : Stmt C Γ Γ') (σ : State C Γ) : (one s).run σ = s.run σ := by
-  show TRun.seq s.runR TRun.nil σ = s.runR σ
-  unfold TRun.seq
-  cases s.runR σ <;> rfl
-
 /-- **A lowered jump** only sets its flag; it never halts. -/
 theorem set_run (i : Idx Γ (.val .bool)) (b : Bool) (σ : State C Γ) :
-    (one (set i b)).run σ = .ok ⟨σ.setLocal (t := .val .bool) i b, List.prefix_refl _⟩ :=
-  one_run _ σ
+    (one (set i b)).run σ = .ok ⟨σ.setLocal (t := .val .bool) i b, List.prefix_refl _⟩ := rfl
 
 variable {Γ₁ Γ₂ : Ctx} {c : Val C Γ .bool} {t : Prog C Γ Γ₁} {e : Prog C Γ Γ₂} {σ : State C Γ}
 
 /-- An `if` halts as its condition halts. -/
 theorem ite_run_cond_error {x : THalt} (hc : c.evalT σ = .error x) :
     (one (.ite c t e)).run σ = .error x := by
-  rw [one_run]
-  show TRun.ite c t.ext t.runR e.ext e.runR σ = _
-  simp only [TRun.ite, hc, bind, Except.bind]
+  show TRun.seq (TRun.ite c t.ext t.runR e.ext e.runR) TRun.nil σ = _
+  simp only [TRun.seq, TRun.ite, hc, bind, Except.bind]
 
 /-- An `if` whose condition has a value: the branch it picks, its locals popped. -/
 theorem ite_run {v : PrimTy.bool.Denote} (hc : c.evalT σ = .ok v) :
     (one (.ite c t e)).run σ =
       if boolT v then (t.run σ).map (Out.drop t.ext) else (e.run σ).map (Out.drop e.ext) := by
-  rw [one_run]
-  show TRun.ite c t.ext t.runR e.ext e.runR σ = _
-  simp only [TRun.ite, hc, bind, Except.bind]
-  rfl
+  show TRun.seq (TRun.ite c t.ext t.runR e.ext e.runR) TRun.nil σ = _
+  simp only [TRun.seq, TRun.ite, hc, bind, Except.bind, Prog.run]
+  cases boolT v
+  · cases e.runR σ <;> rfl
+  · cases t.runR σ <;> rfl
 
 /-- A true condition: the first branch, its locals popped. -/
 theorem ite_run_thn {v : PrimTy.bool.Denote} (hc : c.evalT σ = .ok v) (hv : boolT v = true)
@@ -200,8 +194,10 @@ theorem ite_run_els_error {v : PrimTy.bool.Denote} (hc : c.evalT σ = .ok v) (hv
   rw [ite_run hc, if_neg (Bool.eq_false_iff.1 hv), h]; rfl
 
 /-- A block runs as its body, the locals popped. -/
-theorem block_run : (one (.block t)).run σ = (t.run σ).map (Out.drop t.ext) :=
-  one_run _ σ
+theorem block_run : (one (.block t)).run σ = (t.run σ).map (Out.drop t.ext) := by
+  show TRun.seq (TRun.block t.ext t.runR) TRun.nil σ = (t.runR σ).map _
+  unfold TRun.seq TRun.block
+  cases t.runR σ <;> rfl
 
 /-- A block: its body, the locals popped. -/
 theorem block_run_ok {o : Out C σ.H Γ₁} (h : t.run σ = .ok o) :
@@ -393,8 +389,6 @@ end Solidity.XLower.Straight
 #guard_msgs in #print axioms Solidity.XLower.Straight.lower_block_ok
 /-- info: 'Solidity.XLower.Straight.lower_block' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.XLower.Straight.lower_block
-/-- info: 'Solidity.XLower.Straight.one_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XLower.Straight.one_run
 /-- info: 'Solidity.XLower.Straight.set_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XLower.Straight.set_run
 /-- info: 'Solidity.XLower.Straight.ite_run_cond_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
