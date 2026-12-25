@@ -13,10 +13,11 @@ surface run (`XStmt.run`, `XProg.run`, `XProg.runTop`) stays the same.
   prefix, body and update), `doWhile` (body and condition prefix), `cons`; and
   `runTop`.  The two loops may also differ in their annotation, which the run
   does not read.
-* Any number of replacements at any depth: `StmtSwap` and `ProgSwap` relate
-  programs that differ by such replacements, `StmtSwap.run_eq` and
-  `ProgSwap.run_eq` give the equal runs, `ProgSwap.runTop_eq` the equal whole
-  runs.
+* Any number of replacements at any depth of the surface syntax: `StmtSwap`
+  and `ProgSwap` relate programs that differ by such replacements,
+  `StmtSwap.run_eq` and `ProgSwap.run_eq` give the equal runs,
+  `ProgSwap.runTop_eq` the equal whole runs.  An intrinsic part (a statement,
+  a condition prefix, an update) is replaced as a whole.
 
 The conditions `c` are the same on both sides.  Nothing here is about the
 lowering or the run with fuel (`Surface/RunFuel.lean`).
