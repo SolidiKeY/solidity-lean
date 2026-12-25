@@ -1345,6 +1345,7 @@ import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.SendContract
+import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
