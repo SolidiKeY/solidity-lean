@@ -28,8 +28,9 @@ a data location, and no theorem here covers it.
 code; `run_callee` and `run_returned` are the typed runs. `split` is the program whose result the
 model gives to the tuple.
 
-**The source semantics** (not the calculus) agrees with solc on the tuple declaration, whose values it converts after
-the evaluation (`pushVals`), and not on the `return`, whose components it converts one by one
+**The source semantics** (not the calculus) agrees with solc on the tuple declaration, whose values
+it converts after the evaluation (`pushVals`), and not on the `return`, whose components it converts
+one by one
 (`retTuple`, `Solidity/Source/Eval.lean:1160`): the `#guard`s at the end.
 
 **Not a documented limit.** `docs/solc-alignment.md` ("Evaluation order") records the implicit
