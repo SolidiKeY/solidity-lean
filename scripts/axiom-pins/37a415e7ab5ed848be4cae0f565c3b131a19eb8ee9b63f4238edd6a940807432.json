@@ -1,0 +1,69 @@
+{
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.closed_grammar_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.closed_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.dialect_accepted": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.flags_kept": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.nesting_accepted": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.occurrence_grammar_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.occurrence_names": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.pc_closed_only": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.scoped_grammar_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.scoped_names": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.scoped_tier": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.statements_accepted": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.visible_not_redeclared": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.word_grammar_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendYulParsers.lean:Solidity.Examples.MutationKills.FrontendYulParsers.word_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
