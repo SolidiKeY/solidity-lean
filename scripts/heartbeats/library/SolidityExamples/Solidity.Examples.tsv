@@ -598,6 +598,7 @@ MachineSpec.Enum	437281	c06a57018b78f631
 MachineSpec.PiggyBank	25924	c06a57018b78f631
 MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
 MachineSpec.Purchase	353832	c06a57018b78f631
+MachineSpec.RefundEscrow	626154	c06a57018b78f631
 MachineSpec.Stages	1224177	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787	c06a57018b78f631
