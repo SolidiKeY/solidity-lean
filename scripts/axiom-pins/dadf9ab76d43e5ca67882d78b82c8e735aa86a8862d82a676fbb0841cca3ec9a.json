@@ -1,0 +1,15 @@
+{
+ "Solidity/Examples/MutationKills/BackendStorageOps.lean:Solidity.Examples.MutationKills.BackendStorageOps.mem_copyTouched": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendStorageOps.lean:Solidity.Examples.MutationKills.BackendStorageOps.mem_fixedSnapshot_queries": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendStorageOps.lean:Solidity.Examples.MutationKills.BackendStorageOps.popHeaderCoverage_failed": [
+  "Quot.sound",
+  "propext"
+ ]
+}
