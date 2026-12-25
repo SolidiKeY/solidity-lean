@@ -652,7 +652,6 @@ import Solidity.Semantics.Panic.Run.Tests
 import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
 import Solidity.Semantics.Surface.Checks
-import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
@@ -677,6 +676,7 @@ import Solidity.Source.SoundnessExamples
 import Solidity.Source.TryExamples
 import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
+import Solidity.Syntax.Elab.Surface.Accepted
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Taclets.Calls.Report
