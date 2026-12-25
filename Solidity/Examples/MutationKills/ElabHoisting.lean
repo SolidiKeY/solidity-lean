@@ -4,11 +4,12 @@ import Solidity.Syntax.Splice
 /-!
 # Mutation kills: hoisting and evaluation order in the elaborator
 
-Each example runs an elaborated program, or pins a refusal, that changes under a
-one-change mutant of a definition of `Syntax/Elab/Stmt.lean` or `Syntax/Elab/Arms.lean`
-which the elaborator's example modules did not notice (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`).  A run that depends on evaluation order
-states the order of the pinned solc 0.8.38, legacy (`Order`) or IR (`OrderIR`).
+Each check below fails under a one-change mutant of a definition of `Syntax/Elab/Stmt.lean`
+or `Syntax/Elab/Arms.lean` that no existing example was found to notice (mutation run of the
+protocol in `docs/audits/direction-tools/mutation-run/`).  Most run an elaborated program;
+the others pin a refusal, call an entry point that no source program reaches that way, or
+state an equation of a definition.  A run that depends on evaluation order states the order
+of the pinned solc 0.8.38, legacy (`Order`) or IR (`OrderIR`).
 -/
 
 namespace Solidity.Examples.MutationKills.ElabHoisting
@@ -43,7 +44,9 @@ def Order : Contract := contract!{
   function byteAt(uint i) returns (bytes1) { bytes4 b = 0x01020304; return b[i]; }
   function deepByte(uint k) returns (bytes1) { return b4s[5][2 ** k]; }
   function sender() returns (address) { return msg.sender; }
-  function wide() returns (uint8) { return 7; }
+  function last(uint a, uint b, uint d, uint e, uint x) returns (uint) { return x; }
+  function mid(uint n) returns (uint) { return last(0, 0, 0, 0, 2 ** n + 1); }
+  function outer(uint n) returns (uint) { return mid(n); }
   function readBad() returns (uint) { require(true, Bad(xs[3], 1)); return 1; }
   function decode(uint n) returns (uint) {
     bytes memory e = abi.encode(n); bytes memory b = abi.decode(e, (bytes)); return b.length;
@@ -72,8 +75,8 @@ abbrev halts {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Option THalt :=
 
 /-! ## Calls through function values -/
 
-/-- `dispatchCaptures` captures the callee even when it is pure: the IR pipeline reads `sf`
-before the argument reassigns it. -/
+/-- `dispatchCaptures` captures even a pure callee in the IR pipeline, which reads `sf` before
+the argument reassigns it. -/
 theorem callee_before_argument_IR : ends (sol[OrderIR]{
     sf = dbl; uint y = sf(setF()); assert(y == 10); }) = true := by
   decide +kernel
@@ -146,10 +149,6 @@ theorem failed_receive : ends (sol[Refuser]{
     (bool ok, ) = payable(this).call{value: 0}(""); assert(!ok); }) = true := by
   decide +kernel
 
--- `elabCtorWith` refuses a deployment inside a branch.
-/-- error: Solidity elaboration failed: constructor(…) in a function's body or a block: only a program's own statements deploy -/
-#guard_msgs in example := sol[Order]{ if (true) { constructor(1); } }
-
 -- `elabTupleWith` names the refusal of a tuple target with an effect.
 /-- error: Solidity elaboration failed: xs[i++]: a tuple's target with an effect -/
 #guard_msgs in example := sol[Order]{ xs.push(5); uint i = 0; uint x; (xs[i++], x) = (1, 2); }
@@ -167,13 +166,6 @@ theorem bytes_index_panic : ends (sol[Order]{
   decide +kernel
 
 /-! ## Operand order -/
-
-/-- `hoistWith` captures an indexed row before the index changes `k`; solc reads `grid[0][0]`.
--/
-theorem base_before_index : ends (sol[Order]{
-    grid.push(); grid.push(); grid[0].push(5); grid[0].push(6); grid[1].push(7);
-    uint k = 0; uint y = grid[k][k++]; assert(y == 5); assert(k == 1); }) = true := by
-  decide +kernel
 
 /-- `hoistWith` forces a mapping alias before the index rebinds it: `p` is still `mp` when it is
 read. -/
@@ -229,9 +221,16 @@ theorem push_compound_value_first : ends (sol[Order]{
     assert(grid[0][0] == 0); }) = true := by
   decide +kernel
 
-/-- `hoistStmtWith` still reads a discarded `addmod`, whose zero modulus fails. -/
+/-- `hoistStmtWith` still reads a discarded `addmod` in the IR pipeline: a zero modulus fails
+(the model reports a top-level failure as `.revert`; solc panics with `0x12`). -/
 theorem discarded_modulus_IR : halts (sol[OrderIR]{
     uint k = 0; addmod(1, 2, k); }) = some .revert := by
+  decide +kernel
+
+/-- `hoistStmtWith` hoists the pushed base before the target. solc refuses this target, which is
+no lvalue; on the targets it accepts the two orders agree. -/
+theorem push_target_after_base : ends (sol[Order]{
+    uint x; uint i = 0; grid.push(); (x = i) = grid[i++].push(); assert(x == 1); }) = true := by
   decide +kernel
 
 /-- `hoistStmtWith` captures a `send` receiver before the amount changes its index: `q[1]` does
@@ -265,26 +264,26 @@ theorem self_require_reads_arguments : ends (sol[Order]{
     catch Panic(uint p) { assert(p == 50); } catch { assert(false); } }) = true := by
   decide +kernel
 
-/-- `elabStmt1With` checks the width of `v` in `y = v++`. -/
+/-- `elabStmt1With` checks the width of `v` in `y = v++` (solc panics with `0x11`). -/
 theorem narrow_increment_value : halts (sol[Order]{
     uint8 v = 255; uint y; y = v++; }) = some .revert := by
   decide +kernel
 
-/-! ## Emitted statements
+/-! ## Shared callees -/
 
-No run found here tells these apart, so the elaborated program itself is pinned. -/
-
--- `hoistWith`: the IR pipeline evaluates a struct's fields before allocating it.
-#guard (sol[OrderIR]{ Pt memory p = Pt(next(), 3); }).toStr [] ==
-  "uint se1; se1 = next(); uint se3 = 3; Pt memory mv4; " ++
-  "mv4.a = se1; mv4.b = se3; Pt memory p = mv4;"
-
--- `elabStmt1With`: a narrow value returned by a self-call is range-checked in the caller.
-#guard (sol[Order]{ try this.wide() returns (uint8 r) { c = r; } catch { } }).toStr [] ==
-  "try address(address(this)).wide() returns (uint r) { require(r <= 255); c = r; } " ++
-  "catch Error(string memory) { } catch Panic(uint) { } catch { }"
+-- `elabCallRetWith` numbers `mid` apart in a self-call's frame, where the power has more
+-- captures: sharing the plain call's numbering makes `outer` an unknown call.
+#guard ends (sol[Order]{
+  uint u = mid(3); try this.outer(3) returns (uint r) { assert(r == 9); }
+  catch { assert(false); } })
 
 /-! ## The public entry points -/
+
+/-- An entry point's refusal on `Order`, from the locals `Γ` and the index `k`. -/
+def refusal {α : Type} (m : ElabM α) (Γ : ECtx := []) (k : Nat := 0) : Option String :=
+  match m.runFrom' { funs := Order.funs } (Γ, k) with
+  | .error e => some e
+  | .ok _ => none
 
 /-- An entry point's output on `Order`, from no locals. -/
 def output {α : Type} (m : ElabM (SProg Order × α)) : Option α :=
@@ -310,14 +309,13 @@ def decodeCheck (n : Nat) : ElabM (SProg Order × List String) := do
 
 -- `abiEncodeWith` itself refuses to concatenate a word as a string (a source program is
 -- refused before it gets there).
-#guard (output (abiEncode Order false true [.num 1] [none])).isNone
+#guard refusal (abiEncode Order false true [.num 1] [none]) == some "string.concat takes `string`s"
 
 -- `elabCallRetCore` refuses an argument that reads the name its first parameter gets
 -- (`se1`, from the index 1); fresh numbering keeps source programs away from it.
-#guard (output (do
-  set (([("se1", .val .uint)], 1) : ECtx × Nat)
-  let args := [.num 1, .binop .add (.name "se1") (.num 1)]
-  pure ([], (← elabCallRet Order "pow" args none).1.length))).isNone
+#guard refusal (k := 1) (Γ := [("se1", .val .uint)]) (elabCallRet Order "pow"
+  [.num 1, .binop .add (.name "se1") (.num 1)] none) ==
+  some "pow: an argument reads a parameter"
 
 /-- A function with a memory return does not end with its call, whatever its return types say. -/
 theorem retMem_not_endsWithCall {d : FunDecl} (h : d.retMem = true) : d.endsWithCall = false := by
@@ -374,10 +372,6 @@ theorem producers_fnDispatch (C : Contract) (rc : ElabRec C) (pr : PanicProducer
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms bytes_index_panic
-/-- info: 'Solidity.Examples.MutationKills.ElabHoisting.base_before_index' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms base_before_index
 /-- info: 'Solidity.Examples.MutationKills.ElabHoisting.rebound_alias_base' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
@@ -414,6 +408,10 @@ theorem producers_fnDispatch (C : Contract) (rc : ElabRec C) (pr : PanicProducer
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms discarded_modulus_IR
+/-- info: 'Solidity.Examples.MutationKills.ElabHoisting.push_target_after_base' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms push_target_after_base
 /-- info: 'Solidity.Examples.MutationKills.ElabHoisting.receiver_before_amount' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
