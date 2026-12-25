@@ -13,6 +13,7 @@ def lower (f g : Nat) (test : Expr [] [] 2 1) (body : Stmt [] [] root 2) : Optio
  ConditionalCompilation.lower f test (SequenceCompilation.lower g body)
 def condition := (PureExpressions.compile 2 test).get (by rfl)
 def zeroCondition := (PureExpressions.compile (n := 2) 2 (.literal 0)).get (by rfl)
+def zeroGuard := (Artifact.Operand.select zeroCondition.lowered 0).get (by rfl)
 def arm := SequenceCompilation.Controls.artifact
 def taken := (lower 2 14 (.literal dirty.toFin) source).get (by rfl)
 def skipped := (lower 2 14 (.literal 0) source).get (by rfl)
@@ -67,7 +68,11 @@ theorem taken_underflow (m : Evm.Machine) :
  Evm.run taken.code {m with stack := []} = .fault := by rfl
 
 theorem skipped_empty (m : Evm.Machine) :
- Evm.run skipped.code {m with stack := []} = .ok {m with stack := []} 0 := by rfl
+ Evm.run skipped.code {m with stack := []} = .ok {m with stack := []} 0 := by
+ have code : skipped.code = MachineControl.branchCode zeroGuard.code arm.code [] := rfl
+ have guarded : Evm.run zeroGuard.code {m with stack := []} = .ok {m with stack := [coreWord 0]} 0 := rfl
+ rw [code,MachineControl.branchCode,Evm.run_append_ok guarded]
+ exact Evm.exec_length arm.code _
 
 /-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.taken_underflow' depends on axioms: [propext,
  Classical.choice,
