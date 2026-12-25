@@ -16,11 +16,13 @@ Two findings (`Unfunded`, `EnvInvariant`); the other attacks failed, and their t
 ## Finding 1. A contract without funds pays itself (`Unfunded`)
 
 **Claim.** `(bool ok, ) = payable(this).call{value: 5}("")` runs the contract's `receive` as the
-EVM does (`docs/options.md` O8), so what the calculus proves after it is true of the contract.
+EVM does (`Examples/Tactics/SelfCall.lean`, "A value call to the contract runs `receive`"), so what
+the calculus proves after it is true of the contract.
 
-**Culprit.** `Solidity/Syntax/Elab/Stmt.lean`, `elabValueCallWith`: when the receiver is the
-contract, the value call becomes a `try` of `receive`, and neither that `try` (`TRun.tryCall`) nor
-its rule (`tryCallSelfBox`) compares the value with the balance. A `send` does (`State.canPay`).
+**Culprit.** `Solidity/Syntax/Elab/Stmt.lean`, `elabValueCallWith`: when the contract
+declares a `receive`, a value call whose receiver is the contract becomes a `try` of `receive`, and
+neither that `try` (`TRun.tryCall`) nor its rule (`tryCallSelfBox`) compares the value with the
+balance. A `send` does (`State.canPay`).
 
 **Outside source.** solc 0.8.30 (legacy and via-IR, optimizer off) on `@ethereumjs/evm` (Cancun):
 with balance `0` the call fails, `ok = false` and `got = 0`; with balance `5`, `ok = true`, `got = 5`.
@@ -46,24 +48,26 @@ the same defect for the balance; here no ether is forced in, and the model's own
 `Panic(0x01)` in a later one; `mine()` ends for the deployer and fails so for another sender.
 
 **Witness.** Every obligation of the contract is proved (`spec_constructor`, `spec_onTime`,
-`spec_mine`), so no `assert` fails; `onTime_panics` and `mine_panics` are accepted transactions on
-the deployed contract whose `assert` fails.
+`spec_mine`), each function's under the invariants on entry; `onTime_panics` and `mine_panics` are
+accepted transactions on the deployed contract whose `assert` fails. Each theorem is true as
+stated; what is false is the step from one transaction's exit to the next one's entry.
 
-**Suggested fix.** Refuse `msg.*`, `block.timestamp` and, as already suggested, the bare balance in
-an invariant.
+**Suggested fix.** Assume the invariant for an arbitrary earlier sender, value and time (as that
+file suggests for the balance), or refuse these reads in an invariant.
 
 ## Attacks that failed
 
 1. `Frames`: an internal call and a modifier keep `msg.sender` and `msg.value`; an external self
    call reads the contract and `0`, also in a modifier or an internal call below it.
-2. `Balance`: a payment debits the balance, unless the receiver is the contract. After a value call
-   to another contract "the balance did not grow" is proved when the callee does nothing (`⊨ᶠ`, a
+2. `Balance`: a payment of `3` from `10` leaves `7`, unless the receiver is the contract. After a
+   value call to another address "the balance did not grow" is proved when the callee does nothing (`⊨ᶠ`, a
    documented reading, `docs/options.md` O7) and refuted when it may call back.
 3. `Loop`: a loop that adds `msg.value` twice records it twice, and "covered by the balance" is refuted.
-4. `NonPayable`: the formula of a bare call has no payable guard, so it holds with a value;
-   the transaction (`System.run`) reverts.
-5. `Time`: the timestamp is one value inside a transaction; a stored one is not the current one.
-6. `Balance`: a deposit keeps "the deposits are the balance"; the equality is refuted of an
+4. `NonPayable`: the formula of a bare call has no payable guard, so it holds with a value
+   (`spec!{…}` assumes `msg.value == 0` instead); the transaction (`System.run`) reverts.
+5. `Time`: the timestamp is one value inside a transaction; a stored one is not provably the
+   current one (`EnvInvariant.onTime_panics` reaches two transactions where they differ).
+6. `Balance`: a deposit of `2` keeps "the total deposited is the balance" at `5`; the equality is refuted of an
    arbitrary state and after one forced wei.
 7. `Sender`: neither "the sender is not the contract" nor "the sender is not zero" is provable.
 -/
@@ -134,9 +138,9 @@ def K : Contract := contract!{
 local instance : InContract := ⟨K⟩
 
 theorem spec_constructor : ⊢ spec!{ constructor } := by sol_prove
-/-- "The `assert` of `onTime` never fails" is proved. -/
+/-- Under the invariants on entry, the `assert` of `onTime` does not fail. -/
 theorem spec_onTime : ⊢ spec!{ onTime } := by sol_prove
-/-- "The `assert` of `mine` never fails" is proved. -/
+/-- Under the invariants on entry, the `assert` of `mine` does not fail. -/
 theorem spec_mine : ⊢ spec!{ mine } := by sol_prove
 
 inductive Call | onTime | mine
@@ -151,21 +155,14 @@ def M : System K Unit Call where
 def tx (sender time : PrimTy.uint.Denote) : TTx :=
   { msgSender := sender, selfAddress := u 7, timestamp := time }
 
-def panics : TRes (World K) → Bool
-  | .error .panic => true
-  | _ => false
-
-theorem eq_of_panics {r : TRes (World K)} (h : panics r = true) : r = .error .panic := by
-  unfold panics at h
-  split at h
-  · rfl
-  · cases h
+theorem eq_of_halt {r : TRes (World K)} {e : THalt} (h : r.halt? = some e) : r = .error e := by
+  cases r <;> cases h <;> rfl
 
 /-- Deployed by `1` at time `1`, then called in the transaction `t`: the call panics. -/
 def panicsLater (a : Call) (t : TTx) : Bool :=
   match K.deployT (M.deploy ()) (tx (u 1) (u 1)) with
   | .ok σ => decide (t.selfAddress = σ.tx.selfAddress ∧ σ.tx.timestamp.1 ≤ t.timestamp.1 ∧
-      t.msgSender ≠ σ.tx.selfAddress) && panics (M.run (World.ofState σ) a t)
+      t.msgSender ≠ σ.tx.selfAddress) && decide ((M.run (World.ofState σ) a t).halt? = some .panic)
   | _ => false
 
 theorem reachable_panic {a : Call} {t : TTx} (h : panicsLater a t = true) :
@@ -173,8 +170,8 @@ theorem reachable_panic {a : Call} {t : TTx} (h : panicsLater a t = true) :
   unfold panicsLater at h
   split at h
   · next σ hd =>
-    rw [Bool.and_eq_true, decide_eq_true_eq] at h
-    exact ⟨World.ofState σ, .init ⟨(), _, σ, trivial, hd, rfl⟩, h.1, eq_of_panics h.2⟩
+    rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
+    exact ⟨World.ofState σ, .init ⟨(), _, σ, trivial, hd, rfl⟩, h.1, eq_of_halt h.2⟩
   · cases h
 
 /-- Actual: the deployer's call one second later fails its `assert`. -/
@@ -249,27 +246,28 @@ theorem always_debited_refuted : ¬ (⊢ dl!{ address(this).balance == 10 →
     [ msg.sender.transfer(3); ] address(this).balance == 7 }) :=
   refuted (env K (u 7) (u 7) (u 0) (u 10)) (by decide +kernel)
 
-/-- "A value call to another contract does not raise the balance." -/
-def noGain : Fml K [] := dl!{ address(this).balance == 10 →
+/-- "A value call to another address does not raise the balance." -/
+def noGain : Fml K [] := dl!{ this != 9 ∧ address(this).balance == 10 →
     [ (bool ok, ) = payable(9).call{value: 3}(""); ] address(this).balance <= 10 }
 
 /-- True when the callee does nothing. -/
 theorem noGain_quiet : ⊨ᶠ noGain := by sol_prove
 
-/-- False when it may call back: it pays `4` for the `3` it got. -/
+/-- False when it may call back: the balance it leaves is arbitrary, here `11`, as if it had forced
+in `4` wei for the `3` it got. -/
 theorem noGain_refuted : ¬ ValidT .noCallback noGain := by
   intro h
   have H := h { State.init K with selfBalance := u 10 } ?pre _
     (.cons (execOfRun rfl rfl) (.cons (ExecS.sendResume (st := Storage.init K) (nt := [])
       (sb := u 11) rfl rfl ?exit ?resume) .nil))
-  case pre => simp only [holdsC, holds]; with_unfolding_all exact rfl
+  case pre => simp only [holdsC, holds]; with_unfolding_all exact ⟨by decide, rfl⟩
   case exit => with_unfolding_all exact trivial
   case resume => with_unfolding_all exact trivial
   have H2 := H _ ExecF.nil
   simp only [COut.after, holdsC, holds] at H2
   exact absurd H2 (by with_unfolding_all decide)
 
-/-- A deposit, its value credited, keeps "the deposits are the balance". -/
+/-- A deposit of `2`, its value credited, keeps "the total deposited is the balance" at `5`. -/
 theorem deposit_keeps : ⊨ᶠ dl!{ total == 5 ∧ address(this).balance == 5 ∧ msg.value == 2 →
     { selfBalance := selfBalance + msg.value } [ deposit(); ] total == address(this).balance } := by
   sol_symex
@@ -333,7 +331,7 @@ theorem NonPayable.reverts (s : World K) (tx : TTx) (h : tx.msgValue.1 ≠ 0) :
 theorem Time.within : ⊢ dl!{ [ uint a = block.timestamp; mark(); touch(); ]
     (a == block.timestamp ∧ last == block.timestamp) } := by sol_prove
 
-/-- "The time stored by an earlier transaction is the time now." -/
+/-- "The stored time is the time now", of an arbitrary state. -/
 theorem Time.across_refuted : ¬ (⊢ dl!{ [ touch(); ] last == block.timestamp }) :=
   refuted { State.init K with tx := { timestamp := u 1 } } (by decide +kernel)
 
