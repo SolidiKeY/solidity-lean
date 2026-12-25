@@ -428,19 +428,18 @@ def forever : XProg K G G :=
 def doForever : XProg K G G :=
   .doWhile .auto (uint (num 1) ;ₛ .nil) .nil yes ;ₓ setX (num 1) ;ₛ .nil
 
-theorem forever_diverges : Diverges forever := by
-  refine ⟨lowered forever, by kernel_refl, fun σ => ⟨block_halt (cons_halt rfl (run_cons_error
+/-- Proves `Diverges X` for a body `X` that starts with a loop, run by `run`, whose turn leads back
+to the state it starts from. -/
+local macro "diverges " X:ident run:ident : tactic => `(tactic| (
+  refine ⟨lowered $X, by kernel_refl, fun σ => ⟨block_halt (cons_halt rfl (run_cons_error
     (block_halt (cons_halt rfl (cons_halt rfl (cons_halt rfl (run_cons_error
       (run_of_fixed (by kernel_refl))))))))), ?_⟩⟩
-  simp only [XProg.runTop, forever, XProg.run, XStmt.run, XRun.seq, XRun.loop]
-  rw [run_of_fixed (by kernel_refl)]; rfl
+  simp only [XProg.runTop, $X:ident, XProg.run, XStmt.run, XRun.seq, $run:ident]
+  rw [run_of_fixed (by kernel_refl)]; rfl))
 
-theorem doForever_diverges : Diverges doForever := by
-  refine ⟨lowered doForever, by kernel_refl, fun σ => ⟨block_halt (cons_halt rfl (run_cons_error
-    (block_halt (cons_halt rfl (cons_halt rfl (cons_halt rfl (run_cons_error
-      (run_of_fixed (by kernel_refl))))))))), ?_⟩⟩
-  simp only [XProg.runTop, doForever, XProg.run, XStmt.run, XRun.seq, XRun.doWhile]
-  rw [run_of_fixed (by kernel_refl)]; rfl
+theorem forever_diverges : Diverges forever := by diverges forever XRun.loop
+
+theorem doForever_diverges : Diverges doForever := by diverges doForever XRun.doWhile
 
 /-! ### 8. A heap grown before a jump -/
 
