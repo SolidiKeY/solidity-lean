@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2589
+info: verifier 2599
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -231,6 +231,7 @@ Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol
 Solidity.Examples.RedTeam.Frontend: AttachedCallLegacy ConstantWrapViaIR FallbackInvariant ForcedBalanceInvariant IndexedEmitLegacy NamedArgsViaIR QuotedInvariant
+Solidity.Examples.RedTeam.Hunt: C3Linearization
 Solidity.Examples.RedTeam.Panic: CoverageReview
 Solidity.Examples.RedTeam.Source: AnonymousEvent BaseArgOrder ConstructorBalance ConstructorSelfPayment GetterIndexRevert IndexedEventOrder InlineArrayMobile Run StructSignature
 Solidity.Examples.RedTeam.Statements: GoalPinsUnsat
@@ -277,6 +278,7 @@ Solidity.Frontend.ExpressionUniqueness: Accepted AddControls AddFreeAlgebra AddR
 Solidity.Frontend.LiteralGrammarH28: Body BodyControls BoundaryControls Classification EncodingValue FragmentCompleteness Fragments FullControls Global Hex HexControls HexEncoding ModeGrammar Quoted Roundtrips Scanner Split TaggedEncoding WordTable
 Solidity.Frontend.NumericLiteralProofs: Backfill Classification Controls Digits Refusals Spellings Underscores Values WordTable
 Solidity.Frontend.NumericLiteralProofs.WordTable: Part00 Part01 Part02 Part03 Part04 Part05 Part06 Part07 Part08 Part09 Part10 Part11 Part12 Part13 Part14 Part15 Part16 Part17 Part18 Part19 Part20 Part21 Part22 Part23 Part24 Part25 Part26 Part27 Part28 Part29
+Solidity.Frontend.OverrideValidation: Attributes Compatibility Graph Identity OverrideFrontier OverrideLists Pruning Routes Validity
 Solidity.Frontend.QualifiedUnits: Checked CheckedControls Controls DifferentialControls Inheritance Linearization Lookup MergeSpecification NormalizationAdequacy NormalizationControls ReferenceControls ReferenceCoverage References Relation SignatureGap SignatureHiding SignatureMemberControls SignatureMembers SignatureNormalization SignatureResolution SignatureResolutionControls Specification Target TargetControls TypePaths UnitPaths
 Solidity.Frontend.SolcJson: Admission Body CallMetadata CallMetadataControls CallMetadataData CallMetadataPath CallMetadataPathControls CallMetadataSound ConstValCanonical ConstValTotal Contract Getters Havoc HavocPlan HavocSound MachineDirectives
 Solidity.Frontend.StatementGrammarH28: ConstructorControls FixtureData G0List G0Nodes G0Rejections
