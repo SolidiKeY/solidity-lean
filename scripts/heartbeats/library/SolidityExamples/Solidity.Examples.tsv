@@ -605,6 +605,7 @@ MemoryNegativeCountermodel	5996
 MemoryNegativeDecision	162412	c06a57018b78f631
 MemoryStructWitness	17436
 MutationKills.ContractLifetime	20697	c06a57018b78f631
+MutationKills.ElabSurface	122841	c06a57018b78f631
 MutationKills.HashKeccak	27280	c06a57018b78f631
 MutationKills.TypingRuns	3400	c06a57018b78f631
 Notation	47001
