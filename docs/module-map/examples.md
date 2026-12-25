@@ -369,6 +369,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/OpenCountdown.lean` | [dv3b-open-countdown-recursion.md](examples.d/dv3b-open-countdown-recursion.md) |  |
 | `Examples/TotalRecursion/Gcd.lean` | [dv3c-recursive-gcd-total.md](examples.d/dv3c-recursive-gcd-total.md) |  |
 | `Examples/TotalRecursion/StorageEffect.lean` | [dv3d-recursive-storage-total.md](examples.d/dv3d-recursive-storage-total.md) |  |
+| `Examples/TotalRecursion/Power.lean` | [dv3e-recursive-power-total.md](examples.d/dv3e-recursive-power-total.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
