@@ -454,6 +454,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/HardhatToken.lean` | [si16-hardhat-token-sum-invariant.md](examples.d/si16-hardhat-token-sum-invariant.md) |  |
 | `Examples/SumInvariants/RoleMint.lean` | [si17-role-mint-no-wrap.md](examples.d/si17-role-mint-no-wrap.md) |  |
 | `Examples/SumInvariants/StakingPool.lean` | [si18-staking-pool-sum-invariant.md](examples.d/si18-staking-pool-sum-invariant.md) |  |
+| `Examples/SumInvariants/Escrow.lean` | [si19-escrow-solvency.md](examples.d/si19-escrow-solvency.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/CappedSupply.lean` | [si23-capped-update-sum-invariant.md](examples.d/si23-capped-update-sum-invariant.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
@@ -474,6 +475,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/RebasingToken*` | [st-rebasing-token.md](examples.d/st-rebasing-token.md) |  |
 | `Examples/TokenSpec/Coin.lean` | [tk1a-token-spec-core.md](examples.d/tk1a-token-spec-core.md) |  |
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
+| `Examples/TotalSpecs/Burnable.lean` | [total-specs-burnable.md](examples.d/total-specs-burnable.md) |  |
 | `Examples/TotalSpecs/Queue.lean` | [total-specs-queue.md](examples.d/total-specs-queue.md) |  |
 | `Examples/TotalSpecs/ERC721.lean` | [ts2e-erc721-total.md](examples.d/ts2e-erc721-total.md) |  |
 | `Examples/TotalSpecs/Timelock.lean` | [ts2f-timelock-total.md](examples.d/ts2f-timelock-total.md) |  |
@@ -495,8 +497,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/KingOfEther.lean` | [ts4p-king-of-ether-total.md](examples.d/ts4p-king-of-ether-total.md) |  |
 | `Examples/TotalSpecs/OZPausable.lean` | [ts4q-pausable-mock-total.md](examples.d/ts4q-pausable-mock-total.md) |  |
 | `Examples/TotalSpecs/FunctionModifier.lean` | [ts4s-function-modifier-total.md](examples.d/ts4s-function-modifier-total.md) |  |
+| `Examples/TotalSpecs/OZReentrancyGuard.lean` | [ts4t-reentrancy-guard-total.md](examples.d/ts4t-reentrancy-guard-total.md) |  |
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [ts4u-withdrawal-contract-total.md](examples.d/ts4u-withdrawal-contract-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [ts4v-send-contract-total.md](examples.d/ts4v-send-contract-total.md) |  |
+| `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
+| `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
+| `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
