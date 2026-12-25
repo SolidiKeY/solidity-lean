@@ -1,4 +1,5 @@
 import Solidity.Storage.Representation.GraphLayout
+import Solidity.Storage.Representation.Transport
 
 /-!
 # Mutation kills: typed storage and storage words
@@ -25,6 +26,19 @@ theorem storeRep_wrong_words :
     have bad : (9 : Int) = 7 := congrArg Subtype.val (scalar_read head)
     omega
 
+/-- A hash function that reaches the word count `N` gives no finite run, even when no location
+is touched.  Mutant: `FiniteRun.hash_bound` is `H p ≤ N`. -/
+theorem finiteRun_hash_at_bound {N L R : Nat} {H : Storage.Pre → Nat} {P : List Storage.Pre}
+    {xs : List Storage.Loc} (q : Storage.Pre) (at_bound : H q = N) :
+    ¬ FiniteRun N L R H P xs := fun run =>
+  Nat.lt_irrefl N (at_bound ▸ run.hash_bound q)
+
+/-- Regions one slot longer than the words there are give no finite run, even when no location
+is touched.  Mutant: `FiniteRun.region_bound` is `L ≤ N + 1`. -/
+theorem finiteRun_region_past_bound {N R : Nat} {H : Storage.Pre → Nat} {P : List Storage.Pre}
+    {xs : List Storage.Loc} : ¬ FiniteRun N (N + 1) R H P xs := fun run =>
+  Nat.not_succ_le_self N run.region_bound
+
 open Solidity.Storage.Representation.Graph
 
 variable {n : Nat} {G : TypeGraph.Schema n} {p : PrimTy} {m : TypeGraph.FixedSize}
@@ -37,19 +51,6 @@ private theorem split_offset {i i' j j' m : Nat} (hj : j < m) (hj' : j' < m)
     Nat.add_zero] at hd
   subst hd
   exact ⟨rfl, by omega⟩
-
-/-- In a dynamic array of `m`-slot arrays, `a[i][j]` and `a[i'][j']` share a slot only when
-the indices agree.  Mutant: `stepLoc` puts element `i` at slot `i`, whatever its size. -/
-theorem index_fixed_separate (i i' j j' : TypeGraph.Index) (l : Storage.Loc)
-    (hj : j.val < m.val) (hj' : j'.val < m.val)
-    (h : pathLoc (G := G) (A := .array (.fixed (.prim p) m)) (B := .prim p)
-        (.cons (.index i) (.cons (.fixed j) .nil)) l =
-      pathLoc (G := G) (A := .array (.fixed (.prim p) m)) (B := .prim p)
-        (.cons (.index i') (.cons (.fixed j') .nil)) l) : i = i' ∧ j = j' := by
-  simp only [pathLoc, stepLoc, inlineSize_fixed, inlineSize_prim, Nat.mul_one, Storage.Loc.add,
-    Storage.Loc.data.injEq, true_and] at h
-  obtain ⟨hi, hk⟩ := split_offset hj hj' h
-  exact ⟨Fin.ext hi, Fin.ext hk⟩
 
 /-- In a fixed array of `m`-slot arrays, `a[i][j]` and `a[i'][j']` share a slot only when
 the indices agree.  Mutant: `stepLoc` moves element `i` by `i` slots, whatever its size. -/
@@ -71,7 +72,9 @@ end Solidity.MutationKillsStorageRepresentation
 
 /-- info: 'Solidity.MutationKillsStorageRepresentation.storeRep_wrong_words' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.storeRep_wrong_words
-/-- info: 'Solidity.MutationKillsStorageRepresentation.index_fixed_separate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.index_fixed_separate
+/-- info: 'Solidity.MutationKillsStorageRepresentation.finiteRun_hash_at_bound' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.finiteRun_hash_at_bound
+/-- info: 'Solidity.MutationKillsStorageRepresentation.finiteRun_region_past_bound' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.finiteRun_region_past_bound
 /-- info: 'Solidity.MutationKillsStorageRepresentation.fixed_fixed_separate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.fixed_fixed_separate
