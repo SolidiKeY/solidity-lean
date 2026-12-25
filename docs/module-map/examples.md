@@ -513,6 +513,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [ts4u-withdrawal-contract-total.md](examples.d/ts4u-withdrawal-contract-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [ts4v-send-contract-total.md](examples.d/ts4v-send-contract-total.md) |  |
 | `Examples/TotalSpecs/ERC20Capped.lean` | [ts4x-erc20-capped-mint-total.md](examples.d/ts4x-erc20-capped-mint-total.md) |  |
+| `Examples/TotalSpecs/ERC20.lean` | [ts5b-erc20-transfer-total.md](examples.d/ts5b-erc20-transfer-total.md) |  |
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |

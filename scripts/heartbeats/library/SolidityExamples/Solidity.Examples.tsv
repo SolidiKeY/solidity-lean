@@ -416,7 +416,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48110	c06a57018b78f631
+Goals.OffCriticalPath	48118	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -442,7 +442,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13793	c06a57018b78f631
+Goals.VerifierPackageIndependent	13795	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -1012,6 +1012,7 @@ TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
 TotalSpecs.ConstantProduct	229189	c06a57018b78f631
 TotalSpecs.DocsBallot	167592	c06a57018b78f631
 TotalSpecs.ERC1155Approvals	434745	c06a57018b78f631
+TotalSpecs.ERC20	2303886	c06a57018b78f631
 TotalSpecs.ERC20Burnable	548536	c06a57018b78f631
 TotalSpecs.ERC20Capped	632597	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487215	c06a57018b78f631
