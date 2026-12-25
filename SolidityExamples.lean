@@ -462,6 +462,7 @@ import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
 import Solidity.Examples.GhostState.History
+import Solidity.Examples.GhostState.InOut
 import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
@@ -574,6 +575,7 @@ import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Loop
 import Solidity.Examples.LabelledOld.Meaning
+import Solidity.Examples.LabelledOld.Phases
 import Solidity.Examples.LabelledOld.Programs
 import Solidity.Examples.LabelledOld.Refusals
 import Solidity.Examples.LabelledOld.Rules
