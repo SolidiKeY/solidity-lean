@@ -15,6 +15,8 @@ Elab.KnotStable.CallDecreases.Bounds	2355	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Dispatching	26657	c06a57018b78f631
 Elab.KnotStable.CallDecreases.External	14742	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Prefixes	33349	c06a57018b78f631
+Elab.KnotStable.CallDecreasesV2	4442	c06a57018b78f631
+Elab.KnotStable.CallDecreasesV2.Bounds	2104	c06a57018b78f631
 Elab.KnotStable.DeclaredCallValue	13048	c06a57018b78f631
 Elab.KnotStable.DeclaredCallValue.Witness	13369	c06a57018b78f631
 Elab.KnotStable.Hoist	340595	c06a57018b78f631
@@ -57,6 +59,8 @@ Elab.KnotStable.HoistSliceLengthRefusal	1010	c06a57018b78f631
 Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
 Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
 Elab.KnotStable.RankClosed.Dispatch	55772	c06a57018b78f631
+Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
+Elab.KnotStable.RankClosed.Try	133283	c06a57018b78f631
 Elab.KnotStable.RankCompose	52113	c06a57018b78f631
 Elab.KnotStable.RankPotential.Conflicts	1243	c06a57018b78f631
 Elab.KnotStable.RankPotential.Outputs	2633	c06a57018b78f631
