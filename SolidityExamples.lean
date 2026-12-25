@@ -906,6 +906,7 @@ import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeCountermodel
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MemoryStructWitness
+import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.Notation
@@ -1089,6 +1090,7 @@ import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.ERC721Ownership
+import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.FixedRateVault

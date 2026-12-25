@@ -387,6 +387,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [ms4a-machine-port-transition-facts.md](examples.d/ms4a-machine-port-transition-facts.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
+| `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
@@ -447,6 +448,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Operations.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
+| `Examples/SumInvariants/EnglishAuction.lean` | [si10-english-auction-solvency.md](examples.d/si10-english-auction-solvency.md) |  |
 | `Examples/SumInvariants/Voting.lean` | [si11-voting-tally-conservation.md](examples.d/si11-voting-tally-conservation.md) |  |
 | `Examples/SumInvariants/FixedRateVault.lean` | [si12-fixed-rate-vault-solvency.md](examples.d/si12-fixed-rate-vault-solvency.md) |  |
 | `Examples/SumInvariants/Withdrawal.lean` | [si13-pull-payment-solvency.md](examples.d/si13-pull-payment-solvency.md) |  |

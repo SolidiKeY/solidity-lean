@@ -1,8 +1,10 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 /-! `StmtBounds` is satisfiable: a statement weight that counts source loops
-twice, with every request at zero, meets every inequality together. Blocks and
+twice and a `require` with a reason above the revert it generates, with every
+request at zero, meets every inequality together. Blocks and
 source loops then decrease with no other premise, and the other families under
 the premises their theorems state. A constant potential fails. A zero request
 makes `own` and `clause` trivial, so this shows consistency, not a rank that also serves the
@@ -10,22 +12,36 @@ hoist arm; it is not `rankV3`. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
-/-- The loop weight; requests cost nothing. -/
+/-- One more for a `require` that generates a revert of its own. -/
+def generated : RawStmt → Nat
+  | .requireMsg .. | .requireReason .. => 1
+  | _ => 0
+
+private theorem generated_le (s : RawStmt) : generated s ≤ 1 := by unfold generated; split <;> omega
+
+/-- Twice the loop weight, and one for a generated revert; requests cost nothing. -/
 def weight : Call → ElabScope → Nat
-  | .stmt s, _ => loopWeight s
+  | .stmt s, _ => 2 * loopWeight s + generated s
   | _, _ => 0
 
+private theorem weight_lt {s t : RawStmt} (h : loopWeight t < loopWeight s) (sc sc' : ElabScope) :
+    weight (.stmt t) sc < weight (.stmt s) sc' := by
+  have le := generated_le t
+  simp only [weight]
+  omega
+
+private theorem weight_pos (s : RawStmt) (sc : ElabScope) : 0 < weight (.stmt s) sc := by
+  have pos := loopWeight_pos s
+  simp only [weight]
+  omega
+
 theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight where
-  block _ _ t ht := by
-    have le := loopWeight_mem ht
-    simp only [weight, loopWeight]
-    omega
-  branch _ _ _ _ _ h := by
-    rcases h with h | h <;> have le := loopWeight_mem h <;> simp only [weight, loopWeight] <;> omega
-  body _ _ _ _ t ht := by
-    have le := loopWeight_mem ht
-    simp only [weight, loopWeight]
-    omega
+  block _ _ t ht := weight_lt (by have le := loopWeight_mem ht; simp only [loopWeight]; omega) _ _
+  branch _ _ _ _ _ h := weight_lt (by
+    rcases h with h | h <;> have le := loopWeight_mem h <;> simp only [loopWeight] <;> omega) _ _
+  body _ _ _ _ t ht := weight_lt (by have le := loopWeight_mem ht; simp only [loopWeight]; omega) _ _
+  message _ _ _ := by simp [weight, generated, loopWeight]
+  reason _ _ _ _ _ _ _ _ := by simp [weight, generated, loopWeight]
   loop s s' _ _ ss source prep low t ht := by
     obtain ⟨_, _, h₁, h₂, h₃⟩ := prep
     obtain ⟨_, _, _, _, run⟩ := low
@@ -35,18 +51,15 @@ theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight where
       cases s <;> cases s' <;> first | rfl | (cases control; done) | (cases source; done)
     have less := lowerLoops_lighter s' kept _ _ _ _ _ ss run
     rw [loopWeight_control control] at less
-    exact Nat.lt_of_le_of_lt (loopWeight_mem ht) less
-  clause _ _ _ _ _ _ _ _ _ _ _ _ _ := loopWeight_pos _
-  own s _ _ _ _ _ _ _ _ _ _ := loopWeight_pos s
-  unchecked ss body _ lowered t ht := by
+    exact weight_lt (Nat.lt_of_le_of_lt (loopWeight_mem ht) less) _ _
+  clause _ _ _ _ _ _ _ _ _ _ _ _ _ := weight_pos _ _
+  own s _ _ _ _ _ _ _ _ _ _ := weight_pos s _
+  unchecked ss body _ lowered t ht := weight_lt (by
     have le := loopWeight_mem ht
     have same := uncheck_weight _ ss body rfl lowered
-    simp only [weight, loopWeight]
-    omega
-  checked _ _ _ _ t ht := by
-    have le := loopWeight_mem ht
-    simp only [weight, loopWeight]
-    omega
+    simp only [loopWeight]
+    omega) _ _
+  checked _ _ _ _ t ht := weight_lt (by have le := loopWeight_mem ht; simp only [loopWeight]; omega) _ _
 
 /-- A potential that ignores its entry pays for no nested statement. -/
 example (C : Contract) [FreshNames] (n : Nat) (sc : ElabScope) : ¬StmtBounds C fun _ _ => n := fun b =>
@@ -85,6 +98,48 @@ theorem weight_if (t e : List RawStmt) (sc st memo) :
   simp only [RawStmt.mapExprsM, narrow, bind, Except.bind, pure, Except.pure] at h₄
   cases h₄
   rfl
+
+/-- The passes keep the literal `"m"`. -/
+private theorem literal_passes (funs : List (Name × FunDecl)) (Γ : ECtx) (u : Bool)
+    (free : lookupBy "#bytes" C.funs = none) :
+    RawExpr.orderNamed funs (.bytesLit [109]) = .ok (.bytesLit [109]) ∧
+      fnPure C Γ (.bytesLit [109]) = .ok (.bytesLit [109]) ∧
+      bytesPure C Γ (.bytesLit [109]) = .ok (.bytesLit [109]) ∧
+      narrowPure C u Γ (.bytesLit [109]) = .ok (.bytesLit [109]) := by
+  have ty : bytesTy? "#bytes" = none := by
+    unfold bytesTy?
+    rw [show "#bytes".startsWith "bytes" = false from
+      (Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit "#bytes".data "bytes").trans (by decide)]
+    rfl
+  have pre : "#bytes".startsWith "#bytesPrefix" = false := by decide
+  have mod : ModOp.ofName? "#bytes" = none := by decide
+  obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack + (RawExpr.call "#bytes" [.num 109]).fuel = n + 2 :=
+    ⟨_, (Nat.sub_add_cancel (by simp only [RawExpr.mapMSlack]; omega)).symm⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [RawExpr.bytesLit, bytesLitName, RawExpr.orderNamed, RawExpr.mapM, List.map]
+    rw [fuel]
+    simp [RawExpr.mapMFuel, mod, pure, Except.pure, bind, Except.bind]
+  · simp [RawExpr.bytesLit, bytesLitName, fnPure, encodeBuiltin, callValueName, pure, Except.pure, bind, Except.bind]
+  · simp [RawExpr.bytesLit, bytesLitName, bytesPure, ty, pre, dynBytesTy, encodeBuiltin, free, pure, Except.pure,
+      bind, Except.bind]
+  · simp [RawExpr.bytesLit, bytesLitName, narrowPure, pure, Except.pure, bind, Except.bind]
+
+/-- `require(true, "m");`: both premises hold, where no function bears the marker's name. -/
+example (free : lookupBy "#bytes" C.funs = none) (sc st memo) :
+    StmtSelectedDecreasesAt C weight (.requireReason (.bool true) (.bytesLit [109])) sc st memo := by
+  refine requireReason (weight_bounds C) _ _ sc st memo ?_
+  rintro c' m' ⟨s₁, s₂, s₃, h₁, h₂, h₃, h₄⟩
+  obtain ⟨o, f, b, n⟩ := literal_passes C sc.funs st.1 sc.unchecked free
+  have t : RawExpr.orderNamed sc.funs (.bool true) = .ok (.bool true) := rfl
+  simp only [RawStmt.mapExprsM, o, t, bind, Except.bind, pure, Except.pure] at h₁
+  cases h₁
+  simp only [RawStmt.mapExprsM, f, fnPure, bind, Except.bind, pure, Except.pure] at h₂
+  cases h₂
+  simp only [bytesStmt, RawStmt.mapExprsM, b, bytesPure, bind, Except.bind, pure, Except.pure] at h₃
+  cases h₃
+  simp only [RawStmt.mapExprsM, n, narrowPure, bind, Except.bind, pure, Except.pure] at h₄
+  cases h₄
+  exact ⟨rfl, rfl⟩
 
 /-- A called condition is `quiet` and requests itself; a conditional expression is not. -/
 example (f : String) (as : List RawExpr) (a b : RawExpr) :
