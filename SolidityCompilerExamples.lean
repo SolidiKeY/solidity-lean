@@ -23,15 +23,18 @@ import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.CallDecreases
 import Solidity.Examples.ElabTotal.CallDispatchConditional
 import Solidity.Examples.ElabTotal.CallMemoryDispatch
+import Solidity.Examples.ElabTotal.DeclaredCallValue
 import Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
 import Solidity.Examples.ElabTotal.HoistAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
+import Solidity.Examples.ElabTotal.HoistCallTailDecreases
 import Solidity.Examples.ElabTotal.HoistCompoundAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistConditional
 import Solidity.Examples.ElabTotal.HoistConversionConditional
 import Solidity.Examples.ElabTotal.HoistFunctionValueConditional
 import Solidity.Examples.ElabTotal.HoistHashConditional
 import Solidity.Examples.ElabTotal.HoistIndexConditional
+import Solidity.Examples.ElabTotal.HoistOutputs
 import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
 import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
@@ -46,6 +49,7 @@ import Solidity.Examples.ElabTotal.ModifiedCallbackAssemblyV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2.Unreserved
 import Solidity.Examples.ElabTotal.RankPotential
+import Solidity.Examples.ElabTotal.ReceiverPushDecreases
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtConditional
 import Solidity.Examples.ElabTotal.StmtDecreases
@@ -53,6 +57,7 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.Final
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTraceExistence.WeightedCut
+import Solidity.Examples.ElabTotal.TryDecreases
 import Solidity.Examples.ElabTotal.UncheckedClosedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 import Solidity.Examples.ElabTotal.UncheckedNegationEntryV2
@@ -86,6 +91,9 @@ import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.WordLevel
+import Solidity.Examples.Lowering.Loops.Identity
+import Solidity.Examples.Lowering.Loops.JumpFree
+import Solidity.Examples.Lowering.Loops.Refusals
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance

@@ -15,6 +15,8 @@ Elab.KnotStable.CallDecreases.Bounds	2355	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Dispatching	26657	c06a57018b78f631
 Elab.KnotStable.CallDecreases.External	14742	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Prefixes	33349	c06a57018b78f631
+Elab.KnotStable.DeclaredCallValue	13048	c06a57018b78f631
+Elab.KnotStable.DeclaredCallValue.Witness	13369	c06a57018b78f631
 Elab.KnotStable.Hoist	340595	c06a57018b78f631
 Elab.KnotStable.HoistArgumentTrace	1295	c06a57018b78f631
 Elab.KnotStable.HoistArithmeticConditional	86473	c06a57018b78f631
@@ -54,24 +56,41 @@ Elab.KnotStable.HoistSliceIndexRefusal	1990	c06a57018b78f631
 Elab.KnotStable.HoistSliceLengthRefusal	1010	c06a57018b78f631
 Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
 Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
+Elab.KnotStable.RankCompose	52113	c06a57018b78f631
 Elab.KnotStable.RankPotential.Conflicts	1243	c06a57018b78f631
+Elab.KnotStable.RankPotential.Outputs	2633	c06a57018b78f631
+Elab.KnotStable.RankPotential.Outputs.Calls	149198	c06a57018b78f631
+Elab.KnotStable.RankPotential.Outputs.Requests	43846	c06a57018b78f631
 Elab.KnotStable.RankPotential.Outputs.Structural	752169	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential	32	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Builtin	71702	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Charge	19042	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Statement	14114	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Unchecked	51242	c06a57018b78f631
 Elab.KnotStable.RankPotential.Weight	28793	c06a57018b78f631
+Elab.KnotStable.ReceiverPushDecreases	410444	c06a57018b78f631
 Elab.KnotStable.StmtArmConditional	4468	c06a57018b78f631
 Elab.KnotStable.StmtConditional	528334	c06a57018b78f631
-Elab.KnotStable.StmtDecreases	4130	c06a57018b78f631
+Elab.KnotStable.StmtDecreases	5578	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Certificate	2591	c06a57018b78f631
-Elab.KnotStable.StmtDecreases.Compound	45223	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.Compound	41941	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Condition	241650	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.Inert	30542	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.LoopWeight	194295	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.LoweredLoop	50480	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Own	97584	c06a57018b78f631
-Elab.KnotStable.StmtDecreases.Place	160678	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.Place	165438	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.SourceLoop	51154	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.Target	185251	c06a57018b78f631
 Elab.KnotStable.StmtReceiverPushConditional	51871	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence	189364	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence.Final	1678946	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence.Hoist	88582	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence.IntermediateV2	3063	c06a57018b78f631
 Elab.KnotStable.StmtTryConditional	148126	c06a57018b78f631
+Elab.KnotStable.TryDecreases	10233	c06a57018b78f631
+Elab.KnotStable.TryDecreases.Arm	29413	c06a57018b78f631
+Elab.KnotStable.TryDecreases.Entry	43423	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708	c06a57018b78f631
 Elab.ModifiedCallbackAssemblyV2	799	c06a57018b78f631
@@ -128,6 +147,9 @@ Lowering.Loops.DoContinue	16199
 Lowering.Loops.Family	5859
 Lowering.Loops.ForBreak	5925
 Lowering.Loops.Horizon	110866
+Lowering.Loops.Identity	73457	c06a57018b78f631
+Lowering.Loops.JumpFree	34278	c06a57018b78f631
+Lowering.Loops.Refusals	84960	c06a57018b78f631
 Lowering.Loops.ReturnFamily	3898
 Lowering.Loops.ReturnThen	109576
 Lowering.Loops.Returns	13014
@@ -495,6 +517,8 @@ Panic.Dispatch	35740	c06a57018b78f631
 Panic.Guards.Arith	40558	c06a57018b78f631
 Panic.Guards.State	9740	c06a57018b78f631
 Panic.Main	3653	c06a57018b78f631
+Panic.Preimages	3434	c06a57018b78f631
+Panic.Preimages.Slots	20666	c06a57018b78f631
 Panic.Provenance	13107	c06a57018b78f631
 Panic.Provenance.Control	6578	c06a57018b78f631
 Panic.Provenance.Eval	11114	c06a57018b78f631
@@ -509,3 +533,4 @@ Sim.Examples	1350
 Sim.Lang	397
 Sim.Observation	1786
 Sim.Steps	1062
+Surface.Invariants	25504	c06a57018b78f631
