@@ -1,0 +1,1 @@
+| `Examples/MutationKills/CleanTailFlow.lean` | Properties of the flow-sensitive clean-tail check (`Stmt.flow` at local declarations and recursive calls) and of `Goals.cleanTailFlowCheck` that surviving mutants of those definitions break. |
