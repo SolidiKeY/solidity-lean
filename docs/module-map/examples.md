@@ -496,6 +496,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/KingOfEther.lean` | [ts4p-king-of-ether-total.md](examples.d/ts4p-king-of-ether-total.md) |  |
 | `Examples/TotalSpecs/OZPausable.lean` | [ts4q-pausable-mock-total.md](examples.d/ts4q-pausable-mock-total.md) |  |
 | `Examples/TotalSpecs/FunctionModifier.lean` | [ts4s-function-modifier-total.md](examples.d/ts4s-function-modifier-total.md) |  |
+| `Examples/TotalSpecs/OZReentrancyGuard.lean` | [ts4t-reentrancy-guard-total.md](examples.d/ts4t-reentrancy-guard-total.md) |  |
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [ts4u-withdrawal-contract-total.md](examples.d/ts4u-withdrawal-contract-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [ts4v-send-contract-total.md](examples.d/ts4v-send-contract-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
