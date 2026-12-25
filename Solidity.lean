@@ -2826,6 +2826,7 @@ import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Sim.Lang
 import Solidity.Correctness.Sim.Observation
 import Solidity.Correctness.Sim.Steps
+import Solidity.Correctness.Surface.Invariants
 import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
