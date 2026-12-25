@@ -21,7 +21,8 @@ nothing is proved here of other storages or of other programs. The verdicts:
 | 1. write after the pop | `written`, `copied`, `assigned` | `readOnly`, `wordPop` | |
 | 2. two turns of a loop | `secondTurn`, `thirdTurn` | `reboundTurn` | |
 | 3. pop in one branch | `thenPop`, `elsePop` | `reboundBranch` | |
-| 4. a call | `callee`, `nested`, `parameter`, `argument`, `lateArgument`, `returned`, `receiver` | `growing` | |
+| 4. pop in a call | `callee`, `nested`, `parameter`, `argument` | `growing` | |
+| | `lateArgument`, `returned`, `receiver` | | |
 | 5. inner array, field | `innerArray`, `field`, `fieldArray` | `innerPop` | `inMapping` |
 | 6. delete, then push | `deleted` | `deletedRebound` | `deletedReused` |
 | 7. alias rebound | `oldCopy` | `rebound` | `otherArray` |
