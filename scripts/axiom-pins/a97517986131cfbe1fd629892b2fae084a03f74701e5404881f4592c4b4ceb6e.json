@@ -19,11 +19,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.call_sees_value": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.exhausted_not_caught": [
   "Classical.choice",
   "Quot.sound",
