@@ -1006,6 +1006,7 @@ TotalSpecs.OZMath	359859	c06a57018b78f631
 TotalSpecs.OZNonces	605415	c06a57018b78f631
 TotalSpecs.OZPausable	311307	c06a57018b78f631
 TotalSpecs.Ownable2Step	328195	c06a57018b78f631
+TotalSpecs.PaymentSplitter	106415	c06a57018b78f631
 TotalSpecs.Queue	180420	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
