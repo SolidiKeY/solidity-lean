@@ -514,6 +514,8 @@ Panic.Dispatch	35740	c06a57018b78f631
 Panic.Guards.Arith	40558	c06a57018b78f631
 Panic.Guards.State	9740	c06a57018b78f631
 Panic.Main	3653	c06a57018b78f631
+Panic.Preimages	3434	c06a57018b78f631
+Panic.Preimages.Slots	20666	c06a57018b78f631
 Panic.Provenance	13107	c06a57018b78f631
 Panic.Provenance.Control	6578	c06a57018b78f631
 Panic.Provenance.Eval	11114	c06a57018b78f631
