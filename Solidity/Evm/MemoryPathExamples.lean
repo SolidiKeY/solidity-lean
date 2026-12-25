@@ -184,12 +184,11 @@ private theorem structs_repr : StructHeapRepr hp base 16 machine := by
     · exact holder_repr
     · exact wrapper_repr
   · intro s r
-    have := struct_spans r
-    omega
+    rcases struct_spans r with ⟨_, h, _⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> rw [h] <;> decide
   · intro s t r q hn
-    have := struct_spans r
-    have := struct_spans q
-    omega
+    rcases struct_spans r with ⟨i, h, l⟩ | ⟨i, h, l⟩ | ⟨i, h, l⟩
+      <;> rcases struct_spans q with ⟨j, h', l'⟩ | ⟨j, h', l'⟩ | ⟨j, h', l'⟩
+      <;> first | exact absurd (i.trans j.symm) hn | (rw [h, l, h', l']; decide)
 
 private theorem arrays_repr : HeapRepr hp base 16 machine := by
   refine ⟨?_, ?_, ?_⟩
@@ -262,6 +261,14 @@ theorem wrong_pointer_refuted : ¬ RefFieldsRepr hp base (writeMachine machine 4
   have he := (h holder holder_leaf).trans holder_words.2.1.symm
   rw [holder_def] at he
   exact absurd he (by decide +kernel)
+
+/-- The fixture meets the premises of a memory compilation whose allocations fit. -/
+private theorem input_of {Ω : Ctx} {P : Prog C Γ Ω} {c : Compiler.Compilation 1 (Frag.init Γ) P}
+    (hm : c.isMemory = true) (hf : 1 + frameNeedProg P ≤ 16) {k : Nat}
+    (hc : allocationCostProg P state = k) (hk : (wmod 64).val + k < W) :
+    c.Input 1 16 base state machine :=
+  (c.memory_input hm 1 16 base state machine).mpr
+    ⟨fixture.1, hf, .inr ⟨by decide, wmod 64, fixture.2, hc ▸ hk⟩⟩
 
 private def holderPath {Δ : Ctx} (i : Idx Δ (.mem (.struct wrapperName))) :
     MPath C Δ (.ref (.struct holderName)) := .loc (.field (.var i rfl) "holder" rfl)
@@ -348,9 +355,7 @@ theorem source_observation : observeSource (program.run state) = some [22, 17, 1
   source_run.2
 
 theorem compiled_input : compiled.Input 1 16 base state machine :=
-  (compiled.memory_input target_run.1 1 16 base state machine).mpr
-    ⟨fixture.1, by decide +kernel, .inr ⟨by decide, wmod 64, fixture.2,
-      program_cost ▸ (by decide +kernel : (wmod 64).val + 4 < W)⟩⟩
+  input_of target_run.1 (by decide +kernel) program_cost (by decide +kernel)
 
 theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
 
@@ -461,9 +466,7 @@ theorem source_observation : observeSource (program.run state) = some [0, 0, 2, 
   source_run.2
 
 theorem compiled_input : compiled.Input 1 16 base state machine :=
-  (compiled.memory_input target_run.1 1 16 base state machine).mpr
-    ⟨fixture.1, by decide +kernel, .inr ⟨by decide, wmod 64, fixture.2,
-      program_cost ▸ (by decide +kernel : (wmod 64).val + 2 < W)⟩⟩
+  input_of target_run.1 (by decide +kernel) program_cost (by decide +kernel)
 
 theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
 
@@ -592,9 +595,7 @@ theorem source_observation : observeSource (program.run state) = some [7, 9, 31,
   source_run.2
 
 theorem compiled_input : compiled.Input 1 16 base state machine :=
-  (compiled.memory_input target_run.1 1 16 base state machine).mpr
-    ⟨fixture.1, by decide +kernel, .inr ⟨by decide, wmod 64, fixture.2,
-      program_cost ▸ (by decide +kernel : (wmod 64).val + 6 < W)⟩⟩
+  input_of target_run.1 (by decide +kernel) program_cost (by decide +kernel)
 
 theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
 
@@ -703,9 +704,7 @@ theorem source_observation : observeSource (program.run state) = some [7, 9, 21,
   source_run.2
 
 theorem compiled_input : compiled.Input 1 16 base state machine :=
-  (compiled.memory_input target_run.1 1 16 base state machine).mpr
-    ⟨fixture.1, by decide +kernel, .inr ⟨by decide, wmod 64, fixture.2,
-      program_cost ▸ (by decide +kernel : (wmod 64).val + 11 < W)⟩⟩
+  input_of target_run.1 (by decide +kernel) program_cost (by decide +kernel)
 
 theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
 
