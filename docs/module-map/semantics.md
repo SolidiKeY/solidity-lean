@@ -16,5 +16,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Examples/Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/LowerCorrect/DoWhileTarget.lean` | [surface-lower-dowhile-target.md](semantics.d/surface-lower-dowhile-target.md) |  |
+| `Semantics/Surface/LowerCorrect/Flags.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
+| `Semantics/Surface/LowerCorrect/Flags/Hidden.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
 | `Semantics/Surface/LowerCorrect/Intrinsic.lean` | [surface-lower-intrinsic.md](semantics.d/surface-lower-intrinsic.md) |  |
 | `Semantics/Surface/LowerCorrect/TurnMatch.lean` | [surface-turn-match.md](semantics.d/surface-turn-match.md) |  |
