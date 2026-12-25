@@ -778,7 +778,8 @@ def Prog.storeAt : {Γ Γ' : Ctx} → Prog C Γ Γ' → Option (List Name)
 end
 
 /-- **The frame of a loop body**: the locals of the loop's context it
-writes, and what it writes of the storage: the roots of its modifies set (`some L`, `some []` when it
+writes, and what it writes
+of the storage: the roots of its modifies set (`some L`, `some []` when it
 writes none), or the storage and the ledger (`none`); no frame when it
 does more. -/
 def Prog.frame {Γ₁ : Ctx} (P : Prog C Γ Γ₁) :

@@ -12,6 +12,9 @@ typed state with nothing erased (`docs/intrinsic.md`).
   in the typed Theory (`Theory/Bridge/Denote.lean`'s symbols; a local by its
   position, its value read as its observations), which an equation reads; the bridge
   `Tm.denote_eval` says the two agree where `eval` returns.
+* `Upd.held`, `Held.OK`, `Upd.Lands`, `Upd.afterT`: where it lands, a
+  memory local's identity typed by the landed state's heap, which is the
+  global part's grown one (`Upd.Lands.prefix`).
 
 The evaluators are recursors and `casesOn` with `match` twins and link
 theorems (Gate G0).
