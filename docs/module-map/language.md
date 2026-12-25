@@ -265,6 +265,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Correctness/Elab/KnotStable/DeclaredCallValue/Witness.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankPotential/Potential.lean` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
 | `Examples/FreshNamesLaw.lean` | [freshnames-law.md](language.d/freshnames-law.md) |  |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | [h-typelayout.md](language.d/h-typelayout.md) |  |
@@ -482,6 +483,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Syntax/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
 | `Solidity/Examples/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
+| `Semantics/Surface/LowerCorrect/Thinned.lean` | [surface-lower-thinned.md](language.d/surface-lower-thinned.md) |  |
 | `Semantics/Surface/LowerCorrect/Thinning.lean` | [surface-thinning.md](language.d/surface-thinning.md) |  |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
