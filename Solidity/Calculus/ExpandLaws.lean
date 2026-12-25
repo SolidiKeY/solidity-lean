@@ -51,10 +51,8 @@ variable {C : Contract}
 
 /-! ## Which types expand -/
 
-/-- The most words one expansion writes. -/
 def expandBound : Nat := 64
 
-/-- Arithmetic `Ty.leaves` length at fuel `k`: fixed-array length × element count. -/
 def Ty.leafCountAt : Nat → Ty → Nat
   | 0, _ => 0
   | _ + 1, .prim _ => 1
@@ -73,7 +71,6 @@ theorem sum_replicate_nat (c : Nat) : (n : Nat) → (List.replicate n c).sum = n
   | n + 1 => by
     rw [List.replicate_succ, List.sum_cons, sum_replicate_nat c n, Nat.succ_mul, Nat.add_comm]
 
-/-- `Ty.leafCountAt` counts `Ty.leavesAt`. -/
 theorem Ty.length_leavesAt : (k : Nat) → (T : Ty) → (Ty.leavesAt k T).length = Ty.leafCountAt k T
   | 0, _ => rfl
   | _ + 1, .prim _ => rfl
@@ -86,7 +83,6 @@ theorem Ty.length_leavesAt : (k : Nat) → (T : Ty) → (Ty.leavesAt k T).length
   | _ + 1, .ref (.array _) => rfl
   | _ + 1, .ref (.mapping _ _) => rfl
 
-/-- Expandable types have finite shape and 1–`expandBound` leaves. -/
 theorem Ty.expandable_spec {T : Ty} (h : T.expandable = true) :
     T.Finite ∧ T.leaves ≠ [] ∧ T.leafCount ≤ expandBound := by
   simp only [Ty.expandable, Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq] at h
@@ -109,34 +105,27 @@ def Tm.leafPath (s : Tm C Γ .st) : {T U : Ty} → Tm C Γ (.path T) → Path T 
   | _, _, p, .at i l => Tm.leafPath s (.app3 (.atIn (.arr .dyn)) s p (.app0 (.lit i))) l
   | _, _, p, .key k l => Tm.leafPath s (.app3 (.atIn .map) s p (.app0 (.lit k))) l
 
-/-- Save each `val l` below `p` in `acc`, first leaf innermost. -/
 def Tm.saveLeaves (s : Tm C Γ .st) {T : Ty} (p : Tm C Γ (.path T))
     (val : (l : Leaf T) → Tm C Γ (.sv (.prim l.1))) : List (Leaf T) → Tm C Γ .st → Tm C Γ .st
   | [], acc => acc
   | l :: ls, acc => Tm.saveLeaves s p val ls (.app3 .save acc (Tm.leafPath s p l.2) (val l))
 
-/-- `sval(dflt)`: a word's default. -/
 def Tm.dfltWord (P : PrimTy) : Tm C Γ (.sv (.prim P)) := .app1 .sval (.app0 (.lit (PrimTy.dflt P)))
 
-/-- `delAt(s, p)` expanded: each leaf saved at its default. -/
 def Tm.delAtLeaves (s : Tm C Γ .st) {T : Ty} (p : Tm C Γ (.path T)) : Tm C Γ .st :=
   Tm.saveLeaves s p (fun l => Tm.dfltWord l.1) T.leaves s
 
-/-- `save(s, p, find(s, q))`: save each source word read in `s`. -/
 def Tm.copyLeaves (s : Tm C Γ .st) {T : Ty} (p q : Tm C Γ (.path T)) : Tm C Γ .st :=
   Tm.saveLeaves s p (fun l => .app1 .sval (.app2 .find s (Tm.leafPath s q l.2))) T.leaves s
 
-/-- `push(s, p, sval(x))` expanded: one more slot, the word saved at it. -/
 def Tm.pushWord (s : Tm C Γ .st) {P : PrimTy} (p : Tm C Γ (.path (.ref (.array (.prim P)))))
     (x : Tm C Γ (.val P)) : Tm C Γ .st :=
   .app3 .save (.app2 .pushSlot s p) (.app2 .nextIn s p) (.app1 .sval x)
 
-/-- `len(s, p) - 1`. -/
 def Tm.lastIdx (s : Tm C Γ .st) {E : Ty} (p : Tm C Γ (.path (.ref (.array E)))) :
     Tm C Γ (.val .uint) :=
   .app2 (.binop .sub rfl) (.app2 .len s p) (.app0 (.lit ⟨1, rfl⟩))
 
-/-- `pop(s, p)` expanded: the last word reset, then the length shrunk. -/
 def Tm.popWord (s : Tm C Γ .st) {P : PrimTy} (p : Tm C Γ (.path (.ref (.array (.prim P))))) :
     Tm C Γ .st :=
   .app2 .shrink (.app3 .save s (.app3 (.atIn (.arr .dyn)) s p (Tm.lastIdx s p)) (Tm.dfltWord P)) p
@@ -145,7 +134,6 @@ end Terms
 
 /-! ## The rewrites -/
 
-/-- The four expansions, one a chain link each. -/
 inductive ExpandKind where
   | delAt
   | copy
@@ -157,35 +145,29 @@ section Expand
 
 variable {Γ : Ctx}
 
-/-- `delAtExpand`: `delAt(s, p)` at an expandable type. -/
 def Tm.delAtExpand? : Tm C Γ .st → Option (Tm C Γ .st)
   | .app2 (@Op2.delAt _ T) s p =>
     if (T.expandable && s.pushFree && p.pushFree) = true then some (Tm.delAtLeaves s p) else none
   | _ => none
 
-/-- `sval(x)`'s word, at its type. -/
 def Tm.asSval? : {k : Srt} → Tm C Γ k → Option ((P : PrimTy) × Tm C Γ (.val P))
   | _, .app1 (@Op1.sval _ P) x => some ⟨P, x⟩
   | _, _ => none
 
-/-- `find(s, q)`'s storage and path, at its type. -/
 def Tm.asSfind? : {k : Srt} → Tm C Γ k → Option ((T : Ty) × Tm C Γ .st × Tm C Γ (.path T))
   | _, .app2 (@Op2.sfind _ T) s q => some ⟨T, s, q⟩
   | _, _ => none
 
-/-- `save(s, p, v)`'s arguments, at their type. -/
 def Tm.asSave? : {k : Srt} → Tm C Γ k →
     Option ((T : Ty) × Tm C Γ .st × Tm C Γ (.path T) × Tm C Γ (.sv T))
   | _, .app3 (@Op3.save _ T) s p v => some ⟨T, s, p, v⟩
   | _, _ => none
 
-/-- `push(s, p, v)`'s arguments, at their type. -/
 def Tm.asPush? : {k : Srt} → Tm C Γ k →
     Option ((E : Ty) × Tm C Γ .st × Tm C Γ (.path (.ref (.array E))) × Tm C Γ (.sv E))
   | _, .app3 (@Op3.push _ E) s p v => some ⟨E, s, p, v⟩
   | _, _ => none
 
-/-- `copyExpand`: `save(s, p, find(s, q))` at an expandable reference type. -/
 def Tm.copyExpand? (t : Tm C Γ .st) : Option (Tm C Γ .st) :=
   match t.asSave? with
   | some ⟨T, s, p, v⟩ =>
@@ -200,7 +182,6 @@ def Tm.copyExpand? (t : Tm C Γ .st) : Option (Tm C Γ .st) :=
     | none => none
   | none => none
 
-/-- `pushExpand`: `push(s, p, sval(x))` of a word. -/
 def Tm.pushExpand? (t : Tm C Γ .st) : Option (Tm C Γ .st) :=
   match t.asPush? with
   | some ⟨E, s, p, v⟩ =>
@@ -213,24 +194,20 @@ def Tm.pushExpand? (t : Tm C Γ .st) : Option (Tm C Γ .st) :=
     | none => none
   | none => none
 
-/-- `popExpand`: `pop(s, p)` of a word. -/
 def Tm.popExpand? : Tm C Γ .st → Option (Tm C Γ .st)
   | .app2 (@Op2.pop _ (.prim _)) s p =>
     if (s.pushFree && p.pushFree) = true then some (Tm.popWord s p) else none
   | _ => none
 
-/-- The expansion of the kind `k`. -/
 def Tm.expandK? : ExpandKind → Tm C Γ .st → Option (Tm C Γ .st)
   | .delAt => Tm.delAtExpand?
   | .copy => Tm.copyExpand?
   | .push => Tm.pushExpand?
   | .pop => Tm.popExpand?
 
-/-- Expand a storage term's head with the first applicable kind. -/
 def Tm.expand? (t : Tm C Γ .st) : Option (Tm C Γ .st) :=
   (t.delAtExpand? <|> t.copyExpand?) <|> (t.pushExpand? <|> t.popExpand?)
 
-/-- The expansion of the kind `k` at any sort: at a storage term's head. -/
 def Tm.pickExpand (k : ExpandKind) : {s : Srt} → Tm C Γ s → Option (Tm C Γ s)
   | .st, t => Tm.expandK? k t
   | _, _ => none
@@ -249,7 +226,6 @@ theorem Tm.eval_atIn {R : RefTy} {k : PrimTy} {V : Ty} (it : IndexTy R k V) (s :
       (s.eval σ).bind fun st => (p.eval σ).bind fun r => (i.eval σ).bind fun j => st.atT it r j :=
   rfl
 
-/-- Where `p[i]@s` returns, it returns `p`'s reference indexed. -/
 theorem Tm.eval_atIn_lit {R : RefTy} {k : PrimTy} {V : Ty} (it : IndexTy R k V) (s : Tm C Γ .st)
     (p : Tm C Γ (.path (.ref R))) (i : k.Denote) {r : SRef C (.ref R)} (hp : p.eval σ = some r)
     {r₀ : SRef C V} (h : (Tm.app3 (.atIn it) s p (.app0 (.lit i))).eval σ = some r₀) :
@@ -265,7 +241,6 @@ theorem Tm.eval_atIn_lit {R : RefTy} {k : PrimTy} {V : Ty} (it : IndexTy R k V) 
     obtain ⟨_, _, h⟩ := h
     exact h.symm
 
-/-- A path from nowhere leads nowhere. -/
 theorem Tm.eval_leafPath_none (s : Tm C Γ .st) : {T U : Ty} → (p : Tm C Γ (.path T)) →
     (l : Path T U) → p.eval σ = none → (Tm.leafPath s p l).eval σ = none
   | _, _, _, .nil, hp => hp
@@ -316,7 +291,6 @@ theorem Tm.eval_leafPath_sub (s : Tm C Γ .st) : {T U : Ty} → (p : Tm C Γ (.p
     | some r₀ =>
       rw [Tm.eval_leafPath_sub s _ l h₀ hr, hr₀ r₀ h₀, SRef.append_append, Path.append_key, Path.append_nil]
 
-/-- A direct path to something there returns the reference followed by it. -/
 theorem Tm.eval_leafPath_some (s : Tm C Γ .st) {st : Storage C} (hs : s.eval σ = some st) :
     {T U : Ty} → (p : Tm C Γ (.path T)) → (l : Path T U) → l.direct = true →
     {r : SRef C T} → p.eval σ = some r → (st.find (r.append l)).isSome = true →
@@ -366,7 +340,6 @@ end LeafPath
 
 /-! ## The saves of the leaves, read -/
 
-/-- A word written below a reference that finds nothing reverts. -/
 theorem Storage.write_append_none {T U : Ty} {st : Storage C} {r : SRef C T}
     (hf : st.find r = none) (q : Path T U) (w : SVal U) (hw : w.isPrim = true) :
     st.write (r.append q) w = none := by
@@ -387,13 +360,11 @@ variable {Γ : Ctx} (σ : State C Γ)
 variable (s : Tm C Γ .st) {T : Ty} (p : Tm C Γ (.path T))
   (val : (l : Leaf T) → Tm C Γ (.sv (.prim l.1)))
 
-/-- Saves on a storage that reverts revert. -/
 theorem Tm.eval_saveLeaves_none : (ls : List (Leaf T)) → (acc : Tm C Γ .st) → acc.eval σ = none →
     (Tm.saveLeaves s p val ls acc).eval σ = none
   | [], _, h => h
   | _ :: ls, _, h => Tm.eval_saveLeaves_none ls _ (by rw [Tm.eval_save, h]; rfl)
 
-/-- A leaf's save on `s` below a reference that finds nothing reverts. -/
 theorem Tm.eval_saveLeaf_none {st : Storage C} {r : SRef C T} (hs : s.eval σ = some st)
     (hp : p.eval σ = some r) (hf : st.find r = none) (l : Leaf T) :
     (Tm.app3 .save s (Tm.leafPath s p l.2) (val l)).eval σ = none := by
@@ -430,7 +401,6 @@ theorem Tm.eval_saveLeaves {st : Storage C} {r : SRef C T} (hs : s.eval σ = som
     | none => rfl
     | some a => simp only [Option.bind_some, List.foldlM_cons, Option.bind_eq_bind]
 
-/-- A save of a value that reverts reverts. -/
 theorem Tm.eval_save_val_none {U : Ty} (acc : Tm C Γ .st) (q : Tm C Γ (.path U)) (v : Tm C Γ (.sv U))
     (h : v.eval σ = none) : (Tm.app3 .save acc q v).eval σ = none := by
   rw [Tm.eval_save, h]
@@ -549,7 +519,6 @@ theorem Tm.eval_copyLeaves {T : Ty} (hP : T.isPrimitive = false) (hT : T.Finite)
               Storage.write_find_expand hT hne st r rq hv]
             rfl
 
-/-- The slot past the end, `p[p.length]`: the live length as an index. -/
 theorem Storage.nextT_eq_len {E : Ty} (st : Storage C) (r : SRef C (.ref (.array E))) :
     st.nextT r = (st.len r).map fun i => r.append (.at i .nil) := by
   unfold Storage.nextT Storage.len
@@ -558,7 +527,6 @@ theorem Storage.nextT_eq_len {E : Ty} (st : Storage C) (r : SRef C (.ref (.array
   | some _ => simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, SRef.index,
       Path.index_dyn]
 
-/-- Exact word push: add a slot and save the word (`Storage.push_prim`). -/
 theorem Tm.eval_pushWord {P : PrimTy} (s : Tm C Γ .st) (p : Tm C Γ (.path (.ref (.array (.prim P)))))
     (x : Tm C Γ (.val P)) :
     (Tm.pushWord s p x).eval σ = (Tm.app3 .push s p (.app1 .sval x)).eval σ := by
@@ -591,7 +559,6 @@ theorem Tm.eval_pushWord {P : PrimTy} (s : Tm C Γ .st) (p : Tm C Γ (.path (.re
         | some i =>
           simp only [Option.map_some, Option.bind_some, Storage.write_word]
 
-/-- `len(s, p) - 1` is `n - 1` for `n` live elements, reverting at `0`. -/
 theorem Tm.eval_lastIdx {E : Ty} (s : Tm C Γ .st) (p : Tm C Γ (.path (.ref (.array E)))) :
     (Tm.lastIdx s p).eval σ = (s.eval σ).bind fun st => (p.eval σ).bind fun r =>
       (st.len r).bind fun i => PrimTy.ofInt? .uint (i.1 - 1) := by
@@ -608,7 +575,6 @@ theorem Tm.eval_lastIdx {E : Ty} (s : Tm C Γ .st) (p : Tm C Γ (.path (.ref (.a
       | none => rfl
       | some i => exact (binopT_some BinOp.sub rfl i _).trans rfl
 
-/-- An empty array's pop reverts. -/
 theorem Storage.pop_empty {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E))}
     {e : SVec E 0} {sh : SList E} {hn : 0 < 2 ^ 256} (hf : st.find r = some (.array e sh hn))
     (keep : Bool) : st.pop keep r = none := by
@@ -616,7 +582,6 @@ theorem Storage.pop_empty {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E)
   have he : e.toList = [] := List.eq_nil_of_length_eq_zero (SVec.length_toList e)
   simp only [hf, Option.bind_eq_bind, Option.bind_some, SVal.view_array, he, List.reverse_nil]
 
-/-- Exact word pop: reset the last word, then shrink (`Storage.pop_prim`). -/
 theorem Tm.eval_popWord {P : PrimTy} (s : Tm C Γ .st) (p : Tm C Γ (.path (.ref (.array (.prim P))))) :
     (Tm.popWord s p).eval σ = (Tm.app2 .pop s p).eval σ := by
   unfold Tm.popWord
@@ -681,7 +646,6 @@ theorem Tm.delAtExpand?_some {t t' : Tm C Γ .st} (h : t.delAtExpand? = some t')
     · cases h
   · cases h
 
-/-- Two storage terms `beqR` accepts are one. -/
 theorem Tm.eq_of_beqR_st {s s' : Tm C Γ .st} (h : s.beqR s' = true) : s = s' := by
   have he := Tm.eq_of_beqM s s' ((Tm.beqR_eq_beqM s s').symm.trans h)
   exact eq_of_heq (Sigma.mk.inj he).2
@@ -798,7 +762,6 @@ section Pick
 
 variable {Γ : Ctx} (σ : State C Γ)
 
-/-- **Every expansion reads as the term it expands**, in every typed state. -/
 theorem Tm.eval_expandK? (k : ExpandKind) {t t' : Tm C Γ .st} (h : Tm.expandK? k t = some t') :
     t'.eval σ = t.eval σ := by
   cases k
@@ -813,7 +776,6 @@ theorem Tm.eval_expandK? (k : ExpandKind) {t t' : Tm C Γ .st} (h : Tm.expandK? 
   · obtain ⟨P, s, p, rfl, rfl, -, -⟩ := Tm.popExpand?_some h
     exact Tm.eval_popWord σ s p
 
-/-- The expansion that fires is one kind's. -/
 theorem Tm.expand?_kind {t t' : Tm C Γ .st} (h : t.expand? = some t') :
     ∃ k, Tm.expandK? k t = some t' := by
   unfold Tm.expand? at h
@@ -827,7 +789,6 @@ theorem Tm.expand?_kind {t t' : Tm C Γ .st} (h : t.expand? = some t') :
       | some u => rw [h1, h2, h3] at h; exact ⟨.push, h3.trans h⟩
       | none => rw [h1, h2, h3] at h; exact ⟨.pop, h⟩
 
-/-- **`Tm.expand?` is exact.** -/
 theorem Tm.eval_expand? {t t' : Tm C Γ .st} (h : t.expand? = some t') :
     t'.eval σ = t.eval σ := by
   obtain ⟨k, hk⟩ := Tm.expand?_kind h
@@ -900,7 +861,6 @@ theorem Tm.exhB_pushWord {P : PrimTy} (s : Tm C Γ .st)
           simp only [Storage.push_of_full hf, Option.isNone_none, Storage.nextT, Option.isSome_map,
             hfind, Bool.and_self]
 
-/-- **Every expansion is out of gas exactly where the term it expands is.** -/
 theorem Tm.exhB_expandK? (k : ExpandKind) {t t' : Tm C Γ .st} (h : Tm.expandK? k t = some t') :
     t'.exhB σ = t.exhB σ := by
   cases k
@@ -932,27 +892,23 @@ section Rewrite
 
 variable {Γ : Ctx}
 
-/-- The expansion of the kind `k` is exact at every sort. -/
 theorem Tm.pickExpand_eq (k : ExpandKind) (σ : State C Γ) : PickEq (Tm.pickExpand k) σ := by
   intro s t t' h
   cases s with
   | st => exact Tm.eval_expandK? σ k h
   | _ => cases h
 
-/-- The expansion of the kind `k` is out of gas where the term is. -/
 theorem Tm.pickExpand_exh (k : ExpandKind) (σ : State C Γ) : PickExh (Tm.pickExpand k) σ := by
   intro s t t' h
   cases s with
   | st => exact Tm.exhB_expandK? σ k h
   | _ => cases h
 
-/-- Expanding update right-hand sides preserves either modality. -/
 theorem holds_upd_expand_iff (k : ExpandKind) {m : Modality} {Δ : Ctx} {U : Upd C Γ Δ}
     {φ : Fml C Δ} (σ : State C Γ) :
     holds σ (.upd m (Upd.rwBy (Tm.pickExpand k) U) φ) ↔ holds σ (.upd m U φ) :=
   Upd.rwBy_afterT σ (Tm.pickExpand_eq k σ) (Tm.pickExpand_exh k σ) m U _
 
-/-- The expansions of the kind `k` in `{U}_m φ`, where one fires. -/
 def Fml.updExpand (k : ExpandKind) {Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (φ : Fml C Δ) :
     Option (Fml C Γ) :=
   if Upd.hasBy (Tm.pickExpand k) U then some (.upd m (Upd.rwBy (Tm.pickExpand k) U) φ) else none
@@ -968,21 +924,18 @@ def FmlRw.expandPast (k : ExpandKind) (i : Nat) : FmlRw C :=
     · cases h; exact (holds_upd_expand_iff k σ).1 hψ
     · cases h) i
 
-/-- The chain link of each kind (`~[delAtExpand]~>`, …). -/
 def ExpandKind.linkName : ExpandKind → Lean.Name
   | .delAt => `delAtExpand
   | .copy => `copyExpand
   | .push => `pushExpand
   | .pop => `popExpand
 
-/-- The constructor's name, to build the rewrite as a term. -/
 def ExpandKind.constName : ExpandKind → Lean.Name
   | .delAt => ``ExpandKind.delAt
   | .copy => ``ExpandKind.copy
   | .push => ``ExpandKind.push
   | .pop => ``ExpandKind.pop
 
-/-- The kind a chain link names. -/
 def ExpandKind.ofLink? (n : Lean.Name) : Option ExpandKind :=
   [ExpandKind.delAt, .copy, .push, .pop].find? (·.linkName == n)
 
@@ -992,17 +945,14 @@ section Size
 
 variable {Γ : Ctx}
 
-/-- A binary symbol whose first argument is the storage it changes. -/
 def Op2.spineN {a b s : Srt} : Op2 C a b s → Nat
   | .delAt | .pushSlot | .pop | .shrink | .extend => 1
   | _ => 0
 
-/-- A ternary symbol whose first argument is the storage it changes. -/
 def Op3.spineN {a b c s : Srt} : Op3 C a b c s → Nat
   | .save | .push => 1
   | _ => 0
 
-/-- `save` itself. -/
 def Op3.saveN {a b c s : Srt} : Op3 C a b c s → Nat
   | .save => 1
   | _ => 0
@@ -1023,14 +973,12 @@ theorem Tm.spineSaves_saveLeaves (s : Tm C Γ .st) {T : Ty} (p : Tm C Γ (.path 
     show 1 + 1 * acc.spineSaves + ls.length = _
     omega
 
-/-- **A `delete` expanded has one `save` more per word.** -/
 theorem Tm.spineSaves_delAtLeaves (s : Tm C Γ .st) {T : Ty} (p : Tm C Γ (.path T)) :
     (Tm.delAtLeaves s p).spineSaves = (Tm.app2 .delAt s p).spineSaves + T.leafCount := by
   rw [Tm.delAtLeaves, Tm.spineSaves_saveLeaves]
   show _ = 1 * s.spineSaves + _
   rw [Nat.one_mul]; rfl
 
-/-- **An expansion adds at most `expandBound` `save`s to the spine.** -/
 theorem Tm.spineSaves_expand? {t t' : Tm C Γ .st} (h : t.expand? = some t') :
     t'.spineSaves ≤ t.spineSaves + expandBound := by
   obtain ⟨k, hk⟩ := Tm.expand?_kind h

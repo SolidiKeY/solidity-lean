@@ -12,7 +12,7 @@ local is a name.  So it reads a term as what it is in every named context
 names there, or the reason it is none.  This is `NRead`
 (`Calculus/NotationResolve.lean`) for terms: nothing untyped is built.
 
-**Typed where it resolves.**  A term's sort carries its Solidity
+**Typed where it resolves** (W9.8.3b).  A term's sort carries its Solidity
 type (`Srt`, `Signature.lean`), and the type of a name is known only where
 it resolves: `x` is a `uint` or a `bool` by the local it names, `p.f` a path
 to what `p`'s struct declares.  So a term by name is indexed by its sort's
@@ -94,6 +94,7 @@ inductive SrtK where
   | val | path | st | sv | ident | addr | mem | mv
   deriving DecidableEq, Repr
 
+/-- The kind of a sort. -/
 @[reducible] def Srt.kind : Srt → SrtK
   | .val _ => .val
   | .path _ | .spath .. => .path
@@ -105,6 +106,7 @@ inductive SrtK where
   | .mv _ => .mv
   | .kint => .val
 
+/-- A sort as an error message names it. -/
 def Srt.describe : Srt → String
   | .val p => s!"a `{p.toStr}`"
   | .path T => s!"a path to a `{T}`"
@@ -264,6 +266,7 @@ def check (t : NTm C k) (s : Srt) (Γ : NCtx) : Except String (Tm C Γ.ctx s) :=
     let ⟨s', x⟩ ← t.resolve Γ
     widen t.text s' s x
 
+/-- A term at a value sort of a Solidity type, and its type. -/
 def resolveVal (t : NTm C .val) (Γ : NCtx) :
     Except String ((p : PrimTy) × Tm C Γ.ctx (.val p)) := do
   match ← t.resolve Γ with
@@ -276,14 +279,17 @@ inductive VSort where
   | kint
   deriving DecidableEq
 
+/-- A value sort as an error message names it. -/
 def VSort.toStr : VSort → String
   | .prim p => p.toStr
   | .kint => "KeY `int`"
 
+/-- The sort a value sort is. -/
 @[reducible] def VSort.srt : VSort → Srt
   | .prim p => .val p
   | .kint => .kint
 
+/-- A term at a value sort, a Solidity type's or KeY's `int`. -/
 def resolveV (t : NTm C .val) (Γ : NCtx) :
     Except String ((v : VSort) × Tm C Γ.ctx v.srt) := do
   match ← t.resolve Γ with
@@ -404,13 +410,21 @@ def ofTm {Δ : Ctx} (ns : List Var) : {s : Srt} → Tm C Δ s → NTm C s.kind
 
 end NTm
 
+/-- A value term by name. -/
 abbrev NTerm (C : Contract) := NTm C .val
+/-- A storage path by name (under a `select` too). -/
 abbrev NPTerm (C : Contract) := NTm C .path
+/-- A storage by name (a `select` too). -/
 abbrev NSTerm (C : Contract) := NTm C .st
+/-- What a storage `save` writes, by name. -/
 abbrev NSValT (C : Contract) := NTm C .sv
+/-- A memory identity by name. -/
 abbrev NITerm (C : Contract) := NTm C .ident
+/-- A member or an element of a memory object, by name. -/
 abbrev NMAddr (C : Contract) := NTm C .addr
+/-- A memory by name. -/
 abbrev NMTerm (C : Contract) := NTm C .mem
+/-- What a memory `write` writes, by name. -/
 abbrev NMValT (C : Contract) := NTm C .mv
 
 /-! ## Types the symbols read off their arguments -/
@@ -439,20 +453,24 @@ def numLit (text : String) (n : Int) : (p : PrimTy) → Except String p.Denote
 
 namespace NTm
 
+/-- An index at its key type. -/
 def idxAt (i : NTm C .val) (Γ : NCtx) (k : PrimTy) : Except String (Tm C Γ.ctx (.val k)) :=
   i.check (.val k) Γ
 
+/-- The struct `s`'s member `f`, at its type. -/
 def fieldOf (s f : Name) (text : String) :
     Except String ((T : Ty) × PLift (C.fieldType s f = some T)) :=
   if h : (C.fieldType s f).isSome then pure ⟨_, ⟨(Option.some_get h).symm⟩⟩
   else .error s!"`{text}`: `{s}` has no member `{f}`"
 
+/-- A storage path to a dynamic array, and its element type. -/
 def arrayPath (p : NTm C .path) (Γ : NCtx) :
     Except String ((E : Ty) × Tm C Γ.ctx (.path (.ref (.array E)))) := do
   match ← p.resolve Γ with
   | ⟨.path (.ref (.array E)), p'⟩ => pure ⟨E, p'⟩
   | ⟨s, _⟩ => useError p.text s "a path to a dynamic array (a push or a pop)"
 
+/-- A storage, not under a `select`. -/
 def topStorage (s : NTm C .st) (Γ : NCtx) : Except String (Tm C Γ.ctx .st) := s.check .st Γ
 
 end NTm

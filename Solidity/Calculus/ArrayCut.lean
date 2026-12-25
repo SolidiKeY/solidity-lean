@@ -3,7 +3,7 @@ import Solidity.Calculus.QuotientCut
 import Solidity.Theory.Typed.Leaves
 
 /-!
-# Array reads cut to fresh atoms (M7, step 6)
+# Array reads cut to fresh atoms
 
 An eliminated leaf reads a storage array of primitives at a root through
 three observations of its starting storage: the word at `a[i]`
@@ -51,14 +51,12 @@ def _root_.Solidity.Contract.isArrRoot (C : Contract) (a : Name) : Bool :=
   | some (.ref (.fixed (.prim _) n)) => decide (n < 2 ^ 256)
   | _ => false
 
-/-- A fixed array's length. -/
 def _root_.Solidity.ArrTy.fixedLen? {R : RefTy} {E : Ty} : ArrTy R E → Option Nat
   | .dyn => none
   | @ArrTy.fixed _ n => some n
 
 /-! ## Reads of an array root -/
 
-/-- Evidence that a path is an element of an array root of primitives. -/
 structure ElemPath {T : Ty} (q : LTm C (.path T)) where
   root : Name
   R : RefTy
@@ -70,7 +68,6 @@ structure ElemPath {T : Ty} (q : LTm C (.path T)) where
   i : LTm C (.val .uint)
   eq : q = .index (.arr ar) (.app0 (.root root h)) i
 
-/-- Evidence that a path is an array root of primitives. -/
 structure RootPath {E : Ty} (q : LTm C (.path (.ref (.array E)))) where
   root : Name
   h : C.rootType root = some (.ref (.array E))
@@ -101,7 +98,6 @@ def elemIdx? {R : RefTy} {k : PrimTy} {T : Ty} (it : IndexTy R k T) (r : LTm C (
   | _, _, .arr ar, r, i => elemRoot? ar r i
   | _, _, .map, _, _ => none
 
-/-- An element of an array root, recognized with its evidence. -/
 def LTm.elemPath? {T : Ty} (q : LTm C (.path T)) : Option (ElemPath q) :=
   match q with
   | .index it r i => elemIdx? it r i
@@ -116,7 +112,6 @@ def rootOp? {E : Ty} (o : Op0 C (.path (.ref (.array E)))) : Option (RootPath (L
       | _ => none
     else none
 
-/-- A dynamic array root, recognized with its evidence. -/
 def LTm.rootPath? {E : Ty} (q : LTm C (.path (.ref (.array E)))) : Option (RootPath q) :=
   match q with
   | .app0 o => rootOp? o
@@ -155,7 +150,6 @@ def LTm.aFree : {s : Srt} → LTm C s → Bool
 
 /-! ## The cut -/
 
-/-- What a cut read observes. -/
 inductive AKind where
   | word | has | len
   deriving DecidableEq
@@ -174,10 +168,8 @@ structure ARead (C : Contract) where
   kind : AKind
   idx : LTm C (.val .uint)
 
-/-- The index atom of the `j`-th read. -/
 abbrev xAt (N j : Nat) : LTm C (.val .uint) := .var (N + 2 * j)
 
-/-- The atom a term is, if it is one. -/
 def LTm.varIdx? : LTm C (.val .uint) → Option Nat
   | .var k => some k
   | _ => none
@@ -186,7 +178,6 @@ theorem LTm.eq_of_varIdx? {t : LTm C (.val .uint)} {k : Nat} (h : t.varIdx? = so
     t = .var k := by
   cases t <;> first | (simp only [LTm.varIdx?, Option.some.injEq] at h; subst h; rfl) | cases h
 
-/-- The value atom of the `j`-th read. -/
 abbrev vAt (p : PrimTy) (N j : Nat) : LTm C (.val p) := .var (N + 2 * j + 1)
 
 /-- The first read of `rs` of one root, kind and index term, by term
@@ -247,7 +238,6 @@ def LTm.aCut? (N : Nat) : {s : Srt} → LTm C s → List (ARead C) → Option (L
             .app0 (.lit (PrimTy.dflt .uint))⟩])
     | none => if q.aFree then some (.obsL q, rs) else none
 
-/-- The cut of a formula. -/
 def LFml.aCutF? (N : Nat) : LFml C → List (ARead C) → Option (LFml C × List (ARead C))
   | .tt, rs => some (.tt, rs)
   | .eq a b, rs => (a.aCut? N rs).bind fun (a', rs) => (b.aCut? N rs).map fun (b', rs) =>
@@ -261,14 +251,10 @@ def LFml.aCutF? (N : Nat) : LFml C → List (ARead C) → Option (LFml C × List
 
 /-! ## What an actual array makes of the atoms -/
 
-/-- `t = true`. -/
 abbrev LFml.isT (t : LTm C (.val .bool)) : LFml C := .eq t .tt
-/-- `t = false`. -/
 abbrev LFml.isF (t : LTm C (.val .bool)) : LFml C := .eq t (.app0 (.lit false))
 
-/-- `a < b` on words. -/
 abbrev LTm.ltU (a b : LTm C (.val .uint)) : LTm C (.val .bool) := .app2 (.binop .lt rfl) a b
-/-- `a <= b` on words. -/
 abbrev LTm.leU (a b : LTm C (.val .uint)) : LTm C (.val .bool) := .app2 (.binop .le rfl) a b
 
 /-- The value atoms of two reads of one root agree, at the element type of
@@ -283,7 +269,6 @@ def ARead.xPos (N j : Nat) (r : ARead C) : Nat :=
   | some k => k
   | none => N + 2 * j
 
-/-- The `j`-th read's index, as an atom. -/
 abbrev ARead.xTm (N j : Nat) (r : ARead C) : LTm C (.val .uint) := .var (r.xPos N j)
 
 /-- What one read makes of itself: its index atom the index; at a fixed
@@ -322,7 +307,6 @@ def ARead.pair (N j k : Nat) (r s : ARead C) : List (LFml C) :=
     | _, _ => []
   else []
 
-/-- **What actual arrays make of the reads' atoms.** -/
 def ARead.cons (N : Nat) (rs : List (ARead C)) : LFml C :=
   LFml.conj ((List.range rs.length).flatMap fun j =>
     match rs[j]? with
@@ -351,7 +335,6 @@ def lenDesc {R : RefTy} {e : PrimTy} (a : Name) (h : C.rootType a = some (.ref R
 abbrev ARead.loc (r : ARead C) (k : PrimTy.uint.Denote) : SRef C (.prim r.e) :=
   (SRef.ofRoot r.root r.h).index (.arr r.ar) k
 
-/-- The state `g` with the storage `st`. -/
 abbrev State.withStorage (g : State C []) (st : Storage C) : State C [] := { g with storage := st }
 
 /-- **The read `j` described**: its index atom is its index where that
@@ -365,7 +348,6 @@ def ARead.ArrDescribes (r : ARead C) (g : State C []) (st : Storage C) (ν : AEn
       ν.u (r.xPos N j) = k ∧ ν.b (N + 2 * j + 1) = st.obs.has (.ref (r.loc k))
   | .len => lenDesc r.root r.h r.ar st (ν.u (N + 2 * j + 1))
 
-/-- Every read described. -/
 def ArrDescribes (g : State C []) (st : Storage C) (ν : AEnv) (N : Nat) (rs : List (ARead C)) : Prop :=
   ∀ j (r : ARead C), rs[j]? = some r → r.ArrDescribes g st ν N j
 
@@ -396,7 +378,6 @@ theorem getElem?_of_prefix {rs₁ rs : List (ARead C)} (hp : rs₁ <+: rs) {j : 
 
 /-! ## The cut reads what the term reads -/
 
-/-- The cut only adds reads. -/
 theorem LTm.aCut?_prefix {N : Nat} : ∀ {s : Srt} (t : LTm C s) (rs₀ : List (ARead C))
     {t' : LTm C s} {rs₁ : List (ARead C)}, t.aCut? N rs₀ = some (t', rs₁) → rs₀ <+: rs₁ := by
   intro s t
@@ -467,7 +448,6 @@ section Eval
 
 variable {g : State C []} {st : Storage C} {ν : AEnv} {N : Nat} {rs : List (ARead C)}
 
-/-- A word read cut to its atoms reads what the storage shows. -/
 theorem aCut_obsW (hD : ArrDescribes g st ν N rs) (hF : ArrFrames g st ν) {p : PrimTy}
     (q : LTm C (.path (.prim p))) (ep : ElemPath q) (hi : ep.i.aFree = true) (j : Nat) (r : ARead C)
     (hr : rs[j]? = some r) (hroot : r.root = ep.root) (hk : r.kind = .word) (hidx : r.idx = ep.i) :
@@ -494,7 +474,6 @@ theorem aCut_obsW (hD : ArrDescribes g st ν N rs) (hF : ArrFrames g st ν) {p :
     simp only [Option.bind_some]
     exact congrArg some hv
 
-/-- A slot test cut to its atoms reads what the storage shows. -/
 theorem aCut_obsH (hD : ArrDescribes g st ν N rs) (hF : ArrFrames g st ν) {T : Ty}
     (q : LTm C (.path T)) (ep : ElemPath q) (hi : ep.i.aFree = true) (j : Nat) (r : ARead C)
     (hr : rs[j]? = some r) (hroot : r.root = ep.root) (hk : r.kind = .has) (hidx : r.idx = ep.i) :
@@ -521,7 +500,6 @@ theorem aCut_obsH (hD : ArrDescribes g st ν N rs) (hF : ArrFrames g st ν) {T :
     simp only [Option.bind_some]
     exact congrArg some hv
 
-/-- A length cut to its atom reads what the storage shows. -/
 theorem aCut_obsL (hD : ArrDescribes g st ν N rs) {E : Ty}
     (q : LTm C (.path (.ref (.array E)))) (rp : RootPath q) (j : Nat) (r : ARead C)
     (hr : rs[j]? = some r) (hroot : r.root = rp.root) (hk : r.kind = .len) :
@@ -693,7 +671,6 @@ theorem LTm.aCut_eval (hD : ArrDescribes g st ν N rs) (hF : ArrFrames g st ν) 
 
 end Eval
 
-/-- The cut of a formula only adds reads. -/
 theorem LFml.aCutF?_prefix {N : Nat} : ∀ (φ : LFml C) (rs₀ : List (ARead C)) {φ' : LFml C}
     {rs₁ : List (ARead C)}, φ.aCutF? N rs₀ = some (φ', rs₁) → rs₀ <+: rs₁
   | .tt, _, _, _, h => by
@@ -749,7 +726,6 @@ theorem LFml.aCutF_holds {g : State C []} {st : Storage C} {ν : AEnv} {N : Nat}
 
 /-! ## Realization: arrays rebuilt from the atoms -/
 
-/-- Every member `f` of type `T` replaced by `F f T`. -/
 def _root_.Solidity.SFields.mapF (F : (f : Name) → (T : Ty) → SVal T → SVal T) :
     {fs : List (Name × Ty)} → SFields fs → SFields fs
   | [], .nil => .nil
@@ -769,7 +745,6 @@ theorem _root_.Solidity.SFields.get_mapF (F : (f : Name) → (T : Ty) → SVal T
     · simp only [e, dite_false]
       exact SFields.get_mapF F rest _
 
-/-- `n` values, the `t`-th `f t`. -/
 def vecOf {E : Ty} (f : Nat → SVal E) : (n : Nat) → SVec E n
   | 0 => .nil
   | n + 1 => .cons (f 0) (vecOf (fun t => f (t + 1)) n)
@@ -787,19 +762,16 @@ section Realize
 
 variable (ν : AEnv) (N : Nat) (rs : List (ARead C))
 
-/-- The index atom of the `j`-th read, as a number. -/
 def arrIdxV (j : Nat) : Nat :=
   match rs[j]? with
   | some r => (ν.u (r.xPos N j)).1.toNat
   | none => 0
 
-/-- The `j`-th read reads the root `a` and observes `k`. -/
 def arrIsRd (a : Name) (k : AKind) (j : Nat) : Bool :=
   match rs[j]? with
   | some r => r.root == a && r.kind == k
   | none => false
 
-/-- The live length the atoms give the root `a`: its first length read's. -/
 def arrLenOf (a : Name) : Nat :=
   match (List.range rs.length).find? (arrIsRd rs a .len) with
   | some j => (ν.u (N + 2 * j + 1)).1.toNat
@@ -812,7 +784,6 @@ def arrWordAt (a : Name) (e : PrimTy) (t : Nat) : e.Denote :=
   | some j => ν.get e (N + 2 * j + 1)
   | none => PrimTy.dflt e
 
-/-- The slots the `j`-th read asks to be there. -/
 def arrBump (a : Name) (e : PrimTy) (j : Nat) : Nat :=
   if (arrIsRd rs a .has j && ν.b (N + 2 * j + 1)) ||
       (arrIsRd rs a .word j && !decide (ν.get e (N + 2 * j + 1) = PrimTy.dflt e)) then
@@ -824,7 +795,6 @@ slot the atoms say is there or hold a word other than the default. -/
 def arrSlotsOf (a : Name) (e : PrimTy) : Nat :=
   (List.range rs.length).foldl (fun m j => max m (arrBump ν N rs a e j)) (arrLenOf ν N rs a)
 
-/-- The array of the root `a`, rebuilt from the atoms. -/
 def arrVal (a : Name) : (T : Ty) → SVal T → SVal T
   | .ref (.array (.prim e)), v =>
     if hL : arrLenOf ν N rs a < 2 ^ 256 then
@@ -835,11 +805,9 @@ def arrVal (a : Name) : (T : Ty) → SVal T → SVal T
   | .ref (.fixed (.prim e) n), _ => .fixed (vecOf (fun t => .prim (arrWordAt ν N rs a e t)) n)
   | _, v => v
 
-/-- **The storage rebuilt from the atoms**: every array root replaced. -/
 def arrRealizeSt (st : Storage C) : Storage C :=
   SFields.mapF (fun a T v => if C.isArrRoot a then arrVal ν N rs a T v else v) st
 
-/-- The state rebuilt from the atoms. -/
 def arrRealize (g : State C []) : State C [] := g.withStorage (arrRealizeSt ν N rs g.storage)
 
 end Realize
@@ -1048,7 +1016,6 @@ theorem getElem?_range_map {α : Type} (f : Nat → α) (S k : Nat) :
     ((List.range S).map f)[k]? = if k < S then some (f k) else none := by
   by_cases hk : k < S <;> simp [hk]
 
-/-- The rebuilt dynamic array: a word at an index. -/
 theorem arrRealize_dyn_word {a : Name} {e : PrimTy} (h : C.rootType a = some (.ref (.array (.prim e))))
     (ha : C.isArrRoot a = true) (k : PrimTy.uint.Denote) :
     (arrRealizeSt ν N rs st).obs.word (.ref ((SRef.ofRoot a h).index (.arr .dyn) k)) =
@@ -1064,7 +1031,6 @@ theorem arrRealize_dyn_word {a : Name} {e : PrimTy} (h : C.rootType a = some (.r
     getElem?_range_map]
   by_cases hk : k.1.toNat < arrSlotsOf ν N rs a e <;> simp only [hk, if_true, if_false] <;> rfl
 
-/-- The rebuilt dynamic array: whether a slot is there. -/
 theorem arrRealize_dyn_has {a : Name} {e : PrimTy} (h : C.rootType a = some (.ref (.array (.prim e))))
     (ha : C.isArrRoot a = true) (k : PrimTy.uint.Denote) :
     (arrRealizeSt ν N rs st).obs.has (.ref ((SRef.ofRoot a h).index (.arr .dyn) k)) =
@@ -1080,7 +1046,6 @@ theorem arrRealize_dyn_has {a : Name} {e : PrimTy} (h : C.rootType a = some (.re
     getElem?_range_map]
   split <;> simp_all
 
-/-- The rebuilt dynamic array: its live length. -/
 theorem arrRealize_dyn_len {a : Name} {e : PrimTy} (h : C.rootType a = some (.ref (.array (.prim e))))
     (ha : C.isArrRoot a = true) :
     (arrRealizeSt ν N rs st).obs.len (.ref (SRef.ofRoot a h)) = arrLenOf ν N rs a := by
@@ -1091,7 +1056,6 @@ theorem arrRealize_dyn_len {a : Name} {e : PrimTy} (h : C.rootType a = some (.re
   simp only [ha, if_true, arrVal, dif_pos (arrLenOf_lt ν N rs a), SVal.obs_len, SVal.findM]
   rfl
 
-/-- The rebuilt fixed array: a word at an index. -/
 theorem arrRealize_fixed_word {a : Name} {e : PrimTy} {n : Nat}
     (h : C.rootType a = some (.ref (.fixed (.prim e) n))) (ha : C.isArrRoot a = true)
     (k : PrimTy.uint.Denote) :
@@ -1106,7 +1070,6 @@ theorem arrRealize_fixed_word {a : Name} {e : PrimTy} {n : Nat}
   simp only [ha, if_true, arrVal, SVal.obs_word, SVal.findM, vecOf_toList, getElem?_range_map]
   by_cases hk : k.1.toNat < n <;> simp only [hk, if_true, if_false] <;> rfl
 
-/-- The rebuilt fixed array: whether a slot is there. -/
 theorem arrRealize_fixed_has {a : Name} {e : PrimTy} {n : Nat}
     (h : C.rootType a = some (.ref (.fixed (.prim e) n))) (ha : C.isArrRoot a = true)
     (k : PrimTy.uint.Denote) :
@@ -1246,7 +1209,6 @@ theorem pair_hw (hC : (ARead.cons N rs).holds g ν) {j k : Nat} {r s : ARead C} 
   exact (holds_eqDflt _).mp (hp ((holds_isF _).mpr (by rw [LTm.eval_var]; exact congrArg some hj))
     ((holds_isT _).mpr (by rw [eval_leU]; simp only [hle, decide_true])))
 
-/-- A word or slot read's index atom is its index. -/
 theorem self_idx (hC : (ARead.cons N rs).holds g ν) {j : Nat} {r : ARead C} (hr : rs[j]? = some r)
     (hk : r.kind = .word ∨ r.kind = .has) {k : PrimTy.uint.Denote}
     (hi : (r.idx.eval g ν : Option PrimTy.uint.Denote) = some k) : ν.u (r.xPos N j) = k := by
@@ -1303,7 +1265,6 @@ theorem arrBump_le_slots (a : Name) (e : PrimTy) {j : Nat} (hj : j < rs.length) 
     arrBump ν N rs a e j ≤ arrSlotsOf ν N rs a e :=
   foldl_max_ge _ _ _ (List.mem_range.mpr hj)
 
-/-- The slot of a word read holds its value atom. -/
 theorem arrWordAt_eq (hC : (ARead.cons N rs).holds g ν) {j : Nat} {r : ARead C} (hr : rs[j]? = some r)
     (hk : r.kind = .word) : arrWordAt ν N rs r.root r.e (arrIdxV ν N rs j) = ν.get r.e (N + 2 * j + 1) := by
   unfold arrWordAt
@@ -1326,7 +1287,6 @@ theorem arrWordAt_eq (hC : (ARead.cons N rs).holds g ν) {j : Nat} {r : ARead C}
       rw [ARead.e_eq_of_root r₀ r hroot₀] at hw
       exact hw
 
-/-- A word read past the slots reads the default. -/
 theorem word_past (a : Name) (e : PrimTy) {j : Nat} {r : ARead C} (hr : rs[j]? = some r)
     (hroot : r.root = a) (hk : r.kind = .word)
     (hS : ¬ arrIdxV ν N rs j < arrSlotsOf ν N rs a e) : ν.get e (N + 2 * j + 1) = PrimTy.dflt e := by
@@ -1338,7 +1298,6 @@ theorem word_past (a : Name) (e : PrimTy) {j : Nat} {r : ARead C} (hr : rs[j]? =
     if_true] at hb
   omega
 
-/-- A slot read that says no slot is there reads past every slot. -/
 theorem has_false_slots (hC : (ARead.cons N rs).holds g ν) {j : Nat} {r : ARead C}
     (hr : rs[j]? = some r) (hk : r.kind = .has) (hb : ν.b (N + 2 * j + 1) = false) :
     arrSlotsOf ν N rs r.root r.e ≤ arrIdxV ν N rs j := by
@@ -1390,7 +1349,6 @@ theorem fixed_lt_bound {a : Name} {e : PrimTy} {n : Nat}
   rw [h] at ha
   simpa only [decide_eq_true_eq] using ha
 
-/-- **Atoms that satisfy the antecedent describe the rebuilt storage.** -/
 theorem describes_realize (hC : (ARead.cons N rs).holds g ν) :
     ArrDescribes g (arrRealizeSt ν N rs g.storage) ν N rs := by
   intro j r hr
@@ -1561,7 +1519,6 @@ theorem arr_shape {R : RefTy} {e : PrimTy} (a : Name) (h : C.rootType a = some (
     obtain ⟨h1, h2⟩ := fixed_shape_val (st.get h)
     exact ⟨n, h1, h2, Nat.zero_le _⟩
 
-/-- The cut's reads read only the term's atoms. -/
 theorem LTm.aCut?_bound {N : Nat} : ∀ {s : Srt} (t : LTm C s) (rs₀ : List (ARead C))
     {t' : LTm C s} {rs₁ : List (ARead C)}, t.aCut? N rs₀ = some (t', rs₁) → t.atomBound ≤ N →
       (∀ r ∈ rs₀, r.idx.atomBound ≤ N) → ∀ r ∈ rs₁, r.idx.atomBound ≤ N := by
@@ -1681,11 +1638,9 @@ section Fill
 
 variable (g : State C []) (ν : AEnv) (N : Nat) (rs : List (ARead C))
 
-/-- A read's index as the start state reads it, `0` where it halts. -/
 noncomputable def arrIdxVal (r : ARead C) : PrimTy.uint.Denote :=
   (r.idx.eval g ν : Option PrimTy.uint.Denote).getD (PrimTy.dflt .uint)
 
-/-- A read's value atom, at the type `p`, set to what it observes. -/
 noncomputable def arrValAt (r : ARead C) (p : PrimTy) (d : p.Denote) : p.Denote :=
   match r.kind with
   | .word => if hp : r.e = p then hp ▸ g.storage.obs.word (.ref (r.loc (arrIdxVal g ν r))) else d
@@ -1702,7 +1657,6 @@ noncomputable def arrFillAt (p : PrimTy) (k : Nat) : p.Denote :=
       if (k - N) % 2 = 0 then (if hp : PrimTy.uint = p then hp ▸ arrIdxVal g ν r else ν.get p k)
       else arrValAt g ν r p (ν.get p k)
 
-/-- **The atoms set to the actual observations.** -/
 noncomputable def arrFill : AEnv := ⟨arrFillAt g ν N rs .bool, arrFillAt g ν N rs .uint, arrFillAt g ν N rs .int⟩
 
 theorem arrFill_get (p : PrimTy) (k : Nat) : (arrFill g ν N rs).get p k = arrFillAt g ν N rs p k := by
@@ -1752,7 +1706,6 @@ theorem arrIdxVal_of {r : ARead C} {k : PrimTy.uint.Denote}
     (h : (r.idx.eval g ν : Option PrimTy.uint.Denote) = some k) : arrIdxVal g ν r = k := by
   rw [arrIdxVal, h]; rfl
 
-/-- **The actual observations describe the reads.** -/
 theorem describes_fill (hb : ∀ r ∈ rs, r.idx.atomBound ≤ N) :
     ArrDescribes g g.storage (arrFill g ν N rs) N rs := by
   intro j r hr
@@ -1803,7 +1756,6 @@ theorem self_idx_fill (hb : ∀ r ∈ rs, r.idx.atomBound ≤ N) {j : Nat} {r : 
   show some ((arrFill g ν N rs).u (r.xPos N j)) = some k
   rw [arrFill_xPos hb hr, arrIdxVal_of hk']
 
-/-- What one read makes of itself holds of the actual observations. -/
 theorem self_fill (hb : ∀ r ∈ rs, r.idx.atomBound ≤ N) {j : Nat} {r : ARead C}
     (hr : rs[j]? = some r) : ∀ d ∈ r.self N j, d.holds g (arrFill g ν N rs) := by
   have hi := self_idx_fill (g := g) (ν := ν) hb hr
@@ -1876,7 +1828,6 @@ theorem arrFill_len {j : Nat} {r : ARead C} (hr : rs[j]? = some r) (hk : r.kind 
       some (arrLenVal r.root r.h r.ar g.storage) := by
   rw [LTm.eval_var, arrFill_val g ν N rs hr, arrValAt, hk]; simp only [dite_true]
 
-/-- What two reads make of each other holds of the actual observations. -/
 theorem pair_fill (hb : ∀ r ∈ rs, r.idx.atomBound ≤ N) {j k : Nat} {r s : ARead C}
     (hr : rs[j]? = some r) (hs : rs[k]? = some s) :
     ∀ d ∈ r.pair N j k s, d.holds g (arrFill g ν N rs) := by
@@ -1952,7 +1903,6 @@ theorem pair_fill (hb : ∀ r ∈ rs, r.idx.atomBound ≤ N) {j k : Nat} {r s : 
       exact ⟨_, rfl, rfl⟩
   · cases hd
 
-/-- **The actual observations satisfy the antecedent.** -/
 theorem cons_fill (hb : ∀ r ∈ rs, r.idx.atomBound ≤ N) :
     (ARead.cons N rs).holds g (arrFill g ν N rs) := by
   rw [ARead.cons, LFml.holds_conj]
@@ -1978,7 +1928,6 @@ end Fill
 
 /-! ## The cut is exact -/
 
-/-- **The cut is exact in a universal reading.** -/
 theorem LFml.aCut_valid_iff {N : Nat} {φ K : LFml C} {rs : List (ARead C)}
     (h : φ.aCut? N = some (K, rs)) (hN : φ.atomBound ≤ N) : K.Valid ↔ φ.Valid := by
   simp only [LFml.aCut?, Option.map_eq_some_iff, Prod.exists, Prod.mk.injEq] at h

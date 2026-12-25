@@ -6,15 +6,23 @@ import Solidity.Theory.Bridge.Denote
 # Terms and updates read in a state; where an update lands
 
 What `holds` (`Calculus/Logic.lean`) reads a term and an update by, on the
-typed state with nothing erased (`docs/intrinsic.md`).
+typed state with nothing erased (`docs/intrinsic.md`, W9.8.2 and W9.8.3).
 
 * A term: `Tm.eval` (`Calculus/TermEval.lean`), and `Tm.denote`, its reading
   in the typed Theory (`Theory/Bridge/Denote.lean`'s symbols; a local by its
   position, its value read as its observations), which an equation reads; the bridge
   `Tm.denote_eval` says the two agree where `eval` returns.
+* `Rhs.eval`: what a local is set to (`LTy.VDen`): a value of its type, a
+  storage reference, a storage, a ledger; a memory local's an identity,
+  bare, as the sort `ident R` denotes it.
+* `Upd.globT`: the typed global part an update leaves (`GlobT`: a
+  `State C []` whose heap typing extends the one it was applied in, so the
+  `Grown` heap of a memory element is carried, not checked).
 * `Upd.held`, `Held.OK`, `Upd.Lands`, `Upd.afterT`: where it lands, a
   memory local's identity typed by the landed state's heap, which is the
   global part's grown one (`Upd.Lands.prefix`).
+* `Upd.applyV`: the U1 pair, the typed global part and the locals' values
+  (`LocsV`); `Upd.lands_iff_applyV`, `Upd.afterT_applyV`.
 
 The evaluators are recursors and `casesOn` with `match` twins and link
 theorems (Gate G0).
@@ -116,6 +124,7 @@ theorem Tm.denote_eval (σ : State C Γ) : {s : Srt} → (t : Tm C Γ s) →
 
 namespace Rhs
 
+/-- `eval` by `match`, its compiled form. -/
 def evalM (σ₀ : State C Γ) : {t : LTy} → Rhs C Γ t → Option (t.VDen C)
   | _, .val t => t.eval σ₀
   | _, .path p => (p.eval σ₀).bind fun r => some (some r)
@@ -140,6 +149,7 @@ def eval (σ₀ : State C Γ) {t : LTy} (r : Rhs C Γ t) : Option (t.VDen C) :=
     (some [])
     (fun x => x.eval σ₀)
 
+/-- A value's right-hand side is the value its term reads. -/
 theorem eval_val (σ₀ : State C Γ) {p : PrimTy} (t : Tm C Γ (.val p)) :
     eval σ₀ (.val t) = t.eval σ₀ := rfl
 
@@ -175,6 +185,7 @@ def UpdElem.heldOn {Δ : Ctx} (e : UpdElem C Γ Δ) (s : Subst C Γ Δ) : Subst 
     (fun {_} i r => s.set i r) (fun _ => s) (fun _ => s) (fun _ _ => s) (fun _ _ _ => s)
     (fun _ _ => s) (fun _ _ => s) (fun _ => s)
 
+/-- `held` by `match`, its compiled form. -/
 def Upd.heldM : {Δ : Ctx} → Upd C Γ Δ → Subst C Γ Δ
   | _, .nil => fun i => .pos i
   | _, .snoc U e => e.heldOn U.heldM
@@ -216,8 +227,10 @@ theorem Upd.held_eq_heldM : {Δ : Ctx} → (U : Upd C Γ Δ) → {t : LTy} → (
 locals whose heap typing extends `H` (a memory element's `Grown` heap). -/
 abbrev GlobT (C : Contract) (H : HTy) : Type := {g : State C [] // H <+: g.H}
 
+/-- The global part as it is. -/
 def State.globG (σ : State C Γ) : GlobT C σ.H := ⟨σ.glob, List.prefix_refl _⟩
 
+/-- The storage replaced. -/
 def GlobT.withStorage {H : HTy} (g : GlobT C H) (st : Storage C) : GlobT C H :=
   ⟨{ g.1 with storage := st }, g.2⟩
 
@@ -225,9 +238,11 @@ def GlobT.withStorage {H : HTy} (g : GlobT C H) (st : Storage C) : GlobT C H :=
 def GlobT.withMem {H : HTy} (g : GlobT C H) (μ : Grown H (fun _ => Unit)) : GlobT C H :=
   ⟨State.mk g.1.storage μ.H' μ.heap () g.1.net g.1.selfBalance g.1.tx, μ.ext⟩
 
+/-- The ledger replaced. -/
 def GlobT.withNet {H : HTy} (g : GlobT C H) (nt : Ledger) : GlobT C H :=
   ⟨{ g.1 with net := nt }, g.2⟩
 
+/-- The contract's balance replaced. -/
 def GlobT.withBalance {H : HTy} (g : GlobT C H) (b : PrimTy.uint.Denote) : GlobT C H :=
   ⟨{ g.1 with selfBalance := b }, g.2⟩
 
@@ -239,6 +254,7 @@ def GlobT.paid {H : HTy} {Δ : Ctx} (g : GlobT C H) (σ : State C Δ)
     else setBy addr ((lookupBy addr g.1.net).getD 0 - amt.1) g.1.net)).withBalance
       (σ.pay addr amt.1).selfBalance
 
+/-- `globT` by `match`, its compiled form. -/
 def UpdElem.globTM {Δ : Ctx} (σ₀ : State C Γ) :
     UpdElem C Γ Δ → GlobT C σ₀.H → Option (GlobT C σ₀.H)
   | .local _ r, g => (r.eval σ₀).bind fun _ => some g
@@ -281,6 +297,7 @@ theorem UpdElem.globT_eq_globTM {Δ : Ctx} (σ₀ : State C Γ) (e : UpdElem C �
     (g : GlobT C σ₀.H) : e.globT σ₀ g = e.globTM σ₀ g := by
   cases e <;> rfl
 
+/-- `globT` by `match`, its compiled form. -/
 def Upd.globTM (σ₀ : State C Γ) : {Δ : Ctx} → Upd C Γ Δ → Option (GlobT C σ₀.H)
   | _, .nil => some σ₀.globG
   | _, .snoc U e => (U.globTM σ₀).bind (e.globT σ₀)
@@ -313,11 +330,11 @@ theorem Upd.globT_eq_globTM (σ₀ : State C Γ) : {Δ : Ctx} → (U : Upd C Γ 
 /-! ## Exhaustion
 
 A push onto `2^256 - 1` elements (`Storage.full`) is out of gas in the run
-(`TRun.push`), and both modalities accept it.  The update a
+(`TRun.push`, decision 15), and both modalities accept it.  The update a
 push rule leaves reads it alike: a push symbol at the top of a storage
 element, its storage, array and value returning and the array full, halts
 the update by exhaustion (`Upd.exh`), not by a revert, and `afterT` accepts
-it under the diamond too. -/
+it under the diamond too (W9.8.5). -/
 
 /-- A full array: the push the run is out of gas at returns nothing. -/
 theorem Storage.push_of_full {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E))}
@@ -385,6 +402,7 @@ theorem Op3.eval_of_exhB (g : State C []) {a b c s : Srt} (o : Op3 C a b c s)
       Option.bind_none, Option.bind_some]
   exact fun hf => Storage.push_of_full hf _
 
+/-- A term out of gas returns nothing. -/
 theorem Tm.eval_of_exhB (σ : State C Γ) {s : Srt} : (t : Tm C Γ s) → t.exhB σ = true →
     t.eval σ = none
   | .app2 o x y, h => by
@@ -403,6 +421,7 @@ theorem Tm.eval_of_exhB (σ : State C Γ) {s : Srt} : (t : Tm C Γ s) → t.exhB
   | .pvV _, h | .pvP _, h | .pvS _, h | .pvI _, h | .app0 _, h | .pvZ _, h => by
     simp only [Tm.exhB, Bool.false_eq_true] at h
 
+/-- A term that returns is not out of gas. -/
 theorem Tm.exhB_of_eval (σ : State C Γ) {k : Srt} (t : Tm C Γ k) {v : k.Den C σ.H}
     (h : t.eval σ = some v) : t.exhB σ = false := by
   cases hx : t.exhB σ with
@@ -559,6 +578,7 @@ theorem Tm.bumped_pushFree (op : IncDec) {p : PrimTy} (hp : p.isNumeric = true)
       Bool.and_true]
   · rfl
 
+/-- A right-hand side with no push symbol. -/
 def Rhs.pushFree {t : LTy} : Rhs C Γ t → Bool
   | .val t => t.pushFree
   | .path p => p.pushFree
@@ -567,6 +587,7 @@ def Rhs.pushFree {t : LTy} : Rhs C Γ t → Bool
   | .zint x => x.pushFree
   | _ => true
 
+/-- An element with no push symbol. -/
 def UpdElem.pushFree {Δ : Ctx} : UpdElem C Γ Δ → Bool
   | .local _ r => r.pushFree
   | .storage s | .memory s => s.pushFree
@@ -643,6 +664,7 @@ theorem UpdElem.globT_isSome {Δ : Ctx} (σ₀ : State C Γ) (e : UpdElem C Γ �
     cases r.eval σ₀ <;> cases a.eval σ₀ <;>
       rfl
 
+/-- An element out of gas does not return. -/
 theorem Rhs.eval_of_exhB (σ₀ : State C Γ) {t : LTy} (r : Rhs C Γ t) (h : r.exhB σ₀ = true) :
     r.eval σ₀ = none := by
   rw [Rhs.eval_eq_evalM]
@@ -690,6 +712,7 @@ statement, which has one push. -/
 def Upd.exh (σ₀ : State C Γ) {Δ : Ctx} (U : Upd C Γ Δ) : Bool :=
   U.exhAny σ₀ && U.exhOk σ₀
 
+/-- An update with an element out of gas halts. -/
 theorem Upd.globT_of_exhAny (σ₀ : State C Γ) : {Δ : Ctx} → (U : Upd C Γ Δ) →
     U.exhAny σ₀ = true → U.globT σ₀ = none
   | _, .nil, h => by cases h
@@ -716,12 +739,15 @@ theorem Upd.globT_of_exhAny (σ₀ : State C Γ) : {Δ : Ctx} → (U : Upd C Γ 
   | _, .pop U _, h => Upd.globT_of_exhAny σ₀ U h
   | _, .drop U _, h => Upd.globT_of_exhAny σ₀ U h
 
+/-- An update that lands has no element out of gas. -/
 theorem Upd.exhAny_of_globT {Δ : Ctx} {σ₀ : State C Γ} {U : Upd C Γ Δ} {g : GlobT C σ₀.H}
     (h : U.globT σ₀ = some g) : U.exhAny σ₀ = false := by
   cases hx : U.exhAny σ₀ with
   | false => rfl
   | true => rw [Upd.globT_of_exhAny σ₀ U hx] at h; cases h
 
+/-- An update none of whose elements reverts, that halts, has one out of
+gas. -/
 theorem Upd.exhAny_of_none (σ₀ : State C Γ) : {Δ : Ctx} → (U : Upd C Γ Δ) →
     U.exhOk σ₀ = true → U.globT σ₀ = none → U.exhAny σ₀ = true
   | _, .nil, _, h => by cases h
@@ -798,6 +824,7 @@ theorem Upd.exh_of_exhAny {Δ : Ctx} {σ₀ : State C Γ} {U : Upd C Γ Δ}
     (h : U.exhAny σ₀ = false) : U.exh σ₀ = false := by
   simp only [Upd.exh, h, Bool.false_and]
 
+/-- An update that lands reverts nowhere. -/
 theorem Upd.exhOk_of_globT {σ₀ : State C Γ} : {Δ : Ctx} → (U : Upd C Γ Δ) →
     {g : GlobT C σ₀.H} → U.globT σ₀ = some g → U.exhOk σ₀ = true
   | _, .nil, _, _ => rfl
@@ -820,10 +847,12 @@ theorem Upd.exh_of_pushFree {Δ : Ctx} {σ₀ : State C Γ} {U : Upd C Γ Δ} (h
     U.exh σ₀ = false :=
   Upd.exh_of_exhAny (Upd.exhAny_of_pushFree σ₀ U h)
 
+/-- An update out of gas halts. -/
 theorem Upd.globT_of_exh (σ₀ : State C Γ) {Δ : Ctx} (U : Upd C Γ Δ) (h : U.exh σ₀ = true) :
     U.globT σ₀ = none :=
   Upd.globT_of_exhAny σ₀ U (Bool.and_eq_true_iff.1 h).1
 
+/-- An update that lands is not out of gas. -/
 theorem Upd.exh_of_globT {Δ : Ctx} {σ₀ : State C Γ} {U : Upd C Γ Δ} {g : GlobT C σ₀.H}
     (h : U.globT σ₀ = some g) : U.exh σ₀ = false := by
   cases hx : U.exh σ₀ with
@@ -882,18 +911,22 @@ theorem Upd.afterT.of_lands {Δ : Ctx} {m : Modality} {σ₀ : State C Γ} {U : 
 /-- The locals of `Γ`, typed, a memory local's identity bare (`LTy.VDen`). -/
 abbrev LocsV (C : Contract) (Γ : Ctx) : Type := (t : LTy) → Idx Γ t → t.VDen C
 
+/-- A typed state's locals. -/
 def State.locV (σ : State C Γ) : LocsV C Γ := fun _ i => σ.getV i
 
 namespace LocsV
 
+/-- A local set. -/
 def set {Δ : Ctx} (ℓ : LocsV C Δ) {t : LTy} (i : Idx Δ t) (v : t.VDen C) : LocsV C Δ :=
   fun _ j => if h : i.toNat = j.toNat then Idx.ty_eq_of_toNat h ▸ v else ℓ _ j
 
+/-- A local pushed. -/
 def push {Δ : Ctx} {t : LTy} (ℓ : LocsV C Δ) (v : t.VDen C) : LocsV C (t :: Δ) :=
   fun _ j => match j with
     | .here => v
     | .there i => ℓ _ i
 
+/-- A suffix popped. -/
 def drop {Δ Δ' : Ctx} (h : Ext Δ' Δ) (ℓ : LocsV C Δ) : LocsV C Δ' := fun _ j => ℓ _ (j.ext h)
 
 /-- A frame thinned. -/
@@ -911,6 +944,7 @@ theorem set_ne {Δ : Ctx} (ℓ : LocsV C Δ) {t u : LTy} (i : Idx Δ t) (j : Idx
 
 end LocsV
 
+/-- `applyV` by `match`, its compiled form. -/
 def UpdElem.applyVM {Δ : Ctx} (σ₀ : State C Γ) :
     UpdElem C Γ Δ → GlobT C σ₀.H → LocsV C Δ → Option (GlobT C σ₀.H × LocsV C Δ)
   | .local i r, g, ℓ => (r.eval σ₀).bind fun v => some (g, ℓ.set i v)
@@ -935,6 +969,7 @@ theorem UpdElem.applyV_eq_applyVM {Δ : Ctx} (σ₀ : State C Γ) (e : UpdElem C
     (g : GlobT C σ₀.H) (ℓ : LocsV C Δ) : e.applyV σ₀ g ℓ = e.applyVM σ₀ g ℓ := by
   cases e <;> rfl
 
+/-- `applyV` by `match`, its compiled form. -/
 def Upd.applyVM (σ₀ : State C Γ) : {Δ : Ctx} → Upd C Γ Δ →
     Option (GlobT C σ₀.H × LocsV C Δ)
   | _, .nil => some (σ₀.globG, σ₀.locV)
@@ -1062,6 +1097,7 @@ theorem Upd.applyV_ok {σ₀ : State C Γ} : {Δ : Ctx} → (U : Upd C Γ Δ) �
     obtain ⟨hg₁, hh₁⟩ := Upd.applyV_ok U hp
     exact ⟨hg₁, fun i => hh₁ (i.wk hx)⟩
 
+/-- Where `globT` returns, so does `applyV`. -/
 theorem Upd.applyV_of_globT {σ₀ : State C Γ} : {Δ : Ctx} → (U : Upd C Γ Δ) →
     {g : GlobT C σ₀.H} → U.globT σ₀ = some g → ∃ ℓ, U.applyV σ₀ = some (g, ℓ)
   | _, .nil, g, h => by
@@ -1159,6 +1195,7 @@ theorem Upd.afterT_intro {Δ : Ctx} {m : Modality} {σ₀ : State C Γ} {U : Upd
     (hp : ∀ g σ', U.Lands σ₀ g σ' → p σ') : U.afterT m σ₀ p :=
   Upd.afterT_introX (fun he => .inl (hh he)) hp
 
+/-- Where an update halts, `afterT` is `m.onHalt` or exhaustion. -/
 theorem Upd.afterT.of_none {Δ : Ctx} {m : Modality} {σ₀ : State C Γ} {U : Upd C Γ Δ}
     {p : State C Δ → Prop} (h : U.afterT m σ₀ p) (he : U.globT σ₀ = none) :
     m.onHalt ∨ U.exh σ₀ = true := by
@@ -1166,6 +1203,7 @@ theorem Upd.afterT.of_none {Δ : Ctx} {m : Modality} {σ₀ : State C Γ} {U : U
   rw [he] at h
   exact h
 
+/-- Where an update halts and is not out of gas, `afterT` is `m.onHalt`. -/
 theorem Upd.afterT.of_noExh {Δ : Ctx} {m : Modality} {σ₀ : State C Γ} {U : Upd C Γ Δ}
     {p : State C Δ → Prop} (h : U.afterT m σ₀ p) (he : U.globT σ₀ = none)
     (hx : U.exh σ₀ = false) : m.onHalt :=
@@ -1257,6 +1295,7 @@ theorem State.locV_setLocal {t : LTy} (σ : State C Γ) (i : Idx Γ t) (v : t.TD
   · rw [State.getV_setLocal_ne σ i j h, LocsV.set_ne _ i j h]
     rfl
 
+/-- `{}` lands on the state it is applied in. -/
 theorem Upd.lands_nil (σ : State C Γ) : (Upd.nil : Upd C Γ Γ).Lands σ σ.globG σ :=
   ⟨rfl, rfl, fun _ => rfl⟩
 

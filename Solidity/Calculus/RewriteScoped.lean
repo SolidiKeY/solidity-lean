@@ -12,11 +12,25 @@ on after it: `{ x := 250 ‖ se1 := 250 + 10 <= 255 } (… ∧ (se1 = false → 
 folds its literals, pushes the update through the branches and folds them,
 and `revertBox` then fires on what is left.  Past the program they rewrite
 the scoped line too, with `Calculus/RewritePast.lean`'s and
-`Calculus/RewriteLaws.lean`'s.
+`Calculus/RewriteLaws.lean`'s (W9.4).
 
 A rewrite is a function on the whole line with the one fact a chain needs
 of it: wherever the line after holds, the line before does (`FmlRw`).  A
 link `φ ~[n]~> ψ` is `r.apply φ = some ψ` (`Fml.RwBy`), proved by `rfl`.
+
+| `FmlRw` | line before ⇝ line after | sound by | solkey |
+|---|---|---|---|
+| `lit r i` | a literal law in the right-hand sides of the update at spine position `i`, any modality | `holds_upd_rwC_iff` (iff) | `add_literals`, `leq_literals`, … |
+| `lawUpd r ht i` | a term taclet (`TermTaclet`) onto a literal, in the box update at `i` | `holds_upd_rwC` | `updRw` |
+| `applyOnRigid i s` | `{U}(A ∧ B)`, `{U}(a → B)`, `{U}¬a`, `{U}a` with `a` first-order: `U` applied to the first-order parts (`Fml.substU`), kept in front of the rest; `U` at `i`, cannot halt or under the box | `Fml.pushS_sound` | `applyOnRigidFormula` |
+| `applyStorageBox i s` | `applyOnRigid` where `U` is a box update of the storage and locals (`Fml.pushStAt`) | `Fml.pushS_sound` | `applyOnRigidFormula` (`applyStorageBox`) |
+| `concrete n s` | `true ∧ A ⇝ A`, `false → A ⇝ true`, `v = v ⇝ true`, … below `n` updates | `Fml.concreteAlongS_holds` (iff) | `concrete_*`, `eqClose` |
+| `litEq r n s`, `lawEq r n s` | a literal law or a term taclet (`TermTaclet`) in the equations along the skeleton `s` below `n` updates: a whole side, and in `wt(…)` for a literal law | `Fml.lawAlongS_holds` (iff) | `add_literals`, …, a term taclet's `\find` on an equation's side |
+| `mergeIn p n` | the `n + 1` updates at the end of the path `p` (through `∧`, the right of `→`, updates and binders) merged | `Fml.mergeRun_leads` | `sequentialToParallel2` |
+| `stateMerge r i` | the update at `i` merged with the next over its storage or memory write (`MergeNameS`) | `MergeNameS.top_sound` | `sequentialToParallel2` |
+| `applyOnPV i s` | `{U}(x = c → A) ⇝ {U}(v = c → A)`, `U` leaving the literal `v` in `x`, in the atoms along `s` | `Fml.applyOnPVTop_sound` | `applyOnPV` |
+| `simplifyUpdate i b` | the update at `i` without what it pops later (the box) and its shadowed writes (`Upd.simpS`), the scope ends after it merged in first where `b` | `Fml.simpAtB_holds` | `simplifyUpdate1/2/3` |
+
 `sequentialToParallel` while the program is open is `Calculus/Merge.lean`'s.
 
 **Where.**  The spine of a line is its updates, through its quantifiers and
@@ -30,7 +44,10 @@ kernel computes it past them by `rfl`.
 
 These functions run once a link, not once a step, and use `match` on the
 indexed families, against Gate G0's first condition: an exemption, as
-`Calculus/Merge.lean`'s merge is.  What `sol_upd` and `sol_merge`
+`Calculus/Merge.lean`'s merge is (decision 92, and proposal 104 for the
+walks W7 added: `Fml.lawAlongS`, `Fml.lawFiresS`, `Fml.lawAtom`, `Fml.lawAtomFires`,
+`Fml.stepIn`, `Fml.atPath`, `Tm.litPV`, `Tm.litPVFires`, `Fml.litPVAlong`,
+`Fml.litPVFires`, `Fml.applyOnPVTop`).  What `sol_upd` and `sol_merge`
 run on a whole leaf (`Upd.simpS`, `Fml.mergeB`) is
 `Calculus/UpdRuleScoped.lean`'s, by the recursor.
 -/
@@ -102,6 +119,7 @@ def Fml.atUpd (f : {Γ Δ : Ctx} → Modality → Upd C Γ Δ → Fml C Δ → O
 
 variable {f : {Γ : Ctx} → Fml C Γ → Option (Fml C Γ)}
 
+/-- A rewrite below the spine is one of the line. -/
 theorem Fml.belowS_sound
     (hf : ∀ {Γ : Ctx} {φ ψ : Fml C Γ}, f φ = some ψ → ∀ σ, holds σ ψ → holds σ φ) :
     {Γ : Ctx} → (n : Nat) → (φ : Fml C Γ) → {ψ : Fml C Γ} → Fml.belowS f n φ = some ψ →
@@ -125,6 +143,7 @@ theorem Fml.belowS_sound
   | _, _ + 1, .modal .., _, h | _, _ + 1, .havoc _, _, h | _, _ + 1, .anon .., _, h
   | _, _ + 1, .allocAll .., _, h | _, _ + 1, .grow .., _, h => by cases h
 
+/-- A rewrite of the update in front is one of the line. -/
 theorem Fml.atUpd_sound {g : {Γ Δ : Ctx} → Modality → Upd C Γ Δ → Fml C Δ → Option (Fml C Γ)}
     (hg : ∀ {Γ Δ : Ctx} {m : Modality} {U : Upd C Γ Δ} {φ : Fml C Δ} {ψ : Fml C Γ},
       g m U φ = some ψ → ∀ σ, holds σ ψ → holds σ (.upd m U φ)) :
@@ -154,15 +173,18 @@ section Laws
 
 variable {Γ : Ctx} {p : PrimTy} {q : Tm C [] (.val p) × Tm C [] (.val p)}
 
+/-- Whether `Tm.rwC` rewrites something in `t`. -/
 abbrev Tm.hasC (q : Tm C [] (.val p) × Tm C [] (.val p)) {s : Srt} (t : Tm C Γ s) : Bool :=
   Tm.hasBy (Tm.pickClosed q) t
 
+/-- Whether `Upd.rwC` rewrites something. -/
 abbrev Upd.hasC (q : Tm C [] (.val p) × Tm C [] (.val p)) {Δ : Ctx} (U : Upd C Γ Δ) : Bool :=
   Upd.hasBy (Tm.pickClosed q) U
 
 /-- Two closed terms that return alike in every state: a literal law's. -/
 def Tm.EvalEq (t t' : Tm C [] (.val p)) : Prop := ∀ σ : State C [], t.eval σ = t'.eval σ
 
+/-- A literal law's two sides return alike. -/
 theorem LitLaw.evalEqT {t t' : Tm C [] (.val p)} (r : LitLaw t t') : Tm.EvalEq t t' := fun σ =>
   r.evalEq σ
 
@@ -268,6 +290,8 @@ def Op0.totalV {u : Srt} : Op0 C u → Bool
   | .lit _ => true
   | _ => false
 
+/-- A value term that cannot halt: a local, a literal.  Generic in the
+sort. -/
 def Tm.totalV {Γ : Ctx} {u : Srt} : Tm C Γ u → Bool
   | .pvV _ => true
   | .app0 o => o.totalV
@@ -287,6 +311,7 @@ def Path.fieldsB : {T U : Ty} → Path T U → Bool
   | _, _, .field _ p => p.fieldsB
   | _, _, _ => false
 
+/-- `storage`. -/
 def Op0.isStorageS {u : Srt} : Op0 C u → Bool
   | .storage => true
   | _ => false
@@ -302,9 +327,11 @@ def Op1.isFixedCopyS {a u : Srt} : Op1 C a u → Bool
 def Op2.isSfindS {a b u : Srt} : Op2 C a b u → Bool
   | .sfind => true
   | _ => false
+/-- `delAt`. -/
 def Op2.isDelAtS {a b u : Srt} : Op2 C a b u → Bool
   | .delAt => true
   | _ => false
+/-- `save`. -/
 def Op3.isSaveS {a b c u : Srt} : Op3 C a b c u → Bool
   | .save => true
   | _ => false
@@ -369,6 +396,7 @@ theorem SVal.findM_fieldsB : {T U : Ty} → (x : SVal T) → (p : Path T U) → 
     rw [SVal.findM_field']; exact SVal.findM_fieldsB _ p hp
   | _, _, _, .at .., hp | _, _, _, .atF .., hp | _, _, _, .key .., hp => by cases hp
 
+/-- A write at a place reached by members only returns. -/
 theorem Storage.write_fieldsB {T : Ty} (st : Storage C) (r : SRef C T) (w : SVal T)
     (hr : r.path.fieldsB = true) : ∃ st', st.write r w = some st' := by
   obtain ⟨y, hy⟩ := SVal.findM_fieldsB (st.get r.hroot) r.path hr
@@ -382,6 +410,7 @@ theorem Storage.write_fieldsB {T : Ty} (st : Storage C) (r : SRef C T) (w : SVal
   · obtain ⟨st', h'⟩ := hsave (y.overlay w)
     exact ⟨st', by rw [hf]; exact h'⟩
 
+/-- A delete at a place reached by members only returns. -/
 theorem Storage.delete_fieldsB {T : Ty} (st : Storage C) (r : SRef C T)
     (hr : r.path.fieldsB = true) : ∃ st', st.delete r = some st' := by
   obtain ⟨y, hy⟩ := SVal.findM_fieldsB (st.get r.hroot) r.path hr
@@ -413,6 +442,7 @@ theorem Tm.totalP_fieldsOK {Γ : Ctx} (σ : State C Γ) {s : Srt} (p : Tm C Γ s
     | _ => simp only [Tm.totalP, Bool.false_eq_true] at h
   | _ => simp only [Tm.totalP, Bool.false_eq_true] at h
 
+/-- A root and its members reach a place by members only. -/
 theorem Tm.totalP_evalF {Γ : Ctx} (σ : State C Γ) {T : Ty} (p : Tm C Γ (.path T))
     (h : p.totalP = true) : ∃ r : SRef C T, p.eval σ = some r ∧ r.path.fieldsB = true := by
   obtain ⟨r, hr⟩ := Tm.totalP_eval σ p h
@@ -554,6 +584,7 @@ theorem holds_upd_of_ok {m : Modality} {U : Upd C Γ Δ} {φ : Fml C Δ} {σ : S
   · rw [he] at hg; cases hg
   · trivial
 
+/-- The update in front of a conjunction, from it in front of each part. -/
 theorem holds_upd_and {m : Modality} {U : Upd C Γ Δ} {a b : Fml C Δ} {σ : State C Γ}
     (ha : holds σ (.upd m U a)) (hb : holds σ (.upd m U b)) : holds σ (.upd m U (.and a b)) :=
   Upd.afterT_and ha hb fun _ x y => ⟨x, y⟩
@@ -636,7 +667,7 @@ def FmlRw.applyOnRigid (i : Nat) (s : Skel) : FmlRw C :=
 storage (`Upd.stOnly`): storage writes and locals.  Wider than
 `applyStorageBox` past the program (`Calculus/RewritePast.lean`), which
 asks a lone `{storage := s}`, so the same link may apply while the program
-is open and be refused past it. -/
+is open and be refused past it (proposal 105). -/
 def Fml.pushStAt (s : Skel) {Γ Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (φ : Fml C Δ) :
     Option (Fml C Γ) :=
   if (m.isBoxS && U.stOnly) = true then Fml.pushAt s m U φ else none
@@ -675,6 +706,7 @@ def Fml.lawAtom (q : Tm C [] (.val p) × Tm C [] (.val p)) (exact : Bool) : Fml 
   | .wellFormed t => if exact then .wellFormed (t.rwC q) else .wellFormed t
   | φ => φ
 
+/-- Whether `Fml.lawAtom` rewrites something. -/
 def Fml.lawAtomFires (q : Tm C [] (.val p) × Tm C [] (.val p)) (exact : Bool) : Fml C Γ → Bool
   | .eq a b => (Tm.pickClosed q a).isSome || (Tm.pickClosed q b).isSome
   | .wellFormed t => exact && t.hasC q
@@ -690,6 +722,7 @@ def Fml.lawAlongS (q : Tm C [] (.val p) × Tm C [] (.val p)) (exact : Bool) :
   | _, .upd s, .upd m U ψ => .upd m U (Fml.lawAlongS q exact s ψ)
   | _, _, φ => φ
 
+/-- Whether `Fml.lawAlongS` rewrites something. -/
 def Fml.lawFiresS (q : Tm C [] (.val p) × Tm C [] (.val p)) (exact : Bool) :
     {Γ : Ctx} → Skel → Fml C Γ → Bool
   | _, .lit, φ => Fml.lawAtomFires q exact φ
@@ -718,6 +751,7 @@ theorem Fml.lawAtom_holds (hq : Tm.Theq q.1 q.2) (hx : exact = true → Tm.EvalE
       rw [holds_wellFormed, holds_wellFormed, Tm.rwC_eval_eq (hx rfl)]
   | _ => exact Iff.rfl
 
+/-- Two formulas alike in every state are alike after an update. -/
 theorem holds_upd_congr {Δ : Ctx} {m : Modality} {U : Upd C Γ Δ} {ψ ψ' : Fml C Δ}
     (h : ∀ τ : State C Δ, holds τ ψ' ↔ holds τ ψ) (σ : State C Γ) :
     holds σ (.upd m U ψ') ↔ holds σ (.upd m U ψ) :=
@@ -910,6 +944,7 @@ def Tm.litPV (s : Subst C Γ Δ) : {k : Srt} → Tm C Δ k → Tm C Δ k
   | _, .app3 o x y z => .app3 o (Tm.litPV s x) (Tm.litPV s y) (Tm.litPV s z)
   | _, t => t
 
+/-- Whether `Tm.litPV` reads a local as a literal in the term. -/
 def Tm.litPVFires (s : Subst C Γ Δ) : {k : Srt} → Tm C Δ k → Bool
   | _, .pvV i => ((s i).litVal?).isSome
   | _, .netOf _ a => Tm.litPVFires s a
@@ -981,6 +1016,7 @@ def Fml.litPVAlong (h : Subst C Γ Δ) : Skel → Fml C Δ → Fml C Δ
   | .not _ s, .not a => .not (Fml.litPVAlong h s a)
   | _, φ => φ
 
+/-- Whether `Fml.litPVAlong` reads a local as a literal. -/
 def Fml.litPVFires (h : Subst C Γ Δ) : Skel → Fml C Δ → Bool
   | .lit, .eq a b => a.litPVFires h || b.litPVFires h
   | .lit, .wellFormed t => t.litPVFires h
@@ -1072,6 +1108,7 @@ section Concrete
 
 variable {Γ : Ctx}
 
+/-- `true`. -/
 def Fml.isTTS : Fml C Γ → Bool
   | .tt => true
   | _ => false
@@ -1114,9 +1151,11 @@ def Fml.litCS : Fml C Γ → Fml C Γ
     | _, _ => .eq a b
   | φ => φ
 
+/-- Whether a fold fires on a connective's parts. -/
 def Fml.connFiresS (lo ro : Bool) (φ ψ : Fml C Γ) : Bool :=
   (!lo && (φ.isTTS || φ.isFFS)) || (!ro && (ψ.isTTS || ψ.isFFS))
 
+/-- Whether a fold fires on a literal leaf. -/
 def Fml.litFiresS : Fml C Γ → Bool
   | .eq a b => a.isLit && b.isLit
   | _ => false
@@ -1219,6 +1258,7 @@ def Fml.concreteAlongS : Skel → Fml C Γ → Fml C Γ
   | .lit, φ => φ.litCS
   | _, φ => φ
 
+/-- Whether some fold fires along `s`. -/
 def Fml.concretesAlongS : Skel → Fml C Γ → Bool
   | .and lo ro l r, φ => match φ with
     | .and a b => Fml.concretesAlongS l a || Fml.concretesAlongS r b ||
@@ -1256,6 +1296,7 @@ theorem Fml.concreteAlongS_holds (σ : State C Γ) :
     | not a => exact (Fml.notCS_holds o _ σ).trans (not_congr (Fml.concreteAlongS_holds σ s a))
     | _ => exact Iff.rfl
 
+/-- The folds along `s`, if one fires. -/
 def Fml.concreteOnS (s : Skel) (φ : Fml C Γ) : Option (Fml C Γ) :=
   if Fml.concretesAlongS s φ then some (Fml.concreteAlongS s φ) else none
 

@@ -4,12 +4,19 @@ import Solidity.Signature
 # Terms, updates and formulas, scoped
 
 Terms over KeY's typed signature (`Signature.lean`), updates and formulas,
-read in a context `Γ : Ctx` (`docs/intrinsic.md`), over the
+read in a context `Γ : Ctx` (`docs/intrinsic.md`, M6a and W9.8.3), over the
 scoped programs of `Syntax/Scoped.lean`.  A program variable is a position
 (`Tm.pvV i`, `i : Idx Γ (.val p)`), so a formula cannot read a local that
 is not in scope, and a term has its Solidity type in its sort
 (`Tm C Γ (.val p)`, `Tm C Γ (.path T)`, …), so a symbol cannot be applied
 to a term of another type: `save(s, p, v)` writes a `v` of `p`'s type.
+
+**Updates** (`Upd C Γ Δ`) are parallel, as KeY's: every right-hand side is
+read in `Γ`, the state the update is applied in, and every target is a local
+of `Δ`, the context the update leaves.  An element either assigns (`snoc`,
+`Δ` unchanged), declares (`decl`, a local pushed: what a declaration with a
+simple initializer leaves, `{x := 3}`), or pops (`pop`, the locals of a scope
+that ended).  A pop is Lean only and prints as nothing.
 
 **The modality** keeps the program `P` apart from what follows it
 (Gate G0, condition 6): `modal m P κ φ` is `⟨ P κ ⟩ φ`, where the frames `κ`
@@ -22,9 +29,9 @@ invisible, their scope is Lean's only).
 **A hidden binder** (`Fml.bind m x t φ`) declares the local `x` for every value
 of its type, printed as `φ` alone: `T v = e;` drops its initializer
 (`localValueDeclInitDrop`) to `v = e;`, which the binder puts in scope, as
-solkey's `⟨[ v = e; ]⟩`.  It carries the modality it was produced under;
-both read it universally (`Modality.forallB`), since every
-type has a value, an unset memory local among them.
+solkey's `⟨[ v = e; ]⟩`.  It carries the modality it was produced under
+(decision 12); both read it universally (`Modality.forallB`), since every
+type has a value, an unset memory local among them (decision 17').
 
 `Premise C Γ Γ'` is what a rule on a statement `Stmt C Γ Γ'` leaves, and
 `Premise.fml` puts it in front of the rest `ω` and the frames `κ`.  A split
@@ -166,9 +173,10 @@ def Frames.outNames (ns : List Var) : {Γ Γ₀ : Ctx} → Frames C Γ Γ₀ →
 /-! ## Formulas -/
 
 /-- A hidden binder's reading under `m`: `p` of every value, under both
-modalities.  Every local's type has a value in every state
-(`LTy.tdenote_nonempty`; a memory local may be unset), and `m` is only
-what the rule wrote. -/
+modalities.  Decision 12 asked the diamond for a value first; since a memory
+local may be unset (decision 17'), every local's type has one in every
+state (`LTy.tdenote_nonempty`), so that clause is gone and `m` is only what
+the rule wrote. -/
 def _root_.Solidity.Modality.forallB (_m : Modality) {α : Sort _} (p : α → Prop) : Prop :=
   ∀ v, p v
 
@@ -221,6 +229,7 @@ a callee that allocates leaves of memory, a memory return's contract,
 `Calculus/MemContract.lean`). -/
   | grow {Γ : Ctx} (φ : Fml C Γ) : Fml C Γ
 
+/-- `false` is `¬true`. -/
 abbrev Fml.ff {Γ : Ctx} : Fml C Γ := .not .tt
 
 /-! ## Premises -/

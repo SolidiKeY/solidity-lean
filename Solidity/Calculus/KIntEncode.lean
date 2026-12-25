@@ -81,7 +81,6 @@ def uScale (m : Int) (u : List (AKey × Int)) : List (AKey × Int) :=
 
 def uSub (a b : List (AKey × Int)) : List (AKey × Int) := uAdd a (uScale (-1) b)
 
-/-- A sum of keys at their values `ν`. -/
 def uval (ν : AKey → Int) : List (AKey × Int) → Int
   | [] => 0
   | e :: u => e.2 * ν e.1 + uval ν u
@@ -138,10 +137,8 @@ structure ZL where
   k : Option Int
   u : List (AKey × Int)
 
-/-- A term not of KeY's `int`, its comparisons needing `n`. -/
 def ZL.flat (n : Nat) : ZL := ⟨0, none, n, none, []⟩
 
-/-- The sum of two bounds. -/
 def optAdd (x y : Option Nat) : Option Nat := x.bind fun p => y.map (p + ·)
 
 /-- A binary symbol read over its operands': linear `+`, `-`, a product
@@ -202,7 +199,6 @@ def Tm.zl {Γ : Ctx} (zi : Idx Γ .kint) : {s : Srt} → Tm C Γ s → Option ZL
 
 /-! ## Two values the comparisons do not tell apart -/
 
-/-- Equal, or both past `R` on one side. -/
 def ZSim (R : Nat) (v v' : Int) : Prop :=
   v = v' ∨ ((R : Int) < v ∧ (R : Int) < v') ∨ (v < -(R : Int) ∧ v' < -(R : Int))
 
@@ -215,13 +211,11 @@ def ZRelK (ν : AKey → Int) (r : ZL) (v v' : Int) (x y : Option Int) : Prop :=
       -(B : Int) ≤ w - r.c * v - uval ν r.u ∧ w - r.c * v - uval ν r.u ≤ B) ∧
     (∀ m, r.k = some m → x = some m ∧ y = some m)
 
-/-- Two readings of a term: `ZRelK` at KeY's `int`, equal otherwise. -/
 def ZRel {H : HTy} (ν : AKey → Int) (r : ZL) (v v' : Int) :
     (s : Srt) → Option (s.Den C H) → Option (s.Den C H) → Prop
   | .kint, x, y => ZRelK ν r v v' x y
   | _, x, y => x = y
 
-/-- Two denotations of a term: `ZRelK` at KeY's `int`, equal otherwise. -/
 def ZRelD (ν : AKey → Int) (r : ZL) (v v' : Int) : (s : Srt) → s.TDen C → s.TDen C → Prop
   | .kint, x, y => ZRelK ν r v v' x y
   | _, x, y => x = y
@@ -543,7 +537,6 @@ theorem Op2.zl_rel {R : Nat} (hv : ZSim R v v') (g : State C []) {a b s : Srt} (
     subst hX hDX hY hDY
     exact ⟨(ZRel.iff_eq (by simp)).2 rfl, (ZRelD.iff_eq (by simp)).2 rfl⟩
 
-/-- No ternary symbol reads or returns KeY's `int`. -/
 theorem Op3.zl_rel (g : State C []) {a b c s : Srt} (o : Op3 C a b c s) {rx ry rz : ZL} {n : Nat}
     {X X' : Option (a.Den C g.H)} {Y Y' : Option (b.Den C g.H)} {Z Z' : Option (c.Den C g.H)}
     {DX DX' : a.TDen C} {DY DY' : b.TDen C} {DZ DZ' : c.TDen C}
@@ -598,13 +591,11 @@ theorem TEnv.uAt_get {H : HTy} : {Γ : Ctx} → (i : Idx Γ (.val .uint)) → (e
   | _, .here, _ => rfl
   | _ :: _, .there i, e => TEnv.uAt_get i e.2
 
-/-- **The keys' values in a state.** -/
 def State.zν {Γ : Ctx} (σ : State C Γ) : AKey → Int
   | .loc n => (TEnv.kAt σ.env n).getD 0
   | .netL n => ((TEnv.uAt σ.env n).map fun a => (Semantics.lookupBy a σ.net).getD 0).getD 0
   | .netC v => (Semantics.lookupBy v σ.net).getD 0
 
-/-- A ledger entry at a key's address reads the key's value, whatever `zi` holds. -/
 theorem Tm.netKey?_rel {Γ : Ctx} (zi : Idx Γ .kint) (σ : State C Γ) (w : Int)
     (x : Tm C Γ (.val .uint)) {κ : AKey} (h : x.netKey? = some κ) :
     (Tm.app1 .net x).eval (σ.setLocal zi w) = some (σ.zν κ) ∧
@@ -811,7 +802,6 @@ theorem Fml.zl_holds {R : Nat} {Γ : Ctx} (φ : Fml C Γ) : (zi : Idx Γ .kint) 
     exact forall_congr' fun u => ih zi.there h hn (σ.push (t := t) u) hv
   | upd | modal | havoc | anon | allocAll | grow => intro _ _ h; cases h
 
-/-- A value clamped to `[-(n+1), n+1]`. -/
 def zclamp (n : Nat) (v : Int) : Int := max (-((n : Int) + 1)) (min ((n : Int) + 1) v)
 
 theorem zsim_clamp (n : Nat) (v : Int) : ZSim n v (zclamp n v) := by
@@ -831,7 +821,6 @@ theorem Fml.zl_clamp {Γ : Ctx} {A : Fml C (.kint :: Γ)} {n : Nat} (h : A.zl .h
 
 /-! ## Substitution -/
 
-/-- Where a local is sent: a local, or, for one of KeY's `int`, a term. -/
 inductive SbT (C : Contract) (Δ : Ctx) : LTy → Type where
   | idx {t : LTy} (i : Idx Δ t) : SbT C Δ t
   | tm (e : Tm C Δ .kint) : SbT C Δ .kint
@@ -841,7 +830,6 @@ type, or, for one of KeY's `int`, to a term. -/
 structure Sb (C : Contract) (Γ Δ : Ctx) where
   f : {t : LTy} → Idx Γ t → SbT C Δ t
 
-/-- One binder further out. -/
 def SbT.up {Δ : Ctx} {t : LTy} (u : LTy) : SbT C Δ t → SbT C (u :: Δ) t
   | .idx i => .idx (.there i)
   | .tm e => .tm (e.ren (Ren.up u))
@@ -853,7 +841,6 @@ def Sb.lift {Γ Δ : Ctx} (r : Sb C Γ Δ) (u : LTy) : Sb C (u :: Γ) (u :: Δ) 
 
 def Sb.tail {Γ Δ : Ctx} {u : LTy} (r : Sb C (u :: Γ) Δ) : Sb C Γ Δ := ⟨fun j => r.f (.there j)⟩
 
-/-- **A term, its locals substituted.** -/
 def Tm.sb {Γ Δ : Ctx} (r : Sb C Γ Δ) : {s : Srt} → Tm C Γ s → Tm C Δ s
   | _, .pvV i => match r.f i with | .idx j => .pvV j
   | _, .pvP i => match r.f i with | .idx j => .pvP j
@@ -868,12 +855,10 @@ def Tm.sb {Γ Δ : Ctx} (r : Sb C Γ Δ) : {s : Srt} → Tm C Γ s → Tm C Δ s
     | .idx j => .pvZ j
     | .tm e => e
 
-/-- What a local is sent to, read in `σ`. -/
 def SbT.val {Δ : Ctx} (σ : State C Δ) {t : LTy} : SbT C Δ t → t.TDenote C σ.H
   | .idx j => TEnv.get j σ.env
   | .tm e => ((e.eval σ).getD 0 : Int)
 
-/-- The locals pulled back along a substitution. -/
 def TEnv.sbPull {Δ : Ctx} (σ : State C Δ) : {Γ : Ctx} → Sb C Γ Δ → TEnv C σ.H Γ
   | [], _ => ()
   | _ :: _, r => ((r.f .here).val σ, TEnv.sbPull σ r.tail)
@@ -1104,7 +1089,6 @@ theorem Fml.holds_sb {Γ : Ctx} (φ : Fml C Γ) : {Δ : Ctx} → (r : Sb C Γ Δ
 
 /-! ## The encoding -/
 
-/-- `c·toInt(a) - toInt(b) - off`, `a` the outer of two words. -/
 def zEncT {Γ : Ctx} (c off : Nat) : Tm C (.val .uint :: .val .uint :: Γ) .kint :=
   .app2 (.zbin .sub rfl)
     (.app2 (.zbin .sub rfl)
@@ -1135,7 +1119,6 @@ theorem encSb_rets {Γ : Ctx} (c off : Nat) (σ : State C Γ) (a b : PrimTy.uint
     exact ⟨_, (zEncT_eval c off σ a b).1, (zEncT_eval c off σ a b).2⟩
   | there j => cases he
 
-/-- A substitution sending every local to a local is a renaming. -/
 theorem TEnv.sbPull_idx {Δ : Ctx} (σ : State C Δ) : {Γ : Ctx} → (ρ : Ren Γ Δ) →
     TEnv.sbPull σ (Γ := Γ) ⟨fun j => .idx (ρ.f j)⟩ = Decide.TEnv.pull ρ σ.env
   | [], _ => rfl
@@ -1157,7 +1140,6 @@ theorem State.sbPull_enc {Γ : Ctx} (σ : State C Γ) (c off : Nat) (a b : PrimT
   rw [Decide.TEnv.pull_there, Decide.TEnv.pull_there, Decide.TEnv.pull_id]
   rfl
 
-/-- The least multiplier `c` with `c·(2^256 - 1) ≥ 2n + 2`. -/
 def zMul (n : Nat) : Nat := (2 * n + 2 + (2 ^ 256 - 2)) / (2 ^ 256 - 1)
 
 theorem zMul_spec (n : Nat) : 1 ≤ zMul n ∧ 2 * n + 2 ≤ (2 ^ 256 - 1) * zMul n := by
@@ -1217,7 +1199,6 @@ def Fml.kencAt? {Γ : Ctx} (x : Var) (A : Fml C (.kint :: Γ)) : Option (Fml C �
       (A.sb? (encSb (zMul n) (n + 1))).map fun A' => .all x.zA .uint (.all x.zB .uint A')
     else none
 
-/-- **The encoded binder reads as the binder**, at every state. -/
 theorem Fml.holds_kencAt {Γ : Ctx} {x : Var} {A : Fml C (.kint :: Γ)} {ψ : Fml C Γ}
     (h : A.kencAt? x = some ψ) (m : Modality) (σ : State C Γ) :
     holds σ ψ ↔ holds σ (.bind m x .kint A) := by
@@ -1258,13 +1239,11 @@ def Idx.ofNat? : (Γ : Ctx) → (t : LTy) → Nat → Option (Idx Γ t)
   | u :: _, t, 0 => if h : u = t then some (h ▸ .here) else none
   | _ :: Γ, t, n + 1 => (Idx.ofNat? Γ t n).map .there
 
-/-- A key's term in the context `Γ` (`none` where it names no local of its type). -/
 def AKey.tm? {Γ : Ctx} : AKey → Option (Tm C Γ .kint)
   | .loc n => (Idx.ofNat? Γ .kint n).map .pvZ
   | .netL n => (Idx.ofNat? Γ (.val .uint) n).map fun i => .app1 .net (.pvV i)
   | .netC v => some (.app1 .net (.app0 (.lit v)))
 
-/-- **A key's term returns in every state**, alike in the Theory. -/
 theorem AKey.tm?_rets {Γ : Ctx} {κ : AKey} {U : Tm C Γ .kint} (h : κ.tm? = some U)
     (σ : State C Γ) : ∃ w, U.eval σ = some w ∧ U.denote σ = some w := by
   cases κ with
@@ -1287,7 +1266,6 @@ def ctxKeys : Ctx → Nat → List AKey
     | .val .uint => [.netL n]
     | _ => []) ++ ctxKeys Γ (n + 1)
 
-/-- The literal addresses at which a term reads the ledger. -/
 def Tm.netLits {Γ : Ctx} : {s : Srt} → Tm C Γ s → List PrimTy.uint.Denote
   | _, .netOf _ a => a.netLits
   | _, .app1 o x => (match o.zlK x with
@@ -1297,7 +1275,6 @@ def Tm.netLits {Γ : Ctx} : {s : Srt} → Tm C Γ s → List PrimTy.uint.Denote
   | _, .app3 _ x y z => x.netLits ++ y.netLits ++ z.netLits
   | _, _ => []
 
-/-- The literal addresses at which a formula reads the ledger. -/
 def Fml.netLits : {Γ : Ctx} → Fml C Γ → List PrimTy.uint.Denote
   | _, .eq a b => a.netLits ++ b.netLits
   | _, .wellFormed s => s.netLits
@@ -1306,13 +1283,11 @@ def Fml.netLits : {Γ : Ctx} → Fml C Γ → List PrimTy.uint.Denote
   | _, .all _ _ φ | _, .bind _ _ _ φ => φ.netLits
   | _, _ => []
 
-/-- The binder read past `U`: `z := U + d`. -/
 def shiftSb {Γ : Ctx} (U : Tm C Γ .kint) : Sb C (.kint :: Γ) (.kint :: Γ) where
   f := fun {_} i => match i with
     | .here => .tm (.app2 (.zbin .add rfl) (U.ren (Ren.up .kint)) (.pvZ .here))
     | .there j => .idx j.there
 
-/-- **The binder read past a term that returns reads as the binder.** -/
 theorem Fml.holds_shift {Γ : Ctx} {U : Tm C Γ .kint}
     (hU : ∀ σ : State C Γ, ∃ w, U.eval σ = some w ∧ U.denote σ = some w)
     {A A' : Fml C (.kint :: Γ)} (h : A.sb? (shiftSb U) = some A') (m : Modality) (x : Var)

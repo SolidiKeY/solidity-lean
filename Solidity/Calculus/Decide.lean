@@ -18,7 +18,13 @@ search replaced by a function, and a proof that the function loses nothing.
   locals, `storage` and `memory` replaced by what the updates bound them to.
 * `LFml.elim` (here) turns every read of a write into a case tree over key
   equalities whose leaves observe the starting storage only (`LTm.obsW`,
-  `obsL`, `obsH`).  The elimination keeps what a
+  `obsL`, `obsH`).  It is the typed Theory read symbolically
+  (`Theory/Typed/Obs.lean`): a storage is its observations, a write is a
+  `save` of what the location holds with the operation made on it, and a
+  read compares its path with the written one (`relSegs`, the symbolic
+  `Path.strip?`): below it, the read is the operation's own reading of the
+  rest (`delRS`, `ovRS`, `pushRd`, … the symbolic `TVal.delR`, `ovR`,
+  `pushA`, …); apart from it, the old read.  The elimination keeps what a
   term reads, as an equality (`LTm.elim_eval`).
 * `sol_decide` (`Calculus/DecideComplete.lean`) reduces the goal by both,
   computes the reduction, and decides it over the observations.
@@ -45,6 +51,7 @@ variable {C : Contract}
 
 section Beq
 
+/-- `LTm.beqR`'s compiled twin. -/
 def LTm.beqM : {s s' : Srt} → LTm C s → LTm C s' → Bool
   | _, _, @LTm.var _ p k, t' => match t' with
     | @LTm.var _ p' k' => p == p' && k == k'
@@ -86,7 +93,8 @@ def LTm.beqM : {s s' : Srt} → LTm C s → LTm C s' → Bool
     | @LTm.err _ s' => s == s'
     | _ => false
 
-/-- **Structural equality of two terms**, their sorts compared too. -/
+/-- **Structural equality of two terms**, their sorts compared too, by the
+recursor. -/
 @[implemented_by LTm.beqM]
 def LTm.beqR {s s' : Srt} (t : LTm C s) (t' : LTm C s') : Bool :=
   @LTm.rec C (fun _ _ => {s' : Srt} → LTm C s' → Bool)
@@ -144,6 +152,7 @@ theorem LTm.beqR_eq_beqM {s s' : Srt} (t : LTm C s) (t' : LTm C s') : t.beqR t' 
   | kite a b t e iha ihb iht ihe =>
     cases t' <;> first | rfl | (simp only [LTm.beqM, ← iha, ← ihb, ← iht, ← ihe]; rfl)
 
+/-- What `beqM` accepts is one term, its sort and all. -/
 theorem LTm.eq_of_beqM {s s' : Srt} (t : LTm C s) (t' : LTm C s') (h : t.beqM t' = true) :
     (⟨s, t⟩ : (s : Srt) × LTm C s) = ⟨s', t'⟩ := by
   induction t generalizing s' with
@@ -211,6 +220,7 @@ theorem LTm.eq_of_beqM {s s' : Srt} (t : LTm C s) (t' : LTm C s') (h : t.beqM t'
     cases ihe _ h4
     rfl
 
+/-- What `beqR` accepts across two sorts is one sort and one term. -/
 theorem LTm.sigma_eq_of_beqR {s s' : Srt} {t : LTm C s} {t' : LTm C s'} (h : t.beqR t' = true) :
     (⟨s, t⟩ : (s : Srt) × LTm C s) = ⟨s', t'⟩ :=
   LTm.eq_of_beqM t t' ((LTm.beqR_eq_beqM t t').symm.trans h)
@@ -291,6 +301,7 @@ section FoldEval
 
 variable (g : State C []) (ν : AEnv)
 
+/-- Folding a native modular call preserves failure and the complete typed result. -/
 theorem foldModular_eval (op : ModOp) (x y k : LTm C (.val .uint)) :
     (foldModular op x y k).eval g ν = (LTm.app3 (.modular op) x y k).eval g ν := by
   unfold foldModular
@@ -374,6 +385,7 @@ inductive TSegs (C : Contract) : Ty → Ty → Type where
 
 namespace TSegs
 
+/-- `append` by `match`, its compiled form. -/
 def appendM : {S U W : Ty} → TSegs C S U → TSegs C U W → TSegs C S W
   | _, _, _, .nil, q => q
   | _, _, _, .field h p, q => .field h (p.appendM q)
@@ -397,6 +409,7 @@ theorem append_eq_appendM {S U W : Ty} (p : TSegs C S U) (q : TSegs C U W) :
   | key _ _ ih => exact congrArg _ (ih _)
   | «at» _ _ ih => exact congrArg _ (ih _)
 
+/-- `toLTm` by `match`, its compiled form. -/
 def toLTmM : {S T : Ty} → TSegs C S T → LTm C (.path S) → LTm C (.path T)
   | _, _, .nil, acc => acc
   | _, _, .field h p, acc => p.toLTmM (.app1 (.field h) acc)
@@ -450,8 +463,10 @@ structure SPath (C : Contract) (T : Ty) where
 
 namespace SPath
 
+/-- The path one or more segments further. -/
 def snoc {T U : Ty} (P : SPath C T) (s : TSegs C T U) : SPath C U := ⟨P.r, P.hr, P.segs.append s⟩
 
+/-- The path as a term. -/
 def toLTm {T : Ty} (P : SPath C T) : LTm C (.path T) := P.segs.toLTm (.app0 (.root P.r P.hr))
 
 /-- The reference the path names, its keys read in `g` and `ν`. -/
@@ -527,6 +542,7 @@ theorem mapping_inj {k k' : PrimTy} {V V' : Ty}
     (h : Ty.ref (.mapping k' V') = .ref (.mapping k V)) : k' = k ∧ V' = V := by
   injection h with h; injection h with h₁ h₂; exact ⟨h₁, h₂⟩
 
+/-- `relSegs` by `match`, its compiled form. -/
 def relSegsM : {S T : Ty} → TSegs C S T → {U : Ty} → TSegs C S U →
     CTree C (Option (TSegs C T U))
   | _, _, .nil, _, q => .leaf (some q)
@@ -537,7 +553,9 @@ def relSegsM : {S T : Ty} → TSegs C S T → {U : Ty} → TSegs C S U →
   | _, _, .key i p, _, .key j q => keyTree i j (relSegsM p q) (.leaf none)
   | _, _, _, _, _ => .leaf none
 
-/-- **How a read `Q` stands to a write `P`** (`Path.strip?`, symbolic). -/
+/-- **How a read `Q` stands to a write `P`** (`Path.strip?`, symbolic): by
+the recursor on `P`, `casesOn` on `Q` with its type generalised and its
+equation passed in (Gate G0). -/
 @[implemented_by relSegsM]
 def relSegs {S T : Ty} (p : TSegs C S T) : {U : Ty} → TSegs C S U →
     CTree C (Option (TSegs C T U)) :=
@@ -597,6 +615,7 @@ inductive CK : Ty → Type where
   | len (E : Ty) : CK (.ref (.array E))
   | has (V : Ty) : CK V
 
+/-- The type of what an observation reads. -/
 def CK.out {V : Ty} (c : CK V) : PrimTy :=
   @CK.casesOn (fun _ _ => PrimTy) V c (fun P => P) (fun _ => .uint) (fun _ => .bool)
 
@@ -609,6 +628,7 @@ abbrev SRd (C : Contract) := {V : Ty} → (c : CK V) → SPath C V → LTm C (.v
 /-- The reader below `s`. -/
 def VRd.find {T U : Ty} (x : VRd C T) (s : TSegs C T U) : VRd C U := fun c r => x c (s.append r)
 
+/-- The storage reader at `P`. -/
 def SRd.at {T : Ty} (S : SRd C) (P : SPath C T) : VRd C T := fun c r => S c (P.snoc r)
 
 /-- `a < b` on `uint`s, two literals compared. -/
@@ -621,8 +641,10 @@ def LTm.lt (a b : LTm C (.val .uint)) : LTm C (.val .bool) :=
 def LTm.ltNat (a : LTm C (.val .uint)) (n : Nat) : LTm C (.val .bool) :=
   if n < 2 ^ 256 then .lt a (.nat n) else .tt
 
+/-- `a + 1` on `uint`s. -/
 def LTm.succ (a : LTm C (.val .uint)) : LTm C (.val .uint) := .app2 (.binop .add rfl) a (.nat 1)
 
+/-- `a - 1` on `uint`s. -/
 def LTm.pred (a : LTm C (.val .uint)) : LTm C (.val .uint) := .app2 (.binop .sub rfl) a (.nat 1)
 
 /-- The term is the literal `true`, at any primitive type. -/
@@ -677,6 +699,7 @@ def CK.setLen {V : Ty} (c : CK V) (len' : LTm C (.val .uint)) (has : LTm C (.val
 
 /-! ### The operations, read below the location they act on -/
 
+/-- `delRS` by `match`, its compiled form. -/
 def delRSM {U V : Ty} (x : VRd C U) (r : TSegs C U V) (c : CK V) : LTm C (.val c.out) :=
   match U, V, r with
   | _, _, .nil => c.reset (x (.has _) .nil)
@@ -703,6 +726,7 @@ theorem delRS_eq_delRSM {U V : Ty} (x : VRd C U) (r : TSegs C U V) (c : CK V) :
   | nil | key => rfl
   | field h r ih | «at» i r ih | atF i r ih => simp only [delRSM, ← ih]; rfl
 
+/-- `stripRS` by `match`, its compiled form. -/
 def stripRSM {U V : Ty} (x : VRd C U) (r : TSegs C U V) (c : CK V) : LTm C (.val c.out) :=
   match U, V, r with
   | _, _, .nil => x c .nil
@@ -729,6 +753,7 @@ theorem stripRS_eq_stripRSM {U V : Ty} (x : VRd C U) (r : TSegs C U V) (c : CK V
   | nil | key => rfl
   | field h r ih | «at» i r ih | atF i r ih => simp only [stripRSM, ← ih]; rfl
 
+/-- `ovRS` by `match`, its compiled form. -/
 def ovRSM {U V : Ty} (o n : VRd C U) (r : TSegs C U V) (c : CK V) : LTm C (.val c.out) :=
   match U, V, r with
   | _, _, .nil => n c .nil
@@ -769,6 +794,7 @@ theorem ovRS_eq_ovRSM {U V : Ty} (o n : VRd C U) (r : TSegs C U V) (c : CK V) :
   | field h r ih | atF i r ih => simp only [ovRSM, ← ih]; rfl
   | «at» i r ih => simp only [ovRSM, ← ih, ← delRS_eq_delRSM]; rfl
 
+/-- `arrRd` by `match`, its compiled form. -/
 def arrRdM {E : Ty} (len' : LTm C (.val .uint)) (has : LTm C (.val .bool))
     (below : LTm C (.val .uint) → VRd C E) : VRd C (.ref (.array E)) :=
   fun {V} c r => match V, r with
@@ -805,6 +831,7 @@ def setLenRd {E : Ty} (a : VRd C (.ref (.array E))) (L' : LTm C (.val .uint)) :
     VRd C (.ref (.array E)) :=
   arrRd L' (a (.has _) .nil) fun i {_} c r => a c (.at i r)
 
+/-- `TSegs.dfltHas` by `match`, its compiled form. -/
 def dfltHasM {U V : Ty} : TSegs C U V → LTm C (.val .bool)
   | .nil => .tt
   | .field _ r => dfltHasM r
@@ -855,6 +882,7 @@ def fixedArrRd {E : Ty} (n : Nat) (has : LTm C (.val .bool))
     | _, .nil => c.reset has
     | _, .atF i r => below i c r
 
+/-- The lazy selector clauses of a typed fixed-array copy source. -/
 def fixedCopyRd {E : Ty} {n : Nat} : {R : RefTy} → FixedCopy E n R →
     VRd C (.ref (.fixed E n)) → VRd C (.ref R)
   | _, .dynamic hb, a => arrRd (.nat n) .tt (fixedCopyChildRd (.dynamic hb) a)
@@ -876,6 +904,7 @@ def popRd (keep : Bool) {E : Ty} (a : VRd C (.ref (.array E))) (L : LTm C (.val 
   else arrRd (.predK L) (a (.has _) .nil) fun i {_} c r =>
     .kiteK i (.predK L) (delRS (a.find (.at (.predK L) .nil)) r c) (a c (.at i r))
 
+/-- `svalRd` by `match`, its compiled form. -/
 def svalRdM {p : PrimTy} (w : LTm C (.val p)) : VRd C (.prim p) :=
   fun {V} c r => match V, r, c with
     | _, .nil, .word _ => w
@@ -919,6 +948,7 @@ def memRdNil (M : LTm C .mem) {V : Ty} (loc : MLoc C V) (h : LTm C (.val .bool))
     (fun E loc => .kite h .tt (.app2 .mlen M (loc : LTm C (.ident (.array E)))) (.nat 0))
     (fun _ _ => h) loc
 
+/-- `memRd` by `match`, its compiled form. -/
 def memRdM (M : LTm C .mem) : {T V : Ty} → TSegs C T V → MLoc C T → LTm C (.val .bool) →
     (c : CK V) → LTm C (.val c.out)
   | _, _, .nil, loc, h, c => memRdNil M loc h c
@@ -987,6 +1017,8 @@ A typed storage has its contract's shape (solkey's `wf*` and
 member, a mapping's key and a fixed-size array's index in range are always
 there. -/
 
+/-- A location one path further has a location where its base has one, when
+every value has the path: a struct its members, a mapping its keys. -/
 theorem has_append (st : Storage C) {U W : Ty} (r : SRef C U) (p : Path U W)
     (hp : ∀ v : SVal U, (v.findM p).isSome = true) :
     st.obs.has (.ref (r.append p)) = st.obs.has (.ref r) := by
@@ -1026,6 +1058,7 @@ theorem findM_atF {E : Ty} {n : Nat} (k : PrimTy.uint.Denote)
     show (SVal.findM _ .nil).isSome = true
     rw [SVal.findM_nil']; rfl
 
+/-- `TSegs.hasFrom`'s compiled twin. -/
 def TSegs.hasFromM : {S T : Ty} → TSegs C S T → LTm C (.path S) → LTm C (.val .bool) →
     LTm C (.val .bool)
   | _, _, .nil, _, acc => acc
@@ -1040,7 +1073,8 @@ def TSegs.hasFromM : {S T : Ty} → TSegs C S T → LTm C (.path S) → LTm C (.
 /-- **`has` at the segments `p` below `base`** on a typed storage, `acc`
 `has` at `base`: past the last segment a location need not be below (a
 dynamic index, a fixed one not known in range), `has` there; past the
-others (a member, a key, a fixed index in range), `acc` unchanged. -/
+others (a member, a key, a fixed index in range), `acc` unchanged.  By the
+recursor. -/
 @[implemented_by TSegs.hasFromM]
 def TSegs.hasFrom {S T : Ty} (p : TSegs C S T) :
     LTm C (.path S) → LTm C (.val .bool) → LTm C (.val .bool) :=
@@ -1066,6 +1100,7 @@ def initRd : SRd C := fun {V} c P =>
     (fun _ q => .obsW q) (fun _ q => .obsL q)
     (fun _ _ => P.segs.hasFrom (.app0 (.root P.r P.hr)) .tt) P.toLTm
 
+/-- The starting storage. -/
 def SFun.init : SFun C := ⟨.tt, initRd, .app0 .storage⟩
 
 /-- A reader of a storage term read as it is (`find`, `len`, `sfind` on
@@ -1079,6 +1114,7 @@ def fbRd (s : LTm C .st) : SRd C := fun {V} c P =>
 /-- A storage term with no reading of its own: read as it is. -/
 def SFun.ofOrig (s : LTm C .st) : SFun C := ⟨seqL s .tt, fbRd s, s⟩
 
+/-- `TSegs.mtHas`'s compiled twin. -/
 def TSegs.mtHasM : {S T : Ty} → TSegs C S T → LTm C (.val .bool) → LTm C (.val .bool)
   | _, _, .nil, acc => acc
   | _, _, .field _ p, acc => p.mtHasM acc
@@ -1090,7 +1126,7 @@ def TSegs.mtHasM : {S T : Ty} → TSegs C S T → LTm C (.val .bool) → LTm C (
 /-- **`has` at the segments `p` below a location of the empty storage**,
 `acc` `has` at the base: a member, a key there; a fixed index where it is
 in range; a dynamic index never (every array is empty, `fixedEmpty`,
-`selectOnShapeSize`). -/
+`selectOnShapeSize`).  By the recursor. -/
 @[implemented_by TSegs.mtHasM]
 def TSegs.mtHas {S T : Ty} (p : TSegs C S T) : LTm C (.val .bool) → LTm C (.val .bool) :=
   @TSegs.rec C (fun _ _ _ => LTm C (.val .bool) → LTm C (.val .bool))
@@ -1118,6 +1154,7 @@ def mtRd : SRd C := fun {V} c P =>
 /-- A deployment's storage, `mtSt`: it returns, and reads as `mtRd`. -/
 def SFun.mt : SFun C := ⟨.tt, mtRd, .app0 .mtSt⟩
 
+/-- `writeAt` by `match`, its compiled form. -/
 def writeAtM {T : Ty} (S : SRd C) (P : SPath C T) (newR : VRd C T) : SRd C := fun c Q =>
   if h : P.r = Q.r then
     (relSegsM P.segs (root_inj h P.hr Q.hr ▸ Q.segs)).toTerm fun
@@ -1288,6 +1325,7 @@ def pathNext {E : Ty} (S : SFun C) (q : Option (LTm C (.val .bool) × SPath C (.
   q.map fun x => (seqL S.ok (seqL x.1 (LTm.assert (S.rd (.has _) x.2))),
     x.2.snoc (.at (S.rd (.len _) x.2) .nil))
 
+/-- A constant, eliminated. -/
 def _root_.Solidity.Op0.elim {s : Srt} (o : Op0 C s) : ElimM C s :=
   @Op0.casesOn C (fun s _ => ElimM C s) s o
     (fun {p} v => (.app0 (.lit v) : LTm C (.val p)))
@@ -1323,6 +1361,7 @@ def _root_.Solidity.Op1.elim {a s : Srt} (o : Op1 C a s) : LTm C a → ElimM C a
     (fun {_} {_} {_} shape _ ex => ex.map fun (gd, rd) => (gd, fixedCopyRd shape rd))
     (fun x _ => (.app1 .cleanTail x : LTm C (.val .bool)))
 
+/-- A binary symbol, eliminated. -/
 def _root_.Solidity.Op2.elim {a b s : Srt} (o : Op2 C a b s) : LTm C a → LTm C b → ElimM C a → ElimM C b →
     ElimM C s :=
   @Op2.casesOn C (fun a b s _ => LTm C a → LTm C b → ElimM C a → ElimM C b → ElimM C s) a b s o
@@ -1373,6 +1412,7 @@ def _root_.Solidity.Op2.elim {a b s : Srt} (o : Op2 C a b s) : LTm C a → LTm C
     -- a loop frame's anonymised storage: opaque to the decision procedure
     (fun L x y _ _ => SFun.ofOrig (.app2 (.anon L) x y))
 
+/-- A ternary symbol, eliminated. -/
 def _root_.Solidity.Op3.elim {a b c s : Srt} (o : Op3 C a b c s) : LTm C a → LTm C b → LTm C c → ElimM C a →
     ElimM C b → ElimM C c → ElimM C s :=
   @Op3.casesOn C (fun a b c s _ => LTm C a → LTm C b → LTm C c → ElimM C a → ElimM C b →
@@ -1394,6 +1434,7 @@ def _root_.Solidity.Op3.elim {a b c s : Srt} (o : Op3 C a b c s) : LTm C a → L
     (fun {_} {_} x y z _ _ _ => (.app3 .saveIn x y z : LTm C (.sts _)))
     (fun op _ _ _ ex ey ez => foldModular op ex ey ez)
 
+/-- `LTm.elim` by `match`, its compiled form. -/
 def LTm.elimM : {s : Srt} → LTm C s → ElimM C s
   | _, .var k => (.var k : LTm C (.val _))
   | _, .app0 o => o.elim
@@ -1410,7 +1451,7 @@ def LTm.elimM : {s : Srt} → LTm C s → ElimM C s
   | s, .err => ElimM.ofOrig s .err
 
 /-- **The elimination** of a term: every read of a write a reading of the
-starting storage. -/
+starting storage, by the recursor (Gate G0). -/
 @[implemented_by LTm.elimM]
 def LTm.elim {s : Srt} (t : LTm C s) : ElimM C s :=
   @LTm.rec C (fun s _ => ElimM C s)

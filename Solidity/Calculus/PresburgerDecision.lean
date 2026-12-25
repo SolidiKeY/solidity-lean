@@ -21,16 +21,12 @@ namespace Solidity.Linear
 
 /-! ## Assignments, bits -/
 
-/-- The assignment `x` with the variable `i` set to `n`. -/
 def updAt (x : Nat → Nat) (i n : Nat) : Nat → Nat := fun j => if j = i then n else x j
 
-/-- The low bit of every variable. -/
 def bitsAt (x : Nat → Nat) : Nat → Bool := fun j => x j % 2 == 1
 
-/-- The bits `B` with the bit `i` set to `b`. -/
 def setBit (B : Nat → Bool) (i : Nat) (b : Bool) : Nat → Bool := fun j => if j = i then b else B j
 
-/-- The bits of an atom's variables, read through its map. -/
 def localBits (B : Nat → Bool) (m : List Nat) (w : Nat) : List Bool :=
   (List.range w).map fun j => B (m.getD j 0)
 
@@ -50,7 +46,6 @@ theorem lowBits_eq_map : ∀ (n : Nat) (y : Nat → Nat),
 
 /-! ## Lists without repeats -/
 
-/-- The list without repeats, the last copy kept. -/
 def uniq {α : Type} [DecidableEq α] : List α → List α
   | [] => []
   | a :: as => if a ∈ uniq as then uniq as else a :: uniq as
@@ -127,13 +122,11 @@ def holds : QFml → (Nat → Nat) → Prop
   | .not s, x => ¬ s.holds x
   | .and s t, x => s.holds x ∧ t.holds x
   | .ex i ss, x => ∃ n, holdsL ss (updAt x i n)
-/-- Some formula of the list holds. -/
 def holdsL : List QFml → (Nat → Nat) → Prop
   | [], _ => False
   | s :: ss, x => s.holds x ∨ holdsL ss x
 end
 
-/-- True at every assignment. -/
 def Valid (s : QFml) : Prop := ∀ x, s.holds x
 
 theorem holdsL_iff (x : Nat → Nat) : ∀ ss : List QFml, holdsL ss x ↔ ∃ s ∈ ss, s.holds x
@@ -157,11 +150,8 @@ theorem holdsL_append (x : Nat → Nat) (ss ts : List QFml) :
 
 /-! ### Derived connectives -/
 
-/-- `φ → ψ`. -/
 def imp (s t : QFml) : QFml := .not (.and s (.not t))
-/-- `φ ∨ ψ`. -/
 def or (s t : QFml) : QFml := .not (.and (.not s) (.not t))
-/-- `∀ xᵢ. φ`. -/
 def all (i : Nat) (s : QFml) : QFml := .not (.ex i [.not s])
 
 theorem holds_imp (s t : QFml) (x : Nat → Nat) : (imp s t).holds x ↔ (s.holds x → t.holds x) := by
@@ -186,7 +176,6 @@ theorem holds_all (i : Nat) (s : QFml) (x : Nat → Nat) :
 /-! ### Free variables -/
 
 mutual
-/-- The variables a formula reads (with repeats). -/
 def free : QFml → List Nat
   | .atom φ m => (List.range φ.width).map (m.getD · 0)
   | .not s => s.free
@@ -203,7 +192,6 @@ theorem mem_freeL {j : Nat} : ∀ {ss : List QFml}, j ∈ freeL ss ↔ ∃ s ∈
     simp only [freeL, List.mem_append, mem_freeL, List.mem_cons, exists_eq_or_imp]
 
 mutual
-/-- **A formula reads only its free variables.** -/
 theorem holds_congr : ∀ (s : QFml) (x y : Nat → Nat), (∀ j ∈ s.free, x j = y j) →
     (s.holds x ↔ s.holds y)
   | .atom φ m, x, y, h => by
@@ -238,20 +226,17 @@ end
 abbrev tru : QFml := .atom .tt []
 abbrev fls : QFml := .atom .ff []
 
-/-- An atom, `true` or `false` when its formula is. -/
 def mkAtom (φ : AFml) (m : List Nat) : QFml :=
   match φ with
   | .tt => tru
   | .ff => fls
   | φ => .atom φ m
 
-/-- `¬φ`, worked out on `true` and `false`. -/
 def mkNot : QFml → QFml
   | .atom .tt _ => fls
   | .atom .ff _ => tru
   | s => .not s
 
-/-- `φ ∧ ψ`, worked out when either is `false` or both are `true`. -/
 def mkAnd (s t : QFml) : QFml :=
   match s, t with
   | .atom .ff _, _ => fls
@@ -326,7 +311,6 @@ derivatives of an `∃` reached along two paths are one state (up to hash
 ties). -/
 
 mutual
-/-- A formula's hash (`AFml.hashN` at the atoms). -/
 def hashN : QFml → Nat
   | .atom φ m => hmix (hmix 17 φ.hashN) (m.foldl hmix 19)
   | .not s => hmix 23 s.hashN
@@ -337,7 +321,6 @@ def hashL : List QFml → Nat
   | s :: ss => hmix s.hashN (hashL ss)
 end
 
-/-- The list sorted by hash, without repeats. -/
 def canon (l : List QFml) : List QFml :=
   uniq (((l.map fun s => (s.hashN, s)).mergeSort fun a b => a.1 ≤ b.1).map Prod.snd)
 
@@ -370,7 +353,6 @@ theorem derivL_eq_map (B : Nat → Bool) : ∀ ss : List QFml, derivL B ss = ss.
   | s :: ss => by rw [derivL, derivL_eq_map B ss, List.map_cons]
 
 mutual
-/-- **Reading the low bits keeps the meaning.** -/
 theorem holds_deriv : ∀ (s : QFml) (x : Nat → Nat), s.holds x ↔ (s.deriv (bitsAt x)).holds (halve x)
   | .atom φ m, x => by
     simp only [deriv, holds_mkAtom, holds]
@@ -407,7 +389,6 @@ theorem holdsL_deriv : ∀ (ss : List QFml) (x : Nat → Nat),
 end
 
 mutual
-/-- **The derivative reads only the free variables' bits.** -/
 theorem deriv_congr : ∀ (s : QFml) (B B' : Nat → Bool), (∀ j ∈ s.free, B j = B' j) →
     s.deriv B = s.deriv B'
   | .atom φ m, B, B', h => by
@@ -438,7 +419,6 @@ end
 
 /-! ### Finitely many derivatives -/
 
-/-- Every list of length at most `k` over `L`. -/
 def lists {α : Type} : Nat → List α → List (List α)
   | 0, _ => [[]]
   | k + 1, L => [] :: L.flatMap fun a => (lists k L).map (a :: ·)
@@ -526,7 +506,6 @@ theorem deriv_tru (B : Nat → Bool) : tru.deriv B = tru := rfl
 theorem deriv_fls (B : Nat → Bool) : fls.deriv B = fls := rfl
 
 mutual
-/-- **Reading bits stays among the formulas.** -/
 theorem deriv_mem_univ (B : Nat → Bool) : ∀ (F G : QFml), G ∈ F.univ → G.deriv B ∈ F.univ
   | .atom φ m, G, h => by
     rcases mem_univ_cases h with rfl | rfl | h
@@ -635,7 +614,6 @@ end
 /-! ### Nesting depth -/
 
 mutual
-/-- How deeply `∃` nests. -/
 def depth : QFml → Nat
   | .atom .. => 0
   | .not s => s.depth
@@ -764,7 +742,6 @@ theorem addKeys_nodup (seen : List β) : ∀ (acc as : List α), (acc.map key).N
         · exact fun h => hb (.inl h)
         · exact hs a ha
 
-/-- The states `step` adds to `seen` from `frontier`. -/
 def reachNew (seen frontier : List α) : List α :=
   addKeys key (seen.map key) [] (frontier.flatMap step)
 
@@ -897,10 +874,8 @@ namespace QFml
 
 /-! ## The zero test -/
 
-/-- The low bits of `updAt 0 i n`, `b` the low bit of `n`. -/
 def zeroBits (i : Nat) (b : Bool) : Nat → Bool := setBit (fun _ => false) i b
 
-/-- Both bits of `xᵢ` read, every other bit `0`. -/
 def zeroStep (i : Nat) (s : QFml) : List QFml := [s.deriv (zeroBits i false), s.deriv (zeroBits i true)]
 
 theorem zeroStep_mem (ss : List QFml) (i : Nat) :
@@ -912,7 +887,6 @@ theorem zeroStep_mem (ss : List QFml) (i : Nat) :
 theorem nodup_map_id_uniq (ss : List QFml) : ((uniq ss).map id).Nodup := by
   rw [List.map_id]; exact nodup_uniq ss
 
-/-- **The formulas `∃ xᵢ. ⋁ S` reaches with the other variables `0`.** -/
 def zeroReach (i : Nat) (ss : List QFml) : List QFml :=
   reach id (zeroStep i) (· ∈ univL ss) (zeroStep_mem ss i) ⟨univL ss, fun _ h => h⟩
     (uniq ss) (uniq ss) (fun a ha => self_mem_univL ss a ((mem_uniq a ss).1 ha))
@@ -960,7 +934,6 @@ decreasing_by
     exact .left _ _ (Nat.lt_succ_of_le (depth_of_mem_univL ss t.1 ((zeroReach_spec i ss (fun _ => True)
       (fun _ _ _ _ => trivial) (fun _ _ => trivial)).2.1 t.1 t.2).2))
 
-/-- `updAt 0 i n`'s bits are `zeroBits`. -/
 theorem bitsAt_zero_updAt (i n : Nat) :
     bitsAt (updAt (fun _ => 0) i n) = zeroBits i (n % 2 == 1) := by
   rw [bitsAt_updAt]; rfl
@@ -976,7 +949,6 @@ theorem any_attach_iff {α : Type} (l : List α) (f : α → Bool) :
   simp only [List.any_eq_true, List.mem_attach, true_and, Subtype.exists]
   exact ⟨fun ⟨a, ha, h⟩ => ⟨a, ha, h⟩, fun ⟨a, ha, h⟩ => ⟨a, ha, h⟩⟩
 
-/-- **At zero, a formula is its `atZero`.** -/
 theorem holds_zero : ∀ (s : QFml) (x : Nat → Nat), (∀ j ∈ s.free, x j = 0) →
     (s.holds x ↔ s.atZero = true)
   | .atom φ m, x, h => by
@@ -1050,7 +1022,6 @@ decreasing_by
 
 /-! ## The search -/
 
-/-- The bits `B` put back below the halved assignment `y`. -/
 def withBitsAt (B : Nat → Bool) (y : Nat → Nat) : Nat → Nat := fun j => (if B j then 1 else 0) + 2 * y j
 
 theorem bitsAt_withBitsAt (B : Nat → Bool) (y : Nat → Nat) : bitsAt (withBitsAt B y) = B := by
@@ -1077,10 +1048,8 @@ namespace Node
 
 variable {root : QFml}
 
-/-- The formula itself. -/
 def initial (root : QFml) : Node root := ⟨root, id, fun _ => Iff.rfl, self_mem_univ root⟩
 
-/-- Reading the bits `B`. -/
 def child (n : Node root) (B : Nat → Bool) : Node root where
   state := n.state.deriv B
   back := fun y => n.back (withBitsAt B y)
@@ -1093,7 +1062,6 @@ def child (n : Node root) (B : Nat → Bool) : Node root where
 
 end Node
 
-/-- The bits `v` given to the variables `L`, in order; `false` elsewhere. -/
 def assignBits (L : List Nat) (v : List Bool) : Nat → Bool := fun j => ((L.zip v).lookup j).getD false
 
 theorem assignBits_map (B : Nat → Bool) : ∀ (L : List Nat), ∀ j ∈ L, assignBits L (L.map B) j = B j
@@ -1107,10 +1075,8 @@ theorem assignBits_map (B : Nat → Bool) : ∀ (L : List Nat), ∀ j ∈ L, ass
       have hb : (j == a) = false := by simp only [beq_eq_false_iff_ne, ne_eq, hj, not_false_eq_true]
       rw [hb]; exact this
 
-/-- The free variables, once each. -/
 def vars (root : QFml) : List Nat := uniq root.free
 
-/-- Every bit successor. -/
 def step (root : QFml) (n : Node root) : List (Node root) :=
   (vecs (vars root).length).map fun v => n.child (assignBits (vars root) v)
 
@@ -1170,7 +1136,6 @@ theorem sumOn_halve_lt : ∀ (L : List Nat) (x : Nat → Nat), 0 < sumOn L x →
       omega
     · omega
 
-/-- Collect every reachable state, and check each at zero. -/
 def search (root : QFml) : Bool := (nodes root).all (·.state.atZero)
 
 /-- **The search decides validity.**  A valid formula's reachable states
@@ -1209,7 +1174,6 @@ theorem search_iff (root : QFml) : root.search = true ↔ root.Valid := by
       (holds_zero n.state (fun _ => 0) fun _ _ => rfl).1 ((n.correct _).2 (hv _))
 
 mutual
-/-- Every atom simplified (`AFml.simp`). -/
 def simp : QFml → QFml
   | .atom φ m => mkAtom φ.simp m
   | .not s => mkNot s.simp
@@ -1221,7 +1185,6 @@ def simpL : List QFml → List QFml
 end
 
 mutual
-/-- **Simplifying keeps the meaning.** -/
 theorem holds_simp : ∀ (s : QFml) (x : Nat → Nat), s.simp.holds x ↔ s.holds x
   | .atom φ m, x => (holds_mkAtom _ m x).trans (AFml.holds_simp _ φ)
   | .not s, x => by simp only [simp, holds_mkNot, holds]; exact not_congr (holds_simp s x)
@@ -1276,10 +1239,8 @@ namespace ZNode
 
 variable {i : Nat} {ss : List QFml}
 
-/-- A formula of `S`. -/
 def start (t : QFml) (ht : t ∈ ss) : ZNode i ss := ⟨t, id, fun _ h => (holdsL_iff _ ss).2 ⟨t, ht, h⟩⟩
 
-/-- Reading the bit `b` of `xᵢ`, every other bit `0`. -/
 def child (n : ZNode i ss) (b : Bool) : ZNode i ss where
   state := n.state.deriv (zeroBits i b)
   back := fun m => n.back ((if b then 1 else 0) + 2 * m)
@@ -1291,7 +1252,6 @@ end ZNode
 `updAt 0 i n` for every `n`. -/
 abbrev NCache := HSet (Nat × QFml)
 
-/-- Every cached state is so. -/
 def NGood (C : NCache) : Prop := ∀ p, C.Mem p → ∀ m, ¬ p.2.holds (updAt (fun _ => 0) p.1 m)
 
 /-- A cached state's key. -/
@@ -1301,15 +1261,12 @@ def nkey (i : Nat) (t : QFml) : Nat := hmix i t.hashN
 def zkids (C : NCache) (i : Nat) {ss : List QFml} (n : ZNode i ss) : List (ZNode i ss) :=
   [n.child false, n.child true].filter fun c => !C.contains (nkey i c.state) (i, c.state)
 
-/-- The formulas of `S`, as states. -/
 def starts (i : Nat) (ss : List QFml) : List (ZNode i ss) := ss.attach.map fun t => ZNode.start t.1 t.2
 
-/-- The zero test's walk from `S`, stopping at a state true at zero. -/
 def exWalk (C : NCache) (i : Nat) (ss : List QFml) : Walk QFml (ZNode i ss) :=
   let p := pushNew ZNode.state hashN (starts i ss) HSet.leaf []
   walk ZNode.state hashN (zkids C i) (fun n => !n.state.atZero) (2 ^ 64) p.1 p.2
 
-/-- The states of a closed walk added to the cache. -/
 def addAll (i : Nat) : List QFml → NCache → NCache
   | [], C => C
   | t :: ts, C => addAll i ts (C.insert (nkey i t) (i, t))
@@ -1400,10 +1357,8 @@ theorem exTest_spec (C : NCache) (i : Nat) (ss : List QFml) (hC : NGood C) :
       · exact fun m => hneg m t (HSet.mem_toList.1 ht)
   · exact ⟨rfl, hC⟩
 
-/-- Zero tests computed, each with its formula. -/
 abbrev ZCache := HSet (QFml × Bool)
 
-/-- Every cached test is the formula's. -/
 def ZGood (c : ZCache) : Prop := ∀ e, c.Mem e → e.1.atZero = e.2
 
 /-- `atZero`, each `∃` looked up in the cache, or tested (`exTest`) and
@@ -1449,7 +1404,6 @@ theorem atZeroC_spec : ∀ (s : QFml) (c : ZCache × NCache), CGood c →
       · exact h1.symm
       · exact hc.1 e he
 
-/-- The walk from `root`, its zero tests memoized. -/
 def walkFrom (root : QFml) : Walk QFml (Node root) :=
   walkC Node.state hashN (step root) (fun c n => atZeroC c n.state) (2 ^ 64)
     ((HSet.leaf, HSet.leaf) : ZCache × NCache) (HSet.leaf.insert root.hashN root) [Node.initial root]

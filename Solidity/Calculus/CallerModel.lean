@@ -73,11 +73,9 @@ guard, or into any while it is not held. -/
 def Step (R : Reentry C) (J : StateInv C) (g g' : State C []) : Prop :=
   ∃ f, (R.guarded f = false ∨ ¬ R.held g.storage) ∧ R.Call J f g g'
 
-/-- A re-entrant call into any entry. -/
 def StepAny (R : Reentry C) (J : StateInv C) (g g' : State C []) : Prop :=
   ∃ f, R.Call J f g g'
 
-/-- Finitely many steps of `r`, in order. -/
 inductive Chain {α : Type} (r : α → α → Prop) : α → α → Prop where
   | refl (a : α) : Chain r a a
   | tail {a b c : α} : Chain r a b → r b c → Chain r a c
@@ -123,7 +121,6 @@ def Allows : CallerModel C → StateInv C → {Γ : Ctx} → State C Γ → Stor
     R.Reach J (σ.withEnv (Δ := []) ()) ((σ.havoc st nt sb).withEnv (Δ := []) ())
   | .any, _, _, _, _, _, _ => True
 
-/-- Every caller model allows a callee that changes nothing. -/
 theorem allows_refl (M : CallerModel C) (J : StateInv C) {Γ : Ctx} (σ : State C Γ) :
     M.Allows J σ σ.storage σ.net σ.selfBalance := by
   cases M with
@@ -153,7 +150,6 @@ inductive ExecSM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ :
   `transfer` and `send` unless `J.pay`. -/
   | det {Γ Γ' : Ctx} {σ : State C Γ} {s : Stmt C Γ Γ'} :
       s.forksIn J.pay = false → ExecSM M J σ s (.ofRes (s.run σ))
-  /-- A transfer whose operands halt. -/
   | transferHalt {Γ : Ctx} {σ : State C Γ} {r a : Val C Γ .uint} {e : THalt} :
       J.pay = true → TRun.transfer r a σ = .error e → ExecSM M J σ (.transfer r a) (.halt e)
   /-- KeY's "invariant on exit": control leaves with `J` broken. -/
@@ -202,7 +198,6 @@ inductive ExecSM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ :
   | iteHalt {Γ Γ₁ Γ₂ : Ctx} {σ : State C Γ} {c : Val C Γ .bool} {thn : Prog C Γ Γ₁}
       {els : Prog C Γ Γ₂} {e : THalt} :
       c.evalT σ = .error e → ExecSM M J σ (.ite c thn els) (.halt e)
-  /-- The branch the condition picks, its locals popped. -/
   | iteThen {Γ Γ₁ Γ₂ : Ctx} {σ : State C Γ} {c : Val C Γ .bool} {thn : Prog C Γ Γ₁}
       {els : Prog C Γ Γ₂} {o : COut C σ.H Γ₁} :
       c.evalT σ = .ok true → ExecPM M J σ thn o →
@@ -211,7 +206,6 @@ inductive ExecSM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ :
       {els : Prog C Γ Γ₂} {o : COut C σ.H Γ₂} :
       c.evalT σ = .ok false → ExecPM M J σ els o →
         ExecSM M J σ (.ite c thn els) (o.map (Out.drop els.ext))
-  /-- A call whose arguments halt. -/
   | callArgs {Γ Γ' ps rs Γf : Ctx} {σ : State C Γ} {f : Name} {args : Args C Γ ps}
       {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {e : THalt} :
       args.evalT σ = .error e → ExecSM M J σ (.call f args ret body) (.halt e)
@@ -389,16 +383,13 @@ inductive ExecSM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ :
       (call.addr.evalT σ).1 ≠ 0 → (call.addr.evalT σ).1 = σ.tx.selfAddress.1 →
       ExecSM M J σ (.call call.fn sargs (.rets rets.toRet) sbody) .violated →
         ExecSM M J σ (.tryCall call rets ok err code pnc other sargs sbody true) .violated
-  /-- A loop that pays, whose condition halts. -/
   | loopHalt {Γ Γ₁ : Ctx} {σ : State C Γ} {a : LoopAnn C Γ} {c : Val C Γ .bool}
       {body : Prog C Γ Γ₁} {e : THalt} :
       Prog.callsBack J.pay body = true → c.evalT σ = .error e → ExecSM M J σ (.loop a c body) (.halt e)
-  /-- The condition is false: the loop ends where it is. -/
   | loopExit {Γ Γ₁ : Ctx} {σ : State C Γ} {a : LoopAnn C Γ} {c : Val C Γ .bool}
       {body : Prog C Γ Γ₁} :
       Prog.callsBack J.pay body = true → c.evalT σ = .ok false →
         ExecSM M J σ (.loop a c body) (.ok ⟨σ, List.prefix_refl _⟩)
-  /-- One iteration, its locals popped, and the loop again. -/
   | loopIter {Γ Γ₁ : Ctx} {σ : State C Γ} {a : LoopAnn C Γ} {c : Val C Γ .bool}
       {body : Prog C Γ Γ₁} {υ : Out C σ.H Γ₁} {o : COut C (υ.st.drop body.ext).H Γ} :
       Prog.callsBack J.pay body = true → c.evalT σ = .ok true → ExecPM M J σ body (.ok υ) →
@@ -436,7 +427,6 @@ and runs its body, its locals popped. -/
         ExecSM M J σ (.catchData call rets sargs sbody self kind x body)
           (o.map fun o' => ⟨o'.st.drop ((Ext.push .refl).trans body.ext), o₁.ext.trans o'.ext⟩)
 
-/-- `ExecPM M J σ P o`: the same, for a sequence. -/
 inductive ExecPM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ : State C Γ) → Prog C Γ Γ' →
     COut C σ.H Γ' → Prop where
   | nil {Γ : Ctx} {σ : State C Γ} : ExecPM M J σ .nil (.ok ⟨σ, List.prefix_refl _⟩)

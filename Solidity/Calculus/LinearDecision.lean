@@ -5,10 +5,16 @@ import Solidity.Calculus.VisitedSet
 # Complete decision of linear equations and inequalities over naturals
 
 Local adaptation of mini-solkey's Chapter 19 binary-derivative algorithm.
+A derivative reads one low bit of every variable; the reachable formulas
+have a finite, proved universe. Validity is equivalent to every reachable
+formula holding at zero. Search exhaustion is proved impossible at the
+computed bound, so a negative answer is semantic falsity, not failure of a
+bounded proof tactic.
 
 This arithmetic intermediate language is separate from Solidity's typed
 leaf language. Its later translation must retain range checks, definedness
 and alias constraints; this module alone makes no Solidity validity claim.
+There are no external dependencies.
 -/
 
 namespace Solidity.Linear
@@ -21,6 +27,7 @@ abbrev Lin := List Int
 /-- The variables moved down by one: `x₁, x₂, …` become `x₀, x₁, …`. -/
 def shift (x : Nat → Nat) : Nat → Nat := fun i => x (i + 1)
 
+/-- The value of a linear form. -/
 def Lin.eval : Lin → (Nat → Nat) → Int
   | [], _ => 0
   | a :: as, x => a * x 0 + Lin.eval as (shift x)
@@ -39,7 +46,10 @@ def Lin.dotBits : Lin → List Bool → Int
   | _, _ => 0
 
 /-- **A form splits at the low bits**: its value is its value at the bits plus
-twice its value at the halved variables. -/
+twice its value at the halved variables.
+
+Example: `balances[a] + 2·balances[b]` with the reads `5` and `2` is `9`:
+`1 + 2·0` at the low bits `1, 0`, plus twice `2 + 2·1`, its value at `2, 1`. -/
 theorem Lin.eval_split : ∀ (as : Lin) (n : Nat) (x : Nat → Nat), as.length ≤ n →
     as.eval x = as.dotBits (lowBits n x) + 2 * as.eval (halve x)
   | [], _, _, _ => by simp only [eval, dotBits, Int.mul_zero, Int.add_zero]
@@ -108,7 +118,8 @@ def AFml.mkImp (φ ψ : AFml) : AFml :=
   | .tt, .ff => .ff
   | φ, ψ => .imp φ ψ
 
-/-- `mkNot` means `¬`. -/
+/-- `mkNot` means `¬`.  Example: what is left of `balances[a] ≠ 1` once the
+equation is found false is `true`. -/
 @[simp] theorem AFml.holds_mkNot (x : Nat → Nat) (φ : AFml) :
     (φ.mkNot).holds x ↔ ¬ φ.holds x := by
   unfold AFml.mkNot; split <;> simp only [holds, not_true_eq_false, not_false_eq_true]
@@ -123,13 +134,16 @@ def AFml.mkImp (φ ψ : AFml) : AFml :=
     (φ.mkImp ψ).holds x ↔ (φ.holds x → ψ.holds x) := by
   unfold AFml.mkImp; split <;> simp_all only [holds, false_implies, imp_false, implies_true, not_true_eq_false]
 
+/-- `mkNot φ` is `true`, `false` or `¬φ`. -/
 theorem AFml.mkNot_cases (φ : AFml) : φ.mkNot = .tt ∨ φ.mkNot = .ff ∨ φ.mkNot = .not φ := by
   unfold AFml.mkNot; split <;> simp only [reduceCtorEq, or_false, or_true, or_self]
 
+/-- `mkAnd φ ψ` is `true`, `false` or `φ ∧ ψ`. -/
 theorem AFml.mkAnd_cases (φ ψ : AFml) :
     φ.mkAnd ψ = .tt ∨ φ.mkAnd ψ = .ff ∨ φ.mkAnd ψ = .and φ ψ := by
   unfold AFml.mkAnd; split <;> simp only [reduceCtorEq, or_false, or_true, or_self]
 
+/-- `mkImp φ ψ` is `true`, `false` or `φ → ψ`. -/
 theorem AFml.mkImp_cases (φ ψ : AFml) :
     φ.mkImp ψ = .tt ∨ φ.mkImp ψ = .ff ∨ φ.mkImp ψ = .imp φ ψ := by
   unfold AFml.mkImp; split <;> simp only [reduceCtorEq, or_self, or_false, or_true]
@@ -146,7 +160,9 @@ def AFml.deriv (v : List Bool) : AFml → AFml
   | .imp φ ψ => (φ.deriv v).mkImp (ψ.deriv v)
   | φ => φ
 
-/-- `D + 2·L = c` says that `c - D` is even and `L` is half of it. -/
+/-- `D + 2·L = c` says that `c - D` is even and `L` is half of it.  Example:
+`1 + 2·balances[b] = balances[a]` says `balances[a]` is odd and
+`balances[b]` is half of `balances[a] - 1`. -/
 theorem add_two_mul_eq_iff (D L c : Int) : D + 2 * L = c ↔ (c - D) % 2 = 0 ∧ L = (c - D) / 2 := by
   omega
 
@@ -156,7 +172,11 @@ theorem add_two_mul_le_iff (D L c : Int) : D + 2 * L ≤ c ↔ L ≤ (c - D) / 2
   omega
 
 /-- **Reading the low bits keeps the meaning**: a formula holds at `x` exactly
-when what is left of it at the low bits of `x` holds at `x` halved. -/
+when what is left of it at the low bits of `x` holds at `x` halved.
+
+Example: `balances[a] = 2·balances[b] + 1` at the low bits `1, 0` leaves
+`balances[a] = 2·balances[b]` about the halved reads; at the low bits `0, 0`
+it leaves `ff`: an even `balances[a]` is never odd. -/
 theorem AFml.holds_deriv (n : Nat) (x : Nat → Nat) :
     (φ : AFml) → φ.width ≤ n → (φ.holds x ↔ (φ.deriv (lowBits n x)).holds (halve x))
   | .tt, _ | .ff, _ => Iff.rfl
@@ -188,7 +208,8 @@ def AFml.atZero : AFml → Bool
   | .and φ ψ => φ.atZero && ψ.atZero
   | .imp φ ψ => !φ.atZero || ψ.atZero
 
-/-- A form is `0` where its variables are. -/
+/-- A form is `0` where its variables are.  Example: `balances[a] + 2·balances[b]`
+with both reads `0`. -/
 theorem Lin.eval_zero : ∀ (as : Lin) (x : Nat → Nat), (∀ i < as.length, x i = 0) → as.eval x = 0
   | [], _, _ => rfl
   | a :: as, x, h => by
@@ -196,7 +217,8 @@ theorem Lin.eval_zero : ∀ (as : Lin) (x : Nat → Nat), (∀ i < as.length, x 
     have := Lin.eval_zero as (shift x) (fun i hi => h (i + 1) (by simp only [List.length_cons, Nat.add_lt_add_iff_right]; omega))
     simp only [eval, h0, Int.cast_ofNat_Int, Int.mul_zero, this, Int.add_zero]
 
-/-- **At zero, a formula is its `atZero`**. -/
+/-- **At zero, a formula is its `atZero`**.  Example: `balances[a] = 1` is false
+where the read is `0`, and `atZero` says `1 == 0`, false. -/
 theorem AFml.holds_zero (x : Nat → Nat) :
     (φ : AFml) → (∀ i < φ.width, x i = 0) → (φ.holds x ↔ φ.atZero = true)
   | .tt, _ | .ff, _ => by simp only [holds, atZero, Bool.false_eq_true]
@@ -224,12 +246,15 @@ def vecs : Nat → List (List Bool)
   | 0 => [[]]
   | n + 1 => (vecs n).flatMap fun v => [false :: v, true :: v]
 
+/-- The library enumeration at length zero. -/
 @[simp] theorem vecs_zero : vecs 0 = [[]] := rfl
 
+/-- The library enumeration extends every vector by either bit. -/
 theorem vecs_succ (n : Nat) : vecs (n + 1) = (vecs n).flatMap
     (fun v => [false :: v, true :: v]) := rfl
 
-/-- Every list of `n` bits is among `vecs n`. -/
+/-- Every list of `n` bits is among `vecs n`.  Example: the low bits of the
+reads `balances[a]` and `balances[b]` are one of the four in `vecs 2`. -/
 theorem mem_vecs : ∀ {n : Nat} {v : List Bool}, v.length = n → v ∈ vecs n
   | 0, [], _ => by simp only [vecs_zero, List.mem_cons, List.not_mem_nil, or_false]
   | n + 1, b :: v, h => by
@@ -237,7 +262,8 @@ theorem mem_vecs : ∀ {n : Nat} {v : List Bool}, v.length = n → v ∈ vecs n
     simp only [vecs_succ, List.mem_flatMap]
     exact ⟨v, mem_vecs h, by cases b <;> simp only [List.mem_cons, List.cons.injEq, Bool.false_eq_true, and_true, List.not_mem_nil, or_self, or_false, Bool.true_eq_false, or_true]⟩
 
-/-- Every list in `vecs n` has `n` bits. -/
+/-- Every list in `vecs n` has `n` bits.  Example: `vecs 2` holds four lists
+of two bits, the low bits of `balances[a]` and `balances[b]`. -/
 theorem length_of_mem_vecs : ∀ {n : Nat} {v : List Bool}, v ∈ vecs n → v.length = n
   | 0, v, h => by simp only [vecs_zero, List.mem_cons, List.not_mem_nil, or_false] at h; simp only [h, List.length_nil]
   | n + 1, v, h => by
@@ -246,7 +272,8 @@ theorem length_of_mem_vecs : ∀ {n : Nat} {v : List Bool}, v ∈ vecs n → v.l
     have := length_of_mem_vecs hw
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> simp only [List.length_cons, this]
 
-/-- The low bits of `x` have `n` bits. -/
+/-- The low bits of `x` have `n` bits.  Example: the low bits of the reads
+`balances[a]` and `balances[b]` are two. -/
 theorem length_lowBits : ∀ (n : Nat) (x : Nat → Nat), (lowBits n x).length = n
   | 0, _ => rfl
   | n + 1, x => by simp only [lowBits, List.length_cons, length_lowBits n]
@@ -258,7 +285,8 @@ def withBits : List Bool → (Nat → Nat) → Nat → Nat
     | 0 => (if b then 1 else 0) + 2 * y 0
     | i + 1 => withBits bs (shift y) i
 
-/-- The low bits of `withBits v y` are `v`. -/
+/-- The low bits of `withBits v y` are `v`.  Example: the reads `5` and `2`
+are `withBits [1, 0]` of `2` and `1`, and their low bits are `1, 0`. -/
 theorem lowBits_withBits : ∀ (v : List Bool) (y : Nat → Nat), lowBits v.length (withBits v y) = v
   | [], _ => rfl
   | b :: bs, y => by
@@ -267,7 +295,8 @@ theorem lowBits_withBits : ∀ (v : List Bool) (y : Nat → Nat), lowBits v.leng
     rw [this, lowBits_withBits bs]
     cases b <;> simp only [withBits, Bool.false_eq_true, ↓reduceIte, Nat.zero_add, Nat.mul_mod_right, Nat.reduceBEq, Nat.add_mul_mod_self_left, Nat.mod_succ, BEq.rfl]
 
-/-- Halving `withBits v y` gives back `y`. -/
+/-- Halving `withBits v y` gives back `y`.  Example: the reads `5` and `2`
+halved are `2` and `1`. -/
 theorem halve_withBits : ∀ (v : List Bool) (y : Nat → Nat), halve (withBits v y) = y
   | [], y => by funext i; simp only [halve, withBits, Nat.zero_lt_succ, Nat.mul_div_right]
   | b :: bs, y => by
@@ -278,7 +307,9 @@ theorem halve_withBits : ∀ (v : List Bool) (y : Nat → Nat), halve (withBits 
       have := congrFun (halve_withBits bs (shift y)) i
       simpa only [halve, withBits, shift] using this
 
-/-- **What is left of a valid formula is valid**, whatever the bits. -/
+/-- **What is left of a valid formula is valid**, whatever the bits.  Example:
+`balances[a] + balances[a] ≠ 2·balances[b] + 1` is valid, and so is what is
+left of it at any low bits. -/
 theorem AFml.deriv_valid {φ : AFml} (h : φ.Valid) {v : List Bool} (hw : φ.width ≤ v.length) :
     (φ.deriv v).Valid := by
   intro y
@@ -293,7 +324,8 @@ def sumTo : Nat → (Nat → Nat) → Nat
   | 0, _ => 0
   | n + 1, x => x 0 + sumTo n (shift x)
 
-/-- The variables sum to `0` only when each is `0`. -/
+/-- The variables sum to `0` only when each is `0`.  Example: the reads
+`balances[a]` and `balances[b]` sum to `0` only when both are `0`. -/
 theorem sumTo_eq_zero : ∀ (n : Nat) (x : Nat → Nat), sumTo n x = 0 → ∀ i < n, x i = 0
   | 0, _, _, i, hi => absurd hi (Nat.not_lt_zero i)
   | n + 1, x, h, i, hi => by
@@ -302,7 +334,8 @@ theorem sumTo_eq_zero : ∀ (n : Nat) (x : Nat → Nat), sumTo n x = 0 → ∀ i
     | zero => omega
     | succ i => exact sumTo_eq_zero n (shift x) (by omega) i (by omega)
 
-/-- Halving never makes the sum bigger. -/
+/-- Halving never makes the sum bigger.  Example: the reads `5` and `2`
+become `2` and `1`. -/
 theorem sumTo_halve_le : ∀ (n : Nat) (x : Nat → Nat), sumTo n (halve x) ≤ sumTo n x
   | 0, _ => Nat.le_refl _
   | n + 1, x => by
@@ -311,7 +344,8 @@ theorem sumTo_halve_le : ∀ (n : Nat) (x : Nat → Nat), sumTo n (halve x) ≤ 
     simp only [sumTo, hs, halve] at *
     omega
 
-/-- Halving makes a nonzero sum smaller. -/
+/-- Halving makes a nonzero sum smaller.  Example: the reads `5` and `2`,
+summing to `7`, become `2` and `1`, summing to `3`. -/
 theorem sumTo_halve_lt : ∀ (n : Nat) (x : Nat → Nat), 0 < sumTo n x → sumTo n (halve x) < sumTo n x
   | 0, _, h => absurd h (Nat.lt_irrefl 0)
   | n + 1, x, h => by
@@ -326,7 +360,10 @@ theorem sumTo_halve_lt : ∀ (n : Nat) (x : Nat → Nat), 0 < sumTo n x → sumT
 /-- **A set closed under reading bits, all of whose formulas hold at zero,
 holds of every choice of the variables.**  By induction on the sum of the
 variables: at zero `atZero` says it, and otherwise the halved variables sum
-to less. -/
+to less.
+
+Example: `{ x + x ≠ 2·y + 1 }` alone is closed (its equation at any bits is
+`ff` or itself again), and it holds at zero, so it is valid. -/
 theorem AFml.valid_of_closed (n : Nat) (S : List AFml) (hw : ∀ G ∈ S, G.width ≤ n)
     (hz : ∀ G ∈ S, G.atZero = true) (hc : ∀ G ∈ S, ∀ v ∈ vecs n, G.deriv v ∈ S) :
     ∀ G ∈ S, G.Valid := by
@@ -354,7 +391,8 @@ def Lin.absSum : Lin → Nat
   | [] => 0
   | a :: as => a.natAbs + Lin.absSum as
 
-/-- The form at bits is at most its coefficients summed in absolute value. -/
+/-- The form at bits is at most its coefficients summed in absolute value.
+Example: `balances[a] - 2·balances[b]` at any bits is between `-2` and `1`. -/
 theorem Lin.dotBits_le : ∀ (as : Lin) (v : List Bool),
     -(as.absSum : Int) ≤ as.dotBits v ∧ as.dotBits v ≤ as.absSum
   | [], _ => by simp only [absSum, Int.cast_ofNat_Int, Int.neg_zero, dotBits, Int.le_refl, and_self]
@@ -367,12 +405,14 @@ theorem Lin.dotBits_le : ∀ (as : Lin) (v : List Bool),
 /-- The constants from `-M` to `M`. -/
 def consts (M : Nat) : List Int := (List.range (2 * M + 1)).map fun k : Nat => (k : Int) - M
 
-/-- Every constant between `-M` and `M` is among `consts M`. -/
+/-- Every constant between `-M` and `M` is among `consts M`.  Example: `1`
+and `-1` are among `consts 1`. -/
 theorem mem_consts {M : Nat} {c : Int} (h₁ : -(M : Int) ≤ c) (h₂ : c ≤ M) : c ∈ consts M := by
   simp only [consts, List.mem_map, List.mem_range]
   exact ⟨(c + M).toNat, by omega, by omega⟩
 
-/-- A constant of `consts M` is between `-M` and `M`. -/
+/-- A constant of `consts M` is between `-M` and `M`.  Example: `consts 1`
+is `-1, 0, 1`. -/
 theorem bounds_of_mem_consts {M : Nat} {c : Int} (h : c ∈ consts M) : -(M : Int) ≤ c ∧ c ≤ M := by
   simp only [consts, List.mem_map, List.mem_range] at h
   obtain ⟨k, hk, rfl⟩ := h
@@ -399,6 +439,7 @@ def AFml.count : AFml → Nat
   | .and φ ψ | .imp φ ψ => φ.count * ψ.count + 2
   | _ => 1
 
+/-- A list of lists all of length `k`, joined, has `k` times as many. -/
 theorem length_flatMap_const {α β : Type} (f : α → List β) (k : Nat) :
     (l : List α) → (∀ a ∈ l, (f a).length = k) → (l.flatMap f).length = l.length * k
   | [], _ => by simp only [List.flatMap_nil, List.length_nil, Nat.zero_mul]
@@ -407,7 +448,8 @@ theorem length_flatMap_const {α β : Type} (f : α → List β) (k : Nat) :
       length_flatMap_const f k l (fun b hb => h b (.tail _ hb)), List.length_cons, Nat.succ_mul,
       Nat.add_comm]
 
-/-- `universe` lists `count` formulas. -/
+/-- `universe` lists `count` formulas.  Example: `balances[a] = 1` has the
+range `1`, so `ff` and three equations. -/
 theorem AFml.length_universe : (F : AFml) → F.universe.length = F.count
   | .tt | .ff => rfl
   | .eq a c | .le a c => by simp only [«universe», consts, List.map_map, List.length_cons, List.length_map, List.length_range, count]
@@ -421,7 +463,8 @@ theorem AFml.length_universe : (F : AFml) → F.universe.length = F.count
     rw [length_flatMap_const _ ψ.count _ (fun _ _ => by simp only [List.length_map, AFml.length_universe ψ]),
       AFml.length_universe φ]
 
-/-- A formula is among the formulas it can lead to. -/
+/-- A formula is among the formulas it can lead to.  Example: `balances[a] = 1`
+is among `ff`, `balances[a] = -1`, `= 0` and `= 1`. -/
 theorem AFml.self_mem_universe : (F : AFml) → F ∈ F.universe
   | .tt | .ff => .head _
   | .eq a c | .le a c => by
@@ -434,7 +477,8 @@ theorem AFml.self_mem_universe : (F : AFml) → F ∈ F.universe
       List.mem_map.2 ⟨ψ, AFml.self_mem_universe ψ, rfl⟩⟩))
 
 /-- **Reading bits stays among the formulas**: what is left of a formula of
-`F.universe` is one too. -/
+`F.universe` is one too.  Example: `balances[a] = 1` at the bit `1` leaves
+`balances[a] = 0`, at the bit `0` leaves `ff`. -/
 theorem AFml.deriv_mem_universe (v : List Bool) :
     (F G : AFml) → G ∈ F.universe → G.deriv v ∈ F.universe
   | .tt, G, h | .ff, G, h => by
@@ -498,7 +542,8 @@ theorem AFml.deriv_mem_universe (v : List Bool) :
     · exact .tail _ (.tail _ (List.mem_flatMap.2 ⟨_, AFml.deriv_mem_universe v φ G₁ h₁,
         List.mem_map.2 ⟨_, AFml.deriv_mem_universe v ψ G₂ h₂, rfl⟩⟩))
 
-/-- The formulas reading bits leads to read no more variables. -/
+/-- The formulas reading bits leads to read no more variables.  Example:
+`ff`, what `balances[a] = 1` leaves at the bit `0`, reads none. -/
 theorem AFml.width_of_mem_universe : (F G : AFml) → G ∈ F.universe → G.width ≤ F.width
   | .tt, G, h | .ff, G, h => by
     simp only [AFml.universe, List.mem_singleton] at h; subst h; exact Nat.le_refl _
@@ -534,7 +579,8 @@ theorem AFml.width_of_mem_universe : (F G : AFml) → G ∈ F.universe → G.wid
     simp only [AFml.width]; omega
 
 /-- A list without repeats, all of whose elements are in `U`, is no longer
-than `U`. -/
+than `U`.  Example: the formulas `explore` finds for `balances[a] = 1` are at
+most the four of its universe. -/
 theorem length_le_of_nodup {α : Type} [DecidableEq α] :
     {l : List α} → (U : List α) → l.Nodup → (∀ a ∈ l, a ∈ U) → l.length ≤ U.length
   | [], _, _, _ => Nat.zero_le _
@@ -586,7 +632,8 @@ theorem mem_addNew (seen : List AFml) (x : AFml) :
         · exact .inl (.inl rfl)
         · exact .inr ⟨h', hs⟩
 
-/-- `addNew` adds no repeats and nothing seen. -/
+/-- `addNew` adds no repeats and nothing seen.  Example: adding
+`balances[a] = 0` to a search that has seen it adds nothing. -/
 theorem nodup_addNew (seen : List AFml) :
     (acc Gs : List AFml) → acc.Nodup → (∀ x ∈ acc, x ∉ seen) →
       (addNew seen acc Gs).Nodup ∧ ∀ x ∈ addNew seen acc Gs, x ∉ seen
@@ -615,7 +662,10 @@ def explore (vs : List (List Bool)) : Nat → List AFml → List AFml → Option
     explore vs fuel (new ++ seen) new
 
 /-- **What `explore` returns is closed**: it keeps what was seen, holds every
-successor of what it holds, and only formulas the bits lead to. -/
+successor of what it holds, and only formulas the bits lead to.
+
+Example: from `balances[a] = 1` it returns `balances[a] = 1`,
+`balances[a] = 0` and `ff`. -/
 theorem explore_spec (vs : List (List Bool)) (P : AFml → Prop)
     (hP : ∀ G, P G → ∀ v ∈ vs, P (G.deriv v)) :
     (fuel : Nat) → (seen frontier S : List AFml) → explore vs fuel seen frontier = some S →
@@ -654,7 +704,10 @@ theorem explore_spec (vs : List (List Bool)) (P : AFml → Prop)
     exact ⟨fun G hG => ih.1 G (List.mem_append_right _ hG), ih.2⟩
 
 /-- **`explore` finishes** within as many rounds as there are formulas the
-bits can lead to (plus one): each round adds a new one, or is the last. -/
+bits can lead to (plus one): each round adds a new one, or is the last.
+
+Example: from `balances[a] = 1`, whose universe has four formulas, five rounds
+are enough. -/
 theorem explore_isSome (vs : List (List Bool)) (U : List AFml) (P : AFml → Prop)
     (hP : ∀ G, P G → ∀ v ∈ vs, P (G.deriv v)) (hU : ∀ G, P G → G ∈ U) :
     (fuel : Nat) → (seen frontier : List AFml) → seen.Nodup → (∀ G ∈ frontier, G ∈ seen) →
@@ -700,7 +753,8 @@ def Lin.trim : Lin → Lin
   | [] => []
   | a :: as => if a = 0 ∧ Lin.trim as = [] then [] else a :: Lin.trim as
 
-/-- Trimming keeps the value. -/
+/-- Trimming keeps the value.  Example: `balances[a] - balances[a]` is the zero
+form, trimmed to nothing. -/
 theorem Lin.eval_trim : (as : Lin) → (x : Nat → Nat) → (as.trim).eval x = as.eval x
   | [], _ => rfl
   | a :: as, x => by
@@ -748,7 +802,9 @@ def AFml.simp : AFml → AFml
   | .imp φ ψ => φ.simp.mkImp ψ.simp
   | φ => φ
 
-/-- **Simplifying keeps the meaning.** -/
+/-- **Simplifying keeps the meaning.**  Example: `balances[a] = balances[a] →
+balances[a] = 1` simplifies to `balances[a] = 1`'s `true → …`, which holds
+exactly where the original does. -/
 theorem AFml.holds_simp (x : Nat → Nat) : (φ : AFml) → (φ.simp.holds x ↔ φ.holds x)
   | .tt | .ff => Iff.rfl
   | .eq a c => AFml.holds_mkEq x a c
@@ -784,7 +840,11 @@ theorem AFml.exploration_isSome (F : AFml) :
 when the formula is valid (each is valid too, `AFml.deriv_valid`);
 conversely the set it finds is closed, so `AFml.valid_of_closed` applies.
 The search always finishes (`explore_isSome`), so the answer is never a
-default. -/
+default.
+
+Example: from `balances[a] + balances[a] ≠ 2·balances[b] + 1` it finds only
+formulas true at zero; from `balances[a] ≠ 2·balances[b]` it finds the
+formula itself, false at zero. -/
 theorem AFml.search_iff (F : AFml) : F.search = true ↔ F.Valid := by
   let P : AFml → Prop := fun G => G ∈ F.universe ∧ (F.Valid → G.Valid)
   have hP : ∀ G, P G → ∀ v ∈ vecs F.width, P (G.deriv v) := fun G ⟨hu, hv⟩ v hv' =>
@@ -832,6 +892,7 @@ def Lin.gcdAll : Lin → Nat
   | [] => 0
   | a :: as => Nat.gcd a.natAbs (Lin.gcdAll as)
 
+/-- Every coefficient divided by `g`. -/
 def Lin.divBy (g : Int) (as : Lin) : Lin := as.map (· / g)
 
 theorem Lin.gcdAll_dvd : ∀ (as : Lin), ∀ a ∈ as, ((Lin.gcdAll as : Nat) : Int) ∣ a
@@ -877,6 +938,7 @@ theorem Lin.length_trim_le : ∀ (as : Lin), as.trim.length ≤ as.length
     simp only [Lin.trim]
     split <;> simp only [List.length_nil, List.length_cons] <;> omega
 
+/-- Every coefficient a multiple of `g`. -/
 def Lin.allDvd (g : Int) (a : Lin) : Bool := a.all (· % g = 0)
 
 theorem Lin.dvd_of_allDvd {g : Int} {a : Lin} (h : a.allDvd g = true) : ∀ b ∈ a, g ∣ b := by
@@ -1098,6 +1160,7 @@ successors a state; after a round of every variable each form is doubled,
 and the normal form's divisor (`AFml.norm`) halves it back.  A state is a
 formula and the variable read next (`AFml.Reached`). -/
 
+/-- `x` with the variable `j` set to `n`. -/
 def setAt (x : Nat → Nat) (j n : Nat) : Nat → Nat := fun i => if i = j then n else x i
 
 /-- The coefficient of the variable `j`. -/
@@ -1379,6 +1442,7 @@ def initial (root : AFml) : Reached root :=
   ⟨root, 0, id, Nat.le_refl _, Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_max_right _ _),
     fun _ => Iff.rfl⟩
 
+/-- Its state. -/
 def st (r : Reached root) : AFml × Nat := (r.formula, r.idx)
 
 /-- Reading the bit `b` of the next variable, normalized. -/
@@ -1393,17 +1457,21 @@ def child (r : Reached root) (b : Bool) : Reached root where
     · exact Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_max_right _ _)
   correct := fun y => (r.correct _).trans ((holds_pderiv _ _ y _).trans (holds_pstep _ _ y _).symm)
 
+/-- Both bits. -/
 def kids (r : Reached root) : List (Reached root) := [r.child false, r.child true]
 
 end AFml.Reached
 
+/-- A state's hash. -/
 def AFml.stateHash (s : AFml × Nat) : Nat := hmix s.1.hashN s.2
 
+/-- The walk from `F`. -/
 def AFml.walkFrom (F : AFml) : Walk (AFml × Nat) (AFml.Reached F) :=
   walk AFml.Reached.st AFml.stateHash AFml.Reached.kids (fun r => r.formula.atZero) (2 ^ 64)
     (HSet.leaf.insert (AFml.stateHash (Reached.initial F).st) (Reached.initial F).st)
     [Reached.initial F]
 
+/-- A closed walk proves its formula. -/
 theorem AFml.walkFrom_closed {F : AFml} {V : HSet (AFml × Nat)} (h : F.walkFrom = .closed V) :
     F.Valid := by
   obtain ⟨hk, hall⟩ := walk_closed _ _ _ _ _ _ _ V h (walkInv_initial _ _ _ _ _)
@@ -1447,7 +1515,11 @@ def AFml.decide (F : AFml) : Bool :=
 /-- **`decide` decides validity**: it says `true` exactly for the valid
 formulas.  The walk's answers are certified (`AFml.fastVerify`); the
 search's, the simplified formula valid exactly when the formula is
-(`AFml.holds_simp`), are `AFml.search_iff`. -/
+(`AFml.holds_simp`), are `AFml.search_iff`.
+
+Example: `balances[a] + balances[a] ≠ 2·balances[b] + 1` (an even number is
+never odd) is decided `true`, and `balances[a] ≠ 2·balances[b]` is decided
+`false`. -/
 theorem AFml.decide_iff (F : AFml) : F.decide = true ↔ F.Valid := by
   unfold AFml.decide
   split
