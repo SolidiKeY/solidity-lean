@@ -1,0 +1,1 @@
+| `Examples/MutationKills/SpecCollections.lean` | Properties of the specification-collection definitions (`FMap.update`, `Dom.filter`, the symbols, `COp2.total`, array views, `CTm.wk` and `ren`, displays, `CFml.sat`, `TRule`, `FRule`) that fail under the mutants the existing modules accepted, or refused only by a proof's form. |
