@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Escrow.lean` | Escrow: `sum(deposits)` is at most the contract's balance, kept by each writing call with the credit of `msg.value` explicit; when `withdraw` commits; the transfer callee's premise; runs that break the invariant or need it. |
