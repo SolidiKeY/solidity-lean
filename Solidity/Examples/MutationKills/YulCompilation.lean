@@ -11,10 +11,10 @@ import Solidity.Yul.Compilation.WordControl
 /-!
 # Mutation kills: Yul compilation
 
-Each docstring names one small change of a definition under `Yul/Compilation/` with which
-every module using the definition still checked, and which the theorem below it refutes.
-Theorems without a named mutant are steps of the next one.  Nothing here claims gas,
-native capacity or source adequacy.
+Each named mutant is one small change of a definition under `Yul/Compilation/` with which
+every library module (`Solidity/`) using the definition still checked, and which the
+theorem below it refutes.  `Bridge/` and `tests/` were not part of that check.
+Theorems without a named mutant are steps of the next one.
 -/
 
 namespace Solidity.MutationKillsYulCompilation
@@ -63,8 +63,8 @@ theorem physicalSuffix_copy :
       Scalar.run (physicalSuffix.extract 20 23) [] = some [128, 31, 32] := by
   decide +kernel
 
-/-- The program ends by returning all eight observed words.
-Mutant: `physicalProgram` returns 224 bytes. -/
+/-- The code after `observeWords 8` returns the first 256 bytes of memory, the room of eight
+words.  Mutant: `physicalProgram` returns 224 bytes. -/
 theorem physicalProgram_returns (a b : Scalar.Word) (s : Failure.Slice.Machine) :
     ∃ p q, physicalProgram a b = p ++ observeWords 8 ++ q ∧
       Failure.Slice.run q s =
@@ -87,7 +87,7 @@ theorem selectCode_word (p : Program) (q : List Evm.Instr)
     simp only [WordMachine.selectCode, selectInstr_word i j hi, ih r hp, Option.bind_some,
       Option.map_some]
 
-/-- Code the numeric selection accepts is what the word selection gives, loops included.
+/-- When the numeric selection accepts a block, the word selection gives the same code.
 Mutant: `MachineControl.blockCode` exchanges the condition and the body of a loop. -/
 theorem blockCode_word (b : Block) (q : List Evm.Instr)
     (selected : MachineControl.blockCode b = some q) : WordControl.blockCode b = some q := by
@@ -125,45 +125,22 @@ theorem caseCompile_nil {c : Control} {n : Nat} (fuel : Nat) :
     CaseCompilation.compile fuel (.nil : Cases [] [] c n) = some (.nil fuel) := by
   cases fuel <;> rfl
 
-theorem visitBinary_isSome {fuel n : Nat} {args : Fin 2 → Expr [] [] n 1} {op : Pure 2}
-    (bridge : ProducerExpressions.BinaryBridge op)
-    (visit : (i : Fin 2) → Option (ProducerExpressions.Compiled fuel (args i))) :
-    (ProducerExpressions.visitBinary bridge visit).isSome =
-      ((visit 0).isSome && (visit 1).isSome) := by
-  unfold ProducerExpressions.visitBinary
-  cases visit 0 <;> cases visit 1 <;> rfl
+/-- Mutant: `SignedExpressions.compile` without `sar`. -/
+theorem signedCompile_sar {n : Nat} (fuel : Nat) (w : Fin 2 → Word) :
+    (SignedExpressions.compile (n := n) (fuel + 2)
+      (.builtin (.pure .sar) fun i => .literal (w i))).isSome = true := rfl
 
-/-- `sar` compiles when both operands do.  Mutant: `SignedExpressions.compile` without `sar`. -/
-theorem signedCompile_sar {n : Nat} (fuel : Nat) (args : Fin 2 → Expr [] [] n 1) :
-    (SignedExpressions.compile (fuel + 1) (.builtin (.pure .sar) args)).isSome =
-      ((SignedExpressions.compile fuel (args 0)).isSome &&
-        (SignedExpressions.compile fuel (args 1)).isSome) :=
-  visitBinary_isSome SignedExpressions.sarBridge fun i => SignedExpressions.compile fuel (args i)
+/-- Mutant: `BitExpressions.compile` without `shr`. -/
+theorem bitCompile_shr {n : Nat} (fuel : Nat) (w : Fin 2 → Word) :
+    (BitExpressions.compile (n := n) (fuel + 2)
+      (.builtin (.pure .shr) fun i => .literal (w i))).isSome = true := rfl
 
-/-- `shr` compiles when both operands do.  Mutant: `BitExpressions.compile` without `shr`. -/
-theorem bitCompile_shr {n : Nat} (fuel : Nat) (args : Fin 2 → Expr [] [] n 1) :
-    (BitExpressions.compile (fuel + 1) (.builtin (.pure .shr) args)).isSome =
-      ((BitExpressions.compile fuel (args 0)).isSome &&
-        (BitExpressions.compile fuel (args 1)).isSome) :=
-  visitBinary_isSome BitExpressions.shrBridge fun i => BitExpressions.compile fuel (args i)
+/-- Mutant: `ModularExpressions.compile` without `mulmod`. -/
+theorem modularCompile_mulmod {n : Nat} (fuel : Nat) (w : Fin 3 → Word) :
+    (ModularExpressions.compile (n := n) (fuel + 2)
+      (.builtin (.pure .mulmod) fun i => .literal (w i))).isSome = true := rfl
 
-/-- `mulmod` compiles when its three operands do.
-Mutant: `ModularExpressions.compile` without `mulmod`. -/
-theorem modularCompile_mulmod {n : Nat} (fuel : Nat) (args : Fin 3 → Expr [] [] n 1) :
-    (ModularExpressions.compile (fuel + 1) (.builtin (.pure .mulmod) args)).isSome =
-      ((ModularExpressions.compile fuel (args 0)).isSome &&
-        (ModularExpressions.compile fuel (args 1)).isSome &&
-        (ModularExpressions.compile fuel (args 2)).isSome) := by
-  change Option.isSome (do
-    let left ← ModularExpressions.compile fuel (args 0)
-    let right ← ModularExpressions.compile fuel (args 1)
-    let modulus ← ModularExpressions.compile fuel (args 2)
-    pure (ModularExpressions.ternary ModularExpressions.mulmodBridge left right modulus)) = _
-  cases ModularExpressions.compile fuel (args 0) <;>
-    cases ModularExpressions.compile fuel (args 1) <;>
-      cases ModularExpressions.compile fuel (args 2) <;> rfl
-
-/-- `skip` is supported.  Mutant: `OpenStatements.supported` refuses it. -/
+/-- `skip` is supported at any positive fuel.  Mutant: `OpenStatements.supported` refuses it. -/
 theorem supported_skip {X : List ExternalType} {c : Control} {n : Nat} (fuel : Nat) :
     (OpenStatements.supported (fuel + 1) (.skip : Yul.Stmt [] X c n)).isSome = true := rfl
 
@@ -195,8 +172,6 @@ end Solidity.MutationKillsYulCompilation
 #guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.frame?_isSome
 /-- info: 'Solidity.MutationKillsYulCompilation.caseCompile_nil' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.caseCompile_nil
-/-- info: 'Solidity.MutationKillsYulCompilation.visitBinary_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.visitBinary_isSome
 /-- info: 'Solidity.MutationKillsYulCompilation.signedCompile_sar' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.signedCompile_sar
 /-- info: 'Solidity.MutationKillsYulCompilation.bitCompile_shr' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -66,10 +66,5 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.supported_skip": [],
- "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.visitBinary_isSome": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.supported_skip": []
 }
