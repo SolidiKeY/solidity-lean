@@ -17,15 +17,14 @@ potential with `MemberBounds` at `Within` (`RankPotential.own_conflict`), and it
 last step needs another output relation and potential, or family theorems from a narrower `own`.
 
 A landed theorem that asks its own expressions to be `quiet` after the passes leaves the entries
-where one is not (`LoudAt`) to a field named `…Loud`. Theorems are in `StmtDecreases` unless
+where one is not (`LoudAt`) to a field named `…Loud`; those of a revert reason ask for a literal. Theorems are in `StmtDecreases` unless
 qualified; the other names are fields of `OpenFamilies`.
 
 | `RawStmt` form | landed theorem | open field |
 |---|---|---|
 | `assign` | | `assign` |
-| `decl`, `declStorage` without a value | `decl`, `declStorage` | |
+| `decl`, `declStorage`, `declMemory` without a value | the same names | |
 | `decl`, `declStorage` with a value | | `declInit`, `declStorageInit` |
-| `declMemory` without a value | | `declMemory` |
 | `declMemory` with a value | | `declMemoryInit`; at type `#sliceBase` `sliceBase` |
 | `delete`, `incDec`, `assignIncDec`, `assignPush` | the same names | `deleteLoud`, `incDecLoud`, `assignIncDecLoud`, `assignPushLoud` |
 | `declPush`, `declStoragePush` | the same names | `declPushLoud`, `declStoragePushLoud` |
@@ -37,12 +36,14 @@ qualified; the other names are fields of `OpenFamilies`.
 | `call`: a name, another member, any other callee | | `callName`, `callMember`, `callValue` |
 | `ite`, `require`, `assert` | `conditional`, `require`, `assert` | `iteLoud`, `requireLoud`, `assertLoud` |
 | `revert`, `revertMsg`, `assumeFalse`, `brk`, `cont`, `hole`, `ret` without a value | `inertStmt` | |
-| `ret` with a value, `eval` | | `ret`, `eval` |
-| `requireMsg`, `revertReason`, `requireReason`, `revertRaw` | | the same names |
-| `revertErr`, `requireErr` | | the same names |
+| `ret` with a value | `returned` | |
+| `eval`, `requireMsg` | `discarded`, `requireMsg` | `evalLoud`, `requireMsgLoud` |
+| `revertReason` | `revertReason`, for a literal | `revertReasonComputed` |
+| `requireReason` | `requireReason`, for a literal | `requireReasonOther`: a computed reason or a loud condition |
+| `revertRaw`, `revertErr`, `requireErr` | | the same names |
 | `block`, `unchecked`, `checked` | the same names | |
 | `tryCall` | `TryDecreases.tryCall` | |
-| `send` | | `send`; forwarding all the gas `sendAllGas` |
+| `send` | `send`, not forwarding all the gas | `sendLoud`; forwarding all the gas `sendAllGas` |
 | `tupleDecl`, `tupleAssign` | | the same names; from a `#sliceDecode` `tupleDeclSlice`, `tupleAssignSlice` |
 | `whileLoop`, `forLoop`, `doWhile` | `loop` | |
 | `loop` | `loweredLoop` | `loopLoud` | -/
@@ -55,9 +56,11 @@ open ElabAgree.ReceiverPushDecreases (ReceiverPushBounds)
 open ElabAgree.HoistBuiltinDecreases (OutputsWithin)
 
 /-- The expressions that the landed theorems ask to be `quiet`: a statement's own ones, but
-only the place of `x = e++;`, and a lowered loop's condition and clauses. -/
+only the place of `x = e++;`, the receiver and amount of a `send`, and a lowered loop's
+condition and clauses. -/
 def quietOwn : RawStmt → List RawExpr
   | .assignIncDec _ _ e => [e]
+  | .send _ _ r a _ => [r, a]
   | .loop a c _ => loopHoists a c
   | s => s.exprs
 
@@ -83,8 +86,6 @@ structure OpenFamilies : Prop where
   declInit : ∀ T x e, Always C p (.decl T x (some e))
   /-- `T storage x = e;` -/
   declStorageInit : ∀ T x e, Always C p (.declStorage T x (some e))
-  /-- `T memory x;` -/
-  declMemory : ∀ T x, Always C p (.declMemory T x none)
   /-- `T memory x = e;` -/
   declMemoryInit : ∀ T x e, T ≠ .named "#sliceBase" → Always C p (.declMemory T x (some e))
   /-- The captured base of a calldata slice, which production treats before every pass. -/
@@ -141,16 +142,19 @@ structure OpenFamilies : Prop where
   requireLoud : ∀ c, Loud C p (.require c)
   /-- `assert(c);` -/
   assertLoud : ∀ c, Loud C p (.assert c)
-  /-- `return e;` -/
-  ret : ∀ e, Always C p (.ret (some e))
   /-- Operands evaluated and dropped. -/
-  eval : ∀ args, Always C p (.eval args)
+  evalLoud : ∀ args, Loud C p (.eval args)
   /-- `require(c, "m");` -/
-  requireMsg : ∀ c m, Always C p (.requireMsg c m)
-  /-- `revert(s);` -/
-  revertReason : ∀ m, Always C p (.revertReason m)
-  /-- `require(c, s);` -/
-  requireReason : ∀ c m, Always C p (.requireReason c m)
+  requireMsgLoud : ∀ c m, Loud C p (.requireMsg c m)
+  /-- `revert(s);` whose prepared reason may be computed. -/
+  revertReasonComputed : ∀ m sc st memo,
+    (∃ m', Prepared C sc st.1 (.revertReason m) (.revertReason m') ∧ m'.bytesLit?.isSome = false) →
+    StmtSelectedDecreasesAt C p (.revertReason m) sc st memo
+  /-- `require(c, s);` whose prepared reason may be computed or condition not `quiet`. -/
+  requireReasonOther : ∀ c m sc st memo,
+    (∃ c' m', Prepared C sc st.1 (.requireReason c m) (.requireReason c' m') ∧
+      (m'.bytesLit?.isSome = false ∨ quiet c' = false)) →
+    StmtSelectedDecreasesAt C p (.requireReason c m) sc st memo
   /-- The rethrow of raw revert data. -/
   revertRaw : ∀ d, Always C p (.revertRaw d)
   /-- `revert E(args);` -/
@@ -158,7 +162,7 @@ structure OpenFamilies : Prop where
   /-- `require(c, E(args));` -/
   requireErr : ∀ c e args, Always C p (.requireErr c e args)
   /-- `x = r.send(a);` and its declaration. -/
-  send : ∀ T x r a, Always C p (.send T x r a false)
+  sendLoud : ∀ T x r a, Loud C p (.send T x r a false)
   /-- `(x, ) = r.call{value: a}("");` and its declaration, which forward all the gas. -/
   sendAllGas : ∀ T x r a, Always C p (.send T x r a true)
   /-- `(T x, …) = e;` -/
@@ -239,7 +243,7 @@ theorem selected {R : RawExpr → RawExpr → Prop} (bounds : StmtBounds C p)
     | none => exact StmtDecreases.declStorage T x
     | some e => exact rest.declStorageInit T x e
   | declMemory T x e => cases e with
-    | none => exact rest.declMemory T x
+    | none => exact StmtDecreases.declMemory T x
     | some e =>
       by_cases slice : T = .named "#sliceBase"
       · subst slice; exact rest.sliceBase x e
@@ -307,24 +311,40 @@ theorem selected {R : RawExpr → RawExpr → Prop} (bounds : StmtBounds C p)
         calm _ prep c' (by simp [quietOwn, RawStmt.exprs])
   | revert => exact StmtDecreases.inertStmt _ rfl
   | revertMsg m => exact StmtDecreases.inertStmt _ rfl
-  | requireMsg c m => exact rest.requireMsg c m
-  | revertReason m => exact rest.revertReason m
-  | requireReason c m => exact rest.requireReason c m
+  | requireMsg c m =>
+    exact fun sc st memo => quiet_or_loud (rest.requireMsgLoud c m sc st memo) fun calm =>
+      StmtDecreases.requireMsg bounds c m sc st memo fun c' prep =>
+        calm _ prep c' (by simp [quietOwn, RawStmt.exprs])
+  | revertReason m =>
+    exact fun sc st memo => (Classical.em _).elim (rest.revertReasonComputed m sc st memo) fun known =>
+      StmtDecreases.revertReason m sc st memo fun m' prep =>
+        (Bool.eq_false_or_eq_true _).resolve_right fun h => known ⟨m', prep, h⟩
+  | requireReason c m =>
+    exact fun sc st memo => (Classical.em _).elim (rest.requireReasonOther c m sc st memo) fun known =>
+      StmtDecreases.requireReason bounds c m sc st memo fun c' m' prep =>
+        ⟨(Bool.eq_false_or_eq_true _).resolve_right fun h => known ⟨c', m', prep, .inl h⟩,
+          (Bool.eq_false_or_eq_true _).resolve_right fun h => known ⟨c', m', prep, .inr h⟩⟩
   | revertRaw d => exact rest.revertRaw d
   | revertErr e args => exact rest.revertErr e args
   | requireErr c e args => exact rest.requireErr c e args
   | assumeFalse => exact StmtDecreases.inertStmt _ rfl
   | ret e => cases e with
     | none => exact StmtDecreases.inertStmt _ rfl
-    | some e => exact rest.ret e
-  | eval args => exact rest.eval args
+    | some e => exact StmtDecreases.returned e
+  | eval args =>
+    exact fun sc st memo => quiet_or_loud (rest.evalLoud args sc st memo) fun calm =>
+      StmtDecreases.discarded bounds args sc st memo fun args' prep a ha =>
+        calm _ prep a (by simpa [quietOwn, RawStmt.exprs] using ha)
   | unchecked ss => exact StmtDecreases.unchecked bounds ss
   | checked o ss => exact StmtDecreases.checked bounds o ss
   | tryCall e g args rets ok err code pnc other =>
     exact fun sc st memo => TryDecreases.tryCall
       (attempt e g args rets ok err code pnc other sc) outputs st memo
   | send T x r a full => cases full with
-    | false => exact rest.send T x r a
+    | false =>
+      exact fun sc st memo => quiet_or_loud (rest.sendLoud T x r a sc st memo) fun calm =>
+        StmtDecreases.send bounds T x r a sc st memo fun x' r' a' prep =>
+          ⟨calm _ prep r' (by simp [quietOwn]), calm _ prep a' (by simp [quietOwn])⟩
     | true => exact rest.sendAllGas T x r a
   | tupleDecl vs e =>
     by_cases slice : ∃ view more, e = .call "#sliceDecode" (view :: more)
