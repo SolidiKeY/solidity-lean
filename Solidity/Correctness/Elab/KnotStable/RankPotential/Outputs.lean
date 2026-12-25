@@ -1,28 +1,27 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Calls
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
 
 /-!
 # Hoisting never raises the weight of an expression
 
-`Lighter C e e'` says that `e'` weighs no more than `e` (`RankPotential.weight`).
-Every successful hoisting run returns a `Lighter` expression, at every
+`Within C e e'` says that `e'` weighs no more than `e` (`RankPotential.weight`).
+Every successful hoisting run returns an expression `Within` its input, at every
 constructor: no arm needs a larger weight or a weaker relation.
 
-* `outputsWithin_layer`: one layer, for a knot whose own `.hoist` results are `Lighter`.
+* `outputsWithin_layer`: one layer, for a knot whose own `.hoist` results are
+  `Within` their inputs.
 * `outputsWithin_knotWith`: the measured knot, for every well-founded rank with
   a decidable relation. No property of the rank is used: a request that is not
   below its caller fails, so it returns nothing to bound.
 
 These give the `OutputsWithin` premise of `hoistEntryBelow_structural` and
-`callEntry_below` at `R := Lighter C`. They bound expressions only; no potential
+`callEntry_below` at `R := Within C`. They bound expressions only; no potential
 is defined, no decrease is proved, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases
-
-/-- `e'` weighs no more than `e`. -/
-def Lighter (C : Contract) (e e' : RawExpr) : Prop := weight C e' ≤ weight C e
 
 variable {C : Contract} [FreshNames] {k : DecodeKnot C}
 
@@ -58,10 +57,10 @@ private theorem rec_weighs (hk : ∀ e, Weighs C (weight C e) (k (.hoist e))) (e
       exact rec_weighs hk a
 termination_by e.nodes
 
-/-- **One layer**: where the knot's own hoisted values are `Lighter`, so is
-every value of the hoister that the production arms run around it. -/
-theorem outputsWithin_layer (hk : ∀ e sc v, Out sc (k (.hoist e)) v → Lighter C e v.2) :
-    OutputsWithin (Lighter C) k := fun e sc v ⟨st, memo, st', memo', run⟩ =>
+/-- **One layer**: where the knot's own hoisted values are `Within` their inputs,
+so is every value of the hoister that the production arms run around it. -/
+theorem outputsWithin_layer (hk : ∀ e sc v, Out sc (k (.hoist e)) v → Within C e v.2) :
+    OutputsWithin (Within C) k := fun e sc v ⟨st, memo, st', memo', run⟩ =>
   rec_weighs (fun e sc st memo v st' memo' run => hk e sc v ⟨st, memo, st', memo', run⟩)
     e sc st memo v st' memo' run
 
@@ -69,9 +68,9 @@ variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation
 
 /-- **The measured knot**: hoisting through `knotWith μ C` returns an expression
 that weighs no more than its input, for every rank `μ`. -/
-theorem knotWith_hoist_lighter (μ : ElabV2.Call → ElabScope → α) (C : Contract) (e : RawExpr)
+theorem knotWith_hoist_within (μ : ElabV2.Call → ElabScope → α) (C : Contract) (e : RawExpr)
     (sc : ElabScope) (v : SProg C × RawExpr) (run : Out sc (knotWith μ C (.hoist e)) v) :
-    Lighter C e v.2 := by
+    Within C e v.2 := by
   let Q : (i : ElabV2.Call) → ElabScope → ECtx × Nat → ElabV2.Call.Res C i → ECtx × Nat → Prop :=
     fun i _ _ out _ => match i, out with
       | .hoist e, out => weight C out.2 ≤ weight C e
@@ -88,7 +87,7 @@ theorem knotWith_hoist_lighter (μ : ElabV2.Call → ElabScope → α) (C : Cont
 
 /-- **`OutputsWithin` at every measured knot**, the premise of the Hoist arm. -/
 theorem outputsWithin_knotWith (μ : ElabV2.Call → ElabScope → α) (C : Contract) :
-    OutputsWithin (Lighter C) (knotWith μ C) :=
-  outputsWithin_layer (knotWith_hoist_lighter μ C)
+    OutputsWithin (Within C) (knotWith μ C) :=
+  outputsWithin_layer (knotWith_hoist_within μ C)
 
 end Solidity.ElabKnotLaws.RankPotential

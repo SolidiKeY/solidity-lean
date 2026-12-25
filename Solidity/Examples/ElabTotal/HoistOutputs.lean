@@ -47,9 +47,9 @@ private def b : RawExpr := .name "b"
   some ("(x + x) - x", 9, 65)
 
 /-- The non-call branch of `HoistEntryBelow` at the measured knot: bounds on the
-potential at `R := Lighter C` are all it still needs. -/
+potential at `R := Within C` are all it still needs. -/
 example [FreshNames] (D : Contract) (p : ElabV2.Call → ElabScope → Nat) (sc : ElabScope)
-    (B : StructuralBounds D (Lighter D) p sc) (e : RawExpr) (noncall : ∀ f args, e ≠ .call f args)
+    (B : StructuralBounds D (Within D) p sc) (e : RawExpr) (noncall : ∀ f args, e ≠ .call f args)
     (st : ECtx × Nat) (memo : CallMemo) :
     ElabAgree.HoistConditional.HoistEntryBelow (ElabV3.weightedRank D p)
       (ElabV3.weightedRank D p (.hoist e) sc) (knotWith (ElabV3.weightedRank D p) D) e sc st memo :=
@@ -59,8 +59,8 @@ example [FreshNames] (D : Contract) (p : ElabV2.Call → ElabScope → Nat) (sc 
 #guard_msgs (whitespace := lax) in #print axioms structural_weighs
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.outputsWithin_layer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outputsWithin_layer
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.knotWith_hoist_lighter' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms knotWith_hoist_lighter
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.knotWith_hoist_within' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms knotWith_hoist_within
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.outputsWithin_knotWith' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outputsWithin_knotWith
 

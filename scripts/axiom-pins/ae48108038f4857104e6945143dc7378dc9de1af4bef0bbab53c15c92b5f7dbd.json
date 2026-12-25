@@ -1,5 +1,5 @@
 {
- "Solidity/Examples/ElabTotal/HoistOutputs.lean:Solidity.ElabKnotLaws.RankPotential.knotWith_hoist_lighter": [
+ "Solidity/Examples/ElabTotal/HoistOutputs.lean:Solidity.ElabKnotLaws.RankPotential.knotWith_hoist_within": [
   "Classical.choice",
   "Quot.sound",
   "propext"
