@@ -1,0 +1,161 @@
+{
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.bases_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.bool_prim": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.break_read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.composed_expression": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.compound_tuple_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.decrement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.discarded_env_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.for_update": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.if_branches": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.invariant_specified": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.key_marker": [],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.library_push_read_as_builtin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.location_mismatch_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.malformed_array_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.mapping_spelling": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.memory_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.memory_reader_statements": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.modifiers_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.named_allocation_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.nested_allocation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.nested_storage_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.null_absent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.payable_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.payable_marker": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.payable_param": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.percent_precedence": [],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.reader_specification": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.returns_reserved": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.revert_data_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.state_local_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.tuple_reader_statements": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.unchecked_block": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.unnamed_parameter_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.user_assert_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.values_arity": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.width_refused": [
+  "Quot.sound",
+  "propext"
+ ]
+}
