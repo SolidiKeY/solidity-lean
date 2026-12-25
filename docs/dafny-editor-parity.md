@@ -2265,7 +2265,7 @@ only, not native recovery, screenshots, raster correspondence or parity.
 ## Executed row verification
 
 The [inventory descriptor](dafny-editor-features.json) classifies all491 restored
-rows: **440 fail,48 missing,3 notApplicable,0 pass; zero unexamined rows**.
+rows: **473 fail, 15 missing, 3 notApplicable, 0 pass; zero unexamined rows**.
 The93 capabilities and398 mechanical obligations include seven rows beyond the
 assignment's older391 count. `verification.columns`/`.definitions` decode rows.
 
@@ -2280,8 +2280,18 @@ Missing identifies absent interfaces; marker searches alone cannot prove
 semantic absence. Three upstream test callsites are N/A. No full row passes;
 infrastructure regressions are under `vscode/test/parity-rows/`.
 
+392 rows also bind 439 tests of 94 files under `vscode/test/features`. A feature
+binding is extra evidence: it stands beside the original bindings, replaces none
+of them, and is one more unmet reason when it did not pass. These tests inject
+the editor, and many of them the compiler or the proof backend. The 14 rows with
+an original control skipped here (native Lean backend, or recordings outside
+git) still list it as unmet. The 15 missing rows are seven Dafny settings without
+a counterpart in `package.json`, their contribution rows, and server
+installation (no version setting). Native obligations stay with `dp1-editor-parity-native-matrix`.
+
 Run `node vscode/parity/row-audit.cjs --check --output /absolute/private/report.json`.
 Its report lists fail/missing rows and parent features for dp2. CI's existing
-`discover.cjs --check` invokes it. Controls share one180-second deadline. Digest-only CI uses frozen probe fixtures, not restored native evidence.
+`discover.cjs --check` invokes it. Controls run one file after another in one
+observation with one 180-second deadline (134 s here on 4 cores). Digest-only CI uses frozen probe fixtures, not restored native evidence.
 Fresh execution checks all491 statuses, modes and reasons against the catalog;
 `--record` refreshes classifications. Source/probe hashes must stay stable. No paired VS Code/Dafny appearance or macOS claim follows.
