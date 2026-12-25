@@ -7,20 +7,20 @@ calls that are `Outside`: no constructor, and no function in scope as callee.
 
 * `callBounds_callValue`, `reached_callValue`: `CallBounds` and `ReachedDecreases` in full
   at the callee `#callValue`, for fresh names that never spell `#callValue`.
-* At every other callee nine of the eleven clauses hold, one lemma each. `named` and
-  `captured` fail (`named_fails`, `captured_fails`), and so does `ReachedDecreases` where the
-  callee is a function value (`reached_fails`). Hence the hypothesis `dispatch` of
-  `RankOpen.stable_guarded` and `elabKernelTotal_of_open_guarded` is **false** at this
-  potential, in every contract (`dispatch_fails`).
-* Production needs those two clauses only in the arm `callValueWith`, which `elabCallRetCore`
-  runs only for `#callValue`. `call_cut_agree_outside` therefore has what `dispatch` is used
-  for, the cut agreement of the Call arm, at every callee.
+* At every other callee nine of the eleven clauses hold, one lemma each, but `named` fails
+  (`named_fails`) and with it `ReachedDecreases` (`reached_fails`). Hence the hypothesis
+  `dispatch` of `RankOpen.stable_guarded` and `elabKernelTotal_of_open_guarded` is **false**
+  at this potential, in every contract (`dispatch_fails`). `captured` fails too at the
+  callees of cost one, shown in a scope without functions (`captured_fails`).
+* Production asks for those two clauses only in the arm `callValueWith`, which
+  `elabCallRetCore` runs only for `#callValue`; `ReachedDecreases` asks for them at every
+  callee. The cut agreement of the Call arm at the other callees is not proved here.
 * A `FreshNames` whose `se0` is `#callValue` exists (`fresh_callValue`), and `captured` fails
   there at `#callValue` as well (`captured_fails_callValue`). The premise `fresh` excludes it;
   the default names meet it (`fresh_default`), but the public goal quantifies over all.
 
-The clause lemmas are about `stmtCost` and use only `Room`: any bound with that much room
-has them. Nothing is claimed at parents that are not `Outside`, and nothing here proves
+The nine other clause lemmas are about `stmtCost` and use only `Room`: any bound with that
+much room has them. `named` and `captured` are for `#callValue` and compare its reserve. Nothing is claimed at parents that are not `Outside`, and nothing here proves
 `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankClosed
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional
@@ -265,7 +265,8 @@ theorem captured [FreshNames] (h : Outside sc callValueName false) (res : Option
 
 variable [FreshNames]
 
-/-- **The reserve of a parent `#callValue(…)`**, all eleven clauses. -/
+/-- **The reserve of a parent `#callValue(…)`**, all eleven clauses, for fresh names that
+never spell `#callValue`. -/
 theorem callBounds_callValue (fresh : ∀ k, seName k ≠ callValueName)
     (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool)
     (h : Outside sc callValueName c) :
@@ -288,7 +289,7 @@ theorem callBounds_callValue (fresh : ∀ k, seName k ≠ callValueName)
     selectorChain := fun _ _ _ _ _ ha _ hl hs => selectorChain room ha hl hs }
 
 /-- **The hypothesis `dispatch` of `RankOpen.stable_guarded` at the callee `#callValue`**, at
-any knot, the measured one included. -/
+any knot, the measured one included, for fresh names that never spell `#callValue`. -/
 theorem reached_callValue (fresh : ∀ k, seName k ≠ callValueName) {k : DecodeKnot C}
     (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool)
     (sc : ElabScope) (h : Outside sc callValueName c) :
@@ -304,12 +305,22 @@ theorem named_fails {f : String} {c : Bool} (h : Outside sc f c) (hf : f ≠ cal
   simp only [callCost_outside h, weight, weights, callReserve, if_neg hf]
   omega
 
-/-- `ReachedDecreases` fails with it, where the context gives `f` a function type. -/
+omit [FreshNames] in
+/-- A local whose shape carries the row of `function()` has a function type. -/
+private theorem typed_local (C : Contract) (f : String) :
+    (fnTyOf? C [(f, .val .uint 256 [("#function()", 1)])] f).isSome = true := by
+  have row : "#function()".startsWith "#function(" = true :=
+    (Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
+      "#function()".data "#function(".data).trans (by decide)
+  simp [fnTyOf?, localFn?, lookupBy, LocalTy.shape, fnRow?, row]
+
+/-- `ReachedDecreases` fails with it: it covers the context in which `f` is a function value. -/
 theorem reached_fails {k : DecodeKnot C} {f : String} (h : Outside sc f false)
-    (hf : f ≠ callValueName) (st : ECtx × Nat) (typed : (fnTyOf? C st.1 f).isSome = true)
-    (x : String) (res : Option (Var × PrimTy)) (w : Nat) (t rn sf : Bool) :
+    (hf : f ≠ callValueName) (x : String) (res : Option (Var × PrimTy)) (w : Nat) (t rn sf : Bool) :
     ¬ ReachedDecreases C (potential C) k sc f [.name f, .name x] res w t false rn sf := by
   intro d
+  let st : ECtx × Nat := ([(f, .val .uint 256 [("#function()", 1)])], 0)
+  have typed : (fnTyOf? C st.1 f).isSome = true := typed_local C f
   have run : Returned (callValueSelect C (.name f) [.name x] res w rn) sc st {} (.inl f) st {} := by
     unfold Returned callValueSelect
     dsimp only
@@ -327,23 +338,12 @@ theorem reached_fails {k : DecodeKnot C} {f : String} (h : Outside sc f false)
   exact WellFoundedRelation.wf.induction
     (C := fun a => ¬WellFoundedRelation.rel a a) _ (fun a ih h => ih a h h) low
 
-omit [FreshNames] in
-/-- A local whose shape carries the row of `function()` has a function type. -/
-private theorem typed_local (C : Contract) :
-    (fnTyOf? C [("h", .val .uint 256 [("#function()", 1)])] "h").isSome = true := by
-  have row : "#function()".startsWith "#function(" = true :=
-    (Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
-      "#function()".data "#function(".data).trans (by decide)
-  simp [fnTyOf?, localFn?, lookupBy, LocalTy.shape, fnRow?, row]
-
 /-- **The hypothesis `dispatch` of `RankOpen.stable_guarded` is false at `potential`**,
 in every contract. -/
 theorem dispatch_fails (C : Contract) :
     ¬ ∀ f args res w t c rn sf sc, Outside sc f c → ReachedDecreases C (potential C)
       (knotWith (ElabV3.weightedRank C (potential C)) C) sc f args res w t c rn sf := fun d =>
-  reached_fails (sc := { funs := [], top := false }) ⟨rfl, rfl⟩ (by decide)
-    ([("h", .val .uint 256 [("#function()", 1)])], 0)
-    (typed_local C) "x" none 256
+  reached_fails (sc := { funs := [], top := false }) ⟨rfl, rfl⟩ (by decide) "x" none 256
     false false false (d "h" [.name "h", .name "x"] none 256 false false false false _
       ⟨rfl, rfl⟩)
 
@@ -355,7 +355,7 @@ private theorem seName_inj {i j : Nat} (h : seName i = seName j) : i = j := by
   cases this
   rfl
 
-/-- `captured` fails at every callee of cost one: `f(f, x)` leaves no room for the
+/-- `captured` fails at every callee of cost one, in a scope without functions: `f(f, x)` leaves no room for the
 call `se(x)` of the capture. -/
 theorem captured_fails (C : Contract) {f : String} (hf : f ≠ callValueName)
     (low : ElabCallHeight.cost f = 1) (x : String) :
@@ -413,146 +413,10 @@ theorem captured_fails_callValue (h : Outside sc callValueName false) {k : Nat}
     Bool.false_eq_true]
   omega
 
-/-! ## The Call arm at every parent outside the scope -/
-
-/-- `elabCallRetCore_agree` without its premise on `callValue`, which a callee of another
-name does not reach. -/
-private theorem core_agree (rc rc' : ElabRec C) (f : String) (args : List RawExpr)
-    (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) (hf : f ≠ callValueName)
-    (hm : ∀ h ty as, (args = h :: as ∨ (h = .name f ∧ as = args)) →
-      Agree sc (rc.fnMemoryDispatch h ty as) (rc'.fnMemoryDispatch h ty as))
-    (hd : ∀ ty, Agree sc (rc.fnDispatch f ty args res w rn) (rc'.fnDispatch f ty args res w rn))
-    (hin : ∀ sc' body, sc'.top = false → sc'.recs = sc.recs →
-      (c = true ∨ ∃ i, sc.funs.findIdx? (·.1 == f) = some i ∧ sc'.funs = sc.funs.take i) →
-      Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body))
-    (hfr : isRecursiveC C f = true → sc.recs.find? (·.name == f) = none →
-      ∀ (rf : RecFrame) (sc' : ElabScope) body, rf.name = f → sc'.top = false →
-        sc'.recs = rf :: sc.recs → Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body)) :
-    Agree sc (elabCallRetCore C rc f args res w t c rn sf)
-      (elabCallRetCore C rc' f args res w t c rn sf) := by
-  have skip : Agree sc (elabCallRetCore C rc f args res w t c rn sf)
-      (elabCallRetCore C { rc with callValue := rc'.callValue } f args res w t c rn sf) := by
-    have off : (!c && f == callValueName) = false := by simp [hf]
-    intro st memo
-    unfold elabCallRetCore
-    apply read_at
-    rw [off]
-    rfl
-  exact fun st memo => (skip st memo).trans (elabCallRetCore_agree C
-    { rc with callValue := rc'.callValue } rc' sc f args res w t c rn sf hm
-    (fun _ _ _ => agree_refl _ _) hd hin hfr st memo)
-
--- As in the modules of these factorizations: do not unfold the parsers.
-attribute [local irreducible] fnParts? fnMemoryDispatchWith memoryDispatchPrefix fnDispatchWith
-  extDispatchWith internalDispatchPrefix extDispatchPrefix
-
-variable {f : String} {res : Option (Var × PrimTy)} {w : Nat} {t c rn sf : Bool}
-
-/-- The parent's rank, at which its callbacks are cut. -/
-private abbrev parentRank (C : Contract) (sc : ElabScope) (f : String) (args : List RawExpr)
-    (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) : (Nat × Nat × Nat) × Nat :=
-  ElabV3.weightedRank C (potential C) (.callRet f args res w t c rn sf) sc
-
-omit [FreshNames] in
-private theorem below {s : RawStmt} {sc' : ElabScope} (hsc : sc' = sc ∨ sc' = { sc with top := false })
-    (h : stmtCost C sc s < callCost C sc f args) :
-    WellFoundedRelation.rel (ElabV3.weightedRank C (potential C) (.stmt s) sc')
-      (parentRank C sc f args res w t c rn sf) :=
-  weighted_stmt_lt (p := potential C) hsc h
-
-private theorem memory_agree (k : DecodeKnot C)
-    (room : Room C args (callCost C sc f args)) (e : RawExpr) (ty : String) (as : List RawExpr)
-    (he : args = e :: as ∨ (e = .name f ∧ as = args)) :
-    Agree sc ((rec C k).fnMemoryDispatch e ty as)
-      ((rec C (cut (ElabV3.weightedRank C (potential C)) (parentRank C sc f args res w t c rn sf)
-        k)).fnMemoryDispatch e ty as) := by
-  intro st memo
-  refine memory_cut C _ _ k sc e ty as st memo fun d st₁ m₁ hp => ?_
-  obtain ⟨pre, tag, names, _, cands⟩ := memoryPrefix_out C ⟨_, _, _, _, hp⟩ (Operand args)
-    (by rcases he with rfl | ⟨rfl, _⟩
-        · exact .inl (by simp)
-        · exact .inr ⟨f, rfl⟩)
-    (by rcases he with rfl | ⟨_, rfl⟩
-        · exact fun a ha => .inl (by simp [ha])
-        · exact fun a ha => .inl ha) (fun z => .inr ⟨z, rfl⟩)
-  refine ⟨statementsDecrease_of_mem (fun s hs => below (.inl rfl) ?_) _ _,
-    fun _ _ _ _ => ⟨below (.inl rfl) ?_, fun _ _ _ _ => trivial⟩⟩
-  · rcases List.mem_append.mp hs with hs | hs
-    · exact capture room (pre s hs)
-    · cases List.mem_singleton.mp hs
-      exact destination room _ _
-  · refine memoryChain room d.dst tag names cands.1 cands.2 ?_
-    split
-    · exact .inr rfl
-    · exact .inl rfl
-
-private theorem scalar_agree (k : DecodeKnot C)
-    (room : Room C args (callCost C sc f args)) (ty : String) :
-    Agree sc ((rec C k).fnDispatch f ty args res w rn)
-      ((rec C (cut (ElabV3.weightedRank C (potential C)) (parentRank C sc f args res w t c rn sf)
-        k)).fnDispatch f ty args res w rn) := by
-  intro st memo
-  have name (z : String) : Operand args (.name z) := .inr ⟨z, rfl⟩
-  cases parts : fnParts? ty with
-  | none =>
-    change fnDispatchWith C _ f ty args res w rn sc st memo =
-      fnDispatchWith C _ f ty args res w rn sc st memo
-    unfold fnDispatchWith
-    rw [parts]
-  | some row =>
-    obtain ⟨ps, rs, _ | _⟩ := row
-    · refine internal_cut C _ _ k sc f ty ps rs args res w rn st memo parts
-        fun cands pre tag as Γ₀ st₁ m₁ ho => ?_
-      have hs := internalDispatchPrefix_bounds C sc f ty ps rs args res w rn _ ⟨_, _, _, _, ho⟩
-      have hp := shape_captures hs.1 (Operand args) (name f) (fun _ => .inl) name
-      have hc := internalPrefix_candidates C ⟨_, _, _, _, ho⟩
-      exact ⟨statementsDecrease_of_mem (fun s h =>
-          below (.inr rfl) (capture room (hp.1 s h))) _ _,
-        fun _ _ _ _ _ _ _ _ => loopGuard_of_mem (fun cand h _ _ _ _ _ _ _ =>
-          below (.inr rfl) (candidate room res (hc.2 cand h) hs.2.1)) _ _ _⟩
-    · refine external_cut C _ _ k sc f ty ps rs args res w rn st memo parts
-        fun pre disp Γ st₁ m₁ ho => ?_
-      obtain ⟨hp, r, sl, as, n, s, rfl, ha, _, hn, chain⟩ := extPrefix_out C ⟨_, _, _, _, ho⟩
-      refine statementsDecrease_of_mem (fun s hs => below (.inr rfl) ?_) _ _
-      rcases List.mem_append.mp hs with hs | hs
-      · obtain ⟨T, y, e, rfl, rfl | ⟨a, rfl⟩ | ⟨a, rfl⟩ | he⟩ := hp s hs
-        · exact address room f T y
-        · exact selector room f a T y
-        · exact receiver room a T y
-        · exact capture room ⟨e, T, y, .inl he, .inl rfl⟩
-      · cases List.mem_singleton.mp hs
-        exact selectorChain room ha hn chain
-
-/-- **The Call arm at every parent that is `Outside`**, at any knot: the cut below the
-parent's rank keeps its result. Unlike `reached_callValue` this covers every callee, since it
-asks the two clauses of the function-value dispatch only at `#callValue`, where
-`elabCallRetCore` selects it. -/
-theorem call_cut_agree_outside (k : DecodeKnot C) (f : String) (args : List RawExpr)
-    (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) (h : Outside sc f c)
-    (fresh : f = callValueName → ∀ k, seName k ≠ callValueName) :
-    Agree sc (knotF C k (.callRet f args res w t c rn sf))
-      (knotF C (cut (ElabV3.weightedRank C (potential C))
-        (ElabV3.weightedRank C (potential C) (.callRet f args res w t c rn sf) sc) k)
-        (.callRet f args res w t c rn sf)) := by
-  by_cases hf : f = callValueName
-  · subst hf
-    exact call_cut_agree C _ k sc _ args res w t c rn sf
-      (reached_callValue (fresh rfl) args res w t c rn sf sc h)
-  have room := room_outside (C := C) h args
-  apply elabCallRetWith_agree
-  apply core_agree _ _ f args res w t c rn sf hf
-  · exact memory_agree k room
-  · exact scalar_agree k room
-  · intro sc' body ht hr hs
-    exact callBody_cut_agree C _ k sc sc' body f args res w t c rn sf ht (.inl ⟨hr, hs⟩)
-  · intro hrec hnone rf sc' body hn ht hr
-    exact callBody_cut_agree C _ k sc sc' body f args res w t c rn sf ht
-      (.inr ⟨hrec, hnone, rf, hn, hr⟩)
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.reached_callValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reached_callValue
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.dispatch_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatch_fails
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.call_cut_agree_outside' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms call_cut_agree_outside
 
 end Solidity.ElabKnotLaws.RankClosed
