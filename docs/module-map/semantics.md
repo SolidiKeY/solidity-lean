@@ -25,6 +25,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/Flags.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
 | `Semantics/Surface/LowerCorrect/Flags/Hidden.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
 | `Semantics/Surface/LowerCorrect/Jumps.lean` | [surface-lower-jumps.md](semantics.d/surface-lower-jumps.md) |  |
+| `Correctness/Surface/Frame.lean` | [surface-run-frame.md](semantics.d/surface-run-frame.md) |  |
 | `Correctness/Surface/Invariants.lean` | [surface-run-invariants.md](semantics.d/surface-run-invariants.md) |  |
 | `Semantics/Surface/LowerCorrect/SequenceShape.lean` | [surface-sequence-shape.md](semantics.d/surface-sequence-shape.md) |  |
 | `Semantics/Surface/LowerCorrect/SourceTurn.lean` | [surface-source-turn.md](semantics.d/surface-source-turn.md) |  |
