@@ -1,0 +1,103 @@
+{
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.eval_seqLit_cons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.frule_symm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.holds_ex": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.letL_undefined": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.map_filter_get": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.mapOverride_get": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.mapUpdate_get": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.memSeq_eval": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.memSeqV_none": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.modal_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.msetUpd_count": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.ren_binders": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.seq_filter_sublist": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.storSeq_eval": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.storSeqV_dyn": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.storSeqV_fixed": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.storSeqV_none": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.subset_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.toInt_int": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.total_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.trule_undefined": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.update_get": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.wk_binders": [
+  "propext"
+ ]
+}
