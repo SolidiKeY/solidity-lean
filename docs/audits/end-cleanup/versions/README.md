@@ -1,7 +1,7 @@
 # Machine versions: which earlier theorems follow from later ones
 
 Measured at master `74fa8043` for step `ab7-machine-versions`. No Lean file changes in
-this step so far; the decision at the end is open.
+this step (see the decision at the end).
 
 The versions are `Evm/Machine.lean` (V1, frozen by H57), `MachineV2.lean` (revert data,
 returndata, call journal) and `MachineV3.lean` (byte memory, calldata). A V1 theorem can
@@ -66,7 +66,9 @@ delete. The 18 `transport` rows are for information only. `Hash/MachineV2Bridge.
 reproves `loopRun_of_iterN` for a second loop definition over the V1 `Machine`. That is not
 a machine version, and the preservation lemmas do not apply to it.
 
-## Decision (open)
+## Decision
 
-`Q-AB7-DERIVE`: derive the V1 forms from V2, or keep the copies? Recommended: keep them.
-The in-scope derivation adds lines, which this cleanup forbids, and ties V1 to V2.
+`Q-AB7-DERIVE`: the V1 copies stay. The coordinator answered with standing rule R11 (H314,
+narrowed by H1392): additive versions beside the frozen V1 are allowed and keep every V1
+body and statement; changing V1 needs its own decision. V2 and V3 already have that form,
+so no Lean file changes.
