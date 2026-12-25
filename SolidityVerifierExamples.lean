@@ -386,12 +386,12 @@ import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.FixedRateVault
 import Solidity.Examples.SumInvariants.GovernorCounting
 import Solidity.Examples.SumInvariants.HardhatToken
+import Solidity.Examples.SumInvariants.KingOfEther
 import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
-import Solidity.Examples.SumInvariants.Voting
+import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.Withdrawal
-import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
@@ -575,6 +575,7 @@ import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
+import Solidity.Examples.TotalSpecs.BitMap
 import Solidity.Examples.TotalSpecs.Burnable
 import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
@@ -585,11 +586,13 @@ import Solidity.Examples.TotalSpecs.ERC20Burnable
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
+import Solidity.Examples.TotalSpecs.ERC721Burnable
 import Solidity.Examples.TotalSpecs.EnumStatus
 import Solidity.Examples.TotalSpecs.Escrow
 import Solidity.Examples.TotalSpecs.EtherGame
 import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
+import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.KingOfEther
