@@ -1,4 +1,4 @@
-import Solidity.Calculus.CallFrames.Contract
+import Solidity.Calculus.CallFrames.Keep
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.Close
 
@@ -31,12 +31,10 @@ def totalSet : LocSet Pool [.val .uint] := [⟨_, .root "total" rfl⟩]
 /-- `fee` is outside `total`, so it reads the same past the frame. -/
 theorem fee_kept {σ : State Pool [.val .uint]} {st st' : Storage Pool}
     (h : FramedBy (totalSet.shapes σ) st st') {r : SRef Pool (.prim .uint)} (hr : r.root = "fee") :
-    st'.obs.word (.ref r) = st.obs.word (.ref r) := by
-  have hf : st'.find r = st.find r := h.find r fun s hs => .inl (by
+    st'.obs.word (.ref r) = st.obs.word (.ref r) :=
+  word_of_find <| h.find r fun s hs => .inl (by
     cases List.mem_singleton.1 hs
     exact hr ▸ show ("total" : Name) ≠ "fee" by decide)
-  simp only [Storage.find, SVal.find_eq_findM] at hf
-  exact congrArg SVal.wordOf hf
 
 /-- By the frame fact `fee = \old(fee)`. -/
 theorem deposit_fee : ⊨ᶠ dl!{ fee == 3 → [ deposit(4); ] fee == 3 } := by
