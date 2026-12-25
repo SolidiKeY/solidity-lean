@@ -1,0 +1,107 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.break_solidity_loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.builtin_name": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.BuiltinName.reverts_with_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.Bytes1Array.caught_wrong_byte": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.Bytes1Array.reverts_with_elements": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.dirty_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.flag_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.flag_twice": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.free_pointer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.leave_break_continue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.memory_safe": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.near_misses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.plain_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.pure_read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.return_leaves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.revert_leaves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.shadowing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.slot_offset": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.StorageBytes.reverts_with_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.typed_only_rethrow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.view_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
