@@ -6,9 +6,9 @@ import Solidity.Calculus.TacletShapes.Lean
 
 Checks of the definitions in `Calculus/TacletShapes/` that fail under a one-change mutant
 of them, although the modules importing those definitions still checked under it (mutation
-run of the protocol in `docs/audits/direction-tools/mutation-run/`). `lex` and `declared`
-are `partial` and the sorts are computed in `MetaM`, so those checks are `#guard`s and
-`run_meta`s; the rest are theorems.
+run of the protocol in `docs/audits/direction-tools/mutation-run/`). `lex`,
+`declared` and `goalsOf` do not reduce in the kernel, so their checks are `#guard`s; `sortOf`,
+`ruleShape`, `reduceNames` and `lineOf` run in `MetaM`, so theirs are `run_meta`s.
 -/
 
 namespace Solidity.Examples.MutationKills.TacletShapes
@@ -62,8 +62,7 @@ theorem defaults :
         ("y", "\\program Variable"), ("m", "\\program Variable[memory]"),
         ("z", "\\program Variable")],
       lex "T x = e; T storage _s = p; ⟨[ T y = e; { T memory m = q; } T z = f; ]⟩")
--- No declaration: after another token, after a declaration's own type, with a type or a
--- variable that is no name.
+-- No declaration: after another token, or with a type or a variable that is no name.
 #guard ["a + uint x = e;", "( A x = e )", "1 x = e;", "* storage x = e;", "a [ = e;", "a 1 = e;",
   "x = e;"].all fun s => declared (lex s) == ([], lex s)
 #guard declared (lex "A storage = b = c;") == ([("storage", "\\program Variable")],
@@ -112,7 +111,7 @@ run_meta do
       "\\program Path[storage,mapping]", "\\program Path[storage,mapping]",
       "\\program Path[storage]", "\\program Path[storage,reference]", "\\program Path[storage]"]
 
-/-- One binder of each other family `sortOf` names. -/
+/-- One binder of each family `sortOf` names. -/
 def Binders : Prop :=
   ∀ (C : Contract) (Γ : Ctx) (T : Ty) (R : RefTy) (K : PrimTy) (_ : SPath C Γ T) (_ : Loc C Γ T)
     (_ : MPath C Γ T) (_ : MLoc C Γ T) (_ : Val C Γ K) (_ : Simple C Γ K) (_ : Idx Γ (.val K))
@@ -146,8 +145,8 @@ theorem mem_rows {r : Lean.Name × KeyOrigin} :
 theorem leanShapes_names : leanShapes.map (·.1) = rows.map (·.1) := by decide +kernel
 
 /-- What holds of every derived shape: no flags and no `\addprogvars`; `post` first among
-distinct schema variables, each occurring in the text; every `\varcond` a `\new` of one of them;
-no symbol of the logic left in Lean's spelling. -/
+distinct schema variables, each other one occurring in the text; every `\varcond` a `\new` of one of them;
+none of `‖ ⟹ ∧ ¬ →` left in the text. -/
 def wellFormed (s : Solidity.TacletShapes.Shape) : Bool :=
   let text := s.find ++ s.goals.flatMap fun g => g.add ++ g.replacewith
   let vars : List String := s.schemaVars.map (·.1)
@@ -294,7 +293,7 @@ run_meta do
 /-! ## Parsed and derived shapes -/
 
 /-- One rule and the checkpoint taclet it transcribes, with what differs between their
-shapes: names (`rename`), sorts (`sorts`, the variables whose sorts differ) and the `\find`. -/
+shapes: names (`rename`, which may list a name the taclet lacks), sorts (`sorts`, the variables whose sorts differ) and the `\find`. -/
 structure Claim where
   key : KeyTaclet
   rule : Lean.Name
@@ -365,7 +364,7 @@ theorem claims_rows :
       claims.all (fun c => (RuleShapes.storageOrigins ++ RuleShapes.memoryOrigins).contains
         (c.rule, .taclet c.key)) = true := by decide +kernel
 
-/-- What `claims_agree` leaves out of the parsed shapes: the expression whose type each new
+/-- Parts of the parsed shapes that `claims_agree` does not compare: the expression whose type each new
 local takes, the sort of `nlhs`, and the statement `mv1[ie] = src` whose Lean rule is stated on
 the block that captures `src`. -/
 theorem checkpoint_rest :
@@ -380,13 +379,59 @@ theorem checkpoint_rest :
         some (["⟨[", "mv1", "[", "ie", "]", "=", "src", ";", "]⟩"],
           some "\\program Path[memory]") := by decide +kernel
 
+/-- The derived sides that the claims exempt: `nlhs` is a storage path, `mv1` leads to a
+reference, and the `\find` of the index write is the block of its goal. -/
+theorem exempted_derived :
+    [``PortedMemoryTaclet.memoryFieldRead_unfold_rightSndResult,
+        ``PortedMemoryTaclet.memoryIndexRead_unfold_rightSndResult].map
+        (fun r => (leanShape? r).bind (·.schemaVars.lookup "nlhs")) =
+        [some "\\program Path[storage,primitive]", some "\\program Path[storage,primitive]"] ∧
+      (leanShape? ``PortedMemoryTaclet.memoryIndexWriteStorageRefRhsCapture).map
+          (fun s => (s.find, s.schemaVars.lookup "mv1")) =
+        some (["⟨[", "{", "T", "memory", "mv", "=", "src", ";", "mv1", "[", "ie", "]", "=", "mv",
+          ";", "}", "]⟩"], some "\\program Path[memory,reference]") := by decide +kernel
+
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.keySpelling_symbols' does not depend on any axioms -/
+#guard_msgs in #print axioms keySpelling_symbols
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.splitTop_brackets' does not depend on any axioms -/
+#guard_msgs in #print axioms splitTop_brackets
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.defaults' does not depend on any axioms -/
+#guard_msgs in #print axioms defaults
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.dropStatementSemis_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dropStatementSemis_ends
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.call_parts' depends on axioms: [propext] -/
+#guard_msgs in #print axioms call_parts
 /-- info: 'Solidity.Examples.MutationKills.TacletShapes.mem_rows' depends on axioms: [propext] -/
 #guard_msgs in #print axioms mem_rows
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.leanShapes_names' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms leanShapes_names
 /-- info: 'Solidity.Examples.MutationKills.TacletShapes.leanShapes_wellFormed' does not depend on any axioms -/
 #guard_msgs in #print axioms leanShapes_wellFormed
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.ifElseSplit_shape' does not depend on any axioms -/
+#guard_msgs in #print axioms ifElseSplit_shape
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.whileUnwind_shape' does not depend on any axioms -/
+#guard_msgs in #print axioms whileUnwind_shape
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.functionBodyExpand_shape' does not depend on any axioms -/
+#guard_msgs in #print axioms functionBodyExpand_shape
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.storageFieldWrite_shape' does not depend on any axioms -/
+#guard_msgs in #print axioms storageFieldWrite_shape
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.logicalAnd_shape' does not depend on any axioms -/
+#guard_msgs in #print axioms logicalAnd_shape
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.sendBox_shape' does not depend on any axioms -/
+#guard_msgs in #print axioms sendBox_shape
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.memoryRootRebind_shape' does not depend on any axioms -/
+#guard_msgs in #print axioms memoryRootRebind_shape
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.revert_modalities' does not depend on any axioms -/
+#guard_msgs in #print axioms revert_modalities
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.twoCaptures' depends on axioms: [propext] -/
+#guard_msgs in #print axioms twoCaptures
 /-- info: 'Solidity.Examples.MutationKills.TacletShapes.claims_agree' does not depend on any axioms -/
 #guard_msgs in #print axioms claims_agree
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.claims_rows' does not depend on any axioms -/
+#guard_msgs in #print axioms claims_rows
 /-- info: 'Solidity.Examples.MutationKills.TacletShapes.checkpoint_rest' does not depend on any axioms -/
 #guard_msgs in #print axioms checkpoint_rest
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.exempted_derived' does not depend on any axioms -/
+#guard_msgs in #print axioms exempted_derived
 
 end Solidity.Examples.MutationKills.TacletShapes
