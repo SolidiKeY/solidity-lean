@@ -1,3 +1,4 @@
+import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 
 /-!
@@ -14,8 +15,9 @@ programs and from every state.  Each docstring names its side condition.
   `XStmt.loop_brk`.
 * A last `continue`: `XStmt.loop_cont`, `XStmt.doWhile_cont`.
 * `do b while (false)`: `XStmt.doWhile_false_iff` (exactly when it is the
-  block of `b`), `XStmt.doWhile_false`, and `XStmt.doWhile_false_brk`, where
-  it is not.
+  block of `b`), `XStmt.doWhile_false` for a body with no `break` or
+  `continue` of its own (`XProg.run_closed`, on `XRun.NoStray` of
+  `LowerCorrect/Jumps.lean`), and `XStmt.doWhile_false_brk`, where it is not.
 * A `return` in any turn of a loop: `XStmt.loop_ret_iff`,
   `XStmt.doWhile_ret_iff`, `XProg.runTop_loop_ret`,
   `XProg.runTop_doWhile_ret`, on the turns `XRun.loopTurn` and `XRun.doTurn`
@@ -276,60 +278,42 @@ mutual
 
 /-- A statement no `break` or `continue` leaves jumps only by `return`. -/
 theorem XStmt.run_closed : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') → s.closed = true →
-    ∀ (σ : State C Γ) j o, s.run σ = .ok (.jump j o) → j = .ret
-  | _, _, .stmt s, _, σ, j, o, h => by
-    simp only [XStmt.run, XRun.stmt] at h
-    cases hs : s.runR σ <;> rw [hs] at h <;> cases h
-  | _, _, .ite c thn els, hc, σ, j, o, h => by
+    (σ : State C Γ) → XRun.NoStray (s.run σ)
+  | _, _, .stmt s, _, σ => by
+    intro j o e
+    simp only [XStmt.run, XRun.stmt] at e
+    cases h : s.runR σ <;> rw [h] at e <;> cases e
+  | _, _, .ite c thn els, hc, σ => by
     simp only [XStmt.closed, Bool.and_eq_true] at hc
-    simp only [XStmt.run, XRun.ite] at h
-    cases hv : c.evalT σ with
-    | error e => rw [hv] at h; cases h
-    | ok v =>
-      rw [hv, ok_bind] at h
-      split at h
-      · cases hr : thn.run σ with
-        | error => rw [hr] at h; cases h
-        | ok x => rw [hr] at h; cases x <;> cases h; exact XProg.run_closed thn hc.1 σ _ _ hr
-      · cases hr : els.run σ with
-        | error => rw [hr] at h; cases h
-        | ok x => rw [hr] at h; cases x <;> cases h; exact XProg.run_closed els hc.2 σ _ _ hr
-  | _, _, .block body, hc, σ, j, o, h => by
+    simp only [XStmt.run]
+    exact XRun.ite_noStray c _ _ σ (XProg.run_closed thn hc.1 σ) (XProg.run_closed els hc.2 σ)
+  | _, _, .block body, hc, σ => by
     simp only [XStmt.closed] at hc
-    simp only [XStmt.run, XRun.block] at h
-    cases hr : body.run σ with
-    | error => rw [hr] at h; cases h
-    | ok x => rw [hr] at h; cases x <;> cases h; exact XProg.run_closed body hc σ _ _ hr
-  | _, _, .loop a pre c body u, _, σ, j, o, h => by
-    rw [XStmt.run_loop] at h
-    generalize TLoop.run _ _ _ = r at h
-    rcases r with _ | ⟨_, _ | _ | _⟩ <;> cases h
+    simp only [XStmt.run]
+    exact XRun.scope_noStray _ (XProg.run_closed body hc σ)
+  | _, _, .ret, _, _ => by
+    intro j o e
+    simp only [XStmt.run, XRun.jump] at e
+    cases e
     rfl
-  | _, _, .doWhile a body pre c, _, σ, j, o, h => by
-    rw [XStmt.run_doWhile] at h
-    generalize TLoop.run _ _ _ = r at h
-    rcases r with _ | ⟨_, _ | _ | _⟩ <;> cases h
-    rfl
-  | _, _, .ret, _, _, _, _, h => by
-    simp only [XStmt.run, XRun.jump] at h
-    cases h; rfl
+  | _, _, .loop .., _, σ => by
+    simp only [XStmt.run]
+    exact XRun.loop_noStray _ _ _ _ _ _ _ σ
+  | _, _, .doWhile .., _, σ => by
+    simp only [XStmt.run]
+    exact XRun.doWhile_noStray _ _ _ _ _ σ
 
 /-- A sequence no `break` or `continue` leaves jumps only by `return`. -/
 theorem XProg.run_closed : {Γ Γ' : Ctx} → (P : XProg C Γ Γ') → P.closed = true →
-    ∀ (σ : State C Γ) j o, P.run σ = .ok (.jump j o) → j = .ret
-  | _, _, .nil, _, _, _, _, h => by
-    simp only [XProg.run] at h
-    cases h
-  | _, _, .cons s P, hc, σ, j, o, h => by
+    (σ : State C Γ) → XRun.NoStray (P.run σ)
+  | _, _, .nil, _, _ => by
+    intro j o e
+    simp only [XProg.run] at e
+    cases e
+  | _, _, .cons s P, hc, σ => by
     simp only [XProg.closed, Bool.and_eq_true] at hc
-    simp only [XProg.run, XRun.seq] at h
-    rcases hs : s.run σ with _ | o₁ | ⟨j', o'⟩ <;> rw [hs] at h
-    · cases h
-    · dsimp only at h
-      rcases hP : P.run o₁.st with _ | _ | _ <;> rw [hP] at h <;> cases h
-      exact XProg.run_closed P hc.2 _ _ _ hP
-    · cases h
-      exact XStmt.run_closed s hc.1 σ _ _ hs
+    simp only [XProg.run]
+    exact XRun.seq_noStray _ σ (XStmt.run_closed s hc.1 σ) (XProg.run_closed P hc.2)
 
 end
 
