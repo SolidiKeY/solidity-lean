@@ -22,7 +22,7 @@ import Solidity.Taclets.StorageArrays.Derived5
 
 The goal (`Solidity/Goals/SolkeyTaclets.lean`) says `Settled obls refuted` of eleven imported
 files: each refuted entry is not derivable and each obligation is refuted or derivable.  With
-empty obligation lists it would hold for nothing.  No obligation list is empty, and each function
+both lists empty that holds for nothing.  No obligation list is empty, and each function
 named here is an entry of its list, not the filler `true` of `f.problem := N.problems.getD i true`:
 
 * `obligation_counts`: every file has obligations, 753 besides the goal's five `spec[N]{f}` ones;
