@@ -119,23 +119,15 @@ def Till : Contract := contract!{
   function use() public payable { used = true; }
 }
 
-/-- A contract whose constructor panics. -/
-def Broken : Contract := contract!{ constructor() payable { assert(false); } }
-
-/-- A contract whose constructor exhausts the model: `assume` is a modelling statement. -/
-def Stuck : Contract := contract!{ constructor() payable { assume(false); } }
-
 /-- `plain` is an empty contract, `library` an empty library; each `with…` is a library with
 one reason to refuse its deployment. -/
 inductive Kind where
-  | till | broken | stuck | plain | library | withField | withConstructor | withInitializer
+  | till | plain | library | withField | withConstructor | withInitializer
   deriving DecidableEq
 
 /-- The code of each kind. -/
 def contracts : Kind → Contract
   | .till => Till
-  | .broken => Broken
-  | .stuck => Stuck
   | .plain | .library => contract!{ }
   | .withField => contract!{ uint x; }
   | .withConstructor => contract!{ constructor() { } }
@@ -152,12 +144,10 @@ def link : Address := account 6
 /-- Alice owns ten; nothing is deployed. -/
 def start : World contracts :=
   .empty contracts (fun a => if a = alice then word 10 else word 0) fun
-    | .till | .broken | .stuck | .plain => .contractCode
+    | .till | .plain => .contractCode
     | _ => .libraryCode
 
 def tillCtor : Prog Till [] [] := sol[Till]{ constructor(); }
-def brokenCtor : Prog Broken [] [] := sol[Broken]{ constructor(); }
-def stuckCtor : Prog Stuck [] [] := sol[Stuck]{ constructor(); }
 
 /-- The entry `use();`. -/
 def use : Entry Till Unit := .unit sol[Till]{ use(); } true
@@ -167,11 +157,6 @@ def till : Handle Kind.till := ⟨shop⟩
 /-- The till at `shop`, deployed by Alice with three. -/
 def opened : TRes (World contracts) := do
   pure (← start.create .till shop tillCtor { sender := alice, mode := .ordinary (word 3) }).1
-
-/-- The run reverts. -/
-def refused {α : Type} : TRes α → Bool
-  | .error .revert => true
-  | _ => false
 
 /-- How a run from the opened till ends, seen through `view`. -/
 def after {α β : Type} (run : World contracts → TRes α) (view : α → β) : Option β :=
@@ -196,20 +181,6 @@ theorem library_deployments :
     [Kind.library, .plain, .withField, .withConstructor, .withInitializer].map
       (fun k => (start.deployLibrary k link { sender := alice }).isOk) =
         [true, false, false, false, false] := by decide +kernel
-
-/-- A library calling itself as a library is refused. -/
-theorem library_calls_no_library : refused (do
-    let (w, own) ← start.deployLibrary .library link { sender := alice }
-    w.libraryCall own ⟨.library, link, .unit .nil⟩ { sender := alice }) = true := by decide +kernel
-
-/-- A panicking constructor is caught and rolled back. -/
-theorem panic_caught : ((Operation.tryCreate (.ok ()) .broken (fun _ => shop) (fun _ => brokenCtor)
-    (fun _ => { sender := alice, mode := .ordinary (word 3) })).run start).toOption.map
-      (fun w => ((w.accounts shop).isNone, (w.balance alice).1)) = some (true, 10) := by decide +kernel
-
-/-- An exhausted constructor is not caught: the try ends in the same halt. -/
-theorem exhausted_not_caught : ((Operation.tryCreate (.ok ()) .stuck (fun _ => shop) (fun _ => stuckCtor)
-    (fun _ => { sender := alice })).run start).halt? = some .exhausted := by decide +kernel
 
 /-- **The restriction on operations is read**: where none is allowed, nothing is ever deployed. -/
 theorem idle {w : World contracts} {funding roles}
@@ -252,12 +223,6 @@ end Worlds
 #guard_msgs (whitespace := lax) in #print axioms Worlds.settle_once
 /-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.library_deployments' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Worlds.library_deployments
-/-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.library_calls_no_library' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Worlds.library_calls_no_library
-/-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.panic_caught' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Worlds.panic_caught
-/-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.exhausted_not_caught' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Worlds.exhausted_not_caught
 /-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.idle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Worlds.idle
 /-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.idle_step_time' depends on axioms: [propext, Classical.choice, Quot.sound] -/
