@@ -1,0 +1,1 @@
+| `Semantics/Surface/LowerCorrect/Jumps.lean` | No stray jump: `XRun.loop`/`doWhile` never end by `break` or `continue`, nor does a surface body that `XProg.lowerLoops` accepts (`XProg.lowerLoops_noStray`), so `XProg.runTop` sees a halt, a normal end or a `return` (`XProg.lowerLoops_runTop`). Nothing about the lowered statement's run. |
