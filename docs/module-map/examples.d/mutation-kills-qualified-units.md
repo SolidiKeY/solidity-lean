@@ -1,0 +1,1 @@
+| `Examples/MutationKills/QualifiedUnits.lean` | Properties of `Frontend/QualifiedUnits/` definitions (`BaseKind`, `basePathsSyntax`, `TypePaths.step`/`head`, `externalKey`, `isExternal`, `hides`, `overload`, `nominal`, `owns`, `ownerScope`, `partsSyntax`, `normalize`) that fail under the mutants the existing modules accepted. |
