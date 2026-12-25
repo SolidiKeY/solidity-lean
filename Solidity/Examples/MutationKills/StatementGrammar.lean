@@ -314,7 +314,8 @@ theorem hardStatementToken_iff (t : Tok) :
     cases r <;> cases h <;> first | rfl | exact absurd rfl hr
 
 /-- Exactly these tokens are refused by `simpleHead`; the simple statements that start with
-`revert` have their own constructor, `revertExpr`.  Mutants: `simpleHead` also excludes `(`, `[`, `returns` or Boolean literals. -/
+`revert` have their own constructor, `revertExpr`.  Mutants: `simpleHead`
+also excludes `(`, `[`, `returns` or Boolean literals. -/
 theorem simpleHead_false_iff (t : Tok) : simpleHead t = false ↔
     t ∈ [.kw .if_, .kw .for_, .kw .while_, .kw .do_, .kw .continue_, .kw .break_, .kw .try_,
       .kw .return_, .kw .emit, .kw .assembly, .kw .unchecked, .kw .else_, .kw .catch_,
@@ -341,8 +342,8 @@ theorem revertExprNext_false_iff (ts : List Tok) :
 /-! ## The fixture inventory -/
 
 /-- A checked fixture is accepted exactly when its source parses, and then its profile is
-that of the parsed tree and every constructor it requires is observed there.  Mutants: `statementFixtureCheck`
-ignores `accepts` or `profile`. -/
+that of the parsed tree and every constructor it requires is observed there.  Mutants:
+`statementFixtureCheck` ignores `accepts` or `profile`. -/
 theorem statementFixtureCheck_sound {c : StatementFixture} (h : statementFixtureCheck c = true) :
     (c.accepts = true ↔ ∃ u, parse (ascii c.source) = .ok u) ∧
     ∀ u, parse (ascii c.source) = .ok u →
