@@ -1,0 +1,12 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/ForSource.lean:Solidity.XRun.forRun_stopped": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForSource.lean:Solidity.XRun.loop_congr_body": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
