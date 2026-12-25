@@ -1,0 +1,51 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.enter_get": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.enter_thin": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.enter_up": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.goes_eval": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.goes_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.goes_true": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.resume_get": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.resume_thin": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.thin_body": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.turn_again_rel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.turn_stop_rel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.TurnEnd.kept": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileTurn.lean:Solidity.XLower.DoWhile.TurnEnd.up": [
+  "propext"
+ ]
+}
