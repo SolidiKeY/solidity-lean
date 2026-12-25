@@ -6,7 +6,8 @@ import Solidity.Backend.PrimitivePackets.Comparisons.LocalReads
 
 Each theorem is a law of a definition of `Backend/PrimitivePackets/Bitwise/` or
 `Backend/PrimitivePackets/Comparisons/` that one small change of the definition breaks,
-where the modules importing it still checked.  The docstrings name the change.
+where the core modules importing it still checked (`Bridge/` was not run).  The docstrings
+name the change.
 -/
 
 namespace Solidity.Examples.MutationKills.BackendPrimitivePackets
