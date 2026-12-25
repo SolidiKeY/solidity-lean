@@ -262,7 +262,6 @@ import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MutationKills.HashKeccak
-import Solidity.Examples.MutationKills.SurfaceLoops
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
@@ -329,6 +328,7 @@ import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Roadmap.V16.CallbackControls
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.Semantics.Surface.ElabCompare
+import Solidity.Examples.Semantics.Surface.Fuel
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn

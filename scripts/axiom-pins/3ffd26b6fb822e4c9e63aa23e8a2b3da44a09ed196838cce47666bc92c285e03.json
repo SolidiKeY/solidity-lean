@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.return_leaves_block": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}
