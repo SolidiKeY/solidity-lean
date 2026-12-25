@@ -6,8 +6,8 @@ import Solidity.TokenSpec.OldKept
 
 Each theorem or check is about a definition of `Solidity/TokenSpec/` and fails after one small
 change of that definition, where the modules of `TokenSpec/` and their examples still checked.
-The docstrings name the change. A check that runs `isUint` is a `#guard`: the specification
-compiler it calls does not reduce in the kernel.
+The docstring, comment or section heading names the change. A check that runs
+`isUint` is a `#guard`: the specification compiler it calls does not reduce in the kernel.
 -/
 
 namespace Solidity.MutationKillsTokenSpec
@@ -54,8 +54,8 @@ theorem othersKept_mapping :
 /-- The binder avoids a party `\old(a)`. Mutant: only bare names are avoided. -/
 theorem othersKept_old : othersKept "bal" [spec!(\old(a))] =
     spec!(\forall uint abala; abala != \old(a) -> bal[abala] == \old(bal[abala])) := rfl
-/-- A party under `\old` is not itself under `\old`, which does not nest. Mutant: `was`
-reads its key on entry. -/
+/-- `\old(bal[x])` already reads its key on entry, so the key gets no `\old` of its own.
+Mutant: `was` applies `v` to its key. -/
 theorem burns_state : (OwnToken.ensures ⟨"COIN", "bal", "total"⟩ (atEntry Coin fn)
     (some (.burns spec!(v) spec!(asset)))).head? = some spec!(v <= \old(bal[asset])) := rfl
 /-- A move between two others owes no call. Mutant: only a move from `this` to `this` owes none. -/
@@ -70,7 +70,8 @@ theorem held_amount :
       [spec!(reserve == \old(reserve) + \old(total))] := rfl
 /-- A function owes a call and a clause for each of two tokens. Mutants: `specs` keeps the
 first token's clauses, or the first call. -/
-theorem specs_two : (TokenData.specs Coin ⟨[.ext usd, .ext { usd with name := "EUR", held := "total" }],
+theorem specs_two : (TokenData.specs Coin
+      ⟨[.ext usd, .ext { usd with name := "EUR", held := "total" }],
       [⟨"transfer", some .publicFn, [deposit, { deposit with token := "EUR" }]⟩]⟩).map
     (fun r => (r.spec.ensures, r.calls.length)) =
       [([spec!(reserve == \old(reserve) + v), spec!(total == \old(total) + v)], 2)] := rfl
@@ -87,7 +88,7 @@ obligation be valid if there is one. -/
 theorem not_discharged : ¬ Discharged Coin "redeem" := fun ⟨_, h, _⟩ => nomatch h
 /-- The committed calls are the successful runs of `f`'s own pieces from a state where the
 premises hold, and no others. The compiled pieces do not reduce in the kernel, so no concrete
-run is given. Mutants: `Committed` has no run; it does not ask that the premises hold. -/
+run is given. Mutants: `Committed` is empty; it does not ask that the premises hold. -/
 theorem committed_iff {D : Contract} {f : Name} {s t : Storage D} : Committed D f s t ↔
     ∃ (pieces : SpecPiecesContextV1 D f) (Γ Δ : NCtx) (pre : Fml D Γ.ctx) (U : Upd D Γ.ctx Δ.ctx)
       (Γ' : Ctx) (P : Prog D Δ.ctx Γ') (σ : State D Γ.ctx) (g : GlobT D σ.H) (τ : State D Δ.ctx)
@@ -128,14 +129,15 @@ def Member : Contract := contract!{ struct Msg { uint sender; } Msg msg; }
 
 /-! ## Token lines and clauses refused
 
-Mutant, in each: the rule named by the message is dropped, or skips this operand. -/
+Mutant, unless named: the rule with this message is dropped, or skips this operand. -/
 
+-- Mutants, in these two: the rule accepts a variable of addresses, which the model reads as `uint`.
 #guard verdict { Coin with widths := ("bal[]#address", 20) :: Coin.widths } coin ==
   "token COIN: bal is not a mapping to uint state variable"
 #guard refusal [] (held := "asset") == "token USD: held asset is not a uint state variable"
 #guard verdict Coin ⟨[token, .ext { usd with address := spec!(paused) }], coin.fns⟩ ==
   "token USD: the argument of IERC20(…) is not an address"
-/-- What a party that may overflow is refused with. -/
+/-- The refusal of a party that is a compound expression. -/
 def noParty (token : Name) : String := s!"transfer, token {token}: a party is not an address: " ++
   "write a variable, a literal, this or msg.sender"
 #guard refusal [⟨"COIN", .moves spec!(v) spec!(msg.sender) spec!(to + 1)⟩] == noParty "COIN"
@@ -148,12 +150,15 @@ def noParty (token : Name) : String := s!"transfer, token {token}: a party is no
 #guard refusal [⟨"COIN", .mints spec!(v) spec!(to)⟩, ⟨"COIN", .burns spec!(v) spec!(to)⟩] ==
   "transfer: two clauses on one token"
 
-/-! ## Function lists refused -/
+/-! ## Function lists refused
+
+Mutant, unless named: the rule with this message is dropped. -/
 
 /-- `Coin` with one more public function `f`, listed without a clause. -/
 def withFn (f : Name) (d : FunDecl) (tokens := coin.tokens) : String :=
   verdict { Coin with funs := (f, d) :: Coin.funs } ⟨tokens, ⟨f, some .publicFn, []⟩ :: coin.fns⟩
 #guard withFn "constructor" fn == "constructor: the specification compiler reads it as the deployment"
+-- Mutant: the rule skips returns.
 #guard withFn "get" { fn with rets := [("total", .prim .uint)] } ==
   "get: a parameter or return hides the state variable total of a token"
 -- Mutant: `Token.vars` omits the held variable.
