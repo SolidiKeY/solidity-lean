@@ -6,8 +6,7 @@ so every `f(args).push(a);` decreases with no premise. This is consistency only,
 `potential_getter` checks the getter inequality alone, at the landed `potential`. -/
 namespace Solidity.Examples.ElabTotal.ReceiverPushDecreases
 open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.ReceiverPushDecreases
-open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
-open ElabKnotLaws.RankPotential
+open ElabKnotLaws.RankPotential ElabAgree.HoistCallTailDecreases
 
 /-- Call statements cost one, every other request nothing. -/
 def cost : Call → ElabScope → Nat
@@ -34,8 +33,7 @@ theorem cost_selected (C : Contract) [FreshNames] (f args a sc st memo) :
     StmtSelectedDecreasesAt C cost (.call (.field (.call f args) "push") [a]) sc st memo :=
   receiverPush (cost_bounds C fun _ _ => True) (fun _ _ _ _ => trivial) f args a sc st memo
 
-/-- **The getter inequality at the landed `potential`**, where the passes leave the receiver no
-heavier than it was written, as in `potential_ownBounds`. -/
+/-- **The getter inequality at the landed `potential`**, if the passes add no receiver weight. -/
 theorem potential_getter {C : Contract} {sc f args a r b g as b'}
     (low : weight C r ≤ weight C (.call f args)) (h : Received (Within C) b r g as b') :
     potential C (getterCall g as) sc < potential C (.stmt (pushOn (.call f args) a)) sc := by

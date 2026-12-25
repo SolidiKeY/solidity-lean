@@ -24,14 +24,12 @@ open ElabControlProof (Obs obs_pure obs_bind obs_any obs_throw)
 abbrev pushOn (r b : RawExpr) : RawStmt := .call (.field r "push") [b]
 
 variable {C : Contract}
-
 section Shapes
 /-- Follow a successful pure run to the value it returns, on every path. -/
 local macro "peel " h:ident : tactic => `(tactic|
   repeat' first
     | with_reducible (have step := bind_ok $h; clear $h; obtain ⟨_, _, $h:ident⟩ := step)
-    | split at $h:ident
-    | cases $h:ident)
+    | split at $h:ident | cases $h:ident)
 
 private theorem one {f : RawExpr → Except String RawExpr} {e a : RawExpr} {s : RawStmt}
     (h : (RawStmt.call e [a]).mapExprsM f = .ok s) : ∃ e' a', s = .call e' [a'] ∧ f e = .ok e' := by
@@ -146,16 +144,37 @@ private theorem below {k : DecodeKnot C} {β} {F : DecodeKnot C → ElabM β} {s
     (h : HoistSlice.Covered C k F sc st memo B) : Below C k B F sc st memo :=
   let ⟨sites, trace, all⟩ := h; ⟨sites, .ofV1 trace, all⟩
 
-variable [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
+/-- What the final arm receives for a prepared push `r.push(b);`, when hoisting `e` may return
+any `e'` with `R e e'`: a getter keeps its name, its pushed argument and how many arguments it
+has, each hoisted; another receiver, which may hoist to a call, is hoisted, then the argument.
+Without a bound on the argument count, `ReceiverPushBounds.getter` would refuse each potential that
+grows with it, as `CallBounds.named` asks (compare `RankPotential.prepared_length_conflict`). For
+a getter the count is fixed here; for another receiver `R` must bound it (`Received.count`), and
+`RankPotential.Within` alone does so only at `#callValue`. -/
+inductive Received (R : RawExpr → RawExpr → Prop) (b : RawExpr) :
+    RawExpr → String → List RawExpr → RawExpr → Prop
+  | getter {g as as'} : as'.length = as.length → HoistCallTailDecreases.Prepared R as as' →
+      Received R b (.call g as) g as' b
+  | value {r g as b'} : (∀ g as, r ≠ .call g as) → R r (.call g as) → R b b' →
+      Received R b r g as b'
 
+/-- When `R` lets a returned call have at most `N` arguments, so has each received getter call. -/
+theorem Received.count {N : RawExpr → Nat} {r g as b b'} (own : ∀ g as, as.length ≤ N (.call g as))
+    (out : ∀ e g as, R e (.call g as) → as.length ≤ N e) : Received R b r g as b' → as.length ≤ N r
+  | .getter same _ => same ▸ own _ _
+  | .value _ to _ => out _ _ _ to
+
+/-- Hoisted before the final arm: a getter's arguments, or else receiver and pushed argument. -/
+def hoistedFirst (b : RawExpr) : RawExpr → List RawExpr | .call _ as => as | r => [r, b]
+
+variable [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 /-- The production knot, cut at the weighted rank of `p`. -/
 local notation "knot" => fun C p => knotWith (ElabV3.weightedRank C p) C
 
 /-- The programs a push accepts: one call returning a storage dynamic array. -/
 def StorageArray (P : SProg C) : Prop :=
   ∃ (Γ : NCtx) (ps Γf : Ctx) (g : Name) (as : Args C Γ.ctx ps) (E : Ty) (r : Var)
-    (body : Prog C ([.alias (.array E)] ++ ps) Γf),
-    P = [.of Γ (.call g as (.storage (.array E) r) body)]
+    (body : Prog C ([.alias (.array E)] ++ ps) Γf), P = [.of Γ (.call g as (.storage _ r) body)]
 
 /-- The final arm at `r.push(b);`, certified. -/
 abbrev Final (k : DecodeKnot C) (B : DecodeSite → Prop) (r b : RawExpr)
@@ -176,8 +195,7 @@ theorem final_below (r b : RawExpr) (sc : ElabScope) (st memo)
     obtain ⟨entry, pushed⟩ := call g as rfl; simp only [Final, receiverPush_dispatch]
     change Below C k B (fun K => elabCallReceiverPushWith C
       (panicProducerWithCallbacks C (fun s => K (.stmt s))
-        (fun f args res w targets ctor resNew selfFrame =>
-          K (.callRet f args res w targets ctor resNew selfFrame)))
+        (fun f args res w t c n s => K (.callRet f args res w t c n s)))
       (callBodyRec C K).hoist g as b) sc st memo
     unfold elabCallReceiverPushWith
     refine .known rfl (.bind (.call (getterCall g as) sc st memo entry) fun out st' memo' run => ?_)
@@ -333,21 +351,6 @@ theorem callArgs_count (H : RawExpr → ElabM (SProg C × RawExpr))
       | refine obs_any fun _ => ?_ | refine ite (fun _ => ?_) fun _ => ?_
     | split | dsimp only
 
-/-- What the final arm receives for a prepared push `r.push(b);`, when hoisting `e`
-may return any `e'` with `R e e'`: a getter keeps its name, its pushed argument and how many
-arguments it has, each hoisted; another receiver is hoisted, then the argument. Without the
-count, `ReceiverPushBounds.getter` would refuse every potential that grows with the argument
-count, as `CallBounds.named` asks (compare `RankPotential.prepared_length_conflict`). -/
-inductive Received (R : RawExpr → RawExpr → Prop) (b : RawExpr) :
-    RawExpr → String → List RawExpr → RawExpr → Prop
-  | getter {g as as'} : as'.length = as.length → HoistCallTailDecreases.Prepared R as as' →
-      Received R b (.call g as) g as' b
-  | value {r g as b'} : (∀ g as, r ≠ .call g as) → R r (.call g as) → R b b' →
-      Received R b r g as b'
-
-/-- Hoisted before the final arm: a getter's arguments, or else receiver and pushed argument. -/
-def hoistedFirst (b : RawExpr) : RawExpr → List RawExpr | .call _ as => as | r => [r, b]
-
 /-- **Inequalities that suffice for `f(args).push(a);`**, all at its own reader. `r.push(b);`
 ranges over the outcomes of the pure passes at any typing context, `R e e'` over
 what hoisting `e` may return. Only `p`, raw syntax, scopes and the passes occur. -/
@@ -397,8 +400,7 @@ theorem receiverPush (bounds : ReceiverPushBounds C R p)
     exact .getter (callArgs_count _ _ g as _ _ _ _ _ _ run)
       (HoistCallTailDecreases.prepared_of_outputs outputs _ g as _ _ _ _ _ _ run)
   · have value (g as) (h : r = .call g as) : False := call ⟨g, as, h⟩
-    have all : hoistedFirst b r = [r, b] := by
-      cases r <;> first | exact (value _ _ rfl).elim | rfl
+    have all : hoistedFirst b r = [r, b] := by cases r <;> first | exact (value _ _ rfl).elim | rfl
     exact value_steps value outputs (fun e he _ _ => below (hoisted e (first e (all ▸ he)) _ _))
       fun r' b' hr hb => arm r' b' fun g as same => .value value (same ▸ hr g as same) hb
 
