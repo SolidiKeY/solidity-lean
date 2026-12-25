@@ -262,8 +262,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/MeasureV3/Preprocessing.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Correctness/Elab/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
 | `Examples/ElabTotal/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
-| `Correctness/Elab/KnotStable/HoistCallTailDecreasesV2.lean`, `HoistCallTailDecreasesV2/` | [et3r-hoist-call-tail-bounds-v2.md](language.d/et3r-hoist-call-tail-bounds-v2.md) |  |
-| `Examples/ElabTotal/HoistCallTailDecreasesV2.lean` | [et3r-hoist-call-tail-bounds-v2.md](language.d/et3r-hoist-call-tail-bounds-v2.md) |  |
 | `Correctness/Elab/KnotStable/RankPotential/Potential.lean` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
 | `Examples/FreshNamesLaw.lean` | [freshnames-law.md](language.d/freshnames-law.md) |  |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | [h-typelayout.md](language.d/h-typelayout.md) |  |
@@ -291,6 +289,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/HoistBranchCongruence.lean` | [hoist-branch-agreement.md](language.d/hoist-branch-agreement.md) |  |
 | `Examples/ElabTotal/HoistBranchCongruence.lean` | [hoist-branch-agreement.md](language.d/hoist-branch-agreement.md) |  |
 | `Examples/ElabTotal/HoistBytesIndexEntry.lean` | [hoist-bytes-index-entry-cut.md](language.d/hoist-bytes-index-entry-cut.md) |  |
+| `Correctness/Elab/KnotStable/HoistCallTailDecreasesV2.lean`, `HoistCallTailDecreasesV2/` | [hoist-call-tail-bounds.md](language.d/hoist-call-tail-bounds.md) |  |
+| `Examples/ElabTotal/HoistCallTailDecreasesV2.lean` | [hoist-call-tail-bounds.md](language.d/hoist-call-tail-bounds.md) |  |
 | `Correctness/Elab/KnotStable/HoistCompoundAssignmentEntry.lean` | [hoist-compound-assignment-entry-cut.md](language.d/hoist-compound-assignment-entry-cut.md) |  |
 | `Examples/ElabTotal/HoistCompoundAssignmentEntry.lean` | [hoist-compound-assignment-entry-cut.md](language.d/hoist-compound-assignment-entry-cut.md) |  |
 | `Correctness/Elab/KnotStable/HoistConversionConditional.lean` | [hoist-conversion-cut-helper.md](language.d/hoist-conversion-cut-helper.md) |  |
