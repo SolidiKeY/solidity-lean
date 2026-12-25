@@ -328,6 +328,7 @@ import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Roadmap.V16.CallbackControls
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.Semantics.Surface.ElabCompare
+import Solidity.Examples.Semantics.Surface.Fuel
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
@@ -603,6 +604,7 @@ import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.OZPausable
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
+import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.PaymentSplitter

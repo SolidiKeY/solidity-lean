@@ -2293,6 +2293,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Unchecked
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
+import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
@@ -4343,15 +4344,18 @@ import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
+import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run
+import Solidity.Semantics.Surface.RunFuel
 import Solidity.Semantics.Surface.Syntax
 import Solidity.Semantics.Termination
 import Solidity.Semantics.Transient
