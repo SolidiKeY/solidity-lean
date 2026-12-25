@@ -11,8 +11,8 @@ namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 
 /-- The potential of hoisting an expression: its `weight`, except at a literal
-of bytes and at `address(…)`, which a dispatch itself writes. Production answers both before its
-call tail (`address` where no function has that name), so they reserve no dispatch. -/
+of bytes and at `address(…)`, which a dispatch itself writes. Production answers both before
+any dispatch (`address` where no function has that name), so they reserve none. -/
 def hoistCost (C : Contract) : RawExpr → Nat
   | .call f args =>
       if f = "address" ∨ (RawExpr.call f args).bytesLit?.isSome then 8 + weights C args
