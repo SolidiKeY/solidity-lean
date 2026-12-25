@@ -525,6 +525,16 @@ theorem ends_ret {ps Γf : Ctx} {p : PrimTy} {v : p.Denote} {args : Args C Γ ps
     cases hb : body (ret.enterT (σ.withEnv a)).st with
     | error => rw [hb] at hc; cases hc
     | ok b => rw [hb] at hc; cases hc; exact (hi ..).trans (h _ _ hb)
+/-- `p r; r = f(..); x = r;`, a call written in a clause's program: `x` holds the value `f` always returns. -/
+theorem call_result {ps Γf Δ' : Ctx} {p : PrimTy} {v : p.Denote} {P : Prog C Γ Δ'}
+    {args : Args C (.val p :: Γ) ps} {ret : CallRet (.val p :: Γ) [.val p] Δ'} {i j : Idx Δ' (.val p)}
+    {ext : Ext (.val p :: ps) Γf} {body : TStep C (.val p :: ps) Γf}
+    (hP : P.runC = TRun.seq (TRun.declLocal p none) (TRun.seq (TRun.call args ret ext body)
+      (TRun.seq (TRun.assignLocal j (.simple (.local i))) TRun.nil)))
+    (hi : ∀ {H} (e : TEnv C H _) r, TEnv.get i (ret.leaveT e r) = r.1)
+    (h : ∀ σ o, body σ = .ok o → TEnv.get .here (TEnv.drop ext o.st.env) = v) {σ o}
+    (e : Prog.run σ P = .ok o) : TEnv.get j o.st.env = v :=
+  ends_seq (fun t => TEnv.get j t.env = v) (ends_ret hi h) σ o (hP ▸ run_eq.symm.trans e)
 end Call
 /-- The body of `transfer` halts only by a revert. -/
 theorem send_reverts : Reverts (Prog.runC (call_part% 2 sendCall)) := by
@@ -614,11 +624,7 @@ theorem transferFrom_valid : ⊨ᶠ transferFrom_obligation := fun σ a b c _ =>
   refine box_of (fun _ => rfl) ?_ fun τ o h3 h => ?_
   · rw [Prog.runC, Prog.runC, Prog.runC]
     exact rev_seq rev_none (rev_seq (rev_call from_reverts) (rev_seq rev_local rev_nil))
-  have hr : TEnv.get (.there .here : Idx _ (.val .bool)) o.st.env = (true : Bool) := by
-    have h := run_eq.symm.trans h
-    rw [Prog.runC, Prog.runC, Prog.runC] at h
-    exact ends_seq (fun t => TEnv.get (.there .here : Idx _ (.val .bool)) t.env = (true : Bool))
-      (ends_ret (fun _ _ => rfl) from_result) τ o h
+  have hr := call_result (by rw [Prog.runC, Prog.runC, Prog.runC]; rfl) (fun _ _ => rfl) from_result h
   have p := transferFrom_paid h
   obtain ⟨tx, l, m⟩ := kept h rfl (W := []) rfl (by simp)
   have p : Paid (TEnv.get (.there (.there .here)) o.st.env) o.st.tx.msgSender
@@ -637,11 +643,7 @@ theorem transfer_valid : ⊨ᶠ transfer_obligation := fun σ b c _ => by
   refine box_of (fun _ => rfl) ?_ fun τ o h3 h => ?_
   · rw [Prog.runC, Prog.runC, Prog.runC]
     exact rev_seq rev_none (rev_seq (rev_call send_reverts) (rev_seq rev_local rev_nil))
-  have hr : TEnv.get (.there .here : Idx _ (.val .bool)) o.st.env = (true : Bool) := by
-    have h := run_eq.symm.trans h
-    rw [Prog.runC, Prog.runC, Prog.runC] at h
-    exact ends_seq (fun t => TEnv.get (.there .here : Idx _ (.val .bool)) t.env = (true : Bool))
-      (ends_ret (fun _ _ => rfl) send_result) τ o h
+  have hr := call_result (by rw [Prog.runC, Prog.runC, Prog.runC]; rfl) (fun _ _ => rfl) send_result h
   have p := transfer_paid h
   obtain ⟨tx, l, m⟩ := kept h rfl (W := []) rfl (by simp)
   have p : Paid (TEnv.get (.there (.there .here)) o.st.env) o.st.tx.msgSender o.st.tx.msgSender
