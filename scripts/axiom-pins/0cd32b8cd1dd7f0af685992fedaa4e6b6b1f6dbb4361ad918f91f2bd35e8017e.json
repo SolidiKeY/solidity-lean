@@ -1,0 +1,31 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.abiTupleSizeGen_enc": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.abiTupleWriteGen_enc": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.nat_excluded": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_encoderBounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_memberBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_within_conflict": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.potential_encoding_unbounded": [
+  "Quot.sound",
+  "propext"
+ ]
+}
