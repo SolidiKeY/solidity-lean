@@ -13,10 +13,11 @@ but the array builtins ("non-builtin member call"), so an accepted `a.push(e)` i
 
 **Culprit.** `Translate.lean:611` looks at the member's *name* only. solc records in
 `referencedDeclaration` that the call is a library function attached by `using L for uint[]`; the
-reader never reads that field. The other solc reader does (`Frontend.nativeMember`,
-`Solidity/Frontend/SolcJson/Body.lean:251`). An overload `push(uint[] storage, address)` is
-chosen for an address argument, which the builtin of a `uint[]` does not take; in the model an
-address is a `uint`, so the elaborator accepts the builtin.
+reader looks at that field for `assert`, `require` and `msg`, but not for a member callee. The
+other solc reader does (`Frontend.isPushCall` by `Frontend.nativeMember`,
+`Solidity/Frontend/SolcJson/Body.lean:1305` and `:251`). An overload
+`push(uint[] storage, address)` is chosen for an address argument, which the builtin of a `uint[]`
+does not take; in the model an address is a `uint`, so the elaborator accepts the builtin.
 
 **Outside source.** solc 0.8.38+commit.1835d247 (`soljson`, sha256 `6c74ffba…4312d390`) accepts
 
@@ -46,12 +47,16 @@ end. No soundness theorem is refuted: the calculus is right about the program th
 
 The functions of `P` below try shadowed names and a name used before its declaration (`shadow`), the
 three `for` shapes, tuples with empty places and overlapping targets, increments as values, a
-storage reference beside a memory copy (`structRefs`, `structCopy`; for an array `arrayRefs`),
-`unchecked` blocks and the arithmetic after them, named returns, and an unknown node kind. Each is
-refused, or its run in the model ends as solc's code does on the EVM (`expected`: compiled checks
-of these functions from the fresh state, no general claim; the `assert`s fix the values).
+storage reference beside a memory copy, `unchecked` blocks and the arithmetic after them, named
+returns, and one node kind that the reader does not know (`inlineAssembly`). Each is refused, or
+its run in the model ends as solc's code does on the EVM (`expected`). These are compiled checks of
+these functions from the fresh state, no general claim; the `assert`s fix the values.
+Limits: struct locals are refused (`structRefs`, `structCopy`), so the aliasing runs for an array
+only (`arrayRefs`). `outcome` elaborates a call of the function read; the obligations that
+`DirectRuntime` builds from it are covered by its verdicts (`verdicts`), which decide neither
+`arrayRefs` nor `checkedAfter`. A field that the reader does not know is ignored, not refused
+(`futureField`); the finding above is the only case found where such a field changes the meaning.
 
-    pragma solidity 0.8.38;
     contract P {
       struct S { uint a; }
       S s; uint x; uint[] arr; mapping(uint => uint) mp;
@@ -90,7 +95,8 @@ of these functions from the fresh state, no general claim; the `assert`s fix the
 
 `W.ast` and `P.ast` are solc's ASTs of the two contracts (`solc --ast-compact-json W.sol`, then
 `P.sol`), written in the notation below without the keys that do not matter to the reader here
-(positions, most `id`s, lvalue flags, …).
+(positions, most `id`s, lvalue flags, …). That they agree with solc's output, and the EVM results,
+were checked when this file was written; nothing in the repository rechecks them.
 -/
 
 namespace Solidity.HuntExecutableAst
@@ -290,7 +296,7 @@ theorem solc_run :
 /-- Actual: the calculus proves the program read, from every state. -/
 theorem calculus : ⊨ᶠ dl[W]{ [ f(); ] true } := by sol_auto
 
-/-- Expected: with solc's callee the same sequent is false. -/
+/-- Expected: the corresponding sequent of `Resolved`, with solc's callee, is false. -/
 theorem solc_refuted : ¬ (⊨ᶠ dl[Resolved]{ [ f(); ] true }) := fun h =>
   Modality.afterRunTR_not_panic (h (State.init _)) (by decide +kernel)
 
@@ -395,7 +401,7 @@ def P.ast : Json := contractNode "P" 430 [
 elaborator's, a failure, or the value of its `uint` return (`0` if it has none). -/
 inductive Outcome where
   | unread (reason : String)
-  | refused
+  | refused (reason : String)
   | reverts
   | returns (value : Int)
   deriving BEq, Repr
@@ -416,7 +422,7 @@ def outcome (contract : Json) (name : String) : Except String Outcome := do
     let run := if d.rets.isEmpty then RawStmt.call (.name name) []
       else .decl (.named "uint") "result" (some (.call name []))
     match elabProgS C [run] with
-    | .error _ => return .refused
+    | .error reason => return .refused reason
     | .ok ⟨Γ, program⟩ => match program.runF 1000 (State.init C) with
       | .error _ => return .reverts
       | .ok out => return .returns (firstLocal Γ out.st.env)
@@ -426,7 +432,8 @@ but `checkedAfter`, which ends in `Panic(0x11)`. -/
 def expected : List (String × Outcome) := [
   ("shadow", .returns 0),
   ("noCondition", .returns 0), ("noUpdate", .returns 0), ("headDeclaration", .returns 0),
-  ("emptyPlaces", .returns 0), ("overlap", .returns 0), ("overlapIndex", .refused),
+  ("emptyPlaces", .returns 0), ("overlap", .returns 0),
+  ("overlapIndex", .refused "mp[x]: a tuple's target that reads x, another"),
   ("postfix", .unread "unary operator"), ("prefix_", .unread "unary operator"),
   ("structRefs", .unread "compact verifier: unsupported type declaration"),
   ("structCopy", .unread "compact verifier: unsupported type declaration"),
@@ -440,6 +447,27 @@ run_elab do
     let actual ← ofExcept (outcome P.ast name)
     unless actual == wanted do throwError "{name}: {repr actual}, expected {repr wanted}"
 
+/-- The verifier's verdicts on the functions of `P`, in their order. -/
+def verdicts : List String := [
+  "proved", "proved", "proved", "proved", "proved", "proved", "unsupported", "unsupported",
+  "unsupported", "unsupported", "unsupported", "pending", "proved", "pending", "proved", "proved",
+  "unsupported"]
+
+def statuses (contract : Json) : Except String (List String) := do
+  let rows ← Tools.DirectRuntime.check (.mkObj [("contract", contract)])
+  (← rows.getArr?).toList.mapM (·.getObjValAs? String "status")
+
+run_elab do
+  let actual ← ofExcept (statuses P.ast)
+  unless actual == verdicts do throwError "verdicts for P: {actual}"
+
+-- An unknown statement kind is refused; an unknown field is ignored.
+run_elab do
+  if (Shared.executableStatements (node "FutureStatement" [])).isOk then
+    throwError "an unknown statement kind is read"
+  let read ← ofExcept (Shared.executableStatements (brk.setObjVal! "futureField" (.bool true)))
+  unless read matches [.brk] do throwError "an unknown field: {repr read}"
+
 -- The production reader returns the kernel-checked body and roots of `W`.
 run_elab do
   let base ← ofExcept (Shared.contract Shared.executableReader W.ast)
@@ -447,9 +475,8 @@ run_elab do
   let source := fn "f" 55 "nonpayable" [] (fBody (some 22))
   let (_, d) ← ofExcept (Shared.function Shared.executableReader source W.ast.compress)
   unless reprStr d.body == reprStr readBody do throwError "body of f: {repr d.body}"
-  let rows ← ofExcept (Tools.DirectRuntime.check (.mkObj [("contract", W.ast)]))
-  let statuses ← ofExcept do (← rows.getArr?).mapM (·.getObjValAs? String "status")
-  unless statuses == #["proved", "proved"] do throwError "verdicts for f and g: {statuses}"
+  let verdict ← ofExcept (statuses W.ast)
+  unless verdict == ["proved", "proved"] do throwError "verdicts for f and g: {verdict}"
 
 open Elab Command in
 run_elab do
