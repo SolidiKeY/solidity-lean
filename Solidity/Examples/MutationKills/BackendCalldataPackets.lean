@@ -7,7 +7,8 @@ import Solidity.Backend.CalldataPackets.RawUintN.Execution
 Each theorem states a property of a definition of `Backend/CalldataPackets/RawUint`,
 `RawUintN` or `RawBool` that fails under a one-change mutant of that definition, although
 the modules naming the definition still checked under it (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`).  The docstrings name the mutant.
+`docs/audits/direction-tools/mutation-run/`).  The docstrings name the mutant, and the proof
+term adapted to it where the old one no longer fitted.
 -/
 
 namespace Solidity.Examples.MutationKills.BackendCalldataPackets
@@ -15,7 +16,8 @@ namespace Solidity.Examples.MutationKills.BackendCalldataPackets
 open Solidity.Backend.CalldataPackets
 
 /-- The widths of the ABI types `uint<M>` narrower than `uint256` end at `uint248`, since
-`M` is a multiple of 8.  Mutant: `Width.narrow` is `bits ≤ 256`. -/
+`M` is a multiple of 8.  Mutant: `Width.narrow` is `bits ≤ 256`
+(the bound proof in `Width.intTy` adapted). -/
 theorem width_le_248 (n : RawUintN.Width) : n.bits ≤ 248 := by
   have aligned := n.aligned
   have narrow := n.narrow
@@ -33,7 +35,8 @@ theorem bool_table_input {D : Source.Layout} (F : Source.Fr) (off len : Nat) :
 
 /-- The views keep the requested offsets and lengths, in order: an offset is absolute in the
 calldata already, so nothing is added for the selector.
-Mutant: `rawView` records the offset `4 + request.1`. -/
+Mutant: `rawView` records the offset `4 + request.1` (the proof of `rawViews_coherent`
+adapted). -/
 theorem rawViews_references {D : Source.Layout} (F : Source.Fr) (requests : List (Nat × Nat)) :
     (RawUint.rawViews (D := D) F requests).map (fun v => (v.rawOffset, v.rawLength)) =
       requests := by
