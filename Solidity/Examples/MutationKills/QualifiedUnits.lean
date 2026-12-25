@@ -7,8 +7,9 @@ import Solidity.Frontend.QualifiedUnits.SignatureGap
 Each theorem states a property of a definition of `Frontend/QualifiedUnits/` that fails
 under a one-change mutant of that definition, although every module importing it still
 checked under the mutant (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`). The units are intrinsic fixtures, not
-compiler evidence.
+`docs/audits/direction-tools/mutation-run/`). For `inherited_in_route_order` and the array
+elements of `externalKey_calldata` they checked once one proof was adapted whose statement
+stays true. The units are intrinsic fixtures, not compiler evidence.
 -/
 
 namespace Solidity.Examples.MutationKills.QualifiedUnits
