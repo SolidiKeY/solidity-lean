@@ -341,13 +341,13 @@ ElabTotal.MeasuredKnotCompare	124204	c06a57018b78f631
 ElabTotal.ModifiedCallbackAssemblyV2	1147	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2	122583	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2.Unreserved	3681	c06a57018b78f631
-ElabTotal.RankPotential	4707	c06a57018b78f631
+ElabTotal.RankPotential	9431	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StatementPreprocessingControl	15024	c06a57018b78f631
 ElabTotal.StmtArmConditional	38226	c06a57018b78f631
 ElabTotal.StmtClosureCongruence	1925	c06a57018b78f631
 ElabTotal.StmtConditional	124795	c06a57018b78f631
-ElabTotal.StmtDecreases	19890	c06a57018b78f631
+ElabTotal.StmtDecreases	102787	c06a57018b78f631
 ElabTotal.StmtTraceExistence	639711	c06a57018b78f631
 ElabTotal.StmtTraceExistence.Final	71229	c06a57018b78f631
 ElabTotal.StmtTraceExistence.Hoist	10174	c06a57018b78f631
