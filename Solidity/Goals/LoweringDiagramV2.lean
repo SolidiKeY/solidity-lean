@@ -16,8 +16,9 @@ provable at such bodies (`Sim/Match.lean`, "Limitations").
   choose an empty frame relation.
 * Without `Diagram.FrameTotal` a global relation that pins a transaction field
   would leave `SimulatesV2` vacuous at other frames.
-* v1 gives v2 (`Sim/Match/DiagramV2.lean`), never the converse: `SimulatesV2`
-  says nothing at a static or unchecked frame.
+* `D.Simulates` gives `D.SimulatesV2` (`Sim/Match/DiagramV2.lean`), and the v1
+  goal gives the v2 goal only with `D.FrameTotal`; never the converse:
+  `SimulatesV2` says nothing at a static or unchecked frame.
 
 ## Limitations
 

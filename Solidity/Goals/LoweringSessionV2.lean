@@ -208,11 +208,11 @@ end Solidity.Goals
 /-!
 ## The v3 session lift at `diagramV4`
 
-The goal takes no hypothesis that the `partial` elaborator succeeds, so it depends
-on the elaborator kernel being total (`elabKernelTotalV2`). The per-program premises
-`Origin.deploys` and `Origin.enters` do not follow from the spelling alone: raw
-elaboration refuses a call to a function declared later (`Syntax/Elab/Arms.lean`),
-and Source accepts it.
+The goal takes no named hypothesis that the `partial` elaborator succeeds, so it
+depends on the elaborator kernel being total (`elabKernelTotalV2`). The per-program
+premises `Origin.deploys` and `Origin.enters` stay in the statement: they do not
+follow from the spelling alone, as raw elaboration refuses a call to a function
+declared later (`Syntax/Elab/Arms.lean`), and Source accepts it.
 -/
 
 namespace Solidity.Goals

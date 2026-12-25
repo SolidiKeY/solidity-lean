@@ -45,8 +45,9 @@ open Solidity.Roadmap
 open Solidity.Lowering.V08.EnvironmentProjection
   (liftWord liftAddress requestContext)
 
-/-- The frame observer's slot preimages and hashed inputs are those of the run, even on
-frame failure; the caller-side `Entry.result` decoder is not instrumented. -/
+/-- The frame observer's slot preimages and hashed inputs are among those of the run,
+even on frame failure: inclusion, not whole-session equality. The caller-side
+`Entry.result` decoder is not instrumented. -/
 def FrameInputs (I : IntrinsicSpec) (p : I.lang.Prog) (en : I.lang.Env) (r : I.lang.Res)
     (a : Solidity.Semantics.IntrinsicStorage.Inputs) : Prop :=
   (∀ b ∈ a.slots, b ∈ I.slotHashed p en r) ∧

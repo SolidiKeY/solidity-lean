@@ -49,8 +49,8 @@ def specPredicates : Prop :=
     ∀ (Δ : Ctx) (P : Pred C ps) (θ : Binding C Δ ps),
       (φ.foldAt? p P θ = some ψ ↔
         ∃ K : Ctxt C Δ Γ, K.pos = p ∧ φ = K.fill (P.unfold θ) ∧ ψ = K.fill (P.call θ))) ∧
-  -- (7) Unfolding, folding and rewriting by a proved equivalence, at
-  -- arguments that return in every state.
+  -- (7) Unfolding, folding, and rewriting by a proved equivalence (only
+  -- the last needs arguments that return in every state).
   (∀ φ ψ : Form C Γ, SpecTaclet C φ ψ → ∀ (Γ₀ : Ctx) (K : FCtxt C Γ Γ₀) (σ : State C Γ₀),
     holds σ (K.fill φ.toFml) ↔ holds σ (K.fill ψ.toFml)) ∧
   -- (8) A proved lemma, used at arguments that return.

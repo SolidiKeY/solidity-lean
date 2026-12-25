@@ -7,7 +7,7 @@ strict 300/1000/120000 ms bounds. It proves neither occurrence nor soundness.
 Unknown failed-session artifacts remain unknown; missing history is UNVERIFIABLE.
 PROPOSED SIGNATURES below are specification obligations, not Lean constants,
 axioms, caller parameters or implemented interfaces. Every OPEN item requires
-concrete definitions and proofs.
+concrete definitions and proofs after separate semantic approval.
 RUNTIME (OPEN): fixedSource : SourceBundle; fixedRuntime : RuntimeIdentity.
 Retained proposed source revision: 23ace465dcbd69c07f4f34f199bbaa5f32fa28c5.
 Bundle contains exact production/loader/dependency/observer bytes, entrypoints

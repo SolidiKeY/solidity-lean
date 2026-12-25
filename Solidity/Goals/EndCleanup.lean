@@ -4,7 +4,8 @@ import Solidity.Controls.ImportClosure
 /-! The end-of-project cleanup goals: checks of committed data.
 
 * `committedTree` is regenerated from the file tree and the environment by a script,
-  never edited by hand; the gate refuses a stale copy.
+  never edited by hand; the gate refuses a stale copy. Its `goalProofs` are the
+  proof names the registered `@[goal]`s name.
 * `sizeGate` is the size component of `scripts/coord-tools/gate.sh`, evaluated on the
   merge base and the head of a change. That `gate.sh` runs it is checked by the
   gate's own tests, not in Lean.

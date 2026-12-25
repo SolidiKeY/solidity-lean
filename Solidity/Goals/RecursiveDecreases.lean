@@ -10,7 +10,7 @@ namespace Solidity.Goals
 
 open Solidity Solidity.TotalRecursion
 
-/-- For a group `F` of (mutually) recursive functions with contracts and lexicographic
+/-- `F` is a group of (mutually) recursive functions with contracts and lexicographic
 measures of `uint` components, entered from outside with an unrolling of `D` frames
 (`recDepth` in a source program). The frame obligations are stated over runs
 (`Decreases`), or in the calculus, as diamond contracts, for bodies that cannot be
