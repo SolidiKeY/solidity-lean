@@ -325,6 +325,7 @@ import Solidity.Examples.RedTeam.Typing.ConstantWrite
 import Solidity.Examples.RedTeam.Typing.EnumConversions
 import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
+import Solidity.Examples.Reentrancy.Vault
 import Solidity.Examples.Roadmap.V16.CallbackControls
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.Semantics.Surface.ElabCompare
@@ -620,6 +621,7 @@ import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.SwcWallet
 import Solidity.Examples.TotalSpecs.Timelock
+import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TotalSpecs.VestingSchedule
