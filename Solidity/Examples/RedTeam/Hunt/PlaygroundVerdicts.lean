@@ -6,38 +6,50 @@ import Solidity.Site.Playground.Sound
 /-!
 # Playground hunt: rows of `DirectRuntime.check` that solc's run contradicts
 
-`Solidity.Goals.playground` stays true: it relates a row to the obligation the runtime builds.
-The defects below are in the step before it, from the request to that obligation. No refuted
-row is false of its formula (`named_wrong`, `balance_wrong`, `supply_wrong`, `param_wrong`).
+The runtime's verdicts are sound for the obligation it builds (`checkWithGoals_sound`,
+`Solidity/Site/Playground/Sound.lean`); the open goal `Solidity.Goals.playground` speaks of that
+obligation too. The defects below are in the step before it, from the request to the obligation,
+or in what the row leaves unsaid.
 
 The requests are the AST of solc 0.8.34 (the page's pin) without source positions, selectors and
-identifiers the readers do not use. "EVM" below is solc's bytecode, legacy and via IR, run on
+identifiers the readers do not use, and with the `loopSpec` that `scripts/solc-ast.mjs` adds to
+a loop. "EVM" below is solc's bytecode, legacy and via IR, run on
 `@ethereumjs/evm` (Osaka) outside this file. `runtime[C]{ r, f }` is the formula that
 `checkWithGoals r` itself captured for `f`; the kernel cannot run the `partial` readers, so what
 `check` answers is a checked evaluation (`#guard_msgs`), and the theorems are about that formula.
 
 ## 1. A `constant` is an arbitrary storage word (`Constant`)
 
-**Culprit.** `Solidity/Frontend/ExecutableAst/Shared/Translate.lean:729`: a `constant` or an
-`immutable` becomes a storage root, its initializer kept in `inits` (`:738`), which no obligation
-of a function reads. **Actual.** `uint constant X = 5;` with `return X;` under
-`ensures \result == 5` is shown wrong, at the storage `X = 0`. **EVM.** Returns 5.
-**Fix.** Read a constant as its initializer, or assume `X == initializer`.
+**Culprit.** `Solidity/Frontend/ExecutableAst/Shared/Translate.lean:729`: a `constant` becomes a
+storage root, its initializer kept in `inits` (`:738`), which by the comment there no function's
+obligation reads. The representation is deliberate; the wrong row is its consequence.
+**Actual.** `uint constant X = 5;` with `return X;` under `ensures \result == 5` is shown wrong, at
+the storage `X = 0`. **EVM.** Returns 5. **Fix.** Read a `constant` as its initializer, or assume
+`X == initializer`. (An `immutable` takes the same path, but a constructor may set it, so this fix
+is not one for it.)
 
-## 2. The runtime drops the entry premises of the import (`Environment`)
+## 2. Facts of every call are missing from the obligation (`Environment`)
 
-**Culprit.** `Solidity/Tools/DirectRuntime.lean:18` passes `noValue := false`, no `ranges` and
-`boundValue := false` to `Problem.callPre`, whose documentation (`Solidity/Frontend/Problems.lean`)
-states the ABI range of a parameter and `msg.value < 2^128`; and the plain obligation
-(`Shared/Intrinsic.lean:48`, `:70`) does not credit `msg.value` to the balance, as the specified
-one does. **Actual.** Three true assertions are shown wrong: `a <= address(2^160 - 1)` for an
-`address a`, at `a = 2^256 - 1`; `msg.value < 2^128`; `msg.value <= address(this).balance`.
-**EVM.** All three succeed; an argument `2^160` reverts in the decoder, before the body.
-**Fix.** Pass the ranges and the bound, and book the payment in the plain obligation.
+Three true assertions of a function without a clause are shown wrong.
+
+* `msg.value < 2^128`. The import assumes this chain fact in a payable function that reads the value
+  (`Solidity/Frontend/Problems.lean:175`, `docs/semantic-gaps.md`); `Solidity/Tools/DirectRuntime.lean:18`
+  passes `boundValue := false`, and so does `Solidity/Tools/PositionedTrace.lean:195`. **EVM.**
+  Succeeds up to `2^128 - 1`; above it the assertion fails, but no account holds that much ether.
+  **Fix.** Pass the bound as the import does.
+* `msg.value <= address(this).balance`. The plain obligation (`Shared/Intrinsic.lean:48`, `:70`) does
+  not credit the payment to the balance, as the specified one does. **EVM.** Succeeds. **Fix.** Book
+  the payment.
+* `a <= address(2^160 - 1)` for an `address a`, at an `a` that is no address. An `address` is read as
+  a `uint` (known: `Solidity/Examples/RedTeam/Typing/AddressRange.lean`), and neither the runtime nor
+  the import states its range. **EVM.** Succeeds; the argument `2^160` reverts in the decoder, before
+  the body. **Fix.** Give an `address` parameter the range `0 .. 2^160 - 1`.
 
 ## 3. An unsatisfiable `requires` is shown as proved without a sign (`Vacuous`)
 
-**Culprit.** `Solidity/Tools/DirectRuntime.lean:247` (`finishRow`): the row has no field for it.
+The verdict is true, as a partial claim; what is missing is the sign.
+**Culprit.** `Solidity/Tools/DirectRuntime.lean:247` (`finishRow`): the row has no field for it, and
+the runtime does not run the opt-in audit of `Solidity/Tools/Preconditions.lean`.
 **Actual.** `requires false` with `ensures \result == 1` gives a `proved` row with an empty reason.
 **EVM.** The function returns 0. **Fix.** Report a refuted precondition in the row's reason.
 
@@ -46,16 +58,18 @@ one does. **Actual.** Three true assertions are shown wrong: `a <= address(2^160
 soljson does not produce these inputs; `check` is stated for any request.
 **Culprits.** `Solidity/Frontend/SolcJson/Contract.lean:21` (`docText`): a `documentation` that is
 no object with a `text` reads as no documentation, so its clauses are lost. `Translate.lean:377`:
-an identifier is its name; `referencedDeclaration` is not compared. **Actual.** A wrong function
-becomes proved once its documentation is a plain string; a reference redirected from `a` to `b`
-leaves the row that of `a`. **Fix.** Refuse both.
+the identifier of a variable is its name; `referencedDeclaration` is not compared.
+**Actual.** A wrong function becomes proved once its documentation is a plain string; a reference
+redirected from `a` to `b` leaves the row that of `a`. **Fix.** Refuse both.
 
 ## Points without a defect
 
 * Retry (`Loops`): wrong invariant, nested loops, `break`, `continue`, `return`. The retry proves a
   function whose loop invariant is false; its claim about the run is true.
-* Names and rows (`Rows`): two overloads keep their own clauses; a constructor, a modifier, a narrow
-  parameter, `receive` and `skip` each have a row that is not a verdict.
+* Counterexample (`Rows`): the state and argument shown violate the clause when run.
+* Names and rows (`Rows`): two overloads keep their own clauses; an empty body without a clause is
+  proved, as it should be; a constructor, a modifier, a narrow parameter, `receive` and `skip` each
+  have a row that is not a verdict.
 -/
 
 namespace Solidity.HuntPlaygroundVerdicts
@@ -72,6 +86,14 @@ def report (request : Except String Json) : Except String (List String) := do
     let retried := goals.any fun g => g.retry && some g.sourceId == id
     s!"{text "function"}: {text "status"} [{text "tag"}]{if retried then " retry" else ""}"
 
+/-- What the row of the refuted function `name` shows: the environment, then the state before. -/
+def shown (request : Except String Json) (name : String) : Except String (List String) := do
+  let (rows, _) ← checkWithGoals (← request)
+  let some row := (rowsOf rows).find? fun row => (row.getObjValAs? String "function").toOption ==
+      some name && (row.getObjValAs? String "status").toOption == some "refuted"
+    | throw s!"no refuted row for {name}"
+  return (← (← row.getObjVal? "counterexample").getObjValAs? (List String) "lines").take 2
+
 /-- The first goal the runtime itself captured for the function `name`. -/
 def captured (request : Except String Json) (name : String) : Except String RequestGoalCapture := do
   let (_, goals) ← checkWithGoals (← request)
@@ -86,8 +108,8 @@ elab_rules : term
   | `(runtime[ $c ]{ $request, $name }) =>
     elabAgainst c fun q => `((captured $request $name).map fun g => Fml.quote $q g.formula)
 
-/-- `φ` under the premise `callPre` documents and the runtime leaves off: the ABI range of an
-`address` parameter, or without a parameter the bound `msg.value < 2^128`. -/
+/-- `φ` under a premise of `callPre` the runtime leaves off: for a formula over one parameter the
+range of an `address`, which the import leaves off too; otherwise the bound `msg.value < 2^128`. -/
 def restrict {C : Contract} : Fml C [] → Fml C []
   | .all x .uint body => .all x .uint
       (.imp (Problem.callPre C [(x, .val .uint)] false [(x, 0, 2 ^ 160 - 1)]) body)
@@ -109,6 +131,9 @@ def request : Except String Json := Json.parse r#"{"contract":{"contractKind":"c
 
 /-- info: Except.ok ["named: refuted [specified]", "literal: proved [specified]"] -/
 #guard_msgs in #eval report request
+
+/-- info: Except.ok ["msg.sender = 1, msg.value = 0", "before: X = 0"] -/
+#guard_msgs in #eval shown request "named"
 
 def C : Contract := { vars := [("X", .prim .uint)], inits := [("X", .num 5)] }
 
@@ -260,7 +285,7 @@ def text : String := r#"{"contract":{"contractKind":"contract","id":116,"name":"
 def edited (old new : String) : Except String Json :=
   if text.replace old new == text then .error "no such text" else Json.parse (text.replace old new)
 
-/-- The clause as a plain string, as solc wrote documentation before 0.6. -/
+/-- The clause as a plain string. -/
 def plain : Except String Json := edited
   r#"{"nodeType":"StructuredDocumentation","text":"@custom:key ensures \\result == b"}"#
   r#""@custom:key ensures \\result == b""#
@@ -282,7 +307,7 @@ theorem node_read (n d : Json) (s : String) (h : J.opt n "documentation" = some 
     (ht : J.str? d "text" = some s) : docText n = s := by
   simp [docText, h, ht]
 
-/-- An identifier that is no compile-time constant is its name, whatever declaration `j`
+/-- A `uint256` identifier that is no compile-time constant is its name, whatever declaration `j`
 refers to. -/
 theorem reference_ignored (read : Json → Except String RawExpr) (j type : Json) (name : String)
     (hk : node j = .ok "Identifier") (hn : str j "name" = .ok name)
@@ -334,6 +359,9 @@ info: Except.ok [": unsupported [diamond]", "f: proved [specified]", "f: refuted
  "narrow: unsupported [diamond]", ": unsupported [diamond]"]
 -/
 #guard_msgs in #eval report request
+
+/-- info: Except.ok ["a = 0, msg.sender = 1, msg.value = 0", "before: x = 0"] -/
+#guard_msgs in #eval shown request "f"
 
 end Rows
 
