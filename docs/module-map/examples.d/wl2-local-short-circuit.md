@@ -1,0 +1,1 @@
+| `Examples/WordLevel/Extension/LocalBoolean.lean` | A failing right operand skipped by `&&` and `\|\|`, the same operand run and reverting, a right operand run to success, `\|\|` on two locals, and `!` in place. |

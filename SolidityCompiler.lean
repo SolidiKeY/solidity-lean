@@ -718,7 +718,7 @@ import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.Typing.CleanTailFlow.Leaves
 import Solidity.WordLevel.Extension.IntrinsicRun
-import Solidity.WordLevel.Extension.LocalArithmetic
+import Solidity.WordLevel.Extension.LocalBoolean
 import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
