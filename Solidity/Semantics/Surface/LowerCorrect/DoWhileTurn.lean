@@ -283,8 +283,8 @@ private theorem rel_mono {α β : Type} {S S' : α → β → Prop} (h : ∀ a b
   | .ok _, .ok _, hs => h _ _ hs
   | .error _, .error _, hs => hs
 
-/-- `turn_again_rel` in `TLoop.run_rel`: with an empty body the lowered loop
-halts as the source's prefix and condition repeated, `diverge` included, or
+/-- `turn_again_rel` in `TLoop.run_rel`: with an empty body and the `return`
+flag clear at the start, the lowered loop halts as the source's prefix and condition repeated, `diverge` included, or
 ends in its state, thinned, with the flags clear. -/
 example (hf : f.Hidden th) (pre : Prog C Γs Γc) (c : Val C Γc .bool) (σ : State C Γ)
     (h : TEnv.get f.ret σ.env = false) :
