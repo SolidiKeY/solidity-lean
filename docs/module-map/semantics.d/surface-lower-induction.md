@@ -1,0 +1,1 @@
+| `Semantics/Surface/LowerCorrect/Induction.lean` | The surface loop lowering at a whole body, conditional on `LowerCases` (no case proved here): lowered past the `return` flag outside every loop, a body is in `Sim` with its source (`LowerCases.body_sim`) and runs as `XProg.runTop` (`LowerCases.body_runTop`). |
