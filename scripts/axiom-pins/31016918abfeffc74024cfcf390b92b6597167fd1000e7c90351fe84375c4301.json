@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/WordLevel/Extension/LocalBoolean.lean:Solidity.Examples.WordLevel.LocalBoolean.and_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalBoolean.lean:Solidity.Examples.WordLevel.LocalBoolean.and_skips": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalBoolean.lean:Solidity.WordLevel.local_not_assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalBoolean.lean:Solidity.WordLevel.local_short_assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalBoolean.lean:Solidity.WordLevel.local_short_bin_cmp_assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalBoolean.lean:Solidity.WordLevel.local_short_local_assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

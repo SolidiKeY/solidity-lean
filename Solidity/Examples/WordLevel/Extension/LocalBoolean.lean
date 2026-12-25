@@ -56,22 +56,22 @@ theorem right_fails (a b : Bool) :
   rwa [show BinOp.add.evalT (p := .uint) rfl uMax u1 = none by decide +kernel] at h
 
 /-- `b = a && (x + y < z)` with `a = false`: the failing right operand is skipped. -/
-theorem and_skips :
+theorem and_skips : right (state false true uMax) = none ∧
     ∃ ws' m', runLocalShort .and rfl 7 8 right (state false true uMax) = some ws' ∧
       Evm.run (localShortCode .and 7 8 code) (machine false true uMax) = .ok m' 0 ∧
       ws'.locals 7 = 0 ∧ m'.store = (machine false true uMax).store := by
   obtain ⟨ws', m', hw, he, hl, _, _, hs, _⟩ := local_short_decided (rel false true uMax)
     (sim false true uMax) (op := .and) (.inl rfl) rfl ib ia (r := false) rfl right code
-  exact ⟨ws', m', hw, he, hl .bool ib, hs⟩
+  exact ⟨(right_fails _ _).1, ws', m', hw, he, hl .bool ib, hs⟩
 
 /-- `a = a || (x + y < z)` with `a = true`: skipped too, with the destination an operand. -/
-theorem or_skips :
+theorem or_skips : right (state true false uMax) = none ∧
     ∃ ws' m', runLocalShort .or rfl 8 8 right (state true false uMax) = some ws' ∧
       Evm.run (localShortCode .or 8 8 code) (machine true false uMax) = .ok m' 0 ∧
       ws'.locals 8 = 1 ∧ m'.store = (machine true false uMax).store := by
   obtain ⟨ws', m', hw, he, hl, _, _, hs, _⟩ := local_short_decided (rel true false uMax)
     (sim true false uMax) (op := .or) (.inr rfl) rfl ia ia (r := true) rfl right code
-  exact ⟨ws', m', hw, he, hl .bool ia, hs⟩
+  exact ⟨(right_fails _ _).1, ws', m', hw, he, hl .bool ia, hs⟩
 
 /-- `b = a && (x + y < z)` with `a = true`: the right operand is run and the code reverts. -/
 theorem and_reverts :
@@ -88,7 +88,7 @@ theorem and_runs :
   have h := local_short_bin_cmp_assign (rel true false u1) (sim true false u1)
     (sc := .and) (.inl rfl) rfl ib ia (op := .add) (cmp := .lt)
     rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl ix iy iz
-  rw [show evalShortT .and rfl (TEnv.get ia (env true false u1))
+  rw [show binopT .and rfl (TEnv.get ia (env true false u1))
     ((BinOp.add.evalT (p := .uint) rfl (TEnv.get ix (env true false u1))
       (TEnv.get iy (env true false u1))).bind fun r =>
         BinOp.lt.evalT (p := .uint) rfl r (TEnv.get iz (env true false u1))) =

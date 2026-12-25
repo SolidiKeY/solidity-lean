@@ -3,24 +3,16 @@ import Solidity.Evm.MemoryExpr
 
 /-!
 Short-circuit `&&`/`||` and `!` on typed Boolean locals, word level and EVM code. The code
-shapes are the existing `Evm.Memory.binaryCode` and `Evm.Memory.unaryCode`; the source's
-`BinOp.shortT` says when the left operand decides. The right operand is a parameter: word
-code and EVM code with an explicit agreement hypothesis (`RightAgrees`), needed only when
-the left operand does not decide.
+shapes are the existing `Evm.Memory.binaryCode` and `Evm.Memory.unaryCode`; `BinOp.shortT`
+says when the left operand decides, and `binopT` is the typed result. The right operand is a
+parameter: word code and EVM code with an explicit agreement hypothesis (`RightAgrees`),
+needed only when the left operand does not decide.
 -/
 
 namespace Solidity.WordLevel
 
 variable {C : Contract} {H : HTy} {Γ : Ctx} {base : Nat} {env : TEnv C H Γ}
   {ws : WState} {m : Evm.Machine}
-
-/-- The typed result of `x op t`, as `Val.evalT` runs a binary operator: `t` (`none` is a
-failure) counts only when `x` does not decide. -/
-def evalShortT (op : BinOp) (hacc : op.accepts .bool = true) (x : PrimTy.bool.Denote)
-    (t : Option PrimTy.bool.Denote) : Option (op.ret .bool).Denote :=
-  match op.shortT x with
-  | some r => some r
-  | none => t.bind (op.evalT hacc x)
 
 /-- `right` is run only when the word `a` does not decide `op`. -/
 def evalLocalShort (op : BinOp) (hacc : op.accepts .bool = true) (a : Nat)
@@ -101,7 +93,7 @@ theorem local_short_assign (hl : LocalRel base env ws) (hm : SimB ws m) {op : Bi
     (dst : Idx Γ (.val (op.ret .bool))) (lhs : Idx Γ (.val .bool))
     {t : Option PrimTy.bool.Denote} {right : WState → Option Nat} {code : List Evm.Instr}
     (ha : op.shortT (TEnv.get lhs env) = none → RightAgrees t right code ws m) :
-    match evalShortT op hacc (TEnv.get lhs env) t with
+    match binopT op hacc (TEnv.get lhs env) t with
     | none => runLocalShort op hacc (Evm.lvl base dst) (Evm.lvl base lhs) right ws = none ∧
         Evm.run (localShortCode op (Evm.lvl base dst) (Evm.lvl base lhs) code) m = .revert
     | some v => ∃ ws' m',
@@ -110,13 +102,13 @@ theorem local_short_assign (hl : LocalRel base env ws) (hm : SimB ws m) {op : Bi
         Assigned base (TEnv.set dst v env) (Evm.lvl base dst) ws ws' m m' := by
   cases hx : op.shortT (TEnv.get lhs env) with
   | some r =>
-    simp only [evalShortT, hx]
+    simp only [binopT, hx]
     exact local_short_decided hl hm hop hacc dst lhs hx right code
   | none =>
     have hc := short_code_run hop _ code (local_read_evm hl hm lhs)
     have hr := ha hx
     simp only [hx] at hc
-    simp only [evalShortT, hx, runLocalShort, evalLocalShort, hl .bool lhs, decodeLocal_word,
+    simp only [binopT, hx, runLocalShort, evalLocalShort, hl .bool lhs, decodeLocal_word,
       Option.bind_eq_bind, Option.bind_some, localShortCode]
     cases t with
     | none => exact ⟨by rw [hr.1]; rfl, Evm.run_append_revert (hc.trans hr.2)⟩
@@ -141,7 +133,7 @@ theorem local_short_local_assign (hl : LocalRel base env ws) (hm : SimB ws m) {o
     (right := fun s => some (s.locals (Evm.lvl base rhs))) (code := [.mload (Evm.lvl base rhs)])
     fun _ => ⟨congrArg some (hl .bool rhs), local_read_evm hl hm rhs⟩
   have he : ∃ v, op.evalT hacc (TEnv.get lhs env) (TEnv.get rhs env) = some v ∧
-      evalShortT op hacc (TEnv.get lhs env) (some (TEnv.get rhs env)) = some v := by
+      binopT op hacc (TEnv.get lhs env) (some (TEnv.get rhs env)) = some v := by
     generalize TEnv.get lhs env = x
     generalize TEnv.get rhs env = y
     rcases hop with rfl | rfl <;> cases x <;> cases y <;> exact ⟨_, rfl, rfl⟩
@@ -150,7 +142,7 @@ theorem local_short_local_assign (hl : LocalRel base env ws) (hm : SimB ws m) {o
   obtain ⟨ws', m', h⟩ := h
   exact ⟨v, ws', m', he, h⟩
 
-/-! ### A checked operation and a comparison as the right operand: `x op y cmp z` -/
+/-! ### An arithmetic operation and a comparison as the right operand: `x op y cmp z` -/
 
 def evalLocalBinCmp (p : PrimTy) (op cmp : BinOp) (hacc : op.accepts p = true)
     (hcmp : cmp.accepts (op.ret p) = true) (x y z : Nat) (ws : WState) : Option Nat :=
@@ -218,7 +210,7 @@ theorem local_short_bin_cmp_assign (hl : LocalRel base env ws) (hm : SimB ws m) 
     (hcand : cmp ≠ .and) (hcor : cmp ≠ .or) (hcmp : cmp.accepts (op.ret p) = true)
     (hb : cmp.ret (op.ret p) = .bool)
     (x y : Idx Γ (.val p)) (z : Idx Γ (.val (op.ret p))) :
-    match evalShortT sc hscc (TEnv.get lhs env)
+    match binopT sc hscc (TEnv.get lhs env)
       (hb ▸ (op.evalT hacc (TEnv.get x env) (TEnv.get y env)).bind fun r =>
         cmp.evalT hcmp r (TEnv.get z env)) with
     | none => runLocalShort sc hscc (Evm.lvl base dst) (Evm.lvl base lhs)
