@@ -22,8 +22,7 @@ plans it found as a `#replay_toStep` table; the file keeps the table, and
 its replay tries no `rfl` the search saw fail and undoes no split.  The rules
 whose dispatcher branches on what no side condition decides by computing
 (an array's element type, a call's arguments, a read through a hole that
-is a copy, a conditional written to a member), and ten more whose replay was
-among the slowest, are proved by hand first.
+is a copy, a conditional written to a member) are proved by hand first.
 
 `RuleKit.lean` is imported for today's `Premise` and holes, which the
 printers (`Calculus/Delab.lean`) read.
@@ -297,78 +296,6 @@ section Hand
 
 variable {k : Nat} {m : Modality} {Γ : Ctx}
 
-/-! What the dispatcher does on a hole, stated once: a rule below that writes
-through a hole splits its source once, not once per hole. -/
-
-/-- A read into a ready storage hole is the hole's `readStep`. -/
-private theorem SHole.step_fill {T : Ty} (lhs : SHole C Γ T) (h : lhs.isTarget = true)
-    (l : Loc C Γ T) : ∃ root field index,
-      Stmt.step k m (lhs.fill (.loc l)) = lhs.readStep k root field index l := by
-  cases lhs with
-  | «local» i => exact ⟨_, _, _, rfl⟩
-  | rebind i => exact ⟨_, _, _, rfl⟩
-  | copy l' hm =>
-    cases l' with
-    | root => exact ⟨_, _, _, rfl⟩
-    | field b f hf => exact ⟨_, _, _, if_pos (c := b.isSimple = true) h⟩
-    | index it b i =>
-      have h := (Bool.and_eq_true _ _).mp h
-      cases i <;> first
-        | exact ⟨_, _, _, if_pos (c := b.isSimple = true) h.1⟩
-        | cases h.2
-
-/-- A read into a ready memory hole is the hole's `readStep`. -/
-private theorem MHole.step_fill {T : Ty} (lhs : MHole C Γ T) (h : lhs.isTarget = true) :
-    ∃ field index, ∀ l : MLoc C Γ T,
-      Stmt.step k m (lhs.fill l) = lhs.readStep k field index l := by
-  cases lhs with
-  | «local» i => exact ⟨_, _, fun _ => rfl⟩
-  | rebind i => exact ⟨_, _, fun _ => rfl⟩
-  | write l =>
-    cases l with
-    | field b f hf =>
-      cases b with
-      | var => exact ⟨_, _, fun _ => rfl⟩
-      | loc => cases h
-    | index a b i =>
-      cases b with
-      | var => cases i <;> first | exact ⟨_, _, fun _ => rfl⟩ | cases h
-      | loc => cases h
-
-/-- A conditional written to a ready value hole is `ternaryStep`'s. -/
-private theorem VHole.step_fill_ternary {p : PrimTy} (lhs : VHole C Γ p) (h : lhs.isTarget = true)
-    (c : Val C Γ .bool) (a b : Val C Γ p) :
-    Stmt.step k m (lhs.fill (c.ternary a b)) = ternaryStep k lhs c a b := by
-  cases lhs with
-  | «local» => rfl
-  | store l => cases l with
-    | root => rfl
-    | field b => cases hb : b.isSimple <;> dsimp only [Stmt.step, VHole.fill] <;>
-        simp only [assignStep, hb] <;> rfl
-    | index _ b i => cases hb : b.isSimple <;> dsimp only [Stmt.step, VHole.fill] <;>
-        simp only [assignStep, hb] <;> (try cases i) <;> rfl
-  | mem l =>
-    cases l with
-    | field b => cases b <;> first | rfl | cases h
-    | index _ b i => cases b <;> first | (cases i <;> first | rfl | cases h) | cases h
-
-/-- A value that is not a conditional is not lowered. -/
-private theorem VHole.lower_notTernary {p : PrimTy} (lhs : VHole C Γ p) (other : Premise C Γ Γ)
-    {e : Val C Γ p} (h : e.notTernary = true) : lhs.lower k other e = other := by
-  cases e <;> first | rfl | cases h
-
-/-- A copy into a ready target other than a state variable is `copyStep`'s. -/
-private theorem assignStep_copy {R : RefTy} {l : Loc C Γ (.ref R)} (ht : l.isTarget = true)
-    (hr : l.isRoot = false) (p : SPath C Γ (.ref R)) (hm : (Ty.ref R).mapFree = true) :
-    assignStep k l (.copy p hm) = copyStep k l hm p := by
-  cases l with
-  | root => cases hr
-  | field b f hf => exact if_pos ht
-  | index it b i =>
-    cases i <;> first
-      | exact if_pos ((Bool.and_eq_true _ _).mp ht).1
-      | exact absurd ((Bool.and_eq_true _ _).mp ht).2 Bool.false_ne_true
-
 /-- `ifElseSplit`: the branches are not joinable. -/
 theorem Taclet.ifElseSplit.toStep {Γ₁ Γ₂ : Ctx} {thn : Prog C Γ Γ₁} {els : Prog C Γ Γ₂}
     {se : Simple C Γ .bool} (hj : Upd.ifJoin? se.lower thn els = none) :
@@ -402,17 +329,50 @@ theorem Taclet.storageIndexRead_unfold_rightSndIndex.toStep {x : Ty} {lhs : SHol
       Premise.unfold (Prog.cons (Stmt.declLocal kp (Var.fresh "ie" k) (some nse))
         (Prog.cons (lhs.up.fill (SPath.loc (Loc.index it sp.up (Val.simple (Simple.local Idx.here)))))
           Prog.nil)) Ext.refl.push := by
-  obtain ⟨_, _, _, h⟩ := lhs.step_fill (k := k) (m := m) h3 _
-  rw [h]
-  refine (if_pos h1).trans ?_
-  cases nse <;> first | rfl | cases h2
+  cases lhs with
+  | «local» i =>
+    cases nse <;> (try contradiction) <;>
+      (dsimp only [Stmt.step, SHole.fill]; simp only [localStep, SHole.readStep, h1, if_true]) <;> rfl
+  | rebind i =>
+    cases nse <;> (try contradiction) <;>
+      (dsimp only [Stmt.step, SHole.fill]; simp only [rebindStep, SHole.readStep, h1, if_true]) <;> rfl
+  | copy l hm =>
+    cases l with
+    | root => cases nse <;> (try contradiction) <;>
+        (dsimp only [Stmt.step, SHole.fill]; simp only [assignStep, SHole.readStep, h1, if_true]) <;> rfl
+    | field b f hf =>
+      simp only [SHole.isTarget, Loc.isTarget] at h3
+      cases nse <;> (try contradiction) <;>
+        (dsimp only [Stmt.step, SHole.fill]
+         simp only [assignStep, copyStep, SHole.readStep, h1, h3, if_true]) <;> rfl
+    | index it' b i =>
+      simp only [SHole.isTarget, Loc.isTarget, Bool.and_eq_true] at h3
+      obtain ⟨hb, hi⟩ := h3
+      cases i <;> (try contradiction) <;> cases nse <;> (try contradiction) <;>
+        (dsimp only [Stmt.step, SHole.fill]
+         simp only [assignStep, copyStep, SHole.readStep, h1, hb, if_true]) <;> rfl
 
 theorem Taclet.ternaryToIf.toStep {p : PrimTy} {lhs : VHole C Γ p} {se : Simple C Γ .bool}
     {thenExpr elseExpr : Val C Γ p} (h : lhs.isTarget = true) :
     Stmt.step k m (lhs.fill ((Val.simple se).ternary thenExpr elseExpr)) =
       Premise.unfold (Prog.cons (Stmt.ite (Val.simple se) (Prog.cons (lhs.fill thenExpr) Prog.nil)
-        (Prog.cons (lhs.fill elseExpr) Prog.nil)) Prog.nil) Ext.refl :=
-  lhs.step_fill_ternary h _ _ _
+        (Prog.cons (lhs.fill elseExpr) Prog.nil)) Prog.nil) Ext.refl := by
+  cases lhs with
+  | «local» => rfl
+  | store l => cases l with
+    | root => rfl
+    | field b =>
+      cases hb : b.isSimple <;> dsimp only [Stmt.step, VHole.fill] <;> simp only [assignStep, hb] <;> rfl
+    | index _ b i =>
+      cases hb : b.isSimple <;> dsimp only [Stmt.step, VHole.fill] <;> simp only [assignStep, hb] <;>
+        (try cases i) <;> rfl
+  | mem l =>
+    simp only [VHole.isTarget] at h
+    cases l with
+    | field b f hf => cases b <;> (try contradiction) <;> rfl
+    | index a b i =>
+      cases b <;> cases i <;> first | rfl | (simp only [MLoc.isTarget, MPath.isSimple, Val.isSimple, Bool.and_false, Bool.false_and,
+          Bool.false_eq_true] at h)
 
 theorem Taclet.ternaryCaptureCond.toStep {p : PrimTy} {lhs : VHole C Γ p} {nse : Val C Γ .bool}
     {thenExpr elseExpr : Val C Γ p} (h1 : nse.isSimple = false) (h : lhs.isTarget = true) :
@@ -420,8 +380,26 @@ theorem Taclet.ternaryCaptureCond.toStep {p : PrimTy} {lhs : VHole C Γ p} {nse 
       Premise.unfold (Prog.cons (Stmt.declLocal .bool (Var.fresh "se" k) (some nse))
         (Prog.cons (lhs.up.fill ((Val.simple (Simple.local Idx.here)).ternary thenExpr.up elseExpr.up))
           Prog.nil)) Ext.refl.push := by
-  rw [lhs.step_fill_ternary h]
-  cases nse <;> first | rfl | cases h1
+  cases lhs with
+  | «local» => cases nse <;> (try contradiction) <;> rfl
+  | store l => cases l with
+    | root => cases nse <;> (try contradiction) <;> rfl
+    | field b =>
+      cases hb : b.isSimple <;> cases nse <;> (try contradiction) <;>
+        dsimp only [Stmt.step, VHole.fill] <;> simp only [assignStep, hb] <;> rfl
+    | index _ b i =>
+      cases hb : b.isSimple <;> cases nse <;> (try contradiction) <;>
+        dsimp only [Stmt.step, VHole.fill] <;> simp only [assignStep, hb] <;> (try cases i) <;> rfl
+  | mem l =>
+    simp only [VHole.isTarget] at h
+    cases l with
+    | field b f hf => cases b <;> (try contradiction) <;> cases nse <;> (try contradiction) <;> rfl
+    | index a b i =>
+      cases b <;> cases i <;>
+        first
+          | (simp only [MLoc.isTarget, MPath.isSimple, Val.isSimple, Bool.and_false, Bool.false_and,
+          Bool.false_eq_true] at h; done)
+          | (cases nse <;> (try contradiction) <;> rfl)
 
 theorem Taclet.memoryFieldWrite_unfold_leftFst.toStep {s : Name} {nmp : MPath C Γ (Ty.struct s)}
     {fld : Name} {T : Ty} {hfld : C.fieldType s fld = some T} {msrc : MSrc C Γ T}
@@ -683,121 +661,21 @@ theorem LeanTaclet.whileInvariantLexDiamond.toStep {Γb : Ctx} {n : Nat}
   subst hq
   simp only [Stmt.step, loopStep, hf]
 
-theorem Taclet.storageFieldRead_unfold_rightFst.toStep {T : Ty} {lhs : SHole C Γ T} {s : Name}
-    {nsp : SPath C Γ (.struct s)} {fld : Name} {hfld : C.fieldType s fld = some T}
-    (h1 : nsp.isSimple = false) (h2 : lhs.isTarget = true) :
-    Stmt.step k m (lhs.fill (.loc (.field nsp fld hfld))) =
-      .unfold (.cons (.declStorage (.struct s) (.fresh "sp" k) (some (.path nsp)))
-        (.cons (lhs.up.fill (.loc (.field (.alias .here) fld hfld))) .nil)) (.push .refl) := by
-  obtain ⟨_, _, _, h⟩ := lhs.step_fill (k := k) (m := m) h2 _
-  rw [h]
-  exact if_neg (ne_true_of_eq_false h1)
-
-theorem Taclet.storageIndexRead_unfold_rightFst.toStep {T : Ty} {lhs : SHole C Γ T} {R : RefTy}
-    {kp : PrimTy} {it : IndexTy R kp T} {nsp : SPath C Γ (.ref R)} {e : Val C Γ kp}
-    (h1 : nsp.isSimple = false) (h2 : lhs.isTarget = true) :
-    Stmt.step k m (lhs.fill (.loc (.index it nsp e))) =
-      .unfold (.cons (.declStorage R (.fresh "sp" k) (some (.path nsp)))
-        (.cons (lhs.up.fill (.loc (.index it (.alias .here) e.up))) .nil)) (.push .refl) := by
-  obtain ⟨_, _, _, h⟩ := lhs.step_fill (k := k) (m := m) h2 _
-  rw [h]
-  exact if_neg (ne_true_of_eq_false h1)
-
-theorem Taclet.storageFieldRead_unfold_rightSndResult.toStep {R : RefTy} {loc : Loc C Γ (.ref R)}
-    {s : Name} {sp : SPath C Γ (.struct s)} {fld : Name} {hfld : C.fieldType s fld = some (.ref R)}
-    {hm : (Ty.ref R).mapFree = true} (h1 : loc.isTarget = true) (h2 : loc.isRoot = false)
-    (h3 : sp.isSimple = true) :
-    Stmt.step k m (.assign loc (.copy (.loc (.field sp fld hfld)) hm)) =
-      .unfold (.cons (.declStorage R (.fresh "sp" k) (some (.path (.loc (.field sp fld hfld)))))
-        (.cons (.assign loc.up (.copy (.alias .here) hm)) .nil)) (.push .refl) :=
-  (assignStep_copy h1 h2 _ hm).trans (if_pos h3)
-
-theorem Taclet.storageIndexRead_unfold_rightSndResult.toStep {R : RefTy} {loc : Loc C Γ (.ref R)}
-    {R' : RefTy} {kp : PrimTy} {it : IndexTy R' kp (.ref R)} {sp : SPath C Γ (.ref R')}
-    {ie : Simple C Γ kp} {hm : (Ty.ref R).mapFree = true} (h1 : loc.isTarget = true)
-    (h2 : loc.isRoot = false) (h3 : sp.isSimple = true) :
-    Stmt.step k m (.assign loc (.copy (.loc (.index it sp (.simple ie))) hm)) =
-      .unfold (.cons (.declStorage R (.fresh "sp" k) (some (.path (.loc (.index it sp (.simple ie))))))
-        (.cons (.assign loc.up (.copy (.alias .here) hm)) .nil)) (.push .refl) :=
-  (assignStep_copy h1 h2 _ hm).trans (if_pos h3)
-
-theorem Taclet.storageIndexWriteCaptureAllNonSimpleIndex.toStep {R : RefTy} {kp p : PrimTy}
-    {it : IndexTy R kp (.prim p)} {sp : SPath C Γ (.ref R)} {nse₁ : Val C Γ kp} {e : Val C Γ p}
-    (h1 : sp.isSimple = true) (h2 : nse₁.isSimple = false) (h3 : e.notTernary = true) :
-    Stmt.step k m (.assign (.index it sp nse₁) (.val e)) =
-      .unfold (.cons (.declLocal p (.fresh "se" k) (some e))
-        (.cons (.declStorage R (.fresh "sp" k) (some (.path sp.up)))
-        (.cons (.declLocal kp (.fresh "ie" k) (some nse₁.up.up))
-        (.cons (.assign (.index it (.alias (.there .here)) (.simple (.local .here)))
-          (.val (.simple (.local (.there (.there .here)))))) .nil)))) (.push (.push (.push .refl))) := by
-  refine (if_pos h1).trans ?_
-  cases nse₁ <;> first | exact VHole.lower_notTernary _ _ h3 | cases h2
-
-theorem Taclet.binopUnfoldLeft.toStep {p' : PrimTy} {v : Idx Γ (.val p')} {p : PrimTy} {op : BinOp}
-    {hop : op.accepts p = true} {hq : op.ret p = p'} {nse e : Val C Γ p}
-    (h : nse.isSimple = false) :
-    Stmt.step k m (.assignLocal v (.binop op hop hq nse e)) =
-      .unfold (.cons (.declLocal p (.fresh "se" k) (some nse))
-        (.cons (.assignLocal v.there (.binop op hop hq (.simple (.local .here)) e.up)) .nil))
-        (.push .refl) := by
-  cases nse <;> first | rfl | cases h
-
-theorem Taclet.binopUnfoldRight.toStep {k : Nat} {op : BinOp} {m : Modality} {Γ : Ctx}
-    {p' : PrimTy} {v : Idx Γ (.val p')} {p : PrimTy} {hop : op.accepts p = true} {hq : op.ret p = p'}
-    {se : Simple C Γ p}
-    {nse : Val C Γ p} (hs : op.shortCircuits = false) (h : nse.isSimple = false) :
-    Stmt.step k m (.assignLocal v (.binop op hop hq (.simple se) nse)) =
-      .unfold (.cons (.declLocal p (.fresh "se" k) (some nse))
-        (.cons (.assignLocal v.there (.binop op hop hq (.simple se.up) (.simple (.local .here))))
-          .nil)) (.push .refl) := by
-  cases nse <;> first
-    | exact if_neg (ne_true_of_eq_false hs)
-    | cases h
-
-theorem Taclet.memoryFieldRead_unfold_rightFst.toStep {T : Ty} {lhs : MHole C Γ T} {s : Name}
-    {nmp : MPath C Γ (.struct s)} {fld : Name} {hfld : C.fieldType s fld = some T}
-    (h1 : nmp.isSimple = false) (h2 : lhs.isTarget = true) :
-    Stmt.step k m (lhs.fill (.field nmp fld hfld)) =
-      .unfold (.cons (.declMem (.struct s) (.fresh "mv" k) (some (.alias nmp)) rfl
-          (MRhs.alias nmp).mapFree)
-        (.cons (lhs.up.fill (.field (.var .here (MRhs.alias nmp).mapFree) fld hfld)) .nil))
-        (.push .refl) := by
-  obtain ⟨_, _, h⟩ := lhs.step_fill (k := k) (m := m) h2
-  rw [h]
-  cases nmp <;> first | rfl | cases h1
-
-theorem Taclet.memoryIndexRead_unfold_rightFst.toStep {T : Ty} {lhs : MHole C Γ T} {R : RefTy}
-    {mk : ArrTy R T} {nmp : MPath C Γ (.ref R)} {e : Val C Γ .uint}
-    (h1 : nmp.isSimple = false) (h2 : lhs.isTarget = true) :
-    Stmt.step k m (lhs.fill (.index mk nmp e)) =
-      .unfold (.cons (.declMem R (.fresh "mv" k) (some (.alias nmp)) rfl (MRhs.alias nmp).mapFree)
-        (.cons (lhs.up.fill (.index mk (.var .here (MRhs.alias nmp).mapFree) e.up)) .nil))
-        (.push .refl) := by
-  obtain ⟨_, _, h⟩ := lhs.step_fill (k := k) (m := m) h2
-  rw [h]
-  cases nmp <;> first | rfl | cases h1
-
-theorem Taclet.memoryIndexRead_unfold_rightSndIndex.toStep {T : Ty} {lhs : MHole C Γ T} {R : RefTy}
-    {mk : ArrTy R T} {mv : Idx Γ (.mem R)} {hmv : (Ty.ref R).mapFree = true} {nse : Val C Γ .uint}
-    (h1 : nse.isSimple = false) (h2 : lhs.isTarget = true) :
-    Stmt.step k m (lhs.fill (.index mk (.var mv hmv) nse)) =
-      .unfold (.cons (.declLocal .uint (.fresh "ie" k) (some nse))
-        (.cons (lhs.up.fill (.index mk (.var mv.there hmv) (.simple (.local .here)))) .nil))
-        (.push .refl) := by
-  obtain ⟨_, _, h⟩ := lhs.step_fill (k := k) (m := m) h2
-  rw [h]
-  cases nse <;> first | rfl | cases h1
-
 end Hand
 
 /-! The plans `#derive_toStep? Taclet` and `#derive_toStep? LeanTaclet` found:
 a count of goals the prefix leaves, each closed by `rfl`. -/
 
 #replay_toStep Taclet
+  storageFieldRead_unfold_rightFst "14."
+  storageIndexRead_unfold_rightFst "14."
+  storageFieldRead_unfold_rightSndResult "8."
+  storageIndexRead_unfold_rightSndResult "8."
   storageFieldWrite_unfold_leftFst "62."
   storageFieldWriteStorageRef_unfold_leftFst "2."
   storageIndexWriteCaptureAllComplexRecv "62."
   storageIndexWriteStorageRefCaptureAllComplexRecv "2."
+  storageIndexWriteCaptureAllNonSimpleIndex "1922."
   storageIndexWriteStorageRefCaptureAllNonSimpleIndex "62."
   storageRootWriteValueRhsCapture "30."
   fieldWriteValueRhsCapture "60."
@@ -841,6 +719,8 @@ a count of goals the prefix leaves, each closed by `rfl`. -/
   memoryLengthRead "."
   memoryLengthRead_unfold_rightFst "."
   binopAssignment "23."
+  binopUnfoldLeft "711."
+  binopUnfoldRight "651."
   logicalAndShortCircuitRhs "30."
   logicalOrShortCircuitRhs "30."
   unopAssignment "."
@@ -898,6 +778,9 @@ a count of goals the prefix leaves, each closed by `rfl`. -/
   send_unfold_rightSndArgument "31."
   sendNoCallbackBox "."
   sendNoCallbackDiamond "."
+  memoryFieldRead_unfold_rightFst "4."
+  memoryIndexRead_unfold_rightFst "4."
+  memoryIndexRead_unfold_rightSndIndex "124."
   memoryFieldRead "."
   memoryIndexReadArrayValue "."
   memoryRootRebind "."
