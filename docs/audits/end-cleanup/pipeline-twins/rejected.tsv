@@ -1,0 +1,406 @@
+axis	state	module_a	decl_a	line_a	lines_a	module_b	decl_b	line_b	lines_b	similarity	reason
+dirty	cone	Solidity.AST	Ty	79	4	Solidity.Syntax.Raw	RawTy	22	6	0.42	only the name matches
+dirty	cone	Solidity.AST	toStr	1077	6	Solidity.Syntax.Elab.Context	RawTy.toStr	307	5	0.58	only the name matches
+dirty	cone	Solidity.Backend.Scalar.Checked	unsignedAddTest	47	3	Solidity.Backend.Scalar.Checked	unsignedAddTest_raw	55	16	0.08	only the name matches
+dirty	cone	Solidity.Backend.Scalar.Checked	unsignedSubTest	52	2	Solidity.Backend.Scalar.Checked	unsignedSubTest_raw	72	3	0.09	only the name matches
+dirty	cone	Solidity.Backend.Scalar.SignedChecked	signedAddTest	27	4	Solidity.Backend.Scalar.SignedChecked	signedAddTest_raw	37	20	0.10	only the name matches
+dirty	cone	Solidity.Backend.Scalar.SignedChecked	signedSubTest	32	4	Solidity.Backend.Scalar.SignedChecked	signedSubTest_raw	58	21	0.10	only the name matches
+dirty	cone	Solidity.Backend.Scalar.SignedMul	signedMulTest	21	8	Solidity.Backend.Scalar.SignedMul	signedMulTest_raw	30	71	0.05	only the name matches
+dirty	cone	Solidity.Backend.Scalar.UnsignedMul	unsignedMulTest	12	5	Solidity.Backend.Scalar.UnsignedMul	unsignedMulTest_raw	18	41	0.08	only the name matches
+dirty	cone	Solidity.Calculus.CallSummary	SEnv	55	3	Solidity.Calculus.CallSummary	clean	100	3	0.51	only the name matches
+dirty	cone	Solidity.Calculus.Fml	UpdElem	94	17	Solidity.Calculus.SurfaceNotation	RawUpdElem	148	13	0.48	only the name matches
+dirty	cone	Solidity.Calculus.Fml	Fml	197	34	Solidity.Calculus.SurfaceNotation	RawFml	163	30	0.30	only the name matches
+dirty	cone	Solidity.Calculus.Quote	qCtxRaw	48	3	Solidity.Calculus.Quote	qCtx	68	1	0.31	only the name matches
+dirty	cone	Solidity.Calculus.RuleSyntax.Grammar	Scope	386	1	Solidity.Calculus.RuleSyntax.Grammar	rawScope	389	1	0.43	only the name matches
+dirty	cone	Solidity.Calculus.Step	Stmt.maxIdx	133	34	Solidity.Syntax.Elab.Context	RawStmt.maxIdx	1207	4	0.05	only the name matches
+dirty	cone	Solidity.Calculus.SurfaceNotation	Readers	707	13	Solidity.Calculus.SurfaceNotation	readers	916	6	0.31	only the name matches
+dirty	cone	Solidity.Calculus.SurfaceNotation	tVal	924	1	Solidity.Theory.Typed.Obs.Paths	TVal	191	1	0.42	only the name matches
+dirty	cone	Solidity.Calculus.TailMode	ValidTail	69	3	Solidity.Calculus.TailMode	validTail_clean	75	2	0.58	only the name matches
+dirty	cone	Solidity.Correctness.Elab.Total	callbacks_call_output_height	662	16	Solidity.Correctness.Elab.Total	callbacks_call_output_height_raw	811	12	0.83	raw = raw expression resolved by the producer
+dirty	cone	Solidity.Correctness.Lowering.Sim.Match.Cases	StmtFamily	160	4	Solidity.Correctness.Lowering.Sim.Match.Cases	stmtFamily	166	18	0.22	only the name matches
+dirty	cone	Solidity.Correctness.Lowering.Sim.Match.Cases	ExprFamily	187	3	Solidity.Correctness.Lowering.Sim.Match.Cases	exprFamily	192	4	0.17	only the name matches
+dirty	cone	Solidity.Correctness.Lowering.Total.Contract	UniversalProducerCorrect	56	3	Solidity.Correctness.Lowering.Total.Production	universalProducerCorrect	47	6	0.27	only the name matches
+dirty	cone	Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr	WrapOp	235	3	Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr	WrapOp.raw	238	2	0.38	only the name matches
+dirty	cone	Solidity.DocLint.Model	Row	3	12	Solidity.DocLint.Model	Row.clean	16	7	0.08	only the name matches
+dirty	cone	Solidity.Evm.MemoryCompile	rawAllocationCostStmt	705	37	Solidity.Evm.MemoryCompile	allocationCostStmt	757	2	0.10	only the name matches
+dirty	cone	Solidity.Evm.MemoryCopyBound	rawCopyBoundStmt	105	39	Solidity.Evm.MemoryCopyBound	copyBoundStmt	166	2	0.07	only the name matches
+dirty	cone	Solidity.Evm.MemoryObjectAllocationCost	rawAllocationCostStmt	53	6	Solidity.Evm.MemoryObjectAllocationCost	allocationCostStmt	60	2	0.41	only the name matches
+dirty	cone	Solidity.Evm.MemoryStorageCopyCompile	rawAllocationCostStmt	567	36	Solidity.Evm.MemoryStorageCopyCompile	allocationCostStmt	618	2	0.11	only the name matches
+dirty	cone	Solidity.Frontend.Checked.Lexer	trivia	383	14	Solidity.Frontend.Checked.Token	Trivia	175	5	0.10	only the name matches
+dirty	cone	Solidity.Frontend.ExecutableAst.Shared.Boundary	Reader	17	6	Solidity.Frontend.ExecutableAst.Shared.Translate	reader	650	1	0.16	only the name matches
+dirty	cone	Solidity.Frontend.SolcJson.Yul	Literal	49	4	Solidity.Frontend.SolcJson.Yul	literal	62	23	0.05	only the name matches
+dirty	cone	Solidity.Goals.GoalPinSpecBase	Canonical	64	12	Solidity.Goals.GoalPinSpecBase	Canonical.raw	93	7	0.13	only the name matches
+dirty	cone	Solidity.Goals.GoalPinsSpec	raw	52	7	Solidity.Goals.GoalPinsSpec	Clean	322	2	0.19	raw or clean has another meaning here
+dirty	cone	Solidity.Goals.GoalPinsSpec	Label	81	5	Solidity.Goals.GoalPinsSpec	label	89	4	0.32	raw or clean has another meaning here
+dirty	cone	Solidity.Goals.GoalPinsSpec	Signature	105	6	Solidity.Goals.GoalPinsSpec	signature	123	14	0.11	raw or clean has another meaning here
+dirty	cone	Solidity.Syntax.Elab.Arms	ElabRec	37	43	Solidity.Syntax.Elab.Stmt	elabRec	1250	2	0.03	only the name matches
+dirty	cone	Solidity.Syntax.Elab.CallMeasure	decode_request_lt	135	7	Solidity.Syntax.Elab.CallOutput	raw_decode_request_lt	729	11	0.47	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Lower	AbiKind	1210	13	Solidity.Syntax.Elab.Lower	abiKind	2417	32	0.14	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Lower	AbiTy	1476	9	Solidity.Syntax.Elab.Lower	abiRawTy	1540	13	0.11	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Lower	Contractive	2604	10	Solidity.Syntax.Elab.Lower	contractive	2765	21	0.18	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Lower	LoopParts	2704	1	Solidity.Syntax.Elab.Lower	loopParts	2706	5	0.06	only the name matches
+dirty	cone	Solidity.Syntax.Elab.MeasureV3	sliceElementCopy_potential_zero	122	24	Solidity.Syntax.Elab.MeasureV3	raw_sliceElementCopy_potential_zero	150	18	0.52	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Stmt	PanicProducerRec	30	15	Solidity.Syntax.Elab.Stmt	panicProducerRec	1118	2	0.06	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Stmt	loopQ	1191	2	Solidity.Syntax.Scoped	LoopQ	316	4	0.25	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Stmt	elabScope	1199	2	Solidity.Syntax.Elab.Values	ElabScope	601	33	0.17	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Values	FunDecl.extTy?	877	5	Solidity.Syntax.Elab.Values	FunDecl.rawExtTy?	1314	6	0.42	only the name matches
+dirty	cone	Solidity.Syntax.Raw	RawStmt	143	97	Solidity.Syntax.Scoped	Stmt	405	108	0.17	only the name matches
+dirty	cone	Solidity.Tools.GoalPins	pushRaw	109	3	Solidity.Tools.GoalPins	push	120	1	0.48	raw or clean has another meaning here
+dirty	cone	Solidity.Tools.GoalPins	feedChildrenRaw	1163	17	Solidity.Tools.GoalPins	feedChildren	1209	8	0.48	raw or clean has another meaning here
+dirty	cone	Solidity.Tools.GoalPins.Correct	operations_raw_current_route	21	5	Solidity.Tools.GoalPins.Correct	operations_current_route	40	6	0.84	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	all	30	1	Solidity.Typing.CleanTailFlow.Accepts	all_clean	67	5	0.09	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	join	36	4	Solidity.Typing.CleanTailFlow.Accepts	join_clean	43	7	0.38	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	le	41	3	Solidity.Typing.CleanTailFlow.Accepts	le_clean	51	5	0.44	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	take	46	3	Solidity.Typing.CleanTailFlow.Accepts	take_clean	36	3	0.47	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	set	56	3	Solidity.Typing.CleanTailFlow.Accepts	set_clean	62	4	0.57	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	SPath.stale	68	3	Solidity.Typing.CleanTailFlow.Accepts	SPath.stale_clean	77	4	0.75	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	Loc.stale	72	3	Solidity.Typing.CleanTailFlow.Accepts	Loc.stale_clean	82	4	0.80	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	OpLoc.stale	78	3	Solidity.Typing.CleanTailFlow.Accepts	OpLoc.stale_clean	89	3	0.41	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	Args.stale	83	4	Solidity.Typing.CleanTailFlow.Accepts	Args.stale_clean	93	5	0.73	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.CleanTailFlow	CallRet.stale	89	6	Solidity.Typing.CleanTailFlow.Accepts	CallRet.stale_clean	99	7	0.38	raw or clean has another meaning here
+dirty	cone	Solidity.Typing.Constructibility	Words	1082	1	Solidity.Typing.Constructibility	Words.dirty	1088	2	0.24	only the name matches
+dirty	cone	Solidity.WordLevel.Cert	physOf_clean	242	3	Solidity.WordLevel.PassB	physOf	23	4	0.34	only the name matches
+dirty	cone	Solidity.Yul.Compilation.ScopedRawStatements	compile	49	5	Solidity.Yul.Compilation.ScopedStatements	compile	89	53	0.18	a different statement
+dirty	cone	Solidity.Yul.Views.InventoryObject	snapshotArray	57	11	Solidity.Yul.Views.InventoryObjectLaws	snapshotArray_raw	93	16	0.47	raw = physical slots against their decoded snapshot
+dirty	cone	Solidity.Yul.Views.InventoryObject	snapshotStruct	69	6	Solidity.Yul.Views.InventoryObjectLaws	snapshotStruct_raw	110	6	0.59	raw = physical slots against their decoded snapshot
+dirty	cone	Solidity.Yul.Views.InventoryObject	decodeInventoryObject	79	12	Solidity.Yul.Views.InventoryObjectLaws	decodeInventoryObject_raw	117	13	0.81	raw = physical slots against their decoded snapshot
+dirty	cone	Solidity.Yul.Views.InventorySnapshot	decodeInventoryUpdate_raw	18	13	Solidity.Yul.Views.OwnedInventory	decodeInventoryUpdate	15	5	0.64	only the name matches
+dirty	cone	Solidity.Yul.Views.InventorySnapshot	decodeInventoryUpdates_raw	50	20	Solidity.Yul.Views.OwnedInventory	decodeInventoryUpdates	21	8	0.40	only the name matches
+dirty	cone	Solidity.Yul.Views.InventorySnapshot	reencodeInventory	72	4	Solidity.Yul.Views.InventorySnapshot	reencodeInventory_raw	77	11	0.39	only the name matches
+dirty	cut-listed	Solidity.Backend.AbiEntry.RawTailGuard	reference	41	22	Solidity.Backend.AbiEntry.TailGuard	reference	50	23	0.56	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.AbiEntry.RawTailGuard	certificate	64	4	Solidity.Backend.AbiEntry.TailGuard	certificate	88	3	0.56	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.AbiEntry.RawTailGuardControls	suffix	7	1	Solidity.Backend.AbiEntry.TailGuardControls	suffix	7	1	1.00	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.AbiEntry.RawTailGuardInterface	RawTailGuardCertificate	21	9	Solidity.Backend.AbiEntry.TailGuardInterface	TailGuardCertificate	6	9	0.38	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.AbiEntry.SignedBindingControls	machine	11	5	Solidity.Backend.AbiEntry.SignedBindingControls	rawMachine	57	1	0.28	only the name matches
+dirty	cut-listed	Solidity.Backend.AbiEntry.SignedBindingControls	bound	16	1	Solidity.Backend.AbiEntry.SignedBindingControls	rawBound	58	1	0.55	only the name matches
+dirty	cut-listed	Solidity.Backend.AbiEntry.UIntBindingBody	executed	68	17	Solidity.Backend.AbiEntry.UIntBindingBody	raw_executed	111	19	0.48	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawAddress.Controls	boundary_clean	68	2	Solidity.Backend.CalldataPackets.RawAddress.Controls	boundary_dirty	71	2	0.78	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawAddress.Controls	full_entry	109	9	Solidity.Backend.CalldataPackets.RawAddress.Controls	full_dirty_entry	119	6	0.67	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawAddress.Execution	decode_clean	21	3	Solidity.Backend.CalldataPackets.RawAddress.Execution	decode_dirty	25	3	0.81	the accepting and the reverting half of one case split
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawBytesN.Controls	clean_decoded	22	1	Solidity.Backend.CalldataPackets.RawBytesN.Controls	dirty_decoded	24	1	0.77	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawBytesN.Controls	clean_copy	26	5	Solidity.Backend.CalldataPackets.RawBytesN.Controls	dirty_copy	33	2	0.57	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawBytesN.Controls	entry_values	92	1	Solidity.Backend.CalldataPackets.RawBytesN.Controls	entry_dirty_values	125	1	0.77	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawBytesN.Controls	full_entry	94	9	Solidity.Backend.CalldataPackets.RawBytesN.Controls	full_dirty_entry	127	6	0.69	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawInt.Execution	values	15	3	Solidity.Backend.CalldataPackets.RawInt.Execution	values_dirty	260	4	0.48	the accepting and the reverting half of one case split
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawUintN.Controls	dirtySecond	17	1	Solidity.Backend.CalldataPackets.RawUintN.Controls	dirty_second	33	3	0.19	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawUintN.Controls	largest_clean	44	2	Solidity.Backend.CalldataPackets.RawUintN.Controls	largest_dirty	47	4	0.50	only the name matches
+dirty	cut-listed	Solidity.Backend.CalldataPackets.RawUintN.Execution	dirty_indices	77	21	Solidity.Backend.CalldataPackets.RawUintN.Execution	clean_indices	110	14	0.56	the accepting and the reverting half of one case split
+dirty	cut-listed	Solidity.Backend.MemoryOps.PhysicalPointerWorldUnwind	ReferenceArrayAt.materialize_world_unwind	31	36	Solidity.Backend.MemoryOps.PhysicalPointerWorldUnwind	ReferenceArrayAt.materialize_dirty_world_unwind	71	51	0.75	only the name matches
+dirty	cut-listed	Solidity.Backend.MemoryOps.SourceCalldataSlice	source_uint_slice_eval	29	33	Solidity.Backend.MemoryOps.SourceUintSliceNative	source_uint_slice_raw_eval	11	18	0.41	only the name matches
+dirty	cut-listed	Solidity.Backend.MemoryOps.SourceCalldataSliceControls	slicePayload	198	1	Solidity.Backend.MemoryOps.SourceCalldataSliceControls	sliceRawPayload	385	4	0.25	only the name matches
+dirty	cut-listed	Solidity.Backend.MemoryOps.SourceCalldataUintCopyControls	payload	25	1	Solidity.Backend.MemoryOps.SourceCalldataUintCopyControls	rawPayload	1235	1	0.81	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.MemoryOps.SourceCalldataUintCopyControls	frame	35	2	Solidity.Backend.MemoryOps.SourceCalldataUintCopyControls	rawFrame	1233	1	0.58	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.MemoryOps.SourceCalldataUintCopyControls	delete_vectors	833	20	Solidity.Backend.MemoryOps.SourceCalldataUintCopyControls	raw_delete_vectors	1288	23	0.37	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.Passes.AssignmentMultiplicationControls	code	58	1	Solidity.Backend.Passes.AssignmentMultiplicationControls	unmaskedCode	117	2	0.41	only the name matches
+dirty	cut-listed	Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry	entry	124	20	Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry	Entry	281	6	0.12	only the name matches
+dirty	cut-listed	Solidity.Backend.PrimitivePackets.BitNot.Controls	result	84	15	Solidity.Backend.PrimitivePackets.BitNot.Controls	unmasked_result	160	4	0.29	only the name matches
+dirty	cut-listed	Solidity.Backend.PrimitivePackets.BitNot.Selected	value	10	2	Solidity.Backend.PrimitivePackets.BitNot.Source	masked_value	10	10	0.17	only the name matches
+dirty	cut-listed	Solidity.Backend.PrimitivePackets.BitNot.Selected	rawSelected	13	4	Solidity.Backend.PrimitivePackets.BitNot.Selected	selected	38	3	0.59	only the name matches
+dirty	cut-listed	Solidity.Backend.StorageOps.FreshMappingHistoryControls	history	27	2	Solidity.Backend.StorageOps.FreshMappingHistoryControls	dirtyHistory	115	1	0.61	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.StorageOps.FreshMappingHistoryControls	final	35	1	Solidity.Backend.StorageOps.FreshMappingHistoryControls	dirtyFinal	117	1	0.82	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.StorageOps.FreshMappingHistoryControls	complete_observations	99	8	Solidity.Backend.StorageOps.FreshMappingHistoryControls	dirty_complete_observations	160	4	0.64	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.StorageOps.FreshMappingHistoryControls	resultTarget	250	1	Solidity.Backend.StorageOps.FreshMappingHistoryControls	dirtyResultTarget	339	1	0.91	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Backend.WorldCalls.SourceBridge	evaluated	41	4	Solidity.Backend.WorldCalls.SourceBridge	evaluated_raw	47	9	0.57	only the name matches
+dirty	cut-listed	Solidity.Correctness.Lowering.Sim.Session.Binding	SpelledBody	102	8	Solidity.Correctness.Lowering.Sim.Session.Binding	spelledBody	123	2	0.30	only the name matches
+dirty	cut-listed	Solidity.Correctness.Lowering.Total.Decode.FullDomain	rawMarker	748	7	Solidity.Correctness.Lowering.Total.Decode.FullDomain	marker	833	3	0.39	only the name matches
+dirty	cut-listed	Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup	capture_scalar_raw_lookup_conversion	169	40	Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup	capture_scalar_lookup_conversion	213	30	0.44	only the name matches
+dirty	cut-listed	Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2	CandidateJBalance	747	5	Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2	candidateJBalance	753	8	0.40	only the name matches
+dirty	cut-listed	Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts	spineGuard	9	4	Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts	SpineGuard	27	11	0.19	only the name matches
+dirty	cut-listed	Solidity.Correctness.Lowering.Total.ReferenceDecode	Error	35	15	Solidity.Correctness.Lowering.Total.ReferenceDecode	RawError	439	9	0.28	only the name matches
+dirty	cut-listed	Solidity.Correctness.Lowering.Total.ReferenceDecode	Rep	224	13	Solidity.Correctness.Lowering.Total.ReferenceDecode	RawRep	495	11	0.65	only the name matches
+dirty	cut-listed	Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness	increment	10	1	Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness	rawIncrement	159	1	0.26	only the name matches
+dirty	cut-listed	Solidity.Examples.CallReduction	wrongResult	117	1	Solidity.Examples.CallReduction	wrongResultRaw	118	2	0.26	only the name matches
+dirty	cut-listed	Solidity.Examples.ElabTotal.UncheckedNegationProducerV2	ordinary_state	176	8	Solidity.Examples.ElabTotal.UncheckedNegationProducerV2	raw_ordinary_state	331	7	0.93	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Examples.ElabTotal.UncheckedNegationProducerV2	minimum_state	187	12	Solidity.Examples.ElabTotal.UncheckedNegationProducerV2	raw_minimum_state	341	11	0.95	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Examples.ElabTotal.UncheckedNegationProducerV2	self_alias_state	202	10	Solidity.Examples.ElabTotal.UncheckedNegationProducerV2	raw_self_alias_state	355	9	0.95	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Examples.ElabTotal.UncheckedNegationProducerV2	widening_minimum_state	228	13	Solidity.Examples.ElabTotal.UncheckedNegationProducerV2	raw_widening_minimum_state	370	12	0.96	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Examples.Lowering.Total.AnnotatedExpr.Provenance	rawSubtraction	10	1	Solidity.Examples.Lowering.Total.AnnotatedExpr.Provenance	subtraction	32	2	0.47	only the name matches
+dirty	cut-listed	Solidity.Examples.Lowering.Total.CaptureRationalExecution	tripleNeg	24	1	Solidity.Examples.Lowering.Total.CaptureRationalExecution	tripleNeg_raw	62	2	0.17	only the name matches
+dirty	cut-listed	Solidity.Examples.Lowering.Total.LexicalScope	decl	18	2	Solidity.Examples.Lowering.Total.LexicalScope	rawDecl	55	1	0.55	only the name matches
+dirty	cut-listed	Solidity.Examples.Tactics.CleanTail	repaired	15	2	Solidity.Examples.Tactics.CleanTail	repaired_clean	34	4	0.16	only the name matches
+dirty	cut-listed	Solidity.Examples.Tactics.CleanTail	copyRepaired	68	3	Solidity.Examples.Tactics.CleanTail	copyRepaired_clean	127	4	0.13	only the name matches
+dirty	cut-listed	Solidity.Examples.Tactics.CleanTail	matrixRepaired	86	4	Solidity.Examples.Tactics.CleanTail	matrixRepaired_clean	132	3	0.12	only the name matches
+dirty	cut-listed	Solidity.Examples.Tactics.Reachable	pushRead	80	2	Solidity.Examples.Tactics.Reachable	pushRead_clean	85	4	0.74	only the name matches
+dirty	cut-listed	Solidity.Examples.Tactics.TailMode	pushRead	29	2	Solidity.Examples.Tactics.TailMode	pushRead_clean	38	4	0.72	only the name matches
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	oldLength	15	1	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirtyOldLength	218	1	0.89	dirty = leftover storage tail, not unclean high bits
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	captured	18	1	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirtyCaptured	213	5	0.13	dirty = leftover storage tail, not unclean high bits
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	after	20	1	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirtyAfter	219	2	0.58	dirty = leftover storage tail, not unclean high bits
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	client	28	17	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirty_client	222	17	1.00	dirty = leftover storage tail, not unclean high bits
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	observations	116	3	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirty_observations	242	9	0.09	dirty = leftover storage tail, not unclean high bits
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	journal_observations	153	3	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirty_journal_observations	252	16	0.05	dirty = leftover storage tail, not unclean high bits
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	@276	276	1	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	@271	271	1	1.00	#print axioms pins
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	@279	279	1	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	@277	277	1	1.00	#print axioms pins
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	wordAt	66	2	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	rawWordAt	68	2	0.97	raw = optional storage cell against its defaulted read
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	rawView	70	1	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	view	71	1	1.00	raw = optional storage cell against its defaulted read
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	ordered	113	12	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	rawOrdered	125	12	0.93	raw = optional storage cell against its defaulted read
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	journalRows	142	6	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	rawJournalRows	148	6	0.99	raw = optional storage cell against its defaulted read
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	journalOrder	154	19	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	rawJournalOrder	174	19	0.95	raw = optional storage cell against its defaulted read
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	observations	236	1	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	raw_observations	238	1	1.00	raw = optional storage cell against its defaulted read
+dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	journal_observations	242	1	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	raw_journal_observations	244	1	1.00	raw = optional storage cell against its defaulted read
+dirty	cut-listed	Solidity.Lowering.V08.SourceClockTransactions	success	26	4	Solidity.Lowering.V08.SourceClockTransactions	rawSuccess	174	4	0.51	raw or clean has another meaning here
+dirty	cut-listed	Solidity.Lowering.V08.SourceClockTransactions	targetRun	62	6	Solidity.Lowering.V08.SourceClockTransactions	targetRawRun	196	5	0.80	raw or clean has another meaning here
+dirty	cut-listed	Solidity.Source.FailureMachineControls	journalExpected	120	1	Solidity.Source.FailureMachineControls	journalRawExpected	121	1	0.46	only the name matches
+dirty	cut-listed	Solidity.Source.FailureRuntimeControls	nestedRaw	129	1	Solidity.Source.FailureRuntimeControls	nested_raw	130	3	0.12	only the name matches
+dirty	cut-listed	Solidity.Source.ModelWidthV2	WrappingArithmetic	295	2	Solidity.Source.ModelWidthV2	WrappingArithmetic.raw	483	2	0.29	only the name matches
+dirty	cut-listed	Solidity.Source.ModelWidthV2	Bitwise	869	2	Solidity.Source.ModelWidthV2	Bitwise.raw	875	2	0.25	only the name matches
+dirty	cut-listed	Solidity.Syntax.Elab.ModifiedCallbackClosureV2	TerminalStatement	301	4	Solidity.Syntax.Elab.ModifiedCallbackClosureV2	TerminalStatement.raw	307	4	0.37	only the name matches
+dirty	cut-listed	Solidity.Syntax.Elab.UncheckedNegationEntryV2.Closure	assign_self_independent	69	5	Solidity.Syntax.Elab.UncheckedNegationEntryV2.Closure	assignRaw_self_independent	75	6	0.66	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Syntax.Elab.UncheckedNegationProducerV2	produce	115	6	Solidity.Syntax.Elab.UncheckedNegationProducerV2	produceRaw	774	2	0.48	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Syntax.Elab.UncheckedNegationProducerV2	produce_run	125	24	Solidity.Syntax.Elab.UncheckedNegationProducerV2	produceRaw_run	955	22	0.20	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Syntax.Elab.UncheckedNegationProducerV2	placed	569	6	Solidity.Syntax.Elab.UncheckedNegationProducerV2	placedRaw	979	6	1.00	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Syntax.Elab.UncheckedNegationProducerV2	withHook	707	2	Solidity.Syntax.Elab.UncheckedNegationProducerV2	withRawHook	1162	2	0.64	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Syntax.Elab.UncheckedPublicEntryV2	Callbacks	18	6	Solidity.Syntax.Elab.UncheckedPublicEntryV2	callbacks	26	5	0.26	only the name matches
+dirty	cut-listed	Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws	chain_fullwidth_primitive	508	39	Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws	chain_fullwidth_raw_primitive	632	35	0.71	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws	chain_fullwidth_enum	549	43	Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws	chain_fullwidth_raw_enum	669	38	0.72	raw = raw expression resolved by the producer
+dirty	cut-listed	Solidity.Tools.UpstreamEntry	V1Plan	329	6	Solidity.Tools.UpstreamEntry	v1Plan	336	15	0.07	only the name matches
+dirty	cut-listed	Solidity.Yul.Adapters.P6SnapshotCopyControls	source	13	2	Solidity.Yul.Adapters.P6SnapshotCopyControls	dirtySource	17	2	0.95	a different fixture; no value is cleaned
+dirty	cut-listed	Solidity.Yul.Adapters.PhysicalObjectControls	image	16	5	Solidity.Yul.Adapters.PhysicalObjectControls	image_raw	21	9	0.15	only the name matches
+dirty	cut-listed	Solidity.Yul.Adapters.RawPhysicalInventoryControls	clean	18	3	Solidity.Yul.Adapters.RawPhysicalInventoryControls	dirty	21	2	0.32	only the name matches
+dirty	cut-listed	Solidity.Yul.Checks.DirectBindings	witness	135	1	Solidity.Yul.Checks.DirectBindings	dirtyWitness	136	3	0.21	only the name matches
+dirty	cut-listed	Solidity.Yul.Checks.DirectUpdates	witness	63	1	Solidity.Yul.Checks.DirectUpdates	dirtyWitness	64	3	0.22	only the name matches
+dirty	cut-listed	Solidity.Yul.Checks.LocalBlock	initial	32	2	Solidity.Yul.Checks.LocalBlock	rawInitial	133	1	0.44	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.LocalBlock	snapshot	72	2	Solidity.Yul.Checks.LocalBlock	rawSnapshot	155	2	0.78	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.LocalBoolBinding	extended	20	2	Solidity.Yul.Checks.LocalBoolBinding	rawExtended	24	2	0.85	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.LocalBoolDivergence	rawConcrete	14	3	Solidity.Yul.Checks.LocalBoolDivergence	concrete	17	7	0.55	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.LocalBoolDoDivergence	rawConcrete	14	3	Solidity.Yul.Checks.LocalBoolDoDivergence	concrete	17	7	0.55	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.LocalBoolItems	program	12	6	Solidity.Yul.Checks.LocalBoolItems	rawProgram	28	3	0.65	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.LocalBoolItems	proof	18	2	Solidity.Yul.Checks.LocalBoolItems	rawProof	31	3	0.64	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.LocalBoolItems	one	21	1	Solidity.Yul.Checks.LocalBoolItems	rawOne	34	1	0.81	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.LocalBoolItems	two	22	1	Solidity.Yul.Checks.LocalBoolItems	rawTwo	35	1	0.81	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.RawCheckedIfHorizon	sourceStable	55	12	Solidity.Yul.Checks.RawCheckedIfHorizon	cleanSourceStable	68	14	0.73	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.RawContinueLoop	initializedAll	71	9	Solidity.Yul.Checks.RawContinueLoop	initializedCleanAll	100	15	0.65	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.RawControlDeclaration	next	24	2	Solidity.Yul.Checks.RawControlDeclaration	dirtyNext	26	4	0.38	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.RawGrowingForPost	frame	24	4	Solidity.Yul.Checks.RawGrowingForPost	dirtyFrame	84	4	0.60	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.RawPureInitPrefix	locals	15	1	Solidity.Yul.Checks.RawPureInitPrefix	rawLocals	21	2	0.72	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.RawPureInitPrefix	state	16	2	Solidity.Yul.Checks.RawPureInitPrefix	rawState	23	2	1.00	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.RawU8ForPost	continuedClean	22	2	Solidity.Yul.Checks.RawU8ForPost	continued	131	21	0.10	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.RawU8ForPost	frame	24	3	Solidity.Yul.Checks.RawU8ForPost	dirtyFrame	45	3	0.64	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Checks.WordLocals	witness	71	1	Solidity.Yul.Checks.WordLocals	dirtyWitness	72	4	0.33	only the name matches
+dirty	cut-listed	Solidity.Yul.CleanFunctions	readFunctionFields_clean	48	4	Solidity.Yul.CleanFunctions	readFunctionFields_raw	53	5	0.59	only the name matches
+dirty	cut-listed	Solidity.Yul.CleanLocals	readScalar_clean	61	3	Solidity.Yul.CleanLocals	readScalar_raw	65	4	0.68	only the name matches
+dirty	cut-listed	Solidity.Yul.Compilation.NumericExecutionControls	masked	17	1	Solidity.Yul.Compilation.NumericExecutionControls	dirty	33	1	0.43	only the name matches
+dirty	cut-listed	Solidity.Yul.Compilation.PureAssignmentShapesControls	payload	27	1	Solidity.Yul.Compilation.PureAssignmentShapesControls	dirty_payload	62	1	0.23	only the name matches
+dirty	cut-listed	Solidity.Yul.Compilation.PureVisitorShapesControls	result	17	2	Solidity.Yul.Compilation.PureVisitorShapesControls	dirty_result	51	1	0.24	only the name matches
+dirty	cut-listed	Solidity.Yul.Compilation.ScopedRawStatementControls	body	7	5	Solidity.Yul.Compilation.ScopedStatementControls	body	7	3	0.85	a different statement
+dirty	cut-listed	Solidity.Yul.Compilation.ScopedRawStatementControls	statement	12	1	Solidity.Yul.Compilation.ScopedStatementControls	statement	10	1	0.76	a different statement
+dirty	cut-listed	Solidity.Yul.Compilation.ScopedRawStatementControls	compiled	14	1	Solidity.Yul.Compilation.ScopedStatementControls	compiled	11	1	0.78	a different statement
+dirty	cut-listed	Solidity.Yul.Compilation.ScopedRawStatementControls	code	15	3	Solidity.Yul.Compilation.ScopedStatementControls	code	12	3	0.90	a different statement
+dirty	cut-listed	Solidity.Yul.Composition.FunctionPhysical	run	41	3	Solidity.Yul.Composition.FunctionPhysical	run_raw	59	13	0.37	only the name matches
+dirty	cut-listed	Solidity.Yul.Composition.LocalPhysicalControls	dirtyCode	47	4	Solidity.Yul.Composition.LocalPhysicalControls	code	52	1	0.11	only the name matches
+dirty	cut-listed	Solidity.Yul.Composition.RuntimeBlockPhysical	sample	175	3	Solidity.Yul.Composition.RuntimeBlockPhysical	sample_raw	195	2	0.62	only the name matches
+dirty	cut-listed	Solidity.Yul.Composition.UncheckedLoopPhysical	sample	189	3	Solidity.Yul.Composition.UncheckedLoopPhysical	sample_raw	219	2	0.60	only the name matches
+dirty	cut-listed	Solidity.Yul.DirtyReadback	readValue	56	8	Solidity.Yul.DirtyReadback	readValue_clean	183	2	0.50	only the name matches
+dirty	cut-listed	Solidity.Yul.DirtyReadback	readLocal	98	5	Solidity.Yul.DirtyReadback	readLocal_clean	115	3	0.55	only the name matches
+dirty	cut-listed	Solidity.Yul.DirtyReadback	evalLocal	154	9	Solidity.Yul.DirtyReadback	evalLocal_raw	279	9	0.56	only the name matches
+dirty	cut-listed	Solidity.Yul.LocalBoolControl	truth	23	2	Solidity.Yul.LocalBoolControl	truth_raw	28	2	0.59	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalBoolItemScope	drop	7	5	Solidity.Yul.LocalBoolItemScope	drop_clean	42	12	0.32	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalOperations	scalarWord	15	3	Solidity.Yul.LocalOperations	scalarWord_clean	24	4	0.65	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalOperations	boolInput_clean	32	3	Solidity.Yul.LocalOperations	boolInput_raw	36	2	0.58	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalOperations	u8Input	39	7	Solidity.Yul.LocalOperations	u8Input_clean	49	19	0.27	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalOperations	u8Binary	81	4	Solidity.Yul.LocalOperations	u8Binary_clean	185	6	0.66	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalOperations	boolNot_clean	86	5	Solidity.Yul.LocalOperations	boolNot_raw	92	3	0.67	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalState	LocalValues.clean_writeScalar	12	13	Solidity.Yul.LocalValues	writeScalar	161	4	0.51	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalState	ofClean	28	2	Solidity.Yul.LocalState	clean_ofClean	35	4	0.56	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalU8Compare	operation	10	4	Solidity.Yul.LocalU8Compare	operation_clean	15	6	0.68	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalValues	ofClean	114	8	Solidity.Yul.LocalValues	clean_ofClean	132	11	0.41	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.LocalWordView	localWordCells_scalar	122	3	Solidity.Yul.LocalWordView	localWordCells_clean_scalar	126	5	0.81	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.RawContinueLoop	refresh	13	2	Solidity.Yul.RawContinueLoop	refresh_clean	141	11	0.32	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.RawContinueLoop	all_fuel	31	23	Solidity.Yul.RawContinueLoop	all_fuel_clean	155	24	0.74	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.RawFrame	write	21	4	Solidity.Yul.RawFrame	write_clean	26	2	0.49	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.RawTypedScope	drop	29	4	Solidity.Yul.RawTypedScope	drop_clean	275	4	0.54	clean = typed source local, raw = word local: two constructors of one LocalValue
+dirty	cut-listed	Solidity.Yul.Views.ActualScalarFrameControls	af_rollback	22	2	Solidity.Yul.Views.ActualScalarFrameControls	af_rollback_raw	25	6	0.27	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.ActualScalarTransientControls	atRaw	10	1	Solidity.Yul.Views.ActualScalarTransientControls	at_raw	22	1	0.32	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.AllocationRefreshControls	rawOne	15	1	Solidity.Yul.Views.AllocationRefreshControls	one	16	1	0.33	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.ComputedAllocationWriteControls	one	13	1	Solidity.Yul.Views.ComputedAllocationWriteControls	rawOne	16	1	0.35	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.ComputedAllocationWriteControls	two	15	1	Solidity.Yul.Views.ComputedAllocationWriteControls	rawTwo	17	1	0.35	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedInventory	snapshot	11	15	Solidity.Yul.Views.FixedInventoryLaws	snapshot_raw	6	17	0.45	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedInventory	decode	27	6	Solidity.Yul.Views.FixedInventoryLaws	decode_raw	42	8	0.64	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedInventory	update	34	7	Solidity.Yul.Views.FixedInventoryLaws	update_raw	51	14	0.58	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedInventory	updates	42	8	Solidity.Yul.Views.FixedInventoryLaws	updates_raw	66	21	0.41	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedNominalInventory	snapshot	9	17	Solidity.Yul.Views.FixedNominalInventoryLaws	snapshot_raw	6	19	0.44	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedNominalInventory	decode	27	6	Solidity.Yul.Views.FixedNominalInventoryLaws	decode_raw	47	8	0.64	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedNominalInventory	update	34	7	Solidity.Yul.Views.FixedNominalInventoryLaws	update_raw	56	14	0.58	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedNominalInventory	updates	42	8	Solidity.Yul.Views.FixedNominalInventoryLaws	updates_raw	71	21	0.41	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.FixedNominalStruct	snapshotStruct	24	6	Solidity.Yul.Views.FixedNominalStruct	snapshotStruct_raw	31	8	0.57	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.Generic.Plan	OwnershipPlan.nextRaw	50	2	Solidity.Yul.Views.Generic.Plan	OwnershipPlan.next	53	2	0.89	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.IntOwnershipPlan	IntOwnershipPlan	14	4	Solidity.Yul.Views.IntOwnershipPlan	raw	53	2	0.16	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.IntOwnershipPlan	nextRaw	68	1	Solidity.Yul.Views.IntOwnershipPlan	next	69	1	1.00	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicBoundaryControls	mdDirtyRaw	36	1	Solidity.Yul.Views.MemberDynamicBoundaryControls	mdDirty	42	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicBoundaryControls	mdDirty_ready	37	4	Solidity.Yul.Views.MemberDynamicLayout	md_ready	36	1	0.44	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicGrowth	mdGrow	13	5	Solidity.Yul.Views.MemberDynamicGrowth	mdGrowRaw	17	1	0.15	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicSequenceClear	mdZeroXRaw	7	1	Solidity.Yul.Views.MemberDynamicSequenceClear	mdZeroX	13	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicSequenceClear	mdZeroYRaw	21	1	Solidity.Yul.Views.MemberDynamicSequenceClear	mdZeroY	27	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicSequencePrefix	mdSignedRaw	8	1	Solidity.Yul.Views.MemberDynamicSequencePrefix	mdSigned	14	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicSequencePrefix	mdBoolRaw	22	1	Solidity.Yul.Views.MemberDynamicSequencePrefix	mdBool	28	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicSequenceRegrow	mdRegrowXRaw	7	1	Solidity.Yul.Views.MemberDynamicSequenceRegrow	mdRegrowX	13	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberDynamicSequenceRegrow	mdRegrowYRaw	21	1	Solidity.Yul.Views.MemberDynamicSequenceRegrow	mdRegrowY	27	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MemberOwnershipPlan	MemberOwnershipPlan	14	4	Solidity.Yul.Views.MemberOwnershipPlan	raw	53	2	0.16	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.MemberOwnershipPlan	nextRaw	68	1	Solidity.Yul.Views.MemberOwnershipPlan	next	69	1	1.00	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.MixedNominalInventory	decode	9	6	Solidity.Yul.Views.MixedNominalInventoryLaws	decode_raw	7	8	0.67	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MixedNominalInventory	update	16	7	Solidity.Yul.Views.MixedNominalInventoryLaws	update_raw	16	14	0.58	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.MixedNominalInventory	updates	24	8	Solidity.Yul.Views.MixedNominalInventoryLaws	updates_raw	31	21	0.41	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.NominalInventory	snapshot	11	17	Solidity.Yul.Views.NominalInventoryLaws	snapshot_raw	6	19	0.44	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.NominalInventory	decode	29	6	Solidity.Yul.Views.NominalInventoryLaws	decode_raw	47	8	0.64	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.NominalInventory	update	36	7	Solidity.Yul.Views.NominalInventoryLaws	update_raw	56	14	0.58	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.NominalInventory	updates	44	8	Solidity.Yul.Views.NominalInventoryLaws	updates_raw	71	21	0.41	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.OwnedBoolDynamicControls	dbGrowRaw	6	1	Solidity.Yul.Views.OwnedBoolDynamicControls	dbGrow	43	5	0.20	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.OwnedBoolDynamicControls	dbZeroRaw	7	1	Solidity.Yul.Views.OwnedBoolDynamicControls	dbZero	65	6	0.13	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.OwnedBoolDynamicControls	dbAgainRaw	8	1	Solidity.Yul.Views.OwnedBoolDynamicControls	dbAgain	88	6	0.13	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.OwnedBoolOwnership	RepresentedOwnershipPlan.nextRaw	52	2	Solidity.Yul.Views.OwnedBoolOwnership	RepresentedOwnershipPlan.next	58	3	0.85	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.OwnershipPlan	OwnershipPlan	14	4	Solidity.Yul.Views.OwnershipPlan	raw	53	2	0.16	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.OwnershipPlan	nextRaw	68	1	Solidity.Yul.Views.OwnershipPlan	next	69	1	1.00	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.PackedOwnershipPlan	PackedOwnershipPlan	14	4	Solidity.Yul.Views.PackedOwnershipPlan	raw	53	2	0.16	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.PackedOwnershipPlan	nextRaw	68	1	Solidity.Yul.Views.PackedOwnershipPlan	next	69	1	1.00	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicControls	pcSigned	96	6	Solidity.Yul.Views.PrimitiveDynamicControls	pcRawSigned	101	1	0.15	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicSequence	pcUnsignedRaw	5	1	Solidity.Yul.Views.PrimitiveDynamicSequence	pcUnsigned	11	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicSequence	pcWordRaw	21	1	Solidity.Yul.Views.PrimitiveDynamicSequence	pcWord	27	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicSequence	pcBoolRaw	37	1	Solidity.Yul.Views.PrimitiveDynamicSequence	pcBool	43	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicSequence	pcBytesPlanRaw	53	1	Solidity.Yul.Views.PrimitiveDynamicSequence	pcBytesPlan	59	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicSequence	pcAddressPlanRaw	69	1	Solidity.Yul.Views.PrimitiveDynamicSequence	pcAddressPlan	75	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicSequence	pcShrinkRaw	85	1	Solidity.Yul.Views.PrimitiveDynamicSequence	pcShrink	91	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicSequence	pcZeroRaw	101	1	Solidity.Yul.Views.PrimitiveDynamicSequence	pcZero	107	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicSequence	pcRegrowRaw	117	1	Solidity.Yul.Views.PrimitiveDynamicSequence	pcRegrow	123	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicWriteControls	pcBoolZeroRaw	8	1	Solidity.Yul.Views.PrimitiveDynamicWriteControls	pcBoolZero	14	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicWriteControls	pcBoolRegrowRaw	24	1	Solidity.Yul.Views.PrimitiveDynamicWriteControls	pcBoolRegrow	30	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicWriteControls	pcBoolWriteRaw	40	1	Solidity.Yul.Views.PrimitiveDynamicWriteControls	pcBoolWrite	46	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveDynamicWriteControls	pcSignedWriteRaw	56	1	Solidity.Yul.Views.PrimitiveDynamicWriteControls	pcSignedWrite	62	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveOwnershipPlan	PrimitiveOwnershipPlan	14	4	Solidity.Yul.Views.PrimitiveOwnershipPlan	raw	53	2	0.16	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.PrimitiveOwnershipPlan	nextRaw	68	1	Solidity.Yul.Views.PrimitiveOwnershipPlan	next	69	1	1.00	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.RecursiveDynamicControls	rcGrow	86	5	Solidity.Yul.Views.RecursiveDynamicControls	rcGrowRaw	90	1	0.15	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RecursiveDynamicSequence	rcSignedRaw	5	1	Solidity.Yul.Views.RecursiveDynamicSequence	rcSigned	11	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RecursiveDynamicSequence	rcBoolRaw	19	1	Solidity.Yul.Views.RecursiveDynamicSequence	rcBool	25	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RecursiveDynamicSequence	rcZeroXRaw	33	1	Solidity.Yul.Views.RecursiveDynamicSequence	rcZeroX	39	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RecursiveDynamicSequence	rcZeroYRaw	47	1	Solidity.Yul.Views.RecursiveDynamicSequence	rcZeroY	53	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RecursiveDynamicSequence	rcRegrowXRaw	61	1	Solidity.Yul.Views.RecursiveDynamicSequence	rcRegrowX	67	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RecursiveDynamicSequence	rcRegrowYRaw	75	1	Solidity.Yul.Views.RecursiveDynamicSequence	rcRegrowY	81	3	0.25	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RecursiveOwnershipPlan	RecursiveOwnershipPlan	14	4	Solidity.Yul.Views.RecursiveOwnershipPlan	raw	53	2	0.16	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.RecursiveOwnershipPlan	nextRaw	68	1	Solidity.Yul.Views.RecursiveOwnershipPlan	next	69	1	1.00	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.RetainedAliasOwnershipControls	raoNextRaw	13	1	Solidity.Yul.Views.RetainedAliasOwnershipControls	raoNext	14	1	0.33	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RetainedChronologyControls	rh_chronological	16	4	Solidity.Yul.Views.RetainedChronologyControls	rh_raw_chronological	29	7	0.38	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RetainedEntryOwnership	CapturedOwnershipPlan.nextRaw	51	2	Solidity.Yul.Views.RetainedEntryOwnership	CapturedOwnershipPlan.next	54	2	0.93	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.RetainedOwnershipPlan	RetainedOwnershipPlan.nextRaw	51	2	Solidity.Yul.Views.RetainedOwnershipPlan	RetainedOwnershipPlan.next	54	2	0.93	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.RetainedRegrowControls	rhRegrowRaw	10	1	Solidity.Yul.Views.RetainedRegrowControls	rhRegrow	21	2	0.48	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.RetainedStorageControls	rhNextRaw	66	1	Solidity.Yul.Views.RetainedStorageControls	rhNext	67	1	0.57	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.ScalarFamilyControls	sfBytes	5	1	Solidity.Yul.Views.ScalarFamilyWriteControls	sfBytesRaw	25	1	0.38	only the name matches
+dirty	cut-listed	Solidity.Yul.Views.ScalarOwnershipPlan	ScalarOwnershipPlan	14	4	Solidity.Yul.Views.ScalarOwnershipPlan	raw	53	2	0.16	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.ScalarOwnershipPlan	nextRaw	68	1	Solidity.Yul.Views.ScalarOwnershipPlan	next	69	1	1.00	raw = physical slots against their decoded snapshot
+dirty	cut-listed	Solidity.Yul.Views.SignedDynamicCrossControls	sdCrossRaw	6	1	Solidity.Yul.Views.SignedDynamicCrossControls	sdCross	14	3	0.25	only the name matches
+dirty	outside	Solidity.Correctness.Elab.KnotStable.CallArmConditional	ReachedDecreases	30	59	Solidity.Correctness.Elab.KnotStable.CallDecreases	reachedDecreases	37	78	0.26	only the name matches
+dirty	outside	Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching	ReachedDecreasesV2	75	4	Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching	reachedDecreasesV2	112	7	0.59	only the name matches
+dirty	outside	Solidity.Site.Playground.LoopReturnClosed	hasLoopReturnEq	15	1	Solidity.Site.Playground.LoopReturnUnroll	HasLoopReturnEq	29	4	0.13	only the name matches
+dirty	outside	Solidity.Tools.RefuteFirst.GenSyntax	genStmt	54	10	Solidity.Tools.RefuteFirst.GenSyntax	genRawStmt	102	28	0.21	only the name matches
+pipeline	cone	Solidity.Calculus.ChainKit	Fml.Via	343	4	Solidity.Calculus.Fml	Fml	197	34	0.12	only the name matches
+pipeline	cone	Solidity.Calculus.ChainKit	Fml.Via.valid	494	3	Solidity.Calculus.Logic	Fml.Valid	142	1	0.30	only the name matches
+pipeline	cone	Solidity.Evm.MemoryObjectAllocator	AllocatorRepr	28	5	Solidity.Evm.MemoryObjectAllocator	AllocatorRepr.legacy	35	13	0.40	only the name matches
+pipeline	cone	Solidity.Evm.MemoryObjects	StateRepr	169	6	Solidity.Evm.MemoryObjects	StateRepr.legacy	176	6	0.49	only the name matches
+pipeline	cone	Solidity.Source.WellFormed	Settings.coder_legacy	33	3	Solidity.Source.WellFormed	Settings.coder_viaIR	37	3	0.96	the two equations of one match on the pipeline
+pipeline	cone	Solidity.Syntax.Elab.Values	checkVia	460	5	Solidity.Syntax.Elab.Values	check	466	32	0.21	only the name matches
+pipeline	cone	Solidity.Syntax.Raw	EvalOrder	392	6	Solidity.Syntax.Raw	EvalOrder.viaIR	400	1	0.26	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	decodeExtendedMemoryMember_legacy	8	19	Solidity.Yul.Views.CanonicalMemory	decodeExtendedMemoryMember	22	5	0.42	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	decodeCanonicalArray_legacy	28	8	Solidity.Yul.Views.CanonicalMemory	decodeCanonicalArray	94	2	0.50	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	decodeCanonicalFields_legacy	37	9	Solidity.Yul.Views.CanonicalMemory	decodeCanonicalFields	155	2	0.35	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	canonicalArrayState_legacy	47	6	Solidity.Yul.Views.CanonicalMemory	canonicalArrayState	209	5	0.65	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	canonicalArrayHeap_legacy	54	7	Solidity.Yul.Views.CanonicalMemory	canonicalArrayHeap	202	6	0.70	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	canonicalStructState_legacy	62	6	Solidity.Yul.Views.CanonicalMemory	canonicalStructState	269	3	0.58	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	canonicalStructHeap_legacy	69	7	Solidity.Yul.Views.CanonicalMemory	canonicalStructHeap	263	5	0.66	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	canonicalRetainedState_legacy	77	7	Solidity.Yul.Views.CanonicalRetained	canonicalRetainedState	13	7	0.57	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	canonicalRetainedHeap_legacy	85	7	Solidity.Yul.Views.CanonicalRetained	canonicalRetainedHeap	5	7	0.62	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalMemory	decodeArrayWith	62	7	Solidity.Yul.Views.CanonicalMemory	decodeArrayWith_legacy	70	6	0.31	only the name matches
+pipeline	cone	Solidity.Yul.Views.CanonicalMemory	decodeFieldsWith	140	7	Solidity.Yul.Views.CanonicalMemory	decodeFieldsWith_legacy	148	6	0.34	only the name matches
+pipeline	cut-listed	Solidity.Backend.Passes.Bytes.Coverage	Measure	45	12	Solidity.Backend.Passes.Bytes.Coverage	measure	66	6	0.27	only the name matches
+pipeline	cut-listed	Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry	entry	124	20	Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry	Entry	281	6	0.12	only the name matches
+pipeline	cut-listed	Solidity.Backend.Passes.EffectfulReferencePairControls	wrong_pipeline_capture	92	3	Solidity.Backend.Passes.EffectfulReferencePairControls	wrong_alias	96	3	0.94	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Backend.Selection.StructuredIRControls	conditionIR	12	1	Solidity.Backend.Selection.StructuredIRControls	condition	27	2	0.41	only the name matches
+pipeline	cut-listed	Solidity.Backend.Selection.StructuredIRControls	decrementIR	13	1	Solidity.Backend.Selection.StructuredIRControls	decrement	30	2	0.28	only the name matches
+pipeline	cut-listed	Solidity.Backend.Selection.StructuredIRControls	bodyIR	36	1	Solidity.Backend.Selection.StructuredIRControls	body	38	1	0.58	only the name matches
+pipeline	cut-listed	Solidity.Backend.Selection.StructuredIRControls	innerIR	40	1	Solidity.Backend.Selection.StructuredIRControls	inner	42	1	0.72	only the name matches
+pipeline	cut-listed	Solidity.Backend.Selection.StructuredIRControls	nestedIR	44	1	Solidity.Backend.Selection.StructuredIRControls	nested	46	1	0.72	only the name matches
+pipeline	cut-listed	Solidity.Calculus.ChainKit	Fml.Via.leads	487	5	Solidity.Calculus.ChainKit	Fml.Leads.via	518	3	0.41	only the name matches
+pipeline	cut-listed	Solidity.Calculus.ChainKit	Fml.LeadsK	629	2	Solidity.Calculus.ChainKit	Fml.Via.leadsK	638	4	0.37	only the name matches
+pipeline	cut-listed	Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots	rootAt	51	3	Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots	rootAt_legacy	60	2	0.54	only the name matches
+pipeline	cut-listed	Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Modular	args_eval_legacy	227	7	Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Modular	args_eval_viaIR	236	9	0.80	only the name matches
+pipeline	cut-listed	Solidity.Correctness.Lowering.Total.LoopExhaustionReference	Decoration	392	6	Solidity.Correctness.Lowering.Total.LoopExhaustionReference	Decoration.legacy	400	6	0.54	only the name matches
+pipeline	cut-listed	Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallModifierExecution	placeholder_legacy	180	15	Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallModifierExecution	placeholder_viaIR	198	21	0.71	only the name matches
+pipeline	cut-listed	Solidity.Correctness.Lowering.Total.RecursiveObservationRefinement	terminal	12	6	Solidity.Correctness.Lowering.Total.RecursiveObservationRefinement	legacy_terminal	64	16	0.18	only the name matches
+pipeline	cut-listed	Solidity.Evm.MemoryLoopScopeSourceExamples	C	9	1	Solidity.Evm.MemoryLoopScopeSourceExamples	irC	10	1	0.50	only the name matches
+pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	C	8	1	Solidity.Evm.MemoryLoopSourceExamples	irC	9	1	0.50	only the name matches
+pipeline	cut-listed	Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure	Empty	9	2	Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure	emptyLegacy	16	11	0.30	only the name matches
+pipeline	cut-listed	Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign	@93	93	2	Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign	@96	96	2	0.95	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Examples.Panic.Result	Site	19	4	Solidity.Examples.Panic.Result	legacySite	130	3	0.21	only the name matches
+pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@238	238	5	Solidity.Examples.Source.ModelWidthV2	@268	268	5	0.97	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Examples.Tactics.AggregateSlices	Views	10	40	Solidity.Examples.Tactics.AggregateSlices	viaIRViews	85	1	0.03	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.AggregateSlices	viaIRRun	86	5	Solidity.Examples.Tactics.AggregateSlices	viaIR_run	92	1	0.09	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.CreationTrySource	initial	15	1	Solidity.Examples.Tactics.CreationTrySourceIR	initialIR	11	1	0.27	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFlow	Flow	9	15	Solidity.Examples.Tactics.EntryReturnFlowIR	Flow	8	1	0.16	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFunction	Probe	9	13	Solidity.Examples.Tactics.EntryReturnFunction	ProbeIR	39	1	0.12	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.EvaluationOrder	Legacy	18	5	Solidity.Examples.Tactics.EvaluationOrder	IR	24	1	0.20	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	MemArgs	373	39	Solidity.Examples.Tactics.FunctionTypes	MemArgsIR	500	1	0.03	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.LibraryTrySource	initial	12	2	Solidity.Examples.Tactics.LibraryTrySourceIR	initialIR	11	1	0.33	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.LibraryTrySource	original_outputs	60	3	Solidity.Examples.Tactics.LibraryTrySourceIR	original_outputs_ir	23	3	0.25	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	CaptureOrder	236	5	Solidity.Examples.Tactics.OperatorAliasesImport	CaptureOrderIR	242	1	0.21	only the name matches
+pipeline	cut-listed	Solidity.Frontend.SpecOriginsV1	SpecOriginsV1	34	5	Solidity.Frontend.SpecOriginsV1	specOriginsV1	111	8	0.44	only the name matches
+pipeline	cut-listed	Solidity.Lowering.Readonly.SourceSequenceControls	arguments	12	1	Solidity.Lowering.Readonly.SourceSequenceControls	viaIR_arguments	50	3	0.16	only the name matches
+pipeline	cut-listed	Solidity.Lowering.V07.ConditionalControls	@71	71	1	Solidity.Lowering.V07.ConditionalControls	@160	160	2	0.70	only the name matches
+pipeline	cut-listed	Solidity.Lowering.V07.ReferenceRegisteredControls	@41	41	1	Solidity.Lowering.V07.ReferenceRegisteredControls	@42	42	1	0.94	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.SignedWidthCastControls	@94	94	1	Solidity.Lowering.V07.SignedWidthCastControls	@95	95	1	0.89	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.UnsignedCastControls	@83	83	1	Solidity.Lowering.V07.UnsignedCastControls	@84	84	1	0.89	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.UnsignedWidthCastControls	@91	91	1	Solidity.Lowering.V07.UnsignedWidthCastControls	@92	92	1	0.89	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.WrappedPairControls	uncaptured_read_wrong	99	3	Solidity.Lowering.V07.WrappedPairControls	stale_initial_read_wrong	103	3	0.95	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Semantics.Nondeterminism.Pipelines	orderToy	232	4	Solidity.Semantics.Nondeterminism.Pipelines	orderToy_legacy	239	2	0.29	only the name matches
+pipeline	cut-listed	Solidity.Semantics.RecursiveStorage.Legacy	KeyPath	119	6	Solidity.Semantics.RecursiveStorage.Legacy	KeyPath.legacy	126	5	0.44	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	pair	170	11	Solidity.Source.AssumptionV2.Execution	pair_legacy	255	5	0.32	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	args	183	7	Solidity.Source.AssumptionV2.Execution	args_legacy	261	5	0.33	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	converted	191	8	Solidity.Source.AssumptionV2.Execution	converted_legacy	267	6	0.35	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	reversed	200	7	Solidity.Source.AssumptionV2.Execution	reversed_legacy	274	5	0.33	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	location	211	29	Solidity.Source.AssumptionV2.Execution	location_legacy	284	22	0.15	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	334	196	Solidity.Source.AssumptionV2.Execution	run_legacy	630	12	0.04	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	733	6	Solidity.Source.AssumptionV2.Execution	run_legacy	740	9	0.44	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	757	9	Solidity.Source.AssumptionV2.Execution	run_legacy	767	13	0.30	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	796	24	Solidity.Source.AssumptionV2.Execution	run_legacy	826	13	0.27	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	848	21	Solidity.Source.AssumptionV2.Execution	run_legacy	870	11	0.24	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	927	14	Solidity.Source.AssumptionV2.Execution	run_legacy	943	17	0.32	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	977	48	Solidity.Source.AssumptionV2.Execution	run_legacy	1086	14	0.18	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	1113	13	Solidity.Source.AssumptionV2.Execution	run_legacy	1131	12	0.40	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	1155	25	Solidity.Source.AssumptionV2.Execution	run_legacy	1192	14	0.29	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	1230	15	Solidity.Source.AssumptionV2.Execution	run_legacy	1267	10	0.27	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	1294	28	Solidity.Source.AssumptionV2.Execution	run_legacy	1329	15	0.24	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	Stmt.erase_legacy	1347	2	Solidity.Source.AssumptionV2.Syntax	Stmt.erase	58	13	0.23	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	Items.erase_legacy	1350	2	Solidity.Source.AssumptionV2.Syntax	Items.erase	72	6	0.43	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	BlockCalls	1354	5	Solidity.Source.AssumptionV2.Execution	legacy	1369	4	0.13	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	1406	17	Solidity.Source.AssumptionV2.Execution	run_legacy	1429	12	0.43	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Execution	run	1455	19	Solidity.Source.AssumptionV2.Execution	run_legacy	1480	13	0.35	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	tryCall	105	30	Solidity.Source.AssumptionV2.Recursive	tryCall_legacy	222	19	0.33	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	old	138	54	Solidity.Source.AssumptionV2.Recursive	old_legacy	242	19	0.12	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	run	193	19	Solidity.Source.AssumptionV2.Recursive	run_legacy	262	6	0.31	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	Family	272	19	Solidity.Source.AssumptionV2.Recursive	LegacyFamily	876	23	0.26	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	arguments	296	6	Solidity.Source.AssumptionV2.Recursive	arguments	927	5	0.40	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	expressionCalls	303	8	Solidity.Source.AssumptionV2.Recursive	expressionCalls	933	11	0.61	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	blockCalls	312	3	Solidity.Source.AssumptionV2.Recursive	blockCalls	945	5	0.61	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	itemsCalls	316	3	Solidity.Source.AssumptionV2.Recursive	itemsCalls	951	5	0.53	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	forCalls	320	3	Solidity.Source.AssumptionV2.Recursive	forCalls	957	5	0.56	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	statementCalls	327	7	Solidity.Source.AssumptionV2.Recursive	statementCalls	963	9	0.69	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	modifierCalls	335	3	Solidity.Source.AssumptionV2.Recursive	modifierCalls	973	4	0.75	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	bodyCall	341	3	Solidity.Source.AssumptionV2.Recursive	bodyCall	978	4	0.75	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	addressCalls	345	3	Solidity.Source.AssumptionV2.Recursive	addressCalls	983	6	0.63	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	dispatchCalls	349	5	Solidity.Source.AssumptionV2.Recursive	dispatchCalls	990	7	0.49	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	zero	356	19	Solidity.Source.AssumptionV2.Recursive	LegacyFamily.zero	901	3	0.04	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	successor	378	20	Solidity.Source.AssumptionV2.Recursive	successor	1000	42	0.64	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	family	403	3	Solidity.Source.AssumptionV2.Recursive	family_legacy	1047	5	0.57	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	Stmt.Unannotated	489	11	Solidity.Source.AssumptionV2.Recursive	Stmt.unannotated_legacy	513	2	0.24	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	Items.Unannotated	500	5	Solidity.Source.AssumptionV2.Recursive	Items.unannotated_legacy	515	2	0.40	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	Body.Unannotated	507	1	Solidity.Source.AssumptionV2.Recursive	Body.unannotated_legacy	517	1	0.51	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Recursive	Program.Unannotated	509	3	Solidity.Source.AssumptionV2.Recursive	Program.unannotated_legacy	518	2	0.31	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Syntax	Body	82	3	Solidity.Source.AssumptionV2.Syntax	Body.legacy	86	1	0.42	only the name matches
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Syntax	Program	90	3	Solidity.Source.AssumptionV2.Syntax	Program.legacy	94	3	0.46	only the name matches
+pipeline	cut-listed	Solidity.Source.ModelWidthV2	Integer	21	4	Solidity.Source.ModelWidthV2.Typing	legacyInteger	409	7	0.06	only the name matches
+pipeline	cut-listed	Solidity.Storage.Representation.GraphCompatibility	inlineSize_legacy	6	35	Solidity.Storage.Representation.GraphLayout	inlineSize	40	2	0.12	only the name matches
+pipeline	cut-listed	Solidity.Tools.UpstreamEntry	Plan	353	8	Solidity.Tools.UpstreamEntry	plan	364	23	0.11	only the name matches
+pipeline	cut-listed	Solidity.Yul.Adapters.FrameHeapControls	@213	213	1	Solidity.Yul.Adapters.FrameHeapControls	@215	215	1	0.91	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Yul.Adapters.P6InputControls	@112	112	5	Solidity.Yul.Adapters.P6InputControls	@118	118	5	0.96	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Yul.Adapters.P6ResidualCapacityControls	destinationStop	22	1	Solidity.Yul.Adapters.P6ResidualCapacityControls	sourceStop	23	1	0.91	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Yul.Adapters.P6ResidualCopyControls	@111	111	1	Solidity.Yul.Adapters.P6ResidualCopyControls	@113	113	1	0.88	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Yul.Adapters.P6ResidualSequenceControls	@69	69	1	Solidity.Yul.Adapters.P6ResidualSequenceControls	@71	71	1	0.94	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Yul.Checks.LocalCompareHorizon	legacyObserved	8	7	Solidity.Yul.Checks.LocalCompareHorizon	viaObserved	16	3	0.73	only the name matches
+pipeline	cut-listed	Solidity.Yul.Checks.LocalU8Representation	legacySelection	104	8	Solidity.Yul.Checks.LocalU8Representation	viaSelection	113	3	0.69	only the name matches
+pipeline	cut-listed	Solidity.Yul.LocalOperations	uncheckedU8Add	125	7	Solidity.Yul.LocalOperations	uncheckedU8Add_legacy	133	3	0.47	only the name matches
+pipeline	outside	Solidity.MachineSpec.ObligationRun.Pieces	Shape	37	8	Solidity.MachineSpec.ObligationRun.Pieces	shape	47	37	0.12	only the name matches

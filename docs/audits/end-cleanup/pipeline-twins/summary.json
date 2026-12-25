@@ -1,0 +1,142 @@
+{
+ "base": "7e1c95689dbef35d4d99b7b35226665139c27773",
+ "before": "8bacf6237703a2fdb2f7e9ee673498c8cb70f91d",
+ "removed_since": {
+  "modules": 385,
+  "lines": 44748,
+  "cut_listed_modules": 379,
+  "cut_listed_lines": 44464,
+  "cut_listed_still_present": 6665,
+  "pairs": 5
+ },
+ "modules": 8957,
+ "lines": 1545954,
+ "cone_modules": 1917,
+ "declarations": 190172,
+ "totals": {
+  "dirty/cut-listed/exact": {
+   "pairs": 10,
+   "lines": 36,
+   "smaller_side_lines": 18
+  },
+  "dirty/cut-listed/near": {
+   "pairs": 8,
+   "lines": 34,
+   "smaller_side_lines": 17
+  },
+  "pipeline/cone/exact": {
+   "pairs": 9,
+   "lines": 36,
+   "smaller_side_lines": 18
+  },
+  "pipeline/cone/near": {
+   "pairs": 4,
+   "lines": 8,
+   "smaller_side_lines": 4
+  },
+  "pipeline/cut-listed/exact": {
+   "pairs": 230,
+   "lines": 1295,
+   "smaller_side_lines": 647
+  },
+  "pipeline/cut-listed/near": {
+   "pairs": 77,
+   "lines": 880,
+   "smaller_side_lines": 433
+  }
+ },
+ "records": {
+  "Artifact": {
+   "pairs": 10,
+   "cone_pairs": 7,
+   "lines": 44,
+   "smaller_side_lines": 22
+  },
+  "Imported": {
+   "pairs": 154,
+   "cone_pairs": 0,
+   "lines": 950,
+   "smaller_side_lines": 475
+  },
+  "Observed": {
+   "pairs": 61,
+   "cone_pairs": 3,
+   "lines": 569,
+   "smaller_side_lines": 280
+  },
+  "Operands": {
+   "pairs": 4,
+   "cone_pairs": 0,
+   "lines": 108,
+   "smaller_side_lines": 54
+  },
+  "Ordered": {
+   "pairs": 36,
+   "cone_pairs": 0,
+   "lines": 277,
+   "smaller_side_lines": 138
+  },
+  "Payload": {
+   "pairs": 18,
+   "cone_pairs": 0,
+   "lines": 70,
+   "smaller_side_lines": 35
+  },
+  "Pipeline": {
+   "pairs": 51,
+   "cone_pairs": 3,
+   "lines": 174,
+   "smaller_side_lines": 87
+  },
+  "Placeholder": {
+   "pairs": 4,
+   "cone_pairs": 0,
+   "lines": 97,
+   "smaller_side_lines": 46
+  }
+ },
+ "rejected": {
+  "dirty: #print axioms pins": 2,
+  "dirty: a different fixture; no value is cleaned": 12,
+  "dirty: a different statement": 5,
+  "dirty: clean = typed source local, raw = word local: two constructors of one LocalValue": 33,
+  "dirty: dirty = leftover storage tail, not unclean high bits": 6,
+  "dirty: only the name matches": 171,
+  "dirty: raw = optional storage cell against its defaulted read": 7,
+  "dirty: raw = physical slots against their decoded snapshot": 21,
+  "dirty: raw = raw expression resolved by the producer": 12,
+  "dirty: raw or clean has another meaning here": 18,
+  "dirty: the accepting and the reverting half of one case split": 3,
+  "pipeline: different programs, fixtures or refuted values, not only the pipeline": 13,
+  "pipeline: only the name matches": 101,
+  "pipeline: the two equations of one match on the pipeline": 1
+ },
+ "module_name_pairs": 32,
+ "closest_module_pairs": [
+  [
+   0.03,
+   "Solidity.Examples.Tactics.EntryReturnFlow",
+   "Solidity.Examples.Tactics.EntryReturnFlowIR"
+  ],
+  [
+   0.03,
+   "Solidity.Yul.LocalBoolFailure",
+   "Solidity.Yul.RawBoolFailure"
+  ],
+  [
+   0.02,
+   "Solidity.Examples.Tactics.LibraryTrySource",
+   "Solidity.Examples.Tactics.LibraryTrySourceIR"
+  ],
+  [
+   0.02,
+   "Solidity.Yul.LocalDoWhileHorizon",
+   "Solidity.Yul.RawDoWhileHorizon"
+  ],
+  [
+   0.01,
+   "Solidity.Examples.Tactics.CreationTrySource",
+   "Solidity.Examples.Tactics.CreationTrySourceIR"
+  ]
+ ]
+}

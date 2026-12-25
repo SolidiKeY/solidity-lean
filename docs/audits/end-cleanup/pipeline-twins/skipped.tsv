@@ -1,0 +1,6 @@
+axis	state	module_a	decl_a	line_a	lines_a	module_b	decl_b	line_b	lines_b	similarity
+pipeline	cut	Solidity.Evm.MemoryStructReferenceDefaultLiterals	legacy	7	9	Solidity.Evm.MemoryStructReferenceDefaultLiterals	viaIR	16	9	0.98
+pipeline	cut	Solidity.Evm.MemoryStructReferenceDefaultLiterals	legacyCompiled	25	2	Solidity.Evm.MemoryStructReferenceDefaultLiterals	irCompiled	27	2	1.00
+pipeline	cut	Solidity.Evm.MemoryStructReferenceDefaultLiterals	legacy_cost	31	1	Solidity.Evm.MemoryStructReferenceDefaultLiterals	ir_cost	32	1	0.93
+pipeline	cut	Solidity.Evm.MemoryStructReferenceDefaultLiterals	legacy_input	34	4	Solidity.Evm.MemoryStructReferenceDefaultLiterals	ir_input	38	4	0.86
+pipeline	cut	Solidity.Evm.MemoryStructReferenceDefaultLiterals	legacy_source	78	2	Solidity.Evm.MemoryStructReferenceDefaultLiterals	ir_source	80	2	0.97
