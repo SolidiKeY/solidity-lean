@@ -9,6 +9,16 @@ of them, although the modules importing those definitions still checked under it
 run of the protocol in `docs/audits/direction-tools/mutation-run/`). `lex`,
 `declared` and `goalsOf` do not reduce in the kernel, so their checks are `#guard`s; `sortOf`,
 `ruleShape`, `reduceNames` and `lineOf` run in `MetaM`, so theirs are `run_meta`s.
+
+Mutants of `Derive.lean` with no kill, because no rule line the notation writes tells them apart:
+* `kindOf` without the outer `RefTy.array` test: a path is indexed by a `Ty`, whose head is never
+  `RefTy.array` (the reference inside it is tested apart, see `Paths`);
+* `lineBody?` stopping at the next `]{`: a printed line has that text only where `dl[J]{` opens;
+* `ruleShape` without `keySpelling` on the `\find`: it is all inside `⟨[ ]⟩`, where `true` and
+  `false` stay, and a statement holds none of the logic's symbols;
+* `ruleShape` without the filter of new locals already listed: the printer primes a new local whose
+  name a variable of the line has;
+* `ruleShape` without the trim of `\add`: a premise's antecedent is a formula without a program.
 -/
 
 namespace Solidity.Examples.MutationKills.TacletShapes
@@ -145,8 +155,8 @@ theorem mem_rows {r : Lean.Name × KeyOrigin} :
 theorem leanShapes_names : leanShapes.map (·.1) = rows.map (·.1) := by decide +kernel
 
 /-- What holds of every derived shape: no flags and no `\addprogvars`; `post` first among
-distinct schema variables, each other one occurring in the text; every `\varcond` a `\new` of one of them;
-none of `‖ ⟹ ∧ ¬ →` left in the text. -/
+distinct schema variables, each other one occurring in the text; every `\varcond` a
+`\new` of one of them; none of `‖ ⟹ ∧ ¬ →` left in the text. -/
 def wellFormed (s : Solidity.TacletShapes.Shape) : Bool :=
   let text := s.find ++ s.goals.flatMap fun g => g.add ++ g.replacewith
   let vars : List String := s.schemaVars.map (·.1)
@@ -225,6 +235,17 @@ theorem memoryRootRebind_shape : leanShape? ``Taclet.memoryRootRebind = some
       [("post", "\\formula"), ("mv1", "\\program Path[memory,simple]"),
         ("mv2", "\\program Path[memory,simple]")], []⟩ := by decide +kernel
 
+/-- `gsp = sp.fr`: a path in the logic is in KeY's long form, `consr(sp, fr)`, and a name is a
+field only after a `.`, else a state variable. -/
+theorem storageFieldReadStoreRoot_shape : leanShape? ``Taclet.storageFieldReadStoreRoot = some
+    ⟨"#mod", ["⟨[", "gsp", "=", "sp", ".", "fr", ";", "]⟩"],
+      [],
+      [⟨"", ["{", "storage", ":=", "save", "(", "storage", ",", "gsp", ",", "find", "(", "storage",
+        ",", "consr", "(", "sp", ",", "fr", ")", ")", ")", "}", "⟨[", "]⟩"], [], []⟩],
+      [("post", "\\formula"), ("gsp", "\\program Path[storage,simple,global]"),
+        ("sp", "\\program Path[storage,simple]"), ("fr", "\\program Field")], []⟩ := by
+  decide +kernel
+
 /-- `revert()` keeps the modality apart. -/
 theorem revert_modalities :
     (leanShape? ``Taclet.revertBox).map (·.modality) = some "#box" ∧
@@ -293,7 +314,8 @@ run_meta do
 /-! ## Parsed and derived shapes -/
 
 /-- One rule and the checkpoint taclet it transcribes, with what differs between their
-shapes: names (`rename`, which may list a name the taclet lacks), sorts (`sorts`, the variables whose sorts differ) and the `\find`. -/
+shapes: names (`rename`, which may list a name the taclet lacks),
+sorts (`sorts`, the variables whose sorts differ) and the `\find`. -/
 structure Claim where
   key : KeyTaclet
   rule : Lean.Name
@@ -364,8 +386,8 @@ theorem claims_rows :
       claims.all (fun c => (RuleShapes.storageOrigins ++ RuleShapes.memoryOrigins).contains
         (c.rule, .taclet c.key)) = true := by decide +kernel
 
-/-- Parts of the parsed shapes that `claims_agree` does not compare: the expression whose type each new
-local takes, the sort of `nlhs`, and the statement `mv1[ie] = src` whose Lean rule is stated on
+/-- Parts of the parsed shapes that `claims_agree` does not compare: the expression whose type
+each new local takes, the sort of `nlhs`, and the statement `mv1[ie] = src` whose Lean rule is stated on
 the block that captures `src`. -/
 theorem checkpoint_rest :
     keyShapes.flatMap (·.2.varconds) =
@@ -421,6 +443,8 @@ theorem exempted_derived :
 #guard_msgs in #print axioms sendBox_shape
 /-- info: 'Solidity.Examples.MutationKills.TacletShapes.memoryRootRebind_shape' does not depend on any axioms -/
 #guard_msgs in #print axioms memoryRootRebind_shape
+/-- info: 'Solidity.Examples.MutationKills.TacletShapes.storageFieldReadStoreRoot_shape' does not depend on any axioms -/
+#guard_msgs in #print axioms storageFieldReadStoreRoot_shape
 /-- info: 'Solidity.Examples.MutationKills.TacletShapes.revert_modalities' does not depend on any axioms -/
 #guard_msgs in #print axioms revert_modalities
 /-- info: 'Solidity.Examples.MutationKills.TacletShapes.twoCaptures' depends on axioms: [propext] -/
