@@ -6,13 +6,14 @@ import Solidity.Frontend.NumericLiteralProofs.Fixtures
 /-!
 # Mutation kills: literal grammar
 
-Each theorem is a law of a definition of `Frontend/LiteralGrammarH28/`,
-`Frontend/NumericLiteralProofs/` or the literal part of `Frontend/Checked/Lexer.lean`
-that one small change of the definition breaks, where the modules of those two
-directories and `Checked/LexExamples.lean` still checked.  The docstrings name the changes.
+Each theorem whose docstring names a mutant is a law of a definition of
+`Frontend/LiteralGrammarH28/`, `Frontend/NumericLiteralProofs/` or the literal part of
+`Frontend/Checked/Lexer.lean` that this small change of the definition breaks, where the
+modules of those two directories and `Checked/LexExamples.lean` still checked.
+The other theorems support them or the next paragraph.
 
-Three changes that were tried leave the function as it is, so no true law of it is lost;
-only proofs that compare the definition's text stop checking:
+Three changes that were tried leave the function as it is, so no true law of it is lost.
+At most a proof that follows the definition's text stops checking:
 
 * `eip55` reading a hash byte past the end as `1` instead of `0`: it reads bytes `0`
   to `19` of a hash of `32` (`keccak256_length`);
@@ -36,7 +37,8 @@ theorem isHexDigit_iff (b : UInt8) : isHexDigit b = true ↔
       (97 ≤ b.toNat ∧ b.toNat ≤ 102) := by
   simp only [isHexDigit, isDigit, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, or_assoc]
 
-/-- The letters are `A`-`Z` and `a`-`z`; they decide which bytes may not follow a number.
+/-- The letters are `A`-`Z` and `a`-`z`; with `$`, `_` and the digits, they
+are the bytes that may not follow a number.
 Mutants: `isAlpha` without `A`, without `Z`, with `@`, or with the backtick. -/
 theorem isAlpha_iff (b : UInt8) : isAlpha b = true ↔
     (65 ≤ b.toNat ∧ b.toNat ≤ 90) ∨ (97 ≤ b.toNat ∧ b.toNat ≤ 122) := by
@@ -79,7 +81,7 @@ theorem noGlue_yul (n : Nat) (raw rest : Bytes) (b : UInt8) (hb : isIdPart b = t
   simp only [noGlue, List.head?_cons, Option.map_some, hb, Option.getD_some, Bool.not_true,
     Bool.false_and, and_self]
 
-/-- In Yul a number ends before a point; in Solidity the fraction belongs to it.
+/-- On `1.5`, a Yul number ends before the point; in Solidity the fraction belongs to it.
 Mutant: `split` takes Solidity's number span in Yul. -/
 theorem split_point (d : Nat) :
     split (.yul d) (ascii "1.5") = .ok (ascii "1", ascii ".5") ∧
@@ -169,7 +171,8 @@ theorem bidi_restart (r : Bytes) :
     bidiBalanced (0xE2 :: 0x81 :: 0xE2 :: r) = bidiBalanced (0xE2 :: r) := by
   constructor <;> simp [bidiBalanced, bidiBalanced.walk]
 
-/-- **`Utf8Shape` is exactly the set of encodings** of the code points below `65536`.
+/-- **`Utf8Shape` is exactly the set of encodings** by `utf8` of the numbers below `65536`
+(surrogates included).
 Mutants: `Continuation` also takes `127` or `192`; `Utf8Shape` takes the single byte `128`, the
 two-byte lead `193` or `224`, the three-byte lead `240`, the overlong second byte `159`, or any
 sequence of another length. -/
@@ -212,7 +215,7 @@ Mutants: `gwei` spelled `wei`, `years` spelled `year`. -/
 theorem denominationBytes_table (d : Denom) : solTok (denominationBytes d) = some (.denom d) := by
   cases d <;> decide +kernel
 
-/-- The control row agrees with the expected observation of `0`.
+/-- The control row agrees, apart from its id, with the expected observation of `0`.
 Mutant: `fixture_row_control` records the number `1`. -/
 theorem fixture_row_control_expected :
     fixtureExpected.head? = some { fixture_row_control with id := "S00" } := rfl
