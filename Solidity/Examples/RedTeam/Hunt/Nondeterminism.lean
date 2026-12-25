@@ -16,14 +16,18 @@ the area: the defects are in the definitions the theorems speak of, and in what 
    Osaka, where P256VERIFY costs more than the stipend, and succeeds on Prague, which has no such
    precompile. The source succeeds at both, and `sourceForked_blind` says that the fork does not
    matter. `SessionEnv.CodelessSucceeds` forces the answer, since a precompile has no code. At
-   `address(1)` both forks revert. *Fix:* answer a precompile call from the fork's table and gas.
+   `address(1)` both forks revert. The run also breaks the recorded decision that precompiles are never
+   environment code (`docs/solidity-scope.md`) and `Lang.PrecompilesFixed` (`not_fixed`). *Fix:*
+   answer a precompile call from the fork's table and gas.
 2. **A `receive` that the stipend rule rejects runs (`Receive`).** `Roadmap/Evm.lean` says of
    `StipendRule` that "the source semantics fails the payment for every other body". `pay` in
    `Source/Eval.lean` reads no rule: a `receive` that writes storage succeeds under `transfer`.
-   Expected: the `transfer` reverts. *Fix:* consult the rule in `pay`.
+   Expected: the `transfer` reverts. The gap is recorded (`docs/coverage-plan.md`, S03); the
+   witness is new. *Fix:* a rule on source bodies (`SourceSpec.stipendFits`), read by `pay`.
 3. **A constructor reads `block.timestamp == 0` (`Time`).** `SrcProg.glob` sets the time to `0` and only
-   `runTx` replaces it. Expected: the time of the deployment's block. No environment field holds it.
-   *Fix:* give the deployment a block.
+   the transaction runners replace it. Expected: the time of the deployment's block. No environment
+   field holds it. The constant is recorded in `docs/feature-work/semantics-extensions.md`; what a
+   constructor sees is new. *Fix:* give the deployment a block.
 4. **The source reads a time, but not the block's (`Time`).** The header of `Source.lean` says that it
    "reads no block field yet". It reads `Request.timestamp`, which `EnvChoice.Chain` does not bound,
    so time can run backwards in an allowed session. That the two times are unrelated is recorded in
@@ -35,15 +39,18 @@ the area: the defects are in the definitions the theorems speak of, and in what 
    *Fix:* weigh the checked operators.
 6. **Block environments that no chain gives (`Blocks`).** `coinbase` and `origin` may exceed 160 bits,
    and two actions in one block may disagree on `coinbase`, `prevrandao` and a past `blockhash`. A
-   universal statement stays sound and is stronger than needed. *Fix:* type the two fields as
-   addresses, and make `Chain` constant within a block number.
+   universal statement stays sound and is stronger than needed. The same gap for timestamps is
+   recorded. *Fix:* type the two fields as addresses, and make the block-level fields and the
+   historical hashes constant within a block number.
 7. **`block.prevrandao` before Paris (`Blocks`).** It has no reading in the pre-Paris control. solc
    for `london` accepts it, warns, and emits `DIFFICULTY`. *Fix:* map it to `difficultyField`.
 8. **`SoundAtOracle` accepts a target that is no execution (`Oracle`).** `OracleTarget` has no
-   consistency field, so each run may bring its own oracle. *Fix:* ask for `Prefixes.Consistent`.
+   consistency field, so its runs may contradict each other, each with an oracle to match. The free
+   oracle is recorded; the inconsistent target is new. *Fix:* an order on the bounds,
+   `Prefixes.Consistent`, and oracles that agree along it.
 
 `Gas.ignores_schedule` and `Vacuity.holdsOn_nil` record two limits: the stipend rule does not read the
-cold costs of the fork, and `HoldsOn` at the empty list says nothing.
+cold costs of the fork (`Fork.lean` says so), and `HoldsOn` at the empty list says nothing.
 
 ## Attacks refuted
 
@@ -60,11 +67,11 @@ namespace Solidity.HuntNondeterminism
 open Solidity.Roadmap Solidity.Source Solidity.Source.Examples Solidity.Source.SemanticsExamples
 open Solidity.Semantics.Nondeterminism Solidity.Semantics.Nondeterminism.SourceWitness
 
-/-- A forked environment: a session, and the block word `w` in every field of every block. -/
-def forked (F : ForkSpec) (s : SessionEnv) (w : Word) : EnvChoice F := ⟨s, fun _ => BlockEnv.const F w⟩
+/-- A forked environment: a session and the block of each action. -/
+def forked (F : ForkSpec) (s : SessionEnv) (b : Nat → BlockEnv F) : EnvChoice F := ⟨s, b⟩
 
-theorem forked_allowed {E : Source.Env} (F : ForkSpec) {s : SessionEnv} (h : s.Allowed) (w : Word) :
-    (sourceForked E).Allowed F (forked F s w) := ⟨EnvChoice.chain_const _ _, h⟩
+theorem forked_allowed {E : Source.Env} (F : ForkSpec) {s : SessionEnv} (h : s.Allowed) (b : BlockEnv F) :
+    (sourceForked E).Allowed F (forked F s fun _ => b) := ⟨EnvChoice.chain_const _ _, h⟩
 
 /-- The final outcome of `sourceForked`, at any fork, pipeline, artifact, oracle and block. -/
 def outcomeAt {E : Source.Env} (P : SrcProg E) (F : ForkSpec) (c : CompilerChoice) (e : EnvChoice F) :
@@ -72,8 +79,8 @@ def outcomeAt {E : Source.Env} (P : SrcProg E) (F : ForkSpec) (c : CompilerChoic
 
 /-- It is computed from the pipeline and the session alone. -/
 theorem outcomeAt_eq {E : Source.Env} (P : SrcProg E) (F : ForkSpec) (c : CompilerChoice)
-    (s : SessionEnv) (w : Word) :
-    outcomeAt P F c (forked F s w) = (sessionAt { P with pipeline := c.pipeline } s 30).final := rfl
+    (s : SessionEnv) (b : Nat → BlockEnv F) :
+    outcomeAt P F c (forked F s b) = (sessionAt { P with pipeline := c.pipeline } s 30).final := rfl
 
 /-- What a `HoldsOn` statement says of one run. -/
 theorem holdsOn_run {L : ForkedSplit} {forks : List ForkSpec} {art : ForkSpec → Pipeline → Artifact}
@@ -95,8 +102,8 @@ def gPay : RBody EB := ⟨[], [uint], false, [uint], [uint],
 def prog : SrcProg EB := ⟨progWith gPay, .legacy, zeroFixed, "C"⟩
 
 /-- Actual: at every fork, choice and block the payment succeeds. -/
-theorem succeeds (F : ForkSpec) (c : CompilerChoice) (w : Word) :
-    outcomeAt prog F c (forked F (envA callG) w) = returned 7 := by
+theorem succeeds (F : ForkSpec) (c : CompilerChoice) (b : Nat → BlockEnv F) :
+    outcomeAt prog F c (forked F (envA callG) b) = returned 7 := by
   rw [outcomeAt_eq]
   cases c.pipeline <;> decide +kernel
 
@@ -106,17 +113,20 @@ theorem forced {e : SessionEnv} (h : e.Allowed) {a : Address} (ha : Address.Prec
     e.callee (l ++ [.call a v i s]) = .answer (.success []) :=
   h.2.2 l a v i s (h.2.1 l a ha)
 
+/-- Actual: the call is an event, against the obligation `Lang.PrecompilesFixed`. -/
+theorem not_fixed : ¬ (sourceLang EB).PrecompilesFixed := fun h =>
+  h prog (envA callG) (30 : Nat) target (word 0) [] false
+    (show _ ∈ (sessionAt prog (envA callG) 30).events by decide +kernel) rfl
+
 /-- Expected: Osaka has a precompile there and Prague does not. -/
 theorem forks_differ : Evm.Precompile.ofAddress? target.val = some .p256Verify ∧
     ForkSpec.osaka.precompile .p256Verify = true ∧ ForkSpec.prague.precompile .p256Verify = false :=
   ⟨by decide, rfl, rfl⟩
 
-/-- Expected: its gas on Osaka, and that of `ecrecover` at `address(1)`, are above the stipend. -/
+/-- Expected: its gas on Osaka is above the stipend, as `ecrecover_exceeds_stipend` says of `address(1)`. -/
 theorem runs_out (i : Bytes) :
-    ForkSpec.osaka.gas.callStipend < Precompiles.Osaka.fixed.precompileGas .p256Verify i ∧
-      Evm.Precompile.ofAddress? 1 = some .ecrecover ∧
-      ForkSpec.osaka.gas.callStipend < Precompiles.Osaka.fixed.precompileGas .ecrecover i :=
-  ⟨show 2300 < 6900 by decide, by decide, show 2300 < 3000 by decide⟩
+    ForkSpec.osaka.gas.callStipend < Precompiles.Osaka.fixed.precompileGas .p256Verify i :=
+  show 2300 < 6900 by decide
 
 end Precompile
 
@@ -161,8 +171,8 @@ def gSelf : RBody E := ⟨[], [uint], false, [uint], [uint],
     (.stmt (.retVal rfl (.state dX dX_ty) rfl) .nil), []⟩
 
 /-- Actual: `receive` writes storage and `transfer` succeeds, at every fork and choice. -/
-theorem succeeds (F : ForkSpec) (c : CompilerChoice) (w : Word) :
-    outcomeAt (prog none gSelf) F c (forked F (envA callG) w) = returned 1 := by
+theorem succeeds (F : ForkSpec) (c : CompilerChoice) (b : Nat → BlockEnv F) :
+    outcomeAt (prog none gSelf) F c (forked F (envA callG) b) = returned 1 := by
   rw [outcomeAt_eq]
   cases c.pipeline <;> decide +kernel
 
@@ -202,15 +212,15 @@ theorem calls_allowed (ts : List Word) : (calls ts).Allowed := envA_allowed call
 /-- Actual: the environment `deploy` runs in has time `0`, for every program and session. -/
 theorem deploy_time {E : Source.Env} (P : SrcProg E) (s : SessionEnv) : (P.glob s).timestamp = word 0 := rfl
 
-/-- Actual: a contract deployed in block time `w` and called at time 9 has stored time 0. -/
-theorem deployed_at_zero (F : ForkSpec) (c : CompilerChoice) (w : Word) :
-    outcomeAt atDeploy F c (forked F (calls [word 9]) w) = returned 0 := by
+/-- Actual: a contract called at time 9 has stored deployment time 0, whatever the blocks. -/
+theorem deployed_at_zero (F : ForkSpec) (c : CompilerChoice) (b : Nat → BlockEnv F) :
+    outcomeAt atDeploy F c (forked F (calls [word 9]) b) = returned 0 := by
   rw [outcomeAt_eq]
   cases c.pipeline <;> decide +kernel
 
 /-- Actual: a call reads the request's time, not the block's. -/
-theorem reads_request (F : ForkSpec) (c : CompilerChoice) (w : Word) :
-    outcomeAt atCall F c (forked F (calls [word 9]) w) = returned 9 := by
+theorem reads_request (F : ForkSpec) (c : CompilerChoice) (b : Nat → BlockEnv F) :
+    outcomeAt atCall F c (forked F (calls [word 9]) b) = returned 9 := by
   rw [outcomeAt_eq]
   cases c.pipeline <;> decide +kernel
 
@@ -220,12 +230,13 @@ def times (l : List Event) : List Nat := l.filterMap fun
   | _ => none
 
 /-- Actual: the chain premise holds and time runs backwards. -/
-theorem backwards (F : ForkSpec) (c : CompilerChoice) (w : Word) :
-    (sourceForked EB).Allowed F (forked F (calls [word 9, word 5]) w) ∧
-      times ((sourceForked EB).sem F c atCall (forked F (calls [word 9, word 5]) w) (30 : Nat)).events =
+theorem backwards (F : ForkSpec) (c : CompilerChoice) (b : BlockEnv F) :
+    (sourceForked EB).Allowed F (forked F (calls [word 9, word 5]) fun _ => b) ∧
+      times ((sourceForked EB).sem F c atCall (forked F (calls [word 9, word 5]) fun _ => b)
+        (30 : Nat)).events =
         [9, 5] ∧
-      outcomeAt atCall F c (forked F (calls [word 9, word 5]) w) = returned 5 := by
-  refine ⟨forked_allowed F (calls_allowed _) w, ?_, ?_⟩
+      outcomeAt atCall F c (forked F (calls [word 9, word 5]) fun _ => b) = returned 5 := by
+  refine ⟨forked_allowed F (calls_allowed _) b, ?_, ?_⟩
   · show times (sessionAt { atCall with pipeline := c.pipeline } (calls [word 9, word 5]) 30).events = _
     cases c.pipeline <;> decide +kernel
   · rw [outcomeAt_eq]
@@ -239,7 +250,8 @@ theorem not_monotone {F : ForkSpec} {forks : List ForkSpec} (hF : F ∈ forks)
     (art : ForkSpec → Pipeline → Artifact) :
     ¬ (sourceForked EB).HoldsOn forks art atCall Steady := by
   intro h
-  obtain ⟨ha, ht, _⟩ := backwards F ⟨.legacy, art F .legacy, GasOracle.const (word 0)⟩ (word 0)
+  obtain ⟨ha, ht, _⟩ := backwards F ⟨.legacy, art F .legacy, GasOracle.const (word 0)⟩
+    (.const F (word 0))
   have hp := holdsOn_run h hF .legacy (GasOracle.const (word 0)) ha (r := (30 : Nat)) trivial
   rw [Steady, ht] at hp
   revert hp
@@ -255,7 +267,7 @@ theorem wide_address (s : SessionEnv) (hs : s.Allowed) : ∃ e : EnvChoice ForkS
     ∀ i (v : Yul.Views.Environment),
       (e.block i).field? .coinbase ≠ (BlockEnv.ofViews v).field? .coinbase ∧
       (e.block i).field? .origin ≠ (BlockEnv.ofViews v).field? .origin := by
-  refine ⟨forked _ s (word (2 ^ 160)), ⟨hs, EnvChoice.chain_const _ _⟩,
+  refine ⟨forked _ s fun _ => .const _ (word (2 ^ 160)), ⟨hs, EnvChoice.chain_const _ _⟩,
     fun _ v => ⟨fun h => ?_, fun h => ?_⟩⟩
   · exact absurd (congrArg Fin.val (Option.some.inj h)) (Nat.ne_of_gt v.coinbase.isLt)
   · exact absurd (congrArg Fin.val (Option.some.inj h)) (Nat.ne_of_gt v.origin.isLt)
@@ -293,7 +305,8 @@ theorem torn_block (s : SessionEnv) (hs : s.Allowed) : ∃ e : EnvChoice ForkSpe
     show (one (word 0)).field? .prevrandao ≠ (one (word 1)).field? .prevrandao by decide,
     show (one (word 0)).blockhash (word 0) ≠ (one (word 1)).blockhash (word 0) by decide⟩
 
-/-- Actual: before Paris `block.prevrandao` has no reading, where `block.difficulty` has one. -/
+/-- Actual (`difficulty_control` at the source member): before Paris `block.prevrandao`
+has no reading, where `block.difficulty` has one. -/
 theorem prevrandao_missing (b : BlockEnv ForkSpec.difficultyControl) :
     b.blockField? .prevrandao = none ∧ b.blockField? .difficulty = some b.difficulty :=
   ⟨b.field?_of_not_has rfl, blockField_difficulty b⟩
@@ -389,14 +402,15 @@ namespace Vacuity
 theorem holdsOn_not_empty {E : Source.Env} (P : SrcProg E) {F : ForkSpec} {forks : List ForkSpec}
     (hF : F ∈ forks) (art : ForkSpec → Pipeline → Artifact) :
     ¬ (sourceForked E).HoldsOn forks art P fun _ => False := fun h =>
-  h F hF .legacy (GasOracle.const (word 0)) _ (forked_allowed F (envA_allowed []) (word 0)) (0 : Nat) trivial
+  h F hF .legacy (GasOracle.const (word 0)) _ (forked_allowed F (envA_allowed []) (.const F (word 0)))
+    (0 : Nat) trivial
 
 /-- Actual: at the empty list it proves every property. -/
 theorem holdsOn_nil (L : ForkedSplit) (p : L.Prog) (art : ForkSpec → Pipeline → Artifact)
     (Φ : Prefix Event Outcome → Prop) : L.HoldsOn [] art p Φ := fun _ h => nomatch h
 
 /-- Refuted: the source meets the premises of `holdsOn_of_forkBlind`, so Osaka decides every fork.
-`Precompile` shows that the EVM does not agree. -/
+The runs of defect 1 show that the EVM does not agree. -/
 theorem osaka_decides {E : Source.Env} (P : SrcProg E) (forks : List ForkSpec) (art : Pipeline → Artifact)
     {Φ : Prefix Event Outcome → Prop} (h : ((sourceForked E).at ForkSpec.osaka).HoldsBoth art P Φ) :
     (sourceForked E).HoldsOn forks (fun _ => art) P Φ :=
@@ -421,6 +435,8 @@ theorem created_eq : realFixed.createAddress user ⟨0, by decide⟩ = created :
 def envReal (input : Bytes) : SessionEnv :=
   { envA [] with requests := fun _ i =>
     if i = 0 then some (.request ⟨user, created, word 0, word 0, input⟩) else none }
+
+theorem envReal_allowed (input : Bytes) : (envReal input).Allowed := envA_allowed []
 
 /-- Refuted: the witnesses of `sourceSplit_nonVacuous` do not depend on the constant hash. The call
 data is the real selector of `g()`. -/
