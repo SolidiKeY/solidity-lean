@@ -303,6 +303,7 @@ import Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant
 import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
+import Solidity.Examples.RedTeam.Hunt.UserValueTypes
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
@@ -501,7 +502,6 @@ import Solidity.Examples.Tactics.NewArrays
 import Solidity.Examples.Tactics.Nonlinear
 import Solidity.Examples.Tactics.Nonvacuity
 import Solidity.Examples.Tactics.Notation
-import Solidity.Examples.Tactics.OperatorAliasesImport
 import Solidity.Examples.Tactics.OwnStructs
 import Solidity.Examples.Tactics.Payment
 import Solidity.Examples.Tactics.PaymentConditions
