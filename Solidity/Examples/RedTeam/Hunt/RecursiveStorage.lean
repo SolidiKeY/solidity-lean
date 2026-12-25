@@ -17,8 +17,9 @@ before modifying the destination, including when the two paths overlap".
 **Culprit.** `Value.copyAt` reads the whole source with `find` before `write`. `Value.assignAt`, the
 "source-facing path copy", is the same function, and its `CopyPermit` is about mappings only, so
 an overlapping copy is accepted. The backend's `recursiveCopyAt` computes the same value
-(`recursiveCopyAt_eq_semantics`), and `captured_overlap` and `wrong_incremental_source` in
+(`recursiveCopyAt_eq_semantics`), and `captured_overlap` and `wrong_capture_order` in
 `Solidity/Backend/StorageOps/RecursiveCopyControls.lean` pin its order.
+`docs/feature-work/recursive-types.md` says that "overlapping paths are fine", and
 `docs/solc-alignment.md` does not list the difference.
 
 **Outside source.** solc 0.8.38 (legacy and via-IR, optimizer off and on), run on
@@ -34,8 +35,9 @@ an overlapping copy is accepted. The backend's `recursiveCopyAt` computes the sa
   (`parentOntoChild`).
 
 **Scope.** The graph storage of `Solidity/Semantics/RecursiveStorage/` is a separate API; ordinary
-`Contract`/`Stmt` programs do not use it yet (`Admission.lean`), so this is a wrong result of that
-API and says nothing about the calculus. The solc runs are external evidence; no theorem here speaks of solc.
+`Contract`/`Stmt` programs do not use it yet (`Solidity/Examples/RecursiveStorage.lean`), so this is a
+wrong result of that API and says nothing about the calculus. The solc runs are external evidence;
+no theorem here speaks of solc.
 -/
 
 namespace Solidity.HuntRecursiveStorage
