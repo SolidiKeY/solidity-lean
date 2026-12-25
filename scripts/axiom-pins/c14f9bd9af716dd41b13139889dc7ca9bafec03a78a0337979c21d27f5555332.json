@@ -1,0 +1,8 @@
+{
+ "Solidity/Examples/MutationKills/AgentServer.lean:Solidity.Examples.MutationKills.AgentServer.agrees_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/AgentServer.lean:Solidity.Examples.MutationKills.AgentServer.row_columns": []
+}
