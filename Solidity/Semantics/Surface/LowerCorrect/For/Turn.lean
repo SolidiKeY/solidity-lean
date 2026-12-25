@@ -1,6 +1,6 @@
-import Solidity.Semantics.Surface.LowerCorrect.ForSource
 import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Relation
+import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 
 /-!
@@ -25,26 +25,6 @@ variable {C : Contract}
 namespace XLower
 
 variable {Γ Γt Γc Γ₁ Γu Γb : Ctx} {th : Thin Γ Γt} {f : Flags Γt}
-
-/-! ## The flags of the body -/
-
-private theorem has_iff {i : Idx Γt (.val .bool)} : f.Has i ↔ i ∈ f.all := by
-  obtain ⟨r, _ | ⟨b, k⟩⟩ := f <;> simp [Flags.Has, Flags.all]
-
-/-- The interface's flag condition gives that of `Flags/Hidden.lean`. -/
-private theorem Flags.Ok.toHidden (h : f.Ok th) : f.Hidden th := by
-  refine ⟨fun i hi => h.hidden i (has_iff.2 hi), ?_⟩
-  obtain ⟨r, _ | ⟨b, k⟩⟩ := f
-  · simp [Flags.all]
-  · simpa [Flags.all, not_or] using
-      ⟨⟨(h.brk_ne_ret _ rfl).symm, (h.cont_ne_ret _ rfl).symm⟩, h.brk_ne_cont _ rfl⟩
-
-/-- **The body's flags** are hidden and distinct where it runs. -/
-theorem Flags.Ok.forBody (h : f.Ok th) (pre : Prog C Γ Γc) :
-    ((inner f).ext (pre.wk (past th)).2.2.ext).Ok (bodyThin th pre) :=
-  have hh := h.toHidden.inner.ofExt (pre.wk (past th)).2.2.ext
-  ⟨fun i hi => hh.drops i (has_iff.1 hi), fun _ hp => (hh.loop_ne hp).1,
-    fun _ hp => (hh.loop_ne hp).2.1, fun _ hp => (hh.loop_ne hp).2.2⟩
 
 /-! ## The relation at the loop head -/
 
@@ -85,11 +65,11 @@ theorem Left.forBody {j : Option Jump} {τ : State C (pre.wk (past th)).1}
   refine ⟨h.flags.ret, (h.flags.loop _ rfl).1, fun i hi hne => ?_⟩
   have hd : (past th).Drops i.there.there.there := hi.drop.drop.drop
   exact (h.keep _ (hd.trans_ofExt _) fun hh =>
-    Flags.not_mem_ext (not_mem_inner hne) _ (has_iff.1 hh)).trans (hk _ hd nofun)
+    Flags.not_mem_ext (not_mem_inner hne) _ hh).trans (hk _ hd nofun)
 
 /-- **The body's hypothesis at a turn**: its two runs are in `Sim`, the source's
 from where the source's prefix ends, its locals popped. -/
-theorem forBody_sim {body : XProg C Γ Γ₁} (hB : ProgOk body) (hf : f.Ok th)
+theorem forBody_sim {body : XProg C Γ Γ₁} (hB : ProgOk body) (hf : f.Hidden th)
     (hl : body.lower (bodyThin th pre) ((inner f).ext (pre.wk (past th)).2.2.ext) =
       .ok ⟨Γb, body'⟩)
     (hσ : (inner f).ext (pre.wk (past th)).2.2.ext |>.At none (forBodyStart p).st)
@@ -99,7 +79,7 @@ theorem forBody_sim {body : XProg C Γ Γ₁} (hB : ProgOk body) (hf : f.Ok th)
       (forBodyStart p).st
       (XRun.scope body.ext (body.run (Out.drop pre.ext (p.thin (pre.wk (past th)).2.1)).st))
       ((body'.run (forBodyStart p).st).map (Out.drop body'.ext)) := by
-  have h := hB _ _ body' (hf.forBody pre) hl _ hσ
+  have h := hB _ _ body' (hf.inner.ofExt _) hl _ hσ
   have he : TEnv.thin (bodyThin th pre) (forBodyStart p).st.env =
       (Out.drop pre.ext (p.thin (pre.wk (past th)).2.1)).st.env := by
     injection congrArg Out.st hs with _ _ _ he
@@ -121,7 +101,7 @@ include ht hc hrun ho hkeep hk
 
 /-- **The body went on** (normally or by `continue`): the update runs on both
 sides, and the loop goes on where it ends or halts as it halts. -/
-theorem forRel_update (hf : f.Ok th) {j : Option Jump}
+theorem forRel_update (hf : f.Hidden th) {j : Option Jump}
     (hL : Left (bodyThin th pre) ((inner f).ext (pre.wk (past th)).2.2.ext) (forBodyStart p).st j
       (b.st.drop body'.ext))
     (hj : j = none ∨ j = some .cont) {r : TRes (Out C σt.H Γ × Stop)}
@@ -140,7 +120,7 @@ theorem forRel_update (hf : f.Ok th) {j : Option Jump}
     rw [he e hu, forStep_update_halt ht hc hrun ho hr hb hu]
     rfl
   | ok w =>
-    obtain ⟨t, h₁, h₂, h₃, h₄⟩ := forStep_update ht hc hrun ho hf.toHidden hr hb hu
+    obtain ⟨t, h₁, h₂, h₃, h₄⟩ := forStep_update ht hc hrun ho hf hr hb hu
     rw [hw w hu, h₁]
     exact ⟨h₂, ⟨false, h₃, fun _ => rfl⟩, fun i hd hne =>
       ((h₄ _ hd.drop.drop.drop nofun nofun).trans (hi i hd hne)).trans (hkeep i hd hne)⟩
@@ -171,36 +151,36 @@ end Turn
 /-- **One turn of each loop**, from related states where the loop goes on: both
 halt alike, or both end in related states. -/
 theorem forTurn_rel {pre : Prog C Γ Γc} {c : Val C Γc .bool} {body : XProg C Γ Γ₁}
-    {u : Prog C Γ Γu} (hB : ProgOk body) (hf : f.Ok th)
+    {u : Prog C Γ Γu} (hB : ProgOk body) (hf : f.Hidden th)
     {body' : Prog C (pre.wk (past th)).1 Γb}
     (hl : body.lower (bodyThin th pre) ((inner f).ext (pre.wk (past th)).2.2.ext) =
       .ok ⟨Γb, body'⟩)
     {σt : State C Γt} {x : Out C σt.H Γ × Stop} {o : Out C σt.H (loopCtx Γt)}
     (hR : ForRel th f σt x o) (hgo : x.2 = .go) :
     TRes.Rel (ForRel th f σt)
-      (XRun.forTurn pre.ext pre.runR c body.ext body.run u.ext u.runR x)
+      (XRun.loopTurn pre.ext pre.runR c body.ext body.run u.ext u.runR x)
       (forStep th f pre c u body' o) := by
   obtain ⟨x, k⟩ := x
   obtain ⟨rfl, ⟨bv, hfl, hbv⟩, hkeep⟩ := hR
   cases hgo
   cases hbv rfl
   cases hp : pre.run (o.thin (past th)).st with
-  | error e => rw [XRun.forTurn_pre_halt hp, forStep_pre_halt hp]; rfl
+  | error e => rw [XRun.loopTurn_pre_error hp, forStep_pre_halt hp]; rfl
   | ok p₀ =>
   cases hv : c.evalT p₀.st with
-  | error e => rw [XRun.forTurn_cond_halt hp hv, forStep_cond_halt hp hv]; rfl
+  | error e => rw [XRun.loopTurn_cond_error hp hv, forStep_cond_halt hp hv]; rfl
   | ok v =>
   cases v with
   | false =>
     obtain ⟨t, h₁, h₂, h₃, h₄⟩ :=
-      forStep_done (u := u) (body' := body') hf.toHidden hfl hp hv
-    rw [XRun.forTurn_cond_false hp hv rfl, h₁]
+      forStep_done (u := u) (body' := body') hf hfl hp hv
+    rw [XRun.loopTurn_false hp hv, h₁]
     exact ⟨h₂, ⟨false, h₃, nofun⟩, fun i hd hne =>
       (h₄ _ hd.drop.drop.drop nofun).trans (hkeep i hd hne)⟩
   | true =>
   obtain ⟨p, ht, rfl, hs, -, hk⟩ := forStep_enter hp
   have hσ : ((inner f).ext (pre.wk (past th)).2.2.ext).At none (forBodyStart p).st := by
-    refine ⟨(hk _ (hf.toHidden.inner.drops _ (Flags.ret_mem _)) nofun).trans hfl.ret, ?_, nofun⟩
+    refine ⟨(hk _ (hf.inner.drops _ (Flags.ret_mem _)) nofun).trans hfl.ret, ?_, nofun⟩
     rintro _ ⟨⟩
     exact ⟨(hk _ (brk_drops th) nofun).trans hfl.brk,
       (hk cntIx (Thin.Drops.here _).drop nofun).trans hfl.cnt⟩
@@ -210,25 +190,25 @@ theorem forTurn_rel {pre : Prog C Γ Γc} {c : Val C Γc .bool} {body : XProg C 
     cases hrun : body'.run (forBodyStart p).st <;> rw [hrun] at hS
   case error.error =>
     cases hS
-    rw [XRun.forTurn_body_halt hp hv rfl hx, forStep_body_halt ht hv hrun]
+    rw [XRun.loopTurn_body_error hp hv hx, forStep_body_halt ht hv hrun]
     rfl
   case ok.normal.ok b =>
     obtain ⟨ho, hL⟩ := hS
     exact forRel_update ht hv hrun ho.symm hkeep hk hf hL (.inl rfl)
-      (fun e he => XRun.forTurn_normal_upd_halt hp hv rfl hx he)
-      (fun w hw => XRun.forTurn_normal hp hv rfl hx hw)
+      (fun e he => XRun.loopTurn_normal_error hp hv hx he)
+      (fun w hw => XRun.loopTurn_normal hp hv hx hw)
   case ok.jump.ok b =>
     obtain ⟨ho, hL⟩ := hS
     cases j with
     | cont =>
       exact forRel_update ht hv hrun ho.symm hkeep hk hf hL (.inr rfl)
-        (fun e he => XRun.forTurn_cont_upd_halt hp hv rfl hx he)
-        (fun w hw => XRun.forTurn_cont hp hv rfl hx hw)
+        (fun e he => XRun.loopTurn_cont_error hp hv hx he)
+        (fun w hw => XRun.loopTurn_cont hp hv hx hw)
     | brk =>
-      rw [XRun.forTurn_brk hp hv rfl hx]
+      rw [XRun.loopTurn_brk hp hv hx]
       exact forRel_skip ht hv hrun ho.symm hkeep hk hL (.inl ⟨rfl, rfl⟩)
     | ret =>
-      rw [XRun.forTurn_ret hp hv rfl hx]
+      rw [XRun.loopTurn_ret hp hv hx]
       exact forRel_skip ht hv hrun ho.symm hkeep hk hL (.inr ⟨rfl, rfl⟩)
   all_goals exact hS.elim
 

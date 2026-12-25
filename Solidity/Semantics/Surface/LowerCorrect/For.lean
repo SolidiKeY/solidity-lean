@@ -22,17 +22,17 @@ variable {Γ Γt Γc Γ₁ Γu Γb : Ctx} {th : Thin Γ Γt} {f : Flags Γt}
 /-- **The two loops run alike** from the state before the loop: the same halt,
 or related states where the source loop has stopped. -/
 theorem forLoop_rel {pre : Prog C Γ Γc} {c : Val C Γc .bool} {body : XProg C Γ Γ₁}
-    {u : Prog C Γ Γu} (hB : ProgOk body) (hf : f.Ok th)
+    {u : Prog C Γ Γu} (hB : ProgOk body) (hf : f.Hidden th)
     {body' : Prog C (pre.wk (past th)).1 Γb}
     (hl : body.lower (bodyThin th pre) ((inner f).ext (pre.wk (past th)).2.2.ext) =
       .ok ⟨Γb, body'⟩)
     {σt : State C Γt} (hσ : f.At none σt) :
     TRes.Rel (fun x t => ForRel th f σt x t ∧ x.2 ≠ .go)
-      (TLoop.run (XRun.forTurn pre.ext pre.runR c body.ext body.run u.ext u.runR) XRun.forGoes
+      (TLoop.run (XRun.loopTurn pre.ext pre.runR c body.ext body.run u.ext u.runR) XRun.goOn
         ((⟨σt.thin th, List.prefix_refl _⟩ : Out C σt.H Γ), .go))
       (TLoop.run (forStep th f pre c u body') (fun o => (flag go).evalT o.st)
         (⟨forStart σt, List.prefix_refl _⟩ : Out C σt.H (loopCtx Γt))) := by
-  have hgo : ∀ {x : Out C σt.H Γ × Stop} {v : Bool}, XRun.forGoes x = .ok v → (x.2 == .go) = v :=
+  have hgo : ∀ {x : Out C σt.H Γ × Stop} {v : Bool}, XRun.goOn x = .ok v → (x.2 == .go) = v :=
     fun h => Except.ok.inj h
   refine TLoop.run_rel (R := ForRel th f σt) (fun x t h => ?_)
     (fun x t h hx => forTurn_rel hB hf hl h (eq_of_beq (hgo hx)))
@@ -48,7 +48,7 @@ theorem forLoop_rel {pre : Prog C Γ Γc} {c : Val C Γc .bool} {body : XProg C 
 
 /-- **Leaving the loop**: related states where the source loop has stopped are
 in `Sim`, `return` passed on and every other stop a normal end. -/
-theorem ForRel.leave {σt : State C Γt} (hf : f.Ok th) (hσ : f.At none σt)
+theorem ForRel.leave {σt : State C Γt} (hf : f.Hidden th) (hσ : f.At none σt)
     {x : Out C σt.H Γ × Stop} {t : Out C σt.H (loopCtx Γt)} (h : ForRel th f σt x t)
     (hx : x.2 ≠ .go) :
     Sim th f th .refl σt (XRun.leave (.ok x)) (.ok (Out.drop flagsExt t)) := by
@@ -56,20 +56,20 @@ theorem ForRel.leave {σt : State C Γt} (hf : f.Ok th) (hσ : f.At none σt)
   obtain ⟨rfl, ⟨b, hfl, -⟩, hkeep⟩ := h
   have hout : ∀ p, f.loop = some p → TEnv.get p.1 (t.st.drop flagsExt).env = false ∧
       TEnv.get p.2 (t.st.drop flagsExt).env = false := fun p hp =>
-    ⟨(hkeep p.1 (hf.hidden _ (.inr ⟨p, hp, .inl rfl⟩)) (hf.brk_ne_ret p hp)).trans
+    ⟨(hkeep p.1 (hf.drops _ (Flags.loop_mem hp).1) (hf.loop_ne hp).1).trans
         (hσ.loop p hp).1,
-      (hkeep p.2 (hf.hidden _ (.inr ⟨p, hp, .inr rfl⟩)) (hf.cont_ne_ret p hp)).trans
+      (hkeep p.2 (hf.drops _ (Flags.loop_mem hp).2) (hf.loop_ne hp).2.1).trans
         (hσ.loop p hp).2⟩
-  have hk : ∀ i, XLower.Hidden th i → ¬ f.Has i →
+  have hk : ∀ i, th.Drops i → i ∉ f.all →
       (TEnv.get i (t.st.drop flagsExt).env : PrimTy.bool.Denote) = TEnv.get i σt.env :=
-    fun i hi hn => hkeep i hi fun e => hn (.inl e)
+    fun i hi hn => hkeep i hi fun e => hn (e ▸ f.ret_mem)
   cases k with
   | go => exact absurd rfl hx
   | done => exact ⟨rfl, ⟨hfl.ret, hout, fun _ => ⟨nofun, nofun⟩⟩, hk⟩
   | ret => exact ⟨rfl, ⟨hfl.ret, hout, fun _ => ⟨nofun, nofun⟩⟩, hk⟩
 
 /-- So the loops' outcomes are in `Sim` once left, a halt included. -/
-theorem forRel_sim {σt : State C Γt} (hf : f.Ok th) (hσ : f.At none σt)
+theorem forRel_sim {σt : State C Γt} (hf : f.Hidden th) (hσ : f.At none σt)
     {r : TRes (Out C σt.H Γ × Stop)} {rt : TRes (Out C σt.H (loopCtx Γt))}
     (h : TRes.Rel (fun x t => ForRel th f σt x t ∧ x.2 ≠ .go) r rt) :
     Sim th f th .refl σt (XRun.leave r) (rt.map (Out.drop flagsExt)) := by
@@ -88,12 +88,7 @@ theorem forCase : ForCase C := by
   obtain ⟨Γb, body', hb, hr⟩ := (XStmt.lower_loop_iff th f a pre c body u _).1 hl
   cases hr
   refine ⟨.refl _, nofun, fun σt hσ => ?_⟩
-  have hs : (XStmt.loop a pre c body u).run (σt.thin th) = XRun.leave (TLoop.run
-      (XRun.forTurn pre.ext pre.runR c body.ext body.run u.ext u.runR) XRun.forGoes
-        ((⟨σt.thin th, List.prefix_refl _⟩ : Out C σt.H Γ), .go)) := by
-    rw [XStmt.run]
-    exact XRun.loop_eq_leave_run _
-  rw [hs, one_run, forBlock_run]
+  rw [XStmt.run_loop, one_run, forBlock_run]
   exact forRel_sim hf hσ (forLoop_rel hB hf hb hσ)
 
 end XLower
