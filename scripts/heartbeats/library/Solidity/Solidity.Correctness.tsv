@@ -133,6 +133,7 @@ Lowering.Loops.Family	5859
 Lowering.Loops.ForBreak	5925
 Lowering.Loops.Horizon	110866
 Lowering.Loops.Identity	73457	c06a57018b78f631
+Lowering.Loops.JumpFree	34278	c06a57018b78f631
 Lowering.Loops.ReturnFamily	3898
 Lowering.Loops.ReturnThen	109576
 Lowering.Loops.Returns	13014
