@@ -1001,6 +1001,7 @@ TotalSpecs.Log2	35716	c06a57018b78f631
 TotalSpecs.MinMax	612180	c06a57018b78f631
 TotalSpecs.Mutex	357788	c06a57018b78f631
 TotalSpecs.NestedMapping	511707	c06a57018b78f631
+TotalSpecs.OZMath	359859	c06a57018b78f631
 TotalSpecs.OZNonces	605415	c06a57018b78f631
 TotalSpecs.OZPausable	311307	c06a57018b78f631
 TotalSpecs.Ownable2Step	328195	c06a57018b78f631
