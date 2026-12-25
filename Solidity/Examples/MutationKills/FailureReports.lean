@@ -17,8 +17,8 @@ after the report.
 Not covered here: a changed field of a row of `fixtureRows`, or an added, repeated or
 deleted row, which leaves every row readable, the proved rows those without a report, and
 every class and status shown; the sync test refuses these.  Nothing in Lean runs the
-builder `scripts/verify-report.mjs`, so its mutants are not refused here, and
-`scripts/verify.test.mjs` accepts some of them.
+builder `scripts/verify-report.mjs`, so its mutants are not refused here; the tests of
+`scripts/verify.test.mjs` are what checks it.
 -/
 
 namespace Solidity.Examples.MutationKills.FailureReports
