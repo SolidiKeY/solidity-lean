@@ -1,14 +1,12 @@
 import Solidity.Correctness.Panic.Preimages.Checks
-import Solidity.Correctness.Panic.Preimages.Good
-import Solidity.Correctness.Panic.Preimages.Replay
+import Solidity.Correctness.Panic.Preimages.Passes
 
 /-!
 # The storage preimages of a panic-carrying run
 
-First parts: the storage operations, and the replay of a body with the facts about its steps.
-No theorem speaks of `Replay.program` yet, and no field of `IntrinsicSession.Laws` is served:
-what remains is that the replay of a body, completed or failed, lists what the body changes,
-and the same for the frames `SessionLaw.call` and `SessionLaw.create`.
+The preimages of one body on success, and the storages a body passes through. No field of
+`IntrinsicSession.Laws` is served yet: what remains is that the storages a body passes through
+are listed also when it fails, and the same for the frames `SessionLaw.call` and `create`.
 
 ## Is a second replay needed?
 
@@ -22,7 +20,11 @@ is a body whose panic handler writes `m[1]`, where the current observer lists no
   observer (`Preimages/Ops.lean`): `listed_write`, `listed_delete`, `listed_word` (the write of
   one word), `listed_pop` and `listed_push`.
 * `Good.lean`: `Good`, a completed step has the result of its observer, which lists what the step
-  changed. It is proved for reads, for the operations but `delete`, and for some statements.
+  changed. It is proved for reads, for the operations, and for some statements.
+* `Success.lean`: `good_program`, a completed body lists every word it changed.
+* `Passes.lean`: `passes`, the storages a run goes through, also in a callee or handler that
+  fails. That it holds of every storage between two writes is read off its definition;
+  `passes_last` proves it of the last one.
 * `Replay.lean`: `Replay.program`, the current observer with the results of the panic-carrying
   run, panics erased to reverts. Every statement reuses the current observer's step, except that
   a caught call of the contract's own function takes the panic-carrying dispatch, and a loop has
@@ -60,5 +62,13 @@ namespace Solidity.Correctness.Panic.Preimages
 /-- info: 'Solidity.Correctness.Panic.Preimages.Checks.observer_misses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Checks.observer_misses
+
+/-- info: 'Solidity.Correctness.Panic.Preimages.good_program' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms good_program
+
+/-- info: 'Solidity.Correctness.Panic.Preimages.passes_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms passes_last
 
 end Solidity.Correctness.Panic.Preimages
