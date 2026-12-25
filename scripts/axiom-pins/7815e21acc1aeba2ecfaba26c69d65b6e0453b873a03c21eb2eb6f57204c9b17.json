@@ -1,0 +1,25 @@
+{
+ "Solidity/Syntax/Elab/Surface/PlainRun.lean:Solidity.SurfacePlainRun.elabLowered_plain": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/PlainRun.lean:Solidity.SurfacePlainRun.elabLowered_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/PlainRun.lean:Solidity.SurfacePlainRun.elabLowered_run_raw": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/PlainRun.lean:Solidity.SurfacePlainRun.freshenBlocks_kinds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/PlainRun.lean:Solidity.SurfacePlainRun.lowerLoops_surface_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
