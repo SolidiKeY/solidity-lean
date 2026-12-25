@@ -88,7 +88,8 @@ theorem LoopRel.next {x : Out C σt.H Γ × Stop} {r : Out C σt.H (loopCtx Γt)
 
 /-! ## One turn -/
 
-/-- Outcomes related by `S` are related by `S'` with the first one mapped. -/
+/-- Outcomes related by `S` are related by `S'` with the first one mapped by
+`g`, when `S'` holds of `g a` and `b` wherever `S` holds of `a` and `b`. -/
 private theorem rel_map {α α' β : Type} {S : α → β → Prop} {S' : α' → β → Prop} {g : α → α'}
     (h : ∀ a b, S a b → S' (g a) b) :
     {x : TRes α} → {y : TRes β} → TRes.Rel S x y → TRes.Rel S' (x.map g) y
