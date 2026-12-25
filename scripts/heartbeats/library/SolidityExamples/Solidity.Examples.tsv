@@ -325,7 +325,7 @@ ElabTotal.HoistBuiltinDecreases	74643	c06a57018b78f631
 ElabTotal.HoistCallTailDecreases	46521	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
 ElabTotal.HoistConditional	49965	c06a57018b78f631
-ElabTotal.HoistOutputs	4997	c06a57018b78f631
+ElabTotal.HoistOutputs	24855	c06a57018b78f631
 ElabTotal.HoistSliceConditional	6795	c06a57018b78f631
 ElabTotal.HoistSliceCopyEntry	647611	c06a57018b78f631
 ElabTotal.HoistSliceIndexEntry	49677	c06a57018b78f631
@@ -411,7 +411,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	47965	c06a57018b78f631
+Goals.OffCriticalPath	47969	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -984,13 +984,17 @@ TotalSpecs.AccessControl	726417	c06a57018b78f631
 TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.Burnable	1548546	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
 TotalSpecs.ConstantProduct	229189	c06a57018b78f631
 TotalSpecs.DocsBallot	167592	c06a57018b78f631
+TotalSpecs.ERC20Burnable	548536	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487215	c06a57018b78f631
 TotalSpecs.ERC4626	634857	c06a57018b78f631
 TotalSpecs.ERC721	1214787	c06a57018b78f631
+TotalSpecs.Escrow	95586	c06a57018b78f631
 TotalSpecs.EtherGame	466787	c06a57018b78f631
+TotalSpecs.FeeOnTransfer	107896	c06a57018b78f631
 TotalSpecs.FeeSplit	635539	c06a57018b78f631
 TotalSpecs.FunctionModifier	361322	c06a57018b78f631
 TotalSpecs.HexDigit	220842	c06a57018b78f631
@@ -1001,12 +1005,16 @@ TotalSpecs.Log2	35716	c06a57018b78f631
 TotalSpecs.MinMax	612180	c06a57018b78f631
 TotalSpecs.Mutex	357788	c06a57018b78f631
 TotalSpecs.NestedMapping	511707	c06a57018b78f631
+TotalSpecs.OZMath	359859	c06a57018b78f631
 TotalSpecs.OZNonces	605415	c06a57018b78f631
 TotalSpecs.OZPausable	311307	c06a57018b78f631
+TotalSpecs.OZReentrancyGuard	686348	c06a57018b78f631
 TotalSpecs.Ownable2Step	328195	c06a57018b78f631
+TotalSpecs.PaymentSplitter	106415	c06a57018b78f631
 TotalSpecs.Queue	180420	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
+TotalSpecs.Sqrt	178432	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TotalSpecs.Timelock	547386	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437085	c06a57018b78f631
@@ -1014,6 +1022,7 @@ TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
 TotalSpecs.Voting	397823	c06a57018b78f631
 TotalSpecs.WadMath	706007	c06a57018b78f631
+TotalSpecs.Withdrawal	226274	c06a57018b78f631
 TotalSpecs.WithdrawalContract	569509	c06a57018b78f631
 TypedLinear	12422
 Verify	170116

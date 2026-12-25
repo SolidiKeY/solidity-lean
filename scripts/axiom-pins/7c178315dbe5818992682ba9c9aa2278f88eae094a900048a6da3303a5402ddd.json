@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/TotalSpecs/PaymentSplitter.lean:Solidity.Examples.TotalSpecs.PaymentSplitter.nothing_due": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PaymentSplitter.lean:Solidity.Examples.TotalSpecs.PaymentSplitter.paid_once": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PaymentSplitter.lean:Solidity.Examples.TotalSpecs.PaymentSplitter.pendingPayment_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PaymentSplitter.lean:Solidity.Examples.TotalSpecs.PaymentSplitter.refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PaymentSplitter.lean:Solidity.Examples.TotalSpecs.PaymentSplitter.releasable_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PaymentSplitter.lean:Solidity.Examples.TotalSpecs.PaymentSplitter.release_once": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PaymentSplitter.lean:Solidity.Examples.TotalSpecs.PaymentSplitter.release_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PaymentSplitter.lean:Solidity.Examples.TotalSpecs.PaymentSplitter.self_again": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

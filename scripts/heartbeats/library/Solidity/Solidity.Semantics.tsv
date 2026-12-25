@@ -104,6 +104,7 @@ Surface.LowerCorrect.DoWhileTarget	25842	c06a57018b78f631
 Surface.LowerCorrect.Flags	15462	c06a57018b78f631
 Surface.LowerCorrect.Flags.Hidden	5226	c06a57018b78f631
 Surface.LowerCorrect.ForTarget	33509	c06a57018b78f631
+Surface.LowerCorrect.Jumps	7974	c06a57018b78f631
 Surface.LowerCorrect.Thinning	17249	c06a57018b78f631
 Surface.LowerCorrect.TurnMatch	5483	c06a57018b78f631
 Surface.Run	6300	c06a57018b78f631
