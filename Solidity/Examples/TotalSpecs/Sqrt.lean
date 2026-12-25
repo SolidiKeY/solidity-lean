@@ -1,12 +1,29 @@
 import Solidity.Examples.Benchmark.MathLib.Sqrt
+import Solidity.Calculus.LabelledOld.Simulation
+import Solidity.Examples.SumInvariants.FeeOnTransfer
+import Solidity.Examples.TotalSpecs.Support
+import Solidity.Semantics.Termination
 
 /-!
-# `sqrt` meets its port's specification
+# A total specification of `sqrt`
 
-`spec_sqrt` proves `sqrtTarget` of `Examples/Benchmark/MathLib/Sqrt.lean` with the port's
-invariant. `newton_ge` and `sq_le_of_newton` are the floor-division laws of the Newton step
-over `Nat`; `inv_true` evaluates the invariant to `Inv`. The closer has no Newton-step law,
-so `init_leaf`, `step_leaf` and `exit_leaf` apply each update by its landing lemma (`upd_*`).
+The port is `Examples/Benchmark/MathLib/Sqrt.lean`; its body, invariant and variant are used
+as they stand.
+
+* `newton_ge`, `sq_le_of_newton`: the two floor-division laws of the Newton step, over `Nat`.
+* `num`, `tru`: what a `uint` or `bool` expression returns, `none` where it reverts;
+  `inv_true` evaluates the port's invariant to `Inv`.
+* `init_leaf`, `step_leaf`, `exit_leaf`, `spec_sqrt`: the loop leaves of `sol_prove` and
+  the port's target. The closer has no Newton-step law, so each update is applied by its
+  landing lemma (`upd_*`).
+* `sqrt_total`: the `TotalSpec`, through the diamond's loop rule: `requires true`, the port's
+  `ensures`, and a frame that keeps every ledger entry. `Sqrt` has no state variable, so the
+  storage half of the frame is trivial (`holds_frame`).
+* `init_defined`, `step_defined`: `y / 2 + 1` returns, and `(y / x + x) / 2` does under the
+  bounds that `newton_fits` takes from the invariant.
+* `sqrt_run`: for every argument the whole body returns, so none of its operations overflows
+  or divides by zero, and the result is `⌊√y⌋` over `Nat`.
+* `square_form_reverts`: at `y = 2 ^ 256 - 1` the bound `y < (z + 1) * (z + 1)` reverts.
 -/
 
 namespace Solidity.Examples.TotalSpecs.Sqrt
@@ -486,7 +503,299 @@ theorem exit_leaf : leaves.2.2.1 := by
 /-- **`sqrt` meets the port's specification.** -/
 theorem spec_sqrt : ⊢ sqrtTarget := leaves.2.2.2 init_leaf step_leaf exit_leaf
 
+/-! ### The total specification -/
+
+theorem tru_nonzero {Γ : Ctx} (σ : State Sqrt Γ) (i : Idx Γ (.val .uint)) (h h' h3) :
+    tru σ (.binop .neB h h' (v i) (.simple (.lit 0 h3))) = some (decide (at' σ i ≠ 0)) := by
+  have := range (TEnv.get i σ.env : PrimTy.uint.Denote)
+  refine congrArg some (show (!decide ((TEnv.get i σ.env : PrimTy.uint.Denote).1 = 0)) = _ from ?_)
+  rw [← decide_not]
+  exact decide_eq_decide.2 (by unfold at'; omega)
+
+section Diamond
+variable {Γ : Ctx} {σ : State Sqrt Γ} {m : Modality} {i a b : Idx Γ (.val .uint)}
+  {φ : Fml Sqrt Γ}
+
+/-- The variant's value and the guard, declared together under the diamond. -/
+theorem upd_guard₂ {x y : Var} {c : Idx Γ (.val .uint)}
+    {φ : Fml Sqrt (.val .bool :: .val .uint :: Γ)}
+    (h : ∀ (u : PrimTy.uint.Denote) (q : Bool), u.1.toNat = at' σ c →
+      (q = true ↔ at' σ a < at' σ b) →
+      holds ((σ.push (t := .val .uint) u).push (t := .val .bool) q) φ) :
+    holds σ (.upd m ((Upd.nil.decl y (.val (.pvV c))).decl x
+      (.val (.app2 (.binop .lt rfl) (.pvV a) (.pvV b)))) φ) :=
+  upd_of_lands (Upd.lands_decl (Upd.lands_decl (Upd.lands_nil σ) _ rfl) _
+    (tru_eval σ (tru_vars σ a b)).2)
+    (h _ _ rfl decide_eq_true_iff)
+
+/-- `y != 0`. -/
+theorem upd_nonzero {i : Idx Γ (.val .bool)}
+    (h : ∀ q : Bool, (q = true ↔ at' σ a ≠ 0) → holds (σ.setLocal (t := .val .bool) i q) φ) :
+    holds σ (.upd m
+      (Upd.nil.snoc (.local i (.val (.app2 (.binop .neB rfl) (.pvV a) (l 0).lower)))) φ) :=
+  upd_set (tru_eval σ (tru_nonzero σ a rfl rfl rfl)).2 (h _ decide_eq_true_iff)
+
+/-- `z = c ? 1 : z`, the joined branches of `if (y != 0) z = 1;`. -/
+theorem upd_ite {c : Idx Γ (.val .bool)} (h : ∀ w : PrimTy.uint.Denote, w.1.toNat =
+      (bif (TEnv.get c σ.env : PrimTy.bool.Denote) then 1 else at' σ a) →
+      holds (σ.setLocal i w) φ) :
+    holds σ (.upd m
+      (Upd.nil.snoc (.local i (.val (.app3 .ite (.pvV c) (l 1).lower (.pvV a))))) φ) := by
+  refine upd_set (w := bif (TEnv.get c σ.env : PrimTy.bool.Denote) then PrimTy.ofLit .uint 1 rfl
+    else TEnv.get a σ.env) ?_ (h _ ?_)
+  · show (bif (TEnv.get c σ.env : PrimTy.bool.Denote) then _ else _ : Option _) = _
+    cases (TEnv.get c σ.env : PrimTy.bool.Denote) <;> rfl
+  · unfold at'
+    cases (TEnv.get c σ.env : PrimTy.bool.Denote) <;> rfl
+
+theorem holds_zero_le (σ : State Sqrt Γ) (a : Idx Γ (.val .uint)) :
+    holds σ (.eq (l 0 <=' v a).lower (Val.simple (.bool true)).lower) :=
+  (holds_cond σ _ rfl).2 (by
+    rw [tru_le, num_lit, num_local, Option.bind_some, Option.bind_some,
+      decide_eq_true (Nat.zero_le _)])
+
+theorem holds_lt (h : at' σ a < at' σ b) :
+    holds σ (.eq (v a <' v b).lower (Val.simple (.bool true)).lower) :=
+  (holds_cond σ _ rfl).2 (by
+    rw [tru_vars, decide_eq_true h])
+
+end Diamond
+
+/-- `sqrt(y)`, called into a local. -/
+def sqrtCall : Fml Sqrt [] := dl!{ [ uint z = sqrt(y); ] true }
+
+/-- The port's clause, transcribed; `holds_ens` proves it here and in the port's own exit leaf. -/
+abbrev sqrtEns : Fml Sqrt [.val .uint, .oldNet, .old, .val .uint] :=
+  cdlIn![uint y, old, oldNet, uint z]{ z * z <= y ∧ y / (z + 1) < z + 1 }
+
+/-- The frame: every ledger entry. The storage has one value (`holds_frame`). -/
+abbrev sqrtFrame : Fml Sqrt [.val .uint, .oldNet, .old, .val .uint] :=
+  cdlIn![uint y, old, oldNet, uint z]{ ∀ uint a; net(a) = net(oldNet, a) }
+
+theorem ens_small {y : Nat} {q : Bool} {z : Nat} (h : ¬ 3 < y) (hq : q = true ↔ y ≠ 0)
+    (hz : z = bif q then 1 else 0) : Ens y z := by
+  subst hz
+  cases q with
+  | true => exact ⟨Nat.pos_of_ne_zero (hq.1 rfl), by decide, by
+      show y / 2 < 2; omega⟩
+  | false =>
+    have : y = 0 := Classical.byContradiction fun h => absurd (hq.2 h) (by decide)
+    subst this; exact ⟨by decide, by decide, by decide⟩
+
+local notation "i4" => Idx.there i3
+local notation "i5" => Idx.there i4
+local notation "i6" => Idx.there i5
+
+/-- **What the frame says**: the whole storage, and every ledger entry, is the one the
+call was entered with. The storage half is trivial: `Sqrt` declares no state variable, so
+its storage has one value and the formula need not name it. -/
+theorem holds_frame (τ : State Sqrt [.val .uint, .oldNet, .old, .val .uint]) :
+    holds τ sqrtFrame ↔ τ.storage = (TEnv.get i2 τ.env : Storage Sqrt) ∧
+      ∀ a, Tm.netOfT τ.net a = Tm.netOfT (TEnv.get i1 τ.env : Ledger) a := by
+  have one : ∀ s t : Storage Sqrt, s = t := by
+    intro s t; cases s; cases t; rfl
+  refine ⟨fun h => ⟨one _ _, fun a => ?_⟩, fun h a => ?_⟩
+  · have h := (holds_eq_of_eval (p := .bool) (y := (true : Bool)) rfl rfl).1 (h a)
+    exact congrArg some (of_decide_eq_true h)
+  · exact (holds_eq_of_eval (p := .bool) (y := (true : Bool)) rfl rfl).2
+      (decide_eq_true (Option.some.inj (h.2 a)))
+
+theorem sqrt_total : TotalSpec (call_part% 1 sqrtCall) (call_part% 2 sqrtCall)
+    .tt sqrtEns sqrtFrame := by
+  refine ⟨FunContract.ofValid' (args := call_part% 0 sqrtCall) ?_, fun _ h => absurd trivial h⟩
+  sol_symex
+  intro σ p _
+  refine (LabelledOld.holds_snapAt .entry _ _).2 ?_
+  refine (upd_decl rfl fun _ => upd_big fun q hq => ⟨fun hc =>
+    upd_copy fun wz hz _ _ => upd_half fun w5 h5 => upd_succ (half_fits p h5) fun w h =>
+      upd_pop ⟨?init, fun b hI => upd_guard₂ fun u g hu hg =>
+        ⟨fun hg' => ?step, fun hg' => ?exit⟩⟩, fun hc => ?small⟩)
+  · exact (holds_inv _ i5 i2 .here).2 (inv_start hz h5 h (hq.1 (holds_bool true hc)))
+  · have hI := (holds_inv _ i5 i2 .here).1 hI
+    have hlt := hg.1 (holds_bool true hg')
+    clear hg' hg
+    generalize State.anon _ _ b = σ at hI hu hlt ⊢
+    have hy := at_lt σ i5
+    obtain ⟨hx, hf⟩ := newton_fits hy hI
+    refine upd_pop (upd_copy fun wz hz _ _ => upd_div hx fun w8 h8 =>
+      upd_add (Nat.lt_of_le_of_lt (Nat.add_le_add_right (Nat.le_of_eq h8) _) hf) fun w7 h7 =>
+        upd_pop (upd_half fun w h => upd_pop (upd_pop
+          ⟨(holds_inv _ i6 i3 i1).2 ?_, upd_guard fun _ _ _ => ⟨?_, ?_⟩⟩)))
+    · exact inv_turn hy hI hz h8 h7 h
+    · exact holds_zero_le _ i4
+    · refine holds_lt (a := i4) (b := i1) ?_
+      show wz.1.toNat < u.1.toNat
+      rw [show wz.1.toNat = at' σ .here from hz, hu]; exact hlt
+  · have hI := (holds_inv _ i5 i2 .here).1 hI
+    refine upd_pop (upd_pop (upd_pop (upd_pop ⟨holds_ens _ (y := i3) (z := .here) ?_, ?_⟩)))
+    · exact inv_exit hI fun hlt =>
+        absurd (hg.2 hlt) (by rw [show g = false from holds_bool false hg']; decide)
+    · exact (holds_frame _).2 ⟨rfl, fun _ => rfl⟩
+  · refine fun _ => upd_nonzero fun q0 h0 => upd_ite fun w hw => upd_pop (upd_pop (upd_pop (upd_pop
+      ⟨holds_ens _ (y := i3) (z := .here) ?_, (holds_frame _).2 ⟨rfl, fun _ => rfl⟩⟩)))
+    have h3 : ¬ 3 < p.1.toNat := fun h => absurd (hq.2 h) (by
+      rw [show q = false from holds_bool false hc]; decide)
+    show Ens p.1.toNat w.1.toNat
+    exact ens_small h3 h0 hw
+
+/-! ### The run -/
+
+section Run
+open SumInvariants.FeeOnTransfer
+variable {Γ Γ₁ Γ₂ : Ctx} {σ : State Sqrt Γ}
+
+/-- The program returns, in a state where `Q` holds: no operation it evaluates
+overflows or divides by zero, and its loops end. -/
+abbrev Returns (σ : State Sqrt Γ) (P : Prog Sqrt Γ Γ₁) (Q : State Sqrt Γ₁ → Prop) : Prop :=
+  Runs σ P.runR Q
+
+theorem ret_nil {Q} (h : Q σ) : Returns σ (.nil : Prog Sqrt Γ Γ) Q := runs_nil.2 h
+
+theorem ret_set {i : Idx Γ (.val .uint)} (a : Val Sqrt Γ .uint) {n : Nat} {P : Prog Sqrt Γ Γ₁}
+    {Q} (hn : num σ a = some n)
+    (h : ∀ w : PrimTy.uint.Denote, w.1.toNat = n → Returns (σ.setLocal i w) P Q) :
+    Returns σ (.cons (.assignLocal i a) P) Q :=
+  let ⟨w, hw, _, e⟩ := num_eval σ hn
+  runs_seq.2 ((runs_local (eval_ok hw)).2 ⟨w, rfl, h w e⟩)
+
+theorem ret_decl {x : Var} (a : Val Sqrt Γ .uint) {n : Nat}
+    {P : Prog Sqrt (.val .uint :: Γ) Γ₁} {Q} (hn : num σ a = some n)
+    (h : ∀ w : PrimTy.uint.Denote, w.1.toNat = n → Returns (σ.push (t := .val .uint) w) P Q) :
+    Returns σ (.cons (.declLocal .uint x (some a)) P) Q :=
+  let ⟨w, hw, _, e⟩ := num_eval σ hn
+  runs_seq.2 ((runs_decl (eval_ok hw)).2 ⟨w, rfl, h w e⟩)
+
+theorem ret_ite {c : Val Sqrt Γ .bool} {q : Bool} {A : Prog Sqrt Γ Γ₁} {B : Prog Sqrt Γ Γ₂}
+    {Γ₃ : Ctx} {P : Prog Sqrt Γ Γ₃} {Q} (hc : tru σ c = some q)
+    (hA : q = true → Returns σ A fun τ => Returns (τ.drop A.ext) P Q)
+    (hB : q = false → Returns σ B fun τ => Returns (τ.drop B.ext) P Q) :
+    Returns σ (.cons (.ite c A B) P) Q := by
+  refine runs_seq.2 ((runs_ite (tru_eval σ hc).1).2 ?_)
+  cases q with
+  | true => exact hA rfl
+  | false => exact hB rfl
+
+theorem ret_loop {a : LoopAnn Sqrt Γ} {c : Val Sqrt Γ .bool} {B : Prog Sqrt Γ Γ₁}
+    {P : Prog Sqrt Γ Γ₂} {Q} (I : State Sqrt Γ → Prop) (rank : State Sqrt Γ → Nat) (hI : I σ)
+    (guard : ∀ τ, I τ → ∃ q, tru τ c = some q)
+    (step : ∀ τ, I τ → tru τ c = some true →
+      Returns τ B fun τ' => I (τ'.drop B.ext) ∧ rank (τ'.drop B.ext) < rank τ)
+    (exit : ∀ τ, I τ → tru τ c = some false → Returns τ P Q) :
+    Returns σ (.cons (.loop a c B) P) Q := by
+  have back : ∀ {τ q}, c.evalT τ = .ok q → tru τ c = some q := fun h => by unfold tru; rw [h]
+  obtain ⟨o, ho, h⟩ := Stmt.loop_terminates_of_wellFounded σ a c B Nat.lt_wfRel.wf rank hI
+    (fun τ h => by
+      obtain ⟨q, hq⟩ := guard τ h
+      cases q
+      · exact .inr ((tru_eval τ hq).1)
+      · exact .inl ((tru_eval τ hq).1))
+    (fun τ h hc => step τ h (back hc)) (G := fun τ => Returns τ P Q)
+    (fun τ h hc => exit τ h (back hc))
+  exact runs_seq.2 ⟨o, ho, h⟩
+end Run
+
+/-- `z = ⌊√y⌋`. -/
+def Floor (y z : Nat) : Prop := z * z ≤ y ∧ y < (z + 1) * (z + 1)
+
+theorem Ens.floor {y z : Nat} (h : Ens y z) : Floor y z := ⟨h.1, div_succ_lt.1 h.2.2⟩
+
+/-- `y / 2 + 1`, and each operation in it, returns. -/
+theorem init_defined {Γ : Ctx} (σ : State Sqrt Γ) (y : Idx Γ (.val .uint)) :
+    num σ (v y /' l 2 +' l 1) = some (at' σ y / 2 + 1) := by
+  have := at_lt σ y
+  rw [num_add, num_div]
+  exact if_pos (by omega : at' σ y / 2 + 1 < W)
+
+/-- `(y / x + x) / 2`, and each operation in it, returns under `newton_fits`' bounds. -/
+theorem step_defined {Γ : Ctx} (σ : State Sqrt Γ) {y x : Idx Γ (.val .uint)}
+    (h : 0 < at' σ x ∧ at' σ y / at' σ x + at' σ x < W) :
+    num σ ((v y /' v x +' v x) /' l 2) = some ((at' σ y / at' σ x + at' σ x) / 2) := by
+  rw [num_div, num_add, num_div, num_local, num_local, Option.bind_some, Option.bind_some,
+    if_neg (Nat.pos_iff_ne_zero.1 h.1), Option.bind_some, Option.bind_some, if_pos h.2]
+  rfl
+
+/-- The body's run from a frame: it returns with the floor square root in the
+result, and the parameter, the storage and the ledger unchanged. -/
+theorem body_run (σ : State Sqrt [.val .uint, .val .uint]) (h0 : at' σ .here = 0) :
+    Returns σ (call_part% 2 sqrtCall) fun τ => Ens (at' σ i1) (at' τ .here) ∧
+      at' τ i1 = at' σ i1 ∧ τ.storage = σ.storage ∧ τ.net = σ.net := by
+  refine ret_ite (tru_big σ i1 _ _ _) (fun hq => ?_) fun hq => ?_
+  · have h3 := of_decide_eq_true hq
+    refine ret_set (v i1) rfl fun wz hz => ret_decl _ (init_defined _ i1) fun w h =>
+      ret_loop (fun τ => Inv (at' τ i2) (at' τ i1) (at' τ .here) ∧ at' τ i2 = at' σ i1 ∧
+        τ.storage = σ.storage ∧ τ.net = σ.net) (at' · i1) ⟨?_, rfl, rfl, rfl⟩
+        (fun τ _ => ⟨_, tru_vars τ .here i1⟩) (fun τ hI hc => ?_)
+        fun τ hI hc => ret_nil (ret_nil ?_)
+    · show Inv (at' σ i1) wz.1.toNat w.1.toNat
+      rw [show w.1.toNat = at' σ i1 / 2 + 1 from h, show wz.1.toNat = at' σ i1 from hz]
+      exact inv_init (at_lt σ i1) h3
+    · rw [tru_vars, Option.some.injEq, decide_eq_true_eq] at hc
+      have hy := at_lt τ i2
+      refine ret_set (v .here) rfl fun wz hz => ret_set _ (step_defined _ (y := i2) (x := .here)
+        (newton_fits hy hI.1)) fun w h => ret_nil ⟨⟨?_, hI.2⟩, ?_⟩
+      · show Inv (at' τ i2) wz.1.toNat w.1.toNat
+        rw [show w.1.toNat = (at' τ i2 / at' τ .here + at' τ .here) / 2 from h,
+          show wz.1.toNat = at' τ .here from hz]
+        exact inv_step hy hI.1
+      · show wz.1.toNat < at' τ i1
+        rw [show wz.1.toNat = at' τ .here from hz]; exact hc
+    · rw [tru_vars, Option.some.injEq, decide_eq_false_iff_not] at hc
+      exact ⟨hI.2.1 ▸ inv_exit hI.1 hc, hI.2⟩
+  · have h3 := of_decide_eq_false hq
+    refine ret_ite (tru_nonzero σ i1 _ _ _) (fun h => ?_) fun h => ?_
+    · exact ret_set (l 1) rfl fun w hw => ret_nil (ret_nil (ret_nil
+        ⟨ens_small h3 decide_eq_true_iff (by rw [h]; exact hw), rfl, rfl, rfl⟩))
+    · exact ret_nil (ret_nil (ret_nil
+        ⟨ens_small h3 decide_eq_true_iff (by rw [h]; exact h0), rfl, rfl, rfl⟩))
+
+/-- `sqrt(y)` run from every caller state, for every argument. -/
+theorem sqrt_run (σ : State Sqrt [.val .uint]) :
+    Returns ((call_part% 1 sqrtCall).enterT σ).st (call_part% 2 sqrtCall) fun τ =>
+      Floor (at' σ .here) (at' τ .here) ∧ τ.storage = σ.storage ∧ τ.net = σ.net :=
+  let ⟨o, h, he, _, hs⟩ := body_run ((call_part% 1 sqrtCall).enterT σ).st rfl
+  ⟨o, h, he.floor, hs⟩
+
+/-- `2 ^ 256 - 1`, the maximal `uint`. -/
+def maxWord : PrimTy.uint.Denote :=
+  ⟨115792089237316195423570985008687907853269984665640564039457584007913129639935, by decide⟩
+
+theorem maxWord_toNat : maxWord.1.toNat = W - 1 := by decide
+
+theorem max_root {z : Nat} (h : Floor (W - 1) z) : z = 2 ^ 128 - 1 := by
+  obtain ⟨h1, h2⟩ := h
+  refine Nat.le_antisymm (Nat.not_lt.1 fun h => ?_) (Nat.not_lt.1 fun h => ?_)
+  · have := Nat.mul_le_mul (show 2 ^ 128 ≤ z by omega) (show 2 ^ 128 ≤ z by omega)
+    omega
+  · have := Nat.mul_le_mul (show z + 1 ≤ 2 ^ 128 - 1 by omega) (show z + 1 ≤ 2 ^ 128 - 1 by omega)
+    omega
+
+/-- **Control.** At the maximal word the run returns `2 ^ 128 - 1`. In the state it ends in
+`z + 1` returns `2 ^ 128`, but the clause `y < (z + 1) * (z + 1)` reverts, so
+that clause could not replace the port's division form. -/
+theorem square_form_reverts (σ : State Sqrt []) :
+    let σ₁ := σ.push (t := .val .uint) maxWord
+    Returns ((call_part% 1 sqrtCall).enterT σ₁).st (call_part% 2 sqrtCall) fun τ =>
+      at' τ .here = 2 ^ 128 - 1 ∧ num τ (v .here +' l 1) = some (2 ^ 128) ∧
+        (v i1 <' (v .here +' l 1) *' (v .here +' l 1)).evalT τ = .error .revert := by
+  intro σ₁
+  obtain ⟨o, h, he, -⟩ := sqrt_run σ₁
+  have hz : at' o.st .here = 2 ^ 128 - 1 := max_root (maxWord_toNat ▸ he)
+  have h1 : num o.st (v .here +' l 1) = some (2 ^ 128) := by
+    rw [num_add, num_local, num_lit, hz]; rfl
+  have h2 : tru o.st (v i1 <' (v .here +' l 1) *' (v .here +' l 1)) = none := by
+    rw [tru_lt, num_mul, h1, num_local]; rfl
+  refine ⟨o, h, hz, h1, ?_⟩
+  rcases ok_or_revert o.st (v i1 <' (v .here +' l 1) *' (v .here +' l 1)) with ⟨w, e, _⟩ | ⟨e, _⟩
+  · rw [tru, e] at h2; cases h2
+  · exact e
+
 /-- info: 'Solidity.Examples.TotalSpecs.Sqrt.spec_sqrt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms spec_sqrt
+/-- info: 'Solidity.Examples.TotalSpecs.Sqrt.sqrt_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms sqrt_total
+/-- info: 'Solidity.Examples.TotalSpecs.Sqrt.sqrt_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms sqrt_run
+/-- info: 'Solidity.Examples.TotalSpecs.Sqrt.square_form_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms square_form_reverts
 
 end Solidity.Examples.TotalSpecs.Sqrt

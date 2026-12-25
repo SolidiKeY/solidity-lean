@@ -3,5 +3,20 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Sqrt.lean:Solidity.Examples.TotalSpecs.Sqrt.sqrt_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Sqrt.lean:Solidity.Examples.TotalSpecs.Sqrt.sqrt_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Sqrt.lean:Solidity.Examples.TotalSpecs.Sqrt.square_form_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }
