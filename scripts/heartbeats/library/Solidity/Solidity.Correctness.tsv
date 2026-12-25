@@ -54,8 +54,12 @@ Elab.KnotStable.HoistSliceIndexRefusal	1990	c06a57018b78f631
 Elab.KnotStable.HoistSliceLengthRefusal	1010	c06a57018b78f631
 Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
 Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
+Elab.KnotStable.RankCompose	52113	c06a57018b78f631
 Elab.KnotStable.RankPotential.Conflicts	1243	c06a57018b78f631
 Elab.KnotStable.RankPotential.Outputs.Structural	752169	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential	32	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Builtin	71702	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Charge	19042	c06a57018b78f631
 Elab.KnotStable.RankPotential.Weight	28793	c06a57018b78f631
 Elab.KnotStable.StmtArmConditional	4468	c06a57018b78f631
 Elab.KnotStable.StmtConditional	528334	c06a57018b78f631
