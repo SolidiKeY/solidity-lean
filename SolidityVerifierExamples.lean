@@ -43,6 +43,7 @@ import Solidity.Examples.Chains.StorageCoverage
 import Solidity.Examples.Chains.StorageDelete
 import Solidity.Examples.Chains.StorageToMemory
 import Solidity.Examples.CheckedLinear
+import Solidity.Examples.CleanTailFlow.Check
 import Solidity.Examples.CompleteVerification
 import Solidity.Examples.ContractTypes
 import Solidity.Examples.Correctness.ExternalReturnDataV2

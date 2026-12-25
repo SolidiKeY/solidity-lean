@@ -708,7 +708,6 @@ import Solidity.Tools.RefuteFirst.SessionTest
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
-import Solidity.Typing.CleanTailFlow.Leaves
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Extension.StoragePaths
