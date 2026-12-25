@@ -2281,8 +2281,12 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
+import Solidity.Correctness.Elab.KnotStable.RankCompose
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Structural
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
@@ -2367,6 +2371,7 @@ import Solidity.Correctness.Lowering.Loops.Family
 import Solidity.Correctness.Lowering.Loops.ForBreak
 import Solidity.Correctness.Lowering.Loops.Horizon
 import Solidity.Correctness.Lowering.Loops.Identity
+import Solidity.Correctness.Lowering.Loops.JumpFree
 import Solidity.Correctness.Lowering.Loops.ReturnFamily
 import Solidity.Correctness.Lowering.Loops.ReturnThen
 import Solidity.Correctness.Lowering.Loops.Returns
