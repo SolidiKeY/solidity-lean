@@ -4695,6 +4695,8 @@ import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 import Solidity.Syntax.Elab.Panic
+import Solidity.Syntax.Elab.Production.Arms
+import Solidity.Syntax.Elab.Production.Knot
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.StatementPreprocessingControl

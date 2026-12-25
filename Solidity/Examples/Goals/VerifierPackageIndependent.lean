@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2564
+info: verifier 2566
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -320,6 +320,7 @@ Solidity.Storage.Representation: ArrayControls Arrays Controls Frames GraphCompa
 Solidity.Syntax: Checked CheckedExact Contract DispatchChain Elab Grammar Inlined Join LoopWarnings Numeric NumericV2 NumericV2Controls NumericV2Correct PushSource Quote QuoteMemoV2 Raw Scoped Splice StringLaws
 Solidity.Syntax.Elab: Arms CallFrameIntegrationV2 CallFrameProducerV2 CallFrameTrace CallMeasure CallOutput Context Guard KnotV2 Lower Measure MeasureV2 MeasureV3 NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingHeight NarrowPreprocessingTraversal Panic SliceCopy SliceOpenTotal StatementPreprocessingControl Stmt Values ValuesV2
 Solidity.Syntax.Elab.MeasureV3: Foundation Narrow Preprocessing SignedWrapPotential SlicePrelude StatementChildren StructLiterals WrittenCallBudgets
+Solidity.Syntax.Elab.Production: Arms Knot
 Solidity.Syntax.Elab.Surface: Elab Plain
 Solidity.Taclets.Calls: Bitwise Derived1 Derived2 Refuted Settled
 Solidity.Taclets.Common: Settled
