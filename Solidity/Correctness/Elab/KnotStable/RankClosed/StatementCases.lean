@@ -12,6 +12,10 @@ landed theorem. No family is proved here, no potential is fixed, and
 to prove the open families; `et3r-rank-closed-stmt` is to discharge every hypothesis at the
 concrete potential.
 
+That potential cannot be the landed `RankPotential.potential C`: `StmtBounds.own` fails for every
+potential with `MemberBounds` at `Within` (`RankPotential.own_conflict`), and it has them. The
+last step needs another output relation and potential, or family theorems from a narrower `own`.
+
 A landed theorem that asks its own expressions to be `quiet` after the passes leaves the entries
 where one is not (`LoudAt`) to a field named `…Loud`. Theorems are in `StmtDecreases` unless
 qualified; the other names are fields of `OpenFamilies`.
@@ -99,7 +103,7 @@ structure OpenFamilies : Prop where
   declStoragePushLoud : ∀ T x b, Loud C p (.declStoragePush T x b)
   /-- `l op= r;` for `+= -= *= /= %=`. -/
   opAssignLoud : ∀ op l r, op.hasCompoundAssign = true → Loud C p (.opAssign op l r)
-  /-- `l op= r;` for the other operators, which elaborate a generated assignment. -/
+  /-- `l op= r;` for the other operators: a generated assignment, or a refusal. -/
   opAssignOther : ∀ op l r, op.hasCompoundAssign = false → Always C p (.opAssign op l r)
   /-- `b.push()++;`, `b.push()--;` outside `unchecked`. -/
   pushIncDecLoud : ∀ op b sc st memo, sc.unchecked = false → LoudAt C sc st.1 (.pushIncDec op b) →
@@ -124,7 +128,7 @@ structure OpenFamilies : Prop where
   pop : ∀ b args, Always C p (.call (.field b "pop") args)
   /-- `r.transfer(…);` -/
   transfer : ∀ r args, Always C p (.call (.field r "transfer") args)
-  /-- `f(args);`: a function, the constructor or a builtin. -/
+  /-- `f(args);`, any call by name: a function, the constructor, a builtin or a function value. -/
   callName : ∀ f args, Always C p (.call (.name f) args)
   /-- `b.m(args);` for any other member: a builtin such as `abi.encode`, or a function value. -/
   callMember : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" →
