@@ -693,8 +693,6 @@ import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.OldKept
 import Solidity.TokenSpec.Reads
 import Solidity.Tools.DiffTest
-import Solidity.Tools.FastMode.Engine
-import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace

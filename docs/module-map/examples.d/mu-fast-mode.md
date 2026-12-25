@@ -1,0 +1,1 @@
+| `Examples/MutationKills/FastMode.lean` | Theorems and evaluated checks on the fast-mode engine (`Tools/FastMode/Engine.lean`, `Meta.lean`) that fail under the mutants the existing modules accepted: the leaf preparation, validity of a leaf the engine closes, verdicts on small obligations, refused rows, and scripted failing searches. |
