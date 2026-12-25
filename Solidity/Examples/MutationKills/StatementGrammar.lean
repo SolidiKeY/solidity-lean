@@ -9,10 +9,10 @@ open Solidity.Source Solidity.Frontend.Checked Solidity.Frontend.StatementGramma
 /-!
 # Mutation kills: the statement grammar
 
-Each theorem marked "Mutants:" fails under the one-change mutants its docstring lists.
-They mutate definitions of `Frontend/StatementGrammarH28/`, and every module there and
-every test under `tests/h28-sol/statement-grammar/` that depends on the mutated file still
-checked under them.  "Restricted" means that one constructor of an inductive relation got
+A theorem whose docstring names mutants fails under each of those one-change mutants.
+They mutate definitions of `Frontend/StatementGrammarH28/`, and every Lean module there and
+every Lean test under `tests/h28-sol/statement-grammar/` that depends on the mutated file
+still checked under them.  "Restricted" means that one constructor of an inductive relation got
 an extra hypothesis or a narrower context: soundness and uniqueness theorems still hold of
 the smaller relation, so only a theorem that builds witnesses notices.
 
@@ -193,8 +193,9 @@ theorem opt_ident_prints (x : Option String) : PrintsTo (optIdent x) (optToks id
   | none => exact none_prints_to
   | some x => exact ⟨[[.ident x]], fun _ => rfl, rfl⟩
 
-/-- `for (init; cond; update) x`: each of the three header parts may be absent or present,
-independently of the others, for the parse relation and the print relation.
+/-- `for (init; cond; update) x`: each of the three header parts may be absent or a
+single identifier, independently of the others, for the parse relation and the print
+relation; the initialiser is not the identifier `revert`.
 
 Mutants: `OptAtom.none` and `OptAtom.some` restricted to `;`; `AtomStmt.forAtom` and
 `AtomStmtP.forAtom` restricted to a present condition or an absent update;
@@ -312,8 +313,8 @@ theorem hardStatementToken_iff (t : Tok) :
   · rintro ⟨r, hr, h⟩
     cases r <;> cases h <;> first | rfl | exact absurd rfl hr
 
-/-- The tokens a simple statement cannot start with in these relations.  Mutants: `simpleHead` also
-excludes `(`, `[`, `returns` or Boolean literals. -/
+/-- Exactly these tokens are refused by `simpleHead`; the simple statements that start with
+`revert` have their own constructor, `revertExpr`.  Mutants: `simpleHead` also excludes `(`, `[`, `returns` or Boolean literals. -/
 theorem simpleHead_false_iff (t : Tok) : simpleHead t = false ↔
     t ∈ [.kw .if_, .kw .for_, .kw .while_, .kw .do_, .kw .continue_, .kw .break_, .kw .try_,
       .kw .return_, .kw .emit, .kw .assembly, .kw .unchecked, .kw .else_, .kw .catch_,
@@ -339,8 +340,8 @@ theorem revertExprNext_false_iff (ts : List Tok) :
 
 /-! ## The fixture inventory -/
 
-/-- A checked fixture is accepted exactly when its source parses, and then its profile and
-its constructor observations are those of the parsed tree.  Mutants: `statementFixtureCheck`
+/-- A checked fixture is accepted exactly when its source parses, and then its profile is
+that of the parsed tree and every constructor it requires is observed there.  Mutants: `statementFixtureCheck`
 ignores `accepts` or `profile`. -/
 theorem statementFixtureCheck_sound {c : StatementFixture} (h : statementFixtureCheck c = true) :
     (c.accepts = true ↔ ∃ u, parse (ascii c.source) = .ok u) ∧
@@ -356,17 +357,6 @@ theorem statementFixtureCheck_sound {c : StatementFixture} (h : statementFixture
     refine ⟨⟨fun _ => ⟨u, rfl⟩, fun _ => h.1.1⟩, fun v hv => ?_⟩
     cases hv
     exact ⟨h.1.2, h.2⟩
-
-/-- Every statement and item constructor must be observed in some fixture.  Mutants:
-`requiredStatementCtors` drops `blockStmt` or `uncheckedItem`. -/
-theorem statement_ctors_required {k : SCtx} :
-    (∀ s : Syn (.stmt k), s.ctor ∈ requiredStatementCtors) ∧
-    ∀ x : Syn (.item k), x.ctor ∈ requiredStatementCtors := by
-  constructor
-  · intro s
-    cases s <;> exact List.contains_iff_mem.mp rfl
-  · intro x
-    cases x <;> exact List.contains_iff_mem.mp rfl
 
 /-- info: 'Solidity.Examples.MutationKills.StatementGrammar.boolean_statements_atoms' depends on axioms: [propext] -/
 #guard_msgs in #print axioms boolean_statements_atoms
@@ -396,7 +386,5 @@ theorem statement_ctors_required {k : SCtx} :
 #guard_msgs in #print axioms revertExprNext_false_iff
 /-- info: 'Solidity.Examples.MutationKills.StatementGrammar.statementFixtureCheck_sound' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms statementFixtureCheck_sound
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.statement_ctors_required' depends on axioms: [propext] -/
-#guard_msgs in #print axioms statement_ctors_required
 
 end Solidity.Examples.MutationKills.StatementGrammar

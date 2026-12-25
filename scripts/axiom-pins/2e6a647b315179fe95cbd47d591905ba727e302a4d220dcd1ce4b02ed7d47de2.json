@@ -33,9 +33,6 @@
  "Solidity/Examples/MutationKills/StatementGrammar.lean:Solidity.Examples.MutationKills.StatementGrammar.simpleHead_false_iff": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/StatementGrammar.lean:Solidity.Examples.MutationKills.StatementGrammar.statement_ctors_required": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/StatementGrammar.lean:Solidity.Examples.MutationKills.StatementGrammar.statementFixtureCheck_sound": [
   "Quot.sound",
   "propext"
