@@ -8,8 +8,9 @@ import Solidity.Calculus.FunContract
 writes the locations `A`, and `reads R body` only one that writes nothing and reads `R`.
 
 **Writes: no escape found.** Points 1 to 6 below attack `assigns`. Each program that would write
-outside its frame is refused; for accepted ones a location outside is proved unchanged, from any
-state, through `assigns_sound`. The refusals are of the programs written here, not of all programs.
+outside its frame is refused, and for some accepted ones a location outside is proved unchanged,
+from any state, through `assigns_sound`, the general result. The refusals are of the programs
+written here, not of all programs.
 
 1. A storage parameter that aliases a root: `Alias`. 2. Wildcards: `Wildcard`. 3. An index
 written: `Index`. 4. Nested and recursive calls: `Nested`. 5. `delete`, `push`, `pop`: `Arrays`.
@@ -21,15 +22,16 @@ are missed.
 
 * **Finding A.** `reads ;` accepts `r = address(this).balance;` (`Reads.balance_accepted`), whose
   result is the balance (`Reads.balance_missed`). *Culprit:* `readsV` accepts every `.simple`
-  value, and a `LocSet` has no word for the balance. `reads_sound` stays true: it varies the
-  storage only; its docstring, "depends on `R` only", says more. *Suggested fix:* say so, or let a
-  clause name the balance.
+  value, so every environment key, and a `LocSet` has no word for one. `reads_sound` stays true:
+  it varies the storage only; its docstring, "depends on `R` only", says more. A callee that
+  passes `assigns` keeps the balance (`Kept`), so a call of one does not change the result.
+  *Suggested fix:* say so, or let a clause name the balance.
 * **Finding B.** `framed [total] (some [])` accepts `total = fee;` (`Reads.copy_accepted`), and two
-  storages that agree on `total` leave different totals (`Reads.copy_missed`). *Culprit:* the
-  `assign` arm of `Stmt.flow` drops the value assigned. The docstring of `framed` promises reads
-  only where `A` is empty, but names just the old value of `total += v;` as not compared.
-  `reads_sound` stays true, as `reads` has `A` empty. *Suggested fix:* compare the value with `R`,
-  or say that it is not compared.
+  storages that agree on `total` leave different totals (`Reads.copy_missed`). `balances[fee] = 1;`
+  passes likewise. *Culprit:* the write arms of `Stmt.flow` compare neither the value of an `assign`
+  nor the index of a target with `R`. The docstring of `framed` promises reads only where `A` is
+  empty, but names just the old value of `total += v;` as not compared. `reads_sound` stays true,
+  as `reads` has `A` empty. *Suggested fix:* compare them, or say that they are not compared.
 -/
 
 namespace Solidity.HuntCallFrames
@@ -63,10 +65,10 @@ variable {ps : Ctx}
 
 /-! ## The check and what it promises, for the program of a box -/
 
-/-- The program in the box passes `assignable A`. -/
-def passes (A : LocSet Vault ps) : Fml Vault ps → Bool
-  | .modal _ P _ _ => assigns (rs := []) A P
-  | _ => false
+/-- Whether the program in the box passes `assignable A`; `none` without a box. -/
+def passes (A : LocSet Vault ps) : Fml Vault ps → Option Bool
+  | .modal _ P _ _ => some (assigns (rs := []) A P)
+  | _ => none
 
 /-- Every run of the program that ends, from a state with `H`, leaves `r` as it was. -/
 def Leaves {U : Ty} (r : SRef Vault U) (H : State Vault ps → Prop) :
@@ -82,11 +84,11 @@ def LeavesLength {U : Ty} (r : SRef Vault U) : Fml Vault ps → Prop
   | _ => False
 
 theorem Leaves.of {A : LocSet Vault ps} {φ : Fml Vault ps} {U : Ty} {r : SRef Vault U}
-    {H : State Vault ps → Prop} (hc : passes A φ = true)
+    {H : State Vault ps → Prop} (hc : passes A φ = some true)
     (h : ∀ σ, H σ → Outside (A.shapes σ) r) : Leaves r H φ := by
   cases φ with
   | modal _ P _ _ => exact fun σ _ hH hr =>
-      (assigns_sound (ret := .none (Γ := [])) hc rfl σ hr).storage.find r (h σ hH)
+      (assigns_sound (ret := .none (Γ := [])) (Option.some.inj hc) rfl σ hr).storage.find r (h σ hH)
   | _ => cases hc
 
 /-- `address i, uint v`, the innermost first; an address is a number. -/
@@ -151,12 +153,12 @@ def Alias.bound (σ : State Vault Arr) : Option (SRef Vault (.ref (.array (.prim
 /-- `p.push(v);` needs `p`: a root does not stand for a parameter that may alias it, nor `p` for a
 root, for the array `p` is rebound to, or for a second parameter. -/
 theorem Alias.checked :
-    passes [p] (cdlIn![uint[] storage p, uint v]{ [ p.push(v); ] true }) = true ∧
-    passes [var "log"] (cdlIn![uint[] storage p, uint v]{ [ p.push(v); ] true }) = false ∧
-    passes [p] (cdlIn![uint[] storage p, uint v]{ [ log.push(v); ] true }) = false ∧
-    passes [p] (cdlIn![uint[] storage p, uint v]{ [ p = log; p.push(v); ] true }) = false ∧
+    passes [p] (cdlIn![uint[] storage p, uint v]{ [ p.push(v); ] true }) = some true ∧
+    passes [var "log"] (cdlIn![uint[] storage p, uint v]{ [ p.push(v); ] true }) = some false ∧
+    passes [p] (cdlIn![uint[] storage p, uint v]{ [ log.push(v); ] true }) = some false ∧
+    passes [p] (cdlIn![uint[] storage p, uint v]{ [ p = log; p.push(v); ] true }) = some false ∧
     passes [⟨_, .alias (.there .here)⟩]
-      (cdlIn![uint[] storage p, uint[] storage q]{ [ q.push(1); ] true }) = false :=
+      (cdlIn![uint[] storage p, uint[] storage q]{ [ q.push(1); ] true }) = some false :=
   ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- `spare` is kept where `p` names a location of another root. -/
@@ -179,11 +181,11 @@ theorem Alias.in_frame (σ : State Vault Arr) (h : bound σ = some spareR) :
   rw [show spareR.path.labels = [] from Path.labels_nil]
   exact id
 
-/-- A call is checked at its argument: `add(log, v);` writes `log`. A parameter is never taken to
-be disjoint from a root or from another parameter. -/
+/-- A call is checked at its argument: `add(log, v);` writes `log`. The parameter `p`
+is not taken to be disjoint from `spare`, nor two parameters from each other. -/
 theorem Alias.call :
-    passes [var "log"] (cdlIn![uint i, uint v]{ [ add(log, v); ] true }) = true ∧
-    passes [var "spare"] (cdlIn![uint i, uint v]{ [ add(log, v); ] true }) = false ∧
+    passes [var "log"] (cdlIn![uint i, uint v]{ [ add(log, v); ] true }) = some true ∧
+    passes [var "spare"] (cdlIn![uint i, uint v]{ [ add(log, v); ] true }) = some false ∧
     LocSet.disjoint [p] [var "spare"] = false ∧
     LocSet.disjoint (C := Vault) (Γ := [.alias (.array (.prim .uint)),
       .alias (.array (.prim .uint))]) [⟨_, .alias .here⟩] [⟨_, .alias (.there .here)⟩] = false :=
@@ -194,12 +196,12 @@ theorem Alias.call :
 /-- `allow[*][v]` allows `allow[i][v]` and not `allow[v][i]`; `accts[*].funds` allows no `limit`,
 no whole element and no push. -/
 theorem Wildcard.checked :
-    passes [allowAny v] (cdlIn![uint i, uint v]{ [ allow[i][v] = 1; ] true }) = true ∧
-    passes [allowAny v] (cdlIn![uint i, uint v]{ [ allow[v][i] = 1; ] true }) = false ∧
-    passes [fundsAny] (cdlIn![uint i, uint v]{ [ accts[total].funds = v; ] true }) = true ∧
-    passes [fundsAny] (cdlIn![uint i, uint v]{ [ accts[i].limit = v; ] true }) = false ∧
-    passes [fundsAny] (cdlIn![uint i, uint v]{ [ delete accts[i]; ] true }) = false ∧
-    passes [fundsAny] (cdlIn![uint i, uint v]{ [ accts.push(); ] true }) = false :=
+    passes [allowAny v] (cdlIn![uint i, uint v]{ [ allow[i][v] = 1; ] true }) = some true ∧
+    passes [allowAny v] (cdlIn![uint i, uint v]{ [ allow[v][i] = 1; ] true }) = some false ∧
+    passes [fundsAny] (cdlIn![uint i, uint v]{ [ accts[total].funds = v; ] true }) = some true ∧
+    passes [fundsAny] (cdlIn![uint i, uint v]{ [ accts[i].limit = v; ] true }) = some false ∧
+    passes [fundsAny] (cdlIn![uint i, uint v]{ [ delete accts[i]; ] true }) = some false ∧
+    passes [fundsAny] (cdlIn![uint i, uint v]{ [ accts.push(); ] true }) = some false :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- `allow[a][c]` is kept, whatever `a`, where `c` is not `v`. -/
@@ -224,21 +226,21 @@ theorem Wildcard.limit_keeps (a : PrimTy.uint.Denote) : Leaves (limitR a) (fun _
 /-! ## 3. An index evaluated before and after a write to it: harmless -/
 
 /-- A key of the frame is read on entry. A write after the index changed is refused; a storage
-local keeps the index it was bound at; an index read from storage needs `[*]`. -/
+local keeps the index it was bound at; an index read from storage is not known to be `i`. -/
 theorem Index.checked :
-    passes [balance i] (cdlIn![uint i, uint v]{ [ balances[i] = v; i = v; ] true }) = true ∧
-    passes [balance i] (cdlIn![uint i, uint v]{ [ i = v; balances[i] = v; ] true }) = false ∧
-    passes [balance i] (cdlIn![uint i, uint v]{ [ i++; balances[i] = v; ] true }) = false ∧
+    passes [balance i] (cdlIn![uint i, uint v]{ [ balances[i] = v; i = v; ] true }) = some true ∧
+    passes [balance i] (cdlIn![uint i, uint v]{ [ i = v; balances[i] = v; ] true }) = some false ∧
+    passes [balance i] (cdlIn![uint i, uint v]{ [ i++; balances[i] = v; ] true }) = some false ∧
     passes [balance i]
-      (cdlIn![uint i, uint v]{ [ uint k = i; i = v; balances[k] = v; ] true }) = true ∧
+      (cdlIn![uint i, uint v]{ [ uint k = i; i = v; balances[k] = v; ] true }) = some true ∧
     passes [funds i] (cdlIn![uint i, uint v]{
-      [ Account storage q = accts[i]; i = v; q.funds = v; ] true }) = true ∧
+      [ Account storage q = accts[i]; i = v; q.funds = v; ] true }) = some true ∧
     passes [funds v] (cdlIn![uint i, uint v]{
-      [ Account storage q = accts[i]; i = v; q.funds = v; ] true }) = false ∧
+      [ Account storage q = accts[i]; i = v; q.funds = v; ] true }) = some false ∧
     passes [var "total", balance i] (cdlIn![uint i, uint v]{
-      [ total = i; balances[total] = v; ] true }) = false ∧
+      [ total = i; balances[total] = v; ] true }) = some false ∧
     passes [balance i] (cdlIn![uint i, uint v]{
-      [ while (v > 0) { balances[i] = v; i = v; v -= 1; }; ] true }) = false :=
+      [ while (v > 0) { balances[i] = v; i = v; v -= 1; }; ] true }) = some false :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- `balances[c]` is kept where `c` is not the `i` of the entry, although `i` is `v` at the end. -/
@@ -262,19 +264,19 @@ theorem Index.local_keeps (c : PrimTy.uint.Denote) :
 /-- A write two calls deep is compared at the caller's arguments, and one through the storage
 location a call returns at that location. -/
 theorem Nested.checked :
-    passes [balance i] (cdlIn![uint i, uint v]{ [ relay(i, v); ] true }) = true ∧
-    passes [balance i] (cdlIn![uint i, uint v]{ [ relay(v, i); ] true }) = false ∧
-    passes [balance i] (cdlIn![uint i, uint v]{ [ crossed(i, v); ] true }) = false ∧
+    passes [balance i] (cdlIn![uint i, uint v]{ [ relay(i, v); ] true }) = some true ∧
+    passes [balance i] (cdlIn![uint i, uint v]{ [ relay(v, i); ] true }) = some false ∧
+    passes [balance i] (cdlIn![uint i, uint v]{ [ crossed(i, v); ] true }) = some false ∧
     passes [funds i] (cdlIn![uint i, uint v]{
-      [ Account storage q = pick(i); q.funds = v; ] true }) = true ∧
+      [ Account storage q = pick(i); q.funds = v; ] true }) = some true ∧
     passes [funds v] (cdlIn![uint i, uint v]{
-      [ Account storage q = pick(i); q.funds = v; ] true }) = false :=
+      [ Account storage q = pick(i); q.funds = v; ] true }) = some false :=
   ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- `walk(i, v, 2);` writes `balances[i]`, and `balances[v]` one frame deeper only: the second
 write is found. -/
 theorem Nested.recursive_refused :
-    passes [balance i] (cdlIn![uint i, uint v]{ [ walk(i, v, 2); ] true }) = false := rfl
+    passes [balance i] (cdlIn![uint i, uint v]{ [ walk(i, v, 2); ] true }) = some false := rfl
 
 /-- The locations both frames write. -/
 def Nested.both : List (Sym Vault Two) := LocSet.syms [balance i, balance v]
@@ -338,8 +340,8 @@ theorem Nested.call_checked (n : Nat) (args : Args Vault Two Walk)
 
 /-- With both entries in the frame the call passes, at the 1024 frames the elaborator unrolls. -/
 theorem Nested.recursive_checked :
-    passes [balance i, balance v] (cdlIn![uint i, uint v]{ [ walk(i, v, 2); ] true }) = true :=
-  call_checked 1024 _ rfl
+    passes [balance i, balance v] (cdlIn![uint i, uint v]{ [ walk(i, v, 2); ] true }) = some true :=
+  congrArg some (call_checked 1024 _ rfl)
 
 /-- `balances[c]` is kept by `walk` where `c` is neither address. -/
 theorem Nested.recursive_keeps (c : PrimTy.uint.Denote) :
@@ -356,12 +358,12 @@ theorem Nested.recursive_keeps (c : PrimTy.uint.Denote) :
 neighbour do. `delete log[i]` needs the entry only. -/
 theorem Arrays.checked :
     passes [var "log"] (cdlIn![uint i, uint v]{
-      [ log.push(v); log.pop(); delete log[i]; delete log; ] true }) = true ∧
-    passes [logAny, var "spare"] (cdlIn![uint i, uint v]{ [ log.push(v); ] true }) = false ∧
-    passes [logAny, var "spare"] (cdlIn![uint i, uint v]{ [ log.pop(); ] true }) = false ∧
-    passes [logAny, var "spare"] (cdlIn![uint i, uint v]{ [ delete log; ] true }) = false ∧
-    passes [logAny, var "spare"] (cdlIn![uint i, uint v]{ [ log = spare; ] true }) = false ∧
-    passes [logAt i] (cdlIn![uint i, uint v]{ [ delete log[i]; ] true }) = true :=
+      [ log.push(v); log.pop(); delete log[i]; delete log; ] true }) = some true ∧
+    passes [logAny, var "spare"] (cdlIn![uint i, uint v]{ [ log.push(v); ] true }) = some false ∧
+    passes [logAny, var "spare"] (cdlIn![uint i, uint v]{ [ log.pop(); ] true }) = some false ∧
+    passes [logAny, var "spare"] (cdlIn![uint i, uint v]{ [ delete log; ] true }) = some false ∧
+    passes [logAny, var "spare"] (cdlIn![uint i, uint v]{ [ log = spare; ] true }) = some false ∧
+    passes [logAt i] (cdlIn![uint i, uint v]{ [ delete log[i]; ] true }) = some true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Arrays.neighbour_keeps : Leaves spareR (fun _ => True) (cdlIn![uint i, uint v]{
@@ -383,13 +385,14 @@ theorem Arrays.delete_entry_length :
 /-! ## 6. An external call or a transfer inside the callee: refused, whatever the frame -/
 
 theorem Payments.refused (A : LocSet Vault Two) :
-    passes A (cdlIn![uint i, uint v]{ [ payable(i).transfer(v); ] true }) = false ∧
-    passes A (cdlIn![uint i, uint v]{ [ bool b = payable(i).send(v); ] true }) = false ∧
+    passes A (cdlIn![uint i, uint v]{ [ payable(i).transfer(v); ] true }) = some false ∧
+    passes A (cdlIn![uint i, uint v]{ [ bool b = payable(i).send(v); ] true }) = some false ∧
     passes A (cdlIn![uint i, uint v]{
-      [ (bool b, ) = payable(i).call{value: v}(""); ] true }) = false ∧
-    passes A (cdlIn![uint i, uint v]{ [ try this.credit(i, v) { } catch { }; ] true }) = false ∧
-    passes A (cdlIn![uint i, uint v]{ [ pay(i, v); ] true }) = false ∧
-    passes A (cdlIn![uint i, uint v]{ [ if (false) { pay(i, v); }; ] true }) = false :=
+      [ (bool b, ) = payable(i).call{value: v}(""); ] true }) = some false ∧
+    passes A
+      (cdlIn![uint i, uint v]{ [ try this.credit(i, v) { } catch { }; ] true }) = some false ∧
+    passes A (cdlIn![uint i, uint v]{ [ pay(i, v); ] true }) = some false ∧
+    passes A (cdlIn![uint i, uint v]{ [ if (false) { pay(i, v); }; ] true }) = some false :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-! ## 7. A read clause that misses a location the result depends on -/
@@ -462,9 +465,13 @@ def Reads.totalAfter (st : Storage Vault) : Option Int :=
   | .error _ => none
 
 /-- **Finding B.** `assignable total; reads ;` checked in one call of `framed` accepts
-`total = fee;`: the value assigned is not compared with `reads`. `reads` alone refuses it. -/
+`total = fee;`: the value assigned is not compared with `reads`. `reads` alone refuses it. Nor is
+the index `fee` of a target compared. -/
 theorem Reads.copy_accepted : framed (rs := []) (ps := []) [var "total"] (some []) copy = true ∧
-    reads (rs := []) (ps := []) [] copy = false := ⟨rfl, rfl⟩
+    reads (rs := []) (ps := []) [] copy = false ∧
+    framed (rs := []) (ps := []) [⟨_, .all .map (.root "balances" rfl)⟩] (some [])
+      (.cons (.assign (.index .map (.loc (.root "balances" rfl)) fee) (.val (.simple one))) .nil) =
+        true := ⟨rfl, rfl, rfl⟩
 
 /-- **Finding B.** Two storages that agree on `total`, all the two clauses name, leave `0` and `5`
 in `total`. -/
