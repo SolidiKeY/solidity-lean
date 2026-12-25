@@ -26,7 +26,7 @@ theorem dialect_accepted :
     (parseAssembly (ascii "assembly \"evmasm\" {}")).map (·.evmasm) = some true := by
   decide +kernel
 
-/-- The flag list has any length and any names; all are kept in order.
+/-- A flag list may name an unknown flag beside `memory-safe`; both are kept in order.
 Mutants: `assemblyParser` refuses an unknown flag; it refuses two flags. -/
 theorem flags_kept :
     (parseAssembly (ascii "assembly (\"other\", \"memory-safe\") {}")).map (·.flags) =
@@ -38,8 +38,9 @@ theorem nesting_accepted :
     (parseAssembly (block "{{{{{{{{{{{{}}}}}}}}}}}}")).isSome = true := by decide +kernel
 
 /-- One text for each of these Yul statements: `switch`, `if`, assignment, `let`, function
-definition (with `leave`, with parameters and a return), `for` and call.  Mutants: `assemblyParser` refuses a leading `switch`, `if`, assignment
-or `let` without a value, treats `leave` as `break`, or swaps two parts of a statement. -/
+definition (with `leave`, with parameters and a return), `for` and call.
+Mutants: `assemblyParser` refuses a leading `switch`, `if`, assignment or `let` without a
+value, treats `leave` as `break`, or swaps two parts of a statement. -/
 theorem statements_accepted :
     ["switch 1 case 0 {} default { let y }", "if 1 {}", "x := 1", "let x",
       "function f() { leave }", "function f(a, b) -> r {}", "for {} 1 {} { break }",
