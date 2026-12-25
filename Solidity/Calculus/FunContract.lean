@@ -523,15 +523,41 @@ theorem holds_callPost {μ : Mutability} {args : Args C Γ ps} {ret : CallRet Γ
     obtain rfl := hb (by decide)
     exact hX
 
-/-- A call by its contract, up to what it leaves: the arguments read, the
-body entered and ended where `ensures` holds and within its frame, the
-call's goal is the rest of the program after the call leaves. -/
-theorem holds_call_of {μ : Mutability} {f : Name} {args : Args C Γ ps}
+/-- **What a call leaves**: wherever the callee returns from the arguments' values,
+`Fml.callResult` holds past the call.  `Fml.callPost` gives it for every storage
+the callee may leave (`CallLeaves.of_callPost`), a checked frame for fewer. -/
+def CallLeaves (m : Modality) (args : Args C Γ ps) (ret : CallRet Γ rs Γ')
+    (body : Prog C (rs ++ ps) Γf) (ens : Fml C (rs ++ (Olds ++ ps))) (ω : Prog C Γ' Γ₂)
+    (κ : Frames C Γ₂ Γ₀) (φ : Fml C Γ₀) (σ : State C Γ) : Prop :=
+  ∀ (a : TEnv C σ.H ps), args.evalT σ = .ok a →
+    ∀ (o : Out C (ret.enterT (σ.withEnv a)).st.H Γf),
+      Prog.run (ret.enterT (σ.withEnv a)).st body = .ok o →
+      holds ((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc o.st.storage o.st.net o.st.selfBalance)
+        (Fml.callResult ret ens ω κ φ m)
+
+/-- "post" holds past the call wherever the callee returns. -/
+theorem CallLeaves.of_callPost {μ : Mutability} {args : Args C Γ ps} {ret : CallRet Γ rs Γ'}
+    {body : Prog C (rs ++ ps) Γf} {ens : Fml C (rs ++ (Olds ++ ps))} {ω : Prog C Γ' Γ₂}
+    {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {σ : State C Γ}
+    (hpost : holds σ (Fml.callPost μ args ret ens ω κ φ m)) (hμ : Prog.within μ body = true) :
+    CallLeaves m args ret body ens ω κ φ σ := by
+  intro a hA o hB
+  have hg := (Prog.run_frame body hμ 0 hB).1
+  refine holds_callPost hpost a hA o.st.storage o.st.net o.st.selfBalance (fun hn => ?_)
+    (fun hn => ?_)
+  · have hk := hg.keeps hn
+    cases ret <;> first | exact hk |
+      exact ⟨hk.1.trans (RetBinders.enterT_keeps _ _).1, hk.2.trans (RetBinders.enterT_keeps _ _).2.1⟩
+  · have hb := hg.selfBalance hn
+    cases ret <;> first | exact hb | exact hb.trans (RetBinders.enterT_keeps _ _).2.2
+
+/-- `holds_call_of`, from what the call leaves. -/
+theorem holds_call_of_leaves {μ : Mutability} {f : Name} {args : Args C Γ ps}
     {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {ω : Prog C Γ' Γ₂}
     {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))}
     (hc : FunContract ret body req ens m) (hμ : Prog.within μ body = true) {σ : State C Γ}
     (hpre : holds σ (Fml.callPre args req m))
-    (hpost : holds σ (Fml.callPost μ args ret ens ω κ φ m))
+    (hl : CallLeaves m args ret body ens ω κ φ σ)
     (k : ∀ (a : TEnv C σ.H ps), args.evalT σ = .ok a →
       ∀ (o : Out C (ret.enterT (σ.withEnv a)).st.H Γf),
       holds (State.withOlds rs (σ.withEnv a).net (σ.withEnv a).storage
@@ -566,24 +592,44 @@ theorem holds_call_of {μ : Mutability} {f : Name} {args : Args C Γ ps}
     | ok o =>
       rw [show Prog.run _ body = body.runR _ from rfl, hB] at hct
       obtain ⟨hg, hag⟩ := Prog.run_frame body hμ 0 hB
-      refine k a hA o hct.1 hg hag (holds_callPost hpost a hA o.st.storage o.st.net
-        o.st.selfBalance (fun hn => ?_) (fun hn => ?_))
-      · have hk := hg.keeps hn
-        cases ret <;> first | exact hk |
-          exact ⟨hk.1.trans (RetBinders.enterT_keeps _ _).1, hk.2.trans (RetBinders.enterT_keeps _ _).2.1⟩
-      · have hb := hg.selfBalance hn
-        cases ret <;> first | exact hb | exact hb.trans (RetBinders.enterT_keeps _ _).2.2
+      exact k a hA o hct.1 hg hag (hl a hA o hB)
 
-/-- A call by its contract, no result. -/
-theorem holds_callNone {μ : Mutability} {f : Name} {args : Args C Γ ps}
+/-- A call by its contract, up to what it leaves: the arguments read, the
+body entered and ended where `ensures` holds and within its frame, the
+call's goal is the rest of the program after the call leaves. -/
+theorem holds_call_of {μ : Mutability} {f : Name} {args : Args C Γ ps}
+    {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {ω : Prog C Γ' Γ₂}
+    {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))}
+    (hc : FunContract ret body req ens m) (hμ : Prog.within μ body = true) {σ : State C Γ}
+    (hpre : holds σ (Fml.callPre args req m))
+    (hpost : holds σ (Fml.callPost μ args ret ens ω κ φ m))
+    (k : ∀ (a : TEnv C σ.H ps), args.evalT σ = .ok a →
+      ∀ (o : Out C (ret.enterT (σ.withEnv a)).st.H Γf),
+      holds (State.withOlds rs (σ.withEnv a).net (σ.withEnv a).storage
+        (State.drop body.ext o.st)) ens →
+      TGFrame μ (ret.enterT (σ.withEnv a)).st o.st →
+      TLocAgree 0 (Prog.writesAt 0 body) (ret.enterT (σ.withEnv a)).st.env
+        (TEnv.drop body.ext o.st.env) →
+      holds ((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc o.st.storage o.st.net o.st.selfBalance)
+        (Fml.callResult ret ens ω κ φ m) →
+      m.afterRunTR (fun x => holds x φ)
+        ((Prog.runSt (o.st.withEnv (ret.leaveT
+          (TEnv.wk ((ret.enterT (σ.withEnv a)).ext.trans o.ext) Γ σ.env)
+          (TEnv.take rs (TEnv.drop body.ext o.st.env)))) ω).bind
+            fun x => Frames.runSt x κ)) :
+    holds σ (.modal m (.cons (.call f args ret body) ω) κ φ) :=
+  holds_call_of_leaves hc hμ hpre (.of_callPost hpost hμ) k
+
+/-- `holds_callNone`, from what the call leaves. -/
+theorem holds_callNone_leaves {μ : Mutability} {f : Name} {args : Args C Γ ps}
     {body : Prog C ([] ++ ps) Γf} {ω : Prog C Γ Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀}
     {req : Fml C ps} {ens : Fml C ([] ++ (Olds ++ ps))}
     (hc : FunContract (CallRet.none (Γ := Γ)) body req ens m) (hμ : Prog.within μ body = true)
     (hw : writesRets 0 body = true) {σ : State C Γ}
     (hpre : holds σ (Fml.callPre args req m))
-    (hpost : holds σ (Fml.callPost μ args .none ens ω κ φ m)) :
+    (hl : CallLeaves m args .none body ens ω κ φ σ) :
     holds σ (.modal m (.cons (.call f args .none body) ω) κ φ) := by
-  refine holds_call_of hc hμ hpre hpost fun a hA o hens hg hag hX => ?_
+  refine holds_call_of_leaves hc hμ hpre hl fun a hA o hens hg hag hX => ?_
   obtain ⟨⟨st, H', heap, env, net, sb, tx⟩, ext⟩ := o
   obtain ⟨hH, hheap, hsb, htx, -⟩ := hg
   dsimp only [CallRet.enterT, State.withEnv] at hH hheap hsb htx hag hens
@@ -593,18 +639,14 @@ theorem holds_callNone {μ : Mutability} {f : Name} {args : Args C Γ ps}
   -- the parameters keep the arguments' values
   have hps : TEnv.drop body.ext env = a :=
     TLocAgree.drop_eq (ρ := []) hag hw
-  have hens' : holds ((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc st net sb)
-      (ens.wkD (Thin.atop (Olds ++ ps) Γ)) := by
-    apply holds_wkD
-    have hst : (State.drop body.ext ⟨st, σ.H, σ.heap, env, net, sb, tx⟩).withOlds []
-        σ.net σ.storage = State.thin (Thin.atop (Olds ++ ps) Γ)
-          ((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc st net sb) := by
-      refine State.ext' rfl rfl HEq.rfl (heq_of_eq ?_) rfl rfl htx
-      show TEnv.olds σ.net σ.storage (TEnv.drop body.ext env) =
-        TEnv.olds σ.net σ.storage (TEnv.thin (Thin.atop ps Γ) (TEnv.append ps a σ.env))
-      rw [TEnv.thin_atop_append, hps]
-    exact hst ▸ hens
-  have hM := hX hens'
+  have hst : (State.drop body.ext ⟨st, σ.H, σ.heap, env, net, sb, tx⟩).withOlds []
+      σ.net σ.storage = State.thin (Thin.atop (Olds ++ ps) Γ)
+        ((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc st net sb) := by
+    refine State.ext' rfl rfl HEq.rfl (heq_of_eq ?_) rfl rfl htx
+    show TEnv.olds σ.net σ.storage (TEnv.drop body.ext env) =
+      TEnv.olds σ.net σ.storage (TEnv.thin (Thin.atop ps Γ) (TEnv.append ps a σ.env))
+    rw [TEnv.thin_atop_append, hps]
+  have hM := hX (holds_wkD (Thin.atop (Olds ++ ps) Γ) ens _ (hst ▸ hens))
   rw [holds_modal_iff] at hM
   dsimp only [bind, Except.bind, Except.map, pure, Except.pure]
   rw [TEnv.wk_self]
@@ -618,16 +660,40 @@ theorem holds_callNone {μ : Mutability} {f : Name} {args : Args C Γ ps}
   simp only [Prog.runSt_nil, Except.bind, Frames.runSt_pop, Frames.runSt_seq, hT] at hM
   exact hM
 
-/-- A call by its contract, one result. -/
-theorem holds_callVal {μ : Mutability} {f : Name} {args : Args C Γ ps} {p : PrimTy} {r : Var}
+/-- A call by its contract, no result. -/
+theorem holds_callNone {μ : Mutability} {f : Name} {args : Args C Γ ps}
+    {body : Prog C ([] ++ ps) Γf} {ω : Prog C Γ Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀}
+    {req : Fml C ps} {ens : Fml C ([] ++ (Olds ++ ps))}
+    (hc : FunContract (CallRet.none (Γ := Γ)) body req ens m) (hμ : Prog.within μ body = true)
+    (hw : writesRets 0 body = true) {σ : State C Γ}
+    (hpre : holds σ (Fml.callPre args req m))
+    (hpost : holds σ (Fml.callPost μ args .none ens ω κ φ m)) :
+    holds σ (.modal m (.cons (.call f args .none body) ω) κ φ) :=
+  holds_callNone_leaves hc hμ hw hpre (.of_callPost hpost hμ)
+
+/-- Where `ensures` is read when the callee has returned the one value `e.1`:
+the state past the call, that value on top, without the caller's locals. -/
+theorem withOlds_past_push {t : LTy} {σ : State C Γ} {a : TEnv C σ.H ps} {st : Storage C} {net : Ledger}
+    {sb : PrimTy.uint.Denote} {tx : TTx} {e : TEnv C σ.H (t :: ps)} (he : e.2 = a)
+    (htx : tx = σ.tx) :
+    State.withOlds [t] σ.net σ.storage ⟨st, σ.H, σ.heap, e, net, sb, tx⟩ =
+      State.thin (Thin.atop (t :: (Olds ++ ps)) Γ)
+        (((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc st net sb).push (t := t) e.1) := by
+  refine State.ext' rfl rfl HEq.rfl (heq_of_eq ?_) rfl rfl htx
+  change (e.1, TEnv.olds σ.net σ.storage e.2) =
+    (e.1, TEnv.olds σ.net σ.storage (TEnv.thin (Thin.atop ps Γ) (TEnv.append ps a σ.env)))
+  rw [TEnv.thin_atop_append, he]
+
+/-- `holds_callVal`, from what the call leaves. -/
+theorem holds_callVal_leaves {μ : Mutability} {f : Name} {args : Args C Γ ps} {p : PrimTy} {r : Var}
     {res : Option (Idx Γ (.val p))} {body : Prog C ([.val p] ++ ps) Γf} {ω : Prog C Γ Γ₂}
     {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps} {ens : Fml C ([.val p] ++ (Olds ++ ps))}
     (hc : FunContract (.val p r res) body req ens m) (hμ : Prog.within μ body = true)
     (hw : writesRets 1 body = true) {σ : State C Γ}
     (hpre : holds σ (Fml.callPre args req m))
-    (hpost : holds σ (Fml.callPost μ args (.val p r res) ens ω κ φ m)) :
+    (hl : CallLeaves m args (.val p r res) body ens ω κ φ σ) :
     holds σ (.modal m (.cons (.call f args (.val p r res) body) ω) κ φ) := by
-  refine holds_call_of hc hμ hpre hpost fun a hA o hens hg hag hX => ?_
+  refine holds_call_of_leaves hc hμ hpre hl fun a hA o hens hg hag hX => ?_
   obtain ⟨⟨st, H', heap, env, net, sb, tx⟩, ext⟩ := o
   obtain ⟨hH, hheap, hsb, htx, -⟩ := hg
   dsimp only [CallRet.enterT, State.push, State.withEnv] at hH hheap hsb htx hag hens
@@ -637,21 +703,8 @@ theorem holds_callVal {μ : Mutability} {f : Name} {args : Args C Γ ps} {p : Pr
   -- the parameters keep the arguments' values
   have hps : (TEnv.drop body.ext env).2 = a :=
     TLocAgree.drop_eq (ρ := [.val p]) (e := (PrimTy.dflt p, a)) hag hw
-  have hens' : holds (((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc st net sb).push
-      (t := .val p) (TEnv.drop body.ext env).1)
-      (ens.wkD (Thin.atop (.val p :: (Olds ++ ps)) Γ)) := by
-    apply holds_wkD
-    have hst : (State.drop body.ext ⟨st, σ.H, σ.heap, env, net, sb, tx⟩).withOlds [.val p]
-        σ.net σ.storage = State.thin (Thin.atop (.val p :: (Olds ++ ps)) Γ)
-          (((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc st net sb).push (t := .val p)
-            (TEnv.drop body.ext env).1) := by
-      refine State.ext' rfl rfl HEq.rfl (heq_of_eq ?_) rfl rfl htx
-      show ((TEnv.drop body.ext env).1, TEnv.olds σ.net σ.storage (TEnv.drop body.ext env).2) =
-        ((TEnv.drop body.ext env).1, TEnv.olds σ.net σ.storage
-          (TEnv.thin (Thin.atop ps Γ) (TEnv.append ps a σ.env)))
-      rw [TEnv.thin_atop_append, hps]
-    exact hst ▸ hens
-  have hM := hX (TEnv.drop body.ext env).1 hens'
+  have hM := hX _ (holds_wkD (Thin.atop (.val p :: (Olds ++ ps)) Γ) ens _
+    (withOlds_past_push (t := .val p) hps htx ▸ hens))
   rw [holds_modal_iff] at hM
   dsimp only [bind, Except.bind, Except.map, pure, Except.pure]
   rw [TEnv.wk_self]
@@ -691,6 +744,17 @@ theorem holds_callVal {μ : Mutability} {f : Name} {args : Args C Γ ps} {p : Pr
     simp only [hs, Except.bind, Frames.runSt_pop, Frames.runSt_seq, hT] at hM
     exact hM
 
+/-- A call by its contract, one result. -/
+theorem holds_callVal {μ : Mutability} {f : Name} {args : Args C Γ ps} {p : PrimTy} {r : Var}
+    {res : Option (Idx Γ (.val p))} {body : Prog C ([.val p] ++ ps) Γf} {ω : Prog C Γ Γ₂}
+    {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps} {ens : Fml C ([.val p] ++ (Olds ++ ps))}
+    (hc : FunContract (.val p r res) body req ens m) (hμ : Prog.within μ body = true)
+    (hw : writesRets 1 body = true) {σ : State C Γ}
+    (hpre : holds σ (Fml.callPre args req m))
+    (hpost : holds σ (Fml.callPost μ args (.val p r res) ens ω κ φ m)) :
+    holds σ (.modal m (.cons (.call f args (.val p r res) body) ω) κ φ) :=
+  holds_callVal_leaves hc hμ hw hpre (.of_callPost hpost hμ)
+
 /-- `∀ xs. ψ` holds nowhere when `ψ` holds nowhere (the quantified types are
 inhabited). -/
 theorem RetBinders.not_holds_all_of : {ρ : Ctx} → (bs : RetBinders ρ) → {Δ : Ctx} →
@@ -720,23 +784,22 @@ theorem RetBinders.exists_toRet : {ρ : Ctx} → (bs : RetBinders ρ) → bs.noM
     ⟨.snoc b p x, congrArg (fun z => RetBinders.snoc z p x) hb⟩
   | _, .snocMem .., h => absurd h Bool.false_ne_true
 
-/-- A call by its contract, several results left in the caller's context;
-with a memory return among them "post" is false (`RetBinders.all`). -/
-theorem holds_callRets {μ : Mutability} {f : Name} {args : Args C Γ ps} {bs : RetBinders rs}
+/-- `holds_callRets`, from what the call leaves. -/
+theorem holds_callRets_leaves {μ : Mutability} {f : Name} {args : Args C Γ ps} {bs : RetBinders rs}
     {body : Prog C (rs ++ ps) Γf} {ω : Prog C (rs ++ Γ) Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀}
     {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))}
     (hc : FunContract (CallRet.rets (Γ := Γ) bs) body req ens m) (hμ : Prog.within μ body = true)
     (hw : writesRets rs.length body = true) {σ : State C Γ}
     (hpre : holds σ (Fml.callPre args req m))
-    (hpost : holds σ (Fml.callPost μ args (.rets bs) ens ω κ φ m)) :
+    (hl : CallLeaves m args (.rets bs) body ens ω κ φ σ) :
     holds σ (.modal m (.cons (.call f args (.rets bs) body) ω) κ φ) := by
   cases hb : bs.noMem with
   | false =>
-    refine holds_call_of hc hμ hpre hpost fun a hA o hens hg hag hX => ?_
+    refine holds_call_of_leaves hc hμ hpre hl fun a hA o hens hg hag hX => ?_
     exact absurd hX (RetBinders.not_holds_all bs hb _ _)
   | true =>
   obtain ⟨b, rfl⟩ := RetBinders.exists_toRet bs hb
-  refine holds_call_of hc hμ hpre hpost fun a hA => ?_
+  refine holds_call_of_leaves hc hμ hpre hl fun a hA => ?_
   have hE : (CallRet.rets (Γ := Γ) b.toRet).enterT (σ.withEnv a) =
       ⟨(σ.withEnv a).withEnv (TEnv.append rs b.defaultsT a), List.prefix_refl _⟩ :=
     Binders.enterT_toRet b _
@@ -797,18 +860,29 @@ theorem holds_callRets {μ : Mutability} {f : Name} {args : Args C Γ ps} {bs : 
   simp only [Prog.runSt_nil, Except.bind, Frames.runSt_drop, Frames.runSt_seq, hT] at hM
   exact hM
 
-/-- A call by its contract, a memory return: the fresh object it is entered
-with, which the body leaves as it is. -/
-theorem holds_callMem {μ : Mutability} {f : Name} {args : Args C Γ ps} {R : RefTy} {r : Var}
+/-- A call by its contract, several results left in the caller's context;
+with a memory return among them "post" is false (`RetBinders.all`). -/
+theorem holds_callRets {μ : Mutability} {f : Name} {args : Args C Γ ps} {bs : RetBinders rs}
+    {body : Prog C (rs ++ ps) Γf} {ω : Prog C (rs ++ Γ) Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀}
+    {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))}
+    (hc : FunContract (CallRet.rets (Γ := Γ) bs) body req ens m) (hμ : Prog.within μ body = true)
+    (hw : writesRets rs.length body = true) {σ : State C Γ}
+    (hpre : holds σ (Fml.callPre args req m))
+    (hpost : holds σ (Fml.callPost μ args (.rets bs) ens ω κ φ m)) :
+    holds σ (.modal m (.cons (.call f args (.rets bs) body) ω) κ φ) :=
+  holds_callRets_leaves hc hμ hw hpre (.of_callPost hpost hμ)
+
+/-- `holds_callMem`, from what the call leaves. -/
+theorem holds_callMem_leaves {μ : Mutability} {f : Name} {args : Args C Γ ps} {R : RefTy} {r : Var}
     {hd : (Ty.ref R).defaultOkS = true} {hm : (Ty.ref R).mapFree = true}
     {body : Prog C ([.mem R] ++ ps) Γf} {ω : Prog C (.mem R :: Γ) Γ₂} {κ : Frames C Γ₂ Γ₀}
     {φ : Fml C Γ₀} {req : Fml C ps} {ens : Fml C ([.mem R] ++ (Olds ++ ps))}
     (hc : FunContract (CallRet.mem (Γ := Γ) R r hd hm) body req ens m)
     (hμ : Prog.within μ body = true) (hw : writesRets 0 body = true) {σ : State C Γ}
     (hpre : holds σ (Fml.callPre args req m))
-    (hpost : holds σ (Fml.callPost μ args (.mem R r hd hm) ens ω κ φ m)) :
+    (hl : CallLeaves m args (.mem R r hd hm) body ens ω κ φ σ) :
     holds σ (.modal m (.cons (.call f args (.mem R r hd hm) body) ω) κ φ) := by
-  refine holds_call_of hc hμ hpre hpost fun a hA o hens hg hag hX => ?_
+  refine holds_call_of_leaves hc hμ hpre hl fun a hA o hens hg hag hX => ?_
   obtain ⟨⟨st, H', heap, env, net, sb, tx⟩, ext⟩ := o
   obtain ⟨hH, hheap, hsb, htx, -⟩ := hg
   dsimp only [CallRet.enterT, State.push, State.withEnv] at hH hheap hsb htx hag hens
@@ -859,18 +933,30 @@ theorem holds_callMem {μ : Mutability} {f : Name} {args : Args C Γ ps} {R : Re
   simp only [Prog.runSt_nil, Except.bind, Frames.runSt_drop, Frames.runSt_seq, hT] at hM
   exact hM
 
-/-- `uint[] storage r = f();`: the callee's contract exports its returned
-pointer, universally quantified in the postcondition. -/
-theorem holds_callStorage {μ : Mutability} {f : Name} {args : Args C Γ ps}
+/-- A call by its contract, a memory return: the fresh object it is entered
+with, which the body leaves as it is. -/
+theorem holds_callMem {μ : Mutability} {f : Name} {args : Args C Γ ps} {R : RefTy} {r : Var}
+    {hd : (Ty.ref R).defaultOkS = true} {hm : (Ty.ref R).mapFree = true}
+    {body : Prog C ([.mem R] ++ ps) Γf} {ω : Prog C (.mem R :: Γ) Γ₂} {κ : Frames C Γ₂ Γ₀}
+    {φ : Fml C Γ₀} {req : Fml C ps} {ens : Fml C ([.mem R] ++ (Olds ++ ps))}
+    (hc : FunContract (CallRet.mem (Γ := Γ) R r hd hm) body req ens m)
+    (hμ : Prog.within μ body = true) (hw : writesRets 0 body = true) {σ : State C Γ}
+    (hpre : holds σ (Fml.callPre args req m))
+    (hpost : holds σ (Fml.callPost μ args (.mem R r hd hm) ens ω κ φ m)) :
+    holds σ (.modal m (.cons (.call f args (.mem R r hd hm) body) ω) κ φ) :=
+  holds_callMem_leaves hc hμ hw hpre (.of_callPost hpost hμ)
+
+/-- `holds_callStorage`, from what the call leaves. -/
+theorem holds_callStorage_leaves {μ : Mutability} {f : Name} {args : Args C Γ ps}
     {R : RefTy} {r : Var} {body : Prog C ([.alias R] ++ ps) Γf}
     {ω : Prog C (.alias R :: Γ) Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀}
     {req : Fml C ps} {ens : Fml C ([.alias R] ++ (Olds ++ ps))}
     (hc : FunContract (CallRet.storage (Γ := Γ) R r) body req ens m)
     (hμ : Prog.within μ body = true) (hw : writesRets 1 body = true) {σ : State C Γ}
     (hpre : holds σ (Fml.callPre args req m))
-    (hpost : holds σ (Fml.callPost μ args (.storage R r) ens ω κ φ m)) :
+    (hl : CallLeaves m args (.storage R r) body ens ω κ φ σ) :
     holds σ (.modal m (.cons (.call f args (.storage R r) body) ω) κ φ) := by
-  refine holds_call_of hc hμ hpre hpost fun a hA o hens hg hag hX => ?_
+  refine holds_call_of_leaves hc hμ hpre hl fun a hA o hens hg hag hX => ?_
   obtain ⟨⟨st, H', heap, env, net, sb, tx⟩, ext⟩ := o
   obtain ⟨hH, hheap, hsb, htx, -⟩ := hg
   dsimp only [CallRet.enterT, State.push, State.withEnv] at hH hheap hsb htx hag hens
@@ -879,20 +965,8 @@ theorem holds_callStorage {μ : Mutability} {f : Name} {args : Args C Γ ps}
   cases hheap
   have hps : (TEnv.drop body.ext env).2 = a :=
     TLocAgree.drop_eq (ρ := [.alias R]) (e := (none, a)) hag hw
-  have hst : (State.drop body.ext ⟨st, σ.H, σ.heap, env, net, sb, tx⟩).withOlds [.alias R]
-      σ.net σ.storage = State.thin (Thin.atop (.alias R :: (Olds ++ ps)) Γ)
-        (((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc st net sb).push (t := .alias R)
-          (TEnv.drop body.ext env).1) := by
-    refine State.ext' rfl rfl HEq.rfl (heq_of_eq ?_) rfl rfl htx
-    change ((TEnv.drop body.ext env).1, TEnv.olds σ.net σ.storage (TEnv.drop body.ext env).2) =
-      ((TEnv.drop body.ext env).1, TEnv.olds σ.net σ.storage
-        (TEnv.thin (Thin.atop ps Γ) (TEnv.append ps a σ.env)))
-    rw [TEnv.thin_atop_append, hps]
-  have hens' : holds (((σ.withEnv (TEnv.append ps a σ.env)).snap.havoc st net sb).push
-      (t := .alias R) (TEnv.drop body.ext env).1)
-      (ens.wkD (Thin.atop (.alias R :: (Olds ++ ps)) Γ)) :=
-    holds_wkD (Thin.atop (.alias R :: (Olds ++ ps)) Γ) ens _ (hst ▸ hens)
-  have hM := hX (TEnv.drop body.ext env).1 hens'
+  have hM := hX _ (holds_wkD (Thin.atop (.alias R :: (Olds ++ ps)) Γ) ens _
+    (withOlds_past_push (t := .alias R) hps htx ▸ hens))
   rw [holds_modal_iff] at hM
   dsimp only [bind, Except.bind, Except.map, pure, Except.pure]
   rw [TEnv.wk_self]
@@ -915,6 +989,35 @@ theorem holds_callStorage {μ : Mutability} {f : Name} {args : Args C Γ ps}
   simp only [Prog.runSt_nil, Except.bind, Frames.runSt_drop, Frames.runSt_seq, hT] at hM
   exact hM
 
+/-- `uint[] storage r = f();`: the callee's contract exports its returned
+pointer, universally quantified in the postcondition. -/
+theorem holds_callStorage {μ : Mutability} {f : Name} {args : Args C Γ ps}
+    {R : RefTy} {r : Var} {body : Prog C ([.alias R] ++ ps) Γf}
+    {ω : Prog C (.alias R :: Γ) Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀}
+    {req : Fml C ps} {ens : Fml C ([.alias R] ++ (Olds ++ ps))}
+    (hc : FunContract (CallRet.storage (Γ := Γ) R r) body req ens m)
+    (hμ : Prog.within μ body = true) (hw : writesRets 1 body = true) {σ : State C Γ}
+    (hpre : holds σ (Fml.callPre args req m))
+    (hpost : holds σ (Fml.callPost μ args (.storage R r) ens ω κ φ m)) :
+    holds σ (.modal m (.cons (.call f args (.storage R r) body) ω) κ φ) :=
+  holds_callStorage_leaves hc hμ hw hpre (.of_callPost hpost hμ)
+
+/-- `holds_callContract`, from what the call leaves. -/
+theorem holds_callContract_leaves {μ : Mutability} {f : Name} {args : Args C Γ ps}
+    {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {ω : Prog C Γ' Γ₂}
+    {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))}
+    (hc : FunContract ret body req ens m) (hμ : Prog.within μ body = true)
+    (hw : writesRets ret.nVals body = true) {σ : State C Γ}
+    (hpre : holds σ (Fml.callPre args req m))
+    (hl : CallLeaves m args ret body ens ω κ φ σ) :
+    holds σ (.modal m (.cons (.call f args ret body) ω) κ φ) := by
+  cases ret with
+  | none => exact holds_callNone_leaves hc hμ hw hpre hl
+  | val p r res => exact holds_callVal_leaves hc hμ hw hpre hl
+  | rets => exact holds_callRets_leaves hc hμ hw hpre hl
+  | mem => exact holds_callMem_leaves hc hμ hw hpre hl
+  | storage => exact holds_callStorage_leaves hc hμ hw hpre hl
+
 /-- **A call by its callee's contract is sound** (`useContract`, at the
 state): "pre" and "post" there give the call and the rest. -/
 theorem holds_callContract {μ : Mutability} {f : Name} {args : Args C Γ ps}
@@ -924,13 +1027,8 @@ theorem holds_callContract {μ : Mutability} {f : Name} {args : Args C Γ ps}
     (hw : writesRets ret.nVals body = true) {σ : State C Γ}
     (hpre : holds σ (Fml.callPre args req m))
     (hpost : holds σ (Fml.callPost μ args ret ens ω κ φ m)) :
-    holds σ (.modal m (.cons (.call f args ret body) ω) κ φ) := by
-  cases ret with
-  | none => exact holds_callNone hc hμ hw hpre hpost
-  | val p r res => exact holds_callVal hc hμ hw hpre hpost
-  | rets => exact holds_callRets hc hμ hw hpre hpost
-  | mem => exact holds_callMem hc hμ hw hpre hpost
-  | storage => exact holds_callStorage hc hμ hw hpre hpost
+    holds σ (.modal m (.cons (.call f args ret body) ω) κ φ) :=
+  holds_callContract_leaves hc hμ hw hpre (.of_callPost hpost hμ)
 
 end Sound
 
