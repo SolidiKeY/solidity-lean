@@ -4,28 +4,24 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 /-!
 # Hoisting never raises the count of encoder and decoder calls
 
-`codings sc e` is the most calls of encoders and decoders (`coders`) on one path of `e`, by
-structural recursion. A name that `sc` declares as a function counts nothing, because
-production calls that function instead of the built-in; its arguments still count.
+`codings sc e` is the most calls of encoders and decoders (`coders`) on one path of `e`. A name
+that `sc` declares as a function counts nothing, because production then calls that function
+and not the built-in; its arguments still count.
 
-* `hoisted_calm`: every hoisted value of the measured knot has no effect (`hasIncDec`), at
-  every rank and contract. The hoister replaces a call by a name or by a hoisted value, and
-  what it returns as written it has tested for effects.
-* `outputs_count_zero`: so the value makes silent calls only (casts, byte literals), and every
-  count that ignores those is zero.
-* `outputsWithin_codings`: the count is not raised, in the form `RankOpen.outputs` asks for.
-  The relation `CodingsWithin` holds for every scope, since `OutputsWithin` has none.
+* `hoisted_calm`: a hoisted value of the measured knot has no effect (`hasIncDec`), at every
+  rank and contract: a call is replaced by a name or a hoisted value, and what is returned as
+  written was tested for effects.
+* `outputs_count_zero`: so it makes silent calls only (casts, byte literals, `bytesN`), and
+  every count that ignores those is zero.
+* `outputsWithin_codings`: `OutputsWithin` for `CodingsWithin`, the relation in every scope.
 * `outputsWithin_codings_weight`: the same beside `Within C`.
 
-No built-in or rewrite needs a corrected count here. `ecrecover_request_raises` is about
-requests, not outputs. No potential is defined, and `Solidity.Goals.elabKernelTotal` stays
-open.
+No output needs a corrected count; `ecrecover_request_raises` is about requests. No potential
+is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.OutputCodings
 open Semantics ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases RankPotential
 open Correctness.Lowering.Total
-
-/-! ## The count -/
 
 mutual
 /-- The most calls on one path of an expression, a call of `f` counting `u f`. A named
@@ -61,8 +57,9 @@ def codings (sc : ElabScope) : RawExpr → Nat := count (codingCost sc)
 def Silent (f : String) : Prop :=
   (castTy? f).isSome = true ∨ f = bytesLitName ∨ (bytesTy? f).isSome = true
 
-/-- The effects of an operator are those of its operands. -/
-theorem node_effects : (∀ a f, (RawExpr.field a f).hasIncDec = a.hasIncDec) ∧
+/-- The effects of an operator are those of its operands, and a number has none. -/
+theorem node_effects : (∀ n, (RawExpr.num n).hasIncDec = false) ∧
+    (∀ a f, (RawExpr.field a f).hasIncDec = a.hasIncDec) ∧
     (∀ op a, (RawExpr.unop op a).hasIncDec = a.hasIncDec) ∧
     (∀ a b, (RawExpr.index a b).hasIncDec = (a.hasIncDec || b.hasIncDec)) ∧
     (∀ op a b, (RawExpr.binop op a b).hasIncDec = (a.hasIncDec || b.hasIncDec)) ∧
@@ -72,8 +69,6 @@ theorem node_effects : (∀ a f, (RawExpr.field a f).hasIncDec = a.hasIncDec) �
   simp [RawExpr.hasIncDec, RawExpr.any]
 
 theorem name_effect (x : String) : (RawExpr.name x).hasIncDec = false := by
-  simp [RawExpr.hasIncDec, RawExpr.any]
-theorem num_effect (n : Nat) : (RawExpr.num n).hasIncDec = false := by
   simp [RawExpr.hasIncDec, RawExpr.any]
 
 mutual
@@ -93,20 +88,12 @@ theorem count_silent {u : String → Nat} (hu : ∀ f, Silent f → u f = 0) (e 
       Nat.max_self]
   | incDec | named | assign | opAssign => simp [RawExpr.hasIncDec, RawExpr.any] at h
   | tuple args =>
-    exact counts_silent hu args fun a ha => by
-      simp [RawExpr.hasIncDec, RawExpr.any] at h
-      exact h a ha
+    exact counts_silent hu args (by simpa [RawExpr.hasIncDec, RawExpr.any] using h)
   | call f args =>
     simp only [RawExpr.hasIncDec, RawExpr.any, Bool.or_eq_false_iff] at h
     have none := hu f (by
-      have := h.1
-      unfold Silent
-      cases hc : castTy? f <;> cases hb : bytesTy? f <;> simp_all)
-    have rest := counts_silent hu args fun a ha => by
-      have := h.2
-      simp at this
-      exact this a ha
-    simp only [count, none, rest]
+      unfold Silent; cases hc : castTy? f <;> cases hb : bytesTy? f <;> simp_all)
+    simp only [count, none, counts_silent hu args (by simpa using h.2)]
 theorem counts_silent {u : String → Nat} (hu : ∀ f, Silent f → u f = 0) (args : List RawExpr)
     (h : ∀ a ∈ args, a.hasIncDec = false) : counts u args = 0 := by
   cases args with
@@ -133,8 +120,7 @@ theorem coder_not_silent {f : String} (h : f ∈ coders) : ¬ Silent f := by
     unfold narrowTy?; rw [first (by decide) hu, first (by decide) hi]; rfl
   have cast : castTy? f = none := by
     unfold castTy?
-    rw [narrow]
-    exact plain
+    rw [narrow]; exact plain
   have bytes : bytesTy? f = none := by
     unfold bytesTy?
     rcases hb with rfl | hb
@@ -164,9 +150,8 @@ variable {C : Contract}
 theorem calm_name (P : SProg C) (x : String) : Calm (pure (P, .name x)) :=
   obs_pure (name_effect x)
 
-/-- An expression returned as written. -/
-theorem calm_pure {e : RawExpr} (h : e.hasIncDec = false) (P : SProg C) : Calm (pure (P, e)) :=
-  obs_pure h
+theorem throw_calm {β : Type} {err : String} {f : β → ElabM (SProg C × RawExpr)} :
+    Calm (throw err >>= f) := obs_bind (P := fun _ => False) obs_throw fun _ h => h.elim
 
 theorem calm_named {x : ElabM (SProg C × RawExpr)}
     (h : Obs x (fun out => ∃ y, out.2 = .name y)) : Calm x := fun sc st memo out st' memo' run =>
@@ -189,7 +174,7 @@ local macro_rules
     | (first $[| with_reducible exact $(hs.getElems)]*)
     | (first $[| (with_reducible apply obs_bind $(hs.getElems); rintro ⟨_, _⟩ _)]*)
     | (with_reducible apply obs_pure; assumption)
-    | (with_reducible apply obs_pure; simp_all [node_effects, name_effect, num_effect]; done)
+    | (with_reducible apply obs_pure; simp_all [node_effects, name_effect]; done)
     | (with_reducible apply obs_any; intro _)
     | split
     | extract_lets)
@@ -229,7 +214,7 @@ theorem hoistBinopWith_calm {H : RawExpr → ElabM (SProg C × RawExpr)} (op : B
     unfold hoistPairWith
     dsimp only
     walk ha, captureExpr_calm (by assumption), captureBefore_calm (by assumption) _, hb,
-      calm_pure (by simp_all; done) []
+      (obs_pure (by simp_all; done) : Calm (pure ([], b)))
   unfold hoistBinopWith
   cases C.evalOrder.binaryLeftToRight <;> simp only [if_true, Bool.false_eq_true, if_false]
   · exact obs_bind (pair hb ha) fun ⟨_, _, _⟩ h => obs_pure (by simp_all [node_effects])
@@ -252,12 +237,14 @@ private theorem read_calm {e s a b : RawExpr} (hf : e.foldConst = .ok s)
   rcases shape with ⟨_, rfl⟩ | rfl | ⟨_, rfl⟩ <;> enter_arm hf <;>
     walk ha, hb, captureExpr_calm (by assumption), forceArg_calm (by assumption) _
 
-/-- An increment and an allocation return a name, a named construction what its call does. -/
-private theorem fresh_calm {e s a : RawExpr} {f : String} {ns : List String} {args : List RawExpr}
-    (hf : e.foldConst = .ok s)
-    (shape : (∃ op, s = .incDec op a) ∨ (∃ T, s = .newArr T a) ∨ s = .named f ns args)
+/-- An increment and an allocation return a name, a named construction what its call does,
+and a compound assignment its target, which production refuses with an effect. -/
+private theorem fresh_calm {e s : RawExpr} (hf : e.foldConst = .ok s)
+    (shape : (∃ op a, s = .incDec op a) ∨ (∃ T a, s = .newArr T a) ∨
+      (∃ op l r, s = .opAssign op l r) ∨ ∃ f ns args, s = .named f ns args)
     (call : ∀ f args, Calm (rc.hoist (.call f args))) : Calm (hoistWith C rc e) := by
-  rcases shape with ⟨_, rfl⟩ | ⟨_, rfl⟩ | rfl <;> enter_arm hf <;> walk call _ _
+  rcases shape with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩ <;>
+    enter_arm hf <;> walk call _ _, throw_calm
 
 private theorem unop_calm {e a : RawExpr} {op : UnOp} (hf : e.foldConst = .ok (.unop op a))
     (ha : Calm (rc.hoist a)) : Calm (hoistWith C rc e) := by
@@ -284,14 +271,6 @@ private theorem binop_calm {e a b : RawExpr} {op : BinOp} (hf : e.foldConst = .o
   enter_arm hf
   walk ha, both, narrowCapture_calm (by assumption)
 
-/-- A compound assignment returns its target, which production refuses with an effect. -/
-private theorem opAssign_calm {e l r : RawExpr} {op : BinOp}
-    (hf : e.foldConst = .ok (.opAssign op l r)) : Calm (hoistWith C rc e) := by
-  enter_arm hf
-  by_cases effect : l.hasIncDec = true
-  · rw [if_pos effect]; exact obs_bind (P := fun _ => False) obs_throw fun _ h => h.elim
-  · rw [if_neg effect]; exact obs_any fun _ => calm_pure (Bool.eq_false_iff.mpr effect) _
-
 /-- A conditional is kept only if its branches have no effect. -/
 private theorem ternary_calm {e c a b : RawExpr} (hf : e.foldConst = .ok (.ternary c a b))
     (hc : Calm (rc.hoist c)) : Calm (hoistWith C rc e) := by
@@ -302,11 +281,10 @@ private theorem ternary_calm {e c a b : RawExpr} (hf : e.foldConst = .ok (.terna
       Calm (pure (Q, .ternary c' a b)) := obs_pure (by simp_all [node_effects])
   repeat' first
     | with_reducible exact calm_name _ _
-    | with_reducible exact obs_bind (P := fun _ => False) obs_throw fun _ h => h.elim
-    | (with_reducible refine keep _ fun h => ?_
-       refine absurd ?_ (by with_reducible exact ‹¬ (_ || _) = true›)
-       rcases h with h | h <;> simp only [h, Bool.or_true, Bool.true_or])
+    | with_reducible exact throw_calm
     | with_reducible exact obs_throw
+    | (with_reducible refine keep _ fun h => absurd ?_ ‹¬ (_ || _) = true›
+       rcases h with h | h <;> simp only [h, Bool.or_true, Bool.true_or])
     | (with_reducible apply obs_any; intro _)
     | split
 
@@ -317,7 +295,8 @@ without effects, if hoisting smaller expressions and ordinary calls does. -/
 theorem structural_calm (hb : rc.hoistBinop = hoistBinopWith C rc.hoist)
     (hargs : rc.hoistArgs = hoistArgsWith C rc.hoist) (e : RawExpr)
     (noncall : ∀ f args, e ≠ .call f args)
-    (hh : ∀ a, a.nodes < e.nodes ∨ (∃ f args, a = .call f args) → Calm (rc.hoist a)) :
+    (hh : ∀ a, a.nodes < e.nodes → Calm (rc.hoist a))
+    (call : ∀ f args, Calm (rc.hoist (.call f args))) :
     Calm (hoistWith C rc e) := by
   cases hf : e.foldConst with
   | error err =>
@@ -325,14 +304,11 @@ theorem structural_calm (hb : rc.hoistBinop = hoistBinopWith C rc.hoist)
     rw [show (liftM e.foldConst : ElabM RawExpr) = throw err by rw [hf]; rfl]
     exact obs_throw
   | ok s =>
-  have small := ElabHoist.foldConst_nodes_le e s hf
-  have call (f args) := hh (.call f args) (.inr ⟨f, args, rfl⟩)
   replace hh : ∀ a, a.nodes < s.nodes → Calm (rc.hoist a) :=
-    fun a ha => hh a (.inl (Nat.lt_of_lt_of_le ha small))
+    fun a ha => hh a (Nat.lt_of_lt_of_le ha (ElabHoist.foldConst_nodes_le e s hf))
   cases s with
-  | num => enter_arm hf; exact obs_pure (num_effect _)
-  | name => enter_arm hf; exact obs_pure (name_effect _)
-  | bool | env => enter_arm hf; exact obs_pure (by simp [RawExpr.hasIncDec, RawExpr.any])
+  | num | name | bool | env =>
+    enter_arm hf; exact obs_pure (by simp [RawExpr.hasIncDec, RawExpr.any])
   | tuple => enter_arm hf; exact obs_throw
   | call f args =>
     rcases ElabHoist.foldConst_same_or_lit e _ hf with same | lit
@@ -348,10 +324,10 @@ theorem structural_calm (hb : rc.hoistBinop = hoistBinopWith C rc.hoist)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl <;> simp only [RawExpr.nodes] <;> omega)
   | assign l r => exact read_calm hf (.inr (.inr ⟨_, rfl⟩)) (hh r smaller) (hh r smaller)
-  | opAssign => exact opAssign_calm hf
-  | incDec => exact fresh_calm (f := "") (ns := []) (args := []) hf (.inl ⟨_, rfl⟩) call
-  | newArr => exact fresh_calm (f := "") (ns := []) (args := []) hf (.inr (.inl ⟨_, rfl⟩)) call
-  | named => exact fresh_calm (a := .num 0) hf (.inr (.inr rfl)) call
+  | incDec => exact fresh_calm hf (.inl ⟨_, _, rfl⟩) call
+  | newArr => exact fresh_calm hf (.inr (.inl ⟨_, _, rfl⟩)) call
+  | opAssign => exact fresh_calm hf (.inr (.inr (.inl ⟨_, _, _, rfl⟩))) call
+  | named => exact fresh_calm hf (.inr (.inr (.inr ⟨_, _, _, rfl⟩))) call
 
 /-- Join points of the call arm, innermost first: every entry to one is calm, by the listed
 facts and by the join points before it. -/
@@ -372,9 +348,7 @@ theorem decode_calm (hh : ∀ a, Calm (rc.hoist a)) (f : String) (args : List Ra
   · subst front
     match args with
     | [] | [_] | _ :: _ :: _ :: _ => exact obs_throw
-    | [b, T] =>
-      rw [decode_front_eq]
-      walk hh _
+    | [b, T] => rw [decode_front_eq]; walk hh _
   · exact calm_named fun sc st memo out st' memo' run =>
       decode_internal_result_name C _ _ _ _ f args front sc st st' memo memo' out run
 
@@ -401,23 +375,20 @@ theorem call_calm (hh : ∀ a, Calm (rc.hoist a))
     have enum (n e) : Calm (enumCapture C n e) := by unfold enumCapture; walk calm_name _ _
     walk_tails declared byName byValue structFinish structBuild structOrValue castTail enumTail
       with memory _ _ _, hh _, cast _ _, enum _ _
-    have henum : ∀ u, Calm (enumTail u) := by assumption
     have hbuiltin : ∀ u, Calm (builtinTail u) := by
       intro u
       simp -zeta only [builtinTail]
-      apply obs_any
-      intro scope
+      refine obs_any fun scope => ?_
       extract_lets builtin addressTail decodeTail encodeTail selectorTail hashTail fallback
       have hhash : Calm (hoistHashWith C rc.hoist rc.abiMemBytes rc.elabStmtsP f args) :=
         calm_named fun sc st memo out st' memo' run =>
           hash_result_name C _ _ _ f args sc st st' memo memo' out run
-      have hdecode := decode_calm hh f args
       have herc : Calm (hoistERC7201With C rc.hoist args) := by
         unfold hoistERC7201With; walk hh _
       walk_tails addressTail decodeTail encodeTail selectorTail hashTail fallback with
-        henum _, hh _, addressCapture_calm (by assumption), hdecode, encode _ _ _ _ _, hhash, herc
-      have hfallback : ∀ u, Calm (fallback u) := by assumption
-      walk hfallback _, hh _
+        ‹∀ u, Calm (enumTail u)› _, hh _, addressCapture_calm (by assumption),
+        decode_calm hh f args, encode _ _ _ _ _, hhash, herc
+      walk ‹∀ u, Calm (fallback u)› _, hh _
     clear_value builtinTail
     walk hbuiltin _
   all_goals try (exfalso; contradiction)
@@ -425,8 +396,6 @@ theorem call_calm (hh : ∀ a, Calm (rc.hoist a))
   all_goals walk hh _, captureExpr_calm (by assumption)
 
 end Arms
-
-/-! ## The knot -/
 
 section Knot
 variable {k : DecodeKnot C}
@@ -441,14 +410,9 @@ private theorem rec_calm (hk : ∀ e, Calm (k (.hoist e))) (e : RawExpr) :
   split
   · exact hk _
   · rename_i noncall
-    refine structural_calm (rc := callBodyRec C k) rfl rfl e (fun f args h => noncall f args h)
-      fun a ha => ?_
-    by_cases call : ∃ f args, a = .call f args
-    · obtain ⟨f, args, rfl⟩ := call
-      rw [HoistConditional.structural_entry]
-      exact hk _
-    · have := ha.resolve_right call
-      exact rec_calm hk a
+    exact structural_calm (rc := callBodyRec C k) rfl rfl e (fun f args h => noncall f args h)
+      (fun a _ => rec_calm hk a) fun f args => by
+        rw [HoistConditional.structural_entry]; exact hk _
 termination_by e.nodes
 
 /-- The arm that `knotF` runs at an expression. -/
@@ -461,7 +425,8 @@ private theorem arm_calm (hk : ∀ e, Calm (k (.hoist e))) (e : RawExpr) :
       (fun std strs xs marks sel sc st memo out st' memo' run =>
         encode_result_name C _ std strs xs marks sel sc st st' memo memo' out run)
       (fun h ty xs => memory_dispatch_result_name C _ h ty xs) f args
-  · exact structural_calm rfl rfl e (fun f args h => call ⟨f, args, h⟩) fun a _ => rec_calm hk a
+  · exact structural_calm rfl rfl e (fun f args h => call ⟨f, args, h⟩)
+      (fun a _ => rec_calm hk a) fun f args => rec_calm hk _
 end Knot
 
 variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
@@ -474,13 +439,11 @@ theorem hoisted_calm (μ : ElabV2.Call → ElabScope → α) (C : Contract) :
     fun i _ _ out _ => match i, out with
       | .hoist _, out => out.2.hasIncDec = false
       | .stmt _, _ | .callRet .., _ => True
-  have kept (K : DecodeKnot C) (hK : ElabV2.Sat Q K) : ElabV2.Sat Q (knotF C K) := by
-    intro i sc st out st' memo memo' run
-    cases i with
-    | hoist e =>
-      exact arm_calm (fun e sc st memo out st' memo' run =>
-        hK (.hoist e) sc st out st' memo memo' run) e sc st memo out st' memo' run
-    | stmt | callRet => trivial
+  have kept (K : DecodeKnot C) (hK : ElabV2.Sat Q K) : ElabV2.Sat Q (knotF C K)
+    | .hoist e, sc, st, out, st', memo, memo', run =>
+      arm_calm (fun e sc st memo out st' memo' run => hK (.hoist e) sc st out st' memo memo' run)
+        e sc st memo out st' memo' run
+    | .stmt _, _, _, _, _, _, _, _ | .callRet .., _, _, _, _, _, _, _ => trivial
   rintro e sc v ⟨st, memo, st', memo', run⟩
   exact rec_calm (fun e sc st memo out st' memo' run =>
     ElabV2.fix_induction (μ := μ) Q kept (.hoist e) sc st out st' memo memo' run)
@@ -491,8 +454,8 @@ theorem hoisted_calm (μ : ElabV2.Call → ElabScope → α) (C : Contract) :
 /-- `e'` counts no more codings than `e`, in every scope. -/
 def CodingsWithin (e e' : RawExpr) : Prop := ∀ sc, codings sc e' ≤ codings sc e
 
-/-- A hoisted value counts nothing at any cost that is zero on silent calls, so also where
-`ecrecover` and `erc7201` cost something. -/
+/-- A hoisted value counts nothing at any cost that is zero on silent calls, so more names
+than `coders` may be charged. -/
 theorem outputs_count_zero (μ : ElabV2.Call → ElabScope → α) (C : Contract) {u : String → Nat}
     (hu : ∀ f, Silent f → u f = 0) :
     OutputsWithin (fun _ e' => count u e' = 0) (knotWith μ C) :=
@@ -521,7 +484,11 @@ theorem ecrecover_request_raises : Request (.call "ecrecover" []) (.call "abi.en
 example : codings { funs := [] }
     (.call "abi.encode" [.call "abi.decode" [], .call "bytes.concat" []]) = 2 := by decide
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.OutputCodings.outputsWithin_codings_weight' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/--
+info: 'Solidity.ElabKnotLaws.RankClosed.OutputCodings.outputsWithin_codings_weight' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in #print axioms outputsWithin_codings_weight
 
 end Solidity.ElabKnotLaws.RankClosed.OutputCodings
