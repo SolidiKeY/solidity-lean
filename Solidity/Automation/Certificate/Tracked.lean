@@ -21,6 +21,7 @@ holds there (`holds`); or a decider over the sequent (`leaf`).  `stop` leaves
 the sequent reached, its state and its largest index, as a goal
 (`TSeq`): the next segment of the walk starts there, and only its
 `closeTrue` and `leaf` entries read the context before it.
+`Certificate/TrackedSound.lean` proves an accepted segment a derivation.
 
 An update outside the reduction's fragment, or a premise with a modality,
 loses the state (`none`): the walk goes on and only the `leaf` deciders are

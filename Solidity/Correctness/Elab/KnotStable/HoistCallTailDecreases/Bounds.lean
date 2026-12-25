@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.MeasureV3.StructLiterals
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Bounds
 
 /-! The inequalities a syntax potential needs at the generic call tail.
 
@@ -10,7 +11,7 @@ and at the call. No knot, reached state or `CallTailBelow` is mentioned.
 that repeats a returned expression is bounded only for related ones. Taking
 `R := fun _ _ => True` asks the inequalities for every output. -/
 namespace Solidity.ElabAgree.HoistCallTailDecreases
-open Semantics ElabV2 ElabV3.StructLiterals
+open Semantics ElabV2 ElabV3.StructLiterals ElabKnotLaws.CallArm
 
 /-- What a capture of a hoisted `a` holds: a name, or the hoisted value. -/
 abbrev Output (R : RawExpr → RawExpr → Prop) (a b : RawExpr) : Prop := (∃ x, b = .name x) ∨ R a b
@@ -70,16 +71,11 @@ def Callee (sc : ElabScope) (f : String) (args : List RawExpr) (h : RawExpr)
   (f = callValueName ∧ args = h :: rest) ∨
     (sc.funs.all (·.1 != f) = true ∧ h = .name f ∧ rest = args)
 
-/-- The dispatch of a memory-returning function value over its candidates. -/
-def dispatchTree (tag : RawExpr) (as : List RawExpr) (dst : String) (fail : RawStmt)
-    (cands : List (String × Nat)) : RawStmt :=
-  cands.foldr (fun (g, t) rest => .ite (.binop .eqB tag (.num t))
-    [.assign (.name dst) (.call g as)] [rest]) fail
-
 /-- **The inequalities of the call tail** for a potential `p`, one field per
-kind of request, always against the requesting call at the same scope. Each
-quantifies over every callee name, not only those whose route makes the
-request, so a rank that separates the routes is asked slightly more than needed. -/
+kind of request, always against the requesting call at the same scope.
+`argument`, `callRet`, `lateCopy` and the struct fields quantify over every
+callee name, not only those whose route makes the request, so a rank that
+separates the routes is asked slightly more than needed. -/
 structure CallTailBounds (C : Contract) (R : RawExpr → RawExpr → Prop)
     (p : Call → ElabScope → Nat) : Prop where
   /-- Hoisting an argument: conversions, declared calls, a `.push` receiver. -/
@@ -107,12 +103,13 @@ structure CallTailBounds (C : Contract) (R : RawExpr → RawExpr → Prop)
     (e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) →
     s ∈ [.decl T y (some e), .declMemory T y (some e), .declStorage T y (some e),
       .declMemory T y none] → p (.stmt s) sc < p (.hoist (.call f args)) sc
+  /-- The test chain of a memory dispatch, on the callee, an argument or a capture. -/
   dispatchTree : ∀ sc f args h rest, Callee sc f args h rest →
-    ∀ tag dst fail (ys : List String) cands, (tag = h ∨ ∃ t, tag = .name t) →
+    ∀ tag dst fail (ys : List String) cands, (tag = h ∨ tag ∈ rest ∨ ∃ t, tag = .name t) →
     ys.length = rest.length → cands.length ≤ C.funs.length →
     (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) →
     fail ∈ [.revert, .revertRaw (.bytesLit ((encodePanic 0x51).map UInt8.toNat))] →
-    p (.stmt (dispatchTree tag (ys.map .name) dst fail cands)) sc <
+    p (.stmt (memoryChain tag dst (ys.map .name) fail cands)) sc <
       p (.hoist (.call f args)) sc
 
 end Solidity.ElabAgree.HoistCallTailDecreases

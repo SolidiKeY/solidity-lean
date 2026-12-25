@@ -1,34 +1,51 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 
-/-! `StmtBounds` is satisfiable: the lowering's statement weight, with every
-request at zero, meets every inequality, so the block, unchecked and checked decreases hold at it with no
-other premise, and the conditional ones where the prepared condition is `quiet`. A constant potential does not. A zero request
-makes `own` trivial, so this shows consistency, not a rank that also serves the
+/-! `StmtBounds` is satisfiable: a statement weight that counts source loops
+twice, with every request at zero, meets every inequality together. Blocks and
+source loops then decrease with no other premise, and the other families under
+the premises their theorems state. A constant potential fails. A zero request
+makes `own` and `clause` trivial, so this shows consistency, not a rank that also serves the
 hoist arm; it is not `rankV3`. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
-open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.StmtDecreases CalleeKernel
+open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
-/-- The statement weight; requests cost nothing. -/
+/-- The loop weight; requests cost nothing. -/
 def weight : Call → ElabScope → Nat
-  | .stmt s, _ => stmtWeight s
+  | .stmt s, _ => loopWeight s
   | _, _ => 0
 
 theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight where
   block _ _ t ht := by
-    have le := (mem_le ht).2.2
-    simp only [weight, stmtWeight]
+    have le := loopWeight_mem ht
+    simp only [weight, loopWeight]
     omega
   branch _ _ _ _ _ h := by
-    rcases h with h | h <;> have le := (mem_le h).2.2 <;> simp only [weight, stmtWeight] <;> omega
-  own s _ _ _ _ _ _ _ _ _ _ := stmtWeight_pos s
+    rcases h with h | h <;> have le := loopWeight_mem h <;> simp only [weight, loopWeight] <;> omega
+  body _ _ _ _ t ht := by
+    have le := loopWeight_mem ht
+    simp only [weight, loopWeight]
+    omega
+  loop s s' _ _ ss source prep low t ht := by
+    obtain ⟨_, _, h₁, h₂, h₃⟩ := prep
+    obtain ⟨_, _, _, _, run⟩ := low
+    have control : s'.control = s.control :=
+      (bytes_control h₃).trans ((mapExprs_control h₂).trans (mapExprs_control h₁))
+    have kept : sourceLoop s' = true := by
+      cases s <;> cases s' <;> first | rfl | (cases control; done) | (cases source; done)
+    have less := lowerLoops_lighter s' kept _ _ _ _ _ ss run
+    rw [loopWeight_control control] at less
+    exact Nat.lt_of_le_of_lt (loopWeight_mem ht) less
+  clause _ _ _ _ _ _ _ _ _ _ _ _ _ := loopWeight_pos _
+  own s _ _ _ _ _ _ _ _ _ _ := loopWeight_pos s
   unchecked ss body _ lowered t ht := by
-    have le := (mem_le ht).2.2
-    have same := uncheckStmts_weight ss body lowered
-    simp only [weight, stmtWeight]
+    have le := loopWeight_mem ht
+    have same := uncheck_weight _ ss body rfl lowered
+    simp only [weight, loopWeight]
     omega
   checked _ _ _ _ t ht := by
-    have le := (mem_le ht).2.2
-    simp only [weight, stmtWeight]
+    have le := loopWeight_mem ht
+    simp only [weight, loopWeight]
     omega
 
 /-- A potential that ignores its entry pays for no nested statement. -/
@@ -44,6 +61,10 @@ theorem weight_selected (ss : List RawStmt) (o : OFMode) (sc st memo) :
       StmtSelectedDecreasesAt C weight (.checked o ss) sc st memo :=
   ⟨block (weight_bounds C) ss sc st memo, unchecked (weight_bounds C) ss sc st memo,
     checked (weight_bounds C) o ss sc st memo⟩
+
+/-- Every source loop at the concrete weight. -/
+theorem weight_loop (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
+    StmtSelectedDecreasesAt C weight s sc st memo := loop (weight_bounds C) s sc st memo source
 
 /-- A root whose condition is `quiet` after every preprocessing: branches are arbitrary. -/
 theorem weight_if (t e : List RawStmt) (sc st memo) :
@@ -74,6 +95,10 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms weight_selected
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms weight_loop
 
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_if' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
