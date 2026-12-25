@@ -386,6 +386,7 @@ import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.FixedRateVault
 import Solidity.Examples.SumInvariants.GovernorCounting
 import Solidity.Examples.SumInvariants.HardhatToken
+import Solidity.Examples.SumInvariants.KingOfEther
 import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
