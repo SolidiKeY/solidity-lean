@@ -4,11 +4,12 @@ import Solidity.Tools.Counterexample
 /-!
 # Token specification hunt: wrong tokens against the generated clauses
 
-Each token below is wrong in one way, and its data is accepted by `translate` (`#guard`). A token
-is *caught* when the generated obligation of its function is false (`caught`) and holds once the one
-clause named in `clause` is dropped (`only`), so that clause alone catches it. It is *missed* when
-the obligation of every function that has one holds (`missed`); `wrong` then refutes a property that
-no landed clause states (for `Deposit`, `call` is the call owed, which the body does not make).
+Each token below is wrong in one way, and its data is accepted by `translate` (`#guard`), except for
+the unlisted `Drain`. A token is *caught* when the generated obligation of its function is false
+(`caught`) and holds once the one clause named in `clause` is dropped (`only`), so that clause alone
+catches it. It is *missed* when the obligation of every function that has one holds (`missed`; the
+hidden `Drain` has none at all). `wrong` then refutes a property that no landed clause states (for
+`Deposit`, `call` is the call owed, which the body does not make).
 
 | Wrong token | Verdict |
 |---|---|
@@ -36,8 +37,7 @@ For a function that returns `bool`, owe `\result` or that nothing changed.
 **Drain without visibility.** `FnClauses.abi := none` means that no transaction can enter the
 function. A native `FunDecl` drops its visibility, so there the data is trusted, as the docstring
 of `FnClauses` says: an external function mislabelled `none` owes nothing. An imported contract is
-checked (`FnClauses.rules`). *Suggested fix.* Refuse `none` where `sourceDecl` is absent, or keep the
-visibility in `contract!`.
+checked (`FnClauses.rules`). *Suggested fix.* Keep the visibility in `contract!`.
 
 **Deposit.** The owed `safeTransferFrom` is data (`CallOb`), not part of the obligation, as its
 docstring says. The body here calls nothing. *Suggested fix.* Compare the calls of the body with
@@ -70,13 +70,11 @@ def owing (C : Contract) (f : Name) (e : SpecExpr) : Contract :=
 def clause? (k : Nat) (C : Contract) (s : TokenData) : Option SpecExpr :=
   (s.specs C).head?.bind (·.spec.ensures[k]?)
 
-def w (n : Int) : PrimTy.uint.Denote := PrimTy.ofIntD .uint n
-
 /-- `¬ ⊨ᶠ spec[D]{ f }` from arguments, a storage and a sender: the ranges of the entry premise are
 proved from the declarations, the rest is run by the kernel. -/
 local macro "refute_at " args:term ", " st:term ", " sender:term : tactic => `(tactic| (
   refine Fml.not_valid_of_peel $args
-    (Cand.tstate _ { st := $st, args := [], tx := { msgSender := w $sender } }) ?_
+    (Cand.tstate _ { st := $st, args := [], tx := { msgSender := uintOfNat $sender } }) ?_
   apply Fml.not_holds_imp_of_eval3 (poolDom [])
   · repeat' first
       | sol_decl_facts
@@ -85,8 +83,8 @@ local macro "refute_at " args:term ", " st:term ", " sender:term : tactic => `(t
   · decide +kernel))
 
 /-- Total supply `2`, all held by account `1`; the other variables are zero. -/
-local macro "funded" : term => `(.cons (.prim (w 2)) (.cons (.map
-  (.cons (w 1) (.prim (w 2)) .nil) (.prim (w 0))) (SFields.dflt _)))
+local macro "funded" : term => `(.cons (.prim (uintOfNat 2)) (.cons (.map
+  (.cons (uintOfNat 1) (.prim (uintOfNat 2)) .nil) (.prim (uintOfNat 0))) (SFields.dflt _)))
 
 /-- `transfer(to, v)` declared as a move from the sender. -/
 def transfers : TokenData :=
@@ -108,7 +106,7 @@ def Rest : Contract := dropping 2 C transfers
 theorem clause : clause? 2 C transfers =
     some spec!(msg.sender == to -> bal[msg.sender] == \old(bal[msg.sender])) := rfl
 theorem caught : ¬ (⊨ᶠ spec[Owed]{ transfer }) := by
-  refute_at [(.ofName "to", .uint (w 1)), (.ofName "v", .uint (w 1))], funded, 1
+  refute_at [(.ofName "to", .uint (uintOfNat 1)), (.ofName "v", .uint (uintOfNat 1))], funded, 1
 theorem only : ⊢ spec[Rest]{ transfer } := by sol_prove
 
 end MintSelf
@@ -129,7 +127,7 @@ def Rest : Contract := dropping 3 C transfers
 theorem clause : clause? 3 C transfers =
     some spec!(\forall uint a; a != msg.sender && a != to -> bal[a] == \old(bal[a])) := rfl
 theorem caught : ¬ (⊨ᶠ spec[Owed]{ transfer }) := by
-  refute_at [(.ofName "to", .uint (w 2)), (.ofName "v", .uint (w 0))], funded, 2
+  refute_at [(.ofName "to", .uint (uintOfNat 2)), (.ofName "v", .uint (uintOfNat 0))], funded, 2
 theorem only : ⊢ spec[Rest]{ transfer } := by sol_prove
 
 end Third
@@ -153,10 +151,13 @@ def Spends : Contract := owing C "transferFrom"
   spec!(allowance[src][msg.sender] == \old(allowance[src][msg.sender]) - v)
 /-- Account `1` may spend `1` of its own. -/
 theorem wrong : ¬ (⊨ᶠ spec[Spends]{ transferFrom }) := by
-  refute_at [(.ofName "src", .uint (w 1)), (.ofName "to", .uint (w 2)), (.ofName "v", .uint (w 1))],
-    (.cons (.prim (w 2)) (.cons (.map (.cons (w 1) (.prim (w 2)) .nil) (.prim (w 0)))
-      (.cons (.map (.cons (w 1) (.map (.cons (w 1) (.prim (w 1)) .nil) (.prim (w 0))) .nil)
-        (.map .nil (.prim (w 0)))) .nil))), 1
+  refute_at [(.ofName "src", .uint (uintOfNat 1)), (.ofName "to", .uint (uintOfNat 2)),
+      (.ofName "v", .uint (uintOfNat 1))],
+    (.cons (.prim (uintOfNat 2)) (.cons
+      (.map (.cons (uintOfNat 1) (.prim (uintOfNat 2)) .nil) (.prim (uintOfNat 0)))
+      (.cons (.map (.cons (uintOfNat 1)
+          (.map (.cons (uintOfNat 1) (.prim (uintOfNat 1)) .nil) (.prim (uintOfNat 0))) .nil)
+        (.map .nil (.prim (uintOfNat 0)))) .nil))), 1
 
 end Allowance
 
@@ -174,7 +175,7 @@ def Owed : Contract := owed C data
 def Rest : Contract := dropping 2 C data
 theorem clause : clause? 2 C data = some spec!(total == \old(total) + v) := rfl
 theorem caught : ¬ (⊨ᶠ spec[Owed]{ mint }) := by
-  refute_at [(.ofName "to", .uint (w 1)), (.ofName "v", .uint (w 1))], funded, 1
+  refute_at [(.ofName "to", .uint (uintOfNat 1)), (.ofName "v", .uint (uintOfNat 1))], funded, 1
 theorem only : ⊢ spec[Rest]{ mint } := by sol_prove
 
 end MintSupply
@@ -197,7 +198,7 @@ theorem clause : clause? 1 C transfers =
     some spec!(msg.sender != to -> bal[msg.sender] == \old(bal[msg.sender]) - v &&
       bal[to] == \old(bal[to]) + v) := rfl
 theorem caught : ¬ (⊨ᶠ spec[Owed]{ transfer }) := by
-  refute_at [(.ofName "to", .uint (w 2)), (.ofName "v", .uint (w 1))], funded, 1
+  refute_at [(.ofName "to", .uint (uintOfNat 2)), (.ofName "v", .uint (uintOfNat 1))], funded, 1
 theorem only : ⊢ spec[Rest]{ transfer } := by sol_prove
 
 end Fee
@@ -236,7 +237,7 @@ theorem missed : ⊢ spec[Owed]{ transfer } := by sol_prove
 def Failed : Contract := owing C "transfer"
   spec!(\result || bal[msg.sender] == \old(bal[msg.sender]))
 theorem wrong : ¬ (⊨ᶠ spec[Failed]{ transfer }) := by
-  refute_at [(.ofName "to", .uint (w 2)), (.ofName "v", .uint (w 1))], funded, 1
+  refute_at [(.ofName "to", .uint (uintOfNat 2)), (.ofName "v", .uint (uintOfNat 1))], funded, 1
 
 end Quiet
 
@@ -255,7 +256,7 @@ def Owed : Contract := owed C listed
 def Rest : Contract := dropping 0 C listed
 theorem clause : clause? 0 C listed = some spec!(\forall uint a; bal[a] == \old(bal[a])) := rfl
 theorem caught : ¬ (⊨ᶠ spec[Owed]{ drain }) := by
-  refute_at [(.ofName "a", .uint (w 1))], funded, 1
+  refute_at [(.ofName "a", .uint (uintOfNat 1))], funded, 1
 theorem only : ⊢ spec[Rest]{ drain } := by sol_prove
 
 /-- `drain` is external, and the data says that no transaction can enter it. -/
@@ -265,7 +266,7 @@ def hidden : TokenData := ⟨[token], [⟨"drain", none, []⟩]⟩
 theorem missed : hidden.specs C = [] := rfl
 def Keeps : Contract := owing C "drain" spec!(bal[a] == \old(bal[a]))
 theorem wrong : ¬ (⊨ᶠ spec[Keeps]{ drain }) := by
-  refute_at [(.ofName "a", .uint (w 1))], funded, 1
+  refute_at [(.ofName "a", .uint (uintOfNat 1))], funded, 1
 
 end Drain
 
