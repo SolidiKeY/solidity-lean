@@ -4,19 +4,19 @@ import Solidity.Examples.Site.Playground.Witnessed
 
 /-! # Non-vacuity of the playground goal on concrete requests
 
-The conjuncts of `Solidity.Goals.playground` on three requests of `Examples/Site`:
-the refuted `wrong`, the retried loop `count` and a constructor.
+The conjuncts of `Solidity.Goals.playground` on requests of `Examples/Site`: the
+refuted `wrong`, the retried loop `count`, a constructor and a refused interface.
 
-**Proved outright**, the kernel evaluating the runtime's checker on the captured
-goals: `wrong` is refuted by `value = 1` (`wrong_witnessed`); `count` is first
-`pending`, then proved by its retry (`count_pending`, `count_verdict`); the
-captures satisfy `Sound`, and `count`'s `RetrySound` (`wrong_sound`,
-`count_sound`); both predicates `Sound` and `Witnessed` fail on changed data
-(`sound_refutable`, `witnessed_refutable`); the constructor's whole request
-succeeds with one `unsupported` row (`ctor_run`).
+**Proved outright**, the kernel evaluating the runtime's checker on the quoted
+formulas and the captures built from them: `wrong`'s row is refuted, with a
+counterexample whose one argument is `1` (`wrong_witnessed`), and its formula fails
+(`wrong_sound`); `count` is first `pending`, then proved by its retry
+(`count_pending`, `count_verdict`); `Sound` and `RetrySound` (`count_sound`);
+`Sound` and `Witnessed` fail on changed data (`sound_refutable`,
+`witnessed_refutable`); the constructor's request gives one `unsupported` row.
 
-**Proved from premises**: `checkWithGoals` returns exactly these rows and captures
-(`wrong_run`, `count_run`) if the function decoder and the obligation builder
+**Proved from premises**: that a run returns exactly these rows and captures
+(`wrong_run`, `count_run`), if the function decoder and the obligation builder
 answer as stated (`Decodes`, `Builds`: they call `partial` definitions, opaque to
 the kernel) and, for `wrong`, the NatSpec reader too (a string computation).
 
@@ -101,7 +101,7 @@ abbrev boxed (clauses : List KeyClause) : Bool := clauses.any (·.kind == "box")
 abbrev Builds (C : Contract) (name : String) (clauses : List KeyClause) (φ : Fml C []) : Prop :=
   (rt% buildObligation) C name (specified clauses) (boxed clauses) = .ok φ
 
-/-- The function decoder's answer. With `Builds`, what the kernel cannot compute. -/
+/-- The function decoder's answer, which the kernel cannot compute. -/
 abbrev Decodes (source member : Json) (name : String) (d : FunDecl) : Prop :=
   function executableReader member source.compress = .ok (name, d)
 
@@ -448,7 +448,7 @@ theorem witnessed_refutable : ¬ Witnessed (Json.arr #[erasedRow]) := fun h => b
   have := h _ (List.mem_singleton.mpr rfl) _ (statusOf_of_refuted hs.1)
   exact Bool.noConfusion (hs.2.symm.trans this)
 
-/-! ## Only run: the decoder's answers
+/-! ## Only run: the premises and the runs
 
 Compiled code, not proofs. Declarations are compared as printed, formulas as quoted. -/
 
