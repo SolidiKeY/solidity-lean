@@ -76,6 +76,9 @@ Elab.KnotStable.StmtTraceExistence.Final	1678946	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence.Hoist	88582	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence.IntermediateV2	3063	c06a57018b78f631
 Elab.KnotStable.StmtTryConditional	148126	c06a57018b78f631
+Elab.KnotStable.TryDecreases	10233	c06a57018b78f631
+Elab.KnotStable.TryDecreases.Arm	29413	c06a57018b78f631
+Elab.KnotStable.TryDecreases.Entry	43423	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708	c06a57018b78f631
 Elab.ModifiedCallbackAssemblyV2	799	c06a57018b78f631
