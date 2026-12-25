@@ -1,6 +1,7 @@
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringSessionV2
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
+import Solidity.Source.SemanticsExamples
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
 
 /-! # `loweringBySimulationV2` is false
@@ -269,21 +270,13 @@ theorem lift_refused (D : Diagram) (F : Fixed) {E : Source.Env} (P : Source.SrcP
   · have same := (List.cons_prefix_cons.1 (List.cons_prefix_cons.1 le).2).1
     simp only [answered, Event.tx.injEq, reduceCtorEq, and_false] at same
 
-/-- Parameters with a constant hash; `lift_refused` holds at every parameters. -/
-def params : Fixed where
-  evm := { keccak := fun _ => 0, keccak_lt := fun _ => by decide,
-           precompile := fun _ _ => none, precompileGas := fun _ _ => 0 }
-  ledger := fun balance _ a => balance a
-  regionLen := 1
-  rootSlots := 1
-
 /-- The Source program with no declaration. -/
 def emptyProg : Source.SrcProg ⟨[]⟩ where
   prog := { body := fun _ => none, consts := fun _ => none, inits := fun _ => [],
             ctor := fun _ => none, ctorLocals := fun _ => [], baseArgs := fun _ => [],
             contracts := ["C"] }
   pipeline := .legacy
-  fixed := params
+  fixed := Source.SemanticsExamples.toyFixed
   main := "C"
 
 omit [FreshNames] in
@@ -304,8 +297,8 @@ theorem emptyProg_inFragment : InFragment emptyProg := by
 
 /-- **`SessionLift` is false for every diagram.** -/
 theorem not_sessionLift (D : Diagram) : ¬ SessionLift D := fun lift =>
-  let ⟨c, _, _, _, h⟩ := lift params _ emptyProg emptyProg_inFragment
-  lift_refused D params emptyProg rfl c h
+  let ⟨c, _, _, _, h⟩ := lift Source.SemanticsExamples.toyFixed _ emptyProg emptyProg_inFragment
+  lift_refused D Source.SemanticsExamples.toyFixed emptyProg rfl c h
 
 end Refutation
 
