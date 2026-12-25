@@ -148,7 +148,7 @@ theorem XStmt.doWhile_dead (A : XProg C Γ Γ₁) (j : Jump) (P : XProg C Γ₁ 
 /-! ## A last `continue` -/
 
 /-- A turn whose body ends in `continue` goes on as after the body. -/
-theorem XRun.turn_cont {H : HTy} (o : Out C H Γ) :
+theorem XRun.turn_last_cont {H : HTy} (o : Out C H Γ) :
     turn (body.append (.cons .cont .nil)).ext (body.append (.cons .cont .nil)).run o =
       turn body.ext body.run o := by
   have hj : (XProg.cons .cont .nil : XProg C Γ₁ Γ₁).run = jump .cont :=
@@ -162,7 +162,7 @@ theorem XStmt.loop_cont :
     (XStmt.loop a pre c (body.append (.cons .cont .nil)) u).run =
       (XStmt.loop a pre c body u).run := by
   funext σ
-  simp only [run, XRun.loop, XRun.turn_cont]
+  simp only [run, XRun.loop, XRun.turn_last_cont]
 
 /-- **A `continue` at the end of a `do … while` body changes nothing** (no
 side condition: the condition runs either way). -/
@@ -170,7 +170,7 @@ theorem XStmt.doWhile_cont :
     (XStmt.doWhile a (body.append (.cons .cont .nil)) pre c).run =
       (XStmt.doWhile a body pre c).run := by
   funext σ
-  simp only [run, XRun.doWhile, XRun.turn_cont]
+  simp only [run, XRun.doWhile, XRun.turn_last_cont]
 
 /-! ## Loops that end in their first turn -/
 
@@ -382,43 +382,44 @@ theorem XRun.leave_ret_iff {H : HTy} (f : Out C H Γ → TRes (Out C H Γ × Sto
       exact ⟨n + 1, by simp only [TLoop.iterN, TLoop.step, beq_self_eq_true, h]; exact hn⟩
 
 /-- One turn of `for (; c; u) body`: the condition, the body, the update. -/
-def XRun.forTurn {H : HTy} (o : Out C H Γ) : TRes (Out C H Γ × Stop) := do
-  let (o, b) ← cond pre.ext pre.runR c o
+def XStmt.forTurn {H : HTy} (o : Out C H Γ) : TRes (Out C H Γ × Stop) := do
+  let (o, b) ← XRun.cond pre.ext pre.runR c o
   if b then
-    let (o', k) ← turn body.ext body.run o
+    let (o', k) ← XRun.turn body.ext body.run o
     match k with
-    | .go => do pure (← upd u.ext u.runR o', .go)
+    | .go => do pure (← XRun.upd u.ext u.runR o', .go)
     | k => pure (o', k)
   else pure (o, .done)
 
 /-- One turn of `do body while (c)`: the body, the condition. -/
-def XRun.doTurn {H : HTy} (o : Out C H Γ) : TRes (Out C H Γ × Stop) := do
-  let (o', k) ← turn body.ext body.run o
+def XStmt.doTurn {H : HTy} (o : Out C H Γ) : TRes (Out C H Γ × Stop) := do
+  let (o', k) ← XRun.turn body.ext body.run o
   match k with
   | .go => do
-    let (o'', b) ← cond pre.ext pre.runR c o'
+    let (o'', b) ← XRun.cond pre.ext pre.runR c o'
     pure (o'', if b then .go else .done)
   | k => pure (o', k)
 
 /-- A turn whose condition holds and whose body returns, returns: the
 update does not run. -/
-theorem XRun.forTurn_ret {H : HTy} {o o₁ : Out C H Γ} {o₂ : Out C o₁.st.H Γ}
-    (hc : cond pre.ext pre.runR c o = .ok (o₁, true)) (hb : body.run o₁.st = .ok (.jump .ret o₂)) :
+theorem XStmt.forTurn_ret {H : HTy} {o o₁ : Out C H Γ} {o₂ : Out C o₁.st.H Γ}
+    (hc : XRun.cond pre.ext pre.runR c o = .ok (o₁, true))
+    (hb : body.run o₁.st = .ok (.jump .ret o₂)) :
     forTurn pre c body u o = .ok (o₁.cat o₂, .ret) := by
-  simp only [forTurn, hc, ok_bind, if_true, turn, hb]
+  simp only [forTurn, hc, ok_bind, if_true, XRun.turn, hb]
   rfl
 
 /-- A turn whose body returns, returns: the condition does not run. -/
-theorem XRun.doTurn_ret {H : HTy} {o : Out C H Γ} {o₁ : Out C o.st.H Γ}
+theorem XStmt.doTurn_ret {H : HTy} {o : Out C H Γ} {o₁ : Out C o.st.H Γ}
     (hb : body.run o.st = .ok (.jump .ret o₁)) :
     doTurn pre c body o = .ok (o.cat o₁, .ret) := by
-  simp only [doTurn, turn, hb]
+  simp only [doTurn, XRun.turn, hb]
   rfl
 
 /-- **A `for` loop returns exactly when one of its turns does.** -/
 theorem XStmt.loop_ret_iff (σ : State C Γ) (r : Out C σ.H Γ) :
     (XStmt.loop a pre c body u).run σ = .ok (.jump .ret r) ↔
-      XRun.Returns (XRun.forTurn pre c body u) ⟨σ, List.prefix_refl _⟩ r := by
+      XRun.Returns (XStmt.forTurn pre c body u) ⟨σ, List.prefix_refl _⟩ r := by
   rw [← XRun.leave_ret_iff]
   simp only [run]
   rfl
@@ -426,7 +427,7 @@ theorem XStmt.loop_ret_iff (σ : State C Γ) (r : Out C σ.H Γ) :
 /-- **A `do … while` loop returns exactly when one of its turns does.** -/
 theorem XStmt.doWhile_ret_iff (σ : State C Γ) (r : Out C σ.H Γ) :
     (XStmt.doWhile a body pre c).run σ = .ok (.jump .ret r) ↔
-      XRun.Returns (XRun.doTurn pre c body) ⟨σ, List.prefix_refl _⟩ r := by
+      XRun.Returns (XStmt.doTurn pre c body) ⟨σ, List.prefix_refl _⟩ r := by
   rw [← XRun.leave_ret_iff]
   simp only [run]
   rfl
@@ -444,14 +445,14 @@ theorem XProg.runTop_jump {A : XProg C Δ Γ} {s : XStmt C Γ Γ₁} (P : XProg 
 loop ends normally and a turn returns; then `P` after the loop does not run. -/
 theorem XProg.runTop_loop_ret {A : XProg C Δ Γ} (P : XProg C Γ Γ₂) {σ : State C Δ}
     {o : Out C σ.H Γ} {r : Out C o.st.H Γ} (hA : A.run σ = .ok (.normal o))
-    (hr : XRun.Returns (XRun.forTurn pre c body u) ⟨o.st, List.prefix_refl _⟩ r) :
+    (hr : XRun.Returns (XStmt.forTurn pre c body u) ⟨o.st, List.prefix_refl _⟩ r) :
     (A.append (.cons (.loop a pre c body u) P)).runTop σ = .ok (Out.drop A.ext (o.cat r)) :=
   runTop_jump P hA ((XStmt.loop_ret_iff a pre c body u o.st r).mpr hr)
 
 /-- **A `return` in a `do … while` loop ends the enclosing body**, likewise. -/
 theorem XProg.runTop_doWhile_ret {A : XProg C Δ Γ} (P : XProg C Γ Γ₂) {σ : State C Δ}
     {o : Out C σ.H Γ} {r : Out C o.st.H Γ} (hA : A.run σ = .ok (.normal o))
-    (hr : XRun.Returns (XRun.doTurn pre c body) ⟨o.st, List.prefix_refl _⟩ r) :
+    (hr : XRun.Returns (XStmt.doTurn pre c body) ⟨o.st, List.prefix_refl _⟩ r) :
     (A.append (.cons (.doWhile a body pre c) P)).runTop σ = .ok (Out.drop A.ext (o.cat r)) :=
   runTop_jump P hA ((XStmt.doWhile_ret_iff a pre c body o.st r).mpr hr)
 
@@ -460,7 +461,7 @@ theorem XProg.runTop_while_ret (P : XProg C Γ Γ₁) (Q : XProg C Γ Γ₂) (σ
     (XProg.cons (.loop a .nil (.simple (.bool true)) (.cons .ret P) u) Q).runTop σ =
       .ok ⟨σ, List.prefix_refl _⟩ :=
   runTop_loop_ret a .nil (.simple (.bool true)) (.cons .ret P) u (A := .nil) Q rfl
-    (.now (XRun.forTurn_ret _ _ _ u (o₁ := ⟨σ, List.prefix_refl _⟩) rfl
+    (.now (XStmt.forTurn_ret _ _ _ u (o₁ := ⟨σ, List.prefix_refl _⟩) rfl
       (congrFun (run_jump_cons .ret P) σ)))
 
 /-- info: 'Solidity.XRun.seq_nil_left' depends on axioms: [propext, Classical.choice, Quot.sound] -/
