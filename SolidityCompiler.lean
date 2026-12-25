@@ -435,6 +435,7 @@ import Solidity.Correctness.Lowering.Unchecked.PanicData
 import Solidity.Correctness.Lowering.Unchecked.PowerCutoffWitness
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
+import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
 import Solidity.DecreasesSpec.Translate
