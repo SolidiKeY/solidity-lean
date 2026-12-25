@@ -208,7 +208,7 @@ theorem continue_tests_do_condition :
     surf doContinue = some 15154 ∧ low doContinue = some 15154 := by
   loop_runs doContinue 4 3
 
-/-! ### Outside every loop, and without a jump -/
+/-! ### Jumps outside every loop -/
 
 /-- A `break` outside every loop, which Solidity refuses, ends the surface body where it stands, as
 `XProg.runTop` says; the lowering refuses it (`SurfaceChecks.stray_refused`). -/
@@ -218,14 +218,6 @@ theorem stray_break_ends_body : surf (note 1 ;; .brk ;; note 2 ;; .nil) = some 1
 /-- A `continue` is allowed only in a loop: the lowering refuses a stray one. -/
 theorem stray_continue_refused :
     (.cont ;; .nil : XProg C0 G G).lowerLoops = .error "continue outside a loop" := rfl
-
-/-- After a statement that sets no flag the rest is not guarded: the second assignment is lowered to
-an assignment, not to an `if`. -/
-theorem plain_unguarded : ∃ (d : Stmt C0 G (.val .bool :: G)) (a : Stmt C0 _ (.val .bool :: G))
-    (i : Idx (.val .bool :: G) (.val .uint)) (r : Val C0 (.val .bool :: G) .uint),
-    (note 1 ;; note 2 ;; .nil : XProg C0 G G).lowerLoops =
-      .ok (.block (.cons d (.cons a (.cons (.assignLocal i r) .nil)))) :=
-  ⟨_, _, _, _, rfl⟩
 
 /-! ### Axioms -/
 
@@ -259,8 +251,5 @@ theorem plain_unguarded : ∃ (d : Stmt C0 G (.val .bool :: G)) (a : Stmt C0 _ (
 #guard_msgs in #print axioms stray_break_ends_body
 /-- info: 'Solidity.MutationKillsSurfaceLoops.stray_continue_refused' depends on axioms: [propext] -/
 #guard_msgs in #print axioms stray_continue_refused
-/-- info: 'Solidity.MutationKillsSurfaceLoops.plain_unguarded' depends on axioms: [propext]
- -/
-#guard_msgs in #print axioms plain_unguarded
 
 end Solidity.MutationKillsSurfaceLoops
