@@ -391,7 +391,6 @@ import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.Withdrawal
-import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
@@ -592,6 +591,7 @@ import Solidity.Examples.TotalSpecs.Escrow
 import Solidity.Examples.TotalSpecs.EtherGame
 import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
+import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.KingOfEther
