@@ -1,21 +1,25 @@
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.Support
 /-!
-# Total specification of `transferFrom` of the fee-on-transfer token
+# Total specifications of the fee-on-transfer token
 
-`transferFrom` of `TransferFeeToken` (`Solidity/Examples/Benchmark/TokenExtensions/FeeOnTransfer.lean`)
-debits the source, credits the receiver `wad - fee` and credits the sink `balanceOf[address(0)]` with the
-fee: three writes to one mapping whose keys may coincide.
+`transferFrom` and `transfer` of `TransferFeeToken`
+(`Solidity/Examples/Benchmark/TokenExtensions/FeeOnTransfer.lean`) debit the source, credit the receiver
+`wad - fee` and credit the sink `balanceOf[address(0)]` with the fee: three writes to one mapping whose keys
+may coincide.
 * `balance_after`: any balance after the three writes, for every aliasing; `balances_after` reads it off
   for distinct addresses and for each coincidence.
-* `transferFrom_total`: where `requires` holds the call returns with `ensures` and the frame, elsewhere it
-  reverts; `fromReq_returns`: `requires` holds exactly where it returns.
-* `noFee_not_total`: without `fee <= wad` the specification is not total.
+* `transferFrom_total`, `transfer_total`: where `requires` holds the call returns with `ensures` and the
+  frame, elsewhere it reverts; `fromReq_returns`, `sendReq_returns`: `requires` holds exactly where it returns.
+* `transferFrom_valid`, `transfer_valid`: the port's two obligations hold, as validity `⊨ᶠ`. No `⊢`
+  derivation of them is given: `sol_prove` leaves the paths that carry the sum clause.
+* `noFee_not_total`: without `fee <= wad` the specification of `transferFrom` is not total.
 
-Clause arithmetic is checked: a term out of range has no value. So the credits are bounded as
-`balance <= max - amount`, after `fee <= wad`.
+**Overflow.** Clause arithmetic is checked: a term out of range has no value. The credits are bounded as
+`balance <= max - amount`, after `fee <= wad`; the sum of three balances in the port may overflow, and
+`sum_checked` and `Paid.three` show that both sides do so together.
 
-The exact runs (`Paid`, `transferFrom_runs`) are those of the sum invariant,
+The exact runs (`Paid`, `transferFrom_runs`, `transfer_runs`) are those of the sum invariant,
 `Solidity/Examples/SumInvariants/FeeOnTransfer.lean`.
 -/
 namespace Solidity.Examples.TotalSpecs.FeeOnTransfer
@@ -444,9 +448,215 @@ theorem noFee_not_total {ens frame} :
       have h := (paid_iff.1 ((from_paid small fun _ => True).1 ⟨o, e, trivial⟩)).2.2.1
       rw [show fee small.storage = 3 from f] at h
       exact absurd h (by decide)
+
+/-! ## `transfer` -/
+/-- The call `transfer(dst, wad)`. -/
+def sendCall : Fml TransferFeeToken [] := dl!{ [ bool ok = transfer(dst, wad); ] true }
+/-- `requires` of `transfer`: `fromReq` with the caller as source, without the allowance. -/
+abbrev sendReq : Fml TransferFeeToken [.val .uint, .val .uint] :=
+  cdlIn![uint dst, uint wad]{ wad <= balanceOf[msg.sender] ∧ fee <= wad ∧
+    (¬ dst = msg.sender → balanceOf[dst] <=
+      115792089237316195423570985008687907853269984665640564039457584007913129639935 - (wad - fee)) ∧
+    (¬ msg.sender = 0 → dst = 0 → balanceOf[0] <=
+      115792089237316195423570985008687907853269984665640564039457584007913129639935 - wad) ∧
+    (¬ msg.sender = 0 → ¬ dst = 0 → balanceOf[0] <=
+      115792089237316195423570985008687907853269984665640564039457584007913129639935 - fee) }
+/-- `ensures` of `transfer`: the result and the three balances. -/
+abbrev sendEns : Fml TransferFeeToken [.val .bool, .oldNet, .old, .val .uint, .val .uint] :=
+  cdlIn![uint dst, uint wad, old, oldNet, bool result]{ result = true ∧
+    (¬ msg.sender = dst → ¬ msg.sender = 0 → ¬ dst = 0 →
+      find(storage, balanceOf[msg.sender]) = find(old, balanceOf[msg.sender]) - wad ∧
+      find(storage, balanceOf[dst]) = find(old, balanceOf[dst]) + (wad - find(old, fee)) ∧
+      find(storage, balanceOf[0]) = find(old, balanceOf[0]) + find(old, fee)) ∧
+    (msg.sender = dst → ¬ msg.sender = 0 →
+      find(storage, balanceOf[msg.sender]) = find(old, balanceOf[msg.sender]) - find(old, fee) ∧
+      find(storage, balanceOf[0]) = find(old, balanceOf[0]) + find(old, fee)) ∧
+    (msg.sender = 0 → ¬ dst = 0 →
+      find(storage, balanceOf[0]) = find(old, balanceOf[0]) - (wad - find(old, fee)) ∧
+      find(storage, balanceOf[dst]) = find(old, balanceOf[dst]) + (wad - find(old, fee))) ∧
+    (¬ msg.sender = 0 → dst = 0 → find(storage, balanceOf[msg.sender]) = find(old, balanceOf[msg.sender]) - wad ∧
+      find(storage, balanceOf[0]) = find(old, balanceOf[0]) + wad) ∧
+    (msg.sender = 0 → dst = 0 → find(storage, balanceOf[0]) = find(old, balanceOf[0])) }
+/-- The frame of `transfer`: supply, fee, all other balances and every allowance. -/
+abbrev sendFrame : Fml TransferFeeToken [.val .bool, .oldNet, .old, .val .uint, .val .uint] :=
+  cdlIn![uint dst, uint wad, old, oldNet, bool result]{
+    find(storage, totalSupply) = find(old, totalSupply) ∧ find(storage, fee) = find(old, fee) ∧
+    (∀ uint k; (¬ k = msg.sender → ¬ k = dst → ¬ k = 0 →
+      find(storage, balanceOf[k]) = find(old, balanceOf[k]))) ∧
+    (∀ uint k; ∀ uint j; find(storage, allowance[k][j]) = find(old, allowance[k][j])) }
+/-- `sendReq` holds exactly where the caller's three writes go through. -/
+theorem sendReq_iff (σ : State TransferFeeToken [.val .uint, .val .uint]) : holds σ sendReq ↔
+    Paid σ.storage σ.tx.msgSender σ.tx.msgSender (σ.locV _ (.there .here)) (σ.locV _ .here) (fun _ => True) := by
+  rw [req_reads, and_iff_right (a := _ → _) fun h => absurd rfl h]; read_fml
+/-- A committed `transfer` that returned `true` satisfies `ensures` and the frame. -/
+theorem send_post (σ : State TransferFeeToken [.val .bool, .oldNet, .old, .val .uint, .val .uint])
+    (hr : σ.locV _ .here = (true : Bool)) (h : Paid (TEnv.get (.there (.there .here)) σ.env) σ.tx.msgSender
+      σ.tx.msgSender (σ.locV _ (.there (.there (.there (.there .here))))) (σ.locV _ (.there (.there (.there .here))))
+      (σ.storage = ·)) : holds σ (.and sendEns sendFrame) := by
+  obtain ⟨e₁, e₂, e₃, e₄, e₅⟩ := ens_reads h
+  obtain ⟨-, -, A, F⟩ := paid_reads h
+  read_fml
+  exact ⟨hr, e₁, e₂, e₃, e₄, e₅, h.sup_eq, F, other_reads h, fun n h₀ h₁ m h₂ h₃ =>
+    (A ⟨n, decide_eq_true ⟨h₀, h₁⟩⟩ ⟨m, decide_eq_true ⟨h₂, h₃⟩⟩).trans (if_neg fun c => c.2.2.1 rfl)⟩
+section Call
+variable {C : Contract} {Γ Δ : Ctx}
+/-- `p x;`. -/ theorem rev_none {p : PrimTy} : Reverts (TRun.declLocal (C := C) (Γ := Γ) p none) :=
+  fun _ => .ok _
+/-- A call. -/ theorem rev_call {ps rs Γf : Ctx} {args : Args C Γ ps} {ret : CallRet Γ rs Δ}
+    {ext : Ext (rs ++ ps) Γf} {body : TStep C (rs ++ ps) Γf} (h : Reverts body) :
+    Reverts (TRun.call args ret ext body) := fun σ =>
+  (Args.evalT_revertOnly σ args).bind fun _ => (h _).bind fun _ => .ok _
+/-- `r = f(..); x = r;` leaves in `x` the value `f` always returns. -/
+theorem ends_ret {ps Γf : Ctx} {p : PrimTy} {v : p.Denote} {args : Args C Γ ps} {ret : CallRet Γ [.val p] Δ}
+    {i j : Idx Δ (.val p)} {ext : Ext (.val p :: ps) Γf} {body : TStep C (.val p :: ps) Γf}
+    (hi : ∀ {H} (e : TEnv C H Γ) r, TEnv.get i (ret.leaveT e r) = r.1)
+    (h : ∀ σ o, body σ = .ok o → TEnv.get .here (TEnv.drop ext o.st.env) = v) : ∀ σ o,
+    TRun.seq (TRun.call args ret ext body) (TRun.seq (TRun.assignLocal j (.simple (.local i))) TRun.nil) σ = .ok o →
+      TEnv.get j o.st.env = v := fun σ o e => by
+  obtain ⟨c, hc, e⟩ := (runs_seq (R := fun t => TEnv.get j t.env = TEnv.get j o.st.env)).1 ⟨o, e, rfl⟩
+  have e := (runs_set (Q := fun t => TEnv.get j t.env = TEnv.get j o.st.env)).1 e
+  refine e.symm.trans <| (TEnv.get_set ..).trans ?_
+  change TEnv.get i c.st.env = v
+  rw [TRun.call_eq] at hc
+  cases ha : args.evalT σ with
+  | error => rw [ha] at hc; cases hc
+  | ok a =>
+    rw [ha] at hc; simp only [bind, Except.bind, TRun.callFrom] at hc
+    cases hb : body (ret.enterT (σ.withEnv a)).st with
+    | error => rw [hb] at hc; cases hc
+    | ok b => rw [hb] at hc; cases hc; exact (hi ..).trans (h _ _ hb)
+end Call
+/-- The body of `transfer` halts only by a revert. -/
+theorem send_reverts : Reverts (Prog.runC (call_part% 2 sendCall)) := by
+  rw [Prog.runC, Prog.runC, Prog.runC, Prog.runC, Prog.runC]
+  exact rev_seq rev_decl (rev_seq rev_none (rev_seq (rev_call from_reverts) (rev_seq rev_local rev_nil)))
+/-- `transfer` returns `true`. -/
+theorem send_result : ∀ σ o, Prog.runC (call_part% 2 sendCall) σ = .ok o →
+    TEnv.get (.there (.there .here) : Idx _ (.val .bool)) o.st.env = (true : Bool) := by
+  rw [Prog.runC, Prog.runC, Prog.runC, Prog.runC, Prog.runC]
+  iterate 2 refine ends_seq (fun t =>
+    TEnv.get (.there (.there .here) : Idx _ (.val .bool)) t.env = (true : Bool)) ?_
+  exact ends_ret (fun _ _ => TEnv.get_set ..) from_result
+/-- `transfer`'s body commits exactly where `Paid` says for its caller. -/
+theorem send_paid (σ : State TransferFeeToken [.val .uint, .val .uint]) (R : Store → Prop) :
+    (∃ o, Prog.run ((call_part% 1 sendCall).enterT σ).st (call_part% 2 sendCall) = .ok o ∧ R o.st.storage) ↔
+      Paid σ.storage σ.tx.msgSender σ.tx.msgSender (σ.locV _ (.there .here)) (σ.locV _ .here) R := by
+  let τ : SendState := σ.withEnv (Δ := [.old, .val .uint, .val .uint]) (σ.storage, σ.env)
+  refine Iff.symm <| (transfer_runs τ R).symm.trans ?_
+  rw [run_iff, Prog.runC, Prog.runC, Prog.runC, run_iff]
+  exact runs_seq.trans <| runs_none.trans <| runs_seq.trans <|
+    (runs_call (σ := τ.push (t := .val .bool) false) (I := R)
+      (a := show TEnv TransferFeeToken σ.H [.val .uint, .val .uint] from σ.env) rfl fun t => runs_set)
+/-- `sendReq` holds exactly where the body of `transfer` returns: `TotalSpec` alone also admits exhaustion. -/
+theorem sendReq_returns (σ : State TransferFeeToken [.val .uint, .val .uint]) : holds σ sendReq ↔
+    ∃ o, Prog.run ((call_part% 1 sendCall).enterT σ).st (call_part% 2 sendCall) = .ok o := by
+  rw [sendReq_iff, ← send_paid]; simp only [and_true]
+/-- **`transfer(dst, wad)`, total**: it returns with `sendEns` and `sendFrame` where `sendReq` holds, and
+reverts elsewhere. -/
+theorem transfer_total :
+    TotalSpec (call_part% 1 sendCall) (call_part% 2 sendCall) sendReq sendEns sendFrame := by
+  refine total_of send_reverts sendReq_returns fun σ o h => ?_
+  · obtain ⟨tx, l, -⟩ := kept h rfl (W := [(.val .bool, 0)]) rfl (by simp)
+    have p := (send_paid σ (o.st.storage = ·)).1 ⟨o, h, rfl⟩
+    refine send_post _ (send_result _ _ (run_eq.symm.trans h)) ?_
+    let g (i : Idx [.val .bool, .val .uint, .val .uint] (.val .uint)) : Word :=
+      TEnv.get i (TEnv.drop (call_part% 2 sendCall).ext o.st.env)
+    change Paid σ.storage o.st.tx.msgSender o.st.tx.msgSender (g (.there (.there .here))) (g (.there .here))
+      (o.st.storage = ·)
+    rw [tx, show g _ = _ from l _, show g _ = _ from l _]; exact p
+
+/-! ## The port's obligations -/
+/-- The clause sum `balanceOf[src] + balanceOf[dst] + balanceOf[0]`: each `+` is checked. -/
+def Sum3 (s : Store) (src dst : Word) : Option Word :=
+  (if InRange (bal s src + bal s dst) then some (CloseS.uintOf (bal s src + bal s dst)) else none).bind fun c =>
+    if InRange (c.val + bal s zero) then some (CloseS.uintOf (c.val + bal s zero)) else none
+/-- **The checked sum has no value exactly where the integer sum is out of range**: the terms are not
+negative, so an overflow of the first `+` is one of the whole. Equal integer sums overflow together. -/
+theorem sum_checked : Sum3 s src dst = if InRange (bal s src + bal s dst + bal s zero) then
+    some (CloseS.uintOf (bal s src + bal s dst + bal s zero)) else none := by
+  have b (k) : 0 ≤ bal s k := (bounds s ((balances rfl).cell k)).1
+  have := b src; have := b dst; have := b zero
+  unfold Sum3; by_cases h : InRange (bal s src + bal s dst)
+  · rw [if_pos h, Option.bind_some, CloseS.uintOf_val h]
+  · rw [if_neg h, if_neg fun c => h ⟨by omega, by have := c.2; omega⟩]; rfl
+/-- The port's `ensures`, as they read, after a committed transfer. -/
+theorem port_reads (h : Paid s caller src dst wad (t = ·)) : sup t = sup s ∧
+    (¬ src.val = dst.val → ¬ src.val = 0 → ¬ dst.val = 0 → Sum3 t src dst = Sum3 s src dst) ∧
+    (¬ src.val = dst.val → ¬ src.val = 0 → ¬ dst.val = 0 → bal t src = bal s src - wad.val ∧
+      (∃ c : Word, c.val = wad.val - fee t ∧ bal t dst = bal s dst + c.val) ∧ bal t zero = bal s zero + fee t) ∧
+    (¬ src.val = caller.val → ¬ allow s src caller = maxWord.val →
+      allow t src caller = allow s src caller - wad.val) := by
+  obtain ⟨-, -, A, F⟩ := paid_reads h
+  rw [F]
+  refine ⟨h.sup_eq, fun x y z => ?_, (ens_reads h).1, fun x y => (A _ _).trans <|
+    if_pos ⟨rfl, rfl, fun c => x (congrArg _ c), y⟩⟩
+  rw [sum_checked, sum_checked, h.three (fun c => x (congrArg _ c)) (fun c => y (congrArg Subtype.val c))
+    fun c => z (congrArg Subtype.val c)]
+/-- `{old := storage} [P] φ` from the committed runs of `P`. -/
+theorem box_of {Γ Γ' Γ₀ : Ctx} {P : Prog TransferFeeToken (.old :: Γ) Γ'} {κ : Frames TransferFeeToken Γ' Γ₀} {φ}
+    {f : State TransferFeeToken Γ' → State TransferFeeToken Γ₀} {σ : State TransferFeeToken Γ} {x}
+    (hf : ∀ τ, Frames.runSt τ κ = .ok (f τ)) (hv : Reverts P.runC)
+    (h : ∀ (τ : State TransferFeeToken (.old :: Γ)) o, τ.storage = TEnv.get .here τ.env → Prog.run τ P = .ok o →
+      holds (f o.st) φ) :
+    holds σ (.upd .box (Upd.nil.decl x (.store (.app0 .storage))) (.modal .box P κ φ)) := by
+  refine Upd.afterT_intro (fun h => by cases h) fun g τ hL => (holds_modal_iff ..).2 ?_
+  have h2 : τ.storage = σ.storage :=
+    (congrArg (·.storage) hL.2.1).trans (congrArg (·.1.storage) (Option.some.inj hL.1)).symm
+  unfold Prog.runSt
+  cases e : Prog.run τ P with
+  | error x => cases hv τ x (run_eq.symm.trans e); exact ⟨trivial, nofun⟩
+  | ok o =>
+    simp only [Except.map, Except.bind, hf]
+    exact ⟨h τ o (h2.trans (Option.some.inj (hL.2.2 .here))) e, fun h => nomatch h⟩
+/-- **The port's `transferFrom_obligation` holds**, the sum clause included: in range both sums are equal,
+out of range neither has a value. -/
+theorem transferFrom_valid : ⊨ᶠ transferFrom_obligation := fun σ a b c _ => by
+  refine box_of (fun _ => rfl) ?_ fun τ o h3 h => ?_
+  · rw [Prog.runC, Prog.runC, Prog.runC]
+    exact rev_seq rev_none (rev_seq (rev_call from_reverts) (rev_seq rev_local rev_nil))
+  have hr : TEnv.get (.there .here : Idx _ (.val .bool)) o.st.env = (true : Bool) := by
+    have h := run_eq.symm.trans h
+    rw [Prog.runC, Prog.runC, Prog.runC] at h
+    exact ends_seq (fun t => TEnv.get (.there .here : Idx _ (.val .bool)) t.env = (true : Bool))
+      (ends_ret (fun _ _ => rfl) from_result) τ o h
+  have p := transferFrom_paid h
+  obtain ⟨tx, l, m⟩ := kept h rfl (W := []) rfl (by simp)
+  have p : Paid (TEnv.get (.there (.there .here)) o.st.env) o.st.tx.msgSender
+      (o.st.locV _ (.there (.there (.there (.there (.there .here))))))
+      (o.st.locV _ (.there (.there (.there (.there .here))))) (o.st.locV _ (.there (.there (.there .here))))
+      (o.st.storage = ·) := by
+    rw [h3, ← tx, SumInvariants.FeeOnTransfer.Src, Dst, Wad, ← m .here, ← l (.there .here), ← l (.there (.there .here)),
+      ← l (.there (.there (.there .here)))] at p
+    exact p
+  obtain ⟨c1, c2, c3, c5⟩ := port_reads p
+  clear h3 h l m tx
+  read_fml
+  exact ⟨hr, c1, c2, c3, other_reads p, c5⟩
+/-- **The port's `transfer_obligation` holds**, likewise. -/
+theorem transfer_valid : ⊨ᶠ transfer_obligation := fun σ b c _ => by
+  refine box_of (fun _ => rfl) ?_ fun τ o h3 h => ?_
+  · rw [Prog.runC, Prog.runC, Prog.runC]
+    exact rev_seq rev_none (rev_seq (rev_call send_reverts) (rev_seq rev_local rev_nil))
+  have hr : TEnv.get (.there .here : Idx _ (.val .bool)) o.st.env = (true : Bool) := by
+    have h := run_eq.symm.trans h
+    rw [Prog.runC, Prog.runC, Prog.runC] at h
+    exact ends_seq (fun t => TEnv.get (.there .here : Idx _ (.val .bool)) t.env = (true : Bool))
+      (ends_ret (fun _ _ => rfl) send_result) τ o h
+  have p := transfer_paid h
+  obtain ⟨tx, l, m⟩ := kept h rfl (W := []) rfl (by simp)
+  have p : Paid (TEnv.get (.there (.there .here)) o.st.env) o.st.tx.msgSender o.st.tx.msgSender
+      (o.st.locV _ (.there (.there (.there (.there .here))))) (o.st.locV _ (.there (.there (.there .here))))
+      (o.st.storage = ·) := by
+    rw [h3, ← tx, Dst, Wad, ← m .here, ← l (.there .here), ← l (.there (.there .here))] at p; exact p
+  obtain ⟨c1, c2, c3, -⟩ := port_reads p
+  clear h3 h l m tx
+  read_fml
+  exact ⟨hr, c1, c2, c3, other_reads p⟩
+
 /-- The results, for one pin. -/
 def results := And.intro @balance_after <| And.intro @balances_after <| And.intro fromReq_returns <|
-  And.intro transferFrom_total @noFee_not_total
+  And.intro transferFrom_total <| And.intro sendReq_returns <| And.intro transfer_total <| And.intro @sum_checked <|
+  And.intro transferFrom_valid <| And.intro transfer_valid @noFee_not_total
 /--
 info: 'Solidity.Examples.TotalSpecs.FeeOnTransfer.results' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
