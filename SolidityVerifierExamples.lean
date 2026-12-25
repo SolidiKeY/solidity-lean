@@ -390,6 +390,7 @@ import Solidity.Examples.SumInvariants.KingOfEther
 import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
+import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
