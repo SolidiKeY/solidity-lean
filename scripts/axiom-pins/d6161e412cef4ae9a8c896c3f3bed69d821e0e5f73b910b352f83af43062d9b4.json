@@ -54,7 +54,17 @@
  "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.ren_binders": [
   "propext"
  ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.scalar_undefined": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.seq_filter_sublist": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecCollections.lean:Solidity.Examples.MutationKills.SpecCollections.seq_image_cons": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
