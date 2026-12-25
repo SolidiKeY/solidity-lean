@@ -1,5 +1,4 @@
 import Solidity.Yul.Views.StorageDeclarationHeaders
-import Solidity.Yul.Views.StorageDeclarationTyping
 
 namespace Solidity.Yul.Views
 

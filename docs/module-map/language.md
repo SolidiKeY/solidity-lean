@@ -252,6 +252,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/Measure.lean` | [elab-measure-spike.md](language.d/elab-measure-spike.md) |  |
 | `Examples/ElabTotal/Measure.lean` | [elab-measure-spike.md](language.d/elab-measure-spike.md) |  |
 | `Examples/ElabTotal/Stmts.lean` | [elab-stmts-total.md](language.d/elab-stmts-total.md) |  |
+| `Syntax/Elab/Surface/Elab.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
+| `Syntax/Elab/Surface/Plain.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
+| `Examples/Semantics/Surface/ElabCompare.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
 | `Syntax/Elab/MeasureV3.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Syntax/Elab/MeasureV3/Foundation.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Syntax/Elab/MeasureV3/Narrow.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
@@ -259,6 +262,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/MeasureV3/Preprocessing.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Correctness/Elab/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
 | `Examples/ElabTotal/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
+| `Correctness/Elab/KnotStable/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Correctness/Elab/KnotStable/DeclaredCallValue/Witness.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
+| `Correctness/Elab/KnotStable/RankPotential/Potential.lean` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
 | `Examples/FreshNamesLaw.lean` | [freshnames-law.md](language.d/freshnames-law.md) |  |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | [h-typelayout.md](language.d/h-typelayout.md) |  |
 | `Hash/Bridge.lean` | [hash-bridge.md](language.d/hash-bridge.md) |  |
@@ -388,6 +396,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Panic/Eval.lean` | [panic-eval.md](language.d/panic-eval.md) |  |
 | `Examples/Panic/Eval.lean` | [panic-eval.md](language.d/panic-eval.md) |  |
 | `Semantics/Panic/Origins.lean` | [panic-origins.md](language.d/panic-origins.md) |  |
+| `Correctness/Panic/Preimages.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Slots.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Provenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Examples/Goals/PanicProvenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Semantics/Panic/Result.lean` | [panic-result.md](language.d/panic-result.md) |  |
@@ -473,6 +483,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Syntax/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
 | `Solidity/Examples/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
+| `Semantics/Surface/LowerCorrect/Thinned.lean` | [surface-lower-thinned.md](language.d/surface-lower-thinned.md) |  |
+| `Semantics/Surface/LowerCorrect/Thinning.lean` | [surface-thinning.md](language.d/surface-thinning.md) |  |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
 | `elabCallRetCoreTraceV2_erase` | [traced-integration.md](language.d/traced-integration.md) |  |
@@ -492,7 +504,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/UncheckedQuotRemProducerV2.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/CaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/WideningCaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
-| `Syntax/Elab/UncheckedQuotRemProducerV2/WideningReceiptLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthCaptureLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/UncheckedQuotRemProducerV2/FullwidthReceiptLaws.lean` | [unchecked-quotrem-producer-repair.md](language.d/unchecked-quotrem-producer-repair.md) |  |
 | `Syntax/Elab/Values.lean` (total helpers) | [values-helpers-total.md](language.d/values-helpers-total.md) |  |

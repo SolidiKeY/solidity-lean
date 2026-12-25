@@ -200,7 +200,7 @@ FlattenReads	18260
 FlattenTotality	183126
 FloorRegion	23448
 Fml	16739
-FunContract	68421
+FunContract	69496	c06a57018b78f631
 GhostState.Erase	18643	c06a57018b78f631
 GhostState.Goal	424	c06a57018b78f631
 GhostState.Rules	34778	c06a57018b78f631
@@ -278,7 +278,7 @@ LoopFrames.Writes	14033	c06a57018b78f631
 LoopInvariantWk	2027
 Lower	7726
 LowerRun	69370
-MemContract	17481
+MemContract	17481	c06a57018b78f631
 MemFloor	9530
 MemHoist	23390
 MemInst	38258
@@ -347,7 +347,7 @@ ReadQuery	1205
 ReadRealization	4077
 ReadTrace	3343
 ReadWrite	1159
-Recursion	76884
+Recursion	76884	c06a57018b78f631
 RecursionCallback	118848	c06a57018b78f631
 RefInputs	940
 RewriteChainGen	3832
@@ -410,6 +410,7 @@ SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Term	24559	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631
 SpecPredicates.Capture	3691	c06a57018b78f631
+SpecPredicates.GlobalUpdates	65182	c06a57018b78f631
 SpecPredicates.Goal	451	c06a57018b78f631
 SpecPredicates.Lemmas	19038	c06a57018b78f631
 SpecPredicates.Print	30811	c06a57018b78f631
@@ -468,7 +469,7 @@ TotalRecursion.Sound	8163	c06a57018b78f631
 TotalRecursion.Transfer	7022	c06a57018b78f631
 TotalRecursion.Unroll	5623	c06a57018b78f631
 TotalSpec.Basic	6954	c06a57018b78f631
-TotalSpec.Goal	406	c06a57018b78f631
+TotalSpec.Goal	405	c06a57018b78f631
 TraceReduction	1020
 Transient	1156
 TreeData	9685
