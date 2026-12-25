@@ -4,49 +4,45 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 /-!
 # Hoisting never raises the count of encoder and decoder calls
 
-`codings sc e` is the most calls of encoders and decoders (`coders`) on one path of `e`. A name
-that `sc` declares as a function counts nothing, because production then calls that function
-and not the built-in; its arguments still count.
+`codings sc e` counts the calls of encoders and decoders (`coders`) along the deepest path of
+`e`: nested calls add up and the arguments of one call do not, so it is a nesting depth and not
+a total. It is the landed recursion `ElabV3.exprPotential` at weights that charge calls only.
+A name that `sc` declares as a function counts nothing, because production does not reach the
+built-in there; its arguments still count. `#sliceDecode` always counts: production opens it
+before it looks at the scope, and no source can spell the name.
 
 * `hoisted_calm`: a hoisted value of the measured knot has no effect (`hasIncDec`), at every
-  rank and contract: a call is replaced by a name or a hoisted value, and what is returned as
+  rank and contract: a call is replaced by a name, a number or a hoisted value, and what is returned as
   written was tested for effects.
 * `outputs_count_zero`: so it makes silent calls only (casts, byte literals, `bytesN`), and
-  every count that ignores those is zero.
+  every `count` that ignores those is zero.
 * `outputsWithin_codings`: `OutputsWithin` for `CodingsWithin`, the relation in every scope.
 * `outputsWithin_codings_weight`: the same beside `Within C`.
 
-No output needs a corrected count; `ecrecover_request_raises` is about requests. No potential
+No output needs a corrected count; `requests_raise` is about requests. No potential
 is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.OutputCodings
-open Semantics ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases RankPotential
+open Semantics ElabV3 ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases RankPotential
 open Correctness.Lowering.Total
 
-mutual
-/-- The most calls on one path of an expression, a call of `f` counting `u f`. A named
-construction counts as the positional call it is rewritten to. -/
-def count (u : String → Nat) : RawExpr → Nat
-  | .num _ | .name _ | .bool _ | .env _ => 0
-  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => count u a
-  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => max (count u a) (count u b)
-  | .ternary a b c | .modular _ a b c => max (count u a) (max (count u b) (count u c))
-  | .call f args | .named f _ args => u f + counts u args
-  | .tuple args => counts u args
-/-- The largest count of a list. -/
-def counts (u : String → Nat) : List RawExpr → Nat
-  | [] => 0
-  | a :: args => max (count u a) (counts u args)
-end
+/-- Weights that charge a call of `f` with `u f` and nothing else. -/
+def callWeights (u : String → Nat) : ExprWeights :=
+  { atom := 0, unary := 0, binary := fun _ => 0, ternary := 0, assignment := 0,
+    compound := fun _ => 0, call := u, named := 0, tuple := 0 }
+
+/-- The most that nested calls cost along one path of an expression. -/
+abbrev count (u : String → Nat) : RawExpr → Nat := exprPotential (callWeights u)
 
 /-- The built-ins that encode or decode. -/
 def coders : List String :=
   ["abi.encode", "abi.encodePacked", "abi.encodeWithSelector", "abi.encodeWithSignature",
     "abi.encodeCall", "string.concat", "bytes.concat", "abi.decode", abiDecodeName, "#sliceDecode"]
 
-/-- A call of an encoder or decoder counts one, unless `sc` declares a function of that name. -/
+/-- A call of an encoder or decoder counts one, unless `sc` declares a function of that name;
+`#sliceDecode` is no scoped name. -/
 def codingCost (sc : ElabScope) (f : String) : Nat :=
-  if coders.contains f && sc.funs.all (·.1 != f) then 1 else 0
+  if coders.contains f && (f == "#sliceDecode" || sc.funs.all (·.1 != f)) then 1 else 0
 
 /-- The codings on one path of an expression, for names read in `sc`. -/
 def codings (sc : ElabScope) : RawExpr → Nat := count (codingCost sc)
@@ -78,28 +74,29 @@ theorem count_silent {u : String → Nat} (hu : ∀ f, Silent f → u f = 0) (e 
   cases e with
   | num | name | bool | env => rfl
   | field a | unop _ a | newArr _ a =>
-    exact count_silent hu a (by simpa [RawExpr.hasIncDec, RawExpr.any] using h)
+    exact (Nat.zero_add _).trans <| count_silent hu a (by simpa [RawExpr.hasIncDec, RawExpr.any] using h)
   | index a b | binop _ a b =>
     simp only [node_effects, Bool.or_eq_false_iff] at h
-    simp only [count, count_silent hu _ h.1, count_silent hu _ h.2, Nat.max_self]
+    simp only [exprPotential, count_silent hu _ h.1, count_silent hu _ h.2]; rfl
   | ternary a b c | modular _ a b c =>
     simp only [node_effects, Bool.or_eq_false_iff] at h
-    simp only [count, count_silent hu _ h.1.1, count_silent hu _ h.1.2, count_silent hu _ h.2,
-      Nat.max_self]
+    simp only [exprPotential, count_silent hu _ h.1.1, count_silent hu _ h.1.2,
+      count_silent hu _ h.2]; rfl
   | incDec | named | assign | opAssign => simp [RawExpr.hasIncDec, RawExpr.any] at h
   | tuple args =>
-    exact counts_silent hu args (by simpa [RawExpr.hasIncDec, RawExpr.any] using h)
+    exact (Nat.zero_add _).trans <| counts_silent hu args (by simpa [RawExpr.hasIncDec, RawExpr.any] using h)
   | call f args =>
     simp only [RawExpr.hasIncDec, RawExpr.any, Bool.or_eq_false_iff] at h
     have none := hu f (by
       unfold Silent; cases hc : castTy? f <;> cases hb : bytesTy? f <;> simp_all)
-    simp only [count, none, counts_silent hu args (by simpa using h.2)]
+    simp only [exprPotential, show (callWeights u).call f = 0 from none,
+      counts_silent hu args (by simpa using h.2)]
 theorem counts_silent {u : String → Nat} (hu : ∀ f, Silent f → u f = 0) (args : List RawExpr)
-    (h : ∀ a ∈ args, a.hasIncDec = false) : counts u args = 0 := by
+    (h : ∀ a ∈ args, a.hasIncDec = false) : exprPotentials (callWeights u) args = 0 := by
   cases args with
   | nil => rfl
   | cons a args =>
-    simp only [counts, count_silent hu a (h a (by simp)),
+    simp only [exprPotentials, count_silent hu a (h a (by simp)),
       counts_silent hu args fun b hb => h b (by simp [hb]), Nat.max_self]
 end
 
@@ -225,9 +222,8 @@ variable {rc : ElabRec C}
 
 /-- Run the hoister to the arm of the folded expression. -/
 local macro "enter_arm " hf:ident : tactic => `(tactic| (
-  unfold hoistWith
-  rw [show (liftM (RawExpr.foldConst _) : ElabM RawExpr) = pure _ by rw [$hf:ident]; rfl]
-  simp -zeta only [pure_bind]
+  simp -zeta only [hoistWith, show (liftM (RawExpr.foldConst _) : ElabM RawExpr) = pure _ from
+    congrArg liftM $hf, pure_bind]
   try dsimp +zetaDelta only))
 
 /-- A member, an index and an assignment, over their hoisted parts. -/
@@ -473,12 +469,13 @@ theorem outputsWithin_codings_weight (μ : ElabV2.Call → ElabScope → α) (C 
   fun e sc v run => ⟨outputsWithin_codings μ C e sc v run, outputsWithin_knotWith μ C e sc v run⟩
 
 omit [FreshNames] in
-/-- Requests are another matter: `ecrecover` hoists an `abi.encode` of its arguments, which
-counts one more than it does. A potential over `codings` must charge `ecrecover` too. -/
-theorem ecrecover_request_raises : Request (.call "ecrecover" []) (.call "abi.encode" []) ∧
-    codings { funs := [] } (.call "ecrecover" []) <
-      codings { funs := [] } (.call "abi.encode" []) :=
-  ⟨.ecrecover [], by decide⟩
+/-- Requests are another matter: `ecrecover` and `erc7201` hoist an `abi.encode`, which counts
+more than they do. A potential over `codings` must charge both. -/
+theorem requests_raise : let c := codings { funs := [] }
+    (Request (.call "ecrecover" []) (.call "abi.encode" []) ∧
+      c (.call "ecrecover" []) < c (.call "abi.encode" [])) ∧
+    c (.call "erc7201" [.name "s"]) < c (erc7201Synth (.name "s")) :=
+  ⟨⟨.ecrecover [], by decide⟩, by decide⟩
 
 -- Nested codings add up, and arguments of one call do not.
 example : codings { funs := [] }
