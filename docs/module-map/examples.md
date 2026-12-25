@@ -511,6 +511,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [ts7d-open-word-operations.md](examples.d/ts7d-open-word-operations.md) |  |
+| `Examples/TotalSpecs/TokenERC20.lean` | [ts7g-token-erc20-termination.md](examples.d/ts7g-token-erc20-termination.md) |  |
 | `Examples/TotalSpecs/SwcWallet.lean` | [ts7h-swc-wallet-total.md](examples.d/ts7h-swc-wallet-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [ts7j-static-dispatch-total.md](examples.d/ts7j-static-dispatch-total.md) |  |
