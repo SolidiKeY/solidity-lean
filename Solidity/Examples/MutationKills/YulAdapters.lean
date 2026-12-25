@@ -4,9 +4,9 @@ import Solidity.Source.Semantics
 /-!
 # Mutation kills: Yul adapters
 
-A law of `ComputedFrameHeap.prepare`, with a heap it applies to, (`Solidity/Yul/Adapters/`) that one small change of
-the definition breaks, where every module importing the definition still checked.
-The docstring names the change.
+`prepare_placement_error` is a law of `ComputedFrameHeap.prepare` (`Yul/Adapters/`) that
+one small change of the definition breaks, where the modules depending on the definition
+still checked.  Its docstring names the change; `prepare_scalarHeap` is one instance.
 -/
 
 namespace Solidity.MutationKillsYulAdapters
@@ -30,8 +30,8 @@ def scalarHeap : Source.EMState ⟨[]⟩ [] :=
   (.nil, { Source.St.init ⟨[]⟩ with
     heap := (Source.Heap.empty.alloc ⟨.bool, .val (.bool true)⟩).1 })
 
-/-- The premise above is met: whatever the frame, `scalarHeap` is refused with the address
-that has no placement. -/
+/-- The premise above is met: whatever the frame, `prepare` reports the unsupported
+address `0` of `scalarHeap`. -/
 theorem prepare_scalarHeap (carrier : FrameMem C Γ) (residual : ByteView)
     (fits : MemoryAgreement.Fits carrier residual) :
     ComputedFrameHeap.prepare scalarHeap carrier residual fits =
