@@ -439,7 +439,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13757	c06a57018b78f631
+Goals.VerifierPackageIndependent	13759	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -604,6 +604,7 @@ MemoryInstantiation	18787	c06a57018b78f631
 MemoryNegativeCountermodel	5996
 MemoryNegativeDecision	162412	c06a57018b78f631
 MemoryStructWitness	17436
+MutationKills.ContractLifetime	20697	c06a57018b78f631
 MutationKills.HashKeccak	27280	c06a57018b78f631
 MutationKills.TypingRuns	3400	c06a57018b78f631
 Notation	47001
