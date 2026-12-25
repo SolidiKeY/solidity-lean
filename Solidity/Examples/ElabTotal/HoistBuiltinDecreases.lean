@@ -4,11 +4,13 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
 
 /-! `BuiltinBounds` is satisfiable for every hoisted output (`simple`), but that
 instance conflicts with a statement's descent to its initializer, which needs a
-relation `R` bounding the outputs. `layered`, in `Nat × Nat`, meets the bounds of
-every covered route together at one `R` (`Tame`) and descends into loop bodies and
-initializers. That a production knot's outputs lie in `Tame` is not proved here.
-Neither potential is `rankV3`, and nothing here proves
-`Solidity.Goals.elabKernelTotal`. -/
+relation `R` bounding the outputs. `layered`, in `Nat × Nat`, meets at one `R`
+(`Tame`) the structural bounds and those of the early built-ins
+together, and descends into loop bodies and initializers. The slice bounds are met by
+`simple` at `Shorter` (`simple_slice`); that `layered` meets them is not proved here,
+and no `R` admitting every output meets them (`unbounded_slices_conflict`). That a
+production knot's outputs lie in `Tame` or `Shorter` is not proved here. Neither
+potential is `rankV3`, and nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.Examples.ElabTotal.HoistBuiltinDecreases
 open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCallHeight ElabCaptureProof
 
@@ -310,6 +312,49 @@ where
       · exact absurd hf (by unfold bytesLitName; decide)
     simp only [callWeight, this, Bool.false_eq_true, if_false]; omega
 
+/-- If every output is admitted, no order meets the slice bounds: the captured base of
+a byte index may be the call itself. So `R` must bound the outputs. -/
+theorem unbounded_slices_conflict {C : Contract} {α : Type} [WellFoundedRelation α]
+    {p : ElabV2.Call → ElabScope → α} (trans : Transitive α)
+    (B : BuiltinBoundsV2 (MemberRequest C) (Generated fun _ _ => True) p) :
+    ¬BuiltinBoundsV2 (SliceRequest fun _ _ => True) (SliceGenerated fun _ _ => True) p := fun E =>
+  have sc : ElabScope := { funs := [] }
+  have up {e a} (h : a ∈ operands e) := B.request sc e a (.operand h)
+  have self := trans (up List.mem_cons_self) (trans (up List.mem_cons_self)
+    (E.request sc _ _ (.shifted (b := .num 0) (b' := .call "#bytesIndex" [.num 0, .num 0,
+      .num 1]) (i := .num 0) (i' := .num 0) 1 (.inl trivial) (.inl trivial))))
+  WellFoundedRelation.wf.induction (C := fun x => ¬WellFoundedRelation.rel x x) _
+    (fun x ih h => ih x h h) self
+
+/-- Hoisted values no higher than their source. -/
+def Shorter (e a : RawExpr) : Prop := height a ≤ height e
+
+/-- `simple` meets the slice bounds; it descends into no loop or initializer. -/
+theorem simple_slice : BuiltinBoundsV2 (SliceRequest Shorter) (SliceGenerated Shorter) simple :=
+  ⟨fun _ _ _ h => by
+    show height _ < height _
+    cases h with
+    | @shifted b b' i i' n hb hi =>
+      have : cost "#bytesIndex" = 6 := rfl
+      have held {a a'} (h : Held Shorter a a') : height a' ≤ height a := by
+        rcases h with h | ⟨_, rfl⟩ <;> first | exact h | exact height_pos a
+      have := held hb; have := held hi; simp only [height, heights]; omega
+    | @offset off len ix past xv h =>
+      have : cost "#sliceIndex" = 3 := rfl
+      have : height (sliceAdd off xv) ≤ 1 + max (height off) (height xv) := by
+        unfold sliceAdd; split <;> simp only [height] <;> omega
+      have : height xv = 1 := by rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+      have := height_pos ix; simp only [height, heights]; omega
+    | element _ h | length h | decode _ h =>
+      rcases inlineSliceOpen_cases _ _ _ _ h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩
+      · first
+        | exact descriptor_at_request_lt .. | exact descriptor_length_request_lt ..
+        | exact descriptor_decode_request_lt ..
+      · have ⟨ho, hl⟩ := inlineSliceOpen_raw_height _ _ _ _ _ _ h
+        first
+        | exact raw_at_request_lt _ _ _ _ _ ho hl | exact raw_length_request_lt _ _ _ _ hl
+        | exact raw_decode_request_lt _ _ _ _ _ ho hl, fun _ e _ _ => height_pos e⟩
+
 /-- `layered` also descends from a loop to its body, the edge no natural-number
 potential combines with a bound on the nested writer at every type
 (`encoding_unbounded`). -/
@@ -353,5 +398,7 @@ theorem layered_init (sc : ElabScope) (T : RawTy) (x : String) (e : RawExpr) :
 #guard_msgs in #print axioms layered_early
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.sliceEntry_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms sliceEntry_below
+/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.simple_slice' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms simple_slice
 
 end Solidity.Examples.ElabTotal.HoistBuiltinDecreases

@@ -7,8 +7,10 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
 Beside the structural bounds a potential owes `SliceRequest`, the expressions these
 calls hoist, and `SliceGenerated`, their statements. Both read a view through
 `inlineSliceOpen`, a function of raw syntax: for `#sliceRaw` its statements come
-from the opaque `sliceNode`, so the kernel knows nothing of their size. The order
-must be transitive and the knot's hoisted outputs lie in `R` (`OutputsWithin`).
+from the opaque `sliceNode`, so the kernel knows nothing of their size. That a
+potential descending into initializers meets the bounds is not proved here. The order
+must be transitive and the hoisted outputs lie in `R` (`OutputsWithin`), a real premise:
+these bounds and the structural ones conflict at an `R` admitting every output.
 This defines no `rankV3` and proves no part of `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases
