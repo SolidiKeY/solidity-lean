@@ -1,0 +1,18 @@
+{
+ "Solidity/Correctness/Lowering/Loops/Identity.lean:Solidity.Correctness.Lowering.Loops.Identity.lowerLoops_jump_refused": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Loops/Identity.lean:Solidity.Correctness.Lowering.Loops.Identity.lowerLoops_loopFree": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Loops/Identity.lean:Solidity.Correctness.Lowering.Loops.Identity.lowerLoops_loopFree_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Lowering/Loops/Identity.lean:Solidity.Correctness.Lowering.Loops.Identity.lowerLoops_loopFree_twice": [
+  "Quot.sound",
+  "propext"
+ ]
+}
