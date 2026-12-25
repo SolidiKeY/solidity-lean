@@ -329,6 +329,7 @@ import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Roadmap.V16.CallbackControls
 import Solidity.Examples.Roadmap.V16.SessionControls
+import Solidity.Examples.Semantics.Surface.ElabCompare
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
