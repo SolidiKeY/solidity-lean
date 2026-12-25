@@ -252,6 +252,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/Measure.lean` | [elab-measure-spike.md](language.d/elab-measure-spike.md) |  |
 | `Examples/ElabTotal/Measure.lean` | [elab-measure-spike.md](language.d/elab-measure-spike.md) |  |
 | `Examples/ElabTotal/Stmts.lean` | [elab-stmts-total.md](language.d/elab-stmts-total.md) |  |
+| `Syntax/Elab/Surface/PlainRun.lean` | [elab-surface-plain-run.md](language.d/elab-surface-plain-run.md) |  |
 | `Syntax/Elab/Surface/Elab.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
 | `Syntax/Elab/Surface/Plain.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
 | `Examples/Semantics/Surface/ElabCompare.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
