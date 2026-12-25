@@ -373,7 +373,8 @@ theorem doWhileRun_eq_forRun (o : Out C H Γ) :
     · exact hrest.trans (forRun_stop (k := .ret) nofun).symm
 
 /-- **`do body while (c)` is `{ body } for (; c; ) body`** for a body whose run
-never ends by `break` or `continue` (`XProg.lower_noStray`); it may `return`. -/
+never ends by `break` or `continue`, as `XProg.lower_noStray` says of one that
+lowers outside every loop; it may `return`. -/
 theorem doWhile_eq_block_loop (hb : ∀ τ, NoStray (body τ)) (σ : State C Γ) :
     doWhile h₁ body hc pre c σ =
       seq .refl (block h₁ body) (loop hc pre c h₁ body .refl skip) σ := by
