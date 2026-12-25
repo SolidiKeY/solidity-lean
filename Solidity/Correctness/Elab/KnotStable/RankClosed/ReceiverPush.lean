@@ -6,17 +6,18 @@ functions. The fields of `ReceiverPushBounds`, at one entry:
 
 * `late` holds (`late_lt`).
 * `first`, `getter` and `pushed` hold where what the pure passes leave is `PushPaid` (`first_lt`,
-  `getter_lt`, `pushed_lt`). For a getter call this is necessary at each operand that is a call
-  (`paid_necessary`); for another receiver it is only shown sufficient.
-* They fail without it, for every contract. The passes raise an argument of the getter, declared,
-  undeclared or `#callValue` (`getter_fails`; `first` only for a getter `f`), or the pushed
-  argument (`pushed_fails`). A pushed call of a declared function is too heavy as written
-  (`pushed_declared_fails`). The number of arguments causes no failure (`callCost_lt_weight`).
+  `getter_lt` at all three kinds of name in `callCost_cases`, `pushed_lt`). For a getter call this
+  is necessary at operands that are calls (`paid_necessary`); otherwise only shown sufficient.
+* For every contract each fails at some push. The passes can raise an argument of the getter `f`
+  or `#callValue` (`getter_fails`; `first` is refuted for `f` only) or the pushed argument
+  (`pushed_fails`). A pushed call of a declared function can be too heavy as written
+  (`pushed_declared_fails`). The number of arguments causes no failure (`callCost_le`,
+  `callCost_lt_weight`).
 
 So `ReceiverPushDecreases.receiverPush` says nothing at `potential` (`not_receiverPushBounds`).
-`receiverPush_entry` proves its conclusion from the bounds at one entry, and `receiverPush_paid` at
-`potential` from `PushPaid` and `OutputsWithin`; `f().push(0);` is `PushPaid` (`zero_paid`).
-Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
+`receiverPush_entry` has its conclusion from the bounds at one entry, and `receiverPush_paid` at
+`potential` from `PushPaid` and `OutputsWithin` (landed: `RankPotential.outputsWithin_knotWith`);
+`f().push(0);` is `PushPaid` (`zero_paid`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential.ReceiverPush
 open Semantics ElabV2 ElabAgree StmtDecreases ReceiverPushDecreases
 open HoistCallTailDecreases (Requests)
@@ -109,9 +110,9 @@ theorem push_room (r a : RawExpr) : weight C r + 2 ≤ stmtCost C sc (pushOn r a
 
 variable {n : Nat} {r b : RawExpr}
 
-/-- **What the passes must leave of `f(args).push(a);`**, a receiver `r` and an argument `b`, where
-the statement costs `n`: a getter call, its arguments and `b` cost less. A receiver that is no call
-may hoist to any call as heavy, and `b` to any expression as heavy, so there the weights count. -/
+/-- **What suffices of the passes at `f(args).push(a);`**, which leave a receiver `r` and an argument
+`b`, where the statement costs `n`: a getter call, its arguments and `b` cost less. `Within` lets any
+other receiver hoist to any call as heavy, and `b` to any expression, so there the weights count. -/
 def PushPaid (C : Contract) (sc : ElabScope) (n : Nat) (b : RawExpr) : RawExpr → Prop
   | .call g as => (∀ e ∈ as, hoistCost C e < n) ∧ callCost C sc g as < n ∧ hoistCost C b < n
   | r => weight C r ≤ n ∧ weight C b < n
@@ -388,7 +389,7 @@ private theorem test_pass (unc : Bool) :
   narrow := by
     simp only [test, narrowPure_binop, (element_pass unc).narrow, narrowWrapNode_eqB, pure_bind]
 
-/-- **`first` and `getter` fail at the landed potential**, for every contract and scope. At
+/-- **`getter` fails at the landed potential**, and `first` for `f`, at every contract and scope. At
 `f(x[y]).push(0);`, `x` a `bytes32`, the passes turn `x[y]` into `uint8(#bytesIndex(x, y, 32))`,
 which weighs seven units; the statement reserves one for `f`, and nine for `#callValue`. -/
 theorem getter_fails (C : Contract) (sc : ElabScope) {f : String}
@@ -466,9 +467,9 @@ theorem pushed_declared_fails (C : Contract) (sc : ElabScope) (Γ : ECtx)
     (call_pass (.inl rfl) _ (by simpa using pass) far) word rfl
     (by order_call (Or.inl rfl)), cost _ rfl⟩
 
-/-- The landed potential has no `ReceiverPushBounds`, which ask for every push at once. -/
-theorem not_receiverPushBounds (C : Contract) :
-    ¬ ReceiverPushBounds C (Within C) (potential C) := fun bounds =>
+/-- The landed potential has no `ReceiverPushBounds`, whatever hoisting may return. -/
+theorem not_receiverPushBounds (C : Contract) (R : RawExpr → RawExpr → Prop) :
+    ¬ ReceiverPushBounds C R (potential C) := fun bounds =>
   let ⟨args, as, prep, high, _⟩ := getter_fails C {funs := []} (.inl rfl)
   Nat.not_lt.mpr high
     (bounds.getter _ args _ {funs := []} _ _ _ _ as _ prep (.getter rfl fun _ h => .inl h))
