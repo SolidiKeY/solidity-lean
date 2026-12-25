@@ -7,12 +7,12 @@
   "cut_listed_modules": 379,
   "cut_listed_lines": 44464,
   "cut_listed_still_present": 6665,
-  "pairs": 5
+  "pairs": 8
  },
  "modules": 8957,
  "lines": 1545954,
  "cone_modules": 1917,
- "declarations": 190172,
+ "declarations": 173945,
  "totals": {
   "dirty/cut-listed/exact": {
    "pairs": 10,
@@ -25,24 +25,24 @@
    "smaller_side_lines": 17
   },
   "pipeline/cone/exact": {
-   "pairs": 9,
-   "lines": 36,
-   "smaller_side_lines": 18
+   "pairs": 15,
+   "lines": 32,
+   "smaller_side_lines": 16
   },
   "pipeline/cone/near": {
-   "pairs": 4,
-   "lines": 8,
-   "smaller_side_lines": 4
+   "pairs": 5,
+   "lines": 26,
+   "smaller_side_lines": 13
   },
   "pipeline/cut-listed/exact": {
-   "pairs": 230,
-   "lines": 1295,
-   "smaller_side_lines": 647
+   "pairs": 255,
+   "lines": 1343,
+   "smaller_side_lines": 671
   },
   "pipeline/cut-listed/near": {
-   "pairs": 77,
-   "lines": 880,
-   "smaller_side_lines": 433
+   "pairs": 93,
+   "lines": 1005,
+   "smaller_side_lines": 489
   }
  },
  "records": {
@@ -59,10 +59,10 @@
    "smaller_side_lines": 475
   },
   "Observed": {
-   "pairs": 61,
+   "pairs": 75,
    "cone_pairs": 3,
-   "lines": 569,
-   "smaller_side_lines": 280
+   "lines": 675,
+   "smaller_side_lines": 328
   },
   "Operands": {
    "pairs": 4,
@@ -71,10 +71,10 @@
    "smaller_side_lines": 54
   },
   "Ordered": {
-   "pairs": 36,
+   "pairs": 37,
    "cone_pairs": 0,
-   "lines": 277,
-   "smaller_side_lines": 138
+   "lines": 292,
+   "smaller_side_lines": 144
   },
   "Payload": {
    "pairs": 18,
@@ -83,10 +83,10 @@
    "smaller_side_lines": 35
   },
   "Pipeline": {
-   "pairs": 51,
-   "cone_pairs": 3,
-   "lines": 174,
-   "smaller_side_lines": 87
+   "pairs": 84,
+   "cone_pairs": 10,
+   "lines": 240,
+   "smaller_side_lines": 120
   },
   "Placeholder": {
    "pairs": 4,
@@ -96,18 +96,17 @@
   }
  },
  "rejected": {
-  "dirty: #print axioms pins": 2,
   "dirty: a different fixture; no value is cleaned": 12,
   "dirty: a different statement": 5,
   "dirty: clean = typed source local, raw = word local: two constructors of one LocalValue": 33,
-  "dirty: dirty = leftover storage tail, not unclean high bits": 6,
+  "dirty: dirty = leftover storage tail, not unclean high bits": 8,
   "dirty: only the name matches": 171,
   "dirty: raw = optional storage cell against its defaulted read": 7,
   "dirty: raw = physical slots against their decoded snapshot": 21,
   "dirty: raw = raw expression resolved by the producer": 12,
   "dirty: raw or clean has another meaning here": 18,
   "dirty: the accepting and the reverting half of one case split": 3,
-  "pipeline: different programs, fixtures or refuted values, not only the pipeline": 13,
+  "pipeline: different programs, fixtures or refuted values, not only the pipeline": 14,
   "pipeline: only the name matches": 101,
   "pipeline: the two equations of one match on the pipeline": 1
  },

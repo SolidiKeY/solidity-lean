@@ -30,11 +30,13 @@ def tool(path, name):
 
 reach = tool('direction-tools/reachability/reach.py', 'reach')
 near = tool('architecture-tools/near_files.py', 'near')
-TOK = re.compile(r"[^\W\d][\w'!?]*(?:\.[^\W\d][\w'!?]*)*|\d+|\S", re.U)
+TOK = re.compile(r"\"(?:\\.|[^\"\\])*\"|[^\W\d][\w'!?]*(?:\.[^\W\d][\w'!?]*)*|\d+|\S", re.U | re.S)
 BREAK = re.compile(r'^\s*(?:namespace|section|end|open|variable|attribute|set_option|import)\b', re.M)
-PIPE = r"[lL]egacy|[vV]ia_?I[rR]|(?<![A-Za-z])(?:ir|via)(?=[A-Z_\d.']|$)|(?:IR|Via)(?![a-z])"
+PIPE = r"[lL]egacy|LEGACY|VIAIR|[vV]ia_?I[rR]|(?<![A-Za-z])(?:ir|via)(?=[A-Z_\d.']|$)|(?:IR|Via)(?![a-z])"
 DIRT = r"(?<![A-Za-z])(?:raw|dirty|clean|cleaned|masked|unmasked)(?![a-z])|(?:Raw|Dirty|Clean|Cleaned|Masked|Unmasked)(?![a-z])"
 AXES = {'pipeline': re.compile(PIPE), 'dirty': re.compile(DIRT)}
+WINDOW = 80  # lines between two unnamed commands that are compared pairwise
+NEST, LEX = re.compile(r'/-|-/'), re.compile(r'/-|--[^\n]*|"(?:\\.|[^"\\])*"', re.S)
 NEAR = 0.8   # token similarity below which a pair is only a shared name
 
 # Reviewed by hand: (axis, pattern on `module:name`, value); the first match wins.
@@ -50,13 +52,12 @@ RECORDS = [
     ('dirty', r'CalldataPackets\.Raw\w+\.Controls', 'Payload'),
 ]
 REJECT = [
-    ('pipeline', r'SuccessfulExpr\.Assign:@|P6Residual|P6InputControls:@|ReferenceRegisteredControls:@|ModelWidthV2:@'
-                 r'|FrameHeapControls:@|WidthCastControls:@|UnsignedCastControls:@|:wrong_alias|WrappedPairControls',
+    ('pipeline', r'SuccessfulExpr\.Assign:@96$|P6Residual|P6InputControls:@|ReferenceRegisteredControls:@|ModelWidthV2:@(238|248|254|268|771|782)$'
+                 r'|[^d]FrameHeapControls:@(213|215)$|WidthCastControls:@|UnsignedCastControls:@|:wrong_alias|WrappedPairControls',
      'different programs, fixtures or refuted values, not only the pipeline'),
     ('pipeline', r'WellFormed:Settings\.coder_', 'the two equations of one match on the pipeline'),
     ('dirty', r'CalldataPackets\.\w+\.Execution', 'the accepting and the reverting half of one case split'),
     ('dirty', r'CalldataPackets\.Raw\w+\.Controls', None),
-    ('dirty', r'SourceCapturedByteCommitControls:@|SourceStorageCopyPrefixControls:@', '#print axioms pins'),
     ('dirty', r'SourceCapturedByteCommitControls', 'dirty = leftover storage tail, not unclean high bits'),
     ('dirty', r'SourceStorageCopyPrefixControls', 'raw = optional storage cell against its defaulted read'),
     ('dirty', r'UncheckedNegation|UncheckedQuotRem|Elab\.Total', 'raw = raw expression resolved by the producer'),
@@ -77,9 +78,20 @@ def strip(axis, s):
     return re.sub(r'(?<=\.)_|_(?=\.)', '', out).casefold()
 
 
+def restrung(text, ct):
+    """`ct` (comments and strings blanked) with its string literals put back."""
+    out, i, depth = list(ct), 0, 0
+    while x := (NEST if depth else LEX).search(text, i):
+        i = x.end()
+        if x.group() == '/-': depth += 1
+        elif x.group() == '-/': depth -= depth > 0
+        elif x.group()[0] == '"': out[x.start():i] = x.group()
+    return ''.join(out)
+
+
 def parse(item):
     path, text = item
-    ct = reach.clean(text); table = reach.scopes(ct)
+    ct = reach.clean(text); table = reach.scopes(ct); full = restrung(text, ct)
     heads = list(reach.DECL.finditer(ct)); cmds = list(reach.COMMAND.finditer(ct))
     cuts = sorted({len(ct)} | {x.start() for x in heads + cmds} | {x.start() for x in BREAK.finditer(ct)})
     module, out = path[:-5].replace('/', '.'), []
@@ -88,7 +100,8 @@ def parse(item):
         name = x.group(2) if x.re is reach.DECL else None
         kind = x.group(1) if x.re is reach.DECL else 'command'
         if not name or name in (':', ':='): name = '@%d' % line
-        raw = ct[x.start():cuts[bisect.bisect_right(cuts, x.start())]].strip()
+        raw = full[x.start():cuts[bisect.bisect_right(cuts, x.start())]].strip()
+        if raw.startswith('#print'): continue  # an axiom pin only follows its theorem
         toks = TOK.findall(raw)
         if name in toks: toks[toks.index(name)] = '□'
         out.append(dict(module=module, name=name, kind=kind, line=line, lines=raw.count('\n') + 1, toks=toks,
@@ -122,9 +135,9 @@ def pairs(axis, decls):
     for n in decls:
         if n['name'][0] != '@' and strip(axis, n['q']) in keys: names[strip(axis, n['q'])].append(n)
     for n in marked:
-        if len(n['toks']) < 10: continue
+        if len(n['toks']) < 4: continue
         bodies[tuple(strip(axis, t) for t in n['toks'])].append(n)
-        shapes[(n['module'],) + tuple('i' if t[0].isalnum() else t for t in n['toks'])].append(n)
+        shapes[(n['module'],) + tuple('i' if t[0].isalnum() else t[0] for t in n['toks'])].append(n)
     def add(a, b):
         if a is b or a['toks'] == b['toks'] and strip(axis, a['q']) != strip(axis, b['q']): return
         if a['q'] == b['q'] and a['name'][0] != '@' or a['module'] == b['module'] and a['line'] == b['line']: return
@@ -137,19 +150,28 @@ def pairs(axis, decls):
             holes = {(x, y) for x, y in zip(a['toks'], b['toks']) if x != y}
             axial = {(x, y) for x, y in holes if strip(axis, x) == strip(axis, y)}
             if axial and len(holes - axial) <= 5: add(a, b)
+    # Unnamed commands a few lines apart may gain or lose tokens, so shapes miss them.
+    unnamed = C.defaultdict(list)
+    for n in marked if axis == 'pipeline' else ():
+        if n['name'][0] == '@': unnamed[n['module']].append((n, sum(bool(rx.search(re.sub('[lL]egacy|LEGACY', '', t))) for t in n['toks'])))
+    for group in unnamed.values():
+        for (a, x), (b, y) in itertools.combinations(group, 2):
+            if abs(a['line'] - b['line']) > WINDOW or x == y: continue
+            m = difflib.SequenceMatcher(None, *([strip(axis, t) for t in n['toks']] for n in (a, b)), autojunk=False)
+            if m.real_quick_ratio() >= NEAR and m.quick_ratio() >= NEAR and m.ratio() >= NEAR: add(a, b)
     scored = []
     for a, b in cand.values():
         A, B = ([strip(axis, t) for t in n['toks']] for n in (a, b))
         score = difflib.SequenceMatcher(None, A, B, autojunk=False).ratio()
         same = strip(axis, a['q']) == strip(axis, b['q']) and a['name'][0] != '@'
-        scored.append((not same, a['module'] != b['module'], -score, abs(a['line'] - b['line']), a['module'], a['line'], b['module'], b['line'], a, b))
+        scored.append((bool(family(REJECT, axis, a, b)), not same, a['module'] != b['module'], -score, abs(a['line'] - b['line']), a['module'], a['line'], b['module'], b['line'], a, b))
     used, out = set(), []
-    for row in sorted(scored, key=lambda r: r[:8]):
-        a, b = row[8:]
+    for row in sorted(scored, key=lambda r: r[:9]):
+        a, b = row[9:]
         if id(a) in used or id(b) in used: continue
         used |= {id(a), id(b)}
         if (b['module'], b['line']) < (a['module'], a['line']): a, b = b, a
-        out.append((-row[2], a, b))
+        out.append((-row[3], a, b))
     return out
 
 

@@ -17,10 +17,17 @@ dirty	cut-listed	Solidity.Backend.CalldataPackets.RawInt.Controls	args100	233	1	
 dirty	cut-listed	Solidity.Backend.CalldataPackets.RawUint.Controls	args_head	28	1	Solidity.Backend.CalldataPackets.RawUintN.Controls	dirty_args_off	90	1	1.00	exact	Payload	
 dirty	cut-listed	Solidity.Backend.CalldataPackets.RawUint.Controls	args_len	30	1	Solidity.Backend.CalldataPackets.RawUintN.Controls	dirty_args_len	91	1	1.00	exact	Payload	
 dirty	cut-listed	Solidity.Backend.CalldataPackets.RawUint.Controls	args_bytes	32	2	Solidity.Backend.CalldataPackets.RawUintN.Controls	dirty_args_length	92	2	1.00	exact	Payload	
-pipeline	cone	Solidity.Evm.TryPanicProducer	legacyBundle	37	9	Solidity.Evm.TryPanicProducer	viaIRBundle	47	9	1.00	exact	Artifact	
+pipeline	cone	Solidity.Evm.TryPanicProducer	legacyBundle	37	9	Solidity.Evm.TryPanicProducer	viaIRBundle	47	9	0.89	near	Artifact	4 changes
 pipeline	cone	Solidity.Examples.RedTeam.Source.AnonymousEvent	@35	35	1	Solidity.Examples.RedTeam.Source.AnonymousEvent	@36	36	1	1.00	exact	Pipeline	
+pipeline	cone	Solidity.Examples.RedTeam.Source.BaseArgOrder	@51	51	1	Solidity.Examples.RedTeam.Source.BaseArgOrder	@52	52	1	1.00	exact	Pipeline	
+pipeline	cone	Solidity.Examples.RedTeam.Source.BaseArgOrder	@54	54	1	Solidity.Examples.RedTeam.Source.BaseArgOrder	@56	56	1	1.00	exact	Pipeline	
+pipeline	cone	Solidity.Examples.RedTeam.Source.ConstructorBalance	@38	38	1	Solidity.Examples.RedTeam.Source.ConstructorBalance	@39	39	1	1.00	exact	Pipeline	
+pipeline	cone	Solidity.Examples.RedTeam.Source.ConstructorSelfPayment	@40	40	1	Solidity.Examples.RedTeam.Source.ConstructorSelfPayment	@41	41	1	1.00	exact	Pipeline	
+pipeline	cone	Solidity.Examples.RedTeam.Source.ConstructorSelfPayment	@42	42	1	Solidity.Examples.RedTeam.Source.ConstructorSelfPayment	@43	43	1	1.00	exact	Pipeline	
 pipeline	cone	Solidity.Examples.RedTeam.Source.GetterIndexRevert	@37	37	1	Solidity.Examples.RedTeam.Source.GetterIndexRevert	@38	38	1	1.00	exact	Pipeline	
 pipeline	cone	Solidity.Examples.RedTeam.Source.GetterIndexRevert	@39	39	1	Solidity.Examples.RedTeam.Source.GetterIndexRevert	@40	40	1	1.00	exact	Pipeline	
+pipeline	cone	Solidity.Examples.RedTeam.Source.IndexedEventOrder	@41	41	1	Solidity.Examples.RedTeam.Source.IndexedEventOrder	@44	44	1	1.00	exact	Pipeline	
+pipeline	cone	Solidity.Examples.RedTeam.Source.StructSignature	@37	37	1	Solidity.Examples.RedTeam.Source.StructSignature	@38	38	1	1.00	exact	Pipeline	
 pipeline	cone	Solidity.Frontend.SolcJson.CallMetadataControls	legacy_pure	18	2	Solidity.Frontend.SolcJson.CallMetadataControls	ir_pure	27	2	1.00	exact	Artifact	
 pipeline	cone	Solidity.Frontend.SolcJson.CallMetadataData	legacyFixture	123	1	Solidity.Frontend.SolcJson.CallMetadataData	viaIRFixture	132	1	0.86	near	Artifact	node114→node117
 pipeline	cone	Solidity.Frontend.SolcJson.CallMetadataData	legacyDeclarations	124	1	Solidity.Frontend.SolcJson.CallMetadataData	viaIRDeclarations	133	1	1.00	exact	Artifact	
@@ -34,6 +41,9 @@ pipeline	cut-listed	Solidity.Backend.Executable.ConstructorInitialization	legacy
 pipeline	cut-listed	Solidity.Backend.FailurePaths.Controls	@166	166	1	Solidity.Backend.FailurePaths.Controls	@167	167	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Backend.FailurePaths.Controls	@168	168	1	Solidity.Backend.FailurePaths.Controls	@169	169	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Backend.FailurePaths.Controls	@170	170	1	Solidity.Backend.FailurePaths.Controls	@171	171	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Backend.FailurePaths.Controls	@177	177	1	Solidity.Backend.FailurePaths.Controls	@178	178	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Backend.FailurePaths.ParametricControls	@74	74	1	Solidity.Backend.FailurePaths.ParametricControls	@75	75	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Backend.FailurePaths.ParametricControls	@77	77	1	Solidity.Backend.FailurePaths.ParametricControls	@78	78	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Backend.FailurePaths.TransientSharingControls	@77	77	1	Solidity.Backend.FailurePaths.TransientSharingControls	@78	78	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement	statement_placeholder_legacy_refusal_propagates	420	14	Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement	statement_placeholder_viaIR_refusal_propagates	436	15	0.93	near	Placeholder	6 changes
 pipeline	cut-listed	Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive	placeholderLegacy	63	18	Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive	placeholderViaIR	83	22	0.93	near	Placeholder	7 changes
@@ -64,8 +74,16 @@ pipeline	cut-listed	Solidity.Examples.Lowering.Total.AnnotatedExpr	runtime_legac
 pipeline	cut-listed	Solidity.Examples.Lowering.Total.AnnotatedExpr	routed_runtime_legacy	1278	4	Solidity.Examples.Lowering.Total.AnnotatedExpr	routed_runtime_ir	1282	4	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive	placeholder_legacy_refusal	78	5	Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive	placeholder_viaIR_refusal	85	5	0.99	near	Placeholder	true→false
 pipeline	cut-listed	Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive	placeholder_legacy_transport	92	9	Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive	placeholder_viaIR_transport	103	9	0.94	near	Placeholder	true→false; →( initialized : = . cons ( . bool false ) . nil ); →rfl
+pipeline	cut-listed	Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign	@80	80	4	Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign	@85	85	1	0.91	near	Observed	unfold readAfterRhs rw [ eval_compound_order ]→
+pipeline	cut-listed	Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign	@87	87	5	Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign	@93	93	2	0.88	near	Observed	4→1; unfold powerWrite rw [ eval_assign_order , eval_power_order ]→
 pipeline	cut-listed	Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	shiftComparison_legacy	157	8	Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	shiftComparison_viaIR	166	8	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Examples.Source.AssumptionV2EventExpressions	pair_legacy	36	2	Solidity.Examples.Source.AssumptionV2EventExpressions	pair_viaIR	40	2	0.95	near	Observed	→callA , answer ,
+pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@188	188	6	Solidity.Examples.Source.ModelWidthV2	@196	196	6	0.94	near	Observed	v→( . int 200 ( by decide ) )
+pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@442	442	5	Solidity.Examples.Source.ModelWidthV2	@448	448	6	0.94	near	Observed	v→( . int 200 ( by decide ) )
+pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@543	543	6	Solidity.Examples.Source.ModelWidthV2	@550	550	6	0.95	near	Observed	( . int 200 ( by decide ) )→v
+pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@690	690	6	Solidity.Examples.Source.ModelWidthV2	@697	697	5	0.95	near	Observed	( . int 200 ( by decide ) )→v
+pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@856	856	5	Solidity.Examples.Source.ModelWidthV2	@862	862	6	0.95	near	Observed	v→( . int 200 ( by decide ) )
+pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@942	942	4	Solidity.Examples.Source.ModelWidthV2	@947	947	5	0.94	near	Observed	v→( . int 200 ( by decide ) )
 pipeline	cut-listed	Solidity.Examples.Tactics.CreationTrySource	both	20	5	Solidity.Examples.Tactics.CreationTrySourceIR	bothIR	13	5	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.CreationTrySource	original_outputs	28	3	Solidity.Examples.Tactics.CreationTrySourceIR	original_outputs_ir	20	3	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFlow	start	25	1	Solidity.Examples.Tactics.EntryReturnFlowIR	start	9	1	1.00	exact	Ordered	
@@ -79,6 +97,7 @@ pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFunction	actual	26	1	So
 pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFunction	packed_return	32	1	Solidity.Examples.Tactics.EntryReturnFunction	packed_return_ir	46	1	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFunction	ordinary	35	3	Solidity.Examples.Tactics.EntryReturnFunction	ordinary_ir	48	3	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Examples.Tactics.EvaluationOrder	@53	53	3	Solidity.Examples.Tactics.EvaluationOrder	@58	58	3	0.98	near	Ordered	panic→revert
+pipeline	cut-listed	Solidity.Examples.Tactics.EvaluationOrder	@74	74	6	Solidity.Examples.Tactics.EvaluationOrder	@98	98	9	0.85	near	Ordered	"a [ 0 ] +→; →+ a [ 0 ]; →solc_import ""../../../tests/solc/MemoryPush.ast.json"" hash 0 x0477c52e82f8eb49 as Imported.MemoryPush testing evalOrder . viaIR"
 pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrder	488	6	Solidity.Examples.Tactics.FunctionTypes	memOrderIR	505	6	0.98	near	Ordered	101→901
 pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrder_run	496	2	Solidity.Examples.Tactics.FunctionTypes	memOrderIR_run	513	3	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrderDirectIR	518	5	Solidity.Examples.Tactics.FunctionTypes	memOrderDirect	530	5	0.98	near	Ordered	901→101
@@ -200,7 +219,7 @@ pipeline	cut-listed	Solidity.Examples.Tactics.SliceReferenceCopies	inlineCopy_ru
 pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	normal_legacy	44	6	Solidity.Examples.Tactics.SourceUnitsImport	normal_viaIR	51	6	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	qualifiedLegacyEntry	72	2	Solidity.Examples.Tactics.SourceUnitsImport	qualifiedIREntry	76	2	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	nestedLegacyEntry	74	2	Solidity.Examples.Tactics.SourceUnitsImport	nestedIREntry	78	2	1.00	exact	Imported	
-pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	aliasLegacyEntry	92	2	Solidity.Examples.Tactics.SourceUnitsImport	aliasIRRequire	94	2	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	aliasLegacyEntry	92	2	Solidity.Examples.Tactics.SourceUnitsImport	aliasIRRequire	94	2	0.95	near	Imported	"""aliasedError""→""aliasedRequire"""
 pipeline	cut-listed	Solidity.Examples.Tactics.TransientWorldSource	alice	23	1	Solidity.Examples.Tactics.TransientWorldSource	alice	202	1	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.TransientWorldSource	factory	24	1	Solidity.Examples.Tactics.TransientWorldSource	factory	203	1	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.TransientWorldSource	first	25	1	Solidity.Examples.Tactics.TransientWorldSource	first	204	1	1.00	exact	Imported	
@@ -259,6 +278,15 @@ pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemPassControls	zero_legac
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureBoolPrefixControls	@195	195	1	Solidity.Lowering.V08.LiteralFailureBoolPrefixControls	@196	196	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureBoolPrefixControls	@197	197	1	Solidity.Lowering.V08.LiteralFailureBoolPrefixControls	@198	198	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCalldataCopyControls	@128	128	1	Solidity.Lowering.V08.LiteralFailureCalldataCopyControls	@129	129	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCalldataPrefixControls	@93	93	1	Solidity.Lowering.V08.LiteralFailureCalldataPrefixControls	@94	94	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureConvertedFieldsControls	@124	124	1	Solidity.Lowering.V08.LiteralFailureConvertedFieldsControls	@125	125	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCopiedReasonControls	@77	77	1	Solidity.Lowering.V08.LiteralFailureCopiedReasonControls	@78	78	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCopyEncodingControls	@77	77	1	Solidity.Lowering.V08.LiteralFailureCopyEncodingControls	@78	78	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCopyReturnControls	@122	122	1	Solidity.Lowering.V08.LiteralFailureCopyReturnControls	@123	123	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCopySelectorControls	@121	121	1	Solidity.Lowering.V08.LiteralFailureCopySelectorControls	@122	122	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCopySequenceControls	@140	140	1	Solidity.Lowering.V08.LiteralFailureCopySequenceControls	@141	141	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCopySignatureControls	@128	128	1	Solidity.Lowering.V08.LiteralFailureCopySignatureControls	@129	129	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureLocatedFieldsControls	@88	88	1	Solidity.Lowering.V08.LiteralFailureLocatedFieldsControls	@89	89	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureMixedCustomErrorControls	@128	128	1	Solidity.Lowering.V08.LiteralFailureMixedCustomErrorControls	@129	129	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureMixedExpressionControls	@103	103	1	Solidity.Lowering.V08.LiteralFailureMixedExpressionControls	@104	104	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureMixedExpressionControls	@105	105	1	Solidity.Lowering.V08.LiteralFailureMixedExpressionControls	@106	106	1	1.00	exact	Pipeline	
@@ -266,6 +294,11 @@ pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureMixedSelectorControls	@1
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureMixedSelectorControls	@109	109	1	Solidity.Lowering.V08.LiteralFailureMixedSelectorControls	@110	110	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureMixedSignatureControls	@108	108	1	Solidity.Lowering.V08.LiteralFailureMixedSignatureControls	@109	109	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureMixedSignatureControls	@110	110	1	Solidity.Lowering.V08.LiteralFailureMixedSignatureControls	@111	111	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureNestedSliceControls	@81	81	1	Solidity.Lowering.V08.LiteralFailureNestedSliceControls	@82	82	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailurePackedFieldsControls	@93	93	1	Solidity.Lowering.V08.LiteralFailurePackedFieldsControls	@94	94	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureSliceChainControls	@94	94	1	Solidity.Lowering.V08.LiteralFailureSliceChainControls	@95	95	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureSliceEncodingControls	@92	92	1	Solidity.Lowering.V08.LiteralFailureSliceEncodingControls	@93	93	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureStringConversionControls	@132	132	1	Solidity.Lowering.V08.LiteralFailureStringConversionControls	@133	133	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureStringInterleavingControls	@174	174	1	Solidity.Lowering.V08.LiteralFailureStringInterleavingControls	@175	175	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureStringInterleavingControls	@176	176	1	Solidity.Lowering.V08.LiteralFailureStringInterleavingControls	@177	177	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureStringPrefixControls	@123	123	1	Solidity.Lowering.V08.LiteralFailureStringPrefixControls	@124	124	1	1.00	exact	Pipeline	
@@ -274,7 +307,19 @@ pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureTypedFieldsControls	@137
 pipeline	cut-listed	Solidity.Semantics.Nondeterminism.SourceWitness	order_legacy	90	4	Solidity.Semantics.Nondeterminism.SourceWitness	order_viaIR	96	4	0.98	near	Observed	3→4
 pipeline	cut-listed	Solidity.Semantics.Nondeterminism.SourceWitness	@146	146	1	Solidity.Semantics.Nondeterminism.SourceWitness	@148	148	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Source.AssumptionV2.Provenance	@1364	1364	14	Solidity.Source.AssumptionV2.Provenance	@1380	1380	14	0.99	near	Operands	0→1; →assign; assign→; legacyLeft→viaIRRight
+pipeline	cut-listed	Solidity.Source.AssumptionV2.Stability	@820	820	9	Solidity.Source.AssumptionV2.Stability	@830	830	9	0.94	near	Observed	→{; →with fnLocals : = ⟨ [ . bool ] , . cons ( . bool false ) . nil ⟩ }
 pipeline	cut-listed	Solidity.Source.Progress.ScalarBuiltinControls	legacy_argument_order	54	4	Solidity.Source.Progress.ScalarBuiltinControls	viaIR_argument_order	58	4	0.97	near	Observed	1→2; 2→3
+pipeline	cut-listed	Solidity.Yul.Adapters.AllocatedComputedFrameControls	@48	48	1	Solidity.Yul.Adapters.AllocatedComputedFrameControls	@50	50	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Yul.Adapters.ComputedFrameHeapControls	@65	65	1	Solidity.Yul.Adapters.ComputedFrameHeapControls	@67	67	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Yul.Adapters.FrameHeapControls	@71	71	1	Solidity.Yul.Adapters.FrameHeapControls	@73	73	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Yul.Adapters.FrameHeapControls	@151	151	1	Solidity.Yul.Adapters.FrameHeapControls	@153	153	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Yul.Adapters.FrameHeapControls	@181	181	1	Solidity.Yul.Adapters.FrameHeapControls	@183	183	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Yul.Adapters.FrameHeapControls	@209	209	1	Solidity.Yul.Adapters.FrameHeapControls	@211	211	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Yul.Adapters.P6CalldataHashControls	@56	56	1	Solidity.Yul.Adapters.P6CalldataHashControls	@58	58	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Yul.Adapters.PhysicalObjectControls	@76	76	1	Solidity.Yul.Adapters.PhysicalObjectControls	@78	78	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Yul.Adapters.PhysicalObjectControls	@119	119	1	Solidity.Yul.Adapters.PhysicalObjectControls	@121	121	1	0.89	near	Observed	false→true
+pipeline	cut-listed	Solidity.Yul.Adapters.PhysicalObjectControls	@158	158	1	Solidity.Yul.Adapters.PhysicalObjectControls	@160	160	1	0.89	near	Observed	false→true
+pipeline	cut-listed	Solidity.Yul.Adapters.RawPhysicalControls	@82	82	1	Solidity.Yul.Adapters.RawPhysicalControls	@84	84	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Yul.Checks.LocalBlock	@141	141	1	Solidity.Yul.Checks.LocalBlock	@143	143	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Yul.Checks.LocalBlock	@142	142	1	Solidity.Yul.Checks.LocalBlock	@144	144	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Yul.Checks.LocalBlock	@222	222	4	Solidity.Yul.Checks.LocalBlock	@230	230	4	1.00	exact	Pipeline	
@@ -331,6 +376,9 @@ pipeline	cut-listed	Solidity.Yul.Checks.RawU8ForPost	legacyPartial	212	6	Solidit
 pipeline	cut-listed	Solidity.Yul.Checks.RawU8GrowingBlock	legacyPartial	104	6	Solidity.Yul.Checks.RawU8GrowingBlock	viaIRPartial	111	6	0.99	near	Observed	257→2
 pipeline	cut-listed	Solidity.Yul.Checks.RawU8GrowingSequence	legacyPartial	106	7	Solidity.Yul.Checks.RawU8GrowingSequence	viaIRPartial	114	7	0.99	near	Observed	257→2
 pipeline	cut-listed	Solidity.Yul.Checks.RawU8Statement	legacyPartial	37	3	Solidity.Yul.Checks.RawU8Statement	viaIRPartial	41	3	0.99	near	Observed	257→2
+pipeline	cut-listed	Solidity.Yul.Checks.RawU8Statement	@113	113	1	Solidity.Yul.Checks.RawU8Statement	@114	114	1	0.89	near	Observed	512→0
+pipeline	cut-listed	Solidity.Yul.Checks.RawU8Statement	@115	115	1	Solidity.Yul.Checks.RawU8Statement	@116	116	1	0.89	near	Observed	512→0
+pipeline	cut-listed	Solidity.Yul.Checks.RawU8Statement	@138	138	1	Solidity.Yul.Checks.RawU8Statement	@139	139	1	0.88	near	Observed	512→0
 pipeline	cut-listed	Solidity.Yul.LocalU8Compare	compare_legacy	45	10	Solidity.Yul.LocalU8Compare	compare_viaIR	56	10	0.94	near	Operands	rightResult→leftResult; two→one; right→left; leftResult→rightResult; one→two; leftResult.bind→rightResult.bind; left→right
 pipeline	cut-listed	Solidity.Yul.LocalU8Expr	add_legacy	83	9	Solidity.Yul.LocalU8Expr	add_viaIR	93	9	0.94	near	Operands	rightResult→leftResult; two→one; right→left; leftResult→rightResult; one→two; leftResult.bind→rightResult.bind; left→right
 pipeline	cut-listed	Solidity.Yul.LocalU8Source	source_pair_legacy	51	21	Solidity.Yul.LocalU8Source	source_pair_viaIR	73	21	0.97	near	Operands	right→left; left→right
