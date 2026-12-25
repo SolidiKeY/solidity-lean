@@ -615,5 +615,6 @@ import Solidity.Examples.TotalSpecs.Voting
 import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TotalSpecs.Withdrawal
 import Solidity.Examples.TotalSpecs.WithdrawalContract
+import Solidity.Examples.TotalSpecs.WrappedEther
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
