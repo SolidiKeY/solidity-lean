@@ -58,7 +58,7 @@ payment with no recorded response (`missing_response_success`,
 ## 4. Attacks refuted, and a documented limit
 
 * A failing `send` whose result is ignored: `failed_send`, `ignored_send_refuted`.
-* A zero-value transfer still runs the payee and its callbacks: `storage_write_paid`, `zero_refuted`.
+* A zero-value transfer still runs the payee and its callbacks: `storage_write_paid`, `transient_refuted`.
   On the EVM the payee of section 1 sets `t` for 0 wei as well.
 * A value call with all the gas: `full_gas_kept` is derivable and `full_gas_refuted` holds, as
   `docs/options.md` (O1) says (`withdrawCall_noCallback`, `Examples/Tactics/Callback.lean`, is
@@ -301,17 +301,14 @@ theorem resumes (n : Int) (h : PrimTy.uint.inRange n = true) (st : Storage P)
 /-- `poke()` leaves 1 in `t`. -/
 theorem poked : word ((wrote poke).get (f := "t") rfl) = 1 := rfl
 
-/-- Expected: the payee comes back after `poke()`, with `t` at 1, as it does on the EVM. -/
+/-- Expected: the payee comes back after `poke()`, with `t` at 1, as it does on the EVM. The second
+half refutes an attack: a transfer of nothing hands over control too. -/
 theorem transient_refuted :
-    ¬ ValidT (.withCallback .top) dl!{ t == 0 → [ (187).transfer(1); ] t == 0 } := by
-  intro h
-  cases h start rfl _ (.cons (resumes 1 rfl (wrote poke) rfl) .nil) _ .nil
-
-/-- Refuted attack: a zero-value transfer hands over control too, so `t` is not kept. -/
-theorem zero_refuted :
+    ¬ ValidT (.withCallback .top) dl!{ t == 0 → [ (187).transfer(1); ] t == 0 } ∧
     ¬ ValidT (.withCallback .top) dl!{ t == 0 → [ (187).transfer(0); ] t == 0 } := by
-  intro h
-  cases h start rfl _ (.cons (resumes 0 rfl (wrote poke) rfl) .nil) _ .nil
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · cases h start rfl _ (.cons (resumes 1 rfl (wrote poke) rfl) .nil) _ .nil
+  · cases h start rfl _ (.cons (resumes 0 rfl (wrote poke) rfl) .nil) _ .nil
 
 /-- Actual: the plain calculus keeps storage over a call that forwards all the gas. -/
 theorem full_gas_kept :
@@ -346,7 +343,7 @@ run_elab do
       ``World.storage_write_paid, ``World.not_enforced, ``World.failed_send,
       ``World.codeless_exhausted, ``World.exhausted_accepted, ``Core.kept_noCallback,
       ``Core.kept, ``Core.resumes, ``Core.poked, ``Core.transient_refuted,
-      ``Core.zero_refuted, ``Core.full_gas_kept, ``Core.full_gas_refuted,
+      ``Core.full_gas_kept, ``Core.full_gas_refuted,
       ``Core.ignored_send_refuted] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
