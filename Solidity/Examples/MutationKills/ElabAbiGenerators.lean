@@ -4,11 +4,11 @@ import Solidity.Calculus.Close
 /-!
 # Mutation kills: the elaborator's ABI encoders and decoders
 
-`Syntax/Elab/Lower.lean` writes `abi.encode`, `abi.encodePacked`, custom errors and
-`abi.decode` as raw statements over bytes.  Each `#run` below executes that code and pins
-one rule of the ABI specification: whole 32-byte words for an encoding, the value or the
-refusal for a decoding.  Together they fail under the one-change mutants of those
-definitions that the checked modules naming them accept.
+`Syntax/Elab/Lower.lean` writes `abi.encode`, `abi.encodePacked`, custom errors, `abi.decode`,
+`ecrecover` and `ripemd160` as raw statements over bytes.  Each `#run` below executes that code
+and pins one rule of the ABI specification: the words or bytes of an encoding, the value or the
+refusal of a decoding.  The rules were chosen to fail under one-change mutants of those
+definitions that the runs in `Tactics/Hashing.lean` and `Tactics/AbiFeatures.lean` accept.
 
 `enum_member_unchecked` and `decoded_shift_untruncated` are counterexamples, not rules: they
 prove results of the model that differ from Solidity's.
@@ -18,7 +18,8 @@ namespace Solidity.Examples.MutationKills.ElabAbiGenerators
 
 open Semantics
 
-/-- Encodings, each compared word by word with the bytes the ABI specification gives.
+/-- Encodings, compared with the ABI specification's: word by word, byte by byte when packed,
+and by length alone in `padding`.
 `word(e, o)` is the big-endian word at byte `o`, `four(e)` the selector. -/
 def Encode : Contract := contract!{
   error W(bytes2 b, bool t, uint8 n);
@@ -112,7 +113,7 @@ def Encode : Contract := contract!{
   function signature() returns (bool ok) {
     string memory s = "transfer(address,uint256)";
     bytes memory e = abi.encodeWithSignature(s, 9);
-    ok = e.length == 36 && four(e) == 0xa9059cbb && uint8(e[35]) == 9;
+    ok = e.length == 36 && four(e) == 0xa9059cbb && word(e, 4) == 9;
   }
   function enumLiteral() returns (bool ok) {
     bytes memory e = abi.encode(E.C, E.B);
@@ -181,7 +182,7 @@ returns true -/
 returns true -/
 #guard_msgs in #run Encode.members()
 
--- `bytes`: a length word, then the data padded to a multiple of 32, and no more.
+-- `bytes`: a length word, then the data padded to a multiple of 32, and no more (lengths only).
 /-- info: ok
 returns (64, 96, 96, 128) -/
 #guard_msgs in #run Encode.padding()
@@ -322,7 +323,7 @@ returns (4, 5, 6) -/
 /-- info: ok
 returns (1, true, 9, 0) -/
 #guard_msgs in #run Decode.headAndTail()
--- Offsets of a slice count from its start.
+-- Offsets of a slice count from its start (solc wants an external call for `calldata`).
 /-- info: ok
 returns (5, 6) -/
 #guard_msgs in #run Decode.atOffset()
@@ -377,13 +378,14 @@ def refuseStart : State Refuse [] :=
 /-- info: ok -/
 #guard_msgs in #run Refuse.accepted()
 /-- info: ok
-returns (true, true, true, true, true, true) -/
-#guard_msgs in
-#run Refuse.offsets(1) from refuseStart
+returns (false, false, false, false, false, false) -/
+#guard_msgs in #run Refuse.offsets(0) from refuseStart
 /-- info: ok
 returns (true, true, true, true, true, true) -/
-#guard_msgs in
-#run Refuse.offsets(65) from refuseStart
+#guard_msgs in #run Refuse.offsets(1) from refuseStart
+/-- info: ok
+returns (true, true, true, true, true, true) -/
+#guard_msgs in #run Refuse.offsets(65) from refuseStart
 /-- info: ok
 returns (true, true, true, true, true, true) -/
 #guard_msgs in
@@ -419,8 +421,9 @@ returns 2 -/
 
 In a hand-written contract a struct loses which of its members are enums, so `abi.decode`
 accepts `256` for a member of an enum with three members, where solc's decoder reverts; the
-enum alone is checked.  A `bytesN` read straight from `abi.decode` keeps all its bits when
-shifted left, where Solidity drops those above `N` bytes; through a variable it does too. -/
+enum alone, or in an array, is checked.  A `bytesN` read straight from `abi.decode` keeps all
+its bits when shifted left, where Solidity drops those above `N` bytes; through a variable the
+model drops them too. -/
 
 /-- The contract of the two counterexamples. -/
 def Differs : Contract := contract!{
@@ -446,20 +449,21 @@ private def shiftVariable := sol{
   bytes2 c = abi.decode(e, (bytes2)); uint v = uint(uint16(c << 8)); assert(v == 0x6200);
 }
 
+/-- `E e = abi.decode(abi.encode(3), (E));` reverts: `E` has three members. -/
 theorem enum_checked : (Prog.run (State.init Differs) decodeEnum).halt? = some .revert := by
   decide +kernel
 
-/-- The run returns, so the assertion that the member is `256` held. -/
+/-- `S memory s = abi.decode(abi.encode(256), (S));` returns, and `uint(s.e) == 256`. -/
 theorem enum_member_unchecked :
     (Prog.run (State.init Differs) decodeMember).toOption.isSome = true := by
   decide +kernel
 
-/-- The run returns, so a `uint16` conversion gave `0x616200`; Solidity gives `0x6200`. -/
+/-- `uint16(abi.decode(e, (bytes2)) << 8)` is `0x616200` for `"ab"`; Solidity gives `0x6200`. -/
 theorem decoded_shift_untruncated :
     (Prog.run (State.init Differs) shiftDecoded).toOption.isSome = true := by
   decide +kernel
 
-/-- Through a variable the shift gives Solidity's `0x6200`. -/
+/-- `bytes2 c = abi.decode(e, (bytes2)); uint16(c << 8)` is Solidity's `0x6200`. -/
 theorem variable_shift_truncated :
     (Prog.run (State.init Differs) shiftVariable).toOption.isSome = true := by
   decide +kernel
@@ -471,23 +475,19 @@ end Solidity.Examples.MutationKills.ElabAbiGenerators
 /-- info: 'Solidity.Examples.MutationKills.ElabAbiGenerators.enum_checked' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.MutationKills.ElabAbiGenerators.enum_checked
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.ElabAbiGenerators.enum_checked
 
 /-- info: 'Solidity.Examples.MutationKills.ElabAbiGenerators.enum_member_unchecked' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.MutationKills.ElabAbiGenerators.enum_member_unchecked
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.ElabAbiGenerators.enum_member_unchecked
 
 /-- info: 'Solidity.Examples.MutationKills.ElabAbiGenerators.decoded_shift_untruncated' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.MutationKills.ElabAbiGenerators.decoded_shift_untruncated
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.ElabAbiGenerators.decoded_shift_untruncated
 
 /-- info: 'Solidity.Examples.MutationKills.ElabAbiGenerators.variable_shift_truncated' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.MutationKills.ElabAbiGenerators.variable_shift_truncated
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.ElabAbiGenerators.variable_shift_truncated
