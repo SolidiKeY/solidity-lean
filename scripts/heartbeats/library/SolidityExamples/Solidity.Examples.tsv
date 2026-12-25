@@ -194,6 +194,7 @@ CallFrames.Locations	3961	c06a57018b78f631
 CallFrames.SameRuns	4005	c06a57018b78f631
 CallFrames.Steps	4373	c06a57018b78f631
 CallFrames.Views	2212	c06a57018b78f631
+CallPatternClients.TokenDeposit	91308	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
 CallReduction	195971
@@ -377,6 +378,7 @@ Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
 Frontend.MachineDirectives	3280	c06a57018b78f631
 FrontendValidation.ConstValTotal	44227	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
+GhostState.InOut	46494	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
 GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
@@ -450,6 +452,7 @@ LabelledOld.Ledger	24796	c06a57018b78f631
 LabelledOld.Lookup	4582	c06a57018b78f631
 LabelledOld.Loop	175286	c06a57018b78f631
 LabelledOld.Meaning	4674	c06a57018b78f631
+LabelledOld.Phases	255849	c06a57018b78f631
 LabelledOld.Programs	3746	c06a57018b78f631
 LabelledOld.Refusals	905	c06a57018b78f631
 LabelledOld.Rules	947	c06a57018b78f631
@@ -598,6 +601,7 @@ MachineSpec.Enum	437281	c06a57018b78f631
 MachineSpec.PiggyBank	25924	c06a57018b78f631
 MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
 MachineSpec.Purchase	353832	c06a57018b78f631
+MachineSpec.RefundEscrow	626154	c06a57018b78f631
 MachineSpec.Stages	1224177	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787	c06a57018b78f631
@@ -739,6 +743,7 @@ SpecPredicates.GlobalUpdates	3854	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
 SpecPredicates.Printed	923	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
+SpecPredicates.Solvent	298439	c06a57018b78f631
 SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
@@ -991,6 +996,7 @@ TotalRecursion.Functions	1257	c06a57018b78f631
 TotalRecursion.Gcd	357549	c06a57018b78f631
 TotalRecursion.Mutual	97606	c06a57018b78f631
 TotalRecursion.Refused	21037	c06a57018b78f631
+TotalRecursion.StorageEffect	320437	c06a57018b78f631
 TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.AccessControl	726417	c06a57018b78f631
@@ -1005,6 +1011,7 @@ TotalSpecs.ConstantProduct	229189	c06a57018b78f631
 TotalSpecs.DocsBallot	167592	c06a57018b78f631
 TotalSpecs.ERC1155Approvals	434745	c06a57018b78f631
 TotalSpecs.ERC20Burnable	548536	c06a57018b78f631
+TotalSpecs.ERC20Capped	632597	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487215	c06a57018b78f631
 TotalSpecs.ERC4626	634857	c06a57018b78f631
 TotalSpecs.ERC721	1214787	c06a57018b78f631
