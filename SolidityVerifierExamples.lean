@@ -381,6 +381,7 @@ import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.ERC721Ownership
+import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.FixedRateVault
 import Solidity.Examples.SumInvariants.GovernorCounting
@@ -574,6 +575,7 @@ import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
+import Solidity.Examples.TotalSpecs.BitMap
 import Solidity.Examples.TotalSpecs.Burnable
 import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker

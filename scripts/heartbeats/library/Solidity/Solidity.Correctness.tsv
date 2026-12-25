@@ -65,7 +65,10 @@ Elab.KnotStable.RankPotential.Outputs.Requests	43846	c06a57018b78f631
 Elab.KnotStable.RankPotential.Outputs.Structural	752169	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential	32	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Builtin	71702	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.CallTail	46578	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Charge	19042	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Conflicts	610	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Passes	28775	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Statement	14119	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Unchecked	51242	c06a57018b78f631
 Elab.KnotStable.RankPotential.Weight	28793	c06a57018b78f631
