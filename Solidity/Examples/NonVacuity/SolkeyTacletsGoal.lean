@@ -21,12 +21,11 @@ import Solidity.Taclets.StorageArrays.Derived5
 # `solkeyTacletsDerived` is not empty
 
 The goal (`Solidity/Goals/SolkeyTaclets.lean`) says `Settled obls refuted` of eleven imported
-files: each refuted entry is not derivable and each obligation is refuted or derivable.  Empty
-lists would settle it for nothing, and so would the filler `true` that `f.problem` falls back on
-(`N.problems.getD i true`) when `f` has no entry.  No list is
-empty, and every function named here has its entry:
+files: each refuted entry is not derivable and each obligation is refuted or derivable.  With
+empty obligation lists it would hold for nothing.  No obligation list is empty, and each function
+named here is an entry of its list, not the filler `true` of `f.problem := N.problems.getD i true`:
 
-* `obligation_counts`: every file has obligations, 753 in all;
+* `obligation_counts`: every file has obligations, 753 besides the goal's five `spec[N]{f}` ones;
 * `derived_witnesses`: every file has a named function whose entry is in the list and derived;
 * `refuted_are_obligations`, `refuted_witnesses`: the thirteen refuted entries are obligations
   of their files, and none is derivable;
@@ -182,8 +181,7 @@ def wrong : Fml Solkey.Taclets.RequireAssert [] := dl[Solkey.Taclets.RequireAsse
 /-- `right` is the imported obligation, so `wrong` differs from it in one literal. -/
 theorem right_eq_imported : Solkey.Taclets.RequireAssert.testSimpleAssert.problem = right := rfl
 
-/-- The wrong obligation is not derivable.  A counterexample state satisfies the premises that
-`right` shares with it, so `right` is not derived from contradictory premises. -/
+/-- The wrong obligation is not derivable. -/
 theorem wrong_not_derivable : ¬ (⊢ wrong) := by
   unfold wrong
   sol_refute
