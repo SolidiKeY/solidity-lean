@@ -8,16 +8,18 @@ import Solidity.Frontend.Import
 
 Is the target or the effect of a library call solc's? Two readers of a call are attacked.
 `solc_import` (`Solidity/Frontend/SolcJson`) reads the tree solc resolved and runs the function's
-body in the caller; the source semantics (`Solidity/Source`) resolves the call itself, and takes one
-only as `try … catch Error(string memory)`. solc is the pinned 0.8.38 (`1835d247`); its programs ran
-on `@ethereumjs/evm` (Osaka, optimizer off, both pipelines).
+body in the caller; the source semantics (`Solidity/Source`) resolves the call itself, tried here as
+`try … catch Error(string memory)`; it refuses `return L.f(x)`. Not attacked: the fragments
+`solc_world_library` and `Frontend/LibraryTryImport.lean`. solc is the pinned 0.8.38 (`1835d247`);
+its programs ran on `@ethereumjs/evm` (Osaka, optimizer off, both pipelines).
 
 ## Finding 1. A `public` library function works on the caller's memory (`calculus`)
 
 **Rule.** A call of a `public` or `external` library function is a `DELEGATECALL`: a `memory`
 argument is ABI-encoded and the function changes its own copy. **Claim.** `extensionCalls`
 (`Solidity/Language/FeatureInfo.lean:700`): "external library calls require their own world/storage
-abstraction", so the import should not take one for an internal call. **Culprit.**
+abstraction", and `externalLibraryCalls` (737): "General library arguments … remain unsupported", so
+the import should not take one for an internal call. **Culprit.**
 `Solidity/Frontend/SolcJson/Body.lean:1451` (`isExternalMember`) looks for ` external` in solc's
 type string; that of `L.set` is `function (uint256[] memory) pure`, so `call` prints it as an
 internal call. **Witness.** `memoryArg()` below returns 0 (both pipelines); the import returns 7
@@ -37,10 +39,10 @@ function, `transfer`, `push` or a struct member of that name; solc refuses all f
 ## Finding 3. A library calls itself externally (`throughThis`, `throughName`)
 
 **Rule.** solc refuses `this.f(a)` in a library (`Member "f" not found or not visible`) and `L.f(a)`
-in `L` (`Libraries cannot call their own functions externally`). **Culprit.** `Typed.inferN`
-(`Solidity/Source/Infer.lean:395`) takes `this` in a library for a contract, and `libraryOverloads`
-does not check the scope. **Witness.** Both texts are accepted; `this.f(1)` in `L` runs `C.f`, a
-function `L` does not name. **Suggested fix.** Refuse both.
+in `L` (`Libraries cannot call their own functions externally`). **Culprit.** `Typed.inferN` gives
+`this` in a library a contract type (`Solidity/Source/Infer.lean:191`; the call resolves at 395),
+and `libraryOverloads` does not check the scope. **Witness.** Both texts are accepted; `this.f(1)`
+in `L` runs `C.f`, a function `L` does not name. **Suggested fix.** Refuse both.
 
 Findings 2 and 3 are about texts solc refuses, so neither shows a compiled program run wrongly.
 
@@ -49,13 +51,13 @@ Findings 2 and 3 are about texts solc refuses, so neither shows a compiled progr
 Each item gives solc's rule, then the check over the import, then that over the source semantics.
 
 1. An internal function gets the caller's reference; assigning its parameter moves only its own
-   pointer. `storage_pointer`; the source semantics refuses internal library calls.
+   pointer. `storage_pointer`; the internal call is refused.
 2. A `public` function gets storage by reference and memory by copy, and its revert undoes its
-   writes. Finding 1; `storageRef`.
-3. `msg` and `address(this)` are the caller's. `context_kept`; `context`, and `msg.value` is
-   refused.
+   writes. Finding 1, for memory only; `storageRef`, for storage only.
+3. `msg` and `address(this)` are the caller's. `context_kept` and `context`, without `msg.value`:
+   not checked over the import, and refused.
 4. The receiver has the directive's type, converts to the first parameter, and one overload fits.
-   `overload_resolved`; `overloads`, `one`.
+   `overload_resolved`, for exact types only; `overloads`, `one`.
 5. A list binds its functions alone. `listed_function`; refused.
 6. The type's own members compete with the bound functions. `builtin_name`; finding 2.
 7. The receiver runs once, and first via IR and for a `public` function. `receiver_once`; `order`.
@@ -455,9 +457,10 @@ def one := "library L { function f(uint a) public pure returns (uint) { return a
 -- (5) A list of functions is accepted by solc; the model refuses a call through it.
 #guard refused (one ++ attempt "using {L.f} for uint;" "uint x" "x.f()")
 
--- (1) solc accepts an internal library call; the model refuses it.
-#guard refused ("library L { function f(uint a) internal pure returns (uint) { return a; } }" ++
-  "contract C { function g(uint x) public returns (uint) { return L.f(x); } }")
+-- (1) solc accepts a library call outside `try`, internal or `public`; the model refuses both.
+#guard ["internal", "public"].all fun visibility => refused <|
+  "library L { function f(uint a) " ++ visibility ++ " pure returns (uint) { return a; } }" ++
+  "contract C { function g(uint x) public returns (uint) { return L.f(x); } }"
 
 /-- (7) The receiver runs once and first; `i()` counts. -/
 def order : String :=
