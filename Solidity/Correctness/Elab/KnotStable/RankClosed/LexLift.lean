@@ -163,8 +163,8 @@ variable {sc : ElabScope} {h : RawExpr} {rest : List RawExpr} {res : Option (Var
   {w : Nat} {resNew : Bool} {m n : Nat}
 
 /-- **The condition on the first component at `#callValue(h, rest…)`**: it does not rise above
-`m`, its value at the parent, at any call `CallValueBounds` lists. In `Nat` that is
-`CallValueBounds` below `m + 1`. -/
+`m`, meant as its value at the parent, at any call `CallValueBounds` lists. In `Nat` that
+is `CallValueBounds` below `m + 1`. -/
 abbrev CallValueNoRise (C : Contract) (d : Call → ElabScope → Nat) (sc : ElabScope)
     (h : RawExpr) (rest : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
     (resNew : Bool) (m : Nat) : Prop :=
