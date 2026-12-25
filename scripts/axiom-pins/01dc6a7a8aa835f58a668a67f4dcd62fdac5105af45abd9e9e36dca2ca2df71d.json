@@ -3,6 +3,16 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.decode_bytes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.decode_fits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.decode_internal": [
   "Quot.sound",
   "propext"
@@ -20,6 +30,10 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.prelude_fails": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.read_below": [
   "Quot.sound",
   "propext"
  ],
