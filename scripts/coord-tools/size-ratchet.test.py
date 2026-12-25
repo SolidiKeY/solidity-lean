@@ -41,6 +41,7 @@ class Fixture(unittest.TestCase):
         self.write("Solidity/Yul.lean", "1\n2\n")
         self.write("Solidity/Yul/A.lean", "1\n2\n3\n")
         self.write("Solidity/Examples/Goals/G.lean", PINS)
+        self.write("Solidity/Goals/EndCleanup.lean", "1\n")
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GATE_", "GIT_", "LAKE_"))}
         self.env.update(PATH=f"{self.stub}/bin{os.pathsep}{self.env['PATH']}", STUB=str(self.stub),
                         VERDICT="admitted", GATE_BASE="base", GATE_LOGS=str(self.stub / "logs"))
@@ -85,7 +86,7 @@ class Check(Fixture):
         self.git("commit", "-q", "--allow-empty", "-m", "x\n\nLean-Goal: a")
         records = self.check(0, "Hash: +2 lines (0 at the merge base, 2 now, 0 in the baseline)",
                              GATE_TASK_GOAL="Solidity.Goals.b")
-        self.assertEqual([r.split("\t") for r in records if ".Examples." not in r], [
+        self.assertEqual([r.split("\t") for r in records if ".Examples." not in r and "EndCleanup" not in r], [
             ["base", "Solidity.Yul", "2"], ["base", "Solidity.Yul.A", "3"],
             ["head", "Solidity.Hash.New", "2"], ["head", "Solidity.Yul", "2"], ["head", "Solidity.Yul.A", "1"],
             ["open", "Solidity.Goals.a"], ["advances", "Solidity.Goals.a"], ["advances", "Solidity.Goals.b"]])
@@ -101,6 +102,18 @@ class Check(Fixture):
         self.git("checkout", "-q", "base")
         self.git("merge", "-q", "--no-ff", "--no-commit", "lane")
         self.assertIn("advances\tSolidity.Goals.a", self.check(0))
+
+    def test_uncommitted_merge_of_master_adds_no_growth_or_goal(self):
+        self.git("checkout", "-q", "-b", "lane")
+        self.commit("lane")
+        self.git("checkout", "-q", "base")
+        self.write("Solidity/Yul/A.lean", "1\n2\n3\n4\n")
+        self.commit("master\n\nLean-Goal: a")
+        self.git("checkout", "-q", "lane")
+        self.git("merge", "-q", "--no-ff", "--no-commit", "base")
+        records = self.check(0)
+        self.assertIn("base\tSolidity.Yul.A\t4", records)
+        self.assertNotIn("advances\tSolidity.Goals.a", records)
 
     def test_verdict_is_the_exit_status(self):
         self.check(1, "names no open goal", VERDICT="refused")
@@ -130,6 +143,10 @@ class Check(Fixture):
             rows = [r.split("\t")[:2] for r in (self.stub / "logs/gates.tsv").read_text().splitlines()]
             self.assertIn([status, "size-ratchet"], rows)
             self.assertEqual((self.stub / "events").exists(), verdict == "admitted")
+
+    def test_gate_fails_without_the_script(self):
+        (self.root / TOOL).unlink()
+        self.assertEqual(self.run_in("bash", "scripts/coord-tools/gate.sh", "touched").returncode, 1)
 
 
 @unittest.skipUnless(shutil.which("lake"), "Lake is not installed")

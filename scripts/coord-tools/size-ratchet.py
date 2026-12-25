@@ -10,11 +10,12 @@ The gate refuses a change that grows an area over the merge base with GATE_BASE 
 origin/master), unless the change names an @[goal] it advances: a `Lean-Goal: NAME` commit
 trailer (as scripts/lean-budget/check.py), or GATE_TASK_GOAL, the target of a factory task
 step. The goal must be pinned `open` in Solidity/Examples/Goals/ at the merge base and may not
-be a cleanup goal. size-ratchet.lean gives the verdict; the head is the working tree.
+be a cleanup goal; a parked goal counts here, though lean-budget refuses it as a trailer.
+size-ratchet.lean gives the verdict; the head is the working tree.
 
 size-ratchet.tsv is the committed baseline: the lines per area at a recorded commit. The gate
-checks that it states that commit's counts and that a change to it records a new decision
-(H<number> or Q-<id>). Growth is judged against the merge base, so a cut tightens the ratchet
+checks that it states that commit's counts and that a change to it gives a new decision id
+(H<number> or Q-<id>; only the form is checked, not that the decision exists). Growth is judged against the merge base, so a cut tightens the ratchet
 at once; the baseline shows how far an area has moved since the decision.
 """
 import argparse, collections, importlib.util, os, pathlib, re, subprocess, sys, tempfile
@@ -67,12 +68,24 @@ def open_goals(rev):
     return {g for data in budget.blobs(tree.values()).values() for g in PIN.findall(data.decode("utf-8", "replace"))}
 
 
-def named_goals(base):
-    """The goals the change names, by commit trailer (also of an uncommitted merge) or task."""
-    names = set(budget.trailers(base, "HEAD", budget.GOAL_TRAILER))
+def is_ancestor(old, new):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", old, new], capture_output=True).returncode == 0
+
+
+def change_range():
+    """(merge base, tips) of the change. An uncommitted merge has two tips and, whichever way it
+    goes, the later of their merge bases with GATE_BASE: what master already holds is not the change."""
+    tips = ["HEAD"]
     if subprocess.run(["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"], capture_output=True).returncode == 0:
-        names |= budget.trailers(base, "MERGE_HEAD", budget.GOAL_TRAILER)
-    return names | set(os.environ.get("GATE_TASK_GOAL", "").split())
+        tips.append("MERGE_HEAD")
+    bases = [git("merge-base", os.environ.get("GATE_BASE") or "origin/master", t).strip() for t in tips]
+    return (bases[-1] if is_ancestor(bases[0], bases[-1]) else bases[0]), tips
+
+
+def named_goals(base, tips):
+    """The goals the change names, by commit trailer or task."""
+    return set(os.environ.get("GATE_TASK_GOAL", "").split()).union(
+        *(budget.trailers(base, t, budget.GOAL_TRAILER) for t in tips))
 
 
 def parse_table(text):
@@ -97,8 +110,7 @@ def check_table(base):
         if not DECISION.fullmatch(decision) or decision == parse_table(old.stdout)[0]:
             raise Refused(f"{TABLE} changed without a new decision; "
                           "regenerate it with size-ratchet.py update --decision H<number>")
-    if not re.fullmatch(r"[0-9a-f]{40}", commit) or \
-            subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], capture_output=True).returncode:
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or not is_ancestor(commit, "HEAD"):
         raise Refused(f"{TABLE}: commit {commit} is not an ancestor of HEAD")
     if rows != rows_at(commit): raise Refused(f"{TABLE} does not state the line counts of {commit}")
     return {a: int(n) for a, n in rows}
@@ -118,11 +130,11 @@ def verdict(base, head, opened, advances):
 
 
 def check():
-    base = git("merge-base", os.environ.get("GATE_BASE") or "origin/master", "HEAD").strip()
+    base, tips = change_range()
     baseline = check_table(base)
     before, after = tree_lines(base), worktree_lines()
     old, new = areas(before), areas(after)
-    opened, named = open_goals(base), named_goals(base)
+    opened, named = open_goals(base), named_goals(base, tips)
     advances = {n if n in opened or "." in n else "Solidity.Goals." + n for n in named}
     admitted = verdict(before, after, opened, advances)
     for a in sorted(set(old) | set(new)):
@@ -132,7 +144,7 @@ def check():
     for g in sorted(advances): print(f"named: {g} ({'open' if g in opened else 'not pinned open'} at the merge base)")
     if not admitted:
         raise Refused("an area grew and the change names no open goal it advances. Shrink the area, or add the "
-                      "commit trailer `Lean-Goal: <goal>` with a goal that Solidity/Examples/Goals/ pins as open "
+                      "commit trailer `Lean-Goal: <short name>` with a goal that Solidity/Examples/Goals/ pins as open "
                       "at the merge base (not a cleanup goal)")
     print("size-ratchet: admitted")
 
