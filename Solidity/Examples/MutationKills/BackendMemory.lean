@@ -27,7 +27,7 @@ theorem calldataUintPayload_reference {D : Source.Layout} {n : Option Nat}
     calldataUintPayload (.val v) = none := rfl
 
 /-- An offset without a decoded object has no `uint256` payload.
-Mutant: `calldataUints` reads the missing object as the empty array. -/
+Mutant: `calldataUints` reads a missing or differently typed object as the empty array. -/
 theorem calldataUints_missing {D : Source.Layout} {c : Source.Calldata D} {off : Nat}
     (h : c.objects off = none) : calldataUints c off = none := by
   simp only [calldataUints, h]
