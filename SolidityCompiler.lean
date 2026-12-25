@@ -651,6 +651,7 @@ import Solidity.Semantics.Panic.Run.Tests
 import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
 import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
@@ -706,7 +707,7 @@ import Solidity.Tools.RefuteFirst.SessionTest
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
-import Solidity.Typing.CleanTailFlow.Steps
+import Solidity.Typing.CleanTailFlow.Leaves
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Extension.StoragePaths

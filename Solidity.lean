@@ -4343,6 +4343,7 @@ import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
 import Solidity.Semantics.Surface.LowerCorrect.Flags
@@ -4961,6 +4962,7 @@ import Solidity.Typing.CanonTest
 import Solidity.Typing.CleanTail
 import Solidity.Typing.CleanTailFlow
 import Solidity.Typing.CleanTailFlow.Accepts
+import Solidity.Typing.CleanTailFlow.Leaves
 import Solidity.Typing.CleanTailFlow.Live
 import Solidity.Typing.CleanTailFlow.Steps
 import Solidity.Typing.CleanTailRun
