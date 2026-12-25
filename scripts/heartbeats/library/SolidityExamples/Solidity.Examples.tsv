@@ -194,6 +194,7 @@ CallFrames.Locations	3961	c06a57018b78f631
 CallFrames.SameRuns	4005	c06a57018b78f631
 CallFrames.Steps	4373	c06a57018b78f631
 CallFrames.Views	2212	c06a57018b78f631
+CallPatternClients.TokenDeposit	91308	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
 CallReduction	195971
@@ -596,6 +597,7 @@ Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
+MachineSpec.EnglishAuction	556315	c06a57018b78f631
 MachineSpec.Enum	437281	c06a57018b78f631
 MachineSpec.PiggyBank	25924	c06a57018b78f631
 MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
@@ -742,6 +744,7 @@ SpecPredicates.GlobalUpdates	3854	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
 SpecPredicates.Printed	923	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
+SpecPredicates.Solvent	298439	c06a57018b78f631
 SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
@@ -1009,6 +1012,7 @@ TotalSpecs.ConstantProduct	229189	c06a57018b78f631
 TotalSpecs.DocsBallot	167592	c06a57018b78f631
 TotalSpecs.ERC1155Approvals	434745	c06a57018b78f631
 TotalSpecs.ERC20Burnable	548536	c06a57018b78f631
+TotalSpecs.ERC20Capped	632597	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487215	c06a57018b78f631
 TotalSpecs.ERC4626	634857	c06a57018b78f631
 TotalSpecs.ERC721	1214787	c06a57018b78f631
