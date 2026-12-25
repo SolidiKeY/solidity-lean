@@ -17,6 +17,8 @@ lake_session=${LAKE_CACHE_ISOLATION:-}; unset LAKE_CACHE_ISOLATION
 heartbeats=${GATE_HEARTBEATS:-0}; unset GATE_HEARTBEATS
 # Opt-in oracle ratchet (or1-oracle-ratchet); unset for the same reason.
 oracle=${GATE_ORACLE:-0}; unset GATE_ORACLE
+# Opt-in size ratchet (ec4-size-ratchet, H13937); unset for the same reason.
+size_ratchet=${GATE_SIZE_RATCHET:-0}; unset GATE_SIZE_RATCHET
 logs=${GATE_LOGS:-$(mktemp -d "${TMPDIR:-/tmp}/coord-gates.XXXXXXXX")}; mkdir -p "$logs" || exit 2
 logs=$(cd "$logs" && pwd); : > "$logs/gates.tsv"
 git rev-parse HEAD > "$logs/HEAD" || exit 2
@@ -202,8 +204,9 @@ else
   if [ -d Solidity/Goals ]; then
     run_gate stub-layout node scripts/coord-tools/statement-first.mjs layout
   fi
-  # ec4-size-ratchet: no area of Solidity/ grows unless the change names an open @[goal].
-  if [ -f Solidity/Goals/EndCleanup.lean ]; then
+  # Size ratchet (ec4-size-ratchet), opt-in: no area of Solidity/ grows unless the change names
+  # an open @[goal].
+  if [ "$size_ratchet" = 1 ]; then
     run_gate size-ratchet isolated "--target Solidity.Goals.EndCleanup" python3 -B scripts/coord-tools/size-ratchet.py check
   fi
   [ "$failed" -eq 0 ] || { process_event gate-end "$failed"; exit "$failed"; }

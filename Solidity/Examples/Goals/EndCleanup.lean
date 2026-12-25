@@ -7,7 +7,7 @@ namespace Solidity.Goals
 /--
 info: open Solidity.Goals.masterIsHeadlineCone ← Solidity.EndCleanup.master_is_headline_cone plan ec0-end-cleanup-goals
 open Solidity.Goals.endCleanupPreserves ← Solidity.EndCleanup.end_cleanup_preserves plan ec0-end-cleanup-goals
-open Solidity.Goals.sizeRatchetGated ← Solidity.EndCleanup.size_ratchet_gated plan ec0-end-cleanup-goals
+proved Solidity.Goals.sizeRatchetGated ← Solidity.EndCleanup.size_ratchet_gated plan ec0-end-cleanup-goals
 -/
 #guard_msgs in
 #roadmap_goal masterIsHeadlineCone endCleanupPreserves sizeRatchetGated

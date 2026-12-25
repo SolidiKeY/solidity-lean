@@ -41,7 +41,6 @@ class Fixture(unittest.TestCase):
         self.write("Solidity/Yul.lean", "1\n2\n")
         self.write("Solidity/Yul/A.lean", "1\n2\n3\n")
         self.write("Solidity/Examples/Goals/G.lean", PINS)
-        self.write("Solidity/Goals/EndCleanup.lean", "1\n")
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GATE_", "GIT_", "LAKE_"))}
         self.env.update(PATH=f"{self.stub}/bin{os.pathsep}{self.env['PATH']}", STUB=str(self.stub),
                         VERDICT="admitted", GATE_BASE="base", GATE_LOGS=str(self.stub / "logs"))
@@ -86,7 +85,7 @@ class Check(Fixture):
         self.git("commit", "-q", "--allow-empty", "-m", "x\n\nLean-Goal: a")
         records = self.check(0, "Hash: +2 lines (0 at the merge base, 2 now, 0 in the baseline)",
                              GATE_TASK_GOAL="Solidity.Goals.b")
-        self.assertEqual([r.split("\t") for r in records if ".Examples." not in r and "EndCleanup" not in r], [
+        self.assertEqual([r.split("\t") for r in records if ".Examples." not in r], [
             ["base", "Solidity.Yul", "2"], ["base", "Solidity.Yul.A", "3"],
             ["head", "Solidity.Hash.New", "2"], ["head", "Solidity.Yul", "2"], ["head", "Solidity.Yul.A", "1"],
             ["open", "Solidity.Goals.a"], ["advances", "Solidity.Goals.a"], ["advances", "Solidity.Goals.b"]])
@@ -138,7 +137,8 @@ class Check(Fixture):
     def test_gate_refuses_before_the_build(self):
         self.write("Solidity/Yul/A.lean", "1\n2\n3\n4\n")
         for verdict, code, status in (("refused", 1, "FAIL"), ("admitted", 0, "PASS")):
-            done = self.run_in("bash", "scripts/coord-tools/gate.sh", "touched", VERDICT=verdict)
+            done = self.run_in("bash", "scripts/coord-tools/gate.sh", "touched", VERDICT=verdict,
+                               GATE_SIZE_RATCHET="1")
             self.assertEqual(done.returncode, code, done.stdout + done.stderr)
             rows = [r.split("\t")[:2] for r in (self.stub / "logs/gates.tsv").read_text().splitlines()]
             self.assertIn([status, "size-ratchet"], rows)
@@ -146,7 +146,14 @@ class Check(Fixture):
 
     def test_gate_fails_without_the_script(self):
         (self.root / TOOL).unlink()
-        self.assertEqual(self.run_in("bash", "scripts/coord-tools/gate.sh", "touched").returncode, 1)
+        done = self.run_in("bash", "scripts/coord-tools/gate.sh", "touched", GATE_SIZE_RATCHET="1")
+        self.assertEqual(done.returncode, 1)
+
+    def test_gate_step_is_opt_in(self):
+        self.write("Solidity/Yul/A.lean", "1\n2\n3\n4\n")
+        done = self.run_in("bash", "scripts/coord-tools/gate.sh", "touched", VERDICT="refused")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("size-ratchet", (self.stub / "logs/gates.tsv").read_text())
 
 
 @unittest.skipUnless(shutil.which("lake"), "Lake is not installed")

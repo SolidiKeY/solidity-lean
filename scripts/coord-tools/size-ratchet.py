@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-area size ratchet of gate.sh (plan step ec4-size-ratchet).
+"""Per-area size ratchet of gate.sh (plan step ec4-size-ratchet), run only with GATE_SIZE_RATCHET=1.
 
   size-ratchet.py check                 the gate (exit 0 pass, 1 refused, 2 error)
   size-ratchet.py update --decision ID  rewrite size-ratchet.tsv from HEAD

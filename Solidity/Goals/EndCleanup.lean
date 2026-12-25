@@ -14,17 +14,18 @@ The three goals are checks of committed data, as `docLintClean` checks its corpu
 * `cleanupPins`: the pinned kept headline statements (`policy.finish_goals` and the roots
   the `ec1` step lists), the kept examples and each area's post-cut line count.
 * `sizeGate`: the size component of `scripts/coord-tools/gate.sh`, as the Lean function the
-  gate evaluates on the merge base and the head of a change. `sizeRatchetGated` fixes its
+  gate evaluates on the merge base and the head of a change. The gate runs it only when
+  `GATE_SIZE_RATCHET=1`. `sizeRatchetGated` fixes its
   specification; that `gate.sh` runs it is checked by the gate's own tests, not in Lean.
 
 Fixed here, not by the later steps: the proofs of the finish goals, which the pins must
 cover, and the per-area line counts at the plan base, which bound the post-cut caps.
 
-All three are `none` here: the step that commits the generator, the pins and the gate
-sets them in place (same names) and leaves the goal statements below unchanged. Until
-then the goals are open and false. Nothing in Lean certifies that a generator
-reads the tree faithfully or that `gate.sh` runs `sizeGate`; those are checked by the
-scripts that regenerate and compare the data. -/
+`committedTree` and `cleanupPins` are `none` here: the step that commits the generator and
+the pins sets them in place (same names) and leaves the goal statements below unchanged.
+Until then `masterIsHeadlineCone` and `endCleanupPreserves` are open and false. Nothing in
+Lean certifies that a generator reads the tree faithfully or that `gate.sh` runs `sizeGate`;
+those are checked by the scripts that regenerate and compare the data. -/
 
 namespace Solidity.EndCleanup
 
@@ -166,8 +167,24 @@ def committedTree : Option Tree := none
 /-- The committed pins (see the module comment). -/
 def cleanupPins : Option Pins := none
 
+/-- No area of the head grows, or the change names a goal open at its base that is not a
+cleanup goal. Each area is summed once. -/
+def ratchet (c : Change) : Bool :=
+  ((c.head.areas.foldr List.insert []).all fun a =>
+    decide (c.head.areaLines a ≤ c.base.areaLines a)) ||
+  c.advances.any fun g => c.base.openGoals.contains g && !cleanupGoals.contains g
+
+theorem ratchet_iff (c : Change) : ratchet c = true ↔ c.SizeAdmitted := by
+  have once (l : List String) (a : String) : a ∈ l.foldr List.insert [] ↔ a ∈ l := by
+    induction l with
+    | nil => rfl
+    | cons b l ih => simp only [List.foldr_cons, List.mem_insert_iff, ih, List.mem_cons]
+  simp only [ratchet, Change.SizeAdmitted, Bool.or_eq_true, List.all_eq_true, List.any_eq_true,
+    once, decide_eq_true_eq, Bool.and_eq_true, List.contains_iff_mem, Bool.not_eq_true',
+    ← Bool.not_eq_true]
+
 /-- The size component of the gate, evaluated on a change (see the module comment). -/
-def sizeGate : Option (Change → Bool) := none
+def sizeGate : Option (Change → Bool) := some ratchet
 
 end Solidity.EndCleanup
 
@@ -194,3 +211,6 @@ def sizeRatchetGated : Prop :=
   ∃ gate, sizeGate = some gate ∧ ∀ c : Change, gate c = true ↔ c.SizeAdmitted
 
 end Solidity.Goals
+
+theorem Solidity.EndCleanup.size_ratchet_gated : Solidity.Goals.sizeRatchetGated :=
+  ⟨ratchet, rfl, ratchet_iff⟩
