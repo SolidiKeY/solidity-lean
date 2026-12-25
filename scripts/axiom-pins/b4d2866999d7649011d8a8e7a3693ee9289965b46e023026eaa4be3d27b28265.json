@@ -46,7 +46,7 @@
  "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.XLower.topStart_thin": [
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.XProg.lowerLoops_ok_iff": [
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.XProg.lowerLoops_eq_ok_iff": [
   "propext"
  ]
 }
