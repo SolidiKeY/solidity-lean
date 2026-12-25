@@ -9,8 +9,8 @@ import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 `receiverPushV2` and `receiverPush_quietV2` have version 1's conclusions, at every argument, reader,
 state and memo. Each request is compared with the entry in one step, so no proof here assumes the
 order transitive; the theorems need the order decidable only because the measured knot, and so
-`StmtSelectedDecreasesAt`, does. The certificates are version 1's `entry_below`, `getter_steps`, `value_steps` and
-`final_below`, which hold for any site predicate.
+`StmtSelectedDecreasesAt`, does. The certificates are version 1's `entry_below`, `getter_steps`,
+`value_steps` and `final_below`, which hold for any site predicate.
 
 Remaining hypotheses, as in version 1: the bounds, and for `receiverPushV2` also `OutputsWithin R`
 at the measured knot. This file neither defines `rankV3` nor proves
@@ -52,7 +52,8 @@ structure ReceiverPushBoundsV2 (C : Contract) (R : RawExpr → RawExpr → Prop)
   first : ∀ f args a sc Γ r b, Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) →
     ∀ e ∈ hoistedFirst b r, ∀ i, Requests C R e i →
     WellFoundedRelation.rel (p i sc) (p (.stmt (pushOn (.call f args) a)) sc)
-  /-- The copy of a storage argument that the source-order schedule runs last. -/
+  /-- The copy of a storage argument that the source-order schedule runs last; asked at every
+  type and name, more than production requests, as in `CallTailBounds.lateCopy`. -/
   late : ∀ f args a sc T y x, WellFoundedRelation.rel
     (p (.stmt (.declMemory T y (some (.name x)))) sc) (p (.stmt (pushOn (.call f args) a)) sc)
   /-- The getter call, at its hoisted arguments. -/
