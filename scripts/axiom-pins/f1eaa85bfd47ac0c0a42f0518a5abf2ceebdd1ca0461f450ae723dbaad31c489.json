@@ -1,5 +1,4 @@
 {
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.attrs_choice": [],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.carriage_return_ws": [
   "propext"
  ],
@@ -7,17 +6,10 @@
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.denom_render": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.emit_path": [],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.empty_named_args": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.escape_backslash": [],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.exponent_upper": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.expr_end_position": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.fixed_signed": [
   "propext"
  ],
@@ -41,31 +33,13 @@
   "propext"
  ],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_cond_empty_tuple": [],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_delete_char": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_in_cond_branch": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_named_base": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_open_fsi": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_paragraph_separator": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_pragma_delete_char": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_yul_hex_empty": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.refuse_yul_path_statement": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.return_needs_expression": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/CheckedFrontend.lean:Solidity.MutationKillsCheckedFrontend.transient_named_initialized": [
