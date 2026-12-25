@@ -5,7 +5,7 @@ import Solidity.Lowering.P9.ElaborationAdmission
 import Solidity.Correctness.Lowering.Loops.Identity
 
 /-!
-# Non-vacuity of `loweringBySimulationV6`: the session lift is vacuous, the rest is met
+# Non-vacuity of `loweringBySimulationV6`: the session lift is vacuous, the run premises are met
 
 `Solidity.Goals.loweringBySimulationV6` is neither proved nor restated here.
 * **`Names` cannot be met** (`not_names`). `Compilation.Names` ranges over every declaration
@@ -13,16 +13,18 @@ import Solidity.Correctness.Lowering.Loops.Identity
   declaration's name nor its membership. An empty function under a name the compilation lacks
   (`stray`) refutes `Names` for every elaborated program. So `SessionLiftV4 D` holds of **every**
   `D` (`sessionLiftV4_vacuous`), and the goal says only what `v6_iff` states.
-* **The other premises are met together** (`premises`) by `contract C { bool x;
-  function set() internal { x = true; } function fail() internal { revert(); } }`: elaboration,
-  `Origin`, `Accepted`, `Names` over the unit's own declarations (`NamesOfUnit`) and, for each
-  function, `Met`. Only `ProductionV2` uses `elabKernelTotal`, an open goal: the raw elaborator
-  is `partial`. The functions are internal: no calldata enters them, so the session runs neither.
+* **The other compilation and run premises are met together** (`premises`) by `contract C {
+  bool x; function set() internal { x = true; } function fail() internal { revert(); } }`.
+  `ProductionV2` is met under `elabKernelTotal`, an open goal: the raw elaborator is `partial`.
+  Not covered: the functions are internal, so no calldata enters them and the premises on
+  entries hold trivially; the session's own state premises (`LiftV3`); and `valRel`, as there
+  are no locals. The diagram is `diagramV4`, which is **not** a witness of the goal: it fails
+  `TotalV2` at other sites (`CoverageV4.Callee.not_totalV2_v4`).
 * **Separation.** With the relations of `diagramV4` the simulation clause holds of `x = b;` for
   `set` exactly when `b = true` (`set_separates`), and of `revert` for `fail` (`fail_right`),
-  which no diagram matches with a program that ends normally (`fail_wrong`). For storage this
-  rests on `globRel`: `blind`, which relates all states, accepts `x = false;` (`blind_accepts`);
-  that `blind` meets the goal's other conjuncts is not claimed.
+  which no diagram matches with a normal end (`fail_wrong`). For storage this rests on `globRel`:
+  `blind`, which relates all states, accepts `x = false;` (`blind_accepts`); that `blind` meets
+  the goal's other conjuncts is not claimed.
 -/
 namespace Solidity.Examples.NonVacuity.LoweringSimulationV6
 
@@ -142,7 +144,7 @@ theorem not_names {r : Source.Resolution} {el : Source.Elaborated}
 theorem sessionLiftV4_vacuous [FreshNames] (D : Diagram) : SessionLiftV4 D :=
   fun _ _ _ fixed main c h _ names _ => absurd names (not_names h fixed main c)
 
-/-- **What the goal says**: its session lift adds nothing to the diagram's own conjuncts. -/
+/-- **What the goal says**: only the diagram's own conjuncts; the lift is vacuous, the caller bound proved. -/
 theorem v6_iff : Solidity.Goals.loweringBySimulationV6 ↔ letI : FreshNames := productionNames
     ∃ D : Diagram, D.SimulatesV2 ∧ D.FrameTotal ∧ D.TotalV2 :=
   letI : FreshNames := productionNames
@@ -366,13 +368,10 @@ theorem fail_right (m : ContextMap [] []) :
   clause (b := bodyOf failBody failFun) m ⟨Nat.le_refl _, nofun⟩ (initial m)
     fun G F nps ph src _ _ _ => ⟨_, fun n => fail_run G F n nps ph src, fun _ => .inl rfl⟩
 
-/-- A program that ends normally matches the revert of `fail` in **no** diagram. -/
-theorem fail_wrong (D : Diagram) (m : ContextMap [] []) (emb : Thin [] []) (G F n nps ph src)
-    (k : Nat) (tgt : State contract []) (b : Bool) :
-    ¬ D.Final m emb (sourceRun (bodyOf failBody failFun) G F (n + 6) nps ph src)
-      ((Prog.cons (writeStmt b) .nil).runF k tgt) := by
-  obtain ⟨ext, target⟩ := write_run b k tgt
-  rw [fail_run, target]; exact id
+/-- A target run that ends normally matches the revert of `fail` in **no** diagram. -/
+theorem fail_wrong (D : Diagram) {C Γ Γ' H} (m : ContextMap [] Γ) (emb : Thin Γ Γ') (G F n nps ph src)
+    (o : Out C H Γ') : ¬ D.Final m emb (sourceRun (bodyOf failBody failFun) G F (n + 6) nps ph src)
+      (.ok o) := by rw [fail_run]; exact id
 /-- `diagramV4` with a global relation that relates every pair of states. -/
 def blind : Diagram := { diagramV4 with globRel := fun _ _ => True }
 
@@ -461,8 +460,8 @@ theorem met {p : Roadmap.Pipeline} {el : Source.Elaborated}
   exact ⟨_, ⟨hb, rfl, rfl⟩, List.mem_of_getElem? hf, rfl, rfl, rfl, prod, acc, _, assoc,
     DiagramV4.frame_matching _ _ _ prod₁ acc assoc, sim _⟩
 
-/-- **Every premise but `Names` is met together**, for a body that writes storage and one
-that reverts. -/
+/-- **The compilation and run premises other than `Names` are met together**, under kernel
+totality, for a body that writes storage and one that reverts. -/
 theorem premises (hk : Solidity.Goals.elabKernelTotal) (p : Roadmap.Pipeline)
     (fixed : Roadmap.Fixed) :
     ∃ el, Source.elaborate (Source.resolveUnit { pipeline := p } unit) = some el ∧
