@@ -6,11 +6,11 @@ import Solidity.Semantics.Surface.RunFuel
 
 Fixed programs over two `uint` locals `x` and `y`, run with fuel 8 in the
 kernel: the source by `XProg.runTopF`, its lowering (`XProg.lowerLoops`) by
-`Stmt.runF`.  Each equation is `Eq.refl`, which only the kernel evaluates
-(`kernel_rfl`): the elaborator's `rfl` runs out of memory on these runs.  `Runs X σ r` says both give `r`; `Runs.typed` carries that to
-the typed runs, so the two agree there too on these inputs.  Each `r` is
-written out, final locals included.  This is a check of fixed inputs, not the
-lowering's correctness (`LowerLoopsCorrect`).
+`Stmt.runF`.  Each run equation is `Eq.refl`, which only the kernel evaluates
+(`kernel_rfl`): the elaborator's `rfl` runs out of memory on these runs.
+`Runs X σ r` says both give `r`, written out with the final locals; where `r`
+is not `diverge`, `Runs.typed` carries that to the typed runs.  This is a
+check of fixed inputs, not the lowering's correctness (`LowerLoopsCorrect`).
 -/
 
 namespace Solidity.SurfaceFuel
@@ -95,69 +95,80 @@ def do_ (body : List (XStmt C0 G G)) (c : Val C0 G .bool) : XStmt C0 G G :=
 def forBreak : XProg C0 G G :=
   seq [for_ (lt x (lit 5)) [when (eq x (lit 2)) .brk, .stmt (inc y)], .stmt (inc y)]
 
-theorem forBreak_runs : Runs forBreak (st 0 0) (ends 2 3) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem forBreak_runs : Runs forBreak (st 0 0) (ends 2 3) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- `for (; x < 4; x++) { if (x == 2) continue; y++; }  y++;` -/
 def forContinue : XProg C0 G G :=
   seq [for_ (lt x (lit 4)) [when (eq x (lit 2)) .cont, .stmt (inc y)], .stmt (inc y)]
 
-theorem forContinue_runs : Runs forContinue (st 0 0) (ends 4 4) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem forContinue_runs : Runs forContinue (st 0 0) (ends 4 4) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- `for (; x < 5; x++) { if (x == 2) return; y++; }  y++;` -/
 def forReturn : XProg C0 G G :=
   seq [for_ (lt x (lit 5)) [when (eq x (lit 2)) .ret, .stmt (inc y)], .stmt (inc y)]
 
-theorem forReturn_runs : Runs forReturn (st 0 0) (ends 2 2) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem forReturn_runs : Runs forReturn (st 0 0) (ends 2 2) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- `do { x++; if (x == 2) break; y++; } while (x < 5);  y++;` -/
 def doBreak : XProg C0 G G :=
   seq [do_ [.stmt (inc x), when (eq x (lit 2)) .brk, .stmt (inc y)] (lt x (lit 5)), .stmt (inc y)]
 
-theorem doBreak_runs : Runs doBreak (st 0 0) (ends 2 2) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem doBreak_runs : Runs doBreak (st 0 0) (ends 2 2) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
-/-- `do { x++; if (x == 3) continue; y++; } while (x < 3);  y++;`: the
-`continue` goes on at the condition, which then ends the loop. -/
+/-- `do { x++; if (x == 2) continue; if (x == 4) continue; y++; } while (x < 4);  y++;`:
+the first `continue` goes on with the loop, the second meets a false condition. -/
 def doContinue : XProg C0 G G :=
-  seq [do_ [.stmt (inc x), when (eq x (lit 3)) .cont, .stmt (inc y)] (lt x (lit 3)), .stmt (inc y)]
+  seq [do_ [.stmt (inc x), when (eq x (lit 2)) .cont, when (eq x (lit 4)) .cont, .stmt (inc y)]
+    (lt x (lit 4)), .stmt (inc y)]
 
-theorem doContinue_runs : Runs doContinue (st 0 0) (ends 3 3) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem doContinue_runs : Runs doContinue (st 0 0) (ends 4 3) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- `do { x++; if (x == 2) return; y++; } while (x < 5);  y++;` -/
 def doReturn : XProg C0 G G :=
   seq [do_ [.stmt (inc x), when (eq x (lit 2)) .ret, .stmt (inc y)] (lt x (lit 5)), .stmt (inc y)]
 
-theorem doReturn_runs : Runs doReturn (st 0 0) (ends 2 1) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem doReturn_runs : Runs doReturn (st 0 0) (ends 2 1) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- `for (; x < 3; x++) { do { y++; break; } while (true); }`: the `break`
 ends the inner loop only. -/
 def nestedBreak : XProg C0 G G :=
   seq [for_ (lt x (lit 3)) [do_ [.stmt (inc y), .brk] (.simple (.bool true))]]
 
-theorem nestedBreak_runs : Runs nestedBreak (st 0 0) (ends 3 3) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem nestedBreak_runs : Runs nestedBreak (st 0 0) (ends 3 3) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- `for (; x < 5; x++) { if (x == 2) revert(); }` -/
 def loopRevert : XProg C0 G G :=
   seq [for_ (lt x (lit 5)) [when (eq x (lit 2)) (.stmt .revert)]]
 
-theorem loopRevert_runs : Runs loopRevert (st 0 0) (.error .revert) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem loopRevert_runs : Runs loopRevert (st 0 0) (.error .revert) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- `for (; x < 5; x++) { assert(x < 2); }` -/
 def loopAssert : XProg C0 G G :=
   seq [for_ (lt x (lit 5)) [.stmt (.assert (lt x (lit 2)))]]
 
-theorem loopAssert_runs : Runs loopAssert (st 0 0) (.error .panic) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem loopAssert_runs : Runs loopAssert (st 0 0) (.error .panic) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- `for (; true; ) {}` is not done at fuel 8: both runs say `diverge`,
 which claims nothing of the typed run (`Runs.typed`). -/
 def spin : XProg C0 G G := seq [.loop .auto .nil (.simple (.bool true)) .nil .nil]
 
-theorem spin_runs : Runs spin (st 0 0) (.error .diverge) := ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
+theorem spin_runs : Runs spin (st 0 0) (.error .diverge) :=
+  ⟨_, rfl, by kernel_rfl, by kernel_rfl⟩
 
-/-- On one program, the agreement with fuel and the typed runs. -/
+/-- On one program, the agreement with fuel. -/
 theorem forBreak_agree : ∃ s, forBreak.lowerLoops = .ok s ∧
     forBreak.runTopF 8 (st 0 0) = s.runF 8 (st 0 0) := forBreak_runs.agree
 
-@[inherit_doc forBreak_agree]
+/-- On one program, the typed runs. -/
 theorem forBreak_typed : ∃ s, forBreak.lowerLoops = .ok s ∧
     forBreak.runTop (st 0 0) = ends 2 3 ∧ s.run (st 0 0) = ends 2 3 :=
   forBreak_runs.typed nofun
