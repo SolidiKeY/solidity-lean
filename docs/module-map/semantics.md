@@ -15,3 +15,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Examples/Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/LowerCorrect/TurnMatch.lean` | [surface-turn-match.md](semantics.d/surface-turn-match.md) |  |
+| `Correctness/Surface/VerifiedRuns.lean` | [surface-verified-runs.md](semantics.d/surface-verified-runs.md) |  |
