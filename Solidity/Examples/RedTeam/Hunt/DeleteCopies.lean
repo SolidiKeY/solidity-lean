@@ -8,7 +8,8 @@ import Solidity.Syntax.Splice
 # Hunt: delete, copies and aliasing
 
 solc is the pinned 0.8.38 (`1835d247`), legacy and via-IR, optimizer off and on, its code run on
-`@ethereumjs/evm` (Cancun).  A number in a `require` below is the one all four builds return.
+`@ethereumjs/evm` (Cancun).  A number in a `require` below is the one all four builds return,
+except in `push_value_fresh`, which records a known difference.
 
 ## Finding: a memory struct that holds a mapping is "copied" to storage (`MappingCopy`)
 
@@ -30,7 +31,8 @@ it resets `s.z` and keeps `s.i.n` (`partialCopy`, whole transactions from the te
 every memory variable of such a type, so no program it accepts has this copy; no theorem is refuted.
 
 **Suggested fix.** Require in `Typed.assignCopy` what `Typed.assign` requires (`assignRefused`), and
-refuse a memory declaration whose type holds a mapping.
+refuse a memory declaration whose type holds a mapping.  Only local declarations were tried here,
+not parameters or returns of such a type.
 
 ## The eight attacks
 
@@ -49,6 +51,8 @@ is in `Solidity/Examples/Tactics/StorageDangling.lean`.
 (`root = root.kids[0]`, which solc copies in place, member by member).  `contract!{ … }` refuses the
 struct.  Source accepts the struct and the copy but refuses `new N[](k)`, the way to fill `kids`
 without `push`: no run of an overlapping copy was found, which is not a proof that there is none.
+The separate graph-storage model does have such copies and reads the source before it writes
+(`copyAt`, `docs/feature-work/recursive-types.md`; `Solidity/Examples/RecursiveCopy.lean`).
 -/
 
 namespace Solidity.HuntDeleteCopies
@@ -164,7 +168,8 @@ def D : Contract := contract!{
 def halt {Γ : Ctx} (P : Prog D [] Γ) : Option THalt :=
   (Prog.run (State.ofStorage (Storage.init D)) P).halt?
 
-/-- (1) `delete` of a struct, or of an array of structs, resets every member but a mapping. -/
+/-- (1) `delete` of a struct, or of an array of structs, resets every member but a mapping
+(for `xs` only the length is read here; `SourceRuns.f1` reads an old element after regrowth). -/
 theorem struct_with_mapping :
     halt (sol[D]{ ms.n = 1; ms.m[3] = 7; ms.xs.push(9); delete ms;
       require(ms.n*100 + ms.m[3]*10 + ms.xs.length == 70); }) = none ∧
@@ -232,8 +237,9 @@ theorem onto_itself :
       require(ps[0].x*1000 + ps[0].y*100 + ps[1].x*10 + ps[1].y == 3474); }) = none := by
   decide +kernel
 
-/-- (7) `pop` and `delete` clear the slots a pointer still names; what is written through the
-pointer afterwards is there again after `push()`, and a shorter copy does not clear it. -/
+/-- (7) `pop` and `delete` clear the slots a pointer still names, except mapping entries; what is
+written through the pointer afterwards is there again after `push()`, and a shorter copy does not
+clear it. -/
 theorem dangling :
     halt (sol[D]{ ps.push(P(1,2)); P storage p = ps[0]; ps.pop(); p.x = 5; ps.push();
       require(ps.length*100 + ps[0].x*10 + ps[0].y == 150); }) = none ∧
@@ -278,7 +284,7 @@ theorem shared_structs :
 /-- error: Solidity elaboration failed: `delete` on a storage pointer -/
 #guard_msgs in example := sol[D]{ uint[] storage p = a; delete p; }
 
--- solc accepts a recursive struct; the model has none, so no copy overlaps its source.
+-- solc accepts a recursive struct; `contract!` has none, so no copy overlaps its source.
 /-- error: struct N contains itself: no struct of the table does (`structDef_rank_lt`) -/
 #guard_msgs in example : Contract := contract!{ struct N { uint v; N[] kids; } N root; }
 
