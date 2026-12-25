@@ -10,8 +10,8 @@ the hypothesis `ProgOk` of the loop's body.
 
 * `DoWhile.LoopRel`: the relation of the two loops' states between turns.  The
   source outcome is the target's thinned, `go` says that the source goes on,
-  `return` that it returned; every other hidden local of the enclosing scope
-  holds what it held before the loop.  While the source goes on, `break` and
+  `return` that it returned; every other hidden Boolean local of the enclosing
+  scope holds what it held before the loop.  While the source goes on, `break` and
   `continue` are clear.
 * `DoWhile.turn_rel`: one turn of each from related states, the body's
   hypothesis at `inner f`: the same halt, of the body, the prefix or the
@@ -48,7 +48,7 @@ theorem Flags.Ok.toHidden {Γ Γt : Ctx} {th : Thin Γ Γt} {f : Flags Γt} (hf 
 
 namespace DoWhile
 
-variable {Γ Γt Γ₁ Γc Γb : Ctx} {H : HTy}
+variable {Γ Γt Γ₁ Γc Γb : Ctx}
 
 /-- The flags of a `do … while` body are hidden and distinct. -/
 theorem inner_ok {th : Thin Γ Γt} {f : Flags Γt} (hf : f.Ok th) : (inner f).Ok (past th) where
@@ -66,8 +66,8 @@ theorem inner_ok {th : Thin Γ Γt} {f : Flags Γt} (hf : f.Ok th) : (inner f).O
 
 /-- **The loops' states between two turns**, the target loop entered from
 `σt`: the source outcome is the target's thinned; `go` is set where the source
-goes on and `return` where it returned; every other local of `Γt` the source
-does not see is as in `σt`; `break` and `continue` are clear while the source
+goes on and `return` where it returned; every other hidden Boolean
+local of `Γt` is as in `σt`; `break` and `continue` are clear while the source
 goes on. -/
 structure LoopRel (th : Thin Γ Γt) (f : Flags Γt) (σt : State C Γt)
     (x : Out C σt.H Γ × Stop) (r : Out C σt.H (loopCtx Γt)) : Prop where
@@ -98,8 +98,9 @@ theorem LoopRel.start (h : f.At none σt) :
   keep _ _ _ := rfl
   up _ := ⟨rfl, rfl⟩
 
-/-- A turn's end is related again, once the body ended with its flags at `c`:
-`k` says whether the source goes on, and is `ret` exactly for a `return`. -/
+/-- A turn's end is related again, once the body ended with its flags at `c`.
+The source's stop flag `k` agrees with `b`, the target's `go`; it is `ret`
+exactly for a `return`, and never `go` after a `break`. -/
 theorem LoopRel.next {x : Out C σt.H Γ × Stop} {r : Out C σt.H (loopCtx Γt)}
     (h : LoopRel th f σt x r) (hf : f.Ok th) {hb : Ext (loopCtx Γt) Γ₁}
     {o : Out C r.st.H Γ₁} {c : Option Jump}
@@ -182,9 +183,7 @@ theorem turn_rel (hf : f.Ok th) {body : XProg C Γ Γb} (hB : ProgOk body)
     | error => exact fun ht => ht.elim
     | ok r' =>
       intro ht
-      rcases hj with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact h.next hf hleft ht.1 rfl rfl nofun
-      · exact h.next hf hleft ht.1 rfl rfl nofun
+      rcases hj with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact h.next hf hleft ht.1 rfl rfl nofun
   revert hs
   cases hsb : body.run (r.st.thin (past th)) with
   | error e =>
