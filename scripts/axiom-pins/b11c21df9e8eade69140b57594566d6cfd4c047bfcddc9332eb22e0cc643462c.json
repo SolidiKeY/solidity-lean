@@ -1,0 +1,68 @@
+{
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.branch_receivers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.call_cost": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.call_returns": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.external_calls_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.ite_cost": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.lengths_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.maxC_dearer": [],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.maxC_refused": [],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.memory_statements_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.modular_cost": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.nested_receivers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.obligation_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.powW_refused_mulW_not": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.receiver_and_recursive_calls_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.reference_args_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.requires_one": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.revert_bytes_cost": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.revert_data_cost": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.scalar_statements_cost": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.storage_statements_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.ternary_cost": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StipendRule.lean:Solidity.MutationKillsStipendRule.unop_cost": [
+  "propext"
+ ]
+}
