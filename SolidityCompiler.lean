@@ -297,7 +297,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNestin
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.TryDecreases
@@ -494,7 +494,7 @@ import Solidity.Evm.MemoryStructDefaultExamples
 import Solidity.Evm.MemoryStructReferenceDefaultBoundaries
 import Solidity.Evm.TransientExamples
 import Solidity.Evm.WideStackExamples
-import Solidity.Finish.Assembly
+import Solidity.Finish.SurfaceLoops
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.C3Exactness.Audit
 import Solidity.Frontend.Checked.LexExamples
