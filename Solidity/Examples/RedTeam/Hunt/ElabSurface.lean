@@ -14,13 +14,15 @@ apart", so an accepted loop keeps the invariant that its source states.
 clause `\forall uint t_1; t < 6` then reads `\forall uint t_1; t_1 < 6`: `t`, `5` at the loop, has
 become the bound variable, and the clause is false (`captured_false`). With the bound variable
 called `z` it holds (`renamed_holds`). `elabLowered` accepts the same wrong clause
-(`capturedSurface_false`, against `renamedSurface_holds`). An inlined callee has the same fault: its
-parameter becomes `se1`, and `\forall uint se1` captures it (`inlined_captured`).
+(`capturedSurface_false`, against `renamedSurface_holds`). An inlined callee has the same fault in
+both: its parameter becomes `se1`, and `\forall uint se1` captures it (`inlined_captured`).
 
-**Culprit.** The names that a fresh one must avoid come from `RawStmt.namesList` and `declsList`, or
-for a callee from `RawStmt.maxIdx`. All three read a clause through `RawInv.exprs`
-(`Solidity/Syntax/Raw.lean`), which drops the variable of `\forall`. It is avoided only when the
-clause also mentions it. `RawInv.rename` then renames under the binder without a capture check.
+**Culprit.** `RawInv.rename` renames under `\forall` without a capture check, and the fresh names do
+not avoid the bound variable. For a block, `freshenBlocks` avoids the names of `RawStmt.namesList`,
+which reads a clause through `RawInv.exprs` (`Solidity/Syntax/Raw.lean`), and that drops the
+variable of `\forall`: it is avoided only when something else names it. For a callee, the counter of
+fresh names starts past the caller's block (`RawStmt.maxIdxs`), and the callee's names are not
+scanned.
 
 **Outside source.** solc 0.8.38 accepts the witness, with a shadowing warning, and gives the comment
 no meaning. That the name of a bound variable does not matter is the usual rule for `\forall`.
@@ -28,8 +30,8 @@ no meaning. That the name of a bound variable does not matter is the usual rule 
 **Limits.** Only quantified clauses are affected: no run changes, since runs ignore annotations, and
 the loop rules stay sound for the clause that they are given. That clause is not the written one.
 
-**Suggested fix.** Count the bound variables of `qinv` among the names in use, in
-`RawStmt.namesList` and `RawStmt.maxIdx`.
+**Suggested fix** (not tried). Make `RawInv.rename` rename a bound variable that is a target of the
+renaming, which covers both paths.
 
 ## Comparison: no other wrong result
 
@@ -43,13 +45,14 @@ evaluation, not a kernel proof: `elabStmtP` is `partial`. solc's rules, and what
    a function's frame; a block outside a function refuses `return`.
 3. A local lives to the end of its block, is zero again at each turn, and may shadow with a warning.
    Followed; shadowing a local in scope or a state variable is refused.
-4. `try` inside a loop may hold loops and jumps. Followed without jumps; a jump there is refused.
+4. `try` inside a loop may hold loops and jumps. Followed without jumps; any jump there is refused,
+   even one of a loop inside the `try`.
    The surface also refuses a `return` inside any `try`, as `ElabCompare` records.
 5. `unchecked` wraps the arithmetic written in it, conditions, updates and `return` included, and
    nothing after it. Followed; `++` or `--` inside an expression there is refused.
 6. A condition runs again at each turn, its effects included, and `&&` and `||` skip their right
-   side. Followed in `while` and `if`; an effect or a call in the condition of a `for` or
-   `do … while` is refused.
+   side. Followed in `if` and in a `while` without annotations; an effect or a call in the condition
+   of an annotated `while`, a `for` or a `do … while` is refused.
 7. A return variable keeps the value it had at the `break`, and `return e` overwrites it. Followed.
 8. A comment above a loop has no effect. Followed by the runs; for its meaning see the finding.
    `ElabCompare` records that production adds `flag || !flag` and the surface does not.
@@ -99,45 +102,56 @@ def renamed := (spliced[C] (elabProgS C control) : Prog C [] _)
 def capturedSurface := (spliced[C] (lowered written) : Prog C [] _)
 def renamedSurface := (spliced[C] (lowered control) : Prog C [] _)
 
-/-- The first loop that a run of the sequence reaches from `σ`, in at most `k` statements, has
-quantified clauses that hold there, read as the loop rules read them (`LoopQ.toFml`). -/
-def AtLoop {C : Contract} : Nat → {Γ Γ' : Ctx} → State C Γ → Prog C Γ Γ' → Prop
+/-- The quantified clauses of the first loop that a run of the sequence reaches from `σ`, in at most
+`k` statements, said of the state it is reached in, as the loop rules read them (`LoopQ.toFml`);
+`none` when the run reaches no loop with an invariant. -/
+def atLoop {C : Contract} : Nat → {Γ Γ' : Ctx} → State C Γ → Prog C Γ Γ' → Option Prop
   | k + 1, _, _, σ, .cons s P =>
     match s with
-    | .loop (.inv _ _ _ qs) _ _ => ∀ q ∈ qs, holds σ q.toFml
-    | .block b => AtLoop k σ b
+    | .loop (.inv _ _ _ qs) _ _ => some (∀ q ∈ qs, holds σ q.toFml)
+    | .block b => atLoop k σ b
     | s => match s.run σ with
-      | .ok o => AtLoop k o.st P
-      | .error _ => False
-  | _, _, _, _, _ => False
+      | .ok o => atLoop k o.st P
+      | .error _ => none
+  | _, _, _, _, _ => none
 
-/-- Expected: at the loop `t` is `5`, so the clause holds. -/
-theorem renamed_holds : AtLoop 9 (State.init C) renamed := fun
-  | _, .head _ => fun _ => rfl
+/-- Expected: the loop is reached with `t` at `5`, and the clause holds there. -/
+theorem renamed_holds : ∃ φ, atLoop 9 (State.init C) renamed = some φ ∧ φ :=
+  ⟨_, rfl, fun | _, .head _ => fun _ => rfl⟩
 
-/-- Actual: with the bound variable called `t_1` the clause is false there: the proof takes
-`6` for `t_1`. -/
-theorem captured_false : ¬ AtLoop 9 (State.init C) captured := fun h => by
-  cases h _ (.head _) (Examples.SurfaceElab.seedPrim 6 .uint)
+/-- Actual: the loop is reached, and the clause with the bound variable called `t_1` is false
+there: the proof takes `6` for `t_1`. -/
+theorem captured_false : ∃ φ, atLoop 9 (State.init C) captured = some φ ∧ ¬ φ :=
+  ⟨_, rfl, fun h => by cases h _ (.head _) (Examples.SurfaceElab.seedPrim 6 .uint)⟩
 
-theorem renamedSurface_holds : AtLoop 9 (State.init C) renamedSurface := fun
-  | _, .head _ => fun _ => rfl
+theorem renamedSurface_holds : ∃ φ, atLoop 9 (State.init C) renamedSurface = some φ ∧ φ :=
+  ⟨_, rfl, fun | _, .head _ => fun _ => rfl⟩
 
-theorem capturedSurface_false : ¬ AtLoop 9 (State.init C) capturedSurface := fun h => by
-  cases h _ (.head _) (Examples.SurfaceElab.seedPrim 6 .uint)
+theorem capturedSurface_false : ∃ φ, atLoop 9 (State.init C) capturedSurface = some φ ∧ ¬ φ :=
+  ⟨_, rfl, fun h => by cases h _ (.head _) (Examples.SurfaceElab.seedPrim 6 .uint)⟩
 
-/-- Whether the loop of the function called in `uint y = f(…);` has one quantified clause, whose
-comparison reads its bound variable on the left. -/
-def readsBound {Γ Γ' : Ctx} : Prog C Γ Γ' → Bool
-  | .cons _ (.cons (.call _ _ _ (.cons (.loop (.inv _ _ _
-      [.all _ _ (.val (.binop _ _ _ (.simple (.local .here)) _))]) _ _) _)) _) => true
-  | _ => false
+/-- Whether the first call's body starts with a loop of one quantified clause, whose comparison
+reads its bound variable on the left. -/
+def readsBound : Nat → {Γ Γ' : Ctx} → Prog C Γ Γ' → Bool
+  | k + 1, _, _, .cons s P =>
+    match s with
+    | .call _ _ _ (.cons (.loop (.inv _ _ _
+        [.all _ _ (.val (.binop _ _ _ (.simple (.local .here)) _))]) _ _) _) => true
+    | .call .. => false
+    | .block b => readsBound k b
+    | _ => readsBound k P
+  | _, _, _, _ => false
 
-/-- An inlined callee's parameter, renamed `se1`, is captured by `\forall uint se1`, not by
-`\forall uint z`. -/
+def callsBad : List RawStmt := sol_raw!{ uint y = bad(3); }
+def callsGood : List RawStmt := sol_raw!{ uint y = good(3); }
+
+/-- An inlined callee's parameter is captured by `\forall uint se1` in both elaborators, and by
+`\forall uint z` in neither. -/
 theorem inlined_captured :
-    readsBound (sol[C]{ uint y = bad(3); } : Prog C [] _) = true ∧
-    readsBound (sol[C]{ uint y = good(3); } : Prog C [] _) = false := by decide +kernel
+    readsBound 9 (spliced[C] (elabProgS C callsBad) : Prog C [] _) = true ∧
+    readsBound 9 (spliced[C] (lowered callsBad) : Prog C [] _) = true ∧
+    readsBound 9 (spliced[C] (elabProgS C callsGood) : Prog C [] _) = false ∧
+    readsBound 9 (spliced[C] (lowered callsGood) : Prog C [] _) = false := by decide +kernel
 
 /-! ### The comparison -/
 
@@ -198,6 +212,9 @@ def Corpus : Contract := contract!{
   function breakInTry(uint n) public returns (uint r) {
     for (uint i = 0; i < n; i++) { try this.plain(i) returns (uint v) { r += v; } catch { break; }
       } }
+  function innerBreakInTry(uint n) public returns (uint r) {
+    for (uint i = 0; i < n; i++) { try this.plain(i) returns (uint v) {
+      for (uint j = 0; j < v; j++) { if (j == 1) { break; } r++; } } catch { r = 40; } } }
   function returnInTry(uint n) public returns (uint r) {
     try this.plain(n) returns (uint v) { for (uint j = 0; j < 9; j++) { if (j == v) { return 5; }
       } } catch { r = 40; } total++; }
@@ -265,6 +282,10 @@ def Corpus : Contract := contract!{
     /// @custom:key invariant r - 1 <= n
     /// @custom:key decreases n - i
     for (i = 0; i < n; i++) { r−−; if (i == 2) { break; } } r -= i; } }
+  function annotatedEffect(uint n) public returns (uint r) {
+    uint i;
+    /// @custom:key invariant r <= 100
+    while (i++ < n) { r += i; } }
 }
 
 /-- What solc 0.8.38's code leaves (legacy and `--via-ir`, each called on fresh storage with
@@ -286,6 +307,7 @@ def solc : List (String × String) := [
   ("tryInLoop", "0/0/0 1/100/0 3/200/0 6/300/0 56/300/0"),
   ("loopsInTry", "0/0/0 1/100/0 3/200/0 6/300/0 41/300/0"),
   ("breakInTry", "0/0/0 1/100/0 3/200/0 6/300/0 6/300/0"),
+  ("innerBreakInTry", "0/0/0 1/100/0 2/200/0 3/300/0 40/300/0"),
   ("returnInTry", "5/100/0 5/100/0 5/100/0 40/1/0 5/100/0"),
   ("uncheckedBody", "-4/0/0 -4/0/0 -4/0/0 -6/0/0 -6/0/0"),
   ("uncheckedAround", "1/0/0 revert -1/0/0 -2/0/0 -3/0/0"),
@@ -309,7 +331,8 @@ def solc : List (String × String) := [
   ("annotatedFor", "0/0/0 0/0/0 0/0/0 2/0/0 5/0/0"),
   ("annotatedUnchecked", "0/0/0 1/0/0 2/0/0 3/0/0 4/0/0"),
   ("annotatedJumps", "0/0/0 1/0/0 8/0/0 8/0/0 8/0/0"),
-  ("annotatedOuterCounter", "0/0/0 -2/0/0 -4/0/0 -5/0/0 -5/0/0")]
+  ("annotatedOuterCounter", "0/0/0 -2/0/0 -4/0/0 -5/0/0 -5/0/0"),
+  ("annotatedEffect", "0/0/0 1/0/0 3/0/0 6/0/0 10/0/0")]
 
 open Examples.SurfaceElab (frame production surface showEnv)
 
@@ -389,6 +412,7 @@ shadowState: all refused: total is already declared, or names a state variable
 tryInLoop: all as solc
 loopsInTry: all as solc
 breakInTry: all refused: `break`, `continue` or `return` inside `try` inside a loop
+innerBreakInTry: all refused: `break`, `continue` or `return` inside `try` inside a loop
 returnInTry: production as solc; surface, elabLowered refused: `return` inside `try` on the surface; elabProgS refused: `return` outside a function's body
 uncheckedBody: all as solc
 uncheckedAround: all as solc
@@ -413,6 +437,7 @@ annotatedFor: all as solc
 annotatedUnchecked: all as solc
 annotatedJumps: production, surface as solc; elabProgS, elabLowered refused: `return` outside a function's body
 annotatedOuterCounter: all as solc
+annotatedEffect: all refused: i++ < n: a loop's condition needs a statement before it
 -/
 #guard_msgs in
 #eval Corpus.funs.zipIdx.forM fun ((f, d), i) =>
