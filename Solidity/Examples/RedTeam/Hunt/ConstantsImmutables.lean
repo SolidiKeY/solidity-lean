@@ -46,18 +46,25 @@ first; `Solidity/Source/Eval.lean:712-717` evaluates it in the frame of the curr
 pipelines. Both directions differ: a call that returns 44 fails, and one that panics returns 44.
 `RedTeam/Frontend/ConstantWrapViaIR.lean` records the first direction for the `SolcJson` import.
 
-Already recorded, not a finding: `contract!` accepts a write to a constant or an immutable
-(`RedTeam/Typing/ConstantWrite.lean`); `Known` shows it inside a constructor.
+## Already recorded, not findings
 
-## The points that hold
+* `contract!` accepts a write to a constant or an immutable (`RedTeam/Typing/ConstantWrite.lean`);
+  `Known` shows it inside a constructor.
+* The source semantics evaluates several base-constructor arguments in the order written, not in
+  solc's (`RedTeam/Source/BaseArgOrder.lean`). `baseArgument` has one argument, and the two order
+  theorems say when the arguments are evaluated, not in which order among themselves.
+* The source elaborator refuses an immutable assigned in a constructor, which solc accepts
+  (`docs/coverage-plan.md`, S02 status).
+
+## Coverage by point
 
 | Point | `contract!` | Source semantics |
 |---|---|---|
 | 1. initializer reading a later variable | `forward_variable` | `forward` |
-| 2. bases, initializers, constructor bodies | `order` (no inheritance here) | `legacy_order`, `viaIR_order`, `bases`, `baseArgument` |
-| 3. immutable read early, assigned twice | `early_and_twice` | assignment refused, `immutable_unsupported` |
+| 2. bases, initializers, constructor bodies | `order` (no inheritance here) | `legacy_order`, `viaIR_order`, `bases`, `baseArgument`; several arguments: known defect |
+| 3. immutable read early, assigned twice | `early_and_twice` | unsupported: `immutable_unsupported` |
 | 4. immutable from `msg.sender`, an argument | `sender_and_argument`, `parameter_scope` | `sender` (inline only) |
-| 5. constant from a constant, a hash | `hash` (declared in order; else finding 1) | `constants` |
+| 5. constant from a constant, a hash | `hash` (declared in order; else finding 1) | `constants`; a hash is only checked to be pure |
 | 6. illegal writes | known defect | `no_write`, `writes_refused` |
 | 7. slots | finding 3 | not attacked: its storage is by path |
 -/
@@ -259,8 +266,8 @@ theorem no_write {Γ : Source.Ctx} {x : String} {d : Source.Decl} {τ : STy}
   | loc h' _ => rw [h] at h'; cases h'
   | state h' _ m => rw [h] at h'; cases h'; rw [hm] at m; cases m
 
-/-- Point 2, legacy: the initializers of every contract, most base first; then the base arguments;
-then the constructor bodies, most base first. -/
+/-- Point 2, legacy: the initializers of every contract, most base first; then the base arguments,
+their own order not stated here; then the constructor bodies, most base first. -/
 theorem legacy_order {E : Env} (G : Glob E) (F : Fr) (n : Nat) (c : String)
     (lc : Locals E.layout (G.prog.ctorLocals c)) (h : G.pipeline = .legacy) :
     construct G F n c lc = (do
@@ -269,8 +276,8 @@ theorem legacy_order {E : Env} (G : Glob E) (F : Fr) (n : Nat) (c : String)
       for X in ((E.linearize c).getD [c]).reverse do runCtorBody G F n acc X) := by
   simp only [construct, h]
 
-/-- Point 2, via IR: the base arguments; then, most base first, each contract's initializers and
-its constructor body. -/
+/-- Point 2, via IR: the base arguments, their own order not stated here; then, most base first,
+each contract's initializers and its constructor body. -/
 theorem viaIR_order {E : Env} (G : Glob E) (F : Fr) (n : Nat) (c : String)
     (lc : Locals E.layout (G.prog.ctorLocals c)) (h : G.pipeline = .viaIR) :
     construct G F n c lc = (do
@@ -330,13 +337,15 @@ def writes (qualifier inFunction inConstructor : String) : String :=
     " } function f() public { " ++ inFunction ++ " } }"
 
 /-- Point 6: each form of write is refused, for a constant in the constructor too; the control is
-the same text without `constant` or `immutable`. -/
+the same text without `constant` or `immutable`, or without the write. -/
 def writes_refused : Bool := ["K = 2;", "K += 2;", "K++;", "delete K;"].all fun s =>
   checks (writes "constant" s "") == some (false, true) &&
   checks (writes "immutable" s "") == some (false, true) &&
   checks (writes "constant" "" s) == some (false, true) &&
   checks (writes "public" s s) == some (true, true)
 #guard writes_refused
+#guard checks (writes "constant" "" "") == some (true, true)
+#guard checks (writes "immutable" "" "") == some (true, true)
 
 /-- Point 3: solc accepts an immutable assigned in the constructor; the elaborator refuses it, an
 unsupported form. -/
