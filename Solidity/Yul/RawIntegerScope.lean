@@ -54,7 +54,7 @@ theorem correct :   ∀ (env : Solidity.Source.Env) (types : Solidity.Source.RCt
           constructor
           · rfl
           · simp only [Solidity.Source.execS,Solidity.Source.execItems,
-              Solidity.Source.evalE,Solidity.Source.convRV,
+              Solidity.Source.evalE,Solidity.Source.ConvRVLaws.rational _ _ (q := .ofInt value) (τ := .int ty) nofun,
               Solidity.Yul.RawIntegerInitialization.conversion env.layout ty value inRange]
             change (Solidity.Source.EM.lift
               ((Solidity.Source.Out.normal (Solidity.Source.Locals.cons (.int value inRange) state.clean) :

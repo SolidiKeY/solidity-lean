@@ -24,12 +24,7 @@ theorem builtinW_ns (F : Fr) (n : Nat) {s : STy} (t : STy)
     · exact convRV_ns F n (.inl hc) hs x
     · cases t
       case fixedBytes k hk =>
-        have converted : convRV F n (.fixedBytes k hk) x =
-            (pure (RVal.val (mkBytes (n := k) (h := hk) bs)) :
-              EM E Γ (RVal E.layout (.fixedBytes k hk))) := by
-          unfold convRV
-          simp only [reduceCtorEq, ↓reduceDIte, pure_bind]
-        rw [converted]
+        rw [ConvRVLaws.stringLit_fixedBytes]
         exact NS.pure' _
       all_goals first
         | (cases ht <;> done)

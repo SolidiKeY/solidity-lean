@@ -1,6 +1,7 @@
 import Solidity.Source.Eval
 import Solidity.Source.ValueProgress
 import Solidity.Source.Hoare
+import Solidity.Source.ConvRVLaws
 
 
 namespace Solidity.Source
@@ -145,61 +146,37 @@ theorem loc_of_frag {σ : STy} (hσ : σ.isValue = true ∨ (∃ q, σ = .ration
   · rfl
   · rfl
 
+/-- `ConvRVLaws.cases` for a value or numeric literal source: only four branches remain. -/
+theorem convRV_frag_cases {Γ : RCtx} {σ τ : STy} (P : EM E Γ (RVal E.layout τ) → Prop) (F : Fr) (n : Nat)
+    (hσ : σ.isValue = true ∨ (∃ q, σ = .rational q) ∨ (∃ q k, σ = .hexConst q k)) (v : RVal E.layout σ)
+    (value : ∀ w : RVal E.layout τ, P (pure w))
+    (rational : ∀ q, σ = .rational q → σ ≠ τ → P (do return RVal.val (← lift (constVal q τ))))
+    (hexConst : ∀ q len, σ = .hexConst q len → σ ≠ τ → (∀ k hk, τ ≠ .fixedBytes k hk) →
+      P (do return RVal.val (← lift (constVal q τ))))
+    (convert : ∀ x : Val E.layout σ, σ ≠ τ → σ.isValue = true →
+      P (do return RVal.val (← lift (convVal τ x)))) :
+    P (convRV (Γ := Γ) F n τ v) := by
+  have literal (h : (∃ bs, σ = .stringLit bs) ∨ ∃ ts, σ = .tuple ts) : False := by
+    rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rcases hσ with h | ⟨_, h⟩ | ⟨_, _, h⟩ <;> cases h
+  have reference {l} (h : σ.loc? = some l) : False := nomatch (loc_of_frag hσ).symm.trans h
+  refine ConvRVLaws.cases P F n v value rational hexConst (fun x he _ => convert x he ?_)
+    (fun h => (literal (.inl h)).elim) (fun h => (reference h).elim) (fun h => (reference h).elim)
+    (fun h => (reference h).elim)
+    (fun h => (h.elim (literal ∘ .inl) (·.elim (literal ∘ .inr) reference)).elim)
+  rcases hσ with hσ | ⟨q, rfl⟩ | ⟨q, k, rfl⟩
+  · exact hσ
+  all_goals cases x <;> contradiction
+
 theorem convRV_ns {Γ : RCtx} (F : Fr) (n : Nat) {σ τ : STy} (hc : Conv E.isBase E.mapFree σ τ)
     (hσ : σ.isValue = true ∨ (∃ q, σ = .rational q) ∨ (∃ q k, σ = .hexConst q k)) (v : RVal E.layout σ) :
     NS (convRV (Γ := Γ) F n τ v) := by
-  have hl := loc_of_frag hσ
-  unfold convRV
-  split
-  ·
-    dsimp only
-    split
-    · exact NS.pure' _
-    · rename_i he
-      exact NS.bind (NS.pure' _) fun _ => NS.bind (NS.lift' (constVal_ok E.isBase E.mapFree (hc.resolve_right he)))
-        fun _ => NS.pure' _
-  ·
-    dsimp only
-    split
-    · exact NS.pure' _
-    · exact NS.bind (NS.pure' _) fun _ => NS.pure' _
-  ·
-    rename_i hτ
-    dsimp only
-    split
-    · exact NS.pure' _
-    · rename_i he
-      exact NS.bind (NS.pure' _) fun _ => NS.bind (NS.lift' (constVal_hex_ok E.isBase E.mapFree (hc.resolve_right he)
-        (fun m hm e => hτ m hm e))) fun _ => NS.pure' _
-  all_goals first
-    | (exfalso; rcases hσ with h | ⟨_, h⟩ | ⟨_, _, h⟩ <;> cases h)
-    | (rename_i h; rw [hl] at h; cases h)
-    | skip
-  ·
-    rename_i x hr hh _ _ _ _ _ _ _
-    dsimp only
-    split
-    · exact NS.pure' _
-    · rename_i he
-      have hv : σ.isValue = true := by
-        rcases hσ with hσ | ⟨q, rfl⟩ | ⟨q, k, rfl⟩
-        · exact hσ
-        · exact (hr q _ rfl HEq.rfl).elim
-        · exact (hh q k _ rfl HEq.rfl).elim
-      exact NS.bind (NS.pure' _) fun _ =>
-        NS.bind (NS.lift' (convVal_ok E.isBase E.mapFree hv (.inl (hc.resolve_right he)) x)) fun _ => NS.pure' _
-  ·
-    rename_i hr hh _ _ _ hval _ _ _ _
-    exfalso
-    rcases hσ with hσ | ⟨q, rfl⟩ | ⟨q, k, rfl⟩
-    · cases v with
-      | val x => exact hval x rfl
-      | const _ => cases hσ
-      | strLit _ => cases hσ
-      | hex _ _ => cases hσ
-      | tuple _ => cases hσ
-    · exact hr q v rfl HEq.rfl
-    · exact hh q k v rfl HEq.rfl
+  have lifted {r : R (Val E.layout τ)} (h : NotStuckR r) :
+      NS (do return RVal.val (← lift r) : EM E Γ (RVal E.layout τ)) :=
+    NS.bind (NS.lift' h) fun _ => NS.pure' _
+  exact convRV_frag_cases NS F n hσ v (fun _ => NS.pure' _)
+    (fun q e he => lifted (constVal_ok E.isBase E.mapFree (e ▸ hc.resolve_right he)))
+    (fun q k e he hτ => lifted (constVal_hex_ok E.isBase E.mapFree (e ▸ hc.resolve_right he) hτ))
+    (fun x he hv => lifted (convVal_ok E.isBase E.mapFree hv (.inl (hc.resolve_right he)) x))
 
 
 theorem Storage.read_isSome {D : Layout} {L : SPath → STy} (st : Storage D L) (p : SPath)

@@ -4499,6 +4499,7 @@ import Solidity.Source.CalldataExamples
 import Solidity.Source.CalldataLayout
 import Solidity.Source.Const
 import Solidity.Source.ConstCheck
+import Solidity.Source.ConvRVLaws
 import Solidity.Source.Ctor
 import Solidity.Source.Decls
 import Solidity.Source.Decode

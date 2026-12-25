@@ -1,5 +1,6 @@
 import Solidity.Source.Decode
 import Solidity.Source.Preservation.Frames
+import Solidity.Source.ConvRVLaws
 
 namespace Solidity.Source.Preservation
 open EM
@@ -42,13 +43,13 @@ theorem allocString_mem {H : HeapTy} (bs : Roadmap.Bytes) :
 theorem literalBytes_mem {H : HeapTy} (F : Fr) (n : Nat) (bs : Roadmap.Bytes) :
     Hoare (MemOK E H) (convRV F n (.bytes .memory) (.strLit bs) : EM E Γ _)
       (fun v y => MemOK E H y ∧ RValOK E y.2.heap.ty v) (fun _ y => MemOK E H y) := by
-  simp only [convRV, reduceCtorEq, ↓reduceDIte, pure_bind]
+  rw [ConvRVLaws.stringLit_bytes]
   exact Hoare.bind (allocBytes_mem bs) fun v => Hoare.pure' fun _ h => h
 
 theorem literalString_mem {H : HeapTy} (F : Fr) (n : Nat) (bs : Roadmap.Bytes) :
     Hoare (MemOK E H) (convRV F n (.string .memory) (.strLit bs) : EM E Γ _)
       (fun v y => MemOK E H y ∧ RValOK E y.2.heap.ty v) (fun _ y => MemOK E H y) := by
-  simp only [convRV, reduceCtorEq, ↓reduceDIte, pure_bind]
+  rw [ConvRVLaws.stringLit_string]
   exact Hoare.bind (allocString_mem bs) fun v => Hoare.pure' fun _ h => h
 
 #print axioms literalBytes_mem

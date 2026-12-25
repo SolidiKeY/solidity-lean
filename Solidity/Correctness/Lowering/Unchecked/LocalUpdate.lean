@@ -2,6 +2,7 @@ import Solidity.Correctness.Lowering.Unchecked.IntegerUpdate
 import Solidity.Correctness.Lowering.Unchecked.IntegerOne
 import Solidity.Source.Eval
 import Solidity.Source.Hoare
+import Solidity.Source.ConvRVLaws
 
 /-!
 # Shared local compound-one and prefix update
@@ -99,7 +100,7 @@ theorem localCompoundOne {E : Source.Env} {Γ : Source.RCtx}
   have convRun : (Source.convRV F (fuel + 1) (.int t)
       (.val (.int 1 oneRange))).run source =
       (.ok (.val (.int 1 oneRange)), source) := by
-    simp only [Source.convRV]
+    rw [Source.ConvRVLaws.of_eq F (fuel + 1) rfl]
     rfl
   exact compoundOne_of_runs G F fuel plan known source t inc i (.local j)
     (.val (.int 1 oneRange)) x range oneRange read fits rhsRun convRun

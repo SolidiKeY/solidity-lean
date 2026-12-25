@@ -1,4 +1,5 @@
 import Solidity.Lowering.Readonly.CollectionEffects
+import Solidity.Source.ConvRVLaws
 
 /-! Journal-only effects of existing Source reference/conversion helpers.
 No ABI value correctness, new accepted type or native provenance is asserted. -/
@@ -58,18 +59,17 @@ theorem cdToMem_effect : ∀ {E : Solidity.Source.Env} {Γ : Solidity.Source.RCt
 theorem convRV_effect : ∀ {E : Solidity.Source.Env} {Γ : Solidity.Source.RCtx} {σ : Solidity.Source.STy} (mode : Bool) (F : Solidity.Source.Fr) (n : Nat) (τ : Solidity.Source.STy) (v : Solidity.Source.RVal E.layout σ),
  Solidity.Lowering.Readonly.SourceHistory.Effect mode (Solidity.Source.convRV (Γ := Γ) F n τ v) := by
   intro E Γ σ mode F n τ v
-  unfold Solidity.Source.convRV
-  repeat' first
-   | (with_reducible exact Solidity.Lowering.Readonly.SourceHistory.Effect.pure mode _)
-   | (with_reducible exact Solidity.Lowering.Readonly.SourceHistory.Effect.halt mode _)
-   | (with_reducible exact Solidity.Lowering.Readonly.SourceHistory.Effect.lift mode _)
-   | (with_reducible exact Solidity.Lowering.Readonly.SourceHistory.allocRef_effect mode _)
-   | (with_reducible exact Solidity.Lowering.Readonly.SourceHistory.storRef_effect mode _ _)
-   | (with_reducible exact Solidity.Lowering.Readonly.SourceHistory.cdToMem_effect mode F _ _ _)
-   | (with_reducible exact (Solidity.Lowering.Readonly.SourceHistory.load_histories mode F n).1 _ _)
-   | refine Solidity.Lowering.Readonly.SourceHistory.Effect.bind _ _ _ ?_ (fun value => ?_)
-   | split
-   | dsimp only
+  have lifted (r : Solidity.Source.R (Solidity.Source.Val E.layout τ)) :
+      Effect mode (do return Solidity.Source.RVal.val (← Solidity.Source.EM.lift r) :
+        Solidity.Source.EM E Γ (Solidity.Source.RVal E.layout τ)) :=
+    Effect.bind _ _ _ (Effect.lift mode _) fun _ => Effect.pure mode _
+  exact Solidity.Source.ConvRVLaws.cases (Effect mode) F n v (fun _ => Effect.pure mode _)
+    (fun _ _ _ => lifted _) (fun _ _ _ _ _ => lifted _) (fun _ _ _ => lifted _)
+    (fun _ _ => Effect.bind _ _ _ (allocRef_effect mode _) fun _ => Effect.pure mode _)
+    (fun _ _ => Effect.bind _ _ _ ((load_histories mode F n).1 _ _) fun _ =>
+      Effect.bind _ _ _ (allocRef_effect mode _) fun _ => Effect.pure mode _)
+    (fun _ _ => Effect.bind _ _ _ (storRef_effect mode _ _) fun _ => Effect.pure mode _)
+    (fun _ _ _ => cdToMem_effect mode F _ _ _) (fun _ _ => Effect.halt mode _)
 
 theorem convExplicitRV_effect : ∀ {E : Solidity.Source.Env} {Γ : Solidity.Source.RCtx} {σ : Solidity.Source.STy} (mode : Bool) (F : Solidity.Source.Fr) (n : Nat) (τ : Solidity.Source.STy) (v : Solidity.Source.RVal E.layout σ), Solidity.Lowering.Readonly.SourceHistory.Effect mode (Solidity.Source.convExplicitRV (Γ := Γ) F n τ v) := by
   intro E Γ σ mode F n τ v

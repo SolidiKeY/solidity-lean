@@ -1,6 +1,7 @@
 import Solidity.Lowering.V07.Scalar
 import Solidity.Source.Eval
 import Solidity.Semantics.Run
+import Solidity.Source.ConvRVLaws
 
 /-! Constructor argument-frame preparation for two integer local arguments.
 Source parameter order and intrinsic innermost-first frame order are deliberately
@@ -35,7 +36,7 @@ theorem source_actual (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
       (.cons (.int x hx) (.cons (.int y hy) rest),s) =
       (.ok (.cons (.int x hx) (.cons (.int y hy) .nil)),
         (.cons (.int x hx) (.cons (.int y hy) rest),s)) := by
-  simp only [sourceArgs, Source.evalConvArgs, Source.evalE, Source.convRV, dite_true]
+  simp only [sourceArgs, Source.evalConvArgs, Source.evalE, Source.ConvRVLaws.of_eq]
   rfl
 
 /-- Existing intrinsic Args evaluates declaration order, yielding a frame with

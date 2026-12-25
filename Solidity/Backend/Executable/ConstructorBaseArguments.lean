@@ -1,5 +1,6 @@
 import Solidity.Source.Semantics
 import Solidity.Source.Hoare
+import Solidity.Source.ConvRVLaws
 
 /-! Actual inherited-constructor argument binding. Uses the published
 Source.giveArgs accumulator and Vals.onto; no constructor/body/compiler/world
@@ -38,7 +39,7 @@ theorem evaluated :
   (Solidity.Backend.Executable.ConstructorBaseArguments.localArgs a b i j ha hb)).run (l,s) =
  (.ok (.cons (.int x hx) (.cons (.int y hy) .nil)),(l,s)) := by
   intro E Γ G F n a b i j ha hb l s x y hx hy hi hj
-  simp only [localArgs, Source.evalConvArgs, Source.evalE, Source.convRV, dite_true]
+  simp only [localArgs, Source.evalConvArgs, Source.evalE, Source.ConvRVLaws.of_eq]
   change (Except.ok (Source.Vals.cons (l.get i) (.cons (l.get j) .nil)),(l,s)) = _
   rw [hi,hj]
 

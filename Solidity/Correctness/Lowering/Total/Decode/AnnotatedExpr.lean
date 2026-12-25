@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr.Mode
+import Solidity.Source.ConvRVLaws
 
 /-! Full resolved-domain mode annotation for `Solidity.Goals.lowerLoopsCorrect`.
 Paths follow the typed expression, not runtime order or raw syntax: pair slots
@@ -1034,7 +1035,7 @@ theorem Expr.eval_convert_int_local_cons {Γ ρ} (σ τ : Source.IntTy) (i : Sou
     simp only [Expr.eval, evalE, Source.evalE, withLibraryCalldata, STy.containsCalldata] <;> try rfl
   all_goals
     by_cases same : σ = τ
-    · subst τ; simp only [convRV, ↓reduceDIte]; rfl
+    · subst τ; simp only [ConvRVLaws.of_eq]; rfl
     · change (convRV (Γ := ρ :: Γ) {F with checked := m []} (n + 1) (.int τ)
           (.val (locals.get i))).run (.cons extra locals, state) =
         let result := (convRV (Γ := Γ) {F with checked := m []} (n + 1) (.int τ)
@@ -1042,7 +1043,7 @@ theorem Expr.eval_convert_int_local_cons {Γ ρ} (σ τ : Source.IntTy) (i : Sou
         (result.1, (.cons extra result.2.1, result.2.2))
       cases value : locals.get i with
       | int v hv =>
-        simp only [convRV, STy.int.injEq, same, ↓reduceDIte]
+        simp only [ConvRVLaws.int _ _ (fun h => same (STy.int.inj h))]
         cases result : convVal (.int τ) (Val.int (D := E.layout) v hv) <;>
           simp only [result, EM.lift] <;> rfl
       | memRef impossible _ => cases impossible

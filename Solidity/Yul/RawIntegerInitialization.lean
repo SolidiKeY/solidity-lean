@@ -67,7 +67,7 @@ theorem correct :  ∀ (env : Solidity.Source.Env) (types : Solidity.Source.RCtx
     | succ fuel =>
       constructor
       · exact ⟨rfl,rfl,rfl⟩
-      · simp only [Solidity.Source.execS,Solidity.Source.evalE,Solidity.Source.convRV,
+      · simp only [Solidity.Source.execS,Solidity.Source.evalE,Solidity.Source.ConvRVLaws.rational _ _ (q := .ofInt value) (τ := .int ty) nofun,
           Solidity.Yul.RawIntegerInitialization.conversion env.layout ty value inRange]
         rfl
 

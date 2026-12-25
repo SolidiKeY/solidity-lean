@@ -1,5 +1,6 @@
 import Solidity.Source.Eval
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
+import Solidity.Source.ConvRVLaws
 
 /-! Pure literal conversion branches and exact Source state laws; general staged conversion remains unfinished. -/
 namespace Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
@@ -55,9 +56,9 @@ theorem implicitRational_source {E : Source.Env} {Γ : Source.RCtx}
     (r.map embedR, s') = (implicitRational q τ, s) := by
   by_cases heq : .rational q = τ
   · subst τ
-    simp only [Source.convRV, implicitRational]
+    simp only [Source.ConvRVLaws.of_eq, implicitRational]
     rfl
-  · simpa only [Source.convRV, implicitRational, dif_neg heq] using
+  · simpa only [Source.ConvRVLaws.rational F n heq, implicitRational, dif_neg heq] using
       liftedLiteral (Source.constVal q τ) s
 
 /-- Explicit hex conversion preserves Source results, target byte widths and complete states. -/
@@ -78,13 +79,14 @@ theorem implicitHex_source {E : Source.Env} {Γ : Source.RCtx}
     (r.map embedR, s') = (implicitHex q len τ, s) := by
   by_cases heq : .hexConst q len = τ
   · subst τ
-    simp only [Source.convRV, implicitHex]
+    simp only [Source.ConvRVLaws.of_eq, implicitHex]
     rfl
   · have lifted := liftedLiteral (E := E) (Γ := Γ) (τ := τ)
       (Source.constVal (D := E.layout) q τ) s
     cases τ <;> first
-      | simpa only [Source.convRV, implicitHex, dif_neg heq] using lifted
-      | simp only [Source.convRV, implicitHex, dif_neg heq]
+      | simpa only [Source.ConvRVLaws.hexConst F n heq (fun _ _ h => by cases h), implicitHex,
+          dif_neg heq] using lifted
+      | simp only [Source.ConvRVLaws.hexConst_fixedBytes, implicitHex, dif_neg heq]
         rfl
 
 end Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate
