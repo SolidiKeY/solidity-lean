@@ -28,9 +28,9 @@ nothing is proved here of other storages or of other programs. The verdicts:
 | 7. alias rebound | `oldCopy` | `rebound` | `otherArray` |
 
 `deletedReused` ends clean only because the push takes the dirty slot back into the array: the pushed
-element is not empty, which its last `assert` observes. So the final storage, of which the goal
+element is not empty, which its `assert`s observe. So the final storage, of which the goal
 speaks, does not show every dirty push; the check refuses this one. `inMapping` ends clean because
-`CleanTail` asks nothing of a mapping's entries, which `pop` does not clear. `otherArray` is a plain
+a slot past the end may hold any mapping entries, which `pop` does not clear. `otherArray` is a plain
 loss of precision: a release makes every alias in scope stale, whatever it points into.
 -/
 
@@ -53,8 +53,8 @@ variable {Γ : Ctx}
 
 /-! ## Verdicts -/
 
-/-- Whether the run from the initial storage ends in clean tails; `none` if it halts, or needs more
-than four turns of a loop. -/
+/-- Whether the run from the initial storage ends in clean tails; `none` if it halts, or if a loop
+makes more than three turns (the fourth step is the exit test). -/
 def endsClean (P : Prog C [] Γ) : Option Bool :=
   (P.runF 4 (State.init C)).toOption.map fun o => o.st.storage.cleanTailB
 
