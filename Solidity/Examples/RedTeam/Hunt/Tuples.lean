@@ -7,36 +7,40 @@ import Solidity.Syntax.Splice
 /-!
 # Tuple hunt: a storage component is copied to memory too early
 
-**Claim.** `Solidity/Syntax/Elab/Stmt.lean:680` (`elabTupleWith`): each component goes "into a fresh
+**Claim.** `Solidity/Syntax/Elab/Stmt.lean:683` (`elabTupleWith`): each component goes "into a fresh
 temporary, left to right, then each target [is] assigned its temporary". So
 `st.x = 5; (m, k) = (st, inc());`, with `m` a memory struct, `st` a storage one and `inc()` adding
 one to `st.x`, leaves `m.x == 5`, and the calculus derives it.
 
 **Outside source.** solc 0.8.38 evaluates every component first, a storage component to a storage
 reference, and converts the tuple to the target types afterwards. The copy to memory therefore sees
-the effects of the later components: `m.x == 6`. The deployed code (legacy and via-IR, optimizer
+the effects of the later components: `m.x == 6`. The runtime code (legacy and via-IR, optimizer
 off), run on `@ethereumjs/evm` (Osaka), returns 6 for each program below except `split`, which
 returns 5.
 
 **Culprit.** The temporary of a memory target is `T memory mv = e;`, which copies at the component's
 position. `lowerReturn` (`Solidity/Syntax/Elab/Lower.lean:452`) has the same order: with no
-component reading a return variable, `return (st, inc());` is `m = st; k = inc();`.
+component reading a return variable, `return (st, inc());` is `m = st; k = inc();`. So has, by
+reading only, a tuple declaration (`direct`, `Stmt.lean:753`); `sol{ … }` has no syntax for one with
+a data location, and no theorem here covers it.
 
 **Witness.** `callee`, `postInc`, `array` and `returned` are derivable and false of the compiled
 code; `run_callee` and `run_returned` are the typed runs. `split` is the program whose result the
 model gives to the tuple.
 
-**The source semantics** agrees with solc on the tuple declaration, whose values it converts after
+**The source semantics** (not the calculus) agrees with solc on the tuple declaration, whose values it converts after
 the evaluation (`pushVals`), and not on the `return`, whose components it converts one by one
 (`retTuple`, `Solidity/Source/Eval.lean:1160`): the `#guard`s at the end.
 
 **Not a documented limit.** `docs/solc-alignment.md` ("Evaluation order") records the implicit
 copies of *internal-call arguments* as a via-IR gap (`copiesBeforeEffects`). This is a tuple, and
-legacy differs as well.
+legacy differs as well. The same section's "Reference-source/target ordering also has documented
+limits" names no case, and the reference-return tuples listed as open in `docs/semantic-gaps.md` are
+a missing feature, where `returned` is accepted.
 
 **Suggested fix.** Bind a storage component of a memory target to a storage alias and copy it with
-the assignments, or refuse the tuple when a later component has an effect; the same in
-`lowerReturn`, and in `retTuple`.
+the assignments, or refuse the tuple when a later component has an effect; the same for
+declarations, in `lowerReturn` and in `retTuple`.
 -/
 
 namespace Solidity.HuntTuples
