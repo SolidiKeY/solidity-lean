@@ -12,3 +12,6 @@ def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option 
 termination_by structural fuel
 
 end Solidity.Yul.Compilation.SequenceCompilation
+
+/-- info: 'Solidity.Yul.Compilation.SequenceCompilation.lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.SequenceCompilation.lower

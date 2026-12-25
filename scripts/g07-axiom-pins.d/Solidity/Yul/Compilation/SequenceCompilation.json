@@ -1,0 +1,7 @@
+{
+ "Solidity/Yul/Compilation/SequenceCompilation.lean:Solidity.Yul.Compilation.SequenceCompilation.lower": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

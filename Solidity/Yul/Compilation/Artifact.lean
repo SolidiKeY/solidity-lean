@@ -3,8 +3,9 @@ import Solidity.Yul.Compilation.WordControl
 import Solidity.Yul.Compilation.WordExecution
 /-! Intrinsic normal-completion artifact for the existing Yul/Compilation
 source and model. Both directions retain the complete frame and newer prefix.
-Each statement form exports a constructor of this one type, and `Forms.visit`
-is the one inspection of the original statement; a refusal stays `none`.
+Each statement form exports a constructor of this one type, and the
+visitors of those forms inspect the statement through `Forms.visit`; leaves may
+be other compilers, and a refusal stays `none`.
 This type is not an assertion that every statement compiles.
 Image retains original producer data for explicitly lossless transport. -/
 namespace Solidity.Yul.Compilation
@@ -235,7 +236,7 @@ structure Forms (depth : Nat) where
     (post : Stmt [] [] ⟨c.function,false⟩ n) (body : Stmt [] [] ⟨c.function,true⟩ n),
     Option (Artifact depth (.for_ (c := c) pre test post body)) := fun _ _ _ _ => leaf _
 
-/-- The one inspection of the original statement constructor. -/
+/-- The statement inspection shared by the artifact visitors. -/
 def Forms.visit (forms : Forms depth) (stmt : Stmt [] [] c n) : Option (Artifact depth stmt) := by
   apply Stmt.casesOn (motive_1 := fun F X c n stmt =>
     match F,X with

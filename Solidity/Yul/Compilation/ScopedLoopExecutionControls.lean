@@ -71,9 +71,6 @@ theorem loop_source (b c : Scalar.Word) (nonzero : b ≠ 0) :
    work body.profile (sourceLocals #v[0,c]) = _
  rfl
 
-theorem guard_selected : condition.lowered.code 0 = some guard.program ∧
- WordMachine.selectCode guard.program = some guard.code := ⟨guard.emitted,guard.selected⟩
-
 theorem target_done (b c : Scalar.Word) (nonzero : b ≠ 0) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run code {m with stack := coreWord b::coreWord c::caller} =
  .ok {m with stack := coreWord 0::coreWord c::caller} 0 := by
@@ -127,9 +124,6 @@ def wholeSource : Solidity.Yul.Stmt [] [] root 2 := .for_ .skip (.local 0) .skip
  Quot.sound] -/
 #guard_msgs in
 #print axioms loop_source
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.guard_selected' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms guard_selected
 /-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.target_done' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

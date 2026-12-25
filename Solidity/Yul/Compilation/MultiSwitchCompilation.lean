@@ -5,7 +5,7 @@ dispatch. The selector is computed once; case fuel and default runtime horizon
 remain distinct. This supplies no new source/checker admission or G24 closure. -/
 namespace Solidity.Yul.Compilation.MultiSwitchCompilation
 open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
-open CaseCompilation (Chosen Dispatch)
+open CaseCompilation (Dispatch)
 
 variable {c : Control} {n fc : Nat} {test : Expr [] [] n 1} {arms : Cases [] [] c n} {fallback : Stmt [] [] c n}
 

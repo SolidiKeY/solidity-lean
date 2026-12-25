@@ -24,25 +24,6 @@ abbrev SourceModel {c : Control} {n : Nat} (stmt : Stmt [] [] c n)
  Evm.run code {m with stack := locals.toList.map coreWord++caller} =
  .ok {m with stack := out.toList.map coreWord++caller} 0
 
-theorem seq_forward {c : Control} {n : Nat} {a b : Stmt [] [] c n}
- (leftProfile : StmtWordP a) (rightProfile : StmtWordP b) (qa qb : List Evm.Instr)
- (m : Evm.Machine) (caller : List Evm.Word)
- (leftLaw : SourceModel a leftProfile qa m caller) (rightLaw : SourceModel b rightProfile qb m caller) :
- SourceModel (.seq a b) ⟨leftProfile,rightProfile⟩ (qa++qb) m caller := by
- intro horizon locals result ran
- cases horizon with
- | zero => cases ran
- | succ horizon =>
-   change Option.bind (evalStmt horizon .nil True.intro _ leftProfile (sourceLocals locals)) _ = some result at ran
-   obtain ⟨middle,first,remaining⟩ := Option.bind_eq_some_iff.mp ran
-   obtain ⟨mid,same,firstRun⟩ := leftLaw horizon locals middle first
-   subst middle
-   change evalStmt horizon .nil True.intro _ rightProfile (sourceLocals mid) = some result at remaining
-   obtain ⟨out,same,lastRun⟩ := rightLaw horizon mid result remaining
-   refine ⟨out,same,?_⟩
-   rw [Evm.run_append_ok firstRun]
-   exact lastRun
-
 abbrev ModelSource {c : Control} {n : Nat} (stmt : Stmt [] [] c n)
  (profile : StmtWordP stmt) (code : List Evm.Instr) (caller : List Evm.Word) :=
  ∀ (locals : Vector Scalar.Word n) (m final : Evm.Machine) (skip : Nat),
