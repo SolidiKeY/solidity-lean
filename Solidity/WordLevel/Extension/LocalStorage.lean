@@ -26,7 +26,7 @@ def storeLocal (G : Geometry) (P : Params) (base : Nat) (q : TPath C p) (x : Idx
 theorem LocalRel.set_tmp (hb : 0 < base) (h : LocalRel base env ws) (v : Nat) :
     LocalRel base env
       { ws with locals := fun x => if x = tmp then v else ws.locals x } := fun q i => by
-  have : Evm.lvl base i ≠ tmp := by simp only [Evm.lvl, tmp]; omega
+  have : Evm.lvl base i ≠ tmp := Nat.ne_of_gt (Nat.lt_of_lt_of_le hb (Evm.le_lvl base i))
   simp only [if_neg this]; exact h q i
 
 variable {V : LayoutView} (hg : V.Geometric) (P : Params)
@@ -161,8 +161,9 @@ theorem loadBinStoreProg_run (τ : State C Γ) {op : BinOp} (hand : op ≠ .and)
     simp only [Except.map, TEnv.get_set]
 
 include hg in
-/-- **The intrinsic run, the word run and the EVM code agree**: the three revert together, or
-the final word state represents the final typed environment and storage. -/
+/-- **The intrinsic run, the word run and the EVM code agree**: either the intrinsic run and the
+code revert and the word run has no result, or the final word state represents
+the final typed environment and storage. -/
 theorem loadBinStoreProg_evm (hf : Frag C) (hb : 0 < base) (τ : State C Γ)
     (hr : Rel V.geometry P C τ.storage ws.phys) (hl : LocalRel base τ.env ws) (hm : SimB ws m)
     {op : BinOp} (hop : Evm.binInFrag op p = true) (hand : op ≠ .and) (hor : op ≠ .or)
