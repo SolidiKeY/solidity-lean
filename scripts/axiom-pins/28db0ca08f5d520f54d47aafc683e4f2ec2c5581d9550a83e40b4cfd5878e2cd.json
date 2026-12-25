@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.choiceFamily_heads": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.choiceFamily_two": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.common_order_concat": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.common_order_extra": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.concrete_contracts": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.erase_first": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.first_active": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.fuelBound_least": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.linearize_of_linearizeF": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.linearize_succ": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.linearizeF_of_path": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.merge_budget": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.nameAt_past": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.parents_linearize": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.path_concat": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.redundant_bases": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.residual_length": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.resolution_pipeline": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.sentinel_not_good": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.stuck_of_residual": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

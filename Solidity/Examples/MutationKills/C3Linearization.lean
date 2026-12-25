@@ -8,10 +8,11 @@ One-change mutants of the definitions of `Frontend/C3Exactness/` and of `Env.mer
 `Env.linearizeF` and `Env.linearize`, which they describe (protocol of
 `docs/audits/direction-tools/mutation-run/`).  Each theorem of the first four sections fails
 under a mutant that the C3 modules accepted, or refused only by the form of a proof whose
-statement stayed true; its docstring names the mutant.
+statement stayed true; the docstrings name the mutants.
 
 The last section holds the equivalent mutants: the changed definition gives the same results,
-so no true statement about those results tells the two apart.  Each theorem there says why.
+so no true statement about those results tells the two apart.  The theorems there say why,
+or are steps of such a theorem.
 -/
 
 namespace Solidity.Examples.MutationKills.C3Linearization
@@ -62,9 +63,10 @@ theorem common_order_concat {ls : List (List α)} {out : List α} {x : α}
       hx (List.mem_singleton.mp hb ▸ he ▸ ha)⟩,
     fun l hl => (hc.2 l hl).trans (List.sublist_append_left _ _)⟩
 
-/-- The premises of `common_order_concat` hold somewhere: `1` extends the order `[0]` of `[[0]]`. -/
-theorem common_order_extra : CommonOrder ([[0]] : List (List Nat)) [0, 1] :=
-  common_order_concat (out := [0]) (by unfold CommonOrder; decide) (by decide)
+/-- The same on one input: `1` occurs in no list of `[[0]]`.  Same mutant. -/
+theorem common_order_extra : CommonOrder ([[0]] : List (List Nat)) [0, 1] := by
+  unfold CommonOrder
+  decide
 
 /-! ## Declaration positions -/
 
@@ -163,6 +165,12 @@ theorem stuck_of_residual [DecidableEq α] {ls : List (List α)} {h : α} (hs : 
   obtain ⟨old, hold, rfl⟩ := List.mem_map.mp hl
   exact (hc.2 old (List.mem_filter.mp hold).1).filter _
 
+/-- An obstruction does not depend on the order of the lists.  Equivalent mutant:
+`GraphBlocked.merge` puts the list of direct bases before the bases' linearizations. -/
+theorem stuck_append_comm [DecidableEq α] (ls ms : List (List α)) :
+    Stuck (ls ++ ms) ↔ Stuck (ms ++ ls) := by
+  simp only [stuck_iff_no_common_order, CommonOrder, List.mem_append, or_comm]
+
 /-- An inheritance edge at the end of a path. -/
 theorem path_concat {E : Env} {c b x : String} (hp : CyclePath E c b) (hx : x ∈ E.bases b) :
     CyclePath E c x := by
@@ -170,8 +178,8 @@ theorem path_concat {E : Env} {c b x : String} (hp : CyclePath E c b) (hx : x �
   | direct hb => exact .step hb (.direct hx)
   | step hb _ ih => exact .step hb (ih hx)
 
-/-- A successful run needs one unit of fuel for each declaration not yet on the path `S` that
-led to `c`, and one more. -/
+/-- One unit of fuel for each declaration not yet on the path `S` that led to `c`, and one more,
+is enough for whatever run succeeds. -/
 theorem linearizeF_of_path {E : Env} : ∀ (m k : Nat) (c : String) (S L : List String),
     E.linearizeF m c = some L → S.Nodup →
     (∀ s ∈ S, rank E s < E.decls.length ∧ CyclePath E s c) →
@@ -258,6 +266,10 @@ end Solidity.Examples.MutationKills.C3Linearization
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.stuck_of_residual
+/-- info: 'Solidity.Examples.MutationKills.C3Linearization.stuck_append_comm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.stuck_append_comm
 /-- info: 'Solidity.Examples.MutationKills.C3Linearization.path_concat' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.path_concat
 /-- info: 'Solidity.Examples.MutationKills.C3Linearization.linearizeF_of_path' depends on axioms: [propext,
