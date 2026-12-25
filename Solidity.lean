@@ -2283,6 +2283,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.RankCompose
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Calls
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Requests
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Structural
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
@@ -4340,7 +4343,10 @@ import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.Lower
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
+import Solidity.Semantics.Surface.LowerCorrect.Flags
+import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run
