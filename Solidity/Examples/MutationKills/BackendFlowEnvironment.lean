@@ -5,8 +5,8 @@ import Solidity.Backend.Environment.Frames
 
 Each theorem states a property of a definition of `Backend/Environment/Frames.lean`,
 `Backend/Environment/Metadata.lean` or `Backend/Environment/Crypto.lean` that fails under
-a one-change mutant of that definition, although the modules using the definition still
-checked under it (mutation run of the protocol in
+a one-change mutant of that definition, although the core modules using the definition
+still checked under it (mutation run of the protocol in
 `docs/audits/direction-tools/mutation-run/`). No mutant of `Backend/StructuredFlow/`
 needed one: each was killed by an existing theorem or is equivalent.
 -/
@@ -27,7 +27,7 @@ theorem sliceOpSupported_eq_isSome (f : Frame) (a b : Environment.Word) (m : Mem
     sliceOpSupported op = (sliceStep f (.op op) ⟨[a, b], m⟩).isSome := by
   cases op <;> rfl
 
-/-- A public getter is compiled with its own selector.
+/-- The declaration code of a getter pushes the getter's own selector.
 Mutant: `metadataSelector` refuses getters. -/
 theorem declarationCode_getter (d : SourceFunction) (s : Fin (2 ^ 32))
     (getter : d.callable = .getter s) : declarationCode d = some (selectorCode s) :=
