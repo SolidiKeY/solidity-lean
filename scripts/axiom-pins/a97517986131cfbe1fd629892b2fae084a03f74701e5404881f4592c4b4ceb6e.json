@@ -19,11 +19,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.exhausted_not_caught": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.idle": [
   "Classical.choice",
   "Quot.sound",
@@ -34,22 +29,12 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.library_calls_no_library": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.library_deployments": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.not_an_address": [],
- "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.panic_caught": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.self_call_moves_nothing": [
   "Classical.choice",
   "Quot.sound",
