@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean` | Costs, at the landed `potential`, of what the slice builtins and `abi.decode` generate, against the call that generates them: which stay below, which do not (`int256_fails`), and the exact inequality for a value type (`value_iff`). Arithmetic only; the header lists what is open. |
