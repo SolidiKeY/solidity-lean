@@ -36,14 +36,14 @@ refuse a memory declaration whose type holds a mapping.
 
 `TypedRuns` runs `sol[D]{ … }` from the fresh storage: `struct_with_mapping` (1), `array_regrown`
 (2), `one_element` (3), `memory_alias` (4), `shorter_longer` (5), `onto_itself` (6), `dangling` (7),
-`shared_structs` (8); the `#guard_msgs` are refusals that solc makes too.  `SourceRuns` runs programs
-of the same eight kinds as text through the Source semantics, which has no `push` or `pop`.  These
-are checks of the programs written here, not laws.
+`shared_structs` (8).  The `#guard_msgs` are refusals, which solc makes too except for the recursive
+struct.  `SourceRuns` runs programs of the same eight kinds as text through the Source semantics,
+which has no `push` or `pop`.  These are checks of the programs written here, not laws.
 
 **Limit, already recorded.** `push(v)` over a slot written through a dangling pointer lays `v` on a
 fresh slot, and solc copies over the old one (`docs/feature-work/roadmap-decisions-impact.md`, 2.11;
-`arrayPush` in `docs/feature-work/roadmap-g03-ledger.md`): `push_value_fresh`.  The empty `push()` is
-`Solidity/Examples/Tactics/StorageDangling.lean`.
+`arrayPush` in `docs/feature-work/roadmap-g03-ledger.md`): `push_value_fresh`.  The empty `push()`
+is in `Solidity/Examples/Tactics/StorageDangling.lean`.
 
 **Refused.** A copy whose source lies inside its target needs a recursive struct
 (`root = root.kids[0]`, which solc copies in place, member by member).  `contract!{ … }` refuses the
