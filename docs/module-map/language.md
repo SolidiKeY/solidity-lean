@@ -254,6 +254,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/Stmts.lean` | [elab-stmts-total.md](language.d/elab-stmts-total.md) |  |
 | `Syntax/Elab/Surface/Elab.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
 | `Syntax/Elab/Surface/Plain.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
+| `Examples/Semantics/Surface/ElabCompare.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
 | `Syntax/Elab/MeasureV3.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Syntax/Elab/MeasureV3/Foundation.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Syntax/Elab/MeasureV3/Narrow.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
