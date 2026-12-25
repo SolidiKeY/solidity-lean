@@ -15,6 +15,8 @@ Elab.KnotStable.CallDecreases.Bounds	2355	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Dispatching	26657	c06a57018b78f631
 Elab.KnotStable.CallDecreases.External	14742	c06a57018b78f631
 Elab.KnotStable.CallDecreases.Prefixes	33349	c06a57018b78f631
+Elab.KnotStable.DeclaredCallValue	13048	c06a57018b78f631
+Elab.KnotStable.DeclaredCallValue.Witness	13369	c06a57018b78f631
 Elab.KnotStable.Hoist	340595	c06a57018b78f631
 Elab.KnotStable.HoistArgumentTrace	1295	c06a57018b78f631
 Elab.KnotStable.HoistArithmeticConditional	86473	c06a57018b78f631
@@ -531,3 +533,4 @@ Sim.Examples	1350
 Sim.Lang	397
 Sim.Observation	1786
 Sim.Steps	1062
+Surface.Invariants	25504	c06a57018b78f631
