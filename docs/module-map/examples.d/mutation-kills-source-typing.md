@@ -1,0 +1,1 @@
+| `Examples/MutationKills/SourceTyping.lean` | Properties of the Source types and of type inference (`Source/Types.lean`, `ExpressionTyping.lean`, `LibraryTyping.lean`, `Infer.lean`) that fail under the mutants every `Solidity/Source` module naming the changed definition accepted. |
