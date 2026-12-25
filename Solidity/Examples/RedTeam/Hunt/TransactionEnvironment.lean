@@ -345,9 +345,11 @@ theorem Sender.not_zero_refuted : ¬ (⊢ dl!{ [ touch(); ] msg.sender != 0 }) :
 
 end Small
 
+/-! One traversal for all the theorems: they share the calculus below them. -/
+
 open Lean Elab Command in
 run_elab do
-  for target in [``Unfunded.calculus, ``Unfunded.callbacks, ``Unfunded.cannot_pay,
+  let targets := [``Unfunded.calculus, ``Unfunded.callbacks, ``Unfunded.cannot_pay,
       ``Unfunded.send_refuted, ``EnvInvariant.spec_constructor, ``EnvInvariant.spec_onTime,
       ``EnvInvariant.spec_mine, ``EnvInvariant.onTime_panics, ``EnvInvariant.mine_panics,
       ``Frames.internal_keeps, ``Frames.modifier_keeps, ``Frames.self_internal,
@@ -356,10 +358,11 @@ run_elab do
       ``Balance.noGain_quiet, ``Balance.noGain_refuted, ``Balance.deposit_keeps,
       ``Balance.sum_refuted, ``Balance.forced_refuted, ``Loop.counted_twice,
       ``Loop.covered_refuted, ``NonPayable.unguarded, ``NonPayable.reverts, ``Time.within,
-      ``Time.across_refuted, ``Sender.not_this_refuted, ``Sender.not_zero_refuted] do
-    let dependencies ← collectAxioms target
-    unless dependencies.all (fun name =>
-        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
-      throwError "unexpected logical dependencies for {target}: {dependencies}"
+      ``Time.across_refuted, ``Sender.not_this_refuted, ``Sender.not_zero_refuted]
+  let (_, found) := ((targets.forM CollectAxioms.collect).run (← getEnv)).run {}
+  unless found.axioms.all (fun name =>
+      [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+    throwError "unexpected logical dependencies: {found.axioms}"
+  unless targets.all found.visited.contains do throwError "a theorem was not visited"
 
 end Solidity.HuntTransactionEnvironment
