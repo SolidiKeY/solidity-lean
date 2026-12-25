@@ -1,6 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Discard
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Inert
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoweredLoop
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 
@@ -15,9 +17,9 @@ This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 theorems are. An own expression must be `quiet` after the passes: otherwise the
 hoister elaborates generated statements, and some of their bounds need the size
 of an earlier hoist's output. Every other form is left open: initialized
-declarations and `T memory x;`, `=` and tuples, the operators outside
-`hasCompoundAssign`, push arithmetic inside `unchecked`, reasons and custom
-errors, `return e`, discarded expressions, calls, sends and `try`. -/
+declarations, `=` and tuples, the operators outside `hasCompoundAssign`, push
+arithmetic inside `unchecked`, computed reasons, `revertRaw` and custom errors,
+calls, value calls that forward the gas and `try`. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
@@ -25,7 +27,7 @@ open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 def ownHoisted : RawStmt → Bool
   | .ite .. | .require _ | .assert _ | .incDec .. | .opAssign .. | .declPush ..
   | .declStoragePush .. | .delete _ | .assignIncDec .. | .assignPush .. | .pushIncDec ..
-  | .pushOpAssign .. => true
+  | .pushOpAssign .. | .requireMsg .. | .requireReason .. | .eval _ | .send .. => true
   | _ => false
 
 /-- Inequalities on the potential, at the readers production uses. -/
@@ -52,6 +54,11 @@ structure StmtBounds [FreshNames] (C : Contract) (p : Call → ElabScope → Nat
   when `quiet`, hands only smaller calls to the knot, at the same reader. -/
   own : ∀ s s' Γ sc, ownHoisted s = true → Prepared C sc Γ s s' →
     ∀ e ∈ s'.exprs, quiet e = true → ∀ r ∈ requests C e, p (.hoist r) sc < p (.stmt s) sc
+  /-- The revert `require(c, "m");` generates, at its branch reader. -/
+  message : ∀ c m sc, p (.stmt (.revertMsg m)) {sc with top := false} < p (.stmt (.requireMsg c m)) sc
+  /-- The revert `require(c, s);` generates from a literal prepared reason, at its branch reader. -/
+  reason : ∀ c c' m m' Γ sc, Prepared C sc Γ (.requireReason c m) (.requireReason c' m') →
+    m'.bytesLit?.isSome = true → p (.stmt (.revertReason m')) {sc with top := false} < p (.stmt (.requireReason c m)) sc
   /-- What a source loop is lowered to, after its passes, is below it at the same reader. -/
   loop : ∀ s s' Γ sc ss, sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss →
     ∀ t ∈ ss, p (.stmt t) sc < p (.stmt s) sc
@@ -268,5 +275,55 @@ theorem pushOpAssign (b : StmtBounds C p) (op : BinOp) (e r : RawExpr) (sc st me
     StmtSelectedDecreasesAt C p (.pushOpAssign op e r) sc st memo :=
   pushOpAssign_below op e r sc st memo checked fun e' r' prep a ha => ⟨calm e' r' prep a ha, fun _ hr =>
     own_under b rfl prep (by simpa [RawStmt.exprs] using ha) (calm e' r' prep a ha) hr⟩
+
+/-- `T memory x;` asks nothing of the potential. -/
+theorem declMemory (T : RawTy) (x : String) (sc st memo) :
+    StmtSelectedDecreasesAt C p (.declMemory T x none) sc st memo := declMemory_below T x sc st memo
+
+/-- `return e;` reaches production only outside a function's body, where it is refused. -/
+theorem returned (e : RawExpr) (sc st memo) : StmtSelectedDecreasesAt C p (.ret (some e)) sc st memo :=
+  ret_below e sc st memo
+
+/-- Operands evaluated and dropped, `quiet` once prepared. -/
+theorem discarded (b : StmtBounds C p) (args : List RawExpr) (sc st memo)
+    (calm : ∀ args', Prepared C sc st.1 (.eval args) (.eval args') → ∀ a ∈ args', quiet a = true) :
+    StmtSelectedDecreasesAt C p (.eval args) sc st memo :=
+  eval_below args sc st memo fun args' prep a ha =>
+    ⟨calm args' prep a ha, fun _ hr => own_under b rfl prep ha (calm args' prep a ha) hr⟩
+
+/-- `x = r.send(a);`, whose prepared receiver and amount are `quiet`. A value call
+that forwards all the gas may run `receive` and is not covered. -/
+theorem send (b : StmtBounds C p) (T : Option RawTy) (x r a : RawExpr) (sc st memo)
+    (calm : ∀ x' r' a', Prepared C sc st.1 (.send T x r a false) (.send T x' r' a' false) →
+      quiet r' = true ∧ quiet a' = true) :
+    StmtSelectedDecreasesAt C p (.send T x r a false) sc st memo :=
+  send_below T x r a sc st memo fun x' r' a' prep e he => by
+    have hq : quiet e = true := he.elim (· ▸ (calm x' r' a' prep).1) (· ▸ (calm x' r' a' prep).2)
+    exact ⟨hq, fun _ hr => own_under b rfl prep
+      (by rcases he with rfl | rfl <;> cases T <;> simp [RawStmt.exprs]) hq hr⟩
+
+/-- `require(c, "m");` whose prepared condition is `quiet`. -/
+theorem requireMsg (b : StmtBounds C p) (c : RawExpr) (m : String) (sc st memo)
+    (calm : ∀ c', Prepared C sc st.1 (.requireMsg c m) (.requireMsg c' m) → quiet c' = true) :
+    StmtSelectedDecreasesAt C p (.requireMsg c m) sc st memo :=
+  requireMsg_below c m sc st memo
+    (own_single b (.requireMsg · m) rfl (by simp [RawStmt.exprs]) calm)
+    fun _ _ => under_branch rfl rfl rfl (b.message c m sc)
+
+/-- `revert(s);` whose prepared reason is a literal. A computed reason may
+be bound to a memory local after its hoist, and is not covered. -/
+theorem revertReason (m : RawExpr) (sc st memo)
+    (literal : ∀ m', Prepared C sc st.1 (.revertReason m) (.revertReason m') → m'.bytesLit?.isSome = true) :
+    StmtSelectedDecreasesAt C p (.revertReason m) sc st memo := revertReason_below m sc st memo literal
+
+/-- `require(c, s);` whose prepared reason is a literal and condition `quiet`. -/
+theorem requireReason (b : StmtBounds C p) (c m : RawExpr) (sc st memo)
+    (calm : ∀ c' m', Prepared C sc st.1 (.requireReason c m) (.requireReason c' m') →
+      m'.bytesLit?.isSome = true ∧ quiet c' = true) :
+    StmtSelectedDecreasesAt C p (.requireReason c m) sc st memo :=
+  requireReason_below c m sc st memo fun c' m' prep =>
+    ⟨(calm c' m' prep).1, (calm c' m' prep).2,
+      fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm c' m' prep).2 hr,
+      fun _ _ => under_branch rfl rfl rfl (b.reason c c' m m' st.1 sc prep (calm c' m' prep).1)⟩
 
 end Solidity.ElabAgree.StmtDecreases
