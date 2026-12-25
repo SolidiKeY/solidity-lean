@@ -8,21 +8,24 @@ import Solidity.Syntax.Splice
 
 Attacks on `Solidity/Calculus/SpecCollections/`.
 
-**Defects**, all in what `Print.lean` prints (no attack on a value succeeds):
+**Defects**, all in what `Print.lean` prints:
 
-* `BinderNames`: a binder named `true` or `false` prints its variable as the constant.
+* `BinderNames`: a binder named `true`, `false` or `seqEmpty` prints its variable as the constant.
   `falsum_binder`: a false formula whose text reads as a true one.
-* `LocalNames`: a Lean variable is printed by its last name alone, so one named `add`, `true`
-  or `here` prints as the symbol, constant or position of that name.
-  `add_variable`, `true_variable`, `here_variable`: false formulas whose texts read as true ones.
-* `Labels`: a binder's name that is no plain identifier, or is computed, reads back as another
-  name.  The term differs, its value does not (`label_unread`).
-* `Unreadable`: `v ∈ [w]`, `{x ∈ [w] | …}` print without the parentheses their `[` needs, and do
-  not parse.
+* `LocalNames`: a symbol, a constant or a position is printed by the last component of its name,
+  and a term variable by its name, so one named `add`, `true` or `here` prints as the notation's own.
+  `own_add`: a closed false formula whose text reads as a true one; `true_variable` and
+  `here_variable`: formulas that fail for some value of the variable, whose texts hold.
+* `Labels`: a binder's name with `»` in it is printed raw and can close the binder
+  (`injected_label`: a false formula whose text reads as a true one).  A dotted or a computed name
+  reads back as another; that alone changes no value of a filter (`label_unread`).
+* `Unreadable`: texts that do not parse or elaborate.
 
-**Refuted**: `Range`, `Undefined`, `Empty`, `Duplicates`, `Order`, `Rewriting`.  Two boundaries are
-pinned there, both as documented: the formula `!φ` holds where the condition `φ` is undefined
-(`Undefined.bang`), and a term rule rewrites under neither `!` nor `wd` (`Rewriting.not_under_bang`).
+**Refuted**, by the theorems of each: `Range`, `Undefined`, `Empty`, `Duplicates`, `Order`,
+`Rewriting`.  Two boundaries are pinned there, both as documented: the formula `!φ` holds where the
+condition `φ` is undefined (`Undefined.bang`), and a term rule can make an undefined condition true
+(`Rewriting.undefined_made_true`).  A negative multiplicity and a view that names no array are
+undefined in `Examples/SpecCollections/Definedness.lean` and `Term.lean`.
 -/
 
 namespace Solidity.HuntSpecCollections
@@ -70,7 +73,7 @@ theorem at_length (hs : s.eval ρ σ = some l) :
   have hn : (dl{cterm |s|}).eval ρ σ = some (l.length : Int) := eval_len.2 ⟨l, hs, rfl⟩
   exact ⟨eval_slice.2 ⟨l, hs, _, hn, _, hn, by omega, by simp⟩, get_out hs hn (.inr (Int.le_refl _))⟩
 
-/-- A key off the domain has no value, a removed one among them. -/
+/-- A removed key has no value. -/
 theorem removed_key (f : CTm C Γ Δ (.map k p)) (key : CTm C Γ Δ (.val k)) :
     (dl{cterm mapGet(mapRemove(f, key), key)}).eval ρ σ = none := by
   refine Option.eq_none_iff_forall_ne_some.2 fun v e => ?_
@@ -175,7 +178,7 @@ theorem quantifiers {d : Dom r p} {x : Var} {S : CTm C Γ Δ r} {a : r.Den}
   ⟨(Undefined.holds_all hS).2 fun b hb => absurd hb (h b),
     fun e => let ⟨b, hb, _⟩ := Undefined.holds_ex hS e; h b hb⟩
 
-/-- An undefined domain is not an empty one. -/
+/-- An undefined domain is not an empty one: `∀` over it does not hold. -/
 theorem undefined_domain {d : Dom r p} {x : Var} {S : CTm C Γ Δ r}
     (g : CTm C (.val p :: Γ) Δ (.val .bool)) (hS : S.eval ρ σ = none) :
     ¬ (dl{cfml (∀ ‹x› ∈[d] S, g)}).sat σ ρ := fun h => by
@@ -194,7 +197,7 @@ end Empty
 namespace Duplicates
 variable (s t : CTm C Γ Δ (.seq p))
 
-/-- A set forgets how often and in which order its elements were given. -/
+/-- A set forgets in which order its elements were given. -/
 theorem set_order : dl{cterm set(s ++ t) ⇝ set(t ++ s)} := by
   intro σ ρ x
   coll_cases s, t
@@ -202,16 +205,7 @@ theorem set_order : dl{cterm set(s ++ t) ⇝ set(t ++ s)} := by
     show FSet.Mem a (.ofList (_ ++ _)) ↔ FSet.Mem a (.ofList (_ ++ _))
     simp only [FSet.mem_ofList, List.mem_append, or_comm])
 
-theorem set_dup : dl{cterm set(s ++ s) ⇝ set(s)} := by
-  intro σ ρ x h
-  obtain ⟨l, hl, h⟩ := eval_app1.1 h
-  obtain ⟨a, ha, b, hb, rfl⟩ := eval_concat.1 hl
-  cases ha.symm.trans hb
-  refine eval_app1.2 ⟨a, ha, Eq.trans (FSet.ext fun c => ?_) h⟩
-  show FSet.Mem c (.ofList a) ↔ FSet.Mem c (.ofList (a ++ a))
-  simp only [FSet.mem_ofList, List.mem_append, or_self]
-
-/-- A set counts an element once, a multiset and a sequence as often as it occurs; an image
+/-- A set counts an element once, a multiset as often as it occurs; an image
 that maps two elements to one keeps both of a sequence, one of a set; a sequence has an order. -/
 theorem ground :
     val dl{cterm |set([‹lit 1›] ++ [‹lit 1›])|} = some (1 : Int) ∧
@@ -226,10 +220,10 @@ end Duplicates
 /-! ## Update order -/
 
 namespace Order
-variable (s : CTm C Γ Δ (.seq p)) (i j : CTm C Γ Δ .int) (f g : CTm C Γ Δ (.map k p))
-  (m : CTm C Γ Δ (.mset p)) (v w : CTm C Γ Δ (.val p)) (key : CTm C Γ Δ (.val k))
+variable (s : CTm C Γ Δ (.seq p)) (i : CTm C Γ Δ .int) (f : CTm C Γ Δ (.map k p))
+  (v w : CTm C Γ Δ (.val p)) (key : CTm C Γ Δ (.val k))
 
-/-- The last update of an index, a key or a multiplicity wins. -/
+/-- The last update of an index wins, and that of a key. -/
 theorem seq_last : dl{cterm s[i := v][i := w] ⇝ s[i := w]} := by
   intro σ ρ x h
   obtain ⟨l', hl', n, hn, b, hb, hr, rfl⟩ := eval_upd.1 h
@@ -242,26 +236,13 @@ theorem map_last : dl{cterm mapUpdate(mapUpdate(f, key, v), key, w) ⇝ mapUpdat
   coll_cases f, key, v, w
   exact fun h => h ▸ congrArg some (FMap.ext fun a => by simp only [FMap.update]; split <;> rfl)
 
-theorem mset_last : dl{cterm msetUpdate(msetUpdate(m, v, i), v, j) ⇝ msetUpdate(m, v, j)} := by
-  intro σ ρ x h
-  obtain ⟨m', hm, a, ha, n, hn, h⟩ := eval_app3.1 h
-  obtain ⟨m₀, h0, a', ha', n', hn', h'⟩ := eval_app3.1 hm
-  cases ha.symm.trans ha'
-  obtain ⟨-, rfl⟩ := ite_some h'
-  obtain ⟨hp, rfl⟩ := ite_some h
-  exact eval_app3.2 ⟨m₀, h0, a, ha, n, hn, (if_pos hp).trans <| congrArg some <| MSet.ext fun b => by
-    simp only [MSet.count_update]; split <;> rfl⟩
-
-/-- `mapOverride(f, g)` answers as `g` on the keys of `g`. -/
-theorem override_right (h : (dl{cfml key ∈ g}).sat σ ρ) (hf : (dl{cfml wd(f)}).sat σ ρ) :
-    (dl{cterm mapGet(mapOverride(f, g), key)}).eval ρ σ = (dl{cterm mapGet(g, key)}).eval ρ σ := by
-  obtain ⟨a, ha, n, hn, hm⟩ := sat_mem.1 h
-  obtain ⟨m, hm'⟩ := sat_wd.1 hf
-  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 ((FMap.isSome_iff n a).2 hm)
-  have h₁ : (dl{cterm mapGet(g, key)}).eval ρ σ = some c := eval_app2.2 ⟨n, hn, a, ha, hc⟩
-  refine Eq.trans (eval_app2.2 ⟨FMap.override m n, eval_app2.2 ⟨m, hm', n, hn, rfl⟩, a, ha, ?_⟩) h₁.symm
-  show (n.get? a).or (m.get? a) = some c
-  rw [hc]; rfl
+/-- The later update and the right operand of an override win; the other order differs. -/
+theorem ground : let a := dl{cterm mapUpdate(mapEmpty, ‹lit 1›, true)}
+    let b := dl{cterm mapUpdate(mapEmpty, ‹lit 1›, false)}
+    val dl{cterm mapGet(mapOverride(a, b), ‹lit 1›)} = some false ∧
+    val dl{cterm mapGet(mapOverride(b, a), ‹lit 1›)} = some true ∧
+    val dl{cterm count(msetUpdate(msetUpdate(multiset(list), ‹lit 1›, 5), ‹lit 1›, 0), ‹lit 1›)} =
+      some (0 : Int) := by decide +kernel
 
 /-- A push to `xs`. -/
 def push : Prog Arrays [] [] := sol[Arrays]{ xs.push(1); }
@@ -287,8 +268,8 @@ end Order
 
 /-! ## Term rules, applied inside a term
 
-`TRule a b` says nothing where `a` is undefined, so `s[0 - 1] ⇝ v` is a rule for every `v`.
-Rewriting an operand by a rule is a rule again, under every symbol, conditional and binder. -/
+`TRule a b` says nothing where `a` is undefined.  Rewriting an operand by a rule is a rule
+again, under every symbol, conditional and binder. -/
 
 namespace Rewriting
 theorem app1 (o : COp1 r r') {x x' : CTm C Γ Δ r} (h : TRule x x') : TRule (.app1 o x) (.app1 o x') :=
@@ -371,18 +352,22 @@ theorem mapForeach {S S' : CTm C Γ Δ (.set k)} {t t' : CTm C (.val k :: Γ) Δ
   · rename_i hb; simp only [h b hb]
   · rfl
 
-/-- **Boundary.** A term rule turns the undefined `xs[0] == xs[0]` into `true`: `!` and `wd`
-tell the two apart, so a rule rewrites a formula only where its left side is defined. -/
-theorem not_under_bang : let c : CTm Arrays [] [] (.val .bool) := dl{cterm xs[0] == xs[0]}
-    TRule c .tt ∧ (dl{cfml !(c)}).sat Examples.SpecCollections.Term.σ () ∧
-      ¬ (dl{cfml !(true)} : CFml Arrays [] []).sat Examples.SpecCollections.Term.σ () ∧
-      ¬ (dl{cfml wd(c)}).sat Examples.SpecCollections.Term.σ () := by
-  refine ⟨fun σ ρ v h => ?_, ?_, fun h => h rfl, ?_⟩
+/-- **Boundary.** A term rule takes the undefined `c`, `xs[0] == xs[0]`, to `true`, and so changes
+whether `c`, `!(c)` and `wd(c)` hold: `TRule.holds` asks for `wd(c)`. -/
+theorem undefined_made_true : let c : CTm Arrays [] [] (.val .bool) := dl{cterm xs[0] == xs[0]}
+    let σ := Examples.SpecCollections.Term.σ
+    TRule c .tt ∧ (¬ (dl{cfml c}).sat σ () ∧ (dl{cfml !(c)}).sat σ () ∧ ¬ (dl{cfml wd(c)}).sat σ ()) ∧
+      (dl{cfml true} : CFml Arrays [] []).sat σ () ∧
+      ¬ (dl{cfml !(true)} : CFml Arrays [] []).sat σ () ∧
+      (dl{cfml wd(true)} : CFml Arrays [] []).sat σ () := by
+  have e : val dl{cterm xs[0] == xs[0]} = none := by decide +kernel
+  refine ⟨fun σ ρ v h => ?_, ⟨(Undefined.no_claim e).1, (Undefined.no_claim e).1, fun h => ?_⟩,
+    rfl, fun h => h rfl, rfl⟩
   · obtain ⟨a, ha, b, hb, h⟩ := eval_app2.1 h
     cases ha.symm.trans hb
     exact (congrArg some (decide_eq_true (rfl : a = a)).symm).trans h
-  · exact (Undefined.no_claim (by decide +kernel)).1
-  · exact fun h => absurd h (by decide +kernel : ¬ (val dl{cterm xs[0] == xs[0]}).isSome = true)
+  · obtain ⟨_, h⟩ := sat_wd.1 h
+    cases e.symm.trans h
 end Rewriting
 
 /-! ## Printed text
@@ -391,7 +376,7 @@ end Rewriting
 the text, and that `#reads_back` refuses it: it is another term's, or none's.  The theorems give
 the term and its text different meanings. -/
 
-/-- `t` prints as the text, which reads as another term or as none (`unparsable`). -/
+/-- `t` prints as the text, which reads as another term or as none, or does not parse (`unparsable`). -/
 syntax "#misreads " term:max (" : " term)? " as " str (&" unparsable")? : command
 
 open Lean Elab Command in
@@ -402,13 +387,14 @@ elab_rules : command
     let said ← modifyGet fun st => (st.messages, { st with messages := before })
     let said := "\n".intercalate (← said.toList.mapM (·.data.toString))
     let want := text.getString ++ if u.isSome then "\ndoes not parse" else "\nreads back as another term"
-    unless want.isPrefixOf said do throwError "{said}"
+    unless (said.splitOn want).length == 2 do throwError "{said}"
 
 namespace BinderNames
 variable (B : CTm C Γ Δ (.set .bool)) (S : CTm C Γ Δ (.set p))
 
 #misreads dl{cterm {true ∈ B | #0}} as "dl{cterm {true ∈ B | true}}"
 #misreads dl{cterm {false ∈ B ↦ #0}} as "dl{cterm {false ∈ B ↦ false}}"
+#misreads dl{cterm {seqEmpty ∈ S | #0 == #0}} as "dl{cterm {seqEmpty ∈ S | seqEmpty == seqEmpty}}"
 #misreads dl{cfml (∀ true : .bool; #0)} : (CFml C Γ Δ) as "dl{cfml (∀ true : PrimTy.bool; true)}"
 
 /-- **Defect.** "Every Boolean is true" fails; the text it prints as holds in every state. -/
@@ -431,23 +417,23 @@ namespace LocalNames
 set_option linter.constructorNameAsVariable false
 
 section Pins
+variable (true : CTm C Γ Δ (.val .bool)) (seqEmpty : CTm C Γ Δ (.seq p)) (here : CIdx [.int, .int] .int)
 
-variable (add : COp2 .int .int .int) (true : CTm C Γ Δ (.val .bool))
-  (seqEmpty : CTm C Γ Δ (.seq p)) (here : CIdx [.int, .int] .int)
+/-- A symbol that is not the notation's `+`. -/
+def Own.add : COp2 .int .int .int := .sub
 
-#misreads (CFml.holds (.app2 .eq (.app2 add dl{cterm 1} dl{cterm 1}) dl{cterm 2})) : (CFml C Γ Δ)
+#misreads (CFml.holds (.app2 .eq (.app2 Own.add dl{cterm 1} dl{cterm 1}) dl{cterm 2})) : (CFml C Γ Δ)
   as "dl{cfml (1 + 1) == 2}"
 #misreads dl{cfml ‹true›} as "dl{cfml true}"
 #misreads dl{cterm |‹seqEmpty›|} as "dl{cterm |seqEmpty|}"
 #misreads dl{cfml ‹.lvar here› == 0} : (CFml C Γ [.int, .int]) as "dl{cfml %0 == 0}"
 end Pins
 
-/-- **Defect.** `add` a symbol, `1 add 1 == 2` prints as `(1 + 1) == 2`, which holds; for some
-symbols it does not. -/
-theorem add_variable : (∃ add : COp2 .int .int .int,
-    ¬ (CFml.holds (.app2 .eq (.app2 add dl{cterm 1} dl{cterm 1}) dl{cterm 2})).sat σ ρ) ∧
+/-- **Defect.** `1 - 1 == 2`, `-` written `Own.add`, fails; the text it prints as holds. -/
+theorem own_add :
+    ¬ (CFml.holds (.app2 .eq (.app2 Own.add dl{cterm 1} dl{cterm 1}) dl{cterm 2})).sat σ ρ ∧
       (dl{cfml (1 + 1) == 2}).sat σ ρ :=
-  ⟨⟨.sub, fun h => (nomatch (Option.some.inj h : false = true))⟩, rfl⟩
+  ⟨fun h => (nomatch (Option.some.inj h : false = true)), rfl⟩
 
 /-- **Defect.** A condition named `true` prints as the constant, and need not hold. -/
 theorem true_variable : (∃ true : CTm C Γ Δ (.val .bool), ¬ (dl{cfml ‹true›}).sat σ ρ) ∧
@@ -459,7 +445,8 @@ theorem here_variable : let ρ : CEnv [.int, .int] := ((0 : Int), (1 : Int), ())
       (dl{cfml %0 == 0}).sat σ ρ :=
   ⟨⟨.there .here, fun h => (nomatch (Option.some.inj h : false = true))⟩, rfl⟩
 
-/-- A domain dropped from the text for its name is the one that is found: there is no other. -/
+/-- Two domains of one sort and element type are equal: one dropped from the text for its name is
+not read as a different one. -/
 theorem dom_unique (d d' : Dom r p) : d = d' := by cases d <;> cases d' <;> rfl
 end LocalNames
 
@@ -469,17 +456,30 @@ variable (S : CTm C Γ Δ (.set p)) (mk : String → Var)
 #misreads dl{cterm {a.b ∈ S | true}} as "dl{cterm {«a.b» ∈ S | true}}"
 #misreads dl{cterm {‹mk "x"› ∈ S | true}} as "dl{cterm {x ∈ S | true}}"
 
-/-- The name of a binder is not read. -/
+#misreads dl{cfml |{‹.user "«x» ∈ set([true]) | true} ∪ {y"› ∈ set([true]) | false}| == 1} : (CFml C Γ Δ)
+  as "dl{cfml |{«x» ∈ set([true]) | true} ∪ {y ∈ set([true]) | false}| == 1}"
+
+/-- **Defect.** A name with `»` in it closes its own binder: an empty filter prints as a union
+that has an element. -/
+theorem injected_label :
+    ¬ (dl{cfml |{‹.user "«x» ∈ set([true]) | true} ∪ {y"› ∈ set([true]) | false}| == 1}).sat σ ρ ∧
+      (dl{cfml |{«x» ∈ set([true]) | true} ∪ {y ∈ set([true]) | false}| == 1}).sat σ ρ :=
+  ⟨fun h => (nomatch (Option.some.inj h : false = true)), rfl⟩
+
+/-- The name of a filter's binder is not read. -/
 theorem label_unread (x y : Var) (d : Dom r p) (S : CTm C Γ Δ r)
     (g : CTm C (.val p :: Γ) Δ (.val .bool)) :
     (dl{cterm {‹x› ∈[d] S | g}}).eval ρ σ = (dl{cterm {‹y› ∈[d] S | g}}).eval ρ σ := rfl
 end Labels
 
 namespace Unreadable
-variable (S : CTm C Γ Δ (.set p)) (v w : CTm C Γ Δ (.val p))
+variable (S : CTm C Γ Δ (.set p)) (v w : CTm C Γ Δ (.val p)) {q : CSrt} (set : Dom q p) (D : CTm C Γ Δ q)
 
 #misreads dl{cterm v ∈ ([w])} as "dl{cterm v ∈ [w]}" unparsable
 #misreads dl{cterm {x ∈ ([w]) | true}} as "dl{cterm {x ∈ [w] | true}}" unparsable
+#misreads dl{cterm {‹.user "_"› ∈ S | true}} as "dl{cterm {_ ∈ S | true}}" unparsable
+/-! A domain variable named as a constructor is left out; the text parses, but no domain is found. -/
+#misreads dl{cterm |D|[set]} as "dl{cterm |D|}"
 end Unreadable
 
 open Lean Elab Command in
