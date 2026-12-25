@@ -1,0 +1,52 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.lowerLoopsCorrect_iff_top": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.lowerLoopsCorrect_of_top": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.Out.drop_topExt": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.TopCheck.early_lowers": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.TopCheck.early_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.TopCheck.plain_lowers": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.TopCheck.plain_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.XLower.topBlock_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.XLower.topBlock_run_error_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.XLower.topBlock_run_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.XLower.topStart_thin": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Top.lean:Solidity.XProg.lowerLoops_ok_iff": [
+  "propext"
+ ]
+}

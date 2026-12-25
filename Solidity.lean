@@ -4341,6 +4341,7 @@ import Solidity.Semantics.Surface.Lower
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
+import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run
 import Solidity.Semantics.Surface.Syntax
