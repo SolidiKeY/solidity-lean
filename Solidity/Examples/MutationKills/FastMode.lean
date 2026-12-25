@@ -277,30 +277,34 @@ def readingOf (N : Ident) (id : Int) : CommandElabM Json :=
     return field "reading" (← ofExcept
       ((← ofExcept (Json.parse (← IO.FS.readFile path))).getArrVal? 0))
 
-/-- The answers of the function `#fast_export` defines, whose declaration is dropped. -/
-def exported (N : Ident) (sourceIds : List Int) : CommandElabM (List Json) := do
+/-- The answer of an exported function for one row. -/
+def answer (exported : String → String) (id : Int) : Json :=
+  let reply := (Json.parse (exported (Json.mkObj [("sourceId", toJson id)]).compress)).toOption
+  ((field "results" (reply.getD .null)).getArrVal? 0).toOption.getD .null
+
+/-- `test` of the function `#fast_export` defines, whose declaration is then dropped. -/
+def guardExport (N : Ident) (test : Term) : CommandElabM Unit := do
   let env ← getEnv
   try
     elabExportInput (← `(#fast_export $N:ident))
-    let type := .forallE `input (mkConst ``String) (mkConst ``String) .default
-    let f ← liftTermElabM <| unsafe Meta.evalExpr (String → String) type
-      (mkConst ((← getCurrNamespace) ++ `fastInput))
-    sourceIds.mapM fun i => do
-      let answer ← ofExcept (Json.parse (f (Json.mkObj [("sourceId", toJson i)]).compress))
-      ofExcept ((field "results" answer).getArrVal? 0)
+    elabCommand (← `(#guard $test $(mkIdent `fastInput)))
   finally setEnv env
 
--- `result` tests for callbacks only after its first walk, so `#fast_export` must refuse `kept`.  A skipped
--- row is not judged, and the clean reading is announced with its premise.
+-- `result` tests for callbacks only after its first walk, so `#fast_export` must refuse `kept`.
+-- A skipped row is not judged, and the clean reading is announced with its premise.
+def plainExport (f : String → String) : Bool :=
+  verdict (answer f 1) == ("proved", []) && field "reading" (answer f 1) == "solc"
+def refusingExport (f : String → String) : Bool :=
+  [7, 3].all (fun id => verdict (answer f id) == ("unsupported", [])) &&
+    verdict (answer f 5) == ("skip", [])
+def cleanExport (f : String → String) : Bool :=
+  verdict (answer f 1) == ("proved", []) && field "reading" (answer f 1) == "clean" &&
+    ((field "obligation" (answer f 1)).compress.splitOn "cleanTail").length == 2
+
+run_cmd guardExport (mkIdent ``Small) (mkIdent ``plainExport)
+run_cmd guardExport (mkIdent ``Small) (mkIdent ``refusingExport)
+run_cmd guardExport (mkIdent ``Quiet) (mkIdent ``cleanExport)
 run_cmd do
-  let [idle, kept, recur, skipped] ← exported (mkIdent ``Small) [1, 7, 3, 5] | throwError "rows"
-  expect "plain row" (verdict idle == ("proved", []) && field "reading" idle == "solc")
-  expect "payment refused" (verdict kept == ("unsupported", []))
-  expect "recursion refused" (verdict recur == ("unsupported", []))
-  expect "skipped row" (verdict skipped == ("skip", []))
-  let [quiet] ← exported (mkIdent ``Quiet) [1] | throwError "rows"
-  expect "clean row" (verdict quiet == ("proved", []) && field "reading" quiet == "clean" &&
-    ((field "obligation" quiet).compress.splitOn "cleanTail").length == 2)
   expect "readings" ((← readingOf (mkIdent ``Quiet) 1) == "clean" &&
     (← readingOf (mkIdent ``Small) 1) == "solc" && (← readingOf (mkIdent ``Small) 2) == "solc")
 
@@ -340,7 +344,7 @@ local elab "scripted " called:str : tactic => do
   | "metavariable" => close (← Meta.mkFreshExprMVar (← goal.getType))
   | "ill-typed" => close (mkApp (mkConst ``Nat.succ) (mkConst ``True.intro))
   | "other statement" => close (mkConst ``True.intro)
-  | "axiom" => close (mkApp (.lam `h (mkConst ``True) good .default) (mkConst ``Lean.trustCompiler))
+  | "untrusted" => close (mkApp (.lam `h (mkConst ``True) good .default) (mkConst ``Lean.trustCompiler))
   | "unshared" => if options.getBool `sol.prove.sharedResidues then stop
   | "exhausted" =>
     IO.addHeartbeats (← readThe Core.Context).maxHeartbeats
@@ -369,7 +373,7 @@ run_cmd do
       ("metavariable", "error", "incomplete proof term"),
       ("ill-typed", "error", "native candidate failed detached kernel checking"),
       ("other statement", "error", "native candidate does not have the exact source target type"),
-      ("axiom", "unsupported", "proof uses nonstandard axioms")] do
+      ("untrusted", "unsupported", "proof uses nonstandard axioms")] do
     let ((s, _), r, _) ← scriptedRow script 2
     expect s!"{script}: {s} {r}" (s == status && r == Json.str reason)
 
@@ -411,7 +415,7 @@ run_cmd liftTermElabM do
                         value := mkConst ``Lean.trustCompiler }
   let accepted ← standardProof (mkConst `behind)
   setEnv env
-  if accepted then throwError "axiom behind a theorem"
+  if accepted then throwError "nonstandard axioms behind a theorem"
   unless ← standardProof (mkConst ``pays_valid) do throwError "standard proof refused"
 
 /-- info: 'Solidity.Examples.MutationKills.FastMode.arithmeticLeaf_valid' depends on axioms: [propext,
