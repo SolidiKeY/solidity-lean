@@ -1,0 +1,41 @@
+{
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.Prog.surface_wk": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XProg.run_wk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XProg.run_wk_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XProg.run_wk_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XProg.run_wk_normal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XProg.runTop_wk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XProg.wk_over": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XStmt.run_wk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XStmt.wk_over": [
+  "propext"
+ ]
+}
