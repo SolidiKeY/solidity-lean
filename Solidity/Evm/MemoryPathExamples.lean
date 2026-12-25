@@ -65,38 +65,116 @@ private theorem arrayRefs {p : PrimTy} (r : HRef H (.array (.prim p))) :
         | zero => cases hi
         | succ i => cases hi
 
+/-! The members of `Leaf`, `Holder` and `Wrapper`, read off the contract once. -/
+
+private theorem leaf_def : structDef leafName = [("n", Ty.uint), ("flag", Ty.bool)] := by
+  decide +kernel
+private theorem holder_def : structDef holderName = [("leaf", .ref (.struct leafName)),
+    ("items", .ref (.array (.prim .uint))), ("marker", Ty.bool)] := by
+  decide +kernel
+private theorem wrapper_def : structDef wrapperName =
+    [("holder", .ref (.struct holderName)), ("own", Ty.uint)] := by
+  decide +kernel
+
+private theorem leaf_lookup {f : Name} {T : Ty} (h : lookupBy f (structDef leafName) = some T) :
+    (f = "n" ∧ T = .uint) ∨ (f = "flag" ∧ T = .bool) := by
+  rw [leaf_def] at h
+  simp only [lookupBy] at h
+  split at h
+  · cases h; exact .inl ⟨‹_›, rfl⟩
+  · split at h
+    · cases h; exact .inr ⟨‹_›, rfl⟩
+    · cases h
+
+private theorem holder_lookup {f : Name} {T : Ty} (h : lookupBy f (structDef holderName) = some T) :
+    (f = "leaf" ∧ T = .ref (.struct leafName)) ∨ (f = "items" ∧ T = .ref (.array (.prim .uint))) ∨
+      (f = "marker" ∧ T = .bool) := by
+  rw [holder_def] at h
+  simp only [lookupBy] at h
+  split at h
+  · cases h; exact .inl ⟨‹_›, rfl⟩
+  · split at h
+    · cases h; exact .inr (.inl ⟨‹_›, rfl⟩)
+    · split at h
+      · cases h; exact .inr (.inr ⟨‹_›, rfl⟩)
+      · cases h
+
+private theorem wrapper_lookup {f : Name} {T : Ty} (h : lookupBy f (structDef wrapperName) = some T) :
+    (f = "holder" ∧ T = .ref (.struct holderName)) ∨ (f = "own" ∧ T = .uint) := by
+  rw [wrapper_def] at h
+  simp only [lookupBy] at h
+  split at h
+  · cases h; exact .inl ⟨‹_›, rfl⟩
+  · split at h
+    · cases h; exact .inr ⟨‹_›, rfl⟩
+    · cases h
+
+private theorem leaf_n : lookupBy "n" (structDef leafName) = some (.prim .uint) := by
+  rw [leaf_def]; rfl
+private theorem leaf_flag : lookupBy "flag" (structDef leafName) = some (.prim .bool) := by
+  rw [leaf_def]; rfl
+private theorem holder_leaf : lookupBy "leaf" (structDef holderName) =
+    some (.ref (.struct leafName)) := by
+  rw [holder_def]; rfl
+private theorem holder_items : lookupBy "items" (structDef holderName) =
+    some (.ref (.array (.prim .uint))) := by
+  rw [holder_def]; rfl
+private theorem holder_marker : lookupBy "marker" (structDef holderName) = some (.prim .bool) := by
+  rw [holder_def]; rfl
+private theorem wrapper_holder : lookupBy "holder" (structDef wrapperName) =
+    some (.ref (.struct holderName)) := by
+  rw [wrapper_def]; rfl
+private theorem wrapper_own : lookupBy "own" (structDef wrapperName) = some (.prim .uint) := by
+  rw [wrapper_def]; rfl
+
+/-! Each object's words, evaluated together. -/
+
+private theorem leaf_words : (base leaf.id).val + (structDef leafName).length ≤ W ∧
+    machine.mem ((base leaf.id).val + fieldOffset (structDef leafName) "n") = w[7] ∧
+    (hp.field leaf leaf_n).1 = (wmod 7).1 ∧
+    machine.mem ((base leaf.id).val + fieldOffset (structDef leafName) "flag") =
+      .val (bword (hp.field leaf leaf_flag)) := by decide +kernel
+private theorem holder_words : (base holder.id).val + (structDef holderName).length ≤ W ∧
+    machine.mem ((base holder.id).val + fieldOffset (structDef holderName) "leaf") =
+      .val (base (hp.field holder holder_leaf).id) ∧
+    machine.mem ((base holder.id).val + fieldOffset (structDef holderName) "items") =
+      .val (base (hp.field holder holder_items).id) ∧
+    machine.mem ((base holder.id).val + fieldOffset (structDef holderName) "marker") =
+      .val (bword (hp.field holder holder_marker)) := by decide +kernel
+private theorem wrapper_words : (base wrapper.id).val + (structDef wrapperName).length ≤ W ∧
+    machine.mem ((base wrapper.id).val + fieldOffset (structDef wrapperName) "holder") =
+      .val (base (hp.field wrapper wrapper_holder).id) ∧
+    machine.mem ((base wrapper.id).val + fieldOffset (structDef wrapperName) "own") = w[99] ∧
+    (hp.field wrapper wrapper_own).1 = (wmod 99).1 := by decide +kernel
+
 private theorem leaf_repr : StructRepr hp leaf (base leaf.id) machine := by
-  refine ⟨by decide +kernel, ?_⟩
+  refine ⟨leaf_words.1, ?_⟩
   intro f p hf
-  change lookupBy f [("n", Ty.uint), ("flag", Ty.bool)] = some (.prim p) at hf
-  by_cases hn : f = "n"
-  · subst f; cases hf; exact ReprV.uint_of rfl
-  · by_cases hb : f = "flag"
-    · subst f; cases hf; rfl
-    · simp only [lookupBy, hn, hb, if_false, reduceCtorEq] at hf
+  rcases leaf_lookup hf with ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> cases h
+  · exact ⟨wmod 7, leaf_words.2.1, leaf_words.2.2.1⟩
+  · exact leaf_words.2.2.2
 
 private theorem holder_repr : StructRepr hp holder (base holder.id) machine := by
-  refine ⟨by decide +kernel, ?_⟩
+  refine ⟨holder_words.1, ?_⟩
   intro f p hf
-  change lookupBy f [("leaf", .ref (.struct leafName)), ("items", .ref (.array (.prim .uint))),
-    ("marker", Ty.bool)] = some (.prim p) at hf
-  by_cases hl : f = "leaf"
-  · subst f; cases hf
-  · by_cases hi : f = "items"
-    · subst f; simp only [lookupBy, hl, if_false, if_true] at hf; cases hf
-    · by_cases hm : f = "marker"
-      · subst f; simp only [lookupBy, hl, hi, if_false, if_true] at hf; cases hf; rfl
-      · simp only [lookupBy, hl, hi, hm, if_false, reduceCtorEq] at hf
+  rcases holder_lookup hf with ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> cases h
+  exact holder_words.2.2.2
 
 private theorem wrapper_repr : StructRepr hp wrapper (base wrapper.id) machine := by
-  refine ⟨by decide +kernel, ?_⟩
+  refine ⟨wrapper_words.1, ?_⟩
   intro f p hf
-  change lookupBy f [("holder", .ref (.struct holderName)), ("own", Ty.uint)] = some (.prim p) at hf
-  by_cases hh : f = "holder"
-  · subst f; cases hf
-  · by_cases ho : f = "own"
-    · subst f; simp only [lookupBy, hh, if_false, if_true] at hf; cases hf; exact ReprV.uint_of rfl
-    · simp only [lookupBy, hh, ho, if_false, reduceCtorEq] at hf
+  rcases wrapper_lookup hf with ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> cases h
+  exact ⟨wmod 99, wrapper_words.2.2.1, wrapper_words.2.2.2⟩
+
+/-- The three struct objects occupy the words 32-33, 48-50 and 56-57. -/
+private theorem struct_spans {s : Name} (r : HRef H (.struct s)) :
+    (r.id = 0 ∧ (base r.id).val = 32 ∧ (structDef s).length = 2) ∨
+      (r.id = 2 ∧ (base r.id).val = 48 ∧ (structDef s).length = 3) ∨
+      (r.id = 3 ∧ (base r.id).val = 56 ∧ (structDef s).length = 2) := by
+  rcases structRefs r with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ <;> cases hr
+  · rw [leaf_def]; exact .inl (by decide +kernel)
+  · rw [holder_def]; exact .inr (.inl (by decide +kernel))
+  · rw [wrapper_def]; exact .inr (.inr (by decide +kernel))
 
 private theorem structs_repr : StructHeapRepr hp base 16 machine := by
   refine ⟨?_, ?_, ?_⟩
@@ -106,11 +184,12 @@ private theorem structs_repr : StructHeapRepr hp base 16 machine := by
     · exact holder_repr
     · exact wrapper_repr
   · intro s r
-    rcases structRefs r with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ <;> cases hr <;> decide +kernel
+    have := struct_spans r
+    omega
   · intro s t r q hn
-    rcases structRefs r with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ <;> cases hr
-      <;> rcases structRefs q with ⟨rfl, hq⟩ | ⟨rfl, hq⟩ | ⟨rfl, hq⟩ <;> cases hq
-      <;> first | exact (hn rfl).elim | decide +kernel
+    have := struct_spans r
+    have := struct_spans q
+    omega
 
 private theorem arrays_repr : HeapRepr hp base 16 machine := by
   refine ⟨?_, ?_, ?_⟩
@@ -146,22 +225,12 @@ private theorem separated : StructArraySeparated hp base := by
 theorem reference_words : RefFieldsRepr hp base machine := by
   intro s f R r hf
   rcases structRefs r with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ <;> cases hr
-  · exact (primitiveMembers_noRef (by decide) hf).elim
-  · change lookupBy f [("leaf", .ref (.struct leafName)), ("items", .ref (.array (.prim .uint))),
-      ("marker", Ty.bool)] = some (.ref R) at hf
-    by_cases hl : f = "leaf"
-    · subst f; cases hf; rfl
-    · by_cases hi : f = "items"
-      · subst f; simp only [lookupBy, hl, if_false, if_true] at hf; cases hf; rfl
-      · by_cases hm : f = "marker"
-        · subst f; simp only [lookupBy, hl, hi, if_false, if_true] at hf; cases hf
-        · simp only [lookupBy, hl, hi, hm, if_false, reduceCtorEq] at hf
-  · change lookupBy f [("holder", .ref (.struct holderName)), ("own", Ty.uint)] = some (.ref R) at hf
-    by_cases hh : f = "holder"
-    · subst f; cases hf; rfl
-    · by_cases ho : f = "own"
-      · subst f; simp only [lookupBy, hh, if_false, if_true] at hf; cases hf
-      · simp only [lookupBy, hh, ho, if_false, reduceCtorEq] at hf
+  · rcases leaf_lookup hf with ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+  · rcases holder_lookup hf with ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> cases h
+    · exact holder_words.2.1
+    · exact holder_words.2.2.1
+  · rcases wrapper_lookup hf with ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> cases h
+    exact wrapper_words.2.1
 
 theorem fixture : StateRepr 1 1 16 (Frag.init Γ) state base machine ∧
     StructAllocatorRepr hp base 16 (wmod 64) machine := by
@@ -184,13 +253,15 @@ theorem fixture : StateRepr 1 1 16 (Frag.init Γ) state base machine ∧
     cases ha
     decide +kernel
   · intro s r
-    rcases structRefs r with ⟨rfl, hr⟩ | ⟨rfl, hr⟩ | ⟨rfl, hr⟩ <;> cases hr <;> decide +kernel
+    have := struct_spans r
+    have : (wmod 64).val = 64 := by decide +kernel
+    omega
 
 theorem wrong_pointer_refuted : ¬ RefFieldsRepr hp base (writeMachine machine 48 w[40]) := by
   intro h
-  have he : w[40] = w[32] := h holder (f := "leaf") rfl
-  have hn : w[40] ≠ w[32] := by decide +kernel
-  exact hn he
+  have he := (h holder holder_leaf).trans holder_words.2.1.symm
+  rw [holder_def] at he
+  exact absurd he (by decide +kernel)
 
 private def holderPath {Δ : Ctx} (i : Idx Δ (.mem (.struct wrapperName))) :
     MPath C Δ (.ref (.struct holderName)) := .loc (.field (.var i rfl) "holder" rfl)
@@ -232,15 +303,6 @@ private def compiled : Compiler.Compilation 1 (Frag.init Γ) program :=
   (Compiler.compile 1 (Frag.init Γ) program).get (by decide +kernel)
 attribute [irreducible] compiled
 
-theorem program_cost : allocationCostProg program state = 4 := by decide +kernel
-
-theorem compiled_input : compiled.Input 1 16 base state machine := by
-  apply (compiled.memory_input (by decide +kernel) 1 16 base state machine).mpr
-  exact ⟨fixture.1, by decide +kernel,
-    .inr ⟨by decide, wmod 64, fixture.2, by decide +kernel⟩⟩
-
-theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
-
 private def observeTarget : Out → Option (List Nat)
   | .ok m _ => do
     let words := m.stack ++ [m.mem 0, m.mem 15, m.mem 1, m.mem 2, m.mem 3, m.mem 4,
@@ -249,9 +311,15 @@ private def observeTarget : Out → Option (List Nat)
     words.mapM fun w => match w with | .val v => some v.val | .slot _ => none
   | _ => none
 
-theorem target_observation : observeTarget (run compiled.code machine) =
+/-- One evaluation of the compiler for the route it takes and the target's observation. -/
+private theorem target_run : compiled.isMemory = true ∧
+    observeTarget (run compiled.code machine) =
     some [77, 68, 88, 56, 40, 32, 32, 22, 1, 2, 4, 17, 32, 40, 1, 48, 99, 1, 0, 0, 0] := by
   decide +kernel
+
+theorem target_observation : observeTarget (run compiled.code machine) =
+    some [77, 68, 88, 56, 40, 32, 32, 22, 1, 2, 4, 17, 32, 40, 1, 48, 99, 1, 0, 0, 0] :=
+  target_run.2
 
 private def refAt? (H : HTy) (i : Nat) (R : RefTy) : Option (HRef H R) :=
   if h : H[i]? = some R then some ⟨i, h⟩ else none
@@ -270,8 +338,21 @@ private def observeSource {Ω : Ctx} : TRes (Solidity.Out C H Ω) → Option (Li
       (o.st.heap.field fresh (f := "n") rfl).1]
   | .error _ => none
 
-theorem source_observation : observeSource (program.run state) = some [22, 17, 1, 99, 1, 0] := by
-  decide +kernel
+/-- One evaluation of the source program for its cost and its observation. -/
+private theorem source_run : allocationCostProg program state = 4 ∧
+    observeSource (program.run state) = some [22, 17, 1, 99, 1, 0] := by decide +kernel
+
+theorem program_cost : allocationCostProg program state = 4 := source_run.1
+
+theorem source_observation : observeSource (program.run state) = some [22, 17, 1, 99, 1, 0] :=
+  source_run.2
+
+theorem compiled_input : compiled.Input 1 16 base state machine :=
+  (compiled.memory_input target_run.1 1 16 base state machine).mpr
+    ⟨fixture.1, by decide +kernel, .inr ⟨by decide, wmod 64, fixture.2,
+      program_cost ▸ (by decide +kernel : (wmod 64).val + 4 < W)⟩⟩
+
+theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
 
 private def bad : Prog C Γ (.val .uint :: Γ) :=
   .cons (.declLocal .uint (.user "bad")
@@ -280,17 +361,24 @@ private def badCompilation : Compiler.Compilation 1 (Frag.init Γ) bad :=
   (Compiler.compile 1 (Frag.init Γ) bad).get (by decide +kernel)
 attribute [irreducible] badCompilation
 
+private def reverted : Out → Bool | .revert => true | _ => false
+private theorem bad_run : badCompilation.isMemory = true ∧
+    reverted (run badCompilation.code machine) = true := by decide +kernel
+
 theorem bad_input : badCompilation.Input 1 16 base state machine := by
-  apply (badCompilation.memory_input (by decide +kernel) 1 16 base state machine).mpr
+  apply (badCompilation.memory_input bad_run.1 1 16 base state machine).mpr
   exact ⟨fixture.1, by decide +kernel, .inl (by decide +kernel)⟩
 
 theorem bad_agrees : badCompilation.Agrees 1 16 base state machine := badCompilation.correct bad_input
 
-private def reverted : Out → Bool | .revert => true | _ => false
 theorem bad_reverts : bad.run state = .error .revert ∧ reverted (run badCompilation.code machine) = true := by
   constructor
-  · with_unfolding_all rfl
-  · decide +kernel
+  · have h : (match bad.run state with | .error .revert => true | _ => false) = true := by
+      decide +kernel
+    split at h
+    · assumption
+    · cases h
+  · exact bad_run.2
 
 namespace Direct
 
@@ -334,15 +422,6 @@ private def compiled : Compiler.Compilation 1 (Frag.init Γ) program :=
   (Compiler.compile 1 (Frag.init Γ) program).get (by decide +kernel)
 attribute [irreducible] compiled
 
-theorem program_cost : allocationCostProg program state = 2 := by decide +kernel
-
-theorem compiled_input : compiled.Input 1 16 base state machine := by
-  apply (compiled.memory_input (by decide +kernel) 1 16 base state machine).mpr
-  exact ⟨fixture.1, by decide +kernel,
-    .inr ⟨by decide, wmod 64, fixture.2, by decide +kernel⟩⟩
-
-theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
-
 private def observeTarget : Out → Option (List Nat)
   | .ok m _ => do
     let words := m.stack ++ [m.mem 0, m.mem 15, m.mem 1, m.mem 2,
@@ -351,8 +430,15 @@ private def observeTarget : Out → Option (List Nat)
     words.mapM fun w => match w with | .val v => some v.val | .slot _ => none
   | _ => none
 
+/-- One evaluation of the compiler for the route it takes and the target's observation. -/
+private theorem target_run : compiled.isMemory = true ∧
+    observeTarget (run compiled.code machine) =
+    some [77, 66, 88, 56, 2, 0, 0, 2, 2, 0, 32, 40, 0, 48, 99, 1, 0] := by
+  decide +kernel
+
 theorem target_observation : observeTarget (run compiled.code machine) =
-    some [77, 66, 88, 56, 2, 0, 0, 2, 2, 0, 32, 40, 0, 48, 99, 1, 0] := by decide +kernel
+    some [77, 66, 88, 56, 2, 0, 0, 2, 2, 0, 32, 40, 0, 48, 99, 1, 0] :=
+  target_run.2
 
 private def observeSource {Ω : Ctx} : TRes (Solidity.Out C H Ω) → Option (List Int)
   | .ok o => do
@@ -365,7 +451,21 @@ private def observeSource {Ω : Ctx} : TRes (Solidity.Out C H Ω) → Option (Li
     some [(o.st.heap.field l (f := "n") rfl).1, if flag then 1 else 0, x.1, y.1, o.st.heap.len b .dyn]
   | .error _ => none
 
-theorem source_observation : observeSource (program.run state) = some [0, 0, 2, 0, 1] := by decide +kernel
+/-- One evaluation of the source program for its cost and its observation. -/
+private theorem source_run : allocationCostProg program state = 2 ∧
+    observeSource (program.run state) = some [0, 0, 2, 0, 1] := by decide +kernel
+
+theorem program_cost : allocationCostProg program state = 2 := source_run.1
+
+theorem source_observation : observeSource (program.run state) = some [0, 0, 2, 0, 1] :=
+  source_run.2
+
+theorem compiled_input : compiled.Input 1 16 base state machine :=
+  (compiled.memory_input target_run.1 1 16 base state machine).mpr
+    ⟨fixture.1, by decide +kernel, .inr ⟨by decide, wmod 64, fixture.2,
+      program_cost ▸ (by decide +kernel : (wmod 64).val + 2 < W)⟩⟩
+
+theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
 
 private def failure (k : Fin 3) : Prog C Γ Γ :=
   if k.val = 0 then
@@ -384,22 +484,24 @@ private def failureCompilation (k : Fin 3) : Compiler.Compilation 1 (Frag.init �
     exact h k)
 attribute [irreducible] failureCompilation
 
-theorem failure_inputs (k : Fin 3) : (failureCompilation k).Input 1 16 base state machine := by
-  have hd : ∀ k : Fin 3, (failureCompilation k).isMemory = true := by decide +kernel
-  have hc : ∀ k : Fin 3, 1 + frameNeedProg (failure k) ≤ 16 := by decide +kernel
-  have hz : ∀ k : Fin 3, allocationCostProg (failure k) state = 0 := by decide +kernel
-  apply ((failureCompilation k).memory_input (hd k) 1 16 base state machine).mpr
-  exact ⟨fixture.1, hc k, .inl (hz k)⟩
-
-theorem failure_agrees (k : Fin 3) : (failureCompilation k).Agrees 1 16 base state machine :=
-  (failureCompilation k).correct (failure_inputs k)
-
 private def sourceReverted {Ω : Ctx} : TRes (Solidity.Out C H Ω) → Bool
   | .error .revert => true
   | _ => false
 
-theorem failures_revert : ∀ k : Fin 3, sourceReverted ((failure k).run state) = true ∧
+private theorem failure_runs : ∀ k : Fin 3, (failureCompilation k).isMemory = true ∧
+    allocationCostProg (failure k) state = 0 ∧ sourceReverted ((failure k).run state) = true ∧
     reverted (run (failureCompilation k).code machine) = true := by decide +kernel
+
+theorem failure_inputs (k : Fin 3) : (failureCompilation k).Input 1 16 base state machine := by
+  have hc : ∀ k : Fin 3, 1 + frameNeedProg (failure k) ≤ 16 := by decide +kernel
+  apply ((failureCompilation k).memory_input (failure_runs k).1 1 16 base state machine).mpr
+  exact ⟨fixture.1, hc k, .inl (failure_runs k).2.1⟩
+
+theorem failure_agrees (k : Fin 3) : (failureCompilation k).Agrees 1 16 base state machine :=
+  (failureCompilation k).correct (failure_inputs k)
+
+theorem failures_revert : ∀ k : Fin 3, sourceReverted ((failure k).run state) = true ∧
+    reverted (run (failureCompilation k).code machine) = true := fun k => (failure_runs k).2.2
 
 end Direct
 
@@ -445,15 +547,6 @@ private def compiled : Compiler.Compilation 1 (Frag.init Γ) program :=
   (Compiler.compile 1 (Frag.init Γ) program).get (by decide +kernel)
 attribute [irreducible] compiled
 
-theorem program_cost : allocationCostProg program state = 6 := by decide +kernel
-
-theorem compiled_input : compiled.Input 1 16 base state machine := by
-  apply (compiled.memory_input (by decide +kernel) 1 16 base state machine).mpr
-  exact ⟨fixture.1, by decide +kernel,
-    .inr ⟨by decide, wmod 64, fixture.2, by decide +kernel⟩⟩
-
-theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
-
 private def observeTarget : Out → Option (List Nat)
   | .ok m _ => do
     let words := m.stack ++ [m.mem 0, m.mem 15, m.mem 1, m.mem 2, m.mem 3, m.mem 4, m.mem 5,
@@ -462,9 +555,15 @@ private def observeTarget : Out → Option (List Nat)
     words.mapM fun w => match w with | .val v => some v.val | .slot _ => none
   | _ => none
 
-theorem target_observation : observeTarget (run compiled.code machine) =
+/-- One evaluation of the compiler for the route it takes and the target's observation. -/
+private theorem target_run : compiled.isMemory = true ∧
+    observeTarget (run compiled.code machine) =
     some [77, 70, 88, 56, 32, 40, 64, 66, 7, 1, 2, 9, 5, 32, 40, 0, 48, 99, 31, 0, 2, 41, 45, 0] := by
   decide +kernel
+
+theorem target_observation : observeTarget (run compiled.code machine) =
+    some [77, 70, 88, 56, 32, 40, 64, 66, 7, 1, 2, 9, 5, 32, 40, 0, 48, 99, 31, 0, 2, 41, 45, 0] :=
+  target_run.2
 
 private def observeSource {Ω : Ctx} : TRes (Solidity.Out C H Ω) → Option (List Int)
   | .ok o => do
@@ -483,8 +582,21 @@ private def observeSource {Ω : Ctx} : TRes (Solidity.Out C H Ω) → Option (Li
       o.st.heap.len b .dyn]
   | .error _ => none
 
-theorem source_observation : observeSource (program.run state) = some [7, 9, 31, 45, 0, 1, 0] := by
-  decide +kernel
+/-- One evaluation of the source program for its cost and its observation. -/
+private theorem source_run : allocationCostProg program state = 6 ∧
+    observeSource (program.run state) = some [7, 9, 31, 45, 0, 1, 0] := by decide +kernel
+
+theorem program_cost : allocationCostProg program state = 6 := source_run.1
+
+theorem source_observation : observeSource (program.run state) = some [7, 9, 31, 45, 0, 1, 0] :=
+  source_run.2
+
+theorem compiled_input : compiled.Input 1 16 base state machine :=
+  (compiled.memory_input target_run.1 1 16 base state machine).mpr
+    ⟨fixture.1, by decide +kernel, .inr ⟨by decide, wmod 64, fixture.2,
+      program_cost ▸ (by decide +kernel : (wmod 64).val + 6 < W)⟩⟩
+
+theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
 
 example : (Compiler.compile 0 (Frag.init Γ) program).isSome = false := by decide +kernel
 
@@ -540,15 +652,6 @@ private def compiled : Compiler.Compilation 1 (Frag.init Γ) program :=
   (Compiler.compile 1 (Frag.init Γ) program).get (by decide +kernel)
 attribute [irreducible] compiled
 
-theorem program_cost : allocationCostProg program state = 11 := by decide +kernel
-
-theorem compiled_input : compiled.Input 1 16 base state machine := by
-  apply (compiled.memory_input (by decide +kernel) 1 16 base state machine).mpr
-  exact ⟨fixture.1, by decide +kernel,
-    .inr ⟨by decide, wmod 64, fixture.2, by decide +kernel⟩⟩
-
-theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
-
 private def observeTarget : Out → Option (List Nat)
   | .ok m _ => do
     let words := m.stack ++ [m.mem 0, m.mem 15, m.mem 1, m.mem 2, m.mem 3, m.mem 4, m.mem 5,
@@ -557,9 +660,17 @@ private def observeTarget : Out → Option (List Nat)
     words.mapM fun w => match w with | .val v => some v.val | .slot _ => none
   | _ => none
 
+/-- One evaluation of the compiler for the route it takes and the target's observation. -/
+private theorem target_run : compiled.isMemory = true ∧
+    observeTarget (run compiled.code machine) =
+    some [77, 75, 88, 56, 32, 40, 64, 66, 7, 1, 2, 9, 5, 70, 72, 0, 48, 99,
+      21, 1, 0, 0, 0, 0, 33, 0, 0, 1, 0] := by
+  decide +kernel
+
 theorem target_observation : observeTarget (run compiled.code machine) =
     some [77, 75, 88, 56, 32, 40, 64, 66, 7, 1, 2, 9, 5, 70, 72, 0, 48, 99,
-      21, 1, 0, 0, 0, 0, 33, 0, 0, 1, 0] := by decide +kernel
+      21, 1, 0, 0, 0, 0, 33, 0, 0, 1, 0] :=
+  target_run.2
 
 private def observeSource {Ω : Ctx} : TRes (Solidity.Out C H Ω) → Option (List Int)
   | .ok o => do
@@ -582,13 +693,26 @@ private def observeSource {Ω : Ctx} : TRes (Solidity.Out C H Ω) → Option (Li
       o.st.heap.len currentArray .dyn, o.st.heap.len b .dyn]
   | .error _ => none
 
-theorem source_observation : observeSource (program.run state) = some [7, 9, 21, 1, 0, 0, 33, 8, 9, 0, 1] := by
-  decide +kernel
+/-- One evaluation of the source program for its cost and its observation. -/
+private theorem source_run : allocationCostProg program state = 11 ∧
+    observeSource (program.run state) = some [7, 9, 21, 1, 0, 0, 33, 8, 9, 0, 1] := by decide +kernel
+
+theorem program_cost : allocationCostProg program state = 11 := source_run.1
+
+theorem source_observation : observeSource (program.run state) = some [7, 9, 21, 1, 0, 0, 33, 8, 9, 0, 1] :=
+  source_run.2
+
+theorem compiled_input : compiled.Input 1 16 base state machine :=
+  (compiled.memory_input target_run.1 1 16 base state machine).mpr
+    ⟨fixture.1, by decide +kernel, .inr ⟨by decide, wmod 64, fixture.2,
+      program_cost ▸ (by decide +kernel : (wmod 64).val + 11 < W)⟩⟩
+
+theorem compiled_agrees : compiled.Agrees 1 16 base state machine := compiled.correct compiled_input
 
 private def tooFull : Machine := writeMachine machine 0 (.val (wmod (W - 10)))
 theorem capacity_invalid : ¬ compiled.Input 1 16 base state tooFull := by
   intro h
-  have hi := ((compiled.memory_input (by decide +kernel) 1 16 base state tooFull).mp h).2.2
+  have hi := ((compiled.memory_input target_run.1 1 16 base state tooFull).mp h).2.2
   rcases hi with hz | ⟨_, c, ha, hs⟩
   · rw [program_cost] at hz
     cases hz
@@ -643,9 +767,12 @@ private def unreachedCompilation : Compiler.Compilation 1 (Frag.init Γ) unreach
 attribute [irreducible] unreachedCompilation
 
 theorem unreached_cost : allocationCostProg unreached state = 0 := by decide +kernel
+private theorem unreached_run : unreachedCompilation.isMemory = true ∧
+    reverted (run unreachedCompilation.code (writeMachine machine 0 w[0])) = true := by
+  decide +kernel
 theorem unreached_input :
     unreachedCompilation.Input 1 16 base state (writeMachine machine 0 w[0]) := by
-  apply (unreachedCompilation.memory_input (by decide +kernel) 1 16 base state _).mpr
+  apply (unreachedCompilation.memory_input unreached_run.1 1 16 base state _).mpr
   exact ⟨cursor_state _, by decide +kernel, .inl unreached_cost⟩
 theorem unreached_agrees :
     unreachedCompilation.Agrees 1 16 base state (writeMachine machine 0 w[0]) :=
@@ -654,7 +781,7 @@ theorem unreached_reverts : unreached.run state = .error .revert ∧
     reverted (run unreachedCompilation.code (writeMachine machine 0 w[0])) = true := by
   constructor
   · rfl
-  · decide +kernel
+  · exact unreached_run.2
 
 end ReferenceDelete
 
