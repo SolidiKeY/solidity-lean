@@ -16,9 +16,9 @@ namespace Solidity.Examples.MutationKills.BackendStorageOps
 open Solidity.Backend.StorageOps
 open TypeGraph Solidity.Storage Solidity.Storage.Representation Solidity.Storage.Representation.Graph
 
-/-- A copy visits the elements live in the old destination as well as those live in the
-source.  Mutant: `copyTouched` counts the source length alone and so omits the
-destination's cleared tail. -/
+/-- `copyTouched` lists the element addresses live in the old destination as well as those
+live in the source.  Mutant: it counts the source length alone and so omits the
+destination's tail beyond the source. -/
 theorem mem_copyTouched {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
     (base : Solidity.Storage.Loc) (stride : Nat) (positive : 0 < stride)
     (old src : Value G (.array E)) (i : Nat) :
@@ -35,8 +35,8 @@ theorem popHeaderCoverage_failed {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
     AlternatingLifecycle.popHeaderCoverage (count :: rest) old := by
   simp only [AlternatingLifecycle.popHeaderCoverage, failed]
 
-/-- The queries of a fixed array of arrays are the header and element queries of every
-child, the first included.  Mutant: `FixedSnapshotRoot.queries` skips child `0`. -/
+/-- The members of `FixedSnapshotRoot.queries` are exactly the header and element queries
+of every child, the first included.  Mutant: it skips child `0`. -/
 theorem mem_fixedSnapshot_queries {n : Nat} {G : Schema n} {p : PrimTy} (m : FixedSize)
     (indices : List Index) (q : Query G (.fixed (.array (.prim p)) m)) :
     q ∈ FixedSnapshotRoot.queries m indices ↔
