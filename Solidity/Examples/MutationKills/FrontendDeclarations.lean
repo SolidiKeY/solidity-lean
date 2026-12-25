@@ -323,3 +323,94 @@ private def identity : Option SourceFunction := (publicGetterIdentity
 #guard identity.any fun f => f.callable matches .getter 0x01020304
 
 end Solidity.Examples.MutationKills.FrontendDeclarations
+
+/-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_requires' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_requires
+/-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_assignable' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_assignable
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_view_word' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_view_word
+/-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.reach_out_of_fuel' does not depend on any axioms -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.reach_out_of_fuel
+/-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.checkedReach_cycle' does not depend on any axioms -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.checkedReach_cycle
+/-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.checkedReach_out_of_fuel' does not depend on any axioms -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.checkedReach_out_of_fuel
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.metadataIds_not_array' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.metadataIds_not_array
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.metadataIds_bad_entry' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.metadataIds_bad_entry
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_strict' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_strict
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_order' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_order
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_missing' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_missing
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.contractLineage_wrong_head' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.contractLineage_wrong_head
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_payable' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_payable
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_struct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_struct
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_internal_function' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_internal_function
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_contract' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_contract
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_key' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_key
+/--
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_omitted' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_omitted
+/-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_zero' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_zero

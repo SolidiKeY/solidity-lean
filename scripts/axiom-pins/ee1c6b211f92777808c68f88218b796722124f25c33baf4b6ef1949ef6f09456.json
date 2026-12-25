@@ -1,0 +1,81 @@
+{
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.checkedReach_cycle": [],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.checkedReach_out_of_fuel": [],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.contractLineage_wrong_head": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_key": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_omitted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.getterNominalSignature_zero": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_assignable": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_requires": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.metadataIds_bad_entry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.metadataIds_not_array": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_missing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_order": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.overrideAliases_strict": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.reach_out_of_fuel": [],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_contract": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_internal_function": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_payable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_struct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_view_word": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
