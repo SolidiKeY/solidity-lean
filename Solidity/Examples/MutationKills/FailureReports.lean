@@ -10,13 +10,15 @@ Some of them are also refused by the sync test of `scripts/verify.test.mjs`, whi
 default gate runs.
 
 Equivalent mutants, so nothing here refuses them: reordering or repeating an entry of
-`classes` or `declared` (both are read by `contains` only), swapping the conjuncts of
-`Row.readable`, and testing the status after the report.
+`classes` or `declared` (both are read by `contains` only), reordering `fixtureRows` (the
+goal is about every row), swapping the conjuncts of `Row.readable`, and testing the status
+after the report.
 
-Not covered here: a changed field of a row of `fixtureRows`, or a deleted row, which leaves
-the row readable and its class and status still shown by some row; the sync test refuses
-these.  Nothing in Lean runs the builder `scripts/verify-report.mjs`, so a mutant of the
-builder is not refused here either.
+Not covered here: a changed field of a row of `fixtureRows`, or an added, repeated or
+deleted row, which leaves every row readable, the proved rows those without a report, and
+every class and status shown; the sync test refuses these.  Nothing in Lean runs the
+builder `scripts/verify-report.mjs`, so its mutants are not refused here, and
+`scripts/verify.test.mjs` accepts some of them.
 -/
 
 namespace Solidity.Examples.MutationKills.FailureReports
