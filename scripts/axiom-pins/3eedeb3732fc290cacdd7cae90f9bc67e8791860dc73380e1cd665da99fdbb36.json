@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/Precompiles.lean:Solidity.HuntPrecompiles.empty_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
