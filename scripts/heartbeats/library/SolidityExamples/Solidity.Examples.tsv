@@ -437,7 +437,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13731	c06a57018b78f631
+Goals.VerifierPackageIndependent	13732	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -1024,6 +1024,7 @@ TotalSpecs.Voting	397823	c06a57018b78f631
 TotalSpecs.WadMath	706007	c06a57018b78f631
 TotalSpecs.Withdrawal	226274	c06a57018b78f631
 TotalSpecs.WithdrawalContract	569509	c06a57018b78f631
+TotalSpecs.WrappedEther	616654	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
