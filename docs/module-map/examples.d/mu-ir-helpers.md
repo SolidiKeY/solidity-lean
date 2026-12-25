@@ -1,1 +1,1 @@
-| `Examples/MutationKills/IrHelpers.lean` | `RevertHalts` (`SolcValidation/IrHelperSteps.lean`) fixes the kind of the halt: a property that the one surviving mutant of solc's IR helper models breaks. |
+| `Examples/MutationKills/IrHelpers.lean` | `RevertHalts` (`SolcValidation/IrHelperSteps.lean`) on machines that halt at every builtin: it fixes the kind of the halt and leaves its state open, a property that two surviving mutants of the definition break. |
