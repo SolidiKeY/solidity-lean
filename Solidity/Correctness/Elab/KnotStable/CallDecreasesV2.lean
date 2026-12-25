@@ -34,14 +34,10 @@ theorem memoryPrefix_operands {sc : ElabScope} {f ty : String} {args as : List R
     (ho : ElabAgree.Out sc (memoryDispatchPrefix C h ty as) d) :
     (∀ s ∈ d.pre, Capture (Operand args) s) ∧ Operand args d.tag ∧
       DispatchNames d.actuals ∧ d.actuals.length ≤ args.length ∧ Candidates C sc d.cands := by
-  have name (z : String) : Operand args (.name z) := .inr ⟨z, rfl⟩
   obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := memoryPrefix_out C ho (Operand args)
-    (by rcases he with rfl | ⟨rfl, _⟩
-        · exact .inl (by simp)
-        · exact name f)
-    (by rcases he with rfl | ⟨_, rfl⟩
-        · exact fun a ha => .inl (by simp [ha])
-        · exact fun a ha => .inl ha) name
+    (by rcases he with rfl | ⟨rfl, _⟩ <;> simp [Operand])
+    (by rcases he with rfl | ⟨_, rfl⟩ <;> simp +contextual [Operand])
+    fun z => .inr ⟨z, rfl⟩
   refine ⟨h₁, h₂, h₃, ?_, h₅⟩
   rcases he with rfl | ⟨_, rfl⟩
   · simp [h₄]

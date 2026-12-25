@@ -116,10 +116,7 @@ theorem weighted_ltV2 {C : Contract} {p : Call → ElabScope → α} {i : Call} 
     WellFoundedRelation.rel (ElabV3.weightedRank C p i sc')
       (ElabV3.weightedRank C p (.callRet f args res w targets ctor resNew selfFrame) sc) := by
   have hc : ElabV3.weightedRank C p i sc' = (sc'.callRank C, p i sc') := by
-    cases i with
-    | callRet g as r w t c n s => cases hi _ _ _ _ _ _ _ _ rfl; rfl
-    | hoist e => rfl
-    | stmt s => rfl
+    cases i <;> first | rfl | (cases hi _ _ _ _ _ _ _ _ rfl; rfl)
   rw [hc]
   rcases sc with ⟨funs, top⟩
   rcases hsc with rfl | rfl <;> cases top <;> cases ctor <;>

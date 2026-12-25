@@ -40,7 +40,6 @@ example (p : Contract → Call → ElabScope → Nat × Nat)
           f args res resW targets ctor resNew selfFrame) :
     Goals.elabKernelTotal :=
   elabKernelTotal_of_open_guarded HoistBuiltinDecreases.layered_trans p R parts
-    (pair_dispatch p reserve)
-    declared record call
+    (pair_dispatch p reserve) declared record call
 
 end Solidity.Examples.ElabTotal.CallDecreasesV2
