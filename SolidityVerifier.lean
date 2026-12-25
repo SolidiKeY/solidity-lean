@@ -276,6 +276,7 @@ import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 import Solidity.Tools.DifferentialObservationV2.StateWire
 import Solidity.Tools.ExecutableGoalBinding
 import Solidity.Tools.GoalPins.ObservedCorrect
+import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.Inspect
 import Solidity.Tools.LeafArithmetic
 import Solidity.Tools.ProgramTrace

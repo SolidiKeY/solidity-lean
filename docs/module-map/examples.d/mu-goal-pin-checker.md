@@ -1,0 +1,1 @@
+| `Examples/MutationKills/GoalPinChecker.lean` | Properties of goal-pin definitions (`normalizeTask`, `Sha256.hash` and the `Split` functions) that fail under mutants the existing modules accepted: pairs of temporary statements that must get different split pins; and a checked instance of the documented `Sort u` limit, where a true and a false statement share one. |
