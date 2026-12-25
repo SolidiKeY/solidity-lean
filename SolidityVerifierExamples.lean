@@ -303,6 +303,7 @@ import Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant
 import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
+import Solidity.Examples.RedTeam.Hunt.SpecCollections
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
@@ -368,8 +369,6 @@ import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Definedness
 import Solidity.Examples.SpecCollections.Eval
 import Solidity.Examples.SpecCollections.Notation
-import Solidity.Examples.SpecCollections.Print
-import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.GlobalUpdates
 import Solidity.Examples.SpecPredicates.Printed
