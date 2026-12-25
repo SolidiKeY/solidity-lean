@@ -38,18 +38,24 @@ example : type_of% @tryCall_of_V2 = type_of% @tryCall := rfl
 /-- The weight of version 1's control, in the second component. -/
 noncomputable def pairWeight (i : Call) (sc : ElabScope) : Nat × Nat := (0, TryDecreases.weight i sc)
 
-variable (C e g args rets ok err code pnc other sc) in
-/-- With this potential in pairs the decreases hold at every `try` entry, reader, state and memo. -/
+variable (C e g args rets ok err code pnc other sc)
+
+/-- The bounds hold together at a potential in pairs, at every entry and for any `R`. -/
+theorem pair_bounds (R : RawExpr → RawExpr → Prop) :
+    TryBoundsV2 C R pairWeight e g args rets ok err code pnc other sc
+      (pairWeight (.stmt (.tryCall e g args rets ok err code pnc other)) sc) :=
+  have b := TryDecreases.weight_bounds C e g args rets ok err code pnc other sc R
+  { operand := fun s' Γ h a ha i hi => Prod.Lex.right _ (b.operand s' Γ h a ha i hi)
+    attempt := fun d x raw ts n h => Prod.Lex.right _ (b.attempt d x raw ts n h)
+    check := fun t h => Prod.Lex.right _ (b.check t h)
+    own := fun t h => Prod.Lex.right _ (b.own t h)
+    clause := fun t h => Prod.Lex.right _ (b.clause t h)
+    binder := fun T x n h => Prod.Lex.right _ (b.binder T x n h) }
+
+/-- With this potential the decreases hold at every `try` entry, reader, state and memo. -/
 theorem pair_try (st memo) :
     StmtSelectedDecreasesAt C pairWeight (.tryCall e g args rets ok err code pnc other) sc st memo :=
-  have b := TryDecreases.weight_bounds C e g args rets ok err code pnc other sc fun _ _ => True
-  tryCallV2 (R := fun _ _ => True)
-    { operand := fun s' Γ h a ha i hi => .right _ (b.operand s' Γ h a ha i hi)
-      attempt := fun d x raw ts n h => .right _ (b.attempt d x raw ts n h)
-      check := fun t h => .right _ (b.check t h)
-      own := fun t h => .right _ (b.own t h)
-      clause := fun t h => .right _ (b.clause t h)
-      binder := fun T x n h => .right _ (b.binder T x n h) }
+  tryCallV2 (pair_bounds C e g args rets ok err code pnc other sc fun _ _ => True)
     (fun _ _ _ _ => trivial) st memo
 
 /-- info: 'Solidity.Examples.ElabTotal.TryDecreasesV2.tryCall_of_V2' depends on axioms: [propext, Classical.choice, Quot.sound] -/

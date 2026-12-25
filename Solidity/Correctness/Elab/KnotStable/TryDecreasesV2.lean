@@ -10,7 +10,7 @@ No proof here assumes the order transitive. This neither defines `rankV3` nor
 proves `Solidity.Goals.elabKernelTotal`: `TryBoundsV2` at a concrete potential and
 `OutputsWithin R` at the measured knot remain hypotheses. -/
 namespace Solidity.ElabAgree.TryDecreases
-open Semantics ElabV2 StmtArmConditional HoistCallTailDecreases
+open Semantics ElabV2 StmtDecreases StmtArmConditional HoistCallTailDecreases
 open HoistBuiltinDecreases (OutputsWithin)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop}
@@ -88,8 +88,10 @@ end AnyOrder
 
 /-- **The Stmt arm's decreases at a `try` entry**, for every potential within its
 `TryBoundsV2`, in any well-founded order. `outputs` is the one fact that is not an
-inequality, as in `tryCall`. -/
-theorem tryCallV2 (b : TryBoundsV2 C R p e g args rets ok err code pnc other sc
+inequality, as in `tryCall`. The order is decidable because the statement mentions the
+measured knot, whose cut tests it. -/
+theorem tryCallV2 [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (b : TryBoundsV2 C R p e g args rets ok err code pnc other sc
       (p (.stmt (.tryCall e g args rets ok err code pnc other)) sc))
     (outputs : OutputsWithin R (knotWith (ElabV3.weightedRank C p) C)) (st memo) :
     StmtSelectedDecreasesAt C p (.tryCall e g args rets ok err code pnc other) sc st memo :=
@@ -108,7 +110,7 @@ theorem tryCallV2 (b : TryBoundsV2 C R p e g args rets ok err code pnc other sc
         · exact b.clause t (by rcases hss with rfl | rfl | rfl <;> simp [ht])
         · exact b.binder T x n (by rcases hss with rfl | rfl | rfl <;> simp [hm]) }
 
-/-- info: 'Solidity.ElabAgree.TryDecreases.tryBoundsV2_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabAgree.TryDecreases.tryBoundsV2_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms tryBoundsV2_iff
 
 /-- info: 'Solidity.ElabAgree.TryDecreases.tryCallV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
