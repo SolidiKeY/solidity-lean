@@ -30,11 +30,11 @@ of the wrong result; `value_not_solc` reverts at a `require` of solc's. `interna
 and separately in the `.tryCall` hoisting, unless no later argument has an effect.
 
 **Not this finding.** An internal callee that is not a name is read before the arguments under
-both schedules: a recorded deviation (`docs/feature-work/finite-dispatch.md`). `Source/IndexedEventOrder.lean` is
-another order defect, of `emit` in the source semantics.
+both schedules: a recorded deviation (`docs/feature-work/finite-dispatch.md`).
+`Source/IndexedEventOrder.lean` is another order defect, of `emit` in the source semantics.
 
-**What is left.** The hunt stopped at this finding. `calleeOrder`,
-`external_callee` and `self_sender` were checked before it and follow solc. The uninitialized and
+**What is left.** The hunt stopped at this finding. Beside it, `calleeOrder`,
+`external_callee` and `self_sender` follow solc. The uninitialized and
 deleted values, equality, the candidates' types, overriding, recursion, the address and selector
 parts and an address without code are not attacked here.
 -/
