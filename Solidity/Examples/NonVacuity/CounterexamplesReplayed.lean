@@ -4,9 +4,10 @@ import Solidity.Goals.CounterexamplesReplayed
 # `counterexamplesReplayed` has content
 
 The recorded table is non-empty, every fixture has a row, and `Row.replayed` is
-false on concrete rows: a replay that disagrees with the certificate (a wrong
-state), a replay that meets the specification (no bug), and the table's own row
-for the proved function `Counter.reset`.
+false on concrete rows: a replay that violates the specification but ends in
+another state or halt than the certificate predicts, a replay that meets the
+specification (no bug), and the table's own row for the proved function
+`Counter.reset`, which has no replay.
 
 `Row.replayed` reads the flags `scripts/verify-foundry.mjs` recorded. These
 theorems are about that reading, not about the EVM run that set the flags.
@@ -27,11 +28,12 @@ theorem fixtures_have_rows :
 def increment : Row :=
   ⟨"Buggy.sol", "Counter", "increment", .refuted, true, some ⟨true, true, "Counter.increment.t.sol"⟩⟩
 
-/-- `increment` with a replay that does not end in the state the certificate predicts. -/
+/-- `increment` with a replay recorded as ending in another state or halt than predicted. -/
 def wrongState : Row := { increment with replay := some ⟨false, true, "Counter.increment.t.sol"⟩ }
 
-/-- `increment` with a replay that agrees but does not violate the specification. -/
-def noViolation : Row := { increment with replay := some ⟨true, false, "Counter.increment.t.sol"⟩ }
+/-- `increment` with a replay that meets the specification, which the script records as a
+disagreement. -/
+def noViolation : Row := { increment with replay := some ⟨false, false, "Counter.increment.t.sol"⟩ }
 
 /-- The table's row for `Counter.reset`, a proved function with no counterexample to replay. -/
 def reset : Row := ⟨"Buggy.sol", "Counter", "reset", .proved, false, none⟩
@@ -39,11 +41,13 @@ def reset : Row := ⟨"Buggy.sol", "Counter", "reset", .proved, false, none⟩
 /-- `Row.replayed` holds of a recorded row, so the rejections below are not constant. -/
 theorem increment_replayed : increment ∈ table ∧ increment.replayed = true := by decide
 
-/-- A replay with a wrong state is rejected. -/
+/-- A replay with a wrong state or halt is rejected. -/
 theorem wrongState_not_replayed : wrongState.replayed = false := by decide
 
-/-- A replay that shows no bug is rejected. -/
-theorem noViolation_not_replayed : noViolation.replayed = false := by decide
+/-- A replay that shows no bug is rejected, also if it were recorded as agreeing. -/
+theorem noViolation_not_replayed : noViolation.replayed = false ∧
+    ({ increment with replay := some ⟨true, false, "Counter.increment.t.sol"⟩ } : Row).replayed = false := by
+  decide
 
 /-- A recorded program with no bug is not replayed. -/
 theorem reset_not_replayed : reset ∈ table ∧ reset.replayed = false := by decide
