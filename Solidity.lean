@@ -2840,6 +2840,7 @@ import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Sim.Lang
 import Solidity.Correctness.Sim.Observation
 import Solidity.Correctness.Sim.Steps
+import Solidity.Correctness.Surface.Invariants
 import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
@@ -4344,6 +4345,7 @@ import Solidity.Semantics.Storage.Ops
 import Solidity.Semantics.Storage.TypeLayout
 import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
+import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.LoopInvariant
 import Solidity.Semantics.Surface.Lower
@@ -4357,6 +4359,7 @@ import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
+import Solidity.Semantics.Surface.LowerCorrect.Thinned
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run

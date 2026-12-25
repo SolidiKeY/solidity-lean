@@ -439,6 +439,7 @@ import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
+import Solidity.Correctness.Surface.Invariants
 import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
@@ -651,6 +652,7 @@ import Solidity.Semantics.Panic.Run.RunTests
 import Solidity.Semantics.Panic.Run.Tests
 import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
+import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.LoopInvariant
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
@@ -662,6 +664,7 @@ import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
+import Solidity.Semantics.Surface.LowerCorrect.Thinned
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
