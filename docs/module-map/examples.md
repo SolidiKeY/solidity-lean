@@ -365,6 +365,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/Walk.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Mutual.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalSpecs/OpenCountdown.lean` | [dv3b-open-countdown-recursion.md](examples.d/dv3b-open-countdown-recursion.md) |  |
+| `Examples/TotalRecursion/Gcd.lean` | [dv3c-recursive-gcd-total.md](examples.d/dv3c-recursive-gcd-total.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
