@@ -11,13 +11,13 @@ The cases `nil` and `cons` of the proof of `LowerLoopsCorrect`, as
 themselves and the induction are not here.
 
 * The head's locals, which the rest uses: flags stay distinct and hidden, and
-  clear, past them (`Flags.Ok.over`, `Flags.At.ext`); what the rest leaves is
+  clear, past them (`Flags.Ok.over`, `Flags.at_ext`); what the rest leaves is
   read after they are popped (`Left.after`, `Sim.after`).
 * The head halts: `cons_sim_halt`, whatever follows it.
 * The head jumps: `cons_sim_jump`; a flag is set (`Flags.At.up`), so the
   target skips the guarded rest as the source skips the rest.
 * The head ends normally: `cons_sim_normal`; the rest may end, jump or halt.
-  No flag is set, so a guarded rest runs as the rest (`guard_popped`).
+  No flag is set, so a guarded rest runs as the rest (`ProgSim.guard`).
 -/
 
 namespace Solidity
@@ -53,30 +53,24 @@ variable {Γ Γ₁ Γ₂ Γt Γ₁' Γt' : Ctx} {th : Thin Γ Γt} {f : Flags Γ
 
 /-! ## Flags past the head's locals -/
 
-/-- A flag past pushed locals is a flag read past them. -/
-theorem Flags.Has.of_ext {i : Idx Γ₁' (.val .bool)} (h : (f.ext e').Has i) :
-    ∃ j, f.Has j ∧ i = j.ext e' := by
-  rcases h with rfl | ⟨p, hp, h⟩
-  · exact ⟨_, .inl rfl, rfl⟩
-  · obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.1 hp
-    rcases h with rfl | rfl
-    · exact ⟨_, .inr ⟨q, hq, .inl rfl⟩, rfl⟩
-    · exact ⟨_, .inr ⟨q, hq, .inr rfl⟩, rfl⟩
+theorem Flags.has_iff {i : Idx Γt (.val .bool)} : f.Has i ↔ i ∈ f.all := by
+  obtain ⟨r, _ | ⟨b, k⟩⟩ := f <;> simp [Flags.Has, Flags.all]
+
+/-- The interface's flag condition is that of `Flags/Hidden.lean`. -/
+theorem Flags.ok_iff_hidden : f.Ok th ↔ f.Hidden th := by
+  constructor
+  · intro h
+    refine ⟨fun i hi => h.hidden i (has_iff.2 hi), ?_⟩
+    obtain ⟨r, _ | ⟨b, k⟩⟩ := f
+    · simp [Flags.all]
+    · simpa [Flags.all, not_or] using
+        ⟨⟨(h.brk_ne_ret _ rfl).symm, (h.cont_ne_ret _ rfl).symm⟩, h.brk_ne_cont _ rfl⟩
+  · exact fun h => ⟨fun i hi => h.drops i (has_iff.1 hi), fun _ hp => (h.loop_ne hp).1,
+      fun _ hp => (h.loop_ne hp).2.1, fun _ hp => (h.loop_ne hp).2.2⟩
 
 /-- **Past the head's locals** the flags are still hidden and distinct. -/
-theorem Flags.Ok.over (hf : f.Ok th) (ho : Thin.Over e th e' th₁) : (f.ext e').Ok th₁ where
-  hidden i hi := by
-    obtain ⟨j, hj, rfl⟩ := hi.of_ext
-    exact Thin.Drops.over ho (hf.hidden j hj)
-  brk_ne_ret p hp := by
-    obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.1 hp
-    exact ext_ne (hf.brk_ne_ret q hq) e'
-  cont_ne_ret p hp := by
-    obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.1 hp
-    exact ext_ne (hf.cont_ne_ret q hq) e'
-  brk_ne_cont p hp := by
-    obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.1 hp
-    exact ext_ne (hf.brk_ne_cont q hq) e'
+theorem Flags.Ok.over (hf : f.Ok th) (ho : Thin.Over e th e' th₁) : (f.ext e').Ok th₁ :=
+  ok_iff_hidden.2 ((ok_iff_hidden.1 hf).over ho)
 
 /-- Past pushed locals the flags name what they name once those are popped. -/
 theorem Flags.at_ext {c : Option Jump} {σ : State C Γ₁'} :
@@ -116,8 +110,7 @@ theorem Left.after (ho : Thin.Over e th e' th₁) {σt : State C Γt} {b : Out C
   flags := Flags.at_ext.1 h.flags
   keep i hi hn := by
     have hk := h.keep (i.ext e') (Thin.Drops.over ho hi) fun hh =>
-      have ⟨_, hj, he⟩ := hh.of_ext
-      ext_ne (fun hij : i = _ => hn (hij.symm ▸ hj)) e' he
+      Flags.not_mem_ext (fun hm => hn (Flags.has_iff.2 hm)) e' (Flags.has_iff.1 hh)
     rw [TEnv.get_ext_drop, TEnv.get_ext_drop] at hk
     exact hk.trans (hb.keep i hi hn)
 
@@ -138,22 +131,29 @@ theorem Sim.after (ho : Thin.Over e th e' th₁) {σt : State C Γt} {b : Out C 
 
 /-! ## The sequence, by how the head ends -/
 
-/-- **No flag set**: the guarded rest is the rest, its locals popped. -/
-theorem guard_popped {σ : State C Γt} (h : f.At none σ) (Q : Prog C Γt Γt') :
-    ((guard f Q).run σ).map (Out.drop (guard f Q).ext) = (Q.run σ).map (Out.drop Q.ext) := by
-  rw [guard_run, h.up, guard_ext]
-  cases Q.run σ <;> rfl
+/-- What `ProgOk` asks of a lowered sequence `P'` from one state. -/
+def ProgSim {Δ : Ctx} (th : Thin Γ Γt) (f : Flags Γt) (σt : State C Γt) (X : XProg C Γ Δ)
+    (P' : Prog C Γt Γt') : Prop :=
+  Sim th f th .refl σt (XRun.scope X.ext (X.run (σt.thin th)))
+    ((P'.run σt).map (Out.drop P'.ext))
 
 section Cons
 
 variable {s : XStmt C Γ Γ₁} {P : XProg C Γ₁ Γ₂} {s' : Prog C Γt Γ₁'} {σt : State C Γt}
 
+/-- **No flag set**: what the rest simulates, the guarded rest does. -/
+theorem ProgSim.guard {Δ : Ctx} {X : XProg C Γ Δ} {Q : Prog C Γt Γt'} (hc : f.At none σt)
+    (h : ProgSim th f σt X Q) : ProgSim th f σt X (guard f Q) := by
+  unfold ProgSim at h ⊢
+  rw [guard_run, hc.up, guard_ext]
+  cases hr : Q.run σt <;> rw [hr] at h <;> exact h
+
 /-- **The head halts**: so does the sequence on both sides, with that halt,
 whatever the rest and guarded or not. -/
 theorem cons_sim_halt (h : Sim th f th₁ s'.ext σt (s.run (σt.thin th)) (s'.run σt)) {x : THalt}
     (hx : s'.run σt = .error x) (Q : Prog C Γ₁' Γt') :
-    Sim th f th .refl σt (XRun.scope (XProg.cons s P).ext ((XProg.cons s P).run (σt.thin th)))
-      (((s'.join Q).run σt).map (Out.drop (s'.join Q).ext)) := by
+    ProgSim th f σt (.cons s P) (s'.join Q) := by
+  unfold ProgSim
   rw [XProg.run_cons_halt ((h.error_iff x).2 hx), Prog.join_run_error Q hx]
   exact .error x
 
@@ -163,9 +163,8 @@ theorem cons_sim_jump {j : Jump} {b : Out C σt.H Γ₁'}
     (hs : s.run (σt.thin th) = .ok (.jump j ⟨(b.st.drop s'.ext).thin th, b.ext⟩))
     (hx : s'.run σt = .ok b) (hb : Left th f σt (some j) (b.st.drop s'.ext))
     (Q : Prog C Γ₁' Γt') :
-    Sim th f th .refl σt (XRun.scope (XProg.cons s P).ext ((XProg.cons s P).run (σt.thin th)))
-      (((s'.join (guard (f.ext s'.ext) Q)).run σt).map
-        (Out.drop (s'.join (guard (f.ext s'.ext) Q)).ext)) := by
+    ProgSim th f σt (.cons s P) (s'.join (guard (f.ext s'.ext) Q)) := by
+  unfold ProgSim
   rw [XProg.run_cons_jump hs, join_guard_run _ Q hx, (Flags.at_ext.2 hb.flags).up, join_guard_ext]
   exact ⟨rfl, hb⟩
 
@@ -174,10 +173,9 @@ guard, need only simulate the rest from there. -/
 theorem cons_sim_normal (ho : Thin.Over s.ext th s'.ext th₁) {b : Out C σt.H Γ₁'}
     (hs : s.run (σt.thin th) = .ok (.normal ⟨b.st.thin th₁, b.ext⟩))
     (hx : s'.run σt = .ok b) (hb : Left th f σt none (b.st.drop s'.ext)) {Q : Prog C Γ₁' Γt'}
-    (hQ : Sim th₁ (f.ext s'.ext) th₁ .refl b.st (XRun.scope P.ext (P.run (b.st.thin th₁)))
-      ((Q.run b.st).map (Out.drop Q.ext))) :
-    Sim th f th .refl σt (XRun.scope (XProg.cons s P).ext ((XProg.cons s P).run (σt.thin th)))
-      (((s'.join Q).run σt).map (Out.drop (s'.join Q).ext)) := by
+    (hQ : ProgSim th₁ (f.ext s'.ext) b.st P Q) :
+    ProgSim th f σt (.cons s P) (s'.join Q) := by
+  unfold ProgSim
   rw [XProg.scope_run_cons_normal hs, Prog.join_run_ok Q hx, DeferredSource.join_ext]
   have h := Sim.after ho hb hQ
   cases hr : Q.run b.st with
@@ -214,7 +212,7 @@ theorem ProgOk.cons {s : XStmt C Γ Γ₁} {P : XProg C Γ₁ Γ₂} (hs : StmtO
       have hQ := hP th₁ (f.ext s'.ext) Q (hf.over ok.over) hlP b.st hc
       cases may <;> cases hr
       · exact cons_sim_normal ok.over hn hx hb hQ
-      · exact cons_sim_normal ok.over hn hx hb (guard_popped hc Q ▸ hQ)
+      · exact cons_sim_normal ok.over hn hx hb (.guard hc hQ)
     · cases may with
       | false => exact absurd hj (ok.noJump rfl _ j _)
       | true => cases hr; exact cons_sim_jump hj hx hb Q
