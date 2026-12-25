@@ -218,7 +218,7 @@ Solidity.Examples.IntrinsicSession: Run Spec Step
 Solidity.Examples.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Examples.IntrinsicStorage: Accounting
 Solidity.Examples.IntrinsicStorage.Preimages: Frames Ops
-Solidity.Examples.LabelledOld: Entry Ledger Lookup Loop Meaning Programs Refusals Rules Run
+Solidity.Examples.LabelledOld: Entry Ledger Lookup Loop Meaning Phases Programs Refusals Rules Run
 Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.LifetimeMachine: Job
 Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
