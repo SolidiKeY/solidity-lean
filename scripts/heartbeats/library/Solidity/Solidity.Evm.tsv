@@ -221,7 +221,7 @@ MemoryStructGrow	11265
 MemoryStructHeap	5927
 MemoryStructReferenceAlloc	9847
 MemoryStructReferenceCode	9485
-MemoryStructReferenceDefaultBoundaries	68576
+MemoryStructReferenceDefaultBoundaries	68695	c06a57018b78f631
 MemoryStructReferenceDefaultExamples	54610
 MemoryStructReferenceDefaultLiterals	58919
 MemoryStructReferenceDefaultModes	34134
