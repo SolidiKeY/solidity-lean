@@ -14,6 +14,7 @@ open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.UncheckedV2
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 open Solidity.Source.SemanticsExamples
+local notation "srcGlob" => G0
 open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic
 open Solidity.Goals.Shrink.Lowering
 
@@ -71,7 +72,7 @@ private theorem globals (q : Sample width valid) :
   · trivial
   · intro _; rfl
 private theorem frame (p : Roadmap.Pipeline) (q : Sample width valid) :
-    FrameRel (G0 p) F0 (target q) :=
+    FrameRel (srcGlob p) F0 (target q) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private def conversion (t : Source.IntTy) : Source.Conv E0.isBase E0.mapFree (.int t) (.int t) :=
   .inr rfl
@@ -79,7 +80,7 @@ private def conversion (t : Source.IntTy) : Source.Conv E0.isBase E0.mapFree (.i
 /-- `unchecked { dest = a ** b; }` in the Source, in pipeline order `p`. -/
 private def sourceRun (p : Roadmap.Pipeline) (q : Sample width valid)
     (dest : Source.Idx (srcCtx (ity width valid)) (.int (ity width valid))) (n : Nat) :=
-  (Source.execS (G0 p) F0 n 0 none
+  (Source.execS (srcGlob p) F0 n 0 none
     (convertedPowerBlock (R := []) (M := false) (ity width valid) 8 (by decide)
       dest (.there .here) (.there (.there .here)) (conversion _)) (source q).1).run
         (.nil, (source q).2)
@@ -113,7 +114,7 @@ private def Accepted (p : Roadmap.Pipeline) (q : Sample width valid)
   (∀ n, prog.runF n (target q) ≠ .error .diverge → ∃ j,
     diagramV3.Final (mapping width valid) emb (sourceRun p q dest j) (prog.runF n (target q))) ∧
   (∀ n, prog.runF n (target q) = .ok ⟨final q out, List.prefix_refl _⟩) ∧
-  FrameRel (G0 p) F0 (final q out) ∧
+  FrameRel (srcGlob p) F0 (final q out) ∧
   ((mapping width valid).wk emb).Related (fun τ u => diagramV3.valRel τ u)
     ((source q).1.set dest (Source.intWrap (ity width valid) (q.x ^ q.y.toNat)))
     (final q out).env ∧
@@ -124,7 +125,7 @@ private theorem accepted (p : Roadmap.Pipeline) (q : Sample width valid)
     (out : Idx tgtCtx (.val .int))
     (destMap : (mapping width valid).slot dest = ⟨.val .int, out⟩) :
     Accepted p q dest out :=
-  PowerCaptureTransport.transport (R := []) (M := false) (G0 p) F0 0 none (source q)
+  PowerCaptureTransport.transport (R := []) (M := false) (srcGlob p) F0 0 none (source q)
     (target q) (mapping width valid) (related q) (globals q) (frame p q) (ity width valid)
     8 (by decide) dest (.there .here) (.there (.there .here)) out (.there .here)
     (.there (.there .here)) destMap rfl rfl (conversion _) q.x q.y q.hx q.hy rfl rfl
@@ -175,7 +176,7 @@ theorem int8_alias_negative_odd (p : Roadmap.Pipeline) :
       .ok ⟨(((target negOdd8).setLocal (.there .here) ⟨13, by decide⟩).push
         (t := .val .uint) ⟨115792089237316195423570985008687907853269984665640564039457584007913129639933, by decide⟩).push
         (t := .val .int) ⟨13, by decide⟩, List.prefix_refl _⟩) ∧
-    FrameRel (G0 p) F0 (final negOdd8 (.there .here)) ∧
+    FrameRel (srcGlob p) F0 (final negOdd8 (.there .here)) ∧
     diagramV3.globRel (source negOdd8).2 (final negOdd8 (.there .here)) ∧
     (final negOdd8 (.there .here)).glob = (target negOdd8).glob ∧
     TEnv.get (.there (.there .here)) (final negOdd8 (.there .here)).env =
@@ -203,7 +204,7 @@ theorem int8_distinct_negative_even (p : Roadmap.Pipeline) :
       .ok ⟨(((target negEven8).setLocal .here ⟨113, by decide⟩).push
         (t := .val .uint) ⟨115792089237316195423570985008687907853269984665640564039457584007913129639931, by decide⟩).push
         (t := .val .int) ⟨113, by decide⟩, List.prefix_refl _⟩) ∧
-    FrameRel (G0 p) F0 (final negEven8 .here) ∧
+    FrameRel (srcGlob p) F0 (final negEven8 .here) ∧
     diagramV3.globRel (source negEven8).2 (final negEven8 .here) ∧
     (final negEven8 .here).glob = (target negEven8).glob ∧
     TEnv.get (.there (.there (.there .here))) (final negEven8 .here).env =
@@ -237,7 +238,7 @@ theorem int16_alias_negative_even (p : Roadmap.Pipeline) :
       .ok ⟨(((target negEven16).setLocal (.there .here) ⟨-25536, by decide⟩).push
         (t := .val .uint) ⟨115792089237316195423570985008687907853269984665640564039457584007913129639736, by decide⟩).push
         (t := .val .int) ⟨-25536, by decide⟩, List.prefix_refl _⟩) ∧
-    FrameRel (G0 p) F0 (final negEven16 (.there .here)) ∧
+    FrameRel (srcGlob p) F0 (final negEven16 (.there .here)) ∧
     diagramV3.globRel (source negEven16).2 (final negEven16 (.there .here)) ∧
     (final negEven16 (.there .here)).glob = (target negEven16).glob ∧
     TEnv.get (.there (.there .here)) (final negEven16 (.there .here)).env =
@@ -264,7 +265,7 @@ theorem int16_distinct_negative_odd (p : Roadmap.Pipeline) :
       .ok ⟨(((target negOdd16).setLocal .here ⟨1536, by decide⟩).push
         (t := .val .uint) ⟨115792089237316195423570985008687907853269984665640564039457584007913129639896, by decide⟩).push
         (t := .val .int) ⟨1536, by decide⟩, List.prefix_refl _⟩) ∧
-    FrameRel (G0 p) F0 (final negOdd16 .here) ∧
+    FrameRel (srcGlob p) F0 (final negOdd16 .here) ∧
     diagramV3.globRel (source negOdd16).2 (final negOdd16 .here) ∧
     (final negOdd16 .here).glob = (target negOdd16).glob ∧
     TEnv.get (.there (.there (.there .here))) (final negOdd16 .here).env =

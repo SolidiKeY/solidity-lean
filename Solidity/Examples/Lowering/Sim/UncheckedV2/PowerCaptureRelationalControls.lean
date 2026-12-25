@@ -9,6 +9,7 @@ open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.UncheckedV2
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 open Solidity.Source.SemanticsExamples
+local notation "srcGlob" => G0
 open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic
 open Solidity.Goals.Shrink.Lowering
 
@@ -50,12 +51,12 @@ private theorem globals {t} (q : Sample t) : diagramV3.globRel (source q).2 (tar
   refine ⟨addr 1, rfl, ?_, ?_⟩
   · trivial
   · intro _; rfl
-private theorem frame {t} (q : Sample t) : FrameRel (G0 .legacy) F0 (target q) :=
+private theorem frame {t} (q : Sample t) : FrameRel (srcGlob .legacy) F0 (target q) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 private def conversion (t : Source.IntTy) : Source.Conv E0.isBase E0.mapFree (.int t) (.int t) :=
   .inr rfl
 private def sourceRun {t} (q : Sample t) (n : Nat) :=
-  (Source.execS (G0 .legacy) F0 n 0 none
+  (Source.execS (srcGlob .legacy) F0 n 0 none
     (convertedPowerBlock (R := []) (M := false) t 8 (by decide)
       .here .here (.there .here) (conversion t)) (source q).1).run (.nil, (source q).2)
 private def code (t : Source.IntTy) : Prog C (tgtCtx t) (captureCtx t (tgtCtx t)) :=
@@ -73,7 +74,7 @@ private def Relations {t Δ} (q : Sample t) (emb : Thin (tgtCtx t) Δ)
 private theorem common_transport {t} (q : Sample t) :
     Relations q (captureEmb t (tgtCtx t)) (code t) := by
   exact PowerCaptureTransport.simulates (R := []) (M := false)
-    (G0 .legacy) F0 0 none (source q) (target q) (mapping t)
+    (srcGlob .legacy) F0 0 none (source q) (target q) (mapping t)
     (related q) (globals q) (frame q) t 8 (by decide)
     .here .here (.there .here) .here .here (.there .here)
     rfl rfl rfl (conversion t) q.x q.y q.hx q.hy rfl rfl (.user "base") (.user "result")
@@ -95,16 +96,16 @@ private def signedOut (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ w
 private theorem signed_run (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
     (q : Sample (SignedWidthCasts.ty width valid)) (n : Nat) :
     (code (SignedWidthCasts.ty width valid)).runF n (target q) = .ok (signedOut width valid q) := by
-  exact signedPrefix_power_run (G0 .legacy) F0 (source q).2 (target q)
+  exact signedPrefix_power_run (srcGlob .legacy) F0 (source q).2 (target q)
     width valid 8 (by decide) (.user "base") (.user "result")
     .here .here (.there .here) q.x q.y q.hx q.hy rfl rfl
 
 private theorem signed_transport (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
     (q : Sample (SignedWidthCasts.ty width valid)) :
     Relations q (.drop (.drop .refl)) (code (SignedWidthCasts.ty width valid)) ∧
-    FrameRel (G0 .legacy) F0 (signedFinal width valid q) := by
+    FrameRel (srcGlob .legacy) F0 (signedFinal width valid q) := by
   have h := PowerCaptureTransport.signed_simulates (R := []) (M := false)
-    (G0 .legacy) F0 0 none (source q) (target q) (mapping _)
+    (srcGlob .legacy) F0 0 none (source q) (target q) (mapping _)
     (related q) (globals q) (frame q) width valid 8 (by decide)
     .here .here (.there .here) .here .here (.there .here)
     rfl rfl rfl (conversion _) q.x q.y q.hx q.hy rfl rfl (.user "base") (.user "result")
@@ -162,7 +163,7 @@ theorem unsigned8_common : Checks unsigned8 .refl (code u8) := by
 theorem unsigned8_relational : Checks unsigned8 .refl
     (Unsigned.program 8 .here (.simple (.local .here)) (.simple (.local (.there .here)))) := by
   have h := Unsigned.simulates (R := []) (M := false)
-    (G0 .legacy) F0 0 none (source unsigned8) (target unsigned8) (mapping u8)
+    (srcGlob .legacy) F0 0 none (source unsigned8) (target unsigned8) (mapping u8)
     (related unsigned8) (globals unsigned8) (frame unsigned8) 8 (by decide) 8 (by decide)
     .here .here (.there .here) .here .here (.there .here)
     rfl rfl rfl (conversion u8) 20 2 (by decide) (by decide) rfl rfl
@@ -173,7 +174,7 @@ theorem unsigned8_relational : Checks unsigned8 .refl
 
 /-- Signed8 readback is -112; the complete frame survives both fresh slots. -/
 theorem signed8_relational : Checks signed8 (.drop (.drop .refl)) (code i8) ∧
-    FrameRel (G0 .legacy) F0 (signedFinal 8 (by decide) signed8) := by
+    FrameRel (srcGlob .legacy) F0 (signedFinal 8 (by decide) signed8) := by
   have h := signed_transport 8 (by decide) signed8
   refine ⟨checks_of _ _ _ h.1 ?_ ?_, h.2⟩
   · rw [signed8_source]; intro h; cases h
@@ -181,7 +182,7 @@ theorem signed8_relational : Checks signed8 (.drop (.drop .refl)) (code i8) ∧
 
 /-- Signed256 exponent zero completes at one, with both captures and frame retained. -/
 theorem signed256_relational : Checks signed256 (.drop (.drop .refl)) (code i256) ∧
-    FrameRel (G0 .legacy) F0 (signedFinal 256 (by decide) signed256) := by
+    FrameRel (srcGlob .legacy) F0 (signedFinal 256 (by decide) signed256) := by
   have h := signed_transport 256 (by decide) signed256
   refine ⟨checks_of _ _ _ h.1 ?_ ?_, h.2⟩
   · rw [signed256_source]; intro h; cases h

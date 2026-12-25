@@ -4,6 +4,7 @@ import Solidity.Source.SemanticsExamples
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 
 open Solidity.Source Solidity.Source.SemanticsExamples
+local notation "srcGlob" => G0
 open Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 private abbrev PaymentCtx : RCtx := [.address true, .address true, .int IntTy.u256]
@@ -23,7 +24,7 @@ private def paymentSegments : Items E0 [] false .body PaymentCtx PaymentCtx :=
   .thenLegacy firstPayment (.thenLegacy secondPayment (.assume "after payments" (.bool false) (.legacy .nil)))
 
 private def paymentRun (fuel : Nat) :=
-  run (G0 .viaIR) F0 fuel 0 none paymentSegments paymentLocals (.nil, s0) none true
+  run (srcGlob .viaIR) F0 fuel 0 none paymentSegments paymentLocals (.nil, s0) none true
 
 private def firstCall : Solidity.Roadmap.Event := .call (addr 9) (word 0) [] false
 private def secondCall : Solidity.Roadmap.Event := .call (addr 10) (word 0) [] false
@@ -45,9 +46,9 @@ theorem segment_timeout_prefix_and_refusal :
     intro same
     have lengths := congrArg List.length same
     cases lengths
-  have prefixEvents := run_events_prefix (G0 .viaIR) F0 7 8 0 none paymentSegments
+  have prefixEvents := run_events_prefix (srcGlob .viaIR) F0 7 8 0 none paymentSegments
     paymentLocals (.nil, s0) none true [] (by decide)
-  have stable := run_eventBelow (G0 .viaIR) F0 8 9 0 none paymentSegments
+  have stable := run_eventBelow (srcGlob .viaIR) F0 8 9 0 none paymentSegments
     paymentLocals (.nil, s0) none true [] (by decide)
   refine ⟨timeout, exhaustion, prefixEvents, strict, ?_⟩
   refine stable.resolve_left fun timed => ?_

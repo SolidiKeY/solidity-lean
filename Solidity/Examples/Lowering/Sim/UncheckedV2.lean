@@ -56,6 +56,9 @@ private def producerEntry (explicitBlock : Bool) : String := Id.run do
 
 example : Solidity.Correctness.Lowering.Total.Decode.binop .addW = none := rfl
 
+open Solidity.Lowering.G16.Arithmetic
+local notation "srcGlob" => Solidity.Source.SemanticsExamples.G0
+
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Nonempty
 open Solidity.Correctness.Lowering
 open Solidity.Correctness.Lowering.Sim
@@ -102,7 +105,7 @@ private def emitted : Emitted where
   output := { Coverage.uncheckedEmitted.output with
     names := @ECtx.toNCtx productionNames [("x", .val .uint)] |>.names,
     program := ⟨_, .cons (.assignLocal .here
-      (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .add
+      (wrappingValue .u256 .add
         (.simple (.local .here)) (.simple (.local .here)))) .nil⟩ }
 
 /-- Actual typed resolution retains exactly the conversions handled by the adapter. -/
@@ -162,7 +165,7 @@ end Solidity.Examples.Lowering.Sim.UncheckedV2.Negation
 
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Power
 open Solidity.Correctness.Lowering.Sim
-open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+open Solidity.Lowering.V07 Source.SemanticsExamples
 
 private def t : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
 
@@ -179,7 +182,7 @@ private def check (pipeline : Roadmap.Pipeline) (x y expected : Int) : Bool :=
   let program : Prog (default : Contract) [.val .int, .val .uint] [.val .int, .val .uint] :=
     .cons (.assignLocal .here (TypedPower.value t (.simple (.local .here))
       (.simple (.local (.there .here))))) .nil
-  let sourceResult := match (Source.execS (G0 pipeline) F0 9 0 none statement src.1).run
+  let sourceResult := match (Source.execS (srcGlob pipeline) F0 9 0 none statement src.1).run
       (.nil, src.2) with
     | (.ok (.normal ls), _) => (ls.get .here).key
     | _ => none
@@ -199,7 +202,7 @@ end Solidity.Examples.Lowering.Sim.UncheckedV2.Power
 
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.SignedQuotRem
 open Solidity.Correctness.Lowering.Sim
-open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+open Solidity.Lowering.V07 Source.SemanticsExamples
 
 private def t : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
 
@@ -213,12 +216,12 @@ private def check (pipeline : Roadmap.Pipeline) (rem : Bool) (x y : Int)
       (integerValue t (t.wrap x) (t.wrap_mem x))
   let statement := UncheckedV2.quotientBlock (E := E0) (R := []) (M := false)
     t rem .here .here (.there .here) (.inl rfl)
-  let operand := Solidity.Lowering.G16.Arithmetic.SignedQuotRem.operand
+  let operand := SignedQuotRem.operand
     (C := default) (Γ := [.val .int, .val .int]) 8 (by decide) rem false .here (.there .here)
   let program := operand.code.join (.cons (.assignLocal .here
-    (Solidity.Lowering.G16.Arithmetic.SignedQuotRem.value 8 (by decide) rem
+    (SignedQuotRem.value 8 (by decide) rem
       (.simple (.local .here)) (.simple (.local (.there .here))))) .nil)
-  let sourceResult := match (Source.execS (G0 pipeline) F0 10 0 none statement src.1).run
+  let sourceResult := match (Source.execS (srcGlob pipeline) F0 10 0 none statement src.1).run
       (.nil, src.2) with
     | (.ok (.normal ls), _) => expected == (ls.get .here).key
     | (.error (.revert data), _) => expected.isNone && data == Source.panicData .divZero
@@ -240,7 +243,7 @@ end Solidity.Examples.Lowering.Sim.UncheckedV2.SignedQuotRem
 
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Effects
 open Solidity.Correctness.Lowering.Sim
-open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+open Solidity.Lowering.V07 Source.SemanticsExamples
 
 private def t : Source.IntTy := UnsignedNarrowing.ty 8 (by decide)
 
@@ -263,7 +266,7 @@ private def check (pipeline : Roadmap.Pipeline) (op : RingOp) (alias : Bool) (ex
     (.assignLocal (.there (.there out))
       (wrappingValue t op (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil
   let want := [some (if alias then 77 else expected), some (if alias then expected else 255), some 255, some 99]
-  let sourceResult := match (Source.execS (G0 pipeline) F0 9 0 none statement src.1).run (.nil, src.2) with
+  let sourceResult := match (Source.execS (srcGlob pipeline) F0 9 0 none statement src.1).run (.nil, src.2) with
     | (.ok (.normal ls), _) => [ (ls.get .here).key, (ls.get (.there .here)).key,
         (ls.get (.there (.there .here))).key, (ls.get (.there (.there (.there .here)))).key ] == want
     | _ => false
@@ -358,7 +361,7 @@ end Solidity.Examples.Lowering.Sim.UncheckedV2.TypedEffects
 
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.SignedEffects
 open Solidity.Correctness.Lowering.Sim
-open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+open Solidity.Lowering.V07 Source.SemanticsExamples
 
 private def t : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
 
@@ -384,7 +387,7 @@ private def check (pipeline : Roadmap.Pipeline) (rem alias : Bool)
     (.assignLocal (.there (.there out)) (SignedQuotRem.value 8 (by decide) rem
       (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil
   let want := [if alias then some 77 else expected, if alias then expected else some x, some x, some 99]
-  let sourceResult := match (Source.execS (G0 pipeline) F0 9 0 none statement src.1).run (.nil, src.2) with
+  let sourceResult := match (Source.execS (srcGlob pipeline) F0 9 0 none statement src.1).run (.nil, src.2) with
     | (.ok (.normal ls), _) => expected.isSome &&
         [ (ls.get .here).key, (ls.get (.there .here)).key,
           (ls.get (.there (.there .here))).key, (ls.get (.there (.there (.there .here)))).key ] == want
@@ -481,7 +484,7 @@ private def check (pipeline : Roadmap.Pipeline) (rem assignedZero : Bool) : Bool
     (Γ := [.val .uint, .val .uint]) pipeline rem .here (.there .here)
   let program := Prog.cons (Solidity.Lowering.G17.storePrimitiveOperand .here operand) .nil
   let expected : Int := if rem || assignedZero then 0 else 1
-  let sourceOk := match (Source.execS (G0 pipeline) F0 12 0 none statement src.1).run (.nil, src.2) with
+  let sourceOk := match (Source.execS (srcGlob pipeline) F0 12 0 none statement src.1).run (.nil, src.2) with
     | (.ok (.normal ls), _) => !panic &&
         (ls.get .here).key == some expected && (ls.get (.there .here)).key == some x
     | (.error (.revert data), _) => panic && data == Source.panicData .divZero
@@ -514,7 +517,7 @@ checkedness mode, so it panics only when the outer frame is checked. -/
 private def suffixMode (pipeline : Roadmap.Pipeline) (checked : Bool) : Bool :=
   let items : Source.RItems E0 [] false ⟨false, false⟩ Γ Γ :=
     .unchecked (.stmt (assign .add) .nil) (.stmt (assign .sub) .nil)
-  match (Source.execItems (G0 pipeline) {F0 with checked := checked} 12 0 none items locals).run
+  match (Source.execItems (srcGlob pipeline) {F0 with checked := checked} 12 0 none items locals).run
       (.nil, s0) with
   | (.error (.revert data), _) => checked && data == Source.panicData .arithmetic
   | (.ok (.normal ls), _) => !checked && (ls.get .here).key == some 255 &&
@@ -529,7 +532,7 @@ private def abruptSuffix (pipeline : Roadmap.Pipeline) (exit : Nat) : Bool :=
     .unchecked (.stmt jump .nil) (.stmt (assign .add) .nil)
   let same (ls : Source.Locals E0.layout Γ) :=
     (ls.get .here).key == some 255 && (ls.get (.there .here)).key == some 1
-  match (Source.execItems (G0 pipeline) {F0 with checked := true} 12 0 none items locals).run
+  match (Source.execItems (srcGlob pipeline) {F0 with checked := true} 12 0 none items locals).run
       (.nil, s0) with
   | (.ok (.brk ls), _) => exit == 0 && same ls
   | (.ok (.cont ls), _) => exit == 1 && same ls

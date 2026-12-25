@@ -262,9 +262,9 @@ theorem withdrawUnsafe_withCallback : ¬ ValidT (.withCallback vaultInv) withdra
     with_unfolding_all exact rfl
   case exit => with_unfolding_all exact rfl
   case resume => with_unfolding_all exact rfl
-  have H2 := H _ ExecF.nil
-  simp only [COut.after, holdsC, holds] at H2
-  have hE := H2
+  have hAfter := H _ ExecF.nil
+  simp only [COut.after, holdsC, holds] at hAfter
+  have hE := hAfter
   -- `0 + 10 == 5` fails
   exact absurd hE (by with_unfolding_all decide)
 
@@ -306,9 +306,9 @@ theorem withdrawCall_noCallback : ¬ ValidT .noCallback withdrawCall := by
     with_unfolding_all exact rfl
   case exit => with_unfolding_all exact trivial
   case resume => with_unfolding_all exact trivial
-  have H2 := H _ ExecF.nil
-  simp only [COut.after, holdsC, holds] at H2
-  exact absurd H2 (by with_unfolding_all decide)
+  have hAfter := H _ ExecF.nil
+  simp only [COut.after, holdsC, holds] at hAfter
+  exact absurd hAfter (by with_unfolding_all decide)
 
 /-! ## The rules -/
 

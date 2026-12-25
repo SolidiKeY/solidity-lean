@@ -5,6 +5,7 @@ import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Source.AssumptionV2EventExpressions
 open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.SemanticsExamples
+local notation "srcGlob" => G0
 
 abbrev Ctx : RCtx := [.address true, .address true, .int IntTy.u256]
 def locals : Locals E0.layout Ctx :=
@@ -17,7 +18,7 @@ def callB : Solidity.Roadmap.Event := .call (addr 10) (word 0) [] false
 def answer : Solidity.Roadmap.Event := .answer (.success []) none
 
 def payment (fuel : Nat) :=
-  ((family (G0 .viaIR) (Program.legacy P0) none fuel).pay F0 true [] []
+  ((family (srcGlob .viaIR) (Program.legacy P0) none fuel).pay F0 true [] []
     (.local .here) amount).run (locals, s0)
 
 /-- Solidity `a.send(0)`: the call event precedes the environment timeout. -/
@@ -29,7 +30,7 @@ theorem payment_answer : payment 3 =
     (.ok (.success []), (locals, { s0 with events := [callA, answer] })) := by rfl
 
 def orderedPair (pipeline : Solidity.Roadmap.Pipeline) :=
-  ((family (G0 pipeline) (Program.legacy P0) none 5).pair F0 true [] []
+  ((family (srcGlob pipeline) (Program.legacy P0) none 5).pair F0 true [] []
     sendA (.unary .not sendB)).run (locals, s0)
 
 /-- Solidity `(a.send(0), !b.send(0))`: legacy reaches the right timeout first. -/
@@ -56,11 +57,11 @@ theorem argument_refusal {E : Env} (G : Glob E) (F : Fr) (state : St E) :
 under precisely the common open callback induction hypothesis. -/
 theorem pair_prefix {first later : Family E0} (h : FamilyEventApprox first later)
     (pipeline : Solidity.Roadmap.Pipeline) (n : Nat) (before : State E0 Ctx) :
-    (((Family.successor (G0 pipeline) (Program.legacy P0) none n first).pair
+    (((Family.successor (srcGlob pipeline) (Program.legacy P0) none n first).pair
       F0 true [] [] sendA (.unary .not sendB)).run before).2.2.events <+:
-    (((Family.successor (G0 pipeline) (Program.legacy P0) none (n + 1) later).pair
+    (((Family.successor (srcGlob pipeline) (Program.legacy P0) none (n + 1) later).pair
       F0 true [] [] sendA (.unary .not sendB)).run before).2.2.events :=
-  (EventExpressions.pair h (G0 pipeline) (Program.legacy P0) none n
+  (EventExpressions.pair h (srcGlob pipeline) (Program.legacy P0) none n
     F0 true [] [] sendA (.unary .not sendB)).events before
 
 end Solidity.Examples.Source.AssumptionV2EventExpressions

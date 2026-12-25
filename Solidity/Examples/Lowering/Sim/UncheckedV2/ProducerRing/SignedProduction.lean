@@ -6,6 +6,7 @@ import Solidity.Semantics.Run
 identify the opaque public statement receipt with the helper sequence. -/
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
+open Solidity.Lowering.G16.Arithmetic
 private def C : Contract := contract!{}
 private def after : ECtx :=
   [("se5", .val .int 8), ("se4", .val .uint 256), ("se3", .val .uint 256), ("x", .val .int 8)]
@@ -81,11 +82,11 @@ theorem signed_pair_second_refusal (sc : ElabScope) (memo : CallMemo) :
 #print axioms signed_writeback_shape
 #print axioms produced_signed_writeback
 #print axioms result_name_is_not_separate
-private def aliasComponent (op : Solidity.Lowering.G16.Arithmetic.RingOp) (ltr : Bool)
+private def aliasComponent (op : RingOp) (ltr : Bool)
     (sc : ElabScope) (memo : CallMemo) :=
   signedComponentRun C [("x", .val .int 8)] "x" "x" "x" 8 3 op ltr sc memo
 
-private theorem aliasComponent_eq (op : Solidity.Lowering.G16.Arithmetic.RingOp)
+private theorem aliasComponent_eq (op : RingOp)
     (ltr : Bool) (sc : ElabScope) (memo : CallMemo) :
     aliasComponent op ltr sc memo =
       .ok ((⟨after.toNCtx.ctx,
@@ -124,7 +125,7 @@ theorem produced_signed_component_overflow (ltr : Bool) (sc : ElabScope) (memo :
 #print axioms produced_signed_component_overflow
 
 section
-open Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
+open Solidity.Lowering.V07
 
 private def unsignedHoistedAliasProduced (bits : Nat) (op : RingOp)
     (sc : ElabScope) (memo : CallMemo) :

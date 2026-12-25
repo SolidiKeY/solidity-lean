@@ -8,6 +8,7 @@ open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.EffectPower
 open Solidity.Goals.Shrink.Lowering
 open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic
+open Solidity.Lowering.G17 (storePrimitiveOperand)
 
 private abbrev u : Source.IntTy := UnsignedNarrowing.ty 8 (by decide)
 private abbrev s : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
@@ -23,7 +24,7 @@ theorem alias_control {E : Source.Env} {C : Contract}
     let target := (initial.push (t := .val .uint) (integerValue u 2 (by decide))).push
       (t := .val .uint) (integerValue u 3 (by decide))
     let program : Prog C [.val .uint, .val .uint] [.val .uint, .val .uint] :=
-      .cons (Solidity.Lowering.G17.storePrimitiveOperand (.there .here)
+      .cons (storePrimitiveOperand (.there .here)
         (operand u G.pipeline .here (.there .here) .here)) .nil
     ∀ n, program.runF n target = .ok (⟨(target.setLocal .here (integerValue u 2 (by decide))).setLocal
       (.there .here) (integerValue u (if G.pipeline = .legacy then 8 else 4)
@@ -63,7 +64,7 @@ theorem signed_control {E : Source.Env} {C : Contract}
       (t := .val .int) (integerValue s (-3) (by decide))).push
       (t := .val .int) (integerValue s 7 (by decide))
     let program : Prog C [.val .int, .val .int, .val .uint] [.val .int, .val .int, .val .uint] :=
-      .cons (Solidity.Lowering.G17.storePrimitiveOperand .here
+      .cons (storePrimitiveOperand .here
         (operand s G.pipeline .here (.there .here) (.there (.there .here)))) .nil
     ∀ n, program.runF n target = .ok (⟨(target.setLocal .here (integerValue s (-3) (by decide))).setLocal
       .here (integerValue s (-27) (by decide)), List.prefix_refl _⟩ : Out C target.H _) := by

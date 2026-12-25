@@ -6,6 +6,7 @@ open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.UncheckedConditional
 open Solidity.Lowering.V07
 open ConditionalAssignments Source.SemanticsExamples
+local notation "srcGlob" => G0
 
 private abbrev S : Source.RCtx := [.bool, .bool, .bool, .bool, .bool]
 private abbrev T : Ctx := [.val .bool, .val .bool, .val .bool, .val .bool, .val .bool]
@@ -51,14 +52,14 @@ private theorem globals (c : Bool) : diagramV3.globRel (src c).2 (tgt c) :=
 
 /-- Inhabited full simulation, including all three diagram run obligations. -/
 example (c : Bool) := simulates (R := []) (M := false) (k := .body)
-  (G0 .viaIR) frame 0 none (src c) (tgt c) m (aligned c) (globals c)
+  (srcGlob .viaIR) frame 0 none (src c) (tgt c) m (aligned c) (globals c)
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ sci sca si sci sj sb tci tca ti tci tj tb
   rfl rfl rfl rfl rfl rfl
 
 private def sourceObservation (c alias : Bool) (n : Nat) : List Bool :=
   let i := if alias then sci else si
   let a := if alias then sb else sci
-  match (Source.execS (G0 .viaIR) frame n 0 none
+  match (Source.execS (srcGlob .viaIR) frame n 0 none
     (statement (R := []) (M := false) (k := .body) sci sca i a sj sb)
     (src c).1).run (.nil, (src c).2) with
   | (.ok (.normal ls), _) => [ls.get sci, ls.get sca, ls.get si, ls.get sj, ls.get sb].map
