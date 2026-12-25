@@ -9,7 +9,7 @@ This file has that block's shape and run, and what is left to prove
 `LowerLoopsCorrect`; it does not prove `LowerLoopsCorrect`.
 
 * Shape: `XLower.topFlags`, `topBlock`, and the inversion
-  `XProg.lowerLoops_ok_iff`.
+  `XProg.lowerLoops_eq_ok_iff`.
 * The block's run: `XLower.topStart` (the flag declared `false`), `topExt` (the
   scope of the flag and the body's locals), `topBlock_run`, `topBlock_run_ok`,
   and `topBlock_run_error_iff` (every halt, `diverge` included).
@@ -40,7 +40,7 @@ open XLower
 
 /-- **The top level inverted**: `lowerLoops` succeeds exactly when the body
 lowers past the `return` flag, and gives the flag's block around it. -/
-theorem XProg.lowerLoops_ok_iff (X : XProg C Γ Δ) (s : Stmt C Γ Γ) :
+theorem XProg.lowerLoops_eq_ok_iff (X : XProg C Γ Δ) (s : Stmt C Γ Γ) :
     X.lowerLoops = .ok s ↔
       ∃ (Γb : Ctx) (body' : Prog C (.val .bool :: Γ) Γb),
         X.lower (.drop .refl) topFlags = .ok ⟨Γb, body'⟩ ∧ s = topBlock body' := by
@@ -120,13 +120,13 @@ def LowerTopCorrect : Prop :=
 /-- **The reduction**: `LowerLoopsCorrect` follows from `LowerTopCorrect`. -/
 theorem lowerLoopsCorrect_of_top (h : LowerTopCorrect) : LowerLoopsCorrect := by
   intro C Γ Δ X s σ hs
-  obtain ⟨Γb, body', hb, rfl⟩ := (X.lowerLoops_ok_iff s).1 hs
+  obtain ⟨Γb, body', hb, rfl⟩ := (X.lowerLoops_eq_ok_iff s).1 hs
   exact (topBlock_run body' σ).trans (h C Γ Δ X Γb body' hb σ)
 
 /-- The hypothesis asks no more than the goal: the two are equivalent. -/
 theorem lowerLoopsCorrect_iff_top : LowerLoopsCorrect ↔ LowerTopCorrect :=
   ⟨fun h C Γ Δ X Γb body' hb σ => (topBlock_run body' σ).symm.trans
-    (h C Γ Δ X _ σ ((X.lowerLoops_ok_iff _).2 ⟨Γb, body', hb, rfl⟩)), lowerLoopsCorrect_of_top⟩
+    (h C Γ Δ X _ σ ((X.lowerLoops_eq_ok_iff _).2 ⟨Γb, body', hb, rfl⟩)), lowerLoopsCorrect_of_top⟩
 
 /-! ## Instances: a body without a jump, and one with a `return` -/
 
@@ -158,10 +158,10 @@ def earlyBody : Prog C0 (.val .bool :: G) (.val .bool :: G) :=
 
 /-- The inversion's right side holds of `plain`, so it lowers to its block. -/
 theorem plain_lowers : plain.lowerLoops = .ok (topBlock plainBody) :=
-  (plain.lowerLoops_ok_iff _).2 ⟨_, plainBody, rfl, rfl⟩
+  (plain.lowerLoops_eq_ok_iff _).2 ⟨_, plainBody, rfl, rfl⟩
 
 theorem early_lowers : early.lowerLoops = .ok (topBlock earlyBody) :=
-  (early.lowerLoops_ok_iff _).2 ⟨_, earlyBody, rfl, rfl⟩
+  (early.lowerLoops_eq_ok_iff _).2 ⟨_, earlyBody, rfl, rfl⟩
 
 /-- The block of `plain` ends with `x` 7, `y` and the flag popped. -/
 theorem plain_runs (σ : State C0 G) : (topBlock plainBody).run σ =
@@ -189,8 +189,8 @@ end Solidity
 
 /-! ## Axioms -/
 
-/-- info: 'Solidity.XProg.lowerLoops_ok_iff' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XProg.lowerLoops_ok_iff
+/-- info: 'Solidity.XProg.lowerLoops_eq_ok_iff' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Solidity.XProg.lowerLoops_eq_ok_iff
 /-- info: 'Solidity.XLower.topBlock_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XLower.topBlock_run
 /-- info: 'Solidity.XLower.topBlock_run_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
