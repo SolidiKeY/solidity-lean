@@ -1,0 +1,132 @@
+{
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.afterChild_state": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.breakBody_items": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.caller_buffer_nonempty": [],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.callerState_events": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.copiedFirst_commits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.dangling_is_next": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.dirtyCode_order": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.doWhile_condition": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.emptyBody_items": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.emptyProgram_other": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.encodeCert_need": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.externalResult_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.for_poison_panics": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.functionBase_other": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.functionDecl_params": [],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.functionTy_view": [],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.heap_afterCaptured_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.literalSum_code": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.mutatedHalt_locals": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.outerBase_other": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.physicalExecution_buffer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.placement_not_first_free": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.post_order": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.rollback_entry_buffer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.route_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.scope_afterCaptured_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.table_rejected": [],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.transfers_keep_dirty_words": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.unchecked_poison_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.wrongOwner_writes_two": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
