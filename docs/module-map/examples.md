@@ -461,6 +461,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/CappedSupply.lean` | [si23-capped-update-sum-invariant.md](examples.d/si23-capped-update-sum-invariant.md) |  |
 | `Examples/SumInvariants/KingOfEther.lean` | [si25-king-of-ether-solvency.md](examples.d/si25-king-of-ether-solvency.md) |  |
+| `Examples/SumInvariants/SwcWallet.lean` | [si26-swc-wallet-solvency.md](examples.d/si26-swc-wallet-solvency.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
@@ -510,6 +511,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [ts7d-open-word-operations.md](examples.d/ts7d-open-word-operations.md) |  |
+| `Examples/TotalSpecs/TokenERC20.lean` | [ts7g-token-erc20-termination.md](examples.d/ts7g-token-erc20-termination.md) |  |
 | `Examples/TotalSpecs/SwcWallet.lean` | [ts7h-swc-wallet-total.md](examples.d/ts7h-swc-wallet-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [ts7j-static-dispatch-total.md](examples.d/ts7j-static-dispatch-total.md) |  |

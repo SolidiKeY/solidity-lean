@@ -992,6 +992,7 @@ import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Reentrancy.Locked
 import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Position
+import Solidity.Examples.Reentrancy.Vault
 import Solidity.Examples.Roadmap.V16.AbiEntryConsumer
 import Solidity.Examples.Roadmap.V16.CalculusConsumer
 import Solidity.Examples.Roadmap.V16.CallbackConsumers
@@ -1103,6 +1104,7 @@ import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.StakingPool
+import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.Tokens
 import Solidity.Examples.SumInvariants.Vault
 import Solidity.Examples.SumInvariants.Voting
@@ -1345,6 +1347,7 @@ import Solidity.Examples.TotalSpecs.Escrow
 import Solidity.Examples.TotalSpecs.EtherGame
 import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
+import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.KingOfEther
@@ -1373,6 +1376,7 @@ import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TotalSpecs.SwcWallet
 import Solidity.Examples.TotalSpecs.Timelock
+import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TotalSpecs.VestingSchedule
