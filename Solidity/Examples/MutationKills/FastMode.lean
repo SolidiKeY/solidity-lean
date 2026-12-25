@@ -4,14 +4,14 @@ import Solidity.Tools.FastMode.Meta
 /-!
 # Mutation kills: the fast-mode engine
 
-Each theorem or check states a property of a definition of `Tools/FastMode/Engine.lean`
-or `Tools/FastMode/Meta.lean` that fails under a one-change mutant of that definition
-(protocol of `docs/audits/direction-tools/mutation-run/`); no module but the library roots
-imports the two, so every mutant survived before.  Many comments name the mutants a check is
-for.
+Theorems and checks on definitions of `Tools/FastMode/Engine.lean` and
+`Tools/FastMode/Meta.lean` that fail under one-change mutants of them (protocol of
+`docs/audits/direction-tools/mutation-run/`); no module but the library roots imports the
+two, so every mutant survived before.  Some comments name the mutants.  `asserting_valid`,
+`wrong_not_valid`, `kept_valid` and `pays_valid` are the normal route's side of a comparison.
 
 The theorems are kernel-checked.  The `run_cmd` and `#guard` checks evaluate the engine on
-fixed small obligations; they are tests, not proofs about every input.  In the last section
+fixed small obligations; they are tests, not proofs about every input.  From `scripted` on,
 local macros replace the search tactics by scripts that fail in a chosen way, so that the
 checks `searchExtended` makes after a search are exercised one at a time.
 -/
@@ -174,11 +174,11 @@ def run (C : Contract) (φ : Fml C []) : Json := result C φ "{}" ["y", "x"]
     (.all (.user "x") .uint (.eq (.pvV .here) (nat 2)))))).getArrVal? 0 |>.toOption
   |>.any (field "paramIndex" · == (1 : Nat))
 
--- The metadata of a row never overwrites its verdict.
+-- A `status` in the metadata does not overwrite the verdict.
 #guard verdict (result Arr wrong "{\"status\":\"proved\"}" []) == ("pending", ["open/1"])
 
-/-! The normal route gives the same verdicts: a proof where fast mode says `proved`, a
-refutation where it says `refuted`. -/
+/-! The normal route on two of these: a proof where fast mode says `proved`, a refutation
+of `wrong`, which it says is `refuted`. -/
 
 #guard verdict (run Small (asserting true .tt)) == ("proved", [])
 theorem asserting_valid : Fml.Valid (asserting (C := Small) true .tt) := by sol_prove
@@ -189,7 +189,7 @@ theorem wrong_not_valid : ¬ Fml.Valid (wrong (C := Small)) :=
 
 /-! ## Where the walk stopped -/
 
--- The program first, then its frames, the first of a premise and its conclusion.
+-- The premise before the conclusion; for an empty program its frames, the first one first.
 #guard stopStatement [] (.imp (box .revert .tt) (asserting true .tt) : Fml Arr []) ==
   some (some "revert();")
 #guard stopStatement [] (.modal .box .nil (.pop .block .refl (.seq (.cons .revert .nil)
@@ -232,8 +232,8 @@ def recur.problem : Fml Small [] := .modal .box recur .nil .tt
 def recurPays : Prog Small [] [] :=
   .cons (.callRec "recurPays" 1 .nil .none (fun _ => payment)) .nil
 def recurPays.problem : Fml Small [] := .modal .box recurPays .nil .tt
-/-- `n = 1; address(1).call(""); assert(n == 1);`: the plain walk proves it, but the callee
-may call back and write `n`, so the callback reading leaves the assertion open. -/
+/-- `n = 1; address(1).call{value: 1}(""); assert(n == 1);`: valid where the callee does not
+call back (`kept_valid`), open where it may, and so write `n`. -/
 def kept : Prog Small [] [] :=
   let n : Loc Small [] (.prim .uint) := .root "n" rfl
   .cons (.assign n (.val (.simple (.lit 1 rfl)))) <| payment.join <|
@@ -290,7 +290,7 @@ def exported (N : Ident) (sourceIds : List Int) : CommandElabM (List Json) := do
       ofExcept ((field "results" answer).getArrVal? 0)
   finally setEnv env
 
--- `result` has no callback test of its own, so `#fast_export` must refuse `kept`.  A skipped
+-- `result` tests for callbacks only after its first walk, so `#fast_export` must refuse `kept`.  A skipped
 -- row is not judged, and the clean reading is announced with its premise.
 run_cmd do
   let [idle, kept, recur, skipped] ← exported (mkIdent ``Small) [1, 7, 3, 5] | throwError "rows"
@@ -306,6 +306,8 @@ run_cmd do
 
 /-! ## The search behind `#fast_meta` -/
 
+theorem kept_valid : Fml.Valid Small.kept.problem := by sol_prove
+
 /-- The callback reading of the payment, by the normal route. -/
 theorem pays_valid :
     ValidT (C := Small) (.noCallback invariant[Small]) Small.pays.problem := by sol_prove
@@ -315,6 +317,7 @@ run_cmd do
   let pays ← checkRow (mkIdent ``Small) 2
   expect "payment proved" (verdict pays == ("proved", []) && field "reading" pays == "solc" &&
     field "nativeStrategy" pays == "sol_prove")
+  expect "callback after a write" ((verdict (← checkRow (mkIdent ``Small) 7)).1 == "pending")
 
 /-- What `scripted` does next, as an option of the current scope. -/
 def scripting (script : String) (k : CommandElabM α) : CommandElabM α :=
