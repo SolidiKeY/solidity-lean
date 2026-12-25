@@ -391,6 +391,7 @@ import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.CappedSupply
+import Solidity.Examples.SumInvariants.Coin
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Escrow
