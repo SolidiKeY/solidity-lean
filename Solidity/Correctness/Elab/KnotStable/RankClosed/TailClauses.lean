@@ -19,12 +19,14 @@ and `Within C`, for every contract `C`. The lemmas speak of the cost functions `
   that is always enough, and `chain_iff` shows that it is exact at a nonempty chain that keeps
   failure data.
 
-The side condition of the last two is `hoistCost C (.call f args) = weight C (.call f args)`:
-the call is no byte literal and not named `address`. `whole_callValue` and `whole_local` derive it
+The side condition of `valueResult` and `dispatchTree` is
+`hoistCost C (.call f args) = weight C (.call f args)`: the call is no byte literal and not named `address`. `whole_callValue` and `whole_local` derive it
 from the route of a function value.
 
 `CallTailBounds` at `potential C` is therefore false (`no_callTailBounds`); no bundle of the
-restricted clauses is stated here. These are bounds on requests. They say nothing about the
+restricted clauses is stated here, and `callTailBelow_of_outputs` takes `CallTailBounds` whole, so
+it does not apply: `RankCompose.OpenRoutes.tail` needs a composition that keeps the conditions of
+each route. These are bounds on requests. They say nothing about the
 statement arm, which `own_conflict` opposes to `MemberBounds` at `Within C`, and do not prove
 `Solidity.Goals.elabKernelTotal`.
 -/
@@ -83,7 +85,7 @@ theorem request_cost {a : RawExpr} {i : Call} (r : Requests C (Within C) a i) :
       statement_cost
     | opAssign op l r => simp only [weight]; statement_cost
 
-/-- **`argument`**, as landed: the call reserves eight units above its heaviest argument. -/
+/-- **`argument`**, as landed: the call costs at least 8 more than its heaviest argument. -/
 theorem argument {a : RawExpr} {i : Call} (ha : a ∈ args) (r : Requests C (Within C) a i) :
     potential C i sc < hoistCost C (.call f args) := by
   have := request_cost (sc := sc) r
@@ -91,7 +93,7 @@ theorem argument {a : RawExpr} {i : Call} (ha : a ∈ args) (r : Requests C (Wit
   have := weights_lt_hoistCost (C := C) f args
   omega
 
-/-- **`lateCopy`**, as landed: a declaration from a name costs two units. -/
+/-- **`lateCopy`**, as landed: a declaration from a name costs 2. -/
 theorem lateCopy (f : String) (args : List RawExpr) (T : RawTy) (y x : String) :
     stmtCost C sc (.declMemory T y (some (.name x))) < hoistCost C (.call f args) := by
   have := weights_lt_hoistCost (C := C) f args
@@ -129,7 +131,7 @@ theorem push {b b' : RawExpr} (T : RawTy) (x : String) (h : Within C b b') :
   simp only [weights, weight] at this
   statement_cost
 
-/-- The callee, an argument or a name weighs at most one unit above the arguments. -/
+/-- The callee, an argument or a name weighs at most 1 more than the arguments. -/
 private theorem site_weight {h e : RawExpr} {rest : List RawExpr} (callee : Callee sc f args h rest)
     (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : weight C e ≤ 1 + weights C args := by
   rcases callee with ⟨_, rfl⟩ | ⟨_, rfl, rfl⟩
@@ -163,8 +165,8 @@ theorem cost_lt_callValue {g : String} (h : g ≠ callValueName) :
   unfold ElabCallHeight.cost
   split <;> first | exact absurd rfl h | decide | (split <;> decide)
 
-/-- **`redirect`**, as landed, and for an undeclared `g` too: another name reserves a
-unit less than `#callValue`, and `#callValue` itself is left with one argument less. -/
+/-- **`redirect`**, as landed, and for an undeclared `g` too: another name reserves
+at least one `unit C` less than `#callValue`, and `#callValue` itself is left with one argument less. -/
 theorem redirect (g : String) (rest : List RawExpr) :
     hoistCost C (.call g rest) < hoistCost C (.call callValueName (.name g :: rest)) := by
   refine Nat.lt_of_le_of_lt (hoistCost_le _) ?_
@@ -271,7 +273,7 @@ theorem callRet_literal_fails (undeclared : sc.funs.any (·.1 == bytesLitName) =
 
 /-! ## The test chain -/
 
-/-- A revert that keeps the panic data costs ten units. -/
+/-- A revert that keeps the panic data costs 10. -/
 theorem panicRevert_cost : stmtCost C sc panicRevert = 10 := by
   have low := bytes_cost (C := C) ((encodePanic 0x51).map UInt8.toNat)
   have high : 9 ≤ hoistCost C (.bytesLit ((encodePanic 0x51).map UInt8.toNat)) := by
@@ -309,7 +311,7 @@ private theorem candidate_cost {g : String} (dst : String) (ys : List String)
       1 + max (max 1 (max (charge C sc true (.call g (ys.map .name))) 0)) 0 := rfl
   omega
 
-/-- **The cost of the test chain** grows by one for each candidate. -/
+/-- **The cost of the test chain** grows by at most 1 for each candidate. -/
 theorem chain_cost (tag : RawExpr) (dst : String) (ys : List String) {fail : RawStmt}
     (last : fail ∈ [.revert, panicRevert]) {cands : List (String × Nat)}
     (declared : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) :
