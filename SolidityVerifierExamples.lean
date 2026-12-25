@@ -264,6 +264,7 @@ import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MutationKills.HashKeccak
+import Solidity.Examples.MutationKills.SmtRefute
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
@@ -540,7 +541,6 @@ import Solidity.Examples.Tactics.SignedNumericImport
 import Solidity.Examples.Tactics.SliceCopiesImport
 import Solidity.Examples.Tactics.SliceReferenceCopies
 import Solidity.Examples.Tactics.SmtRefute.Leaf
-import Solidity.Examples.Tactics.SmtRefute.Replay
 import Solidity.Examples.Tactics.SolSpec
 import Solidity.Examples.Tactics.SolcOpen
 import Solidity.Examples.Tactics.SourceAdmissionImport
