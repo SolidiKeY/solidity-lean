@@ -1,0 +1,42 @@
+{
+ "Solidity/Correctness/Surface/VerifiedRuns.lean:Solidity.XProg.box_lowered_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/VerifiedRuns.lean:Solidity.XProg.box_lowered_of_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/VerifiedRuns.lean:Solidity.XProg.box_valid_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/VerifiedRuns.lean:Solidity.XProg.box_valid_normal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/VerifiedRuns.lean:Solidity.XProg.diamond_lowered_of_normal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/VerifiedRuns.lean:Solidity.XProg.diamond_valid_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/VerifiedRuns.lean:Solidity.XProg.diamond_valid_normal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/VerifiedRuns.lean:Solidity.XProg.diamond_without_normal_end": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
