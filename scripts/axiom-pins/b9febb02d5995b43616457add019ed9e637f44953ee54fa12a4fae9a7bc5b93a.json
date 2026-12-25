@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.bounded_range": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.cancel_idempotent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.five_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.get_five": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.get_five_diamond": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.get_requires": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.reset_idempotent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.set_cancel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.set_get": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.set_requires": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.set_reset": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EnumStatus.lean:Solidity.Examples.TotalSpecs.EnumStatus.unbounded_range": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
