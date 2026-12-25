@@ -14,25 +14,26 @@ returning `1`, and `pair(a, b) = 100 * a + b`, both `h(x, bump())` for `h = this
 with both pipelines, on `@ethereumjs/evm` 10.1.3 (Osaka).
 
 **Culprit.** `Solidity/Syntax/Elab/Stmt.lean:476` (`extDispatchWith`): `if x.isPure then as := as ++
-[x]` leaves a side-effect-free argument in place, while a later effectful one is captured in a local
-before the call. A read of a variable has no effect, but its value depends on when it is read.
-Internal calls through a value are not affected: `dispatchCaptures` captures every argument. The
-direct call `this.pair(x, bump())` shows the same result without passing through `extDispatchWith`.
+[x]` leaves a name, literal, member or environment read (`RawExpr.isPure`) in place, while a later
+effectful argument is captured in a local before the call. Internal calls through a value are not
+affected: `dispatchCaptures` captures every argument. The direct call `this.pair(x, bump())` does not
+pass through `extDispatchWith`: the statement hoisting of `.tryCall` (`Syntax/Elab/Arms.lean:1280`)
+moves `bump()` before the call and leaves `x`.
 
 **Witness.** The elaborated program is accepted and calls `pair` with another value than solc does:
 `value_wrong`, `value_wrong_viaIR`, `direct_wrong` and `local_wrong` return normally past a `require`
 of the wrong result; `value_not_solc` reverts at a `require` of solc's. `internal_control` and
-`captured_control` agree with solc. `compiler_refuses`: `Compiler.compile` does not accept the
-program, so there is no compiled run to compare and no compiler theorem is refuted.
+`captured_control` agree with solc. `compiler_refuses`: `Compiler.compile` does not accept
+`valueWrong`, so that program has no compiled run to compare; the other forms were not compiled.
 
 **Suggested fix.** Capture every argument in order in `extDispatchWith`, as `dispatchCaptures` does,
-and the arguments of a direct external call likewise, unless no later argument has an effect.
+and separately in the `.tryCall` hoisting, unless no later argument has an effect.
 
-**Not this finding.** A callee that is not a name is read before the arguments under both schedules:
-a recorded deviation (`docs/feature-work/finite-dispatch.md`). `Source/IndexedEventOrder.lean` is
+**Not this finding.** An internal callee that is not a name is read before the arguments under
+both schedules: a recorded deviation (`docs/feature-work/finite-dispatch.md`). `Source/IndexedEventOrder.lean` is
 another order defect, of `emit` in the source semantics.
 
-**What is left.** The hunt stopped at this finding, on point (5) of its plan. `calleeOrder`,
+**What is left.** The hunt stopped at this finding. `calleeOrder`,
 `external_callee` and `self_sender` were checked before it and follow solc. The uninitialized and
 deleted values, equality, the candidates' types, overriding, recursion, the address and selector
 parts and an address without code are not attacked here.
