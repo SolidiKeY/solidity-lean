@@ -2,7 +2,7 @@ import Solidity.Backend.Aggregates.G18Physical
 import Solidity.Backend.Aggregates.IntegerArrays
 
 /-!
-# Mutation kills: compiled arrays, byte slices and mapping accesses
+# Mutation kills: integer arrays in `Backend/Aggregates`
 
 Each theorem is a law of a definition of `Backend/Aggregates/` that one small change of the
 definition breaks, where the modules using the definition still checked.  The docstrings
