@@ -216,7 +216,6 @@ import Solidity.Backend.Passes.TupleReturnConsumerV2
 import Solidity.Backend.Passes.UnsignedDependentScope
 import Solidity.Backend.Passes.UnsignedWidthCapture
 import Solidity.Backend.Passes.ValueSequencePins
-import Solidity.Backend.Payments.EntrySuccess
 import Solidity.Backend.PrimitivePackets.BitNot.Agreement
 import Solidity.Backend.PrimitivePackets.CheckedMul.Agreement
 import Solidity.Backend.PrimitivePackets.CheckedMul.Populated
@@ -438,7 +437,9 @@ import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
+import Solidity.Correctness.Surface.CompiledCode
 import Solidity.Correctness.Surface.Invariants
+import Solidity.Correctness.Surface.VerifiedRuns
 import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
@@ -656,8 +657,7 @@ import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
-import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
-import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
