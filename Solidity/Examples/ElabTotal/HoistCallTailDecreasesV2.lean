@@ -4,8 +4,11 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
 /-! # What version 2 of the call-tail inequalities repairs, and what it does not
 
 The instances behind `RankPotential.dispatch_literal_conflict` and `prepared_length_conflict`
-are no longer clauses (the examples). `conversion` and `argument` still conflict with
-`StmtBounds` at the output relation `Within`, as `MemberBounds` does (`own_conflict`). No potential is shown to meet version 2 together with the bounds of the other arms. -/
+are no longer clauses (the examples). `conversion` and `argument` still conflict with `StmtBounds`
+at the output relation `Within`, as `MemberBounds` does (`RankPotential.own_conflict`). Unproved:
+`declaredResult` seems to conflict there with `StmtBounds.own` and `CallBounds.memoryChain`
+together, at a parent call of a function in scope. No potential is shown to meet version 2
+together with the bounds of the other arms. -/
 namespace Solidity.ElabAgree.HoistCallTailDecreases.Examples
 open Semantics ElabV2 ElabKnotLaws.RankPotential StmtDecreases
 variable {C : Contract} {sc : ElabScope} {R : RawExpr → RawExpr → Prop}
@@ -22,8 +25,7 @@ example (n : Nat) (a : RawExpr) : Prepared R (List.replicate 1 a) (List.replicat
     ¬ (List.replicate (n + 2) a).length ≤ (List.replicate 1 a).length ∧ ¬ callValueName ≠ callValueName :=
   ⟨fun b h => .inl (by simp [List.eq_of_mem_replicate h]), by simp, fun h => h rfl⟩
 variable [FreshNames]
-private def converted (g : String) (c : RawExpr) : RawExpr :=
-  .call g [.ternary c (.name "y") (.name "y")]
+private def converted (g : String) (c : RawExpr) : RawExpr := .call g [.ternary c (.name "y") (.name "y")]
 /-- What the passes make of `x[y] == b`. -/
 private def passed : RawExpr := .binop .eqB (byteAt (.name "y")) (.name "b")
 private theorem passed_bytes : bytesPure C byteCtx (byteTest (.name "y")) = pure passed := by
@@ -60,8 +62,9 @@ private theorem converted_prepared {g : String} (plain : g = "address" ∨ g = "
 /-- Hoisting `g(c ? y : y)` requests `if (c') …` for every `c'` that weighs no more than `c`; the
 passes turn the condition `c' = g(x[y] == b ? y : y)` into that very call, which `own` puts
 below the `if`. That hoisting `c` returns `c'` is no run of production: only `Within` admits it. -/
-private theorem own_conflict {p : Call → ElabScope → Nat} {g : String}
-    (plain : g = "address" ∨ g = "g") (free : lookupBy g C.funs = none) (b : StmtBounds C p) (low : ∀ i, Requests C (Within C) (.ternary passed (.name "y") (.name "y")) i →
+private theorem no_own {p : Call → ElabScope → Nat} {g : String} (plain : g = "address" ∨ g = "g")
+    (free : lookupBy g C.funs = none) (b : StmtBounds C p)
+    (low : ∀ i, Requests C (Within C) (.ternary passed (.name "y") (.name "y")) i →
       Lowers p { funs := [] } g [.ternary passed (.name "y") (.name "y")] i) : False := by
   let body : List RawStmt := [.assign (.name "y") (.name "y")]
   refine Nat.lt_asymm
@@ -86,7 +89,7 @@ private theorem later {g : String} (plain : g = "address" ∨ g = "g") :
 contract without a function named `address`. -/
 theorem conversion_own_conflict {p : Call → ElabScope → Nat} (free : lookupBy "address" C.funs = none)
     (t : CallTailBoundsV2 C (Within C) p) : ¬ StmtBounds C p := fun b =>
-  own_conflict (.inl rfl) free b fun i =>
+  no_own (.inl rfl) free b fun i =>
     t.conversion { funs := [] } "address" _ i ⟨rfl, rfl, by rw [later (.inl rfl), Bool.and_false]⟩
       (by unfold Conversion.select; rw [later (.inl rfl)]; rfl)
 
@@ -94,7 +97,7 @@ theorem conversion_own_conflict {p : Call → ElabScope → Nat} (free : lookupB
 theorem argument_own_conflict {p : Call → ElabScope → Nat} (free : lookupBy "g" C.funs = none)
     (enums : lookupBy "g" C.enums = none) (structs : C.structFields "g" = [])
     (t : CallTailBoundsV2 C (Within C) p) : ¬ StmtBounds C p := fun b =>
-  own_conflict (.inr rfl) free b fun i =>
+  no_own (.inr rfl) free b fun i =>
     t.argument { funs := [] } "g" _ _ i ⟨⟨rfl, rfl, by rw [later (.inr rfl), Bool.and_false]⟩,
       by unfold Conversion.select; rw [later (.inr rfl), enums]; rfl, by rw [structs]; rfl⟩ (by decide)
       List.mem_cons_self
