@@ -9,20 +9,21 @@ For every contract `C`, at `potential C`:
 * `clause` fails (`clause_fails`): on a `bytes32` named `x`, the passes turn the condition
   `x[y] == b` into one whose hoist requests `uint8(#bytesIndex(x, y, 32))`, which costs more
   than the loop (`clause_obstruction`).
-* `loop` fails (`loop_fails`): lowering puts what follows an `if (y) continue;` under an
-  `if (!cnt)`, one level deeper each time, so a lowered loop costs more than its source by
-  any given number (`loop_obstruction`).
+* `loop` fails (`loop_fails`): `while (y) {}` is lowered to a loop of the same cost
+  (`loopPays_empty`), and a statement after an `if (y) continue;` moves under an `if (!cnt)`, so
+  a lowered loop can cost more than its source by any given number (`loop_obstruction`).
 
 What suffices instead is stated for `surcharged C x`, which adds `x sc s` to the cost of each
-statement; `x = 0` is `potential C` (`surcharged_zero`). `ClausePays` and `LoopPays` are the
-inequalities of `clause` and `loop` at one loop. Each is equivalent to its field there
-(`clause_iff`, `loop_iff`), and `loopBounds_iff` puts the three fields together, so none can be
-weakened. `LoopPays` at every source loop forces an unbounded `x` (`loop_surcharge_unbounded`):
-no constant surcharge is enough. No `x` that pays everywhere is given here.
+statement and leaves the other calls as they are; `x = 0` is `potential C` (`surcharged_zero`).
+`ClausePays` and `LoopPays` are the inequalities of `clause` and `loop` at one loop. Each is
+equivalent to its field there (`clause_iff`, `loop_iff`), and `loopBounds_iff` puts the three
+fields together, so among the potentials `surcharged C x` nothing weaker suffices. `LoopPays` at
+every source loop forces an unbounded `x` (`loop_surcharge_unbounded`): no constant surcharge is
+enough. No `x` that pays at every loop is given here.
 
-The Stmt arm needs the inequalities only at the loop it enters: `loweredLoop_decreases` at
-`potential C`, whose prepared expressions must be `quiet`, and `sourceLoop_decreases` at
-`surcharged C x`. `clausePays_of_kept` gives `ClausePays` where the passes raise no cost.
+For the Stmt arm it is enough to have the inequalities at the loop entered:
+`loweredLoop_decreases`, whose prepared expressions must be `quiet`, and `sourceLoop_decreases`,
+both at `surcharged C x`. `clausePays_of_kept` gives `ClausePays` where the passes raise no cost.
 
 Nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
@@ -39,10 +40,6 @@ structure LoopBounds [FreshNames] (C : Contract) (p : Call → ElabScope → Nat
       p (.hoist r) sc < p (.stmt (.loop a c ss)) sc
   loop : ∀ s s' Γ sc ss, sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss →
     ∀ t ∈ ss, p (.stmt t) sc < p (.stmt s) sc
-
-/-- `LoopBounds` asks no more than `StmtBounds`. -/
-theorem loopBounds_of_stmtBounds [FreshNames] {p : Call → ElabScope → Nat}
-    (b : StmtBounds C p) : LoopBounds C p := ⟨b.body, b.clause, b.loop⟩
 
 /-- `potential` with a surcharge `x` on statements; the other calls cost what they did. -/
 def surcharged (C : Contract) (x : ElabScope → RawStmt → Nat) : Call → ElabScope → Nat
@@ -263,7 +260,7 @@ private theorem skip_run (fl : LoopFlags) (inside : fl.inLoop = true) (st : ECtx
     LowerKernel.stmtInside]
   cases cnt <;> exact ⟨_, _, rfl⟩
 
-/-- `n + 1` of them are lowered to statements nested `n + 1` deep. -/
+/-- `n + 1` of them are lowered to statements that cost at least `n + 1`. -/
 private theorem skips_run (n : Nat) (fl : LoopFlags) (inside : fl.inLoop = true) (st : ECtx × Nat)
     (m : CallMemo) : ∃ out f st', lowerList none (List.replicate (n + 1) skip) fl sc st m =
       .ok ((((out, [.cnt]), {fl with cnt := some f}), st'), m) ∧ out.isEmpty = false ∧
@@ -300,31 +297,37 @@ private theorem finish_run (c : RawExpr) (call : LowerM (List RawStmt × List Ab
   rw [run]
   rfl
 
+/-- The lowering of `while (y) b`, from what `loopFinish` makes of it. -/
+private theorem while_run {b : List RawStmt} {st st' : ECtx × Nat} {m : CallMemo} {t : RawStmt}
+    (run : LowerKernel.loopFinish {} (.name "y") [] [] false (lowerList none b) {} sc st m =
+      .ok ((((t, []), {}), st'), m)) :
+    lowerLoops none [.whileLoop {} (.name "y") b] sc st m = .ok (([t], st'), m) := by
+  unfold lowerLoops
+  rw [LowerKernel.fixed.1]
+  simp only [LowerKernel.listStep, lowerList.eq_def none []]
+  rw [LowerKernel.fixed.2.1]
+  simp only [LowerKernel.stmtStep, ↓reduceIte]
+  rw [LowerKernel.fixed.2.2, ← LowerKernel.factoredStep_eq]
+  have plain : (RawExpr.name "y").hasIncDec = false := by simp [RawExpr.hasIncDec, RawExpr.any]
+  simp only [LowerKernel.factoredStep, LowerKernel.loopGuard, LowerKernel.loopParts, plain,
+    Bool.and_false, Bool.false_and, Bool.false_eq_true, if_false]
+  simp only [pure_bind, bind_pure]
+  simp only [StateT.run', Functor.map, StateT.map, bind, StateT.bind, ReaderT.bind, run]
+  rfl
+
 private theorem skips_lower (n : Nat) : ∃ t,
     Lowers sc (.whileLoop {} (.name "y") (List.replicate (n + 1) skip)) [t] ∧
       n + 2 ≤ stmtCost C sc t := by
   obtain ⟨out, f, st', run, _, deep⟩ :=
     skips_run (C := C) (sc := sc) n {inLoop := true} rfl ([], 0) {}
-  refine ⟨.loop {} (.name "y") (.declBool f false :: out), ⟨([], 0), {}, st', {}, ?_⟩, ?_⟩
-  · unfold lowerLoops
-    rw [LowerKernel.fixed.1]
-    simp only [LowerKernel.listStep, lowerList.eq_def none []]
-    rw [LowerKernel.fixed.2.1]
-    simp only [LowerKernel.stmtStep, ↓reduceIte]
-    rw [LowerKernel.fixed.2.2, ← LowerKernel.factoredStep_eq]
-    have plain : (RawExpr.name "y").hasIncDec = false := by simp [RawExpr.hasIncDec, RawExpr.any]
-    simp only [LowerKernel.factoredStep, LowerKernel.loopGuard, LowerKernel.loopParts, plain,
-      Bool.and_false, Bool.false_and, Bool.false_eq_true, if_false]
-    simp only [pure_bind, bind_pure]
-    simp only [StateT.run', Functor.map, StateT.map, bind, StateT.bind, ReaderT.bind,
-      finish_run _ _ run]
-    rfl
-  · have : nested C sc (.loop {} (.name "y") (.declBool f false :: out)) =
-      nestedList C sc (.declBool f false :: out) := rfl
-    have : nestedList C sc out ≤ nestedList C sc (.declBool f false :: out) := by
-      rw [nestedList]; omega
-    unfold stmtCost
-    omega
+  refine ⟨.loop {} (.name "y") (.declBool f false :: out),
+    ⟨([], 0), {}, st', {}, while_run (finish_run _ _ run)⟩, ?_⟩
+  have : nested C sc (.loop {} (.name "y") (.declBool f false :: out)) =
+    nestedList C sc (.declBool f false :: out) := rfl
+  have : nestedList C sc out ≤ nestedList C sc (.declBool f false :: out) := by
+    rw [nestedList]; omega
+  unfold stmtCost
+  omega
 
 private theorem skips_prepared (Γ : ECtx) (ss : List RawStmt) :
     LoopPrepared C sc Γ (.whileLoop {} (.name "y") ss) (.whileLoop {} (.name "y") ss) := by
@@ -341,6 +344,29 @@ private theorem skips_cost (n : Nat) :
     · exact nestedList_le.mp (Nat.le_refl _) skip (by simp [List.replicate_succ])
   show 1 + max 1 (nestedList C sc _) = 3
   rw [low]; rfl
+
+/-- `while (y) {}` costs what its lowered loop costs, so `loop` holds there exactly where the
+surcharge decreases. -/
+theorem loopPays_empty {x : ElabScope → RawStmt → Nat} {Γ : ECtx} :
+    LoopPays C x Γ sc (.whileLoop {} (.name "y") []) ↔
+      x sc (.loop {} (.name "y") []) < x sc (.whileLoop {} (.name "y") []) := by
+  have run (st m) : lowerLoops none [.whileLoop {} (.name "y") []] sc st m =
+      .ok (([.loop {} (.name "y") []], st), m) := while_run (by
+    rw [LowerKernel.fixed.1]; rfl)
+  have same : stmtCost C sc (.loop {} (.name "y") []) =
+    stmtCost C sc (.whileLoop {} (.name "y") []) := rfl
+  constructor
+  · intro h
+    have := h _ _ (skips_prepared Γ []) ⟨([], 0), {}, _, _, run _ _⟩
+    omega
+  · rintro less s' t ⟨s₁, s₂, h₁, h₂, h₃⟩ ⟨st, m, st', m', low⟩
+    cases h₁
+    simp only [RawStmt.mapExprsM, (fnPure_other C Γ).2.1] at h₂
+    cases h₂
+    simp only [bytesStmt, RawStmt.mapExprsM, (bytesPure_other C Γ).2.1] at h₃
+    cases h₃
+    cases (run st m).symm.trans low
+    omega
 
 /-- **The obstruction to `loop`**, in every scope and typing context: for every `n` there is a
 source loop, unchanged by the passes, that is lowered to a statement costing at least `n` more. The
@@ -407,18 +433,20 @@ theorem loopBounds_iff {x : ElabScope → RawStmt → Nat} :
     rw [scope]
     exact body a c ss sc t ht
 
-/-- **The Stmt arm at a lowered loop, at `potential`**, where the loop's clauses are paid for and
-its prepared expressions are `quiet`. -/
-theorem loweredLoop_decreases (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) (sc : ElabScope)
-    (st memo) (pays : ClausePays C (fun _ _ => 0) st.1 sc a c ss)
+/-- **The Stmt arm at a lowered loop**, where the surcharge pays for the loop's clauses and its
+body and the prepared expressions are `quiet`. At `x = 0`, `body` holds by reflexivity. -/
+theorem loweredLoop_decreases {x : ElabScope → RawStmt → Nat} (a : RawLoopSpec) (c : RawExpr)
+    (ss : List RawStmt) (sc : ElabScope) (st memo)
+    (body : ∀ t ∈ ss, x {sc with top := false} t ≤ x sc (.loop a c ss))
+    (pays : ClausePays C x st.1 sc a c ss)
     (calm : ∀ a' c', Prepared C sc st.1 (.loop a c ss) (.loop a' c' ss) →
       ∀ e ∈ loopHoists a' c', quiet e = true) :
-    StmtArmConditional.StmtSelectedDecreasesAt C (potential C) (.loop a c ss) sc st memo :=
+    StmtArmConditional.StmtSelectedDecreasesAt C (surcharged C x) (.loop a c ss) sc st memo :=
   loweredLoop_below a c ss sc st memo
-    (fun a' c' prep e he => ⟨calm a' c' prep e he, fun r hr _ _ => Prod.Lex.right _ <| by
-      have := clause_iff.mp pays a' c' prep e he (calm a' c' prep e he) r hr
-      rwa [surcharged_zero] at this⟩)
-    fun t ht _ _ => under_branch rfl rfl rfl (potential_body C a c ss sc t ht)
+    (fun a' c' prep e he => ⟨calm a' c' prep e he, fun r hr _ _ =>
+      Prod.Lex.right _ (clause_iff.mp pays a' c' prep e he (calm a' c' prep e he) r hr)⟩)
+    fun t ht _ _ => under_branch rfl rfl rfl
+      (Nat.add_lt_add_of_lt_of_le (potential_body C a c ss sc t ht) (body t ht))
 
 /-- **The Stmt arm at `while`, `do … while` and `for`**, at a surcharge that pays there. -/
 theorem sourceLoop_decreases {x : ElabScope → RawStmt → Nat} (s : RawStmt) (sc : ElabScope) (st memo)
@@ -444,5 +472,11 @@ end Fields
 #guard_msgs (whitespace := lax) in #print axioms sourceLoop_decreases
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.Loops.potential_body' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms potential_body
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.Loops.clause_obstruction' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms clause_obstruction
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.Loops.loop_obstruction' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_obstruction
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.Loops.loopPays_empty' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loopPays_empty
 
 end Solidity.ElabKnotLaws.RankClosed.Loops
