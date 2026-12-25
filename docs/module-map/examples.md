@@ -395,6 +395,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
+| `Examples/NonVacuity/SpecStrength.lean` | [nv-spec-strength.md](examples.d/nv-spec-strength.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
