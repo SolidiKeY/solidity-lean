@@ -202,6 +202,10 @@ else
   if [ -d Solidity/Goals ]; then
     run_gate stub-layout node scripts/coord-tools/statement-first.mjs layout
   fi
+  # ec4-size-ratchet: no area of Solidity/ grows unless the change names an open @[goal].
+  if [ -f scripts/coord-tools/size-ratchet.py ]; then
+    run_gate size-ratchet isolated "--target Solidity.Goals.EndCleanup" python3 -B scripts/coord-tools/size-ratchet.py check
+  fi
   [ "$failed" -eq 0 ] || { process_event gate-end "$failed"; exit "$failed"; }
   [ "$heartbeats" != 1 ] || rm -rf "$logs/heartbeats"  # a reused GATE_LOGS: no old records
   run_gate build-touched build_touched
