@@ -17,13 +17,13 @@ import Solidity.Syntax.Splice
 **Claim.** `Solidity/Syntax/Elab/Values.lean` (`freshCapture`): a capture is "numbered past every
 variable the program itself writes", so it is no other variable of the program.
 
-**Culprit.** `elabProgS` (`Solidity/Syntax/Splice.lean`) starts the numbering past the names in the
-block alone, not those in the contract; the readers of `dl!` (`elabDlIn`,
-`Solidity/Calculus/Notation.lean`) and `spec!` (`Solidity/Calculus/SurfaceSpec.lean`) start at `1`.
-`declare` refuses a name of a state variable (`checkFresh`), but `elabCallRetCore`
-(`Solidity/Syntax/Elab/Arms.lean`) binds a call's parameters and return variable without that
-check. With a state variable `se1`, `put(4);` binds the parameter `a` as `se1`, and the body's
-`se1 + a` reads the parameter twice.
+**Culprit.** `elabProgS` and `elabProgAtS` (`Solidity/Syntax/Splice.lean`) start the numbering past
+the names in the block alone, not those in the contract; the readers of `dl!` (`elabDlIn`,
+`Solidity/Calculus/Notation.lean`) and `spec!` (`Solidity/Calculus/SurfaceSpec.lean`) start at `1`,
+that of `dl!` skipping the indices the formula writes. `declare` refuses a name of a state variable
+(`checkFresh`), but `elabCallRetCore` (`Solidity/Syntax/Elab/Arms.lean`) binds a call's parameters
+and return variable without that check. With a state variable `se1`, `put(4);` binds the parameter
+`a` as `se1`, and the body's `se1 + a` reads the parameter twice.
 
 **Witness.** `put_leaves` (solc: `4`), `set_leaves` (solc: `4`), `get_leaves` (solc: `7`);
 `put_calculus` derives the wrong value, and `set_spec` proves of `function set(uint a) { se1 = a; }`
@@ -33,6 +33,10 @@ numbering, and the value is right (`put_mentioned`, `put_calculus_mentioned`).
 **Suggested fix.** Start each numbering past the state variables too (`C.rootMaxIdx`, as `bodySeed`
 in `Solidity/Frontend/ExecutableAst/Shared/Scope.lean` does); `elabProgAtS.go` with
 `source := true` already gives `4` (the `#guard` after `put_mentioned`).
+
+**Reach**, by reading, not run on an import: in
+`Solidity/Frontend/ExecutableAst/Shared/Intrinsic.lean` a function without a specification is elaborated with `source := true`; one with a specification, or
+of a contract with an invariant, goes through `specObligation`, as `set_spec` does, and is exposed.
 
 ## 2. A call ignores a local that shadows the function (`Callee`)
 
@@ -49,14 +53,17 @@ of a function type.
 ## 3. A callee may declare a name twice in one block (`Redeclared`)
 
 `renameStmts` gives each declaration a name of its own, so the duplicate is never seen: `twice` runs
-(solc: DeclarationError 2333). The same block in a program is refused, and the import checks the
-source first (`validateScopes`). No valid program is misread. **Suggested fix.** Run that check in
-`calleeBody`.
+(solc: DeclarationError 2333). The same block in a program is refused; the import checks only the
+body of a function without a specification (`validateScopes`). This accepts an invalid program; it
+misreads no valid one. **Suggested fix.** Run `validateScopes []` on the body in `calleeBody`: with
+the parameters and returns in its first argument it would refuse `param` and `redecl`, which solc
+accepts.
 
 ## No confusion found
 
-Each value below is also solc's. A local of a program that shadows a state variable or an outer
-local is refused where solc only warns: a restriction, not a confusion.
+Each value below is also solc's. Two refusals are restrictions, not confusions, since solc accepts
+the programs: a local of a program that shadows a state variable or an outer local, and a state
+variable that has the name of a generated loop flag (`Flags`).
 
 1. Shadowing: `local_shadows_state`, `local_shadows_param`, `local_shadows_function`; refusals in
    `Refused`. A call of the shadowed function is finding 2.
@@ -64,9 +71,10 @@ local is refused where solc only warns: a restriction, not a confusion.
 3. A `for` header's local after the loop, and a branch's: `Refused`; `header_shadowed`,
    `do_while_condition`.
 4. Initializers: `initializer_reads_outer`, `initializer_reads_state`; `uint q = q;` in `Refused`.
-5. Names of captures and flags: `user_captures`, `Flags.user_flags`, `state_break_flag`,
-   `state_return_flag`, `renamed_apart`; for a call's parameter or return, finding 1.
-6. Named returns: `return_shadows_state`, `return_unassigned`, `return_shadowed`.
+5. Names of captures and flags: `user_captures`, `Flags.user_flags`, `renamed_apart`; state
+   variables named as a flag are refused in `Flags`; for a call's parameter or return, finding 1.
+6. Named returns: `return_shadows_state`, `return_unassigned`, `return_shadowed`. In a
+   clause, `Solidity/Examples/RedTeam/Calculus/SpecReturnShadow.lean` records a confusion.
 7. Recursion: `recursion`.
 -/
 
@@ -197,7 +205,7 @@ A program without a loop or recursion is run by the kernel. The others are deriv
 and their compiled runs are guarded, since a diamond accepts a run that exhausts its fuel. -/
 
 def C : Contract := contract!{
-  uint x; uint r; uint out; uint y_1; uint brk1; uint ret1;
+  uint x; uint r; uint out; uint y_1;
   function shadow(uint p) internal returns (uint) { uint x = p + 1; return x; }
   function param(uint p) internal returns (uint) { uint p = p + 2; return p; }
   function func(uint p) internal returns (uint) { uint shadow = 2; return shadow + p; }
@@ -223,10 +231,6 @@ def C : Contract := contract!{
     uint r = n; x = rec(n - 1); x = x * 10 + r; }
   function se4(uint se2, uint se1) internal returns (uint se3) {
     uint se9 = se2 * 10; se3 = se9 + se1; }
-  function find(uint n) internal returns (uint) {
-    for (uint i = 0; i < 9; i++) { if (i == n) { return i + ret1; } } return 77; }
-  function stop() internal {
-    for (uint i = 0; i < 9; i++) { if (i == 2) { break; } out = i + brk1; } }
   function bad(uint p) internal returns (uint) { if (p == 0) { uint q = 1; } return q; }
   function badFor() internal returns (uint) { for (uint i = 0; i < 2; i++) { } return i; }
   function badInit() internal returns (uint) { uint q = q; return q; } }
@@ -307,18 +311,21 @@ theorem user_flags : ⊢ dl!{ ⟨
       brk1 = brk1 + cnt1; }
     out = brk1 * 10 + cnt1; } == some 146
 
+/-- State variables with the names that the loop flags of `stop` and `find` get. -/
+def D : Contract := contract!{
+  uint out; uint brk2; uint ret4;
+  function stop() internal {
+    for (uint i = 0; i < 9; i++) { if (i == 2) { break; } out = i + brk2; } }
+  function find(uint n) internal returns (uint) {
+    for (uint i = 0; i < 9; i++) { if (i == n) { return i + ret4; } } return 77; } }
+
+/-- error: Solidity elaboration failed: brk2 is already declared, or names a state variable -/
+#guard_msgs (error) in example := sol[D]{ stop(); }
+
+/-- error: Solidity elaboration failed: ret4 is already declared, or names a state variable -/
+#guard_msgs (error) in example := sol[D]{ uint v; v = find(3); }
+
 end Flags
-
-/-- A state variable named as the flag of a callee's `break`. -/
-theorem state_break_flag :
-    ⊢ dl!{ ⟨ brk1 = 5; stop(); ⟩ (out == 6 ∧ brk1 == 5) } := by sol_prove
-
-/-- A state variable named as the flag of a callee's `return` in a loop. -/
-theorem state_return_flag :
-    ⊢ dl!{ ⟨ uint v; ret1 = 10; v = find(1); ⟩ (v == 11 ∧ ret1 == 10) } := by sol_prove
--- the state variables unmentioned, so that the numbering starts at `1`
-#guard leaves out sol[C]{ stop(); } == some 1
-#guard leaves out sol[C]{ uint v; v = find(3); out = v; } == some 3
 
 /-- The blocks' `y`s are renamed apart from the last one, but not to the state variable `y_1`. -/
 theorem renamed_apart : Passes sol[C]{
@@ -345,6 +352,7 @@ theorem return_shadowed : Passes sol[C]{ out = inner(); assert(out == 13); } ∧
 /-- Each frame keeps its own `n` and `r` across the call, and the state's `x` and `r` stay. -/
 theorem recursion :
     ⊢ dl!{ ⟨ x = 7; r = 8; out = rec(1); ⟩ (out == 11 ∧ x == 7 ∧ r == 8) } := by sol_prove
+#guard leaves out sol[C]{ x = 7; r = 8; out = rec(1); } == some 11
 #guard leaves out sol[C]{ out = rec(3); } == some 1123
 
 /-! ### Refusals -/
@@ -389,8 +397,7 @@ run_elab do
       ``Callee.uint_local_called, ``Callee.pointer_calculus, ``Redeclared.twice,
       ``local_shadows_state, ``local_shadows_param, ``local_shadows_function, ``siblings,
       ``siblings_in_program, ``header_shadowed, ``do_while_condition, ``initializer_reads_outer,
-      ``initializer_reads_state, ``user_captures, ``Flags.user_flags, ``state_break_flag,
-      ``state_return_flag, ``renamed_apart,
+      ``initializer_reads_state, ``user_captures, ``Flags.user_flags, ``renamed_apart,
       ``return_shadows_state, ``return_unassigned, ``return_shadowed, ``recursion] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
