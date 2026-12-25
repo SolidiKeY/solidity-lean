@@ -60,10 +60,10 @@ namespace Solidity.HuntElabSurface
 /-! ### The finding -/
 
 open Lean Elab Term in
-/-- `surface[C] ss`: the statement `elabLowered` makes of the raw block `ss`, spliced as a
-one-statement `Prog` the way `sol[C]{ … }` splices production's. -/
-elab "surface[" c:term "] " ss:term:max : term =>
-  elabAgainst c fun q => `((elabLowered $c $ss).map fun s => (Prog.quoteShared $q (.cons s .nil)).1)
+/-- `spliced[C] b`: the program that `b : Except String (Blk C [])` computes, quoted and checked by
+the kernel as `sol[C]{ … }` is. -/
+elab "spliced[" c:term "] " b:term:max : term =>
+  elabAgainst c fun q => `(($b : Except String (Blk $c [])).map fun b => (Prog.quoteShared $q b.2).1)
 
 def C : Contract := contract!{
   uint total;
@@ -75,34 +75,29 @@ def C : Contract := contract!{
     while (r < n) { r = r + 1; } }
 }
 
-/-- The invariant says `t < 6` for every `t_1`; the second `t` makes the elaborator rename the
+/-- The invariant says `t < 6` for every `t_1`; the second `t` makes `freshenBlocks` rename the
 first one. -/
-def captured := (sol[C]{
+def written : List RawStmt := sol_raw!{
   { uint t = 5;
     /// @custom:key invariant \forall uint t_1; t < 6
     while (t > 2) { t = t - 1; } }
-  uint t = 1; total = t; } : Prog C [] _)
+  uint t = 1; total = t; }
 
 /-- The same program and clause, its unused bound variable called `z`. -/
-def renamed := (sol[C]{
+def control : List RawStmt := sol_raw!{
   { uint t = 5;
     /// @custom:key invariant \forall uint z; t < 6
     while (t > 2) { t = t - 1; } }
-  uint t = 1; total = t; } : Prog C [] _)
+  uint t = 1; total = t; }
 
-/-- `captured`, through the surface elaborator. -/
-def capturedSurface := (surface[C] (sol_raw!{
-  { uint t = 5;
-    /// @custom:key invariant \forall uint t_1; t < 6
-    while (t > 2) { t = t - 1; } }
-  uint t = 1; total = t; }) : Prog C [] _)
+/-- What `elabLowered` makes of a block, as a sequence of one statement. -/
+def lowered (ss : List RawStmt) : Except String (Blk C []) :=
+  (elabLowered C ss).map fun s => ⟨_, .cons s .nil⟩
 
-/-- `renamed`, through the surface elaborator. -/
-def renamedSurface := (surface[C] (sol_raw!{
-  { uint t = 5;
-    /// @custom:key invariant \forall uint z; t < 6
-    while (t > 2) { t = t - 1; } }
-  uint t = 1; total = t; }) : Prog C [] _)
+def captured := (spliced[C] (elabProgS C written) : Prog C [] _)
+def renamed := (spliced[C] (elabProgS C control) : Prog C [] _)
+def capturedSurface := (spliced[C] (lowered written) : Prog C [] _)
+def renamedSurface := (spliced[C] (lowered control) : Prog C [] _)
 
 /-- The first loop that a run of the sequence reaches from `σ`, in at most `k` statements, has
 quantified clauses that hold there, read as the loop rules read them (`LoopQ.toFml`). -/
@@ -120,7 +115,8 @@ def AtLoop {C : Contract} : Nat → {Γ Γ' : Ctx} → State C Γ → Prog C Γ 
 theorem renamed_holds : AtLoop 9 (State.init C) renamed := fun
   | _, .head _ => fun _ => rfl
 
-/-- Actual: with the bound variable called `t_1` the clause is false there. -/
+/-- Actual: with the bound variable called `t_1` the clause is false there: the proof takes
+`6` for `t_1`. -/
 theorem captured_false : ¬ AtLoop 9 (State.init C) captured := fun h => by
   cases h _ (.head _) (Examples.SurfaceElab.seedPrim 6 .uint)
 
