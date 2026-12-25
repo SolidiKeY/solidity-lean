@@ -90,10 +90,10 @@ def halting : Prog C1 [] [.val .uint] :=
     (.cons (.assign (.root "x" rfl) (.val (.simple (.local .here))))
       (.cons (.require (.simple (.bool false))) .nil))
 
-/-- `x` and the locals left after a run from the initial state. -/
-def seen (r : TRes (Out C1 (State.init C1).H [])) : TRes (PrimTy.uint.Denote × Unit) := do
+/-- `x` after a run from the initial state. -/
+def seen (r : TRes (Out C1 (State.init C1).H [])) : TRes PrimTy.uint.Denote := do
   let o ← r
-  pure (← (Val.read (.root "x" rfl) : Val C1 [] .uint).evalT o.st, o.st.env)
+  (Val.read (.root "x" rfl) : Val C1 [] .uint).evalT o.st
 
 /-- The first two statements lowered: two declarations, the flag's first, and
 the write of the second local. -/
@@ -102,10 +102,9 @@ example : write.surface.lowerLoops = .ok (.block
       (.cons (.declLocal .uint (.user "y") (some (.simple (.lit 7 rfl))))
         (.cons (.assign (.root "x" rfl) (.val (.simple (.local .here)))) .nil)))) := rfl
 
-/-- Computed: the lowered block and the surface body both write 7 to `x` and
-leave no local. -/
-theorem write_runs : seen (write.retBlock.run (.init C1)) = .ok (⟨7, rfl⟩, ()) ∧
-    seen (write.surface.runTop (.init C1)) = .ok (⟨7, rfl⟩, ()) := ⟨rfl, rfl⟩
+/-- Computed: the lowered block and the surface body both write 7 to `x`. -/
+theorem write_runs : seen (write.retBlock.run (.init C1)) = .ok ⟨7, rfl⟩ ∧
+    seen (write.surface.runTop (.init C1)) = .ok ⟨7, rfl⟩ := ⟨rfl, rfl⟩
 
 /-- Computed: with the `require` both revert. -/
 theorem halting_reverts : halting.retBlock.run (.init C1) = .error .revert ∧
