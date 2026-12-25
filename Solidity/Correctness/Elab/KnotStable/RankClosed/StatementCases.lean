@@ -17,8 +17,9 @@ potential with `MemberBounds` at `Within` (`RankPotential.own_conflict`), and it
 last step needs another output relation and potential, or family theorems from a narrower `own`.
 
 A landed theorem that asks its own expressions to be `quiet` after the passes leaves the entries
-where one is not (`LoudAt`) to a field named `…Loud`; those of a revert reason ask for a literal. Theorems are in `StmtDecreases` unless
-qualified; the other names are fields of `OpenFamilies`.
+where one is not (`LoudAt`) to a field named `…Loud`. The theorems of `revertReason` and
+`requireReason` also ask for a literal reason, so their fields hold the computed ones.
+Theorems are in `StmtDecreases` unless qualified; the other names are fields of `OpenFamilies`.
 
 | `RawStmt` form | landed theorem | open field |
 |---|---|---|
@@ -39,7 +40,7 @@ qualified; the other names are fields of `OpenFamilies`.
 | `ret` with a value | `returned` | |
 | `eval`, `requireMsg` | `discarded`, `requireMsg` | `evalLoud`, `requireMsgLoud` |
 | `revertReason` | `revertReason`, for a literal | `revertReasonComputed` |
-| `requireReason` | `requireReason`, for a literal | `requireReasonOther`: a computed reason or a loud condition |
+| `requireReason` | `requireReason`, for a literal | `requireReasonOther`: a computed reason, or a condition that is not `quiet` |
 | `revertRaw`, `revertErr`, `requireErr` | | the same names |
 | `block`, `unchecked`, `checked` | the same names | |
 | `tryCall` | `TryDecreases.tryCall` | |
