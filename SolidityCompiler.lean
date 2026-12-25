@@ -494,7 +494,7 @@ import Solidity.Evm.MemoryStructDefaultExamples
 import Solidity.Evm.MemoryStructReferenceDefaultBoundaries
 import Solidity.Evm.TransientExamples
 import Solidity.Evm.WideStackExamples
-import Solidity.Finish.Assembly
+import Solidity.Finish.SurfaceLoops
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.C3Exactness.Audit
 import Solidity.Frontend.Checked.LexExamples
@@ -657,11 +657,14 @@ import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
+import Solidity.Semantics.Surface.LowerCorrect.ForSource
 import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
+import Solidity.Semantics.Surface.LowerCorrect.Relation
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
 import Solidity.Semantics.Surface.LowerCorrect.Thinned
+import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.Unroll
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
