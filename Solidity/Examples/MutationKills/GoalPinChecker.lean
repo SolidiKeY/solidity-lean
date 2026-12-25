@@ -3,14 +3,14 @@ import Solidity.Tools.GoalPins.Split
 /-!
 # Mutation kills: the goal-pin checker
 
-Each theorem or checked example states a property of a definition of `Tools/GoalPins/`
-that one small change of the definition breaks, although the modules using the definition
-still checked under it (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`). The docstrings name the change. The checked
-examples pin temporary statements with `GoalPins.Split.digest`; no committed pin is involved.
+Each theorem or checked example before the last section states a property of a definition of
+`Tools/GoalPins/` that one small change of the definition breaks, although the modules checked
+in the mutation run (the goal-pin modules, their examples and one pin table; protocol of
+`docs/audits/direction-tools/mutation-run/`) still checked under it. The comments name the
+change. The `run_cmd` examples pin temporary statements; no committed pin is involved.
 
-The last example is about the original route: it shows, on one statement, the limit that the
-header of `Tools/GoalPins/Split.lean` describes.
+The last section is about the original split route: it shows statements, one true and one
+false, that share a split pin.
 -/
 
 namespace Solidity.Examples.MutationKills.GoalPinChecker
@@ -119,7 +119,7 @@ run_cmd do
   distinct ["inductive I : Prop where | mk : True → I", "def target : Prop := I"]
     ["inductive I : Prop where | mk : False → I", "def target : Prop := I"]
 
--- A structure and a class differ in the signature of their projections only.
+-- Of what the pin reads, a structure and a class differ in the signature of the projection only.
 -- Mutant: `references` skips the projections.
 run_cmd do
   distinct ["structure S : Prop where h : True", "def target : Prop := S"]
@@ -147,27 +147,37 @@ run_cmd withTarget ["def P : Prop := True", "def target : Prop := P"] fun env na
   | .error .resource => pure ()
   | _ => throwError "a partial component list was pinned"
 
-/-! ## The known limit of the split route -/
+/-! ## A limit of the split route
 
-/-- `target` picks one of `True` and `False` by `pick`, whose value is `body`, reached through
-the `Sort u` definition `via`. -/
-def picks (body : String) : List String :=
-  ["def pick.{u} (α : Sort u) (a b : α) : α := " ++ body,
-    "def via.{u} (α : Sort u) (a b : α) : α := pick α a b",
-    "def target : Prop := via Prop True False"]
+`via` is expanded at its use, but in its template the result sort of `pick` is a universe
+parameter, so `pick` contributes its signature only and a change of its value is not seen. -/
 
--- The original split route gives a true and a false statement one pin. In the template of `via`
--- the result sort of `pick` is a parameter, so `pick` contributes its signature only. The
--- reference digest separates the two statements.
-run_cmd do
-  let yes := picks "a" ++ ["theorem holds : target := True.intro"]
-  let no := picks "b" ++ ["theorem fails : ¬ target := fun h => h"]
+/-- Fail unless the split route gives both versions of `target` one pin, with the first
+version proved, the second refuted, and different reference digests. -/
+def collide (first second : List String) : CommandElabM Unit := do
+  let yes := first ++ ["def holds : target := by exact ⟨⟩"]
+  let no := second ++ ["def fails : ¬ target := fun h => nomatch h"]
   unless (← pin yes) == (← pin no) do
-    throwError "the split pin separates the two statements: update the limit in Tools/GoalPins/Split.lean"
+    throwError "the split pin separates the two statements: the limit is gone"
   let reference := fun sources => withTarget sources fun env name =>
     expect (GoalPins.digest env 64 name)
   if (← reference yes) == (← reference no) then
     throwError "the reference digest does not separate the two statements"
+
+-- `pick` becomes a proposition through its argument, as the header of `Split.lean` says.
+run_cmd do
+  let picks := fun (body : String) => [
+    "def pick.{u} (α : Sort u) (a b : α) : α := " ++ body,
+    "def via.{u} (α : Sort u) (a b : α) : α := pick α a b",
+    "def target : Prop := via Prop True False"]
+  collide (picks "a") (picks "b")
+
+-- `pick` has no argument and becomes a proposition through its universe alone.
+run_cmd do
+  let picks := fun (body : String) => [
+    "def pick.{u} : Sort u := " ++ body, "def via.{u} : Sort u := pick.{u}",
+    "def target : Prop := via.{0}"]
+  collide (picks "PUnit.{u}") (picks "PEmpty.{u}")
 
 /-- info: 'Solidity.Examples.MutationKills.GoalPinChecker.normalizeTask_sort' does not depend on any axioms -/
 #guard_msgs in #print axioms normalizeTask_sort
