@@ -529,8 +529,6 @@ import Solidity.GhostSpec.Expr
 import Solidity.Goals
 import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
-import Solidity.Language.FixedPoint.Conformance
-import Solidity.Language.FixedPoint.Storage
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
 import Solidity.Lowering.P8.ConditionalAssemblyV2

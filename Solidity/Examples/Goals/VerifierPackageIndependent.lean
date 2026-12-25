@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2589
+info: verifier 2596
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -231,6 +231,7 @@ Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol
 Solidity.Examples.RedTeam.Frontend: AttachedCallLegacy ConstantWrapViaIR FallbackInvariant ForcedBalanceInvariant IndexedEmitLegacy NamedArgsViaIR QuotedInvariant
+Solidity.Examples.RedTeam.Hunt: FixedPoint
 Solidity.Examples.RedTeam.Panic: CoverageReview
 Solidity.Examples.RedTeam.Source: AnonymousEvent BaseArgOrder ConstructorBalance ConstructorSelfPayment GetterIndexRevert IndexedEventOrder InlineArrayMobile Run StructSignature
 Solidity.Examples.RedTeam.Statements: GoalPinsUnsat
@@ -284,7 +285,8 @@ Solidity.Frontend.StatementGrammarH28.FixtureControls: Case00 Case01 Case02 Case
 Solidity.Frontend.Static: C3 Closure Consts Infer InferComplete InferStmt InferStmtComplete Units WellFormedCheck
 Solidity.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CleanTailFlowCheck CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal EditorFeaturesProposalV2 ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinSpecBase GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound MachineSpecs OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants SurfaceLoops Taclets TotalSpecs Verifier VerifierPackageIndependent
 Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCompiler CollisionBridgeControls
-Solidity.Language: Features
+Solidity.Language: Features FixedPoint
+Solidity.Language.FixedPoint: Abi Conformance Laws Literals Storage
 Solidity.LeanInventory: Sound
 Solidity.MachineSpec: Basic Exact Lifetime
 Solidity.PredicateSpec: Data Meaning Translate
