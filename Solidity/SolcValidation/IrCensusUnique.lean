@@ -3,7 +3,7 @@ import Solidity.SolcValidation.IrCensusTransfer
 /-!
 # Function tables of the parsed Census tree: one definition per name per scope
 
-What the T02 matcher (and G01's relations, once frozen) refer to is a function
+What a per-function matcher (and a source-to-word relation) refers to is a function
 *by name* in an object's scope: `fun_<name>_<id>`, `checked_add_t_uint256`, …
 That reference is meaningful only if each scope defines each name once.
 

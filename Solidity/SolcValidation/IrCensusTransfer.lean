@@ -7,7 +7,7 @@ import Solidity.SolcValidation.IrPushSim
 /-!
 # The helper theorems on the certified Census and LinkedMath trees
 
-The helper theorems of C08/C09 are about the extracted helper groups
+The helper theorems are about the extracted helper groups
 (`helperEnv`, `expEnv`, `abiEnv`, `pushEnv`). Here they are moved onto the
 function groups of the fixtures' trees (`censusRoot`, `linkedRoot`,
 `SolcValidation/IrCensusTree.lean`). Both trees carry the parser's certificate
@@ -32,8 +32,8 @@ the parser's own result is proved for LinkedMath only (`linked_is_the_parse`,
   object's code installs (`cdEnv_installed`, …), and each body is the group's body
   at the helper's position (`cd_div_at`, …).
 
-What a call site inside a `fun_<name>_<id>` passes to these helpers is T02's
-per-function layer, which waits on G01.
+What a call site inside a `fun_<name>_<id>` passes to these helpers belongs
+to a per-function layer over a source-to-word relation, neither of which is here.
 -/
 namespace Solidity.SolcValidation.IrSyntax
 open Solidity.SolcValidation
