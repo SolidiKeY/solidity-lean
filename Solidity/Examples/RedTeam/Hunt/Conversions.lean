@@ -12,18 +12,20 @@ on the right, as an implicit widening does".
 **Culprit.** `bytesOf?` (`Solidity/Syntax/Elab/Values.lean:1855`) says which expressions are a
 `bytesN`. It answers `none` for `abi.decode(d, (bytesN))`, for a call through a function value
 (outside a function of the contract), and for a member or an element of a temporary (`T(b).z`,
-`f(b).z`, `f(b)[0]`, `[b, b][0]`: `widthPath?`, same file `:846`, starts only at a name). The
-selector `this.f.selector` is replaced by its number (`fnPure`) before `bytesStmt` asks. `toBytesAt`
-and the conversion arm of `bytesPure` then treat the value as a `uint8N`: a widening pads on the
-left, and a shortening keeps the right bytes. `narrowWrapNode` loses the width of a narrow integer
-the same way: `<<` on a `uint8` member of a temporary is not cut to 8 bits.
+`f(b).z`, `f(b)[0]`, `[b, b][0]`: `widthPath?`, same file `:846`, starts only at a name or at an
+assigned mapping alias). The selector `this.f.selector` is replaced by its number (`fnPure`) before
+`bytesStmt` asks. `toBytesAt` and the conversion arm of `bytesPure` then treat the value as a
+`uint8N`: a widening pads on the left, and a shortening keeps the right bytes. `intTyOf` (`:1745`)
+gives 256 bits to the same kinds of narrow integers, so `narrowWrapNode` does not cut `<<` to 8
+bits.
 
 **Outside source.** solc 0.8.38, legacy and via-IR, run on `@ethereumjs/evm`: for `b = 0x6162` each
 widening gives `0x61620000`, `bytes1(…)` gives `0x61`, `bytes8(this.w2.selector)` gives
 `0x4a9accb200000000`, and `abi.decode(abi.encode(x), (uint8)) << 4` gives `240` at `x = 255`.
 
-**Witness.** In `Lost`, each theorem has the model's value and the failure of the assertion that
-holds on the EVM. `Lost.through_local` is the control: a named local in between gives solc's value.
+**Witness.** In `Lost`, each theorem but the controls has the model's value and the failure of the
+assertion that holds on the EVM. The controls `through_local` (a named local in between) and
+`function_value_inside` (the call made by a function of the contract) give solc's value.
 
 **Suggested fix.** Give `bytesOf?` and `intTyOf` the type of these expressions, or refuse a
 conversion of an expression whose byte kind is unknown.
@@ -37,11 +39,13 @@ panic. The enum forms have the cause recorded in
 
 ## No difference found
 
-1. narrowing: `narrow_unsigned`, `narrow_signed`; 2. same width: `same_width`;
-3. padding: `bytes_padding`, `integer_padding`; 4. bytes, integers, addresses: `bytes_uint`,
-`address_bytes`; 5. enum range: `enum_range`, `enum_panic_code`, `enum_lazy`; 6. enum values:
-`enum_values`, `enum_places`; 7. implicit conversions: `implicit_bytes`, `implicit_integers`,
-`narrow_operand`. `Refused` pins refusals: three that solc shares, and three forms that solc accepts.
+1. narrowing: `narrow_unsigned`, `narrow_signed`; 2. same width: `same_width`; 3. padding:
+`bytes_padding`, `integer_padding`; 4. bytes, integers, addresses: `bytes_uint`, `address_bytes`; 5.
+enum range: `enum_range`, `enum_panic_code`, `enum_lazy`; 6. enum values: `enum_values`,
+`enum_places`; 7. implicit conversions: `implicit_bytes`, `implicit_integers`, `narrow_operand`.
+`Examples/Tactics/Bytes.lean` and `SignedCasts.lean` prove some of these values in the calculus;
+here they are runs. `Refused` pins refusals: three that solc shares, and three forms that solc
+accepts.
 -/
 
 namespace Solidity.HuntConversions
@@ -67,6 +71,8 @@ def C : Contract := contract!{
   function box(bytes2 x) public returns (T memory) { return T(x); }
   function one(bytes2 x) public returns (bytes2[] memory r) { r = new bytes2[](1); r[0] = x; }
   function dec(bytes2 x) public returns (bytes4) { return abi.decode(abi.encode(x), (bytes2)); }
+  function viaF(bytes2 x) public returns (bytes4) {
+    function(bytes2) internal returns (bytes2) f = w2; return f(x); }
   function toE(uint x) public returns (E) { return E(x); }
   function dflt() public returns (E) { }
   function conv(uint x) public {
@@ -270,11 +276,18 @@ theorem function_value :
       bytes4 v = f(b); assert(uint32(v) == 0x61620000); }) = some .panic := by
   decide +kernel
 
+/-- Control: the same call made by a function of the contract pads on the right. -/
+theorem function_value_inside : halt (sol[C]{
+    bytes2 b = hex"6162"; bytes4 v = viaF(b); assert(uint32(v) == 0x61620000); }) = none := by
+  decide +kernel
+
 /-- A selector, a `bytes4`. solc: `0x4a9accb200000000`. -/
 theorem selector :
     halt (sol[C]{ bytes8 v = bytes8(this.w2.selector); assert(uint64(v) == 0x4a9accb2);
       v = this.w2.selector; assert(uint64(v) == 0x4a9accb2); }) = none ∧
     halt (sol[C]{ bytes8 v = bytes8(this.w2.selector);
+      assert(uint64(v) == 0x4a9accb200000000); }) = some .panic ∧
+    halt (sol[C]{ bytes8 v = this.w2.selector;
       assert(uint64(v) == 0x4a9accb200000000); }) = some .panic := by
   decide +kernel
 
@@ -283,7 +296,9 @@ theorem narrow_shift :
     halt (sol[C]{ uint8 x = 255; uint16 y = abi.decode(abi.encode(x), (uint8)) << 4;
       assert(y == 4080); y = N(x).n << 4; assert(y == 4080); }) = none ∧
     halt (sol[C]{ uint8 x = 255; uint16 y = abi.decode(abi.encode(x), (uint8)) << 4;
-      assert(y == 240); }) = some .panic := by
+      assert(y == 240); }) = some .panic ∧
+    halt (sol[C]{ uint8 x = 255; uint16 y = N(x).n << 4; assert(y == 240); }) =
+      some .panic := by
   decide +kernel
 
 end Lost
@@ -341,8 +356,9 @@ run_elab do
       ``integer_padding, ``bytes_uint, ``address_bytes, ``enum_range, ``enum_panic_code,
       ``enum_lazy, ``enum_values, ``enum_places, ``implicit_bytes, ``implicit_integers,
       ``narrow_operand, ``Lost.through_local, ``Lost.decode_implicit, ``Lost.decode_explicit,
-      ``Lost.decode_argument_return, ``Lost.temporary, ``Lost.function_value, ``Lost.selector,
-      ``Lost.narrow_shift, ``Accepted.sign_and_width, ``Accepted.enum_mix] do
+      ``Lost.decode_argument_return, ``Lost.temporary, ``Lost.function_value,
+      ``Lost.function_value_inside, ``Lost.selector, ``Lost.narrow_shift,
+      ``Accepted.sign_and_width, ``Accepted.enum_mix] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do
