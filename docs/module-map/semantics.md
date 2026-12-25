@@ -11,6 +11,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/Annotations.lean` | [surface-annotations.md](semantics.d/surface-annotations.md) |  |
 | `Correctness/Surface/CompiledCode.lean` | [surface-compiled-code.md](semantics.d/surface-compiled-code.md) |  |
 | `Semantics/Surface/LowerCorrect/ForTarget.lean` | [surface-for-target.md](semantics.d/surface-for-target.md) |  |
+| `Semantics/Surface/LowerCorrect/ForTurn.lean` | [surface-for-turn.md](semantics.d/surface-for-turn.md) |  |
 | `Semantics/Surface/RunFuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
 | `Examples/Semantics/Surface/Fuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
 | `Semantics/Surface/Syntax.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |

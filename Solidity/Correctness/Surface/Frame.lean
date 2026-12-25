@@ -8,7 +8,7 @@ import Solidity.Semantics.Surface.Run
 `Prog.run_frame` (a program within a mutability keeps the global part of
 `TGFrame` and writes at most the locals `Prog.writesAt` lists) and
 `Prog.run_keeps` (every program ends in a storage framed by `Prog.storeAt`,
-`FrameKeeps`).  Here both are proved for the surface run directly, by induction
+where that is not `none`: `FrameKeeps`).  Here both are proved for the surface run directly, by induction
 on the surface syntax, at a normal end and at every jump: nothing here uses the
 loop lowering or its correctness.
 
@@ -382,10 +382,8 @@ section Keeps
 variable {Γ : Ctx}
 
 theorem keeps_drop {Γ₁ : Ctx} {hv : Option (List Name)} (x : Ext Γ Γ₁) {σ τ : State C Γ₁}
-    (h : FrameKeeps hv σ τ) : FrameKeeps hv (σ.drop x) (τ.drop x) := by
-  cases hv with
-  | none => trivial
-  | some L => exact h
+    (h : FrameKeeps hv σ τ) : FrameKeeps hv (σ.drop x) (τ.drop x) :=
+  (FrameKeeps.envL (σ := σ.drop x) σ.env h).withEnv _
 
 theorem tframes_keeps {Γ' : Ctx} (P : Prog C Γ Γ') :
     TFrames (FrameKeeps P.storeAt) P.ext P.runR := fun _ _ h =>
@@ -393,8 +391,8 @@ theorem tframes_keeps {Γ' : Ctx} (P : Prog C Γ Γ') :
 
 mutual
 
-/-- **A surface statement ends in a storage framed by its modifies set**, the
-ledger and the balance as they were, at a normal end and at every jump. -/
+/-- **A surface statement ends in a storage framed by its modifies set**, at a
+normal end and at every jump; as in `FrameKeeps`, a set `none` says nothing. -/
 theorem XStmt.keeps : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') →
     XFrames (FrameKeeps (XStmt.storeAt s)) s.ext s.run
   | _, _, .stmt s => TFrames.stmt fun _ _ h => (Stmt.run_keeps s h).withEnv _
