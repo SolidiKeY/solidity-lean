@@ -15,24 +15,31 @@ operations, trace and outcome that the port answers.
 | Attack | Result |
 |---|---|
 | State kept after a reverted call | refuted for every port: `reverted_call_restores` |
-| Balance changed by a self-transfer | refuted: `self_transfer_identity`, `destruct_twice` |
-| Call value created or lost | **defect**: `call_value_not_moved`, `overdraft_succeeds` |
-| Creation value lost | **defect**: `creation_value_not_moved` |
-| Return data left over, seen by the caller | refuted for every port: `empty_answer_clears_buffer` |
-| Return data left over, seen by the callee | **defect**: `callee_reads_caller_buffer` |
-| Static frame, the opcode leaves | refuted: `static_leaves_refuse` |
-| Static frame, the answer of a port | **defect**: `static_call_writes` |
-| Account without code | **defect**: `codeless_call_reverts`, `codeless_call_writes` |
+| Balance changed by a self-transfer | refuted: `self_transfer_identity` |
+| Balance changed by SELFDESTRUCT | refuted: `destruct_moves_all`, `destruct_twice` |
+| Call value created or lost | **gap**: `call_value_not_moved`, `overdraft_succeeds` |
+| Creation value lost | **gap**: `creation_value_not_moved` |
+| Return data left over, seen by the caller | refuted for every port: `buffer_is_last_answer` |
+| Return data left over, seen by the callee | **gap**: `callee_reads_caller_buffer` |
+| The same, seen by a constructor | refuted: `constructor_buffer_empty` |
+| Static frame: LOG, SELFDESTRUCT, creation, CALL with value | refuted: `static_leaves_refuse` |
+| Static frame: the answer of a port | **gap**: `static_call_writes` |
+| Account without code | **gap**: `codeless_call_reverts`, `codeless_call_writes` |
 
-**What the defects are.** `callAdapter` commits what the port answers and checks none of the EVM's
-rules about it. For value, static frames and code this is declared: `CallBuiltin.lean` says that
-"the producer owes reachable code/account/context/static/world adequacy", so no theorem there is
-false. `static_call_of_law` and `codeless_call_of_law` give producer laws that suffice.
+Pinned elsewhere: a static TSTORE is refused (`TransientTarget.store_static`), and a rollback of the
+execution alone keeps the deletion flags (`LifecycleFrameControls.execution_only_leaks_deletion`;
+`Lifecycle.rollbackDestruction` restores both). No SSTORE leaf exists in `Yul/World/`.
 
-The callee's buffer is not among the declared debts. `Frames.lean` says that "a fresh child starts
-empty" and defines `freshChild` for it, but `callAdapter` passes `entry`, with the caller's buffer,
-to the port, which must know to clear it. **Suggested fix.** Pass `freshChild` effects to `invoke`
-in `callAdapter`; `prepareCreation` already clears the buffer (`creation_callee_buffer_empty`).
+**What the gaps are.** `callAdapter` commits what the port answers and checks none of the EVM's
+rules about it. No theorem there is false: `CallBuiltin.lean` says that "the producer owes reachable
+code/account/context/static/world adequacy", and `CreationAddressing.lean` leaves value transfer to
+the producer. A theorem about a call says nothing about the EVM until its port is proved adequate;
+`static_call_of_law` and `codeless_call_of_law` give laws that suffice for two of the gaps.
+
+The callee's buffer is the least visible debt. `Frames.lean` says that "a fresh child starts empty"
+and defines `freshChild`, but `callAdapter` gives the port the caller's state with the caller's
+buffer, and no text says that the port must clear it. **Suggested fix.** Pass `freshChild` effects
+to `invoke` in `callAdapter`, or name this duty beside `WorldPort`.
 -/
 
 namespace Solidity.HuntYulWorld
@@ -46,8 +53,8 @@ variable {D : Layout} {L T : Address → Solidity.Source.SPath → STy} {Mem : T
 /-! ## The attacked runs
 
 `observed` is a state with a nonempty journal, two committed logs and the return data `[9, 8, 7]`;
-account 1 holds 100, and account 3 has code. Account `0x30` is empty and
-is no precompile. -/
+accounts 1 and 3 have code and hold 100 and 41. Account `0x30` is empty and is no precompile. The
+low addresses are fixtures: on the EVM they name precompiles, which the model does not have. -/
 
 def before : AdapterRules.Configuration Memory D₀ LW LW := ⟨observed, memory⟩
 
@@ -64,9 +71,11 @@ def call (port : WorldPort D₀ LW LW) (target value : Nat) :=
 
 def balance (s : ExecState D₀ LW LW) (a : Address) : Nat := (s.world.accounts a).balance
 
-theorem empty_account : (observed.effects.execution.world.accounts (addr 0x30)).code = none ∧
+theorem accounts_used : (observed.effects.execution.world.accounts (addr 0x30)).code = none ∧
     balance observed.effects.execution (addr 0x30) = 0 ∧
-    balance observed.effects.execution (addr 1) = 100 := by decide
+    balance observed.effects.execution (addr 1) = 100 ∧
+    (observed.effects.execution.world.accounts (addr 3)).code.isSome = true ∧
+    balance observed.effects.execution (addr 3) = 41 := by decide
 
 /-! ## State kept after a reverted call -/
 
@@ -125,7 +134,8 @@ theorem reverted_call_run : (call (producer true) 3 0).map (fun r =>
 
 /-! ## Balance created or lost -/
 
-/-- Refuted: a transfer from an account to itself changes nothing. -/
+/-- Refuted: a transfer from an account to itself changes nothing
+(the `example` after `ExecState.transferNat`, inverted). -/
 theorem self_transfer_identity (s out : ExecState D L T) (a : Address) (amount : Monetary.Balance)
     (h : s.transferNat a a amount = some out) : out = s := by
   simp only [ExecState.transferNat, ↓reduceIte] at h
@@ -163,50 +173,58 @@ theorem destruct_twice_run : ((destructTransfer fundedPrefix false (addr 1) (add
 def valueReader : WorldPort D₀ LW LW := fun _ _ _ _ frame _ =>
   some ⟨[], [], .success [UInt8.ofNat frame.value.val]⟩
 
-/-- Flag, return data, and the balances of account 1 and account `0x30`. -/
+/-- Flag, return data, and the balances of accounts 1 and 3. -/
 def paid (r : CompletedCall Memory D₀ LW LW) : Word × Bytes × Nat × Nat :=
   (callFlag r.outcome, r.observed.effects.returndata,
-    balance r.observed.effects.execution (addr 1), balance r.observed.effects.execution (addr 0x30))
+    balance r.observed.effects.execution (addr 1), balance r.observed.effects.execution (addr 3))
 
-/-- Defect: a call with value 5 succeeds and the callee reads `callvalue() = 5`, but nobody paid.
-On the EVM the balances are 95 and 5. -/
-theorem call_value_not_moved : (call valueReader 0x30 5).map paid =
-    some (toWord 1, [5], 100, 0) := by decide
+/-- Gap: a call with value 5 succeeds and the callee reads `callvalue() = 5`, but nobody paid.
+On the EVM the balances are 95 and 46. -/
+theorem call_value_not_moved : (call valueReader 3 5).map paid =
+    some (toWord 1, [5], 100, 41) := by decide
 
-/-- Defect: account 1 holds 100 and sends 101, to another account or to itself, with success. On
+/-- Gap: account 1 holds 100 and sends 101, to another account or to itself, with success. On
 the EVM the flag is 0 and the return data is empty; `transfer` does refuse the amount. -/
 theorem overdraft_succeeds :
-    (call valueReader 0x30 101).map paid = some (toWord 1, [101], 100, 0) ∧
-    (call valueReader 1 101).map paid = some (toWord 1, [101], 100, 0) ∧
-    (fundedPrefix.transfer (addr 1) (addr 0x30) (toWord 101)).isNone = true ∧
+    (call valueReader 3 101).map paid = some (toWord 1, [101], 100, 41) ∧
+    (call valueReader 1 101).map paid = some (toWord 1, [101], 100, 41) ∧
+    (fundedPrefix.transfer (addr 1) (addr 3) (toWord 101)).isNone = true ∧
     (fundedPrefix.transfer (addr 1) (addr 1) (toWord 101)).isNone = true := by decide
 
-/-- Defect: creation has the same gap. The constructor is told 5, and nobody paid. -/
+/-- Gap: creation is the same. The constructor is told 5, and nobody paid. -/
 theorem creation_value_not_moved :
-    (initcodeAdapter TargetMemory.port
-      (fun _ _ frame _ => some ⟨[], [], .success [UInt8.ofNat frame.value.val]⟩)
-      observed memory parent (addr 0x30) (toWord 100000) (toWord 5) (toWord 7) (toWord 3)).map
+    ((prepareCreation observed (addr 1)).bind fun prepared =>
+      initcodeAdapter TargetMemory.port
+        (fun _ _ frame _ => some ⟨[], [], .success [UInt8.ofNat frame.value.val]⟩)
+        prepared memory parent (addr 0x30) (toWord 100000) (toWord 5) (toWord 7) (toWord 3)).map
       (fun r => (r.initialization, balance r.observed.effects.execution (addr 1),
         balance r.observed.effects.execution (addr 0x30))) =
       some (.success [5], 100, 0) := by decide
 
 /-! ## Return data left over from an earlier call -/
 
-/-- Refuted for each call opcode and every port: after a call that returns no data,
-`returndatasize()` is 0 and a nonempty `returndatacopy` has no result, whatever was there before. -/
-theorem empty_answer_clears_buffer {a : Nat} (builtin : Yul.Builtin a 1) (port : BytePort Mem)
-    (invoke : WorldPort D L T) (start : AdapterRules.Configuration Mem D L T) (parent : CallFrame)
-    (args : Fin a → Word) (result : CompletedCall Mem D L T) (next : Mem)
-    (_completed : callBuiltin builtin port invoke start parent args = some result)
-    (empty : returnData result.outcome = []) (copy : Fin 3 → Word)
-    (some_bytes : 0 < (copy 2).val) :
+/-- Refuted for every completed call, so for every port: `returndatasize()` is the length of the
+last answer, and `returndatacopy` past that length has no result, whatever was there before. -/
+theorem buffer_is_last_answer (port : BytePort Mem) (result : CompletedCall Mem D L T) (next : Mem)
+    (copy : Fin 3 → Word)
+    (past : (returnData result.outcome).length < (copy 1).val + (copy 2).val) :
     returndataBuiltin .returndatasize port ⟨result.observed, next⟩ (fun i => i.elim0) =
-      some (#v[toWord 0], ⟨result.observed, next⟩) ∧
+      some (#v[toWord (returnData result.outcome).length], ⟨result.observed, next⟩) ∧
     returndataBuiltin .returndatacopy port ⟨result.observed, next⟩ copy = none := by
-  have none_left : result.observed.effects.returndata = [] := result.returndata_eq.trans empty
-  refine ⟨by rw [returndatasize_binding, none_left]; rfl, returndatacopy_out_of_bounds _ _ _ ?_⟩
-  simp only [none_left, List.length_nil]
-  omega
+  refine ⟨by rw [returndatasize_binding, result.returndata_eq], ?_⟩
+  apply returndatacopy_out_of_bounds
+  rwa [result.returndata_eq]
+
+/-- `returndatacopy(31, source, size)` after the call. -/
+def copyAfter (r : CompletedCall Memory D₀ LW LW) (source size : Nat) : Option Bytes :=
+  (returndataBuiltin .returndatacopy TargetMemory.port ⟨r.observed, memory⟩
+    (fun i => (#v[toWord 31, toWord source, toWord size]).get i)).map
+    (readMemory ·.2.memory 31 size)
+
+/-- One byte `0` is returned over `[9, 8, 7]`: it can be read, and the old `8` cannot. -/
+theorem short_answer_run :
+    (call valueReader 3 0).map (fun r => (copyAfter r 0 1, copyAfter r 1 1)) =
+      some (some [0], none) := by decide
 
 /-- A callee whose code is `returndatasize()`, run by the model's own leaf, and returns it. -/
 def sizeReader : WorldPort D₀ LW LW := fun entry _ _ _ _ _ =>
@@ -217,7 +235,7 @@ def sizeReader : WorldPort D₀ LW LW := fun entry _ _ _ _ _ =>
 def freshEntry (entry : ObservedEffects D L T) : ObservedEffects D L T :=
   ⟨freshChild entry.effects, entry.trace, entry.logs_eq⟩
 
-/-- Defect: the callee starts with the caller's buffer `[9, 8, 7]` and reads size 3. On the EVM a
+/-- Gap: the callee starts with the caller's buffer `[9, 8, 7]` and reads size 3. On the EVM a
 frame starts with an empty buffer (EIP-211), so the answer is 0, as it is from `freshEntry`. -/
 theorem callee_reads_caller_buffer :
     (call sizeReader 3 0).map (·.outcome) = some (.success [3]) ∧
@@ -225,16 +243,22 @@ theorem callee_reads_caller_buffer :
       some (.success [0]) := by
   decide
 
-/-- Refuted for creation: the constructor's port is given an empty buffer. -/
-theorem creation_callee_buffer_empty (entry prepared : ObservedEffects D L T) (creator : Address)
-    (h : prepareCreation entry creator = some prepared) : prepared.effects.returndata = [] := by
-  unfold prepareCreation at h
-  split at h <;> cases h
-  rfl
+/-- Refuted for creation: `addressedCreation` gives the port an empty buffer, so a port that clears
+the buffer first changes nothing. -/
+theorem constructor_buffer_empty (F : Solidity.Roadmap.Fixed) (salt : Option Word)
+    (port : BytePort Mem) (invoke : InitcodePort D L T) (entry : ObservedEffects D L T)
+    (memory : Mem) (parent : CallFrame) (gas value offset size : Word) :
+    addressedCreation F salt port (fun entry => invoke (freshEntry entry)) entry memory parent
+      gas value offset size =
+    addressedCreation F salt port invoke entry memory parent gas value offset size := by
+  unfold addressedCreation prepareCreation
+  split
+  · rfl
+  · split <;> rfl
 
 /-! ## A static call that writes -/
 
-/-- Refuted at the opcode leaves: in the child of a STATICCALL, and in any child of a static
+/-- Refuted at these leaves: in the child of a STATICCALL, and in any child of a static
 frame, logging, SELFDESTRUCT, creation and a call with value have no result. -/
 theorem static_leaves_refuse (s : ExecState D L T) (p : CallFrame) (kind : CallKind)
     (callee : Address) (value : Word) (input : Bytes)
@@ -270,7 +294,7 @@ def staticWriter : WorldPort D₀ LW LW := fun _ _ _ _ frame _ =>
       [.log l0], .success []⟩
   else none
 
-/-- Defect: STATICCALL of account 3 succeeds, its storage goes from 7 to 8 and a log is committed;
+/-- Gap: STATICCALL of account 3 succeeds, its storage goes from 7 to 8 and a log is committed;
 so does a CALL without value from a static frame. On the EVM both writes halt the callee. -/
 theorem static_call_writes :
     (observed.effects.execution.world.accounts (addr 3)).storage.read countPath = some seven ∧
@@ -284,19 +308,26 @@ theorem static_call_writes :
       some (toWord 1, [l0, l4, l0], some eight) := ⟨rfl, rfl, rfl⟩
 
 /-- A producer law that suffices: if the port answers a static frame with no operation and no log,
-STATICCALL keeps the state and the logs. -/
+STATICCALL, and any call from a static frame, keeps the state and the logs. -/
 theorem static_call_of_law (port : BytePort Mem) (invoke : WorldPort D L T)
-    (start : AdapterRules.Configuration Mem D L T) (parent : CallFrame) (args : Fin 6 → Word)
+    (entry : ObservedEffects D L T) (memory : Mem) (parent : CallFrame) (kind : CallKind)
+    (callee : Address) (gas value inOff inSize outOff outSize : Word)
     (result : CompletedCall Mem D L T)
     (law : ∀ entry kind callee gas frame input answer, frame.static = true →
       invoke entry kind callee gas frame input = some answer →
       answer.operations = [] ∧ committedLogs answer.trace = [])
-    (completed : callBuiltin .staticcall port invoke start parent args = some result) :
-    result.observed.effects.execution = start.observed.effects.execution ∧
-    result.observed.effects.logs = start.observed.effects.logs := by
-  obtain ⟨_, ⟨operations, trace, outcome⟩, answered, _, done⟩ :=
+    (static : parent.static = true ∨ kind = .staticcall)
+    (completed : callAdapter port invoke entry memory parent kind callee gas value
+      inOff inSize outOff outSize = some result) :
+    result.observed.effects.execution = entry.effects.execution ∧
+    result.observed.effects.logs = entry.effects.logs := by
+  obtain ⟨input, ⟨operations, trace, outcome⟩, answered, _, done⟩ :=
     completed_adapter _ _ _ _ _ _ _ _ _ _ _ _ _ _ completed
-  obtain ⟨rfl, quiet⟩ := law _ _ _ _ _ _ _ rfl answered
+  have h : (childContext entry.effects.execution parent kind callee value input).static = true := by
+    rcases static with h | rfl
+    · exact child_static _ _ _ _ _ _ h
+    · rfl
+  obtain ⟨rfl, quiet⟩ := law _ _ _ _ _ _ _ h answered
   rw [done]
   cases outcome with
   | success data =>
@@ -308,30 +339,33 @@ theorem static_call_of_law (port : BytePort Mem) (invoke : WorldPort D L T)
 /-- A callee that reverts with one byte. -/
 def loud : WorldPort D₀ LW LW := fun _ _ _ _ _ _ => some ⟨[], [], .revert [1]⟩
 
-/-- The EVM's answer for an account without code: success, no data, no effect (value aside). -/
+/-- The EVM's answer for an account without code that is no precompile, when no value is sent:
+success, no data, no effect. -/
 def silent : FrameAnswer D L T := ⟨[], [], .success []⟩
 
-/-- Defect: `empty_account` has no code, yet the call reverts with data. -/
+/-- Gap: account `0x30` has no code, yet the call reverts with data. -/
 theorem codeless_call_reverts : (call loud 0x30 0).map (fun r =>
     (callFlag r.outcome, r.observed.effects.returndata)) = some (toWord 0, [1]) := by decide
 
-/-- Defect: the same call succeeds and writes the storage of account 1, the caller. -/
+/-- Gap: the same call succeeds and writes the storage of account 1, the caller. -/
 theorem codeless_call_writes :
     (observed.effects.execution.world.accounts (addr 1)).storage.read countPath = some eight ∧
     (call (producer false) 0x30 0).map (fun r => (callFlag r.outcome,
       (r.observed.effects.execution.world.accounts (addr 1)).storage.read countPath)) =
       some (toWord 1, some seven) := ⟨rfl, rfl⟩
 
-/-- A producer law that suffices, for a call without value: if the port answers `silent` for each
-account without code, a call of one, of any kind, succeeds, keeps the state, logs and trace, and
-empties the caller's buffer. -/
+/-- A producer law that suffices: if the port answers `silent` to a call without value of an account
+without code that is no precompile (`plain`), that call, of any kind, succeeds, keeps the state,
+logs and trace, and empties the caller's buffer. -/
 theorem codeless_call_of_law (port : BytePort Mem) (invoke : WorldPort D L T)
     (entry : ObservedEffects D L T) (memory : Mem) (parent : CallFrame) (kind : CallKind)
     (callee : Address) (gas value inOff inSize outOff outSize : Word)
-    (result : CompletedCall Mem D L T)
-    (law : ∀ entry kind callee gas frame input answer,
+    (result : CompletedCall Mem D L T) (plain : Address → Prop)
+    (law : ∀ entry kind callee gas frame input answer, plain callee →
+      (kind = .call → frame.value.val = 0) →
       (entry.effects.execution.world.accounts callee).code = none →
       invoke entry kind callee gas frame input = some answer → answer = silent)
+    (isPlain : plain callee) (unpaid : kind = .call → value.val = 0)
     (codeless : (entry.effects.execution.world.accounts callee).code = none)
     (completed : callAdapter port invoke entry memory parent kind callee gas value
       inOff inSize outOff outSize = some result) :
@@ -339,7 +373,7 @@ theorem codeless_call_of_law (port : BytePort Mem) (invoke : WorldPort D L T)
     result.observed.trace = entry.trace := by
   obtain ⟨_, _, answered, same, done⟩ :=
     completed_adapter _ _ _ _ _ _ _ _ _ _ _ _ _ _ completed
-  cases law _ _ _ _ _ _ _ codeless answered
+  cases law _ _ _ _ _ _ _ isPlain (by rintro rfl; exact unpaid rfl) codeless answered
   rw [done]
   refine ⟨same, ?_, List.append_nil _⟩
   simp only [finishObserved, silent, complete, ExecState.run, committedLogs, List.append_nil,
@@ -353,11 +387,11 @@ theorem codeless_call_run : (call (fun _ _ _ _ _ _ => some silent) 0x30 0).map (
 
 open Lean Elab Command in
 run_elab do
-  for target in [``empty_account, ``completed_adapter, ``completed_call, ``reverted_call_restores,
+  for target in [``accounts_used, ``completed_adapter, ``completed_call, ``reverted_call_restores,
       ``reverted_call_run, ``self_transfer_identity,
       ``destruct_moves_all, ``destruct_twice, ``destruct_twice_run, ``call_value_not_moved,
-      ``overdraft_succeeds, ``creation_value_not_moved, ``empty_answer_clears_buffer,
-      ``callee_reads_caller_buffer, ``creation_callee_buffer_empty, ``static_leaves_refuse,
+      ``overdraft_succeeds, ``creation_value_not_moved, ``buffer_is_last_answer, ``short_answer_run,
+      ``callee_reads_caller_buffer, ``constructor_buffer_empty, ``static_leaves_refuse,
       ``static_call_writes, ``static_call_of_law, ``codeless_call_reverts,
       ``codeless_call_writes, ``codeless_call_of_law, ``codeless_call_run] do
     let dependencies ← collectAxioms target
