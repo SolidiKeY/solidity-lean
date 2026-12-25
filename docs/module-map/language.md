@@ -399,6 +399,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Panic/Preimages/Checks.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Preimages/Success.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Preimages/Passes.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Failure.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Frames.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Checks/Frames.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Provenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Examples/Goals/PanicProvenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Semantics/Panic/Result.lean` | [panic-result.md](language.d/panic-result.md) |  |
