@@ -13,8 +13,9 @@ import Solidity.Examples.RedTeam.Source.Run
 0.8.34 and 0.8.38 accept `D` below, and (legacy and via-IR, optimizer off, `@ethereumjs/vm`, Osaka)
 `x()` returns `2`, the value of the variable.
 
-**Actual.** The source semantics elaborates the text and answers `1`, the result of the overridden
-body: `answers_one`, from every state, so whatever `x` stores. In one contract the internal read
+**Actual.** The source semantics elaborates the text (`accepted`) and answers `1`, the result of the
+overridden body: `answers_one`, in the red-team harness's environment, for a call without value and
+with enough fuel, from every state, so whatever `x` stores. In one contract the internal read
 gives `2` and the external call `1`. A mapping that overrides `m(uint256)` fails in the same way.
 
 **Culprit.** `dispatch` asks `Glob.pickFn` before `Glob.pickGetter`, and `Env.exposed`, the list that
@@ -32,17 +33,19 @@ of solc's JSON resolves the same override to the getter (a run outside this file
 ## The other attacks
 
 solc's rule, and what the source semantics does, by the `#guard`s below (compiled runs, not proofs).
-"No answer" is a call that ends without an outcome: `dispatch` stops with "getter of this type is
-not modelled" (`Examples.Source.DispatchTraversal.Getter.unsupported_type`).
+"No answer" is a call that ends without an outcome. By reading `dispatch`, it stops with "getter of
+this type is not modelled" (compare `Examples.Source.DispatchTraversal.Getter.unsupported_type`);
+getters of non-value types are recorded as open in `docs/coverage-plan.md` (S03 status).
 
-1. A struct getter returns the members that are neither mappings nor arrays: no answer.
+1. A struct getter returns the members that are neither mappings nor arrays (`bytes` and `string`
+   members are returned): no answer.
 2. One argument for each mapping or array level, outermost first: agrees. An index past the end
    is the known finding `RedTeam.Source.GetterIndexRevert`.
 3. A `string` or `bytes` key is a dynamic argument: no answer.
 4. The getter of a constant evaluates its initializer, with its panic; that of an immutable returns
    the stored value: agrees. An immutable assigned in the constructor is refused.
 5. `this.y()` is an external call and `y` a storage read: `y` and a transaction `y()` agree;
-   `this.y()` is refused if no base declares a function `y`.
+   `this.y()` is refused, also when a base declares a function `y`.
 6. See the finding.
 7. A `bytes` or `string` variable is returned whole: no answer; a `string` constant or initializer
    is refused.
@@ -161,7 +164,8 @@ theorem getter (p : Pipeline) (F : Fr) (hF : F.contract = "D") :
   rw [hF]
   kernel_rfl
 
-/-- Actual: a call `x()` without value to a `D` returns `1` from every state, whatever `x` holds. -/
+/-- Actual: in the environment `glob p`, a call `x()` without value to a `D` returns `1` from every
+state, whatever `x` holds. -/
 theorem answers_one (p : Pipeline) (F : Fr) (hF : F.contract = "D") (hv : F.value.val = 0)
     (n : Nat) (s : Locals E.layout [] × St E) :
     (dispatch (glob p) F (n + 10) (selOf "x()")).run s = (.ok (wordBytes (w 1)), s) := by
@@ -223,6 +227,9 @@ contract D is I {
   uint public override x = 2;
   function outer() external view returns (uint) { return I(address(this)).x(); }
 }" "D" [⟨"x()", 0, []⟩, ⟨"outer()", 0, []⟩] [2, 2]
+#guard words "
+abstract contract I { function x() external view virtual returns (uint); }
+contract D is I { uint public override x = 2; }" "D" [⟨"x()", 0, []⟩] [2]
 
 -- 1 and 8. solc: `(1, true)`; `5`
 #guard unanswered (T "struct S { uint a; uint[] r; mapping(uint => uint) m; bool b; } S public s;
@@ -266,6 +273,10 @@ contract D is I {
 #guard words (T "uint public y = 6; function g() external view returns (uint) { return y; }") "T"
   [⟨"y()", 0, []⟩, ⟨"g()", 0, []⟩] [6, 6]
 #guard refused (T "uint public y = 6; function g() external view returns (uint) { return this.y(); }")
+#guard refused "
+contract B { function x() external view virtual returns (uint) { return 1; } }
+contract D is B { uint public override x = 2;
+  function g() external view returns (uint) { return this.x(); } }"
 
 -- 7. solc: the whole value
 #guard unanswered (T "bytes public b;") ⟨"b()", 0, []⟩
