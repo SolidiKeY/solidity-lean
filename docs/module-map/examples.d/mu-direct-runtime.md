@@ -1,0 +1,1 @@
+| `Examples/MutationKills/DirectRuntime.lean` | Theorems on `loopAnnotated` and `retryRequired?`, and compiled runs of `check`, `checkWithGoals` and `checkString` on hand-written requests, that mutants of `Tools/DirectRuntime.lean` break. |
