@@ -5,25 +5,33 @@ import Solidity.Language.FixedPoint.Storage
 /-!
 # Fixed-point hunt: `Solidity/Language/FixedPoint/`
 
-No theorem of `Abi`, `Laws`, `Literals` or `Storage` was found false. Each attack below is a
+No theorem of `Abi`, `Laws`, `Literals` or `Storage` was found false; `Conformance` holds only
+runs, whose literal and mobile-type rules are attacked through `Literals`. Each attack below is a
 theorem that refutes it, or a pinned run that shows what the model answers where the attack
 looks like a defect.
 
 | Attack | Outcome |
 |---|---|
-| Rounding creates value | refuted: `div_mul_no_gain`, `mul_div_no_gain` |
-| Rounding depends on the sign | refuted: `mul_neg_symm`; it is toward zero, `not_floor` |
-| Scale lost by the order of conversions or operands | refuted for implicit conversion: `implicit_trans`, `common?_comm`; for explicit conversion only if the middle value fits: `explicit_two_steps`, `explicit_two_steps_needs_range` |
+| Dividing and multiplying back, in either order, increases a magnitude | refuted for checked operations: `div_mul_no_gain`, `mul_div_no_gain` |
+| Rounding depends on the sign | refuted for checked `*` and `/`: `mul_neg_symm`, `div_neg_symm`; it is toward zero, so a negative result rounds up: `not_floor` |
+| Scale lost by the order of implicit conversions | refuted: `implicit_trans` |
+| Common type depends on the order of the operands | refuted for two typed operands: `common?_comm`; true with a fractional literal, as in solc: `literal_operand_order` |
+| Two explicit conversions differ from one | refuted if digits only drop and the middle value fits: `explicit_two_steps`; true otherwise: `explicit_two_steps_needs_range`, `explicit_two_steps_needs_digits` |
 | A type that cannot hold `1.0` | no wrong checked result: `inc_overflow`, `div_self_overflow`, `inc_without_one`; unchecked `x++` can leave `x` as it is: `inc_unchecked_noop` |
 | Signed minimum | refuted: `neg_least`, `least_div_neg_one`, `least_mod_neg_ulp`, `least_words` |
-| Literal conversion | refuted: `ofRat?_implicit`; surprising but as in solc: `mobile_sign`, `literal_unbounded`; `folding_is_exact` |
+| Implicit literal conversion | refuted: `ofRat?_implicit`; surprising but as in solc: `mobile_sign`, `literal_unbounded`; constants and values differ: `folding_is_exact` |
+| Explicit literal conversion | the model refuses what solc accepts: `explicit_literal_refused` |
 | ABI against storage | refuted: `encode_low_bits`, `store_encodePacked`, `calldata_storage_return` |
 | Words read at another scale | the words do not tell: `words_carry_no_type`; the type names do: `name_injective` |
 
 **Outside source.** solc 0.8.38 generates no code for fixed point ("Not yet implemented -
 FixedPointType"), so arithmetic, conversion of values and encoding have no outside run; its type
 checker does decide literals and mobile types. It names `ufixed256x77` for `2/3` and
-`fixed256x76` for `-2/3`. It accepts `10^1240` written out in digits, and refuses to add `0` to it.
+`fixed256x76` for `-2/3`. It accepts `10^1240` written out in digits, and refuses to add `0` to it. It accepts `x * 0.5` and refuses `0.5 * x`.
+
+**Deviations, both on the safe side.** solc accepts `ufixed8x1(100.5)`, which does not fit; the
+model gives it no value. solc converts `fixed8x3` to `ufixed8x3` implicitly, which loses negative
+values; the model refuses that (`Fx.solc_lossy` in `Language/FixedPoint.lean`).
 
 **A limit, not proved here.** solc refuses the same number spelled `1e1240` ("Invalid literal
 value"). `CExpr.lit` holds a rational, not a spelling, so the caller must refuse that spelling.
@@ -63,6 +71,14 @@ theorem mul_div_no_gain {a b p r : Fx t} (h1 : mul .checked a b = .ok p)
 /-- Negating a factor negates the rounded product: neither sign is favoured. -/
 theorem mul_neg_symm {a a' b r r' : Fx t} (ha : neg .checked a = .ok a')
     (h : mul .checked a b = .ok r) (h' : mul .checked a' b = .ok r') : r'.1 = -r.1 := by
+  rw [result_checked_val h', result_checked_val h, result_checked_val ha, Int.neg_mul,
+    Int.neg_tdiv]
+
+/-- Negating the dividend negates the rounded quotient. -/
+theorem div_neg_symm {a a' b r r' : Fx t} (ha : neg .checked a = .ok a')
+    (h : div .checked a b = .ok r) (h' : div .checked a' b = .ok r') : r'.1 = -r.1 := by
+  have hb : b.1 ≠ 0 := (div_trunc h).1
+  simp only [div, hb, if_false] at h h'
   rw [result_checked_val h', result_checked_val h, result_checked_val ha, Int.neg_mul,
     Int.neg_tdiv]
 
@@ -117,7 +133,7 @@ theorem implicitOK_antisymm (h : t.implicitOK t' = true) (h' : t'.implicitOK t =
   subst ed eb es
   rfl
 
-/-- The common type does not depend on the order of the operands. -/
+/-- The common type of two typed operands does not depend on their order. -/
 theorem common?_comm (t t' : FxTy) : FxTy.common? t t' = FxTy.common? t' t := by
   unfold FxTy.common?
   by_cases h : t.implicitOK t' = true <;> by_cases h' : t'.implicitOK t = true <;>
@@ -136,6 +152,17 @@ theorem explicit_two_steps_needs_range :
       (⟨30000, by decide⟩ : Fx ufixed16x2))).1 = 18 ∧
     (explicit ⟨false, 16, 0, by decide⟩ (⟨30000, by decide⟩ : Fx ufixed16x2)).1 = 300 := by
   decide
+
+/-- Nor may the middle type drop digits that the last one keeps: `1.23` becomes `1.00`, although
+the middle value `1` fits. -/
+theorem explicit_two_steps_needs_digits :
+    (explicit ufixed16x2 (explicit ⟨false, 16, 0, by decide⟩
+      (⟨123, by decide⟩ : Fx ufixed16x2))).1 = 100 := by decide
+
+/-- A fractional literal is an operand on the right of a typed one, not on its left. -/
+theorem literal_operand_order :
+    litCommon? ufixed16x2 (mkRat 1 2) = some ufixed16x2 ∧
+    litCommonRev? (mkRat 1 2) ufixed16x2 = none := by decide +kernel
 
 /-! ## Extreme widths -/
 
@@ -215,8 +242,9 @@ theorem least_mod_neg_ulp {b : Fx t} (hb : b.1 = -1) (m : Mode) :
   rw [mod_eq m _ b (by omega)]
   exact congrArg Except.ok (Subtype.ext (by simp only [hb, Int.tmod_neg, Int.tmod_one, zero]))
 
-/-- The signed minimum in words: sign-extended in the ABI, also at 256 bits; the word `128` is
-no `fixed8x1`; and its storage byte leaves the neighbouring bytes alone. -/
+/-- The signed minimum in words: sign-extended in the ABI; at 256 bits, the top
+bit alone; the word `128` is
+no `fixed8x1`; and storing it at byte 1 leaves byte 0 alone. -/
 theorem least_words :
     (encode (least fixed8x1)).val = 2 ^ 256 - 2 ^ 7 ∧
     (encode (least ⟨true, 256, 80, by decide⟩)).val = 2 ^ 255 ∧
@@ -225,9 +253,10 @@ theorem least_words :
   decide +kernel
 
 /-- The premises used above are met: `ufixed8x3` for `inc_overflow` and `div_self_overflow`,
-`ufixed8x8` for `inc_unchecked_noop`, `fixed8x1` for `least_div_neg_one`. -/
+`ufixed8x8` for `inc_unchecked_noop` (with one run), `fixed8x1` for `least_div_neg_one`. -/
 theorem premises_hold :
     ufixed8x3.inRange ufixed8x3.scale = false ∧ ufixed8x3.signed = false ∧
+    FxTy.bits ⟨false, 8, 8, by decide⟩ ≤ FxTy.digits ⟨false, 8, 8, by decide⟩ ∧
     (inc .unchecked (⟨7, by decide⟩ : Fx ⟨false, 8, 8, by decide⟩)).toOption.map Subtype.val =
       some 7 ∧
     fixed8x1.signed = true ∧ fixed8x1.inRange (-fixed8x1.scale) = true := by decide
@@ -256,11 +285,20 @@ theorem mobile_sign :
     Conformance.sig (mobileFx? (mkRat 2 3)) = some (false, 256, 77) ∧
     Conformance.sig (mobileFx? (mkRat (-2) 3)) = some (true, 256, 76) := by decide +kernel
 
-/-- The 4096-bit bound holds for results of operations, not for a literal alone. -/
+/-- The 4096-bit bound holds for results of binary operations, not for a literal or its negation. -/
 theorem literal_unbounded :
     CExpr.eval (.div (.lit (mkRat (10 ^ 1240) 1)) (.lit (mkRat (10 ^ 1200) 1))) =
       some (mkRat (10 ^ 40) 1) ∧
+    (CExpr.eval (.neg (.lit (mkRat (10 ^ 1240) 1)))).isSome = true ∧
     CExpr.eval (.add (.lit (mkRat (10 ^ 1240) 1)) (.lit 0)) = none := by decide +kernel
+
+/-- `ufixed8x1(100.5)` has no value, as `100.5` does not fit; converting the literal's mobile type
+`ufixed16x1`, which is solc's route, wraps to `23.7`. -/
+theorem explicit_literal_refused :
+    explicitRat? ⟨false, 8, 1, by decide⟩ (mkRat 201 2) = none ∧
+    (mobileConst? (mkRat 201 2)).map (fun c =>
+      (c.1.bits, c.1.digits, (explicit ⟨false, 8, 1, by decide⟩ c.2).1)) = some (16, 1, 237) := by
+  decide +kernel
 
 /-! ## ABI and storage round trips -/
 
@@ -339,7 +377,9 @@ theorem name_injective (h : t.name = t'.name) : t = t' := by
 
 open Lean Elab Command in
 run_elab do
-  for target in [``div_mul_no_gain, ``mul_div_no_gain, ``mul_neg_symm, ``not_floor,
+  for target in [``explicit_two_steps_needs_digits, ``literal_operand_order,
+      ``explicit_literal_refused,
+      ``div_mul_no_gain, ``mul_div_no_gain, ``mul_neg_symm, ``div_neg_symm, ``not_floor,
       ``subsumes_trans, ``implicit_trans, ``implicitOK_antisymm, ``common?_comm,
       ``explicit_two_steps, ``explicit_two_steps_needs_range, ``inc_overflow,
       ``div_self_overflow, ``inc_without_one, ``inc_unchecked_noop, ``neg_lo_overflow,
