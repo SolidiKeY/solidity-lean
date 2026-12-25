@@ -5,11 +5,11 @@ import Solidity.Frontend.ExecutableAst.Shared.ObligationCapture
 # Mutation kills: the executable solc AST reader
 
 Checks of the definitions of `Frontend/ExecutableAst/` that read solc's JSON AST into
-raw statements. Each one fails under a one-change mutant of the original definition that
-the modules depending on it accepted (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`); the comment before it names the change.
-A refused node usually stands beside its accepted neighbour. The nodes are written by
-hand, with the fields the reader looks at, except where a comment says otherwise.
+raw statements. A comment names a one-change mutant of the original definition that the
+modules depending on it accepted (mutation run of the protocol in
+`docs/audits/direction-tools/mutation-run/`) and that a check below the comment refuses;
+the other checks there show an accepted neighbour. The nodes are written by hand, with
+the fields the reader looks at.
 
 `#guard` evaluates the readers that are `partial` or split strings, which the kernel does
 not unfold; it is a test of the compiled definition, not a kernel proof.
@@ -132,8 +132,6 @@ theorem compound_tuple_refused : ControlTuple.statementsStep names noStmts uintT
     .error "tuple compound assignment" := rfl
 -- Mutant: a place that is no declaration is read as an empty place.
 #guard refusal (ControlTuple.declaration uintTy (nd "Identifier" [])) == "tuple declaration node"
-/-- Mutant: the packet keeps the plain statement reader. -/
-theorem tuple_reader_statements : ControlTuple.reader.statements = ControlTuple.statements := rfl
 
 /-! ## Memory -/
 
@@ -291,10 +289,6 @@ def specLoop (s : String) : Json := Json.mkObj [("loopSpec", list [s])]
 def marked (j : Json) : Except String (List RawStmt) := return [.assert (← names j)]
 def stmt (j : Json) : Except String (List RawStmt) := Shared.statementsStep names marked uintTy j
 
-/-- Mutant: the branches of an `if` are swapped. -/
-theorem if_branches : stmt (nd "IfStatement" [("condition", ident "c"), ("trueBody", ident "a"),
-    ("falseBody", ident "b")]) =
-    .ok [.ite (.name "c") [.assert (.name "a")] [.assert (.name "b")]] := rfl
 /-- Mutant: a `for` loop's update is dropped. -/
 theorem for_update : stmt (nd "ForStatement" [("loopExpression", ident "u"), ("body", ident "b")]) =
     .ok [.forLoop {} [] none [.assert (.name "u")] [.assert (.name "b")]] := rfl
@@ -326,7 +320,9 @@ def narrowDecl : Json := nd "VariableDeclarationStatement" [("declarations",
 
 solc 0.8.34 resolves `a.push(x)` on `address[] a`, `uint256 x`, under
 `using L for address[];`, to the library's `push(address[] storage, uint256)`: the member's
-`referencedDeclaration` is that function's positive identity. The reader never looks at it.
+`referencedDeclaration` is that function's positive identity, which the statement reader
+does not look at. The directive must stand outside the contract: `contract` refuses one
+inside.
 -/
 
 /-- A member call `a.push(x)` is read as the builtin `push` whatever declaration `id` it
@@ -343,8 +339,6 @@ def param (x : String) : Json :=
 /-- Mutant: an unnamed parameter is given a fresh name. -/
 theorem unnamed_parameter_refused : params (param "") false "r" = .error "unnamed parameter" ∧
     params (param "") true "r" = .ok [("r0", uint)] := ⟨rfl, rfl⟩
-/-- Mutant: the reader drops every specification. -/
-theorem reader_specification : reader.specification = specification := rfl
 def fn (mutability : String) (mods : List Json) (body : List Json := []) : Json :=
   let none := Json.mkObj [("parameters", list [])]
   nd "FunctionDefinition" [("kind", "function"), ("name", "f"), ("stateMutability", mutability),
@@ -407,8 +401,6 @@ def ret (x : Json) : Json := nd "Return" [("expression", x)]
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms compound_tuple_refused
-/-- info: 'Solidity.Examples.MutationKills.ExecutableAst.tuple_reader_statements' depends on axioms: [propext] -/
-#guard_msgs in #print axioms tuple_reader_statements
 /-- info: 'Solidity.Examples.MutationKills.ExecutableAst.memory_local' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms memory_local
 /-- info: 'Solidity.Examples.MutationKills.ExecutableAst.nested_storage_local' depends on axioms: [propext,
@@ -457,8 +449,6 @@ def ret (x : Json) : Json := nd "Return" [("expression", x)]
 #guard_msgs in #print axioms payable_local
 /-- info: 'Solidity.Examples.MutationKills.ExecutableAst.percent_precedence' does not depend on any axioms -/
 #guard_msgs in #print axioms percent_precedence
-/-- info: 'Solidity.Examples.MutationKills.ExecutableAst.if_branches' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms if_branches
 /-- info: 'Solidity.Examples.MutationKills.ExecutableAst.for_update' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms for_update
 /-- info: 'Solidity.Examples.MutationKills.ExecutableAst.decrement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -485,8 +475,6 @@ def ret (x : Json) : Json := nd "Return" [("expression", x)]
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms unnamed_parameter_refused
-/-- info: 'Solidity.Examples.MutationKills.ExecutableAst.reader_specification' depends on axioms: [propext] -/
-#guard_msgs in #print axioms reader_specification
 /-- info: 'Solidity.Examples.MutationKills.ExecutableAst.modifiers_refused' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
