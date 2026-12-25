@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2557
+info: verifier 2559
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -263,7 +263,7 @@ Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
 Solidity.Examples.TotalRecursion: Functions Mutual Refused Sum Walk
-Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks CircuitBreaker ConstantProduct DocsBallot ERC20Pausable ERC4626 ERC721 EtherGame FeeSplit FunctionModifier HexDigit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZNonces OZPausable Ownable2Step Queue RingBuffer SendContract Sqrt Support Timelock TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath WithdrawalContract
+Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks CircuitBreaker ConstantProduct DocsBallot ERC20Pausable ERC4626 ERC721 EtherGame FeeSplit FunctionModifier HexDigit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZMath OZNonces OZPausable Ownable2Step Queue RingBuffer SendContract Sqrt Support Timelock TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath WithdrawalContract
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
@@ -317,7 +317,7 @@ Solidity.Source.Preservation: AllocatingControls AllocatingFragment AllocationBo
 Solidity.Source.Progress: StaticDepthReachability
 Solidity.Storage: HashedKeccak HashedLayout HashedSeparation
 Solidity.Storage.Representation: ArrayControls Arrays Controls Frames GraphCompatibility GraphControls GraphFrames GraphLayout GraphRepresentation Members Model Reads Transport TransportControls UpdateControls Updates Words
-Solidity.Syntax: Checked Contract DispatchChain Elab Grammar Inlined Join LoopWarnings Numeric NumericV2 NumericV2Controls NumericV2Correct PushSource Quote QuoteMemoV2 Raw Scoped Splice StringLaws
+Solidity.Syntax: Checked CheckedExact Contract DispatchChain Elab Grammar Inlined Join LoopWarnings Numeric NumericV2 NumericV2Controls NumericV2Correct PushSource Quote QuoteMemoV2 Raw Scoped Splice StringLaws
 Solidity.Syntax.Elab: Arms CallFrameIntegrationV2 CallFrameProducerV2 CallFrameTrace CallMeasure CallOutput Context Guard KnotV2 Lower Measure MeasureV2 MeasureV3 NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingHeight NarrowPreprocessingTraversal Panic SliceCopy SliceOpenTotal StatementPreprocessingControl Stmt Values ValuesV2
 Solidity.Syntax.Elab.MeasureV3: Foundation Narrow Preprocessing SignedWrapPotential SlicePrelude StatementChildren StructLiterals WrittenCallBudgets
 Solidity.Syntax.Elab.Surface: Elab Plain
