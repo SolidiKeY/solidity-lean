@@ -35,11 +35,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.if_branches": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.invariant_specified": [
   "Quot.sound",
   "propext"
@@ -114,9 +109,6 @@
   "propext"
  ],
  "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.percent_precedence": [],
- "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.reader_specification": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.returns_reserved": [
   "Quot.sound",
   "propext"
@@ -129,9 +121,6 @@
  "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.state_local_refused": [
   "Classical.choice",
   "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.tuple_reader_statements": [
   "propext"
  ],
  "Solidity/Examples/MutationKills/ExecutableAst.lean:Solidity.Examples.MutationKills.ExecutableAst.unchecked_block": [
