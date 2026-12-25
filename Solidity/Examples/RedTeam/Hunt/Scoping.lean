@@ -35,8 +35,9 @@ in `Solidity/Frontend/ExecutableAst/Shared/Scope.lean` does); `elabProgAtS.go` w
 `source := true` already gives `4` (the `#guard` after `put_mentioned`).
 
 **Reach**, by reading, not run on an import: in
-`Solidity/Frontend/ExecutableAst/Shared/Intrinsic.lean` a function without a specification is elaborated with `source := true`; one with a specification, or
-of a contract with an invariant, goes through `specObligation`, as `set_spec` does, and is exposed.
+`Solidity/Frontend/ExecutableAst/Shared/Intrinsic.lean` a function without a specification is
+elaborated with `source := true`; one with a specification, or of a contract with an invariant,
+goes through `specObligation`, as `set_spec` does, and is exposed.
 
 ## 2. A call ignores a local that shadows the function (`Callee`)
 
