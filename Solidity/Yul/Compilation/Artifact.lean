@@ -164,7 +164,11 @@ def ofBlock (emission : Option Backend.Block)
 /-! ### Empty newer prefix -/
 
 theorem forward (artifact : Artifact 0 stmt) (m : Evm.Machine) (caller : List Evm.Word) :
-    SourceLoop.SourceModel stmt artifact.profile artifact.code m caller :=
+    ∀ (horizon : Nat) (locals : Vector Scalar.Word n) (result : Outcome c n),
+      evalStmt horizon .nil True.intro stmt artifact.profile (sourceLocals locals) = some result →
+      ∃ out : Vector Scalar.Word n, result = ⟨sourceLocals out,.normal⟩ ∧
+      Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
+        .ok {m with stack := out.toList.map coreWord++caller} 0 :=
   fun horizon locals result ran => artifact.source_to_model horizon locals result ran #v[] m caller
 
 theorem reflected (artifact : Artifact 0 stmt) (locals : Vector Scalar.Word n)
