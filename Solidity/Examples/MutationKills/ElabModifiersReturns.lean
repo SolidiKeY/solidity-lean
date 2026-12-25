@@ -4,18 +4,18 @@ import Solidity.Semantics.RunFuel
 /-!
 # Mutation kills: modifiers, returns and `unchecked` in the elaborator
 
-Each check below states a rule of Solidity, or a refusal, that one small change (a mutant)
-of a pass of `Syntax/Elab/Lower.lean` breaks, where no library module that was run
+Each check below states a rule of Solidity, or a refusal of this elaborator, that one small
+change (a mutant) of a pass of `Syntax/Elab/Lower.lean` breaks, where no library module run
 against the mutant failed (mutation run of the protocol in
 `docs/audits/direction-tools/mutation-run/`).  The docstrings name the change; those that
-name none are controls.  Six of the changes to modifier slots also fail
+name none are controls.  Ten of the changes to modifier slots also fail
 `tests/upstream/ModifierFrames.lean`, which no build or CI job runs.
 
 Most are kernel-checked runs: `sol[C]{ … }` is elaborated, so its calls are inlined by the
 passes, and the typed program runs from `entry C` to its end, where every `assert` in it has
-held.  They say nothing of other entry states.  The checks marked `#guard` are evaluated,
-not proved: they go through a `partial` definition or a type's spelling, which the kernel
-does not unfold.
+held (`argument_narrow` shows a run that does not).  They say nothing of other entry states.
+The checks marked `#guard` are evaluated, not proved: they go through a `partial` definition
+or a type's spelling, which the kernel does not unfold.
 -/
 
 namespace Solidity.Examples.MutationKills.ElabModifiersReturns
@@ -28,7 +28,7 @@ def entry (C : Contract) : State C [] :=
     tx := { selfAddress := ⟨1, rfl⟩, msgSender := ⟨2, rfl⟩, msgValue := ⟨7, rfl⟩ } }
 
 /-- From `entry C`, `P` ends normally, no loop taking more than 64 turns: no `assert` in it
-fails and no arithmetic reverts. -/
+fails and nothing reverts uncaught. -/
 abbrev Holds {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Prop :=
   (P.runF 64 (entry C)).isOk = true
 
@@ -52,7 +52,6 @@ def Holes : Contract := contract!{
   function inBlock() blockHole { total += 7; }
   function inLoop(uint n) stopAt(n, 5) { total += 7; }
   function g(uint a) returns (uint r) { require(a < 5); r = a + 1; }
-  function divide() returns (uint r) { uint z = 0; r = 1 / z; }
   function why() returns (uint r) { revert("no"); }
   modifier okHole(uint a) {
     try this.g(a) returns (uint v) { total = v; _; } catch { total = 100; }
@@ -110,7 +109,7 @@ theorem hole_checked (inner : List RawStmt) (o : OFMode) :
 /-! ## Names a block with a `return` declares (`RawStmt.declaredAll`) -/
 
 -- `{ (bool x, ) = …; return; } …` spliced into the statements after it would capture their
--- `x`: refused.  Mutant: the names of a tuple declaration forgotten.
+-- `x`: refused, a limit of the model.  Mutant: the names of a tuple declaration forgotten.
 #guard (lowerReturns [] [.block [.tupleDecl [some (.named "bool", "x"), none] (.name "e"), .ret none],
   .assert (.name "x")]).isOk == false
 #guard (lowerReturns [] [.block [.tupleDecl [some (.named "bool", "x"), none] (.name "e"), .ret none],
@@ -129,7 +128,7 @@ def Args : Contract := contract!{
   function viaStorage() inStorage(small) { }
 }
 
-/-- Arguments are evaluated left to right.  Mutant: right to left. -/
+/-- A modifier's arguments are evaluated left to right, as by solc.  Mutant: right to left. -/
 theorem argument_order : Holds sol[Args]{ pair(); assert(total == 12); } := by decide +kernel
 
 /-- An element of a `uint8[]` parameter overflows at 256.  Mutant: its width forgotten. -/
@@ -163,8 +162,8 @@ def Slots : Contract := contract!{
   function packed(E e) twice returns (uint r) { r = abi.encodePacked(e).length; }
   function text(string memory s) twice returns (uint r) { r = bytes(s).length; }
   function increase(uint a) returns (uint r) { r = a + 1; }
-  function apply(function (uint) returns (uint) h) twice returns (uint r) { r = h(7); }
-  function useApply() returns (uint r) { r = apply(increase); }
+  function invoke(function (uint) returns (uint) h) twice returns (uint r) { r = h(7); }
+  function useApply() returns (uint r) { r = invoke(increase); }
   function skipped() zero(++r) returns (uint r) { }
   function passed() plain(++r) skip(true) returns (uint r) { }
 }
@@ -182,7 +181,7 @@ read from the parameter's source name. -/
 theorem slot_parameter : Holds sol[SlotsIR]{ uint r = parameter(3); assert(r == 3); } := by
   decide +kernel
 
-/-- The legacy pipeline runs the body again in the same locals. -/
+/-- The legacy pipeline runs the body again with the same parameters and return variables. -/
 theorem legacy_parameter : Holds sol[Slots]{ uint r = parameter(3); assert(r == 4); } := by
   decide +kernel
 
@@ -214,9 +213,11 @@ theorem slot_string : Holds sol[SlotsIR]{ uint r = text("abc"); assert(r == 3); 
 theorem slot_function : Holds sol[SlotsIR]{ uint r = useApply(); assert(r == 8); } := by
   decide +kernel
 
-/-- What an argument assigns to the return variable reaches the `_;` but, where the body is
-skipped, not the caller.  Mutants: the entry value not restored; the slots filled before the
-arguments are evaluated, or from the saved value. -/
+/-- In viaIR, what a modifier's argument assigns to the return variable reaches the caller only
+through that modifier's `_;`: if none runs, the entry value is returned (`skipped`); if one
+does, the assigned value is, even where an inner modifier skips the body (`passed`).
+Mutants: the entry value not restored; the slots filled before the arguments are evaluated,
+or from the saved value. -/
 theorem slot_argument : Holds sol[SlotsIR]{
     uint r = skipped(); assert(r == 0); uint s = passed(); assert(s == 1); } := by
   decide +kernel
@@ -230,7 +231,7 @@ private def slotOk (ws : List (String × Nat)) (T : Ty) : Bool :=
 #guard slotOk [("x#unknown", 1)] .uint == false
 #guard slotOk [("x[]#bytes", 4)] (.ref (.array .uint)) == false
 
-/-- A frame with a `storage` return is refused.  Mutant: `modifierFrame` accepts it (inside
+/-- A frame with a `storage` return is refused, a limit of the model.  Mutant: `modifierFrame` accepts it (inside
 `wrapMod` the same test comes first). -/
 theorem slot_storage_return :
     ((modifierFrame Slots { params := [], rets := [("r", .ref (.array .uint))], body := [] }
@@ -311,7 +312,8 @@ theorem unchecked_catch : Holds sol[Wraps]{
     assert(z == type(uint).max); } := by
   decide +kernel
 
-/-- `v = x++` is refused, not left checked.  Mutant: accepted. -/
+/-- The elaborator refuses `v = x++` in `unchecked`, which Solidity accepts and wraps, rather
+than leave it checked.  Mutant: accepted and left checked. -/
 theorem unchecked_capture (v x : RawExpr) (op : IncDec) :
     (uncheckStmts [.assignIncDec v op x]).isOk = false := by
   simp [uncheckStmts]
@@ -331,7 +333,7 @@ def Self : Contract := contract!{
   function storePair(uint a) returns (uint r, uint s) { total = a; r = a; s = a; }
 }
 
-/-- In `this.f()`, `msg.sender` is the contract.  Mutants: the caller's kept; a statement's
+/-- In `try this.f()`, `msg.sender` is the contract.  Mutants: the caller's kept; a statement's
 own expressions left in the caller's frame; a `try` that binds the result not run. -/
 theorem self_sender : Holds sol[Self]{
     bool r = false; try this.who(false) returns (bool v) { r = v; } catch { }
@@ -344,7 +346,7 @@ theorem self_sender_nested : Holds sol[Self]{
     assert(!r); } := by
   decide +kernel
 
-/-- `this.f()` sends no value.  Mutant: the caller's `msg.value` kept. -/
+/-- `try this.f()` sends no value.  Mutant: the caller's `msg.value` kept. -/
 theorem self_value : Holds sol[Self]{
     uint r = 9; try this.paid() returns (uint v) { r = v; } catch { }
     assert(r == 0); } := by
