@@ -1,0 +1,13 @@
+{
+ "Solidity/Examples/NonVacuity/CounterexamplesReplayed.lean:Solidity.Examples.NonVacuity.CounterexamplesReplayed.bad_row_refutes": [],
+ "Solidity/Examples/NonVacuity/CounterexamplesReplayed.lean:Solidity.Examples.NonVacuity.CounterexamplesReplayed.fixtures_have_rows": [],
+ "Solidity/Examples/NonVacuity/CounterexamplesReplayed.lean:Solidity.Examples.NonVacuity.CounterexamplesReplayed.increment_replayed": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CounterexamplesReplayed.lean:Solidity.Examples.NonVacuity.CounterexamplesReplayed.noViolation_not_replayed": [],
+ "Solidity/Examples/NonVacuity/CounterexamplesReplayed.lean:Solidity.Examples.NonVacuity.CounterexamplesReplayed.reset_not_replayed": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CounterexamplesReplayed.lean:Solidity.Examples.NonVacuity.CounterexamplesReplayed.table_nonempty": [],
+ "Solidity/Examples/NonVacuity/CounterexamplesReplayed.lean:Solidity.Examples.NonVacuity.CounterexamplesReplayed.wrongState_not_replayed": []
+}
