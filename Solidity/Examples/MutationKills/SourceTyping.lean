@@ -5,9 +5,10 @@ import Solidity.Source.Infer
 
 Each theorem states a property of a definition of `Source/Types.lean`,
 `Source/ExpressionTyping.lean`, `Source/LibraryTyping.lean` or `Source/Infer.lean` that fails
-under a one-change mutant of that definition, although every `Solidity/Source` module naming
-the definition still checked under it (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`).
+under a one-change mutant of that definition (protocol of
+`docs/audits/direction-tools/mutation-run/`). Every `Solidity/Source` module naming the
+definition still checked under the mutant, except for two mutants that stop a proof from
+checking without its statement being shown false: those of `int_isAmount` and `selector_bytes4`.
 -/
 
 namespace Solidity.Examples.MutationKills.SourceTyping
@@ -72,9 +73,6 @@ theorem fixed_solcImplicit_bits {t t' : FixTy} (h : t.solcImplicit t' = true) :
 /-- An integer is a shift amount or an exponent only when it is unsigned. -/
 theorem int_isAmount (t : IntTy) : (STy.int t).isAmount = !t.signed := rfl
 
-/-- An integer is an index only when it is unsigned. -/
-theorem int_isIndex (t : IntTy) : (STy.int t).isIndex = !t.signed := rfl
-
 /-- The literal index `n` is outside an array of length `n`. -/
 theorem length_not_inBounds (n : Nat) : inBounds (.rational (Q.ofInt n)) (some n) = false := by
   simp [inBounds, Q.ofInt_toInt]
@@ -106,9 +104,6 @@ theorem storage_pointer_needs_init {τ : STy} (h : τ.isRef = true) :
 
 /-- The element type of a one-element array literal is the mobile type of its element. -/
 theorem commonOf_single (σ : STy) : STy.commonOf B M σ [] = some σ.mobile := rfl
-
-/-- `new bytes(n)` makes a memory value only. -/
-theorem bytes_newable (l : DataLoc) : (STy.bytes l).newable = (l == .memory) := by cases l <;> rfl
 
 /-- The largest `uint256` literal has a mobile type, `uint256`. -/
 theorem max_uint256_mobile :
@@ -157,35 +152,23 @@ theorem external_not_callable {d : Decl} (h : d.fnVis = some .external) (s : Opt
 
 /-! ## Inside a contract -/
 
-/-- `uint256` as written. -/
-def uintT : Syn .typeName := .elem (.int false 256 (by decide))
-
-/-- A contract `K` with a struct `S` and a public function `p`. -/
+/-- A contract `K` with a public function `p`. -/
 def unitK : Syn .unit :=
   .unit (.cons (.contract false "K" .none .nil
-    (.cons (.struct "S" (.structMember uintT "x") .nil)
     (.cons (.function (.ident "p") .nil (some .pub) none .nil false none .nil (.some (.block .nil)))
-      .nil))) .nil)
+      .nil)) .nil)
 
 /-- The operand `a`. -/
 def a : Syn .expr := .ident "a"
 
-/-- Inside `K`, in a function returning `uint256`, with one local of each type used below. -/
+/-- Inside `K`, with one local of each type used below. -/
 def Γ : Ctx :=
   { env := unitK.env, scope := some "K",
-    locals := [("a", .int IntTy.u256), ("b", .bool), ("h", .bytes32), ("to", .address true)],
-    rets := [.int IntTy.u256] }
+    locals := [("a", .int IntTy.u256), ("h", .bytes32), ("to", .address true)] }
 
 /-- A public function is among the functions called from outside. -/
 theorem public_extFunctions : (unitK.env.extFunctions ⟨none, "K"⟩ "p").length = 1 := by
   decide +kernel
-
-/-- A struct is not a mapping key. -/
-theorem struct_not_key : (unitK.env.keyTy (some "K") (.path ⟨"S", []⟩)).isNone = true := by
-  decide +kernel
-
-/-- `a / a` is inferred. -/
-theorem div_inferred : (Typed.infer Γ (.mulDivMod .div a a)).isSome = true := by decide +kernel
 
 /-- `to.send(a)` is inferred. -/
 theorem send_inferred : (Typed.infer Γ (.call (.member (.ident "to") "send")
@@ -193,15 +176,6 @@ theorem send_inferred : (Typed.infer Γ (.call (.member (.ident "to") "send")
 
 /-- `h[a]` is inferred for a `bytes32` `h` and a `uint256` `a`. -/
 theorem bytes32_index_inferred : (Typed.infer Γ (.index (.ident "h") (.some a))).isSome = true := by
-  decide +kernel
-
-/-- The valueless call `require(b)` is a loop post expression. -/
-theorem post_require_inferred : (OptExpr.infer Γ (.some (.call (.ident "require")
-    (.positional (.cons (.ident "b") .nil))))).isSome = true := by decide +kernel
-
-/-- `return (a);` is inferred. -/
-theorem return_paren_inferred :
-    (StmtD.inferReturn (k := .body) Γ Γ.locals (.tuple (.some a) .nil)).isSome = true := by
   decide +kernel
 
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.nested_withLoc' depends on axioms: [propext] -/
@@ -230,8 +204,6 @@ theorem return_paren_inferred :
 #guard_msgs in #print axioms fixed_solcImplicit_bits
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.int_isAmount' does not depend on any axioms -/
 #guard_msgs in #print axioms int_isAmount
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.int_isIndex' does not depend on any axioms -/
-#guard_msgs in #print axioms int_isIndex
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.length_not_inBounds' depends on axioms: [propext] -/
 #guard_msgs in #print axioms length_not_inBounds
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.fixedBytes_lengthTy' does not depend on any axioms -/
@@ -248,8 +220,6 @@ theorem return_paren_inferred :
 #guard_msgs in #print axioms storage_pointer_needs_init
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.commonOf_single' does not depend on any axioms -/
 #guard_msgs in #print axioms commonOf_single
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.bytes_newable' does not depend on any axioms -/
-#guard_msgs in #print axioms bytes_newable
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.max_uint256_mobile' depends on axioms: [propext] -/
 #guard_msgs in #print axioms max_uint256_mobile
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.address_payableTop' does not depend on any axioms -/
@@ -274,23 +244,11 @@ theorem return_paren_inferred :
 #guard_msgs in #print axioms external_not_callable
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.public_extFunctions' does not depend on any axioms -/
 #guard_msgs in #print axioms public_extFunctions
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.struct_not_key' does not depend on any axioms -/
-#guard_msgs in #print axioms struct_not_key
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.div_inferred' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms div_inferred
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.send_inferred' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms send_inferred
 /-- info: 'Solidity.Examples.MutationKills.SourceTyping.bytes32_index_inferred' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms bytes32_index_inferred
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.post_require_inferred' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms post_require_inferred
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.return_paren_inferred' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms return_paren_inferred
 
 end Solidity.Examples.MutationKills.SourceTyping

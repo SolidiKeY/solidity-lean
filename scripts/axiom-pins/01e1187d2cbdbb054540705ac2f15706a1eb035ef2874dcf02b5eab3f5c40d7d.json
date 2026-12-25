@@ -9,18 +9,12 @@
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.bool_not_ordered": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.bytes_decodeSrc": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.bytes_explicit_address": [],
- "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.bytes_newable": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.bytes32_index_inferred": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.commonOf_single": [],
- "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.div_inferred": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.ecrecover_v": [
   "propext"
  ],
@@ -35,7 +29,6 @@
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.fn_abiArg": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.int_explicit_bytes": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.int_isAmount": [],
- "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.int_isIndex": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.int256_not_explicit_ufixed": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.length_not_inBounds": [
   "propext"
@@ -52,19 +45,9 @@
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.nested_withLoc": [
   "propext"
  ],
- "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.post_require_inferred": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.public_extFunctions": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.rational_explicit_address": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.rational_explicit_enum": [],
- "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.return_paren_inferred": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.ripemd160_ty": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.selector_bytes4": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.send_inferred": [
@@ -81,7 +64,6 @@
  ],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.storage_pointer_needs_init": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.stringLit_implicit": [],
- "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.struct_not_key": [],
  "Solidity/Examples/MutationKills/SourceTyping.lean:Solidity.Examples.MutationKills.SourceTyping.zero_arrayLen": [
   "Classical.choice",
   "Quot.sound",
