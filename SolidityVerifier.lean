@@ -8,7 +8,8 @@ import Solidity.Automation.Certificate.TrackedWalk
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
-import Solidity.Calculus.CallFrames.Keep
+import Solidity.Calculus.CallFrames.Main
+import Solidity.Calculus.CallFrames.Notation
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld

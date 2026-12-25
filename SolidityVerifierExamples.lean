@@ -16,6 +16,7 @@ import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
 import Solidity.Examples.CallFrames.Bodies
+import Solidity.Examples.CallFrames.BurnFrom
 import Solidity.Examples.CallFrames.Callees
 import Solidity.Examples.CallFrames.Carried
 import Solidity.Examples.CallFrames.Frames
@@ -24,6 +25,7 @@ import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
+import Solidity.Examples.CallFrames.Transfer
 import Solidity.Examples.CallFrames.Views
 import Solidity.Examples.CallPatternClients.Approve
 import Solidity.Examples.CallPatternClients.BalanceRead
@@ -205,6 +207,7 @@ import Solidity.Examples.Goals.DocHistoryPurged
 import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.EditorFeaturesProposal
 import Solidity.Examples.Goals.EditorFeaturesProposalV2
+import Solidity.Examples.Goals.EffectfulCallFrames
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.EndCleanup
 import Solidity.Examples.Goals.ExternalCallPatterns

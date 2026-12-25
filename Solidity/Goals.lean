@@ -17,6 +17,7 @@ import Solidity.Goals.DocLintClean
 import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.EditorFeaturesProposalV2
+import Solidity.Goals.EffectfulCallFrames
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.EndCleanup
