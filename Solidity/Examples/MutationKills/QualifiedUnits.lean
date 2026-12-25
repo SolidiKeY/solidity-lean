@@ -38,6 +38,16 @@ theorem library_is_no_base : baseTargets baseKinds [] ⟨"A", 4⟩ = [] := by de
 theorem interface_bases_linearized :
     order baseKinds [] ⟨"A", 2⟩ = some [⟨"A", 2⟩, ⟨"A", 1⟩, ⟨"A", 0⟩] := by decide +kernel
 
+/-- `D is B, C`, where `B` and `C` declare `f`. -/
+def routes : UnitSet := ⟨[("A", unitOf [
+  .contract false "B" .none .nil (.cons (functionOf uintTy 1) .nil),
+  .contract false "C" .none .nil (.cons (functionOf (.elem .bool) 2) .nil),
+  .contract false "D" .none (.cons (inheritOf "B") (.cons (inheritOf "C") .nil)) .nil])]⟩
+
+/-- Inherited declarations are listed in route order: the first written base first. -/
+theorem inherited_in_route_order :
+    inheritedMembers routes [] ⟨"A", 4⟩ "f" = [⟨"A", 1⟩, ⟨"A", 3⟩] := by decide +kernel
+
 /-! ## Type paths -/
 
 /-- `B` declares `S`, `T` and `f(S)`; `D is B`; the file declares another `T`, a free
