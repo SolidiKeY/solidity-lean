@@ -4340,6 +4340,7 @@ import Solidity.Semantics.Storage.TypeLayout
 import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.Laws
 import Solidity.Semantics.Surface.Lower
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags
