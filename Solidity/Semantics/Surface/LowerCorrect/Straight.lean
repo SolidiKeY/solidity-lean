@@ -9,7 +9,7 @@ The cases `StmtCases` of `LowerCorrect/Relation.lean`, from the shapes and
 runs of `LowerCorrect/StraightShape.lean`:
 
 * an intrinsic statement: `stmtOk_stmt`, over `Left.of_hides` (a run that
-  leaves the hidden locals leaves the flags);
+  does not change the hidden locals does not change the flags);
 * the jumps: `stmtOk_brk`, `stmtOk_cont`, `stmtOk_ret`, each `StmtOkAt.jump`
   at the flag it sets;
 * `if` and block, from the hypotheses `ProgOk` of their sub-programs:
@@ -25,8 +25,9 @@ variable {C : Contract} {Γ Γt : Ctx} {th : Thin Γ Γt} {f : Flags Γt} {σt :
 
 /-! ## An intrinsic statement -/
 
-/-- **A run that leaves what `th` drops leaves the flags**, and every other
-hidden Boolean local, once its own locals are popped. -/
+/-- **A run that does not change the locals `th` drops does not change the
+flags**, nor any other hidden Boolean local, read after the locals the run
+pushed are popped. -/
 theorem Left.of_hides (hf : f.Ok th) {c : Option Jump} (h : f.At c σt) {Γ' Γt' : Ctx}
     {e : Ext Γ Γ'} {e' : Ext Γt Γt'} {th' : Thin Γ' Γt'} (ho : Thin.Over e th e' th')
     {b : Out C σt.H Γt'} (hb : b.Hides th' (TEnv.off th σt.env)) :
@@ -67,8 +68,8 @@ theorem stmtOk_stmt {Γ' : Ctx} (s : Stmt C Γ Γ') : StmtOk (.stmt s) := by
 
 /-! ## The jumps -/
 
-/-- **A jump that sets its flag `i`** simulates its source, if the flags then
-name the jump. -/
+/-- **Setting the flag `i` simulates a jump**: the source pushes no local and
+jumps with its state unchanged, and with `i` set the flags name the jump. -/
 theorem StmtOkAt.jump (hf : f.Ok th) {s : XStmt C Γ Γ} {j : Jump} (hs : s.ext = .refl)
     (hrun : ∀ σ, s.run σ = .ok (.jump j ⟨σ, List.prefix_refl _⟩)) {i : Idx Γt (.val .bool)}
     (hi : f.Has i)
