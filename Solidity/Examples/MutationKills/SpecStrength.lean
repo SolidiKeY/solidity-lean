@@ -13,8 +13,9 @@ Four mutants of `checked` need no kill, being equal to it on all tables:
 * looking up the strong, the weak or the vacuous row in `reported` instead of
   `recorded` (three mutants), as the first conjunct already makes the tables equal.
 
-Mutants of the tool `scripts/spec-strength/spec-strength.mjs` are outside this file:
-no Lean check runs it.
+Not covered here: mutants of the tool `scripts/spec-strength/spec-strength.mjs`, which no
+Lean check runs, and the same edit made to both `recorded` and `reported`, which only the
+generated-block comparison of `spec-strength.test.mjs` rejects.
 -/
 
 namespace Solidity.Examples.MutationKills.SpecStrength
@@ -52,8 +53,8 @@ theorem checked_iff (xs ys : List Row) :
 end Solidity.Examples.MutationKills.SpecStrength
 
 -- The goal checks `recorded` against `reported`.  Its mutants (a table checked against
--- itself, the arguments swapped, the equality alone, `True`) are true propositions too, as
--- the committed tables are equal, so no theorem separates them; the printed text does.
+-- itself, the arguments swapped, the equality alone, `True`) are provable too, so no theorem
+-- refutes them; the printed text tells them apart.
 /--
 info: def Solidity.Goals.specStrengthChecked : Prop :=
 Solidity.Goals.SpecStrength.checked Solidity.Goals.SpecStrength.recorded Solidity.Goals.SpecStrength.reported = true
