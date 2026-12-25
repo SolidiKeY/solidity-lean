@@ -61,6 +61,9 @@ def asserts (q : Query) : List String := (q.text.splitOn "\n").filter (·.starts
 -- KeY integers are SMT integers. Mutant: `sortOf .kint` an uninterpreted sort.
 #guard ((sortOf .kint).run {}).1 == "Int"
 
+-- A halting `bool` term has the value `false`, next to the definedness `false`. Mutant: `junk` says `true`.
+#guard enc (.err : LTm Probe (.val .bool)) == ("false", "false", [])
+
 -- An abstracted operator keeps its definedness predicate and its result's range.
 -- Mutants: `abstractApp` without `d_…`; `rangeOf` always `true`.
 #guard ((abstractApp "o" [] (.val .uint)).run {}).1 == ("d_" ++ sanitize "o:->vuint", "f_" ++ sanitize "o:->vuint")
@@ -108,13 +111,13 @@ def nIs (v : PrimTy.uint.Denote) {Γ : Ctx} : Fml Probe Γ :=
 def zero : PrimTy.uint.Denote := ⟨0, by decide⟩
 def seven : PrimTy.uint.Denote := ⟨7, by decide⟩
 
-/-- Preparing a leaf drops its well-formedness premise. Mutant: `leafFormula` unprepared. -/
-theorem leafFormula_wellFormed :
-    leafFormula (C := Probe) ⟨[], .nil, .imp (.wellFormed (.app0 .storage)) .tt⟩ = .tt := rfl
+/-- A well-formedness premise in front of an equation is dropped. Mutant: `leafFormula` unprepared. -/
+theorem leafFormula_wellFormed {C : Contract} {p : PrimTy} (s : Tm C [] .st) (a b : Tm C [] (.val p)) :
+    leafFormula ⟨[], .nil, .imp (.wellFormed s) (.eq a b)⟩ = .eq a b := rfl
 
-/-- Preparing a leaf keeps any other premise. Mutant: `prepare` drops an implication's premise. -/
-theorem leafFormula_imp :
-    leafFormula (C := Probe) ⟨[], .nil, .imp (nIs seven) .tt⟩ = .imp (nIs seven) .tt := rfl
+/-- An equation in front of an equation is kept. Mutant: `prepare` drops an implication's premise. -/
+theorem leafFormula_imp {C : Contract} {p q : PrimTy} (a b : Tm C [] (.val p)) (c d : Tm C [] (.val q)) :
+    leafFormula ⟨[], .nil, .imp (.eq a b) (.eq c d)⟩ = .imp (.eq a b) (.eq c d) := rfl
 
 -- A captured anonymous local is opened as one more quantifier. Mutant: `positions?` forgets it.
 #guard (binderPositions (leafFormula (C := Probe) ⟨[], .nil, .all (.user "x") .uint
@@ -247,11 +250,12 @@ def withLogger {α : Type} (k : (cmd log : String) → IO α) : IO α :=
   let reply ← withScript "exec $(command -v timeout >/dev/null && echo timeout 20) cat" fun z => do z.send "ping\n"; z.stdout.getLine
   expect "send" (reply == "ping\n")
 
--- A solver that cannot take its options is no solver. (The option is longer than the pipe holds,
--- so that writing it to a command that does not exist fails.) Mutant: `Solver.start` throws.
+-- A failure while sending the options gives no solver. (The option is longer than a pipe holds, so
+-- writing it to a missing command fails; a short one may not, and `start` may then return a process
+-- that has exited.) Mutant: `Solver.start` throws.
 #guard_msgs in
 #eval do
-  expect "start" ((← Solver.start "/nonexistent-solver" (10 ^ 100000)).isNone)
+  expect "start" ((← Solver.start "/nonexistent-solver" (10 ^ 2000000)).isNone)
 
 /-! ## One leaf (`Run.lean`) -/
 
