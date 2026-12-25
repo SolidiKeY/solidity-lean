@@ -6,8 +6,9 @@ import Solidity.Typing.Fits
 # Surface runs keep the storage invariants, and only an `assert` panics
 
 `Typing/HeredRun.lean` proves that an intrinsic run keeps every storage
-invariant `heredInv C P` with `HeredRun P G`; `Semantics/NoPanic.lean` that
-one without an `assert` does not panic.  Here both are proved for the surface
+invariant `heredInv C P` with `HeredRun P G`, `G` holding at every storage
+reference's type; `Semantics/NoPanic.lean` that one with `Prog.asserts` false
+does not panic.  Here both are proved for the surface
 run (`Semantics/Surface/Run.lean`) directly, by induction on the surface
 syntax: nothing here uses the loop lowering or its correctness.
 
@@ -17,8 +18,10 @@ syntax: nothing here uses the loop lowering or its correctness.
   keeps what `Stmt.keeps_all` covers, under its hypotheses; `XProg.runTop_all`
   concludes it for a whole body, and `XProg.runTop_canon`,
   `XProg.runTop_tight`, `XProg.runTop_bnd` are its three instances.
-* `XProg.asserts`: whether an `assert` occurs, in a loop's condition prefix or
-  update included; `XProg.runTop_noPanic`: without one no run ends in `panic`.
+* `XProg.asserts`: `Prog.asserts` on the surface, a loop's condition prefix and
+  update included; as there, a recursive call counts as an `assert` and a
+  `try`'s callee body is not looked at.  `XProg.runTop_noPanic`: when it is
+  false no run ends in `panic`.
 -/
 
 namespace Solidity
@@ -367,8 +370,8 @@ theorem XProg.run_noPanic : {Γ Γ' : Ctx} → (X : XProg C Γ Γ') → X.assert
 
 end
 
-/-- **A surface body without assertions never ends in `panic`**, from any
-typed state. -/
+/-- **A surface body without assertions (`XProg.asserts` false) never ends in
+`panic`**, from any typed state. -/
 theorem XProg.runTop_noPanic {Γ Δ : Ctx} (X : XProg C Γ Δ) (h : X.asserts = false)
     (σ : State C Γ) : (X.runTop σ).NoPanic :=
   (XProg.run_noPanic X h σ).map _
