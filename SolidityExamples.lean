@@ -992,6 +992,7 @@ import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Reentrancy.Locked
 import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Position
+import Solidity.Examples.Reentrancy.Vault
 import Solidity.Examples.Roadmap.V16.AbiEntryConsumer
 import Solidity.Examples.Roadmap.V16.CalculusConsumer
 import Solidity.Examples.Roadmap.V16.CallbackConsumers
