@@ -506,6 +506,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [ts7d-open-word-operations.md](examples.d/ts7d-open-word-operations.md) |  |
 | `Examples/TotalSpecs/SwcWallet.lean` | [ts7h-swc-wallet-total.md](examples.d/ts7h-swc-wallet-total.md) |  |
+| `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
+| `Examples/TotalSpecs/StaticDispatch.lean` | [ts7j-static-dispatch-total.md](examples.d/ts7j-static-dispatch-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |

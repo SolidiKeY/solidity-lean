@@ -483,6 +483,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Syntax/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
 | `Solidity/Examples/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
 | `Syntax/Elab/Surface/CheckedLaws.lean` | [surface-checked-laws.md](language.d/surface-checked-laws.md) |  |
+| `Semantics/Surface/LowerCorrect/Thinned.lean` | [surface-lower-thinned.md](language.d/surface-lower-thinned.md) |  |
 | `Semantics/Surface/LowerCorrect/Thinning.lean` | [surface-thinning.md](language.d/surface-thinning.md) |  |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
