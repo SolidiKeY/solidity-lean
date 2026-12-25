@@ -1,0 +1,21 @@
+{
+ "Solidity/Examples/ElabTotal/HoistStructuralDecreases.lean:Solidity.ElabAgree.HoistBuiltinDecreases.hoist_agree_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistStructuralDecreases.lean:Solidity.ElabAgree.HoistStructuralDecreases.hoistEntryBelow_structural": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistStructuralDecreases.lean:Solidity.Examples.ElabTotal.HoistStructuralDecreases.arbitrary_knot": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistStructuralDecreases.lean:Solidity.Examples.ElabTotal.HoistStructuralDecreases.satisfiable": [
+  "Quot.sound",
+  "propext"
+ ]
+}

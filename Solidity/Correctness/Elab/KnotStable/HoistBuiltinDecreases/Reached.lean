@@ -9,7 +9,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
 Every callback site a trace records matters to the run: a producer that keeps
 its result over all knots agreeing on a set of requests reaches only requests
 of that set (`reached_of_agree`). The landed congruences of the Hoist arms then
-confine the structural hoister to lower requests (`hoist_agree`).
+confine the structural hoister to any set of requests closed under its steps
+(`hoist_agree_closed`), in particular to lower requests (`hoist_agree`).
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases
 open Semantics ElabCaptureProof
@@ -120,16 +121,42 @@ private theorem operand_nodes {e a : RawExpr} (ha : a ∈ operands e) : a.nodes 
   cases e <;> simp only [operands, RawExpr.nodes, RawExpr.nodesList, List.not_mem_nil] at * <;>
     omega
 
-/-- The structural hoister keeps its run over knots alike below `n`. -/
-theorem hoist_agree {R : RawExpr → RawExpr → Prop} {p : Potential} (B : BuiltinBounds R p)
-    {k K : DecodeKnot C} (out : OutputsWithin R k) {n : Nat} {sc : ElabScope}
-    (same : SameBelow p n sc k K) (e : RawExpr) (low : p (.hoist e) sc < n) :
+/-- The call production builds from a named one: one argument per struct member. -/
+def namedCall (C : Contract) (f : String) (ns : List String) (args : List RawExpr) : RawExpr :=
+  .call f (((C.structFields f).map (·.1)).map fun g => (lookupBy g (ns.zip args)).getD (.num 0))
+
+omit [FreshNames] in
+/-- That call is among the requests of the named one. -/
+theorem Request.namedCall (C : Contract) (f : String) (ns : List String) (args : List RawExpr) :
+    Request (.named f ns args) (HoistBuiltinDecreases.namedCall C f ns args) :=
+  .named f ns args _ fun a ha => by
+    obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
+    exact lookup_mem g _ _
+
+/-- `Low` is closed under the steps of the structural hoister at an expression
+that is no ordinary call: its operands, the call built from a named one, and
+the statements generated for it when `R` admits the hoisted values. -/
+structure StepClosed (C : Contract) (R : RawExpr → RawExpr → Prop) (Low : ElabV2.Call → Prop) :
+    Prop where
+  operand : ∀ e, (∀ f args, e ≠ .call f args) → Low (.hoist e) → ∀ a ∈ operands e, Low (.hoist a)
+  named : ∀ f ns args, Low (.hoist (.named f ns args)) → Low (.hoist (namedCall C f ns args))
+  statement : ∀ e, (∀ f args, e ≠ .call f args) → Low (.hoist e) →
+    ∀ s, Generated R e s → Low (.stmt s)
+
+/-- The structural hoister keeps its run over knots alike at the ordinary calls
+and statements of a step-closed set of requests. -/
+theorem hoist_agree_closed {R : RawExpr → RawExpr → Prop} {Low : ElabV2.Call → Prop}
+    (closed : StepClosed C R Low) {k K : DecodeKnot C} (out : OutputsWithin R k) {sc : ElabScope}
+    (calls : ∀ f args, Low (.hoist (.call f args)) →
+      Agree sc (k (.hoist (.call f args))) (K (.hoist (.call f args))))
+    (stmts : ∀ s, Low (.stmt s) → Agree sc (k (.stmt s)) (K (.stmt s)))
+    (e : RawExpr) (low : Low (.hoist e)) :
     Agree sc ((callBodyRec C k).hoist e) ((callBodyRec C K).hoist e) := by
-  have call (f args) (h : p (.hoist (.call f args)) sc < n) :
+  have call (f args) (h : Low (.hoist (.call f args))) :
       Agree sc ((callBodyRec C k).hoist (.call f args))
         ((callBodyRec C K).hoist (.call f args)) := by
     rw [HoistConditional.structural_entry, HoistConditional.structural_entry]
-    exact same.hoist _ h
+    exact calls _ _ h
   by_cases hc : ∃ f args, e = .call f args
   · obtain ⟨f, args, rfl⟩ := hc; exact call f args low
   have body (K : DecodeKnot C) (e) (hc : ¬∃ f args, e = .call f args) :
@@ -137,12 +164,13 @@ theorem hoist_agree {R : RawExpr → RawExpr → Prop} {p : Potential} (B : Buil
     rw [HoistConditional.structural_entry]
     cases e <;> first | rfl | exact (hc ⟨_, _, rfl⟩).elim
   rw [body _ e hc, body _ e hc]
+  have noncall (f args) (h : e = .call f args) : False := hc ⟨f, args, h⟩
   have child (a) (ha : a ∈ operands e) :
       Agree sc ((callBodyRec C k).hoist a) ((callBodyRec C K).hoist a) :=
-    hoist_agree B out same a (Nat.lt_trans (B.request sc _ _ (.operand ha)) low)
+    hoist_agree_closed closed out calls stmts a (closed.operand e noncall low a ha)
   have block (ss) (h : ∀ s ∈ ss, Generated R e s) :=
     elabStmtsPWith_agree C (fun s => k (.stmt s)) (fun s => K (.stmt s)) sc ss fun s hs =>
-      same.stmt s (Nat.lt_trans (B.statement sc _ _ (h s hs)) low)
+      stmts s (closed.statement e noncall low s (h s hs))
   cases hf : e.foldConst with
   | error err => exact leaf_agree k K sc e (by simp [hf])
   | ok s =>
@@ -172,10 +200,7 @@ theorem hoist_agree {R : RawExpr → RawExpr → Prop} {p : Potential} (B : Buil
   | incDec op a => exact hoistWith_incDec_agree C _ _ sc op a (child a (by simp [operands]))
   | newArr T a => exact hoistWith_newArr_agree C _ _ sc T a (child a (by simp [operands]))
   | named f ns args =>
-    refine hoistWith_named_agree C _ _ sc f ns args (call _ _ (Nat.lt_trans ?_ low))
-    refine B.request sc _ _ (.named f ns args _ fun a ha => ?_)
-    obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
-    exact lookup_mem g _ _
+    exact hoistWith_named_agree C _ _ sc f ns args (call _ _ (closed.named f ns args low))
   | modular op a b c =>
     refine hoistWith_modular_agree C _ _ sc op a b c ?_ (child c (by simp [operands])) ?_ <;>
       exact hoistArgsWith_agree C _ _ sc _ fun x hx => child x (by
@@ -218,5 +243,16 @@ theorem hoist_agree {R : RawExpr → RawExpr → Prop} {p : Potential} (B : Buil
       exact hs.elim (· ▸ .shortLeft b _ short (out a sc v hv)) (· ▸ .shortRight a b _ short)
 termination_by e.nodes
 decreasing_by exact operand_nodes ha
+
+/-- The structural hoister keeps its run over knots alike below `n`. -/
+theorem hoist_agree {R : RawExpr → RawExpr → Prop} {p : Potential} (B : BuiltinBounds R p)
+    {k K : DecodeKnot C} (out : OutputsWithin R k) {n : Nat} {sc : ElabScope}
+    (same : SameBelow p n sc k K) (e : RawExpr) (low : p (.hoist e) sc < n) :
+    Agree sc ((callBodyRec C k).hoist e) ((callBodyRec C K).hoist e) :=
+  hoist_agree_closed (Low := fun i => p i sc < n)
+    { operand := fun _ _ low _ ha => Nat.lt_trans (B.request sc _ _ (.operand ha)) low
+      named := fun f ns args low => Nat.lt_trans (B.request sc _ _ (.namedCall C f ns args)) low
+      statement := fun _ _ low _ hs => Nat.lt_trans (B.statement sc _ _ hs) low }
+    out (fun _ _ => same.hoist _) same.stmt e low
 
 end Solidity.ElabAgree.HoistBuiltinDecreases

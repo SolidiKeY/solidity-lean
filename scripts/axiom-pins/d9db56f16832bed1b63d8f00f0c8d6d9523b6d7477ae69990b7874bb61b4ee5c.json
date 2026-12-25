@@ -1,0 +1,7 @@
+{
+ "Solidity/MachineSpec/ObligationRun/Place.lean:Solidity.MachineSpec.Past.chain_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -10,6 +10,8 @@ const {pathToFileURL}=require('node:url');
 const corpus=require('./corpus.cjs');
 const {imports}=require('../../src/solidity-text.cjs');
 const roots={baseline:'vscode/test/perf',workload:'vscode/test/editor-workloads'};
+// The sources of contract v2 (declared-state-workloads.cjs) are declared by its own catalog.
+const v2Directory=roots.workload+'/DeclaredState';
 const catalogs=new WeakSet(),selections=new WeakMap();
 function shape(x,keys,label){
   assert.ok(x&&typeof x==='object'&&!Array.isArray(x),label+' must be an object');
@@ -95,7 +97,8 @@ function discoverWorkloads(repository=path.resolve(__dirname,'../../..'),perf=__
     const fragment=JSON.parse(bytes);shape(fragment,['schemaVersion','family','workloads'],'fragment');assert.equal(fragment.schemaVersion,1,'unknown fragment version');assert.equal(fragment.family,item.family);assert.ok(Array.isArray(fragment.workloads),'workload list');
     for(const row of fragment.workloads){assert.ok(!inputs.has(row.input),'duplicate workload input');inputs.add(row.input);const main=refKey(row.workload.source);assert.ok(!mains.has(main),'duplicate workload main source');mains.add(main);const closure=checkRow(row,baseline,repository,item.family);for(const s of closure.values())if(s.source.root==='workload')declared.add(s.file);rows.push(row);}
   }
-  assert.deepEqual(inventory(path.join(repository,roots.workload)).sort(),[...declared].sort(),'undeclared workload sources');
+  const v2=path.join(repository,v2Directory)+path.sep;
+  assert.deepEqual(inventory(path.join(repository,roots.workload)).filter(file=>!file.startsWith(v2)).sort(),[...declared].sort(),'undeclared workload sources');
   const result=freeze({repository,baseline,provenance,catalog,rows});catalogs.add(result);return result;
 }
 // Selection always follows complete baseline+catalog validation. Missing rows
@@ -288,4 +291,6 @@ function bindWorkload(selection,index){
   return {fn,call,parent:owner,signature:signature(fn),arguments:arguments_,selection};
 }
 // The structural effect check alone is not authenticated workload admission.
-module.exports={discoverWorkloads,selectWorkloads,bindWorkload,assertLedgerIndependent};
+module.exports={discoverWorkloads,selectWorkloads,bindWorkload,assertLedgerIndependent,
+  // Shared with contract v2, which keeps these rules as they are.
+  v2Directory,shape,canonical,regular,hash,freeze,inventory,baselineRef,contains,signature,meaningfulUse};

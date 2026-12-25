@@ -1,0 +1,218 @@
+{
+ "schemaVersion": 2,
+ "family": "SolkeyOz",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyOz/OZCounters.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "0eb3b82dd6f97d984d40e7bfca1e9dbe51158cf27d7b5d04503b03e88982b95c",
+    "fixture": "fixtures/SolkeyOz/OZCounters.sol",
+    "fixtureSha256": "16ea7c127c08b6ef37eb1de3f02577ec33db8e7734b13f247baf10f85de146c3"
+   },
+   "workload": {
+    "path": "SolkeyOz/OZCountersState.sol",
+    "sha256": "7552eb3db471fcc96c1c300c6f940cff600073e963f88bfa0e53cedc35a9798b"
+   },
+   "contract": "OZCountersState",
+   "operations": [
+    {
+     "contract": "OZCounters",
+     "signature": "increment()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_counter": {
+      "_value": "4"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyOz/OZNonces.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "f40431baffc7dd4597a42818d7c34f39211cb08a4a4b254cc33ec29a3dc05a28",
+    "fixture": "fixtures/SolkeyOz/OZNonces.sol",
+    "fixtureSha256": "c01a0ff7512475db5339888077bea4b14c4e5b1611e73ad4fef6dad2145ba600"
+   },
+   "workload": {
+    "path": "SolkeyOz/OZNoncesState.sol",
+    "sha256": "ed1ad075512e6c8783168ce9a5759e6354fda0a4d8e62b7ec244d42ce601654a"
+   },
+   "contract": "OZNoncesState",
+   "operations": [
+    {
+     "contract": "OZNonces",
+     "signature": "useNonce(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_nonces": {
+      "entries": [
+       [
+        "4099",
+        "4"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyOz/OZOwnable2Step.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "669d15387ca0147b885f69064cd5e18c09bf7d3c4d21a0d15daf42550605423d",
+    "fixture": "fixtures/SolkeyOz/OZOwnable2Step.sol",
+    "fixtureSha256": "6ca91626c79ac1a309b9af56808d1319280fa929ee4597fe128f21a4ac81c9e8"
+   },
+   "workload": {
+    "path": "SolkeyOz/OZOwnable2StepState.sol",
+    "sha256": "4793d4741d633633c334f1b08937e1d5b84b6bd1a2273055c9589f0aa11dce87"
+   },
+   "contract": "OZOwnable2StepState",
+   "operations": [
+    {
+     "contract": "OZOwnable2Step",
+     "signature": "transferOwnership(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_owner": "4097",
+     "_pendingOwner": "0"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyOz/OZPausable.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "0a565792e7d1e3ccf7a18bf0a4ed001da823e361db1fb859b1582bc6a422868c",
+    "fixture": "fixtures/SolkeyOz/OZPausable.sol",
+    "fixtureSha256": "b6056598a53ecc1e1b3f9acb15760f837e3ad80b0176b01beb85d9c5c7aaaf75"
+   },
+   "workload": {
+    "path": "SolkeyOz/OZPausableState.sol",
+    "sha256": "f1d71a8e45f25899e3fe920d5e2926527240e9a288d6da482590e7dad57760c6"
+   },
+   "contract": "OZPausableState",
+   "operations": [
+    {
+     "contract": "OZPausable",
+     "signature": "normalProcess()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_paused": false,
+     "drasticMeasureTaken": false,
+     "count": "4"
+    },
+    "transaction": {
+     "msgSender": "4098",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyOz/OZReentrancyGuard.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "32ccc7b14b00de9752482b16cc6afdabef329dbb7497f1d09a7c3c18243675f1",
+    "fixture": "fixtures/SolkeyOz/OZReentrancyGuard.sol",
+    "fixtureSha256": "bfc6f689ad7e6e9c7833b6c114521f9123d02dba547b0807a0b8092b84a52709"
+   },
+   "workload": {
+    "path": "SolkeyOz/OZReentrancyGuardState.sol",
+    "sha256": "08ef96650bb4e6f0b4120439de9210749c7eacb01c95d53713515c9e50697631"
+   },
+   "contract": "OZReentrancyGuardState",
+   "operations": [
+    {
+     "contract": "OZReentrancyGuard",
+     "signature": "guardedCheckEntered()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_status": "1",
+     "counter": "0"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyOz/SolmateOwned.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "f1ef3ab0aa07259964cfe7c41b2240710c72cd08d12f0b632eb349fb1ffcc133",
+    "fixture": "fixtures/SolkeyOz/SolmateOwned.sol",
+    "fixtureSha256": "99288057d2ef14f103ad72410aa3272c5f83f354652c9ce740229865d0143705"
+   },
+   "workload": {
+    "path": "SolkeyOz/SolmateOwnedState.sol",
+    "sha256": "58ee3ee156797f491df729c6b36ee8ea9b9d11541ac24865583648783d6f2a43"
+   },
+   "contract": "SolmateOwnedState",
+   "operations": [
+    {
+     "contract": "SolmateOwned",
+     "signature": "setOwner(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "owner": "4097"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}

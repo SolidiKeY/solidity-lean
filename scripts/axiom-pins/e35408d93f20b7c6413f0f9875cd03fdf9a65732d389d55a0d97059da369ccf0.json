@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/TotalSpecs/LinkedList.lean:Solidity.Examples.TotalSpecs.LinkedList.insertAfter_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinkedList.lean:Solidity.Examples.TotalSpecs.LinkedList.insertAfter_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinkedList.lean:Solidity.Examples.TotalSpecs.LinkedList.not_total_true": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinkedList.lean:Solidity.Examples.TotalSpecs.LinkedList.remove_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/LinkedList.lean:Solidity.Examples.TotalSpecs.LinkedList.remove_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
