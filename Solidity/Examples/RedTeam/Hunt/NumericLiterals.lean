@@ -31,25 +31,29 @@ documentation: `types/value-types.rst` ("Address Literals", "Rational and Intege
    `not_wrong_calculus` derives the false `r == 255`. Culprit: `Solidity/Syntax/Elab/Values.lean`,
    `intTyOf` (`joinIT none none` is `none` for an operation on two literals) and the fit check of
    `narrowWrapNode`, which reads its operands with `litVal?`, `none` on an operation. The literal
-   `256` itself is refused there (last check of `Width`). Suggested fix, not tried: apply `foldConst` at
-   every node before the width pass, as `RawExpr.uncheck` does. Not the cause in
-   `RedTeam/Syntax/LiteralFolding.lean`, which is about operators other than `+ - * /`.
+   `256` itself is refused there, wrongly too: solc accepts `x + 256` (257), `256 - x` and, at
+   `int8 x`, `x + -129` (the `#guard_msgs` example in `Width`). Suggested fix, not tried: apply
+   `foldConst` at every node before the width pass, as `RawExpr.uncheck` does, and join a literal at
+   its `mobileTy`, as the conditional does; folding alone turns the first two into refusals.
+   `RedTeam/Syntax/LiteralFolding.lean` has another cause, the operators other than `+ - * /`.
 2. **Two new effects of that known cause** (`Folding`; `sol{ … }` only): `uint8(2 ** 8)` is `0`, where
    solc refuses the conversion of the constant `256`; `~(x | 2 ** 3)` at `uint8 x = 3` is
    `2^256 - 12`, where solc gives `244`.
 3. **The source semantics accepts constants solc refuses** (`SourceText`): a comparison of any two
    constants, though they have no common type (`5 / 2 == 2`, `-1 < 1`, `2 ** 256 > 1`); a shift of a
-   variable by a constant above every integer type (`x << (2 ** 256)`, which runs to `0`); the
+   variable by a constant above every integer type (`x << (2 ** 256)` and `>>`, which run to `0`); the
    conversion `E(2)` for an enum of two members (which runs to a revert); and `1 << 4096`, one bit past
    solc's limit. It refuses `0 ** -1`, which solc takes as `0`. Culprits: `Typed.compareConst`
    (`Source/ExpressionTyping.lean`), `STy.isAmount`, the enum conversion, the bound `maxBits + 1` in
    `Syn.const` and the case `r.num = 0` of `Q.pow` (`Source/Const.lean`). No program that solc accepts
    was found to get another value; besides `0 ** -1` it refuses `type(T).min` and `.max`, and a
-   division of a variable by the literal `0`, which solc accepts.
+   division or remainder of a variable by the literal `0`, which solc accepts.
+4. **An address literal's checksum is not checked** (`Hexadecimal.checksum_ignored`; `sol{ … }` only).
+   Cause: a literal keeps its value alone (`RawExpr.num`). Suggested fix: keep its digits.
 
 Already recorded, not findings here: `%`, `**` and `<<` of literals at run time
-(`RedTeam/Syntax/LiteralFolding.lean`), and `bytesN` and `address` read as integers, so a hexadecimal
-literal's digit count is not looked at (`RedTeam/Typing/BytesIntMix.lean`, `AddressRange.lean`).
+(`RedTeam/Syntax/LiteralFolding.lean`), the digit count of a `bytesN` literal
+(`RedTeam/Typing/BytesIntMix.lean`), and `E(5)` in `contract!{ … }` (`EnumConversions.lean`).
 
 ## The seven points
 
@@ -118,7 +122,7 @@ theorem not_wrong_calculus :
     ⊢ dl!{ ⟨ uint8 x = 200; uint r = ~(x & (128 * 2)); ⟩ r == 255 } := by sol_prove
 
 /-- error: Solidity elaboration failed: 256 does not fit uint8 -/
-#guard_msgs in
+#guard_msgs in -- solc accepts it: `r` is 257
 example := sol[C]{ uint8 x = 1; uint r = x + 256; }
 
 /-- The source semantics gives solc's outcome on the four. -/
@@ -174,6 +178,7 @@ theorem zero_power : (Syn.exp (num 0) (.unaryPrefix .neg (num 1))).const = none 
 def accepted : List (String × Row) := [
   ("", "bool", "", "5 / 2 == 2", word 0), ("", "bool", "", "-1 < 1", word 1),
   ("", "bool", "", "2 ** 256 > 1", word 1), ("", "uint", "uint x = 1;", "x << (2 ** 256)", word 0),
+  ("", "uint", "uint x = 1;", "x >> (2 ** 256)", word 0),
   ("", "uint", "", "1 << 4096 >> 4096", word 1), ("enum E { A, B }", "uint", "", "uint(E(2))", reverts)]
 
 #guard accepted.all fun (d, ret, pre, e, o) => source d ret pre e == o.map (·.map Int.toNat)
@@ -384,6 +389,10 @@ theorem values : ends (sol[C]{
     bytes2 d = 0x1234; assert(d & 0xff00 == 0x1200); assert(d[1] == 0x34); }) = none := by
   decide +kernel
 
+/-- solc: "This looks like an address but has an invalid checksum." -/
+theorem checksum_ignored : ends (sol[C]{ address a = 0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed;
+    assert(uint160(a) > 0); }) = none := by decide +kernel
+
 /-- Recorded in `RedTeam/Typing/BytesIntMix.lean`. solc refuses the seven digits: "Type int_const
 19088743 is not implicitly convertible to expected type bytes4." -/
 theorem digits_ignored :
@@ -465,7 +474,8 @@ run_elab do
       ``Folding.not_wide, ``SourceText.compare_typed, ``SourceText.shift_limit,
       ``SourceText.zero_power, ``Rational.values, ``Spelling.values, ``Spelling.leading_zero,
       ``Smallest.each, ``Smallest.values, ``Smallest.negated, ``Unfit.values, ``Variable.values,
-      ``Variable.overflows, ``Hexadecimal.values, ``Hexadecimal.digits_ignored, ``Common.values,
+      ``Variable.overflows, ``Hexadecimal.values, ``Hexadecimal.checksum_ignored,
+      ``Hexadecimal.digits_ignored, ``Common.values,
       ``Common.narrow_sum, ``Common.conditional] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
