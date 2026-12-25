@@ -129,6 +129,20 @@ theorem push {b b' : RawExpr} (T : RawTy) (x : String) (h : Within C b b') :
   simp only [weights, weight] at this
   statement_cost
 
+/-- The callee, an argument or a name weighs at most one unit above the arguments. -/
+private theorem site_weight {h e : RawExpr} {rest : List RawExpr} (callee : Callee sc f args h rest)
+    (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : weight C e ≤ 1 + weights C args := by
+  rcases callee with ⟨_, rfl⟩ | ⟨_, rfl, rfl⟩
+  · simp only [weights]
+    rcases he with rfl | he | ⟨z, rfl⟩
+    · omega
+    · have := weight_le_weights (C := C) he; omega
+    · simp only [weight]; omega
+  · rcases he with rfl | he | ⟨z, rfl⟩
+    · simp only [weight]; omega
+    · have := weight_le_weights (C := C) he; omega
+    · simp only [weight]; omega
+
 /-- **`dispatchCapture`**, as landed: a capture of the callee, of an argument or of a name,
 and the destination. -/
 theorem dispatchCapture {h : RawExpr} {rest : List RawExpr} (callee : Callee sc f args h rest)
@@ -136,17 +150,7 @@ theorem dispatchCapture {h : RawExpr} {rest : List RawExpr} (callee : Callee sc 
     (hs : s ∈ [.decl T y (some e), .declMemory T y (some e), .declStorage T y (some e),
       .declMemory T y none]) : stmtCost C sc s < hoistCost C (.call f args) := by
   have := weights_lt_hoistCost (C := C) f args
-  have low : weight C e ≤ 1 + weights C args := by
-    rcases callee with ⟨_, rfl⟩ | ⟨_, rfl, rfl⟩
-    · simp only [weights]
-      rcases he with rfl | he | ⟨z, rfl⟩
-      · omega
-      · have := weight_le_weights (C := C) he; omega
-      · simp only [weight]; omega
-    · rcases he with rfl | he | ⟨z, rfl⟩
-      · simp only [weight]; omega
-      · have := weight_le_weights (C := C) he; omega
-      · simp only [weight]; omega
+  have := site_weight (C := C) callee he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl <;> statement_cost
 
@@ -366,19 +370,9 @@ theorem dispatchTree {h tag : RawExpr} {rest : List RawExpr} {fail : RawStmt}
     stmtCost C sc (memoryChain tag dst (ys.map .name) fail cands) <
       hoistCost C (.call f args) := by
   refine chain_lt dst ys last declared ?_
-  have := whole_reserve whole
-  have low : weight C tag ≤ 1 + weights C args := by
-    rcases callee with ⟨_, rfl⟩ | ⟨_, rfl, rfl⟩
-    · simp only [weights]
-      rcases tagged with rfl | ht | ⟨t, rfl⟩
-      · omega
-      · have := weight_le_weights (C := C) ht; omega
-      · simp only [weight]; omega
-    · rcases tagged with rfl | ht | ⟨t, rfl⟩
-      · simp only [weight]; omega
-      · have := weight_le_weights (C := C) ht; omega
-      · simp only [weight]; omega
-  unfold unit at this
+  have reserve := whole_reserve whole
+  have := site_weight (C := C) callee tagged
+  unfold unit at reserve
   omega
 
 /-- **`dispatchTree` fails as landed**, where no function is named `#bytes`: the clause reads the
