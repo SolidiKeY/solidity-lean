@@ -110,6 +110,7 @@ Surface.LowerCorrect.SourceTurn	273880	c06a57018b78f631
 Surface.LowerCorrect.Thinning	17249	c06a57018b78f631
 Surface.LowerCorrect.TurnMatch	5483	c06a57018b78f631
 Surface.Run	6300	c06a57018b78f631
+Surface.RunFuel	5566	c06a57018b78f631
 Surface.Syntax	3082	c06a57018b78f631
 Termination	3216
 Transient	10514
