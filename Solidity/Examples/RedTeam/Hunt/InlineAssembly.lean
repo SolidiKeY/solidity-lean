@@ -17,7 +17,7 @@ One statement is accepted: the rethrow `assembly { revert(add(d, 32), mload(d)) 
 | Route | Accepts | Refuses |
 |---|---|---|
 | Source text (`Checked.parse`, profile, `WellFormed`, `elaborate`) | the rethrow of a `bytes memory` local, with any flags (`typed_only_rethrow`, `plain_accepted`, `flag_accepted`) | every other body (`typed_only_rethrow`; one text per point below), `"evmasm"`, a `string memory` local, the offset `0x20` (`near_misses`) |
-| `sol!{ … }`, `contract!{ … }` | the rethrow of a name with the rows of `bytes` | flags and every other body, as syntax (checked below); another offset or two names, in the macro |
+| `sol!{ … }`, `contract!{ … }` | the rethrow of a name with the rows of `bytes`, with the offset `32` or `0x20` | flags and every other body, as syntax (checked below); another offset or two names, in the macro |
 | solc JSON (`memoryRethrow?`) | the rethrow of a local whose type is `bytes`, in memory | `bytes1[]` (checked below); other bodies: `Examples/Tactics/ComputedRevert.lean` |
 
 ## The eight points
@@ -30,8 +30,9 @@ All are refused in Source text, by the theorem named; solc's rule for the same b
 3. `free_pointer`: accepted, no warning; the next allocation starts at the stored address.
 4. `return_leaves`, `revert_leaves`: accepted; either ends the whole call, also from an internal
    function.
-5. `leave_break_continue`: accepted inside a Yul function or loop. `break_solidity_loop`: a Yul
-   `break` in the body of a Solidity loop is an error.
+5. `leave_break_continue`: `leave` is accepted inside a Yul function, `break` and `continue` inside
+   a Yul loop. Elsewhere each is an error, also in the body of a Solidity loop
+   (`break_solidity_loop`).
 6. `memory_safe`: accepted; the annotation is trusted, not checked.
 7. `view_write`, `pure_read`: errors, by mutability. The rethrow itself is `pure`. (`sol!` drops
    mutability altogether: `Examples/RedTeam/Typing/Mutability.lean`.)
@@ -50,25 +51,33 @@ those before the import".
 **Culprit.** `memoryRevert` in `Solidity/Syntax/Elab/Arms.lean` checks the operand against
 `dynBytesRows`, which `bytes1[]` shares with `bytes`. solc does not refuse this mix: any memory
 local is a pointer in assembly. An element of a `bytes1[]` takes a 32-byte word, so the block
-reverts with the first `p.length` bytes of the first elements' words, not with the elements.
+reverts with the first `p.length` bytes of the element words: the first element, then zeros up to
+length 32. The results differ when a later element is nonzero.
+
+**Already recorded.** That the two types share their rows: `docs/feature-work/finite-dispatch.md`
+("a dead arm at worst") and `fnRefElem?` in `Solidity/Syntax/Elab/Values.lean`. New here is a wrong
+run through `sol!` and `contract!`.
 
 **Outside source.** For `p = [0x61, 0x62]` solc's code reverts with `0x6100`, and `g()` leaves
 `hit == 0`. **Witness.** `reverts_with_elements` (`0x6162`) and `caught_wrong_byte` (`hit == 1`).
 **Limit.** `sol!` and `contract!` only: Source text and the solc import refuse the block.
-**Suggested fix.** Refuse in `memoryRevert .raw` a name not declared `bytes` or `string`.
+**Suggested fix.** Mark `bytes1[]` apart from `bytes` in the rows, as `#string` marks a `string`,
+and refuse it for the assembly block.
 
-## Finding 2, over-acceptance: a `bytes` in storage (`StorageBytes`)
+## Finding 2, over-acceptance: a `bytes` in storage or calldata (`StorageBytes`)
 
-`sol!` copies a state variable or a storage pointer to memory and reverts with its bytes. solc
-refuses both: "Only local variables are supported. To access state variables, use the ".slot" and
-".offset" suffixes", and "You have to use the ".slot" or ".offset" suffix to access storage
-reference variables". Same culprit: `memoryRevert` does not look at the location.
+`sol!` reverts with the bytes of a state variable, a storage pointer or a `bytes calldata`
+parameter. solc refuses all three: "Only local variables are supported. To access state variables,
+use the ".slot" and ".offset" suffixes"; "You have to use the ".slot" or ".offset" suffix to access
+storage reference variables"; "Call data elements cannot be accessed directly". Same culprit:
+`memoryRevert` does not look at the location.
 
 ## Finding 3, over-acceptance: a local named as a Yul builtin (`BuiltinName`)
 
 `bytes memory add` may be rethrown by `add(add, 32)`, in Source text and in `sol!`. In solc `add` is
 the builtin there: "Builtin function "add" must be called". Culprit: `isRethrow` and
-`StmtD.rethrow` take any name; `Solidity.Yul.reservedNames` has the names to refuse.
+`StmtD.rethrow` take any name. The names to refuse are the callable builtins only;
+`Solidity.Yul.reservedNames` is wider (solc accepts a local named `jump` or `dup1` here).
 
 ## Finding 4, over-acceptance: `memory-safe` twice (`flag_twice`)
 
@@ -277,7 +286,11 @@ end Bytes1Array
 
 namespace StorageBytes
 
-def C : Contract := contract!{ bytes data; }
+def C : Contract := contract!{
+  bytes data;
+  /- solc rejects the block: a calldata array has only `.offset` and `.length` in assembly. -/
+  function f(bytes calldata d) public { assembly { revert(add(d, 32), mload(d)) } }
+}
 
 def start : State C [] := State.ofStorage (Storage.init C)
 
@@ -289,6 +302,11 @@ def stateVar := (sol[C]{
 def pointer := (sol[C]{
   data = hex"0a0b"; bytes storage p = data;
   assembly { revert(add(p, 32), mload(p)) } } : Prog C [] _)
+
+def calldataCall := (sol[C]{ f(hex"0a0b"); } : Prog C [] _)
+
+theorem reverts_with_calldata :
+    (Prog.run start calldataCall).halt? = some (.revertWith [0x0a, 0x0b]) := by decide +kernel
 
 theorem reverts_with_storage :
     (Prog.run start stateVar).halt? = some (.revertWith [0x0a, 0x0b]) ∧
@@ -350,6 +368,8 @@ end BuiltinName
 #guard_msgs (whitespace := lax) in #print axioms Bytes1Array.caught_wrong_byte
 /-- info: 'Solidity.HuntInlineAssembly.StorageBytes.reverts_with_storage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms StorageBytes.reverts_with_storage
+/-- info: 'Solidity.HuntInlineAssembly.StorageBytes.reverts_with_calldata' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms StorageBytes.reverts_with_calldata
 /-- info: 'Solidity.HuntInlineAssembly.BuiltinName.reverts_with_local' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms BuiltinName.reverts_with_local
 

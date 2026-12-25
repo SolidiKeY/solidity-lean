@@ -89,6 +89,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.StorageBytes.reverts_with_calldata": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/RedTeam/Hunt/InlineAssembly.lean:Solidity.HuntInlineAssembly.StorageBytes.reverts_with_storage": [
   "Classical.choice",
   "Quot.sound",
