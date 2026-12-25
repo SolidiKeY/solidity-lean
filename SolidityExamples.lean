@@ -1006,6 +1006,7 @@ import Solidity.Examples.Roadmap.V16.MemoryLoopConsumer
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
 import Solidity.Examples.Semantics.Surface.ElabCompare
+import Solidity.Examples.Semantics.Surface.Fuel
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
@@ -1086,6 +1087,7 @@ import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.ERC721Ownership
+import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.FixedRateVault
 import Solidity.Examples.SumInvariants.GovernorCounting
@@ -1322,9 +1324,11 @@ import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Burnable
+import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.DocsBallot
+import Solidity.Examples.TotalSpecs.ERC1155Approvals
 import Solidity.Examples.TotalSpecs.ERC20Burnable
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
@@ -1346,6 +1350,7 @@ import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.OZPausable
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
+import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.Queue
