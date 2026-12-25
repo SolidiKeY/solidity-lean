@@ -100,13 +100,16 @@ Storage.Values	28434
 StorageWt	1704
 Surface.Checks	2528	c06a57018b78f631
 Surface.Lower	4742	c06a57018b78f631
+Surface.LowerCorrect.Accepts	10373	c06a57018b78f631
 Surface.LowerCorrect.DoWhileSource	15211	c06a57018b78f631
 Surface.LowerCorrect.DoWhileTarget	25842	c06a57018b78f631
 Surface.LowerCorrect.Flags	15462	c06a57018b78f631
 Surface.LowerCorrect.Flags.Hidden	5226	c06a57018b78f631
 Surface.LowerCorrect.ForTarget	33509	c06a57018b78f631
 Surface.LowerCorrect.Jumps	7974	c06a57018b78f631
+Surface.LowerCorrect.SequenceShape	22948	c06a57018b78f631
 Surface.LowerCorrect.SourceTurn	273880	c06a57018b78f631
+Surface.LowerCorrect.StraightShape	42554	c06a57018b78f631
 Surface.LowerCorrect.Thinning	17249	c06a57018b78f631
 Surface.LowerCorrect.TurnMatch	5483	c06a57018b78f631
 Surface.Run	6300	c06a57018b78f631
