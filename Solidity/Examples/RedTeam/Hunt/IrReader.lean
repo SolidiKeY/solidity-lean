@@ -35,9 +35,9 @@ beyond the grammar", and "no declaration reuses a visible variable, function or 
   `Interfaces.FrontendValidation.DecodedBytes` of the goal `frontendValidatorsExercised` lists the
   three escapes too, so a repair changes that statement.
 * **E. Names of objects and data, and labels** (`object_names`, `bad_labels`). An ill-formed
-  escape, a raw carriage return and a non-ASCII character are no `StringLiteral` for solc; an empty name and the name of the containing object are
-  refused by its object parser. Culprits: `lexString` keeps the text undecoded, `parseCall` never
-  decodes a label, and `objectWf` compares the members with each other only.
+  escape, a raw carriage return and a non-ASCII character are no `StringLiteral` for
+  solc; an empty name and the name of the containing object are refused by its object parser.
+  Culprits: `lexString` keeps the text undecoded, `parseCall` never decodes a label, and `objectWf` compares the members with each other only.
 * **F. Other line ends in a line comment** (`comment_line_ends`). For solc the comment also ends at
   a vertical tab, a form feed, U+0085, U+2028 and U+2029, and that character is then an "Illegal
   token". The reader drops the text up to the next line feed. Culprit: `dropLine`, as for the
@@ -354,7 +354,8 @@ def imports (text : String) : Bool := (Yul.StatefulImport.parse text []).toOptio
   "let x := 1 function f() { let x := 2 }", "let x := 1 function f() { function x() {} }",
   "let jump := 1", "let jumpi := 1", "let jumpdest := 1", "let push1 := 1", "let dup1 := 1",
   "let swap1 := 1", "let difficulty := 1", "let a. := 1", "let a..b := 1", "let hex := 1",
-  "sstore(0,datasize(\"\\q\"))", "sstore(0,linkersymbol(\"\\q\"))", "sstore(0,\"\\b\")", "sstore(0,\"\\f\")", "sstore(0,\"\\v\")"].all fun b => !imports (code b)
+  "sstore(0,datasize(\"\\q\"))", "sstore(0,linkersymbol(\"\\q\"))", "sstore(0,\"\\b\")",
+  "sstore(0,\"\\f\")", "sstore(0,\"\\v\")"].all fun b => !imports (code b)
 
 open Lean Elab Command in
 run_elab do
