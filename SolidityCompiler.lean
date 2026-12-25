@@ -299,6 +299,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankCompose
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
+import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.TryDecreases
 import Solidity.Correctness.Elab.KnotV2Assembled
@@ -651,12 +652,15 @@ import Solidity.Semantics.Panic.Run.Tests
 import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
 import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
+import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
+import Solidity.Semantics.Surface.LowerCorrect.StraightShape
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
