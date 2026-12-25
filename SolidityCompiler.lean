@@ -658,11 +658,10 @@ import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
+import Solidity.Semantics.Surface.LowerCorrect.For
 import Solidity.Semantics.Surface.LowerCorrect.ForSource
-import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
-import Solidity.Semantics.Surface.LowerCorrect.Relation
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
 import Solidity.Semantics.Surface.LowerCorrect.Thinned
