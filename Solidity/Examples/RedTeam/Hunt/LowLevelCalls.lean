@@ -9,59 +9,67 @@ import Solidity.Semantics.ExternalReturnBytes
 /-!
 # Red-team hunt: low-level calls and returned data
 
-Two defects (`Static`, `Twice`); the other sections refute an attack or record a refusal. The EVM
-values named below come from runs outside Lean: solc 0.8.38, legacy and via-IR, optimizer off, on
-`@ethereumjs/evm` (Osaka). Nothing is repaired here.
+Two false facts of the EVM hold in the model (`Static`, `Twice`). The repository records the cause of
+both; new are the derivation, the answer `proved` of the testing API, and the EVM runs. The other
+sections refute an attack or record a refusal. The EVM values named below come from runs outside
+Lean: solc 0.8.38, legacy and via-IR, optimizer off, on `@ethereumjs/evm` (Osaka). Nothing is
+repaired here.
 
-## (5) A static call of the contract itself keeps its callee's write (`Static`, defect)
+## (5) A static call of the contract itself keeps its callee's write (`Static`, derivable)
 
-**Claim.** `docs/correctness.md`: the call type does not encode static calls, "so view calls
-conservatively get callback semantics". **Culprit.** That is not conservative for a self-call:
-`TRun.tryCall` (`Semantics/Run.lean`) runs the callee's body whatever the interface says of it.
-`ExtCall.mode` is there, but "the semantics and the rules do not read" it (`Syntax/Scoped.lean`).
+**Claim.** `docs/correctness.md`: "The call type does not encode static calls, so view calls
+conservatively get callback semantics." **Culprit.** For a self-call that is not conservative:
+`TRun.tryCall` (`Semantics/Run.lean`) runs the callee's body and does not read `ExtCall.mode`.
+`legacy_static_self_success` (`Examples/Lowering/Total/ExecutionObservation/FrameStatic.lean`)
+records this for a run; here the calculus derives the false result.
 
 **Outside source.** For `interface V { function g() external view; }`, solc compiles
 `V(address(this)).g()` to a `STATICCALL`; the body `x = 1;` halts there (EIP-214) and the `catch`
 runs: the EVM returns `2` from `viaView`, `11` from `direct`.
 
-**Witness.** `kept` and `kept_noCallback` derive that the write stays. The DSL has no interface
-declarations, so its text does not say `view`. The solc import drops the mutability: on
-2026-12-25 `scripts/test-solidity.mjs` (solc 0.8.34) answered `proved` for `viaView` ending in
-`assert(r == 1 && x == 1)`. The repository's source semantics gives the EVM's answer (`source_runs`).
-**Suggested fix.** Record the mode at the import and refuse a static self-call whose body is not
-`Prog.within .view`.
+**Witness.** `kept` and `kept_noCallback`, about a call whose mode is `.static`; `reached` shows that
+the claim is not empty. The DSL cannot write that mode, so `claimIn` sets it. The solc import does
+not set it either: on 2026-12-25 `scripts/test-solidity.mjs` (solc 0.8.34) answered `proved` for the
+body of `viaView` followed by `assert(r == 1 && x == 1)`. The source semantics gives the EVM's
+answer (`source_runs`). **Suggested fix.** Set the mode at the import, and refuse a static self-call
+whose body is not `Prog.within .view`.
 
-## (1) Two equal payments get the same answer (`Twice`, defect of the run, not of the rules)
+## (1) Two equal payments get the same answer (`Twice`, valid, no derivation known)
 
 **Claim.** `[ bool p = (187).send(1); bool q = (187).send(1); ] p == q`, given funds for both.
-**Culprit.** `State.canPay` asks the transaction's table under `sendKey addr amt`, so equal payments
-share an answer. `InvocationId` (`Syntax/Scoped.lean`) records this for typed calls; a `send` has no
-such field. **Outside source.** A payee with
+**Culprit.** `State.canPay` looks both up under one key. The docstring of `TTx`
+(`Semantics/State.lean`) says so: "two `send`s of one amount to one address, read the same entry".
+**Outside source.** A payee with
 `receive() external payable { require(address(this).balance <= 1); }` accepts the first and refuses
 the second: the EVM returns `(true, false)`.
 
 **Witness.** `same_answer_valid` and `same_answer_noCallback`: the claim is valid in the plain and in
-the `noCallback` reading. No derivation is known: the box rule for `send` splits on the answer each
-time, and `sol_prove` leaves the claim open. **Suggested fix.** Let the answer depend on
-the call site or on the calls made before.
+the `noCallback` reading. The box rule for `send` splits on the answer each time, so the attempts with
+`sol_prove` left the claim open. **Suggested fix.** Let the answer depend on the call site or on
+the calls made before.
 
 ## Attacks refuted, and refusals
 
-* (1) An ignored `false`: that the payment was made is refuted (`Ignored.paid_refuted`); that the
-  caller goes on is derivable (`Ignored.goes_on`).
-* (2) After a failed payment, storage and balance are as before, for `send` and, with callbacks, for
-  the value call (`Failed`); a successful `send` to another address debits the amount.
-* (3) An address with no recorded answer is paid exactly when the caller has the funds (`NoCode`),
-  as an account without code is on the EVM. The model has no notion of code at such an address.
-* (4) The bytes a low-level call returns cannot be bound (`refusals`). For a typed call, empty or short data
-  reverts and surplus bytes are ignored (`Returned.short`, `Returned.surplus`); the revert is the
-  caller's, not a `catch` (`Returned.caller`). The EVM agrees on all three.
+* (1) An ignored `false`: that the payment was made is refuted (`Ignored.paid_refuted`); the caller
+  goes on whatever the answer (`Ignored.goes_on`, a diamond). The DSL refuses the bare statements
+  `(187).send(1);` and `(187).call{value: 1}("");` (`refusals`).
+* (2) After a failed payment, `x`, the balance and the payee's ledger entry are as before, for
+  `send` and, with callbacks, for the value call (`Failed`). A successful `send` to another address
+  debits the balance; a successful value call is not covered, except by (7).
+* (3) In the plain run a payment to an address with no recorded answer, which is how the model
+  reads an address without code, succeeds exactly when it is funded (`NoCode.paid_iff_funded`), as on
+  the EVM. A typed call there reverts in the caller (`Returned.caller_runs`).
+* (4) The bytes a low-level call returns cannot be bound (`refusals`). In the byte decoder
+  `ExternalReturnBytes.decode`, empty or short data reverts when there is a return variable, and
+  surplus bytes are ignored (`Returned.short`, `Returned.surplus`). The typed run reads words, not
+  bytes: on no word the caller reverts and its `catch` does not run, and a second word is ignored
+  (`Returned.caller_runs`). The EVM does the same on empty, 1-byte and 96-byte answers to a `uint`.
 * (6) `delegatecall`, `staticcall`, a `call` with data or without `{value: …}` are refused by the DSL
   (`refusals`), and `call`, `staticcall` and `delegatecall` by the source resolver (`source_excluded`).
 * (7) That the callee cannot change `x` before the caller's next write is refuted with callbacks
   (`Reentry.unchanged_refuted`). The plain calculus derives it (`Reentry.unchanged_plain`), as
-  `docs/options.md` O1 says: "Deterministic validity assumes all callbacks away". The write
-  after the call wins in both readings (`Reentry.later_write`).
+  `docs/options.md` O1 says: "Deterministic validity assumes all callbacks away." The write
+  after the call remains, also with callbacks (`Reentry.later_write`).
 -/
 
 namespace Solidity.HuntLowLevelCalls
@@ -80,18 +88,45 @@ open scoped Scoped
 abbrev payee : PrimTy.uint.Denote := ⟨187, rfl⟩
 abbrev one : PrimTy.uint.Denote := ⟨1, rfl⟩
 
+/-- `x` after a run, or `none` where it halts. -/
+def xAfter {Γ : Ctx} {H : HTy} : TRes (Out P H Γ) → Option (SVal .uint)
+  | .ok o => some (o.st.storage.get (f := "x") rfl)
+  | .error _ => none
+
 /-! ## (5) A static call whose callee writes -/
 namespace Static
 
-/-- `g` writes `1`, the call succeeds and the write is seen. -/
-def claim : Fml P [] := dl!{ [ x = 0; uint r = 0;
+/-- `g` writes `1`, the call succeeds and the write is seen; the DSL gives the call the mode `.call`,
+for which this is true. -/
+def text : Fml P [] := dl!{ [ x = 0; uint r = 0;
     try I(address(this)).g() { r = 1; } catch { r = 2; }; uint y = x; ] (r == 1 && y == 1) }
 
-/-- Actual: derivable, whatever mutability `I` declares for `g`. -/
-theorem kept : ⊢ claim := by sol_prove
+/-- A statement, its external call made in `mode`. -/
+def stmtIn (mode : CallMode) {Γ Γ' : Ctx} : Stmt P Γ Γ' → Stmt P Γ Γ'
+  | .tryCall c rets ok err code panic other sargs sbody self =>
+    .tryCall { c with mode := mode } rets ok err code panic other sargs sbody self
+  | s => s
+
+def progIn (mode : CallMode) {Γ Γ' : Ctx} : Prog P Γ Γ' → Prog P Γ Γ'
+  | .nil => .nil
+  | .cons s Q => .cons (stmtIn mode s) (progIn mode Q)
+
+/-- `text`, its call made in `mode`. -/
+def claimIn (mode : CallMode) : Fml P [] := match text with
+  | .modal m Q κ φ => .modal m (progIn mode Q) κ φ
+  | φ => φ
+
+/-- Actual: derivable for a `STATICCALL`, which on the EVM cannot write. -/
+theorem kept : ⊢ claimIn .static := by sol_prove
 
 /-- Actual: also in the reading that the testing API uses. -/
-theorem kept_noCallback : ValidT .noCallback claim := by sol_prove
+theorem kept_noCallback : ValidT .noCallback (claimIn .static) := by sol_prove
+
+/-- The run of the static claim's program, deployed at `7`, ends with `x == 1`. -/
+theorem reached : (match claimIn .static with
+    | .modal _ Q _ _ => xAfter (Prog.runR Q
+        { State.init P with tx := { selfAddress := ⟨7, rfl⟩ } })
+    | _ => none) = some (.prim ⟨1, rfl⟩) := by decide +kernel
 
 /-- `viaView` calls `g` through an interface that declares it `view`, `direct` as it is. -/
 def src : String := "
@@ -167,8 +202,8 @@ theorem paid_refuted : ¬ Fml.Valid dl!{ [ uint b = address(this).balance;
   intro h
   cases (h (State.init P)).1
 
-/-- The caller goes on after a failed `send`. -/
-theorem goes_on : ⊢ dl!{ [ x = 0; bool ok = (187).send(1); x = 3; ] x == 3 } := by sol_prove
+/-- The caller goes on, also after a failed `send`: the diamond rules out a revert. -/
+theorem goes_on : ⊢ dl!{ ⟨ x = 0; bool ok = (187).send(1); x = 3; ⟩ x == 3 } := by sol_prove
 
 end Ignored
 
@@ -182,6 +217,12 @@ theorem call_keeps : ValidT .noCallback dl!{ [ x = 3; uint b = address(this).bal
     (bool ok, ) = (187).call{value: 1}(""); ]
     (ok == false → x == 3 && address(this).balance == b) } := by sol_prove
 
+theorem send_keeps_ledger : ⊢ dl!{ net(187) = 7 → [ bool ok = (187).send(1); ]
+    (ok = false → net(187) = 7) } := by sol_prove
+
+theorem call_keeps_ledger : ValidT .noCallback dl!{ net(187) = 7 →
+    [ (bool ok, ) = (187).call{value: 1}(""); ] (ok = false → net(187) = 7) } := by sol_prove
+
 theorem success_debits : ⊢ dl!{ 187 != this → address(this).balance >= 1 →
     [ uint b = address(this).balance; bool ok = (187).send(1); ]
     (ok == true → address(this).balance + 1 == b) } := by sol_prove
@@ -190,7 +231,7 @@ end Failed
 
 /-! ## (3) An address without code -/
 
-/-- With no recorded answer, funds alone decide. -/
+/-- In the plain run, with no recorded answer, funds alone decide. -/
 theorem NoCode.paid_iff_funded {C : Contract} {Γ : Ctx} (σ : State C Γ)
     (a v : PrimTy.uint.Denote) (h : lookupBy (sendKey a v) σ.tx.ext = none) :
     σ.canPay a v = decide (v.1 ≤ σ.selfBalance.1) := by
@@ -237,17 +278,19 @@ theorem surplus {C : Contract} {H : HTy} {ρ : Ctx} (rets : Binders ρ) (data ex
     simp only [wordAt, load_append data extra (i * 32) (by omega)]
   simp only [decode, this]
 
-/-- `x` after `try I(187).f() returns (uint v) { x = v; } catch { x = 2; }` where the callee
-succeeds with the words `ws`; `none` for a revert of the caller. -/
-def caller (ws : List Word) : Option (SVal .uint) :=
-  match Prog.run { State.init P with tx := { ext := [(⟨payee, "f", []⟩, .ok ws)] } }
+/-- What `try I(187).f() returns (uint v) { x = v; } catch { x = 2; }` leaves in `x`, or how it
+halts, where the transaction records the answers `ext`. -/
+def caller (ext : List (ExtKey × ExtResult)) : Except THalt (SVal .uint) :=
+  match Prog.run { State.init P with tx := { ext := ext } }
       (sol{ try I(187).f() returns (uint v) { x = v; } catch { x = 2; } } : Prog P [] _) with
-  | .ok o => some (o.st.storage.get (f := "x") rfl)
-  | .error _ => none
+  | .ok o => .ok (o.st.storage.get (f := "x") rfl)
+  | .error e => .error e
 
-/-- No word: the caller reverts and its `catch` does not run. A second word is ignored. -/
-theorem caller_runs : caller [] = none ∧
-    caller [⟨5, rfl⟩, ⟨6, rfl⟩] = some (.prim ⟨5, rfl⟩) := ⟨rfl, rfl⟩
+/-- No recorded answer, and an answer of no word: the caller reverts and its `catch` does not run.
+A second word is ignored. -/
+theorem caller_runs : caller [] = .error .revert ∧
+    caller [(⟨payee, "f", []⟩, .ok [])] = .error .revert ∧
+    caller [(⟨payee, "f", []⟩, .ok [⟨5, rfl⟩, ⟨6, rfl⟩])] = .ok (.prim ⟨5, rfl⟩) := ⟨rfl, rfl, rfl⟩
 
 end Returned
 
@@ -317,15 +360,17 @@ theorem source_excluded :
     Source.addressMemberStatus "delegatecall" = some (.excluded "delegatecall") := ⟨rfl, rfl, rfl⟩
 
 open Lean Elab Command in
+/- The axioms of every theorem of this file, collected in one traversal. -/
 run_elab do
-  let mut seen := 0
-  for (target, info) in (← getEnv).constants.map₂.toList do
+  let env ← getEnv
+  let targets := env.constants.map₂.toList.filterMap fun (target, info) =>
     if (info matches .thmInfo _) && (`Solidity.HuntLowLevelCalls).isPrefixOf target then
-      seen := seen + 1
-      let dependencies ← collectAxioms target
-      unless dependencies.all (fun name =>
-          [``propext, ``Classical.choice, ``Quot.sound].contains name) do
-        throwError "unexpected logical dependencies for {target}: {dependencies}"
-  unless 17 ≤ seen do throwError "only {seen} theorems checked"
+      some target else none
+  for name in [``Static.kept_noCallback, ``Twice.same_answer_noCallback, ``Reentry.later_write] do
+    unless targets.contains name do throwError "{name} is not checked"
+  let (_, found) := ((targets.forM CollectAxioms.collect).run env).run {}
+  for name in found.axioms do
+    unless [``propext, ``Classical.choice, ``Quot.sound].contains name do
+      throwError "unexpected logical dependency: {name}"
 
 end Solidity.HuntLowLevelCalls
