@@ -16,15 +16,15 @@ drops strictly.
   `CallBoundsV2`. They are separate, so a clause that is false for `q` can still come from a
   strict drop of `d` (`Falls.of_drop`).
 * `CallClauses`: the calls that the clauses name, with the premises of `CallBoundsV2`, each
-  asked to satisfy a predicate `Below`. `PairFalls` and `NoRise` are its two instances.
+  asked to satisfy a predicate `Below`. `PairFalls` and `NoRise` are the two named instances.
 * `pair_bounds`: `CallBoundsV2` at the pair from `PairFalls`, which is also necessary
   (`pair_bounds_iff`), so no weaker condition is enough.
 * `pair_reached`: `ReachedDecreases` at the pair for every parent that is `Outside` and every
   knot, in the form of the hypothesis `dispatch` of `RankOpen.stable_guarded`.
 * `pair_bounds_of_noRise`, `pair_bounds_of_callBounds`: where `d` does not rise, the bounds of
   `q` give those of the pair; `const_bounds_iff`: for a constant `d` they are equivalent.
-* `clause_fails`: where `d` is the same at the parent and at a call that a clause names, and
-  `q` does not drop at that call, the clause is false for the pair. `bounds_fail` states it for
+* `clause_fails`: where neither `d` nor `q` drops at a call that a clause names, in particular
+  where `d` is the same there and at the parent, the clause is false for the pair. `bounds_fail` states it for
   the whole reserve, and `named_needs_drop` applies it to `named` at the landed potential.
 
 A declared `#callValue` is no `Outside` parent and is not treated. No clause is proved for the
@@ -155,7 +155,8 @@ theorem selectorChain (h : sc.top = false → ∀ r sl as k s, (∀ a ∈ as, Op
 
 /-- **The calls that the clauses of `CallBoundsV2` name**, for the parent
 `.callRet f args res w _ _ resNew _` at `sc`, each satisfying `Below`. The fields and their
-premises are those of `CallBoundsV2`; only raw syntax and the scope occur. -/
+premises are those of `CallBoundsV2`. No potential occurs, only raw syntax, generated names,
+the scope and the number of functions of `C`. -/
 structure CallClauses (C : Contract) [FreshNames] (sc : ElabScope) (f : String)
     (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (resNew : Bool)
     (Below : Call → Prop) : Prop where
@@ -268,7 +269,8 @@ theorem pair_reached {k : DecodeKnot C}
 
 /-- At the measured knot this is the hypothesis `dispatch` of `RankOpen.stable_guarded`;
 the other hypotheses stay open. -/
-example {R : RawExpr → RawExpr → Prop} (o : RankOpen C R (pair d q)) (trans : Transitive (Nat × Nat))
+example {R : RawExpr → RawExpr → Prop} (o : RankOpen C R (pair d q))
+    (trans : Transitive (Nat × Nat))
     (falls : ∀ f args res w t c rn sf sc, Outside sc f c → PairFalls C d q sc f args res w rn
       (d (.callRet f args res w t c rn sf) sc) (q (.callRet f args res w t c rn sf) sc))
     (declared : DeclaredCallValue C (pair d q)) :
@@ -314,20 +316,21 @@ theorem const_bounds_iff (a : Nat) :
 
 omit [FreshNames] in
 /-- **A false clause of `q` stays false for the pair.** A clause asks a decrease at the calls
-`i x` with `P x`. If `q` does not drop at one of them, and `d` has the parent's value at that
-same call, the clause fails for the pair. -/
+`i x` with `P x`. If `q` does not drop at one of them, and `d` does not drop at that same call,
+the clause fails for the pair. For a `d` with the parent's value there, `keep` is
+`Nat.le_of_eq` of the equality. -/
 theorem clause_fails {ι : Type} {P : ι → Prop} {i : ι → Call} {x : ι} (hx : P x)
-    (same : d (i x) sc = m) (high : ¬ q (i x) sc < n) :
+    (keep : m ≤ d (i x) sc) (high : ¬ q (i x) sc < n) :
     ¬ ∀ x, P x → WellFoundedRelation.rel (pair d q (i x) sc) (m, n) := fun h =>
-  (falls_iff.mp (h x hx)).elim (fun l => absurd same (Nat.ne_of_lt l)) fun l => high l.2
+  (falls_iff.mp (h x hx)).elim (Nat.not_lt.mpr keep) fun l => high l.2
 
 /-- `clause_fails` for the whole reserve, at a call `i` that some clause names: `gen` is a
 projection of `CallClauses`. -/
 theorem bounds_fail {i : Call}
     (gen : ∀ Below, CallClauses C sc f args res w resNew Below → Below i)
-    (same : d i sc = m) (high : ¬ q i sc < n) :
+    (keep : m ≤ d i sc) (high : ¬ q i sc < n) :
     ¬ CallBoundsV2 C (pair d q) sc f args res w resNew (m, n) := fun b =>
-  clause_fails (ι := Unit) (P := fun _ => True) (i := fun _ => i) (x := ()) trivial same high
+  clause_fails (ι := Unit) (P := fun _ => True) (i := fun _ => i) (x := ()) trivial keep high
     fun _ _ => gen _ (bounds_iff_clauses.mp b)
 
 /-- **What `named` asks of `d` beside the landed potential**: a strict drop from `f(f, x)` to
@@ -339,8 +342,8 @@ theorem named_needs_drop {c t rn sf : Bool} (h : Outside sc f c) (hf : f ≠ cal
       (pair d (RankPotential.potential C) (.callRet f [.name f, .name x] res w t c rn sf) sc)) :
     d (.callRet f [.name x] res w false false rn false) sc <
       d (.callRet f [.name f, .name x] res w t c rn sf) sc :=
-  Nat.lt_of_le_of_ne ((noRise_of_pair b).named f _ rfl) fun same =>
-    bounds_fail (fun _ g => g.named f _ rfl) same
+  Nat.lt_of_not_le fun keep =>
+    bounds_fail (fun _ g => g.named f _ rfl) keep
       (Nat.not_lt.mpr (Nat.le_of_eq (named_fails (C := C) h hf x).symm)) b
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.CallLexLift.pair_bounds_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
