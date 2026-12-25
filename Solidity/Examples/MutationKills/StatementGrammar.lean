@@ -58,16 +58,22 @@ theorem do_atoms {l u b : Bool} {x : Syn (.stmt ⟨true, u⟩)} {ts : List Tok}
   simp only [List.append_assoc, List.cons_append, List.nil_append] at hd pd ⊢
   exact ⟨⟨_, hd⟩, pd⟩
 
+theorem while_atoms {l u b : Bool} {x : Syn (.stmt ⟨true, u⟩)} {ts : List Tok}
+    (h : (∃ a, AtomStmt x ts a) ∧ AtomStmtP x ts) :
+    let ws := [.kw .while_, .punct .lparen, .bool b, .punct .rparen] ++ ts
+    (∃ a, AtomStmt (Syn.whileStmt (l := l) (.lit (.bool b)) x) ws a) ∧
+      AtomStmtP (Syn.whileStmt (l := l) (.lit (.bool b)) x) ws := by
+  obtain ⟨⟨_, hx⟩, px⟩ := h
+  exact ⟨⟨_, .whileLoop (bool_atom_rparen b) hx⟩,
+    .whileLoop (prints_to_of_atom (bool_atom_yield b)) px⟩
+
 theorem boolean_loops_atoms {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} {d : Nat}
     (h : BooleanLoops x ts d) : (∃ a, AtomStmt x ts a) ∧ AtomStmtP x ts := by
   induction h with
   | block h =>
     obtain ⟨parts, b, rfl, hi, hp⟩ := nested_items_atoms h
     exact ⟨⟨_, .block hi⟩, .block hp⟩
-  | @whileLoop _ _ b _ _ _ _ ih =>
-    obtain ⟨⟨_, hx⟩, px⟩ := ih
-    exact ⟨⟨_, .whileLoop (bool_atom_rparen b) hx⟩,
-      .whileLoop (prints_to_of_atom (bool_atom_yield b)) px⟩
+  | whileLoop _ ih => exact while_atoms ih
   | forLoop _ ih =>
     obtain ⟨⟨_, hx⟩, px⟩ := ih
     exact ⟨⟨_, .forLoop hx⟩, .forLoop px⟩
@@ -96,10 +102,7 @@ theorem boolean_statements_atoms {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} 
     obtain ⟨⟨_, he⟩, pe⟩ := ihe
     exact ⟨⟨_, .ifSome (bool_atom_rparen b) ht he hc⟩,
       .ifSome (prints_to_of_atom (bool_atom_yield b)) pt pe⟩
-  | @whileLoop _ _ b _ _ _ _ ih =>
-    obtain ⟨⟨_, hx⟩, px⟩ := ih
-    exact ⟨⟨_, .whileLoop (bool_atom_rparen b) hx⟩,
-      .whileLoop (prints_to_of_atom (bool_atom_yield b)) px⟩
+  | whileLoop _ ih => exact while_atoms ih
   | forLoop _ ih =>
     obtain ⟨⟨_, hx⟩, px⟩ := ih
     exact ⟨⟨_, .forLoop hx⟩, .forLoop px⟩
@@ -240,7 +243,8 @@ theorem assembly_atoms {k : SCtx} (evm : Bool) :
 /-! ## Budgets -/
 
 /-- Nesting costs three units for a block item and two for an `unchecked` item.
-Mutants: `NestedItems.blockCons` charges 4; `NestedItems.uncheckedCons` or `AtomItems.uncheckedCons` charges 3. -/
+Mutants: `NestedItems.blockCons` charges 4; `NestedItems.uncheckedCons` or
+`AtomItems.uncheckedCons` charges 3. -/
 theorem nested_budgets {l : Bool} :
     NestedItems (k := ⟨l, false⟩) (.cons (.stmtItem (.blockStmt (.block .nil))) .nil)
       (braces []) 3 ∧

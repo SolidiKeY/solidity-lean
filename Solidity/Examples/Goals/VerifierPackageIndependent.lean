@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2589
+info: verifier 2636
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -225,7 +225,7 @@ Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: Enum PiggyBank PiggyBankProofs Purchase Stages
-Solidity.Examples.MutationKills: ContractLifetime HashKeccak TypingRuns
+Solidity.Examples.MutationKills: ContractLifetime HashKeccak StatementGrammar TypingRuns
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
@@ -279,7 +279,7 @@ Solidity.Frontend.NumericLiteralProofs: Backfill Classification Controls Digits 
 Solidity.Frontend.NumericLiteralProofs.WordTable: Part00 Part01 Part02 Part03 Part04 Part05 Part06 Part07 Part08 Part09 Part10 Part11 Part12 Part13 Part14 Part15 Part16 Part17 Part18 Part19 Part20 Part21 Part22 Part23 Part24 Part25 Part26 Part27 Part28 Part29
 Solidity.Frontend.QualifiedUnits: Checked CheckedControls Controls DifferentialControls Inheritance Linearization Lookup MergeSpecification NormalizationAdequacy NormalizationControls ReferenceControls ReferenceCoverage References Relation SignatureGap SignatureHiding SignatureMemberControls SignatureMembers SignatureNormalization SignatureResolution SignatureResolutionControls Specification Target TargetControls TypePaths UnitPaths
 Solidity.Frontend.SolcJson: Admission Body CallMetadata CallMetadataControls CallMetadataData CallMetadataPath CallMetadataPathControls CallMetadataSound ConstValCanonical ConstValTotal Contract Getters Havoc HavocPlan HavocSound MachineDirectives
-Solidity.Frontend.StatementGrammarH28: ConstructorControls FixtureData G0List G0Nodes G0Rejections
+Solidity.Frontend.StatementGrammarH28: AtomAsm AtomCall AtomConditional AtomDerives AtomNested AtomSimple AtomTry AtomYield Balance BalanceAtoms BalancePr BlockHeaderBoundary BlockLeafCoverage BoolCompound BoundaryHead BoundaryHeadPr CatchCoverage CatchListCoverage ConditionalCoverage ConditionalFuel ConditionalList ConditionalPrefix ConditionalYield ConstructorControls ContextPr FixtureData FramedItemList FramedStatementList G0List G0Nodes G0Rejections HeadPr LeafCoverage ListMeasures LoopCoverage NearestElse NestedCoverage NoSemiAtoms NoSemiPr PairPr RootContract RootHead SemicolonSplit Shape SyntaxBalance SyntaxHead SyntaxNoSemi SyntaxPair TokenRoot TryCoverage YieldSplit
 Solidity.Frontend.StatementGrammarH28.FixtureControls: Case00 Case01 Case02 Case03 Case04 Case05 Case06 Case07 Case08 Case09 Case10 Case11 Case12 Case13 Case14 Case15 Case16 Case17 Case18 Case19 Case20 Case21 Case22 Case23 Case24 Case25 Case26 Case27 Case28 Case29 Case30 Case31 Case32 Case33 Case34 Case35 Case36 Case37 Case38 Case39 Case40 Case41 Case42 Case43 Case44
 Solidity.Frontend.Static: C3 Closure Consts Infer InferComplete InferStmt InferStmtComplete Units WellFormedCheck
 Solidity.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CleanTailFlowCheck CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal EditorFeaturesProposalV2 ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinSpecBase GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound MachineSpecs OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants SurfaceLoops Taclets TotalSpecs Verifier VerifierPackageIndependent
