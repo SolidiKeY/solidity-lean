@@ -6,12 +6,15 @@ import Solidity.Frontend.SolcJson.Contract
 Each check states a value of a reader of `Frontend/SolcJson/Contract.lean` or
 `Frontend/SolcJson/Getters.lean` that changes under a one-change mutant of it (named by
 its number in the run), although the modules rechecked under that mutant still passed.
-The theorems are checked by the kernel. The `#guard`s evaluate compiled code: these
-readers split strings or walk JSON through `partial` functions, which the kernel does
-not reduce. The inputs are hand-written JSON, not solc output.
+F50 is the exception: under it `Examples/Tactics/Inheritance.lean` ran out of memory
+without naming a failure. The theorems are checked by the kernel. The `#guard`s evaluate
+compiled code, mostly because the reader splits strings or walks JSON through a `partial`
+function, which the kernel does not reduce. The inputs are hand-written JSON, not solc
+output, and each check concerns the inputs it names only.
 
-`writingCall_of_view_word` is a defect of the original, not a mutant: a `view` or `pure`
-anywhere in the callee's type, such as in a callback parameter, hides a writing call.
+`writingCall_of_view_word` is a defect of the original, not a mutant: a word `view` or
+`pure` in the callee's type, such as that of a callback parameter, hides a writing call.
+The flag it computes is reported by the importer; no verdict is known to depend on it.
 -/
 
 namespace Solidity.Examples.MutationKills.FrontendDeclarations
@@ -110,31 +113,47 @@ private def ext (type : String) : Json := node "MemberAccess"
 #guard writingCall (call (ext "function (uint256) external"))
 -- F27: a call to a `view` function does not.
 #guard !writingCall (call (ext "function () view external"))
--- F28, F29: both low-level calls may.
+-- F28, F29: naming either low-level call counts as writing.
 #guard writingCall (node "MemberAccess" [("memberName", .str "delegatecall")])
 #guard writingCall (node "MemberAccess" [("memberName", .str "call")])
 
 /-- **Defect of `writingCall`.** An external call reads as non-writing as soon as the word
-`view` occurs anywhere in the callee's type: the mutability is not told apart from that of
-a function type among the parameters or results. -/
-theorem writingCall_of_view_word {f e : Json} (hn : J.nodes f = [f, e])
-    (hf : J.kind f = "FunctionCall") (he : J.opt f "expression" = some e)
-    (hk : J.kind e = "MemberAccess") (hm : J.str? e "memberName" = some "f")
-    (hv : "view" ∈ (J.tyStr e).splitOn " ") : writingCall f = false := by
+`view` or `pure` occurs in the callee's type: the mutability is not told apart from that
+of a function type among the parameters or results. The last hypothesis says that the
+receiver and the arguments hold no call of their own. -/
+theorem writingCall_of_view_word {f e : Json} {rest : List Json} {w : String}
+    (hn : J.nodes f = f :: rest) (hf : J.kind f = "FunctionCall")
+    (he : J.opt f "expression" = some e)
+    (hw : w = "view" ∨ w = "pure") (hv : w ∈ (J.tyStr e).splitOn " ")
+    (hr : ∀ n ∈ rest, J.kind n ≠ "TryStatement" ∧ J.kind n ≠ "FunctionCall" ∧
+      (J.str? n "memberName").getD "" ∉ ["call", "delegatecall"]) :
+    writingCall f = false := by
   have hv' : ((J.tyStr e).splitOn " ").any (fun w => w == "pure" || w == "view") = true :=
-    List.any_eq_true.mpr ⟨_, hv, by decide⟩
-  simp [writingCall, hn, hf, he, hk, hm, hv', -List.any_eq_true]
+    List.any_eq_true.mpr ⟨w, hv, by rcases hw with rfl | rfl <;> decide⟩
+  unfold writingCall
+  rw [hn, List.any_cons, Bool.or_eq_false_iff]
+  refine ⟨by simp [hf, he, hv', -List.any_eq_true], List.any_eq_false.mpr fun n h => ?_⟩
+  obtain ⟨h1, h2, h3⟩ := hr n h
+  simp_all
 
--- Two callees that are not `view` themselves, so both calls may write; compare F26.
-#guard !writingCall (call (ext "function (function () view external) external"))
-#guard !writingCall (call (ext "function () external returns (function () view external)"))
+/-- `x.f(1)` for a callee of the given type. -/
+private def memberCall (type : String) : Json := node "FunctionCall"
+  [("expression", node "MemberAccess" [("memberName", .str "f"),
+      ("expression", node "Identifier" [("name", .str "x")]),
+      ("typeDescriptions", typed type)]),
+    ("arguments", .arr #[lit "1"])]
+
+-- The first two callees are not `view` themselves, so their calls may write like the third.
+#guard !writingCall (memberCall "function (function () view external) external")
+#guard !writingCall (memberCall "function () external returns (function () view external)")
+#guard writingCall (memberCall "function (uint256) external")
 -- The `try` clause tests the same words.
-#guard !writingCall (node "TryStatement"
-  [("externalCall", call (ext "function (function () view external) external"))])
+#guard !writingCall (node "TryStatement" [("externalCall",
+  memberCall "function (function () view external) external")])
 
 /-! ## Reachability and inheritance -/
 
-private def calls (f : Int) : List Int := if f = 1 then [2, 3] else if f = 3 then [4] else []
+private def graph (f : Int) : List Int := if f = 1 then [2, 3] else if f = 3 then [4] else []
 
 /-- F32: `reach` fails when its bound has run out. -/
 theorem reach_out_of_fuel (calls : Int → List Int) (path done : List Int) (f : Int) :
@@ -146,13 +165,13 @@ theorem checkedReach_cycle :
 
 /-- F34: it fails when its bound runs out. -/
 theorem checkedReach_out_of_fuel :
-    (checkedReach (fun i => .ok (calls i)) 2 [] [] 1).toOption = none := by decide +kernel
+    (checkedReach (fun i => .ok (graph i)) 2 [] [] 1).toOption = none := by decide +kernel
 
-/-- F36: a metadata field that is no array is an error, not an empty list. -/
+/-- F36: a string for the metadata field is an error, not an empty list. -/
 theorem metadataIds_not_array :
     (metadataIds (Json.mkObj [("k", .str "1")]) "k").toOption = none := by decide +kernel
 
-/-- F37: so is an entry that is no integer. -/
+/-- F37: so is a string among the entries. -/
 theorem metadataIds_bad_entry :
     (metadataIds (Json.mkObj [("k", .arr #[num 1, .str "2"])]) "k").toOption = none := by
   decide +kernel
@@ -171,7 +190,7 @@ theorem overrideAliases_order :
     aliases [over 1 [], over 2 [1], over 3 [1]] [over 3 [1], over 2 [1]] =
       some [(1, 3), (1, 2)] := by decide +kernel
 
-/-- F40: a missing base declaration is an error. -/
+/-- F40: here the declaration of base 1 is missing, an error. -/
 theorem overrideAliases_missing : aliases [over 2 [1]] [over 2 [1]] = none := by
   decide +kernel
 
@@ -246,7 +265,7 @@ private def rendered (kept : List (String × String × Json))
 theorem sourceAbiType_payable (n : Nat) :
     sourceAbiType [] (n + 1) (elem "address payable") = some "address" := rfl
 
-/-- F57: a struct is a parenthesized tuple of its members. -/
+/-- F57: struct 3 is the parenthesized tuple of its members. -/
 theorem sourceAbiType_struct : sourceAbiType decls 3 (user 3) = some "(bool,uint256)" := by
   decide +kernel
 
@@ -259,7 +278,7 @@ theorem sourceAbiType_internal_function :
 #guard sourceAbiType [] 3 (node "ArrayTypeName" [("baseType", elem "uint"),
   ("length", lit "3"), ("typeDescriptions", typed "uint256[3]")]) == some "uint256[3]"
 
-/-- F60: a contract has the ABI name `address`. -/
+/-- F60: contract 2 has the ABI name `address`. -/
 theorem sourceAbiType_contract : sourceAbiType decls 3 (user 2) = some "address" := by
   decide +kernel
 
@@ -289,20 +308,22 @@ private def getter (type : Json) : Option GetterPlan :=
 #guard (getter (map (elem "uint") (map (elem "bool") (map (elem "address") (elem "uint"))))).any
   (·.abiParams == ["uint256", "bool", "address"])
 -- F69: an array index is checked against the length.
-#guard (getter (array (elem "uint"))).any (·.guards.length == 1)
+#guard (getter (array (elem "uint"))).any
+  (·.guards == ["require(«solcGetterArg9_0» < m.length)"])
 -- F70: an enum key is checked against the number of members.
-#guard (getter (map (user 1) (elem "uint"))).any (·.guards.length == 1)
--- F71: the getter of a struct omits its arrays, so struct 4 has one.
+#guard (getter (map (user 1) (elem "uint"))).any
+  (·.guards == ["require(«solcGetterArg9_0» < 2)"])
+-- F71: the array of struct 4 is omitted, so the struct has a getter.
 #guard (getter (user 4)).isSome
 -- F72: a declaration without an identity is refused.
 #guard (publicGetterPlan [] [] [] (node "VariableDeclaration" [("typeName", elem "uint")])
   "m").toOption.isNone
 
-/-- F73: an enum key makes the signature nominal. -/
+/-- F73: the enum key of this mapping makes its signature nominal. -/
 theorem getterNominalSignature_key :
     getterNominalSignature decls 3 (map (user 1) (elem "uint")) = true := by decide +kernel
 
-/-- F75: the fields a struct getter omits do not count. -/
+/-- F75: the enum key of struct 4 does not count, as the getter omits that field. -/
 theorem getterNominalSignature_omitted :
     getterNominalSignature decls 4 (user 4) = false := by decide +kernel
 
