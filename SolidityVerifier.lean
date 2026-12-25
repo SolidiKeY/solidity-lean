@@ -108,6 +108,8 @@ import Solidity.Frontend.Admission.Profile
 import Solidity.Frontend.Admission.ProgramRoots
 import Solidity.Frontend.C3Exactness.Controls
 import Solidity.Frontend.C3Exactness.GraphControls
+import Solidity.Frontend.Checked.Certificate
+import Solidity.Frontend.Checked.TypeExampleCore
 import Solidity.Frontend.ConstantDepth.Correspondence
 import Solidity.Frontend.ExecutableAst.Shared.ObligationCapture
 import Solidity.Frontend.ExpressionUniqueness.BinaryControls
@@ -173,6 +175,7 @@ import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case41
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case42
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case43
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case44
+import Solidity.Frontend.StatementGrammarH28.NearestElse
 import Solidity.Frontend.WorldImport
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.BenchmarkBudgetsMet
@@ -242,6 +245,7 @@ import Solidity.Source.MonetaryRollback
 import Solidity.Source.MonetaryStorage
 import Solidity.Source.Preservation.MemoryBodyCalls
 import Solidity.Source.Progress.StaticDepthReachability
+import Solidity.Source.Unique
 import Solidity.Storage.Representation.GraphCompatibility
 import Solidity.Syntax.CheckedExact
 import Solidity.Syntax.Elab.CallFrameIntegrationV2
