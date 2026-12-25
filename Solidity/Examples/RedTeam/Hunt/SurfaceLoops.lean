@@ -8,14 +8,14 @@ import Solidity.Taclets.Loops.LoopRun
 **Claim attacked.** `Solidity.LowerLoopsCorrect`: the block `XProg.lowerLoops` returns runs as
 `XProg.runTop`.
 
-**Result: no refutation.** For each program below, from every state over the locals `uint n; bool b;`
-(`b` decides the jumps), the lowered block and the surface run both do what a loop-free block
-written next to it does (`RunsAs`), or both diverge (`Diverges`). So the equation of
-`LowerLoopsCorrect` holds at these programs (`hunted_agree`). It is evidence for the goal, not a proof.
+**Result: no refutation.** For each program below, over one contract `uint x; uint y;` and from
+every state over the locals `uint n; bool b;`, the lowered block and the surface run both do what a
+loop-free block written next to it does (`RunsAs`), or both diverge (`Diverges`). So the equation of
+`LowerLoopsCorrect` holds at these programs (`hunted_agree`). It is evidence, not a proof.
 
 | Attack | Theorems |
 |---|---|
-| 1. a condition prefix declares, writes, halts | `forPrefix_runs`, `doPrefix_runs`, `forPrefixHalt_runs`, `doPrefixHalt_runs` |
+| 1. a condition prefix declares, writes, halts | `forPrefix_break`, `forPrefix_continue`, `forPrefix_return`, `doPrefix_runs`, `forPrefixHalt_runs`, `doPrefixHalt_runs` |
 | 2. `continue`, then an update that halts or writes the condition's local | `forUpdateHalt_runs`, `forUpdateWrites_runs` |
 | 3. `break`, `return` in the turn that declares a local | `forDecl_break`, `forDecl_return`, `doDecl_break`, `doDecl_return` |
 | 4. a jump in an inner loop | `forFor_break`, `forFor_return`, `doDo_break`, `doDo_continue`, `doDo_return`, `innerThenOuter_runs` |
@@ -30,8 +30,9 @@ that `continue` in a `do ... while` "now jumps to the condition". The loop-free 
 by that reading: `continue` runs a `for`'s update (`forUpdateHalt_runs`) and a `do ... while`'s
 condition (`doPrefix_runs`, `doDo_continue`), `break` runs neither (`forUpdateHalt_runs`,
 `doPrefixHalt_runs`) and leaves the innermost loop only (`forFor_break`, `doDo_break`), `return`
-leaves every loop (`forFor_return`, `doDo_return`). No difference was found. The comparison is with
-the text; no solc run is made here.
+leaves every loop (`forFor_return`, `doDo_return`). No difference was found, by reading: no
+solc run is made. A `break` outside every loop, which solc rejects, ends `runTop`; the lowering
+refuses it.
 -/
 
 namespace Solidity.RedTeam.SurfaceLoops
@@ -40,30 +41,23 @@ open Taclets.LoopRun (run_of_fixed run_cons_error)
 
 /-! ## Loops run by turns -/
 
-section Turns
-
-variable {α : Type}
-
 /-- A loop run by `n` turns; one that is not done then falls back on `TLoop.run`. -/
-noncomputable def turns (n : Nat) (body : α → TRes α) (c : α → TRes Bool) (σ : α) : TRes α :=
+noncomputable def turns {α : Type} (n : Nat) (body : α → TRes α) (c : α → TRes Bool)
+    (σ : α) : TRes α :=
   match TLoop.iterN body c n σ with
   | .inr r => r
   | .inl _ => TLoop.run body c σ
 
 /-- Turns first or not, the loop runs alike. -/
-theorem turns_eq (n : Nat) (body : α → TRes α) (c : α → TRes Bool) (σ : α) :
+theorem turns_eq {α : Type} (n : Nat) (body : α → TRes α) (c : α → TRes Bool) (σ : α) :
     turns n body c σ = TLoop.run body c σ := by
-  unfold turns
-  split
+  unfold turns; split
   · exact (TLoop.run_of_iterN ‹_›).symm
   · rfl
-
-end Turns
 
 variable {C : Contract}
 
 mutual
-
 /-- `Stmt.runR`, each loop outside a call or `try` run by `n` turns. -/
 noncomputable def stmtN (n : Nat) :
     {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → {f : TStep C Γ Γ' // f = s.runR}
@@ -85,11 +79,9 @@ noncomputable def progN (n : Nat) :
   | _, _, .nil => ⟨TRun.nil, rfl⟩
   | _, _, .cons s P =>
     ⟨TRun.seq (stmtN n s).1 (progN n P).1, by rw [(stmtN n s).2, (progN n P).2]; rfl⟩
-
 end
 
 mutual
-
 /-- `XStmt.run`, each loop run by `n` turns; the loops are `XRun.loop` and `XRun.doWhile` with
 `turns n` for `TLoop.run`. -/
 noncomputable def xstmtN (n : Nat) :
@@ -132,14 +124,18 @@ noncomputable def xprogN (n : Nat) :
   | _, _, .nil => ⟨fun σ => .ok (.normal ⟨σ, List.prefix_refl _⟩), rfl⟩
   | _, _, .cons s P =>
     ⟨XRun.seq s.ext (xstmtN n s).1 (xprogN n P).1, by rw [(xstmtN n s).2, (xprogN n P).2]; rfl⟩
-
 end
 
-/-- `X` lowers, and from every state its lowered block and its surface run both do what the
-loop-free block `T` does. -/
-def RunsAs {Γ Δ Δ' : Ctx} (X : XProg C Γ Δ) (T : Prog C Γ Δ') : Prop :=
-  ∃ s, X.lowerLoops = .ok s ∧ ∀ σ, s.run σ = (Stmt.block T).run σ ∧
-    X.runTop σ = (Stmt.block T).run σ
+/-- `X` lowers, and from every state its lowered block and its surface run both end as `r`. -/
+def EndsAs {Γ Δ : Ctx} (X : XProg C Γ Δ) (r : TStep C Γ Γ) : Prop :=
+  ∃ s, X.lowerLoops = .ok s ∧ ∀ σ, s.run σ = r σ ∧ X.runTop σ = r σ
+
+/-- Both do what the loop-free block `T` does. -/
+abbrev RunsAs {Γ Δ Δ' : Ctx} (X : XProg C Γ Δ) (T : Prog C Γ Δ') : Prop :=
+  EndsAs X (Stmt.block T).runR
+
+/-- Both diverge. -/
+abbrev Diverges {Γ Δ : Ctx} (X : XProg C Γ Δ) : Prop := EndsAs X fun _ => .error .diverge
 
 /-- The lowered block of a body that lowers. -/
 def lowered {Γ Δ : Ctx} (X : XProg C Γ Δ) : Stmt C Γ Γ :=
@@ -150,24 +146,17 @@ def lowered {Γ Δ : Ctx} (X : XProg C Γ Δ) : Stmt C Γ Γ :=
 /-- `RunsAs` from the runs by `n` turns, which compute. -/
 theorem RunsAs.of_turns {Γ Δ Δ' : Ctx} {X : XProg C Γ Δ} {T : Prog C Γ Δ'} (n : Nat)
     (hs : X.lowerLoops = .ok (lowered X))
-    (h : ∀ σ, (stmtN n (lowered X)).1 σ = (Stmt.block T).run σ)
+    (h : ∀ σ, (stmtN n (lowered X)).1 σ = (Stmt.block T).runR σ)
     (hX : ∀ σ, (((xprogN n X).1 σ).map fun
       | .normal o => Out.drop X.ext o
-      | .jump _ o => o) = (Stmt.block T).run σ) : RunsAs X T :=
+      | .jump _ o => o) = (Stmt.block T).runR σ) : RunsAs X T :=
   ⟨_, hs, fun σ => ⟨by rw [← h, (stmtN n _).2], by rw [← hX, (xprogN n X).2]; rfl⟩⟩
-
-/-- `X` lowers, and from every state its lowered block and its surface run both diverge. -/
-def Diverges {Γ Δ : Ctx} (X : XProg C Γ Δ) : Prop :=
-  ∃ s, X.lowerLoops = .ok s ∧ ∀ σ, s.run σ = .error .diverge ∧ X.runTop σ = .error .diverge
 
 /-- What `LowerLoopsCorrect` asks, at the one program `X`. -/
 def Agrees {Γ Δ : Ctx} (X : XProg C Γ Δ) : Prop :=
   ∀ (s : Stmt C Γ Γ) (σ : State C Γ), X.lowerLoops = .ok s → s.run σ = X.runTop σ
 
-theorem RunsAs.agrees {Γ Δ Δ' : Ctx} {X : XProg C Γ Δ} {T : Prog C Γ Δ'} : RunsAs X T → Agrees X
-  | ⟨_, h, hr⟩, _, σ, hs => by cases h.symm.trans hs; exact (hr σ).1.trans (hr σ).2.symm
-
-theorem Diverges.agrees {Γ Δ : Ctx} {X : XProg C Γ Δ} : Diverges X → Agrees X
+theorem EndsAs.agrees {Γ Δ : Ctx} {X : XProg C Γ Δ} {r : TStep C Γ Γ} : EndsAs X r → Agrees X
   | ⟨_, h, hr⟩, _, σ, hs => by cases h.symm.trans hs; exact (hr σ).1.trans (hr σ).2.symm
 
 open Lean Elab Tactic Meta in
@@ -212,7 +201,6 @@ def fail : Stmt K Γ Γ := .assert (.simple (.bool false))
 /-- `uint[] memory a = new uint[](2);` -/
 def alloc : Stmt K Γ (M :: Γ) :=
   .declMem _ (.user "a") (some (.newArr (.lit 2 rfl) rfl)) rfl rfl
-
 end Notation
 
 local infixr:60 " ;; " => Prog.cons
@@ -226,14 +214,29 @@ abbrev b : Idx G (.val .bool) := .there .here
 
 /-! ### 1. A condition prefix that declares, writes or halts -/
 
-/-- `n = 0; for (; uint l = n; x = l; l < 2; n++) y = 1;` -/
-def forPrefix : XProg K G G :=
+/-- `n = 0; for (; uint l = n; x = l; l < 2; n++) { uint k = n; if (b) <j>; y = k; } y = 9;`:
+lowered, the jump's flags lie below the prefix's local, which the surface body does not see. -/
+def forPrefix (j : ∀ {Γ : Ctx}, XStmt K Γ Γ) : XProg K G G :=
   put n (num 0) ;ₛ .loop .auto (uint (loc n) ;; setX (loc .here) ;; .nil) (lt (loc .here) (num 2))
-    (setY (num 1) ;ₛ .nil) (inc n ;; .nil) ;ₓ .nil
+    (uint (loc n) ;ₛ .ite (loc (.there b)) (j ;ₓ .nil) .nil ;ₓ setY (loc .here) ;ₛ .nil)
+    (inc n ;; .nil) ;ₓ setY (num 9) ;ₛ .nil
 
-theorem forPrefix_runs : RunsAs forPrefix
-    (put n (num 0) ;; setX (num 0) ;; setY (num 1) ;; put n (num 1) ;; setX (num 1) ;;
-      setY (num 1) ;; put n (num 2) ;; setX (num 2) ;; .nil) := by by_turns 4
+/-- What `forPrefix` does without a jump, after `n = 0; x = 0;`. -/
+def allTurns : Prog K G G :=
+  setY (num 0) ;; setX (num 1) ;; setY (num 1) ;; put n (num 2) ;; setX (num 2) ;; setY (num 9) ;;
+    .nil
+
+theorem forPrefix_break : RunsAs (forPrefix .brk)
+    (put n (num 0) ;; setX (num 0) ;; .ite (loc b) (setY (num 9) ;; .nil) allTurns ;; .nil) := by
+  by_turns 4
+
+theorem forPrefix_continue : RunsAs (forPrefix .cont)
+    (put n (num 0) ;; setX (num 0) ;; .ite (loc b)
+      (setX (num 1) ;; put n (num 2) ;; setX (num 2) ;; setY (num 9) ;; .nil) allTurns ;; .nil) := by
+  by_turns 4
+
+theorem forPrefix_return : RunsAs (forPrefix .ret)
+    (put n (num 0) ;; setX (num 0) ;; .ite (loc b) .nil allTurns ;; .nil) := by by_turns 4
 
 /-- `n = 0; do { y = n; n++; if (b) continue; x = 9; } while (uint l = n; x = l; l < 2);`:
 `continue` goes on at the prefix. -/
@@ -255,7 +258,7 @@ def forPrefixHalt : XProg K G G :=
 
 theorem forPrefixHalt_runs : RunsAs forPrefixHalt (.revert ;; .nil) := by by_turns 3
 
-/-- `do { x = 1; if (b) break; } while (assert(false); true);`: only `break` skips the prefix. -/
+/-- `do { x = 1; if (b) break; } while (assert(false); true); y = 3;`: only `break` skips the prefix. -/
 def doPrefixHalt : XProg K G G :=
   .doWhile .auto (setX (num 1) ;ₛ .ite (loc b) (.brk ;ₓ .nil) .nil ;ₓ .nil) (fail ;; .nil) yes
     ;ₓ setY (num 3) ;ₛ .nil
@@ -294,8 +297,7 @@ def forDecl (j : XStmt K (.val .uint :: .val .uint :: G) (.val .uint :: .val .ui
 theorem forDecl_break :
     RunsAs (forDecl .brk) (put n (num 5) ;; setY (num 1) ;; .nil) := by by_turns 2
 
-theorem forDecl_return :
-    RunsAs (forDecl .ret) (put n (num 5) ;; .nil) := by by_turns 2
+theorem forDecl_return : RunsAs (forDecl .ret) (put n (num 5) ;; .nil) := by by_turns 2
 
 /-- `do { uint l = 5; n = l; uint k = 6; <j>; n = k; } while (n = 8; true); y = 1;` -/
 def doDecl (j : XStmt K (.val .uint :: .val .uint :: G) (.val .uint :: .val .uint :: G)) :
@@ -304,11 +306,9 @@ def doDecl (j : XStmt K (.val .uint :: .val .uint :: G) (.val .uint :: .val .uin
     put (.there (.there n)) (loc .here) ;ₛ .nil) (put n (num 8) ;; .nil) yes ;ₓ
     setY (num 1) ;ₛ .nil
 
-theorem doDecl_break :
-    RunsAs (doDecl .brk) (put n (num 5) ;; setY (num 1) ;; .nil) := by by_turns 2
+theorem doDecl_break : RunsAs (doDecl .brk) (put n (num 5) ;; setY (num 1) ;; .nil) := by by_turns 2
 
-theorem doDecl_return :
-    RunsAs (doDecl .ret) (put n (num 5) ;; .nil) := by by_turns 2
+theorem doDecl_return : RunsAs (doDecl .ret) (put n (num 5) ;; .nil) := by by_turns 2
 
 /-! ### 4. A loop in a loop -/
 
@@ -338,8 +338,7 @@ theorem doDo_continue : RunsAs (doDo .cont)
     (put n (num 0) ;; put n (num 1) ;; setY (num 1) ;; setX (num 1) ;; put n (num 2) ;;
       setY (num 2) ;; setX (num 2) ;; setY (num 7) ;; .nil) := by by_turns 3
 
-theorem doDo_return :
-    RunsAs (doDo .ret) (put n (num 0) ;; put n (num 1) ;; .nil) := by by_turns 2
+theorem doDo_return : RunsAs (doDo .ret) (put n (num 0) ;; put n (num 1) ;; .nil) := by by_turns 2
 
 /-- After an inner loop, the outer loop's own `break` and `continue`:
 `for (n = 0; n < 3; n++) { while (true) break; if (b) continue; break; }`. -/
@@ -469,7 +468,8 @@ theorem grows_return : RunsAs (grows .ret)
 
 /-- The programs above, each with the locals it leaves. -/
 def hunted : List ((Δ : Ctx) × XProg K G Δ) :=
-  [⟨_, forPrefix⟩, ⟨_, doPrefix⟩, ⟨_, forPrefixHalt⟩, ⟨_, doPrefixHalt⟩, ⟨_, forUpdateHalt⟩,
+  [⟨_, forPrefix .brk⟩, ⟨_, forPrefix .cont⟩, ⟨_, forPrefix .ret⟩,
+    ⟨_, doPrefix⟩, ⟨_, forPrefixHalt⟩, ⟨_, doPrefixHalt⟩, ⟨_, forUpdateHalt⟩,
     ⟨_, forUpdateWrites⟩, ⟨_, forDecl .brk⟩, ⟨_, forDecl .ret⟩, ⟨_, doDecl .brk⟩,
     ⟨_, doDecl .ret⟩, ⟨_, forFor .brk⟩, ⟨_, forFor .ret⟩, ⟨_, doDo .brk⟩, ⟨_, doDo .cont⟩,
     ⟨_, doDo .ret⟩, ⟨_, innerThenOuter⟩, ⟨_, nested .brk⟩, ⟨_, nested .cont⟩, ⟨_, nested .ret⟩,
@@ -479,7 +479,8 @@ def hunted : List ((Δ : Ctx) × XProg K G Δ) :=
 /-- `LowerLoopsCorrect` holds at each of them, from every state. -/
 theorem hunted_agree : ∀ X ∈ hunted, Agrees X.2 := by
   simp only [hunted, List.forall_mem_cons]
-  exact ⟨forPrefix_runs.agrees, doPrefix_runs.agrees, forPrefixHalt_runs.agrees,
+  exact ⟨forPrefix_break.agrees, forPrefix_continue.agrees, forPrefix_return.agrees,
+    doPrefix_runs.agrees, forPrefixHalt_runs.agrees,
     doPrefixHalt_runs.agrees, forUpdateHalt_runs.agrees, forUpdateWrites_runs.agrees,
     forDecl_break.agrees, forDecl_return.agrees, doDecl_break.agrees, doDecl_return.agrees,
     forFor_break.agrees, forFor_return.agrees, doDo_break.agrees, doDo_continue.agrees,
