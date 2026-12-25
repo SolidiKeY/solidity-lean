@@ -4344,6 +4344,7 @@ import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags
