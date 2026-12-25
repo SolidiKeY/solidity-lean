@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2563
+info: verifier 2565
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -225,7 +225,7 @@ Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: Enum PiggyBank PiggyBankProofs Purchase Stages
-Solidity.Examples.MutationKills: HashKeccak TypingRuns
+Solidity.Examples.MutationKills: HashKeccak StipendRule TypingRuns
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
@@ -315,6 +315,7 @@ Solidity.Source.InferV2: Udvt UdvtTyping
 Solidity.Source.ModelWidthV2: Evaluation Typing
 Solidity.Source.Preservation: AllocatingControls AllocatingFragment AllocationBodyControls AllocationControls AllocationSites ArrayLiteralControls ArrayLiterals CallFrames CallerReferenceControls Combinators Encoding EncodingArguments EncodingVariantControls EncodingVariants Expressions Fragment FrameControls Frames LocalFrames MemberPacking MemoryBodies MemoryBodyCalls MemoryBodyControls MemoryBranchControls MemoryExpressions NewArrayFragment NewArrayFragmentControls Reads ReferenceArguments ReferenceReturnControls ReferenceReturns ResultValidity StatementFrames Statements StorageCopyControls ValueConversions
 Solidity.Source.Progress: StaticDepthReachability
+Solidity.Stipend: Rule
 Solidity.Storage: HashedKeccak HashedLayout HashedSeparation
 Solidity.Storage.Representation: ArrayControls Arrays Controls Frames GraphCompatibility GraphControls GraphFrames GraphLayout GraphRepresentation Members Model Reads Transport TransportControls UpdateControls Updates Words
 Solidity.Syntax: Checked CheckedExact Contract DispatchChain Elab Grammar Inlined Join LoopWarnings Numeric NumericV2 NumericV2Controls NumericV2Correct PushSource Quote QuoteMemoV2 Raw Scoped Splice StringLaws
