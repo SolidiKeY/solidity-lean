@@ -21,8 +21,8 @@ postcondition where it ends (`Checked.exitInv_post`, `run_post`).
 
 The weakened `I`, which the lowering keeps, fails at a head after `break`,
 `return` or a false condition with an effect (`weakened_fails`).  In the
-`continue` loop it holds at every head (`cont_weakened_holds`), but gives no
-postcondition (`cont_weakened_exit`).  A turn need not keep `go → I` where
+`continue` loop it holds at every head (`cont_weakened_holds`), but does not
+give the postcondition (`cont_weakened_exit`).  A turn need not keep `go → I` where
 `cnt` is set (`goInv_not_kept`).
 -/
 
@@ -82,7 +82,6 @@ def low (σ : State C0 G) (go cnt brk ret : Bool) : State C0 LG :=
 
 theorem at_surj (σ : State C0 G) : ∃ ρ a b, σ = at_ ρ a b :=
   ⟨{ σ with env := () }, σ.env.1, σ.env.2.1, rfl⟩
-
 theorem low_surj (τ : State C0 LG) : ∃ σ g k b r, τ = low σ g k b r :=
   ⟨{ τ with env := τ.env.2.2.2.2 }, τ.env.1, τ.env.2.1, τ.env.2.2.1, τ.env.2.2.2.1, rfl⟩
 
@@ -287,7 +286,7 @@ theorem run_post (h : Checked L iter post) (hσ : Holds L.I σ) {s : Stmt C0 G G
 
 end Checked
 
-/-! ## The programs -/
+/-! ## The programs, checked -/
 
 /-- `x == a && y == b`. -/
 def both (a b : Val C0 G .uint) : Val C0 G .bool := vand (eq x a) (eq y b)
@@ -346,8 +345,6 @@ def effIter : Prog C0 LG (.val .bool :: LG) :=
   forLowered (.drop .refl) ⟨.here, none⟩ effLoop.pre effLoop.c effLoop.upd
     (.cons ((inc y).wk (.drop th)).2.2 .nil)
 
-/-! ## The checks -/
-
 theorem same_lt {ρ : State C0 []} {a b : PrimTy.uint.Denote} :
     Holds (vand (eq x (.simple (.local y))) (lt x (lit 3))) (at_ ρ a b) ↔ a.1 = b.1 ∧ a.1 < 3 := by
   rw [holds_and, holds_ok (i := decide (a.1 = b.1)) rfl, holds_ok (i := decide (a.1 < 3)) rfl,
@@ -370,19 +367,22 @@ local macro "each_value" a:ident b:ident h:ident : tactic => `(tactic| (
   rcases n with _ | _ | _ | _ | _ | n <;> rcases m with _ | _ | _ | _ | _ | m <;>
     first | (exfalso; omega) | kernel_rfl))
 
-theorem break_checked : Checked (jumpLoop .brk) (jumpIter brkIx) (both (lit 2) (lit 0)) where
-  lowers := rfl
-  src _ a b _ _ h := by have h := same_lt.mp h; each_value a b h
-  low _ a b h := by have h := same_lt.mp h; each_value a b h
-  fell _ := nofun
-  jumped _ h := h
+theorem jump_checked {j : XStmt C0 G G} {f : Idx LG (.val .bool)}
+    (h : j = .brk ∧ f = brkIx ∨ j = .ret ∧ f = retIx) :
+    Checked (jumpLoop j) (jumpIter f) (both (lit 2) (lit 0)) := by
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := h
+  all_goals exact {
+    lowers := rfl
+    src _ a b _ _ h := by have h := same_lt.mp h; each_value a b h
+    low _ a b h := by have h := same_lt.mp h; each_value a b h
+    fell _ := nofun
+    jumped _ h := h }
 
-theorem ret_checked : Checked (jumpLoop .ret) (jumpIter retIx) (both (lit 2) (lit 0)) where
-  lowers := rfl
-  src _ a b _ _ h := by have h := same_lt.mp h; each_value a b h
-  low _ a b h := by have h := same_lt.mp h; each_value a b h
-  fell _ := nofun
-  jumped _ h := h
+theorem break_checked : Checked (jumpLoop .brk) (jumpIter brkIx) (both (lit 2) (lit 0)) :=
+  jump_checked (.inl ⟨rfl, rfl⟩)
+
+theorem ret_checked : Checked (jumpLoop .ret) (jumpIter retIx) (both (lit 2) (lit 0)) :=
+  jump_checked (.inr ⟨rfl, rfl⟩)
 
 theorem cont_checked : Checked contLoop contIter (vand (eq x (lit 4)) (lt y (lit 5))) where
   lowers := rfl
@@ -468,8 +468,6 @@ theorem runs : Runs (jumpLoop .brk).prog (st 0 0) (ends 2 0) ∧
     ⟨_, ret_checked.lowers, by kernel_rfl, by kernel_rfl⟩,
     ⟨_, cont_checked.lowers, by kernel_rfl, by kernel_rfl⟩,
     ⟨_, eff_checked.lowers, by kernel_rfl, by kernel_rfl⟩⟩
-
-/-! ## Axioms -/
 
 /-- info: 'Solidity.LoweredInvariant.break_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms break_checked
