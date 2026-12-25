@@ -1021,6 +1021,7 @@ TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
 TotalSpecs.Voting	397823	c06a57018b78f631
 TotalSpecs.WadMath	706007	c06a57018b78f631
+TotalSpecs.Withdrawal	226274	c06a57018b78f631
 TotalSpecs.WithdrawalContract	569509	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
