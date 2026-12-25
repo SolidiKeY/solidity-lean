@@ -2671,7 +2671,7 @@ const featureBindings = bindFeatures(specs, {
   },
   'vscode/test/features/gutter/code-lens.test.cjs': {
     'an analysed document without a report offers Verify per compiler symbol, addressed by position': ['visual:open:code-lenses', 'visual:first-feedback:code-lenses'],
-    'a running job replaces Verify by Cancel only on the declarations it covers': ['visual:verified:code-lenses', 'visual:proof-broken:code-lenses', 'visual:proof-fixed:code-lenses'],
+    'a running job replaces Verify by Cancel only on the declarations it covers': ['visual:verified:code-lenses', 'visual:proof-broken:code-lenses'],
     'symbol lenses are served by the one client command pair, with the lens target as sent': ['callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest', 'callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest'],
   },
   'vscode/test/features/gutter/gutter-view.test.cjs': {
@@ -2696,7 +2696,7 @@ const featureBindings = bindFeatures(specs, {
     'an edit keeps earlier outcomes as obsolete lines and stale symbols; re-verification shows verifying': ['visual:proof-fixed:gutter', 'live-method:dafny/verification/status/gutter'],
     'a compiler failure reports resolution-error lines, and no symbol can be verified': ['live-method:dafny/verification/status/gutter'],
     'only reported failures are errors; undecided rows stay stale and draw no error': ['live-method:dafny/verification/status/gutter'],
-    'after one symbol is verified the other declarations keep their lens, and a running job shows Cancel': ['visual:verified:code-lenses', 'visual:proof-fixed:code-lenses'],
+    'after one symbol is verified the other declarations keep their lens, and a running job shows Cancel': ['visual:verified:code-lenses'],
   },
   'vscode/test/features/gutter/symbol-status.test.cjs': {
     'the client subscribes to the original notification methods and sends the original requests': [

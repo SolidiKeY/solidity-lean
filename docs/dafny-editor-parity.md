@@ -2264,34 +2264,28 @@ only, not native recovery, screenshots, raster correspondence or parity.
 
 ## Executed row verification
 
-The [inventory descriptor](dafny-editor-features.json) classifies all491 restored
+The [inventory descriptor](dafny-editor-features.json) classifies all 491 restored
 rows: **473 fail, 15 missing, 3 notApplicable, 0 pass; zero unexamined rows**.
-The93 capabilities and398 mechanical obligations include seven rows beyond the
-assignment's older391 count. `verification.columns`/`.definitions` decode rows.
+They are 93 capabilities and 398 mechanical obligations; `verification.columns`
+and `.definitions` decode them.
 
-Rows execute interface/source queries, stdio comparisons or named assertions.
-Capabilities aggregate constituents. Injected registrations, assertions or
-constituents make capability summaries `injected`; evidence retains constituent
-modes. Mechanical `native` means local stdio initialize only, with injected
-supporting controls, never full native row execution or proof.
+Probes run interface/source queries, stdio comparisons or named assertions.
+Capabilities aggregate constituents and keep their modes in the evidence. Mode
+`injected` means some injected part; `native` means a local stdio initialize
+only, never full native row execution or proof.
 
-Fail includes unmet original native/default/rendered/lifecycle/two-judge gates.
-Missing identifies absent interfaces; marker searches alone cannot prove
-semantic absence. Three upstream test callsites are N/A. No full row passes;
-infrastructure regressions are under `vscode/test/parity-rows/`.
+391 rows also bind 439 tests of 94 files under `vscode/test/features`, beside
+their original controls and replacing none. None uses a real editor. A skipped
+one stays an unmet reason; a failed or unexecuted one stops the audit.
 
-392 rows also bind 439 tests of 94 files under `vscode/test/features`. A feature
-binding is extra evidence: it stands beside the original bindings, replaces none
-of them, and is one more unmet reason when it did not pass. These tests inject
-the editor, and many of them the compiler or the proof backend. The 14 rows with
-an original control skipped here (native Lean backend, or recordings outside
-git) still list it as unmet. The 15 missing rows are seven Dafny settings without
-a counterpart in `package.json`, their contribution rows, and server
-installation (no version setting). Native obligations stay with `dp1-editor-parity-native-matrix`.
+Fail includes unmet native/default/rendered/lifecycle/two-judge gates, and
+original controls skipped here (14 rows). Missing means an absent interface:
+seven Dafny settings, their contribution rows and server installation. Three
+upstream test callsites are N/A. Full parity is not established.
 
-Run `node vscode/parity/row-audit.cjs --check --output /absolute/private/report.json`.
-Its report lists fail/missing rows and parent features for dp2. CI's existing
-`discover.cjs --check` invokes it. Controls run one file after another in one
-observation with one 180-second deadline (134 s here on 4 cores). Digest-only CI uses frozen probe fixtures, not restored native evidence.
-Fresh execution checks all491 statuses, modes and reasons against the catalog;
-`--record` refreshes classifications. Source/probe hashes must stay stable. No paired VS Code/Dafny appearance or macOS claim follows.
+`node vscode/parity/row-audit.cjs --check --output /absolute/private/report.json`
+compares statuses, modes and reasons with the catalog and lists open rows;
+`--record` refreshes it. CI runs it through `discover.cjs --check`. It needs Linux
+(some bound files skip elsewhere) and runs files serially within one 180-second
+deadline (134 s on 4 cores). Digest-only CI uses frozen probe fixtures.
+No paired VS Code/Dafny appearance or macOS claim follows.
