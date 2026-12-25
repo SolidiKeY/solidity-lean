@@ -742,6 +742,7 @@ SpecPredicates.GlobalUpdates	3854	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
 SpecPredicates.Printed	923	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
+SpecPredicates.Solvent	298439	c06a57018b78f631
 SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394

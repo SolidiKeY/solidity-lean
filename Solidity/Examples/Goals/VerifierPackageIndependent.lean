@@ -248,7 +248,7 @@ Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMemb
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Notation Print Symbols Term Values
-Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Meaning Printed Rewriting TotalUpdates UseLemma
+Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Meaning Printed Rewriting Solvent TotalUpdates UseLemma
 Solidity.Examples.Stress: PaymentChannel RebasingToken
 Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Transfer TransferFrom
