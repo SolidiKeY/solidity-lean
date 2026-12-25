@@ -4,36 +4,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.assignment_value": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.bytes_base_first": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.bytes_index_panic": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.callee_before_argument_IR": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.callee_checked": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.callee_once": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.compound_value_before_target": [
   "Classical.choice",
   "Quot.sound",
@@ -88,16 +58,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.push_operand_once": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.push_target_after_base": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.rebound_alias_base": [
   "Classical.choice",
   "Quot.sound",
@@ -117,11 +77,6 @@
   "propext"
  ],
  "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.self_require_reads_arguments": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.storage_bytes_copied": [
   "Classical.choice",
   "Quot.sound",
   "propext"
