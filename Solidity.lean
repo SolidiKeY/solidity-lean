@@ -4371,6 +4371,7 @@ import Solidity.Semantics.Surface.LowerCorrect.ForTarget
 import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
+import Solidity.Semantics.Surface.LowerCorrect.Relation
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape

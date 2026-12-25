@@ -5,12 +5,13 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
 /-! `BuiltinBounds` is satisfiable for every hoisted output (`simple`), but that
 instance conflicts with a statement's descent to its initializer, which needs a
 relation `R` bounding the outputs. `layered`, in `Nat × Nat`, meets at one `R`
-(`Tame`) the structural bounds and those of the early built-ins
-together, and descends into loop bodies and initializers. The slice bounds are met by
-`simple` at `Shorter` (`simple_slice`); that `layered` meets them is not proved here,
-and no `R` admitting every output meets them (`unbounded_slices_conflict`). That a
-production knot's outputs lie in `Tame` or `Shorter` is not proved here. Neither
-potential is `rankV3`, and nothing here proves `Solidity.Goals.elabKernelTotal`. -/
+(`Tame`) the structural bounds and those of the early built-ins together, and descends
+into loop bodies and initializers. The slice bounds are met by `simple` at `Shorter`
+(`simple_slice`); that `layered` meets them is not proved here. No potential in a transitive
+order meets them and the structural bounds at the `R` admitting every output
+(`unbounded_slices_conflict`). That a production knot's outputs lie in `Tame` or `Shorter`
+is not proved here. Neither potential is `rankV3`, and nothing here proves
+`Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.Examples.ElabTotal.HoistBuiltinDecreases
 open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCallHeight ElabCaptureProof
 
@@ -312,8 +313,8 @@ where
       · exact absurd hf (by unfold bytesLitName; decide)
     simp only [callWeight, this, Bool.false_eq_true, if_false]; omega
 
-/-- If every output is admitted, no order meets the slice bounds: the captured base of
-a byte index may be the call itself. So `R` must bound the outputs. -/
+/-- If every output is admitted, no transitive order meets the slice and structural bounds
+together: the captured base of a byte index may be the call itself. -/
 theorem unbounded_slices_conflict {C : Contract} {α : Type} [WellFoundedRelation α]
     {p : ElabV2.Call → ElabScope → α} (trans : Transitive α)
     (B : BuiltinBoundsV2 (MemberRequest C) (Generated fun _ _ => True) p) :
