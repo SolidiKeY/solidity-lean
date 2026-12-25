@@ -14,7 +14,7 @@ Proved below the call, in every contract:
 * `#bytesIndex`, `#sliceIndex`, `#sliceAt`, `#sliceLength`, `#sliceDecode`, `#sliceCopy`: every
   expression and statement but the statements that opening a view puts before them;
 * `abi.decode`: its internal request; the internal decoder: the copy of its byte string, and the
-  blocks of `bool`, `address`, `uint` and `uint256`.
+  blocks of `bool`, `address`, `uint` and `uint256`, and of `bytes` and `string`.
 
 Not below the call:
 * the internal decoder of a type read through a conversion `T(w)`, as `int256`, where the byte
@@ -29,8 +29,10 @@ Open: the statements that open a view. `prelude_cost` bounds them from the named
 `Rewrites`, and `prelude_unbounded` shows that some hypothesis on the rewrites is needed. The
 rewrites of production are `partial`, so `Rewrites` is not proved for them.
 
-Not covered yet: the decoder's blocks for byte strings, enums,
-structs, arrays and nested types, and decoding into a tuple, whose parent is a statement. -/
+`decode_below` covers every other block of the decoder from the named hypothesis `DecodeRoom`,
+which is sufficient, not claimed to be the weakest: whether narrow signed types, structs of values
+and arrays of values stay below the call without it is open. Decoding into a tuple, whose parent is
+a statement, is not covered. -/
 namespace Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts
 open Semantics RankPotential ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases
   Correctness.Lowering.Total.FunctionTypeParserLaws
@@ -748,6 +750,446 @@ theorem written_arrays (k : Nat) :
     rw [abiTyExpr?_name, if_pos ends, drop, ih]
     rfl
 
+/-! ## The nested reader and the internal decoder, with room -/
+
+section Bounds
+omit [FreshNames]
+
+theorem bounds_below {d : ByteSrc} {o k : RawExpr} {e : Nat} (light : Light C d m e)
+    (ho : weight C o + 10 < n) (hk : weight C k + 6 < n) (hm : m + 13 < n) :
+    Below C sc n (abiBounds d o k) := by
+  have := light.len
+  simp only [Below, abiBounds, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
+    and_true]
+  constructor <;> statement_cost
+
+theorem seqBounds_below {d : ByteSrc} {q k : RawExpr} {e : Nat} (stride : Nat) (light : Light C d m e)
+    (hq : weight C q + 14 < n) (hk : weight C k + 6 < n) (hm : m + 13 < n) :
+    Below C sc n (abiSeqBounds d stride k q) := by
+  have := light.len
+  unfold abiSeqBounds
+  refine List.forall_mem_append.mpr ⟨List.forall_mem_singleton.mpr (by statement_cost), ?_⟩
+  split
+  · nofun
+  · exact List.forall_mem_singleton.mpr (by statement_cost)
+
+/-- A counting loop costs one more than its body. -/
+theorem loop_below {i : String} {l : RawExpr} {b : List RawStmt} (hl : weight C l + 6 < n)
+    (hn : 12 < n) (body : Below C sc (n - 1) b) :
+    stmtCost C sc (.whileLoop {} (.binop .lt (.name i) l) b) < n := by
+  refine stmtCost_lt (by omega) ?_ ?_
+  · simp only [ElabV3.statementCallExprs, RawStmt.exprs, RawLoopSpec.exprs, Option.toList,
+      List.flatMap_nil, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
+      false_implies, implies_true, and_true, weight, binary, BinOp.shortCircuits,
+      Bool.false_eq_true, if_false]
+    omega
+  · simpa only [RawStmt.blocks, List.forall_mem_singleton] using body
+
+end Bounds
+
+mutual
+/-- How far the nested reader of a type raises a cost: one for each loop, and four for each
+struct, whose static members are read at a position one addition longer. -/
+def depth : AbiTy → Nat
+  | .val _ => 0
+  | .bytes => 1
+  | .arr e | .fixed e _ => 1 + depth e
+  | .tuple _ ms => 4 + depths ms
+/-- The maximum over the members of a struct. -/
+def depths : List (String × AbiTy) → Nat
+  | [] => 0
+  | (_, t) :: ms => max (depth t) (depths ms)
+end
+
+omit [FreshNames] in
+theorem depth_member {f : String} {t : AbiTy} {ms : List (String × AbiTy)} (h : (f, t) ∈ ms) :
+    depth t ≤ depths ms := by
+  induction ms with
+  | nil => cases h
+  | cons p ms ih =>
+    obtain ⟨g, u⟩ := p
+    simp only [depths]
+    rcases List.mem_cons.mp h with h | h
+    · cases h; omega
+    · have := ih h; omega
+
+/-- Room in `n` for every word read at a position of weight at most `q`, below `k` levels. -/
+structure Room (C : Contract) (m e q k n : Nat) : Prop where
+  reads : unit C + 32 + m + e + q + k < n
+  convert : ∀ T w, Converts C T → weight C (.call T [.name w]) + 2 + k < n
+
+omit [FreshNames] in
+theorem Room.mono {e q k q' k' n' : Nat} (r : Room C m e q k n)
+    (hq : q' + k' + n ≤ q + k + n') (hk : k' + n ≤ k + n') : Room C m e q' k' n' := by
+  have := r.reads
+  refine ⟨by omega, fun T w h => ?_⟩
+  have := r.convert T w h
+  omega
+
+/-- One checked word: its statements, and a value that a declaration can hold. -/
+theorem wordAt_cost {d : ByteSrc} {p : RawExpr} {k z : Nat} (kind : AbiKind) (light : Light C d m z)
+    (room : Room C m z (weight C p) k n) :
+    Obs (abiWordAt d kind p) fun out => Below C sc n out.1 ∧ weight C out.2 + 1 < n ∧
+      (kind = .uint 256 → ∃ w, out.2 = .name w) := by
+  have := room.reads
+  have := light.two
+  have := light.one
+  unfold abiWordAt
+  refine obs_any fun w => ?_
+  split
+  · rename_i ss v h
+    obtain ⟨hs, hv⟩ := word_cost (C := C) (sc := sc) (n := n) h (reads light p) (by omega) (by omega)
+      (fun _ => by omega)
+    refine obs_pure ⟨List.forall_mem_append.mpr
+      ⟨bounds_below light (by omega) (by simp only [weight]; omega) (by omega), hs⟩, ?_, ?_⟩
+    · dsimp only
+      rcases hv with hv | ⟨T, conv, rfl⟩
+      · omega
+      · have := room.convert T w conv; omega
+    · rintro rfl
+      rw [show (AbiKind.uint 256).tyName = "uint256" by decide] at h
+      cases h
+      exact ⟨w, rfl⟩
+  · exact obs_throw
+
+omit [FreshNames] in
+private theorem forIn_obs {α β : Type} (xs : List α) (b : β) (f : α → β → ElabM (ForInStep β))
+    (P : β → Prop) (hb : P b) (hf : ∀ a ∈ xs, ∀ b, P b → Obs (f a b) fun
+      | .done b | .yield b => P b) : Obs (forIn xs b f) P := by
+  induction xs generalizing b with
+  | nil => simpa only [List.forIn_nil] using obs_pure hb
+  | cons a xs ih =>
+    rw [List.forIn_cons]
+    refine obs_bind (hf a List.mem_cons_self b hb) fun step hs => ?_
+    cases step with
+    | done b => exact obs_pure hs
+    | yield b => exact ih b hs fun a ha => hf a (List.mem_cons_of_mem _ ha)
+
+/-- What stores a value `v` of the reader costs at most two more than `v` weighs. -/
+abbrev Stores (C : Contract) (sc : ElabScope) (n : Nat) (put : RawExpr → RawStmt) : Prop :=
+  ∀ v, weight C v + 1 < n → stmtCost C sc (put v) < n
+
+omit [FreshNames] in
+theorem index_stores (x i : String) (hn : 4 < n) :
+    Stores C sc n fun v => .assign (.index (.name x) (.name i)) v := fun v hv => by statement_cost
+
+/-- The reader of a sequence, from the reader of its element one level deeper. -/
+theorem seqRead_below {d : ByteSrc} {e : AbiTy} {T : RawTy} {L q : RawExpr}
+    {put : RawExpr → RawExpr → RawStmt} {below : List (String × Nat)} {key : String} {z : Nat}
+    (light : Light C d m z) (hL : weight C L = 1)
+    (hq : weight C q + 14 < n)
+    (room : Room C m z 1 (1 + depth e) n)
+    (element : ∀ pos i, Obs (abiReadGen C d e T (.name pos) (put (.name i)) below key)
+      (Below C sc (n - 1))) :
+    Obs (abiSeqReadGen C d e T L q put below key) (Below C sc n) := by
+  have := room.reads
+  have := light.two
+  have := light.one
+  rw [abiSeqReadGen_eq C d e T L q put below key]
+  refine obs_any fun i => obs_any fun pos => obs_any fun qn => ?_
+  dsimp only
+  have loop {body : List RawStmt} (hbody : Below C sc (n - 1) body) : Below C sc n
+      ([.decl (.named "uint") qn (some q)] ++ abiSeqBounds d e.headSize L (.name qn) ++
+        [.decl (.named "uint") i (some (.num 0)), .whileLoop {} (.binop .lt (.name i) L)
+          ([.decl (.named "uint") pos (some (.binop .add (.name qn)
+            (.binop .mul (.num e.headSize) (.name i))))] ++ body ++
+            [.assign (.name i) (.binop .add (.name i) (.num 1))])]) := by
+    simp only [Below, List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
+      implies_true, and_true]
+    refine ⟨⟨by statement_cost, seqBounds_below _ light (by simp only [weight]; omega) (by omega)
+      (by omega)⟩, by statement_cost, loop_below (by omega) (by omega) ?_⟩
+    simp only [Below, List.forall_mem_append, List.forall_mem_singleton]
+    exact ⟨⟨by statement_cost, hbody⟩, by statement_cost⟩
+  split
+  · exact obs_bind (element pos i) fun body h => obs_pure (loop h)
+  · refine obs_bind (wordAt_cost (C := C) (sc := sc) (n := n - 1) (k := 0) (.uint 256) light
+      (room.mono (by simp only [weight]; omega) (by omega))) ?_
+    rintro ⟨s1, off⟩ ⟨h1, _, name⟩
+    obtain ⟨o, rfl⟩ := name rfl
+    refine obs_any fun at0 => obs_bind (element at0 i) fun ss hss => obs_pure (loop ?_)
+    simp only [Below, List.forall_mem_append, List.forall_mem_singleton]
+    exact ⟨⟨⟨h1, bounds_below light (by simp only [weight]; omega) (by simp only [weight]; omega)
+      (by omega)⟩, by statement_cost⟩, hss⟩
+
+/-- **The nested reader** at every type: each statement costs less than any `n` with `Room`
+for the type's `depth`. -/
+theorem read_below {d : ByteSrc} {z : Nat} (light : Light C d m z) (t : AbiTy) (T : RawTy) (p : RawExpr)
+    (put : RawExpr → RawStmt) (below : List (String × Nat)) (key : String) {n : Nat}
+    (room : Room C m z (weight C p) (depth t) n) (store : Stores C sc n put) :
+    Obs (abiReadGen C d t T p put below key) (Below C sc n) := by
+  have := room.reads
+  have := light.two
+  have := light.one
+  have := weight_pos (C := C) p
+  have add := addN_weight (C := C) p 32
+  have hp : weight C p + 14 < n := by omega
+  have hq : weight C (p.addN 32) + 14 < n := by omega
+  have named (x : String) : stmtCost C sc (put (.name x)) < n :=
+    store _ (by simp only [weight]; omega)
+  rw [abiReadGen_eq C d t T p put below key]
+  match t with
+  | .val k =>
+    refine obs_bind (wordAt_cost (C := C) (sc := sc) k light room) ?_
+    rintro ⟨ss, v⟩ ⟨hs, hv, _⟩
+    dsimp only at hs hv ⊢
+    have leaf (T : RawTy) (w : String) (b : Nat) {s : RawStmt} (hp : stmtCost C sc s < n) :
+        Below C sc n (ss ++ [.decl T w (some v), .require (.binop .lt (.name w) (.num b)), s]) := by
+      simp only [Below, List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil,
+        false_implies, implies_true, and_true]
+      exact ⟨hs, by statement_cost, by statement_cost, hp⟩
+    have plain : Below C sc n (ss ++ [put v]) :=
+      List.forall_mem_append.mpr ⟨hs, List.forall_mem_singleton.mpr (store v hv)⟩
+    split
+    · exact obs_any fun w => obs_pure (leaf _ _ _ (named w))
+    · split
+      · rename_i E
+        split
+        · rename_i ms enum
+          refine obs_any fun _ => obs_any fun w => obs_pure (leaf _ _ _ (store _ ?_))
+          have := room.convert E w (.inr (.inr (.inr (by rw [enum]; rfl))))
+          omega
+        · exact obs_pure plain
+      · exact obs_pure plain
+  | .bytes =>
+    simp only [depth] at *
+    refine obs_bind (wordAt_cost (C := C) (sc := sc) (.uint 256) light room) ?_
+    rintro ⟨s1, L⟩ ⟨h1, hL, _⟩
+    dsimp only at h1 hL ⊢
+    refine obs_any fun k => obs_any fun x => obs_any fun j => obs_pure ?_
+    have byte := light.byte (.binop .add (p.addN 32) (.name j))
+    simp only [weight, binary, BinOp.shortCircuits, Bool.false_eq_true, if_false] at byte
+    simp only [Below, List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil,
+      false_implies, implies_true, and_true]
+    refine ⟨⟨⟨h1, by statement_cost⟩, bounds_below light (by omega) (by simp only [weight]; omega)
+      (by omega)⟩, by statement_cost, by statement_cost,
+      loop_below (by simp only [weight]; omega) (by omega) ?_, named _⟩
+    simp only [Below, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨by statement_cost, by statement_cost⟩
+  | .arr e =>
+    simp only [depth] at *
+    refine obs_bind (wordAt_cost (C := C) (sc := sc) (.uint 256) light room) ?_
+    rintro ⟨s1, L⟩ ⟨h1, hL, _⟩
+    dsimp only at h1 hL ⊢
+    refine obs_any fun k => obs_any fun x => obs_bind
+      (seqRead_below light rfl hq (room.mono (by omega) (by omega)) fun pos i =>
+          read_below light e _ _ _ _ _ (room.mono (by simp only [weight]; omega) (by omega))
+            (index_stores _ i (by omega))) fun ss hss => obs_pure ?_
+    simp only [Below, List.forall_mem_append, List.forall_mem_singleton]
+    exact ⟨⟨⟨⟨⟨h1, by statement_cost⟩, seqBounds_below _ light (by omega) (by simp only [weight]; omega)
+      (by omega)⟩, by statement_cost⟩, hss⟩, named _⟩
+  | .fixed e k =>
+    simp only [depth] at *
+    refine obs_any fun x => obs_bind
+      (seqRead_below light rfl hp (room.mono (by omega) (by omega)) fun pos i =>
+          read_below light e _ _ _ _ _ (room.mono (by simp only [weight]; omega) (by omega))
+            (index_stores _ i (by omega))) fun ss hss => obs_pure ?_
+    simp only [Below, List.forall_mem_append, List.forall_mem_singleton]
+    exact ⟨⟨⟨seqBounds_below _ light (by omega) (by simp only [weight]; omega)
+      (by omega), by statement_cost⟩, hss⟩, named _⟩
+  | .tuple s ms =>
+    simp only [depth] at *
+    refine obs_any fun x => ?_
+    dsimp only
+    refine obs_bind (P := fun st => Below C sc n st.2) (forIn_obs _ _ _ _ ?_ ?_) fun st hst =>
+      obs_pure (List.forall_mem_append.mpr ⟨hst, List.forall_mem_singleton.mpr (named _)⟩)
+    · simp only [Below, List.forall_mem_append, List.forall_mem_singleton]
+      exact ⟨bounds_below light (by omega) (by simp only [weight]; omega) (by omega),
+        by statement_cost⟩
+    · rintro ⟨f, mt⟩ hm ⟨hp, ss⟩ hs
+      have small := depth_member hm
+      have := List.sizeOf_lt_of_mem hm
+      have pos := addN_weight (C := C) p hp
+      have store' : Stores C sc n fun v => .assign (.field (.name (toString x)) f) v := fun v hv => by
+        statement_cost
+      dsimp only at hs ⊢
+      split
+      · refine obs_bind (wordAt_cost (C := C) (sc := sc) (n := n) (k := 0) (.uint 256) light
+          (room.mono (by omega) (by omega))) ?_
+        rintro ⟨s1, off⟩ ⟨h1, _, name⟩
+        obtain ⟨o, rfl⟩ := name rfl
+        refine obs_any fun at0 => obs_bind (read_below light mt _ _ _ _ _
+          (room.mono (by simp only [weight]; omega) (by omega)) store') fun r hr => obs_pure ?_
+        simp only [Below, List.forall_mem_append, List.forall_mem_singleton]
+        exact ⟨⟨⟨⟨hs, h1⟩, bounds_below light (by omega) (by simp only [weight]; omega) (by omega)⟩,
+          by statement_cost⟩, hr⟩
+      · refine obs_bind (read_below light mt _ _ _ _ _
+          (room.mono (by omega) (by omega)) store') fun r hr => obs_pure ?_
+        exact List.forall_mem_append.mpr ⟨hs, hr⟩
+termination_by sizeOf t
+decreasing_by
+  all_goals simp_wf
+  all_goals first | omega | (simp at this; omega)
+
+/-! ## The internal decoder, block by block -/
+
+omit [FreshNames] in
+theorem pairs_mem {α β : Type} {R : α → β → Prop} {xs : List α} {ys : List β}
+    (h : AbiDecodePairs R xs ys) {y : β} (hy : y ∈ ys) : ∃ x, R x y := by
+  induction h with
+  | nil => cases hy
+  | cons r _ ih => exact (List.mem_cons.mp hy).elim (fun e => ⟨_, e ▸ r⟩) ih
+
+/-- The nesting that the reader of the type written `Te` adds. -/
+def typeDepth (C : Contract) (Te : RawExpr) : Nat :=
+  match abiDecodeTy? C Te with
+  | some (t, _) => depth t
+  | none => 0
+
+/-- **The hypothesis that the landed potential does not meet in general**: the cutoff `n` leaves
+room for the words of the source, for each conversion, and for the loops of the type. -/
+abbrev DecodeRoom (C : Contract) (m z : Nat) (Te : RawExpr) (n : Nat) : Prop :=
+  Room C m z 9 (1 + typeDepth C Te) n
+
+/-- A word stored in a member, an element or a declaration. -/
+theorem word_below {sc₀ : ElabScope} {d : ByteSrc} {kind : AbiKind} {o : RawExpr}
+    {put : RawExpr → RawStmt} {ss : List RawStmt} {q k z : Nat} (light : Light C d m z)
+    (room : Room C m z q k n) (hq : weight C o ≤ q) (store : Stores C sc n put)
+    (h : AbiDecodeWord sc₀ d kind o put ss) : Below C sc n ss := by
+  obtain ⟨w, reads', v, _, read, rfl⟩ := h
+  have := room.reads
+  obtain ⟨hs, hv⟩ := word_cost (C := C) (sc := sc) (n := n) read (reads light o) (by omega) (by omega)
+    fun _ => by omega
+  refine List.forall_mem_append.mpr ⟨hs, List.forall_mem_singleton.mpr (store v ?_)⟩
+  rcases hv with hv | ⟨T, conv, rfl⟩
+  · omega
+  · have := room.convert T w conv; omega
+
+/-- **Every block of the internal decoder** but the one of a byte string (`bytesBody_below`):
+an enum, a value type, a nested type, a struct of values, and arrays of values. -/
+theorem decode_below {sc₀ : ElabScope} {d : ByteSrc} {Te : RawExpr} {i words z : Nat}
+    {ss : List RawStmt} (light : Light C d m z) (room : DecodeRoom C m z Te n)
+    (block : AbiDecodeStmts C sc₀ Te d i (headCheck d words) ss) : Below C sc n ss := by
+  have big := room.reads
+  have := light.two
+  have := light.one
+  have head : stmtCost C sc (headCheck d words) < n :=
+    headCheck_cost words (by have := light.len; omega)
+  have num (k : Nat) : weight C (.num k) = 1 := by rw [weight]
+  have word {T w : String} {ss : List RawStmt} {v : RawExpr}
+      (h : abiDecodeAt T d w (.num (32 * i)) = some (ss, v)) : Below C sc n ss ∧ weight C v + 1 < n := by
+    obtain ⟨hs, hv⟩ := word_cost (C := C) (sc := sc) (n := n) h (reads light _)
+      (by omega) (by rw [num]; omega) fun _ => by rw [num]; omega
+    refine ⟨hs, ?_⟩
+    rcases hv with hv | ⟨T, conv, rfl⟩
+    · rw [num] at hv; omega
+    · have := room.convert T w conv; omega
+  have nested {t : AbiTy} {T : RawTy} (ht : abiDecodeTy? C Te = some (t, T)) {p : RawExpr}
+      (hp : weight C p = 1) : Room C m z (weight C p) (depth t) n := by
+    have : typeDepth C Te = depth t := by unfold typeDepth; rw [ht]
+    exact room.mono (by omega) (by omega)
+  have declares (T : RawTy) (x : String) : Stores C sc n fun v => .declMemory T x (some v) :=
+    fun v hv => by statement_cost
+  have holds (T : RawTy) (x : String) : Stores C sc n fun v => .decl T x (some v) :=
+    fun v hv => by statement_cost
+  cases block with
+  | enum ty w x ms reads v ht he hr =>
+    have := room.convert ty w (.inr (.inr (.inr (by rw [he]; rfl))))
+    simp only [Below, List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
+      implies_true, and_true]
+    exact ⟨⟨head, (word hr).1⟩, by statement_cost, holds _ _ _ (by omega)⟩
+  | value ty w x reads v ht he hk hr =>
+    have := (word hr).2
+    simp only [Below, List.forall_mem_append, List.forall_mem_singleton]
+    exact ⟨⟨head, (word hr).1⟩, by statement_cost⟩
+  | nested t T x ss hg hk ht hb hd hr =>
+    obtain ⟨st, memo, st', memo', run⟩ := hr
+    exact List.forall_mem_append.mpr ⟨List.forall_mem_singleton.mpr head,
+      read_below light t T _ _ _ _ (nested ht (num _)) (declares T x) _ _ _ _ _ _ run⟩
+  | nestedDyn t T x at0 s1 ss off hg hk ht hb hd hw hr =>
+    obtain ⟨st, memo, st', memo', run⟩ := hr
+    obtain ⟨ut, umemo, ut', umemo', wrun⟩ := hw
+    have one : weight C (.name at0) = 1 := by rw [weight]
+    have := wordAt_cost (C := C) (sc := sc) (.uint 256) light (nested ht (num _)) _ _ _ _ _ _ wrun
+    have := this.2.1
+    dsimp only at this
+    simp only [Below, List.forall_mem_append, List.forall_mem_singleton]
+    exact ⟨head, ⟨(wordAt_cost (.uint 256) light (nested ht (num _)) _ _ _ _ _ _ wrun).1,
+      by statement_cost⟩, read_below light t T _ _ _ _ (nested ht one) (declares T x) _ _ _ _ _ _ run⟩
+  | struct st ty x reads hg hk ht hr =>
+    simp only [Below, List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
+      implies_true, and_true, List.mem_flatten]
+    refine ⟨⟨head, by statement_cost⟩, fun s ⟨r, hr', hs⟩ => ?_⟩
+    obtain ⟨⟨⟨g, kk⟩, j⟩, h⟩ := pairs_mem hr hr'
+    exact word_below light room (by rw [num]; omega) (fun v hv => by statement_cost) h s hs
+  | fixed kk k ty x len reads hg hk ht hr =>
+    simp only [Below, List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
+      implies_true, and_true, List.mem_flatten]
+    refine ⟨⟨head, by statement_cost⟩, fun s ⟨r, hr', hs⟩ => ?_⟩
+    obtain ⟨j, h⟩ := pairs_mem hr hr'
+    exact word_below light room (by rw [num]; omega) (fun v hv => by statement_cost) h s hs
+  | array kk ty x o L j body hg hk ht hr =>
+    have start : weight C ((RawExpr.name o).addN 32) = 5 := rfl
+    have hy := reads (C := C) light (.num (32 * i))
+    have hy' := reads (C := C) light (.name o)
+    rw [num] at hy
+    rw [show weight C (.name o) = 1 by rw [weight]] at hy'
+    simp only [Below, List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
+      implies_true, and_true]
+    refine ⟨⟨⟨⟨⟨head, assemble_below o 32 0 hy (by omega) (by omega)⟩,
+      bounds_below light (by simp only [weight]; omega) (by simp only [weight]; omega) (by omega)⟩,
+      assemble_below L 32 0 hy' (by omega) (by omega)⟩,
+      seqBounds_below _ light (by omega) (by simp only [weight]; omega) (by omega)⟩,
+      by statement_cost, by statement_cost, loop_below (by simp only [weight]; omega) (by omega) ?_⟩
+    refine List.forall_mem_append.mpr ⟨word_below (q := 9) (k := 0) light (room.mono (by omega) (by omega))
+      (by simp only [weight, start, binary, BinOp.shortCircuits, Bool.false_eq_true, if_false]; omega)
+      (fun v hv => by statement_cost) hr, ?_⟩
+    exact List.forall_mem_singleton.mpr (by statement_cost)
+
+/-- The block of `abiDecodeBytesWith`: the head word `o`, the length `L`, the copy `x`. -/
+def bytesBody (T : String) (d : ByteSrc) (h words : Nat) (o L x j : String) : List RawStmt :=
+  [.require (.binop .ge d.len (.num (32 * words)))] ++ abiAssemble d o (.num h) 32 ++
+    abiBounds d (.name o) (.num 32) ++ abiAssemble d L (.name o) 32 ++
+    abiBounds d ((RawExpr.name o).addN 32) (.name L) ++ [
+      .declMemory (.named T) x (some (.newArr (.named T) (.name L))),
+      .decl (.named "uint") j (some (.num 0)),
+      .whileLoop {} (.binop .lt (.name j) (.name L))
+        [.assign (.index (.name x) (.name j)) (abiByte d (.binop .add ((RawExpr.name o).addN 32) (.name j))),
+         .assign (.name j) (.binop .add (.name j) (.num 1))]]
+
+/-- It is the block that production elaborates. -/
+theorem bytesBody_eq (stmt : RawStmt → ElabM (SProg C)) (T : String) (d : ByteSrc) (h words : Nat) :
+    abiDecodeBytesWith C stmt T d h words = (do
+      let o := toString (← freshCapture "se")
+      let L := toString (← freshCapture "se")
+      let x := toString (← freshCapture "mv")
+      let j := toString (← freshCapture "se")
+      pure (← elabStmtsPWith C stmt (bytesBody T d h words o L x j), x)) := rfl
+
+omit [FreshNames] in
+/-- **`bytes` and `string`**: no conversion, no conditional. -/
+theorem bytesBody_below {d : ByteSrc} {z : Nat} (light : Light C d m z) (T : String) (h words : Nat)
+    (o L x j : String) (hm : m + 14 < n) (hz : z + 14 < n) : Below C sc n (bytesBody T d h words o L x j) := by
+  have := light.two
+  have := light.one
+  have := light.len
+  have start : weight C ((RawExpr.name o).addN 32) = 5 := rfl
+  have hy := reads (C := C) light (.num h)
+  have hy' := reads (C := C) light (.name o)
+  have byte := light.byte (.binop .add ((RawExpr.name o).addN 32) (.name j))
+  simp only [weight, start, binary, BinOp.shortCircuits, Bool.false_eq_true, if_false] at hy hy' byte
+  simp only [Below, bytesBody, List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil,
+    false_implies, implies_true, and_true]
+  refine ⟨⟨⟨⟨⟨by statement_cost, assemble_below o 32 0 hy (by omega) (by omega)⟩,
+    bounds_below light (by simp only [weight]; omega) (by simp only [weight]; omega) (by omega)⟩,
+    assemble_below L 32 0 hy' (by omega) (by omega)⟩,
+    bounds_below light (by omega) (by simp only [weight]; omega) (by omega)⟩,
+    by statement_cost, by statement_cost, loop_below (by simp only [weight]; omega) (by omega) ?_⟩
+  simp only [Below, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  exact ⟨by statement_cost, by statement_cost⟩
+
+section Source
+variable {sc₀ : ElabScope} {H : RawExpr → ElabM (SProg C × RawExpr)}
+  {M : RawExpr → ElabM (SProg C × String)} {b Te : RawExpr} {d : ByteSrc} {i words : Nat}
+
+omit [FreshNames] in
+/-- **`bytes` and `string`**, in every contract. -/
+theorem decode_bytes (h : AbiDecodeSource C sc₀ H M b d) (T o L x j : String) :
+    Below C sc (hoistCost C (internal b Te i words)) (bytesBody T d (32 * i) words o L x j) := by
+  obtain ⟨m, z, light, hm, hz⟩ := source_light h Te i words
+  exact bytesBody_below light T _ _ o L x j hm hz
+
+end Source
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.bytesIndex_shifted' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms bytesIndex_shifted
 
@@ -783,5 +1225,14 @@ theorem written_arrays (k : Nat) :
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.written_arrays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms written_arrays
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.read_below' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms read_below
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.decode_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode_bytes
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.decode_below' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode_below
 
 end Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts
