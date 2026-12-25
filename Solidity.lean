@@ -2284,6 +2284,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankCompose
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Calls
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Requests
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Structural
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
@@ -2819,6 +2822,8 @@ import Solidity.Correctness.Panic.Dispatch
 import Solidity.Correctness.Panic.Guards.Arith
 import Solidity.Correctness.Panic.Guards.State
 import Solidity.Correctness.Panic.Main
+import Solidity.Correctness.Panic.Preimages
+import Solidity.Correctness.Panic.Preimages.Slots
 import Solidity.Correctness.Panic.Provenance
 import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
@@ -4343,6 +4348,7 @@ import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run
@@ -5900,7 +5906,6 @@ import Solidity.Yul.Views.IntDynamicDeclarations
 import Solidity.Yul.Views.IntDynamicElements
 import Solidity.Yul.Views.IntDynamicHeader
 import Solidity.Yul.Views.IntDynamicLengthCodec
-import Solidity.Yul.Views.IntDynamicSeparation
 import Solidity.Yul.Views.IntDynamicSnapshot
 import Solidity.Yul.Views.IntDynamicSource
 import Solidity.Yul.Views.IntDynamicValues
@@ -5933,13 +5938,7 @@ import Solidity.Yul.Views.JointRaw
 import Solidity.Yul.Views.JointRetained
 import Solidity.Yul.Views.JointSequential
 import Solidity.Yul.Views.LayoutOrigin
-import Solidity.Yul.Views.LayoutOriginComposition
 import Solidity.Yul.Views.LayoutOriginControls
-import Solidity.Yul.Views.LayoutOriginFinal
-import Solidity.Yul.Views.LayoutOriginJournal
-import Solidity.Yul.Views.LayoutOriginReads
-import Solidity.Yul.Views.LayoutOriginState
-import Solidity.Yul.Views.LayoutOriginStore
 import Solidity.Yul.Views.LinkedCellHash
 import Solidity.Yul.Views.LocalConstructorArguments
 import Solidity.Yul.Views.LocatedHash
@@ -5968,7 +5967,6 @@ import Solidity.Yul.Views.MemberOwnershipPlan
 import Solidity.Yul.Views.MemberOwnershipReads
 import Solidity.Yul.Views.MemberOwnershipResidual
 import Solidity.Yul.Views.MemberSourceInventory
-import Solidity.Yul.Views.MemberStorageCompatibility
 import Solidity.Yul.Views.MemberStorageDeclaration
 import Solidity.Yul.Views.MemberStorageExtent
 import Solidity.Yul.Views.MemberStoragePaths
@@ -6066,8 +6064,6 @@ import Solidity.Yul.Views.PackedDynamicDeclarations
 import Solidity.Yul.Views.PackedDynamicElements
 import Solidity.Yul.Views.PackedDynamicHeader
 import Solidity.Yul.Views.PackedDynamicLengthCodec
-import Solidity.Yul.Views.PackedDynamicRegions
-import Solidity.Yul.Views.PackedDynamicSeparation
 import Solidity.Yul.Views.PackedDynamicSequence
 import Solidity.Yul.Views.PackedDynamicSnapshot
 import Solidity.Yul.Views.PackedDynamicSource
@@ -6096,16 +6092,13 @@ import Solidity.Yul.Views.Packing
 import Solidity.Yul.Views.PathIntElements
 import Solidity.Yul.Views.PathIntHeader
 import Solidity.Yul.Views.PathIntLengthCodec
-import Solidity.Yul.Views.PathIntSeparation
 import Solidity.Yul.Views.PathIntSource
 import Solidity.Yul.Views.PathIntValues
 import Solidity.Yul.Views.PathPrimitive
 import Solidity.Yul.Views.PathScalarElements
 import Solidity.Yul.Views.PathScalarHeader
 import Solidity.Yul.Views.PathScalarLengthCodec
-import Solidity.Yul.Views.PathScalarSeparation
 import Solidity.Yul.Views.PathScalarSource
-import Solidity.Yul.Views.PathScalarValues
 import Solidity.Yul.Views.PointerMemory
 import Solidity.Yul.Views.PrimitiveDynamicControls
 import Solidity.Yul.Views.PrimitiveDynamicCoverage
@@ -6117,10 +6110,8 @@ import Solidity.Yul.Views.PrimitiveOwnershipFollowing
 import Solidity.Yul.Views.PrimitiveOwnershipFrame
 import Solidity.Yul.Views.PrimitiveOwnershipInventory
 import Solidity.Yul.Views.PrimitiveOwnershipPlan
-import Solidity.Yul.Views.PrimitiveOwnershipPreservation
 import Solidity.Yul.Views.PrimitiveOwnershipReads
 import Solidity.Yul.Views.PrimitiveOwnershipResidual
-import Solidity.Yul.Views.PrimitiveOwnershipStable
 import Solidity.Yul.Views.RecursiveComputedStorage
 import Solidity.Yul.Views.RecursiveDynamicControls
 import Solidity.Yul.Views.RecursiveDynamicLayout
@@ -6136,9 +6127,7 @@ import Solidity.Yul.Views.RecursiveOwnershipPlan
 import Solidity.Yul.Views.RecursiveOwnershipPreservation
 import Solidity.Yul.Views.RecursiveOwnershipReads
 import Solidity.Yul.Views.RecursiveOwnershipResidual
-import Solidity.Yul.Views.RecursiveOwnershipStable
 import Solidity.Yul.Views.RecursiveRootCompatibility
-import Solidity.Yul.Views.RecursiveRootLegacy
 import Solidity.Yul.Views.RecursiveRootPaths
 import Solidity.Yul.Views.RecursiveRootStorage
 import Solidity.Yul.Views.RecursiveRootTrace
@@ -6286,8 +6275,6 @@ import Solidity.Yul.Views.ScalarDynamicDeclarations
 import Solidity.Yul.Views.ScalarDynamicElements
 import Solidity.Yul.Views.ScalarDynamicHeader
 import Solidity.Yul.Views.ScalarDynamicLengthCodec
-import Solidity.Yul.Views.ScalarDynamicRegions
-import Solidity.Yul.Views.ScalarDynamicSeparation
 import Solidity.Yul.Views.ScalarDynamicSnapshot
 import Solidity.Yul.Views.ScalarDynamicSource
 import Solidity.Yul.Views.ScalarDynamicValues
@@ -6331,7 +6318,6 @@ import Solidity.Yul.Views.StorageContract
 import Solidity.Yul.Views.StorageDeclarationHead
 import Solidity.Yul.Views.StorageDeclarationHeaders
 import Solidity.Yul.Views.StorageDeclarationSpec
-import Solidity.Yul.Views.StorageDeclarationTyping
 import Solidity.Yul.Views.StorageDeclarations
 import Solidity.Yul.Views.StructArray
 import Solidity.Yul.Views.StructConstructorFields

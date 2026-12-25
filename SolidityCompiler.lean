@@ -297,6 +297,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNestin
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.TryDecreases
 import Solidity.Correctness.Elab.KnotV2Assembled
@@ -433,6 +434,7 @@ import Solidity.Correctness.Lowering.Unchecked.PanicData
 import Solidity.Correctness.Lowering.Unchecked.PowerCutoffWitness
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
+import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
 import Solidity.DecreasesSpec.Translate
@@ -651,6 +653,7 @@ import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
