@@ -8,7 +8,7 @@ Evm	circular	Solidity.Evm.execV2_cons_zero	Solidity/Evm/MachineV2.lean	2	Solidit
 Evm	no	Solidity.Evm.OutV2.ok_bind	Solidity/Evm/MachineV2.lean	2	Solidity.Evm.Out.ok_bind	Solidity/Evm/Machine.lean	2
 Evm	no	Solidity.Evm.OutV2.revert_bind	Solidity/Evm/MachineV2.lean	2	Solidity.Evm.Out.revert_bind	Solidity/Evm/Machine.lean	1
 Evm	no	Solidity.Evm.OutV2.fault_bind	Solidity/Evm/MachineV2.lean	1	Solidity.Evm.Out.fault_bind	Solidity/Evm/Machine.lean	1
-Evm	no	Solidity.Evm.OutV2.bind_assoc	Solidity/Evm/MachineV2.lean	3	Solidity.Evm.Out.bind_assoc	Solidity/Evm/Machine.lean	5
+Evm	no	Solidity.Evm.OutV2.bind_assoc	Solidity/Evm/MachineV2.lean	3	Solidity.Evm.Out.bind_assoc	Solidity/Evm/Machine.lean	3
 Evm	no	Solidity.Evm.loopIterNV2_done_le	Solidity/Evm/MachineV2.lean	10	Solidity.Evm.loopIterN_done_le	Solidity/Evm/Machine.lean	10
 Evm	no	Solidity.Evm.loopRunV2_of_iterN	Solidity/Evm/MachineV2.lean	9	Solidity.Evm.loopRun_of_iterN	Solidity/Evm/Machine.lean	9
 Evm	no	Solidity.Evm.loopRunV2_of_forall	Solidity/Evm/MachineV2.lean	8	Solidity.Evm.loopRun_of_forall	Solidity/Evm/Machine.lean	8
