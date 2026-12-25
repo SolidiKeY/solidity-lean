@@ -434,6 +434,7 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTraceExistence.WeightedCut
 import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
+import Solidity.Examples.ElabTotal.TryDecreases
 import Solidity.Examples.ElabTotal.UncheckedClosedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 import Solidity.Examples.ElabTotal.UncheckedNegationEntryV2
@@ -587,6 +588,9 @@ import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Locations
 import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
+import Solidity.Examples.Lowering.Loops.Identity
+import Solidity.Examples.Lowering.Loops.JumpFree
+import Solidity.Examples.Lowering.Loops.Refusals
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
@@ -1317,12 +1321,14 @@ import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.EtherGame
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.FunctionModifier
+import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest
 import Solidity.Examples.TotalSpecs.LinkedList
@@ -1341,7 +1347,9 @@ import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TotalSpecs.VestingSchedule
+import Solidity.Examples.TotalSpecs.Voting
 import Solidity.Examples.TotalSpecs.WadMath
+import Solidity.Examples.TotalSpecs.WithdrawalContract
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
