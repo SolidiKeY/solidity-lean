@@ -1321,9 +1321,11 @@ import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
+import Solidity.Examples.TotalSpecs.Burnable
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.DocsBallot
+import Solidity.Examples.TotalSpecs.ERC20Burnable
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
@@ -1342,7 +1344,9 @@ import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.OZPausable
+import Solidity.Examples.TotalSpecs.OZReentrancyGuard
 import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.SendContract
