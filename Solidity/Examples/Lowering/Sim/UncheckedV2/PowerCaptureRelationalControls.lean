@@ -5,8 +5,7 @@ import Solidity.Source.SemanticsExamples
 /-! Inhabited relational controls for the published explicit transport programs.
 These are not public elaborator receipts and do not close loweringBySimulationV3. -/
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureRelationalControls
-open Solidity.Correctness.Lowering.Sim
-open Solidity.Correctness.Lowering.Sim.UncheckedV2
+open Solidity.Correctness.Lowering.Sim Solidity.Correctness.Lowering.Sim.UncheckedV2
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 open Solidity.Source.SemanticsExamples
 local notation "srcGlob" => G0
