@@ -600,6 +600,9 @@ theorem holds_frame (τ : State Sqrt [.val .uint, .oldNet, .old, .val .uint]) :
   · exact (holds_eq_of_eval (p := .bool) (y := (true : Bool)) rfl rfl).2
       (decide_eq_true (Option.some.inj (h.2 a)))
 
+/-- **The total specification**: `requires true`, the port's `ensures`, and the frame, by the
+diamond's loop rule with the port's invariant and variant. The exceptional half is empty. The
+diamond sets exhaustion aside; `sqrt_run` shows that the run returns. -/
 theorem sqrt_total : TotalSpec (call_part% 1 sqrtCall) (call_part% 2 sqrtCall)
     .tt sqrtEns sqrtFrame := by
   refine ⟨FunContract.ofValid' (args := call_part% 0 sqrtCall) ?_, fun _ h => absurd trivial h⟩
