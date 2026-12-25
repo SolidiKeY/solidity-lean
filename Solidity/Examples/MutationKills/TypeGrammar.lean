@@ -10,15 +10,15 @@ Each theorem but the last two fails under a one-change mutant of a definition of
 checked under it (mutation run of the protocol in `docs/audits/direction-tools/mutation-run/`).
 The docstrings name the mutants.
 
-Equivalent mutants, which no check can refuse:
+Equivalent mutants, which define the same predicate or function:
 
 * `LengthAtom` with `0 ≤ budget` for `1 ≤ budget` survived; `lengthAtom_mutant_iff` proves
   that it is the same predicate.
 * `dynamicTree` with the new array outside instead of inside is the same function by
   `ParserDynamicClosure.dynamic_succ`; only the form of existing proofs refuses it.
-* `keyTokens` with `[.elem e]` for `e.toks` is the same function by
-  `ParserMapping.key_elem_spelling`, since a mapping key is never `address payable`; again only
-  the form of existing proofs refuses it.
+* `ParserMapping.keyTokens` with `[.elem e]` for `e.toks` is the same function by
+  `ParserMapping.key_elem_spelling`, since a mapping key is never `address payable`; the same
+  holds for the identical `TypeRegion.keyTokens`.  Again only the form of proofs refuses it.
 -/
 
 namespace Solidity.Examples.MutationKills.TypeGrammar
@@ -57,23 +57,23 @@ theorem paramStop_iff (t : Tok) :
     · intro h; cases h
   · rintro (rfl | rfl) <;> rfl
 
-/-- The two trees of `raw_yield_not_unique` spell `bool[1 + 2 + 3]`, with three distinct
-literals.  Mutant: the private `atom n` is the literal `0` whatever `n`. -/
+/-- The left tree of `raw_yield_not_unique` spells `bool[1 + 2 + 3]`, with three distinct
+literals (the right tree has the same tokens by that theorem).  Mutant: the private `atom n` is the literal `0` whatever `n`. -/
 theorem leftAssociated_toks :
     leftAssociated.toks [] = some
       [.elem .bool, .punct .lbrack, .num (.dec 1 0 0), .punct .add, .num (.dec 2 0 0),
         .punct .add, .num (.dec 3 0 0), .punct .rbrack] := by
   decide +kernel
 
-/-- The tokens that may follow a complete type name, in the order of the constructors of
-`ParserContext.Boundary`. -/
+/-- The first tokens that `ParserContext.Boundary` admits, in the order of its
+constructors. -/
 def follows : Tok → Bool
   | .ident _ | .punct .rparen | .punct .rbrack | .punct .rbrace | .punct .comma
   | .punct .semi | .punct .doubleArrow | .kw .memory | .kw .storage | .kw .calldata => true
   | _ => false
 
-/-- A type name's continuation is the end of input or one of the tokens of `follows`, at any
-position.  Mutants: the constructor `semicolon`, `rbrace` or `rbrack` holds a `:` instead. -/
+/-- `ParserContext.Boundary rest` holds exactly when `rest` is empty or its first token is one
+of `follows`, whatever its position.  Mutants: the constructor `semicolon`, `rbrace` or `rbrack` holds a `:` instead. -/
 theorem boundary_iff (rest : List Located) :
     ParserContext.Boundary rest ↔ ∀ l ∈ rest.head?, follows l.tok = true := by
   constructor
@@ -114,8 +114,7 @@ theorem certifiedAt_expr (e : Syn .expr) : Exactness.CertifiedAt e := trivial
 Mutant: `BalancedAt` is `False` outside types, parameters and parameter lists. -/
 theorem balancedAt_expr (e : Syn .expr) : Exactness.BalancedAt e := trivial
 
-/-- Every fixed-point width `8, 16, …, 256` is a type keyword, with `0` and with `80`
-decimals.  Mutant: `fixedElem` stops at the width `248`. -/
+/-- `fixedElem` accepts every width `8, 16, …, 256`, with `0` and with `80` decimals.  Mutant: `fixedElem` stops at the width `248`. -/
 theorem fixedElem_widths (signed : Bool) (i : Fin 32) :
     fixedElem signed (ascii (toString (8 * (i.val + 1)) ++ "x0")) =
         some (.fixed signed (some ⟨8 * (i.val + 1), 0, by omega⟩)) ∧
