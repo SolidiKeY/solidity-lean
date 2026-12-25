@@ -247,12 +247,7 @@ theorem XStmt.AnnEq.lower : {Γ Γ' : Ctx} → {s t : XStmt C Γ Γ'} → s.AnnE
     rw [h₁.ext_eq]
     exact .ok (.mk _ _ (.one (.block (declFlags_annEq (.one (.loop _ _ _
       (.join h₁ (.refl _))))))))
-  | _, _, _, _, .brk, _, th, f => by
-    simp only [XStmt.lower]
-    cases f.loop with
-    | none => exact .error _
-    | some => exact .ok (.mk _ _ (.refl _))
-  | _, _, _, _, .cont, _, th, f => by
+  | _, _, _, _, .brk, _, th, f | _, _, _, _, .cont, _, th, f => by
     simp only [XStmt.lower]
     cases f.loop with
     | none => exact .error _
