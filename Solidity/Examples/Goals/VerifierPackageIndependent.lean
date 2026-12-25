@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2580
+info: verifier 2584
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -240,7 +240,7 @@ Solidity.Examples.RedTeam.Trust: AxiomInjectionLint ExternBoundary
 Solidity.Examples.RedTeam.Typing: AddressRange BytesIntMix ConstantWrite EnumConversions Mutability NarrowRootWrite
 Solidity.Examples.Reentrancy: Locked NoLock Position
 Solidity.Examples.Roadmap.V16: CallbackConsumers CallbackControls SessionControls
-Solidity.Examples.Semantics.Surface: ElabCompare Fuel
+Solidity.Examples.Semantics.Surface: ElabCompare Fuel LoweredInvariant
 Solidity.Examples.Site: PlaygroundDraft
 Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClosed LowerUnroll Refuses RetryAgree Sound Witnessed
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
@@ -302,6 +302,7 @@ Solidity.Semantics.Panic.Run: Calls Checked Contracts Control Data Loop Receiver
 Solidity.Semantics.RecursiveStorage: Admission Arrays Clear Copy Defaults Legacy Observations Paths Values
 Solidity.Semantics.Storage: Anon Ops TypeLayout Values
 Solidity.Semantics.Surface: Lower Run RunFuel Syntax
+Solidity.Semantics.Surface.LowerCorrect: ForTarget SourceTurn TurnMatch
 Solidity.Site: Playground PlaygroundDraft
 Solidity.Site.Playground: Compose CoveredRetry Examples LoopReturn LoopReturnClosed LoopReturnUnroll LowerUnroll Refuses RetryAgree Sound Witnessed
 Solidity.Solkey: ComputedRevert Constructors QuantifiedDiamond ScopedFlip TestSuite
