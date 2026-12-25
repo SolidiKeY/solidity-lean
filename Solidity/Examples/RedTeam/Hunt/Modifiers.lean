@@ -8,8 +8,8 @@ import Solidity.Semantics.EntryReturn
 
 Expected values come from solc 0.8.38 (`1835d247`), legacy and via IR, optimizer off: the bytecode
 of the same contracts, with `go` public, run on `@ethereumjs/evm` (Prague). In `follows[C, l, r]`,
-the elaborated program returns `l` from `go()`, and `r` when elaborated for via IR. Outside `Finding`
-these are solc's values. Most functions append digits to `t`, so a value is a trace.
+the elaborated program returns `l` from `go()`, and `r` when elaborated for via IR. Outside
+`Finding` these are solc's values. Most functions append digits to `t`, so a value is a trace.
 
 ## Finding: an unnamed return captures the name `_ret` (`Finding`)
 
@@ -257,7 +257,8 @@ theorem retMod : follows[RetMod, 91321, 91321] := by decide +kernel
 /-! ## 5. Arguments
 
 solc: the arguments are evaluated from left to right each time the modifier is entered, so after
-the code before the `_;` outside it. They are values: a later change of the parameter is not seen. They may read and write the parameters and the named return variables. -/
+the code before the `_;` outside it. They are values: a later change of the parameter is not seen.
+They may read and write the parameters and the named return variables. -/
 
 /-- `g()` runs after `t = 1` of the outer modifier. -/
 def ArgEff : Contract := contract!{

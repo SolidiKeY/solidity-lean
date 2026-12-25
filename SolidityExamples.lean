@@ -1006,6 +1006,7 @@ import Solidity.Examples.Roadmap.V16.MemoryCallConsumer
 import Solidity.Examples.Roadmap.V16.MemoryLoopConsumer
 import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
+import Solidity.Examples.Semantics.Surface.ElabCompare
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
