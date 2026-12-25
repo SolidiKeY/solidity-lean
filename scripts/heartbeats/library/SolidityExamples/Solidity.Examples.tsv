@@ -325,7 +325,7 @@ ElabTotal.HoistBuiltinDecreases	74643	c06a57018b78f631
 ElabTotal.HoistCallTailDecreases	46521	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
 ElabTotal.HoistConditional	49965	c06a57018b78f631
-ElabTotal.HoistOutputs	4997	c06a57018b78f631
+ElabTotal.HoistOutputs	24855	c06a57018b78f631
 ElabTotal.HoistSliceConditional	6795	c06a57018b78f631
 ElabTotal.HoistSliceCopyEntry	647611	c06a57018b78f631
 ElabTotal.HoistSliceIndexEntry	49677	c06a57018b78f631
