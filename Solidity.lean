@@ -1728,11 +1728,8 @@ import Solidity.Calculus.CallFrames.Agree
 import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Contract
 import Solidity.Calculus.CallFrames.Frame
-import Solidity.Calculus.CallFrames.Keep
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
-import Solidity.Calculus.CallFrames.Main
-import Solidity.Calculus.CallFrames.Notation
 import Solidity.Calculus.CallFrames.Parting
 import Solidity.Calculus.CallFrames.Reads
 import Solidity.Calculus.CallFrames.ReadsStmts
@@ -3602,7 +3599,6 @@ import Solidity.Goals.DocLintClean
 import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.EditorFeaturesProposalV2
-import Solidity.Goals.EffectfulCallFrames
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.EndCleanup
