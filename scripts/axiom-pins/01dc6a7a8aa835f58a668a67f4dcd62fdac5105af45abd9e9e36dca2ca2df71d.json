@@ -11,6 +11,18 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.nested_fails": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.prelude_cost": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.prelude_fails": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.sliceAt_element": [
   "Classical.choice",
   "Quot.sound",
@@ -31,6 +43,11 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.value_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean:Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.written_arrays": [
   "Classical.choice",
   "Quot.sound",
   "propext"
