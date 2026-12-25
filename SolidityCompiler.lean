@@ -658,7 +658,7 @@ import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
-import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
+import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
 import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
