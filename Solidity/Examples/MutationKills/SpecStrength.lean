@@ -13,9 +13,9 @@ Four mutants of `checked` need no kill, being equal to it on all tables:
 * looking up the strong, the weak or the vacuous row in `reported` instead of
   `recorded` (three mutants), as the first conjunct already makes the tables equal.
 
-Not covered here: mutants of the tool `scripts/spec-strength/spec-strength.mjs`, which no
-Lean check runs, and the same edit made to both `recorded` and `reported`, which only the
-generated-block comparison of `spec-strength.test.mjs` rejects.
+Not covered here: mutants of the tool `scripts/spec-strength/spec-strength.mjs`, which
+`spec-strength.test.mjs` tests and no Lean check runs, and the same edit made to both
+`recorded` and `reported`, which only that test's generated-block comparison rejects.
 -/
 
 namespace Solidity.Examples.MutationKills.SpecStrength
