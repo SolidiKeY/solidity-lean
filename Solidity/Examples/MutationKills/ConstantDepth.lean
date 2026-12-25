@@ -13,9 +13,10 @@ definitions `Frontend/ConstantDepth/` works with: `rank`, `reaches`, `Walk`, `le
   lookup, duplicate and order theorems fail under those the docstrings name.
 - Equivalent mutants also break only proof scripts. `levels` as the declaration count, one
   more than now, or the number of constants gives the same values and refusals under the
-  clash-free, acyclic contract (`evalConst_eq_of_levels`). `reachable` with one or two rounds
-  fewer, or one more, has the same members (`mem_iter_iff_reach`); three fewer would not
-  (`iter_bound_tight`). The cycle test over all declarations is the same test
+  clash-free, acyclic contract (`evalConst_eq_of_levels`). `reachable` with one round fewer or
+  more has the same members from a start in the closed list (`mem_iter_iff_reach`). With two
+  rounds fewer that still holds, but `rank` of an inherited name, which is no node, changes
+  (`inherited_rank`). The cycle test over all declarations is the same test
   (`acyclicB_all_decls`).
 -/
 
@@ -111,8 +112,8 @@ theorem lookupPath_exact : (scopedE.lookupPath none ⟨"K", ["X"]⟩).length = 1
 
 /-! ## Depth bounds -/
 
-/-- Every bound from the number of constants on evaluates alike, values and refusals.
-Equivalent mutants: `levels` is `E.decls.length`, `E.decls.length + 2` or the number of
+/-- Every bound from the number of constants on evaluates alike, values and refusals,
+under the clash-free, acyclic contract. There equivalent mutants: `levels` is `E.decls.length`, `E.decls.length + 2` or the number of
 constants. -/
 theorem evalConst_eq_of_levels {E : Env} {scope : Option String} {e : Syn .expr} {n : Nat}
     (hw : E.decls.Pairwise fun a b => a.clash E b = false) (ha : ConstsAcyclic E)
@@ -135,8 +136,9 @@ theorem evalConst_eq_of_levels {E : Env} {scope : Option String} {e : Syn .expr}
       rw [hr] at h
       cases h
 
-/-- One round fewer than the nodes already saturates, and more rounds change nothing.
-Equivalent mutants: `reachable` runs `U.length - 1`, `U.length` or `U.length + 2` rounds. -/
+/-- From a start in the closed list `U`, one round fewer than its length already saturates,
+and more rounds change nothing. For such starts equivalent mutants: `reachable` runs
+`U.length - 1`, `U.length` or `U.length + 2` rounds. -/
 theorem mem_iter_iff_reach {α : Type} [DecidableEq α] {succ : α → List α} {U : List α}
     (hU : ∀ a, a ∈ U → ∀ b, b ∈ succ a → b ∈ U) {a b : α} (ha : a ∈ U) {n : Nat}
     (hn : U.length ≤ n + 1) : b ∈ iter succ n [a] ↔ Reach succ a b := by
@@ -160,6 +162,17 @@ theorem mem_iter_iff_reach {α : Type} [DecidableEq α] {succ : α → List α} 
 `mem_iter_iff_reach` is exact. -/
 theorem iter_bound_tight : (none, cname 0) ∉ iter chainE.constDeps 4 [(none, cname 5)] ∧
     (none, cname 0) ∈ iter chainE.constDeps 5 [(none, cname 5)] := by decide
+
+/-- `contract K { uint256 constant A = B; uint256 constant B = A; } contract L is K {}` -/
+def inheritedE : Env := (Syn.unit (listTop [
+  .contract false "K" .none .nil
+    (.cons (memberConst "A" (.ident "B")) (.cons (memberConst "B" (.ident "A")) .nil)),
+  .contract false "L" .none (.cons (.inherit ⟨"K", []⟩ .none) .nil) .nil])).env
+
+/-- `A` seen from `L` is no node itself, but reaches both nodes of `K`.
+Mutant: `reachable` runs `U.length - 1` rounds. -/
+theorem inherited_rank : (some "L", "A") ∉ constNodes inheritedE ∧
+    rank inheritedE (some "L", "A") = 2 := by decide
 
 /-! ## Cycle test and node lists -/
 
@@ -236,6 +249,8 @@ theorem diamond_orders :
 #guard_msgs (whitespace := lax) in #print axioms mem_iter_iff_reach
 /-- info: 'Solidity.Examples.MutationKills.ConstantDepth.iter_bound_tight' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms iter_bound_tight
+/-- info: 'Solidity.Examples.MutationKills.ConstantDepth.inherited_rank' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms inherited_rank
 /-- info: 'Solidity.Examples.MutationKills.ConstantDepth.constDeps_nonconst' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms constDeps_nonconst
 /-- info: 'Solidity.Examples.MutationKills.ConstantDepth.acyclicB_all_decls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
