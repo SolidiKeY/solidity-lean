@@ -1,0 +1,77 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Order.linearize_iff_solc": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Order.linearize_none_iff_solc": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Order.wide_observed": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Order.wideReversed_observed": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Qualified.dangling_linearized": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Qualified.dangling_wellFormed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Qualified.false_cycle": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Qualified.graphValid_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Qualified.imported_refused": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Qualified.renamed_refused": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Qualified.shadowed_position": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Qualified.shadowed_wellFormed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Refused.derived_first": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Refused.duplicate_illFormed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Refused.forward": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Refused.library_base": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Refused.repeated_refused": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Refused.ring_refused": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Refused.struct_base": [],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Refused.twice": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Rename.linearize_rename": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Rename.linearize_reorder": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/C3Linearization.lean:Solidity.HuntC3Linearization.Rename.swapped": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
