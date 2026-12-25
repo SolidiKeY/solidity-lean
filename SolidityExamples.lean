@@ -1363,6 +1363,7 @@ import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.SendContract
 import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Examples.TotalSpecs.SwcWallet
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.UniswapV2Library
