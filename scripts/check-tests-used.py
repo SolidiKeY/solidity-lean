@@ -10,6 +10,9 @@ Inputs are Git objects, not working-tree fixture bytes. --write writes only
 scripts/tests-inventory.json. --check rebuilds the deterministic model, verifies
 recovery objects, and rejects unresolved classifications as well as tampering.
 A partial --write is useful for review but returns 1 and is NOT acceptance.
+--entry-refs (off by default, with --write or --check) stores a runner chain
+without its entry when that entry equals entry_points[root]; --check restores it
+before comparing. The committed inventory uses it to stay under the size limit.
 Run recorded generators/reproducers only in disposable committed-byte copies;
 their commands can write fixed paths. Normal write/check never executes them.
 
@@ -102,6 +105,28 @@ def output_json(value):
         else: encoded = compact(item)
         members.append(' ' + compact(key) + ':' + encoded)
     return ('{\n' + ',\n'.join(members) + '\n}\n').encode()
+
+
+def map_chains(value, change):
+    """VALUE with every record's runner chain replaced by CHANGE(chain); VALUE is not modified."""
+    return {**value, 'records': [{**r, 'runner_chain': change(r['runner_chain'])} if r.get('runner_chain') else r
+                                 for r in value['records']]}
+
+
+def entry_refs(value):
+    """Drop each chain entry that equals its entry_points row (--entry-refs)."""
+    points = value['entry_points']
+    return map_chains(value, lambda c: {k: v for k, v in c.items() if k != 'entry'}
+                      if c['root'] in points and canonical(points[c['root']]) == canonical(c['entry']) else c)
+
+
+def restore_entries(value):
+    """Inverse of entry_refs; a chain without an entry whose root has no row is refused."""
+    def restore(chain):
+        if 'entry' in chain: return chain
+        if chain.get('root') not in value['entry_points']: raise ValueError('runner chain without entry names no entry point')
+        return {**chain, 'entry': value['entry_points'][chain['root']]}
+    return map_chains(value, restore)
 
 
 
@@ -2684,6 +2709,15 @@ def self_test_controls():
                      lambda d: d.update({'measured_revision': '0' * 40}),
                      lambda d: d['records'][0]['recovery'].update({'last_touch_commit': '0' * 40}),
                      lambda d: d['records'][0].update({'runner_chain': {'root': 'fabricated'}})]
+        referred = entry_refs(expected)
+        assert any(r['runner_chain'] and 'entry' not in r['runner_chain'] for r in referred['records'])
+        assert len(output_json(referred)) < len(output_json(expected))
+        assert canonical(restore_entries(json.loads(output_json(referred)))) == canonical(expected)
+        dangling = copy.deepcopy(referred)
+        next(r for r in dangling['records'] if r['runner_chain'] and 'entry' not in r['runner_chain'])['runner_chain']['root'] = 'absent'
+        try: restore_entries(dangling)
+        except ValueError as error: assert 'names no entry point' in str(error)
+        else: raise AssertionError('dangling entry reference accepted')
         for mutate in mutations:
             data = copy.deepcopy(expected); mutate(data)
             try: verify(data, expected, require_complete=False)
@@ -2763,17 +2797,20 @@ def main():
     modes.add_argument('--write', action='store_true')
     modes.add_argument('--check', action='store_true')
     modes.add_argument('--self-test', action='store_true')
+    parser.add_argument('--entry-refs', action='store_true',
+                        help='store runner chain entries equal to their entry_points row by reference (default: in full)')
     args = parser.parse_args()
     try:
         if args.self_test: self_test(); return 0
         root = decode(git(Path.cwd(), 'rev-parse', '--show-toplevel')).strip()
         expected = inventory(Repository(root, args.ref))
         target = Path(root) / OUTPUT
-        if args.write: target.write_bytes(output_json(expected))
+        stored = output_json(entry_refs(expected) if args.entry_refs else expected)
+        if args.write: target.write_bytes(stored)
         else:
             actual = json.loads(target.read_bytes(), object_pairs_hook=unique_json_object)
-            verify(actual, expected)
-            if target.read_bytes() != output_json(expected): raise ValueError('noncanonical inventory bytes')
+            verify(restore_entries(actual) if args.entry_refs else actual, expected)
+            if target.read_bytes() != stored: raise ValueError('noncanonical inventory bytes')
         print(json.dumps(expected['totals'], sort_keys=True))
         if expected['totals']['unresolved'] or expected['analysis_gaps']:
             print('INCOMPLETE: unresolved paths are not justified classes; no pruning authorization.', file=sys.stderr)
