@@ -1,0 +1,1 @@
+| `Examples/MutationKills/LoopFrames.lean` | Properties of the loop-frame definitions (comparing locations, `AEnv.set`, `absSimple`, `absMPath`, `next`, `Stmt.foot`, `FObj.Is`, `KeptSt`, `Keeps`, `addU`) that fail under the mutants the existing modules accepted, or refused only by a proof's form. |
