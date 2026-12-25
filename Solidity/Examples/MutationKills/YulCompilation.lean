@@ -125,20 +125,17 @@ theorem caseCompile_nil {c : Control} {n : Nat} (fuel : Nat) :
     CaseCompilation.compile fuel (.nil : Cases [] [] c n) = some (.nil fuel) := by
   cases fuel <;> rfl
 
-/-- Mutant: `SignedExpressions.compile` without `sar`. -/
-theorem signedCompile_sar {n : Nat} (fuel : Nat) (w : Fin 2 → Word) :
+/-- Each of these compilers accepts its operator on literals, at two units of fuel or more.
+Mutants: `SignedExpressions.compile` without `sar`, `BitExpressions.compile` without `shr`,
+`ModularExpressions.compile` without `mulmod`. -/
+theorem compile_literals {n : Nat} (fuel : Nat) (v : Fin 2 → Word) (w : Fin 3 → Word) :
     (SignedExpressions.compile (n := n) (fuel + 2)
-      (.builtin (.pure .sar) fun i => .literal (w i))).isSome = true := rfl
-
-/-- Mutant: `BitExpressions.compile` without `shr`. -/
-theorem bitCompile_shr {n : Nat} (fuel : Nat) (w : Fin 2 → Word) :
-    (BitExpressions.compile (n := n) (fuel + 2)
-      (.builtin (.pure .shr) fun i => .literal (w i))).isSome = true := rfl
-
-/-- Mutant: `ModularExpressions.compile` without `mulmod`. -/
-theorem modularCompile_mulmod {n : Nat} (fuel : Nat) (w : Fin 3 → Word) :
-    (ModularExpressions.compile (n := n) (fuel + 2)
-      (.builtin (.pure .mulmod) fun i => .literal (w i))).isSome = true := rfl
+        (.builtin (.pure .sar) fun i => .literal (v i))).isSome = true ∧
+      (BitExpressions.compile (n := n) (fuel + 2)
+        (.builtin (.pure .shr) fun i => .literal (v i))).isSome = true ∧
+      (ModularExpressions.compile (n := n) (fuel + 2)
+        (.builtin (.pure .mulmod) fun i => .literal (w i))).isSome = true :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- `skip` is supported at any positive fuel.  Mutant: `OpenStatements.supported` refuses it. -/
 theorem supported_skip {X : List ExternalType} {c : Control} {n : Nat} (fuel : Nat) :
@@ -172,11 +169,7 @@ end Solidity.MutationKillsYulCompilation
 #guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.frame?_isSome
 /-- info: 'Solidity.MutationKillsYulCompilation.caseCompile_nil' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.caseCompile_nil
-/-- info: 'Solidity.MutationKillsYulCompilation.signedCompile_sar' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.signedCompile_sar
-/-- info: 'Solidity.MutationKillsYulCompilation.bitCompile_shr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.bitCompile_shr
-/-- info: 'Solidity.MutationKillsYulCompilation.modularCompile_mulmod' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.modularCompile_mulmod
+/-- info: 'Solidity.MutationKillsYulCompilation.compile_literals' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.compile_literals
 /-- info: 'Solidity.MutationKillsYulCompilation.supported_skip' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.MutationKillsYulCompilation.supported_skip

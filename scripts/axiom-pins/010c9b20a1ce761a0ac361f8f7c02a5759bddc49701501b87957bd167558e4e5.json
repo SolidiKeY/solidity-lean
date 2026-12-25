@@ -1,14 +1,14 @@
 {
- "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.bitCompile_shr": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.blockCode_word": [
   "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.caseCompile_nil": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.compile_literals": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -27,11 +27,6 @@
   "propext"
  ],
  "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.label_succ": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.modularCompile_mulmod": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
@@ -58,11 +53,6 @@
   "propext"
  ],
  "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.selectUnaryOpcode_opcode": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.signedCompile_sar": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
