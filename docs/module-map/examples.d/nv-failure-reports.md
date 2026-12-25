@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/FailureReports.lean` | Non-vacuity of `failureReportsReadable`: every stuck class has a committed non-proved row, `Row.readable` is false on a committed row changed to use an undeclared or internal name, and `proved` rows are not inspected. |
