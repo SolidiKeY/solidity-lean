@@ -660,6 +660,7 @@ import Solidity.Semantics.Surface.LowerCorrect.ForTarget
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
+import Solidity.Semantics.Surface.LowerCorrect.StraightShape
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
