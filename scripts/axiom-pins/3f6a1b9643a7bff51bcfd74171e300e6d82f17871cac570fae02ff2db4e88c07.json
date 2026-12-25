@@ -6,18 +6,8 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Hidden.init": [],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Hidden.inner": [
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Hidden.inner_past": [
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Hidden.lower": [
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Flags.Hidden.lower": [
   "Quot.sound",
-  "propext"
- ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Hidden.past": [
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_cons": [
@@ -32,7 +22,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_nil": [
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_nil_iff": [
   "propext"
  ],
  "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_block": [
