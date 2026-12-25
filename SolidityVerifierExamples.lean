@@ -111,7 +111,6 @@ import Solidity.Examples.ElabTotal.HoistBranchCongruence
 import Solidity.Examples.ElabTotal.HoistBytesIndexEntry
 import Solidity.Examples.ElabTotal.HoistCallArgumentsConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
-import Solidity.Examples.ElabTotal.HoistCallTailDecreases
 import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistDecodeConditional
 import Solidity.Examples.ElabTotal.HoistERC7201Conditional
@@ -139,7 +138,7 @@ import Solidity.Examples.ElabTotal.MeasureV3.SignedWrapPotential
 import Solidity.Examples.ElabTotal.MeasureV3.StructLiterals
 import Solidity.Examples.ElabTotal.MeasureV3.WrittenCallBudgets
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
-import Solidity.Examples.ElabTotal.MeasuredKnotCompare
+import Solidity.Examples.ElabTotal.MeasuredKnotRepair
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
@@ -329,6 +328,7 @@ import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Roadmap.V16.CallbackControls
 import Solidity.Examples.Roadmap.V16.SessionControls
+import Solidity.Examples.Semantics.Surface.ElabCompare
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
@@ -580,6 +580,7 @@ import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
