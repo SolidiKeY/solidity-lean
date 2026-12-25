@@ -8,9 +8,11 @@ import Solidity.Syntax.Elab.Surface.Elab
 * `surface_withOF`: `XProg.withOF` of an embedded sequence is the embedding of
   `Prog.withOF`; so the two run alike (`surface_withOF_run`,
   `surface_withOF_runTop`).
-* `withOF_shape`, `withOF_ext`: `withOF` keeps a sequence's jumps, loops and
-  pushed locals, in order and nesting (`Ctl`).  A shape drops conditions, loop
-  annotations and an intrinsic `if` that holds no loop and pushes no local.
+* `withOF_shape`: `withOF` keeps a sequence's jumps, loops and the types of the
+  locals its statements push, in order and nesting (`Ctl`).  A shape records
+  nothing else: no name, condition, loop annotation or binder of a call's or
+  clause's frame, no other statement, and no intrinsic `if` whose branches have
+  no item.  `withOF_ext` holds by typing alone.
 
 No law here compares the run of `X.withOF` with the run of `X`, and none speaks
 of the lowering.
@@ -80,7 +82,7 @@ inductive Kind where
   | ite | block | loop | doWhile | call | tryCall | catchData
   deriving DecidableEq, Repr
 
-/-- One item of a sequence's shape: a jump, the locals a statement pushes, or a
+/-- One item of a sequence's shape: a jump, the types of the locals a statement pushes, or a
 statement that holds sequences. -/
 inductive Ctl where
   | jump (j : Jump)
@@ -261,7 +263,7 @@ theorem withOF_shape (o : OFMode) (sf : Bool) : {Γ Γ' : Ctx} → (P : XProg C 
 
 end
 
-/-- `withOF` keeps the locals a surface sequence leaves. -/
+/-- `withOF` keeps the locals a surface sequence leaves, as its type says. -/
 theorem withOF_ext (o : OFMode) (sf : Bool) {Γ Γ' : Ctx} (P : XProg C Γ Γ') :
     (P.withOF o sf).ext = P.ext :=
   Subsingleton.elim _ _
