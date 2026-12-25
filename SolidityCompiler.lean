@@ -290,6 +290,7 @@ import Solidity.Backend.WorldCalls.SourceCallHistory
 import Solidity.Backend.WorldCalls.SourceExpressionFailure
 import Solidity.Backend.WorldCalls.SourceSelfDispatch
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Assembly
+import Solidity.Correctness.Elab.KnotStable.CallDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry

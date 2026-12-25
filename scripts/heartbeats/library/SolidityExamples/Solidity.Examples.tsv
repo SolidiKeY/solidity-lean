@@ -194,6 +194,7 @@ CallFrames.Locations	3961	c06a57018b78f631
 CallFrames.SameRuns	4005	c06a57018b78f631
 CallFrames.Steps	4373	c06a57018b78f631
 CallFrames.Views	2212	c06a57018b78f631
+CallPatternClients.TokenDeposit	91308	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
 CallReduction	195971
@@ -319,6 +320,7 @@ DifferentialObservationV2	103319	c06a57018b78f631
 Docs.HistoryPurgedShapes	518	c06a57018b78f631
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallDecreases	35793	c06a57018b78f631
+ElabTotal.CallDecreasesV2	791	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.DeclaredCallValue	10453	c06a57018b78f631
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
@@ -414,7 +416,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48077	c06a57018b78f631
+Goals.OffCriticalPath	48085	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -425,7 +427,7 @@ Goals.PartialVerificationSound	7117	c06a57018b78f631
 Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
-Goals.ProseCalibrated	5708	c06a57018b78f631
+Goals.ProseCalibrated	5707	c06a57018b78f631
 Goals.RecursiveDecreases	4923	c06a57018b78f631
 Goals.ReentrancyShowcase	53631	c06a57018b78f631
 Goals.Shrink	16
@@ -596,6 +598,7 @@ Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
+MachineSpec.EnglishAuction	556315	c06a57018b78f631
 MachineSpec.Enum	437281	c06a57018b78f631
 MachineSpec.PiggyBank	25924	c06a57018b78f631
 MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
@@ -1010,6 +1013,7 @@ TotalSpecs.ConstantProduct	229189	c06a57018b78f631
 TotalSpecs.DocsBallot	167592	c06a57018b78f631
 TotalSpecs.ERC1155Approvals	434745	c06a57018b78f631
 TotalSpecs.ERC20Burnable	548536	c06a57018b78f631
+TotalSpecs.ERC20Capped	632597	c06a57018b78f631
 TotalSpecs.ERC20Pausable	487215	c06a57018b78f631
 TotalSpecs.ERC4626	634857	c06a57018b78f631
 TotalSpecs.ERC721	1214787	c06a57018b78f631
