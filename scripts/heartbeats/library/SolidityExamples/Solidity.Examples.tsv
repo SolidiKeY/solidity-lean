@@ -767,6 +767,7 @@ SumInvariants.PaymentSplitter	78867	c06a57018b78f631
 SumInvariants.RefundEscrow	38869	c06a57018b78f631
 SumInvariants.RoleMint	77307	c06a57018b78f631
 SumInvariants.StakingPool	217882	c06a57018b78f631
+SumInvariants.SwcWallet	32259	c06a57018b78f631
 SumInvariants.Tokens	50485
 SumInvariants.Vault	67683	c06a57018b78f631
 SumInvariants.Voting	46219	c06a57018b78f631
