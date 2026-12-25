@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Dispatch.lean:Solidity.ElabKnotLaws.RankClosed.dispatch_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Dispatch.lean:Solidity.ElabKnotLaws.RankClosed.reached_callValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
