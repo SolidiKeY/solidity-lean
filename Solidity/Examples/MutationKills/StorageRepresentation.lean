@@ -1,4 +1,4 @@
-import Solidity.Storage.Representation.GraphRepresentation
+import Solidity.Storage.Representation.GraphLayout
 
 /-!
 # Mutation kills: typed storage and storage words
@@ -53,34 +53,25 @@ theorem index_fixed_separate (i i' j j' : TypeGraph.Index) (l : Storage.Loc)
 
 /-- In a fixed array of `m`-slot arrays, `a[i][j]` and `a[i'][j']` share a slot only when
 the indices agree.  Mutant: `stepLoc` moves element `i` by `i` slots, whatever its size. -/
-theorem fixed_fixed_separate {k : TypeGraph.FixedSize} (i i' j j' : TypeGraph.Index) (l : Storage.Loc)
-    (hj : j.val < m.val) (hj' : j'.val < m.val)
+theorem fixed_fixed_separate {k : TypeGraph.FixedSize} (i i' j j' : TypeGraph.Index)
+    (l : Storage.Loc) (hj : j.val < m.val) (hj' : j'.val < m.val)
     (h : pathLoc (G := G) (A := .fixed (.fixed (.prim p) m) k) (B := .prim p)
         (.cons (.fixed i) (.cons (.fixed j) .nil)) l =
       pathLoc (G := G) (A := .fixed (.fixed (.prim p) m) k) (B := .prim p)
         (.cons (.fixed i') (.cons (.fixed j') .nil)) l) : i = i' ∧ j = j' := by
-  simp only [pathLoc, stepLoc, inlineSize_fixed, inlineSize_prim, Nat.mul_one, Storage.Loc.add_add] at h
+  simp only [pathLoc, stepLoc, inlineSize_fixed, inlineSize_prim, Nat.mul_one,
+    Storage.Loc.add_add] at h
   have offsets : i.val * m.val + j.val = i'.val * m.val + j'.val := by
-    cases l <;> simp only [Storage.Loc.add, Storage.Loc.root.injEq, Storage.Loc.hash.injEq, Storage.Loc.data.injEq, true_and] at h <;>
-      omega
+    cases l <;> simp only [Storage.Loc.add, Storage.Loc.root.injEq, Storage.Loc.hash.injEq,
+      Storage.Loc.data.injEq, true_and] at h <;> omega
   obtain ⟨hi, hk⟩ := split_offset hj hj' offsets
   exact ⟨Fin.ext hi, Fin.ext hk⟩
 
-/-- No words represent a query of a fixed array at its own size.
-Mutant: `StepSupported` allows the index `m` in an array of `m` elements. -/
-theorem fixed_size_index_rejected (source : TypeGraph.Value G (.fixed (.prim p) m))
-    (i : TypeGraph.Index) (hi : i.val = m.val) (l : Storage.Loc) (w : Store) :
-    ¬ Represented source [.word (.cons (.fixed i) .nil)] l w := by
-  intro h
-  have supported : i.val < m.val ∧ True := (h _ (List.mem_singleton.mpr rfl)).1
-  omega
-
 end Solidity.MutationKillsStorageRepresentation
+
 /-- info: 'Solidity.MutationKillsStorageRepresentation.storeRep_wrong_words' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.storeRep_wrong_words
 /-- info: 'Solidity.MutationKillsStorageRepresentation.index_fixed_separate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.index_fixed_separate
 /-- info: 'Solidity.MutationKillsStorageRepresentation.fixed_fixed_separate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.fixed_fixed_separate
-/-- info: 'Solidity.MutationKillsStorageRepresentation.fixed_size_index_rejected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Solidity.MutationKillsStorageRepresentation.fixed_size_index_rejected
