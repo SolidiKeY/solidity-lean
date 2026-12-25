@@ -1,12 +1,12 @@
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 
 /-! `BuiltinBounds` is satisfiable for every hoisted output (`simple`), but that
 instance conflicts with a statement's descent to its initializer, which needs a
 relation `R` bounding the outputs. `layered`, in `Nat × Nat`, meets the bounds of
-every covered route together at one `R` (`Tame`) and descends into loop bodies and
-initializers. That a production knot's outputs lie in `Tame` is not proved here.
-Neither potential is `rankV3`, and nothing here proves
+every covered route together at one `R` (`Tame`; for raw slices, given `TamePrelude`)
+and descends into loop bodies and initializers. That a production knot's outputs lie
+in `Tame` is not proved here. Neither potential is `rankV3`, and nothing here proves
 `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.Examples.ElabTotal.HoistBuiltinDecreases
 open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCallHeight ElabCaptureProof
@@ -309,6 +309,353 @@ where
       · exact absurd hf (by unfold bytesLitName; decide)
     simp only [callWeight, this, Bool.false_eq_true, if_false]; omega
 
+/-- An encoder's input has less generating syntax than the call, by up to
+three levels of the call's weight. -/
+theorem input_generating {f : String} {args : List RawExpr} {a : RawExpr} {n : Nat}
+    (hf : n ≤ callWeight f) (hn : n ≤ 3) (h : EncodeInput (.call f args) a) :
+    generating a + n ≤ generating (.call f args) := by
+  cases h with
+  | argument h | marked h =>
+    have := generating_mem h; simp only [generating, generatings] at *; omega
+  | member h | markedMember h =>
+    have := generating_mem h; simp only [generating, generatings] at *; omega
+  | number | receiver => simp only [generating, generatings]; omega
+  | signature =>
+    have : callWeight "abi.encodeWithSignature" = 9 ∧ callWeight "keccak256" = 3 := ⟨rfl, rfl⟩
+    simp [generating, generatings, decodeWeight, headSlice, isSlice, BinOp.shortCircuits]; omega
+  | functionValue => simp [generating, generatings, BinOp.shortCircuits]; omega
+
+/-- Plain words weigh no more than their inputs. -/
+private theorem word_generating {V : RawExpr → Prop} {n : Nat} (hV : ∀ v, V v → generating v ≤ n)
+    {e : RawExpr} (h : Word V e) : generating e ≤ n := by
+  induction h with
+  | input h => exact hV _ h
+  | num | name => exact Nat.zero_le _
+  | cell => simp only [generating, indexWeight_name]; omega
+  | @row e => have := indexWeight_le e; simp only [generating]; omega
+  | @item e => have := indexWeight_le e; simp only [generating]; omega
+  | arith plain => simp only [generating, plain, Bool.false_eq_true, if_false]; omega
+  | _ => simp only [generating]; omega
+
+private theorem stmts_le {n : Nat} {ss : List RawStmt}
+    (h : ∀ s ∈ ss, stmtWeight generating 0 s ≤ n) : stmtsWeight generating 0 ss ≤ n := by
+  induction ss with
+  | nil => exact Nat.zero_le _
+  | cons s ss ih =>
+    have := h s List.mem_cons_self
+    have := ih fun s hs => h s (List.mem_cons_of_mem _ hs)
+    simp only [stmtsWeight]; omega
+
+/-- Encoder statements weigh one conversion more, at any nesting of loops. -/
+private theorem encoded_generating {V : RawExpr → Prop} {n : Nat}
+    (hV : ∀ v, V v → generating v ≤ n) : ∀ {s : RawStmt}, Encoded V s →
+      stmtWeight generating 0 s ≤ n + 1
+  | _, .word T x k h => by
+    have := word_generating hV h
+    cases k <;> simp only [AbiKind.word, stmtWeight, generating] <;> omega
+  | _, .memory T x h => by have := word_generating hV h; simp only [stmtWeight]; omega
+  | _, .assign h h' => by
+    have := word_generating hV h; have := word_generating hV h'
+    simp only [stmtWeight]; omega
+  | _, .byte m h h' => by
+    have := word_generating hV h
+    have := word_generating (n := 0) (fun _ h => h.elim) h'
+    have : callWeight "uint8" = 1 := rfl
+    simp [stmtWeight, generating, generatings, decodeWeight, headSlice, isSlice,
+      BinOp.shortCircuits]; omega
+  | _, .loop h body => by
+    have := word_generating hV h
+    have := stmts_le fun s hs => encoded_generating hV (body s hs)
+    simp only [stmtWeight]; omega
+
+/-- Inputs are shorter than their call. -/
+private theorem input_height {e a : RawExpr} (h : EncodeInput e a) : height a < height e := by
+  cases h with
+  | @argument f args _ h | @marked f _ args _ h =>
+    have := mem_height_le h; have := cost_pos f
+    simp only [height, heights] at *; omega
+  | @member f _ _ _ h | @markedMember f _ _ _ _ h =>
+    have := mem_height_le h; have := cost_pos f
+    simp only [height, heights] at *; omega
+  | @number f _ a => have := cost_pos f; have := height_pos a; simp only [height, heights]; omega
+  | receiver f => have := cost_pos f; simp only [height, heights]; omega
+  | signature =>
+    have : cost "abi.encodeWithSignature" = 3 ∧ cost "keccak256" = 1 := ⟨rfl, rfl⟩
+    simp only [height, heights]; omega
+  | functionValue =>
+    have : cost "abi.encodeCall" = 4 := rfl
+    simp only [height, heights]; omega
+
+/-- `layered` meets the bounds of the encodings, at every `AbiTy`. -/
+theorem layered_encode : BuiltinBoundsV2 EncodeInput (EncodeGenerated Tame) layered where
+  request _ e a h := lex (by
+    have := input_height h
+    cases e with
+    | call f args =>
+      have := input_generating (callWeight_pos f) (by decide) h
+      simp only [layered]; omega
+    | _ => cases h)
+  statement _ _ _ h := lex (.inl (by
+    obtain ⟨hf, h⟩ := h
+    rename_i s f args
+    have weight : 3 ≤ callWeight f := by
+      simp only [isEncoder, Bool.or_eq_true, beq_iff_eq] at hf
+      unfold callWeight
+      rw [if_neg (by
+        rcases hf with ((rfl | rfl) | rfl) | ((rfl | rfl) | rfl) | rfl <;> decide)]
+      exact Nat.mul_le_mul_left 3 (cost_pos f)
+    have := encoded_generating (n := generating (.call f args) - 2) (fun v hv => by
+      cases hv with
+      | literal h => have := input_generating weight (Nat.le_refl _) h; omega
+      | hoisted h r =>
+        have := input_generating weight (Nat.le_refl _) h; simp only [Tame] at r; omega
+      | atom h => have := atom_generating h; simp only [generating]; omega) h
+    simp only [layered, generating] at *; omega))
+
+private theorem callWeight_le (f : String) : callWeight f ≤ 27 := by
+  have : cost f ≤ 9 := by unfold cost; split <;> first | decide | (split <;> decide)
+  unfold callWeight; split <;> omega
+
+/-- A decoder's read weighs its input, or one conversion. -/
+private theorem read_generating {V : RawExpr → Prop} {n : Nat} (hV : ∀ v, V v → generating v ≤ n)
+    {e : RawExpr} (h : Read V e) : generating e ≤ n + 27 := by
+  cases h with
+  | word h => have := word_generating hV h; omega
+  | cast f x =>
+    have := callWeight_le f
+    simp [generating, generatings, decodeWeight, headSlice, isSlice]; omega
+
+/-- Decoder statements weigh one conversion more, at any nesting of loops. -/
+private theorem decoded_generating {V : RawExpr → Prop} {n : Nat}
+    (hV : ∀ v, V v → generating v ≤ n) : ∀ {s : RawStmt}, Decoded V s →
+      stmtWeight generating 0 s ≤ n + 27
+  | _, .decl _ _ h | _, .memory _ _ h => by
+    have := read_generating hV h; simp only [stmtWeight]; omega
+  | _, .allocate _ _ | _, .revert => Nat.zero_le _
+  | _, .assign h h' => by
+    have := word_generating hV h; have := read_generating hV h'; simp only [stmtWeight]; omega
+  | _, .require h => by have := word_generating hV h; simp only [stmtWeight]; omega
+  | _, .sign h h' => by
+    have := word_generating hV h; have := word_generating hV h'
+    simp [stmtWeight, generating, BinOp.shortCircuits]; omega
+  | _, .loop h body => by
+    have := word_generating hV h
+    have := stmts_le fun s hs => decoded_generating hV (body s hs)
+    simp only [stmtWeight]; omega
+
+/-- `layered` meets the bounds of the decoder, at every `AbiTy`. -/
+theorem layered_decode : BuiltinBoundsV2 DecodeRequest (DecodeGenerated Tame) layered where
+  request _ _ _ h := lex (.inl (by
+    cases h
+    have : callWeight abiDecodeName ≤ callWeight "abi.decode" := by decide
+    simp [layered, generating, generatings, decodeWeight, abiDecodeName] at *
+    split <;> omega))
+  statement _ _ _ h := lex (.inl (by
+    have weight := callWeight_pos abiDecodeName
+    cases h with
+    | source T i n x h =>
+      simp only [Tame] at h
+      simp [layered, stmtWeight, generating, generatings, decodeWeight]; omega
+    | @reader b s T i n h =>
+      have := decoded_generating (n := generating b) (fun v hv => by
+        cases hv <;> subst_vars <;> simp only [generating, generatings] <;> omega) h
+      simp [layered, generating, generatings, decodeWeight]; omega))
+
+private theorem sub_generating (e o : RawExpr) :
+    generating (sliceSub e o) ≤ max (generating e) (generating o) := by
+  unfold sliceSub
+  split <;> simp [generating, BinOp.shortCircuits] <;> omega
+
+private theorem add_generating (o k : RawExpr) :
+    generating (sliceAdd o k) ≤ max (generating o) (generating k) := by
+  unfold sliceAdd
+  split <;> simp [generating, BinOp.shortCircuits] <;> omega
+
+/-- A view's parts weigh no more than the view, an opaque raw slice's included. -/
+private theorem view_generating {t : String} {view : RawExpr} {v : SliceView}
+    {pre : List RawStmt} (h : inlineSliceOpen t view = .ok (v, pre)) :
+    generating v.off ≤ generating view ∧ generating v.len ≤ generating view := by
+  have := sub_generating v.fin v.off
+  unfold SliceView.len
+  rcases inlineSliceOpen_cases t view v pre h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩
+  · simp only [generating, generatings]; omega
+  · have atom {e} (h : ElabSliceOpen.BoundAtom e) : generating e = 0 := by
+      cases e <;> try exact h.elim
+      case field a _ => cases a <;> first | rfl | exact h.elim
+      all_goals rfl
+    obtain ⟨ho, hf⟩ := ElabSliceOpen.inlineSliceOpen_raw_atoms t b i j v pre h
+    have := atom ho; have := atom hf
+    omega
+
+/-- What `layered` needs of the raw-slice opener: its statements weigh no more than
+the view. The opener is `partial`, so the kernel can neither prove nor refute this. It
+is an assumption, supported only by evaluation; an explicit descriptor has no statement. -/
+def TamePrelude : Prop := ∀ t view v pre, inlineSliceOpen t view = .ok (v, pre) →
+  ∀ s ∈ pre, stmtWeight generating 0 s ≤ generating view
+
+/- The opener rewrites a slice inside a bound to `#sliceAt` or `#sliceDecode`, which
+the weights of `#slice` must cover: `xs[ys[1:2][0]:]` and a decode in its place. -/
+#guard [RawExpr.index (.call "#slice" [.name "ys", .num 1, .num 2]) (.num 0),
+    .call "abi.decode" [.call "#slice" [.name "ys", .num 1, .num 2], .name "uint"]].all fun i =>
+  let view := .call "#sliceRaw" [.name "xs", i, .call "#sliceEnd" []]
+  match inlineSliceOpen "t" view with
+  | .ok (_, pre) => pre.length == 3 &&
+      pre.all fun s => stmtWeight generating 0 s ≤ generating view
+  | .error _ => false
+
+/-- `layered` meets the bounds of the slices, given `TamePrelude`. -/
+theorem layered_slice (tame : TamePrelude) :
+    BuiltinBoundsV2 (SliceRequest Tame) (SliceGenerated Tame) layered where
+  request _ _ _ h := lex (.inl (by
+    cases h with
+    | shifted n hb hi =>
+      have := callWeight_pos "#bytesIndex"
+      have held {a a'} (h : Held Tame a a') : generating a' ≤ generating a := by
+        rcases h with h | ⟨_, rfl⟩
+        · exact h
+        · exact Nat.zero_le _
+      have := held hb; have := held hi
+      simp [layered, generating, generatings, BinOp.shortCircuits]; omega
+    | @offset off len ix past xv h =>
+      have := callWeight_pos "#sliceIndex"
+      have := add_generating off xv
+      have : generating xv = 0 := by rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+      simp only [layered, generating, generatings]; omega
+    | element ix h =>
+      have := view_generating h
+      have : callWeight "#sliceAt" = 18 ∧ callWeight "#sliceIndex" = 9 := ⟨rfl, rfl⟩
+      simp [layered, generating, generatings, decodeWeight, headSlice, isSlice,
+        abiDecodeName]; omega
+    | length h =>
+      have := view_generating h
+      have := callWeight_pos "#sliceLength"
+      simp only [layered, generating, generatings]; omega
+    | @decode t view v pre rest h =>
+      have := view_generating h
+      have weights : callWeight "#sliceDecode" = 15 ∧ callWeight "abi.decode" = 6 ∧
+        callWeight sliceViewName = 3 := ⟨rfl, rfl, rfl⟩
+      have : 3 ≤ generating view := by
+        rcases inlineSliceOpen_cases t view v pre h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩
+        · have : callWeight "#sliceDesc" = 3 := rfl
+          simp only [generating]; omega
+        · have : callWeight "#sliceRaw" = 3 := rfl
+          simp only [generating]; omega
+      simp [layered, generating, generatings, decodeWeight, headSlice, isSlice,
+        abiDecodeName, sliceViewName] at *
+      split <;> omega))
+  statement _ _ _ h := lex (.inl (by
+    cases h with
+    | held off len past x h =>
+      have := callWeight_pos "#sliceIndex"
+      simp only [Tame] at h
+      simp only [layered, stmtWeight, generating, generatings]; omega
+    | @prelude f t view v pre _ rest hf h hs =>
+      have := callWeight_pos f
+      have := tame t view v pre h _ hs
+      simp only [layered, generating, generatings]; omega
+    | @copy t view v pre copy s T L j r h hc hs =>
+      have := callWeight_pos "#sliceCopy"
+      have := view_generating h
+      have add := add_generating v.off (.name j)
+      have : generating (.name j) = 0 := rfl
+      have inner : stmtsWeight generating 0 copy ≤ generating view := by
+        cases hc <;> simp [stmtsWeight, stmtWeight, generating, BinOp.shortCircuits] <;> omega
+      have append (ss ts) : stmtsWeight generating 0 (ss ++ ts) =
+          max (stmtsWeight generating 0 ss) (stmtsWeight generating 0 ts) := by
+        induction ss with
+        | nil => simp [stmtsWeight]
+        | cons s ss ih => simp only [List.cons_append, stmtsWeight, ih]; omega
+      simp only [sliceCopyBody, List.mem_cons, List.not_mem_nil, or_false] at hs
+      rcases hs with rfl | rfl | rfl | rfl <;>
+        simp [layered, stmtWeight, stmtsWeight, append, generating, generatings,
+          BinOp.shortCircuits] <;> omega))
+
+/-- **One potential for every route before the tail**, given `TamePrelude`. -/
+theorem layered_call {C : Contract} (tame : TamePrelude) : CallBounds C Tame layered :=
+  ⟨layered_trans, layered_bounds, layered_early, layered_encode, layered_decode,
+    layered_slice tame⟩
+
+/-- If every output is admitted, no order meets the slice bounds: the captured base of
+a byte index may be the call itself. So `R` must bound the outputs. -/
+theorem unbounded_slices_conflict {C : Contract} {α : Type} [WellFoundedRelation α]
+    {p : ElabV2.Call → ElabScope → α} : ¬CallBounds C (fun _ _ => True) p := fun B =>
+  have sc : ElabScope := { funs := [] }
+  have up {e a} (h : a ∈ operands e) := B.structural.request sc e a (.operand h)
+  have self := B.trans (up List.mem_cons_self) (B.trans (up List.mem_cons_self)
+    (B.slice.request sc _ _ (.shifted (b := .num 0) (b' := .call "#bytesIndex" [.num 0, .num 0,
+      .num 1]) (i := .num 0) (i' := .num 0) 1 (.inl trivial) (.inl trivial))))
+  have acc : ∀ x : α, ¬WellFoundedRelation.rel x x := fun x =>
+    WellFoundedRelation.wf.induction
+      (C := fun x => ¬WellFoundedRelation.rel x x) x fun x ih h => ih x h h
+  acc _ self
+
+/-- Hoisted values no higher than their source. That a production knot's outputs are
+is not proved here. -/
+def Shorter (e a : RawExpr) : Prop := height a ≤ height e
+
+/-- Without the descent into loops, `CallBounds` needs no hypothesis: `simple`
+meets it, raw slices included. -/
+theorem simple_call {C : Contract} : CallBounds C Shorter simple where
+  trans := fun h h' => Nat.lt_trans h h'
+  structural := ⟨fun _ _ _ h => request_height h.request, fun _ e _ _ => height_pos e⟩
+  early := ⟨fun _ _ _ h => by
+    cases h with
+    | erc7201 a => exact erc7201_height a
+    | @prefixWord f a n w hf hn =>
+      have : 2 ≤ cost f := by unfold cost; split <;> first | decide | simp [hf]
+      have := height_pos a
+      have : cost (tyName .uint (8 * n)) ≤ 1 :=
+        (by decide : ∀ n ≤ 32, cost (tyName .uint (8 * n)) ≤ 1) n hn
+      show height _ < height _
+      simp only [height, heights]; omega, fun _ e _ _ => height_pos e⟩
+  encode := ⟨fun _ _ _ => input_height, fun _ e _ _ => height_pos e⟩
+  decode := ⟨fun _ _ _ h => by
+    obtain ⟨b, T, n⟩ := h
+    have : cost "abi.decode" = 2 ∧ cost abiDecodeName = 1 := ⟨rfl, rfl⟩
+    have := height_pos b
+    show height _ < height _
+    simp only [height, heights]; omega, fun _ e _ _ => height_pos e⟩
+  slice := ⟨fun _ _ _ h => by
+    show height _ < height _
+    cases h with
+    | @shifted b b' i i' n hb hi =>
+      have : cost "#bytesIndex" = 6 := rfl
+      have held {a a'} (h : Held Shorter a a') : height a' ≤ height a := by
+        rcases h with h | ⟨_, rfl⟩
+        · exact h
+        · have := height_pos a; simp only [height]; omega
+      have := held hb; have := held hi
+      simp only [height, heights]; omega
+    | @offset off len ix past xv h =>
+      have : cost "#sliceIndex" = 3 := rfl
+      have : height (sliceAdd off xv) ≤ 1 + max (height off) (height xv) := by
+        unfold sliceAdd; split <;> simp only [height] <;> omega
+      have : height xv = 1 := by rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+      have := height_pos ix
+      simp only [height, heights]; omega
+    | element ix h =>
+      rcases inlineSliceOpen_cases _ _ _ _ h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩
+      · exact descriptor_at_request_lt ..
+      · have := inlineSliceOpen_raw_height _ _ _ _ _ _ h
+        exact raw_at_request_lt _ _ _ _ _ this.1 this.2
+    | length h =>
+      rcases inlineSliceOpen_cases _ _ _ _ h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩
+      · exact descriptor_length_request_lt ..
+      · exact raw_length_request_lt _ _ _ _ (inlineSliceOpen_raw_height _ _ _ _ _ _ h).2
+    | decode rest h =>
+      rcases inlineSliceOpen_cases _ _ _ _ h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩
+      · exact descriptor_decode_request_lt ..
+      · have := inlineSliceOpen_raw_height _ _ _ _ _ _ h
+        exact raw_decode_request_lt _ _ _ _ _ this.1 this.2, fun _ e _ _ => height_pos e⟩
+
+/-- The call entry at `layered`, on a knot whose outputs lie in `Tame`. -/
+example [FreshNames] {C : Contract} (tame : TamePrelude) {k : DecodeKnot C}
+    (out : OutputsWithin Tame k) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (tail : HoistConditional.CallTailBelow
+      (ElabV3.weightedRank C layered)
+      (ElabV3.weightedRank C layered (.hoist (.call f args)) sc) k f args sc st memo) :=
+  callEntry_belowV2 (layered_call tame) out f args sc st memo fun _ _ _ => tail
+
 /-- `layered` also descends from a loop to its body, the edge no natural-number
 potential combines with a bound on the nested writer at every type
 (`encoding_unbounded`). -/
@@ -348,7 +695,33 @@ theorem layered_init (sc : ElabScope) (T : RawTy) (x : String) (e : RawExpr) :
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms layered_bounds
+/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.genericCall_encoding' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms genericCall_encoding
+/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_encode' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms layered_encode
 /-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_early' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms layered_early
+/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.genericCall_decoding' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms genericCall_decoding
+/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.sliceEntry_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms sliceEntry_below
+/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.callEntry_belowV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms callEntry_belowV2
+/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_decode' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms layered_decode
+/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_call' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms layered_call
+/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.simple_call' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms simple_call
 
 end Solidity.Examples.ElabTotal.HoistBuiltinDecreases
