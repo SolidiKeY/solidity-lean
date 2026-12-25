@@ -1,0 +1,5 @@
+{
+ "Solidity/Examples/MutationKills/IrHelpers.lean:Solidity.Examples.MutationKills.IrHelpers.revertHalts_haltWith_iff": [
+  "propext"
+ ]
+}
