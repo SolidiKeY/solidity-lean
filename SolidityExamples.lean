@@ -909,6 +909,7 @@ import Solidity.Examples.MemoryStructWitness
 import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval

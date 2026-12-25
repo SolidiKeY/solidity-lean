@@ -387,6 +387,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | [narrow-preprocessing-traversal.md](language.d/narrow-preprocessing-traversal.md) |  |
 | `Examples/ElabTotal/UncheckedNegationProducerV2.lean` | [negation-producer-semantic-repair.md](language.d/negation-producer-semantic-repair.md) |  |
 | `Syntax/Elab/UncheckedNegationProducerV2.lean` | [negation-producer-semantic-repair.md](language.d/negation-producer-semantic-repair.md) |  |
+| `Examples/NonVacuity/ElabKernelTotal.lean` | [nv-elab-kernel-total.md](language.d/nv-elab-kernel-total.md) |  |
 | `Goals/Panic.lean` | [panic-bind.md](language.d/panic-bind.md) |  |
 | `Correctness/Panic/Main.lean` | [panic-bind.md](language.d/panic-bind.md) |  |
 | `Examples/Goals/Panic.lean` | [panic-bind.md](language.d/panic-bind.md) |  |
