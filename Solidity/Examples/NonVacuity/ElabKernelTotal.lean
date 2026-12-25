@@ -6,21 +6,22 @@ import Solidity.Correctness.Lowering.Sim.Expr.Operand
 /-!
 # Inputs for the elaborator's totality goal
 
-Inputs at which the laws of `Goals/ElabTotal.lean` say something.  The goal is
-not proved here: the public knot is `partial`, so opaque, and statements about
-it take the goal's laws as hypotheses.  The measured knot `elabRecV2` is total.
+Inputs at which the laws of `Goals/ElabTotal.lean` say something, not a proof
+of them.  The public knot is `partial`, so opaque: statements about it take the
+laws as hypotheses.  The measured knot `elabRecV2` is total, but it is not shown
+here to satisfy `ElabKernelFix` or to equal the public one.
 
-* A loop, `while (x < 3) { x = x + 1; }` (the raw `.loop`): `loop_public` from
-  `ElabKernelFix`; `loop_measured`, for the measured knot, with no hypothesis.
+* A loop, `while (x < 3) { x = x + 1; }` as the raw `.loop` that `lowerLoops`
+  leaves: `loop_public` from `ElabKernelFix`; `loop_measured`, no hypothesis.
 * A nested call, `f();` where `f` calls `g`: `nested_public` from `ElabKernelFix`
-  and `ElabKernelNames`; `nested_measured` from neither.  Both assume `Accepted`:
-  `calldataCheck`, also `partial`, accepts the two bodies.  No proof here runs
-  it; the `#guard`s run its compiled code.
+  and the `elabCallRet` law of `ElabKernelNames`; `nested_measured` from neither.
+  Both assume `Accepted`: `calldataCheck`, also `partial`, accepts the two
+  bodies.  No proof here runs it; the `#guard`s run its compiled code.
 * A refusal, `break;` where no loop is left: `brk_refused` from `ElabKernelFix`,
   `brk_sat` from `ElabKernelInduction`, `brk_measured` with no hypothesis.
 * `ElabSat` at the loop: `sat_at_loop`, `sat_rejects_empty`.
-* Wrong kernels, which `ElabKernelFix` rejects: `drops_rejected` (every block
-  elaborates to nothing), `zero_rejected` (the knot cut by a constant measure).
+* `ElabKernelFix` rejects `drops_rejected` (the public record, `elabStmtsP`
+  yielding nothing) and `zero_rejected` (the knot cut by a constant measure).
 
 All at the default `FreshNames` instance.
 -/
@@ -192,11 +193,11 @@ def cond : RawExpr := .binop .lt (.name "x") (.num 3)
 def sum : RawExpr := .binop .add (.name "x") (.num 1)
 /-- `x = x + 1;`. -/
 def inc : RawStmt := .assign (.name "x") sum
-/-- `while (x < 3) { x = x + 1; }`. -/
+/-- `while (x < 3) { x = x + 1; }`, as `lowerLoops` leaves it. -/
 def loop : RawStmt := .loop {} cond [inc]
 /-- One local, `uint x`. -/
 def Γx : ECtx := [("x", .val .uint 256)]
-/-- No function in scope; `t`: outside every block. -/
+/-- No function in scope; `t`: at the top level. -/
 abbrev sc (t : Bool) : ElabScope := {funs := [], top := t}
 
 private theorem synthX :
@@ -344,8 +345,7 @@ private theorem not_rec : isRecursiveC D "g" = false ∧ isRecursiveC D "f" = fa
     rw [Std.Range.forIn_eq_forIn_range']
     elab_run [callees_f.1, callees_f.2, callees_g.1, callees_g.2])
 private theorem nwC (x) (h : x ≠ "#array" := by decide) :
-    narrowWholeUse? D [] (.call x []) = none := by
-  rw [narrowWholeUse?_call _ _ _ _ h]; simp
+    narrowWholeUse? D [] (.call x []) = none := by rw [narrowWholeUse?_call _ _ _ _ h]; simp
 /-- The scope of `f();`: both functions. -/
 abbrev sf : ElabScope := {funs := D.funs}
 /-- The scope of the body of `f`: `g` alone. -/
@@ -479,7 +479,7 @@ end Refusal
 
 /-! ## Wrong kernels -/
 
-/-- The public record with every block elaborated to nothing is no kernel: it accepts `break;`. -/
+/-- The public record with `elabStmtsP` yielding nothing is no kernel: it accepts `break;`. -/
 theorem drops_rejected (K : Contract) :
     ¬ ElabKernelFix K {elabRec K () with elabStmtsP := fun _ => pure []} := fun fix =>
   brk_refused fix [] {funs := []} ([], 0) [] ([], 0) ⟨{}, {}, rfl⟩
