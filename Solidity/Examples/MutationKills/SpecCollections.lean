@@ -18,8 +18,9 @@ These changes were accepted, and keep the meaning, so no theorem can refuse them
   close the goal it reports an error without failing, so `first` never tries the second step.
 
 These keep the meaning too, and only the form of an existing proof refuses them: the operands of
-`MSet.add`, `FSet.union` or `FSet.inter` swapped, `FSet.ofMSet` keeping the first of equal
-elements, a slice taken after the drop, the operands of `app2` or `app3` evaluated in another
+`MSet.add`, `FSet.union` or `FSet.inter` swapped, `MSet.map` cut at the length it has anyway,
+`FSet.ofMSet` keeping the first of equal elements, a slice `s[i .. j]` as the first `j - i`
+elements after dropping `i`, the operands of `app2` or `app3` evaluated in another
 order, and the value of `app3` with `none` as its own fallback.
 -/
 
@@ -43,6 +44,10 @@ theorem seq_filter_sublist (f : p.Denote → Bool) (l : List p.Denote) :
 Mutant: `Dom.filter` leaves a map as it is. -/
 theorem map_filter_get (f : k.Denote → Bool) (m : FMap k.Denote v.Denote) (a : k.Denote) :
     FMap.get? (Dom.filter .map f m) a = if f a then m.get? a else none := rfl
+
+/-- The image of a sequence keeps its order.  Mutant: `Img.apply` reverses it. -/
+theorem seq_image_cons (f : p.Denote → q.Denote) (a : p.Denote) (l : List p.Denote) :
+    Img.seq.apply f (a :: l) = f a :: Img.seq.apply f l := rfl
 
 /-- An `int` is read with its sign.  Mutant: `toInt` answers the absolute value. -/
 theorem toInt_int (x : PrimTy.int.Denote) : COp1.toInt.eval x = x.1 := rfl
@@ -71,14 +76,20 @@ theorem msetUpd_count (m : MSet p.Denote) (a b : p.Denote) (n : Nat) :
   simp only [COp3.eval, h, if_true, Option.map_some, MSet.count_update, Int.toNat_natCast]
 
 /-- `COp2.total` holds of exactly the symbols with a value at all arguments.
-Mutants: it refuses one of `eq`, `add`, `mem`, `union`, `subset`, `count`, `msetMinus`,
-`mapRemove` and `mapOverride`. -/
+Mutants: it refuses every symbol, or one of `eq`, `add`, `mem`, `seqConcat`, `union`, `subset`,
+`count`, `msetMinus`, `mapRemove` and `mapOverride`. -/
 theorem total_iff {a b s : CSrt} (o : COp2 a b s) :
     o.total = true ↔ ∀ x y, (o.eval x y).isSome = true := by
   cases o
   case seqGet => exact ⟨nofun, fun h => nomatch h [] (0 : Int)⟩
   case mapGet => exact ⟨nofun, fun h => nomatch h FMap.empty (PrimTy.dflt _)⟩
   all_goals exact ⟨fun _ _ _ => rfl, fun _ => rfl⟩
+
+/-- A scalar term that halts is undefined.
+Mutants: `CTm.eval` answers the default for a `tm`, `0` for a `kint`. -/
+theorem scalar_undefined {t : Tm C Γ (.val p)} {n : Tm C Γ .kint} (ht : t.eval σ = none)
+    (hn : n.eval σ = none) :
+    (CTm.tm t).eval ρ σ = none ∧ (CTm.kint n).eval ρ σ = none := ⟨ht, hn⟩
 
 /-! ## Array views -/
 
@@ -129,7 +140,7 @@ section Binders
 variable {Γ' : Ctx} {Δ' : List CSrt} {s s' : CSrt} (x : Var) (S : CTm C Γ Δ s)
 
 /-- Weakening keeps the name of a binder.
-Mutants: `CTm.wk` names it `x`, in each of the four comprehensions. -/
+Mutants: `CTm.wk` puts `.user "x"` for it, in each of the four comprehensions. -/
 theorem wk_binders (h : Thin Γ Γ') (d : Dom s p) (im : Img s p s' q) (M : CTm C Γ Δ (.set p))
     (g : CTm C (.val p :: Γ) Δ (.val .bool)) (t : CTm C (.val p :: Γ) Δ (.val q)) :
     (CTm.filter d x S g).wk h = .filter d x (S.wk h) (g.wk h.keep) ∧
@@ -138,7 +149,7 @@ theorem wk_binders (h : Thin Γ Γ') (d : Dom s p) (im : Img s p s' q) (M : CTm 
     (CTm.all d x S g).wk h = .all d x (S.wk h) (g.wk h.keep) := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Renaming the logical variables keeps the name of a binder.
-Mutants: `CTm.ren` names it `x`, in each of the four comprehensions. -/
+Mutants: `CTm.ren` puts `.user "x"` for it, in each of the four comprehensions. -/
 theorem ren_binders (f : {s : CSrt} → CIdx Δ s → CIdx Δ' s) (d : Dom s p) (im : Img s p s' q)
     (M : CTm C Γ Δ (.set p)) (g : CTm C (.val p :: Γ) Δ (.val .bool))
     (t : CTm C (.val p :: Γ) Δ (.val q)) :
@@ -157,7 +168,7 @@ theorem eval_seqLit_cons {t : CTm C Γ Δ (.val p)} {ts : List (CTm C Γ Δ (.va
     (CTm.seqLit (t :: ts)).eval ρ σ = some (a :: l) :=
   eval_app2.2 ⟨a :: [], eval_app1.2 ⟨a, h, rfl⟩, l, hs, rfl⟩
 
-/-- `∃ x ∈ S. g` holds where `g` is defined at each element and holds at one.
+/-- `∃ x ∈ S. g` holds where `S` is defined, `g` is defined at each element and holds at one.
 Mutant: `CTm.ex` is `¬∀ x ∈ S. g`. -/
 theorem holds_ex {s : CSrt} {d : Dom s p} {x : Var} {S : CTm C Γ Δ s}
     {g : CTm C (.val p :: Γ) Δ (.val .bool)} :
@@ -192,7 +203,7 @@ theorem letL_undefined {s : CSrt} {t : CTm C Γ Δ s} {φ : CFml C Γ (s :: Δ)}
     (h : t.eval ρ σ = none) : ¬ (CFml.letL t φ).sat σ ρ :=
   fun ⟨_, e, _⟩ => nomatch h.symm.trans e
 
-/-- After a program that reverts the box holds and the diamond does not.
+/-- After `revert();` the box holds and the diamond does not.
 Mutants: `CFml.sat` reads both modalities as one of them, or as `∀ o, run = .ok o → …`. -/
 theorem modal_revert (m : Modality) (φ : CFml C Γ Δ) :
     (CFml.modal m (.cons .revert .nil) φ).sat σ ρ ↔ m = .box := by
@@ -200,7 +211,7 @@ theorem modal_revert (m : Modality) (φ : CFml C Γ Δ) :
   rw [CFml.sat, Modality.afterRunTR.eq_def, e]
   cases m <;> simp [Modality.onTHalt]
 
-/-- A term rule asks nothing where its left side is undefined.
+/-- A term that is defined in no state rewrites to any term.
 Mutant: `TRule a b` is `a.eval = b.eval`. -/
 theorem trule_undefined {s : CSrt} {a b : CTm C Γ Δ s}
     (h : ∀ (σ : State C Γ) (ρ : CEnv Δ), a.eval ρ σ = none) : TRule a b :=
@@ -215,6 +226,8 @@ theorem frule_symm {φ ψ : CFml C Γ Δ} (h : FRule φ ψ) : FRule ψ φ := fun
 #guard_msgs (whitespace := lax) in #print axioms seq_filter_sublist
 /-- info: 'Solidity.Examples.MutationKills.SpecCollections.map_filter_get' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms map_filter_get
+/-- info: 'Solidity.Examples.MutationKills.SpecCollections.seq_image_cons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms seq_image_cons
 /-- info: 'Solidity.Examples.MutationKills.SpecCollections.toInt_int' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms toInt_int
 /-- info: 'Solidity.Examples.MutationKills.SpecCollections.subset_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -227,6 +240,8 @@ theorem frule_symm {φ ψ : CFml C Γ Δ} (h : FRule φ ψ) : FRule ψ φ := fun
 #guard_msgs (whitespace := lax) in #print axioms msetUpd_count
 /-- info: 'Solidity.Examples.MutationKills.SpecCollections.total_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms total_iff
+/-- info: 'Solidity.Examples.MutationKills.SpecCollections.scalar_undefined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms scalar_undefined
 /-- info: 'Solidity.Examples.MutationKills.SpecCollections.storSeqV_dyn' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms storSeqV_dyn
 /-- info: 'Solidity.Examples.MutationKills.SpecCollections.storSeqV_fixed' depends on axioms: [propext] -/
