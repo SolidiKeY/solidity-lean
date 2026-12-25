@@ -6,10 +6,12 @@ import Solidity.Calculus.Surface
 /-!
 # Mutation kills: the flow-sensitive clean-tail check
 
-Each theorem states a property of a definition of `Typing/CleanTailFlow.lean` or
-`Goals/CleanTailFlowCheck.lean` that fails under a one-change mutant of that
-definition, although the modules naming the definition still checked under it (mutation
-run of the protocol in `docs/audits/direction-tools/mutation-run/`).
+`declLocal_keeps_stale`, `declMem_keeps_stale` and `callRec_refused` are false under a
+one-change mutant of `Stmt.flow` (`Typing/CleanTailFlow.lean`), although the modules
+naming it still checked under that mutant (mutation run of the protocol in
+`docs/audits/direction-tools/mutation-run/`).  `goal_iff_sound` pins the form of
+`Goals.cleanTailFlowCheck`: under such a mutant of the goal its proof no longer checks,
+which does not show its statement false.
 -/
 
 namespace Solidity.Examples.MutationKills.CleanTailFlow
@@ -37,7 +39,8 @@ theorem callRec_refused {C : Contract} {Γ Γ₁ Γ₂ ps rs : Ctx} (f : Name) (
     (Prog.cons (.callRec f d args ret body) P).exposesNoneFlow = false := rfl
 
 /-- The goal is the soundness of the flow check alone: its other half, that the check
-accepts what `exposesNone` does, is `Prog.exposesNoneFlow_of_exposesNone`. -/
+accepts what `exposesNone` does, is `Prog.exposesNoneFlow_of_exposesNone`.  This does
+not prove the goal. -/
 theorem goal_iff_sound : Goals.cleanTailFlowCheck ↔
     ∀ {C : Contract} {Γ Γ' : Ctx} (P : Prog C Γ Γ'), P.exposesNoneFlow = true →
       ∀ σ : State C Γ, σ.storage.CleanTail → Γ.hasAlias = false →
