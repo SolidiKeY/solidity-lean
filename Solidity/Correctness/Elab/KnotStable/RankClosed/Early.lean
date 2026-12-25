@@ -15,8 +15,11 @@ At `potential C` and the relation `Within C`, for every contract `C`:
   `outputsWithin_knotWith`.
 
 `rankOpen_of_routes_stmt` is conditional: it gives `RankOpen` from the call routes and
-the statement arm, which both stay open here. `own_conflict` shows that the statement
-arm may need another potential or relation, so the three fields are separate theorems.
+the statement arm, which both stay open here. The statement arm is not expected to hold at
+this potential as landed: at an index into a `bytesN`, as in `require(x[y] == b)`, production
+hoists an expression that `potential` does not put below the statement, and `own_conflict`
+excludes every potential from meeting `StmtBounds` beside `MemberBounds` at `Within`. So the
+potential or the relation may change, and the three fields are separate theorems.
 Nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankPotential
@@ -59,15 +62,13 @@ theorem early_prefixWord {f : String} (a : RawExpr) {n : Nat} (w : String)
     (hf : f.startsWith "#bytesPrefix" = true) (hn : n ≤ 32) :
     potential C (.hoist (.call (tyName .uint (8 * n)) [.name w])) sc <
       potential C (.hoist (.call f [a])) sc := by
-  have table : ∀ k : Fin 33, ElabCallHeight.cost (tyName .uint (8 * k.val)) = 1 ∧
-    tyName .uint (8 * k.val) ≠ callValueName := by decide
-  obtain ⟨one, plain⟩ := table ⟨n, by omega⟩
+  have cast := prefix_cast_weight (C := C) "uint8" (.num 0) hn w
+  have one : weight C (.call "uint8" [.num 0]) = unit C + 1 := by
+    rw [call_weight_of_cost (n := 1) rfl (by decide)]; simp only [weights, weight]; omega
   have reserve := prefix_cost (C := C) hf a
   have := sixteen_le_unit (C := C)
   show hoistCost C (.call (tyName .uint (8 * n)) [.name w]) < hoistCost C (.call f [a])
   refine Nat.lt_of_le_of_lt (hoistCost_le _) (Nat.lt_of_lt_of_le ?_ reserve)
-  rw [call_weight_of_cost one plain]
-  simp only [weights, weight]
   omega
 
 /-- **`EarlyGenerated.prefixBytes`**: the byte capture of the hoisted operand. -/
@@ -126,7 +127,8 @@ theorem potential_outputs (C : Contract) :
 
 /-- **`RankOpen` at the concrete potential, conditional on two open hypotheses**: the call
 routes at the measured knot (`routes`) and the whole statement arm (`stmt`). Neither is
-proved here, so this does not prove `Solidity.Goals.elabKernelTotal`. -/
+proved here, and `stmt` may fail at this potential (see the header), so this does not
+prove `Solidity.Goals.elabKernelTotal`. -/
 theorem rankOpen_of_routes_stmt (C : Contract)
     (routes : OpenRoutes C (potential C) (knotWith (ElabV3.weightedRank C (potential C)) C))
     (stmt : StmtArmConditional.StmtSelectedDecreases C (potential C)) :
