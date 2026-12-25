@@ -454,6 +454,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/HardhatToken.lean` | [si16-hardhat-token-sum-invariant.md](examples.d/si16-hardhat-token-sum-invariant.md) |  |
 | `Examples/SumInvariants/RoleMint.lean` | [si17-role-mint-no-wrap.md](examples.d/si17-role-mint-no-wrap.md) |  |
 | `Examples/SumInvariants/StakingPool.lean` | [si18-staking-pool-sum-invariant.md](examples.d/si18-staking-pool-sum-invariant.md) |  |
+| `Examples/SumInvariants/Escrow.lean` | [si19-escrow-solvency.md](examples.d/si19-escrow-solvency.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/CappedSupply.lean` | [si23-capped-update-sum-invariant.md](examples.d/si23-capped-update-sum-invariant.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
@@ -500,6 +501,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [ts4u-withdrawal-contract-total.md](examples.d/ts4u-withdrawal-contract-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [ts4v-send-contract-total.md](examples.d/ts4v-send-contract-total.md) |  |
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
+| `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
+| `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |

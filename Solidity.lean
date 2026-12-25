@@ -2821,6 +2821,8 @@ import Solidity.Correctness.Panic.Dispatch
 import Solidity.Correctness.Panic.Guards.Arith
 import Solidity.Correctness.Panic.Guards.State
 import Solidity.Correctness.Panic.Main
+import Solidity.Correctness.Panic.Preimages
+import Solidity.Correctness.Panic.Preimages.Slots
 import Solidity.Correctness.Panic.Provenance
 import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
@@ -4341,14 +4343,17 @@ import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Checks
 import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.Flags
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
+import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run
+import Solidity.Semantics.Surface.RunFuel
 import Solidity.Semantics.Surface.Syntax
 import Solidity.Semantics.Termination
 import Solidity.Semantics.Transient
@@ -4958,6 +4963,7 @@ import Solidity.Typing.CanonTest
 import Solidity.Typing.CleanTail
 import Solidity.Typing.CleanTailFlow
 import Solidity.Typing.CleanTailFlow.Accepts
+import Solidity.Typing.CleanTailFlow.Leaves
 import Solidity.Typing.CleanTailFlow.Live
 import Solidity.Typing.CleanTailFlow.Steps
 import Solidity.Typing.CleanTailRun
