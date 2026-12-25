@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/CallDecreases/Dispatching.lean:Solidity.ElabKnotLaws.CallArm.call_cut_agreeV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/CallDecreases/Dispatching.lean:Solidity.ElabKnotLaws.CallArm.reachedDecreasesV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

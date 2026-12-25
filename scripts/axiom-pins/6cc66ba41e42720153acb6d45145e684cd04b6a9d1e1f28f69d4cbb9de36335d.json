@@ -1,0 +1,97 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhile_body_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhile_brk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhile_congr": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhile_eq_leave": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhile_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhile_first": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhile_ret": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhile_stop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileRun_go": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileRun_stop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_body_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_brk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_cond": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_cond_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_pre_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_reaches": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_ret": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhileSource.lean:Solidity.XRun.doWhileTurn_true": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

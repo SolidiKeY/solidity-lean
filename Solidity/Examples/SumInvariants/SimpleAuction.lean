@@ -1,5 +1,5 @@
 import Solidity.Examples.SumInvariants.Capped
-import Solidity.Examples.SumInvariants.RefundEscrow
+import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Voting
 import Solidity.Examples.Benchmark.SolkeyBench.SimpleAuction
 
@@ -20,60 +20,16 @@ The theorems are about one committed call each; no reachability over sequences o
 * **Callbacks**: in `Prog.run` a callee changes nothing. In `ExecP J`, with `J.pay` set, it may leave any storage and
   balance that satisfy `J`; the `_callback` theorems name the premise `CalleeKeepsSolvent`. `bid` pays nobody. -/
 
-namespace Solidity.MappingSum
-variable {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ} {J : StateInv C}
-
-/-! ## Any contract -/
-/-- An `if`: the branch its condition picks, then the rest with the branch's locals dropped. -/
-theorem AfterC.ite {Γ₁ Γ₂ : Ctx} {c : Val C Γ .bool} {thn : Prog C Γ Γ₁} {els : Prog C Γ Γ₂}
-    {P : Prog C Γ Δ} {Q : State C Δ → Prop}
-    (yes : c.evalT σ = .ok true → AfterC J σ thn fun t => AfterC J (t.drop thn.ext) P Q)
-    (no : c.evalT σ = .ok false → AfterC J σ els fun t => AfterC J (t.drop els.ext) P Q) :
-    AfterC J σ (.cons (.ite c thn els) P) Q := by
-  apply AfterC.cons; intro o he
-  have go {Γ' : Ctx} {B : Prog C Γ Γ'} {o : COut C σ.H Γ'}
-      (h : AfterC J σ B fun t => AfterC J (t.drop B.ext) P Q) (hb : ExecP J σ B o) :
-      Commits (fun t => AfterC J t P Q) (o.map (Out.drop B.ext)) := by
-    have := h o hb; cases o <;> exact this
-  cases he with
-  | iteHalt => trivial
-  | iteThen hc hb => exact go (yes hc) hb
-  | iteElse hc hb => exact go (no hc) hb
-  | det hf =>
-    have hf : (Prog.callsBack J.pay thn || Prog.callsBack J.pay els) = false := Stmt.callsBack_of_forksIn hf
-    rw [Bool.or_eq_false_iff] at hf
-    show Commits _ (COut.ofRes (TRun.ite c thn.ext thn.runR els.ext els.runR σ)); rw [TRun.ite_eval]
-    cases hc : c.evalT σ with
-    | error => trivial
-    | ok b =>
-      cases b
-      · have := go (no hc) (ExecP.of_run hf.2); rw [COut.map_ofRes] at this; exact this
-      · have := go (yes hc) (ExecP.of_run hf.1); rw [COut.map_ofRes] at this; exact this
-/-- `if (c) revert();`: the rest runs only if `c` is false. -/
-theorem AfterC.unless {c : Val C Γ .bool} {P : Prog C Γ Δ} {Q : State C Δ → Prop}
-    (h : c.evalT σ = .ok false → AfterC J σ P Q) :
-    AfterC J σ (.cons (.ite c (.cons .revert .nil) .nil) P) Q :=
-  .ite (fun _ => .det rfl fun _ h => nomatch h) fun hc => .nil (h hc)
-/-- A send. If it succeeds, `J` is owed after the payment and is all that is known when control returns; if it fails, nothing is booked and a callee that ran is undone. -/
-theorem AfterC.send {pv : Idx Γ (.val .bool)} {r a : Val C Γ .uint} {full : Bool} {P : Prog C Γ Δ}
-    {Q : State C Δ → Prop} (exit : After σ (TRun.transfer r a) J.at)
-    (sent : ∀ t : State C Γ, J.at t → AfterC J (t.setLocal pv (true : Bool)) P Q)
-    (failed : AfterC J (σ.setLocal pv (false : Bool)) P Q) :
-    AfterC J σ (.cons (.send pv r a full) P) Q := by
-  apply AfterC.cons; intro o he
-  cases he with
-  | det =>
-    show Commits _ (COut.ofRes (TRun.send pv r a σ))
-    rcases TRun.send_cases pv r a σ with ⟨_, h⟩ | ⟨o, ht, h⟩ | h <;> rw [h]
-    · trivial
-    · exact sent _ (exit o ht)
-    · exact failed
-  | sendHalt => trivial
-  | sendFailed | sendRefused => exact failed
-  | sendViolated _ ht hj => exact hj (exit _ ht)
-  | sendResume _ _ _ hj => exact sent _ hj
-/-- A call with results, as `callVoid`. -/
-theorem AfterC.callRet {ps rs Γf : Ctx} {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Ξ}
+namespace Solidity.Examples.SumInvariants.SimpleAuction
+open MappingSum Lifetime Operations
+open Capped (readRoot localExact)
+open Solidity.Examples.Benchmark.SolkeyBench.SimpleAuction (SimpleAuction)
+open Voting (readFlag flag_save flag_frame diverges_root diverges_key wordAt find_word read_ok cmp_ok)
+attribute [local irreducible] bsum
+attribute [local semireducible] Path.append Path.index
+/-- A call with its results: `Vault.AfterC.enter` forgets the locals, and `withdraw_cases` reads the result. -/
+theorem callRet {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ} {J : StateInv C} {ps rs Γf : Ctx}
+    {f : Name} {args : Args C Γ ps} {ret : CallRet Γ rs Ξ}
     {body : Prog C (rs ++ ps) Γf} {P : Prog C Ξ Δ} {Q : State C Δ → Prop}
     (h : ∀ a, args.evalT σ = .ok a → AfterC J (ret.enterT (σ.withEnv a)).st body fun t =>
       ∀ x : σ.H <+: t.H, AfterC J (t.withEnv (ret.leaveT (TEnv.wk x Γ σ.env)
@@ -84,15 +40,11 @@ theorem AfterC.callRet {ps rs Γf : Ctx} {f : Name} {args : Args C Γ ps} {ret :
   · trivial
   have := h a ha _ hb
   cases o' <;> first | exact this _ | exact this
-end Solidity.MappingSum
-
-namespace Solidity.Examples.SumInvariants.SimpleAuction
-open MappingSum Lifetime Operations
-open Capped (readRoot localExact)
-open Solidity.Examples.Benchmark.SolkeyBench.SimpleAuction (SimpleAuction)
-open Voting (readFlag flag_save flag_frame diverges_root diverges_key wordAt find_word read_ok cmp_ok)
-attribute [local irreducible] bsum
-attribute [local semireducible] Path.append Path.index
+/-- `if (c) revert();`: the rest runs only if `c` is false. -/
+theorem passes {C : Contract} {Γ Δ : Ctx} {σ : State C Γ} {J : StateInv C} {c : Val C Γ .bool} {P : Prog C Γ Δ}
+    {Q : State C Δ → Prop} (h : c.evalT σ = .ok false → AfterC J σ P Q) :
+    AfterC J σ (.cons (.ite c (.cons .revert .nil) .nil) P) Q :=
+  EnglishAuction.AfterC.ite (fun _ => .det rfl fun _ h => nomatch h) fun hc => .nil (h hc)
 /-- `pendingReturns`. -/ abbrev pending : MapSlot SimpleAuction := ⟨"pendingReturns", rfl⟩
 abbrev highestBid : SRef SimpleAuction (.prim .uint) := .ofRoot "highestBid" rfl
 abbrev highestBidder : SRef SimpleAuction (.prim .uint) := .ofRoot "highestBidder" rfl
@@ -163,13 +115,13 @@ local macro "writes " time:ident higher:ident e:term:max refund:term:max sum:ter
      sum := (pending.frame (by decide) h₂).trans ((pending.frame (by decide) h₁).trans $sum) }))
 theorem bid_exact (J) (σ : State SimpleAuction _) : AfterC J σ bidding fun t => Bid σ t.storage t.selfBalance := by
   apply AfterC.callVoid; intro a ha
-  apply AfterC.unless; intro h₁
+  apply passes; intro h₁
   replace h₁ := Int.not_lt.1 (of_decide_eq_false (compared (decide (readWord σ.storage timeNow >
     readWord σ.storage auctionEndTime)) h₁ (word rfl) (word rfl) rfl rfl))
-  apply AfterC.unless; intro h₂
+  apply passes; intro h₂
   replace h₂ := Int.not_le.1 (of_decide_eq_false (compared (x := σ.tx.msgValue)
     (decide (σ.tx.msgValue.val ≤ readWord σ.storage highestBid)) h₂ rfl (word rfl) rfl rfl))
-  apply AfterC.ite <;> intro hc
+  apply EnglishAuction.AfterC.ite <;> intro hc
   · step declVal; intro k hk; cases (word rfl).symm.trans hk
     step declVal; intro v hv; cases (word rfl).symm.trans hv
     step mapOp; intro w s hw hs; replace hw := Accounting.checked hw; apply AfterC.nil
@@ -234,21 +186,21 @@ theorem withdraw_steps (J) (σ : State SimpleAuction _)
   have ha0 : amount.val = due σ := rfl
   have h0 : 0 ≤ due σ := (bounds σ.storage (pending.cell σ.tx.msgSender)).1
   step decl; intro r
-  apply AfterC.callRet; intro a ha
+  apply callRet; intro a ha
   step declVal; intro v hv; rw [MapSlot.evalEntry] at hv; cases hv
-  apply AfterC.ite <;> intro hc
+  apply EnglishAuction.AfterC.ite <;> intro hc
   · replace hc := of_decide_eq_true (compared (x := amount) (y := PrimTy.dflt .uint)
       (decide (amount.val > 0)) hc rfl rfl rfl rfl)
     step assignVal; intro r v s hr hv h₁; cases hr; cases hv
     step decl; intro b
-    refine AfterC.send (transferPaid fun addr amt hr ha hp => exit _ ?_) (fun t hj => ?_) ?_
+    refine EnglishAuction.AfterC.send (transferPaid fun addr amt hr ha hp => exit _ ?_) (fun t hj => ?_) ?_
     · cases hr; cases ha; have hf := of_decide_eq_true (Bool.and_eq_true_iff.1 hp).1
       exact { Refund.write (paid := amount.val) h₁ (Int.sub_self _).symm with
         positive := hc, funded := hf, balance := pay_balance hf }
-    · refine AfterC.ite (fun hd => nomatch hd) fun hd => ?_
+    · refine EnglishAuction.AfterC.ite (fun hd => nomatch hd) fun hd => ?_
       step localExact; intro w hw; cases hw; refine .nil (.nil (.nil fun x => ?_))
       step localExact; intro w hw; cases hw; exact .nil (.inr (.inl ⟨rfl, hc, hj⟩))
-    · refine AfterC.ite (fun hd => ?_) fun hd => nomatch hd
+    · refine EnglishAuction.AfterC.ite (fun hd => ?_) fun hd => nomatch hd
       step assignVal; intro r v t hr hv h₂; cases hr; cases hv
       step localExact; intro w hw; cases hw; refine .nil (.nil (.nil fun x => ?_))
       step localExact; intro w hw; cases hw; exact .nil (.inr (.inr ⟨rfl, hc, Refund.restore (σ := σ) (Refund.write h₁ (Int.sub_self _).symm) h₂ rfl, rfl⟩))
@@ -271,10 +223,10 @@ theorem auctionEnd_steps (J) (σ : State SimpleAuction _)
     (exit : ∀ {Δ} (t : State SimpleAuction Δ), Settled σ t.storage t.selfBalance → J.at t) :
     AfterC J σ ending J.at := by
   apply AfterC.callVoid; intro a ha
-  apply AfterC.unless; intro h₁
+  apply passes; intro h₁
   replace h₁ := Int.not_lt.1 (of_decide_eq_false (compared (decide (readWord σ.storage timeNow <
     readWord σ.storage auctionEndTime)) h₁ (word rfl) (word rfl) rfl rfl))
-  apply AfterC.unless; intro h₂
+  apply passes; intro h₂
   replace h₂ := Except.ok.inj (flag.symm.trans h₂)
   step assignVal; intro r v s hr hv hs; cases hr; cases hv
   refine AfterC.transfer (transferPaid fun addr amt hr ha hp => exit _ ?_) fun t hj => .nil fun e => .nil hj
