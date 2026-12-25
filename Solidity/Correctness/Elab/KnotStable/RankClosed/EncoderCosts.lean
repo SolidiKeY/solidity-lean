@@ -6,17 +6,16 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
 
 /-! # Encoder statements below their call
 
-`abi.encode` writes one loop per array level, so `encoding_unbounded` leaves no potential in `Nat` that
-puts its statements at every `AbiTy` below the call and every loop body below its loop (at the landed `C`:
-`potential_encoding_unbounded`). Which types production reaches is open: `AbiTy.of` is `partial`.
-`pair` does it at every type, in `Nat × Nat` in lexicographic order (`pair_encoderBounds`): first how
-deep encoder calls nest (`level`), then `C`. It keeps `ScopeBounds` in full, and `MemberBounds` where a
-hoisted value nests encoder calls no deeper than its source (`PairWithin`), not at `Within` alone
+`abi.encode` writes one loop per array level, so by `encoding_unbounded` no potential in `Nat` that puts
+every loop body below its loop at one scope puts the statements for every `AbiTy` below the call (at the
+landed `C`: `potential_encoding_unbounded`). Which types production reaches is open: `AbiTy.of` is
+`partial`. `pair` does both, in `Nat × Nat` in lexicographic order (`pair_encoderBounds`): first how deep
+encoder calls nest (`level`), then `C`. It keeps the four fields of `ScopeBounds`, and `MemberBounds` where
+a hoisted value nests encoder calls no deeper than its source (`PairWithin`), not at `Within` alone
 (`pair_within_conflict`). That production's outputs are `PairWithin` is not proved.
-
 Not in `EncStmt`: the flat and packed encoders, what `abiEncodeNested?` writes itself (buffer, position,
-selector, byte literals), the decoder's loops and the lowered form `.loop`, which costs the same as the
-source loop. `CallTailBounds` is not treated, and nothing here proves `Solidity.Goals.elabKernelTotal`. -/
+selector, byte literals), the decoder's loops, and `.loop`. The other fields of `StmtBounds` and
+`CallTailBounds` are not treated; nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankClosed
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases RankPotential
 
