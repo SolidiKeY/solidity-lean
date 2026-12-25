@@ -33,6 +33,25 @@ scoped macro "check_stage" : tactic => `(tactic|
        done
      cases same; clear run))
 
+/-- The production stages up to the hoists of a statement of two expressions;
+each rewriting pass is recorded, as `own_preprocess` records one expression's. -/
+scoped macro "pair_preprocess" : tactic => `(tactic|
+  (refine .transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) rfl _ _) ?_
+   unfold elabStmtPWith
+   repeat' first
+     | refine Below.known rfl ?_
+     | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
+        obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
+        first
+        | (obtain ⟨_, outer, eq⟩ := bind_ok fact
+           obtain ⟨_, _, outer⟩ := bind_ok outer
+           obtain ⟨_, _, outer⟩ := bind_ok outer; cases outer
+           first | cases eq | (obtain ⟨_, _, eq⟩ := bind_ok eq; cases eq))
+        | (obtain ⟨_, _, eq⟩ := bind_ok fact
+           obtain ⟨_, _, eq⟩ := bind_ok eq; cases eq))
+     | check_stage
+     | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))))
+
 theorem bytes_decl {Γ : ECtx} {T : RawTy} {x : String} {s' : RawStmt}
     (h : bytesStmt C Γ (.decl T x none) = .ok s') : s' = .decl T x none := by
   cases T <;> (cases h; rfl)
