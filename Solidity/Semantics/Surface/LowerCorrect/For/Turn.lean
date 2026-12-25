@@ -70,8 +70,9 @@ variable {σt : State C Γt} {pre : Prog C Γ Γc} {c : Val C Γc .bool} {u : Pr
 abbrev forBodyStart (p : Out C o.st.H (pre.wk (past th)).1) : Out C o.st.H (pre.wk (past th)).1 :=
   setFlag (go.ext (pre.wk (past th)).2.2.ext) true p
 
-/-- What the body's lowering leaves at the completion `j`, read at the loop's
-own flags and at the enclosing scope's. -/
+/-- What the body's lowering leaves at the completion `j`: the `return` and
+`break` flags name it, and the enclosing scope's hidden Boolean locals but its
+`return` are as before the turn. -/
 theorem Left.forBody {j : Option Jump} {τ : State C (pre.wk (past th)).1}
     (h : Left (bodyThin th pre) ((inner f).ext (pre.wk (past th)).2.2.ext) (forBodyStart p).st j τ)
     (hk : ∀ i : Idx (loopCtx Γt) (.val .bool), (past th).Drops i → i ≠ go →
