@@ -384,6 +384,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/BenchmarkCorpus/LeafExport/AccessRestriction.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/ERC20.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/RoleMint.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
+| `Examples/NonVacuity/LoweringSimulationV6.lean` | [lowering-simulation-nonvacuity.md](examples.d/lowering-simulation-nonvacuity.md) |  |
 | `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
 | `Examples/LifetimeMachine/Job.lean` | [ms3a-lifetime-machine.md](examples.d/ms3a-lifetime-machine.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [ms4a-machine-port-transition-facts.md](examples.d/ms4a-machine-port-transition-facts.md) |  |
@@ -395,7 +396,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
-| `Examples/NonVacuity/LoweringSimulationV6.lean` | [nv-lowering-simulation-v6.md](examples.d/nv-lowering-simulation-v6.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
