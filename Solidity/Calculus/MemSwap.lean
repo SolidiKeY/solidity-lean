@@ -5,7 +5,7 @@ import Solidity.Theory.Typed.Leaves
 import Solidity.Calculus.HashKinds
 
 /-!
-# Fresh memory arrays read as words (M7, plan step 6)
+# Fresh memory arrays read as words
 
 A leaf binds fresh memory objects of any contents (`Fml.allocAll`, a
 `catch` clause's data, a memory parameter).  Its reads of them are cut into
@@ -30,12 +30,6 @@ leaf, its objects any.
 An index of a read must name no local bound past its array (it is read at
 the binder) and be a term whose reading is its denotation (`Tm.ixOk`:
 value locals, literals, the transaction's fields, operators).
-
-A memory update of words written into the fresh arrays is cut too: the
-table's entries are rewritten past each write, and the update's landing
-becomes a guard (`mx_updMem`).  The landed state is related to the same
-state of the cut leaf (`MxRel.wrs`): its memory is the written one, whose
-reads the rewritten entries give (`MxInv`, `MxEnt.wr_inv`).
 -/
 
 namespace Solidity.Decide
@@ -48,12 +42,10 @@ def _root_.Solidity.Op0.isIx {s : Srt} : Op0 C s → Bool
   | .env _ => true
   | _ => false
 
-/-- A unary operator. -/
 def _root_.Solidity.Op1.isIx {a s : Srt} : Op1 C a s → Bool
   | .unop _ _ => true
   | _ => false
 
-/-- A binary operator. -/
 def _root_.Solidity.Op2.isIx {a b s : Srt} : Op2 C a b s → Bool
   | .binop _ _ => true
   | _ => false
@@ -70,12 +62,10 @@ inductive MxOrig (C : Contract) (Γ : Ctx) : PrimTy → Type where
   | elem {R : RefTy} {p : PrimTy} (i : Idx Γ (.mem R)) (a : ArrTy R (.prim p))
       (e : Tm C Γ (.val .uint)) (he : e.ixOk = true) : MxOrig C Γ p
 
-/-- The read as a term. -/
 def MxOrig.tm {Γ : Ctx} {p : PrimTy} : MxOrig C Γ p → Tm C Γ (.val p)
   | .len i => .app2 .mlen (.app0 .memory) (.pvI i)
   | .elem i a e _ => .app2 .read (.app0 .memory) (.app2 (.mat a) (.pvI i) e)
 
-/-- An `ixOk` term weakened is `ixOk`. -/
 theorem _root_.Solidity.Tm.ixOk_wk {Γ Δ : Ctx} (h : Thin Γ Δ) {s : Srt} (t : Tm C Γ s) :
     t.ixOk = true → (t.wk h).ixOk = true := by
   induction t with
@@ -93,7 +83,6 @@ theorem _root_.Solidity.Tm.ixOk_wk {Γ Δ : Ctx} (h : Thin Γ Δ) {s : Srt} (t :
     simp only [Tm.ixOk, ht.1.1, ihx ht.1.2, ihy ht.2, Bool.and_self]
   | _ => intro ht; simp only [Tm.ixOk, Bool.false_eq_true] at ht
 
-/-- A read weakened. -/
 def MxOrig.wk {Γ Δ : Ctx} (h : Thin Γ Δ) {p : PrimTy} : MxOrig C Γ p → MxOrig C Δ p
   | .len i => .len (i.wk h)
   | .elem i a e he => .elem (i.wk h) a (e.wk h) (Tm.ixOk_wk h e he)
@@ -126,13 +115,11 @@ theorem holds_mxConj {Γ : Ctx} (σ : State C Γ) :
     exact ⟨fun ⟨a, b⟩ g hg => (List.mem_cons.1 hg).elim (· ▸ a) (b g),
       fun h => ⟨h f List.mem_cons_self, fun g hg => h g (List.mem_cons_of_mem _ hg)⟩⟩
 
-/-- The term an entry gives for `t`, where `t` is its read. -/
 def MxEnt.look? {Γ Δ : Ctx} {s : Srt} (t : Tm C Γ s) (en : MxEnt C Γ Δ) : Option (Tm C Δ s) :=
   if h : Srt.val en.1 = s then
     if (h ▸ en.2.1.tm).beqR t then some (h ▸ en.2.2) else none
   else none
 
-/-- The term the table gives for `t`. -/
 def MxMap.look {Γ Δ : Ctx} (θ : MxMap C Γ Δ) {s : Srt} (t : Tm C Γ s) : Option (Tm C Δ s) :=
   θ.tbl.findSome? (MxEnt.look? t)
 
@@ -401,7 +388,6 @@ def mxPush (q : PrimTy) : (k : Nat) → {Δ : Ctx} → State C Δ → (Fin k →
   | 0, _, ρ, _ => ρ
   | k + 1, _, ρ, ws => mxPush q k (ρ.push (t := .val q) (ws 0)) (fun j => ws j.succ)
 
-/-- `v` in front of `ws`. -/
 def mxConsW {α : Type} {k : Nat} (v : α) (ws : Fin k → α) : Fin (k + 1) → α
   | ⟨0, _⟩ => v
   | ⟨j + 1, h⟩ => ws ⟨j, Nat.lt_of_succ_lt_succ h⟩
@@ -507,7 +493,6 @@ theorem _root_.Solidity.Tm.ixOk_denoteG {Γ : Ctx} (σ : State C Γ) {s : Srt} (
     | _ => simp only [Op2.isIx, Bool.false_eq_true, false_and] at h
   | _ => intro h; simp only [Tm.ixOk, Bool.false_eq_true] at h
 
-/-- An index term reads its denotation. -/
 theorem _root_.Solidity.Tm.ixOk_denote {Γ : Ctx} (σ : State C Γ) {p : PrimTy}
     (t : Tm C Γ (.val p)) (h : t.ixOk = true) : t.denote σ = t.eval σ :=
   Tm.ixOk_denoteG σ t h
@@ -616,7 +601,6 @@ def _root_.Solidity.Fml.mxIdx {Γ : Ctx} : {Γc : Ctx} → Thin Γ Γc → Nat �
   | _, h, hx, .upd _ (.snoc .nil (.memory M)) φ => M.mxIdx h hx ++ φ.mxIdx h hx
   | _, _, _, _ => []
 
-/-- Terms without repeats. -/
 def mxDedup {Γ : Ctx} {s : Srt} : List (Tm C Γ s) → List (Tm C Γ s)
   | [] => []
   | t :: ts => let r := mxDedup ts; if r.any (·.beqR t) then r else t :: r
@@ -637,7 +621,6 @@ def MxMap.ixs {Γ Δ : Ctx} (θ : MxMap C Γ Δ) (es : List (Tm C Γ (.val .uint
       | none => none
     else none
 
-/-- `1 / 0` at `uint`. -/
 def mxDiv0 {Γ : Ctx} : Tm C Γ (.val .uint) :=
   .app2 (.binop .div rfl) (.app0 (.lit (uintOfNat 1))) (.app0 (.lit (uintOfNat 0)))
 
@@ -813,7 +796,6 @@ abbrev mxIsT {Δ : Ctx} (t : Tm C Δ (.val .bool)) : Fml C Δ := .eq t (.app0 (.
 def MxW.guard {Γ Δ : Ctx} {θ : MxMap C Γ Δ} (w : MxW θ) : Fml C Δ :=
   .and (mxIsT (.app2 (.binop .lt rfl) w.e' w.bnd)) (mxIsT (.app2 (.binop .eqB rfl) w.v' w.v'))
 
-/-- Every write lands. -/
 def mxGuard {Γ Δ : Ctx} {θ : MxMap C Γ Δ} (ws : List (MxW θ)) : Fml C Δ := mxConj (ws.map MxW.guard)
 
 /-- **An entry past a write**: a read of the written local at an index `e₁`
@@ -834,7 +816,6 @@ def MxMap.wrAll {Γ Δ : Ctx} (θ : MxMap C Γ Δ) (w : MxW θ) :
   | [] => some []
   | en :: ens => (MxEnt.wr θ w en).bind fun en' => (MxMap.wrAll θ w ens).map (en' :: ·)
 
-/-- The table past a write. -/
 def MxMap.wr {Γ Δ : Ctx} (θ : MxMap C Γ Δ) (w : MxW θ) (θ₀ : MxMap C Γ Δ) : Option (MxMap C Γ Δ) :=
   (θ.wrAll w θ₀.tbl).map fun tbl => ⟨θ₀.loc, tbl⟩
 
@@ -899,7 +880,6 @@ theorem mxReadAt_eval (g : State C []) {R : RefTy} {q : PrimTy} (a : ArrTy R (.p
   simp only [MAddrT.resolveM, HRef.ofId?_self, Option.map_some]
   rfl
 
-/-- A dynamic array's length by identity. -/
 theorem mxMlenAt_eval (g : State C []) {E : Ty} (r : HRef g.H (.array E)) :
     (Op2.eval g (.mlen (E := E)) (some g.memT) (some r.id) : Option PrimTy.uint.Denote) =
       some (g.heap.lenU r) := by
@@ -919,7 +899,6 @@ theorem _root_.Solidity.State.alloc_glob_get (τ : State C Γ') {R R' : RefTy} (
 theorem mxGAgree_alloc {Γ' : Ctx} (τ : State C Γ') {R : RefTy} (o : MObj τ.H R) :
     GAgree τ.glob (τ.alloc o).1.glob := ⟨rfl, rfl, rfl, rfl⟩
 
-/-- An allocation keeps an older array's length. -/
 theorem mxLenU_alloc {Γ' : Ctx} (τ : State C Γ') {R : RefTy} (o : MObj τ.H R) {E : Ty}
     (r : HRef τ.H (.array E)) :
     (τ.alloc o).1.heap.lenU (r.wk (List.prefix_append τ.H [R])) = τ.heap.lenU r := by
@@ -1032,7 +1011,6 @@ theorem mxReadT_denote {Δ' : Ctx} (σ : State C Δ') (q : PrimTy) (e bnd : Tm C
       show (some (decide (x.1 < b.1))).bind (fun c => cond c (some (σ.getV w)) none) = _
       by_cases h : x.1 < b.1 <;> simp [h]
 
-/-- A read of the memory reads its eval. -/
 theorem MxOrig.denote_eq {Γ' : Ctx} (σ : State C Γ') {p : PrimTy} (x : MxOrig C Γ' p) :
     x.tm.denote σ = x.tm.eval σ := by
   cases x <;> rfl
@@ -1075,7 +1053,6 @@ theorem mxReadNew_eval {Γ : Ctx} (τ : State C Γ) {R : RefTy} {q : PrimTy} (o 
     rw [Heap.get_alloc, MObj.elems_wk_prim]
     rfl
 
-/-- The new array's length. -/
 theorem mxLenNew_eval {Γ : Ctx} (τ : State C Γ) {q : PrimTy} (o : MObj τ.H (.array (.prim q))) :
     ((MxOrig.len (Γ := .mem (.array (.prim q)) :: Γ) .here).tm.eval (τ.allocPush o) :
       Option PrimTy.uint.Denote) =
@@ -1492,7 +1469,6 @@ def MxW.run (τ : State C Γ) (w : MxW θ) {H : HTy} (μ : Grown H (fun _ => Uni
   (τ.getV w.s).bind fun id => (w.e.eval τ).bind fun k => (w.v.eval τ).bind fun x =>
     μ.writeT (MAddrT.index id w.a k) x
 
-/-- Writes applied in order. -/
 def mxRun (τ : State C Γ) {H : HTy} : List (MxW θ) → Grown H (fun _ => Unit) →
     Option (Grown H (fun _ => Unit))
   | [], μ => some μ
@@ -1677,7 +1653,6 @@ theorem mxEqB_self (q : PrimTy) (y : q.Denote) : binopT .eqB rfl y (some y) = so
   cases q <;> simp only [binopT, BinOp.shortT, BinOp.evalT, BinOp.evalNum, BinOp.evalBool,
     decide_true, Option.bind_some]
 
-/-- A write's bound denotes the array's length. -/
 theorem mxBndOf_denote (hr : MxRel θ τ ρ) {R : RefTy} {q : PrimTy} :
     (a : ArrTy R (.prim q)) → (s : Idx Γ (.mem R)) → (r : HRef τ.H R) → τ.getV s = some r.id →
     {bnd : Tm C Δ (.val .uint)} → mxBndOf? θ a s = some bnd →
@@ -1701,7 +1676,6 @@ theorem mxBndOf_denote (hr : MxRel θ τ ρ) {R : RefTy} {q : PrimTy} :
     · rw [if_neg hN] at hbnd
       cases hbnd
 
-/-- A write keeps the shape of the memory. -/
 theorem MxShape.run (hr : MxRel θ τ ρ) (w : MxW θ) {H : HTy} {μ μ' : Grown H (fun _ => Unit)}
     (hμ : MxShape τ μ) (h : w.run τ μ = some μ') : MxShape τ μ' := by
   obtain ⟨Rw, qw, sw, aw, ew, hew, ew', hmew, vw, hvw, vw', hmvw, bw, hbw⟩ := w

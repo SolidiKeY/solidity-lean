@@ -5,10 +5,9 @@ import Solidity.Syntax.PushSource
 /-!
 # The rule of each statement, on scoped statements
 
-master's arms of `Stmt.step` (`Calculus/Completeness.lean` at `ad728b16`)
-over the scoped syntax (`docs/intrinsic.md`, M6a): for each statement, the
-premise of the one taclet of `Calculus/Rules.lean` whose side conditions
-hold, in the order master tried them (Step 1 unfolds a read, Step 2
+The arms of `Stmt.step` over the scoped syntax (`docs/intrinsic.md`): for
+each statement, the premise of the one taclet of `Calculus/Rules.lean` whose
+side conditions hold, in order (Step 1 unfolds a read, Step 2
 decomposes a write, Step 3 is an update).  Each arm names the taclet it
 fires (`Examples/Tactics/Step.lean` runs every arm in the kernel).
 
@@ -125,7 +124,7 @@ A branch of an `if` that is empty or one assignment of a value local
 control to anyone.  An `if` on a simple condition whose branches are both so
 (`Upd.ifJoin?`) is then one update, its right-hand side a conditional term
 (KeY's join, its `ifThenElse` merge), and the rest of the program is run
-once, not once per branch (`docs/automation.md`, M6 and M8).  The closer
+once, not once per branch (`docs/automation.md`).  The closer
 splits a joined value back into its two cases at the leaf where that is
 cheaper (`sol_close_ite_split`, KeY's `ifthenelse_split`), so a leaf costs
 what the walk's split cost. -/
@@ -531,8 +530,7 @@ section Rules
 
 variable (k : Nat) {Γ : Ctx}
 
-/-- **Step 1** for a storage location read into the hole `lhs`
-(master's `Hole.readStep`, `Calculus/Completeness.lean` at `ad728b16`): a
+/-- **Step 1** for a storage location read into the hole `lhs`: a
 state variable, a member of a simple path, an entry of one at a simple index
 take the hole's own rule; any other unfolds its receiver or its index
 first. -/

@@ -4,20 +4,7 @@ import Solidity.Calculus.UpdateRules
 # Update simplification on scoped formulas
 
 KeY's update simplification (`updateRules.key`) on `Fml C Γ` and its
-updates `Upd C Γ Δ`, read over the typed state (`holds`):
-
-| KeY taclet | here |
-|---|---|
-| `sequentialToParallel1/2/3`: `{u}{u2}φ ⇝ {u ‖ {u}u2}φ` | `UpdRuleS.sequentialToParallel` (`Upd.seqPar`, `Calculus/Graft.lean`) |
-| `simplifyUpdate1/2/3` (`\dropEffectlessElementaries`) | `UpdRuleS.simplifyUpdate` (`Upd.simpS`: `Upd.simp`, `Calculus/UpdateRules.lean`, under the box; the shadowed writes, `Upd.shadow`, under either modality) |
-| `applySkip1/2/3`: `{skip}φ ⇝ φ` | `UpdRuleS.applySkip` |
-| `applyOnRigidFormula`, `applyOnPV`, `applyOnDifferentPV` | `UpdRuleS.applyOnRigid` (`Fml.substU`) |
-| — (Lean only) | `UpdRuleS.mergeHidden` (`Fml.mergeB`: `sequentialToParallel` through hidden binders), `UpdRuleS.absorbPops` (`Fml.absorbPops`: scope ends merged in), `UpdRuleS.trans` |
-
-`sol_upd sequentialToParallel` is `mergeHidden` (`Fml.mergeB`), and
-`sol_upd simplifyUpdate` is `absorbPops` then `simplifyUpdate`
-(`Fml.simpAt`, `Fml.simpAt_rule`): the taclets' own shapes are the two
-constructors named after them.
+updates `Upd C Γ Δ`, read over the typed state (`holds`).
 
 **One way.**  Each rule rewrites `φ` to a `ψ` that gives it
 (`UpdRuleS.sound`: `holds σ ψ → holds σ φ`), the direction a derivation
@@ -26,42 +13,29 @@ uses.  The converse fails, because
 (`holds`, `Upd.Lands`), and a merged update may reach a typed state the two updates in
 turn do not: `{x := 300}{x := 1} φ` for a `uint8` local `x` holds
 vacuously (no typed state holds `300` in `x`), its merge
-`{x := 300 ‖ x := 1} φ` only where `φ` does.  So a rule applies at the
-positive positions of a formula only (`Fml.updAtS`, `Fml.simpUpdsS`): under
-an update, a conjunction, the right of an implication, a binder, `{havoc}`,
-`{anon}` and a modality's postcondition, not under a negation or on the
-left of an implication.
+`{x := 300 ‖ x := 1} φ` only where `φ` does.
 
 **What the scope changes.**  An update's locals are positions, so what
 KeY's `dropEffectless` drops by name splits in two: an element that
 sets a local the same update pops later (a capture's `se1`, `sp1`) goes
 (`Upd.simp`, under the box, as `Proves.simplify`), and so does a write a
 later one to the same local shadows (`Upd.shadow`, under either modality);
-an element that sets a local still in scope that `φ` does not read stays.  `applySkip` asks a formula with no modality (`Fml.modalFree`): such a
+an element that sets a local still in scope that `φ` does not read stays.
+`applySkip` asks a formula with no modality (`Fml.modalFree`): such a
 formula holds in a typed state by what its terms read of it and its heap
 typing alone (`holds_congr_reads`), and the states `{}` reads `φ` in are
-those.
-`applyOnRigid` under the diamond asks an update that cannot halt
-(`Upd.totalB`): a literal, an alias to a root and its fields
-(`sp1 := alice.account`), a local, which a typed state always binds,
-`unset` and the ledger's saves; under the box any
-update applies, as `Proves.applyOnRigidBox`.
+those.  `applyOnRigid` under the diamond asks an update that cannot halt
+(`Upd.totalB`); under the box any update applies.
 
 `elimSelfUpdate` (commented out in solkey) is not ported.
 
 The kernel evaluates these functions (the examples' `rfl`), so they keep
 Gate G0's first two conditions: the walks over a whole formula or update
-(`Fml.rwAtS`, `Fml.simpUpdsS`, `Fml.mergeB`, `Fml.cleanB`, `Upd.totalB`,
-`Upd.size`, `Upd.unsetAt`, `Upd.redecl`, `Upd.shadow`) are written by the
-recursor, each with its `match` form as the `implemented_by` twin
-(`Fml.rwAtSM`, …, `Upd.shadowM`) and a link theorem
-(`Fml.rwAtS_eq_rwAtSM`, …, `Upd.shadow_eq_shadowM`), the proofs stated on
-the twins; `Upd.redecl` reads the declaration's `Idx` by `Idx.casesOn`
-with no cast (`Upd.declAt`); a look at a formula's or an update's head is
-`Fml.casesOn`/`Upd.casesOn` (`Fml.updHead?`, `Upd.skipS`).  `match` stays
-on the helpers that take one `Tm` or `Rhs` apart (`Tm.totalB`,
-`Tm.totalP`, `Rhs.totalB`), decision 83's.  `Upd.seqPar`, `Upd.simp` and
-`Fml.substU` are Graft's and UpdateRules', under their exemption.
+are written by the recursor, each with its `match` form as the
+`implemented_by` twin.  `match` stays on the helpers that take one `Tm` or
+`Rhs` apart (`Tm.totalB`, `Tm.totalP`, `Rhs.totalB`).  `Upd.seqPar`,
+`Upd.simp` and `Fml.substU` are Graft's and UpdateRules', under their
+exemption.
 -/
 
 namespace Solidity
@@ -92,13 +66,11 @@ theorem holds_upd_nil {Γ : Ctx} (m : Modality) {φ : Fml C Γ} (hm : φ.modalFr
 
 /-! ## Updates read one way -/
 
-/-- What gives `φ` after an update gives it after the update. -/
 theorem holds_upd_mono {Γ Δ : Ctx} {m : Modality} {U : Upd C Γ Δ} {φ ψ : Fml C Δ}
     (hφ : ∀ τ, holds τ ψ → holds τ φ) (σ : State C Γ) (h : holds σ (.upd m U ψ)) :
     holds σ (.upd m U φ) :=
   Upd.afterT_imp h hφ
 
-/-- What gives `φ` after a run gives it after the run. -/
 theorem _root_.Solidity.Modality.afterRunTR_imp {α : Type} {m : Modality} {p q : α → Prop}
     {r : TRes α} (h : m.afterRunTR p r) (hpq : ∀ a, p a → q a) : m.afterRunTR q r := by
   cases r with
@@ -132,7 +104,6 @@ def UpdElem.totalB {Γ Δ : Ctx} : UpdElem C Γ Δ → Bool
   | .local _ r => r.totalB
   | _ => false
 
-/-- `Upd.totalB`'s compiled twin. -/
 def Upd.totalBM {Γ : Ctx} : {Δ : Ctx} → Upd C Γ Δ → Bool
   | _, .nil => true
   | _, .snoc U e => e.totalB && Upd.totalBM U
@@ -192,7 +163,6 @@ theorem Rhs.totalB_eval {Γ : Ctx} (σ : State C Γ) :
   | _, .saveNet, _ => ⟨_, rfl⟩
   | _, .saveNetMt, _ => ⟨_, rfl⟩
 
-/-- An update that cannot halt computes a global part (on the twin). -/
 theorem Upd.totalBM_globT {Γ : Ctx} (σ₀ : State C Γ) :
     {Δ : Ctx} → (U : Upd C Γ Δ) → U.totalBM = true → ∃ g, U.globT σ₀ = some g
   | _, .nil, _ => ⟨σ₀.globG, rfl⟩
@@ -235,13 +205,11 @@ theorem holds_upd_of_substU' {m : Modality} {Γ Δ : Ctx} {U : Upd C Γ Δ} {φ 
   · obtain ⟨_, h'⟩ := Upd.totalB_globT σ U ht
     rw [he] at h'; cases h'
 
-/-- `Upd.size`'s compiled twin. -/
 def Upd.sizeM {Γ : Ctx} : {Δ : Ctx} → Upd C Γ Δ → Nat
   | _, .nil => 0
   | _, .snoc U _ | _, .decl U _ _ | _, .pop U _ | _, .drop U _ => U.sizeM + 1
 
-/-- The number of elements, pops and frame ends of an update, by the
-recursor. -/
+/-- The number of elements, pops and frame ends of an update. -/
 @[implemented_by Upd.sizeM]
 def Upd.size {Γ Δ : Ctx} (U : Upd C Γ Δ) : Nat :=
   Upd.rec (motive := fun _ _ => Nat) 0 (fun _ _ ih => ih + 1) (fun _ _ _ ih => ih + 1)
@@ -275,7 +243,7 @@ def Modality.isBoxS : Modality → Bool
 /-! ## Writes shadowed by a later one
 
 `{… ‖ x := a ‖ … ‖ x := b ‖ …}` sets `x` to `b`: the earlier write goes
-(the shadowed elements `\dropEffectlessElementaries` drops, decision 87),
+(the shadowed elements `\dropEffectlessElementaries` drops),
 in the same scope (no declaration, pop or frame end between the two), where
 `a` cannot halt (`Rhs.totalB`) or under the box, where a halt of the update
 makes it true. -/
@@ -289,7 +257,6 @@ def UpdElem.unsetSnoc {Γ Δ : Ctx} (box : Bool) (i : Nat) (W : Upd C Γ Δ) :
   | .local j r => if j.toNat = i ∧ (box || r.totalB) = true then W else .snoc W (.local j r)
   | e => .snoc W e
 
-/-- `Upd.unsetAt`'s compiled twin. -/
 def Upd.unsetAtM {Γ : Ctx} (box : Bool) (i : Nat) : {Δ : Ctx} → Upd C Γ Δ → Upd C Γ Δ
   | _, .nil => .nil
   | _, .snoc U e => UpdElem.unsetSnoc box i (Upd.unsetAtM box i U) e
@@ -302,7 +269,6 @@ def UpdElem.setsAt {Γ Δ : Ctx} (n : Nat) : UpdElem C Γ Δ → Bool
   | .local j _ => j.toNat == n
   | _ => false
 
-/-- `Upd.redecl`'s compiled twin. -/
 def Upd.redeclM {Γ : Ctx} (box : Bool) : {Δ : Ctx} → Upd C Γ Δ → {t : LTy} → Idx Δ t →
     Rhs C Γ t → Option (Upd C Γ Δ)
   | _, .snoc U e, _, i, r =>
@@ -311,7 +277,6 @@ def Upd.redeclM {Γ : Ctx} (box : Bool) : {Δ : Ctx} → Upd C Γ Δ → {t : LT
     if (box || r0.totalB) = true then some (.decl U x r) else none
   | _, _, _, _, _ => none
 
-/-- `Upd.shadow`'s compiled twin. -/
 def Upd.shadowM {Γ : Ctx} (box : Bool) : {Δ : Ctx} → Upd C Γ Δ → Upd C Γ Δ
   | _, .nil => .nil
   | _, .snoc U (.local j r) =>
@@ -323,8 +288,7 @@ def Upd.shadowM {Γ : Ctx} (box : Bool) : {Δ : Ctx} → Upd C Γ Δ → Upd C �
   | _, .drop U h => .drop (Upd.shadowM box U) h
 
 /-- `U` with its writes to the local at position `i` dropped, down to its
-first declaration, pop or frame end (`UpdElem.unsetSnoc`), by the
-recursor. -/
+first declaration, pop or frame end (`UpdElem.unsetSnoc`). -/
 @[implemented_by Upd.unsetAtM]
 def Upd.unsetAt {Γ : Ctx} (box : Bool) (i : Nat) {Δ : Ctx} (U : Upd C Γ Δ) : Upd C Γ Δ :=
   Upd.rec (motive := fun Δ _ => Upd C Γ Δ) .nil (fun _ e ih => UpdElem.unsetSnoc box i ih e)
@@ -345,8 +309,7 @@ def Upd.declAt {Γ Δ : Ctx} {t₀ t : LTy} (U : Upd C Γ Δ) (x : Var) (i : Idx
 
 /-- `W ‖ i := r` as `W` with the declaration of `i` it shadows given `r`:
 `W` declares `i` last, and after it sets only other locals and global
-parts; the declaration's right-hand side cannot halt, or `box`; by the
-recursor. -/
+parts; the declaration's right-hand side cannot halt, or `box`. -/
 @[implemented_by Upd.redeclM]
 def Upd.redecl {Γ : Ctx} (box : Bool) {Δ : Ctx} (U : Upd C Γ Δ) :
     {t : LTy} → Idx Δ t → Rhs C Γ t → Option (Upd C Γ Δ) :=
@@ -376,8 +339,7 @@ def UpdElem.shadowSnoc {Γ Δ : Ctx} (box : Bool) (W : Upd C Γ Δ) : UpdElem C 
 
 /-- `U` with every write shadowed by a later one to the same local in the
 same scope dropped (`Upd.unsetAt`), and a declaration a later write
-shadows given that write's right-hand side (`Upd.redecl`), by the
-recursor. -/
+shadows given that write's right-hand side (`Upd.redecl`). -/
 @[implemented_by Upd.shadowM]
 def Upd.shadow {Γ : Ctx} (box : Bool) {Δ : Ctx} (U : Upd C Γ Δ) : Upd C Γ Δ :=
   Upd.rec (motive := fun Δ _ => Upd C Γ Δ) .nil (fun _ e ih => UpdElem.shadowSnoc box ih e)
@@ -413,7 +375,6 @@ theorem ResRel.trans_eq {α : Type} {box : Bool} {a b c : Option α}
   cases a <;> cases b <;> cases c <;>
     first | trivial | exact h₁.elim | exact h₂.elim | exact h₁ | exact h₂ | exact h₁.trans h₂
 
-/-- The same continuation after two related outcomes. -/
 theorem ResRel.bind_eq {α β : Type} {box : Bool} {a b : Option α}
     (h : ResRel box (· = ·) a b) (f : α → Option β) :
     ResRel box (· = ·) (a.bind f) (b.bind f) := by
@@ -826,7 +787,6 @@ end Shadow
 each (`Upd.lift?`, `Fml.upd_bind_of_lift`), here with `Upd.seqPar`'s
 storage. -/
 
-/-- The update `φ` is, with its parts, if it is one. -/
 theorem Fml.updHead?_eq {Γ : Ctx} {φ : Fml C Γ} {h : UHead C Γ} (e : φ.updHead? = some h) :
     φ = .upd h.m h.U h.φ := by
   cases φ <;> (cases e; try rfl)
@@ -881,7 +841,6 @@ theorem Fml.simpAt_holds {Γ Δ : Ctx} {m : Modality} {U : Upd C Γ Δ} {φ : Fm
     · cases h
   · cases h
 
-/-- `Fml.mergeB`'s compiled twin. -/
 def Fml.mergeBM (m : Modality) : {Δ : Ctx} → Fml C Δ → (Γ : Ctx) → Upd C Γ Δ → Option (Fml C Γ)
   | _, .upd m' V ψ, _, U =>
     if m' = m then (U.seqPar V).map (Fml.absorbPops m · ψ) else none
@@ -913,7 +872,6 @@ theorem Fml.mergeB_eq_mergeBM (m : Modality) {Δ : Ctx} (φ : Fml C Δ) :
   | bind m' x t ψ ih => intro Γ U; simp only [Fml.mergeBM, ← ih]; rfl
   | _ => intro Γ U; rfl
 
-/-- The merged update gives the two (on the twin). -/
 theorem Fml.mergeBM_sound {m : Modality} : {Δ : Ctx} → (φ : Fml C Δ) → {Γ : Ctx} →
     (U : Upd C Γ Δ) → {χ : Fml C Γ} → φ.mergeBM m Γ U = some χ →
       ∀ σ, holds σ χ → holds σ (.upd m U φ)
@@ -950,9 +908,7 @@ theorem Fml.mergeB_sound {m : Modality} {Γ Δ : Ctx} {U : Upd C Γ Δ} {φ : Fm
 /-! ## The rules -/
 
 /-- The update rules on scoped formulas, each a rewrite `φ ⇝ ψ` whose `ψ`
-gives `φ`.  Hover a constructor for the KeY taclet it is; the last three
-are Lean only (hidden binders and scope ends, which KeY's updates do not
-have, and a rule after a rule). -/
+gives `φ`. -/
 inductive UpdRuleS : {Γ : Ctx} → Fml C Γ → Fml C Γ → Prop
   /-- `sequentialToParallel2 { \find({u}{u2}phi) \replacewith({u || {u}u2}phi) }`,
   where `{u}u2` reads (`Upd.seqPar`). -/
@@ -1031,7 +987,6 @@ def Upd.skipS {Γ Δ : Ctx} (U : Upd C Γ Δ) (φ : Fml C Δ) : Option (Fml C Γ
     (nil := fun φ => if φ.modalFree then some φ else none) (snoc := fun _ _ _ => none)
     (decl := fun _ _ _ _ => none) (pop := fun _ _ _ => none) (drop := fun _ _ _ => none) φ
 
-/-- What `Upd.skipS` returns is an `applySkip` rewrite of `{U} φ`. -/
 theorem Upd.skipS_rule {Γ Δ : Ctx} {m : Modality} {U : Upd C Γ Δ} {φ : Fml C Δ} {ψ : Fml C Γ}
     (h : U.skipS φ = some ψ) : UpdRuleS (.upd m U φ) ψ := by
   cases U with
@@ -1051,8 +1006,6 @@ def UpdRuleNameS.top {Γ Δ : Ctx} (r : UpdRuleNameS) (m : Modality) (U : Upd C 
   | .applySkip => U.skipS φ
   | .applyOnRigid => if m = .box ∨ U.totalB = true then Fml.substU U φ else none
 
-/-- When rule `r` fits at the top of `{U} φ`, what it returns is an
-`UpdRuleS` rewrite of `{U} φ`. -/
 theorem UpdRuleNameS.top_rule {Γ Δ : Ctx} {r : UpdRuleNameS} {m : Modality} {U : Upd C Γ Δ}
     {φ : Fml C Δ} {ψ : Fml C Γ} (h : r.top m U φ = some ψ) : UpdRuleS (.upd m U φ) ψ := by
   cases r with
@@ -1074,7 +1027,6 @@ def UpdRw.Sound (top : UpdRw C) : Prop :=
   ∀ {Γ Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (φ : Fml C Δ) (ψ : Fml C Γ),
     top m U φ = some ψ → ∀ σ, holds σ ψ → holds σ (.upd m U φ)
 
-/-- `Fml.rwAtS`'s compiled twin. -/
 def Fml.rwAtSM (top : UpdRw C) : {Γ : Ctx} → Fml C Γ → Option (Fml C Γ)
   | _, .upd m U φ => (top m U φ).orElse fun _ => (Fml.rwAtSM top φ).map (.upd m U)
   | _, .and φ ψ => match Fml.rwAtSM top φ with
@@ -1117,8 +1069,6 @@ theorem Fml.rwAtS_eq_rwAtSM (top : UpdRw C) {Γ : Ctx} (φ : Fml C Γ) :
   | anon xs φ ih | allocAll x A φ ih | grow φ ih => simp only [Fml.rwAtSM, ← ih]; rfl
   | and φ ψ ihφ ihψ | imp φ ψ ihφ ihψ => simp only [Fml.rwAtSM, ← ihφ, ← ihψ]; rfl
 
-/-- A rewrite that gives what it rewrites, applied where it fits first,
-gives the formula (on the twin). -/
 theorem Fml.rwAtSM_sound {top : UpdRw C} (htop : top.Sound) :
     {Γ : Ctx} → (φ : Fml C Γ) → {ψ : Fml C Γ} → φ.rwAtSM top = some ψ →
       ∀ σ, holds σ ψ → holds σ φ
@@ -1176,8 +1126,6 @@ theorem Fml.rwAtS_sound {top : UpdRw C} (htop : top.Sound) {Γ : Ctx} (φ : Fml 
 def Fml.updAtS (r : UpdRuleNameS) {Γ : Ctx} (φ : Fml C Γ) : Option (Fml C Γ) :=
   φ.rwAtS fun m U ψ => r.top m U ψ
 
-/-- Applying an update rule where it fits first gives a formula that gives
-the original. -/
 theorem Fml.updAtS_sound {r : UpdRuleNameS} {Γ : Ctx} (φ : Fml C Γ) {ψ : Fml C Γ}
     (h : φ.updAtS r = some ψ) (σ : State C Γ) (hψ : holds σ ψ) : holds σ φ :=
   Fml.rwAtS_sound (fun _ _ _ _ ht σ h => (UpdRuleNameS.top_rule ht).sound σ h) φ h σ hψ
@@ -1196,7 +1144,6 @@ and `φ` has no modality. -/
 def Fml.cleanS {Γ Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (φ : Fml C Δ) : Fml C Γ :=
   ((U.simpS m).skipS φ).getD (.upd m (U.simpS m) φ)
 
-/-- `Fml.cleanB`'s compiled twin. -/
 def Fml.cleanBM : {Γ : Ctx} → Fml C Γ → Fml C Γ
   | _, .bind m x t φ => .bind m x t (Fml.cleanBM φ)
   | _, .upd m U φ => Fml.cleanS m U φ
@@ -1227,7 +1174,6 @@ def Fml.mkUpdS {Γ Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (φ : Fml C Δ) : 
   | some χ => χ.cleanB
   | none => Fml.cleanS m U φ
 
-/-- `Fml.simpUpdsS`'s compiled twin. -/
 def Fml.simpUpdsSM : {Γ : Ctx} → Fml C Γ → Fml C Γ
   | _, .upd m U φ => Fml.mkUpdS m U (Fml.simpUpdsSM φ)
   | _, .and φ ψ => .and (Fml.simpUpdsSM φ) (Fml.simpUpdsSM ψ)
@@ -1261,7 +1207,6 @@ theorem Fml.simpUpdsS_eq_simpUpdsSM {Γ : Ctx} (φ : Fml C Γ) : φ.simpUpdsS = 
   | anon xs φ ih | allocAll x A φ ih | grow φ ih => simp only [Fml.simpUpdsSM, ← ih]; rfl
   | and φ ψ ihφ ihψ | imp φ ψ ihφ ihψ => simp only [Fml.simpUpdsSM, ← ihφ, ← ihψ]; rfl
 
-/-- What `Upd.skipS` returns gives `{U} φ`. -/
 theorem Upd.skipS_holds {Γ Δ : Ctx} {m : Modality} {U : Upd C Γ Δ} {φ : Fml C Δ} {ψ : Fml C Γ}
     (h : U.skipS φ = some ψ) (σ : State C Γ) (hψ : holds σ ψ) : holds σ (.upd m U φ) :=
   (Upd.skipS_rule h).sound σ hψ
@@ -1275,8 +1220,6 @@ theorem Fml.cleanS_holds {Γ Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (φ : Fm
   | some ψ => rw [hs] at h; exact Upd.skipS_holds hs σ h
   | none => rw [hs] at h; exact h
 
-/-- The first update under the hidden binders, cleaned, gives it (on the
-twin). -/
 theorem Fml.cleanBM_holds : {Γ : Ctx} → (φ : Fml C Γ) → ∀ σ, holds σ φ.cleanBM → holds σ φ
   | _, .bind _ _ _ φ, _, h => Modality.forallB_imp (fun _ h => Fml.cleanBM_holds φ _ h) h
   | _, .upd m U φ, σ, h => Fml.cleanS_holds m U φ σ h
@@ -1292,7 +1235,6 @@ theorem Fml.mkUpdS_holds {Γ Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (φ : Fm
     exact Fml.mergeB_sound hχ σ (Fml.cleanBM_holds χ σ (Fml.cleanB_eq_cleanBM χ ▸ h))
   · exact Fml.cleanS_holds _ _ _ σ h
 
-/-- `Fml.simpUpdsS` gives a formula that gives the original (on the twin). -/
 theorem Fml.simpUpdsSM_holds : {Γ : Ctx} → (φ : Fml C Γ) → ∀ σ, holds σ φ.simpUpdsSM → holds σ φ
   | _, .upd m U φ, σ, h =>
     holds_upd_mono (fun τ => Fml.simpUpdsSM_holds φ τ) σ (Fml.mkUpdS_holds m U _ σ h)
@@ -1308,10 +1250,7 @@ theorem Fml.simpUpdsSM_holds : {Γ : Ctx} → (φ : Fml C Γ) → ∀ σ, holds 
   | _, .grow φ, _, h => fun g hk => Fml.simpUpdsSM_holds φ _ (h g hk)
   | _, .tt, _, h | _, .eq .., _, h | _, .wellFormed _, _, h | _, .not _, _, h => h
 
-/-- **`Fml.simpUpdsS` gives a formula that gives the original.**
-
-Example: `x = 1; y = x;` leaves `{ x := 1 } { y := x } y = 1`, which
-`simpUpdsS` merges into `{ x := 1 ‖ y := 1 } y = 1`. -/
+/-- **`Fml.simpUpdsS` gives a formula that gives the original.** -/
 theorem Fml.simpUpdsS_holds {Γ : Ctx} (φ : Fml C Γ) (σ : State C Γ)
     (h : holds σ φ.simpUpdsS) : holds σ φ :=
   Fml.simpUpdsSM_holds φ σ (Fml.simpUpdsS_eq_simpUpdsSM φ ▸ h)

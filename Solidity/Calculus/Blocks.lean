@@ -7,9 +7,8 @@ import Solidity.Syntax.Join
 /-!
 # The rules of the statements that hold blocks
 
-master's arms for calls, `try` and loops (`Calculus/Completeness.lean` at
-`ad728b16`) over the scoped syntax (`docs/intrinsic.md`, M6a), and the loop
-frame they need (master's `Prog.loopFrame`, at `ad728b16`).
+The arms for calls, `try` and loops over the scoped syntax
+(`docs/intrinsic.md`), and the loop frame they need.
 
 * **A call** whose callee calls and has a summary (`internalCallSummary`,
   `Calculus/CallSummary.lean`) is one update, `{ y := R(args) }`.  Any
@@ -29,8 +28,7 @@ frame they need (master's `Prog.loopFrame`, at `ad728b16`).
   (`loopExit`), or is proved by its invariant (`whileInvariantBox`,
   `whileInvariantDiamond`).  The invariant rule's frame anonymises the
   locals of the loop's context the body writes; the body's own locals are
-  popped every iteration, so, unlike master's `Prog.loopFrame`, it does not
-  list them (the frame differs from master's, not the rule).  Of the
+  popped every iteration, so it does not list them.  Of the
   storage it anonymises the roots of the body's modifies set
   (`Stmt.storeAt`, KeY's `assignable`), or all of it and the ledger where
   the body may write any root, pay or call out.
@@ -534,7 +532,7 @@ section Frame
 
 variable {Γ : Ctx}
 
-/-- `v` reads something other than locals (master's `Val.readsState`, at `ad728b16`). -/
+/-- `v` reads something other than locals. -/
 def Val.readsState : {p : PrimTy} → Val C Γ p → Bool
   | _, .simple (.env ..) => true
   | _, .simple _ => false
@@ -599,8 +597,8 @@ def OpLoc.writesAt (d : Nat) {p : PrimTy} : OpLoc C Γ p → List (LTy × Nat)
 
 mutual
 
-/-- **A statement a callee of mutability `μ` may run** (master's
-`Stmt.within`, at `ad728b16`): one writing locals only (`view`, reading no state if
+/-- **A statement a callee of mutability `μ` may run**: one writing
+locals only (`view`, reading no state if
 `pure`), or storage and the ledger (`nonpayable`). -/
 def Stmt.within (μ : Mutability) : {Γ Γ' : Ctx} → Stmt C Γ Γ' → Bool
   | _, _, s => Stmt.casesOn (motive_1 := fun _ _ _ => Bool) s
@@ -653,8 +651,7 @@ end
 mutual
 
 /-- The locals of the context `d` locals below `s`'s that `s` may write,
-by type and position there (master's `Stmt.writes` at `ad728b16`, less the
-locals `s`'s own scopes declare). -/
+by type and position there, less the locals `s`'s own scopes declare. -/
 def Stmt.writesAt (d : Nat) : {Γ Γ' : Ctx} → Stmt C Γ Γ' → List (LTy × Nat)
   | _, _, s => Stmt.casesOn (motive_1 := fun _ _ _ => List (LTy × Nat)) s
     (assign := fun _ _ => []) (rebind := fun i _ => i.outer d) (assignLocal := fun i _ => i.outer d)
@@ -780,9 +777,8 @@ def Prog.storeAt : {Γ Γ' : Ctx} → Prog C Γ Γ' → Option (List Name)
 
 end
 
-/-- **The frame of a loop body** (master's `Prog.loopFrame`, at
-`ad728b16`): the locals of the loop's context it writes, and what it writes
-of the storage: the roots of its modifies set (`some L`, `some []` when it
+/-- **The frame of a loop body**: the locals of the loop's context it
+writes, and what it writes of the storage: the roots of its modifies set (`some L`, `some []` when it
 writes none), or the storage and the ledger (`none`); no frame when it
 does more. -/
 def Prog.frame {Γ₁ : Ctx} (P : Prog C Γ Γ₁) :

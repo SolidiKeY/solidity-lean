@@ -2,7 +2,7 @@ import Solidity.Calculus.LinearCountermodel
 import Solidity.AST
 
 /-!
-# Quantified linear arithmetic over naturals, decided (M7, step 4)
+# Quantified linear arithmetic over naturals, decided
 
 `AFml.decide_iff` decides validity of a quantifier-free formula by its
 binary derivatives (`Calculus/LinearDecision.lean`).  This module adds
@@ -10,19 +10,6 @@ quantifiers: `QFml` is a Boolean combination of `AFml` atoms and
 existential projections `∃ xᵢ`, its variables named by position (a
 binder at `i` shadows the variable `i`, as `AEnv.set` does), and
 `QFml.decide_iff` decides its validity by the same derivatives.
-
-* An atom reads its variables through a map (`atom φ m`: the variable `j`
-  of `φ` is the global variable `m[j]`), so a compiled arithmetic leaf is
-  placed in the global numbering without renaming its forms.
-* The derivative of `∃ xᵢ. ⋁ S` at the low bits `B` of the free variables
-  is `∃ xᵢ. ⋁ S'`, `S'` the derivatives of `S` at both low bits of `xᵢ`,
-  without repeats: the projection of the bit automaton.  Its states are
-  finite lists over the derivative universe of the body, so the universe
-  of reachable formulas is one of lists, still finite (`QFml.univ`),
-  never computed: it only bounds the search (`reach`).
-* The zero test of `∃ xᵢ. ⋁ S` asks for a value of `xᵢ` with every other
-  variable `0`, a reachability question in `S`'s automaton read with the
-  other bits `0` (`QFml.atZero`).
 
 Validity is that every reachable state holds at zero (`QFml.search_iff`);
 a reachable state false at zero gives a counterassignment directly
@@ -54,7 +41,6 @@ theorem bitsAt_updAt (x : Nat → Nat) (i n : Nat) :
 theorem halve_updAt (x : Nat → Nat) (i n : Nat) : halve (updAt x i n) = updAt (halve x) i (n / 2) := by
   funext j; simp only [halve, updAt]; split <;> rfl
 
-/-- The low bits are the bits of each variable. -/
 theorem lowBits_eq_map : ∀ (n : Nat) (y : Nat → Nat),
     lowBits n y = (List.range n).map fun j => y j % 2 == 1
   | 0, _ => rfl
@@ -100,7 +86,6 @@ inductive QFml where
   deriving Repr, Inhabited
 
 mutual
-/-- Equality of quantified formulas, decided. -/
 def QFml.decEq : (a b : QFml) → Decidable (a = b)
   | .atom φ m, .atom ψ n =>
     if h : φ = ψ ∧ m = n then isTrue (by rw [h.1, h.2]) else isFalse (fun e => by cases e; exact h ⟨rfl, rfl⟩)
@@ -122,7 +107,6 @@ def QFml.decEq : (a b : QFml) → Decidable (a = b)
   | .atom .., .not _ | .atom .., .and .. | .atom .., .ex .. | .not _, .atom ..
   | .not _, .and .. | .not _, .ex .. | .and .., .atom .. | .and .., .not _ | .and .., .ex ..
   | .ex .., .atom .. | .ex .., .not _ | .ex .., .and .. => isFalse (fun e => by cases e)
-/-- Equality of lists of quantified formulas, decided. -/
 def QFml.decEqL : (a b : List QFml) → Decidable (a = b)
   | [], [] => isTrue rfl
   | s :: ss, t :: ts =>
@@ -138,7 +122,6 @@ instance : DecidableEq QFml := QFml.decEq
 namespace QFml
 
 mutual
-/-- A formula holds at an assignment. -/
 def holds : QFml → (Nat → Nat) → Prop
   | .atom φ m, x => φ.holds fun j => x (m.getD j 0)
   | .not s, x => ¬ s.holds x
@@ -209,7 +192,6 @@ def free : QFml → List Nat
   | .not s => s.free
   | .and s t => s.free ++ t.free
   | .ex i ss => (freeL ss).filter (· ≠ i)
-/-- The variables a list reads. -/
 def freeL : List QFml → List Nat
   | [] => []
   | s :: ss => s.free ++ freeL ss
@@ -253,9 +235,7 @@ end
 
 /-! ### Derivatives -/
 
-/-- `true`. -/
 abbrev tru : QFml := .atom .tt []
-/-- `false`. -/
 abbrev fls : QFml := .atom .ff []
 
 /-- An atom, `true` or `false` when its formula is. -/
@@ -352,7 +332,6 @@ def hashN : QFml → Nat
   | .not s => hmix 23 s.hashN
   | .and s t => hmix (hmix 29 s.hashN) t.hashN
   | .ex i ss => hmix (hmix 31 i) (hashL ss)
-/-- A list's hash. -/
 def hashL : List QFml → Nat
   | [] => 37
   | s :: ss => hmix s.hashN (hashL ss)
@@ -381,7 +360,6 @@ def deriv (B : Nat → Bool) : QFml → QFml
   | .not s => mkNot (s.deriv B)
   | .and s t => mkAnd (s.deriv B) (t.deriv B)
   | .ex i ss => mkEx i (canon (derivL (setBit B i false) ss ++ derivL (setBit B i true) ss))
-/-- The derivatives of a list. -/
 def derivL (B : Nat → Bool) : List QFml → List QFml
   | [] => []
   | s :: ss => s.deriv B :: derivL B ss
@@ -495,7 +473,6 @@ def univ : QFml → List QFml
   | .not s => tru :: fls :: s.univ.map .not
   | .and s t => tru :: fls :: s.univ.flatMap fun a => t.univ.map (.and a)
   | .ex i ss => tru :: fls :: (lists (univL ss).length (univL ss)).map (.ex i)
-/-- The universes of a list, joined. -/
 def univL : List QFml → List QFml
   | [] => []
   | s :: ss => s.univ ++ univL ss
@@ -515,7 +492,6 @@ theorem mem_consts {G : QFml} {l : List QFml} (h : G = tru ∨ G = fls ∨ G ∈
 theorem tru_mem_univ (F : QFml) : tru ∈ F.univ := by cases F <;> exact mem_consts (.inl rfl)
 theorem fls_mem_univ (F : QFml) : fls ∈ F.univ := by cases F <;> exact mem_consts (.inr (.inl rfl))
 
-/-- A member of a universe: `true`, `false`, or of the formula's shape. -/
 theorem mem_univ_cases {G : QFml} {l : List QFml} (h : G ∈ tru :: fls :: l) : G = tru ∨ G = fls ∨ G ∈ l := by
   rcases List.mem_cons.1 h with h | h
   · exact .inl h
@@ -524,7 +500,6 @@ theorem mem_univ_cases {G : QFml} {l : List QFml} (h : G ∈ tru :: fls :: l) : 
     · exact .inr (.inr h)
 
 mutual
-/-- A formula is among the formulas it leads to. -/
 theorem self_mem_univ : ∀ F : QFml, F ∈ F.univ
   | .atom φ m => mem_consts (.inr (.inr (List.mem_map.2 ⟨φ, AFml.self_mem_universe φ, rfl⟩)))
   | .not s => mem_consts (.inr (.inr (List.mem_map.2 ⟨s, self_mem_univ s, rfl⟩)))
@@ -616,7 +591,6 @@ theorem free_tru : tru.free = [] := rfl
 theorem free_fls : fls.free = [] := rfl
 
 mutual
-/-- The formulas a formula leads to read no other variables. -/
 theorem free_of_mem_univ : ∀ (F G : QFml), G ∈ F.univ → ∀ j ∈ G.free, j ∈ F.free
   | .atom φ m, G, h, j, hj => by
     rcases mem_univ_cases h with rfl | rfl | h
@@ -667,7 +641,6 @@ def depth : QFml → Nat
   | .not s => s.depth
   | .and s t => max s.depth t.depth
   | .ex _ ss => depthL ss + 1
-/-- The deepest of a list. -/
 def depthL : List QFml → Nat
   | [] => 0
   | s :: ss => max s.depth (depthL ss)
@@ -678,7 +651,6 @@ theorem depthL_le : ∀ {ss : List QFml} {d : Nat}, (∀ s ∈ ss, s.depth ≤ d
   | s :: _, _, h => Nat.max_le.2 ⟨h s List.mem_cons_self, depthL_le fun t ht => h t (List.mem_cons_of_mem _ ht)⟩
 
 mutual
-/-- The formulas a formula leads to nest no deeper. -/
 theorem depth_of_mem_univ : ∀ (F G : QFml), G ∈ F.univ → G.depth ≤ F.depth
   | .atom φ m, G, h => by
     rcases mem_univ_cases h with rfl | rfl | h
@@ -1169,7 +1141,6 @@ theorem nodes_spec (root : QFml) :
     (fun a ha => .inl ha)
   exact ⟨h.1 _ List.mem_cons_self, h.2.1, h.2.2⟩
 
-/-- The sum of the variables `L`. -/
 def sumOn : List Nat → (Nat → Nat) → Nat
   | [], _ => 0
   | j :: L, x => x j + sumOn L x
@@ -1244,7 +1215,6 @@ def simp : QFml → QFml
   | .not s => mkNot s.simp
   | .and s t => mkAnd s.simp t.simp
   | .ex i ss => mkEx i (simpL ss)
-/-- Every formula of a list simplified. -/
 def simpL : List QFml → List QFml
   | [] => []
   | s :: ss => s.simp :: simpL ss
@@ -1449,7 +1419,6 @@ def atZeroC (c : ZCache × NCache) : QFml → Bool × (ZCache × NCache)
       let r := exTest c.2 i ss
       (r.1, (c.1.insert (QFml.ex i ss).hashN (.ex i ss, r.1), r.2))
 
-/-- Both caches good. -/
 def CGood (c : ZCache × NCache) : Prop := ZGood c.1 ∧ NGood c.2
 
 theorem atZeroC_spec : ∀ (s : QFml) (c : ZCache × NCache), CGood c →
