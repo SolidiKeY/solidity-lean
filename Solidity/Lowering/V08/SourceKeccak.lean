@@ -25,8 +25,7 @@ theorem eval_literal {E : Source.Env} {Γ : RCtx} (global : Glob E) (frame : Fr)
       (.ok (.val (Source.mkBytes (n := 32) (h := by decide +kernel)
         (Source.wordBytes (global.fixed.hash bytes)))), (locals, afterLiteral state bytes)) := by
   simp only [literal, Source.evalE, Source.evalBuiltin, Source.evalArgs, Source.bytesOfRV, Source.ret32, Source.heapBytes, Source.heapObj, reduceCtorEq, decide_false, Bool.false_or, Bool.false_and, Bool.false_eq_true, ↓reduceIte, STy.bytes32]
-  simp only [pure_bind, ConvRVLaws.stringLit_bytes, Source.allocRef, Source.alloc,
-    Source.EM.st, Source.EM.setSt, STy.loc?, ↓reduceDIte, afterLiteral]
+  simp only [pure_bind, ConvRVLaws.stringLit_bytes, Source.allocRef, Source.alloc, Source.EM.st, Source.EM.setSt, STy.loc?, ↓reduceDIte, afterLiteral]
   simp only [bind, pure, ExceptT.bind, ExceptT.pure, ExceptT.bindCont,
     ExceptT.run, ExceptT.mk, StateT.bind, StateT.pure, StateT.get,
     StateT.modifyGet, modify, modifyGet, get, getThe,

@@ -80,6 +80,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/Agreement/Locals.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Agreement/NormalStatement.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/MonetaryFit.lean` | [balances-fit.md](source-definitions.d/balances-fit.md) |  |
+| `Source/ConvRVLaws.lean` | [eq1-convrv-laws.md](source-definitions.d/eq1-convrv-laws.md) |  |
 | `Source/InferHelpers.lean` | [infer-helpers.md](source-definitions.d/infer-helpers.md) |  |
 | `Source/ModelWidthV2.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
 | `Source/ModelWidthV2/Typing.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |

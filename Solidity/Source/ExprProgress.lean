@@ -1,4 +1,3 @@
-import Solidity.Source.Eval
 import Solidity.Source.ValueProgress
 import Solidity.Source.Hoare
 import Solidity.Source.ConvRVLaws

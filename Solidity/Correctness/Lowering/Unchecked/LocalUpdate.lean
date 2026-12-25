@@ -1,6 +1,5 @@
 import Solidity.Correctness.Lowering.Unchecked.IntegerUpdate
 import Solidity.Correctness.Lowering.Unchecked.IntegerOne
-import Solidity.Source.Eval
 import Solidity.Source.Hoare
 import Solidity.Source.ConvRVLaws
 

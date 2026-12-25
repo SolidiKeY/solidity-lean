@@ -2,8 +2,8 @@ import Solidity.Source.Eval
 
 /-! Laws of `convRV`, stated once. A proof that splits or simplifies the match of `convRV`
 makes Lean store that matcher's equations and splitter (about 30 MB) in the proof's own module.
-These proofs only reduce the match at known constructors, so neither this module nor a module
-that rewrites with these laws stores them. -/
+These proofs only reduce the match at known constructors, so this module does not store them,
+and rewriting with these laws does not either. -/
 namespace Solidity.Source.ConvRVLaws
 open EM
 variable {E : Env} {Γ : RCtx}
@@ -72,7 +72,7 @@ theorem stringLit_bytes (F : Fr) (n : Nat) {bs : List UInt8} (v : RVal E.layout 
   | val x => cases x <;> contradiction
 
 /-- Case analysis on `convRV`: a property of all its branches holds of the conversion. Use it
-in place of `split`; each branch carries what is known about the source type. -/
+in place of `split`; most branches carry a fact about the source type. -/
 theorem cases {σ τ : STy} (P : EM E Γ (RVal E.layout τ) → Prop) (F : Fr) (n : Nat)
     (v : RVal E.layout σ)
     (value : ∀ w : RVal E.layout τ, P (pure w))

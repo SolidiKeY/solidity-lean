@@ -59,10 +59,8 @@ theorem cdToMem_effect : ∀ {E : Solidity.Source.Env} {Γ : Solidity.Source.RCt
 theorem convRV_effect : ∀ {E : Solidity.Source.Env} {Γ : Solidity.Source.RCtx} {σ : Solidity.Source.STy} (mode : Bool) (F : Solidity.Source.Fr) (n : Nat) (τ : Solidity.Source.STy) (v : Solidity.Source.RVal E.layout σ),
  Solidity.Lowering.Readonly.SourceHistory.Effect mode (Solidity.Source.convRV (Γ := Γ) F n τ v) := by
   intro E Γ σ mode F n τ v
-  have lifted (r : Solidity.Source.R (Solidity.Source.Val E.layout τ)) :
-      Effect mode (do return Solidity.Source.RVal.val (← Solidity.Source.EM.lift r) :
-        Solidity.Source.EM E Γ (Solidity.Source.RVal E.layout τ)) :=
-    Effect.bind _ _ _ (Effect.lift mode _) fun _ => Effect.pure mode _
+  have lifted (r : Solidity.Source.R (Solidity.Source.Val E.layout τ)) := Effect.bind (E := E) (Γ := Γ) mode _ _
+    (Effect.lift mode r) fun v => Effect.pure mode (Solidity.Source.RVal.val v)
   exact Solidity.Source.ConvRVLaws.cases (Effect mode) F n v (fun _ => Effect.pure mode _)
     (fun _ _ _ => lifted _) (fun _ _ _ _ _ => lifted _) (fun _ _ _ => lifted _)
     (fun _ _ => Effect.bind _ _ _ (allocRef_effect mode _) fun _ => Effect.pure mode _)

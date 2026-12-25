@@ -1,4 +1,3 @@
-import Solidity.Source.Eval
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
 import Solidity.Source.ConvRVLaws
 

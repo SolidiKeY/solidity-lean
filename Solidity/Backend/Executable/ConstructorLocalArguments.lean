@@ -1,5 +1,4 @@
 import Solidity.Lowering.V07.Scalar
-import Solidity.Source.Eval
 import Solidity.Semantics.Run
 import Solidity.Source.ConvRVLaws
 

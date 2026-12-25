@@ -1,7 +1,6 @@
 import Solidity.Backend.MemoryOps.SourceUintSequence
 import Solidity.Evm.MemoryCompound
 import Solidity.Evm.MemoryExpr
-import Solidity.Source.ConvRVLaws
 
 /-! A checked numeric update reads the actual reached cell. Existing Source,
 intrinsic and word operations are reused; this is not another arithmetic evaluator.

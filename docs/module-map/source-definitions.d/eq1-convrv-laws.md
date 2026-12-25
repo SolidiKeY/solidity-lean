@@ -1,0 +1,1 @@
+| `Source/ConvRVLaws.lean` | Laws of `convRV` for equal types, rational, hex, integer and string-literal sources, and its case analysis `cases`; proofs that use them do not store the equations of its match. |
