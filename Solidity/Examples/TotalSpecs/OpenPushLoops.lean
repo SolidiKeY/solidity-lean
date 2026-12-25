@@ -4,17 +4,23 @@ import Solidity.Examples.TotalSpecs.Support
 import Solidity.Theory.Bridge.Denote
 
 /-!
-# Nested push loops, by one loop lemma
+# Loops that push once per turn, by one lemma
 
 `pushLoop_run`: a loop that pushes once per turn onto the array at a fixed storage path returns
 with exactly one element more per turn, where a `uint` counts them, and keeps every location outside
-that array, by induction on the number of turns.  It gives the pushes of two `SolcLoops` functions without unrolling them:
+that array, by induction on the number of turns.
 
-* `pushNoArgs2dLoop`, whose `43` pushes go through a storage pointer to `array2d[0]`
-  (`pointerPushes_run`).
+`pointerPushes_run` applies it to the opening of `pushNoArgs2dLoop`
+(`Examples/SolkeyOpen/SolcLoops.lean`): the pushes through a storage pointer to `array2d[0]`, any
+number `n` of them (the function makes `43`), without unrolling the loop.
 
 An empty `push()` of a reference type exposes the slot past the live end as it is (as solc does),
-so the lemmas carry the length `k` which that slot already has.
+so the lemma carries the length `k` which that slot already has.
+
+This file decides neither `pushNoArgs2dLoop_obligation` nor `multiArrayFillByPushLoops_obligation`.
+Its lemmas are semantic statements about the typed run; the strategy derives neither box.
+`LenIs.index_none`, `LenIs.save`, `evalT_empty` and the statement lemmas other than
+`runSt_declPush` are for running those bodies past their loops; nothing here uses them yet.
 -/
 
 namespace Solidity.Examples.TotalSpecs.OpenPushLoops
