@@ -47,9 +47,9 @@ private theorem output_weight {a b : RawExpr} (h : Output (Within C) a b) :
 theorem request_cost {a : RawExpr} {i : Call} (r : Requests C (Within C) a i) :
     potential C i sc ≤ weight C a := by
   induction r with
-  | call f args => exact hoistCost_le _
+  | call f args => exact hoistCost_le (.call f args)
   | named f ns args =>
-    exact Nat.le_trans (hoistCost_le _) (Nat.le_of_lt (named_weight (fun a ha => by
+    exact Nat.le_trans (hoistCost_le (.call f _)) (Nat.le_of_lt (named_weight (fun a ha => by
       obtain ⟨g, _, rfl⟩ := List.mem_map.mp ha
       cases h : lookupBy g (ns.zip args) with
       | none => exact .inr rfl
@@ -191,6 +191,7 @@ theorem whole_local (undeclared : sc.funs.all (·.1 != f) = true)
     hoistCost C (.call f args) = weight C (.call f args) := by
   have adr : f ≠ "address" := by
     rintro rfl
+    rw [undeclared, Bool.true_and] at later
     simp [Conversion.select, generic, literal, later, undeclared] at unselected
   simp [hoistCost, adr, literal]
 
@@ -272,7 +273,7 @@ theorem panicRevert_cost : stmtCost C sc panicRevert = 10 := by
   have high : 9 ≤ hoistCost C (.bytesLit ((encodePanic 0x51).map UInt8.toNat)) := by
     refine Nat.le_trans ?_ (weights_lt_hoistCost _ _)
     have := weight_le_weights (C := C) (a := .num 0x51)
-      (args := ((encodePanic 0x51).map UInt8.toNat).map .num) (by decide)
+      (args := ((encodePanic 0x51).map UInt8.toNat).map .num) (List.mem_map.mpr ⟨_, by decide, rfl⟩)
     simp only [weight] at this
     omega
   have cost : stmtCost C sc panicRevert =
@@ -400,43 +401,62 @@ theorem no_callTailBounds (C : Contract) : ¬ CallTailBounds C (Within C) (poten
   obtain ⟨args, args', prepared, fails⟩ := callRet_fails C { funs := [] }
   exact fails (b.callRet { funs := [] } callValueName args args' none 256 false prepared)
 
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.argument' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms argument
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.lateCopy' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms lateCopy
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.structCapture' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms structCapture
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.structWrite' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms structWrite
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.push' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms push
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.redirect' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms redirect
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.dispatchCapture' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatchCapture
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.declaredResult' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms declaredResult
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.valueResult' depends on axioms:
+  [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms valueResult
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.whole_local' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms whole_local
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.callRet_iff' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callRet_iff
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.callRet_callValue_iff' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callRet_callValue_iff
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.callRet_fails' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callRet_fails
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.callRet_literal_fails' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callRet_literal_fails
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.chain_lt' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms chain_lt
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.chain_iff' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms chain_iff
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.dispatchTree' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatchTree
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.dispatchTree_fails' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatchTree_fails
-/-- info: X -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.no_callTailBounds' depends on axioms:
+  [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms no_callTailBounds
 
 end Solidity.ElabKnotLaws.RankClosed.TailClauses
