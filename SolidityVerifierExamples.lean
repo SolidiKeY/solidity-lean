@@ -262,6 +262,7 @@ import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.HashKeccak
+import Solidity.Examples.MutationKills.TokenSpec
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
@@ -566,7 +567,6 @@ import Solidity.Examples.Tactics.TryConditions
 import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
-import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum

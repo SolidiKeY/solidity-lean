@@ -703,7 +703,6 @@ import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.TokenSpec.Fresh
-import Solidity.TokenSpec.OldKept
 import Solidity.TokenSpec.Reads
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
