@@ -439,7 +439,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13761	c06a57018b78f631
+Goals.VerifierPackageIndependent	13765	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -990,6 +990,7 @@ TotalSpecs.AccessControl	726417	c06a57018b78f631
 TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.BitMap	334699	c06a57018b78f631
 TotalSpecs.Burnable	1548546	c06a57018b78f631
 TotalSpecs.CeilDiv	321601	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
