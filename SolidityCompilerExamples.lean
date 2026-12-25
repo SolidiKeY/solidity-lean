@@ -346,8 +346,8 @@ import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
-import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Hunt.BackendCompiler
+import Solidity.Examples.RedTeam.Hunt.CompiledControlFlow
 import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
