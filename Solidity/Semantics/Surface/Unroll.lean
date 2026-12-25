@@ -223,8 +223,8 @@ end DoWhile
 /-! ## `do … while` as its body, then a `for` loop -/
 
 /-- **The body cannot jump**: from no state does its run end by a `break`, a
-`continue` or a `return`.  It may halt, and a loop inside it may catch its own
-`break` and `continue`. -/
+`continue` or a `return`, a `return` inside an inner loop included.  It may
+halt, and an inner loop may catch its own `break` and `continue`. -/
 def NoJump (body : XStep C Γ Γ₁) : Prop :=
   ∀ (σ : State C Γ) (j : Jump) (o : Out C σ.H Γ), body σ ≠ .ok (.jump j o)
 
@@ -373,7 +373,7 @@ theorem doWhileRun_eq_forRun (o : Out C H Γ) :
     · exact hrest.trans (forRun_stop (k := .ret) nofun).symm
 
 /-- **`do body while (c)` is `{ body } for (; c; ) body`** for a body whose run
-never ends by `break` or `continue`; it may `return`. -/
+never ends by `break` or `continue` (`XProg.lower_noStray`); it may `return`. -/
 theorem doWhile_eq_block_loop (hb : ∀ τ, NoStray (body τ)) (σ : State C Γ) :
     doWhile h₁ body hc pre c σ =
       seq .refl (block h₁ body) (loop hc pre c h₁ body .refl skip) σ := by
