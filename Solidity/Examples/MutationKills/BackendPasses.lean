@@ -11,9 +11,9 @@ import Solidity.Backend.Passes.WholeProgram.Refusal
 /-!
 # Mutation kills: backend passes
 
-Each theorem is a law of a definition under `Backend/Passes` that one small change of the
-definition breaks, where the modules mentioning the definition still checked. The docstrings
-name the change.
+Each theorem is a law of a definition under `Backend/Passes` that each named small change of
+the definition breaks, where the modules mentioning the definition still checked. The
+docstrings name the changes.
 -/
 
 namespace Solidity.MutationKillsBackendPasses
@@ -38,8 +38,8 @@ theorem callStatement_call {ps rs Γf : Ctx} (b : Nat) (F : Frag Γ) (f : Name)
     Passes.CompilerV2.callStatement b F (.call f args ret body) =
       Composition.compileCall b F f args ret body := rfl
 
-/-- A core world is lifted with the lifted machine: empty return buffer and journal.
-Mutant: the return buffer is `[0]`. -/
+/-- A core world is lifted with the machine `MachineV2.ofBase` gives.
+Mutant: `World.ofBase` sets the return buffer to `[0]`. -/
 theorem ofBase_machine (e : Passes.Cert.World C Γ Machine) :
     e.ofBase.machine = MachineV2.ofBase e.machine := rfl
 
@@ -56,8 +56,8 @@ theorem reservesFrame_false {b : Nat} {F : Frag Γ} {P : Solidity.Prog C Γ Δ}
   | _ => cases h
 
 open Passes.Bytes in
-/-- Families that no measured program shows as refused. Mutants: `CALL` counted as
-environment, `SELFBALANCE` as call, `EXP` as comparison, the signed operations as arithmetic,
+/-- The family of eleven instructions whose families no measured program shows as refused.
+Mutants: `CALL` counted as environment, `SELFBALANCE` as call, `EXP` as comparison, the signed operations as arithmetic,
 hashing and storage swapped. -/
 theorem family_unmeasured :
     [Evm.Instr.call, .selfbalance, .exp, .keccakMap, .keccakArr, .sload, .sstore].map family =
