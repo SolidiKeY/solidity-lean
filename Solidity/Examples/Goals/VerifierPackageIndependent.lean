@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2566
+info: verifier 2579
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -240,7 +240,7 @@ Solidity.Examples.RedTeam.Trust: AxiomInjectionLint ExternBoundary
 Solidity.Examples.RedTeam.Typing: AddressRange BytesIntMix ConstantWrite EnumConversions Mutability NarrowRootWrite
 Solidity.Examples.Reentrancy: Locked NoLock Position
 Solidity.Examples.Roadmap.V16: CallbackConsumers CallbackControls SessionControls
-Solidity.Examples.Semantics.Surface: ElabCompare
+Solidity.Examples.Semantics.Surface: ElabCompare Fuel
 Solidity.Examples.Site: PlaygroundDraft
 Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClosed LowerUnroll Refuses RetryAgree Sound Witnessed
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
@@ -251,7 +251,7 @@ Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Meaning Printed Rew
 Solidity.Examples.Stress: PaymentChannel RebasingToken
 Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Transfer TransferFrom
-Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply ERC721Ownership FeeOnTransfer FixedRateVault GovernorCounting HardhatToken Multisig Operations PaymentSplitter RefundEscrow RoleMint StakingPool Tokens Vault Voting Withdrawal WrappedEther
+Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply ERC721Ownership Escrow FeeOnTransfer FixedRateVault GovernorCounting HardhatToken Multisig Operations PaymentSplitter RefundEscrow RoleMint StakingPool Tokens Vault Voting Withdrawal WrappedEther
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
 Solidity.Examples.Syntax.Elab: ValuesV2
@@ -263,7 +263,7 @@ Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
 Solidity.Examples.TotalRecursion: Functions Mutual Refused Sum Walk
-Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks Burnable CircuitBreaker ConstantProduct DocsBallot ERC20Burnable ERC20Pausable ERC4626 ERC721 Escrow EtherGame FeeOnTransfer FeeSplit FunctionModifier HexDigit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard Ownable2Step PaymentSplitter Queue RingBuffer SendContract Sqrt Support Timelock TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath Withdrawal WithdrawalContract
+Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks Burnable CeilDiv CircuitBreaker ConstantProduct DocsBallot ERC1155Approvals ERC20Burnable ERC20Pausable ERC4626 ERC721 Escrow EtherGame FeeOnTransfer FeeSplit FunctionModifier HexDigit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenTryResults OpenTryStorage OpenWordOperations Ownable2Step PaymentSplitter Queue RingBuffer SendContract Sqrt StaticDispatch StorageMapping Support SwcWallet Timelock TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath Withdrawal WithdrawalContract WrappedEther
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
@@ -301,7 +301,7 @@ Solidity.Semantics.Panic: Eval Origins Result Run Source
 Solidity.Semantics.Panic.Run: Calls Checked Contracts Control Data Loop Receivers UpdateProofs Updates
 Solidity.Semantics.RecursiveStorage: Admission Arrays Clear Copy Defaults Legacy Observations Paths Values
 Solidity.Semantics.Storage: Anon Ops TypeLayout Values
-Solidity.Semantics.Surface: Lower Run Syntax
+Solidity.Semantics.Surface: Lower Run RunFuel Syntax
 Solidity.Site: Playground PlaygroundDraft
 Solidity.Site.Playground: Compose CoveredRetry Examples LoopReturn LoopReturnClosed LoopReturnUnroll LowerUnroll Refuses RetryAgree Sound Witnessed
 Solidity.Solkey: ComputedRevert Constructors QuantifiedDiamond ScopedFlip TestSuite
