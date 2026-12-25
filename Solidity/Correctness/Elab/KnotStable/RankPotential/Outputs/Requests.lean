@@ -88,7 +88,8 @@ theorem slice_decode_weight {t : String} {view : RawExpr} {v : SliceView} {pre :
   have := slice_open_weight (C := C) h
   have := weight_pos (C := C) view
   rw [call_weight_of_cost (n := 2) rfl (by decide),
-    call_weight_of_cost (n := 5) rfl (by decide), weights_cons, weights_cons, call_weight_of_cost (n := 1) rfl (by decide)]
+    call_weight_of_cost (n := 5) rfl (by decide), weights_cons, weights_cons,
+    call_weight_of_cost (n := 1) rfl (by decide)]
   simp only [weights, weight, unit]
   omega
 
