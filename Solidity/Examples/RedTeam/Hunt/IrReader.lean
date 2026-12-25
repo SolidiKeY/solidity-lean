@@ -6,7 +6,7 @@ import Lean.Util.CollectAxioms
 
 **Result.** No text was found that the reader accepts and reads as another program than solc does,
 beside the known one of `Backend/YulCommentCarriageReturn.lean` (a line comment ends at a line feed
-only). Five kinds of text are accepted although solc 0.8.38 refuses them (`Accepted`, items A to E).
+only). Six kinds of text are accepted although solc 0.8.38 refuses them (`Accepted`, items A to F).
 solc refuses them as input, so they matter for hand-written or altered text. No theorem is false.
 
 **Outside source.** `docs/yul.rst` of solc 0.8.38 (quoted by section below) and
@@ -34,25 +34,36 @@ beyond the grammar", and "no declaration reuses a visible variable, function or 
   escapes; solc: "Invalid escape sequence." Culprit: `escapeByte`. The specification
   `Interfaces.FrontendValidation.DecodedBytes` of the goal `frontendValidatorsExercised` lists the
   three escapes too, so a repair changes that statement.
-* **E. Object names** (`object_names`). An ill-formed escape, a raw carriage return and a non-ASCII
-  character are no `StringLiteral` for solc; an empty name and the name of the containing object are
-  refused by its object parser. Culprits: `lexString` keeps the text undecoded, and `objectWf`
-  compares the members with each other only.
+* **E. Names of objects and data, and labels** (`object_names`, `bad_labels`). An ill-formed
+  escape, a raw carriage return and a non-ASCII character are no `StringLiteral` for solc; an empty name and the name of the containing object are
+  refused by its object parser. Culprits: `lexString` keeps the text undecoded, `parseCall` never
+  decodes a label, and `objectWf` compares the members with each other only.
+* **F. Other line ends in a line comment** (`comment_line_ends`). For solc the comment also ends at
+  a vertical tab, a form feed, U+0085, U+2028 and U+2029, and that character is then an "Illegal
+  token". The reader drops the text up to the next line feed. Culprit: `dropLine`, as for the
+  carriage return; the known finding names these characters in its fix, without a witness.
 
-**Suggested fix.** Pass the enclosing variables to `Bodies.wf`; add the names of B and `hex` to
-`reserved` and the two dot rules to `declOk`; drop the three escapes; require in `objectWf` that a
-name decodes, is not empty and differs from its container's.
+**Suggested fix.** At `Items.fn` check every name the function declares against the variables
+visible there (not all of the block's: see `disjoint_names_read`); add the names of B and `hex` to
+`reserved` and the two dot rules to `declOk`; drop the three escapes; require that a name or label
+decodes, and in `objectWf` that a name is not empty and differs from its container's; end the line
+comment as the known finding suggests.
 
-`Yul.StatefulImport.parse`, which runs a text, refuses the texts of A, C and D and the opcode names
-of B; it accepts the `verbatim` names and the object names (the `#guard`s at the end).
+`Yul.StatefulImport.parse`, which runs a text, refuses the texts of A, C and D, the opcode
+names of B and the labels of E; it accepts the `verbatim` names, the names of E and the comments of
+F (the `#guard`s at the end).
 
 ## Documented limits, not findings
 
 Comments are dropped unread, so an ill-formed `@use-src` or an unbalanced direction override, which
 solc refuses, is accepted (`comments_unread`). Labels are compared by their raw text and looked up
-at evaluation, so `"A"` beside `"\x41"` and an unknown label are accepted (`labels_raw`). Refused
-although solc accepts them: string data (documented) and an escaped line end in a string
-(`refused_only`, not documented).
+at evaluation, so `"A"` beside `"\x41"` and an unknown label are accepted (`labels_raw`). Not
+documented: solc refuses very deep nesting ("Maximum recursion depth reached"), the reader does not.
+
+Refused although solc accepts them (`refused_only`): string data and single quotes, both documented;
+not documented are an escaped line end in a string, `_` or single quotes in a hex literal, a hex
+literal as a label, and calls of `verbatim`. The header of `IrParse.lean` says that solc accepts `_`
+in numbers and unescaped non-ASCII characters in strings; solc 0.8.38 refuses both in Yul.
 -/
 
 namespace Solidity.HuntIrReader
@@ -170,7 +181,8 @@ theorem numbers_refused :
 "Shadowing is disallowed", see A and B above for what is missed. -/
 
 /-- A variable, function, parameter or return named like a visible variable or function of the same
-function body, like a builtin or like an object operation. -/
+function body, like a builtin, like an object operation or like a keyword; then two uses of a
+variable that is not visible. -/
 theorem shadowing_refused :
     allRefused ["let x := 1 { let x := 2 }", "function f() {} let f := 1",
       "function f() { let f := 1 }", "let f := 1 { function f() {} }", "let add := 1",
@@ -247,7 +259,8 @@ theorem jumps_read :
 
 /-! ## 7. Text after the last object
 
-`Object = 'object' StringLiteral '{' Code ( Object | Data )* '}'`, then the end of the source. -/
+`Object = 'object' StringLiteral '{' Code ( Object | Data )* '}'`, then the end of the source.
+In general, the tokens of an accepted text are exactly those of its root object (`Parsed.sound`). -/
 
 theorem trailing_refused :
     [" }", " x", " \"\"", " #", " /* x", " " ++ code ""].all
@@ -288,12 +301,27 @@ theorem old_escapes :
     accepts (code "sstore(0,\"\\b\\f\\v\")") = true ∧
     literal "\"\\b\\f\\v\"" = some (0x080c0b * 256 ^ 29) := by decide +kernel
 
-/-- E: `\q`, a raw carriage return, `é`, no name, the container's name. -/
+/-- E: `\q`, a raw carriage return, `é`, no name, the container's name; the last two
+for a data item. -/
 def names : List String :=
   ["object \"\\q\" { code { } }", "object \"a\rb\" { code { } }", "object \"é\" { code { } }",
-   "object \"\" { code { } }", "object \"t\" { code { } object \"t\" { code { } } }"]
+   "object \"\" { code { } }", "object \"t\" { code { } object \"t\" { code { } } }",
+   "object \"t\" { code { } data \"\" hex\"\" }", "object \"t\" { code { } data \"t\" hex\"\" }"]
 
 theorem object_names : names.all accepts = true := by decide +kernel
+
+theorem bad_labels :
+    allAccepted ["sstore(0,datasize(\"\\q\"))", "sstore(0,linkersymbol(\"\\q\"))"] = true := by
+  decide +kernel
+
+/-- F: the comment hides the `sstore`; the last text has a comment after the object. -/
+def comments : List String :=
+  ["\x0b", "\x0c", "\u0085", "\u2028", "\u2029"].map
+    (fun c => code ("// a" ++ c ++ " sstore(0,1)\n")) ++ [code "" ++ " // \x0c x"]
+
+theorem comment_line_ends :
+    comments.all accepts = true ∧ comments.all (fun t => lex t == lex (code "")) = true := by
+  decide +kernel
 
 end Accepted
 
@@ -309,7 +337,9 @@ theorem labels_raw :
 
 theorem refused_only :
     accepts "object \"t\" { code { } data \"a\" \"xy\" }" = false ∧
-    accepts (code "sstore(0,\"a\\\nb\")") = false := by decide +kernel
+    allRefused ["sstore(0,\"a\\\nb\")", "sstore(0,'a')", "sstore(0,hex\"12_34\")",
+      "sstore(0,hex'00')",
+      "sstore(0,datasize(hex\"74\"))", "pop(verbatim_0i_1o(hex\"00\"))"] = true := by decide +kernel
 
 /-! ## The importer that runs a text -/
 
@@ -317,13 +347,14 @@ def imports (text : String) : Bool := (Yul.StatefulImport.parse text []).toOptio
 
 -- Compiled checks of what the header says of `Yul.StatefulImport.parse`.
 #guard Accepted.names.all imports
+#guard Accepted.comments.all imports
 #guard imports (code "function verbatim_1i_1o(a) -> r { r := 7 } sstore(0,verbatim_1i_1o(0))")
 #guard imports (code "let verbatim := 1")
 #guard ["let x := 1 function f(x) { }", "let x := 1 function f() -> x { }",
   "let x := 1 function f() { let x := 2 }", "let x := 1 function f() { function x() {} }",
   "let jump := 1", "let jumpi := 1", "let jumpdest := 1", "let push1 := 1", "let dup1 := 1",
   "let swap1 := 1", "let difficulty := 1", "let a. := 1", "let a..b := 1", "let hex := 1",
-  "sstore(0,\"\\b\")", "sstore(0,\"\\f\")", "sstore(0,\"\\v\")"].all fun b => !imports (code b)
+  "sstore(0,datasize(\"\\q\"))", "sstore(0,linkersymbol(\"\\q\"))", "sstore(0,\"\\b\")", "sstore(0,\"\\f\")", "sstore(0,\"\\v\")"].all fun b => !imports (code b)
 
 open Lean Elab Command in
 run_elab do
@@ -333,7 +364,8 @@ run_elab do
       ``switch_distinct, ``switch_default_distinct, ``switches_refused, ``switches_read,
       ``jumps_refused, ``jumps_read, ``trailing_refused, ``trailing_comments_read,
       ``Accepted.outer_names, ``Accepted.reserved_names, ``Accepted.bad_identifiers,
-      ``Accepted.old_escapes, ``Accepted.object_names, ``comments_unread, ``labels_raw,
+      ``Accepted.old_escapes, ``Accepted.object_names, ``Accepted.bad_labels,
+      ``Accepted.comment_line_ends, ``comments_unread, ``labels_raw,
       ``refused_only] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
