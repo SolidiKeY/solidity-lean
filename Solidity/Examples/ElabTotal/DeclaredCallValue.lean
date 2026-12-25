@@ -15,10 +15,11 @@ private def echo : FunDecl :=
   { params := [("x", .prim .uint)], rets := [("r", .prim .uint)], body := [.ret (some (.name "x"))] }
 
 private def sample : Contract :=
-  { vars := [], funs := [("echo", echo), (callValueName, { params := [], body := [.eval []] })] }
+  { vars := [], funs := [("echo", echo),
+    ("words", { echo with rets := [("r", .ref bytesR)], retMem := true, body := [] }),
+    (callValueName, { params := [], body := [.eval []] })] }
 
 private def scope : ElabScope := { funs := sample.funs, top := false }
-
 /-- The production callbacks. -/
 private def full : Knot Call (Call.Res sample)
   | .hoist e => (elabRec sample ()).hoist e
@@ -33,15 +34,14 @@ private def rank := ElabV3.weightedRank sample (callPot sample)
 private def clipped (args : List RawExpr) : Knot Call (Call.Res sample) :=
   cut rank (rank (parent args) scope) full
 
-/-- The full and the cut arm agree at every argument list, state and memo: the
-whole outcome, not only the parts that `run` shows. -/
+/-- The full and the cut arm agree on the whole outcome, at every argument list and state. -/
 example (args : List RawExpr) :
     Agree scope (knotF sample full (parent args)) (knotF sample (clipped args) (parent args)) :=
   callValue_cut_agree sample scope args none 256 false false false (callPot sample) full
     fun h rest he _ => by subst he; exact callPot_bounds sample h rest none 256 _ _ _ scope
 
 -- `DeclaredCallValue` itself, at the measured knot of the witness.
-example : ElabKnotLaws.RankCompose.DeclaredCallValue sample (callPot sample) := 
+example : ElabKnotLaws.RankCompose.DeclaredCallValue sample (callPot sample) :=
   declaredCallValue_of_bounds sample fun h rest res w rn sf sc _ =>
     callPot_bounds sample h rest res w false rn sf sc
 
@@ -70,12 +70,13 @@ private def namedArgs : List RawExpr := [.name "echo", .num 7]
 #guard run (clipped (.name callValueName :: namedArgs)) (.name callValueName :: namedArgs) [] ==
   run full namedArgs []
 
-/-! The memory dispatch: a function value that returns `bytes memory`. -/
-private def memory : ECtx := fnVar "function(uint)returns(bytesmemory)"
-#guard run full valueArgs memory == .inr (4, 10, [7])
+/-! The memory dispatch: a function value that returns `uint[] memory`, one
+candidate, `words`. -/
+private def memory : ECtx := fnVar "function(uint)returns(uint[]memory)"
+#guard run full valueArgs memory == .inr (4, 12, [7])
 #guard run (clipped valueArgs) valueArgs memory == run full valueArgs memory
 
-/-! The knot that refuses every callback: each run above needs one, and without a
+/-! The knot that refuses every callback: these three runs need one, and without a
 callee the arm refuses before any. -/
 private def refuse : Knot Call (Call.Res sample) := fun _ => throw "cut"
 #guard [run refuse valueArgs scalar, run refuse namedArgs [], run refuse valueArgs memory].all

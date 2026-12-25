@@ -9,7 +9,8 @@ import Solidity.Syntax.Elab.MeasureV3.StatementChildren
 inequalities at `#callValue(h, rest…)` leave room for that decrease: `callPot` meets
 them at every parent and decreases from `#callValue(args…);`, `x = #callValue(args…);`
 and `T y = #callValue(args…);` to the call, and from a statement to the children of
-its blocks, so also through the generated chains, which contain such assignments.
+its blocks, so also through a generated chain to a call `dst = g(…);` in it
+(`callPot_edges`, for every `g` but the marker of a byte literal).
 
 `callPot` is a witness for this one arm, no candidate for the potential of the goal: it
 charges nothing for a call below an operator other than a member read. Nothing here
@@ -184,7 +185,7 @@ theorem callPot_edges {f : String} (hf : f ≠ bytesLitName) (sc : ElabScope) (s
     (Nat.lt_add_of_pos_right (CalleeKernel.stmtWeight_pos s))
 
 /-- **No conflict at `#callValue`**: one potential meets the inequalities at every parent
-that declares the name, decreases from the statement `#callValue(h);` to its call, and
+that declares the name, decreases from the statement `#callValue(h);` to its call at the same `h`, and
 from a statement to the children of its blocks. -/
 theorem no_conflict [FreshNames] : ∃ p : Call → ElabScope → Nat,
     (∀ h rest res w rn sf sc, sc.funs.all (·.1 != callValueName) = false →

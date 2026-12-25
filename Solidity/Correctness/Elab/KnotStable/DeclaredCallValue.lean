@@ -14,7 +14,7 @@ the scope declares. So the parent `#callValue(h, rest…)` owes no decrease for 
 dispatch on its own arguments, which `ReachedDecreases` asks in addition and which
 opposes the statement arm (`reached_conflict`, in the examples of `ElabTotal`).
 
-`p` may take values in any type with a well-founded relation, transitive or not.
+`p` may take values in any type with a decidable well-founded relation, transitive or not.
 `DeclaredCallValue/Witness.lean` meets the inequalities together with the decrease
 from the calling statement.
 -/
@@ -122,8 +122,6 @@ structure CallValueBounds (p : Call → ElabScope → α) (sc : ElabScope) (h : 
     cands.length ≤ C.funs.length → (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) →
     (fail = .revert ∨ fail = panicRevert) →
     p (.stmt (memoryChain tag dst as fail cands)) sc ≺ bound
-
-/-! ## The cut agreement -/
 
 omit [FreshNames] in
 /-- `weighted_lt` in any order, below a parent without `ctor`: a smaller potential at
