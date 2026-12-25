@@ -24,7 +24,7 @@ open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases RankCompose
 
 variable {C : Contract} {sc : ElabScope}
 
-/-- What `#bytesPrefix<n>` reserves: two units above its argument. -/
+/-- A call of `#bytesPrefix<n>` costs at least two units more than its argument weighs. -/
 theorem prefix_cost {f : String} (hf : f.startsWith "#bytesPrefix" = true) (a : RawExpr) :
     2 * unit C + weight C a ≤ hoistCost C (.call f [a]) := by
   have two : 2 ≤ ElabCallHeight.cost f := by
@@ -62,9 +62,10 @@ theorem early_prefixWord {f : String} (a : RawExpr) {n : Nat} (w : String)
   have table : ∀ k : Fin 33, ElabCallHeight.cost (tyName .uint (8 * k.val)) = 1 ∧
     tyName .uint (8 * k.val) ≠ callValueName := by decide
   obtain ⟨one, plain⟩ := table ⟨n, by omega⟩
-  have := prefix_cost (C := C) hf a
+  have reserve := prefix_cost (C := C) hf a
   have := sixteen_le_unit (C := C)
-  refine Nat.lt_of_le_of_lt (hoistCost_le _) (Nat.lt_of_lt_of_le ?_ this)
+  show hoistCost C (.call (tyName .uint (8 * n)) [.name w]) < hoistCost C (.call f [a])
+  refine Nat.lt_of_le_of_lt (hoistCost_le _) (Nat.lt_of_lt_of_le ?_ reserve)
   rw [call_weight_of_cost one plain]
   simp only [weights, weight]
   omega
@@ -74,7 +75,7 @@ theorem early_prefixBytes {f : String} {a a' : RawExpr} (x : String)
     (hf : f.startsWith "#bytesPrefix" = true) (h : Within C (HoistBytesPrefix.operand a) a') :
     potential C (.stmt (.declMemory (.named "bytes") x (some a'))) sc <
       potential C (.hoist (.call f [a])) sc := by
-  have := prefix_cost (C := C) hf a
+  have reserve := prefix_cost (C := C) hf a
   have := sixteen_le_unit (C := C)
   have unwrapped : weight C (HoistBytesPrefix.operand a) ≤ weight C a := by
     unfold HoistBytesPrefix.operand
@@ -82,16 +83,16 @@ theorem early_prefixBytes {f : String} {a a' : RawExpr} (x : String)
     · simp only [call_weight, weights]; omega
     · exact Nat.le_refl _
   simp only [Within] at h
-  refine Nat.lt_of_lt_of_le (?_ : stmtCost C sc _ < _) ‹2 * unit C + _ ≤ _›
+  refine Nat.lt_of_lt_of_le (?_ : stmtCost C sc _ < _) reserve
   statement_cost
 
 /-- **`EarlyGenerated.prefixStep`**: the word's declaration and its byte steps. -/
 theorem early_prefixStep {f w b : String} (a : RawExpr) {n : Nat} {s : RawStmt}
     (hf : f.startsWith "#bytesPrefix" = true) (hs : s ∈ HoistBytesPrefix.stmts w b n) :
     potential C (.stmt s) sc < potential C (.hoist (.call f [a])) sc := by
-  have := prefix_cost (C := C) hf a
+  have reserve := prefix_cost (C := C) hf a
   have := sixteen_le_unit (C := C)
-  refine Nat.lt_of_lt_of_le (?_ : stmtCost C sc _ < _) ‹2 * unit C + _ ≤ _›
+  refine Nat.lt_of_lt_of_le (?_ : stmtCost C sc _ < _) reserve
   simp only [HoistBytesPrefix.stmts, List.mem_cons, List.mem_map] at hs
   rcases hs with rfl | ⟨i, _, rfl⟩
   · statement_cost
@@ -136,7 +137,7 @@ theorem rankOpen_of_routes_stmt (C : Contract)
   routes := routes
   stmt := stmt
 
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_early' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_early' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms potential_early
 
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.rankOpen_of_routes_stmt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
