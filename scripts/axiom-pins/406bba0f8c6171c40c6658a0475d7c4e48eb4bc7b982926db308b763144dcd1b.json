@@ -1,6 +1,5 @@
 {
  "Solidity/Correctness/Elab/KnotStable/TryDecreasesV2.lean:Solidity.ElabAgree.TryDecreases.tryBoundsV2_iff": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
