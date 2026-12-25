@@ -1,0 +1,23 @@
+{
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.bad_table_rejected": [],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.classes_covered": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.classes_exact": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.internal_unreadable": [],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.old_internal_unreadable": [],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.proved_unchecked": [],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.reported_rows": [],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.rows_nonempty": [],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.square_readable": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.state_names_occur": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/FailureReports.lean:Solidity.Examples.NonVacuity.FailureReports.undeclared_unreadable": [
+  "propext"
+ ]
+}
