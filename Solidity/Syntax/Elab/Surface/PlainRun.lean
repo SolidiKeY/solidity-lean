@@ -11,13 +11,18 @@ have equal runs from every state (`elabLowered_run`).  No fact about the
 lowering is assumed: that of an embedded program is `lowerLoops_surface_run`.
 
 `elabXStmts` tests `RawStmt.needsSurface` on the freshened block, and so does
-`elabLowered_run`.  `elabLowered_run_raw` tests the block as written.  The test
-runs `RawStmt.anyDeep`, a `partial def` opaque to the kernel, so that version
-takes its defining equation as a hypothesis (`AnyDeepUnfolds`); that freshening
-keeps the kinds of statements is proved (`freshenBlocks_kinds`).
+`elabLowered_run`; `elabLowered_run_raw` tests the block as written.  The test
+runs `RawStmt.anyDeep`, a `partial def` opaque to the kernel.  The version on
+the written block therefore takes its defining equation as a hypothesis
+(`AnyDeepUnfolds`), and so must whoever proves the premise of
+`elabLowered_run` for a concrete nonempty block.  That freshening keeps the
+kinds of statements is proved for a block without a loop or a jump
+(`freshenBlocks_kinds`).
 
-Nothing here speaks of a block with a loop or a jump, and
-`Solidity.Goals.lowerLoopsCorrect` stays as it is.
+The two elaborators are not compared here on a raw block that itself holds a
+loop or a jump.  A loop in a callee that production inlines is not seen by the
+test, so such a call is covered.  `Solidity.Goals.lowerLoopsCorrect` stays as
+it is.
 -/
 
 namespace Solidity.SurfacePlainRun
@@ -79,7 +84,7 @@ theorem lowerLoops_surface_run {Γ Δ : Ctx} (P : Prog C Γ Δ) {s : Stmt C Γ �
 
 end Lowering
 
-/-! ### Freshening keeps the kinds of statements -/
+/-! ### Freshening keeps the kinds of statements without a loop or a jump -/
 
 /-- A loop or a jump itself, its blocks not looked at. -/
 def surfaceHead (s : RawStmt) : Bool :=
@@ -247,7 +252,8 @@ theorem freshenBlocks_kinds {avoid live : List String} {ss ss' : List RawStmt}
 
 /-- The defining equation of `RawStmt.anyDeep`, a `partial def`: Lean gives no
 proof of it, so whoever uses it assumes that the constant is what its source
-says. -/
+says.  The playground's `AnyDeepEq` is the same statement, in a module that
+imports the site's proofs. -/
 def AnyDeepUnfolds : Prop :=
   ∀ (p : RawStmt → Bool) (s : RawStmt),
     s.anyDeep p = (p s || s.blocks.any (·.any (RawStmt.anyDeep p)))
