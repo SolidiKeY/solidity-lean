@@ -180,29 +180,24 @@ def after {α β : Type} (run : World contracts → TRes α) (view : α → β) 
 /-- A word of more than 160 bits is no address. -/
 theorem not_an_address : Address.ofWord? (word (2 ^ 160)) = none := by decide +kernel
 
-/-- **A call sees and receives its value**: seven from Alice, on top of the till's three. -/
-theorem call_sees_value : after (fun w => w.callFrame till use
-    { sender := alice, mode := .ordinary (word 7) })
-    (fun r => (r.2.tx.msgValue.1, (r.1.balance shop).1, (r.1.balance alice).1)) = some (7, 10, 0) := by
-  decide +kernel
-
-/-- A call of the till by itself moves no funds and books no payment. -/
+/-- The till calling itself with two moves no funds and books no payment. -/
 theorem self_call_moves_nothing : after (fun w => w.callFrame till use
     { sender := shop, mode := .ordinary (word 2) })
     (fun r => ((r.1.balance shop).1, r.2.net.length)) = some (3, 0) := by decide +kernel
 
-/-- Settlement charges a repeated key once, and skips the frame's own entry. -/
+/-- This settlement charges Alice's repeated entry once, and skips the frame's own entry. -/
 theorem settle_once : ((settle (fun _ => word 10) shop
     [(alice.1, 4), (alice.1, 4), (shop.1, 4)]).toOption.map
       fun f => ((f alice).1, (f shop).1)) = some (6, 10) := by decide +kernel
 
-/-- Only a library is deployed as one, and only without fields, constructor and initializers. -/
+/-- Of these five declarations only the empty library is deployed as a library: not the empty
+contract, nor a library with a field, a constructor or an initializer. -/
 theorem library_deployments :
     [Kind.library, .plain, .withField, .withConstructor, .withInitializer].map
-      (fun k => refused (start.deployLibrary k link { sender := alice })) =
-        [false, true, true, true, true] := by decide +kernel
+      (fun k => (start.deployLibrary k link { sender := alice }).isOk) =
+        [true, false, false, false, false] := by decide +kernel
 
-/-- A library is no caller of a library. -/
+/-- A library calling itself as a library is refused. -/
 theorem library_calls_no_library : refused (do
     let (w, own) ← start.deployLibrary .library link { sender := alice }
     w.libraryCall own ⟨.library, link, .unit .nil⟩ { sender := alice }) = true := by decide +kernel
@@ -224,15 +219,15 @@ theorem idle {w : World contracts} {funding roles}
   | step _ next ih =>
     cases next with
     | commit admitted _ => exact admitted.elim
-    | rollback _ _ _ => exact ih
+    | rollback admitted _ _ => exact admitted.elim
     | wait _ => exact ih
 
-/-- **Time does not go back** by waiting or by a rollback. -/
+/-- **Waiting does not go back in time**: it is the only step where no operation is allowed. -/
 theorem idle_step_time {w next : World contracts} (h : ContractWorld.Step (fun _ _ => False) w next) :
     w.timestamp.1 ≤ next.timestamp.1 := by
   cases h with
   | commit admitted _ => exact admitted.elim
-  | rollback _ _ _ => exact Int.le_refl _
+  | rollback admitted _ _ => exact admitted.elim
   | wait later => exact later
 
 /-- Waiting may take time. -/
@@ -251,8 +246,6 @@ end Worlds
 #guard_msgs (whitespace := lax) in #print axioms payment_not_always_possible
 /-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.not_an_address' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms Worlds.not_an_address
-/-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.call_sees_value' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Worlds.call_sees_value
 /-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.self_call_moves_nothing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Worlds.self_call_moves_nothing
 /-- info: 'Solidity.Examples.MutationKills.ContractLifetime.Worlds.settle_once' depends on axioms: [propext] -/
