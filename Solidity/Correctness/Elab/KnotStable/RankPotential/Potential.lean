@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
 
 /-! One concrete potential for the second component of `ElabV3.weightedRank`:
 `potential C : Call → ElabScope → Nat`, with the output relation `Within C`
@@ -10,9 +10,16 @@ Proved for `potential C`:
 * `potential_structuralBounds`: the structural traversal, in full.
 * `MemberBounds.version2`: version 2 of the built-in bounds, for every potential within
   `MemberBounds`.
+* `potential_scopeBounds`: the four fields of `StmtBounds` on nested scopes, in full.
 
-Open here: the bounds of statements (`StmtBounds`), of the call tail (`CallTailBounds`) and
-of `callRet` (`CallBounds`), and that the outputs of the production knot are `Within`.
+In restricted form:
+
+* `own` of `StmtBounds` (`potential_ownBounds`), where the preprocessing raises no potential.
+  The Stmt arm needs more: `potential` fails its decrease at an index into a `bytesN`, and
+  no potential has `own` beside `MemberBounds` at `Within` (`own_conflict`).
+
+Open here: the bounds of the call tail (`CallTailBounds`) and of `callRet` (`CallBounds`),
+and that the outputs of the production knot are `Within`.
 No landed bound covers loops, `try`, initialized declarations, assignments, call statements,
 encoding, decoding, slices, `erc7201`, `#bytesIndex` or `#bytesPrefix…`.
 A potential in `Nat` that also descends from every loop to its body puts the encoder's
