@@ -1,4 +1,4 @@
-import Solidity.Semantics.Surface.Run
+import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 
 /-!
 # Laws of `break`, `continue` and `return` in the surface run
@@ -18,7 +18,8 @@ programs and from every state.  Each docstring names its side condition.
   it is not.
 * A `return` in any turn of a loop: `XStmt.loop_ret_iff`,
   `XStmt.doWhile_ret_iff`, `XProg.runTop_loop_ret`,
-  `XProg.runTop_doWhile_ret`.
+  `XProg.runTop_doWhile_ret`, on the turns `XRun.loopTurn` and `XRun.doTurn`
+  of `LowerCorrect/SourceTurn.lean`.
 -/
 
 namespace Solidity
@@ -271,18 +272,6 @@ def XProg.closed : {Γ Γ' : Ctx} → XProg C Γ Γ' → Bool
 
 end
 
-/-- A loop passes on no `break` or `continue`. -/
-theorem XRun.leave_jump {H : HTy} {r : TRes (Out C H Γ × Stop)} {j : Jump} {o : Out C H Γ}
-    (h : leave r = .ok (.jump j o)) : j = .ret := by
-  rcases r with _ | ⟨_, _ | _ | _⟩ <;> cases h
-  rfl
-
-/-- A scope jumps only as its contents do. -/
-theorem XRun.scope_jump {H : HTy} {h : Ext Γ Γ₁} {r : TRes (XOut C H Γ Γ₁)} {j : Jump}
-    {o : Out C H Γ} (hr : scope h r = .ok (.jump j o)) : r = .ok (.jump j o) := by
-  rcases r with _ | _ | _ <;> cases hr
-  rfl
-
 mutual
 
 /-- A statement no `break` or `continue` leaves jumps only by `return`. -/
@@ -299,17 +288,28 @@ theorem XStmt.run_closed : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') → s.closed 
     | ok v =>
       rw [hv, ok_bind] at h
       split at h
-      · exact XProg.run_closed thn hc.1 σ j o (XRun.scope_jump h)
-      · exact XProg.run_closed els hc.2 σ j o (XRun.scope_jump h)
-  | _, _, .block body, hc, σ, j, o, h =>
-    XProg.run_closed body (by simpa only [XStmt.closed] using hc) σ j o
-      (XRun.scope_jump (by simpa only [XStmt.run, XRun.block] using h))
-  | _, _, .loop .., _, σ, j, o, h => by
-    simp only [XStmt.run, XRun.loop] at h
-    exact XRun.leave_jump h
-  | _, _, .doWhile .., _, σ, j, o, h => by
-    simp only [XStmt.run, XRun.doWhile] at h
-    exact XRun.leave_jump h
+      · cases hr : thn.run σ with
+        | error => rw [hr] at h; cases h
+        | ok x => rw [hr] at h; cases x <;> cases h; exact XProg.run_closed thn hc.1 σ _ _ hr
+      · cases hr : els.run σ with
+        | error => rw [hr] at h; cases h
+        | ok x => rw [hr] at h; cases x <;> cases h; exact XProg.run_closed els hc.2 σ _ _ hr
+  | _, _, .block body, hc, σ, j, o, h => by
+    simp only [XStmt.closed] at hc
+    simp only [XStmt.run, XRun.block] at h
+    cases hr : body.run σ with
+    | error => rw [hr] at h; cases h
+    | ok x => rw [hr] at h; cases x <;> cases h; exact XProg.run_closed body hc σ _ _ hr
+  | _, _, .loop a pre c body u, _, σ, j, o, h => by
+    rw [XStmt.run_loop] at h
+    generalize TLoop.run _ _ _ = r at h
+    rcases r with _ | ⟨_, _ | _ | _⟩ <;> cases h
+    rfl
+  | _, _, .doWhile a body pre c, _, σ, j, o, h => by
+    rw [XStmt.run_doWhile] at h
+    generalize TLoop.run _ _ _ = r at h
+    rcases r with _ | ⟨_, _ | _ | _⟩ <;> cases h
+    rfl
   | _, _, .ret, _, _, _, _, h => by
     simp only [XStmt.run, XRun.jump] at h
     cases h; rfl
@@ -343,16 +343,16 @@ theorem XStmt.doWhile_false (hb : body.closed = true) :
 
 /-- A loop with turns `f` returns: from the first outcome, some number of
 turns that go on lead to one that returns with the second outcome. -/
-inductive XRun.Returns {H : HTy} (f : Out C H Γ → TRes (Out C H Γ × Stop)) :
+inductive XRun.Returns {H : HTy} (f : Out C H Γ × Stop → TRes (Out C H Γ × Stop)) :
     Out C H Γ → Out C H Γ → Prop where
-  | now {o r : Out C H Γ} (h : f o = .ok (r, .ret)) : Returns f o r
-  | later {o o' r : Out C H Γ} (h : f o = .ok (o', .go)) (hr : Returns f o' r) : Returns f o r
+  | now {o r : Out C H Γ} (h : f (o, .go) = .ok (r, .ret)) : Returns f o r
+  | later {o o' r : Out C H Γ} (h : f (o, .go) = .ok (o', .go)) (hr : Returns f o' r) :
+    Returns f o r
 
 /-- A loop on `f` returns exactly when one of its turns does. -/
-theorem XRun.leave_ret_iff {H : HTy} (f : Out C H Γ → TRes (Out C H Γ × Stop))
+theorem XRun.leave_ret_iff {H : HTy} (f : Out C H Γ × Stop → TRes (Out C H Γ × Stop))
     (o r : Out C H Γ) :
-    leave (TLoop.run (fun x : Out C H Γ × Stop => f x.1) (fun x => .ok (x.2 == .go)) (o, .go)) =
-      .ok (.jump .ret r) ↔ Returns f o r := by
+    leave (TLoop.run f goOn (o, .go)) = .ok (.jump .ret r) ↔ Returns f o r := by
   constructor
   · refine TLoop.run_induct
       (P := fun x => (x.2 = .go → ∀ r, Returns f x.1 r → Returns f o r) ∧
@@ -364,73 +364,35 @@ theorem XRun.leave_ret_iff {H : HTy} (f : Out C H Γ → TRes (Out C H Γ × Sto
     | done => exact nofun
     | ret => intro h; cases h; exact hx.2 rfl
     | go =>
-      simp only [TLoop.step, beq_self_eq_true]
-      cases hf : f p with
-      | error => exact nofun
+      cases hf : f (p, .go) with
+      | error => rw [step_error hf]; exact nofun
       | ok y =>
+        rw [step_ok hf]
         obtain ⟨q, k⟩ := y
         exact ⟨fun hk _ h => hx.1 rfl _ (.later (by rw [hf, ← hk]) h),
           fun hk => hx.1 rfl _ (.now (by rw [hf, ← hk]))⟩
   · intro h
-    suffices h' : ∃ n, TLoop.iterN (fun x : Out C H Γ × Stop => f x.1)
-        (fun x => .ok (x.2 == .go)) n (o, .go) = .inr (.ok (r, .ret)) from
+    suffices h' : ∃ n, TLoop.iterN f goOn n (o, .go) = .inr (.ok (r, .ret)) from
       h'.elim fun _ hn => by rw [TLoop.run_of_iterN hn]; rfl
     induction h with
-    | now h => exact ⟨2, by simp only [TLoop.iterN, TLoop.step, beq_self_eq_true, h]; rfl⟩
+    | now h => exact ⟨2, by simp only [TLoop.iterN, step_ok h]; rfl⟩
     | later h _ ih =>
       obtain ⟨n, hn⟩ := ih
-      exact ⟨n + 1, by simp only [TLoop.iterN, TLoop.step, beq_self_eq_true, h]; exact hn⟩
-
-/-- One turn of `for (; c; u) body`: the condition, the body, the update. -/
-def XStmt.forTurn {H : HTy} (o : Out C H Γ) : TRes (Out C H Γ × Stop) := do
-  let (o, b) ← XRun.cond pre.ext pre.runR c o
-  if b then
-    let (o', k) ← XRun.turn body.ext body.run o
-    match k with
-    | .go => do pure (← XRun.upd u.ext u.runR o', .go)
-    | k => pure (o', k)
-  else pure (o, .done)
-
-/-- One turn of `do body while (c)`: the body, the condition. -/
-def XStmt.doTurn {H : HTy} (o : Out C H Γ) : TRes (Out C H Γ × Stop) := do
-  let (o', k) ← XRun.turn body.ext body.run o
-  match k with
-  | .go => do
-    let (o'', b) ← XRun.cond pre.ext pre.runR c o'
-    pure (o'', if b then .go else .done)
-  | k => pure (o', k)
-
-/-- A turn whose condition holds and whose body returns, returns: the
-update does not run. -/
-theorem XStmt.forTurn_ret {H : HTy} {o o₁ : Out C H Γ} {o₂ : Out C o₁.st.H Γ}
-    (hc : XRun.cond pre.ext pre.runR c o = .ok (o₁, true))
-    (hb : body.run o₁.st = .ok (.jump .ret o₂)) :
-    forTurn pre c body u o = .ok (o₁.cat o₂, .ret) := by
-  simp only [forTurn, hc, ok_bind, if_true, XRun.turn, hb]
-  rfl
-
-/-- A turn whose body returns, returns: the condition does not run. -/
-theorem XStmt.doTurn_ret {H : HTy} {o : Out C H Γ} {o₁ : Out C o.st.H Γ}
-    (hb : body.run o.st = .ok (.jump .ret o₁)) :
-    doTurn pre c body o = .ok (o.cat o₁, .ret) := by
-  simp only [doTurn, XRun.turn, hb]
-  rfl
+      exact ⟨n + 1, by simp only [TLoop.iterN, step_ok h]; exact hn⟩
 
 /-- **A `for` loop returns exactly when one of its turns does.** -/
 theorem XStmt.loop_ret_iff (σ : State C Γ) (r : Out C σ.H Γ) :
     (XStmt.loop a pre c body u).run σ = .ok (.jump .ret r) ↔
-      XRun.Returns (XStmt.forTurn pre c body u) ⟨σ, List.prefix_refl _⟩ r := by
-  rw [← XRun.leave_ret_iff]
-  simp only [run]
-  rfl
+      XRun.Returns (XRun.loopTurn pre.ext pre.runR c body.ext body.run u.ext u.runR)
+        ⟨σ, List.prefix_refl _⟩ r := by
+  rw [XStmt.run_loop, XRun.leave_ret_iff]
 
 /-- **A `do … while` loop returns exactly when one of its turns does.** -/
 theorem XStmt.doWhile_ret_iff (σ : State C Γ) (r : Out C σ.H Γ) :
     (XStmt.doWhile a body pre c).run σ = .ok (.jump .ret r) ↔
-      XRun.Returns (XStmt.doTurn pre c body) ⟨σ, List.prefix_refl _⟩ r := by
-  rw [← XRun.leave_ret_iff]
-  simp only [run]
-  rfl
+      XRun.Returns (XRun.doTurn body.ext body.run pre.ext pre.runR c)
+        ⟨σ, List.prefix_refl _⟩ r := by
+  rw [XStmt.run_doWhile, XRun.leave_ret_iff]
 
 /-- A statement that jumps ends the body: after `A` ends normally in `o`,
 nothing of `P` runs, and the locals of `A` are popped. -/
@@ -445,14 +407,16 @@ theorem XProg.runTop_jump {A : XProg C Δ Γ} {s : XStmt C Γ Γ₁} (P : XProg 
 loop ends normally and a turn returns; then `P` after the loop does not run. -/
 theorem XProg.runTop_loop_ret {A : XProg C Δ Γ} (P : XProg C Γ Γ₂) {σ : State C Δ}
     {o : Out C σ.H Γ} {r : Out C o.st.H Γ} (hA : A.run σ = .ok (.normal o))
-    (hr : XRun.Returns (XStmt.forTurn pre c body u) ⟨o.st, List.prefix_refl _⟩ r) :
+    (hr : XRun.Returns (XRun.loopTurn pre.ext pre.runR c body.ext body.run u.ext u.runR)
+      ⟨o.st, List.prefix_refl _⟩ r) :
     (A.append (.cons (.loop a pre c body u) P)).runTop σ = .ok (Out.drop A.ext (o.cat r)) :=
   runTop_jump P hA ((XStmt.loop_ret_iff a pre c body u o.st r).mpr hr)
 
 /-- **A `return` in a `do … while` loop ends the enclosing body**, likewise. -/
 theorem XProg.runTop_doWhile_ret {A : XProg C Δ Γ} (P : XProg C Γ Γ₂) {σ : State C Δ}
     {o : Out C σ.H Γ} {r : Out C o.st.H Γ} (hA : A.run σ = .ok (.normal o))
-    (hr : XRun.Returns (XStmt.doTurn pre c body) ⟨o.st, List.prefix_refl _⟩ r) :
+    (hr : XRun.Returns (XRun.doTurn body.ext body.run pre.ext pre.runR c)
+      ⟨o.st, List.prefix_refl _⟩ r) :
     (A.append (.cons (.doWhile a body pre c) P)).runTop σ = .ok (Out.drop A.ext (o.cat r)) :=
   runTop_jump P hA ((XStmt.doWhile_ret_iff a pre c body o.st r).mpr hr)
 
@@ -461,7 +425,7 @@ theorem XProg.runTop_while_ret (P : XProg C Γ Γ₁) (Q : XProg C Γ Γ₂) (σ
     (XProg.cons (.loop a .nil (.simple (.bool true)) (.cons .ret P) u) Q).runTop σ =
       .ok ⟨σ, List.prefix_refl _⟩ :=
   runTop_loop_ret a .nil (.simple (.bool true)) (.cons .ret P) u (A := .nil) Q rfl
-    (.now (XStmt.forTurn_ret _ _ _ u (o₁ := ⟨σ, List.prefix_refl _⟩) rfl
+    (.now (XRun.loopTurn_ret (oc := ⟨σ, List.prefix_refl _⟩) rfl rfl
       (congrFun (run_jump_cons .ret P) σ)))
 
 /-- info: 'Solidity.XRun.seq_nil_left' depends on axioms: [propext, Classical.choice, Quot.sound] -/

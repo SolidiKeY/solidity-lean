@@ -365,6 +365,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/Walk.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Mutual.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalSpecs/OpenCountdown.lean` | [dv3b-open-countdown-recursion.md](examples.d/dv3b-open-countdown-recursion.md) |  |
+| `Examples/TotalRecursion/Gcd.lean` | [dv3c-recursive-gcd-total.md](examples.d/dv3c-recursive-gcd-total.md) |  |
+| `Examples/TotalRecursion/StorageEffect.lean` | [dv3d-recursive-storage-total.md](examples.d/dv3d-recursive-storage-total.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -386,7 +388,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/LifetimeMachine/Job.lean` | [ms3a-lifetime-machine.md](examples.d/ms3a-lifetime-machine.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [ms4a-machine-port-transition-facts.md](examples.d/ms4a-machine-port-transition-facts.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
+| `Examples/MachineSpec/RefundEscrow.lean` | [ms6a-refund-escrow-machine.md](examples.d/ms6a-refund-escrow-machine.md) |  |
+| `Examples/MutationKills/ElabSurface.lean` | [mu-elab-surface.md](examples.d/mu-elab-surface.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
+| `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
@@ -447,6 +452,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Operations.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
+| `Examples/SumInvariants/EnglishAuction.lean` | [si10-english-auction-solvency.md](examples.d/si10-english-auction-solvency.md) |  |
 | `Examples/SumInvariants/Voting.lean` | [si11-voting-tally-conservation.md](examples.d/si11-voting-tally-conservation.md) |  |
 | `Examples/SumInvariants/FixedRateVault.lean` | [si12-fixed-rate-vault-solvency.md](examples.d/si12-fixed-rate-vault-solvency.md) |  |
 | `Examples/SumInvariants/Withdrawal.lean` | [si13-pull-payment-solvency.md](examples.d/si13-pull-payment-solvency.md) |  |
@@ -458,6 +464,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Escrow.lean` | [si19-escrow-solvency.md](examples.d/si19-escrow-solvency.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
 | `Examples/SumInvariants/CappedSupply.lean` | [si23-capped-update-sum-invariant.md](examples.d/si23-capped-update-sum-invariant.md) |  |
+| `Examples/SumInvariants/KingOfEther.lean` | [si25-king-of-ether-solvency.md](examples.d/si25-king-of-ether-solvency.md) |  |
+| `Examples/SumInvariants/SwcWallet.lean` | [si26-swc-wallet-solvency.md](examples.d/si26-swc-wallet-solvency.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
@@ -486,8 +494,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/VestingSchedule.lean` | [ts2q-vesting-schedule-total.md](examples.d/ts2q-vesting-schedule-total.md) |  |
 | `Examples/TotalSpecs/DocsBallot.lean` | [ts2r-docs-ballot-total.md](examples.d/ts2r-docs-ballot-total.md) |  |
 | `Examples/TotalSpecs/LinkedList.lean` | [ts2t-linked-list-total.md](examples.d/ts2t-linked-list-total.md) |  |
+| `Examples/TotalSpecs/BitMap.lean` | [ts2w-bitmap-total.md](examples.d/ts2w-bitmap-total.md) |  |
 | `Examples/TotalSpecs/ERC4626.lean` | [ts2x-erc4626-rounding-total.md](examples.d/ts2x-erc4626-rounding-total.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
+| `Examples/TotalSpecs/ERC721Burnable.lean` | [ts3m-erc721-burn-total.md](examples.d/ts3m-erc721-burn-total.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [ts4a-min-max-clamp-total.md](examples.d/ts4a-min-max-clamp-total.md) |  |
 | `Examples/TotalSpecs/Sqrt.lean` | [ts4b-sqrt-total.md](examples.d/ts4b-sqrt-total.md) |  |
 | `Examples/TotalSpecs/LinearInterest.lean` | [ts4d-linear-interest-total.md](examples.d/ts4d-linear-interest-total.md) |  |
@@ -505,8 +515,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [ts7d-open-word-operations.md](examples.d/ts7d-open-word-operations.md) |  |
+| `Examples/TotalSpecs/TokenERC20.lean` | [ts7g-token-erc20-termination.md](examples.d/ts7g-token-erc20-termination.md) |  |
 | `Examples/TotalSpecs/SwcWallet.lean` | [ts7h-swc-wallet-total.md](examples.d/ts7h-swc-wallet-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
+| `Examples/TotalSpecs/StaticDispatch.lean` | [ts7j-static-dispatch-total.md](examples.d/ts7j-static-dispatch-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
