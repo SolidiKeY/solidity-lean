@@ -49,6 +49,11 @@
  ],
  "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.resolution_pipeline": [],
  "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.sentinel_not_good": [],
+ "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.stuck_append_comm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MutationKills/C3Linearization.lean:Solidity.Examples.MutationKills.C3Linearization.stuck_of_residual": [
   "Classical.choice",
   "Quot.sound",
