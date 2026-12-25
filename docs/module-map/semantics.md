@@ -8,6 +8,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/InferV2/Udvt.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
 | `Source/InferV2/UdvtTyping.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
 | `Examples/Source/InferUdvtV2.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
+| `Semantics/Surface/RunFuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
+| `Examples/Semantics/Surface/Fuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
 | `Semantics/Surface/Syntax.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Run.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Lower.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |

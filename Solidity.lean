@@ -4335,6 +4335,7 @@ import Solidity.Semantics.Surface.Lower
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run
+import Solidity.Semantics.Surface.RunFuel
 import Solidity.Semantics.Surface.Syntax
 import Solidity.Semantics.Termination
 import Solidity.Semantics.Transient
