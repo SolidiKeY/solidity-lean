@@ -32,11 +32,9 @@ theorem forLoop_rel {pre : Prog C Γ Γc} {c : Val C Γc .bool} {body : XProg C 
         ((⟨σt.thin th, List.prefix_refl _⟩ : Out C σt.H Γ), .go))
       (TLoop.run (forStep th f pre c u body') (fun o => (flag go).evalT o.st)
         (⟨forStart σt, List.prefix_refl _⟩ : Out C σt.H (loopCtx Γt))) := by
-  have hgo : ∀ {x : Out C σt.H Γ × Stop} {v : Bool}, XRun.goOn x = .ok v → (x.2 == .go) = v :=
-    fun h => Except.ok.inj h
   refine TLoop.run_rel (R := ForRel th f σt) (fun x t h => ?_)
-    (fun x t h hx => forTurn_rel hB hf hl h (eq_of_beq (hgo hx)))
-    (fun x t h hx => ⟨h, ne_of_beq_false (hgo hx)⟩) ?_
+    (fun x t h hx => forTurn_rel hB hf hl h (XRun.goOn_true.1 hx))
+    (fun x t h hx => ⟨h, fun hg => nomatch (XRun.goOn_true.2 hg).symm.trans hx⟩) ?_
   · obtain ⟨_, hfl, -⟩ := h.flags
     exact hfl.cond.symm
   · have hs := forStart_thin th f σt
