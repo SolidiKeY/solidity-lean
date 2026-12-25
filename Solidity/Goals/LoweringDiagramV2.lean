@@ -5,37 +5,19 @@ import Solidity.Goals.IntrinsicSession
 import Solidity.Goals.IntrinsicStorage
 
 /-!
-# The frame-aware lowering diagram contract, v2 (ls3a prerequisite P4)
+# The frame-aware lowering diagram contract, v2
 
-`Diagram.Simulates` (`Goals/LoweringDiagram.lean`, frozen) asks its run clauses
-at every Source frame. A static frame reverts in Source at a storage write the
-model completes, and an unchecked frame wraps where the model panics, so v1 is
-not provable at such bodies (`Sim/Match.lean`, "Limitations"). This module is
-the additive v2 beside it; nothing of v1 is changed.
+`Diagram.Simulates` (`Goals/LoweringDiagram.lean`) asks its run clauses at every
+Source frame. A static frame reverts in Source at a storage write the model
+completes, and an unchecked frame wraps where the model panics, so v1 is not
+provable at such bodies (`Sim/Match.lean`, "Limitations").
 
 * `FrameRel G F σ` is fixed here, not a diagram field, so a diagram cannot
   choose an empty frame relation.
-* `Diagram.SimulatesV2`: `Diagram.Simulates` with the forward, source-stability
-  and backward clauses at frames related by `FrameRel`. Value reflection, fuel
-  monotonicity, `LowerFresh` and total initial matching are v1's, verbatim.
-* `Diagram.FrameTotal`: without it a global relation that pins a transaction
-  field would leave `SimulatesV2` vacuous at other frames.
-* `loweringBySimulationV2`: `loweringBySimulation` with `SimulatesV2` and
-  `FrameTotal` for `Simulates`. `CallerBound`, `Diagram`, `Diagram.Total` and
-  `SessionLift` are v1's, so session consumers (`Sim/Session/`) need no change.
-
-## Bridge direction and migration
-
-* **v1 gives v2, never the converse.** `D.Simulates → D.SimulatesV2`
-  (`Sim/Match/DiagramV2.lean`); with `D.FrameTotal`, `loweringBySimulation`
-  gives `loweringBySimulationV2`. No statement here or downstream may use
-  v2 as v1: `SimulatesV2` says nothing at a static or unchecked frame.
-* **Migration.** `loweringBySimulation` stays stated, open and unchanged. The
-  lowering proof (`RunSim₂`, `CasesV2`, ls3a-sim-induction, ls3-lowering-compose)
-  targets `loweringBySimulationV2`. A consumer of `loweringBySimulation` that
-  reads only `CallerBound`, `Diagram.Total` or `SessionLift` moves to v2
-  unchanged; one that reads `Simulates` must supply `FrameRel` at its frames.
-  Retiring or re-pointing the v1 goal is the owner's decision, not made here.
+* Without `Diagram.FrameTotal` a global relation that pins a transaction field
+  would leave `SimulatesV2` vacuous at other frames.
+* v1 gives v2 (`Sim/Match/DiagramV2.lean`), never the converse: `SimulatesV2`
+  says nothing at a static or unchecked frame.
 
 ## Limitations
 
@@ -87,11 +69,8 @@ def Diagram.SimulatesV2 (D : Diagram) : Prop :=
       (∀ n, u.output.program.2.runF n tgt ≠ .error .diverge →
         ∃ j, D.Final m emb (sourceRun b G F j nps ph src) (u.output.program.2.runF n tgt))
 
-/-- **Initial matching is total at every transactional frame**: for an
-associated production run of the fragment, every Source state, world and
-non-static checked frame has a related model state whose transaction is the
-frame. So the frame premise of `SimulatesV2` excludes static and unchecked
-frames only. -/
+/-- **Initial matching is total at every transactional frame**, so the frame premise
+of `SimulatesV2` excludes static and unchecked frames only. -/
 def Diagram.FrameTotal (D : Diagram) : Prop :=
   ∀ (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ),
     Production b u → Accepted u → D.Assoc b u m →

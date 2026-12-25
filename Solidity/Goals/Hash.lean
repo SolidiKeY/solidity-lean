@@ -5,11 +5,10 @@ import Solidity.Storage.HashedLayoutEvm
 import Solidity.Storage.HashedKeccak
 
 /-!
-E4A specifies word-addressed refinement of the full checked instruction compiler.
-Ideal-keccak stays symbolic `Evm.run`. E4B must construct prefix producers and prove
-operational laws, compiler correspondence and adaptive corollary, without
+Word-addressed refinement of the full checked instruction compiler. Ideal-keccak
+stays symbolic `Evm.run`. The proof must construct the prefix producers, without
 caller-supplied `PublicCorrectness` or Guard-to-P premises. No assembled bytes or
-external EVM claim; accepted compiler branches and existing Input/Rep stay unchanged.
+external EVM claim.
 -/
 namespace Solidity.Goals.HashContract
 
@@ -163,7 +162,6 @@ def queriesAt : Cursor Numeric → List Bytes
 def queries (E : Producer) (F : Fixed) (n : Nat) (c : List Instr) (m : Numeric) : List Bytes :=
   (List.range n).flatMap (fun k => queriesAt (E.numeric F k c m))
 
-/-- Exact executed storage operations, separately from representation coverage. -/
 inductive Access (A : Type) where
   | read (address : A)
   | write (address : A) (value : Fin W)
@@ -248,7 +246,6 @@ def Premise (E : Producer) (F : Fixed) (n : Nat) (c : List Instr)
   let ps := preimages F (locations E n c m observed)
   HashPremise F (queries E F n c v ++ ps) ps
 
-/-- Every prefix observation, not merely the terminal state. -/
 def PrefixRelated (E : Producer) (F : Fixed) (n : Nat) (c : List Instr)
     (m : Machine) (v : Numeric) (observed : List Slot) : Prop :=
   (∀ k, k ≤ n → Related F observed (E.ideal k c m) (E.numeric F k c v)) ∧
@@ -260,9 +257,7 @@ def Limit (run : Nat → Cursor S) (out : Result S) : Prop :=
   (∃ n, run n = .halted out) ∨
     (out = .fault ∧ ∀ n r, run n ≠ .halted r)
 
-/-- Full-domain compiler obligation: same successful checked compilation,
-unchanged Input and exact symbolic agreement. The E4A specification adds numeric correspondence;
-R1/R2 remain the existing CompilerEndpoint, conjoined in the registered goal. -/
+/-- Full-domain compiler obligation: exact symbolic agreement and numeric correspondence. -/
 def CompilerBridge (E : Producer) : Prop :=
   ∀ {C : Contract} {Γ Δ : Ctx} (b : Nat) (frag : Frag Γ) (P : Prog C Γ Δ)
     (r : Evm.Compiler.Compilation b frag P), Evm.Compiler.compile b frag P = some r →
@@ -317,14 +312,8 @@ end Solidity.Goals.HashContract
 namespace Solidity.Goals
 open Solidity.Goal
 
-/-- H811 approves this spec, not implementation or proof. E4B needs exact producer
-equations and IdealAdequacy; Storage.ofSlot/Loc.pres, HashedKeccak.encode_inj and
-bounded natural-byte to UInt8 conversion for byte coverage; compiler operand-shape
-preservation; Storage.Representation.Transport for finite store steps;
-CompilerEndpoint and Compilation.Input/Rep/AgreesExact for every branch;
-CollisionBridge.run_premise_le for the sampled bound. IS0C's typed storage/frame
-observer may aid source coverage; whole IS0 session semantics is no theorem
-dependency. Ideal mode holds independently of the concrete per-run premise. -/
+/-- The compiler endpoint with its word-addressed numeric refinement and adaptive bound.
+Ideal mode holds independently of the concrete per-run premise. -/
 @[goal Solidity.Hash.compiler_correct_collisionFree "e4-hash-bridge"]
 def compilerCorrectCollisionFree : Prop :=
   Backend.CompilerEndpoint ∧ ∃ E : HashContract.Producer,

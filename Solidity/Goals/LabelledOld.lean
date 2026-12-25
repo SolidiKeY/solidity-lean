@@ -12,31 +12,12 @@ open Solidity.Examples.LabelledOld
 /-- **Dafny's labelled old states.**  `label L:` captures the storage and the
 ledger; a claim at an assertion, a loop's head or the end reads the current
 state and the states at the labels it names (`\old@L(e)`), `entry` the label
-of today's `\old`.  For every contract:
+of today's `\old`.
 
-1. *Capture.*  A capture records the state's storage and ledger at its label and
-   no other label's; past `{old@L := storage ‖ oldNet@L := net}` a formula reads
-   the state with that pair declared.
-2. *Lookup.*  A two-state predicate since `L` reads, however the statements after
-   the label changed the state, the storage and the ledger of the state at the label.
-3. *Erasure.*  The marks do not change what the program does.
-4. *Entry.*  The entry's capture is the update of today's obligations, and a
-   function contract holds exactly where its postcondition, read as a claim at
-   `entry`, holds after the body, under either modality (for a postcondition
-   without programs or updates, which is what the renaming `Fml.ren?` reads).
-5. *Refusal.*  Where some control path to a read does not capture the label
-   it reads, the program has no obligation.
-6. *Soundness.*  Where the obligation is valid, every claim the run comes to
-   holds, the run does not panic, and the postcondition holds where it ends
-   (partial correctness: a run may revert or diverge).
-
-And over the standard example (`Examples/LabelledOld/Programs.lean`):
-
-7. a loop whose invariant and assertion relate the state to the one at the
-   label `before`, past a write that makes it differ from the entry's, has a
-   valid obligation, and is correct;
-8. a read after a branch or a loop body that captured the label is refused for that
-   label, and the read inside the branch is not. -/
+Clause 4 covers postconditions without programs or updates, which is what the
+renaming `Fml.ren?` reads. Clause 6 is partial correctness: a run may revert or
+diverge. Clauses 7 and 8 are about the example programs of
+`Examples/LabelledOld/Programs.lean` only. -/
 @[goal Solidity.Examples.Goals.LabelledOld.labelled_old "dv6-labelled-old"]
 def labelledOld : Prop :=
   -- 1. capture

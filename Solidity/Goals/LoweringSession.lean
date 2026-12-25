@@ -3,36 +3,11 @@ import Solidity.Correctness.IntrinsicSession.Spec
 import Solidity.Correctness.Lowering.Sim.Session.Source
 
 /-!
-# The session-level lift of the lowering diagram (option A, sg1)
+# The session-level lift of the lowering diagram
 
-`SessionLift D` is the conjunct `loweringBySimulation` (`Goals/LoweringSim.lean`)
-adds for the diagram `D`: its lift from function bodies to the actual Source
-session semantics (`Source.sourceLangEvents`) and the concrete intrinsic session
-semantics (`Semantics.IntrinsicSession.spec F`, every `F : Roadmap.Fixed`). No
-goal here; the diagram vocabulary (`Goals/LoweringDiagram.lean`) is unchanged.
-
-* **The compilation** (`Compilation`): a raw contract whose deployment stub
-  `constructor(args);` and entry stubs `f(args);` are elaborated by the
-  production `topBlock`; `Names` binds its functions to the Source program's
-  resolved functions by name, both ways. The entries are built from the emitted
-  programs, so every body an entry runs is lowered and elaborated by the actual
-  producer at a callee site (`inlinedBody`).
-* **(a)** `loweredWorld` (code `loweredCode`); the accepted fragment is
-  `Compilation.Accepted` (t0's `ProgOk []`) and `InFragment`.
-* **(b)** `BodiesBound`: `D.Assoc` binds each accepted production run at a
-  callee site of a compiled function to the actual resolved body of the Source
-  function of that name (`Body.ofResolved`), with the run's own raw input,
-  slots, scope, state and site; for those bodies the source of `Diagram.Total`
-  is no longer existential.
-* **(c)** `envAbs_sound`/`envAbs_onto` are `lang_passCorrect`'s
-  `envSound`/`envOnto` (Correctness/Sim/Lang.lean).
-* **(d)** `Lift`'s `G49Final.PassCorrect` has a backward clause covering every
-  guarded target prefix without resource failure; it is a field, not discharged
-  by determinism.
-* **(e)** `Agrees`: storage and event agreement at every boundary of the Source
-  session (a reachable running state of `sourceMachine`).
-
-## Choices (stated, not hidden)
+`SessionLift D` lifts the diagram `D` (`Goals/LoweringDiagram.lean`) from function
+bodies to the actual Source session semantics (`Source.sourceLangEvents`) and the
+concrete intrinsic one (`Semantics.IntrinsicSession.spec F`, every `F : Roadmap.Fixed`).
 
 * **Two premises are read into the behaviours** (`sourceBehaviour`,
   `targetBehaviour`). Against `Behaviour.ofLang` read verbatim the refinement is
@@ -52,6 +27,9 @@ goal here; the diagram vocabulary (`Goals/LoweringDiagram.lean`) is unchanged.
   `BodiesBound` constrains.
 * Function bodies are bound by name within the main contract; overloads and
   inherited functions share a name and are not told apart.
+* `Lift`'s `G49Final.PassCorrect` has a backward clause covering every guarded
+  target prefix without resource failure; it is a field, not discharged by
+  determinism.
 -/
 
 namespace Solidity.Goals.Shrink
@@ -66,8 +44,6 @@ open Solidity.Correctness.Lowering.Sim.Session (SourceState sourceMachine)
 
 variable [FreshNames]
 
-/-! ## The compilation -/
-
 /-- The production top-level elaboration of a block from no locals: the body of
 `elabProgS` (Syntax/Splice.lean), which this core module does not import. -/
 def topBlock (C : Contract) (ss : List RawStmt) : Except String (Blk C []) := do
@@ -76,9 +52,7 @@ def topBlock (C : Contract) (ss : List RawStmt) : Except String (Blk C []) := do
   let P ← (elabStmtsP C ss).runFrom' { funs := C.funs } ([], k)
   SProg.chain [] [] P
 
-/-- One entry: the function its calldata calls, the raw argument expressions
-(the calldata decoding), the reader of its return data, and whether it is
-payable. -/
+/-- One entry; `args` is the calldata decoding, as raw argument expressions. -/
 structure Stub (C : Contract) where
   fn : String
   args : List RawExpr
@@ -101,7 +75,6 @@ def Compilation.ctorProg (c : Compilation) (bytes : Bytes) : Option (Prog c.C []
       | .ok ⟨[], P⟩ => some P
       | _ => none
 
-/-- An entry: the production elaboration of `f(args);`. -/
 def Compilation.entry (c : Compilation) (bytes : Bytes) :
     Option (ContractWorld.Entry c.C Bytes) :=
   (c.entries bytes).bind fun s =>
@@ -116,12 +89,9 @@ def Compilation.Accepted (c : Compilation) : Prop :=
   ∀ bytes en, c.entry bytes = some en →
     Solidity.Backend.AbiWorld.PublicCompilerTotal.ProgOk [] en.body
 
-/-- A function of the Source program: a function declaration of its main
-contract with a resolved body. -/
 def SrcFun {E : Source.Env} (P : Source.SrcProg E) (d : Source.Decl) (rb : Source.RBody E) : Prop :=
   P.prog.body d = some rb ∧ d.kind = .function ∧ d.scope = some P.main
 
-/-- The raw functions are the Source program's functions, by name, both ways. -/
 def Compilation.Names {E : Source.Env} (c : Compilation) (P : Source.SrcProg E) : Prop :=
   (∀ d rb, SrcFun P d rb → ∃ fd, (d.name, fd) ∈ c.C.funs) ∧
   ∀ f fd, (f, fd) ∈ c.C.funs → ∃ d rb, SrcFun P d rb ∧ d.name = f
@@ -131,10 +101,6 @@ programs are all in it. -/
 def InFragment {E : Source.Env} (P : Source.SrcProg E) : Prop :=
   ∃ c : Compilation, c.Names P ∧ c.Accepted
 
-/-! ## (a) The lowered world -/
-
-/-- The code of a compilation: its one contract, deployed by `ctorProg`, entered
-by `entry`. -/
 def loweredCode (c : Compilation) : Code where
   contracts := [c.C]
   main := 0
@@ -144,14 +110,8 @@ def loweredCode (c : Compilation) : Code where
   entry := fun k bytes => match k with
     | ⟨0, _⟩ => c.entry bytes
 
-/-- **The lowered world**: the session start of the compilation's code, nothing
-deployed. -/
 def loweredWorld (c : Compilation) : Start := ⟨loweredCode c, .fresh⟩
 
-/-! ## (b) The program-to-body binding -/
-
-/-- The body whose resolved statement is the resolved function body `rb`, with
-the given production input and site. -/
 def Body.ofResolved {E : Source.Env} (rb : Source.RBody E) (raw : List RawStmt)
     (returnSlots : Option (List String)) (scope : ElabScope)
     (before : Solidity.Correctness.Lowering.Checker.Snapshot) (site : Site) : Body where
@@ -168,18 +128,14 @@ def Site.Calls (C : Contract) (f : String) : Site → Prop
   | .loop => False
   | .callee fd _ _ _ _ _ _ | .recursive fd _ _ _ _ _ _ _ _ => (f, fd) ∈ C.funs
 
-/-- **The binding**: every production run in the fragment at a site of a
-function of the compilation is associated by `D` with the actual resolved body
-of the Source function of that name. -/
+/-- **The binding**: `D` associates every production run at a compiled function's site
+with the actual resolved body of the Source function of that name. -/
 def BodiesBound (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilation) : Prop :=
   ∀ d rb, SrcFun P d rb →
     ∀ raw returnSlots scope before site (u : Emitted), u.C = c.C → site.Calls c.C d.name →
       Production (Body.ofResolved rb raw returnSlots scope before site) u → Accepted u →
         ∃ m, D.Assoc (Body.ofResolved rb raw returnSlots scope before site) u m
 
-/-! ## (c) The environment map -/
-
-/-- **The environment map**: target and source both read session environments. -/
 def envAbs : SessionEnv → SessionEnv := id
 
 omit [FreshNames] in
@@ -191,14 +147,10 @@ theorem envAbs_onto (F : Roadmap.Fixed) {E : Source.Env} (e : SessionEnv) :
     (Source.sourceLangEvents E).Allowed e → ∃ e', (spec F).lang.Allowed e' ∧ envAbs e' = e :=
   fun h => ⟨e, h, rfl⟩
 
-/-! ## (d) The session refinement -/
-
 /-- **The resource transport**: the source horizon `n` needs the target bound of
 horizon `D.fuel n`, without resource failure. -/
 def transport (D : Diagram) (n : Nat) : Semantics.IntrinsicSession.Bound := { horizon := D.fuel n }
 
-/-- The lowered world's behaviour: `Behaviour.ofLang` of the session spec, at
-bounds without resource failure. -/
 noncomputable def targetBehaviour (F : Roadmap.Fixed) (x : Start) : Behaviour :=
   { Behaviour.ofLang (spec F).lang ((spec F).ofWorld x) with
     Admissible := Semantics.IntrinsicSession.Bound.NoFail }
@@ -211,17 +163,11 @@ noncomputable def sourceBehaviour (D : Diagram) (F : Roadmap.Fixed) {E : Source.
   { Behaviour.ofLang (Source.sourceLangEvents E) P with
     Forward := fun e n => (Behaviour.ofLang (spec F).lang ((spec F).ofWorld x)).Ready e (transport D n) }
 
-/-! ## (e) Storage and event agreement -/
-
-/-- The frame state of a boundary instance: its storage, nothing else. -/
 def boundaryState {K : Type} {contracts : K → Contract} (a : ContractWorld.Account contracts) :
     State (contracts a.1) [] :=
   { State.init (contracts a.1) with storage := a.2 }
 
-/-- **Agreement at every boundary**: after `i` actions of the Source session at
-horizon `n`, whose transported target bound is ready, the `i`th boundary world of
-the lowered run holds at the deployed address a storage `D.globRel` relates to
-the source state, and the source history is a prefix of the target's. -/
+/-- **Agreement at every boundary** of the Source session, at ready target bounds. -/
 def Agrees (D : Diagram) (F : Roadmap.Fixed) {E : Source.Env} (P : Source.SrcProg E)
     (x : Start) : Prop :=
   ∀ (e : SessionEnv) (n k i : Nat) (s : Source.St E) (last : Outcome), e.Allowed →
@@ -233,19 +179,14 @@ def Agrees (D : Diagram) (F : Roadmap.Fixed) {E : Source.Env} (P : Source.SrcPro
           (P.fixed.createAddress e.deployer e.deployNonce)) = some a →
           D.globRel s (boundaryState a)
 
-/-- **The lift of `D` for one Source program and its compilation**: a session
-refinement with environment map `envAbs` and resource transport `D.fuel`, and
-agreement at every boundary. -/
+/-- **The lift of `D` for one Source program and its compilation**. -/
 def Lift (D : Diagram) (F : Roadmap.Fixed) {E : Source.Env} (P : Source.SrcProg E)
     (c : Compilation) : Prop :=
   (∃ pc : PassCorrect (sourceBehaviour D F P (loweredWorld c)) (targetBehaviour F (loweredWorld c)),
     pc.envAbs = envAbs ∧ ∀ e n, pc.need e n = transport D n) ∧
   Agrees D F P (loweredWorld c)
 
-/-- **The session-level lift of the diagram**: for every fixed parameter set and
-every Source program of t0's accepted fragment, a compilation in the fragment
-whose function bodies are bound to the program's resolved bodies, and whose
-lowered world refines the program's session. -/
+/-- **The session-level lift of the diagram**, for every Source program of t0's fragment. -/
 def SessionLift (D : Diagram) : Prop :=
   ∀ (F : Roadmap.Fixed) (E : Source.Env) (P : Source.SrcProg E), InFragment P →
     ∃ c : Compilation, c.Names P ∧ c.Accepted ∧ BodiesBound D P c ∧ Lift D F P c

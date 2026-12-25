@@ -17,35 +17,21 @@ def lowerLoopsCorrect : Prop := Unstated
 @[goal Solidity.Correctness.Lowering.lowerLoops_correct "pa-lowering" ← lowerLoopsCorrect]
 def loweringStudyTarget : Prop := lowerLoopsCorrect
 
-/-! ### The lowering kernel, total (e2a-lower-total)
+/-! ### The lowering kernel, total
 
-`lowerLoops` (`Syntax/Elab/Lower.lean`) runs the mutually recursive
-`lowerList`/`lowerStmt`/`lowerLoop` in `LowerM = StateT LoopFlags ElabM`, defined
-by well-founded recursion on `LowerKernel` measures; this contract requires:
+`lowerLoops` (`Syntax/Elab/Lower.lean`) runs `lowerList`/`lowerStmt`/`lowerLoop` in
+`LowerM = StateT LoopFlags ElabM`. Whole-`LowerM` equality in `LoweringKernelFix`
+fixes returned syntax, abrupt kinds, every error string, loop flags, reader scope,
+locals, fresh counter and callee memo at every argument and state. With
+`LoweringKernelContractive`, whose measure also bounds the larger synthetic
+effectful-`while` rewrite, the production triple is the step's unique fixpoint.
+External helpers (`freshCapture`, `ElabM.lift`, `RawExpr.hasIncDec`,
+`RawExpr.mentions`, and the `partial` `RawStmt.anyDeep`, which only gates a refusal)
+are used unchanged and never call back into the family.
 
-* `LoweringKernelFix`: they satisfy the one-step equations below
-  (`loweringKernelList`, `loweringKernelStmt`, `loweringKernelLoop`), recursive
-  calls abstracted. Whole-`LowerM` equality fixes returned syntax, abrupt kinds,
-  every error string, threaded/restored loop flags, reader scope, locals, fresh
-  counter (`freshCapture`) and callee memo at every argument and state.
-* `LoweringKernelContractive`: a `Nat` syntax measure makes the step read calls
-  only below its argument's measure `n`, bounding every call tree's depth by its
-  root's measure, including the larger synthetic effectful-`while` rewrite. This
-  finite-termination obligation and `LoweringKernelFix` make the production
-  triple the step's unique fixpoint.
-* `LoweringKernelHelpers`: helpers in `Lower.lean` reached by the family and
-  `lowerLoops` keep their behaviour. External helpers (`freshCapture`,
-  `ElabM.lift`, `RawExpr.hasIncDec`, `RawExpr.mentions`, and the `partial`
-  `RawStmt.anyDeep`, which only gates a refusal) are used unchanged and never
-  call back into the family.
-
-`Solidity.lowerKernel_total` in the imported `Lower.lean` (which imports no goal
-module) proves it, restating its type with copies of these definitions, checked
-by `rfl` against `loweringKernelTotal` and bound by the roadmap via `isDefEq`:
-`LoweringKernelFix` is the unfolding equations, measures count syntax with extra
-weight on effectful-condition `while` loops, and `LoweringKernelHelpers` holds by
-`rfl`. No `implemented_by` or `extern` (invisible to the axiom check), so the
-running code is the proved code. -/
+`Solidity.lowerKernel_total` restates the type with copies of these definitions,
+checked by `rfl`. No `implemented_by` or `extern` (invisible to the axiom check), so
+the running code is the proved code. -/
 
 section Kernel
 
@@ -170,7 +156,6 @@ def loweringKernelLoop
     return (.block (before ++ [w, .ite (.name retX) [.ret none] []]), [])
   pure (.block (before ++ [w]), ab')
 
-/-- `L`, `S`, `P` satisfy the lowering kernel's defining equations. -/
 def LoweringKernelFix
     (L : Option (List String) → List RawStmt → LowerM (List RawStmt × List Abrupt))
     (S P : Option (List String) → RawStmt → LowerM (RawStmt × List Abrupt)) : Prop :=
@@ -246,11 +231,8 @@ def LoweringKernelHelpers : Prop :=
 
 end Kernel
 
-/-- **The lowering kernel, total** (e2a-lower-total): at every spelling of fresh
-names, production `lowerList`/`lowerStmt`/`lowerLoop` satisfy their defining
-equations, their recursion is well founded by a `Nat` syntax measure, and
-`lowerLoops` and the `Lower.lean` helpers it reaches keep their behaviour.
-Nothing here concerns the meaning of the lowered program (`lowerLoopsCorrect`). -/
+/-- **The lowering kernel, total**, at every spelling of fresh names. Nothing here
+concerns the meaning of the lowered program (`lowerLoopsCorrect`). -/
 @[goal Solidity.lowerKernel_total "e2a-lower-total"]
 def loweringKernelTotal : Prop :=
   ∀ [FreshNames],

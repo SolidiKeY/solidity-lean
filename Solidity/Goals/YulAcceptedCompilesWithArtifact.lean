@@ -3,8 +3,6 @@ import Solidity.Yul.Compilation.Artifact
 import Solidity.Yul.Compilation.ProducerStatements
 import Solidity.Yul.Compilation.WordMachine
 
-/-! The plan goal `yulAcceptedCompilesWithArtifact` (`y1-yul-artifact-producers`), one module per goal. -/
-
 namespace Solidity.Goals
 
 open Solidity.Goal
@@ -22,11 +20,7 @@ open Solidity.Goal
   reads use DUP and writes use SWAP, whose Backend index is `Fin 16`; a read at
   stack height `h` above the locals (counting the `depth` newer words) needs `h + i < 16`, and a
   write needs `depth + i < 16` (`lowerLocal`, `lowerAssign`, `lowerBinary`).
-  Syntactic: computed from the program and the depth, never from success.
-* The goal requires producer success on every accepted program and, at every
-  fitting depth, selection into `Evm.Instr` by the existing word selector
-  (stack, `ADD`, `SUB`, `MUL` and more), with an `Artifact` for the same statement
-  carrying exactly that code and both directions as defined. -/
+  Syntactic: computed from the program and the depth, never from success. -/
 namespace YulArtifact
 
 open Solidity.Yul

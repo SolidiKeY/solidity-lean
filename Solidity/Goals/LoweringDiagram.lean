@@ -12,8 +12,6 @@ stated over; no goal here.
 
 namespace Solidity.Goals.Shrink
 
-/-! ## Lowering by simulation -/
-
 namespace Lowering
 
 open Solidity.Correctness.Lowering.Checker (Snapshot Input Output ElaborationReceipt)
@@ -30,7 +28,6 @@ def lowerAt : Option (List String) → List RawStmt → ElabM (List RawStmt)
     let lowered ← lowerLoops (some rs) raw
     ElabM.lift (lowerReturns rs lowered)
 
-/-- A callee's return slots, renamed as `calleeBody` renames them. -/
 def returnSlots (d : FunDecl) (ρ : List (String × String)) : List String :=
   d.rets.map fun (n, _) => (Semantics.lookupBy n ρ).getD n
 
@@ -68,7 +65,6 @@ inductive Site where
   | recursive (d : FunDecl) (ρ : List (String × String)) (ctor selfFrame : Bool) (Γf : ECtx)
       (funs : List (Name × FunDecl)) (k₀ : Nat) (outer : ElabScope) (rf : RecFrame)
 
-/-- A source body with its production input and its site. -/
 structure Body where
   E : Source.Env
   returns : List Source.STy
@@ -78,16 +74,13 @@ structure Body where
   input : Input E returns modifier control ctx
   site : Site
 
-/-- An emitted program with its production state. -/
 structure Emitted where
   C : Contract
   Γ : Ctx
   output : Output C Γ
 
 /-- The actual producer at the site ran on the input, from its scope and full
-state, to the output's raw statements and state: `lowerAt none` for a loop,
-the whole `calleeBody` (renaming, `lowerAt`, modifiers, initializers,
-self-frame, freshening) for a callee, whose raw input is its declared body. -/
+state, to the output's raw statements and state. -/
 def Lowered (b : Body) (u : Emitted) : Prop :=
   match b.site with
   | .loop =>
@@ -105,9 +98,7 @@ def calleeScope (sc : ElabScope) (funs : List (Name × FunDecl)) (selfFrame : Bo
   { sc with funs := funs, top := false, selfFrame := selfFrame, unchecked := false,
             inlined := (k₀, k₁) :: sc.inlined }
 
-/-- The elaboration's state and scope are exactly the caller's: the same for
-a standalone loop; for a callee, the locals reset to `Γf` with the counter
-kept, and the scope `inlinedBody` sets. -/
+/-- The elaboration's state and scope are exactly the caller's. -/
 def Threaded (b : Body) (u : Emitted) : Prop :=
   match b.site with
   | .loop => u.output.beforeElab.memo = u.output.afterLower.memo ∧
@@ -122,13 +113,11 @@ def Threaded (b : Body) (u : Emitted) : Prop :=
     u.output.beforeElab.locals = (Γf, u.output.afterLower.locals.2) ∧
     u.output.elabScope = calleeScope b.input.scope funs selfFrame k₀ u.output.afterLower.locals.2
 
-/-- **Production association**: the actual producer, the actual elaboration
-(`elabStmtsP`, `SProg.chain`), the state threaded between them. -/
+/-- **Production association**: producer and elaboration, the state threaded between them. -/
 def Production (b : Body) (u : Emitted) : Prop :=
   Lowered b u ∧ ElaborationReceipt u.output ∧ Threaded b u
 
-/-- Freshness (a conclusion, never a premise): the fresh counter only grows;
-a loop's lowering also leaves the scope's locals and the memo untouched. -/
+/-- Freshness: a conclusion, never a premise. -/
 def LowerFresh (b : Body) (u : Emitted) : Prop :=
   b.input.before.locals.2 ≤ u.output.afterLower.locals.2 ∧
   (b.site = .loop → u.output.afterLower.locals.1 = b.input.before.locals.1 ∧
@@ -138,7 +127,6 @@ def LowerFresh (b : Body) (u : Emitted) : Prop :=
 def Accepted (u : Emitted) : Prop :=
   Solidity.Backend.AbiWorld.PublicCompilerTotal.ProgOk [] u.output.program.2
 
-/-- The actual Source run of the resolved statement at horizon `n`. -/
 def sourceRun (b : Body) (G : Source.Glob b.E) (F : Source.Fr) (n nps : Nat)
     (ph : Option (Source.Ph b.E)) (s : Source.EMState b.E b.ctx) :=
   (Source.execS G F n nps ph b.input.resolved s.1).run (.nil, s.2)
@@ -154,9 +142,7 @@ def HaltMatch : Source.Halt → THalt → Prop
   | .stuck _, _ => False
   | .timeout, _ => False
 
-/-- **The one simulation**: its horizon transport, its association of a
-resolved source with an actual production run, and its invariant (value and
-global relations). -/
+/-- **The one simulation**: fuel transport, association and invariant. -/
 structure Diagram where
   fuel : Nat → Nat
   Assoc : (b : Body) → (u : Emitted) → ContextMap b.ctx u.Γ → Prop
@@ -164,10 +150,8 @@ structure Diagram where
     (τ : Source.STy) → (u : LTy) → Source.Val D τ → u.TDenote C H → Prop
   globRel : {E : Source.Env} → {C : Contract} → {Γ : Ctx} → Source.St E → State C Γ → Prop
 
-/-- Final matching of a source result and a target result: normal completion
-and a lowered `return` reach a target state related by the invariant, along
-the emitted program's context extension; halts correspond by `HaltMatch`;
-a `break`/`continue` escaping the body, a stuck run or a timeout match nothing. -/
+/-- Final matching of a source result and a target result. A `break`/`continue`
+escaping the body, a stuck run or a timeout match nothing. -/
 def Diagram.Final (D : Diagram) {E : Source.Env} {srcΓ : Source.RCtx} {C : Contract} {Γ Γ' : Ctx}
     {H : HTy} (m : ContextMap srcΓ Γ) (emb : Thin Γ Γ')
     (src : Except Source.Halt (Source.Out E.layout srcΓ srcΓ) ×
@@ -182,18 +166,9 @@ def Diagram.Final (D : Diagram) {E : Source.Env} {srcΓ : Source.RCtx} {C : Cont
   | _, _ => False
 
 /-- **The diagram's obligations**, for every actual production run on t0's
-fragment that the diagram associates with a resolved source:
-
-* the value relation reflects Booleans and integers (`IntValueRel`);
-* initial matching is total: every source state has a related target state
-  (so neither relation can be empty);
-* at every source horizon that completes, the matching final target result
-  at the transported fuel (forward diagram; a source timeout is stuttering);
-* the transport is monotone (progress) and completed source runs are stable
-  under larger horizons (Source determinacy, which `back` needs);
-* every completed target run is matched by some completed source run
-  (backward diagram: nondeterminism is not dropped, determinacy is proved);
-* the producer's fresh state is sound (`LowerFresh`). -/
+fragment that the diagram associates with a resolved source. Total initial
+matching keeps both relations nonempty; in the backward clause nondeterminism
+is not dropped, determinacy is proved. -/
 def Diagram.Simulates (D : Diagram) : Prop :=
   (∀ {Dl : Source.Layout} {C : Contract} {H : HTy} (v : Source.Val Dl .bool) (b : Bool),
     D.valRel (C := C) (H := H) .bool (.val .bool) v b → v = .bool b) ∧
@@ -217,16 +192,13 @@ def Diagram.Simulates (D : Diagram) : Prop :=
       (∀ n, u.output.program.2.runF n tgt ≠ .error .diverge →
         ∃ j, D.Final m emb (sourceRun b G F j nps ph src) (u.output.program.2.runF n tgt))
 
-/-- Two bodies with the same production input (site, raw input, slots,
-scope and state); only their resolved source may differ. -/
+/-- The same production input; only the resolved source may differ. -/
 def Body.SameInput (b' b : Body) : Prop :=
   b'.site = b.site ∧ b'.input.raw = b.input.raw ∧ b'.input.returnSlots = b.input.returnSlots ∧
     b'.input.scope = b.input.scope ∧ b'.input.before = b.input.before
 
-/-- **Coverage of t0's fragment**: every actual production run whose emitted
-program is in the fragment has a resolved source, at the same site and with
-the same raw input, slots, scope and state, that the diagram associates with
-it. See "Limitations" in the module docstring: the source is existential. -/
+/-- **Coverage of t0's fragment**. The resolved source is existential
+(`Goals/LoweringSim.lean`, "Limitations"). -/
 def Diagram.Total (D : Diagram) : Prop :=
   ∀ (b : Body) (u : Emitted), Production b u → Accepted u →
     ∃ b' : Body, b'.SameInput b ∧ ∃ m, D.Assoc b' u m

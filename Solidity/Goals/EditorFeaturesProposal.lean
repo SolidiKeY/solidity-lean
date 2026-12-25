@@ -1,25 +1,13 @@
 /-!
-Provisional semantics proposal P1; selected design directions grant no implementation scope,
-premises, exclusions or closed-candidate approval. Review precedes implementation or
-closed-candidate reliance. Canonical goal/pin remain read-only and Unstated; original full
-verification, measurements and final acceptance remain open. No original queue, constraint
-or predecessor is discharged.
-Basis SHA256: 78c3006f0f320fe824d8a7806f69232d35843ea60ab5bd4b9e94b7f40a3ad25d.
-Retains executable accounting of 0e71c9fc19e8ddff0f5ec1cbeb6b7160735a0e5f.
-All 153 identities and exact binary64/signed-zero accounting remain; hashes are not equivalence.
+Provisional proposal; the goal stays Unstated. It grants no implementation scope, premise,
+exclusion or closed-candidate approval, and discharges no original constraint.
+Equal hashes are not equivalence.
 checkAccounting checks supplied records only: twenty samples, ranks 9/18,
 strict 300/1000/120000 ms bounds. It proves neither occurrence nor soundness.
 Unknown failed-session artifacts remain unknown; missing history is UNVERIFIABLE.
 PROPOSED SIGNATURES below are specification obligations, not Lean constants,
 axioms, caller parameters or implemented interfaces. Every OPEN item requires
-concrete definitions and proofs after separate semantic approval.
-Future paths: Solidity/Editor/{Runtime,Contract,Observation}.lean and matching
-Solidity/Examples/Editor/{Runtime,Contract,Observation}.lean; none is created here.
-Design/review D-R -> D-C -> D-O precedes ALL implementation stages.
-D-R resolves source/runtime semantics, D-C predicates/preconditions/progress,
-D-O capture and closed-statement bridge; each requires independent review.
-After approval: I-R -> I-C -> I-O, each with disjoint module/example ownership,
-separately registered, unchanged budgets/gates; no stage grants another's lease.
+concrete definitions and proofs.
 RUNTIME (OPEN): fixedSource : SourceBundle; fixedRuntime : RuntimeIdentity.
 Retained proposed source revision: 23ace465dcbd69c07f4f34f199bbaa5f32fa28c5.
 Bundle contains exact production/loader/dependency/observer bytes, entrypoints
@@ -27,11 +15,11 @@ and resolution rules. Identity includes Node/ECMAScript engine, compiler/backend
 executable bytes and process birth identities; hashes alone do not interpret code.
 State : Type contains heap/stack/continuations, jobs/microtasks, RPC byte buffers,
 compiler/solver workers, document/source/dependency snapshots, pending requests,
-proof cache and visible evidence. Effect : Type includes H7313 explicitly bound host scheduling,
+proof cache and visible evidence. Effect : Type includes explicitly bound host scheduling,
 reads/writes, spawn/exit, clocks and UI dispatch with exact bytes and process owners.
-H7313 scheduling preserves finite and infinite runs, responses, refusals, starvation and
+Scheduling preserves finite and infinite runs, responses, refusals, starvation and
 nontermination without fairness premises.
-H7311 selects executable IR extraction: extractIR : SourceBundle -> Except ExtractionError IR;
+extractIR : SourceBundle -> Except ExtractionError IR;
 initial : Input -> State;
 step : State -> Effect -> State -> Prop executes extracted IR under fixedRuntime.
 finiteRun : Input -> List Effect -> Prop; infiniteRun : Input -> (Nat -> Effect) -> Prop;
@@ -71,7 +59,7 @@ OBSERVATION (OPEN): capture : CaptureInput -> IO CaptureResult;
 decode : CapturedBytes -> Except CaptureError RecordedEvents;
 bind : RecordedEvents -> Except BindingError SourceExecution;
 extract : SourceExecution -> Except PrerequisiteFailure AccountingRecord.
-H7314 selects external process/transport/clock tracing to record actual events, with verified source/event
+External process/transport/clock tracing records actual events, with verified source/event
 reconstruction and explicit capture-loss refusal, including compiler/view/backend ownership. It
 cannot be replaced by a caller event list. Total decode rejects malformed, missing,
 reordered/duplicated/substituted observations. bind checks exact executing bytes,

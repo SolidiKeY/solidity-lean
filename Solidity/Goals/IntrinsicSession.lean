@@ -4,27 +4,17 @@ import Solidity.Semantics.Callback
 import Solidity.Semantics.TransientWorld
 import Solidity.Correctness.IntrinsicSession.EnvironmentProjection
 
-/-! The intrinsic-session plan goal (`is0-intrinsic-session`), one module per goal. -/
-
 namespace Solidity.Goals
 
 open Solidity.Goal
 
 /-! The obligation is a concrete `Roadmap.IntrinsicSpec` whose worlds are read as
-actual typed contract worlds (`ContractWorld.World` over a catalog of `Contract`s,
-with the `Prog`s it runs) and whose sessions are tied, boundary by boundary, to
+actual typed contract worlds and whose sessions are tied, boundary by boundary, to
 the existing frame semantics. `View.Boundary x en h n t`: the session of world `x`
 in `en` is at a transaction boundary after exactly the history `h`, with `n`
 actions issued, in the typed world `t`; boundaries are observed at bounds without
-resource failure, and every listed world is one. At a boundary, a deployment or
-transaction whose body never leaves its contract (`Prog.callsBack true = false`,
-no response table changing its result) is exactly `World.transact` of
-`World.create` / `World.call`: the logical `Prog.run`, with no fuel in the
-statement. Exhaustion and divergence yield no event at a bound without resource
-failure (`ContractWorld.catchable`); a completed run is observed at some such
-bound. Dropped requests (`Funded`, read as `Lang.Affordable` at the boundary's
-history), credits, the session's end, the callee strategy's moves, `Forward`,
-`Guard` and the environment maps are those of `Roadmap/Contracts.lean`.
+resource failure. Exhaustion and divergence yield no event at such a bound
+(`ContractWorld.catchable`); a completed run is observed at some such bound.
 
 Not determined by the typed definitions read here, so not chosen: how the
 strategy's answers reach a body that leaves its contract (`TTx.ext` is a table, a
@@ -50,10 +40,9 @@ open Solidity.Roadmap
 open Solidity.Lowering.V08.EnvironmentProjection
   (liftWord lowerWord liftAddress lowerAddress requestContext)
 
-/-- The code of a compilation: its contracts by position (as `Artifact.contracts`
-and `Event.create` number them), the selected one, their roles, and the programs a
-deployment or a request runs. `ctor` and `entry` resolve constructor arguments and
-calldata to actual typed programs; an entry's `result` gives its return data. -/
+/-- The code of a compilation, its contracts numbered as `Artifact.contracts` and
+`Event.create` number them. `ctor` and `entry` resolve constructor arguments and
+calldata to typed programs. -/
 structure Code where
   contracts : List Contract
   main : Nat
@@ -61,10 +50,8 @@ structure Code where
   ctor : (k : Fin contracts.length) → Bytes → Option (Prog contracts[k] [] [])
   entry : (k : Fin contracts.length) → Bytes → Option (ContractWorld.Entry contracts[k] Bytes)
 
-/-- The catalog `ContractWorld` indexes instances by. -/
 abbrev Code.catalog (c : Code) (k : Fin c.contracts.length) : Contract := c.contracts[k]
 
-/-- An actual typed contract world together with its code. -/
 structure TypedWorld where
   code : Code
   world : ContractWorld.World code.catalog
@@ -83,20 +70,17 @@ def TypedWorld.Shows (t : TypedWorld) (code : Code) (w : ContractWorld.World cod
     Prop :=
   ∃ w' : ContractWorld.World code.catalog, t = ⟨code, w'⟩ ∧ Same w' w
 
-/-- `b` is `a` with the funds of `target` set to `sum`, and nothing else changed. -/
 def Credited {K : Type} {contracts : K → Contract} (a : ContractWorld.World contracts)
     (target : ContractWorld.Address) (sum : ContractWorld.Word)
     (b : ContractWorld.World contracts) : Prop :=
   a.resetTransient.accounts = b.resetTransient.accounts ∧ a.roles = b.roles ∧
   (∀ x, x ≠ target → b.funds x = a.funds x) ∧ b.funds target = sum
 
-/-- The request is affordable after the history `h` (`Lang.Affordable`, on the
-ledger over the opening balances); otherwise it is dropped. -/
+/-- Whether the request is affordable after `h`; otherwise it is dropped. -/
 def Funded (F : Fixed) (e : SessionEnv) (h : List Event) (q : Request) : Prop :=
   q.value.val ≤ (F.ledger e.balance h q.sender).val
 
-/-- A frame result that completed: a return, or a failure a caller can observe.
-Divergence and exhaustion are not completions. -/
+/-- A completed frame result; divergence and exhaustion are not completions. -/
 def Ends {α : Type} : TRes α → Prop
   | .ok _ => True
   | .error h => ContractWorld.catchable h = true
@@ -106,33 +90,27 @@ data is not read off `THalt.panic`, which carries no code. -/
 def RevertMatches (h : THalt) (out : Outcome) : Prop :=
   ContractWorld.catchable h = true ∧ ∃ d, out = .revert d ∧ (h ≠ .panic → d = h.data)
 
-/-- A transaction's frame result as its outcome. -/
 def Matches : TRes Bytes → Outcome → Prop
   | .ok d, out => out = .success d
   | .error h, out => RevertMatches h out
 
-/-- The outcomes of the completed deployments and transactions of a history. -/
 def outcomes (h : List Event) : List Outcome :=
   h.filterMap fun
     | .deploy _ _ _ o _ => some o
     | .tx _ _ _ _ _ o => some o
     | _ => none
 
-/-- A completed transaction. -/
 def IsTx : Event → Prop
   | .tx .. => True
   | _ => False
 
-/-- The event a move of the callee strategy shows. -/
 def Moved : Move → Event → Prop
   | .answer o, x => ∃ created, x = .answer o created
   | .reenter t s v i st, x => x = .reenter t s v i st
   | .credit t v, x => x = .credit t v
 
-/-- How a candidate's worlds are typed worlds: the typed world of each world, the
-world a compilation starts from (nothing deployed), the world resumed at a typed
-world, the slot preimages of the keys a typed world stores, and the transaction
-boundaries of a session (history, actions issued, typed world). -/
+/-- How a candidate's worlds are typed worlds. `initial` has nothing deployed; `stored`
+gives the slot preimages of the keys a typed world stores. -/
 structure View (I : IntrinsicSpec) where
   typed : I.World → TypedWorld
   initial : Code → I.World
@@ -140,30 +118,23 @@ structure View (I : IntrinsicSpec) where
   stored : TypedWorld → List Bytes
   Boundary : I.World → I.lang.Env → List Event → Nat → TypedWorld → Prop
 
-/-- A bound the laws speak of: admissible and without resource failure. -/
 def Good (I : IntrinsicSpec) (r : I.lang.Res) : Prop := I.lang.Admissible r ∧ I.NoFail r
 
-/-- The history is observed at some bound without resource failure. -/
 def Observed (I : IntrinsicSpec) (p : I.lang.Prog) (en : I.lang.Env) (h : List Event) : Prop :=
   ∃ r, Good I r ∧ h <+: (I.lang.sem p en r).events
 
-/-- The laws of the concrete intrinsic session semantics `I`, read through `V`,
-over the fixed parameters `F`. -/
+/-- The laws of the concrete intrinsic session semantics `I`, read through `V`. -/
 structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
-  /-- The fixed parameters are the given ones. -/
   fixed : I.fixed = F
-  /-- The shared readings of every layer's events. -/
   precompiles : I.lang.PrecompilesFixed
   this : I.lang.ThisFromDeployment F I.session
   /-- Bounds without resource failure have common upper bounds, so the
   consistency of the prefixes relates any two of them. -/
   directed : ∀ r r', Good I r → Good I r' →
     ∃ r'', Good I r'' ∧ I.lang.resLE.le r r'' ∧ I.lang.resLE.le r' r''
-  /-- Larger bounds extend the listed worlds and the preimages. -/
   worlds_consistent : ∀ p e r r', I.lang.resLE.le r r' → I.worlds p e r <+: I.worlds p e r'
   hashed_consistent : ∀ p e r r', I.lang.resLE.le r r' → I.hashed p e r <+: I.hashed p e r'
   slotHashed_sub : ∀ p e r b, b ∈ I.slotHashed p e r → b ∈ I.hashed p e r
-  /-- A final observation is the last completed outcome. -/
   final_last : ∀ p e r o, (I.lang.sem p e r).final = some o →
     outcomes (I.lang.sem p e r).events = [] ∨
       (outcomes (I.lang.sem p e r).events).getLast? = some o
@@ -171,7 +142,6 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
   answered : ∀ p en r h callee value input static x, I.lang.Allowed en → Good I r →
     h ++ [Event.call callee value input static, x] <+: (I.lang.sem p en r).events →
     Moved ((I.session en).callee (h ++ [Event.call callee value input static])) x
-  /-- Worlds keep their code. -/
   typed_resume : ∀ t, V.typed (V.resume t) = t
   initial_code : ∀ c, (V.typed (V.initial c)).code = c
   worlds_code : ∀ x e r, ∀ ω ∈ I.worlds (I.ofWorld x) e r,
@@ -182,12 +152,9 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
     let p' := I.ofWorld (V.resume (V.typed ω))
     I.lang.sem p = I.lang.sem p' ∧ I.worlds p = I.worlds p' ∧ I.hashed p = I.hashed p' ∧
       I.slotHashed p = I.slotHashed p'
-  /-- A run resumed from a world accounts for the keys the world stores. -/
   stored_hashed : ∀ t e r, ∀ b ∈ V.stored t, b ∈ I.slotHashed (I.ofWorld (V.resume t)) e r
-  /-- A session resumed at a typed world starts at that world. -/
   starts : ∀ (t : TypedWorld) (en : I.lang.Env), I.lang.Allowed en →
     V.Boundary (V.resume t) en [] 0 t
-  /-- A boundary's history is observed, and its world has the session's code. -/
   boundary_observed : ∀ x en h n t, V.Boundary x en h n t → Observed I (I.ofWorld x) en h
   boundary_code : ∀ x en h n t, V.Boundary x en h n t → t.code = (V.typed x).code
   /-- Every listed world is the world of a boundary the prefix has reached. -/
@@ -205,8 +172,6 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
   dropped : ∀ x en h n t (q : Request), I.lang.Allowed en → V.Boundary x en h n t →
     (I.session en).requests h n = some (.request q) → ¬ Funded F (I.session en) h q →
     V.Boundary x en h (n + 1) t
-  /-- A credit is the next event; when the sum is a word, the boundary after it
-  has the target's global funds raised and nothing else changed. -/
   credited : ∀ x en h n (code : Code) (cw : ContractWorld.World code.catalog)
       (target : Address) (value : Roadmap.Word),
     I.lang.Allowed en → V.Boundary x en h n ⟨code, cw⟩ →
@@ -220,15 +185,10 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
         some sum →
       ∃ cw' : ContractWorld.World code.catalog, Credited cw (liftAddress target) sum cw' ∧
         V.Boundary x en (h ++ [done]) (n + 1) ⟨code, cw'⟩
-  /-- **A transaction that never leaves its contract is the actual frame**: at a
-  boundary, an affordable request, covered by its sender's funds in the world, to an
-  instance whose code resolves its input to a body without external interaction,
-  whose result no response table changes, is
-  the next event exactly when `World.transact` of the actual `World.call`
-  completes, with that outcome; the world it reaches is listed and is the next
-  boundary. As the first event of a session, at any admissible bound (resource
-  failures included), its outcome if shown is that one or a revert with empty
-  data; past the first step a failing bound may have reached another world. -/
+  /-- **A transaction that never leaves its contract is the actual frame**,
+  `World.transact` of `World.call`. The last clause, at any admissible bound (resource
+  failures included), covers only the first event of a session: past the first step
+  a failing bound may have reached another world. -/
   transacts : ∀ x en h n (code : Code) (cw : ContractWorld.World code.catalog)
       (q : Request) (k : Fin code.contracts.length) (st : Storage (code.catalog k))
       (entry : ContractWorld.Entry (code.catalog k) Bytes),
@@ -263,14 +223,9 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
       (∀ y ∈ seg, ¬ IsTx y) → h ++ seg ++ [ev] <+: (I.lang.sem p en r).events →
       (∃ out, ev = Event.tx q.sender q.target q.value q.timestamp q.input out) ∧
       ∃ ω ∈ I.worlds p en r, V.Boundary x en (h ++ seg ++ [ev]) (n + 1) (V.typed ω)
-  /-- **A deployment that never leaves its contract is the actual creation**: from
-  the initial world of a compilation, funded by the opening balances, the selected
-  contract's constructor, under the same conditions and with the deployment value
-  covered by a deployer other than the new address, runs as `World.transact` of
-  the actual `World.create` at the address `Fixed.createAddress` gives; it is the
-  first event exactly when that completes, and on success the world it installs is
-  the first boundary. At any admissible bound (resource failures included) its
-  outcome if shown is that one or a revert with empty data and no address. -/
+  /-- **A deployment that never leaves its contract is the actual creation**,
+  `World.transact` of `World.create`, from the initial world of a compilation. The
+  last clause holds at any admissible bound, resource failures included. -/
   deploys : ∀ (code : Code) (en : I.lang.Env) (k : Fin code.contracts.length)
       (body : Prog (code.catalog k) [] []),
     I.lang.Allowed en → k.val = code.main →
@@ -305,10 +260,8 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
 
 end IntrinsicSession
 
-/-- For every fixed parameters there is a concrete intrinsic session semantics: an
-`IntrinsicSpec` (exact session environment, pinned `Forward` and `Guard`, consistent
-prefixes, by its type) whose worlds are actual typed contract worlds and whose
-sessions satisfy `IntrinsicSession.Laws`. -/
+/-- For every fixed parameters there is a concrete intrinsic session semantics
+satisfying `IntrinsicSession.Laws`. -/
 @[goal Solidity.Semantics.IntrinsicSession.session_semantics_correct "is0-intrinsic-session"]
 def intrinsicSessionSemantics : Prop :=
   ∀ F : Solidity.Roadmap.Fixed, ∃ (I : Solidity.Roadmap.IntrinsicSpec)

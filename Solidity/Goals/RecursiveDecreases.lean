@@ -10,20 +10,14 @@ namespace Solidity.Goals
 
 open Solidity Solidity.TotalRecursion
 
-/-- For a group `F` of (mutually) recursive functions with contracts and
-lexicographic measures of `uint` components, entered from outside with an
-unrolling of `D` frames (`recDepth` in a source program): if each function's frame
-returns with `ensures`, knowing its callees' contracts only at strictly smaller
-measures — stated over runs (`Decreases`) or in the calculus, as diamond
-contracts, for bodies that cannot be exhausted otherwise (`Measured`,
-`Unbounded`) — then every call whose arguments
-meet `requires`, and whose measure has fewer than `D` tuples of `F.bound` below it, returns
-where `ensures` holds.  The run is `.ok`: it is not exhausted (nor does it
-revert, panic or diverge).  So a function that somewhere in its
-`requires` returns at no depth, or returns outside `ensures`, has neither
-obligation, whatever its group's measure.  A function that does terminate may
-still be given a measure that does not decrease; its frame obligation then
-fails, which this statement does not say. -/
+/-- For a group `F` of (mutually) recursive functions with contracts and lexicographic
+measures of `uint` components, entered from outside with an unrolling of `D` frames
+(`recDepth` in a source program). The frame obligations are stated over runs
+(`Decreases`), or in the calculus, as diamond contracts, for bodies that cannot be
+exhausted otherwise (`Measured`, `Unbounded`). The run is `.ok`: it is not exhausted
+(nor does it revert, panic or diverge). A function that does terminate may still be
+given a measure that does not decrease; its frame obligation then fails, which this
+statement does not say. -/
 @[goal Solidity.TotalRecursion.recursive_decreases "dv3-recursive-decreases"]
 def recursiveDecreases : Prop :=
   ∀ (C : Contract) (ι : Type) [DecidableEq ι] (n : Nat) (F : RecGroup C ι n),

@@ -31,18 +31,12 @@ def machineTranslation : Prop :=
           (f, if m.external.contains f then ensure (post f) d else d)
         ctor := some (ensure (isIn VAR m.initial) (C.ctor.getD { params := [], body := [] })) }
 
-/-- **The machine over the lifetime.** Premises: `C` is a translated contract;
-its invariants read nothing a world forgets between transactions (no
-`msg.sender`, `msg.value`, `block.timestamp` or transient variable); the
-obligations of the constructor and of every external function are valid; `M`
-lists every external function and nothing else, and its successful calls meet
-the functions' `requires` and the bound `msg.value < 2^128` their obligations assume.
-
-Then in `M`'s transition system each committed call of `f` moves the state along
-one of `f`'s transitions (or keeps it, when `f` has none), and every reachable
-world is in a state of the machine and satisfies the facts of that state.
-A call that reverts commits nothing, and calls run without callbacks, as in
-`Semantics/Lifetime.lean`. -/
+/-- **The machine over the lifetime.** `Persistent`: the invariants read nothing a world
+forgets between transactions (no `msg.sender`, `msg.value`, `block.timestamp` or
+transient variable). `M` lists every external function and nothing else, and its
+successful calls meet the functions' `requires` and the bound `msg.value < 2^128` their
+obligations assume. A call that reverts commits nothing, and calls run without
+callbacks, as in `Semantics/Lifetime.lean`. -/
 def machineLifetime : Prop :=
   ∀ (m : Machine) (C₀ C : Contract) (D A : Type) (M : System C D A) (fn : A → Name),
     m.translate C₀ = .ok C →

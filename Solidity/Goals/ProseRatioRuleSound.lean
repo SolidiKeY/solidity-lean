@@ -1,24 +1,14 @@
 import Solidity.Tools.Goal
 
-/-! The plan goal `proseRatioRuleSound` (`x.md`), one module per goal. -/
-
 namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-! Code-relative prose ratchet (plan step pb2-prose-ratio-rule): area `a`, category
-`k` allows `r * C + m` prose lines (process-id tokens), with eligible code count `C`.
-Frozen `Scope` and `Entries` fix area mapping, generated-file list, path kinds, ratios and
-margins before measuring `Tree`. `accepts` takes policy and tree separately: even candidate
-policy bytes cannot supply or raise policy; proposed entries enter only through `shrink`.
-Ratios `num / den` require `0 < den` and compare by cross multiplication. Margins are whole
-lines; `Allowance.lines` floors the ratio part, while `accepts` decides the cross-multiplied
-inequality without division. Eligible Lean lines count once if a code segment outside
-comments is nonblank. Comments, docstrings and process ids are prose, never code. Docs lines
-are `docs` prose, not code; docs areas hold no code, so their bounds are margins alone.
-Generated files, `docs/audits` (until r1-regen-out-of-git, via its own `Exclusion`
-constructor) and `outside` paths contribute neither code nor prose. Missing entries allow
-zero, never unbounded prose.
+/-! Code-relative prose ratchet: area `a`, category `k` allows `r * C + m` prose lines
+(process-id tokens), with eligible code count `C`. `accepts` takes policy and tree
+separately: even candidate policy bytes cannot supply or raise policy; proposed entries
+enter only through `shrink`. Docs areas hold no code, so their bounds are margins alone.
+Generated files, `docs/audits` and `outside` paths contribute neither code nor prose.
 
 `proseRatioRuleSound` certifies only arithmetic over classified lines. Separate obligations
 remain: the `Segment` lexer, Python checker, Git provenance of frozen policy (including
@@ -97,7 +87,6 @@ def Treatment.counted : Treatment → Bool
 
 def InAudits (p : Path) : Bool := p.take 2 == ["docs", "audits"]
 
-/-- The frozen classification half of the policy. -/
 structure Scope (A : Type) where
   area : Path → A
   generated : List Path
@@ -111,7 +100,6 @@ def Scope.treat {A : Type} (s : Scope A) (p : Path) : Treatment :=
     | .docs => .docs
     | .outside => .outside
 
-/-- A nonnegative rational ratio `num / den`. -/
 structure Ratio where
   num : Nat
   den : Nat
@@ -165,7 +153,6 @@ def Policy.shrink {A : Type} [DecidableEq A] (frozen : Policy A) (proposed : Ent
     Policy A :=
   { frozen with entries := frozen.entries.map fun e => (e.1, e.2.min (proposed.allowance e.1)) }
 
-/-- One measured file: its path and its lexically classified lines. -/
 structure File where
   path : Path
   lines : List Line
@@ -203,10 +190,8 @@ def accepts (pol : Policy A) (t : Tree) : Bool :=
 def Within (pol : Policy A) (t : Tree) (a : A) (k : Category) : Prop :=
   prose pol.scope t a k ≤ (pol.allowance (a, k)).lines (code pol.scope t a)
 
-/-- The specification, over every area of the type, listed or not. -/
 def WithinAllowance (pol : Policy A) (t : Tree) : Prop := ∀ a k, Within pol t a k
 
-/-- Obligations of the code-relative ratchet. -/
 structure Laws (A : Type) [DecidableEq A] : Prop where
   /-- Acceptance is exactly the per-area bound: equality passes, one line over fails. -/
   decides : ∀ (pol : Policy A) t, accepts pol t = true ↔ WithinAllowance pol t
@@ -214,11 +199,9 @@ structure Laws (A : Type) [DecidableEq A] : Prop where
   /-- The rounding convention: floor of the ratio part, exactly the cross product. -/
   rounding : ∀ (w : Allowance) P C,
     P ≤ w.lines C ↔ P * w.ratio.den ≤ w.ratio.num * C + w.margin * w.ratio.den
-  /-- Value-equal ratios and margins allow the same prose. -/
   byValue : ∀ (w v : Allowance), w.Equiv v → ∀ C, w.lines C = v.lines C
   zeroCode : ∀ (pol : Policy A) t a k, code pol.scope t a = 0 →
     (Within pol t a k ↔ prose pol.scope t a k ≤ (pol.allowance (a, k)).margin)
-  /-- A missing entry, also for a new area, allows no prose at all. -/
   unlisted : ∀ (pol : Policy A) t a k, (∀ w, ((a, k), w) ∉ pol.entries) →
     accepts pol t = true → prose pol.scope t a k = 0
   /-- Prose added with its own code at the frozen ratio stays accepted. -/
@@ -227,7 +210,6 @@ structure Laws (A : Type) [DecidableEq A] : Prop where
       (f.lines.map (Line.prose · k)).sum * w.ratio.den ≤
         w.ratio.num * (f.lines.map Line.code).sum) →
     accepts pol t = true → accepts pol (t ++ [f]) = true
-  /-- Uncounted files (generated, audits, outside) change nothing. -/
   uncounted : ∀ (pol : Policy A) t (f : File), (pol.scope.treat f.path).counted = false →
     accepts pol (t ++ [f]) = accepts pol t
   generatedPadding : ∀ (pol : Policy A) t (f : File), f.path ∈ pol.scope.generated →
@@ -250,7 +232,6 @@ structure Laws (A : Type) [DecidableEq A] : Prop where
   /-- No reset: the scope and every entry key survive. -/
   shrinkKeeps : ∀ (pol : Policy A) p,
     (pol.shrink p).scope = pol.scope ∧ (pol.shrink p).entries.map (·.1) = pol.entries.map (·.1)
-  /-- A pointwise smaller policy over the same scope accepts less. -/
   tighten : ∀ (pol q : Policy A) t, q.scope = pol.scope →
     (∀ key, (q.allowance key).le (pol.allowance key)) → accepts q t = true → accepts pol t = true
   /-- Candidate policy bytes never authorize what the frozen policy rejects. -/
