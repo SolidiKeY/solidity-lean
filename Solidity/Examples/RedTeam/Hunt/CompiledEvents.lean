@@ -9,16 +9,20 @@ import Solidity.Syntax.Splice
 /-!
 # Compiler hunt: logs and revert data
 
-No wrong result was accepted. Three emitters are compared with Source runs.
+No wrong result was found. Three of the repository's emitters are compared with Source runs.
 
 * **Core** (`Compiler.compile`). `Evm/Machine.lean`'s `Instr` has no `LOG` and its `Out.revert` no
-  data, so `AgreesExact` (`Backend/Payments/CompilerExact.lean`) claims neither. The elaborator has
-  dropped both before: "logs are not modelled" (`docs/semantic-gaps.md`), "Ordinary arithmetic/index
-  failures can collapse to revert" (`docs/solc-alignment.md`). `AbiWorld/P1RevertBridge.lean`
-  records the lost `Panic(0x01)`.
+  data, so `AgreesExact` (`Backend/Payments/CompilerExact.lean`) claims neither. Lifted to the
+  version-2 machine the code reverts with empty data (`fails_empty`). That is claimed for programs
+  without `assert`: `bare_revert` in `AbiWorld/P1RevertBridge.lean`, `compile_observe` in
+  `Passes/Cert/Compile.lean`. Both are relative to the typed run, which has lost the data already:
+  documented in `docs/semantic-gaps.md` ("revert with `[]` where solc returns `Panic(0x32)` and the
+  like"), as is "logs are not modelled". The first module also records the lost `Panic(0x01)`.
 * **Failure** (`FailurePaths.Parametric.compile`). It claims exact revert bytes
-  (`selected_correct`), for literal failures and `bool`-literal custom errors only.
-* **Call** (`SourceCallProducerV2.code`). It claims the callee's data in the return buffer only.
+  (`selected_correct`) if the payload fits and two stack slots are free, for literal failures and
+  `bool`-literal custom errors only.
+* **Call** (`SourceCallProducerV2.code`). It claims the callee's data in the return buffer, the
+  stack and the journaled call, not a revert of the caller.
 
 | Form | Core | Failure or Call |
 |---|---|---|
@@ -29,7 +33,7 @@ No wrong result was accepted. Three emitters are compared with Source runs.
 | 5 `Error(string)`, empty and long | limit: `failures_collapse`; `hex` reason refused: `data_refused` | same bytes: `error_empty`, `error_long` |
 | 6 panic codes | limit: `failures_collapse` | `0x01` same bytes: `panic_assert` |
 | 7 custom errors | limit: `failures_collapse` | same bytes: `custom_bools`; `(uint, string)` refused: `custom_dynamic_refused` |
-| 8 inner call | `try` refused: `data_refused` | limit, data kept but not bubbled: `not_bubbled` |
+| 8 inner call | refused, with and without `try`: `calls_refused` | limit, data kept but not bubbled: `not_bubbled` |
 
 The `#guard`s run the Source semantics on text. Up to the harness's toy selectors its log data and
 revert data are the literals below, under both pipelines. solc 0.8.38 (legacy and via-IR, optimizer
@@ -37,13 +41,15 @@ off, run on `@ethereumjs/evm`, Osaka) returns the same revert data, and the same
 indexed argument is a topic there, not data; Source logs have no topics (the known finding is
 `Examples/RedTeam/Source/AnonymousEvent.lean`, the order of effects `IndexedEventOrder.lean`).
 
-Two limits not written down elsewhere:
+Two boundaries:
 
 * `static_emit`: an `emit` in a static frame reverts, in Source as with solc. The core compiler
   accepts the erased `emit` as empty code. Its machine has no static mode, so no theorem is false,
-  but "dropping it is exact" in `docs/semantic-gaps.md` does not hold in such a frame.
+  but "dropping it is exact once its arguments are evaluated" in `docs/semantic-gaps.md` does not
+  hold in such a frame.
 * `outside_fits`: `Parametric.compile` accepts an offset at which the payload passes `2^256`, and
-  the code then reverts with other bytes. `Emits` excludes it by its premise `Failure.Fits`.
+  the code then reverts with other bytes. `Emits` excludes it by its premise `Failure.Fits`, as
+  the docstring of `Failure.emit` says.
 -/
 
 namespace Solidity.HuntCompiledEvents
@@ -61,15 +67,31 @@ def world : Machine := Machine.init (fun _ => 0) (wmod 0)
 abbrev accepted {Δ : Ctx} (P : Prog C [] Δ) : Bool :=
   (Compiler.compile 0 (Frag.init []) P).isSome
 
-/-- Accepted, and the compiled code reverts from the fresh world. -/
-abbrev fails {Δ : Ctx} (P : Prog C [] Δ) : Bool :=
-  accepted P && (run (compileProg 0 P) world).isRevert
+/-- The run of the accepted result's code from the fresh world, if there is one. -/
+def ran {Δ : Ctx} (P : Prog C [] Δ) : Option Evm.Out :=
+  (Compiler.compile 0 (Frag.init []) P).map fun result => run result.code world
 
-/-- What a successful run leaves in `x`. -/
+/-- Accepted, and the compiled code reverts. -/
+abbrev fails {Δ : Ctx} (P : Prog C [] Δ) : Bool := (ran P).any (·.isRevert)
+
+/-- What a successful run of the accepted code leaves in `x`. -/
 def leavesX {Δ : Ctx} (P : Prog C [] Δ) : Option Nat :=
-  match run (compileProg 0 P) world with
-  | .ok m _ => some (m.store (rootSlot C "x"))
+  match ran P with
+  | some (.ok m _) => some (m.store (rootSlot C "x"))
   | _ => none
+
+/-- On the machine whose reverts have data, such code reverts with none. -/
+theorem fails_empty {Δ : Ctx} {P : Prog C [] Δ} (h : fails P = true) :
+    ∃ result, Compiler.compile 0 (Frag.init []) P = some result ∧
+      runV2 (lift result.code) (.ofBase world) = .revert [] [] := by
+  unfold fails ran at h
+  cases hc : Compiler.compile 0 (Frag.init []) P with
+  | none => simp [hc] at h
+  | some result =>
+    refine ⟨result, rfl, run_lift_revert ?_⟩
+    change run result.code world = .revert
+    simp only [hc, Option.map_some, Option.any_some] at h
+    cases e : run result.code world <;> simp_all [Evm.Out.isRevert]
 
 /-- Limit: the typed program, so the compiled code, is the one without its events. -/
 theorem events_erased :
@@ -85,12 +107,12 @@ theorem erased_accepted :
     leavesX (sol[C]{ emit E((x = 5), 0); } : Prog C [] _) = some 5 ∧
     fails (sol[C]{ emit E((x = 5), arr[0]); } : Prog C [] _) = true := by decide +kernel
 
-/-- A string literal as event data is refused; a storage array is accepted, its data dropped. -/
+/-- A string literal as event data is refused; a storage array is accepted, without a `LOG`. -/
 theorem dynamic_event :
     accepted (sol[C]{ emit S("abc"); } : Prog C [] _) = false ∧
     accepted (sol[C]{ emit A(arr); } : Prog C [] _) = true := by decide +kernel
 
-/-- Limit: every failure is the one `Out.revert`, which has no data. -/
+/-- Limit: these failures are all the one `Out.revert`; by `fails_empty` they have no data. -/
 theorem failures_collapse :
     fails (sol[C]{ emit One(1); revert(); } : Prog C [] _) = true ∧
     fails (sol[C]{ revert(""); } : Prog C [] _) = true ∧
@@ -103,10 +125,19 @@ theorem failures_collapse :
     fails (sol[C]{ arr.pop(); } : Prog C [] _) = true ∧
     fails (sol[C]{ revert Denied(true, false); } : Prog C [] _) = true := by decide +kernel
 
-/-- Refused: a revert that keeps its data, and a call that could bubble one. -/
+/-- Refused: a revert that keeps its data. -/
 theorem data_refused :
-    accepted (sol[C]{ revert(hex"6d"); } : Prog C [] _) = false ∧
-    accepted (sol[C]{ try this.boom(1) { } catch { } } : Prog C [] _) = false := by decide +kernel
+    accepted (sol[C]{ revert(hex"6d"); } : Prog C [] _) = false := by decide +kernel
+
+def D : Contract := contract!{
+  uint x; function boom(uint k) external { require(k == 4, "boom"); x = k; } }
+
+/-- Refused: the external self-calls, which could bubble a revert or catch it. -/
+theorem calls_refused :
+    (Compiler.compile 0 (Frag.init []) (sol[D]{ this.boom(1); } : Prog D [] _)).isSome = false ∧
+    (Compiler.compile 0 (Frag.init [])
+      (sol[D]{ try this.boom(1) { } catch { } } : Prog D [] _)).isSome = false := by
+  decide +kernel
 
 /-! ## The failure emitter
 
@@ -208,8 +239,9 @@ open Source Passes WorldCalls
 
 abbrev call := UnknownRevertControls.origin
 
-/-- The callee's revert data, `[1, 0, 255]`, ends the Source run of the call expression. The emitted
-code has it in the return buffer and goes on: it does not revert. Its module says that the status
+/-- The callee's revert data, `[1, 0, 255]`, ends the Source run of the call expression. No callee
+code runs in the target: its oracle is set to refuse the call with those bytes. The emitted code
+then has them in the return buffer and goes on: it does not revert. Its module says that the status
 word is popped. -/
 theorem not_bubbled (o : Fin W) (m : MachineV2) :
     ((evalE call.global call.frame (call.horizon + 1) (.extCall call.target call.declaration
@@ -308,8 +340,9 @@ end Text
 
 open Lean Elab Command in
 run_elab do
-  for target in [``events_erased, ``erased_accepted, ``dynamic_event, ``failures_collapse,
-      ``data_refused, ``error_bare, ``error_empty, ``error_long, ``panic_assert, ``custom_bools,
+  for target in [``fails_empty, ``events_erased, ``erased_accepted, ``dynamic_event,
+      ``failures_collapse, ``data_refused, ``calls_refused, ``error_bare, ``error_empty,
+      ``error_long, ``panic_assert, ``custom_bools,
       ``custom_dynamic_refused, ``outside_fits, ``not_bubbled, ``static_emit] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
