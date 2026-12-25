@@ -1,0 +1,55 @@
+{
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.aggregate_fresh_slot": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.allocAt_long": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.byte_memory_slot": [],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.cellsT_mapping": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.fits_mapping": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.head_slots": [],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.memberOffset_past": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.memberStart_scalar": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.memSize_mapping": [],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.nestedArray_slots": [],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.packedArray_slot_lt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.scalar_write_read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.slotField_unfit": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.slots_withSlots": [],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.struct_members": [],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.struct_slots": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.weight_leaves": [
+  "Quot.sound",
+  "propext"
+ ]
+}
