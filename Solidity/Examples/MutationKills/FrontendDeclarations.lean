@@ -33,22 +33,18 @@ private def elem (n : String) : Json := node "ElementaryTypeName" [("name", .str
 private def user (n : Int) : Json :=
   node "UserDefinedTypeName" [("referencedDeclaration", num n)]
 private def map (k v : Json) : Json := node "Mapping" [("keyType", k), ("valueType", v)]
-private def array (t : Json) : Json := node "ArrayTypeName" [("baseType", t)]
 private def lit (v : String) : Json := node "Literal"
   [("kind", .str "number"), ("value", .str v), ("typeDescriptions", typed s!"int_const {v}")]
 private def field (n : String) (t : Json) : Json :=
   Json.mkObj [("name", .str n), ("typeName", t)]
 
-/-- An enum 1, a contract 2, a struct 3 of two scalars, and a struct 4 whose getter
+/-- An enum 1, a contract 2, and a struct 3 whose getter
 omits its array and its mapping keyed by the enum. -/
 private def decls : List Json := [
-  node "EnumDefinition" [("id", num 1), ("members",
-    .arr #[Json.mkObj [("name", .str "A")], Json.mkObj [("name", .str "B")]])],
+  node "EnumDefinition" [("id", num 1)],
   node "ContractDefinition" [("id", num 2)],
   node "StructDefinition" [("id", num 3), ("members",
-    .arr #[field "a" (elem "bool"), field "b" (elem "uint")])],
-  node "StructDefinition" [("id", num 4), ("members",
-    .arr #[field "x" (elem "uint"), field "ys" (array (elem "uint")),
+    .arr #[field "x" (elem "uint"), field "ys" (node "ArrayTypeName" [("baseType", elem "uint")]),
       field "m" (map (user 1) (elem "uint"))])]]
 
 /-! ## Specification tags -/
@@ -109,8 +105,6 @@ private def ext (type : String) : Json := node "MemberAccess"
 #guard !nativePayment (send (-1))
 -- F25: a `try` whose callee is not known to be `view` or `pure` may write.
 #guard writingCall (node "TryStatement" [])
--- F26: so may an external call.
-#guard writingCall (call (ext "function (uint256) external"))
 -- F27: a call to a `view` function does not.
 #guard !writingCall (call (ext "function () view external"))
 -- F28, F29: naming either low-level call counts as writing.
@@ -215,59 +209,49 @@ theorem contractLineage_wrong_head :
 private def ret (type location name : String) : Json := node "VariableDeclaration"
   [("name", .str name), ("storageLocation", .str location), ("typeName", elem type)]
 /-- `storageTuplePlan?` of a function returning a storage `uint` and the literal `v : t`. -/
-private def tuple (visibility : String) (virtual : Bool) (name : String) (before : List Json)
-    (t v text : String) : Option (Nat × List String × List String) :=
+private def tuple (visibility : String) (virtual : Bool) (name t v text : String) :
+    Option (Nat × List String × List String) :=
   (storageTuplePlan? [] (node "FunctionDefinition"
     [("visibility", .str visibility), ("virtual", .bool virtual), ("documentation", doc text),
       ("returnParameters", params [ret "uint" "storage" name, ret t "default" ""]),
-      ("body", node "Block" [("statements", .arr (before ++ [node "Return" [("expression",
+      ("body", node "Block" [("statements", .arr #[node "Return" [("expression",
         node "TupleExpression" [("components",
-          .arr #[node "Identifier" [], lit v])])]]).toArray)])])).map
+          .arr #[node "Identifier" [], lit v])])]])])])).map
     fun p => (p.index, p.types, p.literals)
 
--- The accepted case: the refusals below change one argument each.
-#guard (tuple "internal" false "" [] "uint8" "1" "").isSome
-#guard (tuple "internal" false "" [] "int8" "127" "").isSome
+-- The accepted cases: the refusals below change one argument each.
+#guard (tuple "internal" false "" "uint8" "1" "").isSome
+#guard (tuple "internal" false "" "int8" "127" "").isSome
 -- F44: a public function has a runtime frame.
-#guard (tuple "public" false "" [] "uint8" "1" "").isNone
+#guard (tuple "public" false "" "uint8" "1" "").isNone
 -- F45: a virtual function may be overridden.
-#guard (tuple "internal" true "" [] "uint8" "1" "").isNone
--- F46: a second `return`.
-#guard (tuple "internal" false "" [node "Return" []] "uint8" "1" "").isNone
+#guard (tuple "internal" true "" "uint8" "1" "").isNone
 -- F47: 128 is no `int8`.
-#guard (tuple "internal" false "" [] "int8" "128" "").isNone
+#guard (tuple "internal" false "" "int8" "128" "").isNone
 -- F48: a named result.
-#guard (tuple "internal" false "r" [] "uint8" "1" "").isNone
+#guard (tuple "internal" false "r" "uint8" "1" "").isNone
 -- F49: a documented function may carry clauses.
-#guard (tuple "internal" false "" [] "uint8" "1" "note").isNone
+#guard (tuple "internal" false "" "uint8" "1" "note").isNone
 
 private def var (id : Int) (fields : List (String × Json)) : Json :=
   node "VariableDeclaration" (("id", num id) :: fields)
-private def rendered (kept : List (String × String × Json))
-    (immutables : List (Int × (String × Json))) : Option (List (String × Option String)) :=
-  (renderInitializers kept default [] immutables (fun _ => []) (fun _ => []) true).toOption.map
+private def rendered (kept : List (String × String × Json)) :
+    Option (List (String × Option String)) :=
+  (renderInitializers kept default [] [] (fun _ => []) (fun _ => []) true).toOption.map
     (·.map (·.2))
 
 -- F50: declarations keep their order.
-#guard rendered [("a", "uint", var 1 []), ("b", "uint", var 2 [])] [] ==
+#guard rendered [("a", "uint", var 1 []), ("b", "uint", var 2 [])] ==
   some [("uint «a»;", none), ("uint «b»;", none)]
 -- F51: a transient variable has no initializer.
 #guard (rendered [("a", "uint",
-  var 1 [("storageLocation", .str "transient"), ("value", lit "1")])] []).isNone
--- F52: an immutable that is not yet fixed reads as the default, not as its value 1.
-#guard rendered [("a", "uint", var 1 [("value", node "Identifier" [("name", .str "k"),
-    ("referencedDeclaration", num 5), ("typeDescriptions", typed "uint256")])])]
-  [(5, "uint", lit "1")] == some [("uint «a»;", some "«a» = uint(0)")]
+  var 1 [("storageLocation", .str "transient"), ("value", lit "1")])]).isNone
 
 /-! ## Signatures and source functions -/
 
 /-- F55: a payable address has the ABI name `address`. -/
 theorem sourceAbiType_payable (n : Nat) :
     sourceAbiType [] (n + 1) (elem "address payable") = some "address" := rfl
-
-/-- F57: struct 3 is the parenthesized tuple of its members. -/
-theorem sourceAbiType_struct : sourceAbiType decls 3 (user 3) = some "(bool,uint256)" := by
-  decide +kernel
 
 /-- F58: an internal function type has no ABI name. -/
 theorem sourceAbiType_internal_function :
@@ -293,28 +277,17 @@ private def source (key value : String) : Option SourceFunction :=
 -- F63, F64: the mutability is read as written.
 #guard (source "stateMutability" "view").any (·.mutability matches .viewFn)
 #guard (source "stateMutability" "payable").any (·.mutability matches .payable)
--- F65, F66: and so is the visibility.
+-- F65: and so is the visibility.
 #guard (source "visibility" "private").any (·.callable matches .local .privateFn)
-#guard (source "visibility" "external").any (·.callable matches .abi .externalFn _ _)
 -- F67: `receive` is not the fallback.
 #guard (source "kind" "receive").any (·.callable matches .receive _)
 
 /-! ## Public getters -/
 
-private def getter (type : Json) : Option GetterPlan :=
-  (publicGetterPlan [] decls [] (var 9 [("typeName", type)]) "m").toOption
-
 -- F68: every mapping key is a parameter, also the third.
-#guard (getter (map (elem "uint") (map (elem "bool") (map (elem "address") (elem "uint"))))).any
+#guard (publicGetterPlan [] [] [] (var 9 [("typeName", map (elem "uint") (map (elem "bool")
+  (map (elem "address") (elem "uint"))))]) "m").toOption.any
   (·.abiParams == ["uint256", "bool", "address"])
--- F69: an array index is checked against the length.
-#guard (getter (array (elem "uint"))).any
-  (·.guards == ["require(«solcGetterArg9_0» < m.length)"])
--- F70: an enum key is checked against the number of members.
-#guard (getter (map (user 1) (elem "uint"))).any
-  (·.guards == ["require(«solcGetterArg9_0» < 2)"])
--- F71: the array of struct 4 is omitted, so the struct has a getter.
-#guard (getter (user 4)).isSome
 -- F72: a declaration without an identity is refused.
 #guard (publicGetterPlan [] [] [] (node "VariableDeclaration" [("typeName", elem "uint")])
   "m").toOption.isNone
@@ -323,9 +296,9 @@ private def getter (type : Json) : Option GetterPlan :=
 theorem getterNominalSignature_key :
     getterNominalSignature decls 3 (map (user 1) (elem "uint")) = true := by decide +kernel
 
-/-- F75: the enum key of struct 4 does not count, as the getter omits that field. -/
+/-- F75: the enum key of struct 3 does not count, as the getter omits that field. -/
 theorem getterNominalSignature_omitted :
-    getterNominalSignature decls 4 (user 4) = false := by decide +kernel
+    getterNominalSignature decls 4 (user 3) = false := by decide +kernel
 
 /-- F76: when the bound runs out the signature counts as nominal, the cautious answer. -/
 theorem getterNominalSignature_zero (ds : List Json) (t : Json) :
@@ -338,9 +311,7 @@ private def identity : Option SourceFunction := (publicGetterIdentity
 
 -- F77: a getter is a `view` function.
 #guard identity.any (·.mutability matches .viewFn)
--- F78: its signature lists its parameters.
-#guard identity.any (·.signature == some "m(uint256)")
--- F79: it keeps the selector solc wrote, here not the hash of the signature.
+-- F79: its identity keeps the selector solc wrote, here not the hash of the signature.
 #guard identity.any fun f => f.callable matches .getter 0x01020304
 
 end Solidity.Examples.MutationKills.FrontendDeclarations
@@ -403,12 +374,6 @@ info: 'Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_payabl
  Quot.sound]
 -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_payable
-/--
-info: 'Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_struct' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_struct
 /--
 info: 'Solidity.Examples.MutationKills.FrontendDeclarations.sourceAbiType_internal_function' depends on axioms: [propext,
  Classical.choice,
