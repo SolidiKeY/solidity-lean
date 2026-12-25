@@ -5,14 +5,14 @@ import Solidity.Frontend.Static.WellFormedCheck
 /-!
 # C3 hunt: hierarchies that solc and the frontend linearize differently
 
-## 1. A qualified base is read as its last name (`Qualified`): defect
+## 1. Bases are not resolved through qualifiers and imports (`Qualified`): defect
 
 **Claim.** `Solidity/Source/WellFormed.lean:193`: a `WellFormed` unit has resolved bases with a C3
 order. `Solidity/Frontend/C3Exactness/Identity.lean` reads the output as the positions of the
 declarations inherited from.
 
-**Culprit.** `Solidity/Source/Resolve.lean:26` (`Env.bases.names`) keeps the last name of a base path
-and drops the qualifier, and `basesOK` looks that name up among the unit's own declarations.
+**Culprit.** `Solidity/Source/Resolve.lean:26` (`Env.bases.names`) keeps the last name of a base
+path and drops the qualifier, and `basesOK` looks that name up among the unit's own declarations.
 
 **Outside source** (solc 0.8.38, commit 1835d247), where `M.sol` declares a contract `A`:
 
@@ -24,29 +24,36 @@ and drops the qualifier, and `basesOK` looks that name up among the unit's own d
   `B`; the model refuses it (`renamed_refused`).
 * `import "./M.sol" as M; contract A is M.A {}` is accepted by solc; the model sees a contract that
   inherits from itself (`false_cycle`) and refuses it.
+* `import "./M.sol"; contract C is A {}`, and `import {A as Q} from "./M.sol"; contract A {}
+  contract C is Q {}`, are accepted by solc and refused by the model (`imported_refused`).
 
-`GraphValid`, the override check, resolves whole paths and refuses all four units
-(`graphValid_refuses`), so it does not repair the last three. The theorems of `C3Exactness` stay
-true: they speak of `Env.bases`. **Suggested fix.** Refuse a base path with a qualifier in `basesOK`,
-or resolve it through the imports.
+`GraphValid`, the override check, resolves whole paths, but within the unit too: it refuses the
+first four units (`graphValid_refuses`), of which solc accepts three. The theorems of `C3Exactness`
+stay true: they speak of `Env.bases`. **Suggested fix.** Resolve base paths through the imports;
+until then refuse a path with a qualifier in `basesOK`, which stops the two wrong acceptances but
+not the wrong refusals.
 
 ## 2. Refuted attacks
 
+These speak of the names in `Env.bases`; whether they are the right bases is section 1.
+
 * **Order reversed against solc** (`Order`). solc merges the bases' orders, last base first,
   followed by the list "contract, then its direct bases, last first"; the model leaves the contract
-  out of that list. `linearize_iff_solc` proves that both give the same order, and the same refusals
-  (`linearize_none_iff_solc`), on every unit `basesOK` admits. `SolcLin` transcribes solc's
-  `linearizeBaseContracts`; `wide` and `wideReversed` compare with observed compiler output.
+  out of that list. `linearize_iff_solc` proves that under `basesOK` both merges give the same
+  order, and `linearize_none_iff_solc` that they fail together. `SolcLin` transcribes solc's
+  `linearizeBaseContracts`; `wide` compares with observed compiler output.
 * **Repeated bases** (`Refused`). `repeated_refused`: a base list with a repetition is refused at
   every fuel, in every environment.
 * **Accepted and refused hierarchies** (`Refused`). A base declared later, a cycle of three, a
   library or a struct as base, and a base listed after a contract that derives from it are refused,
-  as by solc.
-* **Renaming and reordering** (`Rename`). `linearize_rename`: a renaming that is injective on the
-  ancestors of `c` and commutes with their base lists maps the result, success or refusal, onto the
-  result. `linearize_reorder`: two admitted units with the same base lists agree, whatever the order
-  of their declarations. Finding 1 is outside this theorem: renaming a local declaration leaves the
-  text `M.A` alone, so the base lists do not commute.
+  as by solc. A second contract of the same name passes `basesOK` (`graphDuplicate`), but not
+  `WellFormed` (`duplicate_illFormed`).
+* **Renaming and reordering** (`Rename`). `linearize_rename`: between two units that `basesOK`
+  admits, a renaming that is injective on the ancestors of `c` and commutes with their base lists
+  maps the result, success or refusal, onto the result. `linearize_reorder`: two admitted units with
+  the same base lists agree, whatever the order of their declarations. Section 1 is outside this
+  theorem: renaming a local declaration leaves the text `M.A` alone, so the base lists do not
+  commute.
 -/
 
 namespace Solidity.HuntC3Linearization
@@ -110,11 +117,26 @@ theorem false_cycle : CyclePath sameName.env "A" "A" ∧ sameName.env.basesOK = 
   have h : CyclePath sameName.env "A" "A" := .direct (by decide +kernel)
   ⟨h, by decide +kernel, h.linearizeF_none⟩
 
-/-- The override check resolves whole paths: it refuses all four units, and accepts the first one
-without its qualifier. -/
+/-- `import "./M.sol"; contract C is A {}` -/
+def plainImport : Syn .unit :=
+  .unit (.cons (.importPath "./M.sol" none) (.cons (contractIs "C" ⟨"A", []⟩) .nil))
+
+/-- `import {A as Q} from "./M.sol"; contract A {} contract C is Q {}` -/
+def namedImport : Syn .unit :=
+  .unit (.cons (.importSymbols (.importAlias "A" (some "Q")) .nil "./M.sol")
+    (.cons (.contract false "A" .none .nil .nil) (.cons (contractIs "C" ⟨"Q", []⟩) .nil)))
+
+/-- Actual: an imported base is refused without any qualifier. -/
+theorem imported_refused :
+    plainImport.env.basesOK = false ∧ namedImport.env.basesOK = false := by decide +kernel
+
+/-- The override check resolves whole paths and refuses the four qualified units; it accepts the
+first two without the qualifier. -/
 theorem graphValid_refuses : (∀ u ∈ [dangling, localNamed "A", localNamed "Z", sameName],
     Frontend.OverrideValidation.graphValidB u.env = false) ∧
-    Frontend.OverrideValidation.graphValidB (graphUnit [("A", []), ("B", ["A"])]).env = true := by
+    ∀ u ∈ [graphUnit [("A", []), ("B", ["A"])], .unit (.cons imported
+        (.cons (.interface "A" .nil .nil) (.cons (contractIs "B" ⟨"A", []⟩) .nil)))],
+      Frontend.OverrideValidation.graphValidB u.env = true := by
   decide +kernel
 
 end Qualified
@@ -197,7 +219,7 @@ theorem merge_iff_solc {E : Env} (ha : E.basesOK = true) {c : String} {Ls : List
     omega
   · exact Nat.lt_irrefl _ (base_rank_lt ha (List.mem_reverse.mp hm))
 
-/-- **Refuted: base order reversed.** The model's order is solc's. -/
+/-- **Refuted: base order reversed.** The model's order is that of solc's merge. -/
 theorem linearize_iff_solc {E : Env} (ha : E.basesOK = true) (c : String) (L : List String) :
     E.linearize c = some L ↔ SolcLin E c L := by
   rw [linearize_exact_iff ha]
@@ -211,7 +233,7 @@ theorem linearize_iff_solc {E : Env} (ha : E.basesOK = true) (c : String) (L : L
       obtain ⟨M, rfl, hm⟩ := (merge_iff_solc ha hlen ih _).mp ht
       exact .mk hlen ih hm
 
-/-- **Refuted: a hierarchy only one of the two accepts.** -/
+/-- **Refuted: a merge only one of the two completes**, on the bases `Env.bases` names. -/
 theorem linearize_none_iff_solc {E : Env} (ha : E.basesOK = true) (c : String) :
     E.linearize c = none ↔ ¬ ∃ L, SolcLin E c L := by
   simp only [← linearize_iff_solc ha, Option.eq_none_iff_forall_ne_some, not_exists, ne_eq]
@@ -280,6 +302,10 @@ theorem library_base : (Syn.unit (.cons (.library "A" .nil)
 theorem struct_base : (Syn.unit (.cons
     (.topPart (.struct "A" (.structMember (.elem (.int false 256 (by decide))) "x") .nil))
     (.cons (Qualified.contractIs "C" ⟨"A", []⟩) .nil))).env.basesOK = false := by decide +kernel
+
+/-- `contract A {} contract A is A {}`; solc: "Identifier already declared." -/
+theorem duplicate_illFormed (s : Settings) : ¬ WellFormed (resolveUnit s graphDuplicate) :=
+  fun h => graphDuplicate_clashes h.noClash
 
 end Refused
 
@@ -418,6 +444,10 @@ end Rename
 #guard_msgs in #print axioms Refused.library_base
 /-- info: 'Solidity.HuntC3Linearization.Refused.struct_base' does not depend on any axioms -/
 #guard_msgs in #print axioms Refused.struct_base
+/-- info: 'Solidity.HuntC3Linearization.Qualified.imported_refused' does not depend on any axioms -/
+#guard_msgs in #print axioms Qualified.imported_refused
+/-- info: 'Solidity.HuntC3Linearization.Refused.duplicate_illFormed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Refused.duplicate_illFormed
 /-- info: 'Solidity.HuntC3Linearization.Rename.linearize_rename' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Rename.linearize_rename
 /-- info: 'Solidity.HuntC3Linearization.Rename.linearize_reorder' depends on axioms: [propext, Classical.choice, Quot.sound] -/
