@@ -24,8 +24,8 @@ legacy and via-IR, on `@ethereumjs/evm` (Osaka). "Source" is the source semantic
 **Witness.** `Packed.source_run`: the source text is accepted, also by `wellFormedB`, and answers 32,
 in both pipelines. `Packed.user_type` is the kernel-checked evaluation of the same expression by the
 library's own typing and evaluation, `Packed.underlying` the control at `uint8`. Every underlying
-type narrower than 32 bytes is affected. The core and the solc import are not: the import
-prints the underlying type, and `Core.enum_packed` shows an enum at one byte.
+type narrower than 32 bytes is affected. `Core.enum_packed` shows a core enum at one byte. The solc
+import was probed outside the repository only: it packs a user type at its underlying width.
 
 **Suggested fix.** Encode a `.udvt d` at `D.underlying d` in `encodeOne`.
 
@@ -46,21 +46,24 @@ core, whose enums are `uint`; the core's implicit conversions are not repeated h
 ## The attacks
 
 1. *Wrap and unwrap.* solc checks the argument against the underlying type, without truncation.
-   Source and core refuse both (`Refused.wrap`, the last `run_cmd`); in the import,
-   `OperatorAliasesImport` runs them at `uint8`, `int16` and
-   `bytes2` (`legacy_numeric`, `legacy_unary`, `legacy_nominal`, `legacy_checkedBody`).
-2. *Operators.* None is built in for a user type: `Refused.no_builtin`; Source refuses a use of a
-   user-defined one too. The import runs the bound functions (`OperatorAliasesImport`).
+   The typing relation `UdvtTyped` follows this (`Refused.wrap`); `elaborate` and the core refuse
+   every `wrap` and `unwrap`, a limit. In the import, `OperatorAliasesImport` runs them at `uint8`,
+   `int16` and `bytes2` (`legacy_numeric`, `legacy_unary`, `legacy_nominal`, `legacy_checkedBody`).
+2. *Operators.* None is built in for a user type: `Refused.no_builtin`. `elaborate` refuses a use of
+   a user-defined one too, a limit; the import runs the bound functions (`OperatorAliasesImport`).
 3. *`using … global`.* solc wants a global directive, a pure free function and a user value type:
    `Refused.bindings`. `elaborate` alone does not ask this: a limit, `usingOpsB` is its check.
-4. *Keys and storage.* `Follows.keys`, `Follows.neighbours`.
+4. *Keys and storage.* `Follows.keys`. solc packs neighbours into one slot; a write must keep the
+   others. Source keeps a cell per path and has no slots, so `Follows.neighbours` checks the values
+   and not a packed layout.
 5. *ABI.* Selector, `abi.encode` and the decoder's range check follow (`Follows.abi`);
    `abi.encodePacked` does not (finding 1).
-6. *Conversion.* `Panic(0x21)` out of range: `Follows.enum_panics`, `Core.out_of_range`.
+6. *Conversion.* `Panic(0x21)` out of range: `Follows.enum_panics`. The core's panic
+   (`Core.out_of_range`) carries no code.
 7. *Default, `min`, `max`.* The first, first and last member: `Core.bounds`, `Follows.enum_default`.
-   Source refuses `type(E).min` and `type(E).max`.
-8. *Comparison and `delete`.* By position, and back to the first member: `Core.compare_delete`;
-   `delete` in Source: `Follows.enum_default`.
+   `elaborate` refuses `type(T).min` and `type(T).max` for every `T`, and `E.B`: limits.
+8. *Comparison and `delete`.* By position, and back to the first member: `Core.compare_delete`,
+   `Follows.enum_compare`, `Follows.enum_default`.
 -/
 
 namespace Solidity.HuntUserValueTypes
@@ -92,18 +95,23 @@ def unit : Syn .unit :=
   .unit (.cons (.contract false "T" .none .nil
     (.cons (.udvt (t := false) "U8" (.int false 8 (by decide)))
     (.cons (.udvt (t := false) "B2" (.fixedBytes 2 (by decide)))
-    (.cons (.enum (t := false) "E" "A" ["B", "C"]) .nil)))) .nil)
+    (.cons (.enum (t := false) "E" "A" ["B", "C"])
+    (.cons (.udvt (t := false) "I8" (.int true 8 (by decide)))
+    (.cons (.udvt (t := false) "Flag" .bool) .nil)))))) .nil)
 
 def E : Env := (resolveUnit { pipeline := .legacy } unit).env
 
 def Γ : Source.Ctx :=
   { env := E, scope := some "T", locals := [("u", .udvt ⟨some "T", "U8"⟩), ("k", u8),
-      ("b", .udvt ⟨some "T", "B2"⟩), ("x", .enum ⟨some "T", "E"⟩)] }
+      ("b", .udvt ⟨some "T", "B2"⟩), ("x", .enum ⟨some "T", "E"⟩),
+      ("s", .udvt ⟨some "T", "I8"⟩), ("t", .udvt ⟨some "T", "Flag"⟩)] }
 
-/-- `u = U8.wrap(5)`, `k = 5`, `b = B2.wrap(0x0102)`, `x = E.C`. -/
+/-- `u = U8.wrap(5)`, `k = 5`, `b = B2.wrap(0x0102)`, `x = E.C`, `s = I8.wrap(-1)`,
+`t = Flag.wrap(true)`. -/
 def values : Locals E.layout Γ.tys :=
   .cons (.udvt (.int 5 (by decide))) (.cons (.int 5 (by decide))
-    (.cons (.udvt (.fixedBytes [1, 2] (by decide))) (.cons (.enum ⟨2, by decide⟩) .nil)))
+    (.cons (.udvt (.fixedBytes [1, 2] (by decide))) (.cons (.enum ⟨2, by decide⟩)
+    (.cons (.udvt (.int (-1) (by decide))) (.cons (.udvt (.bool true)) .nil)))))
 
 /-- The integer that `e` has under the library's typing and evaluation. -/
 def value (p : Pipeline) (e : Syn .expr) : Option Int :=
@@ -146,7 +154,7 @@ namespace Accepted
 
 def E3 : Syn .expr := call (.ident "E") (num 3)
 
-/-- `E(3)` is typed, and runs to `Panic(0x21)`; solc rejects it. -/
+/-- `E(3)` and `E(300)` are typed; solc rejects them. The guard runs `E(3)` to `Panic(0x21)`. -/
 theorem literal_out_of_range : (Typed.infer Γ E3).isSome = true ∧
     (Typed.infer Γ (call (.ident "E") (num 300))).isSome = true := by decide +kernel
 #guard answer "x = E(3);" [0, 5, 1] == some panicked
@@ -164,6 +172,7 @@ theorem delete_user : (Typed.infer Γ (.unaryPrefix .delete (.ident "u"))).isSom
 /-- An enum of 257 members. -/
 def big : String := "enum Z { a0" ++ String.join ((List.range 256).map fun i => s!", a{i + 1}") ++ " } "
 #guard answer "r = 1;" [0, 5, 1] (top := big) == some (ret 1)
+#guard accepts (big ++ "contract T { }")
 
 #guard ["x = E(3);", "int8 i = int8(x);", "delete u;"].all fun b => accepts
   ("contract T { type U8 is uint8; enum E { A, B, C } function f(U8 u, E x) public { " ++ b ++ " } }")
@@ -172,15 +181,15 @@ end Accepted
 
 namespace Refused
 
-/-- The builtin operators on a user type, its implicit and explicit conversions, and its use as
-a condition, an index and a key of another user type. -/
+/-- The builtin operators on `u : U8`, on `s : I8` for `-` and on `t : Flag` for `!`, and the
+implicit and explicit conversions of `u`. -/
 def uses : List (Syn .expr) :=
   let u : Syn .expr := .ident "u"
   [.addSub .add u u, .addSub .sub u u, .mulDivMod .mul u u, .mulDivMod .div u u, .mulDivMod .mod u u,
     .exp u u, .exp (num 2) u, .bitAnd u u, .bitOr u u, .bitXor u u, .shift .shl u (num 1),
     .shift .shr u (num 1), .equality .eq u u, .equality .ne u u, .order .lt u u, .order .gt u u,
-    .order .le u u, .order .ge u u, .unaryPrefix .neg u, .unaryPrefix .bitNot u,
-    .unaryPrefix .not u, .unaryPrefix .inc u, .unaryPrefix .dec u, .unarySuffix .inc u,
+    .order .le u u, .order .ge u u, .unaryPrefix .neg (.ident "s"), .unaryPrefix .bitNot u,
+    .unaryPrefix .not (.ident "t"), .unaryPrefix .inc u, .unaryPrefix .dec u, .unarySuffix .inc u,
     .unarySuffix .dec u, .assign .add u u, .assign .bitAnd u u, .assign .assign u (num 5),
     .assign .assign u (.ident "k"), .assign .assign (.ident "k") u, .assign .assign u (.ident "b"),
     call (.ident "U8") (num 5), call (.elemType (.int false 8 (by decide)) (by decide)) u]
@@ -194,17 +203,25 @@ theorem no_builtin : ∀ e ∈ uses, ∀ τ, ¬ HasType Γ e τ := by
   rw [h0] at ht
   cases ht
 
-/-- `wrap` and `unwrap` have no type in v1 of the inferer, so `elaborate` refuses them. -/
-def wrap (b : String) : Bool := answer b [0, 5, 1] == none
-#guard ["u = U8.wrap(5);", "u = U8.wrap(300);", "u = U8.wrap(n);", "r = U8.unwrap(u);"].all wrap
--- A key of another user type, a user type as an index, and `type(U8).max`.
+/-- `wrap` takes what converts implicitly to `uint8`, and `unwrap` a `U8`. -/
+theorem wrap :
+    let wrapped (a : Syn .expr) := Frontend.Static.udvtTys Γ unit (call (.member (.ident "U8") "wrap") a)
+    let unwrapped (a : Syn .expr) := Frontend.Static.udvtTys Γ unit (call (.member (.ident "U8") "unwrap") a)
+    (wrapped (num 255)).length = 1 ∧ (wrapped (.ident "k")).length = 1 ∧
+    wrapped (num 256) = [] ∧ wrapped (.ident "u") = [] ∧ wrapped (.ident "s") = [] ∧
+    (unwrapped (.ident "u")).length = 1 ∧ unwrapped (.ident "b") = [] ∧ unwrapped (.ident "k") = [] := by
+  decide +kernel
+
+-- A user type as a condition, an index, and a key of another user type, with controls.
+#guard answer "if (u) r = 1;" [0, 5, 1] == none
+#guard answer "uint[3] memory a; r = a[u];" [0, 1, 1] == none
+#guard answer "uint[3] memory a; r = a[n];" [0, 1, 1] == some (ret 0)
 #guard answer "r = m[u];" [0, 5, 1] "mapping(B2 => uint) m;" == none
 #guard answer "r = m[5];" [0, 5, 1] "mapping(U8 => uint) m;" == none
-#guard answer "uint[3] memory a; r = a[u];" [0, 1, 1] == none
-#guard answer "r = uint(type(U8).max);" [0, 5, 1] == none
--- Limits of Source, refused though solc accepts them: enum bounds, and a use of a bound operator.
-#guard answer "r = uint(type(E).min);" [0, 5, 1] == none
-#guard answer "r = uint(type(E).max);" [0, 5, 1] == none
+#guard answer "r = m[u];" [0, 5, 1] "mapping(U8 => uint) m;" == some (ret 0)
+-- Limits: `elaborate` refuses these though solc accepts them.
+#guard ["u = U8.wrap(5);", "n = U8.unwrap(u);", "x = E.B;", "n = uint(type(E).max);",
+  "n = type(uint).max;"].all fun b => answer b [0, 5, 1] == none
 
 /-- A file with a type, a pure function on it and one `using` directive. -/
 def file (ty sig dir : String) : String := ty ++ " function g(" ++ sig ++ " { return a; } " ++ dir
@@ -233,7 +250,7 @@ def keys : Bool := answer "m[u] = 7; k[x] = 8; r = m[u] * 100 + k[x] * 10 + k[E(
   "mapping(U8 => uint) m; mapping(E => uint) k;" == some (ret 780)
 #guard keys
 
-/-- Packed neighbours: a write to the enum, and its deletion, leave the user types beside it. -/
+/-- A write to an enum, and its deletion, leave the user types declared beside it. -/
 def neighbours : Bool := (["s1", "s3"].all fun v =>
     answer ("s1 = u; s2 = x; s3 = u; s2 = E(2); delete s2; r = abi.encode(" ++ v ++
       " ).length; if (abi.encode(" ++ v ++ ")[31] == 0xff) r += 1;")
@@ -268,6 +285,12 @@ theorem panic_code : PanicCode.enumConv.code = 0x21 := rfl
 def enum_default : Bool := answer "E y; r = uint(y);" [0, 5, 1] == some (ret 0) &&
   answer "delete x; r = uint(x);" [0, 5, 2] == some (ret 0)
 #guard enum_default
+
+def enum_compare : Bool :=
+  let compare (y : String) (n : Nat) := answer ("E y = E(" ++ y ++
+    "); if (x < y) r += 1; if (x == y) r += 10; if (x > y) r += 100;") [0, 5, 1] == some (ret n)
+  compare "0" 100 && compare "1" 10 && compare "2" 1
+#guard enum_compare
 
 end Follows
 
@@ -312,8 +335,12 @@ open Lean Elab Command in
 run_elab do
   for target in [``Packed.user_type, ``Packed.underlying, ``Packed.culprit,
       ``Accepted.literal_out_of_range, ``Accepted.enum_to_signed, ``Accepted.delete_user,
-      ``Refused.no_builtin, ``Follows.enum_panics, ``Follows.panic_code, ``Core.out_of_range,
-      ``Core.bounds, ``Core.compare_delete, ``Core.enum_packed] do
+      ``Refused.no_builtin, ``Refused.wrap, ``Follows.enum_panics, ``Follows.panic_code, ``Core.out_of_range,
+      ``Core.bounds, ``Core.compare_delete, ``Core.enum_packed,
+      ``Examples.Tactics.OperatorAliasesImport.legacy_numeric,
+      ``Examples.Tactics.OperatorAliasesImport.legacy_unary,
+      ``Examples.Tactics.OperatorAliasesImport.legacy_nominal,
+      ``Examples.Tactics.OperatorAliasesImport.legacy_checkedBody] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do
