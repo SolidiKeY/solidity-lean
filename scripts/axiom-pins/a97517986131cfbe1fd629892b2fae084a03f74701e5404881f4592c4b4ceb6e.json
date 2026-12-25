@@ -1,0 +1,71 @@
+{
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.init_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.mark_forgotten": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.payment_not_always_possible": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.payment_possible": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.call_sees_value": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.exhausted_not_caught": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.idle": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.idle_step_time": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.library_calls_no_library": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.library_deployments": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.not_an_address": [],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.panic_caught": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.self_call_moves_nothing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.settle_once": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ContractLifetime.lean:Solidity.Examples.MutationKills.ContractLifetime.Worlds.waits_later": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

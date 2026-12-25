@@ -1,0 +1,1 @@
+| `Examples/MutationKills/ContractLifetime.lean` | Properties of the deployment, lifetime and contract-world definitions (`System`, `World.ofState`, `AGEF`; `Address.ofWord?`, `World.enter`, `settle`, `World.deployLibrary`, `World.libraryCall`, `catchable`, `Step`) that fail under the mutants the existing modules accepted, or refused only by a proof's form. |
