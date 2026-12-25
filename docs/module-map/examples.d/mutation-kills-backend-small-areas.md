@@ -1,0 +1,1 @@
+| `Examples/MutationKills/BackendSmallAreas.lean` | Properties of `PanicEmitter.{checkedRevert,checkedLowered,checked,plan}`, `TryCall.{Site,Site.statement}`, `FunctionValues.{codec,Represents}`, `Compilation.AgreesV2` and `LabelExec.Structured` that fail under one-change mutants; the existing modules accepted the mutants, some only after a proof repair. |
