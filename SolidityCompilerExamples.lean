@@ -86,6 +86,9 @@ import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.WordLevel
+import Solidity.Examples.Lowering.Loops.Identity
+import Solidity.Examples.Lowering.Loops.JumpFree
+import Solidity.Examples.Lowering.Loops.Refusals
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
