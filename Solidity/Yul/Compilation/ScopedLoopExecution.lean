@@ -57,16 +57,12 @@ theorem finite (condition : ProducerExpressions.Compiled fc test)
        rw [Evm.run_append_ok bodyTarget]
        exact postTarget
      refine ⟨out,same,?_⟩
-     rw [Evm.loopIterN,Evm.loopTurn,testedTarget]
-     change (match (if (condition.value locals).toNat = 0 then
-       .inr (.ok {m with stack := locals.toList.map coreWord++caller} 0)
-       else match Evm.run (body.code++post.code) {m with stack := locals.toList.map coreWord++caller} with
-        | .ok updated 0 => .inl updated
-        | .ok _ (_+1) => .inr .fault
-        | result => .inr result : Evm.Machine ⊕ Evm.Out) with
-      | .inl updated => Evm.loopIterN (Evm.run guard.code) (Evm.run (body.code++post.code)) horizon updated
-      | .inr result => .inr result) = _
-     rw [if_neg nz,iteration]
+     have turn : Evm.loopTurn (Evm.run guard.code) (Evm.run (body.code++post.code))
+         {m with stack := locals.toList.map coreWord++caller} =
+       .inl {m with stack := next.toList.map coreWord++caller} := by
+       rw [Evm.loopTurn,testedTarget]
+       exact (if_neg nz).trans (by rw [iteration])
+     rw [Evm.loopIterN,turn]
      exact completed
 
 theorem model (condition : ProducerExpressions.Compiled fc test)
