@@ -250,12 +250,12 @@ def withLogger {α : Type} (k : (cmd log : String) → IO α) : IO α :=
   let reply ← withScript "exec $(command -v timeout >/dev/null && echo timeout 20) cat" fun z => do z.send "ping\n"; z.stdout.getLine
   expect "send" (reply == "ping\n")
 
--- A failure while sending the options gives no solver. (The option is longer than a pipe holds, so
+-- A failure while sending the options gives no solver. (The option is longer than a 64 KiB pipe, so
 -- writing it to a missing command fails; a short one may not, and `start` may then return a process
 -- that has exited.) Mutant: `Solver.start` throws.
 #guard_msgs in
 #eval do
-  expect "start" ((← Solver.start "/nonexistent-solver" (10 ^ 2000000)).isNone)
+  expect "start" ((← Solver.start "/nonexistent-solver" (10 ^ 70000)).isNone)
 
 /-! ## One leaf (`Run.lean`) -/
 
