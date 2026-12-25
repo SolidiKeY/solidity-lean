@@ -69,7 +69,8 @@ theorem aggregate_fresh_slot (f : Layout) (fs : List Layout) (c : Nat) (h : ∀ 
     omega
 
 /-- The members of `struct { uint128; uint160; uint64; bytes; uint8 }` start at slot 0, slot 1,
-byte 20 of slot 1, slot 2 and slot 3, and the struct takes four slots, as solc lays it out. -/
+byte 20 of slot 1, slot 2 and slot 3, and the struct takes four slots, as solc lays it out.
+Mutants: `memberStart` does not pack after a scalar; `slots` of a struct does not round up. -/
 theorem struct_members :
     let fs : List Layout := [.scalar 16, .scalar 20, .scalar 8, .bytes, .scalar 1]
     (List.range 5).map (Layout.memberStart fs 0) = [0, 32, 52, 64, 96] ∧
@@ -108,7 +109,7 @@ theorem memberOffset_past : ∀ (fs : List Layout) (i : Nat), fs.length ≤ i �
   | _ :: fs, i + 1, h => by
     simp only [memberOffset, memSizes, memberOffset_past fs i (Nat.le_of_succ_le_succ h)]
 
-/-- An array whose length is not a word is refused, never left unwritten.
+/-- A root dynamic array whose length is not a word is refused, never left unwritten.
 Mutant: `allocAt` returns the machine unchanged. -/
 theorem allocAt_long (P : Params) (e : Layout) (a : Nat) (xs : List Tree) (m : Phys)
     (long : 2 ^ 256 ≤ xs.length) : allocAt P (.dynArray e) a (.node xs) m = none := by
@@ -134,12 +135,11 @@ theorem cellsT_mapping (V : Geometry) (P : Params) (v : Layout) (l : Loc) (t : T
     (c : Cell) : ¬ V.cellsT P (.mapping v) l t m c := by
   simp only [Geometry.cellsT, not_false_eq_true]
 
-/-- A written scalar reads back with no separation premise: it has no parts to overlap.
-Mutant: `Separated` is false of scalars, which leaves `write_read` without content for them. -/
-theorem scalar_write_read (P : Params) (w : Nat) (l : Loc) (t : Tree) (m m' : Phys)
-    (fits : (Layout.scalar w).Fits t) (h : view.geometry.write P (.scalar w) l t m = some m') :
-    view.geometry.read P (.scalar w) l m' = some t :=
-  view_laws.write_read P _ l t m m' fits h (by simp only [Geometry.Separated])
+/-- A scalar has no parts to overlap: it is separated at every location, so `write_read` applies
+to every scalar write. Mutant: `Separated` is false of scalars. -/
+theorem scalar_separated (V : Geometry) (P : Params) (w : Nat) (l : Loc) (t : Tree) (m : Phys) :
+    V.Separated P (.scalar w) l t m := by
+  simp only [Geometry.Separated]
 
 /-- info: 'Solidity.Examples.MutationKills.YulLayout.packedArray_slot_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms packedArray_slot_lt
@@ -173,7 +173,7 @@ theorem scalar_write_read (P : Params) (w : Nat) (l : Loc) (t : Tree) (m m' : Ph
 #guard_msgs (whitespace := lax) in #print axioms fits_mapping
 /-- info: 'Solidity.Examples.MutationKills.YulLayout.cellsT_mapping' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms cellsT_mapping
-/-- info: 'Solidity.Examples.MutationKills.YulLayout.scalar_write_read' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms scalar_write_read
+/-- info: 'Solidity.Examples.MutationKills.YulLayout.scalar_separated' depends on axioms: [Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms scalar_separated
 
 end Solidity.Examples.MutationKills.YulLayout

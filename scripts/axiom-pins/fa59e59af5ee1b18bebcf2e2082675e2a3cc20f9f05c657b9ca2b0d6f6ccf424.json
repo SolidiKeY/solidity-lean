@@ -32,10 +32,8 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.scalar_write_read": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
+ "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.scalar_separated": [
+  "Quot.sound"
  ],
  "Solidity/Examples/MutationKills/YulLayout.lean:Solidity.Examples.MutationKills.YulLayout.slotField_unfit": [
   "Quot.sound",
