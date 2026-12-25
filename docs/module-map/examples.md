@@ -467,6 +467,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/CappedSupply.lean` | [si23-capped-update-sum-invariant.md](examples.d/si23-capped-update-sum-invariant.md) |  |
 | `Examples/SumInvariants/KingOfEther.lean` | [si25-king-of-ether-solvency.md](examples.d/si25-king-of-ether-solvency.md) |  |
 | `Examples/SumInvariants/SwcWallet.lean` | [si26-swc-wallet-solvency.md](examples.d/si26-swc-wallet-solvency.md) |  |
+| `Examples/SumInvariants/Coin.lean` | [si28-coin-balance-sum.md](examples.d/si28-coin-balance-sum.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
