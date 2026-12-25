@@ -8,7 +8,8 @@ import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 `WellFoundedRelation`; version 1 is the instance at `Nat` (`receiverPushBoundsV2_iff`).
 `receiverPushV2` and `receiverPush_quietV2` have version 1's conclusions, at every argument, reader,
 state and memo. Each request is compared with the entry in one step, so no proof here assumes the
-order transitive. The certificates are version 1's `entry_below`, `getter_steps`, `value_steps` and
+order transitive; the theorems need the order decidable only because the measured knot, and so
+`StmtSelectedDecreasesAt`, does. The certificates are version 1's `entry_below`, `getter_steps`, `value_steps` and
 `final_below`, which hold for any site predicate.
 
 Remaining hypotheses, as in version 1: the bounds, and for `receiverPushV2` also `OutputsWithin R`
@@ -68,6 +69,9 @@ theorem receiverPushBoundsV2_iff {p : Call → ElabScope → Nat} :
     ReceiverPushBoundsV2 C R p ↔ ReceiverPushBounds C R p :=
   ⟨fun B => ⟨B.first, B.late, B.getter, B.pushed⟩, fun B => ⟨B.first, B.late, B.getter, B.pushed⟩⟩
 
+-- The cut that defines the measured knot decides the order, as in `StmtSelectedDecreasesAt`.
+variable [DecidableRel (α := α) WellFoundedRelation.rel]
+
 /-- **`f(args).push(a);`** at every reader, state and memo, for a potential in any well-founded
 order; only the bounds and `out` are left. -/
 theorem receiverPushV2 (bounds : ReceiverPushBoundsV2 C R p)
@@ -121,10 +125,10 @@ theorem receiverPush_quietV2 (bounds : ReceiverPushBoundsV2 C R p) (f args a sc 
     fun _ _ _ _ _ => hoist_below b hq sc _ _ fun r hr _ _ => Prod.Lex.right _
       (bounds.pushed f args a sc _ _ b _ _ b prep received _ (requests_mem b r hr))⟩
 
-/-- info: 'Solidity.ElabAgree.ReceiverPushDecreasesV2.receiverPushBoundsV2_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabAgree.ReceiverPushDecreasesV2.receiverPushBoundsV2_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms receiverPushBoundsV2_iff
 /-- info: 'Solidity.ElabAgree.ReceiverPushDecreasesV2.receiverPushV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms receiverPushV2
 /-- info: 'Solidity.ElabAgree.ReceiverPushDecreasesV2.receiverPush_quietV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms receiverPush_quietV2
+#guard_msgs (whitespace := lax) in #print axioms receiverPush_quietV2
 end Solidity.ElabAgree.ReceiverPushDecreasesV2
