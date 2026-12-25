@@ -605,6 +605,7 @@ MemoryNegativeCountermodel	5996
 MemoryNegativeDecision	162412	c06a57018b78f631
 MemoryStructWitness	17436
 MutationKills.ContractLifetime	20697	c06a57018b78f631
+MutationKills.ElabSurface	122841	c06a57018b78f631
 MutationKills.HashKeccak	27280	c06a57018b78f631
 MutationKills.TypingRuns	3400	c06a57018b78f631
 Notation	47001
@@ -673,9 +674,11 @@ RedTeam.Trust.HeadlineAxioms	56254	c06a57018b78f631
 RedTeam.Typing.BytesIntMix	1459	c06a57018b78f631
 RedTeam.Typing.EnumConversions	1626	c06a57018b78f631
 RedTeam.Typing.Mutability	1508	c06a57018b78f631
+Reentrancy.CrossFunction	87472	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
 Reentrancy.NoLock	5072	c06a57018b78f631
 Reentrancy.Position	8233	c06a57018b78f631
+Reentrancy.ReadOnly	242494	c06a57018b78f631
 Reentrancy.Vault	353817	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220
