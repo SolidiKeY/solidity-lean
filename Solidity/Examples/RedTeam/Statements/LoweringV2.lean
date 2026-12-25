@@ -11,13 +11,14 @@ program matched by name has a compilation whose lowered session refines its Sour
 
 **Culprit.** `SessionLift` (`Solidity/Goals/LoweringSession.lean`) quantifies over every allowed
 environment, and the two sessions answer a request to an address without an instance
-differently: `Source.runTx` shows `revert []`, `IntrinsicSession.request` shows `success []`.
+differently: `Source.runTx` shows `revert []`, `IntrinsicSession.request` shows `success []`
+(noted in `Solidity/Goals/LoweringSessionV2.lean`, proved to refute the goal here).
 
 **Witness.** `unfunded`: the deployment pays 1 wei from a zero balance, then one request of
-value 0 is sent. For every compilation the creation reverts at the funding check, before any
-constructor statement (`deploy_unfunded`), so the lowered session hashes nothing and is ready at
-every horizon (`unfunded_ready`), and it shows `success []` for the request
-(`lowered_events`). The Source session of any program whose constructor is not payable reverts
+value 0 is sent. For every compilation the deployment reverts before any constructor statement,
+at the funding check if not earlier (`deploy_unfunded`), so the lowered session hashes nothing
+and is ready at every horizon (`unfunded_ready`), and it shows `success []` for the request if
+its horizon reaches it (`lowered_events`). The Source session of any program whose constructor is not payable reverts
 the same deployment and shows `revert []` (`source_events`). So `Lift` fails for every diagram,
 every target parameters and every compilation (`lift_refused`), also at `F := P.fixed`: this is
 not the address mismatch of `SessionLiftV4/AddressRefusal.lean`. `emptyProg`, the program with
