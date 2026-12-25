@@ -92,7 +92,7 @@ theorem success_not_revert {C : Contract} {b L frame : Nat} {Γ Δ : Ctx} {F : E
 /-! ## `Backend/LabelExec/` -/
 
 /-- A structured block has the shape from its input height to its output height.
-Mutant: `Structured` swaps the two heights. -/
+Mutant: `Structured` swaps the two heights.  No other module uses `Structured`. -/
 theorem structured_shape {input output : Nat} (s : LabelExec.Structured input output) :
     LabelExec.BlockShape s.1 input output := s.2
 
