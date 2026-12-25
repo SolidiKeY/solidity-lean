@@ -8,8 +8,8 @@ import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 What a later step should generate, `I` the source invariant (`exitInv`):
 `¬cnt ∧ (go → ¬brk ∧ ¬ret ∧ I) ∧ (brk ∨ ret → B) ∧ (¬go ∧ ¬brk ∧ ¬ret → E)`.
 `E` is `I ∧ ¬c` if the condition has no effect, else a fact the source must
-give; `B`, what holds after a jump out, must be given too.  `go → I` holds at
-every head, but what it gives at the exit holds of every state (`goInv_exit`).
+give; `B`, what holds after a jump out, must be given too.  Here `go → I` holds
+at every head, but what it gives at the exit holds of every state (`goInv_exit`).
 
 Checked on `for`/`while` loops over two `uint` locals (not `do … while`), one
 each with `break`, `return`, `continue` and a condition with an effect
@@ -18,7 +18,6 @@ state with `I`, the source loop has `I` at every head it goes on from
 (`Checked.source_head`); the lowered one has `go → I` and `exitInv` at every
 head (`Checked.goInv_head`, `exitInv_head`), and `exitInv` gives the
 postcondition where it ends (`Checked.exitInv_post`, `run_post`).
-
 The weakened `I`, which the lowering keeps, fails at a head after `break`,
 `return` or a false condition with an effect (`weakened_fails`).  In the
 `continue` loop it holds at every head (`cont_weakened_holds`), but does not
@@ -58,7 +57,6 @@ abbrev retIx : Idx LG (.val .bool) := .there (.there (.there .here))
 /-- `v` is true at `σ`. -/
 def Holds {Γ : Ctx} (v : Val C0 Γ .bool) (σ : State C0 Γ) : Prop := v.evalT σ = .ok true
 
-/-- `a ∨ b`. -/
 def vor {Γ : Ctx} (a b : Val C0 Γ .bool) : Val C0 Γ .bool := .binop .or rfl rfl a b
 
 /-- `go → I`, the audit's proposal. -/
@@ -295,8 +293,8 @@ def both (a b : Val C0 G .uint) : Val C0 G .bool := vand (eq x a) (eq y b)
 def clr : Stmt C0 G G := .assignLocal y (lit 0)
 
 /-- `for (; x < 5; x++) { if (x == 2) { y = 0; j; } y++; }`, `j` a jump out:
-invariant `x == y && x < 3`, after the jump `x == 2 && y == 0`; under the
-invariant the condition is never false. -/
+invariant `x == y && x < 3`, after the jump `x == 2 && y == 0`; `E` is
+`false`, as `I ∧ ¬c` is here. -/
 def jumpLoop (j : XStmt C0 G G) : Loop where
   pre := .nil
   c := lt x (lit 5)
@@ -444,10 +442,14 @@ theorem cont_weakened_holds {σ : State C0 G} (hσ : Holds contLoop.I σ) {τ : 
 
 /-! ## Why `go → I` is not enough -/
 
-/-- The weakened invariant with `go` false does not give the `continue` loop's
-postcondition either: that the condition was false is lost. -/
-theorem cont_weakened_exit : ∃ τ, Holds (contLoop.I.wk th) τ ∧
-    (flag go).evalT τ = .ok false ∧
+/-- With `go` false, `go → I` does not give the `break` loop's postcondition. -/
+theorem goInv_exit_break : ∃ τ, Holds (goInv (jumpLoop .brk).I) τ ∧
+    (flag go).evalT τ = .ok false ∧ ((both (lit 2) (lit 0)).wk th).evalT τ = .ok false :=
+  ⟨low (at_ (State.init C0) (u 0) (u 0)) false false false false, goInv_iff.mpr nofun, rfl,
+    by kernel_rfl⟩
+
+/-- Nor does the weakened `I` give the `continue` loop's. -/
+theorem cont_weakened_exit : ∃ τ, Holds (contLoop.I.wk th) τ ∧ (flag go).evalT τ = .ok false ∧
     ((vand (eq x (lit 4)) (lt y (lit 5))).wk th).evalT τ = .ok false :=
   ⟨low (at_ (State.init C0) (u 0) (u 0)) false false false false,
     by unfold Holds; kernel_rfl, rfl, by kernel_rfl⟩
