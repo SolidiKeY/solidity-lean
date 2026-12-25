@@ -8,9 +8,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/InferV2/Udvt.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
 | `Source/InferV2/UdvtTyping.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
 | `Examples/Source/InferUdvtV2.lean` | [source-udvt-inference.md](semantics.d/source-udvt-inference.md) |  |
+| `Semantics/Surface/LowerCorrect/ForTarget.lean` | [surface-for-target.md](semantics.d/surface-for-target.md) |  |
 | `Semantics/Surface/Syntax.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Run.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Lower.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Checks.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Examples/Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
+| `Semantics/Surface/LowerCorrect/TurnMatch.lean` | [surface-turn-match.md](semantics.d/surface-turn-match.md) |  |
