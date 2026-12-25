@@ -167,7 +167,7 @@ theorem callValue_cut_agree (p : Call → ElabScope → α) (k : Knot Call (Call
       · exact b.capture hr s (h₁ s hs)
       · cases List.mem_singleton.mp hs; exact b.destination hr _ _
     · refine b.memoryChain hr d.tag d.dst d.actuals d.cands _ h₂ h₃ h₄ h₅.1 h₅.2 ?_
-      split <;> [exact .inr rfl; exact .inl rfl]
+      split <;> first | exact .inr rfl | exact .inl rfl
   · intro h rest he ht st memo
     have b := b h rest he ht
     refine value_cut C _ _ k sc h rest res w resNew st memo fun out st₁ m₁ ho => ?_

@@ -130,7 +130,7 @@ theorem callPot_bounds [FreshNames] (h : RawExpr) (rest : List RawExpr)
       (callPot C (.callRet callValueName (h :: rest) res w t false rn sf) sc) := by
   have head : charges rest < charges (h :: rest) := by rw [charges]; omega
   have operand {e : RawExpr} (he : Operand (h :: rest) e) : charge e ≤ charges (h :: rest) := by
-    rcases he with he | ⟨z, rfl⟩ <;> [exact Nat.le_of_lt (charge_lt he); exact Nat.zero_le _]
+    rcases he with he | ⟨z, rfl⟩ <;> first | exact Nat.le_of_lt (charge_lt he) | exact Nat.zero_le _
   have capture : ∀ s, Capture (Operand (h :: rest)) s → callPot C (.stmt s) sc <
       callPot C (.callRet callValueName (h :: rest) res w t false rn sf) sc := by
     rintro s ⟨e, T, y, he, rfl | rfl | rfl⟩ <;>
