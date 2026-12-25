@@ -15,7 +15,8 @@ No progress theorem of the directory is refuted here. The findings are about wha
 a loop that merely lacks fuel (`idle_called_divergent`). `Ends` counts lack of fuel too, so an
 instance at one fuel can hide a stuck run (`one_fuel_hides_stuck`); the theorems on `Ends` quantify
 over the fuel, and `Ends` does refuse `stuck` (`Progress.not_ends_stuck`).
-**Suggested fix.** State core progress with `TRes.Ends`, or drop the three theorems.
+**Suggested fix.** Drop the three theorems, or state `TRes.Ends` under a termination premise (without
+one it fails: `idle_not_ends`).
 
 ## 2. The fragment accepts a stuck statement without `OpsOK` (`Stuck`)
 
@@ -24,20 +25,23 @@ over the fuel, and `Ends` does refuse `stuck` (`Progress.not_ends_stuck`).
 
 ## 3. Common programs are outside (`Excluded`)
 
-**Defect of documentation.** The files of the directory do not say that these are outside, even with
-`leafExt`: a tuple declaration whose first slot has a reference type (`reference_slot`,
-`stringSlot_outside`), a tuple declaration in a `for` header (`tuple_header`, `header_outside`),
-`require(msg.sender == o)` (`ownerCheck_outside`), reads of `msg.sender`, of an array entry and of an
-array length (`reads_outside`), and calls of a function with a modifier (`modifier_refused`).
-`elaborated_call_progress` also refuses a program for one `require`, `assert` or `emit` in a function
-body (`effects_refused`); `Source/Progress/EffectCatalogue.lean` covers that program.
+**Defect of documentation.** No file of the directory says that the following are outside, even with
+`leafExt`; `docs/feature-work/semantics-extensions.md` ("Limitations") records them, but not the `for`
+header. Outside are a tuple declaration with a slot of reference type (`reference_slot`,
+`stringSlot_outside`), `string memory s = "a";` (`stringLocal_outside`), a tuple declaration in a
+`for` header (`tuple_header`, `header_outside`), and `require(msg.sender == o)`
+(`ownerCheck_outside`). The expression fragment `RExpr.ValFragC` leaves out reads of `msg.sender`, of
+an array entry and of an array length (`reads_outside`). A function with a modifier in the call set
+breaks `CallsOKX` (`modifier_refused`, `twice_refused`). `elaborated_call_progress` also refuses a
+program that uses `emit`, `require` and `assert` in its functions (`effects_refused`);
+`Source/Progress/EffectCatalogue.lean` covers that program.
 **Suggested fix.** List the exclusions at `SFrag` and at the premise `CallsOKX`.
 
 ## 4. A premise that asks for the conclusion (`Premise`)
 
-**Defect.** `builtinExt_sound` and `leafExt_sound` assume progress of the calls to `A` at every fuel
-(`hAll`). The directory supplies that only without calls (`leafExt_sound_callFree`) or for a program
-that `checkFunctions` accepts, so not for a function that itself holds a `require`.
+**Defect, a recorded limitation that is not needed.** `builtinExt_sound` and `leafExt_sound` assume
+progress of the calls to `A` at every fuel (`hAll`). For a function of `A` that itself holds a
+`require`, that is part of what `call_progress` with `leafExt` is to prove.
 **Suggested fix.** Drop `hAll`: `builtinExt_sound_open` and `leafExt_sound_open` prove the same
 without it, and `recursive_require_ends` then covers a function whose `require` calls itself.
 
@@ -71,6 +75,8 @@ theorem idle_called_divergent (σ : State C []) :
     Prog.runF 0 idle σ = .error .diverge ∧ ∃ o, Prog.runF 1 idle σ = .ok o :=
   ⟨rfl, _, rfl⟩
 
+theorem idle_not_ends (σ : State C []) : ¬ (Prog.runF 0 idle σ).Ends := fun h => h.1 rfl
+
 end Outcome
 
 namespace Stuck
@@ -96,10 +102,11 @@ namespace Excluded
 
 variable {E : Env} {A B : Decl → Prop} {R : List STy} {M : Bool} {k : SCtx} {Γ : RCtx}
 
-/-- What membership says of a tuple declaration, a `for` header and a builtin statement. -/
+/-- What membership says of a tuple declaration, a `for` header, a local and a builtin. -/
 def Shape (B : Decl → Prop) : {k : SCtx} → {Γ Γ' : RCtx} → RStmt E R M k Γ Γ' → Prop
   | _, _, _, .declTuple (σs := σs) slots _ _ => SlotsOK slots σs
   | _, _, _, .forLoop i _ _ _ => i.Simple
+  | _, _, _, .declInit (τ := τ) _ _ => τ.isValue = true
   | _, _, _, .expr (.builtin _ args _) => ArgsFragment B args
   | _, _, _, _ => True
 
@@ -109,6 +116,7 @@ theorem shape {Γ' : RCtx} {s : RStmt E R M k Γ Γ'} (hf : SFrag (leafExt B) A 
     cases s <;> first
       | trivial
       | exact h.1
+      | exact h.2.1
       | exact h.elim
       | (rename_i e; cases e <;> first | trivial | exact h.elim)
   | ext _ _ h _ =>
@@ -121,15 +129,36 @@ theorem shape {Γ' : RCtx} {s : RStmt E R M k Γ Γ'} (hf : SFrag (leafExt B) A 
   | forLoop _ _ _ _ hs => exact hs
   | _ => trivial
 
-/-- A tuple declaration whose first slot has a reference type is outside. -/
-theorem reference_slot {τ : STy} {ss : List (Option STy)} {σs : List STy} (hτ : τ.isValue = false)
-    (e : RExpr E Γ (.tuple σs)) (h : slotsFit E.isBase E.mapFree (some τ :: ss) σs = true) :
-    ¬ SFrag (leafExt B) A (RStmt.declTuple (R := R) (M := M) (k := k) (some τ :: ss) e h) := by
+theorem slot_value {τ : STy} : (ss : List (Option STy)) → (σs : List STy) → SlotsOK ss σs →
+    some τ ∈ ss → τ.isValue = true
+  | some _ :: ss, _ :: σs, h, hm => by
+    rcases List.mem_cons.1 hm with hm | hm
+    · cases hm
+      exact h.1
+    · exact slot_value ss σs h.2.2 hm
+  | none :: ss, _ :: σs, h, hm => by
+    rcases List.mem_cons.1 hm with hm | hm
+    · cases hm
+    · exact slot_value ss σs h hm
+  | [], _, _, hm => nomatch hm
+  | none :: _, [], h, _ => h.elim
+  | some _ :: _, [], h, _ => h.elim
+
+/-- A tuple declaration with a slot of reference type is outside. -/
+theorem reference_slot {τ : STy} {slots : List (Option STy)} {σs : List STy} (hm : some τ ∈ slots)
+    (hτ : τ.isValue = false) (e : RExpr E Γ (.tuple σs)) (h : slotsFit E.isBase E.mapFree slots σs = true) :
+    ¬ SFrag (leafExt B) A (RStmt.declTuple (R := R) (M := M) (k := k) slots e h) := by
   intro hf
-  have hs : SlotsOK (some τ :: ss) σs := shape hf
-  cases σs with
-  | nil => exact hs
-  | cons => rw [hs.1] at hτ; cases hτ
+  rw [slot_value slots σs (shape hf) hm] at hτ
+  cases hτ
+
+/-- `string memory s = "a";` -/
+def stringLocal : RStmt E0 [] false .body [] [.string .memory] := .declInit (.str [97]) (by decide)
+
+theorem stringLocal_outside : ¬ SFrag (leafExt B) A stringLocal := by
+  intro hf
+  have h : (STy.string .memory).isValue = true := shape hf
+  cases h
 
 /-- `(string memory s, ) = ("a", true);` -/
 def stringSlot : RStmt E0 [] false .body [] [.string .memory] :=
@@ -139,7 +168,8 @@ def normal {D : Layout} {Γ Δ : RCtx} : Except Halt (Source.Out D Γ Δ) → Bo
   | .ok (.normal _) => true
   | _ => false
 
-theorem stringSlot_outside : ¬ SFrag (leafExt B) A stringSlot := reference_slot rfl _ _
+theorem stringSlot_outside : ¬ SFrag (leafExt B) A stringSlot :=
+  reference_slot (.head _) rfl _ _
 
 theorem stringSlot_runs :
     normal ((execS (G0 .legacy) F0 10 0 none stringSlot .nil).run (.nil, s0)).1 = true := by rfl
@@ -185,16 +215,22 @@ open TypingExamples in
 theorem reads_outside : ¬ RExpr.ValFragC A w_msgSender.toR ∧ ¬ RExpr.ValFragC A w_index.toR ∧
     ¬ RExpr.ValFragC A w_member.toR := ⟨id, id, id⟩
 
-/-- A function with a modifier breaks the program premise, whatever the extension, though it runs. -/
-theorem modifier_refused (X : StmtExt E0) :
-    ¬ CallsOKX X (fun d => d = SemanticsExamples.fDecl) (G1 .legacy) "C" ∧
-      intOf (SemanticsExamples.callF .legacy true) = some 2 := by
-  refine ⟨?_, modifier_twice_legacy⟩
+/-- A function with a modifier in the call set breaks the program premise, whatever the extension. -/
+theorem modifier_refused {X : StmtExt E} {G : Glob E} {c : String} {d : Decl} {ps rs : List STy} {b : RBody E}
+    (hA : A d) (hs : d.fnSig E = some (ps, rs)) (hb : G.prog.body (G.dispatchFn c d) = some b)
+    (hm : b.mods ≠ []) : ¬ CallsOKX X A G c := by
   intro h
-  obtain ⟨b, hb, hm, _⟩ := h SemanticsExamples.fDecl (ps := [.bool]) (rs := [uint]) (by decide) rfl
-  have hb : some fBody = some b := hb
-  cases hb
-  cases hm
+  obtain ⟨b', hb', hm', _⟩ := h d hs hA
+  rw [hb] at hb'
+  cases hb'
+  exact hm hm'
+
+/-- Such a function that runs: its modifier executes the body twice. -/
+theorem twice_refused (X : StmtExt E0) :
+    ¬ CallsOKX X (fun d => d = SemanticsExamples.fDecl) (G1 .legacy) "C" ∧
+      intOf (SemanticsExamples.callF .legacy true) = some 2 :=
+  ⟨modifier_refused (ps := [.bool]) (rs := [uint]) (b := fBody) rfl (by decide) rfl (fun h => nomatch h),
+    modifier_twice_legacy⟩
 
 open EffectCatalogueControls in
 /-- The premise of `elaborated_call_progress` refuses a program with `require`, `assert` and `emit`,
@@ -352,6 +388,8 @@ end Premise
 open Lean Elab Command in
 run_elab do
   for target in [``Outcome.one_fuel_hides_stuck, ``Outcome.coreEnds_empty, ``Outcome.idle_called_divergent,
+      ``Outcome.idle_not_ends, ``Excluded.stringLocal_outside,
+      ``Excluded.twice_refused,
       ``Stuck.fragment_needs_opsOK, ``Excluded.reference_slot, ``Excluded.stringSlot_outside,
       ``Excluded.stringSlot_runs,
       ``Excluded.tuple_header, ``Excluded.header_outside, ``Excluded.header_runs, ``Excluded.ownerCheck_outside,
