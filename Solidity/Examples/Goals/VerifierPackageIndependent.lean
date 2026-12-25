@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2601
+info: verifier 2605
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -227,6 +227,7 @@ Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: EnglishAuction Enum PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
 Solidity.Examples.MutationKills: ContractLifetime ElabSurface HashKeccak TypingRuns
+Solidity.Examples.NonVacuity: SolkeyTacletsGoal
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
@@ -326,15 +327,17 @@ Solidity.Taclets.Calls: Bitwise Derived1 Derived2 Refuted Settled
 Solidity.Taclets.Common: Settled
 Solidity.Taclets.EvaluationOrder: Derived1 Derived2 Settled
 Solidity.Taclets.Expressions: Derived1 Derived2 Derived3 Refuted Settled
-Solidity.Taclets.Loops: LoopRun Refuted RefutedLong
+Solidity.Taclets.Loops: Derived1 LoopRun Refuted RefutedLong
 Solidity.Taclets.Memory: Derived1 Derived2 Derived3 Derived4 Refuted Settled
 Solidity.Taclets.Modifiers: Derived Settled
+Solidity.Taclets.NestedArrays: Derived
 Solidity.Taclets.Payments: Derived Settled
 Solidity.Taclets.Remaining: DynamicCube ExpressionsBounds MemoryPending StorageBitwise ZeroPowerRefuted
 Solidity.Taclets.Remaining.DynamicCube: Memory MemoryOps MemoryToStorage PushNested SharedRows Step Storage StorageOps StorageToMemory Walk
 Solidity.Taclets.Remaining.ExpressionsBounds: Arithmetic
 Solidity.Taclets.RequireAssert: Derived Report Settled
 Solidity.Taclets.Storage: Derived1 Derived2 Derived3 DerivedSpec Settled
+Solidity.Taclets.StorageArrays: Derived5
 Solidity.TestSuite: Derived1 Derived10 Derived11 Derived12 Derived13 Derived14 Derived15 Derived16 Derived17 Derived17MemoryLoop Derived18 Derived19 Derived2 Derived20 Derived21 Derived3 Derived4 Derived5 Derived6 Derived7 Derived8 Derived9 Problems Refuted Report ScopedProblems Suggestions
 Solidity.TestSuite.MemoryLoopReplay: Assemble00 Assemble01 Assemble02 Assemble03 Assemble04 Assemble05 Assemble06 Assemble07 Assemble08 Assemble09 Discover00 Discover01 Discover02 Discover03 Discover04 Discover05 Discover06 Discover07 Discover08 Discover09 FallbackPairControls Refusals
 Solidity.Theory: Segs
