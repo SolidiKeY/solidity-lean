@@ -4,8 +4,10 @@ import Solidity.Storage.Representation.Transport
 /-!
 # Mutation kills: typed storage and storage words
 
-Each theorem is about a definition of `Storage/Representation/` that one small change
-breaks, where the modules using the definition still checked.  The docstrings name the change.
+Each theorem states a fact about `StoreRep`, `FiniteRun` or `stepLoc` that one small change
+of the definition makes false.  No earlier statement excluded these changes: `StoreRep` had no
+user, and the other changes only broke steps inside proofs of statements that stay true.
+The docstrings name the change.
 -/
 
 namespace Solidity.MutationKillsStorageRepresentation
@@ -43,17 +45,9 @@ open Solidity.Storage.Representation.Graph
 
 variable {n : Nat} {G : TypeGraph.Schema n} {p : PrimTy} {m : TypeGraph.FixedSize}
 
-private theorem split_offset {i i' j j' m : Nat} (hj : j < m) (hj' : j' < m)
-    (h : i * m + j = i' * m + j') : i = i' ∧ j = j' := by
-  have hm : 0 < m := by omega
-  have hd := congrArg (· / m) h
-  simp only [Nat.mul_comm _ m, Nat.mul_add_div hm, Nat.div_eq_of_lt hj, Nat.div_eq_of_lt hj',
-    Nat.add_zero] at hd
-  subst hd
-  exact ⟨rfl, by omega⟩
-
-/-- In a fixed array of `m`-slot arrays, `a[i][j]` and `a[i'][j']` share a slot only when
-the indices agree.  Mutant: `stepLoc` moves element `i` by `i` slots, whatever its size. -/
+/-- In a fixed array of `m`-element fixed arrays of a primitive type, `a[i][j]` and `a[i'][j']`
+with `j, j' < m` share a slot only when the indices agree.  Mutant: the `fixed` case of `stepLoc`
+moves element `i` by `i` slots, whatever its size. -/
 theorem fixed_fixed_separate {k : TypeGraph.FixedSize} (i i' j j' : TypeGraph.Index)
     (l : Storage.Loc) (hj : j.val < m.val) (hj' : j'.val < m.val)
     (h : pathLoc (G := G) (A := .fixed (.fixed (.prim p) m) k) (B := .prim p)
@@ -65,8 +59,9 @@ theorem fixed_fixed_separate {k : TypeGraph.FixedSize} (i i' j j' : TypeGraph.In
   have offsets : i.val * m.val + j.val = i'.val * m.val + j'.val := by
     cases l <;> simp only [Storage.Loc.add, Storage.Loc.root.injEq, Storage.Loc.hash.injEq,
       Storage.Loc.data.injEq, true_and] at h <;> omega
-  obtain ⟨hi, hk⟩ := split_offset hj hj' offsets
-  exact ⟨Fin.ext hi, Fin.ext hk⟩
+  have hi : i.val = i'.val := Storage.index_eq_of_mul_add hj hj' offsets
+  rw [hi] at offsets
+  exact ⟨Fin.ext hi, Fin.ext (Nat.add_left_cancel offsets)⟩
 
 end Solidity.MutationKillsStorageRepresentation
 
