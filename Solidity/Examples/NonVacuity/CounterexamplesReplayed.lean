@@ -1,0 +1,77 @@
+import Solidity.Goals.CounterexamplesReplayed
+
+/-!
+# `counterexamplesReplayed` has content
+
+The recorded table is non-empty, every fixture has a row, and `Row.replayed` is
+false on concrete rows: a replay that disagrees with the certificate (a wrong
+state), a replay that meets the specification (no bug), and the table's own row
+for the proved function `Counter.reset`.
+
+`Row.replayed` reads the flags `scripts/verify-foundry.mjs` recorded. These
+theorems are about that reading, not about the EVM run that set the flags.
+-/
+
+namespace Solidity.Examples.NonVacuity.CounterexamplesReplayed
+
+open Solidity.Goals.CounterexampleReplay
+
+/-- The recorded table has rows. -/
+theorem table_nonempty : table ≠ [] := by decide
+
+/-- Every name in `fixtures` has a row; `fixtures` itself is non-empty. -/
+theorem fixtures_have_rows :
+    fixtures ≠ [] ∧ ∀ f ∈ fixtures, ∃ r ∈ table, r.source = f := by decide
+
+/-- The table's refuted row for `Counter.increment`. -/
+def increment : Row :=
+  ⟨"Buggy.sol", "Counter", "increment", .refuted, true, some ⟨true, true, "Counter.increment.t.sol"⟩⟩
+
+/-- `increment` with a replay that does not end in the state the certificate predicts. -/
+def wrongState : Row := { increment with replay := some ⟨false, true, "Counter.increment.t.sol"⟩ }
+
+/-- `increment` with a replay that agrees but does not violate the specification. -/
+def noViolation : Row := { increment with replay := some ⟨true, false, "Counter.increment.t.sol"⟩ }
+
+/-- The table's row for `Counter.reset`, a proved function with no counterexample to replay. -/
+def reset : Row := ⟨"Buggy.sol", "Counter", "reset", .proved, false, none⟩
+
+/-- `Row.replayed` holds of a recorded row, so the rejections below are not constant. -/
+theorem increment_replayed : increment ∈ table ∧ increment.replayed = true := by decide
+
+/-- A replay with a wrong state is rejected. -/
+theorem wrongState_not_replayed : wrongState.replayed = false := by decide
+
+/-- A replay that shows no bug is rejected. -/
+theorem noViolation_not_replayed : noViolation.replayed = false := by decide
+
+/-- A recorded program with no bug is not replayed. -/
+theorem reset_not_replayed : reset ∈ table ∧ reset.replayed = false := by decide
+
+/-- The goal's last clause fails for every table that contains one of the two bad rows. -/
+theorem bad_row_refutes (t : List Row) (h : wrongState ∈ t ∨ noViolation ∈ t) :
+    ¬ ∀ r ∈ t, r.verdict = .refuted → r.certified = true ∧ r.replayed = true := fun all =>
+  h.elim (fun h => absurd (all _ h rfl).2 (by decide)) fun h => absurd (all _ h rfl).2 (by decide)
+
+/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.table_nonempty' does not depend on any axioms -/
+#guard_msgs in #print axioms table_nonempty
+
+/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.fixtures_have_rows' does not depend on any axioms -/
+#guard_msgs in #print axioms fixtures_have_rows
+
+/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.increment_replayed' depends on axioms: [propext] -/
+#guard_msgs in #print axioms increment_replayed
+
+/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.wrongState_not_replayed' does not depend on any axioms -/
+#guard_msgs in #print axioms wrongState_not_replayed
+
+/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.noViolation_not_replayed' does not depend on any axioms -/
+#guard_msgs in #print axioms noViolation_not_replayed
+
+/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.reset_not_replayed' depends on axioms: [propext] -/
+#guard_msgs in #print axioms reset_not_replayed
+
+/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.bad_row_refutes' does not depend on any axioms -/
+#guard_msgs in #print axioms bad_row_refutes
+
+end Solidity.Examples.NonVacuity.CounterexamplesReplayed
