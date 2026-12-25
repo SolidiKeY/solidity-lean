@@ -76,9 +76,11 @@ import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent
+import Solidity.Correctness.Elab.CallDispatchCaptures
 import Solidity.Correctness.Elab.HoistArrayMeasure
 import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.HoistWriteCongruence
+import Solidity.Correctness.Elab.KnotStable.CallArmConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArrayConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
@@ -86,7 +88,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeFlatConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Structural
+import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
@@ -240,13 +242,16 @@ import Solidity.Source.MonetaryStorage
 import Solidity.Source.Preservation.MemoryBodyCalls
 import Solidity.Source.Progress.StaticDepthReachability
 import Solidity.Storage.Representation.GraphCompatibility
+import Solidity.Syntax.CheckedExact
 import Solidity.Syntax.Elab.CallFrameIntegrationV2
 import Solidity.Syntax.Elab.Guard
 import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
+import Solidity.Syntax.Elab.MeasureV3.StructLiterals
 import Solidity.Syntax.Elab.MeasureV3.WrittenCallBudgets
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.SliceOpenTotal
+import Solidity.Syntax.Elab.Surface.Plain
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
