@@ -18,5 +18,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/DoWhileTarget.lean` | [surface-lower-dowhile-target.md](semantics.d/surface-lower-dowhile-target.md) |  |
 | `Semantics/Surface/LowerCorrect/Flags.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
 | `Semantics/Surface/LowerCorrect/Flags/Hidden.lean` | [surface-lower-flags.md](semantics.d/surface-lower-flags.md) |  |
+| `Semantics/Surface/LowerCorrect/Jumps.lean` | [surface-lower-jumps.md](semantics.d/surface-lower-jumps.md) |  |
 | `Semantics/Surface/LowerCorrect/TurnMatch.lean` | [surface-turn-match.md](semantics.d/surface-turn-match.md) |  |
 | `Correctness/Surface/VerifiedRuns.lean` | [surface-verified-runs.md](semantics.d/surface-verified-runs.md) |  |
