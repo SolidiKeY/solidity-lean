@@ -443,7 +443,6 @@ import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Surface.CompiledCode
 import Solidity.Correctness.Surface.Invariants
 import Solidity.Correctness.Surface.VerifiedRuns
-import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.Docs.ProseCalibrated
