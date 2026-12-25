@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Reentrancy/ReadOnly.lean:Solidity.Examples.Reentrancy.ReadOnly.read_only_reentrancy": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

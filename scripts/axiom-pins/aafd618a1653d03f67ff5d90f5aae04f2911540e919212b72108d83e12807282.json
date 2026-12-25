@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/KingOfEther.lean:Solidity.Examples.SumInvariants.KingOfEther.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

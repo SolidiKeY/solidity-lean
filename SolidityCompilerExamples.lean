@@ -21,8 +21,10 @@ import Solidity.Examples.Correctness.Lowering.EmptyCallerInitial
 import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.CallDecreases
+import Solidity.Examples.ElabTotal.CallDecreasesV2
 import Solidity.Examples.ElabTotal.CallDispatchConditional
 import Solidity.Examples.ElabTotal.CallMemoryDispatch
+import Solidity.Examples.ElabTotal.DeclaredCallValue
 import Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
 import Solidity.Examples.ElabTotal.HoistAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
