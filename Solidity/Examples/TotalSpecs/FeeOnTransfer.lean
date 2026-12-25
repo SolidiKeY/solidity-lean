@@ -112,7 +112,8 @@ theorem spent_allow (h : Spent s src caller wad a) (i j : Word) : allow a i j =
         [.root "allowance", .key ⟨.uint, i⟩, .key ⟨.uint, j⟩] = true
       simp [Theory.diverges]; grind
   · next hc => rw [if_neg fun h => hc h.2.2, h]
-/-- **When `transferFrom` commits**, from any state: unlike `transferFrom_commits`, without conservation. -/
+/-- **When the three writes of `transferFrom` go through** (`from_paid` ties `Paid` to the run), from any
+state: unlike `transferFrom_commits`, without conservation. -/
 theorem paid_iff : Paid s caller src dst wad (fun _ => True) ↔
     wad.val ≤ bal s src ∧ (src = caller ∨ allow s src caller = maxWord.val ∨ wad.val ≤ allow s src caller) ∧
       fee s ≤ wad.val ∧ (dst ≠ src → bal s dst ≤ maxWord.val - (wad.val - fee s)) ∧
@@ -400,7 +401,8 @@ theorem fromReq_returns (σ : State TransferFeeToken [.val .uint, .val .uint, .v
     ∃ o, Prog.run ((call_part% 1 fromCall).enterT σ).st (call_part% 2 fromCall) = .ok o := by
   rw [fromReq_iff, ← from_paid]; simp only [and_true]
 /-- **`transferFrom(src, dst, wad)`, total**: it returns with `fromEns` and `fromFrame` where `fromReq`
-holds, for every aliasing of source, receiver, sink and caller, and reverts elsewhere. -/
+holds, for every aliasing of source, receiver, sink and caller, and reverts elsewhere. That it returns, not
+exhausts, is `fromReq_returns`. -/
 theorem transferFrom_total :
     TotalSpec (call_part% 1 fromCall) (call_part% 2 fromCall) fromReq fromEns fromFrame := by
   refine total_of from_reverts fromReq_returns fun σ o h => ?_
@@ -562,7 +564,7 @@ theorem sendReq_returns (σ : State TransferFeeToken [.val .uint, .val .uint]) :
     ∃ o, Prog.run ((call_part% 1 sendCall).enterT σ).st (call_part% 2 sendCall) = .ok o := by
   rw [sendReq_iff, ← send_paid]; simp only [and_true]
 /-- **`transfer(dst, wad)`, total**: it returns with `sendEns` and `sendFrame` where `sendReq` holds, and
-reverts elsewhere. -/
+reverts elsewhere (`sendReq_returns`: it does return, not exhaust). -/
 theorem transfer_total :
     TotalSpec (call_part% 1 sendCall) (call_part% 2 sendCall) sendReq sendEns sendFrame := by
   refine total_of send_reverts sendReq_returns fun σ o h => ?_
@@ -619,7 +621,8 @@ theorem box_of {Γ Γ' Γ₀ : Ctx} {P : Prog TransferFeeToken (.old :: Γ) Γ'}
     simp only [Except.map, Except.bind, hf]
     exact ⟨h τ o (h2.trans (Option.some.inj (hL.2.2 .here))) e, fun h => nomatch h⟩
 /-- **The port's `transferFrom_obligation` holds**, the sum clause included: in range both sums are equal,
-out of range neither has a value. -/
+out of range neither has a value, so there the clause says nothing of the balances; `Paid.three` keeps their
+integer sum. -/
 theorem transferFrom_valid : ⊨ᶠ transferFrom_obligation := fun σ a b c _ => by
   refine box_of (fun _ => rfl) ?_ fun τ o h3 h => ?_
   · rw [Prog.runC, Prog.runC, Prog.runC]
