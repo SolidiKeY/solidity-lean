@@ -108,6 +108,7 @@ Surface.LowerCorrect.Flags	15462	c06a57018b78f631
 Surface.LowerCorrect.Flags.Hidden	5226	c06a57018b78f631
 Surface.LowerCorrect.ForTarget	33509	c06a57018b78f631
 Surface.LowerCorrect.ForTurn	35680	c06a57018b78f631
+Surface.LowerCorrect.Intrinsic	11470	c06a57018b78f631
 Surface.LowerCorrect.Jumps	7974	c06a57018b78f631
 Surface.LowerCorrect.SequenceShape	22948	c06a57018b78f631
 Surface.LowerCorrect.SourceTurn	273880	c06a57018b78f631
