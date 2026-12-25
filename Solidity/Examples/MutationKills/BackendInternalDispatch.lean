@@ -1,0 +1,121 @@
+import Solidity.Backend.InternalDispatch.Agreement
+import Solidity.Backend.FunctionValues.Representation
+import Solidity.Backend.CalldataPackets.RawBool.Execution
+import Solidity.Backend.CalldataPackets.RawUint.Execution
+
+/-!
+# Mutation kills: internal dispatch, function values and calldata packets
+
+Each theorem states a property of a definition of `Backend/InternalDispatch/Typed.lean`,
+`Backend/InternalDispatch/Agreement.lean`, `Backend/FunctionValues/` or
+`Backend/CalldataPackets/` that fails under the one-change mutants its docstring names
+(mutation run of the protocol in `docs/audits/direction-tools/mutation-run/`).  Those
+mutants passed every module importing the definition, or stopped one only by breaking
+the script of a theorem whose statement still holds for them.
+-/
+
+namespace Solidity.Examples.MutationKills.BackendInternalDispatch
+
+open Backend
+
+section Dispatch
+open Backend.InternalDispatch
+variable {E : Source.Env} {ps rs : List Source.STy} {m : Option Source.Mutability}
+
+/-- Every finite family of distinct candidates smaller than the word range is a table:
+only the zero word is reserved.  Mutant: `Table.capacity` is `size + 1 < Evm.W`. -/
+theorem table_of_family (size : Nat) (candidate : Fin size → Candidate E ps rs m)
+    (distinct : Function.Injective fun i => (candidate i).identity)
+    (capacity : size < Evm.W) : ∃ t : Table E ps rs m, t.size = size :=
+  ⟨⟨size, candidate, distinct, capacity⟩, rfl⟩
+
+/-- Only a value of internal function type has a declaration name.
+Mutants: `functionName` names an external function value, or a boolean. -/
+theorem functionName_internal {D : Source.Layout} {τ : Source.STy} {d : Source.DeclName}
+    (v : Source.Val D τ) (h : functionName v = some d) :
+    ∃ ps rs m, τ = .fn false ps rs m := by
+  cases v <;> first | exact ⟨_, _, _, rfl⟩ | cases h
+
+/-- With no fuel a source call times out and changes nothing, whatever the program,
+the frame and the candidate.  Mutant: `sourceCall` adds one to the horizon. -/
+theorem sourceCall_zero (G : Source.Glob E) (F : Source.Fr) (c : Candidate E ps rs m)
+    (args : Source.Vals E.layout ps) (st : Source.St E) :
+    sourceCall G F 0 c args st = (.error .timeout, (Source.L0 E, st)) := rfl
+
+end Dispatch
+
+section Values
+open Backend.FunctionValues
+variable {D : Source.Layout} {ps rs : List Source.STy} {m : Option Source.Mutability}
+
+/-- The field a codec is indexed by. -/
+def codecField {τ : Source.STy} {f : Yul.Views.Field} (_ : Yul.Views.ScalarCodec D τ f) :
+    Yul.Views.Field := f
+
+/-- The field of the function-value codec reads the encoded value back from its word: it is
+the low 192 bits.  Mutant: `codec` places the field at byte offset 8. -/
+theorem codec_field_find (v : Source.Val D (.fn true ps rs m)) :
+    (codecField (codec D ps rs m)).find (encode v).val = (encode v).val := by
+  have h : (encode v).val < 256 ^ 24 := ((codec D ps rs m).encode v).isLt
+  change (encode v).val / 256 ^ 0 % 256 ^ 24 = _
+  omega
+
+/-- A word represents an external function value iff it is its encoding.
+Mutants: `Represents` ignores the source value, ignores the high bits of the word or
+accepts the zero word; `ExternalValue` excludes the zero address. -/
+theorem represents_iff (v : Source.Val D (.fn true ps rs m)) (w : Fin Evm.W) :
+    Represents v w ↔ w = encode v := by
+  constructor
+  · rintro ⟨x, rfl, h⟩
+    exact Fin.ext h
+  · rintro rfl
+    cases v with
+    | externalFn a s h => exact ⟨⟨a, s, h⟩, rfl, rfl⟩
+    | memRef h _ | storRef h _ | cdRef h _ => cases h
+
+end Values
+
+section Packets
+open Backend.CalldataPackets
+variable {D : Source.Layout}
+
+/-- The decoded bool table keeps the frame's calldata and has no object at another offset.
+Mutants: its `input` is `[]`; its objects also resolve at offset `0`. -/
+theorem boolTable_only (F : Source.Fr) (off len : Nat) :
+    (RawBool.table (D := D) F off len).input = F.cd ∧
+      ∀ k, k ≠ off → (RawBool.table (D := D) F off len).objects k = none :=
+  ⟨rfl, fun _ h => if_neg h⟩
+
+/-- The decoded uint table keeps the frame's calldata and has no object at another offset.
+Mutants: its `input` is `[]`; its objects also resolve at offset `0`. -/
+theorem uintTable_only (F : Source.Fr) (off len : Nat) :
+    (RawUint.table (D := D) F off len).input = F.cd ∧
+      ∀ k, k ≠ off → (RawUint.table (D := D) F off len).objects k = none :=
+  ⟨rfl, fun _ h => if_neg h⟩
+
+/-- A demanded view records the offset and the length it was requested at.
+Mutants: `rawView` adds one to either. -/
+theorem rawView_request (F : Source.Fr) (r : Nat × Nat) :
+    (RawUint.rawView (D := D) F r).rawOffset = r.1 ∧
+      (RawUint.rawView (D := D) F r).rawLength = r.2 := ⟨rfl, rfl⟩
+
+end Packets
+
+end Solidity.Examples.MutationKills.BackendInternalDispatch
+
+/-- info: 'Solidity.Examples.MutationKills.BackendInternalDispatch.table_of_family' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.BackendInternalDispatch.table_of_family
+/-- info: 'Solidity.Examples.MutationKills.BackendInternalDispatch.functionName_internal' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.BackendInternalDispatch.functionName_internal
+/-- info: 'Solidity.Examples.MutationKills.BackendInternalDispatch.sourceCall_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.BackendInternalDispatch.sourceCall_zero
+/-- info: 'Solidity.Examples.MutationKills.BackendInternalDispatch.codec_field_find' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.BackendInternalDispatch.codec_field_find
+/-- info: 'Solidity.Examples.MutationKills.BackendInternalDispatch.represents_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.BackendInternalDispatch.represents_iff
+/-- info: 'Solidity.Examples.MutationKills.BackendInternalDispatch.boolTable_only' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.BackendInternalDispatch.boolTable_only
+/-- info: 'Solidity.Examples.MutationKills.BackendInternalDispatch.uintTable_only' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.BackendInternalDispatch.uintTable_only
+/-- info: 'Solidity.Examples.MutationKills.BackendInternalDispatch.rawView_request' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.BackendInternalDispatch.rawView_request

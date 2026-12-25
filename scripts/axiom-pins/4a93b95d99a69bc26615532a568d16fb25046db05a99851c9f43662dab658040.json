@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.boolTable_only": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.codec_field_find": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.functionName_internal": [],
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.rawView_request": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.represents_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.sourceCall_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.table_of_family": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalDispatch.lean:Solidity.Examples.MutationKills.BackendInternalDispatch.uintTable_only": [
+  "Quot.sound",
+  "propext"
+ ]
+}
