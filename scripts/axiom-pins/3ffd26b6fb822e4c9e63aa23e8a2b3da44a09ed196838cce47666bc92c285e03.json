@@ -1,70 +1,7 @@
 {
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.break_ends_for": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.break_skips_do_condition": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.break_through_scopes": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.continue_runs_update": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.continue_tests_do_condition": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.do_while_order": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.for_order": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.if_takes_its_branch": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.low_of_fuel": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.return_leaves_block": [
   "Classical.choice",
   "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.return_leaves_body": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.run_fuel": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.stray_break_ends_body": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/MutationKills/SurfaceLoops.lean:Solidity.Examples.MutationKills.SurfaceLoops.stray_continue_refused": [
   "propext"
  ]
 }
