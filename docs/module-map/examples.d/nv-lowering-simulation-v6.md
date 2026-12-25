@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/LoweringSimulationV6.lean` | Witness: no compilation meets `Compilation.Names` of an elaborated program, so `SessionLiftV4` holds of every diagram; the other premises of `loweringBySimulationV6` are met together by a storage write and a revert (`Production` under `elabKernelTotal`), and a wrong write is separated from the right one. |
