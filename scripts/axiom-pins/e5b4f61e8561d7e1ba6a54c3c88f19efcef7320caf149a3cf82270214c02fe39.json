@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/NonVacuity/Playground.lean:Solidity.Examples.NonVacuity.Playground.count_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/Playground.lean:Solidity.Examples.NonVacuity.Playground.count_sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/Playground.lean:Solidity.Examples.NonVacuity.Playground.ctor_refused_row": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/Playground.lean:Solidity.Examples.NonVacuity.Playground.sound_refutable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/Playground.lean:Solidity.Examples.NonVacuity.Playground.witnessed_refutable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/Playground.lean:Solidity.Examples.NonVacuity.Playground.wrong_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/Playground.lean:Solidity.Examples.NonVacuity.Playground.wrong_witnessed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
