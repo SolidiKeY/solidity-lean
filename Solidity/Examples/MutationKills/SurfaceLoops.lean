@@ -98,6 +98,13 @@ attribute [local irreducible] digits lowF TLoop.iterN
 
 local infixr:60 " ;; " => XProg.cons
 
+/-- One loop run on the surface in `n` turns' fuel and lowered in `m`. -/
+local macro "loop_runs " X:ident n:num m:num : tactic => `(tactic|
+  (refine ⟨?_, low_of_fuel $m (by decide +kernel)⟩
+   simp only [surf, $X:ident, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.loop, XRun.doWhile]
+   rw [run_fuel $n (by decide +kernel)]
+   decide +kernel))
+
 /-! ### The rules -/
 
 /-- `for (; x < 100; note 9) { note 1; note 2; break; note 3; }  note 4;` -/
@@ -109,10 +116,7 @@ def forBreak : XProg C0 G G :=
 did before it is kept, and the statement after the loop runs next. -/
 theorem break_ends_for :
     surf forBreak = some 124 ∧ low forBreak = some 124 := by
-  refine ⟨?_, low_of_fuel 2 (by decide +kernel)⟩
-  simp only [surf, forBreak, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.loop]
-  rw [run_fuel 3 (by decide +kernel)]
-  decide +kernel
+  loop_runs forBreak 3 2
 
 /-- `for (; x < 100; note 9) { note 1; note 2; continue; note 3; }  note 4;` -/
 def forContinue : XProg C0 G G :=
@@ -123,10 +127,7 @@ def forContinue : XProg C0 G G :=
 then ends normally. -/
 theorem continue_runs_update :
     surf forContinue = some 1294 ∧ low forContinue = some 1294 := by
-  refine ⟨?_, low_of_fuel 3 (by decide +kernel)⟩
-  simp only [surf, forContinue, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.loop]
-  rw [run_fuel 3 (by decide +kernel)]
-  decide +kernel
+  loop_runs forContinue 3 3
 
 /-- `for (; x < 100; note 9) { note 1; note 2; return; note 3; }  note 4;` -/
 def forReturn : XProg C0 G G :=
@@ -137,10 +138,7 @@ def forReturn : XProg C0 G G :=
 after the loop runs, and what ran before it is kept. -/
 theorem return_leaves_body :
     surf forReturn = some 12 ∧ low forReturn = some 12 := by
-  refine ⟨?_, low_of_fuel 2 (by decide +kernel)⟩
-  simp only [surf, forReturn, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.loop]
-  rw [run_fuel 3 (by decide +kernel)]
-  decide +kernel
+  loop_runs forReturn 3 2
 
 /-- `for (; (note 5, x < 100); note 9) { note 1; }  note 4;` -/
 def forPlain : XProg C0 G G :=
@@ -151,10 +149,7 @@ def forPlain : XProg C0 G G :=
 that fails are kept. -/
 theorem for_order :
     surf forPlain = some 51954 ∧ low forPlain = some 51954 := by
-  refine ⟨?_, low_of_fuel 3 (by decide +kernel)⟩
-  simp only [surf, forPlain, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.loop]
-  rw [run_fuel 4 (by decide +kernel)]
-  decide +kernel
+  loop_runs forPlain 4 3
 
 /-- `for (; true;) { if (x < 1) { { note 1; break; } }  note 2; }  note 3;` -/
 def nested : XProg C0 G G :=
@@ -165,10 +160,7 @@ def nested : XProg C0 G G :=
 /-- `break` inside a block inside an `if` ends the innermost loop, not only the block. -/
 theorem break_through_scopes :
     surf nested = some 13 ∧ low nested = some 13 := by
-  refine ⟨?_, low_of_fuel 2 (by decide +kernel)⟩
-  simp only [surf, nested, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.loop]
-  rw [run_fuel 3 (by decide +kernel)]
-  decide +kernel
+  loop_runs nested 3 2
 
 /-- `if (x < 1) { note 1; } else { note 2; }  if (x < 1) { note 3; } else { note 4; }` -/
 def branches : XProg C0 G G :=
@@ -196,10 +188,7 @@ def doPlain : XProg C0 G G :=
 /-- `do … while` runs its body before the condition, each turn, so at least once. -/
 theorem do_while_order :
     surf doPlain = some 15154 ∧ low doPlain = some 15154 := by
-  refine ⟨?_, low_of_fuel 3 (by decide +kernel)⟩
-  simp only [surf, doPlain, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.doWhile]
-  rw [run_fuel 4 (by decide +kernel)]
-  decide +kernel
+  loop_runs doPlain 4 3
 
 /-- `do { note 1; break; note 2; } while ((note 5, x < 100));  note 4;` -/
 def doBreak : XProg C0 G G :=
@@ -208,10 +197,7 @@ def doBreak : XProg C0 G G :=
 /-- `break` in a `do … while` does not evaluate the condition. -/
 theorem break_skips_do_condition :
     surf doBreak = some 14 ∧ low doBreak = some 14 := by
-  refine ⟨?_, low_of_fuel 2 (by decide +kernel)⟩
-  simp only [surf, doBreak, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.doWhile]
-  rw [run_fuel 3 (by decide +kernel)]
-  decide +kernel
+  loop_runs doBreak 3 2
 
 /-- `do { note 1; continue; note 2; } while ((note 5, x < 100));  note 4;` -/
 def doContinue : XProg C0 G G :=
@@ -220,10 +206,7 @@ def doContinue : XProg C0 G G :=
 /-- `continue` in a `do … while` goes on at the condition. -/
 theorem continue_tests_do_condition :
     surf doContinue = some 15154 ∧ low doContinue = some 15154 := by
-  refine ⟨?_, low_of_fuel 3 (by decide +kernel)⟩
-  simp only [surf, doContinue, XProg.runTop, XProg.run, XStmt.run, XRun.seq, XRun.doWhile]
-  rw [run_fuel 4 (by decide +kernel)]
-  decide +kernel
+  loop_runs doContinue 4 3
 
 /-! ### Outside every loop, and without a jump -/
 
