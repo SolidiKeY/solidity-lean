@@ -14,8 +14,8 @@ their condition prefix, body and update are.  The assertions are on states:
   the loop; `R` at a `return` (`BodyPost`, `LoopPost`).
 
 What a rule claims about a run that does not succeed is its set of halts `E`
-(`Post`): every halting part of a turn has to halt in `E`, and a loop that
-halts then halts in `E`.
+(`Post`): a part of a turn that halts, run from a state in its assertion, has
+to halt in `E`, and a loop that halts then halts in `E`.
 
 * `loop_invariant`, `doWhile_invariant`: `E` contains `diverge`, since an
   invariant says nothing on the number of turns.
@@ -38,7 +38,8 @@ variable {C : Contract} {Γ : Ctx} {α β : Type}
 
 /-! ## Postconditions -/
 
-/-- `r` succeeds in `P` or halts in `E`. -/
+/-- `r` succeeds in `P` or halts in `E`.  (`Modality.wp` of the calculus, which
+this layer does not import, has only the cases `E` every halt and `E` none.) -/
 def Post (E : THalt → Prop) (r : TRes α) (P : α → Prop) : Prop :=
   match r with
   | .ok a => P a
