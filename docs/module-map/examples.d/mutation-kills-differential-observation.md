@@ -1,0 +1,1 @@
+| `Examples/MutationKills/DifferentialObservation.lean` | Properties of the boundary wire, layout and read-correspondence definitions (`Tools/DifferentialObservationV2/`) that fail under the mutants the existing modules accepted; `boundarySnap_eq_iff`: the boundary observer sees exactly storage, ledger, balance and transaction. |

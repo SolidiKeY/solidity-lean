@@ -1,0 +1,67 @@
+{
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.boundarySnap_eq_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.dec_bool_nonzero": [],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.decodeImmutables_null": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.decoders_check_tag": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.depth_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.depth_siblings": [],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.entry_toJson_fields": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.layoutJson_none": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.layoutReport_fields": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.mapping_holds_own": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.memberLayout_missing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.nested_struct_array_slot": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.placeAll_slots_bytes": [],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.shape_fixed_length": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.untag_missing_fields": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.value_not_fits": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/DifferentialObservation.lean:Solidity.Examples.MutationKills.DifferentialObservation.valueBytes_bytes33": []
+}
