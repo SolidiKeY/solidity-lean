@@ -390,6 +390,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
 | `Examples/MachineSpec/RefundEscrow.lean` | [ms6a-refund-escrow-machine.md](examples.d/ms6a-refund-escrow-machine.md) |  |
 | `Examples/MachineSpec/EnglishAuction.lean` | [ms6b-english-auction-machine.md](examples.d/ms6b-english-auction-machine.md) |  |
+| `Examples/MutationKills/DirectRuntime.lean` | [mu-direct-runtime.md](examples.d/mu-direct-runtime.md) |  |
 | `Examples/MutationKills/ElabSurface.lean` | [mu-elab-surface.md](examples.d/mu-elab-surface.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
