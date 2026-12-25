@@ -5,9 +5,10 @@ import Solidity.Frontend.TypeGrammarH28.Exactness
 # Mutation kills: type-name grammar
 
 Each theorem but the last two fails under a one-change mutant of a definition of
-`Frontend/TypeGrammarH28/`, or of the lexer's width table it reads, although the modules
-that depend on the definition still checked under it (mutation run of the protocol in
-`docs/audits/direction-tools/mutation-run/`).  The docstrings name the mutants.
+`Frontend/TypeGrammarH28/`, or of the lexer's `fixedElem`, although the modules of
+`Frontend/TypeGrammarH28/` and `Frontend/Checked/` that depend on the definition still
+checked under it (mutation run of the protocol in `docs/audits/direction-tools/mutation-run/`).
+The docstrings name the mutants.
 
 Equivalent mutants, which no check can refuse:
 
@@ -16,7 +17,7 @@ Equivalent mutants, which no check can refuse:
 * `dynamicTree` with the new array outside instead of inside is the same function by
   `ParserDynamicClosure.dynamic_succ`; only the form of existing proofs refuses it.
 * `keyTokens` with `[.elem e]` for `e.toks` is the same function by
-  `ParserMapping.key_elem_spelling`, a mapping key being never `address payable`; again only
+  `ParserMapping.key_elem_spelling`, since a mapping key is never `address payable`; again only
   the form of existing proofs refuses it.
 -/
 
