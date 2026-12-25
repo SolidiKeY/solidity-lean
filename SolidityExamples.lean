@@ -415,6 +415,7 @@ import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
 import Solidity.Examples.ElabTotal.RankPotential
+import Solidity.Examples.ElabTotal.ReceiverPushDecreases
 import Solidity.Examples.ElabTotal.ShortCircuitPotential
 import Solidity.Examples.ElabTotal.SignedCompoundBudgets
 import Solidity.Examples.ElabTotal.SliceOpenTotal
