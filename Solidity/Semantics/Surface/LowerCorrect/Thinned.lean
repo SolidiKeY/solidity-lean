@@ -18,8 +18,8 @@ heap growth.  It knows no surface syntax.
   leaves is `State.get_setLocal_all` and `State.thin_setLocal`.
 * A dropped local over a weakened run: `TEnv.get_congr_off`,
   `TWkRel.get_dropped`, `Stmt.run_dropped`, `Prog.run_dropped`.
-* Heap growth over a sequence: `Out.cat_assoc`, `Out.lift_cat`, `TWkRel.cat`,
-  `TWkRel.seq_thin`.
+* Heap growth over a sequence: `Out.lift_cat`, `TWkRel.cat`, `TWkRel.seq_thin`.
+  Associativity, `Out.cat_assoc`, is in `Flags.lean`.
 -/
 
 namespace Solidity
@@ -151,9 +151,6 @@ section Seq
 
 variable {H : HTy} {Γ₁ Γ₂ Γ₃ Δ₁ Δ₂ : Ctx}
 
-theorem Out.cat_assoc (a : Out C H Γ₁) (b : Out C a.st.H Γ₂) (c : Out C b.st.H Γ₃) :
-    Out.cat (Out.cat a b) c = Out.cat a (Out.cat b c) := rfl
-
 /-- The background of a second lifted outcome is the first's, weakened along
 the first's growth. -/
 theorem Out.lift_cat (h : Thin Γ Δ) (d : TEnv C H Δ) (a : Out C H Γ) (b : Out C a.st.H Γ) :
@@ -223,8 +220,6 @@ end Solidity
 #guard_msgs in #print axioms Solidity.Stmt.run_dropped
 /-- info: 'Solidity.Prog.run_dropped' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Prog.run_dropped
-/-- info: 'Solidity.Out.cat_assoc' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Out.cat_assoc
 /-- info: 'Solidity.Out.lift_cat' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.Out.lift_cat
 /-- info: 'Solidity.TWkRel.cat' depends on axioms: [propext, Quot.sound] -/

@@ -1,8 +1,5 @@
 {
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Idx.wk_inj": [],
- "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Out.cat_assoc": [
-  "propext"
- ],
  "Solidity/Semantics/Surface/LowerCorrect/Thinned.lean:Solidity.Out.lift_cat": [
   "propext"
  ],
