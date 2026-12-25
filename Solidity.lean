@@ -2256,6 +2256,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Hoisting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Preparation
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Traces
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Preparation
 import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistConditional

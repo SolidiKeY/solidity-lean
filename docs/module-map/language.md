@@ -262,6 +262,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/MeasureV3/Preprocessing.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Correctness/Elab/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
 | `Examples/ElabTotal/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
+| `Correctness/Elab/KnotStable/HoistCallTailDecreasesV2.lean`, `HoistCallTailDecreasesV2/` | [et3r-hoist-call-tail-bounds-v2.md](language.d/et3r-hoist-call-tail-bounds-v2.md) |  |
+| `Examples/ElabTotal/HoistCallTailDecreasesV2.lean` | [et3r-hoist-call-tail-bounds-v2.md](language.d/et3r-hoist-call-tail-bounds-v2.md) |  |
 | `Correctness/Elab/KnotStable/RankPotential/Potential.lean` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
 | `Examples/FreshNamesLaw.lean` | [freshnames-law.md](language.d/freshnames-law.md) |  |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | [h-typelayout.md](language.d/h-typelayout.md) |  |

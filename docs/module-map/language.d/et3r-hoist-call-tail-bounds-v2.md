@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/HoistCallTailDecreasesV2.lean`, `HoistCallTailDecreasesV2/` | Version 2 of the call-tail inequalities, for any well-founded potential and only on routes that make the request; the tail decreases of `OpenRoutes` from them; version 1 implies version 2. |
+| `Examples/ElabTotal/HoistCallTailDecreasesV2.lean` | Instances version 2 no longer asks for, and its remaining conflict with `StmtBounds` at `Within`. |

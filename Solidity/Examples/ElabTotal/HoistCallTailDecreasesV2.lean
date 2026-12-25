@@ -24,7 +24,6 @@ example (n : Nat) (a : RawExpr) : Prepared R (List.replicate 1 a) (List.replicat
   ⟨fun b h => .inl (by simp [List.eq_of_mem_replicate h]), by simp⟩
 
 variable [FreshNames]
-
 private def converted (c : RawExpr) : RawExpr :=
   .call "address" [.ternary c (.name "y") (.name "y")]
 /-- What the passes make of `x[y] == b`. -/
@@ -73,14 +72,13 @@ theorem conversion_own_conflict {p : Call → ElabScope → Nat}
     (free : lookupBy "address" C.funs = none) (t : CallTailBoundsV2 C (Within C) p) :
     ¬ StmtBounds C p := by
   intro b
-  let sc : ElabScope := { funs := [] }
   let body : List RawStmt := [.assign (.name "y") (.name "y")]
   have later : Conversion.earlierBuiltin "address" = false := by
     rw [Conversion.earlierBuiltin, HoistConditional.prefix_first_ne_export _ _ (by decide) (by decide)]; decide
   refine Nat.lt_asymm
-    (b.own _ _ byteCtx sc rfl (converted_prepared free body body) _ List.mem_cons_self rfl _
+    (b.own _ _ byteCtx { funs := [] } rfl (converted_prepared free body body) _ List.mem_cons_self rfl _
       List.mem_cons_self)
-    (t.conversion sc "address" (.ternary passed (.name "y") (.name "y"))
+    (t.conversion { funs := [] } "address" (.ternary passed (.name "y") (.name "y"))
       (.stmt (.ite (converted (byteTest (.name "y"))) body body)) ⟨rfl, rfl, ?_⟩ ?_
       (.generated (.ternary (.named "uint") "y" (c' := converted (byteTest (.name "y"))) ?_ (by simp [body]))))
   · rw [later, Bool.and_false]
