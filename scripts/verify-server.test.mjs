@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {PassThrough} from 'node:stream';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {VerifyServer,serve,inspectFlagsOf} from './verify-server.mjs';
+import {VerifyServer,serve,inspectFlagsOf,processRunner} from './verify-server.mjs';
 import {parse,unitKeys,applyEdits,lineOf,sha256} from './verify-server/source.mjs';
 import {zoomTrace,zoomLine} from './verify-server/zoom.mjs';
 import {leanTable,readLeanTable,agrees,pairRows,GOAL,TRANSCRIPT,SESSION} from './verify-server/record.mjs';
@@ -282,4 +282,90 @@ test('stdio protocol: ready line, one reply per request, errors stay replies',as
   assert.deepEqual(lines[0],{ready:true,buildMs:lines[0].buildMs});
   assert.deepEqual(lines.slice(1).map(l=>[l.id,l.ok]),[[1,true],[null,false],[2,false],[3,true],[4,true]]);
   assert.equal(lines[4].result.input,sha256(agent));
+});
+
+test('mutation kills: agrees and pairRows',()=>{
+  const row=(server,oneShot,cached)=>({call:1,candidate:'main',function:'f()',server,oneShot,cached});
+  const ok=[row('proved','proved',true),row('proved','proved',false)];
+  assert.ok(!agrees([...ok,row('proved','failed',false)]));        // length only; first row only
+  assert.ok(!agrees([...ok,row('ambiguous','ambiguous',false)]));
+  assert.ok(!agrees([row('proved','proved',false)]));              // no cached answer
+  const f=(status,cached)=>({signature:'f()',status,cached});
+  assert.deepEqual(pairRows(1,'main',[f('proved',true),f('refuted',true)],[f('proved')]).map(r=>[r.server,r.oneShot,r.cached]),[['ambiguous','proved',false]]);
+  assert.equal(pairRows(1,'main',[f('proved',false)],[f('proved')])[0].cached,false);
+});
+
+test('mutation kills: unit keys follow call chains and other headers',()=>{
+  const chain='contract M {\n  function a() public { b(); }\n  function b() internal { c(); }\n  function c() internal { d(); }\n  function d() internal { }\n  function e(uint x) public { }\n}\n';
+  const k=sk2(chain),diff=t=>{const n=sk2(t);return Object.keys(k).filter(x=>n[x]!==k[x]).sort();};
+  assert.deepEqual(diff(chain.replace('d() internal { }','d() internal { revert(); }')),['a','b','c','d']);
+  assert.deepEqual(diff(chain.replace('e(uint x)','e(uint y)')),['a','b','c','d','e']);
+});
+
+test('mutation kills: rebuilds, failed runs, summaries and concurrent inputs',async()=>{
+  const V=(s,edits)=>s.handle({method:'verify',params:{source:AGENT,contract:'Agent',edits}});
+  const wrong=[{function:'set',clauses:['ensures WRONG']}],more=[{function:'set',clauses:['ensures value == x','ensures value >= x']}];
+  // A changed build is rebuilt and empties the cache, also when it changes back.
+  let fp='1';const log=[],b=new VerifyServer({runner:fakeRunner(log),jobs:2,fingerprint:()=>fp});
+  for(fp of ['1','2','1']) await V(b,[]);
+  assert.deepEqual(log,['build','*','build','*','build','*']);
+  // One function run at a time goes wrong after a good contract run.
+  const after=async(fnRun,edits=wrong)=>{const s=server([],{verify:async a=>a.fn===undefined?fakeRunner([]).verify(a):fnRun(a)});await V(s,[]);return V(s,edits);};
+  const empty=await after(async()=>({results:[],errors:[]}));
+  assert.equal(empty.result.mode,'contract');assert.equal(empty.result.rows.length,5);
+  const thrown=await after(async()=>{throw new Error('runner broke');});
+  assert.equal(thrown.ok,false);assert.equal(thrown.error,'runner broke');
+  const failed=await after(async a=>({...await fakeRunner([]).verify(a),errors:[{reason:'timeout'}]}));
+  assert.deepEqual(failed.result.errors,[{reason:'timeout'}]);
+  const pend=await after(async a=>({errors:[],results:(await fakeRunner([]).verify(a)).results.map(r=>({...r,status:'pending',reason:'open goal'}))}));
+  const set=pend.result.rows.find(r=>r.function==='set');
+  assert.deepEqual([set.status,set.reason],['pending','open goal']);assert.deepEqual(pend.result.summary,{proved:4,pending:1});
+  // A cached row names the input it was checked on.
+  assert.equal(pend.result.rows.find(r=>r.function==='inc').checkedInput,sha256(agent).slice(0,12));
+  assert.equal(set.checkedInput,undefined);
+  // Concurrent calls on different inputs never share a run.
+  const cold=server([]),[c1,c2]=await Promise.all([V(cold,[]),V(cold,wrong)]);
+  const st=r=>r.result.rows.find(x=>x.function==='set').status;
+  assert.deepEqual([st(c1),st(c2)],['proved','refuted']);
+  const warm=server([]);await V(warm,[]);
+  const [w1,w2]=await Promise.all([V(warm,more),V(warm,wrong)]);
+  assert.deepEqual([st(w1),st(w2)],['proved','refuted']);
+  // A cached failure report is rebuilt for the text it is served with.
+  const rep=server([],{verify:async a=>({errors:[],results:(await fakeRunner([]).verify(a)).results.map(r=>({...r,status:'pending',report:{line:-1}}))})});
+  await V(rep,[]);
+  const moved=await V(rep,more);
+  assert.notDeepEqual(moved.result.rows.find(r=>r.function==='countUp').report,{line:-1});
+});
+
+test('mutation kills: an import changed during verification is refused',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'verify-server-race-'));
+  try {
+    const main=join(dir,'Main.sol'),dep=join(dir,'Dep.sol');
+    writeFileSync(main,'import "./Dep.sol";\ncontract M {\n  function f() public {}\n}\n');writeFileSync(dep,'contract Dep {}\n');
+    const s=server([],{verify:async a=>{writeFileSync(dep,'contract Dep { uint changed; }\n');return fakeRunner([]).verify(a);}});
+    const r=await s.handle({method:'verify',params:{source:main,contract:'M'}});
+    assert.equal(r.ok,false);assert.match(r.error,/during verification/);assert.equal(s.units.size,0);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('mutation kills: fallback, uncacheable and rebuilt runs are not mixed',async()=>{
+  const V=(s,edits)=>s.handle({method:'verify',params:{source:AGENT,contract:'Agent',edits}});
+  const wrong=[{function:'set',clauses:['ensures WRONG']}];
+  // A failing fallback contract run answers with its own rows, not with cached ones.
+  let bad=false;const f=server([],{verify:async a=>{const r=await fakeRunner([]).verify(a);if(!bad) return r;
+    return a.fn!==undefined?{results:[],errors:[]}:{results:r.results.map(x=>({...x,status:'pending'})),errors:[{reason:'timeout'}]};}});
+  await V(f,[]);bad=true;
+  assert.ok((await V(f,wrong)).result.rows.every(r=>r.status==='pending'));
+  // Concurrent uncacheable calls run separately.
+  const log=[],u=server(log),edits=[{line:2,insert:'import "@lib/X.sol";'}];
+  await Promise.all([V(u,edits),V(u,edits)]);assert.deepEqual(log.filter(x=>x==='*'),['*','*']);
+  // A run started before a rebuild does not answer a call made after it.
+  let fp='1',n=0,second;const b=new VerifyServer({jobs:2,fingerprint:()=>fp,runner:{...fakeRunner([]),verify:async a=>{
+    if(++n===1) {fp='2';second=V(b,[]);await new Promise(r=>setTimeout(r,20));}return fakeRunner([]).verify(a);}}});
+  await V(b,[]);await second;assert.equal(n,2);
+});
+
+test('mutation kills: a server flag cannot leave certified mode',async()=>{
+  const answer=await processRunner(['--mode','fast']).verify({file:AGENT,contract:'Agent'}).catch(e=>e.message);
+  assert.match(JSON.stringify(answer),/duplicate --mode/);
 });
