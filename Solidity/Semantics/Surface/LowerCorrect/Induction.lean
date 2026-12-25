@@ -26,60 +26,40 @@ induction (`LowerCases.stmtOk`, `LowerCases.progOk`).  The cases, by constructor
 This file reads the induction's result at a whole body, lowered past the
 `return` flag (`.drop .refl`, the flag at `.here`, no loop):
 
-* `ProgOk.body_sim`, `LowerCases.body_sim`: the runs are in `Sim`, from the
-  flag declared `false`;
-* `ProgOk.body_runTop`, `LowerCases.body_runTop`: the lowered body's run, its
-  locals popped and the flag dropped, is `XProg.runTop`.
+* `LowerCases.body_sim`: the runs are in `Sim`, from the flag declared `false`;
+* `LowerCases.body_runTop`: the lowered body's run, its locals popped and the
+  flag dropped, is `XProg.runTop`.
 -/
 
 namespace Solidity.XLower
 
 variable {C : Contract} {Γ Δ Γb : Ctx}
 
-/-- **A whole body, in the form of the interface**: lowered past the `return`
-flag, outside every loop, and run from the flag declared `false`, it is in
-`Sim` with the surface body. -/
-theorem ProgOk.body_sim {X : XProg C Γ Δ} (hX : ProgOk X)
-    {body' : Prog C (.val .bool :: Γ) Γb}
-    (hl : X.lower (.drop .refl) ⟨.here, none⟩ = .ok ⟨Γb, body'⟩) (σ : State C Γ) :
-    Sim (.drop .refl) ⟨.here, none⟩ (.drop .refl) .refl (σ.push (t := .val .bool) false)
-      (XRun.scope X.ext (X.run σ))
-      ((body'.run (σ.push (t := .val .bool) false)).map (Out.drop body'.ext)) :=
-  hX _ _ body' Flags.ok_start hl _ (Flags.at_start σ)
-
-/-- **A whole body as `XProg.runTop`**: the lowered body's run, its locals
-popped and the `return` flag dropped, is the surface body's. -/
-theorem ProgOk.body_runTop {X : XProg C Γ Δ} (hX : ProgOk X)
-    {body' : Prog C (.val .bool :: Γ) Γb}
-    (hl : X.lower (.drop .refl) ⟨.here, none⟩ = .ok ⟨Γb, body'⟩) (σ : State C Γ) :
-    (body'.run (σ.push (t := .val .bool) false)).map
-      (fun o => (o.drop body'.ext).thin (.drop .refl)) =
-      X.runTop σ := by
-  have hsim := hX.body_sim hl σ
-  unfold XProg.runTop
-  revert hsim
-  rcases X.run σ with e | (a | ⟨j, a⟩) <;>
-    rcases body'.run (σ.push (t := .val .bool) false) with e' | b <;> intro hsim
-  · exact congrArg _ (show e = e' from hsim).symm
-  all_goals first | exact hsim.elim | exact congrArg Except.ok hsim.1.symm
-
-/-- `ProgOk.body_sim` from the case hypotheses, for every body. -/
+/-- **A whole body, in the form of the interface**: given the cases, a body
+lowered past the `return` flag, outside every loop, and run from the flag
+declared `false`, is in `Sim` with the surface body. -/
 theorem LowerCases.body_sim (h : LowerCases C) (X : XProg C Γ Δ)
     {body' : Prog C (.val .bool :: Γ) Γb}
     (hl : X.lower (.drop .refl) ⟨.here, none⟩ = .ok ⟨Γb, body'⟩) (σ : State C Γ) :
     Sim (.drop .refl) ⟨.here, none⟩ (.drop .refl) .refl (σ.push (t := .val .bool) false)
       (XRun.scope X.ext (X.run σ))
       ((body'.run (σ.push (t := .val .bool) false)).map (Out.drop body'.ext)) :=
-  (h.progOk X).body_sim hl σ
+  h.progOk X _ _ body' Flags.ok_start hl _ (Flags.at_start σ)
 
-/-- `ProgOk.body_runTop` from the case hypotheses, for every body. -/
+/-- **A whole body as `XProg.runTop`**: given the cases, the lowered body's
+run, its locals popped and the `return` flag dropped, is the surface body's. -/
 theorem LowerCases.body_runTop (h : LowerCases C) (X : XProg C Γ Δ)
     {body' : Prog C (.val .bool :: Γ) Γb}
     (hl : X.lower (.drop .refl) ⟨.here, none⟩ = .ok ⟨Γb, body'⟩) (σ : State C Γ) :
     (body'.run (σ.push (t := .val .bool) false)).map
-      (fun o => (o.drop body'.ext).thin (.drop .refl)) =
-      X.runTop σ :=
-  (h.progOk X).body_runTop hl σ
+      (fun o => (o.drop body'.ext).thin (.drop .refl)) = X.runTop σ := by
+  have hsim := h.body_sim X hl σ
+  unfold XProg.runTop
+  revert hsim
+  rcases X.run σ with e | (a | ⟨j, a⟩) <;>
+    rcases body'.run (σ.push (t := .val .bool) false) with e' | b <;> intro hsim
+  · exact congrArg _ (show e = e' from hsim).symm
+  all_goals first | exact hsim.elim | exact congrArg Except.ok hsim.1.symm
 
 end Solidity.XLower
 
@@ -89,10 +69,6 @@ end Solidity.XLower
 #guard_msgs in #print axioms Solidity.XLower.LowerCases.stmtOk
 /-- info: 'Solidity.XLower.LowerCases.progOk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XLower.LowerCases.progOk
-/-- info: 'Solidity.XLower.ProgOk.body_sim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XLower.ProgOk.body_sim
-/-- info: 'Solidity.XLower.ProgOk.body_runTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XLower.ProgOk.body_runTop
 /-- info: 'Solidity.XLower.LowerCases.body_sim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XLower.LowerCases.body_sim
 /-- info: 'Solidity.XLower.LowerCases.body_runTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
