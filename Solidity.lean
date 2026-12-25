@@ -2229,6 +2229,8 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreases.Bounds
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Dispatching
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.External
 import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
+import Solidity.Correctness.Elab.KnotStable.CallDecreasesV2
+import Solidity.Correctness.Elab.KnotStable.CallDecreasesV2.Bounds
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue
@@ -2284,6 +2286,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankCompose
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
@@ -3098,6 +3102,7 @@ import Solidity.Evm.WideStack
 import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
 import Solidity.Finish.Calculus
+import Solidity.Finish.SurfaceLoops
 import Solidity.Finish.Taclets
 import Solidity.Finish.Verifier
 import Solidity.Finish.VerifierAssembly
@@ -4355,6 +4360,7 @@ import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.LoopInvariant
 import Solidity.Semantics.Surface.Lower
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
@@ -4362,15 +4368,18 @@ import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
 import Solidity.Semantics.Surface.LowerCorrect.Flags
 import Solidity.Semantics.Surface.LowerCorrect.Flags.Hidden
+import Solidity.Semantics.Surface.LowerCorrect.ForSource
 import Solidity.Semantics.Surface.LowerCorrect.ForTarget
 import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
+import Solidity.Semantics.Surface.LowerCorrect.Relation
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
 import Solidity.Semantics.Surface.LowerCorrect.Thinned
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
+import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 import Solidity.Semantics.Surface.Run
 import Solidity.Semantics.Surface.RunFuel
