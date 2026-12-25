@@ -1039,6 +1039,7 @@ TotalSpecs.StorageMapping	120910	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TotalSpecs.SwcWallet	306642	c06a57018b78f631
 TotalSpecs.Timelock	547386	c06a57018b78f631
+TotalSpecs.TokenERC20	1879805	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437085	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
