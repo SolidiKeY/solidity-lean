@@ -30,6 +30,12 @@ leaf, its objects any.
 An index of a read must name no local bound past its array (it is read at
 the binder) and be a term whose reading is its denotation (`Tm.ixOk`:
 value locals, literals, the transaction's fields, operators).
+
+A memory update of words written into the fresh arrays is cut too: the
+table's entries are rewritten past each write, and the update's landing
+becomes a guard (`mx_updMem`).  The landed state is related to the same
+state of the cut leaf (`MxRel.wrs`): its memory is the written one, whose
+reads the rewritten entries give (`MxInv`, `MxEnt.wr_inv`).
 -/
 
 namespace Solidity.Decide

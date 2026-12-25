@@ -1110,7 +1110,7 @@ def _root_.Solidity.Fml.memNodes : {Γ : Ctx} → Fml C Γ → Bool
 /-- **The strings the link keeps**: every one (`full`, a reading only the
 completeness proof and its coverage check, `Fml.coveredK2`, take), or those
 the first kind hashes where the premise always reads them; a `k₂` string it
-hashes nowhere has a word read only where its extra word is (M7, feature 29). -/
+hashes nowhere has a word read only where its extra word is. -/
 def _root_.Solidity.Fml.tkKeep (k₁ : HashKind) {Γ : Ctx} (ψ : Fml C Γ) (full : Bool) : Nat → Bool :=
   if full then fun _ => true else fun l => (ψ.topLevels k₁).contains l
 
@@ -1118,8 +1118,8 @@ def _root_.Solidity.Fml.tkKeep (k₁ : HashKind) {Γ : Ctx} (ψ : Fml C Γ) (ful
 least one; anywhere, past the updates too: the premise reads a hash in an
 update's continuation where the update lands, `Fml.HashIn`), each hashed by
 `k₁` where the premise always reads it (outside every continuation,
-`Fml.topLevels`) when two or more are to link (one has no pair: M7 feature 27),
-or by it nowhere, its word then linked to none (`Fml.tkKeep`, feature 29:
+`Fml.topLevels`) when two or more are to link (one has no pair),
+or by it nowhere, its word then linked to none (`Fml.tkKeep`:
 soundness reads the first kind's hashes of the kept pairs only; "nowhere" keeps
 the unlinked strings' swapped words unread, which completeness moves); `m` new
 binders, the link (`linkE` of the kept pairs, all where `full`) and, for an

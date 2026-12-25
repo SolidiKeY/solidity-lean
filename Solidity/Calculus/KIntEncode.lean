@@ -39,7 +39,7 @@ Unbounded terms a comparison may cancel are keys (`AKey`: a local of
 KeY's `int`, a ledger entry at a `uint` local or a literal), summed apart
 from the bounded remainder (`ZL.u`, `uval`).  A binder compared with one
 of them at another coefficient (`z == net(a)`, `y > z`) is first read past
-it (feature 31): `∀ int z. A` is `∀ int d. A[z := U + d]` at every state
+it: `∀ int z. A` is `∀ int d. A[z := U + d]` at every state
 (`Fml.holds_shift`), the anchor `U` a key of the binder's context, after
 which the keys cancel (`Fml.kencAtA?`).
 
