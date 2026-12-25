@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests census over routes v2: the frozen v1 routes without deleted Lean modules.
+"""Tests census over routes v2: the frozen v1 routes without absent Lean modules.
 
 Usage (from any directory in the repository, same options as check-tests-used.py):
   python3 scripts/tests-inventory.py --ref REV --write --entry-refs
@@ -8,9 +8,11 @@ Usage (from any directory in the repository, same options as check-tests-used.py
 
 Routes v1 (check-tests-used-routes.json) stays unchanged: other catalogs pin its
 digest. V2 is computed, not stored: v1 minus each read target that is a .lean
-file absent from REV. --routes only reports what v2 drops, and fails if a
+file absent from REV, in reads measured at another revision (the census gives
+those no credit; reads measured at REV itself stay, so it still refuses them). --routes only reports what v2 drops, and fails if a
 remaining entry still names an absent Lean module of Solidity/.
 """
+import argparse
 import importlib.util
 import json
 import re
@@ -26,11 +28,12 @@ v1 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(v1)
 
 
-def routes_v2(catalog, tree):
-    """CATALOG without read targets that are Lean files absent from TREE, and how many it drops."""
+def routes_v2(catalog, tree, ref):
+    """CATALOG without read targets absent from TREE (Lean files, not measured at REF), and their number."""
     reads, dropped = [], 0
     for group in catalog['reads']:
-        targets = [t for t in group['targets'] if t['path'] in tree or not t['path'].endswith('.lean')]
+        targets = [t for t in group['targets'] 
+                   if t['path'] in tree or not t['path'].endswith('.lean') or group['input_revision'] == ref]
         dropped += len(group['targets']) - len(targets)
         if targets: reads.append({**group, 'targets': targets})
     result = {**catalog, 'reads': reads}
@@ -42,19 +45,21 @@ def routes_v2(catalog, tree):
 def main():
     build = v1.inventory
     def inventory(repo, catalog=None):
-        return build(repo, routes_v2(json.loads(ROUTES.read_bytes()), repo.tree)[0] if catalog is None else catalog)
+        return build(repo, routes_v2(json.loads(ROUTES.read_bytes()), repo.tree, repo.ref)[0] if catalog is None else catalog)
     if '--routes' not in sys.argv[1:]:
         v1.inventory = inventory
         return v1.main()
-    args = [a for a in sys.argv[1:] if a != '--routes']
-    if args and (len(args) != 2 or args[0] != '--ref'):
-        print('usage: tests-inventory.py [--ref REV] --routes', file=sys.stderr); return 2
+    parser = argparse.ArgumentParser(description='Report what routes v2 drops.')
+    parser.add_argument('--routes', action='store_true')
+    parser.add_argument('--ref', default='origin/master')
+    args = parser.parse_args()
     try:
-        listed = v1.git(HERE, 'ls-tree', '-r', '-z', '--full-tree', '--name-only', args[1] if args else 'origin/master')
-        _, dropped = routes_v2(json.loads(ROUTES.read_bytes()), set(listed.decode('utf-8', 'surrogateescape').split('\0')))
+        ref = v1.git(Path.cwd(), 'rev-parse', '--verify', args.ref + '^{commit}').decode().strip()
+        listed = v1.git(Path.cwd(), 'ls-tree', '-r', '-z', '--full-tree', '--name-only', ref)
+        _, dropped = routes_v2(json.loads(ROUTES.read_bytes()), set(listed.decode('utf-8', 'surrogateescape').split('\0')), ref)
     except ValueError as error:
         print('tests-inventory: ' + str(error), file=sys.stderr); return 1
-    print(f'routes v2: {dropped} read targets of deleted Lean files dropped; no entry names a deleted Lean module')
+    print(f'routes v2: {dropped} read targets dropped (absent Lean files); no entry names an absent Lean module of Solidity/')
     return 0
 
 

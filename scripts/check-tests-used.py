@@ -62,7 +62,7 @@ OUTPUT = 'scripts/tests-inventory.json'
 SCHEMA = 1
 sys.dont_write_bytecode = True
 CLASSES = ('keep', 'regenerable', 'evidence', 'orphan')
-EXCLUDED = ('scripts/check-tests-used', OUTPUT)
+EXCLUDED = ('scripts/check-tests-used', 'scripts/tests-inventory.')
 CLI_KINDS = ('committed-cli', 'committed-module-cli')
 
 
