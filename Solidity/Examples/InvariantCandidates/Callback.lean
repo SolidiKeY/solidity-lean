@@ -443,43 +443,12 @@ theorem callback_none (O' : Oracle (Spec.ValidC I ·) S cs) (n : Nat) : filter O
 
 end Early
 
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.kept_plain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms kept_plain
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.kept_callback' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms kept_callback
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.callback_inductive' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms callback_inductive
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.callback_most' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms callback_most
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.plain_most' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms plain_most
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.kept_strong' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms kept_strong
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.Early.kept_plain' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Early.kept_plain
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.Early.kept_callback' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Early.kept_callback
-
-/-- info: 'Solidity.Examples.InvariantCandidates.Callback.Early.callback_none' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Early.callback_none
+-- The results rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``kept_plain, ``kept_callback, ``callback_inductive, ``callback_most, ``plain_most,
+      ``kept_strong, ``Early.kept_plain, ``Early.kept_callback, ``Early.callback_none] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.InvariantCandidates.Callback
