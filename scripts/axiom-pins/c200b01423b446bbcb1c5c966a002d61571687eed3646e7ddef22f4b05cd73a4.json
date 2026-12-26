@@ -149,6 +149,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.uncheck_drop": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.uncheck_weight": [
   "Classical.choice",
   "Quot.sound",

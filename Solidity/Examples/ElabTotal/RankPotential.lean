@@ -15,6 +15,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prep
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Member
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Wrapping
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -186,5 +187,7 @@ example : below (rank (.stmt (.whileLoop {} (.binop .lt (.name "i") y)
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms layered_structuralBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.uncheck_drop' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms uncheck_drop
 
 end Solidity.Examples.ElabTotal.RankPotential
