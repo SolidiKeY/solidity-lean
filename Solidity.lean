@@ -2316,6 +2316,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.CallTail
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Loop
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Passes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Unchecked
