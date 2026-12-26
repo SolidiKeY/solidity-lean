@@ -474,25 +474,12 @@ theorem controls : Gives scan [] 0 ∧ Gives guarded [] 0 ∧
   ⟨firstNegative_finds.gives _, firstNegativeGuarded_finds.gives _,
     firstNegative_finds.gives _, firstNegativeGuarded_finds.gives _⟩
 
-/-- info: 'Solidity.Examples.TotalSpecs.FindIndex.finds_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms finds_total
-/-- info: 'Solidity.Examples.TotalSpecs.FindIndex.true_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms true_not_total
-/-- info: 'Solidity.Examples.TotalSpecs.FindIndex.args_isSet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms args_isSet
-/-- info: 'Solidity.Examples.TotalSpecs.FindIndex.same_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms same_run
-/-- info: 'Solidity.Examples.TotalSpecs.FindIndex.correctnessTarget_valid' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms correctnessTarget_valid
-/-- info: 'Solidity.Examples.TotalSpecs.FindIndex.controls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms controls
+-- The results rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``firstNegative_finds, ``firstNegativeGuarded_finds, ``finds_total, ``true_not_total,
+      ``args_isSet, ``same_run, ``correctnessTarget_valid, ``controls] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.FindIndex
