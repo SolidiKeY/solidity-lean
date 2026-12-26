@@ -1,0 +1,42 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.falls_nat_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Potential.const": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Potential.unchecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.ReceiverPush.pushed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.rel_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Stmt.clause": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Stmt.loop": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Stmt.own": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Try.bounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Try.operand": [
+  "Quot.sound",
+  "propext"
+ ]
+}

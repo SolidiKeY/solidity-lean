@@ -42,10 +42,33 @@ example : potential C (.stmt (.assign (.name "r") (.binop .addW x y))) { funs :=
 example : potential C (.stmt (.whileLoop {} y [])) { funs := [] } =
     potential C (.stmt (.loop {} y [])) { funs := [] } := by decide +kernel
 
+/-- `require(y, "a");` costs as much as the `revert("a");` it generates from a literal reason:
+`StmtBounds.reason` fails there. -/
+example : potential C (.stmt (.requireReason y (.bytesLit [97]))) { funs := [] } =
+    potential C (.stmt (.revertReason (.bytesLit [97]))) { funs := [] } := by decide +kernel
+
 /-- `require(x[y] == b)`, with `x` a `bytes32`, hoists `uint8(#bytesIndex(x, y, 32))`, which costs
 more: `potential` does not decrease there (`own_conflict`). -/
 example : ¬ hoist (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) <
     potential C (.stmt (.require (.binop .eqB (.index x y) (.name "b")))) { funs := [] } := by
+  decide +kernel
+
+private def sc : ElabScope := { funs := C.funs }
+
+/-- The dispatch of `h(x)`, for a function value `h`, over the candidates `f` and `g`. -/
+private def dispatch : RawStmt := .ite (.binop .eqB (.name "h") (.num 1))
+  [.assign (.name "m") (.call "f" [x])]
+  [.ite (.binop .eqB (.name "h") (.num 2)) [.assign (.name "m") (.call "g" [x])] [.revert]]
+
+/-- The memory dispatch of `#callValue(h, x)`: hoisting the call and running it cost more than the
+test chain, which costs more than `m = f(x);`, and that more than running `f(x)`. -/
+example : potential C (.callRet callValueName [.name "h", x] none 256 false false false false) sc <
+      potential C (.hoist (.call callValueName [.name "h", x])) sc ∧
+    potential C (.stmt dispatch) sc <
+      potential C (.callRet callValueName [.name "h", x] none 256 false false false false) sc ∧
+    potential C (.stmt (.assign (.name "m") (.call "f" [x]))) sc < potential C (.stmt dispatch) sc ∧
+    potential C (.callRet "f" [x] none 256 false false false false) sc <
+      potential C (.stmt (.assign (.name "m") (.call "f" [x]))) sc := by
   decide +kernel
 
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -82,5 +105,13 @@ example : ¬ hoist (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) <
 #guard_msgs in #print axioms undeclared_conflict
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.receiver_conflict' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms receiver_conflict
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_message' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms potential_message
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_clauseBounds' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms potential_clauseBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_callStatement' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms potential_callStatement
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.key_hashed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms key_hashed
 
 end Solidity.Examples.ElabTotal.RankPotential
