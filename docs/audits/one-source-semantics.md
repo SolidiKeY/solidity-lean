@@ -1,13 +1,13 @@
 # One source semantics and one type checker
 
-Design for plan step `ss1-one-source-semantics` (finding 6, H10233; held by
-H9970 until the compiler is un-parked). It is written **before any proof**. It
-changes no Lean code, statement, premise or goal. A checked prototype of its
-first stage is in the lane branch's history (commit `9b8865a8`); it was left
-out of this change because the step's scope is this file only. Counts come from
-`git ls-files … | xargs wc -l` at base `bf4a67afa`. They are physical lines,
-not proved savings. Read it together with the [direction](direction.md) and
-[size reduction](size-reduction.md) audits.
+Design for giving the compiler one source semantics and one type checker
+(finding 6; held by a user decision until the compiler is un-parked). It is
+written **before any proof**. It changes no Lean code, statement, premise or
+goal. A checked prototype of its first stage is in the lane branch's history
+(commit `9b8865a8`); it was left out of this change because the step's scope is
+this file only. Counts come from `git ls-files … | xargs wc -l` at base
+`bf4a67afa`. They are physical lines, not proved savings. Read it together with
+the [direction](direction.md) and [size reduction](size-reduction.md) audits.
 
 ## Verdict
 
@@ -35,8 +35,10 @@ not proved savings. Read it together with the [direction](direction.md) and
   - `Source/**` (60,791 lines);
   - `Correctness/Lowering/**` (111,502) and `Lowering/**` (109,042).
 
-  Target-side lemmas inside them (`G16`, `G19`, `Correctness/Lowering/Loops`)
-  are kept, so the real figure is lower.
+  Target-side lemmas inside them are kept: the arithmetic guards (the
+  `Lowering/` folder with `PanicGuard.lean`), the loop, conditional and
+  return-flag lemmas (the folder with `AssignmentReturnFlag.lean`) and
+  `Correctness/Lowering/Loops`. So the real figure is lower.
 
   Their importers in Backend (102 files) and Yul (72) are migration work. Every
   deletion still needs a removal rebuild, as the direction audit requires.
@@ -247,10 +249,10 @@ def LowerLoopsCorrect : Prop :=
   the invariant (for example `go → inv`). That is incompleteness, not
   unsoundness, and it does not touch `LowerLoopsCorrect`.
 - **Not yet the goal.** `Solidity.Goals.lowerLoopsCorrect` is still `Unstated`.
-  Its statement digest is pinned in `Goals/Pins/Stable.lean` under decision
-  H503, and a changed statement is a hard `digest mismatch`. Pointing the goal
-  at `LowerLoopsCorrect` therefore needs a new pin decision (Q-SS1-PIN). The
-  change is one line, `def lowerLoopsCorrect : Prop := LowerLoopsCorrect`.
+  Its statement digest is pinned in `Goals/Pins/Stable.lean` by a user decision,
+  and a changed statement is a hard `digest mismatch`. Pointing the goal at
+  `LowerLoopsCorrect` therefore needs a new pin decision (Q-SS1-PIN). The change
+  is one line, `def lowerLoopsCorrect : Prop := LowerLoopsCorrect`.
 - **Rejected alternative.** The goal could keep naming the raw production
   function, replacing `X` with `elabX raw` and quantifying over `raw`. That
   would need a second elaborator into `XProg`, which is the duplication this
@@ -259,14 +261,14 @@ def LowerLoopsCorrect : Prop :=
 ### Proposal: re-point `lowerLoopsCorrect` (Q-SS1-PIN)
 
 This is a proposal only. Changing a pinned statement needs a
-`Goal-Change: H<n>` trailer that cites a user decision (H503(2)). No such
-decision exists, so this lane edits neither `Solidity/Goals/**` nor the pin
-list.
+`Goal-Change: H<n>` trailer that cites a user decision, as the user's pin
+decision requires. No such decision exists, so this lane edits neither
+`Solidity/Goals/**` nor the pin list.
 
 - **Old.** `Solidity.Goals.lowerLoopsCorrect : Prop := Unstated`
   (`Goals/Loops.lean:15`), labelled
-  `@[goal Solidity.Correctness.Lowering.lowerLoops_correct "e1-loops"]`. Its
-  planned shape (H503(4), `Correctness/Lowering/Loops/Statement.lean`) is
+  `@[goal Solidity.Correctness.Lowering.lowerLoops_correct …]`. Its planned shape
+  (set by the user's pin decision, `Correctness/Lowering/Loops/Statement.lean`) is
   Source-based: a relational `LowersTo` spec of the raw `lowerLoops`, composed
   with `Loops.LoopFamilyCorrect`. Its drafts are:
   - `Total.LowerLoopsCorrectContract b i decode`
@@ -285,7 +287,7 @@ list.
   statement is one equality of two runs in `Solidity/Semantics`, and its only
   premise is the pass's success.
 - **Pin row that changes.** `Goals/Pins/Stable.lean:16`,
-  `#goal_pin Solidity.Goals.lowerLoopsCorrect "H503" gp_bytes …`. Its digest is
+  `#goal_pin Solidity.Goals.lowerLoopsCorrect … gp_bytes …`. Its digest is
   recomputed with `#goal_pin_digest Solidity.Goals.lowerLoopsCorrect gp_fuel 48`,
   and its decision id becomes the new H-number.
 - **Lean consumers that move with it.** These keep their text, but their
@@ -306,11 +308,11 @@ list.
   `docs/operation-overflow-reference.md` and
   `docs/audits/semantic-fidelity.md`, and are updated when those families
   retire.
-- **What it leaves open.** Until step ss6 (proposed follow-up steps below), production
-  elaboration still calls the raw `lowerLoops`. A proof of the re-pointed goal
-  would then certify the typed pass, not the running elaborator. Two
-  alternatives:
-  - re-point only after ss6, so that the elaborator emits `XProg` and calls
+- **What it leaves open.** Until the elaborator emits `XProg` (proposed
+  follow-up steps below), production elaboration still calls the raw
+  `lowerLoops`. A proof of the re-pointed goal would then certify the typed
+  pass, not the running elaborator. Two alternatives:
+  - re-point only after that step, so that the elaborator emits `XProg` and calls
     `XProg.lowerLoops`;
   - add a second conjunct now: the elaborated `Prog` of the raw pipeline equals
     `XProg.lowerLoops` of the elaborated `XProg`.
@@ -406,8 +408,8 @@ The line counts are ceilings, not savings.
 | `Correctness/Lowering/Sim/**` | 23,410 | same | same |
 | `Correctness/Lowering/Unchecked/**` (Source `EM` laws) | 2,247 | typed `uncheck` theorem | none outside the area |
 | `Correctness/Lowering/Checker/**` (contract on raw `lowerLoops`) | 1,049 | the statement above | `Goals/Loops.lean` re-pin |
-| `Correctness/Lowering/Loops/**` | 2,425 | `lowerLoopsCorrect` | its target-side flag lemmas (via `G19`) are worth keeping |
-| `Lowering/{V07,V08,StorageOps,Readonly,P8,P8b,P9,G16,G17,G19}/**` (Source↔intrinsic agreement through `V07.ContextMap`) | 109,042 | per-pass theorems; whole-program correctness is already `whole_program` | `G19` and `G16` target-side lemmas, `Lowering/P8`/`V07` importers of `Frontend/Static` |
+| `Correctness/Lowering/Loops/**` | 2,425 | `lowerLoopsCorrect` | its target-side flag lemmas (from the `Lowering/` folder with `AssignmentReturnFlag.lean`) are worth keeping |
+| `Lowering/**`, all ten subfolders: `V07`, `V08`, `StorageOps`, `Readonly`, `P8`, `P8b`, `P9` and the ones with `PanicGuard.lean` (arithmetic), `OperandStore.lean` (conditionals, index capture) and `AssignmentReturnFlag.lean` (loops, return flags) (Source↔intrinsic agreement through `V07.ContextMap`) | 109,042 | per-pass theorems; whole-program correctness is already `whole_program` | target-side lemmas for arithmetic guards and for loops and return flags, `Lowering/P8`/`V07` importers of `Frontend/Static` |
 | `Frontend/Static/Infer*.lean` | 2,323 | elaborator completeness | none once Source retires |
 | `Frontend/SolcJson/**` → `Syn` | 14,316 (4,440 unreached by the facade, direction audit) | `Frontend/ExecutableAst` | test fixtures |
 
@@ -427,47 +429,50 @@ solc and the SolKey TestSuite. This is a judgement for the user (Q-SS1-XCHECK).
 ## Proposed follow-up steps
 
 These are proposals; none is opened. Each step lands in merges of at most 500
-net Lean lines (`scripts/lean-budget/allow.json`, `cap`, H4692). The
-prototype of step ss2 stays on this lane's branch at commit `9b8865a8`.
+net Lean lines (`scripts/lean-budget/allow.json`, `cap`, set by the user). The
+prototype of the surface layer stays on this lane's branch at commit `9b8865a8`.
 
 **Prerequisites for every step:**
 - **Q-SS1-SURFACE:** adopting `XProg` as the compiler source.
-- **Un-parking (H9970).** `lowerLoopsCorrect` is in `closure.parked_goals`,
-  so a `Lean-Goal:` trailer naming it is refused. Growth of the budgeted area
-  `Solidity/Semantics` therefore needs that goal un-parked first, or a goal of
-  its own.
+- **Un-parking (parked by the user).** `lowerLoopsCorrect` is in
+  `closure.parked_goals`, so a `Lean-Goal:` trailer naming it is refused. Growth
+  of the budgeted area `Solidity/Semantics` therefore needs that goal un-parked
+  first, or a goal of its own.
 - Steps that retire code also need Q-SS1-GOALS and Q-SS1-XCHECK.
 
 | Step | Write scope | Lands | Goal | Retires | Size, merges |
 |---|---|---|---|---|---|
-| ss2-surface-layer | `Solidity/Semantics/Surface/**`, its module-map fragment, generated roots | `Surface.Syntax`, `.Run`, `.Lower`, a `*Checks*` module (the prototype at `9b8865a8`); `LowerLoopsCorrect` stated | advances `lowerLoopsCorrect` (`LowerLoopsCorrect` is its proposed statement); proves `Prog.surface_run`, `Prog.surface_runTop` | nothing | 497 lines, 1 merge |
-| ss3-surface-fuel | `Solidity/Semantics/Surface/**` | a `runF` twin of `XStmt.run` with its approximation lemma (as `Prog.runF_approx`); fixed-input kernel checks of `break`, `continue`, `return` and halts, by `decide` | none | nothing | ~250–400 lines, 1 merge |
-| ss4-lower-loops-proof | `Solidity/Semantics/Surface/LowerCorrect/**` | the proof plan above | proves `Solidity.LowerLoopsCorrect` | nothing yet | 1.5–3k lines in 4–6 merges: (a) drop/thin/`evalT` weakening helpers, (b) `stmt`, jumps, `ite`, `block`, guarded sequences, (c) `for`, (d) `do … while`, (e) the top level |
-| ss5-goal-repoint | `Solidity/Goals/Loops.lean`, `Solidity/Goals/Pins/Stable.lean` | the one-line re-point and its recomputed pin | closes `Solidity.Goals.lowerLoopsCorrect` once ss4 and ss6 hold | nothing | ~10 lines; needs a `Goal-Change: H<n>` decision (Q-SS1-PIN) |
-| ss6-elab-to-surface | `Solidity/Syntax/Elab/**` | the elaborator emits `XProg` and calls `XProg.lowerLoops`; a script compares the elaborated `Prog` of the existing corpus before and after, and lists every difference | makes the pass that ss4 proves the production pass | the raw loop lowering in `Syntax/Elab/Lower.lean` (2,829 lines in all), its `Elab/Measure*` proofs, and the kernel-totality contract (re-pinned) | net negative expected; 2–4 merges; rebuilds about 120 direct importers |
-| ss7-typed-uncheck | `Solidity/Semantics/Surface/**`, `Solidity/Syntax/Elab/**` | the typed `uncheck` pass and its theorem; the value half of `lowerReturns` stays in elaboration | a new goal of its own | `Correctness/Lowering/Unchecked/**` (2,247 lines) once the theorem holds | ~600–1,000 lines, 2 merges |
-| ss8-elab-complete | a new goal module, `Solidity/Syntax/Elab/Complete/**` | `erase`, `Accepted`, and elaborator completeness | a new goal `elabComplete` (H666 goal module) | `Frontend/Static/Infer*.lean` (2,323 lines); B's typing core (~4.3k lines) once Source retires | 2–4k lines, 5–8 merges |
-| ss9-retire-lowering | `Solidity/Lowering/**`, `Solidity/Correctness/Lowering/**` | removal rebuilds, one family per merge, in the retirement table's order; the mutation re-run after each | re-points or closes `loweringBySimulation` V1–V3, `SessionLift` and `CoupledRefinement`, as Q-SS1-GOALS decides | up to 220,544 lines (`Lowering/**` 109,042 and `Correctness/Lowering/**` 111,502), keeping the target-side `G16`/`G19` lemmas ss4 uses | negative; one family per merge |
-| ss10-retire-source | `Solidity/Source/**`, the importers in Backend (102 files) and Yul (72) | migration of each importer to the `Semantics` run, then removal | none | up to 60,791 lines | negative; many merges; Backend and Yul are frozen areas, so a migration that adds lines there needs its own budget step |
-| ss11-one-solc-door | `Solidity/Frontend/SolcJson/**`, `Solidity/Frontend/ExecutableAst/**`, their tests | solc JSON tests moved to `ExecutableAst`, then `SolcJson` → `Syn` removed | none | `Frontend/SolcJson/**` (14,316 lines) | negative |
+| Surface layer | `Solidity/Semantics/Surface/**`, its module-map fragment, generated roots | `Surface.Syntax`, `.Run`, `.Lower`, a `*Checks*` module (the prototype at `9b8865a8`); `LowerLoopsCorrect` stated | advances `lowerLoopsCorrect` (`LowerLoopsCorrect` is its proposed statement); proves `Prog.surface_run`, `Prog.surface_runTop` | nothing | 497 lines, 1 merge |
+| Fuel-bounded surface run | `Solidity/Semantics/Surface/**` | a `runF` twin of `XStmt.run` with its approximation lemma (as `Prog.runF_approx`); fixed-input kernel checks of `break`, `continue`, `return` and halts, by `decide` | none | nothing | ~250–400 lines, 1 merge |
+| Loop lowering proof | `Solidity/Semantics/Surface/LowerCorrect/**` | the proof plan above | proves `Solidity.LowerLoopsCorrect` | nothing yet | 1.5–3k lines in 4–6 merges: (a) drop/thin/`evalT` weakening helpers, (b) `stmt`, jumps, `ite`, `block`, guarded sequences, (c) `for`, (d) `do … while`, (e) the top level |
+| Goal re-point | `Solidity/Goals/Loops.lean`, `Solidity/Goals/Pins/Stable.lean` | the one-line re-point and its recomputed pin | closes `Solidity.Goals.lowerLoopsCorrect` once the loop lowering proof and the elaborator switch hold | nothing | ~10 lines; needs a `Goal-Change: H<n>` decision (Q-SS1-PIN) |
+| Elaborator switch to `XProg` | `Solidity/Syntax/Elab/**` | the elaborator emits `XProg` and calls `XProg.lowerLoops`; a script compares the elaborated `Prog` of the existing corpus before and after, and lists every difference | makes the pass that the loop lowering proof covers the production pass | the raw loop lowering in `Syntax/Elab/Lower.lean` (2,829 lines in all), its `Elab/Measure*` proofs, and the kernel-totality contract (re-pinned) | net negative expected; 2–4 merges; rebuilds about 120 direct importers |
+| Typed `uncheck` | `Solidity/Semantics/Surface/**`, `Solidity/Syntax/Elab/**` | the typed `uncheck` pass and its theorem; the value half of `lowerReturns` stays in elaboration | a new goal of its own | `Correctness/Lowering/Unchecked/**` (2,247 lines) once the theorem holds | ~600–1,000 lines, 2 merges |
+| Elaborator completeness | a new goal module, `Solidity/Syntax/Elab/Complete/**` | `erase`, `Accepted`, and elaborator completeness | a new goal `elabComplete` (in its own goal module) | `Frontend/Static/Infer*.lean` (2,323 lines); B's typing core (~4.3k lines) once Source retires | 2–4k lines, 5–8 merges |
+| Lowering retirement | `Solidity/Lowering/**`, `Solidity/Correctness/Lowering/**` | removal rebuilds, one family per merge, in the retirement table's order; the mutation re-run after each | re-points or closes `loweringBySimulation` V1–V3, `SessionLift` and `CoupledRefinement`, as Q-SS1-GOALS decides | up to 220,544 lines (`Lowering/**` 109,042 and `Correctness/Lowering/**` 111,502), keeping the target-side arithmetic-guard and loop-flag lemmas the loop lowering proof uses | negative; one family per merge |
+| Source retirement | `Solidity/Source/**`, the importers in Backend (102 files) and Yul (72) | migration of each importer to the `Semantics` run, then removal | none | up to 60,791 lines | negative; many merges; Backend and Yul are frozen areas, so a migration that adds lines there needs its own budget step |
+| Single solc door | `Solidity/Frontend/SolcJson/**`, `Solidity/Frontend/ExecutableAst/**`, their tests | solc JSON tests moved to `ExecutableAst`, then `SolcJson` → `Syn` removed | none | `Frontend/SolcJson/**` (14,316 lines) | negative |
 
 **Order and parallelism:**
-- ss2 → ss3 → ss4 is one chain.
-- ss6 can run beside ss4 once ss2 lands.
-- ss5 waits for ss4 and ss6.
-- ss7 and ss8 are independent of ss4.
-- ss9 waits for ss5 and Q-SS1-GOALS.
-- ss10 waits for ss9 and Q-SS1-XCHECK.
-- ss11 can run any time after ss8.
+- Surface layer → fuel-bounded surface run → loop lowering proof is one chain.
+- The elaborator switch can run beside the loop lowering proof once the surface
+  layer lands.
+- The goal re-point waits for the loop lowering proof and the elaborator switch.
+- Typed `uncheck` and elaborator completeness are independent of the loop
+  lowering proof.
+- The lowering retirement waits for the goal re-point and Q-SS1-GOALS.
+- The Source retirement waits for the lowering retirement and Q-SS1-XCHECK.
+- The single solc door can run any time after elaborator completeness.
 - Every addition step adds code and deletes nothing. No step grows Backend,
   Yul or Lowering.
 
 **Speed warning** (contributing, design and speed):
-- ss2 adds an inductive with a run over the existing `State`. Defining it in a
-  new module keeps `Semantics/Run.lean` and its dependents from rebuilding.
-- ss6 touches `Syntax/Elab/Lower.lean` and so rebuilds the elaborator's
-  dependents: about 120 direct importers (Correctness/Elab, Examples/ElabTotal
-  and others).
+- The surface layer adds an inductive with a run over the existing `State`.
+  Defining it in a new module keeps `Semantics/Run.lean` and its dependents from
+  rebuilding.
+- The elaborator switch touches `Syntax/Elab/Lower.lean` and so rebuilds the
+  elaborator's dependents: about 120 direct importers (Correctness/Elab,
+  Examples/ElabTotal and others).
 - No `maxHeartbeats` increase is expected.
 
 ## Choices taken
@@ -481,21 +486,22 @@ prototype of step ss2 stays on this lane's branch at commit `9b8865a8`.
 - assumed: the elaborator (A) is the one checker because it alone emits the
   calculus's syntax; C contributes its completeness pattern and its resolution
   passes, not its typing core.
-- assumed: `Goals/Loops.lean` stays unchanged, because its pinned digest (H503)
-  makes any statement change a hard error and the coordinator said not to reset
-  a goal. The statement is proposed for the `Surface.Lower` module instead.
+- assumed: `Goals/Loops.lean` stays unchanged, because its pinned digest (a user
+  decision) makes any statement change a hard error and the coordinator said not
+  to reset a goal. The statement is proposed for the `Surface.Lower` module
+  instead.
 
 ## Open questions for the user
 
 - **Q-SS1-PIN** (with the user). May `Solidity.Goals.lowerLoopsCorrect`
-  become `Solidity.LowerLoopsCorrect`, with its H503 pin recomputed? The
-  coordinator refused it in this lane under H503(2); the proposal above is what
-  a `Goal-Change: H<n>` commit would do.
-- **Q-SS1-SURFACE** (with the user). Open step ss2 (see the proposed
+  become `Solidity.LowerLoopsCorrect`, with its pin recomputed? The coordinator
+  refused it in this lane under the user's pin decision; the proposal above is
+  what a `Goal-Change: H<n>` commit would do.
+- **Q-SS1-SURFACE** (with the user). Open the surface layer step (see the proposed
   follow-up steps), with write scope `Solidity/Semantics/Surface/**`, to land
   the `XProg` prototype (commit `9b8865a8`), and the steps after it?
 - **Q-SS1-PIN and Q-SS1-SURFACE** were answered "not in this lane, not now"
-  (H11544, H11549).
+  by the user.
 - **Q-SS1-GOALS** and **Q-SS1-XCHECK** are in the user's queue. Their options
   follow.
 
@@ -509,7 +515,7 @@ The goals in question:
 - `SessionLift` (`Goals/LoweringSession.lean:249`);
 - the draft `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean`).
 
-`loweringBySimulation` and `loweringBySimulationV3` are parked (H9970).
+`loweringBySimulation` and `loweringBySimulationV3` are parked by a user decision.
 
 **Option A: re-point or close them.**
 - Each goal is either closed as superseded or restated over the
@@ -521,21 +527,23 @@ The goals in question:
   intrinsic session (`intrinsicSessionSemantics`,
   `intrinsicStorageAccounting`), which it already needs.
 - **Consequences:**
-  - ss9 can retire `Correctness/Lowering/{Total,Sim}/**` (105,781 lines) and
-    `Lowering/**` (109,042), keeping only the target-side lemmas the new
-    proofs use.
+  - The lowering retirement can remove `Correctness/Lowering/{Total,Sim}/**`
+    (105,781 lines) and `Lowering/**` (109,042), keeping only the target-side
+    lemmas the new proofs use.
   - Every finish-line statement then speaks of one run.
   - Each pinned goal needs its own `Goal-Change: H<n>` decision.
-  - Work credited to these goals (the e1/e2 lowering families and the
-    simulation diagrams) stops counting toward the finish line.
+  - Work credited to these goals (the loop and kernel-totality lowering families
+    and the simulation diagrams) stops counting toward the finish line.
 - **Risk:** the new statements must be at least as strong at the world level.
-  That is reviewed goal by goal before each re-point, as H503(2) requires.
+  That is reviewed goal by goal before each re-point, as the user's pin decision
+  requires.
 
 **Option B: keep them as stated.**
 - The Source goals stay, and Source and the two lowering trees stay with
-  them, so ss9 and ss10 do not run.
-- ss2–ss8 can still land. Their per-pass theorems on one run are extra
-  evidence and an alternative route.
+  them, so the lowering and Source retirements do not run.
+- The steps from the surface layer to elaborator completeness can still land.
+  Their per-pass theorems on one run are extra evidence and an alternative
+  route.
 - **Consequences:**
   - Finding 6 stays open: two semantics, linked only by these goals.
   - About 280k lines stay under maintenance.
