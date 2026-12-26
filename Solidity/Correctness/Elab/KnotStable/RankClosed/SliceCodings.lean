@@ -17,16 +17,19 @@ expression in it, at any depth (`stmtCount_le`).
 * `statement_count_or_raw`: no statement of `SliceGenerated R` does either, at every charge,
   except perhaps one that opens a `#sliceRaw`. Those hold what the opaque `sliceNode` returns;
   no landed bound counts calls in them (`inlineSliceOpen_raw_atoms` bounds the view only).
-  `RawOpens u` is that fact and a hypothesis here; `rawOpens_iff`: no weaker one is enough.
+  `RawOpens u` is that fact and a hypothesis here. Where `#sliceLength` is free no weaker one is
+  enough (`rawOpens_iff`).
 * **`codings` can rise there.** Opening a slice whose bound is `abi.decode(b[0:])` writes
   `#sliceDecode`, which always counts, while a scope that declares `abi.decode` counts that name
   nothing. `codings_raise` refutes `RawOpens` in each such scope from one step of `sliceNode`
   (`DecodeArm`), which is evaluated below since the kernel cannot run it.
-* `settled` is the correction: `#sliceDecode` costs what `abi.decode` does (`settled_charges`).
+* `settled` is a correction: `#sliceDecode` costs what `abi.decode` does (`settled_charges`).
+  Where the slice names are free the two costs must be equal (`decode_eq`, given `DecodeArm`).
   It differs from `codings` only in those scopes (`settled_eq`). That `RawOpens` holds with it
   is read off the arms of `sliceNode` and not proved.
 * `lex_bounds`, `count_slices`, `codings_slices`: the bounds at the pair, and the statement of
-  `RankCompose.OpenRoutes.slices`, under named hypotheses.
+  `RankCompose.OpenRoutes.slices`, under named hypotheses. Those of `codings_slices` cannot all
+  be met: beside `RawOpens`, the structural bounds fail for `codings` at `ecrecover`.
 
 No potential is defined, and `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
@@ -263,6 +266,14 @@ theorem decode_le_of_rawOpens (arm : DecodeArm) (raw : RawOpens u) (h : u "#slic
   simp only [decoded, parts, *] at this
   omega
 
+/-- **The weakest correction**: where the slice names are free, `Charges` and `RawOpens` together
+force `#sliceDecode` and `abi.decode` to cost the same. -/
+theorem decode_eq (arm : DecodeArm) (charges : Charges u) (raw : RawOpens u)
+    (h : u "#sliceRaw" = 0) (h₁ : u "#sliceDesc" = 0) (h₂ : u "#slice" = 0)
+    (h₃ : u "#sliceEnd" = 0) : u "#sliceDecode" = u "abi.decode" :=
+  Nat.le_antisymm (decode_le_of_rawOpens arm raw h h₁ h₂ h₃)
+    (Nat.le_trans (Nat.le_add_right ..) charges.decode)
+
 private theorem uncharged {sc : ElabScope} {f : String} (h : coders.contains f = false) :
     codingCost sc f = 0 := by
   simp only [codingCost, h, Bool.false_and, Bool.false_eq_true, if_false]
@@ -289,7 +300,8 @@ theorem codings_statement (sub : ∀ e a, R e a → CodingsWithin e a) (sc : Ela
     stmtCount (codingCost sc) s ≤ codings sc e :=
   statement_count raw (fun e a h => sub e a h sc) h
 
-/-- **At `codings`, `RawOpens` fails in every scope that declares `abi.decode`**: the free
+/-- **At `codings`, `RawOpens` fails in every scope that declares `abi.decode`**, given
+`DecodeArm`, which is evaluated below and not proved: the free
 `abi.decode` of `decodedStart` becomes a `#sliceDecode`, which counts one. -/
 theorem codings_raise (arm : DecodeArm) (sc : ElabScope)
     (declared : sc.funs.all (·.1 != "abi.decode") = false) : ¬ RawOpens (codingCost sc) := by
@@ -298,7 +310,7 @@ theorem codings_raise (arm : DecodeArm) (sc : ElabScope)
     (uncharged (by decide)) (uncharged (by decide))
   simp [codingCost, coders, declared] at this
 
-/-- **The correction**: `#sliceDecode` costs what the `abi.decode` it requests costs. -/
+/-- **A correction**: `#sliceDecode` costs what the `abi.decode` it requests costs. -/
 def settled (u : String → Nat) (f : String) : Nat :=
   if f = "#sliceDecode" then u "abi.decode" else u f
 
@@ -323,17 +335,23 @@ theorem settled_eq (sc : ElabScope) (undeclared : sc.funs.all (·.1 != "abi.deco
 theorem settled_codings_charges (sc : ElabScope) : Charges (settled (codingCost sc)) :=
   settled_charges (codings_charges sc).element (uncharged (by decide))
 
-/-- Hoisting does not raise the corrected count either, at every measured knot. -/
-theorem outputsWithin_settled [FreshNames] {α : Type} [WellFoundedRelation α]
-    [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract) :
-    OutputsWithin (fun e a => ∀ sc, count (settled (codingCost sc)) a ≤
-      count (settled (codingCost sc)) e) (knotWith μ C) := fun e sc v run sc' => by
-  refine Nat.le_trans (Nat.le_of_eq (outputs_count_zero μ C (fun f h => ?_) e sc v run))
-    (Nat.zero_le _)
+/-- They are zero on the silent calls. -/
+theorem settled_silent (sc : ElabScope) (f : String) (h : Silent f) :
+    settled (codingCost sc) f = 0 := by
   unfold settled
   split
   · subst f; exact absurd h (coder_not_silent (by decide))
-  · exact codingCost_silent sc' f h
+  · exact codingCost_silent sc f h
+
+/-- **Hoisting raises neither a count nor the weight**, at every measured knot and at all charges
+that are zero on the silent calls. -/
+theorem outputsWithin_count [FreshNames] {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract)
+    {w : ElabScope → String → Nat} (silent : ∀ sc f, Silent f → w sc f = 0) :
+    OutputsWithin (fun e a => (∀ sc, count (w sc) a ≤ count (w sc) e) ∧ RankPotential.Within C e a)
+      (knotWith μ C) := fun e sc v run =>
+  ⟨fun sc' => Nat.le_trans (Nat.le_of_eq (outputs_count_zero μ C (silent sc') e sc v run))
+    (Nat.zero_le _), RankPotential.outputsWithin_knotWith μ C e sc v run⟩
 
 /-! The facts about the `partial` functions, evaluated: `DecodeArm`; then, at `decodedStart`, the
 largest count that opening it writes beside the count of the slice. It rises for `codings` in a
@@ -355,12 +373,13 @@ private def declares : ElabScope := { funs := [("abi.decode", { params := [], bo
 section Pair
 variable {d q : Call → ElabScope → Nat} {C : Contract}
 
-/-- **The bounds at the pair**, where `d` does not rise and `q` meets the same bounds in `Nat`. -/
-theorem lex_bounds
-    (request : ∀ sc e a, SliceRequest R e a → d (.hoist a) sc ≤ d (.hoist e) sc)
-    (statement : ∀ sc e s, SliceGenerated R e s → d (.stmt s) sc ≤ d (.hoist e) sc)
-    (B : BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) q) :
-    BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (CallLexLift.pair d q) where
+/-- **The bounds at the pair**, where `d` does not rise and `q` meets the same bounds in `Nat`, for
+any requests `Q` and statements `G`; used at `SliceRequest R` and `SliceGenerated R`. -/
+theorem lex_bounds {Q : RawExpr → RawExpr → Prop} {G : RawExpr → RawStmt → Prop}
+    (request : ∀ sc e a, Q e a → d (.hoist a) sc ≤ d (.hoist e) sc)
+    (statement : ∀ sc e s, G e s → d (.stmt s) sc ≤ d (.hoist e) sc)
+    (B : BuiltinBoundsV2 Q G q) :
+    BuiltinBoundsV2 Q G (CallLexLift.pair d q) where
   request sc e a h := pair_lt (request sc e a h) (B.request sc e a h)
   statement sc e s h := pair_lt (statement sc e s h) (B.statement sc e s h)
 
@@ -400,9 +419,11 @@ abbrev SlicesBelow (C : Contract) (p : Call → ElabScope → Nat × Nat) (k : D
   It fails for `d` at `codingCost`: `ecrecover` requests an `abi.encode`, which counts more
   (`requests_raise`), so `w` must charge `ecrecover` for it;
 * `B`, at the final `q`: `et3r-rank-closed-builtin-routes`. `et3r-rank-closed-slice-decode-costs`
-  has the inequalities at the landed potential, but for the statements that open a view;
-* `out` and `sub`: `outputsWithin_codings` (`et3r-rank-closed-output-codings`), or
-  `outputsWithin_settled`;
+  has the inequalities at the landed potential, but for the statements that open a view. For a
+  `#sliceRaw` that part is a strict bound on what `sliceNode` returns: like `raw`, it has no step;
+* `out` and `sub`: `outputsWithin_count`, whose relation also keeps the weight, which `B` needs
+  at the held index. For `codings` it is `outputsWithin_codings_weight`
+  (`et3r-rank-closed-output-codings`);
 * `raw`: no step yet. It needs `sliceOpen` and `sliceNode` with equations the kernel can use. -/
 theorem count_slices (counts : Counts w d) (charges : ∀ sc, Charges (w sc))
     (raw : ∀ sc, RawOpens (w sc)) (sub : ∀ e a, R e a → ∀ sc, count (w sc) a ≤ count (w sc) e)
@@ -413,9 +434,10 @@ theorem count_slices (counts : Counts w d) (charges : ∀ sc, Charges (w sc))
     (count_bounds counts charges raw sub B) out f args sc st memo selected dedicated
 
 /-- **The slice route with `codings` in front**, under the hypotheses of `count_slices`. As `codings`
-stands they cannot all be met: `raw` asks for every scope, and `codings_raise` refutes it in one
-that declares `abi.decode`; `structural` fails at `ecrecover` (`requests_raise`). The form to use is
-`count_slices`, at charges corrected by `settled` and for `ecrecover`. -/
+stands they cannot all be met: `raw` asks for every scope, and `codings_raise` refutes it, given
+`DecodeArm`, in one that declares `abi.decode`; `structural` fails at `ecrecover`
+(`requests_raise`). The form to use is `count_slices`, at charges corrected by `settled` and for
+`ecrecover`. -/
 theorem codings_slices (counts : Counts codingCost d) (raw : ∀ sc, RawOpens (codingCost sc))
     (sub : ∀ e a, R e a → CodingsWithin e a)
     (structural : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
