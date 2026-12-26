@@ -357,15 +357,17 @@ theorem XProg.runTop_wk (τ : State C Γ) (d : TEnv C τ.H Δ) :
     (P.wk h).2.2.runTop (τ.lift h d) = liftedT h d (P.runTop τ) := by
   apply TWkRel.eq_lifted
   unfold XProg.runTop
-  have hr := XProg.run_wk P h τ d
-  revert hr
-  generalize P.run τ = r₀
-  generalize (P.wk h).2.2.run (τ.lift h d) = r
-  intro hr
-  rcases hr.ends with ⟨_, rfl, rfl⟩ | ⟨_, _, rfl, rfl, hab⟩ | ⟨_, _, _, rfl, rfl, hab⟩
-  · rfl
-  · exact TWkRel.drop (XProg.wk_over P h) hab
-  · exact hab
+  cases hr : P.run τ with
+  | error e => rw [XProg.run_wk_halt P h d hr]; rfl
+  | ok x =>
+    cases x with
+    | normal a =>
+      obtain ⟨d', hd, h₁⟩ := XProg.run_wk_normal P h d hr
+      rw [h₁]
+      have hab : TWkRel (P.wk h).2.1 (TEnv.off h d) (.ok a)
+          (.ok ⟨a.st.lift (P.wk h).2.1 d', a.ext⟩) := ⟨d', hd, rfl⟩
+      exact TWkRel.drop (XProg.wk_over P h) hab
+    | jump j a => rw [XProg.run_wk_jump P h d hr]; exact TWkRel.of_eq rfl
 
 end Ends
 
@@ -397,15 +399,9 @@ end SurfaceWk
 
 end Solidity
 
--- `XStmt.wk_over`, `XProg.wk_over`, `XStmt.run_wk` and `XProg.run_wk` are used by
--- the theorems pinned here, so these pins bound their axioms too.
+-- The scope and run lemmas above are used by `XProg.runTop_wk`, so its pin bounds
+-- their axioms too.
 /-- info: 'Solidity.Prog.surface_wk' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.Prog.surface_wk
-/-- info: 'Solidity.XProg.run_wk_normal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XProg.run_wk_normal
-/-- info: 'Solidity.XProg.run_wk_jump' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XProg.run_wk_jump
-/-- info: 'Solidity.XProg.run_wk_halt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XProg.run_wk_halt
 /-- info: 'Solidity.XProg.runTop_wk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XProg.runTop_wk

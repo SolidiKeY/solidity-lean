@@ -1,0 +1,58 @@
+{
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.body_bounded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.checked_add": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.filled_42": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.filled_bounded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.filled_writeLit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.unchecked_outcome": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.unchecked_unbounded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.writeLit_conforms": [
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.writeTotal_filled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.writeTotal_not_conforms": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.writeTotal_outside": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/AssemblyLocal.lean:Solidity.Examples.PartialVerification.AssemblyLocal.writeTotal_unbounded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
