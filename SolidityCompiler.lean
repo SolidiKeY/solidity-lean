@@ -293,16 +293,17 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreases.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreasesV2
@@ -446,6 +447,7 @@ import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Surface.CompiledCode
+import Solidity.Correctness.Surface.Frame
 import Solidity.Correctness.Surface.Invariants
 import Solidity.Correctness.Surface.VerifiedRuns
 import Solidity.Dedup.Preserved
@@ -671,6 +673,7 @@ import Solidity.Semantics.Surface.LowerCorrect.Sequence
 import Solidity.Semantics.Surface.LowerCorrect.Straight
 import Solidity.Semantics.Surface.LowerCorrect.Thinned
 import Solidity.Semantics.Surface.LowerCorrect.Top
+import Solidity.Semantics.Surface.Unroll
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
