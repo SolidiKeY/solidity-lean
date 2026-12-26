@@ -1,0 +1,35 @@
+{
+ "Solidity/Examples/NonVacuity/SurfaceLowering.lean:Solidity.SurfaceNonVacuity.doProg_once": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SurfaceLowering.lean:Solidity.SurfaceNonVacuity.empty_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SurfaceLowering.lean:Solidity.SurfaceNonVacuity.every_form": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SurfaceLowering.lean:Solidity.SurfaceNonVacuity.iteProg_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SurfaceLowering.lean:Solidity.SurfaceNonVacuity.revertProg_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SurfaceLowering.lean:Solidity.SurfaceNonVacuity.stray_excluded": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SurfaceLowering.lean:Solidity.SurfaceNonVacuity.strayProg_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

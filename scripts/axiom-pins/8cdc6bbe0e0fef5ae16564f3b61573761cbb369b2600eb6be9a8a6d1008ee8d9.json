@@ -1,0 +1,42 @@
+{
+ "Solidity/Correctness/Surface/CompiledCode.lean:Solidity.SurfaceCompiled.exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/CompiledCode.lean:Solidity.SurfaceCompiled.fault_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/CompiledCode.lean:Solidity.SurfaceCompiled.one_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/CompiledCode.lean:Solidity.SurfaceCompiled.revert_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/CompiledCode.lean:Solidity.SurfaceCompiled.success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/CompiledCode.lean:Solidity.SurfaceCompiled.Witness.accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/CompiledCode.lean:Solidity.SurfaceCompiled.Witness.compiled_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/CompiledCode.lean:Solidity.SurfaceCompiled.Witness.runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

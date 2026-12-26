@@ -1,0 +1,72 @@
+{
+ "schemaVersion": 2,
+ "family": "Inheritance",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/Inheritance/ModifierOverride.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "6c1fe7ceb4f574ca0d4c502ce294bb3d7394173c85dd7ebab652c1adf2280416",
+    "fixture": "fixtures/Inheritance/ModifierOverride.sol",
+    "fixtureSha256": "79fd9ce2c5cd78f75ba49f8a5c9108e8050366c93f3dbf3e60d628f2bd365b8e"
+   },
+   "workload": {
+    "path": "Inheritance/ModifierOverrideState.sol",
+    "sha256": "4a63c79f6d101caaa07c569c994acd4a18f8b4cf114068c0ce4c8442453a37ee"
+   },
+   "contract": "ModifierOverrideState",
+   "operations": [
+    {
+     "contract": "C",
+     "signature": "f2()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "data": "1"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Inheritance/SuperInConstructor.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "ca7e8880e9a50b5e98224dc7a19e37ba2270bb388e7a5c242f3d7ed83633d66c",
+    "fixture": "fixtures/Inheritance/SuperInConstructor.sol",
+    "fixtureSha256": "ef7b7b9f3301152234d0bf62e9cf88b09ddacf591fa5d41f07f400c91d5c738d"
+   },
+   "workload": {
+    "path": "Inheritance/SuperInConstructorState.sol",
+    "sha256": "50e80fb6c9e636eff29e64f332135458211524972ba3293ee8bd75a0228a2cda"
+   },
+   "contract": "SuperInConstructorState",
+   "operations": [
+    {
+     "contract": "D",
+     "signature": "f()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "data": "15"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}

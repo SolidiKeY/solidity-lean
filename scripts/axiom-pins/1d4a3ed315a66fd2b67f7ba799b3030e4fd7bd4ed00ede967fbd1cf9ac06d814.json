@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/StorageMapping.lean:Solidity.Examples.TotalSpecs.StorageMapping.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
