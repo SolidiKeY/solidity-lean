@@ -444,12 +444,36 @@ theorem maximum_true_not_total {ens frame} :
   TotalSpec.not_of_reverts emptyArray trivial
     ⟨_, maximum_empty emptyArray (by unfold emptyArray; decide +kernel), .inl rfl⟩
 
--- The results rest on the standard axioms only.
-open Lean Elab Command in run_elab do
-  for decl in [``maximum_returns, ``maximum_empty, ``empty_first_read, ``maximum_keeps,
-      ``maximum_total, ``maximum_call_reverts, ``ensures_determine, ``maximum_true_not_total] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.maximum_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms maximum_returns
+
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.maximum_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms maximum_empty
+
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.empty_first_read' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms empty_first_read
+
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.maximum_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms maximum_keeps
+
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.maximum_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms maximum_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.maximum_call_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms maximum_call_reverts
+
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.ensures_determine' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ensures_determine
+
+/-- info: 'Solidity.Examples.TotalSpecs.Maximum.maximum_true_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms maximum_true_not_total
 
 end Solidity.Examples.TotalSpecs.Maximum
