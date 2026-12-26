@@ -1,0 +1,15 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.bytesPure_count": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.fnPure_count": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.orderNamed_count": [
+  "Quot.sound",
+  "propext"
+ ]
+}
