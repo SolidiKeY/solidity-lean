@@ -270,4 +270,8 @@ theorem lexCallTailBelow [FreshNames] (b : LexTailBounds C R g p) (k : DecodeKno
         (ElabV3.weightedRank C (pair g p) (.hoist (.call f args)) sc) k f args sc st memo :=
   callTailBelow_of_outputsV2 b.boundsV2 k outputs
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailLexLift.LexTailBounds.boundsV2' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms LexTailBounds.boundsV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailLexLift.lexCallTailBelow' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lexCallTailBelow
 end Solidity.ElabKnotLaws.RankClosed.TailLexLift
