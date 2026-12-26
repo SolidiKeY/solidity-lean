@@ -449,6 +449,7 @@ import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Surface.CompiledCode
+import Solidity.Correctness.Surface.Frame
 import Solidity.Correctness.Surface.Invariants
 import Solidity.Correctness.Surface.VerifiedRuns
 import Solidity.Dedup.Preserved

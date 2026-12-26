@@ -2867,6 +2867,7 @@ import Solidity.Correctness.Sim.Lang
 import Solidity.Correctness.Sim.Observation
 import Solidity.Correctness.Sim.Steps
 import Solidity.Correctness.Surface.CompiledCode
+import Solidity.Correctness.Surface.Frame
 import Solidity.Correctness.Surface.Invariants
 import Solidity.Correctness.Surface.VerifiedRuns
 import Solidity.Counterexamples.DeleteFamilyGenericOverlap
