@@ -1,0 +1,26 @@
+{
+ "Solidity/Semantics/Surface/Annotations.lean:Solidity.XProg.AnnEq.ext_eq": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Annotations.lean:Solidity.XProg.AnnEq.lowerLoops_error_iff": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Annotations.lean:Solidity.XProg.AnnEq.lowerLoops_ok_iff": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Annotations.lean:Solidity.XProg.AnnEq.lowerLoops_run_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Annotations.lean:Solidity.XProg.AnnEq.run_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Annotations.lean:Solidity.XProg.AnnEq.runTop_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
