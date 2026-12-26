@@ -26,12 +26,13 @@ that also serves it; it is not `rankV3`.
 the gas. Further potentials serve the families below; that one potential serves all is not
 shown, and value declarations but `uint x = 1;`, assignments and lowered loops that are not
 `quiet`, `revertRaw` and a declaration from a decoded slice have no potential here.
-`extraWeight` serves wrapped pushes and a compound assignment whose prepared operands request
-nothing. Reference declarations, and the base of a slice, are shown only at a `settled`
-right-hand side that requests nothing, and a decoded slice only where it is open already
-(`decodeWeight`). Tuples need a cost that depends on the right-hand side (`tuplePotential`):
-`tuple_assign` and `tuple_decl` assume that the pure passes do not raise that cost, and exclude
-slices and a scope that shadows function values. -/
+`extraWeight` serves wrapped pushes, custom errors where no reference is encoded, and a compound
+assignment whose prepared operands request nothing; `errorWeight` serves every custom revert.
+Reference declarations, and the base of a slice, are shown only at a `settled` right-hand side
+that requests nothing, and a decoded slice only where it is open already (`decodeWeight`).
+Tuples need a cost that depends on the right-hand side (`tuplePotential`): `tuple_assign` and
+`tuple_decl` assume that the pure passes do not raise that cost, and exclude slices and a scope
+that shadows function values. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
@@ -493,6 +494,26 @@ def extraWeight : Call → ElabScope → Nat
   | .stmt s, sc => heavyWeight (.stmt s) sc + extra s
   | _, _ => 0
 
+omit [FreshNames] in
+private theorem extra_light {R : RawExpr → RawExpr → Prop} {e : RawExpr} {i : Call}
+    (request : ElabAgree.HoistCallTailDecreases.Requests C R e i) (sc : ElabScope) : extraWeight i sc < 1000 := by
+  induction request with
+  | call | named => simp [extraWeight]
+  | operand _ _ ih => exact ih
+  | @generated e s h =>
+    have light := generated_light h sc
+    have more : extra s ≤ 300 := by
+      cases h with
+      | power T r i _ _ m =>
+        simp only [ElabAgree.HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at m
+        rcases m with rfl | rfl <;> simp [extra]
+      | shortCircuit x _ _ m | ternary T x _ m =>
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at m
+        rcases m with rfl | rfl | rfl <;> simp [extra]
+      | assign | opAssign => simp [extra]
+    simp only [extraWeight]
+    omega
+
 /-- Push arithmetic inside `unchecked`, at every operator and operand. -/
 theorem extra_push (s : RawStmt) (sc st memo) (wraps : sc.unchecked = true)
     (form : (∃ op b r, s = .pushOpAssign op b r) ∨ ∃ op b, s = .pushIncDec op b) :
@@ -500,6 +521,61 @@ theorem extra_push (s : RawStmt) (sc st memo) (wraps : sc.unchecked = true)
   refine anyWrappedPush s sc st memo wraps form fun _ _ _ _ _ _ _ t ht => ?_
   rcases form with ⟨_, _, _, rfl⟩ | ⟨_, _, rfl⟩ <;> cases ht <;>
     simp [extraWeight, heavyWeight, weightAt, extra, generated, leafWeight]
+
+/-- `revert e(args);`, whatever the arguments. -/
+theorem extra_revertErr (e : String) (args : List RawExpr) (sc st memo) (flat : FlatData C sc e) :
+    StmtSelectedDecreasesAt C extraWeight (.revertErr e args) sc st memo :=
+  anyRevertErr (R := fun _ _ => True) (fun _ _ _ _ => trivial) e args sc st memo flat fun _ _ _ _ _ _ request =>
+    Nat.lt_of_lt_of_le (extra_light C request sc) (by simp [extraWeight, extra])
+
+/-- One for a custom revert and nothing for any other request. -/
+def errorWeight : Call → ElabScope → Nat
+  | .stmt (.revertErr ..), _ => 1
+  | _, _ => 0
+
+/-- `revert e(args);`, whatever the arguments, the data kept and the callback: `errorWeight` is
+above every statement the encoder issues. It charges those nothing, so this does not show a
+bound for a potential that also descends into the encoder's loops. -/
+theorem error_revert (e : String) (args : List RawExpr) (sc st memo) :
+    StmtSelectedDecreasesAt C errorWeight (.revertErr e args) sc st memo := by
+  refine anyRevertData (R := fun _ _ => True) (S := fun _ => True) (fun _ _ _ _ => trivial) trivial e args sc st memo fun _ _ _ =>
+    ⟨fun _ _ i request => ?_, fun _ _ s data => ?_⟩
+  · have light := extra_light C request sc
+    unfold errorWeight
+    split
+    · simp only [extraWeight, extra] at light; omega
+    · exact Nat.one_pos
+  · have form := errorData_written data
+    cases s <;> first | exact Nat.one_pos | cases form
+
+/-- `require(c, e(args));` at a declared error, whatever the condition and the arguments. -/
+theorem extra_requireErr (c : RawExpr) (e : String) (args : List RawExpr) (sc st memo)
+    (declared : (lookupBy e C.errors).isSome = true) :
+    StmtSelectedDecreasesAt C extraWeight (.requireErr c e args) sc st memo := by
+  refine anyRequireErr (R := fun _ _ => True) (fun _ _ _ _ => trivial) c e args sc st memo declared fun _ args' w c' prep =>
+    ⟨fun i request => Nat.lt_of_lt_of_le (extra_light C request sc) (by simp only [extraWeight, extra]; omega), ?_⟩
+  rintro t els same s mem
+  have eq := congrFun same (.num 0)
+  cases prep.1 with
+  | plain => cases eq
+  | kept total =>
+    cases eq
+    cases total <;> simp at mem <;> rcases mem with rfl | rfl <;>
+      simp [extraWeight, heavyWeight, weightAt, extra, generated, leafWeight]
+  | dropped =>
+    cases eq
+    simp at mem
+    rcases mem with rfl | rfl <;> simp [extraWeight, heavyWeight, weightAt, extra, generated, leafWeight]
+
+/-- The same at an undeclared error. -/
+theorem extra_requireCall (c : RawExpr) (e : String) (args : List RawExpr) (sc st memo)
+    (absent : lookupBy e C.errors = none) :
+    StmtSelectedDecreasesAt C extraWeight (.requireErr c e args) sc st memo := by
+  refine anyRequireCall (R := fun _ _ => True) (fun _ _ _ _ => trivial) c e args sc st memo absent
+    (fun _ _ _ _ => ⟨fun i request => ?_, fun _ _ _ => ?_, fun _ => ?_⟩) fun _ => ?_
+  · rcases request with request | request <;>
+      exact Nat.lt_of_lt_of_le (extra_light C request sc) (by simp only [extraWeight, extra]; omega)
+  all_goals simp [extraWeight, heavyWeight, weightAt, extra, generated, leafWeight]
 
 /-- `l op= r;` where hoisting the prepared operands requests nothing. -/
 theorem extra_opAssign (op : BinOp) (l r : RawExpr) (sc st memo)
@@ -723,6 +799,14 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 #guard_msgs in
 #print axioms extra_push
 
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.extra_requireErr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms extra_requireErr
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.extra_requireCall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms extra_requireCall
+
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.extra_opAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms extra_opAssign
@@ -738,5 +822,9 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.slice_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms slice_decode
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.error_revert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms error_revert
 
 end Solidity.Examples.ElabTotal.StmtDecreases
