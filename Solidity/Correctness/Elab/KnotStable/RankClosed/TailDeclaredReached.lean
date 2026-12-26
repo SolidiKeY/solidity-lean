@@ -27,16 +27,12 @@ structure Bounds (C : Contract) (R : RawExpr → RawExpr → Prop)
     (res.isSome = true ∧ resNew = true ∨ res = none ∧ w = 256 ∧ resNew = false) →
     P (.callRet f args' res w false false resNew false)
 
-private def constructorFlag : Call → Bool
-  | .callRet _ _ _ _ _ ctor _ _ => ctor
-  | _ => false
-
 private theorem reached_of_bounds {P : Call → Prop} {Q : DecodeSite → Prop}
     (bounds : Bounds C R sc f args P)
     (outputs : ∀ e, Obs ((callBodyRec C k).hoist e) (fun out => R e out.2))
     (call : Dispatched C sc f args) (ordinary : f ≠ callValueName)
     (atScope : ∀ site, site.scope = sc →
-      constructorFlag site.entry = false →
+      (ElabV3.weightedRank C (fun _ _ => ()) site.entry sc).1 = sc.callRank C false →
       P site.entry → Q site)
     (site : DecodeSite) (reached : DecodeReached k
       (fun K => HoistCallResult.declaredCall C K f args) sc st memo site) : Q site := by
@@ -48,11 +44,12 @@ private theorem reached_of_bounds {P : Call → Prop} {Q : DecodeSite → Prop}
   · intro site hs
     obtain ⟨scope, request⟩ := hs
     refine atScope site scope ?_ (bounds.argument a site.entry call ordinary ha request)
-    have noCtor {a i} (r : Requests C R a i) : constructorFlag i = false := by
+    have sameRank {a i} (r : Requests C R a i) :
+        (ElabV3.weightedRank C (fun _ _ => ()) i sc).1 = sc.callRank C false := by
       induction r with
       | operand _ _ ih => exact ih
       | _ => rfl
-    exact noCtor request
+    exact sameRank request
   · have aligned := aligned_of_outputs outputs (fun s => k (.stmt s)) f args
       sc st memo v next nextMemo run
     have prepared := prepared_of_outputs outputs (fun s => k (.stmt s)) f args
@@ -68,7 +65,8 @@ private theorem reached_of_bounds {P : Call → Prop} {Q : DecodeSite → Prop}
     obtain ⟨_, _, _, entry⟩ | ⟨_, _, _, entry⟩ := result
     all_goals
       apply atScope site scope
-      · simp only [entry, constructorFlag]
+      · rw [entry]
+        rfl
       · rw [entry]
         exact bounds.declaredResult v.2 _ _ _ call ordinary declared aligned prepared length (by simp)
 
@@ -119,13 +117,14 @@ theorem lexBelow {β : Type} [WellFoundedRelation β] {p : Call → ElabScope �
       exact pay (TailCodings.declaredResult count keeps res w resNew d n found aligned length shape)
         (chargeBounds.declaredResult args' res w resNew d n found aligned prepared length shape)
         (trailing.declaredResult args' res w resNew d n found aligned prepared length shape)
-  · intro site scope ctor paid
+  · intro site scope prefixRank paid
     unfold LowerV2
     rw [scope]
     change WellFoundedRelation.rel
-      (sc.callRank C (constructorFlag site.entry), TailLexLift.pair lead p site.entry sc)
+      ((ElabV3.weightedRank C (fun _ _ => ()) site.entry sc).1,
+        TailLexLift.pair lead p site.entry sc)
       (sc.callRank C false, TailLexLift.pair lead p (.hoist (.call f args)) sc)
-    rw [ctor]
+    rw [prefixRank]
     exact Prod.Lex.right _ (TailLexLift.pays_iff.mp paid)
 
 end Solidity.ElabKnotLaws.RankClosed.TailDeclaredReached
