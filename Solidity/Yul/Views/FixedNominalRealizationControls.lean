@@ -29,12 +29,12 @@ theorem changed_replay : ∃ r : InventoryRealization FixedNominalMemory.Control
     Source.MemOK FixedNominalMemory.Controls.env FixedNominalMemory.Controls.heap.ty
       (withSourceHeap FixedNominalMemory.Controls.state r.heap) := by
   first | solve | simp only
-        | obtain ⟨r,run,_,_,_,safe,replay⟩ := codec.writeback_replay FixedNominalMemory.Controls.state
+        | obtain ⟨r,run,_,_,_,_,safe,replay⟩ := codec.writeback_replay FixedNominalMemory.Controls.state
             FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.placement .initial [entry]
             UnchangedControls.coverage (by decide) GeneratedControls.heap_profile
             FixedNominalMemory.Controls.changed _ changed_source
           have same := (congrArg Prod.snd run).symm
-          exact ⟨r,same,replay.trans (congrArg (fun s=>some ((.ok () : Except Source.Halt Unit),s)) same),
+          exact ⟨r,same,(replay _ (.refl _)).trans (congrArg (fun s=>some ((.ok () : Except Source.Halt Unit),s)) same),
             safe _ GeneratedControls.actual_MemOK⟩
 
 def readFirst (s : Source.EMState FixedNominalMemory.Controls.env

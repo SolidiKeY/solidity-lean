@@ -28,7 +28,7 @@ theorem current_MemOK : Source.MemOK env heap.ty current :=
     (Controls.changed_source _) GeneratedControls.actual_MemOK
 
 theorem current_profile : ∀ a τ d,current.2.heap.get a=some ⟨τ,d⟩ → TypeSupported env τ := by
-  apply profile_of_types heap current.2.heap
+  apply InventoryCodec.profile_of_types (TypeSupported env) heap current.2.heap
   · exact funext (fun a=>Source.Heap.write_ty heap 0 a (Source.Data.struct newFields) (by rfl))
   · exact GeneratedControls.heap_profile
 

@@ -36,7 +36,7 @@ theorem changed_then_rejected : ∃ next,
             rw [dirty_snapshot]
             rfl
           have rejected := codec.snapshotStep_reject_typed FixedMemory.Controls.placement next.1 next.2 covered
-            0 FixedMemory.Controls.f (some 2) typed dirty bad
+            0 FixedMemory.Controls.ty typed dirty bad
           exact ⟨next,step,same,rejected,codec.runSnapshots_rejected _ _ _ _ _ rejected⟩
 
 /-- The full chronological input retains the changed state and stops at the

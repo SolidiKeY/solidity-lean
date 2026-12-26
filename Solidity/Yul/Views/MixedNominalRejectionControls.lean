@@ -26,11 +26,11 @@ theorem changed_then_rejected : ∃ next,
             rw [addresses]
             have noneFields : FixedNominalMember.decodeFields next.2.placement next.2.entries
                 (env.layout.fields box) dirty (placement.address 0)=none :=
-              (codec.snapshotStep_fields placement state initial (changed (fun _=>165)) next step
+              (snapshotStep_fields placement state initial (changed (fun _=>165)) next step
                 (env.layout.fields box) dirty (placement.address 0)).trans rfl
             rw [Option.pmap_none' noneFields]
           exact ⟨next,step,same,codec.snapshotStep_reject_typed placement next.1 next.2
-            (preserved.2.2.2.2.2.2 covered) 0 .memory box typed dirty bad⟩
+            (preserved.2.2.2.2.2.2 covered) 0 ty typed dirty bad⟩
 
 theorem late_failure : ∃ next,
     codec.runSnapshots placement state initial [changed (fun _=>165),dirty,later]=⟨next,[dirty,later]⟩ ∧
