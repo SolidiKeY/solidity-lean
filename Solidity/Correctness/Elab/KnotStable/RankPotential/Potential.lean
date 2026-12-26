@@ -43,11 +43,8 @@ is in the headers of the modules under `RankClosed/`, not here.
 literal reason can cost as much as the statement (`Examples/ElabTotal/RankPotential.lean`). Of a call
 statement only the call itself is bounded (`potential_callStatement`), not its preprocessed arguments.
 
-`Potential/Layered/` has measures of an expression for a potential in a lexicographic order, which
-`narrow_conflict` does not exclude. No such potential is defined there yet, and no request is bounded.
-
-The modules under `Potential/Layered/` are to give a potential in a lexicographic order, which
-`narrow_conflict` does not exclude. They do not bound every request yet.
+`Potential/Layered/` has a potential in a lexicographic order (`layered`, in `Rank`), which
+`narrow_conflict` does not exclude. The headers there say which requests it bounds.
 
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
