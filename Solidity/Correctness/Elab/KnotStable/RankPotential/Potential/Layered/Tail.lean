@@ -2,14 +2,16 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Stat
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.CallTail
 
-/-! `layered` at the generic call tail. -/
+/-! `layered` at the generic call tail: `TailBoundsV2`, the inequalities of `CallTailBounds` in any order,
+some of them restricted (`layered_tailBounds`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabV2 ElabAgree HoistCallTailDecreases CallArm
 
 variable {C : Contract} {sc : ElabScope} {args : List RawExpr}
 
 theorem output_small {a b : RawExpr} (h : Output (Kept C) a b) :
-    (@codec codecRanks b ≤ @codec codecRanks a ∧ @codec powerRanks b ≤ @codec powerRanks a) ∧ nest b ≤ nest a := by
+    (@codec codecRanks b ≤ @codec codecRanks a ∧ @codec powerRanks b ≤ @codec powerRanks a) ∧
+      nest b ≤ nest a := by
   rcases h with ⟨x, rfl⟩ | h
   · exact ⟨⟨Nat.zero_le _, Nat.zero_le _⟩, Nat.zero_le _⟩
   · exact ⟨⟨@Pass.codecs_le codecRanks _ _ _ _ h.1, @Pass.codecs_le powerRanks _ _ _ _ h.2⟩,
@@ -293,7 +295,8 @@ theorem layered_tailBounds (C : Contract) : TailBoundsV2 C (Kept C) (layered C) 
   dispatchCapture sc f args h rest callee cast T y e s he hs := by
     obtain ⟨W, room, fit, flat⟩ := tail_room C args cast
     refine Light.below (W := 64 * W) ?_ room
-    have own : Fits C (@codec codecRanks (.call f args)) (@codec powerRanks (.call f args)) (nest (.call f args)) W e := by
+    have own : Fits C (@codec codecRanks (.call f args)) (@codec powerRanks (.call f args))
+        (nest (.call f args)) W e := by
       rcases callee_operand callee he with ha | ⟨z, rfl⟩
       · exact fit e ha
       · exact flat _ (fun _ => rfl) rfl (by simp only [layer, gate]; split <;> omega)

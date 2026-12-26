@@ -1,5 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowNode
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
+
+/-! `narrowPure`, the last pass, is a `Pass` of factor 7 (`narrowPure_pass`). It is what no potential in
+`Nat` admits at a transitive relation (`narrow_conflict`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N P : Nat}

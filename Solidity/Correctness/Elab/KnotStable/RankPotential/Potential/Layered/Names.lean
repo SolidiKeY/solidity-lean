@@ -1,5 +1,9 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+
+/-! Which callee names are conversions (`castName`), hashes (`hashName`) or counted calls (`codecRank`).
+`decide` does not evaluate `String.startsWith` and `bytesTy?`, so the facts go through character lists.
+Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 

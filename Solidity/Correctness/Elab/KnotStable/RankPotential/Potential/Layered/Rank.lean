@@ -31,7 +31,7 @@ def reads (sc : ElabScope) : RawStmt → List RawExpr
   | .call (.name f) args => [bare sc (.call f args)]
   | s => s.exprs
 
-/-- The factor of a statement over its expressions: more than the passes add (`prepared_pass`), and
+/-- The factor of a statement over its expressions: more than the passes add (`prepared_origin`), and
 more again where a statement written from the prepared expressions is elaborated. `unchecked { x++; }`
 is rewritten to `x +%= 1`. -/
 def factor : RawStmt → Nat
@@ -113,8 +113,10 @@ theorem rank_lt {a b n w z a' b' n' w' z' : Nat} (ha : a ≤ a') (hb : b ≤ b')
 theorem rank_trans {a b c : Rank} (h : WellFoundedRelation.rel a b) (l : WellFoundedRelation.rel b c) :
     WellFoundedRelation.rel a c := by
   have t {α β : Type} [WellFoundedRelation α] [WellFoundedRelation β]
-      (ta : ∀ {a b c : α}, WellFoundedRelation.rel a b → WellFoundedRelation.rel b c → WellFoundedRelation.rel a c)
-      (tb : ∀ {a b c : β}, WellFoundedRelation.rel a b → WellFoundedRelation.rel b c → WellFoundedRelation.rel a c)
+      (ta : ∀ {a b c : α}, WellFoundedRelation.rel a b → WellFoundedRelation.rel b c →
+        WellFoundedRelation.rel a c)
+      (tb : ∀ {a b c : β}, WellFoundedRelation.rel a b → WellFoundedRelation.rel b c →
+        WellFoundedRelation.rel a c)
       {a b c : α × β} (h : WellFoundedRelation.rel a b) (l : WellFoundedRelation.rel b c) :
       WellFoundedRelation.rel a c := by
     cases h with

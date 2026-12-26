@@ -1,4 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
+
+/-! The conversions `narrowPure`, the last pass, writes around an operator over operands it has
+rewritten (`unop_wrap`, `binop_wrap`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N : Nat}

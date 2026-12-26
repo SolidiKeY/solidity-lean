@@ -1,5 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Names
+
+/-! `fnPure`, the second pass, raises none of the measures (`fnPure_pass`).
+Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N P : Nat} [FreshNames]

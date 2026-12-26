@@ -1,4 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
+
+/-! `Pass` is a congruence: a pass over the parts is a pass over the node, at the same factor, and
+passes compose (`Pass.trans`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N P : Nat}
@@ -201,7 +204,8 @@ theorem Args.call {args outs : List RawExpr} (h : Args C P args outs) (f : Strin
   have w := w N (by omega)
   rw [l]
   cases c : castName f <;> cases d : hashName f <;>
-    simp only [c, d, Bool.or_true, Bool.or_false, Bool.or_self, Bool.false_eq_true, if_false, if_true, Nat.mul_add] at * <;>
+    simp only [c, d, Bool.or_true, Bool.or_false, Bool.or_self, Bool.false_eq_true, if_false, if_true,
+      Nat.mul_add] at * <;>
     refine node hP _ (by omega) low ?_ (by omega) <;> first
       | exact w
       | (rw [Nat.mul_left_comm]; exact Nat.mul_le_mul_left _ w)

@@ -3,7 +3,8 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreasesV2.Bounds
 
 /-! `layered` at one parent call, `CallBoundsV2`: in full at `#callValue`
 (`layered_callBounds_callValue`), and at any other callee that no function in scope has, all fields but
-`named` and `captured` (`layered_callBounds`). -/
+`named` and `captured` (`layered_callBounds`), two hypotheses there.
+Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional CallArm
 
@@ -67,7 +68,9 @@ theorem room_candidate [FreshNames] {res : Option (Var × PrimTy)} {g : String} 
       (bare sc (.call g as))) : Room C sc args W (candidateCall res as g) := by
   cases res with
   | none => change Light _ _ _ _ _ _ (.call (.name g) as); light; exact h
-  | some r => change Light _ _ _ _ _ _ (.assign (.name _) (.call g as)); light; exact ⟨fits_flat (fun _ => rfl) rfl (by omega), h⟩
+  | some r =>
+    change Light _ _ _ _ _ _ (.assign (.name _) (.call g as)); light
+    exact ⟨fits_flat (fun _ => rfl) rfl (by omega), h⟩
 
 theorem room_revert (W : Nat) : Room C sc args W .revert := by light
 

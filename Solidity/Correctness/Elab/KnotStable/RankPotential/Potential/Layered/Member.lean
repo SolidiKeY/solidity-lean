@@ -214,14 +214,16 @@ scoped macro "light" : tactic => `(tactic|
       List.not_mem_nil, false_implies, implies_true, and_true]))
 
 /-- The block of a checked power holds one loop, and no codec call but those of its operands. -/
-theorem power_depth [Ranks] {x y : RawExpr} {ss : List RawStmt} {s : RawStmt} (body : PowerBody x y ss)
-    (hs : s ∈ ss) : depth sc s ≤ Ranks.loop + max (codec x) (codec y) := by
+theorem power_depth [Ranks] {x y : RawExpr} {B : Nat} {ss : List RawStmt} {s : RawStmt} (body : PowerBody x y ss)
+    (hs : s ∈ ss) (hx : codec x ≤ B) (hy : codec y ≤ B) : depth sc s ≤ Ranks.loop + B := by
   have ⟨lit, _⟩ := lit_facts (C := default) ((encodePanic 0x11).map UInt8.toNat)
+  have up {n : Nat} (h : n ≤ B) : n ≤ Ranks.loop + B := Nat.le_trans h (Nat.le_add_left ..)
   cases body
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl <;>
     simp only [depth, most, mosts, reads, bare, RawStmt.exprs, RawLoopSpec.exprs, Option.toList, codec, codecs,
-      opRank, lit, List.flatMap_nil, List.nil_append] <;> omega
+      opRank, lit, List.flatMap_nil, List.nil_append, Nat.zero_add, Nat.max_le, Nat.add_le_add_iff_left,
+      Nat.zero_le, and_true, hx, hy, up]
 
 theorem power_height {x y : RawExpr} {B : Nat} {ss : List RawStmt} {s : RawStmt} (body : PowerBody x y ss)
     (hs : s ∈ ss) (one : 1 ≤ B) (hx : nest x ≤ B) (hy : nest y ≤ B) : height sc s ≤ B := by
@@ -240,10 +242,10 @@ theorem power_below {a b x y : RawExpr} {ss : List RawStmt} {s : RawStmt} (body 
     (hy : @codec codecRanks y ≤ @codec codecRanks b ∧ @codec powerRanks y ≤ @codec powerRanks b)
     (nx : nest x ≤ max 1 (nest a)) (ny : nest y ≤ max 1 (nest b)) :
     WellFoundedRelation.rel (layered C (.stmt s) sc) (layered C (.hoist (.binop .pow a b)) sc) := by
-  have c := @power_depth sc codecRanks _ _ _ _ body hs
-  have l := @power_depth sc powerRanks _ _ _ _ body hs
-  obtain ⟨_, _⟩ := hx
-  obtain ⟨_, _⟩ := hy
+  have c := @power_depth sc codecRanks _ _ _ _ _ body hs (Nat.le_trans hx.1 (Nat.le_max_left ..))
+    (Nat.le_trans hy.1 (Nat.le_max_right ..))
+  have l := @power_depth sc powerRanks _ _ _ _ _ body hs (Nat.le_trans hx.2 (Nat.le_max_left ..))
+    (Nat.le_trans hy.2 (Nat.le_max_right ..))
   have l' : @depth powerRanks sc s < @codec powerRanks (.binop .pow a b) := by
     show _ < 2 + max _ _
     have : @depth powerRanks sc s ≤ 1 + max _ _ := l

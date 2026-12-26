@@ -1,5 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Named
 import Solidity.Syntax.Elab.MeasureV3.Narrow
+
+/-! The parts of `fnPure`, the second pass: receivers and fields.
+Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N P : Nat} [FreshNames]

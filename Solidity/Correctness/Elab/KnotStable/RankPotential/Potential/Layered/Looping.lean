@@ -1,6 +1,9 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Statement
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 
+/-! `layered` at a source loop: lowering drops the loop's own count and raises no other count of codec
+calls, powers or loops (`lowered_deep`), so every statement it writes is below the loop
+(`layered_loop`), though the nesting and the weight may rise. Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabV2 ElabAgree StmtDecreases
 
@@ -95,7 +98,8 @@ private theorem notAny_some [Ranks] [FreshNames] {ks : List Abrupt} {c : RawExpr
     Obs (notAny ks (some c)) (fun e => codec e ≤ B) :=
   obs_mono (notAny_deep ks _) fun _ h => Nat.le_trans h (by simpa only [Option.toList, codecs, Nat.max_zero] using hc)
 
-private theorem notAny_none [Ranks] [FreshNames] (ks : List Abrupt) : Obs (notAny ks) (fun e => codec e ≤ 0) := notAny_deep ks _
+private theorem notAny_none [Ranks] [FreshNames] (ks : List Abrupt) : Obs (notAny ks) (fun e => codec e ≤ 0) :=
+  notAny_deep ks _
 
 private theorem heads_deep [Ranks] (heads : List String) :
     codecs (heads.map fun f => RawExpr.binop .or (.name f) (.unop .not (.name f))) = 0 := by
@@ -401,7 +405,8 @@ theorem lowered_deep [Ranks] [FreshNames] {sc sc' : ElabScope} {s : RawStmt} {ou
 /-- The passes before a loop is lowered nest nothing deeper: they rewrite its own expressions and keep
 its blocks. -/
 private theorem passes_deep [Ranks] [FreshNames] {sc : ElabScope} {Γ : ECtx} {s s' : RawStmt}
-    (loop : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') : sourceLoop s' = true ∧ depth sc s' ≤ depth sc s := by
+    (loop : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
+    sourceLoop s' = true ∧ depth sc s' ≤ depth sc s := by
   have own := loopPrepared_origin prep
   obtain ⟨s₁, s₂, order, fn, bytes⟩ := prep
   have same : s'.control = s.control :=

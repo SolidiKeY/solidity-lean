@@ -1,4 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Bytes
+
+/-! `bytesPure`, the third pass, is a `Pass` of factor 3 (`bytesPure_pass`).
+Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N : Nat}
@@ -43,7 +46,8 @@ private theorem converted_near [FreshNames] {α : Type} {Γ : ECtx} (width : α 
       (∀ a ∈ as, ∀ b, bytesPure C Γ a = .ok b → Pass C 3 a b) → as.mapM (bytesPure C Γ) = .ok outs →
       ((ps.zip as).zip outs).mapM (fun x => toBytesAt? C Γ (width x.1.1) x.1.2 x.2) = .ok converted →
       Nears C as converted
-  | [], as, outs, converted, _, _, h => by cases h; exact ⟨Nat.zero_le _, Nat.zero_le _, Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
+  | [], as, outs, converted, _, _, h => by
+    cases h; exact ⟨Nat.zero_le _, Nat.zero_le _, Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
   | _ :: _, [], outs, converted, _, _, h => by
     cases h; exact ⟨Nat.zero_le _, Nat.zero_le _, Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
   | p :: ps, a :: as, outs, converted, ih, hs, h => by

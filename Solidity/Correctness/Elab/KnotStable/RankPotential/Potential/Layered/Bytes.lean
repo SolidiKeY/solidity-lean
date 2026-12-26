@@ -1,5 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCall
 import Solidity.Syntax.Elab.MeasureV3.Foundation
+
+/-! The nodes `bytesPure`, the third pass, rewrites: an index into a `bytesN` or into bytes, and the
+conversions of operands (`Near`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N : Nat}

@@ -1,5 +1,12 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prepared
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
+
+/-! Why the order starts with a count of codec calls. The statements of an encoder nest deeper than its
+call as the type nests (`encoder_nest_rises`) and those of the decoder may nest as deep
+(`decoder_nest_same`), so `nest` cannot come first. The count drops from an encoder or `#abiDecode` to
+every statement whose expressions hold no codec call (`codec_drops`), and does not rise along
+`#sliceDecode`, `abi.decode`, `#abiDecode` (`codec_decode_chain`). That the statements production
+generates are such is not proved here, and neither is `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabAgree.HoistBuiltinDecreases
 
