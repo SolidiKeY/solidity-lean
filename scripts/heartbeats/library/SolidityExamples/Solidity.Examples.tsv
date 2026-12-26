@@ -326,7 +326,7 @@ ElabTotal.CallDecreasesV2	791	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.DeclaredCallValue	10453	c06a57018b78f631
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
-ElabTotal.HoistBuiltinDecreases	74643	c06a57018b78f631
+ElabTotal.HoistBuiltinDecreases	102070	c06a57018b78f631
 ElabTotal.HoistCallTailDecreases	46521	c06a57018b78f631
 ElabTotal.HoistCallTailDecreasesV2	42915	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
