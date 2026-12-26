@@ -1,6 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2
 import Solidity.Syntax.Elab.MeasureV3
-
 /-! # The call tail does not raise a count of calls
 
 For `g : RawExpr → Nat` and an output relation `R` with `Keeps g R` (a hypothesis here: a hoisted
@@ -14,23 +13,25 @@ that suffices. `D` holds of the declared names, which the tail calls itself.
 * A count of calls by name, summed over subexpressions, meets the conditions exactly when it
   counts neither literals of bytes nor declared names (`count_tail_iff`, `codings_tail`).
 
-**Where the count drops strictly**: `conversion`, `argument`, `lateCopy`, `structCapture`,
-`structWrite`, `base`, `push`, `redirect`, `dispatchCapture` and `dispatchTree`, but only when the
-name of the call is counted (`Paid.drop`). A declared name is not, and an undeclared built-in of an
-earlier arm never enters the tail (`Enters.later`), so for a count of those built-ins expect `≤`
-only. `valueResult` always stays equal; `declaredResult` drops exactly when the arguments together
-do (`declaredResult_iff`).
+**Where a count drops strictly.** For a count that meets the conditions, `Paid.drop` lowers the value
+by at least what the name of the call counts, at `conversion`, `argument`, `lateCopy`,
+`structCapture`, `structWrite`, `base`, `push`, `redirect`, `dispatchCapture` and `dispatchTree`. The
+drop is strict there if that name is counted; otherwise only `≤` is proved. The conditions leave
+declared names uncounted. `valueResult` is an equality, and `declaredResult` drops exactly when the
+arguments together do (`declaredResult_iff`).
 
-**Where a count can rise.** At `declaredResult` as landed: `Prepared` lets one argument be prepared
-twice (`declaredResult_raised`), so it is proved for `Aligned`. At `redirect` and `dispatchTree`,
-for a count of declared names (`redirect_raised`, `dispatchTree_raised`) or of the bytes of a panic
-(`panic_raised`).
+**Where a count is proved to rise**, each at one call and under the hypothesis of its theorem:
+* `declaredResult` as landed, since `Prepared` lets one argument be prepared twice
+  (`declaredResult_raised`); it is proved here for `Aligned` instead;
+* `redirect` and `dispatchTree`, if the declared name counts more than the call's own
+  (`redirect_raised`, `dispatchTree_raised`);
+* `dispatchTree` and `argument`, if the bytes of a panic do (`panic_raised`, `power_raised`). A power
+  in a conversion or under a `.push()` requests the same bytes; no theorem states those two.
 
 `Keeps` is not proved for any count, and `Solidity.Goals.elabKernelTotal` is not proved. -/
 namespace Solidity.ElabKnotLaws.RankClosed.TailCodings
 open Semantics ElabV2 ElabV3 ElabV3.StructLiterals CallArm ElabAgree
   ElabAgree.HoistCallTailDecreases ElabControlProof
-/-! ## Values of requests -/
 /-- The sum of `g` over a list; `most` is the maximum. -/
 def total (g : RawExpr → Nat) : List RawExpr → Nat
   | [] => 0
@@ -56,7 +57,7 @@ end
 statement `f(as);` counts the call itself among its expressions (`ElabV3.statementCallExprs`). -/
 def statement (g : RawExpr → Nat) (s : RawStmt) : Nat :=
   max (most g (statementCallExprs s)) (nested g s)
-/-- The value of a request. The result of a call counts the call at the arguments it is given. -/
+/-- The value of a request. A call's result counts the call at the arguments it is given. -/
 def value (g : RawExpr → Nat) : Call → Nat
   | .hoist e => g e
   | .stmt s => statement g s
@@ -70,12 +71,10 @@ theorem most_le {es : List RawExpr} {n : Nat} : most g es ≤ n ↔ ∀ e ∈ es
 theorem nestedList_le {ss : List RawStmt} {n : Nat} :
     nestedList g ss ≤ n ↔ ∀ s ∈ ss, statement g s ≤ n := by
   induction ss <;> simp_all [nestedList, statement, Nat.max_le, and_assoc]
-/-- A statement is at most `n` when its own expressions and its nested statements are. -/
 theorem statement_le {s : RawStmt} {n : Nat} : statement g s ≤ n ↔
     (∀ e ∈ statementCallExprs s, g e ≤ n) ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, statement g t ≤ n := by
   rw [statement, Nat.max_le, most_le]; refine and_congr_right fun _ => ?_
   cases s <;> simp [nested, RawStmt.blocks, Nat.max_le, nestedList_le] <;> grind
-/-! ## The conditions -/
 /-- **Conditions on `g` that suffice for the call tail**, on raw syntax alone. `D` holds of the names
 of declared functions, which the tail calls itself (`direct`). -/
 structure TailCount (D : String → Prop) (g : RawExpr → Nat) : Prop where
@@ -104,7 +103,6 @@ structure TailCount (D : String → Prop) (g : RawExpr → Nat) : Prop where
   direct : ∀ d args, D d → g (.call d args) ≤ total g args
 /-- `sc` declares the name `f`. -/
 abbrev Declared (sc : ElabScope) (f : String) : Prop := sc.funs.any (·.1 == f) = true
-/-- The property of `R` used here. -/
 abbrev Keeps (g : RawExpr → Nat) (R : RawExpr → RawExpr → Prop) : Prop :=
   ∀ e e', R e e' → g e' ≤ g e
 /-- The arguments of `f(args…)` pay for the request `i`, so it is at most the call. -/
@@ -113,7 +111,6 @@ structure Paid (g : RawExpr → Nat) (f : String) (args : List RawExpr) (i : Cal
   call : value g i ≤ g (.call f args)
 theorem TailCount.paid (t : TailCount D g) {i : Call} (h : value g i ≤ total g args) :
     Paid g f args i := ⟨h, Nat.le_trans h (t.arguments f args)⟩
-/-! ## Prepared arguments -/
 theorem output_le (t : TailCount D g) (keeps : Keeps g R) {a b : RawExpr} (h : Output R a b) :
     g b ≤ g a := h.elim (fun ⟨x, e⟩ => by rw [e, t.name]; exact Nat.zero_le _) (keeps _ _)
 local macro "statement_values " : tactic => `(tactic|
@@ -287,10 +284,9 @@ theorem dispatchTree (h rest) (v : ValueCall C sc f args h rest) (tag dst)
       List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨by omega, by statement_values; omega, ih⟩
 end Fields
-/-! ## Counts of calls -/
 mutual
 /-- The calls in an expression, each counted `c` of its name; atoms and operators count nothing.
-A named construction counts as the call it is reordered to. -/
+A named construction counts its name and all its arguments, at least the call it is reordered to. -/
 def count (c : String → Nat) : RawExpr → Nat
   | .num _ | .name _ | .bool _ | .env _ => 0
   | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => count c a
@@ -351,7 +347,7 @@ theorem codings_tail (codes : String → Bool) (bytes : codes bytesLitName = fal
     obtain ⟨p, hp, same⟩ := List.any_eq_true.mp known
     have : sc.funs.all (·.1 != d) = false := List.all_eq_false.mpr ⟨p, hp, by simpa using same⟩
     simp [this]⟩
-/-- Where the arguments pay, a count drops by what the name of the call counts. -/
+/-- Where the arguments pay, a count drops by at least what the name of the call counts. -/
 theorem Paid.drop {c : String → Nat} {i : Call} (h : Paid (count c) f args i) :
     value (count c) i + c f ≤ count c (.call f args) := by
   have := h.arguments; simp only [count, counts_total]; omega
@@ -374,8 +370,8 @@ theorem declaredResult_iff (c : String → Nat) (res w resNew) :
     value (count c) (.callRet f args' res w false false resNew false) ≤ count c (.call f args) ↔
       total (count c) args' ≤ total (count c) args := by
   simp only [value, count, counts_total]; omega
-/-- **`redirect` raises a count of declared names**, at `#callValue(ecrecover)` where `ecrecover` is
-declared. The production arm is the `#callValue` arm of `hoistWith`. -/
+/-- **`redirect` raises a count of `ecrecover` above `#callValue`**, at `#callValue(ecrecover)` where
+`ecrecover` is declared. The production arm is the `#callValue` arm of `hoistWith`. -/
 theorem redirect_raised (c : String → Nat) (counted : c callValueName < c "ecrecover") :
     ∃ sc, Dispatched { vars := [] } sc callValueName [.name "ecrecover"] ∧
       sc.funs.any (·.1 == "ecrecover") = true ∧
@@ -392,14 +388,14 @@ theorem redirect_iff (c : String → Nat) (d : String) (rest : List RawExpr) :
     value (count c) (.hoist (.call d rest)) ≤ count c (.call callValueName (.name d :: rest)) ↔
       c d ≤ c callValueName := by
   simp only [value, count, counts]; omega
-/-- **The weakest correction of `dispatchTree`** for a count, at one candidate `d`, a call `f()` and
-a plain revert: `d` counts no more than `f`, which may be a local that counts nothing. -/
+/-- At a call `f()`, one candidate `d` and a plain revert, the dispatch tree is at most the call
+exactly when `d` counts no more than `f`: there the weakest correction of `dispatchTree`. -/
 theorem dispatchTree_iff (c : String → Nat) (d dst : String) (n : Nat) :
     value (count c) (.stmt (memoryChain (.name f) dst (([] : List String).map .name) .revert
       [(d, n)])) ≤ count c (.call f []) ↔ c d ≤ c f := by
   simp [value, memoryChain, statement, statementCallExprs, RawStmt.exprs, most, nested, nestedList,
     count, counts]
-/-- **`dispatchTree` raises a count of declared names**, at the call `h()` of a local `h`
+/-- **`dispatchTree` raises a count of `ecrecover` above `h`**, at the call `h()` of a local `h`
 where `ecrecover` is declared. The production arm is `fnMemoryDispatchWith`. -/
 theorem dispatchTree_raised (c : String → Nat) (counted : c "h" < c "ecrecover") :
     ∃ C sc, ValueCall C sc "h" [] (.name "h") [] ∧ [("ecrecover", 1)].length ≤ C.funs.length ∧
@@ -410,8 +406,8 @@ theorem dispatchTree_raised (c : String → Nat) (counted : c "h" < c "ecrecover
   ⟨{ vars := [], funs := user }, { funs := user }, ⟨⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩,
     .inr ⟨rfl, rfl, rfl⟩, fun _ h => by cases h; rfl⟩, Nat.le_refl _, rfl,
     Nat.not_le.mp fun low => Nat.not_le.mpr counted ((dispatchTree_iff c _ "x" 1).mp low)⟩
-/-- **`dispatchTree` raises a count of the panic bytes**, at `h()` with no candidate in a self frame,
-unless they count no more than `h`. -/
+/-- **`dispatchTree` raises a count of the panic bytes above `h`**, at `h()` with no candidate in a
+self frame. The production arm is `fnMemoryDispatchWith`. -/
 theorem panic_raised (c : String → Nat) (counted : c "h" < c bytesLitName) :
     ∃ sc, ValueCall { vars := [] } sc "h" [] (.name "h") [] ∧ count c (.call "h" []) <
       value (count c) (.stmt (memoryChain (.name "h") "x" (([] : List String).map .name)
@@ -420,11 +416,17 @@ theorem panic_raised (c : String → Nat) (counted : c "h" < c bytesLitName) :
     fun _ h => by cases h; rfl⟩, by
       show _ < statement _ panicRevert
       unfold panicRevert; statement_values; simp only [RawExpr.bytesLit, count, counts]; omega⟩
-/-! ## Production prepares position by position -/
+/-- **`argument` raises a count of the panic bytes above `f`**, at `f(0 ** 0)`. The production arm is
+the checked power of `hoistWith`, whose loop keeps the panic. -/
+theorem power_raised (c : String → Nat) (counted : c "f" < c bytesLitName) :
+    ∃ sc a i, Dispatched { vars := [] } sc "f" [a] ∧ "f" ≠ callValueName ∧ Requests C R a i ∧
+      count c (.call "f" [a]) < value (count c) i :=
+  ⟨{ funs := [] }, .binop .pow (.num 0) (.num 0), _, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩, by decide,
+    .generated (.power (.named "uint") "r" "i" (.inl ⟨"a", rfl⟩) (.inl ⟨"b", rfl⟩) (.tail _ (.head _))),
+    by simp only [value]; statement_values; simp only [RawExpr.bytesLit, count, counts]; omega⟩
 private theorem Aligned.append {as bs as' bs' : List RawExpr} (h : Aligned R as bs)
     (h' : Aligned R as' bs') : Aligned R (as ++ as') (bs ++ bs') := by
   induction h <;> first | exact h' | exact .cons ‹_› ‹_›
-section Production
 variable [FreshNames]
 private theorem args_aligned {H : RawExpr → ElabM (SProg C × RawExpr)}
     (outputs : ∀ e, Obs (H e) (fun out => R e out.2)) (args : List RawExpr) :
@@ -433,8 +435,7 @@ private theorem args_aligned {H : RawExpr → ElabM (SProg C × RawExpr)}
   | nil => exact obs_pure .nil
   | cons a args ih =>
     unfold hoistArgsWith; refine obs_bind (outputs a) fun u hu => ?_
-    have rest (v : SProg C × RawExpr) (h : v.2 = u.2 ∨ ∃ x, v.2 = .name x) :=
-      obs_bind ih fun w hs =>
+    have rest (v : SProg C × RawExpr) (h : v.2 = u.2 ∨ ∃ x, v.2 = .name x) := obs_bind ih fun w hs =>
       obs_pure (Q := fun out : SProg C × List RawExpr => Aligned R (a :: args) out.2)
         (a := (u.1 ++ v.1 ++ w.1, v.2 :: w.2))
         (.cons (.inr (h.elim (fun e => .inr (e ▸ hu)) .inl)) hs)
@@ -486,7 +487,6 @@ theorem aligned_of_outputs {H : RawExpr → ElabM (SProg C × RawExpr)}
       | refine obs_bind (captureExpr_output (by assumption)) fun _ _ => ?_
       | refine obs_any fun _ => ?_ | refine branch (fun _ => ?_) fun _ => ?_
     | split | dsimp only
-end Production
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TailCodings.codings_tail' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms codings_tail
