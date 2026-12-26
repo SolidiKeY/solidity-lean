@@ -1,11 +1,12 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 
 /-!
 # The first preprocessing passes do not raise a count of calls
 
-For an arbitrary charge `u` on call names, `count u e` is the most that nested calls cost along one
-path of `e`: a call adds its charge to the largest count of an argument, and atoms and operators
-cost nothing. It is the landed recursion `ElabV3.exprPotential` at weights that charge calls only.
+For an arbitrary charge `u` on call names, `OutputCodings.count u e` is the most that nested calls
+cost along one path of `e`: a call adds its charge to the largest count of an argument, and atoms
+and operators cost nothing.
 It is a nesting depth and not a sum over subexpressions, because the passes copy subexpressions.
 
 `PassNames u` lists the names that the passes write, which must be free. Then a pass that
@@ -18,14 +19,7 @@ defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassCodings
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
-
-/-- Weights that charge a call of `f` with `u f` and nothing else. -/
-def callWeights (u : String → Nat) : ExprWeights :=
-  { atom := 0, unary := 0, binary := fun _ => 0, ternary := 0, assignment := 0,
-    compound := fun _ => 0, call := u, named := 0, tuple := 0 }
-
-/-- The most that nested calls cost along one path of an expression. -/
-abbrev count (u : String → Nat) : RawExpr → Nat := exprPotential (callWeights u)
+open OutputCodings (callWeights count)
 
 /-- The largest count in a list. -/
 abbrev counts (u : String → Nat) : List RawExpr → Nat := exprPotentials (callWeights u)
