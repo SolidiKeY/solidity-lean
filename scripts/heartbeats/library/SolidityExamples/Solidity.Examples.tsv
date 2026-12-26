@@ -1064,6 +1064,7 @@ TotalSpecs.PaymentSplitter	106415	c06a57018b78f631
 TotalSpecs.Queue	180420	c06a57018b78f631
 TotalSpecs.Reverse	100153	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
+TotalSpecs.Rotate	48226	c06a57018b78f631
 TotalSpecs.Saturating	632402	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
 TotalSpecs.SolmateERC20	2971834	c06a57018b78f631
