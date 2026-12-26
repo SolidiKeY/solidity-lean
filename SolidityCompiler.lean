@@ -673,6 +673,7 @@ import Solidity.Semantics.Surface.LowerCorrect.DoWhile
 import Solidity.Semantics.Surface.LowerCorrect.ForSource
 import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Sequence
+import Solidity.Semantics.Surface.LowerCorrect.Shape
 import Solidity.Semantics.Surface.LowerCorrect.Straight
 import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.Unroll
