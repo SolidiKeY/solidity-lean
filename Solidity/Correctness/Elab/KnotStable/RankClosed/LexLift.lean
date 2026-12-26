@@ -18,8 +18,8 @@ only one shown to meet them here is a constant.
 * `bounds_narrow`, `early_narrow`: the bounds carry over to a narrower output relation;
 * `pair_potential_bounds`, `pair_potential_early`: the statements of `RankOpen.bounds` and
   `RankOpen.early` at `pair d (potential C)`, for every relation that implies `Within C`;
-* `pair_callValueBounds`: the seven fields of `CallArm.CallValueBounds` at the pair, for every
-  supply of fresh names (`FreshNames`);
+* `pair_callValueBounds`: the seven fields of `CallArm.CallValueBounds` at the pair, from those
+  of `q`, for every supply of fresh names (`FreshNames`);
 * `noRise_const`, `callValueNoRise_const`: a constant `d` meets the hypotheses, and the
   bounds of the pair are then those of `q` (`const_bounds_iff`, `const_callValueBounds_iff`).
 
@@ -185,7 +185,7 @@ theorem callValueBounds_imp {α β : Type} [WellFoundedRelation α] [WellFounded
   memoryChain e tag dst as cands fail o ns l len fs hf :=
     imp _ (B.memoryChain e tag dst as cands fail o ns l len fs hf)
 
-/-- **Every field of `CallValueBounds` at the pair**, conditional on `d`. -/
+/-- **Every field of `CallValueBounds` at the pair**, from those of `q`, conditional on `d`. -/
 theorem pair_callValueBounds (D : CallValueNoRise C d sc h rest res w resNew m)
     (B : CallValueBounds C q sc h rest res w resNew n) :
     CallValueBounds C (pair d q) sc h rest res w resNew (m, n) where
