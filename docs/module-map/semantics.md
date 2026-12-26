@@ -35,6 +35,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/Jumps.lean` | [surface-lower-jumps.md](semantics.d/surface-lower-jumps.md) |  |
 | `Semantics/Surface/LowerCorrect/Relation.lean` | [surface-lower-relation.md](semantics.d/surface-lower-relation.md) |  |
 | `Semantics/Surface/LowerCorrect/Sequence.lean` | [surface-lower-sequence.md](semantics.d/surface-lower-sequence.md) |  |
+| `Semantics/Surface/LowerCorrect/Shape.lean` | [surface-lower-shape.md](semantics.d/surface-lower-shape.md) |  |
 | `Semantics/Surface/LowerCorrect/Straight.lean` | [surface-lower-straight.md](semantics.d/surface-lower-straight.md) |  |
 | `Semantics/Surface/LowerCorrect/Top.lean` | [surface-lower-top.md](semantics.d/surface-lower-top.md) |  |
 | `Examples/Semantics/Surface/LoweredInvariant.lean` | [surface-lowered-invariant.md](semantics.d/surface-lowered-invariant.md) |  |
@@ -46,3 +47,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/TurnMatch.lean` | [surface-turn-match.md](semantics.d/surface-turn-match.md) |  |
 | `Semantics/Surface/Unroll.lean` | [surface-unroll.md](semantics.d/surface-unroll.md) |  |
 | `Correctness/Surface/VerifiedRuns.lean` | [surface-verified-runs.md](semantics.d/surface-verified-runs.md) |  |
+| `Semantics/Surface/Weaken.lean` | [surface-weaken.md](semantics.d/surface-weaken.md) |  |
