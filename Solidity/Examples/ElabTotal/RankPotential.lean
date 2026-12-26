@@ -18,6 +18,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Memb
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Wrapping
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Statement
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Unchecked
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Looping
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -120,6 +121,10 @@ not evaluate the callee names, so these are run. -/
 #guard below (rank (.stmt (.revertReason (.bytesLit [97]))))
   (rank (.stmt (.requireReason y (.bytesLit [97]))))
 
+/-- `while (y) {}` is above the loop it is lowered to. -/
+example : below (rank (.stmt (.loop {} y []))) (rank (.stmt (.whileLoop {} y []))) = true := by
+  decide +kernel
+
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms named_redirect_conflict
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict' depends on axioms: [propext] -/
@@ -212,5 +217,7 @@ not evaluate the callee names, so these are run. -/
 #guard_msgs in #print axioms layered_unchecked
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms layered_call
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_loop
 
 end Solidity.Examples.ElabTotal.RankPotential
