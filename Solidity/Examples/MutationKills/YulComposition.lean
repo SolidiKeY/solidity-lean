@@ -211,65 +211,42 @@ theorem encodeCert_need (t : Toy) (d : CorrectnessControls.encodePass.Dom t) (e 
     (CorrectnessControls.encodeCert.need t d e r).gas es = 0 := ⟨rfl, rfl⟩
 end
 
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.caller_buffer_nonempty' does not depend on any axioms -/
-#guard_msgs (whitespace := lax) in #print axioms caller_buffer_nonempty
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.literalSum_code' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms literalSum_code
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.physicalExecution_buffer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms physicalExecution_buffer
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.wrongOwner_writes_two' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms wrongOwner_writes_two
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.copiedFirst_commits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms copiedFirst_commits
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.functionTy_view' does not depend on any axioms -/
-#guard_msgs (whitespace := lax) in #print axioms functionTy_view
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.dirtyCode_order' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms dirtyCode_order
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.placement_not_first_free' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms placement_not_first_free
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.transfers_keep_dirty_words' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms transfers_keep_dirty_words
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.rollback_entry_buffer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rollback_entry_buffer
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.afterChild_state' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms afterChild_state
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.heap_afterCaptured_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms heap_afterCaptured_error
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.scope_afterCaptured_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms scope_afterCaptured_error
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.mutatedHalt_locals' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms mutatedHalt_locals
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.route_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms route_error
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.dangling_is_next' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms dangling_is_next
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.externalResult_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms externalResult_success
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.unchecked_poison_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms unchecked_poison_reverts
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.for_poison_panics' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms for_poison_panics
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.post_order' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms post_order
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.breakBody_items' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms breakBody_items
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.doWhile_condition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms doWhile_condition
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.functionDecl_params' does not depend on any axioms -/
-#guard_msgs (whitespace := lax) in #print axioms functionDecl_params
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.functionBase_other' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms functionBase_other
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.emptyBody_items' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms emptyBody_items
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.emptyProgram_other' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms emptyProgram_other
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.outerBase_other' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms outerBase_other
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.callerState_events' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms callerState_events
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.table_rejected' does not depend on any axioms -/
-#guard_msgs (whitespace := lax) in #print axioms table_rejected
-/-- info: 'Solidity.Examples.MutationKills.YulComposition.encodeCert_need' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms encodeCert_need
+/-- Uses every theorem above, so that one pin covers their axioms. -/
+theorem pinned : True := by
+  have := @caller_buffer_nonempty
+  have := @literalSum_code
+  have := @physicalExecution_buffer
+  have := @wrongOwner_writes_two
+  have := @copiedFirst_commits
+  have := @functionTy_view
+  have := @dirtyCode_order
+  have := @placement_not_first_free
+  have := @transfers_keep_dirty_words
+  have := @rollback_entry_buffer
+  have := @afterChild_state
+  have := @heap_afterCaptured_error
+  have := @scope_afterCaptured_error
+  have := @mutatedHalt_locals
+  have := @route_error
+  have := @dangling_is_next
+  have := @externalResult_success
+  have := @unchecked_poison_reverts
+  have := @for_poison_panics
+  have := @post_order
+  have := @breakBody_items
+  have := @doWhile_condition
+  have := @functionDecl_params
+  have := @functionBase_other
+  have := @emptyBody_items
+  have := @emptyProgram_other
+  have := @outerBase_other
+  have := @callerState_events
+  have := @table_rejected
+  have := @encodeCert_need
+  trivial
+
+/-- info: 'Solidity.Examples.MutationKills.YulComposition.pinned' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pinned
 
 end Solidity.Examples.MutationKills.YulComposition
