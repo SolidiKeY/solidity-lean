@@ -246,39 +246,12 @@ theorem abs_min (σ : State SignedAbs [.val .int]) (hm : σ.env.1.1 = intMin) : 
   refine ⟨τ, hτ, h.trans ?_⟩
   rw [hm]; decide +kernel
 
-/-! ## Axioms -/
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.storage_eq' depends on axioms: [propext] -/
-#guard_msgs in #print axioms storage_eq
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms neg_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.requires_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms requires_iff
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms neg_run
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_min_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms neg_min_reverts
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_true_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms neg_true_not_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_neg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms neg_neg
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_neg_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms neg_neg_iff
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.abs_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms abs_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.abs_natural' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms abs_natural
-
-/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.abs_min' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms abs_min
+-- The build fails if one of these rests on more than the three standard axioms.
+open Lean Elab Command in run_elab do
+  for decl in [``storage_eq, ``neg_total, ``requires_iff, ``neg_run, ``neg_min_reverts,
+      ``neg_true_not_total, ``neg_neg, ``neg_neg_iff, ``abs_total, ``abs_natural, ``abs_min] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.SignedAbs
