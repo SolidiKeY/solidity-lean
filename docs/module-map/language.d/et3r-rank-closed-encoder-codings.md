@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean` | The nesting depth of encoder and decoder calls at statements (`stmtCodings`), and the ABI size and write generators: at every type, what they return counts no more than the value (`size_below`, `writeGen_below`) or the members (`tupleSize_below`, `tupleWrite_below`). |
