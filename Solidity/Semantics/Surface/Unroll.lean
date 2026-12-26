@@ -1,6 +1,5 @@
+import Solidity.Semantics.Surface.Laws
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
-import Solidity.Semantics.Surface.LowerCorrect.Jumps
-import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 
 /-!
 # Unrolling the source loops
@@ -417,13 +416,6 @@ theorem run_doWhile_unroll (σ : State C Γ) :
           (⟨σ, List.prefix_refl _⟩, .go)) := by
   simp only [XStmt.run]; exact doWhile_unroll σ
 
-/-- A statement that keeps its locals, followed by the empty sequence, runs as
-itself. -/
-theorem seq_nil (L : XStep C Γ Γ) : seq .refl L (XProg.run .nil) = L := by
-  funext σ
-  simp only [seq, XProg.run]
-  rcases L σ with _ | _ | _ <;> rfl
-
 /-- `{ body } for (; c; ) body` as a surface sequence. -/
 def blockLoop (a : LoopAnn C Γ) (pre : Prog C Γ Γc) (c : Val C Γc .bool)
     (body : XProg C Γ Γ₁) : XProg C Γ Γ :=
@@ -437,7 +429,7 @@ theorem run_doWhile_eq_blockLoop (a' : LoopAnn C Γ) (hb : ∀ τ, NoStray (body
     (XStmt.doWhile a body pre c).run σ = (blockLoop a' pre c body).run σ := by
   simp only [blockLoop, XProg.run, XStmt.run, XStmt.ext]
   exact (doWhile_eq_block_loop hb σ).trans
-    (congrFun (congrArg (seq .refl (block body.ext body.run)) (seq_nil _).symm) σ)
+    (congrFun (congrArg (seq .refl (block body.ext body.run)) (seq_nil_right .refl _).symm) σ)
 
 /-- **The same for a body that cannot jump.** -/
 theorem run_doWhile_eq_blockLoop_of_noJump (a' : LoopAnn C Γ) (hb : NoJump body.run)
