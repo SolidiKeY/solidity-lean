@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.checkAgain_fill": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.checkAgain_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.checkAgain_reading": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.quote_changes_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.saveFirst_fill": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.saveFirst_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.saveFirst_reading": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.storeFirst_noop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.storeFirst_not_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.storeFirst_overwritten": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/ExternalCall.lean:Solidity.Examples.PartialVerification.ExternalCall.storeFirst_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

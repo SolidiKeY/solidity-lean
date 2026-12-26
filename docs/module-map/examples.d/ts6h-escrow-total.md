@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Escrow.lean` | Escrow: total specifications of `deposit` and `depositsOf`; the exact condition under which `withdraw` returns and what it leaves, a payment to the contract itself apart; a second withdrawal pays 0; an unfunded one reverts and keeps the credit; owner and funds alone give no total specification. |
