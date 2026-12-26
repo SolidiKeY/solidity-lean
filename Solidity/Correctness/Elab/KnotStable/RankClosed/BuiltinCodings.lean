@@ -233,7 +233,7 @@ theorem early_value (c : Conditions g) (out : ∀ e e', R e e' → g e' ≤ g e)
     have arg : g a ≤ g (.call f [a]) := c.part _ _ (by simp [RawExpr.parts])
     have unwrapped : g (HoistBytesPrefix.operand a) ≤ g a := by
       unfold HoistBytesPrefix.operand
-      split <;> first | exact c.part _ _ (by simp [RawExpr.parts]) | exact Nat.le_refl _
+      split <;> first | exact Nat.le_refl _ | exact c.part _ _ (by simp [RawExpr.parts])
     value_of c
     exact Nat.le_trans (out _ _ h) (Nat.le_trans unwrapped arg)
   | @prefixStep f w b a n s hf hn hs =>
