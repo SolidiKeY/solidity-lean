@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_raise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_request": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.count_slices": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.statement_count_or_raw": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

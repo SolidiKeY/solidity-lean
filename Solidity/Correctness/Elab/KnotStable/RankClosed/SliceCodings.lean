@@ -387,6 +387,12 @@ theorem count_bounds (counts : Counts w d) (charges : ∀ sc, Charges (w sc))
 
 variable [FreshNames]
 
+/-- The statement of `RankCompose.OpenRoutes.slices`. -/
+abbrev SlicesBelow (C : Contract) (p : Call → ElabScope → Nat × Nat) (k : DecodeKnot C) : Prop :=
+  ∀ f args sc st memo, f ≠ "#array" → Conversion.dedicated f args = true →
+    SliceEntryBelow (ElabV3.weightedRank C p) (ElabV3.weightedRank C p (.hoist (.call f args)) sc)
+      k f args sc st memo
+
 /-- **The slice route with a count in front**: the statement of `RankCompose.OpenRoutes.slices`.
 `charges` is `codings_charges` or `settled_codings_charges`. Who discharges the rest:
 
@@ -402,11 +408,7 @@ theorem count_slices (counts : Counts w d) (charges : ∀ sc, Charges (w sc))
     (raw : ∀ sc, RawOpens (w sc)) (sub : ∀ e a, R e a → ∀ sc, count (w sc) a ≤ count (w sc) e)
     (structural : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
     (B : BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) q) {k : DecodeKnot C}
-    (out : OutputsWithin R k) : ∀ f args sc st memo, f ≠ "#array" →
-      Conversion.dedicated f args = true →
-      SliceEntryBelow (ElabV3.weightedRank C (CallLexLift.pair d q))
-        (ElabV3.weightedRank C (CallLexLift.pair d q) (.hoist (.call f args)) sc) k f args sc st
-        memo :=
+    (out : OutputsWithin R k) : SlicesBelow C (CallLexLift.pair d q) k :=
   fun f args sc st memo selected dedicated => sliceEntry_below pair_transitive structural
     (count_bounds counts charges raw sub B) out f args sc st memo selected dedicated
 
@@ -418,11 +420,7 @@ theorem codings_slices (counts : Counts codingCost d) (raw : ∀ sc, RawOpens (c
     (sub : ∀ e a, R e a → CodingsWithin e a)
     (structural : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
     (B : BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) q) {k : DecodeKnot C}
-    (out : OutputsWithin R k) : ∀ f args sc st memo, f ≠ "#array" →
-      Conversion.dedicated f args = true →
-      SliceEntryBelow (ElabV3.weightedRank C (CallLexLift.pair d q))
-        (ElabV3.weightedRank C (CallLexLift.pair d q) (.hoist (.call f args)) sc) k f args sc st
-        memo :=
+    (out : OutputsWithin R k) : SlicesBelow C (CallLexLift.pair d q) k :=
   count_slices counts codings_charges raw sub structural B out
 
 end Pair
