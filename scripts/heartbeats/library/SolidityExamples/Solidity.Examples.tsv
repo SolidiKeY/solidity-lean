@@ -1021,6 +1021,7 @@ TotalSpecs.BitMap	334699	c06a57018b78f631
 TotalSpecs.BondingCurve	142367	c06a57018b78f631
 TotalSpecs.BubbleSort	249154	c06a57018b78f631
 TotalSpecs.Burnable	1548546	c06a57018b78f631
+TotalSpecs.ByteAt	208329	c06a57018b78f631
 TotalSpecs.CappedSupply	308057	c06a57018b78f631
 TotalSpecs.CeilDiv	321601	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
