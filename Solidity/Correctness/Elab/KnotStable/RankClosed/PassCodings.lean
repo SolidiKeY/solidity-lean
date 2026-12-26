@@ -1,25 +1,36 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 /-!
-# The first preprocessing passes do not raise a count of calls
+# Preprocessing passes and counts of calls
 
-For an arbitrary charge `u` on call names, `OutputCodings.count u e` is the most that nested calls
-cost along one path of `e`: a call adds its charge to the largest count of an argument, and atoms
-and operators cost nothing.
-It is a nesting depth and not a sum over subexpressions, because the passes copy subexpressions.
+A sum over all calls (`LoopCodings.calls`), which would be the natural count, is **not** kept, because
+the passes copy subexpressions:
 
-`PassNames u` lists the names that the passes write, which must be free. Then a pass that
-succeeds never raises the count, at every contract, reader and scope: `orderNamed_count` (which
-needs no condition), `fnPure_count`, `bytesPure_count`. `toBytesAt_count` is the same for the
-implicit conversions of `bytesStmt`.
+* `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a contract that
+  repeats a parameter name makes a sum rise. This needs no premise.
+* `fnPure_raises_sum`: `fnPure` writes the function value of `h.selector` twice. The witness
+  `(abi.encode().length == 0 ? this.g : this.g).selector` is ordinary Solidity. It has one premise, that
+  the opaque `canonFnTy` keeps the type `function()`; that is evaluated and not proved.
 
-Not treated here: `narrowPure`, statements, and which names meet `PassNames`. No potential is
-defined, and `Solidity.Goals.elabKernelTotal` stays open.
+The correction leaves the set of counted names and changes how calls add up: `OutputCodings.count u e`
+is the most that nested calls cost along one path of `e`, for an arbitrary charge `u` on names. A call
+adds its charge to the largest count of an argument, so a copy beside the original costs nothing.
+
+`PassNames u` lists the names that the passes write, which must be free. Then a pass that succeeds
+never raises the count, at every contract, reader and scope: `orderNamed_count` (which needs no
+condition) and `fnPure_count`.
+
+Not treated here: `bytesPure`, `narrowPure`, statements, and which names meet `PassNames`. No
+potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassCodings
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
 open OutputCodings (callWeights count)
+open LoopCodings (calls callsList)
+open ElabNarrowBounds (Obs obs_pure obs_bind obs_any)
+open Correctness.Lowering.Total.FunctionTypeParserLaws (fnParts?_fnTyStr)
 
 /-- The largest count in a list. -/
 abbrev counts (u : String → Nat) : List RawExpr → Nat := exprPotentials (callWeights u)
@@ -49,16 +60,6 @@ variable {u : String → Nat} {C : Contract}
 
 /-! ## Outcomes of a pass -/
 
-/-- Every result of `x` satisfies `Q`. -/
-private def Obs {α : Type} (x : Except String α) (Q : α → Prop) : Prop := ∀ v, x = .ok v → Q v
-private theorem obs_pure {α : Type} {a : α} {Q : α → Prop} (h : Q a) : Obs (pure a) Q :=
-  fun _ e => by cases e; exact h
-private theorem obs_bind {α β : Type} {x : Except String α} {f : α → Except String β}
-    {P : α → Prop} {Q : β → Prop} (hx : Obs x P) (hf : ∀ a, P a → Obs (f a) Q) : Obs (x >>= f) Q :=
-  fun v h => let ⟨a, ha, h⟩ := bind_ok h; hf a (hx a ha) v h
-private theorem obs_any {α β : Type} {x : Except String α} {f : α → Except String β}
-    {Q : β → Prop} (hf : ∀ a, Obs (f a) Q) : Obs (x >>= f) Q :=
-  obs_bind (P := fun _ => True) (fun _ _ => trivial) fun a _ => hf a
 private theorem obs_throw {α : Type} {err : String} {Q : α → Prop} :
     Obs (throw err : Except String α) Q := fun _ h => nomatch h
 private theorem obs_throw_bind {α β : Type} {err : String} {f : α → Except String β}
@@ -336,150 +337,86 @@ termination_by e.nodes
 theorem fnPure_count (e out : RawExpr) (h : fnPure C Γ e = .ok out) : count u out ≤ count u e :=
   fnPure_keeps N e out h
 
-/-! ## `bytesPure` -/
-
-/-- An implicit conversion to a `bytesN` keeps the value, folds it, or widens it by a cast. -/
-theorem toBytesAt_count (n : Option Nat) (o e out : RawExpr)
-    (h : toBytesAt? C Γ n o e = .ok out) : count u out ≤ count u e := by
-  suffices Obs (toBytesAt? C Γ n o e) (count u · ≤ count u e) from this out h
-  cases n with
-  | none => exact obs_pure (Nat.le_refl _)
-  | some n =>
-    unfold toBytesAt? toBytesAt widenBytes
-    dsimp only
-    walk N with
-
-omit [FreshNames] in
-private theorem bytesAt_count (n : Nat) (b i : RawExpr) :
-    Obs (bytesAt n b i) (count u · ≤ max (count u b) (count u i)) := by
-  unfold bytesAt
-  walk N with
-
-private theorem bytes_call (f : String) (as : List RawExpr) (hf : f ≠ "#array")
-    (ih : ∀ a, a.nodes < (RawExpr.call f as).nodes → Keeps u (bytesPure C Γ) a) :
-    Keeps u (bytesPure C Γ) (.call f as) := by
-  have list := keeps_list fun a (ha : a ∈ as) => ih a (by
-    have := RawExpr.nodes_lt_of_mem ha; simp only [RawExpr.nodes]; omega)
-  unfold Keeps
-  rw [bytesPure_call C Γ f as hf]
-  extract_lets mark body erc isBytes bytes strings rebuild prefixStep
-  have marked (o a : RawExpr) : count u (mark o a) ≤ count u a := by
-    dsimp only [mark]
-    split
-    · simp only [count_node, N.mark]; omega
-    · exact Nat.le_refl _
-  have zipped (G : RawExpr → RawExpr → RawExpr) (hG : ∀ o a, count u (G o a) ≤ count u a)
-      (os vs : List RawExpr) : counts u ((os.zip vs).map fun p => G p.1 p.2) ≤ counts u vs :=
-    potentials_le _ _ _ fun a ha => by
-      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ha
-      exact Nat.le_trans (hG _ _) (member_le (List.of_mem_zip hp).2)
-  have hbody (v : PUnit) : Obs (body v) (count u · ≤ count u (.call f as)) := by
-    dsimp -zeta only [body]
-    clear prefixStep rebuild strings bytes isBytes erc body ih
-    refine obs_bind list fun outs hs => ?_
-    extract_lets user abi dyn
-    have huser (v : PUnit) : Obs (user v) (count u · ≤ count u (.call f as)) := by
-      dsimp only [user]
-      split
-      · split
-        · exact obs_pure (by compare)
-        · exact obs_any fun _ => obs_bind (obs_mapM (u := u) (n := counts u outs) fun p hp b hb =>
-            Nat.le_trans (toBytesAt_count N _ _ _ _ hb) (member_le (List.of_mem_zip hp).2))
-            fun bs hb => obs_pure (by compare)
-      · exact obs_pure (by compare)
-    clear_value user
-    have habi (v : PUnit) : Obs (abi v) (count u · ≤ count u (.call f as)) := by
-      dsimp only [abi]
-      split
-      · refine obs_pure ?_
-        have := zipped (fun o a => match o, a with
-          | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
-          | _, _ => mark o a) (fun o a => by
-            dsimp only
-            split
-            · rename_i os vs
-              have := zipped mark marked os vs
-              simp only [count_node]
-              exact this
-            · exact marked _ _) as outs
-        simp only [count_node]
-        exact Nat.add_le_add_left (Nat.le_trans this hs) _
-      · walk N with huser _
-    clear_value abi
-    have hdyn (v : PUnit) : Obs (dyn v) (count u · ≤ count u (.call f as)) := by
-      dsimp only [dyn]
-      walk N with habi _
-    clear_value dyn
-    split
-    · rename_i n _
-      have := N.pre n
-      dsimp -zeta only [widenBytes]
-      split
-      · rename_i o a args
-        obtain ⟨rfl, rfl⟩ := Prod.mk.inj args
-        have hs' : count u a ≤ count u o := by simpa only [count_node, Nat.max_zero] using hs
-        clear hs hdyn habi huser
-        repeat' first
-          | with_reducible exact obs_throw
-          | with_reducible refine obs_pure ?_
-          | join_step
-          | split
-          | (with_reducible apply obs_any; intro _)
-        all_goals leaf N
-      · exact obs_throw
-    · walk N with hdyn _
-  clear_value body
-  have herc (v : PUnit) : Obs (erc v) (count u · ≤ count u (.call f as)) := by
-    dsimp only [erc]; walk N with hbody _
-  clear_value erc
-  have hbytes (v : PUnit) : Obs (bytes v) (count u · ≤ count u (.call f as)) := by
-    dsimp only [bytes]; walk N with herc _
-  clear_value bytes
-  have hstrings (v : PUnit) : Obs (strings v) (count u · ≤ count u (.call f as)) := by
-    dsimp only [strings]; walk N with hbytes _
-  clear_value strings
-  dsimp only [prefixStep, rebuild]
-  walk N with hstrings _, ih _ (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega)
-
-private theorem bytesPure_keeps (e : RawExpr) : Keeps u (bytesPure C Γ) e := by
-  have ih (a : RawExpr) (_ : a.nodes < e.nodes) : Keeps u (bytesPure C Γ) a := bytesPure_keeps a
-  have list (as : List RawExpr) (hs : RawExpr.nodesList as < e.nodes) := keeps_list (u := u)
-    fun a ha => ih a (Nat.lt_of_le_of_lt (RawExpr.nodes_lt_of_mem ha) hs)
-  have to (n : Option Nat) (o e : RawExpr) : Obs (toBytesAt? C Γ n o e) (count u · ≤ count u e) :=
-    fun b hb => toBytesAt_count N n o e b hb
-  have one := bytesAt_count N
-  cases e with
-  | num | name | bool | env => atoms bytesPure_other C Γ
-  | call f as =>
-    by_cases hf : f = "#array"
-    · exact fun _ h => by rw [hf, bytesPure_call_array] at h; cases h; rw [hf]; exact Nat.le_refl _
-    · exact bytes_call N f as hf ih
-  | field a m =>
-    have own := ih a (by simp only [RawExpr.nodes]; omega)
-    unfold Keeps
-    by_cases hf : m = "length"
-    · subst m; rw [bytesPure_field_length]; walk N with own
-    · rw [bytesPure_field C Γ a m hf]; walk N with own
-  | _ =>
-    simp only [RawExpr.nodes] at ih list
-    unfold Keeps
-    first
-    | rw [bytesPure_index] | rw [bytesPure_binop] | rw [bytesPure_unop] | rw [bytesPure_incDec]
-    | rw [bytesPure_newArr] | rw [bytesPure_ternary] | rw [bytesPure_modular]
-    | rw [bytesPure_assign] | rw [bytesPure_opAssign] | rw [bytesPure_named] | rw [bytesPure_tuple]
-    all_goals walk N with ih _ (by omega), list _ (by omega), to _ _ _, one _ _ _
-termination_by e.nodes
-
-/-- **`bytesPure` never raises the count.** -/
-theorem bytesPure_count (e out : RawExpr) (h : bytesPure C Γ e = .ok out) :
-    count u out ≤ count u e := bytesPure_keeps N e out h
-
 end Passes
 
+/-! ## A sum over all calls rises -/
+
+/-- `contract C { function g() public {} }`. -/
+private def one : Contract := { vars := [], funs := [("g", { params := [], body := [] })] }
+/-- `abi.encode().length == 0 ? this.g : this.g`. -/
+private def picked : RawExpr :=
+  .ternary (.binop .eqB (.field (.call "abi.encode" []) "length") (.num 0))
+    (.field (.name "this") "g") (.field (.name "this") "g")
+
+private theorem picked_type [FreshNames] (canon : canonFnTy [] (fnTyStr [] [] false) = fnTyStr [] [] false) :
+    ∃ ty, fnTyOfExpr one [] picked = some ty ∧ fnParts? ty = some ([], [], true) :=
+  have parts (ext : Bool) : fnParts? (fnTyStr [] [] ext) = some ([], [], ext) :=
+    fnParts?_fnTyStr ext (by simp) (by simp)
+  ⟨fnTyStr [] [] true, by
+    rw [show fnTyOfExpr one [] picked = FunDecl.extTy? one { params := [], body := [] } from rfl,
+      FunDecl.extTy?, show FunDecl.sigTy? one { params := [], body := [] } =
+        some (canonFnTy [] (fnTyStr [] [] false)) by
+        simp only [FunDecl.sigTy?, List.mapM_nil, pure_bind]; rfl, canon]
+    simp only [Option.map_some, parts], parts true⟩
+
+/-- **`fnPure` raises a sum over all calls**, for every predicate that selects `abi.encode`:
+`(abi.encode().length == 0 ? this.g : this.g).selector` has one such call and its result two,
+because the pass writes the function value `v` as `v - v / 2^32 * 2^32`. `canonFnTy` is `partial`,
+so that it keeps the type `function()` is a premise here, evaluated below. -/
+theorem fnPure_raises_sum [FreshNames] {p : String → Bool} (hp : p "abi.encode" = true)
+    (canon : canonFnTy [] (fnTyStr [] [] false) = fnTyStr [] [] false) :
+    ∃ out, fnPure one [] (.field picked "selector") = .ok out ∧
+      calls p (.field picked "selector") = 1 ∧ calls p out = 2 := by
+  obtain ⟨ty, type, parts⟩ := picked_type canon
+  obtain ⟨sel, hash⟩ : ∃ sel, fnSelector? one "g" = some sel := ⟨_, rfl⟩
+  have member : fnPure one [] (.field (.name "this") "g") =
+      .ok (.binop .add (.binop .mul (.env .selfAddress) (.num selShift)) (.num sel)) := by
+    rw [fnPure_field_old, if_neg (by decide),
+      show extMember? one [] (.field (.name "this") "g") = some (.env .selfAddress, "g") from rfl]
+    simp only [hash, (fnPure_other one []).2.2.2]
+    rfl
+  have test : fnPure one [] (.field (.call "abi.encode" []) "length") =
+      .ok (.field (.call "abi.encode" []) "length") := by
+    rw [fnPure_field_old, if_neg (by decide),
+      show extMember? one [] (.field (.call "abi.encode" []) "length") = none from rfl]
+    simp only [fnPure_call_nil]
+    rfl
+  let v : RawExpr := .binop .add (.binop .mul (.env .selfAddress) (.num selShift)) (.num sel)
+  let w : RawExpr := .ternary (.binop .eqB (.field (.call "abi.encode" []) "length") (.num 0)) v v
+  have value : fnPure one [] picked = .ok w := by
+    rw [picked, fnPure_ternary, fnPure_binop, test, (fnPure_other one []).1, member]
+    rfl
+  refine ⟨.binop .sub w (.binop .mul (.binop .div w (.num selShift)) (.num selShift)), ?_, ?_, ?_⟩
+  · rw [fnPure_field_old, if_pos (by decide), show extMember? one [] picked = none from rfl]
+    dsimp only
+    rw [type]
+    dsimp only
+    rw [parts]
+    dsimp only
+    rw [value]
+    rfl
+  · simp [picked, calls, callsList, hp]
+  · simp [w, v, calls, callsList, hp]
+
+#guard canonFnTy [] (fnTyStr [] [] false) == fnTyStr [] [] false
+
+/-- **`orderNamed` raises a sum over all calls** where a parameter name repeats: it looks the
+argument up once per parameter. `f({x: abi.encode(), x: 0})` becomes `f(abi.encode(), abi.encode())`. -/
+theorem orderNamed_raises_sum {p : String → Bool} (hp : p "abi.encode" = true) :
+    let funs := [("f", ({ params := [("x", .prim .uint), ("x", .prim .uint)], body := [] } : FunDecl))]
+    let e : RawExpr := .named "f" ["x", "x"] [.call "abi.encode" [], .num 0]
+    ∃ out, e.orderNamed funs = .ok out ∧ calls p out = calls p e + 1 := by
+  refine ⟨.call "f" [.call "abi.encode" [], .call "abi.encode" []], rfl, ?_⟩
+  simp [calls, callsList, hp]
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.orderNamed_raises_sum' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms orderNamed_raises_sum
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.fnPure_raises_sum' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms fnPure_raises_sum
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.orderNamed_count' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms orderNamed_count
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.fnPure_count' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms fnPure_count
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.bytesPure_count' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms bytesPure_count
 end Solidity.ElabKnotLaws.RankClosed.PassCodings
