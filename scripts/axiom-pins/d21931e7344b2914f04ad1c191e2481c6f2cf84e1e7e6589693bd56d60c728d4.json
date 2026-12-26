@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailLanded.lean:Solidity.ElabKnotLaws.RankClosed.TailLanded.landed_boundsV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailLanded.lean:Solidity.ElabKnotLaws.RankClosed.TailLanded.landed_lex_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailLanded.lean:Solidity.ElabKnotLaws.RankClosed.TailLanded.landed_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

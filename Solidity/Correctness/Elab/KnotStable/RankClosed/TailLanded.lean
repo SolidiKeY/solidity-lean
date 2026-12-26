@@ -10,7 +10,7 @@ For every contract `C`, at `RankPotential.potential C`:
 * `landed_boundsV2`: `CallTailBoundsV2 C (Within C) (potential C)`, from `potential_tailBounds`.
   Version 1, `CallTailBounds`, is false there (`TailClauses.no_callTailBounds`).
 * `landed_tail`: the statement of `RankCompose.OpenRoutes.tail` at `potential C`, for the measured
-  knot of that potential, with no hypothesis left.
+  knot of that potential, with no hypothesis on the potential or on hoisted outputs left.
 * `landed_lex_tail`: the same at the pair of a first component `g` in `Nat` and `potential C`, for
   the measured knot of the pair, given that `g` rises at no request of the call tail.
 
