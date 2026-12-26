@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/LowerCorrect/DoWhileSource.lean` | One turn of the source `do … while` loop named (`XRun.doWhileTurn`) and `XRun.doWhile` as `XRun.leave` of `TLoop.run` on it (`XRun.doWhile_eq_leave`); one equation for each way a turn goes, from a body that halts, breaks or returns, or reaches the prefix and the condition (`XRun.DoWhileReaches`); the loop as its first turn, then the loop again (`XRun.doWhile_first`), decided by that turn when it halts or stops; the same loop for a body that agrees on every state (`XRun.doWhile_congr`). Nothing about the lowered loop. |
