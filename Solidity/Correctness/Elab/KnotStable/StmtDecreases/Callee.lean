@@ -24,14 +24,18 @@ theorem orderNamed_field {funs : List (Name × FunDecl)} {e w : RawExpr} {m : St
   cases eq
   exact ⟨e', rfl⟩
 
-/-- A `transfer` member, or the packed value of an external function so named. -/
-def Callee (w : RawExpr) : Prop := (∃ e, w = .field e "transfer") ∨ ∃ op a b, w = .binop op a b
+/-- The members a statement calls on their receiver. -/
+def Member (m : String) : Prop := m = "transfer" ∨ m = "push" ∨ m = "pop"
 
-/-- An external member named `transfer` becomes its packed value. -/
-theorem fnPure_callee {Γ : ECtx} {e w : RawExpr} (h : fnPure C Γ (.field e "transfer") = .ok w) : Callee w := by
+/-- A receiver's member, or the packed value of an external function so named. -/
+def MemberCallee (m : String) (w : RawExpr) : Prop := (∃ e, w = .field e m) ∨ ∃ op a b, w = .binop op a b
+
+/-- An external member so named becomes its packed value. -/
+theorem fnPure_member {Γ : ECtx} {m : String} (own : Member m) {e w : RawExpr} (h : fnPure C Γ (.field e m) = .ok w) :
+    MemberCallee m w := by
   rw [fnPure] at h
-  simp only [show ("transfer" == "selector" || "transfer" == "address") = false from by decide, Bool.false_eq_true,
-    if_false] at h
+  simp only [show (m == "selector" || m == "address") = false from by rcases own with rfl | rfl | rfl <;> decide,
+    Bool.false_eq_true, if_false] at h
   obtain ⟨_, _, h⟩ := bind_ok h
   split at h
   · split at h
@@ -40,10 +44,11 @@ theorem fnPure_callee {Γ : ECtx} {e w : RawExpr} (h : fnPure C Γ (.field e "tr
   · obtain ⟨_, _, eq⟩ := bind_ok h; cases eq; exact .inl ⟨_, rfl⟩
 
 /-- The byte pass keeps either shape. -/
-theorem bytesPure_callee {Γ : ECtx} {f w : RawExpr} (shape : Callee f) (h : bytesPure C Γ f = .ok w) : Callee w := by
+theorem bytesPure_member {Γ : ECtx} {m : String} (own : Member m) {f w : RawExpr} (shape : MemberCallee m f)
+    (h : bytesPure C Γ f = .ok w) : MemberCallee m w := by
   rcases shape with ⟨e, rfl⟩ | ⟨op, a, b, rfl⟩
   · rw [bytesPure] at h
-    simp only [show ("transfer" = "length") = False from by simp, if_false] at h
+    simp only [show (m = "length") = False from by rcases own with rfl | rfl | rfl <;> simp, if_false] at h
     obtain ⟨_, _, eq⟩ := bind_ok h; cases eq; exact .inl ⟨_, rfl⟩
   · cases op <;>
       (rw [bytesPure] at h
@@ -63,14 +68,38 @@ theorem mapM_one {f : RawExpr → Except String RawExpr} {a : RawExpr} {as : Lis
   cases eq; exact ⟨a', rfl⟩
 
 /-- So does its statement form. -/
-theorem bytes_callee {Γ : ECtx} {f a : RawExpr} {s : RawStmt} (shape : Callee f)
-    (h : bytesStmt C Γ (.call f [a]) = .ok s) : ∃ f' a', s = .call f' [a'] ∧ Callee f' := by
+theorem bytes_member {Γ : ECtx} {m : String} (own : Member m) {f : RawExpr} {as : List RawExpr} {s : RawStmt}
+    (shape : MemberCallee m f) (h : bytesStmt C Γ (.call f as) = .ok s) : ∃ f' as', s = .call f' as' ∧
+      MemberCallee m f' ∧ ∀ a, as = [a] → ∃ a', as' = [a'] := by
   obtain ⟨_, pass, h⟩ := bind_ok h
   obtain ⟨f', pure, pass⟩ := bind_ok pass
-  obtain ⟨as', one, eq⟩ := bind_ok pass; cases eq
-  obtain ⟨_, rfl⟩ := mapM_one one
-  have shape' := bytesPure_callee shape pure
-  rcases shape with ⟨e, rfl⟩ | ⟨op, a, b, rfl⟩ <;> cases h <;> exact ⟨_, _, rfl, shape'⟩
+  obtain ⟨as', args, eq⟩ := bind_ok pass; cases eq
+  have one : ∀ a, as = [a] → ∃ a', as' = [a'] := by rintro a rfl; exact mapM_one args
+  have shape' := bytesPure_member own shape pure
+  split at h
+  all_goals first
+    | (cases ‹RawStmt.call _ _ = _›; done)
+    | (cases ‹RawStmt.call f as = _›; cases ‹RawStmt.call f' as' = _›
+       obtain ⟨_, _, eq⟩ := bind_ok h; cases eq; exact ⟨_, _, rfl, shape', fun _ _ => ⟨_, rfl⟩⟩)
+    | (cases h; exact ⟨_, _, rfl, shape', one⟩)
+
+/-- A `transfer` member, or the packed value of an external function so named. -/
+def Callee (w : RawExpr) : Prop := (∃ e, w = .field e "transfer") ∨ ∃ op a b, w = .binop op a b
+
+/-- `fnPure_member` at `transfer`. -/
+theorem fnPure_callee {Γ : ECtx} {e w : RawExpr} (h : fnPure C Γ (.field e "transfer") = .ok w) : Callee w :=
+  fnPure_member (.inl rfl) h
+
+/-- `bytesPure_member` at `transfer`. -/
+theorem bytesPure_callee {Γ : ECtx} {f w : RawExpr} (shape : Callee f) (h : bytesPure C Γ f = .ok w) : Callee w :=
+  bytesPure_member (.inl rfl) shape h
+
+/-- `bytes_member` at a `transfer` of one argument. -/
+theorem bytes_callee {Γ : ECtx} {f a : RawExpr} {s : RawStmt} (shape : Callee f)
+    (h : bytesStmt C Γ (.call f [a]) = .ok s) : ∃ f' a', s = .call f' [a'] ∧ Callee f' := by
+  obtain ⟨f', _, eq, shape', one⟩ := bytes_member (.inl rfl) shape h
+  obtain ⟨a', rfl⟩ := one a rfl
+  exact ⟨f', a', eq, shape'⟩
 
 /-- Neither a member nor a name. -/
 def computed : RawExpr → Bool

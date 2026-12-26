@@ -8,35 +8,45 @@ namespace Solidity.ElabAgree.StmtDecreases
 open Semantics
 
 mutual
-  /-- Statement nodes, source loops doubled; `50` and `20` cover the generated nodes. -/
-  def loopWeight : RawStmt → Nat
-    | .block b | .unchecked b | .checked _ b => listWeight b + 1
-    | .ite _ t e => listWeight t + listWeight e + 1
+  /-- Statement nodes, source loops doubled; `50` and `20` cover the generated nodes, and `k`
+  is what the listed statements count, none of them written by a structural hoist or lowering. -/
+  def leafWeight (k : Nat) : RawStmt → Nat
+    | .block b | .unchecked b | .checked _ b => leafWeights k b + 1
+    | .ite _ t e => leafWeights k t + leafWeights k e + 1
     | .tryCall _ _ _ _ ok err _ pnc other =>
-      listWeight ok + listWeight err + listWeight pnc + listWeight other + 1
-    | .loop _ _ b => listWeight b + 20
-    | .whileLoop _ _ b | .doWhile _ b _ => 2 * listWeight b + 50
-    | .forLoop _ i _ u b => 2 * (listWeight i + listWeight u + listWeight b) + 50
+      leafWeights k ok + leafWeights k err + leafWeights k pnc + leafWeights k other + 1
+    | .loop _ _ b => leafWeights k b + 20
+    | .whileLoop _ _ b | .doWhile _ b _ => 2 * leafWeights k b + 50
+    | .forLoop _ i _ u b => 2 * (leafWeights k i + leafWeights k u + leafWeights k b) + 50
+    | .require _ | .assert _ | .incDec .. | .declPush .. | .declStoragePush .. | .delete _ | .assignIncDec ..
+    | .assignPush .. | .eval _ | .send .. | .call .. | .requireMsg .. | .requireReason .. | .revertReason _
+    | .pushIncDec .. | .pushOpAssign .. => k
     | _ => 1
-  def listWeight : List RawStmt → Nat
+  def leafWeights (k : Nat) : List RawStmt → Nat
     | [] => 0
-    | s :: ss => loopWeight s + listWeight ss
+    | s :: ss => leafWeight k s + leafWeights k ss
 end
 
-private theorem list_nil : listWeight [] = 0 := rfl
+variable {k : Nat}
+
+private theorem list_nil : leafWeights k [] = 0 := rfl
 private theorem list_cons (s : RawStmt) (ss : List RawStmt) :
-    listWeight (s :: ss) = loopWeight s + listWeight ss := rfl
+    leafWeights k (s :: ss) = leafWeight k s + leafWeights k ss := rfl
 private theorem list_append (xs ys : List RawStmt) :
-    listWeight (xs ++ ys) = listWeight xs + listWeight ys := by
+    leafWeights k (xs ++ ys) = leafWeights k xs + leafWeights k ys := by
   induction xs with
-  | nil => simp only [List.nil_append, listWeight, Nat.zero_add]
-  | cons s ss ih => simp only [List.cons_append, listWeight, ih, Nat.add_assoc]
+  | nil => simp only [List.nil_append, leafWeights, Nat.zero_add]
+  | cons s ss ih => simp only [List.cons_append, leafWeights, ih, Nat.add_assoc]
 
-theorem loopWeight_pos (s : RawStmt) : 0 < loopWeight s := by
-  cases s <;> simp only [loopWeight] <;> omega
+variable [NeZero k]
 
-theorem loopWeight_mem {s : RawStmt} {ss : List RawStmt} (h : s ∈ ss) :
-    loopWeight s ≤ listWeight ss := by
+theorem leafWeight_pos (s : RawStmt) : 0 < leafWeight k s := by
+  have := Nat.pos_of_ne_zero (NeZero.ne k)
+  cases s <;> simp only [leafWeight] <;> omega
+
+omit [NeZero k] in
+theorem leafWeight_mem {s : RawStmt} {ss : List RawStmt} (h : s ∈ ss) :
+    leafWeight k s ≤ leafWeights k ss := by
   induction ss with
   | nil => cases h
   | cons t ss ih =>
@@ -79,19 +89,20 @@ local macro "count_tail " h:ident : tactic =>
     | with_reducible apply $h
     | (with_reducible refine obs_mono (by apply $h) ?_
        intro result bound
-       simp only [list_append, list_cons, list_nil, loopWeight, RawStmt.declBool, RawStmt.setBool] at bound ⊢
+       simp only [list_append, list_cons, list_nil, leafWeight, RawStmt.declBool, RawStmt.setBool] at bound ⊢
        omega)
     | (with_reducible apply obs_pure
-       simp only [list_append, list_cons, list_nil, loopWeight, RawStmt.declBool, RawStmt.setBool]
+       simp only [list_append, list_cons, list_nil, leafWeight, RawStmt.declBool, RawStmt.setBool]
        omega)
     | (with_reducible apply obs_any; intro x)
     | split
     | extract_lets)
+omit [NeZero k] in
 private theorem finish_weight [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
     (init upd : List RawStmt) (isDo : Bool) (bodyCall : LowerM (List RawStmt × List Abrupt))
-    (n : Nat) (hb : Obs bodyCall (fun out => listWeight out.1 ≤ n)) :
+    (n : Nat) (hb : Obs bodyCall (fun out => leafWeights k out.1 ≤ n)) :
     Obs (LowerKernel.loopFinish spec c init upd isDo bodyCall)
-      (fun out => loopWeight out.1 ≤ listWeight init + listWeight upd + n + 34) := by
+      (fun out => leafWeight k out.1 ≤ leafWeights k init + leafWeights k upd + n + 34) := by
   unfold LowerKernel.loopFinish
   with_reducible apply obs_any
   intro outer
@@ -104,39 +115,39 @@ private theorem finish_weight [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
   -- The generated continuations stay shared, as in `finish_count_bound` of `Measure`.
   extract_lets exits before iter cond heads returns ab' j2 j1 j0
   have h2 : ∀ a b c d y, Obs (j2 a b c d y)
-      (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + 30) := by
+      (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + 30) := by
     intro a b c d y
     simp -zeta only [j2]
     extract_lets j3
     have h3 : ∀ a b c y, Obs (j3 a b c y)
-        (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + 29) := by
+        (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + 29) := by
       intro a b c y
       simp -zeta only [j3]
       with_reducible apply obs_any
       intro fl
       extract_lets retX j5 j4
       have h5 : ∀ a b y, Obs (j5 a b y)
-          (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + 27) := by
+          (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + 27) := by
         intro a b y
         simp -zeta only [j5]
         extract_lets spec' w j7 j6
-        have hw : loopWeight w = listWeight d + 20 := rfl
+        have hw : leafWeight k w = leafWeights k d + 20 := rfl
         have h7 : ∀ a y, Obs (j7 a y)
-            (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + 25) := by
+            (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + 25) := by
           intro a y
           simp -zeta only [j7]
           with_reducible apply obs_any
           intro unused
           extract_lets j9 j8
           have h9 : ∀ y, Obs (j9 y)
-              (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + 23) := by
+              (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + 23) := by
             intro y
             with_reducible apply obs_pure
-            simp only [loopWeight, list_append, list_cons, list_nil, hw]
+            simp only [leafWeight, list_append, list_cons, list_nil, hw]
             omega
           clear_value j9
           have h8 : ∀ y, Obs (j8 y)
-              (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + 24) := by
+              (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + 24) := by
             intro y
             simp -zeta only [j8]
             count_tail h9
@@ -144,7 +155,7 @@ private theorem finish_weight [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
           count_tail h8
         clear_value j7
         have h6 : ∀ a y, Obs (j6 a y)
-            (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + 26) := by
+            (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + 26) := by
           intro a y
           simp -zeta only [j6]
           count_tail h7
@@ -152,7 +163,7 @@ private theorem finish_weight [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
         count_tail h6
       clear_value j5
       have h4 : ∀ a b y, Obs (j4 a b y)
-          (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + 28) := by
+          (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + 28) := by
         intro a b y
         simp -zeta only [j4]
         count_tail h5
@@ -162,13 +173,13 @@ private theorem finish_weight [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
     count_tail h3
   clear_value j2
   have h1 : ∀ a b c d y, Obs (j1 a b c d y)
-      (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + listWeight upd + n + 31) := by
+      (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + leafWeights k upd + n + 31) := by
     intro a b c d y
     simp -zeta only [j1]
     count_tail h2
   clear_value j1
   have h0 : ∀ a b c d y, Obs (j0 a b c d y)
-      (fun r => loopWeight r.1 ≤ listWeight a + listWeight d + listWeight upd + n + 32) := by
+      (fun r => leafWeight k r.1 ≤ leafWeights k a + leafWeights k d + leafWeights k upd + n + 32) := by
     intro a b c d y
     simp -zeta only [j0]
     count_tail h1
@@ -192,30 +203,32 @@ private theorem obs_outside {α : Type} {x : LowerM α} {Q : α → Prop}
   intro unused
   exact obs_pure ha
 /-- What a lowered loop may weigh, from the parts of the loop. -/
-private def loopCost (s : RawStmt) : Nat :=
-  2 * (listWeight (LowerKernel.loopParts s).2.2.1 + listWeight (LowerKernel.loopParts s).2.2.2.1 +
-    listWeight (LowerKernel.loopBody s)) + 34 + if LowerKernel.loopGuard s then 6 else 0
+private def loopCost (k : Nat) (s : RawStmt) : Nat :=
+  2 * (leafWeights k (LowerKernel.loopParts s).2.2.1 + leafWeights k (LowerKernel.loopParts s).2.2.2.1 +
+    leafWeights k (LowerKernel.loopBody s)) + 34 + if LowerKernel.loopGuard s then 6 else 0
 
-private def cost (s : RawStmt) : Nat :=
-  if s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop .. then loopCost s
-  else 2 * loopWeight s - 1
+private def cost (k : Nat) (s : RawStmt) : Nat :=
+  if s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop .. then loopCost k s
+  else 2 * leafWeight k s - 1
 
-private theorem cost_lt (s : RawStmt) : cost s + 1 ≤ 2 * loopWeight s := by
-  have := loopWeight_pos s
+private theorem cost_lt (s : RawStmt) : cost k s + 1 ≤ 2 * leafWeight k s := by
+  have := leafWeight_pos (k := k) s
   cases s <;> simp only [cost, loopCost, LowerKernel.loopGuard, LowerKernel.loopParts,
-    LowerKernel.loopBody, loopWeight, list_nil, if_true, Bool.false_and, Bool.false_eq_true,
+    LowerKernel.loopBody, leafWeight, list_nil, if_true, Bool.false_and, Bool.false_eq_true,
     if_false] at * <;> first | omega | (split <;> omega)
 
+omit [NeZero k] in
 private theorem cost_source (s : RawStmt)
     (h : (s matches .whileLoop .. | .forLoop .. | .doWhile ..) = true) :
-    cost s < loopWeight s := by
+    cost k s < leafWeight k s := by
   cases s <;> simp only [Bool.false_eq_true] at h
   all_goals
-    simp only [cost, loopCost, LowerKernel.loopParts, LowerKernel.loopBody, loopWeight, list_nil, if_true]
+    simp only [cost, loopCost, LowerKernel.loopParts, LowerKernel.loopBody, leafWeight, list_nil, if_true]
     split <;> omega
 
+omit [NeZero k] in
 private theorem cost_rewrite (s : RawStmt) (h : LowerKernel.loopGuard s = true) :
-    loopCost (LowerKernel.loopRewrite s) = loopCost s := by
+    loopCost k (LowerKernel.loopRewrite s) = loopCost k s := by
   have stop : LowerKernel.loopGuard (LowerKernel.loopRewrite s) = false := by
     simp [LowerKernel.loopGuard, LowerKernel.loopRewrite, LowerKernel.loopParts, RawExpr.hasIncDec,
       RawExpr.any]
@@ -223,16 +236,16 @@ private theorem cost_rewrite (s : RawStmt) (h : LowerKernel.loopGuard s = true) 
   rw [h, stop]
   cases s <;> simp only [LowerKernel.loopGuard, LowerKernel.loopParts, Bool.false_and, Bool.false_eq_true] at h
   simp only [LowerKernel.loopRewrite, LowerKernel.loopParts, LowerKernel.loopBody, list_cons, list_nil,
-    loopWeight, if_true, Bool.false_eq_true, if_false]
+    leafWeight, if_true, Bool.false_eq_true, if_false]
   omega
 
 private theorem weight_key [FreshNames] (n : Nat) :
     (∀ ss, LowerKernel.listMeasure ss = n →
-      Obs (lowerList none ss) (fun out => listWeight out.1 ≤ 2 * listWeight ss)) ∧
+      Obs (lowerList none ss) (fun out => leafWeights k out.1 ≤ 2 * leafWeights k ss)) ∧
     (∀ s, LowerKernel.stmtMeasure s = n →
-      Obs (lowerStmt none s) (fun out => loopWeight out.1 ≤ cost s)) ∧
+      Obs (lowerStmt none s) (fun out => leafWeight k out.1 ≤ cost k s)) ∧
     (∀ s, LowerKernel.loopMeasure s = n →
-      Obs (lowerLoop none s) (fun out => loopWeight out.1 ≤ loopCost s)) := by
+      Obs (lowerLoop none s) (fun out => leafWeight k out.1 ≤ loopCost k s)) := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     refine ⟨?_, ?_, ?_⟩
@@ -244,11 +257,11 @@ private theorem weight_key [FreshNames] (n : Nat) :
       | cons s ss =>
         have hs := (ih _ (LowerKernel.list_head_lt s ss)).2.1 s rfl
         have ht := (ih _ (LowerKernel.list_tail_lt s ss)).1 ss rfl
-        have paid := cost_lt s
+        have paid := cost_lt (k := k) s
         simp only [LowerKernel.listStep]
         repeat' (first
           | (with_reducible apply obs_pure
-             simp only [loopWeight, list_cons, list_nil] at *
+             simp only [leafWeight, list_cons, list_nil] at *
              omega)
           | (with_reducible apply obs_bind hs; intro out h)
           | (with_reducible apply obs_bind ht; intro out h)
@@ -258,7 +271,7 @@ private theorem weight_key [FreshNames] (n : Nat) :
       subst n
       have hloop := (ih _ (LowerKernel.loop_phase_lt s)).2.2 s rfl
       have recL (b : List RawStmt) (h : LowerKernel.listMeasure b < LowerKernel.stmtMeasure s) :
-          Obs (lowerList none b) (fun out => listWeight out.1 ≤ 2 * listWeight b) :=
+          Obs (lowerList none b) (fun out => leafWeights k out.1 ≤ 2 * leafWeights k b) :=
         (ih _ h).1 b rfl
       rw [LowerKernel.fixed.2.1]
       cases s <;> simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside, LowerKernel.stmtInside,
@@ -267,7 +280,7 @@ private theorem weight_key [FreshNames] (n : Nat) :
         | contradiction
         | exact obs_mono hloop fun _ h => by simpa only [cost, if_true] using h
         | (with_reducible apply obs_pure
-           simp only [cost, loopWeight, RawStmt.setBool, Bool.false_eq_true,
+           simp only [cost, leafWeight, RawStmt.setBool, Bool.false_eq_true,
              if_false] at *
            omega)
         | with_reducible exact obs_throw
@@ -293,19 +306,19 @@ private theorem weight_key [FreshNames] (n : Nat) :
       · simp only [hg, Bool.false_eq_true, if_false, pure_bind]
         with_reducible apply obs_mono (finish_weight _ _ _ _ _ _ _ hb)
         intro out h
-        have h : loopWeight out.1 ≤ listWeight (LowerKernel.loopParts s).2.2.1 +
-          listWeight (LowerKernel.loopParts s).2.2.2.1 +
-            2 * listWeight (LowerKernel.loopBody s) + 34 := h
+        have h : leafWeight k out.1 ≤ leafWeights k (LowerKernel.loopParts s).2.2.1 +
+          leafWeights k (LowerKernel.loopParts s).2.2.2.1 +
+            2 * leafWeights k (LowerKernel.loopBody s) + 34 := h
         unfold loopCost
         omega
 
 /-- Every statement a source loop lowers to is lighter than the loop. -/
-theorem lowerLoops_lighter [FreshNames] (s : RawStmt)
+theorem lowerLoops_leaf_lighter [FreshNames] (s : RawStmt)
     (loop : (s matches .whileLoop .. | .forLoop .. | .doWhile ..) = true)
     (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (out : List RawStmt)
-    (h : lowerLoops none [s] sc st m = .ok ((out, st'), m')) : listWeight out < loopWeight s := by
-  have single : Obs (lowerList none [s]) (fun out => listWeight out.1 ≤ cost s) := by
-    have hs := (weight_key (LowerKernel.stmtMeasure s)).2.1 s rfl
+    (h : lowerLoops none [s] sc st m = .ok ((out, st'), m')) : leafWeights k out < leafWeight k s := by
+  have single : Obs (lowerList none [s]) (fun out => leafWeights k out.1 ≤ cost k s) := by
+    have hs := (weight_key (k := k) (LowerKernel.stmtMeasure s)).2.1 s rfl
     rw [LowerKernel.fixed.1]
     simp only [LowerKernel.listStep, lowerList.eq_def, pure_bind]
     repeat' (first
@@ -329,21 +342,23 @@ theorem lowerLoops_lighter [FreshNames] (s : RawStmt)
     cases h
     exact single {} sc st m (program, abrupt) fl st₁ m₁ he
 
-private def controlWeight : StmtControl → Nat
+private def controlWeight (k : Nat) : StmtControl → Nat
   | .leaf => 1
-  | .block b | .unchecked b | .checked b => listWeight b + 1
-  | .ite t e => listWeight t + listWeight e + 1
+  | .block b | .unchecked b | .checked b => leafWeights k b + 1
+  | .ite t e => leafWeights k t + leafWeights k e + 1
   | .tryCall ok err pnc other =>
-    listWeight ok + listWeight err + listWeight pnc + listWeight other + 1
-  | .loop b => listWeight b + 20
-  | .whileLoop b | .doWhile b => 2 * listWeight b + 50
-  | .forLoop i u b => 2 * (listWeight i + listWeight u + listWeight b) + 50
+    leafWeights k ok + leafWeights k err + leafWeights k pnc + leafWeights k other + 1
+  | .loop b => leafWeights k b + 20
+  | .whileLoop b | .doWhile b => 2 * leafWeights k b + 50
+  | .forLoop i u b => 2 * (leafWeights k i + leafWeights k u + leafWeights k b) + 50
 
-/-- The weight reads a statement's control only, which preprocessing keeps. -/
-theorem loopWeight_control {s t : RawStmt} (h : s.control = t.control) :
-    loopWeight s = loopWeight t := by
-  have read (s : RawStmt) : controlWeight s.control = loopWeight s := by cases s <;> rfl
-  rw [← read, ← read, h]
+omit [NeZero k] in
+/-- Except at a leaf the weight reads a statement's control only, which preprocessing keeps. -/
+theorem leafWeight_control {s t : RawStmt} (h : s.control = t.control) (inner : s.control ≠ .leaf) :
+    leafWeight k s = leafWeight k t := by
+  have read (s : RawStmt) (inner : s.control ≠ .leaf) : controlWeight k s.control = leafWeight k s := by
+    cases s <;> first | rfl | exact absurd rfl inner
+  rw [← read s inner, ← read t (h ▸ inner), h]
 
 theorem mapExprs_control {f : RawExpr → Except String RawExpr} {s t : RawStmt}
     (h : s.mapExprsM f = .ok t) : t.control = s.control := by
@@ -369,18 +384,31 @@ theorem bytes_control [FreshNames] {C : Contract} {Γ : ECtx} {s t : RawStmt}
     cases finish
     rfl
 
-/-- Wrapping arithmetic keeps the weight. -/
-theorem uncheck_weight (n : Nat) : ∀ ss out, CalleeKernel.listWeight ss = n →
-    uncheckStmts ss = .ok out → listWeight out = listWeight ss := by
+omit [NeZero k] in
+/-- A pass over the expressions keeps the statement form, so every weight. -/
+theorem leafWeight_mapExprs {f : RawExpr → Except String RawExpr} {s t : RawStmt}
+    (h : s.mapExprsM f = .ok t) : leafWeight k t = leafWeight k s := by
+  cases s
+  all_goals
+    simp only [RawStmt.mapExprsM] at h
+    repeat (obtain ⟨_, _, h⟩ := except_bind h)
+    cases h
+    rfl
+
+/-- Wrapping arithmetic never raises the weight, and keeps it at one. -/
+theorem uncheck_leafWeight (n : Nat) : ∀ ss out, CalleeKernel.listWeight ss = n →
+    uncheckStmts ss = .ok out → leafWeights k out ≤ leafWeights k ss ∧ (k = 1 → leafWeights k out = leafWeights k ss) := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro ss out hn run
     subst n
+    have pos := Nat.pos_of_ne_zero (NeZero.ne k)
     cases ss with
-    | nil => rw [uncheckStmts.eq_def] at run; cases run; rfl
+    | nil => rw [uncheckStmts.eq_def] at run; cases run; exact ⟨Nat.le_refl _, fun _ => rfl⟩
     | cons s ss =>
       have part {b out} (small : CalleeKernel.listWeight b < CalleeKernel.listWeight (s :: ss))
-          (h : uncheckStmts b = .ok out) : listWeight out = listWeight b := ih _ small b out rfl h
+          (h : uncheckStmts b = .ok out) :
+          leafWeights k out ≤ leafWeights k b ∧ (k = 1 → leafWeights k out = leafWeights k b) := ih _ small b out rfl h
       rw [uncheckStmts.eq_def] at run
       cases s
       case' checked o b => cases o
@@ -394,8 +422,37 @@ theorem uncheck_weight (n : Nat) : ∀ ss out, CalleeKernel.listWeight ss = n �
              rename uncheckStmts _ = _ => h
              have := part (by simp only [CalleeKernel.listWeight, CalleeKernel.stmtWeight]; omega) h
              clear h
-           try have := loopWeight_control (mapExprs_control ‹RawStmt.mapExprsM _ _ = _›)
-           simp only [list_cons, loopWeight] at *
+           try have := leafWeight_mapExprs (k := k) ‹RawStmt.mapExprsM _ _ = _›
+           simp only [list_cons, leafWeight] at *
            omega)
+
+/-- `leafWeight` with every such statement at one. -/
+abbrev loopWeight : RawStmt → Nat := leafWeight 1
+
+/-- `leafWeights` with every such statement at one. -/
+abbrev listWeight : List RawStmt → Nat := leafWeights 1
+
+theorem loopWeight_pos (s : RawStmt) : 0 < loopWeight s := leafWeight_pos s
+
+theorem loopWeight_mem {s : RawStmt} {ss : List RawStmt} (h : s ∈ ss) :
+    loopWeight s ≤ listWeight ss := leafWeight_mem h
+
+/-- Every statement a source loop lowers to is lighter than the loop. -/
+theorem lowerLoops_lighter [FreshNames] (s : RawStmt)
+    (loop : (s matches .whileLoop .. | .forLoop .. | .doWhile ..) = true)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (out : List RawStmt)
+    (h : lowerLoops none [s] sc st m = .ok ((out, st'), m')) : listWeight out < loopWeight s :=
+  lowerLoops_leaf_lighter s loop sc st st' m m' out h
+
+/-- The weight reads a statement's control only, which preprocessing keeps. -/
+theorem loopWeight_control {s t : RawStmt} (h : s.control = t.control) :
+    loopWeight s = loopWeight t := by
+  have read (s : RawStmt) : controlWeight 1 s.control = loopWeight s := by cases s <;> rfl
+  rw [← read, ← read, h]
+
+/-- Wrapping arithmetic keeps the weight. -/
+theorem uncheck_weight (n : Nat) : ∀ ss out, CalleeKernel.listWeight ss = n →
+    uncheckStmts ss = .ok out → listWeight out = listWeight ss :=
+  fun ss out size run => (uncheck_leafWeight n ss out size run).2 rfl
 
 end Solidity.ElabAgree.StmtDecreases
