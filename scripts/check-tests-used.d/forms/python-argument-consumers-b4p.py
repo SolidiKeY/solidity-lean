@@ -25,7 +25,8 @@
 # argument, pass, output, generated-file, helper, child, proof or runtime
 # credit; R is unchanged, and no other path P reads or writes is credited.
 # Reviewed on master abec4d99 from x1e-classify-rest-rest's B4p list (02e437a0).
-# Admitted (3): `python3 -B tests/terra-20261103/gate/freeze_acceptance.py
+# Traced again at 1c298ecd (all three reads, same frames) after test_cases.py
+# changed. Admitted (3): `python3 -B tests/terra-20261103/gate/freeze_acceptance.py
 # inventory` (exit 0; rewrites old_to_new.json byte-identically) reads
 # gate/history/tf-gate-9cc85b14.tar.gz (archive(), line 39), gate/test_cases.py
 # (inventory(), line 75) and gate/test_contract.py (inventory(), line 98).
@@ -45,7 +46,7 @@ PYC_OPERATION = 'blob-bound persisted read observed in a demonstrated passing ru
 PYC_HOP = 'Python call stack of the demonstrated run'
 _PYC_P = 'tests/terra-20261103/gate/freeze_acceptance.py'
 _PYC_BLOB = '88c5bfb3260b9617024ed76686d5a7bd0ba9080a'
-_PYC_REVISION = 'abec4d99f58359480428d46e832ade9db3f0fc62'
+_PYC_REVISION = '1c298ecd609f97d3b8832dc74e6edaa4507e7d1e'
 _PYC_COMMAND = ('python3', '-B', _PYC_P, 'inventory')
 # (program, blob, demonstration revision, command)
 REVIEWED_PY_ARG_CONSUMER_RUNS = frozenset({(_PYC_P, _PYC_BLOB, _PYC_REVISION, _PYC_COMMAND)})
@@ -53,7 +54,7 @@ REVIEWED_PY_ARG_CONSUMER_RUNS = frozenset({(_PYC_P, _PYC_BLOB, _PYC_REVISION, _P
 REVIEWED_PY_ARG_CONSUMER_READS = frozenset(
     (_PYC_P, _PYC_COMMAND, tuple((_PYC_P, _PYC_BLOB, n) for n in lines), 'tests/terra-20261103/gate/' + t, b) for lines, t, b in (
         ((257, 75, 39), 'history/tf-gate-9cc85b14.tar.gz', '4c5e3bad971c6298f844afaac5b8407d40957af6'),
-        ((257, 75), 'test_cases.py', '8f827f78831c67e9e163996cd1f67a6ec119c952'),
+        ((257, 75), 'test_cases.py', '6ca5fca45be640c396b8eeb7418b5c20e01ef60a'),
         ((257, 98), 'test_contract.py', 'b54ee31dbcf355f5d28aadde553014ee30333206')))
 _PYC_READ = re.compile(r'\.read_bytes\(|\.read_text\(|(?<![\w.])open\(|\btarfile\.open\(')
 
