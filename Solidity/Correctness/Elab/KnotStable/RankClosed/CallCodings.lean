@@ -1,0 +1,404 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
+
+/-!
+# The Call arm's dispatches do not raise a count of calls
+
+`count P` counts the calls whose name `P sc` selects, for an arbitrary `P` that may read the scope:
+summed over the subexpressions of a hoist and over the arguments of a `callRet`, and the maximum over
+the expressions of a statement and of the statements nested in it. A captured operand may
+be repeated in a selector chain, so a sum over a statement's expressions could rise there.
+
+* `callBounds`: under `Uncounted P sc`, no call that `CallBounds` lists has a larger count than its
+  parent `callRet`. There is one lemma per clause, each a plain inequality. They hold at every parent
+  and scope, so also for `CallBoundsV2` (`CallBounds.toV2`).
+* `callBounds_iff`: `Uncounted` is the weakest condition for that. Besides a function in scope, a
+  generated name and `address`, it has the name of byte literals, which a kept `Panic` is written
+  with: `memoryChain_fails` is the counterexample without it.
+* `coding_uncounted_iff`: the encoders and decoders, declared names excluded, meet all of
+  `Uncounted` but its field `generated`, which is a premise on `FreshNames`. The default names meet
+  it (`coding_default`); some instance does not (`coding_clash`).
+* `named_stays`: the count never drops at `named`. `captured_drops`: it drops at `captured` where the
+  function value has a counted call; `captured_stays`: it can stay equal elsewhere. So the
+  count does not pay for the two clauses that fail at `RankPotential.potential`, also not in front of
+  that potential (`named_pair_fails`, `captured_pair_fails`).
+
+A statement is counted by `RawStmt.exprs`, which does not list the call that a statement `f(a);`
+makes. No potential is proposed here, and `Solidity.Goals.elabKernelTotal` stays open.
+-/
+namespace Solidity.ElabKnotLaws.RankClosed.CallCodings
+open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional
+open RankPotential RankCompose CallArm
+
+/-! ## The count -/
+
+mutual
+/-- The calls in `e` of a name that `p` selects, over all subexpressions. -/
+def calls (p : String → Bool) : RawExpr → Nat
+  | .num _ | .name _ | .bool _ | .env _ => 0
+  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => calls p a
+  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => calls p a + calls p b
+  | .ternary a b c | .modular _ a b c => calls p a + calls p b + calls p c
+  | .call f as | .named f _ as => (if p f then 1 else 0) + callsList p as
+  | .tuple as => callsList p as
+termination_by structural e => e
+/-- The calls in a list. -/
+def callsList (p : String → Bool) : List RawExpr → Nat
+  | [] => 0
+  | a :: as => calls p a + callsList p as
+termination_by structural as => as
+end
+
+/-- The largest count in a list. -/
+def most (p : String → Bool) : List RawExpr → Nat
+  | [] => 0
+  | e :: es => max (calls p e) (most p es)
+
+mutual
+/-- The largest count at an expression of `s` or of a statement nested in `s`. -/
+def peak (p : String → Bool) : RawStmt → Nat
+  | .ite c t e => max (calls p c) (max (peaks p t) (peaks p e))
+  | .unchecked b | .checked _ b | .block b => peaks p b
+  | .tryCall r _ as _ ok err _ pnc other =>
+    max (most p (r :: as)) (max (peaks p ok) (max (peaks p err) (max (peaks p pnc) (peaks p other))))
+  | .whileLoop a c b | .doWhile a b c | .loop a c b => max (most p (a.exprs ++ [c])) (peaks p b)
+  | .forLoop a i c u b =>
+    max (most p (a.exprs ++ c.toList)) (max (peaks p i) (max (peaks p b) (peaks p u)))
+  | s => most p s.exprs
+termination_by structural s => s
+/-- The largest `peak` in a list of statements. -/
+def peaks (p : String → Bool) : List RawStmt → Nat
+  | [] => 0
+  | s :: ss => max (peak p s) (peaks p ss)
+termination_by structural ss => ss
+end
+
+/-- **The count of the calls that `P` selects**, for the three kinds of `Call`. -/
+def count (P : ElabScope → String → Bool) : Call → ElabScope → Nat
+  | .hoist e, sc => calls (P sc) e
+  | .callRet _ args .., sc => callsList (P sc) args
+  | .stmt s, sc => peak (P sc) s
+
+variable {p : String → Bool} {n : Nat} {args as : List RawExpr}
+
+theorem most_le {es : List RawExpr} : most p es ≤ n ↔ ∀ e ∈ es, calls p e ≤ n := by
+  induction es <;> simp_all [most, Nat.max_le]
+
+theorem calls_le {a : RawExpr} (h : a ∈ as) : calls p a ≤ callsList p as := by
+  induction as <;> grind [callsList, List.not_mem_nil]
+
+theorem most_le_callsList : most p as ≤ callsList p as := most_le.mpr fun _ => calls_le
+
+private theorem operand_le {e : RawExpr} (h : Operand args e) : calls p e ≤ callsList p args := by
+  rcases h with h | ⟨z, rfl⟩
+  · exact calls_le h
+  · exact Nat.zero_le _
+
+private theorem names_zero (h : DispatchNames as) : callsList p as = 0 := by
+  induction as with
+  | nil => rfl
+  | cons a as ih =>
+    obtain ⟨x, rfl⟩ := h a List.mem_cons_self
+    simp only [callsList, calls, ih fun b hb => h b (List.mem_cons_of_mem _ hb)]
+
+/-- A byte literal counts its name only. -/
+private theorem calls_bytes (bs : List Nat) :
+    calls p (.bytesLit bs) = if p bytesLitName then 1 else 0 := by
+  have : callsList p (bs.map .num) = 0 := by induction bs <;> simp_all [callsList, calls]
+  simp only [RawExpr.bytesLit, calls, this, Nat.add_zero]
+
+/-! ## What the names need -/
+
+/-- **What the clauses need of `P` at `sc`**: the names of the calls that a dispatch writes itself
+are not counted. The name of an external function is no call of an expression, so it needs nothing. -/
+structure Uncounted [FreshNames] (P : ElabScope → String → Bool) (sc : ElabScope) : Prop where
+  /-- A function in scope: the candidates of the memory and internal dispatches. -/
+  declared : ∀ g, sc.funs.any (·.1 == g) = true → P sc g = false
+  /-- A generated name: the call through a captured function value. -/
+  generated : ∀ k, P sc (seName k) = false
+  /-- The conversion that cleans a receiver. -/
+  address : P sc "address" = false
+  /-- A byte literal: the data of a kept `Panic`. -/
+  literal : P sc bytesLitName = false
+
+/-! ## The clauses -/
+
+variable {C : Contract} {P : ElabScope → String → Bool} {sc : ElabScope} {f : String}
+  {res : Option (Var × PrimTy)} {w : Nat} {t c rn sf : Bool}
+
+/-- A captured operand, in each of its three forms. -/
+theorem capture {s : RawStmt} (h : Capture (Operand args) s) :
+    count P (.stmt s) sc ≤ count P (.callRet f args res w t c rn sf) sc := by
+  obtain ⟨e, T, y, he, rfl | rfl | rfl⟩ := h
+  all_goals exact Nat.max_le.mpr ⟨operand_le he, Nat.zero_le _⟩
+
+/-- The destination of a memory dispatch. -/
+theorem destination (T : RawTy) (y : String) : count P (.stmt (.declMemory T y none)) sc ≤
+    count P (.callRet f args res w t c rn sf) sc := Nat.zero_le _
+
+/-- One test of a chain, on an operand. -/
+private theorem test_le {tag : RawExpr} {m : Nat} {s rest : RawStmt} (ht : calls p tag ≤ n)
+    (hs : peak p s ≤ n) (hr : peak p rest ≤ n) :
+    peak p (.ite (.binop .eqB tag (.num m)) [s] [rest]) ≤ n := by
+  simp only [peak, peaks, calls]
+  omega
+
+/-- The test chain of a memory dispatch, by induction on its tests. -/
+theorem memoryChain (declared : ∀ g, sc.funs.any (·.1 == g) = true → P sc g = false)
+    (literal : P sc bytesLitName = false) {tag : RawExpr} (dst : String)
+    {cands : List (String × Nat)} {fail : RawStmt} (ht : Operand args tag) (hn : DispatchNames as)
+    (hc : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true)
+    (hf : fail = .revert ∨ fail = panicRevert) :
+    count P (.stmt (CallArm.memoryChain tag dst as fail cands)) sc ≤
+      count P (.callRet f args res w t c rn sf) sc := by
+  induction cands with
+  | nil =>
+    rcases hf with rfl | rfl
+    · exact Nat.zero_le _
+    · have := calls_bytes (p := P sc) ((encodePanic 0x51).map UInt8.toNat)
+      rw [literal] at this
+      exact Nat.max_le.mpr ⟨Nat.le_trans (Nat.le_of_eq this) (Nat.zero_le _), Nat.zero_le _⟩
+  | cons c cands ih =>
+    refine test_le (operand_le ht) ?_ (ih fun d hd => hc d (List.mem_cons_of_mem _ hd))
+    simp [peak, RawStmt.exprs, most, calls, names_zero hn, declared c.1 (hc c List.mem_cons_self)]
+
+/-- `named`: the count stays the same, for every `P`. -/
+theorem named_stays (g : String) (as : List RawExpr) {t' c' rn' sf' : Bool} :
+    count P (.callRet g as res w t' c' rn' sf') sc =
+      count P (.callRet f (.name g :: as) res w t c rn sf) sc := (Nat.zero_add _).symm
+
+/-- A parenthesised function name. -/
+theorem named (g : String) (as : List RawExpr) :
+    count P (.callRet g as res w false false rn false) sc ≤
+      count P (.callRet f (.name g :: as) res w t c rn sf) sc := Nat.le_of_eq (named_stays g as)
+
+/-- A call of an uncounted name counts at most its arguments. -/
+private theorem candidateCall_le [FreshNames] {y : String} (hy : p y = false) :
+    peak p (candidateCall res as y) ≤ callsList p as := by
+  have := most_le_callsList (p := p) (as := as)
+  rcases res with _ | ⟨x, q⟩ <;> simp [candidateCall, peak, RawStmt.exprs, most, calls, hy, this]
+
+/-- The call through a captured function value. -/
+theorem captured [FreshNames] (generated : ∀ k, P sc (seName k) = false) (h : RawExpr)
+    (as : List RawExpr) (k : Nat) : count P (.stmt (candidateCall res as (seName k))) sc ≤
+      count P (.callRet f (h :: as) res w t c rn sf) sc :=
+  Nat.le_trans (candidateCall_le (generated k)) (Nat.le_add_left _ _)
+
+private theorem extCall_le {r : RawExpr} {g : String} {s : RawStmt} (h : GeneratedExtCall r g as s)
+    (hr : calls p r ≤ n) (ha : ∀ a ∈ as, calls p a ≤ n) : peak p s ≤ n := by
+  have := most_le.mpr ha
+  cases h <;> simp [peak, peaks, RawStmt.exprs, most, calls, Nat.max_le, hr, this]
+
+/-- The external call `r.g(…)`, whatever `g` is. -/
+theorem member {r r' : RawExpr} {g : String} {s : RawStmt} (hr : r' = r ∨ r' = .env .selfAddress)
+    (h : GeneratedExtCall r' g as s) : count P (.stmt s) sc ≤
+      count P (.callRet f (.field r g :: as) res w t c rn sf) sc := by
+  refine extCall_le h ?_ fun a ha => Nat.le_trans (calls_le ha) (Nat.le_add_left _ _)
+  rcases hr with rfl | rfl
+  · exact Nat.le_add_right _ _
+  · exact Nat.zero_le _
+
+/-- An internal candidate, called on generated names. -/
+theorem candidate [FreshNames] (declared : ∀ g, sc.funs.any (·.1 == g) = true → P sc g = false)
+    {g : String} (hg : sc.funs.any (·.1 == g) = true) (hn : DispatchNames as) :
+    count P (.stmt (candidateCall res as g)) sc ≤ count P (.callRet f args res w t c rn sf) sc :=
+  Nat.le_trans (candidateCall_le (declared g hg)) (names_zero (p := P sc) hn ▸ Nat.zero_le _)
+
+/-- The address part of an external function value. -/
+theorem address (T : RawTy) (y : String) :
+    count P (.stmt (.decl T y (some (.binop .div (.name f) (.num selShift))))) sc ≤
+      count P (.callRet f args res w t c rn sf) sc := Nat.zero_le _
+
+/-- The selector part of an external function value. -/
+theorem selector (T : RawTy) (y a : String) : count P (.stmt (.decl T y
+      (some (.binop .sub (.name f) (.binop .mul (.name a) (.num selShift)))))) sc ≤
+    count P (.callRet f args res w t c rn sf) sc := Nat.zero_le _
+
+/-- The cleaned receiver address. -/
+theorem receiver (address : P sc "address" = false) (T : RawTy) (y a : String) :
+    count P (.stmt (.decl T y (some (.call "address" [.name a])))) sc ≤
+      count P (.callRet f args res w t c rn sf) sc := by
+  simp [count, peak, RawStmt.exprs, most, calls, callsList, address]
+
+/-- The selector chain of an external dispatch, by induction on its tests. -/
+theorem selectorChain {r sl : String} {m : Nat} {s : RawStmt} (ha : ∀ a ∈ as, Operand args a)
+    (h : SelectorChain r sl as m s) :
+    count P (.stmt s) sc ≤ count P (.callRet f args res w t c rn sf) sc := by
+  have low : ∀ a ∈ as, calls (P sc) a ≤ callsList (P sc) args := fun a h => operand_le (ha a h)
+  induction h with
+  | other hs =>
+    exact extCall_le hs (Nat.zero_le _) (List.forall_mem_cons.mpr ⟨Nat.zero_le _, low⟩)
+  | test g sel _ hs ih => exact test_le (Nat.zero_le _) (extCall_le hs (Nat.zero_le _) low) ih
+
+variable [FreshNames]
+
+/-- **No dispatch raises the count.** `CallBounds` asks for `<`, so the bound is one more than the
+count of the parent: each clause then says that the generated call counts at most as much. -/
+theorem callBounds (C : Contract) (u : Uncounted P sc) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) :
+    CallBounds C (count P) sc f args res w rn
+      (count P (.callRet f args res w t c rn sf) sc + 1) where
+  capture e he T y := ⟨Nat.lt_succ_of_le (capture ⟨e, T, y, he, .inl rfl⟩),
+    Nat.lt_succ_of_le (capture ⟨e, T, y, he, .inr (.inl rfl)⟩),
+    Nat.lt_succ_of_le (capture ⟨e, T, y, he, .inr (.inr rfl)⟩)⟩
+  destination T y := Nat.lt_succ_of_le (destination T y)
+  memoryChain _ dst _ _ _ ht hn _ _ hc hf :=
+    Nat.lt_succ_of_le (memoryChain u.declared u.literal dst ht hn hc hf)
+  named g as h := h ▸ Nat.lt_succ_of_le (named g as)
+  captured e as k h := h ▸ Nat.lt_succ_of_le (captured u.generated e as k)
+  member _ _ _ _ _ h hr hs := h ▸ Nat.lt_succ_of_le (member hr hs)
+  candidate _ _ hg hn _ := Nat.lt_succ_of_le (candidate u.declared hg hn)
+  address T y := Nat.lt_succ_of_le (address T y)
+  selector T y a := Nat.lt_succ_of_le (selector T y a)
+  receiver T y a := Nat.lt_succ_of_le (receiver u.address T y a)
+  selectorChain _ _ _ _ _ ha _ _ hs := Nat.lt_succ_of_le (selectorChain ha hs)
+
+omit [FreshNames] in
+/-- **The smallest counterexample without `literal`**: a chain without tests, which fails with the
+bytes of a kept `Panic`, counts one; its parent, without arguments, counts none. -/
+theorem memoryChain_fails (h : P sc bytesLitName = true) (tag : RawExpr) (dst : String) :
+    count P (.callRet f [] res w t c rn sf) sc <
+      count P (.stmt (CallArm.memoryChain tag dst [] panicRevert [])) sc := by
+  have := calls_bytes (p := P sc) ((encodePanic 0x51).map UInt8.toNat)
+  rw [h] at this
+  exact Nat.lt_of_lt_of_le (this ▸ Nat.zero_lt_one) (Nat.le_max_left _ _)
+
+/-- **`Uncounted` is the weakest condition** under which no clause raises the count at any parent. -/
+theorem callBounds_iff (C : Contract) : Uncounted P sc ↔ ∀ f args res w t c rn sf,
+    CallBounds C (count P) sc f args res w rn
+      (count P (.callRet f args res w t c rn sf) sc + 1) := by
+  refine ⟨fun u => callBounds C u, fun h => ?_⟩
+  have b (args) := h "f" args (some (.fresh "x" 0, .uint)) 256 false false false false
+  exact {
+    declared := fun g hg => by
+      simpa [count, candidateCall, peak, RawStmt.exprs, most, calls, callsList] using
+        (b []).candidate g [] hg nofun rfl
+    generated := fun k => by
+      simpa [count, candidateCall, peak, RawStmt.exprs, most, calls, callsList] using
+        (b [.name "h"]).captured _ _ k rfl
+    address := by
+      simpa [count, peak, RawStmt.exprs, most, calls, callsList] using
+        (b []).receiver (.named "address") "y" "a"
+    literal := Bool.eq_false_iff.mpr fun counted => by
+      have low := (b []).memoryChain (.name "t") "d" [] [] _ (.inr ⟨_, rfl⟩) nofun
+        (Nat.le_refl _) (Nat.zero_le _) nofun (.inr rfl)
+      exact absurd (memoryChain_fails counted _ _) (Nat.not_lt.mpr (Nat.le_of_lt_succ low)) }
+
+/-! ## The encoders and decoders -/
+
+/-- The built-ins that write coding statements or are rewritten to one that does: the list `codes` of
+the tested candidate in `Examples/ElabTotal/MeasuredKnotRepair.lean`. -/
+def coders : List String :=
+  ["abi.encode", "abi.encodePacked", "abi.encodeWithSelector", "abi.encodeWithSignature",
+    "abi.encodeCall", "string.concat", "bytes.concat", "ecrecover", "erc7201", "abi.decode",
+    abiDecodeName, "#sliceDecode"]
+
+/-- The encoders and decoders whose name `sc` does not declare. -/
+def coding (sc : ElabScope) (f : String) : Bool := coders.contains f && sc.funs.all (·.1 != f)
+
+omit [FreshNames] in
+/-- Excluding declared names gives `declared` for any list of names. -/
+private theorem coding_declared {g : String} (h : sc.funs.any (·.1 == g) = true) :
+    coding sc g = false := by
+  have : sc.funs.all (·.1 != g) = false := by simpa using h
+  rw [coding, this, Bool.and_false]
+
+/-- **`coding` meets `declared`, `address` and `literal` in every scope**; `generated` is what it needs
+of the fresh names: none spells an encoder or decoder that the scope does not declare. -/
+theorem coding_uncounted_iff : Uncounted coding sc ↔ ∀ k, coding sc (seName k) = false :=
+  ⟨(·.generated), fun h =>
+    { declared := fun _ => coding_declared
+      generated := h
+      address := by rw [coding, show coders.contains "address" = false by decide, Bool.false_and]
+      literal := by rw [coding, show coders.contains bytesLitName = false by decide, Bool.false_and] }⟩
+
+omit [FreshNames] in
+/-- The default names meet it, in every scope. -/
+theorem coding_default : @Uncounted (.ofPrefixes "se" "sp" "ie" "mv") coding sc := by
+  refine (@coding_uncounted_iff sc (.ofPrefixes "se" "sp" "ie" "mv")).mpr fun k => ?_
+  have free : @seName (.ofPrefixes "se" "sp" "ie" "mv") k ∉ coders := fun h => by
+    have table : ∀ f ∈ coders, f.data.take 2 ≠ ['s', 'e'] := by decide
+    exact table _ h rfl
+  rw [coding, Bool.eq_false_iff.mpr fun h => free (List.contains_iff_mem.mp h), Bool.false_and]
+
+/-- The laws of `FreshNames` exclude no spelling: `se0` may be any `y`. This generalizes
+`fresh_callValue`. -/
+theorem fresh_any (y : String) : ∃ F : FreshNames, @seName F 0 = y := by
+  let x := seName 0
+  let swap (s : String) := if s = x then y else if s = y then x else s
+  have twice (s : String) : swap (swap s) = s := by
+    simp only [swap]; split <;> (try split) <;> simp_all
+  exact ⟨{
+    name := fun b k => swap (FreshNames.name b k)
+    parse := fun s => FreshNames.parse (swap s)
+    roundTrip := fun b hb k => by rw [twice]; exact FreshNames.roundTrip b hb k }, if_pos rfl⟩
+
+/-- So the premise cannot be dropped: `se0` may spell `abi.encode`. -/
+theorem coding_clash : ∃ F : FreshNames, ¬ @Uncounted F coding { funs := [] } := by
+  obtain ⟨F, h⟩ := fresh_any "abi.encode"
+  refine ⟨F, fun u => ?_⟩
+  have := u.generated 0
+  rw [h] at this
+  exact absurd this (by decide)
+
+/-! ## The clauses that fail at the landed potential -/
+
+/-- `captured` drops the count where the function value has a counted call. -/
+theorem captured_drops {h : RawExpr} {k : Nat} (generated : P sc (seName k) = false)
+    (counted : 0 < calls (P sc) h) :
+    count P (.stmt (candidateCall res as (seName k))) sc <
+      count P (.callRet f (h :: as) res w t c rn sf) sc :=
+  Nat.lt_of_le_of_lt (candidateCall_le generated) (Nat.lt_add_of_pos_left counted)
+
+/-- Elsewhere the count can stay equal: with one argument it always does. -/
+theorem captured_stays {h e : RawExpr} {k : Nat} (generated : P sc (seName k) = false)
+    (silent : calls (P sc) h = 0) :
+    count P (.stmt (candidateCall res [e] (seName k))) sc =
+      count P (.callRet f [h, e] res w t c rn sf) sc := by
+  rcases res with _ | ⟨x, q⟩ <;>
+    simp [count, candidateCall, peak, RawStmt.exprs, most, calls, callsList, generated, silent]
+
+omit [FreshNames] in
+private theorem pair_irrefl {a b a' b' : Nat} (ha : a = a') (hb : ¬ b < b') :
+    ¬ Prod.Lex (· < ·) (· < ·) (a, b) (a', b') := by
+  subst ha
+  intro h
+  cases h with
+  | left _ _ h => exact Nat.lt_irrefl _ h
+  | right _ h => exact hb h
+
+omit [FreshNames] in
+/-- **The count does not pay for `named`**: in front of `RankPotential.potential`, the clause still
+fails at every callee but `#callValue`, whatever is counted. -/
+theorem named_pair_fails {f : String} (h : Outside sc f c) (hf : f ≠ callValueName) (x : String) :
+    ¬ Prod.Lex (· < ·) (· < ·)
+      (count P (.callRet f [.name x] res w false false rn false) sc,
+        potential C (.callRet f [.name x] res w false false rn false) sc)
+      (count P (.callRet f [.name f, .name x] res w t c rn sf) sc,
+        potential C (.callRet f [.name f, .name x] res w t c rn sf) sc) :=
+  pair_irrefl (named_stays f _) fun low =>
+    Nat.lt_irrefl _ (Nat.lt_of_lt_of_eq low (named_fails (C := C) h hf x).symm)
+
+/-- **Nor for `captured`**, at the callees of cost one in a scope without functions. -/
+theorem captured_pair_fails (C : Contract) (P : ElabScope → String → Bool) {f : String}
+    (hf : f ≠ callValueName) (low : ElabCallHeight.cost f = 1) (x : String) :
+    ∃ k, ¬ Prod.Lex (· < ·) (· < ·)
+      (count P (.stmt (candidateCall none [.name x] (seName k))) { funs := [] },
+        potential C (.stmt (candidateCall none [.name x] (seName k))) { funs := [] })
+      (count P (.callRet f [.name f, .name x] none w t c rn sf) { funs := [] },
+        potential C (.callRet f [.name f, .name x] none w t c rn sf) { funs := [] }) := by
+  obtain ⟨k, high⟩ := captured_fails C hf low x
+  exact ⟨k, pair_irrefl rfl high⟩
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.callBounds_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callBounds_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.coding_uncounted_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms coding_uncounted_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.captured_stays' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms captured_stays
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.named_pair_fails' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms named_pair_fails
+
+end Solidity.ElabKnotLaws.RankClosed.CallCodings
