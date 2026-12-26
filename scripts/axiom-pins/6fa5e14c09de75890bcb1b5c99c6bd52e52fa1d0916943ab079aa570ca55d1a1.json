@@ -1,15 +1,6 @@
 {
- "Solidity/Examples/SpecPredicates/GlobalUpdates.lean:Solidity.SpecPred.applyOnPredGlobal": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/SpecPredicates/GlobalUpdates.lean:Solidity.SpecPred.drop_unread": [
   "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Examples/SpecPredicates/GlobalUpdates.lean:Solidity.SpecPred.split_of_updBinding": [
   "Quot.sound",
   "propext"
  ]
