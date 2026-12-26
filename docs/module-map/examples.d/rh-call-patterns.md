@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Hunt/CallPatterns.lean` | Red-team hunt of the external-call patterns: no clause of `externalCallPatterns` is refuted; limits of the premises, answers, addresses, ledger moves and value calls; the finding that a value call to a contract with `receive` ignores its funds. |
