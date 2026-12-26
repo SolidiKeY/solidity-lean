@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/OpenTryResults.lean:Solidity.Examples.TotalSpecs.OpenTryResults.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/KingOfEther.lean` | Total specifications of the throne game: `claimThrone`, `withdraw` with its exact success condition and effects, no denial of service by a withdrawal, controls. |

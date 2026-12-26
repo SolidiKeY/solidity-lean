@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/TotalRecursion/StorageEffect.lean:Solidity.Examples.TotalRecursion.StorageEffect.drain_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/StorageEffect.lean:Solidity.Examples.TotalRecursion.StorageEffect.drain_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/StorageEffect.lean:Solidity.Examples.TotalRecursion.StorageEffect.drain_unfit_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/StorageEffect.lean:Solidity.Examples.TotalRecursion.StorageEffect.full_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
