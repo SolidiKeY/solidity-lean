@@ -18,6 +18,7 @@ For any first component `g` and second component `p`, each in a type with a well
 No first component is chosen, and `Solidity.Goals.elabKernelTotal` is not proved. -/
 namespace Solidity.ElabKnotLaws.RankClosed.TailLexLift
 open Semantics ElabV2 ElabV3.StructLiterals CallArm ElabAgree ElabAgree.HoistCallTailDecreases
+  ElabAgree.HoistConditional
 
 variable {C : Contract} {R R' : RawExpr → RawExpr → Prop} {sc : ElabScope} {f : String}
   {args : List RawExpr} {i : Call} {α β : Type} [WellFoundedRelation α] [WellFoundedRelation β]
@@ -107,7 +108,8 @@ abbrev Pays (g : Call → ElabScope → α) (p : Call → ElabScope → β) (sc 
   Lowers g sc f args i ∨ g i sc = g (.hoist (.call f args)) sc ∧ Lowers p sc f args i
 
 /-- Paying a request is lowering the pair. -/
-theorem pays_iff : Pays g p sc f args i ↔ Lowers (pair g p) sc f args i := Prod.lex_def.symm
+theorem pays_iff : Pays g p sc f args i ↔ Lowers (pair g p) sc f args i :=
+  (Prod.lex_def (p := pair g p i sc) (q := pair g p (.hoist (.call f args)) sc)).symm
 
 /-- **The inequalities of the call tail on two components**, field by field those of
 `CallTailBoundsV2`, under the same side conditions. Which component pays is chosen per request.
