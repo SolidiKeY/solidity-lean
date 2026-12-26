@@ -390,8 +390,7 @@ def kept_by_rule(listed):
 
 
 INVENTORIES = (":!*.lean", ":!docs/audits/", ":!docs/module-map*", ":!scripts/axiom-pins/",
-               ":!scripts/check-tests-used-routes.json", ":!scripts/tests-inventory.json",
-               ":!scripts/g07-axiom-pins.json")
+               ":!scripts/check-tests-used-routes.json", ":!scripts/tests-inventory.json")
 # The guard here prints every verifier and compiler module; --accept-guards re-pins it.
 LEAN_INVENTORIES = (":!Solidity/Examples/Goals/VerifierPackageIndependent.lean",)
 

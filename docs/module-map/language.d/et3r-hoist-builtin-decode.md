@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Decode.lean` | Conditional decreases of the Hoist arm at `abi.decode` and `#abiDecode` (`decode_below`), in any transitive well-founded order, from inequalities on raw syntax (`DecodeRequest`, `DecodeGenerated`) and admitted hoisted outputs. |
