@@ -9,13 +9,13 @@ order; the theorems here are their instances at `Nat`.
 
 This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 `StmtSelectedDecreases` itself is not concluded: only the entries named by the
-theorems are. Here an own expression must be `quiet` after the passes. `AnyHoist` and `Assign`,
-below `StmtDecreases`, drop that condition for a potential in `Nat` that also bounds what
-hoisting an expression requests, mostly at outputs `Within` a chosen relation.
+theorems are. Here an own expression must be `quiet` after the passes. `AnyHoist`, `Assign`,
+`WrapAssign`, `PushWrap` and `ValueCall`, below `StmtDecreases`, drop that condition for a
+potential in `Nat` that also bounds what hoisting an expression requests, mostly at outputs
+`Within` a chosen relation.
 
-Left open: the operators outside `hasCompoundAssign`, push arithmetic inside `unchecked`, value
-calls that forward the gas; initialized reference declarations; tuples and the slice forms;
-calls but `transfer`; `revert` and `require` with a custom error; `try` (see `TryDecreases`). -/
+Left open: initialized reference declarations; tuples and the slice forms; calls but `transfer`;
+`revert` and `require` with a custom error; `try` (see `TryDecreases`). -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
