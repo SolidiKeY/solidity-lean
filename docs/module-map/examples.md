@@ -458,6 +458,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/EnumConversions.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/Mutability.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
+| `Examples/Reentrancy/PushPull.lean` | [rx7-push-or-pull-refund.md](examples.d/rx7-push-or-pull-refund.md) |  |
 | `Examples/SumInvariants/Operations.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
