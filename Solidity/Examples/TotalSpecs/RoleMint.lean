@@ -427,17 +427,12 @@ theorem mint_not_total_without_role (ens frame : Fml RoleMint (Olds ++ [.val .ui
   TotalSpec.not_of_reverts outsider outsider_bounds
     (mint_total.revert outsider fun h => outsider_no_minter h.1)
 
-/-- info: 'Solidity.Examples.TotalSpecs.RoleMint.grantRole_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms grantRole_total
-/-- info: 'Solidity.Examples.TotalSpecs.RoleMint.mintCore_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms mintCore_total
-/-- info: 'Solidity.Examples.TotalSpecs.RoleMint.mint_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms mint_total
-/-- info: 'Solidity.Examples.TotalSpecs.RoleMint.mint_port' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms mint_port
-/-- info: 'Solidity.Examples.TotalSpecs.RoleMint.grant_then_mint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms grant_then_mint
-/-- info: 'Solidity.Examples.TotalSpecs.RoleMint.mint_not_total_without_role' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms mint_not_total_without_role
+-- The specifications, the client, the port's obligation and the control rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``grantRole_total, ``mintCore_total, ``mint_total, ``mint_port,
+      ``grant_then_mint, ``mint_not_total_without_role] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.RoleMint
