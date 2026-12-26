@@ -477,21 +477,16 @@ theorem default_read (g : GSt Fields []) :
 
 /-! ## Axioms -/
 
-/-- Every result above but the lemmas they use, for one axiom pin. -/
-def results : List ((P : Prop) ×' P) :=
-  [⟨_, @plain_of_steps⟩, ⟨_, @independent⟩, ⟨_, @no_copy⟩, ⟨_, @no_branch⟩,
-   ⟨_, @source_blind⟩, ⟨_, @halts_iff⟩, ⟨_, @spin_diverges⟩, ⟨_, @bad_read⟩,
-   ⟨_, @impossible_proves⟩, ⟨_, @even_proves⟩, ⟨_, @plain_false⟩,
-   ⟨_, @no_ghost⟩, ⟨_, @discharge⟩, ⟨_, @name_irrelevant⟩,
-   ⟨_, @shadow_state⟩, ⟨_, @shadow_local⟩, ⟨_, @shadow_field⟩,
-   ⟨_, @branch_undone⟩, ⟨_, @diamond_refuted⟩, ⟨_, @catch_undone⟩,
-   ⟨_, @checked_exact⟩, ⟨_, @unchecked_refuted⟩,
-   ⟨_, @plain_wraps⟩, ⟨_, @no_wrap⟩, ⟨_, @read_sum⟩, ⟨_, @default_read⟩]
-
-/--
-info: 'Solidity.HuntGhostState.results' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms results
+open Lean Elab Command in
+run_elab do
+  for target in [``plain_of_steps, ``independent, ``no_copy, ``no_branch, ``source_blind,
+      ``halts_iff, ``spin_diverges, ``bad_read, ``impossible_proves, ``even_proves, ``plain_false,
+      ``no_ghost, ``discharge, ``name_irrelevant, ``shadow_state, ``shadow_local, ``shadow_field,
+      ``branch_undone, ``diamond_refuted, ``catch_undone, ``checked_exact, ``unchecked_refuted,
+      ``plain_wraps, ``no_wrap, ``read_sum, ``default_read, ``unchecked_run] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
 
 end Solidity.HuntGhostState

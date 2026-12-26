@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/RedTeam/Hunt/GhostState.lean:Solidity.HuntGhostState.results": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}
