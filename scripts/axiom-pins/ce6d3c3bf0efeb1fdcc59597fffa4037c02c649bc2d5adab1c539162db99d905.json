@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/TotalSpecs/OpenWordOperations.lean:Solidity.Examples.TotalSpecs.OpenWordOperations.SolcArithmetic.checked_derives": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenWordOperations.lean:Solidity.Examples.TotalSpecs.OpenWordOperations.SolcArithmetic.checked_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenWordOperations.lean:Solidity.Examples.TotalSpecs.OpenWordOperations.SolcArithmetic.wrapSum_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenWordOperations.lean:Solidity.Examples.TotalSpecs.OpenWordOperations.SolcHigherLevel.creationF3_derives": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenWordOperations.lean:Solidity.Examples.TotalSpecs.OpenWordOperations.SolcHigherLevel.creationF4_derives": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenWordOperations.lean:Solidity.Examples.TotalSpecs.OpenWordOperations.SolcHigherLevel.orCall_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
