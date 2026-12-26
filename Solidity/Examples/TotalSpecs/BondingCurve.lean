@@ -3,7 +3,7 @@ import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.TotalSpecs.Support
 
 /-!
-# Bonding curve: what `buy` and `sell` do, and the round trip
+# Bonding curve: total specifications and the round trip
 
 Of the port `Benchmark/FixedPoint/BondingCurve.lean`, which is unchanged. `pool` is
 `getPoolBalance` over the integers with the source's truncations, `Fits` that none of its steps
@@ -15,6 +15,11 @@ leaves; where it does not return it reverts. `buy` and `sell` use only `pool_doe
 status still says unknown): the two `getPoolBalance` chains are never compared, both are `pool`.
 Being a box, it says nothing where `buy` reverts. `sell_after_buy` adds that the sale cannot fail
 after a `buy` that returned.
+
+`pool_total`, `buy_total` and `sell_total` follow as total specifications, which speak only of the
+result and the four state variables. The clause of `Fits` is `fitsF`: clause arithmetic is checked,
+so it bounds the supply by a constant, and price and slope by quotients (`fits_iff`). `sol_symex; sol_close` runs out of heartbeats on `getPoolBalance` with this clause, so
+the specifications are proved from the runs.
 -/
 namespace Solidity.Examples.TotalSpecs.BondingCurve
 open Solidity.Examples.Benchmark.FixedPoint.BondingCurve
@@ -226,8 +231,9 @@ theorem Does.call (hd : Does E B ok G) {e : Val C Γ .uint} {x y : Var} {i : Idx
 /-- A program that is all of a modality, by what it does. -/
 theorem holds_ends {m : Modality} {S : Prog C Γ Δ} {φ : Fml C Δ}
     (h : Ends σ S.runC b (holds · φ)) (hm : m = .diamond → b) : holds σ (.modal m S .nil φ) := by
-  rw [holds_modal_iff]; unfold Prog.runSt Prog.run; rw [Prog.runR_eq]
-  unfold SumInvariants.Withdrawal.Ends at h; split at h <;> rename_i e <;> rw [e]
+  replace h := h.of_steps
+  rw [holds_modal_iff]; unfold Prog.runSt
+  unfold SumInvariants.Withdrawal.Ends at h; split at h <;> rename_i e <;> dsimp only at e <;> rw [e]
   · exact ⟨h.2, nofun⟩
   · obtain ⟨h, rfl⟩ := h
     cases m
@@ -422,9 +428,9 @@ theorem exists_write (s : Storage BondingCurve) (n : Name)
   have ⟨t, ht⟩ := Storage.save_of_find (find_word s (p := .ofRoot n h) rfl) (.prim v)
   ⟨t, read_save ht, fun _ hq => SumInvariants.Burnable.root_frame hq ht⟩
 
-/-- **The reserve bound of `sell` is needed**: with slope `0`, price `1e18`, supply `1` and reserve
-`0`, one token is at most the supply and the pool balance does not overflow, but the refund is `1`
-and `sell(1)` reverts. -/
+/-- **The reserve bound of `sell` is needed**: in some typed state `n` is at most the supply, whose pool
+balance does not overflow, but the refund exceeds the reserve and `sell(n)` reverts. The proof takes
+slope `0`, price `1e18`, supply `1`, reserve `0` and `n = 1`. No function of the contract sets the price. -/
 theorem sell_reserve_needed : ∃ σ : State BondingCurve [.val .uint],
     let n := (TEnv.get .here σ.env : Word).val
     let s := readWord σ.storage supply
@@ -452,10 +458,283 @@ theorem sell_reserve_needed : ∃ σ : State BondingCurve [.val .uint],
 
 end Runs
 
+/-! ## The bounds of a clause -/
+
+section Bounds
+variable {C : Contract} {Γf : Ctx} {m p s v : Int} {r : TRes Word}
+
+/-- `a * b` fits in a word exactly if `a = 0 ∨ b <= max / a`, which cannot overflow. -/
+theorem mul_fits {a b : Int} (ha : 0 ≤ a) : a * b < Semantics.uintBound ↔
+    a = 0 ∨ b ≤ (Semantics.uintBound - 1) / a := by
+  by_cases h : a = 0
+  · subst h; simp [Semantics.uintBound]
+  · rw [Int.le_ediv_iff_mul_le (by omega), Int.mul_comm b a]; omega
+
+/-- **`Fits` as a clause can say it**: three bounds, none of which overflows. -/
+theorem fits_iff (hm : 0 ≤ m) (hp : 0 ≤ p) (hs : 0 ≤ s) : Fits m p s ↔
+    s ≤ 340282366920938463463374607431768211455 ∧
+    (s = 0 ∨ p ≤ (Semantics.uintBound - 1) / s) ∧
+    (s * s / wad = 0 ∨ m ≤ (Semantics.uintBound - 1) / (s * s / wad)) := by
+  have hsq := Int.mul_nonneg hs hs
+  have hq := Int.ediv_nonneg hsq (by decide : (0 : Int) ≤ wad)
+  have hs' : s * s < Semantics.uintBound ↔ s ≤ 340282366920938463463374607431768211455 := by
+    unfold Semantics.uintBound; constructor <;> intro h
+    · refine Int.not_lt.1 fun h' => ?_
+      have := Int.mul_le_mul (Int.add_one_le_of_lt h') (Int.add_one_le_of_lt h') (by decide) hs
+      omega
+    · have := Int.mul_le_mul h h hs (by decide); omega
+  rw [← mul_fits hs, ← mul_fits hq, ← hs', Int.mul_comm _ m]
+  have h₁ := Int.mul_nonneg hm hq
+  have h₂ := Int.mul_nonneg hs hp
+  unfold Fits IsWord pool Semantics.uintBound; omega
+
+theorem Evals.isWord (h : Evals r True v) : IsWord v := by
+  obtain ⟨-, x, rfl, -⟩ | ⟨h, -⟩ := h.cases
+  · exact word_bounds x
+  · exact (h trivial).elim
+
+variable {ok : Storage C → Int → Prop} {G : Storage C → Int → Storage C → Int → Prop}
+
+/-- **The total specification of a function**, from what its body does in every state. -/
+theorem Does.total {Γ' : Ctx} {y : Var} {res : Option (Idx Γ' (.val .uint))}
+    {body : Prog C [.val .uint, .val .uint] Γf} (hd : Does body.ext body.runC ok G)
+    {req : Fml C [.val .uint]} {ens frame : Fml C [.val .uint, .oldNet, .old, .val .uint]}
+    (hreq : ∀ σ, holds σ req ↔ ok σ.storage (TEnv.get .here σ.env : Word).val)
+    (hens : ∀ (σ : State C [.val .uint]) t (r : Word), let n := (TEnv.get .here σ.env : Word).val
+      ok σ.storage n → G σ.storage n t r.val → holds (State.withOlds [.val .uint] σ.net σ.storage
+        ((σ.withStorage t).push (t := .val .uint) r)) (.and ens frame)) :
+    TotalSpec (.val .uint y res) body req ens frame := by
+  constructor <;> intro σ hq
+  · obtain ⟨o, ho⟩ := (hd σ).of_steps.iff.2 ((hreq σ).1 hq)
+    obtain ⟨t, r, hG, e⟩ := ((hd σ).of_steps.ok ho).2
+    rw [show Prog.run ((CallRet.val .uint y res).enterT σ).st body = .ok o from ho]
+    refine ⟨?_, nofun⟩
+    exact (congrArg (fun τ => holds (State.withOlds [.val .uint] (ps := [.val .uint]) σ.net
+      σ.storage τ) (.and ens frame)) e).mpr (hens σ t r ((hreq σ).1 hq) hG)
+  · exact ⟨_, (hd σ).of_steps.reverts (hq ∘ (hreq σ).2), .inl rfl⟩
+
+end Bounds
+
+/-! ## The clauses -/
+section Clauses
+variable {C : Contract} {Γ : Ctx} {σ : State C Γ} {a b m p : Tm C Γ (.val .uint)} {v w x y : Int}
+
+abbrev bin (op : BinOp) (a b : Tm C Γ (.val .uint)) (h : op.accepts .uint = true := by rfl) :=
+  Tm.app2 (Op2.binop op h) a b
+abbrev num (n : Int) (h : PrimTy.uint.inRange n = true := by rfl) : Tm C Γ (.val .uint) :=
+  .app0 (.lit (PrimTy.uint.ofLit n h))
+/-- The state variable `n` now, and in the storage before the call. -/
+abbrev now (n : Name) (h : C.rootType n = some (.prim .uint) := by rfl) : Tm C Γ (.val .uint) :=
+  .app2 .find (.app0 .storage) (.app0 (.root n h))
+abbrev old (n : Name) (h : C.rootType n = some (.prim .uint) := by rfl) :
+    Tm C [.val .uint, .oldNet, .old, .val .uint] (.val .uint) :=
+  .app2 .find (.pvS (.there (.there .here))) (.app0 (.root n h))
+local infixl:65 " +ₜ " => bin BinOp.add
+local infixl:65 " -ₜ " => bin BinOp.sub
+local infixl:70 " *ₜ " => bin BinOp.mul
+local infixl:70 " /ₜ " => bin BinOp.div
+local notation:50 a:51 " ≤ₜ " b:51 => Fml.eq (bin BinOp.le a b) (Tm.app0 (Op0.lit true))
+local notation:30 φ:31 " ∨ₜ " ψ:30 => Fml.not (Fml.and (Fml.not φ) (Fml.not ψ))
+local infixr:35 " ∧ₜ " => Fml.and
+local infix:50 " =ₜ " => Fml.eq
+local notation "maxₜ" => num (Semantics.uintBound - 1)
+
+/-- `pool` as a clause term. -/
+abbrev poolTm (m p s : Tm C Γ (.val .uint)) : Tm C Γ (.val .uint) :=
+  m *ₜ (s *ₜ s /ₜ num wad) /ₜ num wad *ₜ num wad /ₜ num 2000000000000000000 +ₜ s *ₜ p /ₜ num wad
+/-- `Fits` as a clause, by the bounds of `fits_iff`. -/
+abbrev fitsF (m p s : Tm C Γ (.val .uint)) : Fml C Γ :=
+  s ≤ₜ num 340282366920938463463374607431768211455 ∧ₜ (s =ₜ num 0 ∨ₜ p ≤ₜ maxₜ /ₜ s) ∧ₜ
+    (s *ₜ s /ₜ num wad =ₜ num 0 ∨ₜ m ≤ₜ maxₜ /ₜ (s *ₜ s /ₜ num wad))
+
+/-- The clause term `t` is defined at `σ`, with value `v`. -/
+abbrev Den (σ : State C Γ) (t : Tm C Γ (.val .uint)) (v : Int) : Prop :=
+  Evals (TRes.ofOpt (t.denote σ)) True v
+
+theorem Den.num {n h} : Den σ (num n h) n := ⟨trivial, rfl⟩
+theorem Den.local {i : Idx Γ (.val .uint)} : Den σ (.pvV i) (TEnv.get i σ.env : Word).val :=
+  ⟨trivial, rfl⟩
+theorem Den.root {n : Name} {h : C.rootType n = some (.prim .uint)} {s : Tm C Γ .st}
+    {st : Storage C} (hs : s.eval σ = some st) :
+    Den σ (.app2 .find s (.app0 (.root n h))) (readWord st (.ofRoot n h)) := by
+  have h : (Tm.app2 .find s (.app0 (.root n h))).denote σ = some (word st (.ofRoot n h)) :=
+    (Tm.denote_eval σ (.app2 .find s (.app0 (.root n h))) _ (by
+      show Op2.eval σ.glob .find (s.eval σ) (some (SRef.ofRoot n h)) = _
+      rw [hs]; show (st.find (SRef.ofRoot n h) >>= fun v => some v.view) = _
+      rw [find_word _ rfl]; rfl) :)
+  unfold Den; rw [h]; exact ⟨trivial, rfl⟩
+theorem Den.now {n h} : Den σ (now n h) (readWord σ.storage (.ofRoot n h)) := .root rfl
+theorem Den.old {n h} {ρ : State C [.val .uint, .oldNet, .old, .val .uint]} : Den ρ (old n h)
+    (readWord (TEnv.get (.there (.there .here)) ρ.env : Storage C) (.ofRoot n h)) := .root rfl
+theorem Den.op {op : BinOp} {t : Tm C Γ (.val .uint)} {P : Prop}
+    (hv : Evals (opR op (TRes.ofOpt (a.denote σ)) (TRes.ofOpt (b.denote σ))) (True ∧ True ∧ P) v)
+    (hp : P) (ht : t.denote σ = (a.denote σ).bind fun x => (b.denote σ).bind fun y =>
+      compoundT op .uint x.val y.val) : Den σ t v := by
+  unfold Den; rw [ht]; revert hv
+  cases a.denote σ <;> cases b.denote σ <;> exact fun hv => hv.congr (by simpa) rfl
+theorem Den.add {h} (ha : Den σ a v) (hb : Den σ b w) (hz : IsWord (v + w)) :
+    Den σ (bin .add a b h) (v + w) := .op (Evals.add ha hb) hz rfl
+theorem Den.sub {h} (ha : Den σ a v) (hb : Den σ b w) (hz : IsWord (v - w)) :
+    Den σ (bin .sub a b h) (v - w) := .op (Evals.sub ha hb) hz rfl
+theorem Den.mul {h} (ha : Den σ a v) (hb : Den σ b w) (hz : IsWord (v * w)) :
+    Den σ (bin .mul a b h) (v * w) := .op (Evals.mul ha hb) hz rfl
+theorem Den.div {h} (ha : Den σ a v) (hb : Den σ b w) (hz : 0 < w) :
+    Den σ (bin .div a b h) (v / w) := .op (Evals.div ha hb hz) trivial rfl
+
+theorem Den.pool (hm : Den σ m x) (hp : Den σ p y) (ha : Den σ a v) (hf : Fits x y v) :
+    Den σ (poolTm m p a) (pool x y v) :=
+  have d : (0 : Int) < wad := by decide
+  .add (.div (.mul (.div (.mul hm (.div (.mul ha ha hf.1) .num d) hf.2.1) .num d) .num hf.2.2.1)
+    .num (by decide)) (.div (.mul ha hp hf.2.2.2.1) .num d) hf.2.2.2.2
+
+theorem Den.word (h : Den σ a v) : ∃ x : Word, a.denote σ = some x ∧ x.val = v := by
+  unfold Den Evals at h; cases e : a.denote σ <;> rw [e] at h
+  · exact (h.1 trivial).elim
+  · exact ⟨_, rfl, h.2⟩
+theorem holds_same (ha : Den σ a v) (hb : Den σ b w) : holds σ (a =ₜ b) ↔ v = w := by
+  obtain ⟨x, hx, rfl⟩ := ha.word; obtain ⟨y, hy, rfl⟩ := hb.word
+  rw [holds_eq, hx, hy, Option.some.injEq]; exact Subtype.ext_iff
+theorem holds_le (ha : Den σ a v) (hb : Den σ b w) : holds σ (a ≤ₜ b) ↔ v ≤ w := by
+  obtain ⟨x, hx, rfl⟩ := ha.word; obtain ⟨y, hy, rfl⟩ := hb.word
+  rw [holds_eq]; show (a.denote σ).bind (fun x => (b.denote σ).bind _) = _ ↔ _
+  rw [hx, hy]; show some (decide _) = some true ↔ _; simp
+
+theorem holds_fits (hm : Den σ m x) (hp : Den σ p y) (ha : Den σ a v) :
+    holds σ (fitsF m p a) ↔ Fits x y v := by
+  have hv := ha.isWord.1
+  have bound {b c : Tm C Γ (.val .uint)} {w z} (hb : Den σ b w) (hc : Den σ c z) :
+      holds σ (b =ₜ num 0 ∨ₜ c ≤ₜ maxₜ /ₜ b) ↔ w = 0 ∨ z ≤ (Semantics.uintBound - 1) / w := by
+    refine Iff.trans (b := holds σ (b =ₜ num 0) ∨ holds σ (c ≤ₜ maxₜ /ₜ b))
+      (by show ¬ (¬ _ ∧ ¬ _) ↔ _; exact Classical.not_and_iff_not_or_not.trans (by simp)) ?_
+    refine (or_congr_left (holds_same hb .num)).trans ?_
+    by_cases h : w = 0
+    · simp only [h, true_or]
+    · exact or_congr_right (holds_le hc (.div .num hb (by have := hb.isWord.1; omega)))
+  rw [fits_iff hm.isWord.1 hp.isWord.1 hv]
+  refine (and_congr_left' (holds_le ha .num)).trans (and_congr_right fun h => ?_)
+  have hsq := Int.mul_le_mul h h hv (by decide)
+  exact and_congr (bound ha hp) (bound (.div (.mul ha ha ⟨Int.mul_nonneg hv hv,
+    Int.lt_of_le_of_lt hsq (by decide)⟩) .num (by decide)) hm)
+
+/-! ## The total specifications -/
+
+/-- What `ensures` reads: the result, the net and storage before the call, and the parameter. -/
+abbrev Frame : Ctx := [.val .uint, .oldNet, .old, .val .uint]
+abbrev res : Tm BondingCurve Frame (.val .uint) := .pvV .here
+abbrev arg : Tm BondingCurve Frame (.val .uint) := .pvV (.there (.there (.there .here)))
+abbrev poolNow (s : Tm BondingCurve [.val .uint] (.val .uint)) := poolTm (now "slope") (now "initialPrice") s
+abbrev poolOld (s : Tm BondingCurve Frame (.val .uint)) := poolTm (old "slope") (old "initialPrice") s
+
+/-- `slope` and `initialPrice` are not assigned. -/
+def pricesKept : Fml BondingCurve Frame :=
+  now "slope" =ₜ old "slope" ∧ₜ now "initialPrice" =ₜ old "initialPrice"
+/-- `getPoolBalance(s)`: `Fits`, the pool balance, and no state variable assigned. -/
+def poolReq : Fml BondingCurve [.val .uint] := fitsF (now "slope") (now "initialPrice") (.pvV .here)
+def poolEns : Fml BondingCurve Frame := res =ₜ poolOld arg
+def allKept : Fml BondingCurve Frame := pricesKept ∧ₜ
+  now "totalPurchased" =ₜ old "totalPurchased" ∧ₜ now "reserve" =ₜ old "reserve"
+/-- `requires` of `buy(n)`: `BuyOk`. -/
+def buyReq : Fml BondingCurve [.val .uint] :=
+  let n := .pvV .here; let s := now "totalPurchased"
+  n ≤ₜ maxₜ -ₜ s ∧ₜ fitsF (now "slope") (now "initialPrice") (s +ₜ n) ∧ₜ
+    now "reserve" ≤ₜ maxₜ -ₜ (poolNow (s +ₜ n) -ₜ poolNow s)
+/-- `requires` of `sell(n)`: `SellOk`. -/
+def sellReq : Fml BondingCurve [.val .uint] :=
+  let n := .pvV .here; let s := now "totalPurchased"
+  n ≤ₜ s ∧ₜ fitsF (now "slope") (now "initialPrice") s ∧ₜ
+    poolNow s -ₜ poolNow (s -ₜ n) ≤ₜ now "reserve"
+/-- `ensures`: the result is the pool balance at `hi` less that at `lo`, the new supply `s` and the
+new reserve `r`. -/
+def tradeEns (hi lo s r : Tm BondingCurve Frame (.val .uint)) : Fml BondingCurve Frame :=
+  res =ₜ poolOld hi -ₜ poolOld lo ∧ₜ now "totalPurchased" =ₜ s ∧ₜ now "reserve" =ₜ r
+def buyEns := let s := old "totalPurchased"; tradeEns (s +ₜ arg) s (s +ₜ arg) (old "reserve" +ₜ res)
+def sellEns := let s := old "totalPurchased"; tradeEns s (s -ₜ arg) (s -ₜ arg) (old "reserve" -ₜ res)
+
+theorem tradeEns_of {hi lo s r} {ρ : State BondingCurve Frame} {x y a c : Int}
+    (hx : Den ρ hi x) (hy : Den ρ lo y) (hle : y ≤ x) (hs : Den ρ s a) (hc : Den ρ r c) :
+    let so : Storage BondingCurve := TEnv.get (.there (.there .here)) ρ.env
+    FitsAt so x → (TEnv.get .here ρ.env : Word).val = poolAt so x - poolAt so y →
+    Moves so ρ.storage a c → holds ρ (tradeEns hi lo s r ∧ₜ pricesKept) := by
+  intro so hf hr hm
+  have m₀ := (bounds so slope).1
+  have p₀ := (bounds so price).1
+  exact ⟨⟨(holds_same .local (.sub (.pool .old .old hx hf) (.pool .old .old hy
+    (hf.mono m₀ p₀ hy.isWord.1 hle)) (hf.cost m₀ p₀ hy.isWord.1 hle))).2 hr,
+    (holds_same .now hs).2 hm.supply, (holds_same .now hc).2 hm.reserve⟩,
+    (holds_same .now .old).2 hm.slope, (holds_same .now .old).2 hm.price⟩
+
+/-- **The total specification of `getPoolBalance`.** -/
+theorem pool_total {Γ : Ctx} {y : Var} {res : Option (Idx Γ (.val .uint))} :
+    TotalSpec (.val .uint y res) poolBody poolReq poolEns allKept :=
+  pool_does.total (fun _ => holds_fits .now .now .local) fun _ _ _ hf ⟨ht, hr⟩ => by
+    subst ht
+    refine ⟨(holds_same .local (.pool .old .old .local ?_)).2 hr,
+      ⟨(holds_same .now .old).2 rfl, (holds_same .now .old).2 rfl⟩,
+      (holds_same .now .old).2 rfl, (holds_same .now .old).2 rfl⟩
+    exact hf
+
+/-- **The total specification of `buy`.** -/
+theorem buy_total {Γ : Ctx} {y : Var} {res : Option (Idx Γ (.val .uint))} :
+    TotalSpec (.val .uint y res) buyBody buyReq buyEns pricesKept := by
+  refine buy_does.total (fun σ => ?_) fun σ t r ok ⟨hr, hM⟩ => ?_ <;>
+    have hn := (word_bounds (TEnv.get .here σ.env : Word)).1 <;>
+    have hs := bounds σ.storage supply <;> have hR := bounds σ.storage reserve <;>
+    have hle := Int.le_add_of_nonneg_right (a := readWord σ.storage supply) hn
+  · have hm := (bounds σ.storage slope).1
+    have hp := (bounds σ.storage price).1
+    have S : Den σ (now "totalPurchased") (readWord σ.storage supply) := .now
+    have R : Den σ (now "reserve") (readWord σ.storage reserve) := .now
+    refine (and_congr_left' (holds_le .local (.sub .num S
+      (by unfold IsWord at *; omega)))).trans ?_
+    refine Iff.trans (b := _ ∧ _) (and_congr (by omega) Iff.rfl) (and_congr_right fun h => ?_)
+    have ha : IsWord _ := ⟨Int.add_nonneg hs.1 hn, h⟩
+    refine (and_congr_left' (holds_fits .now .now (S.add .local ha))).trans
+      (and_congr_right fun hf => ?_)
+    have hc : IsWord (poolAt σ.storage _ - poolAt σ.storage _) := hf.cost hm hp hs.1 hle
+    have D : Den σ (poolNow (now "totalPurchased" +ₜ .pvV .here) -ₜ poolNow (now "totalPurchased"))
+        (poolAt σ.storage _ - poolAt σ.storage _) := .sub (.pool .now .now (S.add .local ha) hf)
+      (.pool .now .now S (hf.mono hm hp hs.1 hle)) hc
+    refine (holds_le R (.sub .num D ?_)).trans ?_
+    · unfold IsWord at *; omega
+    · omega
+  · have ha : IsWord _ := ⟨Int.add_nonneg hs.1 hn, ok.1⟩
+    have hc := ok.2.1.cost (bounds σ.storage slope).1 (bounds σ.storage price).1 hs.1 hle
+    refine tradeEns_of (.add .old .local ?_) .old ?_ (.add .old .local ?_) (.add .old .local ?_)
+      ok.2.1 hr (hr.symm ▸ hM)
+    · exact ha
+    · exact hle
+    · exact ha
+    · exact hr.symm ▸ ⟨Int.add_nonneg hR.1 hc.1, ok.2.2⟩
+
+/-- **The total specification of `sell`.** -/
+theorem sell_total {Γ : Ctx} {y : Var} {res : Option (Idx Γ (.val .uint))} :
+    TotalSpec (.val .uint y res) sellBody sellReq sellEns pricesKept := by
+  refine sell_does.total (fun σ => ?_) fun σ t r ok ⟨hr, hM⟩ => ?_ <;>
+    have hn := (word_bounds (TEnv.get .here σ.env : Word)).1 <;>
+    have hs := bounds σ.storage supply <;> have hR := bounds σ.storage reserve <;>
+    have hle := Int.sub_le_self (readWord σ.storage supply) hn <;>
+    have hm := (bounds σ.storage slope).1 <;> have hp := (bounds σ.storage price).1
+  · refine (and_congr_left' (holds_le .local .now)).trans (and_congr_right fun h =>
+      (and_congr_left' (holds_fits .now .now .now)).trans (and_congr_right fun hf => ?_))
+    have h₀ := Int.sub_nonneg_of_le h
+    exact holds_le (.sub (.pool .now .now .now hf) (.pool .now .now (.sub .now .local
+      ⟨h₀, Int.lt_of_le_of_lt hle hs.2⟩) (hf.mono hm hp h₀ hle)) (hf.cost hm hp h₀ hle)) .now
+  · have h₀ := Int.sub_nonneg_of_le ok.1
+    have ha : IsWord _ := ⟨h₀, Int.lt_of_le_of_lt hle hs.2⟩
+    refine tradeEns_of .old (.sub .old .local ?_) ?_ (.sub .old .local ?_) (.sub .old .local ?_)
+      ok.2.1 hr (hr.symm ▸ hM)
+    · exact ha
+    · exact hle
+    · exact ha
+    · exact hr.symm ▸ ⟨Int.sub_nonneg_of_le ok.2.2, Int.lt_of_le_of_lt
+        (Int.sub_le_self _ (ok.2.1.cost hm hp h₀ hle).1) hR.2⟩
+
+end Clauses
+
 -- The results rest on the standard axioms only.
 open Lean Elab Command in run_elab do
   for decl in [``pool_mono, ``buy_does, ``sell_does, ``roundTrip, ``sell_after_buy,
-      ``sell_reserve_needed] do
+      ``sell_reserve_needed, ``pool_total, ``buy_total, ``sell_total] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected logical dependencies of {decl}: {deps}"
