@@ -7,8 +7,8 @@ correctness or general compiler/call adequacy is asserted. -/
 namespace Solidity.Yul.Views.RetainedLoopFrame
 
 theorem other_account {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (operation : Source.Op E.layout E.lay E.lay)
     (prepared : finiteAccountWrite? F.this (image.snapshot raw) raw=some operation)
     (other : Roadmap.Address) (different : other≠F.this) :
@@ -22,8 +22,8 @@ theorem other_account {E Γ τ b child active} (F : Source.Fr)
   · rfl
 
 theorem other_path {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (operation : Source.Op E.layout E.lay E.lay)
     (prepared : finiteAccountWrite? F.this (image.snapshot raw) raw=some operation)
     (path : Source.SPath) (unselected : ∀ c∈image.snapshot raw, path≠c.path) :
@@ -36,8 +36,8 @@ theorem other_path {E Γ τ b child active} (F : Source.Fr)
   · rfl
 
 theorem transient {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (operation : Source.Op E.layout E.lay E.lay)
     (prepared : finiteAccountWrite? F.this (image.snapshot raw) raw=some operation)
     : ((Source.applyOp (E:=E) (Γ:=Γ) F operation).run state).2.2.ex.transient=state.2.ex.transient := by

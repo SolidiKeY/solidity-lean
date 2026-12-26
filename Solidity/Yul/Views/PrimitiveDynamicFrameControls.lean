@@ -16,17 +16,14 @@ theorem pc_whole_persistent_endTx : finiteEncode pcRegrow.next ((companionEndTx 
   (pcRegrow.endTx_reencode rfl).trans (congrArg some pcregrow_next)
 
 theorem pc_prefix_child_rollback : companionRollback (companionEnter pcSigned.after account account 0 [] false) pcUnsigned.after = pcSigned.after :=
-  pcSigned.child_rollback pcUnsigned rfl
+  pcUnsigned.rollback rfl account 0 []
 
 theorem pc_committed_child_outer_rollback : companionRollback (companionEnter pcSigned.before account account 0 [] false)
     (companionCommit (companionEnter pcSigned.after account account 0 [] false) pcUnsigned.after) = pcSigned.before :=
-  pcSigned.committed_child_outer_rollback pcUnsigned rfl
+  pcSigned.committed_child_outer_rollback pcUnsigned.toCheckedWrite rfl
 
-theorem pc_static_after_prefix : pcUnsigned.asStatic.step = ((.error (.revert []),pcSigned.step.1.2),pcSigned.step.2) := pcUnsigned.static_preserves_both
+theorem pc_static_after_prefix : (pcUnsigned.withStatic true).step = ((.error (.revert []),pcSigned.step.1.2),pcSigned.step.2) := pcUnsigned.static_preserves_both
 
-theorem pc_both_inventory_sizes : (pcLayout.primitiveSnapshot pcFixed pcRegrowRaw).length = 46 := rfl
-
-theorem pc_combined_paths_unique : ((pcLayout.primitiveSnapshot pcFixed pcRegrowRaw).map ScalarPath.path).Nodup :=
-  pcLayout.primitive_checked_paths pcFixed pcRegrowRaw (by decide)
+theorem pc_both_inventory_sizes : (pcLayout.inventory.snapshot pcFixed pcRegrowRaw).length = 46 := rfl
 
 end Solidity.Yul.Views.Controls

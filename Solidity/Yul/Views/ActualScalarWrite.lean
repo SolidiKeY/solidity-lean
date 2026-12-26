@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.ScalarWriteback
-import Solidity.Yul.Views.ComputedSnapshotSource
+import Solidity.Yul.Views.OwnershipTransport
 
 /-! Actual typed persistent-cell writes coupled to canonical packed-field updates.
 The raw map advances only after Source success. Administrative default writes

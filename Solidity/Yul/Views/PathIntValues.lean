@@ -1,8 +1,12 @@
 import Solidity.Yul.Views.PathIntLengthCodec
 import Solidity.Yul.Views.IntPayloadInverse
-import Solidity.Yul.Views.PackedDynamicValues
 
 namespace Solidity.Yul.Views
+
+theorem scalarCodec_transport_encode_mp {D τ σ field} (e : τ = σ)
+    (codec : ScalarCodec D σ field) (v : Source.Val D σ) :
+    (Eq.mp (congrArg (fun t => ScalarCodec D t field) e.symm) codec).encode
+      (Eq.mp (congrArg (Source.Val D) e.symm) v) = codec.encode v := by cases e; rfl
 
 def PathIntHeader.elementValue {E root t cursor} (h : PathIntHeader E root t cursor)
     (fixed : Roadmap.Evm.Fixed) (a : Roadmap.Address) (i : Nat) (m : Roadmap.Word) : Source.Val E.layout (E.cellTy (h.elementPath i)) :=

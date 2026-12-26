@@ -8,8 +8,8 @@ preserves its reached state and does not imply rollback. -/
 namespace Solidity.Yul.Views.RetainedLoopHeaderReadback
 
 theorem source_header {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (operation : Source.Op E.layout E.lay E.lay)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)
     (prepared : finiteAccountWrite? F.this (image.snapshot raw) raw=some operation)
@@ -30,8 +30,8 @@ theorem source_header {E Γ τ b child active} (F : Source.Fr)
     (RetainedLoopRefresh.source_view F image raw state operation static checked prepared _ member)
 
 theorem sequence_header {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ)
     (first second : Source.Op E.layout E.lay E.lay) (error : Source.Halt)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)

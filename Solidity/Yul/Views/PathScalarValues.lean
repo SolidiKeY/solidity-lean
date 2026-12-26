@@ -1,5 +1,4 @@
-import Solidity.Yul.Views.ScalarOwnershipBatch
-import Solidity.Yul.Views.PackedDynamicValues
+import Solidity.Yul.Views.PathScalarLengthCodec
 
 namespace Solidity.Yul.Views
 
@@ -36,7 +35,7 @@ theorem DynamicScalarKind.encode_decode (k : DynamicScalarKind) (D : Source.Layo
 
 /-- Actual source readback from a concrete successful scalar decoder. This is
 not a caller-supplied inverse or read-adequacy law. -/
-theorem ScalarDynamicHeader.read_decoded {E root t cursor Γ} (h : ScalarDynamicHeader E root t cursor)
+theorem PathScalarHeader.read_decoded {E root t cursor Γ} (h : PathScalarHeader E root t cursor)
     (F : Source.Fr) (s : Source.EMState E Γ) (fixed : Roadmap.Evm.Fixed) (i : Nat) (m : SlotView)
     (v : Source.Val E.layout (E.cellTy (h.elementPath i)))
     (decoded : (h.element fixed F.this i).codec.decode ((h.element fixed F.this i).field.findWord (m (h.element fixed F.this i).slot)) = some v)

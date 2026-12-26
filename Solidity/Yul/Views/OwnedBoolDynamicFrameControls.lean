@@ -1,19 +1,18 @@
 import Solidity.Yul.Views.OwnedBoolDynamicReadControls
-import Solidity.Yul.Views.OwnedBoolOwnershipBatch
 
 namespace Solidity.Yul.Views.Controls
 
 theorem db_length_at {Γ written value s r encoding}
-    (p : @RepresentedOwnershipPlan pcEnv pcTypes pcDeclarations "PC" Γ packedStepFrame pcLayout pcFixed written value s r encoding)
+    (p : @RepresentedOwnershipPlan pcEnv Γ packedStepFrame pcLayout.inventory pcFixed written value s r encoding)
     {Δ} (state : Source.EMState pcEnv Δ) (same : state.2=p.step.1.1.2.2) :
     (Source.readLen (E:=pcEnv) packedStepFrame (pcPath "bs")).run state=(.ok (p.nextRaw 3).val,state) := by
-  have member := pcLayout.primitive_root_member pcFixed p.nextRaw (pcB.registration account)
-    (pcLayout.scalarFamilyHeader_member pcBEntry)
+  have member := pcLayout.inventory.root_member pcFixed p.nextRaw (pcB.registration account)
+    (pcLayout.header_member pcBEntry)
   have notBool : pcEnv.lay account (pcB.registration account).path≠.bool := by
     change Source.STy.int .u256≠.bool
     intro impossible
     cases impossible
-  have view := represented_view_nonbool _ false account p.nextEncoding _ p.nextRaw (p.view rfl)
+  have view := represented_view_nonbool _ false account p.nextEncoding _ p.nextRaw (p.nextShape ▸ p.view rfl)
     (pcB.registration account) member notBool
   have cell := pcB.view_length_cell account _ p.nextRaw view
   exact pcB.readLen packedStepFrame state (p.nextRaw 3) rfl (by rw [same]; exact cell)
@@ -68,7 +67,7 @@ theorem db_alias_MemOK : Source.MemOK pcEnv pcState.2.heap.ty dbAliasesAgain := 
   exact ⟨⟨ok.1.1,⟨rfl,rfl,trivial⟩⟩,ok.2⟩
 
 theorem db_actual_three_request_sequence :
-    runRepresentedOwnership? packedStepFrame pcLayout pcFixed [(3,4),(3,0),(3,4)] pcState pcResidual boolEncodingInitial=
+    runRepresentedOwnership? packedStepFrame pcLayout.inventory pcFixed [(3,4),(3,0),(3,4)] pcState pcResidual boolEncodingInitial=
       (some (.ok ()),dbAgain.step.1.1.2,dbAgain.step.1.2,dbAgain.step.2) := by
   rw [dbGrow.batch_nonstatic _ rfl,dbZero.batch_nonstatic _ rfl,dbAgain.batch_nonstatic _ rfl]
   rfl
@@ -77,24 +76,24 @@ theorem db_static_preserves_successful_prefix : dbAgain.asStatic.step=
     (((.error (.revert []),dbZero.step.1.1.2),dbZero.step.1.2),dbZero.step.2) := dbAgain.static_preserves_three
 
 theorem db_child_rollback : companionRollback (companionEnter dbGrow.after account account 0 [] false) dbZero.after=dbGrow.after ∧
-    boolEncodingRollback dbGrow.step.2.journal.length dbZero.step.2=dbGrow.step.2 := dbZero.rollback rfl
+    boolEncodingRollback dbGrow.step.2.journal.length dbZero.step.2=dbGrow.step.2 := ⟨dbZero.rollback rfl account 0 [],dbZero.encoding_rollback rfl⟩
 
 theorem db_child_commit_outer_rollback :
     companionRollback (companionEnter ⟨pcState.2.ex,pcResidual⟩ account account 0 [] false)
       (companionCommit (companionEnter dbGrow.after account account 0 [] false) dbZero.after)=⟨pcState.2.ex,pcResidual⟩ ∧
-    boolEncodingRollback boolEncodingInitial.journal.length dbZero.step.2=boolEncodingInitial := dbGrow.child_outer_rollback dbZero rfl
+    boolEncodingRollback boolEncodingInitial.journal.length dbZero.step.2=boolEncodingInitial := ⟨dbGrow.committed_child_outer_rollback dbZero.toCheckedWrite rfl,dbGrow.child_encoding_rollback dbZero rfl⟩
 
 theorem db_persistent_endTx : finiteEncode
-    (representedRegistry (pcLayout.primitiveSnapshot pcFixed dbAgain.nextRaw) false account (boolEncodingEndTx dbAgain.step.2))
+    (representedRegistry (pcLayout.inventory.snapshot pcFixed dbAgain.nextRaw) false account (boolEncodingEndTx dbAgain.step.2))
     ((companionEndTx dbAgain.after).source.world.accounts account).storage
     (fun q => (companionEndTx dbAgain.after).residual.cells (complementKey false account q))=some dbAgainRaw :=
   (dbAgain.endTx_reencode rfl).trans (congrArg some db_again_next)
 
 theorem db_other_account : dbAgain.after.source.world.accounts ⟨2,by decide⟩=pcState.2.ex.world.accounts ⟨2,by decide⟩ :=
-  (dbAgain.other_account _ (by decide)).trans ((dbZero.other_account _ (by decide)).trans (dbGrow.other_account _ (by decide)))
+  (dbAgain.account_other _ (by decide)).trans ((dbZero.account_other _ (by decide)).trans (dbGrow.account_other _ (by decide)))
 
 theorem db_other_bank_complement (q : Roadmap.Word) : dbAgain.step.1.2.cells (complementKey true account q)=pcResidual.cells (complementKey true account q) :=
-  (dbAgain.other_residual _ (Or.inl (by change true≠false; decide))).trans ((dbZero.other_residual _ (Or.inl (by change true≠false; decide))).trans
-    (dbGrow.other_residual _ (Or.inl (by change true≠false; decide))))
+  (dbAgain.other_key _ (Or.inl (by change true≠false; decide))).trans ((dbZero.other_key _ (Or.inl (by change true≠false; decide))).trans
+    (dbGrow.other_key _ (Or.inl (by change true≠false; decide))))
 
 end Solidity.Yul.Views.Controls

@@ -1,4 +1,5 @@
-import Solidity.Yul.Views.RetainedEntryFrame
+import Solidity.Yul.Views.RetainedOwnershipFrame
+import Solidity.Yul.Views.RetainedEntryRun
 import Solidity.Yul.Views.RetainedChildEventControls
 
 namespace Solidity.Yul.Views.Controls
@@ -15,7 +16,7 @@ theorem re_outer_only : entryPathIndex rhLayout.root rhLayout.path=none := rfl
 /-- No successful index event is fabricated from incoming references. The
 ordinary child packer computes precisely the same physical child for these
 entry values even though the current ancestor length is zero. -/
-def reImage : CapturedArrayImage rhLayout agFixed [] reScopes 0 :=
+def reImage : RetainedArrayImage rhLayout agFixed (capturedVisitIndices rhLayout [] reScopes) 0 :=
   ⟨rhImage.elements,rhImage.computed⟩
 
 theorem re_snapshot_same : reImage.snapshot rhRaw0=rhImage.snapshot rhRaw0 := rfl
@@ -24,21 +25,8 @@ theorem re_visit_compat (n : Nat) : capturedVisitIndices rhLayout [] reScopes n=
   change uniqueVisitIndices [] ((List.range n ++ []) ++ [0,0])=uniqueVisitIndices [] (List.range n ++ [0,0])
   rw [List.append_nil]
 
-def rePlan : CapturedOwnershipPlan packedStepFrame rhLayout agFixed [] reScopes 101 3 agShrink.2 rhPrefixResidual :=
-  {oldLength := rhCoupledPlan.oldLength
-   lengthComputed := rhCoupledPlan.lengthComputed
-   oldImage := ⟨rhCoupledPlan.oldImage.elements,by rw [re_visit_compat]; exact rhCoupledPlan.oldImage.computed⟩
-   oldImageComputed := CapturedArrayImage.prepared _
-   old := rhCoupledPlan.old
-   oldComputed := rhCoupledPlan.oldComputed
-   raw := rhCoupledPlan.raw
-   encoded := rhCoupledPlan.encoded
-   oldChecked := rhCoupledPlan.oldChecked
-   nextImage := ⟨rhCoupledPlan.nextImage.elements,by rw [re_visit_compat]; exact rhCoupledPlan.nextImage.computed⟩
-   nextImageComputed := CapturedArrayImage.prepared _
-   nextChecked := rhCoupledPlan.nextChecked
-   sourceOp := rhCoupledPlan.sourceOp
-   prepared := rhCoupledPlan.prepared}
+def rePlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (capturedVisitIndices rhLayout [] reScopes) 101 3 agShrink.2 rhPrefixResidual :=
+  rhCoupledPlan.revisit re_visit_compat
 
 theorem re_actual_whole_step : rePlan.step=rhCoupledPlan.step := rfl
 
@@ -75,7 +63,7 @@ theorem re_local_producer_total : scopedEntryIndices rhLayout
     (captureValueRun packedStepFrame [] reReadLocal agShrink.2).2=[0,0,0,0,0] := rfl
 
 theorem re_caller_prefix_rollback :
-    (companionRollback (companionEnter rePlan.before account account 0 [] false) rePlan.after,reScopes)=(rePlan.before,reScopes) := rePlan.rollback rfl
+    (companionRollback (companionEnter rePlan.before account account 0 [] false) rePlan.after,reScopes)=(rePlan.before,reScopes) := congrArg (·,_) (rePlan.rollback rfl account 0 [])
 
 theorem re_static_preserves : (rePlan.withStatic true).step=((.error (.revert []),agShrink.2),rhPrefixResidual) := by
   exact (rePlan.withStatic true).static rfl
@@ -94,7 +82,7 @@ theorem re_use_escaped : reUseEscaped.run (Source.Locals.nil,agShrink.2.2)=
     (Source.Locals.nil,agShrink.2.2)=_
   rw [Source.Hoare.run_bind,actualApplyOp_run]
   change (Source.readLen packedStepFrame (agInner 0)).run (Source.Locals.nil,rePlan.step.1.2.2)=_
-  have read := (rhPlan.relocalize (Source.Locals.nil (D := agEnv.layout))).retained_header_read rfl rhFirst rhHeaderEntry
+  have read := RetainedOwnershipPlan.retained_header_read (rhPlan.relocalize (Source.Locals.nil (D := agEnv.layout))) rfl rhNextImage rhFirst rhHeaderEntry
   rw [(rhPlan.relocalize (Source.Locals.nil (D := agEnv.layout))).nonstatic rfl] at read
   rw [rePlan.nonstatic rfl]
   rw [show rePlan.sourceOp=rhPlan.sourceOp from rh_coupled_same_op]

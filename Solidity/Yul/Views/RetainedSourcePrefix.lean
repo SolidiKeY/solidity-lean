@@ -95,15 +95,14 @@ theorem rh_dropped_child_full_word : rhPrefixResidual.cells (complementKey false
 /-- Same concrete source preparation, now over the ACTUAL prefix residual
 journal. No caller supplies a final output map or frame law. -/
 @[irreducible]
-def rhCoupledPlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed rhHistory 101 3 agShrink.2 rhPrefixResidual :=
-  ⟨rhPlan.oldLength,rhPlan.lengthComputed,rhPlan.oldImage,rhPlan.oldImageComputed,rhPlan.old,rhPlan.oldComputed,
-   rhRaw0,(by rw [show rhPlan.old=rhOld from by unfold rhPlan; rfl]; exact rh_owner_shrink_coupled),rhPlan.oldChecked,
-   rhImage,Option.get_mem rh_image_ready,rh_next_checked,rhOp,Option.get_mem rh_op_ready⟩
+def rhCoupledPlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (retainedVisitIndices rhHistory) 101 3 agShrink.2 rhPrefixResidual :=
+  ⟨⟨rhOld,rhRaw0,rh_owner_shrink_coupled,rh_separated,rhNext,rh_next_checked,rhOp,Option.get_mem rh_op_ready⟩,
+    rh_source_traversal,rhLayout.snapshot_image agFixed _ rhNextRaw rhImage⟩
 
 theorem rh_coupled_same_op : rhCoupledPlan.sourceOp=rhPlan.sourceOp := by unfold rhCoupledPlan rhPlan; rfl
 
 theorem rh_coupled_same_source : rhCoupledPlan.step.1=rhPlan.step.1 := by
-  unfold RetainedOwnershipPlan.step
+  unfold Generic.CheckedWrite.step
   rw [rh_coupled_same_op]
 
 theorem rh_closed_with_actual_prefix : finiteEncode rhCoupledPlan.next

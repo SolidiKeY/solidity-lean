@@ -4,24 +4,23 @@ import Solidity.Yul.Views.OwnedBoolOwnershipReads
 namespace Solidity.Yul.Views.Controls
 
 theorem db_bool_member (raw : SlotView) (length : 3 < (raw 3).val) :
-    pcB.element pcFixed account 3 ∈ pcLayout.primitiveSnapshot pcFixed raw :=
-  pcLayout.primitive_scalar_subset pcFixed raw _
-    (pcLayout.scalarFamily_element_member pcFixed raw pcBEntry 3 length)
+    pcB.element pcFixed account 3 ∈ pcLayout.inventory.snapshot pcFixed raw :=
+  pc_scalar_member pcBEntry pcB rfl raw 3 length
 
 /-- This real Source location read uses a represented codec for the OWNED byte2,
 not the original boolCodec (which still rejects2). -/
 theorem db_dirty_source_read_at {Γ written value s r encoding}
-    (p : @RepresentedOwnershipPlan pcEnv pcTypes pcDeclarations "PC" Γ packedStepFrame pcLayout pcFixed written value s r encoding)
+    (p : @RepresentedOwnershipPlan pcEnv Γ packedStepFrame pcLayout.inventory pcFixed written value s r encoding)
     {Δ : Source.RCtx} (state : Source.EMState pcEnv Δ) (sameState : state.2=p.step.1.1.2.2)
     (length : 3 < (p.nextRaw 3).val)
     (byte : (pcB.element pcFixed account 3).field.findWord (p.nextRaw (pcB.element pcFixed account 3).slot)=⟨2,by decide⟩) :
     (Source.readLoc (E:=pcEnv) packedStepFrame (Source.Loc.stor (τ:=.bool) ⟨pcName "bs",[.index 3]⟩)).run state=
       (.ok (.bool true),state) := by
   let base := pcB.element pcFixed account 3
-  have member : base ∈ pcLayout.primitiveSnapshot pcFixed p.nextRaw := db_bool_member _ length
+  have member : base ∈ pcLayout.inventory.snapshot pcFixed p.nextRaw := db_bool_member _ length
   let code := p.nextEncoding.cells (ownedByteKey false account base)
   let c := representedPath base code
-  have inside : c ∈ p.next := List.mem_map.mpr ⟨base,member,rfl⟩
+  have inside : c ∈ p.next := p.nextShape ▸ List.mem_map.mpr ⟨base,member,rfl⟩
   have typed : pcEnv.lay account base.path=.bool := pcB.element_type 3
   have view : scalarPathView c.path c.codec c.slot (state.2.ex.world.accounts account).storage p.nextRaw := by
     rw [sameState]
@@ -62,8 +61,9 @@ theorem db_shrink_exact_residual : dbZero.after.residual.cells (complementKey fa
   have slice := congrFun (dbZero.complement rfl) 4000
   rw [db_zero_next] at slice
   have mask : packedMask dbZero.next dbZeroRaw 4000=pcB0 := by
-    unfold RepresentedOwnershipPlan.next
-    rw [db_zero_next,representedRegistry_mask]
+    rw [dbZero.nextShape,representedRegistry_mask]
+    change packedMask (pcLayout.inventory.snapshot pcFixed dbZero.nextRaw) dbZeroRaw 4000 = pcB0
+    rw [db_zero_next]
     rfl
   exact slice.trans mask
 

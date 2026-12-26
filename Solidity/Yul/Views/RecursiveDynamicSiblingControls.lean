@@ -1,24 +1,11 @@
 import Solidity.Yul.Views.RecursiveDynamicBoundaryControls
 
-namespace Solidity.Yul.Views
-
-theorem RecursiveOwnershipPlan.registered_other_read {E ds d active Γ F layout fixed written value s r}
-    (p : @RecursiveOwnershipPlan E ds d active Γ F layout fixed written value s r) (static : F.static = false)
-    (c : ScalarPath E.layout (E.lay F.this)) (member : c ∈ layout.registrations) (other : c.slot ≠ written) :
-    (p.step.1.2.2.ex.world.accounts F.this).storage.read c.path = (s.2.ex.world.accounts F.this).storage.read c.path := by
-  have old : c ∈ p.old := by
-    rw [p.old_agrees]
-    exact layout.snapshot_root_member fixed p.raw c member
-  exact p.other_slot_read static c old (layout.snapshot_root_member fixed p.nextRaw c member) other
-
-end Solidity.Yul.Views
-
 namespace Solidity.Yul.Views.Controls
 
 /-- Whole administrative store identity, not merely selected read equality. -/
-theorem rc_initial_whole_store : rcLayout.snapshotWriteback rcFixed rcRaw (rcState.2.ex.world.accounts account).storage =
-    some ((rcState.2.ex.world.accounts account).storage,packedMask (rcLayout.snapshot rcFixed rcRaw) rcRaw) := by
-  apply rcLayout.snapshot_unchanged
+theorem rc_initial_whole_store : rcLayout.inventory.writeback rcFixed rcRaw (rcState.2.ex.world.accounts account).storage =
+    some ((rcState.2.ex.world.accounts account).storage,packedMask (rcLayout.inventory.snapshot rcFixed rcRaw) rcRaw) := by
+  apply rcLayout.inventory.writeback_unchanged
   · rw [rc_empty_inventory]
     exact (packedSeparationCheck_iff _).mpr rcLayout.separated
   · rw [rc_empty_inventory]

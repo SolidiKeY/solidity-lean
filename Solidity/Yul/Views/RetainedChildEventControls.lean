@@ -5,7 +5,7 @@ namespace Solidity.Yul.Views.Controls
 def rhChildEventState : Source.EMState agEnv [] := (Source.Locals.nil,rhCoupledRegrow.step.1.2.2)
 
 theorem rh_child_outer_length2 : (Source.readLen (E := agEnv) packedStepFrame rhLayout.path).run rhChildEventState=(.ok 2,rhChildEventState) := by
-  have header := rhCoupledRegrow.view rfl rhLayout.header List.mem_cons_self
+  have header := rhCoupledRegrow.view rfl rhLayout.header (RetainedOwnershipPlan.header_mem rhCoupledRegrow)
   have read := rhLayout.readLen_view (F := packedStepFrame) rhChildEventState rhCoupledRegrow.nextRaw header
   change (Source.readLen (E := agEnv) packedStepFrame rhLayout.path).run rhChildEventState=
     (.ok (saveSlot rhCoupledRegrow.raw 0 2 rhLayout.header.slot).val,rhChildEventState) at read
@@ -43,7 +43,7 @@ theorem rh_child_dormant_selection : retainedVisitIndices (rhHistory++[rhEvent1]
 
 theorem rh_real_child_history_rollback : retainedRollback (retainedEnter rhCoupledPlan.after rhHistory account 0 [] false)
     rhCoupledRegrow.after (rhHistory++[rhEvent1])=(rhCoupledPlan.after,rhHistory) :=
-  rhCoupledPlan.child_rollback rhCoupledRegrow rfl [rhEvent1]
+  rhCoupledRegrow.retained_rollback rfl rhHistory [rhEvent1]
 
 theorem rh_commit_keeps_child_event : (retainedCommit (retainedEnter rhCoupledPlan.after rhHistory account 0 [] false)
     rhCoupledRegrow.after (rhHistory++[rhEvent1])).2=rhHistory++[rhEvent1] := rfl
@@ -51,7 +51,7 @@ theorem rh_commit_keeps_child_event : (retainedCommit (retainedEnter rhCoupledPl
 theorem rh_enclosing_revert_restores_original_history : retainedRollback (retainedEnter rhCoupledPlan.before rhHistory account 0 [] false)
     (retainedCommit (retainedEnter rhCoupledPlan.after rhHistory account 0 [] false) rhCoupledRegrow.after (rhHistory++[rhEvent1])).1
     (retainedCommit (retainedEnter rhCoupledPlan.after rhHistory account 0 [] false) rhCoupledRegrow.after (rhHistory++[rhEvent1])).2=
-      (rhCoupledPlan.before,rhHistory) := rhCoupledPlan.committed_child_outer_rollback rhCoupledRegrow rfl [rhEvent1]
+      (rhCoupledPlan.before,rhHistory) := rhCoupledPlan.retained_outer_rollback rhCoupledRegrow.toCheckedWrite rfl rhHistory [rhEvent1]
 
 def rhChildReturnsReference : Source.EM agEnv [] (Source.Val agEnv.layout (.struct .storage agNode)) := do
   let loc ← Source.indexLoc packedStepFrame (Source.Val.storRef (τ := .array .storage (.struct .storage agNode) none) (by rfl) rhLayout.path) 1

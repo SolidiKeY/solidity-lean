@@ -1,5 +1,6 @@
 import Solidity.Yul.Views.RetainedLocalAlias
-import Solidity.Yul.Views.RetainedEntryFrame
+import Solidity.Yul.Views.RetainedOwnershipFrame
+import Solidity.Yul.Views.RetainedEntryRun
 
 /-! One actual Source run assigns a local alias, then applies a checked storage
 ownership update. The residual journal advances only after source success.
@@ -13,8 +14,7 @@ abbrev Plan {E τ b child active Γ σ} (G : Source.Glob E) (F : Source.Fr) (n :
     (layout : @RetainedArrayLayout E τ b child active F.this) (fixed : Roadmap.Evm.Fixed)
     (history : RetainedIndexHistory layout) (written word : Roadmap.Word)
     (r : ResidualJournal complementCarrierOwnership) :=
-  CapturedOwnershipPlan F layout fixed history
-    (captureEvaluatedValue G F (n+2) (sourceLocalAlias dst src) prior s).2 written word
+  RetainedOwnershipPlan F layout fixed (capturedVisitIndices layout history (captureEvaluatedValue G F (n+2) (sourceLocalAlias dst src) prior s).2) written word
     (s.1.set dst (s.1.get src),s.2) r
 
 def program {E : Source.Env} {Γ : Source.RCtx} {σ : Source.STy}
@@ -40,7 +40,7 @@ theorem execute_eq {E τ b child active Γ σ G F n s dst src prior layout fixed
   rw [Source.Hoare.run_bind,RetainedLocalAlias.value_run]
   dsimp only
   rw [Source.Hoare.run_bind]
-  unfold CapturedOwnershipPlan.step
+  unfold Generic.CheckedWrite.step
   rcases actual : (Source.applyOp F p.sourceOp).run (s.1.set dst (s.1.get src),s.2) with ⟨result,after⟩
   cases result <;> rfl
 
@@ -93,7 +93,7 @@ theorem other_journal {E τ b child active Γ σ G F n s dst src prior layout fi
   · rw [nonstatic p mode]
     apply residualRun_other
     intro update member
-    dsimp only [CapturedOwnershipPlan.updates,ownershipUpdates] at member
+    dsimp only [Generic.CheckedWrite.updates,ownershipUpdates] at member
     obtain ⟨q,_,same⟩ := List.mem_map.mp member
     subst update
     intro equal

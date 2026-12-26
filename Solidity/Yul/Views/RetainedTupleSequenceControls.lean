@@ -40,22 +40,9 @@ theorem rss_scope_compat (G : Source.Glob agEnv) (n : Nat) :
   change capturedVisitIndices rhLayout [] (rsScopes G) n=_
   exact rs_scope_compat G n
 
-def rssPlan (G : Source.Glob agEnv) : CapturedOwnershipPlan packedStepFrame rhLayout agFixed [] (rssCapture G).2
+def rssPlan (G : Source.Glob agEnv) : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (capturedVisitIndices rhLayout [] (rssCapture G).2)
     101 3 agShrink.2 rhPrefixResidual :=
-  {oldLength:=rePlan.oldLength
-   lengthComputed:=rePlan.lengthComputed
-   oldImage:=⟨rePlan.oldImage.elements,by rw [rss_scope_compat];exact rePlan.oldImage.computed⟩
-   oldImageComputed:=CapturedArrayImage.prepared _
-   old:=rePlan.old
-   oldComputed:=rePlan.oldComputed
-   raw:=rePlan.raw
-   encoded:=rePlan.encoded
-   oldChecked:=rePlan.oldChecked
-   nextImage:=⟨rePlan.nextImage.elements,by rw [rss_scope_compat];exact rePlan.nextImage.computed⟩
-   nextImageComputed:=CapturedArrayImage.prepared _
-   nextChecked:=rePlan.nextChecked
-   sourceOp:=rePlan.sourceOp
-   prepared:=rePlan.prepared}
+  rePlan.revisit (rss_scope_compat G)
 
 theorem rss_coupled_source_residual (G : Source.Glob agEnv) : (rssPlan G).step=rePlan.step := rfl
 

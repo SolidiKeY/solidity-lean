@@ -19,7 +19,7 @@ theorem rflrf_halt_inventory (G : Source.Glob agEnv) (flag : Bool) :
     (rflswState G flag).2 rhOp .timeout rfl (rflw_checked G flag) (rflw_prepared G flag)
 
 theorem rflrf_unchanged (G : Source.Glob agEnv) (flag : Bool) :
-    capturedSnapshotWriteback (rfliImage G flag) rhNextRaw ((rflswRun G flag).2.2.ex.world.accounts account).storage=
+    retainedSnapshotWriteback (rfliImage G flag) rhNextRaw ((rflswRun G flag).2.2.ex.world.accounts account).storage=
       some (((rflswRun G flag).2.2.ex.world.accounts account).storage,
         packedMask ((rfliImage G flag).snapshot rhNextRaw) rhNextRaw) :=
   RetainedLoopRefresh.source_unchanged packedStepFrame (rfliImage G flag) rhNextRaw (rflswState G flag)

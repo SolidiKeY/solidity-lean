@@ -47,22 +47,9 @@ theorem rs_scope_compat (G : Source.Glob agEnv) (n : Nat) :
     uniqueVisitIndices [] (List.range n++[0,0])
   repeat rw [uniqueVisitIndices_duplicate [] (List.range n)]
 
-def rsPlan (G : Source.Glob agEnv) : CapturedOwnershipPlan packedStepFrame rhLayout agFixed [] (rsScopes G)
+def rsPlan (G : Source.Glob agEnv) : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (capturedVisitIndices rhLayout [] (rsScopes G))
     101 3 agShrink.2 rhPrefixResidual :=
-  {oldLength:=rePlan.oldLength
-   lengthComputed:=rePlan.lengthComputed
-   oldImage:=⟨rePlan.oldImage.elements,by rw [rs_scope_compat];exact rePlan.oldImage.computed⟩
-   oldImageComputed:=CapturedArrayImage.prepared _
-   old:=rePlan.old
-   oldComputed:=rePlan.oldComputed
-   raw:=rePlan.raw
-   encoded:=rePlan.encoded
-   oldChecked:=rePlan.oldChecked
-   nextImage:=⟨rePlan.nextImage.elements,by rw [rs_scope_compat];exact rePlan.nextImage.computed⟩
-   nextImageComputed:=CapturedArrayImage.prepared _
-   nextChecked:=rePlan.nextChecked
-   sourceOp:=rePlan.sourceOp
-   prepared:=rePlan.prepared}
+  rePlan.revisit (rs_scope_compat G)
 
 theorem rs_source_and_residual (G : Source.Glob agEnv) : (rsPlan G).step=rePlan.step := rfl
 

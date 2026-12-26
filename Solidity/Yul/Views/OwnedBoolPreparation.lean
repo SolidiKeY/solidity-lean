@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.OwnedBoolFollowing
+import Solidity.Yul.Views.OwnedBoolOwnership
 
 namespace Solidity.Yul.Views
 

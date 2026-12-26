@@ -3,88 +3,58 @@ import Solidity.Yul.Views.RecursiveDynamicControls
 namespace Solidity.Yul.Views.Controls
 
 def rcSignedRaw := saveSlot rcGrowRaw 3 11
-theorem rcSigned_ready : (rcGrow.following? rfl 3 11).isSome := by
-  apply rcGrow.following_ready rfl
-  · rw [rc_grow_next]; decide
-  · rw [rc_grow_next]; decide
+theorem rcSigned_ready : (rcGrow.following? rfl 3 11).isSome :=
+  rcGrow.ready_at rfl rc_grow_next (by decide +kernel) (by decide +kernel)
 @[irreducible]
-def rcSigned : RecursiveOwnershipPlan packedStepFrame rcLayout rcFixed 3 11 rcGrow.step.1.2 rcGrow.step.2 :=
-  (rcGrow.following? rfl 3 11).get rcSigned_ready
-theorem rcSigned_next : rcSigned.nextRaw = rcSignedRaw :=
-  (congrArg (fun m => saveSlot m 3 11) (rcGrow.following_raw rcSigned rfl)).trans (congrArg (fun m => saveSlot m 3 11) rc_grow_next)
+def rcSigned := (rcGrow.following? rfl 3 11).get rcSigned_ready
+theorem rcSigned_next : rcSigned.nextRaw = rcSignedRaw := rcGrow.following_raw_at rfl rc_grow_next rcSigned
 theorem rcSigned_map : finiteEncode rcSigned.next (rcSigned.step.1.2.2.ex.world.accounts account).storage
-    (fun q => rcSigned.step.2.cells (complementKey false account q)) = some rcSignedRaw :=
-  (rcSigned.reencode rfl).trans (congrArg some rcSigned_next)
+    (fun q => rcSigned.step.2.cells (complementKey false account q)) = some rcSignedRaw := rcSigned.reencode_at rfl rcSigned_next
 
 def rcBoolRaw := saveSlot rcSignedRaw 5 3
-theorem rcBoolStep_ready : (rcSigned.following? rfl 5 3).isSome := by
-  apply rcSigned.following_ready rfl
-  · rw [rcSigned_next]; decide
-  · rw [rcSigned_next]; decide
+theorem rcBoolStep_ready : (rcSigned.following? rfl 5 3).isSome :=
+  rcSigned.ready_at rfl rcSigned_next (by decide +kernel) (by decide +kernel)
 @[irreducible]
-def rcBool : RecursiveOwnershipPlan packedStepFrame rcLayout rcFixed 5 3 rcSigned.step.1.2 rcSigned.step.2 :=
-  (rcSigned.following? rfl 5 3).get rcBoolStep_ready
-theorem rcBool_next : rcBool.nextRaw = rcBoolRaw :=
-  (congrArg (fun m => saveSlot m 5 3) (rcSigned.following_raw rcBool rfl)).trans (congrArg (fun m => saveSlot m 5 3) rcSigned_next)
+def rcBool := (rcSigned.following? rfl 5 3).get rcBoolStep_ready
+theorem rcBool_next : rcBool.nextRaw = rcBoolRaw := rcSigned.following_raw_at rfl rcSigned_next rcBool
 theorem rcBool_map : finiteEncode rcBool.next (rcBool.step.1.2.2.ex.world.accounts account).storage
-    (fun q => rcBool.step.2.cells (complementKey false account q)) = some rcBoolRaw :=
-  (rcBool.reencode rfl).trans (congrArg some rcBool_next)
+    (fun q => rcBool.step.2.cells (complementKey false account q)) = some rcBoolRaw := rcBool.reencode_at rfl rcBool_next
 
 def rcZeroXRaw := saveSlot rcBoolRaw 2 0
-theorem rcZeroX_ready : (rcBool.following? rfl 2 0).isSome := by
-  apply rcBool.following_ready rfl
-  · rw [rcBool_next]; decide
-  · rw [rcBool_next]; decide
+theorem rcZeroX_ready : (rcBool.following? rfl 2 0).isSome :=
+  rcBool.ready_at rfl rcBool_next (by decide +kernel) (by decide +kernel)
 @[irreducible]
-def rcZeroX : RecursiveOwnershipPlan packedStepFrame rcLayout rcFixed 2 0 rcBool.step.1.2 rcBool.step.2 :=
-  (rcBool.following? rfl 2 0).get rcZeroX_ready
-theorem rcZeroX_next : rcZeroX.nextRaw = rcZeroXRaw :=
-  (congrArg (fun m => saveSlot m 2 0) (rcBool.following_raw rcZeroX rfl)).trans (congrArg (fun m => saveSlot m 2 0) rcBool_next)
+def rcZeroX := (rcBool.following? rfl 2 0).get rcZeroX_ready
+theorem rcZeroX_next : rcZeroX.nextRaw = rcZeroXRaw := rcBool.following_raw_at rfl rcBool_next rcZeroX
 theorem rcZeroX_map : finiteEncode rcZeroX.next (rcZeroX.step.1.2.2.ex.world.accounts account).storage
-    (fun q => rcZeroX.step.2.cells (complementKey false account q)) = some rcZeroXRaw :=
-  (rcZeroX.reencode rfl).trans (congrArg some rcZeroX_next)
+    (fun q => rcZeroX.step.2.cells (complementKey false account q)) = some rcZeroXRaw := rcZeroX.reencode_at rfl rcZeroX_next
 
 def rcZeroYRaw := saveSlot rcZeroXRaw 3 0
-theorem rcZeroY_ready : (rcZeroX.following? rfl 3 0).isSome := by
-  apply rcZeroX.following_ready rfl
-  · rw [rcZeroX_next]; decide
-  · rw [rcZeroX_next]; decide
+theorem rcZeroY_ready : (rcZeroX.following? rfl 3 0).isSome :=
+  rcZeroX.ready_at rfl rcZeroX_next (by decide +kernel) (by decide +kernel)
 @[irreducible]
-def rcZeroY : RecursiveOwnershipPlan packedStepFrame rcLayout rcFixed 3 0 rcZeroX.step.1.2 rcZeroX.step.2 :=
-  (rcZeroX.following? rfl 3 0).get rcZeroY_ready
-theorem rcZeroY_next : rcZeroY.nextRaw = rcZeroYRaw :=
-  (congrArg (fun m => saveSlot m 3 0) (rcZeroX.following_raw rcZeroY rfl)).trans (congrArg (fun m => saveSlot m 3 0) rcZeroX_next)
+def rcZeroY := (rcZeroX.following? rfl 3 0).get rcZeroY_ready
+theorem rcZeroY_next : rcZeroY.nextRaw = rcZeroYRaw := rcZeroX.following_raw_at rfl rcZeroX_next rcZeroY
 theorem rcZeroY_map : finiteEncode rcZeroY.next (rcZeroY.step.1.2.2.ex.world.accounts account).storage
-    (fun q => rcZeroY.step.2.cells (complementKey false account q)) = some rcZeroYRaw :=
-  (rcZeroY.reencode rfl).trans (congrArg some rcZeroY_next)
+    (fun q => rcZeroY.step.2.cells (complementKey false account q)) = some rcZeroYRaw := rcZeroY.reencode_at rfl rcZeroY_next
 
 def rcRegrowXRaw := saveSlot rcZeroYRaw 2 18
-theorem rcRegrowX_ready : (rcZeroY.following? rfl 2 18).isSome := by
-  apply rcZeroY.following_ready rfl
-  · rw [rcZeroY_next]; decide
-  · rw [rcZeroY_next]; decide
+theorem rcRegrowX_ready : (rcZeroY.following? rfl 2 18).isSome :=
+  rcZeroY.ready_at rfl rcZeroY_next (by decide +kernel) (by decide +kernel)
 @[irreducible]
-def rcRegrowX : RecursiveOwnershipPlan packedStepFrame rcLayout rcFixed 2 18 rcZeroY.step.1.2 rcZeroY.step.2 :=
-  (rcZeroY.following? rfl 2 18).get rcRegrowX_ready
-theorem rcRegrowX_next : rcRegrowX.nextRaw = rcRegrowXRaw :=
-  (congrArg (fun m => saveSlot m 2 18) (rcZeroY.following_raw rcRegrowX rfl)).trans (congrArg (fun m => saveSlot m 2 18) rcZeroY_next)
+def rcRegrowX := (rcZeroY.following? rfl 2 18).get rcRegrowX_ready
+theorem rcRegrowX_next : rcRegrowX.nextRaw = rcRegrowXRaw := rcZeroY.following_raw_at rfl rcZeroY_next rcRegrowX
 theorem rcRegrowX_map : finiteEncode rcRegrowX.next (rcRegrowX.step.1.2.2.ex.world.accounts account).storage
-    (fun q => rcRegrowX.step.2.cells (complementKey false account q)) = some rcRegrowXRaw :=
-  (rcRegrowX.reencode rfl).trans (congrArg some rcRegrowX_next)
+    (fun q => rcRegrowX.step.2.cells (complementKey false account q)) = some rcRegrowXRaw := rcRegrowX.reencode_at rfl rcRegrowX_next
 
 def rcRegrowYRaw := saveSlot rcRegrowXRaw 3 12
-theorem rcRegrowY_ready : (rcRegrowX.following? rfl 3 12).isSome := by
-  apply rcRegrowX.following_ready rfl
-  · rw [rcRegrowX_next]; decide
-  · rw [rcRegrowX_next]; decide
+theorem rcRegrowY_ready : (rcRegrowX.following? rfl 3 12).isSome :=
+  rcRegrowX.ready_at rfl rcRegrowX_next (by decide +kernel) (by decide +kernel)
 @[irreducible]
-def rcRegrowY : RecursiveOwnershipPlan packedStepFrame rcLayout rcFixed 3 12 rcRegrowX.step.1.2 rcRegrowX.step.2 :=
-  (rcRegrowX.following? rfl 3 12).get rcRegrowY_ready
-theorem rcRegrowY_next : rcRegrowY.nextRaw = rcRegrowYRaw :=
-  (congrArg (fun m => saveSlot m 3 12) (rcRegrowX.following_raw rcRegrowY rfl)).trans (congrArg (fun m => saveSlot m 3 12) rcRegrowX_next)
+def rcRegrowY := (rcRegrowX.following? rfl 3 12).get rcRegrowY_ready
+theorem rcRegrowY_next : rcRegrowY.nextRaw = rcRegrowYRaw := rcRegrowX.following_raw_at rfl rcRegrowX_next rcRegrowY
 theorem rcRegrowY_map : finiteEncode rcRegrowY.next (rcRegrowY.step.1.2.2.ex.world.accounts account).storage
-    (fun q => rcRegrowY.step.2.cells (complementKey false account q)) = some rcRegrowYRaw :=
-  (rcRegrowY.reencode rfl).trans (congrArg some rcRegrowY_next)
+    (fun q => rcRegrowY.step.2.cells (complementKey false account q)) = some rcRegrowYRaw := rcRegrowY.reencode_at rfl rcRegrowY_next
 
 theorem rc_every_H (H : Source.HeapTy) (ok : Source.MemOK rcEnv H rcState) :
     Source.MemOK rcEnv H rcRegrowY.step.1.2 :=
@@ -97,14 +67,14 @@ theorem rc_tail_recovered : (rcRegrowYRaw 1001).val % 65536 = 77 ∧
 
 theorem rc_caller_prefix_child_rollback :
     companionRollback (companionEnter rcZeroX.after account account 0 [] false) rcZeroY.after = rcZeroX.after :=
-  rcZeroX.child_rollback rcZeroY rfl
+  rcZeroY.rollback rfl account 0 []
 
 theorem rc_child_success_outer_rollback :
     companionRollback (companionEnter rcZeroX.before account account 0 [] false)
       (companionCommit (companionEnter rcZeroX.after account account 0 [] false) rcZeroY.after) = rcZeroX.before :=
-  rcZeroX.committed_child_outer_rollback rcZeroY rfl
+  rcZeroX.committed_child_outer_rollback rcZeroY.toCheckedWrite rfl
 
-theorem rc_static_prefix : rcRegrowY.asStatic.step = ((.error (.revert []),rcRegrowX.step.1.2),rcRegrowX.step.2) :=
+theorem rc_static_prefix : (rcRegrowY.withStatic true).step = ((.error (.revert []),rcRegrowX.step.1.2),rcRegrowX.step.2) :=
   rcRegrowY.static_preserves_both
 
 theorem rc_persistent_endTx : finiteEncode rcRegrowY.next

@@ -60,21 +60,8 @@ theorem rl_local_is_not_path : locationStoragePaths (Source.Loc.local (D := agEn
 
 theorem rl_visit_compat (n : Nat) : capturedVisitIndices rhLayout [] rlSecond.2 n=capturedVisitIndices rhLayout [] reScopes n := rfl
 
-def rlPlan : CapturedOwnershipPlan packedStepFrame rhLayout agFixed [] rlSecond.2 101 3 agShrink.2 rhPrefixResidual :=
-  {oldLength := rePlan.oldLength
-   lengthComputed := rePlan.lengthComputed
-   oldImage := ⟨rePlan.oldImage.elements,by rw [rl_visit_compat]; exact rePlan.oldImage.computed⟩
-   oldImageComputed := CapturedArrayImage.prepared _
-   old := rePlan.old
-   oldComputed := rePlan.oldComputed
-   raw := rePlan.raw
-   encoded := rePlan.encoded
-   oldChecked := rePlan.oldChecked
-   nextImage := ⟨rePlan.nextImage.elements,by rw [rl_visit_compat]; exact rePlan.nextImage.computed⟩
-   nextImageComputed := CapturedArrayImage.prepared _
-   nextChecked := rePlan.nextChecked
-   sourceOp := rePlan.sourceOp
-   prepared := rePlan.prepared}
+def rlPlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (capturedVisitIndices rhLayout [] rlSecond.2) 101 3 agShrink.2 rhPrefixResidual :=
+  rePlan.revisit rl_visit_compat
 
 theorem rl_same_actual_source_map : rlPlan.step=rePlan.step := rfl
 theorem rl_reencode : finiteEncode rlPlan.next (rlPlan.step.1.2.2.ex.world.accounts account).storage
@@ -84,7 +71,7 @@ theorem rl_every_H (H) (ok : Source.MemOK agEnv H agShrink.2) : Source.MemOK agE
 
 theorem rl_whole_rollback :
     (companionRollback (companionEnter rlPlan.before account account 0 [] false) rlPlan.after,rlSecond.2)=
-      (rlPlan.before,rlSecond.2) := rlPlan.rollback rfl
+      (rlPlan.before,rlSecond.2) := congrArg (·,_) (rlPlan.rollback rfl account 0 [])
 
 theorem rl_assignment_value (G : Source.Glob agEnv) :
     (captureAssignmentRun G packedStepFrame 5 rlTarget rlRhs [] agShrink.2).1.1=

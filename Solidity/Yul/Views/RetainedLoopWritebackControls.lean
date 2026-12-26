@@ -20,14 +20,14 @@ theorem rflw_prepared (G : Source.Glob agEnv) (flag : Bool) :
   Option.get_mem rh_op_ready
 
 theorem rflw_connection (G : Source.Glob agEnv) (flag : Bool) :
-    capturedSnapshotWriteback (rfliImage G flag) rhNextRaw ((rflwState G flag).world.accounts account).storage=
+    retainedSnapshotWriteback (rfliImage G flag) rhNextRaw ((rflwState G flag).world.accounts account).storage=
       some ((((rflwState G flag).apply rhOp).world.accounts account).storage,
         packedMask ((rfliImage G flag).snapshot rhNextRaw) rhNextRaw) :=
   RetainedLoopWriteback.account_connection (rfliImage G flag) rhNextRaw (rflwState G flag) rhOp
     (rflw_checked G flag) (rflw_prepared G flag)
 
 theorem rflw_exists (G : Source.Glob agEnv) (flag : Bool) :
-    (capturedSnapshotWriteback (rfliImage G flag) rhNextRaw ((rflwState G flag).world.accounts account).storage).isSome := by
+    (retainedSnapshotWriteback (rfliImage G flag) rhNextRaw ((rflwState G flag).world.accounts account).storage).isSome := by
   rfl
 
 theorem rflw_reencode (G : Source.Glob agEnv) (flag : Bool) :

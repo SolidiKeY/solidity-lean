@@ -22,8 +22,8 @@ def rhCollisionFixed : Roadmap.Evm.Fixed where
   precompile _ _ := none
   precompileGas _ _ := 0
 
-theorem rh_collision_image_ready : (prepareRetainedArrayImage? rhLayout rhCollisionFixed rhHistory 0).isSome := by decide
-def rhCollisionImage := (prepareRetainedArrayImage? rhLayout rhCollisionFixed rhHistory 0).get rh_collision_image_ready
+theorem rh_collision_image_ready : (prepareRetainedArrayImage? rhLayout rhCollisionFixed (retainedVisitIndices rhHistory) 0).isSome := by decide
+def rhCollisionImage := (prepareRetainedArrayImage? rhLayout rhCollisionFixed (retainedVisitIndices rhHistory) 0).get rh_collision_image_ready
 theorem rh_collision_check : packedSeparationCheck (rhCollisionImage.snapshot rhRaw0)=false := by decide
 
 theorem rh_source_index_failure : (Source.indexLoc (E := agEnv) packedStepFrame

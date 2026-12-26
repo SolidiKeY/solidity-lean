@@ -40,21 +40,8 @@ theorem rt_scope_paths : scopedEntryIndices rhLayout rtScopes=[0,0] := rfl
 theorem rt_dedup : capturedVisitIndices rhLayout [] rtScopes 0=[0] := rfl
 theorem rt_scope_compat (n : Nat) : capturedVisitIndices rhLayout [] rtScopes n=capturedVisitIndices rhLayout [] reScopes n := rfl
 
-def rtPlan : CapturedOwnershipPlan packedStepFrame rhLayout agFixed [] rtScopes 101 3 agShrink.2 rhPrefixResidual :=
-  {oldLength := rePlan.oldLength
-   lengthComputed := rePlan.lengthComputed
-   oldImage := ⟨rePlan.oldImage.elements,by rw [rt_scope_compat]; exact rePlan.oldImage.computed⟩
-   oldImageComputed := CapturedArrayImage.prepared _
-   old := rePlan.old
-   oldComputed := rePlan.oldComputed
-   raw := rePlan.raw
-   encoded := rePlan.encoded
-   oldChecked := rePlan.oldChecked
-   nextImage := ⟨rePlan.nextImage.elements,by rw [rt_scope_compat]; exact rePlan.nextImage.computed⟩
-   nextImageComputed := CapturedArrayImage.prepared _
-   nextChecked := rePlan.nextChecked
-   sourceOp := rePlan.sourceOp
-   prepared := rePlan.prepared}
+def rtPlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (capturedVisitIndices rhLayout [] rtScopes) 101 3 agShrink.2 rhPrefixResidual :=
+  rePlan.revisit rt_scope_compat
 
 theorem rt_same_source_map : rtPlan.step=rePlan.step := rfl
 
@@ -64,10 +51,10 @@ theorem rt_reencode : finiteEncode rtPlan.next (rtPlan.step.1.2.2.ex.world.accou
 theorem rt_unselected_account (other : Roadmap.Address) (different : other≠account) :
     (rtPlan.step.1.2.2.ex.world.accounts other)=(agShrink.2.2.ex.world.accounts other) := by
   rw [rt_same_source_map,re_actual_whole_step]
-  exact rhCoupledPlan.other_account other different
+  exact rhCoupledPlan.account_other other different
 
 theorem rt_whole_rollback : (companionRollback (companionEnter rtPlan.before account account 0 [] false) rtPlan.after,rtScopes)=
-    (rtPlan.before,rtScopes) := rtPlan.rollback rfl
+    (rtPlan.before,rtScopes) := congrArg (·,_) (rtPlan.rollback rfl account 0 [])
 
 theorem rt_returns_from_locals : Source.retVals agAliases.1 0 [agAliasTy,agAliasTy]=
     Except.ok (.cons (.val rtAlias) (.cons (.val rtAlias) .nil)) := rfl

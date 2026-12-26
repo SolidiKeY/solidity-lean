@@ -19,8 +19,8 @@ def rhHistory : RetainedIndexHistory rhLayout := [rhEvent,rhEvent]
 theorem rh_duplicate_alias_once : retainedVisitIndices rhHistory 0=[0] := rfl
 
 def rhRaw0 : SlotView := saveSlot (saveSlot agRaw 0 0) 1000 ⟨77+88*65536+77*2^32+2^240,by decide⟩
-theorem rh_image_ready : (prepareRetainedArrayImage? rhLayout agFixed rhHistory 0).isSome := by decide
-def rhImage := (prepareRetainedArrayImage? rhLayout agFixed rhHistory 0).get rh_image_ready
+theorem rh_image_ready : (prepareRetainedArrayImage? rhLayout agFixed (retainedVisitIndices rhHistory) 0).isSome := by decide
+def rhImage := (prepareRetainedArrayImage? rhLayout agFixed (retainedVisitIndices rhHistory) 0).get rh_image_ready
 def rhOld := rhImage.snapshot rhRaw0
 theorem rh_coordinates : rhOld.map (fun c => (c.path.steps,c.slot.val,c.field.offset,c.field.width)) =
   [([],0,0,32),([.index 0,.field 0],100,0,2),([.index 0,.field 1],101,0,32),
@@ -56,7 +56,11 @@ theorem rh_encode : finiteEncode rhOld (agShrink.2.2.ex.world.accounts account).
     (fun q => rhResidual.cells (complementKey false account q))=some rhRaw0 :=
   finiteEncode_fromComplement _ _ _ ((packedSeparationCheck_iff _).mp rh_separated) rh_view
 
-theorem rh_retained_source_inventory : rhLayout.sourceInventory? (F := packedStepFrame) agFixed rhHistory agShrink.2=some rhOld := rfl
+theorem rh_retained_source_inventory : rhLayout.sourceInventory? (F := packedStepFrame) agFixed (retainedVisitIndices rhHistory) agShrink.2=some rhOld := rfl
+
+theorem rh_source_traversal : (rhLayout.traversal agFixed (retainedVisitIndices rhHistory)).source? packedStepFrame agShrink.2=some rhOld :=
+  (rhLayout.traversal agFixed (retainedVisitIndices rhHistory)).source_of_snapshot packedStepFrame agShrink.2 rhRaw0 rhOld rfl
+    (rhLayout.snapshot_image agFixed _ rhRaw0 rhImage) rh_view
 
 theorem rh_static_view : finiteView rhImage.registrations (agShrink.2.2.ex.world.accounts account).storage rhRaw0 :=
   fun c member => rh_view c (rhImage.snapshot_roots rhRaw0 c member)
@@ -69,9 +73,9 @@ theorem rh_next_checked : packedSeparationCheck rhNext=true := by decide
 theorem rh_op_ready : (finiteAccountWrite? (T := agEnv.lay) account rhNext rhNextRaw).isSome := by decide
 def rhOp := (finiteAccountWrite? (T := agEnv.lay) account rhNext rhNextRaw).get rh_op_ready
 @[irreducible]
-def rhPlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed rhHistory 101 3 agShrink.2 rhResidual :=
-  ⟨0,(by rfl),rhImage,Option.get_mem rh_image_ready,rhOld,rh_source_computed,rhRaw0,rh_encode,rh_separated,
-    rhImage,Option.get_mem rh_image_ready,rh_next_checked,rhOp,Option.get_mem rh_op_ready⟩
+def rhPlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (retainedVisitIndices rhHistory) 101 3 agShrink.2 rhResidual :=
+  ⟨⟨rhOld,rhRaw0,rh_encode,rh_separated,rhNext,rh_next_checked,rhOp,Option.get_mem rh_op_ready⟩,
+    rh_source_traversal,rhLayout.snapshot_image agFixed _ rhNextRaw rhImage⟩
 
 theorem rh_raw_input : rhPlan.raw=rhRaw0 := by unfold rhPlan; rfl
 
@@ -83,12 +87,11 @@ theorem rh_full_map : finiteEncode rhPlan.next (rhPlan.step.1.2.2.ex.world.accou
   exact h
 
 theorem rh_sub_full_map : finiteEncode rhPlan.next ((rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).1.2.2.ex.world.accounts account).storage
-    (fun q => (rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).2.1.cells (complementKey false account q))=some rhPlan.nextRaw := rhPlan.sub_reencode _ rfl
+    (fun q => (rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).2.cells (complementKey false account q))=some rhPlan.nextRaw := rhPlan.sub_reencode _ rfl
 
-theorem rh_caller_aliases_restored : (rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).1.2.1=agAliases.1 ∧
-    (rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).2.2=rhHistory := by
+theorem rh_caller_aliases_restored : (rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).1.2.1=agAliases.1 := by
   rw [rhPlan.sub_nonstatic _ rfl]
-  exact ⟨rfl,rfl⟩
+  rfl
 
 theorem rh_source_success : rhPlan.step.1.1=.ok () := by rw [rhPlan.nonstatic rfl]
 

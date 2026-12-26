@@ -13,14 +13,14 @@ def rccRun := captureSubValueRun packedStepFrame [] raState.1 Source.Locals.nil 
 theorem rcc_source : rccRun.1=(.error .timeout,raState) := rfl
 theorem rcc_visits : capturedVisitIndices rhLayout [] rccRun.2 0=[1,0] := rfl
 
-def rccImage : CapturedArrayImage rhLayout agFixed [] rccRun.2 0 :=
+def rccImage : RetainedArrayImage rhLayout agFixed (capturedVisitIndices rhLayout [] rccRun.2) 0 :=
   ⟨raiElements,by
     change rhLayout.prepareElements? agFixed (capturedVisitIndices rhLayout [] rccRun.2 0)=some raiElements
     rw [rcc_visits]
     exact Option.get_mem rai_elements_ready⟩
 
-theorem rcc_prepared : prepareCapturedArrayImage? rhLayout agFixed [] rccRun.2 0=some rccImage :=
-  CapturedArrayImage.prepared _
+theorem rcc_prepared : prepareRetainedArrayImage? rhLayout agFixed (capturedVisitIndices rhLayout [] rccRun.2) 0=some rccImage :=
+  RetainedArrayImage.prepared _
 
 /-- Actual checked elements, not just scope/list projection, cover the caller. -/
 theorem rcc_caller_element : ∃ element ∈ rccImage.elements, element.1=1 :=
@@ -39,14 +39,14 @@ theorem rcc_view : finiteView (rccImage.snapshot rhRaw0) (rccRun.1.2.2.ex.world.
   exact rai_view .legacy
 
 theorem rcc_inventory : rccImage.sourceInventory? (F:=packedStepFrame) rccRun.1.2=some (rccImage.snapshot rhRaw0) := by
-  apply CapturedArrayImage.source_view (F:=packedStepFrame) rccImage rccRun.1.2 rhRaw0
+  apply RetainedArrayImage.source_view (F:=packedStepFrame) rccImage rccRun.1.2 rhRaw0
   intro c member
   exact rcc_view c (RetainedLocalAliasImage.registration_mem_snapshot rccImage rhRaw0 c member)
 
-theorem rcc_unchanged : capturedSnapshotWriteback rccImage rhRaw0
+theorem rcc_unchanged : retainedSnapshotWriteback rccImage rhRaw0
     (rccRun.1.2.2.ex.world.accounts account).storage=
       some ((rccRun.1.2.2.ex.world.accounts account).storage,packedMask (rccImage.snapshot rhRaw0) rhRaw0) := by
-  apply capturedSnapshot_unchanged rccImage rhRaw0 _ _ rcc_view
+  apply retainedSnapshot_unchanged rccImage rhRaw0 _ _ rcc_view
   rw [rcc_snapshot]
   exact rai_separated .legacy
 

@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.RecursiveStorageCompatibility
+import Solidity.Yul.Views.RecursiveStorageTrace
 
 namespace Solidity.Yul.Views
 

@@ -1,4 +1,5 @@
 import Solidity.Yul.Views.PathScalarElements
+import Solidity.Yul.Views.DynamicSource
 
 namespace Solidity.Yul.Views
 

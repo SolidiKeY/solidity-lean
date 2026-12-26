@@ -1,64 +1,63 @@
 import Solidity.Yul.Views.RecursiveRootPaths
-import Solidity.Yul.Views.MemberDynamicSnapshot
+import Solidity.Yul.Views.Generic.Plan
 
+/-! The one storage family: declared roots with nested structs and primitive dynamic
+arrays. Every earlier per-shape inventory is a `RecursiveStorageDeclaration.leaf` root here. -/
 namespace Solidity.Yul.Views
 
 /-- All enclosing fixed fields and headers occur ONCE. Both nested members and
 ordinary primitive roots contribute live elements from their full source path. -/
-def RecursiveComputedStorage.snapshot {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
-    (fixed : Roadmap.Evm.Fixed) (m : SlotView) : List (ScalarPath E.layout (E.lay a)) :=
-  r.registrations ++ r.headerTrace.attach.flatMap (fun entry =>
-    let h := r.header entry
-    h.elements fixed a (m (h.registration a).slot))
-
-theorem RecursiveComputedStorage.snapshot_root_member {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
-    (fixed : Roadmap.Evm.Fixed) (m : SlotView) (c) (member : c ∈ r.registrations) : c ∈ r.snapshot fixed m :=
-  List.mem_append_left _ member
-
-theorem RecursiveComputedStorage.snapshot_live_member {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
-    (fixed : Roadmap.Evm.Fixed) (m : SlotView) (entry : {entry // entry ∈ r.headerTrace}) (c)
-    (member : c ∈ (r.header entry).elements fixed a (m ((r.header entry).registration a).slot)) : c ∈ r.snapshot fixed m := by
-  apply List.mem_append_right
-  exact List.mem_flatMap.mpr ⟨entry,List.mem_attach _ _,member⟩
-
-theorem RecursiveComputedStorage.snapshot_bank {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
-    (fixed : Roadmap.Evm.Fixed) (m : SlotView) (c) (member : c ∈ r.snapshot fixed m) : E.transientRoot c.path = false := by
-  rcases List.mem_append.mp member with original | dynamic
-  · exact r.bank_agreement c original
-  · obtain ⟨entry,_,inside⟩ := List.mem_flatMap.mp dynamic
-    have roots := (r.header entry).elements_root fixed a _ c inside
+abbrev RecursiveComputedStorage.inventory {E ds d active a} (r : @RecursiveComputedStorage E ds d active a) :
+    Generic.OwnershipInterface E a where
+  roots := r.registrations
+  roots_bank := r.bank_agreement
+  Entry := {entry // entry ∈ r.headerTrace}
+  entries := r.headerTrace.attach
+  path := fun entry => entry.val.1
+  header := fun entry => (r.header entry).registration a
+  header_root := r.header_member
+  header_word := fun entry => (r.header entry).registration_cell a
+  elements := fun entry fixed n => (r.header entry).elements fixed a n
+  elements_bank := by
+    intro entry fixed n c inside
     unfold Source.Env.transientRoot
-    rw [roots]
+    rw [(r.header entry).elements_root fixed a n c inside]
     exact r.bank_agreement _ (r.header_member entry)
+  readLen := by
+    intro Γ F s m entry here view
+    subst here
+    have bank := r.bank_agreement _ (r.header_member entry)
+    rw [PathPrimitiveHeader.registration_path] at bank
+    exact (r.header entry).readLen_view F s m bank view
 
-def RecursiveComputedStorage.snapshotWriteback {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
-    (fixed : Roadmap.Evm.Fixed) (m : SlotView) (s : Source.Storage E.layout (E.lay a)) :=
-  if packedSeparationCheck (r.snapshot fixed m) then packedStoreWriteback (r.snapshot fixed m) m s else none
+theorem RecursiveComputedStorage.live_member {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
+    (fixed : Roadmap.Evm.Fixed) (m : SlotView) (entry : {entry // entry ∈ r.headerTrace}) (c)
+    (member : c ∈ (r.header entry).elements fixed a (m ((r.header entry).registration a).slot)) :
+    c ∈ r.inventory.snapshot fixed m :=
+  r.inventory.live_member fixed m entry (List.mem_attach _ _) c member
 
-theorem RecursiveComputedStorage.snapshot_reencode {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
-    (fixed : Roadmap.Evm.Fixed) (m : SlotView) (s out : Source.Storage E.layout (E.lay a)) (residual : SlotView)
-    (step : r.snapshotWriteback fixed m s = some (out,residual)) :
-    finiteEncode (r.snapshot fixed m) out residual = some m := by
-  unfold snapshotWriteback at step
-  split at step
-  · exact packedStoreWriteback_reencode _ _ _ _ _ ((packedSeparationCheck_iff _).mp (by assumption)) step
-  · cases step
+section Reads
+variable {E : Source.Env} {Γ Δ : Source.RCtx} {F : Source.Fr} {I : Generic.OwnershipInterface E F.this}
+  {fixed : Roadmap.Evm.Fixed} {written value : Roadmap.Word} {s : Source.EMState E Γ}
+  {r : ResidualJournal complementCarrierOwnership}
+  (d : Generic.OwnershipPlan F (I.traversal fixed) written value s r) (static : F.static = false)
+  {m : SlotView} (same : d.nextRaw = m) (state : Source.EMState E Δ) (reached : state.2 = d.step.1.2.2)
+include static same reached
 
-theorem RecursiveComputedStorage.snapshot_unchanged {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
-    (fixed : Roadmap.Evm.Fixed) (m : SlotView) (s : Source.Storage E.layout (E.lay a))
-    (checked : packedSeparationCheck (r.snapshot fixed m) = true) (view : finiteView (r.snapshot fixed m) s m) :
-    r.snapshotWriteback fixed m s = some (s,packedMask (r.snapshot fixed m) m) := by
-  unfold snapshotWriteback
-  rw [checked]
-  exact packedStoreWriteback_unchanged _ _ _ _ view rfl
+/-- A live integer element of a written inventory reads its decoded word, from any locals. -/
+theorem PathIntHeader.read_owned {p t cursor} (h : PathIntHeader E p t cursor) (i : Nat)
+    (member : h.element fixed F.this i ∈ I.snapshot fixed m) :
+    (Source.readLoc F (Source.Loc.stor (τ := .int t) (h.elementPath i))).run state =
+      (.ok (h.element_type i ▸ h.elementValue fixed F.this i (m (h.element fixed F.this i).slot)),state) :=
+  h.read_element F state fixed i m (I.bank fixed m _ member) (reached ▸ d.view_at static same _ member)
 
-theorem RecursiveComputedStorage.snapshot_unselected {E ds d active a} (r : @RecursiveComputedStorage E ds d active a)
-    (fixed : Roadmap.Evm.Fixed) (m : SlotView) (s out : Source.Storage E.layout (E.lay a)) (residual : SlotView)
-    (step : r.snapshotWriteback fixed m s = some (out,residual)) (q : Source.SPath)
-    (unselected : ∀ c ∈ r.snapshot fixed m, q ≠ c.path) : out.cell q = s.cell q := by
-  unfold snapshotWriteback at step
-  split at step
-  · exact packedStoreWriteback_other _ _ _ _ _ step q unselected
-  · cases step
+theorem PathScalarHeader.read_owned {p k cursor} (h : PathScalarHeader E p k cursor) (i : Nat)
+    (member : h.element fixed F.this i ∈ I.snapshot fixed m) (v : Source.Val E.layout (E.cellTy (h.elementPath i)))
+    (decoded : (h.element fixed F.this i).codec.decode
+      ((h.element fixed F.this i).field.findWord (m (h.element fixed F.this i).slot)) = some v) :
+    (Source.readLoc F (Source.Loc.stor (τ := k.ty) (h.elementPath i))).run state = (.ok (h.element_type i ▸ v),state) :=
+  h.read_decoded F state fixed i m v decoded (I.bank fixed m _ member) (reached ▸ d.view_at static same _ member)
+
+end Reads
 
 end Solidity.Yul.Views

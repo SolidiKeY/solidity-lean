@@ -1,6 +1,6 @@
 /-!
 # Checked ownership following
-The varying computations and the existing, state-indexed Plan constructor are parameters. `Following` stores only actual inventory/encoding/check equations; it assumes no final view, inverse, frame or freshness law. In particular, its result remains the caller's intrinsic Plan type, not an erased state. The reducible runner preserves the separation-check/decoder branch order used by the existing negative Controls. Matches inspect parameter-only `Option`s, not indexed families (intrinsic Gate G0).
+The varying computations and the existing, state-indexed Plan constructor are parameters. `Following` stores only actual inventory/encoding/check equations; it assumes no final view, inverse, frame or freshness law. In particular, its result remains the caller's intrinsic Plan type, not an erased state. Matches inspect parameter-only `Option`s, not indexed families (intrinsic Gate G0).
 -/
 
 namespace Solidity.Yul.Views.GenericFlow
@@ -12,18 +12,33 @@ structure PreparationShape (Inventory Raw Operation Plan : Type) where
   inventory? : Unit → Option Inventory
   encode? : Inventory → Option Raw
   checkOld : Inventory → Bool
-  checkNext : Raw → Bool
-  write? : Raw → Option Operation
+  next? : Raw → Option Inventory
+  checkNext : Inventory → Bool
+  write? : Raw → Inventory → Option Operation
   build : (old : Inventory) → inventory? () = some old →
     (raw : Raw) → encode? old = some raw → checkOld old = true →
-    checkNext raw = true → (op : Operation) → write? raw = some op → Plan
+    (next : Inventory) → next? raw = some next → checkNext next = true →
+    (op : Operation) → write? raw next = some op → Plan
 
 namespace PreparationShape
 
 variable {Inventory Raw Operation Plan : Type}
 
-/-- The same checked preparation as each existing family, with its constructor
-and varying computations supplied intrinsically. -/
+/-- The checked output part of a preparation, after the old map has been decoded. -/
+abbrev finish? (shape : PreparationShape Inventory Raw Operation Plan) (old : Inventory)
+    (oldComputed : shape.inventory? () = some old) (raw : Raw) (encoded : shape.encode? old = some raw)
+    (oldChecked : shape.checkOld old = true) : Option Plan :=
+  match nextComputed : shape.next? raw with
+  | none => none
+  | some next =>
+    if nextChecked : shape.checkNext next = true then
+      match prepared : shape.write? raw next with
+      | none => none
+      | some op => some (shape.build old oldComputed raw encoded oldChecked next nextComputed nextChecked op prepared)
+    else none
+
+/-- The whole checked preparation, with the family's constructor and varying
+computations supplied intrinsically. -/
 abbrev prepare? (shape : PreparationShape Inventory Raw Operation Plan) : Option Plan :=
   match oldComputed : shape.inventory? () with
   | none => none
@@ -31,19 +46,32 @@ abbrev prepare? (shape : PreparationShape Inventory Raw Operation Plan) : Option
     | none => none
     | some raw =>
       if oldChecked : shape.checkOld old = true then
-        if nextChecked : shape.checkNext raw = true then
-          match prepared : shape.write? raw with
-          | none => none
-          | some op => some (shape.build old oldComputed raw encoded oldChecked nextChecked op prepared)
-        else none
+        shape.finish? old oldComputed raw encoded oldChecked
       else none
 
-theorem prepare_eq (shape : PreparationShape Inventory Raw Operation Plan)
+theorem finish_eq (shape : PreparationShape Inventory Raw Operation Plan)
+    (old oldComputed raw encoded oldChecked) (next : Inventory) (nextComputed : shape.next? raw = some next)
+    (nextChecked : shape.checkNext next = true) (op : Operation) (prepared : shape.write? raw next = some op) :
+    shape.finish? old oldComputed raw encoded oldChecked =
+      some (shape.build old oldComputed raw encoded oldChecked next nextComputed nextChecked op prepared) := by
+  unfold finish?
+  split
+  next absent => rw [absent] at nextComputed; cases nextComputed
+  next next' found =>
+    have same := Option.some.inj (found.symm.trans nextComputed)
+    subst next'
+    rw [dif_pos nextChecked]
+    split
+    next absent => rw [absent] at prepared; cases prepared
+    next op' found =>
+      have same := Option.some.inj (found.symm.trans prepared)
+      subst op'
+      rfl
+
+theorem prepare_finish (shape : PreparationShape Inventory Raw Operation Plan)
     (old : Inventory) (oldComputed : shape.inventory? () = some old)
-    (raw : Raw) (encoded : shape.encode? old = some raw)
-    (oldChecked : shape.checkOld old = true) (nextChecked : shape.checkNext raw = true)
-    (op : Operation) (prepared : shape.write? raw = some op) :
-    shape.prepare? = some (shape.build old oldComputed raw encoded oldChecked nextChecked op prepared) := by
+    (raw : Raw) (encoded : shape.encode? old = some raw) (oldChecked : shape.checkOld old = true) :
+    shape.prepare? = shape.finish? old oldComputed raw encoded oldChecked := by
   unfold prepare?
   split
   next absent => rw [absent] at oldComputed; cases oldComputed
@@ -55,15 +83,7 @@ theorem prepare_eq (shape : PreparationShape Inventory Raw Operation Plan)
     next raw' found =>
       have same := Option.some.inj (found.symm.trans encoded)
       subst raw'
-      split
-      next accepted =>
-        split
-        next absent => rw [absent] at prepared; cases prepared
-        next op' found =>
-          have same := Option.some.inj (found.symm.trans prepared)
-          subst op'
-          rfl
-      next rejected => exact False.elim (rejected oldChecked)
+      rw [dif_pos oldChecked]
 
 end PreparationShape
 
@@ -83,43 +103,32 @@ variable {Inventory Raw Operation Plan : Type}
 variable {shape : PreparationShape Inventory Raw Operation Plan}
 
 abbrev run? (p : Following shape) : Option Plan :=
-  if checked : shape.checkNext p.raw = true then
-    match prepared : shape.write? p.raw with
-    | none => none
-    | some op => some (shape.build (p.old ()) p.oldComputed p.raw p.encoded p.oldChecked checked op prepared)
-  else none
+  shape.finish? (p.old ()) p.oldComputed p.raw p.encoded p.oldChecked
 
-theorem fresh (p : Following shape) : p.run? = shape.prepare? := by
-  unfold PreparationShape.prepare?
+theorem fresh (p : Following shape) : p.run? = shape.prepare? :=
+  (shape.prepare_finish _ _ _ _ _).symm
+
+theorem ready (p : Following shape) (next : Inventory) (computed : shape.next? p.raw = some next)
+    (checked : shape.checkNext next = true) (decoded : (shape.write? p.raw next).isSome) : p.run?.isSome := by
+  obtain ⟨op,prepared⟩ := Option.isSome_iff_exists.mp decoded
+  rw [run?,shape.finish_eq _ _ _ _ _ next computed checked op prepared]
+  rfl
+
+/-- A failed actual decoder makes following preparation unsupported, regardless of the new separation check. -/
+theorem none_of_write_none (p : Following shape) (next : Inventory) (computed : shape.next? p.raw = some next)
+    (missing : shape.write? p.raw next = none) : p.run? = none := by
+  unfold run? PreparationShape.finish?
   split
-  next absent =>
-    have found := p.oldComputed
-    rw [absent] at found
-    cases found
-  next old found =>
-    have same := Option.some.inj (found.symm.trans p.oldComputed)
-    subst old
+  next absent => rfl
+  next next' found =>
+    have same := Option.some.inj (found.symm.trans computed)
+    subst next'
     split
-    next absent =>
-      have encoded := p.encoded
-      rw [absent] at encoded
-      cases encoded
-    next raw found =>
-      have same := Option.some.inj (found.symm.trans p.encoded)
-      subst raw
+    next checked =>
       split
-      next accepted =>
-        unfold run?
-        split <;> rfl
-      next rejected => exact False.elim (rejected p.oldChecked)
-
-theorem ready (p : Following shape) (checked : shape.checkNext p.raw = true)
-    (decoded : (shape.write? p.raw).isSome) : p.run?.isSome := by
-  unfold run?
-  rw [dif_pos checked]
-  split
-  next absent => rw [absent] at decoded; cases decoded
-  next op found => rfl
+      next absent => rfl
+      next op prepared => rw [missing] at prepared; cases prepared
+    next rejected => rfl
 
 end Following
 end Solidity.Yul.Views.GenericFlow
