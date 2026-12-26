@@ -449,9 +449,13 @@ def main():
             "declaration/signature inventory differs")
     require([r["module"] for r in manifest["module_map_rows"]] == [m[9:] for m in modules], "module-map proposals differ")
     central = manifest["central_axiom_registration"]
-    require(central["file"] == "scripts/g07-axiom-pins.json" and
+    fragment = "scripts/g07-axiom-pins.d/Solidity/Frontend/ExpressionUniqueness/AxiomPins.json"
+    require(central["fragment"] == fragment and
             central["source"] == "tests/sol-expression-uniqueness/axioms.json" and
             central["count"] == len(decls), "central axiom registration proposal differs")
+    require(json.loads((ROOT/fragment).read_text()) ==
+            {"Solidity/Frontend/ExpressionUniqueness/AxiomPins.lean:"+n: sorted(a) for n, a in read("axioms.json").items()},
+            "recorded axiom pin fragment differs from the registration")
     names = [d["name"] for d in decls]
     controls = read("constructor-controls.json")
     require([r["constructor"] for r in controls] == constructors and

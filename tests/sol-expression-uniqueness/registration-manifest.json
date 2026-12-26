@@ -1854,7 +1854,6 @@
     "Solidity.Frontend.ExpressionUniqueness.Bracket.curly"
   ],
   "central_axiom_registration": {
-    "file": "scripts/g07-axiom-pins.json",
     "fragment": "scripts/g07-axiom-pins.d/Solidity/Frontend/ExpressionUniqueness/AxiomPins.json",
     "source": "tests/sol-expression-uniqueness/axioms.json",
     "count": 1241,

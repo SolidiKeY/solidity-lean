@@ -17,7 +17,7 @@ census = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(census)
 
 class CensusTests(unittest.TestCase):
-    def run_fixture(self, fragment, inventory, untracked=b""):
+    def run_fixture(self, fragment, untracked=b"", local=None):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             file = root / "scripts/g07-axiom-pins.d/Solidity/F.json"
@@ -30,7 +30,7 @@ class CensusTests(unittest.TestCase):
             (root / "scripts/hygiene").mkdir()
             (root / "scripts/hygiene/allow.json").write_text(json.dumps({"seed": git("rev-parse", "HEAD")}))
             file.write_text(fragment)
-            (root / census.INVENTORY).write_text(inventory)
+            if local is not None: (root / census.INVENTORY).write_text(local)
             tracked = b"scripts/g07-axiom-pins.d/Solidity/F.json\0"
             output = io.StringIO()
             with patch.object(census, "ROOT", root), patch.object(census.subprocess, "check_output", side_effect=[tracked, untracked]), contextlib.redirect_stdout(output):
@@ -40,35 +40,24 @@ class CensusTests(unittest.TestCase):
     def test_matching_and_duplicate_key(self):
         key = "Solidity/F.lean:x"
         good = json.dumps({key: []})
-        code, result = self.run_fixture(good, good)
-        self.assertEqual(code, 0)
-        self.assertEqual(result["fragment_pins"], 1)
+        for local in (None, "{", json.dumps({key: ["propext"]})):  # a local combined copy never decides
+            code, result = self.run_fixture(good, local=local)
+            self.assertEqual(code, 0)
+            self.assertEqual(result["fragment_pins"], 1)
         duplicate = "{" + json.dumps(key) + ":[]," + json.dumps(key) + ":[\"propext\"]}"
-        code, result = self.run_fixture(duplicate, json.dumps({key: ["propext"]}))
+        code, result = self.run_fixture(duplicate)
         self.assertEqual(code, 1)
         self.assertTrue(any("duplicate key" in e for e in result["errors"]))
 
-    def test_mismatch_empty_name_and_untracked(self):
-        code, result = self.run_fixture(json.dumps({"Solidity/F.lean:": []}), json.dumps({"Solidity/F.lean:x": []}), b"scripts/g07-axiom-pins.d/extra.json\0")
+    def test_empty_name_untracked_malformed_and_empty_record(self):
+        code, result = self.run_fixture(json.dumps({"Solidity/F.lean:": []}), b"scripts/g07-axiom-pins.d/extra.json\0")
         self.assertEqual(code, 1)
-        self.assertEqual(result["inventory_only_keys"], ["Solidity/F.lean:x"])
-        self.assertEqual(result["fragments_only_keys"], ["Solidity/F.lean:"])
         self.assertEqual(len(result["untracked_fragments"]), 1)
         self.assertTrue(any("wrong fragment" in e for e in result["errors"]))
-
-    def test_different_values_and_invalid_inventory(self):
-        key = "Solidity/F.lean:x"
-        code, result = self.run_fixture(json.dumps({key: []}), json.dumps({key: ["propext"]}))
-        self.assertEqual(code, 1)
-        self.assertEqual(result["different_value_keys"], [key])
-        code, result = self.run_fixture(json.dumps({key: []}), "{")
-        self.assertEqual(code, 1)
-        self.assertIn("fatal", result)
-        duplicate = "{" + json.dumps(key) + ":[]," + json.dumps(key) + ":[]}" 
-        code, result = self.run_fixture(json.dumps({key: []}), duplicate)
-        self.assertEqual(code, 1)
-        self.assertTrue(any("duplicate inventory key" in e for e in result["errors"]))
-
+        for fragment, message in (("{", "invalid JSON"), ("{}", "no recorded pins")):
+            code, result = self.run_fixture(fragment)
+            self.assertEqual(code, 1)
+            self.assertTrue(any(message in e for e in result["errors"]))
 
 
 FRAGMENTS_SCRIPT = SCRIPT.parents[3] / "coord-tools/fragments.py"
@@ -95,6 +84,9 @@ class StorageIntegration(unittest.TestCase):
         self.put("scripts/hygiene/allow.json", json.dumps({"seed": self.git("rev-parse", "HEAD")}))
         self.put(census.INVENTORY, json.dumps({KEY: []}) + "\n")
         self.git("add", "."); self.git("commit", "-qm", "base")
+        self.tracked = self.git("rev-parse", "HEAD")  # what an older lane starts from
+        self.git("rm", "-q", census.INVENTORY); self.git("commit", "-qm", "untrack the combined file")
+        self.trunk = self.git("symbolic-ref", "--short", "HEAD")
     def tearDown(self):
         os.chdir(self.old); self.tmp.cleanup()
     def git(self, *args):
@@ -119,16 +111,25 @@ class StorageIntegration(unittest.TestCase):
         self.assertEqual(json.loads(combined),expected)
         self.assertEqual(combined, fragments.canon({"x":expected},compact=True)["x"].encode())
         self.assertEqual((self.root / LEGACY).read_text(), self.raw)
-        self.git("add", ".")
+        self.git("add", *fragments.PIN_FRAGMENT_ROOTS)
         code, report = self.census()
         self.assertEqual(code,0,report)
         self.assertEqual(report["tracked_fragments"],2)
         with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(fragments.write_mode(True,False),0)
         self.assertEqual((self.root / census.INVENTORY).read_bytes(),combined)
-    def test_missing_and_duplicate_across_roots(self):
-        self.put(census.INVENTORY,json.dumps({KEY:[],NEW_KEY:[]}))
+    def write(self, check):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out): code = fragments.write_mode(check, False)
+        return code, out.getvalue()
+    def test_retracked_inventory_is_refused(self):
+        self.put(census.INVENTORY,json.dumps({KEY:[],NEW_KEY:[]})); self.git("add", ".")
         code, report = self.census()
-        self.assertEqual(code,1); self.assertEqual(report["inventory_only_keys"],[NEW_KEY])
+        self.assertEqual(code,1); self.assertTrue(any("inventory is tracked" in e for e in report["errors"]))
+        for check in (True, False):
+            code, output = self.write(check)
+            self.assertEqual(code,1); self.assertIn("still tracked",output); self.assertIn(NEW_KEY,output)
+        self.assertEqual(json.loads((self.root / census.INVENTORY).read_text()),{KEY:[],NEW_KEY:[]})
+    def test_duplicate_across_roots(self):
         self.put(NEW_PATH,json.dumps({KEY:[]})); self.git("add", ".")
         code, report = self.census()
         self.assertEqual(code,1)
@@ -142,12 +143,22 @@ class StorageIntegration(unittest.TestCase):
         code, report = self.census()
         self.assertEqual(code,1)
         self.assertTrue(any("wrong fragment" in e for e in report["errors"]))
-    def test_direct_combined_only_change_is_refused(self):
-        direct = json.dumps({KEY:[],NEW_KEY:[]}) + "\n"
-        self.put(census.INVENTORY,direct)
-        with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(fragments.write_mode(False,False),1)
-        self.assertEqual((self.root / census.INVENTORY).read_text(),direct)
+    def test_local_copy_is_absent_ignored_or_rebuilt(self):
+        self.assertFalse((self.root / census.INVENTORY).exists())
+        self.assertEqual(self.write(True)[0],0)
+        self.assertFalse((self.root / census.INVENTORY).exists())
+        for stale in ("{", json.dumps({KEY:["propext"],NEW_KEY:[]})):
+            self.put(census.INVENTORY,stale)
+            self.assertEqual(self.write(True)[0],0)
+            self.assertEqual((self.root / census.INVENTORY).read_text(),stale)
+            self.assertEqual(self.write(False)[0],0)
+            self.assertEqual(json.loads((self.root / census.INVENTORY).read_text()),{KEY:[]})
+        self.assertEqual((self.root / LEGACY).read_text(),self.raw)
         self.assertFalse((self.root / NEW_PATH).exists())
+    def test_malformed_fragment_fails_check_and_write(self):
+        self.put(LEGACY,"{")
+        for check in (True, False): self.assertEqual(self.write(check)[0],2)
+        self.assertFalse((self.root / census.INVENTORY).exists())
     def test_adoption_rejects_invalid_lists_and_duplicate_before_mutation(self):
         for bad in ({KEY:[],NEW_KEY:["sorryAx"]}, {KEY:[],NEW_KEY:None}, []):
             ok, _ = self.adopt({KEY:[]},bad)
@@ -175,18 +186,58 @@ class StorageIntegration(unittest.TestCase):
         (self.root / "scripts/axiom-pins/unrecognized.json").unlink()
         self.assertTrue(self.adopt({KEY:[]},{})[0])
         self.assertFalse((self.root / LEGACY).exists())
-    def test_resolve_places_adopted_direct_edit_under_hash_and_stages_it(self):
-        self.git("checkout","-qb","side")
-        self.put(census.INVENTORY,json.dumps({KEY:[],NEW_KEY:[]}))
-        self.git("add", "."); self.git("commit","-qm","direct side edit")
-        self.git("checkout","-qb","ours","HEAD~1")
-        self.put("unrelated.txt","other\n"); self.git("add", "."); self.git("commit","-qm","other side")
-        self.git("merge","--no-ff","side","-m","Merge side")
-        with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(fragments.resolve("side","ours"),0)
+    def merge_conflict(self, ours, theirs):
+        """Merge theirs into ours; the combined file must be a modify/delete conflict."""
+        self.git("checkout","-q",ours)
+        result=subprocess.run(["git","merge","--no-ff",theirs,"-m","Merge "+theirs],capture_output=True,text=True)
+        self.assertEqual(result.returncode,1,result.stdout+result.stderr)
+        self.assertIn("modify/delete",result.stdout)
+    def resolve(self, theirs, ours, code=0):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): self.assertEqual(fragments.resolve(theirs,ours),code,out.getvalue())
+        return out.getvalue()
+    def branch(self, name, start, files):
+        self.git("checkout","-qb",name,start)
+        for path, value in files.items(): self.put(path,value if isinstance(value,str) else json.dumps(value))
+        self.git("add","."); self.git("commit","-qm",name)
+    def assert_deleted(self):
+        self.assertEqual(self.git("ls-files","--",census.INVENTORY),"")
+        self.assertFalse((self.root / census.INVENTORY).exists())
+        self.assertEqual(self.git("diff","--name-only"),"")
+    def test_modify_delete_merge_keeps_the_pins_of_both_sides(self):
+        other_path = "scripts/axiom-pins/" + hashlib.sha256(b"Solidity/Other.lean").hexdigest() + ".json"
+        third_path = "scripts/axiom-pins/" + hashlib.sha256(b"Solidity/Third.lean").hexdigest() + ".json"
+        # The old lane records one pin properly and one only in the combined file.
+        self.branch("lane",self.tracked,{NEW_PATH:{NEW_KEY:["propext"]},
+            census.INVENTORY:{KEY:[],NEW_KEY:["propext"],"Solidity/Third.lean:only":["Quot.sound"]}})
+        self.branch("current",self.trunk,{other_path:{"Solidity/Other.lean:o":[]}})
+        for ours, theirs in (("current","lane"),("lane","current")):
+            with self.subTest(ours=ours):
+                self.merge_conflict(ours,theirs); self.resolve(theirs,ours); self.assert_deleted()
+                self.assertEqual(fragments.fragment_op(fragments.Tree())["merged"],
+                    {KEY:[],NEW_KEY:["propext"],"Solidity/Other.lean:o":[],"Solidity/Third.lean:only":["Quot.sound"]})
+                self.assertIn(third_path,self.git("diff","--cached","--name-only"))
+                self.git("reset","-q","--hard"); self.git("clean","-qfd")
+    def test_combined_only_pin_conflicting_with_the_other_side_is_refused(self):
+        self.branch("lane",self.tracked,{census.INVENTORY:{KEY:[],NEW_KEY:["propext"]}})
+        self.branch("current",self.trunk,{NEW_PATH:{NEW_KEY:["Quot.sound"]}})
+        self.merge_conflict("current","lane")
+        output = self.resolve("lane","current",1)
+        self.assertIn(NEW_KEY + " changed on both sides",output)
+        self.assertIn(census.INVENTORY,self.git("diff","--name-only","--diff-filter=U"))
+        self.assertEqual(json.loads((self.root / NEW_PATH).read_text()),{NEW_KEY:["Quot.sound"]})
+    def test_malformed_combined_side_is_refused(self):
+        self.branch("lane",self.tracked,{census.INVENTORY:"{"})
+        self.merge_conflict(self.trunk,"lane")
+        with self.assertRaisesRegex(fragments.Error,"invalid combined pin inventory"): fragments.resolve("lane","ours")
+        self.assertIn(census.INVENTORY,self.git("diff","--name-only","--diff-filter=U"))
+    def test_resolve_after_a_commit_that_kept_the_combined_file(self):
+        self.branch("lane",self.tracked,{census.INVENTORY:{KEY:[],NEW_KEY:[]}})
+        self.merge_conflict(self.trunk,"lane")
+        self.git("add",census.INVENTORY); self.git("commit","-qm","Merge lane")
+        self.resolve("lane","ours"); self.assert_deleted()
         self.assertEqual(json.loads((self.root / NEW_PATH).read_text()),{NEW_KEY:[]})
-        self.assertIn(NEW_PATH,self.git("diff","--cached","--name-only"))
         self.assertEqual((self.root / LEGACY).read_text(),self.raw)
-
 
 
     def test_resolve_stages_last_fragment_deletion_from_unfragmented_side(self):
@@ -196,13 +247,13 @@ class StorageIntegration(unittest.TestCase):
         self.git("rm", LEGACY)
         raw = json.dumps({NEW_KEY: []}) + "\n"
         self.put(NEW_PATH, raw)
-        self.put(census.INVENTORY, raw)
         self.git("add", "."); self.git("commit", "-qm", "canonical fixture")
         self.assert_last_fragment_deletion_staged(NEW_PATH, raw)
 
     def assert_last_fragment_deletion_staged(self, path, raw):
         self.git("rm", path)
-        self.git("commit", "-qm", "unfragmented baseline")
+        self.put(census.INVENTORY, raw)
+        self.git("add", "."); self.git("commit", "-qm", "unfragmented baseline")
         base = self.git("rev-parse", "HEAD")
         self.git("checkout", "-qb", "side")
         self.put(census.INVENTORY, "{}\n")
@@ -214,7 +265,7 @@ class StorageIntegration(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(fragments.resolve("side", "ours"), 0)
         self.assertFalse((self.root / path).exists())
-        self.assertEqual(json.loads(self.git("show", ":" + census.INVENTORY)), {})
+        self.assert_deleted()
         self.assertIn("D\t" + path, self.git("diff", "--cached", "--name-status"))
         self.assertEqual(self.git("diff", "--name-only"), "")
         self.assertEqual(self.git("ls-files", "--", *fragments.PIN_FRAGMENT_ROOTS), "")
@@ -256,14 +307,12 @@ class StorageIntegration(unittest.TestCase):
         self.assertTrue(any("non-directory" in e for e in report["errors"]))
 
     def test_resolve_fragmented_merge_base_predates_seed_policy(self):
-        seed=self.git("rev-parse","HEAD~1")
+        seed=self.git("rev-parse",self.tracked+"~1")
         self.git("checkout","-qb","side",seed)
         self.put(census.INVENTORY,json.dumps({KEY:[],NEW_KEY:[]}))
         self.git("add","."); self.git("commit","-qm","side before policy")
         # The original branch contains the introduction of the immutable policy.
-        original=self.git("for-each-ref","--format=%(refname:short)","refs/heads").splitlines()
-        original=next(b for b in original if b != "side")
-        self.git("checkout",original)
+        self.git("checkout",self.trunk)
         result=subprocess.run(["git","merge","--no-ff","side","-m","Merge side"],capture_output=True)
         self.assertIn(result.returncode,(0,1))
         with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(fragments.resolve("side","ours"),0)
@@ -271,10 +320,11 @@ class StorageIntegration(unittest.TestCase):
         self.assertEqual((self.root / LEGACY).read_text(),self.raw)
 
     def test_missing_all_fragments_is_not_silently_ignored(self):
+        self.put(census.INVENTORY,json.dumps({KEY:[]}))
         (self.root / LEGACY).unlink()
-        with contextlib.redirect_stdout(io.StringIO()) as output:
-            self.assertEqual(fragments.write_mode(True,False),1)
-        self.assertIn(census.INVENTORY,output.getvalue())
+        for check in (True, False):
+            code, output = self.write(check)
+            self.assertEqual(code,2); self.assertIn("no pin fragments",output)
         self.assertEqual(json.loads((self.root / census.INVENTORY).read_text()),{KEY:[]})
 
 class PolicyBoundaries(unittest.TestCase):
