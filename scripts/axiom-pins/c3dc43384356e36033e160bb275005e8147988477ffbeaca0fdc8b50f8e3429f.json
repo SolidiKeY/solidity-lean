@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/RedTeam/Hunt/LabelsPredicates.lean:Solidity.HuntLabelsPredicates.Capture.captured": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}

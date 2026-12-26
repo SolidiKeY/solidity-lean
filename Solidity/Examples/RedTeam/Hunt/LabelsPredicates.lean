@@ -399,9 +399,6 @@ theorem false_lemma (L : Lemma C [.val .uint]) (hr : L.requires = .tt)
     congrArg (Option.map fun v : PrimTy.uint.Denote => v.1) h
   exact absurd h (by decide)
 
-/-- info: 'Solidity.HuntLabelsPredicates.Capture.captured' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Capture.captured
-
 open Lean Elab Command in
 run_elab do
   for target in [``Capture.one_variable, ``Capture.captured, ``Capture.expected, ``Capture.clause,
