@@ -1,0 +1,80 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forBlock_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forBlock_run_diverge": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forBlock_run_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forBlock_run_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forRest_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_body_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_cond_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_done": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_prefix_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_rest": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_skip": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_update": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.forTurn_update_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XLower.loopBody_forIter": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTarget.lean:Solidity.XStmt.lower_loop_iff": [
+  "propext"
+ ]
+}
