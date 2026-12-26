@@ -1,4 +1,4 @@
-import Solidity.Semantics.RunFrame
+import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
 import Solidity.Syntax.Elab.Surface.Plain
 
 /-!
@@ -7,8 +7,9 @@ import Solidity.Syntax.Elab.Surface.Plain
 On a block that needs no surface form, `elabLowered` fails with production's
 error or gives production's program under one unused `return` flag
 (`elabLowered_plain`), so whenever both elaborators succeed the two programs
-have equal runs from every state (`elabLowered_run`).  No fact about the
-lowering is assumed: that of an embedded program is `lowerLoops_surface_run`.
+have equal runs from every state (`elabLowered_run`).  The lowering of an
+embedded program and its run are `Prog.surface_lowerLoops` and
+`Prog.retBlock_run` (`Semantics/Surface/LowerCorrect/Intrinsic.lean`).
 
 `elabXStmts` tests `RawStmt.needsSurface` on the freshened block, and so does
 `elabLowered_run`; `elabLowered_run_raw` tests the block as written.  The test
@@ -26,63 +27,6 @@ it is.
 -/
 
 namespace Solidity.SurfacePlainRun
-
-/-! ### The lowering of an embedded program -/
-
-section Lowering
-
-variable {C : Contract}
-
-/-- **An embedded intrinsic sequence lowers to its weakening.** -/
-theorem lower_surface : {Γ Δ : Ctx} → (P : Prog C Γ Δ) → {Γt : Ctx} → (th : Thin Γ Γt) →
-    (f : XLower.Flags Γt) → P.surface.lower th f = .ok ⟨(P.wk th).1, (P.wk th).2.2⟩
-  | _, _, .nil, _, _, _ => by simp only [Prog.surface, XProg.lower]; rfl
-  | _, _, .cons s P, _, th, f => by
-    simp only [Prog.surface, XProg.lower, XStmt.lower, bind, Except.bind, pure, Except.pure,
-      lower_surface P]
-    rfl
-
-/-- `P` as a block under a `return` flag that it never reads or sets. -/
-def underFlag {Γ Δ : Ctx} (P : Prog C Γ Δ) : Stmt C Γ Γ :=
-  .block (.cons (.declLocal .bool (.user "ret") (some (.simple (.bool false))))
-    (P.wk (.drop .refl)).2.2)
-
-/-- An embedded sequence lowers to its block under the flag. -/
-theorem lowerLoops_surface {Γ Δ : Ctx} (P : Prog C Γ Δ) :
-    P.surface.lowerLoops = .ok (underFlag P) := by
-  unfold XProg.lowerLoops
-  rw [lower_surface]
-  rfl
-
-/-- A scope that starts with one local ends by popping the rest, then it. -/
-theorem drop_push_trans {t : LTy} {Γ Δ : Ctx} (e : Ext (t :: Γ) Δ) (σ : State C Δ) :
-    σ.drop ((Ext.push .refl).trans e) = (σ.drop e).drop (.push .refl) := by
-  simp only [State.drop, TEnv.drop_trans]
-
-/-- **The lowered block runs as the sequence does as a block**, from every
-state. -/
-theorem lowerLoops_surface_run {Γ Δ : Ctx} (P : Prog C Γ Δ) {s : Stmt C Γ Γ}
-    (h : P.surface.lowerLoops = .ok s) (σ : State C Γ) : s.run σ = (Stmt.block P).run σ := by
-  rw [lowerLoops_surface] at h
-  cases h
-  have hd := TWkRel.drop (Prog.wk_over P (.drop .refl))
-    (Prog.run_wk P (.drop .refl) σ ((false, σ.env) : TEnv C σ.H (.val .bool :: Γ)))
-  change TRun.block _ (TRun.seq (TRun.declLocal .bool (some (.simple (.bool false))))
-    (P.wk (.drop .refl)).2.2.runR) σ = (P.run σ).map (Out.drop P.ext)
-  change TWkRel _ _ _ (((P.wk (.drop .refl)).2.2.runR (σ.push (t := .val .bool) false)).map _) at hd
-  change Except.map _ (Except.map _
-    ((P.wk (.drop .refl)).2.2.runR (σ.push (t := .val .bool) false))) = _
-  revert hd
-  cases (P.wk (.drop .refl)).2.2.runR (σ.push (t := .val .bool) false) <;> cases P.run σ
-  · exact fun hd => congrArg Except.error (Eq.symm hd)
-  · exact False.elim
-  · exact False.elim
-  · rintro ⟨d, -, h⟩
-    refine congrArg Except.ok (Eq.trans ?_ (congrArg (Out.drop (.push .refl)) h))
-    simp only [Out.drop, ← drop_push_trans]
-    rfl
-
-end Lowering
 
 /-! ### Freshening keeps the kinds of statements without a loop or a jump -/
 
@@ -292,12 +236,12 @@ program under an unused `return` flag**, or production's error. -/
 theorem elabLowered_plain (ss : List RawStmt)
     (plain : ∀ ss', freshenBlocks (C.vars.map (·.1)) [] ss = .ok ss' →
       ss'.any RawStmt.needsSurface = false) :
-    elabLowered C ss = (elabProgS C ss).map fun b => underFlag b.2 := by
+    elabLowered C ss = (elabProgS C ss).map fun b => b.2.retBlock := by
   unfold elabLowered
   rw [elabXProgS_plain C ss plain]
   cases elabProgS C ss with
   | error => rfl
-  | ok b => exact lowerLoops_surface b.2
+  | ok b => exact b.2.surface_lowerLoops
 
 /-- **Without a loop or a jump the two elaborators' programs have equal runs**
 from every state, whenever both succeed.  `plain` is the test `elabXStmts`
@@ -307,9 +251,9 @@ theorem elabLowered_run (ss : List RawStmt)
       ss'.any RawStmt.needsSurface = false)
     {b : Blk C []} {s : Stmt C [] []} (hb : elabProgS C ss = .ok b)
     (hs : elabLowered C ss = .ok s) (σ : State C []) : s.run σ = (Stmt.block b.2).run σ := by
-  unfold elabLowered at hs
-  rw [elabXProgS_plain C ss plain, hb] at hs
-  exact lowerLoops_surface_run b.2 hs σ
+  rw [elabLowered_plain C ss plain, hb] at hs
+  cases hs
+  exact b.2.retBlock_run σ
 
 /-- `elabLowered_run` with the test on the block as written, given the
 defining equation of `RawStmt.anyDeep`. -/
@@ -321,10 +265,6 @@ theorem elabLowered_run_raw (H : AnyDeepUnfolds) (ss : List RawStmt)
   have hk := (needsSurface_eq_false H ss).1 plain
   rw [needsSurface_eq_false H, freshenBlocks_kinds hk h]
   exact hk
-
-/-- info: 'Solidity.SurfacePlainRun.lowerLoops_surface_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms lowerLoops_surface_run
 
 /-- info: 'Solidity.SurfacePlainRun.freshenBlocks_kinds' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
