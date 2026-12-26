@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/KingOfEther.lean` | KingOfEther: `sum(balances)` and the stake are at most the contract's Ether, kept by `claimThrone` with the credit of `msg.value` explicit and by every `withdraw`; when `withdraw` commits; the payment callee's premise; runs that break the invariant or need it. |

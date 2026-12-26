@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/ERC721.lean` | When ERC721 `_mint`, `_burn` and `transferFrom` return, with what they leave, and that they revert otherwise; a use at a diamond call and the refuted `transferFrom` specification without its authorization clause. |

@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/Reentrancy/Vault.lean:Solidity.Examples.Reentrancy.Vault.deposit_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/Vault.lean:Solidity.Examples.Reentrancy.Vault.PayFirst.keeps_not_staticOnly": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/Vault.lean:Solidity.Examples.Reentrancy.Vault.PayFirst.paid_noCallback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/Vault.lean:Solidity.Examples.Reentrancy.Vault.PayFirst.paid_not_nonReentrant": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/Vault.lean:Solidity.Examples.Reentrancy.Vault.PayFirst.violated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/Vault.lean:Solidity.Examples.Reentrancy.Vault.PayLast.keeps_any": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/Vault.lean:Solidity.Examples.Reentrancy.Vault.PayLast.not_violated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/Vault.lean:Solidity.Examples.Reentrancy.Vault.PayLast.paid_nonReentrant": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
