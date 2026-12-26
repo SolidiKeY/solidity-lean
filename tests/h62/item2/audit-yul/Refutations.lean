@@ -5,7 +5,7 @@ import Solidity.Yul.ExternalScope
 import Solidity.Yul.GlobalExternal
 import Solidity.Yul.ScalarLocals
 import Solidity.Yul.WordCells
-import Solidity.Yul.Views.MemberStorageDeclaration
+import Solidity.Yul.Views.FixedDeclaration
 
 /-! H69 intentional-refutation certificates. Each declaration retains the full
 original telescope and derives False from it using the unchanged theorem.

@@ -1243,10 +1243,11 @@ Premises/scope and evidence: [VY2 checkpoint](feature-work/inline-assembly-vy2.m
 
 VY2 finite ordinary inventory PREPARATION laws (YQ5 Lean-only, no SolKey taclet,
 no actual Y09.02 calculus/notation/printer completeness claim):
-`inventoryStateWriteback_MemOK`, `inventoryStateWriteback_realization`,
-`inventoryStateWriteback_sequential`, `inventoryStateWriteback_unchanged`,
-`inventoryStateWriteback_view`, `inventoryStateWriteback_reads`,
+`InventoryCodec.writeback_MemOK`, `InventoryCodec.writeback_realization`,
+`InventoryCodec.writeback_sequential`, `InventoryCodec.writeback_unchanged`,
+`InventoryCodec.writeback_view`, `InventoryCodec.writeback_reads`,
 `runInventoryUpdates_perm`, `runInventoryUpdates_repeat`. Modules:
+`Solidity/Yul/Views/Generic/InventoryCodec.lean`,
 `Solidity/Yul/Views/OwnedInventory.lean`,
 `Solidity/Yul/Views/InventoryRealization.lean`,
 `Solidity/Yul/Views/InventorySequential.lean`,
@@ -1257,11 +1258,12 @@ Premises/boundaries: [VY2 checkpoint](feature-work/inline-assembly-vy2.md#finite
 
 
 VY2 computed-inventory preparation (Lean-only, no SolKey taclet, no new Yul admission):
-`ownerMemOK_prepares_inventory`, `prepareHeapInventory_ok`, `prepareHeapInventory_error`,
+`InventoryCodec.owner_prepares`, `prepareHeapInventory_ok`, `prepareHeapInventory_error`,
 `generatedHeapEntries_nodup`, `ownerMemory_unchanged`,
 `enumeratedMemoryWriteback_MemOK`, `enumeratedMemoryWriteback_view`,
 `enumeratedMemoryWriteback_reads`, `enumeratedMemoryWriteback_reserved`,
 `enumeratedMemoryWriteback_sequential`. Modules:
+`Solidity/Yul/Views/Generic/InventoryCodec.lean`,
 `Solidity/Yul/Views/HeapPreparationMemOK.lean`,
 `Solidity/Yul/Views/HeapEnumerationLaws.lean`,
 `Solidity/Yul/Views/EnumeratedMemory.lean`.
