@@ -1,9 +1,10 @@
 import Solidity.Source.Eval
 
-/-! Laws of `convRV`, stated once. A proof that splits or simplifies the match of `convRV`
-makes Lean store that matcher's equations and splitter (about 30 MB) in the proof's own module.
-These proofs only reduce the match at known constructors, so this module does not store them,
-and rewriting with these laws does not either. -/
+/-! Laws of `convRV`, stated once, and the only module that should store its equations.
+A proof with `simp only [convRV]` makes Lean generate `convRV.eq_1`, ... and the equations of its
+match (about 30 MB) unless an imported module has them. `stringLit_fixedBytes` generates them
+here, so every module above this one reuses them. Splitting or simplifying the match itself
+still stores a private copy: rewrite with these laws, or apply `cases`, instead. -/
 namespace Solidity.Source.ConvRVLaws
 open EM
 variable {E : Env} {Γ : RCtx}
@@ -60,7 +61,7 @@ theorem stringLit_fixedBytes (F : Fr) (n : Nat) {bs : List UInt8} (k : Nat)
     convRV F n (.fixedBytes k hk) v =
       (pure (.val (mkBytes (n := k) (h := hk) bs)) : EM E Γ _) := by
   cases v with
-  | strLit => rfl
+  | strLit => simp only [convRV, reduceCtorEq, ↓reduceDIte, pure_bind]
   | val x => cases x <;> contradiction
 
 /-- A string literal converts to `bytes memory` by one allocation. -/

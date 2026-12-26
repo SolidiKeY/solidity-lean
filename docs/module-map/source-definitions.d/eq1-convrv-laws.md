@@ -1,1 +1,1 @@
-| `Source/ConvRVLaws.lean` | Laws of `convRV` for equal types, rational, hex, integer and string-literal sources, and its case analysis `cases`; proofs that use them do not store the equations of its match. |
+| `Source/ConvRVLaws.lean` | Laws of `convRV` for equal types, rational, hex, integer and string-literal sources, and its case analysis `cases`; also the one module that stores the equations `convRV.eq_N`, which `simp only [convRV]` in importing modules reuses. |
