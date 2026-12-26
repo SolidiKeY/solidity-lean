@@ -4,7 +4,10 @@
 // (docs/feature-work/roadmap-g07-gates.md, "Axiom inventory").
 //
 // Lean checks each pin when it builds the file; this gate checks the pins
-// themselves against `scripts/g07-axiom-pins.json`:
+// themselves against the recorded inventory, the validated union of the tracked
+// fragments (`scripts/g07-axiom-pins.d/`, `scripts/axiom-pins/`; `readInventory`).
+// The combined `scripts/g07-axiom-pins.json` is an untracked local copy that
+// `scripts/coord-tools/fragments.sh` writes; no check reads it.
 // - a pinned theorem may depend only on `propext`, `Classical.choice` and
 //   `Quot.sound` (a pin that records `sorryAx` or a new axiom still passes
 //   `#guard_msgs`, so the build alone does not catch it);
@@ -14,8 +17,8 @@
 //   Baseline matching never suppresses any error above.
 //
 // Usage: node scripts/check-axiom-pins.mjs [--write]
-// Exit 0 = inventory matches, 1 = drift or a non-standard axiom.
-import { readFileSync, writeFileSync, readdirSync, statSync, lstatSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
+// Exit 0 = inventory matches, 1 = drift, a non-standard axiom or invalid fragments.
+import { readFileSync, writeFileSync, readdirSync, statSync, lstatSync, mkdirSync, unlinkSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
@@ -25,7 +28,6 @@ import { blankLean } from "./check-trust.mjs";
 import { loadDriftBaseline, changeKey } from "./axiom-pin-drift-baseline.mjs";
 
 export const STANDARD = ["propext", "Classical.choice", "Quot.sound"];
-const INVENTORY = "scripts/g07-axiom-pins.json";
 
 // Pins in one file: [{ name, target, axioms }]. A pin is a
 // `#guard_msgs (opts)? in #print axioms X` outside comments, with the doc
@@ -190,6 +192,13 @@ export function validateFragments(files, eligible, digest = sourceDigest) {
   return { parts, merged };
 }
 
+// The recorded inventory, for every reader. Absent fragments are an error, never an empty record.
+export function readInventory(root) {
+  const files = readFragmentFiles(root);
+  if (!Object.keys(files).length) throw new Error(`no pin fragments under ${fragmentRoots.join(" or ")}`);
+  return validateFragments(files, legacyPaths(root)).merged;
+}
+
 export function groupFragments(obj, eligible, digest = sourceDigest) {
   validatePinObject(obj);
   const parts = {}, sources = new Map();
@@ -259,13 +268,11 @@ if (main && process.argv.includes("--fragment-op")) {
 } else if (main) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const found = collect(root);
-  const path = join(root, INVENTORY);
-  if (process.argv.includes("--write")) {
-    const obj = Object.fromEntries([...found].sort(([a], [b]) => a.localeCompare(b)).map(([n, { axioms }]) => [n, axioms]));
-    writeFragments(root, obj);
-    writeFileSync(path, compactInventory(obj));
-  }
-  const recorded = existsSync(path) ? validatePinObject(parseUnique(readFileSync(path, "utf8"), INVENTORY)) : {};
+  if (process.argv.includes("--write"))
+    writeFragments(root, Object.fromEntries([...found].sort(([a], [b]) => a.localeCompare(b)).map(([n, { axioms }]) => [n, axioms])));
+  let recorded;
+  try { recorded = readInventory(root); }
+  catch (error) { console.log(`ERROR  pin fragments: ${error.message}`); process.exit(1); }
   const { errors, notes, changes } = compare(found, recorded);
   let allowed = new Set();
   try { allowed = loadDriftBaseline(root, STANDARD); }
