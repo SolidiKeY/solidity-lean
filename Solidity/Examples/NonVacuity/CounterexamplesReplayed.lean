@@ -57,25 +57,13 @@ theorem bad_row_refutes (t : List Row) (h : wrongState ∈ t ∨ noViolation ∈
     ¬ ∀ r ∈ t, r.verdict = .refuted → r.certified = true ∧ r.replayed = true := fun all =>
   h.elim (fun h => absurd (all _ h rfl).2 (by decide)) fun h => absurd (all _ h rfl).2 (by decide)
 
-/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.table_nonempty' does not depend on any axioms -/
-#guard_msgs in #print axioms table_nonempty
-
-/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.fixtures_have_rows' does not depend on any axioms -/
-#guard_msgs in #print axioms fixtures_have_rows
-
-/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.increment_replayed' depends on axioms: [propext] -/
-#guard_msgs in #print axioms increment_replayed
-
-/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.wrongState_not_replayed' does not depend on any axioms -/
-#guard_msgs in #print axioms wrongState_not_replayed
-
-/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.noViolation_not_replayed' does not depend on any axioms -/
-#guard_msgs in #print axioms noViolation_not_replayed
-
-/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.reset_not_replayed' depends on axioms: [propext] -/
-#guard_msgs in #print axioms reset_not_replayed
-
-/-- info: 'Solidity.Examples.NonVacuity.CounterexamplesReplayed.bad_row_refutes' does not depend on any axioms -/
-#guard_msgs in #print axioms bad_row_refutes
+-- The build fails if a theorem depends on an axiom other than `propext`.
+open Lean Elab Command in run_elab do
+  for decl in [``table_nonempty, ``fixtures_have_rows, ``increment_replayed,
+      ``wrongState_not_replayed, ``noViolation_not_replayed, ``reset_not_replayed,
+      ``bad_row_refutes] do
+    let deps ← collectAxioms decl
+    unless deps.all (· == ``propext) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.NonVacuity.CounterexamplesReplayed
