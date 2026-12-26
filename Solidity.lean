@@ -2306,6 +2306,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Bytes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCall
@@ -2314,6 +2315,8 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Name
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Names
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowNode
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prepared
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Loop
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Passes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement

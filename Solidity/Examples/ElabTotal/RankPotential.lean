@@ -11,6 +11,9 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCall
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Bytes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prepared
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -93,6 +96,19 @@ example : potential C (.callRet callValueName [.name "h", x] none 256 false fals
       potential C (.stmt (.assign (.name "m") (.call "f" [x]))) sc := by
   decide +kernel
 
+private def rank (i : ElabV2.Call) : Rank := layered C i sc
+
+/-- The order of `Rank`, computed. -/
+private def below : Rank → Rank → Bool
+  | (a, b, n, w, z), (a', b', n', w', z') => a < a' || a == a' && (b < b' || b == b' &&
+      (n < n' || n == n' && (w < w' || w == w' && z < z')))
+
+/-- `x ** y` is above its loop, which its count of loops decides. -/
+example : below (rank (.stmt (.whileLoop {} (.binop .lt (.name "i") y)
+      [.assign (.name "r") (.binop .mul (.name "r") x),
+       .assign (.name "i") (.binop .add (.name "i") (.num 1))])))
+    (rank (.hoist (.binop .pow x y))) = true := by decide +kernel
+
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms named_redirect_conflict
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict' depends on axioms: [propext] -/
@@ -151,5 +167,15 @@ example : potential C (.callRet callValueName [.name "h", x] none 256 false fals
 #guard_msgs in #print axioms index_pass
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.bytesPure_pass' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms bytesPure_pass
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.prepared_origin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms prepared_origin
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.codec_drops' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms codec_drops
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.codec_decode_chain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms codec_decode_chain
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.decoder_nest_same' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms decoder_nest_same
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.encoder_nest_rises' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms encoder_nest_rises
 
 end Solidity.Examples.ElabTotal.RankPotential
