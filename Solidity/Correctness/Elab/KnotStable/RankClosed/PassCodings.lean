@@ -32,22 +32,24 @@ abbrev counts (u : String → Nat) : List RawExpr → Nat := exprPotentials (cal
 
 /-- What the passes need of the names that `u` charges. -/
 structure PassNames (u : String → Nat) : Prop where
-  /-- `bytesPure` and `narrowPure` write casts `uintN(…)` and `intN(…)`, at any width. -/
+  /-- `bytesPure` and `narrowPure` write casts `uintN(…)` and `intN(…)`; for simplicity the
+  condition is on every primitive type, `bool` included, and every width. -/
   cast : ∀ p n, u (tyName p n) = 0
-  /-- `fnPure` writes an external function value that is encoded as `bytes24(…)`. -/
+  /-- `fnPure` writes an external function value that is encoded as `bytes24(…)`. This is a case
+  of `convert`, stated apart because `bytesTy?` does not reduce in the kernel. -/
   bytes24 : u "bytes24" = 0
   /-- `fnPure` converts an argument of `abi.encodeCall` to its parameter's type `T(…)`. -/
   convert : ∀ T, (bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address" → u T = 0
   /-- `bytesPure` writes `bytes(…)` below a byte prefix. -/
   bytes : u "bytes" = 0
-  /-- `bytesPure` reads the byte `b[i]` of a `bytesN` by `#bytesIndex`. -/
+  /-- `bytesPure` reads `b[i]` of a `bytesN`, at an index that is no literal, by `#bytesIndex`. -/
   index : u bytesIndexName = 0
   /-- `bytesPure` hashes the key of a mapping from byte strings. -/
   key : u "keccak256" = 0
   /-- `bytesPure` marks a `bytesN` that an encoder reads. -/
   mark : ∀ n, u (abiBytesMark n) = 0
   /-- `bytesPure` replaces `bytesN(b)`, for a byte string `b`, by a prefix of `b`. -/
-  pre : ∀ f n, bytesTy? f = some n → u ("#bytesPrefix" ++ toString n) ≤ u f
+  pre : ∀ n : Nat, u ("#bytesPrefix" ++ toString n) = 0
 
 variable {u : String → Nat} {C : Contract}
 
@@ -415,8 +417,8 @@ private theorem bytes_call (f : String) (as : List RawExpr) (hf : f ≠ "#array"
       walk N with habi _
     clear_value dyn
     split
-    · rename_i n width
-      have := N.pre f n width
+    · rename_i n _
+      have := N.pre n
       dsimp -zeta only [widenBytes]
       split
       · rename_i o a args
