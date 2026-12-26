@@ -1358,6 +1358,7 @@ import Solidity.Examples.TotalSpecs.BitMap
 import Solidity.Examples.TotalSpecs.BondingCurve
 import Solidity.Examples.TotalSpecs.BubbleSort
 import Solidity.Examples.TotalSpecs.Burnable
+import Solidity.Examples.TotalSpecs.ByteAt
 import Solidity.Examples.TotalSpecs.CappedSupply
 import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
