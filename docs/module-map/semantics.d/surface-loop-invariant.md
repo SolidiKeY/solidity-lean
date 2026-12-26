@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/LoopInvariant.lean` | Invariant rules for `XRun.loop` and `XRun.doWhile`, with assertions for a false condition or `break` (`Q`), `return` (`R`) and where `continue` goes on: `loop_partial`, `doWhile_partial` claim nothing of a run that fails or diverges; `loop_total`, `doWhile_total` give success from a well-founded measure when no part of a turn halts; `loop_invariant`, `loop_measure` and their `doWhile` twins take the set of allowed halts. Checked on a `for` with `continue` and `break`, and on a `do … while` that diverges. Nothing about lowered loops. |
