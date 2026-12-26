@@ -70,6 +70,7 @@ import Solidity.Examples.Finish.Assembly
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
 import Solidity.Examples.Goals.BytesEndpoint
+import Solidity.Examples.Goals.CommentsAsCodeProposal
 import Solidity.Examples.Goals.ElabKernelTotalV2
 import Solidity.Examples.Goals.Endpoint
 import Solidity.Examples.Goals.Finish
