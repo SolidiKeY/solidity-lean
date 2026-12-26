@@ -5,6 +5,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoweredLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Transfer
 
 /-! Decreases of the Stmt arm from inequalities on the potential. `StmtBounds C p`
 speaks of `p`, raw syntax, scopes, the outcomes of pure passes (at any typing
@@ -18,8 +19,8 @@ theorems are. An own expression must be `quiet` after the passes: otherwise the
 hoister elaborates generated statements, and some of their bounds need the size
 of an earlier hoist's output. Every other form is left open: initialized
 declarations, `=` and tuples, the operators outside `hasCompoundAssign`, push
-arithmetic inside `unchecked`, computed reasons, `revertRaw` and custom errors,
-calls, value calls that forward the gas and `try`. -/
+arithmetic inside `unchecked`, computed reasons, `revertRaw` and custom errors, calls but
+`transfer`, value calls that forward the gas and `try`. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
@@ -325,5 +326,15 @@ theorem requireReason (b : StmtBounds C p) (c m : RawExpr) (sc st memo)
     ⟨(calm c' m' prep).1, (calm c' m' prep).2,
       fun _ hr => own_under b rfl prep (by simp [RawStmt.exprs]) (calm c' m' prep).2 hr,
       fun _ _ => under_branch rfl rfl rfl (b.reason c c' m m' st.1 sc prep (calm c' m' prep).1)⟩
+
+/-- `e.transfer(a);`, whose prepared receiver and amount are `quiet`. The field `own` of
+`StmtBounds` does not speak of it, so its inequality is a premise here. -/
+theorem transfer (e a : RawExpr) (sc st memo)
+    (low : ∀ e' a', Prepared C sc st.1 (.call (.field e "transfer") [a]) (.call (.field e' "transfer") [a']) →
+      ∀ x, x = e' ∨ x = a' → quiet x = true ∧
+        ∀ r ∈ requests C x, p (.hoist r) sc < p (.stmt (.call (.field e "transfer") [a])) sc) :
+    StmtSelectedDecreasesAt C p (.call (.field e "transfer") [a]) sc st memo :=
+  transfer_below e a sc st memo fun e' a' prep x hx =>
+    ⟨(low e' a' prep x hx).1, fun r hr _ _ => Prod.Lex.right _ ((low e' a' prep x hx).2 r hr)⟩
 
 end Solidity.ElabAgree.StmtDecreases

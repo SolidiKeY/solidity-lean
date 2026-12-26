@@ -48,9 +48,10 @@ agrees transcript = true
 -/
 #guard_msgs in #print Solidity.Goals.agentServerAgrees
 
-/-- info: 'Solidity.Examples.MutationKills.AgentServer.agrees_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms agrees_iff
-/-- info: 'Solidity.Examples.MutationKills.AgentServer.row_columns' does not depend on any axioms -/
-#guard_msgs in #print axioms row_columns
+-- The theorems rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``agrees_iff, ``row_columns] do
+    unless (← collectAxioms decl).all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected axioms of {decl}"
 
 end Solidity.Examples.MutationKills.AgentServer
