@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/LinkedList.lean` | Total specifications of the ported mapping-linked list: `insertAfter` and `remove` with only the size bounds as `requires`, `list[a][b]` read over a write, the port's two box obligations proved from them, and a control showing that `remove` needs its bound. |

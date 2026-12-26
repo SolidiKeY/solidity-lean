@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.approved_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.balance_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.set_then_read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.set_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.set_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.setCore_not_total_true": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.setCore_then_read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.setCore_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC1155Approvals.lean:Solidity.Examples.TotalSpecs.ERC1155Approvals.setCore_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
