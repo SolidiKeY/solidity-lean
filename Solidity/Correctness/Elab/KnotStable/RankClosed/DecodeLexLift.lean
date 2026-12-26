@@ -15,12 +15,15 @@ where the called name is not declared.
   unguarded bounds imply them (`DecodeBounds.of_unguarded`).
 * `guarded_decode_route`: the field `OpenRoutes.decode` from them, for an arbitrary knot.
 * `pair_decode_bounds`: they hold at `pair d q` under `DecodeFalls`, which asks nothing of `q` at
-  the generated statements. The exact condition is `pair_decode_bounds_iff`.
+  the generated statements. `pair_decode_bounds_iff` is what `DecodeBounds` says at the pair.
 * `count_request`, `shadowed_drops`, `count_statement`: a `d` that is a nesting count of calls on
   expressions meets the parts of `DecodeFalls` on `d` where its charges meet `DecodeCharges`; the
   part on statements needs the hypothesis `values`. The landed `codings` has such charges
   (`codings_charges`).
 * `pair_decode_route`: the field at the pair, from the hypotheses that its docstring lists.
+
+`DecodeGenerated` admits more statements than one run emits, so these bounds suffice for the
+route and are not shown to be necessary for it.
 
 **Two corrections.** With `codings` itself as `d` on expressions, no `q` meets the structural
 bounds that the route also needs: `ecrecover` requests an `abi.encode` (`codings_conflict`). It is
@@ -29,10 +32,12 @@ stated for any charges with `DecodeCharges`, which say nothing about `ecrecover`
 `premises_consistent` gives charges and a pair that meet all premises on the potential together,
 at a `d` that is zero on statements.
 
-The hypothesis `values` fails for some contracts if `d` counts the initializer of a declaration:
-the decoder of an enum `E` writes `E x = E(w);`, and an enum may have a charged name
-(`enum_uncharged`, `enum_conflict`). There the strict drop of `d` must be replaced by a drop of the
-pair, which `pair_decode_route_of_falls` takes as its hypothesis.
+The hypothesis `values` can fail if `d` counts the initializer of a declaration: the decoder of an
+enum `E` writes `E x = E(w);`, and an enum may have a charged name. Where `#abiDecode` is not
+declared and `E` is not `bytes` or `string`, `values` then forces the charge of `E` to be zero
+(`enum_uncharged`), which `enum_conflict` refutes for one contract. This is about `values`, not about
+the strict drop of `d`: that can still hold if `#abiDecode` is charged more than `E`.
+`pair_decode_route_of_falls` replaces `values` by a drop of the pair, from either component.
 
 A scope that declares `#abiDecode` but not `abi.decode` still owes the request of `abi.decode`, and
 no statement: the internal call is there a call of the declared function, which is another route.
@@ -133,7 +138,8 @@ theorem pair_decode_bounds (h : DecodeFalls C R d q) : DecodeBounds C R (CallLex
     (fun low => .inr ⟨h.noRise sc e a free r, low⟩) .inl
   statement sc e s free g := falls_iff.mpr (.of_drop (h.statement sc e s free g))
 
-/-- No weaker condition is enough: this is what the guarded inequalities say at the pair. -/
+/-- What the guarded inequalities say at the pair: an equivalence with `DecodeBounds`, which ranges
+over all of `DecodeGenerated`, not with the route. -/
 theorem pair_decode_bounds_iff : DecodeBounds C R (CallLexLift.pair d q) ↔
     (∀ sc e a, Undeclared sc "abi.decode" → DecodeRequest C e a →
       Falls d q sc (d (.hoist e) sc) (q (.hoist e) sc) (.hoist a)) ∧
@@ -205,8 +211,8 @@ theorem shadowed_drops (c : DecodeCharges u) {sc : ElabScope} {e a : RawExpr}
 
 /-- **The named hypothesis on the generated statements**: the value `d (.stmt s) sc` of each is at
 most the largest count of the call's arguments. How a statement is valued is left to `d`. Where
-`d` counts the initializer of a declaration, it asks that no enum of `C` is charged
-(`enum_uncharged`). -/
+`d` counts the initializer of a declaration, it asks that an enum of `C` other than `bytes` and
+`string` is not charged (`enum_uncharged`). It is sufficient for the strict drop, not necessary. -/
 def ValuesWithin (C : Contract) (R : RawExpr → RawExpr → Prop) (u : ElabScope → String → Nat)
     (d : Call → ElabScope → Nat) : Prop :=
   ∀ sc args s, Undeclared sc abiDecodeName → DecodeGenerated C R (.call abiDecodeName args) s →
@@ -235,21 +241,22 @@ theorem count_falls (c : DecodeCharges u) (hoist : ∀ sc e, d (.hoist e) sc = c
 
 /-- **`OpenRoutes.decode` at the pair**, for an arbitrary knot. Here `d` is on expressions a
 nesting count with charges `u` (`hoist`) that meet `DecodeCharges` (`charges`). Those of `codings`
-do (`codings_charges`), but with them `bounds` is false (`codings_conflict`): `u` must also charge
-`ecrecover`. One `R` serves `bounds`, `out` and `values`. The hypotheses, and the plan step that is
+do (`codings_charges`), but with them `bounds` is false (`codings_conflict`): `u` must charge
+`ecrecover` at least what it charges `abi.encode` (`recover_needed`). One `R` serves `bounds`, `out` and `values`. The hypotheses, and the plan step that is
 to supply each:
 
 * `hoist`: the choice of `d` in `et3r-rank-potential-bounds-rest`;
-* `charges`: `codings_charges`, for `codingCost` as corrected by `et3r-rank-closed-builtin-codings`
-  at names other than those of the two decoders;
+* `charges`: `codings_charges` for `codingCost`. `DecodeCharges` reads the charges of the two
+  decoders only, so `et3r-rank-closed-builtin-codings` may correct those of other names;
 * `bounds`, the structural bounds at the pair: `et3r-rank-closed-builtin-codings` for `d`, and
   `et3r-rank-closed-lex-lift` for the pair;
 * `out`, the outputs of the knot: landed at the measured knot by
-  `et3r-rank-closed-output-codings`, as `outputs_count_zero` at the corrected charges.
+  `et3r-rank-closed-output-codings`, as `outputs_count_zero` for charges that are zero on `Silent`
+  calls.
   (`outputsWithin_codings_weight` is the relation for `codingCost` alone.)
   `et3r-rank-closed-builtin-routes` applies it at the final `R`;
-* `values`, the value of the decoder's blocks: `et3r-rank-closed-slice-decode-costs`, where no enum
-  of `C` is charged. For other contracts see `pair_decode_route_of_falls`;
+* `values`, the value of the decoder's blocks: assigned to `et3r-rank-closed-slice-decode-costs`,
+  and not proved. Where it fails (`enum_conflict`), see `pair_decode_route_of_falls`;
 * `drop`, the drop of `q` from `abi.decode` to the internal call:
   `et3r-rank-closed-slice-decode-costs`, for the landed weight.
 
@@ -269,8 +276,8 @@ theorem pair_decode_route (charges : DecodeCharges u)
     (pair_decode_bounds (count_falls charges hoist values drop)) out
 
 /-- **The same route where a generated statement only falls in the pair**: `d` drops, or `d` does
-not rise and `q` drops. This replaces `values`, and serves the contracts where that fails. No
-condition on the statements is weaker (`pair_decode_bounds_iff`). -/
+not rise and `q` drops. This replaces `values`, and `values` implies it (`count_statement`). It is
+asked of every statement in `DecodeGenerated`, which is more than the route reaches. -/
 theorem pair_decode_route_of_falls (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
     (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
@@ -290,12 +297,14 @@ theorem pair_decode_route_of_falls (charges : DecodeCharges u)
   · exact .of_drop (by rw [hoist, hoist]; exact shadowed_drops charges free shadow r)
 
 -- The conclusion is the field `decode`, word for word.
-example {k : DecodeKnot C} (routes : OpenRoutes C (CallLexLift.pair d q) k) (charges : DecodeCharges u)
+example {k : DecodeKnot C} (routes : OpenRoutes C (CallLexLift.pair d q) k)
+    (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
     (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
     (out : OutputsWithin R k) (values : ValuesWithin C R u d)
     (drop : ∀ sc e a, Undeclared sc "abi.decode" → Undeclared sc abiDecodeName →
-      DecodeRequest C e a → q (.hoist a) sc < q (.hoist e) sc) : OpenRoutes C (CallLexLift.pair d q) k :=
+      DecodeRequest C e a → q (.hoist a) sc < q (.hoist e) sc) :
+    OpenRoutes C (CallLexLift.pair d q) k :=
   { routes with decode := pair_decode_route charges hoist bounds out values drop }
 
 /-! ## Where the premises fail, and that they are consistent -/
@@ -332,8 +341,9 @@ theorem unguarded_conflict {G : RawExpr → RawStmt → Prop}
   revert low
   simp [codingCost, coders, abiDecodeName, exprPotentials, exprPotential, callWeights]
 
-/-- **An enum of `C` must not be charged**, if `values` holds and `d` counts the initializers of
-declarations: its decoder declares `E x = E(w);`. `bytes` and `string` have their own block. -/
+/-- **`values` forces the charge of an enum `E` of `C` to be zero**, in a scope that does not declare
+`#abiDecode`, if `d` counts the initializers of declarations: the decoder declares `E x = E(w);`.
+`bytes` and `string` are excluded (`word`): they have their own block. -/
 theorem enum_uncharged {sc : ElabScope} {E : String} {ms : List Name}
     (values : ValuesWithin C R u d)
     (init : ∀ T x e, count (u sc) e ≤ d (.stmt (.decl T x (some e))) sc)
@@ -360,8 +370,8 @@ theorem enum_uncharged {sc : ElabScope} {E : String} {ms : List Name}
   simp only [exprPotentials, exprPotential, show (callWeights (u sc)).atom = 0 from rfl] at this
   omega
 
-/-- **So `values` fails at such a `d` for some contract**, wherever `abi.encode` is charged: the
-smallest declares one enum of that name. -/
+/-- **So `values` fails at such a `d` for a contract with one enum, named `abi.encode`**, if some
+scope charges that name and does not declare `#abiDecode`. -/
 theorem enum_conflict {sc : ElabScope} (charged : 0 < u sc "abi.encode")
     (init : ∀ T x e, count (u sc) e ≤ d (.stmt (.decl T x (some e))) sc)
     (free : Undeclared sc abiDecodeName) :
