@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailCodings.lean` | Conditions on a count of calls under which the requests of the hoister's call tail are at most the call, one theorem per field of `CallTailBoundsV2`; the counts by name that meet them, and where the landed premises let a count rise. |
