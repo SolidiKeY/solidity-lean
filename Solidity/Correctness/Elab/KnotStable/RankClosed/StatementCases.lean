@@ -6,8 +6,8 @@ import Solidity.Correctness.Elab.KnotStable.TryDecreases
 `selected` concludes `StmtArmConditional.StmtSelectedDecreases C p`, the one assumption of
 the Stmt arm. It is **conditional**: on the inequalities that the landed family theorems ask for
 (`StmtBounds`, `TransferBounds`, `TryBounds` at every `try`, `ReceiverPushBounds`), on
-`OutputsWithin R` at the measured knot, and on `OpenFamilies C p`, whose fields are the statement families without a
-landed theorem. No family is proved here, no potential is fixed, and
+`OutputsWithin R` at the measured knot, and on `OpenFamilies C p`, whose fields are the statement
+families without a landed theorem. No family is proved here, no potential is fixed, and
 `Solidity.Goals.elabKernelTotal` is not proved. The step `et3r-stmt-decrease-bounds-rest` is
 to prove the open families; `et3r-rank-closed-stmt` is to discharge every hypothesis at the
 concrete potential.
@@ -59,11 +59,13 @@ open ElabAgree.HoistBuiltinDecreases (OutputsWithin)
 
 /-- The expressions that the landed theorems ask to be `quiet`: a statement's own ones, but
 only the place of `x = e++;`, the receiver and amount of a `send` or a `transfer`, and a
-lowered loop's condition and clauses. -/
+lowered loop's condition and clauses. Of any other call none: `StmtDecreases.transfer` covers
+the entries where the passes pack the callee. -/
 def quietOwn : RawStmt → List RawExpr
   | .assignIncDec _ _ e => [e]
   | .send _ _ r a _ => [r, a]
   | .call (.field r "transfer") [a] => [r, a]
+  | .call .. => []
   | .loop a c _ => loopHoists a c
   | s => s.exprs
 

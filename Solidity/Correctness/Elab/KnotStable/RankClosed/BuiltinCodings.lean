@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 /-!
@@ -12,25 +13,31 @@ which a hoisted value has a `g` at most that of its input (always a hypothesis h
   built from a named construction is `named_request`: it uses that the members of a struct
   have distinct names (`structDef_nodup`), since a sum would count an argument used twice;
 * `generated_value`, `early_value`: so has a generated statement, at each constructor of
-  `Generated R` and `EarlyGenerated R`. Its `value` is the maximum of `g` over its expressions
-  and nested statements (`value_le`);
+  `Generated R` and `EarlyGenerated R`. Its value is `LoopCodings.peak g`, the maximum of `g`
+  over its expressions and nested statements;
 * `member_noRise`, `early_noRise`: both as inequalities on a component `Call → ElabScope → Nat`.
+
+The two request relations are raw syntax and admit more than production requests: `ecrecover` at
+any number of arguments, a byte prefix of width zero, and a built-in whose name the scope
+declares. Production needs four arguments, a width from 1 to 32 and an undeclared name. So a
+condition or a counterexample below is about these relations, not about a run of production.
 
 The last three fields of `Conditions` assume of `g` what `named`, `ecrecover` and `erc7201` need.
 `count u` sums `u f` over the calls of an expression. It meets `Conditions` exactly when `u` meets
-`Charges` (`count_conditions_iff`); the nesting depth meets them there too (`depth_conditions`).
-A count of encoders alone does not: `ecrecover` and `erc7201` request an `abi.encode`
-(`ecrecover_raises`, `erc7201_raises`), also where a scope declares these names, so a count that
-charges a declared name nothing fails there. `reserve u` charges both names for it. It suffices
-where casts and byte literals are free (`reserve_charges`), and is the least of the sufficient
-charges that are nowhere below `u` (`reserve_least`). So `codings` of `OutputCodings` meets the
-conditions once its charges are reserved (`codings_conditions`).
+`Charges` (`count_conditions_iff`), and so does the nesting depth (`depth_conditions_iff`).
+A count that charges `ecrecover` or `erc7201` less than the calls in its request is raised
+(`ecrecover_raises`, `erc7201_raises`). `reserve u` charges both names for them. It suffices where
+casts and byte literals are free (`reserve_charges`), and is the least of the sufficient charges
+that are nowhere below `u` (`reserve_least`). The landed `OutputCodings.codings sc` needs it
+exactly where `sc` does not declare `abi.encode` (`codings_conditions_iff`); with it the
+conditions hold in every scope (`codings_reserved`).
 
 The statements written by encoders and decoders are not treated, no potential is defined, and
 nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.BuiltinCodings
 open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCaptureProof
+open LoopCodings (peak peaks most)
 
 /-! ## The conditions -/
 
@@ -38,7 +45,7 @@ open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCaptureProof
 def ordered (gs ns : List String) (args : List RawExpr) : List RawExpr :=
   gs.map fun g => (lookupBy g (ns.zip args)).getD (.num 0)
 
-/-- **What the structural and built-in requests need of a measure.** -/
+/-- **What `MemberRequest`, `EarlyRequest` and the generated statements need of a measure.** -/
 structure Conditions (g : RawExpr → Nat) : Prop where
   /-- No constructor is below one of its direct subexpressions. -/
   part : ∀ e a, a ∈ e.parts → g a ≤ g e
@@ -46,7 +53,8 @@ structure Conditions (g : RawExpr → Nat) : Prop where
   quiet : ∀ e, ElabHoist.structural e = true → (∀ a ∈ e.parts, g a = 0) → g e = 0
   /-- A literal of bytes. -/
   bytes : ∀ bs, g (.bytesLit bs) = 0
-  /-- The conversions a byte prefix writes: `uint8`, …, `uint248`, `uint` (and `uint0`). -/
+  /-- The conversions of a byte prefix: `uint8`, …, `uint248`, `uint`, and `uint0`, which
+  `EarlyRequest` admits and production never writes. -/
   cast : ∀ n a, n ≤ 32 → g a = 0 → g (.call (tyName .uint (8 * n)) [a]) = 0
   /-- A named construction pays for the positional call, each argument used once. -/
   named : ∀ f gs ns args, gs.Nodup → g (.call f (ordered gs ns args)) ≤ g (.named f ns args)
@@ -55,53 +63,7 @@ structure Conditions (g : RawExpr → Nat) : Prop where
   /-- `erc7201` pays for the masking expression. -/
   slot : ∀ a, g (erc7201Synth a) ≤ g (.call "erc7201" [a])
 
-/-! ## The value of a statement -/
-
-/-- The maximum of `g` over a list. -/
-def most (g : RawExpr → Nat) : List RawExpr → Nat
-  | [] => 0
-  | e :: es => max (g e) (most g es)
-
-mutual
-/-- The maximum over the statements nested in one. -/
-def nested (g : RawExpr → Nat) : RawStmt → Nat
-  | .block b | .unchecked b | .checked _ b | .whileLoop _ _ b | .doWhile _ b _ | .loop _ _ b =>
-      values g b
-  | .ite _ t e => max (values g t) (values g e)
-  | .tryCall _ _ _ _ ok err _ pnc other =>
-      max (max (values g ok) (values g err)) (max (values g pnc) (values g other))
-  | .forLoop _ i _ u b => max (values g i) (max (values g u) (values g b))
-  | _ => 0
-/-- The maximum over a list of statements. -/
-def values (g : RawExpr → Nat) : List RawStmt → Nat
-  | [] => 0
-  | s :: ss => max (max (most g s.exprs) (nested g s)) (values g ss)
-end
-
-/-- **The value of a statement**: the maximum of `g` over its expressions, those of a loop's
-specification included, and over its nested statements. -/
-def value (g : RawExpr → Nat) (s : RawStmt) : Nat := max (most g s.exprs) (nested g s)
-
 variable {g : RawExpr → Nat}
-
-theorem most_le {es : List RawExpr} {n : Nat} : most g es ≤ n ↔ ∀ e ∈ es, g e ≤ n := by
-  induction es with
-  | nil => simp [most]
-  | cons e es ih => simp only [most, Nat.max_le, ih, List.forall_mem_cons]
-
-theorem values_le {ss : List RawStmt} {n : Nat} : values g ss ≤ n ↔ ∀ s ∈ ss, value g s ≤ n := by
-  induction ss with
-  | nil => simp [values]
-  | cons s ss ih => simp only [values, Nat.max_le, ih, List.forall_mem_cons, value]
-
-/-- The value is that maximum: every expression and every nested statement is counted. -/
-theorem value_le {s : RawStmt} {n : Nat} :
-    value g s ≤ n ↔ (∀ e ∈ s.exprs, g e ≤ n) ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, value g t ≤ n := by
-  rw [value, Nat.max_le, most_le]
-  refine and_congr_right fun _ => ?_
-  cases s <;> simp only [nested, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil,
-    false_implies, implies_true, and_true, Nat.max_le, values_le, Nat.zero_le]
-  all_goals grind
 
 /-! ## Requests -/
 
@@ -173,7 +135,7 @@ theorem early_request (c : Conditions g) {e a : RawExpr} : EarlyRequest e a → 
 
 /-- Reduce the value of a concrete statement to its expressions, those that are zero removed. -/
 local macro "value_of " c:term : tactic => `(tactic|
-  simp only [value, values, nested, most, RawStmt.exprs, RawLoopSpec.exprs, Option.toList,
+  simp only [peak, peaks, most, RawStmt.exprs, RawLoopSpec.exprs, Option.toList,
     List.flatMap_nil, List.append_nil, List.nil_append, name_zero $c, num_zero $c, field_zero $c,
     unop_zero $c, newArr_zero $c, index_zero $c, binop_zero $c, ternary_zero $c, ($c).bytes,
     Nat.max_self, Nat.max_zero, Nat.zero_max, Nat.max_le, Nat.zero_le, and_true, true_and, *])
@@ -182,7 +144,7 @@ variable {R : RawExpr → RawExpr → Prop}
 
 /-- **`Generated R`**: no generated statement is above the expression. -/
 theorem generated_value (c : Conditions g) (out : ∀ e e', R e e' → g e' ≤ g e)
-    {e : RawExpr} {s : RawStmt} (h : Generated R e s) : value g s ≤ g e := by
+    {e : RawExpr} {s : RawStmt} (h : Generated R e s) : peak g s ≤ g e := by
   have sub {e a : RawExpr} (h : a ∈ e.parts) := c.part e a h
   cases h with
   | power hx hy body hs =>
@@ -227,7 +189,7 @@ theorem generated_value (c : Conditions g) (out : ∀ e e', R e e' → g e' ≤ 
 
 /-- **`EarlyGenerated R`**: no statement of a byte prefix is above the call. -/
 theorem early_value (c : Conditions g) (out : ∀ e e', R e e' → g e' ≤ g e)
-    {e : RawExpr} {s : RawStmt} (h : EarlyGenerated R e s) : value g s ≤ g e := by
+    {e : RawExpr} {s : RawStmt} (h : EarlyGenerated R e s) : peak g s ≤ g e := by
   cases h with
   | @prefixBytes f a a' x hf h =>
     have arg : g a ≤ g (.call f [a]) := c.part _ _ (by simp [RawExpr.parts])
@@ -251,9 +213,9 @@ variable {d : ElabV2.Call → ElabScope → Nat} {m : ElabScope → RawExpr → 
 
 private theorem noRise_of {Q : RawExpr → RawExpr → Prop} {G : RawExpr → RawStmt → Prop}
     (request : ∀ sc e a, Q e a → m sc a ≤ m sc e)
-    (statement : ∀ sc e s, G e s → value (m sc) s ≤ m sc e)
+    (statement : ∀ sc e s, G e s → peak (m sc) s ≤ m sc e)
     (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
-    (stmt : ∀ sc e s, G e s → d (.stmt s) sc ≤ value (m sc) s) :
+    (stmt : ∀ sc e s, G e s → d (.stmt s) sc ≤ peak (m sc) s) :
     (∀ sc e a, Q e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
       ∀ sc e s, G e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
   ⟨fun sc e a h => by rw [hoist, hoist]; exact request sc e a h,
@@ -263,7 +225,7 @@ private theorem noRise_of {Q : RawExpr → RawExpr → Prop} {G : RawExpr → Ra
 `d` is `m sc` on expressions and at most its value on the generated statements. -/
 theorem member_noRise (C : Contract) (c : ∀ sc, Conditions (m sc))
     (out : ∀ sc e e', R e e' → m sc e' ≤ m sc e) (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
-    (stmt : ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ value (m sc) s) :
+    (stmt : ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ peak (m sc) s) :
     (∀ sc e a, MemberRequest C e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
       ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
   noRise_of (fun sc _ _ => member_request (c sc)) (fun sc _ _ => generated_value (c sc) (out sc)) hoist stmt
@@ -271,7 +233,7 @@ theorem member_noRise (C : Contract) (c : ∀ sc, Conditions (m sc))
 /-- **The same at `EarlyRequest` and `EarlyGenerated R`.** -/
 theorem early_noRise (c : ∀ sc, Conditions (m sc))
     (out : ∀ sc e e', R e e' → m sc e' ≤ m sc e) (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
-    (stmt : ∀ sc e s, EarlyGenerated R e s → d (.stmt s) sc ≤ value (m sc) s) :
+    (stmt : ∀ sc e s, EarlyGenerated R e s → d (.stmt s) sc ≤ peak (m sc) s) :
     (∀ sc e a, EarlyRequest e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
       ∀ sc e s, EarlyGenerated R e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
   noRise_of (fun sc _ _ => early_request (c sc)) (fun sc _ _ => early_value (c sc) (out sc)) hoist stmt
@@ -378,18 +340,19 @@ theorem count_conditions_iff : Conditions (count u) ↔ Charges u where
 
 /-! ## The least correction -/
 
-/-- `ecrecover()` requests `abi.encode()`, so a count that charges it less is raised. -/
-theorem ecrecover_raises (C : Contract) (h : u "ecrecover" < u "abi.encode") :
-    MemberRequest C (.call "ecrecover" []) (.call "abi.encode" []) ∧
-      count u (.call "ecrecover" []) < count u (.call "abi.encode" []) :=
-  ⟨.ecrecover [], h⟩
+/-- `MemberRequest` relates `ecrecover(…)` to `abi.encode(…)` at any arguments, none included, so
+a count that charges it less is raised. Production makes the request at four arguments only. -/
+theorem ecrecover_raises (C : Contract) (h : u "ecrecover" < u "abi.encode") (args : List RawExpr) :
+    MemberRequest C (.call "ecrecover" args) (.call "abi.encode" args) ∧
+      count u (.call "ecrecover" args) < count u (.call "abi.encode" args) :=
+  ⟨.ecrecover args, Nat.add_lt_add_right h _⟩
 
-/-- `erc7201(0)` requests a masking expression with an `abi.encode` and four more calls. -/
-theorem erc7201_raises
+/-- `EarlyRequest` relates `erc7201(a)` to an expression with an `abi.encode` and four more calls. -/
+theorem erc7201_raises (a : RawExpr)
     (h : u "erc7201" < 2 * u "uint256" + 2 * u "keccak256" + u "abi.encode") :
-    EarlyRequest (.call "erc7201" [.num 0]) (erc7201Synth (.num 0)) ∧
-      count u (.call "erc7201" [.num 0]) < count u (erc7201Synth (.num 0)) :=
-  ⟨.erc7201 _, by rw [slot_count]; simp only [count, counts]; omega⟩
+    EarlyRequest (.call "erc7201" [a]) (erc7201Synth a) ∧
+      count u (.call "erc7201" [a]) < count u (erc7201Synth a) :=
+  ⟨.erc7201 a, by rw [slot_count]; simp only [count, counts]; omega⟩
 
 /-- `u` with `ecrecover` and `erc7201` charged for what they request. -/
 def reserve (u : String → Nat) (f : String) : Nat :=
@@ -433,59 +396,70 @@ private theorem at_weights : (callWeights u).atom = 0 ∧ (callWeights u).unary 
     (callWeights u).named = 0 ∧ (callWeights u).tuple = 0 ∧ ∀ f, (callWeights u).call f = u f :=
   ⟨rfl, rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl, rfl, fun _ => rfl⟩
 
-private theorem depths_le {args : List RawExpr} {n : Nat} :
-    ElabV3.exprPotentials (callWeights u) args ≤ n ↔ ∀ a ∈ args, OutputCodings.count u a ≤ n := by
-  induction args with
-  | nil => simp [ElabV3.exprPotentials]
-  | cons a args ih => simp only [ElabV3.exprPotentials, Nat.max_le, ih,
-    List.forall_mem_cons, OutputCodings.count]
-
-private theorem lookup_depth (g : String) : ∀ (ns : List String) (args : List RawExpr),
-    OutputCodings.count u ((lookupBy g (ns.zip args)).getD (.num 0)) ≤
-      ElabV3.exprPotentials (callWeights u) args
-  | [], _ | _ :: _, [] => Nat.zero_le _
-  | n :: ns, a :: args => by
-    simp only [List.zip_cons_cons, lookupBy]
-    split
-    · exact Nat.le_max_left _ _
-    · exact Nat.le_trans (lookup_depth g ns args) (Nat.le_max_right _ _)
-
 /-- **The nesting depth of calls meets the conditions** at the same charges. -/
 theorem depth_conditions (h : Charges u) : Conditions (OutputCodings.count u) where
   part e a ha := by
     cases e <;> simp only [RawExpr.parts, List.mem_cons, List.not_mem_nil, or_false] at ha
     case call | named | tuple =>
-      have := depths_le (u := u).mp (Nat.le_refl _) _ ha
-      simp only [OutputCodings.count, ElabV3.exprPotential, at_weights] at this ⊢; omega
+      have := ElabV3.argument_le (callWeights u) ha
+      simp only [OutputCodings.count, ElabV3.exprPotential, at_weights]; omega
     all_goals simp only [OutputCodings.count, ElabV3.exprPotential, at_weights]; grind
   quiet e st hz := by
     cases e <;> simp only [RawExpr.parts, List.forall_mem_cons] at hz <;>
       simp only [OutputCodings.count, ElabV3.exprPotential, at_weights, Nat.zero_add] at *
-    case tuple args => exact Nat.le_zero.mp (depths_le.mpr fun a ha => Nat.le_of_eq (hz a ha))
+    case tuple args => exact Nat.le_zero.mp (ElabV3.potentials_le _ _ _ fun a ha => Nat.le_of_eq (hz a ha))
     all_goals first | simp only [hz, Nat.max_self] | cases st
   bytes bs := by
-    have : ElabV3.exprPotentials (callWeights u) (bs.map .num) ≤ 0 := depths_le.mpr fun a ha => by
+    have : ElabV3.exprPotentials (callWeights u) (bs.map .num) ≤ 0 := ElabV3.potentials_le _ _ _ fun a ha => by
       obtain ⟨n, _, rfl⟩ := List.mem_map.mp ha; exact Nat.le_refl _
     simp only [RawExpr.bytesLit, OutputCodings.count, ElabV3.exprPotential, at_weights, h.bytes]; omega
   cast n a hn ha := by
     simp only [OutputCodings.count, ElabV3.exprPotential, at_weights, ElabV3.exprPotentials, h.cast n hn] at *; omega
   named f gs ns args _ := by
-    have : ElabV3.exprPotentials (callWeights u) (ordered gs ns args) ≤ _ := depths_le.mpr fun a ha => by
-      obtain ⟨g, _, rfl⟩ := List.mem_map.mp ha; exact lookup_depth g ns args
-    simp only [OutputCodings.count, ElabV3.exprPotential, at_weights]; omega
+    have := ElabV3.named_selection_potential (callWeights u) gs ns args
+    simp only [OutputCodings.count, ElabV3.exprPotential, at_weights, ordered] at this ⊢; omega
   recover args := Nat.add_le_add_right h.recover _
   slot a := by
     have := h.slot
     simp only [erc7201Synth, OutputCodings.count, ElabV3.exprPotential, at_weights,
       ElabV3.exprPotentials]; omega
 
-/-- **The landed charges `codingCost` need the correction, and suffice with it** in every scope. -/
-theorem codings_conditions (sc : ElabScope) :
+/-- **`Charges` is exactly what the nesting depth needs.** -/
+theorem depth_conditions_iff : Conditions (OutputCodings.count u) ↔ Charges u where
+  mpr := depth_conditions
+  mp c :=
+    { bytes := c.bytes []
+      cast := fun n hn => c.cast n (.num 0) hn rfl
+      recover := c.recover []
+      slot := by
+        have := c.slot (.num 0)
+        simp only [erc7201Synth, OutputCodings.count, ElabV3.exprPotential, at_weights,
+          ElabV3.exprPotentials] at this; omega }
+
+private theorem coding_casts (sc : ElabScope) (n : Nat) (hn : n ≤ 32) :
+    codingCost sc (tyName .uint (8 * n)) = 0 := by
+  have : ∀ n < 33, OutputCodings.coders.contains (tyName .uint (8 * n)) = false := by decide
+  simp only [codingCost, this n (Nat.lt_succ_of_le hn), Bool.false_and, Bool.false_eq_true, if_false]
+
+/-- **The landed `codings` meets the conditions exactly where the scope declares `abi.encode`**,
+which then costs nothing. Elsewhere the charges need the correction. -/
+theorem codings_conditions_iff (sc : ElabScope) :
+    Conditions (OutputCodings.codings sc) ↔ sc.funs.any (·.1 == "abi.encode") = true := by
+  have free : codingCost sc "ecrecover" = 0 ∧ codingCost sc "erc7201" = 0 ∧
+      codingCost sc "uint256" = 0 ∧ codingCost sc "keccak256" = 0 := ⟨rfl, rfl, rfl, rfl⟩
+  have encode : codingCost sc "abi.encode" = 0 ↔ sc.funs.any (·.1 == "abi.encode") = true := by
+    have : codingCost sc "abi.encode" = if sc.funs.all (·.1 != "abi.encode") then 1 else 0 := rfl
+    rw [this]
+    split <;> simp_all
+    rename_i none; exact fun x h => none _ x h rfl
+  rw [OutputCodings.codings, depth_conditions_iff, ← encode]
+  exact ⟨fun h => by have := h.recover; omega,
+    fun h => ⟨rfl, coding_casts sc, by omega, by omega⟩⟩
+
+/-- **With reserved charges it meets them in every scope.** -/
+theorem codings_reserved (sc : ElabScope) :
     Conditions (OutputCodings.count (reserve (codingCost sc))) :=
-  depth_conditions <| reserve_charges rfl fun n hn => by
-    have : ∀ n < 33, OutputCodings.coders.contains (tyName .uint (8 * n)) = false := by decide
-    simp only [codingCost, this n (Nat.lt_succ_of_le hn), Bool.false_and,
-      Bool.false_eq_true, if_false]
+  depth_conditions (reserve_charges rfl (coding_casts sc))
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.member_noRise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms member_noRise
@@ -493,5 +467,7 @@ theorem codings_conditions (sc : ElabScope) :
 #guard_msgs (whitespace := lax) in #print axioms early_noRise
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.count_conditions_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms count_conditions_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.codings_conditions_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms codings_conditions_iff
 
 end Solidity.ElabKnotLaws.RankClosed.BuiltinCodings

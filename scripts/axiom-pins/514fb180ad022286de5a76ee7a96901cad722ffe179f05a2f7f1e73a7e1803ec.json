@@ -1,4 +1,9 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.codings_conditions_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.count_conditions_iff": [
   "Classical.choice",
   "Quot.sound",
