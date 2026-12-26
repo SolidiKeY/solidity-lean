@@ -326,36 +326,12 @@ theorem box_not_enough :
 
 end Reverting
 
-/-- info: 'Solidity.Examples.TotalSpecs.Gcd.gcd_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms gcd_returns
-
-/-- info: 'Solidity.Examples.TotalSpecs.Gcd.gcd_total_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms gcd_total_of
-
-/-- info: 'Solidity.Examples.TotalSpecs.Gcd.gcd_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms gcd_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.Gcd.gcd_zero_right' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms gcd_zero_right
-
-/-- info: 'Solidity.Examples.TotalSpecs.Gcd.gcd_comm_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms gcd_comm_run
-
-/-- info: 'Solidity.Examples.TotalSpecs.Gcd.port_ensures' depends on axioms: [propext] -/
-#guard_msgs in
-#print axioms port_ensures
-
-/-- info: 'Solidity.Examples.TotalSpecs.Gcd.Reverting.box_not_enough' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Reverting.box_not_enough
-
-/-- info: 'Solidity.Examples.TotalSpecs.Gcd.Reverting.not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Reverting.not_total
+-- The results rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``gcd_run, ``gcd_returns, ``gcd_comm_run, ``port_ensures, ``gcd_total_of,
+      ``gcd_total, ``gcd_zero_right, ``Reverting.not_total, ``Reverting.box_not_enough] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.Gcd
