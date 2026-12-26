@@ -112,6 +112,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.layered_tailBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.layered_unchecked": [
   "Classical.choice",
   "Quot.sound",

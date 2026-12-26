@@ -43,8 +43,22 @@ is in the headers of the modules under `RankClosed/`, not here.
 literal reason can cost as much as the statement (`Examples/ElabTotal/RankPotential.lean`). Of a call
 statement only the call itself is bounded (`potential_callStatement`), not its preprocessed arguments.
 
-`Potential/Layered/` has a potential in a lexicographic order (`layered`, in `Rank`), which
-`narrow_conflict` does not exclude. The headers there say which requests it bounds.
+**The lexicographic potential** `layered C : Call → ElabScope → Rank`, under `Potential/Layered/`, with
+the output relation `Kept C`. `narrow_conflict` does not exclude it, as `Rank` is no `Nat`. The field that
+forces this is `own` of `StmtBounds`, beside `MemberBounds`.
+
+* In full: the structural traversal (`layered_structuralBounds`), the built-in calls
+  (`layered_memberBounds`), and `StmtBoundsV2` (`layered_stmtBounds`).
+* Under a condition on the fresh names: `CallBoundsV2` at a parent `#callValue`
+  (`layered_callBounds_callValue`), for the Call arm.
+* Restricted: `CallBoundsV2` at other undeclared parents, without `named` and `captured`
+  (`layered_callBounds`; `named` fails at `h(h)`), and the call tail with conditions on the
+  callee's name (`layered_tailBounds`), for the Hoist arm. `layered` does not meet `CallTailBoundsV2`:
+  it fails at some functions declared by the name of a conversion or a counted call.
+* Open: that the production knot's outputs are `Kept`, the early built-ins (`EarlyGenerated`),
+  `TryBounds`, `f(args).push(a);`, and what encoders and decoders generate. The count that comes first
+  drops where a statement they generate holds no codec call (`codec_drops`). `RankClosed.EncoderCosts`
+  and `RankClosed.OutputCodings` count codec calls too, at other weights.
 
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
