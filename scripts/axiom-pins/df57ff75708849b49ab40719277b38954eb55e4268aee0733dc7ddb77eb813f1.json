@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.deposit_backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.deposit_backed_denied": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.deposit_result": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.deposit_result_needs_standard": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.fee_breaks_backing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.measured_backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.measured_fee_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.measured_needs_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/TokenDeposit.lean:Solidity.Examples.CallPatternClients.TokenDeposit.measured_run_backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

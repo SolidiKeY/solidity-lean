@@ -23,6 +23,7 @@ import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
+import Solidity.Examples.CallPatternClients.TokenDeposit
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
@@ -85,6 +86,7 @@ import Solidity.Examples.DecisionUIntFormulaRecognizer
 import Solidity.Examples.DecisionUIntShape
 import Solidity.Examples.DecisionWrittenMemory
 import Solidity.Examples.DeclarationReduction
+import Solidity.Examples.DecreasesSpec.Groups
 import Solidity.Examples.DependentReduction
 import Solidity.Examples.DifferentialObservationV2
 import Solidity.Examples.Docs.HistoryPurgedShapes
@@ -167,6 +169,7 @@ import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
+import Solidity.Examples.GhostState.InOut
 import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
@@ -239,6 +242,7 @@ import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
+import Solidity.Examples.LabelledOld.Phases
 import Solidity.Examples.LabelledOld.Refusals
 import Solidity.Examples.LabelledOld.Rules
 import Solidity.Examples.LabelledOld.Run
@@ -254,8 +258,10 @@ import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
+import Solidity.Examples.MachineSpec.EnglishAuction
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
+import Solidity.Examples.MachineSpec.RefundEscrow
 import Solidity.Examples.MachineSpec.Stages
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
@@ -276,6 +282,7 @@ import Solidity.Examples.Panic.SessionFrame
 import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
+import Solidity.Examples.PartialVerification.AssemblyLocal
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
@@ -377,6 +384,7 @@ import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.GlobalUpdates
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
+import Solidity.Examples.SpecPredicates.Solvent
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
@@ -384,6 +392,7 @@ import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.CappedSupply
+import Solidity.Examples.SumInvariants.Coin
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Escrow
@@ -573,11 +582,9 @@ import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.TotalRecursion.Gcd
-import Solidity.Examples.TotalRecursion.Mutual
+import Solidity.Examples.TotalRecursion.Power
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.StorageEffect
-import Solidity.Examples.TotalRecursion.Sum
-import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
@@ -588,7 +595,9 @@ import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
+import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
+import Solidity.Examples.TotalSpecs.ERC20Capped
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
@@ -600,6 +609,7 @@ import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
+import Solidity.Examples.TotalSpecs.HardhatToken
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest

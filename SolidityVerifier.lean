@@ -72,7 +72,6 @@ import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
-import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent
@@ -98,6 +97,7 @@ import Solidity.Correctness.Panic.Main
 import Solidity.Correctness.Panic.SessionFrame
 import Solidity.Correctness.Panic.SessionLaw
 import Solidity.Counterexamples.DiamondTry
+import Solidity.DecreasesSpec.Group
 import Solidity.Docs.ProseRatio
 import Solidity.Finish.Verifier
 import Solidity.FreshNames
