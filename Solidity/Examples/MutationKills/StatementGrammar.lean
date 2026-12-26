@@ -1,3 +1,4 @@
+import Lean.Elab.Command
 import Solidity.Frontend.StatementGrammarH28.AtomDerives
 import Solidity.Frontend.StatementGrammarH28.FixtureData
 import Solidity.Frontend.StatementGrammarH28.TryCoverage
@@ -359,33 +360,20 @@ theorem statementFixtureCheck_sound {c : StatementFixture} (h : statementFixture
     cases hv
     exact ⟨h.1.2, h.2⟩
 
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.boolean_statements_atoms' depends on axioms: [propext] -/
-#guard_msgs in #print axioms boolean_statements_atoms
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.boolean_try_atoms' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms boolean_try_atoms
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.for_header_atoms' depends on axioms: [propext] -/
-#guard_msgs in #print axioms for_header_atoms
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.emit_atoms' depends on axioms: [propext] -/
-#guard_msgs in #print axioms emit_atoms
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.assembly_atoms' depends on axioms: [propext] -/
-#guard_msgs in #print axioms assembly_atoms
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.nested_budgets' does not depend on any axioms -/
-#guard_msgs in #print axioms nested_budgets
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.catches_budget' depends on axioms: [propext] -/
-#guard_msgs in #print axioms catches_budget
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.semiRoot_iff' depends on axioms: [propext] -/
-#guard_msgs in #print axioms semiRoot_iff
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.semiSuffix_none' depends on axioms: [propext] -/
-#guard_msgs in #print axioms semiSuffix_none
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.boundaryToken_iff' depends on axioms: [propext] -/
-#guard_msgs in #print axioms boundaryToken_iff
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.hardStatementToken_iff' does not depend on any axioms -/
-#guard_msgs in #print axioms hardStatementToken_iff
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.simpleHead_false_iff' depends on axioms: [propext] -/
-#guard_msgs in #print axioms simpleHead_false_iff
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.revertExprNext_false_iff' does not depend on any axioms -/
-#guard_msgs in #print axioms revertExprNext_false_iff
-/-- info: 'Solidity.Examples.MutationKills.StatementGrammar.statementFixtureCheck_sound' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms statementFixtureCheck_sound
+-- Reject any dependency outside Lean's three standard logical axioms.
+open Lean Elab Command in
+run_elab do
+  for target in [
+      ``nested_items_atoms, ``do_atoms, ``while_atoms, ``boolean_loops_atoms,
+      ``boolean_statements_atoms, ``boolean_items_atoms, ``boolean_catch_atoms,
+      ``boolean_catches_atoms, ``boolean_try_atoms, ``opt_ident_atom, ``opt_ident_prints,
+      ``for_header_atoms, ``emit_atoms, ``assembly_atoms, ``nested_budgets,
+      ``catches_budget, ``semiRoot_iff, ``semiSuffix_none, ``boundaryToken_iff,
+      ``hardStatementToken_iff, ``simpleHead_false_iff, ``revertExprNext_false_iff,
+      ``statementFixtureCheck_sound] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
 
 end Solidity.Examples.MutationKills.StatementGrammar
