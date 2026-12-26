@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushFamilies.lean:Solidity.ElabKnotLaws.RankClosed.TryPushFamilies.receiverPush": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushFamilies.lean:Solidity.ElabKnotLaws.RankClosed.TryPushFamilies.tryCall": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

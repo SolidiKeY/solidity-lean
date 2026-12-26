@@ -22,7 +22,8 @@ first component `d` in a type with a well-founded relation. Both are **condition
 * `sub`: `R` is `Within C` or finer, because the landed inequalities are proved at `Within C`.
 
 The step `et3r-rank-closed-stmt` discharges the conditions on `d` at the final potential, from
-`RankClosed/TryPushCodings.lean` (step `et3r-rank-closed-try-push-codings`) where it applies.
+the module `RankClosed.TryPushCodings` of the step `et3r-rank-closed-try-push-codings` where it
+applies.
 
 `marks` meets both conditions at every entry, so they are consistent; it only marks `try`
 and call statements and is not the final first component. No final potential is defined here, no
