@@ -298,6 +298,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
