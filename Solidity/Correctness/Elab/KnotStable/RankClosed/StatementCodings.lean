@@ -5,27 +5,22 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 # Nested statements and own requests do not raise a count of calls
 
 For an arbitrary `g : RawExpr → Nat`, `peak g s` is the largest value of `g` at an expression of
-the statement `s` or of a statement nested in it. A rank may put it before another component
-where production goes from `s` to a statement or a request that is valued no more. This module
-shows that, with `≤` for `<`, for every field of `StmtDecreases.StmtBounds` but `loop`, which
-belongs to `et3r-rank-closed-loop-codings`:
+the statement `s` or of a statement nested in it. For every field of `StmtDecreases.StmtBounds`
+but `loop`, which belongs to `et3r-rank-closed-loop-codings`, the theorem of the same name shows
+that `peak g` does not rise from the source statement to what the field bounds:
 
 * `block`, `branch`, `body`, `checked`, `message`: for every `g`.
-* `unchecked`: `uncheckStmts` does not raise the maximum (`uncheckStmts_peaks`), if `Conditions g`.
-* `clause`, `own`: no request exceeds the source statement, if `Conditions g` and `PassesKeep`.
-* `reason`: if `PassesKeep`.
+* `unchecked`: if `Conditions g`, since `uncheckStmts` raises nothing (`uncheckStmts_peaks`).
+* `clause`, `own`: for every request, if `Conditions g` and `PassesKeep`. `reason`: if `PassesKeep`.
 
-`PassesKeep`, that the pure passes before a statement do not raise its maximum, is assumed and
-not proved here: `et3r-rank-closed-pass-codings` supplies it and `et3r-rank-closed-stmt`
-discharges it.
+`PassesKeep`, that the pure passes do not raise the value of a statement, is assumed, not proved:
+`et3r-rank-closed-pass-codings` supplies it and `et3r-rank-closed-stmt` discharges it.
 
-`Conditions g` holds of a count of calls by name, whatever each name costs: of the sum over all
-subexpressions (`calls_conditions`), and of the landed count along the deepest path
-(`count_conditions`), so of `codings sc` (`codings_conditions`). `codings sc` reads the functions
-in scope, which the readers of these fields keep (`codings_readers`). No field raises such a count.
-
-No potential is defined, no strict decrease is proved, and `Solidity.Goals.elabKernelTotal`
-stays open.
+`Conditions g` holds of counts of calls, whatever each name costs: of the sum over subexpressions
+(`calls_conditions`) and of the landed count along the deepest path (`count_conditions`), so of
+`codings sc` (`codings_conditions`), whose names the readers of these fields keep
+(`codings_readers`). No potential is defined, no strict decrease is proved, and
+`Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementCodings
 open Semantics ElabV3 ElabAgree StmtDecreases OutputCodings
@@ -169,44 +164,13 @@ theorem uncheck_le (e out : RawExpr) (run : e.uncheck = .ok out) : g out ≤ g e
     rcases ElabHoist.foldConst_same_or_lit a mid hm with rfl | lit
     · exact Nat.le_refl _
     · unfold RawExpr.isLit at lit
-      split at lit
-      · exact (h.literal _ a).1
-      · exact (h.literal _ a).2
-      · cases lit
+      split at lit <;> first | exact (h.literal _ a).1 | exact (h.literal _ a).2 | cases lit
   refine Nat.le_trans ?_ fold
   cases mid <;> simp only [] at hab <;> cases hab
   case binop.refl op a b | opAssign.refl op a b =>
     refine h.rebuilt _ _ (by cases op <;> rfl) ?_
     simp [RawExpr.parts]
   all_goals exact Nat.le_refl _
-
-private theorem unchecks_le (es out : List RawExpr) (run : es.mapM RawExpr.uncheck = .ok out) :
-    most g out ≤ most g es := by
-  induction es generalizing out with
-  | nil => cases run; exact Nat.le_refl _
-  | cons e es ih =>
-    simp only [List.mapM_cons] at run
-    obtain ⟨_, he, run⟩ := StmtDecreases.bind_ok run
-    obtain ⟨_, hs, run⟩ := StmtDecreases.bind_ok run
-    cases run
-    have := uncheck_le h _ _ he
-    have := ih _ hs
-    simp only [most]
-    omega
-
-private theorem option_le (e out : Option RawExpr) (run : e.mapM RawExpr.uncheck = .ok out) :
-    most g out.toList ≤ most g e.toList := by
-  cases e with
-  | none => cases run; exact Nat.le_refl _
-  | some e =>
-    cases he : e.uncheck with
-    | error => simp only [Option.mapM, he, Functor.map, Except.map] at run; cases run
-    | ok b =>
-      simp only [Option.mapM, he, Functor.map, Except.map] at run
-      cases run
-      have := uncheck_le h e b he
-      simp only [Option.toList, most]
-      omega
 
 /-- Rewriting a statement's own expressions. -/
 private theorem mapExprs_le (s out : RawStmt) (run : s.mapExprsM RawExpr.uncheck = .ok out) :
@@ -218,16 +182,45 @@ private theorem mapExprs_le (s out : RawStmt) (run : s.mapExprsM RawExpr.uncheck
   · rw [RawStmt.mapExprsM_blocks _ s out run]
     exact (peak_le.mp (Nat.le_refl _)).2
 
+private theorem unchecks_le (es out : List RawExpr) (run : es.mapM RawExpr.uncheck = .ok out) :
+    most g out ≤ most g es :=
+  mapExprs_le h (.eval es) (.eval out) (by simp only [RawStmt.mapExprsM, run]; rfl)
+
+private theorem option_le (e out : Option RawExpr) (run : e.mapM RawExpr.uncheck = .ok out) :
+    most g out.toList ≤ most g e.toList :=
+  mapExprs_le h (.ret e) (.ret out) (by simp only [RawStmt.mapExprsM, run]; rfl)
+
 omit h in
 private theorem most_append (xs ys : List RawExpr) :
     most g (xs ++ ys) = max (most g xs) (most g ys) := by
-  induction xs with
-  | nil => simp [most]
-  | cons x xs ih => simp only [List.cons_append, most, ih, Nat.max_assoc]
+  induction xs <;> simp_all [most, Nat.max_assoc]
 
 omit h in
 private theorem max_mono {a b a' b' : Nat} (ha : a ≤ a') (hb : b ≤ b') :
     max a b ≤ max a' b' := by omega
+
+/-- Read the stages of a successful rewrite, then compare what they keep. `rest` bounds the
+rewrite of a shorter list. -/
+local macro "compare_stages " run:ident h:ident rest:term : tactic => `(tactic| (
+  try simp only [pure_bind] at $run:ident
+  repeat' (
+    obtain ⟨_, hx, next⟩ := StmtDecreases.bind_ok $run
+    clear $run
+    have $run := next
+    clear next
+    first
+      | with_reducible replace hx := uncheck_le $h _ _ hx
+      | with_reducible replace hx := unchecks_le $h _ _ hx
+      | with_reducible replace hx := option_le $h _ _ hx
+      | with_reducible replace hx := mapExprs_le $h _ _ hx
+      | replace hx := $rest hx (by simp only [CalleeKernel.stmtWeight]; omega))
+  cases $run:ident
+  refine max_mono ?_ (by assumption)
+  first
+    | with_reducible assumption
+    | (simp only [peak, RawStmt.exprs, most, most_append]
+       repeat' with_reducible first
+         | assumption | exact Nat.le_refl _ | apply max_mono)))
 
 attribute [local irreducible] RawExpr.uncheck in
 /-- **A successful `uncheckStmts` does not raise the maximum.** -/
@@ -251,14 +244,7 @@ theorem uncheckStmts_peaks (ss out : List RawStmt) (run : uncheckStmts ss = .ok 
     case checked o b =>
       cases o
       · cases run
-      · simp only [pure_bind] at run
-        obtain ⟨_, hb, run⟩ := StmtDecreases.bind_ok run
-        obtain ⟨_, hs, run⟩ := StmtDecreases.bind_ok run
-        cases run
-        have := rest hb (by simp only [CalleeKernel.stmtWeight]; omega)
-        have := rest hs (by omega)
-        simp only [peaks, peak]
-        omega
+      · compare_stages run h rest
     case incDec op l =>
       simp only [pure_bind] at run
       obtain ⟨_, hl, run⟩ := StmtDecreases.bind_ok run
@@ -269,34 +255,7 @@ theorem uncheckStmts_peaks (ss out : List RawStmt) (run : uncheckStmts ss = .ok 
       have := rest hs (by omega)
       simp only [peaks, peak, RawStmt.exprs, most]
       omega
-    case opAssign | pushOpAssign | pushIncDec | ite | unchecked | block | tryCall |
-        whileLoop | doWhile | loop | forLoop =>
-      simp only [pure_bind] at run
-      repeat' (
-        obtain ⟨_, hx, next⟩ := StmtDecreases.bind_ok run
-        clear run
-        have run := next
-        clear next
-        first
-          | (have := by with_reducible exact uncheck_le h _ _ hx
-             clear hx)
-          | (have := by with_reducible exact unchecks_le h _ _ hx
-             clear hx)
-          | (have := by with_reducible exact option_le h _ _ hx
-             clear hx)
-          | (have := rest hx (by simp only [CalleeKernel.stmtWeight]; omega); clear hx))
-      cases run
-      simp only [peaks, peak, RawStmt.exprs, most, most_append]
-      repeat' with_reducible first
-        | assumption | exact Nat.le_refl _ | apply max_mono
-    all_goals
-      obtain ⟨_, hx, run⟩ := StmtDecreases.bind_ok run
-      obtain ⟨_, hs, run⟩ := StmtDecreases.bind_ok run
-      cases run
-      have := mapExprs_le h _ _ hx
-      have := rest hs (by omega)
-      simp only [peaks]
-      omega
+    all_goals compare_stages run h rest
 
 end Uncheck
 
@@ -305,7 +264,7 @@ end Uncheck
 /-- The members of a struct have distinct names. -/
 private theorem fields_nodup (C : Contract) (f : String) :
     ((C.structFields f).map (·.1)).Nodup := by
-  have found {β : Type} (l : List (String × β)) (k v) (h : (k, v) ∈ l) : lookupBy k l ≠ none := by
+  have found {β : Type} (l : List (String × β)) (p) (h : p ∈ l) : lookupBy p.1 l ≠ none := by
     induction l <;> grind [lookupBy, List.not_mem_nil]
   have keys {β : Type} (l : List (String × β)) (h : nodupKeysB l = true) : (l.map (·.1)).Nodup := by
     induction l with
@@ -313,9 +272,8 @@ private theorem fields_nodup (C : Contract) (f : String) :
     | cons p l ih =>
       simp only [nodupKeysB, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
       refine List.nodup_cons.mpr ⟨fun mem => ?_, ih h.2⟩
-      obtain ⟨⟨k, v⟩, hv, eq⟩ := List.mem_map.mp mem
-      cases eq
-      exact found l _ v hv h.1
+      obtain ⟨q, hq, eq⟩ := List.mem_map.mp mem
+      exact found l q hq (eq ▸ h.1)
   unfold Contract.structFields
   split
   · exact keys _ (structDef_nodup _)
@@ -340,51 +298,47 @@ theorem requests_le {C : Contract} (h : Conditions g) (e : RawExpr) :
          grind)
 
 /-- The requests of conjoined clauses are those of the clauses. -/
-private theorem requests_andAll {C : Contract} {es : List RawExpr} {c r : RawExpr}
-    (hr : r ∈ requests C (RawExpr.andAll es c)) : ∃ e, (e ∈ es ∨ e = c) ∧ r ∈ requests C e := by
+private theorem andAll_le {C : Contract} {es : List RawExpr} {c : RawExpr}
+    (h : ∀ e, e ∈ es ∨ e = c → ∀ r ∈ requests C e, g r ≤ n) :
+    ∀ r ∈ requests C (RawExpr.andAll es c), g r ≤ n := by
   induction es with
-  | nil => exact ⟨c, .inr rfl, hr⟩
+  | nil => exact h c (.inr rfl)
   | cons e es ih =>
-    simp only [RawExpr.andAll, List.foldr_cons, requests, List.mem_append] at hr
-    rcases hr with hr | hr
-    · exact ⟨e, .inl List.mem_cons_self, hr⟩
-    · obtain ⟨e', he, hr⟩ := ih hr
-      exact ⟨e', he.imp_left (List.mem_cons_of_mem _), hr⟩
+    simp only [RawExpr.andAll, List.foldr_cons, requests, List.mem_append]
+    exact fun r hr => hr.elim (h e (by simp) r) (ih (fun e he => h e (he.imp_left (.tail _))) r)
 
 /-- Every request of a lowered loop's condition and clauses is valued no more than the loop. The
 conjunction of the invariants is no expression of the loop, but `requests` enters it. -/
-private theorem hoists_le {C : Contract} (h : Conditions g) (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) :
-    ∀ e ∈ loopHoists a c, ∀ r ∈ requests C e, g r ≤ peak g (.loop a c ss) := by
-  have own {e r : RawExpr} (he : e ∈ a.exprs ++ [c]) (hr : r ∈ requests C e) :
+private theorem hoists_le {C : Contract} (h : Conditions g) (a : RawLoopSpec) (c : RawExpr)
+    (ss : List RawStmt) : ∀ e ∈ loopHoists a c, ∀ r ∈ requests C e, g r ≤ peak g (.loop a c ss) := by
+  have own {e : RawExpr} (he : e ∈ a.exprs ++ [c]) r (hr : r ∈ requests C e) :
       g r ≤ peak g (.loop a c ss) :=
     Nat.le_trans (requests_le h e r hr) (expr_le (s := .loop a c ss) he)
   have clauses (inv : List RawExpr) (hi : ∀ i ∈ inv, i ∈ a.inv ∨ i = .bool true) :
       ∀ e ∈ clauseHoists { a with inv }, ∀ r ∈ requests C e, g r ≤ peak g (.loop a c ss) := by
-    intro e he r hr
+    intro e he
     simp only [clauseHoists, List.mem_append] at he
     rcases he with he | he | he
     · cases inv with
       | nil => cases he
       | cons i is =>
         cases List.mem_singleton.mp he
-        obtain ⟨e, he, hr⟩ := requests_andAll hr
-        have mem : e ∈ i :: is := by
-          rcases he with he | rfl
-          · exact List.dropLast_subset _ he
-          · rw [List.getLast?_eq_getLast (List.cons_ne_nil i is)]
-            exact List.getLast_mem _
+        refine andAll_le fun e he => ?_
+        have mem : e ∈ i :: is := he.elim (List.dropLast_subset _ ·) fun eq => by
+          rw [eq, List.getLast?_eq_getLast (List.cons_ne_nil i is)]
+          exact List.getLast_mem _
         rcases hi e mem with he | rfl
-        · exact own (by simp [RawLoopSpec.exprs, he]) hr
-        · cases hr
+        · exact own (by simp [RawLoopSpec.exprs, he])
+        · exact fun _ hr => nomatch hr
     · split at he
       · rename_i ds dec
-        refine Nat.le_trans (requests_le h e r hr) (Nat.le_trans (h.part (.tuple ds) e he) ?_)
-        exact expr_le (s := .loop a c ss) (by simp [RawStmt.exprs, RawLoopSpec.exprs, dec])
-      · exact own (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inr he)) hr
-    · exact own (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inl (.inr he))) hr
+        exact fun r hr => Nat.le_trans (requests_le h e r hr) (Nat.le_trans (h.part (.tuple ds) e he)
+          (expr_le (s := .loop a c ss) (by simp [RawStmt.exprs, RawLoopSpec.exprs, dec])))
+      · exact own (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inr he))
+    · exact own (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inl (.inr he)))
   intro e he
   rcases List.mem_cons.mp he with rfl | he
-  · exact fun r => own (by simp)
+  · exact own (by simp)
   · unfold loopNormal at he
     split at he
     · exact clauses _ (by simp) e he
@@ -430,25 +384,21 @@ discharges it at the final potential. -/
 def PassesKeep (C : Contract) (g : RawExpr → Nat) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) : Prop :=
   ∀ s', Prepared C sc Γ s s' → peak g s' ≤ peak g s
 
-/-- **`StmtBounds.own`**, for every statement and whether or not the expression is `quiet`, if the
-passes keep the maximum (`PassesKeep`: supplied by `et3r-rank-closed-pass-codings`, discharged by
-`et3r-rank-closed-stmt`). -/
+/-- **`StmtBounds.own`**, if the passes keep the maximum (`PassesKeep`). The statement need not be
+`ownHoisted`, nor the expression `quiet`. -/
 theorem own (h : Conditions g) {s s' : RawStmt} (keep : PassesKeep C g sc Γ s)
     (prep : Prepared C sc Γ s s') : ∀ e ∈ s'.exprs, ∀ r ∈ requests C e, g r ≤ peak g s :=
   fun e he r hr => Nat.le_trans (requests_le h e r hr) (Nat.le_trans (expr_le he) (keep s' prep))
 
-/-- **`StmtBounds.clause`**, whether or not the expression is `quiet`, if the passes keep the
-maximum (`PassesKeep`: supplied by `et3r-rank-closed-pass-codings`, discharged by
-`et3r-rank-closed-stmt`). -/
+/-- **`StmtBounds.clause`**, if the passes keep the maximum (`PassesKeep`). The expression need
+not be `quiet`. -/
 theorem clause (h : Conditions g) {a a' : RawLoopSpec} {c c' : RawExpr} {ss : List RawStmt}
     (keep : PassesKeep C g sc Γ (.loop a c ss))
     (prep : Prepared C sc Γ (.loop a c ss) (.loop a' c' ss)) :
     ∀ e ∈ loopHoists a' c', ∀ r ∈ requests C e, g r ≤ peak g (.loop a c ss) :=
   fun e he r hr => Nat.le_trans (hoists_le h a' c' ss e he r hr) (keep _ prep)
 
-/-- **`StmtBounds.reason`**, for any prepared reason, if the passes keep the maximum
-(`PassesKeep`: supplied by `et3r-rank-closed-pass-codings`, discharged by
-`et3r-rank-closed-stmt`). -/
+/-- **`StmtBounds.reason`**, for any prepared reason, if the passes keep the maximum. -/
 theorem reason {c c' m m' : RawExpr} (keep : PassesKeep C g sc Γ (.requireReason c m))
     (prep : Prepared C sc Γ (.requireReason c m) (.requireReason c' m')) :
     peak g (.revertReason m') ≤ peak g (.requireReason c m) :=
@@ -476,20 +426,35 @@ def callsList (u : String → Nat) : List RawExpr → Nat
 termination_by structural as => as
 end
 
-/-- A value that adds what a node costs by itself to a value of its parts. -/
-private theorem conditions_of {s : List RawExpr → Nat}
+/-- A value that adds what a node costs by itself to its parts' values, joined by `op`. -/
+private theorem conditions_of {s : List RawExpr → Nat} (op : Nat → Nat → Nat)
     (split : ∀ e, g e = g (frame e) + s e.parts)
     (zero : ∀ n, g (.num n) = 0 ∧ g (.unop .neg (.num n)) = 0)
-    (mem : ∀ as, ∀ a ∈ as, g a ≤ s as)
-    (mono : ∀ as bs, bs.length = as.length → (∀ p ∈ bs.zip as, g p.1 ≤ g p.2) → s bs ≤ s as)
+    (cons : ∀ a as, s (a :: as) = op (g a) (s as))
+    (grows : ∀ a b c d, a ≤ op a b ∧ b ≤ op a b ∧ (a ≤ c → b ≤ d → op a b ≤ op c d))
     (named : ∀ (fs : List String) f ns args, fs.Nodup →
       g (.call f (fs.map fun x => (lookupBy x (ns.zip args)).getD (.num 0))) ≤ g (.named f ns args)) :
     Conditions g where
   literal n e := by simp only [zero, Nat.zero_le, and_self]
-  part e a ha := by rw [split e]; exact Nat.le_trans (mem _ a ha) (Nat.le_add_left _ _)
+  part e a ha := by
+    have mem (as : List RawExpr) (h : a ∈ as) : g a ≤ s as := by
+      induction as with
+      | nil => cases h
+      | cons b as ih => have := grows (g b) (s as) 0 0; grind
+    rw [split e]
+    exact Nat.le_trans (mem _ ha) (Nat.le_add_left _ _)
   rebuilt e e' same low := by
     have len (e : RawExpr) : e.parts.length = (frame e).parts.length := by
       cases e <;> simp [frame, RawExpr.parts]
+    have mono (as bs : List RawExpr) (len : bs.length = as.length)
+        (low : ∀ p ∈ bs.zip as, g p.1 ≤ g p.2) : s bs ≤ s as := by
+      induction as generalizing bs with
+      | nil => cases List.eq_nil_of_length_eq_zero len; exact Nat.le_refl _
+      | cons a as ih =>
+        obtain ⟨b, bs, rfl⟩ := List.exists_cons_of_length_eq_add_one len
+        rw [cons, cons]
+        exact (grows _ _ _ _).2.2 (low (b, a) List.mem_cons_self)
+          (ih bs (Nat.succ.inj len) fun p hp => low p (List.mem_cons_of_mem _ hp))
     rw [split e, split e', same]
     exact Nat.add_le_add_left (mono _ _ (by rw [len e', len e, same]) low) _
   named := named
@@ -499,11 +464,7 @@ private theorem selected_calls (u : String → Nat) (l : List (String × RawExpr
     (distinct : fs.Nodup) : callsList u (fs.map fun x => (lookupBy x l).getD (.num 0)) ≤
       callsList u (l.map (·.2)) := by
   induction l with
-  | nil =>
-    clear distinct
-    induction fs with
-    | nil => exact Nat.le_refl _
-    | cons x fs ih => simpa [callsList, calls, lookupBy] using ih
+  | nil => clear distinct; induction fs <;> simp_all [callsList, calls, lookupBy]
   | cons p l ih =>
     obtain ⟨k, v⟩ := p
     refine Nat.le_trans ?_ (Nat.add_le_add_left ih (calls u v))
@@ -512,18 +473,14 @@ private theorem selected_calls (u : String → Nat) (l : List (String × RawExpr
     | nil => exact Nat.zero_le _
     | cons x fs ih =>
       obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp distinct
-      simp only [List.map_cons, callsList]
-      by_cases same : x = k
-      · subst same
-        have rest : (fs.map fun y => (lookupBy y ((x, v) :: l)).getD (.num 0)) =
-            fs.map fun y => (lookupBy y l).getD (.num 0) :=
-          List.map_congr_left fun y hy => by
-            simp only [lookupBy, if_neg fun eq : y = x => fresh (eq ▸ hy)]
-        rw [rest]
-        simp only [lookupBy, if_true, Option.getD_some]
+      have := ih distinct
+      simp only [List.map_cons, callsList, lookupBy]
+      split
+      · subst k
+        rw [List.map_congr_left fun y hy => by rw [if_neg fun eq : y = x => fresh (eq ▸ hy)]]
+        simp only [Option.getD_some]
         omega
-      · have := ih distinct
-        simp only [lookupBy, if_neg same] at this ⊢
+      · simp only [lookupBy] at this
         omega
 
 /-- **A count of calls, summed over subexpressions, meets the conditions**, whatever each name
@@ -531,56 +488,27 @@ costs. -/
 theorem calls_conditions (u : String → Nat) : Conditions (calls u) := by
   have zeros (n : Nat) : callsList u (List.replicate n (.num 0)) = 0 := by
     induction n <;> simp_all [List.replicate_succ, callsList, calls]
-  refine conditions_of (s := callsList u) (fun e => ?_) (fun n => ⟨rfl, rfl⟩) (fun as => ?_)
-    (fun as => ?_) fun fs f ns args distinct => ?_
+  refine conditions_of (s := callsList u) (· + ·) (fun e => ?_) (fun n => ⟨rfl, rfl⟩)
+    (fun _ _ => rfl) (by intros; dsimp only; omega) fun fs f ns args distinct => ?_
   · cases e <;> simp only [frame, RawExpr.parts, calls, callsList, zeros] <;> omega
-  · induction as <;> grind [callsList, List.not_mem_nil]
-  · induction as with
-    | nil => intro bs len _; cases bs <;> simp_all
-    | cons a as ih =>
-      intro bs len low
-      cases bs with
-      | nil => cases len
-      | cons b bs =>
-        have := ih bs (Nat.succ.inj len) fun p hp => low p (List.mem_cons_of_mem _ hp)
-        have : calls u b ≤ calls u a := low (b, a) List.mem_cons_self
-        simp only [callsList]
-        omega
   · refine Nat.add_le_add_left (Nat.le_trans (selected_calls u _ fs distinct) ?_) (u f)
     clear distinct
     induction ns generalizing args with
     | nil => exact Nat.zero_le _
     | cons n ns ih =>
-      cases args with
-      | nil => exact Nat.zero_le _
-      | cons a args => exact Nat.add_le_add_left (ih args) _
+      cases args <;> first | exact Nat.zero_le _ | exact Nat.add_le_add_left (ih _) _
 
 /-- **The landed count along the deepest path meets the conditions**, whatever each name costs. -/
 theorem count_conditions (u : String → Nat) : Conditions (count u) := by
-  have free : (callWeights u).atom = 0 ∧ (callWeights u).unary = 0 ∧ (∀ op, (callWeights u).binary op = 0) ∧
-      (callWeights u).ternary = 0 ∧ (callWeights u).assignment = 0 ∧
-      (∀ op, (callWeights u).compound op = 0) ∧ (callWeights u).named = 0 ∧ (callWeights u).tuple = 0 :=
-    ⟨rfl, rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl, rfl⟩
   have zeros (n : Nat) : exprPotentials (callWeights u) (List.replicate n (.num 0)) = 0 := by
-    induction n <;> simp_all [List.replicate_succ, exprPotentials, exprPotential]
-  refine conditions_of (s := exprPotentials (callWeights u)) (fun e => ?_) (fun n => ⟨rfl, rfl⟩)
-    (fun as => ?_) (fun as => ?_) fun fs f ns args _ => ?_
-  · cases e <;> simp only [count, frame, RawExpr.parts, exprPotential, exprPotentials, zeros,
-      free] <;> omega
-  · induction as <;> grind [exprPotentials, List.not_mem_nil]
-  · induction as with
-    | nil => intro bs len _; cases bs <;> simp_all
-    | cons a as ih =>
-      intro bs len low
-      cases bs with
-      | nil => cases len
-      | cons b bs =>
-        have := ih bs (Nat.succ.inj len) fun p hp => low p (List.mem_cons_of_mem _ hp)
-        have : exprPotential (callWeights u) b ≤ exprPotential (callWeights u) a := low (b, a) List.mem_cons_self
-        simp only [exprPotentials]
-        omega
+    induction n <;> simp_all [List.replicate_succ, exprPotentials, exprPotential, callWeights]
+  simp only [callWeights] at zeros
+  refine conditions_of (s := exprPotentials (callWeights u)) max (fun e => ?_)
+    (fun n => ⟨rfl, rfl⟩) (fun _ _ => rfl) (by omega) fun fs f ns args _ => ?_
+  · cases e <;> simp only [count, frame, RawExpr.parts, exprPotential, exprPotentials,
+      callWeights, zeros] <;> omega
   · have := named_selection_potential (callWeights u) fs ns args
-    simp only [count, exprPotential, free] at this ⊢
+    simp only [count, exprPotential, callWeights] at this ⊢
     omega
 
 /-- The count of encoder and decoder calls meets the conditions, in every scope. -/
@@ -593,15 +521,11 @@ theorem codings_readers (sc : ElabScope) (o : OFMode) :
       codings { sc with unchecked := true, top := false } = codings sc ∧
       codings { sc with overflow := some o, top := false } = codings sc := ⟨rfl, rfl, rfl⟩
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.unchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms unchecked
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.own' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.clause' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms clause
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.calls_conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms calls_conditions
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.codings_conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms codings_conditions
 
 end Solidity.ElabKnotLaws.RankClosed.StatementCodings
