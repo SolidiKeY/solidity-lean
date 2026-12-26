@@ -17,7 +17,8 @@ inductive Aside where
   | guidance | history
 
 inductive Disposition where
-  /-- Written `stated_by% decl`, which takes `statement` and `proof` from `decl`. -/
+  /-- To be written `stated_by% decl`, which takes `statement` and `proof` from `decl`. The check
+  sees only that `proof` exists, not that it comes from `decl`. -/
   | stated (decl : Lean.Name) (statement : Prop) (proof : statement)
   | aside (reason : Aside)
   | absent (decl : Lean.Name)
@@ -82,7 +83,7 @@ def rows : List Row := [
     stated_by% Solidity.Yul.RawCoherent.coherent_iff⟩,
   ⟨`Solidity.Yul.RawCoherent,
     "Source steps may retain actual already-clean results; assembly writes/capture remain unchanged.",
-    .aside .history⟩,
+    stated_by% Solidity.Yul.RawCoherent.capture_ofClean⟩,
   ⟨`Solidity.Yul.RawCoherent,
     "Retain actual Source values ONLY if the existing result already consists entirely of clean constructors.",
     .unbound⟩,

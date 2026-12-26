@@ -1,7 +1,7 @@
 import Solidity.Goals.CommentsAsCodeProposal
 
-/-! Controls for the proposed statement of `commentsAsCode`. The committed `rows` fail it: for four
-sentences the repository has at most an anonymous `example`, which no row can name. -/
+/-! Controls for the proposed statement of `commentsAsCode`. The committed `rows` fail it: four
+sentences have only fixed instances or an anonymous `example`, which no row can name. -/
 
 namespace Solidity.Examples.Goals.CommentsAsCodeProposal
 
@@ -41,10 +41,10 @@ of sort `Prop` in the application
 #guard_msgs in
 example : Disposition := stated_by% Solidity.Yul.RawCoherent.coherent
 
--- The committed rows: 6 stated, 5 asides, 4 unbound; refused until those 4 are bound.
+-- The committed rows: 7 stated, 4 asides, 4 unbound; refused until those 4 are bound.
 #guard rows.length = 15
-#guard (rows.filter Row.isStated).length = 6
-#guard (rows.filter Row.isAside).length = 5
+#guard (rows.filter Row.isStated).length = 7
+#guard (rows.filter Row.isAside).length = 4
 #guard (rows.filter (·.disposition matches .unbound)).length = 4
 example : ¬ Solidity.Goals.commentsAsCodeProposal := by
   unfold Solidity.Goals.commentsAsCodeProposal; decide

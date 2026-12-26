@@ -5,8 +5,8 @@ import Solidity.Docs.CommentsAsCode
 `docLintClean` and `proseCalibrated` concern how much prose there is, `docHistoryPurged` process
 history under `docs/`; deleting a true comment breaks none of them. This statement adds that a
 deleted fact about the code is not lost: every listed sentence that is no aside is bound to a
-proved theorem. Review still judges whether a theorem says what its sentence said, whether an
-aside is one, and whether `rows` is complete. -/
+proof. Review still judges whether the theorem named is the one proved (`stated_by%` ensures it)
+and says what its sentence said, whether an aside is one, and whether `rows` is complete. -/
 
 namespace Solidity.Goals
 
