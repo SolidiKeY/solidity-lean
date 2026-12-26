@@ -66,9 +66,9 @@ WAVE_HEADINGS = [
 ]
 
 
-def load_plan(root):
+def load_plan(root, g00):
     """Work packages, waves and the VM table of docs/coverage-plan.md."""
-    text = (root / "docs/coverage-plan.md").read_text()
+    text = g00.plan_text(root)
     lines = text.splitlines()
     groups, wave_of, wave = [], {}, None
     section = None
@@ -559,7 +559,7 @@ def build(root):
     g00 = load_g00(root)
     features = json.loads((root / "docs/solidity-features.json").read_text())["features"]
     byid = {f["id"]: f for f in features}
-    plan = load_plan(root)
+    plan = load_plan(root, g00)
     if plan["stated"] is None or plan["stated"] < 0:
         errors.append(f"coverage-plan.md's stated package count does not match its {plan['in_plan']} rows")
     pk = set(plan["packages"])
@@ -872,7 +872,7 @@ def resolution(k, a, b, m):
     frozen = {mm: x for x, mods in D.FROZEN.items() for mm in mods.split()}
     r = {(x, y, z): w for x, y, z, w in D.ACKNOWLEDGED}.get((k, a, b))
     if r is None and m in frozen and (k, a, b, m) in RESOLVED:
-        return f"interface of {m} frozen by {frozen[m]} (user decision on G03 Q1)"
+        return f"interface of {m} frozen by {frozen[m]} (user decision on Ledger Q1)"
     return r or (D.ACK_MODULES[m][1] if m in D.ACK_MODULES else None)
 
 
@@ -1074,7 +1074,7 @@ def report(L):
         if k == "schedule":
             emit(f"| {a} | {b} | {w} | {ack.get((k, a, b))} |")
     emit("")
-    emit("Resolved by the foundation children (G03 Q1, answered): findings through a module whose interface "
+    emit("Resolved by the foundation children (Ledger Q1, answered): findings through a module whose interface "
          "a G24 child freezes, between packages scheduled after that child.")
     emit("")
     emit("| child | modules | findings resolved | packages |")
@@ -1415,7 +1415,7 @@ class D:
     FEATURE_EXTRA = {
         "fixedPoint": {
             "g00": ("S00 S01 S02 S04.01 S04.02", "G08 G09 G13", "G16 G18.02 G21", "G25 G27.01 G35.03 G40 G41"),
-            "note": "G00 Q6 (full fixed-point support beyond pinned solc); the manifest still scopes it "
+            "note": "Profile Q6 (full fixed-point support beyond pinned solc); the manifest still scopes it "
                     "`upstream` until the g00-manifest-rev change lands",
         },
     }
@@ -1447,7 +1447,7 @@ class D:
     # (id, title, binding decisions, owners by stage, missing, in-flight work)
     DECISIONS = [
         ("D01", "Precise refusal of the 30 confirmed exclusions",
-         ["G00 Q1 — the 30 recorded exclusions"],
+         ["Profile Q1 — the 30 recorded exclusions"],
          {"source": "S00", "admission": "G07 G08 G11 G15", "theorem": "G48 G49.03"},
          ["refusal is decided on solc's JSON AST (`ScopeScan`), not by a checked parser against S00's grammar",
           "no theorem that `Admission.sound` rejects exactly the excluded IDs and their G00 combinations",
@@ -1456,7 +1456,7 @@ class D:
         ("D02", "Approved abstract premises: opaque hashes and `ecrecover` as fixed parameters, "
                 "`msg`/`block`/`this`/balance as quantified inputs; replace `worldAssumptions` and the "
                 "payment boolean; no-callback reading as a proved special case",
-         ["G00 Q2 — premises of the 23 `abstract` rows", "Readings"],
+         ["Profile Q2 — premises of the 23 `abstract` rows", "Readings"],
          {"source": "S04.02 S04.03", "lowering": "G22.02 G23", "backend": "G31 G43",
           "evm": "G46.04 G46.05 G47", "theorem": "G49.02 G51.02"},
          ["the payment-acceptance boolean (`Machine.accepts`, tied by `Sim.oracle`) is still a premise of the "
@@ -1466,7 +1466,7 @@ class D:
           "`this` from deployment and the own balance following the ledger are not stated in any contract"],
          "diamond-payments; readonly-external"),
         ("D03", "Osaka fork pin for the pinned EVM semantics and the compiled bytecode",
-         ["G00 Q3 — EVM fork", "Pins (G00, G05, G06)"],
+         ["Profile Q3 — EVM fork", "Pins (profile, frontend and EVM specifications)"],
          {"evm": "G06 G46.06 G47", "theorem": "G49.02", "validation": "G54.01"},
          ["the vector scripts and the bridge are pinned to Cancun (g06-osaka-repin re-pins the scripts)",
           "no `EvmSpec` instance names a fork; G06's interface must fix Osaka",
@@ -1476,7 +1476,7 @@ class D:
          "g06-osaka-repin; g06-evm-interface"),
         ("D04", "Public theorem over solc's two pipelines: the legacy and via-IR `EvalOrder` settings "
                 "(revised 2026-10-29: the other six flag combinations are dropped)",
-         ["G00 Q4 — settings", "G00 Q4 (revised) / G05 Q2 — settings", "Pins (G00, G05, G06)"],
+         ["Profile Q4 — settings", "Profile Q4 (revised) / Frontend Q2 — settings", "Pins (profile, frontend and EVM specifications)"],
          {"source": "S02 S03.01 S03.02 S03.03 S04.02", "admission": "G05 G15", "lowering": "G16 G17 G19",
           "backend": "G26", "theorem": "G49.02 G49.03"},
          ["the public theorem's settings type must range over exactly the two pipelines and map each to its "
@@ -1488,14 +1488,14 @@ class D:
           "legacy ABI-v1 decoding is today an implementation diagnostic (`pragmaAbicoder`)"],
          "g05-frontend; g01-contracts-rev"),
         ("D05", "Frozen profile solc 0.8.38; 0.8.34 fixtures only as SolKey compatibility checks",
-         ["G00 Q4 — settings", "Pins (G00, G05, G06)"],
+         ["Profile Q4 — settings", "Pins (profile, frontend and EVM specifications)"],
          {"admission": "G05 G15", "theorem": "G48", "validation": "G53 G54.02"},
          ["CI downloads only solc 0.8.34 (G00 pins); the frozen 0.8.38 pin must reach `Source.Provenance`",
           "the 0.8.34 fixture boundary is not recorded per fixture (G05)"],
          "g05-frontend"),
         ("D06", "Artifact table: `creationCode`/`runtimeCode` read from G01's whole-input `Artifact` table, "
                 "a source-semantics parameter",
-         ["G00 Q5 — `creationCode`/`runtimeCode`", "Contracts (G01)"],
+         ["Profile Q5 — `creationCode`/`runtimeCode`", "Contracts (interface specification)"],
          {"source": "S04.02", "lowering": "G23", "backend": "G44.02", "evm": "G47",
           "theorem": "G49.02 G50.01", "interface": "G01 G07"},
          ["`SourceSpec` does not yet take the `Artifact` table as a parameter (g01-contracts-rev)",
@@ -1503,7 +1503,7 @@ class D:
           "no compiled artifact exists for any contract: `type(C).creationCode` has no producer"],
          "g01-contracts-rev"),
         ("D07", "Full fixed-point types beyond pinned solc's acceptance boundary",
-         ["G00 Q6 — fixed-point types", "Manifest", "Fixed point — `*` and `/`", "Fixed point — implicit conversions",
+         ["Profile Q6 — fixed-point types", "Manifest", "Fixed point — `*` and `/`", "Fixed point — implicit conversions",
           "Fixed point — explicit conversions out of range", "Fixed point — rounding", "Fixed point — shifts",
           "Fixed point — unary minus on `ufixed`", "Fixed point — `++`/`--`",
           "Fixed point — explicit fixed/integer and `bytesM` conversions",
@@ -1520,16 +1520,16 @@ class D:
           "are compile errors), `++`/`--` by 1, unary minus on `ufixed` panics `0x11` unless 0, integer/`bytesM` "
           "conversions by value/bit pattern",
           "shifts are rejected as solc's checker reaches an internal assertion: G15 must refuse them (narrows "
-          "G00 Q6)"],
+          "Profile Q6)"],
          "g00-manifest-rev; fixed-point-semantics"),
         ("D08", "Idealized source resources: unbounded fuel and recursion",
-         ["G01 Q1 — source resources"],
+         ["Interfaces Q1 — source resources"],
          {"source": "S03.03 S03.04", "lowering": "G20", "backend": "G37.02", "theorem": "G49.03"},
          ["intrinsic recursion is unrolled to `recDepth = 1024` with an `exhausted` bottom (G04 R08)",
           "`SourceSpec.Idealized` has no instance; `Prefixes.Consistent` of `Prog.runF` is unproved"],
          None),
         ("D09", "Resource exhaustion as an allowed failure; code-size limits (EIP-170/3860) idealized",
-         ["G01 Q2 — fixed EVM limits", "G06 Q2 — Osaka gas caps", "Resources in the contracts", "Contracts (G01)"],
+         ["Interfaces Q2 — fixed EVM limits", "EVM Q2 — Osaka gas caps", "Resources in the contracts", "Contracts (interface specification)"],
          {"source": "S03.04 S04.04", "backend": "G44.02", "evm": "G06 G46.06 G47", "theorem": "G49.03 G50.02",
           "interface": "G01"},
          ["`EvmSpec` resources still list code size (g01-contracts-rev drops it)",
@@ -1537,7 +1537,7 @@ class D:
           "machine `.fault` conflates divergence with malformed code (G04 R38)"],
          "g01-contracts-rev"),
         ("D10", "Memory frames for recursion: internal calls keep their frames in memory, depth bounded by gas only",
-         ["G01 Q2 — fixed EVM limits"],
+         ["Interfaces Q2 — fixed EVM limits"],
          {"backend": "G32 G37.01 G37.02 G45.02", "evm": "G46.02 G46.06", "theorem": "G49.03"},
          ["internal calls are compiled inline (G04 R09); there is no runtime frame",
           "the 1024-slot EVM stack is not separated from call depth: frames must live in memory so that only "
@@ -1546,7 +1546,7 @@ class D:
          "memory-internal-calls"),
         ("D11", "Per-run hash premise and bound: the preimages hashed by an execution prefix do not collide, "
                 "plus a random-oracle collision bound (about q²/2²⁵⁷)",
-         ["G01 Q3 / G04 Q1 — hash collisions", "Hash regions", "Hash bound", "Contracts (G01)"],
+         ["Interfaces Q3 / Restrictions Q1 — hash collisions", "Hash regions", "Hash bound", "Contracts (interface specification)"],
          {"source": "S04.02", "backend": "G27.05 G31", "evm": "G46.03 G46.05", "theorem": "G49.02 G50.02",
           "interface": "G01"},
          ["storage slots are symbolic terms that never collide (`Slot`, G04 R34) — global injectivity in the type",
@@ -1560,7 +1560,7 @@ class D:
           "another or a root region (bound about q²·L/2²⁵⁶); the region predicate and its counting bound are new"],
          "hash-collision-bound; g01-contracts-rev; evm-storage-slots"),
         ("D12", "History-dependent callee strategies with unbounded reentrancy; address 0 has no code",
-         ["G01 Q4 — environment"],
+         ["Interfaces Q4 — environment"],
          {"source": "S03.03 S04.03", "lowering": "G22.02", "backend": "G42.03", "evm": "G47",
           "theorem": "G50.02 G51.02"},
          ["`TTx.ext` is a static response table: identical calls read the same entry (G01 reuse map)",
@@ -1568,7 +1568,7 @@ class D:
           "no transaction-level quantification over strategies in a contract"],
          None),
         ("D13", "Observation: the full `Event` list with exact ABI and revert bytes, `Panic` codes included",
-         ["G01 Q5 — observation"],
+         ["Interfaces Q5 — observation"],
          {"source": "S04.02", "lowering": "G21", "backend": "G38 G41 G42.02 G44.03", "evm": "G46.02 G47",
           "theorem": "G49.02 G50.02"},
          ["revert data is erased in the compiler theorem (G04 R37); `THalt` loses panic codes",
@@ -1577,34 +1577,34 @@ class D:
           "function results are not observed (G04 R41)"],
          "revert-outcome-specs"),
         ("D14", "`decode : EvmWorld → Option IntrinsicWorld` exported by the public theorem",
-         ["G01 Q6 — state transfer", "Contracts (G01)"],
+         ["Interfaces Q6 — state transfer", "Contracts (interface specification)"],
          {"backend": "G24.02 G27.05", "evm": "G46.02 G46.03 G47", "theorem": "G49.02 G50.02", "interface": "G01"},
          ["`PublicCorrectness` has no `decode` field (g01-contracts-rev)",
           "the core relation `Sim` is a relation, not a computable decoder; memory `StateRepr` likewise",
           "decoding symbolic slots back from numeric EVM storage needs the D11 hash premise"],
          "g01-contracts-rev"),
         ("D15", "Gas over-approximation: callee answers range over all outcomes regardless of forwarded gas",
-         ["G01 Q7 — gas and the environment"],
+         ["Interfaces Q7 — gas and the environment"],
          {"source": "S04.03", "backend": "G42.02", "evm": "G47", "theorem": "G50.02"},
          ["`CALL` takes only address and value in the machine; forwarded gas is absent (G04 R27)"],
          None),
         ("D16", "System boundary: the whole input, every contract and linked library, is compiled",
-         ["G01 Q8 — system boundary", "G05 Q1 — library addresses", "Frontend (G05)", "Pins (G00, G05, G06)"],
+         ["Interfaces Q8 — system boundary", "Frontend Q1 — library addresses", "Frontend (frontend specification)", "Pins (profile, frontend and EVM specifications)"],
          {"admission": "G05 G12 G15", "lowering": "G22.04", "backend": "G42.04 G44.02", "evm": "G47",
           "theorem": "G49.02 G50.01"},
          ["`validateSettings` must admit exactly the empty link map; a pre-assigned map is refused and the "
-          "session deploys and links every library itself (G05 Q1, resolving G00 disagreement 6)",
+          "session deploys and links every library itself (Frontend Q1, resolving G00 disagreement 6)",
           "no link-settings provenance (G00 ownership gap 2; G05)"],
          "g05-frontend"),
         ("D17", "Storage aliases after `pop`/`delete` in profile, with solc's logical slot behaviour",
-         ["G04 Q2 — storage aliases after `pop`/`delete`", "Readings"],
+         ["Restrictions Q2 — storage aliases after `pop`/`delete`", "Readings"],
          {"source": "S04.01", "lowering": "G18.05", "backend": "G28 G30", "theorem": "G49.02"},
          ["fragile aliases are dropped at every shrink and later use is rejected (G04 R36)",
           "source semantics of a dangling alias (logical slot reuse, not packing) is not defined"],
          None),
         ("D18", "Payment acceptance: any outcome for untyped recipients, history-dependent; typed recipients "
                 "run their own code",
-         ["G04 Q3 — payment acceptance"],
+         ["Restrictions Q3 — payment acceptance"],
          {"source": "S04.03", "lowering": "G22.02 G22.05", "backend": "G24.04 G43", "evm": "G47",
           "theorem": "G50.02"},
          ["acceptance is the oracle `Machine.accepts` (G04 R33); recipient code is never run",
@@ -1621,7 +1621,7 @@ class D:
          None),
         ("D20", "Transaction failure semantics: any transaction may revert from gas exhaustion and the session "
                 "continues",
-         ["Follow-up — gas exhaustion", "G06 Q2 — Osaka gas caps", "Resources in the contracts"],
+         ["Follow-up — gas exhaustion", "EVM Q2 — Osaka gas caps", "Resources in the contracts"],
          {"source": "S04.04", "evm": "G47", "theorem": "G50.02", "interface": "G01"},
          ["`Lang.Res` ends a session at gas exhaustion (contract revision needed)",
           "`Lifetime.System` and `ContractWorld.Step` have no exhaustion transition"],
@@ -1642,7 +1642,7 @@ class D:
          None),
         ("D23", "Forced ether: the environment may credit the system's balance between transactions and during "
                 "environment frames; the ledger records the credits",
-         ["G06 Q1 — forced ether"],
+         ["EVM Q1 — forced ether"],
          {"source": "S04.03 S04.04", "lowering": "G22.05", "backend": "G43", "evm": "G46.04 G47",
           "theorem": "G50.02", "interface": "G01"},
          ["the core `Sim`/ledger relation fixes balances between steps; credits by beneficiary rewards, foreign "
@@ -1651,7 +1651,7 @@ class D:
          "g01-contracts-rev"),
         ("D24", "Stipend payments to our own instances: a compiler-independent source cost rule decides which "
                 "`receive`/fallback bodies fit 2300 gas; the compiler is proved to fit every admitted body",
-         ["G06 Q3 — stipend payments to our own instances"],
+         ["EVM Q3 — stipend payments to our own instances"],
          {"source": "S04.03", "lowering": "G22.05", "backend": "G43 G45.06", "evm": "G46.06 G47",
           "theorem": "G50.02", "interface": "G01"},
          ["no source cost rule exists; it must assume cold (EIP-2929) access costs and be independent of the "
@@ -1662,7 +1662,7 @@ class D:
          None),
         ("D25", "Shared compiler foundation: frozen slot, state and statement interfaces as children of G24 ahead "
                 "of wave 3",
-         ["G03 Q1 — shared compiler foundation", "Roadmap (G03)"],
+         ["Ledger Q1 — shared compiler foundation", "Roadmap (obligation ledger)"],
          {"backend": "G24.01 G24.02 G24.03 G24.04"},
          ["the child rows are in coverage-plan.md's manifest; the VM schedule awaits G02",
           "no frozen interface exists: `Slot`, `Sim`/`StateRepr` and `StmtOut` are concrete today"],
@@ -1829,7 +1829,7 @@ class D:
         ("G22.04", "G20", "linked libraries and function values reuse callable lowering", "g03"),
         ("G26", "G25", "expression code composes primitive operator code", "g03"),
         ("G31", "G27.05", "hash builtins share the per-run hash premise of the storage representation (D11)", "g03"),
-        ("G37.01", "G32", "runtime internal-call frames live in memory (decision G01 Q2, D10)", "g03"),
+        ("G37.01", "G32", "runtime internal-call frames live in memory (decision Interfaces Q2, D10)", "g03"),
         ("G38", "G37.01", "local unwind and rollback across internal runtime frames", "g03"),
         ("G39", "G42.01 G42.03", "transient sharing through self-calls and callbacks; final check after G42", "deferred"),
         ("G40", "G35.03", "ABI decoding validates into the compiler's calldata representation", "g03"),
@@ -2525,7 +2525,7 @@ class D:
         'fixedArrays': [
             ('source', 'Solidity.FixedCopy', 'Solidity/AST.lean', 'fixed-to-dynamic/fixed copy compatibility evidence'),
             ('admission', 'Solidity.Frontend.staticCompilerLength_agrees', 'Solidity/Frontend/SolcJson/Body.lean', 'constant length evaluation agrees with solc metadata'),
-            ('backend', 'Solidity.Evm.size_fixed', 'Solidity/Evm/Layout.lean', 'fixed-array layout size'),
+            ('backend', 'Solidity.Evm.size_fixed', 'Solidity/Semantics/Storage/TypeLayout.lean', 'fixed-array layout size'),
             ('backend', 'Solidity.Evm.Sto.checkIndex_fixed', 'Solidity/Evm/StorageLemmas.lean', 'compiled fixed bounds check agrees'),
         ],
         'fixedBytesTypes': [
@@ -2681,7 +2681,7 @@ class D:
             ('source', 'Solidity.Ty.isMapping', 'Solidity/AST.lean', 'mapping reference type with primitive key'),
             ('source', 'Solidity.Semantics.tyHasMapping', 'Solidity/AST.lean', 'guards mapping-carrying copies as undefined'),
             ('admission', 'Solidity.Frontend.publicGetterPlan', 'Solidity/Frontend/SolcJson/Getters.lean', 'named getter components for mapping state'),
-            ('backend', 'Solidity.Evm.size_mapping', 'Solidity/Evm/Layout.lean', 'mapping layout occupies one root slot'),
+            ('backend', 'Solidity.Evm.size_mapping', 'Solidity/Semantics/Storage/TypeLayout.lean', 'mapping layout occupies one root slot'),
         ],
         'memberAccess': [
             ('admission', 'Solidity.Frontend.Admission.magicMember', 'Solidity/Frontend/SolcJson/Admission.lean', 'classifies block/msg/tx/abi/address/type members'),
@@ -2981,7 +2981,7 @@ class D:
         'structDeclarations': [
             ('lowering', 'Solidity.Frontend.readStructs', 'Solidity/Frontend/SolcJson/Body.lean', 'imports struct members in order'),
             ('source', 'Solidity.TypeGraph.Schema.no_inline_cycle', 'Solidity/TypeGraph.lean', 'no inline recursive struct cycle'),
-            ('backend', 'Solidity.Evm.size_struct', 'Solidity/Evm/Layout.lean', 'storage struct layout size'),
+            ('backend', 'Solidity.Evm.size_struct', 'Solidity/Semantics/Storage/TypeLayout.lean', 'storage struct layout size'),
             ('backend', 'Solidity.Evm.Memory.readField_correct', 'Solidity/Evm/MemoryStruct.lean', 'memory field read correct'),
         ],
         'structTypes': [
@@ -3296,7 +3296,7 @@ class D:
         'variableDeclarations': ['Unset storage aliases are dead and unreadable (R16); reference-element/nested memory declarations off the memory path (R28)', 'Tuple declarations (elabTuple) and memory declarations do not compile on the core path (declMem => none)', 'No proof that declaration identity/initializer capture order survives import lowering'],
         'visibility': ["Access enforcement is solc's; no Lean check", 'No external dispatch in backend (R04)', 'Remaining visibility distinctions listed as Left in declarations-metadata.md'],
         'whileStatement': ['Loop bodies that push, pay, pop or change fragment flags are rejected (R21); no loops on memory path (R22)', 'Divergence is matched classically against machine fault; no gas-bounded prefix theorem (R38)', 'No correctness theorem for the lowerLoop flag encoding'],
-        'worldAssumptions': ['Not approved (G00 Q2): the premise must be replaced by the callee semantics of D02/D12, not discharged as stated', 'Compiler world is balances only; recipient code not run (R33)', 'msg.sender != this premise not imposed (solc-alignment)'],
+        'worldAssumptions': ['Not approved (Profile Q2): the premise must be replaced by the callee semantics of D02/D12, not discharged as stated', 'Compiler world is balances only; recipient code not run (R33)', 'msg.sender != this premise not imposed (solc-alignment)'],
         'wrapUnwrap': ['Admission gives no distinct tag (memberAccess only). Multi-argument wrap/unwrap is refused.', 'UDVTs are erased to uint before the compiler (R13), with no nominal-check theorem. Nominal UDVT slices are refused.'],
     }
 
@@ -3329,19 +3329,19 @@ class D:
         ('schedule', 'G44.02', 'G45.04', "V25 runs beside V26: add V26 to V25's prerequisites, or split artifact layout (G44.02) from relocation (G45.04) with a deferred final check"),
     ]
     ACK_MODULES = {
-        'Solidity.Evm.Layout': ('G06 G24.03 G25', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.Exp': ('G06 G24.03 G25', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Layout': ('G06 G24.03 G25', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Exp': ('G06 G24.03 G25', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
         'Solidity.Semantics.RevertData': ('G01 G06 G16 G21', 'intrinsic semantics: later edits are conservative extensions; each edit re-runs the dependent lowering proofs and the Bridge in the integrated build'),
-        'Solidity.Evm.Signed': ('G06 G24.03 G25', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.Machine': ('G06 G24.01 G27.05', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.Stmt': ('G06 G24.03 G28 G30 G38 G43', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.Compile': ('G06 G24.03 G29.01 G37.01', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.Sim': ('G06 G24.02 G43', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.SimLemmas': ('G06 G24.02 G31', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.Repr': ('G06 G24.02 G27.01 G27.02', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.StorageLemmas': ('G06 G24.02 G27.03', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.Correct': ('G06 G24.03 G36.01', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
-        'Solidity.Evm.Expr': ('G06 G24.03 G26', "after the G24 foundation freeze (G03 Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Signed': ('G06 G24.03 G25', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Machine': ('G06 G24.01 G27.05', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Stmt': ('G06 G24.03 G28 G30 G38 G43', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Compile': ('G06 G24.03 G29.01 G37.01', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Sim': ('G06 G24.02 G43', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.SimLemmas': ('G06 G24.02 G31', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Repr': ('G06 G24.02 G27.01 G27.02', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.StorageLemmas': ('G06 G24.02 G27.03', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Correct': ('G06 G24.03 G36.01', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
+        'Solidity.Evm.Expr': ('G06 G24.03 G26', "after the G24 foundation freeze (Ledger Q1) only the earlier wave-0 interfaces sit below these edits: G06's Bridge seed (and, for `Machine`, G01's contracts) imports the module, so `check-bridge.sh` and the default build recheck them after each freeze child and each later extension; the extensions may not change the frozen signatures"),
         'Solidity.Frontend.Source': ('G05 G12 G15', "provenance and pins: G05 fixes the certificate interface first; G12/G15 extend it; untrusted solc adapter (G01 frontend boundary): the checked frontend of G08–G15 lives in new modules, so edits here only re-run the adapter's regressions; wave-1 packages may not depend on adapter internals for their certificates"),
         'Solidity.Frontend.SourceUnits': ('G05 G12', "untrusted solc adapter (G01 frontend boundary): the checked frontend of G08–G15 lives in new modules, so edits here only re-run the adapter's regressions; wave-1 packages may not depend on adapter internals for their certificates"),
         'Solidity.RevertBytes': ('G01 G06 G16 G17 G18.01 G18.02 G18.03 G18.04 G18.05 G19 G21', 'intrinsic semantics: later edits are conservative extensions (new constructors or lemmas); each edit re-runs the dependent lowering proofs and the Bridge in the integrated build'),

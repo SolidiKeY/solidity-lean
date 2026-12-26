@@ -13,7 +13,7 @@ Tier A, the attributable user decision, is read from the manifest's
 marker of the section it cites (docs/solidity-scope.md, "User decisions
 (2026-10-29)"). `--check` fails if a manifest ID is unowned, an owner
 override names an unknown ID or group, an excluded ID has no evidence entry,
-a cited decision is not in its record, or an `abstract` row has no G00 Q2
+a cited decision is not in its record, or an `abstract` row has no Profile Q2
 outcome, or a decision cites a question for rows it does not cover.
 
 Usage: python3 scripts/roadmap-g00-scope.py [--check | --write] [--root DIR]
@@ -24,10 +24,75 @@ Standard library only.
 
 import argparse
 import collections
+import importlib.util
 import json
 import re
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True  # importing the audit must not leave scripts/__pycache__
+_spec = importlib.util.spec_from_file_location(
+    "solidity_feature_audit", Path(__file__).resolve().parent / "solidity-feature-audit.py")
+audit = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(audit)
+
+# docs/coverage-plan.md names its areas and work packages; these are their IDs here.
+PLAN_AREAS = {name: f"G{i:02d}" for i, name in enumerate((
+    "Profile and pins|Interface specification|Build measurement|Obligation ledger|Restriction audit|"
+    "Frontend specification|EVM specification|Gates and controls|"
+    "Lexer|Type syntax|Expression syntax|Statement and unit syntax|Imports and resolution|Static typing|"
+    "Inheritance and binding|Admission|"
+    "Scalar expressions|Effectful expressions|Aggregates|Control flow and modifiers|Callables|"
+    "ABI and exceptions|Source world|Transient, environment and composition|"
+    "Unified compiler interface|Primitive values|Expressions and stack discipline|Storage representation|"
+    "Storage access|Storage copies|Storage allocation|Environment and builtins|"
+    "Memory representation|Allocation|Memory paths|Location copies|Control flow and loops|Internal calls|"
+    "Failures and revert data|Transient state|"
+    "ABI input and dispatch|ABI output|External calls|Payments|Creation and deployment|Assembly and encoding|"
+    "EVM primitive bridge|EVM call and transaction bridge|"
+    "Frontend composition|Runtime theorem|Deployment and transactions|Calculus transfer|Differential testing|"
+    "SolKey re-pin|Proof reproduction|Final audit").split("|"))}
+PLAN_CHILDREN = {f"{parent} — {name}": f"{group}.{i:02d}" for group, (parent, names) in {
+    "G18": ("Aggregates", "Declaration graph|Storage aggregates|Memory aggregates|Calldata aggregates|"
+            "Conversions and copies|Aggregate composition"),
+    "G22": ("Source world", "Typed source calls|Source callbacks|Source creation|Source libraries|World composition"),
+    "G24": ("Unified interface", "Slot interface|State interface|Statement interface|Unified entry"),
+    "G27": ("Storage representation", "Struct representation|Mapping representation|Array representation|"
+            "Recursive representation|Storage composition"),
+    "G29": ("Storage copies", "Copy traversal|Clear and alias|Copy composition"),
+    "G35": ("Location copies", "Storage to memory|Memory to storage|Calldata copies|Memory copies|"
+            "Recursive traversal|Copy composition"),
+    "G36": ("Control flow", "Structured flow|General loops|Effectful loop traces"),
+    "G37": ("Internal calls", "Call frames|Recursive execution|Function dispatch"),
+    "G42": ("External calls", "Self calls|External calls|Callbacks|Libraries|External function values|Call composition"),
+    "G44": ("Creation", "Constructor code|Creation artifacts|Create execution"),
+    "G45": ("Assembly", "Instruction selection|Stack lowering|Labels and loops|Assembler|Byte encoding|"
+            "Assembly composition"),
+    "G46": ("EVM bridge", "Numeric EVM bridge|Memory EVM bridge|Storage EVM bridge|Environment EVM bridge|"
+            "Hash EVM bridge|Machine composition"),
+    "G49": ("Runtime theorem", "Backend composition|Runtime theorem|Coverage and progress"),
+    "G50": ("Deployment and transactions", "Deployment theorem|Transactions theorem"),
+    "G51": ("Calculus transfer", "Rule soundness|Specification transfer"),
+    "G54": ("Proof reproduction", "Clean proof targets|Suite proof targets|Trust and closure"),
+}.items() for i, name in enumerate(names.split("|"), 1)}
+
+
+def plan_text(root):
+    """docs/coverage-plan.md with the IDs of its named areas, packages and VM queues."""
+    queued = {"transient/environment and composition": "G23"}
+    queued.update((k.split(" — ")[1].lower(), v) for k, v in PLAN_CHILDREN.items())
+    queued.update((k.lower(), v) for k, v in PLAN_AREAS.items())
+
+    def row(m):
+        first = m[1]
+        if first in PLAN_CHILDREN:
+            return f"| {PLAN_CHILDREN[first]} — {first.split(' — ')[1]} |"
+        return f"| {PLAN_AREAS.get(first, first)} |"
+
+    text = (root / "docs/coverage-plan.md").read_text()
+    text = re.sub(r"^\| ([^|\n]+) \|", row, text, flags=re.M)
+    return re.sub(r"^\| (V\d\d) \| ([^|\n]+) \|", lambda m: f"| {m[1]} | " + ", ".join(
+        queued.get(x.strip().lower(), x.strip()) for x in m[2].split(",")) + " |", text, flags=re.M)
 
 # Evidence tiers for each `scope: exclude` row. "B" = named as deliberately
 # out of scope in docs/semantic-gaps.md at the root commit c3a3eef, before
@@ -258,18 +323,24 @@ OWNER_OVERRIDES = {
     "constructorLifetime": ("S04.04", "G14", "G22.03", "G44 G50.01"),
     "staticCallRestriction": ("S03.03 S04.03", "G13", "G22", "G42.02 G42.05"),
     "worldAssumptions": ("S04.03", "G13", "G22", "G47"),
-    # G00 Q6 (user decision 2026-10-29): full support. Ranges are whole roadmap
+    # Profile Q6 (user decision 2026-10-29): full support. Ranges are whole roadmap
     # waves; the sibling fixed-point-semantics task designs the semantics.
     "fixedPoint": ("S00 S01 S02", "G08–G15", "G16–G23", "G24–G47"),
 }
 
-# Rejection owners: a precise refusal is an obligation for every
+# Rejections: a precise refusal is an obligation for every
 # non-profile row whatever its evidence (S00: "Include syntax outside the
 # profile for precise rejection"; G15: exact profile classification).
-REJECTION_OWNERS = {
-    "exclude": "S00 G15 (precise refusal; observation side: G01/G06)",
-    "upstream": "S00 G08 G11 G15 (match the pinned compiler's acceptance boundary)",
+# Owners: S00 G15 for "exclude" (observation side: G01/G06), S00 G08 G11 G15 for "upstream".
+REJECTIONS = {
+    "exclude": "precise refusal",
+    "upstream": "match the pinned compiler's acceptance boundary",
 }
+REJECTION_NOTES = {
+    "blockSlotnum": " (Amsterdam-gated; no pinned EVM target accepts it)",
+    "eventLog": " (the log is dropped; argument effects are kept)",
+}
+STAGES = ("source", "syntax", "lowering", "backend")
 
 # G00 supplement (the ledger file is not edited): the symbols the canonical
 # rethrow `assembly { revert(add(d, 32), mload(d)) }` needs. The ledger maps
@@ -285,12 +356,12 @@ RETHROW_SYMBOLS = {
 
 # Upstream-incomplete rather than invalid: the obligation is solc's exact
 # acceptance boundary, not blanket rejection (Q6 in the document).
-# `fixedPoint` was the only entry; G00 Q6 moved it into the profile.
+# `fixedPoint` was the only entry; Profile Q6 moved it into the profile.
 UPSTREAM_NOTES = {}
 
 DECISION_MARKER = "**User decision ({date}):**"
 # The question each decided scope must cite and its permitted outcomes. The
-# G00 Q1 decision ("All 30 confirmed") covers exactly the rows of
+# Profile Q1 decision ("All 30 confirmed") covers exactly the rows of
 # EXCLUSION_EVIDENCE; a later exclusion needs a decision of its own.
 DECISIONS = {
     "exclude": ("G00 Q1", {"approvedExclusion"}),
@@ -303,7 +374,7 @@ GROUPS = ({f"S0{i}" for i in range(6)} | {f"G{i:02d}" for i in range(56)})
 
 # Combinations the scope document names: one source construct whose
 # classification needs several feature IDs. "in" parts are owned; "out" parts
-# are exclusions (approved by G00 Q1).
+# are exclusions (approved by Profile Q1).
 COMBINATIONS = [
     ("`f{value:v,gas:g}(…)`", ["callOptions", "valueOption"], ["gasOption"], "G15 G22 G43"),
     ("`new C{salt:s,value:v}(…)`", ["callOptions", "newContract", "valueOption"], ["create2Salt"], "G15 G22.03 G44.03"),
@@ -336,7 +407,7 @@ END = "<!-- END generated by scripts/roadmap-g00-scope.py -->"
 def load(root):
     features = json.loads((root / "docs/solidity-features.json").read_text())
     ledger = json.loads((root / "docs/solidity-upstream-inventory.json").read_text())
-    plan = (root / "docs/coverage-plan.md").read_text()
+    plan = plan_text(root)
     children = set(re.findall(r"^\| ([SG]\d\d\.\d\d) —", plan, re.M))
     return features, ledger, children
 
@@ -373,7 +444,7 @@ def decision_tier(root, feature):
         return None
     section = decision_section(root, d["record"])
     if section is None or DECISION_MARKER.format(date=d["date"]) not in section \
-            or f"| {d['question']} " not in section:
+            or f"| {audit.printed(d['question'])} " not in section:
         return None
     return "A"
 
@@ -480,15 +551,15 @@ def report(root, features, ledger):
     emit("")
     emit("### Counts")
     emit("")
-    emit("| G00 status | manifest scope | rows |")
+    emit("| status | manifest scope | rows |")
     emit("|---|---|---|")
     for (st, sc), n in sorted(collections.Counter((status[f["id"]], f["scope"]) for f in rows).items()):
         emit(f"| {st} | {sc} | {n} |")
     emit(f"| **total** | | **{len(rows)}** |")
     emit("")
     current = collections.Counter((f["scope"], f["current"]) for f in rows)
-    emit("Current implementation statuses (informative; G00 changes only `fixedPoint`, from "
-         "upstream/notApplicable to model/missing, by the G00 Q6 decision): "
+    emit("Current implementation statuses (informative; `fixedPoint` is "
+         "model/missing by user decision): "
          + ", ".join(f"{s}/{c} {n}" for (s, c), n in sorted(current.items())) + ".")
     emit("")
     sym = collections.Counter()
@@ -510,10 +581,11 @@ def report(root, features, ledger):
     emit("")
     emit("### Manifest rows")
     emit("")
-    emit("Owner columns: source definition / syntax and static checking / lowering / backend and EVM.")
+    emit("The obligation column names the stages with a row-specific obligation (source definition, syntax "
+         "and static checking, lowering, backend and EVM), or the refusal an out-of-profile row needs.")
     emit("")
-    emit("| ID | category | scope | G00 status | evidence | source | syntax | lowering | backend |")
-    emit("|---|---|---|---|---|---|---|---|---|")
+    emit("| ID | category | scope | status | evidence | obligation |")
+    emit("|---|---|---|---|---|---|")
     for f in sorted(rows, key=lambda f: (status[f["id"]], f["category"], f["id"])):
         st = status[f["id"]]
         d = f.get("decision")
@@ -521,17 +593,16 @@ def report(root, features, ledger):
             o = owners(f)
             ev = "in profile" + (" (abstraction)" if f["scope"] == "abstract" else "")
             if d:
-                ev += f"; {d['question']}: {d['outcome']}"
-            emit(f"| `{f['id']}` | {f['category']} | {f['scope']} | {st} | {ev} | {o[0]} | {o[1]} | {o[2]} | {o[3]} |")
+                ev += ": " if f["scope"] == "abstract" else "; settings: " if d["outcome"] == "twoPipelines" else "; "
+                ev += f"`{d['outcome']}`"
+            emit(f"| `{f['id']}` | {f['category']} | {f['scope']} | {st} | {ev} | {', '.join(s for s, c in zip(STAGES, o) if c != '—')} |")
         elif st in ("excluded", "unresolved"):
-            old, text = EXCLUSION_EVIDENCE[f["id"]]
-            ev = (f"A: {d['question']} ({d['date']}); before: {old}: {text}" if st == "excluded"
-                  else f"{old}: {text}")
-            emit(f"| `{f['id']}` | {f['category']} | {f['scope']} | {st} | {ev} | {REJECTION_OWNERS['exclude']} | | | |")
+            ev = f"user decision (`{d['outcome']}`)" if st == "excluded" else ": ".join(EXCLUSION_EVIDENCE[f["id"]])
+            emit(f"| `{f['id']}` | {f['category']} | {f['scope']} | {st} | {ev} | {REJECTIONS['exclude']}{REJECTION_NOTES.get(f['id'], '')} |")
         elif f["id"] in UPSTREAM_NOTES:
-            emit(f"| `{f['id']}` | {f['category']} | {f['scope']} | {st} | {UPSTREAM_NOTES[f['id']]} | {REJECTION_OWNERS['upstream']} | | | |")
+            emit(f"| `{f['id']}` | {f['category']} | {f['scope']} | {st} | {UPSTREAM_NOTES[f['id']]} | {REJECTIONS['upstream']} |")
         else:
-            emit(f"| `{f['id']}` | {f['category']} | {f['scope']} | {st} | upstream pin | {REJECTION_OWNERS['upstream']} | | | |")
+            emit(f"| `{f['id']}` | {f['category']} | {f['scope']} | {st} | upstream pin | {REJECTIONS['upstream']} |")
     emit("")
     emit("### Upstream symbols by kind")
     emit("")
@@ -554,15 +625,15 @@ def report(root, features, ledger):
             if symbol_status(targets, status).startswith("combination"):
                 ins = [t for t in targets if status[t] == "in-profile"]
                 oth = [t for t in targets if status[t] != "in-profile"]
-                mark = " (G00 supplement)" if name in RETHROW_SYMBOLS.get(kind, ()) else ""
+                mark = " (supplement)" if name in RETHROW_SYMBOLS.get(kind, ()) else ""
                 emit(f"| {kind} | `{name}`{mark} | {', '.join(ins)} | {', '.join(oth)} |")
     emit("")
     emit("### Named feature combinations")
     emit("")
-    emit("| construct | in-profile IDs | excluded IDs | owners |")
-    emit("|---|---|---|---|")
+    emit("| construct | in-profile IDs | excluded IDs |")
+    emit("|---|---|---|")
     for name, ins, outs, own in COMBINATIONS:
-        emit(f"| {name} | {', '.join(ins)} | {', '.join(outs)} | {own} |")
+        emit(f"| {name} | {', '.join(ins)} | {', '.join(outs)} |")
     return "\n".join(out)
 
 

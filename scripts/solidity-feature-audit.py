@@ -199,6 +199,16 @@ def render_lean_info(data):
               'end Solidity.Language', '']
     return '\n'.join(lines)
 
+# The manifest keeps its stored labels (scripts/check-feature-citations-compat.test.py
+# validates an old manifest that uses them); reports and docs/solidity-scope.md use these.
+PRINTED_LABELS = {'G00 Q': 'Profile Q', 'G01 Q': 'Interfaces Q', 'G04 Q': 'Restrictions Q',
+                  'followsG01': 'followsInterfaces', 'G47': 'the EVM call and transaction bridge'}
+
+
+def printed(text):
+    return re.sub(r'\b(?:G0[014] Q(?=\d)|(?:followsG01|G47)\b)', lambda m: PRINTED_LABELS[m[0]], text)
+
+
 def render_report(data):
     up = data['upstream']
     base = f"https://github.com/{up['repository']}/blob/{up['commit']}/"
@@ -223,10 +233,10 @@ def render_report(data):
             refs += ''.join(f'; [local](../{p})' for p in r['localEvidence'])
             if 'decision' in r:
                 d = r['decision']
-                refs += f"; [decision {d['question']}, {d['date']}](../{d['record']}): {d['outcome']}"
-                refs += f" — {d['note']}" if 'note' in d else ''
+                refs += f"; [decision {printed(d['question'])}, {d['date']}](../{d['record']}): {printed(d['outcome'])}"
+                refs += f" — {printed(d['note'])}" if 'note' in d else ''
             safe = lambda s: s.replace('|', '&#124;').replace('\n', ' ')
-            out += [f"| `{r['id']}`<br><code>{safe(html.escape(r['syntax']))}</code> | {r['scope']} | {r['current']} | {safe(r['requirement'])} | {refs} |"]
+            out += [f"| `{r['id']}`<br><code>{safe(html.escape(r['syntax']))}</code> | {r['scope']} | {r['current']} | {safe(printed(r['requirement']))} | {refs} |"]
         out += ['']
     return '\n'.join(out)
 
@@ -270,7 +280,7 @@ def validate_decision(r):
     scopes, outcomes = DECISION_OUTCOMES[d['question']]
     assert r['scope'] in scopes and d['outcome'] in outcomes, (r['id'], d)
     section, marker = decision_marker(d['record'], d['date'])
-    assert marker in section and f"| {d['question']} " in section, ('decision not in record', r['id'], d)
+    assert marker in section and f"| {printed(d['question'])} " in section, ('decision not in record', r['id'], d)
 
 
 def validate(data, ledger, upstream=None):
