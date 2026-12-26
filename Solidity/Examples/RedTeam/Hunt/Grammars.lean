@@ -419,8 +419,10 @@ end Texts
 
 open Lean Elab Command in
 run_elab do
-  for target in [``TwoTrees.parses_not_functional, ``TwoTrees.same_tokens, ``TwoTrees.parser_choice,
-      ``Oversized.parsed, ``Oversized.well_typed, ``Oversized.unbounded, ``FunctionTypes.parsed,
+  for target in [``TwoTrees.both_parse, ``TwoTrees.parses_not_functional, ``TwoTrees.same_tokens,
+      ``TwoTrees.parser_choice,
+      ``Oversized.parsed, ``Oversized.folds, ``Oversized.well_typed, ``Oversized.unbounded,
+      ``FunctionTypes.parsed,
       ``FunctionTypes.well_typed, ``BranchDeclaration.parsed, ``BranchDeclaration.if_refused,
       ``BranchDeclaration.else_refused, ``BranchDeclaration.loops_refused, ``HexUnit.parsed,
       ``HexUnit.refused, ``AddressLike.parsed, ``AddressLike.refused,
@@ -434,21 +436,5 @@ run_elab do
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do
       throwError "unexpected logical dependencies for {target}: {dependencies}"
-
-/-- info: 'Solidity.HuntGrammars.TwoTrees.parses_not_functional' depends on axioms: [propext] -/
-#guard_msgs in
-#print axioms TwoTrees.parses_not_functional
-
-/-- info: 'Solidity.HuntGrammars.Oversized.well_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Oversized.well_typed
-
-/-- info: 'Solidity.HuntGrammars.FunctionTypes.well_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms FunctionTypes.well_typed
-
-/-- info: 'Solidity.HuntGrammars.FractionUnderscore.try_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms FractionUnderscore.try_typed
 
 end Solidity.HuntGrammars
