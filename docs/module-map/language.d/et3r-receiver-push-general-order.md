@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/ReceiverPushDecreasesV2.lean` | The Stmt arm's decreases at `f(args).push(a);` from the receiver-push bounds in any well-founded order; version 1 is the instance at `Nat`. |
+| `Examples/ElabTotal/ReceiverPushDecreasesV2.lean` | The version 2 bounds and decrease at a lexicographic potential in `Nat × Nat`; the statement of version 1's `receiverPush` derived from version 2. |

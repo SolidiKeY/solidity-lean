@@ -302,9 +302,13 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
+import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.TryDecreasesV2
 import Solidity.Correctness.Elab.KnotV2Assembled
@@ -670,6 +674,7 @@ import Solidity.Semantics.Surface.LowerCorrect.Sequence
 import Solidity.Semantics.Surface.LowerCorrect.Straight
 import Solidity.Semantics.Surface.LowerCorrect.Thinned
 import Solidity.Semantics.Surface.LowerCorrect.Top
+import Solidity.Semantics.Surface.Unroll
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
