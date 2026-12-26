@@ -481,13 +481,11 @@ theorem reveal_not_total (ens frame : Fml StateMachine Olds) :
 
 /-! ## Axioms -/
 
-/-- info: 'Solidity.Examples.TotalSpecs.StateMachine.reveal_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms reveal_valid
-
+/- Every headline theorem depends on no more than the three standard axioms. -/
 open Lean Elab Command in run_elab do
   let decls := [``timed_run, ``timed_cases, ``bid_total, ``reveal_total, ``g_total, ``h_total,
-    ``i_total, ``stage_never_lowered, ``bid_valid, ``reveal_not_total]
+    ``i_total, ``stage_never_lowered, ``bid_valid, ``reveal_valid,
+    ``reveal_not_total]
   let ((), s) := ((decls.forM CollectAxioms.collect).run (← getEnv)).run {}
   unless s.axioms.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
     throwError "unexpected logical dependencies: {s.axioms}"
