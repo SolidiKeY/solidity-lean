@@ -367,6 +367,7 @@ import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
 import Solidity.Examples.ElabTotal.HoistCallArgumentsConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
 import Solidity.Examples.ElabTotal.HoistCallTailDecreases
+import Solidity.Examples.ElabTotal.HoistCallTailDecreasesV2
 import Solidity.Examples.ElabTotal.HoistCompoundAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistConditional
 import Solidity.Examples.ElabTotal.HoistCongruence
@@ -974,6 +975,9 @@ import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
 import Solidity.Examples.RedTeam.Hunt.BackendCompiler
+import Solidity.Examples.RedTeam.Hunt.CallPatterns
+import Solidity.Examples.RedTeam.Hunt.PartialVerification
+import Solidity.Examples.RedTeam.Hunt.TotalSpecs
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
@@ -1005,6 +1009,7 @@ import Solidity.Examples.Reentrancy.CrossFunction
 import Solidity.Examples.Reentrancy.Locked
 import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Position
+import Solidity.Examples.Reentrancy.PushPull
 import Solidity.Examples.Reentrancy.ReadOnly
 import Solidity.Examples.Reentrancy.Vault
 import Solidity.Examples.Roadmap.V16.AbiEntryConsumer
@@ -1351,7 +1356,11 @@ import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.BitMap
+import Solidity.Examples.TotalSpecs.BondingCurve
+import Solidity.Examples.TotalSpecs.BubbleSort
 import Solidity.Examples.TotalSpecs.Burnable
+import Solidity.Examples.TotalSpecs.ByteAt
+import Solidity.Examples.TotalSpecs.CappedSupply
 import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
@@ -1373,8 +1382,11 @@ import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.HardhatToken
 import Solidity.Examples.TotalSpecs.HexDigit
+import Solidity.Examples.TotalSpecs.InsertionSort
+import Solidity.Examples.TotalSpecs.IsSorted
 import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest
+import Solidity.Examples.TotalSpecs.LinearSearch
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.MinMax
@@ -1390,9 +1402,14 @@ import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.PaymentSplitter
+import Solidity.Examples.TotalSpecs.PrefixSums
 import Solidity.Examples.TotalSpecs.Queue
+import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
+import Solidity.Examples.TotalSpecs.Rotate
+import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
+import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
