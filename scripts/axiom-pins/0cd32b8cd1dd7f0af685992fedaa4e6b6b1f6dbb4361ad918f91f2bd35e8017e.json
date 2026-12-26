@@ -3,25 +3,8 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_encoderBounds": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_memberBounds": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_bounds": [
   "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_scopeBounds": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_within_conflict": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.potential_encoding_unbounded": [
   "Quot.sound",
   "propext"
  ]

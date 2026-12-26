@@ -480,17 +480,18 @@ theorem pair_scopeBounds (C : Contract) : ScopeBoundsV2 (pair C) where
   checked o ss sc ho t ht := pair_lt (stmtLevel_child (s := .checked o ss) (.head _) ht)
     ((potential_scopeBounds C).checked o ss sc ho t ht)
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.potential_encoding_unbounded' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms potential_encoding_unbounded
+/-- `C` alone fails over all types; the pair meets each list of inequalities above but `MemberBounds` at `Within`. -/
+theorem pair_bounds (C : Contract) :
+    (∀ [FreshNames] sc r q v cutoff, ¬∀ (t : AbiTy) st m ss st' m',
+      abiTupleWriteGen r [(t, v)] q sc st m = .ok ((ss, st'), m') → ∀ s ∈ ss, potential C (.stmt s) sc < cutoff) ∧
+    (∀ f args sc, f ∈ encoders → EncoderBounds (EncStmt fun v => level v ≤ levels args) (pair C) (.call f args) sc) ∧
+    MemberBoundsV2 C (PairWithin C) (pair C) ∧ ¬ MemberBoundsV2 C (Within C) (pair C) ∧ ScopeBoundsV2 (pair C) :=
+  ⟨potential_encoding_unbounded C, fun f args sc h => pair_encoderBounds C f args h sc, pair_memberBounds C,
+    pair_within_conflict C, pair_scopeBounds C⟩
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.abiTupleWriteGen_enc' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms abiTupleWriteGen_enc
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.pair_encoderBounds' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms pair_encoderBounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.pair_memberBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms pair_memberBounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.pair_within_conflict' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms pair_within_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.pair_scopeBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms pair_scopeBounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.pair_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms pair_bounds
 
 end Solidity.ElabKnotLaws.RankClosed
