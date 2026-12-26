@@ -65,7 +65,7 @@ Elab.KnotStable.HoistSliceLengthRefusal	1010	c06a57018b78f631
 Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
 Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallLexLift	11376	c06a57018b78f631
-Elab.KnotStable.RankClosed.DeclaredCallValue	31672	c06a57018b78f631
+Elab.KnotStable.RankClosed.DeclaredCallValue	14848	c06a57018b78f631
 Elab.KnotStable.RankClosed.Dispatch	93006	c06a57018b78f631
 Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142256	c06a57018b78f631
