@@ -1,3 +1,5 @@
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.BoundsV2
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 /-!
@@ -5,16 +7,20 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 `stmtCodings sc s` is the largest `codings sc` of an expression of the statement `s`, at any
 depth: in its blocks, branches, loop conditions and loop bodies. `count u` is the same measure
-of an expression at any charge `u` of the called names. The generators below
-need only that the cast `uint8` is free.
+of an expression at any charge `u` of the called names (`stmtLevel` of `EncoderCosts` is it at one
+fixed charge, which does not see the scope). The generators and encoders below need only that
+the cast `uint8` is free.
 
 * `size_below`, `tupleSize_below`: the statements and the size that `abiSizeGen` and
   `abiTupleSizeGen` return count no more than the value, or the members, at every type.
 * `writeGen_below`, `tupleWrite_below`: the same for the statements of `abiWriteGen` and
-  `abiTupleWriteGen`, at every buffer name and position.
+  `abiTupleWriteGen`, at every buffer name and position. Both follow from `EncodedSyntax`.
+* `nested_hold`: the same for each statement that the nested encoder `EncodingM.nested`
+  elaborates, over its arguments and its selector.
 
-None of them raises the count. The encoders that call these generators are not treated here. No
-potential is defined, and this does not prove `Solidity.Goals.elabKernelTotal`, which stays open.
+None of them raises the count. The flat and packed encoders, and the drop below the call that
+encodes, are not treated here. No potential is defined, and this does not prove
+`Solidity.Goals.elabKernelTotal`, which stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EncoderCodings
 open Semantics ElabV3 ElabControlProof ElabAgree ElabAgree.HoistConditional
@@ -222,128 +228,66 @@ end Rules
 end Walk
 open Walk
 
-/-- The elaborator itself requests nothing. -/
-instance : Walk ElabM where
-  Holds := fun _ {_} x Q => Obs x Q
-  lift x := x
-  lifted h := h
-  done := obs_pure
-  next := obs_bind
-
 /-! ## The size and write generators, at every type -/
 
 section Generators
 variable [FreshNames]
 
-private theorem seqSize {e : AbiTy} {L : RawExpr} {elem : RawExpr → RawExpr} (hL : count u L ≤ n)
-    (ih : ∀ i, Obs (abiSizeGen e (elem (.name i))) (Sized u n)) :
-    Obs (abiSeqSizeGen e L elem) (Sized u n) := by
-  rw [abiSeqSizeGen_eq]
-  exact obs_any fun _ => obs_any fun i => obs_bind (ih i) fun _ ⟨hs, hn⟩ => obs_pure (by fits)
+omit [FreshNames] in
+theorem word_le {V : RawExpr → Prop} (hV : ∀ v, V v → count u v ≤ n) {e : RawExpr}
+    (h : Word V e) : count u e ≤ n := by
+  induction h with
+  | input h => exact hV _ h
+  | _ => fits
 
-private theorem tupleSize {ms : List (AbiTy × RawExpr)}
-    (ih : ∀ m ∈ ms, Obs (abiSizeGen m.1 m.2) (Sized u n)) :
-    Obs (abiTupleSizeGen ms) (Sized u n) := by
-  rw [abiTupleSizeGen_eq]
-  refine obs_bind (P := fun w => Below u n w.1 ∧ count u w.2 ≤ n)
-    (loop (M := ElabM) (Φ := fun _ => True) _ _ (by fits) fun m hm s hs => ?_)
-    fun _ h => obs_pure h
-  dsimp only
-  split
-  · exact obs_bind (ih m hm) fun _ ⟨hs, hn⟩ => obs_pure (by simp only [Keeps]; fits)
-  · exact obs_pure hs
-
-/-- The size of a value counts no more than the value, at every type. -/
-theorem size_below (t : AbiTy) (v : RawExpr) (hv : count u v ≤ n) :
-    Obs (abiSizeGen t v) (Sized u n) := by
-  induction h : sizeOf t using Nat.strongRecOn generalizing t v with
-  | ind _ ih =>
-  subst h
-  rw [abiSizeGen_eq]
-  dsimp only
-  split
-  · refine obs_pure ?_; fits
-  simp only [pure_bind]
-  split
-  · refine obs_pure ?_; fits
-  · split
-    · refine obs_pure ?_; fits
-    · refine obs_bind (seqSize (n := n) (by fits) fun i => ih _ (by simp <;> omega) _ _ (by fits) rfl)
-        fun _ ⟨hs, hn⟩ => obs_pure ?_
-      fits
-  · exact seqSize (by fits) fun i => ih _ (by simp <;> omega) _ _ (by fits) rfl
-  · refine tupleSize fun m hm => ?_
-    obtain ⟨⟨f, mt⟩, h, rfl⟩ := List.mem_map.mp hm
-    have := List.sizeOf_lt_of_mem h
-    exact ih _ (by simp at *; omega) mt _ (by fits) rfl
-  · refine obs_pure ?_; fits
-
-/-- The size of a tuple counts no more than its members. -/
-theorem tupleSize_below {ms : List (AbiTy × RawExpr)} (hv : ∀ m ∈ ms, count u m.2 ≤ n) :
-    Obs (abiTupleSizeGen ms) (Sized u n) := tupleSize fun m hm => size_below m.1 m.2 (hv m hm)
+omit [FreshNames] in
+/-- The encoders' statements over `V` count no more than `V`. -/
+theorem encoded_le (byte : u "uint8" = 0) {V : RawExpr → Prop} (hV : ∀ v, V v → count u v ≤ n)
+    {s : RawStmt} (h : Encoded V s) : stmtCount u s ≤ n := by
+  induction h with
+  | word _ _ _ h | memory _ _ h => have := word_le hV h; fits
+  | assign h h' => exact written.2.2.1 _ _ |>.mpr ⟨word_le hV h, word_le hV h'⟩
+  | loop h _ ih => exact written.2.2.2 _ _ |>.mpr ⟨word_le hV h, ih⟩
+  | @byte l w m h h' =>
+    refine written.2.2.1 _ _ |>.mpr ⟨word_le hV h, ?_⟩
+    have : count u w ≤ n := word_le (fun _ h => h.elim) h'
+    change u "uint8" + max (count u (.binop .shr w _)) 0 ≤ n
+    simpa [parts, byte] using this
 
 variable (byte : u "uint8" = 0)
 include byte
 
-private theorem seqWrite {r q : String} {e : AbiTy} {L : RawExpr} {elem : RawExpr → RawExpr}
-    (hL : count u L ≤ n) (he : ∀ i, count u (elem (.name i)) ≤ n)
-    (ih : ∀ i p, Obs (abiWriteGen r e (elem (.name i)) p) (Below u n)) :
-    Obs (abiSeqWriteGen r e L elem q) (Below u n) := by
-  rw [abiSeqWriteGen_eq]
-  refine obs_any fun i => obs_any fun pos => ?_
-  dsimp only
-  split
-  · exact obs_bind (ih _ _) fun _ hb => obs_pure (by fits)
-  · refine skip (M := ElabM) (Φ := fun _ => True) (obs_any fun c => obs_any fun off =>
-      obs_bind (ih _ _) fun _ hb => obs_bind (size_below e _ (he i)) fun _ ⟨hs, hn⟩ => obs_pure ?_)
-    have := bytes_below (n := n) byte r (o := .name pos) (w := .name off) (by fits) (by fits) 32
-    fits
+omit [FreshNames] in
+/-- What a size generator returns within `V` counts no more than `V`. -/
+theorem sized_le {V : RawExpr → Prop} (hV : ∀ v, V v → count u v ≤ n)
+    {x : ElabM (List RawStmt × RawExpr)} (h : Obs x fun o => AllEncoded V o.1 ∧ Word V o.2) :
+    Obs x (Sized u n) := fun sc st m v st' m' run =>
+  have ⟨hs, hn⟩ := h sc st m v st' m' run
+  ⟨fun s m => encoded_le byte hV (hs s m), word_le hV hn⟩
 
-private theorem tupleWrite {r p : String} {ms : List (AbiTy × RawExpr)}
-    (hv : ∀ m ∈ ms, count u m.2 ≤ n)
-    (ih : ∀ m ∈ ms, ∀ p, Obs (abiWriteGen r m.1 m.2 p) (Below u n)) :
-    Obs (abiTupleWriteGen r ms p) (Below u n) := by
-  rw [abiTupleWriteGen_eq]
-  refine obs_any fun c => obs_bind (P := fun w => Below u n w.2)
-    (loop (M := ElabM) (Φ := fun _ => True) _ _ (by fits) fun m hm s hs => ?_) fun _ h => obs_pure h
-  refine obs_any fun hpos => ?_
-  dsimp only
-  split
-  · refine obs_any fun off => obs_bind (size_below m.1 _ (hv m hm)) fun _ ⟨ha, hn⟩ =>
-      obs_bind (ih m hm c) fun _ hb => obs_pure ?_
-    have := bytes_below (n := n) byte r (o := .name hpos) (w := .name off) (by fits) (by fits) 32
-    simp only [Keeps]; fits
-  · exact obs_bind (ih m hm hpos) fun _ hb => obs_pure (by simp only [Keeps]; fits)
+/-- The statements and the size of a value count no more than the value, at every type. -/
+theorem size_below (t : AbiTy) (v : RawExpr) (hv : count u v ≤ n) :
+    Obs (abiSizeGen t v) (Sized u n) :=
+  sized_le byte (V := (count u · ≤ n)) (fun _ h => h)
+    (size_within _ t (Nat.lt_succ_self _) v (.input hv))
+
+/-- Those of a tuple count no more than its members. -/
+theorem tupleSize_below {ms : List (AbiTy × RawExpr)} (hv : ∀ m ∈ ms, count u m.2 ≤ n) :
+    Obs (abiTupleSizeGen ms) (Sized u n) :=
+  sized_le byte (V := (count u · ≤ n)) (fun _ h => h) (encodedSize fun m hm => .input (hv m hm))
 
 /-- **The encoding of a value counts no more than the value**, at every type. -/
 theorem writeGen_below (r : String) (t : AbiTy) (v : RawExpr) (hv : count u v ≤ n) (p : String) :
-    Obs (abiWriteGen r t v p) (Below u n) := by
-  induction h : sizeOf t using Nat.strongRecOn generalizing t v p with
-  | ind _ ih =>
-  subst h
-  rw [abiWriteGen_eq]
-  split
-  · exact obs_any fun w => obs_pure (List.forall_mem_cons.mpr
-      ⟨by fits, static_below byte r (by fits) (by fits) _⟩)
-  · refine obs_any fun L => obs_any fun j => obs_pure ?_
-    have := bytes_below (n := n) byte r (o := .name p) (w := .name L) (by fits) (by fits) 32
-    fits
-  · refine obs_any fun L => obs_any fun q => obs_bind (seqWrite byte (by fits) (by fits)
-      fun i p => ih _ (by simp <;> omega) _ _ (by fits) p rfl) fun _ hb => obs_pure ?_
-    have := bytes_below (n := n) byte r (o := .name p) (w := .name L) (by fits) (by fits) 32
-    fits
-  · exact seqWrite byte (by fits) (by fits) fun i p => ih _ (by simp <;> omega) _ _ (by fits) p rfl
-  · refine tupleWrite byte (fun m hm => ?_) fun m hm p => ?_ <;>
-      obtain ⟨⟨f, mt⟩, h, rfl⟩ := List.mem_map.mp hm
-    · fits
-    · have := List.sizeOf_lt_of_mem h
-      exact ih _ (by simp at *; omega) mt _ (by fits) p rfl
+    Obs (abiWriteGen r t v p) (Below u n) := fun sc st m v' st' m' run s hs =>
+  encoded_le byte (V := (count u · ≤ n)) (fun _ h => h)
+    (write_within _ t (Nat.lt_succ_self _) r v p (.input hv) sc st m v' st' m' run s hs)
 
 /-- The encoding of a tuple counts no more than its members. -/
 theorem tupleWrite_below (r : String) {ms : List (AbiTy × RawExpr)}
     (hv : ∀ m ∈ ms, count u m.2 ≤ n) (p : String) :
-    Obs (abiTupleWriteGen r ms p) (Below u n) :=
-  tupleWrite byte hv fun m hm => writeGen_below byte r m.1 m.2 (hv m hm)
+    Obs (abiTupleWriteGen r ms p) (Below u n) := fun sc st m v st' m' run s hs =>
+  encoded_le byte (V := (count u · ≤ n)) (fun _ h => h)
+    (encodedWrite (fun m hm => .input (hv m hm)) r p sc st m v st' m' run s hs)
 
 /-- One word, read into a fresh local and written. -/
 theorem word_below (r : String) {p e : RawExpr} (hp : count u p ≤ n) (k : AbiKind)
@@ -401,7 +345,7 @@ instance : Walk (EncodingM C) where
 /-- The requests of a packed plan. -/
 def planHolds (Φ : RawStmt → Prop) {β : Type} : Packed.Plan C β → (β → Prop) → Prop
   | .pure v, Q => Q v
-  | .effect x next, Q => ∀ v, (∃ sc, Out sc x v) → planHolds Φ (next v) Q
+  | .effect x next, Q => ∀ v, (∃ sc, ElabAgree.Out sc x v) → planHolds Φ (next v) Q
   | .stmt s next, Q => Φ s ∧ ∀ v, planHolds Φ (next v) Q
 
 instance : Walk (Packed.Plan C) where
@@ -431,6 +375,84 @@ theorem stmts_hold : ∀ {ss : List RawStmt}, (∀ s ∈ ss, Φ s) →
       ⟨h _ List.mem_cons_self, fun _ => trivial⟩ fun _ _ =>
     next (stmts_hold fun s hs => h s (List.mem_cons_of_mem _ hs)) fun _ _ => done trivial
 
+variable [FreshNames]
+
+theorem bytes_hold {site : HoistEncodeConditional.Site} {a : RawExpr} (h : count u a ≤ n) :
+    Holds (stmtCount u · ≤ n) (EncodingM.bytes site a : EncodingM C (SProg C × String))
+      fun _ => True := by
+  unfold EncodingM.bytes
+  split
+  · refine any fun Γ => ?_
+    split
+    · exact done trivial
+    · exact skip (any fun x => next (statements_hold (by fits)) fun _ _ => done trivial)
+  · exact skip (any fun x => next (statements_hold (by fits)) fun _ _ => done trivial)
+
+theorem memBytes_hold {a : RawExpr} (h : count u a ≤ n) :
+    Holds (stmtCount u · ≤ n) (Packed.memBytes C a) fun _ => True := by
+  unfold Packed.memBytes
+  split
+  · refine any fun Γ => ?_
+    split
+    · trivial
+    · exact skip (any fun x => next (stmts_hold (by fits)) fun _ _ => trivial)
+  · exact skip (any fun x => next (stmts_hold (by fits)) fun _ _ => trivial)
+
+section Words
+variable (byte : u "uint8" = 0)
+include byte
+
+/-- The nested encoder: byte literals put in memory, the selector, the buffer, the size and the
+encoding of the arguments. -/
+theorem nested_hold (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr)
+    (ha : ∀ a ∈ args, count u a ≤ n) (hs : ∀ e, sel = some e → count u e ≤ n) :
+    Holds (stmtCount u · ≤ n) (EncodingM.nested args marks sel : EncodingM C _)
+      fun _ => True := by
+  unfold EncodingM.nested
+  refine any fun Γ => ?_
+  dsimp only
+  split
+  case isFalse => exact done trivial
+  refine skip ?_
+  refine next (P := fun s => ∀ m ∈ s.2, count u m.2 ≤ n) (loop _ _ (by simp) ?_) fun s hms => ?_
+  · rintro ⟨a, mark⟩ hm s hms
+    have va := ha a (List.of_mem_zip hm).1
+    have more (T : AbiTy) {v : RawExpr} (hv : count u v ≤ n) :
+        ∀ m ∈ s.2 ++ [(T, v)], count u m.2 ≤ n := by fits
+    dsimp only
+    split
+    · exact skip (yield (more _ va))
+    split
+    · exact next (bytes_hold va) fun _ _ => skip (yield (more _ (by fits)))
+    refine any fun Δ => ?_
+    split
+    · split
+      · exact skip (yield (more _ va))
+      · exact any fun _ => yield hms
+    · split
+      · exact skip (yield (more _ va))
+      · exact any fun _ => yield hms
+    · exact any fun _ => skip (yield (more _ va))
+    · exact any fun _ => yield hms
+  · refine any fun r => any fun tot => any fun q => next (lifted (tupleSize_below byte hms))
+      fun out ho => ?_
+    split
+    · exact skip (next (lifted (tupleWrite_below byte _ hms _)) fun W hW =>
+        next (statements_hold (by fits)) fun _ _ => done trivial)
+    · rename_i e
+      have he := hs e rfl
+      refine any fun w => skip (next (lifted (tupleWrite_below byte _ hms _)) fun W hW =>
+        next (statements_hold ?_) fun _ _ => done trivial)
+      have := bytes_below (n := n) byte (toString r) (o := .num 0) (w := .name w)
+        (by fits) (by fits) 4
+      fits
+
+end Words
 end Encoders
+
+/--
+info: 'Solidity.ElabKnotLaws.RankClosed.EncoderCodings.nested_hold' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs in #print axioms nested_hold
 
 end Solidity.ElabKnotLaws.RankClosed.EncoderCodings
