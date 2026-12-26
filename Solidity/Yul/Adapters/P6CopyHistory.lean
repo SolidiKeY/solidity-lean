@@ -44,7 +44,7 @@ def run {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
   | s,c,μ,bound,[] => ⟨⟨s,c⟩,μ,bound,[]⟩
   | s,c,μ,bound,spans::rest =>
     let reached := copy capacity μ bound spans
-    match snapshotStep allocated s c (frameBytes reached) with
+    match codec.snapshotStep allocated s c (frameBytes reached) with
     | none => ⟨⟨s,c⟩,reached,copy_capacity capacity μ bound spans,spans::rest⟩
     | some next => run allocated capacity next.1 next.2 reached (copy_capacity capacity μ bound spans) rest
 
@@ -60,11 +60,11 @@ theorem run_MemOK {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.la
   | cons spans rest ih =>
     unfold run
     dsimp only
-    cases prepared : snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
+    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
     | none =>
       exact ok
     | some next =>
-      exact ih next.1 next.2 _ _ (snapshotStep_MemOK allocated s c _ next prepared H ok)
+      exact ih next.1 next.2 _ _ (codec.snapshotStep_MemOK allocated s c _ next prepared H ok)
 
 /-- Whole nonheap administration, inventory identity and coverage transport
 follow the real Source updates at every successful step. -/
@@ -81,10 +81,10 @@ theorem run_preserves {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap 
   | cons spans rest ih =>
     unfold run
     dsimp only
-    cases prepared : snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
+    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
     | none => exact ⟨(withSourceHeap_unchanged s).symm,rfl,id⟩
     | some next =>
-      have one := snapshotStep_preserves allocated s c _ next prepared
+      have one := codec.snapshotStep_preserves allocated s c _ next prepared
       have tail := ih next.1 next.2 (copy capacity μ bound spans) (copy_capacity capacity μ bound spans)
       refine ⟨tail.1.trans ?_,tail.2.1.trans one.2.2.2.2.2.1,
         fun full => tail.2.2 (one.2.2.2.2.2.2 full)⟩
@@ -103,7 +103,7 @@ theorem run_suffix {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.l
   | cons spans rest ih =>
     unfold run
     dsimp only
-    cases prepared : snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
+    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
     | none =>
       exact ⟨[],rfl⟩
     | some next =>
@@ -118,13 +118,13 @@ theorem run_stopped {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.
     (requests : List (SpanPair capacity)) (spans : SpanPair capacity) (rest : List (SpanPair capacity))
     (pending : (run allocated capacity s c μ bound requests).pending=spans::rest) :
     let out := run allocated capacity s c μ bound requests
-    snapshotStep allocated out.current.1 out.current.2 (frameBytes out.frame)=none := by
+    codec.snapshotStep allocated out.current.1 out.current.2 (frameBytes out.frame)=none := by
   induction requests generalizing s μ with
   | nil => cases pending
   | cons first requests ih =>
     unfold run at pending ⊢
     dsimp only at pending ⊢
-    cases prepared : snapshotStep allocated s c (frameBytes (copy capacity μ bound first)) with
+    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound first)) with
     | none =>
       simp only [prepared]
     | some next =>
@@ -146,10 +146,10 @@ theorem run_reencode {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E
   | cons spans requests ih =>
     unfold run at complete ⊢
     dsimp only at complete ⊢
-    cases prepared : snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
+    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
     | none => simp only [prepared] at complete;cases complete
     | some next =>
       simp only [prepared] at complete ⊢
-      exact ih next.1 next.2 _ _ (snapshotStep_reencode allocated s c _ next prepared) complete
+      exact ih next.1 next.2 _ _ (codec.snapshotStep_reencode allocated s c _ next prepared) complete
 
 end Solidity.Yul.Adapters.P6CopyHistory

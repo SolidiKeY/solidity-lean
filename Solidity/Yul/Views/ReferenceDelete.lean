@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.MemoryDelete
 
 /-! Actual bytes/string reference deletion allocates its empty default before
@@ -50,7 +51,7 @@ theorem strct {E Γ} (H : Source.HeapTy) (s : Source.EMState E Γ) (p : Placemen
     (ComputedAllocationWrite.complete s.2.heap p done data (.bytes 0) shape bound memory newSupport inner valid)
   let allocated := objectAllocatedState s data
   let a := ComputedAllocationWrite.placement s.2.heap p done data (.bytes 0) shape bound
-  have ready := ownerMemOK_prepares_inventory H s p ok supported
+  have ready := heapInventory.owner_prepares H s p ok supported
   have allocation := ComputedAllocationWrite.sound H s p done data (.bytes 0) shape bound memory raw step
     ok inner valid newSupport supported oldReads
   have safe : Source.MemOK E H allocated := allocation.2.1

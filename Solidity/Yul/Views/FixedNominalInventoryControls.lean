@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.FixedNominalInventoryLaws
+import Solidity.Yul.Views.FixedNominalInventoryPreparation
 import Solidity.Yul.Views.InventoryUnchanged
 import Solidity.Yul.Views.FixedNominalMemoryControls
 
@@ -20,7 +20,7 @@ def expectedState := withSourceHeap FixedNominalMemory.Controls.state
     (heap_ty_of_get FixedNominalMemory.Controls.heap 0 _ FixedNominalMemory.Controls.data rfl))
 
 theorem changed_source :
-    writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
+    codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
       FixedNominalMemory.Controls.placement .initial [entry] FixedNominalMemory.Controls.changed =
       some (.ok (),expectedState) := by
   obtain ⟨o,prepared,data⟩ := Option.map_eq_some_iff.mp
@@ -35,13 +35,8 @@ theorem changed_source :
     decide
   have decoded : decode FixedNominalMemory.Controls.placement [entry] entry.ty
       FixedNominalMemory.Controls.changed (FixedNominalMemory.Controls.placement.address entry.id)=some o := prepared
-  unfold writeback updates update
-  rw [decoded]
-  dsimp only [Bind.bind,Pure.pure,Option.bind,updates]
-  rw [dif_pos capacity]
-  dsimp only [Option.bind,Option.map]
-  rw [runInventoryUpdates,Source.Hoare.run_bind]
-  rw [data]
+  rw [codec.writeback_single FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.placement .initial entry
+    FixedNominalMemory.Controls.changed o (by with_reducible exact decoded) capacity,data]
   dsimp only [entry,FixedNominalMemory.Controls.ty]
   rw [memberArrayHeapPut_run FixedNominalMemory.Controls.state 0 (.udvt FixedNominalMemory.Controls.name)
     (some 2) 2 FixedMemory.Controls.lengthOK FixedNominalMemory.Controls.newValues (by rfl)]
@@ -63,7 +58,7 @@ theorem actual_both_aliases :
   first | solve | simp only
         | exact ⟨rfl,FixedNominalMemory.Controls.both_aliases.1,FixedNominalMemory.Controls.both_aliases.2⟩
 
-theorem dirty_rejected : writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
+theorem dirty_rejected : codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
     FixedNominalMemory.Controls.placement .initial [entry]
     (mstore FixedNominalMemory.Controls.raw (FixedNominalMemory.Controls.placement.address 0) 65411)=none := by
   first | solve | rfl

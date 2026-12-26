@@ -1,7 +1,7 @@
 import Solidity.Yul.Adapters.P6ByteMemory
 import Solidity.Yul.Adapters.FrameHeap
 import Solidity.Yul.Views.ResidualMcopy
-import Solidity.Yul.Views.NominalInventoryUnchanged
+import Solidity.Yul.Views.NominalInventoryPreparation
 
 /-! Actual bounded P6 frame copies with the existing residual-copy requests and
 canonical Source writeback. Input frame/image equality is an initial relation;
@@ -73,7 +73,7 @@ theorem source_identity {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Hea
     (supported : ∀ a ty d,s.2.heap.get a=some ⟨ty,d⟩ → TypeSupported E ty)
     (μ : FrameMem C Δ) (sourceRoom destinationRoom) (residual : ByteView)
     (initial : frameBytes μ=residualCopyPhysical p residual) (reserved : ReservedOK residual p.free) :
-    writeback s allocated p history (generatedHeapEntries p)
+    codec.writeback s allocated p history (generatedHeapEntries p)
       (frameBytes (copyFrame μ request sourceRoom destinationRoom))=some (.ok (),s) ∧
     ReservedOK (frameBytes (copyFrame μ request sourceRoom destinationRoom)) p.free := by
   first
@@ -82,7 +82,7 @@ theorem source_identity {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Hea
     have coverage : CoversMixedHeap (generatedHeapEntries p) := by
       rw [←request.window.inventory.1]
       exact request.window.inventory.2.1
-    exact ⟨writeback_encoded s allocated p history _ coverage (generatedHeapEntries_nodup p)
+    exact ⟨codec.writeback_encoded s allocated p history _ coverage (generatedHeapEntries_nodup p)
       (fun e _ => supported e.id e.ty e.data e.found) _,
       encodeMixedHeap_reserved p _ _ (request.reserved residual reserved)⟩
 

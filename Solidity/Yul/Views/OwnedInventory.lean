@@ -12,33 +12,12 @@ structure OwnedInventoryUpdate {E : Source.Env} {origin h : Source.Heap E.layout
   object : InventoryObject p entry.ty
   fits : object.shape.size ≤ (allocated.shape entry.id).size
 
-def decodeInventoryUpdate {E : Source.Env} {origin h : Source.Heap E.layout}
-    (allocated : Placement origin) (p : Placement h) (es : List (MixedHeapEntry p)) (e : MixedHeapEntry p)
-    (m : ByteView) : Option (OwnedInventoryUpdate allocated p) := do
-  let o ← decodeInventoryObject p es e.ty m (p.address e.id)
-  if fits : o.shape.size ≤ (allocated.shape e.id).size then pure ⟨e,o,fits⟩ else none
-
-def decodeInventoryUpdates {E : Source.Env} {origin h : Source.Heap E.layout}
-    (allocated : Placement origin) (p : Placement h) (es : List (MixedHeapEntry p)) :
-    List (MixedHeapEntry p) → ByteView → Option (List (OwnedInventoryUpdate allocated p))
-  | [], _ => some []
-  | e::rest, m => do
-    let first ← decodeInventoryUpdate allocated p es e m
-    let tail ← decodeInventoryUpdates allocated p es rest m
-    pure (first::tail)
-
 def runInventoryUpdates {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout}
     {allocated : Placement origin} {p : Placement h} : List (OwnedInventoryUpdate allocated p) → Source.EM E Γ Unit
   | [] => pure ()
   | u::rest => do
     Source.heapPut u.entry.id ⟨u.entry.ty,u.object.data⟩
     runInventoryUpdates rest
-
-def inventoryStateWriteback {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
-    (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
-    (_history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (m : ByteView) :
-    Option (Except Source.Halt Unit × Source.EMState E Γ) :=
-  (decodeInventoryUpdates allocated p es es m).map (fun updates => (runInventoryUpdates updates).run s)
 
 theorem inventory_entry_bounded {E : Source.Env} {h : Source.Heap E.layout} {p : Placement h} (e : MixedHeapEntry p) : e.id < h.next := by
   apply Nat.lt_of_not_le
@@ -48,6 +27,12 @@ theorem inventory_entry_bounded {E : Source.Env} {h : Source.Heap E.layout} {p :
   change h.cells e.id = some ⟨e.ty,e.data⟩ at found
   rw [no] at found
   cases found
+
+/-- Compose concrete successful object encodings, preserving every raw byte. -/
+def reencodeInventory {E : Source.Env} {origin h : Source.Heap E.layout} {allocated : Placement origin} {p : Placement h} :
+    List (OwnedInventoryUpdate allocated p) → ByteView → ByteView
+  | [], m => m
+  | u::rest, m => u.object.image.encode (reencodeInventory rest m) (p.address u.entry.id)
 
 /-- Complete error results keep actual types, including a successful prefix. -/
 theorem runInventoryUpdates_types {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout}
@@ -87,15 +72,6 @@ theorem runInventoryUpdates_MemOK {E : Source.Env} {Γ : Source.RCtx} {origin h 
       | ok value =>
         have same : out.2.heap.ty = s.2.heap.ty := by simpa only [run] using types
         exact ih out (fun v member => by rw [same]; exact values v (List.mem_cons_of_mem _ member)) good
-
-theorem inventoryStateWriteback_MemOK {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
-    (H : Source.HeapTy) (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
-    (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (m : ByteView)
-    (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : inventoryStateWriteback s allocated p history es m = some result) (ok : Source.MemOK E H s) : Source.MemOK E H result.2 := by
-  obtain ⟨updates,decoded,same⟩ := Option.map_eq_some_iff.mp step
-  subst result
-  exact runInventoryUpdates_MemOK updates H s (fun u _ => u.object.image.dataOK) ok
 
 /-- A proof-carrying result containing the EXISTING actual heap, placement and
 images. This is not an alternative source state; fields carry no assumed laws. -/

@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Adapters.P6MultiRootByte
 import Solidity.Yul.Views.MultiRootByteAppend
 
@@ -37,7 +38,7 @@ theorem refresh {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy)
   have nextSupport : ∀ a τ d,out.1.2.2.heap.get a=some ⟨τ,d⟩ → InventoryTypeSupported E τ := by
     rw [actual]
     exact support
-  have prepared := ownerMemOK_prepares_inventory H out.1.2 q safe nextSupport
+  have prepared := heapInventory.owner_prepares H out.1.2 q safe nextSupport
   have nextReads := encodeMixedHeap_reads q _ (prepareHeapInventory_ok q _ prepared).2.2 (frameBytes out.2)
   rw [full] at nextReads
   refine ⟨q,addresses,free,history,safe,nextSupport,?_,nextReads,reservedAfter,wb⟩

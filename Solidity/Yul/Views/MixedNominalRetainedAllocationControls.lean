@@ -24,7 +24,7 @@ def after := objectAllocatedState current (Source.Data.struct (l:=.memory) oldFi
 def buffer := encodeMixedHeap p (generatedHeapEntries p) (mstore (fun _=>0) 64 p.free)
 
 theorem current_MemOK : Source.MemOK env heap.ty current :=
-  writeback_MemOK heap.ty state placement placement .initial [entry] (changed (fun _=>165)) _
+  codec.writeback_MemOK heap.ty state placement placement .initial [entry] (changed (fun _=>165)) _
     (Controls.changed_source _) GeneratedControls.actual_MemOK
 
 theorem current_profile : ∀ a τ d,current.2.heap.get a=some ⟨τ,d⟩ → TypeSupported env τ := by
@@ -42,8 +42,8 @@ theorem reserved : ReservedOK buffer p.free := by
 theorem allocation_retains_prior_write : ∃ raw,
     (Source.allocRef (Source.Data.struct (l:=.memory) oldFields)).run current=(.ok (.memRef rfl 1),after) ∧
     encodeMixedHeap q (generatedHeapEntries q) raw=raw ∧
-    writeback after originNext q lineage (generatedHeapEntries q) raw=some (.ok (),after) ∧ ReservedOK raw 352 := by
-  have ready := owner_prepares heap.ty current p current_MemOK current_profile
+    codec.writeback after originNext q lineage (generatedHeapEntries q) raw=some (.ok (),after) ∧ ReservedOK raw 352 := by
+  have ready := codec.owner_prepares heap.ty current p current_MemOK current_profile
   have facts := prepareHeapInventory_ok p _ ready
   have inner : Source.Data.Inner (E:=env) (Source.Data.struct (l:=.memory) oldFields) :=
     ⟨⟨_,rfl⟩,⟨⟨_,rfl⟩,⟨⟨_,rfl⟩,trivial⟩⟩⟩

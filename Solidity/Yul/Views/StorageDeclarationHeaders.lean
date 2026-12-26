@@ -4,7 +4,7 @@ import Solidity.Yul.Views.DynamicHeader
 namespace Solidity.Yul.Views
 
 /-- Compatibility selector for the original uint256-header API. Properly
-packed unsigned families use the separate typed unsignedHeaders trace. -/
+packed unsigned families use the separate typed `pathHeaders` trace. -/
 def StorageDeclaration.isDynamic {E τ} (d : StorageDeclaration E τ) : Bool :=
   StorageDeclaration.casesOn (motive := fun _ _ => Bool) d (fun _ => false) true (fun _ _ _ => false) (fun _ _ => false) (fun _ => false)
 

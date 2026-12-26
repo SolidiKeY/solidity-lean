@@ -50,9 +50,9 @@ theorem computed_allocation_sound {E : Source.Env} {Γ : Source.RCtx} (H : Sourc
     (Source.allocRef data).run s=(.ok (.memRef (ComputedPlacement.objectShape_memory data shape found) s.2.heap.next),after) ∧
     Source.MemOK E H after ∧ prepareHeapInventory q=.ok (generatedHeapEntries q) ∧
     encodeMixedHeap q (generatedHeapEntries q) raw=raw ∧
-    writeback after q q .initial (generatedHeapEntries q) raw=some (.ok (),after) := by
+    codec.writeback after q q .initial (generatedHeapEntries q) raw=some (.ok (),after) := by
   first | solve | simp only
-        | have ready := owner_prepares H s p ok oldSupport
+        | have ready := codec.owner_prepares H s p ok oldSupport
           have physical := objectAllocationView_computed s.2.heap p data
             (ComputedPlacement.objectShape_memory data shape found) shape
             (ComputedPlacement.objectShape_sound data shape found) p.free.val
@@ -61,7 +61,7 @@ theorem computed_allocation_sound {E : Source.Env} {Γ : Source.RCtx} (H : Sourc
             _ ready m raw reads step
           have safe := (objectAllocRef_MemOK H s data (ComputedPlacement.objectShape_memory data shape found)
             (ComputedPlacement.objectShape_top data shape found) inner valid ok).1
-          have roundtrip := generated_roundtrip H (objectAllocatedState s data)
+          have roundtrip := codec.generated_roundtrip H (objectAllocatedState s data)
             (ComputedAllocationWrite.placement s.2.heap p done data shape found bound)
             (ComputedAllocationWrite.placement s.2.heap p done data shape found bound) .initial safe
             (allocation_profile s.2.heap data newSupport oldSupport) raw

@@ -85,7 +85,7 @@ theorem finish_source {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap 
     (initial : frameBytes μ=residualCopyPhysical p residual) (reserved : ReservedOK residual p.free) :
     frameBytes (finish (checkedCopies μ requests)).frame=
         residualCopyPhysical p (residualCopies requests residual) ∧
-      writeback s allocated p history (generatedHeapEntries p)
+      codec.writeback s allocated p history (generatedHeapEntries p)
         (frameBytes (finish (checkedCopies μ requests)).frame)=some (.ok (),s) ∧
       ReservedOK (frameBytes (finish (checkedCopies μ requests)).frame) p.free := by
   obtain ⟨before,after,split,image,source,valid,_⟩ :=

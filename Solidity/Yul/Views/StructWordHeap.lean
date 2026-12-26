@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.StructWordStore
 
 /-! Whole-heap reads after an actual typed struct-field word update. Changed
@@ -97,7 +98,7 @@ theorem whole {E Γ} (H : Source.HeapTy) (s : Source.EMState E Γ) (p : Placemen
   have run : (Source.writeLoc F horizon (.mem root index.val) value).run s=(.ok (),after) := by
     rw [StructWordStore.source s F horizon root name fields next found index.val value updated,
       structHeapPut_run s root name next ht]
-  have before := ownerMemOK_prepares_inventory H s p ok supported
+  have before := heapInventory.owner_prepares H s p ok supported
   have coverage := (prepareHeapInventory_ok p _ before).2.1
   let oldImage : MemoryImage p (.struct (l:=.memory) fields) := .words _ words (.strct fields words encoded)
   have initial := mixedImage_reads_of_coverage p _ coverage memory oldReads
@@ -117,7 +118,7 @@ theorem whole {E Γ} (H : Source.HeapTy) (s : Source.EMState E Γ) (p : Placemen
       exact supported root _ _ found
     · rw [Source.Heap.write_other s.2.heap same] at actual
       exact supported a σ d actual
-  have ready := ownerMemOK_prepares_inventory H after q safe nextSupport
+  have ready := heapInventory.owner_prepares H after q safe nextSupport
   have wholeMap : encodeMixedHeap q (generatedHeapEntries q) patch=patch :=
     encodeMixedHeap_unchanged q _ patch (fun e _ => reads s.2.heap p _ coverage root name fields next words encoded
       found index value word newEncoded updated memory oldReads e)

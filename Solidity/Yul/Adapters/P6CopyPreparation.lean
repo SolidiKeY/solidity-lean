@@ -48,7 +48,7 @@ theorem nominal_update_exists {E : Source.Env} {origin h : Source.Heap E.layout}
     (header : arrayLengthChoice k m (p.address root)=n)
     (words : ∀ i,(values i).word=some (mload m (p.address root+arrayPayloadOffset k+i.val*32)))
     (capacity : (MemoryShape.array k.isNone n).size≤(allocated.shape root).size) :
-    ∃ u,update allocated p es ⟨root,_,old,found,image⟩ m=some u ∧
+    ∃ u,codec.update allocated p es ⟨root,_,old,found,image⟩ m=some u ∧
       HEq u.object.data (memberArrayData E.layout (.udvt name) k n hl values) := by
   have canonical := snapshot_encode p name k n hl bound values m (p.address root) declared supported header words
   obtain ⟨object,decoded,data⟩ := Option.map_eq_some_iff.mp canonical
@@ -58,7 +58,7 @@ theorem nominal_update_exists {E : Source.Env} {origin h : Source.Heap E.layout}
     exact memoryShape_unique actual (.array n hl _)
   have fits : object.shape.size≤(allocated.shape root).size := by rw [shape];exact capacity
   refine ⟨⟨⟨root,_,old,found,image⟩,object,fits⟩,?_,heq_of_eq data⟩
-  unfold update NominalInventory.decode
+  unfold InventoryCodec.update NominalInventory.codec NominalInventory.decode
   dsimp only
   rw [decoded]
   exact dif_pos fits

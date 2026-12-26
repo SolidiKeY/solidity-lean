@@ -44,7 +44,7 @@ theorem actual_MemOK (requests : List (SpanPair 512)) :
 #guard_msgs in #eval let replay := copy 512 stopped.frame stopped.bound dirty
   ((frameBytes replay 129).toNat,(frameBytes stopped.frame 129).toNat)
 /-- info: true -/
-#guard_msgs in #eval (snapshotStep UnchangedControls.placement stopped.current.1 stopped.current.2
+#guard_msgs in #eval (codec.snapshotStep UnchangedControls.placement stopped.current.1 stopped.current.2
   (frameBytes stopped.frame)).isNone
 /-- info: true -/
 #guard_msgs in #eval decide (NominalMemory.Controls.aliasRead complete.current.1 .here 1=

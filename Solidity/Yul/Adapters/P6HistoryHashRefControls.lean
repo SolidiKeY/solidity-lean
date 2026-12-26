@@ -23,7 +23,7 @@ theorem history_result : out.pending=[] ∧ out.current.1=P6CopySource.Controls.
   exact ⟨rfl,state,rfl⟩
 
 theorem history_cursor : ∃ next,
-    snapshotStep UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
+    codec.snapshotStep UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
       (frameBytes reached)=some next ∧ out.current=next ∧ out.frame=reached := by
   obtain ⟨next,prepared,_⟩ := P6CopySource.Controls.exact_snapshot
   dsimp only [P6SnapshotCopy.applyCopy] at prepared
@@ -63,9 +63,9 @@ theorem changed_history_hash (G : Source.Glob NominalMemory.Controls.env) (n : N
   have raw : encodeMixedHeap out.current.2.placement out.current.2.entries (frameBytes out.frame)=
       frameBytes out.frame := by
     rw [current,frame]
-    exact snapshotStep_reencode UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
+    exact codec.snapshotStep_reencode UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
       (frameBytes reached) next step
-  have stable := snapshotStep_preserves UnchangedControls.placement UnchangedControls.state
+  have stable := codec.snapshotStep_preserves UnchangedControls.placement UnchangedControls.state
     SnapshotControls.mixedCursor (frameBytes reached) next step
   have covers : CoversMixedHeap out.current.2.entries := by
     rw [current]

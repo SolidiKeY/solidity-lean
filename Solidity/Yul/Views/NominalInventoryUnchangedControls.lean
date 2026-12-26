@@ -49,9 +49,9 @@ theorem supported : ∀ e ∈ entries,TypeSupported NominalMemory.Controls.env e
 
 /-- Complete source identity, not just equality of alias-read projections. -/
 theorem whole_state :
-    writeback state placement placement .initial entries (encodeMixedHeap placement entries residual)=
+    codec.writeback state placement placement .initial entries (encodeMixedHeap placement entries residual)=
       some (.ok (),state) :=
-  writeback_encoded state placement placement .initial entries coverage (by decide) supported residual
+  codec.writeback_encoded state placement placement .initial entries coverage (by decide) supported residual
 
 /-- The encoded result retains the actual owner invariant. -/
 theorem actual_MemOK : Source.MemOK NominalMemory.Controls.env state.2.heap.ty state :=
@@ -77,9 +77,9 @@ theorem reverse_supported : ∀ e ∈ reverseEntries,TypeSupported NominalMemory
 
 /-- The same physical snapshot and complete source result in the opposite order. -/
 theorem reverse_whole_state :
-    writeback state placement placement .initial reverseEntries (encodeMixedHeap placement entries residual)=
+    codec.writeback state placement placement .initial reverseEntries (encodeMixedHeap placement entries residual)=
       some (.ok (),state) :=
-  writeback_unchanged state placement placement .initial reverseEntries reverse_coverage reverse_supported _
+  codec.writeback_unchanged state placement placement .initial reverseEntries reverse_coverage reverse_supported _
     (fun e member => encodeMixedHeap_reads placement entries (by decide) residual e (List.mem_reverse.mp member))
 
 def repeatedEntries := entries ++ [nominal]
@@ -99,9 +99,9 @@ theorem repeated_supported : ∀ e ∈ repeatedEntries,TypeSupported NominalMemo
 
 /-- Repeated actual objects do not require a false distinct-root premise. -/
 theorem repeated_whole_state :
-    writeback state placement placement .initial repeatedEntries (encodeMixedHeap placement entries residual)=
+    codec.writeback state placement placement .initial repeatedEntries (encodeMixedHeap placement entries residual)=
       some (.ok (),state) := by
-  apply writeback_unchanged state placement placement .initial repeatedEntries repeated_coverage repeated_supported
+  apply codec.writeback_unchanged state placement placement .initial repeatedEntries repeated_coverage repeated_supported
   intro e member
   rcases List.mem_append.mp member with old | extra
   · exact encodeMixedHeap_reads placement entries (by decide) residual e old
@@ -137,9 +137,9 @@ theorem heap_profile (a : Nat) (τ : Source.STy) (d : Source.Data NominalMemory.
 supplied by the witness. This uses the existing actual heap enumerator. -/
 theorem generated_whole_state :
     prepareHeapInventory placement=.ok (generatedHeapEntries placement) ∧
-    writeback state placement placement .initial (generatedHeapEntries placement)
+    codec.writeback state placement placement .initial (generatedHeapEntries placement)
       (encodeMixedHeap placement (generatedHeapEntries placement) residual)=some (.ok (),state) :=
-  generated_roundtrip state.2.heap.ty state placement placement .initial actual_MemOK heap_profile residual
+  codec.generated_roundtrip state.2.heap.ty state placement placement .initial actual_MemOK heap_profile residual
 
 /-- info: [0, 1] -/
 #guard_msgs in #eval (generatedHeapEntries placement).map MixedHeapEntry.id

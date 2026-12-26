@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.InventorySnapshotHistory
+import Solidity.Yul.Views.NominalInventoryPreparation
 import Solidity.Backend.Environment.Composition
 
 /-! Boundary synchronization from the ACTUAL byte-addressed environment slice
@@ -52,7 +52,7 @@ def applySlice {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layou
     (F : Environment.Frame) (code : Program) (initial : Environment.Slice) :
     Option (Environment.Slice × Option (Σ next : Source.EMState E Γ, SnapshotCursor allocated next)) :=
   (Environment.runSlice F code initial).map fun reached =>
-    (reached,snapshotStep allocated s c reached.memory)
+    (reached,codec.snapshotStep allocated s c reached.memory)
 
 /-- Complete target stack and memory are retained in BOTH preparation outcomes. -/
 theorem result_iff {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
@@ -61,7 +61,7 @@ theorem result_iff {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.l
     (prepared : Option (Σ next : Source.EMState E Γ,SnapshotCursor allocated next)) :
     applySlice allocated s c F code initial=some (reached,prepared) ↔
       Environment.runSlice F code initial=some reached ∧
-      snapshotStep allocated s c reached.memory=prepared := by
+      codec.snapshotStep allocated s c reached.memory=prepared := by
   first
   | solve | simp only [applySlice,Option.map_eq_some_iff,Prod.mk.injEq]
   | constructor
@@ -103,18 +103,18 @@ theorem success {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layo
     (next : Σ t : Source.EMState E Γ,SnapshotCursor allocated t)
     (result : applySlice allocated s c F code initial=some (reached,some next)) :
     Environment.runSlice F code initial=some reached ∧
-    writeback s allocated c.placement c.history c.entries reached.memory=some (.ok (),next.1) ∧
+    codec.writeback s allocated c.placement c.history c.entries reached.memory=some (.ok (),next.1) ∧
     encodeMixedHeap next.2.placement next.2.entries reached.memory=reached.memory ∧
     next.1=withSourceHeap s next.1.2.heap ∧
     (∀ H : Source.HeapTy,Source.MemOK E H s → Source.MemOK E H next.1) ∧
     (CoversMixedHeap c.entries → CoversMixedHeap next.2.entries) ∧
     next.2.entries.map MixedHeapEntry.id=c.entries.map MixedHeapEntry.id := by
   obtain ⟨target,prepared⟩ := (result_iff allocated s c F code initial reached _).mp result
-  have actual := (snapshotStep_source allocated s c reached.memory).symm.trans
+  have actual := (codec.snapshotStep_source allocated s c reached.memory).symm.trans
     (congrArg (Option.map (fun n => ((.ok () : Except Source.Halt Unit),n.1))) prepared)
-  have stable := snapshotStep_preserves allocated s c reached.memory next prepared
-  exact ⟨target,actual,snapshotStep_reencode allocated s c reached.memory next prepared,
-    stable.1,fun H ok => snapshotStep_MemOK allocated s c reached.memory next prepared H ok,
+  have stable := codec.snapshotStep_preserves allocated s c reached.memory next prepared
+  exact ⟨target,actual,codec.snapshotStep_reencode allocated s c reached.memory next prepared,
+    stable.1,fun H ok => codec.snapshotStep_MemOK allocated s c reached.memory next prepared H ok,
     stable.2.2.2.2.2.2,stable.2.2.2.2.2.1⟩
 
 end Solidity.Yul.Adapters.PhysicalSnapshotSlice

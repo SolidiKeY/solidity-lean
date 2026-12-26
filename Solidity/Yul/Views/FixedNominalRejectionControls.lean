@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.FixedNominalInventoryRejection
+import Solidity.Yul.Views.FixedNominalInventoryPreparation
 import Solidity.Yul.Views.FixedNominalTransportControls
 
 /-! A real changed fixed snapshot is followed by noncanonical preparation.
@@ -19,14 +19,14 @@ theorem dirty_snapshot : snapshot FixedNominalMemory.Controls.placement FixedNom
         | solve | rfl
 
 theorem changed_then_rejected : ∃ next,
-    snapshotStep FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed=some next ∧
+    codec.snapshotStep FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed=some next ∧
     next.1=expectedState ∧
-    snapshotStep FixedNominalMemory.Controls.placement next.1 next.2 dirty=none ∧
-    runSnapshots FixedNominalMemory.Controls.placement next.1 next.2 [dirty,FixedNominalMemory.Controls.raw]=
+    codec.snapshotStep FixedNominalMemory.Controls.placement next.1 next.2 dirty=none ∧
+    codec.runSnapshots FixedNominalMemory.Controls.placement next.1 next.2 [dirty,FixedNominalMemory.Controls.raw]=
       ⟨next,[dirty,FixedNominalMemory.Controls.raw]⟩ := by
   first | solve | simp only
         | obtain ⟨next,step,same,covered,addresses,_,_⟩ := actual_step
-          have preserved := snapshotStep_preserves FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+          have preserved := codec.snapshotStep_preserves FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
             FixedNominalMemory.Controls.changed next step
           have typed : next.1.2.heap.ty 0=some FixedNominalMemory.Controls.ty := by
             rw [preserved.2.1]
@@ -37,14 +37,14 @@ theorem changed_then_rejected : ∃ next,
             rw [snapshot_transport FixedNominalMemory.Controls.placement next.2.placement preserved.2.1 addresses]
             rw [dirty_snapshot]
             rfl
-          have rejected := snapshotStep_reject_nominal FixedNominalMemory.Controls.placement next.1 next.2 covered
+          have rejected := codec.snapshotStep_reject_typed FixedNominalMemory.Controls.placement next.1 next.2 covered
             0 FixedNominalMemory.Controls.name (some 2) typed dirty bad
-          exact ⟨next,step,same,rejected,runSnapshots_rejected _ _ _ _ _ rejected⟩
+          exact ⟨next,step,same,rejected,codec.runSnapshots_rejected _ _ _ _ _ rejected⟩
 
 /-- The full chronological input retains the changed state and stops at the
 second map. The third map would restore old values if incorrectly executed. -/
 theorem late_failure_prefix : ∃ next,
-    runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+    codec.runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
       [FixedNominalMemory.Controls.changed,dirty,FixedNominalMemory.Controls.raw]=⟨next,[dirty,FixedNominalMemory.Controls.raw]⟩ ∧
     next.1=expectedState ∧
     next.1≠FixedNominalMemory.Controls.state ∧
@@ -52,12 +52,12 @@ theorem late_failure_prefix : ∃ next,
     RealizationControls.readFirst next.1 (.there .here)=(.ok (FixedNominalMemory.Controls.newValues 0),expectedState) := by
   first | solve | simp only
         | obtain ⟨next,step,same,rejected,tail⟩ := changed_then_rejected
-          have completed : (runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+          have completed : (codec.runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
               [FixedNominalMemory.Controls.changed]).pending=[] := by
-            rw [runSnapshots_single _ _ _ _ _ step]
-          have full : runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+            rw [codec.runSnapshots_single _ _ _ _ _ step]
+          have full : codec.runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
               ([FixedNominalMemory.Controls.changed]++[dirty,FixedNominalMemory.Controls.raw])=⟨next,[dirty,FixedNominalMemory.Controls.raw]⟩ := by
-            rw [runSnapshots_resume _ _ _ _ _ completed,runSnapshots_single _ _ _ _ _ step]
+            rw [codec.runSnapshots_resume _ _ _ _ _ completed,codec.runSnapshots_single _ _ _ _ _ step]
             exact tail
           refine ⟨next,full,same,?_,?_,?_⟩
           · rw [same]; exact RealizationControls.stale_state_rejected
@@ -65,10 +65,10 @@ theorem late_failure_prefix : ∃ next,
           · rw [same]; rfl
 
 theorem stopped_replay (residual : ByteView) : ∃ next,
-    runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+    codec.runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
       [FixedNominalMemory.Controls.changed,dirty,FixedNominalMemory.Controls.raw]=⟨next,[dirty,FixedNominalMemory.Controls.raw]⟩ ∧
     next.1=expectedState ∧
-    writeback next.1 FixedNominalMemory.Controls.placement next.2.placement next.2.history next.2.entries
+    codec.writeback next.1 FixedNominalMemory.Controls.placement next.2.placement next.2.history next.2.entries
       (encodeMixedHeap next.2.placement next.2.entries residual)=some (.ok (),expectedState) := by
   first | solve | simp only
         | obtain ⟨next,run,same,_⟩ := late_failure_prefix

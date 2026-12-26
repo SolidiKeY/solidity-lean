@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ReferenceDeleteRetained
 import Solidity.Yul.Views.RetainedMemberControls
 import Solidity.Yul.Views.MemoryDeleteControls
@@ -121,7 +122,7 @@ theorem regrowth_recovers_dormant_aliases :
   obtain ⟨_,q,addresses,free,safe,full,history,wb,reservedOut⟩ := source_and_retained
   have supportAllocated := heapAlloc_inventory_supported retainedRefZeroHeap (Source.Data.bytes (l:=.memory) []) trivial support
   have supportOut := heapWrite_inventory_supported allocated.2.heap 3 (.struct MemoryDelete.Controls.refFields) (by rfl) supportAllocated
-  have coverage := (prepareHeapInventory_ok q _ (ownerMemOK_prepares_inventory mixedHeap.ty post q safe supportOut)).2.1
+  have coverage := (prepareHeapInventory_ok q _ (heapInventory.owner_prepares mixedHeap.ty post q safe supportOut)).2.1
   have address0 : q.address 0=128 := by rw [addresses];rfl
   have address4 : q.address 4=1152 := by rw [addresses];rfl
   have childType : post.2.heap.ty 0=some (.bytes .memory) := rfl

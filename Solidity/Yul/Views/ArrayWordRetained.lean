@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ArrayWordHeap
 
 /-! Existing allocation provenance survives actual same-shape array-member
@@ -55,7 +56,7 @@ theorem whole {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (s : So
       exact supported root _ _ found
     · rw [Source.Heap.write_other s.2.heap same] at actual
       exact supported a σ d actual
-  have ready := ownerMemOK_prepares_inventory H after q current.2.1 nextSupport
+  have ready := heapInventory.owner_prepares H after q current.2.1 nextSupport
   have writeback := enumeratedMemory_unchanged after allocated q next patch nextSupport _ ready
   rw [current.2.2.2.1] at writeback
   exact ⟨current.1,next,current.2.2.2.1,writeback⟩

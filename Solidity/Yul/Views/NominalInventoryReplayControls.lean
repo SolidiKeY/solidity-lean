@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.NominalInventoryReplay
+import Solidity.Yul.Views.NominalInventoryPreparation
 import Solidity.Yul.Views.NominalInventoryViewControls
 import Solidity.Yul.Views.NominalInventoryUnchangedControls
 
@@ -26,17 +26,17 @@ theorem single_profile (a : Nat) (τ : Source.STy) (d : Source.Data env.layout �
 
 theorem changed_replay : ∃ r : InventoryRealization placement,
     newState=withSourceHeap state r.heap ∧ RetainedAllocation placement r.placement ∧
-    writeback (withSourceHeap state r.heap) placement r.placement r.history r.entries.reverse newRaw=
+    codec.writeback (withSourceHeap state r.heap) placement r.placement r.history r.entries.reverse newRaw=
       some (.ok (),withSourceHeap state r.heap) ∧
     Source.MemOK env heap.ty (withSourceHeap state r.heap) := by
-  obtain ⟨r,run,types,covers,nodup,raw,safe,replay⟩ := writeback_replay state placement placement .initial
+  obtain ⟨r,run,types,covers,nodup,raw,safe,replay⟩ := codec.writeback_replay state placement placement .initial
     [NominalInventory.Controls.entry] NominalInventory.ViewControls.coverage (by decide) single_profile
     newRaw _ NominalInventory.Controls.changed_source
   exact ⟨r,congrArg Prod.snd run,r.history,replay _ (List.reverse_perm _).symm,safe _ actual_MemOK⟩
 
 /-- A nonempty actual changed preparation inhabits the prefix/refresh law. -/
 theorem actual_prefix_refresh : ∃ us : List (OwnedInventoryUpdate placement placement),
-    updates placement placement [NominalInventory.Controls.entry] [NominalInventory.Controls.entry] newRaw=some us ∧
+    codec.updates placement placement [NominalInventory.Controls.entry] [NominalInventory.Controls.entry] newRaw=some us ∧
     us.length=1 ∧
     let selected := us.take 1
     let r := realizeInventory placement placement (.initial : RetainedAllocation placement placement)
@@ -48,14 +48,14 @@ theorem actual_prefix_refresh : ∃ us : List (OwnedInventoryUpdate placement pl
           (realizeInventory_types placement placement .initial selected heap placement .initial rfl [NominalInventory.Controls.entry])
           (realizeInventory_choices placement placement .initial selected heap placement .initial rfl [NominalInventory.Controls.entry]).1)) := by
   obtain ⟨us,decoded,run⟩ := Option.map_eq_some_iff.mp NominalInventory.Controls.changed_source
-  have ids := updates_ids placement placement [NominalInventory.Controls.entry]
-    [NominalInventory.Controls.entry] newRaw us decoded
+  have ids := (codec.updates_spec placement placement [NominalInventory.Controls.entry]
+    [NominalInventory.Controls.entry] newRaw us decoded).1
   have length : us.length=1 := by
     have size := congrArg List.length ids
     simpa only [List.length_map,List.length_cons,List.length_nil] using size
   have taken : us.take 1=us := by rw [←length,List.take_length]
   have actual : (runInventoryUpdates (us.take 1)).run state=(.ok (),newState) := by rw [taken]; exact run
-  have transported := prefix_transport state placement placement .initial us [NominalInventory.Controls.entry] 1
+  have transported := codec.prefix_transport state placement placement .initial us [NominalInventory.Controls.entry] 1
   exact ⟨us,decoded,length,congrArg Prod.snd (actual.symm.trans transported.1),transported.2⟩
 
 theorem actual_change : newState≠state := by
@@ -68,11 +68,11 @@ nontrivial permutation rather than a singleton-order witness. -/
 theorem mixed_reverse_replay : ∃ r : InventoryRealization UnchangedControls.placement,
     UnchangedControls.state=withSourceHeap UnchangedControls.state r.heap ∧
     0 ∈ r.entries.map MixedHeapEntry.id ∧ 1 ∈ r.entries.map MixedHeapEntry.id ∧
-    writeback (withSourceHeap UnchangedControls.state r.heap) UnchangedControls.placement
+    codec.writeback (withSourceHeap UnchangedControls.state r.heap) UnchangedControls.placement
       r.placement r.history r.entries.reverse
       (encodeMixedHeap UnchangedControls.placement UnchangedControls.entries UnchangedControls.residual)=
       some (.ok (),withSourceHeap UnchangedControls.state r.heap) := by
-  obtain ⟨r,run,types,covers,nodup,raw,safe,replay⟩ := writeback_replay UnchangedControls.state
+  obtain ⟨r,run,types,covers,nodup,raw,safe,replay⟩ := codec.writeback_replay UnchangedControls.state
     UnchangedControls.placement UnchangedControls.placement .initial UnchangedControls.entries
     UnchangedControls.coverage (by decide) UnchangedControls.heap_profile _ _ UnchangedControls.whole_state
   have heaps : r.heap=UnchangedControls.state.2.heap := (congrArg (fun out => out.2.2.heap) run).symm

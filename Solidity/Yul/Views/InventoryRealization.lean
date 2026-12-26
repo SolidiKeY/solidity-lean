@@ -80,25 +80,4 @@ theorem realizeInventory_other {E : Source.Env} {origin h : Source.Heap E.layout
     change (if a = u.entry.id then u.object.shape else q.shape a) = q.shape a
     rw [if_neg (outside u List.mem_cons_self)]
 
-/-- Concrete closure over any complete actual supported inventory, not a
-fixed root count or a list of assumed writeback laws. -/
-theorem inventoryStateWriteback_realization {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
-    (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
-    (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es)
-    (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : inventoryStateWriteback s allocated p history es m = some result) :
-    ∃ realized : InventoryRealization allocated,
-      result = (.ok (),withSourceHeap s realized.heap) ∧ CoversMixedHeap realized.entries ∧
-      realized.heap.ty = s.2.heap.ty ∧ realized.heap.next = s.2.heap.next ∧
-      realized.placement.address = p.address ∧ realized.placement.free = p.free ∧
-      ∀ τ w, decodeExtendedMemoryMember realized.placement realized.entries τ w = decodeExtendedMemoryMember p es τ w := by
-  obtain ⟨us,decoded,same⟩ := Option.map_eq_some_iff.mp step
-  subst result
-  let realized := realizeInventory allocated p history us s.2.heap p history rfl es
-  have choices := realizeInventory_choices allocated p history us s.2.heap p history rfl es
-  exact ⟨realized,realizeInventory_run allocated p history us s p history rfl es,
-    realizeInventory_coverage allocated p history us s.2.heap p history rfl es coverage,
-    realizeInventory_types allocated p history us s.2.heap p history rfl es,choices.2.2,choices.1,choices.2.1,
-    realizeInventory_decoder allocated p history us s.2.heap p history rfl es⟩
-
 end Solidity.Yul.Views

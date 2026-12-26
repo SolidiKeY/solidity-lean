@@ -50,10 +50,13 @@ theorem decodeExtendedMemoryMember_perm {D : Source.Layout} {h : Source.Heap D} 
   | none => exact decodeMemoryMember_perm p es fs perm τ word
   | some v => rfl
 
-theorem decodeInventoryObject_candidates {E : Source.Env} {h : Source.Heap E.layout} (p : Placement h)
+namespace InventoryCodec
+variable {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout} (D : InventoryCodec E)
+
+theorem decode_candidates {h : Source.Heap E.layout} (p : Placement h)
     (es fs : List (MixedHeapEntry p)) (perm : es.Perm fs) (τ : Source.STy) (m : ByteView) (base : Nat) :
-    decodeInventoryObject p es τ m base=decodeInventoryObject p fs τ m base := by
-  have transport := decodeInventoryObject_transport p p rfl rfl fs es
+    D.decode p es τ m base=D.decode p fs τ m base := by
+  have transport := D.decode_transport p p rfl rfl fs es
     (fun τ w=>decodeExtendedMemoryMember_perm p es fs perm τ w) τ m base
   have identity : InventoryObject.transport p rfl rfl (τ:=τ)=id := by
     funext o
@@ -62,46 +65,45 @@ theorem decodeInventoryObject_candidates {E : Source.Env} {h : Source.Heap E.lay
   rw [identity,Option.map_id] at transport
   exact transport
 
-theorem decodeInventoryUpdate_candidates {E : Source.Env} {origin h : Source.Heap E.layout}
+theorem update_candidates
     (allocated : Placement origin) (p : Placement h) (es fs : List (MixedHeapEntry p))
     (perm : es.Perm fs) (e : MixedHeapEntry p) (m : ByteView) :
-    decodeInventoryUpdate allocated p es e m=decodeInventoryUpdate allocated p fs e m := by
-  unfold decodeInventoryUpdate
-  rw [decodeInventoryObject_candidates p es fs perm]
+    D.update allocated p es e m=D.update allocated p fs e m := by
+  unfold update
+  rw [D.decode_candidates p es fs perm]
 
-theorem decodeInventoryUpdates_candidates {E : Source.Env} {origin h : Source.Heap E.layout}
+theorem updates_candidates
     (allocated : Placement origin) (p : Placement h) (es fs : List (MixedHeapEntry p))
     (perm : es.Perm fs) (entries : List (MixedHeapEntry p)) (m : ByteView) :
-    decodeInventoryUpdates allocated p es entries m=decodeInventoryUpdates allocated p fs entries m := by
+    D.updates allocated p es entries m=D.updates allocated p fs entries m := by
   induction entries with
   | nil => rfl
   | cons e entries ih =>
-    rw [decodeInventoryUpdates,decodeInventoryUpdates,
-      decodeInventoryUpdate_candidates allocated p es fs perm e m,ih]
+    rw [updates,updates,
+      D.update_candidates allocated p es fs perm e m,ih]
 
 /-- Reorder BOTH candidates and visits at the actual existing entrypoint.
 Exact Option equality retains unsupported preparation; complete Source equality
 uses genuine distinct roots and derives all candidate decoder agreements. -/
-theorem inventoryStateWriteback_perm {E : Source.Env} {Γ : Source.RCtx}
-    {origin : Source.Heap E.layout} (s : Source.EMState E Γ) (allocated : Placement origin)
+theorem writeback_perm (s : Source.EMState E Γ) (allocated : Placement origin)
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p)
     (es fs : List (MixedHeapEntry p)) (perm : es.Perm fs)
     (distinct : (es.map MixedHeapEntry.id).Nodup) (m : ByteView) :
-    inventoryStateWriteback s allocated p history es m=inventoryStateWriteback s allocated p history fs m := by
-  unfold inventoryStateWriteback
-  rw [decodeInventoryUpdates_candidates allocated p es fs perm es m]
-  exact decodedInventory_runs_perm allocated p fs perm distinct m s rfl
+    D.writeback s allocated p history es m=D.writeback s allocated p history fs m := by
+  unfold writeback
+  rw [D.updates_candidates allocated p es fs perm es m]
+  exact D.runs_perm allocated p fs perm distinct m s rfl
 /-- The actual sequential implementation may reorder its INITIAL candidates
 and visit roots together; every subsequent dependent refresh is still real. -/
-theorem inventoryStateWriteback_sequential_candidates_perm {E : Source.Env} {Γ : Source.RCtx}
-    {origin : Source.Heap E.layout} (s : Source.EMState E Γ) (allocated : Placement origin)
+theorem sequential_candidates_perm (s : Source.EMState E Γ) (allocated : Placement origin)
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p)
     (es fs : List (MixedHeapEntry p)) (perm : es.Perm fs)
     (distinct : (es.map MixedHeapEntry.id).Nodup) (m : ByteView) :
-    inventoryStateWriteback s allocated p history es m=
-      (sequentialInventory allocated p history fs s.2.heap p history rfl fs m).map
+    D.writeback s allocated p history es m=
+      (D.sequential allocated p history fs s.2.heap p history rfl fs m).map
         (fun realized=>((.ok () : Except Source.Halt Unit),withSourceHeap s realized.heap)) :=
-  (inventoryStateWriteback_perm s allocated p history es fs perm distinct m).trans
-    (inventoryStateWriteback_sequential s allocated p history fs m)
-end Solidity.Yul.Views
+  (D.writeback_perm s allocated p history es fs perm distinct m).trans
+    (D.writeback_sequential s allocated p history fs m)
 
+end InventoryCodec
+end Solidity.Yul.Views

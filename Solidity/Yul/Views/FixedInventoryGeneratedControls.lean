@@ -31,9 +31,9 @@ theorem heap_profile (a : Nat) (τ : Source.STy) (d : Source.Data FixedMemory.Co
 
 theorem generated_whole_state :
     prepareHeapInventory placement=.ok (generatedHeapEntries placement) ∧
-    writeback state placement placement .initial (generatedHeapEntries placement)
+    codec.writeback state placement placement .initial (generatedHeapEntries placement)
       (encodeMixedHeap placement (generatedHeapEntries placement) residual)=some (.ok (),state) :=
-  generated_roundtrip state.2.heap.ty state placement placement .initial actual_MemOK heap_profile residual
+  codec.generated_roundtrip state.2.heap.ty state placement placement .initial actual_MemOK heap_profile residual
 
 theorem generated_ids : (generatedHeapEntries placement).map MixedHeapEntry.id=[0,1] := rfl
 
@@ -44,7 +44,7 @@ theorem generated_coverage_unique : CoversMixedHeap (generatedHeapEntries placem
   exact ⟨coverage,unique⟩
 
 def generatedAliasRead (alias : Source.Idx [FixedMemory.Controls.ty,FixedMemory.Controls.ty] FixedMemory.Controls.ty) :=
-  (writeback state placement placement .initial (generatedHeapEntries placement)
+  (codec.writeback state placement placement .initial (generatedHeapEntries placement)
     (encodeMixedHeap placement (generatedHeapEntries placement) residual)).map fun after=>
       ((do let loc ← Source.indexLoc NominalMemory.Controls.readFrame (after.2.1.get alias) 0
            Source.readLoc NominalMemory.Controls.readFrame loc) :

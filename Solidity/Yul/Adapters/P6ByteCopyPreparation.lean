@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Adapters.P6CopySource
 import Solidity.Yul.Adapters.P6HistoryHashRef
 
@@ -32,7 +33,7 @@ theorem byte_update_exists {E : Source.Env} {origin h : Source.Heap E.layout}
     (header : (mload m (p.address root)).val=bs.length)
     (payload : readBytes m (p.address root+32) bs.length=bs)
     (capacity : (MemoryShape.bytes bs.length).size≤(allocated.shape root).size) :
-    ∃ u,update allocated p es ⟨root,_,old,found,image⟩ m=some u ∧
+    ∃ u,codec.update allocated p es ⟨root,_,old,found,image⟩ m=some u ∧
       HEq u.object.data (Source.Data.bytes (D:=E.layout) (l:=.memory) bs) := by
   let object := snapshotBytes p m (p.address root)
   have data : object.data=Source.Data.bytes (D:=E.layout) (l:=.memory) bs := by
@@ -43,7 +44,7 @@ theorem byte_update_exists {E : Source.Env} {origin h : Source.Heap E.layout}
     rw [header,payload]
   have fits : object.shape.size≤(allocated.shape root).size := by rw [shape];exact capacity
   refine ⟨⟨⟨root,_,old,found,image⟩,object,fits⟩,?_,heq_of_eq data⟩
-  unfold update NominalInventory.decode decodeInventoryObject
+  unfold InventoryCodec.update NominalInventory.codec NominalInventory.decode decodeInventoryObject
   dsimp only
   exact dif_pos fits
 

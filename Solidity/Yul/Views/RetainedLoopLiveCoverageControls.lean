@@ -8,10 +8,8 @@ published live traversal, without assuming the desired payload memberships. -/
 namespace Solidity.Yul.Views.Controls
 
 theorem rfll_present (G : Source.Glob agEnv) (flag : Bool) :
-    rhFirst.val ∈ (rfliImage G flag).elements := by
-  change rhFirst.val ∈ rhImage.elements
-  rw [← rh_next_elements]
-  exact rhFirst.property
+    rhFirst.val ∈ (rfliImage G flag).elements :=
+  rhFirst.property
 
 theorem rfll_growth_length (G : Source.Glob agEnv) (flag : Bool) :
     aggregateSourceLengths packedStepFrame (rflswRun G flag).2 (rhHeader.registration account)=some 3 := by

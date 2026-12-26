@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.InventoryAliasControls
 import Solidity.Yul.Views.InventoryErrorControls
 
@@ -5,18 +6,18 @@ namespace Solidity.Yul.Views.Controls
 
 def inventoryZeroPhysical := mstore inventoryPhysical 1152 0
 
-theorem inventory_zero_decode_exists : (decodeInventoryUpdates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryZeroPhysical).isSome := by decide
+theorem inventory_zero_decode_exists : (heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryZeroPhysical).isSome := by decide
 
-def inventoryZeroUpdates := (decodeInventoryUpdates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryZeroPhysical).get inventory_zero_decode_exists
+def inventoryZeroUpdates := (heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryZeroPhysical).get inventory_zero_decode_exists
 
-theorem inventory_zero_decoded : decodeInventoryUpdates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryZeroPhysical = some inventoryZeroUpdates :=
+theorem inventory_zero_decoded : heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryZeroPhysical = some inventoryZeroUpdates :=
   (Option.some_get inventory_zero_decode_exists).symm
 
 def inventoryZeroRealized := realizeInventory mixedPlacement mixedPlacement (retainInitial _ _) inventoryZeroUpdates mixedHeap mixedPlacement (retainInitial _ _) rfl mixedEntries
 def inventoryZeroAfter := withSourceHeap mixedState inventoryZeroRealized.heap
 
-theorem inventory_zero_source : inventoryStateWriteback mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries inventoryZeroPhysical = some (.ok (),inventoryZeroAfter) := by
-  unfold inventoryStateWriteback
+theorem inventory_zero_source : heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries inventoryZeroPhysical = some (.ok (),inventoryZeroAfter) := by
+  unfold InventoryCodec.writeback
   rw [inventory_zero_decoded,Option.map_some]
   exact congrArg some (realizeInventory_run mixedPlacement mixedPlacement (retainInitial _ _) inventoryZeroUpdates mixedState mixedPlacement (retainInitial _ _) rfl mixedEntries)
 
@@ -29,9 +30,9 @@ def inventoryRegrownState := withSourceHeap inventoryZeroAfter inventoryRegrown.
 
 /-- Decode against the ACTUAL zero-shape current placement/candidates. The full
 original owned inventory is transported by its proved invariant types/IDs. -/
-theorem inventory_actual_regrow_preparation : sequentialInventory mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries inventoryZeroRealized.heap
+theorem inventory_actual_regrow_preparation : heapInventory.sequential mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries inventoryZeroRealized.heap
     inventoryZeroRealized.placement inventoryZeroRealized.history inventory_zero_types inventoryZeroRealized.entries inventoryPhysical = some inventoryRegrown := by
-  have seq := sequentialInventory_snapshot_aux mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries mixedEntries inventoryZeroRealized.heap
+  have seq := heapInventory.sequential_snapshot_aux mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries mixedEntries inventoryZeroRealized.heap
     inventoryZeroRealized.placement inventoryZeroRealized.history inventory_zero_types inventoryZeroRealized.entries
     (realizeInventory_choices _ _ _ inventoryZeroUpdates _ _ _ rfl mixedEntries).1
     (realizeInventory_decoder _ _ _ inventoryZeroUpdates _ _ _ rfl mixedEntries) inventoryPhysical
@@ -43,7 +44,7 @@ theorem inventory_actual_regrow_source : (runInventoryUpdates inventoryUpdates).
     inventoryZeroRealized.history inventory_zero_types inventoryZeroRealized.entries
 
 theorem inventory_regrow_all_H (H : Source.HeapTy) (ok : Source.MemOK mixedEnv H mixedState) : Source.MemOK mixedEnv H inventoryRegrownState := by
-  have zero := inventoryStateWriteback_MemOK H mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries inventoryZeroPhysical _ inventory_zero_source ok
+  have zero := heapInventory.writeback_MemOK H mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries inventoryZeroPhysical _ inventory_zero_source ok
   have values (u : OwnedInventoryUpdate mixedPlacement mixedPlacement) (_ : u ∈ inventoryUpdates) : Source.DataOK mixedEnv inventoryZeroAfter.2.heap.ty u.object.data := by
     change Source.DataOK mixedEnv inventoryZeroRealized.heap.ty u.object.data
     rw [inventory_zero_types]

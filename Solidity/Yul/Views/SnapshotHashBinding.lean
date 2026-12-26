@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.SourceHashBinding
 import Solidity.Yul.Views.InventoryView
 
@@ -28,7 +29,7 @@ theorem sourceMemoryHash_snapshot {E : Source.Env} {Γ : Source.RCtx}
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p))
     (coverage : CoversMixedHeap es) (distinct : (es.map MixedHeapEntry.id).Nodup)
     (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : inventoryStateWriteback s allocated p history es m=some result) :
+    (step : heapInventory.writeback s allocated p history es m=some result) :
     ∃ realized : InventoryRealization allocated,
       result=(.ok (),withSourceHeap s realized.heap) ∧
       (∀ H : Source.HeapTy,Source.MemOK E H s → Source.MemOK E H (withSourceHeap s realized.heap)) ∧
@@ -39,10 +40,10 @@ theorem sourceMemoryHash_snapshot {E : Source.Env} {Γ : Source.RCtx}
         let value:=Source.mkBytes (D:=E.layout) (n:=32) (h:=by decide) (Source.wordBytes (G.fixed.hash bs))
         (Source.evalE G F (n+4) (sourceMemoryHashExpr index)).run after=(.ok (.val value),after) ∧
         value.word=some (keccak256 G.fixed.evm m (realized.placement.address a+32) bs.length)) := by
-  obtain ⟨realized,run,covers,nodup,raw⟩ := inventoryStateWriteback_view s allocated p history es coverage distinct m result step
+  obtain ⟨realized,run,covers,nodup,_,_,_,_,raw⟩ := heapInventory.writeback_view s allocated p history es coverage distinct m result step
   refine ⟨realized,run,?_,?_⟩
   · intro H ok
-    have safe := inventoryStateWriteback_MemOK H s allocated p history es m result step ok
+    have safe := heapInventory.writeback_MemOK H s allocated p history es m result step ok
     rw [run] at safe
     exact safe
   · intro index a bs localValue found

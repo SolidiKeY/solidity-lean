@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.FixedInventoryTransport
+import Solidity.Yul.Views.FixedInventoryPreparation
 import Solidity.Yul.Views.FixedMemoryControls
 
 /-! Changed actual fixed-array inventory writes construct their output view and
@@ -19,7 +19,7 @@ def expectedState := withSourceHeap FixedMemory.Controls.state
     (heap_ty_of_get FixedMemory.Controls.heap 0 _ FixedMemory.Controls.data rfl))
 
 theorem changed_source :
-    writeback FixedMemory.Controls.state FixedMemory.Controls.placement
+    codec.writeback FixedMemory.Controls.state FixedMemory.Controls.placement
       FixedMemory.Controls.placement .initial [entry] FixedMemory.Controls.changedRaw =
       some (.ok (),expectedState) := by
   obtain ⟨o,prepared,data⟩ := Option.map_eq_some_iff.mp
@@ -34,13 +34,8 @@ theorem changed_source :
     decide
   have decoded : decode FixedMemory.Controls.placement [entry] entry.ty
       FixedMemory.Controls.changedRaw (FixedMemory.Controls.placement.address entry.id)=some o := prepared
-  unfold writeback updates update
-  rw [decoded]
-  dsimp only [Bind.bind,Pure.pure,Option.bind,updates]
-  rw [dif_pos capacity]
-  dsimp only [Option.bind,Option.map]
-  rw [runInventoryUpdates,Source.Hoare.run_bind]
-  rw [data]
+  rw [codec.writeback_single FixedMemory.Controls.state FixedMemory.Controls.placement FixedMemory.Controls.placement .initial entry
+    FixedMemory.Controls.changedRaw o (by with_reducible exact decoded) capacity,data]
   dsimp only [entry,FixedMemory.Controls.ty]
   rw [memberArrayHeapPut_run FixedMemory.Controls.state 0 (.fixed FixedMemory.Controls.f)
     (some 2) 2 FixedMemory.Controls.lengthOK FixedMemory.Controls.changedValues (by rfl)]
@@ -63,12 +58,12 @@ theorem changed_view : ∃ realized : InventoryRealization FixedMemory.Controls.
     realized.placement.free=FixedMemory.Controls.placement.free ∧
     encodeMixedHeap realized.placement realized.entries FixedMemory.Controls.changedRaw=FixedMemory.Controls.changedRaw := by
   obtain ⟨realized,run,covered,distinct,types,next,addresses,free,raw⟩ :=
-    writeback_view FixedMemory.Controls.state FixedMemory.Controls.placement FixedMemory.Controls.placement
+    codec.writeback_view FixedMemory.Controls.state FixedMemory.Controls.placement FixedMemory.Controls.placement
       .initial [entry] coverage (by decide) FixedMemory.Controls.changedRaw _ changed_source
   exact ⟨realized,(congrArg Prod.snd run).symm,covered,distinct,types,next,addresses,free,raw⟩
 
 def aliasRead (alias : Source.Idx [FixedMemory.Controls.ty,FixedMemory.Controls.ty] FixedMemory.Controls.ty) :=
-  (writeback FixedMemory.Controls.state FixedMemory.Controls.placement FixedMemory.Controls.placement .initial [entry]
+  (codec.writeback FixedMemory.Controls.state FixedMemory.Controls.placement FixedMemory.Controls.placement .initial [entry]
     FixedMemory.Controls.changedRaw).map fun after=>
       ((do let loc ← Source.indexLoc NominalMemory.Controls.readFrame (after.2.1.get alias) 0
            Source.readLoc NominalMemory.Controls.readFrame loc) :
@@ -82,7 +77,7 @@ theorem changed_both_aliases : aliasRead .here=some (.ok (FixedMemory.Controls.c
   exact ⟨rfl,rfl⟩
 
 theorem changed_MemOK : Source.MemOK FixedMemory.Controls.env FixedMemory.Controls.heap.ty expectedState :=
-  writeback_MemOK FixedMemory.Controls.heap.ty FixedMemory.Controls.state FixedMemory.Controls.placement
+  codec.writeback_MemOK FixedMemory.Controls.heap.ty FixedMemory.Controls.state FixedMemory.Controls.placement
     FixedMemory.Controls.placement .initial [entry] FixedMemory.Controls.changedRaw _ changed_source FixedMemory.Controls.actual_MemOK
 theorem stale_alias_rejected : aliasRead .here≠some (.ok (FixedMemory.Controls.values 0),expectedState) := by
   rw [changed_both_aliases.1]

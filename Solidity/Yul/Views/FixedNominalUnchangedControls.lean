@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.FixedNominalInventoryUnchanged
+import Solidity.Yul.Views.FixedNominalInventoryPreparation
 import Solidity.Yul.Views.FixedNominalInventoryControls
 
 /-! Whole-state identity on a real fixed16x2 nominal heap for every residual
@@ -24,19 +24,19 @@ theorem supported : ∀ e∈[entry],TypeSupported FixedNominalMemory.Controls.en
           exact ⟨rfl,trivial⟩
 
 theorem entire_state (residual : ByteView) :
-    writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
+    codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
       FixedNominalMemory.Controls.placement .initial [entry]
       (encodeMixedHeap FixedNominalMemory.Controls.placement [entry] residual)=
       some (.ok (),FixedNominalMemory.Controls.state) := by
   first | solve | simp only
-        | apply writeback_encoded
+        | apply codec.writeback_encoded
           · exact coverage
           · decide
           · exact supported
 
 def afterRead (residual : ByteView)
     (alias : Source.Idx [FixedNominalMemory.Controls.ty,FixedNominalMemory.Controls.ty] FixedNominalMemory.Controls.ty) :=
-  (writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
+  (codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
     FixedNominalMemory.Controls.placement .initial [entry]
     (encodeMixedHeap FixedNominalMemory.Controls.placement [entry] residual)).map fun after=>
     ((do let loc ← Source.indexLoc NominalMemory.Controls.readFrame (after.2.1.get alias) 0

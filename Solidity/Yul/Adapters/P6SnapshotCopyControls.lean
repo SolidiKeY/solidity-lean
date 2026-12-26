@@ -45,14 +45,14 @@ theorem self_prepares (pipeline : Pipeline) :
   dsimp only [applyCopy]
   let cursor : SnapshotCursor UnchangedControls.placement UnchangedControls.state :=
     ⟨UnchangedControls.placement,.initial,generatedHeapEntries UnchangedControls.placement⟩
-  have initial := (generated_roundtrip UnchangedControls.state.2.heap.ty UnchangedControls.state
+  have initial := (codec.generated_roundtrip UnchangedControls.state.2.heap.ty UnchangedControls.state
     UnchangedControls.placement UnchangedControls.placement .initial UnchangedControls.actual_MemOK
     UnchangedControls.heap_profile residual).2
   have copied := P6ByteMemory.copy_self_image (image pipeline) (source pipeline)
-  have actual : (snapshotStep UnchangedControls.placement UnchangedControls.state cursor
+  have actual : (codec.snapshotStep UnchangedControls.placement UnchangedControls.state cursor
       (frameBytes (P6ByteMemory.copySnapshot (image pipeline) (source pipeline) (source pipeline) rfl))).map
       (fun n => ((.ok () : Except Source.Halt Unit),n.1))=some (.ok (),UnchangedControls.state) := by
-    rw [snapshotStep_source,copied,image_bytes]
+    rw [codec.snapshotStep_source,copied,image_bytes]
     exact initial
   obtain ⟨next,prepared,output⟩ := Option.map_eq_some_iff.mp actual
   exact ⟨next,prepared,congrArg Prod.snd output⟩
@@ -62,7 +62,7 @@ successful preparation from this inhabited Source/frame, not only projections. -
 theorem actual_source (pipeline : Pipeline)
     (next : Σ s,SnapshotCursor UnchangedControls.placement s)
     (prepared : (owned pipeline).2=some next) :
-    writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+    codec.writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
         SnapshotControls.mixedCursor.entries (frameBytes (owned pipeline).1)=some (.ok (),next.1) ∧
       encodeMixedHeap next.2.placement next.2.entries (frameBytes (owned pipeline).1)=
         frameBytes (owned pipeline).1 ∧

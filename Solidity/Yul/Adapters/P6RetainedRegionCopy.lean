@@ -22,7 +22,7 @@ theorem update_none_iff {E : Source.Env} {origin h : Source.Heap E.layout}
     (root : Nat) (string : Bool) (old : Roadmap.Bytes)
     (found : h.get root=some ⟨heapByteType string,heapByteData E.layout string old⟩)
     (bound : old.length<2^256) (m : ByteView) :
-    update allocated p es ⟨root,_,heapByteData E.layout string old,found,familyImage p string old bound⟩ m=none ↔
+    codec.update allocated p es ⟨root,_,heapByteData E.layout string old,found,familyImage p string old bound⟩ m=none ↔
       ¬(MemoryShape.bytes (mload m (p.address root)).val).size≤(allocated.shape root).size := by
   let object := familySnapshot p string m (p.address root)
   have decoder : NominalInventory.decode p es (heapByteType string) m (p.address root)=some object := by
@@ -30,7 +30,7 @@ theorem update_none_iff {E : Source.Env} {origin h : Source.Heap E.layout}
   have shape : object.shape=MemoryShape.bytes (mload m (p.address root)).val := by
     cases string <;> simp only [object,familySnapshot,snapshotBytes,snapshotString,readBytes,
       List.length_map,List.length_range]
-  unfold update
+  unfold InventoryCodec.update
   dsimp only
   rw [decoder]
   change (if fits : object.shape.size≤(allocated.shape root).size then
@@ -53,7 +53,7 @@ def prepareEntry {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.lay
     (entry : MixedHeapEntry p) (μ : FrameMem C Δ) (source destination : ByteSpan μ.capacity)
     (same : source.length=destination.length) : FrameMem C Δ × Option (InventoryRealization allocated) :=
   let reached := P6ByteMemory.copySnapshot μ source destination same
-  (reached,(update allocated p es entry (frameBytes reached)).map fun u =>
+  (reached,(codec.update allocated p es entry (frameBytes reached)).map fun u =>
     realizeInventory allocated p history [u] s.2.heap p history rfl es)
 
 /-- Actual physical copy followed by existing selected canonical preparation.
@@ -128,7 +128,7 @@ theorem region_copy {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.
   have bound := heapByte_length_bound s.2.heap p root string old found
   have cap : (MemoryShape.bytes bytes.length).size≤(allocated.shape root).size := by rw [length];exact capacity
   obtain ⟨u,prepared,data⟩ := family_update_exists allocated p es root string old found bound bytes (frameBytes reached) length.symm (by rw [length]) cap
-  have identity : u.entry.id=root := congrArg MixedHeapEntry.id (update_entry allocated p es _ _ u prepared)
+  have identity : u.entry.id=root := congrArg MixedHeapEntry.id ((codec.update_spec allocated p es _ _ u prepared).1)
   let r := realizeInventory allocated p history [u] s.2.heap p history rfl es
   have executed : (runInventoryUpdates [u]).run s=(.ok (),withSourceHeap s r.heap) :=
     realizeInventory_run allocated p history [u] s p history rfl es
@@ -141,7 +141,7 @@ theorem region_copy {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.
     intro v member
     have equal := List.mem_singleton.mp member
     subst v
-    exact update_raw allocated p es _ _ u prepared
+    exact (codec.update_spec allocated p es _ _ u prepared).2
   have before : ∀ e ∈ es,(∀ v ∈ [u],e.id≠v.entry.id) →
       e.image.encode (frameBytes reached) (p.address e.id)=frameBytes reached := by
     intro e member outside

@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.MemoryImageOrder
 import Solidity.Yul.Views.HeapEnumerationLaws
 
@@ -83,6 +84,6 @@ theorem generated_permuted_writeback {E : Source.Env} {Γ : Source.RCtx}
   have distinct := (perm.symm.map MixedHeapEntry.id).nodup (generatedHeapEntries_nodup p)
   rw [encodeMixedHeap_perm p perm distinct m]
   exact enumeratedMemory_unchanged s p p (retainInitial _ _) m supported _
-    (ownerMemOK_prepares_inventory H s p ok supported)
+    (heapInventory.owner_prepares H s p ok supported)
 
 end Solidity.Yul.Views

@@ -11,12 +11,12 @@ therefore identifies the real Source action, in any current caller state. -/
 theorem update_action {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout}
     (allocated : Placement origin) (p : Placement h) (es : List (MixedHeapEntry p))
     (entry : MixedHeapEntry p) (m : ByteView) (u : OwnedInventoryUpdate allocated p)
-    (prepared : update allocated p es entry m=some u)
+    (prepared : codec.update allocated p es entry m=some u)
     (data : Source.Data E.layout entry.ty) (same : HEq u.object.data data)
     (s : Source.EMState E Γ) :
     (Source.heapPut u.entry.id ⟨u.entry.ty,u.object.data⟩ : Source.EM E Γ Unit).run s=
       (Source.heapPut entry.id ⟨entry.ty,data⟩ : Source.EM E Γ Unit).run s := by
-  have identity := update_entry allocated p es entry m u prepared
+  have identity := (codec.update_spec allocated p es entry m u prepared).1
   cases u with
   | mk e object fits =>
     dsimp only at identity same ⊢

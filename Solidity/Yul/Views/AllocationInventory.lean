@@ -98,10 +98,10 @@ theorem byteAllocated_inventory {E Γ} (H : Source.HeapTy) (s : Source.EMState E
       (generatedHeapEntries q).map MixedHeapEntry.id=(generatedHeapEntries p).map MixedHeapEntry.id ++ [s.2.heap.next] := by
   have newSupport : InventoryTypeSupported E (heapByteType string) := by cases string <;> trivial
   have extended := heapAlloc_inventory_supported s.2.heap (heapByteData E.layout string bs) newSupport supported
-  have prepared := ownerMemOK_prepares_inventory H (byteAllocatedState s string bs) q
+  have prepared := heapInventory.owner_prepares H (byteAllocatedState s string bs) q
     (byteAllocRef_MemOK s string bs H ok) extended
   have facts := prepareHeapInventory_ok q _ prepared
   exact ⟨prepared,facts.2.1,facts.2.2,heapAlloc_generated_ids s.2.heap p (heapByteData E.layout string bs) q _ _
-    (ownerMemOK_prepares_inventory H s p ok supported) prepared⟩
+    (heapInventory.owner_prepares H s p ok supported) prepared⟩
 
 end Solidity.Yul.Views

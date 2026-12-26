@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.MultiRootByteFrames
 import Solidity.Yul.Views.SnapshotHashBinding
 
@@ -71,7 +72,7 @@ theorem transport {E Γ} {origin : Source.Heap E.layout} (G : Source.Glob E) (F 
     · unfold program
       rw [Source.Hoare.run_bind,run]
       exact sourceMemoryHashExpr_run G F hashHorizon (withSourceHeap s heap) index root bytes localValue lookup
-    · have ready := ownerMemOK_prepares_inventory H (withSourceHeap s heap) q safe support
+    · have ready := heapInventory.owner_prepares H (withSourceHeap s heap) q safe support
       have facts := prepareHeapInventory_ok q _ ready
       have payload := heapEntriesBytes q _ facts.2.1 facts.2.2 result.2 root bytes lookup
       rw [full,addresses] at payload

@@ -1,7 +1,7 @@
-import Solidity.Yul.Views.InventorySnapshot
+import Solidity.Yul.Views.InventoryRealization
 
 /-! The shared typed planning step for sequential inventory preparation.
-Both legacy and nominal traversals use this exact decode/capacity/write/refresh
+Every decoder uses this exact decode/capacity/write/refresh
 logic. The decoder returns existing intrinsic objects, with no assumed laws. -/
 namespace Solidity.Yul.Views
 

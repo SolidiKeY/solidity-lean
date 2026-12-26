@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.RetainedArrayHeader
 
 /-! Bytes/string header changes decode their payload from the same complete
@@ -144,9 +145,9 @@ theorem whole {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (s : So
   have sourceRun : (Source.heapPut root ⟨_,data⟩).run s=(.ok (),out) := heapPutConcrete_run s root data ht
   have safe := heapByte_write_MemOK E H s root string bytes ht ok
   have support := heapWrite_inventory_supported s.2.heap root data ht supported
-  have ready := ownerMemOK_prepares_inventory H s p ok supported
+  have ready := heapInventory.owner_prepares H s p ok supported
   have coverage := (prepareHeapInventory_ok p _ ready).2.1
-  have nextReady := ownerMemOK_prepares_inventory H out q safe support
+  have nextReady := heapInventory.owner_prepares H out q safe support
   have full : encodeMixedHeap q (generatedHeapEntries q) patch=patch :=
     encodeMixedHeap_unchanged q _ patch (fun e _ => reads s.2.heap allocated p prior _ coverage root string old found memory length capacity oldReads e)
   have wb := enumeratedMemory_unchanged out allocated q lineage patch support _ nextReady

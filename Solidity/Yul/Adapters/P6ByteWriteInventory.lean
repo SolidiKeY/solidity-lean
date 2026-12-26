@@ -54,7 +54,7 @@ theorem write {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout
     rw [List.length_set,←shape];exact history.fits root present
   obtain ⟨u,prepared,data⟩ := family_update_exists allocated p es root string old found bound
     (old.set i b) (frameBytes reached) header payload capacity
-  have identity : u.entry.id=root := congrArg MixedHeapEntry.id (update_entry allocated p es _ _ u prepared)
+  have identity : u.entry.id=root := congrArg MixedHeapEntry.id ((codec.update_spec allocated p es _ _ u prepared).1)
   let r := realizeInventory allocated p history [u] s.2.heap p history rfl es
   have executed : (runInventoryUpdates [u]).run s=(.ok (),withSourceHeap s r.heap) :=
     realizeInventory_run allocated p history [u] s p history rfl es
@@ -74,7 +74,7 @@ theorem write {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout
     intro v member
     have equal := List.mem_singleton.mp member
     subst v
-    exact update_raw allocated p es _ _ u prepared
+    exact (codec.update_spec allocated p es _ _ u prepared).2
   have before : ∀ e ∈ es,(∀ v ∈ [u],e.id≠v.entry.id) →
       e.image.encode (frameBytes reached) (p.address e.id)=frameBytes reached := by
     intro e member outside

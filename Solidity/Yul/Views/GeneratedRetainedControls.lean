@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.HeapEnumerationBoundaryControls
 import Solidity.Yul.Views.InventorySourceReads
 
@@ -14,10 +15,10 @@ theorem generated_sparse_MemOK : Source.MemOK mixedEnv enumerationSparseHeap.ty 
 def generatedSparsePhysical := encodeMixedHeap enumerationSparsePlacement (generatedHeapEntries enumerationSparsePlacement) mixedResidual
 def generatedSparseZero := mstore generatedSparsePhysical 256 0
 
-theorem generated_sparse_zero_decode : (decodeInventoryUpdates enumerationSparsePlacement enumerationSparsePlacement
+theorem generated_sparse_zero_decode : (heapInventory.updates enumerationSparsePlacement enumerationSparsePlacement
     (generatedHeapEntries enumerationSparsePlacement) (generatedHeapEntries enumerationSparsePlacement) generatedSparseZero).isSome := by decide
 
-def generatedSparseZeroUpdates := (decodeInventoryUpdates enumerationSparsePlacement enumerationSparsePlacement
+def generatedSparseZeroUpdates := (heapInventory.updates enumerationSparsePlacement enumerationSparsePlacement
   (generatedHeapEntries enumerationSparsePlacement) (generatedHeapEntries enumerationSparsePlacement) generatedSparseZero).get generated_sparse_zero_decode
 
 def generatedSparseZeroRealized := realizeInventory enumerationSparsePlacement enumerationSparsePlacement (retainInitial _ _) generatedSparseZeroUpdates
@@ -28,8 +29,8 @@ theorem generated_sparse_zero_step : enumeratedMemoryWriteback generatedSparseSt
     .ok (some (.ok (),generatedSparseZeroState)) := by
   unfold enumeratedMemoryWriteback prepareHeapInventory
   rw [enumeration_sparse_exact.2.1]
-  change Except.ok (inventoryStateWriteback generatedSparseState _ _ _ _ _) = _
-  unfold inventoryStateWriteback
+  change Except.ok (heapInventory.writeback generatedSparseState _ _ _ _ _) = _
+  unfold InventoryCodec.writeback
   rw [← Option.some_get generated_sparse_zero_decode,Option.map_some]
   exact congrArg (fun r => Except.ok (some r)) (realizeInventory_run _ _ _ generatedSparseZeroUpdates generatedSparseState _ _ rfl _)
 
@@ -40,10 +41,10 @@ def generatedSparseRegrowPhysical := mstore generatedSparseZero 256 4
 
 theorem generated_sparse_current_prepares : unsupportedHeapCells generatedSparseZeroRealized.placement = [] := by decide
 
-theorem generated_sparse_regrow_decodes : (decodeInventoryUpdates enumerationSparsePlacement generatedSparseZeroRealized.placement
+theorem generated_sparse_regrow_decodes : (heapInventory.updates enumerationSparsePlacement generatedSparseZeroRealized.placement
     (generatedHeapEntries generatedSparseZeroRealized.placement) (generatedHeapEntries generatedSparseZeroRealized.placement) generatedSparseRegrowPhysical).isSome := by decide
 
-def generatedSparseRegrowUpdates := (decodeInventoryUpdates enumerationSparsePlacement generatedSparseZeroRealized.placement
+def generatedSparseRegrowUpdates := (heapInventory.updates enumerationSparsePlacement generatedSparseZeroRealized.placement
   (generatedHeapEntries generatedSparseZeroRealized.placement) (generatedHeapEntries generatedSparseZeroRealized.placement) generatedSparseRegrowPhysical).get generated_sparse_regrow_decodes
 
 def generatedSparseRegrown := realizeInventory enumerationSparsePlacement generatedSparseZeroRealized.placement generatedSparseZeroRealized.history generatedSparseRegrowUpdates
@@ -54,8 +55,8 @@ theorem generated_sparse_regrow_step : enumeratedMemoryWriteback generatedSparse
     .ok (some (.ok (),generatedSparseRegrownState)) := by
   unfold enumeratedMemoryWriteback prepareHeapInventory
   rw [generated_sparse_current_prepares]
-  change Except.ok (inventoryStateWriteback generatedSparseZeroState _ _ _ _ _) = _
-  unfold inventoryStateWriteback
+  change Except.ok (heapInventory.writeback generatedSparseZeroState _ _ _ _ _) = _
+  unfold InventoryCodec.writeback
   rw [← Option.some_get generated_sparse_regrow_decodes,Option.map_some]
   exact congrArg (fun r => Except.ok (some r)) (realizeInventory_run _ _ _ generatedSparseRegrowUpdates generatedSparseZeroState _ _ rfl _)
 

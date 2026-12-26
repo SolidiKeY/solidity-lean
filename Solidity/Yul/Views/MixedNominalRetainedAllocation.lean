@@ -30,7 +30,7 @@ theorem retained_allocation_physical {E Γ} {origin : Source.Heap E.layout}
       Source.MemOK E H nextState ∧ prepareHeapInventory q=.ok (generatedHeapEntries q) ∧
       CoversMixedHeap (generatedHeapEntries q) ∧ ((generatedHeapEntries q).map MixedHeapEntry.id).Nodup ∧
       encodeMixedHeap q (generatedHeapEntries q) raw=raw ∧
-      writeback nextState nextOrigin q nextHistory (generatedHeapEntries q) raw=some (.ok (),nextState) ∧ ReservedOK raw free := by
+      codec.writeback nextState nextOrigin q nextHistory (generatedHeapEntries q) raw=some (.ok (),nextState) ∧ ReservedOK raw free := by
   dsimp only
   have currentAfter : p.free.val≤base := by rw [history.free]; exact after
   have currentFresh : ∀ a, (s.2.heap.cells a).isSome → p.address a≠base := by
@@ -47,7 +47,7 @@ theorem retained_allocation_physical {E Γ} {origin : Source.Heap E.layout}
     exact image_prepared _ _ _ data (Source.Heap.alloc_get s.2.heap _) supportedNew inner
       (Source.DataOK.mono (Source.Heap.alloc_le s.2.heap ⟨τ,data⟩) valid)
   obtain ⟨raw,step⟩ := Option.isSome_iff_exists.mp complete
-  have prepared := owner_prepares H s p ok supportedOld
+  have prepared := codec.owner_prepares H s p ok supportedOld
   have physical := objectAllocationView_computed s.2.heap p data memory shape shaped base free currentAfter currentFresh fits
     _ prepared m raw reads step
   have ready : prepareHeapInventory q=.ok (generatedHeapEntries q) := physical.1
@@ -55,7 +55,7 @@ theorem retained_allocation_physical {E Γ} {origin : Source.Heap E.layout}
   have top : Source.Data.Top (E := E) data := by cases shaped <;> trivial
   have safe := (objectAllocRef_MemOK H s data memory top inner valid ok).1
   have support := allocation_profile s.2.heap data supportedNew supportedOld
-  have unchanged := (generated_roundtrip H (objectAllocatedState s data) nextOrigin q nextHistory safe support raw).2
+  have unchanged := (codec.generated_roundtrip H (objectAllocatedState s data) nextOrigin q nextHistory safe support raw).2
   rw [whole] at unchanged
   exact ⟨raw,step,objectAllocRef_run s data memory,safe,ready,physical.2.1,physical.2.2.1,whole,unchanged,
     objectAllocationView_reserved s.2.heap p data memory shape shaped base free currentAfter currentFresh fits m raw reserved step⟩

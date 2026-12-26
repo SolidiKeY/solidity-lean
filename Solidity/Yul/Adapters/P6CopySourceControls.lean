@@ -17,7 +17,7 @@ def heap := UnchangedControls.state.2.heap.write 0 data
 def state := withSourceHeap UnchangedControls.state heap
 
 /-- Actual preparation and actual Source operations determine the whole result. -/
-theorem exact_source : writeback UnchangedControls.state UnchangedControls.placement
+theorem exact_source : codec.writeback UnchangedControls.state UnchangedControls.placement
     UnchangedControls.placement .initial UnchangedControls.entries (frameBytes reached)=
       some (.ok (),state) := by
   obtain ⟨u,prepared,newData⟩ := nominal_update_exists UnchangedControls.placement UnchangedControls.placement
@@ -26,30 +26,30 @@ theorem exact_source : writeback UnchangedControls.state UnchangedControls.place
     (frameBytes reached) rfl (by trivial) rfl (fun i => by
       change (values i).word=some (mload (frameBytes reached) (128+i.val*32))
       rw [copied_words];rfl) (by decide)
-  change update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+  change codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
     UnchangedControls.nominal (frameBytes reached)=some u at prepared
   have first : (Source.heapPut u.entry.id ⟨u.entry.ty,u.object.data⟩ :
       Source.EM NominalMemory.Controls.env _ Unit).run UnchangedControls.state=(.ok (),state) := by
     rw [update_action UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
       UnchangedControls.nominal (frameBytes reached) u prepared data newData UnchangedControls.state]
     exact heapPutConcrete_run UnchangedControls.state 0 data _
-  obtain ⟨v,sibling,found⟩ := update_unchanged UnchangedControls.placement UnchangedControls.placement
+  obtain ⟨v,sibling,found⟩ := codec.update_unchanged UnchangedControls.placement UnchangedControls.placement
     .initial UnchangedControls.entries UnchangedControls.coverage UnchangedControls.bytes (by trivial)
     (frameBytes reached) sibling_reads
   have id : v.entry.id=1 := congrArg MixedHeapEntry.id
-    (update_entry UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
-      UnchangedControls.bytes (frameBytes reached) v sibling)
+    (codec.update_spec UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      UnchangedControls.bytes (frameBytes reached) v sibling).1
   have still : state.2.heap.get v.entry.id=some ⟨v.entry.ty,v.object.data⟩ := by
     change (UnchangedControls.state.2.heap.write 0 data (by rfl)).get v.entry.id=_
     rw [Source.Heap.write_other _ (by rw [id];decide)]
     exact found
   have second := unchanged_action v state still
-  unfold writeback
+  unfold InventoryCodec.writeback
   change Option.map (fun us => (runInventoryUpdates us).run UnchangedControls.state)
     (do
-      let a ← update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      let a ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
         UnchangedControls.nominal (frameBytes reached)
-      let b ← update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      let b ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
         UnchangedControls.bytes (frameBytes reached)
       pure [a,b])=_
   rw [prepared,sibling]
@@ -66,7 +66,7 @@ theorem exact_snapshot : ∃ next,
     (P6SnapshotCopy.applyCopy UnchangedControls.placement UnchangedControls.state
       SnapshotControls.mixedCursor image src dst rfl).2=some next ∧ next.1=state := by
   dsimp only [P6SnapshotCopy.applyCopy]
-  have actual := (snapshotStep_source UnchangedControls.placement UnchangedControls.state
+  have actual := (codec.snapshotStep_source UnchangedControls.placement UnchangedControls.state
     SnapshotControls.mixedCursor (frameBytes reached)).trans exact_source
   obtain ⟨next,prepared,result⟩ := Option.map_eq_some_iff.mp actual
   exact ⟨next,prepared,congrArg Prod.snd result⟩
@@ -79,7 +79,7 @@ theorem sibling_cell : state.2.heap.get 1=UnchangedControls.state.2.heap.get 1 :
 /-- Every original owner typing is preserved for this exact computed state. -/
 theorem every_MemOK (H : Source.HeapTy) (ok : Source.MemOK NominalMemory.Controls.env H UnchangedControls.state) :
     Source.MemOK NominalMemory.Controls.env H state :=
-  writeback_MemOK H UnchangedControls.state UnchangedControls.placement UnchangedControls.placement
+  codec.writeback_MemOK H UnchangedControls.state UnchangedControls.placement UnchangedControls.placement
     .initial UnchangedControls.entries (frameBytes reached) _ exact_source ok
 
 /-- Actual owner indexLoc/readLoc observes the changed shared object through

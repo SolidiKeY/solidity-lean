@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.AllocatedObjectMemory
 
 namespace Solidity.Yul.Views
@@ -10,7 +11,7 @@ theorem encodedSourceBytes {E Γ} (H : Source.HeapTy) (s : Source.EMState E Γ) 
     (supported : ∀ a τ d, s.2.heap.get a=some ⟨τ,d⟩ → InventoryTypeSupported E τ)
     (a : Nat) (bs : Roadmap.Bytes) (found : s.2.heap.get a=some ⟨.bytes .memory,Source.Data.bytes bs⟩) :
     readBytes (encodeMixedHeap p (generatedHeapEntries p) residual) (p.address a+32) bs.length=bs := by
-  have prepared := ownerMemOK_prepares_inventory H s p ok supported
+  have prepared := heapInventory.owner_prepares H s p ok supported
   have facts := prepareHeapInventory_ok p _ prepared
   apply List.ext_getElem
   · simp only [readBytes,List.length_map,List.length_range]

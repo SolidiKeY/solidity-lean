@@ -42,7 +42,7 @@ def withEmpty (pipeline : Pipeline) := runCopies (image pipeline) interspersed (
 /-- Actual repeated frame operations, computed inventory and whole Source
 writeback; no expected final view or separately assumed Source run. -/
 theorem actual_source (pipeline : Pipeline) :
-    writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+    codec.writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
       (generatedHeapEntries UnchangedControls.placement) (frameBytes (reached pipeline))=
       some (.ok (),UnchangedControls.state) ∧
     ReservedOK (frameBytes (reached pipeline)) UnchangedControls.placement.free :=
@@ -56,7 +56,7 @@ theorem actual_prefixes (pipeline : Pipeline) (count : Nat) :
     let selected := requests.take count
     let out := runCopies (image pipeline) selected (fun r member => rooms pipeline r (List.mem_of_mem_take member))
     frameBytes out=residualCopyPhysical UnchangedControls.placement (residualCopies selected residual) ∧
-    writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+    codec.writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
       (generatedHeapEntries UnchangedControls.placement) (frameBytes out)=some (.ok (),UnchangedControls.state) ∧
     ReservedOK (frameBytes out) UnchangedControls.placement.free :=
   runCopies_prefix UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial requests

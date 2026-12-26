@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.NominalInventoryView
+import Solidity.Yul.Views.NominalInventoryLaws
 
 /-! Nominal decoding transported through actual typed heap/image refresh.
 The internal member equation is instantiated by the existing concrete realizer;
@@ -39,35 +39,5 @@ theorem decode_transport {E : Source.Env} {h h' : Source.Heap E.layout}
   split <;> first
     | exact snapshot_transport p q types addresses _ _ m base
     | exact decodeInventoryObject_transport p q types addresses es qs members _ m base
-
-/-- Complete refresh agreement after the actual finite write sequence. No
-caller-supplied member-decoder agreement is needed here. -/
-theorem realized_decode {E : Source.Env} {origin h : Source.Heap E.layout}
-    (allocated : Placement origin) (p : Placement h) (history : RetainedAllocation allocated p)
-    (us : List (OwnedInventoryUpdate allocated p)) (es : List (MixedHeapEntry p))
-    (τ : Source.STy) (m : ByteView) (base : Nat) :
-    let r := realizeInventory allocated p history us h p history rfl es
-    decode r.placement r.entries τ m base=(decode p es τ m base).map
-      (InventoryObject.transport r.placement
-        (realizeInventory_types allocated p history us h p history rfl es)
-        (realizeInventory_choices allocated p history us h p history rfl es).1) := by
-  exact decode_transport p _ _ _ es _
-    (realizeInventory_decoder allocated p history us h p history rfl es) τ m base
-
-/-- Any actual finite prefix has both its exact complete source result and
-fresh decoder transport. `take` selects a prefix; it imposes no execution cap. -/
-theorem prefix_transport {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
-    (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
-    (history : RetainedAllocation allocated p) (us : List (OwnedInventoryUpdate allocated p))
-    (es : List (MixedHeapEntry p)) (count : Nat) :
-    let selected := us.take count
-    let r := realizeInventory allocated p history selected s.2.heap p history rfl es
-    (runInventoryUpdates selected).run s=(.ok (),withSourceHeap s r.heap) ∧
-    (∀ τ m base,decode r.placement r.entries τ m base=(decode p es τ m base).map
-      (InventoryObject.transport r.placement
-        (realizeInventory_types allocated p history selected s.2.heap p history rfl es)
-        (realizeInventory_choices allocated p history selected s.2.heap p history rfl es).1)) := by
-  exact ⟨realizeInventory_run allocated p history (us.take count) s p history rfl es,
-    fun τ m base => realized_decode allocated p history (us.take count) es τ m base⟩
 
 end Solidity.Yul.Views.NominalInventory

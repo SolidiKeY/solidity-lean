@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.AllocationRefresh
 
 /-! Finite actual allocation producers with step-indexed owner validity and
@@ -51,13 +52,13 @@ theorem realize {E Γ s p done requests} (trace : @Certified E Γ s p done reque
   first | (simp only;done) | decide | omega | rfl | skip
   induction trace generalizing H memory with
   | nil initial placement ready =>
-    have inventory := ownerMemOK_prepares_inventory H initial placement ok supported
+    have inventory := heapInventory.owner_prepares H initial placement ok supported
     have whole := encodeMixedHeap_unchanged placement (generatedHeapEntries placement) memory reads
     have writeback := enumeratedMemory_unchanged initial placement placement (retainInitial _ _) memory supported _ inventory
     rw [whole] at writeback
     exact ⟨initial,.nil,placement,memory,rfl,ready,ok,whole,writeback,reserved,trivial⟩
   | @cons initial placement ready τ data shape found bound inner valid newSupported rest tail ih =>
-    have inventory := ownerMemOK_prepares_inventory H initial placement ok supported
+    have inventory := heapInventory.owner_prepares H initial placement ok supported
     obtain ⟨raw,step⟩ := Option.isSome_iff_exists.mp
       (ComputedAllocationWrite.complete initial.2.heap placement ready data shape found bound memory newSupported inner valid)
     have allocation := objectAllocRef_MemOK H initial data (ComputedPlacement.objectShape_memory data shape found)

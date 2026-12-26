@@ -28,7 +28,7 @@ theorem actual_source (pipeline : Pipeline) (work : List (ResidualCopyRequest Un
     ∃ done,work=done++(checkedCopies (image pipeline) work).pending ∧
       frameBytes (checkedCopies (image pipeline) work).frame=
         residualCopyPhysical UnchangedControls.placement (residualCopies done residual) ∧
-      writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+      codec.writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
         (generatedHeapEntries UnchangedControls.placement) (frameBytes (checkedCopies (image pipeline) work).frame)=
         some (.ok (),UnchangedControls.state) ∧
       ReservedOK (frameBytes (checkedCopies (image pipeline) work).frame) UnchangedControls.placement.free ∧

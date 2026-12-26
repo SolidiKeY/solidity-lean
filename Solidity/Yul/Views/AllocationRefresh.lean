@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ComputedAllocationWrite
 
 /-! Refresh computed coordinates after actual allocation without asserting
@@ -117,7 +118,7 @@ theorem resume {E Γ} (H : Source.HeapTy) (s : Source.EMState E Γ)
   let current := objectAllocatedState s first
   let q := placement s.2.heap p done first firstShape firstFound firstBound
   have ready := prepared s.2.heap p done first firstShape firstFound firstBound
-  have initialReady := ownerMemOK_prepares_inventory H s p ok oldSupported
+  have initialReady := heapInventory.owner_prepares H s p ok oldSupported
   have derivedReads : ∀ e∈generatedHeapEntries q,e.image.Reads raw (q.address e.id) := by
     intro e _
     exact reads s.2.heap p done first firstShape firstFound firstBound _ initialReady memory raw oldReads step e

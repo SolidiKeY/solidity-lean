@@ -1,5 +1,5 @@
 import Solidity.Yul.Adapters.P6ByteMemory
-import Solidity.Yul.Views.InventorySnapshotCursor
+import Solidity.Yul.Views.NominalInventoryPreparation
 
 /-! Actual P6 snapshot copies into owned as well as residual regions. The reached
 frame is retained when canonical preparation is unsupported. Source writes occur
@@ -17,7 +17,7 @@ def applyCopy {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout
     (same : source.length=destination.length) :
     FrameMem C Δ × Option (Σ next : Source.EMState E Γ,SnapshotCursor allocated next) :=
   let reached := P6ByteMemory.copySnapshot μ source destination same
-  (reached,snapshotStep allocated s c (frameBytes reached))
+  (reached,codec.snapshotStep allocated s c (frameBytes reached))
 
 /-- Both outcomes retain the actual frame and its exact old-source snapshot. -/
 theorem reached_image {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
@@ -38,7 +38,7 @@ theorem success {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layo
     (same : source.length=destination.length)
     (next : Σ t : Source.EMState E Γ,SnapshotCursor allocated t)
     (prepared : (applyCopy allocated s c μ source destination same).2=some next) :
-    writeback s allocated c.placement c.history c.entries
+    codec.writeback s allocated c.placement c.history c.entries
         (frameBytes (applyCopy allocated s c μ source destination same).1)=some (.ok (),next.1) ∧
       encodeMixedHeap next.2.placement next.2.entries
         (frameBytes (applyCopy allocated s c μ source destination same).1)=
@@ -47,13 +47,13 @@ theorem success {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layo
       (∀ H : Source.HeapTy,Source.MemOK E H s → Source.MemOK E H next.1) ∧
       (CoversMixedHeap c.entries → CoversMixedHeap next.2.entries) ∧
       next.2.entries.map MixedHeapEntry.id=c.entries.map MixedHeapEntry.id := by
-  have step : snapshotStep allocated s c
+  have step : codec.snapshotStep allocated s c
       (frameBytes (P6ByteMemory.copySnapshot μ source destination same))=some next := prepared
-  have actual := (snapshotStep_source allocated s c _).symm.trans
+  have actual := (codec.snapshotStep_source allocated s c _).symm.trans
     (congrArg (Option.map (fun n => ((.ok () : Except Source.Halt Unit),n.1))) step)
-  have stable := snapshotStep_preserves allocated s c _ next step
-  exact ⟨actual,snapshotStep_reencode allocated s c _ next step,stable.1,
-    fun H ok => snapshotStep_MemOK allocated s c _ next step H ok,
+  have stable := codec.snapshotStep_preserves allocated s c _ next step
+  exact ⟨actual,codec.snapshotStep_reencode allocated s c _ next step,stable.1,
+    fun H ok => codec.snapshotStep_MemOK allocated s c _ next step H ok,
     stable.2.2.2.2.2.2,stable.2.2.2.2.2.1⟩
 
 /-- Unsupported decoding does not erase the physically reached frame. -/
@@ -61,7 +61,7 @@ theorem unsupported {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.
     (allocated : Placement origin) (s : Source.EMState E Γ) (c : SnapshotCursor allocated s)
     (μ : FrameMem C Δ) (source destination : ByteSpan μ.capacity)
     (same : source.length=destination.length)
-    (failed : snapshotStep allocated s c
+    (failed : codec.snapshotStep allocated s c
       (frameBytes (P6ByteMemory.copySnapshot μ source destination same))=none) :
     applyCopy allocated s c μ source destination same=
       (P6ByteMemory.copySnapshot μ source destination same,none) := by

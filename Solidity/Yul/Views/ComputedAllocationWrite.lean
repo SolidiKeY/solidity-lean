@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ComputedAllocation
 import Solidity.Yul.Views.AllocatedObjectMemory
 
@@ -65,7 +66,7 @@ theorem sound {E : Source.Env} {Γ : Source.RCtx} (H : Source.HeapTy) (s : Sourc
     Source.MemOK E H after ∧ CoversMixedHeap (generatedHeapEntries q) ∧
     encodeMixedHeap q (generatedHeapEntries q) raw=raw ∧
     enumeratedMemoryWriteback after q q (retainInitial _ _) raw=.ok (some (.ok (),after)) := by
-  have ready := ownerMemOK_prepares_inventory H s p ok oldSupported
+  have ready := heapInventory.owner_prepares H s p ok oldSupported
   have physical := objectAllocationView_computed s.2.heap p data (objectShape_memory data shape found)
     shape (objectShape_sound data shape found) p.free.val (nextFree p shape bound) (Nat.le_refl _)
     (computed_fresh s.2.heap p done) (by dsimp [nextFree];omega) _ ready m raw reads step

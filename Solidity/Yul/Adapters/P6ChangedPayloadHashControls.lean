@@ -57,28 +57,28 @@ def data : Source.Data NominalMemory.Controls.env.layout (.bytes .memory) := .by
 def heap := UnchangedControls.state.2.heap.write 1 data (by rfl)
 def state := withSourceHeap UnchangedControls.state heap
 
-theorem exact_source : writeback UnchangedControls.state UnchangedControls.placement
+theorem exact_source : codec.writeback UnchangedControls.state UnchangedControls.placement
     UnchangedControls.placement .initial UnchangedControls.entries (frameBytes reached)=some (.ok (),state) := by
-  obtain ⟨u,first,found⟩ := update_unchanged UnchangedControls.placement UnchangedControls.placement
+  obtain ⟨u,first,found⟩ := codec.update_unchanged UnchangedControls.placement UnchangedControls.placement
     .initial UnchangedControls.entries UnchangedControls.coverage UnchangedControls.nominal
     (UnchangedControls.supported _ List.mem_cons_self) (frameBytes reached) nominal_reads
   have firstRun := unchanged_action u UnchangedControls.state found
   obtain ⟨v,second,newData⟩ := byte_update_exists UnchangedControls.placement UnchangedControls.placement
     UnchangedControls.entries 1 UnchangedControls.payload rfl UnchangedControls.bytes.image [7,7,0]
     (frameBytes reached) header payload (by decide)
-  change update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+  change codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
     UnchangedControls.bytes (frameBytes reached)=some v at second
   have secondRun : (Source.heapPut v.entry.id ⟨v.entry.ty,v.object.data⟩ :
       Source.EM NominalMemory.Controls.env _ Unit).run UnchangedControls.state=(.ok (),state) := by
     rw [update_action UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
       UnchangedControls.bytes (frameBytes reached) v second data newData UnchangedControls.state]
     exact heapPutConcrete_run _ 1 data _
-  unfold writeback
+  unfold InventoryCodec.writeback
   change Option.map (fun us => (runInventoryUpdates us).run UnchangedControls.state)
     (do
-      let a ← update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      let a ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
         UnchangedControls.nominal (frameBytes reached)
-      let b ← update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      let b ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
         UnchangedControls.bytes (frameBytes reached)
       pure [a,b])=_
   rw [first,second]
@@ -93,9 +93,9 @@ def out := run UnchangedControls.placement 512 UnchangedControls.state
   SnapshotControls.mixedCursor image rfl [owned]
 
 theorem history_cursor : ∃ next,
-    snapshotStep UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
+    codec.snapshotStep UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
       (frameBytes reached)=some next ∧ next.1=state ∧ out.current=next ∧ out.frame=reached ∧ out.pending=[] := by
-  have actual := (snapshotStep_source UnchangedControls.placement UnchangedControls.state
+  have actual := (codec.snapshotStep_source UnchangedControls.placement UnchangedControls.state
     SnapshotControls.mixedCursor (frameBytes reached)).trans exact_source
   obtain ⟨next,prepared,result⟩ := Option.map_eq_some_iff.mp actual
   have physical := prepared
@@ -130,8 +130,8 @@ theorem changed_hash (G : Source.Glob NominalMemory.Controls.env) (n : Nat)
     exact Source.Heap.write_get _ 1 data (by rfl)
   have raw : encodeMixedHeap out.current.2.placement out.current.2.entries (frameBytes out.frame)=frameBytes out.frame := by
     rw [current,frame]
-    exact snapshotStep_reencode UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor _ next step
-  have stable := snapshotStep_preserves UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor _ next step
+    exact codec.snapshotStep_reencode UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor _ next step
+  have stable := codec.snapshotStep_preserves UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor _ next step
   have covers : CoversMixedHeap out.current.2.entries := by
     rw [current]
     exact stable.2.2.2.2.2.2 UnchangedControls.coverage
@@ -155,7 +155,7 @@ theorem nominal_cell : state.2.heap.get 0=UnchangedControls.state.2.heap.get 0 :
 
 theorem every_MemOK (H : Source.HeapTy) (ok : Source.MemOK NominalMemory.Controls.env H UnchangedControls.state) :
     Source.MemOK NominalMemory.Controls.env H state :=
-  writeback_MemOK H UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+  codec.writeback_MemOK H UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
     UnchangedControls.entries (frameBytes reached) _ exact_source ok
 
 /-- Caller aliases still observe their unrelated nominal object, through the

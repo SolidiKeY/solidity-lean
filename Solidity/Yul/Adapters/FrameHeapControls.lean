@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.HeapEnumerationControls
 import Solidity.Yul.Adapters.FrameHeap
 import Solidity.Yul.Adapters.ImageIdentity
@@ -124,17 +125,17 @@ theorem changed_prepares (pipeline : Pipeline) : ∃ result,
       (encodeMixedHeap mixedPlacement mixedEntries (residual mixedPlacement.free)) 928 (Semantics.wordBytes 77) := by
     rw [changed,frameBytes_store32,built_bytes]
     rfl
-  have decoded : (decodeInventoryUpdates mixedPlacement mixedPlacement mixedEntries mixedEntries
+  have decoded : (heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries
       (frameBytes (changed pipeline))).isSome := by
     rw [raw]
     decide
   obtain ⟨updates,yes⟩:=Option.isSome_iff_exists.mp decoded
   refine ⟨(runInventoryUpdates updates).run mixedState,?_⟩
   unfold writeback enumeratedMemoryWriteback
-  rw [ownerMemOK_prepares_inventory _ mixedState mixedPlacement mixed_actual_MemOK supported,computed_entries_identity]
-  change Except.ok (inventoryStateWriteback mixedState mixedPlacement mixedPlacement (retainInitial _ _)
+  rw [heapInventory.owner_prepares _ mixedState mixedPlacement mixed_actual_MemOK supported,computed_entries_identity]
+  change Except.ok (heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _)
     mixedEntries (frameBytes (changed pipeline)))=Except.ok _
-  unfold inventoryStateWriteback
+  unfold InventoryCodec.writeback
   rw [yes]
   rfl
 

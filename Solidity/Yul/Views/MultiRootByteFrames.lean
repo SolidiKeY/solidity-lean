@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.MultiRootByteWrites
 
 /-! Multi-root byte plans change only the actual source heap, keeping its type
@@ -94,7 +95,7 @@ theorem sub_physical {E Γ Δ} {origin : Source.Heap E.layout} (H : Source.HeapT
     change Source.LocalsOK E heap.ty s.1
     rw [types]
     exact ok.1.2
-  have prepared := ownerMemOK_prepares_inventory H caller q callerSafe support
+  have prepared := heapInventory.owner_prepares H caller q callerSafe support
   have callerWriteback := enumeratedMemory_unchanged caller allocated q history result.2 support _ prepared
   rw [full] at callerWriteback
   have substituted : (Source.EM.sub child (program F horizon requests)).run s=

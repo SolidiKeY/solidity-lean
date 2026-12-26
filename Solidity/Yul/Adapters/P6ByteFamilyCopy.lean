@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Adapters.P6ByteCopyPreparation
 
 /-! General payload-only P6 copy/writeback for actual allocated byte/string objects.
@@ -26,7 +27,7 @@ theorem family_update_exists {E : Source.Env} {origin h : Source.Heap E.layout}
     (header : (mload m (p.address root)).val=bs.length)
     (payload : readBytes m (p.address root+32) bs.length=bs)
     (capacity : (MemoryShape.bytes bs.length).size≤(allocated.shape root).size) :
-    ∃ u,update allocated p es ⟨root,_,heapByteData E.layout string old,found,familyImage p string old bound⟩ m=some u ∧
+    ∃ u,codec.update allocated p es ⟨root,_,heapByteData E.layout string old,found,familyImage p string old bound⟩ m=some u ∧
       HEq u.object.data (heapByteData E.layout string bs) := by
   cases string with
   | false => exact byte_update_exists allocated p es root (.bytes old) found (.bytes old bound) bs m header payload capacity
@@ -40,7 +41,7 @@ theorem family_update_exists {E : Source.Env} {origin h : Source.Heap E.layout}
       rw [header,payload]
     have fits : object.shape.size≤(allocated.shape root).size := by rw [shape];exact capacity
     refine ⟨⟨⟨root,_,.string old,found,.string old bound⟩,object,fits⟩,?_,heq_of_eq data⟩
-    unfold update NominalInventory.decode decodeInventoryObject
+    unfold InventoryCodec.update NominalInventory.codec NominalInventory.decode decodeInventoryObject
     dsimp only [heapByteType,heapByteData,familyImage]
     exact dif_pos fits
 
@@ -114,7 +115,7 @@ theorem payload_copy {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E
     rw [length,←shape]
     exact history.fits root present
   obtain ⟨u,prepared,data⟩ := family_update_exists allocated p es root string old found bound bytes (frameBytes reached) header (by rw [length]) capacity
-  have identity : u.entry.id=root := congrArg MixedHeapEntry.id (update_entry allocated p es _ _ u prepared)
+  have identity : u.entry.id=root := congrArg MixedHeapEntry.id ((codec.update_spec allocated p es _ _ u prepared).1)
   let r := realizeInventory allocated p history [u] s.2.heap p history rfl es
   have executed : (runInventoryUpdates [u]).run s=(.ok (),withSourceHeap s r.heap) :=
     realizeInventory_run allocated p history [u] s p history rfl es
@@ -127,7 +128,7 @@ theorem payload_copy {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E
     intro v member
     have equal := List.mem_singleton.mp member
     subst v
-    exact update_raw allocated p es _ _ u prepared
+    exact (codec.update_spec allocated p es _ _ u prepared).2
   have before : ∀ e ∈ es,(∀ v ∈ [u],e.id≠v.entry.id) →
       e.image.encode (frameBytes reached) (p.address e.id)=frameBytes reached := by
     intro e member outside

@@ -93,7 +93,7 @@ theorem checked_source {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap
     (initial : frameBytes μ=residualCopyPhysical p residual) (reserved : ReservedOK residual p.free) :
     ∃ done,requests=done++(checkedCopies μ requests).pending ∧
       frameBytes (checkedCopies μ requests).frame=residualCopyPhysical p (residualCopies done residual) ∧
-      writeback s allocated p history (generatedHeapEntries p)
+      codec.writeback s allocated p history (generatedHeapEntries p)
         (frameBytes (checkedCopies μ requests).frame)=some (.ok (),s) ∧
       ReservedOK (frameBytes (checkedCopies μ requests).frame) p.free ∧
       (checkedCopies μ requests).frame.st=μ.st ∧ (checkedCopies μ requests).frame.key=μ.key ∧

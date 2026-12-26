@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.FixedInventoryRejection
+import Solidity.Yul.Views.FixedInventoryPreparation
 import Solidity.Yul.Views.FixedInventoryHistoryControls
 
 /-! A real changed fixed snapshot is followed by noncanonical preparation.
@@ -17,14 +17,14 @@ theorem dirty_snapshot : snapshot FixedMemory.Controls.placement FixedMemory.Con
         | solve | rfl
 
 theorem changed_then_rejected : ∃ next,
-    snapshotStep FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
+    codec.snapshotStep FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
     next.1=expectedState ∧
-    snapshotStep FixedMemory.Controls.placement next.1 next.2 dirty=none ∧
-    runSnapshots FixedMemory.Controls.placement next.1 next.2 [dirty,FixedMemory.Controls.raw]=
+    codec.snapshotStep FixedMemory.Controls.placement next.1 next.2 dirty=none ∧
+    codec.runSnapshots FixedMemory.Controls.placement next.1 next.2 [dirty,FixedMemory.Controls.raw]=
       ⟨next,[dirty,FixedMemory.Controls.raw]⟩ := by
   first | solve | simp only
         | obtain ⟨next,step,same,covered,addresses,_,_⟩ := actual_step
-          have preserved := snapshotStep_preserves FixedMemory.Controls.placement FixedMemory.Controls.state initial
+          have preserved := codec.snapshotStep_preserves FixedMemory.Controls.placement FixedMemory.Controls.state initial
             FixedMemory.Controls.changedRaw next step
           have typed : next.1.2.heap.ty 0=some FixedMemory.Controls.ty := by
             rw [preserved.2.1]
@@ -35,14 +35,14 @@ theorem changed_then_rejected : ∃ next,
             rw [snapshot_transport FixedMemory.Controls.placement next.2.placement preserved.2.1 addresses]
             rw [dirty_snapshot]
             rfl
-          have rejected := snapshotStep_reject_fixed FixedMemory.Controls.placement next.1 next.2 covered
+          have rejected := codec.snapshotStep_reject_typed FixedMemory.Controls.placement next.1 next.2 covered
             0 FixedMemory.Controls.f (some 2) typed dirty bad
-          exact ⟨next,step,same,rejected,runSnapshots_rejected _ _ _ _ _ rejected⟩
+          exact ⟨next,step,same,rejected,codec.runSnapshots_rejected _ _ _ _ _ rejected⟩
 
 /-- The full chronological input retains the changed state and stops at the
 second map. The third map would restore old values if incorrectly executed. -/
 theorem late_failure_prefix : ∃ next,
-    runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
+    codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
       [FixedMemory.Controls.changedRaw,dirty,FixedMemory.Controls.raw]=⟨next,[dirty,FixedMemory.Controls.raw]⟩ ∧
     next.1=expectedState ∧
     next.1≠FixedMemory.Controls.state ∧
@@ -50,12 +50,12 @@ theorem late_failure_prefix : ∃ next,
     ReplayControls.freshRead next.1 (.there .here)=(.ok (FixedMemory.Controls.changedValues 0),expectedState) := by
   first | solve | simp only
         | obtain ⟨next,step,same,rejected,tail⟩ := changed_then_rejected
-          have completed : (runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
+          have completed : (codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
               [FixedMemory.Controls.changedRaw]).pending=[] := by
-            rw [runSnapshots_single _ _ _ _ _ step]
-          have full : runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
+            rw [codec.runSnapshots_single _ _ _ _ _ step]
+          have full : codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
               ([FixedMemory.Controls.changedRaw]++[dirty,FixedMemory.Controls.raw])=⟨next,[dirty,FixedMemory.Controls.raw]⟩ := by
-            rw [runSnapshots_resume _ _ _ _ _ completed,runSnapshots_single _ _ _ _ _ step]
+            rw [codec.runSnapshots_resume _ _ _ _ _ completed,codec.runSnapshots_single _ _ _ _ _ step]
             exact tail
           refine ⟨next,full,same,?_,?_,?_⟩
           · rw [same]; exact ReplayControls.replay_state_not_original

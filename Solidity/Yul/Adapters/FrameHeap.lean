@@ -70,7 +70,7 @@ theorem owner_roundtrip {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Hea
       enumeratedMemoryWriteback s allocated p history (frameBytes image)=.ok (some (.ok (),s)) ∧
       image.st=carrier.st ∧ image.key=carrier.key ∧ image.capacity=carrier.capacity ∧
       image.highWaterWords=carrier.highWaterWords := by
-  have computed:=ownerMemOK_prepares_inventory H s p ok supported
+  have computed:=heapInventory.owner_prepares H s p ok supported
   have facts:=prepareHeapInventory_ok p (generatedHeapEntries p) computed
   let image:=frameOf carrier p (generatedHeapEntries p) residual fits room
   have bytes : frameBytes image=encodeMixedHeap p (generatedHeapEntries p) residual := frameOf_bytes _ _ _ _ _ _
@@ -181,12 +181,12 @@ theorem residual_bytes_unchanged {E : Source.Env} {Γ : Source.RCtx} {origin : S
     enumeratedMemoryWriteback s allocated p history
       (Environment.writeBytes (encodeMixedHeap p (generatedHeapEntries p) residual) offset bs)=
       .ok (some (.ok (),s)) := by
-  have prepared := ownerMemOK_prepares_inventory H s p ok supported
+  have prepared := heapInventory.owner_prepares H s p ok supported
   have facts := prepareHeapInventory_ok p _ prepared
   unfold enumeratedMemoryWriteback
   rw [prepared]
   apply congrArg Except.ok
-  apply inventoryStateWriteback_unchanged s allocated p history _ facts.2.1
+  apply heapInventory.writeback_unchanged s allocated p history _ facts.2.1
   · intro e member
     exact supported e.id e.ty e.data e.found
   · intro e member

@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.NominalInventoryView
+import Solidity.Yul.Views.NominalInventoryPreparation
 import Solidity.Yul.Views.NominalInventoryControls
 
 /-! An inhabited changed-source result with constructed physical output view
@@ -29,7 +29,7 @@ theorem changed_view : ∃ realized : InventoryRealization NominalMemory.Control
     encodeMixedHeap realized.placement realized.entries NominalMemory.Controls.newRaw=
       NominalMemory.Controls.newRaw := by
   obtain ⟨realized,run,covered,distinct,types,next,addresses,free,raw⟩ :=
-    writeback_view NominalMemory.Controls.state NominalMemory.Controls.placement
+    codec.writeback_view NominalMemory.Controls.state NominalMemory.Controls.placement
       NominalMemory.Controls.placement .initial [NominalInventory.Controls.entry] coverage (by decide)
       NominalMemory.Controls.newRaw _ NominalInventory.Controls.changed_source
   exact ⟨realized,(congrArg Prod.snd run).symm,covered,distinct,types,next,addresses,free,raw⟩

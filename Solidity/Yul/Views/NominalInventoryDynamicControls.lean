@@ -17,12 +17,12 @@ noncomputable def emptyEntry : MixedHeapEntry shrunkPlacement :=
   ⟨0,arrayTy,emptyData,rfl,.words _ _ (.array 0 (fun z (h : (none : Option Nat)=some z) => nomatch h) (by decide)
     Fin.elim0 Fin.elim0 (fun i => Fin.elim0 i))⟩
 
-theorem inventory_shrink : writeback state placement placement .initial [originalEntry] shrunkRaw=
+theorem inventory_shrink : codec.writeback state placement placement .initial [originalEntry] shrunkRaw=
     some (.ok (),shrunkState) :=
   (dynamic_compat state placement placement .initial originalEntry small rfl shrunkRaw).trans
     NominalMemory.RetainedControls.shrink_source
 
-theorem inventory_regrow : writeback shrunkState placement shrunkPlacement shrunkHistory [emptyEntry] regrownRaw=
+theorem inventory_regrow : codec.writeback shrunkState placement shrunkPlacement shrunkHistory [emptyEntry] regrownRaw=
     some (.ok (),regrownState) :=
   (dynamic_compat shrunkState placement shrunkPlacement shrunkHistory emptyEntry small rfl regrownRaw).trans
     NominalMemory.RetainedControls.regrow_source
@@ -30,7 +30,7 @@ theorem inventory_regrow : writeback shrunkState placement shrunkPlacement shrun
 /-- Resetting allocation capacity to the smaller current shape loses support;
 this is preparation None, not a source/Yul outcome. -/
 theorem current_capacity_none :
-    writeback shrunkState shrunkPlacement shrunkPlacement .initial [emptyEntry] regrownRaw=none := by
+    codec.writeback shrunkState shrunkPlacement shrunkPlacement .initial [emptyEntry] regrownRaw=none := by
   rw [dynamic_compat shrunkState shrunkPlacement shrunkPlacement .initial emptyEntry small rfl regrownRaw]
   unfold NominalMemory.retainedState
   dsimp only [emptyEntry]
@@ -57,7 +57,7 @@ theorem regrow_view : ∃ r : InventoryRealization placement,
     r.placement.shape 0=.array true 2 ∧ r.placement.free=placement.free ∧
     encodeMixedHeap r.placement r.entries regrownRaw=regrownRaw := by
   obtain ⟨r,run,covered,distinct,types,next,addresses,free,raw⟩ :=
-    writeback_view shrunkState placement shrunkPlacement shrunkHistory [emptyEntry] empty_coverage
+    codec.writeback_view shrunkState placement shrunkPlacement shrunkHistory [emptyEntry] empty_coverage
       (by decide) regrownRaw _ inventory_regrow
   have output : regrownState=withSourceHeap shrunkState r.heap := congrArg Prod.snd run
   have heaps : regrownState.2.heap=r.heap := congrArg (fun s => s.2.heap) output
@@ -73,14 +73,14 @@ theorem beyond_fits_free : placement.address 0+(MemoryShape.array true 3).size�
 
 /-- info: (true, true) -/
 #guard_msgs in #eval ((NominalMemory.decodeArray env.layout small 3 beyond (placement.address 0+32)).isSome,
-  (writeback state placement placement .initial [originalEntry] beyond).isNone)
+  (codec.writeback state placement placement .initial [originalEntry] beyond).isNone)
 
 /-- Both changes preserve every original owner typing through real Source writes. -/
 theorem shrink_MemOK (H : Source.HeapTy) (ok : Source.MemOK env H state) : Source.MemOK env H shrunkState :=
-  writeback_MemOK H state placement placement .initial [originalEntry] shrunkRaw _ inventory_shrink ok
+  codec.writeback_MemOK H state placement placement .initial [originalEntry] shrunkRaw _ inventory_shrink ok
 
 theorem regrow_MemOK (H : Source.HeapTy) (ok : Source.MemOK env H state) : Source.MemOK env H regrownState :=
-  writeback_MemOK H shrunkState placement shrunkPlacement shrunkHistory [emptyEntry] regrownRaw _ inventory_regrow
+  codec.writeback_MemOK H shrunkState placement shrunkPlacement shrunkHistory [emptyEntry] regrownRaw _ inventory_regrow
     (shrink_MemOK H ok)
 
 theorem actual_regrow_MemOK : Source.MemOK env heap.ty regrownState :=

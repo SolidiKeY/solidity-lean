@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.FixedNominalInventoryReplay
+import Solidity.Yul.Views.FixedNominalInventoryPreparation
 import Solidity.Yul.Views.FixedNominalGeneratedControls
 import Solidity.Yul.Views.FixedNominalUnchangedControls
 
@@ -16,7 +16,7 @@ theorem changed_view : ∃ r : InventoryRealization FixedNominalMemory.Controls.
     r.placement.free=FixedNominalMemory.Controls.placement.free ∧
     encodeMixedHeap r.placement r.entries FixedNominalMemory.Controls.changed=FixedNominalMemory.Controls.changed := by
   first | solve | simp only
-        | obtain ⟨r,run,covers,distinct,_,_,addresses,free,raw⟩ := writeback_view
+        | obtain ⟨r,run,covers,distinct,_,_,addresses,free,raw⟩ := codec.writeback_view
             FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
             FixedNominalMemory.Controls.placement .initial [entry] UnchangedControls.coverage
             (by decide) FixedNominalMemory.Controls.changed _ changed_source
@@ -24,12 +24,12 @@ theorem changed_view : ∃ r : InventoryRealization FixedNominalMemory.Controls.
 
 theorem changed_replay : ∃ r : InventoryRealization FixedNominalMemory.Controls.placement,
     withSourceHeap FixedNominalMemory.Controls.state r.heap=expectedState ∧
-    writeback (withSourceHeap FixedNominalMemory.Controls.state r.heap) FixedNominalMemory.Controls.placement
+    codec.writeback (withSourceHeap FixedNominalMemory.Controls.state r.heap) FixedNominalMemory.Controls.placement
       r.placement r.history r.entries FixedNominalMemory.Controls.changed=some (.ok (),expectedState) ∧
     Source.MemOK FixedNominalMemory.Controls.env FixedNominalMemory.Controls.heap.ty
       (withSourceHeap FixedNominalMemory.Controls.state r.heap) := by
   first | solve | simp only
-        | obtain ⟨r,run,_,_,_,safe,replay⟩ := writeback_replay FixedNominalMemory.Controls.state
+        | obtain ⟨r,run,_,_,_,safe,replay⟩ := codec.writeback_replay FixedNominalMemory.Controls.state
             FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.placement .initial [entry]
             UnchangedControls.coverage (by decide) GeneratedControls.heap_profile
             FixedNominalMemory.Controls.changed _ changed_source
@@ -46,7 +46,7 @@ def readFirst (s : Source.EMState FixedNominalMemory.Controls.env
       (Source.Val FixedNominalMemory.Controls.env.layout (.udvt FixedNominalMemory.Controls.name))).run s
 
 theorem replay_aliases : ∃ r : InventoryRealization FixedNominalMemory.Controls.placement,
-    writeback (withSourceHeap FixedNominalMemory.Controls.state r.heap) FixedNominalMemory.Controls.placement
+    codec.writeback (withSourceHeap FixedNominalMemory.Controls.state r.heap) FixedNominalMemory.Controls.placement
       r.placement r.history r.entries FixedNominalMemory.Controls.changed=some (.ok (),expectedState) ∧
     readFirst (withSourceHeap FixedNominalMemory.Controls.state r.heap) .here=
       (.ok (FixedNominalMemory.Controls.newValues 0),expectedState) ∧

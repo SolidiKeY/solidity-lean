@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.FixedHistoryReplay
+import Solidity.Yul.Views.FixedInventoryPreparation
 import Solidity.Yul.Views.FixedInventoryRejectionControls
 
 /-! The actual changed-then-rejected history retains a replayable physical
@@ -12,18 +12,18 @@ open Solidity.Yul.Views.FixedInventory.HistoryControls
 open Solidity.Yul.Views.FixedInventory.RejectionControls
 
 theorem prefix_replay (ms : List ByteView) (residual : ByteView) :
-    let out := (runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial ms).current
-    writeback out.1 FixedMemory.Controls.placement out.2.placement out.2.history out.2.entries
+    let out := (codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial ms).current
+    codec.writeback out.1 FixedMemory.Controls.placement out.2.placement out.2.history out.2.entries
       (encodeMixedHeap out.2.placement out.2.entries residual)=some (.ok (),out.1) := by
   first | solve | simp only
-        | exact (runSnapshots_replay FixedMemory.Controls.placement FixedMemory.Controls.state initial
+        | exact (codec.runSnapshots_replay FixedMemory.Controls.placement FixedMemory.Controls.state initial
             coverage (by decide) ReplayControls.heap_profile ms residual).2.2
 
 theorem late_rejection_replay (residual : ByteView) : ∃ next,
-    runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
+    codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
       [FixedMemory.Controls.changedRaw,dirty,FixedMemory.Controls.raw]=⟨next,[dirty,FixedMemory.Controls.raw]⟩ ∧
     next.1=expectedState ∧
-    writeback next.1 FixedMemory.Controls.placement next.2.placement next.2.history next.2.entries
+    codec.writeback next.1 FixedMemory.Controls.placement next.2.placement next.2.history next.2.entries
       (encodeMixedHeap next.2.placement next.2.entries residual)=some (.ok (),expectedState) := by
   first | solve | simp only
         | obtain ⟨next,run,same,_⟩ := late_failure_prefix
@@ -34,9 +34,9 @@ theorem late_rejection_replay (residual : ByteView) : ∃ next,
 
 theorem replay_cannot_restore_original (residual : ByteView) : ∃ next :
     Σ s : Source.EMState FixedMemory.Controls.env [FixedMemory.Controls.ty,FixedMemory.Controls.ty],
-      NominalInventory.SnapshotCursor FixedMemory.Controls.placement s,
+      SnapshotCursor FixedMemory.Controls.placement s,
     next.1=expectedState ∧
-    writeback next.1 FixedMemory.Controls.placement next.2.placement next.2.history next.2.entries
+    codec.writeback next.1 FixedMemory.Controls.placement next.2.placement next.2.history next.2.entries
       (encodeMixedHeap next.2.placement next.2.entries residual)≠some (.ok (),FixedMemory.Controls.state) := by
   first | solve | simp only
         | obtain ⟨next,_,same,replay⟩ := late_rejection_replay residual

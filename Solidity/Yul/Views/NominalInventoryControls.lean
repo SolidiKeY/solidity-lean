@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.NominalInventoryLaws
+import Solidity.Yul.Views.NominalInventoryPreparation
 import Solidity.Yul.Views.NominalMemoryControls
 import Solidity.Yul.Views.InventoryUnchanged
 
@@ -16,7 +16,7 @@ def entry : MixedHeapEntry NominalMemory.Controls.placement :=
       (fun i => .scalar _ _ ((show ∀ j, (NominalMemory.Controls.values j).word=some (words j) from by decide) i)))⟩
 
 def observe (m : ByteView) : Bool :=
-  match writeback NominalMemory.Controls.state NominalMemory.Controls.placement NominalMemory.Controls.placement .initial [entry] m with
+  match codec.writeback NominalMemory.Controls.state NominalMemory.Controls.placement NominalMemory.Controls.placement .initial [entry] m with
   | some (.ok (),after) =>
     decide (NominalMemory.Controls.aliasRead after .here 0 = some ⟨2^256-32768,by decide⟩ ∧
       NominalMemory.Controls.aliasRead after (.there .here) 0 = some ⟨2^256-32768,by decide⟩ ∧
@@ -38,7 +38,7 @@ def observe (m : ByteView) : Bool :=
 #guard_msgs in #eval (decode NominalMemory.Controls.placement [entry] NominalMemory.Controls.arrayTy NominalMemory.Controls.newRaw 128).isSome
 
 def reconstruction (m : ByteView) : Bool :=
-  match updates NominalMemory.Controls.placement NominalMemory.Controls.placement [entry] [entry] m with
+  match codec.updates NominalMemory.Controls.placement NominalMemory.Controls.placement [entry] [entry] m with
   | some us => decide (readBytes (reencodeInventory us m) 0 256=readBytes m 0 256)
   | none => false
 /-- info: true -/
@@ -48,7 +48,7 @@ def reconstruction (m : ByteView) : Bool :=
 
 /-- An actual changed whole-source result for the additive inventory dispatcher. -/
 theorem changed_source :
-    writeback NominalMemory.Controls.state NominalMemory.Controls.placement
+    codec.writeback NominalMemory.Controls.state NominalMemory.Controls.placement
       NominalMemory.Controls.placement .initial [entry] NominalMemory.Controls.newRaw =
       some (.ok (),NominalMemory.Controls.newState) := by
   obtain ⟨o,prepared,data⟩ := Option.map_eq_some_iff.mp
@@ -63,13 +63,8 @@ theorem changed_source :
     decide
   have decoded : decode NominalMemory.Controls.placement [entry] entry.ty
       NominalMemory.Controls.newRaw (NominalMemory.Controls.placement.address entry.id)=some o := prepared
-  unfold writeback updates update
-  rw [decoded]
-  dsimp only [Bind.bind,Pure.pure,Option.bind,updates]
-  rw [dif_pos capacity]
-  dsimp only [Option.bind,Option.map]
-  rw [runInventoryUpdates,Source.Hoare.run_bind]
-  rw [data]
+  rw [codec.writeback_single NominalMemory.Controls.state NominalMemory.Controls.placement NominalMemory.Controls.placement .initial entry
+    NominalMemory.Controls.newRaw o (by with_reducible exact decoded) capacity,data]
   dsimp only [entry,NominalMemory.Controls.arrayTy]
   rw [memberArrayHeapPut_run NominalMemory.Controls.state 0 (.udvt NominalMemory.Controls.small)
     (some 2) 2 NominalMemory.Controls.lengthOK NominalMemory.Controls.newValues (by rfl)]
@@ -78,7 +73,7 @@ theorem changed_source :
 /-- The new complete source result inhabits the actual owner invariant. -/
 theorem changed_MemOK : Source.MemOK NominalMemory.Controls.env NominalMemory.Controls.heap.ty
     NominalMemory.Controls.newState :=
-  writeback_MemOK NominalMemory.Controls.heap.ty NominalMemory.Controls.state
+  codec.writeback_MemOK NominalMemory.Controls.heap.ty NominalMemory.Controls.state
     NominalMemory.Controls.placement NominalMemory.Controls.placement .initial [entry]
     NominalMemory.Controls.newRaw _ changed_source NominalMemory.Controls.actual_MemOK
 

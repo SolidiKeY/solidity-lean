@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ObjectAllocationBoundaryControls
 
 namespace Solidity.Yul.Views.Controls
@@ -36,7 +37,7 @@ theorem om_prior_write_allocation : ∃ raw,
     encodeMixedHeap omRetainedPlacement (generatedHeapEntries omRetainedPlacement) raw=raw ∧
     enumeratedMemoryWriteback (objectAllocatedState omShrunkState mixedStruct) omRetainedOrigin omRetainedPlacement omRetainedHistory raw=
       .ok (some (.ok (),objectAllocatedState omShrunkState mixedStruct)) ∧ ReservedOK raw 1825 := by
-  have prepared := ownerMemOK_prepares_inventory mixedHeap.ty omShrunkState omShrunkPlacement
+  have prepared := heapInventory.owner_prepares mixedHeap.ty omShrunkState omShrunkPlacement
     (om_shrunk_every_H _ mixed_actual_MemOK) om_shrunk_support
   have facts := prepareHeapInventory_ok omShrunkPlacement _ prepared
   obtain ⟨raw,step,run,safe,ready,covers,distinct,same,source,reserved⟩ := retainedObjectAllocation_physical mixedHeap.ty omShrunkState

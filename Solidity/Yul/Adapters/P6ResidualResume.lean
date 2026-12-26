@@ -40,7 +40,7 @@ theorem resumed_source {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap
       requests=(before++after)++(resume (checkedCopies μ requests) extraWords).pending ∧
       frameBytes (resume (checkedCopies μ requests) extraWords).frame=
         residualCopyPhysical p (residualCopies (before++after) residual) ∧
-      writeback s allocated p history (generatedHeapEntries p)
+      codec.writeback s allocated p history (generatedHeapEntries p)
         (frameBytes (resume (checkedCopies μ requests) extraWords).frame)=some (.ok (),s) ∧
       ReservedOK (frameBytes (resume (checkedCopies μ requests) extraWords).frame) p.free ∧
       (resume (checkedCopies μ requests) extraWords).frame.st=μ.st ∧

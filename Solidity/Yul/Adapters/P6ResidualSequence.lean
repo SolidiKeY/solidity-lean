@@ -73,11 +73,11 @@ theorem runCopies_source {E : Source.Env} {Γ : Source.RCtx} {origin : Source.He
     (μ : FrameMem C Δ) (rooms : ∀ r ∈ requests,CopyRoom μ.capacity r)
     (residual : ByteView) (initial : frameBytes μ=residualCopyPhysical p residual)
     (reserved : ReservedOK residual p.free) :
-    writeback s allocated p history (generatedHeapEntries p) (frameBytes (runCopies μ requests rooms))=
+    codec.writeback s allocated p history (generatedHeapEntries p) (frameBytes (runCopies μ requests rooms))=
       some (.ok (),s) ∧ ReservedOK (frameBytes (runCopies μ requests rooms)) p.free := by
   rw [runCopies_image μ requests rooms residual initial]
   have inventory := prepareHeapInventory_ok p _ prepared
-  exact ⟨writeback_encoded s allocated p history _ inventory.2.1 inventory.2.2
+  exact ⟨codec.writeback_encoded s allocated p history _ inventory.2.1 inventory.2.2
       (fun e _ => supported e.id e.ty e.data e.found) _,
     encodeMixedHeap_reserved p _ _ (residualCopies_reserved requests residual reserved)⟩
 
@@ -94,7 +94,7 @@ theorem runCopies_prefix {E : Source.Env} {Γ : Source.RCtx} {origin : Source.He
     let selected := requests.take count
     let result := runCopies μ selected (fun r member => rooms r (List.mem_of_mem_take member))
     frameBytes result=residualCopyPhysical p (residualCopies selected residual) ∧
-    writeback s allocated p history (generatedHeapEntries p) (frameBytes result)=some (.ok (),s) ∧
+    codec.writeback s allocated p history (generatedHeapEntries p) (frameBytes result)=some (.ok (),s) ∧
     ReservedOK (frameBytes result) p.free := by
   first
   | solve | simp only

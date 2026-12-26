@@ -23,7 +23,7 @@ theorem allocation_constructed (residual : ByteView) : ∃ raw,
     Source.MemOK env heap.ty after ∧
     prepareHeapInventory allocatedPlacement=.ok (generatedHeapEntries allocatedPlacement) ∧
     encodeMixedHeap allocatedPlacement (generatedHeapEntries allocatedPlacement) raw=raw ∧
-    writeback after allocatedPlacement allocatedPlacement .initial (generatedHeapEntries allocatedPlacement) raw=some (.ok (),after) := by
+    codec.writeback after allocatedPlacement allocatedPlacement .initial (generatedHeapEntries allocatedPlacement) raw=some (.ok (),after) := by
   first | solve | simp only
         | have supported : TypeSupported env ty := profile
           have inner : Source.Data.Inner (E:=env) newData :=
@@ -31,7 +31,7 @@ theorem allocation_constructed (residual : ByteView) : ∃ raw,
           have valid : Source.DataOK env heap.ty newData := .struct new_repr.dataOK
           obtain ⟨raw,step⟩ := Option.isSome_iff_exists.mp
             (computed_allocation_complete heap placement prepared newData (.strct 3) rfl bound _ supported inner valid)
-          have ready := owner_prepares heap.ty state placement GeneratedControls.actual_MemOK GeneratedControls.heap_profile
+          have ready := codec.owner_prepares heap.ty state placement GeneratedControls.actual_MemOK GeneratedControls.heap_profile
           obtain ⟨_,_,distinct⟩ := prepareHeapInventory_ok placement _ ready
           have facts := computed_allocation_sound heap.ty state placement prepared newData (.strct 3) rfl bound
             _ raw step GeneratedControls.actual_MemOK inner valid supported GeneratedControls.heap_profile

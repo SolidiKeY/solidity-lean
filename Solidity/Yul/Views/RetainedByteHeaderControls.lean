@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.RetainedByteHeader
 import Solidity.Yul.Views.RetainedByteControls
 
@@ -67,7 +68,7 @@ theorem second_whole :
     enumeratedMemoryWriteback post (bytePlacement 0) qB hB rawB=.ok (some (.ok (),post)) ∧ ReservedOK rawB qB.free := by
   first | (simp only;done) | decide | omega | rfl | skip
   have supportA := heapWrite_inventory_supported retainedBothZeroHeap 0 (.bytes (readBytes memory 160 4)) (by rfl) support
-  have ready := ownerMemOK_prepares_inventory byteHeap.ty stateA qA first_whole.2.1 supportA
+  have ready := heapInventory.owner_prepares byteHeap.ty stateA qA first_whole.2.1 supportA
   have readsA := encodeMixedHeap_reads qA (generatedHeapEntries qA) (prepareHeapInventory_ok qA _ ready).2.2 rawA
   rw [first_whole.2.2.1] at readsA
   obtain ⟨prepared,source,safe,addresses,free,full,wb,reserved⟩ := whole byteHeap.ty stateA (bytePlacement 0) qA hA

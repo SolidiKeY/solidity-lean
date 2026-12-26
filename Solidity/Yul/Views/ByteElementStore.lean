@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.StructWordRetained
 
 /-! Actual memory-byte location writes and their one-byte physical patch.
@@ -177,7 +178,7 @@ theorem whole {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (s : So
       cases string <;> trivial
     · rw [Source.Heap.write_other s.2.heap same] at actual
       exact supported a σ d actual
-  have coverage := (prepareHeapInventory_ok p _ (ownerMemOK_prepares_inventory H s p ok supported)).2.1
+  have coverage := (prepareHeapInventory_ok p _ (heapInventory.owner_prepares H s p ok supported)).2.1
   have wholeMap : encodeMixedHeap q (generatedHeapEntries q) patch=patch :=
     encodeMixedHeap_unchanged q _ patch (fun e _ => reads s.2.heap p _ coverage root string bytes found
       index value memory oldReads e)
@@ -185,7 +186,7 @@ theorem whole {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (s : So
     rw [heapByte_placement_shape s.2.heap p root string bytes found]
     simpa only [List.length_set] using heapByteData_shape E.layout string (bytes.set index.val value)
   have history : RetainedAllocation allocated q := retainSameShapeWrite allocated p prior root data ht shape
-  have ready := ownerMemOK_prepares_inventory H after q safe nextSupport
+  have ready := heapInventory.owner_prepares H after q safe nextSupport
   have writeback := enumeratedMemory_unchanged after allocated q history patch nextSupport _ ready
   rw [wholeMap] at writeback
   have present : (s.2.heap.cells root).isSome := by change (s.2.heap.get root).isSome=true;rw [found];rfl

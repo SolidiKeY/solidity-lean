@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.FixedInventoryReplay
+import Solidity.Yul.Views.FixedInventoryPreparation
 import Solidity.Yul.Views.FixedInventoryRealizationControls
 
 /-! The actual changed scaled-array write constructs an inhabited replay state.
@@ -24,18 +24,18 @@ theorem heap_profile (a : Nat) (τ : Source.STy) (d : Source.Data FixedMemory.Co
 
 theorem changed_replay : ∃ r : InventoryRealization FixedMemory.Controls.placement,
     withSourceHeap FixedMemory.Controls.state r.heap=expectedState ∧
-    writeback (withSourceHeap FixedMemory.Controls.state r.heap) FixedMemory.Controls.placement
+    codec.writeback (withSourceHeap FixedMemory.Controls.state r.heap) FixedMemory.Controls.placement
       r.placement r.history r.entries FixedMemory.Controls.changedRaw =
       some (.ok (),expectedState) ∧
     Source.MemOK FixedMemory.Controls.env FixedMemory.Controls.heap.ty
       (withSourceHeap FixedMemory.Controls.state r.heap) := by
   first | solve | simp only
         | solve | rfl
-        | obtain ⟨r,run,_,_,_,safe,replay⟩ := writeback_replay FixedMemory.Controls.state
+        | obtain ⟨r,run,_,_,_,_,safe,replay⟩ := codec.writeback_replay FixedMemory.Controls.state
             FixedMemory.Controls.placement FixedMemory.Controls.placement .initial [entry]
             coverage (by decide) heap_profile FixedMemory.Controls.changedRaw _ changed_source
           have same := (congrArg Prod.snd run).symm
-          exact ⟨r,same,replay.trans (congrArg (fun s => some ((.ok () : Except Source.Halt Unit),s)) same),safe _ FixedMemory.Controls.actual_MemOK⟩
+          exact ⟨r,same,(replay _ (.refl _)).trans (congrArg (fun s => some ((.ok () : Except Source.Halt Unit),s)) same),safe _ FixedMemory.Controls.actual_MemOK⟩
 
 def freshRead (s : Source.EMState FixedMemory.Controls.env [FixedMemory.Controls.ty,FixedMemory.Controls.ty])
     (alias : Source.Idx [FixedMemory.Controls.ty,FixedMemory.Controls.ty] FixedMemory.Controls.ty) :=
@@ -44,7 +44,7 @@ def freshRead (s : Source.EMState FixedMemory.Controls.env [FixedMemory.Controls
     Source.EM FixedMemory.Controls.env _ (Source.Val FixedMemory.Controls.env.layout (.fixed FixedMemory.Controls.f))).run s
 
 theorem replay_aliases : ∃ r : InventoryRealization FixedMemory.Controls.placement,
-    writeback (withSourceHeap FixedMemory.Controls.state r.heap) FixedMemory.Controls.placement
+    codec.writeback (withSourceHeap FixedMemory.Controls.state r.heap) FixedMemory.Controls.placement
       r.placement r.history r.entries FixedMemory.Controls.changedRaw=some (.ok (),expectedState) ∧
     freshRead (withSourceHeap FixedMemory.Controls.state r.heap) .here=
       (.ok (FixedMemory.Controls.changedValues 0),expectedState) ∧
