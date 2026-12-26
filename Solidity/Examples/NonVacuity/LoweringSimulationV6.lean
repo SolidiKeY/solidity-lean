@@ -479,17 +479,12 @@ theorem premises (hk : Solidity.Goals.elabKernelTotal) (p : Roadmap.Pipeline)
         (fail_elaborated hk), fail_right⟩⟩
 end Together
 
-/-- info: 'Solidity.Examples.NonVacuity.LoweringSimulationV6.v6_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms v6_iff
-/-- info: 'Solidity.Examples.NonVacuity.LoweringSimulationV6.premises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms premises
-/-- info: 'Solidity.Examples.NonVacuity.LoweringSimulationV6.set_separates' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms set_separates
-/-- info: 'Solidity.Examples.NonVacuity.LoweringSimulationV6.fail_wrong' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms fail_wrong
+-- The build fails if a main theorem uses an axiom other than the three standard ones.
+open Lean Elab Command in run_elab do
+  for decl in [``not_names, ``sessionLiftV4_vacuous, ``v6_iff, ``premises, ``set_separates,
+      ``fail_right, ``fail_wrong, ``blind_accepts] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.NonVacuity.LoweringSimulationV6
