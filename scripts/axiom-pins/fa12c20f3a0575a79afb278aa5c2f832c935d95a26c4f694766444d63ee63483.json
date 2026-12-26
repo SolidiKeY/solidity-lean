@@ -1,0 +1,15 @@
+{
+ "Solidity/Examples/ElabTotal/HoistCallTailDecreases.lean:Solidity.ElabAgree.HoistCallTailDecreases.Examples.every_output_conflicts": [
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistCallTailDecreases.lean:Solidity.ElabAgree.HoistCallTailDecreases.Examples.flatRank_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistCallTailDecreases.lean:Solidity.ElabAgree.HoistCallTailDecreases.Examples.tailRank_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
