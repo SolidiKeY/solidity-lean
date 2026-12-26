@@ -2881,6 +2881,7 @@ import Solidity.Docs.ProseRatio.Allowance
 import Solidity.Docs.ProseRatio.Classification
 import Solidity.Docs.ProseRatio.Policy
 import Solidity.ERC7201
+import Solidity.EndCleanup.PreservesCheck
 import Solidity.Eqns
 import Solidity.Evm.Compile
 import Solidity.Evm.Compiler
