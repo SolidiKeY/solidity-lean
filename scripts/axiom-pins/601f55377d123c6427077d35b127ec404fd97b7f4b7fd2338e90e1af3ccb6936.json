@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean:Solidity.ElabKnotLaws.RankClosed.FreshCallValue.landed_disagrees": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean:Solidity.ElabKnotLaws.RankClosed.FreshCallValue.outsideAgree_refined": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
