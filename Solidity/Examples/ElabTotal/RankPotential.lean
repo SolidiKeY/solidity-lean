@@ -20,6 +20,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Stat
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Unchecked
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Looping
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Dispatch
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Tail
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -131,6 +132,13 @@ no lower. -/
 #guard ¬ below (rank (.callRet "h" [] none 256 false false false false))
   (rank (.callRet "h" [.name "h"] none 256 false false false false))
 
+/-! Two conditions of `NamedTailBounds` that `layered` needs. Hoisting a declared `ecrecover(x)` costs more
+than `#callValue(ecrecover, x)`, and the late copy of a declared `address(x)` more than the call. -/
+#guard ¬ below (rank (.hoist (.call "ecrecover" [x])))
+  (rank (.hoist (.call callValueName [.name "ecrecover", x])))
+#guard ¬ below (rank (.stmt (.declMemory (.named "T") "m" (some (.name "t")))))
+  (rank (.hoist (.call "address" [x])))
+
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms named_redirect_conflict
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict' depends on axioms: [propext] -/
@@ -233,5 +241,7 @@ no lower. -/
 #guard_msgs in #print axioms layered_callBounds
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.fresh_layered' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms fresh_layered
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_tailBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_tailBounds
 
 end Solidity.Examples.ElabTotal.RankPotential
