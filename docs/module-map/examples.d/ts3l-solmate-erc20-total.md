@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/SolmateERC20.lean` | Solmate ERC20: total specifications of `approve`, `transfer`, `transferFrom`, `_mint` and `_burn` with both word cases of every unchecked write, for arbitrary typed stores; the port's obligations (`transferFrom`'s as validity, the others derived); `transferFrom` specified without the unlimited allowance is no total specification |
