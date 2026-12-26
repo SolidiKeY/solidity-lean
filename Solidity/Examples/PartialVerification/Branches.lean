@@ -267,31 +267,18 @@ theorem kinds_nil_exact {C : Contract} {Γ Γ' : Ctx} (p : HProg C Γ Γ') (hk :
     (fun _ fp σ => fp.leaves_self σ) Γ Γ' p σ (p.Runs havoc σ) fun _ h => h
   rwa [kinds_nil_unique f h hk] at h
 
-/-- info: 'Solidity.Examples.PartialVerification.Branches.slow_exact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms slow_exact
-/-- info: 'Solidity.Examples.PartialVerification.Branches.slow_grows' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms slow_grows
-/-- info: 'Solidity.Examples.PartialVerification.Branches.slow_init' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms slow_init
-/-- info: 'Solidity.Examples.PartialVerification.Branches.fast_any_storage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms fast_any_storage
-/-- info: 'Solidity.Examples.PartialVerification.Branches.fast_refutes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms fast_refutes
-/-- info: 'Solidity.Examples.PartialVerification.Branches.fast_state' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms fast_state
-/-- info: 'Solidity.Examples.PartialVerification.Branches.block_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms block_keeps
-/-- info: 'Solidity.Examples.PartialVerification.Branches.block_keeps_word' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms block_keeps_word
-/-- info: 'Solidity.Examples.PartialVerification.Branches.block_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms block_ends
-/-- info: 'Solidity.Examples.PartialVerification.Branches.block_listed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms block_listed
-/-- info: 'Solidity.Examples.PartialVerification.Branches.denied' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms denied
-/-- info: 'Solidity.Examples.PartialVerification.Branches.holeless_exact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms holeless_exact
-/-- info: 'Solidity.Examples.PartialVerification.Branches.kinds_nil_exact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms kinds_nil_exact
+/-! The axioms of every theorem above: any other than the three below fails the build,
+as in `Examples/Goals/PartialVerificationSound.lean`. -/
+
+open Lean Elab Command in
+run_elab do
+  for name in
+      [``slow_exact, ``addOne_grows, ``slow_grows, ``slow_init, ``fast_any_storage,
+       ``fast_refutes, ``fast_state, ``block_keeps, ``block_keeps_word, ``block_ends,
+       ``block_listed, ``two_kinds, ``denied, ``admitted, ``bump_denied, ``holeless_exact,
+       ``kinds_nil_exact] do
+    let dependencies ← collectAxioms name
+    unless dependencies.all [``propext, ``Classical.choice, ``Quot.sound].contains do
+      throwError "unexpected logical dependencies of {name}: {dependencies}"
 
 end Solidity.Examples.PartialVerification.Branches
