@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readInventory } from "./check-axiom-pins.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const baseline = JSON.parse(readFileSync(resolve(root, "scripts/g07-baseline.json"), "utf8"));
@@ -84,8 +85,7 @@ const newLines = (lines, known) => {
 
 {
   // The controls must stay: each named theorem keeps a pin in the inventory.
-  const inv = JSON.parse(readFileSync(resolve(root, "scripts/g07-axiom-pins.json"), "utf8"));
-  const pinned = new Set(Object.keys(inv).map((k) => k.slice(k.indexOf(":") + 1)));
+  const pinned = new Set(Object.keys(readInventory(root)).map((k) => k.slice(k.indexOf(":") + 1)));
   const gone = baseline.requiredPins.filter((n) => !pinned.has(n));
   report("required control pins", gone.length === 0, `${baseline.requiredPins.length - gone.length}/${baseline.requiredPins.length} present`, gone);
 }
