@@ -1,0 +1,1 @@
+| `Examples/TotalRecursion/Power.lean` | Recursive exponentiation by squaring, measured by the exponent it halves: `b ** n` for `b <= 10` and `n <= 77`, strict runs with the power over `Nat`, and the same recursion on `n` refused. |
