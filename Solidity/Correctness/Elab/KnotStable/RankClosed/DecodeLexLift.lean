@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Decode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 /-!
@@ -127,13 +128,13 @@ structure DecodeFalls (C : Contract) (R : RawExpr → RawExpr → Prop)
     d (.stmt s) sc < d (.hoist e) sc
 
 /-- **The guarded inequalities at the pair.** -/
-theorem pair_decode_bounds (h : DecodeFalls C R d q) : DecodeBounds C R (pair d q) where
+theorem pair_decode_bounds (h : DecodeFalls C R d q) : DecodeBounds C R (CallLexLift.pair d q) where
   request sc e a free r := falls_iff.mpr <| (h.drop sc e a free r).elim
     (fun low => .inr ⟨h.noRise sc e a free r, low⟩) .inl
   statement sc e s free g := falls_iff.mpr (.of_drop (h.statement sc e s free g))
 
 /-- No weaker condition is enough: this is what the guarded inequalities say at the pair. -/
-theorem pair_decode_bounds_iff : DecodeBounds C R (pair d q) ↔
+theorem pair_decode_bounds_iff : DecodeBounds C R (CallLexLift.pair d q) ↔
     (∀ sc e a, Undeclared sc "abi.decode" → DecodeRequest C e a →
       Falls d q sc (d (.hoist e) sc) (q (.hoist e) sc) (.hoist a)) ∧
     ∀ sc e s, Undeclared sc abiDecodeName → DecodeGenerated C R e s →
@@ -142,13 +143,6 @@ theorem pair_decode_bounds_iff : DecodeBounds C R (pair d q) ↔
       fun sc e s free g => falls_iff.mp (D.statement sc e s free g)⟩,
     fun h => ⟨fun sc e a free r => falls_iff.mpr (h.1 sc e a free r),
       fun sc e s free g => falls_iff.mpr (h.2 sc e s free g)⟩⟩
-
-omit [FreshNames] in
-private theorem pair_trans : Transitive (Nat × Nat) := fun {a b c} h h' => by
-  have lex (x y : Nat × Nat) : WellFoundedRelation.rel x y ↔
-      x.1 < y.1 ∨ x.1 = y.1 ∧ x.2 < y.2 := Prod.lex_def
-  rw [lex] at *
-  omega
 
 /-! ## A nesting count of calls as the first component -/
 
@@ -263,15 +257,15 @@ to supply each:
 of one premise of `Solidity.Goals.elabKernelTotal`, and does not prove it. -/
 theorem pair_decode_route (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
-    (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (pair d q))
+    (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
     {k : DecodeKnot C} (out : OutputsWithin R k) (values : ValuesWithin C R u d)
     (drop : ∀ sc e a, Undeclared sc "abi.decode" → Undeclared sc abiDecodeName →
       DecodeRequest C e a → q (.hoist a) sc < q (.hoist e) sc) :
     ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
       (f == "abi.decode" || f == abiDecodeName) = true →
       ∀ site, DecodeReached k (fun K => hoistDecode C K f args) sc st memo site →
-        LowerV2 C (pair d q) (.call f args) sc site.entry site.scope :=
-  guarded_decode_route pair_trans bounds
+        LowerV2 C (CallLexLift.pair d q) (.call f args) sc site.entry site.scope :=
+  guarded_decode_route pair_transitive bounds
     (pair_decode_bounds (count_falls charges hoist values drop)) out
 
 /-- **The same route where a generated statement only falls in the pair**: `d` drops, or `d` does
@@ -279,7 +273,7 @@ not rise and `q` drops. This replaces `values`, and serves the contracts where t
 condition on the statements is weaker (`pair_decode_bounds_iff`). -/
 theorem pair_decode_route_of_falls (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
-    (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (pair d q))
+    (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
     {k : DecodeKnot C} (out : OutputsWithin R k)
     (statement : ∀ sc e s, Undeclared sc abiDecodeName → DecodeGenerated C R e s →
       Falls d q sc (d (.hoist e) sc) (q (.hoist e) sc) (.stmt s))
@@ -288,20 +282,20 @@ theorem pair_decode_route_of_falls (charges : DecodeCharges u)
     ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
       (f == "abi.decode" || f == abiDecodeName) = true →
       ∀ site, DecodeReached k (fun K => hoistDecode C K f args) sc st memo site →
-        LowerV2 C (pair d q) (.call f args) sc site.entry site.scope := by
-  refine guarded_decode_route pair_trans bounds
+        LowerV2 C (CallLexLift.pair d q) (.call f args) sc site.entry site.scope := by
+  refine guarded_decode_route pair_transitive bounds
     (pair_decode_bounds_iff.mpr ⟨fun sc e a free r => ?_, statement⟩) out
   by_cases shadow : Undeclared sc abiDecodeName
   · exact .inr ⟨by rw [hoist, hoist]; exact count_request charges free r, drop sc e a free shadow r⟩
   · exact .of_drop (by rw [hoist, hoist]; exact shadowed_drops charges free shadow r)
 
 -- The conclusion is the field `decode`, word for word.
-example {k : DecodeKnot C} (routes : OpenRoutes C (pair d q) k) (charges : DecodeCharges u)
+example {k : DecodeKnot C} (routes : OpenRoutes C (CallLexLift.pair d q) k) (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
-    (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (pair d q))
+    (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
     (out : OutputsWithin R k) (values : ValuesWithin C R u d)
     (drop : ∀ sc e a, Undeclared sc "abi.decode" → Undeclared sc abiDecodeName →
-      DecodeRequest C e a → q (.hoist a) sc < q (.hoist e) sc) : OpenRoutes C (pair d q) k :=
+      DecodeRequest C e a → q (.hoist a) sc < q (.hoist e) sc) : OpenRoutes C (CallLexLift.pair d q) k :=
   { routes with decode := pair_decode_route charges hoist bounds out values drop }
 
 /-! ## Where the premises fail, and that they are consistent -/
@@ -311,7 +305,7 @@ omit [FreshNames] in
 request of `ecrecover()` is `abi.encode()`. -/
 theorem recover_needed {G : RawExpr → RawStmt → Prop}
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
-    (bounds : BuiltinBoundsV2 (MemberRequest C) G (pair d q)) (sc : ElabScope) :
+    (bounds : BuiltinBoundsV2 (MemberRequest C) G (CallLexLift.pair d q)) (sc : ElabScope) :
     u sc "abi.encode" ≤ u sc "ecrecover" := by
   have low := falls_iff.mp (bounds.request sc _ _ (.ecrecover []))
   simp only [Falls, hoist, count_call, exprPotentials] at low
@@ -322,7 +316,7 @@ omit [FreshNames] in
 statements and the values of statements are. -/
 theorem codings_conflict {G : RawExpr → RawStmt → Prop}
     (hoist : ∀ sc e, d (.hoist e) sc = codings sc e) :
-    ¬ BuiltinBoundsV2 (MemberRequest C) G (pair d q) := fun bounds =>
+    ¬ BuiltinBoundsV2 (MemberRequest C) G (CallLexLift.pair d q) := fun bounds =>
   absurd (recover_needed (u := codingCost) hoist bounds { funs := [] }) (by decide)
 
 omit [FreshNames] in
@@ -330,7 +324,7 @@ omit [FreshNames] in
 declared, `abi.decode(0, 0)` counts zero and its internal call one. -/
 theorem unguarded_conflict {G : RawExpr → RawStmt → Prop}
     (hoist : ∀ sc e, d (.hoist e) sc = codings sc e) :
-    ¬ BuiltinBoundsV2 (DecodeRequest C) G (pair d q) := fun D => by
+    ¬ BuiltinBoundsV2 (DecodeRequest C) G (CallLexLift.pair d q) := fun D => by
   have low := falls_iff.mp (D.request
     { funs := [("abi.decode", { params := [], body := [] })] } _ _
     (.internal (.num 0) (.num 0) rfl))
@@ -381,7 +375,7 @@ It pays for no statement's own requests, so it is no candidate for the final pot
 theorem premises_consistent (C : Contract) (R : RawExpr → RawExpr → Prop) :
     ∃ (u : ElabScope → String → Nat) (d q : Call → ElabScope → Nat), DecodeCharges u ∧
       (∀ sc e, d (.hoist e) sc = count (u sc) e) ∧
-      BuiltinBoundsV2 (MemberRequest C) (Generated R) (pair d q) ∧ ValuesWithin C R u d ∧
+      BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q) ∧ ValuesWithin C R u d ∧
       ∀ sc e a, Undeclared sc "abi.decode" → Undeclared sc abiDecodeName →
         DecodeRequest C e a → q (.hoist a) sc < q (.hoist e) sc := by
   let u (sc : ElabScope) (f : String) := if f = "ecrecover" then 1 else codingCost sc f
