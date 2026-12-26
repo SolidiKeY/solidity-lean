@@ -326,6 +326,8 @@ import Solidity.Examples.DecisionUIntShape
 import Solidity.Examples.DecisionVerdictData
 import Solidity.Examples.DecisionWrittenMemory
 import Solidity.Examples.DeclarationReduction
+import Solidity.Examples.DecreasesSpec.Groups
+import Solidity.Examples.DecreasesSpec.Measures
 import Solidity.Examples.DependentReduction
 import Solidity.Examples.DifferentialObservationV2
 import Solidity.Examples.Docs.HistoryPurgedShapes
@@ -1101,6 +1103,7 @@ import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.CappedSupply
+import Solidity.Examples.SumInvariants.Coin
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Escrow
@@ -1335,6 +1338,7 @@ import Solidity.Examples.Tools
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Gcd
 import Solidity.Examples.TotalRecursion.Mutual
+import Solidity.Examples.TotalRecursion.Power
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.StorageEffect
 import Solidity.Examples.TotalRecursion.Sum
@@ -1350,6 +1354,7 @@ import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
+import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
 import Solidity.Examples.TotalSpecs.ERC20Capped
 import Solidity.Examples.TotalSpecs.ERC20Pausable

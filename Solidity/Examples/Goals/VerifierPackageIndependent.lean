@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2602
+info: verifier 2610
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -164,6 +164,7 @@ Solidity.Correctness.Panic.Guards: Arith State
 Solidity.Correctness.Panic.Provenance: Control Eval Updates
 Solidity.Correctness.Panic.SessionLaw: Creation Transaction
 Solidity.Counterexamples: DiamondTry
+Solidity.DecreasesSpec: Data Group Translate
 Solidity.Docs: HistoryPurged ProseRatio
 Solidity.Docs.HistoryPurged: Corpus
 Solidity.Docs.ProseRatio: Allowance Classification Policy
@@ -203,6 +204,7 @@ Solidity.Examples.CallPatternClients: TokenDeposit
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
+Solidity.Examples.DecreasesSpec: Groups Measures
 Solidity.Examples.Docs: HistoryPurgedShapes
 Solidity.Examples.ElabTotal: AbiDecodeCongruence AbiTyExpr CallArmConditional CallBodyCut CallDispatchCaptures CallExternalDispatch CallFrameIntegrationV2 CallInternalDispatch CallValueCongruence Context Guard HashCongruence HoistArgumentTrace HoistArithmeticConditional HoistArithmeticCongruence HoistArrayConditional HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchConditional HoistBranchCongruence HoistBytesIndexEntry HoistCallArgumentsConditional HoistCallResultConditional HoistCongruence HoistDecodeConditional HoistERC7201Conditional HoistEncodeConditional HoistEncodeCongruence HoistEncodeFlatConditional HoistEncodePackedConditional HoistPowerConditional HoistPowerCongruence HoistSliceConditional HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 KnotV2Laws Lower Measure MeasureV2 MeasureV3SlicePrelude MeasuredKnotCompare MeasuredKnotRepair NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingTraversal ShortCircuitPotential SignedCompoundBudgets SliceOpenTotal StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence StmtLoopConditional StmtReceiverPushConditional StmtTryConditional Stmts Values
 Solidity.Examples.ElabTotal.KnotLaws: Fix Induction Names
@@ -252,7 +254,7 @@ Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Meaning Printed Rew
 Solidity.Examples.Stress: PaymentChannel RebasingToken
 Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Transfer TransferFrom
-Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply ERC721Ownership EnglishAuction Escrow FeeOnTransfer FixedRateVault GovernorCounting HardhatToken KingOfEther Multisig Operations PaymentSplitter RefundEscrow RoleMint StakingPool SwcWallet Tokens Vault Voting Withdrawal WrappedEther
+Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply Coin ERC721Ownership EnglishAuction Escrow FeeOnTransfer FixedRateVault GovernorCounting HardhatToken KingOfEther Multisig Operations PaymentSplitter RefundEscrow RoleMint StakingPool SwcWallet Tokens Vault Voting Withdrawal WrappedEther
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
 Solidity.Examples.Syntax.Elab: ValuesV2
@@ -263,8 +265,8 @@ Solidity.Examples.Tactics.OpenLoops.RowsNine: Checkpoint Finish Stage1 Stage2 St
 Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
-Solidity.Examples.TotalRecursion: Functions Gcd Mutual Refused StorageEffect Sum Walk
-Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks BitMap Burnable CeilDiv CircuitBreaker ConstantProduct DocsBallot ERC1155Approvals ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnumStatus Escrow EtherGame FeeOnTransfer FeeSplit FixedRateVault FunctionModifier HexDigit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenTryResults OpenTryStorage OpenWordOperations Ownable2Step PaymentSplitter Queue RingBuffer SendContract Sqrt StaticDispatch StorageMapping Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath Withdrawal WithdrawalContract WrappedEther
+Solidity.Examples.TotalRecursion: Functions Gcd Mutual Power Refused StorageEffect Sum Walk
+Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayReplaceFromEnd Benchmarks BitMap Burnable CeilDiv CircuitBreaker ConstantProduct DocsBallot ERC1155Approvals ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnumStatus Escrow EtherGame FeeOnTransfer FeeSplit FixedRateVault FunctionModifier HexDigit KingOfEther LinearInterest LinkedList Log2 MinMax Mutex NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenTryResults OpenTryStorage OpenWordOperations Ownable2Step PaymentSplitter Queue RingBuffer SendContract Sqrt StaticDispatch StorageMapping Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath Withdrawal WithdrawalContract WrappedEther
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
