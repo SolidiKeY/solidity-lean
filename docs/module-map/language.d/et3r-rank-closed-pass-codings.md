@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/PassCodings.lean` | The preprocessing passes `orderNamed`, `fnPure` and `bytesPure` do not raise the nesting depth of charged calls (`orderNamed_count`, `fnPure_count`, `bytesPure_count`), for every charge that leaves the names in `PassNames` free. `narrowPure` and statements are not treated yet. |
