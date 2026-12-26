@@ -1355,6 +1355,7 @@ import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
+import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.BitMap

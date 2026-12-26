@@ -497,6 +497,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Benchmark/Defi/ERC4626/Shares.lean` | [tk2a-erc4626-shares.md](examples.d/tk2a-erc4626-shares.md) |  |
 | `Examples/TotalSpecs/Burnable.lean` | [total-specs-burnable.md](examples.d/total-specs-burnable.md) |  |
 | `Examples/TotalSpecs/Queue.lean` | [total-specs-queue.md](examples.d/total-specs-queue.md) |  |
+| `Examples/TotalSpecs/ArrayRemoveByShifting.lean` | [ts-array-remove-shift.md](examples.d/ts-array-remove-shift.md) |  |
 | `Examples/TotalSpecs/ERC721.lean` | [ts2e-erc721-total.md](examples.d/ts2e-erc721-total.md) |  |
 | `Examples/TotalSpecs/Timelock.lean` | [ts2f-timelock-total.md](examples.d/ts2f-timelock-total.md) |  |
 | `Examples/TotalSpecs/AccessControl.lean` | [ts2g-access-control-total.md](examples.d/ts2g-access-control-total.md) |  |
