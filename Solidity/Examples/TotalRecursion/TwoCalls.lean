@@ -315,19 +315,16 @@ theorem stuck_refused : ¬ (Stuck m b).Decreases ∧ ∀ μ, ¬ (Stuck m b).Meas
     ((State.init Hanoi).push (t := .val .uint) (⟨1, rfl⟩ : PrimTy.uint.Denote))
     rfl (req := cdlIn![uint n]{ n == 1 }) rfl fun D => (stuck_never m b D).2
 
-/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.moves_measured' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms moves_measured
+/-! The axioms of every theorem above: any other than the three below fails the build. -/
 
-/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.moves_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms moves_total
-
-/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.moves_value' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms moves_value
-
-/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.moves_succ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms moves_succ
-
-/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.stuck_refused' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms stuck_refused
+open Lean Elab Command in
+run_elab do
+  for name in
+      [``moves_fits, ``pow_step, ``moves_leaf, ``moves_measured, ``moves_callBody,
+       ``moves_weight, ``moves_total, ``hanoi_eval, ``moves_value, ``moves_succ,
+       ``stuck_callBody, ``stuck_never, ``stuck_refused, ``movesLeaf] do
+    let dependencies ← collectAxioms name
+    unless dependencies.all [``propext, ``Classical.choice, ``Quot.sound].contains do
+      throwError "unexpected axioms of {name}: {dependencies}"
 
 end Solidity.Examples.TotalRecursion.TwoCalls
