@@ -1,35 +1,32 @@
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotStable.TryDecreases
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 /-! # A value for the calls of `try`/`catch`: no request exceeds its statement
 
 `g` values raw expressions, `R` relates an expression to what hoisting may return for it. Assumed:
-`Conditions g`, and that an output is valued no more than its input. Then `prepared_le` (the pure
-passes raise nothing), `requests_le` (hoisting requests nothing above its expression) and
-`try_bounds`: every field of `TryBounds` for `asked g`, with `≤` for `<`.
-
-No request needs a charge: decode checks and bare binders are valued zero, since they hold no call
-(`check_zero`, `binder_zero`), and `asked` values a `.callRet` at its arguments, not at the call.
-A maximum absorbs an argument that selection by name repeats (`selected_le`).
-
-Not here: the fields of `ReceiverPushBounds`, a concrete `g`, a strict decrease, and the
-premise on `R`. Nothing is shown about `rankV3` or `Solidity.Goals.elabKernelTotal`. -/
+`Conditions g`, and that an output is valued no more than its input. Then the pure passes raise
+nothing (`prepared_le`), no request of the relation `Requests` is above its expression
+(`requests_le`; the arms of built-in calls are outside it, and can ask for more:
+`OutputCodings.requests_raise`), and every field of `TryBounds` holds for `asked g`, with `≤` for
+`<` (`try_bounds`). Decode checks and bare binders hold no call and are valued zero (`check_zero`,
+`binder_zero`); a `.callRet` is valued at its arguments. A count of calls meets the conditions if it adds a call to the maximum over its arguments
+(`count_conditions`). One that sums over all subexpressions does not, and `TryBounds` fails for it
+(`sum_fails`): the passes repeat arguments. No weakest correction of the sum is claimed.
+Not here: `ReceiverPushBounds`, a strict decrease, the premise on `R`, `Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankClosed.TryPushCodings
-open Semantics ElabV2 ElabAgree
+open Semantics ElabV2 ElabV3 ElabAgree
 open ElabAgree.StmtDecreases (Prepared)
 open ElabAgree.TryDecreases (SimpleRaw DecodeCheck TryBounds)
 open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
-
-/-- The maximum of `g` over a list. -/
-def most (g : RawExpr → Nat) : List RawExpr → Nat
-  | [] => 0
-  | e :: es => max (g e) (most g es)
-
+open LoopCodings (most peak peaks most_le peaks_le peak_le calls)
+open OutputCodings (callWeights count)
 /-- The names of the calls that the pure passes and the generated statements write:
 conversions, byte marks and reads, `keccak256` of a key, and literals of bytes. -/
 inductive Written : String → Prop
   | type (p : PrimTy) (n : Nat) : Written (tyName p n)
-  | primitive {T} : ((bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address") → Written T
+  | primitive {T} : (bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address" → Written T
   | fixed {f} : f ∈ ["bytes24", "uint8", "uint", "int", "bytes", "keccak256", bytesIndexName,
       bytesLitName] → Written f
   | bytePrefix (n : Nat) : Written ("#bytesPrefix" ++ toString n)
@@ -37,7 +34,6 @@ inductive Written : String → Prop
 
 /-- An atom, an operator or a tuple: neither a call nor a construction with named members. -/
 def plain (e : RawExpr) : Bool := !(e matches .call .. | .named ..)
-
 /-- **What `try_bounds` needs of `g`.** -/
 structure Conditions (g : RawExpr → Nat) : Prop where
   part : ∀ e, most g e.parts ≤ g e
@@ -46,10 +42,7 @@ structure Conditions (g : RawExpr → Nat) : Prop where
   call : ∀ f as bs, most g bs ≤ most g as → g (.call f bs) ≤ g (.call f as)
   named : ∀ f ns as bs, most g bs ≤ most g as →
     g (.call f bs) ≤ g (.named f ns as) ∧ g (.named f ns bs) ≤ g (.named f ns as)
-
 variable {g : RawExpr → Nat} {m : Nat}
-theorem most_le {es : List RawExpr} : most g es ≤ m ↔ ∀ e ∈ es, g e ≤ m := by
-  induction es <;> simp_all [most, Nat.max_le]
 theorem le_most {e : RawExpr} {es : List RawExpr} (h : e ∈ es) : g e ≤ most g es :=
   most_le.mp (Nat.le_refl _) e h
 namespace Conditions
@@ -87,7 +80,7 @@ section Yields
 variable {α β : Type} {P : α → Prop} {Q : β → Prop} {x : Except String α}
 private theorem yields_pure {v : β} (h : Q v) : Yields (pure v) Q := fun | _, rfl => h
 private theorem yields_throw {s : String} : Yields (throw s) Q := nofun
-private theorem yields_throw_bind {s : String} {f : α → Except String β} : Yields (throw s >>= f) Q := nofun
+private theorem yields_throw_bind {s} {f : α → Except String β} : Yields (throw s >>= f) Q := nofun
 private theorem yields_bind {f : α → Except String β} (first : Yields x P)
     (next : ∀ v, P v → Yields (f v) Q) : Yields (x >>= f) Q := fun v h =>
   have ⟨w, hw, h⟩ := StmtDecreases.bind_ok h
@@ -228,15 +221,13 @@ private theorem fnCall_le (f : String) (a : RawExpr) (as : List RawExpr)
   · rw [fnPure_encodeBuiltin C Γ f a as enc built]
     refine yields_bind (yields_mapM (g := g) (m := most g (a :: as)) fun b hb =>
       yields_bind (ih.to (small hb) (le_most hb)) fun b' low => ?_) fun _ hs => yields_pure (h.call _ _ _ hs)
-    clear many external inner ih small
-    dsimp only
+    clear many external inner ih small; dsimp only
     walk h with fail
   have last (a') (ha : g a' ≤ g a) : Yields (do pure (RawExpr.call f (a' :: (← as.mapM (fnPure C Γ)))))
       (g · ≤ g (.call f (a :: as))) :=
     yields_bind many fun _ hs => yields_pure (h.call _ _ _ (by simp only [most]; omega))
   by_cases value : (f == callValueName) = true
-  · rw [fnPure_callValue C Γ f a as enc built value]
-    dsimp only
+  · rw [fnPure_callValue C Γ f a as enc built value]; dsimp only
     split <;> first | exact yields_bind inner last | exact yields_bind (external ‹_›) fun _ => last _
   · rw [fnPure_call_cons C Γ f a as enc built value]; exact yields_bind inner last
 theorem fnPure_le (e : RawExpr) : Yields (fnPure C Γ e) (g · ≤ g e) := by
@@ -254,9 +245,7 @@ theorem fnPure_le (e : RawExpr) : Yields (fnPure C Γ e) (g · ≤ g e) := by
       ih.to (extMember?_nodes hm) (ext_le h hm)
     have inner := ih.low h (a := a) List.mem_cons_self
     generalize g (.field a f) = m at inner near far
-    clear ih up
-    rw [fnPure_field_old]
-    dsimp only
+    clear ih up; rw [fnPure_field_old]; dsimp only
     walk h with with_reducible first
       | exact near ‹_›
       | refine yields_bind inner fun _ _ => ?_
@@ -308,24 +297,18 @@ private theorem bytesCall_le (f : String) (as : List RawExpr)
     join user huser
     · walk h with with_reducible refine yields_bind (yields_mapM fun x hx =>
         toBytes_le h (Nat.le_trans (le_most (List.of_mem_zip hx).2) hs)) fun _ _ => ?_
-    join abi habi
-    · walk h with first | with_reducible exact huser ⟨⟩ | exact yields_pure (h.call _ _ _ marked)
-    join dyn hdyn
-    · walk h with with_reducible first | exact habi ⟨⟩ | exact yields_pure (one rfl)
+    join abi habi; · walk h with first | with_reducible exact huser ⟨⟩ | exact yields_pure (h.call _ _ _ marked)
+    join dyn hdyn; · walk h with with_reducible first | exact habi ⟨⟩ | exact yields_pure (one rfl)
     split; case h_2 => exact yields_step (hdyn ⟨⟩)
     split; case h_2 => exact yields_throw
     have ha := one (Prod.mk.inj ‹(as, bs) = _›).2
     clear hs marked huser habi hdyn many top ih one back
     dsimp only [widenBytes]
     walk h with with_reducible refine yields_any fun _ => ?_
-  join erc herc
-  · walk h with with_reducible exact hbody ⟨⟩
-  extract_lets +onlyGivenNames isBytes
-  clear_value isBytes
-  join bytes hbytes
-  · walk h with with_reducible exact herc ⟨⟩
-  join strings hstrings
-  · walk h with with_reducible exact hbytes ⟨⟩
+  join erc herc; · walk h with with_reducible exact hbody ⟨⟩
+  extract_lets +onlyGivenNames isBytes; clear_value isBytes
+  join bytes hbytes; · walk h with with_reducible exact herc ⟨⟩
+  join strings hstrings; · walk h with with_reducible exact hbytes ⟨⟩
   dsimp only
   walk h with first
     | with_reducible exact hstrings ⟨⟩
@@ -366,7 +349,6 @@ theorem narrowPure_le {unc : Bool} (e : RawExpr) : Yields (narrowPure C unc Γ e
       | descend h, ih
       | (intro v hv; refine Nat.le_trans (narrowNode_le h _ v hv) ?_; made h; done)
       | with_reducible refine yields_any fun _ => ?_
-
 /-- **The passes before hoisting raise nothing.** -/
 theorem prepared_le {sc : ElabScope} {s s' : RawStmt} (prep : Prepared C sc Γ s s') :
     most g s'.exprs ≤ most g s.exprs := by
@@ -386,41 +368,17 @@ theorem prepared_le {sc : ElabScope} {s s' : RawStmt} (prep : Prepared C sc Γ s
     have := toBytes_le h (Nat.le_refl _) _ hc
     simp only [RawStmt.exprs, Option.toList_some, most]
     omega
-
 end Passes
-mutual
-/-- The maximum value of the statements nested in one. -/
-def nested (g : RawExpr → Nat) : RawStmt → Nat
-  | .block b | .unchecked b | .checked _ b | .whileLoop _ _ b | .doWhile _ b _ | .loop _ _ b =>
-      nestedList g b
-  | .ite _ t e => max (nestedList g t) (nestedList g e)
-  | .tryCall _ _ _ _ ok err _ pnc other =>
-      max (max (nestedList g ok) (nestedList g err)) (max (nestedList g pnc) (nestedList g other))
-  | .forLoop _ i _ u b => max (nestedList g i) (max (nestedList g u) (nestedList g b))
-  | _ => 0
-def nestedList (g : RawExpr → Nat) : List RawStmt → Nat
-  | [] => 0
-  | s :: ss => max (max (most g s.exprs) (nested g s)) (nestedList g ss)
-end
-
-/-- **The value of a statement**: the maximum of `g` over its expressions and nested statements. -/
-def value (g : RawExpr → Nat) (s : RawStmt) : Nat := max (most g s.exprs) (nested g s)
-/-- The value at a request; a `.callRet` is valued at its arguments alone, not at the call. -/
+/-- The value at a request: `peak` at a statement; a `.callRet` is valued at its arguments alone. -/
 def asked (g : RawExpr → Nat) : Call → Nat
   | .hoist e => g e
   | .callRet _ args .. => most g args
-  | .stmt s => value g s
-theorem nestedList_le {ss : List RawStmt} : nestedList g ss ≤ m ↔ ∀ s ∈ ss, value g s ≤ m := by
-  induction ss <;> simp_all [nestedList, value, Nat.max_le, and_assoc]
-theorem value_child {s t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b) :
-    value g t ≤ value g s := by
-  have low := nestedList_le.mp (Nat.le_refl (nestedList g b)) t ht
-  refine Nat.le_trans low (Nat.le_trans ?_ (Nat.le_max_right _ _))
-  cases s <;> simp only [RawStmt.blocks, List.mem_cons, List.not_mem_nil, or_false] at hb
-  all_goals (try rcases hb with rfl | rfl | rfl | rfl) <;> simp only [nested] <;> omega
+  | .stmt s => peak g s
+theorem peak_child {s t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b) :
+    peak g t ≤ peak g s := peaks_le.mp ((peak_le.mp (Nat.le_refl _)).2 b hb) t ht
 /-- Bound what a written statement holds. -/
 local macro "small" : tactic => `(tactic|
-  (try simp only [asked, value, nested, nestedList, powerBlock, RawStmt.exprs, RawLoopSpec.exprs,
+  (try simp only [asked, peak, peaks, powerBlock, RawStmt.exprs, RawLoopSpec.exprs,
       List.flatMap_nil, Option.toList, most, Nat.max_le, Nat.zero_le, true_and, and_true,
       List.append_nil, List.nil_append]
    made (by assumption)))
@@ -447,47 +405,90 @@ theorem requests_le {e : RawExpr} {i : Call} (q : Requests C R e i) : asked g i 
       h.written_le (.fixed (by decide)) (by simp only [List.forall_mem_map]; intros; made h)
     cases q <;> simp only [RawExpr.parts, most, Nat.max_le] at top
     case power ha hb hs =>
-      have ha := Nat.le_trans (output_le h out ha) top.1
-      have hb := Nat.le_trans (output_le h out hb) top.2.1
-      exact nestedList_le.mp (by small) _ hs
+      have := Nat.le_trans (output_le h out ha) top.1
+      have := Nat.le_trans (output_le h out hb) top.2.1
+      exact peaks_le.mp (by small) _ hs
     case shortCircuit ha hs =>
-      have ha := Nat.le_trans (out _ _ ha) top.1
-      have := top.2.1
-      exact nestedList_le.mp (by small) _ hs
+      have := Nat.le_trans (out _ _ ha) top.1; have := top.2.1; exact peaks_le.mp (by small) _ hs
     case ternary hc hs =>
-      have hc := Nat.le_trans (out _ _ hc) top.1
-      have := top.2.1; have := top.2.2.1
-      exact nestedList_le.mp (by small) _ hs
+      have := Nat.le_trans (out _ _ hc) top.1; have := top.2.1; have := top.2.2.1
+      exact peaks_le.mp (by small) _ hs
     case assign o =>
-      have := Nat.le_trans (output_le h out o) top.2.1
-      have := top.1; small
+      have := Nat.le_trans (output_le h out o) top.2.1; have := top.1; small
     case opAssign => have := top.1; have := top.2.1; small
 end Requests
 /-- No decode check holds a call: comparisons of a name with literals. -/
-theorem check_zero (h : Conditions g) {rets : List (RawTy × String)} {t : RawStmt}
-    (ht : DecodeCheck rets t) : asked g (.stmt t) = 0 := Nat.le_zero.mp (by
-  cases ht <;> simp only [asked, value, RawStmt.exprs, nested, inTyCond, most] <;> small)
+theorem check_zero (h : Conditions g) {rets t} (ht : DecodeCheck rets t) :
+    asked g (.stmt t) = 0 := Nat.le_zero.mp (by
+  cases ht <;> simp only [asked, peak, RawStmt.exprs, inTyCond, most] <;> small)
 /-- A bare declaration holds no expression. -/
 theorem binder_zero (T : RawTy) (x : String) : asked g (.stmt (.declMemory T x none)) = 0 := rfl
-
 /-- **Every field of `TryBounds`**, at the bound "at most the value of the entry". -/
 theorem try_bounds (h : Conditions g) [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop}
     (out : ∀ e e', R e e' → g e' ≤ g e) (e f args rets ok err code pnc other sc) :
     TryBounds C R (fun i _ => asked g i) e f args rets ok err code pnc other sc
-      (value g (.tryCall e f args rets ok err code pnc other) + 1) where
+      (peak g (.tryCall e f args rets ok err code pnc other) + 1) where
   operand s' Γ prep a ha i q := Nat.lt_succ_of_le <| Nat.le_trans (requests_le h out q)
-    (Nat.le_trans (le_most ha) (Nat.le_trans (prepared_le h prep) (Nat.le_max_left _ _)))
+    (Nat.le_trans (le_most ha) (Nat.le_trans (prepared_le h prep) (most_le.mpr
+      (peak_le.mp (Nat.le_refl _)).1)))
   attempt _ _ raw _ _ simple := Nat.lt_succ_of_le <| most_le.mpr fun a ha => by
     have := simple a ha
     unfold SimpleRaw at this
     split at this <;> first | exact this.elim | made h
   check t ht := check_zero h ht ▸ Nat.succ_pos _
-  own t ht := Nat.lt_succ_of_le <| ht.elim (value_child (by simp [RawStmt.blocks]))
-    fun ht => value_child (by simp [RawStmt.blocks]) ht.2
+  own t ht := Nat.lt_succ_of_le <| ht.elim (peak_child (by simp [RawStmt.blocks]))
+    fun ht => peak_child (by simp [RawStmt.blocks]) ht.2
   clause t ht := Nat.lt_succ_of_le <| by
-    rcases ht with ht | ht | ht <;> exact value_child (by simp [RawStmt.blocks]) ht
+    rcases ht with ht | ht | ht <;> exact peak_child (by simp [RawStmt.blocks]) ht
   binder T x _ _ := (binder_zero T x).symm ▸ Nat.succ_pos _
-
+private theorem count_eqs (w : ExprWeights) (es : List RawExpr) :
+    exprPotentials w es = most (exprPotential w) es := by
+  induction es <;> simp_all [exprPotentials, most]
+/-- **Counted calls along the deepest branch** meet the conditions. -/
+theorem count_conditions {c : String → Nat} (free : ∀ f, Written f → c f = 0) :
+    Conditions (count c) where
+  part e := by
+    cases e <;> simp only [RawExpr.parts, count, exprPotential, count_eqs, callWeights, most] <;> omega
+  plain e he := by
+    cases e <;> first
+      | (cases he; done)
+      | (simp only [RawExpr.parts, count, exprPotential, count_eqs, callWeights, most]; omega)
+  written f as hf := by simp [count, exprPotential, count_eqs, callWeights, free f hf]
+  call f as bs le := by simpa [count, exprPotential, count_eqs, callWeights] using le
+  named f ns as bs le := by simpa [count, exprPotential, count_eqs, callWeights] using le
+/-- **A count summed over all subexpressions fails**, even with `≤` for `<`: the passes may repeat
+an argument. Here two parameters share a name. A legal program can repeat an operand too: the
+passes write `e.selector` with `e` twice (`Examples/ElabTotal/MeasureV3.lean`). -/
+theorem sum_fails [FreshNames] : ∃ C sc e f args, ∀ R, ¬ TryBounds C R
+    (fun i _ => asked (calls (· == "f")) i) e f args [] [] [] none [] [] sc
+    (peak (calls (· == "f")) (.tryCall e f args [] [] [] none [] []) + 1) := by
+  let C : Contract := { vars := [] }; let d : RawExpr := .call "f" []
+  let sc : ElabScope := { funs := [("f", { params := [("p", .uint), ("p", .uint)], body := [] })] }
+  let t : RawStmt := .tryCall (.num 0) "f" [.call "f" [d, d]] [] [] [] none [] []
+  have first {p : String} (hp : 0 < p.endPos.byteIdx) (ne : "f".get 0 ≠ p.get 0) :=
+    HoistConditional.prefix_first_ne_export "f" p hp ne
+  have none : bytesTy? "f" = none := by unfold bytesTy?; rw [first (by decide) (by decide)]; rfl
+  have bytes {as : List RawExpr} (same : as.mapM (bytesPure C []) = .ok as) :
+      bytesPure C [] (.call "f" as) = .ok (.call "f" as) := by
+    rw [bytesPure_call _ _ _ _ (by decide)]
+    simp only [first (p := "#bytesPrefix") (by decide) (by decide), none, same]; rfl
+  have run {F : RawExpr → Except String RawExpr} (zero : F (.num 0) = .ok (.num 0)) (one : F d = .ok d)
+      (call : [d, d].mapM F = .ok [d, d] → F (.call "f" [d, d]) = .ok (.call "f" [d, d])) :
+      t.mapExprsM F = .ok t := by
+    have := call (by simp only [List.mapM_cons, List.mapM_nil, one]; rfl)
+    simp only [t, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, zero, this]; rfl
+  have fn : fnPure C [] d = .ok d := fnPure_call_nil ..
+  have prep : Prepared C sc [] (.tryCall (.num 0) "f" [.named "f" ["p", "p"] [d, .num 0]] [] [] []
+      .none [] []) t := by
+    refine ⟨t, t, t, rfl, run ((fnPure_other C []).1 0) fn fun _ => ?_, ?_,
+      run (by rw [narrowPure]; rfl; all_goals nofun) (by rw [narrowPure_call]; rfl) fun same => ?_⟩
+    · rw [fnPure_call_cons C [] _ _ _ (by decide) (by decide) (by decide)]
+      simp only [List.mapM_cons, List.mapM_nil, fn]; rfl
+    · unfold bytesStmt; rw [run ((bytesPure_other C []).1 0) (bytes rfl) bytes]; rfl
+    · rw [narrowPure_call]; simp only [sc, same]; rfl
+  refine ⟨C, sc, .num 0, "f", [.named "f" ["p", "p"] [d, .num 0]], fun R b => ?_⟩
+  exact absurd (b.operand _ _ prep (.call "f" [d, d]) (by simp [t, RawStmt.exprs]) _ (.call _ _))
+    (by decide)
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushCodings.try_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms try_bounds
 end Solidity.ElabKnotLaws.RankClosed.TryPushCodings
