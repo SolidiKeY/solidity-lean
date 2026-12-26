@@ -671,6 +671,9 @@ RedTeam.Frontend.IndexedEmitLegacy	3326	c06a57018b78f631
 RedTeam.Frontend.NamedArgsViaIR	3345	c06a57018b78f631
 RedTeam.Frontend.QuotedInvariant	2168	c06a57018b78f631
 RedTeam.Hunt.BackendCompiler	128792	c06a57018b78f631
+RedTeam.Hunt.CallPatterns	79011	c06a57018b78f631
+RedTeam.Hunt.PartialVerification	45373	c06a57018b78f631
+RedTeam.Hunt.TotalSpecs	94576	c06a57018b78f631
 RedTeam.Panic.CoverageReview	315	c06a57018b78f631
 RedTeam.Source.InlineArrayMobile	784	c06a57018b78f631
 RedTeam.Statement	27380	c06a57018b78f631
@@ -1015,6 +1018,7 @@ TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
+TotalSpecs.BondingCurve	142367	c06a57018b78f631
 TotalSpecs.Burnable	1548546	c06a57018b78f631
 TotalSpecs.CappedSupply	308057	c06a57018b78f631
 TotalSpecs.CeilDiv	321601	c06a57018b78f631
@@ -1059,6 +1063,7 @@ TotalSpecs.Queue	180420	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
 TotalSpecs.Saturating	632402	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
+TotalSpecs.SolmateERC20	2971834	c06a57018b78f631
 TotalSpecs.Sqrt	178432	c06a57018b78f631
 TotalSpecs.StaticDispatch	103763	c06a57018b78f631
 TotalSpecs.StorageMapping	120910	c06a57018b78f631
