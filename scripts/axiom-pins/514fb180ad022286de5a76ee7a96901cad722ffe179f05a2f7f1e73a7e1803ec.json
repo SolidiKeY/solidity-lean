@@ -1,0 +1,16 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.count_conditions_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.early_noRise": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.member_noRise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

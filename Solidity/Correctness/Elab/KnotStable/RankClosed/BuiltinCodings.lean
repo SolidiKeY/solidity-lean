@@ -251,6 +251,15 @@ theorem early_value (c : Conditions g) (out : ∀ e e', R e e' → g e' ≤ g e)
 
 variable {d : ElabV2.Call → ElabScope → Nat} {m : ElabScope → RawExpr → Nat}
 
+private theorem noRise_of {Q : RawExpr → RawExpr → Prop} {G : RawExpr → RawStmt → Prop}
+    (request : ∀ sc e a, Q e a → m sc a ≤ m sc e)
+    (statement : ∀ sc e s, G e s → value (m sc) s ≤ m sc e)
+    (hoist : ∀ sc e, d (.hoist e) sc = m sc e) (stmt : ∀ sc s, d (.stmt s) sc ≤ value (m sc) s) :
+    (∀ sc e a, Q e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
+      ∀ sc e s, G e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
+  ⟨fun sc e a h => by rw [hoist, hoist]; exact request sc e a h,
+    fun sc e s h => by rw [hoist]; exact Nat.le_trans (stmt sc s) (statement sc e s h)⟩
+
 /-- **The hypotheses on a first component `d` at `MemberRequest C` and `Generated R`**, where
 `d` is `m sc` on expressions and at most its value on statements. -/
 theorem member_noRise (C : Contract) (c : ∀ sc, Conditions (m sc))
@@ -258,9 +267,7 @@ theorem member_noRise (C : Contract) (c : ∀ sc, Conditions (m sc))
     (stmt : ∀ sc s, d (.stmt s) sc ≤ value (m sc) s) :
     (∀ sc e a, MemberRequest C e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
       ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
-  ⟨fun sc e a h => by rw [hoist, hoist]; exact member_request (c sc) h,
-    fun sc e s h => by
-      rw [hoist]; exact Nat.le_trans (stmt sc s) (generated_value (c sc) (out sc) h)⟩
+  noRise_of (fun sc _ _ => member_request (c sc)) (fun sc _ _ => generated_value (c sc) (out sc)) hoist stmt
 
 /-- **The same at `EarlyRequest` and `EarlyGenerated R`.** -/
 theorem early_noRise (c : ∀ sc, Conditions (m sc))
@@ -268,9 +275,7 @@ theorem early_noRise (c : ∀ sc, Conditions (m sc))
     (stmt : ∀ sc s, d (.stmt s) sc ≤ value (m sc) s) :
     (∀ sc e a, EarlyRequest e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
       ∀ sc e s, EarlyGenerated R e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
-  ⟨fun sc e a h => by rw [hoist, hoist]; exact early_request (c sc) h,
-    fun sc e s h => by
-      rw [hoist]; exact Nat.le_trans (stmt sc s) (early_value (c sc) (out sc) h)⟩
+  noRise_of (fun sc _ _ => early_request (c sc)) (fun sc _ _ => early_value (c sc) (out sc)) hoist stmt
 
 /-! ## Counts of calls -/
 
@@ -347,7 +352,7 @@ theorem count_conditions (h : Charges u) : Conditions (count u) where
     case tuple args =>
       induction args with
       | nil => rfl
-      | cons a args ih => simp_all [counts]
+      | cons a args ih => simpa [counts, hz a] using ih rfl fun b hb => hz b (by simp [hb])
     all_goals first | simp only [hz] | cases st
   bytes bs := by
     simp only [RawExpr.bytesLit, count, h.bytes, Nat.zero_add]
