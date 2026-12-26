@@ -693,6 +693,7 @@ Reentrancy.CrossFunction	87472	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
 Reentrancy.NoLock	5072	c06a57018b78f631
 Reentrancy.Position	8233	c06a57018b78f631
+Reentrancy.PushPull	553296	c06a57018b78f631
 Reentrancy.ReadOnly	242494	c06a57018b78f631
 Reentrancy.Vault	353817	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
