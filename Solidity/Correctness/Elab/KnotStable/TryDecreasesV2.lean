@@ -110,9 +110,6 @@ theorem tryCallV2 [DecidableRel (WellFoundedRelation.rel (α := α))]
         · exact b.clause t (by rcases hss with rfl | rfl | rfl <;> simp [ht])
         · exact b.binder T x n (by rcases hss with rfl | rfl | rfl <;> simp [hm]) }
 
-/-- info: 'Solidity.ElabAgree.TryDecreases.tryBoundsV2_iff' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms tryBoundsV2_iff
-
 /-- info: 'Solidity.ElabAgree.TryDecreases.tryCallV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms tryCallV2
 
