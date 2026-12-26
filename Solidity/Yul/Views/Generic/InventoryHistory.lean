@@ -112,20 +112,8 @@ theorem snapshotStep_reencode
   rw [snapshotStep_eq] at step
   obtain ⟨us,decoded,same⟩ := Option.map_eq_some_iff.mp step
   subst next
-  let r := realizeInventory allocated c.placement c.history us s.2.heap c.placement c.history rfl c.entries
   obtain ⟨ids,raw⟩ := D.updates_spec allocated c.placement c.entries c.entries m us decoded
-  have images := realizeInventory_images allocated c.placement c.history us s.2.heap c.placement c.history rfl c.entries m raw (by
-    intro e member outside
-    have present : e.id ∈ us.map (fun u => u.entry.id) := by
-      rw [ids]
-      exact List.mem_map.mpr ⟨e,member,rfl⟩
-    obtain ⟨u,member,eq⟩ := List.mem_map.mp present
-    exact False.elim (outside u member eq.symm))
-  apply encodeMixedHeap_unchanged
-  intro e member
-  have reads := e.image.encode_reads m (r.placement.address e.id)
-  rw [images e member] at reads
-  exact reads
+  exact realizeInventory_reencode allocated c.placement c.history c.entries m us raw ids
 
 /-- Stop BEFORE executing an unsupported snapshot; keep all prior Source writes. -/
 def runSnapshots
