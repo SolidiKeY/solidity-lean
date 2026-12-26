@@ -18,9 +18,9 @@ open Lean Solidity Solidity.Tools Solidity.Tools.DirectRuntime
 
 /-- In each loop form, a loop is unannotated exactly when its specification holds at most
 the lowering's `break` flag. Mutants: `doWhile`, or the lowered `loop`, is never annotated. -/
-theorem loopAnnotated_eq_false (a : RawLoopSpec) :
-    ∀ s ∈ [RawStmt.whileLoop a (.bool true) [], .forLoop a [] none [] [], .doWhile a [] (.bool true),
-      .loop a (.bool true) []], loopAnnotated s = false ↔ a = { brk := a.brk } := by
+theorem loopAnnotated_eq_false (a : RawLoopSpec) (c : RawExpr) (o : Option RawExpr) (i u b : List RawStmt) :
+    ∀ s ∈ [RawStmt.whileLoop a c b, .forLoop a i o u b, .doWhile a b c, .loop a c b],
+      loopAnnotated s = false ↔ a = { brk := a.brk } := by
   obtain ⟨inv, dec, unwind, brk, qinv⟩ := a
   simp [loopAnnotated, and_assoc]
   grind
@@ -37,9 +37,10 @@ theorem retry_refused (h : g.retry = true) : g.retryRequired? = none := by
 theorem prior_refused (h : g.priorResult.isSome) : g.retryRequired? = none := by
   simp [RequestGoalCapture.retryRequired?, h]
 
-/-- The answer on a first evaluation's capture, by its status: `none` for another function's
-declaration and for a status that is not one of these three. Mutants: a decided result asks
-for a retry; `pending` always or never does; another status answers `false`; the function's name is not compared. -/
+/-- The answer on a first evaluation's capture of a contract with one function, by its status:
+`none` for another function's declaration and for a status that is not one of these three.
+Mutants: a decided result asks for a retry; `pending` always or never does; another status
+answers `false`; the function's name is not compared. -/
 theorem retryRequired_first {r : Json} {s x : String} {d : FunDecl} (hr : g.retry = false)
     (hp : g.priorResult = none) (hres : g.result = some r)
     (hs : r.getObjValAs? String "status" = .ok s) (hf : g.contract.funs = [(x, d)]) :
@@ -92,7 +93,7 @@ def contract (nodes : List Json) (doc : String := "") : Json :=
 def request (nodes : List Json) (extra : List (String × Json) := []) (doc : String := "") : Json :=
   Json.mkObj (("contract", contract nodes doc) :: extra)
 
-/-- The named fields of every row, or the error. -/
+/-- The named fields of every row (`-` where missing), or the error. -/
 def rows (fields : List String) (r : Json) : Except String (List (List String)) := do
   (← (← Tools.DirectRuntime.check r).getArr?).toList.mapM fun row =>
     pure (fields.map fun f => match row.getObjVal? f with
@@ -176,10 +177,11 @@ def arguments (r : Json) : Except String (List (List String)) := do
   ("looped", 7, true, some "pending", some "proved", none),
   ("loopedWrong", 8, false, none, some "refuted", some false)]
 
--- Too long to unroll: proved from its invariant. Mutant: `compiledResult`
--- runs without fuel, and the row is `pending`.
-#guard (rows ["status"] (request [fn 1 "long" "@custom:key ensures \\result == 1000"
-    [loop 1000 ["invariant result <= 1000", "decreases 1000 - result"]]])).toOption == some [["proved"]]
+-- A loop of 1000 rounds is proved from its invariant at the first evaluation. Mutant:
+-- `compiledResult` runs without fuel, and the result is `pending`.
+#guard captures (request [fn 9 "long" "@custom:key ensures \\result == 1000"
+    [loop 1000 ["invariant result <= 1000", "decreases 1000 - result"]]]) ==
+  some [("long", 9, false, none, some "proved", some false)]
 
 /-! ### Leaf preparation -/
 
