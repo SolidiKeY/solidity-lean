@@ -400,28 +400,12 @@ theorem rayDiv_not_total {Γ Γ' : Ctx} (ret : CallRet Γ [.val .uint] Γ') :
 
 /-! ## Axioms -/
 
-/-- info: 'Solidity.Examples.TotalSpecs.RayMath.rayMul_total' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rayMul_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.RayMath.rayDiv_total' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rayDiv_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.RayMath.rayMul_one_ray' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rayMul_one_ray
-
-/-- info: 'Solidity.Examples.TotalSpecs.RayMath.rayMul_obligation_valid' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rayMul_obligation_valid
-
-/-- info: 'Solidity.Examples.TotalSpecs.RayMath.rayDiv_obligation_valid' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rayDiv_obligation_valid
-
-/-- info: 'Solidity.Examples.TotalSpecs.RayMath.rayDiv_not_total' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rayDiv_not_total
+-- The theorems above rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``rayMul_total, ``rayDiv_total, ``rayMul_one_ray, ``rayMul_obligation_valid,
+      ``rayDiv_obligation_valid, ``rayDiv_not_total] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.RayMath
