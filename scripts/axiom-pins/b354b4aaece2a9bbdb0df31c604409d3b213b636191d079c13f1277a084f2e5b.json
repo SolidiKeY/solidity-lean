@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/TotalRecursion/Gcd.lean:Solidity.Examples.TotalRecursion.Gcd.gcd_divides": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Gcd.lean:Solidity.Examples.TotalRecursion.Gcd.gcd_measured": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Gcd.lean:Solidity.Examples.TotalRecursion.Gcd.gcd_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Gcd.lean:Solidity.Examples.TotalRecursion.Gcd.gcd_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Gcd.lean:Solidity.Examples.TotalRecursion.Gcd.same_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
