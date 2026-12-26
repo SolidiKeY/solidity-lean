@@ -298,10 +298,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
-import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
-import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
