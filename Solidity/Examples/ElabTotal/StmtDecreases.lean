@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Decode
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Encoded
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Evaluated
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushPop
