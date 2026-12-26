@@ -72,7 +72,7 @@ Elab.KnotStable.RankClosed.EncoderCosts	142256	c06a57018b78f631
 Elab.KnotStable.RankClosed.Loops	60668	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputCodings	939961	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
-Elab.KnotStable.RankClosed.StatementCases	27446	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementCases	27481	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailClauses	22874	c06a57018b78f631
 Elab.KnotStable.RankClosed.Try	133284	c06a57018b78f631
