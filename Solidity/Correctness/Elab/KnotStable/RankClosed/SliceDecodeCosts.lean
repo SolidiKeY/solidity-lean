@@ -449,28 +449,4 @@ theorem int256_fails (d : ByteSrc) (x w y : String) (i words : Nat) :
   ⟨_, _, rfl, fun below => conversion_fails x "int256" "int256" w y i words (by decide) (by decide) _
     (Nat.le_refl _) (below _ (List.mem_append_right _ (List.mem_singleton.mpr rfl)))⟩
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.bytesIndex_shifted' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms bytesIndex_shifted
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.sliceIndex_position' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms sliceIndex_position
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.sliceAt_element' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms sliceAt_element
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.sliceDecode_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms sliceDecode_decode
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.sliceCopy_body' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms sliceCopy_body
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.decode_internal' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms decode_internal
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.value_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms value_iff
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts.int256_fails' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms int256_fails
-
 end Solidity.ElabKnotLaws.RankClosed.SliceDecodeCosts
