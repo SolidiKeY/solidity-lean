@@ -473,19 +473,12 @@ theorem chase_dist_refused :
     (t := .val .uint) ⟨2, rfl⟩)
     ((requires_iff _).2 fun _ => by decide +kernel) (by decide)
 
-/-- info: 'Solidity.Examples.TotalRecursion.CountUp.gap_refused' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms gap_refused
-/-- info: 'Solidity.Examples.TotalRecursion.CountUp.climb_idle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms climb_idle
-/-- info: 'Solidity.Examples.TotalRecursion.CountUp.next_fits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms next_fits
-/-- info: 'Solidity.Examples.TotalRecursion.CountUp.climb_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms climb_total
-/-- info: 'Solidity.Examples.TotalRecursion.CountUp.climb_runs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms climb_runs
-/-- info: 'Solidity.Examples.TotalRecursion.CountUp.climb_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms climb_keeps
-/-- info: 'Solidity.Examples.TotalRecursion.CountUp.chase_dist_refused' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms chase_dist_refused
+-- The results rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``gap_refused, ``climb_idle, ``next_fits, ``climb_measured, ``climb_total,
+      ``climb_runs, ``climb_keeps, ``chase_refused, ``chase_dist_refused] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalRecursion.CountUp
