@@ -1,7 +1,9 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
 
-/-! `Pass` is a congruence: a pass over the parts is a pass over the node, at the same factor, and
-passes compose (`Pass.trans`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
+/-! From `Pass` at the parts of a node to `Pass` at the node, one lemma for each constructor with parts.
+The factor is the same and at least one, and the node keeps its constructor, operator, names and number
+of arguments. `Pass.binop` also asks that a literal right operand is unchanged: `nest` reads whether a
+divisor is a literal. Factors multiply along a chain (`Pass.trans`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N P : Nat}
@@ -27,29 +29,6 @@ theorem Pass.of {e e' : RawExpr} (c : codec e' ≤ codec e)
     (h : ∀ N, nest e ≤ N → nest e' ≤ N ∧ layer C N e' ≤ P * layer C N e) : Pass C P e e' :=
   fun N low => ⟨(h N low).1, c, (h N low).2⟩
 
-/-- A pass over a list, from the pass over its members. -/
-theorem pass_list {F : RawExpr → Except String RawExpr} (args outs : List RawExpr)
-    (hf : ∀ a ∈ args, ∀ b, F a = .ok b → Pass C P a b) (h : args.mapM F = .ok outs) :
-    nests outs ≤ nests args ∧ outs.length = args.length ∧ codecs outs ≤ codecs args ∧
-      ∀ N, nests args ≤ N → layers C N outs ≤ P * layers C N args := by
-  induction args generalizing outs with
-  | nil => cases h; exact ⟨Nat.le_refl _, rfl, Nat.le_refl _, fun _ _ => Nat.zero_le _⟩
-  | cons a args ih =>
-    simp only [List.mapM_cons] at h
-    obtain ⟨b, hb, h⟩ := bind_ok h
-    obtain ⟨bs, hs, h⟩ := bind_ok h
-    cases h
-    have ha := hf a List.mem_cons_self b hb
-    have ⟨n, l, k, hw⟩ := ih bs (fun x hx => hf x (List.mem_cons_of_mem _ hx)) hs
-    have := (ha.at (Nat.le_refl _)).1
-    have := ha.codecs_le
-    simp only [nests, codecs_eqs, List.length_cons, l, true_and]
-    refine ⟨by omega, by omega, fun N low => ?_⟩
-    have := (ha.at (N := N) (by omega)).2
-    have := hw N (by omega)
-    simp only [layers, ← Nat.mul_max_mul_left]
-    omega
-
 omit [Ranks] in
 /-- What a node adds, it adds `P` times to `P` times the weight. -/
 private theorem spread (hP : 1 ≤ P) (c x : Nat) : c + P * x ≤ P * (c + x) := by
@@ -68,6 +47,38 @@ private theorem node (hP : 1 ≤ P) {n n' N x x' : Nat} (c : Nat) (hn : n' ≤ n
 omit [Ranks] in
 private theorem max2 {a b a' b' : Nat} (ha : a' ≤ P * a) (hb : b' ≤ P * b) :
     max a' b' ≤ P * max a b := by rw [← Nat.mul_max_mul_left]; omega
+
+theorem codecs_le {args : List RawExpr} {n : Nat} : codecs args ≤ n ↔ ∀ a ∈ args, codec a ≤ n :=
+  ⟨fun h _ ha => Nat.le_trans (ElabV3.argument_le _ ha) h, ElabV3.potentials_le _ _ _⟩
+
+/-- `Pass` for the arguments of a node: as many, and each measure of the list within its bound. -/
+def Args (C : Contract) (P : Nat) (args outs : List RawExpr) : Prop :=
+  nests outs ≤ nests args ∧ outs.length = args.length ∧ codecs outs ≤ codecs args ∧
+    ∀ N, nests args ≤ N → layers C N outs ≤ P * layers C N args
+
+theorem Args.cons {a a' : RawExpr} {args outs : List RawExpr} (ha : Pass C P a a')
+    (h : Args C P args outs) : Args C P (a :: args) (a' :: outs) := by
+  obtain ⟨n, l, k, w⟩ := h
+  refine ⟨?_, by simp only [List.length_cons, l], ?_, fun N low => ?_⟩
+  · have := (ha _ (Nat.le_refl _)).1
+    simp only [nests]; omega
+  · have := ha.codecs_le
+    simp only [codecs_eqs]; omega
+  · simp only [nests, layers] at *
+    exact max2 (ha.at (by omega)).2 (w N (by omega))
+
+/-- `Args` for the outputs of a function, from `Pass` at each argument. -/
+theorem pass_list {F : RawExpr → Except String RawExpr} (args outs : List RawExpr)
+    (hf : ∀ a ∈ args, ∀ b, F a = .ok b → Pass C P a b) (h : args.mapM F = .ok outs) :
+    Args C P args outs := by
+  induction args generalizing outs with
+  | nil => cases h; exact ⟨Nat.le_refl _, rfl, Nat.le_refl _, fun _ _ => Nat.zero_le _⟩
+  | cons a args ih =>
+    simp only [List.mapM_cons] at h
+    obtain ⟨b, hb, h⟩ := bind_ok h
+    obtain ⟨bs, hs, h⟩ := bind_ok h
+    cases h
+    exact .cons (hf a List.mem_cons_self b hb) (ih bs (fun x hx => hf x (List.mem_cons_of_mem _ hx)) hs)
 
 section
 variable (hP : 1 ≤ P)
@@ -149,7 +160,7 @@ theorem Pass.ternary {a b c a' b' c' : RawExpr} (ha : Pass C P a a') (hb : Pass 
   rw [Nat.mul_left_comm]
   exact Nat.mul_le_mul_left _ (max2 ha.2 (max2 hb.2 hc.2))
 
-/-- An operator, whose literal right operand the pass left alone. -/
+/-- An operator, if a literal right operand is unchanged. -/
 theorem Pass.binop {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b') (op : BinOp)
     (num : ∀ k, b = .num k → b' = .num k) : Pass C P (.binop op a b) (.binop op a' b') :=
   fun N low => by
@@ -173,29 +184,6 @@ theorem Pass.binop {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b
       rw [gate, if_pos (by omega)]
       exact Nat.zero_le _
     · exact node hP _ (by omega) low hm (by omega)
-
-omit hP in
-theorem codecs_le {args : List RawExpr} {n : Nat} : codecs args ≤ n ↔ ∀ a ∈ args, codec a ≤ n := by
-  induction args with
-  | nil => simp [codecs_eqs]
-  | cons a args ih => simp only [codecs_eqs, Nat.max_le, ih, List.forall_mem_cons]
-
-/-- The arguments of a node, as a pass left them. -/
-def Args (C : Contract) (P : Nat) (args outs : List RawExpr) : Prop :=
-  nests outs ≤ nests args ∧ outs.length = args.length ∧ codecs outs ≤ codecs args ∧
-    ∀ N, nests args ≤ N → layers C N outs ≤ P * layers C N args
-
-omit hP in
-theorem Args.cons {a a' : RawExpr} {args outs : List RawExpr} (ha : Pass C P a a')
-    (h : Args C P args outs) : Args C P (a :: args) (a' :: outs) := by
-  obtain ⟨n, l, k, w⟩ := h
-  refine ⟨?_, by simp only [List.length_cons, l], ?_, fun N low => ?_⟩
-  · have := (ha _ (Nat.le_refl _)).1
-    simp only [nests]; omega
-  · have := ha.codecs_le
-    simp only [codecs_eqs]; omega
-  · simp only [nests, layers] at *
-    exact max2 (ha.at (by omega)).2 (w N (by omega))
 
 theorem Args.call {args outs : List RawExpr} (h : Args C P args outs) (f : String) :
     Pass C P (.call f args) (.call f outs) := fun N low => by

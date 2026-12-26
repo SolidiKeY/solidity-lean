@@ -56,13 +56,13 @@ example : ¬ hoist (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) <
   decide +kernel
 
 /-- `codec` counts the codec calls nested in `#sliceDecode(ecrecover(x))` and `abi.encode(x, abi.encode(y))`,
-and two for each checked power in `x ** (y ** x)`. -/
+and two for each `**` in `x ** (y ** x)`. -/
 example : [@codec codecRanks (.call "#sliceDecode" [.call "ecrecover" [x]]),
     @codec codecRanks (.call "abi.encode" [x, .call "abi.encode" [y]]),
     @codec powerRanks (.binop .pow x (.binop .pow y x))] = [5, 2, 4] := by decide +kernel
 
-/-! The index of `own_conflict` and what the preprocessing writes for it nest equally deep, and the
-weight at that level grows from 8 to 9 only. `decide` does not evaluate the callee names, so these
+/-! The index of `own_conflict` and the call that `own_conflict` hoists for it nest equally deep, and
+`layer` at that cutoff grows from 8 to 9: the index is charged and its operands are not. `decide` does not evaluate the callee names, so these
 are run. -/
 #guard nest (.index x y) = 1 ∧ nest (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) = 1
 #guard layer C 1 (.index x y) = 8 ∧ layer C 1 (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) = 9

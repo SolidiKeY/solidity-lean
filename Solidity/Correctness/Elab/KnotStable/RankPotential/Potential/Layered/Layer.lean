@@ -2,51 +2,46 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 
-/-! # Three measures of an expression that the preprocessing barely moves
+/-! # Three measures of an expression
 
-`potential` fails to put what a statement requests below it where the preprocessing makes the
-expression heavier, as at an index into a `bytesN` (`own_conflict`). No potential in `Nat` has both
-`StmtBounds` and `MemberBounds` at a transitive output relation that admits what `narrowPure` writes
-(`narrow_conflict`). The measures here are meant for a potential in a lexicographic order:
+No potential in `Nat` has both `StmtBounds` and `MemberBounds` at a transitive output relation that
+admits what `narrowPure` writes (`narrow_conflict`). These measures are the parts of a later potential
+in a lexicographic order, which is not defined here:
 
-* `codec`: how deep the calls or operators that some `Ranks` count nest. `codecRanks` counts the calls
-  written as further codec calls or as loops over an ABI type, `powerRanks` checked powers, which
-  write a source loop.
-* `nest`: how deep the nodes nest that no pass writes.
-* `layer C N`: the weight of the parts nested at least `N` deep. Everything shallower is free, so a
-  pass that writes a conversion around or above a node pays only at the deepest level.
+* `codec`: how deep calls and operators nest, each counted by its rank in some `Ranks`. `codecRanks`
+  ranks the calls that encode and decode, `powerRanks` ranks `**`.
+* `nest`: how deep the nodes nest that count for a level: indices, assignments, `outer` operators,
+  calls with named arguments, and calls but for the `castName`s and `hashName`s.
+* `layer C N`: a weight that charges a node if `nest` of its own subtree is at least `N`. So the weight
+  at `N = 1` of an index over two names charges the index and neither name.
 
-`Pass C P e e'` says that `e'` does not exceed `e` in the first two and weighs at most `P` times as
-much. No pass, bound or decrease is proved here, and nothing here proves
-`Solidity.Goals.elabKernelTotal`. -/
+`Pass C P e e'` says that `e'` does not exceed `e` in the first two and, at every `N` from `nest e` on,
+weighs at most `P` times as much. That a preprocessing pass meets it is not proved here, nor is any
+bound or decrease, nor `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 
-/-- The ABI encoders, inside whose arguments `fnPure` writes conversions. -/
-def encoder (f : String) : Bool := f == "abi.encodeCall" || encodeBuiltin f
+/-- The rank of an encoder or decoder call, by its name alone. It drops from `#sliceDecode` to
+`abi.decode` to `#abiDecode`, and from `erc7201` and `ecrecover` to `abi.encode`: calls that production
+may write for them. `erc7201` keeps its rank at a literal, which production folds without a call. -/
+def codecRank (f : String) : Nat :=
+  if encodeBuiltin f || f == abiDecodeName then 1
+  else if f == "erc7201" || f == "ecrecover" || f == "abi.decode" then 2
+  else if f == "#sliceDecode" then 3 else 0
 
-/-- How many further codec calls production writes for a call, itself included: `erc7201` and `ecrecover`
-write `abi.encode`, `#sliceDecode` writes `abi.decode`, which writes `#abiDecode`. -/
-def codecRank : String → Nat
-  | "#sliceDecode" => 3
-  | "erc7201" | "ecrecover" | "abi.decode" => 2
-  | "#abiDecode" | "abi.encode" | "abi.encodePacked" | "string.concat" | "bytes.concat"
-  | "abi.encodeWithSelector" | "abi.encodeWithSignature" | "abi.encodeCall" => 1
-  | _ => 0
-
-/-- What `codec` counts: a rank for each call, none for a call with no codec rank, one for `**`, and
-one for the source loops around a statement. -/
+/-- Ranks to count by. `codec` reads `call` and `power`; `loop` is for a measure of statements, and
+nothing in this file reads it. A call without a codec rank has none in any `Ranks`. -/
 class Ranks where
   call : String → Nat
   power : Nat
   loop : Nat
   free : ∀ {f}, codecRank f = 0 → call f = 0
 
-/-- The codec calls. -/
+/-- The encoder and decoder calls. -/
 abbrev codecRanks : Ranks := ⟨codecRank, 0, 0, id⟩
 
-/-- Checked powers and source loops. A power writes a source loop, and lowering that loop is a step of
-its own: two. -/
+/-- Two for each `**`, one for each source loop. A checked power writes a source loop, whose lowering is
+a step of its own. -/
 abbrev powerRanks : Ranks := ⟨fun _ => 0, 2, 1, fun _ => rfl⟩
 
 /-- The rank of an operator. -/
@@ -83,16 +78,17 @@ theorem codecs_eqs [Ranks] : codecs [] = 0 ∧
     ∀ a args, codecs (a :: args) = max (codec a) (codecs args) := by
   simp [codec, codecs, ElabV3.exprPotentials]
 
-/-- Calls a pass writes around an operand, which generate no statement about it. -/
+/-- Names that `layer` weighs as a conversion: one, and no level. A cast may still emit the declaration
+of a local (`castCapture`), but asks for no statement to be elaborated. -/
 def castName (f : String) : Bool := codecRank f == 0 &&
   (f == "address" || f == "bool" || f == "bytes" || f.startsWith "#abiBytes" || (castTy? f).isSome ||
     (List.range 257).any fun n => f == tyName .uint n || f == tyName .int n)
 
-/-- Calls a pass writes around an operand that production declares as a statement of its own. -/
+/-- Names that `nest` gives no level either, but `layer` multiplies the weight of their arguments by 4096. -/
 def hashName (f : String) : Bool := codecRank f == 0 &&
   (f == "keccak256" || f.startsWith "#bytesPrefix" || (bytesTy? f).isSome)
 
-/-- The operators no pass writes: `/` by anything but a literal among them. -/
+/-- The operators that `nest` gives a level: `**`, `&&`, `||`, and `/` by anything but a literal. -/
 def outer : BinOp → RawExpr → Bool
   | .pow, _ | .and, _ | .or, _ => true
   | .div, .num _ => false
@@ -100,7 +96,8 @@ def outer : BinOp → RawExpr → Bool
   | _, _ => false
 
 mutual
-/-- The nesting of the nodes no pass writes. -/
+/-- How deep the nodes that count for a level nest. `#bytesIndex(b, i, n)`, which `bytesPure` writes for
+`b[i]`, is one of them, as the index was. -/
 def nest : RawExpr → Nat
   | .num _ | .name _ | .bool _ | .env _ => 0
   | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => nest a
@@ -117,18 +114,17 @@ def nests : List RawExpr → Nat
   | a :: args => max (nest a) (nests args)
 end
 
-/-- What a node outside the first `N` levels adds. -/
+/-- The charge `v` of a node whose subtree has nesting `n`: none below the cutoff `N`. -/
 def gate (N n v : Nat) : Nat := if n < N then 0 else v
 
-/-- What a call that no pass writes around its operand reserves; `#bytesIndex(b, i, n)`, which
-`bytesPure` writes for `b[i]`, only what `b[i]` does, and a literal of bytes, which a power loop and
-a dispatch write, little. -/
+/-- What `layer` charges a call that is no `castName` or `hashName`: a reserve by its callee's cost, but
+for `#bytesIndex` only what an index has, and little for a byte literal. -/
 def seat (C : Contract) (f : String) (args : Nat) : Nat :=
   if f = bytesIndexName then 8 else if f = bytesLitName then 1024 else
     unit C * 4096 ^ (ElabCallHeight.cost f + 2) + if f = callValueName then args else 0
 
 mutual
-/-- The weight of the parts of an expression whose nesting is at least `N`. -/
+/-- The weight of an expression, where a node is charged if `nest` of its own subtree is at least `N`. -/
 def layer (C : Contract) (N : Nat) : RawExpr → Nat
   | .num _ | .name _ | .bool _ | .env _ => gate N 0 1
   | .field a _ => gate N (nest a) (8 + layer C N a)
@@ -155,8 +151,8 @@ def layers (C : Contract) (N : Nat) : List RawExpr → Nat
   | a :: args => max (layer C N a) (layers C N args)
 end
 
-/-- A pass left `e'` of `e`: it nests no deeper, neither do the calls and operators that count, and at
-the deepest level it weighs at most `P` times as much. -/
+/-- `e'` is within a factor `P` of `e`: `nest` and `codec` do not rise, and `layer` is at most `P` times
+as much at every cutoff from `nest e` on. -/
 def Pass [Ranks] (C : Contract) (P : Nat) (e e' : RawExpr) : Prop :=
   ∀ N, nest e ≤ N → nest e' ≤ N ∧ codec e' ≤ codec e ∧ layer C N e' ≤ P * layer C N e
 
@@ -172,11 +168,11 @@ theorem seat_mono (C : Contract) (f : String) {n m : Nat} (h : n ≤ m) : seat C
   unfold seat; repeat' split
   all_goals omega
 
-/-- Below its level nothing is weighed. -/
+/-- Above its nesting the cutoff leaves nothing. -/
 theorem layer_low {e : RawExpr} (h : nest e < N) : layer C N e = 0 := by
   cases e <;> simp only [nest] at h <;> simp only [layer, gate, if_pos h]
 
-/-- At its own level an expression weighs something. -/
+/-- At its own nesting an expression weighs something. -/
 theorem layer_pos {e : RawExpr} (h : nest e = N) : 0 < layer C N e := by
   cases e <;> simp only [nest] at h <;> simp only [layer, gate, h, Nat.lt_irrefl, if_false]
   case call f args =>

@@ -22,7 +22,7 @@ In restricted form:
 
 * `own` of `StmtBounds` (`potential_ownBounds`), where the preprocessing raises no potential.
   The Stmt arm needs more: `potential` fails its decrease at an index into a `bytesN`, and
-  no potential has `own` beside `MemberBounds` at `Within` (`own_conflict`).
+  no potential in `Nat` has `own` beside `MemberBounds` at `Within` (`own_conflict`).
   Another relation does not help while it is transitive and admits what `narrowPure` makes of an
   expression: a potential in `Nat` still cannot have both (`narrow_conflict`).
 * `clause` of `StmtBounds` (`potential_clauseBounds`), under the same restriction as `own`. In full it
@@ -33,29 +33,18 @@ In restricted form:
 
 The outputs of the measured knot are `Within` (`outputsWithin_knotWith`).
 
-Modules that build on this one, under `RankClosed/`, settle other bounds at `potential`:
-
-* `Loops`: the field `body` of `StmtBounds` holds (`potential_body`), and `clause` and `loop` fail
-  (`clause_fails`, `loop_fails`).
-* `Early`: `erc7201` and `#bytesPrefix<n>`, in full (`potential_early`).
-* `Try`: the fields `own`, `clause` and `binder` of `TryBounds` hold, and `attempt`, `check` and
-  `operand` fail at some entries (`attempt_fails`, `check_fails`, `operand_fails`).
-* `Dispatch`: `CallBounds` holds at a parent `#callValue` that is not declared, for fresh names that
-  never spell it (`callBounds_callValue`), and its clause `named` fails at other parents (`named_fails`).
-  `DeclaredCallValue` has the bounds where `#callValue` is declared.
-* `TailClauses`: the exact inequalities of `callRet` and `dispatchTree`, both false as landed.
-* `ReceiverPush`: when `f(args).push(a);` decreases, and where it does not.
-* `SliceDecodeCosts`: most of what slices and `abi.decode` generate, and where the decoder fails
-  (`int256_fails`).
-* `EncoderCosts`: at the landed `C` no cutoff bounds the encoder's statements for every `AbiTy`
-  (`potential_encoding_unbounded`), and a potential in `Nat × Nat` that has the encoder's bounds.
+Without restrictions `potential C` fails the fields `clause` and `loop` of `StmtBounds`
+(`RankClosed.Loops.clause_fails`, `loop_fails`), and `callRet` and `dispatchTree` of `CallTailBounds`, so
+that `CallTailBounds` is false (`RankClosed.TailClauses.no_callTailBounds`). The field `body` holds
+(`RankClosed.Loops.potential_body`). What else is settled at `potential C`, and under which conditions,
+is in the headers of the modules under `RankClosed/`, not here.
 
 `potential` also fails the field `reason` of `StmtBounds`: the revert of `require(c, "m");` with a
 literal reason can cost as much as the statement (`Examples/ElabTotal/RankPotential.lean`). Of a call
 statement only the call itself is bounded (`potential_callStatement`), not its preprocessed arguments.
 
-The modules under `Potential/Layered/` are to give a potential in a lexicographic order, which
-`narrow_conflict` does not exclude. They do not bound every request yet.
+`Potential/Layered/` has measures of an expression for a potential in a lexicographic order, which
+`narrow_conflict` does not exclude. No such potential is defined there yet, and no request is bounded.
 
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
