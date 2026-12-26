@@ -441,23 +441,13 @@ theorem pair_returns : left (pair (2 ^ 255) (2 ^ 255 - 1)) =
   have hs : (values (pair (2 ^ 255) (2 ^ 255 - 1)).heap r).sum = 2 ^ 256 - 1 := by rw [hv]; decide
   rw [body_run hr, hs]; exact if_pos (by decide)
 
-/-! ## Axioms -/
-
-/-- info: 'Solidity.Examples.TotalSpecs.Sum.sum_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms sum_total
-/-- info: 'Solidity.Examples.TotalSpecs.Sum.sum_natural' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms sum_natural
-/-- info: 'Solidity.Examples.TotalSpecs.Sum.sum_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms sum_keeps
-/-- info: 'Solidity.Examples.TotalSpecs.Sum.call_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms call_returns
-/-- info: 'Solidity.Examples.TotalSpecs.Sum.call_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms call_reverts
-/-- info: 'Solidity.Examples.TotalSpecs.Sum.pair_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms pair_reverts
-/-- info: 'Solidity.Examples.TotalSpecs.Sum.pair_call_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms pair_call_reverts
-/-- info: 'Solidity.Examples.TotalSpecs.Sum.pair_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms pair_returns
+-- The results rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``RunSpec.totalSpec, ``memSeqV_values, ``loop_run, ``body_run, ``sum_total,
+      ``sum_natural, ``sum_keeps, ``call_returns, ``call_reverts, ``pair_reverts,
+      ``pair_call_reverts, ``pair_returns] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.Sum
