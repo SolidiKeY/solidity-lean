@@ -69,6 +69,7 @@ Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
 Elab.KnotStable.RankClosed.Loops	60667	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputCodings	939961	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCases	27416	c06a57018b78f631
+Elab.KnotStable.RankClosed.TailClauses	22874	c06a57018b78f631
 Elab.KnotStable.RankClosed.Try	133283	c06a57018b78f631
 Elab.KnotStable.RankCompose	52113	c06a57018b78f631
 Elab.KnotStable.RankPotential.Conflicts	1243	c06a57018b78f631
