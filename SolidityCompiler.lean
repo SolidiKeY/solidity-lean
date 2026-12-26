@@ -308,8 +308,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
