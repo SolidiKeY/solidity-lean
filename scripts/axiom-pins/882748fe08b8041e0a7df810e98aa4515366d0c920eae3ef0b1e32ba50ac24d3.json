@@ -1,0 +1,72 @@
+{
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.call_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.covered_fund_solvent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.coversSolvent_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.fund_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.fund_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.lemma_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.not_every_predicate": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.promise_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.promise_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.promise_needs_covers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.sequence_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.sequence_solvent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.settle_closed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Solvent.lean:Solidity.Examples.SpecPredicates.Solvent.settle_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
