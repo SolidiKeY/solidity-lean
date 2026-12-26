@@ -82,6 +82,49 @@ theorem Covered.forIn {Φ : RawStmt → Prop} {I : γ → Prop}
       exact Covered.forIn xs s (hr s (.inl rfl))
         (fun y hy => step y (List.mem_cons_of_mem _ hy))
 
+theorem litBytes_encoded (r : String) {o : RawExpr} (w m : Nat) (h : Word V o) :
+    AllEncoded V (abiLitBytes r o w m) := by
+  intro s hs
+  obtain ⟨j, _, hj⟩ := List.mem_filterMap.mp hs
+  dsimp only at hj
+  split at hj <;> cases hj
+  exact .assign (.cell r (h.addN j)) (.num _)
+
+theorem write_encoded (r : String) {o : RawExpr} (x : String) (m : Nat) (h : Word V o) :
+    AllEncoded V (abiWrite r o x m) := by
+  unfold abiWrite
+  split
+  · exact litBytes_encoded r _ _ h
+  · exact bytes_encoded r _ h (.name _)
+
+theorem flatStatic_encoded (r : String) (o : Nat) (k : AbiKind) (x : String) :
+    AllEncoded V (abiStatic r o k x) := by
+  unfold abiStatic abiEncodeStatic
+  split
+  · dsimp only; split <;> exact litBytes_encoded r _ _ (.num _)
+  · split <;> exact bytes_encoded r _ (.num _) (.name _)
+
+theorem copy_encoded (r x j L : String) {o : RawExpr} (h : Word V o) :
+    AllEncoded V (abiCopy r x j L o) :=
+  all_cons (.decl _ _ (.num _)) (all_cons (.loop (.lt (.name _) (.name _))
+    (all_cons (.assign (.cell _ (h.add (.name _))) (.cell _ (.name _)))
+      (all_cons (.assign (.name _) (.add (.name _) (.num _))) all_nil))) all_nil)
+
+theorem foldl_word {f : RawExpr → β → RawExpr} (h : ∀ acc b, Word V acc → Word V (f acc b)) :
+    ∀ (xs : List β) (acc : RawExpr), Word V acc → Word V (xs.foldl f acc)
+  | [], _, ha => ha
+  | x :: xs, _, ha => foldl_word h xs _ (h _ x ha)
+
+/-- A literal's bytes. -/
+theorem literal_encoded (r : String) {p : RawExpr} (hp : Word V p) (bs : List Nat) :
+    AllEncoded V (bs.zipIdx.filterMap fun (b, j) =>
+      if b == 0 then none else some (.assign (.index (.name r) (p.addN j)) (.num b))) := by
+  intro s hs
+  obtain ⟨⟨b, j⟩, _, hj⟩ := List.mem_filterMap.mp hs
+  dsimp only at hj
+  split at hj <;> cases hj
+  exact .assign (.cell _ (hp.addN j)) (.num _)
+
 variable [FreshNames]
 
 theorem Covered.bytes {site : HoistEncodeConditional.Site} {a : RawExpr} (h : V a) :
@@ -157,44 +200,6 @@ theorem nested_covered (args : List RawExpr) (marks : List (Option AbiKind))
       exact .any fun w => .skip (body (all_cons (.decl _ _ (.input (hs e rfl)))
         (bytes_encoded _ _ (.num _) (.name _))))
 
-omit [FreshNames] in
-theorem litBytes_encoded (r : String) {o : RawExpr} (w m : Nat) (h : Word V o) :
-    AllEncoded V (abiLitBytes r o w m) := by
-  intro s hs
-  obtain ⟨j, _, hj⟩ := List.mem_filterMap.mp hs
-  dsimp only at hj
-  split at hj <;> cases hj
-  exact .assign (.cell r (h.addN j)) (.num _)
-
-omit [FreshNames] in
-theorem write_encoded (r : String) {o : RawExpr} (x : String) (m : Nat) (h : Word V o) :
-    AllEncoded V (abiWrite r o x m) := by
-  unfold abiWrite
-  split
-  · exact litBytes_encoded r _ _ h
-  · exact bytes_encoded r _ h (.name _)
-
-omit [FreshNames] in
-theorem flatStatic_encoded (r : String) (o : Nat) (k : AbiKind) (x : String) :
-    AllEncoded V (abiStatic r o k x) := by
-  unfold abiStatic abiEncodeStatic
-  split
-  · dsimp only; split <;> exact litBytes_encoded r _ _ (.num _)
-  · split <;> exact bytes_encoded r _ (.num _) (.name _)
-
-omit [FreshNames] in
-theorem copy_encoded (r x j L : String) {o : RawExpr} (h : Word V o) :
-    AllEncoded V (abiCopy r x j L o) :=
-  all_cons (.decl _ _ (.num _)) (all_cons (.loop (.lt (.name _) (.name _))
-    (all_cons (.assign (.cell _ (h.add (.name _))) (.cell _ (.name _)))
-      (all_cons (.assign (.name _) (.add (.name _) (.num _))) all_nil))) all_nil)
-
-omit [FreshNames] in
-theorem foldl_word {f : RawExpr → β → RawExpr} (h : ∀ acc b, Word V acc → Word V (f acc b)) :
-    ∀ (xs : List β) (acc : RawExpr), Word V acc → Word V (xs.foldl f acc)
-  | [], _, ha => ha
-  | x :: xs, _, ha => foldl_word h xs _ (h _ x ha)
-
 /-- Capturing and writing one word. -/
 theorem word_encoded (r : String) {p : RawExpr} (hp : Word V p) (k : AbiKind) (e : RawExpr)
     (he : Word V e) : Obs (do
@@ -219,23 +224,12 @@ theorem elements_encoded (r L : String) {p a : RawExpr} (hp : Word V p) (ha : Wo
     fun _ hb => obs_pure (all_cons (.decl _ _ (.num _)) (all_cons (.loop (.lt (.name _) (.name _))
       (all_append hb (all_cons (.assign (.name _) (.add (.name _) (.num _))) all_nil))) all_nil))
 
-omit [FreshNames] in
-/-- A literal's bytes. -/
-theorem literal_encoded (r : String) {p : RawExpr} (hp : Word V p) (bs : List Nat) :
-    AllEncoded V (bs.zipIdx.filterMap fun (b, j) =>
-      if b == 0 then none else some (.assign (.index (.name r) (p.addN j)) (.num b))) := by
-  intro s hs
-  obtain ⟨⟨b, j⟩, _, hj⟩ := List.mem_filterMap.mp hs
-  dsimp only at hj
-  split at hj <;> cases hj
-  exact .assign (.cell _ (hp.addN j)) (.num _)
-
 /-- One step of the encoders' preparation loop, the same in both encoders. -/
-macro "parts_step" ha:ident : tactic => `(tactic| (
+scoped macro "parts_step" V:ident ha:ident : tactic => `(tactic| (
     rintro ⟨a, mark⟩ hm s hs
-    have va : V a := $ha a (List.of_mem_zip hm).1
+    have va : $V a := $ha a (List.of_mem_zip hm).1
     have more (q : AbiKind × String × String × Option (List Nat) × RawExpr)
-        (hq : q.2.2.2.2 = a) : ∀ m ∈ s.2 ++ [q], V m.2.2.2.2 := fun m h => by
+        (hq : q.2.2.2.2 = a) : ∀ m ∈ s.2 ++ [q], $V m.2.2.2.2 := fun m h => by
       rcases List.mem_append.mp h with h | h
       · exact hs m h
       · cases List.mem_singleton.mp h; exact hq ▸ va
@@ -291,7 +285,7 @@ theorem standard_covered (strs : Bool) (args : List RawExpr) (marks : List (Opti
   dsimp only [start]
   refine .bind (P := fun s => ∀ q ∈ s.2, V q.2.2.2.2) (.forIn _ _ (fun _ h => nomatch h) ?_)
     fun s hparts => ?_
-  · parts_step ha
+  · parts_step V ha
   · have hlen (L : String) (lit) : Word V (len L lit) := by
       dsimp only [len]; split
       · exact .num _

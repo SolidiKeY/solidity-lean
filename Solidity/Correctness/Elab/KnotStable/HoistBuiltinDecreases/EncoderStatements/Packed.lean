@@ -8,10 +8,10 @@ their hoisted arguments is `Encoded` over them (`packed_covered`). This proves n
 decrease and no part of `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements
-open Semantics ElabControlProof Packed (Plan)
-variable {C : Contract} {β γ : Type} {V : RawExpr → Prop} [FreshNames]
+open Semantics ElabControlProof
+open Packed (Plan)
+variable {C : Contract} {β γ : Type} {V : RawExpr → Prop}
 
-omit [FreshNames] in
 /-- `Covered` for the packed plan. -/
 def Within (Φ : RawStmt → Prop) {β : Type} (p : Plan C β) (Q : β → Prop) : Prop :=
   match p with
@@ -20,7 +20,6 @@ def Within (Φ : RawStmt → Prop) {β : Type} (p : Plan C β) (Q : β → Prop)
       Within Φ (next v) Q
   | .stmt s next => Φ s ∧ ∀ v, Within Φ (next v) Q
 
-omit [FreshNames] in
 theorem Within.bind {Φ : RawStmt → Prop} {x : Plan C β} {next : β → Plan C γ}
     {P : β → Prop} {Q : γ → Prop} (hx : Within Φ x P)
     (hf : ∀ v, P v → Within Φ (next v) Q) : Within Φ (x >>= next) Q := by
@@ -30,31 +29,25 @@ theorem Within.bind {Φ : RawStmt → Prop} {x : Plan C β} {next : β → Plan 
   | effect y k ih => exact fun v h => ih v (hx v h)
   | stmt s k ih => exact ⟨hx.1, fun v => ih v (hx.2 v)⟩
 
-omit [FreshNames] in
 theorem Within.pure {Φ : RawStmt → Prop} {v : β} {Q : β → Prop} (h : Q v) :
     Within Φ (Pure.pure v : Plan C β) Q := h
 
-omit [FreshNames] in
 theorem Within.lift {Φ : RawStmt → Prop} {x : ElabM β} {Q : β → Prop} (h : Obs x Q) :
     Within Φ (liftM x : Plan C β) Q :=
   fun v ⟨_, _, _, _, _, run⟩ => h _ _ _ v _ _ run
 
-omit [FreshNames] in
 theorem Within.any {Φ : RawStmt → Prop} {x : ElabM β} {next : β → Plan C γ}
     {Q : γ → Prop} (hf : ∀ v, Within Φ (next v) Q) : Within Φ (liftM x >>= next) Q :=
   .bind (P := fun _ => True) (.lift fun _ _ _ _ _ _ _ => trivial) fun v _ => hf v
 
-omit [FreshNames] in
 theorem Within.skip {Φ : RawStmt → Prop} {v : β} {next : β → Plan C γ}
     {Q : γ → Prop} (h : Within Φ (next v) Q) : Within Φ (Pure.pure v >>= next) Q := h
 
-omit [FreshNames] in
 theorem Within.yield {Φ : RawStmt → Prop} {I : γ → Prop} {s : γ} (h : I s) :
     Within Φ (Pure.pure (ForInStep.yield s) : Plan C (ForInStep γ))
       fun r => ∀ s', r = .yield s' ∨ r = .done s' → I s' :=
   .pure fun s' e => by rcases e with e | e <;> cases e; exact h
 
-omit [FreshNames] in
 theorem Within.statements {Φ : RawStmt → Prop} :
     ∀ {ss : List RawStmt}, (∀ s ∈ ss, Φ s) → Within Φ (Packed.stmts C ss) fun _ => True
   | [], _ => trivial
@@ -62,7 +55,6 @@ theorem Within.statements {Φ : RawStmt → Prop} :
       fun _ _ => .bind (Within.statements fun s hs => h s (List.mem_cons_of_mem _ hs))
         fun _ _ => trivial
 
-omit [FreshNames] in
 theorem Within.forIn {Φ : RawStmt → Prop} {I : γ → Prop}
     {f : β → γ → Plan C (ForInStep γ)} : ∀ (xs : List β) (init : γ), I init →
       (∀ x ∈ xs, ∀ s, I s →
@@ -77,6 +69,8 @@ theorem Within.forIn {Φ : RawStmt → Prop} {I : γ → Prop}
     | yield s =>
       exact Within.forIn xs s (hr s (.inl rfl))
         (fun y hy => step y (List.mem_cons_of_mem _ hy))
+
+variable [FreshNames]
 
 theorem Within.bytes {a : RawExpr} (h : V a) :
     Within (Encoded V) (Packed.memBytes C a) fun _ => True := by
@@ -100,7 +94,7 @@ theorem packed_covered (strs : Bool) (args : List RawExpr) (marks : List (Option
   dsimp only [start]
   refine .bind (P := fun s => ∀ q ∈ s.2, V q.2.2.2.2) (.forIn _ _ (fun _ h => nomatch h) ?_)
     fun s hparts => ?_
-  · parts_step ha
+  · parts_step V ha
   · have hlen (L : String) (lit) : Word V (len L lit) := by
       dsimp only [len]; split
       · exact .num _

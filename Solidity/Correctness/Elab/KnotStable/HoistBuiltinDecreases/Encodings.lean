@@ -348,7 +348,7 @@ theorem encoding_below (trans : Transitive α)
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms encoding_below
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.Encodings.nat_conflict' depends on axioms:
-[propext, Quot.sound] -/
+[propext] -/
 #guard_msgs (whitespace := lax) in #print axioms nat_conflict
 
 end Solidity.ElabAgree.HoistBuiltinDecreases.Encodings
