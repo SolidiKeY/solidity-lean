@@ -7,7 +7,7 @@ import {join,dirname,resolve} from "node:path";
 import {tmpdir} from "node:os";
 import {execFileSync,spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {collect,compare,STANDARD} from "../../../../scripts/check-axiom-pins.mjs";
+import {collect,compare,writeFragments,fragmentPath,compactInventory,STANDARD,CANONICAL_FRAGMENTS} from "../../../../scripts/check-axiom-pins.mjs";
 import {loadDriftBaseline,changeKey,BASELINE_PATH,ACTIVE_PATH} from "../../../../scripts/axiom-pin-drift-baseline.mjs";
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),"../../../..");
 const BT=String.fromCharCode(96);
@@ -32,9 +32,12 @@ function cliFixture(t){
  for(const row of baseline.entries){const i=row.key.indexOf(".lean:"),file=row.key.slice(0,i+5),name=row.key.slice(i+6);
   byFile.set(file,(byFile.get(file)??"")+printed(name,row.axioms));if(row.recorded!==null)old[row.key]=row.recorded;}
  for(const [file,text] of byFile)put(root,file,text);
- old["Solidity/Recorded.lean:Recorded.good"]=[];put(root,"Solidity/Recorded.lean",printed("Recorded.good",[]));
- put(root,"scripts/g07-axiom-pins.json",JSON.stringify(old));return root;
+ for(const name of ["Recorded","Kept"]){old[`Solidity/${name}.lean:${name}.good`]=[];put(root,`Solidity/${name}.lean`,printed(`${name}.good`,[]));}
+ put(root,"scripts/hygiene/allow.json",JSON.stringify({seed:git(root,"rev-parse","HEAD").trim()}));
+ writeFragments(root,old);return root;
 }
+const COMBINED="scripts/g07-axiom-pins.json";
+const recordedFragment=fragmentPath("Solidity/Recorded.lean",new Set());
 const cli=root=>spawnSync(process.execPath,[join(root,"scripts/check-axiom-pins.mjs")],{cwd:root,encoding:"utf8"});
 test("structured changes bind source file, theorem, kind and exact axiom sets",()=>{
  const found=new Map([['A.lean:Same',{file:'A.lean',name:'Same',target:'Same',axioms:[]}],['B.lean:Same',{file:'B.lean',name:'Same',target:'Same',axioms:['propext']}]]);
@@ -49,6 +52,31 @@ test("recorded axiom growth, nonstandard axioms, disappeared pins and malformed 
  const root=cliFixture(t);
  for(const [source,pattern] of [[printed('Recorded.good',['propext']),/gained propext/],[printed('Recorded.good',['sorryAx']),/non-standard axioms sorryAx/],['',/recorded pin .* is gone/],['#guard_msgs in #print axioms Recorded.good\n',/prints no axiom line/]]){
   put(root,'Solidity/Recorded.lean',source);const result=cli(root);assert.equal(result.status,1);assert.match(result.stdout,pattern);}
+});
+test("the fragments alone decide: a missing, malformed or absent fragment fails and no combined file is needed",t=>{
+ const root=cliFixture(t),raw=readFileSync(join(root,recordedFragment),"utf8");
+ assert.throws(()=>readFileSync(join(root,COMBINED)));
+ unlinkSync(join(root,recordedFragment));let result=cli(root);assert.equal(result.status,1);assert.match(result.stdout,/new pin Recorded.good[^]*1 unrecorded changes/);
+ for(const bad of ["{",'{"Solidity/Recorded.lean:Recorded.good":["sorryAx"]}','{"Solidity/Other.lean:x":[]}']){
+  put(root,recordedFragment,bad);result=cli(root);assert.equal(result.status,1);assert.match(result.stdout,/ERROR  pin fragments: /);}
+ put(root,recordedFragment,raw);assert.equal(cli(root).status,0);
+ rmSync(join(root,CANONICAL_FRAGMENTS),{recursive:true});result=cli(root);assert.equal(result.status,1);assert.match(result.stdout,/no pin fragments/);
+});
+test("a stale combined file neither hides drift nor causes it",t=>{
+ const root=cliFixture(t);
+ for(const stale of ["{}","{",'{"Solidity/Gone.lean:gone":[]}']){put(root,COMBINED,stale);const result=cli(root);assert.equal(result.status,0,result.stdout);}
+ put(root,"Solidity/New.lean",printed("Extra",[]));
+ put(root,COMBINED,compactInventory(Object.fromEntries([...collect(root)].map(([key,{axioms}])=>[key,axioms]))));
+ let result=cli(root);assert.equal(result.status,1);assert.match(result.stdout,/new pin Extra/);
+ put(root,"Solidity/New.lean","");put(root,"Solidity/Recorded.lean",printed("Recorded.good",["propext"]));
+ put(root,COMBINED,JSON.stringify({"Solidity/Recorded.lean:Recorded.good":["propext"]}));
+ result=cli(root);assert.equal(result.status,1);assert.match(result.stdout,/gained propext/);
+});
+test("--write records new pins in the fragments",t=>{
+ const root=cliFixture(t);put(root,"Solidity/New.lean",printed("Extra",["propext"]));assert.equal(cli(root).status,1);
+ const written=spawnSync(process.execPath,[join(root,"scripts/check-axiom-pins.mjs"),"--write"],{cwd:root,encoding:"utf8"});
+ assert.equal(written.status,0,written.stdout+written.stderr);assert.equal(cli(root).status,0);
+ assert.deepEqual(JSON.parse(readFileSync(join(root,fragmentPath("Solidity/New.lean",new Set())),"utf8")),{"Solidity/New.lean:Extra":["propext"]});
 });
 test("baseline cannot mask policy errors on a baselined identity",t=>{
  const root=cliFixture(t),row=baseline.entries[0],i=row.key.indexOf('.lean:'),file=row.key.slice(0,i+5),name=row.key.slice(i+6);
