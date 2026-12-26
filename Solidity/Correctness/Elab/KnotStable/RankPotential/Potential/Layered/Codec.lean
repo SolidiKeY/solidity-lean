@@ -3,6 +3,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNestin
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabAgree.HoistBuiltinDecreases
 
+attribute [local instance] codecRanks
+
 /-- **The decoder of `int256` does not lower `nest`**: its first statement reads a byte, which
 nests as deep as the call `#abiDecode(b, int256, i, n)` at names. -/
 theorem decoder_nest_same (d : ByteSrc) (b w : String) (i n : Nat) : ∃ e ss v,
@@ -52,6 +54,7 @@ theorem encoder_nest_rises [FreshNames] (r : String) (n : Nat) (v : RawExpr) (p 
 arguments: what an encoder or a decoder writes over them. -/
 theorem codec_drops {f : String} (h : codecRank f ≠ 0) {args : List RawExpr} {e : RawExpr}
     (over : codec e ≤ codecs args) : codec e < codec (.call f args) := by
+  have : 0 < Ranks.call f := Nat.pos_of_ne_zero h
   simp only [codec]; omega
 
 /-- **`#sliceDecode` → `abi.decode` → `#abiDecode` drops at each step**, where opening a view nests
@@ -60,8 +63,8 @@ theorem codec_decode_chain {view data b T : RawExpr} {rest : List RawExpr} (i n 
     (opened : codec data ≤ codec view) :
     codec (.call "abi.decode" (data :: rest)) < codec (.call "#sliceDecode" (view :: rest)) ∧
     codec (.call abiDecodeName [b, T, .num i, .num n]) < codec (.call "abi.decode" [b, T]) := by
-  simp only [codec, codecs, show codecRank "abi.decode" = 2 from rfl,
-    show codecRank "#sliceDecode" = 3 from rfl, show codecRank abiDecodeName = 1 from rfl]
+  simp only [codec, codecs, show @Ranks.call codecRanks "abi.decode" = 2 from rfl,
+    show @Ranks.call codecRanks "#sliceDecode" = 3 from rfl, show @Ranks.call codecRanks abiDecodeName = 1 from rfl]
   omega
 
 /-- `ecrecover` and `erc7201` drop to the `abi.encode` they write. -/
@@ -70,12 +73,8 @@ theorem codec_hash_drops (args : List RawExpr) (a : RawExpr) :
     codec (.call "uint256" [.call "keccak256" [.call "abi.encode"
       [.binop .subW (.call "uint256" [.call "keccak256" [a]]) (.num 1)]]]) <
       codec (.call "erc7201" [a]) := by
-  simp only [codec, codecs, show codecRank "abi.encode" = 1 from rfl,
-    show codecRank "ecrecover" = 2 from rfl, show codecRank "erc7201" = 2 from rfl,
-    show codecRank "uint256" = 0 from rfl, show codecRank "keccak256" = 0 from rfl]
+  simp only [codec, codecs, opRank, show @Ranks.call codecRanks "abi.encode" = 1 from rfl,
+    show @Ranks.call codecRanks "ecrecover" = 2 from rfl, show @Ranks.call codecRanks "erc7201" = 2 from rfl,
+    show @Ranks.call codecRanks "uint256" = 0 from rfl, show @Ranks.call codecRanks "keccak256" = 0 from rfl]
   omega
-#print axioms decoder_nest_same
-#print axioms encoder_nest_rises
-#print axioms codec_decode_chain
-#print axioms codec_hash_drops
 end Solidity.ElabKnotLaws.RankPotential

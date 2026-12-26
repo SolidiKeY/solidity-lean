@@ -131,29 +131,44 @@ theorem bytes_plain {f : String} {n : Nat} (ty : bytesTy? f = some n) : castName
     rw [e, this] at ty; cases ty
   rw [castName, a, b, c, mark, cast, widths]; simp
 
-theorem keccak_hash : castName "keccak256" = false ∧ hashName "keccak256" = true := by
-  have cast : castTy? "keccak256" = none := cast_none (by rw [startsWith_lit]; decide)
-    (by rw [startsWith_lit]; decide)
-  have mark : "keccak256".startsWith "#abiBytes" = false := by rw [startsWith_lit]; decide
-  have widths : ((List.range 257).any fun n =>
-      "keccak256" == tyName .uint n || "keccak256" == tyName .int n) = false := by decide +kernel
-  have free : codecRank "keccak256" = 0 := rfl
-  constructor
-  · rw [castName, cast, mark, widths, free]; decide
-  · rw [hashName, free]; simp
+/-- Names of the model's own calls and of the hashes, none of them a cast. -/
+def builtinNames : List String :=
+  [bytesIndexName, bytesLitName, callValueName, "#array", "keccak256", "sha256", "ripemd160"]
 
-theorem index_plain : castName bytesIndexName = false ∧ hashName bytesIndexName = false := by
-  have cast : castTy? bytesIndexName = none := cast_none (by rw [bytesIndexName, startsWith_lit]; decide)
-    (by rw [bytesIndexName, startsWith_lit]; decide)
-  have type : bytesTy? bytesIndexName = none := by rw [bytesIndexName, bytesTy_eq]; decide
-  have mark : bytesIndexName.startsWith "#abiBytes" = false := by
-    rw [bytesIndexName, startsWith_lit]; decide
-  have cut : bytesIndexName.startsWith "#bytesPrefix" = false := by
-    rw [bytesIndexName, startsWith_lit]; decide
-  have widths : ((List.range 257).any fun n =>
-      bytesIndexName == tyName .uint n || bytesIndexName == tyName .int n) = false := by decide +kernel
-  constructor
-  · rw [castName, cast, mark, widths]; decide +kernel
-  · rw [hashName, type, cut]; decide +kernel
+theorem builtin_plain {f : String} (h : f ∈ builtinNames) : castName f = false := by
+  have parts : builtinNames.all (fun f => f.data.take 4 != "uint".data && f.data.take 3 != "int".data &&
+      f.data.take 9 != "#abiBytes".data && f != "address" && f != "bool" && f != "bytes") = true := by decide
+  have widths : builtinNames.all (fun f => !(List.range 257).any fun n =>
+      f == tyName .uint n || f == tyName .int n) = true := by decide +kernel
+  have parts := List.all_eq_true.mp parts f h
+  have widths := List.all_eq_true.mp widths f h
+  have start {p : String} (ne : f.data.take p.length ≠ p.data) : f.startsWith p = false := by
+    have := startsWith_lit f.data p
+    rw [show String.mk f.data = f from rfl] at this
+    rw [this]; exact decide_eq_false ne
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.not_eq_true'] at parts widths
+  obtain ⟨⟨⟨⟨⟨u, i⟩, m⟩, a⟩, b⟩, c⟩ := parts
+  rw [castName, cast_none (start u) (start i), start (p := "#abiBytes") m, widths, beq_eq_false_iff_ne.mpr a,
+    beq_eq_false_iff_ne.mpr b, beq_eq_false_iff_ne.mpr c]
+  simp
+
+/-- Of those only the hashes may be declared as statements of their own. -/
+theorem builtin_open {f : String} (h : f ∈ [bytesIndexName, bytesLitName, callValueName, "#array"]) :
+    hashName f = false := by
+  have parts : [bytesIndexName, bytesLitName, callValueName, "#array"].all (fun f =>
+      f.data.take 12 != "#bytesPrefix".data && f.data.take 5 != "bytes".data && f != "keccak256") = true := by
+    decide
+  have parts := List.all_eq_true.mp parts f h
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at parts
+  have cut : f.startsWith "#bytesPrefix" = false :=
+    (startsWith_lit f.data "#bytesPrefix").trans (decide_eq_false parts.1.1)
+  have type : bytesTy? f = none := (bytesTy_eq f.data).trans (if_neg parts.1.2)
+  rw [hashName, cut, type, beq_eq_false_iff_ne.mpr parts.2]; simp
+
+theorem keccak_hash : castName "keccak256" = false ∧ hashName "keccak256" = true :=
+  ⟨builtin_plain (by decide), by rw [hashName, show codecRank "keccak256" = 0 from rfl]; simp⟩
+
+theorem index_plain : castName bytesIndexName = false ∧ hashName bytesIndexName = false :=
+  ⟨builtin_plain (by decide), builtin_open (by decide)⟩
 end
 end Solidity.ElabKnotLaws.RankPotential

@@ -32,17 +32,20 @@ def codecRank : String → Nat
   | "abi.encodeWithSelector" | "abi.encodeWithSignature" | "abi.encodeCall" => 1
   | _ => 0
 
-/-- What `codec` counts: a rank for each call, none for a call with no codec rank, and one for `**`. -/
+/-- What `codec` counts: a rank for each call, none for a call with no codec rank, one for `**`, and
+one for the source loops around a statement. -/
 class Ranks where
   call : String → Nat
   power : Nat
+  loop : Nat
   free : ∀ {f}, codecRank f = 0 → call f = 0
 
 /-- The codec calls. -/
-abbrev codecRanks : Ranks := ⟨codecRank, 0, id⟩
+abbrev codecRanks : Ranks := ⟨codecRank, 0, 0, id⟩
 
-/-- Checked powers. Each writes a source loop, and lowering that loop is a step of its own: two. -/
-abbrev powerRanks : Ranks := ⟨fun _ => 0, 2, fun _ => rfl⟩
+/-- Checked powers and source loops. A power writes a source loop, and lowering that loop is a step of
+its own: two. -/
+abbrev powerRanks : Ranks := ⟨fun _ => 0, 2, 1, fun _ => rfl⟩
 
 /-- The rank of an operator. -/
 def opRank [Ranks] : BinOp → Nat
