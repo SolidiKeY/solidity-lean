@@ -9,8 +9,8 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 1. the nesting of codec calls (`codec` at `codecRanks`);
 2. the nesting of checked powers and source loops (`codec` at `powerRanks`);
 3. the nesting of the nodes no pass writes (`nest`);
-4. the weight of the deepest such level (`layer`), for a statement 64 times that, or 4096 times where
-   production elaborates a statement built from the prepared expressions;
+4. the weight of the deepest such level (`layer`), for a statement 64 times that, or more where production
+   elaborates a statement built from the prepared expressions (`factor`);
 5. the size of a statement (`loopWeight`).
 
 A statement takes the maximum over itself and the statements nested in it. The bounds are in the
@@ -32,9 +32,11 @@ def reads (sc : ElabScope) : RawStmt → List RawExpr
   | s => s.exprs
 
 /-- The factor of a statement over its expressions: more than the passes add (`prepared_pass`), and
-more again where a statement written from the prepared expressions is elaborated. -/
+more again where a statement written from the prepared expressions is elaborated. `unchecked { x++; }`
+is rewritten to `x +%= 1`. -/
 def factor : RawStmt → Nat
   | .opAssign .. | .requireReason .. | .requireErr .. => 4096
+  | .incDec .. => 16384
   | _ => 64
 
 mutual
