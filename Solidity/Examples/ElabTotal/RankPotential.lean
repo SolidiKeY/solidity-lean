@@ -19,6 +19,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Wrap
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Statement
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Unchecked
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Looping
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Dispatch
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -125,6 +126,11 @@ not evaluate the callee names, so these are run. -/
 example : below (rank (.stmt (.loop {} y []))) (rank (.stmt (.whileLoop {} y []))) = true := by
   decide +kernel
 
+/-! `named` of `CallBoundsV2` fails at `h(h)` for an undeclared `h`: the call by the argument's name is
+no lower. -/
+#guard ¬ below (rank (.callRet "h" [] none 256 false false false false))
+  (rank (.callRet "h" [.name "h"] none 256 false false false false))
+
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms named_redirect_conflict
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict' depends on axioms: [propext] -/
@@ -219,5 +225,13 @@ example : below (rank (.stmt (.loop {} y []))) (rank (.stmt (.whileLoop {} y [])
 #guard_msgs in #print axioms layered_call
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms layered_loop
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_callBounds_callValue' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms layered_callBounds_callValue
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_callBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_callBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.fresh_layered' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms fresh_layered
 
 end Solidity.Examples.ElabTotal.RankPotential
