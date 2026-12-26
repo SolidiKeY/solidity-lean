@@ -74,7 +74,8 @@ theorem Falls.of_le {d : Call → ElabScope → Nat} {m : Nat} (h : d i sc ≤ m
 /-- For `d` in `Nat`, the pair falls exactly when `d` drops, or does not rise while `q` drops. -/
 theorem falls_nat_iff {d : Call → ElabScope → Nat} {m : Nat} :
     Falls d q i sc m n ↔ d i sc < m ∨ d i sc ≤ m ∧ q i sc < n :=
-  ⟨Or.imp_right fun h => ⟨Nat.le_of_eq h.1, h.2⟩, fun h => h.elim .first fun h => .of_le h.1 h.2⟩
+  ⟨fun h => h.imp_right fun h => ⟨Nat.le_of_eq h.1, h.2⟩,
+    fun h => h.elim (fun h => .inl h) fun h => .of_le h.1 h.2⟩
 
 /-! ## The fields of `StmtBounds` -/
 namespace Stmt
@@ -175,7 +176,8 @@ end Stmt
 
 /-! ## The fields of `TryBounds`, below any bound `(m, n)` -/
 namespace Try
-open TryDecreases HoistCallTailDecreases (Requests)
+open TryDecreases
+open HoistCallTailDecreases (Requests)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop}
 
@@ -234,10 +236,11 @@ end Try
 
 /-! ## The fields of `ReceiverPushBounds` -/
 namespace ReceiverPush
-open ReceiverPushDecreases HoistCallTailDecreases (Requests)
+open ReceiverPushDecreases
+open HoistCallTailDecreases (Requests)
 
 /-- The field `late`. -/
-theorem late (f : RawExpr) (args : List RawExpr) (a : RawExpr) (sc : ElabScope)
+theorem late (f : String) (args : List RawExpr) (a : RawExpr) (sc : ElabScope)
     (h : ∀ T y x, Falls d q (.stmt (.declMemory T y (some (.name x)))) sc
       (d (.stmt (pushOn (.call f args) a)) sc) (q (.stmt (pushOn (.call f args) a)) sc)) :
     ∀ T y x, WellFoundedRelation.rel (pair d q (.stmt (.declMemory T y (some (.name x)))) sc)
@@ -247,7 +250,7 @@ theorem late (f : RawExpr) (args : List RawExpr) (a : RawExpr) (sc : ElabScope)
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} [FreshNames]
 
 /-- The field `first`. -/
-theorem first (f : RawExpr) (args : List RawExpr) (a : RawExpr) (sc : ElabScope) (Γ : ECtx)
+theorem first (f : String) (args : List RawExpr) (a : RawExpr) (sc : ElabScope) (Γ : ECtx)
     (r b : RawExpr)
     (h : Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) →
       ∀ e ∈ hoistedFirst b r, ∀ i, Requests C R e i → Falls d q i sc
@@ -258,7 +261,7 @@ theorem first (f : RawExpr) (args : List RawExpr) (a : RawExpr) (sc : ElabScope)
   fun prep e he i hi => rel_iff.mpr (h prep e he i hi)
 
 /-- The field `getter`. -/
-theorem getter (f : RawExpr) (args : List RawExpr) (a : RawExpr) (sc : ElabScope) (Γ : ECtx)
+theorem getter (f : String) (args : List RawExpr) (a : RawExpr) (sc : ElabScope) (Γ : ECtx)
     (r b : RawExpr) (g : String) (as : List RawExpr) (b' : RawExpr)
     (h : Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) → Received R b r g as b' →
       Falls d q (getterCall g as) sc
@@ -269,7 +272,7 @@ theorem getter (f : RawExpr) (args : List RawExpr) (a : RawExpr) (sc : ElabScope
   fun prep received => rel_iff.mpr (h prep received)
 
 /-- The field `pushed`. -/
-theorem pushed (f : RawExpr) (args : List RawExpr) (a : RawExpr) (sc : ElabScope) (Γ : ECtx)
+theorem pushed (f : String) (args : List RawExpr) (a : RawExpr) (sc : ElabScope) (Γ : ECtx)
     (r b : RawExpr) (g : String) (as : List RawExpr) (b' : RawExpr)
     (h : Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) → Received R b r g as b' →
       ∀ i, Requests C R b' i → Falls d q i sc
@@ -330,8 +333,7 @@ theorem checked (C : Contract) (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
     .of_stays (h mode t ht) ((potential_scopeBounds C).checked o ss sc mode t ht)
 
 /-- A constant `d` meets every hypothesis `Stays`: it is equal everywhere. -/
-theorem stays_const (a : α) (i j : Call) (sc sc' : ElabScope) :
-    Stays (fun _ _ => a) i sc ((fun _ _ => a : Call → ElabScope → α) j sc') := .inr rfl
+theorem stays_const (a : α) (i : Call) (sc : ElabScope) : Stays (fun _ _ => a) i sc a := .inr rfl
 
 /-- **A constant `d` meets the hypotheses** of the five lifts above, which then hold in full. -/
 theorem const (C : Contract) (a : α) :
@@ -383,5 +385,24 @@ example (s s' Γ sc ss) (h : sourceLoop s = true → LoopPrepared C sc Γ s s' �
   Stmt.loop s s' Γ sc ss fun source prep low t ht => .first (h source prep low t ht)
 
 end Pays
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.rel_iff' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms rel_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.falls_nat_iff' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms falls_nat_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Stmt.own' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Stmt.own
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Stmt.clause' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Stmt.clause
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Stmt.loop' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Stmt.loop
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Try.operand' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Try.operand
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.ReceiverPush.pushed' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ReceiverPush.pushed
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Potential.unchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Potential.unchecked
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Potential.const' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Potential.const
 
 end Solidity.ElabKnotLaws.RankClosed.StatementLexLift
