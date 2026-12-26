@@ -233,9 +233,8 @@ class GateCases(unittest.TestCase):
         self.write("Solidity/Syntax/Elab.lean", "def elaboratorFixture := 1\n")
         self.write("tests/trust-inventory.json", "[]\n")
         self.write("Solidity/Pin.lean", "/-- info: 'Fixture.pin' does not depend on any axioms -/\n#guard_msgs in #print axioms Fixture.pin\n")
-        self.write("scripts/hygiene/allow.json", json.dumps({"seed": self.base}))
         pin_fragment = "scripts/axiom-pins/" + hashlib.sha256(b"Solidity/Pin.lean").hexdigest() + ".json"
-        self.write(pin_fragment, json.dumps({"Solidity/Pin.lean:Fixture.pin": []}))
+        self.write("scripts/hygiene/allow.json", json.dumps({"seed": self.base})); self.write(pin_fragment, json.dumps({"Solidity/Pin.lean:Fixture.pin": []}))
         report = "/--\ninfo: 1 functions: 1 derived, 0 pending, 0 other\npending:\n\n-/\n#guard_msgs in\n#solkey_obligations Solkey.TestSuite\n"
         self.write("Solidity/TestSuite/Report.lean", report)
         derived = "theorem Solkey.TestSuite.example.proved (x : Nat) : True := by\n  sol_prove\n"
