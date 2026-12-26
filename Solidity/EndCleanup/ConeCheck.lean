@@ -10,13 +10,13 @@ set of modules already justified as a bit mask, and returns the new mask.
 * `accepts_sound`: an accepted certificate for `t` and `p` proves `t.HeadlineCone p`.
 * `run_append`, `run_sound`: accepted batches compose, and the composed run proves the cone.
 * `refuses_missing`, `refuses_nonimporter`, `refuses_cycle`: what `accepts` refuses.
-
 * `Certificate.slice_append`, `modules_of_slice`: batches of the premise
   `t.modules = c.modules`, which links the numbered modules to the tree.
 
 No name is compared for a parent entry, only for a root entry. Every name of a tree written out
 as literals is matched once, in that premise; there `rfl` meets equal literals and is much
-cheaper than `decide`, which compares characters. This module holds no data of the committed tree and does not prove the goal. -/
+cheaper than `decide`, which compares characters. This module holds no data of the committed
+tree and does not prove the goal. -/
 
 namespace Solidity.EndCleanup.ConeCheck
 
