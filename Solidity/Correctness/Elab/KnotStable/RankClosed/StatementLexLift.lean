@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
-import Solidity.Correctness.Elab.KnotStable.TryDecreases
+import Solidity.Correctness.Elab.KnotStable.TryDecreasesV2
 
 /-!
 # The statement bounds at a lexicographic pair with any first component
@@ -14,6 +14,7 @@ part `q` in `Nat`. **Every lift here is conditional on `d`**: the plan step
 * `Stmt`: one lift for each field of `StmtBounds`: `block`, `branch`, `body`, `clause`,
   `unchecked`, `checked`, `own`, `message`, `reason`, `loop`.
 * `Try`: one for each field of `TryBounds`: `operand`, `attempt`, `check`, `own`, `clause`, `binder`.
+  `Try.bounds` puts them together: `TryBoundsV2` at the pair.
 * `ReceiverPush`: one for each field of `ReceiverPushBounds`: `first`, `late`, `getter`, `pushed`.
 * `Potential`: `block`, `branch`, `body`, `unchecked` and `checked` at `pair d (potential C)`, where
   `d` only `Stays`: it drops or is equal. `const` shows that a constant `d` meets the hypotheses.
@@ -233,6 +234,29 @@ theorem binder (err pnc other : List RawStmt) (sc : ElabScope)
         (m, n) :=
   fun T x k hk => rel_iff.mpr (h T x k hk)
 
+/-- **`TryBoundsV2` at the pair**, from the condition of each field. -/
+theorem bounds [FreshNames] {e : RawExpr} {g : String} {args : List RawExpr}
+    {rets : List (RawTy × String)} {ok err : List RawStmt} {code : Option String}
+    {pnc other : List RawStmt} {sc : ElabScope}
+    (operands : ∀ s' Γ, Prepared C sc Γ (.tryCall e g args rets ok err code pnc other) s' →
+      ∀ a ∈ s'.exprs, ∀ i, Requests C R a i → Falls d q i sc m n)
+    (attempts : sc.funs.any (·.1 == g) = true → fnExternalEntry C g = true →
+      ∀ raw targets, raw.length = args.length → (∀ a ∈ raw, SimpleRaw a) →
+        Falls d q (.callRet g raw none 256 targets false false true) sc m n)
+    (checks : ∀ t, DecodeCheck rets t → Falls d q (.stmt t) sc m n)
+    (owns : ∀ t, t ∈ ok ∨ (RawStmt.catchBinder? pnc).1 = none ∧ t ∈ pnc →
+      Falls d q (.stmt t) sc m n)
+    (clauses : ∀ t, t ∈ err ∨ t ∈ pnc ∨ t ∈ other → Falls d q (.stmt t) {sc with top := false} m n)
+    (binders : ∀ T x k, .declMemory T x (some (.name k)) ∈ err ++ pnc ++ other →
+      Falls d q (.stmt (.declMemory T x none)) {sc with top := false} m n) :
+    TryBoundsV2 C R (pair d q) e g args rets ok err code pnc other sc (m, n) where
+  operand := operand e g args rets ok err code pnc other sc operands
+  attempt := attempt g args sc attempts
+  check := check rets sc checks
+  own := own ok pnc sc owns
+  clause := clause err pnc other sc clauses
+  binder := binder err pnc other sc binders
+
 end Try
 
 /-! ## The fields of `ReceiverPushBounds` -/
@@ -399,6 +423,8 @@ end Pays
 #guard_msgs (whitespace := lax) in #print axioms Stmt.loop
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Try.operand' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Try.operand
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Try.bounds' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Try.bounds
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.ReceiverPush.pushed' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ReceiverPush.pushed
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Potential.unchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/

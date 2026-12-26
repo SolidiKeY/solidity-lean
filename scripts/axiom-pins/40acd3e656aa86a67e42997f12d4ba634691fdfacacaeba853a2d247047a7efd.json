@@ -31,6 +31,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Try.bounds": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean:Solidity.ElabKnotLaws.RankClosed.StatementLexLift.Try.operand": [
   "Quot.sound",
   "propext"
