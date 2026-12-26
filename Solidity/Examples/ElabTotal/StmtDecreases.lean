@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Decode
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Evaluated
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.RefDecl
@@ -18,13 +19,16 @@ assignments only when `quiet`, and `revertRaw` is not shown at these weights. `p
 fails. Requests at zero ask nothing of the hoist arm, so this shows consistency, not a rank
 that also serves it; it is not `rankV3`.
 
-`heavyWeight` also serves the sends that forward the gas. Further potentials serve the families
-below; that one potential serves all is not shown, and value declarations but `uint x = 1;`,
-assignments and lowered loops that are not `quiet`, `revertRaw` and a declaration from a decoded
-slice have no potential here. `extraWeight` serves wrapped pushes and a compound assignment
-whose prepared operands request nothing. Reference declarations, and the base of a slice, are
-shown only at a `settled` right-hand side that requests nothing, and a decoded slice only where
-it is open already (`decodeWeight`). -/
+`heavyWeight` also serves the call statements of `weight_call` and the sends that forward the
+gas. Further potentials serve the families below; that one potential serves all is not shown,
+and value declarations but `uint x = 1;`, assignments and lowered loops that are not `quiet`,
+`revertRaw` and a declaration from a decoded slice have no potential here. `extraWeight` serves
+wrapped pushes and a compound assignment whose prepared operands request nothing. Reference
+declarations, and the base of a slice, are shown only at a `settled` right-hand side that
+requests nothing, and a decoded slice only where it is open already (`decodeWeight`). Tuples
+need a cost that depends on the right-hand side (`tuplePotential`): `tuple_assign` and
+`tuple_decl` assume that the pure passes do not raise that cost, and exclude slices and a scope
+that shadows function values. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
@@ -181,6 +185,42 @@ theorem weight_any (s : RawStmt) (sc st memo) (heavy : Heavy s) (one : hoistOnly
     StmtSelectedDecreasesAt C heavyWeight s sc st memo :=
   anyHoist (weightAt_bounds C 100).branches (weight_hoists C fun _ _ => True) (fun _ _ _ _ => trivial) s sc st memo heavy one
 
+omit [FreshNames] in
+private theorem reach_light {R : RawExpr → RawExpr → Prop} {as : List RawExpr} {i : Call} (m : ArgReaches C R as i)
+    (sc : ElabScope) : heavyWeight i sc < 200 := by
+  rcases m with ⟨_, _, m⟩ | ⟨_, _, _, rfl⟩
+  · exact request_light m sc
+  · simp [heavyWeight, weightAt, generated, leafWeight]
+
+omit [FreshNames] in
+private theorem call_bounds {R : RawExpr → RawExpr → Prop} (e : RawExpr) (f : String) (as bs : List RawExpr) (sc : ElabScope) :
+    CallStmtBelow C R sc f bs fun i => heavyWeight i sc < heavyWeight (.stmt (.call e as)) sc where
+  args i m := by
+    rcases m with m | ⟨_, _, _, m⟩
+    · simpa [heavyWeight, weightAt, generated, leafWeight] using request_light m sc
+    · simpa [heavyWeight, weightAt, generated, leafWeight] using reach_light C m sc
+  result _ _ _ _ := by simp [heavyWeight, weightAt, generated, leafWeight]
+  ctor _ _ _ _ _ := by simp [heavyWeight, weightAt, generated, leafWeight]
+
+/-- Every call statement that names a callee, a function value or an evaluated builtin, at
+`heavyWeight`: a callee's body costs nothing here. -/
+theorem weight_call (e : RawExpr) (as : List RawExpr) (sc st memo)
+    (form : (∃ f, e = .name f) ∨ (∃ g, evaluatedAs C e = some g) ∨
+      ∀ e', e.orderNamed sc.funs = .ok e' → functionValue e' = true) :
+    StmtSelectedDecreasesAt C heavyWeight (.call e as) sc st memo := by
+  have evaluation (g) (builtin : evaluatedAs C e = some g) : StmtSelectedDecreasesAt C heavyWeight (.call e as) sc st memo :=
+    anyEvaluated (R := fun _ _ => True) (fun _ _ _ _ => trivial) e g as sc st memo builtin
+      fun _ _ _ _ _ _ m => by simpa [heavyWeight, weightAt, generated, leafWeight] using request_light m sc
+  rcases form with ⟨f, rfl⟩ | ⟨g, builtin⟩ | value
+  · cases called : evaluated C f with
+    | true => exact evaluation f (by simp [evaluatedAs, called])
+    | false =>
+      exact anyNamedCall (R := fun _ _ => True) (fun _ _ _ _ => trivial) f as sc st memo called
+        fun _ _ _ => call_bounds C _ _ _ _ _
+  · exact evaluation g builtin
+  · exact anyValueCall (R := fun _ _ => True) (fun _ _ _ _ => trivial) e as sc st memo value
+      fun _ _ _ => call_bounds C _ _ _ _ _
+
 /-- `transfer` with any number of arguments. -/
 theorem weight_transfer (e : RawExpr) (as : List RawExpr) (sc st memo) :
     StmtSelectedDecreasesAt C heavyWeight (.call (.field e "transfer") as) sc st memo :=
@@ -196,6 +236,162 @@ theorem weight_send (T : Option RawTy) (x r a : RawExpr) (sc st memo) :
     (fun _ _ _ _ _ _ _ _ _ _ => by simp [heavyWeight, weightAt, generated, leafWeight])
     (fun _ _ _ _ _ _ => by simp [heavyWeight, weightAt, generated, leafWeight])
     (fun _ _ _ _ _ => by simp [heavyWeight, weightAt, generated, leafWeight])
+
+/-- What a tuple costs by its right-hand side: a call of a declared function little, any
+other call more than a test chain over all functions. -/
+def tupleCost (C : Contract) (sc : ElabScope) : RawExpr → Nat
+  | .ternary _ a b => tupleCost C sc a + tupleCost C sc b + 700
+  | .call f _ => if sc.funs.any (·.1 == f) && f != callValueName then 0 else 400 * C.funs.length + 700
+  | _ => 0
+
+/-- A potential for tuples; conditionals add up what their branches hold. -/
+def tupleWeight (C : Contract) (sc : ElabScope) : RawStmt → Nat
+  | .tupleAssign _ r | .tupleDecl _ r => 300 + tupleCost C sc r
+  | .ite _ [s] [t] => tupleWeight C sc s + tupleWeight C sc t + 1
+  | .ite _ _ _ => 1
+  | s => leafWeight 100 s
+
+/-- The potential itself: only statements cost. -/
+def tuplePotential (C : Contract) : Call → ElabScope → Nat
+  | .stmt s, sc => tupleWeight C sc s
+  | _, _ => 0
+
+omit [FreshNames] in
+private theorem tuple_light {C : Contract} {R : RawExpr → RawExpr → Prop} {e : RawExpr} {i : Call}
+    (request : ElabAgree.HoistCallTailDecreases.Requests C R e i) (sc : ElabScope) : tuplePotential C i sc < 300 := by
+  induction request with
+  | call | named => simp [tuplePotential]
+  | operand _ _ ih => exact ih
+  | generated h =>
+    cases h with
+    | power T r i _ _ m =>
+      simp only [ElabAgree.HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at m
+      rcases m with rfl | rfl <;> simp [tuplePotential, tupleWeight, leafWeight]
+    | shortCircuit x _ _ m =>
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at m
+      rcases m with rfl | rfl <;> simp [tuplePotential, tupleWeight, leafWeight]
+    | ternary T x _ m =>
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at m
+      rcases m with rfl | rfl | rfl <;> simp [tuplePotential, tupleWeight, leafWeight]
+    | assign | opAssign => simp [tuplePotential, tupleWeight, leafWeight]
+
+omit [FreshNames] in
+/-- A test chain over declared functions costs at most `301` a test. -/
+private theorem chain_light (sc : ElabScope) (free : sc.funs.any (·.1 == callValueName) = false) (tag : RawExpr)
+    (ts : List (Option RawExpr)) (as : List RawExpr) (fail : RawStmt) (light : tupleWeight C sc fail ≤ 100)
+    (cands : List (String × Nat)) (known : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) :
+    tupleWeight C sc (tupleChain tag ts as fail cands) ≤ 301 * cands.length + 100 := by
+  induction cands with
+  | nil => simpa [tupleChain] using light
+  | cons c cands ih =>
+    have rest := ih fun d m => known d (List.mem_cons_of_mem _ m)
+    have here := known c (by simp)
+    have other : (c.1 != callValueName) = true := by
+      rw [bne_iff_ne]; rintro same; rw [same, free] at here; cases here
+    have step : tupleWeight C sc (tupleChain tag ts as fail (c :: cands)) =
+        300 + 0 + tupleWeight C sc (tupleChain tag ts as fail cands) + 1 := by
+      change tupleWeight C sc (.ite _ [.tupleAssign ts (.call c.1 as)] [tupleChain tag ts as fail cands]) = _
+      simp only [tupleWeight, tupleCost, here, other, Bool.and_self, if_true]
+    rw [step, List.length_cons]
+    omega
+
+omit [FreshNames] in
+private theorem dispatch_bounds (sc : ElabScope) (free : sc.funs.any (·.1 == callValueName) = false)
+    (ts : List (Option RawExpr)) (h : String) (rest : List RawExpr) (n : Nat) (big : 400 * C.funs.length + 700 ≤ n) :
+    TupleDispatch C sc ts h rest fun s => tuplePotential C (.stmt s) sc < n where
+  capture T y e s _ m := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at m
+    rcases m with rfl | rfl | rfl <;> simp only [tuplePotential, tupleWeight, leafWeight] <;> omega
+  tree z fail ys cands _ count known m := by
+    have light : tupleWeight C sc fail ≤ 100 := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at m
+      rcases m with rfl | rfl <;> simp [tupleWeight, leafWeight]
+    have := chain_light C sc free (.name z) ts (ys.map .name) fail light cands known
+    simp only [tuplePotential]
+    omega
+
+omit [FreshNames] in
+private theorem tuple_bounds {R : RawExpr → RawExpr → Prop} (sc : ElabScope) (free : sc.funs.any (·.1 == callValueName) = false)
+    (direct : Bool) (ts : List (Option RawExpr)) (r : RawExpr) (n : Nat) (cost : 300 + tupleCost C sc r ≤ n) :
+    TupleBelow C R sc direct ts r fun i => tuplePotential C i sc < n where
+  parts es _ s part := by
+    cases part <;> simp only [tuplePotential, tupleWeight, leafWeight] <;> omega
+  either c a b eq := by subst eq; simp only [tuplePotential, tupleWeight, tupleCost] at cost ⊢; omega
+  args f as _ i m := by
+    have light : tuplePotential C i sc < 300 := by
+      rcases m with ⟨_, _, m⟩ | ⟨_, _, _, rfl⟩
+      · exact tuple_light m sc
+      · simp [tuplePotential, tupleWeight, leafWeight]
+    omega
+  call f as eq := by
+    subst eq
+    have big (h : (sc.funs.any (·.1 == f) && f != callValueName) = false) :
+        400 * C.funs.length + 700 ≤ n := by
+      simp only [tupleCost, h, Bool.false_eq_true, if_false] at cost; omega
+    refine ⟨fun _ _ => by simp only [tuplePotential]; omega,
+      fun _ _ _ => by simp only [tuplePotential, tupleWeight, leafWeight]; omega,
+      fun h rest same _ ty y => ⟨by simp only [tuplePotential, tupleWeight, leafWeight]; omega,
+        dispatch_bounds C sc free ts y rest _ (big (by simp [same]))⟩,
+      fun undeclared => dispatch_bounds C sc free ts f as _ (big ?_)⟩
+    have none : sc.funs.any (·.1 == f) = false := by
+      rw [List.any_eq_false]; intro x m; simpa using List.all_eq_true.mp undeclared x m
+    simp [none]
+
+omit [FreshNames] in
+private theorem decode_light (sc : ElabScope) (x : String) (d r : RawExpr) (rest : List RawStmt)
+    (h : ∀ s ∈ rest, tupleWeight C sc s ≤ 100) :
+    ∀ s ∈ decodeData x d ++ rest, tupleWeight C sc s < 300 + tupleCost C sc r := by
+  intro s m
+  rcases List.mem_append.mp m with m | m
+  · unfold decodeData at m
+    split at m
+    · cases m
+    · cases List.mem_singleton.mp m; simp only [tupleWeight, leafWeight]; omega
+  · have := h s m; omega
+
+omit [FreshNames] in
+private theorem decl_light (sc : ElabScope) (T : RawTy) (y : String) (e : RawExpr) :
+    tupleWeight C sc (decodeDecl C T y e) ≤ 100 := by
+  unfold decodeDecl
+  split
+  · split <;> simp [tupleWeight, leafWeight]
+  · simp [tupleWeight, leafWeight]
+
+/-- Every tuple assignment at `tuplePotential` whose right-hand side the pure passes make no
+costlier (`kept`), but the slice form of `abi.decode`, where function values are not
+shadowed (`free`). -/
+theorem tuple_assign (ls : List (Option RawExpr)) (r : RawExpr) (sc st memo)
+    (slice : slicedDecode? (.tupleAssign ls r) = none)
+    (free : sc.funs.any (·.1 == callValueName) = false)
+    (kept : ∀ Γ ls' r', Prepared C sc Γ (.tupleAssign ls r) (.tupleAssign ls' r') → tupleCost C sc r' ≤ tupleCost C sc r) :
+    StmtSelectedDecreasesAt C (tuplePotential C) (.tupleAssign ls r) sc st memo := by
+  rcases decode_cases C sc st.1 r with h | ⟨decode, shape⟩
+  case inr =>
+    refine anyTupleDecodeAssign ls r st memo slice decode shape fun Γ _ _ ls₂ d ts _ _ _ x =>
+      decode_light C sc x d r _ fun s m => ?_
+    obtain ⟨_, _, eq⟩ := List.mem_filterMap.mp m
+    obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp eq
+    simp [tupleWeight, leafWeight]
+  · exact anyTupleAssign (R := fun _ _ => True) (fun _ _ _ _ => trivial) ls r st memo slice
+      h fun Γ _ ls' r' prep => tuple_bounds C sc free _ _ _ _
+        (Nat.add_le_add_left (kept Γ ls' r' prep) 300)
+
+/-- Every tuple declaration, likewise. -/
+theorem tuple_decl (vs : List (Option (RawTy × String))) (r : RawExpr) (sc st memo)
+    (slice : slicedDecode? (.tupleDecl vs r) = none)
+    (free : sc.funs.any (·.1 == callValueName) = false)
+    (kept : ∀ Γ r', Prepared C sc Γ (.tupleDecl vs r) (.tupleDecl vs r') → tupleCost C sc r' ≤ tupleCost C sc r) :
+    StmtSelectedDecreasesAt C (tuplePotential C) (.tupleDecl vs r) sc st memo := by
+  rcases decode_cases C sc st.1 r with h | ⟨decode, shape⟩
+  case inr =>
+    refine anyTupleDecodeDecl vs r st memo slice decode shape fun Γ _ d ts _ _ _ x =>
+      decode_light C sc x d r _ fun s m => ?_
+    obtain ⟨_, _, eq⟩ := List.mem_filterMap.mp m
+    obtain ⟨⟨T, y⟩, _, rfl⟩ := Option.map_eq_some_iff.mp eq
+    exact decl_light C sc T y _
+  · exact anyTupleDecl (R := fun _ _ => True) (fun _ _ _ _ => trivial) vs r st memo slice h
+      (fun _ _ _ => by simp only [tuplePotential, tupleWeight, leafWeight]; omega)
+      fun Γ _ r' prep => tuple_bounds C sc free _ _ _ _ (Nat.add_le_add_left (kept Γ r' prep) 300)
 
 /-- Every source loop at the concrete weight. -/
 theorem weight_loop (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
@@ -478,8 +674,17 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 #guard_msgs in
 #print axioms weight_if
 
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms weight_call
+
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_send' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms weight_send
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.tuple_assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms tuple_assign
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.tuple_decl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms tuple_decl
 
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.extra_push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
