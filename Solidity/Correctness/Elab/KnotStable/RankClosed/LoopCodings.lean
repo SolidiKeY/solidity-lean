@@ -9,13 +9,14 @@ the statement `s` or of a statement nested in it. A rank may put it before the c
 pays for a loop, because the lowering of a loop never raises it:
 
 * `LoweringTerms g` states what is needed of `g`, at the expressions that lowering generates.
-* `lowerLoops_peak`: `lowerLoops` does not raise the maximum of a list of statements, in a body
-  with or without return variables. The induction follows `LowerKernel`, as
-  `StmtDecreases.lowerLoops_lighter` does. `finish_le` treats the flags of `break`, `continue`
-  and `return`, the update of `for` and the first round of `do … while`; `rewrite_le` treats a
-  condition with an increment; nested loops are the induction hypothesis of `kernel_le`.
+* `lowerLoops_peak`: `lowerLoops` does not raise the maximum of a list of statements; in a body
+  with return variables `g` must also meet `SplitsTuples`, as a count of calls does
+  (`calls_tuples`). The induction follows `LowerKernel`, as `StmtDecreases.lowerLoops_lighter`
+  does. `finish_le` treats the flags of `break`, `continue` and `return`, the update of `for` and
+  the first round of `do … while`; `rewrite_le` a condition with an increment; nested loops are
+  the induction hypothesis of `kernel_le`.
 * `lowers_peak`: the same for `Lowers`, at each statement of the result. `Lowers` has no return
-  variables, so it has no result for a loop that contains a `return`.
+  variables, so a `return` that lowering reaches in a loop's body is refused there.
 * `calls_terms`: a count of calls, summed over subexpressions, meets the conditions for any set
   of names. `exprPotential_terms`: so does the landed maximum `ElabV3.exprPotential` where it
   charges nothing for atoms, unary operators, `&&` and `||`.
@@ -23,7 +24,7 @@ pays for a loop, because the lowering of a loop never raises it:
   loop to each statement it is lowered to. That the passes before lowering do not raise the
   maximum is a hypothesis, `PassesKeep`.
 
-No loop form raises the maximum. No potential is defined here, and
+Under these conditions no loop form raises the maximum. No potential is defined here, and
 `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.LoopCodings
@@ -37,7 +38,9 @@ def most (g : RawExpr → Nat) : List RawExpr → Nat
   | e :: es => max (g e) (most g es)
 
 mutual
-/-- The largest value of `g` at an expression of `s` or of a statement nested in `s`. -/
+/-- The largest value of `g` at an expression of `s` or of a statement nested in `s`. The
+expressions are those of `RawStmt.exprs`: the call that a statement `f(a);` makes is not among
+them, and nothing is charged for the statement itself. -/
 def peak (g : RawExpr → Nat) : RawStmt → Nat
   | .ite c t e => max (g c) (max (peaks g t) (peaks g e))
   | .unchecked b | .checked _ b | .block b => peaks g b
@@ -94,26 +97,27 @@ def SplitsTuples (g : RawExpr → Nat) : Prop := ∀ es, ∀ e ∈ es, g e ≤ g
 
 /-! ## Outcomes of a lowering -/
 
+/-- Every result that `x` returns, from any flags, scope, state and memo, satisfies `Q`. -/
 private def Obs {α : Type} (x : LowerM α) (Q : α → Prop) : Prop :=
-  ∀ fl sc st m a fl' st' m', x fl sc st m = .ok (((a, fl'), st'), m') → Q a
+  ∀ fl sc st m r, x fl sc st m = .ok r → Q r.1.1.1
 private theorem obs_pure {α : Type} {a : α} {Q : α → Prop} (h : Q a) : Obs (pure a) Q :=
-  fun _ _ _ _ _ _ _ _ run => by cases run; exact h
+  fun _ _ _ _ _ run => by cases run; exact h
 private theorem obs_bind {α β : Type} {x : LowerM α} {f : α → LowerM β}
     {P : α → Prop} {Q : β → Prop} (hx : Obs x P) (hf : ∀ a, P a → Obs (f a) Q) : Obs (x >>= f) Q := by
-  intro fl sc st m b fl' st' m' h
-  obtain ⟨⟨⟨⟨a, fl₁⟩, s⟩, m₁⟩, run, h⟩ := StmtDecreases.bind_ok (x := x fl sc st m) h
-  exact hf a (hx _ _ _ _ _ _ _ _ run) _ _ _ _ _ _ _ _ h
+  intro fl sc st m r h
+  obtain ⟨_, run, h⟩ := StmtDecreases.bind_ok (x := x fl sc st m) h
+  exact hf _ (hx _ _ _ _ _ run) _ _ _ _ _ h
 private theorem obs_any {α β : Type} {x : LowerM α} {f : α → LowerM β}
     {Q : β → Prop} (hf : ∀ a, Obs (f a) Q) : Obs (x >>= f) Q :=
-  obs_bind (P := fun _ => True) (fun _ _ _ _ _ _ _ _ _ => trivial) fun a _ => hf a
+  obs_bind (P := fun _ => True) (fun _ _ _ _ _ _ => trivial) fun a _ => hf a
 private theorem obs_throw {α : Type} {err : String} {Q : α → Prop} : Obs (throw err : LowerM α) Q :=
-  fun _ _ _ _ _ _ _ _ h => nomatch h
+  fun _ _ _ _ _ h => nomatch h
 private theorem obs_outside {α : Type} {x : LowerM α} {Q : α → Prop} (h : Obs x Q) :
     Obs (LowerM.outside x) Q :=
   obs_any fun _ => obs_any fun _ => obs_bind h fun _ ha => obs_any fun _ => obs_pure ha
 private theorem obs_lift {α : Type} {x : Except String α} {Q : α → Prop} (h : ∀ a, x = .ok a → Q a) :
     Obs (liftM (ElabM.lift x) : LowerM α) Q :=
-  fun _ _ _ _ _ _ _ _ run => by cases x <;> cases run; exact h _ rfl
+  fun _ _ _ _ _ run => by cases x <;> cases run; exact h _ rfl
 
 /-! ## The generated expressions -/
 
@@ -172,8 +176,7 @@ private theorem heads_le {spec : RawLoopSpec} (h : ∀ e ∈ spec.exprs, g e ≤
 private theorem return_le (T : SplitsTuples g) {rs : List String} {e : RawExpr} {out : List RawStmt}
     (he : g e ≤ n) (h : lowerReturn rs e = .ok out) : peaks g out ≤ n := by
   have tuple : peaks g [.tupleAssign (rs.map fun x => some (.name x)) e] ≤ n := by
-    refine peaks_le.mpr fun s hs => ?_
-    cases List.mem_singleton.mp hs
+    refine peaks_le.mpr fun s hs => List.mem_singleton.mp hs ▸ ?_
     refine peak_le.mpr ⟨fun e' he' => ?_, by simp [RawStmt.blocks]⟩
     simp only [RawStmt.exprs, List.mem_append, List.mem_filterMap, List.mem_map, List.mem_singleton,
       id_eq] at he'
@@ -227,8 +230,7 @@ private theorem finish_le [FreshNames] {spec : RawLoopSpec} {c : RawExpr} {init 
     (hb : Obs bodyCall (fun out => peaks g out.1 ≤ n)) :
     Fits g n (LowerKernel.loopFinish spec c init upd isDo bodyCall) := by
   unfold LowerKernel.loopFinish
-  with_reducible refine obs_any fun outer => ?_
-  with_reducible refine obs_any fun unused => ?_
+  with_reducible refine obs_any fun outer => obs_any fun unused => ?_
   with_reducible refine obs_bind hb fun out hbody => ?_
   split
   simp only at hbody
@@ -388,9 +390,8 @@ theorem lowerLoops_peak [FreshNames] (rs : Option (List String)) (T : rs ≠ non
   unfold lowerLoops at h
   obtain ⟨⟨⟨out', st₁⟩, m₁⟩, h, eq⟩ := StmtDecreases.bind_ok h
   obtain ⟨⟨⟨⟨r, fl⟩, st₂⟩, m₂⟩, run, eq'⟩ := StmtDecreases.bind_ok h
-  cases eq'
-  cases eq
-  exact (kernel_le L rs T _).1 ss rfl (Nat.le_refl _) _ _ _ _ _ _ _ _ run
+  cases eq'; cases eq
+  exact (kernel_le L rs T _).1 ss rfl (Nat.le_refl _) _ _ _ _ _ run
 
 /-- **The loop step**: no statement that a loop is lowered to has a larger maximum than the
 loop. It holds for any statement `s`, source loops included. -/
@@ -473,14 +474,14 @@ theorem loop_step {C : Contract} (L : LoweringTerms g) {sc : ElabScope} {Γ : EC
 end Step
 
 /-- `for (; f(); f(f())) { do { if (f()) continue; if (f(f())) break; return f(); } while (f());
-while (x++) {} }`, with every form that lowering treats apart. -/
+while (x++) {} }`. -/
 private def sample : RawStmt :=
   let f (as : List RawExpr) : RawExpr := .call "f" as
   .forLoop {} [] (some (f [])) [.eval [f [f []]]]
     [.doWhile {} [.ite (f []) [.cont] [], .ite (f [f []]) [.brk] [], .ret (some (f []))] (f []),
      .whileLoop {} (.incDec .postInc (.name "x")) []]
 
--- `sample` is lowered, in a body with one return variable, and its maximum is kept.
+-- `sample` is lowered in a body with one return variable, and its maximum is kept.
 #guard match lowerLoops (some ["r"]) [sample] {funs := []} ([], 0) {} with
   | .ok ((out, _), _) => peaks (calls (· == "f")) out == 2 && peak (calls (· == "f")) sample == 2
   | .error _ => false
