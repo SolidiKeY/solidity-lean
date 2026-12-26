@@ -370,17 +370,12 @@ run_elab do
   unless ← isDefEq r (mkConst ``req) do throwError "the port requires {r}"
   unless ← isDefEq e (mkConst ``ens) do throwError "the port ensures {e}"
 
-end Solidity.Examples.TotalSpecs.Division
+-- The results rest on the standard axioms only: the build fails otherwise.
+open Lean Elab Command in run_elab do
+  for decl in [``divide_run, ``divide_returns, ``divide_turns_return, ``divide_zero,
+      ``divide_total, ``divide_lt] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
-/-- info: 'Solidity.Examples.TotalSpecs.Division.divide_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_run
-/-- info: 'Solidity.Examples.TotalSpecs.Division.divide_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_returns
-/-- info: 'Solidity.Examples.TotalSpecs.Division.divide_turns_return' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_turns_return
-/-- info: 'Solidity.Examples.TotalSpecs.Division.divide_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_zero
-/-- info: 'Solidity.Examples.TotalSpecs.Division.divide_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_total
-/-- info: 'Solidity.Examples.TotalSpecs.Division.divide_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.TotalSpecs.Division.divide_lt
+end Solidity.Examples.TotalSpecs.Division
