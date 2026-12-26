@@ -54,7 +54,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { FRAGMENTS, CANONICAL_FRAGMENTS, parseUnique, pinSource, validatePinObject,
   legacyPaths, fragmentPath, validateFragments, groupFragments, planFragments,
-  writeFragments, compactInventory, readFragmentFiles } from "./check-axiom-pins.mjs";
+  writeFragments, compactInventory, readFragmentFiles, readInventory } from "./check-axiom-pins.mjs";
 const legacy = `${FRAGMENTS}/Solidity/F.json`, key = "Solidity/F.lean:x";
 const raw = ` { ${JSON.stringify(key)} : [ ] }\n`;
 function fixture(run) {
@@ -140,6 +140,16 @@ test("verified stale paths alone are pruned and missing guards retain compare er
   assert.equal(compare(found,{}).notes.length,1);
 }));
 
+
+test("the inventory is the fragments' union: absent, malformed and stale combined inputs", () => fixture((root, put) => {
+  assert.deepEqual(readInventory(root), {[key]: []});
+  put("scripts/g07-axiom-pins.json", "{\"stale\":");
+  assert.deepEqual(readInventory(root), {[key]: []});
+  put(legacy, "{");
+  assert.throws(() => readInventory(root), SyntaxError);
+  rmSync(join(root, legacy));
+  assert.throws(() => readInventory(root), /no pin fragments/u);
+}));
 
 test("historical seed tree before allow.json remains eligible; malformed historical policy fails", () => fixture((root, put, git) => {
   const seed = git("rev-parse", "HEAD").trim(), good = readFileSync(join(root,"scripts/hygiene/allow.json"),"utf8");

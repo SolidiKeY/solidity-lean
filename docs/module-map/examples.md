@@ -403,6 +403,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
 | `Examples/PartialVerification/AssemblyLocal.lean` | [pv1-assembly-hole-client.md](examples.d/pv1-assembly-hole-client.md) |  |
 | `Examples/PartialVerification/ExternalCall.lean` | [pv2-external-hole-client.md](examples.d/pv2-external-hole-client.md) |  |
+| `Examples/RedTeam/Hunt/CallPatterns.lean` | [rh-call-patterns.md](examples.d/rh-call-patterns.md) |  |
+| `Examples/RedTeam/Hunt/TotalSpecs.lean` | [rh-total-specs.md](examples.d/rh-total-specs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
 | `Examples/RedTeam/Backend/AliasNoWorld.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |
 | `Examples/RedTeam/Backend/TransientSstore.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |
@@ -456,6 +458,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/EnumConversions.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/Mutability.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
+| `Examples/Reentrancy/PushPull.lean` | [rx7-push-or-pull-refund.md](examples.d/rx7-push-or-pull-refund.md) |  |
 | `Examples/SumInvariants/Operations.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
@@ -505,6 +508,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/BitMap.lean` | [ts2w-bitmap-total.md](examples.d/ts2w-bitmap-total.md) |  |
 | `Examples/TotalSpecs/ERC4626.lean` | [ts2x-erc4626-rounding-total.md](examples.d/ts2x-erc4626-rounding-total.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
+| `Examples/TotalSpecs/IterableMapping.lean` | [ts3b-iterable-mapping-total.md](examples.d/ts3b-iterable-mapping-total.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [ts3h-saturating-total.md](examples.d/ts3h-saturating-total.md) |  |
 | `Examples/TotalSpecs/SolmateERC20.lean` | [ts3l-solmate-erc20-total.md](examples.d/ts3l-solmate-erc20-total.md) |  |
 | `Examples/TotalSpecs/ERC721Burnable.lean` | [ts3m-erc721-burn-total.md](examples.d/ts3m-erc721-burn-total.md) |  |

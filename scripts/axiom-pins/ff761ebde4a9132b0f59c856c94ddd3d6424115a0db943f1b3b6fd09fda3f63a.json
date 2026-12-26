@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/ByteAt.lean:Solidity.Examples.TotalSpecs.ByteAt.byteAt_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ByteAt.lean:Solidity.Examples.TotalSpecs.ByteAt.byteAt_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ByteAt.lean:Solidity.Examples.TotalSpecs.ByteAt.byteAt_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ByteAt.lean:Solidity.Examples.TotalSpecs.ByteAt.byteAt_true_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ByteAt.lean:Solidity.Examples.TotalSpecs.ByteAt.byteAt_twice": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ByteAt.lean:Solidity.Examples.TotalSpecs.ByteAt.byteAt_twice_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ByteAt.lean:Solidity.Examples.TotalSpecs.ByteAt.byteAt_zero_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
