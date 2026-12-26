@@ -384,4 +384,16 @@ example : ¬ tree.Preserves { pins with areaCaps := ("Dedup", 9) :: pins.areaCap
 
 end Examples
 
+/-- info: 'Solidity.EndCleanup.PreservesCheck.preserves_of_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms preserves_of_check
+
+/-- info: 'Solidity.EndCleanup.PreservesCheck.preserves_of_batches' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms preserves_of_batches
+
+/-- info: 'Solidity.EndCleanup.PreservesCheck.lookup_areaTable' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms lookup_areaTable
+
 end Solidity.EndCleanup.PreservesCheck

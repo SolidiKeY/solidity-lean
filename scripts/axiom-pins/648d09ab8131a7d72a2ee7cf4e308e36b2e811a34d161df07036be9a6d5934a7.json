@@ -1,0 +1,17 @@
+{
+ "Solidity/EndCleanup/PreservesCheck.lean:Solidity.EndCleanup.PreservesCheck.lookup_areaTable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/EndCleanup/PreservesCheck.lean:Solidity.EndCleanup.PreservesCheck.preserves_of_batches": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/EndCleanup/PreservesCheck.lean:Solidity.EndCleanup.PreservesCheck.preserves_of_check": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
