@@ -397,17 +397,18 @@ theorem variantC_returns (σ : State Hole []) :
     (store_run (element_atHole σ (word 7))).symm
   exact ⟨_, .seqOk h₁ (.seqOk h₂ h₃), savedIs_store _ _⟩
 
-/-- Every fact above, for one axiom pin. -/
+/-- Every fact above, for one axiom check. -/
 def facts :=
   And.intro variantA_outcome <| And.intro variantA_fails <| And.intro variantB_saved <|
   And.intro variantB_transfers <| And.intro variantB_returns <| And.intro variantA_hole_keeps <|
   And.intro variantB_hole_keeps <| And.intro @hole_carries_ref <| And.intro hole_grows <|
   And.intro noMemory_saved <| And.intro variantC_saved variantC_returns
 
-/--
-info: 'Solidity.Examples.PartialVerification.MemoryHole.facts' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms facts
+open Lean Elab Command in
+run_elab do
+  let dependencies ← collectAxioms ``facts
+  unless dependencies.all (fun name =>
+      [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+    throwError "unexpected logical dependencies: {dependencies}"
 
 end Solidity.Examples.PartialVerification.MemoryHole

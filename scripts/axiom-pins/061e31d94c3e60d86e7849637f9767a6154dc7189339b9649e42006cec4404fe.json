@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/PartialVerification/MemoryHole.lean:Solidity.Examples.PartialVerification.MemoryHole.facts": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}
