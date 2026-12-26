@@ -122,8 +122,10 @@ theorem nest_le {p : Potential} {sc : ElabScope}
   | zero => exact Nat.zero_le _
   | succ a c hs _ ih => exact Nat.lt_of_le_of_lt ih (loop a c _ _ hs)
 
-/-- No potential descending into loop bodies puts the statements encoding `v`
-below one cutoff at every type, whatever the cutoff, such as the call's own. -/
+/-- No natural-number potential that descends from every loop to its body (`loop`,
+which the bounds do not ask) puts the statements encoding `v` below one cutoff at
+every type, whatever the cutoff, such as the call's own. This is about the encoder's
+writer over all `AbiTy`, not the types `AbiTy.of` returns. -/
 theorem encoding_unbounded {p : Potential} {sc : ElabScope}
     (loop : ∀ a c body, ∀ s ∈ body, p (.stmt s) sc < p (.stmt (.whileLoop a c body)) sc)
     (r q : String) (v : RawExpr) (cutoff : Nat) :
