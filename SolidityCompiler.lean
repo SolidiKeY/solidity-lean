@@ -686,6 +686,7 @@ import Solidity.Source.TryExamples
 import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
 import Solidity.Syntax.Elab.Surface.Accepted
+import Solidity.Syntax.Elab.Surface.CheckedLaws
 import Solidity.Syntax.Elab.Surface.PlainRun
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
