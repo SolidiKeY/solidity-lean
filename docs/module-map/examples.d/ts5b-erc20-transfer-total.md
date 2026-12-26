@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/ERC20.lean` | Total specifications of the ERC20 benchmark's `approve`, `transfer`, `transferFrom`, `_mint` and `mint`; `approve` then `transferFrom` at the diamond by them; control: `transfer` without the recipient's bound has none. |
