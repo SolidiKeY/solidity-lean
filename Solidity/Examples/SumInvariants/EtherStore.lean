@@ -19,9 +19,9 @@ and leaves the funds alone (`deposit_exact`), but in the update that `deposit_ob
 before the call: `net := store(net, at(msg.sender), net(msg.sender) + msg.value) ‖
 selfBalance := selfBalance + msg.value`. `port_books` states the `selfBalance` part, and
 `deposit_keeps` goes from the state before that booking to the state after the call
-(`port_deposit_keeps` puts the two together). The booking credits every sender alike. For the
-contract calling its own `deposit` that is wrong, since no Ether moves: there `deposit_keeps` holds
-only by that credit, and `deposit_solvent_iff` is the exact premise without it.
+(`port_deposit_keeps` puts the two together). The port books even a self-deposit.
+Without that booking, the general guarantee would need enough surplus to cover the deposit,
+as `deposit_solvent_iff` shows.
 
 **The contract withdrawing from itself.** A payment to oneself books nothing (`State.pay`): the sum
 falls by the credit and the funds stay (`withdraw_keeps_self`). For any other caller both fall by
