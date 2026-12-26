@@ -363,6 +363,7 @@ ElabTotal.StmtTraceExistence.IntermediateV2	13115	c06a57018b78f631
 ElabTotal.StmtTraceExistence.WeightedCut	36553	c06a57018b78f631
 ElabTotal.StmtTryConditional	18239
 ElabTotal.TryDecreases	15099	c06a57018b78f631
+ElabTotal.TryDecreasesV2	18403	c06a57018b78f631
 ElabTotal.UncheckedClosedPublicEntryV2	20998	c06a57018b78f631
 ElabTotal.UncheckedEntryAdmissionV2	132868
 ElabTotal.UncheckedNegationEntryV2	2726	c06a57018b78f631
@@ -419,7 +420,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48213	c06a57018b78f631
+Goals.OffCriticalPath	48219	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -430,7 +431,7 @@ Goals.PartialVerificationSound	7117	c06a57018b78f631
 Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
-Goals.ProseCalibrated	5708	c06a57018b78f631
+Goals.ProseCalibrated	5707	c06a57018b78f631
 Goals.RecursiveDecreases	4923	c06a57018b78f631
 Goals.ReentrancyShowcase	53631	c06a57018b78f631
 Goals.Shrink	16
@@ -1041,6 +1042,7 @@ TotalSpecs.Escrow	95586	c06a57018b78f631
 TotalSpecs.EtherGame	466787	c06a57018b78f631
 TotalSpecs.FeeOnTransfer	107896	c06a57018b78f631
 TotalSpecs.FeeSplit	635539	c06a57018b78f631
+TotalSpecs.Fibonacci	38545	c06a57018b78f631
 TotalSpecs.FixedRateVault	443048	c06a57018b78f631
 TotalSpecs.FunctionModifier	361322	c06a57018b78f631
 TotalSpecs.HardhatToken	455918	c06a57018b78f631

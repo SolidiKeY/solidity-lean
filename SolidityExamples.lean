@@ -443,6 +443,7 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.WeightedCut
 import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.TryDecreases
+import Solidity.Examples.ElabTotal.TryDecreasesV2
 import Solidity.Examples.ElabTotal.UncheckedClosedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 import Solidity.Examples.ElabTotal.UncheckedNegationEntryV2
@@ -1378,6 +1379,7 @@ import Solidity.Examples.TotalSpecs.Escrow
 import Solidity.Examples.TotalSpecs.EtherGame
 import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
+import Solidity.Examples.TotalSpecs.Fibonacci
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.HardhatToken
