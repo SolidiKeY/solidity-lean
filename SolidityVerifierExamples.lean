@@ -270,6 +270,7 @@ import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.ElabSurface
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.CleanTailFlow
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
@@ -457,7 +458,6 @@ import Solidity.Examples.Tactics.Calls
 import Solidity.Examples.Tactics.Chains
 import Solidity.Examples.Tactics.Checked
 import Solidity.Examples.Tactics.CheckedBlock
-import Solidity.Examples.Tactics.CleanTail
 import Solidity.Examples.Tactics.ComputedRevert
 import Solidity.Examples.Tactics.Constructors
 import Solidity.Examples.Tactics.ContractWorld
