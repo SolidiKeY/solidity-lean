@@ -178,6 +178,13 @@ private theorem keeps_list {F : RawExpr → Except String RawExpr} {as : List Ra
     (h : ∀ a ∈ as, Keeps u F a) : Obs (as.mapM F) (counts u · ≤ counts u as) :=
   obs_mapM fun a ha b hb => Nat.le_trans (h a ha b hb) (member_le ha)
 
+/-- A pass keeps the atoms, by its equations `h`. -/
+local macro "atoms " h:term : tactic => `(tactic|
+  (have ⟨num, name, bool, env⟩ := $h
+   unfold Keeps
+   first | rw [num] | rw [name] | rw [bool] | rw [env]
+   exact obs_pure (Nat.le_refl _)))
+
 /-! ## `fnPure` -/
 
 private theorem extMember_count {e r : RawExpr} {g : String}
@@ -316,11 +323,7 @@ private theorem fnPure_keeps (e : RawExpr) : Keeps u (fnPure C Γ) e := by
   have list (as : List RawExpr) (hs : RawExpr.nodesList as < e.nodes) := keeps_list (u := u)
     fun a ha => ih a (Nat.lt_of_le_of_lt (RawExpr.nodes_lt_of_mem ha) hs)
   cases e with
-  | num | name | bool | env =>
-    have ⟨num, name, bool, env⟩ := fnPure_other C Γ
-    unfold Keeps
-    first | rw [num] | rw [name] | rw [bool] | rw [env]
-    exact obs_pure (Nat.le_refl _)
+  | num | name | bool | env => atoms fnPure_other C Γ
   | field a m => exact fn_field N a m ih
   | call f as => exact fn_call N f as ih
   | _ =>
@@ -450,11 +453,7 @@ private theorem bytesPure_keeps (e : RawExpr) : Keeps u (bytesPure C Γ) e := by
     fun b hb => toBytesAt_count N n o e b hb
   have one := bytesAt_count N
   cases e with
-  | num | name | bool | env =>
-    have ⟨num, name, bool, env⟩ := bytesPure_other C Γ
-    unfold Keeps
-    first | rw [num] | rw [name] | rw [bool] | rw [env]
-    exact obs_pure (Nat.le_refl _)
+  | num | name | bool | env => atoms bytesPure_other C Γ
   | call f as =>
     by_cases hf : f = "#array"
     · exact fun _ h => by rw [hf, bytesPure_call_array] at h; cases h; rw [hf]; exact Nat.le_refl _
