@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
 
 /-! # The call tail at the landed potential, under any first component
 
