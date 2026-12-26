@@ -293,6 +293,7 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreases.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Decode
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
