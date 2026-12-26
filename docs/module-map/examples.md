@@ -359,10 +359,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Summaries/StorageChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/Support.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
-| `Examples/CallFrames/{Transfer,BurnFrom}.lean` | [dv1-effectful-call-frames.md](examples.d/dv1-effectful-call-frames.md) |  |
-| `Examples/CallFrames/{Carried,Kept}.lean` | [dv1-effectful-call-frames.md](examples.d/dv1-effectful-call-frames.md) |  |
-| `Examples/CallFrames/{Bodies,Callees,Frames,Known,Locations,SameRuns,Steps,Views}.lean` | [dv1-effectful-call-frames.md](examples.d/dv1-effectful-call-frames.md) |  |
-| `Examples/CallFrames/Checks.lean` | [dv1-effectful-call-frames.md](examples.d/dv1-effectful-call-frames.md) |  |
 | `Examples/DecreasesSpec/Measures.lean` | [dv10a-function-decreases-core.md](examples.d/dv10a-function-decreases-core.md) |  |
 | `Examples/DecreasesSpec/Groups.lean` | [dv10a-function-decreases-core.md](examples.d/dv10a-function-decreases-core.md) |  |
 | `Examples/TotalRecursion/Functions.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
