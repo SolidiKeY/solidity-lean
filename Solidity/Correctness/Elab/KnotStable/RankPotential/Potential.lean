@@ -46,6 +46,9 @@ statement only the call itself is bounded (`potential_callStatement`), not its p
 `Potential/Layered/` has measures of an expression for a potential in a lexicographic order, which
 `narrow_conflict` does not exclude. No such potential is defined there yet, and no request is bounded.
 
+The modules under `Potential/Layered/` are to give a potential in a lexicographic order, which
+`narrow_conflict` does not exclude. They do not bound every request yet.
+
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabAgree
