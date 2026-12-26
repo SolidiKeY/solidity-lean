@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/ElabTotal/TryDecreasesV2.lean:Solidity.Examples.ElabTotal.TryDecreasesV2.pair_try": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/TryDecreasesV2.lean:Solidity.Examples.ElabTotal.TryDecreasesV2.tryCall_of_V2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

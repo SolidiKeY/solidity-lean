@@ -326,7 +326,7 @@ ElabTotal.CallDecreasesV2	791	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.DeclaredCallValue	10453	c06a57018b78f631
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
-ElabTotal.HoistBuiltinDecreases	74643	c06a57018b78f631
+ElabTotal.HoistBuiltinDecreases	102070	c06a57018b78f631
 ElabTotal.HoistCallTailDecreases	46521	c06a57018b78f631
 ElabTotal.HoistCallTailDecreasesV2	42915	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
@@ -350,12 +350,13 @@ ElabTotal.ModifiedCallbackClosureV2	122583	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2.Unreserved	3681	c06a57018b78f631
 ElabTotal.RankPotential	14043	c06a57018b78f631
 ElabTotal.ReceiverPushDecreases	11738	c06a57018b78f631
+ElabTotal.ReceiverPushDecreasesV2	10379	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StatementPreprocessingControl	15024	c06a57018b78f631
 ElabTotal.StmtArmConditional	38226	c06a57018b78f631
 ElabTotal.StmtClosureCongruence	1925	c06a57018b78f631
 ElabTotal.StmtConditional	124795	c06a57018b78f631
-ElabTotal.StmtDecreases	113194	c06a57018b78f631
+ElabTotal.StmtDecreases	115145	c06a57018b78f631
 ElabTotal.StmtTraceExistence	639711	c06a57018b78f631
 ElabTotal.StmtTraceExistence.Final	71229	c06a57018b78f631
 ElabTotal.StmtTraceExistence.Hoist	10174	c06a57018b78f631
@@ -363,6 +364,7 @@ ElabTotal.StmtTraceExistence.IntermediateV2	13115	c06a57018b78f631
 ElabTotal.StmtTraceExistence.WeightedCut	36553	c06a57018b78f631
 ElabTotal.StmtTryConditional	18239
 ElabTotal.TryDecreases	15099	c06a57018b78f631
+ElabTotal.TryDecreasesV2	18403	c06a57018b78f631
 ElabTotal.UncheckedClosedPublicEntryV2	20998	c06a57018b78f631
 ElabTotal.UncheckedEntryAdmissionV2	132868
 ElabTotal.UncheckedNegationEntryV2	2726	c06a57018b78f631
@@ -419,7 +421,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48213	c06a57018b78f631
+Goals.OffCriticalPath	48266	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -445,7 +447,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13813	c06a57018b78f631
+Goals.VerifierPackageIndependent	13848	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -693,6 +695,7 @@ Reentrancy.CrossFunction	87472	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
 Reentrancy.NoLock	5072	c06a57018b78f631
 Reentrancy.Position	8233	c06a57018b78f631
+Reentrancy.PushPull	553296	c06a57018b78f631
 Reentrancy.ReadOnly	242494	c06a57018b78f631
 Reentrancy.Vault	353817	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
@@ -1015,11 +1018,14 @@ TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.AccessControl	726417	c06a57018b78f631
 TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
+TotalSpecs.ArrayRemoveByShifting	126786	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
 TotalSpecs.BondingCurve	142367	c06a57018b78f631
+TotalSpecs.BubbleSort	249154	c06a57018b78f631
 TotalSpecs.Burnable	1548546	c06a57018b78f631
+TotalSpecs.ByteAt	208329	c06a57018b78f631
 TotalSpecs.CappedSupply	308057	c06a57018b78f631
 TotalSpecs.CeilDiv	321601	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
@@ -1038,12 +1044,17 @@ TotalSpecs.Escrow	95586	c06a57018b78f631
 TotalSpecs.EtherGame	466787	c06a57018b78f631
 TotalSpecs.FeeOnTransfer	107896	c06a57018b78f631
 TotalSpecs.FeeSplit	635539	c06a57018b78f631
+TotalSpecs.Fibonacci	38545	c06a57018b78f631
 TotalSpecs.FixedRateVault	443048	c06a57018b78f631
 TotalSpecs.FunctionModifier	361322	c06a57018b78f631
 TotalSpecs.HardhatToken	455918	c06a57018b78f631
 TotalSpecs.HexDigit	220842	c06a57018b78f631
+TotalSpecs.InsertionSort	85306	c06a57018b78f631
+TotalSpecs.IsSorted	49335	c06a57018b78f631
+TotalSpecs.IterableMapping	169115	c06a57018b78f631
 TotalSpecs.KingOfEther	457956	c06a57018b78f631
 TotalSpecs.LinearInterest	273960	c06a57018b78f631
+TotalSpecs.LinearSearch	55311	c06a57018b78f631
 TotalSpecs.LinkedList	123032	c06a57018b78f631
 TotalSpecs.Log2	35716	c06a57018b78f631
 TotalSpecs.MinMax	612180	c06a57018b78f631
@@ -1059,10 +1070,14 @@ TotalSpecs.OpenTryStorage	158511	c06a57018b78f631
 TotalSpecs.OpenWordOperations	179741	c06a57018b78f631
 TotalSpecs.Ownable2Step	328195	c06a57018b78f631
 TotalSpecs.PaymentSplitter	106415	c06a57018b78f631
+TotalSpecs.PrefixSums	86079	c06a57018b78f631
 TotalSpecs.Queue	180420	c06a57018b78f631
+TotalSpecs.Reverse	100153	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
+TotalSpecs.Rotate	48226	c06a57018b78f631
 TotalSpecs.Saturating	632402	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
+TotalSpecs.SliceCopy	179965	c06a57018b78f631
 TotalSpecs.SolmateERC20	2971834	c06a57018b78f631
 TotalSpecs.Sqrt	178432	c06a57018b78f631
 TotalSpecs.StaticDispatch	103763	c06a57018b78f631
