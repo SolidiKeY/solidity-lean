@@ -58,6 +58,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.layered_loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.layered_memberBounds": [
   "Classical.choice",
   "Quot.sound",
