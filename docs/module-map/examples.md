@@ -531,6 +531,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
+| `Examples/TotalSpecs/EtherWallet.lean` | [ts6o-ether-wallet-total.md](examples.d/ts6o-ether-wallet-total.md) |  |
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [ts7d-open-word-operations.md](examples.d/ts7d-open-word-operations.md) |  |
 | `Examples/TotalSpecs/TokenERC20.lean` | [ts7g-token-erc20-termination.md](examples.d/ts7g-token-erc20-termination.md) |  |
