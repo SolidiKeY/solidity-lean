@@ -262,10 +262,25 @@ def tracked_pins():
 
 
 def pin_text(w, head, errors):
-    """The pin inventory's text, or None in a tree that never had one; absent fragments are an error."""
-    if not has_pins(w) and not tracked_pins() and not (head and has_pins(head)): return None
+    """The pin inventory's text, or None in a tree without the pin checker; absent fragments are an error."""
+    if not (has_pins(w) or tracked_pins() or (head and has_pins(head)) or "scripts/check-axiom-pins.mjs" in w.files): return None
     if not has_pins(w): errors.append(f"no pin fragments under {' or '.join(PIN_FRAGMENT_ROOTS)}"); return None
     return generate(w, PINS, PIN_FRAGMENT_ROOTS[0], "json", errors)
+
+
+def merge_only_pins(sides, merged):
+    """Pins the merge result's own combined file (index/worktree, or HEAD) holds and no side or fragment does."""
+    texts = [Tree("HEAD").read(PINS)]
+    if tracked_pins() and os.path.isfile(PINS): texts.append(pathlib.Path(PINS).read_text())
+    known = [unique_json(t.read(PINS) or "{}") for t in sides] + [merged]
+    lost = []
+    for text in filter(None, texts):
+        if re.search(r"^<<<<<<< ", text, re.M): continue  # an unedited textual conflict of the two sides
+        try: have = unique_json(text)
+        except ValueError as e: raise Error(f"invalid combined pin inventory in the merge result: {e}")
+        if not isinstance(have, dict): raise Error("the merge result's combined pin inventory is not an object")
+        lost += [k for k, v in have.items() if k not in lost and not any(d.get(k) == v for d in known)]
+    return lost
 
 
 def refuse_tracked_pins(want):
@@ -323,6 +338,7 @@ def write_mode(check, force):
     if errors:
         for e in errors: print("fragments: " + e, file=sys.stderr)
         return 2
+    if os.path.islink(PINS) and PINS in out: os.remove(PINS)  # replace the local copy, not its target
     for c, s in out.items(): pathlib.Path(c).parent.mkdir(parents=True, exist_ok=True); pathlib.Path(c).write_bytes(s.encode())
     if check and stale: print("fragments: stale combined files; run scripts/coord-tools/fragments.sh", file=sys.stderr)
     return 1 if (check and stale) or refused else 0
@@ -410,11 +426,16 @@ def resolve(lane, ours_lane):
                             known.update(lines(generate(prior, c, d, kind, [], project=project)))
                 ok &= apply_md(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own, known)
             else:
-                ok &= apply_json(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own)
+                ok &= apply_json(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own,
+                                 fragment_op(tb)["merged"] if has_pins(tb) else unique_json(tb.read(c) or "{}"))
         if not ok: left.add(c); continue
         errors = []; w = Tree(); text = generate(w, c, d, kind, errors)
         if errors: notes += errors; left.add(c); continue
         if kind == "json":
+            lost = merge_only_pins([t for t, _ in sides], json.loads(text))
+            if lost:
+                notes.append(f"{c}: {len(lost)} pin(s) only in the merge result; record them in fragments first: " + ", ".join(lost[:3]))
+                left.add(c); continue
             # Both sides' pins are in the fragments now: the combined file stays deleted.
             git("rm", "-q", "-f", "--cached", "--ignore-unmatch", "--", c)
             pathlib.Path(c).unlink(missing_ok=True)
@@ -521,7 +542,12 @@ def apply_md(w, c, d, gen, comb, name, notes, own, known=()):
     return True
 
 
-def apply_json(w, c, d, gen, comb, name, notes, own):
+def apply_json(w, c, d, gen, comb, name, notes, own, base=None):
+    """Move the pins `comb` adds to or drops from `gen` into the working fragments.
+
+    A pin the side added since `base` that the merged fragments lack (a fragment
+    conflict resolved without it) is carried too: the other side cannot have removed it.
+    """
     try: a, b = unique_json(gen), unique_json(comb)
     except ValueError as e: notes.append(f"{c}: {name}'s file is not JSON ({e}); left"); return False
     try:
@@ -530,6 +556,8 @@ def apply_json(w, c, d, gen, comb, name, notes, own):
     except Error as e: notes.append(str(e)); return False
     desired = dict(cur); ok = True; ignored = []
     for k, v in b.items():
+        if own and base is not None and a.get(k) == v and k not in cur and k not in base:
+            desired[k] = v; notes.append(f"{c}: {name}: carried {k}, missing from the merged fragments")
         if a.get(k) == v or cur.get(k) == v: continue
         if own and k in a: ignored.append(k); continue
         if k in cur and (own or cur[k] != a.get(k)):

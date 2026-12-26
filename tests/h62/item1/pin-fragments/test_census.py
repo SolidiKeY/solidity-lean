@@ -226,6 +226,35 @@ class StorageIntegration(unittest.TestCase):
         self.assertIn(NEW_KEY + " changed on both sides",output)
         self.assertIn(census.INVENTORY,self.git("diff","--name-only","--diff-filter=U"))
         self.assertEqual(json.loads((self.root / NEW_PATH).read_text()),{NEW_KEY:["Quot.sound"]})
+    def test_pin_only_in_the_merge_result_is_refused(self):
+        self.branch("lane",self.tracked,{census.INVENTORY:{KEY:[],NEW_KEY:[]}})
+        extra = json.dumps({KEY:[],NEW_KEY:[],"Solidity/W.lean:w":[]})
+        for commit in (False, True):
+            with self.subTest(commit=commit):
+                self.git("checkout","-q",self.trunk)
+                self.git("checkout","-qB","result"); self.merge_conflict("result","lane")
+                self.put(census.INVENTORY,extra)
+                if commit: self.git("add",census.INVENTORY); self.git("commit","-qm","Merge lane")
+                self.assertIn("only in the merge result",self.resolve("lane","ours",1))
+                self.assertEqual((self.root / census.INVENTORY).read_text(),extra)
+                self.git("reset","-q","--hard"); self.git("clean","-qfd")
+    def test_pin_dropped_by_a_hand_resolved_fragment_is_carried(self):
+        a, b = "Solidity/F.lean:a", "Solidity/F.lean:b"
+        self.branch("lane",self.tracked,{LEGACY:{KEY:[],a:[]},census.INVENTORY:{KEY:[],a:[]}})
+        self.branch("current",self.trunk,{LEGACY:{KEY:[],b:[]}})
+        self.merge_conflict("current","lane")
+        self.git("checkout","--ours",LEGACY); self.git("add",LEGACY)
+        self.assertIn("carried " + a,self.resolve("lane","current")); self.assert_deleted()
+        self.assertEqual(json.loads((self.root / LEGACY).read_text()),{KEY:[],a:[],b:[]})
+    def test_absent_roots_in_a_checkout_with_the_checker_fail(self):
+        self.git("rm","-q",LEGACY); self.put("scripts/check-axiom-pins.mjs","// checker\n")
+        self.git("add","."); self.git("commit","-qm","no fragments")
+        for check in (True, False): self.assertEqual(self.write(check)[0],2)
+    def test_write_replaces_a_symbolic_local_copy(self):
+        self.put("target","keep"); (self.root / census.INVENTORY).symlink_to(self.root / "target")
+        self.assertEqual(self.write(False)[0],0)
+        self.assertEqual((self.root / "target").read_text(),"keep")
+        self.assertEqual(json.loads((self.root / census.INVENTORY).read_text()),{KEY:[]})
     def test_malformed_combined_side_is_refused(self):
         self.branch("lane",self.tracked,{census.INVENTORY:"{"})
         self.merge_conflict(self.trunk,"lane")
