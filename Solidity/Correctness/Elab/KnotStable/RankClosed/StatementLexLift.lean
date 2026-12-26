@@ -6,7 +6,7 @@ import Solidity.Correctness.Elab.KnotStable.TryDecreases
 # The statement bounds at a lexicographic pair with any first component
 
 `pair d q` puts a first component `d`, in any type with a well-founded relation, before a second
-part `q` in `Nat`. **Every result here is conditional on `d`**: the plan step
+part `q` in `Nat`. **Every lift here is conditional on `d`**: the plan step
 `et3r-rank-potential-bounds-rest` supplies `d`, and `et3r-rank-closed-stmt` discharges the hypotheses.
 
 * `Falls`: `d` drops, or `d` is equal and `q` drops. This is the order of the pair (`rel_iff`), so
@@ -18,10 +18,11 @@ part `q` in `Nat`. **Every result here is conditional on `d`**: the plan step
 * `Potential`: `block`, `branch`, `body`, `unchecked` and `checked` at `pair d (potential C)`, where
   `d` only `Stays`: it drops or is equal. `const` shows that a constant `d` meets the hypotheses.
 
-A lift takes the leading variables of its field (the entry) as arguments and speaks of that entry
-only; the field in full is the lift at every entry. No lift assumes another field, and
-`Falls.first` needs nothing of `q`. So `own`, `clause` and `loop`, which fail for `potential` alone
-(`own_conflict`, beside `MemberBounds`; `clause_fails`, `loop_fails`), can still come from `d`.
+A lift takes the leading variables of its field as arguments and speaks of those values only; the
+field in full is the lift at all values. No lift assumes another field, and `Falls.first` needs
+nothing of `q`. So `clause` and `loop`, which fail for `potential` alone (`clause_fails`,
+`loop_fails`), and `own`, the one field that the proof of `own_conflict` refutes from
+`MemberBounds` at `Within`, can still come from `d`.
 
 No final potential or output relation is chosen, no `d` is shown to pay where `potential` does not,
 and nothing here proves `Solidity.Goals.elabKernelTotal`.
