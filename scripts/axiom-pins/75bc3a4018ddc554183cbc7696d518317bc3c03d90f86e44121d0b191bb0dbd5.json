@@ -1,0 +1,57 @@
+{
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.Check.doLoop_diverges": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.Check.doLoop_partial": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.Check.forLoop_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.doWhile_invariant": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.doWhile_measure": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.doWhile_partial": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.doWhile_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.loop_invariant": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.loop_measure": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.loop_partial": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LoopInvariant.lean:Solidity.SurfaceLoop.loop_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
