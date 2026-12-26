@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.InventorySequential
 import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.InventoryAliasControls
 import Solidity.Yul.Views.InventoryErrorControls

@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.Generic.InventoryCodec
+import Solidity.Yul.Views.InventorySequential
 import Solidity.Yul.Views.InventoryOrder
 
 /-! Visit-order transport for the actual pure inventory decoder and actual

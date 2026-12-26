@@ -100,6 +100,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/Views/Generic/InventoryHistory.lean` | [ownership-generic.md](yul.d/ownership-generic.md) |  |
 | `Yul/Views/Generic/Interface.lean` | [ownership-generic.md](yul.d/ownership-generic.md) |  |
 | `Yul/Views/Generic/Traversal.lean` | [ownership-generic.md](yul.d/ownership-generic.md) |  |
+| `Yul/Views/InventorySequential.lean` | [ownership-generic.md](yul.d/ownership-generic.md) |  |
 | `Yul/Layout/Instances/Allocation.lean` | [runtime-layout-allocation-instances.md](yul.d/runtime-layout-allocation-instances.md) |  |
 | `Examples/YulLayout/InstancesAllocation.lean` | [runtime-layout-allocation-instances.md](yul.d/runtime-layout-allocation-instances.md) |  |
 | `Yul/Layout/Alloc.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |

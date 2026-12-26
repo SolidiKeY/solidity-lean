@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.InventorySequential
 import Solidity.Yul.Views.NominalInventoryPreparation
 import Solidity.Yul.Views.NominalInventoryDynamicControls
 import Solidity.Yul.Views.NominalInventoryUnchangedControls
