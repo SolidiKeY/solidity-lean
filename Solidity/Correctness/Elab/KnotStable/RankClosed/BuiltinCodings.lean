@@ -15,22 +15,26 @@ which a hoisted value has a `g` at most that of its input (always a hypothesis h
 * `generated_value`, `early_value`: so has a generated statement, at each constructor of
   `Generated R` and `EarlyGenerated R`. Its value is `LoopCodings.peak g`, the maximum of `g`
   over its expressions and nested statements;
-* `member_noRise`, `early_noRise`: both as inequalities on a component `Call → ElabScope → Nat`.
+* `member_noRise`, `early_noRise`: both as inequalities on a component `Call → ElabScope → Nat`
+  that equals the measure on expressions and is at most `peak` on the generated statements.
 
-The two request relations are raw syntax and admit more than production requests: `ecrecover` at
-any number of arguments, a byte prefix of width zero, and a built-in whose name the scope
-declares. Production needs four arguments, a width from 1 to 32 and an undeclared name. So a
-condition or a counterexample below is about these relations, not about a run of production.
+The relations of requests and of generated statements are raw syntax and admit more than
+production does. For example they admit `ecrecover` at any number of arguments, where production
+needs four; a byte prefix of width zero or of a width other than the one in its name; `erc7201` of
+a byte literal, which production folds; and a built-in whose name the scope declares, which
+production does not treat as the built-in. So the conditions and counterexamples below are about
+the relations, not about runs of production.
 
-The last three fields of `Conditions` assume of `g` what `named`, `ecrecover` and `erc7201` need.
+`Conditions` suffices for these relations; it is not shown to be necessary for them. Its last
+three fields assume of `g` the inequality at `named`, `ecrecover` and `erc7201`.
 `count u` sums `u f` over the calls of an expression. It meets `Conditions` exactly when `u` meets
 `Charges` (`count_conditions_iff`), and so does the nesting depth (`depth_conditions_iff`).
-A count that charges `ecrecover` or `erc7201` less than the calls in its request is raised
-(`ecrecover_raises`, `erc7201_raises`). `reserve u` charges both names for them. It suffices where
-casts and byte literals are free (`reserve_charges`), and is the least of the sufficient charges
-that are nowhere below `u` (`reserve_least`). The landed `OutputCodings.codings sc` needs it
-exactly where `sc` does not declare `abi.encode` (`codings_conditions_iff`); with it the
-conditions hold in every scope (`codings_reserved`).
+Where `u` charges `ecrecover` or `erc7201` less than the calls in its request, `count u` is raised
+(`ecrecover_raises`, `erc7201_raises`). `reserve u` charges both names for them. It meets `Charges`
+where casts and byte literals are free (`reserve_charges`), and is then the least that does among
+the charges nowhere below `u` (`reserve_least`). The landed `OutputCodings.codings sc` meets
+`Conditions` exactly where `sc` declares `abi.encode` (`codings_conditions_iff`); with its charges
+reserved it does in every scope (`codings_reserved`).
 
 The statements written by encoders and decoders are not treated, no potential is defined, and
 nothing here proves `Solidity.Goals.elabKernelTotal`.
@@ -45,7 +49,8 @@ open LoopCodings (peak peaks most)
 def ordered (gs ns : List String) (args : List RawExpr) : List RawExpr :=
   gs.map fun g => (lookupBy g (ns.zip args)).getD (.num 0)
 
-/-- **What `MemberRequest`, `EarlyRequest` and the generated statements need of a measure.** -/
+/-- **Conditions on a measure that suffice** for `MemberRequest`, `EarlyRequest`, `Generated` and
+`EarlyGenerated`. -/
 structure Conditions (g : RawExpr → Nat) : Prop where
   /-- No constructor is below one of its direct subexpressions. -/
   part : ∀ e a, a ∈ e.parts → g a ≤ g e
@@ -53,8 +58,8 @@ structure Conditions (g : RawExpr → Nat) : Prop where
   quiet : ∀ e, ElabHoist.structural e = true → (∀ a ∈ e.parts, g a = 0) → g e = 0
   /-- A literal of bytes. -/
   bytes : ∀ bs, g (.bytesLit bs) = 0
-  /-- The conversions of a byte prefix: `uint8`, …, `uint248`, `uint`, and `uint0`, which
-  `EarlyRequest` admits and production never writes. -/
+  /-- A conversion `uint8`, …, `uint248`, `uint` of a value that is zero, as a byte prefix makes.
+  `EarlyRequest` also admits width zero, `uint0`, which production rejects. -/
   cast : ∀ n a, n ≤ 32 → g a = 0 → g (.call (tyName .uint (8 * n)) [a]) = 0
   /-- A named construction pays for the positional call, each argument used once. -/
   named : ∀ f gs ns args, gs.Nodup → g (.call f (ordered gs ns args)) ≤ g (.named f ns args)
@@ -222,7 +227,7 @@ private theorem noRise_of {Q : RawExpr → RawExpr → Prop} {G : RawExpr → Ra
     fun sc e s h => by rw [hoist]; exact Nat.le_trans (stmt sc e s h) (statement sc e s h)⟩
 
 /-- **The hypotheses on a first component `d` at `MemberRequest C` and `Generated R`**, where
-`d` is `m sc` on expressions and at most its value on the generated statements. -/
+`d` is `m sc` on expressions and at most `peak (m sc)` on the generated statements. -/
 theorem member_noRise (C : Contract) (c : ∀ sc, Conditions (m sc))
     (out : ∀ sc e e', R e e' → m sc e' ≤ m sc e) (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
     (stmt : ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ peak (m sc) s) :
@@ -241,7 +246,8 @@ theorem early_noRise (c : ∀ sc, Conditions (m sc))
 /-! ## Counts of calls -/
 
 mutual
-/-- The calls of an expression, each charged `u` at its name, summed over all subexpressions. -/
+/-- The calls of an expression, each charged `u` at its name, summed over all subexpressions.
+`LoopCodings.calls` is the same sum where every charge is zero or one. -/
 def count (u : String → Nat) : RawExpr → Nat
   | .num _ | .name _ | .bool _ | .env _ => 0
   | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => count u a
@@ -255,7 +261,7 @@ def counts (u : String → Nat) : List RawExpr → Nat
   | a :: args => count u a + counts u args
 end
 
-/-- **What the names of the requested calls must be charged.** -/
+/-- **The charges at which a count of calls meets `Conditions`** (`count_conditions_iff`). -/
 structure Charges (u : String → Nat) : Prop where
   bytes : u bytesLitName = 0
   cast : ∀ n, n ≤ 32 → u (tyName .uint (8 * n)) = 0
@@ -327,7 +333,7 @@ theorem count_conditions (h : Charges u) : Conditions (count u) where
     have := h.slot
     rw [slot_count]; simp only [count, counts]; omega
 
-/-- **`Charges` is exactly what a count needs.** -/
+/-- **A count of calls meets `Conditions` exactly when its charges meet `Charges`.** -/
 theorem count_conditions_iff : Conditions (count u) ↔ Charges u where
   mpr := count_conditions
   mp c :=
@@ -373,7 +379,8 @@ theorem reserve_charges (bytes : u bytesLitName = 0)
   recover := Nat.le_max_right _ _
   slot := Nat.le_max_right _ _
 
-/-- **The correction is the least one**: all charges above `u` that suffice are above it. -/
+/-- **No smaller correction meets `Charges`**: charges that do, and are at least `u` at every name,
+are at least `reserve u`. That `reserve u` itself meets them is `reserve_charges`. -/
 theorem reserve_least {v : String → Nat} (h : Charges v) (above : ∀ f, u f ≤ v f) (f : String) :
     reserve u f ≤ v f := by
   have := h.recover
@@ -410,9 +417,9 @@ theorem depth_conditions (h : Charges u) : Conditions (OutputCodings.count u) wh
     case tuple args => exact Nat.le_zero.mp (ElabV3.potentials_le _ _ _ fun a ha => Nat.le_of_eq (hz a ha))
     all_goals first | simp only [hz, Nat.max_self] | cases st
   bytes bs := by
-    have : ElabV3.exprPotentials (callWeights u) (bs.map .num) ≤ 0 := ElabV3.potentials_le _ _ _ fun a ha => by
-      obtain ⟨n, _, rfl⟩ := List.mem_map.mp ha; exact Nat.le_refl _
-    simp only [RawExpr.bytesLit, OutputCodings.count, ElabV3.exprPotential, at_weights, h.bytes]; omega
+    have := ElabV3.bytesLit_potential_le (callWeights u) bs
+    simp only [at_weights, h.bytes] at this
+    exact Nat.le_zero.mp this
   cast n a hn ha := by
     simp only [OutputCodings.count, ElabV3.exprPotential, at_weights, ElabV3.exprPotentials, h.cast n hn] at *; omega
   named f gs ns args _ := by
@@ -424,7 +431,7 @@ theorem depth_conditions (h : Charges u) : Conditions (OutputCodings.count u) wh
     simp only [erc7201Synth, OutputCodings.count, ElabV3.exprPotential, at_weights,
       ElabV3.exprPotentials]; omega
 
-/-- **`Charges` is exactly what the nesting depth needs.** -/
+/-- **The nesting depth meets `Conditions` exactly when its charges meet `Charges`.** -/
 theorem depth_conditions_iff : Conditions (OutputCodings.count u) ↔ Charges u where
   mpr := depth_conditions
   mp c :=
