@@ -1,12 +1,14 @@
 import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 
 /-!
 # The landed bounds at a lexicographic pair with any first component
 
-`pair d q` puts a first component `d` before a potential `q`, both in `Nat`. **Every bound
-on a pair here is conditional on `d`**: the plan step `et3r-rank-potential-bounds` chooses the first
-component and supplies its hypotheses. The only one shown to meet them here is a constant.
+`pair d q` (`CallLexLift.pair`) puts a first component `d` before a potential `q`, both in
+`Nat`. **Every bound on a pair here is conditional on `d`**: the plan step
+`et3r-rank-potential-bounds` chooses the first component and supplies its hypotheses. The
+only one shown to meet them here is a constant.
 
 * `lex_trans`: the lexicographic order of two transitive orders is `Transitive`;
 * `pair_bounds_iff`: `BuiltinBoundsV2` at the pair, exactly when at each request and each
@@ -16,7 +18,8 @@ component and supplies its hypotheses. The only one shown to meet them here is a
 * `bounds_narrow`, `early_narrow`: the bounds carry over to a narrower output relation;
 * `pair_potential_bounds`, `pair_potential_early`: the statements of `RankOpen.bounds` and
   `RankOpen.early` at `pair d (potential C)`, for every relation that implies `Within C`;
-* `pair_callValueBounds`: the seven fields of `CallArm.CallValueBounds` at the pair;
+* `pair_callValueBounds`: the seven fields of `CallArm.CallValueBounds` at the pair, for every
+  supply of fresh names (`FreshNames`);
 * `noRise_const`, `callValueNoRise_const`: a constant `d` meets the hypotheses, and the
   bounds of the pair are then those of `q` (`const_bounds_iff`, `const_callValueBounds_iff`).
 
@@ -25,6 +28,7 @@ No final potential or output relation is chosen here, the fields `outputs`, `rou
 -/
 namespace Solidity.ElabKnotLaws.RankPotential.LexLift
 open Semantics ElabV2 ElabAgree ElabAgree.HoistBuiltinDecreases RankCompose CallArm
+open RankClosed.CallLexLift (pair falls_iff)
 
 variable {C : Contract} {Q Q' : RawExpr → RawExpr → Prop} {G G' : RawExpr → RawStmt → Prop}
   {R R' : RawExpr → RawExpr → Prop} {d q : Call → ElabScope → Nat}
@@ -46,17 +50,6 @@ theorem lex_trans {α β : Type} [WellFoundedRelation α] [WellFoundedRelation �
 /-- The instance the pair potentials use. -/
 theorem pair_trans : Transitive (Nat × Nat) := lex_trans Nat.lt_trans Nat.lt_trans
 
-/-- The first component `d` before the potential `q`. -/
-def pair (d q : Call → ElabScope → Nat) (c : Call) (sc : ElabScope) : Nat × Nat :=
-  (d c sc, q c sc)
-
-/-- A pair drops when its first part does, or does not rise while the second drops. -/
-theorem rel_iff {a a' b b' : Nat} :
-    WellFoundedRelation.rel (a, b) (a', b') ↔ a < a' ∨ a ≤ a' ∧ b < b' := by
-  refine (Prod.lex_def (r := (· < ·)) (s := (· < ·))).trans ?_
-  dsimp only
-  omega
-
 /-! ## The bounds of the built-ins -/
 
 /-- **The condition on the first component**: it does not rise from an expression to the
@@ -73,10 +66,10 @@ theorem pair_bounds_iff : BuiltinBoundsV2 Q G (pair d q) ↔
       d (.hoist a) sc ≤ d (.hoist e) sc ∧ q (.hoist a) sc < q (.hoist e) sc) ∧
     (∀ sc e s, G e s → d (.stmt s) sc < d (.hoist e) sc ∨
       d (.stmt s) sc ≤ d (.hoist e) sc ∧ q (.stmt s) sc < q (.hoist e) sc) :=
-  ⟨fun B => ⟨fun sc e a h => rel_iff.mp (B.request sc e a h),
-      fun sc e s h => rel_iff.mp (B.statement sc e s h)⟩,
-    fun B => ⟨fun sc e a h => rel_iff.mpr (B.1 sc e a h),
-      fun sc e s h => rel_iff.mpr (B.2 sc e s h)⟩⟩
+  ⟨fun B => ⟨fun sc e a h => falls_iff.mp (B.request sc e a h),
+      fun sc e s h => falls_iff.mp (B.statement sc e s h)⟩,
+    fun B => ⟨fun sc e a h => falls_iff.mpr (B.1 sc e a h),
+      fun sc e s h => falls_iff.mpr (B.2 sc e s h)⟩⟩
 
 /-- Where `q` meets the bounds, `NoRise` is all the pair asks of `d`. -/
 theorem pair_bounds_of_noRise (w : NoRise Q G d) (B : BuiltinBoundsV2 Q G q) :
@@ -162,6 +155,13 @@ section CallValue
 variable {sc : ElabScope} {h : RawExpr} {rest : List RawExpr} {res : Option (Var × PrimTy)}
   {w : Nat} {resNew : Bool} {m n : Nat}
 
+private theorem step {i : Call} (hd : WellFoundedRelation.rel (d i sc) (m + 1))
+    (hq : WellFoundedRelation.rel (q i sc) n) :
+    WellFoundedRelation.rel (pair d q i sc) (m, n) :=
+  falls_iff.mpr (.inr ⟨Nat.le_of_lt_succ hd, hq⟩)
+
+variable [FreshNames]
+
 /-- **The condition on the first component at `#callValue(h, rest…)`**: it does not rise above
 `m`, meant as its value at the parent, at any call `CallValueBounds` lists. In `Nat` that
 is `CallValueBounds` below `m + 1`. -/
@@ -185,11 +185,6 @@ theorem callValueBounds_imp {α β : Type} [WellFoundedRelation α] [WellFounded
   memoryChain e tag dst as cands fail o ns l len fs hf :=
     imp _ (B.memoryChain e tag dst as cands fail o ns l len fs hf)
 
-private theorem step {i : Call} (hd : WellFoundedRelation.rel (d i sc) (m + 1))
-    (hq : WellFoundedRelation.rel (q i sc) n) :
-    WellFoundedRelation.rel (pair d q i sc) (m, n) :=
-  rel_iff.mpr (.inr ⟨Nat.le_of_lt_succ hd, hq⟩)
-
 /-- **Every field of `CallValueBounds` at the pair**, conditional on `d`. -/
 theorem pair_callValueBounds (D : CallValueNoRise C d sc h rest res w resNew m)
     (B : CallValueBounds C q sc h rest res w resNew n) :
@@ -209,7 +204,7 @@ theorem callValueNoRise_of_pair
     (B : CallValueBounds C (pair d q) sc h rest res w resNew (m, n)) :
     CallValueNoRise C d sc h rest res w resNew m :=
   callValueBounds_imp
-    (fun _ r => Nat.lt_succ_of_le ((rel_iff.mp r).elim Nat.le_of_lt And.left)) B
+    (fun _ r => Nat.lt_succ_of_le ((falls_iff.mp r).elim Nat.le_of_lt And.left)) B
 
 /-! ## A constant first component -/
 
@@ -223,7 +218,7 @@ theorem const_callValueBounds_iff (c : Nat) :
     CallValueBounds C (pair (fun _ _ => c) q) sc h rest res w resNew (c, n) ↔
       CallValueBounds C q sc h rest res w resNew n :=
   ⟨callValueBounds_imp fun _ r =>
-      (rel_iff.mp r).elim (fun l => absurd l (Nat.lt_irrefl c)) And.right,
+      (falls_iff.mp r).elim (fun l => absurd l (Nat.lt_irrefl c)) And.right,
     pair_callValueBounds (callValueNoRise_const c)⟩
 
 end CallValue

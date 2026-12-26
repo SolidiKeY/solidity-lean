@@ -60,13 +60,18 @@ def generated(root):
 
 class FragmentProbes(unittest.TestCase):
     def test_actual_inventory_roundtrip(self):
-        original = json.loads((ROOT / "scripts/g07-axiom-pins.json").read_text())
+        old = os.getcwd()
+        try:
+            os.chdir(ROOT)
+            original = fragments.fragment_op(fragments.Tree())["merged"]
+        finally: os.chdir(old)
+        self.assertTrue(original)
         with seeded_directory() as root:
             write_fragments(root, original)
             text, errors = generated(root)
             self.assertEqual(errors, [])
             self.assertEqual(json.loads(text), original)
-            self.assertEqual(text, (ROOT / "scripts/g07-axiom-pins.json").read_text())
+            self.assertEqual(text, fragments.canon({"x": original}, compact=True)["x"])
 
     def test_fragment_bytes_do_not_depend_on_input_order(self):
         pins = {"Solidity/F.lean:z": ["propext"], "Solidity/F.lean:a": [], "Solidity/Δ.lean:é": []}
