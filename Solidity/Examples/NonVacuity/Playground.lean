@@ -51,16 +51,18 @@ partial def quoteJson : Json → TermElabM Lean.Term
     let fields ← kvs.toArray.mapM fun (k, v) => do `(($(quote k), $(← quoteJson v)))
     `(Json.mkObj [$fields,*])
 
-def evalRequest (stx : Syntax) : TermElabM Json := do
-  let ty := mkApp2 (mkConst ``Except [levelZero, levelZero]) (mkConst ``String) (mkConst ``Json)
-  ofExcept (← unsafe evalExpr (Except String Json) ty (← elabTerm stx (some ty)))
+/-- The value of one of the two quoted requests. -/
+def requestOf (r : Ident) : TermElabM Json := do
+  let n ← realizeGlobalConstNoOverloadWithInfo r
+  let known := [(``wrongRequest, wrongRequest), (``countRequest, countRequest)]
+  ofExcept ((known.lookup n).getD (.error "not a quoted request"))
 
 /-- `parsed% r`: the JSON value `r` parses to. -/
-elab "parsed% " r:ident : term => do elabTerm (← quoteJson (← evalRequest r)) (mkConst ``Json)
+elab "parsed% " r:ident : term => do elabTerm (← quoteJson (← requestOf r)) (mkConst ``Json)
 
 /-- `captured% r i C`: the `i`th formula captured by the run on `r`, over `C`. -/
 elab "captured% " r:ident i:num C:ident : term => do
-  let (_, goals) ← ofExcept (checkWithGoals (← evalRequest r))
+  let (_, goals) ← ofExcept (checkWithGoals (← requestOf r))
   let some g := goals[i.getNat]? | throwError "no such capture"
   return Fml.quote (← elabTerm C none) g.formula
 
