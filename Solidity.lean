@@ -2296,13 +2296,17 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankCompose
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
@@ -2315,6 +2319,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.CallTail
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Loop
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Passes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Unchecked
@@ -4389,6 +4394,7 @@ import Solidity.Semantics.Surface.Laws
 import Solidity.Semantics.Surface.LoopInvariant
 import Solidity.Semantics.Surface.Lower
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
+import Solidity.Semantics.Surface.LowerCorrect.DoWhile
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTarget
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
@@ -4402,6 +4408,7 @@ import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.Relation
 import Solidity.Semantics.Surface.LowerCorrect.Sequence
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
+import Solidity.Semantics.Surface.LowerCorrect.Shape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.LowerCorrect.Straight
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
@@ -4413,6 +4420,7 @@ import Solidity.Semantics.Surface.Run
 import Solidity.Semantics.Surface.RunFuel
 import Solidity.Semantics.Surface.Syntax
 import Solidity.Semantics.Surface.Unroll
+import Solidity.Semantics.Surface.Weaken
 import Solidity.Semantics.Termination
 import Solidity.Semantics.Transient
 import Solidity.Semantics.TransientWorld
@@ -4766,6 +4774,7 @@ import Solidity.Syntax.Elab.Surface.Accepted
 import Solidity.Syntax.Elab.Surface.CheckedLaws
 import Solidity.Syntax.Elab.Surface.Elab
 import Solidity.Syntax.Elab.Surface.Plain
+import Solidity.Syntax.Elab.Surface.PlainRun
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Syntax.Elab.UncheckedNegationComputationV2
