@@ -9,13 +9,18 @@ order; the theorems here are their instances at `Nat`.
 
 This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 `StmtSelectedDecreases` itself is not concluded: only the entries named by the
-theorems are. Here an own expression must be `quiet` after the passes. `AnyHoist`, `Assign`,
-`WrapAssign`, `PushWrap`, `RefDecl`, `ValueCall`, `TupleAssign`, `Decode`, `Slice`, `CallStmt`,
-`Evaluated` and `Encode`, below `StmtDecreases`, drop that condition for a potential in `Nat`
-that also bounds what hoisting an expression requests, mostly at outputs `Within` a chosen
-relation.
+theorems are. Here an own expression must be `quiet` after the passes. The modules below
+`StmtDecreases` drop that condition for a potential that also bounds what hoisting an
+expression requests, mostly at outputs `Within` a chosen relation: `AnyHoist`, `Assign`, `RefDecl`,
+`WrapAssign` and `PushWrap` (declarations and assignments), `CallStmt`, `Evaluated`, `PushPop`
+and `ValueCall` (call statements), `CustomError`, `Encode` and `RequireError`, `TupleAssign`,
+`Decode` and `Slice`. `Encode` bounds the statements that encode an error's reference
+arguments under every callback a chosen predicate admits; whether a potential that descends
+into the encoder's loops satisfies this is not shown.
 
-Left open: `push` and `pop`; `require` with a custom error; `try` (see `TryDecreases`). -/
+Every statement form has a theorem here or in these modules, but `try`, which is treated in
+`TryDecreases`; `openFamilies` (`Families`) collects those that `StmtBounds` leaves open. The callees of call statements are exhausted by `callee_cases`. The theorems of
+`BoundsV2` take a potential in any well-founded order, the `any*` theorems only one in `Nat`. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 

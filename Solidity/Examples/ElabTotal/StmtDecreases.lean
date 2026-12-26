@@ -1,8 +1,10 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Decode
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Evaluated
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushPop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.RefDecl
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.RequireError
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Slice
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.WrapAssign
@@ -19,16 +21,16 @@ assignments only when `quiet`, and `revertRaw` is not shown at these weights. `p
 fails. Requests at zero ask nothing of the hoist arm, so this shows consistency, not a rank
 that also serves it; it is not `rankV3`.
 
-`heavyWeight` also serves the call statements of `weight_call` and the sends that forward the
-gas. Further potentials serve the families below; that one potential serves all is not shown,
-and value declarations but `uint x = 1;`, assignments and lowered loops that are not `quiet`,
-`revertRaw` and a declaration from a decoded slice have no potential here. `extraWeight` serves
-wrapped pushes and a compound assignment whose prepared operands request nothing. Reference
-declarations, and the base of a slice, are shown only at a `settled` right-hand side that
-requests nothing, and a decoded slice only where it is open already (`decodeWeight`). Tuples
-need a cost that depends on the right-hand side (`tuplePotential`): `tuple_assign` and
-`tuple_decl` assume that the pure passes do not raise that cost, and exclude slices and a scope
-that shadows function values. -/
+`heavyWeight` also serves every call statement (`weight_any_call`) and the sends that forward
+the gas. Further potentials serve the families below; that one potential serves all is not
+shown, and value declarations but `uint x = 1;`, assignments and lowered loops that are not
+`quiet`, `revertRaw` and a declaration from a decoded slice have no potential here.
+`extraWeight` serves wrapped pushes and a compound assignment whose prepared operands request
+nothing. Reference declarations, and the base of a slice, are shown only at a `settled`
+right-hand side that requests nothing, and a decoded slice only where it is open already
+(`decodeWeight`). Tuples need a cost that depends on the right-hand side (`tuplePotential`):
+`tuple_assign` and `tuple_decl` assume that the pure passes do not raise that cost, and exclude
+slices and a scope that shadows function values. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
@@ -221,12 +223,36 @@ theorem weight_call (e : RawExpr) (as : List RawExpr) (sc st memo)
   · exact anyValueCall (R := fun _ _ => True) (fun _ _ _ _ => trivial) e as sc st memo value
       fun _ _ _ => call_bounds C _ _ _ _ _
 
+/-- `push` and `pop`, on every receiver. -/
+theorem weight_member (e : RawExpr) (m : String) (as : List RawExpr) (hm : m = "push" ∨ m = "pop") (sc st memo) :
+    StmtSelectedDecreasesAt C heavyWeight (.call (.field e m) as) sc st memo := by
+  have light {i} (small : heavyWeight i sc < 200) : heavyWeight i sc < heavyWeight (.stmt (.call (.field e m) as)) sc := by
+    simpa [heavyWeight, weightAt, generated, leafWeight] using small
+  refine anyMember (R := fun _ _ => True) (fun _ _ _ _ => trivial) e m as hm sc st memo
+    (fun _ _ _ _ i request => light ?_) fun _ _ _ _ _ _ _ =>
+      ⟨light (by simp [heavyWeight, weightAt]), fun _ _ _ _ _ request => light (request_light request sc)⟩
+  rcases request with (own | ⟨_, _, _, ⟨_, _, own⟩ | ⟨_, _, _, rfl⟩⟩) | ⟨_, _, own⟩
+  · exact request_light own sc
+  · exact request_light own sc
+  · simp [heavyWeight, weightAt, generated, leafWeight]
+  · exact request_light own sc
+
 /-- `transfer` with any number of arguments. -/
 theorem weight_transfer (e : RawExpr) (as : List RawExpr) (sc st memo) :
     StmtSelectedDecreasesAt C heavyWeight (.call (.field e "transfer") as) sc st memo :=
   anyTransferArgs (R := fun _ _ => True) (fun _ _ _ _ => trivial) e as sc st memo fun _ _ _ _ i request => by
     rcases request with own | ⟨_, _, own⟩ <;>
       simpa [heavyWeight, weightAt, generated, leafWeight] using request_light own sc
+
+/-- Every call statement, with no premise on its callee. -/
+theorem weight_any_call (e : RawExpr) (as : List RawExpr) (sc st memo) :
+    StmtSelectedDecreasesAt C heavyWeight (.call e as) sc st memo := by
+  rcases callee_cases C sc e with name | builtin | ⟨_, m, rfl, rfl | own⟩ | value
+  · exact weight_call C e as sc st memo (.inl name)
+  · exact weight_call C e as sc st memo (.inr (.inl builtin))
+  · exact weight_transfer C _ as sc st memo
+  · exact weight_member C _ m as own sc st memo
+  · exact weight_call C e as sc st memo (.inr (.inr value))
 
 /-- Every value call that forwards all the gas. -/
 theorem weight_send (T : Option RawTy) (x r a : RawExpr) (sc st memo) :
@@ -677,11 +703,17 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms weight_call
 
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_member' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms weight_member
+
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_send' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms weight_send
 
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.tuple_assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms tuple_assign
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_any_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms weight_any_call
 
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.tuple_decl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms tuple_decl
