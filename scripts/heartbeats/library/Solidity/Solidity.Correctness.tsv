@@ -87,6 +87,7 @@ Elab.KnotStable.RankPotential.Potential.Statement	14119	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Unchecked	51242	c06a57018b78f631
 Elab.KnotStable.RankPotential.Weight	28793	c06a57018b78f631
 Elab.KnotStable.ReceiverPushDecreases	410443	c06a57018b78f631
+Elab.KnotStable.ReceiverPushDecreasesV2	25193	c06a57018b78f631
 Elab.KnotStable.StmtArmConditional	4468	c06a57018b78f631
 Elab.KnotStable.StmtConditional	528334	c06a57018b78f631
 Elab.KnotStable.StmtDecreases	7082	c06a57018b78f631
