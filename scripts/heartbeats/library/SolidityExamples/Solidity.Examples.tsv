@@ -326,7 +326,7 @@ ElabTotal.CallDecreasesV2	791	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.DeclaredCallValue	10453	c06a57018b78f631
 ElabTotal.HoistAssignmentEntry	76336	c06a57018b78f631
-ElabTotal.HoistBuiltinDecreases	74643	c06a57018b78f631
+ElabTotal.HoistBuiltinDecreases	102070	c06a57018b78f631
 ElabTotal.HoistCallTailDecreases	46521	c06a57018b78f631
 ElabTotal.HoistCallTailDecreasesV2	42915	c06a57018b78f631
 ElabTotal.HoistCompoundAssignmentEntry	7521	c06a57018b78f631
@@ -348,7 +348,7 @@ ElabTotal.MeasuredKnotRepair	234740	c06a57018b78f631
 ElabTotal.ModifiedCallbackAssemblyV2	1147	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2	122583	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2.Unreserved	3681	c06a57018b78f631
-ElabTotal.RankPotential	14043	c06a57018b78f631
+ElabTotal.RankPotential	18234	c06a57018b78f631
 ElabTotal.ReceiverPushDecreases	11738	c06a57018b78f631
 ElabTotal.ReceiverPushDecreasesV2	10379	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
@@ -356,7 +356,7 @@ ElabTotal.StatementPreprocessingControl	15024	c06a57018b78f631
 ElabTotal.StmtArmConditional	38226	c06a57018b78f631
 ElabTotal.StmtClosureCongruence	1925	c06a57018b78f631
 ElabTotal.StmtConditional	124795	c06a57018b78f631
-ElabTotal.StmtDecreases	113194	c06a57018b78f631
+ElabTotal.StmtDecreases	115145	c06a57018b78f631
 ElabTotal.StmtTraceExistence	639711	c06a57018b78f631
 ElabTotal.StmtTraceExistence.Final	71229	c06a57018b78f631
 ElabTotal.StmtTraceExistence.Hoist	10174	c06a57018b78f631
@@ -421,7 +421,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48251	c06a57018b78f631
+Goals.OffCriticalPath	48292	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -447,7 +447,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13845	c06a57018b78f631
+Goals.VerifierPackageIndependent	13855	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -1077,6 +1077,7 @@ TotalSpecs.RingBuffer	604435	c06a57018b78f631
 TotalSpecs.Rotate	48226	c06a57018b78f631
 TotalSpecs.Saturating	632402	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
+TotalSpecs.SliceCopy	179965	c06a57018b78f631
 TotalSpecs.SolmateERC20	2971834	c06a57018b78f631
 TotalSpecs.Sqrt	178432	c06a57018b78f631
 TotalSpecs.StaticDispatch	103763	c06a57018b78f631
