@@ -632,6 +632,7 @@ import Solidity.Examples.TotalSpecs.LinearSearch
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.MinMax
+import Solidity.Examples.TotalSpecs.ModifierOverride
 import Solidity.Examples.TotalSpecs.Mutex
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
