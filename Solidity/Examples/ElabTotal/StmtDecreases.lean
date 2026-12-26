@@ -20,10 +20,11 @@ that also serves it; it is not `rankV3`.
 
 `heavyWeight` also serves the sends that forward the gas. Further potentials serve the families
 below; that one potential serves all is not shown, and value declarations but `uint x = 1;`,
-assignments and lowered loops that are not `quiet` and `revertRaw` have no potential here.
-`extraWeight` serves wrapped pushes and a compound assignment whose prepared operands request
-nothing. Reference declarations are shown only at a `settled` right-hand side that requests
-nothing. -/
+assignments and lowered loops that are not `quiet`, `revertRaw` and a declaration from a decoded
+slice have no potential here. `extraWeight` serves wrapped pushes and a compound assignment
+whose prepared operands request nothing. Reference declarations, and the base of a slice, are
+shown only at a `settled` right-hand side that requests nothing, and a decoded slice only where
+it is open already (`decodeWeight`). -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
@@ -320,6 +321,49 @@ theorem no_memory_for_all (p : Call → ElabScope → Nat) (T : RawTy) (x : Stri
   Nat.lt_irrefl _ ((called callValueName [r, r] ⟨.inl ⟨moving, trivial⟩, fun _ _ _ => .inl ⟨moving, trivial⟩⟩).capture
     r [r] (.inl ⟨by simp, rfl⟩) T x r _ (.inl rfl) (by simp))
 
+/-- The base of a slice, at any potential, where neither hoisting it nor the declaration of what
+its hoist returns requests anything. -/
+theorem still_slice {R : RawExpr → RawExpr → Prop} (p : Call → ElabScope → Nat) (x : String) (e : RawExpr) (sc st memo)
+    (out : Within C R p) (base : ∀ i, ¬ElabAgree.HoistCallTailDecreases.Requests C R e i)
+    (still : ∀ e', R e e' → ∀ T Γ r, Prepared C sc Γ (.declMemory (.array T) x (some e')) (.declMemory (.array T) x (some r)) →
+      settled r = true ∧ ∀ i, ¬Reaches C R r i) :
+    StmtSelectedDecreasesAt C p (.declMemory (.named "#sliceBase") x (some e)) sc st memo :=
+  anySliceBase out x e st memo (fun i m => absurd m (base i))
+    (fun e' h T Γ r prep i m => absurd m ((still e' h T Γ r prep).2 i))
+    fun e' h T Γ r prep _ _ left => absurd left (uncalled (still e' h T Γ r prep).1)
+
+/-- One for a tuple assignment and nothing for any other request. -/
+def decodeWeight : Call → ElabScope → Nat
+  | .stmt (.tupleAssign ..), _ => 1
+  | _, _ => 0
+
+/-- A tuple from a slice that is already open, where the passes leave the shape of `abi.decode`. -/
+theorem slice_decode (ls : List (Option RawExpr)) (b : String) (i j : RawExpr) (ts : List RawExpr) (sc st memo)
+    (free : sc.funs.all (·.1 != "abi.decode") = true)
+    (shape : ∀ Γ r₁ r₂, (RawExpr.call "abi.decode" [viewOf ⟨b, i, j⟩, .tuple ts]).orderNamed sc.funs = .ok r₁ →
+      fnPure C Γ r₁ = .ok r₂ → ∃ d ts, r₂ = .call "abi.decode" [d, .tuple ts]) :
+    StmtSelectedDecreasesAt C decodeWeight
+      (.tupleAssign ls (.call "#sliceDecode" [.call "#sliceDesc" [.name b, i, j], .tuple ts])) sc st memo := by
+  have opening {t v pre} (h : inlineSliceOpen t (.call "#sliceDesc" [.name b, i, j]) = .ok (v, pre)) :
+      v = ⟨b, i, j⟩ ∧ pre = [] := by cases h; exact ⟨rfl, rfl⟩
+  refine anySliceDecodeAssign (R := fun _ _ => True) (fun _ _ _ _ => trivial) ls _ _ st memo (fun t v pre h q m => ?_)
+    (fun t v pre h _ _ _ _ d ts _ _ _ x s m => ?_) fun t v pre h Γ _ _ un prep => ?_
+  · rw [(opening h).2] at m; cases m
+  · unfold decodeAssigns decodeData at m
+    rcases List.mem_append.mp m with m | m
+    · split at m
+      · cases m
+      · rw [List.mem_singleton.mp m]; exact Nat.one_pos
+    · obtain ⟨_, _, eq⟩ := List.mem_filterMap.mp m
+      obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp eq
+      exact Nat.one_pos
+  · obtain ⟨_, _, _, one, two, _⟩ := prep
+    obtain ⟨_, _, rfl, first⟩ := map_tuple one
+    obtain ⟨_, _, rfl, second⟩ := map_tuple two
+    rw [(opening h).1] at un first
+    obtain ⟨d, ts, eq⟩ := shape _ _ _ first second
+    exact absurd eq (un free _ _ first second d ts)
+
 /-- `uint x = 1;` at the concrete weight. -/
 theorem weight_decl (x : String) (sc st memo) :
     StmtSelectedDecreasesAt C weight (.decl (.named "uint") x (some (.num 1))) sc st memo := by
@@ -448,5 +492,13 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.still_ref' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms still_ref
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.still_slice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms still_slice
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.slice_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms slice_decode
 
 end Solidity.Examples.ElabTotal.StmtDecreases
