@@ -80,7 +80,8 @@ Elab.KnotStable.RankPotential.Weight	28793	c06a57018b78f631
 Elab.KnotStable.ReceiverPushDecreases	410443	c06a57018b78f631
 Elab.KnotStable.StmtArmConditional	4468	c06a57018b78f631
 Elab.KnotStable.StmtConditional	528334	c06a57018b78f631
-Elab.KnotStable.StmtDecreases	6871	c06a57018b78f631
+Elab.KnotStable.StmtDecreases	7082	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.Callee	37842	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Certificate	2591	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Compound	41941	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Condition	241650	c06a57018b78f631
@@ -93,6 +94,7 @@ Elab.KnotStable.StmtDecreases.Place	165438	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Reason	145852	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.SourceLoop	51154	c06a57018b78f631
 Elab.KnotStable.StmtDecreases.Target	185076	c06a57018b78f631
+Elab.KnotStable.StmtDecreases.Transfer	166631	c06a57018b78f631
 Elab.KnotStable.StmtReceiverPushConditional	51871	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence	189364	c06a57018b78f631
 Elab.KnotStable.StmtTraceExistence.Final	1678946	c06a57018b78f631
