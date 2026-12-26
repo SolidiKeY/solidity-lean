@@ -205,6 +205,7 @@ import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
+import Solidity.Examples.CallPatternClients.TokenDeposit
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
@@ -325,6 +326,8 @@ import Solidity.Examples.DecisionUIntShape
 import Solidity.Examples.DecisionVerdictData
 import Solidity.Examples.DecisionWrittenMemory
 import Solidity.Examples.DeclarationReduction
+import Solidity.Examples.DecreasesSpec.Groups
+import Solidity.Examples.DecreasesSpec.Measures
 import Solidity.Examples.DependentReduction
 import Solidity.Examples.DifferentialObservationV2
 import Solidity.Examples.Docs.HistoryPurgedShapes
@@ -335,6 +338,7 @@ import Solidity.Examples.ElabTotal.AbiTyExpr
 import Solidity.Examples.ElabTotal.CallArmConditional
 import Solidity.Examples.ElabTotal.CallBodyCut
 import Solidity.Examples.ElabTotal.CallDecreases
+import Solidity.Examples.ElabTotal.CallDecreasesV2
 import Solidity.Examples.ElabTotal.CallDispatchCaptures
 import Solidity.Examples.ElabTotal.CallDispatchConditional
 import Solidity.Examples.ElabTotal.CallExternalDispatch
@@ -363,6 +367,7 @@ import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
 import Solidity.Examples.ElabTotal.HoistCallArgumentsConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
 import Solidity.Examples.ElabTotal.HoistCallTailDecreases
+import Solidity.Examples.ElabTotal.HoistCallTailDecreasesV2
 import Solidity.Examples.ElabTotal.HoistCompoundAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistConditional
 import Solidity.Examples.ElabTotal.HoistCongruence
@@ -462,6 +467,7 @@ import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
 import Solidity.Examples.GhostState.History
+import Solidity.Examples.GhostState.InOut
 import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
@@ -897,6 +903,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.Abrupt
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
+import Solidity.Examples.MachineSpec.EnglishAuction
 import Solidity.Examples.MachineSpec.Enum
 import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.Examples.MachineSpec.PiggyBankProofs
@@ -912,6 +919,7 @@ import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.ElabSurface
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
@@ -926,6 +934,8 @@ import Solidity.Examples.Panic.SessionFrame
 import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
+import Solidity.Examples.PartialVerification.AssemblyLocal
+import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
@@ -1016,6 +1026,7 @@ import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
 import Solidity.Examples.Semantics.Surface.ElabCompare
 import Solidity.Examples.Semantics.Surface.Fuel
+import Solidity.Examples.Semantics.Surface.LoweredInvariant
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
@@ -1076,6 +1087,7 @@ import Solidity.Examples.SpecPredicates.GlobalUpdates
 import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
+import Solidity.Examples.SpecPredicates.Solvent
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
@@ -1095,6 +1107,7 @@ import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.CappedSupply
+import Solidity.Examples.SumInvariants.Coin
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Escrow
@@ -1329,6 +1342,7 @@ import Solidity.Examples.Tools
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Gcd
 import Solidity.Examples.TotalRecursion.Mutual
+import Solidity.Examples.TotalRecursion.Power
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.StorageEffect
 import Solidity.Examples.TotalRecursion.Sum
@@ -1339,12 +1353,15 @@ import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.BitMap
 import Solidity.Examples.TotalSpecs.Burnable
+import Solidity.Examples.TotalSpecs.CappedSupply
 import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
+import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
+import Solidity.Examples.TotalSpecs.ERC20Capped
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
@@ -1356,6 +1373,7 @@ import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
+import Solidity.Examples.TotalSpecs.HardhatToken
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest
@@ -1376,6 +1394,7 @@ import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.Queue
 import Solidity.Examples.TotalSpecs.RingBuffer
+import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
 import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.StaticDispatch
