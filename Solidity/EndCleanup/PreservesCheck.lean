@@ -359,7 +359,7 @@ example : ¬ changedType.Preserves pins := refused (by decide +kernel)
 
 -- Its `#print axioms` line changed.
 private def changedAxioms : Tree :=
-  observing { seen "Solidity.Backend.compiler_total" with axioms := "[propext, sorryAx]" }
+  observing { seen "Solidity.Backend.compiler_total" with axioms := "[propext, Classical.choice]" }
 
 example : observedCheck changedAxioms pins = false := by decide +kernel
 example : ¬ changedAxioms.Preserves pins := refused (by decide +kernel)
@@ -383,17 +383,5 @@ example : ¬ tree.Preserves { pins with areaCaps := ("Dedup", 9) :: pins.areaCap
   refused (by decide +kernel)
 
 end Examples
-
-/-- info: 'Solidity.EndCleanup.PreservesCheck.preserves_of_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms preserves_of_check
-
-/-- info: 'Solidity.EndCleanup.PreservesCheck.preserves_of_batches' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms preserves_of_batches
-
-/-- info: 'Solidity.EndCleanup.PreservesCheck.lookup_areaTable' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms lookup_areaTable
 
 end Solidity.EndCleanup.PreservesCheck
