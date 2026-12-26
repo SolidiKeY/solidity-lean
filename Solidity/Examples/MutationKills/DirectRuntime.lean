@@ -202,6 +202,6 @@ run_cmd do
   for target in [``loopAnnotated_eq_false, ``retry_refused, ``prior_refused, ``retryRequired_first] do
     for dependency in ← collectAxioms target do
       unless dependency == ``propext || dependency == ``Classical.choice || dependency == ``Quot.sound do
-        throwError "{target}: unexpected axiom {dependency}"
+        throwError "unexpected logical dependency for {target}: {dependency}"
 
 end Solidity.Examples.MutationKills.DirectRuntime
