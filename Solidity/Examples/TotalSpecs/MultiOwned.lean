@@ -1,7 +1,8 @@
 import Solidity.Calculus.Recursion
 import Solidity.Examples.Benchmark.Swc.MultiOwnedFixed
 import Solidity.Examples.Benchmark.Swc.MultiOwnedVulnerable
-import Solidity.Examples.TotalSpecs.Support
+import Solidity.Examples.TotalSpecs.Withdrawal
+import Solidity.Examples.TotalSpecs.WithdrawalContract
 
 /-! Total specifications of owner management in SWC-105's `MultiOwnable`: the fixed `newOwner` and
 `deleteOwner` return exactly where the caller may act and revert elsewhere, so a caller without an
@@ -11,38 +12,17 @@ specification with the fixed one's `requires`.  "Returns" is the diamond's: exha
 namespace Solidity.Examples.TotalSpecs.MultiOwned
 
 open scoped Scoped
+open Withdrawal (run_cons_revertOnly run_assign_revertOnly)
+open WithdrawalContract (total_of_revertOnly)
 
-/-! ## Bodies that assign storage
-
-`Prog.revOnly` has no case for a plain storage assignment, so `TotalSpec.ofValid'` does not
-apply; the same revert half from a proof that the body halts only by a revert. -/
-
-theorem assign_revertOnly {C : Contract} {Γ : Ctx} {T : Ty} (l : Loc C Γ T) (r : Src C Γ T)
-    (σ : State C Γ) : (Stmt.run σ (.assign l r)).RevertOnly :=
-  (Src.valueT_revertOnly σ r).bind fun _ => (Loc.resolveT_revertOnly σ l).bind fun _ =>
-    (TRes.RevertOnly.ofOpt _).bind fun _ => TRes.RevertOnly.ok _
-
-theorem cons_revertOnly {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {s : Stmt C Γ Γ₁} {P : Prog C Γ₁ Γ₂}
-    (hs : ∀ σ, (Stmt.run σ s).RevertOnly) (hP : ∀ σ, (Prog.run σ P).RevertOnly)
-    (σ : State C Γ) : (Prog.run σ (.cons s P)).RevertOnly := by
-  show (TRun.seq s.runR P.runR σ).RevertOnly
-  have h : (s.runR σ).RevertOnly := hs σ
-  unfold TRun.seq
-  revert h
-  cases s.runR σ with
-  | ok o => exact fun _ => TRes.RevertOnly.map' (hP o.st) _
-  | error e => intro h e' he; cases he; exact h _ rfl
-
-theorem revertSpec_of_box {C : Contract} {Γ rs Γ' ps Γf : Ctx} {ret : CallRet Γ rs Γ'}
-    {body : Prog C (rs ++ ps) Γf} {req : Fml C ps} (h : FunContract ret body (.not req) .ff .box)
-    (hb : ∀ σ, (Prog.run σ body).RevertOnly) : RevertSpec ret body req := by
-  intro σ hn
-  have h' := h σ hn
-  have hr := hb (ret.enterT σ).st
-  revert h' hr
-  cases Prog.run (ret.enterT σ).st body with
-  | ok o => exact fun h' _ => absurd h'.1 (fun hf => hf trivial)
-  | error e => exact fun _ hr => ⟨e, rfl, .inl (hr e rfl)⟩
+/-- A body of two checks, a storage assignment and value assignments halts only by a revert:
+`Prog.revOnly` has no case for the storage assignment. -/
+theorem guarded_revertOnly {C : Contract} {Γ Γ₁ Γ₂ Γ₃ : Ctx} {T : Ty} {s₁ : Stmt C Γ Γ₁}
+    {s₂ : Stmt C Γ₁ Γ₂} {l : Loc C Γ₂ T} {r : Src C Γ₂ T} {P : Prog C Γ₂ Γ₃}
+    (h₁ : s₁.revOnly = true) (h₂ : s₂.revOnly = true) (hP : P.revOnly = true) (σ : State C Γ) :
+    (Prog.run σ (.cons s₁ (.cons s₂ (.cons (.assign l r) P)))).RevertOnly :=
+  run_cons_revertOnly (Stmt.run_revertOnly _ h₁) (run_cons_revertOnly (Stmt.run_revertOnly _ h₂)
+    (run_cons_revertOnly (run_assign_revertOnly _ _) (Prog.run_revertOnly _ hP))) σ
 
 namespace Fixed
 
@@ -83,9 +63,8 @@ theorem newOwner_total {Γ : Ctx} {r : Var} {res : Option (Idx Γ (.val .bool))}
       cdlIn![uint se1, old, oldNet, bool r]{
         find(storage, root) = find(old, root) ∧
           (∀ uint k; (k != se1 → find(storage, owners[k]) = find(old, owners[k]))) } :=
-  ⟨newOwner_normal, revertSpec_of_box newOwner_refuses
-    (cons_revertOnly (Stmt.run_revertOnly _ rfl) (cons_revertOnly (Stmt.run_revertOnly _ rfl)
-      (cons_revertOnly (assign_revertOnly _ _) (Prog.run_revertOnly _ rfl))))⟩
+  total_of_revertOnly (ret := .val .bool r res) newOwner_normal newOwner_refuses
+    fun _ => guarded_revertOnly rfl rfl rfl _
 
 /-! `deleteOwner`'s halves, one contract per way its guards pass or fail: `sol_symex; sol_close`
 exhausts the standard budget on the joined `||`/`&&` guard, so `sol_prove` splits it first. -/
@@ -187,9 +166,8 @@ theorem deleteOwner_total {Γ : Ctx} {r : Var} {res : Option (Idx Γ (.val .bool
       cdlIn![uint se1, old, oldNet, bool r]{
         find(storage, root) = find(old, root) ∧
           (∀ uint k; (k != se1 → find(storage, owners[k]) = find(old, owners[k]))) } :=
-  ⟨deleteOwner_normal, revertSpec_of_box deleteOwner_refuses
-    (cons_revertOnly (Stmt.run_revertOnly _ rfl) (cons_revertOnly (Stmt.run_revertOnly _ rfl)
-      (cons_revertOnly (assign_revertOnly _ _) (Prog.run_revertOnly _ rfl))))⟩
+  total_of_revertOnly (ret := .val .bool r res) deleteOwner_normal deleteOwner_refuses
+    fun _ => guarded_revertOnly rfl rfl rfl _
 
 /-- `owners[msg.sender] == 0`: `newOwner(_owner)` has no successful run, whatever `_owner`. -/
 theorem newOwner_noEntry (σ : State MultiOwnable [.val .uint])
@@ -271,17 +249,12 @@ theorem newOwner_not_total (ens frame : Fml MultiOwnable [.val .bool, .oldNet, .
 
 end Vulnerable
 
-/-- info: 'Solidity.Examples.TotalSpecs.MultiOwned.Fixed.newOwner_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Fixed.newOwner_total
-/-- info: 'Solidity.Examples.TotalSpecs.MultiOwned.Fixed.deleteOwner_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Fixed.deleteOwner_total
-/-- info: 'Solidity.Examples.TotalSpecs.MultiOwned.Fixed.newOwner_noEntry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Fixed.newOwner_noEntry
-/-- info: 'Solidity.Examples.TotalSpecs.MultiOwned.Fixed.deleteOwner_noEntry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Fixed.deleteOwner_noEntry
-/-- info: 'Solidity.Examples.TotalSpecs.MultiOwned.Fixed.addThenDelete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Fixed.addThenDelete
-/-- info: 'Solidity.Examples.TotalSpecs.MultiOwned.Vulnerable.newOwner_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Vulnerable.newOwner_not_total
+-- The results rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``Fixed.newOwner_total, ``Fixed.deleteOwner_total, ``Fixed.newOwner_noEntry,
+      ``Fixed.deleteOwner_noEntry, ``Fixed.addThenDelete, ``Vulnerable.newOwner_not_total] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.MultiOwned
