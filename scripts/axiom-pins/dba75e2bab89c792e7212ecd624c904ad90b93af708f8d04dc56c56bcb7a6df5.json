@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCasesV2.lean:Solidity.ElabKnotLaws.RankClosed.StatementCasesV2.selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
