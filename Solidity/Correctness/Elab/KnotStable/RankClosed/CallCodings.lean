@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 /-!
 # The Call arm's dispatches do not raise a count of calls
@@ -291,12 +292,9 @@ theorem noRise_iff (C : Contract) (top : sc.top = false) : Uncounted P sc ↔
 
 /-! ## The encoders and decoders -/
 
-/-- The built-ins that write coding statements or are rewritten to one that does: the list `codes` of
-the tested candidate in `Examples/ElabTotal/MeasuredKnotRepair.lean`. -/
-def coders : List String :=
-  ["abi.encode", "abi.encodePacked", "abi.encodeWithSelector", "abi.encodeWithSignature",
-    "abi.encodeCall", "string.concat", "bytes.concat", "ecrecover", "erc7201", "abi.decode",
-    abiDecodeName, "#sliceDecode"]
+/-- The built-ins that write coding statements, and the two that are rewritten to one that does: the
+names `codes` of the tested candidate in `Examples/ElabTotal/MeasuredKnotRepair.lean`. -/
+def coders : List String := "ecrecover" :: "erc7201" :: OutputCodings.coders
 
 /-- The encoders and decoders whose name `sc` does not declare. -/
 def coding (sc : ElabScope) (f : String) : Bool := coders.contains f && sc.funs.all (·.1 != f)
