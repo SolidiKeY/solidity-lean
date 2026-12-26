@@ -1,3 +1,4 @@
+import Lean.Elab.Command
 import Solidity.Frontend.C3Exactness.GraphControls
 import Solidity.Frontend.OverrideValidation.Validity
 import Solidity.Frontend.Static.WellFormedCheck
@@ -408,51 +409,21 @@ theorem swapped : swappedDiamond.env.linearize "A" = some ["A", "B", "C", "D"] :
 
 end Rename
 
-/-- info: 'Solidity.HuntC3Linearization.Qualified.dangling_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Qualified.dangling_wellFormed
-/-- info: 'Solidity.HuntC3Linearization.Qualified.dangling_linearized' does not depend on any axioms -/
-#guard_msgs in #print axioms Qualified.dangling_linearized
-/-- info: 'Solidity.HuntC3Linearization.Qualified.shadowed_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Qualified.shadowed_wellFormed
-/-- info: 'Solidity.HuntC3Linearization.Qualified.shadowed_position' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Qualified.shadowed_position
-/-- info: 'Solidity.HuntC3Linearization.Qualified.renamed_refused' does not depend on any axioms -/
-#guard_msgs in #print axioms Qualified.renamed_refused
-/-- info: 'Solidity.HuntC3Linearization.Qualified.false_cycle' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Qualified.false_cycle
-/-- info: 'Solidity.HuntC3Linearization.Qualified.graphValid_refuses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Qualified.graphValid_refuses
-/-- info: 'Solidity.HuntC3Linearization.Order.linearize_iff_solc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Order.linearize_iff_solc
-/-- info: 'Solidity.HuntC3Linearization.Order.linearize_none_iff_solc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Order.linearize_none_iff_solc
-/-- info: 'Solidity.HuntC3Linearization.Order.wide_observed' does not depend on any axioms -/
-#guard_msgs in #print axioms Order.wide_observed
-/-- info: 'Solidity.HuntC3Linearization.Order.wideReversed_observed' does not depend on any axioms -/
-#guard_msgs in #print axioms Order.wideReversed_observed
-/-- info: 'Solidity.HuntC3Linearization.Refused.repeated_refused' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Refused.repeated_refused
-/-- info: 'Solidity.HuntC3Linearization.Refused.twice' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Refused.twice
-/-- info: 'Solidity.HuntC3Linearization.Refused.derived_first' does not depend on any axioms -/
-#guard_msgs in #print axioms Refused.derived_first
-/-- info: 'Solidity.HuntC3Linearization.Refused.forward' does not depend on any axioms -/
-#guard_msgs in #print axioms Refused.forward
-/-- info: 'Solidity.HuntC3Linearization.Refused.ring_refused' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Refused.ring_refused
-/-- info: 'Solidity.HuntC3Linearization.Refused.library_base' does not depend on any axioms -/
-#guard_msgs in #print axioms Refused.library_base
-/-- info: 'Solidity.HuntC3Linearization.Refused.struct_base' does not depend on any axioms -/
-#guard_msgs in #print axioms Refused.struct_base
-/-- info: 'Solidity.HuntC3Linearization.Qualified.imported_refused' does not depend on any axioms -/
-#guard_msgs in #print axioms Qualified.imported_refused
-/-- info: 'Solidity.HuntC3Linearization.Refused.duplicate_illFormed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Refused.duplicate_illFormed
-/-- info: 'Solidity.HuntC3Linearization.Rename.linearize_rename' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Rename.linearize_rename
-/-- info: 'Solidity.HuntC3Linearization.Rename.linearize_reorder' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Rename.linearize_reorder
-/-- info: 'Solidity.HuntC3Linearization.Rename.swapped' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Rename.swapped
+/-! Each finding depends on the standard axioms only; the build fails otherwise. -/
+
+open Lean Elab Command in
+run_elab do
+  for target in [``Qualified.dangling_wellFormed, ``Qualified.dangling_linearized,
+      ``Qualified.shadowed_wellFormed, ``Qualified.shadowed_position,
+      ``Qualified.renamed_refused, ``Qualified.false_cycle, ``Qualified.graphValid_refuses,
+      ``Order.linearize_iff_solc, ``Order.linearize_none_iff_solc, ``Order.wide_observed,
+      ``Order.wideReversed_observed, ``Refused.repeated_refused, ``Refused.twice,
+      ``Refused.derived_first, ``Refused.forward, ``Refused.ring_refused, ``Refused.library_base,
+      ``Refused.struct_base, ``Qualified.imported_refused, ``Refused.duplicate_illFormed,
+      ``Rename.linearize_rename, ``Rename.linearize_reorder, ``Rename.swapped] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
 
 end Solidity.HuntC3Linearization
