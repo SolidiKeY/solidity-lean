@@ -397,16 +397,10 @@ end SurfaceWk
 
 end Solidity
 
+-- `XStmt.wk_over`, `XProg.wk_over`, `XStmt.run_wk` and `XProg.run_wk` are used by
+-- the theorems pinned here, so these pins bound their axioms too.
 /-- info: 'Solidity.Prog.surface_wk' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.Prog.surface_wk
-/-- info: 'Solidity.XStmt.wk_over' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XStmt.wk_over
-/-- info: 'Solidity.XProg.wk_over' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.XProg.wk_over
-/-- info: 'Solidity.XStmt.run_wk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XStmt.run_wk
-/-- info: 'Solidity.XProg.run_wk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.XProg.run_wk
 /-- info: 'Solidity.XProg.run_wk_normal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.XProg.run_wk_normal
 /-- info: 'Solidity.XProg.run_wk_jump' depends on axioms: [propext, Classical.choice, Quot.sound] -/
