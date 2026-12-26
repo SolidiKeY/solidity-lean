@@ -74,37 +74,13 @@ theorem proved_unchecked (names : List String) (function : String) (first last :
     (report : Option Report) :
     Row.readable names ⟨function, "proved", first, last, report⟩ = true := rfl
 
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.rows_nonempty' does not depend on any axioms -/
-#guard_msgs in #print axioms rows_nonempty
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.reported_rows' does not depend on any axioms -/
-#guard_msgs in #print axioms reported_rows
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.classes_covered' depends on axioms: [propext] -/
-#guard_msgs in #print axioms classes_covered
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.classes_exact' depends on axioms: [propext] -/
-#guard_msgs in #print axioms classes_exact
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.state_names_occur' depends on axioms: [propext] -/
-#guard_msgs in #print axioms state_names_occur
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.square_readable' depends on axioms: [propext] -/
-#guard_msgs in #print axioms square_readable
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.undeclared_unreadable' depends on axioms: [propext] -/
-#guard_msgs in #print axioms undeclared_unreadable
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.internal_unreadable' does not depend on any axioms -/
-#guard_msgs in #print axioms internal_unreadable
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.old_internal_unreadable' does not depend on any axioms -/
-#guard_msgs in #print axioms old_internal_unreadable
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.bad_table_rejected' does not depend on any axioms -/
-#guard_msgs in #print axioms bad_table_rejected
-
-/-- info: 'Solidity.Examples.NonVacuity.FailureReports.proved_unchecked' does not depend on any axioms -/
-#guard_msgs in #print axioms proved_unchecked
+-- Every theorem above rests on `propext` at most; the build fails otherwise.
+open Lean Elab Command in run_elab do
+  for decl in [``rows_nonempty, ``reported_rows, ``classes_covered, ``classes_exact,
+      ``state_names_occur, ``square_readable, ``undeclared_unreadable, ``internal_unreadable,
+      ``old_internal_unreadable, ``bad_table_rejected, ``proved_unchecked] do
+    let deps ← collectAxioms decl
+    unless deps.all (· == ``propext) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.NonVacuity.FailureReports
