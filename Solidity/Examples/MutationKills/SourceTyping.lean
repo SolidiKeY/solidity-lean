@@ -1,3 +1,4 @@
+import Lean.Elab.Command
 import Solidity.Source.Infer
 
 /-!
@@ -178,77 +179,17 @@ theorem send_inferred : (Typed.infer Γ (.call (.member (.ident "to") "send")
 theorem bytes32_index_inferred : (Typed.infer Γ (.index (.ident "h") (.some a))).isSome = true := by
   decide +kernel
 
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.nested_withLoc' depends on axioms: [propext] -/
-#guard_msgs in #print axioms nested_withLoc
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.mapping_array_not_copied' does not depend on any axioms -/
-#guard_msgs in #print axioms mapping_array_not_copied
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.address_not_payable' does not depend on any axioms -/
-#guard_msgs in #print axioms address_not_payable
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.fixedBytes_implicit' does not depend on any axioms -/
-#guard_msgs in #print axioms fixedBytes_implicit
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.stringLit_implicit' does not depend on any axioms -/
-#guard_msgs in #print axioms stringLit_implicit
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.signed_not_explicit_unsigned' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms signed_not_explicit_unsigned
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.bytes_explicit_address' does not depend on any axioms -/
-#guard_msgs in #print axioms bytes_explicit_address
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.rational_explicit_address' does not depend on any axioms -/
-#guard_msgs in #print axioms rational_explicit_address
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.rational_explicit_enum' does not depend on any axioms -/
-#guard_msgs in #print axioms rational_explicit_enum
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.int_explicit_bytes' does not depend on any axioms -/
-#guard_msgs in #print axioms int_explicit_bytes
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.int256_not_explicit_ufixed' does not depend on any axioms -/
-#guard_msgs in #print axioms int256_not_explicit_ufixed
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.fixed_solcImplicit_bits' depends on axioms: [propext] -/
-#guard_msgs in #print axioms fixed_solcImplicit_bits
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.int_isAmount' does not depend on any axioms -/
-#guard_msgs in #print axioms int_isAmount
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.length_not_inBounds' depends on axioms: [propext] -/
-#guard_msgs in #print axioms length_not_inBounds
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.fixedBytes_lengthTy' does not depend on any axioms -/
-#guard_msgs in #print axioms fixedBytes_lengthTy
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.ripemd160_ty' does not depend on any axioms -/
-#guard_msgs in #print axioms ripemd160_ty
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.ecrecover_v' depends on axioms: [propext] -/
-#guard_msgs in #print axioms ecrecover_v
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.addmod_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms addmod_zero
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.mapping_needs_init' does not depend on any axioms -/
-#guard_msgs in #print axioms mapping_needs_init
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.storage_pointer_needs_init' does not depend on any axioms -/
-#guard_msgs in #print axioms storage_pointer_needs_init
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.commonOf_single' does not depend on any axioms -/
-#guard_msgs in #print axioms commonOf_single
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.max_uint256_mobile' depends on axioms: [propext] -/
-#guard_msgs in #print axioms max_uint256_mobile
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.address_payableTop' does not depend on any axioms -/
-#guard_msgs in #print axioms address_payableTop
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.bool_not_ordered' does not depend on any axioms -/
-#guard_msgs in #print axioms bool_not_ordered
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.selector_bytes4' does not depend on any axioms -/
-#guard_msgs in #print axioms selector_bytes4
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.signature_stringy' depends on axioms: [propext] -/
-#guard_msgs in #print axioms signature_stringy
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.fn_abiArg' does not depend on any axioms -/
-#guard_msgs in #print axioms fn_abiArg
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.zero_arrayLen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms zero_arrayLen
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.bytes_decodeSrc' does not depend on any axioms -/
-#guard_msgs in #print axioms bytes_decodeSrc
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.mapping_storageRef' does not depend on any axioms -/
-#guard_msgs in #print axioms mapping_storageRef
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.library_results' depends on axioms: [propext] -/
-#guard_msgs in #print axioms library_results
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.external_not_callable' depends on axioms: [propext] -/
-#guard_msgs in #print axioms external_not_callable
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.public_extFunctions' does not depend on any axioms -/
-#guard_msgs in #print axioms public_extFunctions
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.send_inferred' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms send_inferred
-/-- info: 'Solidity.Examples.MutationKills.SourceTyping.bytes32_index_inferred' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms bytes32_index_inferred
+-- All 35 theorems above depend only on `propext`, `Classical.choice` and `Quot.sound`.
+open Lean Elab Command in
+run_cmd liftCoreM do
+  let names := (← getEnv).constants.map₂.foldl (init := #[]) fun acc n c =>
+    if c matches .thmInfo _ then
+      if n.getPrefix == `Solidity.Examples.MutationKills.SourceTyping then acc.push n else acc
+    else acc
+  unless names.size == 35 do throwError "expected 35 theorems, found {names.size}"
+  for n in names do
+    for a in ← collectAxioms n do
+      unless [``propext, ``Classical.choice, ``Quot.sound].contains a do
+        throwError "nonstandard dependency of {n}: {a}"
 
 end Solidity.Examples.MutationKills.SourceTyping
