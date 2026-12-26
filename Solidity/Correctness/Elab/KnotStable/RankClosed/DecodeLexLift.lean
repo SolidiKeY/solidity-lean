@@ -5,26 +5,33 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 /-!
 # The `abi.decode` route at a lexicographic pair, where the decoder's name is not declared
 
-`decode_route` asks the inequalities of the decoder in every scope. A count that charges
-nothing for a name that the scope declares as a function cannot meet them
-(`unguarded_conflict`). `OpenRoutes.decode` needs them only where the called name is not declared.
+`decode_route` asks the inequalities of the decoder in every scope. The landed count `codings`,
+which charges nothing for a name that the scope declares as a function, does not meet them as a
+first component, whatever the second is (`unguarded_conflict`). `OpenRoutes.decode` needs them only
+where the called name is not declared.
 
 * `DecodeBounds`: those inequalities, for a potential in any well-founded order. The
   unguarded bounds imply them (`DecodeBounds.of_unguarded`).
 * `guarded_decode_route`: the field `OpenRoutes.decode` from them, for an arbitrary knot.
 * `pair_decode_bounds`: they hold at `pair d q` under `DecodeFalls`, which asks nothing of `q` at
-  the generated statements.
+  the generated statements. The exact condition is `pair_decode_bounds_iff`.
 * `count_request`, `shadowed_drops`, `count_statement`: a `d` that is a nesting count of calls on
   expressions meets the parts of `DecodeFalls` on `d` where its charges meet `DecodeCharges`; the
   part on statements needs the hypothesis `values`. The landed `codings` has such charges
   (`codings_charges`).
 * `pair_decode_route`: the field at the pair, from the hypotheses that its docstring lists.
 
-**One correction.** With `codings` itself as `d` on expressions, no `q` meets the structural
-bounds that the route also needs: `ecrecover` requests an `abi.encode` (`codings_conflict`). The
-charge of `ecrecover` must be at least that of `abi.encode` (`recover_needed`). So the route is
+**Two corrections.** With `codings` itself as `d` on expressions, no `q` meets the structural
+bounds that the route also needs: `ecrecover` requests an `abi.encode` (`codings_conflict`). It is
+necessary to charge `ecrecover` at least as much as `abi.encode` (`recover_needed`). So the route is
 stated for any charges with `DecodeCharges`, which say nothing about `ecrecover`.
-`premises_consistent` gives charges and a pair that meet all premises on the potential together.
+`premises_consistent` gives charges and a pair that meet all premises on the potential together,
+at a `d` that is zero on statements.
+
+The hypothesis `values` fails for some contracts if `d` counts the initializer of a declaration:
+the decoder of an enum `E` writes `E x = E(w);`, and an enum may have a charged name
+(`enum_uncharged`, `enum_conflict`). There the strict drop of `d` must be replaced by a drop of the
+pair, which `pair_decode_route_of_falls` takes as its hypothesis.
 
 A scope that declares `#abiDecode` but not `abi.decode` still owes the request of `abi.decode`, and
 no statement: the internal call is there a call of the declared function, which is another route.
@@ -36,6 +43,7 @@ dedicated slice shapes and the encoders are not treated, and nothing here proves
 namespace Solidity.ElabKnotLaws.RankClosed.DecodeLexLift
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistConditional ElabAgree.HoistBuiltinDecreases
 open ElabAgree.HoistBuiltinDecreases.Decode RankCompose CallLexLift OutputCodings
+open Correctness.Lowering.Total
 
 /-- `sc` declares no function of the name `f`: the guard of `OpenRoutes.decode`. -/
 abbrev Undeclared (sc : ElabScope) (f : String) : Prop := sc.funs.all (·.1 != f) = true
@@ -124,6 +132,17 @@ theorem pair_decode_bounds (h : DecodeFalls C R d q) : DecodeBounds C R (pair d 
     (fun low => .inr ⟨h.noRise sc e a free r, low⟩) .inl
   statement sc e s free g := falls_iff.mpr (.of_drop (h.statement sc e s free g))
 
+/-- No weaker condition is enough: this is what the guarded inequalities say at the pair. -/
+theorem pair_decode_bounds_iff : DecodeBounds C R (pair d q) ↔
+    (∀ sc e a, Undeclared sc "abi.decode" → DecodeRequest C e a →
+      Falls d q sc (d (.hoist e) sc) (q (.hoist e) sc) (.hoist a)) ∧
+    ∀ sc e s, Undeclared sc abiDecodeName → DecodeGenerated C R e s →
+      Falls d q sc (d (.hoist e) sc) (q (.hoist e) sc) (.stmt s) :=
+  ⟨fun D => ⟨fun sc e a free r => falls_iff.mp (D.request sc e a free r),
+      fun sc e s free g => falls_iff.mp (D.statement sc e s free g)⟩,
+    fun h => ⟨fun sc e a free r => falls_iff.mpr (h.1 sc e a free r),
+      fun sc e s free g => falls_iff.mpr (h.2 sc e s free g)⟩⟩
+
 omit [FreshNames] in
 private theorem pair_trans : Transitive (Nat × Nat) := fun {a b c} h h' => by
   have lex (x y : Nat × Nat) : WellFoundedRelation.rel x y ↔
@@ -191,7 +210,9 @@ theorem shadowed_drops (c : DecodeCharges u) {sc : ElabScope} {e a : RawExpr}
     exact Nat.add_lt_add_right (c.shadowed sc free shadow) _
 
 /-- **The named hypothesis on the generated statements**: the value `d (.stmt s) sc` of each is at
-most the largest count of the call's arguments. How a statement is valued is left to `d`. -/
+most the largest count of the call's arguments. How a statement is valued is left to `d`. Where
+`d` counts the initializer of a declaration, it asks that no enum of `C` is charged
+(`enum_uncharged`). -/
 def ValuesWithin (C : Contract) (R : RawExpr → RawExpr → Prop) (u : ElabScope → String → Nat)
     (d : Call → ElabScope → Nat) : Prop :=
   ∀ sc args s, Undeclared sc abiDecodeName → DecodeGenerated C R (.call abiDecodeName args) s →
@@ -221,20 +242,25 @@ theorem count_falls (c : DecodeCharges u) (hoist : ∀ sc e, d (.hoist e) sc = c
 /-- **`OpenRoutes.decode` at the pair**, for an arbitrary knot. Here `d` is on expressions a
 nesting count with charges `u` (`hoist`) that meet `DecodeCharges` (`charges`). Those of `codings`
 do (`codings_charges`), but with them `bounds` is false (`codings_conflict`): `u` must also charge
-`ecrecover`. The hypotheses left, and the plan step that is to supply each:
+`ecrecover`. One `R` serves `bounds`, `out` and `values`. The hypotheses, and the plan step that is
+to supply each:
 
-* `bounds`, the structural bounds at the pair: `et3r-rank-closed-builtin-codings` for `d`, which
-  owns the corrected charges, and `et3r-rank-closed-lex-lift` for the pair;
+* `hoist`: the choice of `d` in `et3r-rank-potential-bounds-rest`;
+* `charges`: `codings_charges`, for `codingCost` as corrected by `et3r-rank-closed-builtin-codings`
+  at names other than those of the two decoders;
+* `bounds`, the structural bounds at the pair: `et3r-rank-closed-builtin-codings` for `d`, and
+  `et3r-rank-closed-lex-lift` for the pair;
 * `out`, the outputs of the knot: landed at the measured knot by
-  `et3r-rank-closed-output-codings` (`outputsWithin_codings_weight`; `outputs_count_zero` for
-  other charges). `et3r-rank-closed-builtin-routes` applies it at the final `R`;
-* `values`, the value of the decoder's blocks: `et3r-rank-closed-slice-decode-costs`;
+  `et3r-rank-closed-output-codings`, as `outputs_count_zero` at the corrected charges.
+  (`outputsWithin_codings_weight` is the relation for `codingCost` alone.)
+  `et3r-rank-closed-builtin-routes` applies it at the final `R`;
+* `values`, the value of the decoder's blocks: `et3r-rank-closed-slice-decode-costs`, where no enum
+  of `C` is charged. For other contracts see `pair_decode_route_of_falls`;
 * `drop`, the drop of `q` from `abi.decode` to the internal call:
   `et3r-rank-closed-slice-decode-costs`, for the landed weight.
 
-`et3r-rank-potential-bounds-rest` chooses `d` and `q`, and `et3r-rank-closed-builtin-routes`
-discharges the hypotheses there. This is one field of one premise of
-`Solidity.Goals.elabKernelTotal`, and does not prove it. -/
+`et3r-rank-closed-builtin-routes` discharges them together at the final potential. This is one field
+of one premise of `Solidity.Goals.elabKernelTotal`, and does not prove it. -/
 theorem pair_decode_route (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
     (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (pair d q))
@@ -248,6 +274,27 @@ theorem pair_decode_route (charges : DecodeCharges u)
   guarded_decode_route pair_trans bounds
     (pair_decode_bounds (count_falls charges hoist values drop)) out
 
+/-- **The same route where a generated statement only falls in the pair**: `d` drops, or `d` does
+not rise and `q` drops. This replaces `values`, and serves the contracts where that fails. No
+condition on the statements is weaker (`pair_decode_bounds_iff`). -/
+theorem pair_decode_route_of_falls (charges : DecodeCharges u)
+    (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
+    (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (pair d q))
+    {k : DecodeKnot C} (out : OutputsWithin R k)
+    (statement : ∀ sc e s, Undeclared sc abiDecodeName → DecodeGenerated C R e s →
+      Falls d q sc (d (.hoist e) sc) (q (.hoist e) sc) (.stmt s))
+    (drop : ∀ sc e a, Undeclared sc "abi.decode" → Undeclared sc abiDecodeName →
+      DecodeRequest C e a → q (.hoist a) sc < q (.hoist e) sc) :
+    ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
+      (f == "abi.decode" || f == abiDecodeName) = true →
+      ∀ site, DecodeReached k (fun K => hoistDecode C K f args) sc st memo site →
+        LowerV2 C (pair d q) (.call f args) sc site.entry site.scope := by
+  refine guarded_decode_route pair_trans bounds
+    (pair_decode_bounds_iff.mpr ⟨fun sc e a free r => ?_, statement⟩) out
+  by_cases shadow : Undeclared sc abiDecodeName
+  · exact .inr ⟨by rw [hoist, hoist]; exact count_request charges free r, drop sc e a free shadow r⟩
+  · exact .of_drop (by rw [hoist, hoist]; exact shadowed_drops charges free shadow r)
+
 -- The conclusion is the field `decode`, word for word.
 example {k : DecodeKnot C} (routes : OpenRoutes C (pair d q) k) (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
@@ -257,7 +304,7 @@ example {k : DecodeKnot C} (routes : OpenRoutes C (pair d q) k) (charges : Decod
       DecodeRequest C e a → q (.hoist a) sc < q (.hoist e) sc) : OpenRoutes C (pair d q) k :=
   { routes with decode := pair_decode_route charges hoist bounds out values drop }
 
-/-! ## Where `codings` itself fails, and that the premises are consistent -/
+/-! ## Where the premises fail, and that they are consistent -/
 
 omit [FreshNames] in
 /-- **The structural bounds need `ecrecover` charged**, in every scope and for every `q`: the
@@ -291,6 +338,43 @@ theorem unguarded_conflict {G : RawExpr → RawStmt → Prop}
   revert low
   simp [codingCost, coders, abiDecodeName, exprPotentials, exprPotential, callWeights]
 
+/-- **An enum of `C` must not be charged**, if `values` holds and `d` counts the initializers of
+declarations: its decoder declares `E x = E(w);`. `bytes` and `string` have their own block. -/
+theorem enum_uncharged {sc : ElabScope} {E : String} {ms : List Name}
+    (values : ValuesWithin C R u d)
+    (init : ∀ T x e, count (u sc) e ≤ d (.stmt (.decl T x (some e))) sc)
+    (enum : lookupBy E C.enums = some ms) (word : dynBytesTy E = false)
+    (free : Undeclared sc abiDecodeName) : u sc E = 0 := by
+  have fresh : AbiDecodeFresh sc "se" (toString (Var.fresh "se" 0)) :=
+    ⟨_, ⟨([], 0), {}, _, _, rfl⟩, rfl⟩
+  obtain ⟨reads, v, read⟩ : ∃ reads v, abiDecodeAt "uint8" ("b" : ByteSrc)
+      (toString (Var.fresh "se" 0)) (.num (32 * 0)) = some (reads, v) := by
+    have narrow : narrowTy? "uint8" = some (.uint, 8) := by
+      unfold narrowTy?
+      rw [show "uint8".startsWith "uint" = true from
+          (FunctionTypeParserLaws.Str.startsWith_mk "uint8".data "uint".data).trans rfl,
+        show "uint8".drop 4 = ⟨['8']⟩ from FunctionTypeParserLaws.Str.drop_mk "uint8".data 4]
+      simp only [if_true, FunctionTypeRoundTrip.toNat?_mk]
+      rfl
+    simp [abiDecodeAt, narrow]
+  have low := values sc [.name "b", .name E, .num 0, .num 1] _ free
+    (.block (.memory "b" fun _ _ _ h => nomatch h) (fun ty h => by cases h; exact word)
+      (.enum E _ _ ms reads v rfl enum read fresh fresh)
+      (List.mem_append_right _ (.tail _ (.head _))))
+  have := Nat.le_trans (init _ _ _) low
+  rw [count_call, internal_args] at this
+  simp only [exprPotentials, exprPotential, show (callWeights (u sc)).atom = 0 from rfl] at this
+  omega
+
+/-- **So `values` fails at such a `d` for some contract**, wherever `abi.encode` is charged: the
+smallest declares one enum of that name. -/
+theorem enum_conflict {sc : ElabScope} (charged : 0 < u sc "abi.encode")
+    (init : ∀ T x e, count (u sc) e ≤ d (.stmt (.decl T x (some e))) sc)
+    (free : Undeclared sc abiDecodeName) :
+    ¬ ValuesWithin { vars := [], enums := [("abi.encode", [])] } R u d := fun values =>
+  absurd (enum_uncharged (E := "abi.encode") (ms := []) values init rfl rfl free)
+    (Nat.ne_of_gt charged)
+
 /-- **The premises on the potential are consistent**, for every contract and every `R`: at
 `codingCost` with `ecrecover` charged, zero on every other call, and the expression height as `q`.
 It pays for no statement's own requests, so it is no candidate for the final potential. -/
@@ -308,19 +392,11 @@ theorem premises_consistent (C : Contract) (R : RawExpr → RawExpr → Prop) :
     ⟨fun sc e a h => falls_iff.mpr (.inr ⟨?_, B.request sc e a h⟩),
       fun sc e s h => falls_iff.mpr (.inr ⟨Nat.zero_le _, B.statement sc e s h⟩)⟩,
     fun _ _ _ _ _ => Nat.zero_le _, fun sc e a _ _ h => D.request sc e a h⟩
-  have item {a : RawExpr} {args : List RawExpr} (h : a ∈ args) :
-      count (u sc) a ≤ exprPotentials (callWeights (u sc)) args := by
-    induction args with
-    | nil => cases h
-    | cons b args ih =>
-      rcases List.mem_cons.mp h with rfl | h
-      · exact Nat.le_max_left ..
-      · exact Nat.le_trans (ih h) (Nat.le_max_right ..)
   change count (u sc) a ≤ count (u sc) e
   cases h with
   | operand h =>
     cases e with
-    | call f args => exact Nat.le_trans (item h) (count_call (u sc) f args ▸ Nat.le_add_left ..)
+    | call f args => exact Nat.le_trans (argument_le _ h) (Nat.le_add_left ..)
     | _ => simp only [operands, List.mem_cons, List.not_mem_nil, or_false] at h <;>
         simp only [count, exprPotential] at * <;> grind
   | ecrecover args =>
@@ -328,22 +404,8 @@ theorem premises_consistent (C : Contract) (R : RawExpr → RawExpr → Prop) :
     refine Nat.add_le_add_right (?_ : codingCost sc "abi.encode" ≤ 1) _
     unfold codingCost; split <;> decide
   | named f ns args =>
-    have members : ∀ a ∈ ((C.structFields f).map (·.1)).map fun g =>
-        (lookupBy g (ns.zip args)).getD (.num 0), a ∈ args ∨ a = .num 0 := by
-      cases show Request (.named f ns args) (.call f _) from .namedCall C f ns args with
-      | operand h => cases h
-      | named _ _ _ _ h => exact h
-    have small : exprPotentials (callWeights (u sc)) (((C.structFields f).map (·.1)).map
-        fun g => (lookupBy g (ns.zip args)).getD (.num 0)) ≤
-          exprPotentials (callWeights (u sc)) args := by
-      generalize ((C.structFields f).map (·.1)).map _ = gs at members
-      induction gs with
-      | nil => exact Nat.zero_le _
-      | cons g gs ih =>
-        refine Nat.max_le.mpr ⟨?_, ih fun a h => members a (List.mem_cons_of_mem _ h)⟩
-        rcases members g List.mem_cons_self with h | rfl
-        · exact item h
-        · exact Nat.zero_le _
+    have := named_selection_potential (callWeights (u sc)) ((C.structFields f).map (·.1)) ns args
+    rw [show (callWeights (u sc)).atom = 0 from rfl, Nat.zero_max] at this
     simp only [namedCall, count, exprPotential, show (callWeights (u sc)).named = 0 from rfl]
     omega
 
