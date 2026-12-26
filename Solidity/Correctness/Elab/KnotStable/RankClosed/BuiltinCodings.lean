@@ -15,11 +15,14 @@ which a hoisted value has a `g` at most that of its input (always a hypothesis h
   and nested statements (`value_le`);
 * `member_noRise`, `early_noRise`: both as inequalities on a component `Call → ElabScope → Nat`.
 
-`count u` sums `u f` over the calls of an expression. It meets `Conditions` exactly when `u`
-meets `Charges` (`count_conditions_iff`); `depth_conditions` is the same direction for the
-nesting depth. A count of encoders alone does not: `ecrecover` and `erc7201` request an
-`abi.encode` (`ecrecover_raises`, `erc7201_raises`). `reserve u` charges these two names for
-it, and is the least correction (`reserve_charges`, `reserve_least`).
+The last three fields of `Conditions` assume of `g` what `named`, `ecrecover` and `erc7201` need.
+`count u` sums `u f` over the calls of an expression. It meets `Conditions` exactly when `u` meets
+`Charges` (`count_conditions_iff`); the nesting depth meets them there too (`depth_conditions`).
+A count of encoders alone does not: `ecrecover` and `erc7201` request an `abi.encode`
+(`ecrecover_raises`, `erc7201_raises`), also where a scope declares these names, so a count that
+charges a declared name nothing fails there. `reserve u` charges both names for it. It suffices
+where casts and byte literals are free (`reserve_charges`), and is the least of the sufficient
+charges that are nowhere below `u` (`reserve_least`).
 
 The statements written by encoders and decoders are not treated, no potential is defined, and
 nothing here proves `Solidity.Goals.elabKernelTotal`.
@@ -37,11 +40,11 @@ def ordered (gs ns : List String) (args : List RawExpr) : List RawExpr :=
 structure Conditions (g : RawExpr → Nat) : Prop where
   /-- No constructor is below one of its direct subexpressions. -/
   part : ∀ e a, a ∈ e.parts → g a ≤ g e
-  /-- Names, literals and operators add nothing of their own. -/
+  /-- Atoms are zero, and so is an operator, an assignment or a tuple whose parts are zero. -/
   quiet : ∀ e, ElabHoist.structural e = true → (∀ a ∈ e.parts, g a = 0) → g e = 0
   /-- A literal of bytes. -/
   bytes : ∀ bs, g (.bytesLit bs) = 0
-  /-- The conversions a byte prefix writes: `uint8`, …, `uint248`, `uint`. -/
+  /-- The conversions a byte prefix writes: `uint8`, …, `uint248`, `uint` (and `uint0`). -/
   cast : ∀ n a, n ≤ 32 → g a = 0 → g (.call (tyName .uint (8 * n)) [a]) = 0
   /-- A named construction pays for the positional call, each argument used once. -/
   named : ∀ f gs ns args, gs.Nodup → g (.call f (ordered gs ns args)) ≤ g (.named f ns args)
@@ -211,18 +214,13 @@ theorem generated_value (c : Conditions g) (out : ∀ e e', R e e' → g e' ≤ 
   | @array T args x s hs =>
     simp only [inlineArrayBody, List.mem_cons, List.mem_map] at hs
     rcases hs with rfl | ⟨⟨a, i⟩, hm, rfl⟩
-    · value_of c
-    · value_of c
-      exact sub (List.mem_zipIdx' hm |>.2 ▸ List.getElem_mem _ : a ∈ args)
+    all_goals value_of c
+    exact sub (List.mem_zipIdx' hm |>.2 ▸ List.getElem_mem _ : a ∈ args)
   | bytes literal hs =>
     simp only [bytesLiteralBody, List.mem_cons, List.mem_map] at hs
     rcases hs with rfl | ⟨⟨a, i⟩, hm, rfl⟩ <;> value_of c
-  | hashBytes kind x h =>
-    value_of c
-    exact Nat.le_trans (out _ _ h) (sub (by simp [RawExpr.parts]))
-  | recoverBytes x h =>
-    value_of c
-    exact Nat.le_trans (out _ _ h) (c.recover _)
+  | hashBytes _ _ h => value_of c; exact Nat.le_trans (out _ _ h) (sub (by simp [RawExpr.parts]))
+  | recoverBytes _ h => value_of c; exact Nat.le_trans (out _ _ h) (c.recover _)
   | hashWord => value_of c
 
 /-- **`EarlyGenerated R`**: no statement of a byte prefix is above the call. -/
@@ -254,17 +252,18 @@ variable {d : ElabV2.Call → ElabScope → Nat} {m : ElabScope → RawExpr → 
 private theorem noRise_of {Q : RawExpr → RawExpr → Prop} {G : RawExpr → RawStmt → Prop}
     (request : ∀ sc e a, Q e a → m sc a ≤ m sc e)
     (statement : ∀ sc e s, G e s → value (m sc) s ≤ m sc e)
-    (hoist : ∀ sc e, d (.hoist e) sc = m sc e) (stmt : ∀ sc s, d (.stmt s) sc ≤ value (m sc) s) :
+    (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
+    (stmt : ∀ sc e s, G e s → d (.stmt s) sc ≤ value (m sc) s) :
     (∀ sc e a, Q e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
       ∀ sc e s, G e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
   ⟨fun sc e a h => by rw [hoist, hoist]; exact request sc e a h,
-    fun sc e s h => by rw [hoist]; exact Nat.le_trans (stmt sc s) (statement sc e s h)⟩
+    fun sc e s h => by rw [hoist]; exact Nat.le_trans (stmt sc e s h) (statement sc e s h)⟩
 
 /-- **The hypotheses on a first component `d` at `MemberRequest C` and `Generated R`**, where
-`d` is `m sc` on expressions and at most its value on statements. -/
+`d` is `m sc` on expressions and at most its value on the generated statements. -/
 theorem member_noRise (C : Contract) (c : ∀ sc, Conditions (m sc))
     (out : ∀ sc e e', R e e' → m sc e' ≤ m sc e) (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
-    (stmt : ∀ sc s, d (.stmt s) sc ≤ value (m sc) s) :
+    (stmt : ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ value (m sc) s) :
     (∀ sc e a, MemberRequest C e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
       ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
   noRise_of (fun sc _ _ => member_request (c sc)) (fun sc _ _ => generated_value (c sc) (out sc)) hoist stmt
@@ -272,7 +271,7 @@ theorem member_noRise (C : Contract) (c : ∀ sc, Conditions (m sc))
 /-- **The same at `EarlyRequest` and `EarlyGenerated R`.** -/
 theorem early_noRise (c : ∀ sc, Conditions (m sc))
     (out : ∀ sc e e', R e e' → m sc e' ≤ m sc e) (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
-    (stmt : ∀ sc s, d (.stmt s) sc ≤ value (m sc) s) :
+    (stmt : ∀ sc e s, EarlyGenerated R e s → d (.stmt s) sc ≤ value (m sc) s) :
     (∀ sc e a, EarlyRequest e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
       ∀ sc e s, EarlyGenerated R e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
   noRise_of (fun sc _ _ => early_request (c sc)) (fun sc _ _ => early_value (c sc) (out sc)) hoist stmt
