@@ -81,6 +81,7 @@ Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailClauses	22865	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailLexLift	10960	c06a57018b78f631
 Elab.KnotStable.RankClosed.Try	133277	c06a57018b78f631
+Elab.KnotStable.RankClosed.TryPushCodings	347325	c06a57018b78f631
 Elab.KnotStable.RankCompose	52113	c06a57018b78f631
 Elab.KnotStable.RankPotential.Conflicts	1243	c06a57018b78f631
 Elab.KnotStable.RankPotential.Outputs	2633	c06a57018b78f631
