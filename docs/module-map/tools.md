@@ -22,9 +22,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Tools/LatexSolkey.lean` | [00-base.md](tools.d/00-base.md) |  |
 | `Tools/Elementary.lean` | [00-base.md](tools.d/00-base.md) |  |
 | `Tools/ProgramTrace.lean` | [00-base.md](tools.d/00-base.md) |  |
-| `Automation/H28/Chain.lean` | [00-base.md](tools.d/00-base.md) |  |
-| `Automation/H28/Context.lean` | [00-base.md](tools.d/00-base.md) |  |
-| `Automation/H28/Prove.lean` | [00-base.md](tools.d/00-base.md) |  |
+| `Automation/Benchmark/Chain.lean` | [00-base.md](tools.d/00-base.md) |  |
+| `Automation/Benchmark/Context.lean` | [00-base.md](tools.d/00-base.md) |  |
+| `Automation/Benchmark/Prove.lean` | [00-base.md](tools.d/00-base.md) |  |
 | `Tools/VerifierMetadata.lean` | [dafny-parity.md](tools.d/dafny-parity.md) |  |
 | `Tools/ExecutableGoalBinding.lean` | [executable-candidate-binding.md](tools.d/executable-candidate-binding.md) |  |
 | `Tools/GoalPins/ObservedCorrect.lean` | [gp-observed-snapshot-proof-land.md](tools.d/gp-observed-snapshot-proof-land.md) |  |
