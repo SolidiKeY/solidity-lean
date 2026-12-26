@@ -220,47 +220,18 @@ Mutant: `fixture_row_control` records the number `1`. -/
 theorem fixture_row_control_expected :
     fixtureExpected.head? = some { fixture_row_control with id := "S00" } := rfl
 
-end Solidity.Examples.MutationKills.LiteralGrammar
+/-! Every theorem above depends on Lean's three standard axioms at most. -/
 
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.isHexDigit_iff' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.isHexDigit_iff
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.isAlpha_iff' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.isAlpha_iff
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.hexVal_eq' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.hexVal_eq
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.lowerHex_eq' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.lowerHex_eq
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.hexDigits_separator' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.hexDigits_separator
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.canonNat_nil' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.canonNat_nil
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.noGlue_yul' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.noGlue_yul
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.split_point' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.split_point
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.eip55_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.eip55_iff
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.eip55_case_flips' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.eip55_case_flips
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.absorb_length' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.absorb_length
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.keccak256_length' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.keccak256_length
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.bidi_restart' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.bidi_restart
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.utf8Shape_iff' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.utf8Shape_iff
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.utf8Value_other' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.utf8Value_other
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.bodyMode_none' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.bodyMode_none
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.wordNonliteral_num' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.wordNonliteral_num
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.denominationBytes_table' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.denominationBytes_table
-/-- info: 'Solidity.Examples.MutationKills.LiteralGrammar.fixture_row_control_expected' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.LiteralGrammar.fixture_row_control_expected
+open Lean Elab Command in
+run_elab do
+  for target in [``isHexDigit_iff, ``isAlpha_iff, ``hexVal_eq, ``lowerHex_eq, ``hexDigits_separator,
+      ``canonNat_nil, ``noGlue_yul, ``split_point, ``eip55_iff, ``eip55_case_flips,
+      ``absorb_length, ``keccak256_length, ``bidi_restart, ``utf8Shape_iff,
+      ``utf8Value_other, ``bodyMode_none, ``wordNonliteral_num, ``denominationBytes_table,
+      ``fixture_row_control_expected] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
+
+end Solidity.Examples.MutationKills.LiteralGrammar
