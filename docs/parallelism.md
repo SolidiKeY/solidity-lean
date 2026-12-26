@@ -289,8 +289,11 @@ directory next to each: `docs/module-map.md` from `docs/module-map.d/`, each
 `docs/module-map/<area>.md` from `docs/module-map/<area>.d/`,
 `docs/README.md` from `docs/README.d/`, `TERRA-TODO.md` from `TERRA-TODO.d/`
 and `scripts/g07-axiom-pins.json` from the pin fragment roots below.
-`scripts/coord-tools/fragments.sh` writes them; the combined files stay
-committed (scripts and `git show REV:path` read them).  A Markdown file is a
+`scripts/coord-tools/fragments.sh` writes them; the combined Markdown files stay
+committed (scripts and `git show REV:path` read them).  The combined pin file is
+not tracked: the fragments are the record, checks read them through
+`readInventory` of `scripts/check-axiom-pins.mjs`, and the Git-ignored local copy
+is only for reading by hand.  A Markdown file is a
 marker line followed by its fragments concatenated in bytewise path order:
 `00-base.md` holds the migrated text, a lane adds `<lane>.md` (lower-case
 branch name), `~tail.md` sorts last, and a subdirectory such as
@@ -304,15 +307,18 @@ Both roots form one validated union: duplicate keys (even equal values), malform
 keys, wrong hashes, mixed sources and nonstandard axiom lists fail generation.
 `check-axiom-pins.mjs --write` computes the complete validated plan before writing
 or pruning verified fragment files; equal fragment maps retain their raw bytes.
-Only the aggregate is compact JSON, with the existing localeCompare key order
-and a final newline. The fragment generator, merge adoption and census share
+Only the local combined copy is compact JSON, with the existing localeCompare key
+order and a final newline. The fragment generator, merge adoption and census share
 these placement checks; axiom comparison and immutable drift baselines are unchanged.
 A lane edits only its own fragments and runs `fragments.sh`, so two lanes never touch
 the same lines.  `fragments.sh --check` (run by `gate.sh`, `run-lean.sh` and
 CI) fails on a stale combined file; the write refuses lines in a combined file
 that no fragment produces (a direct edit) unless `--force`.  The Markdown
-combined files merge with `merge=union` (the pin inventory does not: a union
-of JSON is not JSON); after any merge or rebase run `fragments.sh`.
+combined files merge with `merge=union`; after any merge or rebase run
+`fragments.sh`.  A branch from before the pin file was untracked conflicts on it
+(modify/delete): `--resolve` moves the pins only that file has into fragments and
+keeps the file deleted, and leaves the conflict when the other side records
+another axiom set for the same pin.
 `fragments.sh --resolve [--lane NAME]`, during a conflicted two-parent merge
 or right after a merge commit, regenerates every combined file and the roots
 and stages the result; it exits 1 while a path stays conflicted.  A side that

@@ -51,7 +51,7 @@ import Solidity.Examples.ElabTotal.ModifiedCallbackAssemblyV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2.Unreserved
 import Solidity.Examples.ElabTotal.RankPotential
-import Solidity.Examples.ElabTotal.ReceiverPushDecreases
+import Solidity.Examples.ElabTotal.ReceiverPushDecreasesV2
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtConditional
 import Solidity.Examples.ElabTotal.StmtDecreases
@@ -59,7 +59,7 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.Final
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTraceExistence.WeightedCut
-import Solidity.Examples.ElabTotal.TryDecreases
+import Solidity.Examples.ElabTotal.TryDecreasesV2
 import Solidity.Examples.ElabTotal.UncheckedClosedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 import Solidity.Examples.ElabTotal.UncheckedNegationEntryV2
