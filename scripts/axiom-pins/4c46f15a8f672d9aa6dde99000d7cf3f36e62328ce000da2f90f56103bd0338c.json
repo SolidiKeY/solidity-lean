@@ -1,0 +1,43 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.callValueNoRise_of_pair": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.const_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.const_callValueBounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.noRise_of_pair": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.pair_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.pair_callValueBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.pair_potential_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.pair_potential_early": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LexLift.lean:Solidity.ElabKnotLaws.RankPotential.LexLift.pair_trans": []
+}

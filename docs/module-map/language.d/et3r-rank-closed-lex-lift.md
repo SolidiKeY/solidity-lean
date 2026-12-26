@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/LexLift.lean` | The statements of `RankOpen.bounds` and `RankOpen.early` at the lexicographic pair `(d, potential C)`, and `CallValueBounds` at `(d, q)` from those of `q`, all conditional on a first component `d` that does not rise (`NoRise`, `CallValueNoRise`); narrower output relations; a constant `d` meets the condition. |
