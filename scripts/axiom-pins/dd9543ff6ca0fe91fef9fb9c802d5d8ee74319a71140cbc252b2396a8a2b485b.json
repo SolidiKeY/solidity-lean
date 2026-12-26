@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/RedTeam/Hunt/NumericLiterals.lean:Solidity.Examples.RedTeam.Hunt.NumericLiterals.Width.not_wrong_calculus": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}

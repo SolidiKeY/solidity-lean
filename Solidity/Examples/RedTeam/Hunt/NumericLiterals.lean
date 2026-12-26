@@ -465,7 +465,7 @@ def commons : List Row := [
 #guard commons.all agrees
 end Common
 
-/-! ## Axioms -/
+/-! ## Axioms: every theorem depends on the three standard ones at most -/
 
 open Lean Elab Command in
 run_elab do
@@ -481,12 +481,5 @@ run_elab do
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do
       throwError "unexpected logical dependencies for {target}: {dependencies}"
-
-/--
-info: 'Solidity.Examples.RedTeam.Hunt.NumericLiterals.Width.not_wrong_calculus' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in #print axioms Width.not_wrong_calculus
 
 end Solidity.Examples.RedTeam.Hunt.NumericLiterals
