@@ -108,6 +108,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `DocLint/Calibration.lean` | [doc-lint-clean.md](roadmap.d/doc-lint-clean.md) |  |
 | `Goals/RecursiveDecreases.lean` | [dv3-recursive-decreases.md](roadmap.d/dv3-recursive-decreases.md) |  |
 | `Examples/Goals/RecursiveDecreases.lean` | [dv3-recursive-decreases.md](roadmap.d/dv3-recursive-decreases.md) |  |
+| `EndCleanup/ConeCheck.lean` | [ec5a-headline-cone-checker.md](roadmap.d/ec5a-headline-cone-checker.md) |  |
 | `Goals/ElabTotal.lean` | [elab-total-goal.md](roadmap.d/elab-total-goal.md) |  |
 | `Examples/Goals/ElabTotal.lean` | [elab-total-goal.md](roadmap.d/elab-total-goal.md) |  |
 | `Roadmap/G49Final/PassCorrect.lean` | [final.md](roadmap.d/final.md) |  |

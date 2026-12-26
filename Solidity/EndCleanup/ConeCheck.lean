@@ -166,9 +166,11 @@ theorem run_inCone (same : t.modules = c.modules) {seen last : Nat} {es : List E
     · exact reasonOk_sound same bound before ok
 
 /-- A run over any entries, such as composed batches, that ends with every module justified
-proves the cone. -/
-theorem run_sound (same : t.modules = c.modules) {es : List Entry}
-    (h : run t p c 0 es = some (2 ^ c.size - 1)) : t.HeadlineCone p := by
+proves the cone. `full` is a premise of its own so that `decide +kernel` proves it: the
+elaborator does not evaluate a large power. -/
+theorem run_sound (same : t.modules = c.modules) {last : Nat} {es : List Entry}
+    (h : run t p c 0 es = some last) (full : last = 2 ^ c.size - 1) : t.HeadlineCone p := by
+  subst full
   intro m hm
   rw [same] at hm
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hm
@@ -179,7 +181,7 @@ theorem accepts_iff : accepts t p c = true ↔
   simp [accepts]
 
 theorem accepts_sound (h : accepts t p c = true) : t.HeadlineCone p :=
-  run_sound (accepts_iff.mp h).1 (accepts_iff.mp h).2
+  run_sound (accepts_iff.mp h).1 (accepts_iff.mp h).2 rfl
 
 /-! ## Refusals -/
 
@@ -293,7 +295,7 @@ example : accepts tree pins (certificate (first ++ second)) = true := by decide 
 theorem batched : tree.HeadlineCone pins :=
   have one : run tree pins (certificate []) 0 first = some 0b01001 := by decide +kernel
   have two : run tree pins (certificate []) 0b01001 second = some 0b11111 := by decide +kernel
-  run_sound (c := certificate []) rfl (run_append one two)
+  run_sound (c := certificate []) rfl (run_append one two) (by decide +kernel)
 
 -- `Examples.E` has no entry.
 example : accepts tree pins (certificate (first ++ [⟨1, .parent 0⟩, ⟨2, .parent 1⟩])) = false :=
@@ -314,5 +316,19 @@ end Example
 
 /-- info: 'Solidity.EndCleanup.ConeCheck.accepts_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms accepts_sound
+/-- info: 'Solidity.EndCleanup.ConeCheck.run_append' depends on axioms: [propext] -/
+#guard_msgs in #print axioms run_append
+/-- info: 'Solidity.EndCleanup.ConeCheck.run_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms run_sound
+/-- info: 'Solidity.EndCleanup.ConeCheck.refuses_missing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms refuses_missing
+/-- info: 'Solidity.EndCleanup.ConeCheck.refuses_other_modules' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms refuses_other_modules
+/-- info: 'Solidity.EndCleanup.ConeCheck.refuses_nonimporter' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms refuses_nonimporter
+/-- info: 'Solidity.EndCleanup.ConeCheck.refuses_cycle' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms refuses_cycle
+/-- info: 'Solidity.EndCleanup.ConeCheck.Example.batched' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Example.batched
 
 end Solidity.EndCleanup.ConeCheck
