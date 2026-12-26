@@ -33,6 +33,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/Jumps.lean` | [surface-lower-jumps.md](semantics.d/surface-lower-jumps.md) |  |
 | `Semantics/Surface/LowerCorrect/Relation.lean` | [surface-lower-relation.md](semantics.d/surface-lower-relation.md) |  |
 | `Semantics/Surface/LowerCorrect/Top.lean` | [surface-lower-top.md](semantics.d/surface-lower-top.md) |  |
+| `Examples/Semantics/Surface/LoweredInvariant.lean` | [surface-lowered-invariant.md](semantics.d/surface-lowered-invariant.md) |  |
 | `Correctness/Surface/Invariants.lean` | [surface-run-invariants.md](semantics.d/surface-run-invariants.md) |  |
 | `Semantics/Surface/LowerCorrect/SequenceShape.lean` | [surface-sequence-shape.md](semantics.d/surface-sequence-shape.md) |  |
 | `Semantics/Surface/LowerCorrect/SourceTurn.lean` | [surface-source-turn.md](semantics.d/surface-source-turn.md) |  |
