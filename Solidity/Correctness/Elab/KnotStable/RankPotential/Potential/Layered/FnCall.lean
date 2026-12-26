@@ -1,11 +1,11 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Fn
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Names
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Names
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract} {N P : Nat} [FreshNames]
+variable [Ranks] {C : Contract} {N P : Nat} [FreshNames]
 
 
-omit [FreshNames] in
+omit [Ranks] [FreshNames] in
 private theorem callValue_plain : encoder callValueName = false := by decide +kernel
 
 omit [FreshNames] in
@@ -56,7 +56,7 @@ private theorem encodeCallArg_nest {Γ : ECtx} {T : String} {a out : RawExpr}
     have name : (castName T || hashName T) = true := by
       simp only [castName, hashName, own]
       rcases ty with t | t | rfl | rfl <;> simp [*]
-    simp only [nest, nests, codec, codecs, own, name, if_true]; omega
+    simp only [nest, nests, codec, codecs, Ranks.free own, name, if_true]; omega
 
 /-- `abi.encodeCall`: conversions are written inside the encoder, one level deeper than it. -/
 private theorem encodeCall_pass (C : Contract) (Γ : ECtx) (f : String) (head : RawExpr)

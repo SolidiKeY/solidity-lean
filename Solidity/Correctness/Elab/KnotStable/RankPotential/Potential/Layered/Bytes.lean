@@ -1,8 +1,8 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.FnCall
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCall
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract} {N : Nat}
+variable [Ranks] {C : Contract} {N : Nat}
 
 /-- `bytesPure` and the conversion of its result: factor 3, and 2 more for the conversion. -/
 def Near (C : Contract) (e e' : RawExpr) : Prop :=
@@ -35,7 +35,7 @@ theorem toBytesAt_near [FreshNames] {Γ : ECtx} {n : Option Nat} {o a b : RawExp
         · split at hb
           · cases hb
             have cast := cast_width .uint (.inr rfl) (8 * n)
-            refine ⟨by simp only [widenBytes, codec, codecs, cast_rank cast]; have := h.codecs_le; omega,
+            refine ⟨by simp only [widenBytes, codec, codecs, opRank, cast_rank cast]; have := h.codecs_le; omega,
               fun N low => ?_⟩
             have ha := h.at low
             have := layer_facts C N a
@@ -133,7 +133,7 @@ private theorem byte_pass {n : Nat} {b i b' i' out : RawExpr} (hb : Pass C 3 b b
   split at h
   · split at h
     · cases h
-      refine .of (by simp only [codec, codecs, cast_rank cast]; omega) fun N low => ?_
+      refine .of (by simp only [codec, codecs, opRank, cast_rank cast]; omega) fun N low => ?_
       have := layer_facts C N b'
       simp only [nest, nests, layer, layers, cast, outer, Bool.true_or, Bool.false_eq_true, if_false,
         if_true] at *
@@ -142,7 +142,7 @@ private theorem byte_pass {n : Nat} {b i b' i' out : RawExpr} (hb : Pass C 3 b b
       all_goals omega
     · cases h
   · cases h
-    have name : codecRank bytesIndexName = 0 := rfl
+    have name : Ranks.call bytesIndexName = 0 := Ranks.free rfl
     refine .of (by simp only [codec, codecs, cast_rank cast, name]; omega) fun N low => ?_
     have := layer_facts C N b'
     have := layer_facts C N i'

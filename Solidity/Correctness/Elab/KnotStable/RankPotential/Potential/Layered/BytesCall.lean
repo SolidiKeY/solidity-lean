@@ -1,7 +1,7 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Bytes
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Bytes
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract} {N : Nat}
+variable [Ranks] {C : Contract} {N : Nat}
 
 /-- The arguments of a call, converted: factor 3, and 2 more. -/
 private def Nears (C : Contract) (as bs : List RawExpr) : Prop :=
@@ -108,7 +108,7 @@ private theorem fixed_pass {f : String} {n : Nat} (ty : bytesTy? f = some n) {o 
   have plain := bytes_plain ty
   refine ⟨?_, fun m => ?_, ?_, ?_, ?_⟩ <;>
     (have := h.codecs_le
-     refine .of (by simp only [widenBytes, codec, codecs, own, cast_rank cast, cast_rank dyn,
+     refine .of (by simp only [widenBytes, codec, codecs, opRank, Ranks.free own, cast_rank cast, cast_rank dyn,
        hash_rank cut]; omega) fun N low => ?_
      have := layer_facts C N a
      simp only [widenBytes, nest, nests, layer, layers, hash, plain, cast, dyn, cut, outer, Bool.or_true, Bool.true_or,
@@ -368,7 +368,7 @@ theorem bytesPure_pass [FreshNames] (C : Contract) (Γ : ECtx) (e out : RawExpr)
     obtain ⟨a', ea, h⟩ := bind_ok h
     have ha := ih a (by simp only [RawExpr.nodes]; omega) a' ea
     have flip (k : Nat) : Pass C 3 (.unop op a) (.binop .subW (.num k) a') := by
-      refine .of (by have := ha.codecs_le; simp only [codec]; omega) fun N low => ?_
+      refine .of (by have := ha.codecs_le; simp only [codec, opRank]; omega) fun N low => ?_
       have := layer_facts C N a'
       simp only [nest, layer, outer, Bool.false_eq_true, if_false] at *
       have := ha.at (N := N) low

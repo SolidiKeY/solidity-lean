@@ -1,7 +1,7 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Layer
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract} {N P : Nat}
+variable [Ranks] {C : Contract} {N P : Nat}
 
 theorem Pass.refl (e : RawExpr) : Pass C 1 e e := fun _ h => ⟨h, Nat.le_refl _, by omega⟩
 
@@ -47,11 +47,13 @@ theorem pass_list {F : RawExpr → Except String RawExpr} (args outs : List RawE
     simp only [layers, ← Nat.mul_max_mul_left]
     omega
 
+omit [Ranks] in
 /-- What a node adds, it adds `P` times to `P` times the weight. -/
 private theorem spread (hP : 1 ≤ P) (c x : Nat) : c + P * x ≤ P * (c + x) := by
   rw [Nat.mul_add]
   exact Nat.add_le_add_right (Nat.le_mul_of_pos_left c hP) _
 
+omit [Ranks] in
 /-- A node whose parts a pass left, from the nesting and the weight of the parts. -/
 private theorem node (hP : 1 ≤ P) {n n' N x x' : Nat} (c : Nat) (hn : n' ≤ n) (low : n ≤ N)
     (hx : x' ≤ P * x) {K : Prop} (k : K) : n' ≤ N ∧ K ∧ gate N n' (c + x') ≤ P * gate N n (c + x) := by
@@ -60,6 +62,7 @@ private theorem node (hP : 1 ≤ P) {n n' N x x' : Nat} (c : Nat) (hn : n' ≤ n
   unfold gate
   split <;> split <;> omega
 
+omit [Ranks] in
 private theorem max2 {a b a' b' : Nat} (ha : a' ≤ P * a) (hb : b' ≤ P * b) :
     max a' b' ≤ P * max a b := by rw [← Nat.mul_max_mul_left]; omega
 

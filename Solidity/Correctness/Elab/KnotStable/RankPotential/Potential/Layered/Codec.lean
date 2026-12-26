@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Prepared
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prepared
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabAgree.HoistBuiltinDecreases

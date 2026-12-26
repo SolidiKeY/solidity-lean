@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Layer
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics

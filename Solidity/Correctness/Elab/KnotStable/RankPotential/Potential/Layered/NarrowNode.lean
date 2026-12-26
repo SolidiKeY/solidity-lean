@@ -1,8 +1,9 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Layer
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract} {N : Nat}
+variable [Ranks] {C : Contract} {N : Nat}
 
+omit [Ranks] in
 /-- The word of an operand, as `narrowWrapNode` writes it. -/
 def wordOf (a : RawExpr) : RawExpr :=
   match a.litVal? with
@@ -12,6 +13,7 @@ def wordOf (a : RawExpr) : RawExpr :=
 private theorem word_codec (a : RawExpr) : codec (wordOf a) ≤ codec a := by
   unfold wordOf; split <;> ranks
 
+omit [Ranks] in
 private theorem word_low (a : RawExpr) (N : Nat) (h : nest a ≤ N) :
     nest (wordOf a) ≤ N ∧ layer C N (wordOf a) ≤ layer C N a + 1 := by
   have := layer_facts C N a
@@ -25,7 +27,7 @@ private theorem cast_wrap {op op' : BinOp} {a b a' b' : RawExpr} (n : Nat)
     (ha : ∀ N, nest a ≤ N → nest a' ≤ N ∧ layer C N a' ≤ layer C N a + 1)
     (hb : ∀ N, nest b ≤ N → nest b' ≤ N ∧ layer C N b' ≤ layer C N b + 1) :
     Wrap C 6 (.binop op a b) (.call (tyName .int n) [.binop op' a' b']) := by
-  refine ⟨by ranks, fun N h => ?_⟩
+  refine ⟨by have := outer_rank (plain a'); ranks, fun N h => ?_⟩
   have a0 := layer_facts C N a
   have b0 := layer_facts C N b
   have a1 := layer_facts C N a'
@@ -84,6 +86,7 @@ private theorem div_narrow (a b : RawExpr) (n : Nat) (lit : b.litVal? = none) :
   simp only [layer, real]
   weigh
 
+omit [Ranks] in
 private theorem num_low (b : RawExpr) (k N : Nat) :
     nest (.num k) ≤ N ∧ layer C N (.num k) ≤ layer C N b + 1 := by
   have := layer_facts C N b

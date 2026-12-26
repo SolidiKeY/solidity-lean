@@ -1,8 +1,8 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.NarrowPass
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.BytesCall
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract}
+variable [Ranks] {C : Contract}
 
 /-- The four passes of an expression, the conversion of the prepared value among them. -/
 theorem prepared_pass [FreshNames] {funs : List (Name × FunDecl)} {Γ Γ' Γ'' : ECtx} {unc : Bool} {n : Option Nat}

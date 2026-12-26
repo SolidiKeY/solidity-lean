@@ -1,7 +1,7 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Congr
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract} {N P : Nat}
+variable [Ranks] {C : Contract} {N P : Nat}
 
 /-- A rewrite of single nodes that raises nothing keeps that through a traversal. -/
 private theorem mapMFuel_pass {F : RawExpr → Except String RawExpr} (num : ∀ n, F (.num n) = pure (.num n))
@@ -68,6 +68,7 @@ private theorem modular_pass (f : String) (op : ModOp) (a b k : RawExpr) :
       if_true] at * <;> repeat' split
   all_goals omega
 
+omit [Ranks] in
 private theorem lookup_or_zero (p : String) : ∀ (ns : List String) (args : List RawExpr),
     (lookupBy p (ns.zip args)).getD (.num 0) ∈ args ∨
       (lookupBy p (ns.zip args)).getD (.num 0) = .num 0
@@ -78,11 +79,13 @@ private theorem lookup_or_zero (p : String) : ∀ (ns : List String) (args : Lis
     · exact .inl List.mem_cons_self
     · exact (lookup_or_zero p ns args).imp_left (List.mem_cons_of_mem _)
 
+omit [Ranks] in
 theorem nests_le {args : List RawExpr} {n : Nat} : nests args ≤ n ↔ ∀ a ∈ args, nest a ≤ n := by
   induction args with
   | nil => simp [nests]
   | cons a args ih => simp only [nests, Nat.max_le, ih, List.forall_mem_cons]
 
+omit [Ranks] in
 theorem layers_le {args : List RawExpr} {n : Nat} :
     layers C N args ≤ n ↔ ∀ a ∈ args, layer C N a ≤ n := by
   induction args with

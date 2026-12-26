@@ -1,8 +1,8 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.NarrowNode
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Congr
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowNode
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract} {N P : Nat}
+variable [Ranks] {C : Contract} {N P : Nat}
 
 /-- A node over operands that a pass left, itself rewritten. -/
 private theorem Wrap.pass {e m out : RawExpr} (w : Wrap C 6 m out)

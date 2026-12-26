@@ -1,8 +1,8 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Pair.Order
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Named
 import Solidity.Syntax.Elab.MeasureV3.Narrow
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
-variable {C : Contract} {N P : Nat} [FreshNames]
+variable [Ranks] {C : Contract} {N P : Nat} [FreshNames]
 
 omit [FreshNames] in
 /-- Every literal is within every expression. -/

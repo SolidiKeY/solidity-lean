@@ -1,6 +1,22 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 
+/-! # Three measures of an expression that the preprocessing barely moves
+
+`potential` puts a statement below nothing that its own preprocessing makes heavier, as at an index
+into a `bytesN` (`own_conflict`), and no potential in `Nat` can at a transitive output relation
+(`narrow_conflict`). The measures here are meant for a potential in a lexicographic order:
+
+* `codec`: how deep the calls or operators that some `Ranks` count nest. `codecRanks` counts the calls
+  written as further codec calls or as loops over an ABI type, `powerRanks` checked powers, which
+  write a source loop.
+* `nest`: how deep the nodes nest that no pass writes.
+* `layer C N`: the weight of the parts nested at least `N` deep. Everything shallower is free, so a
+  pass that writes a conversion around or above a node pays only at the deepest level.
+
+`Pass C P e e'` says that `e'` does not exceed `e` in the first two and weighs at most `P` times as
+much. No pass, bound or decrease is proved here, and nothing here proves
+`Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 
@@ -16,17 +32,35 @@ def codecRank : String → Nat
   | "abi.encodeWithSelector" | "abi.encodeWithSignature" | "abi.encodeCall" => 1
   | _ => 0
 
+/-- What `codec` counts: a rank for each call, none for a call with no codec rank, and one for `**`. -/
+class Ranks where
+  call : String → Nat
+  power : Nat
+  free : ∀ {f}, codecRank f = 0 → call f = 0
+
+/-- The codec calls. -/
+abbrev codecRanks : Ranks := ⟨codecRank, 0, id⟩
+
+/-- Checked powers. Each writes a source loop, and lowering that loop is a step of its own: two. -/
+abbrev powerRanks : Ranks := ⟨fun _ => 0, 2, fun _ => rfl⟩
+
+/-- The rank of an operator. -/
+def opRank [Ranks] : BinOp → Nat
+  | .pow => Ranks.power
+  | _ => 0
+
 mutual
-/-- How deep codec calls nest, by their ranks. -/
-def codec : RawExpr → Nat
+/-- How deep the counted calls and operators nest, by their ranks. -/
+def codec [Ranks] : RawExpr → Nat
   | .num _ | .name _ | .bool _ | .env _ => 0
   | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => codec a
-  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => max (codec a) (codec b)
+  | .index a b | .assign a b => max (codec a) (codec b)
+  | .binop op a b | .opAssign op a b => opRank op + max (codec a) (codec b)
   | .ternary c a b | .modular _ c a b => max (codec c) (max (codec a) (codec b))
-  | .call f args | .named f _ args => codecRank f + codecs args
+  | .call f args | .named f _ args => Ranks.call f + codecs args
   | .tuple args => codecs args
 /-- The maximum of a list. -/
-def codecs : List RawExpr → Nat
+def codecs [Ranks] : List RawExpr → Nat
   | [] => 0
   | a :: args => max (codec a) (codecs args)
 end
@@ -69,9 +103,10 @@ end
 def gate (N n v : Nat) : Nat := if n < N then 0 else v
 
 /-- What a call that no pass writes around its operand reserves; `#bytesIndex(b, i, n)`, which
-`bytesPure` writes for `b[i]`, only what `b[i]` does. -/
+`bytesPure` writes for `b[i]`, only what `b[i]` does, and a literal of bytes, which a power loop and
+a dispatch write, little. -/
 def seat (C : Contract) (f : String) (args : Nat) : Nat :=
-  if f = bytesIndexName then 8 else
+  if f = bytesIndexName then 8 else if f = bytesLitName then 1024 else
     unit C * 4096 ^ (ElabCallHeight.cost f + 2) + if f = callValueName then args else 0
 
 mutual
@@ -86,8 +121,8 @@ def layer (C : Contract) (N : Nat) : RawExpr → Nat
         max (layer C N a) (layer C N b))
   | .ternary c a b => gate N (max (nest c) (max (nest a) (nest b)))
       (4096 * (2 + max (layer C N c) (max (layer C N a) (layer C N b))))
-  | .assign a b | .opAssign _ a b =>
-      gate N (1 + max (nest a) (nest b)) (4096 ^ 2 + max (layer C N a) (layer C N b))
+  | .assign a b => gate N (1 + max (nest a) (nest b)) (4096 ^ 2 + max (layer C N a) (layer C N b))
+  | .opAssign _ a b => gate N (1 + max (nest a) (nest b)) (4096 ^ 4 + max (layer C N a) (layer C N b))
   | .modular _ a b k => gate N (max (nest a) (max (nest b) (nest k)))
       (1 + max (layer C N a) (max (layer C N b) (layer C N k)))
   | .call f args => gate N ((if castName f || hashName f then 0 else 1) + nests args)
@@ -102,9 +137,9 @@ def layers (C : Contract) (N : Nat) : List RawExpr → Nat
   | a :: args => max (layer C N a) (layers C N args)
 end
 
-/-- A pass left `e'` of `e`: it nests no deeper, neither do codec calls in it, and at the deepest level it weighs at most `P`
-times as much. -/
-def Pass (C : Contract) (P : Nat) (e e' : RawExpr) : Prop :=
+/-- A pass left `e'` of `e`: it nests no deeper, neither do the calls and operators that count, and at
+the deepest level it weighs at most `P` times as much. -/
+def Pass [Ranks] (C : Contract) (P : Nat) (e e' : RawExpr) : Prop :=
   ∀ N, nest e ≤ N → nest e' ≤ N ∧ codec e' ≤ codec e ∧ layer C N e' ≤ P * layer C N e
 
 variable {C : Contract} {N : Nat}
@@ -112,7 +147,8 @@ variable {C : Contract} {N : Nat}
 theorem seat_pos (C : Contract) (f : String) (n : Nat) : 1 ≤ seat C f n := by
   have := Nat.mul_pos (n := unit C) (by unfold unit; omega)
     (Nat.pow_pos (n := ElabCallHeight.cost f + 2) (show 0 < 4096 by decide))
-  unfold seat; split <;> omega
+  unfold seat; repeat' split
+  all_goals omega
 
 theorem seat_mono (C : Contract) (f : String) {n m : Nat} (h : n ≤ m) : seat C f n ≤ seat C f m := by
   unfold seat; repeat' split
@@ -153,20 +189,24 @@ theorem cast_width (p : PrimTy) (hp : p = .int ∨ p = .uint) (n : Nat) : castNa
   rw [named, Bool.or_true, Bool.and_true, eq, own]
 
 /-- One rewritten node: it nests no deeper and adds at most `k`, nothing where nothing was. -/
-def Wrap (C : Contract) (k : Nat) (e e' : RawExpr) : Prop :=
+def Wrap [Ranks] (C : Contract) (k : Nat) (e e' : RawExpr) : Prop :=
   codec e' ≤ codec e ∧ ∀ N, nest e ≤ N → nest e' ≤ N ∧ layer C N e' ≤ layer C N e + k
 
 theorem uint_cast : castName "uint" = true := cast_width .uint (.inr rfl) 256
 theorem int_cast : castName "int" = true := cast_width .int (.inl rfl) 256
 theorem intN_cast (n : Nat) : castName (tyName .int n) = true := cast_width .int (.inl rfl) n
 
-theorem cast_rank {f : String} (h : castName f = true) : codecRank f = 0 := by
-  simp only [castName, Bool.and_eq_true, beq_iff_eq] at h; exact h.1
-theorem hash_rank {f : String} (h : hashName f = true) : codecRank f = 0 := by
-  simp only [hashName, Bool.and_eq_true, beq_iff_eq] at h; exact h.1
-theorem uint_rank : codecRank "uint" = 0 := rfl
-theorem int_rank : codecRank "int" = 0 := rfl
-theorem intN_rank (n : Nat) : codecRank (tyName .int n) = 0 := cast_rank (intN_cast n)
+theorem cast_rank [Ranks] {f : String} (h : castName f = true) : Ranks.call f = 0 := by
+  simp only [castName, Bool.and_eq_true, beq_iff_eq] at h; exact Ranks.free h.1
+theorem hash_rank [Ranks] {f : String} (h : hashName f = true) : Ranks.call f = 0 := by
+  simp only [hashName, Bool.and_eq_true, beq_iff_eq] at h; exact Ranks.free h.1
+theorem uint_rank [Ranks] : Ranks.call "uint" = 0 := Ranks.free rfl
+theorem int_rank [Ranks] : Ranks.call "int" = 0 := Ranks.free rfl
+theorem intN_rank [Ranks] (n : Nat) : Ranks.call (tyName .int n) = 0 := cast_rank (intN_cast n)
+
+/-- An operator that adds no level has no rank. -/
+theorem outer_rank [Ranks] {op : BinOp} {e : RawExpr} (h : outer op e = false) : opRank op = 0 := by
+  cases op <;> first | rfl | cases h
 
 theorem layer_facts (C : Contract) (N : Nat) (e : RawExpr) :
     nest e < N ∧ layer C N e = 0 ∨ N ≤ nest e :=
@@ -181,9 +221,9 @@ scoped macro "weigh" : tactic => `(tactic|
 
 /-- `simp` with `codec` over the names a pass writes, then `omega`. -/
 scoped macro "ranks" : tactic => `(tactic|
-  (simp only [codec, codecs, uint_rank, int_rank, intN_rank, Nat.zero_add, Nat.max_zero] at *; try omega))
+  (simp only [codec, codecs, opRank, uint_rank, int_rank, intN_rank, Nat.zero_add, Nat.max_zero] at *; try omega))
 
-theorem wrap_refl (e : RawExpr) (k : Nat) : Wrap C k e e :=
+theorem wrap_refl [Ranks] (e : RawExpr) (k : Nat) : Wrap C k e e :=
   ⟨Nat.le_refl _, fun _ h => ⟨h, Nat.le_add_right ..⟩⟩
 
 end Solidity.ElabKnotLaws.RankPotential
