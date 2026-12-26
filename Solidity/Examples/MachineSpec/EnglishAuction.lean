@@ -143,7 +143,8 @@ private abbrev step (S T : Name) : SpecExpr :=
   .binop .and (.member .uint (.old (.name "phase")) [E S]) (.binop .eqB (.name "phase") (E T))
 
 example : Specified.inv =
-    [.imp (.member .uint (.name "phase") [E "NotStarted"]) spec!(highestBid == 0)] := rfl
+    [.member .uint (.name "phase") [E "NotStarted", E "Running", E "Ended"],
+      .imp (.member .uint (.name "phase") [E "NotStarted"]) spec!(highestBid == 0)] := rfl
 
 /-- One clause per function; `withdraw` has no line and keeps the phase. -/
 example : Specified.funs.map (fun p => (p.1, p.2.spec.ensures)) =

@@ -17,10 +17,11 @@ keep the port's numbers, where Solidity source would write the members.
 
 All six obligations hold there, each with the port's written clauses included: five are
 derived in the calculus (`⊢`), `beneficiaryWithdraw`'s is shown valid (`⊨ᶠ`). For the port
-itself, `Numbered` states the machine's clauses with the stored numbers, and the same six
-hold in the same way.
+itself, `Numbered` states the machine's `ensures` clauses with the stored numbers, and the same
+six hold in the same way.
 
-Each function requires one phase by equality, so no obligation needs `state <= 2` on entry.
+Each function requires one phase by equality, so no obligation needs `state <= 2` on entry:
+`Numbered` leaves out the machine's invariant that `state` is a declared phase.
 -/
 
 namespace Solidity.Examples.MachineSpec.RefundEscrow
@@ -92,8 +93,9 @@ private abbrev E (S : Name) : SpecExpr := .field (.name "State") S
 private abbrev step (s t : SpecExpr) : SpecExpr :=
   .binop .and (.member .uint (.old (.name "state")) [s]) (.binop .eqB (.name "state") t)
 
-/-- The machine has no fact, so no invariant. -/
-example : Specified.inv = [] := rfl
+/-- The machine has no fact, so the one invariant says that `state` is a declared phase. -/
+example : Specified.inv =
+    [.member .uint (.name "state") [E "Active", E "Refunding", E "Closed"]] := rfl
 
 /-- One clause for each function, after the port's own. -/
 example : Specified.funs.map (fun p => (p.1, p.2.spec.ensures)) =
