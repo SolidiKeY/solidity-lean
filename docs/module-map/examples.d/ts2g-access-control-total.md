@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/AccessControl.lean` | Total specifications of AccessControl's `grantRole`, `revokeRole` and `renounceRole`: the new membership, every other membership and all admin roles kept, a revert where the `require` fails; the port's three box obligations from them, as valid formulas; `grantRole` has none with `requires true`. |

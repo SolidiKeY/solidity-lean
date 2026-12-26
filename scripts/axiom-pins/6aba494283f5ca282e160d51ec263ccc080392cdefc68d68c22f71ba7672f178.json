@@ -1,0 +1,7 @@
+{
+ "Solidity/Finish/SurfaceLoops.lean:Solidity.Finish.project_finished_of_surface_loops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
