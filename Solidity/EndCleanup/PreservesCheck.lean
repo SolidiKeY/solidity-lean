@@ -17,7 +17,10 @@ This module checks no committed data: it neither supplies a tree or pins nor pro
 
 namespace Solidity.EndCleanup.PreservesCheck
 
-/-! ## Comparisons that reduce in few kernel steps -/
+/-! ## Comparisons by code point -/
+
+private theorem toNat_inj {c d : Char} : c.toNat = d.toNat ↔ c = d :=
+  ⟨fun h => Char.ext (UInt32.toNat_inj.mp h), fun h => h ▸ rfl⟩
 
 /-- Character lists compared by code point. -/
 def charsEq : List Char → List Char → Bool
@@ -28,8 +31,7 @@ def charsEq : List Char → List Char → Bool
 theorem charsEq_iff : ∀ {cs ds}, charsEq cs ds = true ↔ cs = ds
   | [], [] | [], _ :: _ | _ :: _, [] => by simp [charsEq]
   | c :: cs, d :: ds => by
-    have h : c.toNat = d.toNat ↔ c = d :=
-      ⟨fun h => Char.ext (UInt32.toNat_inj.mp h), fun h => h ▸ rfl⟩
+    have h : c.toNat = d.toNat ↔ c = d := toNat_inj
     simp only [charsEq, Bool.cond_eq_ite, List.cons.injEq, ← h, ← charsEq_iff (cs := cs),
       Nat.beq_eq]
     split <;> simp_all
@@ -97,7 +99,7 @@ def fastArea (module : String) : String := String.mk (upToDot (afterDot module.t
 
 private theorem beq_dot (c : Char) : Nat.beq c.toNat 46 = decide (c = '.') := by
   rw [Bool.eq_iff_iff, Nat.beq_eq, decide_eq_true_iff]
-  exact ⟨fun h => Char.ext (UInt32.toNat_inj.mp h), fun h => h ▸ rfl⟩
+  exact toNat_inj (d := '.')
 
 theorem fastArea_eq (module : String) : fastArea module = area module := by
   have after : ∀ cs, afterDot cs = (cs.dropWhile (· ≠ '.')).drop 1 := by
@@ -279,8 +281,8 @@ theorem preserves_of_check {t : Tree} {p : Pins} (h : preservesCheck t p = true)
     t.Preserves p :=
   preservesCheck_iff.mp h
 
-/-- The combined check in batches: each batch is one kernel check, and the last one reads the
-claimed tables only, not the module list. -/
+/-- The combined check in batches: each batch is one kernel check, and the last check counts
+from the claimed tables, not from the module list, which only `split` compares as a whole. -/
 theorem preserves_of_batches {t : Tree} {p : Pins} (bs : List Batch)
     (split : t.modules = (bs.map Prod.fst).flatten) (batches : ∀ b ∈ bs, batchCheck b = true)
     (check : tableCheck t (bs.map Prod.snd).flatten p = true) : t.Preserves p :=
@@ -288,8 +290,9 @@ theorem preserves_of_batches {t : Tree} {p : Pins} (bs : List Batch)
 
 /-! ## Checked examples
 
-One accepted pair, whole and in two batches (which split the area `Backend`), and one refusal
-for each way to fail. -/
+One accepted pair, whole and in two batches (which split the area `Backend`), and refusals for
+a missing finish proof, a changed type, a changed axiom line, an area without a cap, an area
+over its cap (also counted in batches) and a cap above its pre-cut count. -/
 
 section Examples
 
@@ -367,12 +370,13 @@ private def uncapped : Pins := { pins with areaCaps := [("Backend", 32), ("Goals
 example : areasCheck (areaTable tree.modules) uncapped = false := by decide +kernel
 example : ¬ tree.Preserves uncapped := refused (by decide +kernel)
 
--- An area over its cap: `Backend` has 2 + 30 lines, in different batches.
+-- An area over its cap: `Backend` has 2 + 30 lines.
 private def overCap : Pins :=
   { pins with areaCaps := [("Backend", 31), ("Goals", 12), ("Yul", 7)] }
 
 example : areasCheck (areaTable tree.modules) overCap = false := by decide +kernel
 example : ¬ tree.Preserves overCap := refused (by decide +kernel)
+example : tableCheck tree (batches.map Prod.snd).flatten overCap = false := by decide +kernel
 
 -- A cap above the pre-cut count.
 example : ¬ tree.Preserves { pins with areaCaps := ("Dedup", 9) :: pins.areaCaps } :=
