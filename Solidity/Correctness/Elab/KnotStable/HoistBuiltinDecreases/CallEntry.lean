@@ -27,7 +27,8 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop}
 
 /-- What a potential owes the call entry before the encoders and the call tail: at the traversal,
 arrays, byte literals and hashes (`structural`), `#bytesPrefix<n>` and `erc7201` (`early`), the
-slice and byte-index calls (`slice`), and both decoders (`decode`). -/
+slice and byte-index calls (`slice`), and both decoders (`decode`). `decode` asks for what
+`RankPotential.potential` misses at `int256` (`RankClosed.SliceDecodeCosts.int256_fails`). -/
 structure CallBounds (C : Contract) [FreshNames] (R : RawExpr → RawExpr → Prop)
     (p : ElabV2.Call → ElabScope → α) : Prop where
   trans : Transitive α

@@ -7,11 +7,11 @@ instance conflicts with a statement's descent to its initializer, which needs a
 relation `R` bounding the outputs.
 
 * `simple`, zero on statements, meets `CallEntry.CallBounds` at `Shorter` (`simple_call`): the
-  inequalities of the slice route, the decode route and the rest of the call entry agree.
+  inequalities of the call entry other than the encoders and the call tail are consistent.
 * `layered`, in `Nat × Nat`, also descends into loop bodies and initializers. At `Tame` it meets
   the structural, early (`layered_early`) and decoder bounds (`layered_decode`), and those of
-  the slices where each opened view is a `TameView` (`layered_slice`): true of a descriptor, open
-  for `#sliceRaw`. So `layered` is not shown to meet `CallBounds`.
+  the slices (`layered_slice`), but the statements that open a view only at a `TameView`: true of
+  a descriptor, open for `#sliceRaw`. So `layered` is not shown to meet `CallBounds`.
 
 No potential in a transitive order meets the slice and structural bounds at the `R` admitting
 every output (`unbounded_slices_conflict`). The encoder and call tail are not treated, nor
@@ -337,7 +337,7 @@ private theorem stmts_le {n : Nat} {ss : List RawStmt} :
   | cons s ss ih => simp only [stmtsWeight, Nat.max_le, ih, List.forall_mem_cons]
 
 private theorem callWeight_le (f : String) : callWeight f ≤ 27 := by
-  have : cost f ≤ 9 := by unfold cost; split <;> first | decide | (split <;> decide)
+  have := ElabV3.call_cost_le f
   unfold callWeight; split <;> omega
 
 /-- Decoder statements weigh one conditional more, at any nesting of loops. -/
@@ -410,7 +410,7 @@ theorem tame_descriptor (base : String) (off fin : RawExpr) :
   cases h; cases hs
 
 /-- `layered` meets the bounds of the slices, with the statements asked for only at the
-calls whose every argument that is opened as a view is a `TameView`. -/
+calls whose opened view is a `TameView`. Only the opener's own statements use that. -/
 theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGenerated Tame e s ∧
     ∀ f view rest, e = .call f (view :: rest) → opensView f = true → TameView view) layered where
   request _ _ _ h := lex (.inl (by
@@ -459,9 +459,7 @@ theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGen
         cases hc <;> simp [stmtsWeight, stmtWeight, generating, BinOp.shortCircuits] <;> omega
       have append (ss ts) : stmtsWeight generating 0 (ss ++ ts) =
           max (stmtsWeight generating 0 ss) (stmtsWeight generating 0 ts) := by
-        induction ss with
-        | nil => simp [stmtsWeight]
-        | cons s ss ih => simp only [List.cons_append, stmtsWeight, ih]; omega
+        induction ss <;> simp only [List.nil_append, List.cons_append, stmtsWeight, *] <;> omega
       simp only [sliceCopyBody, List.mem_cons, List.not_mem_nil, or_false] at hs
       rcases hs with rfl | rfl | rfl | rfl <;>
         simp [layered, stmtWeight, stmtsWeight, append, generating, generatings,
@@ -510,8 +508,8 @@ theorem simple_slice : BuiltinBoundsV2 (SliceRequest Shorter) (SliceGenerated Sh
         | exact raw_at_request_lt _ _ _ _ _ ho hl | exact raw_length_request_lt _ _ _ _ hl
         | exact raw_decode_request_lt _ _ _ _ _ ho hl, fun _ e _ _ => height_pos e⟩
 
-/-- **The inequalities of the call entry are consistent**, those of every raw slice
-included: `simple` meets them all at one `R`. It is zero on statements. -/
+/-- **The inequalities of the call entry other than the encoders and the call tail are
+consistent**, at every raw slice too: `simple`, zero on statements, meets them at one `R`. -/
 theorem simple_call [FreshNames] {C : Contract} : CallBounds C Shorter simple where
   trans := Nat.lt_trans
   structural := (Decode.height_bounds C Shorter).1

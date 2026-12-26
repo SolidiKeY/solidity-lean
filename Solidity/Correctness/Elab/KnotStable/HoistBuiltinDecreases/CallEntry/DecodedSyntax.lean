@@ -5,7 +5,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
 # The statements a decoder generates
 
 `Decoded V` is the raw syntax of the ABI decoder's statements over `V`, the parts of its
-source and the conversions of a captured word: declarations, assignments, checks, allocations,
+source and any call of one name, as a conversion is: declarations, assignments, checks, allocations,
 and loops of such statements at any depth. The nested reader (`abiReadGen`) stays inside it at
 every `AbiTy`, and so does every statement of `DecodeGenerated` but the copy of the byte string
 (`generated_decoded`). This proves no decrease, defines no `rankV3` and does not prove
@@ -30,7 +30,7 @@ inductive Decoded (V : RawExpr → Prop) : RawStmt → Prop
 /-- Every statement of a list is a decoder's. -/
 abbrev AllDecoded (V : RawExpr → Prop) (ss : List RawStmt) : Prop := ∀ s ∈ ss, Decoded V s
 
-/-- `V` holds the offset and the length of the source, and every conversion of a name. -/
+/-- `V` holds the offset and the length of the source, and every call of one name. -/
 structure SourceWithin (V : RawExpr → Prop) (d : ByteSrc) : Prop where
   off : ∀ o, d.off = some o → Word V o
   len : Word V d.len
@@ -156,7 +156,7 @@ theorem read_within (hd : SourceWithin V d) : ∀ (n : Nat) (t : AbiTy), sizeOf 
           .assign (.field _ (.name _))) fun ss h => obs_pure ?_
         rintro s' (h' | h') <;> cases h' <;> decoded
 
-/-- What decoding `b` puts in words: the parts of a view, and conversions of a name. -/
+/-- What decoding `b` puts in words: the parts of a view, and any call of one name. -/
 def Part (b e : RawExpr) : Prop :=
   (∃ base o L, b = .call sliceViewName [.name base, o, L] ∧ (e = o ∨ e = L)) ∨
     ∃ f x, e = .call f [.name x]
