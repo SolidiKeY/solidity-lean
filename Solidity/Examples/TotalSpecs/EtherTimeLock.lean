@@ -365,42 +365,14 @@ theorem increase_withdraw_reverts {σ : State TimeLock [.val .uint]} (h : (now �
 
 /-! ## Axioms -/
 
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.deposit_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms deposit_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.increase_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms increase_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.increase_not_total' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms increase_not_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms withdraw_ends
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.pays_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms pays_iff
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms withdraw_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_net' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms withdraw_net
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.increase_then_withdraw' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms increase_then_withdraw
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.withdraw_then_increase' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms withdraw_then_increase
-
-/-- info: 'Solidity.Examples.TotalSpecs.EtherTimeLock.increase_withdraw_reverts' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms increase_withdraw_reverts
+-- The results depend on exactly the three standard axioms.
+open Lean Elab Command in run_elab do
+  let standard := [``propext, ``Classical.choice, ``Quot.sound]
+  for decl in [``deposit_total, ``increase_total, ``increase_not_total, ``withdraw_ends, ``pays_iff,
+      ``withdraw_total, ``withdraw_net, ``increase_then_withdraw, ``withdraw_then_increase,
+      ``increase_withdraw_reverts] do
+    let deps ← collectAxioms decl
+    unless deps.all (standard.contains ·) && standard.all (deps.contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.EtherTimeLock
