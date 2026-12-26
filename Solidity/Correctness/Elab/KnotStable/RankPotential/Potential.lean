@@ -54,6 +54,9 @@ Modules that build on this one, under `RankClosed/`, settle other bounds at `pot
 literal reason can cost as much as the statement (`Examples/ElabTotal/RankPotential.lean`). Of a call
 statement only the call itself is bounded (`potential_callStatement`), not its preprocessed arguments.
 
+The modules under `Potential/Layered/` are to give a potential in a lexicographic order, which
+`narrow_conflict` does not exclude. They do not bound every request yet.
+
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabAgree
