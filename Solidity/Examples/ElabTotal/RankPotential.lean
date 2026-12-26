@@ -1,6 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -52,6 +54,18 @@ more: `potential` does not decrease there (`own_conflict`). -/
 example : ¬ hoist (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) <
     potential C (.stmt (.require (.binop .eqB (.index x y) (.name "b")))) { funs := [] } := by
   decide +kernel
+
+/-- `codec` counts the codec calls nested in `#sliceDecode(ecrecover(x))` and `abi.encode(x, abi.encode(y))`,
+and two for each checked power in `x ** (y ** x)`. -/
+example : [@codec codecRanks (.call "#sliceDecode" [.call "ecrecover" [x]]),
+    @codec codecRanks (.call "abi.encode" [x, .call "abi.encode" [y]]),
+    @codec powerRanks (.binop .pow x (.binop .pow y x))] = [5, 2, 4] := by decide +kernel
+
+/-! The index of `own_conflict` and what the preprocessing writes for it nest equally deep, and the
+weight at that level grows from 8 to 9 only. `decide` does not evaluate the callee names, so these
+are run. -/
+#guard nest (.index x y) = 1 ∧ nest (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) = 1
+#guard layer C 1 (.index x y) = 8 ∧ layer C 1 (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) = 9
 
 private def sc : ElabScope := { funs := C.funs }
 
@@ -113,5 +127,9 @@ example : potential C (.callRet callValueName [.name "h", x] none 256 false fals
 #guard_msgs in #print axioms potential_callStatement
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.key_hashed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms key_hashed
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.Pass.trans' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Pass.trans
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.Args.call' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Args.call
 
 end Solidity.Examples.ElabTotal.RankPotential
