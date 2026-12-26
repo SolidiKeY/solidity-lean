@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SpecPredicates/GlobalUpdates.lean:Solidity.SpecPred.drop_unread": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

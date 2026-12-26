@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/RoleMint.lean` | Role-gated mint: the six functions keep the sum of balances equal to the supply, the unchecked credit is exact under that invariant, and a successful mint had a minter as caller; a store without the invariant where the credit wraps. |

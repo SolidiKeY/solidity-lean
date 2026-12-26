@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Try.lean:Solidity.ElabKnotLaws.RankClosed.Try.try_decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Try.lean:Solidity.ElabKnotLaws.RankClosed.Try.try_decreases_measured": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
