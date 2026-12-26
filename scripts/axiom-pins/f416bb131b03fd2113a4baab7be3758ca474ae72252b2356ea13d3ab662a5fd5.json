@@ -1,40 +1,7 @@
 {
- "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.callRet_callValue_iff": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.callRet_fails": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.callRet_iff": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.callRet_literal_fails": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.chain_iff": [
   "Classical.choice",
   "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.chain_lt": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.dispatchTree_fails": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.late_callValue": [
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/TailClauses.lean:Solidity.ElabKnotLaws.RankClosed.TailClauses.late_local": [
