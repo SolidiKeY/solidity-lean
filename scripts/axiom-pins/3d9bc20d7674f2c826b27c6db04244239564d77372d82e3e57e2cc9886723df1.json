@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/DecreasesSpec/Measures.lean:Solidity.DecreasesSpec.translate_eval": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/DecreasesSpec/Measures.lean:Solidity.DecreasesSpec.translate_group": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
