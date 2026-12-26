@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValue.lean` | `RankPotential.potential` meets every field of `CallValueBounds` in the scopes that declare `#callValue` (`callValueBounds`), so `DeclaredCallValue` holds there for every contract (`declaredCallValue`). |
