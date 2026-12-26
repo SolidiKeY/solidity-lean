@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.RefDecl
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.WrapAssign
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
@@ -15,7 +16,12 @@ assignments only when `quiet`, and `revertRaw` is not shown at these weights. `p
 fails. Requests at zero ask nothing of the hoist arm, so this shows consistency, not a rank
 that also serves it; it is not `rankV3`.
 
-`heavyWeight` also serves the sends that forward the gas. -/
+`heavyWeight` also serves the sends that forward the gas. Further potentials serve the families
+below; that one potential serves all is not shown, and value declarations but `uint x = 1;`,
+assignments and lowered loops that are not `quiet` and `revertRaw` have no potential here.
+`extraWeight` serves wrapped pushes and a compound assignment whose prepared operands request
+nothing. Reference declarations are shown only at a `settled` right-hand side that requests
+nothing. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
@@ -250,6 +256,68 @@ theorem no_bounds_for_all (p : Call → ElabScope → Nat) (S : RawStmt → Prop
     (.generated (.ternary (c' := choice) (.named "bool") x trivial
       (by simp [looping]))))
 
+/-- What custom errors, wrapped pushes and compound assignments weigh beyond `heavyWeight`. -/
+def extra : RawStmt → Nat
+  | .opAssign .. => 300
+  | .pushOpAssign .. | .pushIncDec .. | .revertErr .. => 1000
+  | .requireErr .. => 2000
+  | _ => 0
+
+def extraWeight : Call → ElabScope → Nat
+  | .stmt s, sc => heavyWeight (.stmt s) sc + extra s
+  | _, _ => 0
+
+/-- Push arithmetic inside `unchecked`, at every operator and operand. -/
+theorem extra_push (s : RawStmt) (sc st memo) (wraps : sc.unchecked = true)
+    (form : (∃ op b r, s = .pushOpAssign op b r) ∨ ∃ op b, s = .pushIncDec op b) :
+    StmtSelectedDecreasesAt C extraWeight s sc st memo := by
+  refine anyWrappedPush s sc st memo wraps form fun _ _ _ _ _ _ _ t ht => ?_
+  rcases form with ⟨_, _, _, rfl⟩ | ⟨_, _, rfl⟩ <;> cases ht <;>
+    simp [extraWeight, heavyWeight, weightAt, extra, generated, leafWeight]
+
+/-- `l op= r;` where hoisting the prepared operands requests nothing. -/
+theorem extra_opAssign (op : BinOp) (l r : RawExpr) (sc st memo)
+    (still : ∀ Γ l' r', Prepared C sc Γ (.opAssign op l r) (.opAssign op l' r') → ∀ i,
+      ¬(ElabAgree.HoistCallTailDecreases.Requests C (fun _ _ => True) l' i ∨
+        ElabAgree.HoistCallTailDecreases.Requests C (fun _ _ => True) r' i)) :
+    StmtSelectedDecreasesAt C extraWeight (.opAssign op l r) sc st memo :=
+  anyOpAssign (fun _ _ _ _ => trivial) op l r sc st memo (fun Γ l' r' prep i request => absurd request (still Γ l' r' prep i))
+    fun _ _ _ _ _ _ _ _ _ _ _ _ _ => by simp [extraWeight, heavyWeight, weightAt, extra, generated, leafWeight]
+
+omit [FreshNames] in
+/-- No call is left of a `settled` right-hand side. -/
+private theorem uncalled {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {r : RawExpr} {f as} (h : settled r = true) :
+    ¬LeftRef sc R r (.call f as) := by
+  rintro ⟨⟨form, _⟩ | value | ⟨_, _, _, rfl, _⟩, _⟩
+  · rw [h] at form; cases form
+  · cases value
+  · cases h
+
+/-- A reference declaration whose prepared right-hand side is `settled` and requests nothing,
+at any potential. -/
+theorem still_ref (p : Call → ElabScope → Nat) (T : RawTy) (x : String) (r : RawExpr) (sc st memo)
+    (plain : T ≠ .named "#sliceBase")
+    (still : ∀ w, IsRefDecl w → ∀ Γ r', Prepared C sc Γ (w T x (some r)) (w T x (some r')) →
+      settled r' = true ∧ ∀ i, ¬Reaches C (fun _ _ => True) r' i) :
+    StmtSelectedDecreasesAt C p (.declMemory T x (some r)) sc st memo ∧
+      StmtSelectedDecreasesAt C p (.declStorage T x (some r)) sc st memo := by
+  exact ⟨anyMemoryDecl (fun _ _ _ _ => trivial) T x r sc st memo plain
+      (fun Γ r' prep i m => absurd m ((still _ (.inl rfl) Γ r' prep).2 i))
+      fun Γ r' prep _ _ left => absurd left (uncalled (still _ (.inl rfl) Γ r' prep).1),
+    anyStorageDecl (fun _ _ _ _ => trivial) T x r sc st memo
+      (fun Γ r' prep i m => absurd m ((still _ (.inr rfl) Γ r' prep).2 i))
+      fun Γ r' prep _ _ left => absurd left (uncalled (still _ (.inr rfl) Γ r' prep).1)⟩
+
+omit [FreshNames] in
+/-- The premise of `anyMemoryDecl` on calls left over fails when `R` is always true and the
+prepared right-hand side is not `settled`: a function value's call may then carry `r`. -/
+theorem no_memory_for_all (p : Call → ElabScope → Nat) (T : RawTy) (x : String) (r r' : RawExpr) (sc : ElabScope)
+    (moving : settled r' = false) :
+    ¬∀ f as, LeftRef sc (fun _ _ => True) r' (.call f as) →
+      CallBelow C sc f as fun i => p i sc < p (.stmt (.declMemory T x (some r))) sc := fun called =>
+  Nat.lt_irrefl _ ((called callValueName [r, r] ⟨.inl ⟨moving, trivial⟩, fun _ _ _ => .inl ⟨moving, trivial⟩⟩).capture
+    r [r] (.inl ⟨by simp, rfl⟩) T x r _ (.inl rfl) (by simp))
+
 /-- `uint x = 1;` at the concrete weight. -/
 theorem weight_decl (x : String) (sc st memo) :
     StmtSelectedDecreasesAt C weight (.decl (.named "uint") x (some (.num 1))) sc st memo := by
@@ -350,6 +418,9 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.no_bounds_for_all' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms no_bounds_for_all
 
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.no_memory_for_all' depends on axioms: [propext] -/
+#guard_msgs in #print axioms no_memory_for_all
+
 /-- info: 'Solidity.ElabAgree.StmtDecreases.anyAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms anyAssign
 
@@ -363,5 +434,17 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_send' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms weight_send
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.extra_push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms extra_push
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.extra_opAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms extra_opAssign
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.still_ref' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms still_ref
 
 end Solidity.Examples.ElabTotal.StmtDecreases
