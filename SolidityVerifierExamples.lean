@@ -649,6 +649,7 @@ import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
+import Solidity.Examples.TotalSpecs.SliceCopy
 import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.StaticDispatch

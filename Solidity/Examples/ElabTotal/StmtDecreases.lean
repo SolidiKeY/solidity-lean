@@ -6,7 +6,8 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 twice and a `require` with a reason above the revert it generates, with every
 request at zero, meets every inequality together. Blocks and
 source loops then decrease with no other premise, and the other families under
-the premises their theorems state. A constant potential fails. A zero request
+the premises their theorems state. `pair` meets the same inequalities (`StmtBoundsV2`) in the
+lexicographic order of `Nat × Nat`. A constant potential fails. A zero request
 makes `own` and `clause` trivial, so this shows consistency, not a rank that also serves the
 hoist arm; it is not `rankV3`. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
@@ -61,6 +62,36 @@ theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight where
     omega) _ _
   checked _ _ _ _ t ht := weight_lt (by have le := loopWeight_mem ht; simp only [loopWeight]; omega) _ _
 
+/-- `weight` as a pair in `Nat × Nat`: the loop weight, then the generated revert. -/
+def pair : Call → ElabScope → Nat × Nat
+  | .stmt s, _ => (loopWeight s, generated s)
+  | _, _ => (0, 0)
+
+/-- What is lower by `weight` is lower in the lexicographic order. -/
+private theorem pair_lt {i j : Call} {sc sc' : ElabScope} (h : weight i sc < weight j sc') :
+    WellFoundedRelation.rel (pair i sc) (pair j sc') := by
+  have split i sc : weight i sc = 2 * (pair i sc).1 + (pair i sc).2 ∧ (pair i sc).2 ≤ 1 := by
+    cases i <;> first | exact ⟨rfl, generated_le _⟩ | exact ⟨rfl, Nat.zero_le _⟩
+  have ⟨eq, le⟩ := split i sc
+  have ⟨eq', le'⟩ := split j sc'
+  rcases Nat.lt_or_ge (pair i sc).1 (pair j sc').1 with l | g
+  · exact Prod.lex_def.mpr (.inl l)
+  · exact Prod.lex_def.mpr (.inr ⟨by omega, show (pair i sc).2 < (pair j sc').2 by omega⟩)
+
+/-- `StmtBoundsV2` holds in the lexicographic order of `Nat × Nat`. -/
+theorem pair_bounds (C : Contract) [FreshNames] : StmtBoundsV2 C pair :=
+  have b := weight_bounds C
+  { block := fun ss sc t m => pair_lt (b.block ss sc t m)
+    branch := fun c t e sc s m => pair_lt (b.branch c t e sc s m)
+    body := fun a c ss sc t m => pair_lt (b.body a c ss sc t m)
+    clause := fun a a' c c' ss Γ sc h e m q r n => pair_lt (b.clause a a' c c' ss Γ sc h e m q r n)
+    unchecked := fun ss body sc h t m => pair_lt (b.unchecked ss body sc h t m)
+    checked := fun o ss sc h t m => pair_lt (b.checked o ss sc h t m)
+    own := fun s s' Γ sc h h' e m q r n => pair_lt (b.own s s' Γ sc h h' e m q r n)
+    message := fun c m sc => pair_lt (b.message c m sc)
+    reason := fun c c' m m' Γ sc h l => pair_lt (b.reason c c' m m' Γ sc h l)
+    loop := fun s s' Γ sc ss h h' l t m => pair_lt (b.loop s s' Γ sc ss h h' l t m) }
+
 /-- A potential that ignores its entry pays for no nested statement. -/
 example (C : Contract) [FreshNames] (n : Nat) (sc : ElabScope) : ¬StmtBounds C fun _ _ => n := fun b =>
   Nat.lt_irrefl _ (b.block [.brk] sc .brk (by simp))
@@ -74,6 +105,11 @@ theorem weight_selected (ss : List RawStmt) (o : OFMode) (sc st memo) :
       StmtSelectedDecreasesAt C weight (.checked o ss) sc st memo :=
   ⟨block (weight_bounds C) ss sc st memo, unchecked (weight_bounds C) ss sc st memo,
     checked (weight_bounds C) o ss sc st memo⟩
+
+/-- Blocks and source loops at the pair, by the general theorems. -/
+theorem pair_selected (ss : List RawStmt) (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
+    StmtSelectedDecreasesAt C pair (.block ss) sc st memo ∧ StmtSelectedDecreasesAt C pair s sc st memo :=
+  ⟨V2.block (pair_bounds C) ss sc st memo, V2.loop (pair_bounds C) s sc st memo source⟩
 
 /-- Every source loop at the concrete weight. -/
 theorem weight_loop (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
