@@ -253,6 +253,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/Measure.lean` | [elab-measure-spike.md](language.d/elab-measure-spike.md) |  |
 | `Examples/ElabTotal/Stmts.lean` | [elab-stmts-total.md](language.d/elab-stmts-total.md) |  |
 | `Syntax/Elab/Surface/Accepted.lean` | [elab-surface-accepted.md](language.d/elab-surface-accepted.md) |  |
+| `Syntax/Elab/Surface/PlainRun.lean` | [elab-surface-plain-run.md](language.d/elab-surface-plain-run.md) |  |
 | `Syntax/Elab/Surface/Elab.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
 | `Syntax/Elab/Surface/Plain.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
 | `Examples/Semantics/Surface/ElabCompare.lean` | [elab-surface.md](language.d/elab-surface.md) |  |
@@ -278,6 +279,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean` | [et3r-rank-closed-slice-decode-costs.md](language.d/et3r-rank-closed-slice-decode-costs.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCasesV2.lean` | [et3r-rank-closed-stmt-cases-general-order.md](language.d/et3r-rank-closed-stmt-cases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCases.lean` | [et3r-rank-closed-stmt-cases.md](language.d/et3r-rank-closed-stmt-cases.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean` | [et3r-rank-closed-stmt-lex-lift.md](language.d/et3r-rank-closed-stmt-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailClauses.lean` | [et3r-rank-closed-tail-clauses.md](language.d/et3r-rank-closed-tail-clauses.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailLexLift.lean` | [et3r-rank-closed-tail-lex-lift.md](language.d/et3r-rank-closed-tail-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Try.lean` | [et3r-rank-closed-try.md](language.d/et3r-rank-closed-try.md) |  |
