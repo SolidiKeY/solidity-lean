@@ -11,16 +11,19 @@ nothing (`prepared_le`), no request of the relation `Requests` is above its expr
 (`requests_le`; the arms of built-in calls are outside it, and can ask for more:
 `OutputCodings.requests_raise`), and every field of `TryBounds` holds for `asked g`, with `≤` for
 `<` (`try_bounds`). Decode checks and bare binders hold no call and are valued zero (`check_zero`,
-`binder_zero`); a `.callRet` is valued at its arguments. A count of calls meets the conditions if it adds a call to the maximum over its arguments
-(`count_conditions`). One that sums over all subexpressions does not, and `TryBounds` fails for it
-(`sum_fails`): the passes repeat arguments. No weakest correction of the sum is claimed.
+`binder_zero`); a `.callRet` is valued at its arguments.
+
+A count of calls that adds a call to the maximum over its arguments meets the conditions, if it
+counts no name that the passes write, such as `uint8` or `bytes` (`count_conditions`). A count of
+`abi.decode` summed over all subexpressions does not, and `TryBounds` fails for it at some `try`
+(`sum_fails`): the passes can repeat an argument. No weakest correction of the sum is claimed.
 Not here: `ReceiverPushBounds`, a strict decrease, the premise on `R`, `Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankClosed.TryPushCodings
 open Semantics ElabV2 ElabV3 ElabAgree
 open ElabAgree.StmtDecreases (Prepared)
 open ElabAgree.TryDecreases (SimpleRaw DecodeCheck TryBounds)
 open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
-open LoopCodings (most peak peaks most_le peaks_le peak_le calls)
+open LoopCodings (most peak peaks most_le peaks_le peak_le calls callsList)
 open OutputCodings (callWeights count)
 /-- The names of the calls that the pure passes and the generated statements write:
 conversions, byte marks and reads, `keccak256` of a key, and literals of bytes. -/
@@ -34,6 +37,7 @@ inductive Written : String → Prop
 
 /-- An atom, an operator or a tuple: neither a call nor a construction with named members. -/
 def plain (e : RawExpr) : Bool := !(e matches .call .. | .named ..)
+
 /-- **What `try_bounds` needs of `g`.** -/
 structure Conditions (g : RawExpr → Nat) : Prop where
   part : ∀ e, most g e.parts ≤ g e
@@ -74,33 +78,25 @@ local macro "made " h:term : tactic => `(tactic|
         and_true]
     | refine And.intro ?_ ?_
     | split)
-/-- Every value that `x` returns satisfies `Q`. -/
-private def Yields {α : Type} (x : Except String α) (Q : α → Prop) : Prop := ∀ v, x = .ok v → Q v
+open ElabNarrowBounds (Obs obs_pure obs_bind obs_any)
 section Yields
-variable {α β : Type} {P : α → Prop} {Q : β → Prop} {x : Except String α}
-private theorem yields_pure {v : β} (h : Q v) : Yields (pure v) Q := fun | _, rfl => h
-private theorem yields_throw {s : String} : Yields (throw s) Q := nofun
-private theorem yields_throw_bind {s} {f : α → Except String β} : Yields (throw s >>= f) Q := nofun
-private theorem yields_bind {f : α → Except String β} (first : Yields x P)
-    (next : ∀ v, P v → Yields (f v) Q) : Yields (x >>= f) Q := fun v h =>
-  have ⟨w, hw, h⟩ := StmtDecreases.bind_ok h
-  next w (first w hw) v h
-private theorem yields_any {f : α → Except String β} (next : ∀ v, Yields (f v) Q) :
-    Yields (x >>= f) Q := yields_bind (P := fun _ => True) (fun _ _ => trivial) fun v _ => next v
-private theorem yields_step {v : α} {f : α → Except String β} (next : Yields (f v) Q) :
-    Yields (pure v >>= f) Q := next
+variable {α β : Type} {Q : β → Prop} {x : Except String α}
+private theorem yields_throw {s : String} : Obs (throw s) Q := nofun
+private theorem yields_throw_bind {s} {f : α → Except String β} : Obs (throw s >>= f) Q := nofun
+private theorem yields_step {v : α} {f : α → Except String β} (next : Obs (f v) Q) :
+    Obs (pure v >>= f) Q := next
 private theorem yields_have {j : PUnit → Except String β} {y : Except String β}
-    (hj : ∀ u, Yields (j u) Q) (rest : (∀ u, Yields (j u) Q) → Yields y Q) : Yields y Q := rest hj
-private theorem yields_ite {c : Prop} [Decidable c] {x y : Except String β} (yes : Yields x Q)
-    (no : Yields y Q) : Yields (if c then x else y) Q := by split <;> assumption
+    (hj : ∀ u, Obs (j u) Q) (rest : (∀ u, Obs (j u) Q) → Obs y Q) : Obs y Q := rest hj
+private theorem yields_ite {c : Prop} [Decidable c] {x y : Except String β} (yes : Obs x Q)
+    (no : Obs y Q) : Obs (if c then x else y) Q := by split <;> assumption
 private theorem yields_mapM {F : α → Except String RawExpr} {as : List α}
-    (h : ∀ a ∈ as, Yields (F a) (g · ≤ m)) : Yields (as.mapM F) (most g · ≤ m) := by
+    (h : ∀ a ∈ as, Obs (F a) (g · ≤ m)) : Obs (as.mapM F) (most g · ≤ m) := by
   induction as with
-  | nil => exact yields_pure (Nat.zero_le _)
+  | nil => exact obs_pure (Nat.zero_le _)
   | cons a as ih =>
     rw [List.mapM_cons]
-    exact yields_bind (h a (by simp)) fun _ ha => yields_bind (ih fun a ha => h a (by simp [ha]))
-      fun _ hs => yields_pure (Nat.max_le.mpr ⟨ha, hs⟩)
+    exact obs_bind (h a (by simp)) fun _ ha => obs_bind (ih fun a ha => h a (by simp [ha]))
+      fun _ hs => obs_pure (Nat.max_le.mpr ⟨ha, hs⟩)
 end Yields
 /-- Bound a join point `j` once for all its uses. -/
 local macro "join " j:ident hj:ident : tactic => `(tactic| focus (
@@ -112,47 +108,47 @@ local macro "join " j:ident hj:ident : tactic => `(tactic| focus (
 local macro "walk " h:term " with " more:tacticSeq : tactic => `(tactic|
   repeat' first
     | with_reducible first
-        | exact yields_throw | exact yields_throw_bind | exact yields_pure (Nat.le_refl _)
-    | (with_reducible refine yields_pure ?_; made $h; done)
+        | exact yields_throw | exact yields_throw_bind | exact obs_pure (Nat.le_refl _)
+    | (with_reducible refine obs_pure ?_; made $h; done)
     | with_reducible refine yields_step ?_
     | ($more)
     | with_reducible refine yields_ite ?_ ?_
     | split)
 /-- What a pass `F` returns below `e`: nothing above its argument. -/
 private def Within (g : RawExpr → Nat) (F : RawExpr → Except String RawExpr) (e : RawExpr) : Prop :=
-  ∀ a, a.nodes < e.nodes → Yields (F a) (g · ≤ g a)
+  ∀ a, a.nodes < e.nodes → Obs (F a) (g · ≤ g a)
 section Passes
 variable (h : Conditions g) {F : RawExpr → Except String RawExpr} {e a : RawExpr}
-private theorem all_within (step : ∀ e, Within g F e → Yields (F e) (g · ≤ g e)) (e : RawExpr) :
-    Yields (F e) (g · ≤ g e) := step e fun a _ => all_within step a
+private theorem all_within (step : ∀ e, Within g F e → Obs (F e) (g · ≤ g e)) (e : RawExpr) :
+    Obs (F e) (g · ≤ g e) := step e fun a _ => all_within step a
 termination_by e.nodes
 private theorem Within.to (ih : Within g F e) (n : a.nodes < e.nodes) (le : g a ≤ m) :
-    Yields (F a) (g · ≤ m) := fun v hv => Nat.le_trans (ih a n v hv) le
+    Obs (F a) (g · ≤ m) := fun v hv => Nat.le_trans (ih a n v hv) le
 private theorem Within.many (ih : Within g F e) {as : List RawExpr}
-    (n : RawExpr.nodesList as < e.nodes) : Yields (as.mapM F) (most g · ≤ most g as) :=
+    (n : RawExpr.nodesList as < e.nodes) : Obs (as.mapM F) (most g · ≤ most g as) :=
   yields_mapM fun _ ha => ih.to (Nat.lt_of_le_of_lt (Nat.le_of_lt_succ (by
     have := RawExpr.nodes_lt_of_mem ha; omega)) n) (le_most ha)
 include h
-private theorem Within.low (ih : Within g F e) (ha : a ∈ e.parts) : Yields (F a) (g · ≤ g e) :=
+private theorem Within.low (ih : Within g F e) (ha : a ∈ e.parts) : Obs (F a) (g · ≤ g e) :=
   ih.to (by
     have := RawExpr.nodes_lt_of_mem ha
     have := RawExpr.nodes_pos a
     cases e <;> simp only [RawExpr.parts, RawExpr.nodes, RawExpr.nodesList] at * <;> omega) (h.mem ha)
 /-- Run a pass on the parts of the node at hand. -/
 local macro "descend " h:term ", " ih:term : tactic => `(tactic| first
-  | with_reducible refine yields_bind (Within.low $h $ih (by
+  | with_reducible refine obs_bind (Within.low $h $ih (by
       simp only [RawExpr.parts, List.mem_cons, true_or, or_true])) fun _ _ => ?_
-  | with_reducible refine yields_bind (Within.many $ih (by
+  | with_reducible refine obs_bind (Within.many $ih (by
       simp only [RawExpr.nodes]; omega)) fun _ _ => ?_)
-private theorem mapMFuel_le (hF : ∀ e, Yields (F e) (g · ≤ g e)) (n : Nat) (e : RawExpr) :
-    Yields (e.mapMFuel F n) (g · ≤ g e) := by
+private theorem mapMFuel_le (hF : ∀ e, Obs (F e) (g · ≤ g e)) (n : Nat) (e : RawExpr) :
+    Obs (e.mapMFuel F n) (g · ≤ g e) := by
   induction n generalizing e with
   | zero => exact nofun
   | succ n ih =>
     rw [RawExpr.mapMFuel_succ]
-    refine yields_bind (hF e) fun mid hm => ?_
+    refine obs_bind (hF e) fun mid hm => ?_
     have ih : Within g (RawExpr.mapMFuel F n) mid := fun a _ => ih a
-    suffices Yields _ (g · ≤ g mid) from fun v hv => Nat.le_trans (this v hv) hm
+    suffices Obs _ (g · ≤ g mid) from fun v hv => Nat.le_trans (this v hv) hm
     cases mid <;> dsimp only <;> walk h with descend h, ih
 /-- Selection by name may repeat an argument: a maximum does not see it. -/
 private theorem selected_le (ps ns : List String) (as : List RawExpr) :
@@ -163,12 +159,12 @@ private theorem selected_le (ps ns : List String) (as : List RawExpr) :
   | none => exact h.node_le rfl nofun
   | some e => exact le_most (List.of_mem_zip (lookupBy_eq_some_mem hl)).2
 theorem orderNamed_le (funs : List (Name × FunDecl)) (e : RawExpr) :
-    Yields (e.orderNamed funs) (g · ≤ g e) := by
+    Obs (e.orderNamed funs) (g · ≤ g e) := by
   refine mapMFuel_le h (fun e => ?_) _ e
   dsimp only
   walk h with with_reducible first
-    | exact yields_pure (h.named _ _ _ _ (selected_le h _ _ _)).1
-    | refine yields_any fun _ => ?_
+    | exact obs_pure (h.named _ _ _ _ (selected_le h _ _ _)).1
+    | refine obs_any fun _ => ?_
 variable [FreshNames] {C : Contract} {Γ : ECtx}
 private theorem ext_le {e r : RawExpr} {f : String} (hm : extMember? C Γ e = some (r, f)) :
     g r ≤ g e := by
@@ -179,19 +175,19 @@ private theorem ext_le {e r : RawExpr} {f : String} (hm : extMember? C Γ e = so
   all_goals obtain ⟨rfl, _⟩ := hm; made h
 private theorem fnCall_le (f : String) (a : RawExpr) (as : List RawExpr)
     (ih : Within g (fnPure C Γ) (.call f (a :: as))) :
-    Yields (fnPure C Γ (.call f (a :: as))) (g · ≤ g (.call f (a :: as))) := by
+    Obs (fnPure C Γ (.call f (a :: as))) (g · ≤ g (.call f (a :: as))) := by
   have small {b : RawExpr} (hb : b ∈ a :: as) : b.nodes < (RawExpr.call f (a :: as)).nodes := by
     have := RawExpr.nodes_lt_of_mem hb; simp only [RawExpr.nodes]; omega
   have many := ih.many (as := as) (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega)
   have external {r k} (hm : extMember? C Γ a = some (r, k)) :
-      Yields (fnPure C Γ r) (fun v => g (.field v k) ≤ g a) := fun v hv =>
+      Obs (fnPure C Γ r) (fun v => g (.field v k) ≤ g a) := fun v hv =>
     h.node_le rfl fun b hb => List.mem_singleton.mp hb ▸ ih.to (Nat.lt_of_le_of_lt
       (Nat.le_of_lt (extMember?_nodes hm)) (small List.mem_cons_self)) (ext_le h hm) v hv
   have inner := ih a (small List.mem_cons_self)
   by_cases enc : (f == "abi.encodeCall") = true
   · rw [fnPure_encodeCall C Γ f a as enc]
     extract_lets last
-    have tail (a' : RawExpr) (ha : g a' ≤ g a) : Yields (last a') (g · ≤ g (.call f (a :: as))) := by
+    have tail (a' : RawExpr) (ha : g a' ≤ g a) : Obs (last a') (g · ≤ g (.call f (a :: as))) := by
       dsimp -zeta only [last]
       split; case h_2 => exact yields_throw
       rename_i t
@@ -205,37 +201,37 @@ private theorem fnCall_le (f : String) (a : RawExpr) (as : List RawExpr)
       clear_value actual
       split; case h_2 => exact yields_throw
       join emit emitted; rotate_left; walk h with with_reducible exact emitted ⟨⟩
-      refine yields_bind (yields_mapM (g := g) (m := g t) fun x hx => ?_)
-        fun bs hs => yields_pure (h.call _ _ _ ?_)
+      refine obs_bind (yields_mapM (g := g) (m := g t) fun x hx => ?_)
+        fun bs hs => obs_pure (h.call _ _ _ ?_)
       · have ⟨n, low⟩ := arg (List.of_mem_zip hx).2
-        refine yields_bind (P := fun c => c.nodes < (RawExpr.call f [a, t]).nodes ∧ g c ≤ g t)
-          (fun c hc => ?_) fun c hc => yields_bind (ih.to hc.1 hc.2) fun d hd => by walk h with fail
+        refine obs_bind (P := fun c => c.nodes < (RawExpr.call f [a, t]).nodes ∧ g c ≤ g t)
+          (fun c hc => ?_) fun c hc => obs_bind (ih.to hc.1 hc.2) fun d hd => by walk h with fail
         rcases ElabV3.FreshBounds.encodeCallArg_primitive hc with rfl | ⟨rfl, cast⟩
         · exact ⟨by omega, low⟩
         · exact ⟨by simp only [RawExpr.nodes, RawExpr.nodesList] at *; omega,
             h.written_le (.primitive cast) (by simpa using low)⟩
       · have : g (.tuple bs) ≤ g t := h.node_le rfl (most_le.mp hs)
         simp only [most]; omega
-    split <;> first | exact yields_bind inner tail | exact yields_bind (external ‹_›) fun _ => tail _
+    split <;> first | exact obs_bind inner tail | exact obs_bind (external ‹_›) fun _ => tail _
   by_cases built : (encodeBuiltin f && (lookupBy f C.funs).isNone) = true
   · rw [fnPure_encodeBuiltin C Γ f a as enc built]
-    refine yields_bind (yields_mapM (g := g) (m := most g (a :: as)) fun b hb =>
-      yields_bind (ih.to (small hb) (le_most hb)) fun b' low => ?_) fun _ hs => yields_pure (h.call _ _ _ hs)
+    refine obs_bind (yields_mapM (g := g) (m := most g (a :: as)) fun b hb =>
+      obs_bind (ih.to (small hb) (le_most hb)) fun b' low => ?_) fun _ hs => obs_pure (h.call _ _ _ hs)
     clear many external inner ih small; dsimp only
     walk h with fail
-  have last (a') (ha : g a' ≤ g a) : Yields (do pure (RawExpr.call f (a' :: (← as.mapM (fnPure C Γ)))))
+  have last (a') (ha : g a' ≤ g a) : Obs (do pure (RawExpr.call f (a' :: (← as.mapM (fnPure C Γ)))))
       (g · ≤ g (.call f (a :: as))) :=
-    yields_bind many fun _ hs => yields_pure (h.call _ _ _ (by simp only [most]; omega))
+    obs_bind many fun _ hs => obs_pure (h.call _ _ _ (by simp only [most]; omega))
   by_cases value : (f == callValueName) = true
   · rw [fnPure_callValue C Γ f a as enc built value]; dsimp only
-    split <;> first | exact yields_bind inner last | exact yields_bind (external ‹_›) fun _ => last _
-  · rw [fnPure_call_cons C Γ f a as enc built value]; exact yields_bind inner last
-theorem fnPure_le (e : RawExpr) : Yields (fnPure C Γ e) (g · ≤ g e) := by
+    split <;> first | exact obs_bind inner last | exact obs_bind (external ‹_›) fun _ => last _
+  · rw [fnPure_call_cons C Γ f a as enc built value]; exact obs_bind inner last
+theorem fnPure_le (e : RawExpr) : Obs (fnPure C Γ e) (g · ≤ g e) := by
   refine all_within (fun e ih => ?_) e
   cases e with
   | call f as =>
     cases as with
-    | nil => rw [fnPure_call_nil]; exact yields_pure (Nat.le_refl _)
+    | nil => rw [fnPure_call_nil]; exact obs_pure (Nat.le_refl _)
     | cons a as => exact fnCall_le h f a as ih
   | field a f =>
     have up := h.mem (e := .field a f) (a := a) List.mem_cons_self
@@ -248,18 +244,18 @@ theorem fnPure_le (e : RawExpr) : Yields (fnPure C Γ e) (g · ≤ g e) := by
     clear ih up; rw [fnPure_field_old]; dsimp only
     walk h with with_reducible first
       | exact near ‹_›
-      | refine yields_bind inner fun _ _ => ?_
-      | refine yields_bind (near ‹_›) fun _ _ => ?_
-      | refine yields_bind (far ‹_›) fun _ _ => ?_
+      | refine obs_bind inner fun _ _ => ?_
+      | refine obs_bind (near ‹_›) fun _ _ => ?_
+      | refine obs_bind (far ‹_›) fun _ _ => ?_
   | _ =>
     simp only [fnPure_other C Γ, fnPure_named, fnPure_tuple, fnPure_index, fnPure_binop, fnPure_unop,
       fnPure_ternary, fnPure_incDec, fnPure_newArr, fnPure_modular, fnPure_assign, fnPure_opAssign]
     walk h with descend h, ih
 private theorem toBytes_le {n : Option Nat} {o e : RawExpr} (he : g e ≤ m) :
-    Yields (toBytesAt? C Γ n o e) (g · ≤ m) := by
+    Obs (toBytesAt? C Γ n o e) (g · ≤ m) := by
   unfold toBytesAt? toBytesAt widenBytes
   dsimp only
-  walk h with with_reducible refine yields_any fun _ => ?_
+  walk h with with_reducible refine obs_any fun _ => ?_
 omit h [FreshNames] in
 /-- Marking the byte arguments of an encoding raises nothing. -/
 private theorem marked_le {mark : RawExpr → RawExpr → RawExpr} (hm : ∀ o a, g (mark o a) ≤ g a)
@@ -269,9 +265,9 @@ private theorem marked_le {mark : RawExpr → RawExpr → RawExpr} (hm : ∀ o a
   exact Nat.le_trans (hm o a) (le_most (List.of_mem_zip hz).2)
 private theorem bytesCall_le (f : String) (as : List RawExpr)
     (ih : Within g (bytesPure C Γ) (.call f as)) :
-    Yields (bytesPure C Γ (.call f as)) (g · ≤ g (.call f as)) := by
+    Obs (bytesPure C Γ (.call f as)) (g · ≤ g (.call f as)) := by
   by_cases array : f = "#array"
-  · subst array; rw [bytesPure_call_array]; exact yields_pure (Nat.le_refl _)
+  · subst array; rw [bytesPure_call_array]; exact obs_pure (Nat.le_refl _)
   have many := ih.many (as := as) (by simp only [RawExpr.nodes]; omega)
   have top : most g as ≤ g (.call f as) := h.part (.call f as)
   rw [bytesPure_call C Γ f as array]
@@ -281,12 +277,12 @@ private theorem bytesCall_le (f : String) (as : List RawExpr)
     dsimp only [mark]; made h
   clear_value mark
   have back {b} (n : b.nodes < (RawExpr.call f as).nodes) (le : g b ≤ most g as) :
-      Yields (bytesPure C Γ b >>= fun v => pure (RawExpr.call f [.call "bytes" [v]]))
+      Obs (bytesPure C Γ b >>= fun v => pure (RawExpr.call f [.call "bytes" [v]]))
         (g · ≤ g (.call f as)) :=
-    yields_bind (ih.to n le) fun v hv => yields_pure (h.call _ _ _ (by
+    obs_bind (ih.to n le) fun v hv => obs_pure (h.call _ _ _ (by
       simp only [most, Nat.max_zero]; made h))
   join body hbody
-  · refine yields_bind many fun bs hs => ?_
+  · refine obs_bind many fun bs hs => ?_
     have one {a} (e : bs = [a]) : g a ≤ g (.call f as) :=
       Nat.le_trans (le_most (by simp [e])) (Nat.le_trans hs top)
     have marked := Nat.le_trans (marked_le (mark := fun o a => match o, a with
@@ -295,16 +291,16 @@ private theorem bytesCall_le (f : String) (as : List RawExpr)
         dsimp only
         split <;> first | exact h.tuple (marked_le hm _ _) | exact hm _ _) as bs) hs
     join user huser
-    · walk h with with_reducible refine yields_bind (yields_mapM fun x hx =>
+    · walk h with with_reducible refine obs_bind (yields_mapM fun x hx =>
         toBytes_le h (Nat.le_trans (le_most (List.of_mem_zip hx).2) hs)) fun _ _ => ?_
-    join abi habi; · walk h with first | with_reducible exact huser ⟨⟩ | exact yields_pure (h.call _ _ _ marked)
-    join dyn hdyn; · walk h with with_reducible first | exact habi ⟨⟩ | exact yields_pure (one rfl)
+    join abi habi; · walk h with first | with_reducible exact huser ⟨⟩ | exact obs_pure (h.call _ _ _ marked)
+    join dyn hdyn; · walk h with with_reducible first | exact habi ⟨⟩ | exact obs_pure (one rfl)
     split; case h_2 => exact yields_step (hdyn ⟨⟩)
     split; case h_2 => exact yields_throw
     have ha := one (Prod.mk.inj ‹(as, bs) = _›).2
     clear hs marked huser habi hdyn many top ih one back
     dsimp only [widenBytes]
-    walk h with with_reducible refine yields_any fun _ => ?_
+    walk h with with_reducible refine obs_any fun _ => ?_
   join erc herc; · walk h with with_reducible exact hbody ⟨⟩
   extract_lets +onlyGivenNames isBytes; clear_value isBytes
   join bytes hbytes; · walk h with with_reducible exact herc ⟨⟩
@@ -315,7 +311,7 @@ private theorem bytesCall_le (f : String) (as : List RawExpr)
     | (with_reducible refine back ?_ ?_
        · simp only [RawExpr.nodes, RawExpr.nodesList]; omega
        · simp only [most, Nat.max_zero]; first | exact Nat.le_refl _ | made h)
-theorem bytesPure_le (e : RawExpr) : Yields (bytesPure C Γ e) (g · ≤ g e) := by
+theorem bytesPure_le (e : RawExpr) : Obs (bytesPure C Γ e) (g · ≤ g e) := by
   refine all_within (fun e ih => ?_) e
   cases e with
   | call f as => exact bytesCall_le h f as ih
@@ -329,32 +325,32 @@ theorem bytesPure_le (e : RawExpr) : Yields (bytesPure C Γ e) (g · ≤ g e) :=
       bytesPure_modular, bytesPure_assign, bytesPure_opAssign, bytesAt]
     walk h with first
       | descend h, ih
-      | with_reducible refine yields_bind (toBytes_le h ‹_›) fun _ _ => ?_
+      | with_reducible refine obs_bind (toBytes_le h ‹_›) fun _ _ => ?_
 private theorem narrowNode_le {unc : Bool} (e : RawExpr) :
-    Yields (narrowWrapNode C unc Γ e) (g · ≤ g e) := by
+    Obs (narrowWrapNode C unc Γ e) (g · ≤ g e) := by
   unfold narrowWrapNode
   dsimp only
   walk h with first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _›
-    | with_reducible refine yields_any fun _ => ?_
-theorem narrowPure_le {unc : Bool} (e : RawExpr) : Yields (narrowPure C unc Γ e) (g · ≤ g e) := by
+    | with_reducible refine obs_any fun _ => ?_
+theorem narrowPure_le {unc : Bool} (e : RawExpr) : Obs (narrowPure C unc Γ e) (g · ≤ g e) := by
   refine all_within (fun e ih => ?_) e
   cases e with
   | num | name | bool | env | tuple | assign | opAssign =>
-    rw [narrowPure] <;> first | exact yields_pure (Nat.le_refl _) | (intros; contradiction)
+    rw [narrowPure] <;> first | exact obs_pure (Nat.le_refl _) | (intros; contradiction)
   | _ =>
     simp only [narrowPure_call, narrowPure_named, narrowPure_index, narrowPure_binop, narrowPure_unop,
       narrowPure_ternary, narrowPure_incDec, narrowPure_newArr, narrowPure_modular, narrowPure_field]
     walk h with first
       | descend h, ih
       | (intro v hv; refine Nat.le_trans (narrowNode_le h _ v hv) ?_; made h; done)
-      | with_reducible refine yields_any fun _ => ?_
+      | with_reducible refine obs_any fun _ => ?_
 /-- **The passes before hoisting raise nothing.** -/
 theorem prepared_le {sc : ElabScope} {s s' : RawStmt} (prep : Prepared C sc Γ s s') :
     most g s'.exprs ≤ most g s.exprs := by
   obtain ⟨s₁, s₂, s₃, order, fn, bytes, narrow⟩ := prep
   have pass {F : RawExpr → Except String RawExpr} {s t : RawStmt} (run : s.mapExprsM F = .ok t)
-      (hF : ∀ e, Yields (F e) (g · ≤ g e)) : most g t.exprs ≤ most g s.exprs :=
+      (hF : ∀ e, Obs (F e) (g · ≤ g e)) : most g t.exprs ≤ most g s.exprs :=
     most_le.mpr fun y hy => by
       simpa using RawStmt.mapExprsM_own_bound F s t run y hy g 1 0 _ (Nat.le_refl 1)
         (fun _ hx => le_most hx) (fun x z hz => by simpa using hF x z hz)
@@ -444,7 +440,8 @@ theorem try_bounds (h : Conditions g) [FreshNames] {C : Contract} {R : RawExpr �
 private theorem count_eqs (w : ExprWeights) (es : List RawExpr) :
     exprPotentials w es = most (exprPotential w) es := by
   induction es <;> simp_all [exprPotentials, most]
-/-- **Counted calls along the deepest branch** meet the conditions. -/
+
+/-- **Counted calls along the deepest branch** meet the conditions, if no written name counts. -/
 theorem count_conditions {c : String → Nat} (free : ∀ f, Written f → c f = 0) :
     Conditions (count c) where
   part e := by
@@ -456,22 +453,25 @@ theorem count_conditions {c : String → Nat} (free : ∀ f, Written f → c f =
   written f as hf := by simp [count, exprPotential, count_eqs, callWeights, free f hf]
   call f as bs le := by simpa [count, exprPotential, count_eqs, callWeights] using le
   named f ns as bs le := by simpa [count, exprPotential, count_eqs, callWeights] using le
-/-- **A count summed over all subexpressions fails**, even with `≤` for `<`: the passes may repeat
-an argument. Here two parameters share a name. A legal program can repeat an operand too: the
-passes write `e.selector` with `e` twice (`Examples/ElabTotal/MeasureV3.lean`). -/
-theorem sum_fails [FreshNames] : ∃ C sc e f args, ∀ R, ¬ TryBounds C R
-    (fun i _ => asked (calls (· == "f")) i) e f args [] [] [] none [] [] sc
-    (peak (calls (· == "f")) (.tryCall e f args [] [] [] none [] []) + 1) := by
-  let C : Contract := { vars := [] }; let d : RawExpr := .call "f" []
+
+/-- **A count of `abi.decode` summed over all subexpressions fails** at some `try`, even with `≤`
+for `<`: the passes may repeat an argument. Here two parameters share a name. That `fnPure` also
+writes the operand of `.selector` twice is an example in `Examples/ElabTotal/MeasureV3.lean`. -/
+theorem sum_fails [FreshNames] : ∃ C sc e f args, ∀ p, p "abi.decode" = true → ∀ R, ¬ TryBounds C R
+    (fun i _ => asked (calls p) i) e f args [] [] [] none [] [] sc
+    (peak (calls p) (.tryCall e f args [] [] [] none [] []) + 1) := by
+  let C : Contract := { vars := [] }; let d : RawExpr := .call "abi.decode" []
   let sc : ElabScope := { funs := [("f", { params := [("p", .uint), ("p", .uint)], body := [] })] }
   let t : RawStmt := .tryCall (.num 0) "f" [.call "f" [d, d]] [] [] [] none [] []
-  have first {p : String} (hp : 0 < p.endPos.byteIdx) (ne : "f".get 0 ≠ p.get 0) :=
-    HoistConditional.prefix_first_ne_export "f" p hp ne
-  have none : bytesTy? "f" = none := by unfold bytesTy?; rw [first (by decide) (by decide)]; rfl
-  have bytes {as : List RawExpr} (same : as.mapM (bytesPure C []) = .ok as) :
-      bytesPure C [] (.call "f" as) = .ok (.call "f" as) := by
-    rw [bytesPure_call _ _ _ _ (by decide)]
-    simp only [first (p := "#bytesPrefix") (by decide) (by decide), none, same]; rfl
+  have bytes {f : String} (h : f = "abi.decode" ∨ f = "f") {as : List RawExpr}
+      (same : as.mapM (bytesPure C []) = .ok as) : bytesPure C [] (.call f as) = .ok (.call f as) := by
+    have first {p : String} (hp : 0 < p.endPos.byteIdx) (ne : f.get 0 ≠ p.get 0) :=
+      HoistConditional.prefix_first_ne_export f p hp ne
+    have none : bytesTy? f = none := by
+      unfold bytesTy?; rw [first (by decide) (by rcases h with rfl | rfl <;> decide)]; rfl
+    rw [bytesPure_call _ _ _ _ (by rcases h with rfl | rfl <;> decide),
+      first (p := "#bytesPrefix") (by decide) (by rcases h with rfl | rfl <;> decide), none, same]
+    rcases h with rfl | rfl <;> rfl
   have run {F : RawExpr → Except String RawExpr} (zero : F (.num 0) = .ok (.num 0)) (one : F d = .ok d)
       (call : [d, d].mapM F = .ok [d, d] → F (.call "f" [d, d]) = .ok (.call "f" [d, d])) :
       t.mapExprsM F = .ok t := by
@@ -484,11 +484,12 @@ theorem sum_fails [FreshNames] : ∃ C sc e f args, ∀ R, ¬ TryBounds C R
       run (by rw [narrowPure]; rfl; all_goals nofun) (by rw [narrowPure_call]; rfl) fun same => ?_⟩
     · rw [fnPure_call_cons C [] _ _ _ (by decide) (by decide) (by decide)]
       simp only [List.mapM_cons, List.mapM_nil, fn]; rfl
-    · unfold bytesStmt; rw [run ((bytesPure_other C []).1 0) (bytes rfl) bytes]; rfl
+    · unfold bytesStmt; rw [run ((bytesPure_other C []).1 0) (bytes (.inl rfl) rfl) (bytes (.inr rfl))]; rfl
     · rw [narrowPure_call]; simp only [sc, same]; rfl
-  refine ⟨C, sc, .num 0, "f", [.named "f" ["p", "p"] [d, .num 0]], fun R b => ?_⟩
-  exact absurd (b.operand _ _ prep (.call "f" [d, d]) (by simp [t, RawStmt.exprs]) _ (.call _ _))
-    (by decide)
+  refine ⟨C, sc, .num 0, "f", [.named "f" ["p", "p"] [d, .num 0]], fun p hp R b => ?_⟩
+  have := (b.operand _ _ prep (.call "f" [d, d]) (by simp [t, RawStmt.exprs]) _ (.call _ _))
+  simp [asked, d, calls, callsList, peak, peaks, most, hp] at this
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushCodings.try_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms try_bounds
 end Solidity.ElabKnotLaws.RankClosed.TryPushCodings
