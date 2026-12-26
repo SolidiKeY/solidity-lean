@@ -219,4 +219,41 @@ theorem layered_reason [FreshNames] {c c' m m' : RawExpr} {Γ : ECtx}
     have : factor (.requireReason c m) = 4096 := rfl
     rw [this] at w
     omega
+
+/-- `f(args);` of a declared function enters it below the statement, on the prepared arguments. No
+interface asks this field; the assignment of a call is not treated. -/
+theorem layered_call [FreshNames] {f : String} {args args' : List RawExpr} {Γ : ECtx} {res w t c rn sf}
+    (known : sc.funs.any (·.1 == f) = true) (value : f ≠ callValueName)
+    (prep : Prepared C sc Γ (.call (.name f) args) (.call (.name f) args')) :
+    WellFoundedRelation.rel (layered C (.callRet f args' res w t c rn sf) sc)
+      (layered C (.stmt (.call (.name f) args)) sc) := by
+  have cover := covers_read (C := C) (sc := sc) (s := .call (.name f) args) (e := bare sc (.call f args)) (.head _)
+  rw [bare, if_pos (.inr known)] at cover
+  simp only [Covers, codec, nest, layer, factor] at cover
+  obtain ⟨a, b, n, w'⟩ := cover
+  have own : ∀ e ∈ args', (∀ r, r = codecRanks ∨ r = powerRanks → @codec r e ≤ @codecs r args) ∧
+      nest e ≤ nests args ∧ layer C (nests args) e ≤ 35 * (1 + layers C (nests args) args) := fun e he => by
+    obtain ⟨x, hx, pass⟩ := prepared_origin prep e (.tail _ he)
+    have small : (∀ r : Ranks, @codec r x ≤ @codecs r args) ∧ nest x ≤ nests args ∧
+        layer C (nests args) x ≤ 1 + layers C (nests args) args := by
+      rcases List.mem_cons.mp hx with rfl | hx
+      · refine ⟨fun _ => Nat.zero_le _, Nat.zero_le _, ?_⟩
+        simp only [layer, gate]; split <;> omega
+      · exact ⟨fun r => (@codecs_le r _ _).mp (Nat.le_refl _) x hx, nests_le.mp (Nat.le_refl _) x hx,
+          Nat.le_trans (layers_le.mp (Nat.le_refl _) x hx) (Nat.le_add_left ..)⟩
+    have ⟨n', w'⟩ := (@Pass.at codecRanks _ _ _ _ (pass codecRanks) _ small.2.1)
+    exact ⟨fun r _ => Nat.le_trans (@Pass.codecs_le r _ _ _ _ (pass r)) (small.1 r), by have := small.2.1; omega,
+      Nat.le_trans w' (Nat.mul_le_mul_left _ small.2.2)⟩
+  have low : nests args' ≤ nests args := nests_le.mpr fun e he => (own e he).2.1
+  have light : layers C (nests args) args' ≤ 35 * (1 + layers C (nests args) args) :=
+    layers_le.mpr fun e he => (own e he).2.2
+  simp only [layered]
+  rw [if_pos ⟨value, known⟩]
+  refine rank_lt (Nat.le_trans ((@codecs_le codecRanks _ _).mpr fun e he => (own e he).1 _ (.inl rfl)) a)
+    (Nat.le_trans ((@codecs_le powerRanks _ _).mpr fun e he => (own e he).1 _ (.inr rfl)) b)
+    (Nat.le_trans low n) fun _ _ same => .inl ?_
+  have level : nests args' = nests args := by omega
+  rw [← same, level] at w' ⊢
+  simp only [gate, Nat.lt_irrefl, if_false] at w'
+  omega
 end Solidity.ElabKnotLaws.RankPotential
