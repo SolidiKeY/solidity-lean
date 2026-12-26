@@ -299,7 +299,7 @@ marker line followed by its fragments concatenated in bytewise path order:
 `00-base.md` holds the migrated text, a lane adds `<lane>.md` (lower-case
 branch name), `~tail.md` sorts last, and a subdirectory such as
 `docs/README.d/10-language/` is a slot inside the file (the language table).
-A new module-map fragment is named by its topic, not by a plan step id.
+A new module-map fragment is instead named by its topic, not by a plan step id.
 The pin inventory has one fragment per Lean file. Paths present in the immutable
 hygiene seed (`scripts/hygiene/allow.json`) retain
 `<path without .lean>.json` in the older fragment root (`FRAGMENTS` in

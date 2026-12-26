@@ -312,8 +312,8 @@ decision requires. No such decision exists, so this lane edits neither
   follow-up steps below), production elaboration still calls the raw
   `lowerLoops`. A proof of the re-pointed goal would then certify the typed
   pass, not the running elaborator. Two alternatives:
-  - re-point only after that step, so that the elaborator emits `XProg` and calls
-    `XProg.lowerLoops`;
+  - re-point only after the elaborator switch, when the elaborator emits `XProg`
+    and calls `XProg.lowerLoops`;
   - add a second conjunct now: the elaborated `Prog` of the raw pipeline equals
     `XProg.lowerLoops` of the elaborated `XProg`.
 
@@ -532,8 +532,8 @@ The goals in question:
     lemmas the new proofs use.
   - Every finish-line statement then speaks of one run.
   - Each pinned goal needs its own `Goal-Change: H<n>` decision.
-  - Work credited to these goals (the loop and kernel-totality lowering families
-    and the simulation diagrams) stops counting toward the finish line.
+  - Work credited to these goals (the loop lowering families, their Source
+    contract and decoder work, and the simulation diagrams) stops counting toward the finish line.
 - **Risk:** the new statements must be at least as strong at the world level.
   That is reviewed goal by goal before each re-point, as the user's pin decision
   requires.
