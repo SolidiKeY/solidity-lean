@@ -1,0 +1,45 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.Left.of_hides": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.stmtCases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.stmtOk_block": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.stmtOk_brk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.stmtOk_cont": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.stmtOk_ite": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.stmtOk_ret": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.stmtOk_stmt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Straight.lean:Solidity.XLower.StmtOkAt.jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

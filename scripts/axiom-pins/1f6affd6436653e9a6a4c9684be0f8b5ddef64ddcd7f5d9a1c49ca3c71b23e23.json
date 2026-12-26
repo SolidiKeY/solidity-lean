@@ -1,0 +1,76 @@
+{
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XProg.runTop_dead": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XProg.runTop_doWhile_ret": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XProg.runTop_loop_ret": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XRun.seq_assoc": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XRun.seq_nil_left": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XRun.seq_nil_right": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.doWhile_cont": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.doWhile_dead": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.doWhile_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.doWhile_false_brk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.doWhile_false_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.loop_brk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.loop_cont": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.loop_dead": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Laws.lean:Solidity.XStmt.loop_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
