@@ -213,25 +213,47 @@ scoped macro "light" : tactic => `(tactic|
     simp only [reads, RawStmt.exprs, RawStmt.blocks, Option.toList, List.forall_mem_cons,
       List.not_mem_nil, false_implies, implies_true, and_true]))
 
-/-- The block of a checked power holds one loop and no codec call. -/
-private theorem power_depth [Ranks] {x y : RawExpr} (hx : codec x = 0) (hy : codec y = 0)
-    {ss : List RawStmt} {s : RawStmt} (body : PowerBody x y ss) (hs : s ∈ ss) :
-    depth sc s ≤ Ranks.loop := by
+/-- The block of a checked power holds one loop, and no codec call but those of its operands. -/
+theorem power_depth [Ranks] {x y : RawExpr} {ss : List RawStmt} {s : RawStmt} (body : PowerBody x y ss)
+    (hs : s ∈ ss) : depth sc s ≤ Ranks.loop + max (codec x) (codec y) := by
   have ⟨lit, _⟩ := lit_facts (C := default) ((encodePanic 0x11).map UInt8.toNat)
   cases body
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl <;>
     simp only [depth, most, mosts, reads, bare, RawStmt.exprs, RawLoopSpec.exprs, Option.toList, codec, codecs,
-      opRank, hx, hy, lit, List.flatMap_nil, List.nil_append] <;> omega
+      opRank, lit, List.flatMap_nil, List.nil_append] <;> omega
 
-private theorem power_height {x y : RawExpr} (hx : nest x ≤ 1) (hy : nest y ≤ 1)
-    {ss : List RawStmt} {s : RawStmt} (body : PowerBody x y ss) (hs : s ∈ ss) : height sc s ≤ 1 := by
+theorem power_height {x y : RawExpr} {B : Nat} {ss : List RawStmt} {s : RawStmt} (body : PowerBody x y ss)
+    (hs : s ∈ ss) (one : 1 ≤ B) (hx : nest x ≤ B) (hy : nest y ≤ B) : height sc s ≤ B := by
   have ⟨_, lit, _⟩ := lit_facts (C := default) ((encodePanic 0x11).map UInt8.toNat)
   cases body
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl <;>
     simp only [height, most, mosts, reads, bare, RawStmt.exprs, RawLoopSpec.exprs, Option.toList, nest, nests,
-      outer, lit, List.flatMap_nil, List.nil_append, Bool.false_eq_true, if_false] <;> omega
+      outer, lit, List.flatMap_nil, List.nil_append, Bool.false_eq_true, if_false, Nat.zero_add, Nat.max_le,
+      Nat.zero_le, and_true, one, hx, hy]
+
+/-- The block of a checked power is below the power, whose count is two and not one, for operands that
+exceed those of the power in no count and no nesting. -/
+theorem power_below {a b x y : RawExpr} {ss : List RawStmt} {s : RawStmt} (body : PowerBody x y ss)
+    (hs : s ∈ ss) (hx : @codec codecRanks x ≤ @codec codecRanks a ∧ @codec powerRanks x ≤ @codec powerRanks a)
+    (hy : @codec codecRanks y ≤ @codec codecRanks b ∧ @codec powerRanks y ≤ @codec powerRanks b)
+    (nx : nest x ≤ max 1 (nest a)) (ny : nest y ≤ max 1 (nest b)) :
+    WellFoundedRelation.rel (layered C (.stmt s) sc) (layered C (.hoist (.binop .pow a b)) sc) := by
+  have c := @power_depth sc codecRanks _ _ _ _ body hs
+  have l := @power_depth sc powerRanks _ _ _ _ body hs
+  obtain ⟨_, _⟩ := hx
+  obtain ⟨_, _⟩ := hy
+  have l' : @depth powerRanks sc s < @codec powerRanks (.binop .pow a b) := by
+    show _ < 2 + max _ _
+    have : @depth powerRanks sc s ≤ 1 + max _ _ := l
+    omega
+  refine rank_lt ?_ (Nat.le_of_lt l') ?_ fun _ same => absurd same (Nat.ne_of_lt l')
+  · show _ ≤ 0 + max _ _
+    have : @depth codecRanks sc s ≤ 0 + max _ _ := c
+    omega
+  · simp only [nest, outer, if_true]
+    exact power_height body hs (by omega) (by omega) (by omega)
 
 theorem seat_big (C : Contract) {f : String} (n : Nat) (index : f ≠ bytesIndexName)
     (lit : f ≠ bytesLitName) : 4096 ^ 2 ≤ seat C f n := by
@@ -278,14 +300,8 @@ theorem layered_generated (C : Contract) (sc : ElabScope) (e : RawExpr) (s : Raw
   | @power a b x y ss s hx hy body hs =>
     have ⟨cx, nx⟩ := atom_facts hx
     have ⟨cy, ny⟩ := atom_facts hy
-    have c := @power_depth sc codecRanks _ _ (cx _) (cy _) _ _ body hs
-    have l := @power_depth sc powerRanks _ _ (cx _) (cy _) _ _ body hs
-    refine rank_lt (Nat.le_trans c (Nat.zero_le _)) ?_ ?_ fun _ same => ?_
-    · simp only [codec, opRank]; exact Nat.le_trans l (by show 1 ≤ 2 + _; omega)
-    · exact Nat.le_trans (power_height nx ny body hs) (by simp only [nest, outer, if_true]; omega)
-    · have : @codec powerRanks (.binop .pow a b) = 2 + _ := rfl
-      have l : @depth powerRanks sc s ≤ 1 := l
-      omega
+    exact power_below body hs (by rw [cx, cx]; exact ⟨Nat.zero_le _, Nat.zero_le _⟩)
+      (by rw [cy, cy]; exact ⟨Nat.zero_le _, Nat.zero_le _⟩) (by omega) (by omega)
   | @shortLeft op a a' b x short h =>
     have low : outer op b = true := by cases op <;> first | rfl | cases short
     refine Light.free (by
@@ -445,4 +461,3 @@ theorem layered_structuralBounds (C : Contract) (sc : ElabScope) :
   named f ns args := layered_request C sc _ _ (.named f ns args)
   statement e _ s g := layered_generated C sc e s g
 end Solidity.ElabKnotLaws.RankPotential
-#print axioms Solidity.ElabKnotLaws.RankPotential.layered_memberBounds

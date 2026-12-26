@@ -175,6 +175,22 @@ theorem cost_lt {f : String} (h : f ≠ callValueName) : ElabCallHeight.cost f �
   unfold ElabCallHeight.cost
   split <;> first | exact absurd rfl h | decide | (split <;> decide)
 
+/-- Every other callee reserves much less. -/
+theorem reserve_low (C : Contract) {g : String} (h : g ≠ callValueName) (n m : Nat) :
+    4096 * reserve C g n ≤ reserve C callValueName m := by
+  have := Nat.pow_le_pow_right (show 0 < 4096 by decide)
+    (show ElabCallHeight.cost g + 2 + 1 ≤ ElabCallHeight.cost callValueName + 2 from
+      Nat.add_le_add_right (cost_lt h) 3)
+  rw [Nat.pow_succ] at this
+  have := Nat.mul_le_mul_left (unit C) this
+  simp only [reserve, if_neg h, Nat.add_zero, if_true]
+  rw [Nat.mul_comm 4096, Nat.mul_assoc]
+  exact Nat.le_trans this (Nat.le_add_right ..)
+
+theorem reserve_args (C : Contract) (n : Nat) :
+    reserve C callValueName n = reserve C callValueName 0 + n := by
+  simp only [reserve, if_true, Nat.add_zero]
+
 /-- **The reserve of a parent `#callValue(…)`**, all clauses, for fresh names that spell neither
 `#callValue` (`captured_fails_callValue`) nor a counted call. -/
 theorem layered_callBounds_callValue [FreshNames]
@@ -183,18 +199,6 @@ theorem layered_callBounds_callValue [FreshNames]
     CallBoundsV2 C (layered C) sc callValueName args res w rn
       (layered C (.callRet callValueName args res w t c rn sf) sc) := by
   have d : Dispatched sc callValueName := fun h => absurd rfl h
-  obtain ⟨K, top, low⟩ : ∃ K, (∀ n, reserve C callValueName n = K + n) ∧
-      ∀ g n, g ≠ callValueName → 4096 * reserve C g n ≤ K := by
-    refine ⟨unit C * 4096 ^ (ElabCallHeight.cost callValueName + 2), fun n => ?_, fun g n h => ?_⟩
-    · simp only [reserve, if_true]
-    · have := Nat.pow_le_pow_right (show 0 < 4096 by decide)
-        (show ElabCallHeight.cost g + 2 + 1 ≤ ElabCallHeight.cost callValueName + 2 from
-          Nat.add_le_add_right (cost_lt h) 3)
-      rw [Nat.pow_succ] at this
-      have := Nat.mul_le_mul_left (unit C) this
-      simp only [reserve, if_neg h, Nat.add_zero]
-      rw [Nat.mul_comm 4096, Nat.mul_assoc]
-      exact this
   refine layered_callBounds d res w t c rn sf ?_ ?_
   · rintro g as rfl
     simp only [layered]
@@ -204,18 +208,17 @@ theorem layered_callBounds_callValue [FreshNames]
         (by simp only [nests]; omega) fun _ _ same => by simp only [nests] at same; omega
     · refine rank_lt (by simp only [codecs]; omega) (by simp only [codecs]; omega)
         (by simp only [nests]; omega) fun _ _ _ => .inl ?_
-      rw [top]
       by_cases h : g = callValueName
-      · subst h; rw [top]; simp only [List.length_cons]; omega
-      · have := low g as.length h
+      · subst h; rw [List.length_cons, reserve_args C as.length, reserve_args C (as.length + 1)]; omega
+      · have := reserve_low C h as.length (as.length + 1)
         have := reserve_big C g as.length
-        omega
+        simp only [List.length_cons]; omega
   · rintro _ h as k rfl
     have ⟨name, rank⟩ := fresh k
     refine (room_candidate (W := 1025 + reserve C (seName k) 0) ?_).below d (by
-      have := low _ 0 name
+      have := reserve_low C name 0 (h :: as).length
       have := reserve_big C (seName k) 0
-      rw [top]; omega)
+      omega)
     refine Fits.bare ?_
     have k₁ : @Ranks.call codecRanks (seName k) = 0 := rank
     have k₂ : @Ranks.call powerRanks (seName k) = 0 := rfl
