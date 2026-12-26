@@ -227,26 +227,12 @@ theorem zeroTime_secondCommit :
   | ok o => exact fun _ => ⟨o, rfl⟩
   | error e => exact nofun
 
-/-- info: 'Solidity.Examples.TotalSpecs.CommitReveal.commit_total' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms commit_total
-/-- info: 'Solidity.Examples.TotalSpecs.CommitReveal.getMySolution_total' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms getMySolution_total
-/-- info: 'Solidity.Examples.TotalSpecs.CommitReveal.getMySolution_storage' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms getMySolution_storage
-/-- info: 'Solidity.Examples.TotalSpecs.CommitReveal.commitThenGet' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms commitThenGet
-/-- info: 'Solidity.Examples.TotalSpecs.CommitReveal.secondCommit' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms secondCommit
-/-- info: 'Solidity.Examples.TotalSpecs.CommitReveal.secondCommit_no_run' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms secondCommit_no_run
-/-- info: 'Solidity.Examples.TotalSpecs.CommitReveal.zeroTime_secondCommit' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms zeroTime_secondCommit
+-- Every result above rests on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``commit_total, ``getMySolution_total, ``getMySolution_storage, ``commitThenGet,
+      ``secondCommit, ``secondCommit_no_run, ``zeroTime_secondCommit] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.CommitReveal
