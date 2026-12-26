@@ -85,7 +85,7 @@ def layered (C : Contract) : ElabV2.Call → ElabScope → Rank
   | .callRet f args .., sc =>
       if f ≠ callValueName ∧ sc.funs.any (·.1 == f) = true then
         (@codecs codecRanks args, @codecs powerRanks args, nests args, 1 + layers C (nests args) args, 0)
-      else (codecRank f + @codecs codecRanks args, @codecs powerRanks args, 1 + nests args,
+      else (@codecs codecRanks args, @codecs powerRanks args, 1 + nests args,
         reserve C f args.length, 0)
 
 /-- **The output relation.** An output raises neither count nor the nesting, and weighs no more. That

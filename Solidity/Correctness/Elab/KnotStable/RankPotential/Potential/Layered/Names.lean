@@ -38,7 +38,7 @@ private theorem cast_none {s : String} (u : s.startsWith "uint" = false)
   split <;> first | rfl | (rw [startsWith_lit] at u i; revert u i; decide)
 
 /-- The names of codec calls. -/
-private def codecNames : List String :=
+def codecNames : List String :=
   ["#sliceDecode", "erc7201", "ecrecover", "abi.decode", "#abiDecode", "abi.encode", "abi.encodePacked",
     "string.concat", "bytes.concat", "abi.encodeWithSelector", "abi.encodeWithSignature", "abi.encodeCall"]
 
@@ -60,7 +60,7 @@ theorem encoder_rank {f : String} (h : encoder f = true) : codecRank f = 1 := by
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- A name that starts as no codec call does. -/
-private theorem codec_free {f : String} (p : List Char) (h : f.data.take p.length = p)
+theorem codec_free {f : String} (p : List Char) (h : f.data.take p.length = p)
     (free : codecNames.all (fun g => g.data.take p.length != p) = true) : codecRank f = 0 :=
   (codec_name f).resolve_right fun mem => by
     have := List.all_eq_true.mp free f mem
