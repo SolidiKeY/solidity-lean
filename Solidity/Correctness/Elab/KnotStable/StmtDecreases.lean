@@ -9,12 +9,14 @@ order; the theorems here are their instances at `Nat`.
 
 This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
 `StmtSelectedDecreases` itself is not concluded: only the entries named by the
-theorems are. An own expression must be `quiet` after the passes: otherwise the
-hoister elaborates generated statements, and some of their bounds need the size
-of an earlier hoist's output. Every other form is left open: initialized
-declarations, `=` and tuples, the operators outside `hasCompoundAssign`, push
-arithmetic inside `unchecked`, computed reasons, `revertRaw` and custom errors, calls but
-`transfer`, value calls that forward the gas and `try`. -/
+theorems are. Here an own expression must be `quiet` after the passes. `AnyHoist`, below
+`StmtDecreases`, drops that condition for a potential in `Nat` that also bounds what hoisting an
+expression requests, mostly at outputs `Within` a chosen relation.
+
+Left open: initialized value declarations and `=`; the operators outside `hasCompoundAssign`,
+push arithmetic inside `unchecked`, value calls that forward the gas; initialized reference
+declarations; tuples and the slice forms; calls but `transfer`; `revert` and `require` with a
+custom error; `try` (see `TryDecreases`). -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
@@ -232,7 +234,7 @@ theorem requireMsg (b : StmtBounds C p) (c : RawExpr) (m : String) (sc st memo)
   V2.requireMsg (stmtBoundsV2_iff.mpr b) c m sc st memo calm
 
 /-- `revert(s);` whose prepared reason is a literal. A computed reason may
-be bound to a memory local after its hoist, and is not covered. -/
+be bound to a memory local after its hoist (`anyData`). -/
 theorem revertReason (m : RawExpr) (sc st memo)
     (literal : ∀ m', Prepared C sc st.1 (.revertReason m) (.revertReason m') → m'.bytesLit?.isSome = true) :
     StmtSelectedDecreasesAt C p (.revertReason m) sc st memo :=
