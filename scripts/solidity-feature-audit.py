@@ -200,7 +200,7 @@ def render_lean_info(data):
     return '\n'.join(lines)
 
 # The manifest keeps its stored labels (scripts/check-feature-citations-compat.test.py
-# validates an old manifest that uses them); reports and docs/solidity-scope.md use these.
+# validates an old manifest that uses them); the inventory and docs/solidity-scope.md use these.
 PRINTED_LABELS = {'G00 Q': 'Profile Q', 'G01 Q': 'Interfaces Q', 'G04 Q': 'Restrictions Q',
                   'followsG01': 'followsInterfaces', 'G47': 'the EVM call and transaction bridge'}
 
