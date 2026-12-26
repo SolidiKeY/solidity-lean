@@ -7,7 +7,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {resolve,dirname,posix,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {collect,pins,compare} from './check-axiom-pins.mjs';
+import {collect,pins,compare,readInventory} from './check-axiom-pins.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),out=resolve(process.argv[2]);
 const publicBase='099bfbe185731c354b12a40f28ccf5d98534c779',frozen='fb379ae20f10e2c92113453ddd9d40d8f2efbe09';
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:64*1024*1024});
@@ -50,7 +50,7 @@ function pinFindings(rev){
   const files=paths(rev).filter(p=>p.endsWith('.lean')&&/^(Solidity|Bridge|tests)\//u.test(p)&&!p.startsWith('Solidity/Scratch/'));
   for(const file of files)for(const pin of pins(git('show',rev+':'+file)))found.set(file+':'+pin.name,{...pin,file});
  }
- const recorded=rev==='INDEX'?JSON.parse(readFileSync(join(root,'scripts/g07-axiom-pins.json'),'utf8')):JSON.parse(git('show',rev+':scripts/g07-axiom-pins.json'));
+ const recorded=rev==='INDEX'?readInventory(root):JSON.parse(git('show',rev+':scripts/g07-axiom-pins.json'));
  const result=compare(found,recorded);return {found:found.size,errors:sorted(result.errors),notes:sorted(result.notes)};
 }
 const raw={};
