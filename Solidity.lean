@@ -2260,6 +2260,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Hoisting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Preparation
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Traces
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Preparation
 import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
@@ -3586,6 +3589,7 @@ import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
 import Solidity.GhostSpec.Data
 import Solidity.GhostSpec.Expr
+import Solidity.GhostSpec.Place
 import Solidity.Goals
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
