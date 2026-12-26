@@ -5,8 +5,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 
 `count P` counts the calls whose name `P sc` selects, for an arbitrary `P` that may read the scope:
 summed over the subexpressions of a hoist and over the arguments of a `callRet`, and the maximum over
-the expressions of a statement and of the statements nested in it. A captured operand may
-be repeated in a selector chain, so a sum over a statement's expressions could rise there.
+the expressions of a statement and of the statements nested in it. Unlike `phase` of the tested
+candidate it sums where that takes a maximum, and it adds nothing for the data of a custom error.
 
 * `noRise`: under `Uncounted P sc`, no call that `CallBoundsV2` names has a larger count than its
   parent `callRet`. This is the condition `CallLexLift.NoRise` on a first component, at every parent
@@ -18,11 +18,13 @@ be repeated in a selector chain, so a sum over a statement's expressions could r
   `Uncounted` but its field `generated`, which is a premise on `FreshNames`. The default names meet
   it (`coding_default`); the prefix `erc` does not (`coding_clash`).
 * `named_stays`: the count never drops at `named`. `captured_drops`: it drops at `captured` where the
-  function value has a counted call; `captured_stays`: elsewhere it can stay equal. So the count does
-  not pay for the two clauses that fail at `RankPotential.potential`: they fail for the pair of both
-  too (`named_pair_fails`, `captured_pair_fails`).
+  function value has a counted call; `captured_stays`: elsewhere it can stay equal. So where
+  the two clauses are known to fail at `RankPotential.potential`, the count in front does not pay for
+  them: `named_pair_fails` at the callees outside the scope but `#callValue`, `captured_pair_fails` at
+  the callees of cost one in a scope without functions.
 * `pairFalls_outside`: at the parents that are `Outside`, the other nine clauses hold for that pair;
-  `bounds_callValue`: at the callee `#callValue` all eleven do, where no fresh name spells it.
+  `bounds_callValue`: at the callee `#callValue` all eleven do, where no fresh name
+  spells it. Both assume `Uncounted`.
 
 A statement is counted by `RawStmt.exprs`, which does not list the call that a statement `f(a);`
 makes. No potential is proposed here, and `Solidity.Goals.elabKernelTotal` stays open.
@@ -359,15 +361,18 @@ theorem named_pair_fails {f : String} (h : Outside sc f c) (hf : f ≠ callValue
       (pair (count P) (potential C) (.callRet f [.name f, .name x] res w t c rn sf) sc) := fun b =>
   Nat.ne_of_lt (CallLexLift.named_needs_drop h hf x b) (named_stays f _)
 
-/-- **Nor for `captured`**, at the callees of cost one in a scope without functions. -/
+/-- **Nor for `captured`**, at the callees of cost one, below the top of a scope without functions:
+the clause, as `CallBoundsV2` asks it of the parent `f(f, x)` without a result, is false. -/
 theorem captured_pair_fails (C : Contract) (P : ElabScope → String → Bool) {f : String}
     (hf : f ≠ callValueName) (low : ElabCallHeight.cost f = 1) (x : String) :
-    ∃ k, ¬ Falls (count P) (potential C) { funs := [] }
-      (count P (.callRet f [.name f, .name x] none w t c rn sf) { funs := [] })
-      (potential C (.callRet f [.name f, .name x] none w t c rn sf) { funs := [] })
-      (.stmt (candidateCall none [.name x] (seName k))) := by
+    let sc : ElabScope := { funs := [], top := false }
+    ¬ (sc.top = false → ∀ h as k, [.name f, .name x] = h :: as →
+      WellFoundedRelation.rel (pair (count P) (potential C) (.stmt (candidateCall none as (seName k))) sc)
+        (pair (count P) (potential C) (.callRet f [.name f, .name x] none w t c rn sf) sc)) := by
+  intro sc clause
   obtain ⟨k, high⟩ := captured_fails C hf low x
-  exact ⟨k, fun h => h.elim (Nat.lt_irrefl _) fun h => high h.2⟩
+  rw [← stmtCost_scope { funs := [] } sc rfl] at high
+  exact (CallLexLift.falls_iff.mp (clause rfl _ _ k rfl)).elim (Nat.lt_irrefl _) fun h => high h.2
 
 /-! ## The clauses that hold at the landed potential -/
 
