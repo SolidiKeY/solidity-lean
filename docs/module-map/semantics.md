@@ -46,3 +46,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/TurnMatch.lean` | [surface-turn-match.md](semantics.d/surface-turn-match.md) |  |
 | `Semantics/Surface/Unroll.lean` | [surface-unroll.md](semantics.d/surface-unroll.md) |  |
 | `Correctness/Surface/VerifiedRuns.lean` | [surface-verified-runs.md](semantics.d/surface-verified-runs.md) |  |
+| `Semantics/Surface/Weaken.lean` | [surface-weaken.md](semantics.d/surface-weaken.md) |  |
