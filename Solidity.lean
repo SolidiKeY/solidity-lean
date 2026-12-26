@@ -2301,6 +2301,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.CallTail
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Bytes
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCall
