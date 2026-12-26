@@ -6,8 +6,8 @@ import Solidity.Correctness.Elab.KnotStable.TryDecreases
 `selected` concludes `StmtArmConditional.StmtSelectedDecreases C p`, the one assumption of
 the Stmt arm. It is **conditional**: on the inequalities that the landed family theorems ask for
 (`StmtBounds`, `TransferBounds`, `TryBounds` at every `try`, `ReceiverPushBounds`), on
-`OutputsWithin R` at the measured knot, and on `OpenFamilies C p`, whose fields are the statement families without a
-landed theorem. No family is proved here, no potential is fixed, and
+`OutputsWithin R` at the measured knot, and on `OpenFamilies C p`, whose fields are the statement
+families without a landed theorem. No family is proved here, no potential is fixed, and
 `Solidity.Goals.elabKernelTotal` is not proved. The step `et3r-stmt-decrease-bounds-rest` is
 to prove the open families; `et3r-rank-closed-stmt` is to discharge every hypothesis at the
 concrete potential.
