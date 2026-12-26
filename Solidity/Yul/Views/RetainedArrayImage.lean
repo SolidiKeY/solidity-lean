@@ -48,7 +48,8 @@ theorem RetainedArrayImage.visited {E τ b child active a r fixed visits length}
     (image : @RetainedArrayImage E τ b child active a r fixed visits length) :
     image.elements.map Sigma.fst=visits length.val := r.prepareElements_indices fixed _ _ image.computed
 
-theorem RetainedArrayImage.visited_once {E τ b child active a r fixed history length}
+theorem RetainedArrayImage.visited_once {E τ b child active a} {r : @RetainedArrayLayout E τ b child active a}
+    {fixed length} {history : RetainedIndexHistory r}
     (image : @RetainedArrayImage E τ b child active a r fixed (retainedVisitIndices history) length) :
     (image.elements.map Sigma.fst).Nodup := by
   rw [image.visited]
