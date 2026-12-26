@@ -271,7 +271,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Decode.lean` | [et3r-hoist-builtin-decode.md](language.d/et3r-hoist-builtin-decode.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
-| — | [et3r-rank-closed-declared-call-value-cod.md](language.d/et3r-rank-closed-declared-call-value-cod.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueCodings.lean` | [et3r-rank-closed-declared-call-value-cod.md](language.d/et3r-rank-closed-declared-call-value-cod.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValue.lean` | [et3r-rank-closed-declared-call-value.md](language.d/et3r-rank-closed-declared-call-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean` | [et3r-rank-closed-encoder-costs.md](language.d/et3r-rank-closed-encoder-costs.md) |  |
