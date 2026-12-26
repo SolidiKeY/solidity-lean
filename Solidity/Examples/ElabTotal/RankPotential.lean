@@ -16,6 +16,8 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Code
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Member
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Wrapping
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Statement
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Unchecked
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -111,6 +113,13 @@ example : below (rank (.stmt (.whileLoop {} (.binop .lt (.name "i") y)
        .assign (.name "i") (.binop .add (.name "i") (.num 1))])))
     (rank (.hoist (.binop .pow x y))) = true := by decide +kernel
 
+/-! The decreases that `potential` fails, in `require(x[y] == b)` and at a literal reason. `decide` does
+not evaluate the callee names, so these are run. -/
+#guard below (rank (.hoist (.call "uint8" [.call bytesIndexName [x, y, .num 32]])))
+  (rank (.stmt (.require (.binop .eqB (.index x y) (.name "b")))))
+#guard below (rank (.stmt (.revertReason (.bytesLit [97]))))
+  (rank (.stmt (.requireReason y (.bytesLit [97]))))
+
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms named_redirect_conflict
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict' depends on axioms: [propext] -/
@@ -189,5 +198,19 @@ example : below (rank (.stmt (.whileLoop {} (.binop .lt (.name "i") y)
 #guard_msgs in #print axioms layered_structuralBounds
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.uncheck_drop' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms uncheck_drop
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_own' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_own
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_clause' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_clause
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_reason' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_reason
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_message' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_message
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_nested' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_nested
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_unchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_unchecked
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_call
 
 end Solidity.Examples.ElabTotal.RankPotential
