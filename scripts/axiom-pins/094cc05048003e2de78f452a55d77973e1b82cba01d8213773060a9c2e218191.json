@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/TotalSpecs/Voting.lean:Solidity.Examples.TotalSpecs.Voting.give_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Voting.lean:Solidity.Examples.TotalSpecs.Voting.giveThenVote": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Voting.lean:Solidity.Examples.TotalSpecs.Voting.secondVote": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Voting.lean:Solidity.Examples.TotalSpecs.Voting.vote_reverts_of_voted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Voting.lean:Solidity.Examples.TotalSpecs.Voting.vote_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Voting.lean:Solidity.Examples.TotalSpecs.Voting.vote_unbounded_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
