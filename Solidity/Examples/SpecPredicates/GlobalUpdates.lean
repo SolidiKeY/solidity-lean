@@ -125,6 +125,10 @@ theorem broke_notKept : holds (State.init E) broke₀.toFml ∧
     (σ' := { State.init E with selfBalance := ⟨1, by decide⟩ }) ⟨rfl, rfl, nofun⟩
   exact absurd (congrArg (Option.map (·.1)) h) (by decide)
 
+/-- info: 'Solidity.SpecPred.applyOnPredGlobal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms applyOnPredGlobal
+/-- info: 'Solidity.SpecPred.split_of_updBinding' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms split_of_updBinding
 /-- info: 'Solidity.SpecPred.drop_unread' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms drop_unread
 
