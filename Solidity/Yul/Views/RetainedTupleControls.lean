@@ -43,7 +43,7 @@ theorem rt_scope_compat (n : Nat) : capturedVisitIndices rhLayout [] rtScopes n=
 def rtPlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (capturedVisitIndices rhLayout [] rtScopes) 101 3 agShrink.2 rhPrefixResidual :=
   rePlan.revisit rt_scope_compat
 
-theorem rt_same_source_map : rtPlan.step=rePlan.step := rfl
+theorem rt_same_source_map : rtPlan.step=rePlan.step := rePlan.revisit_step rt_scope_compat
 
 theorem rt_reencode : finiteEncode rtPlan.next (rtPlan.step.1.2.2.ex.world.accounts account).storage
     (fun q => rtPlan.step.2.cells (complementKey false account q))=some rtPlan.nextRaw := rtPlan.reencode rfl

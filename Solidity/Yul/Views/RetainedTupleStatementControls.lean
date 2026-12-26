@@ -51,7 +51,8 @@ def rsPlan (G : Source.Glob agEnv) : RetainedOwnershipPlan packedStepFrame rhLay
     101 3 agShrink.2 rhPrefixResidual :=
   rePlan.revisit (rs_scope_compat G)
 
-theorem rs_source_and_residual (G : Source.Glob agEnv) : (rsPlan G).step=rePlan.step := rfl
+theorem rs_source_and_residual (G : Source.Glob agEnv) : (rsPlan G).step=rePlan.step :=
+  rePlan.revisit_step (rs_scope_compat G)
 
 theorem rs_single_value_rejects : rtNested.get=.error (.stuck "not a plain value") :=
   rt_single_val_loses

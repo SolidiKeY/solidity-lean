@@ -27,7 +27,7 @@ theorem family_update_exists {E : Source.Env} {origin h : Source.Heap E.layout}
     (header : (mload m (p.address root)).val=bs.length)
     (payload : readBytes m (p.address root+32) bs.length=bs)
     (capacity : (MemoryShape.bytes bs.length).size≤(allocated.shape root).size) :
-    ∃ u,codec.update allocated p es ⟨root,_,heapByteData E.layout string old,found,familyImage p string old bound⟩ m=some u ∧
+    ∃ u,InventoryDecoder.update codec.decode allocated p es ⟨root,_,heapByteData E.layout string old,found,familyImage p string old bound⟩ m=some u ∧
       HEq u.object.data (heapByteData E.layout string bs) := by
   cases string with
   | false => exact byte_update_exists allocated p es root (.bytes old) found (.bytes old bound) bs m header payload capacity
@@ -41,7 +41,7 @@ theorem family_update_exists {E : Source.Env} {origin h : Source.Heap E.layout}
       rw [header,payload]
     have fits : object.shape.size≤(allocated.shape root).size := by rw [shape];exact capacity
     refine ⟨⟨⟨root,_,.string old,found,.string old bound⟩,object,fits⟩,?_,heq_of_eq data⟩
-    unfold InventoryCodec.update NominalInventory.codec NominalInventory.decode decodeInventoryObject
+    unfold InventoryDecoder.update NominalInventory.codec NominalInventory.decode decodeInventoryObject
     dsimp only [heapByteType,heapByteData,familyImage]
     exact dif_pos fits
 

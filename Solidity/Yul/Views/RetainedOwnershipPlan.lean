@@ -23,6 +23,10 @@ def revisit (p : RetainedOwnershipPlan F layout fixed visits written value s r) 
     (same : ∀ n, visits' n = visits n) : RetainedOwnershipPlan F layout fixed visits' written value s r :=
   ⟨p.toCheckedWrite,(funext same : visits' = visits) ▸ p.oldComputed,(funext same : visits' = visits) ▸ p.nextComputed⟩
 
+/-- Revisiting changes no computed field, so concrete steps need not be evaluated. -/
+theorem revisit_step (p : RetainedOwnershipPlan F layout fixed visits written value s r) {visits' : Nat → List Nat}
+    (same : ∀ n, visits' n = visits n) : (p.revisit same).step = p.step := rfl
+
 theorem header_mem (p : RetainedOwnershipPlan F layout fixed visits written value s r) : layout.header ∈ p.next := by
   obtain ⟨image,_,same⟩ := Option.bind_eq_some_iff.mp p.nextComputed
   exact Option.some.inj same ▸ List.mem_cons_self

@@ -24,7 +24,7 @@ theorem changed_view : ∃ r : InventoryRealization FixedNominalMemory.Controls.
 
 theorem changed_replay : ∃ r : InventoryRealization FixedNominalMemory.Controls.placement,
     withSourceHeap FixedNominalMemory.Controls.state r.heap=expectedState ∧
-    codec.writeback (withSourceHeap FixedNominalMemory.Controls.state r.heap) FixedNominalMemory.Controls.placement
+    InventoryDecoder.writeback codec.decode (withSourceHeap FixedNominalMemory.Controls.state r.heap) FixedNominalMemory.Controls.placement
       r.placement r.history r.entries FixedNominalMemory.Controls.changed=some (.ok (),expectedState) ∧
     Source.MemOK FixedNominalMemory.Controls.env FixedNominalMemory.Controls.heap.ty
       (withSourceHeap FixedNominalMemory.Controls.state r.heap) := by
@@ -46,7 +46,7 @@ def readFirst (s : Source.EMState FixedNominalMemory.Controls.env
       (Source.Val FixedNominalMemory.Controls.env.layout (.udvt FixedNominalMemory.Controls.name))).run s
 
 theorem replay_aliases : ∃ r : InventoryRealization FixedNominalMemory.Controls.placement,
-    codec.writeback (withSourceHeap FixedNominalMemory.Controls.state r.heap) FixedNominalMemory.Controls.placement
+    InventoryDecoder.writeback codec.decode (withSourceHeap FixedNominalMemory.Controls.state r.heap) FixedNominalMemory.Controls.placement
       r.placement r.history r.entries FixedNominalMemory.Controls.changed=some (.ok (),expectedState) ∧
     readFirst (withSourceHeap FixedNominalMemory.Controls.state r.heap) .here=
       (.ok (FixedNominalMemory.Controls.newValues 0),expectedState) ∧

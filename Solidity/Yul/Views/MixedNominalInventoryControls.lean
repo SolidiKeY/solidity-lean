@@ -10,7 +10,7 @@ open Solidity.Yul.Views
 open Solidity.Yul.Views.FixedNominalMember.StructControls
 
 theorem changed_source (residual : ByteView) :
-    codec.writeback state placement placement .initial [entry] (changed residual)=some (.ok (),expected) := by
+    InventoryDecoder.writeback codec.decode state placement placement .initial [entry] (changed residual)=some (.ok (),expected) := by
   obtain ⟨o,prepared,data⟩ := Option.map_eq_some_iff.mp (changed_snapshot residual)
   have shape : o.shape=.strct 3 := memoryShape_unique o.shaped (data.symm ▸ HasMemoryShape.strct newFields)
   have capacity : o.shape.size≤(placement.shape entry.id).size := by rw [shape]; decide
@@ -22,7 +22,7 @@ theorem changed_source (residual : ByteView) :
   rfl
 
 def aliasRead (alias : Source.Idx [ty,ty] ty) :=
-  (codec.writeback state placement placement .initial [entry] (changed (fun _=>165))).map fun result=>
+  (InventoryDecoder.writeback decode state placement placement .initial [entry] (changed (fun _=>165))).map fun result=>
     match result.2.1.get alias with
     | .memRef _ root => some ((Source.readLoc NominalMemory.Controls.readFrame (.mem root 0) :
         Source.EM env [ty,ty] (Source.Val env.layout (.fixed Solidity.Yul.Views.Controls.scaled16))).run result.2)
@@ -35,10 +35,10 @@ theorem both_aliases : aliasRead .here=some (some (.ok (.fixed (-32768) (by deci
           rw [changed_source]
           exact ⟨rfl,rfl⟩
 
-theorem dirty_rejected : codec.writeback state placement placement .initial [entry]
+theorem dirty_rejected : InventoryDecoder.writeback codec.decode state placement placement .initial [entry]
     (mstore (fun _=>0) (placement.address 0) 65411)=none := rfl
 
-theorem old_dispatch_gap : FixedNominalInventory.codec.writeback state placement placement .initial [entry]
+theorem old_dispatch_gap : InventoryDecoder.writeback FixedNominalInventory.codec.decode state placement placement .initial [entry]
     (changed (fun _=>165))=none := rfl
 
 theorem fallback_unchanged (m : ByteView) (base : Nat) : decode placement [entry] (.bytes .memory) m base=

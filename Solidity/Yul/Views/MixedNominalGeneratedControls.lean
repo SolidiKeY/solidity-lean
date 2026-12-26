@@ -32,7 +32,7 @@ theorem heap_profile (a : Nat) (τ : Source.STy) (d : Source.Data env.layout τ)
 
 theorem generated_whole_state (residual : ByteView) :
     prepareHeapInventory placement=.ok (generatedHeapEntries placement) ∧
-    codec.writeback state placement placement .initial (generatedHeapEntries placement)
+    InventoryDecoder.writeback codec.decode state placement placement .initial (generatedHeapEntries placement)
       (encodeMixedHeap placement (generatedHeapEntries placement) residual)=some (.ok (),state) := by
   first | solve | simp only
         | exact codec.generated_roundtrip heap.ty state placement placement .initial actual_MemOK heap_profile residual
@@ -40,7 +40,7 @@ theorem generated_whole_state (residual : ByteView) :
 theorem generated_ids : (generatedHeapEntries placement).map MixedHeapEntry.id=[0] := rfl
 
 def afterRead (residual : ByteView) (alias : Source.Idx [ty,ty] ty) :=
-  (codec.writeback state placement placement .initial (generatedHeapEntries placement)
+  (InventoryDecoder.writeback decode state placement placement .initial (generatedHeapEntries placement)
     (encodeMixedHeap placement (generatedHeapEntries placement) residual)).map fun result=>
       match result.2.1.get alias with
       | .memRef _ root=>some ((Source.readLoc NominalMemory.Controls.readFrame (.mem root 0) :

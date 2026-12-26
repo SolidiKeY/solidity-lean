@@ -27,9 +27,18 @@ def rflqStatic (G : Source.Glob agEnv) (flag : Bool) :=
   (RetainedLoopSequence.writeTwiceThenHalt (E:=agEnv) (Γ:=[]) rflswStaticFrame rhOp rflqOp .timeout).run
     (rflswState G flag)
 
+theorem rflq_snapshot (G : Source.Glob agEnv) (flag : Bool) (raw : SlotView) :
+    (rfliImage G flag).snapshot raw=rhImage.snapshot raw := rfl
+
 theorem rflq_prepared (G : Source.Glob agEnv) (flag : Bool) :
-    finiteAccountWrite? (T:=agEnv.lay) account ((rfliImage G flag).snapshot rflqRaw) rflqRaw=some rflqOp :=
-  Option.get_mem rflq_ready
+    finiteAccountWrite? (T:=agEnv.lay) account ((rfliImage G flag).snapshot rflqRaw) rflqRaw=some rflqOp := by
+  rw [rflq_snapshot]
+  exact Option.get_mem rflq_ready
+
+theorem rflq_separated (G : Source.Glob agEnv) (flag : Bool) :
+    packedSeparationCheck ((rfliImage G flag).snapshot rflqRaw)=true := by
+  rw [rflq_snapshot]
+  exact rflq_checked
 
 theorem rflq_result (G : Source.Glob agEnv) (flag : Bool) :
     rflqRun G flag=(.error .timeout,((rflswState G flag).1,
@@ -40,13 +49,13 @@ theorem rflq_reencode (G : Source.Glob agEnv) (flag : Bool) :
     finiteEncode ((rfliImage G flag).snapshot rflqRaw) ((rflqRun G flag).2.2.ex.world.accounts account).storage
       (packedMask ((rfliImage G flag).snapshot rflqRaw) rflqRaw)=some rflqRaw :=
   RetainedLoopSequence.final_reencode packedStepFrame (rfliImage G flag) rflqRaw (rflswState G flag)
-    rhOp rflqOp .timeout rfl rflq_checked (rflq_prepared G flag)
+    rhOp rflqOp .timeout rfl (rflq_separated G flag) (rflq_prepared G flag)
 
 theorem rflq_inventory (G : Source.Glob agEnv) (flag : Bool) :
     (rfliImage G flag).sourceInventory? (F:=packedStepFrame) (rflqRun G flag).2=
       some ((rfliImage G flag).snapshot rflqRaw) :=
   RetainedLoopSequence.final_inventory packedStepFrame (rfliImage G flag) rflqRaw (rflswState G flag)
-    rhOp rflqOp .timeout rfl rflq_checked (rflq_prepared G flag)
+    rhOp rflqOp .timeout rfl (rflq_separated G flag) (rflq_prepared G flag)
 
 theorem rflq_journal (G : Source.Glob agEnv) (flag : Bool) :
     (rflqRun G flag).2.2.ex.journal.length=(rflswState G flag).2.ex.journal.length+2 := by
@@ -61,12 +70,14 @@ theorem rflq_count (G : Source.Glob agEnv) (flag : Bool) :
 
 theorem rflq_released (G : Source.Glob agEnv) (flag : Bool) :
     packedMask ((rfliImage G flag).snapshot rflqRaw) rflqRaw 1000=⟨88*65536+77*2^32+2^240,by decide⟩ := by
+  rw [rflq_snapshot]
   change packedMask rflqSnapshot rflqRaw 1000=⟨88*65536+77*2^32+2^240,by decide⟩
   decide
 
 theorem rflq_stale_complement (G : Source.Glob agEnv) (flag : Bool) :
     packedMask ((rfliImage G flag).snapshot rhNextRaw) rhNextRaw 1000≠
       packedMask ((rfliImage G flag).snapshot rflqRaw) rflqRaw 1000 := by
+  rw [rflq_snapshot,rflq_snapshot]
   change packedMask rhNext rhNextRaw 1000≠packedMask rflqSnapshot rflqRaw 1000
   decide
 

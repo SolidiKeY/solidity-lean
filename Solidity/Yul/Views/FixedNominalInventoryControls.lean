@@ -20,7 +20,7 @@ def expectedState := withSourceHeap FixedNominalMemory.Controls.state
     (heap_ty_of_get FixedNominalMemory.Controls.heap 0 _ FixedNominalMemory.Controls.data rfl))
 
 theorem changed_source :
-    codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
+    InventoryDecoder.writeback codec.decode FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
       FixedNominalMemory.Controls.placement .initial [entry] FixedNominalMemory.Controls.changed =
       some (.ok (),expectedState) := by
   obtain ⟨o,prepared,data⟩ := Option.map_eq_some_iff.mp
@@ -58,7 +58,7 @@ theorem actual_both_aliases :
   first | solve | simp only
         | exact ⟨rfl,FixedNominalMemory.Controls.both_aliases.1,FixedNominalMemory.Controls.both_aliases.2⟩
 
-theorem dirty_rejected : codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
+theorem dirty_rejected : InventoryDecoder.writeback codec.decode FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
     FixedNominalMemory.Controls.placement .initial [entry]
     (mstore FixedNominalMemory.Controls.raw (FixedNominalMemory.Controls.placement.address 0) 65411)=none := by
   first | solve | rfl

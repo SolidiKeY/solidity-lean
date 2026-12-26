@@ -23,7 +23,7 @@ theorem allocation_constructed (residual : ByteView) : ∃ raw,
     Source.MemOK env heap.ty after ∧
     prepareHeapInventory allocatedPlacement=.ok (generatedHeapEntries allocatedPlacement) ∧
     encodeMixedHeap allocatedPlacement (generatedHeapEntries allocatedPlacement) raw=raw ∧
-    codec.writeback after allocatedPlacement allocatedPlacement .initial (generatedHeapEntries allocatedPlacement) raw=some (.ok (),after) := by
+    InventoryDecoder.writeback codec.decode after allocatedPlacement allocatedPlacement .initial (generatedHeapEntries allocatedPlacement) raw=some (.ok (),after) := by
   first | solve | simp only
         | have supported : TypeSupported env ty := profile
           have inner : Source.Data.Inner (E:=env) newData :=

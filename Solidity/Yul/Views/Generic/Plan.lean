@@ -32,7 +32,7 @@ abbrev planShape {E Γ} (F : Source.Fr) (T : Traversal E F.this) (written value 
   build := fun old computed raw encoded checked next nextComputed nextChecked op prepared =>
     ⟨⟨old,raw,encoded,checked,next,nextChecked,op,prepared⟩,computed,nextComputed⟩
 
-abbrev prepareOwnership? {E Γ} (F : Source.Fr) (T : Traversal E F.this) (written value : Roadmap.Word)
+def prepareOwnership? {E Γ} (F : Source.Fr) (T : Traversal E F.this) (written value : Roadmap.Word)
     (s : Source.EMState E Γ) (r : ResidualJournal complementCarrierOwnership) :
     Option (OwnershipPlan F T written value s r) :=
   (planShape F T written value (fun _ => s) (fun _ => r)).prepare?
@@ -93,7 +93,7 @@ abbrev flowInput (static : F.static = false) (q v : Roadmap.Word) :
     GenericFlow.Following (planShape F T q v (fun _ => p.step.1.2) (fun _ => p.step.2)) :=
   ⟨fun _ => p.next,p.refreshed static,p.nextRaw,p.reencode static,p.nextChecked⟩
 
-abbrev following? (static : F.static = false) (q v : Roadmap.Word) :
+def following? (static : F.static = false) (q v : Roadmap.Word) :
     Option (OwnershipPlan F T q v p.step.1.2 p.step.2) := (p.flowInput static q v).run?
 
 theorem following_fresh (static : F.static = false) (q v : Roadmap.Word) :

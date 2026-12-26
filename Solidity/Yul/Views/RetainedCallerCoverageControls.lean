@@ -34,6 +34,10 @@ theorem rcc_typed : agEnv.pathTy (agInner 1)=some agAliasTy ∧
 
 theorem rcc_snapshot : rccImage.snapshot rhRaw0=raiPaths .legacy := rfl
 
+theorem rcc_separated : packedSeparationCheck (rccImage.snapshot rhRaw0)=true := by
+  rw [rcc_snapshot]
+  exact rai_separated .legacy
+
 theorem rcc_view : finiteView (rccImage.snapshot rhRaw0) (rccRun.1.2.2.ex.world.accounts account).storage rhRaw0 := by
   rw [rcc_snapshot]
   exact rai_view .legacy

@@ -25,7 +25,7 @@ theorem generated_mixed_source : enumeratedMemoryWriteback mixedState mixedPlace
   rw [generated_mixed_prepared]
   exact congrArg Except.ok inventory_source_step_generated
 where
-  inventory_source_step_generated : heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) (generatedHeapEntries mixedPlacement) inventoryPhysical = some (.ok (),inventoryAfter) := by
+  inventory_source_step_generated : InventoryDecoder.writeback heapInventory.decode mixedState mixedPlacement mixedPlacement (retainInitial _ _) (generatedHeapEntries mixedPlacement) inventoryPhysical = some (.ok (),inventoryAfter) := by
     exact inventory_source_step
 
 theorem generated_mixed_all_H (H : Source.HeapTy) (ok : Source.MemOK mixedEnv H mixedState) : Source.MemOK mixedEnv H inventoryAfter :=

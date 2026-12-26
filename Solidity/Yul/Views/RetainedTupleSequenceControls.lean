@@ -44,6 +44,7 @@ def rssPlan (G : Source.Glob agEnv) : RetainedOwnershipPlan packedStepFrame rhLa
     101 3 agShrink.2 rhPrefixResidual :=
   rePlan.revisit (rss_scope_compat G)
 
-theorem rss_coupled_source_residual (G : Source.Glob agEnv) : (rssPlan G).step=rePlan.step := rfl
+theorem rss_coupled_source_residual (G : Source.Glob agEnv) : (rssPlan G).step=rePlan.step :=
+  rePlan.revisit_step (rss_scope_compat G)
 
 end Solidity.Yul.Views.Controls

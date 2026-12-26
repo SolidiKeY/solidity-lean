@@ -49,7 +49,7 @@ theorem supported : ∀ e ∈ entries,TypeSupported FixedMemory.Controls.env e.t
 
 /-- Complete source identity, not just equality of alias-read projections. -/
 theorem whole_state :
-    codec.writeback state placement placement .initial entries (encodeMixedHeap placement entries residual)=
+    InventoryDecoder.writeback codec.decode state placement placement .initial entries (encodeMixedHeap placement entries residual)=
       some (.ok (),state) :=
   codec.writeback_encoded state placement placement .initial entries coverage (by decide) supported residual
 
@@ -63,7 +63,7 @@ theorem reverse_supported : ∀ e ∈ reverseEntries,TypeSupported FixedMemory.C
 
 /-- The same physical snapshot and complete source result in the opposite order. -/
 theorem reverse_whole_state :
-    codec.writeback state placement placement .initial reverseEntries (encodeMixedHeap placement entries residual)=
+    InventoryDecoder.writeback codec.decode state placement placement .initial reverseEntries (encodeMixedHeap placement entries residual)=
       some (.ok (),state) :=
   codec.writeback_unchanged state placement placement .initial reverseEntries reverse_coverage reverse_supported _
     (fun e member => encodeMixedHeap_reads placement entries (by decide) residual e (List.mem_reverse.mp member))
@@ -75,6 +75,6 @@ theorem fixed_source_cells : state.2.heap.get 0=some ⟨FixedMemory.Controls.ty,
     state.2.heap.get 1=some ⟨.bytes .memory,payload⟩ := ⟨rfl,rfl⟩
 
 theorem old_nominal_decoder_rejects :
-    (NominalInventory.codec.writeback state placement placement .initial entries
+    (InventoryDecoder.writeback NominalInventory.codec.decode state placement placement .initial entries
       (encodeMixedHeap placement entries residual)).isNone=true := by decide
 end Solidity.Yul.Views.FixedInventory.Controls

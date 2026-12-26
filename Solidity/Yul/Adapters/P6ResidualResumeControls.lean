@@ -21,7 +21,7 @@ def stillStopped := resume stopped 0
 /-- The generic Source/full-map theorem is inhabited by actual computed heap
 preparation and codecs, without supplying the completed prefix or output map. -/
 theorem actual_source (extraWords : Nat) :
-    codec.writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+    InventoryDecoder.writeback codec.decode UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
       (generatedHeapEntries UnchangedControls.placement)
       (frameBytes (resume stopped extraWords).frame)=some (.ok (),UnchangedControls.state) := by
   obtain ⟨_,_,_,_,source,_⟩ :=

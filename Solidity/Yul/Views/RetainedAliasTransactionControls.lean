@@ -11,8 +11,9 @@ theorem rat_map (pipeline : Roadmap.Pipeline) :
     finiteEncode (rasSuccessPlan pipeline).next
       ((execute (raoPlan pipeline) (rasSuccessPlan pipeline)).1.2.2.ex.world.accounts account).storage
       (fun slot => (execute (raoPlan pipeline) (rasSuccessPlan pipeline)).2.cells (complementKey false account slot))=
-        some (rasSuccessPlan pipeline).nextRaw :=
-  persistent (raoPlan pipeline) (rasSuccessPlan pipeline) rfl rfl
+        some (rasSuccessPlan pipeline).nextRaw := by
+  rw [show account=packedStepFrame.this from rfl]
+  exact persistent (raoPlan pipeline) (rasSuccessPlan pipeline) rfl rfl
 
 theorem rat_reset (pipeline : Roadmap.Pipeline) (address : Roadmap.Address) (slot : Roadmap.Word) :
     (execute (raoPlan pipeline) (rasSuccessPlan pipeline)).1.2.2.ex.transient=Source.Transient.empty ∧

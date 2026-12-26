@@ -12,18 +12,18 @@ open Solidity.Yul.Views.FixedInventory.HistoryControls
 open Solidity.Yul.Views.FixedInventory.RejectionControls
 
 theorem prefix_replay (ms : List ByteView) (residual : ByteView) :
-    let out := (codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial ms).current
-    codec.writeback out.1 FixedMemory.Controls.placement out.2.placement out.2.history out.2.entries
+    let out := (InventoryDecoder.runSnapshots codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial ms).current
+    InventoryDecoder.writeback codec.decode out.1 FixedMemory.Controls.placement out.2.placement out.2.history out.2.entries
       (encodeMixedHeap out.2.placement out.2.entries residual)=some (.ok (),out.1) := by
   first | solve | simp only
         | exact (codec.runSnapshots_replay FixedMemory.Controls.placement FixedMemory.Controls.state initial
             coverage (by decide) ReplayControls.heap_profile ms residual).2.2
 
 theorem late_rejection_replay (residual : ByteView) : ∃ next,
-    codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
+    InventoryDecoder.runSnapshots codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial
       [FixedMemory.Controls.changedRaw,dirty,FixedMemory.Controls.raw]=⟨next,[dirty,FixedMemory.Controls.raw]⟩ ∧
     next.1=expectedState ∧
-    codec.writeback next.1 FixedMemory.Controls.placement next.2.placement next.2.history next.2.entries
+    InventoryDecoder.writeback codec.decode next.1 FixedMemory.Controls.placement next.2.placement next.2.history next.2.entries
       (encodeMixedHeap next.2.placement next.2.entries residual)=some (.ok (),expectedState) := by
   first | solve | simp only
         | obtain ⟨next,run,same,_⟩ := late_failure_prefix
@@ -36,7 +36,7 @@ theorem replay_cannot_restore_original (residual : ByteView) : ∃ next :
     Σ s : Source.EMState FixedMemory.Controls.env [FixedMemory.Controls.ty,FixedMemory.Controls.ty],
       SnapshotCursor FixedMemory.Controls.placement s,
     next.1=expectedState ∧
-    codec.writeback next.1 FixedMemory.Controls.placement next.2.placement next.2.history next.2.entries
+    InventoryDecoder.writeback codec.decode next.1 FixedMemory.Controls.placement next.2.placement next.2.history next.2.entries
       (encodeMixedHeap next.2.placement next.2.entries residual)≠some (.ok (),FixedMemory.Controls.state) := by
   first | solve | simp only
         | obtain ⟨next,_,same,replay⟩ := late_rejection_replay residual

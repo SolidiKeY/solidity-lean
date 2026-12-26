@@ -12,7 +12,7 @@ def initial : SnapshotCursor FixedNominalMemory.Controls.placement FixedNominalM
   ⟨FixedNominalMemory.Controls.placement,.initial,[entry]⟩
 
 theorem actual_step : ∃ next,
-    codec.snapshotStep FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed=some next ∧
+    InventoryDecoder.snapshotStep codec.decode FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed=some next ∧
     next.1=expectedState ∧
     CoversMixedHeap next.2.entries ∧
     next.2.placement.address=FixedNominalMemory.Controls.placement.address ∧
@@ -21,7 +21,7 @@ theorem actual_step : ∃ next,
   first | solve | simp only [codec.snapshotStep_source]
         | solve | rfl
         | have source := codec.snapshotStep_source FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed
-          rw [show codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement initial.placement
+          rw [show InventoryDecoder.writeback codec.decode FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement initial.placement
             initial.history initial.entries FixedNominalMemory.Controls.changed=some (.ok (),expectedState) from changed_source] at source
           obtain ⟨next,step,same⟩ := Option.map_eq_some_iff.mp source
           have preserved := codec.snapshotStep_preserves FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
@@ -31,7 +31,7 @@ theorem actual_step : ∃ next,
             codec.snapshotStep_MemOK _ _ _ _ _ step _ GeneratedControls.actual_MemOK⟩
 
 theorem cursor_aliases : ∃ next,
-    codec.snapshotStep FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed=some next ∧
+    InventoryDecoder.snapshotStep codec.decode FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed=some next ∧
     RealizationControls.readFirst next.1 .here=(.ok (FixedNominalMemory.Controls.newValues 0),expectedState) ∧
     RealizationControls.readFirst next.1 (.there .here)=(.ok (FixedNominalMemory.Controls.newValues 0),expectedState) := by
   first | solve | simp only
@@ -40,7 +40,7 @@ theorem cursor_aliases : ∃ next,
           refine ⟨next,step,?_,?_⟩ <;> rw [same] <;> rfl
 
 theorem rejects_stale_cursor : ¬ ∃ next,
-    codec.snapshotStep FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed=some next ∧
+    InventoryDecoder.snapshotStep codec.decode FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial FixedNominalMemory.Controls.changed=some next ∧
     next.1=FixedNominalMemory.Controls.state := by
   first | solve | simp only
         | intro ⟨next,step,stale⟩
@@ -48,16 +48,16 @@ theorem rejects_stale_cursor : ¬ ∃ next,
           have eq : actual=next := Option.some.inj (run.symm.trans step)
           exact RealizationControls.stale_state_rejected (same.symm.trans (eq ▸ stale))
 
-theorem dirty_preparation : codec.snapshotStep FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+theorem dirty_preparation : InventoryDecoder.snapshotStep codec.decode FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
     (mstore FixedNominalMemory.Controls.raw (FixedNominalMemory.Controls.placement.address 0) 65411)=none := by
   first | solve | simp only [codec.snapshotStep_eq]
         | solve | decide
         | solve | rfl
 
 theorem changed_history :
-    (codec.runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+    (InventoryDecoder.runSnapshots codec.decode FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
       [FixedNominalMemory.Controls.changed]).pending=[] ∧
-    (codec.runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+    (InventoryDecoder.runSnapshots codec.decode FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
       [FixedNominalMemory.Controls.changed]).current.1=expectedState := by
   first | solve | simp only
         | obtain ⟨next,step,same,_⟩ := actual_step
@@ -65,17 +65,17 @@ theorem changed_history :
           exact ⟨rfl,same⟩
 
 theorem rejected_suffix :
-    codec.runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
+    InventoryDecoder.runSnapshots codec.decode FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial
       [mstore FixedNominalMemory.Controls.raw (FixedNominalMemory.Controls.placement.address 0) 65411,
        FixedNominalMemory.Controls.changed]=
       ⟨⟨FixedNominalMemory.Controls.state,initial⟩,
        [mstore FixedNominalMemory.Controls.raw (FixedNominalMemory.Controls.placement.address 0) 65411,
-        FixedNominalMemory.Controls.changed]⟩ := by
-  simp only [InventoryCodec.runSnapshots,dirty_preparation]
+        FixedNominalMemory.Controls.changed]⟩ :=
+  codec.runSnapshots_rejected _ _ _ _ _ dirty_preparation
 
 theorem every_reached_prefix_replays (ms : List ByteView) (residual : ByteView) :
-    let out := (codec.runSnapshots FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial ms).current
-    codec.writeback out.1 FixedNominalMemory.Controls.placement out.2.placement out.2.history out.2.entries
+    let out := (InventoryDecoder.runSnapshots codec.decode FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial ms).current
+    InventoryDecoder.writeback codec.decode out.1 FixedNominalMemory.Controls.placement out.2.placement out.2.history out.2.entries
       (encodeMixedHeap out.2.placement out.2.entries residual)=some (.ok (),out.1) := by
   first | solve | simp only
         | exact (codec.runSnapshots_replay FixedNominalMemory.Controls.placement FixedNominalMemory.Controls.state initial

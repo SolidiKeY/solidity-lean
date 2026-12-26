@@ -44,7 +44,7 @@ theorem copied_words (i : Fin 2) :
 def values : Fin 2 → Source.Val NominalMemory.Controls.env.layout (.udvt NominalMemory.Controls.small) :=
   fun _ => .udvt (.int (-1) (by decide))
 
-theorem nominal_prepares : ∃ u,codec.update UnchangedControls.placement UnchangedControls.placement
+theorem nominal_prepares : ∃ u,InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement
     UnchangedControls.entries UnchangedControls.nominal (frameBytes reached)=some u := by
   obtain ⟨u,prepared,_⟩ := nominal_update_exists UnchangedControls.placement UnchangedControls.placement
     UnchangedControls.entries 0 NominalMemory.Controls.small (some 2) NominalMemory.Controls.data rfl
@@ -66,16 +66,16 @@ theorem sibling_reads : UnchangedControls.bytes.image.Reads (frameBytes reached)
     exact encodeMixedHeap_reads UnchangedControls.placement UnchangedControls.entries (by decide)
       residual UnchangedControls.bytes (List.mem_cons_of_mem _ List.mem_cons_self)
 
-theorem inventory_prepares : ∃ us,codec.updates UnchangedControls.placement UnchangedControls.placement
+theorem inventory_prepares : ∃ us,InventoryDecoder.updates codec.decode UnchangedControls.placement UnchangedControls.placement
     UnchangedControls.entries UnchangedControls.entries (frameBytes reached)=some us := by
   obtain ⟨nominal,first⟩ := nominal_prepares
   obtain ⟨bytes,second,_⟩ := codec.update_unchanged UnchangedControls.placement UnchangedControls.placement
     .initial UnchangedControls.entries UnchangedControls.coverage UnchangedControls.bytes (by trivial)
     (frameBytes reached) sibling_reads
   change ∃ us, (do
-    let a ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+    let a ← InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
       UnchangedControls.nominal (frameBytes reached)
-    let b ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+    let b ← InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
       UnchangedControls.bytes (frameBytes reached)
     pure [a,b])=some us
   rw [first,second]
@@ -89,7 +89,7 @@ theorem changed_prepares : ∃ next,
   dsimp only [P6SnapshotCopy.applyCopy]
   rw [codec.snapshotStep_eq]
   obtain ⟨us,prepared⟩ := inventory_prepares
-  change ∃ next,Option.map _ (codec.updates UnchangedControls.placement UnchangedControls.placement
+  change ∃ next,Option.map _ (InventoryDecoder.updates codec.decode UnchangedControls.placement UnchangedControls.placement
     UnchangedControls.entries UnchangedControls.entries (frameBytes reached))=some next
   rw [prepared]
   exact ⟨_,rfl⟩
@@ -104,7 +104,7 @@ theorem changed_word : mload (frameBytes reached) 160≠mload (frameBytes image)
 /-- Concrete kernel existence AND complete Source/reencoding closure for the
 actual changed copy, without a caller-supplied successful preparation. -/
 theorem changed_source_view : ∃ next : Σ s,SnapshotCursor UnchangedControls.placement s,
-    codec.writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+    InventoryDecoder.writeback codec.decode UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
         UnchangedControls.entries (frameBytes reached)=some (.ok (),next.1) ∧
       encodeMixedHeap next.2.placement next.2.entries (frameBytes reached)=frameBytes reached ∧
       next.1=withSourceHeap UnchangedControls.state next.1.2.heap ∧

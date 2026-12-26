@@ -44,7 +44,7 @@ def run {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
   | s,c,μ,bound,[] => ⟨⟨s,c⟩,μ,bound,[]⟩
   | s,c,μ,bound,spans::rest =>
     let reached := copy capacity μ bound spans
-    match codec.snapshotStep allocated s c (frameBytes reached) with
+    match InventoryDecoder.snapshotStep decode allocated s c (frameBytes reached) with
     | none => ⟨⟨s,c⟩,reached,copy_capacity capacity μ bound spans,spans::rest⟩
     | some next => run allocated capacity next.1 next.2 reached (copy_capacity capacity μ bound spans) rest
 
@@ -60,7 +60,7 @@ theorem run_MemOK {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.la
   | cons spans rest ih =>
     unfold run
     dsimp only
-    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
+    cases prepared : InventoryDecoder.snapshotStep codec.decode allocated s c (frameBytes (copy capacity μ bound spans)) with
     | none =>
       exact ok
     | some next =>
@@ -81,7 +81,7 @@ theorem run_preserves {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap 
   | cons spans rest ih =>
     unfold run
     dsimp only
-    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
+    cases prepared : InventoryDecoder.snapshotStep codec.decode allocated s c (frameBytes (copy capacity μ bound spans)) with
     | none => exact ⟨(withSourceHeap_unchanged s).symm,rfl,id⟩
     | some next =>
       have one := codec.snapshotStep_preserves allocated s c _ next prepared
@@ -103,7 +103,7 @@ theorem run_suffix {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.l
   | cons spans rest ih =>
     unfold run
     dsimp only
-    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
+    cases prepared : InventoryDecoder.snapshotStep codec.decode allocated s c (frameBytes (copy capacity μ bound spans)) with
     | none =>
       exact ⟨[],rfl⟩
     | some next =>
@@ -118,13 +118,13 @@ theorem run_stopped {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.
     (requests : List (SpanPair capacity)) (spans : SpanPair capacity) (rest : List (SpanPair capacity))
     (pending : (run allocated capacity s c μ bound requests).pending=spans::rest) :
     let out := run allocated capacity s c μ bound requests
-    codec.snapshotStep allocated out.current.1 out.current.2 (frameBytes out.frame)=none := by
+    InventoryDecoder.snapshotStep codec.decode allocated out.current.1 out.current.2 (frameBytes out.frame)=none := by
   induction requests generalizing s μ with
   | nil => cases pending
   | cons first requests ih =>
     unfold run at pending ⊢
     dsimp only at pending ⊢
-    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound first)) with
+    cases prepared : InventoryDecoder.snapshotStep codec.decode allocated s c (frameBytes (copy capacity μ bound first)) with
     | none =>
       simp only [prepared]
     | some next =>
@@ -146,7 +146,7 @@ theorem run_reencode {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E
   | cons spans requests ih =>
     unfold run at complete ⊢
     dsimp only at complete ⊢
-    cases prepared : codec.snapshotStep allocated s c (frameBytes (copy capacity μ bound spans)) with
+    cases prepared : InventoryDecoder.snapshotStep codec.decode allocated s c (frameBytes (copy capacity μ bound spans)) with
     | none => simp only [prepared] at complete;cases complete
     | some next =>
       simp only [prepared] at complete ⊢

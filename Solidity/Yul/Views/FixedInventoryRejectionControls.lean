@@ -17,10 +17,10 @@ theorem dirty_snapshot : snapshot FixedMemory.Controls.placement FixedMemory.Con
         | solve | rfl
 
 theorem changed_then_rejected : ∃ next,
-    codec.snapshotStep FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
+    InventoryDecoder.snapshotStep codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
     next.1=expectedState ∧
-    codec.snapshotStep FixedMemory.Controls.placement next.1 next.2 dirty=none ∧
-    codec.runSnapshots FixedMemory.Controls.placement next.1 next.2 [dirty,FixedMemory.Controls.raw]=
+    InventoryDecoder.snapshotStep codec.decode FixedMemory.Controls.placement next.1 next.2 dirty=none ∧
+    InventoryDecoder.runSnapshots codec.decode FixedMemory.Controls.placement next.1 next.2 [dirty,FixedMemory.Controls.raw]=
       ⟨next,[dirty,FixedMemory.Controls.raw]⟩ := by
   first | solve | simp only
         | obtain ⟨next,step,same,covered,addresses,_,_⟩ := actual_step
@@ -42,7 +42,7 @@ theorem changed_then_rejected : ∃ next,
 /-- The full chronological input retains the changed state and stops at the
 second map. The third map would restore old values if incorrectly executed. -/
 theorem late_failure_prefix : ∃ next,
-    codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
+    InventoryDecoder.runSnapshots codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial
       [FixedMemory.Controls.changedRaw,dirty,FixedMemory.Controls.raw]=⟨next,[dirty,FixedMemory.Controls.raw]⟩ ∧
     next.1=expectedState ∧
     next.1≠FixedMemory.Controls.state ∧
@@ -50,10 +50,10 @@ theorem late_failure_prefix : ∃ next,
     ReplayControls.freshRead next.1 (.there .here)=(.ok (FixedMemory.Controls.changedValues 0),expectedState) := by
   first | solve | simp only
         | obtain ⟨next,step,same,rejected,tail⟩ := changed_then_rejected
-          have completed : (codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
+          have completed : (InventoryDecoder.runSnapshots codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial
               [FixedMemory.Controls.changedRaw]).pending=[] := by
             rw [codec.runSnapshots_single _ _ _ _ _ step]
-          have full : codec.runSnapshots FixedMemory.Controls.placement FixedMemory.Controls.state initial
+          have full : InventoryDecoder.runSnapshots codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial
               ([FixedMemory.Controls.changedRaw]++[dirty,FixedMemory.Controls.raw])=⟨next,[dirty,FixedMemory.Controls.raw]⟩ := by
             rw [codec.runSnapshots_resume _ _ _ _ _ completed,codec.runSnapshots_single _ _ _ _ _ step]
             exact tail

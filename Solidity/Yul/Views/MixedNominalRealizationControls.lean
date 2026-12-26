@@ -20,7 +20,7 @@ theorem changed_view (residual : ByteView) : ∃ r : InventoryRealization placem
 
 theorem changed_replay (residual : ByteView) : ∃ r : InventoryRealization placement,
     withSourceHeap state r.heap=expected ∧
-    codec.writeback (withSourceHeap state r.heap) placement r.placement r.history r.entries (changed residual)=some (.ok (),expected) ∧
+    InventoryDecoder.writeback codec.decode (withSourceHeap state r.heap) placement r.placement r.history r.entries (changed residual)=some (.ok (),expected) ∧
     Source.MemOK env heap.ty (withSourceHeap state r.heap) := by
   first | solve | simp only
         | obtain ⟨r,run,_,_,_,_,safe,replay⟩ := codec.writeback_replay state placement placement .initial [entry]
@@ -36,7 +36,7 @@ def readFirst (s : Source.EMState env [ty,ty]) (alias : Source.Idx [ty,ty] ty) :
   | _=>none
 
 theorem replay_aliases (residual : ByteView) : ∃ r : InventoryRealization placement,
-    codec.writeback (withSourceHeap state r.heap) placement r.placement r.history r.entries (changed residual)=some (.ok (),expected) ∧
+    InventoryDecoder.writeback codec.decode (withSourceHeap state r.heap) placement r.placement r.history r.entries (changed residual)=some (.ok (),expected) ∧
     readFirst (withSourceHeap state r.heap) .here=some (.ok (.fixed (-32768) (by decide)),expected) ∧
     readFirst (withSourceHeap state r.heap) (.there .here)=some (.ok (.fixed (-32768) (by decide)),expected) := by
   first | solve | simp only

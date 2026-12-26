@@ -35,8 +35,10 @@ theorem rass_heap (pipeline : Roadmap.Pipeline) :
 /-- The actual restored caller alias has owner RefOK, not merely list membership. -/
 theorem rass_reference (pipeline : Roadmap.Pipeline) :
     ((RetainedAliasSub.execute (raoPlan pipeline) (rasSuccessPlan pipeline) raState.1).1.2.1.get .here).RefOK
-      agEnv (RetainedAliasSub.execute (raoPlan pipeline) (rasSuccessPlan pipeline) raState.1).1.2.2.heap.ty :=
-  Source.LocalsOK.get _ .here (rass_success pipeline).1.2
+      agEnv (RetainedAliasSub.execute (raoPlan pipeline) (rasSuccessPlan pipeline) raState.1).1.2.2.heap.ty := by
+  have safe := (rass_success pipeline).1.2
+  generalize (RetainedAliasSub.execute (raoPlan pipeline) (rasSuccessPlan pipeline) raState.1).1.2=after at safe ⊢
+  exact Source.LocalsOK.get _ .here safe
 
 /-- Child1 typing survives although both callee aliases name child0. -/
 theorem rass_dormant_path (pipeline : Roadmap.Pipeline) : agEnv.pathTy (agInner 1)=some agAliasTy := by

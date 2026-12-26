@@ -8,13 +8,13 @@ interior and wrong-shape pointers remain unsupported canonical preparation. -/
 namespace Solidity.Yul.Views.Controls
 
 theorem candidates_reverse_source :
-    heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse inventoryPhysical=
+    InventoryDecoder.writeback heapInventory.decode mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse inventoryPhysical=
       some (.ok (),inventoryAfter) :=
   (heapInventory.writeback_perm mixedState mixedPlacement mixedPlacement (retainInitial _ _)
     mixedEntries mixedEntries.reverse (List.reverse_perm _).symm mixed_distinct inventoryPhysical).symm.trans inventory_source_step
 
 theorem candidates_reverse_sequential :
-    (heapInventory.sequential mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse mixedHeap
+    (InventoryDecoder.sequential heapInventory.decode mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse mixedHeap
       mixedPlacement (retainInitial _ _) rfl mixedEntries.reverse inventoryPhysical).map
       (fun result=>((.ok () : Except Source.Halt Unit),withSourceHeap mixedState result.heap))=
       some (.ok (),inventoryAfter) :=
@@ -22,9 +22,9 @@ theorem candidates_reverse_sequential :
     mixedEntries mixedEntries.reverse (List.reverse_perm _).symm mixed_distinct inventoryPhysical).symm.trans inventory_source_step
 
 theorem candidates_reverse_aliases :
-    heapInventory.writeback jointAliasState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse inventoryPhysical=
+    InventoryDecoder.writeback heapInventory.decode jointAliasState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse inventoryPhysical=
       some (.ok (),inventoryAliasAfter) := by
-  unfold InventoryCodec.writeback
+  unfold InventoryDecoder.writeback
   rw [← heapInventory.updates_candidates mixedPlacement mixedPlacement mixedEntries mixedEntries.reverse
     (List.reverse_perm _).symm mixedEntries.reverse inventoryPhysical]
   exact changed_reverse_alias_state
@@ -42,16 +42,16 @@ theorem duplicate_pointer_value :
 private def invalidCandidateRaw := mstore inventoryPhysical 896 2
 
 theorem invalid_candidates_reverse :
-    heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse invalidCandidateRaw=none := by
+    InventoryDecoder.writeback heapInventory.decode mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse invalidCandidateRaw=none := by
   rw [← heapInventory.writeback_perm mixedState mixedPlacement mixedPlacement (retainInitial _ _)
     mixedEntries mixedEntries.reverse (List.reverse_perm _).symm mixed_distinct invalidCandidateRaw]
-  unfold InventoryCodec.writeback
-  have bad : heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries invalidCandidateRaw=none := invalid_forward
+  unfold InventoryDecoder.writeback
+  have bad : InventoryDecoder.updates heapInventory.decode mixedPlacement mixedPlacement mixedEntries mixedEntries invalidCandidateRaw=none := invalid_forward
   rw [bad]
   rfl
 
 private def observed : List Nat :=
-  match heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse inventoryPhysical with
+  match InventoryDecoder.writeback decodeInventoryObject mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse inventoryPhysical with
   | some (.ok (),out)=>
     let a:=((Source.heapBytes (E:=mixedEnv) (Γ:=_) 0).run out).1.toOption.getD []
     let b:=((Source.heapBytes (E:=mixedEnv) (Γ:=_) 1).run out).1.toOption.getD []
@@ -66,5 +66,5 @@ private def observed : List Nat :=
    (decodeMemoryPointer mixedPlacement duplicateCandidates (.array .memory .bool none) rfl 128).isSome)
 /-- info: true -/
 #guard_msgs in #eval
-  (heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse invalidCandidateRaw).isNone
+  (InventoryDecoder.writeback heapInventory.decode mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries.reverse invalidCandidateRaw).isNone
 end Solidity.Yul.Views.Controls

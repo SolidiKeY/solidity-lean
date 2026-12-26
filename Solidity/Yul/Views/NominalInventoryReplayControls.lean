@@ -26,7 +26,7 @@ theorem single_profile (a : Nat) (τ : Source.STy) (d : Source.Data env.layout �
 
 theorem changed_replay : ∃ r : InventoryRealization placement,
     newState=withSourceHeap state r.heap ∧ RetainedAllocation placement r.placement ∧
-    codec.writeback (withSourceHeap state r.heap) placement r.placement r.history r.entries.reverse newRaw=
+    InventoryDecoder.writeback codec.decode (withSourceHeap state r.heap) placement r.placement r.history r.entries.reverse newRaw=
       some (.ok (),withSourceHeap state r.heap) ∧
     Source.MemOK env heap.ty (withSourceHeap state r.heap) := by
   obtain ⟨r,run,types,covers,nodup,raw,safe,replay⟩ := codec.writeback_replay state placement placement .initial
@@ -36,7 +36,7 @@ theorem changed_replay : ∃ r : InventoryRealization placement,
 
 /-- A nonempty actual changed preparation inhabits the prefix/refresh law. -/
 theorem actual_prefix_refresh : ∃ us : List (OwnedInventoryUpdate placement placement),
-    codec.updates placement placement [NominalInventory.Controls.entry] [NominalInventory.Controls.entry] newRaw=some us ∧
+    InventoryDecoder.updates codec.decode placement placement [NominalInventory.Controls.entry] [NominalInventory.Controls.entry] newRaw=some us ∧
     us.length=1 ∧
     let selected := us.take 1
     let r := realizeInventory placement placement (.initial : RetainedAllocation placement placement)
@@ -68,7 +68,7 @@ nontrivial permutation rather than a singleton-order witness. -/
 theorem mixed_reverse_replay : ∃ r : InventoryRealization UnchangedControls.placement,
     UnchangedControls.state=withSourceHeap UnchangedControls.state r.heap ∧
     0 ∈ r.entries.map MixedHeapEntry.id ∧ 1 ∈ r.entries.map MixedHeapEntry.id ∧
-    codec.writeback (withSourceHeap UnchangedControls.state r.heap) UnchangedControls.placement
+    InventoryDecoder.writeback codec.decode (withSourceHeap UnchangedControls.state r.heap) UnchangedControls.placement
       r.placement r.history r.entries.reverse
       (encodeMixedHeap UnchangedControls.placement UnchangedControls.entries UnchangedControls.residual)=
       some (.ok (),withSourceHeap UnchangedControls.state r.heap) := by

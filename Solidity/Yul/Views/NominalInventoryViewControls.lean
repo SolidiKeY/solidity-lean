@@ -4,7 +4,7 @@ import Solidity.Yul.Views.NominalInventoryControls
 namespace Solidity.Yul.Views.NominalInventory.Controls
 
 def observe (m : ByteView) : Bool :=
-  match codec.writeback NominalMemory.Controls.state NominalMemory.Controls.placement NominalMemory.Controls.placement .initial [entry] m with
+  match InventoryDecoder.writeback decode NominalMemory.Controls.state NominalMemory.Controls.placement NominalMemory.Controls.placement .initial [entry] m with
   | some (.ok (),after) =>
     decide (NominalMemory.Controls.aliasRead after .here 0 = some ⟨2^256-32768,by decide⟩ ∧
       NominalMemory.Controls.aliasRead after (.there .here) 0 = some ⟨2^256-32768,by decide⟩ ∧
@@ -19,7 +19,7 @@ def observe (m : ByteView) : Bool :=
 /-- info: false -/
 #guard_msgs in #eval observe (mstore NominalMemory.Controls.newRaw 128 65535)
 def reconstruction (m : ByteView) : Bool :=
-  match codec.updates NominalMemory.Controls.placement NominalMemory.Controls.placement [entry] [entry] m with
+  match InventoryDecoder.updates decode NominalMemory.Controls.placement NominalMemory.Controls.placement [entry] [entry] m with
   | some us => decide (readBytes (reencodeInventory us m) 0 256=readBytes m 0 256)
   | none => false
 /-- info: true -/
@@ -29,7 +29,7 @@ def reconstruction (m : ByteView) : Bool :=
 
 /-- An actual changed whole-source result for the additive inventory dispatcher. -/
 theorem changed_source :
-    codec.writeback NominalMemory.Controls.state NominalMemory.Controls.placement
+    InventoryDecoder.writeback codec.decode NominalMemory.Controls.state NominalMemory.Controls.placement
       NominalMemory.Controls.placement .initial [entry] NominalMemory.Controls.newRaw =
       some (.ok (),NominalMemory.Controls.newState) := by
   obtain ⟨o,prepared,data⟩ := Option.map_eq_some_iff.mp

@@ -19,7 +19,7 @@ theorem rflh_shrink (G : Source.Glob agEnv) (flag : Bool) :
     (Source.readLen packedStepFrame (agInner 0)).run (rflqRun G flag).2=
       (.ok 1,(rflqRun G flag).2) := by
   exact RetainedLoopHeaderReadback.sequence_header packedStepFrame (rfliImage G flag) rflqRaw
-    (rflswState G flag) rhOp rflqOp .timeout rfl rflq_checked (rflq_prepared G flag)
+    (rflswState G flag) rhOp rflqOp .timeout rfl (rflq_separated G flag) (rflq_prepared G flag)
     rhFirst.val (rfll_present G flag) rhHeaderEntry
 
 theorem rflh_grown_index (G : Source.Glob agEnv) (flag : Bool) :

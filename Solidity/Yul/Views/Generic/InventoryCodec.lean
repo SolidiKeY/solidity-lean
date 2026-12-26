@@ -13,6 +13,34 @@ preparation, never a source verdict.
 -/
 namespace Solidity.Yul.Views
 
+/-! ## Computations of a decoder
+
+They take the decoder alone, so evaluating them never reaches the proofs of its laws. -/
+namespace InventoryDecoder
+variable {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout} (decode : InventoryDecoder E)
+
+def update (allocated : Placement origin) (p : Placement h) (es : List (MixedHeapEntry p))
+    (entry : MixedHeapEntry p) (m : ByteView) : Option (OwnedInventoryUpdate allocated p) := do
+  let object ← decode p es entry.ty m (p.address entry.id)
+  if fits : object.shape.size ≤ (allocated.shape entry.id).size then
+    pure ⟨entry,object,fits⟩
+  else none
+
+def updates (allocated : Placement origin) (p : Placement h) (es : List (MixedHeapEntry p)) :
+    List (MixedHeapEntry p) → ByteView → Option (List (OwnedInventoryUpdate allocated p))
+  | [], _ => some []
+  | entry::rest, m => do
+    let first ← update decode allocated p es entry m
+    let tail ← updates allocated p es rest m
+    pure (first::tail)
+
+def writeback (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
+    (_history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (m : ByteView) :
+    Option (Except Source.Halt Unit × Source.EMState E Γ) :=
+  (updates decode allocated p es es m).map (fun us => (runInventoryUpdates us).run s)
+
+end InventoryDecoder
+
 /-- One object decoder and the laws of that decoder alone; no law mentions a writeback. -/
 structure InventoryCodec (E : Source.Env) where
   decode : InventoryDecoder E
@@ -37,35 +65,16 @@ structure InventoryCodec (E : Source.Env) where
     Source.DataOK E h.ty d → (prepareHeapImage p a τ d found).isSome
 
 namespace InventoryCodec
+open InventoryDecoder
 variable {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout} (D : InventoryCodec E)
-
-def update (allocated : Placement origin) (p : Placement h) (es : List (MixedHeapEntry p))
-    (entry : MixedHeapEntry p) (m : ByteView) : Option (OwnedInventoryUpdate allocated p) := do
-  let object ← D.decode p es entry.ty m (p.address entry.id)
-  if fits : object.shape.size ≤ (allocated.shape entry.id).size then
-    pure ⟨entry,object,fits⟩
-  else none
-
-def updates (allocated : Placement origin) (p : Placement h) (es : List (MixedHeapEntry p)) :
-    List (MixedHeapEntry p) → ByteView → Option (List (OwnedInventoryUpdate allocated p))
-  | [], _ => some []
-  | entry::rest, m => do
-    let first ← D.update allocated p es entry m
-    let tail ← updates allocated p es rest m
-    pure (first::tail)
-
-def writeback (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
-    (_history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (m : ByteView) :
-    Option (Except Source.Halt Unit × Source.EMState E Γ) :=
-  (D.updates allocated p es es m).map (fun us => (runInventoryUpdates us).run s)
 
 /-- One prepared object is written back by the single source heap write of its data. -/
 theorem writeback_single (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
     (history : RetainedAllocation allocated p) (e : MixedHeapEntry p) (m : ByteView) (o : InventoryObject p e.ty)
     (decoded : D.decode p [e] e.ty m (p.address e.id)=some o)
     (capacity : o.shape.size≤(allocated.shape e.id).size) :
-    D.writeback s allocated p history [e] m=some ((Source.heapPut e.id ⟨e.ty,o.data⟩).run s) := by
-  have one : D.update allocated p [e] e m=some ⟨e,o,capacity⟩ := by
+    writeback @D.decode s allocated p history [e] m=some ((Source.heapPut e.id ⟨e.ty,o.data⟩).run s) := by
+  have one : update @D.decode allocated p [e] e m=some ⟨e,o,capacity⟩ := by
     unfold update; rw [decoded]; exact dif_pos capacity
   have run : (runInventoryUpdates [(⟨e,o,capacity⟩ : OwnedInventoryUpdate allocated p)]).run s=
       (Source.heapPut e.id ⟨e.ty,o.data⟩).run s := by
@@ -80,7 +89,7 @@ theorem writeback_single (s : Source.EMState E Γ) (allocated : Placement origin
 
 theorem update_spec (allocated : Placement origin) (p : Placement h) (es : List (MixedHeapEntry p))
     (e : MixedHeapEntry p) (m : ByteView) (u : OwnedInventoryUpdate allocated p)
-    (prepared : D.update allocated p es e m=some u) :
+    (prepared : update @D.decode allocated p es e m=some u) :
     u.entry=e ∧ u.object.image.encode m (p.address u.entry.id)=m := by
   unfold update at prepared
   cases dec : D.decode p es e.ty m (p.address e.id) with
@@ -94,17 +103,17 @@ theorem update_spec (allocated : Placement origin) (p : Placement h) (es : List 
 
 theorem updates_spec (allocated : Placement origin) (p : Placement h) (es entries : List (MixedHeapEntry p))
     (m : ByteView) (us : List (OwnedInventoryUpdate allocated p))
-    (prepared : D.updates allocated p es entries m=some us) :
+    (prepared : updates @D.decode allocated p es entries m=some us) :
     us.map (fun u => u.entry.id)=entries.map MixedHeapEntry.id ∧
       ∀ u ∈ us,u.object.image.encode m (p.address u.entry.id)=m := by
   induction entries generalizing us with
   | nil => cases prepared; exact ⟨rfl,fun u member => nomatch member⟩
   | cons e entries ih =>
     unfold updates at prepared
-    cases one : D.update allocated p es e m with
+    cases one : update @D.decode allocated p es e m with
     | none => rw [one] at prepared; cases prepared
     | some u =>
-      cases tail : D.updates allocated p es entries m with
+      cases tail : updates @D.decode allocated p es entries m with
       | none => rw [one,tail] at prepared; cases prepared
       | some rest =>
         rw [one,tail] at prepared
@@ -116,7 +125,7 @@ theorem updates_spec (allocated : Placement origin) (p : Placement h) (es entrie
 /-- Reencoding all prepared objects reproduces the supplied map, padding included. -/
 theorem reencode_raw (allocated : Placement origin) (p : Placement h) (es entries : List (MixedHeapEntry p))
     (m : ByteView) (us : List (OwnedInventoryUpdate allocated p))
-    (prepared : D.updates allocated p es entries m=some us) : reencodeInventory us m=m := by
+    (prepared : updates @D.decode allocated p es entries m=some us) : reencodeInventory us m=m := by
   have all := (D.updates_spec allocated p es entries m us prepared).2
   clear prepared
   induction us with
@@ -128,7 +137,7 @@ theorem reencode_raw (allocated : Placement origin) (p : Placement h) (es entrie
 theorem writeback_MemOK (H : Source.HeapTy) (s : Source.EMState E Γ) (allocated : Placement origin)
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p))
     (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (prepared : D.writeback s allocated p history es m = some result)
+    (prepared : writeback @D.decode s allocated p history es m = some result)
     (ok : Source.MemOK E H s) : Source.MemOK E H result.2 := by
   obtain ⟨us,_,same⟩ := Option.map_eq_some_iff.mp prepared
   subst result
@@ -139,7 +148,7 @@ theorem writeback_MemOK (H : Source.HeapTy) (s : Source.EMState E Γ) (allocated
 theorem update_unchanged (allocated : Placement origin) (p : Placement h) (history : RetainedAllocation allocated p)
     (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es) (e : MixedHeapEntry p)
     (supported : D.Supported e.ty) (m : ByteView) (reads : e.image.Reads m (p.address e.id)) :
-    ∃ u,D.update allocated p es e m=some u ∧ h.get u.entry.id=some ⟨u.entry.ty,u.object.data⟩ := by
+    ∃ u,update @D.decode allocated p es e m=some u ∧ h.get u.entry.id=some ⟨u.entry.ty,u.object.data⟩ := by
   obtain ⟨o,decoded,same⟩ := D.object_unchanged p es coverage e supported m reads
   have shape : o.shape=p.shape e.id := memoryShape_unique (same ▸ o.shaped) (p.typed e.id _ _ e.found)
   have present : (h.cells e.id).isSome := by change (h.get e.id).isSome=true; rw [e.found]; rfl
@@ -156,7 +165,7 @@ theorem updates_unchanged (allocated : Placement origin) (p : Placement h) (hist
     (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es) (entries : List (MixedHeapEntry p))
     (supported : ∀ e ∈ entries,D.Supported e.ty) (m : ByteView)
     (reads : ∀ e ∈ entries,e.image.Reads m (p.address e.id)) :
-    ∃ us,D.updates allocated p es entries m=some us ∧
+    ∃ us,updates @D.decode allocated p es entries m=some us ∧
       ∀ u ∈ us,h.get u.entry.id=some ⟨u.entry.ty,u.object.data⟩ := by
   induction entries with
   | nil => exact ⟨[],rfl,fun u member => nomatch member⟩
@@ -174,7 +183,7 @@ theorem writeback_unchanged (s : Source.EMState E Γ) (allocated : Placement ori
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p))
     (coverage : CoversMixedHeap es) (supported : ∀ e ∈ es,D.Supported e.ty)
     (m : ByteView) (reads : ∀ e ∈ es,e.image.Reads m (p.address e.id)) :
-    D.writeback s allocated p history es m=some (.ok (),s) := by
+    writeback @D.decode s allocated p history es m=some (.ok (),s) := by
   obtain ⟨us,decoded,same⟩ := D.updates_unchanged allocated p history es coverage es supported m reads
   unfold writeback
   rw [decoded,Option.map_some,runInventoryUpdates_unchanged us s same]
@@ -185,7 +194,7 @@ theorem writeback_encoded (s : Source.EMState E Γ) (allocated : Placement origi
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p))
     (coverage : CoversMixedHeap es) (distinct : (es.map MixedHeapEntry.id).Nodup)
     (supported : ∀ e ∈ es,D.Supported e.ty) (residual : ByteView) :
-    D.writeback s allocated p history es (encodeMixedHeap p es residual)=some (.ok (),s) :=
+    writeback @D.decode s allocated p history es (encodeMixedHeap p es residual)=some (.ok (),s) :=
   D.writeback_unchanged s allocated p history es coverage supported _ (encodeMixedHeap_reads p es distinct residual)
 
 /-! ## The changed view and its replay -/
@@ -196,7 +205,7 @@ theorem writeback_view (s : Source.EMState E Γ) (allocated : Placement origin) 
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p))
     (coverage : CoversMixedHeap es) (distinct : (es.map MixedHeapEntry.id).Nodup)
     (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : D.writeback s allocated p history es m=some result) :
+    (step : writeback @D.decode s allocated p history es m=some result) :
     ∃ realized : InventoryRealization allocated,
       result=(.ok (),withSourceHeap s realized.heap) ∧ CoversMixedHeap realized.entries ∧
       (realized.entries.map MixedHeapEntry.id).Nodup ∧
@@ -226,14 +235,14 @@ theorem writeback_replay (s : Source.EMState E Γ) (allocated : Placement origin
     (coverage : CoversMixedHeap es) (distinct : (es.map MixedHeapEntry.id).Nodup)
     (supported : ∀ a τ d,s.2.heap.get a=some ⟨τ,d⟩ → D.Supported τ)
     (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : D.writeback s allocated p history es m=some result) :
+    (step : writeback @D.decode s allocated p history es m=some result) :
     ∃ realized : InventoryRealization allocated,
       result=(.ok (),withSourceHeap s realized.heap) ∧ realized.heap.ty=s.2.heap.ty ∧
       CoversMixedHeap realized.entries ∧ (realized.entries.map MixedHeapEntry.id).Nodup ∧
       encodeMixedHeap realized.placement realized.entries m=m ∧
       (∀ H : Source.HeapTy,Source.MemOK E H s → Source.MemOK E H (withSourceHeap s realized.heap)) ∧
       (∀ fs : List (MixedHeapEntry realized.placement),realized.entries.Perm fs →
-        D.writeback (withSourceHeap s realized.heap) allocated realized.placement realized.history fs m=
+        writeback @D.decode (withSourceHeap s realized.heap) allocated realized.placement realized.history fs m=
           some (.ok (),withSourceHeap s realized.heap)) := by
   obtain ⟨realized,run,covers,nodup,types,_,_,_,raw⟩ :=
     D.writeback_view s allocated p history es coverage distinct m result step
@@ -258,7 +267,7 @@ theorem writeback_realization
     (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es)
     (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : D.writeback s allocated p history es m = some result) :
+    (step : writeback @D.decode s allocated p history es m = some result) :
     ∃ realized : InventoryRealization allocated,
       result = (.ok (),withSourceHeap s realized.heap) ∧ CoversMixedHeap realized.entries ∧
       realized.heap.ty = s.2.heap.ty ∧ realized.heap.next = s.2.heap.next ∧
@@ -278,7 +287,7 @@ theorem writeback_reads
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es)
     (distinct : (es.map MixedHeapEntry.id).Nodup) (m : ByteView)
     (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : D.writeback s allocated p history es m = some result) :
+    (step : writeback @D.decode s allocated p history es m = some result) :
     ∃ realized : InventoryRealization allocated,
       result = (.ok (),withSourceHeap s realized.heap) ∧
       (∀ a τ (data : Source.Data E.layout τ) off w, realized.heap.get a = some ⟨τ,data⟩ →
@@ -299,7 +308,7 @@ theorem writeback_reserved
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es)
     (distinct : (es.map MixedHeapEntry.id).Nodup) (m : ByteView) (reserved : ReservedOK m p.free)
     (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : D.writeback s allocated p history es m = some result) :
+    (step : writeback @D.decode s allocated p history es m = some result) :
     ∃ realized : InventoryRealization allocated, result = (.ok (),withSourceHeap s realized.heap) ∧
       ReservedOK (encodeMixedHeap realized.placement realized.entries m) realized.placement.free := by
   obtain ⟨realized,run,covers,nodup,_,_,_,_,same⟩ := D.writeback_view s allocated p history es coverage distinct m result step
@@ -325,7 +334,7 @@ theorem generated_roundtrip (H : Source.HeapTy) (s : Source.EMState E Γ) (alloc
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p) (ok : Source.MemOK E H s)
     (supported : ∀ a τ d,s.2.heap.get a=some ⟨τ,d⟩ → D.Supported τ) (residual : ByteView) :
     prepareHeapInventory p=.ok (generatedHeapEntries p) ∧
-    D.writeback s allocated p history (generatedHeapEntries p)
+    writeback @D.decode s allocated p history (generatedHeapEntries p)
       (encodeMixedHeap p (generatedHeapEntries p) residual)=some (.ok (),s) := by
   have prepared := D.owner_prepares H s p ok supported
   obtain ⟨_,coverage,distinct⟩ := prepareHeapInventory_ok p _ prepared
@@ -338,7 +347,7 @@ theorem generated_writeback_view (H : Source.HeapTy) (s : Source.EMState E Γ) (
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p) (ok : Source.MemOK E H s)
     (supported : ∀ a τ d,s.2.heap.get a=some ⟨τ,d⟩ → D.Supported τ)
     (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : D.writeback s allocated p history (generatedHeapEntries p) m=some result) :
+    (step : writeback @D.decode s allocated p history (generatedHeapEntries p) m=some result) :
     ∃ realized : InventoryRealization allocated,
       result=(.ok (),withSourceHeap s realized.heap) ∧ CoversMixedHeap realized.entries ∧
       (realized.entries.map MixedHeapEntry.id).Nodup ∧

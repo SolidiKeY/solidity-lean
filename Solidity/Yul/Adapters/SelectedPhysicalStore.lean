@@ -45,7 +45,7 @@ theorem word_apply {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.l
     (selected : PhysicalStore.selectWord address value=some code) (initial : Environment.Slice) :
     PhysicalSnapshotSlice.applySlice allocated s c F code initial=
       some ({initial with memory:=mstore initial.memory address value},
-        codec.snapshotStep allocated s c (mstore initial.memory address value)) := by
+        InventoryDecoder.snapshotStep codec.decode allocated s c (mstore initial.memory address value)) := by
   first
   | solve | rfl
   | obtain ⟨fits,same⟩ := select_facts address value code selected
@@ -68,7 +68,7 @@ theorem byte_apply {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.l
     (F : Environment.Frame) (address value : Roadmap.Word) (initial : Environment.Slice) :
     PhysicalSnapshotSlice.applySlice allocated s c F (PhysicalStore.byteCode address value) initial=
       some ({initial with memory:=mstore8 initial.memory address.val value},
-        codec.snapshotStep allocated s c (mstore8 initial.memory address.val value)) := by
+        InventoryDecoder.snapshotStep codec.decode allocated s c (mstore8 initial.memory address.val value)) := by
   simp only [PhysicalSnapshotSlice.applySlice,byte_slice,Option.map_some]
 
 /-- A genuinely residual byte update changes the raw map while actual typed
@@ -98,7 +98,7 @@ theorem byte_residual_identity {E : Source.Env} {Γ : Source.RCtx} {origin : Sou
     obtain ⟨next,prepared,same⟩ := Option.map_eq_some_iff.mp actual
     refine ⟨next,?_,congrArg Prod.snd same⟩
     rw [byte_apply]
-    change some (Environment.Slice.mk tail raw,codec.snapshotStep allocated s (⟨p,history,es⟩ : SnapshotCursor allocated s) raw)=
+    change some (Environment.Slice.mk tail raw,InventoryDecoder.snapshotStep codec.decode allocated s (⟨p,history,es⟩ : SnapshotCursor allocated s) raw)=
       some (Environment.Slice.mk tail raw,some next)
     rw [prepared]
 

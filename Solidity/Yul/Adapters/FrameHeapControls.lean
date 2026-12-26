@@ -125,7 +125,7 @@ theorem changed_prepares (pipeline : Pipeline) : ∃ result,
       (encodeMixedHeap mixedPlacement mixedEntries (residual mixedPlacement.free)) 928 (Semantics.wordBytes 77) := by
     rw [changed,frameBytes_store32,built_bytes]
     rfl
-  have decoded : (heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries
+  have decoded : (InventoryDecoder.updates heapInventory.decode mixedPlacement mixedPlacement mixedEntries mixedEntries
       (frameBytes (changed pipeline))).isSome := by
     rw [raw]
     decide
@@ -133,9 +133,9 @@ theorem changed_prepares (pipeline : Pipeline) : ∃ result,
   refine ⟨(runInventoryUpdates updates).run mixedState,?_⟩
   unfold writeback enumeratedMemoryWriteback
   rw [heapInventory.owner_prepares _ mixedState mixedPlacement mixed_actual_MemOK supported,computed_entries_identity]
-  change Except.ok (heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _)
+  change Except.ok (InventoryDecoder.writeback heapInventory.decode mixedState mixedPlacement mixedPlacement (retainInitial _ _)
     mixedEntries (frameBytes (changed pipeline)))=Except.ok _
-  unfold InventoryCodec.writeback
+  unfold InventoryDecoder.writeback
   rw [yes]
   rfl
 

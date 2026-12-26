@@ -24,7 +24,7 @@ theorem supported : ∀ e∈[entry],TypeSupported FixedNominalMemory.Controls.en
           exact ⟨rfl,trivial⟩
 
 theorem entire_state (residual : ByteView) :
-    codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
+    InventoryDecoder.writeback codec.decode FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
       FixedNominalMemory.Controls.placement .initial [entry]
       (encodeMixedHeap FixedNominalMemory.Controls.placement [entry] residual)=
       some (.ok (),FixedNominalMemory.Controls.state) := by
@@ -36,7 +36,7 @@ theorem entire_state (residual : ByteView) :
 
 def afterRead (residual : ByteView)
     (alias : Source.Idx [FixedNominalMemory.Controls.ty,FixedNominalMemory.Controls.ty] FixedNominalMemory.Controls.ty) :=
-  (codec.writeback FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
+  (InventoryDecoder.writeback decode FixedNominalMemory.Controls.state FixedNominalMemory.Controls.placement
     FixedNominalMemory.Controls.placement .initial [entry]
     (encodeMixedHeap FixedNominalMemory.Controls.placement [entry] residual)).map fun after=>
     ((do let loc ← Source.indexLoc NominalMemory.Controls.readFrame (after.2.1.get alias) 0

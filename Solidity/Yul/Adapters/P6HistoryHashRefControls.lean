@@ -23,7 +23,7 @@ theorem history_result : out.pending=[] ∧ out.current.1=P6CopySource.Controls.
   exact ⟨rfl,state,rfl⟩
 
 theorem history_cursor : ∃ next,
-    codec.snapshotStep UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
+    InventoryDecoder.snapshotStep codec.decode UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
       (frameBytes reached)=some next ∧ out.current=next ∧ out.frame=reached := by
   obtain ⟨next,prepared,_⟩ := P6CopySource.Controls.exact_snapshot
   dsimp only [P6SnapshotCopy.applyCopy] at prepared

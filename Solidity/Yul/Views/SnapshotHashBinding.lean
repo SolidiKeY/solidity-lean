@@ -29,7 +29,7 @@ theorem sourceMemoryHash_snapshot {E : Source.Env} {Γ : Source.RCtx}
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p))
     (coverage : CoversMixedHeap es) (distinct : (es.map MixedHeapEntry.id).Nodup)
     (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
-    (step : heapInventory.writeback s allocated p history es m=some result) :
+    (step : InventoryDecoder.writeback heapInventory.decode s allocated p history es m=some result) :
     ∃ realized : InventoryRealization allocated,
       result=(.ok (),withSourceHeap s realized.heap) ∧
       (∀ H : Source.HeapTy,Source.MemOK E H s → Source.MemOK E H (withSourceHeap s realized.heap)) ∧

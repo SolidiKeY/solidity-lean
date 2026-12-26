@@ -13,7 +13,7 @@ def completed := finish stopped
 theorem actual_source :
     frameBytes completed.frame=residualCopyPhysical UnchangedControls.placement
         (residualCopies work residual) ∧
-      codec.writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+      InventoryDecoder.writeback codec.decode UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
         (generatedHeapEntries UnchangedControls.placement) (frameBytes completed.frame)=
           some (.ok (),UnchangedControls.state) ∧
       ReservedOK (frameBytes completed.frame) UnchangedControls.placement.free :=

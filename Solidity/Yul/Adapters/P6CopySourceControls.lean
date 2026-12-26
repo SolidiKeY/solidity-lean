@@ -17,7 +17,7 @@ def heap := UnchangedControls.state.2.heap.write 0 data
 def state := withSourceHeap UnchangedControls.state heap
 
 /-- Actual preparation and actual Source operations determine the whole result. -/
-theorem exact_source : codec.writeback UnchangedControls.state UnchangedControls.placement
+theorem exact_source : InventoryDecoder.writeback codec.decode UnchangedControls.state UnchangedControls.placement
     UnchangedControls.placement .initial UnchangedControls.entries (frameBytes reached)=
       some (.ok (),state) := by
   obtain ⟨u,prepared,newData⟩ := nominal_update_exists UnchangedControls.placement UnchangedControls.placement
@@ -26,7 +26,7 @@ theorem exact_source : codec.writeback UnchangedControls.state UnchangedControls
     (frameBytes reached) rfl (by trivial) rfl (fun i => by
       change (values i).word=some (mload (frameBytes reached) (128+i.val*32))
       rw [copied_words];rfl) (by decide)
-  change codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+  change InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
     UnchangedControls.nominal (frameBytes reached)=some u at prepared
   have first : (Source.heapPut u.entry.id ⟨u.entry.ty,u.object.data⟩ :
       Source.EM NominalMemory.Controls.env _ Unit).run UnchangedControls.state=(.ok (),state) := by
@@ -44,12 +44,12 @@ theorem exact_source : codec.writeback UnchangedControls.state UnchangedControls
     rw [Source.Heap.write_other _ (by rw [id];decide)]
     exact found
   have second := unchanged_action v state still
-  unfold InventoryCodec.writeback
+  unfold InventoryDecoder.writeback
   change Option.map (fun us => (runInventoryUpdates us).run UnchangedControls.state)
     (do
-      let a ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      let a ← InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
         UnchangedControls.nominal (frameBytes reached)
-      let b ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      let b ← InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
         UnchangedControls.bytes (frameBytes reached)
       pure [a,b])=_
   rw [prepared,sibling]

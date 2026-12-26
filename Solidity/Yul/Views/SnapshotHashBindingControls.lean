@@ -27,9 +27,9 @@ theorem changed_snapshot_hash (G : Source.Glob mixedEnv) (n : Nat) :
 private def hashAliases : Source.EMState mixedEnv [.bytes .memory,.bytes .memory] :=
   (.cons (.memRef rfl 0) (.cons (.memRef rfl 0) .nil),mixedState.2)
 private def hashAliasesAfter := withSourceHeap hashAliases inventoryRealized.heap
-private theorem aliasStep : heapInventory.writeback hashAliases mixedPlacement mixedPlacement (retainInitial _ _)
+private theorem aliasStep : InventoryDecoder.writeback heapInventory.decode hashAliases mixedPlacement mixedPlacement (retainInitial _ _)
     mixedEntries inventoryPhysical=some (.ok (),hashAliasesAfter) := by
-  unfold InventoryCodec.writeback
+  unfold InventoryDecoder.writeback
   rw [inventory_decoded,Option.map_some]
   exact congrArg some (realizeInventory_run mixedPlacement mixedPlacement (retainInitial _ _)
     inventoryUpdates hashAliases mixedPlacement (retainInitial _ _) rfl mixedEntries)

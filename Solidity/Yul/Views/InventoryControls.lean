@@ -17,7 +17,7 @@ theorem inventory_mixed_support (e : MixedHeapEntry mixedPlacement) (member : e 
   · subst e; exact Or.inl (Or.inr (Or.inr rfl))
   · subst e; trivial
 
-theorem inventory_initial_whole_state : heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries mixedPhysical = some (.ok (),mixedState) :=
+theorem inventory_initial_whole_state : InventoryDecoder.writeback heapInventory.decode mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries mixedPhysical = some (.ok (),mixedState) :=
   heapInventory.writeback_unchanged mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries mixed_coverage inventory_mixed_support mixedPhysical mixed_all_reads
 
 def inventoryNewBytes : List UInt8 := [0xff,0,0x80,0xfe]
@@ -26,18 +26,18 @@ def inventoryPhysical := bytesObjectView inventoryNewBytes (by decide)
   (bytesObjectView inventoryNewString (by decide) (wordListView [7,42] jointPhysical 640) 384) 128
 
 /-- The actual six-root decoder, not a supplied list of inverse/safety laws. -/
-theorem inventory_decode_inhabited : (heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryPhysical).isSome := by decide
+theorem inventory_decode_inhabited : (InventoryDecoder.updates heapInventory.decode mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryPhysical).isSome := by decide
 
-def inventoryUpdates := (heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryPhysical).get inventory_decode_inhabited
+def inventoryUpdates := (InventoryDecoder.updates decodeInventoryObject mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryPhysical).get inventory_decode_inhabited
 
-theorem inventory_decoded : heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryPhysical = some inventoryUpdates :=
+theorem inventory_decoded : InventoryDecoder.updates heapInventory.decode mixedPlacement mixedPlacement mixedEntries mixedEntries inventoryPhysical = some inventoryUpdates :=
   (Option.some_get inventory_decode_inhabited).symm
 
 def inventoryRealized := realizeInventory mixedPlacement mixedPlacement (retainInitial _ _) inventoryUpdates mixedHeap mixedPlacement (retainInitial _ _) rfl mixedEntries
 def inventoryAfter := withSourceHeap mixedState inventoryRealized.heap
 
-theorem inventory_source_step : heapInventory.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries inventoryPhysical = some (.ok (),inventoryAfter) := by
-  unfold InventoryCodec.writeback
+theorem inventory_source_step : InventoryDecoder.writeback heapInventory.decode mixedState mixedPlacement mixedPlacement (retainInitial _ _) mixedEntries inventoryPhysical = some (.ok (),inventoryAfter) := by
+  unfold InventoryDecoder.writeback
   rw [inventory_decoded,Option.map_some]
   exact congrArg some (realizeInventory_run mixedPlacement mixedPlacement (retainInitial _ _) inventoryUpdates mixedState mixedPlacement (retainInitial _ _) rfl mixedEntries)
 
@@ -95,8 +95,8 @@ theorem inventory_reverse_order : (runInventoryUpdates inventoryUpdates.reverse)
   have nd : (inventoryUpdates.map (fun u => u.entry.id)).Nodup := by rw [ids]; exact mixed_distinct
   exact (runInventoryUpdates_perm (List.reverse_perm inventoryUpdates).symm nd mixedState rfl).symm
 
-theorem inventory_beyond_owned_extent : (heapInventory.updates mixedPlacement mixedPlacement mixedEntries mixedEntries (mstore inventoryPhysical 128 33)).isNone := by decide
+theorem inventory_beyond_owned_extent : (InventoryDecoder.updates heapInventory.decode mixedPlacement mixedPlacement mixedEntries mixedEntries (mstore inventoryPhysical 128 33)).isNone := by decide
 
-theorem inventory_missing_pointer_candidates : (heapInventory.updates mixedPlacement mixedPlacement (mixedEntries.drop 2) (mixedEntries.drop 2) inventoryPhysical).isNone := by decide
+theorem inventory_missing_pointer_candidates : (InventoryDecoder.updates heapInventory.decode mixedPlacement mixedPlacement (mixedEntries.drop 2) (mixedEntries.drop 2) inventoryPhysical).isNone := by decide
 
 end Solidity.Yul.Views.Controls

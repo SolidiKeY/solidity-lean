@@ -30,7 +30,7 @@ theorem retained_allocation_physical {E Γ} {origin : Source.Heap E.layout}
       Source.MemOK E H nextState ∧ prepareHeapInventory q=.ok (generatedHeapEntries q) ∧
       CoversMixedHeap (generatedHeapEntries q) ∧ ((generatedHeapEntries q).map MixedHeapEntry.id).Nodup ∧
       encodeMixedHeap q (generatedHeapEntries q) raw=raw ∧
-      codec.writeback nextState nextOrigin q nextHistory (generatedHeapEntries q) raw=some (.ok (),nextState) ∧ ReservedOK raw free := by
+      InventoryDecoder.writeback codec.decode nextState nextOrigin q nextHistory (generatedHeapEntries q) raw=some (.ok (),nextState) ∧ ReservedOK raw free := by
   dsimp only
   have currentAfter : p.free.val≤base := by rw [history.free]; exact after
   have currentFresh : ∀ a, (s.2.heap.cells a).isSome → p.address a≠base := by

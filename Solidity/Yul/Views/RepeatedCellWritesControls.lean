@@ -14,7 +14,7 @@ def rcwRun := (RepeatedCellWrites.program packedStepFrame pcuPath rcwValues).run
 theorem rcw_reencode : finiteEncode (rccImage.snapshot rhRaw0) (rcwRun.2.2.ex.world.accounts account).storage
     (packedMask (rccImage.snapshot rhRaw0) rhRaw0)=some (RepeatedCellWrites.raw pcuPath rcwValues rhRaw0) :=
   RepeatedCellWrites.reencode packedStepFrame rccRun.1.2 _ pcuPath rlc_payload
-    ((packedSeparationCheck_iff _).mp (rai_separated .legacy)) rhRaw0 rcc_view rcwValues rfl
+    ((packedSeparationCheck_iff _).mp rcc_separated) rhRaw0 rcc_view rcwValues rfl
 
 theorem rcw_word : RepeatedCellWrites.raw pcuPath rcwValues rhRaw0 2000=(⟨7+2^240,by decide⟩ : Roadmap.Word) := by decide
 

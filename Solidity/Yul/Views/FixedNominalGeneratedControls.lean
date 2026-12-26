@@ -33,7 +33,7 @@ theorem heap_profile (a : Nat) (τ : Source.STy) (d : Source.Data env.layout τ)
 
 theorem generated_roundtrip (residual : ByteView) :
     prepareHeapInventory placement=.ok (generatedHeapEntries placement) ∧
-    codec.writeback state placement placement .initial (generatedHeapEntries placement)
+    InventoryDecoder.writeback codec.decode state placement placement .initial (generatedHeapEntries placement)
       (encodeMixedHeap placement (generatedHeapEntries placement) residual)=some (.ok (),state) := by
   first | solve | simp only
         | exact FixedNominalInventory.codec.generated_roundtrip heap.ty state placement placement .initial
@@ -48,7 +48,7 @@ theorem generated_coverage_unique : CoversMixedHeap (generatedHeapEntries placem
           exact ⟨coverage,distinct⟩
 
 def afterRead (residual : ByteView) (alias : Source.Idx [ty,ty] ty) :=
-  (codec.writeback state placement placement .initial (generatedHeapEntries placement)
+  (InventoryDecoder.writeback decode state placement placement .initial (generatedHeapEntries placement)
     (encodeMixedHeap placement (generatedHeapEntries placement) residual)).map fun after=>
       ((do let loc ← Source.indexLoc NominalMemory.Controls.readFrame (after.2.1.get alias) 0
            Source.readLoc NominalMemory.Controls.readFrame loc) :

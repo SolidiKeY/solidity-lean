@@ -12,7 +12,7 @@ def initial : SnapshotCursor FixedMemory.Controls.placement FixedMemory.Controls
   ⟨FixedMemory.Controls.placement,.initial,[entry]⟩
 
 theorem actual_step : ∃ next,
-    codec.snapshotStep FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
+    InventoryDecoder.snapshotStep codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
     next.1=expectedState ∧
     CoversMixedHeap next.2.entries ∧
     next.2.placement.address=FixedMemory.Controls.placement.address ∧
@@ -21,7 +21,7 @@ theorem actual_step : ∃ next,
   first | solve | simp only [codec.snapshotStep_source]
         | solve | rfl
         | have source := codec.snapshotStep_source FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw
-          rw [show codec.writeback FixedMemory.Controls.state FixedMemory.Controls.placement initial.placement
+          rw [show InventoryDecoder.writeback codec.decode FixedMemory.Controls.state FixedMemory.Controls.placement initial.placement
             initial.history initial.entries FixedMemory.Controls.changedRaw=some (.ok (),expectedState) from changed_source] at source
           obtain ⟨next,step,same⟩ := Option.map_eq_some_iff.mp source
           have preserved := codec.snapshotStep_preserves FixedMemory.Controls.placement FixedMemory.Controls.state initial
@@ -31,7 +31,7 @@ theorem actual_step : ∃ next,
             codec.snapshotStep_MemOK _ _ _ _ _ step _ FixedMemory.Controls.actual_MemOK⟩
 
 theorem cursor_aliases : ∃ next,
-    codec.snapshotStep FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
+    InventoryDecoder.snapshotStep codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
     ReplayControls.freshRead next.1 .here=(.ok (FixedMemory.Controls.changedValues 0),expectedState) ∧
     ReplayControls.freshRead next.1 (.there .here)=(.ok (FixedMemory.Controls.changedValues 0),expectedState) := by
   first | solve | simp only
@@ -40,7 +40,7 @@ theorem cursor_aliases : ∃ next,
           refine ⟨next,step,?_,?_⟩ <;> rw [same] <;> rfl
 
 theorem rejects_stale_cursor : ¬ ∃ next,
-    codec.snapshotStep FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
+    InventoryDecoder.snapshotStep codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial FixedMemory.Controls.changedRaw=some next ∧
     next.1=FixedMemory.Controls.state := by
   first | solve | simp only
         | intro ⟨next,step,stale⟩
@@ -48,7 +48,7 @@ theorem rejects_stale_cursor : ¬ ∃ next,
           have eq : actual=next := Option.some.inj (run.symm.trans step)
           exact ReplayControls.replay_state_not_original (same.symm.trans (eq ▸ stale))
 
-theorem dirty_preparation : codec.snapshotStep FixedMemory.Controls.placement FixedMemory.Controls.state initial
+theorem dirty_preparation : InventoryDecoder.snapshotStep codec.decode FixedMemory.Controls.placement FixedMemory.Controls.state initial
     (mstore FixedMemory.Controls.raw (FixedMemory.Controls.placement.address 0) 65411)=none := by
   first | solve | simp only [codec.snapshotStep_eq]
         | solve | decide

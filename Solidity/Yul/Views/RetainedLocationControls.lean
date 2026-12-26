@@ -63,7 +63,7 @@ theorem rl_visit_compat (n : Nat) : capturedVisitIndices rhLayout [] rlSecond.2 
 def rlPlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (capturedVisitIndices rhLayout [] rlSecond.2) 101 3 agShrink.2 rhPrefixResidual :=
   rePlan.revisit rl_visit_compat
 
-theorem rl_same_actual_source_map : rlPlan.step=rePlan.step := rfl
+theorem rl_same_actual_source_map : rlPlan.step=rePlan.step := rePlan.revisit_step rl_visit_compat
 theorem rl_reencode : finiteEncode rlPlan.next (rlPlan.step.1.2.2.ex.world.accounts account).storage
     (fun q => rlPlan.step.2.cells (complementKey false account q))=some rlPlan.nextRaw := rlPlan.reencode rfl
 

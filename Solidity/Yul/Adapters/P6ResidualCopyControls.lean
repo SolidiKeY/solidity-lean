@@ -91,7 +91,7 @@ def backwardFrame (pipeline : Pipeline) := copyFrame (image pipeline) backward
 /-- The actual reached frame has complete logical Source identity and both
 reserved words; no desired post-view equality is an input. -/
 theorem actual_source (pipeline : Pipeline) :
-    codec.writeback UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
+    InventoryDecoder.writeback codec.decode UnchangedControls.state UnchangedControls.placement UnchangedControls.placement .initial
       (generatedHeapEntries UnchangedControls.placement) (frameBytes (distantFrame pipeline))=
       some (.ok (),UnchangedControls.state) ∧
     ReservedOK (frameBytes (distantFrame pipeline)) UnchangedControls.placement.free :=

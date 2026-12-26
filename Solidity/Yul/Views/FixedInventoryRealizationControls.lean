@@ -19,7 +19,7 @@ def expectedState := withSourceHeap FixedMemory.Controls.state
     (heap_ty_of_get FixedMemory.Controls.heap 0 _ FixedMemory.Controls.data rfl))
 
 theorem changed_source :
-    codec.writeback FixedMemory.Controls.state FixedMemory.Controls.placement
+    InventoryDecoder.writeback codec.decode FixedMemory.Controls.state FixedMemory.Controls.placement
       FixedMemory.Controls.placement .initial [entry] FixedMemory.Controls.changedRaw =
       some (.ok (),expectedState) := by
   obtain ⟨o,prepared,data⟩ := Option.map_eq_some_iff.mp
@@ -63,7 +63,7 @@ theorem changed_view : ∃ realized : InventoryRealization FixedMemory.Controls.
   exact ⟨realized,(congrArg Prod.snd run).symm,covered,distinct,types,next,addresses,free,raw⟩
 
 def aliasRead (alias : Source.Idx [FixedMemory.Controls.ty,FixedMemory.Controls.ty] FixedMemory.Controls.ty) :=
-  (codec.writeback FixedMemory.Controls.state FixedMemory.Controls.placement FixedMemory.Controls.placement .initial [entry]
+  (InventoryDecoder.writeback decode FixedMemory.Controls.state FixedMemory.Controls.placement FixedMemory.Controls.placement .initial [entry]
     FixedMemory.Controls.changedRaw).map fun after=>
       ((do let loc ← Source.indexLoc NominalMemory.Controls.readFrame (after.2.1.get alias) 0
            Source.readLoc NominalMemory.Controls.readFrame loc) :

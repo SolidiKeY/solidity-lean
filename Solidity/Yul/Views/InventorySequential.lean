@@ -6,15 +6,19 @@ import Solidity.Yul.Views.Generic.InventoryCodec
 Every write refreshes the placement and candidates before the next object is decoded;
 the result is exactly that of preparing all objects from one snapshot.
 -/
-namespace Solidity.Yul.Views.InventoryCodec
-variable {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout} (D : InventoryCodec E)
+namespace Solidity.Yul.Views
 
-def sequential (allocated : Placement origin)
+def InventoryDecoder.sequential {E : Source.Env} {origin h : Source.Heap E.layout} (decode : InventoryDecoder E)
+    (allocated : Placement origin)
     (p : Placement h) (snapshotHistory : RetainedAllocation allocated p) :
     List (MixedHeapEntry p) → (current : Source.Heap E.layout) → (q : Placement current) →
       RetainedAllocation allocated q → current.ty = h.ty → List (MixedHeapEntry q) → ByteView → Option (InventoryRealization allocated) :=
-  sequentialInventoryWith D.decode
+  sequentialInventoryWith decode
     allocated p snapshotHistory
+
+namespace InventoryCodec
+open InventoryDecoder
+variable {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout} (D : InventoryCodec E)
 
 /-- Internal induction generalization; member agreement is derived from the
 actual prior refresh and type/address transport at every recursive step. -/
@@ -26,8 +30,8 @@ theorem sequential_snapshot_aux
     (addresses : q.address = p.address)
     (members : ∀ τ w, decodeExtendedMemoryMember q es τ w = decodeExtendedMemoryMember p original τ w)
     (m : ByteView) :
-    D.sequential allocated p snapshotHistory entries current q history types es m =
-      (D.updates allocated p original entries m).map
+    sequential @D.decode allocated p snapshotHistory entries current q history types es m =
+      (updates @D.decode allocated p original entries m).map
         (fun us => realizeInventory allocated p snapshotHistory us current q history types es) := by
   induction entries generalizing current with
   | nil => rfl
@@ -52,7 +56,7 @@ theorem sequential_snapshot_aux
         have stable : ∀ τ w, decodeExtendedMemoryMember nq nes τ w = decodeExtendedMemoryMember p original τ w :=
           fun τ w => (decodeExtended_refresh q e.id o.data ht nq rfl ni es τ w).trans (members τ w)
         have tail := ih next nq nr nt nes (history.addresses.trans snapshotHistory.addresses.symm) stable
-        cases tailDec : D.updates allocated p original rest m with
+        cases tailDec : updates @D.decode allocated p original rest m with
         | none => simpa only [tailDec,InventoryObject.transport,MemoryImage.transport_trans,Option.bind_some,Option.bind_none,Option.map_none,Option.map_map,realizeInventory,nes,ni,nq,nr,nt,next,ht] using tail
         | some us => simpa only [tailDec,InventoryObject.transport,MemoryImage.transport_trans,Option.bind_some,Option.map_some,Option.map_map,realizeInventory,nes,ni,nq,nr,nt,next,ht] using tail
       · simp only [dif_neg capacity,Option.map_none]
@@ -62,8 +66,8 @@ entry point. Exact equality includes all None cases and same-root repetitions. -
 theorem sequential_snapshot
     (allocated : Placement origin) (p : Placement h) (history : RetainedAllocation allocated p)
     (es : List (MixedHeapEntry p)) (m : ByteView) :
-    D.sequential allocated p history es h p history rfl es m =
-      (D.updates allocated p es es m).map (fun us => realizeInventory allocated p history us h p history rfl es) :=
+    sequential @D.decode allocated p history es h p history rfl es m =
+      (updates @D.decode allocated p es es m).map (fun us => realizeInventory allocated p history us h p history rfl es) :=
   D.sequential_snapshot_aux allocated p history es es h p history rfl es rfl (fun _ _ => rfl) m
 
 /-- Complete source result agreement. None remains absence of a supported
@@ -71,13 +75,14 @@ preparation result, never a source/Yul failure or no-op. -/
 theorem writeback_sequential
     (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
     (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (m : ByteView) :
-    D.writeback s allocated p history es m =
-      (D.sequential allocated p history es s.2.heap p history rfl es m).map
+    writeback @D.decode s allocated p history es m =
+      (sequential @D.decode allocated p history es s.2.heap p history rfl es m).map
         (fun realized => ((.ok () : Except Source.Halt Unit),withSourceHeap s realized.heap)) := by
   unfold writeback
   rw [D.sequential_snapshot,Option.map_map]
-  apply congrArg (fun f => (D.updates allocated p es es m).map f)
+  apply congrArg (fun f => (updates @D.decode allocated p es es m).map f)
   funext us
   exact realizeInventory_run allocated p history us s p history rfl es
 
-end Solidity.Yul.Views.InventoryCodec
+end InventoryCodec
+end Solidity.Yul.Views

@@ -24,9 +24,9 @@ def PathIntHeader.elementPath {E root t cursor} (_ : PathIntHeader E root t curs
 
 theorem PathIntHeader.element_type {E root t cursor} (h : PathIntHeader E root t cursor) (i : Nat) :
     E.cellTy (h.elementPath i) = .int t := by
-  simp only [elementPath,Source.Env.cellTy,Source.Env.pathTy_go,h.declared,
-    Option.bind_some,Source.Env.stepTy,Option.map_some,Source.STy.cell,Source.STy.isValue,if_true,Option.getD_some]
-
+  unfold elementPath Source.Env.cellTy
+  rw [Source.Env.pathTy_go,h.declared]
+  rfl
 
 def PathIntHeader.element {E root t cursor} (h : PathIntHeader E root t cursor)
     (fixed : Roadmap.Evm.Fixed) (a : Roadmap.Address) (i : Nat) : ScalarPath E.layout (E.lay a) where

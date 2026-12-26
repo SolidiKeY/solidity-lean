@@ -52,7 +52,7 @@ def applySlice {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layou
     (F : Environment.Frame) (code : Program) (initial : Environment.Slice) :
     Option (Environment.Slice × Option (Σ next : Source.EMState E Γ, SnapshotCursor allocated next)) :=
   (Environment.runSlice F code initial).map fun reached =>
-    (reached,codec.snapshotStep allocated s c reached.memory)
+    (reached,InventoryDecoder.snapshotStep decode allocated s c reached.memory)
 
 /-- Complete target stack and memory are retained in BOTH preparation outcomes. -/
 theorem result_iff {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
@@ -61,7 +61,7 @@ theorem result_iff {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.l
     (prepared : Option (Σ next : Source.EMState E Γ,SnapshotCursor allocated next)) :
     applySlice allocated s c F code initial=some (reached,prepared) ↔
       Environment.runSlice F code initial=some reached ∧
-      codec.snapshotStep allocated s c reached.memory=prepared := by
+      InventoryDecoder.snapshotStep codec.decode allocated s c reached.memory=prepared := by
   first
   | solve | simp only [applySlice,Option.map_eq_some_iff,Prod.mk.injEq]
   | constructor
@@ -103,7 +103,7 @@ theorem success {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layo
     (next : Σ t : Source.EMState E Γ,SnapshotCursor allocated t)
     (result : applySlice allocated s c F code initial=some (reached,some next)) :
     Environment.runSlice F code initial=some reached ∧
-    codec.writeback s allocated c.placement c.history c.entries reached.memory=some (.ok (),next.1) ∧
+    InventoryDecoder.writeback codec.decode s allocated c.placement c.history c.entries reached.memory=some (.ok (),next.1) ∧
     encodeMixedHeap next.2.placement next.2.entries reached.memory=reached.memory ∧
     next.1=withSourceHeap s next.1.2.heap ∧
     (∀ H : Source.HeapTy,Source.MemOK E H s → Source.MemOK E H next.1) ∧

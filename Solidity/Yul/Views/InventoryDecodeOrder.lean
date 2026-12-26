@@ -8,23 +8,24 @@ not a Source/Yul refusal or a successful no-op. -/
 namespace Solidity.Yul.Views
 
 namespace InventoryCodec
+open InventoryDecoder
 variable {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout} (D : InventoryCodec E)
 
 theorem updates_filterMap
     (allocated : Placement origin) (p : Placement h) (candidates entries : List (MixedHeapEntry p))
-    (m : ByteView) : D.updates allocated p candidates entries m=
-      if entries.all (fun e=>(D.update allocated p candidates e m).isSome)
-      then some (entries.filterMap (fun e=>D.update allocated p candidates e m)) else none := by
+    (m : ByteView) : updates @D.decode allocated p candidates entries m=
+      if entries.all (fun e=>(update @D.decode allocated p candidates e m).isSome)
+      then some (entries.filterMap (fun e=>update @D.decode allocated p candidates e m)) else none := by
   induction entries with
   | nil => rfl
   | cons e entries ih =>
     rw [updates,ih]
-    cases one : D.update allocated p candidates e m with
+    cases one : update @D.decode allocated p candidates e m with
     | none =>
       simp only [one,List.all_cons,Option.isSome_none,Bool.false_and]
       rfl
     | some u =>
-      cases all : entries.all (fun e=>(D.update allocated p candidates e m).isSome) <;>
+      cases all : entries.all (fun e=>(update @D.decode allocated p candidates e m).isSome) <;>
         simp only [List.all_cons,List.filterMap_cons,one,all,Option.isSome_some,Bool.true_and,↓reduceIte] <;> rfl
 
 /-- Exact all-or-none behavior under any visit permutation; successful decoded
@@ -32,19 +33,19 @@ updates are a real permutation of the actual typed decoded objects. -/
 theorem updates_perm
     (allocated : Placement origin) (p : Placement h) (candidates : List (MixedHeapEntry p))
     {entries others : List (MixedHeapEntry p)} (perm : entries.Perm others) (m : ByteView) :
-    (D.updates allocated p candidates entries m=none ↔
-      D.updates allocated p candidates others m=none) ∧
-    (∀ us,D.updates allocated p candidates entries m=some us →
-      ∃ vs,D.updates allocated p candidates others m=some vs ∧ us.Perm vs) := by
-  have same : entries.all (fun e=>(D.update allocated p candidates e m).isSome)=
-      others.all (fun e=>(D.update allocated p candidates e m).isSome) := by
+    (updates @D.decode allocated p candidates entries m=none ↔
+      updates @D.decode allocated p candidates others m=none) ∧
+    (∀ us,updates @D.decode allocated p candidates entries m=some us →
+      ∃ vs,updates @D.decode allocated p candidates others m=some vs ∧ us.Perm vs) := by
+  have same : entries.all (fun e=>(update @D.decode allocated p candidates e m).isSome)=
+      others.all (fun e=>(update @D.decode allocated p candidates e m).isSome) := by
     apply Bool.eq_iff_iff.mpr
     rw [List.all_eq_true,List.all_eq_true]
     constructor <;> intro all e member
     · exact all e (perm.mem_iff.mpr member)
     · exact all e (perm.mem_iff.mp member)
   rw [D.updates_filterMap,D.updates_filterMap,same]
-  cases valid : others.all (fun e=>(D.update allocated p candidates e m).isSome) with
+  cases valid : others.all (fun e=>(update @D.decode allocated p candidates e m).isSome) with
   | false => exact ⟨Iff.rfl,by intro us bad;cases bad⟩
   | true =>
     constructor
@@ -60,10 +61,10 @@ theorem runs_perm
     {entries others : List (MixedHeapEntry p)} (perm : entries.Perm others)
     (distinct : (entries.map MixedHeapEntry.id).Nodup) (m : ByteView)
     (s : Source.EMState E Γ) (types : s.2.heap.ty=h.ty) :
-    (D.updates allocated p candidates entries m).map (fun us=>(runInventoryUpdates us).run s)=
-      (D.updates allocated p candidates others m).map (fun us=>(runInventoryUpdates us).run s) := by
+    (updates @D.decode allocated p candidates entries m).map (fun us=>(runInventoryUpdates us).run s)=
+      (updates @D.decode allocated p candidates others m).map (fun us=>(runInventoryUpdates us).run s) := by
   have order := D.updates_perm allocated p candidates perm m
-  cases decoded : D.updates allocated p candidates entries m with
+  cases decoded : updates @D.decode allocated p candidates entries m with
   | none => rw [order.1.mp decoded]
   | some us =>
     obtain ⟨vs,other,permuted⟩ := order.2 us decoded
@@ -77,8 +78,8 @@ theorem writeback_visit_perm (s : Source.EMState E Γ) (allocated : Placement or
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p)
     (entries others : List (MixedHeapEntry p)) (perm : entries.Perm others)
     (distinct : (entries.map MixedHeapEntry.id).Nodup) (m : ByteView) :
-    D.writeback s allocated p history entries m=
-      (D.updates allocated p entries others m).map (fun us=>(runInventoryUpdates us).run s) :=
+    writeback @D.decode s allocated p history entries m=
+      (updates @D.decode allocated p entries others m).map (fun us=>(runInventoryUpdates us).run s) :=
   D.runs_perm allocated p entries perm distinct m s rfl
 
 /-- Actual sequential placement/history/candidate refresh after EVERY write may
@@ -88,13 +89,13 @@ theorem sequential_perm (s : Source.EMState E Γ) (allocated : Placement origin)
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p)
     (entries others : List (MixedHeapEntry p)) (perm : entries.Perm others)
     (distinct : (entries.map MixedHeapEntry.id).Nodup) (m : ByteView) :
-    D.writeback s allocated p history entries m=
-      (D.sequential allocated p history others s.2.heap p history rfl entries m).map
+    writeback @D.decode s allocated p history entries m=
+      (sequential @D.decode allocated p history others s.2.heap p history rfl entries m).map
         (fun realized=>((.ok () : Except Source.Halt Unit),withSourceHeap s realized.heap)) := by
   rw [D.writeback_visit_perm s allocated p history entries others perm distinct m]
   rw [D.sequential_snapshot_aux allocated p history entries others s.2.heap p history rfl entries
     rfl (fun _ _=>rfl),Option.map_map]
-  apply congrArg (fun f=>(D.updates allocated p entries others m).map f)
+  apply congrArg (fun f=>(updates @D.decode allocated p entries others m).map f)
   funext us
   exact realizeInventory_run allocated p history us s p history rfl entries
 

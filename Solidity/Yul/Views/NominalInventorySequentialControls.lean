@@ -3,7 +3,7 @@ import Solidity.Yul.Views.NominalInventoryPreparation
 import Solidity.Yul.Views.NominalInventoryDynamicControls
 import Solidity.Yul.Views.NominalInventoryUnchangedControls
 
-/-! Executable codec.sequential preparation controls: generated mixed inventories,
+/-! Executable InventoryDecoder.sequential codec.decode preparation controls: generated mixed inventories,
 retained regrowth, duplicates, and first/late unsupported preparation. A late
 None discards a pure preparation plan; it is not a source rollback verdict. -/
 namespace Solidity.Yul.Views.NominalInventory.SequentialControls
@@ -11,7 +11,7 @@ open Solidity.Yul.Views
 
 /-- The actual generated mixed inventory reaches its complete source result. -/
 theorem generated_sequence : ∃ r : InventoryRealization UnchangedControls.placement,
-    codec.sequential UnchangedControls.placement UnchangedControls.placement .initial
+    InventoryDecoder.sequential codec.decode UnchangedControls.placement UnchangedControls.placement .initial
       (generatedHeapEntries UnchangedControls.placement) UnchangedControls.state.2.heap
       UnchangedControls.placement .initial rfl (generatedHeapEntries UnchangedControls.placement)
       (encodeMixedHeap UnchangedControls.placement (generatedHeapEntries UnchangedControls.placement) UnchangedControls.residual)=some r ∧
@@ -24,7 +24,7 @@ theorem generated_sequence : ∃ r : InventoryRealization UnchangedControls.plac
 
 /-- Current zero-length shape refreshes to a genuine retained regrown state. -/
 theorem regrow_sequence : ∃ r : InventoryRealization NominalMemory.RetainedControls.placement,
-    codec.sequential NominalMemory.RetainedControls.placement NominalMemory.RetainedControls.shrunkPlacement
+    InventoryDecoder.sequential codec.decode NominalMemory.RetainedControls.placement NominalMemory.RetainedControls.shrunkPlacement
       NominalMemory.RetainedControls.shrunkHistory [DynamicControls.emptyEntry]
       NominalMemory.RetainedControls.shrunkHeap NominalMemory.RetainedControls.shrunkPlacement
       NominalMemory.RetainedControls.shrunkHistory rfl [DynamicControls.emptyEntry]
@@ -43,24 +43,24 @@ def beyondRaw : ByteView := mstore lateRaw 192 33
 def firstRaw : ByteView := mstore mixedRaw 128 65535
 
 private def sequentialReady (es : List (MixedHeapEntry UnchangedControls.placement)) (m : ByteView) : Bool :=
-  (codec.sequential UnchangedControls.placement UnchangedControls.placement .initial es UnchangedControls.state.2.heap
+  (InventoryDecoder.sequential decode UnchangedControls.placement UnchangedControls.placement .initial es UnchangedControls.state.2.heap
     UnchangedControls.placement .initial rfl es m).isSome
 
 /- Four bytes fit the original rounded payload allocation. -/
 /-- info: (true, true, true) -/
 #guard_msgs in #eval
-  ((codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries UnchangedControls.nominal lateRaw).isSome,
+  ((InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries UnchangedControls.nominal lateRaw).isSome,
    (decode UnchangedControls.placement UnchangedControls.entries UnchangedControls.bytes.ty lateRaw 192).isSome,
    sequentialReady UnchangedControls.entries lateRaw)
 /- Thirty-three bytes require another payload word; decoding still succeeds. -/
 /-- info: (true, true, false) -/
 #guard_msgs in #eval
-  ((codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries UnchangedControls.nominal beyondRaw).isSome,
+  ((InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries UnchangedControls.nominal beyondRaw).isSome,
    (decode UnchangedControls.placement UnchangedControls.entries UnchangedControls.bytes.ty beyondRaw 192).isSome,
    sequentialReady UnchangedControls.entries beyondRaw)
 /-- info: (false, false) -/
 #guard_msgs in #eval
-  ((codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries UnchangedControls.nominal firstRaw).isSome,
+  ((InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries UnchangedControls.nominal firstRaw).isSome,
    sequentialReady UnchangedControls.entries firstRaw)
 /-- info: (true, true) -/
 #guard_msgs in #eval (sequentialReady UnchangedControls.entries mixedRaw,

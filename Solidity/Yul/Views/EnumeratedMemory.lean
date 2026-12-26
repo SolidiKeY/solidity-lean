@@ -12,7 +12,7 @@ def enumeratedMemoryWriteback {E : Source.Env} {Γ : Source.RCtx} {origin : Sour
     (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
     (history : RetainedAllocation allocated p) (m : ByteView) :
     Except (List Nat) (Option (Except Source.Halt Unit × Source.EMState E Γ)) :=
-  (prepareHeapInventory p).map (fun es => heapInventory.writeback s allocated p history es m)
+  (prepareHeapInventory p).map (fun es => InventoryDecoder.writeback decodeInventoryObject s allocated p history es m)
 
 def enumeratedMemoryView {D : Source.Layout} {h : Source.Heap D} (p : Placement h) (residual : ByteView) :
     Except (List Nat) ByteView := (prepareHeapInventory p).map (fun es => encodeMixedHeap p es residual)
@@ -23,7 +23,7 @@ theorem enumeratedMemoryWriteback_ok {E : Source.Env} {Γ : Source.RCtx} {origin
     (history : RetainedAllocation allocated p) (m : ByteView) (result : Except Source.Halt Unit × Source.EMState E Γ)
     (step : enumeratedMemoryWriteback s allocated p history m = .ok (some result)) :
     ∃ es, (es = generatedHeapEntries p ∧ CoversMixedHeap es ∧ (es.map MixedHeapEntry.id).Nodup) ∧
-      heapInventory.writeback s allocated p history es m = some result := by
+      InventoryDecoder.writeback heapInventory.decode s allocated p history es m = some result := by
   unfold enumeratedMemoryWriteback at step
   cases prepared : prepareHeapInventory p with
   | error bad => rw [prepared] at step; cases step
@@ -90,7 +90,7 @@ theorem enumeratedMemory_unchanged {E : Source.Env} {Γ : Source.RCtx} {origin :
   have facts := prepareHeapInventory_ok p es prepared
   unfold enumeratedMemoryWriteback
   rw [prepared]
-  change Except.ok (heapInventory.writeback s allocated p history es (encodeMixedHeap p es residual)) = _
+  change Except.ok (InventoryDecoder.writeback heapInventory.decode s allocated p history es (encodeMixedHeap p es residual)) = _
   rw [heapInventory.writeback_unchanged s allocated p history es facts.2.1
     (fun e _ => supported e.id e.ty e.data e.found) _ (encodeMixedHeap_reads p es facts.2.2 residual)]
 
@@ -134,7 +134,7 @@ theorem enumeratedMemoryWriteback_sequential {E : Source.Env} {Γ : Source.RCtx}
     (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
     (history : RetainedAllocation allocated p) (m : ByteView) :
     enumeratedMemoryWriteback s allocated p history m = (prepareHeapInventory p).map (fun es =>
-      (heapInventory.sequential allocated p history es s.2.heap p history rfl es m).map
+      (InventoryDecoder.sequential heapInventory.decode allocated p history es s.2.heap p history rfl es m).map
         (fun realized => ((.ok () : Except Source.Halt Unit),withSourceHeap s realized.heap))) := by
   unfold enumeratedMemoryWriteback
   cases prepareHeapInventory p with

@@ -73,7 +73,7 @@ theorem source_identity {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Hea
     (supported : ∀ a ty d,s.2.heap.get a=some ⟨ty,d⟩ → TypeSupported E ty)
     (μ : FrameMem C Δ) (sourceRoom destinationRoom) (residual : ByteView)
     (initial : frameBytes μ=residualCopyPhysical p residual) (reserved : ReservedOK residual p.free) :
-    codec.writeback s allocated p history (generatedHeapEntries p)
+    InventoryDecoder.writeback codec.decode s allocated p history (generatedHeapEntries p)
       (frameBytes (copyFrame μ request sourceRoom destinationRoom))=some (.ok (),s) ∧
     ReservedOK (frameBytes (copyFrame μ request sourceRoom destinationRoom)) p.free := by
   first

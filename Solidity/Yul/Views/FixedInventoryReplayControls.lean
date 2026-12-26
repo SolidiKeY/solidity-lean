@@ -24,7 +24,7 @@ theorem heap_profile (a : Nat) (τ : Source.STy) (d : Source.Data FixedMemory.Co
 
 theorem changed_replay : ∃ r : InventoryRealization FixedMemory.Controls.placement,
     withSourceHeap FixedMemory.Controls.state r.heap=expectedState ∧
-    codec.writeback (withSourceHeap FixedMemory.Controls.state r.heap) FixedMemory.Controls.placement
+    InventoryDecoder.writeback codec.decode (withSourceHeap FixedMemory.Controls.state r.heap) FixedMemory.Controls.placement
       r.placement r.history r.entries FixedMemory.Controls.changedRaw =
       some (.ok (),expectedState) ∧
     Source.MemOK FixedMemory.Controls.env FixedMemory.Controls.heap.ty
@@ -44,7 +44,7 @@ def freshRead (s : Source.EMState FixedMemory.Controls.env [FixedMemory.Controls
     Source.EM FixedMemory.Controls.env _ (Source.Val FixedMemory.Controls.env.layout (.fixed FixedMemory.Controls.f))).run s
 
 theorem replay_aliases : ∃ r : InventoryRealization FixedMemory.Controls.placement,
-    codec.writeback (withSourceHeap FixedMemory.Controls.state r.heap) FixedMemory.Controls.placement
+    InventoryDecoder.writeback codec.decode (withSourceHeap FixedMemory.Controls.state r.heap) FixedMemory.Controls.placement
       r.placement r.history r.entries FixedMemory.Controls.changedRaw=some (.ok (),expectedState) ∧
     freshRead (withSourceHeap FixedMemory.Controls.state r.heap) .here=
       (.ok (FixedMemory.Controls.changedValues 0),expectedState) ∧

@@ -28,7 +28,7 @@ theorem re_visit_compat (n : Nat) : capturedVisitIndices rhLayout [] reScopes n=
 def rePlan : RetainedOwnershipPlan packedStepFrame rhLayout agFixed (capturedVisitIndices rhLayout [] reScopes) 101 3 agShrink.2 rhPrefixResidual :=
   rhCoupledPlan.revisit re_visit_compat
 
-theorem re_actual_whole_step : rePlan.step=rhCoupledPlan.step := rfl
+theorem re_actual_whole_step : rePlan.step=rhCoupledPlan.step := rhCoupledPlan.revisit_step re_visit_compat
 
 theorem re_whole_reencode : finiteEncode rePlan.next (rePlan.step.1.2.2.ex.world.accounts account).storage
     (fun q => rePlan.step.2.cells (complementKey false account q))=some rePlan.nextRaw := rePlan.reencode rfl

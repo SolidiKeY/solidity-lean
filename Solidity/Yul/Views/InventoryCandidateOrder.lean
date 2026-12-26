@@ -51,6 +51,7 @@ theorem decodeExtendedMemoryMember_perm {D : Source.Layout} {h : Source.Heap D} 
   | some v => rfl
 
 namespace InventoryCodec
+open InventoryDecoder
 variable {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout} (D : InventoryCodec E)
 
 theorem decode_candidates {h : Source.Heap E.layout} (p : Placement h)
@@ -68,14 +69,14 @@ theorem decode_candidates {h : Source.Heap E.layout} (p : Placement h)
 theorem update_candidates
     (allocated : Placement origin) (p : Placement h) (es fs : List (MixedHeapEntry p))
     (perm : es.Perm fs) (e : MixedHeapEntry p) (m : ByteView) :
-    D.update allocated p es e m=D.update allocated p fs e m := by
+    update @D.decode allocated p es e m=update @D.decode allocated p fs e m := by
   unfold update
   rw [D.decode_candidates p es fs perm]
 
 theorem updates_candidates
     (allocated : Placement origin) (p : Placement h) (es fs : List (MixedHeapEntry p))
     (perm : es.Perm fs) (entries : List (MixedHeapEntry p)) (m : ByteView) :
-    D.updates allocated p es entries m=D.updates allocated p fs entries m := by
+    updates @D.decode allocated p es entries m=updates @D.decode allocated p fs entries m := by
   induction entries with
   | nil => rfl
   | cons e entries ih =>
@@ -89,7 +90,7 @@ theorem writeback_perm (s : Source.EMState E Γ) (allocated : Placement origin)
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p)
     (es fs : List (MixedHeapEntry p)) (perm : es.Perm fs)
     (distinct : (es.map MixedHeapEntry.id).Nodup) (m : ByteView) :
-    D.writeback s allocated p history es m=D.writeback s allocated p history fs m := by
+    writeback @D.decode s allocated p history es m=writeback @D.decode s allocated p history fs m := by
   unfold writeback
   rw [D.updates_candidates allocated p es fs perm es m]
   exact D.runs_perm allocated p fs perm distinct m s rfl
@@ -99,8 +100,8 @@ theorem sequential_candidates_perm (s : Source.EMState E Γ) (allocated : Placem
     (p : Placement s.2.heap) (history : RetainedAllocation allocated p)
     (es fs : List (MixedHeapEntry p)) (perm : es.Perm fs)
     (distinct : (es.map MixedHeapEntry.id).Nodup) (m : ByteView) :
-    D.writeback s allocated p history es m=
-      (D.sequential allocated p history fs s.2.heap p history rfl fs m).map
+    writeback @D.decode s allocated p history es m=
+      (sequential @D.decode allocated p history fs s.2.heap p history rfl fs m).map
         (fun realized=>((.ok () : Except Source.Halt Unit),withSourceHeap s realized.heap)) :=
   (D.writeback_perm s allocated p history es fs perm distinct m).trans
     (D.writeback_sequential s allocated p history fs m)

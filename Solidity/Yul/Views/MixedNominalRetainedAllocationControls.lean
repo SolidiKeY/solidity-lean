@@ -42,7 +42,7 @@ theorem reserved : ReservedOK buffer p.free := by
 theorem allocation_retains_prior_write : ∃ raw,
     (Source.allocRef (Source.Data.struct (l:=.memory) oldFields)).run current=(.ok (.memRef rfl 1),after) ∧
     encodeMixedHeap q (generatedHeapEntries q) raw=raw ∧
-    codec.writeback after originNext q lineage (generatedHeapEntries q) raw=some (.ok (),after) ∧ ReservedOK raw 352 := by
+    InventoryDecoder.writeback codec.decode after originNext q lineage (generatedHeapEntries q) raw=some (.ok (),after) ∧ ReservedOK raw 352 := by
   have ready := codec.owner_prepares heap.ty current p current_MemOK current_profile
   have facts := prepareHeapInventory_ok p _ ready
   have inner : Source.Data.Inner (E:=env) (Source.Data.struct (l:=.memory) oldFields) :=

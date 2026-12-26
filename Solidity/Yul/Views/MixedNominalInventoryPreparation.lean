@@ -63,7 +63,7 @@ including its None result, without a caller-supplied output agreement. -/
 theorem snapshotStep_fields {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
     (allocated : Placement origin) (s : Source.EMState E Γ) (c : SnapshotCursor allocated s)
     (m : ByteView) (next : Σ t,SnapshotCursor allocated t)
-    (step : codec.snapshotStep allocated s c m=some next) (τs : List Source.STy) (raw : ByteView) (base : Nat) :
+    (step : InventoryDecoder.snapshotStep codec.decode allocated s c m=some next) (τs : List Source.STy) (raw : ByteView) (base : Nat) :
     FixedNominalMember.decodeFields next.2.placement next.2.entries τs raw base=
       FixedNominalMember.decodeFields c.placement c.entries τs raw base := by
   first | solve | simp only

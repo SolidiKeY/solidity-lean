@@ -17,12 +17,12 @@ noncomputable def emptyEntry : MixedHeapEntry shrunkPlacement :=
   ⟨0,arrayTy,emptyData,rfl,.words _ _ (.array 0 (fun z (h : (none : Option Nat)=some z) => nomatch h) (by decide)
     Fin.elim0 Fin.elim0 (fun i => Fin.elim0 i))⟩
 
-theorem inventory_shrink : codec.writeback state placement placement .initial [originalEntry] shrunkRaw=
+theorem inventory_shrink : InventoryDecoder.writeback codec.decode state placement placement .initial [originalEntry] shrunkRaw=
     some (.ok (),shrunkState) :=
   (dynamic_compat state placement placement .initial originalEntry small rfl shrunkRaw).trans
     NominalMemory.RetainedControls.shrink_source
 
-theorem inventory_regrow : codec.writeback shrunkState placement shrunkPlacement shrunkHistory [emptyEntry] regrownRaw=
+theorem inventory_regrow : InventoryDecoder.writeback codec.decode shrunkState placement shrunkPlacement shrunkHistory [emptyEntry] regrownRaw=
     some (.ok (),regrownState) :=
   (dynamic_compat shrunkState placement shrunkPlacement shrunkHistory emptyEntry small rfl regrownRaw).trans
     NominalMemory.RetainedControls.regrow_source
@@ -30,7 +30,7 @@ theorem inventory_regrow : codec.writeback shrunkState placement shrunkPlacement
 /-- Resetting allocation capacity to the smaller current shape loses support;
 this is preparation None, not a source/Yul outcome. -/
 theorem current_capacity_none :
-    codec.writeback shrunkState shrunkPlacement shrunkPlacement .initial [emptyEntry] regrownRaw=none := by
+    InventoryDecoder.writeback codec.decode shrunkState shrunkPlacement shrunkPlacement .initial [emptyEntry] regrownRaw=none := by
   rw [dynamic_compat shrunkState shrunkPlacement shrunkPlacement .initial emptyEntry small rfl regrownRaw]
   unfold NominalMemory.retainedState
   dsimp only [emptyEntry]
@@ -73,7 +73,7 @@ theorem beyond_fits_free : placement.address 0+(MemoryShape.array true 3).size�
 
 /-- info: (true, true) -/
 #guard_msgs in #eval ((NominalMemory.decodeArray env.layout small 3 beyond (placement.address 0+32)).isSome,
-  (codec.writeback state placement placement .initial [originalEntry] beyond).isNone)
+  (InventoryDecoder.writeback codec.decode state placement placement .initial [originalEntry] beyond).isNone)
 
 /-- Both changes preserve every original owner typing through real Source writes. -/
 theorem shrink_MemOK (H : Source.HeapTy) (ok : Source.MemOK env H state) : Source.MemOK env H shrunkState :=

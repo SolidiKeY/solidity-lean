@@ -57,7 +57,7 @@ def data : Source.Data NominalMemory.Controls.env.layout (.bytes .memory) := .by
 def heap := UnchangedControls.state.2.heap.write 1 data (by rfl)
 def state := withSourceHeap UnchangedControls.state heap
 
-theorem exact_source : codec.writeback UnchangedControls.state UnchangedControls.placement
+theorem exact_source : InventoryDecoder.writeback codec.decode UnchangedControls.state UnchangedControls.placement
     UnchangedControls.placement .initial UnchangedControls.entries (frameBytes reached)=some (.ok (),state) := by
   obtain ⟨u,first,found⟩ := codec.update_unchanged UnchangedControls.placement UnchangedControls.placement
     .initial UnchangedControls.entries UnchangedControls.coverage UnchangedControls.nominal
@@ -66,19 +66,19 @@ theorem exact_source : codec.writeback UnchangedControls.state UnchangedControls
   obtain ⟨v,second,newData⟩ := byte_update_exists UnchangedControls.placement UnchangedControls.placement
     UnchangedControls.entries 1 UnchangedControls.payload rfl UnchangedControls.bytes.image [7,7,0]
     (frameBytes reached) header payload (by decide)
-  change codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+  change InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
     UnchangedControls.bytes (frameBytes reached)=some v at second
   have secondRun : (Source.heapPut v.entry.id ⟨v.entry.ty,v.object.data⟩ :
       Source.EM NominalMemory.Controls.env _ Unit).run UnchangedControls.state=(.ok (),state) := by
     rw [update_action UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
       UnchangedControls.bytes (frameBytes reached) v second data newData UnchangedControls.state]
     exact heapPutConcrete_run _ 1 data _
-  unfold InventoryCodec.writeback
+  unfold InventoryDecoder.writeback
   change Option.map (fun us => (runInventoryUpdates us).run UnchangedControls.state)
     (do
-      let a ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      let a ← InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
         UnchangedControls.nominal (frameBytes reached)
-      let b ← codec.update UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
+      let b ← InventoryDecoder.update codec.decode UnchangedControls.placement UnchangedControls.placement UnchangedControls.entries
         UnchangedControls.bytes (frameBytes reached)
       pure [a,b])=_
   rw [first,second]
@@ -93,7 +93,7 @@ def out := run UnchangedControls.placement 512 UnchangedControls.state
   SnapshotControls.mixedCursor image rfl [owned]
 
 theorem history_cursor : ∃ next,
-    codec.snapshotStep UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
+    InventoryDecoder.snapshotStep codec.decode UnchangedControls.placement UnchangedControls.state SnapshotControls.mixedCursor
       (frameBytes reached)=some next ∧ next.1=state ∧ out.current=next ∧ out.frame=reached ∧ out.pending=[] := by
   have actual := (codec.snapshotStep_source UnchangedControls.placement UnchangedControls.state
     SnapshotControls.mixedCursor (frameBytes reached)).trans exact_source

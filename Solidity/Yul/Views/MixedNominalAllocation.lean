@@ -50,7 +50,7 @@ theorem computed_allocation_sound {E : Source.Env} {Γ : Source.RCtx} (H : Sourc
     (Source.allocRef data).run s=(.ok (.memRef (ComputedPlacement.objectShape_memory data shape found) s.2.heap.next),after) ∧
     Source.MemOK E H after ∧ prepareHeapInventory q=.ok (generatedHeapEntries q) ∧
     encodeMixedHeap q (generatedHeapEntries q) raw=raw ∧
-    codec.writeback after q q .initial (generatedHeapEntries q) raw=some (.ok (),after) := by
+    InventoryDecoder.writeback codec.decode after q q .initial (generatedHeapEntries q) raw=some (.ok (),after) := by
   first | solve | simp only
         | have ready := codec.owner_prepares H s p ok oldSupport
           have physical := objectAllocationView_computed s.2.heap p data
