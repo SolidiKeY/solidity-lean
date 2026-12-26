@@ -4,7 +4,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Typing.Values
 
 /-!
-# Nested statements and own requests do not raise a count of calls
+# Nested statements, and own requests if the passes do not, do not raise a count of calls
 
 For an arbitrary `g : RawExpr → Nat`, `LoopCodings.peak g s` is the largest value of `g` at an
 expression of the statement `s` or of a statement nested in it. Let `Reads d G`: the first
@@ -346,8 +346,9 @@ theorem message (c : RawExpr) (m : String) (sc : ElabScope) :
 variable [FreshNames] {C : Contract} {sc : ElabScope} {Γ : ECtx}
 
 /-- The pure passes do not raise the maximum at the statement `s`. **Assumed here**:
-`et3r-rank-closed-pass-codings` supplies it for `codings`, and `et3r-rank-closed-stmt` discharges
-it at the final potential. It is not to be expected of `calls`, nor of every `count u`. -/
+`et3r-rank-closed-pass-codings` is to supply it for `codings`, and `et3r-rank-closed-stmt` to
+discharge it at the final potential. It is not to be expected of `calls`, nor of every `count u`.
+`LoopCodings.PassesKeep` is for the passes before lowering; `Prepared` adds `narrowPure`. -/
 def PassesKeep (C : Contract) (g : RawExpr → Nat) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) :
     Prop := ∀ s', Prepared C sc Γ s s' → peak g s' ≤ peak g s
 
@@ -489,6 +490,8 @@ example (C : Contract) : ∃ d, Reads d codings ∧ ∀ ss body sc, uncheckStmts
 #guard_msgs (whitespace := lax) in #print axioms unchecked
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.clause' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms clause
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.reason' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reason
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.calls_conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms calls_conditions
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.codings_conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/

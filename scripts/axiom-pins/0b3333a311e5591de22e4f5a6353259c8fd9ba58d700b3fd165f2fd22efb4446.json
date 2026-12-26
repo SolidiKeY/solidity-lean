@@ -14,6 +14,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.reason": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.unchecked": [
   "Quot.sound",
   "propext"
