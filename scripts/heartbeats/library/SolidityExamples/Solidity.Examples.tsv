@@ -707,6 +707,7 @@ Roadmap.V16.SessionControls	7737
 ScopedRuns	2804
 Semantics.Surface.ElabCompare	40454	c06a57018b78f631
 Semantics.Surface.Fuel	27056	c06a57018b78f631
+Semantics.Surface.LoweredInvariant	72264	c06a57018b78f631
 Site.Playground.Compose	25497	c06a57018b78f631
 Site.Playground.CoveredRetry	73840	c06a57018b78f631
 Site.Playground.LoopReturn	1986	c06a57018b78f631
