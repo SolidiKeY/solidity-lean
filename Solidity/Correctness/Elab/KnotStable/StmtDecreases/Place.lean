@@ -33,12 +33,9 @@ scoped macro "check_stage" : tactic => `(tactic|
        done
      cases same; clear run))
 
-/-- The production stages up to the hoists of a statement of two expressions;
-each rewriting pass is recorded, as `own_preprocess` records one expression's. -/
-scoped macro "pair_preprocess" : tactic => `(tactic|
-  (refine .transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) rfl _ _) ?_
-   unfold elabStmtPWith
-   repeat' first
+/-- The passes on a statement of two expressions. -/
+scoped macro "pair_stages" : tactic => `(tactic|
+  (repeat' first
      | refine Below.known rfl ?_
      | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
         obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
@@ -51,6 +48,13 @@ scoped macro "pair_preprocess" : tactic => `(tactic|
            obtain ⟨_, _, eq⟩ := bind_ok eq; cases eq))
      | check_stage
      | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))))
+
+/-- The production stages up to the hoists of a statement of two expressions;
+each rewriting pass is recorded, as `own_preprocess` records one expression's. -/
+scoped macro "pair_preprocess" : tactic => `(tactic|
+  (refine .transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) rfl _ _) ?_
+   unfold elabStmtPWith
+   pair_stages))
 
 theorem bytes_decl {Γ : ECtx} {T : RawTy} {x : String} {s' : RawStmt}
     (h : bytesStmt C Γ (.decl T x none) = .ok s') : s' = .decl T x none := by
@@ -95,30 +99,41 @@ theorem declStorage_below (T : RawTy) (x : String) (sc st memo) :
     Below C k B (fun K => knotF C K (.stmt (.declStorage T x none))) sc st memo := by
   bare_statement
 
-/-- `e++;` and `e--;`: the place's requests only. -/
-theorem incDec_below (op : IncDec) (e : RawExpr) (sc st memo)
-    (own : ∀ e', Prepared C sc st.1 (.incDec op e) (.incDec op e') → quiet e' = true ∧
-      ∀ r ∈ requests C e', ∀ st memo, B ⟨.hoist r, sc, st, memo⟩) :
+/-- `incDec_below` for any hoist of the expression. -/
+theorem incDec_hoists (op : IncDec) (e : RawExpr) (sc st memo)
+    (own : ∀ e', Prepared C sc st.1 (.incDec op e) (.incDec op e') → Hoists k B sc e') :
     Below C k B (fun K => knotF C K (.stmt (.incDec op e))) sc st memo := by
   own_preprocess
   all_goals
     own_hoists (.incDec op) by own
     exact .const _ _ _ _
 
-/-- `T x = e.push();` at a value element: the array's requests only. -/
-theorem declPush_below (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
-    (own : ∀ e', Prepared C sc st.1 (.declPush T x e) (.declPush T x e') → quiet e' = true ∧
+/-- `e++;` and `e--;`: the place's requests only. -/
+theorem incDec_below (op : IncDec) (e : RawExpr) (sc st memo)
+    (own : ∀ e', Prepared C sc st.1 (.incDec op e) (.incDec op e') → quiet e' = true ∧
       ∀ r ∈ requests C e', ∀ st memo, B ⟨.hoist r, sc, st, memo⟩) :
+    Below C k B (fun K => knotF C K (.stmt (.incDec op e))) sc st memo :=
+  incDec_hoists op e sc st memo (fun _ h => quiet_hoists (own _ h))
+
+/-- `declPush_below` for any hoist of the expression. -/
+theorem declPush_hoists (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
+    (own : ∀ e', Prepared C sc st.1 (.declPush T x e) (.declPush T x e') → Hoists k B sc e') :
     Below C k B (fun K => knotF C K (.stmt (.declPush T x e))) sc st memo := by
   own_preprocess
   all_goals
     own_hoists (.declPush T x) by own
     exact .const _ _ _ _
 
-/-- `T storage x = e.push();`: the array's requests only. -/
-theorem declStoragePush_below (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
-    (own : ∀ e', Prepared C sc st.1 (.declStoragePush T x e) (.declStoragePush T x e') → quiet e' = true ∧
+/-- `T x = e.push();` at a value element: the array's requests only. -/
+theorem declPush_below (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
+    (own : ∀ e', Prepared C sc st.1 (.declPush T x e) (.declPush T x e') → quiet e' = true ∧
       ∀ r ∈ requests C e', ∀ st memo, B ⟨.hoist r, sc, st, memo⟩) :
+    Below C k B (fun K => knotF C K (.stmt (.declPush T x e))) sc st memo :=
+  declPush_hoists T x e sc st memo (fun _ h => quiet_hoists (own _ h))
+
+/-- `declStoragePush_below` for any hoist of the expression. -/
+theorem declStoragePush_hoists (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
+    (own : ∀ e', Prepared C sc st.1 (.declStoragePush T x e) (.declStoragePush T x e') → Hoists k B sc e') :
     Below C k B (fun K => knotF C K (.stmt (.declStoragePush T x e))) sc st memo := by
   refine .transfer (fun K => elabStmtPClosedWith_fallback C _ _ _ (by simp) rfl _ _) ?_
   unfold elabStmtPWith
@@ -128,5 +143,12 @@ theorem declStoragePush_below (T : RawTy) (x : String) (e : RawExpr) (sc st memo
   all_goals
     own_hoists (.declStoragePush T x) by own
     exact .const _ _ _ _
+
+/-- `T storage x = e.push();`: the array's requests only. -/
+theorem declStoragePush_below (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
+    (own : ∀ e', Prepared C sc st.1 (.declStoragePush T x e) (.declStoragePush T x e') → quiet e' = true ∧
+      ∀ r ∈ requests C e', ∀ st memo, B ⟨.hoist r, sc, st, memo⟩) :
+    Below C k B (fun K => knotF C K (.stmt (.declStoragePush T x e))) sc st memo :=
+  declStoragePush_hoists T x e sc st memo (fun _ h => quiet_hoists (own _ h))
 
 end Solidity.ElabAgree.StmtDecreases

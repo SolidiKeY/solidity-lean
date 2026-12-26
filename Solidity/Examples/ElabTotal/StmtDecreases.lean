@@ -2,16 +2,17 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
-/-! `StmtBounds` is satisfiable: a statement weight that counts source loops
+/-! `StmtBounds` is satisfiable: `weight`, a statement weight that counts source loops
 twice and a `require` with a reason above the revert it generates, with every
-request at zero, meets every inequality together. Blocks and
+request at zero, meets every inequality together, and so does `weightAt k` at a positive `k`,
+which counts as `k` the statements that `leafWeight` names. Blocks and
 source loops then decrease with no other premise, and the other families under
 the premises their theorems state. `pair` meets the same inequalities (`StmtBoundsV2`) in the
 lexicographic order of `Nat × Nat`. A constant potential fails. A zero request
 makes `own` and `clause` trivial, so this shows consistency, not a rank that also serves the
 hoist arm; it is not `rankV3`. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
-open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
+open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
 /-- One more for a `require` that generates a revert of its own. -/
 def generated : RawStmt → Nat
@@ -20,29 +21,36 @@ def generated : RawStmt → Nat
 
 private theorem generated_le (s : RawStmt) : generated s ≤ 1 := by unfold generated; split <;> omega
 
-/-- Twice the loop weight, and one for a generated revert; requests cost nothing. -/
-def weight : Call → ElabScope → Nat
-  | .stmt s, _ => 2 * loopWeight s + generated s
+/-- Twice the leaf weight, and one for a generated revert; requests cost nothing. -/
+def weightAt (k : Nat) : Call → ElabScope → Nat
+  | .stmt s, _ => 2 * leafWeight k s + generated s
   | _, _ => 0
 
-private theorem weight_lt {s t : RawStmt} (h : loopWeight t < loopWeight s) (sc sc' : ElabScope) :
-    weight (.stmt t) sc < weight (.stmt s) sc' := by
+/-- Twice the loop weight, and one for a generated revert; requests cost nothing. -/
+abbrev weight : Call → ElabScope → Nat := weightAt 1
+
+variable {k : Nat}
+
+private theorem weight_lt {s t : RawStmt} (h : leafWeight k t < leafWeight k s) (sc sc' : ElabScope) :
+    weightAt k (.stmt t) sc < weightAt k (.stmt s) sc' := by
   have le := generated_le t
-  simp only [weight]
+  simp only [weightAt]
   omega
 
-private theorem weight_pos (s : RawStmt) (sc : ElabScope) : 0 < weight (.stmt s) sc := by
-  have pos := loopWeight_pos s
-  simp only [weight]
+private theorem weight_pos [NeZero k] (s : RawStmt) (sc : ElabScope) : 0 < weightAt k (.stmt s) sc := by
+  have pos := leafWeight_pos (k := k) s
+  simp only [weightAt]
   omega
 
-theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight where
-  block _ _ t ht := weight_lt (by have le := loopWeight_mem ht; simp only [loopWeight]; omega) _ _
+theorem weightAt_bounds (C : Contract) [FreshNames] (k : Nat) [NeZero k] : StmtBounds C (weightAt k) where
+  block _ _ t ht := weight_lt (by have le := leafWeight_mem (k := k) ht; simp only [leafWeight]; omega) _ _
   branch _ _ _ _ _ h := weight_lt (by
-    rcases h with h | h <;> have le := loopWeight_mem h <;> simp only [loopWeight] <;> omega) _ _
-  body _ _ _ _ t ht := weight_lt (by have le := loopWeight_mem ht; simp only [loopWeight]; omega) _ _
-  message _ _ _ := by simp [weight, generated, loopWeight]
-  reason _ _ _ _ _ _ _ _ := by simp [weight, generated, loopWeight]
+    rcases h with h | h <;> have le := leafWeight_mem (k := k) h <;> simp only [leafWeight] <;> omega) _ _
+  body _ _ _ _ t ht := weight_lt (by have le := leafWeight_mem (k := k) ht; simp only [leafWeight]; omega) _ _
+  message _ _ _ := by
+    have pos := Nat.pos_of_ne_zero (NeZero.ne k)
+    simp only [weightAt, generated, leafWeight]; omega
+  reason _ _ _ _ _ _ _ _ := by simp [weightAt, generated, leafWeight]
   loop s s' _ _ ss source prep low t ht := by
     obtain ⟨_, _, h₁, h₂, h₃⟩ := prep
     obtain ⟨_, _, _, _, run⟩ := low
@@ -50,17 +58,19 @@ theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight where
       (bytes_control h₃).trans ((mapExprs_control h₂).trans (mapExprs_control h₁))
     have kept : sourceLoop s' = true := by
       cases s <;> cases s' <;> first | rfl | (cases control; done) | (cases source; done)
-    have less := lowerLoops_lighter s' kept _ _ _ _ _ ss run
-    rw [loopWeight_control control] at less
-    exact weight_lt (Nat.lt_of_le_of_lt (loopWeight_mem ht) less) _ _
+    have less := lowerLoops_leaf_lighter (k := k) s' kept _ _ _ _ _ ss run
+    rw [leafWeight_control control (by cases s' <;> first | (cases kept; done) | (intro eq; cases eq))] at less
+    exact weight_lt (Nat.lt_of_le_of_lt (leafWeight_mem (k := k) ht) less) _ _
   clause _ _ _ _ _ _ _ _ _ _ _ _ _ := weight_pos _ _
   own s _ _ _ _ _ _ _ _ _ _ := weight_pos s _
   unchecked ss body _ lowered t ht := weight_lt (by
-    have le := loopWeight_mem ht
-    have same := uncheck_weight _ ss body rfl lowered
-    simp only [loopWeight]
+    have le := leafWeight_mem (k := k) ht
+    have less := (uncheck_leafWeight (k := k) _ ss body rfl lowered).1
+    simp only [leafWeight]
     omega) _ _
-  checked _ _ _ _ t ht := weight_lt (by have le := loopWeight_mem ht; simp only [loopWeight]; omega) _ _
+  checked _ _ _ _ t ht := weight_lt (by have le := leafWeight_mem (k := k) ht; simp only [leafWeight]; omega) _ _
+
+theorem weight_bounds (C : Contract) [FreshNames] : StmtBounds C weight := weightAt_bounds C 1
 
 /-- `weight` as a pair in `Nat × Nat`: the loop weight, then the generated revert. -/
 def pair : Call → ElabScope → Nat × Nat
@@ -186,6 +196,10 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms weight_selected
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.pair_selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms pair_selected
 
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

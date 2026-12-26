@@ -238,4 +238,13 @@ theorem hoist_below (e : RawExpr) (hq : quiet e = true) (sc : ElabScope) (st mem
   unfold hoistWithCallbacks
   exact named_below _ _ e hq h st memo
 
+/-- Hoisting `e` at the reader `sc` reaches admitted sites only, from every state. -/
+abbrev Hoists (k : DecodeKnot C) (B : DecodeSite → Prop) (sc : ElabScope) (e : RawExpr) : Prop :=
+  ∀ st memo, Below C k B (fun K => (callBodyRec C K).hoist e) sc st memo
+
+/-- A quiet expression whose requests are admitted. -/
+theorem quiet_hoists {e : RawExpr} {sc : ElabScope}
+    (h : quiet e = true ∧ ∀ r ∈ requests C e, ∀ st memo, B ⟨.hoist r, sc, st, memo⟩) : Hoists k B sc e :=
+  fun st memo => hoist_below e h.1 sc st memo h.2
+
 end Solidity.ElabAgree.StmtDecreases
