@@ -505,6 +505,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/BitMap.lean` | [ts2w-bitmap-total.md](examples.d/ts2w-bitmap-total.md) |  |
 | `Examples/TotalSpecs/ERC4626.lean` | [ts2x-erc4626-rounding-total.md](examples.d/ts2x-erc4626-rounding-total.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
+| `Examples/TotalSpecs/Saturating.lean` | [ts3h-saturating-total.md](examples.d/ts3h-saturating-total.md) |  |
+| `Examples/TotalSpecs/SolmateERC20.lean` | [ts3l-solmate-erc20-total.md](examples.d/ts3l-solmate-erc20-total.md) |  |
 | `Examples/TotalSpecs/ERC721Burnable.lean` | [ts3m-erc721-burn-total.md](examples.d/ts3m-erc721-burn-total.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [ts4a-min-max-clamp-total.md](examples.d/ts4a-min-max-clamp-total.md) |  |
 | `Examples/TotalSpecs/Sqrt.lean` | [ts4b-sqrt-total.md](examples.d/ts4b-sqrt-total.md) |  |
