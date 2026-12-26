@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry.lean` | The call entry of the Hoist arm (`callEntry_below`, `genericCall_below`) from inequalities on raw syntax (`CallBounds`), with the encoder route and the call tail as hypotheses; under the bounds `RankCompose.OpenRoutes` is exactly those two (`openRoutes_iff`). |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry/DecodedSyntax.lean` | The raw syntax of the ABI decoder's statements, at every type (`generated_decoded`). |

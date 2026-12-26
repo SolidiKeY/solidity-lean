@@ -17,26 +17,23 @@ and memo, from
 Under the first two, `OpenRoutes` is exactly the last two (`openRoutes_iff`). Its fields
 `slices` and `decode` need neither: they are `slices_route` and `Decode.decode_route`.
 
-This sits beside `HoistBuiltinDecreases.lean`, not in it, since `RankCompose` imports that
-module. It names no final potential, defines no `rankV3` and does not prove
-`Solidity.Goals.elabKernelTotal`.
+`RankCompose` imports `HoistBuiltinDecreases.lean`, so this cannot sit there. It names no final
+potential, defines no `rankV3` and does not prove `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry
 open Semantics HoistConditional ElabKnotLaws.RankCompose
 variable {C : Contract} {R : RawExpr → RawExpr → Prop}
   {α : Type} [WellFoundedRelation α] {p : ElabV2.Call → ElabScope → α}
 
-/-- What a potential owes the call entry before the encoders and the call tail. -/
+/-- What a potential owes the call entry before the encoders and the call tail: at the traversal,
+arrays, byte literals and hashes (`structural`), `#bytesPrefix<n>` and `erc7201` (`early`), the
+slice and byte-index calls (`slice`), and both decoders (`decode`). -/
 structure CallBounds (C : Contract) [FreshNames] (R : RawExpr → RawExpr → Prop)
     (p : ElabV2.Call → ElabScope → α) : Prop where
   trans : Transitive α
-  /-- The structural traversal, arrays, byte literals and hashes. -/
   structural : BuiltinBoundsV2 (MemberRequest C) (Generated R) p
-  /-- `#bytesPrefix<n>` and `erc7201`. -/
   early : BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) p
-  /-- The slice and byte-index calls. -/
   slice : BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) p
-  /-- `abi.decode` and the internal decoder. -/
   decode : BuiltinBoundsV2 (Decode.DecodeRequest C) (Decode.DecodeGenerated C R) p
 
 variable [FreshNames]
@@ -96,9 +93,6 @@ theorem callEntry_below (B : CallBounds C R p) {k : DecodeKnot C} (out : Outputs
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo :=
   callEntry_of_routes B.trans B.structural B.early out
     ((openRoutes_iff B out).mpr ⟨encoding, tail⟩) f args sc st memo
-
-/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry.openRoutes_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms openRoutes_iff
 
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry.callEntry_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callEntry_below

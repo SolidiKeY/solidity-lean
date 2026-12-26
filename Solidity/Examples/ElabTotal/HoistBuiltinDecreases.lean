@@ -6,21 +6,17 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNestin
 instance conflicts with a statement's descent to its initializer, which needs a
 relation `R` bounding the outputs.
 
-* `simple`, zero on statements, meets all of `CallEntry.CallBounds` at `Shorter`
-  (`simple_call`): the inequalities of the slice route, the decode route and the rest of
-  the call entry are consistent.
-* `layered`, in `Nat × Nat`, also descends into loop bodies and initializers. At `Tame` it
-  meets the structural bounds, those of the early built-ins and those of the decoder
-  (`layered_decode`). The slice bounds it meets where each opened view is a `TameView`
-  (`layered_slice`), a condition on single views: it holds of a descriptor
-  (`tame_descriptor`) and is open for `#sliceRaw`. So `layered` is not shown to meet
-  `CallBounds`.
+* `simple`, zero on statements, meets `CallEntry.CallBounds` at `Shorter` (`simple_call`): the
+  inequalities of the slice route, the decode route and the rest of the call entry agree.
+* `layered`, in `Nat × Nat`, also descends into loop bodies and initializers. At `Tame` it meets
+  the structural, early (`layered_early`) and decoder bounds (`layered_decode`), and those of
+  the slices where each opened view is a `TameView` (`layered_slice`): true of a descriptor, open
+  for `#sliceRaw`. So `layered` is not shown to meet `CallBounds`.
 
 No potential in a transitive order meets the slice and structural bounds at the `R` admitting
-every output (`unbounded_slices_conflict`). The encoder inequalities are not treated here, nor
-is any bound of the call tail. That a production knot's outputs lie in `Tame` or `Shorter` is
-not proved here. Neither potential is `rankV3`, and nothing here proves
-`Solidity.Goals.elabKernelTotal`. -/
+every output (`unbounded_slices_conflict`). The encoder and call tail are not treated, nor
+that a production knot's outputs lie in `Tame` or `Shorter`. Neither potential is `rankV3`, and
+nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.Examples.ElabTotal.HoistBuiltinDecreases
 open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCallHeight ElabCaptureProof
 open ElabAgree.HoistBuiltinDecreases.CallEntry (CallBounds Decoded generated_decoded)
@@ -399,12 +395,9 @@ private theorem view_generating {t view v pre} (h : inlineSliceOpen t view = .ok
   rcases inlineSliceOpen_cases t view v pre h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩
   · simp only [generating, generatings]; omega
   · have atom {e} (h : ElabSliceOpen.BoundAtom e) : generating e = 0 := by
-      cases e <;> try exact h.elim
-      case field a _ => cases a <;> first | rfl | exact h.elim
-      all_goals rfl
-    obtain ⟨ho, hf⟩ := ElabSliceOpen.inlineSliceOpen_raw_atoms t b i j v pre h
-    have := atom ho; have := atom hf
-    omega
+      unfold ElabSliceOpen.BoundAtom at h; split at h <;> first | rfl | exact h.elim
+    have ⟨ho, hf⟩ := ElabSliceOpen.inlineSliceOpen_raw_atoms t b i j v pre h
+    have := atom ho; have := atom hf; omega
 
 /-- What `layered` needs of one view: its opener's statements weigh no more than it. The
 opener of `#sliceRaw` calls `partial` functions, so for such a view this stays open. -/
@@ -423,14 +416,12 @@ theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGen
   request _ _ _ h := lex (.inl (by
     cases h with
     | shifted n hb hi =>
-      have := callWeight_pos "#bytesIndex"
       have held {a a'} (h : Held Tame a a') : generating a' ≤ generating a := by
         rcases h with h | ⟨_, rfl⟩ <;> first | exact h | exact Nat.zero_le _
-      have := held hb; have := held hi
+      have := held hb; have := held hi; have := callWeight_pos "#bytesIndex"
       simp [layered, generating, generatings, BinOp.shortCircuits]; omega
     | @offset off len ix past xv h =>
-      have := callWeight_pos "#sliceIndex"
-      have := add_generating off xv
+      have := callWeight_pos "#sliceIndex"; have := add_generating off xv
       have : generating xv = 0 := by rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
       simp only [layered, generating, generatings]; omega
     | element ix h =>
@@ -439,8 +430,7 @@ theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGen
       simp [layered, generating, generatings, decodeWeight, headSlice, isSlice,
         abiDecodeName]; omega
     | length h =>
-      have := view_generating h
-      have := callWeight_pos "#sliceLength"
+      have := view_generating h; have := callWeight_pos "#sliceLength"
       simp only [layered, generating, generatings]; omega
     | @decode t view v pre rest h =>
       have := view_generating h
@@ -456,16 +446,13 @@ theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGen
   statement _ _ _ := fun ⟨h, tame⟩ => lex (.inl (by
     cases h with
     | held off len past x h =>
-      have := callWeight_pos "#sliceIndex"
-      simp only [Tame] at h
+      have := callWeight_pos "#sliceIndex"; simp only [Tame] at h
       simp only [layered, stmtWeight, generating, generatings]; omega
     | @prelude f t view v pre _ rest hf h hs =>
-      have := callWeight_pos f
-      have := tame f view rest rfl hf t v pre h _ hs
+      have := callWeight_pos f; have := tame f view rest rfl hf t v pre h _ hs
       simp only [layered, generating, generatings]; omega
     | @copy t view v pre copy s T L j r h hc hs =>
-      have := callWeight_pos "#sliceCopy"
-      have := view_generating h
+      have := callWeight_pos "#sliceCopy"; have := view_generating h
       have add := add_generating v.off (.name j)
       have : generating (.name j) = 0 := rfl
       have inner : stmtsWeight generating 0 copy ≤ generating view := by
