@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/HoistBuiltinDecreases/Decode.lean:Solidity.ElabAgree.HoistBuiltinDecreases.Decode.decode_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
