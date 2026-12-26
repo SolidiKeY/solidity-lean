@@ -298,10 +298,10 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
-import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
-import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
@@ -310,7 +310,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreasesV2
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
@@ -668,8 +667,8 @@ import Solidity.Semantics.Surface.Congruence
 import Solidity.Semantics.Surface.Laws
 import Solidity.Semantics.Surface.LoopInvariant
 import Solidity.Semantics.Surface.LowerCorrect.DoWhile
+import Solidity.Semantics.Surface.LowerCorrect.For
 import Solidity.Semantics.Surface.LowerCorrect.ForSource
-import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Sequence
 import Solidity.Semantics.Surface.LowerCorrect.Shape
 import Solidity.Semantics.Surface.LowerCorrect.Straight
