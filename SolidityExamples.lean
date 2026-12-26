@@ -1391,6 +1391,7 @@ import Solidity.Examples.TotalSpecs.HardhatToken
 import Solidity.Examples.TotalSpecs.HashForEther
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.InsertionSort
+import Solidity.Examples.TotalSpecs.IntegerOverflow
 import Solidity.Examples.TotalSpecs.IsSorted
 import Solidity.Examples.TotalSpecs.IterableMapping
 import Solidity.Examples.TotalSpecs.KingOfEther
