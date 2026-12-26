@@ -1,0 +1,38 @@
+{
+ "Solidity/Examples/NonVacuity/CleanTailFlow.lean:Solidity.CleanTailFlowNonVacuity.check_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CleanTailFlow.lean:Solidity.CleanTailFlowNonVacuity.clean_start_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CleanTailFlow.lean:Solidity.CleanTailFlowNonVacuity.held_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CleanTailFlow.lean:Solidity.CleanTailFlowNonVacuity.leaveDirty_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CleanTailFlow.lean:Solidity.CleanTailFlowNonVacuity.no_alias_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CleanTailFlow.lean:Solidity.CleanTailFlowNonVacuity.popHeld_flow_only": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CleanTailFlow.lean:Solidity.CleanTailFlowNonVacuity.popHeld_premises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CleanTailFlow.lean:Solidity.CleanTailFlowNonVacuity.popLast_changes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
