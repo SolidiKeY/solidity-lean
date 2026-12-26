@@ -161,12 +161,13 @@ private theorem hide_upd {C : Contract} {Γ Δ : Ctx} {m : Modality} {U : Upd C 
     {σ : State C Γ} {φ : Fml C Δ} (h : ∀ ψ, φ = ψ → holds σ (.upd m U ψ)) :
     holds σ (.upd m U φ) := h _ rfl
 
-/-- `sol_prove`, then each leaf evaluated one update at a time, the formula below it hidden:
+/-- `sol_prove`, then each leaf merged and evaluated one update at a time, the formula below it hidden:
 `sol_close` evaluates `bid`'s leaves whole, past the heartbeat budget. -/
 local macro "prove_by_updates" : tactic => `(tactic|
   (sol_prove
    all_goals
     (sol_leaf
+     sol_merge
      sol_close_unwrap
      intro σ
      repeat (first

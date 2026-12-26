@@ -114,7 +114,9 @@ example : Specified.ctor.map (·.spec.ensures) = Port.ctor.map fun d =>
 theorem constructor_spec : ⊢ spec[Specified]{constructor} := by sol_prove
 
 /-- `deposit(payee)`: `Active -> Active`. -/
-theorem deposit_spec : ⊢ spec[Specified]{deposit} := by sol_auto
+theorem deposit_spec : ⊢ spec[Specified]{deposit} := by
+  sol_prove
+  all_goals (sol_leaf; sol_merge; sol_close)
 
 /-- `close()`: `Active -> Closed`. -/
 theorem close_spec : ⊢ spec[Specified]{close} := by sol_prove
@@ -137,7 +139,9 @@ theorem beneficiaryWithdraw_spec : ⊨ᶠ spec[Specified]{beneficiaryWithdraw} :
   sol_spec_paid
 
 /-- `withdraw(payee)`: `Refunding -> Refunding`. -/
-theorem withdraw_spec : ⊢ spec[Specified]{withdraw} := by sol_auto
+theorem withdraw_spec : ⊢ spec[Specified]{withdraw} := by
+  sol_prove
+  all_goals (sol_leaf; sol_merge; sol_close)
 
 /-! ## The port itself, with its numbers
 
