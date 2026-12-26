@@ -2980,12 +2980,12 @@
      "line": 100,
      "path": "scripts/h62/item2/audit-roadmap/serial_checks.py"
     },
-    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "input_revision": "fbf82caa6cbc11ff62d7b021390f6b732518d336",
     "kind": "h62-native-remaining-input-role",
     "operation": "serial Lean compile selected by --target=context",
     "path": "tests/h62/item2/audit-roadmap/ContextWitnesses.lean",
     "purpose": "H3013 exact native source-retention binding only; no execution, pass or proof credit.",
-    "source_blob": "fc5a3243cee43cad065d5c761e77a5b7ae72948d"
+    "source_blob": "b0c2b57163e291de110270687ab4d1b76484f2f2"
    },
    {
     "bindings": [
