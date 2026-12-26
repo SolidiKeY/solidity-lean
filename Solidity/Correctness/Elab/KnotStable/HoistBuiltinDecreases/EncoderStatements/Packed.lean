@@ -12,54 +12,50 @@ open Semantics ElabControlProof
 open Packed (Plan)
 variable {C : Contract} {β γ : Type} {V : RawExpr → Prop}
 
-/-- `Covered` for the packed plan. -/
-def Within (Φ : RawStmt → Prop) {β : Type} (p : Plan C β) (Q : β → Prop) : Prop :=
+/-- `Covered` for the packed plan: every request satisfies `Φ`, every result `Q`. -/
+def PlanCovered (Φ : RawStmt → Prop) {β : Type} (p : Plan C β) (Q : β → Prop) : Prop :=
   match p with
   | .pure v => Q v
   | .effect x next => ∀ v, (∃ sc st m st' m', x sc st m = .ok ((v, st'), m')) →
-      Within Φ (next v) Q
-  | .stmt s next => Φ s ∧ ∀ v, Within Φ (next v) Q
+      PlanCovered Φ (next v) Q
+  | .stmt s next => Φ s ∧ ∀ v, PlanCovered Φ (next v) Q
 
-theorem Within.bind {Φ : RawStmt → Prop} {x : Plan C β} {next : β → Plan C γ}
-    {P : β → Prop} {Q : γ → Prop} (hx : Within Φ x P)
-    (hf : ∀ v, P v → Within Φ (next v) Q) : Within Φ (x >>= next) Q := by
-  change Within Φ (Plan.bind x next) Q
+variable {Φ : RawStmt → Prop}
+
+theorem PlanCovered.bind {x : Plan C β} {next : β → Plan C γ}
+    {P : β → Prop} {Q : γ → Prop} (hx : PlanCovered Φ x P)
+    (hf : ∀ v, P v → PlanCovered Φ (next v) Q) : PlanCovered Φ (x >>= next) Q := by
+  change PlanCovered Φ (Plan.bind x next) Q
   induction x with
   | pure v => exact hf v hx
   | effect y k ih => exact fun v h => ih v (hx v h)
   | stmt s k ih => exact ⟨hx.1, fun v => ih v (hx.2 v)⟩
 
-theorem Within.pure {Φ : RawStmt → Prop} {v : β} {Q : β → Prop} (h : Q v) :
-    Within Φ (Pure.pure v : Plan C β) Q := h
-
-theorem Within.lift {Φ : RawStmt → Prop} {x : ElabM β} {Q : β → Prop} (h : Obs x Q) :
-    Within Φ (liftM x : Plan C β) Q :=
+theorem PlanCovered.lift {x : ElabM β} {Q : β → Prop} (h : Obs x Q) :
+    PlanCovered Φ (liftM x : Plan C β) Q :=
   fun v ⟨_, _, _, _, _, run⟩ => h _ _ _ v _ _ run
 
-theorem Within.any {Φ : RawStmt → Prop} {x : ElabM β} {next : β → Plan C γ}
-    {Q : γ → Prop} (hf : ∀ v, Within Φ (next v) Q) : Within Φ (liftM x >>= next) Q :=
+theorem PlanCovered.any {x : ElabM β} {next : β → Plan C γ} {Q : γ → Prop}
+    (hf : ∀ v, PlanCovered Φ (next v) Q) : PlanCovered Φ (liftM x >>= next) Q :=
   .bind (P := fun _ => True) (.lift fun _ _ _ _ _ _ _ => trivial) fun v _ => hf v
 
-theorem Within.skip {Φ : RawStmt → Prop} {v : β} {next : β → Plan C γ}
-    {Q : γ → Prop} (h : Within Φ (next v) Q) : Within Φ (Pure.pure v >>= next) Q := h
+theorem PlanCovered.skip {v : β} {next : β → Plan C γ}
+    {Q : γ → Prop} (h : PlanCovered Φ (next v) Q) : PlanCovered Φ (Pure.pure v >>= next) Q := h
 
-theorem Within.yield {Φ : RawStmt → Prop} {I : γ → Prop} {s : γ} (h : I s) :
-    Within Φ (Pure.pure (ForInStep.yield s) : Plan C (ForInStep γ))
-      fun r => ∀ s', r = .yield s' ∨ r = .done s' → I s' :=
-  .pure fun s' e => by rcases e with e | e <;> cases e; exact h
+theorem PlanCovered.yield {I : γ → Prop} {s : γ} (h : I s) :
+    PlanCovered Φ (Pure.pure (ForInStep.yield s) : Plan C (ForInStep γ)) (Keeps I) :=
+  Keeps.yield h
 
-theorem Within.statements {Φ : RawStmt → Prop} :
-    ∀ {ss : List RawStmt}, (∀ s ∈ ss, Φ s) → Within Φ (Packed.stmts C ss) fun _ => True
+theorem PlanCovered.statements : ∀ {ss : List RawStmt}, (∀ s ∈ ss, Φ s) → PlanCovered Φ (Packed.stmts C ss) fun _ => True
   | [], _ => trivial
   | _ :: _, h => .bind (P := fun _ => True) ⟨h _ List.mem_cons_self, fun _ => trivial⟩
-      fun _ _ => .bind (Within.statements fun s hs => h s (List.mem_cons_of_mem _ hs))
+      fun _ _ => .bind (PlanCovered.statements fun s hs => h s (List.mem_cons_of_mem _ hs))
         fun _ _ => trivial
 
-theorem Within.forIn {Φ : RawStmt → Prop} {I : γ → Prop}
-    {f : β → γ → Plan C (ForInStep γ)} : ∀ (xs : List β) (init : γ), I init →
-      (∀ x ∈ xs, ∀ s, I s →
-        Within Φ (f x s) (fun r => ∀ s', r = .yield s' ∨ r = .done s' → I s')) →
-      Within Φ (forIn xs init f) I
+theorem PlanCovered.forIn {I : γ → Prop} {f : β → γ → Plan C (ForInStep γ)} :
+    ∀ (xs : List β) (init : γ), I init →
+      (∀ x ∈ xs, ∀ s, I s → PlanCovered Φ (f x s) (Keeps I)) →
+      PlanCovered Φ (forIn xs init f) I
   | [], _, h, _ => h
   | x :: xs, init, h, step => by
     rw [List.forIn_cons]
@@ -67,13 +63,13 @@ theorem Within.forIn {Φ : RawStmt → Prop} {I : γ → Prop}
     cases r with
     | done s => exact hr s (.inr rfl)
     | yield s =>
-      exact Within.forIn xs s (hr s (.inl rfl))
+      exact PlanCovered.forIn xs s (hr s (.inl rfl))
         (fun y hy => step y (List.mem_cons_of_mem _ hy))
 
 variable [FreshNames]
 
-theorem Within.bytes {a : RawExpr} (h : V a) :
-    Within (Encoded V) (Packed.memBytes C a) fun _ => True := by
+theorem PlanCovered.bytes {a : RawExpr} (h : V a) :
+    PlanCovered (Encoded V) (Packed.memBytes C a) fun _ => True := by
   unfold Packed.memBytes
   split
   · refine .any fun Γ => ?_
@@ -87,7 +83,7 @@ theorem Within.bytes {a : RawExpr} (h : V a) :
 /-- The packed and string encoders request `Encoded` statements over their arguments. -/
 theorem packed_covered (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
     (ha : ∀ a ∈ args, V a) :
-    Within (Encoded V) (Packed.encode C strs args marks none) fun _ => True := by
+    PlanCovered (Encoded V) (Packed.encode C strs args marks none) fun _ => True := by
   unfold Packed.encode
   extract_lets toBytes toStmts kind P base parts len pad words start select
   refine .skip ?_
@@ -107,7 +103,7 @@ theorem packed_covered (strs : Bool) (args : List RawExpr) (marks : List (Option
     refine .bind (P := fun s => AllEncoded V s.1) (.forIn _ _ (all_append (all_cons (.decl _ _
       (foldl_word (fun acc q h => ?_) _ _ (.num _))) (all_cons (.memory _ _
       (.newArr _ (.name _))) all_nil)) (all_cons (.decl _ _ (.num _)) all_nil)) ?_)
-      fun _ h => .bind (.statements h) fun _ _ => .pure trivial
+      fun _ h => .bind (.statements h) fun _ _ => trivial
     · obtain ⟨k, _, L, lit, _⟩ := q
       dsimp only; split
       · exact h.add (hlen _ _)

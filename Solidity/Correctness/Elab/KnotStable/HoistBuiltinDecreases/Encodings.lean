@@ -9,9 +9,10 @@ potential owes two inequalities on raw syntax, in any transitive well-founded or
 
 * `EncodeInput`: the expressions an encoder hoists. New beside `MemberRequest` are the
   members of `abi.encodeCall`'s tuple, a number, the shifted hash of a signature and the
-  masked function value; the other cases follow from `MemberRequest` by transitivity.
-* `EncodeGenerated`: its statements, whose loops and sums nest to any depth. On natural
-  numbers this excludes a descent from a declaration to its initializer (`nat_conflict`).
+  masked function value; the other cases follow from these and `MemberRequest`.
+* `EncodeGenerated`: its statements, whose loops and sums nest to any depth. On natural numbers
+  the sums, with the structural bounds, exclude a descent from a declaration to its
+  initializer (`nat_conflict`).
 
 The knot's hoisted outputs must lie in `R` (`OutputsWithin`). No potential is shown to meet
 these bounds here, no `rankV3` is defined and `Solidity.Goals.elabKernelTotal` is not proved.
@@ -26,7 +27,7 @@ def isEncoder (f : String) : Bool :=
   f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall" ||
     f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" || f == "bytes.concat"
 
-/-- The expressions an encoding call hoists: arguments (of `abi.encodeCall`, its
+/-- Contains the expressions an encoding call hoists: arguments (of `abi.encodeCall`, its
 tuple's), a `bytesN` marker's operand, the zero in place of a byte literal, the
 receiver of a member, and the selectors encoders build. -/
 inductive EncodeInput : RawExpr → RawExpr → Prop
@@ -48,14 +49,14 @@ inductive EncodeInput : RawExpr → RawExpr → Prop
       EncodeInput (.call "abi.encodeCall" [.name g, t]) (.binop .sub (.name g)
         (.binop .mul (.binop .div (.name g) (.num selShift)) (.num selShift)))
 
-/-- A value an encoder writes: a byte literal, a hoisted input or its capture. -/
+/-- Contains the values an encoder writes: a byte literal, a hoisted input, a capture. -/
 inductive EncodeValue (R : RawExpr → RawExpr → Prop) (e : RawExpr) : RawExpr → Prop
   | literal {v : RawExpr} (h : EncodeInput e v) (lit : v.bytesLit?.isSome = true) :
       EncodeValue R e v
   | hoisted {a v : RawExpr} (h : EncodeInput e a) (r : R a v) : EncodeValue R e v
-  | atom {v : RawExpr} (h : CaptureAtom v) : EncodeValue R e v
+  | name (x : String) : EncodeValue R e (.name x)
 
-/-- The statements an encoding call elaborates. -/
+/-- Contains the statements an encoding call elaborates, over its values. -/
 inductive EncodeGenerated (R : RawExpr → RawExpr → Prop) : RawExpr → RawStmt → Prop
   | intro {f : String} {args : List RawExpr} {s : RawStmt} (hf : isEncoder f = true)
       (h : Encoded (EncodeValue R (.call f args)) s) : EncodeGenerated R (.call f args) s
@@ -86,46 +87,6 @@ theorem lift_out {β : Type} {sc : ElabScope} {x : Except String β} {v : β}
   cases x <;> cases run; rfl
 
 variable [FreshNames]
-
-/-- An argument's value is its hoisted value or a captured atom. -/
-theorem args_out {H : RawExpr → ElabM (SProg C × RawExpr)} {sc : ElabScope} :
-    ∀ (xs : List RawExpr) (v : SProg C × List RawExpr), Out sc (hoistArgsWith C H xs) v →
-      ∀ q ∈ xs.zip v.2, (∃ w, Out sc (H q.1) w ∧ q.2 = w.2) ∨ CaptureAtom q.2
-  | [], _, _, _, hq => by simp at hq
-  | a :: as, v, h, q, hq => by
-    obtain ⟨w, hw, h⟩ := h.bind
-    have rest {F : ElabM (SProg C × RawExpr)} (h : Out sc (F >>= fun c => do
-        let (Q, vs) ← hoistArgsWith C H as
-        pure (w.1 ++ c.1 ++ Q, c.2 :: vs)) v) :
-        ∃ c, Out sc F c ∧ ∃ vs, Out sc (hoistArgsWith C H as) vs ∧ v.2 = c.2 :: vs.2 := by
-      obtain ⟨c, hc, h⟩ := h.bind
-      obtain ⟨vs, hvs, _, _, _, _, h⟩ := h.bind
-      cases h; exact ⟨c, hc, vs, hvs, rfl⟩
-    have cap (st m c st' m') (hc : captureExpr C w.2 sc st m = .ok ((c, st'), m')) :
-        c.2 = w.2 ∨ CaptureAtom c.2 :=
-      (ElabCallArgsGood.captureExpr_shape C w.2 sc st m c st' m' hc).imp_right .inr
-    obtain ⟨c, vs, hvs, e, held⟩ : ∃ c : SProg C × RawExpr, ∃ vs,
-        Out sc (hoistArgsWith C H as) vs ∧ v.2 = c.2 :: vs.2 ∧
-          (c.2 = w.2 ∨ CaptureAtom c.2) := by
-      have pick {b : Bool} {x y : ElabM (SProg C × List RawExpr)} {P : Prop}
-          (h : Out sc (if b = true then x else y) v) (hx : Out sc x v → P)
-          (hy : Out sc y v → P) : P := by cases b <;> first | exact hx h | exact hy h
-      refine pick h (fun h => ?_) fun h => ?_
-      · obtain ⟨c, ⟨_, _, _, _, hc⟩, vs, hvs, e⟩ := rest h
-        exact ⟨c, vs, hvs, e, cap _ _ _ _ _ hc⟩
-      · obtain ⟨c, hc, vs, hvs, e⟩ := rest h
-        refine ⟨c, vs, hvs, e, ?_⟩
-        unfold captureBefore at hc
-        obtain ⟨_, -, hc⟩ := hc.bind
-        obtain ⟨_, -, _, _, _, _, hc⟩ := hc.bind
-        dsimp only at hc
-        split at hc
-        · exact cap _ _ _ _ _ hc
-        · cases hc; exact .inl rfl
-    rw [e, List.zip_cons_cons] at hq
-    rcases List.mem_cons.mp hq with rfl | hq
-    · exact held.imp_left fun e => ⟨w, hw, e⟩
-    · exact args_out as vs hvs q hq
 
 omit [FreshNames] in
 /-- An encoder's argument is an argument or a marker's operand. -/
@@ -183,26 +144,32 @@ theorem selection_inputs {Γ : ECtx} {f : String} {args rest : List RawExpr} {se
     · cases h
   · cases h
 
+/-- The premise on hoisted outputs, one input at a time. -/
+theorem outputs_obs {k : DecodeKnot C} (out : OutputsWithin R k) (a : RawExpr) :
+    Obs ((callBodyRec C k).hoist a) fun w => R a w.2 :=
+  fun sc st m w st' m' run => out a sc w ⟨st, m, st', m', run⟩
+
 /-- The values an encoder receives once its arguments are hoisted. -/
 theorem restored_values {e : RawExpr} {H : RawExpr → ElabM (SProg C × RawExpr)}
-    {sc : ElabScope} (out : ∀ a w, Out sc (H a) w → R a w.2) {ins : List RawExpr}
-    (inputs : ∀ a ∈ ins, EncodeInput e a)
-    {v : SProg C × List RawExpr} (run : Out sc (hoistArgsWith C H
-      (ins.map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a)) v) :
-    ∀ b ∈ encodeRestored ins v.2, EncodeValue R e b := by
-  intro b hb
+    (out : ∀ a, Obs (H a) fun w => R a w.2) {ins : List RawExpr}
+    (inputs : ∀ a ∈ ins, EncodeInput e a) (zero : ins ≠ [] → EncodeInput e (.num 0)) :
+    Obs (hoistArgsWith C H
+      (ins.map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a))
+      fun v => ∀ b ∈ encodeRestored ins v.2, EncodeValue R e b := by
+  intro sc st m v st' m' run b hb
+  have kept := ElabCallArgsGood.ordinary_good C (EncodeValue R e) .name H _ (fun x hx => by
+    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
+    have input : EncodeInput e (if a.bytesLit?.isSome then .num 0 else a) := by
+      split
+      · exact zero (List.ne_nil_of_mem ha)
+      · exact inputs a ha
+    exact fun sc st m w st' m' h => .hoisted input (out _ sc st m w st' m' h))
+    sc st m v st' m' run
   obtain ⟨⟨a, a'⟩, h, rfl⟩ := List.mem_map.mp hb
-  have ha := inputs a (List.of_mem_zip h).1
   dsimp only
   split
-  · exact .literal ha ‹_›
-  · have h' : ((if a.bytesLit?.isSome then .num 0 else a : RawExpr), a') ∈
-        (ins.map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a).zip v.2 := by
-      rw [List.zip_map_left]; exact List.mem_map.mpr ⟨_, h, rfl⟩
-    rw [if_neg ‹_›] at h'
-    rcases args_out _ v run _ h' with ⟨w, hw, eq⟩ | atom
-    · dsimp only at eq; exact .hoisted ha (eq ▸ out _ _ hw)
-    · exact .atom atom
+  · exact .literal (inputs a (List.of_mem_zip h).1) ‹_›
+  · exact kept _ (List.of_mem_zip h).2
 
 /-- Sites reached by a producer that hoists only an encoder's inputs. -/
 theorem inputs_reached (trans : Transitive α)
@@ -218,7 +185,7 @@ theorem inputs_reached (trans : Transitive α)
   reached_of_agree (LowerV2 C p e sc) (fun K same => agree K (fun _ ha =>
     hoist_agreeV2 trans B out (E.request _ _ _ ha) same) st memo) site reached
 
-/-- A covered statement list of the standard encoder is below the call. -/
+/-- Every statement the standard encoder requests is below the call. -/
 theorem standard_below (E : BuiltinBoundsV2 EncodeInput (EncodeGenerated R) p)
     (k : DecodeKnot C) {f : String} (hf : isEncoder f = true) (args vals : List RawExpr)
     (marks : List (Option AbiKind)) (sel : Option RawExpr) (sc : ElabScope)
@@ -234,10 +201,10 @@ theorem standard_below (E : BuiltinBoundsV2 EncodeInput (EncodeGenerated R) p)
 
 omit [FreshNames] in
 /-- A covered packed plan is below the call. -/
-theorem within_below {μ : ElabV2.Call → ElabScope → α} {level : α} {k : DecodeKnot C}
+theorem packed_below {μ : ElabV2.Call → ElabScope → α} {level : α} {k : DecodeKnot C}
     {Φ : RawStmt → Prop} {sc : ElabScope}
     (low : ∀ s, Φ s → WellFoundedRelation.rel (μ (.stmt s) sc) level) {β : Type}
-    (x : Packed.Plan C β) {Q : β → Prop} (h : Within Φ x Q) (st : ECtx × Nat)
+    (x : Packed.Plan C β) {Q : β → Prop} (h : PlanCovered Φ x Q) (st : ECtx × Nat)
     (memo : CallMemo) : Packed.Below μ level k x sc st memo := by
   induction x generalizing st memo with
   | pure => trivial
@@ -277,13 +244,12 @@ theorem selectorPreparation_agree {k K : DecodeKnot C} (f : String) (args : List
 
 /-- The selector and arguments it returns are values of inputs. -/
 theorem selectorPreparation_values {k : DecodeKnot C} (f : String) (args : List RawExpr)
-    (sc : ElabScope) (out : ∀ a w, Out sc ((callBodyRec C k).hoist a) w → R a w.2)
+    (sc : ElabScope) (out : OutputsWithin R k)
     {P : SProg C} {sel : RawExpr} {rest : List RawExpr} {marks : List (Option AbiKind)}
     (h : Out sc (selectorPreparation k f args) (P, sel, rest, marks)) :
     EncodeValue R (.call f args) sel ∧ ∀ b ∈ rest, EncodeValue R (.call f args) b := by
   unfold selectorPreparation at h
   rw [hoistArgs_eq] at h
-  generalize (callBodyRec C k).hoist = H at *
   obtain ⟨Γ, -, h⟩ := h.bind
   obtain ⟨found, hsel, h⟩ := h.bind
   split at h
@@ -292,14 +258,15 @@ theorem selectorPreparation_values {k : DecodeKnot C} (f : String) (args : List 
     obtain ⟨_, -, h⟩ := h.bind
     obtain ⟨_, hsel', h⟩ := h.bind
     obtain ⟨_, -, h⟩ := h.bind
-    obtain ⟨v, hv, _, _, _, _, h⟩ := h.bind
+    obtain ⟨v, ⟨_, _, _, _, hv⟩, _, _, _, _, h⟩ := h.bind
     cases h
-    exact ⟨.hoisted hs (out _ _ hsel'), restored_values out hr hv⟩
+    exact ⟨.hoisted hs (out _ _ _ hsel'),
+      restored_values (outputs_obs out) hr (fun _ => hn 0) _ _ _ _ _ _ hv⟩
   · obtain ⟨_, _, _, _, h⟩ := h
     cases h
 
 /-- **The encodings**: argument, selector and receiver preparation, and every
-statement of the standard and packed encoders, at every `AbiTy`. -/
+statement of the standard and packed encoders. -/
 theorem encoding_below (trans : Transitive α)
     (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p)
     (E : BuiltinBoundsV2 EncodeInput (EncodeGenerated R) p) {k : DecodeKnot C}
@@ -308,14 +275,13 @@ theorem encoding_below (trans : Transitive α)
     (selected : isEncoder f = true) :
     EncodingEntryBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo := by
-  have outs a w (h : Out sc ((callBodyRec C k).hoist a) w) : R a w.2 := out a sc w h
   unfold EncodingEntryBelow
   rw [if_pos builtin]
   split
   · refine ⟨inputs_reached trans B E out (fun K same => ?_) st memo, ?_⟩
     · exact selectorPreparation_agree f args sc same
     · intro P sel rest marks s m run
-      obtain ⟨hs, vals⟩ := selectorPreparation_values (R := R) f args sc outs
+      obtain ⟨hs, vals⟩ := selectorPreparation_values f args sc out
         ⟨st, memo, s, m, run⟩
       exact standard_below E k selected args _ _ _ sc vals
         (fun a h => by cases h; exact hs) s m
@@ -337,11 +303,10 @@ theorem encoding_below (trans : Transitive α)
     · exact same _ (inputs a ha)
   · intro marks s m _ P args' s' m' run
     rw [hoistArgs_eq] at run
-    have vals := restored_values (R := R) outs inputs
-      (v := (P, args')) ⟨s, m, s', m', run⟩
+    have vals := restored_values (outputs_obs out) inputs zero _ _ _ _ _ _ run
     split
     · exact standard_below E k selected args _ marks none sc vals (fun _ h => nomatch h) s' m'
-    · exact within_below (fun s hs => lowerV2_stmt (E.statement _ _ _ (.intro selected hs))) _
+    · exact packed_below (fun s hs => lowerV2_stmt (E.statement _ _ _ (.intro selected hs))) _
         (packed_covered _ _ marks vals) s' m'
 
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.Encodings.encoding_below' depends on axioms:

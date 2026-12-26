@@ -3,8 +3,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
 /-!
 # The statements the standard encoder requests
 
-Every statement `abi.encode` elaborates over its hoisted arguments is `Encoded`
-over them and over the selector, at the scope of the call (`standard_covered`).
+Every statement the standard encoder requests is `Encoded` over its hoisted arguments
+and its selector, at the scope of the call (`standard_covered`). It serves `abi.encode`
+and, with a selector, `abi.encodeWithSelector`, `abi.encodeWithSignature` and `abi.encodeCall`.
 This proves no decrease and no part of `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements
@@ -16,14 +17,16 @@ def Covered (Φ : RawStmt → Prop) (x : EncodingM C β) (Q : β → Prop) : Pro
   ∀ f sc st m, (∀ site s sc' st' m', x.reaches f sc st m site s sc' st' m' → sc' = sc ∧ Φ s) ∧
     ∀ v st' m', x.run f sc st m = .ok ((v, st'), m') → Q v
 
-theorem Covered.lift {Φ : RawStmt → Prop} {x : ElabM β} {Q : β → Prop} (h : Obs x Q) :
+variable {Φ : RawStmt → Prop}
+
+theorem Covered.lift {x : ElabM β} {Q : β → Prop} (h : Obs x Q) :
     Covered Φ (EncodingM.lift x : EncodingM C β) Q :=
   fun _ sc st m => ⟨fun _ _ _ _ _ h => h.elim, h sc st m⟩
 
-theorem Covered.pure {Φ : RawStmt → Prop} {v : β} {Q : β → Prop} (h : Q v) :
+theorem Covered.pure {v : β} {Q : β → Prop} (h : Q v) :
     Covered Φ (Pure.pure v : EncodingM C β) Q := .lift (obs_pure h)
 
-theorem Covered.bind {Φ : RawStmt → Prop} {x : EncodingM C β} {next : β → EncodingM C γ}
+theorem Covered.bind {x : EncodingM C β} {next : β → EncodingM C γ}
     {P : β → Prop} {Q : γ → Prop} (hx : Covered Φ x P)
     (hf : ∀ v, P v → Covered Φ (next v) Q) : Covered Φ (x >>= next) Q := by
   intro f sc st m
@@ -41,22 +44,25 @@ theorem Covered.bind {Φ : RawStmt → Prop} {x : EncodingM C β} {next : β →
       rw [run] at h
       exact (hf r.1.1 (result _ _ _ run) f sc r.1.2 r.2).2 _ _ _ h
 
-theorem Covered.any {Φ : RawStmt → Prop} {x : ElabM β} {next : β → EncodingM C γ}
-    {Q : γ → Prop} (hf : ∀ v, Covered Φ (next v) Q) :
-    Covered Φ (EncodingM.lift x >>= next) Q :=
+theorem Covered.any {x : ElabM β} {next : β → EncodingM C γ} {Q : γ → Prop}
+    (hf : ∀ v, Covered Φ (next v) Q) : Covered Φ (EncodingM.lift x >>= next) Q :=
   .bind (P := fun _ => True) (.lift fun _ _ _ _ _ _ _ => trivial) fun v _ => hf v
 
-theorem Covered.skip {Φ : RawStmt → Prop} {v : β} {next : β → EncodingM C γ}
+theorem Covered.skip {v : β} {next : β → EncodingM C γ}
     {Q : γ → Prop} (h : Covered Φ (next v) Q) : Covered Φ (Pure.pure v >>= next) Q :=
   .bind (P := (· = v)) (.pure rfl) fun _ e => e ▸ h
 
-/-- A loop step that yields a good state. -/
-theorem Covered.yield {Φ : RawStmt → Prop} {I : γ → Prop} {s : γ} (h : I s) :
-    Covered Φ (Pure.pure (ForInStep.yield s) : EncodingM C (ForInStep γ))
-      fun r => ∀ s', r = .yield s' ∨ r = .done s' → I s' :=
-  .pure fun s' e => by rcases e with e | e <;> cases e; exact h
+/-- A loop step whose next state satisfies `I`. -/
+def Keeps (I : γ → Prop) (r : ForInStep γ) : Prop := ∀ s, r = .yield s ∨ r = .done s → I s
 
-theorem Covered.statements {Φ : RawStmt → Prop} {site : HoistEncodeConditional.Site} :
+theorem Keeps.yield {I : γ → Prop} {s : γ} (h : I s) : Keeps I (.yield s) :=
+  fun _ e => by rcases e with e | e <;> cases e; exact h
+
+theorem Covered.yield {I : γ → Prop} {s : γ} (h : I s) :
+    Covered Φ (Pure.pure (ForInStep.yield s) : EncodingM C (ForInStep γ)) (Keeps I) :=
+  .pure (.yield h)
+
+theorem Covered.statements {site : HoistEncodeConditional.Site} :
     ∀ {ss : List RawStmt}, (∀ s ∈ ss, Φ s) →
       Covered Φ (EncodingM.statements site ss : EncodingM C (SProg C)) fun _ => True
   | [], _ => .pure trivial
@@ -67,10 +73,9 @@ theorem Covered.statements {Φ : RawStmt → Prop} {site : HoistEncodeConditiona
     rintro _ _ _ _ _ ⟨_, rfl, rfl, _, _⟩
     exact ⟨rfl, h _ List.mem_cons_self⟩
 
-theorem Covered.forIn {Φ : RawStmt → Prop} {I : γ → Prop}
-    {f : β → γ → EncodingM C (ForInStep γ)} : ∀ (xs : List β) (init : γ), I init →
-      (∀ x ∈ xs, ∀ s, I s →
-        Covered Φ (f x s) (fun r => ∀ s', r = .yield s' ∨ r = .done s' → I s')) →
+theorem Covered.forIn {I : γ → Prop} {f : β → γ → EncodingM C (ForInStep γ)} :
+    ∀ (xs : List β) (init : γ), I init →
+      (∀ x ∈ xs, ∀ s, I s → Covered Φ (f x s) (Keeps I)) →
       Covered Φ (forIn xs init f) I
   | [], _, h, _ => .pure h
   | x :: xs, init, h, step => by
@@ -224,7 +229,7 @@ theorem elements_encoded (r L : String) {p a : RawExpr} (hp : Word V p) (ha : Wo
     fun _ hb => obs_pure (all_cons (.decl _ _ (.num _)) (all_cons (.loop (.lt (.name _) (.name _))
       (all_append hb (all_cons (.assign (.name _) (.add (.name _) (.num _))) all_nil))) all_nil))
 
-/-- One step of the encoders' preparation loop, the same in both encoders. -/
+/-- One step of the encoders' preparation loop, shared by both encoders. -/
 scoped macro "parts_step" V:ident ha:ident : tactic => `(tactic| (
     rintro ⟨a, mark⟩ hm s hs
     have va : $V a := $ha a (List.of_mem_zip hm).1
