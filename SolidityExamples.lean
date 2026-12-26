@@ -326,6 +326,8 @@ import Solidity.Examples.DecisionUIntShape
 import Solidity.Examples.DecisionVerdictData
 import Solidity.Examples.DecisionWrittenMemory
 import Solidity.Examples.DeclarationReduction
+import Solidity.Examples.DecreasesSpec.Groups
+import Solidity.Examples.DecreasesSpec.Measures
 import Solidity.Examples.DependentReduction
 import Solidity.Examples.DifferentialObservationV2
 import Solidity.Examples.Docs.HistoryPurgedShapes
@@ -930,6 +932,7 @@ import Solidity.Examples.Panic.SessionFrame
 import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
+import Solidity.Examples.PartialVerification.AssemblyLocal
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
@@ -1020,6 +1023,7 @@ import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
 import Solidity.Examples.Semantics.Surface.ElabCompare
 import Solidity.Examples.Semantics.Surface.Fuel
+import Solidity.Examples.Semantics.Surface.LoweredInvariant
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
@@ -1335,6 +1339,7 @@ import Solidity.Examples.Tools
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Gcd
 import Solidity.Examples.TotalRecursion.Mutual
+import Solidity.Examples.TotalRecursion.Power
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.StorageEffect
 import Solidity.Examples.TotalRecursion.Sum
@@ -1364,6 +1369,7 @@ import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
+import Solidity.Examples.TotalSpecs.HardhatToken
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest

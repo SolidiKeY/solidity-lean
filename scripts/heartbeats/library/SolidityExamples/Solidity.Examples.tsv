@@ -315,6 +315,8 @@ DecisionUIntShape	858
 DecisionVerdictData	88
 DecisionWrittenMemory	183034	c06a57018b78f631
 DeclarationReduction	47148
+DecreasesSpec.Groups	467758	c06a57018b78f631
+DecreasesSpec.Measures	37514	c06a57018b78f631
 DependentReduction	210554
 DifferentialObservationV2	103319	c06a57018b78f631
 Docs.HistoryPurgedShapes	518	c06a57018b78f631
@@ -416,7 +418,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48118	c06a57018b78f631
+Goals.OffCriticalPath	48121	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -628,6 +630,7 @@ Panic.SessionFrame	16229	c06a57018b78f631
 Panic.SessionLaw	5941	c06a57018b78f631
 Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
+PartialVerification.AssemblyLocal	24416	c06a57018b78f631
 Preconditions	29253
 PredicateSpec.Declarations	10599	c06a57018b78f631
 ProgramReduction	329786
@@ -704,6 +707,7 @@ Roadmap.V16.SessionControls	7737
 ScopedRuns	2804
 Semantics.Surface.ElabCompare	40454	c06a57018b78f631
 Semantics.Surface.Fuel	27056	c06a57018b78f631
+Semantics.Surface.LoweredInvariant	72264	c06a57018b78f631
 Site.Playground.Compose	25497	c06a57018b78f631
 Site.Playground.CoveredRetry	73840	c06a57018b78f631
 Site.Playground.LoopReturn	1986	c06a57018b78f631
@@ -998,6 +1002,7 @@ Tools	34756
 TotalRecursion.Functions	1257	c06a57018b78f631
 TotalRecursion.Gcd	357549	c06a57018b78f631
 TotalRecursion.Mutual	97606	c06a57018b78f631
+TotalRecursion.Power	324795	c06a57018b78f631
 TotalRecursion.Refused	21037	c06a57018b78f631
 TotalRecursion.StorageEffect	320437	c06a57018b78f631
 TotalRecursion.Sum	274683	c06a57018b78f631
@@ -1027,6 +1032,7 @@ TotalSpecs.FeeOnTransfer	107896	c06a57018b78f631
 TotalSpecs.FeeSplit	635539	c06a57018b78f631
 TotalSpecs.FixedRateVault	443048	c06a57018b78f631
 TotalSpecs.FunctionModifier	361322	c06a57018b78f631
+TotalSpecs.HardhatToken	455918	c06a57018b78f631
 TotalSpecs.HexDigit	220842	c06a57018b78f631
 TotalSpecs.KingOfEther	457956	c06a57018b78f631
 TotalSpecs.LinearInterest	273960	c06a57018b78f631

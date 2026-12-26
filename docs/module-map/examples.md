@@ -359,6 +359,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Summaries/StorageChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/Support.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
+| `Examples/DecreasesSpec/Measures.lean` | [dv10a-function-decreases-core.md](examples.d/dv10a-function-decreases-core.md) |  |
+| `Examples/DecreasesSpec/Groups.lean` | [dv10a-function-decreases-core.md](examples.d/dv10a-function-decreases-core.md) |  |
 | `Examples/TotalRecursion/Functions.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Sum.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Refused.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
@@ -367,6 +369,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/OpenCountdown.lean` | [dv3b-open-countdown-recursion.md](examples.d/dv3b-open-countdown-recursion.md) |  |
 | `Examples/TotalRecursion/Gcd.lean` | [dv3c-recursive-gcd-total.md](examples.d/dv3c-recursive-gcd-total.md) |  |
 | `Examples/TotalRecursion/StorageEffect.lean` | [dv3d-recursive-storage-total.md](examples.d/dv3d-recursive-storage-total.md) |  |
+| `Examples/TotalRecursion/Power.lean` | [dv3e-recursive-power-total.md](examples.d/dv3e-recursive-power-total.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -397,6 +400,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
+| `Examples/PartialVerification/AssemblyLocal.lean` | [pv1-assembly-hole-client.md](examples.d/pv1-assembly-hole-client.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
 | `Examples/RedTeam/Backend/AliasNoWorld.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |
 | `Examples/RedTeam/Backend/TransientSstore.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |
