@@ -150,7 +150,7 @@ theorem bounded_set_spec : ⊢ spec[BoundedSpecified]{set} := by sol_auto
 
 /-- The obligations that need the machine's invariant, together: one axiom pin covers the three. -/
 theorem ranged : (⊢ spec[Specified]{cancel}) ∧ (⊢ spec[Specified]{reset}) ∧
-    ⊢ spec[BoundedSpecified]{set} := ⟨cancel_spec, reset_spec, bounded_set_spec⟩
+    (⊢ spec[BoundedSpecified]{set}) := ⟨cancel_spec, reset_spec, bounded_set_spec⟩
 
 /-- `BoundedSpecified` without the machine's invariant. -/
 def BoundedUnranged : Contract := { BoundedSpecified with inv := [] }
