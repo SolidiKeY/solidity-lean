@@ -670,15 +670,14 @@ import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Congruence
 import Solidity.Semantics.Surface.Laws
 import Solidity.Semantics.Surface.LoopInvariant
-import Solidity.Semantics.Surface.LowerCorrect.DoWhileTurn
+import Solidity.Semantics.Surface.LowerCorrect.DoWhile
 import Solidity.Semantics.Surface.LowerCorrect.ForSource
 import Solidity.Semantics.Surface.LowerCorrect.ForTurn
-import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
 import Solidity.Semantics.Surface.LowerCorrect.Sequence
 import Solidity.Semantics.Surface.LowerCorrect.Straight
-import Solidity.Semantics.Surface.LowerCorrect.Thinned
 import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.Unroll
+import Solidity.Semantics.Surface.Weaken
 import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
@@ -699,6 +698,7 @@ import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
 import Solidity.Syntax.Elab.Surface.Accepted
 import Solidity.Syntax.Elab.Surface.CheckedLaws
+import Solidity.Syntax.Elab.Surface.PlainRun
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Taclets.Calls.Report

@@ -105,6 +105,7 @@ Surface.Laws	34402	c06a57018b78f631
 Surface.LoopInvariant	16208	c06a57018b78f631
 Surface.Lower	4742	c06a57018b78f631
 Surface.LowerCorrect.Accepts	10373	c06a57018b78f631
+Surface.LowerCorrect.DoWhile	12890	c06a57018b78f631
 Surface.LowerCorrect.DoWhileSource	15211	c06a57018b78f631
 Surface.LowerCorrect.DoWhileTarget	25842	c06a57018b78f631
 Surface.LowerCorrect.DoWhileTurn	16851	c06a57018b78f631
@@ -129,6 +130,7 @@ Surface.Run	6300	c06a57018b78f631
 Surface.RunFuel	5566	c06a57018b78f631
 Surface.Syntax	3082	c06a57018b78f631
 Surface.Unroll	26348	c06a57018b78f631
+Surface.Weaken	35564	c06a57018b78f631
 Termination	3216
 Transient	10514
 TransientWorld	2119
