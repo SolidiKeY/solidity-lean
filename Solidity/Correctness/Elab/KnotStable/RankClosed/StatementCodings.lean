@@ -10,7 +10,8 @@ but `loop`, which belongs to `et3r-rank-closed-loop-codings`, the theorem of the
 that this value does not rise from the source statement to what the field bounds: `block`, `branch`,
 `body`, `checked` and `message` for every `g`; `unchecked` if `Conditions g`; `clause` and `own` if
 `Conditions g` and `PassesKeep`; `reason` if `PassesKeep`. `PassesKeep`, that the pure passes do not
-raise the value of a statement, is assumed and not proved here.
+raise the value of a statement, is assumed and not proved here. It is meant for `codings`: the
+passes can raise a sum, because `fnPure` writes `h` twice for `h.selector`, and they add calls.
 
 `Conditions g` holds of counts of calls, whatever each name costs: of the sum over subexpressions
 (`calls_conditions`) and of the landed count along the deepest path (`count_conditions`), so of
@@ -320,8 +321,8 @@ section Prepared
 variable [FreshNames] {C : Contract} {sc : ElabScope} {Γ : ECtx}
 
 /-- The pure passes do not raise the maximum at the statement `s`. **Assumed here**:
-`et3r-rank-closed-pass-codings` supplies it for the counts of calls, and `et3r-rank-closed-stmt`
-discharges it at the final potential. -/
+`et3r-rank-closed-pass-codings` supplies it for `codings`, and `et3r-rank-closed-stmt` discharges
+it at the final potential. It is not to be expected of `calls`, nor of every `count u`. -/
 def PassesKeep (C : Contract) (g : RawExpr → Nat) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) :
     Prop := ∀ s', Prepared C sc Γ s s' → peak g s' ≤ peak g s
 
