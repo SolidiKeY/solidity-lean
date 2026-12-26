@@ -36,7 +36,7 @@ The outputs of the measured knot are `Within` (`outputsWithin_knotWith`).
 `RankClosed/Dispatch.lean` has the bounds of `callRet` (`CallBounds`) at a parent `#callValue`, for
 fresh names that never spell it; at other parents that may dispatch, the clause `named` fails.
 
-Open here: the early built-ins (`EarlyGenerated`), `TryBounds`, and the fields `loop` and `reason`
+Open for `potential`: the early built-ins (`EarlyGenerated`), `TryBounds`, and the fields `loop` and `reason`
 of `StmtBounds`. `potential` fails both. Production lowers `while (c) b` to a loop that costs as
 much, and it nests what follows a `break` or `continue` one level deeper each time, which a height
 does not pay for. The revert of `require(c, "m");` with a literal reason can cost as much as the
@@ -46,8 +46,23 @@ A potential in `Nat` that also descends from every loop to its body puts the enc
 statements below no cutoff common to all `AbiTy` (`HoistBuiltinDecreases.encoding_unbounded`,
 which does not say which types production reaches), so the encoder may need a second component.
 
-The modules under `Potential/Layered/` are to give a potential in a lexicographic order, which
-`narrow_conflict` does not exclude. They do not bound every request yet.
+**The lexicographic potential** `layered C : Call → ElabScope → Rank`, under `Potential/Layered/`, with
+the output relation `Kept C`. `narrow_conflict` does not exclude it, as `Rank` is no `Nat`. The field that
+forces this is `own` of `StmtBounds`, beside `MemberBounds`.
+
+* In full: the structural traversal (`layered_structuralBounds`), the built-in calls
+  (`layered_memberBounds`), and every field of `StmtBounds`: `layered_own`, `layered_nested` (`block`,
+  `branch`, `body`, `checked`), `layered_unchecked`, `layered_loop`, `layered_clause`,
+  `layered_message`, `layered_reason`.
+* Under a condition on the fresh names: `CallBoundsV2` at a parent `#callValue`
+  (`layered_callBounds_callValue`), for the Call arm.
+* Restricted: `CallBoundsV2` at other undeclared parents, without `named` and `captured`
+  (`layered_callBounds`; `named` fails at `h(h)`), and the call tail with conditions on the
+  callee's name (`layered_tailBounds`), for the Hoist arm. `layered` does not meet `CallTailBoundsV2`:
+  it fails at some functions declared by the name of a conversion or a counted call.
+* Open: that the production knot's outputs are `Kept`, the early built-ins (`EarlyGenerated`),
+  `TryBounds`, and what encoders and decoders generate. For these, the count that comes first drops
+  where the generated statement holds no codec call (`codec_drops`).
 
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
