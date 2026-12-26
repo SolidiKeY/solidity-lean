@@ -1,0 +1,7 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/For/Turn.lean:Solidity.XLower.forTurn_rel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
