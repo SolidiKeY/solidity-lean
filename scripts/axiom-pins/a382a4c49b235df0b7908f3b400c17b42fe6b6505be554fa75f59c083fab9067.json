@@ -1,0 +1,67 @@
+{
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.brk_breaks_law": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.cont_breaks_law": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.doWhile_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.doWhile_go": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.loop_brk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.loop_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.loop_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.loop_go": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.loop_ret": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.NoJump.surface": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.run_doWhile_eq_blockLoop_of_noJump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.run_doWhile_unroll": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Unroll.lean:Solidity.XRun.Unroll.run_loop_unroll": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
