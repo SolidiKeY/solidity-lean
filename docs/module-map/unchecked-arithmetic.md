@@ -80,6 +80,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean` | [calls.md](unchecked-arithmetic.d/calls.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/NominalErasure.lean` | [capture-nominal-erasure.md](unchecked-arithmetic.d/capture-nominal-erasure.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/NominalErasure.lean` | [capture-nominal-erasure.md](unchecked-arithmetic.d/capture-nominal-erasure.md) |  |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Rational.lean` | [capture-rational.md](unchecked-arithmetic.d/capture-rational.md) |  |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Rational.lean` | [capture-rational.md](unchecked-arithmetic.d/capture-rational.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/SelfConversion.lean` | [capture-rest.md](unchecked-arithmetic.d/capture-rest.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/SelfConversion.lean` | [capture-rest.md](unchecked-arithmetic.d/capture-rest.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Inventory.lean` | [capture-rest.md](unchecked-arithmetic.d/capture-rest.md) |  |
@@ -153,11 +155,15 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/FullDomain/TargetObservation.lean` | [draft-target-observation.md](unchecked-arithmetic.d/draft-target-observation.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistCallValue` | [elab-floor-call-value.md](unchecked-arithmetic.d/elab-floor-call-value.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistCallValue` | [elab-floor-call-value.md](unchecked-arithmetic.d/elab-floor-call-value.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistSlices.lean` | [elab-floor-hoist-slices.md](unchecked-arithmetic.d/elab-floor-hoist-slices.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistSlices.lean` | [elab-floor-hoist-slices.md](unchecked-arithmetic.d/elab-floor-hoist-slices.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistNamedCallValue.lean` | [elab-floor-named-call-value.md](unchecked-arithmetic.d/elab-floor-named-call-value.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistNamedCallValue.lean` | [elab-floor-named-call-value.md](unchecked-arithmetic.d/elab-floor-named-call-value.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtDeclarations.lean` | [elab-floor-stmt-declarations.md](unchecked-arithmetic.d/elab-floor-stmt-declarations.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtDeclarations.lean` | [elab-floor-stmt-declarations.md](unchecked-arithmetic.d/elab-floor-stmt-declarations.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtTry.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/StmtTry.lean` | [elab-floor-stmt-try.md](unchecked-arithmetic.d/elab-floor-stmt-try.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistStoragePush` | [elab-floor-storage-push.md](unchecked-arithmetic.d/elab-floor-storage-push.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistStoragePush` | [elab-floor-storage-push.md](unchecked-arithmetic.d/elab-floor-storage-push.md) |  |
 | `Correctness/Lowering/Total/EnumDecode.lean` | [enum-decoder.md](unchecked-arithmetic.d/enum-decoder.md) |  |
 | `Examples/Lowering/Total/EnumDecode.lean` | [enum-decoder.md](unchecked-arithmetic.d/enum-decoder.md) |  |
 | `Correctness/Lowering/Total/EnumUseDecode.lean` | [enum-use-decoder.md](unchecked-arithmetic.d/enum-use-decoder.md) |  |
@@ -196,6 +202,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SuccessfulStmt/Steps/ExternalCatch.lean` | [external-catch-inference-equations-rest.md](unchecked-arithmetic.d/external-catch-inference-equations-rest.md) |  |
 | `Solidity/Correctness/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | [external-self-try-compose.md](unchecked-arithmetic.d/external-self-try-compose.md) |  |
 | `Solidity/Examples/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | [external-self-try-compose.md](unchecked-arithmetic.d/external-self-try-compose.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/ExternalSendCompose.lean` | [external-send-compose-controls.md](unchecked-arithmetic.d/external-send-compose-controls.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ExternalSendCompose.lean` | [external-send-compose.md](unchecked-arithmetic.d/external-send-compose.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ExternalSendCompose.lean` | [external-send-compose.md](unchecked-arithmetic.d/external-send-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ExternalWorldTryCompose.lean` | [external-world-try-compose.md](unchecked-arithmetic.d/external-world-try-compose.md) |  |
@@ -258,6 +265,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/SemanticAdapter.lean` | [loop-exhaustion-contract.md](unchecked-arithmetic.d/loop-exhaustion-contract.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [loop-flag-allocation.md](unchecked-arithmetic.d/loop-flag-allocation.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopProvenance.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | [loop-flag-allocation.md](unchecked-arithmetic.d/loop-flag-allocation.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Correctness/Lowering/Total/Production.lean` | [loop-flag-reservation.md](unchecked-arithmetic.d/loop-flag-reservation.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean` | [loop-flag-reservation.md](unchecked-arithmetic.d/loop-flag-reservation.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [loop-flag-reservation.md](unchecked-arithmetic.d/loop-flag-reservation.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | [loop-flag-sites-coverage.md](unchecked-arithmetic.d/loop-flag-sites-coverage.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | [loop-flag-sites-coverage.md](unchecked-arithmetic.d/loop-flag-sites-coverage.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | [loop-flag-sites-coverage.md](unchecked-arithmetic.d/loop-flag-sites-coverage.md) |  |
@@ -627,6 +637,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/FrameSemanticAdapterV2.lean` | [static-frame-target.md](unchecked-arithmetic.d/static-frame-target.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | [stmt-steps.md](unchecked-arithmetic.d/stmt-steps.md) |  |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | [stmt-steps.md](unchecked-arithmetic.d/stmt-steps.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` (push, pop, rebind, assignment sections) | [straight-compose-push-pop.md](unchecked-arithmetic.d/straight-compose-push-pop.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` (push, pop, assignment controls) | [straight-compose-push-pop.md](unchecked-arithmetic.d/straight-compose-push-pop.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` | [straight-compose.md](unchecked-arithmetic.d/straight-compose.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` | [straight-compose.md](unchecked-arithmetic.d/straight-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightExecution.lean`, `Examples/Lowering/Total/Pipeline/Simulation/StraightExecution.lean` | [straight-execution.md](unchecked-arithmetic.d/straight-execution.md) |  |
@@ -699,15 +711,3 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Decode/FullDomain/Concrete.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
 | `Examples/Lowering/Total/FullDomain/Concrete.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
-| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Rational.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
-| `Examples/Lowering/Total/SuccessfulExpr/Capture/Rational.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
-| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistSlices.lean` | [w3l-elab-floor-hoist-slices.md](unchecked-arithmetic.d/w3l-elab-floor-hoist-slices.md) |  |
-| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistSlices.lean` | [w3l-elab-floor-hoist-slices.md](unchecked-arithmetic.d/w3l-elab-floor-hoist-slices.md) |  |
-| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistStoragePush` | [w3l-elab-floor-storage-push.md](unchecked-arithmetic.d/w3l-elab-floor-storage-push.md) |  |
-| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistStoragePush` | [w3l-elab-floor-storage-push.md](unchecked-arithmetic.d/w3l-elab-floor-storage-push.md) |  |
-| `Examples/Lowering/Total/Pipeline/Simulation/ExternalSendCompose.lean` | [w3l-external-send-compose.md](unchecked-arithmetic.d/w3l-external-send-compose.md) |  |
-| `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Correctness/Lowering/Total/Production.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
-| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
-| `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
-| `Correctness/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` (push, pop, rebind, assignment sections) | [w3l-straight-compose.md](unchecked-arithmetic.d/w3l-straight-compose.md) |  |
-| `Examples/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` (push, pop, assignment controls) | [w3l-straight-compose.md](unchecked-arithmetic.d/w3l-straight-compose.md) |  |
