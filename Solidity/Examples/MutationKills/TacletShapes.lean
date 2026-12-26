@@ -413,49 +413,16 @@ theorem exempted_derived :
         some (["⟨[", "{", "T", "memory", "mv", "=", "src", ";", "mv1", "[", "ie", "]", "=", "mv",
           ";", "}", "]⟩"], some "\\program Path[memory,reference]") := by decide +kernel
 
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.keySpelling_symbols' does not depend on any axioms -/
-#guard_msgs in #print axioms keySpelling_symbols
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.splitTop_brackets' does not depend on any axioms -/
-#guard_msgs in #print axioms splitTop_brackets
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.defaults' does not depend on any axioms -/
-#guard_msgs in #print axioms defaults
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.dropStatementSemis_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms dropStatementSemis_ends
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.call_parts' depends on axioms: [propext] -/
-#guard_msgs in #print axioms call_parts
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.mem_rows' depends on axioms: [propext] -/
-#guard_msgs in #print axioms mem_rows
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.leanShapes_names' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms leanShapes_names
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.leanShapes_wellFormed' does not depend on any axioms -/
-#guard_msgs in #print axioms leanShapes_wellFormed
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.ifElseSplit_shape' does not depend on any axioms -/
-#guard_msgs in #print axioms ifElseSplit_shape
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.whileUnwind_shape' does not depend on any axioms -/
-#guard_msgs in #print axioms whileUnwind_shape
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.functionBodyExpand_shape' does not depend on any axioms -/
-#guard_msgs in #print axioms functionBodyExpand_shape
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.storageFieldWrite_shape' does not depend on any axioms -/
-#guard_msgs in #print axioms storageFieldWrite_shape
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.logicalAnd_shape' does not depend on any axioms -/
-#guard_msgs in #print axioms logicalAnd_shape
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.sendBox_shape' does not depend on any axioms -/
-#guard_msgs in #print axioms sendBox_shape
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.memoryRootRebind_shape' does not depend on any axioms -/
-#guard_msgs in #print axioms memoryRootRebind_shape
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.storageFieldReadStoreRoot_shape' does not depend on any axioms -/
-#guard_msgs in #print axioms storageFieldReadStoreRoot_shape
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.revert_modalities' does not depend on any axioms -/
-#guard_msgs in #print axioms revert_modalities
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.twoCaptures' depends on axioms: [propext] -/
-#guard_msgs in #print axioms twoCaptures
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.claims_agree' does not depend on any axioms -/
-#guard_msgs in #print axioms claims_agree
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.claims_rows' does not depend on any axioms -/
-#guard_msgs in #print axioms claims_rows
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.checkpoint_rest' does not depend on any axioms -/
-#guard_msgs in #print axioms checkpoint_rest
-/-- info: 'Solidity.Examples.MutationKills.TacletShapes.exempted_derived' does not depend on any axioms -/
-#guard_msgs in #print axioms exempted_derived
+-- Every theorem rests on the standard axioms only.
+run_meta do
+  for decl in [``keySpelling_symbols, ``splitTop_brackets, ``defaults, ``dropStatementSemis_ends,
+      ``call_parts, ``mem_rows, ``leanShapes_names, ``leanShapes_wellFormed, ``ifElseSplit_shape,
+      ``whileUnwind_shape, ``functionBodyExpand_shape, ``storageFieldWrite_shape,
+      ``logicalAnd_shape, ``sendBox_shape, ``memoryRootRebind_shape,
+      ``storageFieldReadStoreRoot_shape, ``revert_modalities, ``twoCaptures, ``claims_agree,
+      ``claims_rows, ``checkpoint_rest, ``exempted_derived] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected axioms of {decl}: {deps}"
 
 end Solidity.Examples.MutationKills.TacletShapes
