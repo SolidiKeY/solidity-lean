@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/HexDigit.lean:Solidity.Examples.TotalSpecs.HexDigit.hexDigit_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HexDigit.lean:Solidity.Examples.TotalSpecs.HexDigit.hexDigitRun_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HexDigit.lean:Solidity.Examples.TotalSpecs.HexDigit.hexDigitTarget_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HexDigit.lean:Solidity.Examples.TotalSpecs.HexDigit.hexFrame_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HexDigit.lean:Solidity.Examples.TotalSpecs.HexDigit.not_total_digitsOnly": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HexDigit.lean:Solidity.Examples.TotalSpecs.HexDigit.same_digit_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HexDigit.lean:Solidity.Examples.TotalSpecs.HexDigit.spec_hexDigit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
