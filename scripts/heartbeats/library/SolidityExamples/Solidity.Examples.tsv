@@ -1018,6 +1018,7 @@ TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
+TotalSpecs.BondingCurve	142367	c06a57018b78f631
 TotalSpecs.Burnable	1548546	c06a57018b78f631
 TotalSpecs.CappedSupply	308057	c06a57018b78f631
 TotalSpecs.CeilDiv	321601	c06a57018b78f631
@@ -1041,8 +1042,10 @@ TotalSpecs.FixedRateVault	443048	c06a57018b78f631
 TotalSpecs.FunctionModifier	361322	c06a57018b78f631
 TotalSpecs.HardhatToken	455918	c06a57018b78f631
 TotalSpecs.HexDigit	220842	c06a57018b78f631
+TotalSpecs.InsertionSort	85306	c06a57018b78f631
 TotalSpecs.KingOfEther	457956	c06a57018b78f631
 TotalSpecs.LinearInterest	273960	c06a57018b78f631
+TotalSpecs.LinearSearch	55311	c06a57018b78f631
 TotalSpecs.LinkedList	123032	c06a57018b78f631
 TotalSpecs.Log2	35716	c06a57018b78f631
 TotalSpecs.MinMax	612180	c06a57018b78f631
@@ -1059,6 +1062,7 @@ TotalSpecs.OpenWordOperations	179741	c06a57018b78f631
 TotalSpecs.Ownable2Step	328195	c06a57018b78f631
 TotalSpecs.PaymentSplitter	106415	c06a57018b78f631
 TotalSpecs.Queue	180420	c06a57018b78f631
+TotalSpecs.Reverse	100153	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
 TotalSpecs.Saturating	632402	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
