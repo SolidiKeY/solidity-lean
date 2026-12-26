@@ -399,7 +399,6 @@ import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.Coin
-import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.FixedRateVault
@@ -619,6 +618,7 @@ import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.Fibonacci
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
+import Solidity.Examples.TotalSpecs.Fund
 import Solidity.Examples.TotalSpecs.HardhatToken
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.InsertionSort
