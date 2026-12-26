@@ -59,11 +59,13 @@ open ElabAgree.HoistBuiltinDecreases (OutputsWithin)
 
 /-- The expressions that the landed theorems ask to be `quiet`: a statement's own ones, but
 only the place of `x = e++;`, the receiver and amount of a `send` or a `transfer`, and a
-lowered loop's condition and clauses. -/
+lowered loop's condition and clauses. Of any other call none: `StmtDecreases.transfer` covers
+the entries where the passes pack the callee. -/
 def quietOwn : RawStmt → List RawExpr
   | .assignIncDec _ _ e => [e]
   | .send _ _ r a _ => [r, a]
   | .call (.field r "transfer") [a] => [r, a]
+  | .call .. => []
   | .loop a c _ => loopHoists a c
   | s => s.exprs
 
