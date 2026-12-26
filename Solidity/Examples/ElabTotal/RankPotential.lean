@@ -5,6 +5,9 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Laye
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowNode
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Named
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Names
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -137,5 +140,9 @@ example : potential C (.callRet callValueName [.name "h", x] none 256 false fals
 #guard_msgs in #print axioms Args.call
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.narrowPure_pass' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms narrowPure_pass
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.orderNamed_pass' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms orderNamed_pass
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.field_pass' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms field_pass
 
 end Solidity.Examples.ElabTotal.RankPotential
