@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.PathIntSeparation
+import Solidity.Yul.Views.PathIntLengthCodec
 import Solidity.Yul.Views.IntPayloadInverse
 import Solidity.Yul.Views.PackedDynamicValues
 
