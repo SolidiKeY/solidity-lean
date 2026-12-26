@@ -1,6 +1,6 @@
 import Solidity.Examples.Tactics.Operators
 import Lean
-import Solidity.Automation.H28.Prove
+import Solidity.Automation.Benchmark.Prove
 
 open Lean Elab Term Command Meta
 set_option Elab.async false

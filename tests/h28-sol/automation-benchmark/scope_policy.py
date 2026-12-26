@@ -14,7 +14,7 @@ def untracked_paths(cwd):
  return lines(cwd,'ls-files','--others','--exclude-standard')
 
 def allowed_path(path):
- return path.startswith('Solidity/Automation/H28/') or path.startswith('tests/h28-sol/automation-benchmark/') or path=='docs/feature-work/h28-automation-benchmark.md'
+ return path.startswith('Solidity/Automation/Benchmark/') or path.startswith('tests/h28-sol/automation-benchmark/') or path=='docs/feature-work/h28-automation-benchmark.md'
 
 def scope_violations(reference,cwd):
  return [p for p in changed_paths(reference,cwd)+untracked_paths(cwd) if not allowed_path(p)]

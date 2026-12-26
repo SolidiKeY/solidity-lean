@@ -68,7 +68,7 @@ def main(argv=None):
         if state["runtime_gate_pass"] or state["audit_calculus"]["merged"]:
             raise ValueError("historical reconciliation must retain its unaccepted/unmerged status")
         for name in ["tests/h28-sol/automation-benchmark/ContextControls.lean",
-                     "Solidity/Automation/H28/Context.lean", "lean-toolchain"]:
+                     "Solidity/Automation/Benchmark/Context.lean", "lean-toolchain"]:
             committed = subprocess.check_output(["git", "show", "HEAD:" + name], cwd=repo)
             if committed != (repo / name).read_bytes():
                 raise ValueError(f"live source differs from HEAD: {name}")

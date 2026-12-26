@@ -1,6 +1,6 @@
 import Solidity.Examples.Chains.Storage
 import Lean
-import Solidity.Automation.H28.Chain
+import Solidity.Automation.Benchmark.Chain
 
 open Lean Elab Term Command Meta
 set_option Elab.async false

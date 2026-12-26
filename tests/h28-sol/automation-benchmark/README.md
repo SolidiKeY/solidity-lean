@@ -1,6 +1,7 @@
 # H28 compact integration controls
 
-The published `Solidity.Automation.H28` modules provide additive opt-in wrappers.
+The published `Solidity.Automation.Benchmark` modules (namespace
+`Solidity.Automation.H28`) provide additive opt-in wrappers.
 This increment adds portable measurement/scope utilities and seven self-contained
 smoke fixtures. It does not reproduce the historical full benchmark or make a new
 performance claim. The original rejection and timing limitations remain binding.

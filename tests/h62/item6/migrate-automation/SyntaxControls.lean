@@ -1,5 +1,5 @@
-import Solidity.Automation.H28.Chain
-import Solidity.Automation.H28.Prove
+import Solidity.Automation.Benchmark.Chain
+import Solidity.Automation.Benchmark.Prove
 import Lean
 
 /-! Every original syntax form and malformed argument controls.

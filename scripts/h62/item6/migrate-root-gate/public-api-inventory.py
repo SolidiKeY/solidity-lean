@@ -18,6 +18,8 @@ import sys
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[4]
 BASE = "c6f550e281a7e5affa9a99bc2cdaed556dec00e4"
+# Paths at BASE of the producer files moved since.
+BASE_PATHS = {"Solidity/Automation/Benchmark/Context.lean": "Solidity/Automation/H28/Context.lean"}
 NAME = re.compile(r"(?:Solidity\.|H78Compat\.|_private\.).+")
 SIGNATURE_KEYS = {"old_signature", "new_signature", "legacy_signature", "shim_signature", "old_type_repr", "new_type_repr", "replacement_signature"}
 KEYWORDS = re.compile(r"H78|generated|public.API|shim|axiom|failed|failure|STOP|timeout", re.I)
@@ -146,10 +148,10 @@ def headers(text):
 
 
 def producer_rows(revision):
-    paths = ["Solidity/Syntax/Raw.lean", "Solidity/Automation/H28/Context.lean", "Solidity/Roadmap/Contracts.lean", "Solidity/Frontend/Checked/Token.lean", "Solidity/Language/FixedPoint.lean", "Solidity/Hash/CollisionBound.lean", "Solidity/Precompiles/Bls12381.lean", "Bridge/SolidityBridge.lean"]
+    paths = ["Solidity/Syntax/Raw.lean", "Solidity/Automation/Benchmark/Context.lean", "Solidity/Roadmap/Contracts.lean", "Solidity/Frontend/Checked/Token.lean", "Solidity/Language/FixedPoint.lean", "Solidity/Hash/CollisionBound.lean", "Solidity/Precompiles/Bls12381.lean", "Bridge/SolidityBridge.lean"]
     result = []
     for path in paths:
-        original = subprocess.check_output(["git", "show", BASE+":"+path], cwd=ROOT)
+        original = subprocess.check_output(["git", "show", BASE+":"+BASE_PATHS.get(path, path)], cwd=ROOT)
         current = subprocess.check_output(["git", "show", revision+":"+path], cwd=ROOT)
         require((ROOT/path).read_bytes() == current, "producer file differs from recorded revision")
         before, after = headers(original.decode()), headers(current.decode())

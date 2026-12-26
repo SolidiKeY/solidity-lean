@@ -5,7 +5,6 @@
   "Bridge/v13-serial.lakefile.toml",
   "Bridge/vendor/EvmYul/h7-bounded-scanner-padding-pin.json",
   "Bridge/vendor/EvmYul/h7-bounded-scanner-padding.patch",
-  "Solidity/Automation/H28",
   "Solidity/Examples/Roadmap/V16",
   "Solidity/Lowering/G16",
   "Solidity/Lowering/G17",

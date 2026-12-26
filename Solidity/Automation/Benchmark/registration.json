@@ -2,10 +2,10 @@
   "status": "Already centrally integrated; compact scripts and smoke fixtures are self-contained",
   "base": "6f3eedf0788ee1f8a3bcf230558c712ecdca04d5",
   "root": "Solidity.lean",
-  "area": "Automation.H28",
+  "area": "Automation.Benchmark",
   "modules": [
     {
-      "module": "Solidity.Automation.H28.Context",
+      "module": "Solidity.Automation.Benchmark.Context",
       "kind": "opt-in tactic context",
       "declarations": [
         "codegenContext",
@@ -15,7 +15,7 @@
       "module_map_row": "Boolean-only Core.Context transformation and universal cached-context preservation lemmas."
     },
     {
-      "module": "Solidity.Automation.H28.Prove",
+      "module": "Solidity.Automation.Benchmark.Prove",
       "kind": "opt-in tactic front end",
       "declarations": [
         "tacticSolH28Prove",
@@ -24,7 +24,7 @@
       "module_map_row": "Original sol_prove delegation under codegenContext; existing owner imports required."
     },
     {
-      "module": "Solidity.Automation.H28.Chain",
+      "module": "Solidity.Automation.Benchmark.Chain",
       "kind": "opt-in tactic front end",
       "declarations": [
         "tacticSolH28Chain",
