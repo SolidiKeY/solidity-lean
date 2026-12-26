@@ -5,7 +5,7 @@ import Solidity.Semantics.Surface.LowerCorrect.DoWhile
 
 namespace Solidity
 
-/-- Loop lowering preserves the run of every typed surface program. -/
+/-- Whenever loop lowering succeeds, it preserves the run of the typed surface program. -/
 theorem XProg.lowerLoops_correct : LowerLoopsCorrect :=
   XLower.lowerLoopsCorrect_of_cases fun C =>
     ⟨XLower.stmtCases C, XLower.seqCases C, XLower.forCase, XLower.doWhileCase C⟩
