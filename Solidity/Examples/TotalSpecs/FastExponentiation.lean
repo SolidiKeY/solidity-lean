@@ -462,23 +462,13 @@ theorem reverts_256 : Prog.run (enter2 (uintOfNat 256)) powerBody = .error .reve
     | error => exact fun hF => congrArg _ (Option.some.inj hF)
     | ok => exact nofun
 
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.RunTotalSpec.toTotalSpec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms RunTotalSpec.toTotalSpec
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.square_step' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms square_step
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.power_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms power_total
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.power_returns_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms power_returns_iff
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.power_naturalSpec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms power_naturalSpec
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.power_keeps_storage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms power_keeps_storage
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.power_zero_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms power_zero_zero
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.returns_255' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms returns_255
-/-- info: 'Solidity.Examples.TotalSpecs.FastExponentiation.reverts_256' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms reverts_256
+-- `#print axioms` of every headline theorem: at most the three standard axioms.
+open Lean Elab Command in run_elab do
+  for decl in [``RunTotalSpec.toTotalSpec, ``square_step, ``square_step_skip, ``loop_run,
+      ``power_total, ``power_returns_iff, ``power_naturalSpec, ``power_keeps_storage,
+      ``power_zero_zero, ``returns_255, ``reverts_256] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.FastExponentiation
