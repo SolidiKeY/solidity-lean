@@ -148,6 +148,10 @@ theorem bounded_accepted : status.Accepted Bounded := Machine.translate_isOk_iff
 /-- With the `requires`, `set` meets its obligation too. -/
 theorem bounded_set_spec : ⊢ spec[BoundedSpecified]{set} := by sol_auto
 
+/-- The obligations that need the machine's invariant, together: one axiom pin covers the three. -/
+theorem ranged : (⊢ spec[Specified]{cancel}) ∧ (⊢ spec[Specified]{reset}) ∧
+    ⊢ spec[BoundedSpecified]{set} := ⟨cancel_spec, reset_spec, bounded_set_spec⟩
+
 /-- `BoundedSpecified` without the machine's invariant. -/
 def BoundedUnranged : Contract := { BoundedSpecified with inv := [] }
 
@@ -230,10 +234,6 @@ theorem set_lines_weaker :
 #guard_msgs in #print axioms constructor_spec
 /-- info: 'Solidity.Examples.MachineSpec.Enum.get_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms get_spec
-/-- info: 'Solidity.Examples.MachineSpec.Enum.cancel_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms cancel_spec
-/-- info: 'Solidity.Examples.MachineSpec.Enum.reset_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms reset_spec
 /-- info: 'Solidity.Examples.MachineSpec.Enum.set_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms set_refuted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.cancel_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -242,8 +242,8 @@ theorem set_lines_weaker :
 #guard_msgs in #print axioms reset_refuted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.bounded_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms bounded_accepted
-/-- info: 'Solidity.Examples.MachineSpec.Enum.bounded_set_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms bounded_set_spec
+/-- info: 'Solidity.Examples.MachineSpec.Enum.ranged' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms ranged
 /-- info: 'Solidity.Examples.MachineSpec.Enum.bounded_set_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms bounded_set_refuted
 /-- info: 'Solidity.Examples.MachineSpec.Enum.stored_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
