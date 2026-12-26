@@ -336,19 +336,11 @@ theorem unguarded_not_total {Γ Γ' : Ctx} (ret : CallRet Γ [.val .uint] Γ')
     (frame : Fml Average Post) : ¬ TotalSpec ret averageBody .tt unguardedClause frame :=
   fun h => unguarded_not_box ret frame h.box
 
-/-- info: 'Solidity.Examples.TotalSpecs.Average.carry_words' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms carry_words
-/-- info: 'Solidity.Examples.TotalSpecs.Average.word_steps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms word_steps
-/-- info: 'Solidity.Examples.TotalSpecs.Average.average_floor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms average_floor
-/-- info: 'Solidity.Examples.TotalSpecs.Average.average_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms average_total
-/-- info: 'Solidity.Examples.TotalSpecs.Average.averageTarget_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms averageTarget_valid
-/-- info: 'Solidity.Examples.TotalSpecs.Average.averageTarget_proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms averageTarget_proved
-/-- info: 'Solidity.Examples.TotalSpecs.Average.unguarded_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms unguarded_not_total
+-- The results rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``carry_words, ``word_steps, ``average_floor, ``average_total, ``averageTarget_valid,
+      ``averageTarget_proved, ``unguarded_not_total] do
+    unless (← collectAxioms decl).all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected axioms of {decl}"
 
 end Solidity.Examples.TotalSpecs.Average
