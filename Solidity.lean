@@ -3589,6 +3589,7 @@ import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
 import Solidity.GhostSpec.Data
 import Solidity.GhostSpec.Expr
+import Solidity.GhostSpec.Place
 import Solidity.Goals
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
