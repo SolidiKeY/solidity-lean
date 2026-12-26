@@ -295,6 +295,7 @@ import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
@@ -302,7 +303,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
-import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2

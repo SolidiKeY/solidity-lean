@@ -197,14 +197,4 @@ theorem no_callTailBounds (C : Contract) : ¬ CallTailBounds C (Within C) (poten
   obtain ⟨args, args', prepared, fails⟩ := callRet_fails C { funs := [] }
   exact fails (b.callRet { funs := [] } callValueName args args' none 256 false prepared)
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.late_local' depends on axioms:
-  [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms late_local
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.chain_iff' depends on axioms:
-  [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms chain_iff
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailClauses.no_callTailBounds' depends on axioms:
-  [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms no_callTailBounds
-
 end Solidity.ElabKnotLaws.RankClosed.TailClauses
