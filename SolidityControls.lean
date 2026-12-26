@@ -970,6 +970,7 @@ import Solidity.Yul.Views.OwnedBoolDynamicControls
 import Solidity.Yul.Views.OwnedBoolDynamicFrameControls
 import Solidity.Yul.Views.OwnedBoolDynamicReadControls
 import Solidity.Yul.Views.PackedCellUpdateControls
+import Solidity.Yul.Views.PrimitiveDynamicBatchControls
 import Solidity.Yul.Views.PrimitiveDynamicBoundaryControls
 import Solidity.Yul.Views.PrimitiveDynamicFinalControls
 import Solidity.Yul.Views.PrimitiveDynamicFrameControls

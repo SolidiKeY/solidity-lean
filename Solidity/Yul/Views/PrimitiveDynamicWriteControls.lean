@@ -40,13 +40,13 @@ def pcSignedWrite := (pcBoolWrite.following? rfl 1000 pcSignedWriteWord).get pcs
 theorem pcsignedwrite_next : pcSignedWrite.nextRaw = pcSignedWriteRaw := pcBoolWrite.following_raw_at rfl pcboolwrite_next pcSignedWrite
 theorem pcsignedwrite_map : finiteEncode pcSignedWrite.next (pcSignedWrite.step.1.2.2.ex.world.accounts account).storage
     (fun q => pcSignedWrite.step.2.cells (complementKey false account q)) = some pcSignedWriteRaw := pcSignedWrite.reencode_at rfl pcsignedwrite_next
-theorem pc_written_integer_read {p t cursor} (h : PathIntHeader pcEnv p t cursor) (i : Nat)
+theorem pc_written_integer_owned_read {p t cursor} (h : PathIntHeader pcEnv p t cursor) (i : Nat)
     (member : h.element pcFixed account i ∈ pcLayout.inventory.snapshot pcFixed pcSignedWriteRaw) :
     (Source.readLoc packedStepFrame (Source.Loc.stor (τ := .int t) (h.elementPath i))).run pcSignedWrite.step.1.2 =
       (.ok (h.element_type i ▸ h.elementValue pcFixed account i (pcSignedWriteRaw (h.element pcFixed account i).slot)),pcSignedWrite.step.1.2) :=
   h.read_owned pcSignedWrite rfl pcsignedwrite_next _ rfl i member
 
-theorem pc_written_scalar_read {p k cursor} (h : PathScalarHeader pcEnv p k cursor) (i : Nat)
+theorem pc_written_scalar_owned_read {p k cursor} (h : PathScalarHeader pcEnv p k cursor) (i : Nat)
     (member : h.element pcFixed account i ∈ pcLayout.inventory.snapshot pcFixed pcSignedWriteRaw)
     (v : Source.Val pcEnv.layout (pcEnv.cellTy (h.elementPath i)))
     (decoded : (h.element pcFixed account i).codec.decode
@@ -57,27 +57,27 @@ theorem pc_written_scalar_read {p k cursor} (h : PathScalarHeader pcEnv p k curs
 
 theorem pc_integer_changed :
     (Source.readLoc (E := pcEnv) packedStepFrame (Source.Loc.stor (τ := .int pcI16) ⟨pcName "ss",[.index 0]⟩)).run pcSignedWrite.step.1.2 =
-      (.ok (.int (-32768) (by decide)),pcSignedWrite.step.1.2) := pc_written_integer_read pcS 0 (pc_integer_member pcSEntry pcS rfl _ 0 (by decide))
+      (.ok (.int (-32768) (by decide)),pcSignedWrite.step.1.2) := pc_written_integer_owned_read pcS 0 (pc_integer_member pcSEntry pcS rfl _ 0 (by decide))
 
 theorem pc_scalar_survives_integer_write :
     (Source.readLoc (E := pcEnv) packedStepFrame (Source.Loc.stor (τ := .bool) ⟨pcName "bs",[.index 0]⟩)).run pcSignedWrite.step.1.2 =
-      (.ok (.bool true),pcSignedWrite.step.1.2) := pc_written_scalar_read pcB 0 (pc_scalar_member pcBEntry pcB rfl _ 0 (by decide)) (.bool true) rfl
+      (.ok (.bool true),pcSignedWrite.step.1.2) := pc_written_scalar_owned_read pcB 0 (pc_scalar_member pcBEntry pcB rfl _ 0 (by decide)) (.bool true) rfl
 
 theorem pc_unsigned_survives_cross_writes :
     (Source.readLoc (E := pcEnv) packedStepFrame (Source.Loc.stor (τ := .int pcU24) ⟨pcName "us",[.index 10]⟩)).run pcSignedWrite.step.1.2 =
-      (.ok (.int 77 (by decide)),pcSignedWrite.step.1.2) := pc_written_integer_read pcU 10 (pc_integer_member pcUEntry pcU rfl _ 10 (by decide))
+      (.ok (.int 77 (by decide)),pcSignedWrite.step.1.2) := pc_written_integer_owned_read pcU 10 (pc_integer_member pcUEntry pcU rfl _ 10 (by decide))
 
 theorem pc_word_survives_cross_writes :
     (Source.readLoc (E := pcEnv) packedStepFrame (Source.Loc.stor (τ := .int .u256) ⟨pcName "ws",[.index 0]⟩)).run pcSignedWrite.step.1.2 =
-      (.ok (.int 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff (by decide)),pcSignedWrite.step.1.2) := pc_written_integer_read pcW 0 (pc_integer_member pcWEntry pcW rfl _ 0 (by decide))
+      (.ok (.int 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff (by decide)),pcSignedWrite.step.1.2) := pc_written_integer_owned_read pcW 0 (pc_integer_member pcWEntry pcW rfl _ 0 (by decide))
 
 theorem pc_bytes_survives_cross_writes :
     (Source.readLoc (E := pcEnv) packedStepFrame (Source.Loc.stor (τ := pcBytes.ty) ⟨pcName "ys",[.index 0]⟩)).run pcSignedWrite.step.1.2 =
-      (.ok (.fixedBytes [1,2,3] rfl),pcSignedWrite.step.1.2) := pc_written_scalar_read pcY 0 (pc_scalar_member pcYEntry pcY rfl _ 0 (by decide)) (.fixedBytes [1,2,3] rfl) rfl
+      (.ok (.fixedBytes [1,2,3] rfl),pcSignedWrite.step.1.2) := pc_written_scalar_owned_read pcY 0 (pc_scalar_member pcYEntry pcY rfl _ 0 (by decide)) (.fixedBytes [1,2,3] rfl) rfl
 
 theorem pc_address_survives_cross_writes :
     (Source.readLoc (E := pcEnv) packedStepFrame (Source.Loc.stor (τ := .address false) ⟨pcName "zs",[.index 0]⟩)).run pcSignedWrite.step.1.2 =
-      (.ok (.address ⟨0x1234,by decide⟩),pcSignedWrite.step.1.2) := pc_written_scalar_read pcZ 0 (pc_scalar_member pcZEntry pcZ rfl _ 0 (by decide)) (.address ⟨0x1234,by decide⟩) rfl
+      (.ok (.address ⟨0x1234,by decide⟩),pcSignedWrite.step.1.2) := pc_written_scalar_owned_read pcZ 0 (pc_scalar_member pcZEntry pcZ rfl _ 0 (by decide)) (.address ⟨0x1234,by decide⟩) rfl
 
 theorem pc_written_every_H (H : Source.HeapTy) (ok : Source.MemOK pcEnv H pcState) : Source.MemOK pcEnv H pcSignedWrite.step.1.2 :=
   pcSignedWrite.MemOK H (pcBoolWrite.MemOK H (pcBoolRegrow.MemOK H (pcBoolZero.MemOK H (pc_every_H H ok))))

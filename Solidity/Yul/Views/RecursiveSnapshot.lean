@@ -2,7 +2,7 @@ import Solidity.Yul.Views.RecursiveRootPaths
 import Solidity.Yul.Views.Generic.Plan
 
 /-! The one storage family: declared roots with nested structs and primitive dynamic
-arrays. Every earlier per-shape inventory is a `RecursiveStorageDeclaration.leaf` root here. -/
+arrays. A primitive root or primitive array is a `.leaf`; a struct with dynamic members is a `.strct`. -/
 namespace Solidity.Yul.Views
 
 /-- All enclosing fixed fields and headers occur ONCE. Both nested members and

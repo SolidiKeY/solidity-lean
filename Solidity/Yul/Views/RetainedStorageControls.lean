@@ -89,7 +89,7 @@ theorem rh_full_map : finiteEncode rhPlan.next (rhPlan.step.1.2.2.ex.world.accou
 theorem rh_sub_full_map : finiteEncode rhPlan.next ((rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).1.2.2.ex.world.accounts account).storage
     (fun q => (rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).2.cells (complementKey false account q))=some rhPlan.nextRaw := rhPlan.sub_reencode _ rfl
 
-theorem rh_caller_aliases_restored : (rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).1.2.1=agAliases.1 := by
+theorem rh_sub_aliases_restored : (rhPlan.subStep (Source.Locals.nil (D := agEnv.layout))).1.2.1=agAliases.1 := by
   rw [rhPlan.sub_nonstatic _ rfl]
   rfl
 

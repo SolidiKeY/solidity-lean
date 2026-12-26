@@ -16,7 +16,7 @@ namespace Solidity.Yul.Views
 /-- One object decoder and the laws of that decoder alone; no law mentions a writeback. -/
 structure InventoryCodec (E : Source.Env) where
   decode : InventoryDecoder E
-  /-- The exact types this decoder reads back, not a language admission. -/
+  /-- Types for which the laws below hold; not a language admission. -/
   Supported : Source.STy → Prop
   /-- A decoded object encodes to the bytes it was read from. -/
   decode_raw : ∀ {h : Source.Heap E.layout} (p : Placement h) (es : List (MixedHeapEntry p)) (τ : Source.STy)

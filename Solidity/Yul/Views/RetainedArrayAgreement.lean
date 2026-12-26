@@ -80,6 +80,8 @@ def RetainedArrayLayout.traversal {E τ b child active a} (r : @RetainedArrayLay
     subst same
     exact (r.snapshot_image fixed visits m image).trans ((image.source_view s m roots).symm.trans computed)
 
+/-- Checked writeback over a supplied image; `RetainedArrayLayout.snapshot_image` says that
+preparing the inventory yields the snapshot of that image. -/
 def retainedSnapshotWriteback {E τ b child active a} {r fixed visits length}
     (image : @RetainedArrayImage E τ b child active a r fixed visits length)
     (m : SlotView) (store : Source.Storage E.layout (E.lay a)) :=

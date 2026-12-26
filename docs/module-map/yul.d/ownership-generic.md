@@ -1,5 +1,5 @@
 | `Yul/Views/Generic/CheckedWrite.lean` | One checked storage write with its account, slot, static and rollback laws. |
-| `Yul/Views/Generic/Plan.lean` | Ownership plans over an explicit interface record of functions; the shared preparation, readback and following laws. |
+| `Yul/Views/Generic/Plan.lean` | Ownership plans over a `Traversal`: the shared preparation, following and batch laws, and the readback laws over an `OwnershipInterface`. |
 | `Yul/Views/Generic/InventoryCodec.lean` | `InventoryCodec`: one decoder of heap objects as an explicit record; writeback, unchanged view, replay, sequential and owner preparation laws of every memory profile. |
 | `Yul/Views/Generic/InventoryHistory.lean` | Chronological runs of supplied memory snapshots over any `InventoryCodec`: preserved facts, exact stopped suffix and replay. |
 | `Yul/Views/Generic/Interface.lean` | `OwnershipInterface`: the record a storage family supplies, its live inventory as `finiteView`, and the read and writeback laws. |

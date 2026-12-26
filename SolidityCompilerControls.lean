@@ -585,6 +585,7 @@ import Solidity.Yul.Views.NestedMappingControls
 import Solidity.Yul.Views.NewMemoryOperandControls
 import Solidity.Yul.Views.NominalInventoryReplayControls
 import Solidity.Yul.Views.OwnedBoolDynamicFrameControls
+import Solidity.Yul.Views.PrimitiveDynamicBatchControls
 import Solidity.Yul.Views.ReadControls
 import Solidity.Yul.Views.RecursiveDynamicSiblingControls
 import Solidity.Yul.Views.ReferenceDeleteControls

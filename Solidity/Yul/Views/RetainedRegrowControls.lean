@@ -43,7 +43,7 @@ theorem rh_child_commit_outer_revert : retainedRollback (retainedEnter rhPlan.be
     (retainedCommit (retainedEnter rhPlan.after rhHistory account 0 [] false) rhRegrow.after (rhHistory++[rhEvent])).2=
       (rhPlan.before,rhHistory) := rhPlan.retained_outer_rollback rhRegrow.toCheckedWrite rfl rhHistory [rhEvent]
 
-theorem rh_static_after_prefix : (rhRegrow.withStatic true).subStep (Source.Locals.nil (D := agEnv.layout))=
+theorem rh_static_prefix_state : (rhRegrow.withStatic true).subStep (Source.Locals.nil (D := agEnv.layout))=
     ((.error (.revert []),rhPlan.step.1.2),rhPlan.step.2) := (rhRegrow.withStatic true).sub_static _ rfl
 
 theorem rh_persistent_endTx : (companionEndTx rhRegrow.after).source.world=rhRegrow.after.source.world ∧
