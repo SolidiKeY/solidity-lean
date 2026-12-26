@@ -470,25 +470,13 @@ theorem refund_callback_iff {J : StateInv AccessRestriction} (hJ : J.pay = true)
 
 /-! ## Axioms: the standard ones only -/
 
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.changeOwner_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms changeOwner_total
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.disown_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms disown_total
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.disown_obligation_of_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms disown_obligation_of_total
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.disown_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms disown_not_total
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.disown_ge_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms disown_ge_bound
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.force_returns_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms force_returns_iff
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.force_entry_net' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms force_entry_net
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.forceOwnerChange_of_other' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms forceOwnerChange_of_other
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.forceOwnerChange_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms forceOwnerChange_refuted
-/-- info: 'Solidity.Examples.TotalSpecs.AccessRestriction.refund_callback_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms refund_callback_iff
+open Lean Elab Command in run_elab do
+  for decl in [``changeOwner_total, ``disown_total, ``disown_obligation_of_total,
+      ``disown_not_total, ``disown_ge_bound, ``band_zero_never, ``force_exact, ``force_above,
+      ``force_returns_iff, ``force_refund_refused, ``force_entry_returns_iff, ``force_entry_net,
+      ``forceOwnerChange_of_other, ``forceOwnerChange_refuted, ``refund_callback_iff] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.AccessRestriction
