@@ -4,12 +4,33 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.captured_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.captured_pair_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.captured_stays": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.coding_clash": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.coding_default": [
+  "Classical.choice",
+  "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.coding_uncounted_iff": [
   "Classical.choice",
   "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.memoryChain_fails": [
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.named_pair_fails": [

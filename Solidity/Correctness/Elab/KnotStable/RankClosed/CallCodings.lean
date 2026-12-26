@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 /-!
@@ -6,8 +7,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 `count P` counts the calls whose name `P sc` selects, for an arbitrary `P` that may read the scope:
 summed over the subexpressions of a hoist and over the arguments of a `callRet`, and the maximum over
-the expressions of a statement and of the statements nested in it. Unlike `phase` of the tested
-candidate it sums where that takes a maximum, and it adds nothing for the data of a custom error.
+the expressions of a statement and of the statements nested in it (`LoopCodings.calls` and
+`peak`). Unlike `phase` of the tested candidate it sums where that takes a maximum, and it adds
+nothing for the data of a custom error.
 
 * `noRise`: under `Uncounted P sc`, no call that `CallBoundsV2` names has a larger count than its
   parent `callRet`. This is the condition `CallLexLift.NoRise` on a first component, at every parent
@@ -18,14 +20,17 @@ candidate it sums where that takes a maximum, and it adds nothing for the data o
 * `coding_uncounted_iff`: the encoders and decoders, declared names excluded, meet all of
   `Uncounted` but its field `generated`, which is a premise on `FreshNames`. The default names meet
   it (`coding_default`); the prefix `erc` does not (`coding_clash`).
-* `named_stays`: the count never drops at `named`. `captured_drops`: it drops at `captured` where the
-  function value has a counted call; `captured_stays`: elsewhere it can stay equal. So where
-  the two clauses are known to fail at `RankPotential.potential`, the count in front does not pay for
-  them: `named_pair_fails` at the callees outside the scope but `#callValue`, `captured_pair_fails` at
-  the callees of cost one in a scope without functions.
-* `pairFalls_outside`: at the parents that are `Outside`, the other nine clauses hold for that pair;
-  `bounds_callValue`: at the callee `#callValue` all eleven do, where no fresh name
-  spells it. Both assume `Uncounted`.
+* `named_stays`: the count never drops at `named`. Where the generated name is not counted,
+  `captured_drops`: it drops at `captured` if the function value has a counted call, and
+  `captured_stays`: if not, it stays equal at one argument. So where the two clauses are known to
+  fail at `RankPotential.potential`, the count in front does not pay for them: `named_pair_fails` at
+  the callees outside the scope but `#callValue`, `captured_pair_fails` at the callees of cost one
+  in a scope without functions.
+* `pairFalls_outside`: under `Uncounted P sc`, at a parent that is `Outside`, the pair of the count
+  and that potential needs nothing beyond `named` and `captured`, which are hypotheses. Without
+  `Uncounted` other clauses can fail for the pair: `noRise_iff` says which names must not be counted.
+* `bounds_callValue`: under `Uncounted P sc`, at an `Outside` parent `#callValue(…)`, all eleven
+  clauses hold for that pair, provided no fresh name spells `#callValue`.
 
 A statement is counted by `RawStmt.exprs`, which does not list the call that a statement `f(a);`
 makes. No potential is proposed here, and `Solidity.Goals.elabKernelTotal` stays open.
@@ -34,65 +39,22 @@ namespace Solidity.ElabKnotLaws.RankClosed.CallCodings
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional
 open RankPotential RankCompose CallArm
 open CallLexLift (pair Falls NoRise)
+open LoopCodings (calls callsList calls_tuples most most_le peak peaks)
 
 /-! ## The count -/
-
-mutual
-/-- The calls in `e` of a name that `p` selects, over all subexpressions. -/
-def calls (p : String → Bool) : RawExpr → Nat
-  | .num _ | .name _ | .bool _ | .env _ => 0
-  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => calls p a
-  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => calls p a + calls p b
-  | .ternary a b c | .modular _ a b c => calls p a + calls p b + calls p c
-  | .call f as | .named f _ as => (if p f then 1 else 0) + callsList p as
-  | .tuple as => callsList p as
-termination_by structural e => e
-/-- The calls in a list. -/
-def callsList (p : String → Bool) : List RawExpr → Nat
-  | [] => 0
-  | a :: as => calls p a + callsList p as
-termination_by structural as => as
-end
-
-/-- The largest count in a list. -/
-def most (p : String → Bool) : List RawExpr → Nat
-  | [] => 0
-  | e :: es => max (calls p e) (most p es)
-
-mutual
-/-- The largest count at an expression of `s` or of a statement nested in `s`. -/
-def peak (p : String → Bool) : RawStmt → Nat
-  | .ite c t e => max (calls p c) (max (peaks p t) (peaks p e))
-  | .unchecked b | .checked _ b | .block b => peaks p b
-  | .tryCall r _ as _ ok err _ pnc other =>
-    max (most p (r :: as)) (max (peaks p ok) (max (peaks p err) (max (peaks p pnc) (peaks p other))))
-  | .whileLoop a c b | .doWhile a b c | .loop a c b => max (most p (a.exprs ++ [c])) (peaks p b)
-  | .forLoop a i c u b =>
-    max (most p (a.exprs ++ c.toList)) (max (peaks p i) (max (peaks p b) (peaks p u)))
-  | s => most p s.exprs
-termination_by structural s => s
-/-- The largest `peak` in a list of statements. -/
-def peaks (p : String → Bool) : List RawStmt → Nat
-  | [] => 0
-  | s :: ss => max (peak p s) (peaks p ss)
-termination_by structural ss => ss
-end
 
 /-- **The count of the calls that `P` selects**, for the three kinds of `Call`. -/
 def count (P : ElabScope → String → Bool) : Call → ElabScope → Nat
   | .hoist e, sc => calls (P sc) e
   | .callRet _ args .., sc => callsList (P sc) args
-  | .stmt s, sc => peak (P sc) s
+  | .stmt s, sc => peak (calls (P sc)) s
 
 variable {p : String → Bool} {n : Nat} {args as : List RawExpr}
 
-theorem most_le {es : List RawExpr} : most p es ≤ n ↔ ∀ e ∈ es, calls p e ≤ n := by
-  induction es <;> simp_all [most, Nat.max_le]
+private theorem calls_le {a : RawExpr} (h : a ∈ as) : calls p a ≤ callsList p as :=
+  calls_tuples p as a h
 
-theorem calls_le {a : RawExpr} (h : a ∈ as) : calls p a ≤ callsList p as := by
-  induction as <;> grind [callsList, List.not_mem_nil]
-
-theorem most_le_callsList : most p as ≤ callsList p as := most_le.mpr fun _ => calls_le
+private theorem most_le_callsList : most (calls p) as ≤ callsList p as := most_le.mpr fun _ => calls_le
 
 private theorem operand_le {e : RawExpr} (h : Operand args e) : calls p e ≤ callsList p args := by
   rcases h with h | ⟨z, rfl⟩
@@ -143,8 +105,8 @@ theorem destination (T : RawTy) (y : String) : count P (.stmt (.declMemory T y n
 
 /-- One test of a chain, on an operand. -/
 private theorem test_le {tag : RawExpr} {m : Nat} {s rest : RawStmt} (ht : calls p tag ≤ n)
-    (hs : peak p s ≤ n) (hr : peak p rest ≤ n) :
-    peak p (.ite (.binop .eqB tag (.num m)) [s] [rest]) ≤ n := by
+    (hs : peak (calls p) s ≤ n) (hr : peak (calls p) rest ≤ n) :
+    peak (calls p) (.ite (.binop .eqB tag (.num m)) [s] [rest]) ≤ n := by
   simp only [peak, peaks, calls]
   omega
 
@@ -157,7 +119,7 @@ theorem memoryChain (declared : ∀ g, sc.funs.any (·.1 == g) = true → P sc g
       count P (.callRet f args res w t c rn sf) sc := by
   induction cands with
   | nil =>
-    change peak _ (memoryFail sc) ≤ _
+    change peak (calls _) (memoryFail sc) ≤ _
     unfold memoryFail
     split
     · rename_i keep
@@ -181,7 +143,7 @@ theorem named (g : String) (as : List RawExpr) :
 
 /-- A call of an uncounted name counts at most its arguments. -/
 private theorem candidateCall_le [FreshNames] {y : String} (hy : p y = false) :
-    peak p (candidateCall res as y) ≤ callsList p as := by
+    peak (calls p) (candidateCall res as y) ≤ callsList p as := by
   have := most_le_callsList (p := p) (as := as)
   rcases res with _ | ⟨x, q⟩ <;> simp [candidateCall, peak, RawStmt.exprs, most, calls, hy, this]
 
@@ -192,7 +154,7 @@ theorem captured [FreshNames] (generated : ∀ k, P sc (seName k) = false) (h : 
   Nat.le_trans (candidateCall_le (generated k)) (Nat.le_add_left _ _)
 
 private theorem extCall_le {r : RawExpr} {g : String} {s : RawStmt} (h : GeneratedExtCall r g as s)
-    (hr : calls p r ≤ n) (ha : ∀ a ∈ as, calls p a ≤ n) : peak p s ≤ n := by
+    (hr : calls p r ≤ n) (ha : ∀ a ∈ as, calls p a ≤ n) : peak (calls p) s ≤ n := by
   have := most_le.mpr ha
   cases h <;> simp [peak, peaks, RawStmt.exprs, most, calls, Nat.max_le, hr, this]
 
@@ -239,8 +201,8 @@ theorem selectorChain {r sl : String} {m : Nat} {s : RawStmt} (ha : ∀ a ∈ as
 
 variable [FreshNames]
 
-/-- **No dispatch raises the count**, at any parent and scope: the condition that `CallLexLift` puts
-on the first component of a pair. -/
+/-- **Under `Uncounted P sc` no dispatch raises the count**, at any parent: the condition that
+`CallLexLift` puts on the first component of a pair. -/
 theorem noRise (C : Contract) (u : Uncounted P sc) (f : String) (args : List RawExpr)
     (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) :
     NoRise C (count P) sc f args res w rn (count P (.callRet f args res w t c rn sf) sc) where
@@ -337,14 +299,16 @@ theorem coding_clash : ¬ @Uncounted (.ofPrefixes "erc" "sp" "ie" "mv") coding {
 
 /-! ## The clauses that fail at the landed potential -/
 
-/-- `captured` drops the count where the function value has a counted call. -/
+/-- `captured` drops the count where the function value has a counted call and the generated name
+is not counted. -/
 theorem captured_drops {h : RawExpr} {k : Nat} (generated : P sc (seName k) = false)
     (counted : 0 < calls (P sc) h) :
     count P (.stmt (candidateCall res as (seName k))) sc <
       count P (.callRet f (h :: as) res w t c rn sf) sc :=
   Nat.lt_of_le_of_lt (candidateCall_le generated) (Nat.lt_add_of_pos_left counted)
 
-/-- Elsewhere the count can stay equal: with one argument it always does. -/
+/-- Where the function value has no counted call, and the generated name is not counted, the count
+stays equal with one argument. -/
 theorem captured_stays {h e : RawExpr} {k : Nat} (generated : P sc (seName k) = false)
     (silent : calls (P sc) h = 0) :
     count P (.stmt (candidateCall res [e] (seName k))) sc =
@@ -374,8 +338,9 @@ theorem captured_pair_fails (C : Contract) (P : ElabScope → String → Bool) {
 
 /-! ## The clauses that hold at the landed potential -/
 
-/-- **At a parent that is `Outside`, `named` and `captured` are all that the pair still needs**: the
-other nine clauses hold there. The two are hypotheses, since they fail at some parents. -/
+/-- **Under `Uncounted P sc`, at a parent that is `Outside`, `named` and `captured` are all that the pair
+still needs**: the other nine clauses hold there. The two are hypotheses, since they fail at some
+parents. -/
 theorem pairFalls_outside (C : Contract) (u : Uncounted P sc) {f : String} (h : Outside sc f c) {m n}
     (hm : m = count P (.callRet f args res w t c rn sf) sc)
     (hn : n = potential C (.callRet f args res w t c rn sf) sc)
@@ -413,8 +378,8 @@ theorem pairFalls_outside (C : Contract) (u : Uncounted P sc) {f : String} (h : 
     selectorChain := fun top r sl as m s ha hl hm hs =>
       low (keep.selectorChain top r sl as m s ha hl hm hs) (RankClosed.selectorChain room ha hm hs) }
 
-/-- **At a parent `#callValue(…)` all eleven clauses hold for the pair**, for fresh names that never
-spell `#callValue`. -/
+/-- **Under `Uncounted P sc`, at a parent `#callValue(…)` that is `Outside`, all eleven clauses hold for
+the pair**, for fresh names that never spell `#callValue`. -/
 theorem bounds_callValue (C : Contract) (u : Uncounted P sc)
     (fresh : ∀ k, seName k ≠ callValueName) (h : Outside sc callValueName c) :
     CallBoundsV2 C (pair (count P) (potential C)) sc callValueName args res w rn
@@ -433,6 +398,21 @@ theorem bounds_callValue (C : Contract) (u : Uncounted P sc)
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.named_pair_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms named_pair_fails
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.captured_pair_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms captured_pair_fails
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.captured_drops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms captured_drops
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.memoryChain_fails' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms memoryChain_fails
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.coding_default' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms coding_default
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.coding_clash' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms coding_clash
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.CallCodings.pairFalls_outside' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pairFalls_outside
