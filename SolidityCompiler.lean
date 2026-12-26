@@ -526,7 +526,7 @@ import Solidity.Frontend.Yul.Checks.Occurrences
 import Solidity.Frontend.Yul.Checks.ScopedSyntax
 import Solidity.Frontend.Yul.Checks.WordSyntax
 import Solidity.Frontend.Yul.Parsing
-import Solidity.GhostSpec.Place
+import Solidity.GhostSpec.Erase
 import Solidity.Goals
 import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
