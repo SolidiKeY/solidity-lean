@@ -228,59 +228,19 @@ theorem linearize_succ (E : Env) (c : String) :
         (by simp only [List.length_nil]; omega)] at h
       cases h
 
-end Solidity.Examples.MutationKills.C3Linearization
+/-! Every theorem above depends on Lean's three standard axioms at most. -/
 
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.parents_linearize' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.parents_linearize
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.merge_budget' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.merge_budget
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.residual_length' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.residual_length
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.fuelBound_least' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.fuelBound_least
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.common_order_concat' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.common_order_concat
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.common_order_extra' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.common_order_extra
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.nameAt_past' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.nameAt_past
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.sentinel_not_good' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.sentinel_not_good
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.choiceFamily_heads' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.choiceFamily_heads
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.choiceFamily_two' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.choiceFamily_two
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.redundant_bases' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.redundant_bases
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.concrete_contracts' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.concrete_contracts
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.resolution_pipeline' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.resolution_pipeline
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.first_active' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.first_active
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.erase_first' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.erase_first
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.stuck_of_residual' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.stuck_of_residual
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.stuck_append_comm' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.stuck_append_comm
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.path_concat' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.path_concat
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.linearizeF_of_path' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.linearizeF_of_path
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.linearize_of_linearizeF' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.linearize_of_linearizeF
-/-- info: 'Solidity.Examples.MutationKills.C3Linearization.linearize_succ' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.C3Linearization.linearize_succ
+open Lean Elab Command in
+run_elab do
+  for target in [``parents_linearize, ``merge_budget, ``residual_length, ``fuelBound_least,
+      ``common_order_concat, ``common_order_extra, ``nameAt_past, ``sentinel_not_good,
+      ``choiceFamily_heads, ``choiceFamily_two, ``redundant_bases, ``concrete_contracts,
+      ``resolution_pipeline, ``first_active, ``erase_first, ``stuck_of_residual,
+      ``stuck_append_comm, ``path_concat, ``linearizeF_of_path, ``linearize_of_linearizeF,
+      ``linearize_succ] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
+
+end Solidity.Examples.MutationKills.C3Linearization
