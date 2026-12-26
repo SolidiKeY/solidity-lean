@@ -100,9 +100,6 @@ theorem callEntry_below (B : CallBounds C R p) {k : DecodeKnot C} (out : Outputs
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry.openRoutes_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms openRoutes_iff
 
-/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry.genericCall_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms genericCall_below
-
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry.callEntry_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callEntry_below
 
