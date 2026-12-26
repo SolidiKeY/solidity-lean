@@ -19,4 +19,8 @@ inductive FixedDeclarationFields (E : Source.Env) : List Source.STy → Type whe
   | cons {τ τs} (head : FixedDeclaration E τ) (tail : FixedDeclarationFields E τs) : FixedDeclarationFields E (τ::τs)
 end
 
+theorem FixedDeclaration.no_dynamic_array {E τ} (d : FixedDeclaration E (.array .storage τ none)) : False := by
+  cases d with
+  | scalar _ supported => cases supported
+
 end Solidity.Yul.Views
