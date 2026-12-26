@@ -146,7 +146,7 @@ private theorem initialClause_mem (tr : m.translate C₀ = .ok C) :
 private theorem factClause_mem (tr : m.translate C₀ = .ok C) {a : Fact} (ha : a ∈ m.facts) :
     m.factClause a ∈ C.inv := by
   obtain ⟨-, rfl⟩ := Machine.translate_eq_ok_iff.1 tr
-  exact List.mem_append_right _ (List.mem_map_of_mem ha)
+  exact List.mem_append_right _ (.tail _ (List.mem_map_of_mem ha))
 
 private theorem initial_state (tr : m.translate C₀ = .ok C) {S : Name} (h : S ∈ m.initial) :
     S ∈ m.states C := by
