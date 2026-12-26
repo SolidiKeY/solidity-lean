@@ -40,18 +40,19 @@ Modules that build on this one, under `RankClosed/`, settle other bounds at `pot
 * `Early`: `erc7201` and `#bytesPrefix<n>`, in full (`potential_early`).
 * `Try`: the fields `own`, `clause` and `binder` of `TryBounds` hold, and `attempt`, `check` and
   `operand` fail at some entries (`attempt_fails`, `check_fails`, `operand_fails`).
-* `Dispatch`: `CallBounds` holds at a parent `#callValue`, for fresh names that never spell it
-  (`callBounds_callValue`), and its clause `named` fails at other parents (`named_fails`).
+* `Dispatch`: `CallBounds` holds at a parent `#callValue` that is not declared, for fresh names that
+  never spell it (`callBounds_callValue`), and its clause `named` fails at other parents (`named_fails`).
+  `DeclaredCallValue` has the bounds where `#callValue` is declared.
+* `TailClauses`: the exact inequalities of `callRet` and `dispatchTree`, both false as landed.
+* `ReceiverPush`: when `f(args).push(a);` decreases, and where it does not.
+* `SliceDecodeCosts`: most of what slices and `abi.decode` generate, and where the decoder fails
+  (`int256_fails`).
+* `EncoderCosts`: at the landed `C` no cutoff bounds the encoder's statements for every `AbiTy`
+  (`potential_encoding_unbounded`), and a potential in `Nat × Nat` that has the encoder's bounds.
 
 `potential` also fails the field `reason` of `StmtBounds`: the revert of `require(c, "m");` with a
-literal reason can cost as much as the statement (`Examples/ElabTotal/RankPotential.lean`).
-
-Open: no landed bound at `potential` covers initialized declarations, plain assignments, computed
-reasons, encoding, decoding or slices. Of a call statement only the call itself is bounded
-(`potential_callStatement`), not its preprocessed arguments.
-A potential in `Nat` that also descends from every loop to its body puts the encoder's
-statements below no cutoff common to all `AbiTy` (`HoistBuiltinDecreases.encoding_unbounded`,
-which does not say which types production reaches), so the encoder may need a second component.
+literal reason can cost as much as the statement (`Examples/ElabTotal/RankPotential.lean`). Of a call
+statement only the call itself is bounded (`potential_callStatement`), not its preprocessed arguments.
 
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
