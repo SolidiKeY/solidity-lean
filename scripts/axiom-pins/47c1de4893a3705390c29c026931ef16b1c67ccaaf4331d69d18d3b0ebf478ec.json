@@ -1,0 +1,18 @@
+{
+ "Solidity/Examples/Lowering/Loops/JumpFree.lean:Solidity.Examples.Lowering.Loops.JumpFree.effectful_lowered": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Loops/JumpFree.lean:Solidity.Examples.Lowering.Loops.JumpFree.effectful_not_direct": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Loops/JumpFree.lean:Solidity.Examples.Lowering.Loops.JumpFree.nest_lowered": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Loops/JumpFree.lean:Solidity.Examples.Lowering.Loops.JumpFree.twice_lowered": [
+  "Quot.sound",
+  "propext"
+ ]
+}
