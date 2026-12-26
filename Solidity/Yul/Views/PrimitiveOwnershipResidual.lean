@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.PrimitiveOwnershipStable
+import Solidity.Yul.Views.PrimitiveOwnershipBatch
 
 namespace Solidity.Yul.Views
 
