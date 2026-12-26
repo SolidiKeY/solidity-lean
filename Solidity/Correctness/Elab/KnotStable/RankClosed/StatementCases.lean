@@ -5,8 +5,8 @@ import Solidity.Correctness.Elab.KnotStable.TryDecreases
 
 `selected` concludes `StmtArmConditional.StmtSelectedDecreases C p`, the one assumption of
 the Stmt arm. It is **conditional**: on the inequalities that the landed family theorems ask for
-(`StmtBounds`, `TryBounds` at every `try`, `ReceiverPushBounds`), on `OutputsWithin R` at the
-measured knot, and on `OpenFamilies C p`, whose fields are the statement families without a
+(`StmtBounds`, `TransferBounds`, `TryBounds` at every `try`, `ReceiverPushBounds`), on
+`OutputsWithin R` at the measured knot, and on `OpenFamilies C p`, whose fields are the statement families without a
 landed theorem. No family is proved here, no potential is fixed, and
 `Solidity.Goals.elabKernelTotal` is not proved. The step `et3r-stmt-decrease-bounds-rest` is
 to prove the open families; `et3r-rank-closed-stmt` is to discharge every hypothesis at the
@@ -33,7 +33,8 @@ Theorems are in `StmtDecreases` unless qualified; the other names are fields of 
 | `pushIncDec`, `pushOpAssign` | the same names, outside `unchecked` | `pushIncDecLoud`, `pushOpAssignLoud`; inside `unchecked` `pushIncDecWrapping`, `pushOpAssignWrapping` |
 | `call`: `f(args).push(a)` | `ReceiverPushDecreases.receiverPush` | |
 | `call`: other `b.push(a)`, `b.push()`, `push` of more arguments | | `pushValue`, `pushEmpty`, `pushMany` |
-| `call`: `b.pop(…)`, `r.transfer(…)` | | `pop`, `transfer` |
+| `call`: `b.pop(…)` | | `pop` |
+| `call`: `r.transfer(…)` | `transfer`, for one argument | `transferLoud`; other argument counts `transferOther` |
 | `call`: a name, another member, any other callee | | `callName`, `callMember`, `callValue` |
 | `ite`, `require`, `assert` | `conditional`, `require`, `assert` | `iteLoud`, `requireLoud`, `assertLoud` |
 | `revert`, `revertMsg`, `assumeFalse`, `brk`, `cont`, `hole`, `ret` without a value | `inertStmt` | |
@@ -51,17 +52,18 @@ Theorems are in `StmtDecreases` unless qualified; the other names are fields of 
 namespace Solidity.ElabKnotLaws.RankClosed.StatementCases
 open Semantics ElabV2 ElabAgree
 open ElabAgree.StmtArmConditional (StmtSelectedDecreasesAt StmtSelectedDecreases)
-open ElabAgree.StmtDecreases (StmtBounds Prepared quiet loopHoists)
+open ElabAgree.StmtDecreases (StmtBounds Prepared quiet loopHoists requests)
 open ElabAgree.TryDecreases (TryBounds)
 open ElabAgree.ReceiverPushDecreases (ReceiverPushBounds)
 open ElabAgree.HoistBuiltinDecreases (OutputsWithin)
 
 /-- The expressions that the landed theorems ask to be `quiet`: a statement's own ones, but
-only the place of `x = e++;`, the receiver and amount of a `send`, and a lowered loop's
-condition and clauses. -/
+only the place of `x = e++;`, the receiver and amount of a `send` or a `transfer`, and a
+lowered loop's condition and clauses. -/
 def quietOwn : RawStmt → List RawExpr
   | .assignIncDec _ _ e => [e]
   | .send _ _ r a _ => [r, a]
+  | .call (.field r "transfer") [a] => [r, a]
   | .loop a c _ => loopHoists a c
   | s => s.exprs
 
@@ -78,6 +80,13 @@ abbrev Always (s : RawStmt) : Prop := ∀ sc st memo, StmtSelectedDecreasesAt C 
 /-- The selected decrease of `s` at the entries whose own expressions are not all `quiet`. -/
 abbrev Loud (s : RawStmt) : Prop :=
   ∀ sc st memo, LoudAt C sc st.1 s → StmtSelectedDecreasesAt C p s sc st memo
+
+/-- The inequality that `StmtDecreases.transfer` asks for, at every entry: the prepared receiver
+and amount of `r.transfer(a);`, when `quiet`, hand only smaller calls to the knot. -/
+def TransferBounds : Prop :=
+  ∀ r a r' a' Γ sc, Prepared C sc Γ (.call (.field r "transfer") [a]) (.call (.field r' "transfer") [a']) →
+    ∀ e, e = r' ∨ e = a' → quiet e = true → ∀ q ∈ requests C e,
+      p (.hoist q) sc < p (.stmt (.call (.field r "transfer") [a])) sc
 
 /-- **The statement families without a landed theorem**, one hypothesis each. -/
 structure OpenFamilies : Prop where
@@ -128,8 +137,10 @@ structure OpenFamilies : Prop where
   pushMany : ∀ b a a' args, Always C p (.call (.field b "push") (a :: a' :: args))
   /-- `b.pop(…);`, `b` a call or not. -/
   pop : ∀ b args, Always C p (.call (.field b "pop") args)
-  /-- `r.transfer(…);` -/
-  transfer : ∀ r args, Always C p (.call (.field r "transfer") args)
+  /-- `r.transfer(a);` -/
+  transferLoud : ∀ r a, Loud C p (.call (.field r "transfer") [a])
+  /-- `r.transfer(…);` of no argument or of several. -/
+  transferOther : ∀ r args, (∀ a, args ≠ [a]) → Always C p (.call (.field r "transfer") args)
   /-- `f(args);`, any call by name: a function, the constructor, a builtin or a function value. -/
   callName : ∀ f args, Always C p (.call (.name f) args)
   /-- `b.m(args);` for any other member: a builtin such as `abi.encode`, or a function value. -/
@@ -197,9 +208,9 @@ private theorem quiet_or_loud {s : RawStmt} {sc st memo}
     landed fun s' prep e he => (Bool.eq_false_or_eq_true _).resolve_right fun h =>
       calm ⟨s', prep, e, he, h⟩
 
-/-- Call statements, split by callee and, at `push`, by receiver and argument count. -/
+/-- Call statements, split by callee and, at `push` and `transfer`, by argument count. -/
 theorem call {R : RawExpr → RawExpr → Prop} (rest : OpenFamilies C p)
-    (push : ReceiverPushBounds C R p)
+    (value : TransferBounds C p) (push : ReceiverPushBounds C R p)
     (outputs : OutputsWithin R (knotWith (ElabV3.weightedRank C p) C))
     (f : RawExpr) (args : List RawExpr) : Always C p (.call f args) := by
   by_cases named : ∃ g, f = .name g
@@ -219,7 +230,14 @@ theorem call {R : RawExpr → RawExpr → Prop} (rest : OpenFamilies C p)
     by_cases isPop : m = "pop"
     · subst isPop; exact rest.pop b args
     by_cases isTransfer : m = "transfer"
-    · subst isTransfer; exact rest.transfer b args
+    · subst isTransfer
+      by_cases one : ∃ a, args = [a]
+      · obtain ⟨a, rfl⟩ := one
+        exact fun sc st memo => quiet_or_loud (rest.transferLoud b a sc st memo) fun calm =>
+          StmtDecreases.transfer b a sc st memo fun b' a' prep e he =>
+            have still := calm _ prep e (by simpa [quietOwn] using he)
+            ⟨still, value b a b' a' _ sc prep e he still⟩
+      · exact rest.transferOther b args fun a same => one ⟨a, same⟩
     exact rest.callMember b m args isPush isPop isTransfer
   exact rest.callValue f args (fun g same => named ⟨g, same⟩) fun b m same => member ⟨b, m, same⟩
 
@@ -227,6 +245,7 @@ theorem call {R : RawExpr → RawExpr → Prop} (rest : OpenFamilies C p)
 families and one hypothesis per open family. `R` relates an expression to what hoisting may
 return for it, as in `TryBounds` and `ReceiverPushBounds`. -/
 theorem selected {R : RawExpr → RawExpr → Prop} (bounds : StmtBounds C p)
+    (value : TransferBounds C p)
     (attempt : ∀ e g args rets ok err code pnc other sc,
       TryBounds C R p e g args rets ok err code pnc other sc
         (p (.stmt (.tryCall e g args rets ok err code pnc other)) sc))
@@ -281,7 +300,7 @@ theorem selected {R : RawExpr → RawExpr → Prop} (bounds : StmtBounds C p)
       exact quiet_or_loud (rest.pushIncDecLoud op b sc st memo mode) fun calm =>
         StmtDecreases.pushIncDec bounds op b sc st memo mode fun b' prep =>
           calm _ prep b' (by simp [quietOwn, RawStmt.exprs])
-  | call f args => exact call rest push outputs f args
+  | call f args => exact call rest value push outputs f args
   | assignIncDec x op e =>
     exact fun sc st memo => quiet_or_loud (rest.assignIncDecLoud x op e sc st memo) fun calm =>
       StmtDecreases.assignIncDec bounds x op e sc st memo fun x' e' prep =>
