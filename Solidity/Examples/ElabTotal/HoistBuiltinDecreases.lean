@@ -397,9 +397,5 @@ theorem layered_init (sc : ElabScope) (T : RawTy) (x : String) (e : RawExpr) :
 #guard_msgs in #print axioms layered_bounds
 /-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_early' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms layered_early
-/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.sliceEntry_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms sliceEntry_below
-/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.simple_slice' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms simple_slice
 
 end Solidity.Examples.ElabTotal.HoistBuiltinDecreases

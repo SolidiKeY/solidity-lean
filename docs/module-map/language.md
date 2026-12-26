@@ -298,6 +298,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/HoistBranchCongruence.lean` | [hoist-branch-agreement.md](language.d/hoist-branch-agreement.md) |  |
 | `Examples/ElabTotal/HoistBranchCongruence.lean` | [hoist-branch-agreement.md](language.d/hoist-branch-agreement.md) |  |
 | `Examples/ElabTotal/HoistBytesIndexEntry.lean` | [hoist-bytes-index-entry-cut.md](language.d/hoist-bytes-index-entry-cut.md) |  |
+| `Correctness/Elab/KnotStable/HoistCallTailDecreasesV2.lean`, `HoistCallTailDecreasesV2/` | [hoist-call-tail-bounds.md](language.d/hoist-call-tail-bounds.md) |  |
+| `Examples/ElabTotal/HoistCallTailDecreasesV2.lean` | [hoist-call-tail-bounds.md](language.d/hoist-call-tail-bounds.md) |  |
 | `Correctness/Elab/KnotStable/HoistCompoundAssignmentEntry.lean` | [hoist-compound-assignment-entry-cut.md](language.d/hoist-compound-assignment-entry-cut.md) |  |
 | `Examples/ElabTotal/HoistCompoundAssignmentEntry.lean` | [hoist-compound-assignment-entry-cut.md](language.d/hoist-compound-assignment-entry-cut.md) |  |
 | `Correctness/Elab/KnotStable/HoistConversionConditional.lean` | [hoist-conversion-cut-helper.md](language.d/hoist-conversion-cut-helper.md) |  |
@@ -488,6 +490,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Syntax/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
 | `Solidity/Examples/StringLaws.lean` | [string-length-laws.md](language.d/string-length-laws.md) |  |
+| `Syntax/Elab/Surface/CheckedLaws.lean` | [surface-checked-laws.md](language.d/surface-checked-laws.md) |  |
 | `Semantics/Surface/LowerCorrect/Thinned.lean` | [surface-lower-thinned.md](language.d/surface-lower-thinned.md) |  |
 | `Semantics/Surface/LowerCorrect/Thinning.lean` | [surface-thinning.md](language.d/surface-thinning.md) |  |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | [traced-integration.md](language.d/traced-integration.md) |  |
