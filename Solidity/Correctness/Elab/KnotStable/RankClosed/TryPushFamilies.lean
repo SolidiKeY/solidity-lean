@@ -103,10 +103,12 @@ structure PushConditions (f : String) (args : List RawExpr) (a : RawExpr) (sc : 
   (`ReceiverPush.first_lt`, `getter_lt`, `pushed_lt`). -/
   paid : ∀ Γ r b, Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) →
     PushPaid C sc n b r → ∀ i, PushRequest C R r b i → Stays d i sc m
-  /-- Every other request, where `PushPaid` does not hold. **Obstructions**: the passes raise an
-  argument of the getter (`ReceiverPush.getter_fails`, which also refutes `first`) or the pushed
-  argument (`ReceiverPush.pushed_fails`), or the pushed argument is a call of a declared function,
-  heavier than the statement's charge as written (`ReceiverPush.pushed_declared_fails`). -/
+  /-- Every other request, where `PushPaid` does not hold. **Obstructions**:
+  * the passes raise an argument of the getter (`ReceiverPush.getter_fails`, which also refutes
+    `first` for a getter named `f`);
+  * they raise the pushed argument (`ReceiverPush.pushed_fails`);
+  * the pushed argument is a call of a declared function, heavier than the statement's charge as
+    written (`ReceiverPush.pushed_declared_fails`). -/
   unpaid : ∀ Γ r b, Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) →
     ¬ PushPaid C sc n b r → ∀ i, PushRequest C R r b i → Falls d (potential C) i sc m n
 
@@ -133,7 +135,8 @@ theorem tryConditions_iff (sub : ∀ a a', R a a' → Within C a a') :
       (fun t ht => ?_) (fun t ht => .of_stays (h.own t ht) (Try.own_field t ht))
       (fun t ht => .of_stays (h.clause t ht) (Try.clause_field t ht))
       fun T x k hk => .of_stays (h.binder T x k hk) (Try.binder_field T x k hk)
-    · by_cases low : potential C (.hoist a) sc < potential C (.stmt (.tryCall e g args rets ok err code pnc other)) sc
+    · by_cases low : potential C (.hoist a) sc <
+          potential C (.stmt (.tryCall e g args rets ok err code pnc other)) sc
       · exact .of_stays (h.operand s' Γ prep a ha low i hi)
           (Nat.lt_of_le_of_lt (Try.request_le (TailLexLift.requests_mono sub hi)) low)
       · exact h.operandRaised s' Γ prep a ha low i hi
