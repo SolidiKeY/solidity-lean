@@ -19,7 +19,7 @@ theorem finiteMemoryStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
     cases hb : compileProg b (AliasEnv.toFrag _ K) body with
     | none => simp only [hb, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
     | some result =>
-      simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+      simp only [hb, Option.bind_eq_bind, Option.bind_some] at h
       cases h
       dsimp only [CompiledStmt.frag]
       rw [← AliasEnv.toFrag_ofFrag result.frag, ← AliasEnv.toFrag_restrict, AliasEnv.ofFrag_toFrag]
@@ -36,7 +36,7 @@ theorem finiteMemoryStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
         cases he : compileProg b (AliasEnv.toFrag _ K) e with
         | none => simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
         | some right =>
-          simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+          simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some] at h
           cases h
           dsimp only [CompiledStmt.frag]
           rw [← AliasEnv.toFrag_ofFrag left.frag, ← AliasEnv.toFrag_ofFrag right.frag,
@@ -56,7 +56,7 @@ theorem finiteMemoryStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
       cases hp : compileProg b head.frag P with
       | none => simp only [hs, hp, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
       | some tail =>
-        simp only [hs, hp, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+        simp only [hs, hp, Option.bind_eq_bind, Option.bind_some] at h
         cases h
         have ht := ihp (AliasEnv.ofFrag head.frag)
         rw [AliasEnv.toFrag_ofFrag] at ht
@@ -94,19 +94,26 @@ theorem finiteMemoryStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
   case revert =>
     intro K out h
     exact (finiteMemoryRevertSyntax_iff b ).mpr ⟨out, h, (AliasEnv.toFrag_ofFrag _).symm⟩
-  case assign =>
+  case assign r =>
     intro K out h
-    cases out with | mk F code cert =>
-      cases cert
-      exact (finiteMemoryStorageWriteSyntax_iff b _ _).mpr ⟨_, h, (AliasEnv.toFrag_ofFrag _).symm⟩
-  case assignNew =>
-    intro K out h
-    cases out with | mk F code cert =>
-      cases cert
-      exact (finiteMemoryNewArrayFieldSyntax_iff b _ _ _ _ _).mpr ⟨_, h, (AliasEnv.toFrag_ofFrag _).symm⟩
+    cases r with
+    | val v => exact (finiteMemoryStorageWriteSyntax_iff b _ _).mpr ⟨out, h, (AliasEnv.toFrag_ofFrag _).symm⟩
+    | _ => cases h
+  case assignNew R l n hn =>
+    cases R with
+    | array E => cases E with
+      | prim p => cases l with
+        | mem l => cases l with
+          | field q f hf =>
+            intro K out h
+            exact (finiteMemoryNewArrayFieldSyntax_iff b q f hf n hn).mpr ⟨out, h, (AliasEnv.toFrag_ofFrag _).symm⟩
+          | index => intro K out h; cases h
+        | store => intro K out h; cases h
+      | ref => intro K out h; cases h
+    | _ => intro K out h; cases h
   all_goals
     intro K out h
-    cases out with | mk F code cert => cases cert
+    cases h
 
 theorem finiteMemoryProgSyntax_of {Γ Δ : Ctx} (P : Prog C Γ Δ) :
     ∀ K (out : CompiledProg b (AliasEnv.toFrag Γ K) P),
@@ -126,7 +133,7 @@ theorem finiteMemoryProgSyntax_of {Γ Δ : Ctx} (P : Prog C Γ Δ) :
       cases ep : compileProg b head.frag P with
       | none => simp only [es, ep, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
       | some tail =>
-        simp only [es, ep, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+        simp only [es, ep, Option.bind_eq_bind, Option.bind_some] at h
         cases h
         have ht := ih (AliasEnv.ofFrag head.frag)
         rw [AliasEnv.toFrag_ofFrag] at ht

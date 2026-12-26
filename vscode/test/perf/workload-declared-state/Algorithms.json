@@ -1,0 +1,43 @@
+{
+ "schemaVersion": 2,
+ "family": "Algorithms",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/Algorithms/Reverse.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "95842440439abad1b5d49c2f8df325d4ae7e7a6a171b807d34db5e4ed4f6c715",
+    "fixture": "fixtures/Algorithms/Reverse.sol",
+    "fixtureSha256": "ef685332f26fb854bc05e71953eb06ba5820ce81e483c0cb6c28ace307455369"
+   },
+   "workload": {
+    "path": "Algorithms/ReverseState.sol",
+    "sha256": "c8571dc6fe1bb4ab57806f9d0045389c040b876b2daf667b47c32dc7db26c9e8"
+   },
+   "contract": "ReverseState",
+   "operations": [
+    {
+     "contract": "Reverse",
+     "signature": "reverse()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "values": [
+      "1",
+      "2",
+      "3"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}
