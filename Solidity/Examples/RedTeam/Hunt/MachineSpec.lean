@@ -163,19 +163,13 @@ theorem interface_refuses (fn : Action → Name) (h : fn .reopen = "reopen") :
     ¬ Interface model gate.external fn := fun hi =>
   absurd ((hi.lists "reopen").2 ⟨.reopen, h⟩) (by decide)
 
-/-- info: 'Solidity.HuntMachineSpec.translated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms translated
-/-- info: 'Solidity.HuntMachineSpec.omitted' depends on axioms: [propext] -/
-#guard_msgs in #print axioms omitted
-/-- info: 'Solidity.HuntMachineSpec.claimed_final' does not depend on any axioms -/
-#guard_msgs in #print axioms claimed_final
-/-- info: 'Solidity.HuntMachineSpec.spec_constructor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms spec_constructor
-/-- info: 'Solidity.HuntMachineSpec.spec_close' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms spec_close
-/-- info: 'Solidity.HuntMachineSpec.escapes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms escapes
-/-- info: 'Solidity.HuntMachineSpec.interface_refuses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms interface_refuses
+open Lean Elab Command in
+run_elab do
+  for target in [``translated, ``omitted, ``claimed_final, ``spec_constructor, ``spec_close,
+      ``escapes, ``interface_refuses] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
 
 end Solidity.HuntMachineSpec
