@@ -21,11 +21,15 @@ directory, which first builds whatever is out of date.
 
 Import parsing, areas, the goal list and closures are those of
 docs/audits/direction-tools/reachability/reach.py. The module of a goal's proof is found by its
-source lookup: a proof only a macro declares is not found, and its goal is listed as open. A
-declaration it finds must be in the environment, and its goal list must be the registered one.
+source lookup, which misses a proof only a macro declares: its goal can then be listed as open.
+Goals without a found proof are named on stderr. A declaration the lookup finds must be in the
+environment, and its goal list must be the registered one.
 
 If the copy lies under Solidity/ it is a module of its own snapshot, listed with the text being
-written. --types names the module that defines `Tree` (default Solidity.Goals.EndCleanup).
+written. A goal whose module imports the copy (a goal about the snapshot) is then listed as
+open without building its proof: that proof may fail on the old copy, and a new one must still
+be possible. --types names the module that defines `Tree` (default Solidity.Goals.EndCleanup);
+the copy imports it, so `committedTree` can use the copy only from another module.
 Exit 0 done, 1 stale copy, 2 usage or setup error.
 """
 import argparse
@@ -127,7 +131,7 @@ run_cmd do
     let status ← liftTermElabM <| withCurrHeartbeats <| Solidity.Goal.status e
     return Json.mkObj [("goal", toString e.decl), ("proof", toString e.proof),
       ("declared", env.contains e.proof), ("status", status.label)]
-  IO.FS.writeFile OUT (Json.arr rows).compress
+  IO.FS.writeFile @OUT@ (Json.arr rows).compress
 """
 
 # Defined in a section: its `open`s must not shorten the names in a printed type.
@@ -158,11 +162,11 @@ end
 
 
 def query(root, imports, source):
-    """The JSON that `source` writes to the file its OUT stands for."""
+    """The JSON that `source` writes to the file its @OUT@ stands for."""
     with tempfile.TemporaryDirectory(prefix="cleanup-tree-") as scratch:
         file, out = Path(scratch, "Query.lean"), Path(scratch, "out.json")
         header = "".join(f"import {m}\n" for m in ["Lean", *imports])
-        file.write_text(header + source.replace("OUT", quote(str(out))))
+        file.write_text(header + source.replace("@OUT@", quote(str(out))))
         run = subprocess.run(["lake", "lean", str(file), "--", "--tstack=131072"], cwd=root,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if run.returncode or not out.exists():
@@ -170,8 +174,11 @@ def query(root, imports, source):
         return json.loads(out.read_text())
 
 
-def read_goals(root, registry, homes):
-    """The open goals and the proof names, both sorted."""
+def read_goals(root, registry, homes, unread):
+    """The open goals, `unread` among them, and the proof names, both sorted."""
+    homes = {g["proof"]: homes[g["proof"]] for g in registry if g["proof"] in homes and g["goal"] not in unread}
+    missing = sorted(g["goal"] for g in registry if g["proof"] not in homes)
+    print(f"cleanup-tree: no proof read for {len(missing)} goals: {' '.join(missing)}", file=sys.stderr)
     rows = query(root, ["Solidity.Goals", *sorted(set(homes.values()) - {"Solidity.Goals"})], GOALS_QUERY)
     listed, seen = {(g["goal"], g["proof"]) for g in registry}, {(r["goal"], r["proof"]) for r in rows}
     if listed != seen:
@@ -179,7 +186,7 @@ def read_goals(root, registry, homes):
     for row in rows:
         if row["proof"] in homes and not row["declared"]:
             raise Failure(f"{homes[row['proof']]} does not declare {row['proof']}, though its source seems to")
-    return sorted(r["goal"] for r in rows if r["status"] != "proved"), sorted({r["proof"] for r in rows})
+    return sorted(r["goal"] for r in rows if r["status"] != "proved" or r["goal"] in unread), sorted({r["proof"] for r in rows})
 
 
 def read_statements(root, pinned):
@@ -188,7 +195,7 @@ def read_statements(root, pinned):
         by_home[s["module"]].append(s["decl"])
     out = []
     for home, decls in sorted(by_home.items()):
-        call = f"#observe_statements {quote(home)} OUT {' '.join(map(quote, decls))}\n"
+        call = f"#observe_statements {quote(home)} @OUT@ {' '.join(map(quote, decls))}\n"
         for decl, row in zip(decls, query(root, [home], STATEMENTS_QUERY + call), strict=True):
             if "missing" in row:
                 raise Failure(f"the pinned {decl} {row['missing']} in {home}")
@@ -235,7 +242,9 @@ def snapshot(root, pins_path, types, target):
         modules[own] = {"imports": [types], "lines": 0}
     pins = read_pins(pins_path, modules)
     registry = reach.goals(texts, {p: module_of(p) for p in texts})
-    goals = read_goals(root, registry, proof_homes(texts, registry))
+    graph = {m: v["imports"] for m, v in modules.items()}
+    unread = {g["goal"] for g in registry if own in reach.closure(graph, [g["module"]])}
+    goals = read_goals(root, registry, proof_homes(texts, registry), unread)
     data = types, modules, *goals, read_statements(root, pins["statements"])
     if own:  # the count is a digit string on one line, so filling it in moves no line
         modules[own]["lines"] = render(*data).count("\n")
@@ -287,7 +296,7 @@ def cone(root, pins_path):
 
 
 def first_difference(old, new):
-    old, new = old.splitlines(), new.splitlines()
+    old, new = old.split("\n"), new.split("\n")
     at = next((i for i, (a, b) in enumerate(zip(old, new)) if a != b), min(len(old), len(new)))
     line = lambda rows: rows[at] if at < len(rows) else "(end of file)"
     return f"line {at + 1}\n  committed: {line(old)}\n  now:       {line(new)}"

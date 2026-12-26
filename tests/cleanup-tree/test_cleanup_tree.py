@@ -42,6 +42,9 @@ FILES = {
     "Solidity/Goals.lean": "import Solidity.Goals.Balance\nimport Solidity.Goals.EndCleanup\n",
     "Solidity/Examples/Shop/Top.lean": "import Solidity.Examples.Shop.Base\n",
     "Solidity/Examples/Shop/Base.lean": "import Solidity.Dead\n",
+    # Enough modules for a second batch of rows, and a file git ignores.
+    **{f"Solidity/Many/M{i}.lean": "" for i in range(70)},
+    "Solidity/Scratch/Ignored.lean": "import Solidity.Leaf\n",
     "lakefile.toml": 'name = "fixture"\n[[lean_lib]]\nname = "Solidity"\n',
 }
 PINS = {"statements": [{"decl": "Solidity.Ledger.quoted", "module": "Solidity.Ledger.Sum"},
@@ -55,7 +58,7 @@ def write_package(root):
     types = types[types.index("namespace Solidity.EndCleanup"):types.index("/-- A goal module, its checks")]
     files = {**FILES, "Solidity/Goals/EndCleanup.lean": types + "\nend Solidity.EndCleanup\n",
              "Solidity/Tools/Goal.lean": (REPO / "Solidity/Tools/Goal.lean").read_text(),
-             "lean-toolchain": (REPO / "lean-toolchain").read_text(), ".gitignore": ".lake\nlake-manifest.json\n"}
+             "lean-toolchain": (REPO / "lean-toolchain").read_text(), ".gitignore": ".lake\nSolidity/Scratch/\nlake-manifest.json\n"}
     for path, text in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text)
@@ -111,7 +114,7 @@ class CleanupTree(unittest.TestCase):
         check = self.scratch / "Check.lean"
         check.write_text(self.copy.read_text() + f"""
 open Solidity.EndCleanup {tool.SPACE}
-#guard tree.modules.length == {sum(p.startswith("Solidity") for p in FILES) + 2}
+#guard tree.modules.length == {sum(p.startswith("Solidity") for p in FILES) + 1}
 #guard (tree.modules.filter (area ·.name == "Ledger")).map (·.lines) == [3, 15]
 #guard tree.statements.map (·.decl) == ["Solidity.Ledger.assumed", "Solidity.Ledger.balanced", "Solidity.Ledger.quoted"]
 #guard (tree.statements.map (·.type))[2]! == "\\"a\\\\\\"b\\\\\\\\\\" = \\"a\\\\\\"b\\\\\\\\\\" ∧ Solidity.leaf = 3"
@@ -184,6 +187,42 @@ open Solidity.EndCleanup {tool.SPACE}
         self.assertEqual(done.returncode, 2)
         self.assertIn("does not declare Solidity.Ledger.balanced", done.stderr)
 
+    def test_goals_must_be_the_registered_ones(self):
+        source = FILES["Solidity/Goals/Balance.lean"] + "\nattribute [goal Solidity.Ledger.extra] Solidity.Goals.unproved\n"
+        done = self.run_tool(root=self.changed("Solidity/Goals/Balance.lean", source))
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("Solidity.Ledger.extra", done.stderr)
+
+    def test_long_types_are_printed_whole(self):
+        deep = "leaf" + " + 1)" * 80
+        source = FILES["Solidity/Ledger/Sum.lean"].replace("end Solidity.Ledger\n", (
+            f"def P (_ : Nat) : Prop := True\n\ntheorem withOUT : P ({'(' * 80}{deep}) := trivial\n\nend Solidity.Ledger\n"))
+        pins = self.with_pins(statements=[{"decl": "Solidity.Ledger.withOUT", "module": "Solidity.Ledger.Sum"}])
+        done = self.run_tool(root=self.changed("Solidity/Ledger/Sum.lean", source), pins=pins)
+        self.assertIn(f'"Solidity.Ledger.P (Solidity.leaf{" + 1" * 80})"', done.stdout, done.stderr)
+
+    def test_quote(self):
+        self.assertEqual(tool.quote('a"\\\n\t\x01⟨é'), r'"a\"\\\n\t\x01⟨é"')
+
+    def test_proof_about_the_copy_does_not_block_a_new_one(self):
+        root = self.changed("Solidity/Goals/Copy.lean", (
+            "import Solidity.Snapshot\nimport Solidity.Tools.Goal\n\nnamespace Solidity.Goals\n\n"
+            "@[goal Solidity.Copy.small]\ndef small : Prop :=\n"
+            "  (EndCleanup.Snapshot.modules.any (·.name == \"Solidity.Bad\")) = false\n\nend Solidity.Goals\n"))
+        (root / "Solidity/Copy.lean").write_text(
+            "import Solidity.Goals.Copy\n\ntheorem Solidity.Copy.small : Goals.small := by unfold Goals.small; decide\n")
+        with (root / "Solidity/Goals.lean").open("a") as index:
+            index.write("import Solidity.Goals.Copy\n")
+        copy, bad = root / "Solidity/Snapshot.lean", root / "Solidity/Bad.lean"
+        copy.write_text(self.copy.read_text())
+        bad.write_text("")
+        for _ in range(2):  # with Bad the proof fails, and the copy without it can still be made
+            done = self.run_tool("--out", copy, root=root)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn('"Solidity.Goals.small"', copy.read_text().split("def openGoals")[1].split("]")[0])
+            bad.unlink(missing_ok=True)
+        self.assertEqual(self.run_tool("--check", copy, root=root).returncode, 0)
+
     def test_copy_inside_the_tree_lists_itself(self):
         root = self.changed("Solidity/Dead.lean", FILES["Solidity/Dead.lean"])
         copy = root / "Solidity/Snapshot.lean"
@@ -195,16 +234,19 @@ open Solidity.EndCleanup {tool.SPACE}
     def test_cone(self):
         figures = json.loads(self.run_tool("--cone").stdout)
         self.assertEqual(figures["areas"]["Ledger"], {"modules": 2, "lines": 18, "outside": {"modules": 1, "lines": 3}})
-        self.assertEqual(figures["outside_library"]["names"], ["Solidity.Dead", "Solidity.Ledger"])
-        self.assertEqual(figures["library_outside_with_every_example"], {"modules": 1, "lines": 3})
+        self.assertEqual(figures["outside_library"]["names"][:2], ["Solidity.Dead", "Solidity.Ledger"])
+        self.assertEqual(figures["library_outside_with_every_example"], {"modules": 71, "lines": 3})
         shop = figures["example_options"]["Solidity.Examples.Shop"]
         self.assertEqual(shop, {"modules": 2, "lines": 2, "pins_needed": ["Solidity.Examples.Shop.Top"],
                                 "library_gained": {"modules": 1, "lines": 1}, "other_examples_gained": {"modules": 0, "lines": 0}})
         kept = json.loads(self.run_tool("--cone", pins=self.with_pins(keptExamples=["Solidity.Examples.Shop.Top"])).stdout)
-        self.assertEqual((kept["outside_library"]["names"], kept["outside_examples"]["names"]), (["Solidity.Ledger"], []))
+        self.assertEqual((kept["outside_library"]["names"][0], kept["outside_examples"]["names"]), ("Solidity.Ledger", []))
         # Without the pinned statement, its home is no root.
         bare = json.loads(self.run_tool("--cone", pins=self.with_pins(statements=[])).stdout)
         self.assertIn("Solidity.Ledger.Sum", bare["outside_library"]["names"])
+        # A pinned statement that proves no registered goal makes its home no root.
+        other = self.with_pins(statements=[{"decl": "Solidity.anything", "module": "Solidity.Dead"}])
+        self.assertIn("Solidity.Dead", json.loads(self.run_tool("--cone", pins=other).stdout)["outside_library"]["names"])
 
     def test_ambiguous_home(self):
         texts = {f"Solidity/{m}.lean": "theorem Solidity.twice : True := trivial\n" for m in "AB"}
