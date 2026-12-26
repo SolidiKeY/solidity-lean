@@ -932,6 +932,7 @@ import Solidity.Examples.Panic.SessionFrame
 import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
+import Solidity.Examples.PartialVerification.AssemblyLocal
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
