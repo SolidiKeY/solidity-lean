@@ -1,8 +1,9 @@
 import Solidity.Goals.SurfaceLoops
+import Solidity.Semantics.Surface.LowerCorrect
 
 open Solidity Solidity.Goals
 
-/-- info: open Solidity.Goals.lowerLoopsCorrectV2 ← Solidity.XProg.lowerLoops_correct plan ss4e-surface-lower-assembly -/
+/-- info: proved Solidity.Goals.lowerLoopsCorrectV2 ← Solidity.XProg.lowerLoops_correct plan ss4e-surface-lower-assembly -/
 #guard_msgs in
 #roadmap_goal lowerLoopsCorrectV2
 
