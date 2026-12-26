@@ -446,6 +446,7 @@ import Solidity.Correctness.Surface.VerifiedRuns
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.Docs.ProseCalibrated
+import Solidity.EndCleanup.ConeCheck
 import Solidity.Evm.Interpreter
 import Solidity.Evm.MemoryAllocExamples
 import Solidity.Evm.MemoryCallExamples
