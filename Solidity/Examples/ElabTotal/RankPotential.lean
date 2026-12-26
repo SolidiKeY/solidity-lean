@@ -1,0 +1,86 @@
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
+
+/-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
+`decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
+elaborated here. -/
+namespace Solidity.Examples.ElabTotal.RankPotential
+open Semantics ElabKnotLaws.RankPotential
+
+private def C : Contract where
+  vars := []
+  funs := [("f", { params := [], body := [] }), ("g", { params := [], body := [] })]
+
+private def x : RawExpr := .name "x"
+private def y : RawExpr := .name "y"
+
+/-- The weights of `x ** y`, `Person({age: x, account: y})`, `Person(y, x)` and `f(g(x))`:
+a named construction is above its positional call. -/
+example : [weight C (.binop .pow x y), weight C (.named "Person" ["age", "account"] [x, y]),
+    weight C (.call "Person" [y, x]), weight C (.call "f" [.call "g" [x]])] =
+    [65, 23, 21, 41] := by decide +kernel
+
+private def hoist (e : RawExpr) : Nat := potential C (.hoist e) { funs := [] }
+
+/-- Decreases of `potential` at `x ** y`, `Person({age: x, account: y})` and `f(g(x))`: the
+power loop, the positional call and the argument cost less. -/
+example : hoist (.call "Person" [y, x]) < hoist (.named "Person" ["age", "account"] [x, y]) ∧
+    hoist (.call "g" [x]) < hoist (.call "f" [.call "g" [x]]) ∧
+    potential C (.stmt (.whileLoop {} (.binop .lt (.name "i") y)
+      [.assign (.name "r") (.binop .mul (.name "r") x),
+       .assign (.name "i") (.binop .add (.name "i") (.num 1))])) { funs := [] } <
+      hoist (.binop .pow x y) := by
+  decide +kernel
+
+/-- `unchecked { r = x + y; }` is above `r = x +% y;`. -/
+example : potential C (.stmt (.assign (.name "r") (.binop .addW x y))) { funs := [] } <
+    potential C (.stmt (.unchecked [.assign (.name "r") (.binop .add x y)])) { funs := [] } := by
+  decide +kernel
+
+/-- `while (y) {}` costs as much as the loop it is lowered to: `StmtBounds.loop` fails there. -/
+example : potential C (.stmt (.whileLoop {} y [])) { funs := [] } =
+    potential C (.stmt (.loop {} y [])) { funs := [] } := by decide +kernel
+
+/-- `require(x[y] == b)`, with `x` a `bytes32`, hoists `uint8(#bytesIndex(x, y, 32))`, which costs
+more: `potential` does not decrease there (`own_conflict`). -/
+example : ¬ hoist (.call "uint8" [.call bytesIndexName [x, y, .num 32]]) <
+    potential C (.stmt (.require (.binop .eqB (.index x y) (.name "b")))) { funs := [] } := by
+  decide +kernel
+
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms named_redirect_conflict
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict' depends on axioms: [propext] -/
+#guard_msgs in #print axioms dispatch_literal_conflict
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.prepared_length_conflict' depends on axioms: [propext] -/
+#guard_msgs in #print axioms prepared_length_conflict
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.memberCount_named' depends on axioms: [propext] -/
+#guard_msgs in #print axioms memberCount_named
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.uncheck_weight' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms uncheck_weight
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_memberBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms potential_memberBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_structuralBounds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms potential_structuralBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.MemberBounds.version2' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms MemberBounds.version2
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_scopeBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms potential_scopeBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_ownBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms potential_ownBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.own_conflict' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms own_conflict
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.no_narrow_measure' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms no_narrow_measure
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.narrow_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms narrow_conflict
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_tailBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms potential_tailBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.undeclared_conflict' depends on axioms: [propext] -/
+#guard_msgs in #print axioms undeclared_conflict
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.receiver_conflict' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms receiver_conflict
+
+end Solidity.Examples.ElabTotal.RankPotential
