@@ -246,20 +246,13 @@ theorem drained_rolled_back :
 /-- `Passes` sees a failed `assert`. -/
 theorem drained_assert_fails : ¬ Passes sol{ assert(reserve == 0); } := by decide +kernel
 
--- `convert_total` rests on both callee specifications and both of its halves.
-/-- info: 'Solidity.Examples.TotalSpecs.Composed.convert_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms convert_total
-
-/-- info: 'Solidity.Examples.TotalSpecs.Composed.convert_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms convert_returns
-
-/-- info: 'Solidity.Examples.TotalSpecs.Composed.convertReturns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms convertReturns
-
-/-- info: 'Solidity.Examples.TotalSpecs.Composed.convert_not_total_covered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms convert_not_total_covered
-
-/-- info: 'Solidity.Examples.TotalSpecs.Composed.drained_rolled_back' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms drained_rolled_back
+-- The theorems rest on the standard axioms only; `convert_total` covers both callee
+-- specifications and both of its halves.
+open Lean Elab Command in run_elab do
+  for decl in [``convert_total, ``convert_returns, ``convertReturns, ``convert_not_total_covered,
+      ``drained_rolled_back] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.TotalSpecs.Composed
