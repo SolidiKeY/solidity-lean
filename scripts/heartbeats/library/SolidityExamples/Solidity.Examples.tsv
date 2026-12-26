@@ -1016,6 +1016,7 @@ TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
 TotalSpecs.Burnable	1548546	c06a57018b78f631
+TotalSpecs.CappedSupply	308057	c06a57018b78f631
 TotalSpecs.CeilDiv	321601	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
 TotalSpecs.ConstantProduct	229189	c06a57018b78f631
