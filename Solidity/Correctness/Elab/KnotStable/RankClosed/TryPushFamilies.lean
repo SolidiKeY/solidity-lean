@@ -201,6 +201,11 @@ theorem request_lt (sub : ∀ a a', R a a' → Within C a a') {sc : ElabScope} {
   | pushed received q =>
     exact ReceiverPush.pushed_lt paid (received_mono sub received) (TailLexLift.requests_mono sub q)
 
+/-- The call `i` falls below the statement `s` in the same scope, at `pair d (potential C)`. -/
+private abbrev FallsBelow (C : Contract) (d : Call → ElabScope → α) (i : Call) (s : RawStmt)
+    (sc : ElabScope) : Prop :=
+  Falls d (potential C) i sc (d (.stmt s) sc) (potential C (.stmt s) sc)
+
 /-- **The conditions are `ReceiverPushBoundsV2` at the pair**, for `R` within `Within C`: they
 suffice, and they ask nothing of `d` that the bounds do not. -/
 theorem pushConditions_iff (sub : ∀ a a', R a a' → Within C a a') :
@@ -210,9 +215,7 @@ theorem pushConditions_iff (sub : ∀ a a', R a a' → Within C a a') :
   constructor
   · intro h
     have all (f args a sc Γ r b) (prep : Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b)) (i)
-        (q : PushRequest C R r b i) : Falls d (potential C) i sc
-          (d (.stmt (pushOn (.call f args) a)) sc)
-          (potential C (.stmt (pushOn (.call f args) a)) sc) := by
+        (q : PushRequest C R r b i) : FallsBelow C d i (pushOn (.call f args) a) sc := by
       by_cases paid : PushPaid C sc (potential C (.stmt (pushOn (.call f args) a)) sc) b r
       · exact .of_stays ((h f args a sc).paid Γ r b prep paid i q) (request_lt sub paid q)
       · exact (h f args a sc).unpaid Γ r b prep paid i q
@@ -227,9 +230,7 @@ theorem pushConditions_iff (sub : ∀ a a', R a a' → Within C a a') :
           fun prep received i q => all f args a sc Γ r b prep i (.pushed received q) }
   · intro b f args a sc
     have all (Γ r x) (prep : Prepared C sc Γ (pushOn (.call f args) a) (pushOn r x)) (i)
-        (q : PushRequest C R r x i) : Falls d (potential C) i sc
-          (d (.stmt (pushOn (.call f args) a)) sc)
-          (potential C (.stmt (pushOn (.call f args) a)) sc) := by
+        (q : PushRequest C R r x i) : FallsBelow C d i (pushOn (.call f args) a) sc := by
       cases q with
       | first he q => exact rel_iff.mp (b.first f args a sc Γ r x prep _ he i q)
       | getter received => exact rel_iff.mp (b.getter f args a sc Γ r x _ _ _ prep received)
