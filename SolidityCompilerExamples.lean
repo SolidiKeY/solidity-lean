@@ -21,6 +21,7 @@ import Solidity.Examples.Correctness.Lowering.EmptyCallerInitial
 import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.CallDecreases
+import Solidity.Examples.ElabTotal.CallDecreasesV2
 import Solidity.Examples.ElabTotal.CallDispatchConditional
 import Solidity.Examples.ElabTotal.CallMemoryDispatch
 import Solidity.Examples.ElabTotal.DeclaredCallValue
@@ -28,6 +29,7 @@ import Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2
 import Solidity.Examples.ElabTotal.HoistAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
 import Solidity.Examples.ElabTotal.HoistCallTailDecreases
+import Solidity.Examples.ElabTotal.HoistCallTailDecreasesV2
 import Solidity.Examples.ElabTotal.HoistCompoundAssignmentEntry
 import Solidity.Examples.ElabTotal.HoistConditional
 import Solidity.Examples.ElabTotal.HoistConversionConditional
@@ -57,7 +59,7 @@ import Solidity.Examples.ElabTotal.StmtTraceExistence.Final
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
 import Solidity.Examples.ElabTotal.StmtTraceExistence.WeightedCut
-import Solidity.Examples.ElabTotal.TryDecreases
+import Solidity.Examples.ElabTotal.TryDecreasesV2
 import Solidity.Examples.ElabTotal.UncheckedClosedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedEntryAdmissionV2
 import Solidity.Examples.ElabTotal.UncheckedNegationEntryV2
