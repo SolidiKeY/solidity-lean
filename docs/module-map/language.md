@@ -268,6 +268,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Correctness/Elab/KnotStable/DeclaredCallValue/Witness.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Decode.lean` | [et3r-hoist-builtin-decode.md](language.d/et3r-hoist-builtin-decode.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | [et3r-rank-closed-loops.md](language.d/et3r-rank-closed-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Try.lean` | [et3r-rank-closed-try.md](language.d/et3r-rank-closed-try.md) |  |
