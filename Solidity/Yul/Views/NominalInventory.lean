@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.InventoryRealization
+import Solidity.Yul.Views.InventorySnapshot
 import Solidity.Yul.Views.NominalMemory
 
 /-! Nominal memory arrays in the typed whole-heap inventory. The declaration

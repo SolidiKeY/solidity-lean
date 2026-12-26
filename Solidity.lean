@@ -5930,6 +5930,7 @@ import Solidity.Yul.Views.InventoryObject
 import Solidity.Yul.Views.InventoryObjectLaws
 import Solidity.Yul.Views.InventoryOrder
 import Solidity.Yul.Views.InventoryRealization
+import Solidity.Yul.Views.InventorySnapshot
 import Solidity.Yul.Views.InventorySourceReads
 import Solidity.Yul.Views.InventoryTraversal
 import Solidity.Yul.Views.InventoryUnchanged

@@ -28,12 +28,6 @@ theorem inventory_entry_bounded {E : Source.Env} {h : Source.Heap E.layout} {p :
   rw [no] at found
   cases found
 
-/-- Compose concrete successful object encodings, preserving every raw byte. -/
-def reencodeInventory {E : Source.Env} {origin h : Source.Heap E.layout} {allocated : Placement origin} {p : Placement h} :
-    List (OwnedInventoryUpdate allocated p) → ByteView → ByteView
-  | [], m => m
-  | u::rest, m => u.object.image.encode (reencodeInventory rest m) (p.address u.entry.id)
-
 /-- Complete error results keep actual types, including a successful prefix. -/
 theorem runInventoryUpdates_types {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Heap E.layout}
     {allocated : Placement origin} {p : Placement h} (us : List (OwnedInventoryUpdate allocated p))

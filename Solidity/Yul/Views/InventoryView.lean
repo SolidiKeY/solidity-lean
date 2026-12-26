@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.InventoryRealization
+import Solidity.Yul.Views.InventorySnapshot
 
 namespace Solidity.Yul.Views
 
