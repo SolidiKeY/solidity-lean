@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
@@ -237,6 +237,41 @@ theorem no_bounds_for_all (p : Call → ElabScope → Nat) (S : RawStmt → Prop
     (.generated (.ternary (c' := choice) (.named "bool") x trivial
       (by simp [looping]))))
 
+/-- `uint x = 1;` at the concrete weight. -/
+theorem weight_decl (x : String) (sc st memo) :
+    StmtSelectedDecreasesAt C weight (.decl (.named "uint") x (some (.num 1))) sc st memo := by
+  suffices kept : ∀ Γ r', Prepared C sc Γ (.decl (.named "uint") x (some (.num 1)))
+      (.decl (.named "uint") x (some r')) → r' = .num 1 by
+    refine anyDecl (R := fun _ _ => True) (fun _ _ _ _ => trivial) _ _ _ sc st memo ?_ ?_ <;> intro Γ r' prep <;>
+      cases kept Γ r' prep
+    · rintro i (request | ⟨_, _, eq, _⟩)
+      · cases request with
+        | operand m => simp [ElabAgree.HoistCallTailDecreases.operands] at m
+        | generated g => cases g
+      · cases eq
+    · rintro f as (⟨form, _⟩ | value | ⟨_, _, _, eq, _⟩)
+      · cases form
+      · cases value
+      · cases eq
+  rintro Γ r' ⟨s₁, s₂, s₃, h₁, h₂, h₃, h₄⟩
+  have ty : bytesTy? "uint" = none := by
+    unfold bytesTy?
+    rw [show "uint".startsWith "bytes" = false from
+      (Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit "uint".data "bytes").trans (by decide)]
+    rfl
+  cases h₁
+  have fn : fnPure C Γ (.num 1) = .ok (.num 1) := by simp [fnPure, pure, Except.pure]
+  have bytes : bytesPure C Γ (.num 1) = .ok (.num 1) := by simp [bytesPure, pure, Except.pure]
+  have narrow : narrowPure C sc.unchecked Γ (.num 1) = .ok (.num 1) := by simp [narrowPure, pure, Except.pure]
+  simp only [RawStmt.mapExprsM, Option.mapM, fn, bind, Except.bind, pure, Except.pure, Functor.map, Except.map] at h₂
+  cases h₂
+  simp only [bytesStmt, RawStmt.mapExprsM, Option.mapM, bytes, ty, toBytesAt?, bind, Except.bind, pure, Except.pure,
+    Functor.map, Except.map] at h₃
+  cases h₃
+  simp only [RawStmt.mapExprsM, Option.mapM, narrow, bind, Except.bind, pure, Except.pure, Functor.map, Except.map] at h₄
+  cases h₄
+  rfl
+
 /-- The passes keep the literal `"m"`. -/
 private theorem literal_passes (funs : List (Name × FunDecl)) (Γ : ECtx) (u : Bool)
     (free : lookupBy "#bytes" C.funs = none) :
@@ -296,8 +331,14 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_any' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms weight_any
 
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_decl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms weight_decl
+
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.no_bounds_for_all' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms no_bounds_for_all
+
+/-- info: 'Solidity.ElabAgree.StmtDecreases.anyAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms anyAssign
 
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
