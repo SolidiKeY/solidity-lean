@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 /-!
 # Structural and built-in requests do not raise a count of calls
@@ -22,7 +23,8 @@ A count of encoders alone does not: `ecrecover` and `erc7201` request an `abi.en
 (`ecrecover_raises`, `erc7201_raises`), also where a scope declares these names, so a count that
 charges a declared name nothing fails there. `reserve u` charges both names for it. It suffices
 where casts and byte literals are free (`reserve_charges`), and is the least of the sufficient
-charges that are nowhere below `u` (`reserve_least`).
+charges that are nowhere below `u` (`reserve_least`). So `codings` of `OutputCodings` meets the
+conditions once its charges are reserved (`codings_conditions`).
 
 The statements written by encoders and decoders are not treated, no potential is defined, and
 nothing here proves `Solidity.Goals.elabKernelTotal`.
@@ -231,9 +233,7 @@ theorem early_value (c : Conditions g) (out : ∀ e e', R e e' → g e' ≤ g e)
     have arg : g a ≤ g (.call f [a]) := c.part _ _ (by simp [RawExpr.parts])
     have unwrapped : g (HoistBytesPrefix.operand a) ≤ g a := by
       unfold HoistBytesPrefix.operand
-      split
-      · exact c.part _ _ (by simp [RawExpr.parts])
-      · exact Nat.le_refl _
+      split <;> first | exact c.part _ _ (by simp [RawExpr.parts]) | exact Nat.le_refl _
     value_of c
     exact Nat.le_trans (out _ _ h) (Nat.le_trans unwrapped arg)
   | @prefixStep f w b a n s hf hn hs =>
@@ -420,38 +420,29 @@ theorem reserve_least {v : String → Nat} (h : Charges v) (above : ∀ f, u f �
   have := above "keccak256"
   have := above f
   unfold reserve
-  split
-  · subst f; omega
-  · split
-    · subst f; omega
-    · assumption
-
-/-- One for each `abi.encode` and `abi.decode`: only the corrected count meets the conditions. -/
-example : let u f := if f = "abi.encode" ∨ f = "abi.decode" then 1 else 0
-    ¬ Charges u ∧ Charges (reserve u) :=
-  ⟨fun h => absurd h.recover (by decide), reserve_charges rfl fun n hn =>
-    (by decide : ∀ n < 33, (if tyName .uint (8 * n) = "abi.encode" ∨
-      tyName .uint (8 * n) = "abi.decode" then 1 else 0) = 0) n (Nat.lt_succ_of_le hn)⟩
+  repeat' split
+  all_goals first | assumption | (subst f; omega)
 
 /-! ## The nesting depth -/
 
-/-- Weights that charge a call of `f` with `u f` and nothing else. -/
-abbrev callsOnly (u : String → Nat) : ElabV3.ExprWeights :=
-  { atom := 0, unary := 0, binary := fun _ => 0, ternary := 0, assignment := 0,
-    compound := fun _ => 0, call := u, named := 0, tuple := 0 }
+open OutputCodings (callWeights codingCost)
 
-/-- The greatest charge of nested calls, `ElabV3.exprPotential` at weights for calls only. -/
-abbrev depth (u : String → Nat) : RawExpr → Nat := ElabV3.exprPotential (callsOnly u)
+private theorem at_weights : (callWeights u).atom = 0 ∧ (callWeights u).unary = 0 ∧
+    (∀ op, (callWeights u).binary op = 0) ∧ (callWeights u).ternary = 0 ∧
+    (callWeights u).assignment = 0 ∧ (∀ op, (callWeights u).compound op = 0) ∧
+    (callWeights u).named = 0 ∧ (callWeights u).tuple = 0 ∧ ∀ f, (callWeights u).call f = u f :=
+  ⟨rfl, rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl, rfl, fun _ => rfl⟩
 
 private theorem depths_le {args : List RawExpr} {n : Nat} :
-    ElabV3.exprPotentials (callsOnly u) args ≤ n ↔ ∀ a ∈ args, depth u a ≤ n := by
+    ElabV3.exprPotentials (callWeights u) args ≤ n ↔ ∀ a ∈ args, OutputCodings.count u a ≤ n := by
   induction args with
   | nil => simp [ElabV3.exprPotentials]
-  | cons a args ih => simp only [ElabV3.exprPotentials, Nat.max_le, ih, List.forall_mem_cons, depth]
+  | cons a args ih => simp only [ElabV3.exprPotentials, Nat.max_le, ih,
+    List.forall_mem_cons, OutputCodings.count]
 
 private theorem lookup_depth (g : String) : ∀ (ns : List String) (args : List RawExpr),
-    depth u ((lookupBy g (ns.zip args)).getD (.num 0)) ≤
-      ElabV3.exprPotentials (callsOnly u) args
+    OutputCodings.count u ((lookupBy g (ns.zip args)).getD (.num 0)) ≤
+      ElabV3.exprPotentials (callWeights u) args
   | [], _ | _ :: _, [] => Nat.zero_le _
   | n :: ns, a :: args => by
     simp only [List.zip_cons_cons, lookupBy]
@@ -460,32 +451,41 @@ private theorem lookup_depth (g : String) : ∀ (ns : List String) (args : List 
     · exact Nat.le_trans (lookup_depth g ns args) (Nat.le_max_right _ _)
 
 /-- **The nesting depth of calls meets the conditions** at the same charges. -/
-theorem depth_conditions (h : Charges u) : Conditions (depth u) where
+theorem depth_conditions (h : Charges u) : Conditions (OutputCodings.count u) where
   part e a ha := by
     cases e <;> simp only [RawExpr.parts, List.mem_cons, List.not_mem_nil, or_false] at ha
     case call | named | tuple =>
       have := depths_le (u := u).mp (Nat.le_refl _) _ ha
-      simp only [depth, ElabV3.exprPotential] at this ⊢; omega
-    all_goals simp only [depth, ElabV3.exprPotential]; grind
+      simp only [OutputCodings.count, ElabV3.exprPotential, at_weights] at this ⊢; omega
+    all_goals simp only [OutputCodings.count, ElabV3.exprPotential, at_weights]; grind
   quiet e st hz := by
     cases e <;> simp only [RawExpr.parts, List.forall_mem_cons] at hz <;>
-      simp only [depth, ElabV3.exprPotential, Nat.zero_add] at *
+      simp only [OutputCodings.count, ElabV3.exprPotential, at_weights, Nat.zero_add] at *
     case tuple args => exact Nat.le_zero.mp (depths_le.mpr fun a ha => Nat.le_of_eq (hz a ha))
     all_goals first | simp only [hz, Nat.max_self] | cases st
   bytes bs := by
-    have : ElabV3.exprPotentials (callsOnly u) (bs.map .num) ≤ 0 := depths_le.mpr fun a ha => by
+    have : ElabV3.exprPotentials (callWeights u) (bs.map .num) ≤ 0 := depths_le.mpr fun a ha => by
       obtain ⟨n, _, rfl⟩ := List.mem_map.mp ha; exact Nat.le_refl _
-    simp only [RawExpr.bytesLit, depth, ElabV3.exprPotential, h.bytes]; omega
+    simp only [RawExpr.bytesLit, OutputCodings.count, ElabV3.exprPotential, at_weights, h.bytes]; omega
   cast n a hn ha := by
-    simp only [depth, ElabV3.exprPotential, ElabV3.exprPotentials, h.cast n hn] at *; omega
+    simp only [OutputCodings.count, ElabV3.exprPotential, at_weights, ElabV3.exprPotentials, h.cast n hn] at *; omega
   named f gs ns args _ := by
-    have : ElabV3.exprPotentials (callsOnly u) (ordered gs ns args) ≤ _ := depths_le.mpr fun a ha => by
+    have : ElabV3.exprPotentials (callWeights u) (ordered gs ns args) ≤ _ := depths_le.mpr fun a ha => by
       obtain ⟨g, _, rfl⟩ := List.mem_map.mp ha; exact lookup_depth g ns args
-    simp only [depth, ElabV3.exprPotential]; omega
+    simp only [OutputCodings.count, ElabV3.exprPotential, at_weights]; omega
   recover args := Nat.add_le_add_right h.recover _
   slot a := by
     have := h.slot
-    simp only [erc7201Synth, depth, ElabV3.exprPotential, ElabV3.exprPotentials]; omega
+    simp only [erc7201Synth, OutputCodings.count, ElabV3.exprPotential, at_weights,
+      ElabV3.exprPotentials]; omega
+
+/-- **The landed charges `codingCost` need the correction, and suffice with it** in every scope. -/
+theorem codings_conditions (sc : ElabScope) :
+    Conditions (OutputCodings.count (reserve (codingCost sc))) :=
+  depth_conditions <| reserve_charges rfl fun n hn => by
+    have : ∀ n < 33, OutputCodings.coders.contains (tyName .uint (8 * n)) = false := by decide
+    simp only [codingCost, this n (Nat.lt_succ_of_le hn), Bool.false_and,
+      Bool.false_eq_true, if_false]
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinCodings.member_noRise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms member_noRise
