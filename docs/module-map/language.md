@@ -272,6 +272,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | [et3r-rank-closed-loops.md](language.d/et3r-rank-closed-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Try.lean` | [et3r-rank-closed-try.md](language.d/et3r-rank-closed-try.md) |  |
 | `Correctness/Elab/KnotStable/RankPotential/Potential.lean` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
+| `Correctness/Elab/KnotStable/RankPotential/Potential/Layered/` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
 | `Examples/FreshNamesLaw.lean` | [freshnames-law.md](language.d/freshnames-law.md) |  |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | [h-typelayout.md](language.d/h-typelayout.md) |  |
 | `Hash/Bridge.lean` | [hash-bridge.md](language.d/hash-bridge.md) |  |

@@ -46,6 +46,9 @@ A potential in `Nat` that also descends from every loop to its body puts the enc
 statements below no cutoff common to all `AbiTy` (`HoistBuiltinDecreases.encoding_unbounded`,
 which does not say which types production reaches), so the encoder may need a second component.
 
+The modules under `Potential/Layered/` are to give a potential in a lexicographic order, which
+`narrow_conflict` does not exclude. They do not bound every request yet.
+
 These are bounds on requests. They do not prove `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabAgree
