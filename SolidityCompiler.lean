@@ -306,6 +306,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
+import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.TryDecreasesV2
 import Solidity.Correctness.Elab.KnotV2Assembled
