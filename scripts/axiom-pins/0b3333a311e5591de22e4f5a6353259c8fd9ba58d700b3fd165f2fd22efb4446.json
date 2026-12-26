@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.calls_conditions": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.clause": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
