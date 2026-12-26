@@ -1,4 +1,9 @@
 {
+ "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.pair_selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.weight_if": [
   "Classical.choice",
   "Quot.sound",
