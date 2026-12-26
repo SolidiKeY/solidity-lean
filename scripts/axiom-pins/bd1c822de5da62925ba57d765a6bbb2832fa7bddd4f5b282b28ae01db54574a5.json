@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushCodings.lean:Solidity.ElabKnotLaws.RankClosed.TryPushCodings.try_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
