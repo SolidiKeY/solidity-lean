@@ -26,7 +26,7 @@ def most (g : RawExpr → Nat) : List RawExpr → Nat
   | e :: es => max (g e) (most g es)
 
 /-- The names of the calls that the pure passes and the generated statements write:
-conversions, byte marks, `keccak256` of a key, and literals of bytes. -/
+conversions, byte marks and reads, `keccak256` of a key, and literals of bytes. -/
 inductive Written : String → Prop
   | type (p : PrimTy) (n : Nat) : Written (tyName p n)
   | primitive {T} : ((bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address") → Written T
@@ -38,7 +38,7 @@ inductive Written : String → Prop
 /-- An atom, an operator or a tuple: neither a call nor a construction with named members. -/
 def plain (e : RawExpr) : Bool := !(e matches .call .. | .named ..)
 
-/-- **What the two families need of `g`.** -/
+/-- **What `try_bounds` needs of `g`.** -/
 structure Conditions (g : RawExpr → Nat) : Prop where
   part : ∀ e, most g e.parts ≤ g e
   plain : ∀ e, plain e = true → g e ≤ most g e.parts
