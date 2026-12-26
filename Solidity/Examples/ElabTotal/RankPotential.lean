@@ -14,6 +14,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Byte
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prepared
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Member
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -179,5 +180,11 @@ example : below (rank (.stmt (.whileLoop {} (.binop .lt (.name "i") y)
 #guard_msgs in #print axioms decoder_nest_same
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.encoder_nest_rises' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms encoder_nest_rises
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_memberBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms layered_memberBounds
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.layered_structuralBounds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms layered_structuralBounds
 
 end Solidity.Examples.ElabTotal.RankPotential
