@@ -2861,6 +2861,7 @@ import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
 import Solidity.DecreasesSpec.Data
+import Solidity.DecreasesSpec.Group
 import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
@@ -4737,6 +4738,7 @@ import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Syntax.Elab.Surface.Accepted
 import Solidity.Syntax.Elab.Surface.Elab
 import Solidity.Syntax.Elab.Surface.Plain
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
