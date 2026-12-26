@@ -1,3 +1,4 @@
+import Lean.Elab.Command
 import Solidity.Frontend.C3Exactness.Controls
 import Solidity.Frontend.C3Exactness.GraphControls
 
