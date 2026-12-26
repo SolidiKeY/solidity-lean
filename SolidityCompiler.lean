@@ -301,7 +301,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Member
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
