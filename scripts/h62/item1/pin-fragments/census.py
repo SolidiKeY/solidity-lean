@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only census of tracked G07 inventory and fragments; no pin changes."""
+"""Read-only census of the tracked G07 pin fragments, the inventory's only record; no pin changes."""
 import collections
 import hashlib
 import json
@@ -10,7 +10,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 DIRECTORIES = ("scripts/g07-axiom-pins.d/", "scripts/axiom-pins/")
 HELPER = ROOT / "scripts/check-axiom-pins.mjs"
-INVENTORY = "scripts/g07-axiom-pins.json"
+INVENTORY = "scripts/g07-axiom-pins.json"  # generated and untracked: tracking it again is an error
 
 def parse(data):
     duplicates = []
@@ -77,26 +77,15 @@ def main():
         # Retain the independent raw JSON/duplicate checks above; validate placement
         # with the same immutable-seed/hash contract as both generators.
         assert json.loads(checked.stdout)["merged"] == merged
-    try:
-        inventory_bytes = (ROOT / INVENTORY).read_bytes()
-        inventory, duplicates = parse(inventory_bytes)
-        if not isinstance(inventory, dict):
-            raise ValueError("inventory is not an object")
-    except (OSError, ValueError, UnicodeDecodeError) as exc:
-        print(json.dumps({"fatal": f"invalid or unreadable inventory: {exc}"}, sort_keys=True))
-        return 1
-    errors.extend(f"duplicate inventory key: {k}" for k in duplicates)
-    only_inventory = sorted(inventory.keys() - merged.keys())
-    only_fragments = sorted(merged.keys() - inventory.keys())
-    different = sorted(k for k in inventory.keys() & merged.keys() if inventory[k] != merged[k])
+    if subprocess.run(["git", "ls-files", "--error-unmatch", "--", INVENTORY], cwd=ROOT, capture_output=True).returncode == 0:
+        errors.append(f"generated inventory is tracked: {INVENTORY}")
+    if not merged: errors.append("no recorded pins")
     counts = collections.Counter(json.dumps(v, ensure_ascii=True, separators=(",", ":")) for v in merged.values())
-    report = {"scope": "tracked fragments versus combined inventory; no Lean source scan", "untracked_fragments": untracked, "tracked_fragments": len(files), "fragment_pins": len(merged), "inventory_pins": len(inventory),
-              "inventory_only": len(only_inventory), "fragments_only": len(only_fragments),
-              "different_values": len(different), "inventory_only_keys": only_inventory, "fragments_only_keys": only_fragments, "different_value_keys": different, "errors": errors, "axiom_lists": dict(sorted(counts.items())),
-              "fragment_manifest_sha256": digest.hexdigest(),
-              "inventory_sha256": hashlib.sha256(inventory_bytes).hexdigest()}
+    report = {"scope": "tracked fragments; no Lean source scan", "untracked_fragments": untracked, "tracked_fragments": len(files),
+              "fragment_pins": len(merged), "errors": errors, "axiom_lists": dict(sorted(counts.items())),
+              "fragment_manifest_sha256": digest.hexdigest()}
     print(json.dumps(report, indent=2, ensure_ascii=True, sort_keys=True))
-    return int(bool(errors or untracked or only_inventory or only_fragments or different))
+    return int(bool(errors or untracked))
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -72,7 +72,6 @@ import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
-import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent
@@ -98,6 +97,7 @@ import Solidity.Correctness.Panic.Main
 import Solidity.Correctness.Panic.SessionFrame
 import Solidity.Correctness.Panic.SessionLaw
 import Solidity.Counterexamples.DiamondTry
+import Solidity.DecreasesSpec.Group
 import Solidity.Docs.ProseRatio
 import Solidity.Finish.Verifier
 import Solidity.FreshNames
@@ -197,6 +197,7 @@ import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
+import Solidity.Goals.SurfaceLoops
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
 import Solidity.MachineSpec.Exact
@@ -209,6 +210,10 @@ import Solidity.Semantics.CtxEquiv.Unify
 import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExternalReturnDataV2
 import Solidity.Semantics.Panic.Run.UpdateProofs
+import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
+import Solidity.Semantics.Surface.RunFuel
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LowerUnroll
@@ -241,6 +246,7 @@ import Solidity.Source.MonetaryStorage
 import Solidity.Source.Preservation.MemoryBodyCalls
 import Solidity.Source.Progress.StaticDepthReachability
 import Solidity.Storage.Representation.GraphCompatibility
+import Solidity.Syntax.CheckedExact
 import Solidity.Syntax.Elab.CallFrameIntegrationV2
 import Solidity.Syntax.Elab.Guard
 import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
@@ -249,6 +255,7 @@ import Solidity.Syntax.Elab.MeasureV3.StructLiterals
 import Solidity.Syntax.Elab.MeasureV3.WrittenCallBudgets
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.SliceOpenTotal
+import Solidity.Syntax.Elab.Surface.Plain
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2

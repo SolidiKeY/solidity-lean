@@ -20,6 +20,11 @@ Elab.Panic	7744	c06a57018b78f631
 Elab.SliceCopy	844
 Elab.SliceOpenTotal	20997
 Elab.Stmt	267031
+Elab.Surface.Accepted	36434	c06a57018b78f631
+Elab.Surface.CheckedLaws	32416	c06a57018b78f631
+Elab.Surface.Elab	33945	c06a57018b78f631
+Elab.Surface.Plain	4641	c06a57018b78f631
+Elab.Surface.PlainRun	27416	c06a57018b78f631
 Elab.UncheckedClosedPublicEntryV2	59274	c06a57018b78f631
 Elab.UncheckedNegationEntryV2	3700
 Elab.UncheckedNegationEntryV2.Closure	29968
