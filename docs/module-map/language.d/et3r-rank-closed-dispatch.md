@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | The Call arm's dispatch clauses at `RankPotential.potential`: all of `CallBounds` and `ReachedDecreases` at the callee `#callValue` (`reached_callValue`), nine clauses at the other callees outside the scope, and the failure of `named`, `captured` and hence of the `dispatch` hypothesis there (`dispatch_fails`). |
