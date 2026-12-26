@@ -1,0 +1,10 @@
+{
+ "Solidity/Examples/ElabTotal/HoistCallTailDecreasesV2.lean:Solidity.ElabAgree.HoistCallTailDecreases.Examples.argument_own_conflict": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistCallTailDecreasesV2.lean:Solidity.ElabAgree.HoistCallTailDecreases.Examples.conversion_own_conflict": [
+  "Quot.sound",
+  "propext"
+ ]
+}
