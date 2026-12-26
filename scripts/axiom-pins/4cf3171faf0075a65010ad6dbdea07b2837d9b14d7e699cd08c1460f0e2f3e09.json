@@ -1,0 +1,11 @@
+{
+ "Solidity/Examples/Goals/CommentsAsCodeProposal.lean:Solidity.Docs.CommentsAsCode.check_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Goals/CommentsAsCodeProposal.lean:Solidity.Goals.commentsAsCodeProposal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
