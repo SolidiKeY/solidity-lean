@@ -16,7 +16,7 @@ be repeated in a selector chain, so a sum over a statement's expressions could r
   kept, since the data of a `Panic` is one: `memoryChain_fails` is the counterexample without it.
 * `coding_uncounted_iff`: the encoders and decoders, declared names excluded, meet all of
   `Uncounted` but its field `generated`, which is a premise on `FreshNames`. The default names meet
-  it (`coding_default`); some instance does not (`coding_clash`).
+  it (`coding_default`); the prefix `erc` does not (`coding_clash`).
 * `named_stays`: the count never drops at `named`. `captured_drops`: it drops at `captured` where the
   function value has a counted call; `captured_stays`: elsewhere it can stay equal. So the count does
   not pay for the two clauses that fail at `RankPotential.potential`: they fail for the pair of both
@@ -325,24 +325,14 @@ theorem coding_default : @Uncounted (.ofPrefixes "se" "sp" "ie" "mv") coding sc 
     exact table _ h rfl
   rw [coding, Bool.eq_false_iff.mpr fun h => free (List.contains_iff_mem.mp h), Bool.false_and]
 
-/-- The laws of `FreshNames` exclude no spelling: `se0` may be any `y`. This generalizes
-`fresh_callValue`. -/
-theorem fresh_any (y : String) : ∃ F : FreshNames, @seName F 0 = y := by
-  let x := seName 0
-  let swap (s : String) := if s = x then y else if s = y then x else s
-  have twice (s : String) : swap (swap s) = s := by
-    simp only [swap]; split <;> (try split) <;> simp_all
-  exact ⟨{
-    name := fun b k => swap (FreshNames.name b k)
-    parse := fun s => FreshNames.parse (swap s)
-    roundTrip := fun b hb k => by rw [twice]; exact FreshNames.roundTrip b hb k }, if_pos rfl⟩
-
-/-- So the premise cannot be dropped: `se0` may spell `abi.encode`. -/
-theorem coding_clash : ∃ F : FreshNames, ¬ @Uncounted F coding { funs := [] } := by
-  obtain ⟨F, h⟩ := fresh_any "abi.encode"
-  refine ⟨F, fun u => ?_⟩
-  have := u.generated 0
-  rw [h] at this
+omit [FreshNames] in
+/-- So the premise cannot be dropped: a file that spells the first kind of fresh names `erc…` gets
+`erc7201` as its name 7201. -/
+theorem coding_clash : ¬ @Uncounted (.ofPrefixes "erc" "sp" "ie" "mv") coding { funs := [] } := by
+  intro u
+  have spelled : @seName (.ofPrefixes "erc" "sp" "ie" "mv") 7201 = "erc7201" := by decide
+  have := @u.generated 7201
+  rw [spelled] at this
   exact absurd this (by decide)
 
 /-! ## The clauses that fail at the landed potential -/
