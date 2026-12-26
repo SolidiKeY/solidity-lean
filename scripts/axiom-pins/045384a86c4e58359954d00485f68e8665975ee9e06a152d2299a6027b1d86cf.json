@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/RebasingToken.lean:Solidity.Examples.Stress.RebasingToken.burnShares_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RebasingToken.lean:Solidity.Examples.Stress.RebasingToken.transfer_credits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/RebasingToken.lean:Solidity.Examples.Stress.RebasingToken.transferFrom_self_finite": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

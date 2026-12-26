@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/AllowanceDelta.lean:Solidity.Examples.TotalSpecs.AllowanceDelta.approve_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AllowanceDelta.lean:Solidity.Examples.TotalSpecs.AllowanceDelta.decrease_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AllowanceDelta.lean:Solidity.Examples.TotalSpecs.AllowanceDelta.decreaseAllowance_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AllowanceDelta.lean:Solidity.Examples.TotalSpecs.AllowanceDelta.increase_decrease": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AllowanceDelta.lean:Solidity.Examples.TotalSpecs.AllowanceDelta.increase_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AllowanceDelta.lean:Solidity.Examples.TotalSpecs.AllowanceDelta.increaseAllowance_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/AllowanceDelta.lean:Solidity.Examples.TotalSpecs.AllowanceDelta.not_total_without_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
