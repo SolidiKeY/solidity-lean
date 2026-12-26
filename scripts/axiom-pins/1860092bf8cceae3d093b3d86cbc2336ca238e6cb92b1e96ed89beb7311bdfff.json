@@ -1,10 +1,5 @@
 {
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean:Solidity.ElabKnotLaws.RankClosed.EncoderCodings.inputs_drop": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean:Solidity.ElabKnotLaws.RankClosed.EncoderCodings.statements_drop": [
-  "Classical.choice",
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean:Solidity.ElabKnotLaws.RankClosed.EncoderCodings.nested_hold": [
   "Quot.sound",
   "propext"
  ]
