@@ -630,6 +630,7 @@ Panic.SessionFrame	16229	c06a57018b78f631
 Panic.SessionLaw	5941	c06a57018b78f631
 Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
+PartialVerification.AssemblyLocal	24416	c06a57018b78f631
 Preconditions	29253
 PredicateSpec.Declarations	10599	c06a57018b78f631
 ProgramReduction	329786
