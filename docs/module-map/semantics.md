@@ -16,6 +16,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/ForTurn.lean` | [surface-for-turn.md](semantics.d/surface-for-turn.md) |  |
 | `Semantics/Surface/RunFuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
 | `Examples/Semantics/Surface/Fuel.lean` | [surface-fuel.md](semantics.d/surface-fuel.md) |  |
+| `Semantics/Surface/Laws.lean` | [surface-laws.md](semantics.d/surface-laws.md) |  |
 | `Semantics/Surface/LoopInvariant.lean` | [surface-loop-invariant.md](semantics.d/surface-loop-invariant.md) |  |
 | `Semantics/Surface/Syntax.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Run.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
@@ -32,11 +33,15 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/LowerCorrect/Intrinsic.lean` | [surface-lower-intrinsic.md](semantics.d/surface-lower-intrinsic.md) |  |
 | `Semantics/Surface/LowerCorrect/Jumps.lean` | [surface-lower-jumps.md](semantics.d/surface-lower-jumps.md) |  |
 | `Semantics/Surface/LowerCorrect/Relation.lean` | [surface-lower-relation.md](semantics.d/surface-lower-relation.md) |  |
+| `Semantics/Surface/LowerCorrect/Sequence.lean` | [surface-lower-sequence.md](semantics.d/surface-lower-sequence.md) |  |
+| `Semantics/Surface/LowerCorrect/Straight.lean` | [surface-lower-straight.md](semantics.d/surface-lower-straight.md) |  |
 | `Semantics/Surface/LowerCorrect/Top.lean` | [surface-lower-top.md](semantics.d/surface-lower-top.md) |  |
 | `Examples/Semantics/Surface/LoweredInvariant.lean` | [surface-lowered-invariant.md](semantics.d/surface-lowered-invariant.md) |  |
+| `Correctness/Surface/Frame.lean` | [surface-run-frame.md](semantics.d/surface-run-frame.md) |  |
 | `Correctness/Surface/Invariants.lean` | [surface-run-invariants.md](semantics.d/surface-run-invariants.md) |  |
 | `Semantics/Surface/LowerCorrect/SequenceShape.lean` | [surface-sequence-shape.md](semantics.d/surface-sequence-shape.md) |  |
 | `Semantics/Surface/LowerCorrect/SourceTurn.lean` | [surface-source-turn.md](semantics.d/surface-source-turn.md) |  |
 | `Semantics/Surface/LowerCorrect/StraightShape.lean` | [surface-straight-shape.md](semantics.d/surface-straight-shape.md) |  |
 | `Semantics/Surface/LowerCorrect/TurnMatch.lean` | [surface-turn-match.md](semantics.d/surface-turn-match.md) |  |
+| `Semantics/Surface/Unroll.lean` | [surface-unroll.md](semantics.d/surface-unroll.md) |  |
 | `Correctness/Surface/VerifiedRuns.lean` | [surface-verified-runs.md](semantics.d/surface-verified-runs.md) |  |
