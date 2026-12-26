@@ -447,7 +447,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13847	c06a57018b78f631
+Goals.VerifierPackageIndependent	13848	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -1077,6 +1077,7 @@ TotalSpecs.RingBuffer	604435	c06a57018b78f631
 TotalSpecs.Rotate	48226	c06a57018b78f631
 TotalSpecs.Saturating	632402	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
+TotalSpecs.SliceCopy	179965	c06a57018b78f631
 TotalSpecs.SolmateERC20	2971834	c06a57018b78f631
 TotalSpecs.Sqrt	178432	c06a57018b78f631
 TotalSpecs.StaticDispatch	103763	c06a57018b78f631
