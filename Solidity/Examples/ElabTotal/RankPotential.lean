@@ -105,8 +105,6 @@ example : potential C (.callRet callValueName [.name "h", x] none 256 false fals
 #guard_msgs in #print axioms undeclared_conflict
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.receiver_conflict' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms receiver_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_loopBody' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms potential_loopBody
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_message' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms potential_message
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_clauseBounds' depends on axioms: [propext, Quot.sound] -/

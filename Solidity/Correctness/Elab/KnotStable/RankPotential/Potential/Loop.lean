@@ -2,19 +2,13 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
 
 /-! `potential` at lowered loops, at the revert of `require(c, "m");`, and at a statement that calls
-a declared function. The fields `body` and `message` of `StmtBounds` hold here, and
-`clause` where the preprocessing raises no request above the loop's own expressions (`ClauseBounds`). -/
+a declared function. The field `message` of `StmtBounds` holds here. The field `clause` is false at
+`potential` (`RankClosed.Loops.clause_fails`), and holds where the preprocessing raises no request above
+the loop's own expressions (`ClauseBounds`). -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabV2 ElabAgree StmtDecreases
 
 variable {C : Contract} {sc : ElabScope} {p : Call → ElabScope → Nat}
-
-/-- The field `body` of `StmtBounds`, in full. -/
-theorem potential_loopBody (C : Contract) (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt)
-    (sc : ElabScope) : ∀ t ∈ ss, potential C (.stmt t) {sc with top := false} <
-      potential C (.stmt (.loop a c ss)) sc := fun t ht =>
-  Nat.lt_of_le_of_lt (Nat.le_of_eq (stmtCost_scope sc {sc with top := false} rfl t))
-    (stmtCost_child (s := .loop a c ss) List.mem_cons_self ht)
 
 /-- The field `message` of `StmtBounds`, in full. -/
 theorem potential_message (C : Contract) (c : RawExpr) (m : String) (sc : ElabScope) :

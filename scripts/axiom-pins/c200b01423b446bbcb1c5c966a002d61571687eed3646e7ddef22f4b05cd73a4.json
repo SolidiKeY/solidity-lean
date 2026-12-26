@@ -40,10 +40,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_loopBody": [
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_memberBounds": [
   "Classical.choice",
   "Quot.sound",
