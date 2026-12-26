@@ -2321,6 +2321,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Narr
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prepared
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Statement
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Tail
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Unchecked
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Wrapping
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Loop
