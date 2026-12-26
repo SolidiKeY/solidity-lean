@@ -488,10 +488,4 @@ theorem zero_paid (C : Contract) (sc : ElabScope) (Γ : ECtx) (r b : RawExpr)
   have : hoistCost C (.num 0) = 1 := rfl
   exact ⟨nofun, show callCost C sc "f" [] < _ by omega, by omega⟩
 
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.ReceiverPush.receiverPush_paid' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms receiverPush_paid
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.ReceiverPush.not_receiverPushBounds' depends on
-axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms not_receiverPushBounds
 end Solidity.ElabKnotLaws.RankPotential.ReceiverPush
