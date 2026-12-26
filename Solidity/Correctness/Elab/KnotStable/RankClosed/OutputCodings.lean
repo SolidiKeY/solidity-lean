@@ -12,8 +12,8 @@ built-in there; its arguments still count. `#sliceDecode` always counts: product
 before it looks at the scope, and no source can spell the name.
 
 * `hoisted_calm`: a hoisted value of the measured knot has no effect (`hasIncDec`), at every
-  rank and contract: a call is replaced by a name, a number or a hoisted value, and what is returned as
-  written was tested for effects.
+  rank and contract: a call is replaced by a name, a number or a hoisted value, and what is
+  returned as written was tested for effects.
 * `outputs_count_zero`: so it makes silent calls only (casts, byte literals, `bytesN`), and
   every `count` that ignores those is zero.
 * `outputsWithin_codings`: `OutputsWithin` for `CodingsWithin`, the relation in every scope.
