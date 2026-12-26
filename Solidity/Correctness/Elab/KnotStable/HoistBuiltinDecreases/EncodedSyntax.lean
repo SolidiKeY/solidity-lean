@@ -7,8 +7,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 expressions `V`: plain words in declarations and assignments, the byte
 conversion of a captured word, and loops of such statements at any depth. The
 generators of nested types (`abiTupleSizeGen`, `abiTupleWriteGen`) stay inside
-it at every `AbiTy`. This proves no decrease and no part of
-`Solidity.Goals.elabKernelTotal`.
+it at every `AbiTy`; the flat and packed encoders are not treated here. This proves
+no decrease and no part of `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases
 open Semantics ElabControlProof

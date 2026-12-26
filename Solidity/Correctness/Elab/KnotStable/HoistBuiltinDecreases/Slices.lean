@@ -6,8 +6,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
 `SliceEntryBelow` at `ElabV3.weightedRank C p` with the call's own rank as cutoff.
 Beside the structural bounds a potential owes `SliceRequest`, the expressions these
 calls hoist, and `SliceGenerated`, their statements. Both read a view through
-`inlineSliceOpen`, a function of raw syntax: for `#sliceRaw` its statements come
-from the opaque `sliceNode`, so the kernel knows nothing of their size. That a
+`inlineSliceOpen`, a function of raw syntax: for `#sliceRaw` its statements hold
+results of the opaque `sliceNode` and `sliceOpen`, whose size is not bounded here. That a
 potential descending into initializers meets the bounds is not proved here. The order
 must be transitive and the hoisted outputs lie in `R` (`OutputsWithin`), a real premise:
 these bounds and the structural ones conflict at an `R` admitting every output.
@@ -85,16 +85,9 @@ theorem elementCopy_shape (E : Ty) (ws : List (String × Nat)) (source target : 
 
 /-- An opened view is one `inlineSliceOpen` returned. -/
 theorem open_shape (view : RawExpr) : Obs (sliceDecodeOpen view) fun out =>
-    ∃ t, inlineSliceOpen t view = .ok out := by
-  unfold sliceDecodeOpen
-  refine obs_any fun x => ?_
-  intro sc st m out st' m' run
-  refine ⟨toString x, ?_⟩
-  revert run
-  dsimp only
-  cases h : inlineSliceOpen (toString x) view with
-  | error => intro run; cases run
-  | ok => intro run; cases run; rfl
+    ∃ t, inlineSliceOpen t view = .ok out := fun sc st m out st' m' run =>
+  have ⟨_, _, h⟩ := sliceDecodeOpen_origin sc view out ⟨st, m, st', m', run⟩
+  ⟨_, h⟩
 
 /-- And so is the one a prefix returns. -/
 theorem prefix_shape (rc : ElabRec C) (view : RawExpr) :
