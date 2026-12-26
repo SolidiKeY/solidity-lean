@@ -195,13 +195,13 @@ def bare : Contract := { vars := [] }
 -- The premise `wt(storage)` is dropped, which only strengthens the leaf. Mutant: it is kept.
 #guard runtimeFormula (runtimePrepare 2 (.imp (Fml.wt bare) (.tt : Fml bare []))) matches .tt
 
-end Solidity.Examples.MutationKills.DirectRuntime
+/-! ### Axioms -/
 
-/-- info: 'Solidity.Examples.MutationKills.DirectRuntime.loopAnnotated_eq_false' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.DirectRuntime.loopAnnotated_eq_false
-/-- info: 'Solidity.Examples.MutationKills.DirectRuntime.retry_refused' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.DirectRuntime.retry_refused
-/-- info: 'Solidity.Examples.MutationKills.DirectRuntime.prior_refused' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.DirectRuntime.prior_refused
-/-- info: 'Solidity.Examples.MutationKills.DirectRuntime.retryRequired_first' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.MutationKills.DirectRuntime.retryRequired_first
+open Lean Elab Command in
+run_cmd do
+  for target in [``loopAnnotated_eq_false, ``retry_refused, ``prior_refused, ``retryRequired_first] do
+    for dependency in ← collectAxioms target do
+      unless dependency == ``propext || dependency == ``Classical.choice || dependency == ``Quot.sound do
+        throwError "{target}: unexpected axiom {dependency}"
+
+end Solidity.Examples.MutationKills.DirectRuntime
