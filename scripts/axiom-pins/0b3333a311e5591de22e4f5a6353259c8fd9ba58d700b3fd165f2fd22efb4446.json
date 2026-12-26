@@ -8,5 +8,14 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.codings_conditions": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.unchecked": [
+  "Quot.sound",
+  "propext"
  ]
 }
