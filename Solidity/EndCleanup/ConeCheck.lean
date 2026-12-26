@@ -11,9 +11,12 @@ set of modules already justified as a bit mask, and returns the new mask.
 * `run_append`, `run_sound`: accepted batches compose, and the composed run proves the cone.
 * `refuses_missing`, `refuses_nonimporter`, `refuses_cycle`: what `accepts` refuses.
 
-No name is compared for a parent entry, only for a root entry. The names enter in the premise
-`t.modules = c.modules`, which is `rfl` for a tree whose `modules` field is defined as
-`c.modules`. This module holds no data of the committed tree and does not prove the goal. -/
+* `Certificate.slice_append`, `modules_of_slice`: batches of the premise
+  `t.modules = c.modules`, which links the numbered modules to the tree.
+
+No name is compared for a parent entry, only for a root entry. Every name of a tree written out
+as literals is matched once, in that premise; there `rfl` meets equal literals and is much
+cheaper than `decide`, which compares characters. This module holds no data of the committed tree and does not prove the goal. -/
 
 namespace Solidity.EndCleanup.ConeCheck
 
@@ -59,6 +62,20 @@ def Table.module (table : Table) (i : Nat) : Module :=
 def Certificate.modules (c : Certificate) : List Module :=
   (List.range c.size).map c.table.module
 
+/-- The modules numbered from `start`, `count` of them: a batch of `Certificate.modules`. -/
+def Certificate.slice (c : Certificate) (start count : Nat) : List Module :=
+  (List.range' start count).map c.table.module
+
+/-- Batches of the module list compose. -/
+theorem Certificate.slice_append {c : Certificate} {start m n : Nat} {ms ns : List Module}
+    (first : ms = c.slice start m) (second : ns = c.slice (start + m) n) :
+    ms ++ ns = c.slice start (m + n) := by
+  rw [first, second, slice, slice, slice, ← List.map_append, List.range'_append_1]
+
+theorem Certificate.modules_of_slice {c : Certificate} {ms : List Module}
+    (all : ms = c.slice 0 c.size) : ms = c.modules := by
+  rw [all, slice, modules, List.range_eq_range']
+
 variable (t : Tree) (p : Pins) (c : Certificate)
 
 /-- The reason of one entry holds, given the mask `seen` of the modules justified before. -/
@@ -81,7 +98,8 @@ def run (seen : Nat) : List Entry → Option Nat
     bif Nat.blt e.module c.size && !seen.testBit e.module && reasonOk t p c seen e.module e.reason
     then run (seen ||| 1 <<< e.module) es else none
 
-/-- The whole check in one evaluation. A large tree uses `run_append` and `run_sound`. -/
+/-- The whole check. One evaluation suffices for a small tree; for a large one `accepts_iff`
+reduces it to composed batches of both parts. -/
 def accepts : Bool :=
   decide (t.modules = c.modules) && run t p c 0 c.entries == some (2 ^ c.size - 1)
 
@@ -273,10 +291,13 @@ def table : Table :=
     (.branch 3 (.leaf ⟨"Solidity.Yul.B", [1], 7⟩)
       (.branch 4 (.leaf ⟨"Solidity.Main.H", [], 2⟩) (.leaf ⟨"Solidity.Examples.E", [], 1⟩)))
 
+def modules₀ : List Module := [⟨"Solidity.Goals.G", ["Solidity.Backend.A"], 3⟩,
+  ⟨"Solidity.Backend.A", ["Solidity.Yul.B"], 5⟩, ⟨"Solidity.Yul.B", ["Solidity.Backend.A"], 7⟩]
+
+def modules₁ : List Module := [⟨"Solidity.Main.H", [], 2⟩, ⟨"Solidity.Examples.E", [], 1⟩]
+
 def tree : Tree where
-  modules := [⟨"Solidity.Goals.G", ["Solidity.Backend.A"], 3⟩,
-    ⟨"Solidity.Backend.A", ["Solidity.Yul.B"], 5⟩, ⟨"Solidity.Yul.B", ["Solidity.Backend.A"], 7⟩,
-    ⟨"Solidity.Main.H", [], 2⟩, ⟨"Solidity.Examples.E", [], 1⟩]
+  modules := modules₀ ++ modules₁
   openGoals := []
   goalProofs := ["Solidity.Main.h"]
   statements := []
@@ -291,11 +312,14 @@ def second : List Entry := [⟨1, .parent 0⟩, ⟨2, .parent 1⟩, ⟨4, .kept 
 
 example : accepts tree pins (certificate (first ++ second)) = true := by decide +kernel
 
-/-- The same tree from two batches, each checked alone. -/
+/-- The same tree from two batches of entries and two of modules, each checked alone. -/
 theorem batched : tree.HeadlineCone pins :=
   have one : run tree pins (certificate []) 0 first = some 0b01001 := by decide +kernel
   have two : run tree pins (certificate []) 0b01001 second = some 0b11111 := by decide +kernel
-  run_sound (c := certificate []) rfl (run_append one two) (by decide +kernel)
+  have three : modules₀ = (certificate []).slice 0 3 := rfl
+  have four : modules₁ = (certificate []).slice 3 2 := rfl
+  run_sound (Certificate.modules_of_slice (Certificate.slice_append three four))
+    (run_append one two) (by decide +kernel)
 
 -- `Examples.E` has no entry.
 example : accepts tree pins (certificate (first ++ [⟨1, .parent 0⟩, ⟨2, .parent 1⟩])) = false :=
@@ -314,21 +338,14 @@ example : accepts tree pins
 
 end Example
 
-/-- info: 'Solidity.EndCleanup.ConeCheck.accepts_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms accepts_sound
-/-- info: 'Solidity.EndCleanup.ConeCheck.run_append' depends on axioms: [propext] -/
-#guard_msgs in #print axioms run_append
-/-- info: 'Solidity.EndCleanup.ConeCheck.run_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms run_sound
-/-- info: 'Solidity.EndCleanup.ConeCheck.refuses_missing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms refuses_missing
-/-- info: 'Solidity.EndCleanup.ConeCheck.refuses_other_modules' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms refuses_other_modules
-/-- info: 'Solidity.EndCleanup.ConeCheck.refuses_nonimporter' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms refuses_nonimporter
-/-- info: 'Solidity.EndCleanup.ConeCheck.refuses_cycle' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms refuses_cycle
-/-- info: 'Solidity.EndCleanup.ConeCheck.Example.batched' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Example.batched
+-- The build fails if one of these depends on an axiom other than Lean's three standard ones.
+open Lean Elab Command in
+run_cmd
+  for target in [``accepts_sound, ``run_append, ``run_sound, ``Certificate.slice_append,
+      ``Certificate.modules_of_slice, ``refuses_missing, ``refuses_other_modules,
+      ``refuses_nonimporter, ``refuses_cycle, ``Example.batched] do
+    let axioms ← liftCoreM <| collectAxioms target
+    unless axioms.all [``propext, ``Classical.choice, ``Quot.sound].contains do
+      throwError "{target} depends on {axioms}"
 
 end Solidity.EndCleanup.ConeCheck
