@@ -210,88 +210,14 @@ theorem mislisted_not_settled : ¬ Settled Solkey.Taclets.RequireAssert.problems
     [Solkey.Taclets.RequireAssert.testSimpleAssert.problem] := fun h =>
   h.1 _ (.head _) Solkey.Taclets.RequireAssert.testSimpleAssert.proved
 
-/-! ## Axioms -/
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.obligation_counts' depends on axioms: [propext]
--/
-#guard_msgs in
-#print axioms obligation_counts
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.derived_witnesses' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms derived_witnesses
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.refuted_are_obligations' depends on axioms: [propext]
--/
-#guard_msgs in
-#print axioms refuted_are_obligations
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.refuted_witnesses' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms refuted_witnesses
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.right_eq_imported' depends on axioms: [propext]
--/
-#guard_msgs in
-#print axioms right_eq_imported
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.wrong_not_derivable' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms wrong_not_derivable
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.wrong_not_imported' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms wrong_not_imported
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.not_settled_of_missing' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms not_settled_of_missing
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.wrong_not_settled' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms wrong_not_settled
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.unlisted_not_settled' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms unlisted_not_settled
-
-/--
-info: 'Solidity.Examples.NonVacuity.SolkeyTacletsGoal.mislisted_not_settled' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms mislisted_not_settled
+-- The results rest on the standard axioms only.
+open Lean Elab Command in run_elab do
+  for decl in [``obligation_counts, ``derived_witnesses, ``refuted_are_obligations,
+      ``refuted_witnesses, ``right_eq_imported, ``wrong_not_derivable, ``wrong_not_imported,
+      ``not_settled_of_missing, ``wrong_not_settled, ``unlisted_not_settled,
+      ``mislisted_not_settled] do
+    let deps ← collectAxioms decl
+    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+      throwError "unexpected logical dependencies of {decl}: {deps}"
 
 end Solidity.Examples.NonVacuity.SolkeyTacletsGoal

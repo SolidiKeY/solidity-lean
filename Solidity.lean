@@ -2260,6 +2260,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Hoisting
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Preparation
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Traces
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Preparation
 import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
@@ -2287,6 +2290,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankCompose
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
@@ -2309,6 +2313,7 @@ import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Callee
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
@@ -2321,6 +2326,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Transfer
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence
@@ -2858,6 +2864,7 @@ import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
 import Solidity.DecreasesSpec.Data
+import Solidity.DecreasesSpec.Group
 import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
@@ -3582,6 +3589,7 @@ import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
 import Solidity.GhostSpec.Data
 import Solidity.GhostSpec.Expr
+import Solidity.GhostSpec.Place
 import Solidity.Goals
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
@@ -4360,6 +4368,8 @@ import Solidity.Semantics.Storage.Values
 import Solidity.Semantics.StorageWt
 import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.Congruence
+import Solidity.Semantics.Surface.Laws
 import Solidity.Semantics.Surface.LoopInvariant
 import Solidity.Semantics.Surface.Lower
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
@@ -4374,8 +4384,10 @@ import Solidity.Semantics.Surface.LowerCorrect.ForTurn
 import Solidity.Semantics.Surface.LowerCorrect.Intrinsic
 import Solidity.Semantics.Surface.LowerCorrect.Jumps
 import Solidity.Semantics.Surface.LowerCorrect.Relation
+import Solidity.Semantics.Surface.LowerCorrect.Sequence
 import Solidity.Semantics.Surface.LowerCorrect.SequenceShape
 import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
+import Solidity.Semantics.Surface.LowerCorrect.Straight
 import Solidity.Semantics.Surface.LowerCorrect.StraightShape
 import Solidity.Semantics.Surface.LowerCorrect.Thinned
 import Solidity.Semantics.Surface.LowerCorrect.Thinning
@@ -4733,6 +4745,8 @@ import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Syntax.Elab.Surface.Accepted
+import Solidity.Syntax.Elab.Surface.CheckedLaws
 import Solidity.Syntax.Elab.Surface.Elab
 import Solidity.Syntax.Elab.Surface.Plain
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
