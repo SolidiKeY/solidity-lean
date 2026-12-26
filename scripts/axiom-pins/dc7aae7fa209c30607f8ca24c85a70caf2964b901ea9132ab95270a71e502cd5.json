@@ -1,0 +1,30 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.bounds_callValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.captured_stays": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.coding_uncounted_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.named_pair_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.noRise_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallCodings.lean:Solidity.ElabKnotLaws.RankClosed.CallCodings.pairFalls_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
