@@ -15,9 +15,9 @@ provable at such bodies (`Sim/Match.lean`, "Limitations").
 * `FrameRel G F σ` is fixed here, not a diagram field, so a diagram cannot
   choose an empty frame relation.
 * Without `Diagram.FrameTotal` a global relation that pins a transaction field
-  would leave `SimulatesV2` vacuous at other frames.
+  would leave the run clauses of `SimulatesV2` vacuous at other frames.
 * `D.Simulates` gives `D.SimulatesV2` (`Sim/Match/DiagramV2.lean`), and the v1
-  goal, with `D.FrameTotal`, gives the v2 goal. Do not use the converse:
+  goal, with `D.FrameTotal` for its diagram, gives the v2 goal. Do not use the converse:
   `SimulatesV2` says nothing at a static or unchecked frame.
 
 ## Limitations
@@ -70,9 +70,9 @@ def Diagram.SimulatesV2 (D : Diagram) : Prop :=
       (∀ n, u.output.program.2.runF n tgt ≠ .error .diverge →
         ∃ j, D.Final m emb (sourceRun b G F j nps ph src) (u.output.program.2.runF n tgt))
 
-/-- **Initial matching is total at every transactional frame**: for an associated
-production run of an accepted body, every Source state, world and non-static checked
-frame has a related model state that `FrameRel` relates to the frame. -/
+/-- **Initial matching is total at every transactional frame**: for an associated, accepted
+production run, every Source state, world and non-static checked frame has a related model
+state that `FrameRel` relates to the frame. -/
 def Diagram.FrameTotal (D : Diagram) : Prop :=
   ∀ (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ),
     Production b u → Accepted u → D.Assoc b u m →

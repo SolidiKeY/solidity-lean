@@ -82,8 +82,8 @@ def Tree.areaLines (t : Tree) (a : String) : Nat :=
 
 def Tree.areas (t : Tree) : List String := t.modules.map (area ·.name)
 
-/-- One proof per component of `Solidity.Goals.projectFinished`; for loops it is the family
-theorem, which does not prove `lowerLoopsCorrect`. -/
+/-- The declarations the pins must include, one per component of `Solidity.Goals.projectFinished`;
+for loops it is the family theorem, which does not prove `lowerLoopsCorrect`. -/
 def finishProofs : List String :=
   ["Solidity.Main.compiler_correct", "Solidity.Backend.compiler_endpoint_correct",
     "Solidity.Correctness.Lowering.lowerLoopsFamily_correct",
@@ -115,8 +115,8 @@ def Pins.CapsCut (p : Pins) : Prop :=
   (∀ a cap pre, (a, cap) ∈ p.areaCaps → (a, pre) ∈ preCutLines → cap ≤ pre) ∧
   total p.areaCaps < total preCutLines
 
-/-- Every finish-line proof is pinned, the caps satisfy `CapsCut`, each pinned statement is observed
-unchanged (module, type and axioms), and every area has a cap that it meets. -/
+/-- Every name in `finishProofs` is pinned, the caps satisfy `CapsCut`, each pinned statement is
+observed unchanged (module, type and axioms), and every area of the tree meets its cap. -/
 def Tree.Preserves (t : Tree) (p : Pins) : Prop :=
   (∀ n ∈ finishProofs, ∃ s ∈ p.statements, s.decl = n) ∧ p.CapsCut ∧
   (∀ s ∈ p.statements, s ∈ t.statements) ∧

@@ -21,9 +21,9 @@ no entries (`accepted_of_no_entries`); only `BodiesBound` and `Lift` carry conte
 to the Source program's ABI (every external function selected, `ctorArgs` total) before
 asking `Accepted`.
 
-**Status.** This v1 statement stays as it is and its docstring says what it asks; the additive `SessionLiftV3`
-(`Solidity/Goals/LoweringSessionV2.lean`) binds `entries` to the Source dispatch and passes no
-constructor arguments. -/
+**Status.** This v1 statement stays as it is and its docstring says what it asks; the additive
+`SessionLiftV3` (`Solidity/Goals/LoweringSessionV2.lean`) binds `entries` to the Source dispatch
+and passes no constructor arguments. -/
 
 namespace Solidity.Examples.RedTeam.Statements.InFragmentNames
 

@@ -236,9 +236,9 @@ end Solidity.Goals
 
 `BodiesBound` leaves the context `u.Γ` the run's output starts in and the fresh names free: an empty
 body elaborates in every context (`SProg.chain`), while every association of
-`diagramV4` asks them to be the request's (`AssociationV2.AssocV2`). It also
+`diagramV4` asks them to be the request's (`DiagramV4.assoc_iff`). It also
 quantifies runs at constructor-flagged sites, which the ordinary callee binding
-excludes (`CalleeAt.ordinaryEntry`). `BodiesBoundV3` narrows the binding: runs at
+excludes (`CalleeBinding.Bound.ordinaryEntry`). `BodiesBoundV3` narrows the binding: runs at
 constructor-flagged sites, and runs whose context or names differ from the
 request's, are no longer bound to a Source body.
 -/

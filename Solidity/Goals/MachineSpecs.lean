@@ -33,8 +33,8 @@ def machineTranslation : Prop :=
 
 /-- **The machine over the lifetime.** `Persistent`: the invariants read nothing a world
 forgets between transactions (no `msg.sender`, `msg.value`, `block.timestamp` or
-transient variable). `M` lists every external function and nothing else, and its
-successful calls meet the functions' `requires` and the other facts their obligations assume;
+transient variable). `Interface`: `M` calls exactly the external functions, and its successful
+calls and deployments meet the functions' `requires` and the other facts their obligations assume;
 `msg.value < 2^128` is one only of a payable function whose body reads `msg.value`. A call that
 reverts commits nothing, and calls run without callbacks, as in `Semantics/Lifetime.lean`. -/
 def machineLifetime : Prop :=

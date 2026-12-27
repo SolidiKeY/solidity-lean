@@ -99,9 +99,9 @@ def calleeScope (sc : ElabScope) (funs : List (Name × FunDecl)) (selfFrame : Bo
             inlined := (k₀, k₁) :: sc.inlined }
 
 /-- The elaboration of a loop starts from the memo and locals after lowering, in the input's scope.
-That of a callee starts from that memo, its locals `Γf` and the fresh counter after lowering, in the
-`calleeScope` of the input's scope; that of a recursive one from an empty memo, `Γf` and that counter,
-in the `calleeScope` of `outer` with `rf` pushed. -/
+That of a callee starts from that memo, its locals `Γf` and the fresh counter after lowering, in
+the `calleeScope` of the input's scope; that of a recursive one from an empty memo, `Γf` and that
+counter, in the `calleeScope` of `outer` with `rf` pushed. -/
 def Threaded (b : Body) (u : Emitted) : Prop :=
   match b.site with
   | .loop => u.output.beforeElab.memo = u.output.afterLower.memo ∧
@@ -120,7 +120,7 @@ def Threaded (b : Body) (u : Emitted) : Prop :=
 def Production (b : Body) (u : Emitted) : Prop :=
   Lowered b u ∧ ElaborationReceipt u.output ∧ Threaded b u
 
-/-- Freshness: a conclusion, never a premise. -/
+/-- Freshness: a conclusion of `Diagram.Simulates`, not a premise of it. -/
 def LowerFresh (b : Body) (u : Emitted) : Prop :=
   b.input.before.locals.2 ≤ u.output.afterLower.locals.2 ∧
   (b.site = .loop → u.output.afterLower.locals.1 = b.input.before.locals.1 ∧
@@ -168,12 +168,12 @@ def Diagram.Final (D : Diagram) {E : Source.Env} {srcΓ : Source.RCtx} {C : Cont
   | .error h, .error t => HaltMatch h t
   | _, _ => False
 
-/-- **The diagram's obligations**, for every actual production run on t0's
-fragment that the diagram associates with a resolved source. For such a run every
-source state has a matching target state. The obligations on runs are vacuous for a
-diagram that associates nothing; `Diagram.Total` is separate. A Source result other than a
-timeout must stay the same at larger horizons. Where the target run does not end in `.diverge`,
-the backward clause gives a horizon with a matching Source result. -/
+/-- **The diagram's obligations**: value reflection, monotone fuel and, for every accepted
+production run it associates with a resolved source (none if `Assoc` is empty; coverage is
+`Diagram.Total`), freshness, a matching target state for every source state, and run clauses
+from related initial states only: a Source result other than a timeout is matched at the
+transported fuel and stays the same at larger horizons, and a target run that does not end in
+`.diverge` is matched by the Source run at some horizon. -/
 def Diagram.Simulates (D : Diagram) : Prop :=
   (∀ {Dl : Source.Layout} {C : Contract} {H : HTy} (v : Source.Val Dl .bool) (b : Bool),
     D.valRel (C := C) (H := H) .bool (.val .bool) v b → v = .bool b) ∧

@@ -7,7 +7,7 @@ open Solidity.Goal
 /-! Code-relative prose ratchet: area `a`, category `k` allows `r * C + m` prose lines
 (process-id tokens), with eligible code count `C`. `accepts` takes policy and tree
 separately: even candidate policy bytes cannot supply or raise policy; proposed entries
-enter only through `shrink`. Docs areas hold no code, so their bounds are margins alone.
+enter only through `shrink`. An area with only docs files has no code: its bounds are margins.
 Generated files, `docs/audits` (for now, by its own `Exclusion`) and `outside` paths
 contribute neither code nor prose.
 

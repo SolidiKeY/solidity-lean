@@ -73,7 +73,7 @@ horizons that the intrinsic run does not.
 
 **The statements meant to link the two runs are not proved:**
 
-- `loweringBySimulation` (`Goals/LoweringSim.lean:52`) and its variants are open
+- `loweringBySimulation` (`Goals/LoweringSim.lean:52`) and its V2 to V6 variants are open
   goals;
 - `SessionLift` (`Goals/LoweringSession.lean`), stated through
   `G49Final.PassCorrect`, is a proposition that `loweringBySimulation` requires;

@@ -28,8 +28,8 @@ concrete intrinsic one (`Semantics.IntrinsicSession.spec F`, every `F : Roadmap.
 * Function bodies are bound by name within the main contract; overloads and
   inherited functions share a name and are not told apart.
 * `Lift`'s `G49Final.PassCorrect` has a backward clause covering every guarded
-  target prefix without resource failure, in an allowed environment; it is a field, not discharged by
-  determinism.
+  target prefix without resource failure, in an allowed environment; it is a field, not
+  discharged by determinism.
 -/
 
 namespace Solidity.Goals.Shrink
@@ -169,10 +169,10 @@ def boundaryState {K : Type} {contracts : K → Contract} (a : ContractWorld.Acc
     State (contracts a.1) [] :=
   { State.init (contracts a.1) with storage := a.2 }
 
-/-- **Agreement at the boundaries** of the Source session, at ready target bounds: the events are a
-prefix of the target's at each, and where the target lists a world of that index that holds the
-deployed account, `D.globRel` relates the source state to `boundaryState`, the initial state with
-that account's storage. -/
+/-- **Agreement at the boundaries** of the Source session, in allowed environments and at ready
+target bounds: the events are a prefix of the target's at each, and where the target lists a world
+of that index that holds the deployed account, `D.globRel` relates the source state to
+`boundaryState`, the initial state with that account's storage. -/
 def Agrees (D : Diagram) (F : Roadmap.Fixed) {E : Source.Env} (P : Source.SrcProg E)
     (x : Start) : Prop :=
   ∀ (e : SessionEnv) (n k i : Nat) (s : Source.St E) (last : Outcome), e.Allowed →

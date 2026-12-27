@@ -59,7 +59,7 @@ OBSERVATION (OPEN): capture : CaptureInput -> IO CaptureResult;
 decode : CapturedBytes -> Except CaptureError RecordedEvents;
 bind : RecordedEvents -> Except BindingError SourceExecution;
 extract : SourceExecution -> Except PrerequisiteFailure AccountingRecord.
-External process/transport/clock tracing records actual events, with verified source/event
+External process/transport/clock tracing is to record actual events, with verified source/event
 reconstruction and explicit capture-loss refusal, including compiler/view/backend ownership. It
 cannot be replaced by a caller event list. Total decode rejects malformed, missing,
 reordered/duplicated/substituted observations. bind checks exact executing bytes,
