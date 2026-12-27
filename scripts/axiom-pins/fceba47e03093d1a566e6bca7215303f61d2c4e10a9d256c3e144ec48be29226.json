@@ -1,0 +1,33 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.bounds_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.bounds_of_first": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.bounds_of_leading": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.bounds_of_steady": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.nested_drops": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.nested_potential_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.nested_potential_early": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.nested_trans": [],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.steady_of_bounds": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.steady_payment": [
+  "propext"
+ ]
+}

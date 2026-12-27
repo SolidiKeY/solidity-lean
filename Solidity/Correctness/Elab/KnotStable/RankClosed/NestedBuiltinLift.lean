@@ -156,15 +156,25 @@ example {e a : RawExpr} {sc : ElabScope} (h : c (.hoist a) sc < c (.hoist e) sc)
     LowerV2 C (pair (pair c payment) q) e sc (.hoist a) sc :=
   lowerV2_hoist (nested_drops h)
 
-#print axioms bounds_iff
-#print axioms bounds_of_steady
-#print axioms steady_of_bounds
-#print axioms bounds_of_first
-#print axioms steady_payment
-#print axioms nested_drops
-#print axioms bounds_of_leading
-#print axioms nested_potential_bounds
-#print axioms nested_potential_early
-#print axioms nested_trans
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.bounds_iff' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms bounds_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.bounds_of_steady' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms bounds_of_steady
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.steady_of_bounds' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms steady_of_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.bounds_of_first' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms bounds_of_first
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.steady_payment' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms steady_payment
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.nested_drops' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.bounds_of_leading' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms bounds_of_leading
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.nested_potential_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_potential_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.nested_potential_early' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_potential_early
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift.nested_trans' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms nested_trans
 
 end Solidity.ElabKnotLaws.RankClosed.NestedBuiltinLift
