@@ -117,7 +117,7 @@ theorem nested_bounds (leading : LexLift.NoRise Q G c) (paid : LexLift.NoRise Q 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop}
 
 /-- **The statement of `RankOpen.bounds` at `pair (pair c payment) (potential C)`**, conditional on
-`c` and `payment`. -/
+`c` and `payment`. `Within C` compares weights only, so `paid` is a further demand on `R`. -/
 theorem nested_potential_bounds (narrow : ∀ e a, R e a → Within C e a)
     (leading : LexLift.NoRise (MemberRequest C) (Generated R) c)
     (paid : LexLift.NoRise (MemberRequest C) (Generated R) payment) :
