@@ -65,8 +65,9 @@ Known before and not repeated: `Source/BaseArgOrder`, `Source/ConstructorBalance
 6. Finding 1 for the typed run. `Reverts`: `this.f()` reverts in Source, as in solc.
 7. `World`: the caller of `World.create` names the address, and an occupied one is refused. A
    nonce that a failed creation uses up is not modelled (a limit).
-8. Source refuses `salt`. In `World` the second creation at one address reverts, and one after a
-   failed creation succeeds, as with one salt in solc. The CREATE2 address is not modelled (a limit).
+8. Source refuses `salt`. In `World` a creation at an occupied address fails, and one at the address
+   of a failed creation succeeds. The caller gives the address; how CREATE2 derives it, from the
+   salt and the initcode, is not modelled (a limit).
 
 The compiler refuses the constructor call of each typed contract below (`compiled_refused`), so
 there is no compiled run to compare.
@@ -150,6 +151,12 @@ open Solidity.Examples.RedTeam.Source (run ret Call)
 def outcomes (p : Pipeline) (text : String) (getters : List String) (value : Nat := 0) :
     Option (List Outcome) :=
   run p text "C" (getters.map fun g => { sig := g }) value
+
+/-- The text parses, and `elaborate` refuses it under both pipelines. -/
+def refuses (text : String) : Bool :=
+  match Solidity.Frontend.Checked.parse text.toUTF8.toList with
+  | .error _ => false
+  | .ok u => [Pipeline.legacy, .viaIR].all fun p => (elaborate (resolveUnit { pipeline := p } u)).isNone
 
 /-- Under both pipelines the getters return `values` after a deployment that succeeds. -/
 def leaves (text : String) (getters : List String) (values : List Nat) : Bool :=
@@ -269,10 +276,9 @@ namespace Immutable
   ["a()", "b()"] [1, 7]
 #guard leaves "contract C { uint public immutable b; uint public c = b + 1; }" ["b()", "c()"] [0, 1]
 -- an assignment is refused, where solc allows the first two
-#guard outcomes .legacy "contract C { uint public immutable b = 7; constructor() { b = 8; } }" [] == none
-#guard outcomes .legacy
-  "contract C { uint public immutable b; constructor() { if (b == 0) b = 3; } }" [] == none
-#guard outcomes .legacy "contract C { uint public immutable b; function f() public { b = 3; } }" [] == none
+#guard refuses "contract C { uint public immutable b = 7; constructor() { b = 8; } }"
+#guard refuses "contract C { uint public immutable b; constructor() { if (b == 0) b = 3; } }"
+#guard refuses "contract C { uint public immutable b; function f() public { b = 3; } }"
 
 def Early : Contract := contract!{ uint a = b + 1; uint immutable b = 7; constructor() { } }
 def Twice : Contract := contract!{ uint immutable x = 7; constructor() { x = 8; x = x + 1; } }
@@ -305,7 +311,7 @@ namespace Reverts
 -- creation expressions are refused; the same text without one is accepted
 #guard outcomes .legacy "contract D {} contract C { function f() public { } }" [] == some [.success []]
 #guard ["new D();", "new D{salt: bytes32(0)}();", "try new D() {} catch {}"].all fun e =>
-  outcomes .legacy ("contract D {} contract C { function f() public { " ++ e ++ " } }") [] == none
+  refuses ("contract D {} contract C { function f() public { " ++ e ++ " } }")
 
 end Reverts
 
@@ -350,8 +356,8 @@ theorem two_and_a_failure : (do
       (w.accounts (account 3)).isNone, (w.balance (account 1)).1) : TRes _).toOption =
     some ([false, true, false], [(some 7, 1), (none, 0), (some 7, 2)], true, 7) := by decide +kernel
 
-/-- One address, as one salt gives: the second creation fails, and the first contract stays. After
-a failed creation the address is free. -/
+/-- Three creations at one given address. The first reverts and leaves the address free; the second
+succeeds; the third fails, and the contract of the second stays. -/
 theorem same_address : (do
     let (w, e₁) ← attempt start (account 2) bad (num 1)
     let (w, e₂) ← attempt w (account 2) good (num 1)

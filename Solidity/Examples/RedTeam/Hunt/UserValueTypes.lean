@@ -84,12 +84,15 @@ def answer (body : String) (args : List Nat) (state : String := "") (top : Strin
   let go (p : Pipeline) := (run p src "T" [⟨"f(uint256,uint8,uint8)", 0, args⟩]).bind (·[1]?)
   if go .legacy == go .viaIR then go .legacy else none
 
-/-- The text with this body parses, and `elaborate` refuses it in both pipelines. -/
-def refuses (body : String) (state : String := "") : Bool :=
-  match Frontend.Checked.parse (source body state).toUTF8.toList with
+/-- The text parses, and `elaborate` refuses it in both pipelines. -/
+def refusesText (src : String) : Bool :=
+  match Frontend.Checked.parse src.toUTF8.toList with
   | .error _ => false
   | .ok u => [Pipeline.legacy, .viaIR].all fun p =>
       (elaborate (resolveUnit { pipeline := p } u)).isNone
+
+/-- `refusesText` of the text with this body. -/
+def refuses (body : String) (state : String := "") : Bool := refusesText (source body state)
 
 /-- The text parses, and `elaborate` and `wellFormedB` accept it. -/
 def accepts (src : String) : Bool :=
@@ -242,7 +245,7 @@ def bindings (s : String) : Option Bool :=
 
 def good := "T a, T b) pure returns (T)"
 #guard bindings (file "type T is uint8;" good "using {g as +} for T global;") == some true
-#guard !accepts (file "type T is uint8;" good "using {g as +} for T global;" ++
+#guard refusesText (file "type T is uint8;" good "using {g as +} for T global;" ++
   " contract C { function f(T a) public { a = a + a; } }")
 #guard accepts (file "type T is uint8;" good "using {g as +} for T global;" ++
   " contract C { function f(T a) public { a = a; } }")
@@ -275,6 +278,7 @@ at the call. -/
 def abi : Bool := answer "r = abi.encode(u, x).length;" [0, 5, 1] == some (ret 64) &&
   answer "u = abi.decode(abi.encode(n), (U8)); r = 1;" [255, 5, 1] == some (ret 1) &&
   answer "u = abi.decode(abi.encode(n), (U8)); r = 1;" [256, 5, 1] == some (.revert []) &&
+  answer "x = abi.decode(abi.encode(n), (E)); r = 1 + uint(x);" [2, 5, 1] == some (ret 3) &&
   answer "x = abi.decode(abi.encode(n), (E)); r = 1;" [3, 5, 1] == some (.revert []) &&
   answer "r = 1;" [0, 256, 1] == some (.revert []) && answer "r = 1;" [0, 5, 3] == some (.revert [])
 #guard abi
