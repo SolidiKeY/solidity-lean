@@ -14,7 +14,8 @@ the existing frame semantics. `View.Boundary x en h n t`: the session of world `
 in `en` is at a transaction boundary after exactly the history `h`, with `n`
 actions issued, in the typed world `t`; boundaries are observed at bounds without
 resource failure. Exhaustion and divergence yield no event at such a bound
-(`ContractWorld.catchable`); a completed run is observed at some such bound.
+(`ContractWorld.catchable`). A run that never leaves its contract and completes is
+observed at some such bound under the premises of `transacts` and `deploys` below.
 
 Not determined by the typed definitions read here, so not chosen: how the
 strategy's answers reach a body that leaves its contract (`TTx.ext` is a table, a

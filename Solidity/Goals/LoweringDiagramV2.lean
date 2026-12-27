@@ -70,8 +70,9 @@ def Diagram.SimulatesV2 (D : Diagram) : Prop :=
       (∀ n, u.output.program.2.runF n tgt ≠ .error .diverge →
         ∃ j, D.Final m emb (sourceRun b G F j nps ph src) (u.output.program.2.runF n tgt))
 
-/-- **Initial matching is total at every transactional frame**, so the frame premise
-of `SimulatesV2` excludes static and unchecked frames only. -/
+/-- **Initial matching is total at every transactional frame**: for an associated
+production run of an accepted body, every Source state, world and non-static checked
+frame has a related model state that `FrameRel` relates to the frame. -/
 def Diagram.FrameTotal (D : Diagram) : Prop :=
   ∀ (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ),
     Production b u → Accepted u → D.Assoc b u m →

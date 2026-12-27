@@ -7,7 +7,7 @@ import Solidity.Controls.ImportClosure
   never to be edited by hand; the gate is to refuse a stale copy. Its `goalProofs` are the
   proof names the registered `@[goal]`s name.
 * `sizeGate` is to be the size component of `scripts/coord-tools/gate.sh`, evaluated on
-  the merge base and the head of a change. `gate.sh` runs neither yet; that it does is
+  the merge base and the head of a change. `gate.sh` does not run it yet; that it will is
   for the gate's own tests, not for Lean.
 
 All three data definitions are `none` here, so the goals are open and false: the step
