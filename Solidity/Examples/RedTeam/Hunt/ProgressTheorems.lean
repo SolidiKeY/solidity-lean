@@ -302,13 +302,15 @@ theorem builtinExt_sound_open (G : Glob E) (A : Decl → Prop) (Q : String → P
 theorem leafExt_sound_open (G : Glob E) (A : Decl → Prop) (Q : String → Prop) : (leafExt A).Sound G A Q :=
   (emitExt_sound G A Q).or ((revertErrorExt_sound G A Q).or (builtinExt_sound_open G A Q))
 
-/-- `function g(bool b) internal returns (bool) { if (b) require(g(false)); return true; }` -/
+/-- The signature `function g(bool b) internal returns (bool)`, with an empty block: a run takes the
+body from `gBody`. -/
 def gDecl : Decl := ⟨.function, "g", none, false,
   .function (.ident "g") (.cons (.param (.elem .bool) none (some "b")) .nil) (some .internal) none .nil false none
     (.cons (.param (.elem .bool) none none) .nil) (.some (.block .nil))⟩
 
 theorem gDecl_sig : gDecl.fnSig E0 = some ([.bool], [.bool]) := rfl
 
+/-- The body of `g`: `{ if (b) require(g(false)); return true; }`. -/
 def gBody : RBody E0 where
   ps := [.bool]
   rs := [.bool]

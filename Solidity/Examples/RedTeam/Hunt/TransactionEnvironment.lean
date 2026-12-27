@@ -27,9 +27,11 @@ balance. A `send` does (`State.canPay`).
 **Outside source.** solc 0.8.30 (legacy and via-IR, optimizer off) on `@ethereumjs/evm` (Cancun):
 with balance `0` the call fails, `ok = false` and `got = 0`; with balance `5`, `ok = true`, `got = 5`.
 
-**Witness.** `calculus` and `callbacks` prove, from balance `0`, that the call succeeds and `5` wei
-are recorded as received; `cannot_pay` says that the model's own funding test refuses that payment,
-and `send_refuted` that the same payment by `send` is not proved to succeed.
+**Witness.** `run_pays` runs `viaCall()` from a state with balance `0`: it returns, with the payment
+reported as made and `5` wei recorded as received. `calculus` and `callbacks` prove that result of
+every run that returns from balance `0`, `got == 0` and a nonzero own address; `cannot_pay` says
+that the model's own funding test refuses that payment, and `send_refuted` that the same payment by
+`send` is not proved to succeed.
 
 **Suggested fix.** Take the self branch only if the value is at most `address(this).balance`, and
 set `ok = false` otherwise.
@@ -101,7 +103,8 @@ def K : Contract := contract!{
 }
 local instance : InContract := ⟨K⟩
 
-/-- From balance `0`, a payment of `5` to oneself succeeds and is recorded. False on the EVM. -/
+/-- From balance `0`, wherever `viaCall()` returns, the payment of `5` to oneself is reported as made
+and recorded. False on the EVM. -/
 def claim : Fml K [] := dl!{ this != 0 ∧ address(this).balance == 0 ∧ got == 0 →
     [ viaCall(); ] (paid == true ∧ got == 5 ∧ address(this).balance == 0) }
 
@@ -110,6 +113,12 @@ theorem calculus : ⊢ claim := by sol_prove
 
 /-- The same where callees may call back. -/
 theorem callbacks : ValidT .noCallback claim := by sol_prove
+
+/-- The box alone allows a revert. From the state without funds `viaCall()` returns, and the last
+`assert`, which the run reaches, holds. -/
+theorem run_pays : (Prog.run (env K (u 1) (u 7) (u 0) (u 0)) (sol[K]{
+    viaCall(); assert(paid && got == 5 && address(this).balance == 0); })).halt? = none := by
+  decide +kernel
 
 /-- The model's own funding test refuses the payment. -/
 theorem cannot_pay : (env K (u 1) (u 7) (u 0) (u 0)).canPay (u 7) (u 5) = false := by
@@ -348,7 +357,8 @@ end Small
 
 open Lean Elab Command in
 run_elab do
-  let targets := [``Unfunded.calculus, ``Unfunded.callbacks, ``Unfunded.cannot_pay,
+  let targets := [``Unfunded.calculus, ``Unfunded.callbacks, ``Unfunded.run_pays,
+      ``Unfunded.cannot_pay,
       ``Unfunded.send_refuted, ``EnvInvariant.spec_constructor, ``EnvInvariant.spec_onTime,
       ``EnvInvariant.spec_mine, ``EnvInvariant.onTime_panics, ``EnvInvariant.mine_panics,
       ``Frames.internal_keeps, ``Frames.modifier_keeps, ``Frames.self_internal,

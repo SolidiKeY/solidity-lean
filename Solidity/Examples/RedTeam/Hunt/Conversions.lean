@@ -94,7 +94,7 @@ happens once. -/
 theorem narrow_unsigned : halt (sol[C]{
     uint x = 513; uint8 y = uint8(x); assert(y == 1);
     x = 2 ** 160 + 5; uint160 a = uint160(x); assert(a == 5);
-    x = 255; y = uint8(x++); assert(y == 255); y = uint8(x); assert(y == 0); }) = none := by
+    x = 255; y = uint8(x++); assert(y == 255 && x == 256); y = uint8(x); assert(y == 0); }) = none := by
   decide +kernel
 
 /-- The low bits, read signed: `200`, `-200` and `-129` at `int8` are `-56`, `56` and `127`. -/
