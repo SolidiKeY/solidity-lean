@@ -570,6 +570,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/HashForEther.lean` | [ts6w-hash-for-ether-total.md](examples.d/ts6w-hash-for-ether-total.md) |  |
 | `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [ts7d-open-word-operations.md](examples.d/ts7d-open-word-operations.md) |  |
+| `Examples/TotalSpecs/OpenArrayCopy.lean` | [ts7e-open-array-copy.md](examples.d/ts7e-open-array-copy.md) |  |
 | `Examples/TotalSpecs/TokenERC20.lean` | [ts7g-token-erc20-termination.md](examples.d/ts7g-token-erc20-termination.md) |  |
 | `Examples/TotalSpecs/SwcWallet.lean` | [ts7h-swc-wallet-total.md](examples.d/ts7h-swc-wallet-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
