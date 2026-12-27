@@ -10,9 +10,10 @@ Each theorem or `#guard` states a property of a definition of
 `Automation/SummaryCache.lean`, `Automation/SummaryContracts.lean` or
 `Calculus/CallSummary.lean` that fails under a one-change mutant of that definition,
 although the modules tried that use the definition still checked under it (mutation run
-of the protocol in `docs/audits/direction-tools/mutation-run/`).  The docstrings name
-the mutant.  The soundness theorems over these definitions still checked under every
-one of them: the gaps are in completeness, reuse, defaults and reporting, not soundness.
+of the protocol in `docs/audits/direction-tools/mutation-run/`). The docstrings name the
+mutant; checks marked as controls fail under none that was tried. The soundness theorems
+over these definitions still checked under every one of them: the gaps are in
+completeness, reuse, defaults and reporting, not soundness.
 -/
 
 namespace Solidity.Examples.MutationKills.CallSummaries
@@ -31,10 +32,11 @@ theorem fingerprint_default : ({} : Cache valid).fingerprint = hash := rfl
 
 private def key : Key := ⟨"f", "ensures r == 1", "layout-v1", ["g"]⟩
 
--- Each field of a key enters its hash.  Mutant: the hash leaves the context out.
+-- The context of a key enters its hash.  Mutant: the hash leaves it out.
+#guard hash key != hash { key with context := "layout-v2" }
+-- Controls: so do the other fields.
 #guard hash key != hash { key with function := "h" }
 #guard hash key != hash { key with specification := "ensures r == 2" }
-#guard hash key != hash { key with context := "layout-v2" }
 #guard hash key != hash { key with dependencies := ["h"] }
 
 /-- A batch reports the first key's own verdict first, then the other keys' in order.
@@ -46,7 +48,8 @@ theorem checkAll_cons (cache : Cache valid)
         ((cache.check key verify).2.1.checkAll verify keys).1 := rfl
 
 /-- A batch returns the cache left by checking every key in turn, which a later batch can
-start from (what a check then reuses is `Cache.check`'s rule, not stated here).  Mutant: it returns the cache left by the first key. -/
+start from (what a check then reuses is `Cache.check`'s rule, not stated here).
+Mutant: it returns the cache left by the first key. -/
 theorem checkAll_cache (cache : Cache valid)
     (verify : (key : Key) → Option (Verdict valid key)) (keys : List Key) :
     (cache.checkAll verify keys).2.1 = keys.foldl (fun c k => (c.check k verify).2.1) cache := by

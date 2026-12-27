@@ -99,8 +99,8 @@ theorem const_blobhash? (F : ForkSpec) (w i : Word) (h : F.has .blobbasefee = tr
   rw [BlockEnv.blobhash?, if_pos h]
   rfl
 
-/-- Under Osaka each `block.*` member except `difficulty` and `slotnum` reads the Yul
-environment's field of the same name.
+/-- Under Osaka each `BlockField` except `difficulty` and `slotnum` reads the Yul
+environment's field of the same name (`block.timestamp` is not a `BlockField`).
 Mutants: `block.coinbase` reads `origin`, `block.number` the timestamp, `block.prevrandao`
 the old difficulty; `block.basefee` and `block.blobbasefee` swapped. -/
 theorem blockField?_ofViews (v : Yul.Views.Environment) :

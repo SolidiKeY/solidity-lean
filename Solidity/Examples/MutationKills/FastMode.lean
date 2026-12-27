@@ -375,7 +375,7 @@ def scriptedRow (script : String) (id : Int) : CommandElabM ((String × List Str
 run_cmd do
   let left ← scripting "open" (checkRow (mkIdent ``Small) 2)
   expect "open goal" (verdict left == ("pending", ["open/1"]) &&
-    field "sequent" (firstBranch left) != "")
+    ((firstBranch left).getObjValAs? String "sequent").toOption.any (·.contains '⊢'))
   expect "failure" ((← scriptedRow "fail" 2).1 == ("error", []))
   for (script, status, reason) in [
       ("metavariable", "error", "incomplete proof term"),

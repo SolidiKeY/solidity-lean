@@ -18,11 +18,11 @@ return variables only (`writesRets`)" (`Calculus/FunContract.lean:41`); `Measure
 **Found.** `RecGroup.Decreases` has no such condition, and `RecGroup.Returns` evaluates `ensures` in
 the frame the body leaves. `TotalSpecs/Log2.lean` (`log2_writes_param`) records it for `TotalSpec`.
 
-**Witness.** `sink(n)` ends with `n = sink(0); return n;` and returns 0. `Decreases` accepts it with
-`ensures r == n` (`sink_decreases`, `sink_claim`), while `z = sink(1);` leaves 0 in `z`
-(`sink_run`); `Measured` refuses it (`sink_not_measured`). `recursiveDecreases` stays true, as it
-states `ensures` of that final frame, and `Measured.contract` does not take `Decreases`: no false
-`dl{ … }` formula is derived here.
+**Witness.** For `n` other than 0, `sink(n)` runs `n = sink(0); return n;`. `Decreases` accepts it
+with `ensures r == n` (`sink_decreases`, `sink_claim`), while `z = sink(1);`, unrolled to depth 2,
+leaves 0 in `z` (`sink_run`); `Measured` refuses it (`sink_not_measured`). `recursiveDecreases`
+stays true, as it states `ensures` of that final frame, and `Measured.contract` does not take
+`Decreases`: no false `dl{ … }` formula is derived here.
 
 **Suggested fix.** Ask `writesRets` in `Decreases`, or read `ensures`' parameters at entry.
 
@@ -202,8 +202,8 @@ def result {Γ : Ctx} {H : HTy} : TRes (Out Hunted H (.val .uint :: Γ)) → Opt
   | .ok o => some o.st.env.1.1
   | .error _ => none
 
-/-- A frame that keeps a partial contract keeps it at every depth. If that contract is
-`ensures false` and is met somewhere in `requires`, no measure has either obligation. -/
+/-- If the unrolling of every depth meets the partial contract "`q`, then `ensures false`" (`h`), and
+some state satisfies `requires` and `q`, no measure has either obligation. -/
 theorem never {k : Nat} {body : (Unit → Nat) → (Unit → Unit → Body) → Body} {req : Pre}
     {ens : Post} (m : Measure k) (b : NatTuple k) {μ : Mutability} {q : Pre}
     (σ : State Hunted [.val .uint]) (hr : holds σ req) (hq : holds σ q) (h : ∀ D, Box μ (recUnroll Prog.recBase
@@ -407,7 +407,7 @@ def Sink : RecGroup Hunted Unit 1 :=
   One (rec_frame% sinkCall "sink" ["sink" ↦ ()]) cdlIn![uint n]{ true }
     cdlIn![uint n, old, oldNet, uint r]{ r == n } (.cons param .nil)
 
-/-- The run obligation holds: at the end, `r` and `n` are both what `sink(0)` returned. -/
+/-- The run obligation holds: `sink` returns `n` as the body leaves it, so `r == n` at the end. -/
 theorem sink_decreases : Sink.Decreases where
   defined _ σ _ := ⟨_, rfl, inBox_words σ (.cons param .nil) rfl⟩
   frame _ d t σ _ ih := by
