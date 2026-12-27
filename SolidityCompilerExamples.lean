@@ -353,6 +353,8 @@ import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
 import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Hunt.InheritanceOverrides
+import Solidity.Examples.RedTeam.Hunt.InternalDispatch
+import Solidity.Examples.RedTeam.Hunt.ProgressTheorems
 import Solidity.Examples.RedTeam.Hunt.StorageLayout
 import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Statement
@@ -372,6 +374,7 @@ import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Extension.LocalNot
+import Solidity.Examples.WordLevel.Extension.LocalSequence
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
