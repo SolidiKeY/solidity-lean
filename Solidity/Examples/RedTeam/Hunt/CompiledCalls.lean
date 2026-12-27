@@ -138,21 +138,24 @@ def left : Evm.Out → Option (Nat × Nat × Nat × Nat)
     | s, r => some (s, r, m.bal (wmod 1), m.bal (wmod 9))
   | _ => none
 
-theorem accepted : (Compiler.compile 0 (Frag.init []) P).isSome = true ∧
-    (Compiler.compile 0 (Frag.init []) Own).isSome = true := by decide +kernel
+/-- The run of the code the checked compiler emits for `P`; `none` where it refuses `P`. -/
+def compiled {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) (m : Machine) : Option Evm.Out :=
+  (Compiler.compile 0 (Frag.init []) P).map fun result => run result.code m
 
 /-- (1) An account without code accepts: the value moves and the run goes on. -/
-theorem moved : left (run (compileProg 0 P) (world 7)) = some (1, 2, 2, 5) := by decide +kernel
+theorem moved : (compiled P (world 7)).bind left = some (1, 2, 2, 5) := by decide +kernel
 
 /-- (4) A recipient that refuses reverts the whole run. -/
-theorem refused : run (compileProg 0 P) { world 7 with accepts := fun _ _ => false } = .revert :=
-  Out.eq_revert (by decide +kernel)
+theorem refused : (compiled P { world 7 with accepts := fun _ _ => false }).map (·.isRevert) =
+    some true := by
+  decide +kernel
 
 /-- (5) A payment above the balance reverts, though the recipient would accept it. -/
-theorem overspent : run (compileProg 0 P) (world 4) = .revert := Out.eq_revert (by decide +kernel)
+theorem overspent : (compiled P (world 4)).map (·.isRevert) = some true := by
+  decide +kernel
 
 /-- (6) A payment to the contract itself moves nothing and keeps storage. -/
-theorem own : left (run (compileProg 0 Own) (world 7)) = some (1, 2, 7, 0) := by decide +kernel
+theorem own : (compiled Own (world 7)).bind left = some (1, 2, 7, 0) := by decide +kernel
 
 def Try := (sol[C]{ try I(7).get() returns (uint v) { r = v; } catch { r = 0; }; } : Prog C [] _)
 def Send := (sol[C]{ uint to = 9; bool ok; ok = to.send(5); } : Prog C [] _)
@@ -166,11 +169,8 @@ def T : Contract := { vars := [("t", .prim .uint), ("r", .prim .uint)], transien
 
 def Stipend := (sol[T]{ uint to = 9; t = 1; to.transfer(1); r = t; } : Prog T [] _)
 
-theorem stipend_accepted : (Compiler.compile 0 (Frag.init []) Stipend).isSome = true := by
-  decide +kernel
-
 /-- The compiled run reads `t` back as `1`; solc's code read `9` when the recipient called back. -/
-theorem stipend_reads_one : left (run (compileProg 0 Stipend) (world 7)) = some (1, 1, 6, 1) := by
+theorem stipend_reads_one : (compiled Stipend (world 7)).bind left = some (1, 1, 6, 1) := by
   decide +kernel
 
 end Payment
@@ -328,9 +328,8 @@ end World
 open Lean Elab Command in
 run_elab do
   for target in [``Precompile.source_reverts, ``Precompile.precompile_answers,
-      ``Precompile.answer_decodes, ``Payment.accepted, ``Payment.moved, ``Payment.refused,
-      ``Payment.overspent, ``Payment.own, ``Payment.calls_refused, ``Payment.stipend_accepted,
-      ``Payment.stipend_reads_one, ``Emitted.whole_reply, ``Emitted.unfunded,
+      ``Precompile.answer_decodes, ``Payment.moved, ``Payment.refused,
+      ``Payment.overspent, ``Payment.own, ``Payment.calls_refused, ``Payment.stipend_reads_one, ``Emitted.whole_reply, ``Emitted.unfunded,
       ``Emitted.second_reply, ``Emitted.self_call_effect, ``Model.locals_kept,
       ``Emitted.mode_ignored, ``Model.no_code, ``Model.short_result, ``Model.long_result,
       ``Model.bool_result, ``Model.failed_call, ``Model.kept_call, ``Model.overspent,

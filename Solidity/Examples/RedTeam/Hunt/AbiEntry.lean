@@ -431,7 +431,8 @@ def call (sig : String) (args : List Nat) (cut : Nat := 0) (extra : List UInt8 :
     match runAt (fun n => deploy G n "Args" (addr 1) (addr 7) (wmod 0) []) (s0 : St el.res.env) 60 with
     | (.ok (.success _), s) =>
       match runAt (fun n => runTx G n ⟨addr 7, addr 1, wmod value, wmod 0, data⟩) s 60 with
-      | (.ok (.success d), _) => some (.inl (d.foldl (fun n b => n * 256 + b.toNat) 0))
+      | (.ok (.success d), _) =>
+        if d.length = 32 then some (.inl (d.foldl (fun n b => n * 256 + b.toNat) 0)) else none
       | (.ok (.revert d), _) => some (.inr d.length)
       | _ => none
     | _ => none

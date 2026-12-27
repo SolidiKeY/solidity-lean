@@ -73,9 +73,18 @@ def words (ss : List Slot) : Evm.Out → Option (List Nat)
 def accepts {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Bool :=
   (Compiler.compile 0 (Frag.init []) P).isSome
 
-/-- The words `P`'s code leaves in `ss` from the fresh world. -/
-def after {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) (ss : List Slot) : Option (List Nat) :=
-  words ss (run (compileProg 0 P) world)
+/-- The code the checked compiler emits for `P`; `none` where it refuses `P`. -/
+def emitted {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Option (List Instr) :=
+  (Compiler.compile 0 (Frag.init []) P).map (·.code)
+
+/-- The words the emitted code of `P` leaves in `ss` from `m`. -/
+def after {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) (ss : List Slot) (m : Machine := world) :
+    Option (List Nat) :=
+  (emitted P).bind fun code => words ss (run code m)
+
+/-- Whether `P` is accepted and its emitted code reverts from the fresh world. -/
+def reverts {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Bool :=
+  (emitted P).any fun code => (run code world).isRevert
 
 /-- Element `i` of the array of words at root slot `n`. -/
 abbrev elem (n i : Nat) : Slot := .data (.root n) i
@@ -87,7 +96,7 @@ def C : Contract := contract!{ uint constant K = 1; uint x; }
 def P := (sol[C]{ x = 5; } : Prog C [] _)
 
 /-- Actual: `x` is written to slot 1. solc: slot 0 is `5`, and no other slot is written. -/
-theorem constant : accepts P = true ∧ after P [.root 0, .root 1] = some [0, 5] := by
+theorem constant : after P [.root 0, .root 1] = some [0, 5] := by
   decide +kernel
 
 def D : Contract := contract!{ uint immutable K; uint x; }
@@ -95,7 +104,7 @@ def D : Contract := contract!{ uint immutable K; uint x; }
 def Q := (sol[D]{ x = 5; } : Prog D [] _)
 
 /-- The same after an immutable. -/
-theorem immutable : accepts Q = true ∧ after Q [.root 0, .root 1] = some [0, 5] := by
+theorem immutable : after Q [.root 0, .root 1] = some [0, 5] := by
   decide +kernel
 
 end Shifted
@@ -122,8 +131,7 @@ def P := (sol[C]{ s.a = 1; s.b = 2; s.c = 3; x = 4; y = 5; z = 6;
   s.b = 65535; x = 255; delete s.a; } : Prog C [] _)
 
 /-- solc reads the same values, from the words `0x03ffff00`, `0x05ff` and `6`. -/
-theorem fields : accepts P = true ∧
-    after P [.root 0, .root 1, .root 2, .root 3, .root 4, .root 5] =
+theorem fields : after P [.root 0, .root 1, .root 2, .root 3, .root 4, .root 5] =
       some [0, 65535, 3, 255, 5, 6] := by decide +kernel
 
 end Packed
@@ -135,7 +143,7 @@ def C : Contract := contract!{ uint8 x; uint8 y; }
 def P := (sol[C]{ y = 7; uint v = 300; x = uint8(v); unchecked { y = y + 250; } } : Prog C [] _)
 
 /-- solc: `x = 44`, `y = 1`. -/
-theorem cast_cleans : accepts P = true ∧ after P [.root 0, .root 1] = some [44, 1] := by
+theorem cast_cleans : after P [.root 0, .root 1] = some [44, 1] := by
   decide +kernel
 
 /-- `y = 7; x = 300;` as typed statements. -/
@@ -143,7 +151,7 @@ def wide : Prog C [] [] :=
   .cons (.assign (.root "y" rfl) (.val (.simple (.lit 7 rfl))))
     (.cons (.assign (.root "x" rfl) (.val (.simple (.lit 300 rfl)))) .nil)
 
-theorem wide_write : accepts wide = true ∧ after wide [.root 0, .root 1] = some [300, 7] := by
+theorem wide_write : after wide [.root 0, .root 1] = some [300, 7] := by
   decide +kernel
 
 def signed : Contract := contract!{ int8 i; }
@@ -151,7 +159,7 @@ def signed : Contract := contract!{ int8 i; }
 def minus := (sol[signed]{ i = -1; } : Prog signed [] _)
 
 /-- solc stores the word `0xff`, the model the word of `-1`. Only the raw slot is observed here. -/
-theorem sign_bits : accepts minus = true ∧ after minus [.root 0] = some [2 ^ 256 - 1] := by decide +kernel
+theorem sign_bits : after minus [.root 0] = some [2 ^ 256 - 1] := by decide +kernel
 
 end Dirty
 
@@ -180,11 +188,12 @@ def P := (sol[C]{ a.push(7); a.push(8); a.pop(); } : Prog C [] _)
 
 /-- Actual: the removed `8` stays. solc: `[1, 7, 0]`. -/
 theorem pop_leaves :
-    accepts P = true ∧ after P [.root 0, elem 0 0, elem 0 1] = some [1, 7, 8] := by decide +kernel
+    after P [.root 0, elem 0 0, elem 0 1] = some [1, 7, 8] := by decide +kernel
 
 /-- Actual: the numeric machine holds `8` in the storage word `keccak256(0) + 1`. -/
 theorem pop_leaves_word :
-    left (address F (elem 0 1)).val (numeric 90 (compileProg 0 P)) = some 8 := by decide +kernel
+    ((emitted P).bind fun code => left (address F (elem 0 1)).val (numeric 90 code)) =
+      some 8 := by decide +kernel
 
 /-- The live words of an array of `uint`, and its words past the end. -/
 def cells : (T : Ty) → SVal T → Option (List Int × List Int)
@@ -204,7 +213,7 @@ theorem pop_model : model P = some ([7], [0]) := by decide +kernel
 def D := (sol[C]{ a.push(5); delete a; } : Prog C [] _)
 
 /-- Actual: the element stays. solc: `[0, 0]`. -/
-theorem delete_leaves : accepts D = true ∧ after D [.root 0, elem 0 0] = some [0, 5] := by
+theorem delete_leaves : after D [.root 0, elem 0 0] = some [0, 5] := by
   decide +kernel
 
 /-- Expected: the typed run clears it. -/
@@ -214,7 +223,7 @@ def M := (sol[C]{ b.n = 1; b.xs.push(5); delete b; } : Prog C [] _)
 
 /-- Actual: so does the element of an array member. solc: `[0, 0, 0]`. -/
 theorem delete_member_leaves :
-    accepts M = true ∧ after M [.root 1, .root 2, elem 2 0] = some [0, 0, 5] := by decide +kernel
+    after M [.root 1, .root 2, elem 2 0] = some [0, 0, 5] := by decide +kernel
 
 end Residue
 
@@ -226,7 +235,7 @@ def C : Contract := contract!{
 
 def P := (sol[C]{ a.push(7); a.pop(); a.push(); } : Prog C [] _)
 
-theorem push_zero : accepts P = true ∧ after P [.root 0, elem 0 0] = some [1, 0] := by
+theorem push_zero : after P [.root 0, elem 0 0] = some [1, 0] := by
   decide +kernel
 
 /-- solc accepts this `push()`; after a `pop` it shows the old mapping entries again. -/
@@ -251,14 +260,12 @@ def push := (sol[C]{ b.push(0x62); } : Prog C [] _)
 def pop := (sol[C]{ b.pop(); } : Prog C [] _)
 
 /-- From 31 to 32 bytes: the old ones stay, the new one is last. solc's head word becomes `65`. -/
-theorem grow : accepts push = true ∧
-    words (.root 0 :: (List.range 33).map (elem 0)) (run (compileProg 0 push) (full 31)) =
+theorem grow : after push (.root 0 :: (List.range 33).map (elem 0)) (full 31) =
       some (32 :: List.replicate 31 97 ++ [98, 0]) := by decide +kernel
 
 /-- From 32 to 31 bytes: the length falls and the live bytes stay (as does the removed one, see
 `Residue`). solc moves the bytes back into the head word. -/
-theorem shrink : accepts pop = true ∧
-    words (.root 0 :: (List.range 31).map (elem 0)) (run (compileProg 0 pop) (full 32)) =
+theorem shrink : after pop (.root 0 :: (List.range 31).map (elem 0)) (full 32) =
       some (31 :: List.replicate 31 97) := by decide +kernel
 
 /-- `t = xs;` from memory is the word-array copy of `Shorter`, whatever the lengths. -/
@@ -310,8 +317,8 @@ def C : Contract := contract!{
 
 def P := (sol[C]{ w.o = 1; w.m[5] = 6; w.t = 2; delete w; } : Prog C [] _)
 
-theorem delete_keeps : accepts P = true ∧
-    after P [.root 0, .hash (wmod 5) (.root 1) 0, .root 2] = some [0, 6, 0] := by decide +kernel
+theorem delete_keeps : after P [.root 0, .hash (wmod 5) (.root 1) 0, .root 2] = some [0, 6, 0] := by
+  decide +kernel
 
 end Mapped
 
@@ -323,13 +330,13 @@ def C : Contract := contract!{ uint8 y; uint[] a; }
 def before := (sol[C]{ y = 1; a.push(2); a.pop(); } : Prog C [] _)
 def P := (sol[C]{ y = 1; a.push(2); a.pop(); a.pop(); } : Prog C [] _)
 
-theorem pop_empty : accepts P = true ∧ after before [.root 0, elem 1 0] = some [1, 2] ∧
-    (run (compileProg 0 P) world).isRevert = true ∧
+theorem pop_empty : after before [.root 0, elem 1 0] = some [1, 2] ∧
+    reverts P = true ∧
     (Prog.run (freshT C 0 W_pos (wmod 0)) P).halt? = some .revert := by decide +kernel
 
 def Q := (sol[C]{ y = 255; y++; } : Prog C [] _)
 
-theorem overflow : accepts Q = true ∧ (run (compileProg 0 Q) world).isRevert = true ∧
+theorem overflow : reverts Q = true ∧
     (Prog.run (freshT C 0 W_pos (wmod 0)) Q).halt? = some .revert := by decide +kernel
 
 end Undone
