@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Burnable.lean` | Total specifications of the OpenZeppelin 5.0.2 burnable port's `_approve`, `_spendAllowance`, `_burn`, `burn` and `burnFrom`, its four unknown obligations valid from them, and the need for the allowance condition. |

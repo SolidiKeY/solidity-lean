@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/LowerCorrect/SourceTurn.lean` | The turns of the source loops: `XRun.loop` and `XRun.doWhile` as `XRun.leave` of `TLoop.run` on the named iteration maps `XRun.loopTurn` and `XRun.doTurn` (`XRun.loop_eq`, `XRun.doWhile_eq`, `XStmt.run_loop`, `XStmt.run_doWhile`); equations for every way a turn ends (`XRun.loopTurn_*`, `XRun.doTurn_*`); the flag, the steps and the exit for any iteration map (`XRun.goOn_*`, `XRun.step_*`, `XRun.run_ne_go`, `XRun.leave_*`). The checked instance `SourceTurnCheck` runs both loops through one `continue` and one `break`. Source side only: nothing about the lowering. |
