@@ -927,6 +927,7 @@ import Solidity.Examples.MutationKills.CertificateCheck
 import Solidity.Examples.MutationKills.CallerModel
 import Solidity.Examples.MutationKills.GhostState
 import Solidity.Examples.MutationKills.GoalTables
+import Solidity.Examples.MutationKills.CallPatterns
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.OverrideValidation
 import Solidity.Examples.MutationKills.MachineSpec
