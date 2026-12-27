@@ -356,6 +356,7 @@ import Solidity.Examples.MutationKills.YulAdapters
 import Solidity.Examples.MutationKills.YulCompilation
 import Solidity.Examples.MutationKills.YulComposition
 import Solidity.Examples.NonVacuity.ElabKernelTotal
+import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
