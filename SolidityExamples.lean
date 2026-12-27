@@ -938,6 +938,7 @@ import Solidity.Examples.MutationKills.IrReader
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.MutationKills.YulJsonChecks
+import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
