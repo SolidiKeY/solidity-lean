@@ -8,7 +8,8 @@ open Solidity.Goal
 (process-id tokens), with eligible code count `C`. `accepts` takes policy and tree
 separately: even candidate policy bytes cannot supply or raise policy; proposed entries
 enter only through `shrink`. Docs areas hold no code, so their bounds are margins alone.
-Generated files, `docs/audits` and `outside` paths contribute neither code nor prose.
+Generated files, `docs/audits` (for now, by its own `Exclusion`) and `outside` paths
+contribute neither code nor prose.
 
 `proseRatioRuleSound` certifies only arithmetic over classified lines. Separate obligations
 remain: the `Segment` lexer, Python checker, Git provenance of frozen policy (including

@@ -6,7 +6,7 @@ import Solidity.Goals.LoweringSession
 accepted fragment: one with a compilation whose programs are all in it", and is the only
 premise of `SessionLift` (so of `loweringBySimulation` and `loweringBySimulationV2`).
 
-**Culprit.** `Solidity/Goals/LoweringSession.lean:142` (`InFragment`), with
+**Culprit.** `InFragment` of `Solidity/Goals/LoweringSession.lean`, with
 `Compilation.Accepted` (`:124`) and the free fields `ctorArgs`/`entries` of `Compilation` (`:96`).
 
 **Witness.** `Compilation.Accepted` only speaks of the programs `ctorArgs`/`entries` select, and

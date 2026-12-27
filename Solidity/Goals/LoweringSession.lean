@@ -96,8 +96,8 @@ def Compilation.Names {E : Source.Env} (c : Compilation) (P : Source.SrcProg E) 
   (∀ d rb, SrcFun P d rb → ∃ fd, (d.name, fd) ∈ c.C.funs) ∧
   ∀ f fd, (f, fd) ∈ c.C.funs → ∃ d rb, SrcFun P d rb ∧ d.name = f
 
-/-- A Source program of t0's accepted fragment: one with a compilation whose
-programs are all in it. -/
+/-- Some compilation has the program's function names and is accepted. Acceptance is asked only of
+the constructor and entry programs that compilation selects. -/
 def InFragment {E : Source.Env} (P : Source.SrcProg E) : Prop :=
   ∃ c : Compilation, c.Names P ∧ c.Accepted
 
@@ -128,8 +128,9 @@ def Site.Calls (C : Contract) (f : String) : Site → Prop
   | .loop => False
   | .callee fd _ _ _ _ _ _ | .recursive fd _ _ _ _ _ _ _ _ => (f, fd) ∈ C.funs
 
-/-- **The binding**: `D` associates every accepted production run at a compiled function's site
-with the actual resolved body of the Source function of that name. -/
+/-- **The binding**: for each resolved Source function `d` of the main contract (`SrcFun`), `D`
+associates every accepted production run of its body at a site that calls `d.name`. That each
+compiled function has such a `d` is `Compilation.Names`, not this. -/
 def BodiesBound (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilation) : Prop :=
   ∀ d rb, SrcFun P d rb →
     ∀ raw returnSlots scope before site (u : Emitted), u.C = c.C → site.Calls c.C d.name →
@@ -188,7 +189,7 @@ def Lift (D : Diagram) (F : Roadmap.Fixed) {E : Source.Env} (P : Source.SrcProg 
     pc.envAbs = envAbs ∧ ∀ e n, pc.need e n = transport D n) ∧
   Agrees D F P (loweredWorld c)
 
-/-- **The session-level lift of the diagram**, for every Source program of t0's fragment. -/
+/-- **The session-level lift of the diagram**, for every Source program with `InFragment`. -/
 def SessionLift (D : Diagram) : Prop :=
   ∀ (F : Roadmap.Fixed) (E : Source.Env) (P : Source.SrcProg E), InFragment P →
     ∃ c : Compilation, c.Names P ∧ c.Accepted ∧ BodiesBound D P c ∧ Lift D F P c

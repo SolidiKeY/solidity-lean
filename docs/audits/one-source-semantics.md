@@ -74,7 +74,7 @@ horizons that the intrinsic run does not.
 **The theorems that link the two runs are all open goals:**
 
 - `loweringBySimulation` (`Goals/LoweringSim.lean:52`) and its V2/V3 variants;
-- `SessionLift` (`Goals/LoweringSession.lean:249`), through
+- `SessionLift` (`Goals/LoweringSession.lean`), through
   `G49Final.PassCorrect`;
 - `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean:70`).
 
@@ -503,10 +503,10 @@ prototype of step ss2 stays on this lane's branch at commit `9b8865a8`.
 
 The goals in question:
 - `loweringBySimulation` (`Goals/LoweringSim.lean:54`, with its draft
-  composition in `Goals/LoweringUncheckedEntryV2.lean:138`);
-- `loweringBySimulationV2` (`Goals/LoweringDiagramV2.lean:110`);
+  composition in `Goals/LoweringUncheckedEntryV2.lean`);
+- `loweringBySimulationV2` (`Goals/LoweringDiagramV2.lean`);
 - `loweringBySimulationV3` (`Goals/LoweringDiagramV3.lean:43`);
-- `SessionLift` (`Goals/LoweringSession.lean:249`);
+- `SessionLift` (`Goals/LoweringSession.lean`);
 - the draft `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean`).
 
 `loweringBySimulation` and `loweringBySimulationV3` are parked (H9970).
