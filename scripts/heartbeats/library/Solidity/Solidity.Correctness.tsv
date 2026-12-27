@@ -31,7 +31,9 @@ Elab.KnotStable.HoistBuiltinDecreases.CallEntry.DecodedSyntax	82221	c06a57018b78
 Elab.KnotStable.HoistBuiltinDecreases.Decode	12520	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins	1903	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax	7546	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements	36414	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators	1838	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed	11049	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting	5519	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.Reached	15620	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.ReachedV2	1762	c06a57018b78f631

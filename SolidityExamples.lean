@@ -469,6 +469,7 @@ import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
 import Solidity.Examples.GhostState.CallOrder
+import Solidity.Examples.GhostState.HighWater
 import Solidity.Examples.GhostState.History
 import Solidity.Examples.GhostState.InOut
 import Solidity.Examples.GhostState.Rules
@@ -910,6 +911,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.MachineSpec.EnglishAuction
 import Solidity.Examples.MachineSpec.Enum
+import Solidity.Examples.MachineSpec.Order
 import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
@@ -1480,6 +1482,7 @@ import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Extension.LocalNot
+import Solidity.Examples.WordLevel.Extension.LocalSequence
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle

@@ -384,6 +384,7 @@ Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
 Frontend.MachineDirectives	3280	c06a57018b78f631
 FrontendValidation.ConstValTotal	44227	c06a57018b78f631
 GhostState.CallOrder	40241	c06a57018b78f631
+GhostState.HighWater	34100	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
 GhostState.InOut	46494	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
@@ -422,7 +423,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48329	c06a57018b78f631
+Goals.OffCriticalPath	48479	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -608,6 +609,7 @@ Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MachineSpec.EnglishAuction	556315	c06a57018b78f631
 MachineSpec.Enum	437281	c06a57018b78f631
+MachineSpec.Order	615310	c06a57018b78f631
 MachineSpec.PiggyBank	25924	c06a57018b78f631
 MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
 MachineSpec.Purchase	353832	c06a57018b78f631
@@ -1112,6 +1114,7 @@ Verify	170116
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
 WordLevel.Extension.LocalArithmetic	8315	c06a57018b78f631
 WordLevel.Extension.LocalNot	9402	c06a57018b78f631
+WordLevel.Extension.LocalSequence	13633	c06a57018b78f631
 WordLevel.Extension.StoragePaths	3405	c06a57018b78f631
 WordLevel.Reads	32	c06a57018b78f631
 WordLevel.Toggle	2407	c06a57018b78f631

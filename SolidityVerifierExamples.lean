@@ -170,6 +170,7 @@ import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
 import Solidity.Examples.GhostState.CallOrder
+import Solidity.Examples.GhostState.HighWater
 import Solidity.Examples.GhostState.InOut
 import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
@@ -262,6 +263,7 @@ import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MachineSpec.EnglishAuction
+import Solidity.Examples.MachineSpec.Order
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
 import Solidity.Examples.MachineSpec.RefundEscrow

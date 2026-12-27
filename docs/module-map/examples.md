@@ -396,6 +396,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
 | `Examples/MachineSpec/RefundEscrow.lean` | [ms6a-refund-escrow-machine.md](examples.d/ms6a-refund-escrow-machine.md) |  |
 | `Examples/MachineSpec/EnglishAuction.lean` | [ms6b-english-auction-machine.md](examples.d/ms6b-english-auction-machine.md) |  |
+| `Examples/MachineSpec/Order.lean` | [ms6d-order-machine-facts.md](examples.d/ms6d-order-machine-facts.md) |  |
 | `Examples/MutationKills/CalcMemRead.lean` | [mu-calc-mem-read.md](examples.d/mu-calc-mem-read.md) |  |
 | `Examples/MutationKills/CalcRuleSyntax.lean` | [mu-calc-rule-syntax.md](examples.d/mu-calc-rule-syntax.md) |  |
 | `Examples/MutationKills/CertificateCheck.lean` | [mu-certificate-check.md](examples.d/mu-certificate-check.md) |  |
@@ -567,6 +568,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [ts7j-static-dispatch-total.md](examples.d/ts7j-static-dispatch-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
+| `Examples/WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](examples.d/wl5-local-sequences.md) |  |
 | `Examples/WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](examples.d/wl6-local-not.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
