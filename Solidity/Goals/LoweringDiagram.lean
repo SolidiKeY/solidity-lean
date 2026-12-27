@@ -171,8 +171,8 @@ def Diagram.Final (D : Diagram) {E : Source.Env} {srcΓ : Source.RCtx} {C : Cont
 fragment that the diagram associates with a resolved source. For such a run every
 source state has a matching target state. The obligations on runs are vacuous for a
 diagram that associates nothing; `Diagram.Total` is separate. A Source result other than a
-timeout must stay the same at larger horizons, and the backward clause gives a horizon with a
-result that matches the target's. -/
+timeout must stay the same at larger horizons. Where the target run does not end in `.diverge`,
+the backward clause gives a horizon with a matching Source result. -/
 def Diagram.Simulates (D : Diagram) : Prop :=
   (∀ {Dl : Source.Layout} {C : Contract} {H : HTy} (v : Source.Val Dl .bool) (b : Bool),
     D.valRel (C := C) (H := H) .bool (.val .bool) v b → v = .bool b) ∧

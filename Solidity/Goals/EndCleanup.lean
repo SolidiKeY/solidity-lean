@@ -6,6 +6,7 @@ import Solidity.Controls.ImportClosure
 * `committedTree` is to be regenerated from the file tree and the environment by a script,
   never to be edited by hand; the gate is to refuse a stale copy. Its `goalProofs` are the
   proof names the registered `@[goal]`s name.
+* `cleanupPins` is to hold the pinned statements, the kept examples and the line caps per area.
 * `sizeGate` is to be the size component of `scripts/coord-tools/gate.sh`, evaluated on
   the merge base and the head of a change. `gate.sh` does not run it yet; that it will is
   for the gate's own tests, not for Lean.
