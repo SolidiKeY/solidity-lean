@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 
 /-!
 # The count of codings at the slice and byte-index calls
@@ -35,6 +36,10 @@ result binder, following the landed statement measure.
   `count_slices` gives the statement of `RankCompose.OpenRoutes.slices` for compatible charges.
   `codings_structural_impossible` rules out the structural premise at the landed charges,
   independently of raw opening or the second component.
+* `raw_iff_remaining` and `strict_iff_remaining` reduce the two comparisons
+  to successful callback paths outside `LocalStmt`. The latter uses `Within`
+  and the landed potential. `slices_of_remaining` applies these reductions
+  with the structural and output hypotheses still explicit.
 
 No potential is defined, and `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
@@ -450,6 +455,380 @@ theorem count_slices (counts : Counts w d) (charges : ∀ sc, Charges (w sc))
   fun f args sc st memo selected dedicated => sliceEntry_below LexLift.pair_trans structural
     (count_bounds counts charges raw sub B) out f args sc st memo selected dedicated
 
+section Opening
+omit [FreshNames]
+/-! ## The successful raw opening
+
+The two comparisons have different parents. The count must fit the raw argument
+itself. The cost must be strictly below the enclosing call, with its actual
+name and remaining arguments. We can check a statement by its roots without
+assuming that a callback preserves its input state or the shape of its result. -/
+
+open SliceDecodeCosts
+
+/-- Inputs available to the binding policy, including the fields of a descriptor. -/
+inductive Operand (b i j : RawExpr) : RawExpr → Prop
+  | arg {a} (h : a ∈ [b, i, j]) : Operand b i j a
+  | field {x o z a} (desc : b = .call "#sliceDesc" [.name x, o, z])
+      (h : a ∈ [o, z]) : Operand b i j a
+  | atom {a} (h : ElabSliceOpen.BoundAtom a) : Operand b i j a
+
+variable {b i j a : RawExpr}
+
+private theorem operand_bounds (C : Contract) (u : String → Nat) (h : Operand b i j a) :
+    count u a ≤ count u (.call "#sliceRaw" [b, i, j]) ∧
+    weight C a ≤ 2 + weights C [b, i, j] := by
+  cases h with
+  | arg h =>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl <;> simp only [call_parts, weights] <;> omega
+  | field desc h =>
+    subst b
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl <;> simp only [call_parts, weights, call_weight] <;> omega
+  | atom h =>
+    unfold ElabSliceOpen.BoundAtom at h
+    split at h <;> first | contradiction | (simp only [parts, weight]; omega)
+
+/-- Captures, absolute offsets, lengths, and the two checks of `openWith`.
+The implicit end can be a subtraction even when the start is an atom. -/
+inductive LocalRoot (b i j : RawExpr) : RawExpr → Prop
+  | value {x} (hx : Operand b i j x) : LocalRoot b i j x
+  | add {x y} (hx : Operand b i j x) (hy : Operand b i j y) : LocalRoot b i j (sliceAdd x y)
+  | len {x y} (hx : Operand b i j x) (hy : Operand b i j y) : LocalRoot b i j (sliceSub x y)
+  | invalid : LocalRoot b i j (.bool false)
+  | order {x y} (hx : Operand b i j x) (hy : Operand b i j y) : LocalRoot b i j (.binop .le x y)
+  | upper {x y z} (hx : Operand b i j x) (hy : Operand b i j y) (hz : Operand b i j z) :
+      LocalRoot b i j (.binop .le x (sliceSub y z))
+
+private theorem root_bounds (C : Contract) (u : String → Nat) (h : LocalRoot b i j a) :
+    count u a ≤ count u (.call "#sliceRaw" [b, i, j]) ∧
+    weight C a ≤ 10 + weights C [b, i, j] := by
+  cases h with
+  | value hx => have := operand_bounds C u hx; omega
+  | invalid => exact ⟨Nat.zero_le _, by simp only [weight]; omega⟩
+  | @add x y hx hy =>
+    have := operand_bounds C u hx; have := operand_bounds C u hy
+    have := sliceAdd_weight (C := C) x y
+    have : count u (sliceAdd x y) = max (count u x) (count u y) :=
+      sliceAdd_potential_max (callWeights u) rfl rfl _ _
+    omega
+  | @len x y hx hy =>
+    have := operand_bounds C u hx; have := operand_bounds C u hy
+    have := sliceSub_weight (C := C) x y
+    have : count u (sliceSub x y) = max (count u x) (count u y) :=
+      sliceSub_potential_max (callWeights u) rfl rfl _ _
+    omega
+  | order hx hy =>
+    have := operand_bounds C u hx; have := operand_bounds C u hy
+    simp only [parts, weight, binary, BinOp.shortCircuits, Bool.false_eq_true, if_false]; omega
+  | @upper x y z hx hy hz =>
+    have := operand_bounds C u hx; have := operand_bounds C u hy; have := operand_bounds C u hz
+    have := sliceSub_weight (C := C) y z
+    have : count u (sliceSub y z) = max (count u y) (count u z) :=
+      sliceSub_potential_max (callWeights u) rfl rfl _ _
+    simp only [parts, weight, binary, BinOp.shortCircuits, Bool.false_eq_true, if_false]; omega
+
+/-- In particular this covers capture of the original base and checks on bound atoms.
+Use statement call roots, since a callback may also emit a bare-name call. -/
+def LocalStmt (b i j : RawExpr) (s : RawStmt) : Prop :=
+  s.blocks = [] ∧ ∀ a ∈ statementCallExprs s, LocalRoot b i j a
+
+theorem local_bounds (C : Contract) (sc : ElabScope) (u : String → Nat)
+    (f : String) (rest : List RawExpr) {s : RawStmt} (h : LocalStmt b i j s) :
+    stmtCount u s ≤ count u (.call "#sliceRaw" [b, i, j]) ∧
+    stmtCost C sc s < hoistCost C (.call f (.call "#sliceRaw" [b, i, j] :: rest)) := by
+  have room := weights_lt_hoistCost (C := C) f (.call "#sliceRaw" [b, i, j] :: rest)
+  rw [weights_cons, call_weight_of_cost (n := 1) rfl (by decide)] at room
+  unfold unit at room
+  constructor
+  · exact stmtCount_le.mpr ⟨fun a ha => (root_bounds C u (h.2 a ha)).1, by simp [h.1]⟩
+  · refine stmtCost_lt (by omega) (fun a ha => ?_) (by simp [h.1])
+    have := (root_bounds C u (h.2 a ha)).2
+    omega
+
+open ElabSliceOpen
+
+private theorem binding (t base tag : String) (x : RawExpr) (ss : Array RawStmt) :
+    BoundAtom (bindBound t base tag x ss).1 ∧
+    ∀ s ∈ (bindBound t base tag x ss).2, s ∈ ss ∨
+      s = .decl (.named "uint") (t ++ "$view$" ++ tag) (some x) := by
+  rw [bindBound_eq]
+  split <;> try simp only [if_true, Bool.false_eq_true, if_false]
+  all_goals try split
+  all_goals first
+    | exact ⟨by trivial, fun _ hs => .inl hs⟩
+    | exact ⟨by trivial, fun _ hs => Array.mem_push.mp hs⟩
+
+private theorem local_decl {x} (name : String) (h : LocalRoot b i j x) :
+    LocalStmt b i j (.decl (.named "uint") name (some x)) :=
+  ⟨rfl, by simpa only [statementCallExprs, RawStmt.exprs, Option.toList,
+    List.forall_mem_singleton] using h⟩
+
+private theorem local_check {x} (h : LocalRoot b i j x) : LocalStmt b i j (.require x) :=
+  ⟨rfl, by simpa only [statementCallExprs, RawStmt.exprs, List.forall_mem_singleton] using h⟩
+
+/-- Suffix cases that may depend on a mapped bound or a recursive outer view.
+The prefix is treated separately in `CallbackPath`. -/
+def Callback (b i j : RawExpr) (t : String) (outer : SliceView)
+    (x y : RawExpr) (s : RawStmt) : Prop :=
+  s = .decl (.named "uint") (t ++ "$view$" ++ "s") (some x) ∨
+  s = .decl (.named "uint") (t ++ "$view$" ++ "e") (some y) ∨
+  ¬ (Operand b i j outer.off ∧ Operand b i j outer.fin)
+
+private theorem suffix_cases (t : String) (outer : SliceView) (x y : RawExpr) (toEnd : Bool) :
+    let bind := bindBound t outer.base
+    let (st, ss) := bind "s" x #[]
+    let (e, ss) := bind "e" y ss
+    let ss := match st, e with
+      | .num a, .num c => if a > c then ss.push (.require (.bool false)) else ss
+      | .num 0, _ => ss
+      | _, _ => ss.push (.require (.binop .le st e))
+    let ss := if toEnd then ss else ss.push (.require (.binop .le e outer.len))
+    let (_, ss) := bind "o" (sliceAdd outer.off st) ss
+    let (_, ss) := bind "f" (sliceAdd outer.off e) ss
+    ∀ s ∈ ss, ¬ LocalStmt b i j s → Callback b i j t outer x y s := by
+  dsimp only
+  let sb := bindBound t outer.base "s" x #[]
+  let eb := bindBound t outer.base "e" y sb.2
+  have st : Operand b i j sb.1 := .atom (binding ..).1
+  have en : Operand b i j eb.1 := .atom (binding ..).1
+  intro s hs outside
+  by_cases ho : Operand b i j outer.off ∧ Operand b i j outer.fin
+  · rcases (binding ..).2 s hs with hs | rfl
+    · rcases (binding ..).2 s hs with hs | rfl
+      · have strip (ss : Array RawStmt) {a} (h : LocalRoot b i j a)
+            (hm : s ∈ ss.push (.require a)) : s ∈ ss := by
+          rcases Array.mem_push.mp hm with hm | rfl
+          · exact hm
+          · exact absurd (local_check h) outside
+        have prior : s ∈ eb.2 := by
+          split at hs
+          case' isFalse => replace hs := strip _ (.upper en ho.2 ho.1) hs
+          all_goals
+            split at hs
+            · split at hs
+              · exact strip _ .invalid hs
+              · exact hs
+            · exact hs
+            · exact strip _ (.order st en) hs
+        rcases (binding ..).2 s prior with prior | h
+        · rcases (binding ..).2 s prior with empty | h
+          · simp at empty
+          · exact .inl h
+        · exact .inr (.inl h)
+      · exact absurd (local_decl _ (.add ho.1 st)) outside
+    · exact absurd (local_decl _ (.add ho.1 en)) outside
+  · exact .inr (.inr ho)
+
+/-- State at the first bound. Recursion has to return an actual view. -/
+inductive Starts (t : String) (b : RawExpr) : SliceView → Bool × Bool → SliceSt → Prop
+  | capture {base : String} (name : base = t ++ "$view$base")
+      (desc : ∀ x o z, b ≠ .call "#sliceDesc" [.name x, o, z])
+      (slice : ∀ a l r, b ≠ .call "#slice" [a, l, r])
+      (raw : ∀ a l r, b ≠ .call "#sliceRaw" [a, l, r]) :
+      Starts t b ⟨base, .num 0, .field (.name base) "length"⟩ (false, false)
+        ([], [], 0, #[.declMemory (.named "#sliceBase") base (some b)])
+  | desc {base o z} (h : b = .call "#sliceDesc" [.name base, o, z]) :
+      Starts t b ⟨base, o, z⟩ (false, false) ([], [], 0, #[])
+  | nested {f a l r outer flags st} (h : b = .call f [a, l, r])
+      (hf : f = "#slice" ∨ f = "#sliceRaw")
+      (run : sliceOpen (t ++ "$outer") a l r (false, false) ([], [], 0, #[]) =
+        ((some outer, flags), st)) : Starts t b outer flags st
+
+def CallbackPath (t : String) (b i j : RawExpr) (s : RawStmt) : Prop :=
+  ∃ outer flags st x flags' st' y flags'' st'',
+    Starts ("#slice$" ++ t) b outer flags st ∧
+    i.mapM sliceNode flags st = ((x, flags'), st') ∧
+    (if j matches .call "#sliceEnd" [] then pure outer.len else j.mapM sliceNode : SliceM RawExpr)
+      flags' st' = ((y, flags''), st'') ∧
+    (s ∈ st''.2.2.2 ∨ Callback b i j ("#slice$" ++ t) outer x y s)
+
+attribute [local irreducible] RawExpr.mapM in
+private theorem callback_path {t v flags st s}
+    (run : openWith sliceOpen sliceNode t b i j (false, false) ([], [], 0, #[]) =
+      ((some v, flags), st)) (hs : s ∈ st.2.2.2) (outside : ¬ LocalStmt b i j s) :
+    CallbackPath t b i j s := by
+  let succeeds (act : SliceM (Option SliceView)) :=
+    act (false, false) ([], [], 0, #[]) = ((some v, flags), st)
+  change succeeds (openWith sliceOpen sliceNode t b i j) at run
+  unfold openWith at run
+  extract_lets tag toEnd body at run
+  have next (outer u state) (start : Starts tag b outer u state)
+      (h : body outer u state = ((some v, flags), st)) : CallbackPath t b i j s := by
+    generalize hi : i.mapM sliceNode u state = first
+    rcases first with ⟨⟨x, u'⟩, state'⟩
+    generalize hj :
+      (if toEnd then pure outer.len else j.mapM sliceNode : SliceM RawExpr) u' state' = result
+    rcases result with ⟨⟨y, u''⟩, vs, os, k, pre⟩
+    refine ⟨outer, u, state, x, u', state', y, u'', (vs, os, k, pre), start, hi, hj, ?_⟩
+    dsimp only [body] at h
+    simp only [bind, StateT.bind, hi] at h
+    rw [hj] at h
+    cases h
+    change s ∈ pre ++ _ at hs
+    rcases Array.mem_append.mp hs with hp | ht
+    · exact .inl hp
+    · exact .inr (suffix_cases tag outer x y toEnd s ht outside)
+  clear_value body
+  unfold succeeds at run
+  split at run
+  · exact next _ _ _ (.capture rfl (by simp) (by simp) (by simp)) run
+  · exact next _ _ _ (.desc rfl) run
+  · simp only [bind, StateT.bind] at run
+    generalize he : sliceOpen (tag ++ "$outer") _ _ _ (false, false) ([], [], 0, #[]) = out at run
+    rcases out with ⟨⟨_ | outer, u⟩, state⟩
+    · cases run
+    · exact next _ _ _ (.nested rfl (.inl rfl) he) run
+  · simp only [bind, StateT.bind] at run
+    generalize he : sliceOpen (tag ++ "$outer") _ _ _ (false, false) ([], [], 0, #[]) = out at run
+    rcases out with ⟨⟨_ | outer, u⟩, state⟩
+    · cases run
+    · exact next _ _ _ (.nested rfl (.inr rfl) he) run
+  · exact next _ _ _ (.capture rfl (by assumption) (by assumption) (by assumption)) run
+
+/-- The state returned by the real callbacks, with the success and membership
+guards retained. No prefix preservation is assumed of either partial function. -/
+def Remaining (t : String) (b i j : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (s : RawStmt) : Prop :=
+  inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) ∧ s ∈ pre ∧
+  (∃ flags st, ElabSliceOpen.openWith sliceOpen sliceNode t b i j
+    (false, false) ([], [], 0, #[]) = ((some v, flags), st) ∧ st.2.2.2.toList = pre) ∧
+  ¬ LocalStmt b i j s ∧ CallbackPath t b i j s
+
+private theorem local_or_remaining {t v pre s}
+    (h : inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre)) (hs : s ∈ pre) :
+    LocalStmt b i j s ∨ Remaining t b i j v pre s := by
+  by_cases localCase : LocalStmt b i j s
+  · exact .inl localCase
+  refine .inr ⟨h, hs, ?_⟩
+  suffices prod : ∃ flags st, openWith sliceOpen sliceNode t b i j
+      (false, false) ([], [], 0, #[]) = ((some v, flags), st) ∧ st.2.2.2.toList = pre by
+    refine ⟨prod, localCase, ?_⟩
+    obtain ⟨flags, st, run, rfl⟩ := prod
+    exact callback_path run (by simpa using hs) localCase
+  rw [ElabSliceOpen.inlineSliceOpen_raw_eq] at h
+  simp only [StateT.run', StateT.run, Functor.map, StateT.map] at h
+  generalize he : ElabSliceOpen.openWith sliceOpen sliceNode t b i j
+    (false, false) ([], [], 0, #[]) = out at h
+  rcases out with ⟨⟨opt, flags⟩, vs, os, k, ss⟩
+  cases opt with
+  | none => cases h
+  | some w =>
+    cases h
+    exact ⟨flags, (vs, os, k, ss), rfl, rfl⟩
+
+/-- Only emitted statements outside the checked shapes still need a count proof. -/
+def RemainingCount (u : String → Nat) : Prop :=
+  ∀ t b i j v pre s, Remaining t b i j v pre s →
+    stmtCount u s ≤ count u (.call "#sliceRaw" [b, i, j])
+
+/-- Retain the enclosing name, opening guard and arbitrary tail even for unary builtins. -/
+def RemainingStrict (q : Call → ElabScope → Nat) : Prop :=
+  ∀ sc f rest t b i j v pre s, opensView f = true → Remaining t b i j v pre s →
+    q (.stmt s) sc < q (.hoist (.call f (.call "#sliceRaw" [b, i, j] :: rest))) sc
+
+/-- Exact reduction at arbitrary charges, even if the opening builtin is charged. -/
+theorem raw_iff_remaining : RawOpens u ↔ RemainingCount u := by
+  constructor
+  · exact fun raw t b i j v pre s h => raw t b i j v pre h.1 s h.2.1
+  · intro rem t b i j v pre h s hs
+    rcases local_or_remaining h hs with localCase | other
+    · exact (local_bounds (default : Contract) { funs := [] } u "" [] localCase).1
+    · exact rem _ _ _ _ _ _ _ other
+
+/-- At a free length call the residual is necessary even for just the statement part. -/
+theorem remaining_iff_statements (free : u "#sliceLength" = 0)
+    (sub : ∀ e a, R e a → count u a ≤ count u e) :
+    RemainingCount u ↔ ∀ e s, SliceGenerated R e s → stmtCount u s ≤ count u e :=
+  raw_iff_remaining.symm.trans (rawOpens_iff free sub)
+
+/-- The decode example really reaches the residual under `DecodeArm`.
+This is the count obstruction behind `codings_bounds_impossible` (also conditional
+on `DecodeArm`), independent of the structural `ecrecover` counterexample. -/
+theorem remaining_raise (arm : DecodeArm) : ¬ RemainingCount (codingCost declares) :=
+  fun rem => codings_raise arm declares rfl (raw_iff_remaining.mpr rem)
+
+private theorem held_within (sub : ∀ e a, R e a → Within C e a)
+    {e a} (h : Held R e a) : Within C e a := by
+  rcases h with h | ⟨x, rfl⟩
+  · exact sub _ _ h
+  · exact within_name _ _
+
+theorem request_strict (sub : ∀ e a, R e a → Within C e a)
+    {e a} (h : SliceRequest R e a) : hoistCost C a < hoistCost C e := by
+  cases h with
+  | shifted n hb hi => exact bytesIndex_shifted n (held_within sub hb) (held_within sub hi)
+  | offset off len ix past h =>
+    apply sliceIndex_position
+    rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact weight_pos ix
+  | element ix h => exact sliceAt_element ix h
+  | length h => exact sliceLength_length h
+  | decode rest h => exact sliceDecode_decode rest h
+
+/-- `sliceCopy_body` takes an actual producer run. The route has only
+`ElementCopy`, whose row type and temporary names are unrestricted. -/
+private theorem copy_strict {t view v pre copy} (T : RawTy) (L j r : String)
+    (h : inlineSliceOpen t view = .ok (v, pre))
+    (hc : ElementCopy (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j)) copy) (sc : ElabScope) :
+    ∀ s ∈ sliceCopyBody v T L j r copy, stmtCost C sc s < hoistCost C (.call "#sliceCopy" [view]) := by
+  have := slice_open_weight (C := C) h
+  have add := sliceAdd_weight (C := C) v.off (.name j)
+  rw [call_cost (k := 1) rfl (by decide) (by decide) (by decide)]
+  simp only [weights, weight, unit] at *
+  simp only [sliceCopyBody, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
+    and_true]
+  refine ⟨by statement_cost, by statement_cost, by statement_cost, ?_⟩
+  refine stmtCost_lt (by omega) ?_ ?_
+  · simp only [statementCallExprs, RawStmt.exprs, RawLoopSpec.exprs, Option.toList,
+      List.flatMap_nil, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
+      false_implies, implies_true, and_true, weight, binary, BinOp.shortCircuits,
+      Bool.false_eq_true, if_false]
+    omega
+  · simp only [RawStmt.blocks, List.forall_mem_singleton, List.forall_mem_append]
+    refine ⟨?_, by statement_cost⟩
+    cases hc <;> simp only [List.forall_mem_cons, List.not_mem_nil, false_implies,
+      implies_true, and_true]
+    · statement_cost
+    · exact ⟨by statement_cost, by statement_cost, by statement_cost, by statement_cost⟩
+
+/-- The only unproved strict comparisons at the landed potential come from
+actual raw openings. This equivalence does not select the final potential. -/
+theorem strict_iff_remaining (sub : ∀ e a, R e a → Within C e a) :
+    BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (potential C) ↔
+      RemainingStrict (potential C) := by
+  constructor
+  · intro B sc f rest t b i j v pre s hf h
+    exact B.statement sc _ _ (.prelude rest hf h.1 h.2.1)
+  · intro rem
+    refine ⟨fun _ _ _ => request_strict sub, ?_⟩
+    intro sc e s h
+    change stmtCost C sc s < hoistCost C e
+    cases h with
+    | held off len past x h => exact sliceIndex_held x (sub _ _ h)
+    | copy T L j r h hc hs => exact copy_strict T L j r h hc sc _ hs
+    | @prelude f t view v pre s rest hf h hs =>
+      rcases ElabCallHeight.inlineSliceOpen_cases _ _ _ _ h with ⟨_, rfl⟩ | ⟨b, i, j, rfl⟩
+      · cases hs
+      rcases local_or_remaining h hs with localCase | other
+      · exact (local_bounds C sc (fun _ => 0) f rest localCase).2
+      · exact rem sc f rest t b i j v pre s hf other
+
+end Opening
+
+/-- Specialize `count_slices` at the landed second component. The structural
+bounds and the two callback obligations remain explicit. -/
+theorem slices_of_remaining (counts : Counts w d) (charges : ∀ sc, Charges (w sc))
+    (raw : ∀ sc, RemainingCount (w sc)) (strict : RemainingStrict (potential C))
+    (sub : ∀ e a, R e a → ∀ sc, count (w sc) a ≤ count (w sc) e)
+    (within : ∀ e a, R e a → Within C e a)
+    (structural : BuiltinBoundsV2 (MemberRequest C) (Generated R)
+      (CallLexLift.pair d (potential C))) {k : DecodeKnot C} (out : OutputsWithin R k) :
+    SlicesBelow C (CallLexLift.pair d (potential C)) k :=
+  count_slices counts charges (fun sc => raw_iff_remaining.mpr (raw sc)) sub structural
+    ((strict_iff_remaining within).mpr strict) out
+
 end Pair
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_request' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -469,5 +848,16 @@ end Pair
 #guard_msgs (whitespace := lax) in #print axioms codings_bounds_impossible
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_structural_impossible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms codings_structural_impossible
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.raw_iff_remaining' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raw_iff_remaining
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.remaining_iff_statements' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms remaining_iff_statements
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.remaining_raise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms remaining_raise
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.strict_iff_remaining' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms strict_iff_remaining
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.slices_of_remaining' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms slices_of_remaining
 
 end Solidity.ElabKnotLaws.RankClosed.SliceCodings

@@ -34,7 +34,32 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.raw_iff_remaining": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.remaining_iff_statements": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.remaining_raise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.slices_of_remaining": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.statement_count_or_raw": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.strict_iff_remaining": [
   "Classical.choice",
   "Quot.sound",
   "propext"
