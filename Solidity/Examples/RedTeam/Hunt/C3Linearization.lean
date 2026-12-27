@@ -156,9 +156,6 @@ inductive SolcLin (E : Env) : String → List String → Prop where
 
 variable {α : Type} [DecidableEq α]
 
-theorem active_idem (ls : List (List α)) : active (active ls) = active ls := by
-  simp only [active, List.filter_filter, Bool.and_self]
-
 /-- A trace depends on the nonempty lists only. -/
 theorem trace_congr {ls ls' : List (List α)} (h : active ls = active ls') {M : List α}
     (ht : Trace ls M) : Trace ls' M := by

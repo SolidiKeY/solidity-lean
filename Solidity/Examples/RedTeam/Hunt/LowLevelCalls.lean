@@ -34,7 +34,7 @@ body of `viaView` followed by `assert(r == 1 && x == 1)`. The source semantics g
 answer (`source_runs`). **Suggested fix.** Set the mode at the import, and refuse a static self-call
 whose body is not `Prog.within .view`.
 
-## (1) Two equal payments get the same answer (`Twice`, valid, no derivation known)
+## (1) Two equal funded payments get the same answer (`Twice`, valid, no derivation known)
 
 **Claim.** `[ bool p = (187).send(1); bool q = (187).send(1); ] p == q`, given funds for both.
 **Culprit.** `State.canPay` looks both up under one key. The docstring of `TTx`
@@ -53,8 +53,8 @@ the calls made before.
 * (1) An ignored `false`: that the payment was made is refuted (`Ignored.paid_refuted`); the caller
   goes on whatever the answer (`Ignored.goes_on`, a diamond). The DSL refuses the bare statements
   `(187).send(1);` and `(187).call{value: 1}("");` (`refusals`).
-* (2) After a failed payment, `x`, the balance and the payee's ledger entry are as before, for
-  `send` and, with callbacks, for the value call (`Failed`). A successful `send` to another address
+* (2) After a failed payment, `x` and the balance are as before, and the payee's ledger entry is
+  still 7 where it was 7, for `send` and, with callbacks, for the value call (`Failed`). A successful `send` to another address
   debits the balance; a successful value call is not covered, except by (7).
 * (3) In the plain run a payment to an address with no recorded answer, which is how the model
   reads an address without code, succeeds exactly when it is funded (`NoCode.paid_iff_funded`), as on
@@ -179,7 +179,7 @@ theorem same_answer (σ : State P []) (funds : 2 ≤ σ.selfBalance.1) :
   simp only [State.canPay, left, right]
   rfl
 
-/-- Actual: the second payment is answered as the first. -/
+/-- Actual: with a balance of at least 2, the second payment is answered as the first. -/
 theorem same_answer_valid : Fml.Valid claim := by
   intro σ funds
   have h : (some (decide ((2 : Int) ≤ σ.selfBalance.1)) : Option Bool) = some true := funds

@@ -112,7 +112,7 @@ theorem max_uint256_mobile :
   have h : (Q.ofInt (2 ^ 256 - 1)).mobileInt? = some IntTy.u256 := by decide +kernel
   simp only [STy.mobile, h]
 
-/-- An address decoded by `abi.decode` is payable. -/
+/-- An address that is a top-level type of `abi.decode` is decoded as payable. -/
 theorem address_payableTop (p : Bool) : (STy.address p).payableTop = .address true := rfl
 
 /-- Booleans are not ordered. -/

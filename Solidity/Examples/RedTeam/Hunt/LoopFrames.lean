@@ -49,8 +49,8 @@ section General
 
 variable {C : Contract} {Γ Γ₁ : Ctx}
 
-/-- **A computed frame is sound**: whatever the loop's condition and body, a run that ends changes
-only places of the frame, and only the locals the body is said to write. -/
+/-- **A computed frame is sound**: whatever the loop's condition and body, a run that returns `.ok`
+changes only places of the frame, and only the locals the body is said to write. -/
 theorem computed_sound (a : LoopAnn C Γ) (c : Val C Γ .bool) (body : Prog C Γ Γ₁)
     {F : LoopFrame C Γ} (hF : body.fineFrame = some F) {σ : State C Γ} {o : Out C σ.H Γ}
     (h : Stmt.run σ (.loop a c body) = .ok o) :
@@ -146,7 +146,7 @@ theorem labels?_only : {p : List (FStep C Γ)} → {s t : List Selector} →
     cases a <;> simp only [labels?, Option.map_eq_some_iff, reduceCtorEq] at h <;>
       obtain ⟨u, hu, rfl⟩ := h <;> rw [labels?_only hu hs, show x = _ from hx]
 
-/-- `place?` gives every place of the location. -/
+/-- Where `place?` gives a place, it is the only place of the location. -/
 theorem place?_only {T : Ty} {l : FLoc C Γ T} {p q : List Selector} (h : place? σ l = some p)
     (hq : l.At σ q) : q = p := by
   obtain ⟨b, s, hb, hs, rfl⟩ := hq
