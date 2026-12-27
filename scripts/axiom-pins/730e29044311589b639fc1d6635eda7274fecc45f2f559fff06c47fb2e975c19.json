@@ -1,5 +1,10 @@
 {
- "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_bounds": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_bounds_impossible": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -30,6 +35,7 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean:Solidity.ElabKnotLaws.RankClosed.SliceCodings.statement_count_or_raw": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ]

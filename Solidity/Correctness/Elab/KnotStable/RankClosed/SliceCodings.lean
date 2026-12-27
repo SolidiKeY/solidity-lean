@@ -1,20 +1,22 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
-import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 /-!
 # The count of codings at the slice and byte-index calls
 
-`count u e` charges the calls on one path of `e` by name; `codings sc` is it at the
-charges `codingCost sc`. The value of a statement, `stmtCount u`, is the largest count of an
-expression in it, at any depth: `LoopCodings.peak` at `count u`.
+`count u e` charges calls on one path by name. `codings sc` uses `codingCost sc`.
+`EncoderCodings.stmtCount` takes the maximum over `statementCallExprs` at each
+block depth. These roots include a bare-name call itself and omit the typed-send
+result binder, following the landed statement measure.
 
-* `request_count`: no expression of `SliceRequest R` counts more than its call. `Charges` lists
-  what the names must cost. `codings_request` is the case of `codings`, in every scope, whether
-  or not it declares `abi.decode`.
-* `statement_count_or_raw`: no statement of `SliceGenerated R` does either, at every charge,
-  except perhaps one that opens a `#sliceRaw`. Those hold what the opaque `sliceNode` returns;
+* `Charges` gives sufficient inequalities for `request_count`. With outputs bounded
+  by `CodingsWithin`, `codings_request` covers every scope, including scopes that
+  declare `abi.decode`.
+* For charges whose count `R` preserves or lowers, `statement_count_or_raw` bounds each
+  generated statement by its call except possibly the prelude of a `#sliceRaw`.
+  These statements can hold results of the opaque `sliceNode`, and
   no landed bound counts calls in them (`inlineSliceOpen_raw_atoms` bounds the view only).
   `RawOpens u` is that fact and a hypothesis here. Where `#sliceLength` is free no weaker one is
   enough (`rawOpens_iff`).
@@ -27,7 +29,9 @@ expression in it, at any depth: `LoopCodings.peak` at `count u`.
   (`decode_eq`).
   The changed count agrees with `codings` in scopes without a declaration of
   `abi.decode` (`settled_eq`). Whether it satisfies `RawOpens` remains open.
-* `codings_bounds` lifts the slice bounds alone, conditional on raw opening. The generic
+* `codings_bounds_iff` identifies the exact raw opening condition given the bounds of `q`
+  and the output restriction. `codings_bounds_impossible` refutes the pair bounds given
+  `DecodeArm`, independently of `q`. The generic
   `count_slices` gives the statement of `RankCompose.OpenRoutes.slices` for compatible charges.
   `codings_structural_impossible` rules out the structural premise at the landed charges,
   independently of raw opening or the second component.
@@ -38,31 +42,21 @@ namespace Solidity.ElabKnotLaws.RankClosed.SliceCodings
 open Semantics ElabV2 ElabV3 ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases
   ElabAgree.HoistConditional OutputCodings RankPotential
 
-/-! ## The count of a statement -/
-
-/-- **The value of a statement**: the largest count of an expression in it, at any depth. -/
-abbrev stmtCount (u : String → Nat) : RawStmt → Nat := LoopCodings.peak (count u)
+open EncoderCodings (stmtCount stmtCount_le parts)
 
 variable {u : String → Nat} {n : Nat} {R : RawExpr → RawExpr → Prop}
 
-/-- It is that maximum: over the statement's own expressions and over its nested statements. -/
-theorem stmtCount_le {s : RawStmt} : stmtCount u s ≤ n ↔
-    (∀ e ∈ s.exprs, count u e ≤ n) ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, stmtCount u t ≤ n :=
-  LoopCodings.peak_le.trans <| and_congr_right fun _ => forall_congr' fun _ => forall_congr' fun _ =>
-    LoopCodings.peaks_le
+example : stmtCount (codingCost { funs := [] }) (.call (.name "abi.encode") []) = 1 :=
+  by decide
 
 /-! ## Views -/
 
-/-- Only calls are charged. -/
-private theorem parts : (∀ k, count u (.num k) = 0) ∧ (∀ x, count u (.name x) = 0) ∧
-    (∀ a f, count u (.field a f) = count u a) ∧ (∀ T a, count u (.newArr T a) = count u a) ∧
-    (∀ a b, count u (.index a b) = max (count u a) (count u b)) ∧
-    (∀ op a b, count u (.binop op a b) = max (count u a) (count u b)) ∧
+private theorem call_parts :
     (∀ f as, count u (.call f as) = u f + exprPotentials (callWeights u) as) ∧
     exprPotentials (callWeights u) [] = 0 ∧
     ∀ a as, exprPotentials (callWeights u) (a :: as) =
       max (count u a) (exprPotentials (callWeights u) as) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;> first | rfl | exact Nat.zero_add _
+  exact ⟨fun _ _ => rfl, rfl, fun _ _ => rfl⟩
 
 /-- The offset and the length of an opened view count no more than the view. For `#sliceRaw` they
 count nothing, whatever the opaque `sliceNode` does: its bounds satisfy `ElabSliceOpen.BoundAtom`. -/
@@ -72,7 +66,7 @@ theorem open_count {t : String} {view : RawExpr} {v : SliceView} {pre : List Raw
   have len : count u v.len = max (count u v.fin) (count u v.off) :=
     sliceSub_potential_max (callWeights u) rfl rfl _ _
   rcases ElabCallHeight.inlineSliceOpen_cases t view v pre h with ⟨rfl, _⟩ | ⟨b, i, j, rfl⟩
-  · simp only [parts, len, Nat.max_zero, Nat.zero_max, Nat.max_le]
+  · simp only [parts, call_parts, len, Nat.max_zero, Nat.zero_max, Nat.max_le]
     have bound := Nat.le_add_left (max (count u v.off) (count u v.fin)) (u "#sliceDesc")
     exact ⟨(Nat.max_le.mp bound).1, (Nat.max_le.mp bound).2, (Nat.max_le.mp bound).1⟩
   · obtain ⟨off, _, size⟩ :=
@@ -81,7 +75,7 @@ theorem open_count {t : String} {view : RawExpr} {v : SliceView} {pre : List Raw
 
 /-! ## Requests -/
 
-/-- **What the names must be charged** for no request to count more than its call. -/
+/-- Sufficient charges for each request to count at most its call. -/
 structure Charges (u : String → Nat) : Prop where
   element : u "#sliceIndex" ≤ u "#sliceAt"
   decode : u "abi.decode" + u sliceViewName ≤ u "#sliceDecode"
@@ -102,21 +96,21 @@ theorem request_count (charges : Charges u) (sub : ∀ e a, R e a → count u a 
   cases h with
   | shifted n hb hi =>
     have := held_count sub hb; have := held_count sub hi
-    simp only [parts]; omega
+    simp only [parts, call_parts]; omega
   | @offset off len ix past xv h =>
     have : count u (sliceAdd off xv) = max (count u off) (count u xv) :=
       sliceAdd_potential_max (callWeights u) rfl rfl _ _
     have : count u xv = 0 := by rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
-    simp only [parts]; omega
+    simp only [call_parts]; omega
   | element ix h =>
     have := open_count (u := u) h
-    simp only [parts]; omega
+    simp only [parts, call_parts]; omega
   | length h =>
     have := open_count (u := u) h
-    simp only [parts]; omega
+    simp only [call_parts]; omega
   | decode rest h =>
     have := open_count (u := u) h
-    simp only [parts]; omega
+    simp only [parts, call_parts]; omega
 
 /-! ## Statements -/
 
@@ -127,12 +121,12 @@ def RawOpens (u : String → Nat) : Prop :=
   ∀ t b i j v pre, inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) →
     ∀ s ∈ pre, stmtCount u s ≤ count u (.call "#sliceRaw" [b, i, j])
 
-/-- Reduce the count of a written statement to those of its expressions. -/
+/-- Reduce the generated declarations, assignments and loops to their measured roots. -/
 local macro "written" : tactic => `(tactic| (
   repeat rw [stmtCount_le]
-  simp only [RawStmt.exprs, RawStmt.blocks, RawLoopSpec.exprs, Option.toList,
+  simp only [statementCallExprs, RawStmt.exprs, RawStmt.blocks, RawLoopSpec.exprs, Option.toList,
     List.flatMap_nil, List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
-    implies_true, and_true, parts, Nat.max_le, Nat.zero_le, true_and]))
+    implies_true, and_true, parts, call_parts, Nat.max_le, Nat.zero_le, true_and]))
 
 /-- **The element copy**, in both its forms, counts no more than what it reads and writes. -/
 theorem elementCopy_count {source target : RawExpr} {copy : List RawStmt}
@@ -147,9 +141,8 @@ theorem elementCopy_count {source target : RawExpr} {copy : List RawStmt}
       implies_true, and_true]
     exact ⟨by written, by written; exact hs, by written⟩
 
-/-- **Every statement of `SliceGenerated R` but the opening of a raw slice** counts no more than
-its call, at every charge: the held index, the copy in both its forms, and the opening of a
-descriptor, which writes none. -/
+/-- When outputs in `R` do not raise the count, the call bounds the held index and both
+forms of the copy. A descriptor writes no prelude. Only a raw opening can remain. -/
 theorem statement_count_or_raw (sub : ∀ e a, R e a → count u a ≤ count u e) {e : RawExpr}
     {s : RawStmt} (h : SliceGenerated R e s) : stmtCount u s ≤ count u e ∨
       ∃ f t b i j v pre rest, e = .call f (.call "#sliceRaw" [b, i, j] :: rest) ∧
@@ -169,7 +162,7 @@ theorem statement_count_or_raw (sub : ∀ e a, R e a → count u a ≤ count u e
       sliceAdd_potential_max (callWeights u) rfl rfl _ _
     simp only [parts] at add
     have inner := elementCopy_count (u := u) (n := count u (.call "#sliceCopy" [view])) hc
-      (by simp only [parts]; omega) (by simp only [parts]; omega)
+      (by simp only [parts, call_parts]; omega) (by simp only [parts, call_parts]; omega)
     refine .inl (?_ : _ ≤ _)
     revert s
     simp only [sliceCopyBody, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
@@ -180,22 +173,26 @@ theorem statement_count_or_raw (sub : ∀ e a, R e a → count u a ≤ count u e
       simp only [RawStmt.blocks, List.forall_mem_singleton, List.forall_mem_append]
       exact ⟨by written, inner, by written⟩
 
-/-- **No statement of `SliceGenerated R` counts more than its call**, given `RawOpens`. -/
+/-- With bounded outputs and `RawOpens`, the call bounds every generated statement. -/
 theorem statement_count (raw : RawOpens u) (sub : ∀ e a, R e a → count u a ≤ count u e)
     {e : RawExpr} {s : RawStmt} (h : SliceGenerated R e s) : stmtCount u s ≤ count u e := by
   rcases statement_count_or_raw sub h with h | ⟨f, t, b, i, j, v, pre, rest, rfl, h, hs⟩
   · exact h
   · have := raw t b i j v pre h s hs
-    simp only [parts] at this ⊢
+    simp only [call_parts] at this ⊢
     omega
 
-/-- **`RawOpens` is necessary**, where one of the opening calls is free, as `#sliceLength` is. -/
-theorem rawOpens_iff (free : u "#sliceLength" = 0) (sub : ∀ e a, R e a → count u a ≤ count u e) :
-    RawOpens u ↔ ∀ e s, SliceGenerated R e s → stmtCount u s ≤ count u e := by
-  refine ⟨fun raw _ _ => statement_count raw sub, fun all t b i j v pre h s hs => ?_⟩
+private theorem raw_of_statements (free : u "#sliceLength" = 0)
+    (all : ∀ e s, SliceGenerated R e s → stmtCount u s ≤ count u e) : RawOpens u := by
+  intro t b i j v pre h s hs
   have := all _ _ (.prelude (f := "#sliceLength") [] rfl h hs)
-  simp only [parts, free] at this ⊢
+  simp only [call_parts, free] at this ⊢
   omega
+
+/-- With bounded outputs and free `#sliceLength`, the raw prelude bound is exact. -/
+theorem rawOpens_iff (free : u "#sliceLength" = 0) (sub : ∀ e a, R e a → count u a ≤ count u e) :
+    RawOpens u ↔ ∀ e s, SliceGenerated R e s → stmtCount u s ≤ count u e :=
+  ⟨fun raw _ _ => statement_count raw sub, raw_of_statements free⟩
 
 /-! ## Where `codings` rises -/
 
@@ -250,7 +247,7 @@ theorem decode_le_of_rawOpens (arm : DecodeArm) (raw : RawOpens u) (h : u "#slic
     u "#sliceDecode" ≤ u "abi.decode" := by
   obtain ⟨v, pre, x, as, h, hs⟩ := decodedStart_open arm "t"
   have := (stmtCount_le.mp (raw _ _ _ _ _ _ h _ hs)).1 _ (.head _)
-  simp only [decoded, parts, *] at this
+  simp only [decoded, parts, call_parts, *] at this
   omega
 
 /-- **A necessary equality**: where the slice names are free, `Charges` and `RawOpens` together
@@ -390,12 +387,29 @@ theorem count_bounds (counts : Counts w d) (charges : ∀ sc, Charges (w sc))
     BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (CallLexLift.pair d q) :=
   LexLift.pair_bounds_of_noRise (count_noRise counts charges raw sub) B
 
-/-- Slice bounds alone at the landed charges, conditional on the raw prelude bound. -/
-theorem codings_bounds (counts : Counts codingCost d) (raw : ∀ sc, RawOpens (codingCost sc))
+/-- The slice pair bounds alone force the raw prelude condition in every scope. -/
+theorem raw_of_codings_bounds (counts : Counts codingCost d)
+    (P : BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (CallLexLift.pair d q))
+    (sc : ElabScope) : RawOpens (codingCost sc) := by
+  apply raw_of_statements (R := R) (uncharged (by decide))
+  intro e s h
+  have le := (LexLift.noRise_of_pair P).statement sc e s h
+  rwa [counts.stmt, counts.hoist] at le
+
+/-- Given the second component bounds and output restriction, raw opening is the exact
+remaining condition for the slice bounds at the landed charges. -/
+theorem codings_bounds_iff (counts : Counts codingCost d)
     (sub : ∀ e a, R e a → CodingsWithin e a)
     (B : BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) q) :
-    BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (CallLexLift.pair d q) :=
-  count_bounds counts codings_charges raw sub B
+    BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (CallLexLift.pair d q) ↔
+      ∀ sc, RawOpens (codingCost sc) :=
+  ⟨raw_of_codings_bounds counts, fun raw => count_bounds counts codings_charges raw sub B⟩
+
+/-- The evaluated decode arm rules out the slice bounds even without structural bounds
+or any assumption on the second component or the output relation. -/
+theorem codings_bounds_impossible (arm : DecodeArm) (counts : Counts codingCost d) :
+    ¬ BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (CallLexLift.pair d q) :=
+  fun P => codings_raise arm declares rfl (raw_of_codings_bounds counts P declares)
 
 /-- Even the empty argument list raises the first component from zero to one at the
 structural request for `ecrecover`. No choice of `q` can compensate for this. -/
@@ -440,7 +454,7 @@ end Pair
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_request' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms codings_request
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.statement_count_or_raw' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.statement_count_or_raw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms statement_count_or_raw
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_raise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms codings_raise
@@ -449,8 +463,10 @@ end Pair
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.count_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms count_bounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms codings_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_bounds_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms codings_bounds_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_bounds_impossible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms codings_bounds_impossible
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.codings_structural_impossible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms codings_structural_impossible
 
