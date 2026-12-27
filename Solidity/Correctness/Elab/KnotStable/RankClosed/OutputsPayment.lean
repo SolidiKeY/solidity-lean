@@ -38,6 +38,24 @@ abbrev powers : RawExpr → Nat := exprPotential powWeights
 /-- The part of `hoistWeights` that `powWeights` leaves out. -/
 def copyCost (f : String) : Nat := if f = "#sliceCopy" then 3 else 0
 
+private theorem split_fields : powWeights.atom = 0 ∧ powWeights.unary = 0 ∧ powWeights.ternary = 0 ∧
+    powWeights.assignment = 0 ∧ powWeights.named = 0 ∧ powWeights.tuple = 0 ∧
+    (∀ op, powWeights.compound op = 0) ∧ (∀ f, powWeights.call f = 0) ∧
+    hoistWeights.unary = 0 ∧ hoistWeights.ternary = 0 ∧ hoistWeights.assignment = 0 ∧
+    hoistWeights.named = 0 ∧ hoistWeights.tuple = 0 ∧ (∀ op, hoistWeights.compound op = 0) ∧
+    (∀ f, hoistWeights.call f = copyCost f) ∧ (∀ op, hoistWeights.binary op = powWeights.binary op) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl,
+    fun _ => rfl, fun _ => rfl⟩
+
+private theorem count_fields (u : String → Nat) : (callWeights u).unary = 0 ∧
+    (callWeights u).ternary = 0 ∧ (callWeights u).assignment = 0 ∧ (callWeights u).named = 0 ∧
+    (callWeights u).tuple = 0 ∧ (∀ op, (callWeights u).compound op = 0) ∧
+    (∀ op, (callWeights u).binary op = 0) ∧ ∀ f, (callWeights u).call f = u f :=
+  ⟨rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+
+private theorem free_binary (op : BinOp) (h : op ≠ .pow) : powWeights.binary op = 0 := by
+  cases op <;> first | rfl | exact absurd rfl h
+
 mutual
 /-- `hoistLoops` lies between `powers` and `powers` with the charge of the slice copies. -/
 theorem powers_bounds (e : RawExpr) :
@@ -46,19 +64,19 @@ theorem powers_bounds (e : RawExpr) :
   | num | name | bool | env => exact ⟨Nat.le_refl _, Nat.le_refl _⟩
   | field a | unop _ a | incDec _ a | newArr _ a =>
     have := powers_bounds a
-    simp only [exprPotential, powWeights, hoistWeights, callWeights] at *; omega
+    simp only [powers, hoistLoops, count, exprPotential, split_fields, count_fields] at *; omega
   | index a b | binop _ a b | assign a b | opAssign _ a b =>
     have := powers_bounds a
     have := powers_bounds b
-    simp only [exprPotential, powWeights, hoistWeights, callWeights] at *; omega
+    simp only [powers, hoistLoops, count, exprPotential, split_fields, count_fields] at *; omega
   | ternary a b c | modular _ a b c =>
     have := powers_bounds a
     have := powers_bounds b
     have := powers_bounds c
-    simp only [exprPotential, powWeights, hoistWeights, callWeights] at *; omega
+    simp only [powers, hoistLoops, count, exprPotential, split_fields, count_fields] at *; omega
   | call _ args | named _ _ args | tuple args =>
     have := powers_list args
-    simp only [exprPotential, powWeights, hoistWeights, callWeights, copyCost] at *; omega
+    simp only [powers, hoistLoops, count, exprPotential, split_fields, count_fields] at *; omega
 theorem powers_list (args : List RawExpr) :
     exprPotentials powWeights args ≤ exprPotentials hoistWeights args ∧
       exprPotentials hoistWeights args ≤
@@ -68,13 +86,23 @@ theorem powers_list (args : List RawExpr) :
   | cons a args =>
     have := powers_bounds a
     have := powers_list args
-    simp only [exprPotentials] at *; omega
+    simp only [powers, hoistLoops, count, exprPotentials] at *; omega
 end
 
 theorem copyCost_silent (f : String) (h : Silent f) : copyCost f = 0 := by
+  have first {p : String} (hp : 0 < p.endPos.byteIdx) (hne : "#sliceCopy".get 0 ≠ p.get 0) :=
+    HoistConditional.prefix_first_ne_export "#sliceCopy" p hp hne
+  have cast : castTy? "#sliceCopy" = none := by
+    unfold castTy? narrowTy?
+    rw [first (by decide) (by decide), first (by decide) (by decide)]; rfl
+  have bytes : bytesTy? "#sliceCopy" = none := by
+    unfold bytesTy?
+    rw [first (by decide) (by decide)]; rfl
   unfold copyCost
   split
-  · subst f; exact absurd h (by unfold Silent; decide)
+  · subst f
+    simp only [Silent, cast, bytes, Option.isSome_none, Bool.false_eq_true, false_or, or_false] at h
+    exact absurd h (by decide)
   · rfl
 
 /-! ## Ordinary calls -/
@@ -93,7 +121,7 @@ theorem named_keeps (n : Nat) {x : ElabM (SProg C × RawExpr)}
     (h : Obs x (fun out => ∃ y, out.2 = .name y)) : Keeps n x :=
   fun sc st memo out st' memo' run =>
     let ⟨_, hy⟩ := h sc st memo out st' memo' run
-    hy ▸ Nat.zero_le n
+    Nat.le_trans (Nat.le_of_eq (congrArg powers hy)) (Nat.zero_le n)
 
 theorem name_keeps (n : Nat) (P : SProg C) (x : String) : Keeps n (pure (P, .name x)) :=
   obs_pure (Nat.zero_le n)
@@ -105,13 +133,15 @@ theorem slice_open_powers {t : String} {view : RawExpr} {v : SliceView} {pre : L
   rcases ElabCallHeight.inlineSliceOpen_cases t view v pre h with ⟨rfl, _⟩ | ⟨b, i, j, rfl⟩
   · have len := sliceSub_potential_max powWeights rfl rfl v.fin v.off
     change powers v.len = _ at len
-    simp only [powers, exprPotential, exprPotentials] at *; omega
+    simp only [powers, exprPotential, exprPotentials, split_fields] at *; omega
   · obtain ⟨off, _, len⟩ := inlineSliceOpen_raw_potential_zero powWeights rfl rfl rfl t b i j v pre h
-    exact ⟨off ▸ Nat.zero_le _, len ▸ Nat.zero_le _⟩
+    exact ⟨Nat.le_trans (Nat.le_of_eq off) (Nat.zero_le _),
+      Nat.le_trans (Nat.le_of_eq len) (Nat.zero_le _)⟩
 
 /-- Reduce the powers of concrete expressions to those of their variables. -/
 local macro "powers_arith" : tactic => `(tactic| (
-  simp only [powers, exprPotential, exprPotentials, powWeights, hoistWeights] at *
+  simp only [powers, exprPotential, exprPotentials, split_fields, free_binary, ne_eq, reduceCtorEq,
+    not_false_eq_true] at *
   omega))
 
 /-- Walk an arm of a call: finish with a listed bound, bind one, or forget the stage; a
@@ -147,7 +177,7 @@ theorem captureExpr_keeps (e : RawExpr) : Keeps (powers e) (captureExpr C e) :=
   fun sc st memo out st' memo' run => by
     rcases ElabCallArgsGood.captureExpr_shape C e sc st memo out st' memo' run with h | ⟨x, h⟩
     · exact Nat.le_of_eq (congrArg _ h)
-    · exact h ▸ Nat.zero_le _
+    · exact Nat.le_trans (Nat.le_of_eq (congrArg powers h)) (Nat.zero_le _)
 
 section Arms
 variable {rc : ElabRec C}
@@ -173,15 +203,17 @@ theorem call_keeps (hh : ∀ a, Keeps (powers a) (rc.hoist a))
     generalize hn : powers (.call f args) = n
     have memory (h ty xs) := named_keeps n (hmem h ty xs)
     have encode (std strs xs marks sel) := named_keeps n (henc std strs xs marks sel)
-    have argument (a) (h : a ∈ args) : Keeps n (rc.hoist a) :=
-      (hh a).mono (hn ▸ part_potential_le powWeights (.call f args) a h)
+    have argument (a) (ha : args = [a]) : Keeps n (rc.hoist a) :=
+      (hh a).mono (by subst ha hn; powers_arith)
     have callee (g rest) (ha : args = .name g :: rest) : Keeps n (rc.hoist (.call g rest)) :=
       (hh _).mono (by subst ha hn; powers_arith)
     have capture (arm : Conversion.Arm) (e) : Keeps (powers e) (arm.capture C f e) :=
       UncheckedNegationEntryV2.conversion_capture_output_potential powWeights rfl C arm f e
+    have cast (e) : Keeps (powers e) (castCapture C f e) := capture .cast e
+    have enum (m e) : Keeps (powers e) (enumCapture C m e) := capture (.enum m) e
+    have address (e) : Keeps (powers e) (addressCapture C e) := capture .address e
     keep_tails declared byName byValue structFinish structBuild structOrValue castTail enumTail
-      at n with memory _ _ _, callee _ _ rfl, argument _ (by simp),
-        (capture .cast _).mono (by assumption), (capture (.enum _) _).mono (by assumption)
+      at n with memory _ _ _, callee _ _ rfl, argument _ rfl, cast _, enum _ _
     have hbuiltin : ∀ u, Keeps n (builtinTail u) := by
       intro u
       simp -zeta only [builtinTail]
@@ -202,8 +234,7 @@ theorem call_keeps (hh : ∀ a, Keeps (powers a) (rc.hoist a))
         UncheckedNegationEntryV2.erc7201_output_potential powWeights rfl rfl rfl rfl rfl rfl C
           rc.hoist args fun _ _ _ => hh _
       keep_tails addressTail decodeTail encodeTail selectorTail hashTail fallback at n with
-        ‹∀ u, Keeps n (enumTail u)› _, argument _ (by simp),
-        (capture .address _).mono (by assumption), hdecode, encode _ _ _ _ _, hhash, herc
+        ‹∀ u, Keeps n (enumTail u)› _, argument _ rfl, address _, hdecode, encode _ _ _ _ _, hhash, herc
       have word (T x) : Keeps n (rc.hoist (.call T [.name x])) := (hh _).mono (Nat.zero_le n)
       keep ‹∀ u, Keeps n (fallback u)› _, word _ _
     clear_value builtinTail
@@ -278,7 +309,7 @@ private theorem arm_keeps (hk : ∀ e, Keeps (powers e) (k (.hoist e))) (e : Raw
     Keeps (powers e) (knotF C k (.hoist e)) := by
   by_cases call : ∃ f args, e = .call f args
   · obtain ⟨f, args, rfl⟩ := call
-    change Keeps _ (hoistWith C (callBodyRec C k) _)
+    change Keeps (powers (.call f args)) (hoistWith C (callBodyRec C k) (.call f args))
     exact call_keeps (rec_keeps hk)
       (fun std strs xs marks sel sc st memo out st' memo' run =>
         encode_result_name C _ std strs xs marks sel sc st st' memo memo' out run)
@@ -299,15 +330,18 @@ theorem outputsWithin_of_layer {R : RawExpr → RawExpr → Prop}
     (inner : ∀ K : DecodeKnot C, (∀ e, Obs (K (.hoist e)) (fun out => R e out.2)) →
       ∀ e, Obs ((callBodyRec C K).hoist e) (fun out => R e out.2))
     (μ : ElabV2.Call → ElabScope → α) : OutputsWithin R (knotWith μ C) := by
-  have fixed := ElabV2.fix_induction (μ := μ) (F := knotF C)
-    (fun i _ _ out _ => match i, out with
+  let Q : (i : ElabV2.Call) → ElabScope → ECtx × Nat → ElabV2.Call.Res C i → ECtx × Nat → Prop :=
+    fun i _ _ out _ => match i, out with
       | .hoist e, out => R e out.2
-      | .stmt _, _ | .callRet .., _ => True) fun K hK i => by
-        cases i with
-        | hoist e => exact fun sc st out st' memo memo' =>
-            arm K (fun e sc st memo out st' memo' => hK (.hoist e) sc st out st' memo memo')
-              e sc st memo out st' memo'
-        | stmt | callRet => intros; trivial
+      | .stmt _, _ | .callRet .., _ => True
+  have fixed : ElabV2.Sat Q (knotWith μ C) := by
+    refine ElabV2.fix_induction Q fun K hK i => ?_
+    cases i with
+    | hoist e =>
+      intro sc st out st' memo memo'
+      refine arm K (fun e sc st memo out st' memo' => ?_) e sc st memo out st' memo'
+      exact hK (.hoist e) sc st out st' memo memo'
+    | stmt | callRet => intros; trivial
   exact fun e sc v ⟨st, memo, st', memo', run⟩ =>
     inner _ (fun e sc st memo out st' memo' => fixed (.hoist e) sc st out st' memo memo')
       e sc st memo v st' memo' run
@@ -358,7 +392,7 @@ end Projections
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.OutputsPayment.outputsWithin_kept' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outputsWithin_kept
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.OutputsPayment.kept_outputsKeep' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.OutputsPayment.kept_outputsKeep' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms kept_outputsKeep
 
 end Solidity.ElabKnotLaws.RankClosed.OutputsPayment
