@@ -47,7 +47,9 @@ def cs : List (Spec Reserve []) :=
   [atMost (root "owed") (root "reserve"), atMost (root "reserve") (root "cap"),
    .eq (root "owed") (.app0 (.lit ⟨0, by decide⟩)), .eq (root "reserve") (root "owed")]
 
-/-! ## Derived obligations, each from the candidates listed in it -/
+/-! ## Derived obligations, each from the candidates listed in it
+
+"Gives" and "keeps" speak of runs that finish: the box also accepts a run that reverts. -/
 
 abbrev Derives (o : Ob) : Prop := Proves Reserve .all [] .nil (o.spec S cs).toFml
 
@@ -61,11 +63,11 @@ theorem ctor_capped : Derives (.establish 0 1) := by reserve_obligation
 theorem ctor_zero : Derives (.establish 0 2) := by reserve_obligation
 /-- `fund(block.timestamp);` keeps `owed <= reserve`. -/
 theorem fund_solvent : Derives (.preserve 0 [0] 0) := by reserve_obligation
-/-- `promise(block.timestamp);` gives `owed <= reserve` by its guard alone. -/
+/-- `promise(block.timestamp);` gives `owed <= reserve` with no candidate assumed. -/
 theorem promise_solvent : Derives (.preserve 1 [] 0) := by reserve_obligation
 /-- `settle(block.timestamp);` keeps `owed <= reserve`. -/
 theorem settle_solvent : Derives (.preserve 2 [0] 0) := by reserve_obligation
-/-- `fund(block.timestamp);` gives `reserve <= cap` by its guard alone. -/
+/-- `fund(block.timestamp);` gives `reserve <= cap` with no candidate assumed. -/
 theorem fund_capped : Derives (.preserve 0 [] 1) := by reserve_obligation
 /-- `promise(block.timestamp);` keeps `reserve <= cap`. -/
 theorem promise_capped : Derives (.preserve 1 [1] 1) := by reserve_obligation
@@ -129,8 +131,8 @@ def walk : Oracle Spec.Valid S cs := .walk (.plain .all 4000) S cs
 /-- The derived table, then the walk on what the table does not answer. -/
 def O : Oracle Spec.Valid S cs := table.or walk
 
--- The walk closes none of the derived obligations: its leaves compare storage reads, which
--- the closers of `houdini_obligation` finish. (Compiled evaluation, not a kernel fact.)
+-- The walk, at its 4000 steps, closes none of the derived obligations.
+-- (Compiled evaluation, not a kernel fact.)
 /-- info: true -/
 #guard_msgs in #eval derived.all fun o => !walk.check o
 
