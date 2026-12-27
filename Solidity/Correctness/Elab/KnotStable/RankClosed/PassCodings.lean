@@ -24,14 +24,17 @@ The count is along a path because a sum over all calls (`LoopCodings.calls`) is 
 passes copy subexpressions.
 
 * `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a sum rises where
-  a contract repeats a parameter name, which solc rejects. `TryPushCodings.sum_fails` has the
-  consequence for `TryBounds`. This needs no premise.
+  a contract repeats a parameter name, whichever name is counted. solc rejects such a contract, but
+  the bounds are for arbitrary ones. This needs no premise. `TryPushCodings.sum_fails` has the
+  consequence for `TryBounds`.
+* `sum_kept_iff`: so `orderNamed` keeps the sum exactly if no name is counted. The weakest correction
+  of the counted set is the empty set, which is of no use.
 * `fnPure_raises_sum`: `fnPure` writes the function value of `h.selector` twice. The witness
   `(abi.encode().length == 0 ? this.g : this.g).selector` is ordinary Solidity. It has one premise, that
   the opaque `canonFnTy` keeps the type `function()`; that is evaluated and not proved.
 
-The correction leaves the counted names as they are and changes how calls add up; no weakest
-correction is claimed. No potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
+The correction therefore leaves the counted names as they are and changes how calls add up. No
+potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassCodings
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
@@ -300,14 +303,46 @@ theorem fnPure_raises_sum [FreshNames] {p : String → Bool} (hp : p "abi.encode
 
 #guard canonFnTy [] (fnTyStr [] [] false) == fnTyStr [] [] false
 
-/-- **`orderNamed` raises a sum over all calls** where a parameter name repeats: it looks the
-argument up once per parameter. `f({x: abi.encode(), x: 0})` becomes `f(abi.encode(), abi.encode())`. -/
-theorem orderNamed_raises_sum {p : String → Bool} (hp : p "abi.encode" = true) :
-    let funs := [("f", ({ params := [("x", .prim .uint), ("x", .prim .uint)], body := [] } : FunDecl))]
-    let e : RawExpr := .named "f" ["x", "x"] [.call "abi.encode" [], .num 0]
+/-- **`orderNamed` raises a sum over all calls** where a parameter name repeats, whichever name `f` is
+counted: it looks the argument up once per parameter. `g({x: f(), x: 0})` becomes `g(f(), f())`.
+The contract declares `f` too, because an undeclared `addmod` is read as an operator. -/
+theorem orderNamed_raises_sum {p : String → Bool} {f : String} (hp : p f = true) :
+    let funs := [("g", ({ params := [("x", .prim .uint), ("x", .prim .uint)], body := [] } : FunDecl)),
+      (f, { params := [], body := [] })]
+    let e : RawExpr := .named "g" ["x", "x"] [.call f [], .num 0]
     ∃ out, e.orderNamed funs = .ok out ∧ calls p out = calls p e + 1 := by
-  refine ⟨.call "f" [.call "abi.encode" [], .call "abi.encode" []], rfl, ?_⟩
-  simp [calls, callsList, hp]
+  refine ⟨.call "g" [.call f [], .call f []], ?_, ?_⟩
+  · obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack +
+        (RawExpr.named "g" ["x", "x"] [.call f [], .num 0]).fuel = n + 2 :=
+      ⟨_, (Nat.sub_add_cancel (by simp only [RawExpr.mapMSlack]; omega)).symm⟩
+    rw [RawExpr.orderNamed, RawExpr.mapM, fuel]
+    simp [RawExpr.mapMFuel, lookupBy, pure, Except.pure, bind, Except.bind]
+  · simp [calls, callsList, hp]
+
+mutual
+private theorem calls_none {p : String → Bool} (h : ∀ f, p f = false) : ∀ e, calls p e = 0
+  | .num _ | .name _ | .bool _ | .env _ => rfl
+  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => by simp only [calls, calls_none h a]
+  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => by
+    simp only [calls, calls_none h a, calls_none h b]
+  | .ternary a b c | .modular _ a b c => by
+    simp only [calls, calls_none h a, calls_none h b, calls_none h c]
+  | .call f as | .named f _ as => by simp [calls, h f, callsList_none h as]
+  | .tuple as => by simp only [calls, callsList_none h as]
+private theorem callsList_none {p : String → Bool} (h : ∀ f, p f = false) : ∀ as, callsList p as = 0
+  | [] => rfl
+  | a :: as => by simp only [callsList, calls_none h a, callsList_none h as]
+end
+
+/-- **No choice of names saves the sum**: at arbitrary contracts, `orderNamed` keeps a sum over all
+calls exactly if it counts no name. So the weakest correction of the counted set is the empty set. -/
+theorem sum_kept_iff {p : String → Bool} : (∀ funs e out, RawExpr.orderNamed funs e = .ok out →
+    calls p out ≤ calls p e) ↔ ∀ f, p f = false := by
+  refine ⟨fun keep f => ?_, fun none _ _ _ _ => by simp only [calls_none none, Nat.le_refl]⟩
+  refine Bool.eq_false_iff.mpr fun hp => ?_
+  obtain ⟨out, run, more⟩ := orderNamed_raises_sum hp
+  have := keep _ _ _ run
+  omega
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.passesKeep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms passesKeep
@@ -321,6 +356,8 @@ theorem orderNamed_raises_sum {p : String → Bool} (hp : p "abi.encode" = true)
 #guard_msgs (whitespace := lax) in #print axioms codings_conditions
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.fnPure_raises_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms fnPure_raises_sum
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.orderNamed_raises_sum' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.orderNamed_raises_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms orderNamed_raises_sum
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.sum_kept_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sum_kept_iff
 end Solidity.ElabKnotLaws.RankClosed.PassCodings
