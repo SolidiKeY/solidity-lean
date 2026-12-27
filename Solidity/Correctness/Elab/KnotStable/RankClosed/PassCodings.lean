@@ -1,327 +1,243 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 /-!
-# Preprocessing passes and counts of calls
+# The preprocessing passes do not raise the count of encoders and decoders
 
-A sum over all calls (`LoopCodings.calls`), which would be the natural count, is **not** kept, because
-the passes copy subexpressions:
+For any `g` that meets `TryPushCodings.Conditions`, that module shows of each pass (`orderNamed_le`,
+`fnPure_le`, `bytesPure_le`, `narrowPure_le`), at every contract, reader and scope, that a result has
+at most the value of the input. This one lifts that to statements and discharges the conditions.
 
-* `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a contract that
-  repeats a parameter name makes a sum rise. This needs no premise.
+* `loopPrepared_kept`, `prepared_kept`: the passes keep the nested statements and do not raise the
+  maximum over a statement's own expressions. So `LoopCodings.peak`, the maximum over a statement
+  and its nested statements, does not rise. `passesKeep` is the hypothesis `PassesKeep` of
+  `LoopCodings.loop_step`; `prepared_peak` is the same with `narrowPure`.
+* `own_le`: each call that the field `own` of `StmtBounds` compares with a statement has at most the
+  statement's `peak`. This is `≤`; the strict inequality of that field is not proved.
+* `coding_conditions`: the conditions hold for `OutputCodings.count u`, the most that calls charge
+  by `u` along one path of an expression, if `u` charges only `codingNames`: the encoders and
+  decoders, `ecrecover` and `erc7201`. `codingIn_conditions` has a name declared in scope free, and
+  `codings_conditions` is for `OutputCodings.codings`.
+
+The count is along a path because a sum over all calls (`LoopCodings.calls`) is **not** kept: the
+passes copy subexpressions.
+
+* `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a sum rises where
+  a contract repeats a parameter name, which solc rejects. `TryPushCodings.sum_fails` has the
+  consequence for `TryBounds`. This needs no premise.
 * `fnPure_raises_sum`: `fnPure` writes the function value of `h.selector` twice. The witness
   `(abi.encode().length == 0 ? this.g : this.g).selector` is ordinary Solidity. It has one premise, that
   the opaque `canonFnTy` keeps the type `function()`; that is evaluated and not proved.
 
-The correction leaves the set of counted names and changes how calls add up: `OutputCodings.count u e`
-is the most that nested calls cost along one path of `e`, for an arbitrary charge `u` on names. A call
-adds its charge to the largest count of an argument, so a copy beside the original costs nothing.
-
-`orderNamed_count` and `fnPure_count`: a pass that succeeds never raises the count, at every
-contract, reader and scope. The first needs no condition; the second needs the names that `fnPure`
-writes to be free (`FnNames u`).
-
-Not treated here: `bytesPure`, `narrowPure`, statements, and which names meet `FnNames`. No
-potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
+The correction leaves the counted names as they are and changes how calls add up; no weakest
+correction is claimed. No potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassCodings
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
-open OutputCodings (callWeights count)
-open LoopCodings (calls callsList)
-open ElabNarrowBounds (Obs obs_pure obs_bind obs_any)
+open OutputCodings (count coders codingCost codings)
+open LoopCodings (calls callsList most most_le peak peak_le PassesKeep)
+open TryPushCodings (Conditions Written count_conditions le_most orderNamed_le fnPure_le bytesPure_le
+  narrowPure_le)
 open Correctness.Lowering.Total.FunctionTypeParserLaws (fnParts?_fnTyStr)
+open Correctness.Lowering.Total.FunctionTypeParserLaws.Str (startsWith_mk drop_mk)
+open Correctness.Lowering.Total.FunctionTypeRoundTrip (toNat?_mk natL)
 
-/-- The largest count in a list. -/
-abbrev counts (u : String → Nat) : List RawExpr → Nat := exprPotentials (callWeights u)
+variable {g : RawExpr → Nat} {C : Contract}
 
-/-- What `fnPure` needs of the names that `u` charges. -/
-structure FnNames (u : String → Nat) : Prop where
-  /-- `fnPure` writes an external function value that is encoded as `bytes24(…)`. This is a case
-  of `convert`, stated apart because `bytesTy?` does not reduce in the kernel. -/
-  bytes24 : u "bytes24" = 0
-  /-- `fnPure` converts an argument of `abi.encodeCall` to its parameter's type `T(…)`. -/
-  convert : ∀ T, (bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address" → u T = 0
+/-! ## Statements -/
 
-variable {u : String → Nat} {C : Contract}
+/-- `s'` has the nested statements of `s`, and no expression above those of `s`. -/
+def Kept (g : RawExpr → Nat) (s s' : RawStmt) : Prop :=
+  s'.blocks = s.blocks ∧ most g s'.exprs ≤ most g s.exprs
 
-/-! ## Outcomes of a pass -/
+theorem Kept.trans {s t r : RawStmt} (h : Kept g s t) (k : Kept g t r) : Kept g s r :=
+  ⟨k.1.trans h.1, Nat.le_trans k.2 h.2⟩
 
-private theorem obs_throw {α : Type} {err : String} {Q : α → Prop} :
-    Obs (throw err : Except String α) Q := fun _ h => nomatch h
-private theorem obs_throw_bind {α β : Type} {err : String} {f : α → Except String β}
-    {Q : β → Prop} : Obs ((throw err : Except String α) >>= f) Q := fun _ h => nomatch h
+/-- The maximum over a statement and its nested statements does not rise. -/
+theorem Kept.peak {s s' : RawStmt} (h : Kept g s s') : peak g s' ≤ peak g s :=
+  have ⟨own, deep⟩ := peak_le.mp (Nat.le_refl (LoopCodings.peak g s))
+  peak_le.mpr ⟨most_le.mp (Nat.le_trans h.2 (most_le.mpr own)), h.1 ▸ deep⟩
 
-private theorem obs_join {α : Type} {J : PUnit → Except String α}
-    {F : (PUnit → Except String α) → Except String α} {Q : α → Prop}
-    (hJ : ∀ v, Obs (J v) Q) (hF : ∀ j, (∀ v, Obs (j v) Q) → Obs (F j) Q) :
-    Obs (have j := J; F j) Q := hF J hJ
-private theorem obs_have {α β : Type} {v : α} {F : α → Except String β} {Q : β → Prop}
-    (h : Obs (F v) Q) : Obs (have x := v; F x) Q := h
+/-- A rewriting of a statement's expressions keeps the maximum if it raises no expression. -/
+theorem mapExprsM_kept {f : RawExpr → Except String RawExpr} {s s' : RawStmt}
+    (keep : ∀ e out, f e = .ok out → g out ≤ g e) (run : s.mapExprsM f = .ok s') : Kept g s s' :=
+  ⟨RawStmt.mapExprsM_blocks f s s' run, most_le.mpr fun e he => by
+    obtain ⟨x, hx, rfl | step⟩ := RawStmt.mapExprsM_origin f s s' run e he
+    · exact le_most hx
+    · exact Nat.le_trans (keep x e step) (le_most hx)⟩
 
-open Lean Elab Tactic Meta in
-/-- Prove a continuation that several branches share once, and use that at each branch. -/
-local elab "join_step" : tactic => withMainContext do
-  let goal ← instantiateMVars (← getMainTarget)
-  unless goal.isAppOfArity ``Obs 3 do throwError "no run"
-  let run := goal.appFn!.appArg!.consumeMData
-  if run.isLet then
-    evalTactic (← `(tactic| first
-      | with_reducible refine obs_join (fun _ => ?_) (fun _ _ => ?_)
-      | with_reducible refine obs_have ?_))
-  else
-    unless run.isApp && run.getAppFn.isFVar do throwError "no continuation"
-    for fact in ← getLCtx do
-      if let .forallE _ _ body _ ← instantiateMVars fact.type then
-        if body.isAppOfArity ``Obs 3 && body.appFn!.appArg!.getAppFn == run.getAppFn then
-          (← getMainGoal).assign (mkApp fact.toExpr run.appArg!)
-          return ← replaceMainGoal []
-    throwError "no fact"
+section Prepared
+variable [FreshNames] {Γ : ECtx} (h : Conditions g)
+include h
 
-private theorem obs_mapM {α : Type} {F : α → Except String RawExpr} {as : List α} {n : Nat}
-    (h : ∀ a ∈ as, Obs (F a) (count u · ≤ n)) :
-    Obs (as.mapM F) (counts u · ≤ n) := by
-  induction as with
-  | nil => exact obs_pure (Nat.zero_le _)
-  | cons a as ih =>
-    rw [List.mapM_cons]
-    exact obs_bind (h a (by simp)) fun b hb => obs_bind (ih fun a ha => h a (by simp [ha]))
-      fun bs hs => obs_pure (Nat.max_le.mpr ⟨hb, hs⟩)
+/-- The conversion of a value to the `bytesN` it is written to raises nothing. -/
+private theorem toBytes_le {n : Option Nat} {o e z : RawExpr} (run : toBytesAt? C Γ n o e = .ok z) :
+    g z ≤ g e := by
+  unfold toBytesAt? toBytesAt widenBytes at run
+  repeat' split at run
+  all_goals first
+    | (cases run; done)
+    | (cases run
+       repeat' first
+        | exact Nat.le_refl _
+        | (refine h.node_le rfl ?_
+           simp only [RawExpr.parts, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
+             implies_true, and_true])
+        | (refine h.written_le (.type _ _) ?_; simp only [List.forall_mem_singleton])
+        | refine And.intro ?_ ?_)
+    | (obtain ⟨_, _, ⟨⟩⟩ := bind_ok run; refine h.node_le rfl ?_; simp [RawExpr.parts])
 
-/-- The count of each node: a call's own charge, and the largest of its parts. -/
-private theorem count_node : (∀ n, count u (.num n) = 0) ∧ (∀ x, count u (.name x) = 0) ∧
-    (∀ b, count u (.bool b) = 0) ∧ (∀ k, count u (.env k) = 0) ∧
-    (∀ a f, count u (.field a f) = count u a) ∧ (∀ op a, count u (.unop op a) = count u a) ∧
-    (∀ op a, count u (.incDec op a) = count u a) ∧ (∀ T a, count u (.newArr T a) = count u a) ∧
-    (∀ a b, count u (.index a b) = max (count u a) (count u b)) ∧
-    (∀ op a b, count u (.binop op a b) = max (count u a) (count u b)) ∧
-    (∀ a b, count u (.assign a b) = max (count u a) (count u b)) ∧
-    (∀ op a b, count u (.opAssign op a b) = max (count u a) (count u b)) ∧
-    (∀ a b c, count u (.ternary a b c) = max (count u a) (max (count u b) (count u c))) ∧
-    (∀ op a b c, count u (.modular op a b c) = max (count u a) (max (count u b) (count u c))) ∧
-    (∀ f as, count u (.call f as) = u f + counts u as) ∧
-    (∀ f ns as, count u (.named f ns as) = u f + counts u as) ∧
-    (∀ as, count u (.tuple as) = counts u as) ∧ counts u [] = 0 ∧
-    ∀ a as, counts u (a :: as) = max (count u a) (counts u as) := by
-  simp only [count, counts, exprPotential, exprPotentials, callWeights, Nat.zero_add, implies_true, and_self]
+/-- **`bytesStmt` keeps the maximum**, with the conversions it adds to a written value. -/
+theorem bytesStmt_kept {s s' : RawStmt} (run : bytesStmt C Γ s = .ok s') : Kept g s s' := by
+  refine ⟨RawStmt.bytesStmt_blocks C Γ s s' run, ?_⟩
+  unfold bytesStmt at run
+  obtain ⟨mid, step, finish⟩ := bind_ok run
+  refine Nat.le_trans ?_ (mapExprsM_kept (bytesPure_le h) step).2
+  split at finish
+  case h_5 => cases finish; exact Nat.le_refl _
+  all_goals
+    obtain ⟨c, conv, ⟨⟩⟩ := bind_ok finish
+    have := toBytes_le h conv
+    simp only [RawStmt.exprs, Option.toList_some, most]
+    omega
 
-/-- Read the counts in the goal and in the hypotheses, and compare maxima. -/
-local macro "compare" : tactic => `(tactic| (simp only [count_node, Nat.max_zero] at *; omega))
+/-- **The passes before loop lowering keep the maximum.** -/
+theorem loopPrepared_kept {sc : ElabScope} {s s' : RawStmt} (run : LoopPrepared C sc Γ s s') :
+    Kept g s s' := by
+  obtain ⟨_, _, named, fns, bytes⟩ := run
+  exact ((mapExprsM_kept (orderNamed_le h sc.funs) named).trans
+    (mapExprsM_kept (fnPure_le h) fns)).trans (bytesStmt_kept h bytes)
 
-/-- Compare the counts of a returned expression and the input; the names that `N` lists are free. -/
-local syntax "leaf " ident : tactic
-local macro_rules
-  | `(tactic| leaf $N) => `(tactic|
-    (simp only [count_node, Nat.max_zero, Nat.zero_max, Nat.zero_add, ($N).bytes24]
-     omega))
+/-- **The hypothesis `PassesKeep` of `LoopCodings.loop_step` holds.** -/
+theorem passesKeep (sc : ElabScope) (s : RawStmt) : PassesKeep C g sc Γ s :=
+  fun _ run => (loopPrepared_kept h run).peak
 
-/-- Walk a pass: finish with a listed fact, bind one, or forget the stage. -/
-local syntax "walk " ident " with " term,* : tactic
-local macro_rules
-  | `(tactic| walk $N with $hs,*) => `(tactic| repeat' first
-    | with_reducible exact obs_throw
-    | with_reducible exact obs_throw_bind
-    | (first | fail $[| with_reducible exact $(hs.getElems)]*)
-    | (first | fail $[| (with_reducible refine obs_bind $(hs.getElems) ?_; intro _ _)]*)
-    | (with_reducible apply obs_pure; repeat' split
-       all_goals first
-         | leaf $N
-         | omega
-         | (cases ‹RawExpr.binop _ _ _ = RawExpr.binop _ _ _›; leaf $N)
-         | (simp only [count_node, Nat.max_zero] at *; leaf $N)
-         | (simp only [count_node, Nat.max_zero] at *; omega))
-    | join_step
-    | simp -zeta only [pure_bind]
-    | split
-    | (with_reducible apply obs_any; intro _))
+/-- **All four passes keep the maximum.** -/
+theorem prepared_kept {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ s s') : Kept g s s' := by
+  obtain ⟨_, _, _, named, fns, bytes, narrow⟩ := run
+  exact (loopPrepared_kept h ⟨_, _, named, fns, bytes⟩).trans (mapExprsM_kept (narrowPure_le h) narrow)
 
-/-! ## `orderNamed` -/
-
-/-- **`orderNamed` never raises the count**, whichever names it charges. -/
-theorem orderNamed_count (funs : List (Name × FunDecl)) (e out : RawExpr)
-    (h : e.orderNamed funs = .ok out) : count u out ≤ count u e :=
-  orderNamed_potential _ (Nat.le_refl _) (fun _ _ _ => Nat.zero_le _) funs e out h
-
-/-- `F` does not raise the count of `e`. -/
-private abbrev Keeps (u : String → Nat) (F : RawExpr → Except String RawExpr) (e : RawExpr) : Prop :=
-  Obs (F e) (count u · ≤ count u e)
-
-/-- A pass keeps the atoms, by its equations `h`. -/
-local macro "atoms " h:term : tactic => `(tactic|
-  (have ⟨num, name, bool, env⟩ := $h
-   unfold Keeps
-   first | rw [num] | rw [name] | rw [bool] | rw [env]
-   exact obs_pure (Nat.le_refl _)))
-
-section Passes
-variable [FreshNames] {Γ : ECtx}
+/-- All four passes keep the maximum over a statement and its nested statements. -/
+theorem prepared_peak {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ s s') :
+    peak g s' ≤ peak g s := (prepared_kept h run).peak
 
 omit [FreshNames] in
-/-- A member of a list counts no more than the list. -/
-private theorem member_le {a : RawExpr} {as : List RawExpr} (h : a ∈ as) :
-    count u a ≤ counts u as := argument_le _ h
-
-omit [FreshNames] in
-private theorem keeps_list {F : RawExpr → Except String RawExpr} {as : List RawExpr}
-    (h : ∀ a ∈ as, Keeps u F a) : Obs (as.mapM F) (counts u · ≤ counts u as) :=
-  obs_mapM fun a ha b hb => Nat.le_trans (h a ha b hb) (member_le ha)
-
-/-! ## `fnPure` -/
-
-private theorem extMember_count {e r : RawExpr} {g : String}
-    (h : extMember? C Γ e = some (r, g)) : count u r ≤ count u e := by
-  unfold extMember? extRecv? at h
-  repeat' split at h
-  all_goals simp only [Option.map_some, Option.map_none, Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at h
-  all_goals obtain ⟨rfl, rfl⟩ := h; compare
-
-/-- The receiver of an external member is rewritten in the member's place. -/
-private theorem fn_member {e e' r : RawExpr} {g : String}
-    (ih : ∀ a, a.nodes < e.nodes → Keeps u (fnPure C Γ) a) (hs : e'.nodes ≤ e.nodes)
-    (hm : extMember? C Γ e' = some (r, g)) : Obs (fnPure C Γ r) (count u · ≤ count u e') :=
-  fun b hb => Nat.le_trans (ih r (Nat.lt_of_lt_of_le (extMember?_nodes hm) hs) b hb) (extMember_count hm)
-
-variable (N : FnNames u)
-include N
-
-omit N in
-private theorem fn_field (_N : FnNames u) (e : RawExpr) (m : String)
-    (ih : ∀ a, a.nodes < (RawExpr.field e m).nodes → Keeps u (fnPure C Γ) a) :
-    Keeps u (fnPure C Γ) (.field e m) := by
-  have own := ih e (by simp only [RawExpr.nodes]; omega)
-  unfold Keeps
-  rw [fnPure_field_old]
-  walk _N with own, fn_member (e' := e) ih (by simp only [RawExpr.nodes]; omega) (by assumption),
-    fn_member (e' := .field e m) ih (Nat.le_refl _) (by assumption)
-
-/-- One argument of `abi.encodeCall`: converted, rewritten, and marked if it is a function. -/
-private theorem fn_argument (T : String) (a : RawExpr)
-    (ih : ∀ b, b.nodes ≤ 1 + a.nodes → Keeps u (fnPure C Γ) b) :
-    Obs (do
-      let a ← encodeCallArg C Γ T a
-      let lowered ← fnPure C Γ a
-      if ((rawFnTyOfExpr? C Γ a).bind fnParts?).any (fun (x : List String × List String × Bool) => x.2.2) then
-        return RawExpr.call "bytes24" [lowered]
-      return lowered) (count u · ≤ count u a) := by
-  refine obs_bind (P := fun b => b.nodes ≤ 1 + a.nodes ∧ count u b ≤ count u a) (fun b run => ?_)
-    fun b hb => ?_
-  · rcases FreshBounds.encodeCallArg_primitive run with rfl | ⟨rfl, prim⟩
-    · exact ⟨by omega, Nat.le_refl _⟩
-    · have := N.convert T prim
-      exact ⟨by simp only [RawExpr.nodes, RawExpr.nodesList]; omega, by compare⟩
-  · have := hb.2
-    walk N with ih b hb.1
-
-private theorem fn_encodeCall (f : String) (h : RawExpr) (as : List RawExpr)
-    (hf : (f == "abi.encodeCall") = true)
-    (ih : ∀ a, a.nodes < (RawExpr.call f (h :: as)).nodes → Keeps u (fnPure C Γ) a) :
-    Keeps u (fnPure C Γ) (.call f (h :: as)) := by
-  unfold Keeps
-  rw [fnPure_encodeCall C Γ f h as hf]
-  extract_lets finish
-  have pos := RawExpr.nodes_pos h
-  have inside : h.nodes < (RawExpr.call f (h :: as)).nodes := by
-    simp only [RawExpr.nodes, RawExpr.nodesList]; omega
-  have rest (h' : RawExpr) (hh : count u h' ≤ count u h) :
-      Obs (finish h') (count u · ≤ count u (.call f (h :: as))) := by
-    dsimp -zeta only [finish]
-    split
-    · rename_i t
-      extract_lets actual
-      split
-      · extract_lets emit
-        have last (v : PUnit) : Obs (emit v) (count u · ≤ count u (.call f [h, t])) := by
-          dsimp only [emit]
-          refine obs_bind (obs_mapM (u := u) (n := count u t) fun p hp => ?_) fun bs hs =>
-            obs_pure (by compare)
-          have mem : p.2 ∈ actual := (List.of_mem_zip hp).2
-          have small := encodeCallActual_nodes mem
-          have low : count u p.2 ≤ count u t := by
-            dsimp only [actual] at mem
-            split at mem
-            · have := member_le (u := u) mem; compare
-            · cases List.mem_singleton.1 mem; exact Nat.le_refl _
-          exact fun b hb => Nat.le_trans (fn_argument N p.1 p.2 (fun b hb => ih b (by
-            simp only [RawExpr.nodes, RawExpr.nodesList]; omega)) b hb) low
-        clear_value emit
-        walk N with last _
-      · exact obs_throw
-    · exact obs_throw
-  clear_value finish
-  split
-  · exact obs_bind (fn_member ih (Nat.le_of_lt inside) (by assumption)) fun b hb =>
-      rest _ (by compare)
-  · exact obs_bind (ih h inside) rest
-
-private theorem fn_encode (f : String) (h : RawExpr) (as : List RawExpr)
-    (hf : ¬(f == "abi.encodeCall") = true)
-    (hb : (encodeBuiltin f && (lookupBy f C.funs).isNone) = true)
-    (own : ∀ a ∈ h :: as, Keeps u (fnPure C Γ) a) : Keeps u (fnPure C Γ) (.call f (h :: as)) := by
-  unfold Keeps
-  rw [fnPure_encodeBuiltin C Γ f h as hf hb]
-  refine obs_bind (keeps_list (u := u) fun a ha => ?_) fun bs hs => obs_pure (by compare)
-  have one := own a ha
-  unfold Keeps
-  clear own
-  dsimp only
-  walk N with one
-
-omit N in
-private theorem fn_callValue (f : String) (h : RawExpr) (as : List RawExpr)
-    (hf : ¬(f == "abi.encodeCall") = true)
-    (hb : ¬(encodeBuiltin f && (lookupBy f C.funs).isNone) = true) (hv : (f == callValueName) = true)
-    (head : Keeps u (fnPure C Γ) h) (tail : Obs (as.mapM (fnPure C Γ)) (counts u · ≤ counts u as))
-    (member : ∀ r g, extMember? C Γ h = some (r, g) → Obs (fnPure C Γ r) (count u · ≤ count u h)) :
-    Keeps u (fnPure C Γ) (.call f (h :: as)) := by
-  unfold Keeps
-  rw [fnPure_callValue C Γ f h as hf hb hv]
-  dsimp only
-  walk N with head, tail, member _ _ (by assumption)
-
-private theorem fn_call (f : String) (as : List RawExpr)
-    (ih : ∀ a, a.nodes < (RawExpr.call f as).nodes → Keeps u (fnPure C Γ) a) :
-    Keeps u (fnPure C Γ) (.call f as) := by
-  have own (a : RawExpr) (ha : a ∈ as) := ih a (by
-    have := RawExpr.nodes_lt_of_mem ha; simp only [RawExpr.nodes]; omega)
-  cases as with
-  | nil => unfold Keeps; rw [fnPure_call_nil]; exact obs_pure (Nat.le_refl _)
-  | cons h as =>
-    by_cases hf : (f == "abi.encodeCall") = true
-    · exact fn_encodeCall N f h as hf ih
-    by_cases hb : (encodeBuiltin f && (lookupBy f C.funs).isNone) = true
-    · exact fn_encode N f h as hf hb own
-    have tail := keeps_list fun a ha => own a (List.mem_cons_of_mem _ ha)
-    have head := own h List.mem_cons_self
-    by_cases hv : (f == callValueName) = true
-    · exact fn_callValue f h as hf hb hv head tail fun r g => fn_member ih
-        (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega)
-    · unfold Keeps
-      rw [fnPure_call_cons C Γ f h as hf hb hv]
-      walk N with head, tail
-
-private theorem fnPure_keeps (e : RawExpr) : Keeps u (fnPure C Γ) e := by
-  have ih (a : RawExpr) (_ : a.nodes < e.nodes) : Keeps u (fnPure C Γ) a := fnPure_keeps a
-  have list (as : List RawExpr) (hs : RawExpr.nodesList as < e.nodes) := keeps_list (u := u)
-    fun a ha => ih a (Nat.lt_of_le_of_lt (RawExpr.nodes_lt_of_mem ha) hs)
+/-- A call that the structural hoister requests has at most the value of the expression. -/
+theorem requests_le (e r : RawExpr) (hr : r ∈ requests C e) : g r ≤ g e := by
   cases e with
-  | num | name | bool | env => atoms fnPure_other C Γ
-  | field a m => exact fn_field N a m ih
-  | call f as => exact fn_call N f as ih
-  | _ =>
-    simp only [RawExpr.nodes] at ih list
-    unfold Keeps
-    first
-    | rw [fnPure_index] | rw [fnPure_binop] | rw [fnPure_unop] | rw [fnPure_incDec]
-    | rw [fnPure_newArr] | rw [fnPure_ternary] | rw [fnPure_modular] | rw [fnPure_assign]
-    | rw [fnPure_opAssign] | rw [fnPure_named] | rw [fnPure_tuple]
-    all_goals walk N with ih _ (by omega), list _ (by omega)
-termination_by e.nodes
+  | call => cases List.mem_singleton.mp hr; exact Nat.le_refl _
+  | named f ns as =>
+    cases List.mem_singleton.mp hr
+    refine (h.named _ _ _ _ (most_le.mpr fun a ha => ?_)).1
+    obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha
+    cases hl : lookupBy p (ns.zip as) with
+    | none => exact h.node_le rfl nofun
+    | some e => exact le_most (List.of_mem_zip (lookupBy_eq_some_mem hl)).2
+  | field a | unop _ a | incDec _ a | newArr _ a =>
+    exact Nat.le_trans (requests_le a r hr) (h.mem (by simp [RawExpr.parts]))
+  | index a b | binop _ a b =>
+    rcases List.mem_append.mp hr with q | q
+    · exact Nat.le_trans (requests_le a r q) (h.mem (by simp [RawExpr.parts]))
+    · exact Nat.le_trans (requests_le b r q) (h.mem (by simp [RawExpr.parts]))
+  | modular _ a b c =>
+    rcases List.mem_append.mp hr with q | q
+    · exact Nat.le_trans (requests_le a r q) (h.mem (by simp [RawExpr.parts]))
+    rcases List.mem_append.mp q with q | q
+    · exact Nat.le_trans (requests_le b r q) (h.mem (by simp [RawExpr.parts]))
+    · exact Nat.le_trans (requests_le c r q) (h.mem (by simp [RawExpr.parts]))
+  | _ => cases hr
 
-/-- **`fnPure` never raises the count.** -/
-theorem fnPure_count (e out : RawExpr) (h : fnPure C Γ e = .ok out) : count u out ≤ count u e :=
-  fnPure_keeps N e out h
+/-- **The requests that the field `own` of `StmtBounds` compares** are at most the statement. -/
+theorem own_le {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ s s') :
+    ∀ e ∈ s'.exprs, ∀ r ∈ requests C e, g r ≤ peak g s := fun e he r hr =>
+  Nat.le_trans (requests_le h e r hr) (Nat.le_trans (le_most he)
+    (Nat.le_trans (prepared_kept h run).2 (most_le.mpr (peak_le.mp (Nat.le_refl _)).1)))
 
-end Passes
+end Prepared
+
+/-! ## The encoders and decoders -/
+
+/-- The encoders and decoders, and the two built-ins that request an encoding. -/
+def codingNames : List String := "ecrecover" :: "erc7201" :: coders
+
+private theorem not_prefixed {p t f : String} (h : f.data = p.data ++ t.data)
+    (hp : p ∈ ["uint", "int", "bool", "#abiBytes", "#bytesPrefix"]) : f ∉ codingNames := by
+  intro hf
+  have table : ∀ p ∈ ["uint", "int", "bool", "#abiBytes", "#bytesPrefix"], ∀ c ∈ codingNames,
+      p.data.isPrefixOf c.data = false := by decide
+  have := table p hp f hf
+  rw [h, List.isPrefixOf_iff_prefix.mpr (List.prefix_append ..)] at this
+  cases this
+
+private theorem tyName_free (p : PrimTy) (n : Nat) : tyName p n ∉ codingNames := by
+  have hp : p.toStr ∈ ["uint", "int", "bool", "#abiBytes", "#bytesPrefix"] := by cases p <;> decide
+  unfold tyName
+  split
+  · exact not_prefixed (t := toString n) (by simp only [String.data_append]; rfl) hp
+  · exact not_prefixed (t := "") (by rw [show "".data = [] from rfl, List.append_nil]) hp
+
+private theorem empty_number : "".toNat? = none := toNat?_mk []
+
+private theorem no_conversion : ∀ c ∈ codingNames,
+    castTy? c = none ∧ bytesTy? c = none ∧ c ≠ "bool" ∧ c ≠ "address" := by
+  intro c hc
+  have narrow : narrowTy? c = none := by
+    have table := (by decide : ∀ c ∈ codingNames,
+      decide (c.data.take 4 = "uint".data) = false ∧ decide (c.data.take 3 = "int".data) = false) c hc
+    unfold narrowTy?
+    rw [show c.startsWith "uint" = false from (startsWith_mk c.data _).trans table.1,
+      show c.startsWith "int" = false from (startsWith_mk c.data _).trans table.2]
+    simp only [Bool.false_eq_true, if_false, empty_number]
+  have bytes : bytesTy? c = none := by
+    have table := (by decide : ∀ c ∈ codingNames,
+      decide (c.data.take 5 = "bytes".data) = false ∨ natL (c.data.drop 5) = none) c hc
+    unfold bytesTy?
+    rcases table with no | no
+    · rw [show c.startsWith "bytes" = false from (startsWith_mk c.data _).trans no]; rfl
+    · rw [show c.drop 5 = ⟨c.data.drop 5⟩ from drop_mk c.data 5, toNat?_mk, no]; exact ite_self _
+  refine ⟨?_, bytes, (by decide : ∀ c ∈ codingNames, c ≠ "bool" ∧ c ≠ "address") c hc⟩
+  unfold castTy?
+  rw [narrow]
+  exact (by decide : ∀ c ∈ codingNames, (match c with
+    | "uint" | "uint256" => some (PrimTy.uint, 256)
+    | "int" | "int256" => some (PrimTy.int, 256)
+    | _ => none) = none) c hc
+
+/-- **A charge on encoders and decoders alone meets the conditions**, whatever each costs. -/
+theorem coding_conditions {u : String → Nat} (only : ∀ f, f ∉ codingNames → u f = 0) :
+    Conditions (count u) := count_conditions fun f hf => only f <| by
+  cases hf with
+  | type p n => exact tyName_free p n
+  | primitive prim =>
+    intro hc
+    obtain ⟨cast, bytes, bool, address⟩ := no_conversion f hc
+    simp [cast, bytes, bool, address] at prim
+  | fixed hf => exact (by decide : ∀ f ∈ ["bytes24", "uint8", "uint", "int", "bytes", "keccak256",
+      bytesIndexName, bytesLitName], f ∉ codingNames) f hf
+  | bytePrefix n =>
+    exact not_prefixed (p := "#bytesPrefix") (t := toString n) (String.data_append ..) (by decide)
+  | mark n =>
+    exact not_prefixed (p := "#abiBytes") (t := toString n)
+      (by simp only [abiBytesMark, String.data_append]; rfl) (by decide)
+
+/-- One for each encoder and decoder that `sc` does not declare as a function. -/
+def codingIn (sc : ElabScope) (f : String) : Nat :=
+  if codingNames.contains f && sc.funs.all (·.1 != f) then 1 else 0
+
+/-- **The conditions hold for the encoders and decoders, with a name declared in scope free.** -/
+theorem codingIn_conditions (sc : ElabScope) : Conditions (count (codingIn sc)) :=
+  coding_conditions fun f hf => by
+    have : codingNames.contains f = false := Bool.eq_false_iff.mpr (hf <| List.contains_iff_mem.mp ·)
+    simp only [codingIn, this, Bool.false_and, Bool.false_eq_true, if_false]
+
+/-- **The conditions hold for `OutputCodings.codings`**, in every scope. -/
+theorem codings_conditions (sc : ElabScope) : Conditions (codings sc) :=
+  coding_conditions fun f hf => by
+    have : coders.contains f = false := Bool.eq_false_iff.mpr fun h =>
+      hf (.tail _ (.tail _ (List.contains_iff_mem.mp h)))
+    simp only [codingCost, this, Bool.false_and, Bool.false_eq_true, if_false]
 
 /-! ## A sum over all calls rises -/
 
@@ -393,14 +309,18 @@ theorem orderNamed_raises_sum {p : String → Bool} (hp : p "abi.encode" = true)
   refine ⟨.call "f" [.call "abi.encode" [], .call "abi.encode" []], rfl, ?_⟩
   simp [calls, callsList, hp]
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.passesKeep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms passesKeep
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.prepared_peak' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms prepared_peak
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.own_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms own_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.codingIn_conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms codingIn_conditions
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.codings_conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms codings_conditions
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.fnPure_raises_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms fnPure_raises_sum
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.orderNamed_raises_sum' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms orderNamed_raises_sum
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.fnPure_raises_sum' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms fnPure_raises_sum
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.orderNamed_count' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms orderNamed_count
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.fnPure_count' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms fnPure_count
+#guard_msgs (whitespace := lax) in #print axioms orderNamed_raises_sum
 end Solidity.ElabKnotLaws.RankClosed.PassCodings
