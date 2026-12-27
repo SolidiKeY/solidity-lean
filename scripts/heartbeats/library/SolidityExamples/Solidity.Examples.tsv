@@ -626,6 +626,7 @@ MutationKills.ElabSurface	122841	c06a57018b78f631
 MutationKills.HashKeccak	27280	c06a57018b78f631
 MutationKills.TypingRuns	3400	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
+NonVacuity.SessionOrigin	280949	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
 Notation	47001
 Panic.Capture	5743	c06a57018b78f631
