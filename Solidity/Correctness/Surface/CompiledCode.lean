@@ -11,9 +11,8 @@ one-statement program `XLower.one s`, the machine code agrees with
 of the checked compiler entry (`Backend/Passes/WholeProgram/Correct.lean`).
 
 **Conditional.** Every theorem about `X.runTop` here takes
-`LowerLoopsCorrect` as the explicit hypothesis `lowering`. It is the open
-goal `Solidity.Goals.lowerLoopsCorrectV2`; until the plan step
-`ss4e-surface-lower-assembly` proves it, these results are conditional on it.
+`LowerLoopsCorrect` as the explicit hypothesis `lowering`, which
+`Solidity.XProg.lowerLoops_correct` (`Semantics/Surface/LowerCorrect.lean`) proves.
 The compiler's own premise `Compilation.Input` also stays a hypothesis.
 
 `Witness` gives one body with a loop, a `break` and a `continue` whose

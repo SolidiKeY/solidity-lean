@@ -198,13 +198,13 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LabelledOld
+import Solidity.Goals.Loops
 import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
-import Solidity.Goals.SurfaceLoops
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
 import Solidity.MachineSpec.Exact
