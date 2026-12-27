@@ -363,14 +363,21 @@ namespace Edited
 /-- `f(uint a, uint b)`: `return a;` under `ensures \result == b`, wrong. -/
 def text : String := r#"{"contract":{"contractKind":"contract","id":116,"name":"A","nodeType":"ContractDefinition","nodes":[{"body":{"nodeType":"Block","statements":[{"expression":{"name":"a","nodeType":"Identifier","referencedDeclaration":105,"typeDescriptions":{"typeString":"uint256"}},"nodeType":"Return"}]},"documentation":{"nodeType":"StructuredDocumentation","text":"@custom:key ensures \\result == b"},"id":115,"kind":"function","name":"f","nodeType":"FunctionDefinition","parameters":{"nodeType":"ParameterList","parameters":[{"id":105,"mutability":"mutable","name":"a","nodeType":"VariableDeclaration","storageLocation":"default","typeDescriptions":{"typeString":"uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","typeDescriptions":{"typeString":"uint256"}},"visibility":"internal"},{"id":107,"mutability":"mutable","name":"b","nodeType":"VariableDeclaration","storageLocation":"default","typeDescriptions":{"typeString":"uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","typeDescriptions":{"typeString":"uint256"}},"visibility":"internal"}]},"returnParameters":{"nodeType":"ParameterList","parameters":[{"id":110,"mutability":"mutable","name":"r","nodeType":"VariableDeclaration","storageLocation":"default","typeDescriptions":{"typeString":"uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","typeDescriptions":{"typeString":"uint256"}},"visibility":"internal"}]},"stateMutability":"pure","visibility":"public"}]}}"#
 
-/-- `text` with `old` replaced by `new`; an error if nothing changes. -/
-def edited (old new : String) : Except String Json :=
-  if text.replace old new == text then .error "no such text" else Json.parse (text.replace old new)
+/-- `j` with the value at `path` (the member names and array places down to it) replaced by its
+image under `f`; an error where the path is missing. -/
+def edit (f : Json → Except String Json) : List (String ⊕ Nat) → Json → Except String Json
+  | [], j => f j
+  | .inl key :: path, j => return j.setObjVal! key (← edit f path (← j.getObjVal? key))
+  | .inr i :: path, j => do
+    let new ← edit f path (← j.getArrVal? i)
+    return .arr ((← j.getArr?).modify i fun _ => new)
+
+/-- `text` with the member of `f`'s node at `path` changed by `change`. -/
+def edited (path : List (String ⊕ Nat)) (change : Json → Except String Json) : Except String Json := do
+  edit change ([.inl "contract", .inl "nodes", .inr 0] ++ path) (← Json.parse text)
 
 /-- The clause as a plain string. -/
-def plain : Except String Json := edited
-  r#"{"nodeType":"StructuredDocumentation","text":"@custom:key ensures \\result == b"}"#
-  r#""@custom:key ensures \\result == b""#
+def plain : Except String Json := edited [.inl "documentation"] (·.getObjVal? "text")
 
 /-- info: Except.ok ["f: refuted [specified]"] -/
 #guard_msgs in #eval report (Json.parse text)
@@ -403,8 +410,8 @@ theorem reference_ignored (read : Json → Except String RawExpr) (j type : Json
 
 /-- `return a;` with its reference redirected to `b`: the row is still that of `a`. -/
 def redirected : Except String Json := edited
-  r#""name":"a","nodeType":"Identifier","referencedDeclaration":105"#
-  r#""name":"a","nodeType":"Identifier","referencedDeclaration":107"#
+  [.inl "body", .inl "statements", .inr 0, .inl "expression", .inl "referencedDeclaration"]
+  fun id => if id == (105 : Nat) then .ok (107 : Nat) else .error "not a reference to `a`"
 
 /-- info: Except.ok ["f: refuted [specified]"] -/
 #guard_msgs in #eval report redirected

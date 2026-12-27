@@ -307,22 +307,22 @@ end Zero
 
 /-! The recorded limit R25, on concrete programs: solc ends both in `Panic(0x41)`. -/
 namespace Limit
-/-- The memory branch accepts `P`, and its code succeeds in the fresh world. -/
-def runs (P : Prog C [] Δ) : Bool :=
+/-- The memory branch accepts `P`, and its code succeeds in the fresh world, in a machine with `q`. -/
+def runs (P : Prog C [] Δ) (q : Machine → Bool := fun _ => true) : Bool :=
   match Compiler.compile 1 (Frag.init []) P with
-  | some r => r.isMemory && match run r.code world with | .ok _ 0 => true | _ => false
+  | some r => r.isMemory && match run r.code world with | .ok m 0 => q m | _ => false
   | none => false
 
-theorem runs_spec {P : Prog C [] Δ} (h : runs P = true) :
+theorem runs_spec {P : Prog C [] Δ} {q : Machine → Bool} (h : runs P q = true) :
     ∃ r, Compiler.compile 1 (Frag.init []) P = some r ∧ r.isMemory = true ∧
-      ∃ m, run r.code world = .ok m 0 := by
+      ∃ m, run r.code world = .ok m 0 ∧ q m = true := by
   unfold runs at h
   split at h
   · rename_i r hr
     refine ⟨r, hr, (Bool.and_eq_true_iff.mp h).1, ?_⟩
     have h := (Bool.and_eq_true_iff.mp h).2
     split at h
-    · exact ⟨_, ‹_›⟩
+    · exact ⟨_, ‹_›, h⟩
     · cases h
   · cases h
 
@@ -333,7 +333,7 @@ def half := (sol{ uint[] memory a = new uint[](
 /-- The world is an input, so the typed run succeeds as well. -/
 theorem half_follows : Follows half := by
   obtain ⟨r, hr⟩ := accepted (P := half) .memory (by decide +kernel)
-  obtain ⟨r', hr', _, m, hm⟩ := runs_spec (P := half) (by decide +kernel)
+  obtain ⟨r', hr', _, m, hm, _⟩ := runs_spec (P := half) (q := fun _ => true) (by decide +kernel)
   cases hr.1.symm.trans hr'
   refine ⟨r, hr, ?_⟩
   rcases r.correct_exact hr.2 with ⟨o, _, ho, _⟩ | ⟨_, he⟩ | ⟨_, he⟩
@@ -352,12 +352,13 @@ theorem wrap_cost : W ≤ allocationCostProg wrap start := by
   unfold wrap allocationCostProg
   exact Nat.le_trans (by decide +kernel) (Nat.le_add_right _ _)
 
-/-- Accepted, and the code succeeds with the two arrays overlapping. The endpoint claims nothing
-of this run: the world has no room for the allocation, so it is no `Input`. -/
+/-- Accepted, and the code succeeds with one address, `128`, in the cells of both references (`1`
+is that of `a`, `2` that of `b`), so the arrays overlap. The endpoint claims nothing of this run: the world has no room for the allocation, so it is no `Input`. -/
 theorem wrap_overlaps : ∃ r, Compiler.compile 1 (Frag.init []) wrap = some r ∧
-    (∃ m, run r.code world = .ok m 0) ∧ ¬ r.Input 4 64 base start world := by
-  obtain ⟨r, hr, hm, ok⟩ := runs_spec (P := wrap) (by decide +kernel)
-  refine ⟨r, hr, ok, fun h => ?_⟩
+    (∃ m, run r.code world = .ok m 0 ∧ m.mem 1 = w[128] ∧ m.mem 2 = w[128]) ∧ ¬ r.Input 4 64 base start world := by
+  obtain ⟨r, hr, hm, m, ok, cells⟩ := runs_spec (P := wrap)
+    (q := fun m => decide (m.mem 1 = w[128] ∧ m.mem 2 = w[128])) (by decide +kernel)
+  refine ⟨r, hr, ⟨m, ok, of_decide_eq_true cells⟩, fun h => ?_⟩
   have cost := wrap_cost
   rcases ((r.memory_input hm ..).mp h).2.2 with hz | ⟨_, _, _, hs⟩
   · have := W_pos; omega
