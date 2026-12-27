@@ -1,0 +1,1 @@
+| `WordLevel/Extension/LocalSequence.lean` | Straight-line sequences of the local assignments: typed run, word run and EVM code as folds, their agreement on success and revert, the frame, and concatenation. |

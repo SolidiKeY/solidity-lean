@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.MemberStorageCompatibility
+import Solidity.Yul.Views.MemberStoragePaths
 
 namespace Solidity.Yul.Views
 

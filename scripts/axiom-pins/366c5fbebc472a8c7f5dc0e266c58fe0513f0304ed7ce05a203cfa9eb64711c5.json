@@ -1,0 +1,77 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.balance_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.balance_broken": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.early_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.payToEnter_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.payToEnter_broken": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.payToEnter_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.receive_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.stuck_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.stuck_safe": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.unchecked_declared": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.unchecked_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.unchecked_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.unlockable_guards": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.unlockable_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/ReentrancyGuards.lean:Solidity.HuntReentrancyGuards.unlockable_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
