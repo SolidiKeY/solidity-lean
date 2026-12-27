@@ -921,6 +921,7 @@ import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MemoryStructWitness
 import Solidity.Examples.MutationKills.C3Linearization
 import Solidity.Examples.MutationKills.AgentServer
+import Solidity.Examples.MutationKills.ConstantDepth
 import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.DirectRuntime
 import Solidity.Examples.MutationKills.ElabSurface

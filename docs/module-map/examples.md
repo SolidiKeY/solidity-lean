@@ -404,6 +404,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/SpecCollections.lean` | [mu-spec-collections.md](examples.d/mu-spec-collections.md) |  |
 | `Examples/MutationKills/StatementGrammar.lean` | [mu-statement-grammar.md](examples.d/mu-statement-grammar.md) |  |
 | `Examples/MutationKills/TacletShapes.lean` | [mu-taclet-shapes.md](examples.d/mu-taclet-shapes.md) |  |
+| `Examples/MutationKills/ConstantDepth.lean` | [mutation-kills-constant-depth.md](examples.d/mutation-kills-constant-depth.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/SourceTyping.lean` | [mutation-kills-source-typing.md](examples.d/mutation-kills-source-typing.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
