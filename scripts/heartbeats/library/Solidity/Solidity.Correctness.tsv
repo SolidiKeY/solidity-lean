@@ -76,12 +76,15 @@ Elab.KnotStable.RankClosed.EncoderCodings	58691	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
 Elab.KnotStable.RankClosed.LexLift	9223	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopCodings	287714	c06a57018b78f631
+Elab.KnotStable.RankClosed.LoopPayment	189653	c06a57018b78f631
+Elab.KnotStable.RankClosed.LoopPreparationPeak	178504	c06a57018b78f631
 Elab.KnotStable.RankClosed.Loops	60668	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputCodings	939961	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCases	27481	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailClauses	22865	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailCodings	229932	c06a57018b78f631
