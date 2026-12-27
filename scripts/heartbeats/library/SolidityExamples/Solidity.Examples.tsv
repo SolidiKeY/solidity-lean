@@ -383,6 +383,7 @@ FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
 Frontend.MachineDirectives	3280	c06a57018b78f631
 FrontendValidation.ConstValTotal	44227	c06a57018b78f631
+GhostState.CallOrder	40241	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
 GhostState.InOut	46494	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
@@ -1011,6 +1012,7 @@ Tactics.Values	192675
 Termination	7877
 TokenSpec.Coin	16384	c06a57018b78f631
 Tools	34756
+TotalRecursion.Accumulator	714862	c06a57018b78f631
 TotalRecursion.Functions	1257	c06a57018b78f631
 TotalRecursion.Gcd	357549	c06a57018b78f631
 TotalRecursion.Mutual	97606	c06a57018b78f631

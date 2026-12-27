@@ -468,6 +468,7 @@ import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
+import Solidity.Examples.GhostState.CallOrder
 import Solidity.Examples.GhostState.History
 import Solidity.Examples.GhostState.InOut
 import Solidity.Examples.GhostState.Rules
@@ -1378,6 +1379,7 @@ import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalRecursion.Accumulator
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Gcd
 import Solidity.Examples.TotalRecursion.Mutual
