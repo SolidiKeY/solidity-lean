@@ -334,7 +334,10 @@ test('mutation kills: rebuilds, failed runs, summaries and concurrent inputs',as
   const rep=server([],{verify:async a=>({errors:[],results:(await fakeRunner([]).verify(a)).results.map(r=>({...r,status:'pending',report:{line:-1}}))})});
   await V(rep,[]);
   const moved=await V(rep,more);
-  assert.notDeepEqual(moved.result.rows.find(r=>r.function==='countUp').report,{line:-1});
+  const rebuilt=moved.result.rows.find(r=>r.function==='countUp').report,edited=applyEdits(agent,more,'Agent').split('\n');
+  assert.deepEqual([rebuilt.class,rebuilt.lineKind,rebuilt.function.name],['needs-invariant','loop','countUp']);
+  assert.match(edited[rebuilt.line-1],/^\s*(while|for)\b/);assert.match(edited[rebuilt.function.startLine-1],/function countUp\b/);
+  assert.notEqual(agent.split('\n')[rebuilt.line-1],edited[rebuilt.line-1]);
 });
 
 test('mutation kills: an import changed during verification is refused',async()=>{
@@ -355,7 +358,8 @@ test('mutation kills: fallback, uncacheable and rebuilt runs are not mixed',asyn
   let bad=false;const f=server([],{verify:async a=>{const r=await fakeRunner([]).verify(a);if(!bad) return r;
     return a.fn!==undefined?{results:[],errors:[]}:{results:r.results.map(x=>({...x,status:'pending'})),errors:[{reason:'timeout'}]};}});
   await V(f,[]);bad=true;
-  assert.ok((await V(f,wrong)).result.rows.every(r=>r.status==='pending'));
+  assert.deepEqual((await V(f,wrong)).result.rows.map(r=>[r.function,r.status]),
+    ['inc','set','pick','twice','countUp'].map(fn=>[fn,'pending']));
   // Concurrent uncacheable calls run separately.
   const log=[],u=server(log),edits=[{line:2,insert:'import "@lib/X.sol";'}];
   await Promise.all([V(u,edits),V(u,edits)]);assert.deepEqual(log.filter(x=>x==='*'),['*','*']);
