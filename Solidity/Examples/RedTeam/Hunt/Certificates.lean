@@ -29,8 +29,9 @@ Six attacks on both checkers found no false claim accepted.
    assumes that the closer declined.
 
 The refusals of 3, 5 and 6 are for `Cert.check`'s walk. For `segment`, `first_rule_only_tracked` is
-one instance of 3, and `tracked_sound` covers 5 and 6 by soundness: at any budget a walk that leaves
-no goal is a derivation by the rules `R` it was given. A goal left by `stop` is not proved
+one instance of 3, and `tracked_sound` covers 5 and 6 by soundness: at any budget a walk from the empty
+context and `Track.init` that leaves no goal is a derivation by the rules `R` it was given. From
+another state that needs `Tracks` (`stale_state`). A goal left by `stop` is not proved
 (`stop_proves_nothing`).
 -/
 
@@ -331,7 +332,8 @@ theorem check_derives {c : Cert C} (h : c.check = true) : Proves C c.rules [] .n
   · rename_i hw; exact any_budget_sound hw
   · cases h
 
-/-- Within any budget, a tracked walk that leaves no goal is a derivation by the rules of `R`. -/
+/-- Within any budget, a tracked walk from the empty context and `Track.init` that leaves no goal is a
+derivation by the rules of `R`. -/
 theorem tracked_sound {n : Nat} {φ : Fml C []} {cs cs' : List TEntry}
     (h : twalk R n .nil Track.init 0 φ cs = some ([], cs')) : Proves C R [] .nil φ :=
   twalk_sound n _ _ _ _ _ _ _ h TSeq.nil .nil
@@ -376,9 +378,12 @@ def two : Fml A [] := cdl[A]{ [ uint y = f(1); ] y == 2 }
 def twoB : Fml B [] := cdl[B]{ [ uint y = f(1); ] y == 2 }
 def threeB : Fml B [] := cdl[B]{ [ uint y = f(1); ] y == 3 }
 
-/-- The walk of the call, its first rule `r`, its leaf closed by `w`. -/
-def steps (r : RuleName) (w : Witness) : List Step :=
-  [r, unfold, bind, update, update, unfold, update, updIntro, update].map .rule ++ [.closeHolds w]
+/-- The rules of the walk of the call, the first one `r`. -/
+def rules (r : RuleName) : List RuleName :=
+  [r, unfold, bind, update, update, unfold, update, updIntro, update]
+
+/-- That walk, its leaf closed by `w`. -/
+def steps (r : RuleName) (w : Witness) : List Step := (rules r).map .rule ++ [.closeHolds w]
 
 theorem two_check : (⟨two, steps update .scoped, .all⟩ : Cert A).check = true := by decide
 /-- (1) The claim is false of `B`, so no certificate at all is accepted for it there. -/
@@ -429,8 +434,7 @@ theorem first_rule_only (r : RuleName) :
   cases r <;> decide
 
 /-- The tracked entries of `steps`. -/
-def entries (r : RuleName) : List TEntry :=
-  [r, unfold, bind, update, update, unfold, update, updIntro, update].map .rule ++ [.leaf .scoped]
+def entries (r : RuleName) : List TEntry := (rules r).map .rule ++ [.leaf .scoped]
 
 /-- (3) The same for the tracked walk. -/
 theorem first_rule_only_tracked (r : RuleName) :

@@ -288,16 +288,20 @@ def pendingRequest : IO Json := do
   let text := (← closedSpecs "store").compress.replace "value == x" "value != 123456789"
   IO.ofExcept (Json.parse text)
 
-def statuses (r : Except String Json) : Option (List (Option String)) := do
+/-- The status of each row, and whether the row carries a counterexample. -/
+def statuses (r : Except String Json) : Option (List (Option String × Bool)) := do
   let rows ← (r.toOption.bind (·.getArr?.toOption))
-  return rows.toList.map fun row => (row.getObjValAs? String "status").toOption
+  return rows.toList.map fun row => ((row.getObjValAs? String "status").toOption,
+    (row.getObjVal? "counterexample").toOption.isSome)
 
 /-- The model's values, in the order the query asks for them. -/
 def model (x : Nat) : Array String := #["sat", s!"((a {x}) (b {x}) (c 0) (d 0))"]
 
 -- Mutants: `refuteGoal` drops the witness, or skips exactly the goals without a callback;
 -- `refute` tries the decided rows only, reports `proved`, or `refuted` without a witness.
-/-- info: (some [some "pending"], some [some "refuted"], some [some "pending"]) -/
+/--
+info: (some [(some "pending", false)], some [(some "refuted", true)], some [(some "pending", false)])
+-/
 #guard_msgs in
 #eval do
   let request ← pendingRequest

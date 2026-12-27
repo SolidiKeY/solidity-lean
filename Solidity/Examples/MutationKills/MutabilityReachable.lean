@@ -65,7 +65,7 @@ theorem outside_enterSelf {L : Transient.Layout} (s : Transient.FrameState C L) 
 
 The static check `assignableCheck` looks at the root variable of a location only. The equalities below
 concern that check, not the meaning of the clause: `spec!` refuses a write to `a[1]` under
-`assignable a[0]` (`sibling_refuted` in the mutability hunt of `RedTeam/Hunt/`). -/
+`assignable a[0]`. -/
 
 /-- The static check treats `assignable l.f;` as `assignable l;`.
 Mutant: `locRoot` skips fields. -/
