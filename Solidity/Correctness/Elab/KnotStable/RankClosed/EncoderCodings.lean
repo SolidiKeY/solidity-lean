@@ -448,8 +448,8 @@ theorem memBytes_hold {a : RawExpr} (h : count u a ≤ n) :
     · exact skip (any fun x => next (stmts_hold (by fits)) fun _ _ => trivial)
   · exact skip (any fun x => next (stmts_hold (by fits)) fun _ _ => trivial)
 
-/-- The production encoder returns a buffer name on success, for either value of
-`std` and independently of the charges and recursive callbacks. -/
+/-- The production encoder's result expression counts zero for either value of
+`std` and any charge. The name property comes from `encode_result_name`. -/
 theorem encoder_result_zero (u : String → Nat) (rc : ElabRec C) (std strs : Bool)
     (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr) :
     Obs (abiEncodeWith C rc std strs args marks sel) (fun out => count u out.2 = 0) := by
