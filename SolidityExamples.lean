@@ -1005,6 +1005,7 @@ import Solidity.Examples.RedTeam.Hunt.BytesStrings
 import Solidity.Examples.RedTeam.Hunt.Creation
 import Solidity.Examples.RedTeam.Hunt.CompiledControlFlow
 import Solidity.Examples.RedTeam.Hunt.CompiledEvents
+import Solidity.Examples.RedTeam.Hunt.Nondeterminism
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
