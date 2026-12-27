@@ -215,6 +215,14 @@ def withScript {α : Type} (script : String) (k : Solver → IO α) (args : Arra
     try z.kill catch _ => pure ()
     discard z.wait
 
+/-- The result of `act`, or `none` after ten seconds without one. -/
+def within (act : IO String) : IO (Option String) := do
+  let task ← IO.asTask act .dedicated
+  for _ in [0:200] do
+    if ← IO.hasFinished task then return some (← IO.ofExcept task.get)
+    IO.sleep 50
+  return none
+
 /-- A solver that answers `lines`, whatever it is asked. -/
 def answering {α : Type} (lines : Array String) (k : Solver → IO α) : IO α :=
   withScript "printf '%s\\n' \"$@\"; exec cat >/dev/null" k lines
@@ -244,12 +252,12 @@ def withLogger {α : Type} (k : (cmd log : String) → IO α) : IO α :=
 #eval do
   expect "answer" ((← answering #["((x 1)", " (y 2))"] (·.sexpAnswer)) == "((x 1)\n (y 2))")
 
--- A command reaches the solver at once. Mutant: `Solver.send` does not flush (the script's
--- `timeout`, where there is one, then ends the wait).
+-- A command reaches the solver at once. Mutant: `Solver.send` does not flush (`within` then ends
+-- the wait).
 #guard_msgs in
 #eval do
-  let reply ← withScript "exec $(command -v timeout >/dev/null && echo timeout 20) cat" fun z => do z.send "ping\n"; z.stdout.getLine
-  expect "send" (reply == "ping\n")
+  let reply ← withScript "exec cat" fun z => do z.send "ping\n"; within z.stdout.getLine
+  expect "send" (reply == some "ping\n")
 
 -- A failure while sending the options gives no solver. (The option is longer than a 64 KiB pipe, so
 -- writing it to a missing command fails; a short one may not, and `start` may then return a process
@@ -260,7 +268,7 @@ def withLogger {α : Type} (k : (cmd log : String) → IO α) : IO α :=
 
 /-! ## One leaf (`Run.lean`) -/
 
-/-- `n = 0`: false where a model sets `n`. -/
+/-- `n = 0`: false where a model gives `n` another value. -/
 def goal : Fml Probe [] := nIs zero
 
 /-- The outcome of the leaf `n = 0` on the obligation `φ`, by the solver's answers. -/

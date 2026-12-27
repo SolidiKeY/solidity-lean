@@ -131,7 +131,8 @@ theorem writingCall_of_view_word {f e : Json} {rest : List Json} {w : String}
   obtain ⟨h1, h2, h3⟩ := hr n h
   simp_all
 
-/-- `x.f(1)` for a callee of the given type. -/
+/-- The JSON of a call `x.f(1)` whose callee has this type string. `writingCall` reads the string;
+the argument need not fit the type. -/
 private def memberCall (type : String) : Json := node "FunctionCall"
   [("expression", node "MemberAccess" [("memberName", .str "f"),
       ("expression", node "Identifier" [("name", .str "x")]),

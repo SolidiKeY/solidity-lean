@@ -5,11 +5,12 @@ import Solidity.Calculus.Surface
 import Solidity.Tools.Counterexample
 
 /-!
-# Certificate hunt: no accepted certificate for a false claim
+# Certificate hunt: is a certificate accepted for a false claim?
 
 **Claim.** `Solidity.Goals.certificateCheckSound`: a certificate `Cert.check` accepts proves its
 goal; for the tracked walk, `TSeq.Goal.of_segment`: a `segment` that leaves no goal proves its own.
-Six attacks on both checkers found no false claim accepted.
+In six attacks `Cert.check` accepted no false claim, and `segment` none from a state that tracks its
+context (`Tracks`). From a state that does not, `segment` accepts a false leaf (`stale_state`).
 
 1. *Another contract or problem.* `invalid_refused`, `invalid_segment_refused`: a claim that is not
    valid has no accepted certificate, whichever steps are brought (the tracked walk starting from
@@ -43,8 +44,7 @@ open scoped Solidity.Scoped
 variable {C : Contract} {R : RuleSet} {α : Type}
 
 theorem ole_cond {o o' : Option α} (h : OLe o o') (b : Bool) :
-    OLe (cond b o none) (cond b o' none) := by
-  cases b <;> first | exact h | exact OLe.refl _
+    OLe (cond b o none) (cond b o' none) := cond_le b h (OLe.refl _)
 
 theorem both_le {r r' q q' : Nat → Option (List α × Nat)} (h : ∀ b, OLe (r b) (q b))
     (h' : ∀ b, OLe (r' b) (q' b)) (b : Nat) : OLe (both r r' b) (both q q' b) := by
@@ -69,8 +69,7 @@ theorem premise_le {r q : {Γ : Ctx} → Hyps C [] Γ → Nat → Fml C Γ → N
     OLe (premise r (fun _ _ => false) H k m ω κ φ p b)
       (premise q (fun _ _ => false) H k m ω κ φ p b) := by
   have flip : ∀ {o o' : Option (List α × Nat)} (b : Bool), OLe o o' →
-      OLe (cond b none o) (cond b none o') := fun b h => by
-    cases b <;> first | exact h | exact OLe.refl _
+      OLe (cond b none o) (cond b none o') := fun b h => cond_le b (OLe.refl _) h
   cases p with
   | update | updates | unfold | bind | done | inline => exact h _ _ _ _
   | split | check | guardedUpdates => exact both_le (h _ _ _) (h _ _ _) b
