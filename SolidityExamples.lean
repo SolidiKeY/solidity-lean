@@ -990,6 +990,7 @@ import Solidity.Examples.RedTeam.Hunt.Tuples
 import Solidity.Examples.RedTeam.Hunt.LibraryCalls
 import Solidity.Examples.RedTeam.Hunt.Getters
 import Solidity.Examples.RedTeam.Hunt.EntryPoints
+import Solidity.Examples.RedTeam.Hunt.InlineAssembly
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
