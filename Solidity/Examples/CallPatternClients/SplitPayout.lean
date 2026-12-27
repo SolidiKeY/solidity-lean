@@ -10,12 +10,12 @@ A client of `Goals.externalCallPatterns`; `call_run` and `call_accounted` are it
   `split_all_or_nothing`). The parts add up to the pot, odd or even (`parts_add`, `parts_odd`).
 * `a == b`: `same_recipient`. The contract as a recipient: `self_recipient`.
 * `splitLoose` ignores the results: `loose_outcomes`, and `loose_pays_pot_refuted`.
-* With callbacks, the booking of the first payment survives the second call. The goal's accounting
-  clause gives it with one invariant per call (`both_booked`). The callback run of a whole program
-  has one invariant, which cannot serve both calls unless the second payment books nothing
-  (`one_invariant`); `first_payment_survives` is for that run and assumes less of the callbacks.
-  `pot == 0` survives if the callbacks keep it too (`pot_zero_survives`), but not from that
-  invariant alone (`pot_zero_refuted`).
+* With callbacks that preserve it, the booking of the first payment survives the second call. The
+  goal's accounting clause gives this with one invariant per call (`both_booked`). A whole program's
+  callback run has one invariant; if both payments are accepted it cannot serve both calls unless the
+  second books nothing (`one_invariant`). `first_payment_survives` is for that run, with the weaker
+  `keepsA`. `pot == 0` survives if callbacks keep it (`pot_zero_survives`); `keepsA` is not enough
+  (`pot_zero_refuted`).
 -/
 
 namespace Solidity.Examples.CallPatternClients.SplitPayout
@@ -306,7 +306,7 @@ theorem split_pays_pot {σ : St Params} {o} (run : Prog.run σ split = .ok o)
   have h := (split_funds run).2.2; have := parts σ
   unfold spent at h; rw [if_neg ha, if_neg hb] at h; omega
 /-! ## Equal recipients, and the contract as a recipient -/
-/-- **`a == b`**: the one recipient is booked the whole pot. -/
+/-- **`a == b`**: the one recipient, if not the contract, is booked the whole pot when `split` returns. -/
 theorem same_recipient {σ : St Params} {o} (run : Prog.run σ split = .ok o)
     (same : a σ = b σ) (ha : a σ ≠ me σ) : ledger o.st (a σ) = ledger σ (a σ) - (pot σ).1 := by
   have h := (split_funds run).2.1 (a σ); have := parts σ
@@ -402,11 +402,11 @@ theorem split_callback (J : Inv) (σ : St Params)
 theorem pot_zero_survives (σ : St Params) (pay : Bool) :
     AfterC ⟨fun t => (pot t).1 = 0, pay⟩ σ split (fun t => (pot t).1 = 0) :=
   split_callback ⟨fun t => (pot t).1 = 0, pay⟩ σ (fun _ => uintOfNat_val (by decide)) fun _ h => h
-/-- Callbacks may change anything, but keep `R` between `a`'s entry and its entry once paid. -/
+/-- Callbacks may change storage, ledger and balance, but keep `R` between `a`'s entry and its entry once paid. -/
 def keepsA (σ : St Params) (R : Int → Int → Prop) (pay : Bool) : Inv :=
   ⟨fun t => t.tx = σ.tx ∧ R (ledger t (a σ)) (ledger σ (a σ) - (fst σ).1), pay⟩
-/-- **What survives the second call**: if no callback takes back what is booked to `a`, then `split`,
-when it returns, has booked `a` at least its half; exactly that half if callbacks keep `a`'s entry
+/-- **What survives the second call**: if `a` is not the contract and no callback takes back what is
+booked to `a`, then `split`, when it returns, has booked `a` at least its half; exactly that half if callbacks keep `a`'s entry
 and `b` is another address. That callbacks do so is assumed; that the two payments do is proved. -/
 theorem first_payment_survives (σ : St Params) (pay : Bool) (ha : a σ ≠ me σ) :
     AfterC (keepsA σ (· ≤ ·) pay) σ split (fun t => ledger t (a σ) ≤ ledger σ (a σ) - (fst σ).1) ∧
@@ -423,7 +423,7 @@ theorem first_payment_survives (σ : St Params) (pay : Bool) (ha : a σ ≠ me �
       fun t h => ⟨h.1, ?_⟩).mono fun _ h => h.2
     show ledger (t.pay _ _) _ = _
     rw [pay_ledger]; unfold share; rw [if_neg fun h => hb h.1.symm]; exact (Int.sub_zero _).trans h.2
-/-- **What does not**: under that invariant alone a callback may leave any `pot`. -/
+/-- **What does not**: under `keepsA` alone, a run with callbacks can end with `pot == 5`. -/
 theorem pot_zero_refuted : ¬ AfterC (keepsA (demo []) (· = ·) true) (demo []) split (fun t => (pot t).1 = 0) := by
   refine Reaches.refutes (Q := fun t => (pot t).1 = 5) ?_ fun t h => by rw [h]; decide
   rw [split_code]; refine Reaches.inline rfl ?_
@@ -473,8 +473,8 @@ theorem both_booked {J₁ J₂ : Inv} {σ : St Params} {o₁ : Out SplitPayout (
   obtain ⟨t₁, e₁⟩ := o₁; obtain ⟨t₂, e₂⟩ := o₂; cases h₁; cases h₂
   refine ⟨x, y, rfl, rfl, fun z => (settle_ledger _ _ _ y z).trans (congrArg (· - _) (settle_ledger (before σ) _ _ x z))⟩
 /-- **One invariant cannot serve both calls**: `ExecP`, the program's callback run, has one `J`. If
-`J` meets the first call's accounting premise and holds when the second payment leaves, after the
-first call was paid and returned, then the second payment books nothing. -/
+`J` meets the first call's accounting premise, both payments are accepted, and `J` holds when the
+second one leaves, then the second payment books nothing. -/
 theorem one_invariant {J : Inv} {σ : St Frame} {paid₁}
     (acc₁ : ∀ p ∈ firstCall.accountingPremises J σ, p.claim)
     (h₁ : leaves firstCall σ = .ok paid₁) (st : Storage SplitPayout) {paid₂}
