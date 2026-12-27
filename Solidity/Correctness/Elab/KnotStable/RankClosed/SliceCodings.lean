@@ -23,8 +23,10 @@ expression in it, at any depth: `LoopCodings.peak` at `count u`.
   nothing. `codings_raise` refutes `RawOpens` in each such scope from one step of `sliceNode`
   (`DecodeArm`), which is evaluated below since the kernel cannot run it.
 * `settled` changes one charge so that `#sliceDecode` costs what `abi.decode` does (`settled_charges`).
-  Where the slice names are free the two costs must be equal (`decode_eq`, given `DecodeArm`).
-  It differs from `codings` only in scopes declaring `abi.decode` (`settled_eq`). Whether it satisfies `RawOpens` remains open.
+  Given `DecodeArm` and free slice markers, `Charges` and `RawOpens` force that equality
+  (`decode_eq`).
+  The changed count agrees with `codings` in scopes without a declaration of
+  `abi.decode` (`settled_eq`). Whether it satisfies `RawOpens` remains open.
 * `codings_bounds` lifts the slice bounds alone, conditional on raw opening. The generic
   `count_slices` gives the statement of `RankCompose.OpenRoutes.slices` for compatible charges.
   `codings_structural_impossible` rules out the structural premise at the landed charges,
