@@ -1009,6 +1009,7 @@ import Solidity.Examples.RedTeam.Hunt.CompiledEvents
 import Solidity.Examples.RedTeam.Hunt.Nondeterminism
 import Solidity.Examples.RedTeam.Hunt.FixedPoint
 import Solidity.Examples.RedTeam.Hunt.Precompiles
+import Solidity.Examples.RedTeam.Hunt.SpecCollections
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
