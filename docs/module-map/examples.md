@@ -399,6 +399,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/C3Linearization.lean` | [mutation-kills-c3-linearization.md](examples.d/mutation-kills-c3-linearization.md) |  |
 | `Examples/MutationKills/LiteralGrammar.lean` | [mu-literal-grammar.md](examples.d/mu-literal-grammar.md) |  |
+| `Examples/MutationKills/SpecCollections.lean` | [mu-spec-collections.md](examples.d/mu-spec-collections.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/SourceTyping.lean` | [mutation-kills-source-typing.md](examples.d/mutation-kills-source-typing.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
