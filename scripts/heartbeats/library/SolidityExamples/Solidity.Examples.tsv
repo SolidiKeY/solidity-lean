@@ -1087,6 +1087,7 @@ TotalSpecs.SendContract	135143	c06a57018b78f631
 TotalSpecs.SliceCopy	179965	c06a57018b78f631
 TotalSpecs.SolmateERC20	2971834	c06a57018b78f631
 TotalSpecs.Sqrt	178432	c06a57018b78f631
+TotalSpecs.StakingPool	356216	c06a57018b78f631
 TotalSpecs.StaticDispatch	103763	c06a57018b78f631
 TotalSpecs.StorageMapping	120910	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
