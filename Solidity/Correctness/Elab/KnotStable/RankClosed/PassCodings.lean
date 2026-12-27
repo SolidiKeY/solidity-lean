@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
@@ -16,22 +17,23 @@ lifts that to nested statements, treats the passes before loop lowering, and dis
 * `own_le`: each call that the field `own` of `StmtBounds` compares with a statement has at most the
   statement's `peak`. This is `≤`; the strict inequality of that field is not proved.
 * `coding_conditions`: the conditions hold for `OutputCodings.count u`, the most that calls charge
-  by `u` along one path of an expression, if `u` charges only `codingNames`: the encoders and
-  decoders, `ecrecover` and `erc7201`. `codingIn_conditions` has every name declared in scope free
-  (`codingIn_declared`).
-* `count_loop_step`: `loop_step` at such a count, with no hypothesis on the passes;
-  `codings_loop_step` is the case of `OutputCodings.codings`.
+  by `u` along one path of an expression, if `u` charges only `CallCodings.coders`: the
+  encoders and decoders, `ecrecover` and `erc7201`. `codingIn_conditions` is for those of them that
+  the scope does not declare.
+* `count_loop_step`: `loop_step` at a count that meets the conditions, with no hypothesis on the
+  passes. `codingIn_loop_step` is the case of `codingIn`, and `codings_loop_step` of
+  `OutputCodings.codings`.
 
 The count is along a path because a sum over all calls (`LoopCodings.calls`) is **not** kept: the
 passes copy subexpressions.
 
 * `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a sum rises where
   a contract repeats a parameter name, whichever name is counted. solc rejects such a contract, but
-  the bounds are for arbitrary ones. This needs no premise. `TryPushCodings.sum_fails` has the
+  the bounds are for arbitrary ones. `TryPushCodings.sum_fails` has the
   consequence for `TryBounds`.
 * `sum_kept_iff`: for a set of names that is fixed for all contracts, `orderNamed` keeps the sum
   exactly if the set is empty. `scoped_sum_raises`: with a name declared in scope not counted, the
-  sum of `codingIn` rises too.
+  sum rises too.
 * `fnPure_raises_sum`: `fnPure` writes the function value of `h.selector` twice. The witness
   `(abi.encode().length == 0 ? this.g : this.g).selector` is ordinary Solidity. It has one premise, that
   the opaque `canonFnTy` keeps the type `function()`; that is evaluated and not proved.
@@ -41,7 +43,8 @@ potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassCodings
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
-open OutputCodings (count coders codingCost codings)
+open OutputCodings (count codings)
+open CallCodings (coders coding)
 open LoopCodings (calls callsList most most_le peak peak_le PassesKeep)
 open TryPushCodings (Conditions Written codings_conditions count_conditions le_most
   orderNamed_le fnPure_le bytesPure_le prepared_le)
@@ -163,13 +166,10 @@ end Prepared
 
 /-! ## The encoders and decoders -/
 
-/-- The encoders and decoders, and the two built-ins that request an encoding. -/
-def codingNames : List String := "ecrecover" :: "erc7201" :: coders
-
-/-- `TryPushCodings.written_free` with the two built-ins: the passes write no call of `codingNames`. -/
-theorem coding_unwritten {f : String} (hf : Written f) : f ∉ codingNames := fun hc => by
+/-- `TryPushCodings.written_free` with the two built-ins: the passes write no call of `coders`. -/
+theorem coding_unwritten {f : String} (hf : Written f) : f ∉ coders := fun hc => by
   have extra : f = "ecrecover" ∨ f = "erc7201" := by
-    simpa [codingNames, TryPushCodings.written_free hf] using hc
+    simpa [coders, TryPushCodings.written_free hf] using hc
   have none : castTy? f = none ∧ bytesTy? f = none := by
     have first {p : String} (hp : 0 < p.endPos.byteIdx) (hne : f.get 0 ≠ p.get 0) :=
       HoistConditional.prefix_first_ne_export f p hp hne
@@ -189,30 +189,22 @@ theorem coding_unwritten {f : String} (hf : Written f) : f ∉ codingNames := fu
   | mark n => simp [String.ext_iff, abiBytesMark, toString] at extra
 
 /-- **A charge on encoders and decoders alone meets the conditions**, whatever each costs. -/
-theorem coding_conditions {u : String → Nat} (only : ∀ f, f ∉ codingNames → u f = 0) :
+theorem coding_conditions {u : String → Nat} (only : ∀ f, f ∉ coders → u f = 0) :
     Conditions (count u) := count_conditions fun f hf => only f (coding_unwritten hf)
 
-/-- One for each of `codingNames` that `sc` does not declare as a function. `OutputCodings.codingCost`
-differs in two ways: it leaves out `ecrecover` and `erc7201`, and it counts `#sliceDecode`, which no
-source can declare, in every scope. -/
-def codingIn (sc : ElabScope) (f : String) : Nat :=
-  if codingNames.contains f && sc.funs.all (·.1 != f) then 1 else 0
+/-- One for each encoder and decoder that `sc` does not declare (`CallCodings.coding`).
+`OutputCodings.codingCost` differs in two ways: it leaves out `ecrecover` and `erc7201`, and it counts
+`#sliceDecode`, which no source can declare, in every scope. -/
+def codingIn (sc : ElabScope) (f : String) : Nat := (coding sc f).toNat
 
 /-- **The conditions hold for the encoders and decoders, with a name declared in scope free.** -/
 theorem codingIn_conditions (sc : ElabScope) : Conditions (count (codingIn sc)) :=
   coding_conditions fun f hf => by
-    have : codingNames.contains f = false := Bool.eq_false_iff.mpr (hf <| List.contains_iff_mem.mp ·)
-    simp only [codingIn, this, Bool.false_and, Bool.false_eq_true, if_false]
+    have : coders.contains f = false := Bool.eq_false_iff.mpr (hf <| List.contains_iff_mem.mp ·)
+    rw [codingIn, coding, this, Bool.false_and, Bool.toNat_false]
 
-/-- **A name declared in scope is not counted**, whichever it is. -/
-theorem codingIn_declared {sc : ElabScope} {f : String} (h : sc.funs.any (·.1 == f) = true) :
-    codingIn sc f = 0 := by
-  obtain ⟨d, hd, hf⟩ := List.any_eq_true.mp h
-  have : sc.funs.all (·.1 != f) = false := List.all_eq_false.mpr ⟨d, hd, by simpa using hf⟩
-  simp only [codingIn, this, Bool.and_false, Bool.false_eq_true, if_false]
-
-/-- **The loop step with nothing assumed of the passes**, at a count that meets the conditions, such
-as `codingIn_conditions`: every statement that a prepared source loop is lowered to is below the
+/-- **The loop step with nothing assumed of the passes**, at a count that meets the conditions:
+every statement that a prepared source loop is lowered to is below the
 loop, by its count or, at equal ones, by `loopWeight`. -/
 theorem count_loop_step [FreshNames] {u : String → Nat} (h : Conditions (count u)) {Γ : ECtx}
     {sc : ElabScope} {s s' : RawStmt} {ss : List RawStmt} (source : sourceLoop s = true)
@@ -221,7 +213,15 @@ theorem count_loop_step [FreshNames] {u : String → Nat} (h : Conditions (count
   LoopCodings.loop_step (LoopCodings.exprPotential_terms rfl rfl rfl rfl) source
     (passesKeep h sc s) prep low
 
-/-- **The loop step at `OutputCodings.codings`.** -/
+/-- **The loop step at the encoders and decoders that the scope does not declare.** -/
+theorem codingIn_loop_step [FreshNames] {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt}
+    {ss : List RawStmt} (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
+    (low : Lowers sc s' ss) : ∀ t ∈ ss, Prod.Lex (· < ·) (· < ·)
+      (peak (count (codingIn sc)) t, loopWeight t) (peak (count (codingIn sc)) s, loopWeight s) :=
+  count_loop_step (codingIn_conditions sc) source prep low
+
+/-- The loop step at the landed count `OutputCodings.codings`, which counts `#sliceDecode` in every
+scope. -/
 theorem codings_loop_step [FreshNames] {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt}
     {ss : List RawStmt} (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
     (low : Lowers sc s' ss) : ∀ t ∈ ss, Prod.Lex (· < ·) (· < ·)
@@ -308,10 +308,10 @@ theorem orderNamed_raises_sum {p : String → Bool} {f : String} {rest : List (N
 
 /-- **The sum of the scoped count rises too**: here no encoder is declared in scope. -/
 theorem scoped_sum_raises : ∃ sc : ElabScope, ∃ e out, e.orderNamed sc.funs = .ok out ∧
-    calls (codingIn sc · != 0) e < calls (codingIn sc · != 0) out := by
+    calls (coding sc) e < calls (coding sc) out := by
   let sc : ElabScope :=
     { funs := [("g", { params := [("x", .prim .uint), ("x", .prim .uint)], body := [] })] }
-  obtain ⟨out, run, more⟩ := orderNamed_raises_sum (p := (codingIn sc · != 0)) (f := "abi.encode")
+  obtain ⟨out, run, more⟩ := orderNamed_raises_sum (p := coding sc) (f := "abi.encode")
     (rest := []) (by decide) (.inr rfl)
   exact ⟨sc, _, out, run, more ▸ Nat.lt_succ_self _⟩
 
@@ -359,4 +359,6 @@ theorem sum_kept_iff {p : String → Bool} : (∀ funs e out, RawExpr.orderNamed
 #guard_msgs (whitespace := lax) in #print axioms codings_loop_step
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.scoped_sum_raises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms scoped_sum_raises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.codingIn_loop_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms codingIn_loop_step
 end Solidity.ElabKnotLaws.RankClosed.PassCodings
