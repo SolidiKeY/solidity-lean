@@ -403,6 +403,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/ProgressFragment.lean` | [mu-progress-fragment.md](examples.d/mu-progress-fragment.md) |  |
 | `Examples/MutationKills/MutabilityReachable.lean` | [mutation-kills-mutability-reachable.md](examples.d/mutation-kills-mutability-reachable.md) |  |
 | `Examples/MutationKills/SemNondeterminism.lean` | [mu-sem-nondeterminism.md](examples.d/mu-sem-nondeterminism.md) |  |
+| `Examples/MutationKills/IrReader.lean` | [mu-ir-reader.md](examples.d/mu-ir-reader.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
