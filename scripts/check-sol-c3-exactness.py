@@ -469,7 +469,7 @@ def main():
         raise SystemExit("FAIL: " + "; ".join(errors))
     if args.self_test:
         assert not write_scope_errors(["Solidity/Frontend/C3Exactness/Trace.lean"], True)
-        for path in ["Solidity/Source/Inheritance.lean", "Solidity.lean", "scripts/g07-axiom-pins.json"]:
+        for path in ["Solidity/Source/Inheritance.lean", "Solidity.lean", "scripts/g07-axiom-pins.d/Solidity/Source/Inheritance.json"]:
             assert "tracked/untracked write scope violation" in write_scope_errors([path], True)
         assert "authorized adopted upstream is not an ancestor" in write_scope_errors([], False)
         print("ADOPTION_SCOPE_NEGATIVE_CONTROLS_PASS: 4 rejected unauthorized states")
