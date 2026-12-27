@@ -923,6 +923,7 @@ import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.ElabSurface
 import Solidity.Examples.MutationKills.CalcMemRead
 import Solidity.Examples.MutationKills.FrontendStatic
+import Solidity.Examples.MutationKills.CertificateCheck
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.OverrideValidation
 import Solidity.Examples.MutationKills.TypingRuns

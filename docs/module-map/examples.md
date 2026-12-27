@@ -397,6 +397,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MachineSpec/EnglishAuction.lean` | [ms6b-english-auction-machine.md](examples.d/ms6b-english-auction-machine.md) |  |
 | `Examples/MutationKills/ElabSurface.lean` | [mu-elab-surface.md](examples.d/mu-elab-surface.md) |  |
 | `Examples/MutationKills/CalcMemRead.lean` | [mu-calc-mem-read.md](examples.d/mu-calc-mem-read.md) |  |
+| `Examples/MutationKills/CertificateCheck.lean` | [mu-certificate-check.md](examples.d/mu-certificate-check.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/FrontendStatic.lean` | [mutation-kills-frontend-static.md](examples.d/mutation-kills-frontend-static.md) |  |
