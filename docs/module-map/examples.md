@@ -407,6 +407,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/ConstantDepth.lean` | [mutation-kills-constant-depth.md](examples.d/mutation-kills-constant-depth.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/SourceTyping.lean` | [mutation-kills-source-typing.md](examples.d/mutation-kills-source-typing.md) |  |
+| `Examples/MutationKills/TypeGrammar.lean` | [mutation-kills-type-grammar.md](examples.d/mutation-kills-type-grammar.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
