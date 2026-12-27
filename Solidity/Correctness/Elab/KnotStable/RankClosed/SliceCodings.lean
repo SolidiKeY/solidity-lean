@@ -504,21 +504,23 @@ inductive LocalRoot (b i j : RawExpr) : RawExpr → Prop
 private theorem root_bounds (C : Contract) (u : String → Nat) (h : LocalRoot b i j a) :
     count u a ≤ count u (.call "#sliceRaw" [b, i, j]) ∧
     weight C a ≤ 10 + weights C [b, i, j] := by
+  have combine {x y z} (hx : Operand b i j x) (hy : Operand b i j y)
+      (cost : weight C z ≤ 4 + max (weight C x) (weight C y))
+      (calls : count u z = max (count u x) (count u y)) :
+      count u z ≤ count u (.call "#sliceRaw" [b, i, j]) ∧
+      weight C z ≤ 10 + weights C [b, i, j] := by
+    have := operand_bounds C u hx
+    have := operand_bounds C u hy
+    omega
   cases h with
   | value hx => have := operand_bounds C u hx; omega
   | invalid => exact ⟨Nat.zero_le _, by simp only [weight]; omega⟩
-  | @add x y hx hy =>
-    have := operand_bounds C u hx; have := operand_bounds C u hy
-    have := sliceAdd_weight (C := C) x y
-    have : count u (sliceAdd x y) = max (count u x) (count u y) :=
-      sliceAdd_potential_max (callWeights u) rfl rfl _ _
-    omega
-  | @len x y hx hy =>
-    have := operand_bounds C u hx; have := operand_bounds C u hy
-    have := sliceSub_weight (C := C) x y
-    have : count u (sliceSub x y) = max (count u x) (count u y) :=
-      sliceSub_potential_max (callWeights u) rfl rfl _ _
-    omega
+  | add hx hy =>
+    exact combine hx hy (sliceAdd_weight ..)
+      (sliceAdd_potential_max (callWeights u) rfl rfl _ _)
+  | len hx hy =>
+    exact combine hx hy (sliceSub_weight ..)
+      (sliceSub_potential_max (callWeights u) rfl rfl _ _)
   | order hx hy =>
     have := operand_bounds C u hx; have := operand_bounds C u hy
     simp only [parts, weight, binary, BinOp.shortCircuits, Bool.false_eq_true, if_false]; omega
@@ -580,10 +582,11 @@ private theorem suffix_cases (t : String) (outer : SliceView) (x y : RawExpr) (t
     let bind := bindBound t outer.base
     let (st, ss) := bind "s" x #[]
     let (e, ss) := bind "e" y ss
+    let check := fun a => ss.push (.require a)
     let ss := match st, e with
-      | .num a, .num c => if a > c then ss.push (.require (.bool false)) else ss
+      | .num a, .num c => if a > c then check (.bool false) else ss
       | .num 0, _ => ss
-      | _, _ => ss.push (.require (.binop .le st e))
+      | _, _ => check (.binop .le st e)
     let ss := if toEnd then ss else ss.push (.require (.binop .le e outer.len))
     let (_, ss) := bind "o" (sliceAdd outer.off st) ss
     let (_, ss) := bind "f" (sliceAdd outer.off e) ss
@@ -675,17 +678,13 @@ private theorem callback_path {t v flags st s}
   split at run
   · exact next _ _ _ (.capture rfl (by simp) (by simp) (by simp)) run
   · exact next _ _ _ (.desc rfl) run
-  · simp only [bind, StateT.bind] at run
+  case h_5 => exact next _ _ _ (.capture rfl (by assumption) (by assumption) (by assumption)) run
+  all_goals
+    simp only [bind, StateT.bind] at run
     generalize he : sliceOpen (tag ++ "$outer") _ _ _ (false, false) ([], [], 0, #[]) = out at run
     rcases out with ⟨⟨_ | outer, u⟩, state⟩
     · cases run
-    · exact next _ _ _ (.nested rfl (.inl rfl) he) run
-  · simp only [bind, StateT.bind] at run
-    generalize he : sliceOpen (tag ++ "$outer") _ _ _ (false, false) ([], [], 0, #[]) = out at run
-    rcases out with ⟨⟨_ | outer, u⟩, state⟩
-    · cases run
-    · exact next _ _ _ (.nested rfl (.inr rfl) he) run
-  · exact next _ _ _ (.capture rfl (by assumption) (by assumption) (by assumption)) run
+    · exact next _ _ _ (.nested rfl (by simp) he) run
 
 /-- The state returned by the real callbacks, with the success and membership
 guards retained. No prefix preservation is assumed of either partial function. -/
