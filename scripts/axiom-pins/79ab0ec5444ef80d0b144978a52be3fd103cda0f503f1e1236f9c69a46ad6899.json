@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Early.lean:Solidity.ElabKnotLaws.RankPotential.potential_early": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Early.lean:Solidity.ElabKnotLaws.RankPotential.rankOpen_of_routes_stmt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
