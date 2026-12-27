@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/FeeSplit.lean:Solidity.Examples.TotalSpecs.FeeSplit.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,5 +1,5 @@
 import Solidity.Examples.Benchmark.Tokens.ERC1155Supply
-import Solidity.Examples.SumInvariants.Burnable
+import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.WrappedEther
 import Solidity.Semantics.RunFuel
@@ -29,6 +29,7 @@ namespace Solidity.Examples.SumInvariants.ERC1155Supply
 open MappingSum
 attribute [local semireducible] Path.append Path.index
 open Burnable (requireGe declValue read_value assignSubW enter steps)
+open CappedSupply (branchKnown isZero)
 open Solidity.Examples.Benchmark.Tokens.ERC1155Supply (ERC1155Supply hook_obligation)
 
 /-! ## The filtered sum over two memory arrays -/
@@ -219,22 +220,6 @@ abbrev holder : Word := TEnv.get (.there (.there (.there (.there .here)))) σ.en
 /-- The supply of `t`. -/
 abbrev supply (s : Storage ERC1155Supply) (t : Word) : Int := readWord s (supplies.cell t)
 end
-/-- The test `x == 0`. -/
-theorem isZero {C : Contract} {Γ : Ctx} {σ : State C Γ} {i : Simple C Γ .uint} {b : Bool}
-    {ha : BinOp.eqB.accepts .uint = true} {hq : BinOp.eqB.ret .uint = .bool} {h0 : PrimTy.uint.inRange 0 = true}
-    (h : (Val.binop .eqB ha hq (.simple i) (.simple (.lit 0 h0))).evalT σ = .ok b) :
-    b = decide ((i.evalT σ).val = 0) := (Except.ok.inj h).symm
-/-- `if` with the value of its test. -/
-theorem tested {C : Contract} {Γ Δ Ξ : Ctx} {σ : State C Γ} {R : State C Γ → Prop} {c : Val C Γ .bool}
-    {a : Ext Γ Δ} {b : Ext Γ Ξ} {P : TStep C Γ Δ} {other : TStep C Γ Ξ}
-    (yes : c.evalT σ = .ok true → After σ P (fun t => R (t.drop a)))
-    (no : c.evalT σ = .ok false → After σ other (fun t => R (t.drop b))) :
-    After σ (TRun.ite c a P b other) R := by
-  intro o hr; obtain ⟨v, hv, h⟩ := tbind_ok_inv hr
-  split at h <;> obtain ⟨x, hx, rfl⟩ := tmap_ok_inv h
-  · rename_i e; exact yes (by rw [hv]; exact congrArg _ e) x hx
-  · rename_i e; exact no (by rw [hv]; exact congrArg _ (Bool.eq_false_iff.mpr e)) x hx
-
 /-- A memory local bound to the array another one points to. -/
 theorem declAlias {C : Contract} {Γ : Ctx} {σ : State C Γ} {R : RefTy} {i : Idx Γ (.mem R)} {hx hm}
     {Q : State C (.mem R :: Γ) → Prop} (h : Q (σ.push (t := .mem R) (TEnv.get i σ.env))) :
@@ -319,8 +304,8 @@ theorem hook_ran {σ : State ERC1155Supply Args} {o} (hr : Prog.run σ hook = .o
   clear hτ
   apply seq
   refine PaymentSplitter.weaken (Q := Mid M l m a (fun t => G t + if b.val = 0 then batch l m t l.length else 0))
-    (tested (fun hc => ?_) fun hc => ?_) fun τ start => ?_
-  · have hb : (TEnv.get (.there (.there (.there .here))) τ.env : Word).val = 0 := of_decide_eq_true (isZero hc).symm
+    (branchKnown (fun hc => ?_) fun hc => ?_) fun τ start => ?_
+  · have hb : (TEnv.get (.there (.there (.there .here))) τ.env : Word).val = 0 := of_decide_eq_true (isZero hc)
     rw [hh] at hb; simp only [hb, if_true]
     apply seq; refine declValue fun z hz => ?_; cases hz; apply seq
     refine PaymentSplitter.weaken (turns (I := At M l m a fun t i => G t + batch l m t i)
@@ -330,12 +315,12 @@ theorem hook_ran {σ : State ERC1155Supply Args} {o} (hr : Prog.run σ hook = .o
     apply seq; refine credit fun x v u hx hv hu => ?_; have hx := word_read hx
     apply seq; refine increment fun n hn => MappingSum.done ?_
     exact hs.mint (hs.hids ▸ hk) (hs.hamounts ▸ hx) hv hu hn
-  · have hb : ¬(TEnv.get (.there (.there (.there .here))) τ.env : Word).val = 0 := of_decide_eq_false (isZero hc).symm
+  · have hb : ¬(TEnv.get (.there (.there (.there .here))) τ.env : Word).val = 0 := of_decide_eq_false (isZero hc)
     rw [hh] at hb; simp only [hb, if_false, Int.add_zero]; exact MappingSum.done start
   · generalize hG : (fun t => G t + if b.val = 0 then batch l m t l.length else 0) = G' at start
     simp only [congrFun hG]; clear hG hh
-    apply seq; refine PaymentSplitter.weaken (tested (fun hc => ?_) fun hc => ?_) fun _ h => MappingSum.done h
-    · have hb : (TEnv.get (.there (.there .here)) τ.env : Word).val = 0 := of_decide_eq_true (isZero hc).symm
+    apply seq; refine PaymentSplitter.weaken (branchKnown (fun hc => ?_) fun hc => ?_) fun _ h => MappingSum.done h
+    · have hb : (TEnv.get (.there (.there .here)) τ.env : Word).val = 0 := of_decide_eq_true (isZero hc)
       rw [start.hto] at hb; simp only [hb, if_true]
       apply seq; refine declValue fun z hz => ?_; cases hz; apply seq
       refine PaymentSplitter.weaken (turns (I := At M l m a fun t i => G' t - batch l m t i)
@@ -348,7 +333,7 @@ theorem hook_ran {σ : State ERC1155Supply Args} {o} (hr : Prog.run σ hook = .o
       apply seq; refine assignSubW Operations.resolve fun v u hv hu => ?_
       apply seq; refine increment fun n hn => MappingSum.done ?_
       exact hs.burn (hs.hids ▸ hk) (hs.hamounts ▸ hx) (hw ▸ hg) (hw ▸ hv) hu hn
-    · have hb : ¬(TEnv.get (.there (.there .here)) τ.env : Word).val = 0 := of_decide_eq_false (isZero hc).symm
+    · have hb : ¬(TEnv.get (.there (.there .here)) τ.env : Word).val = 0 := of_decide_eq_false (isZero hc)
       rw [start.hto] at hb; simp only [hb, if_false, Int.sub_zero]; exact MappingSum.done start
 /-- **The hook.** A returning run adds the filtered sum over the whole batch to the supply of
 every id if `holder` is zero, and subtracts it if `to` is zero. -/
