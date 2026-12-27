@@ -16,7 +16,7 @@ One statement is accepted: the rethrow `assembly { revert(add(d, 32), mload(d)) 
 
 | Route | Accepts | Refuses |
 |---|---|---|
-| Source text (`Checked.parse`, profile, `WellFormed`, `elaborate`) | the rethrow of a `bytes memory` local, with any flags (`typed_only_rethrow`, `plain_accepted`, `flag_accepted`) | every other body (`typed_only_rethrow`; one text per point below), `"evmasm"`, a `string memory` local, the offset `0x20` (`near_misses`) |
+| Source text (`Checked.parse`, profile, `WellFormed`, `elaborate`) | the rethrow of a `bytes memory` local, without flags and with `"memory-safe"` once or twice (`plain_accepted`, `flag_accepted`, `flag_twice`) | by typing, every other body, `"evmasm"` and a local of another type, whatever the flags (`typed_only_rethrow`); one text per point below; `"evmasm"`, a `string memory` local and the offset `0x20` (`near_misses` and the `#guard` after it) |
 | `sol!{ … }`, `contract!{ … }` | the rethrow of a name with the rows of `bytes`, with the offset `32` or `0x20` | flags and every other body, as syntax (checked below); another offset or two names, in the macro |
 | solc JSON (`memoryRethrow?`) | the rethrow of a local whose type is `bytes`, in memory | `bytes1[]` (checked below); other bodies: `Examples/Tactics/ComputedRevert.lean` |
 
@@ -137,13 +137,19 @@ theorem flag_accepted : accepted (withBuffer "data"
     "assembly (\"memory-safe\") { revert(add(data, 32), mload(data)) }") = true := by
   decide +kernel
 
-/-- solc accepts these three with the meaning of the rethrow: refusals of valid programs. -/
+/-- solc accepts these three with the meaning of the rethrow: refusals of valid programs. The first
+does not elaborate either; for the other two that is the `#guard` below. -/
 theorem near_misses :
     refused (withBuffer "data" "assembly { revert(add(data, 0x20), mload(data)) }") = true ∧
     accepted (withBuffer "data"
       "assembly \"evmasm\" { revert(add(data, 32), mload(data)) }") = false ∧
     accepted (unit "function f(string memory data) public pure"
       "assembly { revert(add(data, 32), mload(data)) }") = false := by decide +kernel
+
+#guard [withBuffer "data" "assembly \"evmasm\" { revert(add(data, 32), mload(data)) }",
+  unit "function f(string memory data) public pure"
+    "assembly { revert(add(data, 32), mload(data)) }"].all fun src =>
+  (resolution src).any fun r => !elaborates r.env
 
 /-- Point 1. -/
 theorem dirty_local : refused (unit "function f() public pure returns (uint8 x)"
