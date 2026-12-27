@@ -2253,6 +2253,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStateme
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices

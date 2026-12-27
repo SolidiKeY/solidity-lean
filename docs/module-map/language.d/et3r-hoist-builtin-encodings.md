@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean` | Conditional weighted-rank decreases for selector preparation, argument hoisting and encoding on the seven routes of `isEncoder` (`encoding_below`). The bounds conflict with strict declaration-to-initializer descent on naturals (`nat_conflict`). |
