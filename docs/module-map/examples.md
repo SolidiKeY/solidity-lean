@@ -407,6 +407,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/SemNondeterminism.lean` | [mu-sem-nondeterminism.md](examples.d/mu-sem-nondeterminism.md) |  |
 | `Examples/MutationKills/IrReader.lean` | [mu-ir-reader.md](examples.d/mu-ir-reader.md) |  |
 | `Examples/MutationKills/YulJsonChecks.lean` | [mu-yul-json-checks.md](examples.d/mu-yul-json-checks.md) |  |
+| `Examples/MutationKills/FrontendAdmission.lean` | [mutation-kills-frontend-admission.md](examples.d/mutation-kills-frontend-admission.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
