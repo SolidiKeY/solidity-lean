@@ -1032,6 +1032,7 @@ TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
 TotalSpecs.ArrayRemoveByShifting	126786	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.BinarySearch	44264	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
 TotalSpecs.BondingCurve	142367	c06a57018b78f631
 TotalSpecs.BubbleSort	249154	c06a57018b78f631
