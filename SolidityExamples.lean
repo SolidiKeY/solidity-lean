@@ -928,6 +928,7 @@ import Solidity.Examples.MutationKills.CallerModel
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.OverrideValidation
 import Solidity.Examples.MutationKills.MachineSpec
+import Solidity.Examples.MutationKills.LabelledOld
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.MutationKills.CoreSyntax
