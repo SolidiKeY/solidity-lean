@@ -416,6 +416,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/SemRecursiveStorage.lean` | [mu-sem-recursive-storage.md](examples.d/mu-sem-recursive-storage.md) |  |
 | `Examples/MutationKills/BackendPrimitivePackets.lean` | [mutation-kills-backend-primitive-packets.md](examples.d/mutation-kills-backend-primitive-packets.md) |  |
 | `Examples/MutationKills/StipendRule.lean` | [mu-stipend-rule.md](examples.d/mu-stipend-rule.md) |  |
+| `Examples/MutationKills/IrHelpers.lean` | [mu-ir-helpers.md](examples.d/mu-ir-helpers.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
