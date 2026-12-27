@@ -31,21 +31,25 @@
 # it, and a completed walk read every tracked `.lean` file under tests/ that no
 # skip rule names. A row also needs the target to hold a lexical `#guard_msgs
 # [(opts)] in #print axioms X` outside comments and strings (the pin W checks)
-# and the inventory W compares against (AXPIN_INVENTORY, the literal `const
-# INVENTORY` of W) to record at least one pin of that source, so the read is
-# the pin comparison the CI step performs, not an incidental scan; an inventory
-# that is missing, invalid or no longer records the source makes the row stale.
+# and the inventory W compares against (the union of the tracked fragments under
+# AXPIN_ROOTS, the literal `export const FRAGMENTS`/`CANONICAL_FRAGMENTS` of W) to
+# record at least one pin of that source, so the read is the pin comparison the CI
+# step performs, not an incidental scan; an inventory that is missing, has an
+# invalid fragment or no longer records the source makes the row stale. The
+# untracked combined file is never consulted.
 # Opt-in twice by exact tuple: the walker (W, blob, read line, ((import, blob),
 # ...)) in REVIEWED_AXIOM_PIN_WALKERS and the source (target, blob) in
 # REVIEWED_AXIOM_PIN_READS; anything else is rejected. A changed W, import or
 # target object, or no such CI root, makes the row stale (no credit, no error).
 # Consumption credit only: no pass, proof, elaboration, axiom-audit or
 # runtime credit for the target, and nothing for any other path W reads.
-# Reviewed on master abec4d99 (W blob c2e71772, CI root .github/workflows/
+# W re-reviewed when the fragments became the only record (W blob a1d4f46a: the
+# walk, imports and main shape are the reviewed ones). First reviewed on master
+# abec4d99 (W blob c2e71772, CI root .github/workflows/
 # trust.yml:60 `node scripts/check-axiom-pins.mjs`, run here at abec4d99:
 # 17932 pins found, no pin error). Admitted: the 48 B3 sources of the retired
 # x1e-classify-rest-rest list (02e437a0) that hold such pins and are recorded in
-# scripts/g07-axiom-pins.json: roadmap-g19 (23), roadmap-g36 (14),
+# the pin fragments: roadmap-g19 (23), roadmap-g36 (14),
 # v14-constructor (8), calldata-packets-1105/RawInt/Axioms.lean,
 # sol-constant-depth/Axioms.lean and v14-help/IntegerReadBoundaryAxioms.lean.
 # Refused, left unresolved: primitive-packets-1105/BitNot/Signatures.lean (no
@@ -60,7 +64,8 @@ AXPIN_SECTION = 'axiom_pin_walker_reads'
 AXPIN_FORM = 'node-axiom-pins-walk'
 AXPIN_OPERATION = 'Node readFileSync of each .lean file the CI axiom-pin walker collect() yields, compared with the recorded pin inventory'
 AXPIN_WALKER = 'scripts/check-axiom-pins.mjs'
-AXPIN_WALKER_BLOB = 'c2e7177225ba3963a4a919c2a178bd4fbedd80f2'
+AXPIN_WALKER_BLOB = 'a1d4f46a93ef51265963e2669f6e0e75f517275c'
+AXPIN_WALKER_LINE = 246
 AXPIN_COLLECT_BODY = (
     'const files = [];',
     '(function walk(dir) {',
@@ -80,12 +85,12 @@ AXPIN_READ_OFFSET = 11  # the read is body line 11 after the header
 AXPIN_MAIN = 'const main = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);'
 AXPIN_FRAGMENT_IF = 'if (main && process.argv.includes("--fragment-op")) {'
 AXPIN_MAIN_BRANCH = ('} else if (main) {', 'const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");', 'const found = collect(root);')
-AXPIN_INVENTORY = 'scripts/g07-axiom-pins.json'
+AXPIN_ROOTS = {'FRAGMENTS': 'scripts/g07-axiom-pins.d', 'CANONICAL_FRAGMENTS': 'scripts/axiom-pins'}
 AXPIN_PIN = re.compile(r'#guard_msgs\s*(?:\([^)]*\)\s*)?in\s+#print\s+axioms\s+\S')
 # (walker, blob, read line, ((local import, blob), ...))
 REVIEWED_AXIOM_PIN_WALKERS = frozenset({
-    (AXPIN_WALKER, AXPIN_WALKER_BLOB, 237, (('scripts/axiom-pin-drift-baseline.mjs', '80d23606e0cdaf3c2b21e9dffda0c9171d1c0dcc'),
-                                            ('scripts/check-trust.mjs', '9a4e8eb53b3a1fb68d7ef8ac8c439600475b7e2d')))})
+    (AXPIN_WALKER, AXPIN_WALKER_BLOB, AXPIN_WALKER_LINE, (('scripts/axiom-pin-drift-baseline.mjs', '80d23606e0cdaf3c2b21e9dffda0c9171d1c0dcc'),
+                                                          ('scripts/check-trust.mjs', '9a4e8eb53b3a1fb68d7ef8ac8c439600475b7e2d')))})
 _AXPIN_SOURCES = '''
 calldata-packets-1105/RawInt/Axioms.lean 6469fce6ff30fef4a8e12ff12bb2a52c5d053960
 roadmap-g19/AssignmentBlocksAxioms.lean 2108f12166bfd9f0640484aac119df0ccfdf667b
@@ -176,10 +181,11 @@ def axiom_pin_walker(text):
             or not _js_imported(text, code, ('readFileSync', 'readdirSync', 'statSync'), 'fs') or not _js_imported(text, code, ('join', 'resolve', 'dirname'), 'path')
             or not _js_imported(text, code, ('fileURLToPath',), 'url')):
         return None
-    inventories = [n for n, line in enumerate(lines, 1) if line == 'const INVENTORY = ' + json.dumps(AXPIN_INVENTORY) + ';']
-    if (len(inventories) != 1 or not code_line(inventories[0], lines[inventories[0] - 1]) or depths[inventories[0] - 1] != 0
-            or len(re.findall(r'(?<![\w$.])INVENTORY\s*=(?!=)', code)) != 1 or _js_destructured(code, 'INVENTORY')):
-        return None
+    for name, directory in AXPIN_ROOTS.items():
+        found = [n for n, line in enumerate(lines, 1) if line == 'export const ' + name + ' = ' + json.dumps(directory) + ';']
+        if (len(found) != 1 or not code_line(found[0], lines[found[0] - 1]) or depths[found[0] - 1] != 0
+                or len(re.findall(r'(?<![\w$.])' + name + r'\s*=(?!=)', code)) != 1 or _js_destructured(code, name)):
+            return None
     mains = [n for n, line in enumerate(lines, 1) if line == AXPIN_MAIN]
     if len(mains) != 1 or not code_line(mains[0], AXPIN_MAIN) or depths[mains[0] - 1] != 0: return None
     if len(re.findall(r'(?<![\w$.])main\s*=(?!=)', code)) != 1 or _js_destructured(code, 'main') or re.search(r'\b(?:function|let|var|class)\s+main\b', code):
@@ -223,14 +229,17 @@ def _axpin_builtin_only(text):
 
 
 def _axpin_inventory(repo, cache):
-    """Pin sources recorded in the inventory W compares against, from the measured tree."""
+    """Pin sources recorded in the fragments W compares against, from the measured tree.
+
+    One invalid fragment empties the record, as it stops W."""
     if 'sources' not in cache:
         sources = set()
-        if AXPIN_INVENTORY in repo.texts:
-            try: recorded = json.loads(repo.texts[AXPIN_INVENTORY])
+        for path in repo.tree:
+            if not path.startswith(tuple(d + '/' for d in AXPIN_ROOTS.values())): continue
+            try: recorded = json.loads(repo.texts[path]) if path in repo.texts and path.endswith('.json') else None
             except ValueError: recorded = None
-            if isinstance(recorded, dict):
-                sources = {k[:k.index('.lean:') + 5] for k in recorded if isinstance(k, str) and '.lean:' in k}
+            if not isinstance(recorded, dict): sources = set(); break
+            sources |= {k[:k.index('.lean:') + 5] for k in recorded if '.lean:' in k}
         cache['sources'] = sources
     return cache['sources']
 
@@ -273,7 +282,7 @@ def axiom_pin_walker_reads(classifier, graph, rows, walkers=None, reads=None):
         if target not in _axpin_inventory(repo, cache): continue  # inventory missing, invalid or not recording it: stale
         if classifier['excluded'](target) or classifier['excluded'](w): continue
         _observe(graph, w, row, frames, target, AXPIN_OPERATION, 'consumes', 'none',
-                 {'kind': 'axiom-pin-walk', 'purpose': row['purpose'], 'ci_command': root['command'], 'inventory': AXPIN_INVENTORY})
+                 {'kind': 'axiom-pin-walk', 'purpose': row['purpose'], 'ci_command': root['command'], 'inventory': list(AXPIN_ROOTS.values())})
 
 
 register_consumer_section(AXPIN_SECTION, ('runner', 'form', 'target', 'frames'), True,
@@ -287,29 +296,30 @@ def axiom_pin_walker_controls(env):
     commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
     assert len(REVIEWED_AXIOM_PIN_WALKERS) == 1 and len(REVIEWED_AXIOM_PIN_READS) == 48
     assert all(p.startswith('tests/') and p.endswith('.lean') and re.fullmatch('[0-9a-f]{40}', b) for p, b in REVIEWED_AXIOM_PIN_READS)
-    assert len({p for p, _ in REVIEWED_AXIOM_PIN_READS}) == 48 and next(iter(REVIEWED_AXIOM_PIN_WALKERS))[:3] == (AXPIN_WALKER, AXPIN_WALKER_BLOB, 237)
+    assert len({p for p, _ in REVIEWED_AXIOM_PIN_READS}) == 48 and next(iter(REVIEWED_AXIOM_PIN_WALKERS))[:3] == (AXPIN_WALKER, AXPIN_WALKER_BLOB, AXPIN_WALKER_LINE)
     W, H = 'scripts/pins.mjs', 'scripts/pinhelp.mjs'
     body = '\n'.join('  ' * k + line for k, line in zip((1, 1, 2, 3, 3, 3, 3, 2, 1, 1, 1, 2, 1), AXPIN_COLLECT_BODY[:-1]))
     walker = ('import { readFileSync, readdirSync, statSync } from "node:fs";\nimport { join, resolve, dirname } from "node:path";\n'
               'import { fileURLToPath } from "node:url";\nimport { blankLean } from "./pinhelp.mjs";\n\n'
-              'const INVENTORY = "scripts/g07-axiom-pins.json";\n'
+              'export const FRAGMENTS = "scripts/g07-axiom-pins.d";\nexport const CANONICAL_FRAGMENTS = "scripts/axiom-pins";\n'
               'export function pins(text) {\n  return blankLean(text).includes("#print axioms") ? [{ name: "x" }] : [];\n}\n\n'
               'export function collect(root) {\n' + body + '\n}\n\n' + AXPIN_MAIN + '\n' + AXPIN_FRAGMENT_IF + '\n  process.exit(2);\n'
-              + AXPIN_MAIN_BRANCH[0] + '\n  ' + AXPIN_MAIN_BRANCH[1] + '\n  ' + AXPIN_MAIN_BRANCH[2] + '\n  console.log(found.size, INVENTORY);\n}\n')
+              + AXPIN_MAIN_BRANCH[0] + '\n  ' + AXPIN_MAIN_BRANCH[1] + '\n  ' + AXPIN_MAIN_BRANCH[2] + '\n  console.log(found.size, FRAGMENTS);\n}\n')
     read = walker.split('\n').index('export function collect(root) {') + 1 + AXPIN_READ_OFFSET
     assert axiom_pin_walker(walker) == (read, ['./pinhelp.mjs']) and 'readFileSync(join(root, file)' in walker.split('\n')[read - 1]
     for old, new in (('  const files = [];\n', '  const files = [];\n  return new Map();\n'),                        # early return in the walk
                      ('  const found = collect(root);', '  const found = new Map();'),                             # walk never called
                      (AXPIN_MAIN_BRANCH[0], '}\nif (main) {'),                                                     # not the else branch
                      ('export function collect(root) {\n', 'export function collect(root) {\n  if (root) return new Map();\n'),
-                     ('const INVENTORY', 'process.exit(0);\nconst INVENTORY'), ('const INVENTORY', 'pins("x");\nconst INVENTORY'),
-                     ('const INVENTORY', 'throw Error("x");\nconst INVENTORY'), ('const INVENTORY', 'const q = process;\nconst INVENTORY'),
+                     ('export const FRAGMENTS', 'process.exit(0);\nexport const FRAGMENTS'), ('export const FRAGMENTS', 'pins("x");\nexport const FRAGMENTS'),
+                     ('export const FRAGMENTS', 'throw Error("x");\nexport const FRAGMENTS'), ('export const FRAGMENTS', 'const q = process;\nexport const FRAGMENTS'),
                      ('export function collect', '/*\n*/ export function collect'), ('export function collect', 'export function collect2(root) {}\nfunction collect'),
-                     ('const INVENTORY = "scripts/g07-axiom-pins.json"', 'const INVENTORY = "scripts/other.json"'),
-                     ('import { blankLean', 'import "./side.mjs";\nimport { blankLean'), ('const INVENTORY', 'const m = await import("./y.mjs");\nconst INVENTORY'),
-                     ('const INVENTORY', 'collect = () => new Map();\nconst INVENTORY'), ('\n', '\r\n'),
-                     ('const INVENTORY', 'if (true) {\n  process.exit(0);\n}\nconst INVENTORY'), ('const INVENTORY', 'try {\n  process.exit(0);\n} finally {}\nconst INVENTORY'),
-                     ('const INVENTORY', 'const s = `${process.exit(0)}`;\nconst INVENTORY'),
+                     ('export const FRAGMENTS = "scripts/g07-axiom-pins.d"', 'export const FRAGMENTS = "scripts/other.d"'),
+                     ('const CANONICAL_FRAGMENTS = "scripts/axiom-pins"', 'const CANONICAL_FRAGMENTS = "scripts/other"'),
+                     ('import { blankLean', 'import "./side.mjs";\nimport { blankLean'), ('export const FRAGMENTS', 'const m = await import("./y.mjs");\nexport const FRAGMENTS'),
+                     ('export const FRAGMENTS', 'collect = () => new Map();\nexport const FRAGMENTS'), ('\n', '\r\n'),
+                     ('export const FRAGMENTS', 'if (true) {\n  process.exit(0);\n}\nexport const FRAGMENTS'), ('export const FRAGMENTS', 'try {\n  process.exit(0);\n} finally {}\nexport const FRAGMENTS'),
+                     ('export const FRAGMENTS', 'const s = `${process.exit(0)}`;\nexport const FRAGMENTS'),
                      ('  return blankLean(text)', '  if (!text) process.exit(0);\n  return blankLean(text)')):
         assert walker.count(old) >= 1 and axiom_pin_walker(walker.replace(old, new, 1 if old != '\n' else -1)) is None, old
     assert axiom_pin_walker(None) is None and _axpin_builtin_only('import {x} from "node:fs";\nexport const y = 1;\n')
@@ -319,8 +329,8 @@ def axiom_pin_walker_controls(env):
     pin = lambda name: "/-- info: '" + name + "' depends on axioms: [propext] -/\n#guard_msgs in\n#print axioms " + name + '\n'
     files = {W: walker, 'scripts/pins-arg.mjs': walker, H: 'import { readFileSync } from "node:fs";\nexport const blankLean = t => t;\n',
              '.github/workflows/pins.yml': 'jobs:\n  t:\n    steps:\n      - run: node scripts/pins.mjs\n      - run: node scripts/pins-arg.mjs --write\n',
-             'scripts/g07-axiom-pins.json': json.dumps({p + ':Foo.' + n: ['propext'] for p, n in (('tests/ax/A.lean', 'a'), ('tests/ax/Bare.lean', 'b'),
-                                                                                                ('tests/ax/Comment.lean', 'c'), ('docs/D.lean', 'd'))}),
+             **{'scripts/axiom-pins/' + n + '.json': json.dumps({p + ':Foo.' + n: ['propext']}) for p, n in (
+                 ('tests/ax/A.lean', 'a'), ('tests/ax/Bare.lean', 'b'), ('tests/ax/Comment.lean', 'c'), ('docs/D.lean', 'd'))},
              'tests/ax/A.lean': pin('Foo.a'), 'tests/ax/Bare.lean': '#print axioms Foo.b\n', 'tests/ax/Comment.lean': '/- ' + pin('Foo.c') + '-/\n',
              'tests/ax/Unrecorded.lean': pin('Foo.u'), 'tests/ax/data.txt': pin('Foo.t'), 'docs/D.lean': pin('Foo.d')}
     wc = commit(files, 'axiom pin walker'); later = commit({'tests/unrelated.txt': 'axpin later\n'}, 'axiom pin walker later')
@@ -356,6 +366,11 @@ def axiom_pin_walker_controls(env):
         REVIEWED_AXIOM_PIN_WALKERS = frozenset({(W, blob(wc, W), read, ())})
         rejected(later, 'built-in-only modules', reads(row()))
         REVIEWED_AXIOM_PIN_WALKERS = frozenset({(W, blob(wc, W), read, helper)})
+        # The fragments alone record a pin: a removed or invalid one is stale, a combined file is not read.
+        for path, text in (('scripts/axiom-pins/a.json', '{}'), ('scripts/axiom-pins/d.json', '{')):
+            broken = commit({path: text, 'scripts/g07-axiom-pins.json': files['scripts/axiom-pins/a.json']}, 'axpin fragment changed')
+            assert run(broken, reads(row()))[1][A]['class'] != 'keep'
+            commit({path: files[path]}, 'axpin fragment restored')
         # Changed target, walker import or workflow: stale, no credit, no error.
         changed = commit({A: pin('Foo.a') + '-- changed\n'}, 'axpin target changed')
         assert run(changed, reads(row()))[1][A]['class'] != 'keep'

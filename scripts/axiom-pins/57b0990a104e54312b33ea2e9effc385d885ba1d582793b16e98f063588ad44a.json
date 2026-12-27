@@ -1,0 +1,28 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Intrinsic.lean:Solidity.IntrinsicCheck.halting_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Intrinsic.lean:Solidity.IntrinsicCheck.write_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Intrinsic.lean:Solidity.Prog.retBlock_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Intrinsic.lean:Solidity.Prog.surface_lower": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Intrinsic.lean:Solidity.Prog.surface_lowerLoops": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Intrinsic.lean:Solidity.Prog.surface_lowerLoops_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

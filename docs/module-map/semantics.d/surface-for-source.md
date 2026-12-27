@@ -1,0 +1,1 @@
+| `Semantics/Surface/LowerCorrect/ForSource.lean` | Beside `SourceTurn.lean`: a loop run from a flag other than `.go` ends where it started, whatever its turn (`XRun.forRun_stopped`), and `XRun.loop` is unchanged under a pointwise equal body (`XRun.loop_congr_body`). |
