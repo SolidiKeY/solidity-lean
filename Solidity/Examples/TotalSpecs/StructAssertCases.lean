@@ -1,3 +1,4 @@
+import Solidity.Calculus.ExactRun
 import Solidity.Examples.Benchmark.SolcVerify.StructMapping
 import Solidity.Examples.Benchmark.SolcVerify.CaseAnalysisSimple
 import Solidity.Examples.TotalSpecs.Support
@@ -172,17 +173,13 @@ def fCall : Fml CPlus [] := dl!{ [ f(y, v); ] true }
 def entry (y v : PrimTy.uint.Denote) : State CPlus [.val .uint, .val .uint] :=
   ((State.init CPlus).push (t := .val .uint) y).push (t := .val .uint) v
 
-/-- The largest `uint`. -/
-local notation "MAX" =>
-  (115792089237316195423570985008687907853269984665640564039457584007913129639935 : Int)
-
 /-- `f(3, 7)` panics. -/
 theorem f_panics : (Prog.run (entry ⟨3, by decide⟩ ⟨7, by decide⟩) (call_part% 2 fCall)).halt? =
     some .panic := by
   decide +kernel
 
 /-- …and so does `f(3, type(uint).max)`: `v + 1` wraps to `0` and does not revert. -/
-theorem f_panics_at_max : (Prog.run (entry ⟨3, by decide⟩ ⟨MAX, by decide⟩)
+theorem f_panics_at_max : (Prog.run (entry ⟨3, by decide⟩ ⟨Checked.maxU, by decide⟩)
     (call_part% 2 fCall)).halt? = some .panic := by
   decide +kernel
 
@@ -215,7 +212,8 @@ theorem correct_total :
   refine ⟨FunContract.ofValid' (args := call_part% 0 correctCall) ?_, fun _ h => absurd trivial h⟩
   sol_prove
 
-/-- A use at the diamond: `correct();` returns and keeps `y` where `x == 0`. -/
+/-- A use at the diamond: where `x == 0`, `correct();` does not revert, panic or diverge, and
+if it returns `y` is kept (the diamond accepts an exhausted run). -/
 theorem correct_call : ⊨ᶠ dl!{ ∀ int c; ((x == 0 ∧ y == c) →
     ⟨ correct(); ⟩ (y == c && x == 0)) } := by
   have h {Γ : Ctx} : TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 correctCall) _ _ _ :=
@@ -263,13 +261,9 @@ theorem ranges : ⊨ᶠ cdlIn![]{
 /-- `wrongdefault`'s body neither diverges nor is exhausted: no statement of it can. -/
 theorem wrongdefault_ends (σ : State CaseAnalysisSimple []) :
     (Prog.run σ (call_part% 2 wrongCall)).Ends := by
-  have ha (l r) (σ : State CaseAnalysisSimple []) :
-      (Stmt.run σ (.assign (T := .prim .int) l r)).Ends :=
-    (Src.valueT_ends σ r).bind fun _ => (Loc.resolveT_ends σ l).bind fun _ =>
-      (TRes.Ends.ofOpt _).bind fun _ => .ok _
-  exact cons_ends
-    (ite_ends (els := .nil) (cons_ends (ha _ _) (P := .nil) fun _ => .ok _) fun _ => .ok _)
-    (cons_ends (ha _ _) (P := .nil) fun _ => .ok _) σ
+  exact cons_ends (ite_ends (els := .nil)
+      (cons_ends (ExactStatement.assign _ _).ends (P := .nil) fun _ => .ok _) fun _ => .ok _)
+    (cons_ends (ExactStatement.assign _ _).ends (P := .nil) fun _ => .ok _) σ
 
 /-- **For which `x` the port's clauses fail**: the obligation `spec!{ wrongdefault }` holds at a
 state exactly if `x > 0` does not, or `msg.value` is not `0`, which it assumes. -/

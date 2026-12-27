@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/ERC721Burnable.lean` | Total specification of `burn` of the ERC721Burnable port (`burn_total`), with both cases of the unchecked owner count; no second burn (`burn_again`, `burn_twice`), the owner can burn (`owner_burns`), the port's `burn_obligation` (`burn_obligation_valid`), and the control `not_ownerOnly`. |

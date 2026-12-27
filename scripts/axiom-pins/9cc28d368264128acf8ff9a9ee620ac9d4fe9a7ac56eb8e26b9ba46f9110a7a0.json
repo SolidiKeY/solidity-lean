@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/ReceiverPushDecreases.lean:Solidity.ElabAgree.ReceiverPushDecreases.receiverPush": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/ReceiverPushDecreases.lean:Solidity.ElabAgree.ReceiverPushDecreases.receiverPush_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
