@@ -450,6 +450,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Hunt/CalculusStorage.lean` | [rh-calculus-storage.md](examples.d/rh-calculus-storage.md) |  |
 | `Examples/RedTeam/Hunt/CallPatterns.lean` | [rh-call-patterns.md](examples.d/rh-call-patterns.md) |  |
 | `Examples/RedTeam/Hunt/CompiledEvents.lean` | [rh-compiled-events.md](examples.d/rh-compiled-events.md) |  |
+| `Examples/RedTeam/Hunt/Creation.lean` | [rh-creation.md](examples.d/rh-creation.md) |  |
 | `Examples/RedTeam/Hunt/FixedPoint.lean` | [rh-fixed-point.md](examples.d/rh-fixed-point.md) |  |
 | `Examples/RedTeam/Hunt/RefutationReplay.lean` | [rh-refutation-replay.md](examples.d/rh-refutation-replay.md) |  |
 | `Examples/RedTeam/Hunt/TotalSpecs.lean` | [rh-total-specs.md](examples.d/rh-total-specs.md) |  |
