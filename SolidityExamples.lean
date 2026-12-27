@@ -1010,6 +1010,7 @@ import Solidity.Examples.RedTeam.Hunt.TryCatch
 import Solidity.Examples.RedTeam.Hunt.CompiledStorage
 import Solidity.Examples.RedTeam.Hunt.CompiledMemory
 import Solidity.Examples.RedTeam.Hunt.EvaluationOrder
+import Solidity.Examples.RedTeam.Hunt.UncheckedScope
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
