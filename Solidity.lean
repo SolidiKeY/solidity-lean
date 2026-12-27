@@ -2244,6 +2244,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.BoundsV2
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry.DecodedSyntax
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Decode
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
