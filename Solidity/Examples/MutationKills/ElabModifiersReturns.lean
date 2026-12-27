@@ -96,7 +96,8 @@ theorem hole_other : Holds sol[Holes]{
 /-- The body runs in `catch Error`.  Mutant: that hole left. -/
 theorem hole_error : Holds sol[Holes]{ inError(); assert(total == 50); } := by decide +kernel
 
-/-- The body runs in a block with its overflow mode set.  Mutant: that hole left. -/
+/-- `fillHole` puts the raw body, as a block, in the hole of a block with an overflow mode, and
+keeps the mode.  This is about the raw syntax, not a run.  Mutant: that hole left. -/
 theorem hole_checked (inner : List RawStmt) (o : OFMode) :
     RawStmt.fillHole inner (.checked o [.hole]) = .ok (.checked o [.block inner]) := by
   simp [RawStmt.fillHole]

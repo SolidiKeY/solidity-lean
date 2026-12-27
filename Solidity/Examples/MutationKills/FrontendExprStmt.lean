@@ -181,9 +181,11 @@ private def refuses {α : Type} (m : PM α) (msg : String) : Bool :=
 
 /-! ## `call` -/
 
--- Mutant: effects in the condition or the arguments ignored, though solc's legacy pipeline
+-- Mutants: effects in the arguments, or in the condition, ignored, though solc's legacy pipeline
 -- evaluates the arguments before the callee
 #guard refuses (call (app (cond b g g) [f])) condCalleeMsg
+#guard refuses (call (app (cond f g g) [x])) condCalleeMsg
+#guard !refuses (call (app (cond b g g) [x])) condCalleeMsg
 -- Mutant: the receiver of an attached function passed last, `x.g(y)` read as `g(y, x)`
 #guard reads (call (app (member x "g" "function (uint256,uint256)" 9) [y])) "«g»(«x», «y»)"
   { scope with freeFunctions := [9], names := [(9, "g")] }

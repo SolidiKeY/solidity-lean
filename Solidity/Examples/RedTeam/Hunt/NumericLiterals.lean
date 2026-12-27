@@ -31,8 +31,9 @@ documentation: `types/value-types.rst` ("Address Literals", "Rational and Intege
    `not_wrong_calculus` derives the false `r == 255`. Culprit: `Solidity/Syntax/Elab/Values.lean`,
    `intTyOf` (`joinIT none none` is `none` for an operation on two literals) and the fit check of
    `narrowWrapNode`, which reads its operands with `litVal?`, `none` on an operation. The literal
-   `256` itself is refused there, wrongly too: solc accepts `x + 256` (257), `256 - x` and, at
-   `int8 x`, `x + -129` (the `#guard_msgs` example in `Width`). Suggested fix, not tried: apply
+   `256` itself is refused there, wrongly too: solc accepts `x + 256` (257; refused by
+   the `#guard_msgs` example in `Width`), `256 - x` and, at `int8 x`, `x + -129` (solc's outcomes
+   are in `commons`). Suggested fix, not tried: apply
    `foldConst` at every node before the width pass, as `RawExpr.uncheck` does, and join a literal at
    its `mobileTy`, as the conditional does; folding alone turns the first two into refusals.
    `RedTeam/Syntax/LiteralFolding.lean` has another cause, the operators other than `+ - * /`.
