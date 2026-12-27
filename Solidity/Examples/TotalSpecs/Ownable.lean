@@ -6,7 +6,8 @@ import Solidity.Examples.TotalSpecs.Ownable2Step
 (`Examples/Benchmark/Governance/Ownable.lean`) and Solmate's `Owned`
 (`Examples/Benchmark/SolkeyOz/SolmateOwned.lean`), as the ports state them (no events).
 They differ at address 0: Solmate's owner may set it, OpenZeppelin's `transferOwnership(0)`
-always reverts.  Returns are at the diamond, exhaustion aside. -/
+always reverts.  After a renounce the calls of callers other than 0 revert as long as
+address 0 has not called: its `transferOwnership(n)` restores an owner.  Returns are at the diamond, exhaustion aside. -/
 
 namespace Solidity.Examples.TotalSpecs.Ownable
 
@@ -79,7 +80,8 @@ def Later.stmt : Later → Stmt Ownable [] []
       (.snoc .nil .uint (.fresh "se" 1) (.simple (.lit n h))) .none (call_part% 2 transferCall)
 
 /-- The run of a call in the transaction `tx`. -/
-def Later.run (σ : State Ownable []) (tx : TTx) (c : Later) := Stmt.run { σ with tx } c.stmt
+def Later.run (σ : State Ownable []) (tx : TTx) (c : Later) : TRes (Out Ownable σ.H []) :=
+  Stmt.run { σ with tx } c.stmt
 
 /-- The state after a transaction: a halt writes nothing. -/
 def Later.after (σ : State Ownable []) (tx : TTx) (c : Later) : State Ownable [] :=
@@ -125,9 +127,10 @@ theorem renounce_zero {σ : State Ownable []} {tx : TTx} {o}
   rw [hr] at hb
   exact hb.1
 
-/-- **After `renounceOwnership()` returned**, whatever `renounceOwnership()` and
-`transferOwnership(n)` calls `cs` by callers other than 0 came since, every later such
-call by a caller other than 0 reverts. -/
+/-- **After `renounceOwnership()` returned, while address 0 has not called**: if every call
+in between (`cs`, of `renounceOwnership()` and `transferOwnership(n)`) is by a caller other
+than 0, the next such call by a caller other than 0 reverts.  Without the condition on `cs`
+this is false (`renounce_undone_by_zero`). -/
 theorem reverts_after_renounce {σ : State Ownable []} {tx₀ : TTx} {o}
     (h : Later.renounce.run σ tx₀ = .ok o) (cs : List (TTx × Later))
     (hcs : ∀ p ∈ cs, p.1.msgSender ≠ PrimTy.dflt .uint) {tx : TTx}
@@ -151,6 +154,33 @@ theorem zeroCallerReturns : ⊨ᶠ dl!{ currentOwner == 0 → msg.sender == 0 �
     ⟨ transferOwnership(n); ⟩ currentOwner == n } := by
   total_contract .nonpayable transferOwnership_total
   all_goals (sol_symex; sol_close)
+
+/-- The transaction of the caller `n`. -/
+def txOf (n : Int) (h : PrimTy.uint.inRange n = true := by rfl) : TTx := { msgSender := ⟨n, h⟩ }
+
+/-- A state whose owner is 1. -/
+def ownedByOne : State Ownable [] :=
+  (Later.transfer 1 rfl).after (State.init Ownable) (txOf 0)
+
+/-- **Counterexample** to `reverts_after_renounce` without its condition on the calls in
+between: 1 renounces, 0 calls `transferOwnership(2)`, and the later `renounceOwnership()`
+by 2, a caller other than 0, returns. -/
+theorem renounce_undone_by_zero : ∃ (σ : State Ownable []) (cs : List (TTx × Later)),
+    ∃ o : Out Ownable σ.H [], Later.renounce.run σ (txOf 1) = .ok o ∧
+      ∃ o', Later.renounce.run (cs.foldl (fun τ p => p.2.after τ p.1) o.st) (txOf 2) = .ok o' :=
+  ⟨ownedByOne, [(txOf 0, .transfer 2 rfl)], by
+    have h : (match Later.renounce.run ownedByOne (txOf 1) with
+        | .ok o => (Later.renounce.run ((Later.transfer 2 rfl).after o.st (txOf 0)) (txOf 2)).toBool
+        | .error _ => false) = true := by decide +kernel
+    split at h
+    · rename_i o ho
+      refine ⟨o, ho, ?_⟩
+      show ∃ o', Later.renounce.run ((Later.transfer 2 rfl).after o.st (txOf 0)) (txOf 2) = .ok o'
+      revert h
+      cases Later.renounce.run ((Later.transfer 2 rfl).after o.st (txOf 0)) (txOf 2) with
+      | ok o' => exact fun _ => ⟨o', rfl⟩
+      | error _ => exact fun h => nomatch h
+    · cases h⟩
 
 /-! ## `transferOwnership(0)` -/
 
@@ -225,6 +255,8 @@ end Solmate
 #guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.renounceReturns
 /-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.reverts_after_renounce' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.reverts_after_renounce
+/-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.renounce_undone_by_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.renounce_undone_by_zero
 /-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.zeroCallerReturns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms OpenZeppelin.zeroCallerReturns
 /-- info: 'Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.transferZeroReverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/

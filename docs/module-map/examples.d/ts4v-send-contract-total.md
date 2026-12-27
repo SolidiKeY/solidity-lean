@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/SendContract.lean` | `SendContract.becomeRichest` as a total specification: exact success condition, credit of `msg.value` on entry, net entries by cases, the port's obligation derived, controls. |

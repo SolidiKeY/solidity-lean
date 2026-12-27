@@ -9,6 +9,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.renounce_undone_by_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/TotalSpecs/Ownable.lean:Solidity.Examples.TotalSpecs.Ownable.OpenZeppelin.renounceOwnership_total": [
   "Classical.choice",
   "Quot.sound",
