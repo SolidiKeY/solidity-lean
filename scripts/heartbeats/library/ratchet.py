@@ -878,6 +878,7 @@ class Tools:
     def import_inventory(self, child):
         """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
         classifier_env = {}
+        names = self.git_sources(child, classifier_env)
 
         def resolve(tool, env):
             search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(env))
@@ -893,7 +894,6 @@ class Tools:
 
         programs = {tool: resolve(tool, child) for tool in ("git", "python3", "sha256sum")}
         metadata = [self.git_metadata(child, programs["git"])]
-        names = self.git_sources(child, classifier_env)
         if classifier_env != child:
             programs["classifier_git"] = resolve("git", classifier_env)
             metadata.append(self.git_metadata(classifier_env, programs["classifier_git"]))
