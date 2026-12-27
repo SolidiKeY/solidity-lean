@@ -303,7 +303,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
-import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases

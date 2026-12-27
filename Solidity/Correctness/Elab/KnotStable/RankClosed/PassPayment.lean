@@ -7,7 +7,7 @@ import Solidity.Syntax.Elab.MeasureV3.Preprocessing
 # The preprocessing passes do not raise the loop payment
 
 `LoopPayment.hoistLoops` charges only `.pow`, and calls and named constructions of `#sliceCopy`.
-No preprocessing pass introduces either one.
+No preprocessing pass raises the largest charge along a path: what they insert is free.
 
 * `constructors`, `orderTerms`, `functionTerms`, `byteCasts` and `byteTerms` are the premises of
   `LoopPreparationPeak.passesKeep` at `hoistLoops`; `passes_keep` is its conclusion for every
@@ -172,9 +172,11 @@ private theorem word_le (a : RawExpr) : hoistLoops (match a.litVal? with
   split
   · exact Nat.zero_le _
   · exact Nat.le_of_eq (call_one (by decide) a)
+
 omit [FreshNames] in
 private theorem mod_le (e : RawExpr) (n : Nat) : hoistLoops (.binop .mod e (.num n)) ≤ hoistLoops e := by
   simp only [hoistLoops, exprPotential, hoistWeights]; omega
+
 private theorem unsigned (unc : Bool) (e out : RawExpr) (p : PrimTy) (n : Nat)
     (signed : (p == .int) = false) (typed : intTyOf C Γ e = some (p, n))
     (run : narrowWrapNode C unc Γ e = .ok out) : hoistLoops out ≤ hoistLoops e := by
@@ -265,7 +267,6 @@ private theorem signed_binop (unc : Bool) (op : BinOp) (a b out : RawExpr) (n : 
       | exact cast_pair n (by decide) (word_le _) (Nat.le_refl _)
       | exact cast_pair n (by decide) (Nat.zero_le _) (Nat.le_refl _)
       | exact cast_pair n (by decide) (Nat.le_of_eq (call_one (by decide) _)) (Nat.le_refl _)
-     
 
 /-- Narrowing one node inserts only free operators and conversions. -/
 theorem narrowNode_keep (unc : Bool) (e out : RawExpr) (run : narrowWrapNode C unc Γ e = .ok out) :
