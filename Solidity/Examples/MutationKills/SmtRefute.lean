@@ -316,15 +316,16 @@ info: (some [(some "pending", false)], some [(some "refuted", true)], some [(som
   let run (z : Option Solver) := return statuses (← refute z request)
   return (← run none, ← answering (model 123456789) (run ·), ← answering (model 5) (run ·))
 
--- A row is tried on its own function's goals. Mutant: `refuteRow` compares the declaration id only.
-/-- info: (true, false) -/
+-- A row is tried on its own function's goals: the same name and the same declaration id.
+-- Mutants: `refuteRow` compares only the id, or only the name.
+/-- info: (true, false, false) -/
 #guard_msgs in
 #eval do
   let .ok (_, goals) := DirectRuntime.checkWithGoals (← pendingRequest) | throw (IO.userError "check")
   let id := goals[0]?.map fun (g : DirectRuntime.RequestGoalCapture) => g.sourceId
-  let row (fn : String) := Json.mkObj [("function", toJson fn), ("sourceId", toJson id)]
-  let tried (fn : String) := answering (model 123456789) fun z => return (← refuteRow z goals (row fn)).1.isSome
-  return (← tried "store", ← tried "other")
+  let tried (fn : String) (id : Option Int) := answering (model 123456789) fun z => return (← refuteRow z goals
+    (Json.mkObj [("function", toJson fn), ("sourceId", toJson id)])).1.isSome
+  return (← tried "store" id, ← tried "other" id, ← tried "store" (id.map (· + 1)))
 
 -- `--timeout` reaches the solver. Mutants: `Solver.start` sends no timeout; `main` ignores the option.
 #guard_msgs in

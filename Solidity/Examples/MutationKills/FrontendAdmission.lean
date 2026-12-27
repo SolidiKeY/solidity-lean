@@ -41,7 +41,8 @@ theorem compound_tag (op : AssignOp) (h : op ≠ .assign) :
     assignmentPayloadFeatures op = [.compoundAssignment] := by
   cases op <;> first | rfl | exact absurd rfl h
 
-/-- An assignment site reports its operator.  Mutant: `payloadFeaturesAt` forgets it. -/
+/-- An assignment site reports the feature of its operator, which only tells plain from compound
+(`compound_tag`).  Mutant: `payloadFeaturesAt` forgets it. -/
 theorem assignment_payload_site (op : AssignOp) (a b : Syn .expr) :
     payloadFeaturesAt (.assign op a b) = assignmentPayloadFeatures op := rfl
 

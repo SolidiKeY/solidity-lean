@@ -8,9 +8,10 @@ import Solidity.Tools.Counterexample
 # Certificate hunt: is a certificate accepted for a false claim?
 
 **Claim.** `Solidity.Goals.certificateCheckSound`: a certificate `Cert.check` accepts proves its
-goal; for the tracked walk, `TSeq.Goal.of_segment`: a `segment` that leaves no goal proves its own.
+goal; for the tracked walk, `TSeq.Goal.of_segment`: a `segment` that leaves no goal proves its own,
+provided that its state tracks its context (`Tracks`).
 In six attacks `Cert.check` accepted no false claim, and `segment` none from a state that tracks its
-context (`Tracks`). From a state that does not, `segment` accepts a false leaf (`stale_state`).
+context. From a state that does not, `segment` accepts a false leaf (`stale_state`).
 
 1. *Another contract or problem.* `invalid_refused`, `invalid_segment_refused`: a claim that is not
    valid has no accepted certificate, whichever steps are brought (the tracked walk starting from
