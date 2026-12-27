@@ -14,11 +14,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.own": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.sum_raised": [
   "Quot.sound",
   "propext"

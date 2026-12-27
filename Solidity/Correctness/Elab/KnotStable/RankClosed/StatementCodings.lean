@@ -21,10 +21,10 @@ expression above the maximum. The lifts `StatementLexLift.Potential` ask for `St
   and `codings` meets every premise (`codings_conditions`, `codings_kept`, `reads_codings`).
 * **The sum over subexpressions** (`calls`): `Conditions` holds for any names (`calls_conditions`,
   `reads_calls`), but `PassesKeep` does not, and the sum **rises** at `own` and `clause`
-  (`sum_raised`). `own_iff` gives the weakest correction.
+  (`sum_raised`), not at `reason` if literals of bytes are not counted (`literal_calls`).
+  At own expressions that are calls, `PassesKeep` is the weakest correction (`own_iff`).
 
-No final potential is defined, no strict decrease is proved, and `Solidity.Goals.elabKernelTotal`
-stays open.
+No strict decrease is proved, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementCodings
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases OutputCodings
@@ -108,8 +108,7 @@ private theorem mapMFuel_le {F : RawExpr → Except String RawExpr}
         | (obtain ⟨_, hb, run⟩ := StmtDecreases.bind_ok run; have := ih _ _ hb; clear hb)
         | (obtain ⟨_, hs, run⟩ := StmtDecreases.bind_ok run
            obtain ⟨len, low⟩ := mapM_zip ih _ _ hs; clear hs)
-      cases run
-      first
+      cases run; first
         | rfl
         | (simp only [frame, len]; done)
         | exact low
@@ -184,27 +183,21 @@ theorem uncheckStmts_peaks (ss out : List RawStmt) (run : uncheckStmts ss = .ok 
     have rest {b out : List RawStmt} (run : uncheckStmts b = .ok out)
         (hb : CalleeKernel.listWeight b < CalleeKernel.stmtWeight s + CalleeKernel.listWeight ss) :
         peaks g out ≤ peaks g b := ih _ hb b out run rfl
-    clear ih
-    have pos := CalleeKernel.stmtWeight_pos s
+    clear ih; have pos := CalleeKernel.stmtWeight_pos s
     rw [uncheckStmts.eq_def] at run
     cases s
     case assignIncDec => cases run
-    case checked o b =>
-      cases o <;> first | (cases run; done) | compare_stages run h rest
-    case incDec op l =>
-      have := (h.literal 1 l).1; compare_stages run h rest
+    case checked o b => cases o <;> first | (cases run; done) | compare_stages run h rest
+    case incDec op l => have := (h.literal 1 l).1; compare_stages run h rest
     all_goals compare_stages run h rest
 end Uncheck
-
-/-! ## Requests -/
 /-- **What hoisting an expression hands to the knot** is valued no more than the expression. -/
 theorem requests_le {C : Contract} (h : Conditions g) (e : RawExpr) :
     ∀ r ∈ requests C e, g r ≤ g e := by
   fun_induction requests C e <;> intro r hr
   case case1 => cases List.mem_singleton.mp hr; exact Nat.le_refl _
   case case2 f ns args =>
-    cases List.mem_singleton.mp hr
-    exact h.named _ f ns args (TailCodings.members_nodup C f)
+    cases List.mem_singleton.mp hr; exact h.named _ f ns args (TailCodings.members_nodup C f)
   all_goals
     try simp only [List.mem_append] at hr
     first
@@ -232,8 +225,7 @@ theorem loopHoists_le {C : Contract} (h : Conditions g) (a' : RawLoopSpec) (c') 
     Nat.le_trans (requests_le h e r hr) (le_most he)
   have clauses (inv : List RawExpr) (hi : ∀ i ∈ inv, i ∈ a'.inv ∨ i = .bool true) :
       ∀ e ∈ clauseHoists { a' with inv }, ∀ r ∈ requests C e, g r ≤ most g (a'.exprs ++ [c']) := by
-    intro e he
-    simp only [clauseHoists, List.mem_append] at he
+    intro e he; simp only [clauseHoists, List.mem_append] at he
     rcases he with he | he | he
     · cases inv with
       | nil => cases he
@@ -252,8 +244,7 @@ theorem loopHoists_le {C : Contract} (h : Conditions g) (a' : RawLoopSpec) (c') 
           (h.part (.tuple ds) e he) (le_most (by simp [RawLoopSpec.exprs, dec])))
       · exact mine (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inr he))
     · exact mine (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inl (.inr he)))
-  intro e he
-  rcases List.mem_cons.mp he with rfl | he
+  intro e he; rcases List.mem_cons.mp he with rfl | he
   · exact mine (by simp)
   · unfold loopNormal at he
     split at he <;> exact clauses _ (by simp +contextual) e he
@@ -376,8 +367,7 @@ private theorem selected_calls (u : String → Bool) (l : List (String × RawExp
     clear ih; induction fs with
     | nil => exact Nat.zero_le _
     | cons x fs ih =>
-      obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp distinct
-      have := ih distinct
+      obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp distinct; have := ih distinct
       simp only [List.map_cons, callsList, lookupBy]
       split
       · rename_i eq
@@ -418,7 +408,6 @@ theorem reads_calls : Reads (fun i sc => asked (calls (codingCost sc · != 0)) i
     fun sc => calls (codingCost sc · != 0) :=
   ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
 
-/-! ## The passes -/
 /-- No name that the passes write is an encoder or a decoder. -/
 theorem written_free (sc : ElabScope) (f : String) (w : TryPushCodings.Written f) :
     codingCost sc f = 0 := by
@@ -437,10 +426,26 @@ theorem codings_kept [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (s
     PassesKeep C (codings sc) sc Γ s := fun _ prep =>
   Nat.le_trans (TryPushCodings.prepared_le (TryPushCodings.count_conditions (written_free sc)) prep)
     (most_le.mpr fun _ => expr_le)
+/-- A literal of bytes holds no call but its own, so the sum does not rise at `reason`. -/
+theorem literal_calls {p : String → Bool} (free : p bytesLitName = false) {m : RawExpr}
+    (lit : m.bytesLit?.isSome = true) : calls p m = 0 := by
+  unfold RawExpr.bytesLit? at lit
+  split at lit <;> try (cases lit; done)
+  split at lit <;> try (cases lit; done)
+  rename_i f as name
+  rw [calls, eq_of_beq name, free, if_neg nofun, Nat.zero_add]; clear name
+  induction as with
+  | nil => rfl
+  | cons a as ih =>
+    simp only [List.mapM_cons, Option.isSome_iff_exists, Option.bind_eq_bind,
+      Option.bind_eq_some_iff] at lit ih
+    obtain ⟨_, _, h, _, t, _⟩ := lit
+    rw [callsList, ih ⟨_, t⟩]; split at h <;> first | rfl | cases h
 /-- **The sum rises at `own` and at `clause`.** With two parameters of one name, which solc refuses
 but a scope can hold, `orderNamed` makes `f(d, d)` of `f({p: d, p: 0})`, for `d` a call of
-`abi.decode`. The `.eval` arm hoists it for the statement `f({…});`, and the `.loop` arm as its
-condition: the request has two calls of `abi.decode`, the statement one. -/
+`abi.decode`. The `.eval` arm hoists it for `emit E(f({…}));`, and the `.loop` arm as a condition:
+the request has two calls of `abi.decode`, the statement one. Sources that solc accepts are not
+safe either: `fnPure` writes `h` twice for `h.selector` (no theorem here). -/
 theorem sum_raised [FreshNames] : ∃ (C : Contract) (sc : ElabScope) (e r : RawExpr),
     codingCost sc "abi.decode" = 1 ∧ quiet r = true ∧ r ∈ requests C r ∧
     Prepared C sc [] (.eval [e]) (.eval [r]) ∧ Prepared C sc [] (.loop {} e []) (.loop {} r []) ∧
@@ -474,16 +479,14 @@ theorem sum_raised [FreshNames] : ∃ (C : Contract) (sc : ElabScope) (e r : Raw
     | (simp only [bytesStmt, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, fn, bytes, narrow]
        rfl)
     | simp [d, r, calls, callsList, peak, peaks, most, hp, RawStmt.exprs, RawLoopSpec.exprs]
-/-- **The weakest correction**: where own expressions request themselves, as calls do, their
-requests are below a bound exactly when the passes left the expressions below it. -/
+/-- **The weakest correction where own expressions are calls**, so request themselves: the requests
+are below a bound exactly when the passes left the expressions below it. -/
 theorem own_iff {C : Contract} {s' : RawStmt} (h : Conditions g)
     (self : ∀ e ∈ s'.exprs, e ∈ requests C e) :
     (∀ e ∈ s'.exprs, ∀ r ∈ requests C e, g r ≤ n) ↔ most g s'.exprs ≤ n :=
   ⟨fun k => most_le.mpr fun e he => k e he e (self e he),
     fun k e he r hr => Nat.le_trans (requests_le h e r hr) (most_le.mp k e he)⟩
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.own' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms own
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.clause' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms clause
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCodings.calls_conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
