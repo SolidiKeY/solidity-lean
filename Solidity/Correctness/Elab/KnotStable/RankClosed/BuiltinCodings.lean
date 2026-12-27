@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
@@ -15,7 +16,8 @@ which a hoisted value has a `g` at most that of its input (always a hypothesis h
 * `generated_value`, `early_value`: so has a generated statement, at each constructor of
   `Generated R` and `EarlyGenerated R`. Its value is `LoopCodings.peak g`, the maximum of `g`
   over its expressions and nested statements;
-* `member_noRise`, `early_noRise`: both as inequalities on a component `Call → ElabScope → Nat`
+* `member_noRise`, `early_noRise`: both as `LexLift.NoRise`, the hypothesis that
+  `pair_potential_bounds` and `pair_potential_early` take, for a component `Call → ElabScope → Nat`
   that equals the measure on expressions and is at most `peak` on the generated statements.
 
 The relations of requests and of generated statements are raw syntax and admit more than
@@ -42,6 +44,7 @@ nothing here proves `Solidity.Goals.elabKernelTotal`.
 namespace Solidity.ElabKnotLaws.RankClosed.BuiltinCodings
 open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCaptureProof
 open LoopCodings (peak peaks most)
+open RankPotential.LexLift (NoRise)
 
 /-! ## The conditions -/
 
@@ -221,26 +224,23 @@ private theorem noRise_of {Q : RawExpr → RawExpr → Prop} {G : RawExpr → Ra
     (statement : ∀ sc e s, G e s → peak (m sc) s ≤ m sc e)
     (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
     (stmt : ∀ sc e s, G e s → d (.stmt s) sc ≤ peak (m sc) s) :
-    (∀ sc e a, Q e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
-      ∀ sc e s, G e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
+    NoRise Q G d :=
   ⟨fun sc e a h => by rw [hoist, hoist]; exact request sc e a h,
     fun sc e s h => by rw [hoist]; exact Nat.le_trans (stmt sc e s h) (statement sc e s h)⟩
 
-/-- **The hypotheses on a first component `d` at `MemberRequest C` and `Generated R`**, where
+/-- **`NoRise` for a first component `d` at `MemberRequest C` and `Generated R`**, where
 `d` is `m sc` on expressions and at most `peak (m sc)` on the generated statements. -/
 theorem member_noRise (C : Contract) (c : ∀ sc, Conditions (m sc))
     (out : ∀ sc e e', R e e' → m sc e' ≤ m sc e) (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
     (stmt : ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ peak (m sc) s) :
-    (∀ sc e a, MemberRequest C e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
-      ∀ sc e s, Generated R e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
+    NoRise (MemberRequest C) (Generated R) d :=
   noRise_of (fun sc _ _ => member_request (c sc)) (fun sc _ _ => generated_value (c sc) (out sc)) hoist stmt
 
 /-- **The same at `EarlyRequest` and `EarlyGenerated R`.** -/
 theorem early_noRise (c : ∀ sc, Conditions (m sc))
     (out : ∀ sc e e', R e e' → m sc e' ≤ m sc e) (hoist : ∀ sc e, d (.hoist e) sc = m sc e)
     (stmt : ∀ sc e s, EarlyGenerated R e s → d (.stmt s) sc ≤ peak (m sc) s) :
-    (∀ sc e a, EarlyRequest e a → d (.hoist a) sc ≤ d (.hoist e) sc) ∧
-      ∀ sc e s, EarlyGenerated R e s → d (.stmt s) sc ≤ d (.hoist e) sc :=
+    NoRise EarlyRequest (EarlyGenerated R) d :=
   noRise_of (fun sc _ _ => early_request (c sc)) (fun sc _ _ => early_value (c sc) (out sc)) hoist stmt
 
 /-! ## Counts of calls -/
