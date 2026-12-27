@@ -70,16 +70,15 @@ omit reads in
 /-- The five structural fields with the peak of the landed coding charges first. -/
 theorem codings (C : Contract) :
     let p := pair (pair (fun i sc => asked (OutputCodings.codings sc) i) payment) (potential C)
-    (∀ ss sc, ∀ t ∈ ss, WellFoundedRelation.rel (p (.stmt t) {sc with top := false})
-      (p (.stmt (.block ss)) sc)) ∧
-    (∀ c t e sc, ∀ s, s ∈ t ∨ s ∈ e → WellFoundedRelation.rel
-      (p (.stmt s) {sc with top := false}) (p (.stmt (.ite c t e)) sc)) ∧
-    (∀ a c ss sc, ∀ t ∈ ss, WellFoundedRelation.rel (p (.stmt t) {sc with top := false})
-      (p (.stmt (.loop a c ss)) sc)) ∧
-    (∀ o ss sc, sc.overflow = none ∨ sc.overflow = some o → ∀ t ∈ ss, WellFoundedRelation.rel
-      (p (.stmt t) {sc with overflow := some o, top := false}) (p (.stmt (.checked o ss)) sc)) ∧
-    ∀ ss body sc, uncheckStmts ss = .ok body → ∀ t ∈ body, WellFoundedRelation.rel
-      (p (.stmt t) {sc with unchecked := true, top := false}) (p (.stmt (.unchecked ss)) sc) :=
+    let below (child parent : RawStmt) (childScope parentScope : ElabScope) :=
+      WellFoundedRelation.rel (p (.stmt child) childScope) (p (.stmt parent) parentScope)
+    (∀ ss sc, ∀ t ∈ ss, below t (.block ss) {sc with top := false} sc) ∧
+    (∀ c t e sc, ∀ s, s ∈ t ∨ s ∈ e → below s (.ite c t e) {sc with top := false} sc) ∧
+    (∀ a c ss sc, ∀ t ∈ ss, below t (.loop a c ss) {sc with top := false} sc) ∧
+    (∀ o ss sc, sc.overflow = none ∨ sc.overflow = some o → ∀ t ∈ ss,
+      below t (.checked o ss) {sc with overflow := some o, top := false} sc) ∧
+    ∀ ss body sc, uncheckStmts ss = .ok body → ∀ t ∈ body,
+      below t (.unchecked ss) {sc with unchecked := true, top := false} sc :=
   ⟨block StatementCodings.reads_codings C,
     branch StatementCodings.reads_codings C,
     StatementStructural.body StatementCodings.reads_codings C,
