@@ -397,6 +397,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
 | `Examples/MachineSpec/RefundEscrow.lean` | [ms6a-refund-escrow-machine.md](examples.d/ms6a-refund-escrow-machine.md) |  |
 | `Examples/MachineSpec/EnglishAuction.lean` | [ms6b-english-auction-machine.md](examples.d/ms6b-english-auction-machine.md) |  |
+| `Examples/MachineSpec/Order.lean` | [ms6d-order-machine-facts.md](examples.d/ms6d-order-machine-facts.md) |  |
 | `Examples/MutationKills/CalcMemRead.lean` | [mu-calc-mem-read.md](examples.d/mu-calc-mem-read.md) |  |
 | `Examples/MutationKills/CalcRuleSyntax.lean` | [mu-calc-rule-syntax.md](examples.d/mu-calc-rule-syntax.md) |  |
 | `Examples/MutationKills/CertificateCheck.lean` | [mu-certificate-check.md](examples.d/mu-certificate-check.md) |  |
