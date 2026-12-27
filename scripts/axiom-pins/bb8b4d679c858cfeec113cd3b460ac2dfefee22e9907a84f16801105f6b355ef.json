@@ -4,6 +4,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.codingIn_loop_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.codings_loop_step": [
   "Classical.choice",
   "Quot.sound",
