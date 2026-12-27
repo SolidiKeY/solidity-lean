@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2704
+info: verifier 2708
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -213,7 +213,7 @@ Solidity.Examples.Finish: VerifierAssembly
 Solidity.Examples.Frontend: AdditionalConstructorInitializationV1 MachineDirectives
 Solidity.Examples.FrontendValidation: ConstValTotal SolcJson
 Solidity.Examples.FrontendValidation.SolcJson: BodyHelpers CallMetadata
-Solidity.Examples.GhostState: History InOut Rules Run Source Syntax
+Solidity.Examples.GhostState: CallOrder HighWater History InOut Rules Run Source Syntax
 Solidity.Examples.GoalPins: Check Decode EncodeDerive EncodeTerms
 Solidity.Examples.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CleanTailFlowCheck CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal EditorFeaturesProposalV2 ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinsCorrect GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound MachineSpecs OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants SurfaceLoops TacletShapesAgree Taclets TotalSpecs Verifier VerifierPackageIndependent
 Solidity.Examples.GovernanceLeaves: ModelLeaves
@@ -228,7 +228,7 @@ Solidity.Examples.LifetimeMachine: Job
 Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
-Solidity.Examples.MachineSpec: EnglishAuction Enum PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
+Solidity.Examples.MachineSpec: EnglishAuction Enum Order PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
 Solidity.Examples.MutationKills: CalcMemRead CalcRuleSyntax CallPatterns CallerModel CertificateCheck ContractLifetime CoreSyntax ElabSurface FrontendStatic GhostState GoalTables HashKeccak LabelledOld MachineSpec MappingSums OverrideValidation SpecPredicates StorageLayout TypingRuns
 Solidity.Examples.NonVacuity: SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
@@ -269,7 +269,7 @@ Solidity.Examples.Tactics.OpenLoops.RowsNine: Checkpoint Finish Stage1 Stage2 St
 Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
-Solidity.Examples.TotalRecursion: Functions Gcd Mutual Power Refused StorageEffect Sum Walk
+Solidity.Examples.TotalRecursion: Accumulator Functions Gcd Mutual Power Refused StorageEffect Sum Walk
 Solidity.Examples.TotalSpecs: AccessControl AllowanceDelta ArrayRemoveByShifting ArrayReplaceFromEnd Benchmarks BitMap BondingCurve BubbleSort Burnable ByteAt CappedSupply CeilDiv CircuitBreaker ConstantProduct ConstructorOrder DocsBallot ERC1155Approvals ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnumStatus Escrow EtherGame EtherWallet FeeOnTransfer FeeSplit Fibonacci FixedRateVault FunctionModifier Fund HardhatToken HashForEther HexDigit InsertionSort IntegerOverflow IsSorted IterableMapping KingOfEther LinearInterest LinearSearch LinkedList Log2 MinMax ModifierOverride ModifierStacking Mutex NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenTryResults OpenTryStorage OpenWordOperations Ownable2Step PaymentSplitter PrefixSums Queue Reverse RingBuffer Rotate Saturating SendContract SliceCopy SolmateERC20 Sqrt StakingPool StaticDispatch StorageMapping Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule Voting WadMath Withdrawal WithdrawalContract WrappedEther
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
