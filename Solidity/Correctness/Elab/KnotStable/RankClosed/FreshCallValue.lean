@@ -4,15 +4,16 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 /-! The Call arm at an undeclared `#callValue` when a fresh name spells `#callValue`.
 `Dispatch.outsideAgree` excludes such a `FreshNames`; the goal does not (`fresh_callValue`).
 
-* **What the capture reaches.** Unless it runs the memory dispatch (`memoryCall`), `#callValue(e, as…)`
-  captures `e` exactly in the contexts of `Selects` (`selection_run`, `select_captures`), under the
-  current fresh name. At a clash it calls `#callValue(as…)`, one argument less (`self_run`), only if
+* **What the capture reaches.** Without `targets`, which it refuses, and unless it runs the memory
+  dispatch (`memoryCall`), `#callValue(e, as…)` captures `e` exactly in the contexts of `Selects`
+  (`selection_run`, `select_captures`), under the current fresh name, and runs the branch
+  (`parent_run`). At a clash this calls `#callValue(as…)`, one argument less (`self_run`), only if
   the capture's declaration succeeds, in the locals this leaves, with `top` cleared (`branch_run`).
-* **The inequality** `CapturePays C p`: below the top, if some context captures `e`, the statement
-  `#callValue(as…)` lies below `#callValue(e, as…)`. With the landed comparisons `Keeps`, in any
-  well-founded order, it gives `OutsideAgree` for every `FreshNames` (`outsideAgree_of_keeps`). It
-  is the smallest one: at a clash, given `Keeps`, it is equivalent to the cut agreement of these
-  parents at every knot (`capturePays_iff`).
+* **The inequality** `CapturePays C p`: below the top, if in some context the parent captures `e`,
+  the statement `#callValue(as…)` lies below `#callValue(e, as…)`. Asked at a clash only, it gives
+  `OutsideAgree` with the landed comparisons `Keeps`, in any well-founded order, for every
+  `FreshNames` (`outsideAgree_of_keeps`). It is the smallest one: at a clash, given `Keeps`, it is
+  equivalent to the cut agreement of these parents at every knot (`capturePays_iff`).
 * **The landed `potential` does not pay** (`landed_short`): at a clash the agreement fails at some
   knot, in every contract (`landed_disagrees`). That knot is not the measured one, so `OutsideAgree`
   at `potential` stays open there: this refutes a route, not the goal. A finer scale of it,
@@ -183,7 +184,6 @@ theorem self_run
     rcases res with _ | ⟨x, q⟩ <;> cases ext
 
 /-! ## The inequality -/
-
 variable {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α}
 
 /-- The parent `#callValue(e, …)` runs the memory dispatch in the context `Γ`, not the capture:
@@ -192,8 +192,8 @@ def memoryCall (C : Contract) (Γ : ECtx) (e : RawExpr) (res : Option (Var × Pr
   res.isNone && ((fnTyOfExpr C Γ e).bind fnParts?).any fun (_, rs, ext) =>
     !ext && (match rs with | [r] => fnMemRet C r | _ => false)
 
-/-- **The inequality.** Below the top, where no function in scope is named `#callValue` and some
-context captures `e`, the call `#callValue(as…)`, written as a captured call is, has a smaller
+/-- **The inequality.** Below the top, where no function in scope is named `#callValue` and the
+parent captures `e` in some context, the call `#callValue(as…)`, written as a captured call is, has a smaller
 potential than the parent `#callValue(e, as…)`. At the top the scope component of the rank falls
 by itself. `et3r-rank-open-discharge` must discharge it at the final potential. -/
 def CapturePays (C : Contract) (p : Call → ElabScope → α) : Prop :=
@@ -210,11 +210,12 @@ abbrev CutAgrees (C : Contract) (p : Call → ElabScope → α) (k : DecodeKnot 
     (sc : ElabScope) : Prop :=
   Agree sc (knotF C k i) (knotF C (cut (ElabV3.weightedRank C p) (ElabV3.weightedRank C p i sc) k) i)
 
-/-- `p` keeps the landed comparisons below the calls that are `Outside`: what `potential C` puts
-below such a parent, `p` does too. -/
+/-- `p` keeps the landed comparisons below the calls that are `Outside`, where the scope ranks are
+equal: what `potential C` puts below such a parent, `p` does too. Sufficient, not minimal. -/
 def Keeps (C : Contract) (p : Call → ElabScope → α) : Prop :=
   ∀ f args res w t rn sf sc, sc.funs.all (·.1 != f) = true →
-    ∀ i sc', potential C i sc' < callCost C sc f args →
+    ∀ i sc', (ElabV3.weightedRank C p i sc').1 = sc.callRank C →
+      potential C i sc' < callCost C sc f args →
       WellFoundedRelation.rel (p i sc') (p (.callRet f args res w t false rn sf) sc)
 
 private theorem entry_run (rc : ElabRec C) :
@@ -248,7 +249,8 @@ theorem callValue_agree (keeps : Keeps C p)
   | false =>
   refine (elabCallRetCore_callValue C _ sc (e :: as) res w false rn sf st memo).trans
     (.trans ?_ (elabCallRetCore_callValue C _ sc (e :: as) res w false rn sf st memo).symm)
-  have low {i} := keeps callValueName (e :: as) res w false rn sf sc h i sc
+  have low {i} (small) (same : (ElabV3.weightedRank C p i sc).1 = sc.callRank C := by rfl) :=
+    keeps callValueName (e :: as) res w false rn sf sc h i sc same small
   have out : Outside sc callValueName false := ⟨rfl, h⟩
   have room := room_outside (C := C) out (e :: as)
   rw [entry_run, entry_run]
@@ -292,10 +294,11 @@ theorem callValue_agree (keeps : Keeps C p)
 /-- **`OutsideAgree` for every `FreshNames`, from the inequality.** The other callees come from
 `call_cut_agree_outside`: it holds at any knot, so at the knot cut by `p`, whose landed cut is that
 of the whole knot. `et3r-rank-open-discharge` must discharge both hypotheses. -/
-theorem outsideAgree_of_keeps (keeps : Keeps C p) (pays : CapturePays C p) : OutsideAgree C p := by
+theorem outsideAgree_of_keeps (keeps : Keeps C p)
+    (pays : (∃ n, seName n = callValueName) → CapturePays C p) : OutsideAgree C p := by
   intro f args res w t rn sf sc h
   by_cases hf : f = callValueName
-  · subst hf; exact callValue_agree keeps (fun _ => pays) h _ args
+  · subst hf; exact callValue_agree keeps pays h _ args
   intro st memo
   have at' (k : DecodeKnot C) := call_cut_agree_outside k f args res w t false rn sf ⟨rfl, h⟩
     (fun self => absurd self hf) st memo
@@ -303,10 +306,9 @@ theorem outsideAgree_of_keeps (keeps : Keeps C p) (pays : CapturePays C p) : Out
   refine congrArg (fun k => knotF C k (.callRet f args res w t false rn sf) sc st memo) ?_
   refine cut_congr fun i sc' low => (if_pos (Prod.lex_def.mpr ?_)).symm
   exact (Prod.lex_def.mp low).imp_right fun low =>
-    ⟨low.1, keeps f args res w t rn sf sc h i sc' low.2⟩
+    ⟨low.1, keeps f args res w t rn sf sc h i sc' low.1 low.2⟩
 
 /-! ## A concrete potential -/
-
 /-- The arguments of a statement that calls `#callValue` as a captured call is written. -/
 def selfCall? : RawStmt → Option (List RawExpr)
   | .call (.name f) as | .assign (.name _) (.call f as) =>
@@ -329,8 +331,7 @@ def refined (C : Contract) : Call → ElabScope → Nat
 
 section Refined
 omit [FreshNames]
-
-/-- The three costs of one undeclared call `#callValue(as…)`, one apart. -/
+/-- The weight and the hoist of an undeclared `#callValue(as…)` cost one more than the call. -/
 private theorem self_costs (h : Undeclared sc) (as : List RawExpr) :
     weight C (.call callValueName as) = callCost C sc callValueName as + 1 ∧
       hoistCost C (.call callValueName as) = callCost C sc callValueName as + 1 := by
@@ -376,7 +377,7 @@ private theorem candidate_self [FreshNames] (res : Option (Var × PrimTy)) (as :
 
 /-- `refined C` keeps the landed comparisons below every call. -/
 theorem refined_keeps (C : Contract) : Keeps C (refined C) :=
-  fun _ _ _ _ _ _ _ _ _ i sc' low =>
+  fun _ _ _ _ _ _ _ _ _ i sc' _ low =>
     Nat.lt_of_le_of_lt (refined_le i sc') (Nat.mul_lt_mul_of_pos_left low (by decide))
 
 /-- The inequality holds at `refined C`, in every contract and for every callee. -/
@@ -393,17 +394,17 @@ end Refined
 /-- **The Call arm's cut agreement at every `Outside` parent, for every `FreshNames`**, at
 `refined C`. That the other arms descend there too is not proved. -/
 theorem outsideAgree_refined (C : Contract) : OutsideAgree C (refined C) :=
-  outsideAgree_of_keeps (refined_keeps C) (refined_pays C)
+  outsideAgree_of_keeps (refined_keeps C) fun _ => refined_pays C
 
 /-! ## The inequality is needed -/
-
 /-- A knot whose callbacks all succeed and generate nothing. -/
 private def quiet (C : Contract) : DecodeKnot C
   | .hoist e => pure ([], e)
   | .stmt _ => pure []
   | .callRet .. => pure ([], none, [])
 
-private theorem parent_run (k : DecodeKnot C) (h : Undeclared sc) {n : Nat} {ty : String}
+/-- **A parent that captures its callee runs that branch**, at any knot. -/
+theorem parent_run (k : DecodeKnot C) (h : Undeclared sc) {n : Nat} {ty : String}
     (sel : Selects C sc e res rn Γ ty) (scalar : memoryCall C Γ e res = false) :
     knotF C k (.callRet callValueName (e :: as) res w false false rn sf) sc (Γ, n) memo =
       (elabBranchWith C (fun s => k (.stmt s)) [.decl (.named ty) (seName n) (some e),
@@ -444,8 +445,7 @@ theorem pays_of_quiet {n : Nat} {ty : String} (clash : seName n = callValueName)
     show cut _ _ (quiet C) (Call.stmt (candidateCall res as callValueName)) { sc with top := false } =
       throw "" from if_neg off] at agree
   generalize cut (ElabV3.weightedRank C p) _ (quiet C) _ = d at agree
-  cases h : d { sc with top := false } (branchLocals res w rn Γ, n + 1) {} <;> rw [h] at agree <;>
-    cases agree
+  cases h : d { sc with top := false } (branchLocals res w rn Γ, n + 1) {} <;> cases h ▸ agree
 
 /-- **`CapturePays` is the smallest inequality for this agreement**: given the landed comparisons,
 at a clash it holds exactly when every undeclared parent `#callValue(…)` agrees with its cut at
