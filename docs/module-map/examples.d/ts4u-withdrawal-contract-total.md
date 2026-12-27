@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/WithdrawalContract.lean` | Total specifications of `WithdrawalContract`: `becomeRichest` under its overflow bound, `withdraw` where its transfer returns; the first port obligation proved, the second refuted for the contract calling itself. |
