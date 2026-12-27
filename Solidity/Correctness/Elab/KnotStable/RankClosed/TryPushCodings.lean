@@ -20,7 +20,8 @@ counts no name that the passes write, such as `uint8` or `bytes` (`count_conditi
 `OutputCodings.codings` is one, in every scope (`codings_conditions`). A count of `abi.decode`
 summed over all subexpressions does not, and `TryBounds` fails for it at some `try` (`sum_fails`):
 the passes can repeat an argument. No weakest correction of the sum is claimed.
-Not here: a strict decrease, the premise on `R`, `Goals.elabKernelTotal`. -/
+Not here: a strict decrease, `Goals.elabKernelTotal`, and the premise on `R`, which for `codings` is
+`OutputCodings.outputsWithin_codings`. -/
 namespace Solidity.ElabKnotLaws.RankClosed.TryPushCodings
 open Semantics ElabV2 ElabV3 ElabAgree
 open ElabAgree.StmtDecreases (Prepared)
@@ -177,8 +178,8 @@ private theorem ext_le {e r : RawExpr} {f : String} (hm : extMember? C Γ e = so
 private theorem fnCall_le (f : String) (a : RawExpr) (as : List RawExpr)
     (ih : Within g (fnPure C Γ) (.call f (a :: as))) :
     Obs (fnPure C Γ (.call f (a :: as))) (g · ≤ g (.call f (a :: as))) := by
-  have small {b : RawExpr} (hb : b ∈ a :: as) : b.nodes < (RawExpr.call f (a :: as)).nodes := by
-    have := RawExpr.nodes_lt_of_mem hb; simp only [RawExpr.nodes]; omega
+  have small {b : RawExpr} (hb : b ∈ a :: as) : b.nodes < (RawExpr.call f (a :: as)).nodes :=
+    RawExpr.measure_nodes.part _ b hb
   have many := ih.many (as := as) (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega)
   have external {r k} (hm : extMember? C Γ a = some (r, k)) :
       Obs (fnPure C Γ r) (fun v => g (.field v k) ≤ g a) := fun v hv =>
@@ -237,7 +238,7 @@ theorem fnPure_le (e : RawExpr) : Obs (fnPure C Γ e) (g · ≤ g e) := by
   | field a f =>
     have up := h.mem (e := .field a f) (a := a) List.mem_cons_self
     have near {r k} (hm : extMember? C Γ a = some (r, k)) := ih.to (Nat.lt_trans
-      (extMember?_nodes hm) (by simp only [RawExpr.nodes]; omega)) (Nat.le_trans (ext_le h hm) up)
+      (extMember?_nodes hm) (RawExpr.measure_nodes.part _ a List.mem_cons_self)) (Nat.le_trans (ext_le h hm) up)
     have far {r k} (hm : extMember? C Γ (.field a f) = some (r, k)) :=
       ih.to (extMember?_nodes hm) (ext_le h hm)
     have inner := ih.low h (a := a) List.mem_cons_self
@@ -512,7 +513,6 @@ theorem push_bounds (h : Conditions g) [FreshNames] {C : Contract} {R : RawExpr 
       · exact Nat.le_trans (output_le h out o) (Nat.le_trans (h.mem (e := .call _ _) hy) hr)
     | value _ hc hb' => exact ⟨Nat.le_trans (h.part (.call k as)) (Nat.le_trans (out _ _ hc) hr),
         fun i q => Nat.le_trans (requests_le h out q) (Nat.le_trans (out _ _ hb') hb)⟩
-
 
 /-- **A count of `abi.decode` summed over all subexpressions fails** at some `try`, even with `≤`
 for `<`: the passes may repeat an argument. Here two parameters share a name. That `fnPure` also
