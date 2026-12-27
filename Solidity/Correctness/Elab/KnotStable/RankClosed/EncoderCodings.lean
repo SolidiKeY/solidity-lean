@@ -1,5 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.BoundsV2
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 
@@ -273,18 +273,22 @@ theorem tupleSize_below {ms : List (AbiTy × RawExpr)} (hv : ∀ m ∈ ms, count
     Obs (abiTupleSizeGen ms) (Sized u n) :=
   sized_le byte (V := (count u · ≤ n)) (fun _ h => h) (encodedSize fun m hm => .input (hv m hm))
 
+omit [FreshNames] in
+private theorem produced_below {x : ElabM (List RawStmt)}
+    (h : Obs x (AllEncoded (count u · ≤ n))) : Obs x (Below u n) :=
+  fun sc st m v st' m' run s hs =>
+    encoded_le byte (fun _ h => h) (h sc st m v st' m' run s hs)
+
 /-- **The encoding of a value counts no more than the value**, at every type. -/
 theorem writeGen_below (r : String) (t : AbiTy) (v : RawExpr) (hv : count u v ≤ n) (p : String) :
-    Obs (abiWriteGen r t v p) (Below u n) := fun sc st m v' st' m' run s hs =>
-  encoded_le byte (V := (count u · ≤ n)) (fun _ h => h)
-    (write_within _ t (Nat.lt_succ_self _) r v p (.input hv) sc st m v' st' m' run s hs)
+    Obs (abiWriteGen r t v p) (Below u n) :=
+  produced_below byte (write_within _ t (Nat.lt_succ_self _) r v p (.input hv))
 
 /-- The encoding of a tuple counts no more than its members. -/
 theorem tupleWrite_below (r : String) {ms : List (AbiTy × RawExpr)}
     (hv : ∀ m ∈ ms, count u m.2 ≤ n) (p : String) :
-    Obs (abiTupleWriteGen r ms p) (Below u n) := fun sc st m v st' m' run s hs =>
-  encoded_le byte (V := (count u · ≤ n)) (fun _ h => h)
-    (encodedWrite (fun m hm => .input (hv m hm)) r p sc st m v st' m' run s hs)
+    Obs (abiTupleWriteGen r ms p) (Below u n) :=
+  produced_below byte (encodedWrite (fun m hm => .input (hv m hm)) r p)
 
 /-- Sequence lengths can themselves contain calls. The bound also covers the
 element expression at every index name that the generator may allocate. -/
@@ -300,12 +304,8 @@ including the latter's recursive sizing pass. -/
 theorem seqWrite_below (r : String) (e : AbiTy) {L : RawExpr} {elem : RawExpr → RawExpr}
     (hL : count u L ≤ n) (hv : ∀ i, count u (elem (.name i)) ≤ n) (q : String) :
     Obs (abiSeqWriteGen r e L elem q) (Below u n) := by
-  intro sc st m ss st' m' run s hs
-  have he : WriteWithin (count u · ≤ n) e := write_within _ e (Nat.lt_succ_self _)
-  have size : SizeWithin (count u · ≤ n) e := size_within _ e (Nat.lt_succ_self _)
-  have all := seqWrite_within (elem := elem) he size r q (.input hL)
-    (fun i => .input (hv i)) sc st m ss st' m' run
-  exact encoded_le byte (fun _ h => h) (all s hs)
+  exact produced_below byte (seqWrite_within (elem := elem) (write_within _ e (Nat.lt_succ_self _))
+    (size_within _ e (Nat.lt_succ_self _)) r q (.input hL) (fun i => .input (hv i)))
 
 omit byte
 
@@ -329,28 +329,27 @@ theorem tuple_codings (sc : ElabScope) (ms : List (AbiTy × RawExpr)) (r p : Str
   exact ⟨tupleSize_below byte members, tupleWrite_below byte r members p⟩
 
 include byte
+open EncoderStatements
+
+local macro "captureWord(" r:term "," p:term "," k:term "," e:term ")" : term => `(do
+  let w := toString (← freshCapture "se")
+  pure (.decl (.named "uint") w (some (AbiKind.word $k $e)) ::
+    abiEncodeStaticE $r $p $k (.name w)))
 
 /-- One word, read into a fresh local and written. -/
 theorem word_below (r : String) {p e : RawExpr} (hp : count u p ≤ n) (k : AbiKind)
-    (he : count u e ≤ n) : Obs (do
-      let w := toString (← freshCapture "se")
-      pure (.decl (.named "uint") w (some (k.word e)) ::
-        abiEncodeStaticE r p k (.name w))) (Below u n) :=
-  obs_any fun _ => obs_pure (List.forall_mem_cons.mpr
-    ⟨by fits, static_below byte r hp (by fits) _⟩)
+    (he : count u e ≤ n) : Obs (captureWord(r, p, k, e)) (Below u n) :=
+  produced_below byte (word_encoded r (.input hp) k e (.input he))
 
 /-- The loop over an array's elements. -/
 theorem elements_below (r L : String) {p a : RawExpr} (hp : count u p ≤ n) (ha : count u a ≤ n)
     (k : AbiKind) : Obs (do
       let j := toString (← freshCapture "se")
-      let body ← (do
-        let w := toString (← freshCapture "se")
-        pure (.decl (.named "uint") w (some (k.word (.index a (.name j)))) ::
-          abiEncodeStaticE r (.binop .add p (.binop .mul (.num 32) (.name j))) k (.name w)))
+      let body ← captureWord(r, .binop .add p (.binop .mul (.num 32) (.name j)), k, .index a (.name j))
       pure [.decl (.named "uint") j (some (.num 0)),
         .whileLoop {} (.binop .lt (.name j) (.name L))
           (body ++ [.assign (.name j) (.binop .add (.name j) (.num 1))])]) (Below u n) :=
-  obs_any fun _ => obs_bind (word_below (n := n) byte r (by fits) k (by fits)) fun _ _ => obs_pure (by fits)
+  produced_below byte (elements_encoded r L (.input hp) (.input ha) k)
 
 end Generators
 
