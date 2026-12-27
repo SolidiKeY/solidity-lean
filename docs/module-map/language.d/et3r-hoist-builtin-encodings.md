@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | Statement shapes for packed encoding without a selector over inputs satisfying a predicate (`packed_covered`). |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean` | Conditional weighted-rank decreases for selector preparation, argument hoisting and encoding on the seven routes of `isEncoder` (`encoding_below`). The bounds conflict with strict declaration-to-initializer descent on naturals (`nat_conflict`). |
