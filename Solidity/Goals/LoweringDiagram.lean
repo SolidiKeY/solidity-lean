@@ -169,8 +169,8 @@ def Diagram.Final (D : Diagram) {E : Source.Env} {srcΓ : Source.RCtx} {C : Cont
 
 /-- **The diagram's obligations**, for every actual production run on t0's
 fragment that the diagram associates with a resolved source. For such a run every
-source state has a matching target state. A diagram that associates nothing meets
-them; `Diagram.Total` excludes it. In the backward clause nondeterminism is not
+source state has a matching target state. The obligations on runs are vacuous for a
+diagram that associates nothing; `Diagram.Total` is separate. In the backward clause nondeterminism is not
 dropped, determinacy is proved. -/
 def Diagram.Simulates (D : Diagram) : Prop :=
   (∀ {Dl : Source.Layout} {C : Contract} {H : HTy} (v : Source.Val Dl .bool) (b : Bool),
