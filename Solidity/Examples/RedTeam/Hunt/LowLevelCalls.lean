@@ -58,12 +58,13 @@ the calls made before.
   debits the balance; a successful value call is not covered, except by (7).
 * (3) In the plain run a payment to an address with no recorded answer, which is how the model
   reads an address without code, succeeds exactly when it is funded (`NoCode.paid_iff_funded`), as on
-  the EVM. A typed call there reverts in the caller (`Returned.caller_runs`).
+  the EVM. The typed call of `Returned.caller`, with one `uint` return variable, reverts in the
+  caller there (`Returned.caller_runs`).
 * (4) The bytes a low-level call returns cannot be bound (`refusals`). In the byte decoder
   `ExternalReturnBytes.decode`, empty or short data reverts when there is a return variable, and
   surplus bytes are ignored (`Returned.short`, `Returned.surplus`). The typed run reads words, not
-  bytes: on no word the caller reverts and its `catch` does not run, and a second word is ignored
-  (`Returned.caller_runs`). The EVM does the same on empty, 1-byte and 96-byte answers to a `uint`.
+  bytes. For one caller, `Returned.caller`, with one `uint` return variable: on no word it reverts
+  and its `catch` does not run, and a second word is ignored (`Returned.caller_runs`). The EVM does the same on empty, 1-byte and 96-byte answers to a `uint`.
 * (6) `delegatecall`, `staticcall`, a `call` with data or without `{value: …}` are refused by the DSL
   (`refusals`), and `call`, `staticcall` and `delegatecall` by the source resolver (`source_excluded`).
 * (7) That the callee cannot change `x` before the caller's next write is refuted with callbacks
@@ -286,8 +287,8 @@ def caller (ext : List (ExtKey × ExtResult)) : Except THalt (SVal .uint) :=
   | .ok o => .ok (o.st.storage.get (f := "x") rfl)
   | .error e => .error e
 
-/-- No recorded answer, and an answer of no word: the caller reverts and its `catch` does not run.
-A second word is ignored. -/
+/-- No recorded answer, and an answer of no word: `caller` reverts and its `catch` does not run.
+A second word is ignored, as `caller` binds one `uint`. -/
 theorem caller_runs : caller [] = .error .revert ∧
     caller [(⟨payee, "f", []⟩, .ok [])] = .error .revert ∧
     caller [(⟨payee, "f", []⟩, .ok [⟨5, rfl⟩, ⟨6, rfl⟩])] = .ok (.prim ⟨5, rfl⟩) := ⟨rfl, rfl, rfl⟩

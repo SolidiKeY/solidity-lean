@@ -83,7 +83,8 @@ theorem proved_iff_no_report : ∀ row ∈ fixtureRows, row.status = "proved" �
   simp [fixtureRows]
 
 /-- The goal is about every row.  Mutants: `all` becomes `any`; the first row is skipped;
-the names are not `declared`. -/
+the names are not `declared`.  Under the first two this proof no longer checks, though the
+statement stays true: the table is not empty and all its rows are readable. -/
 theorem goal_iff : failureReportsReadable ↔
     ∀ row ∈ fixtureRows, row.readable declared = true := by
   unfold failureReportsReadable; exact List.all_eq_true

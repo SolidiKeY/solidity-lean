@@ -28,7 +28,7 @@ are missed.
   *Suggested fix:* say so, or let a clause name the balance.
 * **Finding B.** `framed [total] (some [])` accepts `total = fee;` (`Reads.copy_accepted`), and two
   storages that agree on `total` leave different totals (`Reads.copy_missed`). `balances[fee] = 1;`
-  passes likewise. *Culprit:* the write arms of `Stmt.flow` compare neither the value of an `assign`
+  passes likewise under `framed [balances[*]] (some [])` (also `Reads.copy_accepted`). *Culprit:* the write arms of `Stmt.flow` compare neither the value of an `assign`
   nor the index of a target with `R`. The docstring of `framed` promises reads only where `A` is
   empty, but names just the old value of `total += v;` as not compared. `reads_sound` stays true,
   as `reads` has `A` empty. *Suggested fix:* compare them, or say that they are not compared.

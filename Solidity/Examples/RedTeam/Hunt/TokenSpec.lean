@@ -27,11 +27,12 @@ hidden `Drain` has none at all). `wrong` then refutes a property that no landed 
 ## Findings
 
 **Allowance.** `Solidity/TokenSpec/Clauses.lean`: `Token.vars` names the balances and the supply (or
-the held amount) only, and no `Op` speaks of an allowance. An allowance is never spent, so one
-approval can be used again and again. *Suggested fix.* Name the allowance on the token
+the held amount) only, and no `Op` speaks of an allowance. The `transferFrom` here moves tokens and
+leaves the allowance, and `wrong` shows that for one call; two calls on one approval are not run. *Suggested fix.* Name the allowance on the token
 line, and give `moves` by a spender the clause `A[src][msg.sender] == \old(A[src][msg.sender]) - v`.
 
-**Quiet.** No clause mentions `\result`, so a caller that trusts `false` pays twice. *Suggested fix.*
+**Quiet.** No clause mentions `\result`: the `transfer` here returns `false` and moves the tokens
+(`wrong`, one call). A caller that pays again on `false` would pay twice; none is modelled. *Suggested fix.*
 For a function that returns `bool`, owe `\result` or that nothing changed.
 
 **Drain without visibility.** `FnClauses.abi := none` means that no transaction can enter the
