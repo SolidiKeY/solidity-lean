@@ -403,6 +403,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/BackendFlowEnvironment.lean` | [mu-backend-flow-environment.md](examples.d/mu-backend-flow-environment.md) |  |
 | `Examples/MutationKills/FrontendYulParsers.lean` | [mu-frontend-yul-parsers.md](examples.d/mu-frontend-yul-parsers.md) |  |
 | `Examples/MutationKills/BackendAggregates.lean` | [mu-backend-aggregates.md](examples.d/mu-backend-aggregates.md) |  |
+| `Examples/MutationKills/ElabModifiersReturns.lean` | [mu-elab-modifiers-returns.md](examples.d/mu-elab-modifiers-returns.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/BackendCalldataPackets.lean` | [mutation-kills-backend-calldata-packets.md](examples.d/mutation-kills-backend-calldata-packets.md) |  |
