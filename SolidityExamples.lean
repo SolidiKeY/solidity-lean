@@ -933,6 +933,7 @@ import Solidity.Examples.MutationKills.OverrideValidation
 import Solidity.Examples.MutationKills.MachineSpec
 import Solidity.Examples.MutationKills.LabelledOld
 import Solidity.Examples.MutationKills.SpecPredicates
+import Solidity.Examples.MutationKills.MappingSums
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.MutationKills.CoreSyntax
