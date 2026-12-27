@@ -9,16 +9,17 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.codings_conditions": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.codings_kept": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.reason": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.own": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.unchecked": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean:Solidity.ElabKnotLaws.RankClosed.StatementCodings.sum_raised": [
   "Quot.sound",
   "propext"
  ]
