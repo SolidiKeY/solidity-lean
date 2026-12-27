@@ -193,6 +193,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LabelledOld
+import Solidity.Goals.Loops
 import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
@@ -212,8 +213,7 @@ import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExternalReturnDataV2
 import Solidity.Semantics.Panic.Run.UpdateProofs
 import Solidity.Semantics.Surface.Checks
-import Solidity.Semantics.Surface.LowerCorrect.ForTarget
-import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
+import Solidity.Semantics.Surface.LowerCorrect
 import Solidity.Semantics.Surface.RunFuel
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.LoopReturnClosed
