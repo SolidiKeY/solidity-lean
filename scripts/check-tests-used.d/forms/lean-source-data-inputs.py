@@ -4433,6 +4433,29 @@ for _lsdv2_doc_case in (243, 247):
                   for frame in _lsdv2_doc_entry['bindings']])
 
 
+# The pin fragments became the walker's only record. Refresh its blob, frame lines,
+# revision and that one sentence; selectors, sources and fragment pins are unchanged.
+_LSDV2_PIN_BLOB = 'a1d4f46a93ef51265963e2669f6e0e75f517275c'
+_LSDV2_PIN_LINES = {24: 27, 25: 28, 28: 196, 78: 80, 226: 235, 237: 246, 242: 251, 259: 268, 260: 269, 261: 270, 268: 274, 269: 276}
+
+
+def _lsdv2_pin_frame(frame):
+    if frame['path'] != H62_LSDV2_PIN_DRIVER: return dict(frame)
+    return dict(frame, blob=_LSDV2_PIN_BLOB, line=_LSDV2_PIN_LINES[frame['line']])
+
+
+for _lsdv2_pin_case, _lsdv2_pin_entry in list(H62_LSDV2_REVIEWED.items()):
+    if _lsdv2_pin_entry['driver']['path'] != H62_LSDV2_PIN_DRIVER: continue
+    _lsdv2_pin_purpose = _lsdv2_pin_entry['purpose'].replace(
+        'this fragment is provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json.',
+        'the reviewed walker checks the validated union of the tracked pin fragments, this one included.')
+    if _lsdv2_pin_purpose == _lsdv2_pin_entry['purpose']: raise ValueError('unrefreshed H62 source-data v2 pin purpose')
+    H62_LSDV2_REVIEWED[_lsdv2_pin_case] = dict(
+        _lsdv2_pin_entry, input_revision='444c1d8afb25b66a1dc6469e4db52823ec3044b3',
+        driver=_lsdv2_pin_frame(_lsdv2_pin_entry['driver']),
+        bindings=[_lsdv2_pin_frame(frame) for frame in _lsdv2_pin_entry['bindings']], purpose=_lsdv2_pin_purpose)
+
+
 def _lsdv2_shared(name): return globals()[name]
 
 
@@ -4672,7 +4695,7 @@ def _lsdv2_pin_controls(env):
     files = {p: classifier['git'](original_root, 'cat-file', 'blob', b).decode('utf8') for p, b in trusted}
     target, child = 'tests/lsdv2_recorded.lean', 'tests/lsdv2_unselected.lean'
     pin = "/-- info: 'Foo.a' depends on axioms: [propext] -/\n#guard_msgs in\n#print axioms Foo.a\n"
-    inventory = _lsdv2_shared('AXPIN_INVENTORY')
+    inventory = 'scripts/axiom-pins/recorded.json'
     files.update({target: pin, child: pin,
         inventory: _lsdv2_shared('json').dumps({target + ':Foo.a': ['propext']}),
         '.github/workflows/lsdv2.yml': 'jobs:\n  t:\n    steps:\n      - run: node ' + walker + '\n'})
