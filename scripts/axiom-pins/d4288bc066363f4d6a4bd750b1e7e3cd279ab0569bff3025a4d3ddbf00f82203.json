@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.breaks_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.claim_dropped": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.claim_never_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.claim_not_inductive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.gap_unreachable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.init_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.kept_inductive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.kept_three": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.most": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.stop_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/InitFlag.lean:Solidity.Examples.InvariantCandidates.InitFlag.stopped_limit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
