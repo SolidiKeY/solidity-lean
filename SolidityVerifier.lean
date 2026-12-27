@@ -206,8 +206,11 @@ import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
+import Solidity.Language.FixedPoint.Conformance
+import Solidity.Language.FixedPoint.Storage
 import Solidity.LeanInventory.Sound
 import Solidity.MachineSpec.Exact
+import Solidity.Precompiles.Osaka
 import Solidity.PredicateSpec.Meaning
 import Solidity.Roadmap.Controls
 import Solidity.Roadmap.V16.Relational
@@ -286,6 +289,7 @@ import Solidity.Theory.Mutability.Payable
 import Solidity.Theory.Reachable.CallerModel
 import Solidity.TokenSpec.Conservation
 import Solidity.TokenSpec.Obligation
+import Solidity.TokenSpec.OldKept
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 import Solidity.Tools.DifferentialObservationV2.StateWire
@@ -298,3 +302,4 @@ import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.SmtRefute.Run
 import Solidity.Tools.SolCases
 import Solidity.Tools.Verify
+import Solidity.Typing.CleanTailFlow.Accepts
