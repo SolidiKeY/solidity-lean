@@ -130,26 +130,9 @@ theorem prepared_peak {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ 
 
 omit [FreshNames] in
 /-- A call that `StmtDecreases.requests` lists has at most the value of the expression. -/
-theorem requests_le (e r : RawExpr) (hr : r ∈ requests C e) : g r ≤ g e := by
-  cases e with
-  | call => cases List.mem_singleton.mp hr; exact Nat.le_refl _
-  | named f ns as =>
-    cases List.mem_singleton.mp hr
-    exact TryPushCodings.requests_le (C := C) (R := Eq) h (fun _ _ eq => eq ▸ Nat.le_refl _)
-      (.named f ns as)
-  | field a | unop _ a | incDec _ a | newArr _ a =>
-    exact Nat.le_trans (requests_le a r hr) (h.mem (by simp [RawExpr.parts]))
-  | index a b | binop _ a b =>
-    rcases List.mem_append.mp hr with q | q
-    · exact Nat.le_trans (requests_le a r q) (h.mem (by simp [RawExpr.parts]))
-    · exact Nat.le_trans (requests_le b r q) (h.mem (by simp [RawExpr.parts]))
-  | modular _ a b c =>
-    rcases List.mem_append.mp hr with q | q
-    · exact Nat.le_trans (requests_le a r q) (h.mem (by simp [RawExpr.parts]))
-    rcases List.mem_append.mp q with q | q
-    · exact Nat.le_trans (requests_le b r q) (h.mem (by simp [RawExpr.parts]))
-    · exact Nat.le_trans (requests_le c r q) (h.mem (by simp [RawExpr.parts]))
-  | _ => cases hr
+theorem requests_le (e r : RawExpr) (hr : r ∈ requests C e) : g r ≤ g e :=
+  TryPushCodings.requests_le (C := C) (R := Eq) h (fun _ _ eq => Nat.le_of_eq (congrArg g eq.symm))
+    (ReceiverPushDecreases.requests_mem e r hr)
 
 /-- **The requests that the field `own` of `StmtBounds` compares** are at most the statement. -/
 theorem own_le {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ s s') :
