@@ -1000,7 +1000,11 @@ import Solidity.Examples.RedTeam.Hunt.CalculusCalls
 import Solidity.Examples.RedTeam.Hunt.CalculusStorage
 import Solidity.Examples.RedTeam.Hunt.CallPatterns
 import Solidity.Examples.RedTeam.Hunt.CallSummaries
+import Solidity.Examples.RedTeam.Hunt.CompiledControlFlow
 import Solidity.Examples.RedTeam.Hunt.ContractLifetime
+import Solidity.Examples.RedTeam.Hunt.Creation
+import Solidity.Examples.RedTeam.Hunt.EntryPoints
+import Solidity.Examples.RedTeam.Hunt.EventsErrors
 import Solidity.Examples.RedTeam.Hunt.FrontendImport
 import Solidity.Examples.RedTeam.Hunt.InheritanceOverrides
 import Solidity.Examples.RedTeam.Hunt.InvariantFilter
@@ -1011,6 +1015,7 @@ import Solidity.Examples.RedTeam.Hunt.StorageLayout
 import Solidity.Examples.RedTeam.Hunt.SumInvariants
 import Solidity.Examples.RedTeam.Hunt.SurfaceSyntax
 import Solidity.Examples.RedTeam.Hunt.TotalSpecs
+import Solidity.Examples.RedTeam.Hunt.UserValueTypes
 import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent

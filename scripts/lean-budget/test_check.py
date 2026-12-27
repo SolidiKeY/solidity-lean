@@ -484,6 +484,7 @@ class Globs(unittest.TestCase):
                                              "e4-hash-bridge", "t0-endpoint-total", "e2a-lower-total",
                                              "e2b-loops-producer", "yv1-yul-layout-view",
                                              "finish-intrinsic-session", "finish-lowering-sim", "finish-panic",
+                                             "h14366-side-batch-h",
                                              "finish-line", "finish-yul-layout", "calls-program-bridge",
                                              "o1-optimizer-domain", "yul-stateful-run", "x1ae-h62-native-checks-entrypoint-rest", "ls3u-power-capture-relational-controls"})
         self.assertEqual(CFG["steps"]["ls3u-power-capture-relational-controls"], ["Solidity/Examples/Lowering/Sim/UncheckedV2/PowerCaptureRelationalControls.lean"])
@@ -491,6 +492,7 @@ class Globs(unittest.TestCase):
         self.assertEqual(CFG["steps"]["yv1-yul-layout-view"], ["Solidity/Yul/Layout/**"])
         self.assertEqual(CFG["steps"]["finish-intrinsic-session"], ["Solidity/Correctness/IntrinsicSession/**", "Solidity/Semantics/IntrinsicSession/**"])
         self.assertEqual(CFG["steps"]["finish-lowering-sim"], ["Solidity/Correctness/Lowering/Sim/**"])
+        self.assertEqual(CFG["steps"]["h14366-side-batch-h"], ["Solidity/Examples/RedTeam/Hunt/CompiledControlFlow.lean", "Solidity/Examples/RedTeam/Hunt/Creation.lean", "Solidity/Examples/RedTeam/Hunt/EntryPoints.lean", "Solidity/Examples/RedTeam/Hunt/EventsErrors.lean", "Solidity/Examples/RedTeam/Hunt/UserValueTypes.lean"])
         self.assertEqual(CFG["steps"]["finish-panic"], ["Solidity/Correctness/Panic/**"])
         self.assertEqual(CFG["steps"]["finish-line"], ["Solidity/Finish/**"])
         self.assertEqual(CFG["steps"]["finish-yul-layout"], ["Solidity/Yul/Layout/**"])

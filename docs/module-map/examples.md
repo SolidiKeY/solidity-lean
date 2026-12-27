@@ -423,6 +423,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Hunt/CalculusArithmetic.lean` | [rh-calculus-arithmetic.md](examples.d/rh-calculus-arithmetic.md) |  |
 | `Examples/RedTeam/Hunt/CalculusStorage.lean` | [rh-calculus-storage.md](examples.d/rh-calculus-storage.md) |  |
 | `Examples/RedTeam/Hunt/CallPatterns.lean` | [rh-call-patterns.md](examples.d/rh-call-patterns.md) |  |
+| `Examples/RedTeam/Hunt/Creation.lean` | [rh-creation.md](examples.d/rh-creation.md) |  |
 | `Examples/RedTeam/Hunt/RefutationReplay.lean` | [rh-refutation-replay.md](examples.d/rh-refutation-replay.md) |  |
 | `Examples/RedTeam/Hunt/TotalSpecs.lean` | [rh-total-specs.md](examples.d/rh-total-specs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
