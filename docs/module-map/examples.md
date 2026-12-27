@@ -395,11 +395,18 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MachineSpec/Purchase.lean` | [ms4b-purchase-machine.md](examples.d/ms4b-purchase-machine.md) |  |
 | `Examples/MachineSpec/RefundEscrow.lean` | [ms6a-refund-escrow-machine.md](examples.d/ms6a-refund-escrow-machine.md) |  |
 | `Examples/MachineSpec/EnglishAuction.lean` | [ms6b-english-auction-machine.md](examples.d/ms6b-english-auction-machine.md) |  |
+| `Examples/MutationKills/BackendCreation.lean` | [mu-backend-creation.md](examples.d/mu-backend-creation.md) |  |
+| `Examples/MutationKills/BackendInternalDispatch.lean` | [mu-backend-internal-dispatch.md](examples.d/mu-backend-internal-dispatch.md) |  |
+| `Examples/MutationKills/BackendTransient.lean` | [mu-backend-transient.md](examples.d/mu-backend-transient.md) |  |
 | `Examples/MutationKills/CalcMemRead.lean` | [mu-calc-mem-read.md](examples.d/mu-calc-mem-read.md) |  |
 | `Examples/MutationKills/CalcRuleSyntax.lean` | [mu-calc-rule-syntax.md](examples.d/mu-calc-rule-syntax.md) |  |
 | `Examples/MutationKills/CertificateCheck.lean` | [mu-certificate-check.md](examples.d/mu-certificate-check.md) |  |
 | `Examples/MutationKills/CoreSyntax.lean` | [mu-core-syntax.md](examples.d/mu-core-syntax.md) |  |
+| `Examples/MutationKills/ElabAbiGenerators.lean` | [mu-elab-abi-generators.md](examples.d/mu-elab-abi-generators.md) |  |
+| `Examples/MutationKills/ElabModifiersReturns.lean` | [mu-elab-modifiers-returns.md](examples.d/mu-elab-modifiers-returns.md) |  |
 | `Examples/MutationKills/ElabSurface.lean` | [mu-elab-surface.md](examples.d/mu-elab-surface.md) |  |
+| `Examples/MutationKills/FrontendCallMetadata.lean` | [mu-frontend-call-metadata.md](examples.d/mu-frontend-call-metadata.md) |  |
+| `Examples/MutationKills/FrontendExprStmt.lean` | [mu-frontend-expr-stmt.md](examples.d/mu-frontend-expr-stmt.md) |  |
 | `Examples/MutationKills/GhostState.lean` | [mu-ghost-state.md](examples.d/mu-ghost-state.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/LabelledOld.lean` | [mu-labelled-old.md](examples.d/mu-labelled-old.md) |  |
@@ -407,6 +414,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/OverrideValidation.lean` | [mu-override-validation.md](examples.d/mu-override-validation.md) |  |
 | `Examples/MutationKills/SpecPredicates.lean` | [mu-spec-predicates.md](examples.d/mu-spec-predicates.md) |  |
 | `Examples/MutationKills/StorageLayout.lean` | [mu-storage-layout.md](examples.d/mu-storage-layout.md) |  |
+| `Examples/MutationKills/BackendFailurePackets.lean` | [mutation-kills-backend-failure-packets.md](examples.d/mutation-kills-backend-failure-packets.md) |  |
 | `Examples/MutationKills/CallPatterns.lean` | [mutation-kills-call-patterns.md](examples.d/mutation-kills-call-patterns.md) |  |
 | `Examples/MutationKills/CallerModel.lean` | [mutation-kills-caller-model.md](examples.d/mutation-kills-caller-model.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
