@@ -345,14 +345,9 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.Abrupt
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
-import Solidity.Examples.MutationKills.BackendCreation
-import Solidity.Examples.MutationKills.BackendFailurePackets
-import Solidity.Examples.MutationKills.BackendInternalDispatch
 import Solidity.Examples.MutationKills.BackendScalar
 import Solidity.Examples.MutationKills.BackendSelection
-import Solidity.Examples.MutationKills.BackendTransient
 import Solidity.Examples.MutationKills.BackendWorldCalls
-import Solidity.Examples.MutationKills.FrontendCallMetadata
 import Solidity.Examples.MutationKills.ProgressFragment
 import Solidity.Examples.MutationKills.SemNondeterminism
 import Solidity.Examples.MutationKills.YulJsonChecks
@@ -362,8 +357,6 @@ import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
 import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Hunt.BackendCompiler
-import Solidity.Examples.RedTeam.Hunt.DifferentialObservation
-import Solidity.Examples.RedTeam.Hunt.IrReader
 import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.InFragmentNames

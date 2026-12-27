@@ -919,12 +919,8 @@ import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeCountermodel
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MemoryStructWitness
-import Solidity.Examples.MutationKills.BackendCreation
-import Solidity.Examples.MutationKills.BackendFailurePackets
-import Solidity.Examples.MutationKills.BackendInternalDispatch
 import Solidity.Examples.MutationKills.BackendScalar
 import Solidity.Examples.MutationKills.BackendSelection
-import Solidity.Examples.MutationKills.BackendTransient
 import Solidity.Examples.MutationKills.BackendWorldCalls
 import Solidity.Examples.MutationKills.CallSummaries
 import Solidity.Examples.MutationKills.CheckedFrontend
@@ -932,9 +928,7 @@ import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.ElabSurface
 import Solidity.Examples.MutationKills.FastMode
 import Solidity.Examples.MutationKills.FixedPoint
-import Solidity.Examples.MutationKills.FrontendCallMetadata
 import Solidity.Examples.MutationKills.FrontendConstants
-import Solidity.Examples.MutationKills.FrontendExprStmt
 import Solidity.Examples.MutationKills.GoalPinChecker
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.ProgressFragment
@@ -999,8 +993,6 @@ import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
 import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Hunt.CallPatterns
-import Solidity.Examples.RedTeam.Hunt.DifferentialObservation
-import Solidity.Examples.RedTeam.Hunt.IrReader
 import Solidity.Examples.RedTeam.Hunt.Mutability
 import Solidity.Examples.RedTeam.Hunt.PartialVerification
 import Solidity.Examples.RedTeam.Hunt.RecursiveMeasures

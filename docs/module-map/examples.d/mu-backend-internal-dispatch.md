@@ -1,1 +1,0 @@
-| `Examples/MutationKills/BackendInternalDispatch.lean` | Laws of the internal dispatch table, function-value words and calldata packet tables that fail under one-change mutants of their definitions which no existing theorem statement excluded |

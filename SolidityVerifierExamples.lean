@@ -275,7 +275,6 @@ import Solidity.Examples.MutationKills.ElabSurface
 import Solidity.Examples.MutationKills.FastMode
 import Solidity.Examples.MutationKills.FixedPoint
 import Solidity.Examples.MutationKills.FrontendConstants
-import Solidity.Examples.MutationKills.FrontendExprStmt
 import Solidity.Examples.MutationKills.GoalPinChecker
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns

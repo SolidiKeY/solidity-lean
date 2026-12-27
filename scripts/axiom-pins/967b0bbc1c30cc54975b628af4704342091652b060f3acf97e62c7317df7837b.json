@@ -1,9 +1,0 @@
-{
- "Solidity/Examples/MutationKills/FrontendExprStmt.lean:Solidity.MutationKillsFrontendExprStmt.compound_iff": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/FrontendExprStmt.lean:Solidity.MutationKillsFrontendExprStmt.valueCall?_sound": [
-  "Quot.sound",
-  "propext"
- ]
-}
