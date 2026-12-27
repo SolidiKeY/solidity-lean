@@ -79,17 +79,6 @@ theorem pass_list {F : RawExpr → Except String RawExpr} (args outs : List RawE
     cases h
     exact .cons (hf a List.mem_cons_self b hb) (ih bs (fun x hx => hf x (List.mem_cons_of_mem _ hx)) hs)
 
-omit [Ranks] in
-/-- Preserving numeric right operands prevents an operator from gaining an outer layer. -/
-theorem outer_of_preserves_num (op : BinOp) {b b' : RawExpr}
-    (num : ∀ k, b = .num k → b' = .num k) :
-    outer op b' = true → outer op b = true := by
-  intro r
-  cases op <;> first | rfl | cases r | skip
-  cases b <;> first | rfl | skip
-  rw [num _ rfl] at r
-  exact r
-
 section
 variable (hP : 1 ≤ P)
 include hP
@@ -173,7 +162,11 @@ theorem Pass.binop {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b
     have := ha.codecs_le
     have := hb.codecs_le
     simp only [nest, codec_eqs, layer] at *
-    have real := outer_of_preserves_num op num
+    have real : outer op b' = true → outer op b = true := by
+      intro r
+      cases op <;> first | rfl | cases r | skip
+      cases b <;> first | rfl | skip
+      rw [num _ rfl] at r; exact r
     have ha := ha.at (N := N) (by omega)
     have hb := hb.at (N := N) (by omega)
     have hm := max2 ha.2 hb.2
