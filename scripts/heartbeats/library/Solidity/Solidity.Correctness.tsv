@@ -75,6 +75,7 @@ Elab.KnotStable.RankClosed.Dispatch	93008	c06a57018b78f631
 Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCodings	58691	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
+Elab.KnotStable.RankClosed.FreshCallValue	74156	c06a57018b78f631
 Elab.KnotStable.RankClosed.LexLift	9223	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopCodings	287714	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopPayment	189653	c06a57018b78f631
