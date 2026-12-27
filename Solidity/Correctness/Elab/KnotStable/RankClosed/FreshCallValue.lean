@@ -4,27 +4,21 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 /-! The Call arm at an undeclared `#callValue` when a fresh name spells `#callValue`.
 `Dispatch.outsideAgree` excludes such a `FreshNames`; the goal does not (`fresh_callValue`).
 
-* **What the capture reaches.** The capture of `#callValue(e, as…)` takes the fresh name of the
-  current counter and calls `as…` through it (`selection_run`). A branch that calls
-  `#callValue(as…)` comes from that clash only; the call has one argument less, at the parent's
-  scope with `top` cleared (`self_run`). No candidate of the memory dispatch is `#callValue`
-  (`memory_avoids`). Without a capture, a local named `#callValue` as `e` reaches `#callValue(as…)`
-  too; `Dispatch.named` bounds that call.
-* **The inequality** `CapturePays p`: the statement `#callValue(as…)` lies below the parent
-  `#callValue(e, as…)`. It is about the potential, raw syntax and the scope, in any well-founded
-  order. A second hypothesis is needed for `OutsideAgree` at every `FreshNames`: the other bounds
-  and callees (`outsideAgree_of_bounds`), or the landed comparisons `Keeps` (sufficient, not
-  minimal; `outsideAgree_of_keeps`).
-* **The landed `potential` does not pay** unless `e` outweighs `as` (`landed_short`): with a clash
-  the cut agreement fails at some knot, in every contract (`landed_disagrees`). That knot is not
-  the measured one, so `OutsideAgree` at `potential` is neither proved nor refuted for such names.
-  This refutes a route, not `Solidity.Goals.elabKernelTotal`.
-* **A potential that pays**: `refined C`, the landed one on a finer scale. `outsideAgree_refined`
-  proves `OutsideAgree` there for every `FreshNames` and contract.
+* **What the capture reaches.** Unless it runs the memory dispatch (`memoryCall`), `#callValue(e, as…)`
+  captures `e` exactly in the contexts of `Selects` (`selection_run`, `select_captures`), under the
+  current fresh name. At a clash it calls `#callValue(as…)`, one argument less (`self_run`), only if
+  the capture's declaration succeeds, in the locals this leaves, with `top` cleared (`branch_run`).
+* **The inequality** `CapturePays C p`: below the top, if some context captures `e`, the statement
+  `#callValue(as…)` lies below `#callValue(e, as…)`. With the landed comparisons `Keeps`, in any
+  well-founded order, it gives `OutsideAgree` for every `FreshNames` (`outsideAgree_of_keeps`). It
+  is the smallest one: at a clash, given `Keeps`, it is equivalent to the cut agreement of these
+  parents at every knot (`capturePays_iff`).
+* **The landed `potential` does not pay** (`landed_short`): at a clash the agreement fails at some
+  knot, in every contract (`landed_disagrees`). That knot is not the measured one, so `OutsideAgree`
+  at `potential` stays open there: this refutes a route, not the goal. A finer scale of it,
+  `refined C`, pays (`outsideAgree_refined`).
 
-`CapturePays` asks for every `e` and both values of `top`, as `CallValueBounds` does. The runs need
-it for a typed `e` only. Below the top it is necessary at any knot where the parent succeeds with
-a result and agrees with its cut (`pays_of_agree`). No theorem here proves `Solidity.Goals.elabKernelTotal`. -/
+No theorem here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankClosed.FreshCallValue
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional
 open RankPotential RankCompose CallArm
@@ -36,125 +30,176 @@ variable {C : Contract} {sc : ElabScope} {e : RawExpr} {as : List RawExpr}
 abbrev Undeclared (sc : ElabScope) : Prop := sc.funs.all (·.1 != callValueName) = true
 
 /-! ## What the capture reaches -/
-
 /-- `Returned` through a bind, with the state between. -/
 private theorem bind_inv {β γ : Type} {x : ElabM β} {f : β → ElabM γ} {st st' : ECtx × Nat}
     {memo memo' : CallMemo} {v : γ} (h : Returned (x >>= f) sc st memo v st' memo') :
     ∃ a s m, Returned x sc st memo a s m ∧ Returned (f a) sc s m v st' memo' := by
-  change (x sc st memo).bind (fun r => f r.1.1 sc r.1.2 r.2) = _ at h
-  unfold Returned
-  cases hx : x sc st memo with
-  | error => rw [hx] at h; cases h
-  | ok r => rw [hx] at h; exact ⟨_, _, _, rfl, h⟩
+  have ⟨⟨⟨a, s⟩, m⟩, hx, hf⟩ := bind_ok (x := x sc st memo) (f := fun r => f r.1.1 sc r.1.2 r.2) h
+  exact ⟨a, s, m, hx, hf⟩
+
+/-- A bind whose first stage returns. -/
+private theorem bind_val {β γ : Type} {x : ElabM β} {f : β → ElabM γ} {st st' : ECtx × Nat}
+    {memo memo' : CallMemo} {a : β} (h : Returned x sc st memo a st' memo') :
+    (x >>= f) sc st memo = f a sc st' memo' := by
+  change (x sc st memo).bind _ = _
+  rw [h]; rfl
+
+private theorem ctx_bind {γ : Type} (f : ECtx → ElabM γ) (st : ECtx × Nat) (memo : CallMemo) :
+    (ctx >>= f) sc st memo = f st.1 sc st memo := rfl
+private theorem read_bind {γ : Type} (f : ElabScope → ElabM γ) (st : ECtx × Nat) (memo : CallMemo) :
+    (read >>= f) sc st memo = f sc sc st memo := rfl
+
+/-- **How the branch runs its capture `d` and its call `c`**, for any statement producer: `d` at
+the parent's scope with `top` cleared; only if it succeeds, `c` at the same scope, from the locals
+and the counter that `d` leaves. The locals of the branch are dropped at its end. -/
+theorem branch_run (stmt : RawStmt → ElabM (SProg C)) (d c : RawStmt)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    elabBranchWith C stmt [d, c] sc st memo =
+      (stmt d { sc with top := false } st memo).bind fun ((P, s), m) =>
+        (stmt c { sc with top := false } s m).bind fun ((Q, s'), m') =>
+          .ok ((P ++ (Q ++ []), (st.1, s'.2)), m') := by
+  change Except.bind (Except.bind (stmt d _ st memo) _) _ = _
+  cases stmt d { sc with top := false } st memo with
+  | error => rfl
+  | ok r =>
+    change Except.bind (Except.bind (Except.bind (stmt c _ r.1.2 r.2) _) _) _ = _
+    cases h : stmt c { sc with top := false } r.1.2 r.2 <;> simp only [Except.bind, h] <;> rfl
 
 variable [FreshNames] {st st₁ : ECtx × Nat} {memo m₁ : CallMemo} {ss : List RawStmt} {Γ : ECtx}
+
+omit [FreshNames] in
+private theorem declare_run (x : Name) (T : LocalTy) (st : ECtx × Nat) (memo : CallMemo) :
+    declare C x T sc st memo =
+      (checkFresh C st.1 x).bind fun _ => .ok (((), ((x, T) :: st.1, st.2)), memo) := by
+  unfold declare
+  rw [bind_val (x := get) (a := st) (st' := st) (memo' := memo) (by rfl)]
+  cases h : checkFresh C st.1 x <;> dsimp only <;> rw [h] <;> rfl
+
+/-- The context `Γ` captures `e` as a callee in the scope `sc`: `e` has the function type `ty`, is
+no function member `r.g` and no name that is called directly, and a new result local is fresh. -/
+structure Selects (C : Contract) (sc : ElabScope) (e : RawExpr) (res : Option (Var × PrimTy))
+    (rn : Bool) (Γ : ECtx) (ty : String) : Prop where
+  typed : fnTyOfExpr C Γ e = some ty
+  member : extMember? C Γ e = none
+  name : ∀ g, e = .name g → sc.funs.any (·.1 == g) = false ∧ fnTyOf? C Γ g = none
+  result : ∀ x q, rn = true → res = some (x, q) → checkFresh C Γ (toString x) = .ok ()
+
+/-- The locals a branch starts in: `Γ`, with the result local if it is new. -/
+def branchLocals (res : Option (Var × PrimTy)) (w : Nat) (rn : Bool) (Γ : ECtx) : ECtx :=
+  match rn, res with
+  | true, some (x, q) => (toString x, .val q w) :: Γ
+  | _, _ => Γ
+
+/-- The selection at a callee that is no function member and not called directly. -/
+private theorem select_eq (member : extMember? C st.1 e = none)
+    (name : ∀ g, e = .name g → sc.funs.any (·.1 == g) = false ∧ fnTyOf? C st.1 g = none) :
+    callValueSelect C e as res w rn sc st memo = match fnTyOfExpr C st.1 e with
+      | none => .error s!"{e.toStr}(…): the callee is not a function value"
+      | some ty => ((match rn, res with
+          | true, some (x, q) => declare C (toString x) (.val q w)
+          | _, _ => pure ()) >>= fun _ => pure (Sum.inr ([RawStmt.decl (.named ty) (seName st.2)
+            (some e), candidateCall res as (seName st.2)], st.1))) sc (st.1, st.2 + 1) memo := by
+  unfold callValueSelect; dsimp only; split
+  all_goals
+    try
+      rw [read_bind, ctx_bind, if_neg (by simp [name _ rfl])]
+    rw [pure_bind, ctx_bind, member]
+    dsimp only
+    cases fnTyOfExpr C st.1 _ with
+    | none => rfl
+    | some ty => rcases res with _ | ⟨x, q⟩ <;> cases rn <;> rfl
 
 /-- **Every selection that generates a branch**, with its state: the capture of `e` under the
 fresh name of the *current* counter and the call through it, or one external call. -/
 theorem selection_run
     (run : Returned (callValueSelect C e as res w rn) sc st memo (.inr (ss, Γ)) st₁ m₁) :
-    ((∀ g, e = .name g → sc.funs.any (·.1 == g) = false ∧ fnTyOf? C st.1 g = none) ∧
-      ∃ ty, fnTyOfExpr C st.1 e = some ty ∧ ss =
-        [.decl (.named ty) (seName st.2) (some e), candidateCall res as (seName st.2)]) ∨
+    (∃ ty, Selects C sc e res rn st.1 ty ∧ st₁ = (branchLocals res w rn st.1, st.2 + 1) ∧
+      ss = [.decl (.named ty) (seName st.2) (some e), candidateCall res as (seName st.2)]) ∨
     (∃ r r' g s, e = .field r g ∧ (r' = r ∨ r' = .env .selfAddress) ∧
       GeneratedExtCall r' g as s ∧ ss = [s]) := by
-  have shape := callValueSelect_out C ⟨_, _, _, _, run⟩
-  unfold callValueSelect at run
-  dsimp -zeta only at run
-  extract_lets finish branch at run
-  have hf {ts s m} (h : Returned (finish ts) sc s m (.inr (ss, Γ)) st₁ m₁) : ss = ts := by
-    dsimp only [finish] at h
-    obtain ⟨_, _, _, _, h⟩ := bind_inv h
-    cases rn <;> rcases res with _ | ⟨x, q⟩ <;> dsimp only at h
-    all_goals first
-      | (cases h; rfl)
-      | (obtain ⟨_, _, _, _, h⟩ := bind_inv h; cases h; rfl)
-  have ⟨name, h⟩ : (∀ g, e = .name g → sc.funs.any (·.1 == g) = false ∧ fnTyOf? C st.1 g = none) ∧
-      Returned (branch PUnit.unit) sc st memo (.inr (ss, Γ)) st₁ m₁ := by
-    split at run
-    · obtain ⟨_, _, _, hg, run⟩ := bind_inv run
-      cases hg
-      obtain ⟨_, _, _, hg, run⟩ := bind_inv run
-      cases hg
-      split at run
-      · cases run
-      · rename_i free
-        rw [Bool.or_eq_true, not_or, Bool.not_eq_true, Bool.not_eq_true, Option.isSome_eq_false_iff,
-          Option.isNone_iff_eq_none] at free
-        exact ⟨by rintro _ ⟨⟩; exact free, run⟩
-    · rename_i other
-      exact ⟨fun g h => absurd h (other g), run⟩
-  dsimp -zeta only [branch] at h
-  obtain ⟨_, _, _, hg, h⟩ := bind_inv h
-  cases hg
-  split at h
-  · split at h
-    · obtain ⟨_, _, _, _, h⟩ := bind_inv h
-      obtain ⟨_, _, _, _, h⟩ := bind_inv h
-      rcases shape with ⟨_, _, two⟩ | ext
-      · cases (hf h).symm.trans two
-      · exact .inr ext
-    · obtain ⟨_, _, _, hg, _⟩ := bind_inv h
-      cases hg
-  · split at h
+  have name : ∀ g, e = .name g → sc.funs.any (·.1 == g) = false ∧ fnTyOf? C st.1 g = none := by
+    rintro g rfl
+    refine Decidable.byContradiction fun direct => ?_
+    unfold Returned callValueSelect at run
+    dsimp only at run
+    rw [read_bind, ctx_bind, if_pos (by
+      cases h : sc.funs.any (·.1 == g) <;> cases h' : fnTyOf? C st.1 g <;> simp_all)] at run
+    cases run
+  cases member : extMember? C st.1 e with
+  | none =>
+    rw [Returned, select_eq member name] at run
+    split at run; · cases run
     · rename_i ty typed
-      obtain ⟨_, _, _, hg, h⟩ := bind_inv h
-      cases hg
-      obtain rfl := hf h
-      exact .inl ⟨name, ty, typed, by cases res <;> rfl⟩
-    · obtain ⟨_, _, _, hg, _⟩ := bind_inv h
-      cases hg
+      obtain ⟨_, _, _, new, run⟩ := bind_inv run
+      cases run
+      rcases res with _ | ⟨x, q⟩ <;> cases rn <;>
+        try (cases new; exact .inl ⟨ty, ⟨typed, member, name, nofun⟩, rfl, rfl⟩)
+      obtain ⟨_, fresh, new⟩ := bind_ok ((declare_run ..).symm.trans new)
+      cases new
+      exact .inl ⟨ty, ⟨typed, member, name, by rintro _ _ - ⟨⟩; exact fresh⟩, rfl, rfl⟩
+  | some m =>
+    rcases callValueSelect_out C ⟨_, _, _, _, run⟩ with ⟨ty, j, two⟩ | ext
+    · unfold Returned callValueSelect at run
+      dsimp only at run
+      split at run
+      · cases member
+      rw [pure_bind, ctx_bind, member] at run
+      dsimp only at run
+      cases found : lookupBy m.2 C.funs <;> rw [found] at run
+      · obtain ⟨_, _, _, h, _⟩ := bind_inv run; cases h
+      obtain ⟨_, _, _, _, run⟩ := bind_inv run
+      obtain ⟨_, _, _, _, run⟩ := bind_inv run
+      rcases res with _ | ⟨x, q⟩ <;> cases rn <;> try (cases run; cases two)
+      obtain ⟨_, _, _, _, run⟩ := bind_inv (x := declare C (toString x) (.val q w))
+        (f := fun _ => pure _) run
+      cases run; cases two
+    · exact .inr ext
 
-/-- One counter at most spells `#callValue`. -/
-theorem clash_unique {i j : Nat} (hi : seName i = callValueName) (hj : seName j = callValueName) :
-    i = j := by
-  have read := (FreshNames.roundTrip "se" (by simp) i).symm.trans
-    ((congrArg FreshNames.parse (hi.trans hj.symm)).trans (FreshNames.roundTrip "se" (by simp) j))
-  cases read; rfl
+/-- The converse: every context that `Selects` describes captures `e`, at every counter. -/
+theorem select_captures {ty : String} {n : Nat} (h : Selects C sc e res rn Γ ty) :
+    Returned (callValueSelect C e as res w rn) sc (Γ, n) memo
+      (.inr ([.decl (.named ty) (seName n) (some e), candidateCall res as (seName n)], Γ))
+      (branchLocals res w rn Γ, n + 1) memo := by
+  rw [Returned, select_eq h.member h.name]
+  simp only [h.typed]
+  rcases res with _ | ⟨x, q⟩ <;> cases rn <;> try rfl
+  exact bind_val ((declare_run _ _ _ _).trans (by rw [h.result x q rfl rfl]; rfl))
 
 /-- **What a parent `#callValue(e, as…)` reaches through a capture named `#callValue`**: the
-clash is at the counter `st.2`, `e` has a function type in the context `st.1` and is no name that
-the selection answers itself, and the branch is the capture and the call `#callValue(as…)`. The
-branch runs with `top` cleared, where `#callValue` is still undeclared; the call has one argument
-less; and no other counter spells `#callValue`. -/
-theorem self_run (h : Undeclared sc)
+clash is at the counter `st.2`, the context `st.1` captures `e`, and the branch is the capture and
+the call `#callValue(as…)`, one argument less. -/
+theorem self_run
     (run : Returned (callValueSelect C e as res w rn) sc st memo (.inr (ss, Γ)) st₁ m₁)
     (self : candidateCall res as callValueName ∈ ss) :
-    seName st.2 = callValueName ∧
-    (∀ g, e = .name g → sc.funs.any (·.1 == g) = false ∧ fnTyOf? C st.1 g = none) ∧
-    (∃ ty, fnTyOfExpr C st.1 e = some ty ∧
-      ss = [.decl (.named ty) callValueName (some e), candidateCall res as callValueName]) ∧
-    Undeclared { sc with top := false } ∧ as.length < (e :: as).length ∧
-    ∀ j, seName j = callValueName → j = st.2 := by
-  rcases selection_run run with ⟨name, ty, typed, rfl⟩ | ⟨_, _, _, _, _, _, ext, rfl⟩
+    seName st.2 = callValueName ∧ as.length < (e :: as).length ∧
+    st₁ = (branchLocals res w rn st.1, st.2 + 1) ∧
+    ∃ ty, Selects C sc e res rn st.1 ty ∧
+      ss = [.decl (.named ty) callValueName (some e), candidateCall res as callValueName] := by
+  rcases selection_run run with ⟨ty, sel, end_, rfl⟩ | ⟨_, _, _, _, _, _, ext, rfl⟩
   · have same : seName st.2 = callValueName := by
       rcases res with _ | ⟨x, q⟩ <;> simp [candidateCall] at self <;> exact self.symm
-    exact ⟨same, name, ⟨ty, typed, by rw [same]⟩, h, Nat.lt_succ_self _,
-      fun _ clash => clash_unique clash same⟩
+    exact ⟨same, Nat.lt_succ_self _, end_, ty, sel, by rw [same]⟩
   · cases List.mem_singleton.mp self
     rcases res with _ | ⟨x, q⟩ <;> cases ext
-
-/-- The candidates of such a parent's memory dispatch are functions in scope, never `#callValue`. -/
-theorem memory_avoids {ty : String} {d : MemoryDispatchInput} (h : Undeclared sc)
-    (run : ElabAgree.Out sc (memoryDispatchPrefix C e ty as) d) :
-    ∀ c ∈ d.cands, c.1 ≠ callValueName := by
-  intro c hc same
-  obtain ⟨_, _, _, _, _, inScope⟩ :=
-    memoryPrefix_out C run (fun _ => True) trivial (fun _ _ => trivial) fun _ => trivial
-  obtain ⟨g, hg, name⟩ := List.any_eq_true.mp (inScope c hc)
-  have := List.all_eq_true.mp h g hg
-  simp_all
 
 /-! ## The inequality -/
 
 variable {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α}
 
-/-- **The inequality.** Where no function in scope is named `#callValue`, the call
-`#callValue(as…)`, written as a captured call is, has a smaller potential than the parent
-`#callValue(e, as…)`. `et3r-rank-open-discharge` must discharge it at the final potential. -/
-def CapturePays (p : Call → ElabScope → α) : Prop :=
+/-- The parent `#callValue(e, …)` runs the memory dispatch in the context `Γ`, not the capture:
+it has no result, and `e` returns a memory reference. -/
+def memoryCall (C : Contract) (Γ : ECtx) (e : RawExpr) (res : Option (Var × PrimTy)) : Bool :=
+  res.isNone && ((fnTyOfExpr C Γ e).bind fnParts?).any fun (_, rs, ext) =>
+    !ext && (match rs with | [r] => fnMemRet C r | _ => false)
+
+/-- **The inequality.** Below the top, where no function in scope is named `#callValue` and some
+context captures `e`, the call `#callValue(as…)`, written as a captured call is, has a smaller
+potential than the parent `#callValue(e, as…)`. At the top the scope component of the rank falls
+by itself. `et3r-rank-open-discharge` must discharge it at the final potential. -/
+def CapturePays (C : Contract) (p : Call → ElabScope → α) : Prop :=
   ∀ (sc : ElabScope) (e : RawExpr) (as : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
-    (rn sf : Bool), Undeclared sc →
+    (rn sf : Bool), Undeclared sc → sc.top = false →
+    (∃ Γ ty, Selects C sc e res rn Γ ty ∧ memoryCall C Γ e res = false) →
     WellFoundedRelation.rel (p (.stmt (candidateCall res as callValueName)) sc)
       (p (.callRet callValueName (e :: as) res w false false rn sf) sc)
 
@@ -165,21 +210,6 @@ abbrev CutAgrees (C : Contract) (p : Call → ElabScope → α) (k : DecodeKnot 
     (sc : ElabScope) : Prop :=
   Agree sc (knotF C k i) (knotF C (cut (ElabV3.weightedRank C p) (ElabV3.weightedRank C p i sc) k) i)
 
-/-- **`OutsideAgree` for every `FreshNames`**, in any well-founded order: from the cut agreement at
-the other callees and the bounds of the parents `#callValue(e, as…)`, whose field `captured`
-contains the instance of `CapturePays` at a clash. -/
-theorem outsideAgree_of_bounds
-    (others : ∀ f args res w t rn sf sc, f ≠ callValueName → sc.funs.all (·.1 != f) = true →
-      CutAgrees C p (knotWith (ElabV3.weightedRank C p) C) (.callRet f args res w t false rn sf) sc)
-    (bounds : ∀ e as res w rn sf sc, Undeclared sc → CallValueBounds C p sc e as res w rn
-      (p (.callRet callValueName (e :: as) res w false false rn sf) sc)) :
-    OutsideAgree C p := fun f args res w t rn sf sc h =>
-  if hf : f = callValueName then by
-    subst hf
-    exact callValue_cut_agree C sc args res w t rn sf p _ fun e as he ht => by
-      subst he ht; exact bounds e as res w rn sf sc h
-  else others f args res w t rn sf sc hf h
-
 /-- `p` keeps the landed comparisons below the calls that are `Outside`: what `potential C` puts
 below such a parent, `p` does too. -/
 def Keeps (C : Contract) (p : Call → ElabScope → α) : Prop :=
@@ -187,36 +217,93 @@ def Keeps (C : Contract) (p : Call → ElabScope → α) : Prop :=
     ∀ i sc', potential C i sc' < callCost C sc f args →
       WellFoundedRelation.rel (p i sc') (p (.callRet f args res w t false rn sf) sc)
 
+private theorem entry_run (rc : ElabRec C) :
+    callValueEntry C rc (e :: as) res w false rn sc st memo =
+      (if memoryCall C st.1 e res then
+        match fnTyOfExpr C st.1 e with
+        | some ty => rc.fnMemoryDispatch e ty as >>= fun P => pure (P.1, none, [])
+        | none => throw "missing memory function type"
+      else rc.callValue e as res w rn >>= fun P => pure (P, none, [])) sc st memo := by
+  unfold callValueEntry
+  simp only [Bool.false_eq_true, if_false, pure_bind]
+  rw [ctx_bind]
+  change (ite (memoryCall C st.1 e res = true) _ _ : ElabM _) sc st memo = _
+  split
+  · rw [ctx_bind]; cases fnTyOfExpr C st.1 e <;> rfl
+  · rfl
+
+/-- **The cut agreement at an undeclared `#callValue(…)`**, at any knot, from the landed
+comparisons and, if a fresh name clashes, the inequality. -/
+theorem callValue_agree (keeps : Keeps C p)
+    (pays : (∃ n, seName n = callValueName) → CapturePays C p) (h : Undeclared sc)
+    (k : DecodeKnot C) (args : List RawExpr) :
+    CutAgrees C p k (.callRet callValueName args res w t false rn sf) sc := by
+  apply elabCallRetWith_agree
+  intro st memo
+  rcases args with _ | ⟨e, as⟩
+  · exact elabCallRetCore_callValue_agree C _ _ sc [] res w t rn sf nofun nofun st memo
+  cases t with
+  | true =>
+    exact elabCallRetCore_callValue_agree C _ _ sc (e :: as) res w true rn sf nofun nofun st memo
+  | false =>
+  refine (elabCallRetCore_callValue C _ sc (e :: as) res w false rn sf st memo).trans
+    (.trans ?_ (elabCallRetCore_callValue C _ sc (e :: as) res w false rn sf st memo).symm)
+  have low {i} := keeps callValueName (e :: as) res w false rn sf sc h i sc
+  have out : Outside sc callValueName false := ⟨rfl, h⟩
+  have room := room_outside (C := C) out (e :: as)
+  rw [entry_run, entry_run]
+  by_cases mem : memoryCall C st.1 e res = true
+  · rw [if_pos mem, if_pos mem]
+    cases fnTyOfExpr C st.1 e with
+    | none => rfl
+    | some ty =>
+      refine bind_at (memory_cut C _ _ k sc e ty as st memo fun d st₁ m₁ ho => ?_) fun _ _ _ _ => rfl
+      obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := memoryPrefix_out C ⟨st, memo, st₁, m₁, ho⟩
+        (Operand (e :: as)) (.inl (by simp)) (fun a ha => .inl (by simp [ha])) fun z => .inr ⟨z, rfl⟩
+      refine ⟨statementsDecrease_of_mem (fun s hs => weighted_rel C (.inl rfl) (fun _ => rfl)
+        (low ?_)) _ _, fun _ _ _ _ => ⟨weighted_rel C (.inl rfl) (fun _ => rfl) (low ?_),
+          fun _ _ _ _ => trivial⟩⟩
+      · rcases List.mem_append.mp hs with hs | hs
+        · exact capture room (h₁ s hs)
+        · cases List.mem_singleton.mp hs; exact destination room _ _
+      · refine RankClosed.memoryChain room _ h₂ h₃ h₅.1 h₅.2 ?_
+        split <;> first | exact .inr rfl | exact .inl rfl
+  rw [if_neg mem, if_neg mem]
+  refine bind_at (value_cut C _ _ k sc e as res w rn st memo fun got st₁ m₁ ho => ?_)
+    fun _ _ _ _ => rfl
+  rcases got with g | ⟨ss, Γ⟩
+  · obtain rfl : e = .name g := callValueSelect_out C ⟨_, _, _, _, ho⟩
+    exact weighted_rel C (.inl rfl) (fun _ => rfl) (low (named out g as))
+  refine statementsDecrease_of_mem (fun s hs => ?_) _ _
+  cases top : sc.top with
+  | true => exact .left _ _ (.left _ _ (by simp only [top]; exact Nat.zero_lt_one))
+  | false =>
+  refine weighted_rel C (.inr rfl) (fun _ => rfl) ?_
+  rcases selection_run ho with ⟨ty, sel, -, rfl⟩ | ⟨r, r', g, s', rfl, hr, ext, rfl⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · exact low (capture room ⟨e, _, _, .inl List.mem_cons_self, .inl rfl⟩)
+    · by_cases clash : seName st.2 = callValueName
+      · rw [clash]
+        exact pays ⟨_, clash⟩ sc e as res w rn sf h top ⟨_, _, sel, Bool.eq_false_iff.mpr mem⟩
+      · exact low (captured out res e as clash)
+  · cases List.mem_singleton.mp hs; exact low (member room rfl hr ext)
+
 /-- **`OutsideAgree` for every `FreshNames`, from the inequality.** The other callees come from
 `call_cut_agree_outside`: it holds at any knot, so at the knot cut by `p`, whose landed cut is that
-of the whole knot. At `#callValue` the landed clauses give every bound but the one at a clash,
-which is `CapturePays p`. Both hypotheses are for `et3r-rank-open-discharge` to discharge at the
-final potential; they hold at `refined C`. -/
-theorem outsideAgree_of_keeps (keeps : Keeps C p) (pays : CapturePays p) : OutsideAgree C p := by
-  refine outsideAgree_of_bounds (fun f args res w t rn sf sc hf h st memo => ?_)
-    (fun e as res w rn sf sc h => ?_)
-  · have at' (k : DecodeKnot C) := call_cut_agree_outside k f args res w t false rn sf ⟨rfl, h⟩
-      (fun self => absurd self hf) st memo
-    refine (at' _).trans (Eq.trans ?_ (at' _).symm)
-    refine congrArg (fun k => knotF C k (.callRet f args res w t false rn sf) sc st memo) ?_
-    refine cut_congr fun i sc' low => (if_pos (Prod.lex_def.mpr ?_)).symm
-    exact (Prod.lex_def.mp low).imp_right fun low =>
-      ⟨low.1, keeps f args res w t rn sf sc h i sc' low.2⟩
-  · have low {i} := keeps callValueName (e :: as) res w false rn sf sc h i sc
-    have out : Outside sc callValueName false := ⟨rfl, h⟩
-    have room := room_outside (C := C) out (e :: as)
-    exact {
-      named := by rintro g rfl; exact low (named out g as)
-      callee := fun ty y => low (capture room ⟨e, _, y, .inl List.mem_cons_self, .inl rfl⟩)
-      captured := fun k => by
-        by_cases clash : seName k = callValueName
-        · rw [clash]; exact pays sc e as res w rn sf h
-        · exact low (captured out res e as clash)
-      member := by rintro r r' g s rfl hr hs; exact low (member room rfl hr hs)
-      capture := fun _ s hs => low (capture room hs)
-      destination := fun _ T y => low (destination room T y)
-      memoryChain := fun _ tag dst as cands fail ht hn _ hl hc hf =>
-        low (RankClosed.memoryChain room dst ht hn hl hc hf) }
+of the whole knot. `et3r-rank-open-discharge` must discharge both hypotheses. -/
+theorem outsideAgree_of_keeps (keeps : Keeps C p) (pays : CapturePays C p) : OutsideAgree C p := by
+  intro f args res w t rn sf sc h
+  by_cases hf : f = callValueName
+  · subst hf; exact callValue_agree keeps (fun _ => pays) h _ args
+  intro st memo
+  have at' (k : DecodeKnot C) := call_cut_agree_outside k f args res w t false rn sf ⟨rfl, h⟩
+    (fun self => absurd self hf) st memo
+  refine (at' _).trans (.trans ?_ (at' _).symm)
+  refine congrArg (fun k => knotF C k (.callRet f args res w t false rn sf) sc st memo) ?_
+  refine cut_congr fun i sc' low => (if_pos (Prod.lex_def.mpr ?_)).symm
+  exact (Prod.lex_def.mp low).imp_right fun low =>
+    ⟨low.1, keeps f args res w t rn sf sc h i sc' low.2⟩
 
 /-! ## A concrete potential -/
 
@@ -250,8 +337,7 @@ private theorem self_costs (h : Undeclared sc) (as : List RawExpr) :
   have := weight_pos (C := C) (.call callValueName as)
   have cost := callCost_outside (C := C) (c := false) ⟨rfl, h⟩ as
   have : hoistCost C (.call callValueName as) = weight C (.call callValueName as) := by
-    rw [hoistCost, if_neg]
-    exact fun h => h.elim (by decide) nofun
+    rw [hoistCost, if_neg fun h => h.elim (by decide) nofun]
   omega
 
 /-- The landed cost of a statement that makes this call is at least two above it. -/
@@ -270,61 +356,19 @@ private theorem self_stmt {s : RawStmt} (h : Undeclared sc) (hs : selfCall? s = 
   have := charge_lt_stmtCost (C := C) (sc := sc) m
   rwa [d, charged] at this
 
-/-- The new places are at most the old ones, and less than one landed step (four) below them
-except at a statement that calls `#callValue`. -/
-theorem refined_bounds (i : Call) (sc : ElabScope) : refined C i sc ≤ 4 * potential C i sc ∧
-    ((∀ s, i = .stmt s → selfCall? s = none) → 4 * potential C i sc ≤ refined C i sc + 3) := by
+/-- The new places are at most the old ones. -/
+theorem refined_le (i : Call) (sc : ElabScope) : refined C i sc ≤ 4 * potential C i sc := by
   cases i with
   | hoist e =>
     simp only [refined, potential]
-    split
-    · split
-      · obtain ⟨rfl, h⟩ := ‹_ ∧ _›
-        have := (self_costs (C := C) h ‹_›).2
-        omega
-      · omega
-    · omega
+    split <;> (try split) <;> try exact Nat.le_refl _
+    obtain ⟨rfl, h⟩ := ‹_ ∧ _›
+    have := (self_costs (C := C) h ‹_›).2; omega
   | stmt s =>
     simp only [refined, potential]
-    split
-    · rename_i hs
-      refine ⟨?_, fun plain => by simp [plain s rfl] at hs⟩
-      split
-      · have := self_stmt (C := C) ‹_› hs; omega
-      · exact Nat.le_refl _
-    · omega
-  | callRet => simp only [refined, potential]; omega
-
-/-- **Every landed decrease is kept**, except below a statement that calls `#callValue`. -/
-theorem refined_lt {i j : Call} {sc sc' : ElabScope}
-    (plain : ∀ s, j = .stmt s → selfCall? s = none)
-    (low : potential C i sc' < potential C j sc) : refined C i sc' < refined C j sc := by
-  have := (refined_bounds (C := C) i sc').1
-  have := (refined_bounds (C := C) j sc).2 plain
-  omega
-
-private theorem refined_self_eq {s : RawStmt} (h : Undeclared sc) (hs : selfCall? s = some as) :
-    refined C (.stmt s) sc = 4 * callCost C sc callValueName as + 2 := by
-  simp only [refined, hs]
-  exact if_pos h
-
-/-- Below a statement that calls an undeclared `#callValue(as…)` these remain: the call, its hoist
-and the hoists of its arguments. -/
-theorem refined_self {s : RawStmt} (h : Undeclared sc) (hs : selfCall? s = some as)
-    (res : Option (Var × PrimTy)) (w : Nat) (t rn sf : Bool) :
-    refined C (.callRet callValueName as res w t false rn sf) sc < refined C (.stmt s) sc ∧
-      refined C (.hoist (.call callValueName as)) sc < refined C (.stmt s) sc ∧
-      ∀ a ∈ as, refined C (.hoist a) sc < refined C (.stmt s) sc := by
-  rw [refined_self_eq h hs, show refined C (.hoist (.call callValueName as)) sc = _ from
-    if_pos ⟨rfl, h⟩]
-  refine ⟨by simp only [refined]; omega, by omega, fun a ha => ?_⟩
-  have low := (refined_bounds (C := C) (.hoist a) sc).1
-  have := hoistCost_le (C := C) a
-  have := weight_le_weights (C := C) ha
-  have := (self_costs (C := C) h as).1
-  have := unit_le_reserve (C := C) callValueName as.length
-  simp only [potential, weight, unit] at *
-  omega
+    split <;> (try split) <;> try exact Nat.le_refl _
+    have := self_stmt (C := C) ‹_› ‹_›; omega
+  | callRet => exact Nat.le_refl _
 
 private theorem candidate_self [FreshNames] (res : Option (Var × PrimTy)) (as : List RawExpr) :
     selfCall? (candidateCall res as callValueName) = some as := by
@@ -332,18 +376,18 @@ private theorem candidate_self [FreshNames] (res : Option (Var × PrimTy)) (as :
 
 /-- `refined C` keeps the landed comparisons below every call. -/
 theorem refined_keeps (C : Contract) : Keeps C (refined C) :=
-  fun _ _ _ _ _ _ _ _ _ _ _ low => refined_lt (fun _ h => by cases h) low
+  fun _ _ _ _ _ _ _ _ _ i sc' low =>
+    Nat.lt_of_le_of_lt (refined_le i sc') (Nat.mul_lt_mul_of_pos_left low (by decide))
 
 /-- The inequality holds at `refined C`, in every contract and for every callee. -/
-theorem refined_pays [FreshNames] (C : Contract) : CapturePays (refined C) := by
-  intro sc e as res w rn sf h
+theorem refined_pays [FreshNames] (C : Contract) : CapturePays C (refined C) := by
+  intro sc e as res w rn sf h _ _
   have one := (self_costs (C := C) h as).1
   have more := (self_costs (C := C) h (e :: as)).1
   show refined C (.stmt _) sc < refined C (.callRet ..) sc
-  rw [refined_self_eq h (candidate_self res as), refined]
+  simp only [refined, candidate_self res as, if_pos h]
   simp only [weight, weights, callReserve, if_true, List.length_cons] at one more
   omega
-
 end Refined
 
 /-- **The Call arm's cut agreement at every `Outside` parent, for every `FreshNames`**, at
@@ -353,80 +397,70 @@ theorem outsideAgree_refined (C : Contract) : OutsideAgree C (refined C) :=
 
 /-! ## The inequality is needed -/
 
-/-- The function-value callback of the knot: the selection, then its branch. -/
-private theorem value_run (k : DecodeKnot C) : ∃ rc, (rec C k).callValue e as res w rn =
-    callValueSelect C e as res w rn >>=
-      callValueSelected C (elabBranchWith C fun s => k (.stmt s)) rc as res w rn :=
-  ⟨_, callValueWith_eq_select C _ _ e as res w rn⟩
+/-- A knot whose callbacks all succeed and generate nothing. -/
+private def quiet (C : Contract) : DecodeKnot C
+  | .hoist e => pure ([], e)
+  | .stmt _ => pure []
+  | .callRet .. => pure ([], none, [])
 
-/-- A parent `#callValue(e, as…)` with a result, up to its function-value branch. -/
-private theorem parent_run (k : DecodeKnot C) (h : Undeclared sc) (r : Var × PrimTy) :
-    knotF C k (.callRet callValueName (e :: as) (some r) w false false rn sf) sc =
-      ((rec C k).callValue e as (some r) w rn >>= fun P => pure (P, none, [])) sc := by
+private theorem parent_run (k : DecodeKnot C) (h : Undeclared sc) {n : Nat} {ty : String}
+    (sel : Selects C sc e res rn Γ ty) (scalar : memoryCall C Γ e res = false) :
+    knotF C k (.callRet callValueName (e :: as) res w false false rn sf) sc (Γ, n) memo =
+      (elabBranchWith C (fun s => k (.stmt s)) [.decl (.named ty) (seName n) (some e),
+        candidateCall res as (seName n)] sc (branchLocals res w rn Γ, n + 1) memo).bind
+        fun ((P, s), m) => .ok (((P, none, []), (Γ, s.2)), m) := by
   have none : sc.funs.find? (·.1 == callValueName) = none :=
     List.find?_eq_none.mpr fun x hx => by have := List.all_eq_true.mp h x hx; simp_all
-  funext st memo
   change (CallMemo.enter (_ && ((sc.funs.find? _).map _).getD false) _ _ >>= fun entry =>
-    elabCallRetCore C (rec C k) callValueName (e :: as) (some r) w false false rn sf >>= fun out =>
-      CallMemo.leave entry >>= fun _ => pure out) sc st memo = _
+    elabCallRetCore C (rec C k) callValueName (e :: as) res w false false rn sf >>= fun out =>
+      CallMemo.leave entry >>= fun _ => pure out) sc (Γ, n) memo = _
   rw [none, Option.map_none, Option.getD_none, Bool.and_false]
   refine (congrArg (Except.bind · fun out => .ok out)
-    (elabCallRetCore_callValue C (rec C k) sc (e :: as) (some r) w false rn sf st memo)).trans ?_
-  change Except.bind _ _ = (callValueEntry C (rec C k) (e :: as) (some r) w false rn) sc st memo
-  cases callValueEntry C (rec C k) (e :: as) (some r) w false rn sc st memo <;> rfl
+    ((elabCallRetCore_callValue C (rec C k) sc (e :: as) res w false rn sf (Γ, n) memo).trans
+      (entry_run _))).trans ?_
+  rw [if_neg (by simp [scalar])]
+  change Except.bind (Except.bind (callValueWith C _ _ e as res w rn sc (Γ, n) memo) _) _ = _
+  rw [callValueWith_eq_select, bind_val (select_captures sel)]
+  change Except.bind (Except.bind (Except.bind (elabBranchWith C _ _ sc _ memo) _) _) _ = _
+  cases elabBranchWith C (fun s => k (.stmt s)) _ sc (branchLocals res w rn Γ, n + 1) memo <;> rfl
 
-omit [FreshNames] in
-/-- A list that runs below the cut `a` runs statements below `a` only. -/
-private theorem all_below {μ : Call → ElabScope → α} {a : α} {k : DecodeKnot C}
-    {st' : ECtx × Nat} {memo' : CallMemo} {P : SProg C}
-    (run : Returned (elabStmtsPWith C (fun s => cut μ a k (.stmt s)) ss) sc st memo P st' memo') :
-    ∀ s ∈ ss, WellFoundedRelation.rel (μ (.stmt s) sc) a := by
-  induction ss generalizing st st' memo memo' P with
-  | nil => simp
-  | cons s ss ih =>
-    obtain ⟨_, _, _, one, run⟩ := bind_inv run
-    obtain ⟨_, _, _, rest, _⟩ := bind_inv run
-    refine List.forall_mem_cons.mpr ⟨Classical.byContradiction fun off => ?_, ih rest⟩
-    simp only [Returned, cut, if_neg off] at one
-    cases one
+/-- **The inequality is needed**: at a clash, for a callee that a context captures, the agreement
+at one knot, whose callbacks all succeed, gives this parent's instance of `CapturePays`. -/
+theorem pays_of_quiet {n : Nat} {ty : String} (clash : seName n = callValueName)
+    (h : Undeclared sc) (top : sc.top = false) (sel : Selects C sc e res rn Γ ty)
+    (scalar : memoryCall C Γ e res = false)
+    (agree : CutAgrees C p (quiet C) (.callRet callValueName (e :: as) res w false false rn sf) sc) :
+    WellFoundedRelation.rel (p (.stmt (candidateCall res as callValueName)) sc)
+      (p (.callRet callValueName (e :: as) res w false false rn sf) sc) := by
+  refine Classical.byContradiction fun high => ?_
+  have off : ¬ WellFoundedRelation.rel (ElabV3.weightedRank C p (.stmt (candidateCall res as
+      callValueName)) { sc with top := false }) (ElabV3.weightedRank C p
+        (.callRet callValueName (e :: as) res w false false rn sf) sc) := by
+    rw [show { sc with top := false } = sc by cases sc; cases top; rfl]
+    exact fun low => (Prod.lex_def.mp low).elim (WellFoundedRelation.wf.induction
+      (C := fun a => ¬WellFoundedRelation.rel a a) _ fun a ih h => ih a h h) fun low => high low.2
+  have agree := agree (Γ, n) {}
+  rw [parent_run _ h sel scalar, parent_run _ h sel scalar, branch_run, branch_run, clash,
+    show cut _ _ (quiet C) (Call.stmt (candidateCall res as callValueName)) { sc with top := false } =
+      throw "" from if_neg off] at agree
+  generalize cut (ElabV3.weightedRank C p) _ (quiet C) _ = d at agree
+  cases h : d { sc with top := false } (branchLocals res w rn Γ, n + 1) {} <;> rw [h] at agree <;>
+    cases agree
 
-/-- **The inequality is needed where a run gets that far**: if the parent, below the top, has a
-result, succeeds at the knot `k` and agrees with its cut there, every statement of its branch lies below it. For a
-capture named `#callValue` this is the instance of `CapturePays p`. -/
-theorem pays_of_agree {k : DecodeKnot C} {r : Var × PrimTy} {st' : ECtx × Nat} {memo' : CallMemo} {v}
-    (h : Undeclared sc) (top : sc.top = false)
-    (select : Returned (callValueSelect C e as (some r) w rn) sc st memo (.inr (ss, Γ)) st₁ m₁)
-    (run : Returned (knotF C k (.callRet callValueName (e :: as) (some r) w false false rn sf))
-      sc st memo v st' memo')
-    (agree : CutAgrees C p k (.callRet callValueName (e :: as) (some r) w false false rn sf) sc) :
-    ∀ s ∈ ss, WellFoundedRelation.rel (p (.stmt s) sc)
-      (p (.callRet callValueName (e :: as) (some r) w false false rn sf) sc) := by
-  intro s hs
-  have run := (agree st memo).symm.trans run
-  rw [parent_run _ h] at run
-  obtain ⟨_, _, _, run, _⟩ := bind_inv run
-  obtain ⟨rc, eq⟩ := value_run (e := e) (as := as) (res := some r) (w := w) (rn := rn)
-    (cut (ElabV3.weightedRank C p) (ElabV3.weightedRank C p
-      (.callRet callValueName (e :: as) (some r) w false false rn sf) sc) k)
-  rw [eq] at run
-  obtain ⟨_, _, _, chosen, run⟩ := bind_inv run
-  cases select.symm.trans chosen
-  obtain ⟨_, _, _, run, _⟩ := bind_inv run
-  unfold elabBranchWith at run
-  obtain ⟨_, _, _, _, run⟩ := bind_inv run
-  obtain ⟨_, _, _, run, _⟩ := bind_inv run
-  have low := all_below (sc := { sc with top := false }) run s hs
-  rw [show { sc with top := false } = sc by cases sc; cases top; rfl] at low
-  rcases Prod.lex_def.mp low with low | ⟨_, low⟩
-  · exact (WellFoundedRelation.wf.induction
-      (C := fun a => ¬WellFoundedRelation.rel a a) _ (fun a ih h => ih a h h) low).elim
-  · exact low
+/-- **`CapturePays` is the smallest inequality for this agreement**: given the landed comparisons,
+at a clash it holds exactly when every undeclared parent `#callValue(…)` agrees with its cut at
+every knot. At the measured knot alone only the direction of `callValue_agree` is proved. -/
+theorem capturePays_iff (keeps : Keeps C p) (clash : ∃ n, seName n = callValueName) :
+    CapturePays C p ↔ ∀ k args res w t rn sf sc, Undeclared sc →
+      CutAgrees C p k (.callRet callValueName args res w t false rn sf) sc :=
+  ⟨fun pays k args _ _ _ _ _ _ h => callValue_agree keeps (fun _ => pays) h k args,
+    fun agree _ _ _ res w rn sf h top ⟨_, _, sel, scalar⟩ =>
+      pays_of_quiet clash.choose_spec h top sel scalar (agree _ _ res w false rn sf _ h)⟩
 
 /-- **The landed potential does not pay** unless the callee outweighs the arguments. -/
 theorem landed_short (h : Undeclared sc) (heavy : weight C e ≤ weights C as)
     (res : Option (Var × PrimTy)) :
-    callCost C sc callValueName (e :: as) <
-      stmtCost C sc (candidateCall res as callValueName) := by
+    callCost C sc callValueName (e :: as) < stmtCost C sc (candidateCall res as callValueName) := by
   have low := self_stmt (C := C) h (candidate_self res as)
   have one := (self_costs (C := C) h as).1
   have more := (self_costs (C := C) h (e :: as)).1
@@ -435,7 +469,6 @@ theorem landed_short (h : Undeclared sc) (heavy : weight C e ≤ weights C as)
 
 /-- `true ? f : f`, a callee that is not a name. -/
 private def choice : RawExpr := .ternary (.bool true) (.name "f") (.name "f")
-
 private theorem choice_typed (C : Contract) :
     ∃ ty, fnTyOfExpr C [("f", .val .uint 256 [("#function()", 1)])] choice = some ty := by
   have row : "#function()".startsWith "#function(" = true :=
@@ -443,54 +476,22 @@ private theorem choice_typed (C : Contract) :
       "#function()".data "#function(".data).trans (by decide)
   simp [choice, fnTyOfExpr, fnTyOf?, localFn?, lookupBy, LocalTy.shape, fnRow?, row]
 
-/-- A knot whose callbacks all succeed and generate nothing. -/
-private def quiet (C : Contract) : DecodeKnot C
-  | .hoist e => pure ([], e)
-  | .stmt _ => pure []
-  | .callRet .. => pure ([], none, [])
-
 /-- **At the landed potential the cut agreement fails at some knot**, in every contract, once a
-fresh name is `#callValue`. So `call_cut_agree_outside`, which is for any knot, needs its premise. -/
+fresh name is `#callValue`: `call_cut_agree_outside`, which is for any knot, needs its premise. -/
 theorem landed_disagrees (C : Contract) {n : Nat} (clash : seName n = callValueName)
     (r : Var × PrimTy) (w : Nat) (sf : Bool) :
     ∃ (k : DecodeKnot C) (sc : ElabScope) (args : List RawExpr), Undeclared sc ∧
       ¬ CutAgrees C (potential C) k (.callRet callValueName args (some r) w false false false sf)
         sc := by
-  let sc : ElabScope := { funs := [], top := false }
-  have free : Undeclared sc := rfl
-  refine ⟨quiet C, sc, [choice, choice], free, fun agree => ?_⟩
+  refine ⟨quiet C, { funs := [], top := false }, [choice, choice], rfl, fun agree => ?_⟩
   obtain ⟨ty, typed⟩ := choice_typed C
-  let Γ : ECtx := [("f", .val .uint 256 [("#function()", 1)])]
-  have select : Returned (callValueSelect C choice [choice] (some r) w false) sc (Γ, n) {}
-      (.inr ([.decl (.named ty) (seName n) (some choice),
-        candidateCall (some r) [choice] (seName n)], Γ)) (Γ, n + 1) {} := by
-    unfold Returned callValueSelect
-    replace typed : fnTyOfExpr C Γ choice = some ty := typed
-    simp only [choice] at typed ⊢
-    have first {β γ : Type} {x : ElabM β} {f : β → ElabM γ} {a : β}
-        (h : x sc (Γ, n) {} = .ok ((a, (Γ, n)), {})) :
-        (x >>= f) sc (Γ, n) {} = f a sc (Γ, n) {} := by
-      change (x sc (Γ, n) {}).bind _ = _
-      rw [h]; rfl
-    rw [first (a := PUnit.unit) rfl, first (a := Γ) rfl]
-    simp only [extMember?]; rw [typed]; rfl
-  have run : Returned (knotF C (quiet C)
-      (.callRet callValueName [choice, choice] (some r) w false false false sf)) sc (Γ, n) {}
-      ([], none, []) (Γ, n + 1) {} := by
-    obtain ⟨rc, eq⟩ := value_run (e := choice) (as := [choice]) (res := some r) (w := w)
-      (rn := false) (quiet C)
-    unfold Returned
-    rw [parent_run _ free, eq]
-    change ((callValueSelect C choice [choice] (some r) w false sc (Γ, n) {}).bind _).bind _ = _
-    rw [select]
-    rfl
-  have low := pays_of_agree free rfl select run agree _ (List.mem_cons_of_mem _ List.mem_cons_self)
-  rw [clash] at low
-  exact Nat.lt_asymm low (landed_short free (by simp [weights]) _)
+  exact Nat.lt_asymm (pays_of_quiet (rn := false) clash rfl rfl ⟨typed, rfl, nofun, nofun⟩ rfl agree)
+    (landed_short rfl (by simp [weights]) _)
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.FreshCallValue.outsideAgree_refined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outsideAgree_refined
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.FreshCallValue.capturePays_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms capturePays_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.FreshCallValue.landed_disagrees' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms landed_disagrees
-
 end Solidity.ElabKnotLaws.RankClosed.FreshCallValue
