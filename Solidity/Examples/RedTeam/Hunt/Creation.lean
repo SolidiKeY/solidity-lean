@@ -169,7 +169,8 @@ namespace Transient
 
 def tDecl : Syn (.part false) := .stateVar u256 (some .pub) none none true "t" .none
 
-/-- `contract C { uint public transient t; constructor() { t = 5; } }` -/
+/-- `contract C { uint public transient t; constructor() { t = 5; } }`; the tree has the constructor
+with an empty body, and `P` supplies the assignment. -/
 def E : Env := (Syn.unit (.cons (.contract false "C" .none .nil (.cons tDecl
   (.cons (.constructor .nil .nil false none (.block .nil)) .nil))) .nil)).env
 

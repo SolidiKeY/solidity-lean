@@ -18,7 +18,8 @@ interface function causes no difference (`interface_getter`).
 **Outside source.** Solidity lets a public state variable override an external function. solc 0.8.38
 (legacy and via-IR, optimizer off), run on `@ethereumjs/evm` (Osaka), returns `42` from `f()` and
 leaves `n` at `0`; the model returns `5` and writes `7`. solc's outcomes below are from the same
-setup, with its own selectors; the model uses the examples' toy hash.
+setup, with its own selectors; the model uses the examples' toy hash. The sequences
+of `wrong_function` and `nonpayable_fallback` were run with solc 0.8.39.
 
 **Witness.** `wrong_function` parses, elaborates, deploys and calls the contract, in the kernel. The
 repository's own override validator selects the variable (`expected`). This is a run of the source
@@ -195,16 +196,16 @@ theorem of_check {src : String} {txs : List Tx} {outs : List Outcome}
 
 /-- A public variable overrides an external function that has a body. -/
 def getter : String := "contract A { uint n;
-function f() external virtual returns (uint) { n = 7; return 5; } }
+function f() external virtual returns (uint) { n = n + 7; return 5; } }
 contract T is A { uint public override f = 42;
 function g() external returns (uint) { return n; }
 function h() external returns (uint) { return A(address(this)).f(); } }"
 
-/-- Actual: `f()` runs the overridden body, which returns `5` and writes `n`; so does a call
-through the base type. solc: `42`, `0`, `42`. -/
+/-- Actual: `f()` runs the overridden body, which returns `5` and adds `7` to `n`; so does a call
+through the base type. solc: `42`, `0`, `42`, `0`. -/
 theorem wrong_function (p : Pipeline) :
-    outcomes p getter [(selOf "f()", 0), (selOf "g()", 0), (selOf "h()", 0)] =
-      some [ret 5, ret 7, ret 5] :=
+    outcomes p getter [(selOf "f()", 0), (selOf "g()", 0), (selOf "h()", 0), (selOf "g()", 0)] =
+      some [ret 5, ret 7, ret 5, ret 14] :=
   of_check (by decide +kernel) p
 
 /-- The declarations of `src`. -/
@@ -265,12 +266,13 @@ theorem neither (p : Pipeline) :
       some [reverts, reverts, reverts, reverts, reverts, ret 0] :=
   of_check (by decide +kernel) p
 
-/-- (2): a non-payable `fallback` runs for empty call data and for two bytes, and reverts if value
-is sent (also with an unknown selector); `g()` runs itself. -/
+/-- (1), (2), (3), (4): a non-payable `fallback`, which adds 22 to `x`, runs for empty call data, for
+two bytes and for an unknown selector; with value each reverts. (5): so does `g()` with value. -/
 theorem nonpayable_fallback (p : Pipeline) :
-    outcomes p (T "fallback() external { x = 22; }")
-      [([], 1), (g, 0), ([], 0), (g, 0), ([1, 2], 1), ([1, 2], 0), (unknown, 1), (g, 1)] =
-      some [reverts, ret 0, ok, ret 22, reverts, ok, reverts, reverts] :=
+    outcomes p (T "fallback() external { x = x + 22; }")
+      [([], 1), (g, 0), ([], 0), (g, 0), ([1, 2], 1), ([1, 2], 0), (g, 0), (unknown, 1),
+        (unknown, 0), (g, 0), (g, 1)] =
+      some [reverts, ret 0, ok, ret 22, reverts, ok, ret 44, reverts, ok, ret 66, reverts] :=
   of_check (by decide +kernel) p
 
 /-- (6): the input is the whole call data, and the output is returned without ABI encoding. -/

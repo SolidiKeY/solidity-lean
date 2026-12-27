@@ -265,11 +265,12 @@ def keys : Bool := answer "m[u] = 7; k[x] = 8; r = m[u] * 100 + k[x] * 10 + k[E(
   "mapping(U8 => uint) m; mapping(E => uint) k;" == some (ret 780)
 #guard keys
 
-/-- A write to an enum, and its deletion, leave the user types declared beside it. -/
+/-- A write to an enum leaves the user types declared beside it, and so does its deletion: each is
+read after either. -/
 def neighbours : Bool := (["s1", "s3"].all fun v =>
-    answer ("s1 = u; s2 = x; s3 = u; s2 = E(2); delete s2; r = abi.encode(" ++ v ++
-      " ).length; if (abi.encode(" ++ v ++ ")[31] == 0xff) r += 1;")
-      [0, 255, 1] "U8 s1; E s2; U8 s3;" == some (ret 33)) &&
+    let read := "if (abi.encode(" ++ v ++ ")[31] == 0xff) r += 1; "
+    answer ("s1 = u; s2 = x; s3 = u; s2 = E(2); " ++ read ++ "delete s2; r *= 10; " ++ read)
+      [0, 255, 1] "U8 s1; E s2; U8 s3;" == some (ret 11)) &&
   answer "s1 = u; s2 = x; s3 = u; r = uint(s2);" [0, 255, 2] "U8 s1; E s2; U8 s3;" == some (ret 2)
 #guard neighbours
 

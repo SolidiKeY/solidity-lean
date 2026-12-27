@@ -171,15 +171,15 @@ def refused (src : String) : Bool :=
   | .ok u => [Pipeline.legacy, .viaIR].all fun p =>
       (elaborate (resolveUnit { pipeline := p } u)).isNone
 
-/-- The text is elaborated, and its run is stuck. -/
-def stuck (src : String) : Bool :=
+/-- The text is elaborated, and its run is stuck for the reason `why`, with no log. -/
+def stuck (src why : String) : Bool :=
   match Frontend.Checked.parse (asciiBytes src.toList) with
   | .error _ => false
   | .ok u => [Pipeline.legacy, .viaIR].all fun p =>
       match elaborate (resolveUnit { pipeline := p } u) with
       | none => false
       | some el => match runT p el.res.env el.prog with
-        | (.error (.stuck _), _) => true
+        | (.error (.stuck s), []) => s == why
         | _ => false
 
 def logged (ls : List (List UInt8)) : Option (Outcome × List (List UInt8)) :=
@@ -210,7 +210,7 @@ def bytesText (decl body : String) : String :=
   (logged [selOf "E(string,uint256)" ++ word 64 ++ word 9 ++ word 3 ++ pad32 (ascii "abc")])
 #guard both (member "event E(bytes indexed s, uint z);" "emit E(hex\"0102\", 9);")
   (logged [selOf "E(bytes,uint256)" ++ word 64 ++ word 9 ++ word 2 ++ pad32 [1, 2]])
-#guard stuck (member "struct S { uint x; uint y; } event E(S indexed p);" "emit E(S(4, 5));")
+#guard stuck (member "struct S { uint x; uint y; } event E(S indexed p);" "emit E(S(4, 5));") "not ABI-encodable"
 
 -- 3
 #guard both (member "event E(uint a); event E(string s); event E(uint a, uint b);"
@@ -266,7 +266,8 @@ def C : Contract := contract!{
 
 def σ : State C [] := { State.init C with tx := { selfAddress := ⟨7, rfl⟩ } }
 
--- the finding's `revert`: solc's data, `"new"` (110, 101, 119)
+-- the finding's `revert`: of solc's data the length, the low bytes of the number and of the text's
+-- length, and the text, `"new"` (110, 101, 119)
 #guard (Prog.run σ (sol[C]{ try this.late() { assert(false); } catch (bytes memory d) {
   assert(d.length == 132 && d[67] == 7 && d[99] == 3 &&
     d[100] == 110 && d[101] == 101 && d[102] == 119); } })).isOk
