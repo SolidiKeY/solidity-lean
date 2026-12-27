@@ -9,8 +9,8 @@ keep it (`LoopPayment.OutputsKeep R`, a hypothesis).
 
 * `request_stays`: it does not rise at any request (`shifted`, `offset`, `element`, `length`, `decode`).
 * `statement_stays_or_raw`: nor at a statement (`held`, `copy`, `prelude`), except possibly one that
-  opens a `#sliceRaw` (`RawPrelude`). For `copy`, `copyBody_cost` bounds the body, with a word or a row as element,
-  by the view and two for its loops; the call is charged three.
+  opens a `#sliceRaw` (`RawPrelude`). For `copy`, `copyBody_cost` bounds the body, with a word or a
+  row as element, by the view and two for its loops; the call is charged three.
   `LoopPayment.slice_copy_stays` does not apply: it assumes a run of `sliceElementCopy`, and
   `SliceGenerated.copy` has only the shape `ElementCopy`, at any names.
 * `slice_noRise`, `slice_noRise_iff`: `NoRise` holds exactly when `RawOpens` does. That hypothesis
@@ -21,8 +21,8 @@ below and not proved. A slice used as a value in a bound, as in `b[uint(keccak25
 `#slice` in the call and a `#sliceCopy`, charged three, in the opening. So `payment` rises
 (`payment_raises`) and `NoRise` fails for every `R` (`not_slice_noRise`).
 
-The bounds above are proved for any charges `u` of calls (`paymentAt u`), which states what a
-correction owes. Where the other markers are free, `#sliceCopy` must cost two (`copy_charge`) and
+The bounds above are proved for charges `u` of calls (`paymentAt u`) that meet `SliceCodings.Charges`
+and charge a copy at least two (`noRise_at`). Where the other markers are free, `#sliceCopy` must cost two (`copy_charge`) and
 `#slice` no less than `#sliceCopy` (`slice_charge`). `sliced` makes `#slice` cost as much. At it
 `RawOpens` is again the only condition besides that on outputs (`sliced_noRise`). It holds on the
 examples below and is not proved. Whether the other bounds of `LoopPayment` hold at `sliced` is not
@@ -31,7 +31,7 @@ treated here. `Solidity.Goals.elabKernelTotal` stays open.
 namespace Solidity.ElabKnotLaws.RankClosed.SlicePayment
 open Semantics ElabV2 ElabV3 ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases
   ElabLoopMeasure LoopCodings RankPotential
-open LoopPayment (hoistWeights hoistLoops stmtPayment payment OutputsKeep)
+open LoopPayment (hoistWeights payment OutputsKeep)
 open SliceCodings (Charges)
 
 variable {u : String → Nat} {n : Nat} {R : RawExpr → RawExpr → Prop}
