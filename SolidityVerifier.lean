@@ -205,6 +205,7 @@ import Solidity.Language.FixedPoint.Conformance
 import Solidity.Language.FixedPoint.Storage
 import Solidity.LeanInventory.Sound
 import Solidity.MachineSpec.Exact
+import Solidity.Precompiles.Osaka
 import Solidity.PredicateSpec.Meaning
 import Solidity.Roadmap.Controls
 import Solidity.Roadmap.V16.Relational
