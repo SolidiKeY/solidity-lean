@@ -1130,6 +1130,7 @@ import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.GlobalUpdates
 import Solidity.Examples.SpecPredicates.Limited
 import Solidity.Examples.SpecPredicates.Meaning
+import Solidity.Examples.SpecPredicates.Permits
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.Solvent

@@ -373,6 +373,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/StorageEffect.lean` | [dv3d-recursive-storage-total.md](examples.d/dv3d-recursive-storage-total.md) |  |
 | `Examples/TotalRecursion/Power.lean` | [dv3e-recursive-power-total.md](examples.d/dv3e-recursive-power-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
+| `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
