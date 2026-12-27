@@ -15,15 +15,17 @@ with the SafeERC20 `transfer` pattern and adds it to `swept`.
   back: `sweep_outcome` and, as a transaction with its rollback, `sweep_step`,
   both without a premise. `sweep_safe` reads the run as SafeERC20's under
   `standardERC20`, which the goal's second clause shows the transfer needs.
-* The token balance: `sweep_empties`. **The ledger and the link are
+* The token balance is `0` after a sweep that returned: `sweep_empties`. **The ledger and the link are
   assumptions about the token, not state of the model.** The semantics keeps
   no token state: `TokenLedger` is a ghost, and nothing ties it to the word
   `balanceOf` returns. `Linked` states that tie, for the ledger the transfer
   starts from; it is a hypothesis, since no `ProtocolAssumption` key names it.
-* `underreport_keeps`: a token that answers less than its ledger keeps some.
+* `underreport_keeps`: a token that answers less than its ledger; a sweep
+  returns and leaves some.
 * `self_sweep`: a sweep to the contract itself. The accounting premise of
-  `sweep_empties` is false there (`self_not_accounting`); under the link, the
-  accounting of a self-move and no fee the balance stays, and `swept` grows by it.
+  `sweep_empties` is false there (`self_not_accounting`); when the sweep
+  returns, under the link, the accounting of a self-move and no fee, the balance
+  stays and `swept` grows by it.
 * `empties_denied`: denying the premise `sweep_empties` lists refuses it.
 -/
 
@@ -286,12 +288,12 @@ abbrev self (σ : State Sweeper []) : Nat := σ.tx.selfAddress.1.toNat
 
 variable (pre post : TokenLedger) (credit : Nat)
 
-/-- The movement the sweep's transfer names, on a ghost ledger. -/
+/-- The movement the sweep's transfer names (`SafeCall.move`), on a ghost ledger;
+of amount `0` when no word is read, where the sweep reverts. -/
 def sweepMove : TokenMove :=
-  ⟨pre, post, self σ, to.1.toNat,
-    ((balanceRead to σ).getD (PrimTy.dflt .uint)).1.toNat, credit⟩
+  (send.move (sending to σ ((balanceRead to σ).getD (PrimTy.dflt .uint))) pre post credit).get rfl
 
-/-- It is the goal's `SafeCall.move` of that transfer. -/
+/-- With a word read, it is the move of the transfer that runs. -/
 theorem sweepMove_eq (w : Word) (read : balanceRead to σ = some w) :
     send.move (sending to σ w) pre post credit = some (sweepMove to σ pre post credit) := by
   rw [sweepMove, read]
@@ -450,7 +452,7 @@ theorem self_sweep (link : Linked σ.tx.selfAddress σ pre) :
     exact Int.toNat_add (nonneg _) (nonneg _)
 
 /-- A self-sweep that meets every hypothesis of `self_sweep` and keeps `10`
-tokens: "the balance is 0 after a sweep" fails there. -/
+tokens: "the balance is 0 after a sweep that returned" fails there. -/
 theorem self_sweep_keeps : ∃ (σ : State Sweeper []) (pre post : TokenLedger) (credit : Nat),
     (∃ o, (sweep σ.tx.selfAddress).runR σ = .ok o) ∧ Linked σ.tx.selfAddress σ pre ∧
       (∀ premise ∈ selfPremises σ pre post credit, premise.claim) ∧
