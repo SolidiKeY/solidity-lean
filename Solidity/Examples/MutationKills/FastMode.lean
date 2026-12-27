@@ -72,7 +72,8 @@ theorem prepare_modal (m : Modality) (a : Fml C Γ) :
 theorem positions_value (p : PrimTy) (i : Idx Γ (.val p)) :
     (primitivePositions [⟨.val p, i⟩]).map (·.1) = some [⟨p, i⟩] := rfl
 
-/-- **A leaf the engine closes is valid**, whatever closed it.  Mutants: close it when
+/-- **A leaf that `arithmeticLeaf` closes is valid.**  The engine's other route to a proved
+verdict, `directResult` on the whole obligation, is not covered.  Mutants: close it when
 `prepared.modalFree` alone holds; close every leaf. -/
 theorem arithmeticLeaf_valid (H : Hyps C [] Γ) (φ : Fml C Γ) (h : arithmeticLeaf H φ = some []) :
     Fml.Valid (H.wrap φ) := by

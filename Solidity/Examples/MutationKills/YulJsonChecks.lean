@@ -86,10 +86,9 @@ theorem literal_annotation :
 #guard !(expressionAux 1 (callee "f" [])).isOk &&
   (expressionAux 1 (callee "f" [("arguments", .arr #[])])).isOk
 
-/-- The depth bound of an expression is the supplied one. -/
-theorem expression_bound :
-    (expression 0 (num "1")).isOk = false ∧ (expression 1 (num "1")).isOk = true := by
-  decide +kernel
+/-- `expression` decodes with exactly the supplied depth bound, and bound 0 decodes nothing. -/
+theorem expression_bound (bound : Nat) (j : Json) :
+    expression bound j = expressionAux bound j ∧ (expression 0 j).isOk = false := ⟨rfl, rfl⟩
 
 /-! ## Names -/
 
@@ -307,7 +306,7 @@ private def parsed (src : String) : Option ScopedParse.Error :=
 #guard_msgs (whitespace := lax) in #print axioms literal_bool
 /-- info: 'Solidity.Examples.MutationKills.YulJsonChecks.literal_annotation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms literal_annotation
-/-- info: 'Solidity.Examples.MutationKills.YulJsonChecks.expression_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Examples.MutationKills.YulJsonChecks.expression_bound' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms expression_bound
 /-- info: 'Solidity.Examples.MutationKills.YulJsonChecks.typedName_annotation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms typedName_annotation

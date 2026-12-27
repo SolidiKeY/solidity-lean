@@ -28,8 +28,8 @@ theorem identity_call (i : InvocationFrame.Invocation E Γ dn ps rs) :
       (identity i).static = i.mode ∧ (identity i).depth = i.frame.depth + 1 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- A funded self-call, within the depth limit and sending no value in static mode, whose
-dispatch succeeds in `calleeFrame` succeeds with that dispatch's data and final state, under
+/-- A funded self-call, within the depth limit and sending no value if the caller's frame
+is static, whose dispatch succeeds in `calleeFrame` succeeds with that dispatch's data and final state, under
 the caller's memory.  Mutants of `calleeFrame`: value `0`, the input without its last byte,
 the caller's depth.  Mutant of `SelfPremises`: the account may hold any contract's code. -/
 theorem self_call_runs_calleeFrame {i : InvocationFrame.Invocation E Γ dn ps rs}
