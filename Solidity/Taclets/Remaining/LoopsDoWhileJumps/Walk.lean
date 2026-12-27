@@ -20,7 +20,8 @@ variable {C : Contract}
 
 /-- What to do at the loop `while (c) body` annotated `.inv` with the invariant `I`:
 `(n, a')` for `n` turns, the loop left annotated `a'`; `none` for `Stmt.step`'s rule.  Its
-arguments are the invariant, `decreases`, whether there is a break test, the quantified clauses and `c`. -/
+arguments are the invariant, `decreases`, whether there is a break test, the quantified clauses
+and `c`. -/
 def Plan (C : Contract) : Type :=
   {Γ : Ctx} → Val C Γ .bool → Option (Val C Γ .uint) → Bool → List (LoopQ C Γ) →
     Val C Γ .bool → Option (Nat × LoopAnn C Γ)

@@ -11,7 +11,7 @@ open Semantics ElabV2
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 
 /-- What follows the statement's hoists: checks, the callback-free final arm, shapes. -/
-local macro "target_finish" : tactic => `(tactic|
+scoped macro "target_finish" : tactic => `(tactic|
   (repeat' first
      | exact .const _ _ _ _
      | refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_

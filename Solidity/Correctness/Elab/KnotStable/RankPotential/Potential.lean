@@ -1,4 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.CallTail
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Passes
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Loop
 
 /-! One concrete potential for the second component of `ElabV3.weightedRank`:
 `potential C : Call → ElabScope → Nat`, with the output relation `Within C`
@@ -10,18 +14,41 @@ Proved for `potential C`:
 * `potential_structuralBounds`: the structural traversal, in full.
 * `MemberBounds.version2`: version 2 of the built-in bounds, for every potential within
   `MemberBounds`.
-* `potential_scopeBounds`: the four fields of `StmtBounds` on nested scopes, in full.
+* `potential_scopeBounds`: the fields `block`, `branch`, `unchecked` and `checked` of
+  `StmtBounds`, in full; `potential_message`: its field `message`.
+* `potential_callStatement`: a statement that calls a declared function costs more than the call.
 
 In restricted form:
 
 * `own` of `StmtBounds` (`potential_ownBounds`), where the preprocessing raises no potential.
   The Stmt arm needs more: `potential` fails its decrease at an index into a `bytesN`, and
   no potential has `own` beside `MemberBounds` at `Within` (`own_conflict`).
+  Another relation does not help while it is transitive and admits what `narrowPure` makes of an
+  expression: a potential in `Nat` still cannot have both (`narrow_conflict`).
+* `clause` of `StmtBounds` (`potential_clauseBounds`), under the same restriction as `own`. In full it
+  is false (`RankClosed.Loops.clause_fails`).
+* `callRet` and `dispatchTree` of `CallTailBounds`, the other seven fields in full
+  (`potential_tailBounds`). The Hoist arm must consume them after it has answered `address(…)`
+  and byte literals, and with the arguments its `#callValue` branch was given.
 
-Open here: the bounds of the call tail (`CallTailBounds`) and of `callRet` (`CallBounds`),
-and that the outputs of the production knot are `Within`.
-No landed bound covers loops, `try`, initialized declarations, assignments, call statements,
-encoding, decoding, slices, `erc7201`, `#bytesIndex` or `#bytesPrefix…`.
+The outputs of the measured knot are `Within` (`outputsWithin_knotWith`).
+
+Modules that build on this one, under `RankClosed/`, settle other bounds at `potential`:
+
+* `Loops`: the field `body` of `StmtBounds` holds (`potential_body`), and `clause` and `loop` fail
+  (`clause_fails`, `loop_fails`).
+* `Early`: `erc7201` and `#bytesPrefix<n>`, in full (`potential_early`).
+* `Try`: the fields `own`, `clause` and `binder` of `TryBounds` hold, and `attempt`, `check` and
+  `operand` fail at some entries (`attempt_fails`, `check_fails`, `operand_fails`).
+* `Dispatch`: `CallBounds` holds at a parent `#callValue`, for fresh names that never spell it
+  (`callBounds_callValue`), and its clause `named` fails at other parents (`named_fails`).
+
+`potential` also fails the field `reason` of `StmtBounds`: the revert of `require(c, "m");` with a
+literal reason can cost as much as the statement (`Examples/ElabTotal/RankPotential.lean`).
+
+Open: no landed bound at `potential` covers initialized declarations, plain assignments, computed
+reasons, encoding, decoding or slices. Of a call statement only the call itself is bounded
+(`potential_callStatement`), not its preprocessed arguments.
 A potential in `Nat` that also descends from every loop to its body puts the encoder's
 statements below no cutoff common to all `AbiTy` (`HoistBuiltinDecreases.encoding_unbounded`,
 which does not say which types production reaches), so the encoder may need a second component.

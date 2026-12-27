@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/Coin.lean:Solidity.Examples.SumInvariants.Coin.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
