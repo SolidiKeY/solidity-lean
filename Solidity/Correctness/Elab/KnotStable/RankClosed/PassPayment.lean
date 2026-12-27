@@ -158,9 +158,9 @@ theorem loop_field {α : Type} [WellFoundedRelation α] {c : Call → ElabScope 
     (q : Call → ElabScope → Nat) (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope) (ss : List RawStmt)
     (first : LoopPrepared C sc Γ s s' → Lowers sc s' ss →
       ∀ t ∈ ss, Stays c (.stmt t) sc (c (.stmt s) sc)) :
-    sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss → ∀ t ∈ ss,
-      WellFoundedRelation.rel (pair (pair c payment) q (.stmt t) sc)
-        (pair (pair c payment) q (.stmt s) sc) :=
+    let d := pair (pair c payment) q
+    sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss →
+      ∀ t ∈ ss, WellFoundedRelation.rel (d (.stmt t) sc) (d (.stmt s) sc) :=
   LoopPayment.loop_field q s s' Γ sc ss (passes_keep sc s) first
 
 /-! ## Narrowing -/
@@ -294,17 +294,14 @@ theorem narrowNode_keep (unc : Bool) (e out : RawExpr) (run : narrowWrapNode C u
     all_goals exact unsigned unc e out _ n (by decide) typed run
 
 omit [FreshNames] in
-private theorem mapM_le {F : RawExpr → Except String RawExpr} {args out : List RawExpr}
-    (keep : ∀ a ∈ args, ∀ b, F a = .ok b → hoistLoops b ≤ hoistLoops a)
-    (run : args.mapM F = .ok out) : ArgsLE hoistLoops out args := by
-  induction args generalizing out with
-  | nil => cases run; exact .nil
-  | cons a args ih =>
-    rw [List.mapM_cons] at run
-    obtain ⟨b, hb, run⟩ := bind_ok run
-    obtain ⟨bs, hs, run⟩ := bind_ok run
-    cases run
-    exact .cons (keep a (.head _) b hb) (ih (fun x hx => keep x (.tail _ hx)) hs)
+/-- `mapM_potentials`, for a pass that is known to keep the charge of smaller expressions only. -/
+private theorem mapM_le {F : RawExpr → Except String RawExpr} {n : Nat}
+    (keep : ∀ a, a.nodes < n → ∀ b, F a = .ok b → hoistLoops b ≤ hoistLoops a)
+    {args out : List RawExpr} (small : ∀ a ∈ args, a.nodes < n) (run : args.mapM F = .ok out) :
+    exprPotentials hoistWeights out ≤ exprPotentials hoistWeights args :=
+  mapM_potentials hoistWeights (fun a => if a.nodes < n then F a else .error "")
+    (fun a b h => by dsimp only at h; split at h <;> first | exact keep a ‹_› b h | cases h) args out
+    ((List.mapM_congr_mem args fun a ha => if_pos (small a ha)).trans run)
 
 /-- The whole narrowing pass; it leaves tuples and assignments as written. -/
 theorem narrowPure_keep (unc : Bool) (e out : RawExpr) (run : narrowPure C unc Γ e = .ok out) :
@@ -326,8 +323,7 @@ theorem narrowPure_keep (unc : Bool) (e out : RawExpr) (run : narrowPure C unc �
     repeat' first
       | (obtain ⟨b, hb, run⟩ := bind_ok run; have := ih _ (by omega) b hb)
       | (obtain ⟨bs, hs, run⟩ := bind_ok run
-         have := args_le (mapM_le (fun a ha => ih a (by
-           have := RawExpr.nodes_lt_of_mem ha; omega)) hs))
+         have := mapM_le ih (fun a ha => by have := RawExpr.nodes_lt_of_mem ha; omega) hs)
     first
       | (have := narrowNode_keep unc _ _ run; weigh)
       | (cases run; weigh)
