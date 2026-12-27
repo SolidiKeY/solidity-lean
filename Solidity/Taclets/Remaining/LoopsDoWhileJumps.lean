@@ -5,10 +5,11 @@ import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Walk
 /-! The three `do … while` boxes with jumps of `taclets/Loops.sol`,
 `invariantDoWhileBreakInFirstIteration`, `invariantDoWhileContinueInFirstIteration` and
 `invariantDoWhileReturn`, are derived (`f.proved`; Continue in `LoopsDoWhileJumps/Continue.lean`)
-with `Proves.unwindInv`, the rule that writes out turns of a loop with a written invariant.
+with `Proves.unwindInv`, the rule that writes out turns of a loop annotated `.inv`.
 
-The invariant rule alone does not do: `f.residual` certifies that `sol_prove`'s walk of
-`f.problem`, which takes that rule, leaves a false leaf.
+The invariant rule alone does not do: `f.residual` certifies that a walk of `f.problem` by
+`Stmt.step`'s rules, which takes that rule, has a false leaf.  It is the diagnostic walk of
+`leaves`, with no closer and no branch refuted, not the residue `sol_prove` reports.
 
 * Break, continue: "invariant initially valid" at `i = 0`, against `i == 1` and `i >= 1`.
   `lowerLoop` keeps the first iteration in the loop behind its `first` flag, so the written

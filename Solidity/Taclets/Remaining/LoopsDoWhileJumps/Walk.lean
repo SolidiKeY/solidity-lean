@@ -3,10 +3,10 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver.Cut
 import Solidity.Taclets.Remaining.LoopsDoWhile.FirstIteration
 
 /-!
-# A walk that unwinds loops with a written invariant
+# A walk that unwinds loops annotated `.inv`
 
 `Stmt.step` never unwinds such a loop, so `sol_prove` never uses `Proves.unwindInv`.  `run u`
-is its walk with one choice more: at a loop with a written invariant for which the plan `u`
+is its walk with one choice more: at such a loop for which the plan `u`
 gives `(n, a')`, that rule with these arguments.  `proves_of_run` derives `⊢ φ` from it, by one
 kernel evaluation and proofs of the leaves.  A `¬X` premise is assumed, never proved instead
 (`notLeft`), and a conjunction is a leaf, also where it holds a program (a break test's).
@@ -18,9 +18,9 @@ open Solidity Solidity.Seq
 
 variable {C : Contract}
 
-/-- What to do at the loop `while (c) body` with the written invariant `I`: `(n, a')` for `n`
-turns, the loop left annotated `a'`; `none` for `Stmt.step`'s rule.  Its arguments are the
-invariant, `decreases`, whether there is a break test, the quantified clauses and `c`. -/
+/-- What to do at the loop `while (c) body` annotated `.inv` with the invariant `I`:
+`(n, a')` for `n` turns, the loop left annotated `a'`; `none` for `Stmt.step`'s rule.  Its
+arguments are the invariant, `decreases`, whether there is a break test, the quantified clauses and `c`. -/
 def Plan (C : Contract) : Type :=
   {Γ : Ctx} → Val C Γ .bool → Option (Val C Γ .uint) → Bool → List (LoopQ C Γ) →
     Val C Γ .bool → Option (Nat × LoopAnn C Γ)
@@ -149,7 +149,7 @@ theorem addPop (n : Nat) {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ} (d : Prov
 
 /-! ## Plans -/
 
-/-- Every loop with a written invariant is annotated `unwind k` instead. -/
+/-- Every loop annotated `.inv` becomes one annotated `unwind k`. -/
 def bounded (k : Nat) : Plan C := fun _ _ _ _ _ => some (0, .unwind k)
 
 /-- One turn of a loop `while (x || r)` with the invariant `I`, a lowered `do … while` with

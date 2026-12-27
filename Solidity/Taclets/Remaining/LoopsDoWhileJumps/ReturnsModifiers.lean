@@ -2,7 +2,7 @@ import Solidity.Solkey.Taclets.Loops
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Walk
 
 /-! The loops of `taclets/Loops.sol` that return and those with modifiers, derived with
-`Proves.unwindInv`: every loop with a written invariant annotated `unwind k` instead. -/
+`Proves.unwindInv`: every loop annotated `.inv` becomes one annotated `unwind k`. -/
 
 open Solidity Solidity.Seq Solidity.Taclets.Remaining.LoopsDoWhileJumps
 open Solidity.Taclets.Remaining.ComposedCallReceiver
