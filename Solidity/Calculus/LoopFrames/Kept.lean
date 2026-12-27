@@ -11,18 +11,18 @@ in any state that differs only at places of the frame and in the listed locals
 `while (i < n) { bank.balances[i] = 0; i++; }`
 
 `bank.total == t` is kept, as `bank.total` is apart from `bank.balances[*]`;
-`bank.balances[0] == 0` is not.
+`bank.balances[0] == 0` is not.  A run of the body from such a state ends in one
+(`head_step`).
 -/
 
 namespace Solidity.LoopFrames
 
-variable {C : Contract} {Γ : Ctx}
+variable {C : Contract} {Γ Γ₁ : Ctx}
 
-/-- The locals outside `xs` hold in `e'` what they hold in `e`. -/
-def Outside {H H' : HTy} (xs : List ((t : LTy) × Idx Γ t)) (e : TEnv C H Γ) (e' : TEnv C H' Γ) :
-    Prop :=
-  ∀ (t : LTy) (i : Idx Γ t), (⟨t, i⟩ : (t : LTy) × Idx Γ t) ∉ xs →
-    HEq (TEnv.get i e') (TEnv.get i e)
+/-- The locals outside `xs` hold in `e'` what they hold in `e`: the agreement of
+`Prog.run_foot`, for a list of locals. -/
+abbrev Outside {H H' : HTy} (xs : List ((t : LTy) × Idx Γ t)) (e : TEnv C H Γ) (e' : TEnv C H' Γ) :
+    Prop := TLocAgree 0 (xs.map fun x => (x.1, x.2.toNat)) e e'
 
 /-! ## What a value reads, compared with a frame -/
 
@@ -112,9 +112,11 @@ variable {F : LoopFrame C Γ} {xs : List ((t : LTy) × Idx Γ t)} {σ : State C 
 /-- A local that is not one of `xs` has its value. -/
 theorem keptLocal_sound (he : Outside xs σ.env e) {t : LTy} {i : Idx Γ t}
     (h : keptLocal xs i = true) : TEnv.get i e = TEnv.get i σ.env := by
-  refine eq_of_heq (he t i fun hm => ?_)
-  have := List.all_eq_true.1 h _ hm
-  simp only [beq_self_eq_true, Bool.not_true, Bool.false_eq_true] at this
+  refine eq_of_heq (he t i (Nat.zero_le _) fun hm => ?_)
+  obtain ⟨x, hx, hxi⟩ := List.mem_map.1 hm
+  have := List.all_eq_true.1 h x hx
+  simp only [(Prod.mk.inj hxi).2, Nat.sub_zero, beq_self_eq_true, Bool.not_true,
+    Bool.false_eq_true] at this
 
 /-- A read apart from `F` finds what it did. -/
 theorem apartS_find (hs : KeptSt σ F σ.storage st) {T : Ty} {l : Option (FLoc C Γ T)}
@@ -287,5 +289,30 @@ theorem keptFact {F : LoopFrame C Γ} {xs : List ((t : LTy) × Idx Γ t)} {K : V
   exact h
 
 end Sound
+
+/-! ## A run of a loop's body stays in the frame -/
+
+/-- The locals the body does not write, as `Prog.locals` lists the others. -/
+theorem Outside.of_agree {body : Prog C Γ Γ₁} {H H' : HTy} {e : TEnv C H Γ} {e' : TEnv C H' Γ}
+    (h : TLocAgree 0 (Prog.writesAt 0 body) e e') : Outside body.locals e e' := by
+  refine fun t i hd hi => h t i hd fun hw => hi (List.mem_map.2 ⟨⟨t, i⟩, ?_, rfl⟩)
+  rw [Nat.sub_zero] at hw
+  exact List.mem_filterMap.2 ⟨(t, i.toNat), hw, by simp only [Ctx.idx?_toNat, Option.map_some]⟩
+
+/-- **A turn from a head of the loop ends in one**: outside `F`, read where
+the loop starts, nothing changes. -/
+theorem head_step {F : LoopFrame C Γ} {body : Prog C Γ Γ₁} (hF : body.admits F = true)
+    {σ a : State C Γ} (hk : Keeps σ F σ a)
+    (ha : TLocAgree 0 (Prog.writesAt 0 body) σ.env a.env) {o : Out C a.H Γ₁}
+    (hb : Prog.run a body = .ok o) :
+    Keeps σ F σ (o.st.drop body.ext) ∧
+      TLocAgree 0 (Prog.writesAt 0 body) σ.env (o.st.drop body.ext).env := by
+  unfold Prog.admits at hF
+  split at hF
+  · rename_i G hG
+    obtain ⟨hk', ha'⟩ := Prog.run_foot body hG
+      ((Rep.start σ).forget hk.heq_H ha) ((Fixed.refl σ).keeps hk) hb
+    exact ⟨hk.trans ((hk'.of_covers hF).withEnv _), ha.trans (ha' 0)⟩
+  · cases hF
 
 end Solidity.LoopFrames

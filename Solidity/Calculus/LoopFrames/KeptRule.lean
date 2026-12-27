@@ -86,9 +86,8 @@ theorem holds_of_roots {F : LoopFrame C Γ} (hM : F.mem = []) {xs : List ((t : L
   obtain ⟨st, hp, e, rfl, hs, hm⟩ := hk
   obtain rfl := hm.same hM
   refine holds_anonHavoc (σ := σ) (τ := σ.reframe st σ.heap e) (μ := .nonpayable)
-    (W := xs.map fun x => (x.1, x.2.toNat))
     (fun t i hi => ?_) ⟨rfl, HEq.rfl, fun h => absurd rfl h, rfl, fun h => absurd rfl h⟩
-    (fun t i _ hi => ho t i fun hx => hi (List.mem_map.2 ⟨_, hx, rfl⟩)) ?_ h
+    ho ?_ h
   · obtain ⟨⟨u, j⟩, hj, hji⟩ := List.mem_map.1 hi
     obtain ⟨rfl, hji⟩ := Prod.mk.inj hji
     exact Idx.toNat_inj j i hji ▸ hj

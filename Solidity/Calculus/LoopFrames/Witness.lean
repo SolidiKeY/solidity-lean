@@ -163,8 +163,8 @@ theorem rootPremise_fails : holds zeroState (fact totalFact) ∧
       (F := ⟨[⟨_, .field (.root "bank" rfl) "total" rfl⟩], []⟩) rfl
       (Rep.start zeroState) (Fixed.refl _) hr
     have hk : Keeps zeroState bankF zeroState o.st := hk.of_covers rfl
-    have ho : Outside [⟨_, .there .here⟩] zeroState.env o.st.env := fun t i _ =>
-      ha 0 t i (Nat.zero_le _) (by exact List.not_mem_nil)
+    have ho : Outside [⟨_, .there .here⟩] zeroState.env o.st.env := fun t i hd _ =>
+      ha 0 t i hd (by exact List.not_mem_nil)
     have ht := holds_of_roots (F := bankF) rfl hk ho h.2 (holds_yes _)
     have hF := holds_of_seDecl ht (isOk_eq hrun.1)
     have hK := (holds_upd_popNil .box (.push .refl) _ _).1

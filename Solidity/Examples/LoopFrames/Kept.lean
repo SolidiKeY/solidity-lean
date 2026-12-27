@@ -6,7 +6,7 @@ import Solidity.Calculus.LoopFrames.Programs
 
 `Val.kept` (`Calculus/LoopFrames/Kept.lean`) on the facts and frames of
 `Calculus/LoopFrames/Programs.lean`: what it takes, what it refuses, and what
-that says of any state the frame allows.
+that says of a turn of a loop.
 -/
 
 namespace Solidity.Examples.LoopFrames.Kept
@@ -33,15 +33,20 @@ example : memberFact.kept xsF memBody.locals = true ∧
     elementFact.kept xsF memBody.locals = false ∧
     memCond.kept xsF memBody.locals = false := by decide
 
-/-- **A fact of `bank.total` holds past any change of `bank.balances`' entries
-and of `i`.** -/
-example {σ τ : State Ledgers ClearΓ} (hk : Keeps σ balancesF σ τ)
-    (ho : Outside clearBody.locals σ.env τ.env) (h : totalFact.evalT σ = .ok true) :
-    holds τ (fact totalFact) := keptFact (by decide) hk ho h
+/-- **A turn of `while (i < n) { bank.balances[i] = 0; i = i + 1; }` keeps
+`bank.total == t`.** -/
+example {σ : State Ledgers ClearΓ} {o : Out Ledgers σ.H ClearΓ}
+    (hr : Prog.run σ clearBody = .ok o) (h : totalFact.evalT σ = .ok true) :
+    holds (o.st.drop clearBody.ext) (fact totalFact) :=
+  have hs := head_step (F := balancesF) (by decide) (Keeps.refl σ) (TLocAgree.refl _) hr
+  keptFact (by decide) hs.1 (.of_agree hs.2) h
 
-/-- **`p.balance == 1` holds past any change of `xs`' elements and of `i`.** -/
-example {σ τ : State Ledgers MemΓ} (hk : Keeps σ xsF σ τ)
-    (ho : Outside memBody.locals σ.env τ.env) (h : memberFact.evalT σ = .ok true) :
-    holds τ (fact memberFact) := keptFact (by decide) hk ho h
+/-- **A turn of `while (i < n) { xs[i] = 0; i = i + 1; }` keeps
+`p.balance == 1`.** -/
+example {σ : State Ledgers MemΓ} {o : Out Ledgers σ.H MemΓ}
+    (hr : Prog.run σ memBody = .ok o) (h : memberFact.evalT σ = .ok true) :
+    holds (o.st.drop memBody.ext) (fact memberFact) :=
+  have hs := head_step (F := xsF) (by decide) (Keeps.refl σ) (TLocAgree.refl _) hr
+  keptFact (by decide) hs.1 (.of_agree hs.2) h
 
 end Solidity.Examples.LoopFrames.Kept

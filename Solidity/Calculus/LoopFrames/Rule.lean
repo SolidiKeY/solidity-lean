@@ -120,32 +120,6 @@ theorem loopStep_diamond {Γ₂ Γ₀ : Ctx} (k : Nat) (I c : Val C Γ .bool) (d
   rw [hf]
   rfl
 
-/-! ## The heads of the loop are in the frame -/
-
-/-- The locals the body does not write, as `Prog.locals` lists the others. -/
-theorem Outside.of_agree {body : Prog C Γ Γ₁} {H H' : HTy} {e : TEnv C H Γ} {e' : TEnv C H' Γ}
-    (h : TLocAgree 0 (Prog.writesAt 0 body) e e') : Outside body.locals e e' := by
-  intro t i hi
-  refine h t i (Nat.zero_le _) fun hw => hi ?_
-  rw [Nat.sub_zero] at hw
-  exact List.mem_filterMap.2 ⟨(t, i.toNat), hw, by simp only [Ctx.idx?_toNat, Option.map_some]⟩
-
-/-- **A turn from a head of the loop ends in one**: outside `F`, read where
-the loop starts, nothing changes. -/
-theorem head_step {F : LoopFrame C Γ} {body : Prog C Γ Γ₁} (hF : body.admits F = true)
-    {σ a : State C Γ} (hk : Keeps σ F σ a)
-    (ha : TLocAgree 0 (Prog.writesAt 0 body) σ.env a.env) {o : Out C a.H Γ₁}
-    (hb : Prog.run a body = .ok o) :
-    Keeps σ F σ (o.st.drop body.ext) ∧
-      TLocAgree 0 (Prog.writesAt 0 body) σ.env (o.st.drop body.ext).env := by
-  unfold Prog.admits at hF
-  split at hF
-  · rename_i G hG
-    obtain ⟨hk', ha'⟩ := Prog.run_foot body hG
-      ((Rep.start σ).forget hk.heq_H ha) ((Fixed.refl σ).keeps hk) hb
-    exact ⟨hk.trans ((hk'.of_covers hF).withEnv _), ha.trans (ha' 0)⟩
-  · cases hF
-
 /-! ## Soundness -/
 
 /-- **The box rule is sound**: with a frame the body stays in, its premise
