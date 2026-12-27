@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/PackedBytes.lean` | Six total specifications with `requires true` for `EncodePackedLength` and `Bytes32Cast`. Source packed lengths sum static widths excluding newtypes (`udvt_padded`) and functions (`externalFn_stuck`). Packing is injective for `(int16, bytes1, uint16)`, with a collision for dynamic bytes. The two casts are inverse and injective. |
