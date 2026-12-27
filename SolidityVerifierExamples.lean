@@ -631,6 +631,7 @@ import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.TotalRecursion.Accumulator
+import Solidity.Examples.TotalRecursion.BinarySearch
 import Solidity.Examples.TotalRecursion.Gcd
 import Solidity.Examples.TotalRecursion.Power
 import Solidity.Examples.TotalRecursion.StorageEffect
@@ -638,6 +639,7 @@ import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
+import Solidity.Examples.TotalSpecs.BinarySearch
 import Solidity.Examples.TotalSpecs.BitMap
 import Solidity.Examples.TotalSpecs.BondingCurve
 import Solidity.Examples.TotalSpecs.BubbleSort
