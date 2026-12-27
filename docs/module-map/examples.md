@@ -407,6 +407,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/LoopFrames.lean` | [mutation-kills-loop-frames.md](examples.d/mutation-kills-loop-frames.md) |  |
 | `Examples/MutationKills/QualifiedUnits.lean` | [mutation-kills-qualified-units.md](examples.d/mutation-kills-qualified-units.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
+| `Examples/MutationKills/YulComposition.lean` | [mutation-kills-yul-composition.md](examples.d/mutation-kills-yul-composition.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |

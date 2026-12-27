@@ -930,6 +930,7 @@ import Solidity.Examples.MutationKills.LoopFrames
 import Solidity.Examples.MutationKills.TokenSpec
 import Solidity.Examples.MutationKills.QualifiedUnits
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.MutationKills.YulComposition
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.MutationKills.YulCompilation
 import Solidity.Examples.MutationKills.YulAdapters
