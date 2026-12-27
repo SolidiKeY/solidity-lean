@@ -301,11 +301,11 @@ import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
