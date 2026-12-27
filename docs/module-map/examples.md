@@ -407,6 +407,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/FrontendExprStmt.lean` | [mu-frontend-expr-stmt.md](examples.d/mu-frontend-expr-stmt.md) |  |
 | `Examples/MutationKills/BackendInternalDispatch.lean` | [mu-backend-internal-dispatch.md](examples.d/mu-backend-internal-dispatch.md) |  |
 | `Examples/MutationKills/CheckedFrontend.lean` | [mu-checked-frontend.md](examples.d/mu-checked-frontend.md) |  |
+| `Examples/MutationKills/GoalPinChecker.lean` | [mu-goal-pin-checker.md](examples.d/mu-goal-pin-checker.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/ProgressFragment.lean` | [mu-progress-fragment.md](examples.d/mu-progress-fragment.md) |  |
