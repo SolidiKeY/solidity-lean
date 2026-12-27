@@ -293,11 +293,12 @@ import Solidity.Correctness.Elab.KnotStable.CallDecreases.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Decode
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry.DecodedSyntax
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
+import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
@@ -342,6 +343,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicCo
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
 import Solidity.Correctness.Lowering.Sim.Session.Forward
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.FromElabTotal
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.Stmt.Main
@@ -733,7 +735,7 @@ import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.Typing.CleanTailFlow.Leaves
 import Solidity.WordLevel.Extension.IntrinsicRun
-import Solidity.WordLevel.Extension.LocalArithmetic
+import Solidity.WordLevel.Extension.LocalNot
 import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
