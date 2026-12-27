@@ -98,8 +98,9 @@ def calleeScope (sc : ElabScope) (funs : List (Name × FunDecl)) (selfFrame : Bo
   { sc with funs := funs, top := false, selfFrame := selfFrame, unchecked := false,
             inlined := (k₀, k₁) :: sc.inlined }
 
-/-- The elaboration starts from the caller's state and scope for a loop; for a callee from its own
-locals and scope (`calleeScope`), and for a recursive one from an empty memo too. -/
+/-- The elaboration of a loop starts from the memo and locals after lowering and the caller's
+scope; that of a callee from its own locals and scope (`calleeScope`), and of a recursive one
+from an empty memo too. -/
 def Threaded (b : Body) (u : Emitted) : Prop :=
   match b.site with
   | .loop => u.output.beforeElab.memo = u.output.afterLower.memo ∧
@@ -167,9 +168,10 @@ def Diagram.Final (D : Diagram) {E : Source.Env} {srcΓ : Source.RCtx} {C : Cont
   | _, _ => False
 
 /-- **The diagram's obligations**, for every actual production run on t0's
-fragment that the diagram associates with a resolved source. Total initial
-matching keeps both relations nonempty; in the backward clause nondeterminism
-is not dropped, determinacy is proved. -/
+fragment that the diagram associates with a resolved source. For such a run every
+source state has a matching target state. A diagram that associates nothing meets
+them; `Diagram.Total` excludes it. In the backward clause nondeterminism is not
+dropped, determinacy is proved. -/
 def Diagram.Simulates (D : Diagram) : Prop :=
   (∀ {Dl : Source.Layout} {C : Contract} {H : HTy} (v : Source.Val Dl .bool) (b : Bool),
     D.valRel (C := C) (H := H) .bool (.val .bool) v b → v = .bool b) ∧

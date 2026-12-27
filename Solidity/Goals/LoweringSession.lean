@@ -28,7 +28,7 @@ concrete intrinsic one (`Semantics.IntrinsicSession.spec F`, every `F : Roadmap.
 * Function bodies are bound by name within the main contract; overloads and
   inherited functions share a name and are not told apart.
 * `Lift`'s `G49Final.PassCorrect` has a backward clause covering every guarded
-  target prefix without resource failure; it is a field, not discharged by
+  target prefix without resource failure, in an allowed environment; it is a field, not discharged by
   determinism.
 -/
 

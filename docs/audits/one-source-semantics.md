@@ -502,10 +502,10 @@ prototype of step ss2 stays on this lane's branch at commit `9b8865a8`.
 ### Q-SS1-GOALS: the open goals stated over Source
 
 The goals in question:
-- `loweringBySimulation` (`Goals/LoweringSim.lean:54`, with its draft
-  composition in `Goals/LoweringUncheckedEntryV2.lean`);
+- `loweringBySimulation` (`Goals/LoweringSim.lean:54`);
 - `loweringBySimulationV2` (`Goals/LoweringDiagramV2.lean`);
-- `loweringBySimulationV3` (`Goals/LoweringDiagramV3.lean:43`);
+- `loweringBySimulationV3` (`Goals/LoweringDiagramV3.lean:43`, with a draft
+  composition in `Goals/LoweringUncheckedEntryV2.lean`);
 - `SessionLift` (`Goals/LoweringSession.lean`);
 - the draft `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean`).
 

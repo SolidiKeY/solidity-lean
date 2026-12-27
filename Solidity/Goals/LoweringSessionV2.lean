@@ -95,8 +95,8 @@ which is the witness.
   deployment and entries without arguments. Each part of the unit has its raw
   declaration; raw functions that no part spells are not excluded.
 * **`LiftV3`** reads the deployed instance's address and funds (`boundaryAt`).
-  `AgreesV2` reads them from `State.init`, so it compares with Source address zero
-  (`Sim/Session/Binding/Agreement.lean`, `globRel_boundaryState`).
+  `AgreesV2` reads them from `State.init`; for the concrete `diagram` that compares with
+  Source address zero (`Sim/Session/Binding/Agreement.lean`, `globRel_boundaryState`).
 -/
 
 namespace Solidity.Goals
