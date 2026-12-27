@@ -16,9 +16,21 @@ position. `size_below`, `writeGen_below`, `tupleSize_below` and `tupleWrite_belo
 apply the inductions in EncodedSyntax at every ABI type. `seqSize_below` and
 `seqWrite_below` cover the sequence loops. `value_codings` and `tuple_codings` use
 the scoped depth of the input or the maximum over members. `nested_hold` covers
-the nested encoder including its selector. The flat and packed helper bounds
-include `elements_below`, `stmts_hold` and `memBytes_hold`. Their complete routes
-and strict descent remain open here. This does not prove `Solidity.Goals.elabKernelTotal`.
+the nested encoder including its selector.
+
+`standard_hold` and `packed_hold` bound the standard and packed statement requests.
+`selection_le` and `preparation_le` cover selector preparation for
+`abi.encodeWithSelector`, `abi.encodeWithSignature` and `abi.encodeCall`.
+Together with `restored_le` for `abi.encode`, `abi.encodePacked`, `string.concat`
+and `bytes.concat`, these give the statement premises of `statements_drop`.
+`argument_drop` covers original arguments and `inputs_drop` covers the expressions
+the routes hoist, including the receiver, without bounding further recursive requests.
+
+For an unshadowed encoder, `charges_codings` supplies the charges. `codings_drop`
+assumes `OutputsWithin CodingsWithin k`, supplied by `outputsWithin_codings`
+at the measured knot. `Leads.input` and `Leads.statement` lift strict decreases
+to a pair with any second component. This does not define the final potential
+or prove `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EncoderCodings
 open Semantics ElabV3 ElabControlProof ElabAgree ElabAgree.HoistConditional
@@ -163,19 +175,6 @@ theorem static_below (k : AbiKind) : Below u n (abiEncodeStaticE r o k w) := by
   unfold abiEncodeStaticE
   split <;> exact bytes_below byte r (by fits) hw _
 
-theorem write_below (x : String) (m : Nat) : Below u n (abiWrite r o x m) := by
-  unfold abiWrite
-  split
-  · exact litBytes_below r ho _ _
-  · exact bytes_below byte r ho (by fits) _
-
-omit ho in
-theorem flatStatic_below (o : Nat) (k : AbiKind) (x : String) : Below u n (abiStatic r o k x) := by
-  unfold abiStatic abiEncodeStatic
-  split
-  · dsimp only; split <;> exact litBytes_below r (by fits) _ _
-  · split <;> exact bytes_below byte r (by fits) (by fits) _
-
 end Bytes
 
 /-! ## Walking a producer -/
@@ -250,6 +249,18 @@ theorem encoded_le (byte : u "uint8" = 0) {V : RawExpr → Prop} (hV : ∀ v, V 
     have : count u w ≤ n := word_le (fun _ h => h.elim) h'
     change u "uint8" + max (count u (.binop .shr w _)) 0 ≤ n
     simpa [parts, byte] using this
+
+omit [FreshNames] in
+theorem write_below (byte : u "uint8" = 0) (r : String) {o : RawExpr} (ho : count u o ≤ n)
+    (x : String) (m : Nat) : Below u n (abiWrite r o x m) :=
+  fun s hs => encoded_le byte (V := (count u · ≤ n)) (fun _ h => h)
+    (EncoderStatements.write_encoded r x m (.input ho) s hs)
+
+omit [FreshNames] in
+theorem flatStatic_below (byte : u "uint8" = 0) (r : String) (o : Nat) (k : AbiKind) (x : String) :
+    Below u n (abiStatic r o k x) :=
+  fun s hs => encoded_le byte (V := (count u · ≤ n)) (fun _ h => h)
+    (EncoderStatements.flatStatic_encoded r o k x s hs)
 
 variable (byte : u "uint8" = 0)
 include byte
@@ -367,7 +378,7 @@ instance : Walk (EncodingM C) where
   lift := EncodingM.lift
   lifted h := fun _ sc st m => ⟨fun _ _ _ _ _ h => h.elim, h sc st m⟩
   done h := fun _ _ _ _ => ⟨fun _ _ _ _ _ h => h.elim, fun _ _ _ run => by cases run; exact h⟩
-  next {_ _ _ x g _ _} hx hf := fun f sc st m => by
+  next {_ _ _ x g P Q} hx hf := fun f sc st m => by
     obtain ⟨sites, result⟩ := hx f sc st m
     refine ⟨fun site s sc' st' m' h => ?_, fun v st' m' h => ?_⟩
     · rcases h with h | ⟨a, sta, ma, run, h⟩
@@ -375,12 +386,9 @@ instance : Walk (EncodingM C) where
       · exact (hf a (result _ _ _ run) f sc sta ma).1 _ _ _ _ _ h
     · change (EncodingM.bind x g).run f sc st m = _ at h
       rw [run_bind] at h
-      change (x.run f sc st m >>= fun r => (g r.1.1).run f sc r.1.2 r.2) = _ at h
-      cases run : x.run f sc st m with
-      | error e => rw [run] at h; cases h
-      | ok r =>
-        rw [run] at h
-        exact (hf r.1.1 (result _ _ _ run) f sc r.1.2 r.2).2 _ _ _ h
+      exact obs_bind (x := x.run f) (f := fun a => (g a).run f) (P := P) (Q := Q)
+        (fun sc st m => (hx f sc st m).2)
+        (fun a ha sc st m => (hf a ha f sc st m).2) sc st m v st' m' h
 
 /-- The requests of a packed plan. -/
 def planHolds (Φ : RawStmt → Prop) {β : Type} : Packed.Plan C β → (β → Prop) → Prop
@@ -487,6 +495,163 @@ theorem nested_hold (args : List RawExpr) (marks : List (Option AbiKind)) (sel :
         (by fits) (by fits) 4
       fits
 
+/-- One step of the loop that reads the arguments, the same in both encoders. -/
+local macro "read_argument " ha:ident bytes:ident stmts:ident : tactic => `(tactic| (
+    rintro ⟨a, mark⟩ hm s hs
+    have va := $ha a (List.of_mem_zip hm).1
+    have more (q : AbiKind × String × String × Option (List Nat) × RawExpr)
+        (hq : q.2.2.2.2 = a) : ∀ m ∈ s.2 ++ [q], count u m.2.2.2.2 ≤ n := by fits
+    dsimp only
+    split
+    all_goals first | refine skip ?_ | refine any fun k => ?_
+    all_goals
+      split
+      · exact next (P := fun _ => False) (lifted obs_throw) fun _ h => h.elim
+      refine skip ?_
+      split
+      · exact skip (yield (more _ rfl))
+      · exact next ($bytes va) fun _ _ => any fun L => next ($stmts (by fits)) fun _ _ =>
+          skip (yield (more _ rfl))
+      · exact any fun L => next ($stmts (by fits)) fun _ _ => skip (yield (more _ rfl))
+      · exact skip (yield (more _ rfl))
+      · first
+        | exact skip (yield (more _ rfl))
+        | exact any fun _ => skip (yield (more _ rfl))
+      · refine any fun Γ => ?_
+        dsimp only
+        split
+        · exact skip (yield (more _ rfl))
+        · exact any fun w => next ($stmts (by fits)) fun _ _ => skip (yield (more _ rfl))))
+
+/-- **The standard encoder's statements** count no more than its arguments and its selector. -/
+theorem standard_hold (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) (ha : ∀ a ∈ args, count u a ≤ n)
+    (hs : ∀ e, sel = some e → count u e ≤ n) :
+    Holds (stmtCount u · ≤ n) (EncodingM.standard strs args marks sel : EncodingM C _)
+      fun _ => True := by
+  unfold EncodingM.standard
+  refine next (nested_hold byte args marks sel ha hs) fun r _ => ?_
+  extract_lets P base parts len pad words finish start select
+  suffices main : ∀ P selW, Holds (stmtCount u · ≤ n) (start P selW) fun _ => True by
+    dsimp only [select]
+    clear_value start
+    split
+    · exact done trivial
+    refine skip ?_
+    split
+    · exact skip (main _ _)
+    · rename_i e
+      have he := hs e rfl
+      split
+      · exact skip (main _ _)
+      · exact any fun w => next (statements_hold (by fits)) fun _ _ => skip (main _ _)
+  intro P selW
+  dsimp only [start]
+  refine next (P := fun s => ∀ q ∈ s.2, count u q.2.2.2.2 ≤ n) (loop _ _ (fun _ h => nomatch h) ?_)
+    fun s hparts => ?_
+  · read_argument ha bytes_hold statements_hold
+  · have hlen (L lit) : count u (len L lit) ≤ n := by dsimp only [len]; split <;> fits
+    have hpad {e : RawExpr} (h : count u e ≤ n) : count u (pad e) ≤ n := by
+      dsimp only [pad]; split <;> fits
+    have hwords (L) : count u (words L) ≤ n := by dsimp only [words]; fits
+    clear_value len pad base
+    clear select start ha hs
+    refine any fun r => any fun tot => any fun o => ?_
+    have pos : count u (.name (toString o)) ≤ n := by fits
+    have buffer := buffer_below (u := u) (n := n) (toString tot) (toString r) (toString o)
+      (total_le (β := AbiKind × String × String × Option (List Nat) × RawExpr)
+        (f := fun acc (k, _, L, lit, _) => match k with
+          | .dyn => .binop .add acc ((pad (len L lit)).addN 32)
+          | .arr _ => .binop .add acc ((words L).addN 32)
+          | .tuple _ => acc
+          | _ => acc) (fun acc q h => by
+            obtain ⟨k, _, L, lit, _⟩ := q
+            dsimp only; split
+            · exact binop_le _ h (addN_le (hpad (hlen _ _)) _)
+            · exact binop_le _ h (addN_le (hwords _) _)
+            · exact h
+            · exact h) s.2 (.num (base + 32 * (s.2.map fun (k, _) => k.headWords).sum)) (by fits))
+      (32 * (s.2.map fun (k, _) => k.headWords).sum)
+    split
+    all_goals
+      refine skip (next (P := fun s => Below u n s.1) (loop _ _
+        (by first | exact append_below buffer (write_below byte _ (by fits) _ _) | exact buffer) ?_)
+        fun _ h => next (statements_hold h) fun _ _ => done trivial)
+      rintro ⟨k, x, L, lit, a⟩ hq s hs
+      have va : count u a ≤ n := hparts _ hq
+      have name (x) : count u (.name x) ≤ n := Nat.zero_le _
+      have num (k) : count u (.num k) ≤ n := Nat.zero_le _
+      clear buffer
+      dsimp only
+      split
+      · refine next (P := Below u n) (lifted ?_) fun T hT => skip (skip (yield ?_))
+        · split
+          · exact obs_pure (literal_below _ (addN_le pos _) _)
+          · exact obs_any fun j => obs_pure (copy_below _ (addN_le pos _) _ _ _)
+        · refine append_below (append_below (append_below (append_below hs
+            (bytes_below byte _ (num _) pos _)) ?_) hT)
+            (move_below _ (binop_le _ (addN_le pos _) (hpad (hlen _ _))))
+          split
+          · exact litBytes_below _ (addN_le pos _) _ _
+          · exact bytes_below byte _ (addN_le pos _) (name _) _
+      · exact next (P := Below u n) (lifted (elements_below byte _ _ (addN_le pos _) va _))
+          fun T hT => skip (skip (yield (append_below (append_below (append_below (append_below hs
+            (bytes_below byte _ (num _) pos _)) (bytes_below byte _ (addN_le pos _) (name _) _)) hT)
+            (move_below _ (binop_le _ (addN_le pos _) (hwords _))))))
+      · rw [Std.Range.forIn_eq_forIn_range']
+        exact next (loop (I := Below u n) _ _ hs fun j _ S hS => next (P := Below u n)
+          (lifted (word_below byte _ (num _) _ (index_le va (num _)))) fun T hT =>
+            skip (yield (append_below hS hT))) fun S hS => skip (skip (yield hS))
+      · exact next (loop (I := Below u n) _ _ hs fun j _ S hS => next (P := Below u n)
+          (lifted (word_below byte _ (num _) _ (field_le va _))) fun T hT =>
+            skip (yield (append_below hS hT))) fun S hS => skip (skip (yield hS))
+      · exact skip (skip (yield (append_below hs (flatStatic_below byte _ _ _ _))))
+
+/-- **The packed and string encoders' statements** count no more than their arguments. -/
+theorem packed_hold (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (ha : ∀ a ∈ args, count u a ≤ n) :
+    Holds (stmtCount u · ≤ n) (Packed.encode C strs args marks none) fun _ => True := by
+  unfold Packed.encode
+  extract_lets toBytes toStmts kind P base parts len pad words start select
+  refine skip ?_
+  dsimp only [start]
+  refine next (P := fun s => ∀ q ∈ s.2, count u q.2.2.2.2 ≤ n) (loop _ _ (fun _ h => nomatch h) ?_)
+    fun s hparts => ?_
+  · read_argument ha memBytes_hold stmts_hold
+  · have hlen (L lit) : count u (len L lit) ≤ n := by dsimp only [len]; split <;> fits
+    have hwords (L) : count u (words L) ≤ n := by dsimp only [words]; fits
+    clear_value len base
+    refine any fun r => any fun tot => any fun o => skip ?_
+    have pos : count u (.name (toString o)) ≤ n := by fits
+    refine next (P := fun s => Below u n s.1) (loop _ _ (buffer_below _ _ _
+      (total_le (fun acc q h => ?_) _ _ (Nat.zero_le _)) _) ?_)
+      fun _ h => next (stmts_hold h) fun _ _ => done trivial
+    · obtain ⟨k, _, L, lit, _⟩ := q
+      dsimp only; split
+      · exact binop_le _ h (hlen _ _)
+      · exact binop_le _ h (hwords _)
+      · exact h
+      · exact addN_le h _
+    rintro ⟨k, x, L, lit, a⟩ hq s hs
+    have va : count u a ≤ n := hparts _ hq
+    dsimp only
+    split
+    · refine next (P := Below u n) (lifted ?_) fun T hT => skip (skip (yield
+        (append_below (append_below hs hT) (move_below _ (binop_le _ pos (hlen _ _))))))
+      split
+      · exact obs_pure (literal_below _ (addN_le pos _) _)
+      · exact obs_any fun j => obs_pure (copy_below _ (addN_le pos _) _ _ _)
+    · exact next (P := Below u n) (lifted (elements_below byte _ _ (addN_le pos _) va _))
+        fun T hT => skip (skip (yield
+          (append_below (append_below hs hT) (move_below _ (binop_le _ pos (hwords _))))))
+    · rw [Std.Range.forIn_eq_forIn_range']
+      exact next (loop (I := Below u n) _ _ hs fun j _ S hS => next (P := Below u n)
+        (lifted (word_below byte _ (addN_le pos _) _ (index_le va (Nat.zero_le _)))) fun T hT =>
+          skip (yield (append_below hS hT)))
+        fun S hS => skip (skip (yield (append_below hS (move_below _ (addN_le pos _)))))
+    · exact skip (skip (yield (append_below
+        (append_below hs (write_below byte _ (addN_le pos _) _ _)) (move_below _ (addN_le pos _)))))
+
 end Words
 end Encoders
 
@@ -494,5 +659,247 @@ end Encoders
 info: 'Solidity.ElabKnotLaws.RankClosed.EncoderCodings.nested_hold' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in #print axioms nested_hold
+
+/-! ## The seven calls -/
+
+/-- What an encoder hoists: its arguments, a `bytesN` marker removed, zero for a byte literal. -/
+abbrev prepared (args : List RawExpr) : List RawExpr :=
+  (encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a
+
+theorem strip_le (e : RawExpr) : count u (stripEncodeSelector e) ≤ count u e := by
+  unfold stripEncodeSelector
+  split
+  · split
+    · exact Nat.le_trans (argument_le _ List.mem_cons_self) (Nat.le_add_left _ _)
+    · exact Nat.le_refl _
+  · exact Nat.le_refl _
+
+theorem inputs_le {args : List RawExpr} (h : ∀ a ∈ args, count u a ≤ n) :
+    ∀ a ∈ encodeInputs args, count u a ≤ n := by
+  intro a ha
+  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha
+  exact Nat.le_trans (strip_le b) (h b hb)
+
+theorem prepared_le {args : List RawExpr} (h : ∀ a ∈ args, count u a ≤ n) :
+    ∀ a ∈ prepared args, count u a ≤ n := by
+  intro a ha
+  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha
+  split
+  · exact Nat.zero_le _
+  · exact inputs_le h b hb
+
+section Calls
+variable [FreshNames] {C : Contract} {sc : ElabScope} {f : String} {args : List RawExpr}
+
+/-- The selector and the arguments after it count no more than the arguments of the call. -/
+theorem selection_le (hash : u "keccak256" = 0) (h : ∀ a ∈ args, count u a ≤ n) {Γ : ECtx}
+    {sel : RawExpr} {rest : List RawExpr}
+    (run : encodeSelector? C Γ f args = .ok (some (sel, rest))) :
+    count u sel ≤ n ∧ ∀ a ∈ rest, count u a ≤ n := by
+  have members {t : RawExpr} (ht : count u t ≤ n) :
+      ∀ a ∈ (match t with | .tuple as => as | a => [a]), count u a ≤ n := by
+    split
+    · exact counts_le.mp (Nat.le_trans (Nat.le_add_left _ _) ht)
+    · fits
+  unfold encodeSelector? at run
+  split at run
+  · cases run; fits
+  · rename_i s _ _
+    have hs : count u (.call "keccak256" [s]) = count u s := by
+      change u "keccak256" + max (count u s) 0 = _
+      simp [hash]
+    split at run <;> cases run <;> fits
+  · rename_i g t _ _
+    have single : ∀ a ∈ [t], count u a ≤ n := by fits
+    have ht := members (h t (by simp))
+    have num (k) : count u (.num k) ≤ n := Nat.zero_le _
+    clear h
+    dsimp only at run
+    repeat' split at run
+    all_goals cases run
+    all_goals exact ⟨by first | exact num _ | simp [parts], by first | exact ht | exact single⟩
+  · cases run
+
+/-- The charges at which an encoder's call costs more than what it generates. -/
+structure Charges (u : String → Nat) (f : String) : Prop where
+  byte : u "uint8" = 0
+  hash : u "keccak256" = 0
+  call : 0 < u f
+
+omit [FreshNames] in
+/-- `codings sc` charges an encoder whose name `sc` does not declare. -/
+theorem charges_codings (hf : f ∈ coders) (builtin : sc.funs.all (·.1 != f) = true) :
+    Charges (codingCost sc) f :=
+  ⟨by simp [codingCost, coders, abiDecodeName], by simp [codingCost, coders, abiDecodeName], by
+    simp only [codingCost, List.contains_iff_mem.mpr hf, builtin, Bool.or_true, Bool.and_self,
+      if_true, Nat.zero_lt_one]⟩
+
+omit [FreshNames] in
+theorem Charges.lt (c : Charges u f) {m : Nat} (h : m ≤ exprPotentials (callWeights u) args) :
+    m < count u (.call f args) := by
+  have := c.call
+  change m < u f + _
+  omega
+
+omit [FreshNames] in
+/-- Each original argument counts less than its unshadowed encoder call. -/
+theorem argument_drop (hf : f ∈ coders) (builtin : sc.funs.all (·.1 != f) = true)
+    {a : RawExpr} (ha : a ∈ args) : codings sc a < codings sc (.call f args) :=
+  (charges_codings hf builtin).lt (argument_le _ ha)
+
+/-- **What the seven routes hoist counts less than the call**: the selector, the arguments and
+the receiver of `abi.encodeCall`. -/
+theorem inputs_drop (c : Charges u f) :
+    (∀ Γ sel rest, encodeSelector? C Γ f args = .ok (some (sel, rest)) →
+      ∀ a ∈ stripEncodeSelector sel :: prepared rest, count u a < count u (.call f args)) ∧
+    (∀ a ∈ prepared args, count u a < count u (.call f args)) ∧
+    ∀ r g t, args = [.field r g, t] → count u r < count u (.call f args) := by
+  have h := counts_le.mp (Nat.le_refl (exprPotentials (callWeights u) args))
+  refine ⟨fun Γ sel rest run => ?_, fun a ha => c.lt (prepared_le h a ha), ?_⟩
+  · obtain ⟨hs, hr⟩ := selection_le c.hash h run
+    exact List.forall_mem_cons.mpr ⟨c.lt (Nat.le_trans (strip_le _) hs),
+      fun a ha => c.lt (prepared_le hr a ha)⟩
+  · rintro r g t rfl
+    exact c.lt (by simpa only [parts] using h (.field r g) List.mem_cons_self)
+
+variable {k : DecodeKnot C} (out : OutputsWithin (fun e e' => count u e' ≤ count u e) k)
+include out
+
+/-- What an encoder writes after hoisting `args` counts no more than `args`. -/
+theorem restored_le (h : ∀ a ∈ args, count u a ≤ n) {sc' : ElabScope} {v}
+    (run : ElabAgree.Out sc' ((callBodyRec C k).hoistArgs (prepared args)) v) :
+    ∀ b ∈ encodeRestored (encodeInputs args) v.2, count u b ≤ n := by
+  obtain ⟨st, m, st', m', run⟩ := run
+  have kept := ElabCallArgsGood.ordinary_good C (count u · ≤ n) (fun _ => Nat.zero_le _) _ _
+    (fun a ha sc₁ st m w st' m' run => Nat.le_trans (out a sc₁ w ⟨st, m, st', m', run⟩)
+      (prepared_le h a ha)) sc' st m v st' m' run
+  intro b hb
+  obtain ⟨⟨a, a'⟩, hm, rfl⟩ := List.mem_map.mp hb
+  dsimp only
+  split
+  · exact inputs_le h a (List.of_mem_zip hm).1
+  · exact kept _ (List.of_mem_zip hm).2
+
+/-- The selector preparation returns a selector and arguments that count no more than `args`. -/
+theorem preparation_le (hash : u "keccak256" = 0) (h : ∀ a ∈ args, count u a ≤ n) {sc' : ElabScope} {P sel rest marks}
+    (run : ElabAgree.Out sc' (selectorPreparation k f args) (P, sel, rest, marks)) :
+    count u sel ≤ n ∧ ∀ b ∈ rest, count u b ≤ n := by
+  unfold selectorPreparation at run
+  obtain ⟨Γ, -, run⟩ := run.bind
+  obtain ⟨found, hsel, run⟩ := run.bind
+  split at run
+  · obtain ⟨_, _, _, _, hsel⟩ := hsel
+    cases he : encodeSelector? C Γ f args with
+    | error => rw [he] at hsel; cases hsel
+    | ok found =>
+    rw [he] at hsel; cases hsel
+    obtain ⟨hs, hr⟩ := selection_le hash h he
+    obtain ⟨_, -, run⟩ := run.bind
+    obtain ⟨_, hoisted, run⟩ := run.bind
+    obtain ⟨_, -, run⟩ := run.bind
+    obtain ⟨_, rest, run⟩ := run.bind
+    cases run.pure_value
+    exact ⟨Nat.le_trans (out _ _ _ hoisted) (Nat.le_trans (strip_le _) hs),
+      restored_le out hr rest⟩
+  · obtain ⟨_, _, _, _, run⟩ := run
+    cases run
+
+variable {α : Type} [WellFoundedRelation α] {μ : ElabV2.Call → ElabScope → α} {level : α}
+
+omit [WellFoundedRelation α] out in
+/-- Each statement that a route of `f args` elaborates is below `level`: the premises on
+statements of `EncodingEntryBelow`, at every state. -/
+def StatementsBelow [WellFoundedRelation α] (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope) : Prop :=
+    (∀ P sel rest marks, ElabAgree.Out sc (selectorPreparation k f args) (P, sel, rest, marks) →
+      ∀ st memo site, HoistEncodeConditional.EncodingM.StandardBelow μ level k false rest marks
+        (some sel) sc st memo site) ∧
+    ∀ v, ElabAgree.Out sc ((callBodyRec C k).hoistArgs (prepared args)) v → ∀ strs marks st memo,
+      (∀ site, HoistEncodeConditional.EncodingM.StandardBelow μ level k strs
+        (encodeRestored (encodeInputs args) v.2) marks none sc st memo site) ∧
+      Packed.Below μ level k (Packed.encode C strs (encodeRestored (encodeInputs args) v.2)
+        marks none) sc st memo
+
+/-- **What the seven routes elaborate counts less than the call**. -/
+theorem statements_drop (c : Charges u f)
+    (low : ∀ s, stmtCount u s < count u (.call f args) →
+      WellFoundedRelation.rel (μ (.stmt s) sc) level) :
+    StatementsBelow μ level k f args sc := by
+  replace low := fun s h => low s (c.lt h)
+  have h := counts_le.mp (Nat.le_refl (exprPotentials (callWeights u) args))
+  generalize exprPotentials (callWeights u) args = n at low h
+  have standard {strs vals marks sel} (hv : ∀ a ∈ vals, count u a ≤ n)
+      (hs : ∀ e, sel = some e → count u e ≤ n) (st memo site) :
+      HoistEncodeConditional.EncodingM.StandardBelow μ level k strs vals marks sel sc st memo site :=
+    fun s sc' st' memo' reached => by
+      obtain ⟨rfl, hs⟩ := (standard_hold c.byte strs vals marks sel hv hs _ sc st memo).1
+        _ _ _ _ _ reached
+      exact low s hs
+  have packed {β : Type} (x : Packed.Plan C β) {Q : β → Prop} (hold : planHolds
+      (stmtCount u · ≤ n) x Q) (st memo) : Packed.Below μ level k x sc st memo := by
+    induction x generalizing st memo with
+    | pure => trivial
+    | effect y next ih => exact fun v st' m' run => ih v (hold v ⟨sc, _, _, _, _, run⟩) _ _
+    | stmt s next ih =>
+      exact ⟨low s hold.1, fun v st' m' _ => ih v (hold.2 v) _ _⟩
+  refine ⟨fun P sel rest marks run => ?_, fun v run strs marks st memo => ?_⟩
+  · obtain ⟨hs, hr⟩ := preparation_le out c.hash h run
+    exact standard hr fun _ e => by cases e; exact hs
+  · have hv := restored_le out h run
+    exact ⟨standard hv (by simp) st memo,
+      packed _ (packed_hold c.byte strs _ marks hv) st memo⟩
+
+omit out in
+/-- The same at `codings sc`, in a scope that does not declare the encoder's name. -/
+theorem codings_drop (out : OutputsWithin CodingsWithin k) (hf : f ∈ coders)
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (low : ∀ s, stmtCodings sc s < codings sc (.call f args) →
+      WellFoundedRelation.rel (μ (.stmt s) sc) level) : StatementsBelow μ level k f args sc :=
+  statements_drop (fun e _ v run => out e _ v run sc) (charges_codings hf builtin) low
+
+end Calls
+
+/-! ## A leading component -/
+
+/-- The first component of `p` is the count at the charges `u sc`, at expressions and
+statements. The second is any, and so is the value at `.callRet`. -/
+structure Leads {β : Type} (p : ElabV2.Call → ElabScope → Nat × β)
+    (u : ElabScope → String → Nat) : Prop where
+  hoist : ∀ e sc, (p (.hoist e) sc).1 = count (u sc) e
+  stmt : ∀ s sc, (p (.stmt s) sc).1 = stmtCount (u sc) s
+
+section Leading
+variable {β : Type} [WellFoundedRelation β] {p : ElabV2.Call → ElabScope → Nat × β}
+  {u : ElabScope → String → Nat} (lead : Leads p u) (C : Contract) {sc : ElabScope} {e : RawExpr}
+
+/-- A smaller first component decides, whatever the second is. -/
+theorem first_lt {a b : Nat × β} (h : a.1 < b.1) : WellFoundedRelation.rel a b := by
+  cases a; cases b; exact Prod.Lex.left _ _ h
+include lead
+
+/-- An expression that counts less than `e` is below it in the rank. -/
+theorem Leads.input {a : RawExpr} (h : count (u sc) a < count (u sc) e) :
+    LowerV2 C p e sc (.hoist a) sc :=
+  lowerV2_hoist (first_lt (by rwa [lead.hoist, lead.hoist]))
+
+/-- A statement that counts less than `e` is below it in the rank: the premise `low` of
+`statements_drop`. -/
+theorem Leads.statement (s : RawStmt) (h : stmtCount (u sc) s < count (u sc) e) :
+    LowerV2 C p e sc (.stmt s) sc :=
+  lowerV2_stmt (first_lt (by rwa [lead.stmt, lead.hoist]))
+
+end Leading
+
+/--
+info: 'Solidity.ElabKnotLaws.RankClosed.EncoderCodings.statements_drop' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms statements_drop
+
+/--
+info: 'Solidity.ElabKnotLaws.RankClosed.EncoderCodings.inputs_drop' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs in #print axioms inputs_drop
 
 end Solidity.ElabKnotLaws.RankClosed.EncoderCodings
