@@ -28,8 +28,9 @@ The count is along a path because a sum over all calls (`LoopCodings.calls`) is 
 passes copy subexpressions.
 
 * `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a sum rises where
-  a contract repeats a parameter name, whichever name is counted. solc rejects such a contract, but
-  the bounds are for arbitrary ones. `TryPushCodings.sum_fails` has the
+  a contract repeats a parameter name. The counted name must be one that the contract declares, or
+  not `addmod` or `mulmod`, which are operators where it does not. solc rejects a repeated name, but
+  the bounds are for arbitrary contracts. `TryPushCodings.sum_fails` has the
   consequence for `TryBounds`.
 * `sum_kept_iff`: for a set of names that is fixed for all contracts, `orderNamed` keeps the sum
   exactly if the set is empty. `scoped_sum_raises`: with a name declared in scope not counted, the
@@ -289,9 +290,10 @@ theorem fnPure_raises_sum [FreshNames] {p : String → Bool} (hp : p "abi.encode
 
 #guard canonFnTy [] (fnTyStr [] [] false) == fnTyStr [] [] false
 
-/-- **`orderNamed` raises a sum over all calls** where a parameter name repeats, whichever name `f` is
-counted: it looks the argument up once per parameter. `g({x: f(), x: 0})` becomes `g(f(), f())`. The
-contract may have other functions `rest`; an `addmod` that it does not declare is an operator. -/
+/-- **`orderNamed` raises a sum over all calls** where a parameter name repeats: it looks the
+argument up once per parameter, so `g({x: f(), x: 0})` becomes `g(f(), f())`. The premise `call` is
+that `f()` is a call: the contract, with other functions `rest`, declares `f`, or `f` is neither
+`addmod` nor `mulmod`, which `orderNamed` reads as operators if undeclared. -/
 theorem orderNamed_raises_sum {p : String → Bool} {f : String} {rest : List (Name × FunDecl)}
     (hp : p f = true) (call : rest.any (·.1 == f) = true ∨ ModOp.ofName? f = none) :
     let funs := ("g", { params := [("x", .prim .uint), ("x", .prim .uint)], body := [] }) :: rest
