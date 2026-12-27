@@ -2249,7 +2249,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry.Deco
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Decode
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
@@ -2298,10 +2300,12 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
@@ -2309,6 +2313,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
@@ -2317,6 +2322,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
@@ -2334,6 +2340,8 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowNode
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Loop
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Passes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
@@ -3144,6 +3152,7 @@ import Solidity.Evm.TryPanicSourceFrame
 import Solidity.Evm.TryPanicSourcePlan
 import Solidity.Evm.WideStack
 import Solidity.Evm.WideStackExamples
+import Solidity.Finish
 import Solidity.Finish.Assembly
 import Solidity.Finish.Calculus
 import Solidity.Finish.SurfaceLoops
@@ -4409,6 +4418,7 @@ import Solidity.Semantics.Surface.Congruence
 import Solidity.Semantics.Surface.Laws
 import Solidity.Semantics.Surface.LoopInvariant
 import Solidity.Semantics.Surface.Lower
+import Solidity.Semantics.Surface.LowerCorrect
 import Solidity.Semantics.Surface.LowerCorrect.Accepts
 import Solidity.Semantics.Surface.LowerCorrect.DoWhile
 import Solidity.Semantics.Surface.LowerCorrect.DoWhileSource
@@ -5068,6 +5078,7 @@ import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Extension.LocalNot
+import Solidity.WordLevel.Extension.LocalSequence
 import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout

@@ -205,7 +205,9 @@ import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
+import Solidity.Examples.CallPatternClients.Approve
 import Solidity.Examples.CallPatternClients.TokenDeposit
+import Solidity.Examples.CallPatternClients.ValuePayout
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
@@ -468,6 +470,8 @@ import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
+import Solidity.Examples.GhostState.CallOrder
+import Solidity.Examples.GhostState.HighWater
 import Solidity.Examples.GhostState.History
 import Solidity.Examples.GhostState.InOut
 import Solidity.Examples.GhostState.Rules
@@ -909,6 +913,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.MachineSpec.EnglishAuction
 import Solidity.Examples.MachineSpec.Enum
+import Solidity.Examples.MachineSpec.Order
 import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
@@ -939,6 +944,7 @@ import Solidity.Examples.MutationKills.SpecPredicates
 import Solidity.Examples.MutationKills.StorageLayout
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.MutationKills.WordLevel
+import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
@@ -1122,6 +1128,7 @@ import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Calls
 import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.GlobalUpdates
+import Solidity.Examples.SpecPredicates.Limited
 import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
@@ -1377,6 +1384,7 @@ import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalRecursion.Accumulator
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Gcd
 import Solidity.Examples.TotalRecursion.Mutual
@@ -1477,6 +1485,7 @@ import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Extension.LocalNot
+import Solidity.Examples.WordLevel.Extension.LocalSequence
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
