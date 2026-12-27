@@ -530,7 +530,15 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ERC20.lean` | [ts5b-erc20-transfer-total.md](examples.d/ts5b-erc20-transfer-total.md) |  |
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
+| `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
+| `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
+| `Examples/TotalSpecs/EtherWallet.lean` | [ts6o-ether-wallet-total.md](examples.d/ts6o-ether-wallet-total.md) |  |
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
+| `Examples/TotalSpecs/ModifierStacking.lean` | [ts6r-modifier-stacking-total.md](examples.d/ts6r-modifier-stacking-total.md) |  |
+| `Examples/TotalSpecs/ModifierOverride.lean` | [ts6s-modifier-override-total.md](examples.d/ts6s-modifier-override-total.md) |  |
+| `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
+| `Examples/TotalSpecs/HashForEther.lean` | [ts6w-hash-for-ether-total.md](examples.d/ts6w-hash-for-ether-total.md) |  |
+| `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [ts7d-open-word-operations.md](examples.d/ts7d-open-word-operations.md) |  |
 | `Examples/TotalSpecs/TokenERC20.lean` | [ts7g-token-erc20-termination.md](examples.d/ts7g-token-erc20-termination.md) |  |
 | `Examples/TotalSpecs/SwcWallet.lean` | [ts7h-swc-wallet-total.md](examples.d/ts7h-swc-wallet-total.md) |  |
