@@ -1400,6 +1400,7 @@ import Solidity.Examples.Termination
 import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.Tools
 import Solidity.Examples.TotalRecursion.Accumulator
+import Solidity.Examples.TotalRecursion.BinarySearch
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Gcd
 import Solidity.Examples.TotalRecursion.Mutual
@@ -1463,6 +1464,7 @@ import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.OZPausable
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
+import Solidity.Examples.TotalSpecs.OpenArrayCopy
 import Solidity.Examples.TotalSpecs.OpenCountdown
 import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
