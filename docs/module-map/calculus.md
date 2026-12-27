@@ -268,6 +268,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/SpecCollections/Notation.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Print.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Sequence.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
+| `Calculus/SpecCollections/Sets.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Term.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Values.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
