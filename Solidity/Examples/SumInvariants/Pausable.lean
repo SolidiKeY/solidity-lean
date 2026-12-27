@@ -15,8 +15,8 @@ That `n` is a word matters. The credit of `_transfer` is unchecked, and a typed 
 than `2 ** 256 - 1` in all; `sum_not_conserved` is a transfer from such a store that changes the
 sum. `transfer_conserves` says exactly when a successful transfer conserves it.
 
-All facts are about committed (`.ok`) runs. `Unguarded` is the control: a transfer without the
-pause check conserves the sum too, but moves a balance while paused.
+All facts are about committed (`.ok`) runs. The control `unguarded_moves` is one run of a transfer
+without the pause check: from a paused store it changes a balance and not the sum.
 -/
 namespace Solidity.Examples.SumInvariants.Pausable
 open MappingSum Operations
