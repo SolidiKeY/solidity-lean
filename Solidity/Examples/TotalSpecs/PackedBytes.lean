@@ -29,9 +29,7 @@ namespace Solidity.Examples.TotalSpecs.PackedBytes
 open scoped Scoped
 
 namespace EncodePackedLength
-
 section Encoder
-
 open Solidity.Source
 open Solidity.Roadmap (Bytes)
 
@@ -189,7 +187,7 @@ theorem externalFn_stuck (F : Fr) (n : Nat) :
     Source.AbiKind.argsOK E.isBase E.mapFree .encodePacked [.fn true [] [] none] = true ∧
     (encodeVals F n true (.cons (.val (.externalFn F.this [0,0,0,0] rfl)) .nil :
       RVals E.layout [.fn true [] [] none]) : EM E Γ _) =
-        halt (.stuck "not ABI-encodable") := ⟨rfl, rfl⟩
+        EM.halt (.stuck "not ABI-encodable") := ⟨rfl, rfl⟩
 
 /-- A memory holding `"a"`, `"bc"`, `"ab"` and `"c"`, at the addresses `0` to `3`. -/
 def strings {D : Layout} : Source.Heap D :=
@@ -211,7 +209,6 @@ theorem dynamic_collision (F : Fr) (n : Nat) (l : Locals E.layout Γ) (s : St E)
     (encodeVals F n true (pair 2 3)).run y = (.ok [97, 98, 99], y) := ⟨rfl, rfl, rfl, rfl⟩
 
 end Encoder
-
 open Solidity.Examples.Benchmark.Bytes.EncodePackedLength
 local instance : InContract := ⟨EncodePackedLength⟩
 
@@ -273,14 +270,18 @@ def returns (k : Nat) (h : PrimTy.uint.inRange k = true) :
     Fml EncodePackedLength ([.val .uint] ++ (Olds ++ [.val .uint, .val .uint, .val .int])) :=
   .eq (.pvV .here) (.app0 (.lit (PrimTy.ofLit (p := .uint) k h)))
 
+/-- The total contract for a given packed length. -/
+abbrev lengthSpec (k : Nat) (h : PrimTy.uint.inRange k = true) : Prop :=
+  TotalSpec (call_part% 1 packedValuesCall) (call_part% 2 packedValuesCall)
+    cdlIn![int se1, uint se2, uint se3]{ true } (returns k h)
+    cdlIn![int se1, uint se2, uint se3, old, oldNet, uint n]{ true }
+
 /-- The three widths determine the same length for every Source input and calculus call. -/
 private theorem packedValues_spec_length {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
     (a : Source.Val E.layout (.int int16)) (b : Source.Val E.layout bytes1)
     (c : Source.Val E.layout (.int uint16)) :
     ∃ bs, (Source.encodeVals F n true (args a b c) : Source.EM E Γ _) = pure bs ∧ bs.length = 5 ∧ ∃ h,
-      TotalSpec (call_part% 1 packedValuesCall) (call_part% 2 packedValuesCall)
-        cdlIn![int se1, uint se2, uint se3]{ true } (returns bs.length h)
-        cdlIn![int se1, uint se2, uint se3, old, oldNet, uint n]{ true } := by
+      lengthSpec bs.length h := by
   obtain ⟨bs, hl, he⟩ := encodePacked_length (Γ := Γ) F n
     (τs := [.int int16, bytes1, .int uint16]) (by simp [packedValue]) (args a b c)
   refine ⟨bs, he, hl, ?_⟩
@@ -294,8 +295,7 @@ private theorem packedValues_spec_length {E : Source.Env} {Γ : Source.RCtx} (F 
     sol_symex; sol_decide
   · exact fun _ _ _ h => ⟨h, trivial⟩
 
-/-- `requires true; ensures n == 5;`: `packedValues` always returns 5, at any words in its
-parameters. -/
+/-- `packedValues` returns 5 for every choice of argument words. -/
 theorem packedValues_total :
     TotalSpec (call_part% 1 packedValuesCall) (call_part% 2 packedValuesCall)
       cdlIn![int se1, uint se2, uint se3]{ true }
@@ -315,18 +315,14 @@ theorem packedValues_encoded {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr)
     (a : Source.Val E.layout (.int int16)) (b : Source.Val E.layout bytes1)
     (c : Source.Val E.layout (.int uint16)) :
     ∃ bs, (Source.encodeVals F n true (args a b c) : Source.EM E Γ _) = pure bs ∧ ∃ h,
-      TotalSpec (call_part% 1 packedValuesCall) (call_part% 2 packedValuesCall)
-        cdlIn![int se1, uint se2, uint se3]{ true } (returns bs.length h)
-        cdlIn![int se1, uint se2, uint se3, old, oldNet, uint n]{ true } := by
+      lengthSpec bs.length h := by
   obtain ⟨bs, he, _, hs⟩ := packedValues_spec_length (Γ := Γ) F n a b c
   exact ⟨bs, he, hs⟩
 
 end EncodePackedLength
 
 namespace Bytes32Cast
-
 section Casts
-
 open Solidity.Source
 open Solidity.Source.STy (bytes32)
 
@@ -378,7 +374,6 @@ theorem toUint256_injective {b c : Source.Val D bytes32}
   Except.ok.inj ((bytes_uint_bytes b).symm.trans (h ▸ bytes_uint_bytes c))
 
 end Casts
-
 open Solidity.Examples.Benchmark.Bytes.Bytes32Cast
 local instance : InContract := ⟨Bytes32Cast⟩
 
@@ -386,6 +381,10 @@ def toBytes32Call : Fml Bytes32Cast [] := dl!{ [ bytes32 b = toBytes32(x); ] tru
 def toUint256Call : Fml Bytes32Cast [] := dl!{ [ uint x = toUint256(b); ] true }
 def uintRoundTripCall : Fml Bytes32Cast [] := dl!{ [ uint y = uintRoundTrip(x); ] true }
 def bytesRoundTripCall : Fml Bytes32Cast [] := dl!{ [ bytes32 c = bytesRoundTrip(b); ] true }
+
+/-- All four bodies return the input word. -/
+abbrev sameWord : Fml Bytes32Cast ([.val .uint] ++ (Olds ++ [.val .uint])) :=
+  cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
 
 /-- The total specification with `requires true` of the called function, by its body. -/
 local macro "total_of_call " c:ident : tactic => `(tactic| (
@@ -396,28 +395,28 @@ local macro "total_of_call " c:ident : tactic => `(tactic| (
 theorem toBytes32_total :
     TotalSpec (call_part% 1 toBytes32Call) (call_part% 2 toBytes32Call)
       cdlIn![uint se1]{ true }
-      cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
+      sameWord
       cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call toBytes32Call
 
 /-- `requires true; ensures n == b;`: `toUint256` always returns `b` as a number. -/
 theorem toUint256_total :
     TotalSpec (call_part% 1 toUint256Call) (call_part% 2 toUint256Call)
       cdlIn![uint se1]{ true }
-      cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
+      sameWord
       cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call toUint256Call
 
 /-- `requires true; ensures n == x;`: `uintRoundTrip` always returns `x`. -/
 theorem uintRoundTrip_total :
     TotalSpec (call_part% 1 uintRoundTripCall) (call_part% 2 uintRoundTripCall)
       cdlIn![uint se1]{ true }
-      cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
+      sameWord
       cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call uintRoundTripCall
 
 /-- `requires true; ensures n == b;`: `bytesRoundTrip` always returns `b`, as a number. -/
 theorem bytesRoundTrip_total :
     TotalSpec (call_part% 1 bytesRoundTripCall) (call_part% 2 bytesRoundTripCall)
       cdlIn![uint se1]{ true }
-      cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
+      sameWord
       cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call bytesRoundTripCall
 
 /-! In each of these the first call is by its total specification, a second one by its body. -/
