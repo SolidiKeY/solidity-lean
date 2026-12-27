@@ -5072,6 +5072,7 @@ import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Extension.LocalNot
+import Solidity.WordLevel.Extension.LocalSequence
 import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
