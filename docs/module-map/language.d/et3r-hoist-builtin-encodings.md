@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | Every statement the standard encoder requests is `Encoded` over its hoisted arguments and selector (`standard_covered`). Proves no decrease. |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | The same for `abi.encodePacked`, `string.concat` and `bytes.concat`, over their arguments (`packed_covered`). |
