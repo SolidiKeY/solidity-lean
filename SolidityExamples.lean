@@ -999,6 +999,7 @@ import Solidity.Examples.RedTeam.Hunt.FrontendImport
 import Solidity.Examples.RedTeam.Hunt.SurfaceSyntax
 import Solidity.Examples.RedTeam.Hunt.SumInvariants
 import Solidity.Examples.RedTeam.Hunt.InvariantFilter
+import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
