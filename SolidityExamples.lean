@@ -933,6 +933,7 @@ import Solidity.Examples.MutationKills.BackendFailurePackets
 import Solidity.Examples.MutationKills.FrontendConstants
 import Solidity.Examples.MutationKills.FrontendExprStmt
 import Solidity.Examples.MutationKills.BackendInternalDispatch
+import Solidity.Examples.MutationKills.CheckedFrontend
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.ProgressFragment
 import Solidity.Examples.MutationKills.MutabilityReachable

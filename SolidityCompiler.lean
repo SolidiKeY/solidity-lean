@@ -510,7 +510,6 @@ import Solidity.Evm.WideStackExamples
 import Solidity.Finish.SurfaceLoops
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.C3Exactness.Audit
-import Solidity.Frontend.Checked.LexExamples
 import Solidity.Frontend.Checked.UnitExamples
 import Solidity.Frontend.Cli
 import Solidity.Frontend.ExecutableCounterexampleMetadataV2
