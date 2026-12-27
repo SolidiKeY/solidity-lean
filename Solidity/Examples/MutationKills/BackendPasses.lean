@@ -56,7 +56,8 @@ theorem reservesFrame_false {b : Nat} {F : Frag Γ} {P : Solidity.Prog C Γ Δ}
   | _ => cases h
 
 open Passes.Bytes in
-/-- The family of eleven instructions whose families no measured program shows as refused.
+/-- The family of eleven instructions. This checks the classification only, not which programs are
+refused.
 Mutants: `CALL` counted as environment, `SELFBALANCE` as call, `EXP` as comparison, the signed operations as arithmetic,
 hashing and storage swapped. -/
 theorem family_unmeasured :

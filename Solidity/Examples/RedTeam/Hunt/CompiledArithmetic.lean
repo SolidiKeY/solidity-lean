@@ -40,10 +40,10 @@ revert has no data, so there the panic code is not compared. The last section co
    `Modular.scalar_agrees`.
 
 **Refused, although solc accepts them.** `addmod` and `mulmod` (by the compiler, above); `~` at a
-signed type (by the typed syntax: `Unary.signed_not_refused`).
+signed type (by the typed syntax: `Unary.signed_bnot_refused`).
 
 Not repeated: the narrow widths that the elaborator loses, as in `(a = b) << 1` and `(a % 256) + b`,
-found by the lane `rh-calculus-arithmetic` (not on master yet).
+found in `Examples/RedTeam/Hunt/CalculusArithmetic.lean`.
 
 These are runs on the stated rows, not a proof for all operands.
 -/
@@ -347,7 +347,7 @@ theorem negation :
     Agree "s" ["x"] (sol[C]{ unchecked { s = -x; } }) negIW := by decide +kernel
 
 /-- Refused, although solc accepts it: the typed syntax has no `~` at a signed type. -/
-theorem signed_not_refused : UnOp.accepts .bnot .int = false := rfl
+theorem signed_bnot_refused : UnOp.accepts .bnot .int = false := rfl
 end Unary
 
 namespace Modular

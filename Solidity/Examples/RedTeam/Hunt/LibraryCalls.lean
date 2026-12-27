@@ -286,9 +286,18 @@ open scoped Solidity.Scoped
 /-- The program succeeds from the initial state. -/
 def runs {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Bool := (Prog.run (State.init C) P).isOk
 
-/-- Every function of the three imports elaborates. -/
-theorem imported : (ViaIR.C.report ++ ViaIR.D.report ++ Legacy.C.report).all
-    (·.status == .elaborated) = true := by decide +kernel
+/-- The initial state with distinct, nonzero addresses for the contract (7) and the sender (2). -/
+def distinct (C : Contract) : State C [] :=
+  { State.init C with tx := { selfAddress := ⟨7, rfl⟩, msgSender := ⟨2, rfl⟩ } }
+
+/-- The functions of the contract `C`, in order. -/
+def ofC : List String := ["i", "memoryArg", "storageArg", "context", "overload", "native", "order"]
+
+/-- The three reports have a row for each function of `C` and of `D`, and every row is elaborated. -/
+theorem imported : ViaIR.C.report.map (·.name) = ofC ∧ Legacy.C.report.map (·.name) = ofC ∧
+    ViaIR.D.report.map (·.name) = ["o", "listed"] ∧
+    (ViaIR.C.report ++ ViaIR.D.report ++ Legacy.C.report).all (·.status == .elaborated) = true := by
+  decide +kernel
 
 /-! ### Finding 1: a `public` library function works on the caller's memory -/
 
@@ -310,10 +319,11 @@ theorem calculus : ⊢ dl!{ ⟨ uint r = memoryArg(); ⟩ r == 7 } := by sol_pro
 /-- (1) `put` assigns its own storage pointer: `s` keeps 1, `t` gets 7. -/
 theorem storage_pointer : runs (sol[ViaIR.C]{ uint r = storageArg(); assert(r == 17); }) := by
   decide +kernel
-/-- (3) `msg.sender` and `address(this)` in `L.ctx` are the caller's. -/
-theorem context_kept : runs (sol[ViaIR.C]{ bool r = context(); assert(r); }) := by decide +kernel
-/-- (4) `x.o()` is `L.o(uint)`, `y.o()` is `L.o(int)`. -/
-theorem overload_resolved : runs (sol[ViaIR.C]{ uint r = overload(1, 2); assert(r == 22); }) := by
+/-- (3) `msg.sender` and `address(this)` in `L.ctx` are the caller's, where the two differ. -/
+theorem context_kept : (Prog.run (distinct ViaIR.C)
+    (sol[ViaIR.C]{ bool r = context(); assert(r); })).isOk := by decide +kernel
+/-- (4) `x.o()` is `L.o(uint)`, 3 at 2, and `y.o()` is `L.o(int)`, 2 everywhere. -/
+theorem overload_resolved : runs (sol[ViaIR.C]{ uint r = overload(2, 2); assert(r == 32); }) := by
   decide +kernel
 /-- (6) `xs.push(3)` is the builtin, `xs.push(4, 5)` is `L.push`. -/
 theorem builtin_name : runs (sol[ViaIR.C]{ uint r = native(); assert(r == 39); }) := by

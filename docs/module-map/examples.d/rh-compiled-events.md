@@ -1,1 +1,1 @@
-| `Examples/RedTeam/Hunt/CompiledEvents.lean` | Red-team hunt: logs and revert data of compiled code against Source and solc; no wrong result accepted, the limits listed. |
+| `Examples/RedTeam/Hunt/CompiledEvents.lean` | Red-team hunt: logs and revert data of compiled code against Source and solc; no wrong result found where the payload fits (`Failure.Fits`); at an offset outside it, the code is accepted and reverts with other bytes (`outside_fits`). The limits are listed. |

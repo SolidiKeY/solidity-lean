@@ -83,7 +83,8 @@ def product : Nat → Val C [] .uint
 /-- `receive() external payable { uint y = msg.value * … * msg.value; }`, 11 factors. -/
 def body : Body C := ⟨.cons (.declLocal .uint (.user "y") (some (product 10))) .nil⟩
 
-/-- The rule counts 22 units, so at most `50 * 22 + 300 = 1400` gas. -/
+/-- The rule counts 22 units and admits the body: its own bound is `50 * 22 + 300 = 1400` gas. The
+statement is the rule's answer, not a bound on the gas: the compiled code below uses more. -/
 theorem admitted : (rule C).fits body := (fits_iff _).2 ⟨22, rfl, by decide⟩
 
 /-- Osaka's gas of the opcodes the two runs below execute before `STOP`, `none` for others. `MSTORE` includes the
