@@ -4,11 +4,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.codings_conditions": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.codings_loop_step": [
   "Classical.choice",
   "Quot.sound",
@@ -35,6 +30,11 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.prepared_peak": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.scoped_sum_raises": [
   "Classical.choice",
   "Quot.sound",
   "propext"
