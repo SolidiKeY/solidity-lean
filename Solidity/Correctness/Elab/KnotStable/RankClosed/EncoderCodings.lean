@@ -19,6 +19,8 @@ the scoped depth of the input or the maximum over members. `nested_hold` covers
 the nested encoder including its selector.
 
 `standard_hold` and `packed_hold` bound the standard and packed statement requests.
+`encoder_result_zero` covers the expression returned by either production encoder.
+`nested_result_zero` covers the nested helper when it returns a result.
 `selection_le` and `preparation_le` cover selector preparation for
 `abi.encodeWithSelector`, `abi.encodeWithSignature` and `abi.encodeCall`.
 Together with `restored_le` for `abi.encode`, `abi.encodePacked`, `string.concat`
@@ -446,6 +448,28 @@ theorem memBytes_hold {a : RawExpr} (h : count u a ≤ n) :
     · exact skip (any fun x => next (stmts_hold (by fits)) fun _ _ => trivial)
   · exact skip (any fun x => next (stmts_hold (by fits)) fun _ _ => trivial)
 
+/-- The production encoder returns a buffer name on success, for either value of
+`std` and independently of the charges and recursive callbacks. -/
+theorem encoder_result_zero (u : String → Nat) (rc : ElabRec C) (std strs : Bool)
+    (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr) :
+    Obs (abiEncodeWith C rc std strs args marks sel) (fun out => count u out.2 = 0) := by
+  intro sc st m out st' m' run
+  obtain ⟨x, hx⟩ := encode_result_name C rc std strs args marks sel sc st st' m m' out run
+  rw [hx]
+  rfl
+
+/-- When the nested helper handles the arguments, its returned expression counts zero. -/
+theorem nested_result_zero (u : String → Nat) (kind : RawExpr → ElabM AbiKind)
+    (mem : RawExpr → ElabM (SProg C × String)) (stmts : List RawStmt → ElabM (SProg C))
+    (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr) :
+    Obs (abiEncodeNested? C kind mem stmts args marks sel)
+      (fun result => ∀ out, result = some out → count u out.2 = 0) := by
+  intro sc st m result st' m' run out eq
+  subst result
+  obtain ⟨x, hx⟩ := encode_nested_result_name C kind mem stmts args marks sel sc st st' m m' out run
+  rw [hx]
+  rfl
+
 section Words
 variable (byte : u "uint8" = 0)
 include byte
@@ -765,7 +789,7 @@ theorem inputs_drop (c : Charges u f) :
 variable {k : DecodeKnot C} (out : OutputsWithin (fun e e' => count u e' ≤ count u e) k)
 include out
 
-/-- What an encoder writes after hoisting `args` counts no more than `args`. -/
+/-- Each restored argument expression after hoisting has count at most the input bound `n`. -/
 theorem restored_le (h : ∀ a ∈ args, count u a ≤ n) {sc' : ElabScope} {v}
     (run : ElabAgree.Out sc' ((callBodyRec C k).hoistArgs (prepared args)) v) :
     ∀ b ∈ encodeRestored (encodeInputs args) v.2, count u b ≤ n := by
