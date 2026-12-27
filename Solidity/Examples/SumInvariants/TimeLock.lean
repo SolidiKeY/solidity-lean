@@ -30,6 +30,9 @@ port `Benchmark/SolkeyMisc/TimeLock.lean` is unchanged. The theorems on calls ar
 -/
 
 namespace Solidity.Examples.SumInvariants.TimeLock
+-- Check each declaration before elaborating the next to limit peak memory.
+set_option Elab.async false
+
 open MappingSum Lifetime Operations Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 open FeeOnTransfer (Adds read_root)
 attribute [local irreducible] bsum
