@@ -1,1 +1,1 @@
-| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | Shape of requested statements over encoder inputs and optional selector for standard encoding (`standard_covered`). |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Generators.lean` | Raw statement shapes for byte writes and copying (`write_encoded`, `copy_encoded`), static values (`flatStatic_encoded`), literal writes (`literal_encoded`), captured words and array loops (`word_encoded`, `elements_encoded`). |
