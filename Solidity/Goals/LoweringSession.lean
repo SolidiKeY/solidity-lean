@@ -129,9 +129,9 @@ def Site.Calls (C : Contract) (f : String) : Site → Prop
   | .callee fd _ _ _ _ _ _ | .recursive fd _ _ _ _ _ _ _ _ => (f, fd) ∈ C.funs
 
 /-- **The binding**: for each resolved Source function `d` of the main contract (`SrcFun`), `D`
-associates its resolved body with every accepted production run at a site that calls `d.name`:
-raw code and Source body are linked by that name only. That each compiled function has such a
-`d` is `Compilation.Names`, not this. -/
+associates its resolved body with every accepted production run of the compilation's contract
+(`u.C = c.C`) at a site that calls `d.name`: raw code and Source body are linked by that name
+only. That each compiled function has such a `d` is `Compilation.Names`, not this. -/
 def BodiesBound (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilation) : Prop :=
   ∀ d rb, SrcFun P d rb →
     ∀ raw returnSlots scope before site (u : Emitted), u.C = c.C → site.Calls c.C d.name →
