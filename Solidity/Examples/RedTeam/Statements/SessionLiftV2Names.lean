@@ -1,8 +1,8 @@
 import Solidity.Goals.LoweringSessionV2
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.FromElabTotal
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
 import Solidity.Examples.Goals.LoweringSessionV2
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
-import Solidity.Lowering.P9.InferenceCuts
 import Solidity.Source.SemanticsExamples
 
 /-! # `SessionLiftV2` is false for every diagram, and `SessionLiftV3` holds vacuously
@@ -12,9 +12,8 @@ every Source program of the fragment a compilation whose lowered session refines
 
 **Culprit.** `ContractWorld.World.create` refuses a creation before the constructor body when
 the deployer cannot pay the deployment value, or is the created address (`RefusedCreation`).
-`Source.deploy` checks neither (a third case is not used here: `World.enter` also refuses a value
-that overflows the created address's opening funds, which `Source.deploy` ignores), and
-`SessionEnv.Allowed` with `SessionEnv.ToDeployed` excludes neither.
+`Source.deploy` checks neither, and `SessionEnv.Allowed` with `SessionEnv.ToDeployed` excludes
+neither.
 
 **Witness.** `contract Pay { constructor() payable {} }` deployed with value 1 by an account
 without funds, at every `Fixed`: Source succeeds (`pay_events`). Every compilation shows a revert
@@ -26,7 +25,7 @@ being ready, and no fact about the raw elaborator is needed. Hence `pay_not_lift
 unit, with the elaborator's constructor (`pay_ctor`) and an empty `body` table. `SessionLiftV2`
 quantifies over such programs. An elaborated program is never `InFragment`: `Source.progOf`
 answers declarations the unit does not contain and `SrcFun` does not ask membership, so its
-functions have every name and no compilation satisfies `Names` (`not_names_elaborated`).
+functions have every name and no compilation satisfies `Names` (`SessionLiftV4.not_names`).
 
 **`SessionLiftV3`.** `Origin` does not exclude the mismatch: it holds of the elaborated
 `contract C {}` with an accepted compilation (`empty_origin`, `compEmpty_accepted`), and `LiftV3`
@@ -37,9 +36,11 @@ program, so `SessionLiftV3 D` and `SessionLiftV4 D` hold for every `D` without a
 `sessionLiftV4DiagramV4` are instances. Whether `Origin` admits `Pay` is not proved
 here: its deployment program goes through the opaque raw elaborator.
 
-**Suggested fix.** Restrict the environments to funded deployments by another account than the
-created one, whose opening funds the value does not overflow, and make `SrcFun` ask that the
-declaration is one of the unit's. Both change goal statements, which stay as they are here. -/
+**Suggested fix.** Restrict the environments to deployments by an account that can pay the value
+and is not the created address, and to created addresses that open without funds (`World.enter`
+adds the value to that opening balance and refuses an overflow; a Source session starts from empty
+accounts). Make `SrcFun` ask that the declaration is one of the unit's. Both change goal
+statements, which stay as they are here. -/
 
 namespace Solidity.Examples.RedTeam.Statements.SessionLiftV2Names
 
@@ -170,6 +171,10 @@ def Refines (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilati
       (targetBehaviourV2 P.fixed (loweredWorld c)),
     pc.envAbs = envAbs ∧ ∀ e n, pc.need e n = transport D n
 
+/-- An environment without requests addresses the deployed instance only. -/
+theorem toDeployed_of_idle (F : Fixed) (e : SessionEnv) (idle : ∀ h i, e.requests h i = none) :
+    SessionEnv.ToDeployed F e := fun h i _ some_ => nomatch (idle h i).symm.trans some_
+
 /-- **No compilation refines a Source deployment that succeeds where the raw
 creation is refused**: no name, acceptance, binding or readiness premise. -/
 theorem not_refines (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilation)
@@ -180,12 +185,10 @@ theorem not_refines (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : C
   rintro ⟨pc, abs, need⟩
   obtain ⟨ready, events⟩ := lowered_refused P.fixed c e (transport D n) idle refused
     (transport_noFail D n)
-  have deployed : SessionEnv.ToDeployed P.fixed e := fun h i q some_ => by
-    rw [idle] at some_; cases some_
   have sourceReady : (sourceBehaviourV2 D P.fixed P (loweredWorld c)).Ready (pc.envAbs e) n := by
     rw [abs]
     exact ⟨trivial, ready, trivial⟩
-  have pre := (pc.need_ok e n ⟨allowed, deployed⟩ sourceReady).2.1
+  have pre := (pc.need_ok e n ⟨allowed, toDeployed_of_idle P.fixed e idle⟩ sourceReady).2.1
   rw [abs, need] at pre
   change ((Source.sourceLangEvents E).sem P e n).events <+:
     ((spec P.fixed).lang.sem (loweredWorld c) e (transport D n)).events at pre
@@ -209,9 +212,6 @@ def idleEnv (who : Address) (value : Word) : SessionEnv where
 
 theorem idleEnv_allowed (who : Address) (value : Word) : (idleEnv who value).Allowed :=
   ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩
-
-theorem idleEnv_toDeployed (F : Fixed) (who : Address) (value : Word) :
-    SessionEnv.ToDeployed F (idleEnv who value) := fun _ _ _ h => nomatch h
 
 /-! ## Witness 1: an unfunded payable deployment -/
 
@@ -389,58 +389,16 @@ theorem compEmpty_accepted [FreshNames] : compEmpty.Accepted :=
 
 end Origin
 
-/-! ## `Names` excludes every elaborated program -/
-
-/-- An empty function named `f`, in the scope of `main`. -/
-def stray (main f : String) : Source.Decl :=
-  ⟨.function, f, some main, false,
-    .function (.ident f) .nil none none .nil false none .nil (.some (.block .nil))⟩
-
-/-- Some length exceeds that of every name of a list. -/
-theorem exists_fresh : ∀ names : List String, ∃ n, ∀ s ∈ names, s.length < n
-  | [] => ⟨0, nofun⟩
-  | s :: rest =>
-    let ⟨n, h⟩ := exists_fresh rest
-    ⟨s.length + 1 + n, fun t mem => by
-      rcases List.mem_cons.1 mem with rfl | mem
-      · omega
-      · have := h t mem; omega⟩
-
-/-- The Source elaborator gives a stray function a body in every unit. -/
-theorem stray_body (E : Source.Env) (main f : String) :
-    (Source.elabBody E (stray main f)).isSome = true := by
-  refine Solidity.Lowering.P9.InferenceCuts.body_some E _ _ rfl rfl ?_
-  rw [show (stray main f).modInvs = .nil from rfl, Source.Syn.invList]
-
-/-- **No compilation has the names of an elaborated program**: the elaborated
-`body` table answers declarations the unit does not contain, so `SrcFun` holds
-of functions of every name. -/
-theorem not_names_elaborated {r : Source.Resolution} {el : Source.Elaborated}
-    (elaborated : Source.elaborate r = some el) (F : Fixed) (main : String) (c : Compilation) :
-    ¬ c.Names (srcProgOf el F main) := by
-  intro names
-  obtain ⟨n, bound⟩ := exists_fresh (c.C.funs.map (·.1))
-  have body : ∃ rb, el.prog.body (stray main ⟨List.replicate n 'a'⟩) = some rb := by
-    unfold Source.elaborate at elaborated
-    split at elaborated
-    · cases elaborated
-      show ∃ rb, (Source.elabBody r.env _).map Subtype.val = some rb
-      obtain ⟨b, eq⟩ := Option.isSome_iff_exists.1 (stray_body r.env main ⟨List.replicate n 'a'⟩)
-      exact ⟨b.1, by rw [eq]; rfl⟩
-    · cases elaborated
-  obtain ⟨rb, body⟩ := body
-  obtain ⟨fd, mem⟩ := names.1 _ rb ⟨body, rfl, rfl⟩
-  have short := bound _ (List.mem_map_of_mem mem)
-  simp only [stray, String.length, List.length_replicate, Nat.lt_irrefl] at short
+/-! ## The v3 and v4 lifts are vacuous -/
 
 section Vacuous
 
 variable [FreshNames]
 
 /-- **`SessionLiftV3` holds vacuously, for every diagram**: its premise `Names`
-is about an elaborated program. -/
+is about an elaborated program (`not_names`). -/
 theorem sessionLiftV3_vacuous (D : Diagram) : SessionLiftV3 D :=
-  fun _ _ _ F main c elaborated _ names _ => absurd names (not_names_elaborated elaborated F main c)
+  fun _ _ _ F main c elaborated _ names _ => absurd names (not_names elaborated F main c)
 
 /-- So does `SessionLiftV4`. -/
 theorem sessionLiftV4_vacuous (D : Diagram) : SessionLiftV4 D :=
@@ -452,7 +410,7 @@ open Lean Elab Command in
 run_elab do
   for target in [``not_refines, ``pay_events, ``pay_ctor, ``pay_not_liftV2,
       ``not_sessionLiftV2, ``not_loweringBySimulationV4, ``empty_elaborated, ``empty_events, ``empty_not_liftV3,
-      ``empty_origin, ``compEmpty_accepted, ``not_names_elaborated,
+      ``empty_origin, ``compEmpty_accepted,
       ``sessionLiftV3_vacuous, ``sessionLiftV4_vacuous] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>
