@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/TwoStepOwnership.lean:Solidity.Examples.TotalSpecs.TwoStepOwnership.acceptAdmin_admin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TwoStepOwnership.lean:Solidity.Examples.TotalSpecs.TwoStepOwnership.acceptAdmin_not_always": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TwoStepOwnership.lean:Solidity.Examples.TotalSpecs.TwoStepOwnership.acceptAdmin_not_always_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TwoStepOwnership.lean:Solidity.Examples.TotalSpecs.TwoStepOwnership.acceptAdmin_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TwoStepOwnership.lean:Solidity.Examples.TotalSpecs.TwoStepOwnership.selfHandover": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TwoStepOwnership.lean:Solidity.Examples.TotalSpecs.TwoStepOwnership.setPendingAdmin_admin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TwoStepOwnership.lean:Solidity.Examples.TotalSpecs.TwoStepOwnership.setPendingAdmin_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

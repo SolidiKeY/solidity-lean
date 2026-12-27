@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/LowerCorrect/ForTurn.lean` | What one turn of the lowered `for`/`while` does to the thinned state, the loop's flags (`XLower.LoopFlags`) and the other hidden Boolean locals, around any lowered body whose outcome is a hypothesis: prefix and condition (`forPre_run`, `forStep_enter`), the turn's ends and halts over the heap grown so far (`forStep_done`, `forStep_update`, `forStep_skip`, `forStep_*_halt`), both `forGoOn` values (`forGoOn_body`, `forGoOn_update`) and the start (`forStart_thin`). The surface loop is not run and no state relation is defined. |
