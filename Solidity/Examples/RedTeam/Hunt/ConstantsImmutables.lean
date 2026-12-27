@@ -71,7 +71,8 @@ pipelines. Both directions differ: a call that returns 44 fails, and one that pa
 
 namespace Solidity.HuntConstantsImmutables
 
-/-- The deployment `P` by account 7, without value, succeeds: every `assert` in `P` holds. -/
+/-- The deployment `P` by account 7, without value, succeeds: every `assert` of `P` itself
+that the run reaches holds. -/
 def deploys {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Bool :=
   match C.deployT P { msgSender := ⟨7, rfl⟩ } with
   | .ok _ => true

@@ -67,7 +67,8 @@ open Solidity
 
 def C : Contract := contract!{ }
 
-/-- How the block `P` ends from the initial state: `none` when every `assert` in it held. -/
+/-- How the block `P` ends from the initial state: `none` when it runs to its end, so that
+every `assert` of its own that the run reaches holds. -/
 def ends {Δ : Ctx} (P : Prog C [] Δ) : Option THalt :=
   (Prog.run (State.ofStorage (Storage.init C)) P).halt?
 

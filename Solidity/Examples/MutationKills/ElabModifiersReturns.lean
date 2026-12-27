@@ -12,8 +12,8 @@ name none are controls.  Ten of the changes to modifier slots also fail
 `tests/upstream/ModifierFrames.lean`, which no build or CI job runs.
 
 Most are kernel-checked runs: `sol[C]{ … }` is elaborated, so its calls are inlined by the
-passes, and the typed program runs from `entry C` to its end, where every `assert` in it has
-held (`argument_narrow` shows a run that does not).  They say nothing of other entry states.
+passes, and the typed program runs from `entry C` to its end, so that every `assert` of its own
+that the run reaches holds (`argument_narrow` shows a run that ends in a failure).  They say nothing of other entry states.
 The checks marked `#guard` are evaluated, not proved: they go through a `partial` definition
 or a type's spelling, which the kernel does not unfold.
 -/
