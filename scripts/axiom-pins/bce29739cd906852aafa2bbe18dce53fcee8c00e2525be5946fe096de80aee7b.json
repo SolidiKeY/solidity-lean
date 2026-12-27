@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.claimRefund_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.claimTimeout_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.extend_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.extend_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.recipient_paid_at_most_deposit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.remaining_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.topUp_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel.lean:Solidity.Examples.Stress.PaymentChannel.topUp_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
