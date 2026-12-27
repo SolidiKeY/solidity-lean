@@ -273,8 +273,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry/DecodedSyntax.lean` | [et3r-hoist-builtin-call-entry.md](language.d/et3r-hoist-builtin-call-entry.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Decode.lean` | [et3r-hoist-builtin-decode.md](language.d/et3r-hoist-builtin-decode.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Generators.lean` | [et3r-hoist-builtin-encoder-statements.md](language.d/et3r-hoist-builtin-encoder-statements.md) |  |
-| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | [et3r-hoist-builtin-encodings.md](language.d/et3r-hoist-builtin-encodings.md) |  |
-| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | [et3r-hoist-builtin-encodings.md](language.d/et3r-hoist-builtin-encodings.md) |  |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean` | [et3r-hoist-builtin-encodings.md](language.d/et3r-hoist-builtin-encodings.md) |  |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
@@ -289,6 +290,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/LoopPreparationPeak.lean` | [et3r-rank-closed-loop-preparation-peak.md](language.d/et3r-rank-closed-loop-preparation-peak.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | [et3r-rank-closed-loops.md](language.d/et3r-rank-closed-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean` | [et3r-rank-closed-output-codings.md](language.d/et3r-rank-closed-output-codings.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean` | [et3r-rank-closed-slice-codings-rest.md](language.d/et3r-rank-closed-slice-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean` | [et3r-rank-closed-slice-decode-costs.md](language.d/et3r-rank-closed-slice-decode-costs.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCasesV2.lean` | [et3r-rank-closed-stmt-cases-general-order.md](language.d/et3r-rank-closed-stmt-cases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCases.lean` | [et3r-rank-closed-stmt-cases.md](language.d/et3r-rank-closed-stmt-cases.md) |  |
@@ -428,6 +430,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | [narrow-preprocessing-traversal.md](language.d/narrow-preprocessing-traversal.md) |  |
 | `Examples/ElabTotal/UncheckedNegationProducerV2.lean` | [negation-producer-semantic-repair.md](language.d/negation-producer-semantic-repair.md) |  |
 | `Syntax/Elab/UncheckedNegationProducerV2.lean` | [negation-producer-semantic-repair.md](language.d/negation-producer-semantic-repair.md) |  |
+| `Examples/NonVacuity/ElabKernelTotal.lean` | [nv-elab-kernel-total.md](language.d/nv-elab-kernel-total.md) |  |
 | `Goals/Panic.lean` | [panic-bind.md](language.d/panic-bind.md) |  |
 | `Correctness/Panic/Main.lean` | [panic-bind.md](language.d/panic-bind.md) |  |
 | `Examples/Goals/Panic.lean` | [panic-bind.md](language.d/panic-bind.md) |  |

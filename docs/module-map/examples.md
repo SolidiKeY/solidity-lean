@@ -372,6 +372,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/Gcd.lean` | [dv3c-recursive-gcd-total.md](examples.d/dv3c-recursive-gcd-total.md) |  |
 | `Examples/TotalRecursion/StorageEffect.lean` | [dv3d-recursive-storage-total.md](examples.d/dv3d-recursive-storage-total.md) |  |
 | `Examples/TotalRecursion/Power.lean` | [dv3e-recursive-power-total.md](examples.d/dv3e-recursive-power-total.md) |  |
+| `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -566,6 +567,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [ts7j-static-dispatch-total.md](examples.d/ts7j-static-dispatch-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
+| `Examples/WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](examples.d/wl5-local-sequences.md) |  |
 | `Examples/WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](examples.d/wl6-local-not.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |

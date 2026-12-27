@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 
 /-!
@@ -9,10 +10,12 @@ and, with a selector, `abi.encodeWithSelector`, `abi.encodeWithSignature` and `a
 This proves no decrease and no part of `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements
-open Semantics ElabControlProof HoistEncodeConditional
+open HoistConditional Semantics ElabControlProof HoistEncodeConditional HoistEncodeConditional.EncodingM
 open Solidity.ElabKnotLaws.RankClosed.EncoderCodings (statements_hold)
 open Solidity.ElabKnotLaws.RankClosed.EncoderCodings.Walk
-variable {C : Contract} {V : RawExpr → Prop} [FreshNames]
+variable {C : Contract} {V : RawExpr → Prop}
+
+variable [FreshNames]
 
 theorem bytes_shape {site : HoistEncodeConditional.Site} {a : RawExpr} (h : V a) :
     Holds (Encoded V) (EncodingM.bytes site a : EncodingM C (SProg C × String))

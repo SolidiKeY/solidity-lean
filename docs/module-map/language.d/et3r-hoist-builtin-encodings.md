@@ -1,2 +1,1 @@
-| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | Every statement the standard encoder requests is `Encoded` over its hoisted arguments and selector (`standard_covered`). Proves no decrease. |
-| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | The same for `abi.encodePacked`, `string.concat` and `bytes.concat`, over their arguments (`packed_covered`). |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean` | Every site of the seven encoding calls is below the call (`encoding_below`), given bounds on the potential for the expressions they hoist (`EncodeInput`) and the statements they elaborate (`EncodeGenerated`). The bounds are consistent (`height_bounds`); no final potential is given. |
