@@ -145,11 +145,12 @@ private theorem ordinary_core_agree (rc rc' : ElabRec C) (hf : f ≠ callValueNa
     (memory : ∀ h ty as, (args = h :: as ∨ (h = .name f ∧ as = args)) →
       Agree sc (rc.fnMemoryDispatch h ty as) (rc'.fnMemoryDispatch h ty as))
     (scalar : ∀ ty, Agree sc (rc.fnDispatch f ty args res w rn) (rc'.fnDispatch f ty args res w rn))
-    (bodies : ∀ sc' body, sc'.top = false →
-      ((sc'.recs = sc.recs ∧ (false = true ∨
-          ∃ i, sc.funs.findIdx? (·.1 == f) = some i ∧ sc'.funs = sc.funs.take i)) ∨
-        (isRecursiveC C f = true ∧ sc.recs.find? (·.name == f) = none ∧
-          ∃ rf : RecFrame, rf.name = f ∧ sc'.recs = rf :: sc.recs)) →
+    (inlineBody : ∀ sc' body i, sc'.top = false → sc'.recs = sc.recs →
+      sc.funs.findIdx? (·.1 == f) = some i → sc'.funs = sc.funs.take i →
+      Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body))
+    (recursiveBody : ∀ sc' body (rf : RecFrame), sc'.top = false →
+      rf.name = f → sc'.recs = rf :: sc.recs → isRecursiveC C f = true →
+      sc.recs.find? (·.name == f) = none →
       Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body)) :
     Agree sc (elabCallRetCore C rc f args res w t false rn sf)
       (elabCallRetCore C rc' f args res w t false rn sf) := by
@@ -163,8 +164,10 @@ private theorem ordinary_core_agree (rc rc' : ElabRec C) (hf : f ≠ callValueNa
     exact read_at (by rw [disabled] <;> rfl)
   have callbacks := elabCallRetCore_agree C patched rc' sc f args res w t false rn sf
     memory (fun _ _ _ => agree_refl _ _) scalar
-    (fun sc' body ht hr hs => bodies sc' body ht (.inl ⟨hr, hs⟩))
-    (fun hrec hnone rf sc' body hn ht hr => bodies sc' body ht (.inr ⟨hrec, hnone, rf, hn, hr⟩))
+    (fun sc' body ht hr hs => by
+      obtain ⟨i, hi, hs⟩ := hs.resolve_left (by decide)
+      exact inlineBody sc' body i ht hr hi hs)
+    (fun hrec hnone rf sc' body hn ht hr => recursiveBody sc' body rf ht hn hr hrec hnone)
   exact fun st memo => (bypass st memo).trans (callbacks st memo)
 
 /-- The ordinary clause of `OutsideAgree` at a lexicographic potential, stated at any knot.
@@ -177,8 +180,12 @@ theorem call_cut_agree (k : DecodeKnot C) (h : Outside sc f false) (hf : f ≠ c
   apply ordinary_core_agree _ _ hf
   · exact memory_agree k room keep
   · exact scalar_agree k room keep
-  · exact fun sc' body ht reached =>
-      callBody_cut_agree C _ k sc sc' body f args res w t false rn sf ht reached
+  · intro sc' body i ht hr hi hs
+    exact callBody_cut_agree C _ k sc sc' body f args res w t false rn sf ht
+      (.inl ⟨hr, .inr ⟨i, hi, hs⟩⟩)
+  · intro sc' body rf ht hn hr hrec hnone
+    exact callBody_cut_agree C _ k sc sc' body f args res w t false rn sf ht
+      (.inr ⟨hrec, hnone, rf, hn, hr⟩)
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.OutsideOrdinary.LeadingBounds.ofUncounted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms LeadingBounds.ofUncounted
