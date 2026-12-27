@@ -380,9 +380,12 @@ theorem centre_needs_ordered : ⊨ᶠ dl!{
   useLemma (Γ := []) goodSet { args := args![.val low] } (.pre .nil (now ordered).toFml) _
     (fun σ _ => returns low rfl σ) betweenLow.proved (fun σ _ => centreRuns good σ)
 
-/-- `good → [ centre(); ] good`, by `goodOrdered`. -/
+/-- `good → [ centre(); ] good`, by the lemma `goodOrdered` used at the call,
+`good` and `ordered` closed. -/
 theorem centre_keeps : ⊨ᶠ dl!{ ‹(now good).toFml› → [ centre(); ] ‹(now good).toFml› } :=
-  fun σ h => centre_needs_ordered σ (goodOrdered.proved σ h)
+  useLemma (Γ := []) goodOrdered { args := args![] } (.pre .nil (now good).toFml) _
+    (fun σ _ => (Binding.holds_returnsF _ σ).2 (Binding.returnsB_binds rfl σ))
+    (fun _ h => h) (fun σ _ => centre_needs_ordered σ)
 
 /-! ## Explicit states -/
 
