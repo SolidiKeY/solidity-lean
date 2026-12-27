@@ -930,6 +930,7 @@ import Solidity.Examples.MutationKills.BackendSelection
 import Solidity.Examples.MutationKills.BackendScalar
 import Solidity.Examples.MutationKills.BackendTransient
 import Solidity.Examples.MutationKills.BackendFailurePackets
+import Solidity.Examples.MutationKills.FrontendConstants
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.ProgressFragment
 import Solidity.Examples.MutationKills.MutabilityReachable
