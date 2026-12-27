@@ -1,1 +1,0 @@
-| `Examples/MutationKills/LiteralGrammar.lean` | Laws of the literal lexer (`Frontend/Checked/Lexer.lean`) and of definitions of `Frontend/LiteralGrammarH28/` and `Frontend/NumericLiteralProofs/` that surviving mutants of those definitions break. |

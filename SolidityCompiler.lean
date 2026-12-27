@@ -527,7 +527,9 @@ import Solidity.Frontend.QualifiedUnits.Layout
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
 import Solidity.Frontend.SolcJson.YulExpressionPath
 import Solidity.Frontend.SolcJson.YulRawParse
+import Solidity.Frontend.StatementGrammarH28.AtomDerives
 import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
+import Solidity.Frontend.StatementGrammarH28.TryCoverage
 import Solidity.Frontend.Static.InferExamples
 import Solidity.Frontend.Static.UnitsExamples
 import Solidity.Frontend.Yul.Checks.Occurrences

@@ -1,1 +1,0 @@
-| `Examples/MutationKills/ConstantDepth.lean` | Kills for mutants of the constant dependency graph, its lookup and `Walk`; where the depth-bound, saturation-round and cycle-test mutants are equivalent. |

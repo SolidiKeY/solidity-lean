@@ -1,1 +1,0 @@
-| `Examples/MutationKills/TacletShapes.lean` | Checks of `Calculus/TacletShapes/` (tokens, sorts, derived shapes, the parsed checkpoint against the derived shapes) that fail under the mutants the existing modules accepted. |

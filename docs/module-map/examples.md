@@ -396,15 +396,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MachineSpec/RefundEscrow.lean` | [ms6a-refund-escrow-machine.md](examples.d/ms6a-refund-escrow-machine.md) |  |
 | `Examples/MachineSpec/EnglishAuction.lean` | [ms6b-english-auction-machine.md](examples.d/ms6b-english-auction-machine.md) |  |
 | `Examples/MutationKills/AgentServer.lean` | [mu-agent-server.md](examples.d/mu-agent-server.md) |  |
-| `Examples/MutationKills/DirectRuntime.lean` | [mu-direct-runtime.md](examples.d/mu-direct-runtime.md) |  |
 | `Examples/MutationKills/ElabSurface.lean` | [mu-elab-surface.md](examples.d/mu-elab-surface.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
-| `Examples/MutationKills/LiteralGrammar.lean` | [mu-literal-grammar.md](examples.d/mu-literal-grammar.md) |  |
 | `Examples/MutationKills/SpecCollections.lean` | [mu-spec-collections.md](examples.d/mu-spec-collections.md) |  |
-| `Examples/MutationKills/StatementGrammar.lean` | [mu-statement-grammar.md](examples.d/mu-statement-grammar.md) |  |
-| `Examples/MutationKills/TacletShapes.lean` | [mu-taclet-shapes.md](examples.d/mu-taclet-shapes.md) |  |
-| `Examples/MutationKills/C3Linearization.lean` | [mutation-kills-c3-linearization.md](examples.d/mutation-kills-c3-linearization.md) |  |
-| `Examples/MutationKills/ConstantDepth.lean` | [mutation-kills-constant-depth.md](examples.d/mutation-kills-constant-depth.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/SourceTyping.lean` | [mutation-kills-source-typing.md](examples.d/mutation-kills-source-typing.md) |  |
 | `Examples/MutationKills/SpecStrength.lean` | [mutation-kills-spec-strength.md](examples.d/mutation-kills-spec-strength.md) |  |

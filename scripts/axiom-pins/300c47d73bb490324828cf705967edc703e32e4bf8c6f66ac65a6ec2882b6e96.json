@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/RedTeam/Hunt/InternalDispatch.lean:Solidity.HuntInternalDispatch.Trap.recursion_lost": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}
