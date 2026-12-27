@@ -19,9 +19,10 @@ expression above the maximum. The lifts `StatementLexLift.Potential` ask for `St
 
 * **The deepest path** (`count`): `Conditions` holds whatever each name costs (`count_conditions`),
   and `codings` meets every premise (`codings_conditions`, `codings_kept`, `reads_codings`).
-* **The sum over subexpressions** (`calls`): `Conditions` holds for any names (`calls_conditions`,
-  `reads_calls`), but `PassesKeep` does not, and the sum **rises** at `own` and `clause`
-  (`sum_raised`), not at `reason` if literals of bytes are not counted (`literal_calls`).
+* **The sum over subexpressions** (`calls`): `Conditions` holds for any names (`calls_conditions`),
+  and the readers keep those of `codings` (`reads_calls`). But `PassesKeep` fails at some
+  statements: a sum that counts `abi.decode` **rises** at `own` and `clause` (`sum_raised`). At
+  `reason` a sum does not rise if it does not count literals of bytes (`reason_calls`).
   At own expressions that are calls, `PassesKeep` is the weakest correction (`own_iff`).
 
 No strict decrease is proved, and `Solidity.Goals.elabKernelTotal` stays open.
@@ -426,26 +427,24 @@ theorem codings_kept [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (s
     PassesKeep C (codings sc) sc Γ s := fun _ prep =>
   Nat.le_trans (TryPushCodings.prepared_le (TryPushCodings.count_conditions (written_free sc)) prep)
     (most_le.mpr fun _ => expr_le)
-/-- A literal of bytes holds no call but its own, so the sum does not rise at `reason`. -/
+/-- A literal of bytes holds no counted call if its own name, `bytesLitName`, is not counted. -/
 theorem literal_calls {p : String → Bool} (free : p bytesLitName = false) {m : RawExpr}
     (lit : m.bytesLit?.isSome = true) : calls p m = 0 := by
-  unfold RawExpr.bytesLit? at lit
-  split at lit <;> try (cases lit; done)
-  split at lit <;> try (cases lit; done)
-  rename_i f as name
-  rw [calls, eq_of_beq name, free, if_neg nofun, Nat.zero_add]; clear name
-  induction as with
-  | nil => rfl
-  | cons a as ih =>
-    simp only [List.mapM_cons, Option.isSome_iff_exists, Option.bind_eq_bind,
-      Option.bind_eq_some_iff] at lit ih
-    obtain ⟨_, _, h, _, t, _⟩ := lit
-    rw [callsList, ih ⟨_, t⟩]; split at h <;> first | rfl | cases h
-/-- **The sum rises at `own` and at `clause`.** With two parameters of one name, which solc refuses
-but a scope can hold, `orderNamed` makes `f(d, d)` of `f({p: d, p: 0})`, for `d` a call of
-`abi.decode`. The `.eval` arm hoists it for `emit E(f({…}));`, and the `.loop` arm as a condition:
-the request has two calls of `abi.decode`, the statement one. Sources that solc accepts are not
-safe either: `fnPure` writes `h` twice for `h.selector` (no theorem here). -/
+  obtain ⟨bs, lit⟩ := Option.isSome_iff_exists.mp lit
+  rw [bytesLit_shape m bs lit, RawExpr.bytesLit, calls, free, if_neg nofun, Nat.zero_add]
+  clear lit; induction bs <;> simp_all [callsList, calls]
+/-- **The sum does not rise at `reason` if it does not count literals of bytes**, `bytesLitName`:
+`PassesKeep` is not needed. -/
+theorem reason_calls {p : String → Bool} (free : p bytesLitName = false) (c m m' : RawExpr)
+    (lit : m'.bytesLit?.isSome = true) :
+    peak (calls p) (.revertReason m') ≤ peak (calls p) (.requireReason c m) := by
+  simp [peak, RawStmt.exprs, most, literal_calls free lit]
+/-- **A sum that counts `abi.decode` rises at `own` and at `clause`**, at one contract and scope.
+With two parameters of one name, which solc refuses but a scope can hold, `orderNamed` makes
+`f(d, d)` of `f({p: d, p: 0})`, for `d` a call of `abi.decode`. The `.eval` arm hoists it for
+`emit E(f({…}));`, and the `.loop` arm as a condition: the request has two calls of `abi.decode`,
+the statement one. Sources that solc accepts are not safe either: `fnPure` writes `h` twice for
+`h.selector` (no theorem here). -/
 theorem sum_raised [FreshNames] : ∃ (C : Contract) (sc : ElabScope) (e r : RawExpr),
     codingCost sc "abi.decode" = 1 ∧ quiet r = true ∧ r ∈ requests C r ∧
     Prepared C sc [] (.eval [e]) (.eval [r]) ∧ Prepared C sc [] (.loop {} e []) (.loop {} r []) ∧
