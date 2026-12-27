@@ -71,16 +71,17 @@ Related families add more:
 All of these exist because the Source run has a `stuck` outcome and fuel
 horizons that the intrinsic run does not.
 
-**The theorems that link the two runs are all open goals:**
+**The statements meant to link the two runs are not proved:**
 
-- `loweringBySimulation` (`Goals/LoweringSim.lean:52`) and its V2/V3 variants;
-- `SessionLift` (`Goals/LoweringSession.lean`), through
-  `G49Final.PassCorrect`;
-- `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean:70`).
+- `loweringBySimulation` (`Goals/LoweringSim.lean:52`) and its variants are open
+  goals;
+- `SessionLift` (`Goals/LoweringSession.lean`), stated through
+  `G49Final.PassCorrect`, is a proposition that `loweringBySimulation` requires;
+- the draft `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean:70`).
 
-They are blocked by `intrinsicSessionSemantics` and
-`intrinsicStorageAccounting`. The goal this step targets, `lowerLoopsCorrect`
-(`Goals/Loops.lean:15`), is still `Unstated`. Its label
+The two goals `loweringBySimulation` depends on, `intrinsicSessionSemantics` and
+`intrinsicStorageAccounting`, are proved. The goal this step targets,
+`lowerLoopsCorrect` (`Goals/Loops.lean:15`), is still `Unstated`. Its label
 `Solidity.Correctness.Lowering.lowerLoops_correct` names no declaration.
 
 **The three type checkers:**

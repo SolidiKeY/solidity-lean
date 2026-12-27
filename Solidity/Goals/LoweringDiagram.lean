@@ -195,7 +195,8 @@ def Diagram.Simulates (D : Diagram) : Prop :=
       (∀ n, u.output.program.2.runF n tgt ≠ .error .diverge →
         ∃ j, D.Final m emb (sourceRun b G F j nps ph src) (u.output.program.2.runF n tgt))
 
-/-- The same production input; only the resolved source may differ. -/
+/-- The same production input. The rest of `Body` may differ: the Source environment, contexts,
+return types, modifier flag and the resolution. -/
 def Body.SameInput (b' b : Body) : Prop :=
   b'.site = b.site ∧ b'.input.raw = b.input.raw ∧ b'.input.returnSlots = b.input.returnSlots ∧
     b'.input.scope = b.input.scope ∧ b'.input.before = b.input.before

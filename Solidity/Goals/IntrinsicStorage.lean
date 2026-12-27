@@ -57,7 +57,8 @@ structure StorageLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
   /-- Concrete account-function storage, including shadows and mapping defaults;
   see the module documentation for its `Forward` consequence. -/
   stored : ∀ t : TypedWorld, V.stored t = Solidity.Semantics.IntrinsicStorage.stored t.world
-  /-- A completed determined transaction accounts for its callee's inputs. -/
+  /-- If a determined callee run ends, every `Good` observation whose events extend `h` and this
+  transaction's event includes the inputs of that run. -/
   call_inputs : ∀ x en h n (code : Code) (cw : ContractWorld.World code.catalog)
       (q : Request) (k : Fin code.contracts.length) (st : Storage (code.catalog k))
       (entry : ContractWorld.Entry (code.catalog k) Bytes),

@@ -234,7 +234,7 @@ end Solidity.Goals
 /-!
 ## The session-level lift, v4: a binding over ordinary, context-aligned runs
 
-`BodiesBound` leaves the run's output context `u.Γ` and fresh names free: an empty
+`BodiesBound` leaves the context `u.Γ` the run's output starts in and the fresh names free: an empty
 body elaborates in every context (`SProg.chain`), while every association of
 `diagramV4` asks them to be the request's (`AssociationV2.AssocV2`). It also
 quantifies runs at constructor-flagged sites, which the ordinary callee binding
