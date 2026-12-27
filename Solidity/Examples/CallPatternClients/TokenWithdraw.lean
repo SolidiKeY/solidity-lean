@@ -18,7 +18,7 @@ premise on them. That a reverted transaction and a token that does not answer
 * Without callbacks `withdraw` returns with `booked` lowered by `v` or reverts,
   with no premise (`withdraw_result`); `standardERC20` is what makes the choice
   between the two SafeERC20's (`withdraw_exact`, `withdraw_exact_needs`).
-* If the vault held at least `booked` tokens before, it does after
+* Without callbacks, if the vault held at least `booked` tokens before, it does after
   (`withdraw_covered`). `balanceAccounting` is the only protocol premise; it
   includes that the caller is not the vault. A fee taken from the receiver does
   not matter (any `credit` will do, `fee_from_receiver`); one charged to the
@@ -97,7 +97,7 @@ def ignoring : Prog Vault Entry Calling :=
 def declared (f : Name) (P : Prog Vault Entry Calling) : Prog Vault Entry Entry :=
   .cons (.call f (Args.nil.snoc .uint (.fresh "se" 1) (.simple (.local .here))) (.rets .nil) P) .nil
 /-! The bodies are the declared functions': a call at any `v`, as the compiler elaborates it, is
-syntactically a call of the body, so it holds with and without callbacks. -/
+syntactically a call of the body, under either semantics. -/
 theorem withdraw_source : sumCall[Vault]{ withdraw } = declared "withdraw" withdraw := rfl
 theorem callFirst_source :
     sumCall[Vault]{ withdrawCallFirst } = declared "withdrawCallFirst" callFirst := rfl
@@ -260,8 +260,8 @@ theorem debited (σ : State Vault Entry) (pre post : TokenLedger) (credit : Nat)
   obtain ⟨_, _, _, _, _, out, _⟩ := externalCallPatterns_sound
   exact out (moved σ pre post credit) (self σ) rfl
 
-/-- If the vault holds at least `booked` tokens before `withdraw`, it does after, whether the
-withdrawal returns or reverts, for every `credit`. -/
+/-- Without callbacks, if the vault holds at least `booked` tokens before `withdraw`, it does
+after, whether the withdrawal returns or reverts, for every `credit`. -/
 theorem withdraw_covered (σ : State Vault Entry) (pre post : TokenLedger) (credit : Nat)
     (covered : (booked σ).1.toNat ≤ pre (self σ)) :
     ProtocolProof (coverPremises (moved σ pre post credit))
