@@ -539,8 +539,6 @@ import Solidity.GhostSpec.Place
 import Solidity.Goals
 import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
-import Solidity.Language.FixedPoint.Conformance
-import Solidity.Language.FixedPoint.Storage
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
 import Solidity.Lowering.P8.ConditionalAssemblyV2
@@ -643,7 +641,6 @@ import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Optimizer.RoadmapComposition
 import Solidity.Optimizer.UnusedFunctions
-import Solidity.Precompiles.Osaka
 import Solidity.Roadmap.G49Final.PassChain
 import Solidity.Roadmap.V16.CreationLibrarySpec
 import Solidity.Roadmap.V16.H24Input
@@ -713,7 +710,6 @@ import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.TokenSpec.Fresh
-import Solidity.TokenSpec.OldKept
 import Solidity.TokenSpec.Reads
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
