@@ -24,8 +24,8 @@ which a hoisted value has a `g` at most that of its input (always a hypothesis h
 The relations of requests and of generated statements are raw syntax and admit more than
 production does. For example they admit `ecrecover` at any number of arguments, where production
 needs four; a byte prefix of width zero or of a width other than the one in its name; `erc7201` of
-a byte literal, which production folds; and a built-in whose name the scope declares, which
-production does not treat as the built-in. So the conditions and counterexamples below are about
+a byte literal, which production folds; and `ecrecover`, `erc7201`, a hash or a byte prefix whose
+name the scope declares, which production then does not treat as the built-in. So the conditions and counterexamples below are about
 the relations, not about runs of production.
 
 `Conditions` suffices for these relations; it is not shown to be necessary for them. Its last
@@ -226,6 +226,16 @@ theorem early_noRise (c : ∀ sc, Conditions (m sc))
     NoRise EarlyRequest (EarlyGenerated R) d :=
   noRise_of (fun sc _ _ => early_request (c sc)) (fun sc _ _ => early_value (c sc) (out sc)) hoist stmt
 
+/-- A first component that meets `hoist` and `stmt`; the conditions and `R` stay hypotheses. -/
+example (C : Contract) (c : ∀ sc, Conditions (m sc)) (out : ∀ sc e e', R e e' → m sc e' ≤ m sc e) :
+    let d : ElabV2.Call → ElabScope → Nat := fun i sc => match i with
+      | .hoist e => m sc e
+      | .stmt s => peak (m sc) s
+      | .callRet .. => 0
+    NoRise (MemberRequest C) (Generated R) d ∧ NoRise EarlyRequest (EarlyGenerated R) d :=
+  ⟨member_noRise C c out (fun _ _ => rfl) fun _ _ _ _ => Nat.le_refl _,
+    early_noRise c out (fun _ _ => rfl) fun _ _ _ _ => Nat.le_refl _⟩
+
 /-! ## Counts of calls -/
 
 /-- **The charges at which a count of calls meets `Conditions`** (`count_conditions_iff`). -/
@@ -283,7 +293,8 @@ theorem count_conditions_iff : Conditions (count u) ↔ Charges u where
 /-! ## The least correction -/
 
 /-- `MemberRequest` relates `ecrecover(…)` to `abi.encode(…)` at any arguments, none included, so
-a count that charges it less is raised. Production makes the request at four arguments only. -/
+a count that charges it less is raised. Production makes the request at four arguments only.
+`OutputCodings.requests_raise` has this and the next at one call each, for the landed depth. -/
 theorem ecrecover_raises (C : Contract) (h : u "ecrecover" < u "abi.encode") (args : List RawExpr) :
     MemberRequest C (.call "ecrecover" args) (.call "abi.encode" args) ∧
       count u (.call "ecrecover" args) < count u (.call "abi.encode" args) :=
@@ -385,7 +396,7 @@ private theorem coding_casts (sc : ElabScope) (n : Nat) (hn : n ≤ 32) :
   simp only [codingCost, this n (Nat.lt_succ_of_le hn), Bool.false_and, Bool.false_eq_true, if_false]
 
 /-- **The landed `codings` meets the conditions exactly where the scope declares `abi.encode`**,
-which then costs nothing. Elsewhere the charges need the correction. -/
+which then costs nothing. Elsewhere the charges need a correction, such as `reserve` (`codings_reserved`). -/
 theorem codings_conditions_iff (sc : ElabScope) :
     Conditions (OutputCodings.codings sc) ↔ sc.funs.any (·.1 == "abi.encode") = true := by
   have free : codingCost sc "ecrecover" = 0 ∧ codingCost sc "erc7201" = 0 ∧
