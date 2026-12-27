@@ -9,7 +9,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 at most `hoistLoops`, and equal to it where neither of the other two occurs.
 
 * `call_keeps`: an ordinary call's hoisted value has no more `powers` than the call, where the
-  hoister that the arm calls keeps them. The other constructors are the landed
+  hoister that the arm calls keeps them and the encoder and memory dispatch return names.
+  The other constructors are the landed
   `UncheckedNegationEntryV2.hoistWithCallbacks_output_potential`, at any weights that charge
   neither atoms nor unary operators.
 * `outputsWithin_of_layer`: the knot induction for any relation on outputs.
@@ -173,12 +174,6 @@ local macro_rules
 
 variable [FreshNames]
 
-theorem captureExpr_keeps (e : RawExpr) : Keeps (powers e) (captureExpr C e) :=
-  fun sc st memo out st' memo' run => by
-    rcases ElabCallArgsGood.captureExpr_shape C e sc st memo out st' memo' run with h | ⟨x, h⟩
-    · exact Nat.le_of_eq (congrArg _ h)
-    · exact Nat.le_trans (Nat.le_of_eq (congrArg powers h)) (Nat.zero_le _)
-
 section Arms
 variable {rc : ElabRec C}
 
@@ -243,8 +238,9 @@ theorem call_keeps (hh : ∀ a, Keeps (powers a) (rc.hoist a))
   case h_10 =>
     rename_i b i n heq
     obtain ⟨rfl, rfl⟩ := RawExpr.call.inj heq
-    refine obs_bind (hh b) fun ⟨_, b'⟩ hb => obs_bind (captureExpr_keeps b') fun ⟨_, b''⟩ hb' =>
-      obs_bind (hh i) fun ⟨_, i'⟩ hi => obs_bind (captureExpr_keeps i') fun ⟨_, i''⟩ hi' => ?_
+    have held := captureExpr_potential_bound powWeights rfl C
+    refine obs_bind (hh b) fun ⟨_, b'⟩ hb => obs_bind (held b') fun ⟨_, b''⟩ hb' =>
+      obs_bind (hh i) fun ⟨_, i'⟩ hi => obs_bind (held i') fun ⟨_, i''⟩ hi' => ?_
     have request := (hh (.binop .mod (.binop .shr b''
       (.binop .mulW (.num 8) (.binop .subW (.num (n - 1)) i''))) (.num 256))).mono
         (m := powers (.call "#bytesIndex" [b, i, .num n])) (by powers_arith)
@@ -285,8 +281,8 @@ theorem call_keeps (hh : ∀ a, Keeps (powers a) (rc.hoist a))
       (.call sliceViewName [.name v.base, v.off, v.len] :: rest))).mono
         (m := powers (.call "#sliceDecode" (view :: rest))) (by powers_arith)
     keep request
-  case h_15 => keep captureExpr_keeps _
-  case h_16 => keep captureExpr_keeps _
+  case h_15 => keep captureExpr_potential_bound powWeights rfl C _
+  case h_16 => keep captureExpr_potential_bound powWeights rfl C _
   case h_21 => exact obs_pure (Nat.le_refl _)
 
 end Arms
@@ -360,7 +356,10 @@ theorem outputsWithin_hoistLoops (μ : ElabV2.Call → ElabScope → α) (C : Co
   have := powers_bounds v.2
   omega
 
-/-! ## One relation for the three components -/
+/-! ## One relation for the three components
+
+The projections take the two expressions explicitly, so that each is itself a premise of the
+form `∀ e e', Kept C e e' → …`. -/
 
 omit [FreshNames] in
 /-- `e'` raises neither the loop payment, nor the codings in any scope, nor the weight of `e`. -/
