@@ -337,7 +337,7 @@ theorem accepts_shadowing_across_function :
 
 /-- solc: `Object name cannot be empty`; `Expected 'StringLiteral' but got 'ILLEGAL'` (an invalid
 escape, and an unescaped non-ASCII character).  The reader keeps object names as raw text, as the
-header of `IrParse.lean` says; it refuses such characters in literals only. -/
+header of `IrParse.lean` says, so it accepts all three here. -/
 theorem accepts_bad_object_names :
     refusal (parse "object \"\" { code { } }") = none ∧
       refusal (parse "object \"\\q\" { code { } }") = none ∧

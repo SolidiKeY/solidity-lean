@@ -4,11 +4,10 @@ import Solidity.Frontend.SolcJson.Contract
 # Mutation kills: readers of solc declarations
 
 Each check states a value of a reader of `Frontend/SolcJson/Contract.lean` or
-`Frontend/SolcJson/Getters.lean` that changes under a one-change mutant of it (named by
-its number in the run), although the modules rechecked under that mutant still passed.
-F50, on the order of the declarations, is the exception: under it
-`Examples/Tactics/Inheritance.lean` ran out of memory
-without naming a failure. The theorems are checked by the kernel. The `#guard`s evaluate
+`Frontend/SolcJson/Getters.lean` that changes under a one-change mutant of it, although the
+modules rechecked under that mutant still passed. The mutant of the order of the declarations
+is the exception: under it `Examples/Tactics/Inheritance.lean` ran out of memory without
+naming a failure. The theorems are checked by the kernel. The `#guard`s evaluate
 compiled code, mostly because the reader splits strings or walks JSON through a `partial`
 function, which the kernel does not reduce. The inputs are hand-written JSON, not solc
 output, and each check concerns the inputs it names only.
@@ -50,41 +49,41 @@ private def decls : List Json := [
 
 /-! ## Specification tags -/
 
--- F01: a tag may follow a tab.
+-- A tag may follow a tab.
 #guard tagWord? "\t@custom:key box" == some ("@custom:key", " box")
--- F02: a hyphen belongs to the tag.
+-- A hyphen belongs to the tag.
 #guard tagWord? "@custom:key-x box" == some ("@custom:key-x", " box")
--- F03: a tag starts with a letter.
+-- A tag starts with a letter.
 #guard tagWord? "@1 box" == none
--- F05: `ensures` needs a formula.
+-- `ensures` needs a formula.
 #guard (keyClause "ensures").isOk == false
--- F06: `skip` takes no argument.
+-- `skip` takes no argument.
 #guard (keyClause "skip now").isOk == false
 
 private def spec : KeyClause := { kind := "invariant", text := "a" }
 private def fn (kind vis text : String) : Json := node "FunctionDefinition"
   [("kind", .str kind), ("visibility", .str vis), ("documentation", doc text)]
 
--- F11: only an `assignable` clause is a ledger frame.
+-- Only an `assignable` clause is a ledger frame.
 #guard !ledgerAssignable { kind := "ensures", text := "net(a) == 0" }
--- F12: spaces before the parenthesis of `net` do not matter.
+-- Spaces before the parenthesis of `net` do not matter.
 #guard ledgerAssignable { kind := "assignable", text := "net (a)" }
 
-/-- F13: a precondition alone makes a specification. -/
+/-- A precondition alone makes a specification. -/
 theorem isSpecified_requires (t : String) :
     isSpecified [{ kind := "requires", text := t }] = true := by
   simp [isSpecified]
 
-/-- F14: a frame alone does not. -/
+/-- A frame alone does not. -/
 theorem isSpecified_assignable (t : String) :
     isSpecified [{ kind := "assignable", text := t }] = false := by
   simp [isSpecified]
 
--- F15: `skip` wins over the clauses of the contract.
+-- `skip` wins over the clauses of the contract.
 #guard (tagOf [spec] (fn "function" "public" "@custom:key skip")).toOption == some .skip
--- F17: a constructor has an obligation whatever its visibility.
+-- A constructor has an obligation whatever its visibility.
 #guard (tagOf [] (fn "constructor" "internal" "")).toOption == some .diamond
--- F19: the clauses of the contract win over `box`.
+-- The clauses of the contract win over `box`.
 #guard (tagOf [spec] (fn "function" "public" "@custom:key box")).toOption == some .specified
 
 /-! ## Payments and external calls -/
@@ -95,20 +94,20 @@ private def call (callee : Json) : Json := node "FunctionCall" [("expression", c
 private def ext (type : String) : Json := node "MemberAccess"
   [("memberName", .str "f"), ("typeDescriptions", typed type)]
 
--- F20: call options do not hide the callee.
+-- Call options do not hide the callee.
 #guard nativePaymentCallee (node "FunctionCallOptions" [("expression", send (-1))])
--- F21: the type identity alone marks a native transfer.
+-- The type identity alone marks a native transfer.
 #guard nativePaymentCallee (node "Identifier" [("typeDescriptions", Json.mkObj
   [("typeIdentifier", .str "t_function_transfer_nonpayable$_t_uint256_$returns$__$")])])
--- F22: a declared function named `send` is no payment.
+-- A declared function named `send` is no payment.
 #guard !nativePaymentCallee (send 7)
--- F24: naming `send` without calling it pays nothing.
+-- Naming `send` without calling it pays nothing.
 #guard !nativePayment (send (-1))
--- F25: a `try` whose callee is not known to be `view` or `pure` may write.
+-- A `try` whose callee is not known to be `view` or `pure` may write.
 #guard writingCall (node "TryStatement" [])
--- F27: a call to a `view` function does not.
+-- A call to a `view` function does not.
 #guard !writingCall (call (ext "function () view external"))
--- F28, F29: naming either low-level call counts as writing.
+-- Naming either low-level call counts as writing.
 #guard writingCall (node "MemberAccess" [("memberName", .str "delegatecall")])
 #guard writingCall (node "MemberAccess" [("memberName", .str "call")])
 
@@ -151,7 +150,7 @@ private def memberCall (type : String) : Json := node "FunctionCall"
 
 private def graph (f : Int) : List Int := if f = 1 then [2, 3] else if f = 3 then [4] else []
 
-/-- F32: `reach` fails when its bound has run out. -/
+/-- `reach` fails when its bound has run out. -/
 theorem reach_out_of_fuel (calls : Int → List Int) (path done : List Int) (f : Int) :
     (reach calls 0 path done f).toOption = none := rfl
 
@@ -160,20 +159,20 @@ private def failure {α : Type} : Except String α → Option String
   | .error e => some e
   | .ok _ => none
 
-/-- F33: `checkedReach` refuses a cycle as one, here a declaration that inherits itself; without
+/-- `checkedReach` refuses a cycle as one, here a declaration that inherits itself; without
 the check the bound would run out instead. -/
 theorem checkedReach_cycle : failure (checkedReach (fun i => .ok [i]) 3 [] [] 1) =
     some "cyclic inheritance or override metadata" := by decide +kernel
 
-/-- F34: it fails when its bound runs out. -/
+/-- It fails when its bound runs out. -/
 theorem checkedReach_out_of_fuel : failure (checkedReach (fun i => .ok (graph i)) 2 [] [] 1) =
     some "inheritance metadata traversal exceeded its bound" := by decide +kernel
 
-/-- F36: a string for the metadata field is an error, not an empty list. -/
+/-- A string for the metadata field is an error, not an empty list. -/
 theorem metadataIds_not_array :
     (metadataIds (Json.mkObj [("k", .str "1")]) "k").toOption = none := by decide +kernel
 
-/-- F37: so is a string among the entries. -/
+/-- So is a string among the entries. -/
 theorem metadataIds_bad_entry :
     (metadataIds (Json.mkObj [("k", .arr #[num 1, .str "2"])]) "k").toOption = none := by
   decide +kernel
@@ -183,16 +182,16 @@ private def over (id : Int) (bases : List Int) : Json :=
 private def aliases (all implementations : List Json) : Option (List (Int × Int)) :=
   (overrideAliases all implementations "b").toOption
 
-/-- F38: an implementation is no alias of itself. -/
+/-- An implementation is no alias of itself. -/
 theorem overrideAliases_strict :
     aliases [over 1 [], over 2 [1]] [over 2 [1]] = some [(1, 2)] := by decide +kernel
 
-/-- F39: the aliases keep the order of the implementations, so the first one wins. -/
+/-- The aliases keep the order of the implementations, so the first one wins. -/
 theorem overrideAliases_order :
     aliases [over 1 [], over 2 [1], over 3 [1]] [over 3 [1], over 2 [1]] =
       some [(1, 3), (1, 2)] := by decide +kernel
 
-/-- F40: here the declaration of base 1 is missing, an error. -/
+/-- Here the declaration of base 1 is missing, an error. -/
 theorem overrideAliases_missing : aliases [over 2 [1]] [over 2 [1]] = none := by
   decide +kernel
 
@@ -202,7 +201,7 @@ private def contract (id : Int) (bases order : List Int) : Json := node "Contrac
       Json.mkObj [("baseName", Json.mkObj [("referencedDeclaration", num b)])])),
     ("linearizedBaseContracts", toJson order)]
 
-/-- F42: an order that does not start with the contract itself is refused as malformed.
+/-- An order that does not start with the contract itself is refused as malformed.
 Without that test the later comparison still refuses it, as a disagreement. -/
 theorem contractLineage_wrong_head :
     (match contractLineage [contract 1 [] [1], contract 2 [1] [1, 2]]
@@ -230,15 +229,15 @@ private def tuple (visibility : String) (virtual : Bool) (name t v text : String
 -- The accepted cases: the refusals below change one argument each.
 #guard (tuple "internal" false "" "uint8" "1" "").isSome
 #guard (tuple "internal" false "" "int8" "127" "").isSome
--- F44: a public function has a runtime frame.
+-- A public function has a runtime frame.
 #guard (tuple "public" false "" "uint8" "1" "").isNone
--- F45: a virtual function may be overridden.
+-- A virtual function may be overridden.
 #guard (tuple "internal" true "" "uint8" "1" "").isNone
--- F47: 128 is no `int8`.
+-- 128 is no `int8`.
 #guard (tuple "internal" false "" "int8" "128" "").isNone
--- F48: a named result.
+-- A named result.
 #guard (tuple "internal" false "r" "uint8" "1" "").isNone
--- F49: a documented function may carry clauses.
+-- A documented function may carry clauses.
 #guard (tuple "internal" false "" "uint8" "1" "note").isNone
 
 private def var (id : Int) (fields : List (String × Json)) : Json :=
@@ -248,33 +247,33 @@ private def rendered (kept : List (String × String × Json)) :
   (renderInitializers kept default [] [] (fun _ => []) (fun _ => []) true).toOption.map
     (·.map (·.2))
 
--- F50: declarations keep their order.
+-- Declarations keep their order.
 #guard rendered [("a", "uint", var 1 []), ("b", "uint", var 2 [])] ==
   some [("uint «a»;", none), ("uint «b»;", none)]
--- F51: a transient variable has no initializer.
+-- A transient variable has no initializer.
 #guard (rendered [("a", "uint",
   var 1 [("storageLocation", .str "transient"), ("value", lit "1")])]).isNone
 
 /-! ## Signatures and source functions -/
 
-/-- F55: a payable address has the ABI name `address`. -/
+/-- A payable address has the ABI name `address`. -/
 theorem sourceAbiType_payable (n : Nat) :
     sourceAbiType [] (n + 1) (elem "address payable") = some "address" := rfl
 
-/-- F58: an internal function type has no ABI name. -/
+/-- An internal function type has no ABI name. -/
 theorem sourceAbiType_internal_function :
     sourceAbiType [] 3 (node "FunctionTypeName" [("visibility", .str "internal")]) = none := by
   decide +kernel
 
--- F59: a fixed array keeps its length.
+-- A fixed array keeps its length.
 #guard sourceAbiType [] 3 (node "ArrayTypeName" [("baseType", elem "uint"),
   ("length", lit "3"), ("typeDescriptions", typed "uint256[3]")]) == some "uint256[3]"
 
-/-- F60: contract 2 has the ABI name `address`. -/
+/-- Contract 2 has the ABI name `address`. -/
 theorem sourceAbiType_contract : sourceAbiType decls 3 (user 2) = some "address" := by
   decide +kernel
 
--- F61: no space separates the parameters.
+-- No space separates the parameters.
 #guard sourceAbiSignature [] (node "FunctionDefinition" [("name", .str "f"),
   ("parameters", params [field "" (elem "uint"), field "" (elem "bool")])]) ==
     some "f(uint256,bool)"
@@ -282,33 +281,33 @@ theorem sourceAbiType_contract : sourceAbiType decls 3 (user 2) = some "address"
 private def source (key value : String) : Option SourceFunction :=
   (sourceFunction [] (node "FunctionDefinition" [(key, .str value)]) .selected false).toOption
 
--- F63, F64: the mutability is read as written.
+-- The mutability is read as written.
 #guard (source "stateMutability" "view").any (·.mutability matches .viewFn)
 #guard (source "stateMutability" "payable").any (·.mutability matches .payable)
--- F65: and so is the visibility.
+-- And so is the visibility.
 #guard (source "visibility" "private").any (·.callable matches .local .privateFn)
--- F67: `receive` is not the fallback.
+-- `receive` is not the fallback.
 #guard (source "kind" "receive").any (·.callable matches .receive _)
 
 /-! ## Public getters -/
 
--- F68: every mapping key is a parameter, also the third.
+-- Every mapping key is a parameter, also the third.
 #guard (publicGetterPlan [] [] [] (var 9 [("typeName", map (elem "uint") (map (elem "bool")
   (map (elem "address") (elem "uint"))))]) "m").toOption.any
   (·.abiParams == ["uint256", "bool", "address"])
--- F72: a declaration without an identity is refused.
+-- A declaration without an identity is refused.
 #guard (publicGetterPlan [] [] [] (node "VariableDeclaration" [("typeName", elem "uint")])
   "m").toOption.isNone
 
-/-- F73: the enum key of this mapping makes its signature nominal. -/
+/-- The enum key of this mapping makes its signature nominal. -/
 theorem getterNominalSignature_key :
     getterNominalSignature decls 3 (map (user 1) (elem "uint")) = true := by decide +kernel
 
-/-- F75: the enum key of struct 3 does not count, as the getter omits that field. -/
+/-- The enum key of struct 3 does not count, as the getter omits that field. -/
 theorem getterNominalSignature_omitted :
     getterNominalSignature decls 4 (user 3) = false := by decide +kernel
 
-/-- F76: when the bound runs out the signature counts as nominal, the cautious answer. -/
+/-- When the bound runs out the signature counts as nominal, the cautious answer. -/
 theorem getterNominalSignature_zero (ds : List Json) (t : Json) :
     getterNominalSignature ds 0 t = true := rfl
 
@@ -317,9 +316,9 @@ private def identity : Option SourceFunction := (publicGetterIdentity
   { inputs := [{ name := "k", type := "uint", sourceName := "k", abiType := "uint256" }]
     first := { name := "r", type := "uint", value := "m[k]" } }).toOption
 
--- F77: a getter is a `view` function.
+-- A getter is a `view` function.
 #guard identity.any (·.mutability matches .viewFn)
--- F79: its identity keeps the selector solc wrote, here not the hash of the signature.
+-- Its identity keeps the selector solc wrote, here not the hash of the signature.
 #guard identity.any fun f => f.callable matches .getter 0x01020304
 
 end Solidity.Examples.MutationKills.FrontendDeclarations

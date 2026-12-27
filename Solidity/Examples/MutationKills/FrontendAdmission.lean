@@ -258,8 +258,7 @@ private def readerDiagnostic : Diagnostic where
 These guards record the present behavior, not the intended one: each is to become a refusal
 once `scan` is repaired.  `magicMember` recognises `block`, `msg` and `tx` only as a bare
 identifier, so parentheses around the base hide the member; solc 0.8.38 accepts such source.
-`solc_import` still refuses `(block).number`, `(msg).data` and `(tx).origin`, but in lowering
-(`unknown name block`), as unsupported and not as excluded.  The denomination `years` has no
+These guards say nothing of what `solc_import` does with it later.  The denomination `years` has no
 tag in `scan` either; solc 0.8.38 rejects it, so only an AST made by hand holds it. -/
 
 /-- `(base)`, a one-component tuple. -/
