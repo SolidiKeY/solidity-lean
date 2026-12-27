@@ -27,15 +27,15 @@ lifts that to nested statements, treats the passes before loop lowering, and dis
 The count is along a path because a sum over all calls (`LoopCodings.calls`) is **not** kept: the
 passes copy subexpressions.
 
-* `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a sum rises where
+* `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a sum can rise where
   a contract repeats a parameter name. The counted name must be one that the contract declares, or
   not `addmod` or `mulmod`, which are operators where it does not. solc rejects a repeated name, but
   the bounds are for arbitrary contracts. `TryPushCodings.sum_fails` has the
   consequence for `TryBounds`.
 * `sum_kept_iff`: for a set of names that is fixed for all contracts, `orderNamed` keeps the sum
   exactly if the set is empty. `scoped_sum_raises`: with a name declared in scope not counted, the
-  sum rises too.
-* `fnPure_raises_sum`: `fnPure` writes the function value of `h.selector` twice. The witness
+  sum can rise too.
+* `fnPure_raises_sum`: `fnPure` writes the function value of `h.selector` twice, so a sum can rise. The witness
   `(abi.encode().length == 0 ? this.g : this.g).selector` is ordinary Solidity. It has one premise, that
   the opaque `canonFnTy` keeps the type `function()`; that is evaluated and not proved.
 
@@ -229,7 +229,7 @@ theorem codings_loop_step [FreshNames] {Γ : ECtx} {sc : ElabScope} {s s' : RawS
       (peak (codings sc) t, loopWeight t) (peak (codings sc) s, loopWeight s) :=
   count_loop_step (codings_conditions sc) source prep low
 
-/-! ## A sum over all calls rises -/
+/-! ## A sum over all calls can rise -/
 
 /-- `contract C { function g() public {} }`. -/
 private def one : Contract := { vars := [], funs := [("g", { params := [], body := [] })] }
@@ -290,7 +290,7 @@ theorem fnPure_raises_sum [FreshNames] {p : String → Bool} (hp : p "abi.encode
 
 #guard canonFnTy [] (fnTyStr [] [] false) == fnTyStr [] [] false
 
-/-- **`orderNamed` raises a sum over all calls** where a parameter name repeats: it looks the
+/-- **`orderNamed` can raise a sum over all calls** where a parameter name repeats: it looks the
 argument up once per parameter, so `g({x: f(), x: 0})` becomes `g(f(), f())`. The premise `call` is
 that `f()` is a call: the contract, with other functions `rest`, declares `f`, or `f` is neither
 `addmod` nor `mulmod`, which `orderNamed` reads as operators if undeclared. -/
@@ -308,7 +308,7 @@ theorem orderNamed_raises_sum {p : String → Bool} {f : String} {rest : List (N
       simp [RawExpr.mapMFuel, lookupBy, pure, Except.pure, bind, Except.bind, h, -List.any_eq_true]
   · simp [calls, callsList, hp]
 
-/-- **The sum of the scoped count rises too**: here no encoder is declared in scope. -/
+/-- **The sum of the scoped count can rise too**: here no encoder is declared in scope. -/
 theorem scoped_sum_raises : ∃ sc : ElabScope, ∃ e out, e.orderNamed sc.funs = .ok out ∧
     calls (coding sc) e < calls (coding sc) out := by
   let sc : ElabScope :=
