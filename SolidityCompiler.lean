@@ -300,7 +300,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
@@ -310,6 +310,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushFamilies
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
 import Solidity.Correctness.Elab.KnotV2Assembled
