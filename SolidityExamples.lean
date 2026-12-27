@@ -926,6 +926,7 @@ import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.MutationKills.CoreSyntax
 import Solidity.Examples.MutationKills.CalcRuleSyntax
+import Solidity.Examples.MutationKills.StorageLayout
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval

@@ -1,0 +1,10 @@
+{
+ "Solidity/Examples/MutationKills/StorageLayout.lean:Solidity.MutationKillsStorageLayout.depth_eq_hashes": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StorageLayout.lean:Solidity.MutationKillsStorageLayout.state_variable_slot": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
