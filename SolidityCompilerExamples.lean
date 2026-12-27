@@ -362,7 +362,6 @@ import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
 import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Hunt.AbiEntry
 import Solidity.Examples.RedTeam.Hunt.CompiledCalls
-import Solidity.Examples.RedTeam.Hunt.CompiledMemory
 import Solidity.Examples.RedTeam.Hunt.CompiledStorage
 import Solidity.Examples.RedTeam.Hunt.FunctionValues
 import Solidity.Examples.RedTeam.Statement

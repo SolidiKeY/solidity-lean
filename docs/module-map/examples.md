@@ -400,8 +400,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/BackendInternalFlow.lean` | [mu-backend-internal-flow.md](examples.d/mu-backend-internal-flow.md) |  |
 | `Examples/MutationKills/BackendMemory.lean` | [mu-backend-memory.md](examples.d/mu-backend-memory.md) |  |
 | `Examples/MutationKills/BackendStorageOps.lean` | [mu-backend-storage-ops.md](examples.d/mu-backend-storage-ops.md) |  |
-| `Examples/MutationKills/ElabAbiGenerators.lean` | [mu-elab-abi-generators.md](examples.d/mu-elab-abi-generators.md) |  |
-| `Examples/MutationKills/ElabModifiersReturns.lean` | [mu-elab-modifiers-returns.md](examples.d/mu-elab-modifiers-returns.md) |  |
 | `Examples/MutationKills/ElabNumericTyping.lean` | [mu-elab-numeric-typing.md](examples.d/mu-elab-numeric-typing.md) |  |
 | `Examples/MutationKills/ElabSurface.lean` | [mu-elab-surface.md](examples.d/mu-elab-surface.md) |  |
 | `Examples/MutationKills/ExecutableAst.lean` | [mu-executable-ast.md](examples.d/mu-executable-ast.md) |  |
