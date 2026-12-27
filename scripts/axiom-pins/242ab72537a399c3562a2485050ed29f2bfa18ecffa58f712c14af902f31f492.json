@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/TotalSpecs/FunctionModifier.lean:Solidity.Examples.TotalSpecs.FunctionModifier.changeOwner_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/FunctionModifier.lean:Solidity.Examples.TotalSpecs.FunctionModifier.decrement_locked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/FunctionModifier.lean:Solidity.Examples.TotalSpecs.FunctionModifier.decrement_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/FunctionModifier.lean:Solidity.Examples.TotalSpecs.FunctionModifier.decrement_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/FunctionModifier.lean:Solidity.Examples.TotalSpecs.FunctionModifier.decrement_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/FunctionModifier.lean:Solidity.Examples.TotalSpecs.FunctionModifier.decrement_twice": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

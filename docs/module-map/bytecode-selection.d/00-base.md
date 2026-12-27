@@ -2,7 +2,7 @@
 | Module | Role |
 |---|---|
 | `Backend/Selection/*` | Selection, frame, structured-control and composition certificates for executable bytecode. See [executable bytecode selection](../feature-work/executable-bytecode-selection.md). |
-| `Backend/FailurePaths/{BooleanReturn,BooleanReturnControls,Controls,Interface,Parametric,ParametricControls,Premises,ReasonCodec,ReasonCodecControls,Returns,Statements,Transient*,WorldUnwind}` | Failure-path predicates over indexed source statements and their compiled failure encodings. See [g38-failure-paths](../feature-work/g38-failure-paths.md). |
+| `Backend/FailurePaths/{BooleanReturn,BooleanReturnControls,Controls,Interface,Parametric,ParametricControls,Premises,ReasonCodec,ReasonCodecControls,Returns,Statements,Transient*,WorldUnwind}` | Failure-path predicates over indexed source statements and their compiled failure encodings. |
 | `Bridge/SolidityBridge/AccessBridge/{Interface,MemoryCharged,MemoryControls,MemoryInterface,MemoryLoad,MemoryLoadControls,MemoryLoadInterface}` | Bounded checkpoint; typed scope and retained premises are in the module. |
 | `Bridge/SolidityBridge/AccessBridge/HostWriteControls.lean` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/CalldataPackets/RawUint/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |

@@ -297,22 +297,48 @@ theorem weak_annotation_exit :
 
 /-! ### Overflow -/
 
-/-- With `2 * n` in range, and `twice == 2 * i`, a guarded turn ends normally. -/
-theorem body_ends : Spec.Valid (.imp (.and guard (.and (cand cs 1)
-    (.eq (dbl (sv "n")) (dbl (sv "n"))))) (.diamond body .tt)) := by obligation
+/-- The body, two assignments, halts only by a revert, never by exhaustion. -/
+theorem body_revertOnly (σ : State Counting []) : (Prog.run σ body).RevertOnly := by
+  have ha {T : Ty} (l : Loc Counting [] T) (r : Src Counting [] T) (σ : State Counting []) :
+      (TRun.assign l r σ).RevertOnly :=
+    (Src.valueT_revertOnly σ r).bind fun _ => (Loc.resolveT_revertOnly σ l).bind fun _ =>
+      (TRes.RevertOnly.ofOpt _).bind fun _ => TRes.RevertOnly.ok _
+  intro e he
+  change TRun.seq (TRun.assign _ _) (TRun.seq (TRun.assign _ _) TRun.nil) σ = _ at he
+  unfold TRun.seq at he
+  split at he
+  · split at he
+    · cases he
+    · rename_i h; cases he; exact ha _ _ _ _ h
+  · rename_i h; cases he; exact ha _ _ _ _ h
 
-/-- The bound cannot be dropped: at `i = 2 ^ 255 - 1, n = 2 ^ 255, twice = 2 * i` the
-guard and `J` hold and the turn reverts, which the box accepts. -/
-theorem body_overflows : ¬ Spec.Valid (.imp (.and guard J) (.diamond body .tt)) := by
-  intro h
-  have h := h (st (2 ^ 255 - 1) (2 ^ 255) (2 ^ 256 - 2))
-    ⟨sat_eq (by decide +kernel), sat_eq (by decide +kernel), sat_eq (by decide +kernel)⟩
+/-- With `2 * n` in range, and `twice == 2 * i`, a guarded turn ends normally:
+the run returns a state. The diamond alone would also admit exhaustion, which
+`body_revertOnly` excludes. -/
+theorem body_ends {σ : State Counting []} (hg : guard.sat σ) (ht : (cand cs 1).sat σ)
+    (hn : Spec.sat σ (.eq (dbl (sv "n")) (dbl (sv "n")))) : ∃ o, Prog.run σ body = .ok o := by
+  have hd : Spec.Valid (.imp (.and guard (.and (cand cs 1)
+      (.eq (dbl (sv "n")) (dbl (sv "n"))))) (.diamond body .tt)) := by obligation
+  have h := hd σ ⟨hg, ht, hn⟩
+  cases hr : Prog.run σ body with
+  | ok o => exact ⟨o, rfl⟩
+  | error e =>
+    simp only [Spec.sat, hr] at h
+    have he := body_revertOnly σ e hr
+    subst h
+    cases he
+
+/-- The bound cannot be dropped: at `i = 2 ^ 255 - 1, n = 2 ^ 255, twice = 2 * i`
+the guard and `J` hold and the turn reverts, which the box accepts. -/
+theorem body_overflows :
+    ∃ σ : State Counting [], guard.sat σ ∧ J.sat σ ∧ Prog.run σ body = .error .revert := by
+  refine ⟨st (2 ^ 255 - 1) (2 ^ 255) (2 ^ 256 - 2), sat_eq (by decide +kernel),
+    ⟨sat_eq (by decide +kernel), sat_eq (by decide +kernel)⟩, ?_⟩
   have hr : (match Prog.run (st (2 ^ 255 - 1) (2 ^ 255) (2 ^ 256 - 2)) body with
       | .error .revert => true | _ => false) = true := by decide +kernel
-  simp only [Spec.sat] at h
-  split at h <;> rename_i hx <;> simp only [hx] at hr
+  split at hr
+  · assumption
   · cases hr
-  · subst h; cases hr
 
 /-- info: 'Solidity.Examples.InvariantCandidates.CountingLoop.kept_inductive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms kept_inductive
