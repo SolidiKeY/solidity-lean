@@ -359,6 +359,7 @@ import Solidity.Examples.RedTeam.Hunt.CleanTailFlow
 import Solidity.Examples.RedTeam.Hunt.ContractLifetime
 import Solidity.Examples.RedTeam.Hunt.Conversions
 import Solidity.Examples.RedTeam.Hunt.ElabSurface
+import Solidity.Examples.RedTeam.Hunt.EventsErrors
 import Solidity.Examples.RedTeam.Hunt.ExecutableAst
 import Solidity.Examples.RedTeam.Hunt.FixedPoint
 import Solidity.Examples.RedTeam.Hunt.FrontendImport
@@ -384,6 +385,7 @@ import Solidity.Examples.RedTeam.Hunt.TotalSpecs
 import Solidity.Examples.RedTeam.Hunt.TransactionEnvironment
 import Solidity.Examples.RedTeam.Hunt.TryCatch
 import Solidity.Examples.RedTeam.Hunt.Tuples
+import Solidity.Examples.RedTeam.Hunt.UserValueTypes
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
@@ -582,7 +584,6 @@ import Solidity.Examples.Tactics.NewArrays
 import Solidity.Examples.Tactics.Nonlinear
 import Solidity.Examples.Tactics.Nonvacuity
 import Solidity.Examples.Tactics.Notation
-import Solidity.Examples.Tactics.OperatorAliasesImport
 import Solidity.Examples.Tactics.OwnStructs
 import Solidity.Examples.Tactics.Payment
 import Solidity.Examples.Tactics.PaymentConditions

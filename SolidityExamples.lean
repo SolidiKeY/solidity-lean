@@ -1034,14 +1034,18 @@ import Solidity.Examples.RedTeam.Hunt.CallPatterns
 import Solidity.Examples.RedTeam.Hunt.CallSummaries
 import Solidity.Examples.RedTeam.Hunt.CleanTailFlow
 import Solidity.Examples.RedTeam.Hunt.CompiledArithmetic
+import Solidity.Examples.RedTeam.Hunt.CompiledControlFlow
 import Solidity.Examples.RedTeam.Hunt.CompiledEvents
 import Solidity.Examples.RedTeam.Hunt.CompiledMemory
 import Solidity.Examples.RedTeam.Hunt.ConstantsImmutables
 import Solidity.Examples.RedTeam.Hunt.ContractLifetime
 import Solidity.Examples.RedTeam.Hunt.Conversions
+import Solidity.Examples.RedTeam.Hunt.Creation
 import Solidity.Examples.RedTeam.Hunt.DeleteCopies
 import Solidity.Examples.RedTeam.Hunt.DifferentialObservation
 import Solidity.Examples.RedTeam.Hunt.ElabSurface
+import Solidity.Examples.RedTeam.Hunt.EntryPoints
+import Solidity.Examples.RedTeam.Hunt.EventsErrors
 import Solidity.Examples.RedTeam.Hunt.ExecutableAst
 import Solidity.Examples.RedTeam.Hunt.FixedPoint
 import Solidity.Examples.RedTeam.Hunt.FrontendImport
@@ -1074,6 +1078,7 @@ import Solidity.Examples.RedTeam.Hunt.TotalSpecs
 import Solidity.Examples.RedTeam.Hunt.TransactionEnvironment
 import Solidity.Examples.RedTeam.Hunt.TryCatch
 import Solidity.Examples.RedTeam.Hunt.Tuples
+import Solidity.Examples.RedTeam.Hunt.UserValueTypes
 import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Hunt.YulWorld
 import Solidity.Examples.RedTeam.Panic.CoverageReview
