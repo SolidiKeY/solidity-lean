@@ -10,8 +10,9 @@ relation `R` bounding the outputs.
   inequalities of the call entry other than the encoders and the call tail are consistent.
 * `layered`, in `Nat × Nat`, also descends into loop bodies and initializers. At `Tame` it meets
   the structural, early (`layered_early`) and decoder bounds (`layered_decode`), and those of
-  the slices (`layered_slice`), but the statements that open a view only at a `TameView`: true of
-  a descriptor, open for `#sliceRaw`. So `layered` is not shown to meet `CallBounds`.
+  the slices (`layered_slice`) except at the statements that open a view which is no `TameView`.
+  A descriptor is one; for `#sliceRaw` this is open, so `layered` is not shown to meet
+  `CallBounds`.
 
 No potential in a transitive order meets the slice and structural bounds at the `R` admitting
 every output (`unbounded_slices_conflict`). The encoder and call tail are not treated, nor
@@ -409,10 +410,11 @@ theorem tame_descriptor (base : String) (off fin : RawExpr) :
     TameView (.call "#sliceDesc" [.name base, off, fin]) := fun _ _ _ h _ hs => by
   cases h; cases hs
 
-/-- `layered` meets the bounds of the slices, with the statements asked for only at the
-calls whose opened view is a `TameView`. Only the opener's own statements use that. -/
+/-- `layered` meets the bounds of the slices, where a statement that opens the call's view is
+asked for only at a `TameView`. Requests and other statements carry no condition. -/
 theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGenerated Tame e s ∧
-    ∀ f view rest, e = .call f (view :: rest) → opensView f = true → TameView view) layered where
+    ∀ f t view rest v pre, e = .call f (view :: rest) → opensView f = true →
+      inlineSliceOpen t view = .ok (v, pre) → s ∈ pre → TameView view) layered where
   request _ _ _ h := lex (.inl (by
     cases h with
     | shifted n hb hi =>
@@ -449,7 +451,7 @@ theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGen
       have := callWeight_pos "#sliceIndex"; simp only [Tame] at h
       simp only [layered, stmtWeight, generating, generatings]; omega
     | @prelude f t view v pre _ rest hf h hs =>
-      have := callWeight_pos f; have := tame f view rest rfl hf t v pre h _ hs
+      have := callWeight_pos f; have := tame f t view rest v pre rfl hf h hs t v pre h _ hs
       simp only [layered, generating, generatings]; omega
     | @copy t view v pre copy s T L j r h hc hs =>
       have := callWeight_pos "#sliceCopy"; have := view_generating h
@@ -515,12 +517,7 @@ theorem simple_call [FreshNames] {C : Contract} : CallBounds C Shorter simple wh
   structural := (Decode.height_bounds C Shorter).1
   early := ⟨fun
     | _, _, _, .erc7201 a => erc7201_height a
-    | _, _, _, @EarlyRequest.prefixWord f a n w hf hn => by
-      have : 2 ≤ cost f := by unfold cost; split <;> first | decide | simp [hf]
-      have := height_pos a
-      have := (by decide : ∀ n ≤ 32, cost (tyName .uint (8 * n)) ≤ 1) n hn
-      show height _ < height _
-      simp only [height, heights]; omega, fun _ e _ _ => height_pos e⟩
+    | _, _, _, .prefixWord a w hf hn => prefix_cast_lt _ a _ w hf hn, fun _ e _ _ => height_pos e⟩
   slice := simple_slice
   decode := (Decode.height_bounds C Shorter).2
 

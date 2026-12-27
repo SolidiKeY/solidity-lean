@@ -4,12 +4,13 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
 /-!
 # The statements a decoder generates
 
-`Decoded V` is the raw syntax of the ABI decoder's statements over `V`, the parts of its
-source and any call of one name, as a conversion is: declarations, assignments, checks, allocations,
-and loops of such statements at any depth. The nested reader (`abiReadGen`) stays inside it at
-every `AbiTy`, and so does every statement of `DecodeGenerated` but the copy of the byte string
-(`generated_decoded`). This proves no decrease, defines no `rankV3` and does not prove
-`Solidity.Goals.elabKernelTotal`.
+`Decoded V` is raw syntax that contains the statements of the internal ABI decoder over `V`, the
+parts of its source and any call of one name, as a conversion is: declarations, assignments,
+checks, allocations, and loops of such statements at any depth. It admits more than production
+emits. `generated_decoded`: every statement of `DecodeGenerated` is in it, except the copy of the
+byte string. The nested reader (`abiReadGen`) is in it at every `AbiTy` if its position is a word
+over `V` and its `put` makes words into `Decoded` statements (`read_within`). This proves no
+decrease, defines no `rankV3` and does not prove `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry
 open Semantics ElabControlProof
@@ -38,12 +39,6 @@ structure SourceWithin (V : RawExpr → Prop) (d : ByteSrc) : Prop where
 
 variable {V : RawExpr → Prop} {d : ByteSrc}
 
-theorem dec_nil : AllDecoded V [] := fun _ h => nomatch h
-theorem dec_cons {s : RawStmt} {ss : List RawStmt} (h : Decoded V s) (h' : AllDecoded V ss) :
-    AllDecoded V (s :: ss) := fun _ m => (List.mem_cons.mp m).elim (· ▸ h) (h' _)
-theorem dec_append {ss ts : List RawStmt} (h : AllDecoded V ss) (h' : AllDecoded V ts) :
-    AllDecoded V (ss ++ ts) := fun _ m => (List.mem_append.mp m).elim (h _) (h' _)
-
 theorem byte_word (hd : SourceWithin V d) {o} (h : Word V o) : Word V (abiByte d o) := by
   unfold abiByte
   refine .cell _ ?_
@@ -54,7 +49,7 @@ theorem byte_word (hd : SourceWithin V d) {o} (h : Word V o) : Word V (abiByte d
 
 theorem assemble_decoded (hd : SourceWithin V d) (w : String) {o : RawExpr} (m : Nat)
     (h : Word V o) : AllDecoded V (abiAssemble d w o m) := by
-  refine dec_cons (.decl _ _ (byte_word hd h)) (List.forall_mem_map.mpr fun j _ => ?_)
+  refine List.forall_mem_cons.mpr ⟨.decl _ _ (byte_word hd h), List.forall_mem_map.mpr fun j _ => ?_⟩
   exact .assign (.name _) (.add (.mul (.name _) (.num _)) (byte_word hd (h.addN _)))
 
 /-- Follow the syntax of a block down to its hypotheses, and `h` at the read value. -/
@@ -62,7 +57,8 @@ local macro "decoded" h:(ppSpace colGt ident)? : tactic => do
   let h := h.getD (Lean.mkIdent ``trivial)
   `(tactic| repeat' first
   | assumption | refine $h _ ?_ | refine assemble_decoded ‹_› _ _ ?_
-  | exact dec_nil | refine dec_append ?_ ?_ | refine dec_cons ?_ ?_
+  | exact List.forall_mem_nil _ | refine List.forall_mem_append.mpr ⟨?_, ?_⟩
+  | refine List.forall_mem_cons.mpr ⟨?_, ?_⟩
   | exact .num _ | exact .name _ | apply byte_word ‹_› | exact SourceWithin.len ‹_›
   | apply Word.addN | apply Word.cell | apply Word.field | apply Word.newArr
   | apply Word.arith rfl | exact .input (SourceWithin.cast ‹_› _ _)
@@ -80,15 +76,15 @@ theorem word_decoded (hd : SourceWithin V d) {T w : String} {o v : RawExpr}
   all_goals
     refine ⟨?_, by decoded⟩
     first
-      | exact dec_append (List.forall_mem_map.mpr fun j _ => .sign (by decoded) (by decoded))
-          (by decoded)
-      | exact dec_append (List.forall_mem_map.mpr fun j _ => by decoded) (by decoded)
+      | exact List.forall_mem_append.mpr ⟨List.forall_mem_map.mpr fun j _ =>
+          .sign (by decoded) (by decoded), by decoded⟩
+      | exact List.forall_mem_append.mpr ⟨List.forall_mem_map.mpr fun j _ => by decoded, by decoded⟩
       | decoded
 
 theorem pairs_decoded {β : Type} {Q : β → List RawStmt → Prop} {xs reads}
     (each : ∀ x r, Q x r → AllDecoded V r) : AbiDecodePairs Q xs reads → AllDecoded V reads.flatten
-  | .nil => dec_nil
-  | .cons h t => dec_append (each _ _ h) (pairs_decoded each t)
+  | .nil => List.forall_mem_nil _
+  | .cons h t => List.forall_mem_append.mpr ⟨each _ _ h, pairs_decoded each t⟩
 
 variable [FreshNames]
 
@@ -97,12 +93,13 @@ theorem wordAt_decoded (hd : SourceWithin V d) (k : AbiKind) {o} (h : Word V o) 
   unfold abiWordAt
   refine obs_any fun w => ?_
   split
-  · have := word_decoded hd h ‹_›; exact obs_pure ⟨dec_append (by decoded) this.1, this.2⟩
+  · have := word_decoded hd h ‹_›
+    exact obs_pure ⟨List.forall_mem_append.mpr ⟨by decoded, this.1⟩, this.2⟩
   · exact obs_throw
 
 variable {C : Contract}
 
-/-- What a reader owes at the type `t`. -/
+/-- What a reader owes at the type `t`, from a word position and a `put` that stays decoded. -/
 def ReadWithin (C : Contract) (V : RawExpr → Prop) (d : ByteSrc) (t : AbiTy) : Prop :=
   ∀ T p put below key, Word V p → (∀ v, Word V v → Decoded V (put v)) →
     Obs (abiReadGen C d t T p put below key) (AllDecoded V)
@@ -121,7 +118,7 @@ theorem seqRead_within (hd : SourceWithin V d) {e : AbiTy} (he : ReadWithin C V 
       obs_bind (he _ _ _ _ _ (.name _) fun v => hput _ v (.name _)) fun _ h => ?_
     exact obs_pure (by decoded)
 
-/-- **The nested reader**, at every `AbiTy`. -/
+/-- **The nested reader**, at every `AbiTy`, position and `put` as `ReadWithin` asks. -/
 theorem read_within (hd : SourceWithin V d) : ∀ (n : Nat) (t : AbiTy), sizeOf t < n →
     ReadWithin C V d t
   | 0, _, h => absurd h (Nat.not_lt_zero _)
@@ -175,7 +172,7 @@ theorem wordOf_decoded (hd : SourceWithin V d) {sc k o put ss} (h : Word V o)
     (hput : ∀ v, Word V v → Decoded V (put v)) : AbiDecodeWord sc d k o put ss → AllDecoded V ss
   | ⟨_, _, _, _, run, eq⟩ => have ⟨_, _⟩ := word_decoded hd h run; eq ▸ by decoded hput
 
-/-- **Every block of the internal decoder**, at every type. -/
+/-- **Every block of `AbiDecodeStmts`**, whose head check is decoded. -/
 theorem block_decoded (hd : SourceWithin V d) {sc T i enough ss} (check : Decoded V enough)
     (h : AbiDecodeStmts C sc T d i enough ss) : AllDecoded V ss := by
   have read {t T p x key ss} (hp : Word V p) : Out sc (abiReadGen C d t T p

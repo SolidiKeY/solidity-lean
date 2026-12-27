@@ -14,8 +14,9 @@ and memo, from
 * `OutputsWithin R k`: the knot's hoisted outputs lie in `R`;
 * `EncodingRoute` and `TailRoute`: the encoders and the call tail, **hypotheses here**.
 
-Under the first two, `OpenRoutes` is exactly the last two (`openRoutes_iff`). Its fields
-`slices` and `decode` need neither: they are `slices_route` and `Decode.decode_route`.
+Under the first two, `OpenRoutes` is equivalent to the last two (`openRoutes_iff`). Its fields
+`slices` and `decode` follow from the first two alone, by `slices_route` and
+`Decode.decode_route`. That a knot and a potential meet the first two together is not proved here.
 
 `RankCompose` imports `HoistBuiltinDecreases.lean`, so this cannot sit there. It names no final
 potential, defines no `rankV3` and does not prove `Solidity.Goals.elabKernelTotal`.
@@ -59,14 +60,15 @@ abbrev TailRoute (C : Contract) (p : ElabV2.Call → ElabScope → α) (k : Deco
     CallTailBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
 
-/-- **The field `OpenRoutes.slices`**, from the bounds alone. -/
+/-- **The field `OpenRoutes.slices`**, from the bounds and the admitted outputs. -/
 theorem slices_route (B : CallBounds C R p) {k : DecodeKnot C} (out : OutputsWithin R k) :
     ∀ f args sc st memo, f ≠ "#array" → Conversion.dedicated f args = true →
       SliceEntryBelow (ElabV3.weightedRank C p)
         (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo :=
   sliceEntry_below B.trans B.structural B.slice out
 
-/-- **`OpenRoutes` is the encoder route and the call tail**, under the bounds. -/
+/-- **`OpenRoutes` is the encoder route and the call tail**, under the bounds and the
+admitted outputs. -/
 theorem openRoutes_iff (B : CallBounds C R p) {k : DecodeKnot C} (out : OutputsWithin R k) :
     OpenRoutes C p k ↔ EncodingRoute C p k ∧ TailRoute C p k :=
   ⟨fun o => ⟨o.encoding, o.tail⟩, fun ⟨encoding, tail⟩ =>
@@ -75,7 +77,8 @@ theorem openRoutes_iff (B : CallBounds C R p) {k : DecodeKnot C} (out : OutputsW
       decode := Decode.decode_route B.trans B.structural B.decode out
       tail }⟩
 
-/-- **The generic calls**, given the encoder route and the call tail. -/
+/-- **The generic calls**, given the bounds, admitted outputs, the encoder route and the call
+tail. -/
 theorem genericCall_below (B : CallBounds C R p) {k : DecodeKnot C} (out : OutputsWithin R k)
     (encoding : EncodingRoute C p k) (tail : TailRoute C p k) (f : String) (args : List RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -86,7 +89,8 @@ theorem genericCall_below (B : CallBounds C R p) {k : DecodeKnot C} (out : Outpu
   genericCall_of_routes B.trans B.structural B.early out
     ((openRoutes_iff B out).mpr ⟨encoding, tail⟩) f args sc st memo generic literal
 
-/-- **The call entry**, given the encoder route and the call tail. -/
+/-- **The call entry**, given the bounds, admitted outputs, the encoder route and the call
+tail. -/
 theorem callEntry_below (B : CallBounds C R p) {k : DecodeKnot C} (out : OutputsWithin R k)
     (encoding : EncodingRoute C p k) (tail : TailRoute C p k) (f : String) (args : List RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
