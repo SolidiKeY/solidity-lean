@@ -573,3 +573,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatternClients/ValuePayout.lean` | [xc3-value-call-client.md](examples.d/xc3-value-call-client.md) |  |
+| `Examples/CallPatternClients/Approve.lean` | [xc5-approve-client.md](examples.d/xc5-approve-client.md) |  |
