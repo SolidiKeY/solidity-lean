@@ -1118,7 +1118,7 @@ function readImported() {
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".lean")).sort()) {
     if (["Problems.lean", "Report.lean", "Suggestions.lean"].includes(f)) continue;
     const src = readFileSync(join(dir, f), "utf8");
-    for (const m of src.matchAll(/^(?:theorem|sol_auto_theorem) Solkey\.TestSuite\.(\S+)\.proved\b/gm)) {
+    for (const m of src.matchAll(/^(?:theorem|sol_auto_theorem) (?:_root_\.)?Solkey\.TestSuite\.(\S+)\.proved\b/gm)) {
       proved.set(m[1].replace(/^«(.*)»$/, "$1"), `Solidity/TestSuite/${f}`);
     }
     for (const m of src.matchAll(/^theorem Solkey\.TestSuite\.(\S+)\.refuted\b/gm)) {
