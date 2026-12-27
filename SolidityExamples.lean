@@ -577,6 +577,8 @@ import Solidity.Examples.IntrinsicSession.Step
 import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
+import Solidity.Examples.InvariantCandidates.Collapse
+import Solidity.Examples.InvariantCandidates.InitFlag
 import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
@@ -1424,6 +1426,7 @@ import Solidity.Examples.TotalSpecs.SendContract
 import Solidity.Examples.TotalSpecs.SliceCopy
 import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt
+import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.Support
@@ -1443,6 +1446,7 @@ import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
+import Solidity.Examples.WordLevel.Extension.LocalNot
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle

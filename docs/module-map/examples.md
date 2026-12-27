@@ -130,6 +130,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionHash*` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/WordLevel/Extension/LocalArithmetic.lean` | [ab11-word-local-arithmetic.md](examples.d/ab11-word-local-arithmetic.md) |  |
+| `Examples/InvariantCandidates/InitFlag.lean` | [ag4d-invariant-filter-implications.md](examples.d/ag4d-invariant-filter-implications.md) |  |
+| `Examples/InvariantCandidates/Collapse.lean` | [ag4e-invariant-filter-collapse.md](examples.d/ag4e-invariant-filter-collapse.md) |  |
 | `Examples/Benchmark/Algorithms/BinarySearch.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
 | `Examples/Benchmark/Algorithms/FastExponentiation.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
 | `Examples/Benchmark/Algorithms/Fibonacci.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
@@ -531,6 +533,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
+| `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
 | `Examples/TotalSpecs/EtherWallet.lean` | [ts6o-ether-wallet-total.md](examples.d/ts6o-ether-wallet-total.md) |  |
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/TotalSpecs/ModifierStacking.lean` | [ts6r-modifier-stacking-total.md](examples.d/ts6r-modifier-stacking-total.md) |  |
@@ -544,5 +547,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [ts7j-static-dispatch-total.md](examples.d/ts7j-static-dispatch-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
+| `Examples/WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](examples.d/wl6-local-not.md) |  |
 | `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
 | `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
