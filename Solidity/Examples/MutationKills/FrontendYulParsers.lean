@@ -33,17 +33,18 @@ theorem flags_kept :
       some ["other", "memory-safe"] := by
   decide +kernel
 
-/-- Blocks nest: a block is a statement.  Mutant: `assemblyParser` bounds its nesting. -/
+/-- A block is a statement, here twelve deep.  Mutant: `assemblyParser` caps the nesting below
+twelve. -/
 theorem nesting_accepted :
     (parseAssembly (block "{{{{{{{{{{{{}}}}}}}}}}}}")).isSome = true := by decide +kernel
 
 /-- One text for each of these Yul statements: `switch`, `if`, assignment, `let`, function
 definition (with `leave`, with parameters and a return), `for` and call.
 Mutants: `assemblyParser` refuses a leading `switch`, `if`, assignment or `let` without a
-value, treats `leave` as `break`, or swaps two parts of a statement. -/
+value, treats `leave` as `break`, or swaps the first and the second block of a `for`. -/
 theorem statements_accepted :
     ["switch 1 case 0 {} default { let y }", "if 1 {}", "x := 1", "let x",
-      "function f() { leave }", "function f(a, b) -> r {}", "for {} 1 {} { break }",
+      "function f() { leave }", "function f(a, b) -> r {}", "for { let i } 1 { i := 1 } { break }",
       "pop(1) mstore(0, 1)"].all (fun body => (parseAssembly (block body)).isSome) = true := by
   decide +kernel
 

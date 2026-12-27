@@ -169,7 +169,8 @@ def T : Contract := contract!{
 
 def IR : Contract := { T with evalOrder := .viaIR }
 
-/-- The run of `P` from the fresh state succeeds, so every `assert` in it holds. -/
+/-- The run of `P` from the fresh state succeeds: every `assert` of its own that the run reaches
+holds. -/
 abbrev Ok {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Prop := (Prog.run (State.init C) P).halt? = none
 
 /-- The run of `P` from the fresh state fails with the model's `.revert`. -/
