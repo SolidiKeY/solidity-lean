@@ -15,7 +15,7 @@ equal (`StatementLexLift.Stays`): `block`, `branch`, `body`, `checked` and `mess
 `G`; `unchecked` if `Conditions (G sc)`; `clause` and `own` if `Conditions (G sc)` and
 `PassesKeep`; `reason` if `PassesKeep`. `PassesKeep` says that the pure passes raise no own
 expression above the maximum. The lifts `StatementLexLift.Potential` ask for `Stays`; those of
-`StatementLexLift.Stmt` ask for `Falls`: where `d` is equal, the second part drops (`Falls.of_stays`).
+`StatementLexLift.Stmt` ask for `Falls`: where `d` is equal, the second part must drop.
 
 * **The deepest path** (`count`): `Conditions` holds whatever each name costs (`count_conditions`),
   and `codings` meets every premise (`codings_conditions`, `codings_kept`, `reads_codings`).
@@ -295,8 +295,8 @@ theorem message (c : RawExpr) (m : String) (sc : ElabScope) :
 variable [FreshNames] {C : Contract} {sc : ElabScope} {Γ : ECtx}
 /-- The pure passes raise no own expression of the statement `s` above its maximum. It holds of
 `codings` (`codings_kept`), not always of a sum that counts `abi.decode` (`sum_raised`). For
-`count u`, `prepared_le` needs `u` free of written names. `LoopCodings.PassesKeep` is for the passes before lowering, without
-`narrowPure`, and also bounds the nested statements. -/
+`count u`, `prepared_le` needs `u` free of written names. `LoopCodings.PassesKeep`
+is for the passes before lowering, without `narrowPure`, and also bounds the nested statements. -/
 def PassesKeep (C : Contract) (g : RawExpr → Nat) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) :
     Prop := ∀ s', Prepared C sc Γ s s' → most g s'.exprs ≤ peak g s
 /-- **`StmtBounds.own`**, under `Conditions` and `PassesKeep`. -/
