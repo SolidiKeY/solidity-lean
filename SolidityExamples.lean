@@ -422,6 +422,7 @@ import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
 import Solidity.Examples.ElabTotal.RankPotential
 import Solidity.Examples.ElabTotal.ReceiverPushDecreases
+import Solidity.Examples.ElabTotal.ReceiverPushDecreasesV2
 import Solidity.Examples.ElabTotal.ShortCircuitPotential
 import Solidity.Examples.ElabTotal.SignedCompoundBudgets
 import Solidity.Examples.ElabTotal.SliceOpenTotal
@@ -1354,6 +1355,7 @@ import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
+import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.BitMap
@@ -1365,6 +1367,7 @@ import Solidity.Examples.TotalSpecs.CappedSupply
 import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
 import Solidity.Examples.TotalSpecs.ERC20
@@ -1377,14 +1380,18 @@ import Solidity.Examples.TotalSpecs.ERC721Burnable
 import Solidity.Examples.TotalSpecs.EnumStatus
 import Solidity.Examples.TotalSpecs.Escrow
 import Solidity.Examples.TotalSpecs.EtherGame
+import Solidity.Examples.TotalSpecs.EtherWallet
 import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.Fibonacci
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
+import Solidity.Examples.TotalSpecs.Fund
 import Solidity.Examples.TotalSpecs.HardhatToken
+import Solidity.Examples.TotalSpecs.HashForEther
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.InsertionSort
+import Solidity.Examples.TotalSpecs.IntegerOverflow
 import Solidity.Examples.TotalSpecs.IsSorted
 import Solidity.Examples.TotalSpecs.IterableMapping
 import Solidity.Examples.TotalSpecs.KingOfEther
@@ -1393,6 +1400,8 @@ import Solidity.Examples.TotalSpecs.LinearSearch
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.MinMax
+import Solidity.Examples.TotalSpecs.ModifierOverride
+import Solidity.Examples.TotalSpecs.ModifierStacking
 import Solidity.Examples.TotalSpecs.Mutex
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
@@ -1412,8 +1421,10 @@ import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
+import Solidity.Examples.TotalSpecs.SliceCopy
 import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt
+import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.Support

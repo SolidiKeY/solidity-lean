@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/ElabTotal/ReceiverPushDecreasesV2.lean:Solidity.Examples.ElabTotal.ReceiverPushDecreasesV2.pair_selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
