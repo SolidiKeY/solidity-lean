@@ -21,6 +21,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/Syntax.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Run.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Lower.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
+| `Semantics/Surface/LowerCorrect.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Checks.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Examples/Goals/SurfaceLoops.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
