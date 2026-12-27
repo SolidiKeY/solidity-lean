@@ -991,6 +991,7 @@ import Solidity.Examples.RedTeam.Hunt.Conversions
 import Solidity.Examples.RedTeam.Hunt.TokenSpec
 import Solidity.Examples.RedTeam.Hunt.Scoping
 import Solidity.Examples.RedTeam.Hunt.ConstantsImmutables
+import Solidity.Examples.RedTeam.Hunt.TransactionEnvironment
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
