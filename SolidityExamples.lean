@@ -1007,6 +1007,7 @@ import Solidity.Examples.RedTeam.Hunt.RecursiveStorage
 import Solidity.Examples.RedTeam.Hunt.ExecutableAst
 import Solidity.Examples.RedTeam.Hunt.CompiledCalls
 import Solidity.Examples.RedTeam.Hunt.TryCatch
+import Solidity.Examples.RedTeam.Hunt.CompiledStorage
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
