@@ -992,13 +992,9 @@ import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Hunt.BytesStrings
 import Solidity.Examples.RedTeam.Hunt.CallPatterns
 import Solidity.Examples.RedTeam.Hunt.CompiledArithmetic
-import Solidity.Examples.RedTeam.Hunt.CompiledControlFlow
 import Solidity.Examples.RedTeam.Hunt.CompiledEvents
-import Solidity.Examples.RedTeam.Hunt.Creation
 import Solidity.Examples.RedTeam.Hunt.DeleteCopies
 import Solidity.Examples.RedTeam.Hunt.ElabSurface
-import Solidity.Examples.RedTeam.Hunt.EntryPoints
-import Solidity.Examples.RedTeam.Hunt.EventsErrors
 import Solidity.Examples.RedTeam.Hunt.FixedPoint
 import Solidity.Examples.RedTeam.Hunt.Getters
 import Solidity.Examples.RedTeam.Hunt.InlineAssembly
@@ -1010,7 +1006,6 @@ import Solidity.Examples.RedTeam.Hunt.SpecCollections
 import Solidity.Examples.RedTeam.Hunt.Stipend
 import Solidity.Examples.RedTeam.Hunt.TotalSpecs
 import Solidity.Examples.RedTeam.Hunt.Tuples
-import Solidity.Examples.RedTeam.Hunt.UserValueTypes
 import Solidity.Examples.RedTeam.Hunt.YulWorld
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
