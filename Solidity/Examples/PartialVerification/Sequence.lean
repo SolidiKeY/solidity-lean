@@ -99,7 +99,7 @@ def Claim (p : HProg Total [] Locals) : Prop :=
 
 /-! ## Runs read back -/
 section Runs
-variable {C : Contract} {I : Interp C} {Γ Γ₁ Γ₂ Γ₃ : Ctx}
+variable {C : Contract} {I : Interp C} {Γ Γ₁ Γ₂ : Ctx}
 
 theorem runs_seq_ok {p : HProg C Γ Γ₁} {q : HProg C Γ₁ Γ₂} {σ : State C Γ} {o : Out C σ.H Γ₂}
     (h : (HProg.seq p q).Runs I σ (.ok o)) :
@@ -115,20 +115,16 @@ theorem runs_seq {p : HProg C Γ Γ₁} {q : HProg C Γ₁ Γ₂} {σ : State C 
     {o₂ : Out C o₁.st.H Γ₂} (h₁ : p.Runs I σ (.ok o₁)) (h₂ : q.Runs I o₁.st (.ok o₂)) :
     (HProg.seq p q).Runs I σ (.ok ⟨o₂.st, o₁.ext.trans o₂.ext⟩) := .seqOk h₁ h₂
 
-theorem runs_hole_ok {k : HavocKind} {fp : Footprint Γ} {σ : State C Γ} {o : Out C σ.H Γ}
-    (h : (HProg.hole k fp).Runs havoc σ (.ok o)) : fp.Leaves σ o := by
+variable {k : HavocKind} {fp : Footprint Γ} {σ : State C Γ} {o : Out C σ.H Γ}
+theorem runs_hole_ok (h : (HProg.hole k fp).Runs havoc σ (.ok o)) : fp.Leaves σ o := by
   cases h with | hole h => exact h
-
-theorem runs_hole {k : HavocKind} {fp : Footprint Γ} {σ : State C Γ} {o : Out C σ.H Γ}
-    (h : fp.Leaves σ o) : (HProg.hole k fp).Runs havoc σ (.ok o) := .hole h
-
+theorem runs_hole (h : fp.Leaves σ o) : (HProg.hole k fp).Runs havoc σ (.ok o) := .hole h
 end Runs
 
 theorem runs_one {I : Interp Total} {s σ} {r : TRes (Out Total σ.H Locals)} :
     (one s).Runs I σ r ↔ r = s.runR σ := by
   rw [one, runs_prog_iff]; show r = TRun.seq s.runR TRun.nil σ ↔ _
-  unfold TRun.seq TRun.nil
-  cases s.runR σ <;> rfl
+  unfold TRun.seq TRun.nil; cases s.runR σ <;> rfl
 
 theorem requireLe_ok {I : Interp Total} {a b : Simple Total Locals .uint} {σ : State Total Locals}
     {o : Out Total σ.H Locals} (h : (one (requireLe a b)).Runs I σ (.ok o)) :
@@ -139,8 +135,7 @@ theorem requireLe_ok {I : Interp Total} {a b : Simple Total Locals .uint} {σ : 
 theorem requireLe_runs {I : Interp Total} {a b : Simple Total Locals .uint} {σ : State Total Locals}
     (h : (a.evalT σ).1 ≤ (b.evalT σ).1) :
     (one (requireLe a b)).Runs I σ (.ok ⟨σ, List.prefix_refl _⟩) := by
-  refine runs_one.mpr (Eq.symm ?_)
-  show (TRun.require _ σ) = _
+  refine runs_one.mpr (Eq.symm ?_); show TRun.require _ σ = _
   have : (Val.binop .le rfl rfl (.simple a) (.simple b)).evalT σ = .ok (true : Bool) :=
     congrArg Except.ok (decide_eq_true h)
   unfold TRun.require; rw [this]; rfl
@@ -158,12 +153,10 @@ theorem store_run (σ : State Total Locals) :
     simp only [PrimTy.inRange, decide_eq_true_eq] at h1 h2 ⊢; unfold valX valY; omega
   constructor <;> intro h
   · rw [PrimTy.ofInt?, dif_pos (hr.mpr h)] at hs
-    refine ⟨_, hs, ?_⟩
-    unfold total; erw [SFields.get_set_same]; rfl
+    refine ⟨_, hs, ?_⟩; unfold total; erw [SFields.get_set_same]; rfl
   · rw [PrimTy.ofInt?, dif_neg fun e => by have := hr.mp e; omega] at hs; exact hs
 
 /-! ## The claim, from the checks -/
-
 /-- Wherever `p` leaves both checks true, its body meets the claim. -/
 theorem claim_of_checks {p : HProg Total [] Locals}
     (h : ∀ σ o, p.Runs havoc σ (.ok o) → valX o.st ≤ 100 ∧ valY o.st ≤ valX o.st) : Claim p := by
@@ -220,7 +213,6 @@ theorem repaired_claim : Claim repaired := by
   exact ⟨by rw [es]; exact hc, hd⟩
 
 /-! ## The variant's outcomes -/
-
 /-- The locals `a` and `b` over `σ`. -/
 def locals (σ : State Total []) (a b : PrimTy.uint.Denote) : State Total Locals :=
   (σ.push (t := .val .uint) a).push (t := .val .uint) b
@@ -234,12 +226,7 @@ theorem asm_runs {ls : List ((t : LTy) × Idx Locals t)} (σ : State Total [])
     (a b a' b' : PrimTy.uint.Denote) (hx : ⟨_, x⟩ ∉ ls → a' = a) (hy : ⟨_, y⟩ ∉ ls → b' = b) :
     (asm ls).Runs havoc (locals σ a b) (.ok ⟨locals σ a' b', List.prefix_refl _⟩) := by
   refine .hole ⟨rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, HEq.rfl⟩, ?_⟩
-  intro t i hi
-  cases i with
-  | here => exact hy hi
-  | there i => cases i with
-    | here => exact hx hi
-    | there i => cases i
+  exact fun | _, .here, hi => hy hi | _, .there .here, hi => hx hi
 
 theorem checkX_runs {I : Interp Total} (σ : State Total []) (a b : PrimTy.uint.Denote) (h : a.1 ≤ 100) :
     (one checkX).Runs I (locals σ a b) (.ok ⟨locals σ a b, List.prefix_refl _⟩) := requireLe_runs h
@@ -272,7 +259,6 @@ theorem variant_exceeds (σ : State Total []) :
   exact ⟨_, runs_seq (variant_runs σ _ _ (Int.le_refl _)) (runs_one.mpr hs.symm), ht⟩
 
 def maxWord : PrimTy.uint.Denote := ⟨2 ^ 256 - 1, by simp only [PrimTy.inRange, decide_eq_true_eq]; omega⟩
-
 /-- An outcome of the variant whose store overflows, and reverts: both locals the largest word. -/
 theorem variant_overflows (σ : State Total []) :
     variant.Runs havoc σ (.ok ⟨locals σ maxWord maxWord, List.prefix_refl _⟩) ∧
@@ -290,7 +276,6 @@ theorem variant_refuted :
     obtain ⟨_, hk, _⟩ := h _ _ hr; cases hs.symm.trans hk
 
 /-! ## Every conforming filler -/
-
 /-- The claim of the typed run, each hole run by `f`. -/
 def FilledClaim (f : Filler Total) (p : HProg Total [] Locals) : Prop :=
   (∀ σ o, (body p).fill f σ = .ok o → total o.st ≤ 2 * 100) ∧
@@ -310,13 +295,11 @@ theorem repaired_filled : ∀ f : Filler Total, f.Conforms → FilledClaim f rep
 
 def idle : Filler Total := fun _ _ σ => .ok ⟨σ, List.prefix_refl _⟩
 theorem idle_conforms : idle.Conforms := fun _ fp σ => fp.leaves_self σ
-
 theorem fill_seq {f : Filler Total} {Γ Γ₁ Γ₂ : Ctx} {p : HProg Total Γ Γ₁} {q : HProg Total Γ₁ Γ₂}
     {σ : State Total Γ} {o₁ : Out Total σ.H Γ₁} {o₂ : Out Total o₁.st.H Γ₂}
     (h₁ : p.fill f σ = .ok o₁) (h₂ : q.fill f o₁.st = .ok o₂) :
     (HProg.seq p q).fill f σ = .ok ⟨o₂.st, o₁.ext.trans o₂.ext⟩ := by
-  show TRun.seq (p.fill f) (q.fill f) σ = _
-  simp only [TRun.seq, h₁, h₂]; rfl
+  show TRun.seq (p.fill f) (q.fill f) σ = _; simp only [TRun.seq, h₁, h₂]; rfl
 
 theorem fill_one {f : Filler Total} {s σ} {r : TRes (Out Total σ.H Locals)} (h : (one s).Runs f.graph σ r) :
     (one s).fill f σ = r :=
@@ -482,13 +465,29 @@ theorem swap_holes_separated : ∃ (Γ : Ctx) (a b : Footprint Γ) (σ : State T
   obtain ⟨r, hr, _⟩ := Option.map_eq_some_iff.mp hw.symm
   have := r.get?; simp [hH] at this
 
-open Lean Elab Command in
-run_elab do
-  for name in [``guarded_claim, ``guarded_reaches, ``guarded_first_check, ``second_hole_keeps,
-      ``variant_refuted, ``repaired_claim, ``guarded_filled, ``repaired_filled, ``idle_returns,
-      ``swap_holes, ``swap_holes_then, ``swap_holes_separated] do
-    let dependencies ← collectAxioms name
-    unless dependencies.all [``propext, ``Classical.choice, ``Quot.sound].contains do
-      throwError "unexpected logical dependencies of {name}: {dependencies}"
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.guarded_claim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms guarded_claim
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.guarded_reaches' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms guarded_reaches
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.guarded_first_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms guarded_first_check
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.second_hole_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms second_hole_keeps
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.variant_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms variant_refuted
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.repaired_claim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms repaired_claim
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.guarded_filled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms guarded_filled
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.repaired_filled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms repaired_filled
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.idle_returns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms idle_returns
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.swap_holes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms swap_holes
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.swap_holes_then' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms swap_holes_then
+/-- info: 'Solidity.Examples.PartialVerification.Sequence.swap_holes_separated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms swap_holes_separated
 
 end Solidity.Examples.PartialVerification.Sequence

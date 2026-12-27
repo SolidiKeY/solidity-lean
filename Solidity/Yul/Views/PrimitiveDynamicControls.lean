@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.PrimitiveOwnershipPreservation
+import Solidity.Yul.Views.PrimitiveOwnershipBatch
 import Solidity.Yul.Views.IntDynamicValues
 import Solidity.Yul.Views.ScalarDynamicValues
 

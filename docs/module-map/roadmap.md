@@ -117,6 +117,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Roadmap/G49Final/PassChain.lean` | [final.md](roadmap.d/final.md) |  |
 | `Finish/Assembly.lean` | [finish-assembly.md](roadmap.d/finish-assembly.md) |  |
 | `Examples/Finish/Assembly.lean` | [finish-assembly.md](roadmap.d/finish-assembly.md) |  |
+| `Finish/SurfaceLoops.lean` | [finish-surface-loops.md](roadmap.d/finish-surface-loops.md) |  |
 | `Goals/{Headline,Endpoint,Loops,Hash,Panic,Taclets,Total}.lean` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
 | `Goals/Plan.lean`, `Goals/Finish.lean` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
 | `Examples/Goals/*` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
