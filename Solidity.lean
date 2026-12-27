@@ -2294,6 +2294,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
+import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
@@ -2331,6 +2332,8 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.CallTail
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Loop
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Passes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
