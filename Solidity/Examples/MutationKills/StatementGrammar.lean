@@ -85,7 +85,7 @@ witness over the same tokens: whatever its context, however deep its blocks, and
 open or closed branches and loop bodies.
 
 Mutants: `AtomStmt.ifNone`, `ifSome`, `whileLoop` and their `AtomStmtP` twins restricted to
-a closed body or else branch; `AtomStmtP.ifSome` restricted to a closed then branch;
+a closed body or else branch;
 `block` and `uncheckedCons` of both relations restricted to nonempty blocks;
 `AtomItemsP.stmtCons` restricted to the last item; `AtomStmtP.returnNone` restricted to
 loops, `AtomStmtP.breakStmt` to checked code, `AtomItemsP.uncheckedCons` to code outside

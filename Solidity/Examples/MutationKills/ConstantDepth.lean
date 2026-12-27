@@ -106,7 +106,8 @@ theorem private_passed_over : valueOf privateE (some "K") "Y" = some 6 ∧
 /-- In `scopedE`, the path `K.X` finds the member `K` declares; `L.X`, inherited, and the longer
 `K.X.Y` find nothing. This records what the model does.
 Mutants: the member is looked up through the bases; parts after the second are ignored. -/
-theorem lookupPath_exact : (scopedE.lookupPath none ⟨"K", ["X"]⟩).length = 1 ∧
+theorem lookupPath_exact :
+    (scopedE.lookupPath none ⟨"K", ["X"]⟩).map (fun d => (d.scope, d.name)) = [(some "K", "X")] ∧
     (scopedE.lookupPath none ⟨"L", ["X"]⟩).length = 0 ∧
     (scopedE.lookupPath none ⟨"K", ["X", "Y"]⟩).length = 0 := by decide
 

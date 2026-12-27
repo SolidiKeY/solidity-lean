@@ -205,7 +205,8 @@ theorem implicit_integers : halt (sol[C]{
     assert(sup(a) == -128); }) = none := by
   decide +kernel
 
-/-- The operation is done at the operands' type, before the conversion of its result. -/
+/-- The operation is done at the operands' type, before the conversion of its result. Only that the
+overflow reverts is compared with solc: `.revert` does not carry solc's `Panic(0x11)`. -/
 theorem narrow_operand :
     halt (sol[C]{ uint8 x = 255; uint16 y = x + 1; }) = some .revert ∧
     halt (sol[C]{ uint8 x = 255; uint16 y = uint16(x) + 1; assert(y == 256);

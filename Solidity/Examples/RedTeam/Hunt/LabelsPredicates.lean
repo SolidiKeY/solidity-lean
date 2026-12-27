@@ -23,7 +23,7 @@ variables, so nothing sees the clash and the bound one shadows the parameter.
 names `a` and `b` it holds in no state. `clause`: the same happens without predicates. Both
 witnesses bind in `SpecExpr.fml`; `Clause.form`'s own quantifier and two parameters of one
 declaration are read from the source to have the same pattern, without a witness here. The core
-layer of `Calculus/SpecPredicates/` is not at fault (`not_captured`): it has no names.
+layer of `Calculus/SpecPredicates/` is not at fault (`not_captured`): it binds by position.
 
 **Suggested fix.** Let `FreshNames.parse` read only what `FreshNames.name` prints, or refuse in
 these translations two different names in scope with the same `Var.ofName`.
@@ -303,7 +303,7 @@ theorem size_call {Γ Δ ps : Ctx} (K : Ctxt C Δ Γ) (P : Pred C ps) (θ : Bind
   simp only [Pred.call, Form.call.sizeOf_spec]
   omega
 
-/-- No predicate's body has a call of the predicate, at any position. -/
+/-- No predicate's body has a call of the predicate, at any position a `Ctxt` describes. -/
 theorem not_recursive {Δ ps : Ctx} (P : Pred C ps) (K : Ctxt C Δ ps) (θ : Binding C Δ ps) :
     P.body ≠ K.fill (P.call θ) := fun h =>
   Nat.lt_irrefl _ (h ▸ size_call K P θ)

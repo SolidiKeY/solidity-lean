@@ -376,7 +376,7 @@ def Claim.agrees (c : Claim) : Bool :=
       k.goals.map (fun g => { g with
         replacewith := g.replacewith.map name, add := g.add.map name }) == l.goals &&
       k.varconds.map (fun v => ["\\new", name (v.getD 1 "")]) == l.varconds &&
-      kv.all lv.contains && lv.all kv.contains && k.flags == l.flags
+      kv.isPerm lv && k.flags == l.flags
   | _, _ => false
 
 /-- Each of the twelve parsed shapes agrees with its rule's derived shape up to its claim. -/

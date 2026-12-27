@@ -103,8 +103,8 @@ def K : Contract := contract!{
 }
 local instance : InContract := ⟨K⟩
 
-/-- From balance `0`, wherever `viaCall()` returns, the payment of `5` to oneself is reported as made
-and recorded. False on the EVM. -/
+/-- From balance `0`, `got == 0` and a nonzero own address, wherever `viaCall()` returns, the payment
+of `5` to oneself is reported as made and recorded. False on the EVM. -/
 def claim : Fml K [] := dl!{ this != 0 ∧ address(this).balance == 0 ∧ got == 0 →
     [ viaCall(); ] (paid == true ∧ got == 5 ∧ address(this).balance == 0) }
 

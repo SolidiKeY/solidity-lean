@@ -43,7 +43,7 @@ type" means that no rule of `Solidity/Source/Typing.lean` or `ExpressionTyping.l
 
 ## Attacks refuted
 
-An underscore leaves the checksum verdict of the two addresses tried
+An underscore leaves the checksum verdict of the address tried, spelled rightly and wrongly
 (`AddressLike.underscore_checksum`); the outer reading of a dangling `else`, also through a `while`,
 never passes `Syn.prec` (`DanglingElse`); the other texts tried are refused, or read as the tree
 given (`Texts`).
@@ -99,14 +99,23 @@ theorem parses_not_functional :
   trees_differ .internal .internal "x" "x" (h _ _ _ both_parse.1 both_parse.2)
 
 /-- `private` and `public` are ambiguous in the same way; solc then rejects both on the type. -/
-theorem same_tokens :
-    (onType .priv "x").toks [.attrs [], .attrs [.vis]] =
-      (onVariable .priv "x").toks [.attrs [.vis], .attrs []] ∧
-    (onType .pub "x").toks [.attrs [], .attrs [.vis]] =
-      (onVariable .pub "x").toks [.attrs [.vis], .attrs []] ∧
-    (onType .priv "x").prec = true ∧ (onVariable .priv "x").prec = true ∧
-    (onType .pub "x").prec = true ∧ (onVariable .pub "x").prec = true := by
-  decide +kernel
+theorem others_parse :
+    (UnitParses (ascii "contract C { function () private x; }") (unitOf (onType .priv "x")) ∧
+      UnitParses (ascii "contract C { function () private x; }") (unitOf (onVariable .priv "x"))) ∧
+    UnitParses (ascii "contract C { function () public x; }") (unitOf (onType .pub "x")) ∧
+      UnitParses (ascii "contract C { function () public x; }") (unitOf (onVariable .pub "x")) :=
+  ⟨⟨(checkUnit_sound (u := ⟨"C.sol", ascii "contract C { function () private x; }"⟩)
+      (p := ("C.sol", unitOf (onType .priv "x")))
+      (L := [.attrs [], .attrs [.vis]]) (by decide +kernel)).2,
+    (checkUnit_sound (u := ⟨"C.sol", ascii "contract C { function () private x; }"⟩)
+      (p := ("C.sol", unitOf (onVariable .priv "x")))
+      (L := [.attrs [.vis], .attrs []]) (by decide +kernel)).2⟩,
+    (checkUnit_sound (u := ⟨"C.sol", ascii "contract C { function () public x; }"⟩)
+      (p := ("C.sol", unitOf (onType .pub "x")))
+      (L := [.attrs [], .attrs [.vis]]) (by decide +kernel)).2,
+    (checkUnit_sound (u := ⟨"C.sol", ascii "contract C { function () public x; }"⟩)
+      (p := ("C.sol", unitOf (onVariable .pub "x")))
+      (L := [.attrs [.vis], .attrs []]) (by decide +kernel)).2⟩
 
 /-- The parser itself takes solc's reading. -/
 theorem parser_choice :
@@ -419,7 +428,7 @@ end Texts
 
 open Lean Elab Command in
 run_elab do
-  for target in [``TwoTrees.both_parse, ``TwoTrees.parses_not_functional, ``TwoTrees.same_tokens,
+  for target in [``TwoTrees.both_parse, ``TwoTrees.parses_not_functional, ``TwoTrees.others_parse,
       ``TwoTrees.parser_choice,
       ``Oversized.parsed, ``Oversized.folds, ``Oversized.well_typed, ``Oversized.unbounded,
       ``FunctionTypes.parsed,

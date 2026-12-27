@@ -339,6 +339,9 @@ theorem member1 : V4TrivialFamily.domain 1 1 16 caller1 V4TrivialFamily.P.base m
     by decide, V4TrivialFamily.room, by decide, by decide, by decide, by decide,
     .inl (by decide), by decide, by rfl⟩
 
+/-- At depth `1`, `trap(1)` is exhausted. -/
+theorem source_exhausted : (source 1).run caller1 = .error .exhausted := by with_unfolding_all rfl
+
 /-- At depth `2`, `trap(1)` reverts. -/
 theorem source_two : (source 2).run caller1 = .error .revert := by with_unfolding_all rfl
 
@@ -376,11 +379,12 @@ theorem recursion_lost :
       (∀ n L frame σ base m start,
         InterfaceV1.Entry (P.plan.at n) L 0 frame F σ base m start → n = 1) ∧
       InterfaceV1.Entry (P.plan.at 1) 1 0 16 F caller1 V4TrivialFamily.P.base machine1 10 ∧
+      (source 1).run caller1 = .error .exhausted ∧
       (source 2).run caller1 = .error .revert ∧ Evm.run P.plan.code machine1 = .ok machine1 0 := by
   obtain ⟨i, _, chosen, _, _, returns, reverts⟩ := FrozenV2.recursive_claims Fixture.plain
     (fun _ => .val .uint) 0 F site (fun _ => producer) _ _ Fixture.one_word_two_functions.2
   exact ⟨i, producer, chosen, rfl, returns, reverts, fun _ _ _ _ _ _ _ => only_one,
-    entry_one member1, source_two, rfl⟩
+    entry_one member1, source_exhausted, source_two, rfl⟩
 
 /-- V3 asks for an entry whose source reverts, so it refuses the empty code on every domain. -/
 theorem v3_refuses {approved admitted : Nat → InterfaceV3.Admission C Γ}

@@ -204,7 +204,8 @@ end Redeclared
 /-! ## The points where the model agrees with solc
 
 A program without a loop or recursion is run by the kernel. The others are derived in the calculus,
-and their compiled runs are guarded, since a diamond accepts a run that exhausts its fuel. -/
+and their compiled runs are guarded, since a diamond accepts a run that ends in
+`.exhausted`, as recursion past its unrolling does. -/
 
 def C : Contract := contract!{
   uint x; uint r; uint out; uint y_1;
@@ -351,7 +352,7 @@ theorem return_shadowed : Passes sol[C]{ out = inner(); assert(out == 13); } ∧
 
 /-! ### (7) Recursion -/
 
-/-- Each frame keeps its own `n` and `r` across the call, and the state's `x` and `r` stay. -/
+/-- Each frame keeps its own `r` across the call, and the state's `x` and `r` stay. -/
 theorem recursion :
     ⊢ dl!{ ⟨ x = 7; r = 8; out = rec(1); ⟩ (out == 11 ∧ x == 7 ∧ r == 8) } := by sol_prove
 #guard leaves out sol[C]{ x = 7; r = 8; out = rec(1); } == some 11
