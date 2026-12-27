@@ -42,7 +42,9 @@ def firstPair : Thin (Olds ++ Γ) (Olds ++ (Olds ++ Γ)) := .keep (.keep (.drop 
 /-- The second label's snapshots and the locals, past the first's. -/
 def secondPair : Thin (Olds ++ Γ) (Olds ++ (Olds ++ Γ)) := .drop (.drop .refl)
 
-/-- `φ` since `L` and `ψ` since `M`, one claim reading both labels. -/
+/-- One claim reading two labels: for `φ` and `ψ` first-order, `φ` since `L` and `ψ` since `M`
+(`both_holds`).  A part that is not first-order (`Fml.wkFO` is `none`) is read as `true`
+(`Fml.wkD`), so a use has to come with `both_holds`. -/
 def both (L : Label) (φ : TwoState C Γ) (M : Label) (ψ : TwoState C Γ) : Claim C Γ :=
   ⟨[L, M], .and (φ.wkD firstPair) (ψ.wkD secondPair)⟩
 
