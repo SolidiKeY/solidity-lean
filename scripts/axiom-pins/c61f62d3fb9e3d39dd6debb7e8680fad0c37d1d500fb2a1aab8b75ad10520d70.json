@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/InvariantCandidates/Collapse.lean:Solidity.Examples.InvariantCandidates.Collapse.a_false_after_three": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/Collapse.lean:Solidity.Examples.InvariantCandidates.Collapse.bounds_inductive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/Collapse.lean:Solidity.Examples.InvariantCandidates.Collapse.empty_needs_safety": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/Collapse.lean:Solidity.Examples.InvariantCandidates.Collapse.empty_sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/Collapse.lean:Solidity.Examples.InvariantCandidates.Collapse.too_few_rounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
