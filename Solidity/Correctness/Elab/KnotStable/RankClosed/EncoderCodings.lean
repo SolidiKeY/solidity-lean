@@ -1,33 +1,24 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.BoundsV2
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 
 /-!
-# What the encoders generate counts no more than what they encode
+# Coding depth of ABI encoder statements
 
-`stmtCodings sc s` takes the maximum of `codings sc` over `statementCallExprs` throughout
-`s`, including branches, loop conditions and bodies. These roots are `RawStmt.exprs` plus
-a call expression for a statement whose callee is a bare name. A discarded member call
-such as `abi.encode()` contributes zero in raw form and one in an unshadowed scope after
-the elaborator turns it into an evaluation of the named call. The count makes no claim
-of invariance under this normalization.
+`stmtCodings` uses `TailCodings.statement` over `statementCallExprs` at every depth,
+including branches and loop conditions and bodies. Only bare-name statement calls
+gain a call root. A discarded `abi.encode();` counts zero before normalization and
+one after rewriting to `eval` in an unshadowed scope, as checked below.
 
-The generator bounds concern declarations, assignments and loops as emitted, with
-calls already in expression position. They hold for any charge `u` with `u "uint8" = 0`.
-
-* `size_below`, `tupleSize_below`: the statements and the size that `abiSizeGen` and
-  `abiTupleSizeGen` return count no more than the value, or the members, at every type.
-* `writeGen_below`, `tupleWrite_below`: the same for the statements of `abiWriteGen` and
-  `abiTupleWriteGen`, at every buffer name and position. Both follow from `EncodedSyntax`.
-* `seqSize_below` and `seqWrite_below` bound the sequence loops by a common bound on
-  their length expression and the element reads at fresh index names.
-* `value_codings` and `tuple_codings` specialize the value and tuple bounds to the scoped count.
-* `nested_hold`: the same for each statement that the nested encoder `EncodingM.nested`
-  elaborates, over its arguments and its selector.
-
-None of them raises the count. The flat and packed encoders, and the drop below the call that
-encodes, are not treated here. No potential is defined, and this does not prove
-`Solidity.Goals.elabKernelTotal`, which stays open.
+The generators emit declarations, assignments and loops with calls in expression
+position. `size_below`, `writeGen_below`, `tupleSize_below` and `tupleWrite_below`
+apply the inductions in EncodedSyntax at every ABI type. `seqSize_below` and
+`seqWrite_below` cover the sequence loops. `value_codings` and `tuple_codings` use
+the scoped depth of the input or the maximum over members. `nested_hold` covers
+the nested encoder including its selector. The flat and packed helper bounds
+include `elements_below`, `stmts_hold` and `memBytes_hold`. Their complete routes
+and strict descent remain open here. This does not prove `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EncoderCodings
 open Semantics ElabV3 ElabControlProof ElabAgree ElabAgree.HoistConditional
@@ -35,20 +26,16 @@ open Semantics ElabV3 ElabControlProof ElabAgree ElabAgree.HoistConditional
 
 /-! ## The count of a statement -/
 
-/-- Maximum over the roots supplied by `statementCallExprs` at each nested statement.
-A member callee contributes its field expression and arguments, without a call wrapper. -/
-def stmtCount (u : String → Nat) (s : RawStmt) : Nat :=
-  exprPotentials (callWeights u) (s.flatMapDeep statementCallExprs)
+/-- Specialize the landed statement maximum. A member callee contributes its field
+and arguments without a synthetic call, unlike a bare name. -/
+def stmtCount (u : String → Nat) (s : RawStmt) : Nat := TailCodings.statement (count u) s
 
-/-- The maximum coding depth over those roots, for names read in `sc`. -/
+/-- Maximum scoped coding depth over the same roots. -/
 abbrev stmtCodings (sc : ElabScope) : RawStmt → Nat := stmtCount (codingCost sc)
 
--- The discarded builtin member call before and after the rewrite in Elab/Arms.
 example : let sc : ElabScope := { funs := [] }
     stmtCodings sc (.call (.field (.name "abi") "encode") []) = 0 ∧
-    stmtCodings sc (.eval [.call "abi.encode" []]) = 1 := by
-  simp only [stmtCodings, stmtCount, RawStmt.flatMapDeep_eq, RawStmt.blocks, List.flatMap_nil, List.append_nil]
-  decide
+    stmtCodings sc (.eval [.call "abi.encode" []]) = 1 := by decide
 
 variable {u : String → Nat} {n : Nat}
 
@@ -59,12 +46,8 @@ theorem counts_le {es : List RawExpr} :
 /-- A statement counts at most `n` if its own expressions and its nested statements do. -/
 theorem stmtCount_le {s : RawStmt} : stmtCount u s ≤ n ↔
     (∀ e ∈ statementCallExprs s, count u e ≤ n) ∧
-      ∀ b ∈ s.blocks, ∀ t ∈ b, stmtCount u t ≤ n := by
-  simp only [stmtCount, counts_le]
-  rw [RawStmt.flatMapDeep_eq]
-  simp only [List.forall_mem_append, List.mem_flatMap]
-  exact and_congr_right fun _ => ⟨fun h b hb t ht e he => h e ⟨b, hb, t, ht, he⟩,
-    fun h e ⟨b, hb, t, ht, he⟩ => h b hb t ht e he⟩
+      ∀ b ∈ s.blocks, ∀ t ∈ b, stmtCount u t ≤ n :=
+  TailCodings.statement_le (g := count u)
 
 /-- Every statement of `ss` counts at most `n`. -/
 abbrev Below (u : String → Nat) (n : Nat) (ss : List RawStmt) : Prop :=
@@ -80,8 +63,8 @@ theorem written : (∀ T x e, stmtCount u (.decl T x (some e)) ≤ n ↔ count u
     (∀ l e, stmtCount u (.assign l e) ≤ n ↔ count u l ≤ n ∧ count u e ≤ n) ∧
     ∀ c ss, stmtCount u (.whileLoop {} c ss) ≤ n ↔ count u c ≤ n ∧ Below u n ss := by
   refine ⟨fun _ _ _ => ?_, fun _ _ _ => ?_, fun _ _ => ?_, fun _ _ => ?_⟩ <;>
-    rw [stmtCount_le] <;>
-    simp [statementCallExprs, RawStmt.exprs, RawStmt.blocks, RawLoopSpec.exprs]
+    simp [stmtCount, TailCodings.statement, Nat.max_le, TailCodings.most_le, TailCodings.nested,
+      TailCodings.nestedList_le, statementCallExprs, RawStmt.exprs, RawLoopSpec.exprs, Below]
 
 /-- The expressions an encoder writes add nothing to their operands. -/
 theorem parts : (∀ k, count u (.num k) = 0) ∧ (∀ x, count u (.name x) = 0) ∧
@@ -98,14 +81,20 @@ theorem count_addN (e : RawExpr) (k : Nat) : count u (e.addN k) = count u e := b
   · rfl
   · split <;> simp [parts]
 
+theorem count_pad (e : RawExpr) : count u (abiPad e) = count u e := by
+  simp [abiPad, parts, count_addN]
+
 theorem count_word (k : AbiKind) (e : RawExpr) : count u (k.word e) = count u e := by
   unfold AbiKind.word; split <;> simp [parts]
 
 /-- Take written statements and expressions apart, down to the assumptions. -/
 local macro "fits" : tactic => `(tactic| first | assumption | simp_all only [
   List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-  and_true, true_and, and_self, Nat.max_le, Nat.zero_le, written, parts, count_addN,
+  and_true, true_and, and_self, Nat.max_le, Nat.zero_le, written, parts, count_addN, count_pad,
   count_word, List.cons_append, List.nil_append, Below, Sized])
+
+theorem append_below {ss ts : List RawStmt} (hs : Below u n ss) (ht : Below u n ts) :
+    Below u n (ss ++ ts) := List.forall_mem_append.mpr ⟨hs, ht⟩
 
 theorem binop_le (op : BinOp) {a b : RawExpr} (ha : count u a ≤ n) (hb : count u b ≤ n) :
     count u (.binop op a b) ≤ n := by fits
@@ -116,10 +105,46 @@ theorem index_le {a b : RawExpr} (ha : count u a ≤ n) (hb : count u b ≤ n) :
 theorem field_le {a : RawExpr} (ha : count u a ≤ n) (f : String) :
     count u (.field a f) ≤ n := by fits
 
+theorem addN_le {e : RawExpr} (h : count u e ≤ n) (k : Nat) : count u (e.addN k) ≤ n := by fits
+
+/-- Moving the position of the next value. -/
+theorem move_below (o : String) {e : RawExpr} (h : count u e ≤ n) :
+    Below u n [.assign (.name o) e] := by fits
+
+/-- The size, the buffer and the first position. -/
+theorem buffer_below (tot r o : String) {total : RawExpr} (h : count u total ≤ n) (k : Nat) :
+    Below u n ([.decl (.named "uint") tot (some total), .declMemory (.named "bytes") r
+      (some (.newArr (.named "bytes") (.name tot)))] ++
+        [.decl (.named "uint") o (some (.num k))]) := by fits
+
+theorem total_le {β : Type} {f : RawExpr → β → RawExpr}
+    (h : ∀ acc b, count u acc ≤ n → count u (f acc b) ≤ n) : ∀ (xs : List β) (acc : RawExpr),
+    count u acc ≤ n → count u (xs.foldl f acc) ≤ n
+  | [], _, ha => ha
+  | x :: xs, _, ha => total_le h xs _ (h _ x ha)
+
 section Bytes
 variable (byte : u "uint8" = 0) (r : String) {o w : RawExpr} (ho : count u o ≤ n)
   (hw : count u w ≤ n)
 include ho
+
+theorem litBytes_below (v m : Nat) : Below u n (abiLitBytes r o v m) := by
+  intro s hs
+  obtain ⟨j, _, hj⟩ := List.mem_filterMap.mp hs
+  dsimp only at hj
+  split at hj <;> cases hj
+  fits
+
+theorem literal_below (bs : List Nat) : Below u n (bs.zipIdx.filterMap fun (b, j) =>
+    if b == 0 then none else some (.assign (.index (.name r) (o.addN j)) (.num b))) := by
+  intro s hs
+  obtain ⟨⟨b, j⟩, _, hj⟩ := List.mem_filterMap.mp hs
+  dsimp only at hj
+  split at hj <;> cases hj
+  fits
+
+theorem copy_below (x j L : String) : Below u n (abiCopy r x j L o) := by
+  unfold abiCopy; fits
 
 include byte
 
@@ -132,6 +157,24 @@ theorem bytes_below (m : Nat) : Below u n (abiBytes r o w m) := by
     change u "uint8" + max (count u (.binop .shr w _)) 0 = _
     simp [parts, byte]
   fits
+
+include hw in
+theorem static_below (k : AbiKind) : Below u n (abiEncodeStaticE r o k w) := by
+  unfold abiEncodeStaticE
+  split <;> exact bytes_below byte r (by fits) hw _
+
+theorem write_below (x : String) (m : Nat) : Below u n (abiWrite r o x m) := by
+  unfold abiWrite
+  split
+  · exact litBytes_below r ho _ _
+  · exact bytes_below byte r ho (by fits) _
+
+omit ho in
+theorem flatStatic_below (o : Nat) (k : AbiKind) (x : String) : Below u n (abiStatic r o k x) := by
+  unfold abiStatic abiEncodeStatic
+  split
+  · dsimp only; split <;> exact litBytes_below r (by fits) _ _
+  · split <;> exact bytes_below byte r (by fits) (by fits) _
 
 end Bytes
 
@@ -192,10 +235,6 @@ theorem word_le {V : RawExpr → Prop} (hV : ∀ v, V v → count u v ≤ n) {e 
     (h : Word V e) : count u e ≤ n := by
   induction h with
   | input h => exact hV _ h
-  | field f _ ih => exact field_le ih f
-  | cell _ _ ih => exact index_le (Nat.zero_le _) ih
-  | row _ _ ih | item _ _ ih => exact index_le ih (Nat.zero_le _)
-  | arith _ _ _ ih ih' => exact binop_le _ ih ih'
   | _ => fits
 
 omit [FreshNames] in
@@ -268,10 +307,7 @@ theorem seqWrite_below (r : String) (e : AbiTy) {L : RawExpr} {elem : RawExpr �
     (fun i => .input (hv i)) sc st m ss st' m' run
   exact encoded_le byte (fun _ h => h) (all s hs)
 
-end Generators
-
-section Scoped
-variable [FreshNames]
+omit byte
 
 /-- At the landed charge the bound is exactly the input depth. The run can take
 place in a different scope from the one used to count calls. -/
@@ -288,14 +324,37 @@ theorem tuple_codings (sc : ElabScope) (ms : List (AbiTy × RawExpr)) (r p : Str
     Obs (abiTupleWriteGen r ms p) (Below (codingCost sc) depth) := by
   intro depth
   have byte : codingCost sc "uint8" = 0 := by simp [codingCost, coders, abiDecodeName]
-  have members : ∀ m ∈ ms, count (codingCost sc) m.2 ≤ depth := by
-    intro m hm
-    exact argument_le _ (List.mem_map_of_mem hm)
+  have members : ∀ m ∈ ms, count (codingCost sc) m.2 ≤ depth :=
+    fun _ hm => argument_le _ (List.mem_map_of_mem hm)
   exact ⟨tupleSize_below byte members, tupleWrite_below byte r members p⟩
 
-end Scoped
+include byte
 
-/-! ## The nested encoder -/
+/-- One word, read into a fresh local and written. -/
+theorem word_below (r : String) {p e : RawExpr} (hp : count u p ≤ n) (k : AbiKind)
+    (he : count u e ≤ n) : Obs (do
+      let w := toString (← freshCapture "se")
+      pure (.decl (.named "uint") w (some (k.word e)) ::
+        abiEncodeStaticE r p k (.name w))) (Below u n) :=
+  obs_any fun _ => obs_pure (List.forall_mem_cons.mpr
+    ⟨by fits, static_below byte r hp (by fits) _⟩)
+
+/-- The loop over an array's elements. -/
+theorem elements_below (r L : String) {p a : RawExpr} (hp : count u p ≤ n) (ha : count u a ≤ n)
+    (k : AbiKind) : Obs (do
+      let j := toString (← freshCapture "se")
+      let body ← (do
+        let w := toString (← freshCapture "se")
+        pure (.decl (.named "uint") w (some (k.word (.index a (.name j)))) ::
+          abiEncodeStaticE r (.binop .add p (.binop .mul (.num 32) (.name j))) k (.name w)))
+      pure [.decl (.named "uint") j (some (.num 0)),
+        .whileLoop {} (.binop .lt (.name j) (.name L))
+          (body ++ [.assign (.name j) (.binop .add (.name j) (.num 1))])]) (Below u n) :=
+  obs_any fun _ => obs_bind (word_below (n := n) byte r (by fits) k (by fits)) fun _ _ => obs_pure (by fits)
+
+end Generators
+
+/-! ## Statement requests of the nested encoder and packed primitives -/
 
 section Encoders
 open HoistEncodeConditional HoistEncodeConditional.EncodingM
@@ -324,6 +383,24 @@ instance : Walk (EncodingM C) where
         rw [run] at h
         exact (hf r.1.1 (result _ _ _ run) f sc r.1.2 r.2).2 _ _ _ h
 
+/-- The requests of a packed plan. -/
+def planHolds (Φ : RawStmt → Prop) {β : Type} : Packed.Plan C β → (β → Prop) → Prop
+  | .pure v, Q => Q v
+  | .effect x next, Q => ∀ v, (∃ sc, ElabAgree.Out sc x v) → planHolds Φ (next v) Q
+  | .stmt s next, Q => Φ s ∧ ∀ v, planHolds Φ (next v) Q
+
+instance : Walk (Packed.Plan C) where
+  Holds := fun Φ {_} x Q => planHolds Φ x Q
+  lift x := liftM x
+  lifted h := fun v ⟨_, _, _, _, _, run⟩ => h _ _ _ v _ _ run
+  done h := h
+  next {Φ _ _ x f P Q} hx hf := by
+    change planHolds Φ (Packed.Plan.bind x f) Q
+    induction x with
+    | pure v => exact hf v hx
+    | effect y k ih => exact fun v h => ih v (hx v h)
+    | stmt s k ih => exact ⟨hx.1, fun v => ih v (hx.2 v)⟩
+
 theorem statements_hold {site : HoistEncodeConditional.Site} : ∀ {ss : List RawStmt},
     (∀ s ∈ ss, Φ s) → Holds Φ (EncodingM.statements site ss : EncodingM C (SProg C)) fun _ => True
   | [], _ => done trivial
@@ -331,6 +408,13 @@ theorem statements_hold {site : HoistEncodeConditional.Site} : ∀ {ss : List Ra
       rintro _ _ _ _ _ ⟨_, rfl, rfl, _, _⟩; exact ⟨rfl, h _ List.mem_cons_self⟩,
       fun _ _ _ _ => trivial⟩) fun _ _ =>
     next (statements_hold fun s hs => h s (List.mem_cons_of_mem _ hs)) fun _ _ => done trivial
+
+theorem stmts_hold : ∀ {ss : List RawStmt}, (∀ s ∈ ss, Φ s) →
+    Holds Φ (Packed.stmts C ss) fun _ => True
+  | [], _ => trivial
+  | _ :: _, h => next (P := fun _ => True) (x := Packed.Plan.stmt _ Packed.Plan.pure)
+      ⟨h _ List.mem_cons_self, fun _ => trivial⟩ fun _ _ =>
+    next (stmts_hold fun s hs => h s (List.mem_cons_of_mem _ hs)) fun _ _ => done trivial
 
 variable [FreshNames]
 
@@ -344,6 +428,16 @@ theorem bytes_hold {site : HoistEncodeConditional.Site} {a : RawExpr} (h : count
     · exact done trivial
     · exact skip (any fun x => next (statements_hold (by fits)) fun _ _ => done trivial)
   · exact skip (any fun x => next (statements_hold (by fits)) fun _ _ => done trivial)
+
+theorem memBytes_hold {a : RawExpr} (h : count u a ≤ n) :
+    Holds (stmtCount u · ≤ n) (Packed.memBytes C a) fun _ => True := by
+  unfold Packed.memBytes
+  split
+  · refine any fun Γ => ?_
+    split
+    · trivial
+    · exact skip (any fun x => next (stmts_hold (by fits)) fun _ _ => trivial)
+  · exact skip (any fun x => next (stmts_hold (by fits)) fun _ _ => trivial)
 
 section Words
 variable (byte : u "uint8" = 0)
