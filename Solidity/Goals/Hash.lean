@@ -257,8 +257,8 @@ def Limit (run : Nat → Cursor S) (out : Result S) : Prop :=
   (∃ n, run n = .halted out) ∨
     (out = .fault ∧ ∀ n r, run n ≠ .halted r)
 
-/-- For every compiled program and machine related by `r.Input`: exact symbolic agreement, and
-numeric correspondence under `Ready` and `Premise`. -/
+/-- For every compilation `r` and every state and machine that `r.Input` relates: exact symbolic
+agreement, and numeric correspondence under `Ready` and `Premise`. -/
 def CompilerBridge (E : Producer) : Prop :=
   ∀ {C : Contract} {Γ Δ : Ctx} (b : Nat) (frag : Frag Γ) (P : Prog C Γ Δ)
     (r : Evm.Compiler.Compilation b frag P), Evm.Compiler.compile b frag P = some r →

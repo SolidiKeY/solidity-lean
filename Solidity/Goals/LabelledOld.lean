@@ -14,8 +14,8 @@ ledger; a claim at an assertion, a loop's head or the end reads the current
 state and the states at the labels it names (`\old@L(e)`), `entry` the label
 of today's `\old`.
 
-Clause 4 covers postconditions without programs or updates, which is what the
-renaming `Fml.ren?` reads. Clause 6 is partial correctness: a run may revert or
+Clause 4 covers the postconditions that the renaming `Fml.ren?` accepts: `tt`, `eq`, `not`,
+`and`, `imp`, `all` and `allocAll`. Clause 6 is partial correctness: a run may revert or
 diverge. Clauses 7 and 8 are about the example programs of
 `Examples/LabelledOld/Programs.lean` only. -/
 @[goal Solidity.Examples.Goals.LabelledOld.labelled_old "dv6-labelled-old"]
