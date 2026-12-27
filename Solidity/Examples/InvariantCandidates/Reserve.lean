@@ -5,7 +5,8 @@ import Solidity.Semantics.Deploy
 /-! Inequality candidates on a contract whose functions take a parameter.
 
 `owed <= reserve` and `reserve <= cap` are kept. `reserve == owed` is false after the
-constructor, and `owed == 0` fails only once `reserve == owed` is dropped. Both dropped
+constructor and drops in round 1. `owed == 0` passes that round, which assumes all four
+candidates, and drops in round 2, which no longer assumes `reserve == owed`. Both dropped
 candidates are false on a run from deployment (`deploy_breaks`, `promise_breaks`), so none
 here is true but not inductive.
 
