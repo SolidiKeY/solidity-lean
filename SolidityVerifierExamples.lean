@@ -663,7 +663,6 @@ import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.VestingSchedule
 import Solidity.Examples.TotalSpecs.Voting
-import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TotalSpecs.Withdrawal
 import Solidity.Examples.TotalSpecs.WithdrawalContract
 import Solidity.Examples.TotalSpecs.WrappedEther
