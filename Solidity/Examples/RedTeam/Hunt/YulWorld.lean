@@ -14,9 +14,9 @@ operations, trace and outcome that the port answers.
 
 | Attack | Result |
 |---|---|
-| State kept after a reverted call | refuted for every port: `reverted_call_restores` |
+| Callee effects kept after a reverted call | refuted for every port: `reverted_call_restores` |
 | Balance changed by a self-transfer | refuted: `self_transfer_identity` |
-| Balance changed by SELFDESTRUCT | refuted: `destruct_moves_all`, `destruct_twice` |
+| Balance created or lost by SELFDESTRUCT to another account, also twice | refuted: `destruct_moves_all`, `destruct_twice` |
 | Call value created or lost | **gap**: `call_value_not_moved`, `overdraft_succeeds` |
 | Creation value lost | **gap**: `creation_value_not_moved` |
 | Return data left over, seen by the caller | refuted for every port: `buffer_is_last_answer` |
@@ -157,7 +157,8 @@ theorem destruct_moves_all (s out : ExecState D L T) (created : Bool) {a b : Add
       Nat.sub_self, and_self]
   · cases h
 
-/-- Refuted: a second SELFDESTRUCT of the same account pays nothing more. -/
+/-- Refuted: a second SELFDESTRUCT of the same account to the same beneficiary, right after the
+first, pays nothing more. -/
 theorem destruct_twice (s mid out : ExecState D L T) (c c' : Bool) {a b : Address} (ne : a ≠ b)
     (first : destructTransfer s c a b = some mid)
     (second : destructTransfer mid c' a b = some out) :
