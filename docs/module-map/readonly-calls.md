@@ -5,7 +5,7 @@ Canonical descriptions and source links are in the linked fragments.
 
 | Modules | Canonical fragment | Sources |
 |---|---|---|
-| `Backend/Passes/SourceTypedCall.lean` | [00-base.md](readonly-calls.d/00-base.md) | [g22-readonly-calls](../feature-work/g22-readonly-calls.md) [g22-readonly-calls](../feature-work/g22-readonly-calls.md) [g22-readonly-calls](../feature-work/g22-readonly-calls.md) [g22-readonly-calls](../feature-work/g22-readonly-calls.md) [g22-readonly-calls](../feature-work/g22-readonly-calls.md) [g22-readonly-calls](../feature-work/g22-readonly-calls.md) [g22-readonly-calls](../feature-work/g22-readonly-calls.md) [g42-world-call-consumers](../feature-work/g42-world-call-consumers.md) |
+| `Backend/Passes/SourceTypedCall.lean` | [00-base.md](readonly-calls.d/00-base.md) |  |
 | `Backend/Passes/SourceCallBoundary.lean` | [00-base.md](readonly-calls.d/00-base.md) |  |
 | `Backend/Passes/SourceCallFrame.lean` | [00-base.md](readonly-calls.d/00-base.md) |  |
 | `Backend/Passes/SourceCallControls.lean` | [00-base.md](readonly-calls.d/00-base.md) |  |

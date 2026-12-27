@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Generators.lean` | Raw statement shapes for byte writes and copying (`write_encoded`, `copy_encoded`), static values (`flatStatic_encoded`), literal writes (`literal_encoded`), captured words and array loops (`word_encoded`, `elements_encoded`). |
