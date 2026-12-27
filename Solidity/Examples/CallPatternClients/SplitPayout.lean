@@ -14,13 +14,13 @@ A client of `Goals.externalCallPatterns`; `call_run` and `call_accounted` are it
   clause gives it with one invariant per call (`both_booked`). The callback run of a whole program
   has one invariant, which cannot serve both calls unless the second payment books nothing
   (`one_invariant`); `first_payment_survives` is for that run and assumes less of the callbacks.
-  `pot == 0` survives only if the callbacks keep it too (`pot_zero_survives`, `pot_zero_refuted`).
+  `pot == 0` survives if the callbacks keep it too (`pot_zero_survives`), but not from that
+  invariant alone (`pot_zero_refuted`).
 -/
 
 namespace Solidity.Examples.CallPatternClients.SplitPayout
 open Solidity.CallPatterns MappingSum
-open Semantics (lookupBy setBy)
-
+open Semantics (lookupBy)
 /-! ## The contract -/
 /-- `split` requires each payment; `splitLoose` ignores both results. -/
 def SplitPayout : Contract := contract!{
@@ -48,14 +48,14 @@ def SplitPayout : Contract := contract!{
 /-- `split(a, b);` -/ def split := sumCall[SplitPayout]{ split }
 /-- `splitLoose(a, b);` -/ def splitLoose := sumCall[SplitPayout]{ splitLoose }
 
+variable {Γ : Ctx}
 abbrev St := State SplitPayout
 abbrev Pg := Prog SplitPayout
 abbrev Call := ValueCall SplitPayout
 abbrev Inv := StateInv SplitPayout
 /-- A `uint` declared. -/ abbrev word {Γ : Ctx} (σ : St Γ) (v : Word) : St (.val .uint :: Γ) :=
   σ.push (t := .val .uint) v
-/-- `bool ok;` -/
-abbrev noted {Γ : Ctx} (σ : St Γ) : St (.val .bool :: Γ) := σ.push (t := .val .bool) false
+/-- `bool ok;` -/ abbrev noted {Γ : Ctx} (σ : St Γ) : St (.val .bool :: Γ) := σ.push (t := .val .bool) false
 /-- The caller's `b` and `a`. -/ abbrev Params : Ctx := [.val .uint, .val .uint]
 /-- `okA`, `rest`, `half`, `old`, `b`, `a`. -/
 abbrev Frame : Ctx := .val .bool :: .val .uint :: .val .uint :: .val .uint :: Params
@@ -65,10 +65,8 @@ def firstCall : Call Frame :=
 /-- `(okB, ) = b.call{value: rest}("");`, as the goal's value call. -/
 def secondCall : Call (.val .bool :: Frame) :=
   ⟨.here, .local (.there (.there (.there (.there (.there .here))))), .local (.there (.there .here))⟩
-
 /-- `require` of the newest local, in the strict version only. -/
-abbrev guarded {Γ Δ : Ctx} (strict : Bool) (P : Pg (.val .bool :: Γ) Δ) :
-    Pg (.val .bool :: Γ) Δ :=
+abbrev guarded {Γ Δ : Ctx} (strict : Bool) (P : Pg (.val .bool :: Γ) Δ) : Pg (.val .bool :: Γ) Δ :=
   if strict then .cons (.require (.simple (.local .here))) P else P
 /-- From `bool okB;` to the end. -/ abbrev second (strict : Bool) : Pg Frame (.val .bool :: Frame) :=
   .cons (.declLocal .bool (.fresh "se" 7) none) <| .cons secondCall.stmt <| guarded strict .nil
@@ -86,10 +84,8 @@ abbrev callOf (f : Name) (strict : Bool) : Stmt SplitPayout Params Params :=
   .call f ((Args.nil.snoc .uint (.fresh "se" 1) (.simple (.local (.there .here)))).snoc .uint
     (.fresh "se" 2) (.simple (.local .here))) (.rets .nil) (code strict)
 
-/-- The two value calls of the source are `firstCall` and `secondCall`. -/
+/-- `split` as the callback proofs read it: its value calls are `firstCall` and `secondCall`. -/
 theorem split_code : split = .cons (callOf "split" true) .nil := rfl
-theorem splitLoose_code : splitLoose = .cons (callOf "splitLoose" false) .nil := rfl
-
 /-! ## The two parts -/
 def half (p : Word) : Word :=
   ⟨p.1 / 2, decide_eq_true (by have := word_bounds p; unfold Semantics.uintBound at this; omega)⟩
@@ -100,10 +96,7 @@ theorem parts_add (p : Word) : (half p).1 + (rest p).1 = p.1 := by simp only [ha
 /-- An odd pot: the second recipient gets the odd wei, so twice the first part is not the pot. -/
 theorem parts_odd {p : Word} (odd : p.1 % 2 = 1) :
     (rest p).1 = (half p).1 + 1 ∧ 2 * (half p).1 = p.1 - 1 := by simp only [half, rest]; omega
-
 /-! ## One payment -/
-section
-variable {Γ : Ctx}
 /-- The contract's address. -/ abbrev me (σ : St Γ) : Word := σ.tx.selfAddress
 /-- A call's recipient. -/ abbrev dst (call : Call Γ) (σ : St Γ) : Word := call.recipient.evalT σ
 /-- A call's amount. -/ abbrev amt (call : Call Γ) (σ : St Γ) : Word := call.amount.evalT σ
@@ -121,18 +114,15 @@ def spent (σ : St Γ) (to amount : Word) : Int := if to = me σ then 0 else amo
 theorem pay_ledger (σ : St Γ) (to amount x : Word) :
     ledger (σ.pay to amount.1) x = ledger σ x - share σ to amount x := by
   unfold ledger share State.pay; simp only [← Subtype.ext_iff]
-  by_cases h : to = me σ <;> by_cases e : x = to
-  all_goals first | subst e | skip
-  all_goals simp_all [Semantics.lookupBy_setBy_self, Semantics.lookupBy_setBy_ne]
+  by_cases h : to = me σ <;> by_cases e : x = to <;> (try subst e) <;>
+    simp_all [Semantics.lookupBy_setBy_self, Semantics.lookupBy_setBy_ne]
 /-- The funds after a call that answered `ok`: its payment is booked, or nothing is. -/
 def settle (σ : St Γ) (to amount : Word) (ok : Bool) : St Γ := { σ with
     net := if ok = true then (σ.pay to amount.1).net else σ.net
     selfBalance := if ok = true then (σ.pay to amount.1).selfBalance else σ.selfBalance }
 theorem settle_ledger (σ : St Γ) (to amount : Word) (ok : Bool) (x : Word) :
     ledger (settle σ to amount ok) x = ledger σ x - if ok = true then share σ to amount x else 0 := by
-  cases ok
-  · exact (Int.sub_zero _).symm
-  · exact pay_ledger σ to amount x
+  cases ok <;> first | exact (Int.sub_zero _).symm | exact pay_ledger σ to amount x
 theorem settle_balance (σ : St Γ) (to amount : Word) : (settle σ to amount (σ.canPay to amount)).selfBalance.1 =
     σ.selfBalance.1 - if σ.canPay to amount = true then spent σ to amount else 0 := by
   cases h : σ.canPay to amount
@@ -150,8 +140,6 @@ theorem call_run (call : Call Γ) (σ : St Γ) : call.stmt.run σ = .ok
       ⟨(settle σ (dst call σ) (amt call σ) ok).setLocal call.success ok, List.prefix_refl _⟩ := by
     cases ok <;> rfl
   exact both _
-end
-
 /-! ## The run without callbacks -/
 /-- The two recipients. -/ abbrev a (σ : St Params) : Word := σ.env.2.1
 @[inherit_doc a] abbrev b (σ : St Params) : Word := σ.env.1
@@ -232,38 +220,68 @@ theorem code_run (σ : St Params) (strict : Bool) :
   · rw [guarded_run, h₂]
     show Except.map _ (if (!strict || okA σ) = true then _ else _) = _
     cases strict <;> cases okA σ <;> cases okB σ <;> rfl
-theorem call_code_run (f : Name) (σ : St Params) (strict : Bool) :
-    Prog.run σ (.cons (callOf f strict) .nil) = if (!strict || okA σ && okB σ) = true then
-      .ok ⟨bothPaid σ, List.prefix_refl _⟩ else .error .revert := by
-  have call : (callOf f strict).run σ = (Prog.run σ (code strict)).map fun o =>
-      ⟨o.st.withEnv (TEnv.wk o.ext _ σ.env), o.ext⟩ := by
-    show (Except.bind (Prog.run σ (code strict)) _ : TRes _) = _; cases Prog.run σ (code strict) <;> rfl
-  show TRun.seq (callOf f strict).runR TRun.nil σ = _
-  unfold TRun.seq; rw [show (callOf f strict).runR σ = _ from call, code_run]
+/-- A call of either function from any frame `ρ`, with its result list empty or absent. -/
+theorem call_code_run {Γ : Ctx} {f : Name} (σ : St Params) (ρ : TEnv SplitPayout σ.H Γ) (strict : Bool)
+    {args : Args SplitPayout Γ Params} {ret : CallRet Γ [] Γ} (hr : ret = .rets .nil ∨ ret = .none)
+    (h : args.evalT (σ.withEnv ρ) = .ok σ.env) :
+    Prog.run (σ.withEnv ρ) (.cons (.call f args ret (code strict)) .nil) =
+      if (!strict || okA σ && okB σ) = true then .ok ⟨(bothPaid σ).withEnv ρ, List.prefix_refl _⟩
+      else .error .revert := by
+  have call : (Stmt.call f args ret (code strict)).run (σ.withEnv ρ) = (Prog.run σ (code strict)).map
+      fun o => ⟨o.st.withEnv (TEnv.wk o.ext _ ρ), o.ext⟩ := by
+    rcases hr with rfl | rfl <;> show (Except.bind (args.evalT _) _ : TRes _) = _ <;> rw [h] <;>
+      show (Except.bind (Prog.run σ (code strict)) _ : TRes _) = _ <;>
+      cases Prog.run σ (code strict) <;> rfl
+  show TRun.seq (Stmt.call f args ret (code strict)).runR TRun.nil _ = _
+  unfold TRun.seq; rw [show (Stmt.call f args ret (code strict)).runR _ = _ from call, code_run]
   cases !strict || okA σ && okB σ
   · rfl
-  · show Except.ok (⟨(after σ).withEnv (TEnv.wk _ _ σ.env), _⟩ : Out SplitPayout σ.H Params) = _
+  · show Except.ok (⟨(after σ).withEnv (TEnv.wk _ _ ρ), _⟩ : Out SplitPayout σ.H Γ) = _
     rw [TEnv.wk_self]; rfl
-
 /-! ## Results without callbacks -/
+theorem bothPaid_eq {σ : St Params} (h : (okA σ && okB σ) = true) :
+    bothPaid σ = ((cleared σ).pay (a σ) (fst σ).1).pay (b σ) (snd σ).1 := by
+  obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.1 h; unfold bothPaid firstPaid; rw [ha, hb]; rfl
 /-- **`split`, exactly**: `pot` is 0 and both payments are booked, or the call reverts. -/
 theorem split_exact (σ : St Params) : Prog.run σ split = if (okA σ && okB σ) = true then
       .ok ⟨((cleared σ).pay (a σ) (fst σ).1).pay (b σ) (snd σ).1, List.prefix_refl _⟩ else .error .revert := by
-  rw [split_code, call_code_run]
-  cases ha : okA σ <;> cases hb : okB σ <;> try rfl
-  simp only [bothPaid, firstPaid, ha, hb]; rfl
+  refine (call_code_run σ σ.env true (.inl rfl) rfl).trans ?_
+  by_cases h : (okA σ && okB σ) = true
+  · have same : ∀ τ (_ : bothPaid σ = τ) (e : σ.H <+: τ.H), (Except.ok ⟨bothPaid σ, List.prefix_refl _⟩ :
+        TRes (Out SplitPayout σ.H Params)) = .ok ⟨τ, e⟩ := by rintro _ rfl _; rfl
+    rw [if_pos h]; exact (if_pos h).trans (same _ (bothPaid_eq h) _)
+  · rw [if_neg h]; exact if_neg h
 /-- `splitLoose` always returns. -/
-theorem splitLoose_run (σ : St Params) : Prog.run σ splitLoose = .ok ⟨bothPaid σ, List.prefix_refl _⟩ := by
-  rw [splitLoose_code, call_code_run]; rfl
-/-- The persistent state after the transaction: a halted run is rolled back. -/
-def settled (σ : St Params) (P : Pg Params Params) : Lifetime.World SplitPayout :=
-  match Prog.run σ P with | .ok o => .ofState o.st | .error _ => .ofState σ
-/-- **Both payments and `pot = 0`, or nothing changes.** -/
-theorem split_all_or_nothing (σ : St Params) :
-    settled σ split = .ofState (((cleared σ).pay (a σ) (fst σ).1).pay (b σ)
-      (snd σ).1) ∨ Prog.run σ split = .error .revert ∧ settled σ split = .ofState σ := by
-  unfold settled; rw [split_exact]
-  cases okA σ && okB σ <;> first | exact .inl rfl | exact .inr ⟨rfl, rfl⟩
+theorem splitLoose_run (σ : St Params) : Prog.run σ splitLoose = .ok ⟨bothPaid σ, List.prefix_refl _⟩ :=
+  call_code_run σ σ.env false (.inl rfl) rfl
+/-- The arguments `x, y`. -/ abbrev constants (p : Word × Word) : Args SplitPayout [] Params :=
+  (Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit p.1.1 p.1.2))).snoc .uint (.fresh "se" 2) (.simple (.lit p.2.1 p.2.2))
+/-- The contract with `split(x, y);` as its transactions. -/
+def system : Lifetime.System SplitPayout Unit (Word × Word) where
+  deploy _ := .nil
+  call p := .cons (.call "split" (constants p) .none (code true)) .nil
+example : system.call (⟨1, rfl⟩, ⟨2, rfl⟩) = sol[SplitPayout]{ split(1, 2); } := rfl
+/-- **Both payments and `pot = 0`, or nothing changes**: an accepted zero-value transaction `split(x, y);`
+commits exactly that, or is rolled back to the world before it, at the transaction's time. -/
+theorem split_all_or_nothing {s t : Lifetime.World SplitPayout} {tx : TTx} {x y : Word}
+    (ok : s.accepts tx) (zero : tx.msgValue.1 = 0) :
+    let σ : St Params := { s.observe with tx }.withEnv (Δ := Params) (y, x, ())
+    Lifetime.Step system s (.call (x, y) tx) t ↔ t = if (okA σ && okB σ) = true then
+      .ofState (((cleared σ).pay x (fst σ).1).pay y (snd σ).1) else s.atTime tx.timestamp := by
+  intro σ
+  have run : system.run s (x, y) tx = if (okA σ && okB σ) = true then
+      .ok (.ofState (bothPaid σ)) else .error .revert := by
+    unfold Lifetime.System.run; rw [Lifetime.World.enter_zero s tx zero, zero]
+    refine (congrArg (Except.bind · fun o => .ok (Lifetime.World.ofState o.st)) (call_code_run (Γ := [])
+      (f := "split") (args := constants (x, y)) σ () true (.inr rfl) rfl)).trans ?_
+    show Except.bind (if (okA σ && okB σ) = true then _ else _) _ = _; cases okA σ && okB σ <;> rfl
+  by_cases h : (okA σ && okB σ) = true
+  · rw [if_pos h] at run ⊢; rw [bothPaid_eq h] at run
+    refine ⟨fun step => ?_, fun e => e ▸ .commit ok trivial run⟩
+    cases step with | commit _ _ r => exact Except.ok.inj (r.symm.trans run) | rollback _ _ r => cases r.symm.trans run
+  · rw [if_neg h] at run ⊢
+    refine ⟨fun step => ?_, fun e => e ▸ .rollback ok trivial run (.inl rfl)⟩
+    cases step with | commit _ _ r => cases r.symm.trans run | rollback => rfl
 /-- `pot`, every ledger entry and the balance after both calls, whatever they answered. -/
 theorem bothPaid_funds (σ : St Params) : (pot (bothPaid σ)).1 = 0 ∧
     (∀ x, ledger (bothPaid σ) x = ledger σ x - (if okA σ = true then share σ (a σ) (fst σ) x else 0)
@@ -279,16 +297,14 @@ theorem bothPaid_funds (σ : St Params) : (pot (bothPaid σ)).1 = 0 ∧
 theorem split_funds {σ : St Params} {o} (run : Prog.run σ split = .ok o) : (pot o.st).1 = 0 ∧
     (∀ x, ledger o.st x = ledger σ x - share σ (a σ) (fst σ) x - share σ (b σ) (snd σ) x) ∧
     o.st.selfBalance.1 = σ.selfBalance.1 - spent σ (a σ) (fst σ) - spent σ (b σ) (snd σ) := by
-  rw [split_code, call_code_run] at run
-  have h := bothPaid_funds σ
-  cases ha : okA σ <;> cases hb : okB σ <;> rw [ha, hb] at run <;> cases run
-  rw [ha, hb] at h; exact h
+  rw [split_exact] at run; split at run <;> cases run; rename_i ok
+  have h := bothPaid_funds σ; rw [bothPaid_eq ok] at h
+  obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.1 ok; rw [ha, hb] at h; exact h
 /-- With neither recipient the contract, exactly the old pot leaves, odd or even. -/
 theorem split_pays_pot {σ : St Params} {o} (run : Prog.run σ split = .ok o)
     (ha : a σ ≠ me σ) (hb : b σ ≠ me σ) : o.st.selfBalance.1 = σ.selfBalance.1 - (pot σ).1 := by
   have h := (split_funds run).2.2; have := parts σ
   unfold spent at h; rw [if_neg ha, if_neg hb] at h; omega
-
 /-! ## Equal recipients, and the contract as a recipient -/
 /-- **`a == b`**: the one recipient is booked the whole pot. -/
 theorem same_recipient {σ : St Params} {o} (run : Prog.run σ split = .ok o)
@@ -296,8 +312,8 @@ theorem same_recipient {σ : St Params} {o} (run : Prog.run σ split = .ok o)
   have h := (split_funds run).2.1 (a σ); have := parts σ
   unfold share at h; rw [if_pos ⟨rfl, ha⟩, if_pos ⟨same, same ▸ ha⟩] at h; omega
 /-- **The contract as a recipient**: `pot` is 0, a part sent to the contract never leaves it and is
-booked nowhere; only the other part is paid. In the model `tx.ext` alone decides whether a call
-succeeds; on chain this contract, which has no `receive`, would refuse its own payment. -/
+booked nowhere; only the other part is paid. In the model a funded call succeeds if `tx.ext` accepts
+it; on chain this contract, which has no `receive`, would refuse its own payment. -/
 theorem self_recipient {σ : St Params} {o} (run : Prog.run σ split = .ok o) :
     (pot o.st).1 = 0 ∧ (a σ = me σ → b σ ≠ me σ → o.st.selfBalance.1 = σ.selfBalance.1 - (snd σ).1 ∧
       ∀ x, ledger o.st x = ledger σ x - share σ (b σ) (snd σ) x) ∧
@@ -307,7 +323,6 @@ theorem self_recipient {σ : St Params} {o} (run : Prog.run σ split = .ok o) :
   obtain ⟨h0, hl, h⟩ := split_funds run
   refine ⟨h0, fun ha hb => ⟨?_, fun x => ?_⟩, fun ha hb => ⟨?_, fun x => ?_⟩, fun ha hb => ⟨?_, fun x => ?_⟩⟩ <;>
     first | (rw [h]; simp [spent, ha, hb]; done) | (rw [hl]; simp [share, ha, hb]; done)
-
 /-! ## Ignoring the results -/
 /-- **`splitLoose`, the four outcomes**, with neither recipient the contract: `pot` is 0 in each,
 and what leaves is the pot, `a`'s part, `b`'s part or nothing. -/
@@ -323,8 +338,7 @@ theorem loose_outcomes {σ : St Params} {o} (run : Prog.run σ splitLoose = .ok 
     | false, false => o.st.selfBalance.1 = σ.selfBalance.1 ∧ ∀ x, ledger o.st x = ledger σ x := by
   rw [splitLoose_run] at run; cases run
   obtain ⟨h0, hl, h⟩ := bothPaid_funds σ; have hp := parts σ
-  refine ⟨h0, ?_⟩
-  unfold spent at h; rw [if_neg ha, if_neg hb] at h
+  refine ⟨h0, ?_⟩; unfold spent at h; rw [if_neg ha, if_neg hb] at h
   cases ha : okA σ <;> cases hb : okB σ <;>
     simp only [ha, hb, Bool.false_eq_true, if_false, if_true, Int.sub_zero] at h hl ⊢ <;>
     exact ⟨by omega, hl⟩
@@ -338,17 +352,13 @@ def refuses (n m : Word) : Semantics.ExtKey × Semantics.ExtResult := (sendKey n
 example : let (noA, noB) := (refuses ⟨1, rfl⟩ ⟨3, rfl⟩, refuses ⟨2, rfl⟩ ⟨4, rfl⟩)
     [[], [noB], [noA], [noA, noB]].map (fun e =>
       (okA (demo e), okB (demo e), (bothPaid (demo e)).selfBalance.1, (pot (bothPaid (demo e))).1)) =
-    [(true, true, 3, 0), (true, false, 7, 0), (false, true, 6, 0), (false, false, 10, 0)] := by
-  decide +kernel
+    [(true, true, 3, 0), (true, false, 7, 0), (false, true, 6, 0), (false, false, 10, 0)] := by decide +kernel
 /-- **Refuted**: that `splitLoose` pays out the whole pot. -/
 theorem loose_pays_pot_refuted : ¬ ∀ (σ : St Params) (o), a σ ≠ me σ → b σ ≠ me σ →
     Prog.run σ splitLoose = .ok o → o.st.selfBalance.1 = σ.selfBalance.1 - (pot σ).1 := fun claim =>
-  absurd (claim (demo [refuses ⟨1, rfl⟩ ⟨3, rfl⟩]) _ (by decide) (by decide) (splitLoose_run _))
-    (by decide +kernel)
-
+  absurd (claim (demo [refuses ⟨1, rfl⟩ ⟨3, rfl⟩]) _ (by decide) (by decide) (splitLoose_run _)) (by decide +kernel)
 /-! ## With callbacks: the program -/
-section
-variable {Γ Δ : Ctx} {J : Inv} {σ : St Γ} {call : Call Γ} {P : Pg Γ Δ} {Q : St Δ → Prop}
+variable {Δ : Ctx} {J : Inv} {σ : St Γ} {call : Call Γ} {P : Pg Γ Δ} {Q : St Δ → Prop}
 theorem transfer_paid {paid} (h : leaves call σ = .ok paid) :
     accepts call σ = true ∧ paid = ⟨paidBy call σ, List.prefix_refl _⟩ := by
   unfold leaves at h; rw [PaymentWitness.transfer_run] at h
@@ -356,7 +366,7 @@ theorem transfer_paid {paid} (h : leaves call σ = .ok paid) :
 theorem afterC_step {Ξ : Ctx} {s : Stmt SplitPayout Γ Ξ} {P : Pg Ξ Δ} {o : Out SplitPayout σ.H Ξ}
     (h : s.run σ = .ok o) (hf : s.forksIn J.pay = false) (k : AfterC J o.st P Q) :
     AfterC J σ (.cons s P) Q :=
-  .cons fun _ he => by rw [he.eq_run_of_forksIn hf, h]; exact k
+  .det hf fun _ ho => by cases ho.symm.trans ((congrFun (Stmt.runR_eq s) σ).symm.trans h); exact k
 theorem afterC_call (exit : accepts call σ = true → J.at (paidBy call σ))
     (resume : ∀ st nt sb, J.at (σ.havoc st nt sb) →
       AfterC J ((σ.havoc st nt sb).setLocal call.success (true : Bool)) P Q)
@@ -375,9 +385,7 @@ theorem reaches_call (st nt sb) (hc : accepts call σ = true)
     (exit : J.at (paidBy call σ)) (resume : J.at (σ.havoc st nt sb))
     (k : Reaches J ((σ.havoc st nt sb).setLocal call.success (true : Bool)) P Q) :
     Reaches J σ (.cons call.stmt P) Q :=
-  have ran := (PaymentWitness.transfer_run σ call.recipient call.amount).trans (if_pos hc)
-  .cons (.sendResume (Bool.or_true _) ran exit resume) k
-end
+  .cons (.sendResume (Bool.or_true _) ((PaymentWitness.transfer_run σ _ _).trans (if_pos hc)) exit resume) k
 /-- **What `split` keeps when each payment may call back**: an invariant that holds after the first
 payment and that the second payment keeps. -/
 theorem split_callback (J : Inv) (σ : St Params)
@@ -416,8 +424,7 @@ theorem first_payment_survives (σ : St Params) (pay : Bool) (ha : a σ ≠ me �
     show ledger (t.pay _ _) _ = _
     rw [pay_ledger]; unfold share; rw [if_neg fun h => hb h.1.symm]; exact (Int.sub_zero _).trans h.2
 /-- **What does not**: under that invariant alone a callback may leave any `pot`. -/
-theorem pot_zero_refuted : ¬ AfterC (keepsA (demo []) (· = ·) true) (demo []) split
-    (fun t => (pot t).1 = 0) := by
+theorem pot_zero_refuted : ¬ AfterC (keepsA (demo []) (· = ·) true) (demo []) split (fun t => (pot t).1 = 0) := by
   refine Reaches.refutes (Q := fun t => (pot t).1 = 5) ?_ fun t h => by rw [h]; decide
   rw [split_code]; refine Reaches.inline rfl ?_
   refine .det rfl (read_run (demo [])) <| .det rfl (clear_run (demo []) _) <|
@@ -427,10 +434,7 @@ theorem pot_zero_refuted : ¬ AfterC (keepsA (demo []) (· = ·) true) (demo [])
   refine .det rfl rfl <| .det rfl rfl <| reaches_call (potCell ⟨5, rfl⟩) [(⟨1, rfl⟩, -3)] ⟨3, rfl⟩
       (by decide +kernel) ⟨rfl, by decide +kernel⟩ ⟨rfl, by decide +kernel⟩ ?_
   exact .det rfl rfl <| .nil fun v hv => .nil (by unfold pot; rw [hv]; rfl)
-
 /-! ## With callbacks: the accounting clause of the goal, call by call -/
-section
-variable {Γ : Ctx}
 /-- The state after a call that answered `ok` and left the storage `st`. -/
 def booked (call : Call Γ) (σ : St Γ) (ok : Bool) (st : Storage SplitPayout) : St Γ :=
   ((settle σ (dst call σ) (amt call σ) ok).withStorage st).setLocal call.success ok
@@ -449,7 +453,6 @@ theorem premises_met (call : Call Γ) (σ : St Γ) : ∃ J : Inv,
   refine ⟨⟨fun t => t.net = paid.net ∧ t.selfBalance = paid.selfBalance, true⟩, fun _ h => ?_, fun p hp => ?_⟩
   · obtain ⟨_, rfl⟩ := transfer_paid h; exact ⟨rfl, rfl⟩
   · cases List.mem_singleton.1 hp; intro _ st nt sb h hj; obtain ⟨_, rfl⟩ := transfer_paid h; exact hj
-end
 /-- **The first booking survives the second call** when each call has its own invariant and its own
 `balanceAccounting` premise: from `split`'s frame before the first call, every entry is what the two
 answers `x` and `y` say (`split` goes on only if they are `true`). -/
@@ -483,10 +486,7 @@ theorem one_invariant {J : Inv} {σ : St Frame} {paid₁}
   refine Classical.or_iff_not_imp_left.2 fun hb => ?_
   have hl := pay_ledger τ y σ.env.2.1 y
   unfold share at hl; rw [if_pos ⟨rfl, hb⟩] at hl
-  have : ledger τ y - σ.env.2.1.1 = ledger τ y :=
-    hl.symm.trans (congrArg (fun n => (lookupBy y n).getD 0) same)
-  omega
-
+  have : _ = ledger τ y := hl.symm.trans (congrArg (fun n => (lookupBy y n).getD 0) same); omega
 /-! ## Axioms -/
 open Lean Elab Command in
 run_elab do for name in [``split_exact, ``split_all_or_nothing, ``parts_add, ``parts_odd, ``same_recipient,
