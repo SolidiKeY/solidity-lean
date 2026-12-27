@@ -1,0 +1,8 @@
+{
+ "Solidity/Examples/MutationKills/SmtRefute.lean:Solidity.Examples.MutationKills.SmtRefute.leafFormula_imp": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SmtRefute.lean:Solidity.Examples.MutationKills.SmtRefute.leafFormula_wellFormed": [
+  "propext"
+ ]
+}

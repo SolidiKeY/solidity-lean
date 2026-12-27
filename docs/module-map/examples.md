@@ -418,6 +418,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/BackendFailurePackets.lean` | [mutation-kills-backend-failure-packets.md](examples.d/mutation-kills-backend-failure-packets.md) |  |
 | `Examples/MutationKills/YulWorld.lean` | [mu-yul-world.md](examples.d/mu-yul-world.md) |  |
 | `Examples/MutationKills/IrEvaluator.lean` | [mu-ir-evaluator.md](examples.d/mu-ir-evaluator.md) |  |
+| `Examples/MutationKills/SmtRefute.lean` | [mutation-kills-smt-refute.md](examples.d/mutation-kills-smt-refute.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
