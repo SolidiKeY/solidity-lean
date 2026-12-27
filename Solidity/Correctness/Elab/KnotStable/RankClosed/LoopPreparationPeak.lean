@@ -24,7 +24,6 @@ private theorem mapM_projected {α : Type} (src : α → RawExpr) {F : α → Ex
 private theorem mapM_args {F : RawExpr → Except String RawExpr} {xs ys : List RawExpr}
     (keep : ∀ a ∈ xs, ∀ b, F a = .ok b → g b ≤ g a) (run : xs.mapM F = .ok ys) : ArgsLE g ys xs := by
   simpa only [List.map_id] using mapM_projected id keep run
-
 /-- Monotonicity when rebuilding a constructor from bounded children. -/
 structure Constructors (g : RawExpr → Nat) : Prop where
   field' : ∀ f a b, g b ≤ g a → g (.field b f) ≤ g (.field a f)
@@ -61,9 +60,7 @@ private theorem mapMFuel_keep (L : Constructors g) {F : RawExpr → Except Strin
         | (obtain ⟨b, hb, run⟩ := bind_ok run; have := ih _ _ hb)
         | (obtain ⟨bs, hs, run⟩ := bind_ok run
            have := mapM_args (fun a _ b => ih a b) hs)
-      cases run
-      rebuild L
-
+      cases run <;> rebuild L
 /-- The two root rewrites of named-argument ordering. -/
 structure OrderTerms (g : RawExpr → Nat) : Prop where
   modular : ∀ f op a b k, ModOp.ofName? f = some op →
@@ -81,6 +78,26 @@ theorem orderNamed_keep (L : Constructors g) (O : OrderTerms g) (funs : List (Na
   all_goals repeat' first | simp only [pure_bind] at hb | split at hb
   all_goals cases hb <;>
     first | exact O.modular _ _ _ _ _ (by assumption) | exact O.select _ _ _ _ | exact Nat.le_refl _
+private theorem keepBlocks {s out : RawStmt} (h : out.blocks = s.blocks) :
+    ∀ b ∈ out.blocks, peaks g b ≤ peak g s :=
+  fun b hb => peaks_le.mpr fun t ht =>
+    peaks_le.mp ((peak_le.mp (Nat.le_refl (peak g s))).2 b (h ▸ hb)) t ht
+private theorem mapExprs_own {F : RawExpr → Except String RawExpr} (keep : Keeps g F)
+    {s out : RawStmt} (run : s.mapExprsM F = .ok out) {n : Nat}
+    (input : ∀ e ∈ s.exprs, g e ≤ n) (e : RawExpr) (he : e ∈ out.exprs) : g e ≤ n := by
+  simpa only [Nat.one_mul, Nat.add_zero] using RawStmt.mapExprsM_own_bound F s out run e he g 1 0 n
+    (by decide) input (fun a b h => by simpa only [Nat.one_mul, Nat.add_zero] using keep a b h)
+private theorem mapExprs_peak {F : RawExpr → Except String RawExpr} (keep : Keeps g F)
+    {s out : RawStmt} (run : s.mapExprsM F = .ok out) : peak g out ≤ peak g s :=
+  peak_le.mpr ⟨mapExprs_own keep run (peak_le.mp (Nat.le_refl (peak g s))).1,
+    keepBlocks (RawStmt.mapExprsM_blocks F s out run)⟩
+private theorem zip_args {α : Type} {F : α × RawExpr → Except String RawExpr}
+    {ts : List α} {xs ys : List RawExpr} (len : ts.length = xs.length)
+    (keep : ∀ p ∈ ts.zip xs, ∀ b, F p = .ok b → g b ≤ g p.2)
+    (run : (ts.zip xs).mapM F = .ok ys) : ArgsLE g ys xs := by
+  simpa only [List.map_snd_zip (Nat.le_of_eq len.symm)] using mapM_projected Prod.snd keep run
+private theorem ArgsLE.length_eq {as bs} (h : ArgsLE g bs as) : as.length = bs.length := by
+  induction h <;> simp_all
 variable [FreshNames] {C : Contract} {Γ : ECtx}
 /-- The two insertions made by implicit bytes conversion. -/
 structure ByteCasts (g : RawExpr → Nat) : Prop where
@@ -96,22 +113,6 @@ theorem toBytesAt_keep (B : ByteCasts g) (w : Option Nat) (o e out : RawExpr)
     | (cases run; exact B.widen _ _ _ (by assumption))
     | cases run
 
-omit [FreshNames] in
-private theorem keepBlocks {s out : RawStmt} (h : out.blocks = s.blocks) :
-    ∀ b ∈ out.blocks, peaks g b ≤ peak g s :=
-  fun b hb => peaks_le.mpr fun t ht =>
-    peaks_le.mp ((peak_le.mp (Nat.le_refl (peak g s))).2 b (h ▸ hb)) t ht
-omit [FreshNames] in
-private theorem mapExprs_own {F : RawExpr → Except String RawExpr} (keep : Keeps g F)
-    {s out : RawStmt} (run : s.mapExprsM F = .ok out) {n : Nat}
-    (input : ∀ e ∈ s.exprs, g e ≤ n) (e : RawExpr) (he : e ∈ out.exprs) : g e ≤ n := by
-  simpa only [Nat.one_mul, Nat.add_zero] using RawStmt.mapExprsM_own_bound F s out run e he g 1 0 n
-    (by decide) input (fun a b h => by simpa only [Nat.one_mul, Nat.add_zero] using keep a b h)
-omit [FreshNames] in
-private theorem mapExprs_peak {F : RawExpr → Except String RawExpr} (keep : Keeps g F)
-    {s out : RawStmt} (run : s.mapExprsM F = .ok out) : peak g out ≤ peak g s :=
-  peak_le.mpr ⟨mapExprs_own keep run (peak_le.mp (Nat.le_refl (peak g s))).1,
-    keepBlocks (RawStmt.mapExprsM_blocks F s out run)⟩
 private theorem bytesStmt_own (B : ByteCasts g) (keep : Keeps g (bytesPure C Γ))
     (s out : RawStmt) (success : bytesStmt C Γ s = .ok out) (y : RawExpr) (hy : y ∈ out.exprs)
     (n : Nat) (input : ∀ x ∈ s.exprs, g x ≤ n) : g y ≤ n := by
@@ -146,12 +147,6 @@ structure FunctionTerms (C : Contract) (Γ : ECtx) (g : RawExpr → Nat) : Prop 
   bytes24 : ∀ e, g (.call "bytes24" [e]) ≤ g e
   cast : ∀ T a b, encodeCallArg C Γ T a = .ok b → g b ≤ g a
   singleton : ∀ e, g (.tuple [e]) ≤ g e
-omit [FreshNames] in
-private theorem zip_args {α : Type} {F : α × RawExpr → Except String RawExpr}
-    {ts : List α} {xs ys : List RawExpr} (len : ts.length = xs.length)
-    (keep : ∀ p ∈ ts.zip xs, ∀ b, F p = .ok b → g b ≤ g p.2)
-    (run : (ts.zip xs).mapM F = .ok ys) : ArgsLE g ys xs := by
-  simpa only [List.map_snd_zip (Nat.le_of_eq len.symm)] using mapM_projected Prod.snd keep run
 private theorem fnReceiver_keep (L : Constructors g) (F : FunctionTerms C Γ g)
     {h out : RawExpr} (ih : ∀ a, a.nodes ≤ h.nodes → ∀ b, fnPure C Γ a = .ok b → g b ≤ g a)
     (k : RawExpr → Except String RawExpr)
@@ -182,13 +177,11 @@ private theorem fnField_keep (L : Constructors g) (B : ByteCasts g) (F : Functio
     · rename_i r f hr
       split at h
       · obtain ⟨b, hb, h⟩ := bind_ok h
-        cases h
-        exact Nat.le_trans (F.member _ _ _) (Nat.le_trans
+        cases h; exact Nat.le_trans (F.member _ _ _) (Nat.le_trans
           (L.field' _ _ _ (recv (Nat.le_refl _) hr _ hb)) (F.receiver _ _ _ hr))
       · cases h
     · obtain ⟨b, hb, h⟩ := bind_ok h
-      cases h
-      exact L.field' _ _ _ (child _ hb)
+      cases h; exact L.field' _ _ _ (child _ hb)
   split at run
   · rename_i member
     split at run
@@ -205,8 +198,7 @@ private theorem fnField_keep (L : Constructors g) (B : ByteCasts g) (F : Functio
       split at run
       · split at run
         · obtain ⟨b, hb, run⟩ := bind_ok run
-          cases run
-          exact Nat.le_trans (F.project m b member) (L.field' _ _ _ (child _ hb))
+          cases run; exact Nat.le_trans (F.project m b member) (L.field' _ _ _ (child _ hb))
         · simp only [pure_bind] at run; exact finish PUnit.unit run
       · simp only [pure_bind] at run; exact finish PUnit.unit run
   · simp only [pure_bind] at run; exact finish PUnit.unit run
@@ -327,7 +319,6 @@ theorem fnPure_keep (L : Constructors g) (B : ByteCasts g) (F : FunctionTerms C 
     all_goals cases run <;> rebuild L
 termination_by e.nodes
 decreasing_by assumption
-
 /-- The non-structural rewrites of byte expressions, at the rewritten children. -/
 structure ByteTerms (C : Contract) (Γ : ECtx) (g : RawExpr → Nat) : Prop where
   wrap : ∀ a, g (.call "bytes" [a]) ≤ g a
@@ -340,19 +331,36 @@ structure ByteTerms (C : Contract) (Γ : ECtx) (g : RawExpr → Nat) : Prop wher
             else .call (tyName .uint (8 * n)) [.binop .shr a (.num (8 * (m - n)))]
         | none => .call (tyName .uint (8 * n)) [a]) : Except String RawExpr) = .ok out →
     g out ≤ g (.call f [a])
-  mark : ∀ f (as bs : List RawExpr), as.length = bs.length →
-    let mark := fun o a => match bytesOf? C Γ o with
-      | some n => RawExpr.call (abiBytesMark n) [a]
-      | none => a
-    g (.call f ((as.zip bs).map fun (o, a) => match o, a with
-      | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun (x, y) => mark x y)
-      | _, _ => mark o a)) ≤ g (.call f bs)
+  mark : ∀ n a, g (.call (abiBytesMark n) [a]) ≤ g a
   byteIndex : ∀ n b i y, bytesAt n b i = .ok y → g y ≤ g (.index b i)
   hash : ∀ a, g (.call "keccak256" [a]) ≤ g a
   complement : ∀ n a, g (.binop .subW (.num (2 ^ (8 * n) - 1)) a) ≤ g (.unop .bnot a)
-omit [FreshNames] in
-private theorem ArgsLE.length_eq {as bs} (h : ArgsLE g bs as) : as.length = bs.length := by
-  induction h <;> simp_all
+private theorem markArgs_keep (L : Constructors g) (D : ByteTerms C Γ g)
+    {os vs : List RawExpr} (run : os.mapM (bytesPure C Γ) = .ok vs) :
+    let mark := fun o a => match bytesOf? C Γ o with
+      | some n => RawExpr.call (abiBytesMark n) [a]
+      | none => a
+    ArgsLE g ((os.zip vs).map fun (o, a) => match o, a with
+      | .tuple ts, .tuple us => .tuple ((ts.zip us).map fun (x, y) => mark x y)
+      | _, _ => mark o a) vs := by
+  intro mark
+  have one (o a : RawExpr) : g (mark o a) ≤ g a := by
+    dsimp only [mark]; split <;> first | exact D.mark _ _ | exact Nat.le_refl _
+  induction os generalizing vs with
+  | nil => cases run; exact .nil
+  | cons o os ih =>
+    rw [List.mapM_cons] at run
+    obtain ⟨a, ha, run⟩ := bind_ok run
+    obtain ⟨as, hs, run⟩ := bind_ok run
+    cases run; refine .cons ?_ (ih hs)
+    dsimp -zeta only
+    split <;> try exact one _ _
+    rw [bytesPure_tuple] at ha
+    obtain ⟨rs, hr, ha⟩ := bind_ok ha
+    cases ha
+    have len := (mapM_args (g := fun _ => 0) (fun _ _ _ _ => Nat.le_refl _) hr).length_eq
+    exact L.tuple _ _ (zip_args (F := fun p => pure (mark p.1 p.2)) len
+      (fun p _ b hb => by cases hb; exact one p.1 p.2) (by rw [List.mapM_pure]; rfl))
 private theorem bytesCall_keep (L : Constructors g) (B : ByteCasts g) (D : ByteTerms C Γ g)
     {f args out} (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes →
       ∀ b, bytesPure C Γ a = .ok b → g b ≤ g a)
@@ -375,8 +383,7 @@ private theorem bytesCall_keep (L : Constructors g) (B : ByteCasts g) (D : ByteT
         · cases h; exact Nat.le_refl _
         · simp only [pure_bind] at h
           obtain ⟨cs, hc, h⟩ := bind_ok h
-          cases h
-          apply L.call
+          cases h; apply L.call
           apply zip_args (xs := bs) ?_ (fun p _ b hb => toBytesAt_keep B _ _ _ b hb) hc
           have same : d.params.length = args.length := by
             exact Decidable.not_not.mp (fun hn => ‹¬(d.params.length != args.length) = true› (bne_iff_ne.mpr hn))
@@ -385,7 +392,7 @@ private theorem bytesCall_keep (L : Constructors g) (B : ByteCasts g) (D : ByteT
     have abiKeep (u : PUnit) (h : abi u = .ok out) : g out ≤ g (.call f bs) := by
       dsimp -zeta only [abi] at h
       split at h
-      · cases h; exact D.mark _ _ _ le.length_eq
+      · cases h; exact L.call _ _ _ (markArgs_keep L D hs)
       · simp only [pure_bind] at h; exact userKeep PUnit.unit h
     apply Nat.le_trans ?_ (L.call _ _ _ le)
     cases hty : bytesTy? f with
@@ -482,7 +489,6 @@ theorem bytesPure_keep (L : Constructors g) (B : ByteCasts g) (D : ByteTerms C �
     all_goals cases run <;> rebuild L
 termination_by e.nodes
 decreasing_by assumption
-
 /-- All three successful passes of loop preparation preserve the statement peak. -/
 theorem passesKeep (L : Constructors g) (O : OrderTerms g) (F : FunctionTerms C Γ g)
     (B : ByteCasts g) (D : ByteTerms C Γ g) (sc : ElabScope) (s : RawStmt) :
@@ -490,5 +496,4 @@ theorem passesKeep (L : Constructors g) (O : OrderTerms g) (F : FunctionTerms C 
   rintro out ⟨named, fn, hn, hf, hb⟩
   exact Nat.le_trans (bytesStmt_peak B (bytesPure_keep L B D) hb)
     (Nat.le_trans (mapExprs_peak (fnPure_keep L B F) hf) (mapExprs_peak (orderNamed_keep L O _) hn))
-
 end Solidity.ElabKnotLaws.RankClosed.LoopPreparationPeak
