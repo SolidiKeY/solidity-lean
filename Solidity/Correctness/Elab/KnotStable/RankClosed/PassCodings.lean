@@ -17,8 +17,10 @@ lifts that to nested statements, treats the passes before loop lowering, and dis
   statement's `peak`. This is `≤`; the strict inequality of that field is not proved.
 * `coding_conditions`: the conditions hold for `OutputCodings.count u`, the most that calls charge
   by `u` along one path of an expression, if `u` charges only `codingNames`: the encoders and
-  decoders, `ecrecover` and `erc7201`. `codingIn_conditions` has a name declared in scope free.
-* `codings_loop_step`: `loop_step` at `OutputCodings.codings`, with no hypothesis on the passes.
+  decoders, `ecrecover` and `erc7201`. `codingIn_conditions` has every name declared in scope free
+  (`codingIn_declared`).
+* `count_loop_step`: `loop_step` at such a count, with no hypothesis on the passes;
+  `codings_loop_step` is the case of `OutputCodings.codings`.
 
 The count is along a path because a sum over all calls (`LoopCodings.calls`) is **not** kept: the
 passes copy subexpressions.
@@ -190,10 +192,11 @@ theorem coding_unwritten {f : String} (hf : Written f) : f ∉ codingNames := fu
 theorem coding_conditions {u : String → Nat} (only : ∀ f, f ∉ codingNames → u f = 0) :
     Conditions (count u) := count_conditions fun f hf => only f (coding_unwritten hf)
 
-/-- As `OutputCodings.codingCost`, with `ecrecover` and `erc7201`: one for each of `codingNames` that
-`sc` does not declare as a function; `#sliceDecode` is no scoped name. -/
+/-- One for each of `codingNames` that `sc` does not declare as a function. `OutputCodings.codingCost`
+differs in two ways: it leaves out `ecrecover` and `erc7201`, and it counts `#sliceDecode`, which no
+source can declare, in every scope. -/
 def codingIn (sc : ElabScope) (f : String) : Nat :=
-  if codingNames.contains f && (f == "#sliceDecode" || sc.funs.all (·.1 != f)) then 1 else 0
+  if codingNames.contains f && sc.funs.all (·.1 != f) then 1 else 0
 
 /-- **The conditions hold for the encoders and decoders, with a name declared in scope free.** -/
 theorem codingIn_conditions (sc : ElabScope) : Conditions (count (codingIn sc)) :=
@@ -201,15 +204,29 @@ theorem codingIn_conditions (sc : ElabScope) : Conditions (count (codingIn sc)) 
     have : codingNames.contains f = false := Bool.eq_false_iff.mpr (hf <| List.contains_iff_mem.mp ·)
     simp only [codingIn, this, Bool.false_and, Bool.false_eq_true, if_false]
 
-/-- **The loop step at `codings`, with nothing assumed of the passes**: every statement that a
-prepared source loop is lowered to is below the loop, by its codings or, at equal ones, by
-`loopWeight`. -/
+/-- **A name declared in scope is not counted**, whichever it is. -/
+theorem codingIn_declared {sc : ElabScope} {f : String} (h : sc.funs.any (·.1 == f) = true) :
+    codingIn sc f = 0 := by
+  obtain ⟨d, hd, hf⟩ := List.any_eq_true.mp h
+  have : sc.funs.all (·.1 != f) = false := List.all_eq_false.mpr ⟨d, hd, by simpa using hf⟩
+  simp only [codingIn, this, Bool.and_false, Bool.false_eq_true, if_false]
+
+/-- **The loop step with nothing assumed of the passes**, at a count that meets the conditions, such
+as `codingIn_conditions`: every statement that a prepared source loop is lowered to is below the
+loop, by its count or, at equal ones, by `loopWeight`. -/
+theorem count_loop_step [FreshNames] {u : String → Nat} (h : Conditions (count u)) {Γ : ECtx}
+    {sc : ElabScope} {s s' : RawStmt} {ss : List RawStmt} (source : sourceLoop s = true)
+    (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss,
+      Prod.Lex (· < ·) (· < ·) (peak (count u) t, loopWeight t) (peak (count u) s, loopWeight s) :=
+  LoopCodings.loop_step (LoopCodings.exprPotential_terms rfl rfl rfl rfl) source
+    (passesKeep h sc s) prep low
+
+/-- **The loop step at `OutputCodings.codings`.** -/
 theorem codings_loop_step [FreshNames] {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt}
     {ss : List RawStmt} (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
     (low : Lowers sc s' ss) : ∀ t ∈ ss, Prod.Lex (· < ·) (· < ·)
       (peak (codings sc) t, loopWeight t) (peak (codings sc) s, loopWeight s) :=
-  LoopCodings.loop_step (LoopCodings.exprPotential_terms rfl rfl rfl rfl) source
-    (passesKeep (codings_conditions sc) sc s) prep low
+  count_loop_step (codings_conditions sc) source prep low
 
 /-! ## A sum over all calls rises -/
 
