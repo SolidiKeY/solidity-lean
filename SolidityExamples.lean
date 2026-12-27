@@ -994,6 +994,7 @@ import Solidity.Examples.RedTeam.Hunt.InlineAssembly
 import Solidity.Examples.RedTeam.Hunt.UserValueTypes
 import Solidity.Examples.RedTeam.Hunt.CompiledArithmetic
 import Solidity.Examples.RedTeam.Hunt.BytesStrings
+import Solidity.Examples.RedTeam.Hunt.Creation
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
