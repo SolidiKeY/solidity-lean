@@ -13,21 +13,23 @@ control to the receiver, which may call `mint()` again.
 (`TransferSem.withCallback`), stands for the token standard's receive hook
 (`onERC721Received`, called by `_safeMint` after the token is issued).  Only
 the hand-over of control is modelled, not gas (a real `transfer` forwards too
-little to re-enter; the hook's call does not), the hook's arguments or its result.  Token ownership is not modelled either: there are no token
-identifiers, owners or balances, and one counter stands for one account.
+little to re-enter; the hook's call does not), the hook's arguments or its result.
+Token ownership is not modelled either: there are no token identifiers, owners
+or balances, and one counter stands for one account.
 
 | Contract | Any callee keeping an invariant | The contract's own entry |
 |---|---|---|
 | `Late`: counter raised after the call, from the value read before it | refuted, trivial invariant (`late_not_any`) | refuted (`late_not_entries`) |
-| `Early`: counter raised before the call | `early_any`, invariant kept (`earlyKeeps_any`) | `early_entries`, `earlyKeeps_entries` |
+| `Early`: counter raised before the call | `early_any`, invariant kept (`earlyKeeps_any`) | `early_entries`, `earlyKeeps_entries`, assuming `counted`; refuted without it (`early_not_entries`) |
 | `Locked`: `Late` with a lock | `locked_any`, but `mint()` does not keep that invariant (`lockedKeeps_not_any`) | `locked_entries`, `lockedKeeps_entries` |
 
 Without callbacks `Late` keeps the limit (`late_valid`).  The models differ in
 what they assume when a callee returns:
 
-* `Early`'s results, under both models, assume `Early.counted` there.  The
-  entry's model needs an assumption because a nested callee may leave any state
-  the invariant allows; `earlyKeeps_entries` shows the entry re-establishes it.
+* `Early`'s positive results, under both models, assume `Early.counted` there.
+  Without it the limit is refuted even for its own entry (`early_not_entries`): the
+  model restricts only the outer callee to `mint()`, and the callee of that
+  re-entrant `mint()` may leave any state the invariant allows.
 * `locked_any` assumes `Locked.lockedInv`, which contains the limit: it bounds
   one `mint()` and does not credit the lock.  A callee keeping `lockedInv` may
   raise `issued` while the lock is held, which the late write of `minted` then
@@ -46,12 +48,9 @@ open Tactics.CallerModel (u execOfRun execOfRunC)
 
 /-- `mint()` raises the counter after the call, from the value read before it. -/
 def Late : Contract := contract!{
-  uint minted;
-  uint issued;
+  uint minted; uint issued;
   function mint() {
-    uint n = minted;
-    require(n < 2);
-    issued = issued + 1;
+    uint n = minted; require(n < 2); issued = issued + 1;
     payable(msg.sender).transfer(0);
     minted = n + 1;
   }
@@ -59,31 +58,22 @@ def Late : Contract := contract!{
 
 /-- `mint()` raises the counter before the call. -/
 def Early : Contract := contract!{
-  uint minted;
-  uint issued;
+  uint minted; uint issued;
   function mint() {
-    uint n = minted;
-    require(n < 2);
-    minted = n + 1;
-    issued = issued + 1;
+    uint n = minted; require(n < 2);
+    minted = n + 1; issued = issued + 1;
     payable(msg.sender).transfer(0);
   }
 }
 
 /-- `Late`, with a lock held during the call. -/
 def Locked : Contract := contract!{
-  uint minted;
-  uint issued;
-  bool locked;
+  uint minted; uint issued; bool locked;
   function mint() {
-    require(!locked);
-    locked = true;
-    uint n = minted;
-    require(n < 2);
-    issued = issued + 1;
+    require(!locked); locked = true;
+    uint n = minted; require(n < 2); issued = issued + 1;
     payable(msg.sender).transfer(0);
-    minted = n + 1;
-    locked = false;
+    minted = n + 1; locked = false;
   }
 }
 
@@ -118,8 +108,7 @@ def Late.limitF : Fml Late [] := dl!{
 
 /-- Without callbacks, `Late`'s `mint();` keeps `issued <= 2`. -/
 theorem late_valid : ⊨ᶠ Late.limitF := by
-  unfold Late.limitF
-  sol_prove
+  unfold Late.limitF; sol_prove
 
 end LateSec
 
@@ -219,6 +208,40 @@ theorem earlyKeeps_entries :
     ValidM (.nonReentrant Early.entries) (.withCallback Early.counted) Early.keepsF :=
   ValidM.weaken (.any _) rfl earlyKeeps_any
 
+/-- `Early`'s storage: `minted`, `issued`. -/
+def earlySt (m i : PrimTy.uint.Denote) : Storage Early := .cons (.prim m) (.cons (.prim i) .nil)
+
+/-- A fresh `Early`: nothing issued. -/
+def earlyStart : State Early [] :=
+  { storage := earlySt (u 0) (u 0), H := [], heap := Heap.empty, env := () }
+
+/-- **Refuted for its own entry when nothing is assumed on return.**  From
+`earlyStart` the outer `mint();` reaches `(minted, issued) = (1, 1)`, one
+re-entrant `mint()` reaches `(2, 2)`, and its own callee, which the model does
+not restrict, leaves `(2, 3)`. -/
+theorem early_not_entries :
+    ¬ ValidM (.nonReentrant Early.entries) (.withCallback .top) Early.limitF := by
+  intro h
+  have reenter : Early.entries.Reach (Invariant.top.fml.stateInv true)
+      { earlyStart with storage := earlySt (u 1) (u 1) }
+      { earlyStart with storage := earlySt (u 2) (u 3) } :=
+    .tail (.refl _) ⟨(), .inl rfl, {}, _, rfl, rfl,
+      .cons (.callBody rfl
+        (.cons (execOfRunC rfl rfl) (.cons (execOfRunC rfl rfl) (.cons (execOfRunC rfl rfl)
+          (.cons (execOfRunC rfl rfl)
+            (.cons (ExecS.transferResume (st := earlySt (u 2) (u 3)) (nt := []) (sb := u 0)
+              rfl rfl (by exact trivial) (by exact trivial)) .nil)))))) .nil, rfl⟩
+  have H := h earlyStart ?pre _
+    (.cons (.callBody rfl
+      (.cons (execOfRun rfl rfl) (.cons (execOfRun rfl rfl) (.cons (execOfRun rfl rfl)
+        (.cons (execOfRun rfl rfl)
+          (.cons (ExecSM.transferResume (st := earlySt (u 2) (u 3)) (nt := []) (sb := u 0)
+            rfl rfl (by exact trivial) (by exact trivial) (by exact reenter)) .nil)))))) .nil)
+  have post := H _ ExecFM.nil
+  simp only [COut.after, holdsR, holds] at post
+  exact absurd post (by with_unfolding_all decide)
+  case pre => exact ⟨rfl, by with_unfolding_all exact rfl⟩
+
 /-! ## The counter raised after the call, with a lock -/
 
 section LockedSec
@@ -266,8 +289,7 @@ theorem Locked.limit_of_counted : ⊨ᶠ dl!{ issued == minted ∧ minted <= 2 �
 
 /-- Without callbacks, `Locked`'s `mint();` keeps the counter exact and within the limit. -/
 theorem lockedKeeps_valid : ⊨ᶠ Locked.keepsF := by
-  unfold Locked.keepsF
-  sol_prove
+  unfold Locked.keepsF; sol_prove
 
 end LockedSec
 
@@ -307,8 +329,7 @@ theorem lockedKeeps_not_any :
   simp only [COut.after, holdsR, holds] at post
   · refine post.2 ⟨?_, ?_⟩ <;> with_unfolding_all exact fun h => nomatch h
   case pre => with_unfolding_all exact ⟨rfl, fun h => h.2 rfl⟩
-  case left => with_unfolding_all exact ⟨rfl, fun h => h.1 rfl⟩
-  case back => with_unfolding_all exact ⟨rfl, fun h => h.1 rfl⟩
+  case left | back => with_unfolding_all exact ⟨rfl, fun h => h.1 rfl⟩
 
 /-- **The lock judgment**: `mint()` never completes while the lock is held. -/
 theorem locked_guards (J : StateInv Locked) : Locked.entries.Guards J := by
@@ -316,8 +337,7 @@ theorem locked_guards (J : StateInv Locked) : Locked.entries.Guards J := by
   obtain ⟨tx, o, -, -, hr, -⟩ := hc
   obtain ⟨st, H, heap, env, net, sb, tx0⟩ := g
   cases st with | cons a st => cases st with | cons b st => cases st with | cons c st =>
-  cases st
-  cases c with | prim v =>
+  cases st; cases c with | prim v =>
   cases v
   · exact absurd hh (by with_unfolding_all exact fun h => nomatch h)
   obtain ⟨o₁, h₁⟩ := Reentrancy.Locked.ExecP.ok_head hr
@@ -328,13 +348,11 @@ theorem locked_guards (J : StateInv Locked) : Locked.entries.Guards J := by
   | @callBody _ _ _ _ _ _ _ _ _ _ _ oc ha hb =>
     cases ha
     cases oc with
-    | halt _ => cases hc
-    | violated => cases hc
+    | halt _ | violated => cases hc
     | ok o₂ =>
       obtain ⟨o₃, h₃⟩ := Reentrancy.Locked.ExecP.ok_head hb
       have e := ExecS.eq_run h₃ rfl
-      revert e
-      with_unfolding_all exact fun h => nomatch h
+      revert e; with_unfolding_all exact fun h => nomatch h
 
 /-- **A call whose body pays only where the callee can change nothing runs as
 without callbacks**: `ExecPM.eq_run_inert` through one internal call. -/
@@ -353,8 +371,7 @@ theorem call_eq_run_inert {C : Contract} {M : CallerModel C} {J : StateInv C}
     | callArgs he => cases he
     | callBody ha hb =>
       cases ha
-      have e := ExecPM.eq_run_inert hM hJ body hP hL hb
-      subst e
+      cases ExecPM.eq_run_inert hM hJ body hP hL hb
       show _ = COut.ofRes (TRun.callFrom _ _ _ _ _)
       rw [TRun.callFrom_eq]
       exact COut.map_ofRes _ _
@@ -379,17 +396,13 @@ theorem holdsR_call_inert {C : Contract} {M : CallerModel C} {I : Invariant C} {
     holdsR M I.fml pay σ
       (.modal .box (.cons (.call (ps := []) (rs := []) f .nil .none body) .nil) .nil φ) := by
   intro o ho
-  have e := call_eq_run_inert hM hI hP hL ho
-  subst e
+  cases call_eq_run_inert hM hI hP hL ho
   change Modality.box.afterRunTR (holds · φ) (Prog.runFrames σ _ .nil) at h
   cases hr : Prog.run σ (.cons (.call (ps := []) (rs := []) f .nil .none body) .nil) with
-  | error e =>
-    rw [Prog.runFrames_error .nil hr, afterRunTR_error] at h
-    exact h
+  | error e => rwa [Prog.runFrames_error .nil hr, afterRunTR_error] at h
   | ok o =>
     rw [Prog.runFrames_ok .nil hr] at h
-    intro o' hf
-    cases hf
+    intro o' hf; cases hf
     exact (hφ o.st).2 ((afterRunTR_ok Modality.box (holds · φ) o.st).1 h)
 
 /-- A `require` that passes leaves the storage as it was. -/
@@ -411,8 +424,7 @@ theorem assign_storage {C : Contract} {Γ : Ctx} {T : Ty} {l : Loc C Γ T} {r : 
   obtain ⟨sv, -, h⟩ := tbind_ok_inv h
   obtain ⟨ref, hr, h⟩ := tbind_ok_inv h
   obtain ⟨st, hw, h⟩ := tbind_ok_inv h
-  cases h
-  refine ⟨sv, ref, hr, ?_⟩
+  cases h; refine ⟨sv, ref, hr, ?_⟩
   cases hs : σ.storage.write ref sv <;> rw [hs] at hw <;> cases hw
   rfl
 
@@ -429,20 +441,16 @@ theorem locked_box {φ : Fml Locked []} {σ : State Locked []}
     ⟨fun h => (nomatch h), fun o₃ h₃ => ⟨fun h => (nomatch h), fun o₄ h₄ =>
       ⟨fun h => (nomatch h), fun o₅ h₅ => ⟨fun _ => ?_, fun _ _ =>
         ⟨fun h => (nomatch h), fun _ _ => ⟨fun h => (nomatch h), fun _ _ => trivial⟩⟩⟩⟩⟩⟩⟩⟩
-  injection h₂ with h₂
-  subst h₂
-  injection h₃ with h₃
-  subst h₃
+  injection h₂ with h₂; subst h₂
+  injection h₃ with h₃; subst h₃
   obtain ⟨⟨st, H, heap, env, net, sb, tx⟩, e⟩ := o₁
   cases st with | cons a st => cases st with | cons b st => cases st with | cons c st =>
   cases st
   obtain ⟨sv, ref, hr, hw⟩ := assign_storage h₅
   rw [require_storage h₄] at hw
-  cases hr
-  replace hw := Option.some.inj hw
+  cases hr; replace hw := Option.some.inj hw
   show Locked.entries.held o₅.st.storage
-  rw [← hw]
-  with_unfolding_all exact rfl
+  rw [← hw]; with_unfolding_all exact rfl
 
 /-- **`mint();` keeps the counter exact and within the limit when the receiver
 may call only `mint()`**, no invariant assumed. -/
@@ -458,7 +466,8 @@ theorem locked_entries :
 
 /-- **The three contracts compared**: `Late`'s limit fails at `lateStart` and
 under both caller models; `Early` keeps the limit and `counted` under both,
-against callees that keep `counted`; `Locked` keeps the limit in one `mint();`
+against callees that keep `counted`, and fails for its own entry when nothing is
+assumed; `Locked` keeps the limit in one `mint();`
 against every callee that keeps `lockedInv`, though not `lockedInv` itself, and
 keeps the limit and the exact counter against its own entry, assuming nothing. -/
 theorem mint_limit :
@@ -468,14 +477,15 @@ theorem mint_limit :
     (ValidM .any (.withCallback Early.counted) Early.limitF ∧
       ValidM (.nonReentrant Early.entries) (.withCallback Early.counted) Early.limitF ∧
       ValidM .any (.withCallback Early.counted) Early.keepsF ∧
-      ValidM (.nonReentrant Early.entries) (.withCallback Early.counted) Early.keepsF) ∧
+      ValidM (.nonReentrant Early.entries) (.withCallback Early.counted) Early.keepsF ∧
+      ¬ ValidM (.nonReentrant Early.entries) (.withCallback .top) Early.limitF) ∧
     ValidM .any (.withCallback Locked.lockedInv) Locked.limitF ∧
     ¬ ValidM .any (.withCallback Locked.lockedInv) Locked.keepsInvF ∧
     ValidM (.nonReentrant Locked.entries) (.withCallback .top) Locked.limitF ∧
     ValidM (.nonReentrant Locked.entries) (.withCallback .top) Locked.keepsF ∧
     ∀ J : StateInv Locked, Locked.entries.Guards J :=
   ⟨⟨late_fails, late_not_entries, late_not_any⟩,
-    ⟨early_any, early_entries, earlyKeeps_any, earlyKeeps_entries⟩,
+    ⟨early_any, early_entries, earlyKeeps_any, earlyKeeps_entries, early_not_entries⟩,
     locked_any, lockedKeeps_not_any, locked_entries, lockedKeeps_entries, locked_guards⟩
 
 /--
