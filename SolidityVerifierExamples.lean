@@ -276,6 +276,8 @@ import Solidity.Examples.MutationKills.CertificateCheck
 import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.CoreSyntax
 import Solidity.Examples.MutationKills.ElabSurface
+import Solidity.Examples.MutationKills.FrontendAdmission
+import Solidity.Examples.MutationKills.FrontendDeclarations
 import Solidity.Examples.MutationKills.FrontendStatic
 import Solidity.Examples.MutationKills.GhostState
 import Solidity.Examples.MutationKills.GoalTables
@@ -283,7 +285,9 @@ import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.LabelledOld
 import Solidity.Examples.MutationKills.MachineSpec
 import Solidity.Examples.MutationKills.MappingSums
+import Solidity.Examples.MutationKills.MutabilityReachable
 import Solidity.Examples.MutationKills.OverrideValidation
+import Solidity.Examples.MutationKills.SmtRefute
 import Solidity.Examples.MutationKills.SpecPredicates
 import Solidity.Examples.MutationKills.StorageLayout
 import Solidity.Examples.MutationKills.TypingRuns
@@ -334,6 +338,7 @@ import Solidity.Examples.RedTeam.Hunt.CalculusCalls
 import Solidity.Examples.RedTeam.Hunt.CalculusStorage
 import Solidity.Examples.RedTeam.Hunt.CallPatterns
 import Solidity.Examples.RedTeam.Hunt.CallSummaries
+import Solidity.Examples.RedTeam.Hunt.Certificates
 import Solidity.Examples.RedTeam.Hunt.ContractLifetime
 import Solidity.Examples.RedTeam.Hunt.FrontendImport
 import Solidity.Examples.RedTeam.Hunt.InvariantFilter
@@ -580,7 +585,6 @@ import Solidity.Examples.Tactics.SignedNumericImport
 import Solidity.Examples.Tactics.SliceCopiesImport
 import Solidity.Examples.Tactics.SliceReferenceCopies
 import Solidity.Examples.Tactics.SmtRefute.Leaf
-import Solidity.Examples.Tactics.SmtRefute.Replay
 import Solidity.Examples.Tactics.SolSpec
 import Solidity.Examples.Tactics.SolcOpen
 import Solidity.Examples.Tactics.SourceAdmissionImport

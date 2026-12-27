@@ -400,8 +400,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/CertificateCheck.lean` | [mu-certificate-check.md](examples.d/mu-certificate-check.md) |  |
 | `Examples/MutationKills/CoreSyntax.lean` | [mu-core-syntax.md](examples.d/mu-core-syntax.md) |  |
 | `Examples/MutationKills/ElabSurface.lean` | [mu-elab-surface.md](examples.d/mu-elab-surface.md) |  |
+| `Examples/MutationKills/FrontendDeclarations.lean` | [mu-frontend-declarations.md](examples.d/mu-frontend-declarations.md) |  |
 | `Examples/MutationKills/GhostState.lean` | [mu-ghost-state.md](examples.d/mu-ghost-state.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
+| `Examples/MutationKills/IrEvaluator.lean` | [mu-ir-evaluator.md](examples.d/mu-ir-evaluator.md) |  |
+| `Examples/MutationKills/IrReader.lean` | [mu-ir-reader.md](examples.d/mu-ir-reader.md) |  |
 | `Examples/MutationKills/LabelledOld.lean` | [mu-labelled-old.md](examples.d/mu-labelled-old.md) |  |
 | `Examples/MutationKills/MappingSums.lean` | [mu-mapping-sums.md](examples.d/mu-mapping-sums.md) |  |
 | `Examples/MutationKills/OverrideValidation.lean` | [mu-override-validation.md](examples.d/mu-override-validation.md) |  |
@@ -410,9 +413,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/CallPatterns.lean` | [mutation-kills-call-patterns.md](examples.d/mutation-kills-call-patterns.md) |  |
 | `Examples/MutationKills/CallerModel.lean` | [mutation-kills-caller-model.md](examples.d/mutation-kills-caller-model.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
+| `Examples/MutationKills/FrontendAdmission.lean` | [mutation-kills-frontend-admission.md](examples.d/mutation-kills-frontend-admission.md) |  |
 | `Examples/MutationKills/FrontendStatic.lean` | [mutation-kills-frontend-static.md](examples.d/mutation-kills-frontend-static.md) |  |
 | `Examples/MutationKills/GoalTables.lean` | [mutation-kills-goal-tables.md](examples.d/mutation-kills-goal-tables.md) |  |
 | `Examples/MutationKills/MachineSpec.lean` | [mutation-kills-machine-spec.md](examples.d/mutation-kills-machine-spec.md) |  |
+| `Examples/MutationKills/MutabilityReachable.lean` | [mutation-kills-mutability-reachable.md](examples.d/mutation-kills-mutability-reachable.md) |  |
+| `Examples/MutationKills/SmtRefute.lean` | [mutation-kills-smt-refute.md](examples.d/mutation-kills-smt-refute.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |

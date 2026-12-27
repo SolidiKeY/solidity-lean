@@ -1,0 +1,1 @@
+| `Examples/MutationKills/FrontendDeclarations.lean` | Values of the specification-tag, payment, reachability, inheritance, initializer, ABI-type and getter readers of solc JSON that surviving mutants of those readers change; a `view` in a callback parameter hides a writing call from `writingCall`. |
