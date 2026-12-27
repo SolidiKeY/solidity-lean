@@ -1018,6 +1018,7 @@ Termination	7877
 TokenSpec.Coin	16384	c06a57018b78f631
 Tools	34756
 TotalRecursion.Accumulator	714862	c06a57018b78f631
+TotalRecursion.BinarySearch	365105	c06a57018b78f631
 TotalRecursion.Functions	1257	c06a57018b78f631
 TotalRecursion.Gcd	357549	c06a57018b78f631
 TotalRecursion.Mutual	97606	c06a57018b78f631
