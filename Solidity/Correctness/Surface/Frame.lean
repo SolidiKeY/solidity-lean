@@ -4,15 +4,22 @@ import Solidity.Semantics.Surface.LoopInvariant
 /-!
 # What a surface run leaves unchanged
 
-`Semantics/RunFrame.lean` proves two frame theorems of an intrinsic run:
-`Prog.run_frame` (a run of a program within a mutability that succeeds keeps the
-global part of `TGFrame` and writes at most the locals `Prog.writesAt` lists) and
-`Prog.run_keeps` (a run that succeeds ends in a storage framed by `Prog.storeAt`,
-where that is not `none`: `FrameKeeps`).  Here both are proved for the surface
-run directly, by induction on the surface syntax, at a normal end and at every
-jump, the two ways a surface run succeeds.  Of a run that fails (a revert, a
-panic, exhaustion) or diverges nothing is claimed.  Nothing here uses the loop
-lowering or its correctness.
+`Semantics/RunFrame.lean` proves two frame theorems of an intrinsic run that
+succeeds.  Both compare the state it starts in with the state it ends in:
+
+* `Prog.run_frame`, for a program within a mutability: the global parts are
+  related by `TGFrame`, and of the locals of the starting context those at least
+  `d` deep have their starting values at the end, but where `Prog.writesAt d`
+  lists them (`TLocAgree d`).  It says nothing of the locals less than `d` deep
+  or of those the program itself declares, which `Prog.writesAt` does not list.
+* `Prog.run_keeps`, for every program: where `Prog.storeAt` is `some L`, the
+  final storage is framed by the roots `L`, the ledger and the balance are kept;
+  where it is `none`, nothing is said (`FrameKeeps`).
+
+Here both are proved for the surface run directly, by induction on the surface
+syntax, at a normal end and at every jump, the two ways a surface run succeeds.
+Of a run that fails (a revert, a panic, exhaustion) or diverges nothing is
+claimed.  Nothing here uses the loop lowering or its correctness.
 
 * `XProg.within`, `XProg.writesAt`, `XProg.storeAt` (and those of `XStmt`):
   the intrinsic premise and write sets, joined over a surface statement's
@@ -32,7 +39,8 @@ variable {C : Contract}
 
 mutual
 
-/-- `Stmt.within` on the surface: every part within `μ`; a jump always is. -/
+/-- `Stmt.within` on the surface: every part that runs within `μ`, each condition
+readable in `μ`; a jump always is.  A loop's annotation is not a part that runs. -/
 def XStmt.within (μ : Mutability) {Γ Γ' : Ctx} : XStmt C Γ Γ' → Bool
   | .stmt s => s.within μ
   | .ite c thn els => c.readsIn μ && XProg.within μ thn && XProg.within μ els
@@ -51,7 +59,8 @@ end
 mutual
 
 /-- `Stmt.writesAt` on the surface: the locals of the context `d` locals below
-the statement's that one of its parts may write. -/
+the statement's that one of its parts may write.  Locals its parts declare are
+not listed. -/
 def XStmt.writesAt (d : Nat) {Γ Γ' : Ctx} : XStmt C Γ Γ' → List (LTy × Nat)
   | .stmt s => s.writesAt d
   | .ite _ thn els => XProg.writesAt d thn ++ XProg.writesAt d els
@@ -60,7 +69,7 @@ def XStmt.writesAt (d : Nat) {Γ Γ' : Ctx} : XStmt C Γ Γ' → List (LTy × Na
   | .doWhile _ body pre _ => XProg.writesAt d body ++ pre.writesAt d
   | .brk | .cont | .ret => []
 
-/-- `Prog.writesAt` on the surface. -/
+/-- `Prog.writesAt` on the surface.  Locals the sequence declares are not listed. -/
 def XProg.writesAt (d : Nat) {Γ Γ' : Ctx} : XProg C Γ Γ' → List (LTy × Nat)
   | .nil => []
   | .cons s X => XStmt.writesAt d s ++ XProg.writesAt (d + s.ext.depth) X
@@ -258,7 +267,8 @@ section Within
 variable {μ : Mutability} {Γ : Ctx} {d : Nat} {W W' : List (LTy × Nat)}
 
 /-- The relation `Prog.run_frame` gives, between states of one context: the
-global part of `TGFrame`, and the locals `W` does not list. -/
+global parts related by `TGFrame`, and the locals at least `d` deep alike but
+where `W` lists them. -/
 def InFrame (μ : Mutability) (d : Nat) (W : List (LTy × Nat)) : StRel C Γ := fun σ τ =>
   TGFrame μ σ τ ∧ TLocAgree d W σ.env τ.env
 
@@ -283,8 +293,10 @@ theorem tframes_prog {Γ' : Ctx} (P : Prog C Γ Γ') (hw : P.within μ = true) (
 
 mutual
 
-/-- **A surface statement within `μ` that succeeds stays within `μ`'s frame**,
-at a normal end and at every jump. -/
+/-- **A surface statement within `μ` that succeeds ends in `InFrame` of its
+start**, at a normal end (its own locals popped) and at every jump: the global
+parts related by `TGFrame`, and the locals of the starting context at least `d`
+deep alike but where `XStmt.writesAt d` lists them. -/
 theorem XStmt.frames : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') → XStmt.within μ s = true → (d : Nat) →
     XFrames (InFrame μ d (XStmt.writesAt d s)) s.ext s.run
   | _, _, .stmt s, hw, d => TFrames.stmt fun _ _ h =>
@@ -305,7 +317,7 @@ theorem XStmt.frames : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') → XStmt.within 
   | _, _, .cont, _, _ => xframes_jump .refl .cont
   | _, _, .ret, _, _ => xframes_jump .refl .ret
 
-/-- A surface sequence within `μ` that succeeds stays within `μ`'s frame. -/
+/-- A surface sequence within `μ` that succeeds ends in `InFrame` of its start. -/
 theorem XProg.frames : {Γ Γ' : Ctx} → (X : XProg C Γ Γ') → XProg.within μ X = true → (d : Nat) →
     XFrames (InFrame μ d (XProg.writesAt d X)) X.ext X.run
   | _, _, .nil, _, _ => fun σ _ h => by cases h; exact InFrame.refl σ
@@ -318,7 +330,8 @@ end
 
 variable {Γ' : Ctx} {σ : State C Γ}
 
-/-- `Stmt.run_frame` for a surface statement that ends normally. -/
+/-- `Stmt.run_frame` for a surface statement that ends normally, its own locals
+popped. -/
 theorem XStmt.run_frame (s : XStmt C Γ Γ') (hw : XStmt.within μ s = true) (d : Nat)
     {o : Out C σ.H Γ'} (h : s.run σ = .ok (.normal o)) :
     TGFrame μ σ o.st ∧ TLocAgree d (XStmt.writesAt d s) σ.env (TEnv.drop s.ext o.st.env) :=
@@ -330,7 +343,8 @@ theorem XStmt.run_frame_jump (s : XStmt C Γ Γ') (hw : XStmt.within μ s = true
     TGFrame μ σ o.st ∧ TLocAgree d (XStmt.writesAt d s) σ.env o.st.env :=
   XStmt.frames s hw d σ _ h
 
-/-- **`Prog.run_frame` for a surface sequence that ends normally.** -/
+/-- **`Prog.run_frame` for a surface sequence that ends normally**, its own locals
+popped. -/
 theorem XProg.run_frame (X : XProg C Γ Γ') (hw : XProg.within μ X = true) (d : Nat)
     {o : Out C σ.H Γ'} (h : X.run σ = .ok (.normal o)) :
     TGFrame μ σ o.st ∧ TLocAgree d (XProg.writesAt d X) σ.env (TEnv.drop X.ext o.st.env) :=
@@ -342,8 +356,9 @@ theorem XProg.run_frame_jump (X : XProg C Γ Γ') (hw : XProg.within μ X = true
     TGFrame μ σ o.st ∧ TLocAgree d (XProg.writesAt d X) σ.env o.st.env :=
   XProg.frames X hw d σ _ h
 
-/-- **A whole surface body within `μ` that succeeds stays within `μ`'s frame**,
-a `return` out of it included. -/
+/-- **`Prog.run_frame` for a whole surface body that succeeds**, a `return` out of
+it included: the locals are those of its starting context at least `d` deep, but
+where `XProg.writesAt d` lists them. -/
 theorem XProg.runTop_frame (X : XProg C Γ Γ') (hw : XProg.within μ X = true) (d : Nat)
     {o : Out C σ.H Γ} (h : X.runTop σ = .ok o) :
     TGFrame μ σ o.st ∧ TLocAgree d (XProg.writesAt d X) σ.env o.st.env :=
