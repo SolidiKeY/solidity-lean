@@ -92,7 +92,8 @@ which is the witness.
 * **`Origin`** limits the fragment: pragmas and one contract with no base; state
   variables that are primitive, internal and without initializer; at most one
   constructor, then functions, all without parameters, returns or modifiers; a
-  deployment and entries without arguments.
+  deployment and entries without arguments. Each part of the unit has its raw
+  declaration; raw functions that no part spells are not excluded.
 * **`LiftV3`** reads the deployed instance's address and funds (`boundaryAt`).
   `AgreesV2` reads them from `State.init`, so it compares with Source address zero
   (`Sim/Session/Binding/Agreement.lean`, `globRel_boundaryState`).
@@ -137,7 +138,8 @@ def entryOf {E : Source.Env} (P : Source.SrcProg E) (C : Contract) (env : Sessio
   | some d, false => some ⟨d.name, [], fun _ _ => .ok [], d.fnMut == some Source.Mutability.payable⟩
   | _, _ => none
 
-/-- **The raw origin**: the unit spells the compilation, in the fragment described above. -/
+/-- **The raw origin**: the unit is in the fragment described above, and its state variables,
+constructor and function parts are spelled by declarations of the compilation. -/
 structure Origin {E : Source.Env} (P : Source.SrcProg E) (u : Source.Syn .unit)
     (c : Compilation) : Prop where
   plain : c.C.transientRoots = [] ∧ c.C.enums = [] ∧ c.C.widths = [] ∧ c.C.inits = [] ∧
@@ -183,7 +185,7 @@ def srcProgOf (el : Source.Elaborated) (fixed : Roadmap.Fixed) (main : String) :
 variable [FreshNames]
 
 /-- **The session-level lift, v3**, for Source programs elaborated by `Source.elaborate`,
-with no links, from a unit in the fragment of `Origin`. -/
+with no links, from a unit with an accepted compilation in `Origin` that has their names. -/
 def SessionLiftV3 (D : Diagram) : Prop :=
   ∀ (u : Source.Syn .unit) (pipeline : Roadmap.Pipeline) (el : Source.Elaborated)
     (fixed : Roadmap.Fixed) (main : String) (c : Compilation),

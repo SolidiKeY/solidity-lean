@@ -15,8 +15,10 @@ measures of `uint` components, entered from outside with an unrolling of `D` fra
 (`recDepth` in a source program). The frame obligations are stated over runs
 (`Decreases`), or in the calculus, as diamond contracts, for bodies that cannot be
 exhausted otherwise (`Measured`, `Unbounded`). If they hold, the arguments evaluate,
-`requires` holds and the measure weighs less than `D`, the run is `.ok`: it is not
-exhausted, nor does it revert, panic or diverge. A function that does terminate may still be
+`requires` holds and the measure weighs less than `D`, the run is `.ok` and `ensures` holds
+after the body: it is not exhausted, nor does it revert, panic or diverge. A function that
+from some state in its `requires` does not return so at any depth has neither obligation
+(the last conjunct). A function that does terminate may still be
 given a measure that does not decrease; its frame obligation then fails, which this
 statement does not say. -/
 @[goal Solidity.TotalRecursion.recursive_decreases "dv3-recursive-decreases"]

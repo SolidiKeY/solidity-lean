@@ -13,9 +13,9 @@ actual typed contract worlds and whose sessions are tied, boundary by boundary, 
 the existing frame semantics. `View.Boundary x en h n t`: the session of world `x`
 in `en` is at a transaction boundary after exactly the history `h`, with `n`
 actions issued, in the typed world `t`; boundaries are observed at bounds without
-resource failure. Exhaustion and divergence yield no event at such a bound
-(`ContractWorld.catchable`). A run that never leaves its contract and completes is
-observed at some such bound under the premises of `transacts` and `deploys` below.
+resource failure. Under the premises of `transacts` and `deploys`, a frame that completes
+is observed at some such bound, and one that exhausts or diverges is no event there
+(`ContractWorld.catchable`).
 
 Not determined by the typed definitions read here, so not chosen: how the
 strategy's answers reach a body that leaves its contract (`TTx.ext` is a table, a
@@ -110,8 +110,8 @@ def Moved : Move → Event → Prop
   | .reenter t s v i st, x => x = .reenter t s v i st
   | .credit t v, x => x = .credit t v
 
-/-- How a candidate's worlds are typed worlds. `initial` has nothing deployed; `stored`
-gives the slot preimages of the keys a typed world stores. -/
+/-- How a candidate's worlds are typed worlds. `initial` is the world a compilation starts
+from and `stored` lists slot preimages for a typed world; only the laws constrain them. -/
 structure View (I : IntrinsicSpec) where
   typed : I.World → TypedWorld
   initial : Code → I.World
