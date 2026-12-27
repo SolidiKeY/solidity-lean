@@ -1,5 +1,3 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
-import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
@@ -8,7 +6,8 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 For any `g` that meets `TryPushCodings.Conditions`, that module shows of each pass (`orderNamed_le`,
 `fnPure_le`, `bytesPure_le`, `narrowPure_le`), at every contract, reader and scope, that a result has
-at most the value of the input. This one lifts that to statements and discharges the conditions.
+at most the value of the input, and `prepared_le` has it for a statement's own expressions. This one
+lifts that to nested statements, treats the passes before loop lowering, and discharges the conditions.
 
 * `loopPrepared_kept`, `prepared_kept`: the passes keep the nested statements and do not raise the
   maximum over a statement's own expressions. So `LoopCodings.peak`, the maximum over a statement
@@ -38,8 +37,7 @@ namespace Solidity.ElabKnotLaws.RankClosed.PassCodings
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
 open OutputCodings (count coders codingCost codings)
 open LoopCodings (calls callsList most most_le peak peak_le PassesKeep)
-open TryPushCodings (Conditions Written count_conditions le_most orderNamed_le fnPure_le bytesPure_le
-  narrowPure_le)
+open TryPushCodings (Conditions count_conditions le_most orderNamed_le fnPure_le bytesPure_le prepared_le)
 open Correctness.Lowering.Total.FunctionTypeParserLaws (fnParts?_fnTyStr)
 open Correctness.Lowering.Total.FunctionTypeParserLaws.Str (startsWith_mk drop_mk)
 open Correctness.Lowering.Total.FunctionTypeRoundTrip (toNat?_mk natL)
@@ -117,14 +115,15 @@ theorem passesKeep (sc : ElabScope) (s : RawStmt) : PassesKeep C g sc Γ s :=
 /-- **All four passes keep the maximum.** -/
 theorem prepared_kept {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ s s') : Kept g s s' := by
   obtain ⟨_, _, _, named, fns, bytes, narrow⟩ := run
-  exact (loopPrepared_kept h ⟨_, _, named, fns, bytes⟩).trans (mapExprsM_kept (narrowPure_le h) narrow)
+  exact ⟨(RawStmt.mapExprsM_blocks _ _ _ narrow).trans
+    (loopPrepared_kept h ⟨_, _, named, fns, bytes⟩).1, prepared_le h ⟨_, _, _, named, fns, bytes, narrow⟩⟩
 
 /-- All four passes keep the maximum over a statement and its nested statements. -/
 theorem prepared_peak {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ s s') :
     peak g s' ≤ peak g s := (prepared_kept h run).peak
 
 omit [FreshNames] in
-/-- A call that the structural hoister requests has at most the value of the expression. -/
+/-- A call that `StmtDecreases.requests` lists has at most the value of the expression. -/
 theorem requests_le (e r : RawExpr) (hr : r ∈ requests C e) : g r ≤ g e := by
   cases e with
   | call => cases List.mem_singleton.mp hr; exact Nat.le_refl _
@@ -222,9 +221,10 @@ theorem coding_conditions {u : String → Nat} (only : ∀ f, f ∉ codingNames 
     exact not_prefixed (p := "#abiBytes") (t := toString n)
       (by simp only [abiBytesMark, String.data_append]; rfl) (by decide)
 
-/-- One for each encoder and decoder that `sc` does not declare as a function. -/
+/-- As `OutputCodings.codingCost`, with `ecrecover` and `erc7201`: one for each of `codingNames` that
+`sc` does not declare as a function; `#sliceDecode` is no scoped name. -/
 def codingIn (sc : ElabScope) (f : String) : Nat :=
-  if codingNames.contains f && sc.funs.all (·.1 != f) then 1 else 0
+  if codingNames.contains f && (f == "#sliceDecode" || sc.funs.all (·.1 != f)) then 1 else 0
 
 /-- **The conditions hold for the encoders and decoders, with a name declared in scope free.** -/
 theorem codingIn_conditions (sc : ElabScope) : Conditions (count (codingIn sc)) :=
