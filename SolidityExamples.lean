@@ -1008,6 +1008,7 @@ import Solidity.Examples.RedTeam.Hunt.TotalSpecs
 import Solidity.Examples.RedTeam.Hunt.RecursiveMeasures
 import Solidity.Examples.RedTeam.Hunt.Mutability
 import Solidity.Examples.RedTeam.Hunt.Certificates
+import Solidity.Examples.RedTeam.Hunt.DifferentialObservation
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
