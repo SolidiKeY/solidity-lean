@@ -9,12 +9,12 @@ keep it (`LoopPayment.OutputsKeep R`, a hypothesis).
 
 * `request_stays`: it does not rise at any request (`shifted`, `offset`, `element`, `length`, `decode`).
 * `statement_stays_or_raw`: nor at a statement (`held`, `copy`, `prelude`), except possibly one that
-  opens a `#sliceRaw`. For `copy`, `copyBody_cost` bounds the body, with a word or a row as element,
+  opens a `#sliceRaw` (`RawPrelude`). For `copy`, `copyBody_cost` bounds the body, with a word or a row as element,
   by the view and two for its loops; the call is charged three.
   `LoopPayment.slice_copy_stays` does not apply: it assumes a run of `sliceElementCopy`, and
   `SliceGenerated.copy` has only the shape `ElementCopy`, at any names.
-* `slice_noRise`, `slice_noRise_iff`: `NoRise` holds exactly when `RawOpens` does. That hypothesis concerns the opening
-  statements alone, which hold what the opaque `sliceNode` returns.
+* `slice_noRise`, `slice_noRise_iff`: `NoRise` holds exactly when `RawOpens` does. That hypothesis
+  concerns the statements of `RawPrelude` alone, which can hold what the opaque `sliceNode` returns.
 
 **`RawOpens` fails at the landed charges**, given `CopyArm`, one step of `sliceNode` that is evaluated
 below and not proved. A slice used as a value in a bound, as in `b[uint(keccak256(b[0:])):]`, is a free
@@ -86,19 +86,15 @@ theorem open_cost {t : String} {view : RawExpr} {v : SliceView} {pre : List RawS
 
 /-! ## Requests -/
 
-private theorem held_cost (keep : ∀ e a, R e a → cost u a ≤ cost u e) {a a' : RawExpr}
-    (h : Held R a a') : cost u a' ≤ cost u a := by
-  rcases h with h | ⟨x, rfl⟩
-  · exact keep _ _ h
-  · exact Nat.zero_le _
-
 /-- **No expression of `SliceRequest R` is charged more than its call.** -/
 theorem request_cost (charges : Charges u) (keep : ∀ e a, R e a → cost u a ≤ cost u e)
     {e a : RawExpr} (h : SliceRequest R e a) : cost u a ≤ cost u e := by
   have element := charges.element
   have decode := charges.decode
+  have held {a a' : RawExpr} (h : Held R a a') : cost u a' ≤ cost u a :=
+    h.elim (keep _ _) fun ⟨_, name⟩ => name ▸ Nat.zero_le _
   cases h with
-  | shifted n hb hi => have := held_cost keep hb; have := held_cost keep hi; clear keep; charge
+  | shifted n hb hi => have := held hb; have := held hi; clear keep held; charge
   | @offset off len ix past xv h =>
     have add : cost u (sliceAdd off xv) = max (cost u off) (cost u xv) :=
       sliceAdd_potential_max (withCalls u) rfl rfl _ _
@@ -110,10 +106,15 @@ theorem request_cost (charges : Charges u) (keep : ∀ e a, R e a → cost u a �
 
 /-! ## Statements -/
 
-/-- **The case left open**: no statement that opens a `#sliceRaw` costs more than the slice. -/
+/-- A statement that opens the raw slice `view`. It can hold results of the opaque `sliceNode`. -/
+inductive RawPrelude : RawExpr → RawStmt → Prop
+  | opened {t : String} {b i j : RawExpr} {v : SliceView} {pre : List RawStmt} {s : RawStmt}
+      (h : inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre)) (hs : s ∈ pre) :
+      RawPrelude (.call "#sliceRaw" [b, i, j]) s
+
+/-- **The case left open**: no statement that opens a raw slice costs more than the slice. -/
 def RawOpens (u : String → Nat) : Prop :=
-  ∀ t b i j v pre, inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) →
-    ∀ s ∈ pre, stmtCost u s ≤ cost u (.call "#sliceRaw" [b, i, j])
+  ∀ view s, RawPrelude view s → stmtCost u s ≤ cost u view
 
 /-- **The element copy**, in both its forms. -/
 theorem elementCopy_cost {source target : RawExpr} {copy : List RawStmt}
@@ -143,14 +144,13 @@ theorem copyBody_cost {t : String} {view : RawExpr} {v : SliceView} {pre copy : 
 theorem statement_cost_or_raw (copies : 2 ≤ u "#sliceCopy")
     (keep : ∀ e a, R e a → cost u a ≤ cost u e) {e : RawExpr} {s : RawStmt}
     (h : SliceGenerated R e s) : stmtCost u s ≤ cost u e ∨
-      ∃ f t b i j v pre rest, e = .call f (.call "#sliceRaw" [b, i, j] :: rest) ∧
-        inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) ∧ s ∈ pre := by
+      ∃ f view rest, e = .call f (view :: rest) ∧ RawPrelude view s := by
   cases h with
   | held off len past x h => have := keep _ _ h; clear keep; exact .inl (by charge)
   | prelude rest hf h hs =>
     rcases ElabCallHeight.inlineSliceOpen_cases _ _ _ _ h with ⟨_, rfl⟩ | ⟨b, i, j, rfl⟩
     · cases hs
-    · exact .inr ⟨_, _, _, _, _, _, _, _, rfl, h, hs⟩
+    · exact .inr ⟨_, _, _, rfl, .opened h hs⟩
   | copy T L j r h hc hs =>
     have := copyBody_cost (u := u) h T L j r hc _ hs
     exact .inl (by simp only [cost, exprPotential, exprPotentials, free] at *; omega)
@@ -161,15 +161,15 @@ theorem noRise_at (charges : Charges u) (copies : 2 ≤ u "#sliceCopy") (raw : R
     LexLift.NoRise (SliceRequest R) (SliceGenerated R) (paymentAt u) where
   request _ _ _ h := request_cost charges keep h
   statement _ e s h := by
-    rcases statement_cost_or_raw copies keep h with h | ⟨f, t, b, i, j, v, pre, rest, rfl, h, hs⟩
+    rcases statement_cost_or_raw copies keep h with h | ⟨f, view, rest, rfl, prelude⟩
     · exact h
-    · have := raw t b i j v pre h s hs
+    · have := raw view s prelude
       simp only [paymentAt, cost, exprPotential, exprPotentials, free] at this ⊢; omega
 
 /-- `RawOpens` is no stronger than needed where `#sliceLength` is free. -/
 theorem raw_of_noRise (length : u "#sliceLength" = 0)
     (N : LexLift.NoRise (SliceRequest R) (SliceGenerated R) (paymentAt u)) : RawOpens u := by
-  intro t b i j v pre h s hs
+  rintro _ s ⟨h, hs⟩
   have := N.statement { funs := [] } _ _ (.prelude (f := "#sliceLength") [] rfl h hs)
   simp only [paymentAt, cost, exprPotential, exprPotentials, free, length] at this ⊢; omega
 
@@ -195,8 +195,7 @@ theorem request_stays (keep : OutputsKeep R) (sc : ElabScope) {e a : RawExpr}
 /-- **`payment` does not rise at a statement of the slice route**, unless it opens a `#sliceRaw`. -/
 theorem statement_stays_or_raw (keep : OutputsKeep R) (sc : ElabScope) {e : RawExpr} {s : RawStmt}
     (h : SliceGenerated R e s) : payment (.stmt s) sc ≤ payment (.hoist e) sc ∨
-      ∃ f t b i j v pre rest, e = .call f (.call "#sliceRaw" [b, i, j] :: rest) ∧
-        inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) ∧ s ∈ pre :=
+      ∃ f view rest, e = .call f (view :: rest) ∧ RawPrelude view s :=
   statement_cost_or_raw (u := hoistWeights.call) (by decide) keep h
 
 /-- **`payment` does not rise on the slice route exactly when no raw opening raises it.** -/
@@ -258,7 +257,7 @@ theorem slice_charge (arm : CopyArm) (raw : RawOpens u) (h : u "#sliceRaw" = 0)
     (h₁ : u "#sliceDesc" = 0) (h₂ : u "#sliceEnd" = 0) : u "#sliceCopy" ≤ u "#slice" := by
   obtain ⟨as, node⟩ := arm
   obtain ⟨v, pre, x, as', opened, hs⟩ := startAt_open node "t"
-  have := raw _ _ _ _ _ _ opened _ hs
+  have := raw _ _ (.opened opened hs)
   simp only [copied, stmtCost, peak, most, RawStmt.exprs, Option.toList, stmtCount, cost,
     exprPotential, exprPotentials, free, h, h₁, h₂] at this
   omega
