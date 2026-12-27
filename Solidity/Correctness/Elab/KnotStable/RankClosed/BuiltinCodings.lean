@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 
 /-!
 # Structural and built-in requests do not raise a count of calls
@@ -12,7 +13,7 @@ which a hoisted value has a `g` at most that of its input (always a hypothesis h
 * `member_request`, `early_request`: a requested expression has at most the `g` of its parent,
   at each constructor of `MemberRequest C` and `EarlyRequest`, for every contract. The call
   built from a named construction is `named_request`: it uses that the members of a struct
-  have distinct names (`structDef_nodup`), since a sum would count an argument used twice;
+  have distinct names (`TailCodings.members_nodup`), since a sum would count an argument used twice;
 * `generated_value`, `early_value`: so has a generated statement, at each constructor of
   `Generated R` and `EarlyGenerated R`. Its value is `LoopCodings.peak g`, the maximum of `g`
   over its expressions and nested statements;
@@ -29,7 +30,7 @@ the relations, not about runs of production.
 
 `Conditions` suffices for these relations; it is not shown to be necessary for them. Its last
 three fields assume of `g` the inequality at `named`, `ecrecover` and `erc7201`.
-`count u` sums `u f` over the calls of an expression. It meets `Conditions` exactly when `u` meets
+`TailCodings.count u` sums `u f` over the calls of an expression. It meets `Conditions` exactly when `u` meets
 `Charges` (`count_conditions_iff`), and so does the nesting depth (`depth_conditions_iff`).
 Where `u` charges `ecrecover` or `erc7201` less than the calls in its request, `count u` is raised
 (`ecrecover_raises`, `erc7201_raises`). `reserve u` charges both names for them. It meets `Charges`
@@ -45,6 +46,7 @@ namespace Solidity.ElabKnotLaws.RankClosed.BuiltinCodings
 open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCaptureProof
 open LoopCodings (peak peaks most)
 open RankPotential.LexLift (NoRise)
+open TailCodings (count counts members_nodup)
 
 /-! ## The conditions -/
 
@@ -78,25 +80,6 @@ variable {g : RawExpr → Nat}
 /-- An operand of the hoister is a direct subexpression. -/
 theorem operand_part {e a : RawExpr} (h : a ∈ operands e) : a ∈ e.parts := by
   cases e <;> simp_all [operands, RawExpr.parts]
-
-private theorem lookup_none {g : String} {fs : List (Name × Ty)}
-    (h : (lookupBy g fs).isNone = true) : g ∉ fs.map (·.1) := by
-  induction fs with
-  | nil => exact List.not_mem_nil
-  | cons p fs ih => grind [lookupBy]
-
-/-- The members of a struct have distinct names, in every contract. -/
-theorem members_nodup (C : Contract) (f : String) : ((C.structFields f).map (·.1)).Nodup := by
-  have keys (fs : List (Name × Ty)) (h : nodupKeysB fs = true) : (fs.map (·.1)).Nodup := by
-    induction fs with
-    | nil => exact List.nodup_nil
-    | cons p fs ih =>
-      simp only [nodupKeysB, Bool.and_eq_true] at h
-      exact List.nodup_cons.mpr ⟨lookup_none h.1, ih h.2⟩
-  unfold Contract.structFields
-  split
-  · exact keys _ (structDef_nodup _)
-  · exact List.nodup_nil
 
 /-- **The positional call built from a named construction**, for every contract. -/
 theorem named_request (c : Conditions g) (C : Contract) (f : String) (ns : List String)
@@ -245,22 +228,6 @@ theorem early_noRise (c : ∀ sc, Conditions (m sc))
 
 /-! ## Counts of calls -/
 
-mutual
-/-- The calls of an expression, each charged `u` at its name, summed over all subexpressions.
-`LoopCodings.calls` is the same sum where every charge is zero or one. -/
-def count (u : String → Nat) : RawExpr → Nat
-  | .num _ | .name _ | .bool _ | .env _ => 0
-  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => count u a
-  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => count u a + count u b
-  | .ternary a b c | .modular _ a b c => count u a + count u b + count u c
-  | .call f args | .named f _ args => u f + counts u args
-  | .tuple args => counts u args
-/-- The sum over a list. -/
-def counts (u : String → Nat) : List RawExpr → Nat
-  | [] => 0
-  | a :: args => count u a + counts u args
-end
-
 /-- **The charges at which a count of calls meets `Conditions`** (`count_conditions_iff`). -/
 structure Charges (u : String → Nat) : Prop where
   bytes : u bytesLitName = 0
@@ -269,38 +236,6 @@ structure Charges (u : String → Nat) : Prop where
   slot : 2 * u "uint256" + 2 * u "keccak256" + u "abi.encode" ≤ u "erc7201"
 
 variable {u : String → Nat}
-
-theorem count_le_counts {a : RawExpr} {args : List RawExpr} (h : a ∈ args) :
-    count u a ≤ counts u args := by
-  induction args with
-  | nil => cases h
-  | cons b args ih => grind [counts]
-
-/-- Distinct names use each argument at most once, so the sum over them does not grow. -/
-theorem ordered_counts : ∀ (ns : List String) (args : List RawExpr) (gs : List String), gs.Nodup →
-    counts u (ordered gs ns args) ≤ counts u args
-  | [], _, gs, _ | _ :: _, [], gs, _ => by
-    refine Nat.le_trans (Nat.le_of_eq ?_) (Nat.zero_le _)
-    induction gs with
-    | nil => rfl
-    | cons g gs ih => simpa [ordered, counts, count, lookupBy] using ih (by simp_all)
-  | n :: ns, a :: args, gs, nd => by
-    have split : ∀ gs : List String, counts u (ordered gs (n :: ns) (a :: args)) ≤
-        gs.count n * count u a + counts u (ordered gs ns args) := by
-      intro gs
-      induction gs with
-      | nil => exact Nat.zero_le _
-      | cons g gs ih =>
-        simp only [ordered, List.map_cons, counts, List.zip_cons_cons, lookupBy,
-          List.count_cons, beq_iff_eq] at *
-        split
-        · simp only [Option.getD_some, Nat.add_mul, Nat.one_mul]; omega
-        · simp only [Nat.add_zero]; omega
-    have once := Nat.mul_le_mul_right (count u a) (List.nodup_iff_count.mp nd n)
-    have := split gs
-    have := ordered_counts ns args gs nd
-    simp only [counts]
-    omega
 
 private theorem slot_count (a : RawExpr) : count u (erc7201Synth a) =
     2 * u "uint256" + 2 * u "keccak256" + u "abi.encode" + count u a := by
@@ -311,8 +246,8 @@ theorem count_conditions (h : Charges u) : Conditions (count u) where
   part e a ha := by
     cases e <;> simp only [RawExpr.parts, List.mem_cons, List.not_mem_nil, or_false] at ha
     case call | named | tuple =>
-      have := count_le_counts (u := u) ha
-      simp only [count]; omega
+      have := TailCodings.le_total (g := count u) ha
+      simp only [count, TailCodings.counts_total]; omega
     all_goals simp only [count]; grind
   quiet e st hz := by
     cases e <;> simp only [RawExpr.parts, List.forall_mem_cons] at hz <;> simp only [count]
@@ -327,7 +262,8 @@ theorem count_conditions (h : Charges u) : Conditions (count u) where
     | nil => rfl
     | cons b bs ih => simpa only [List.map_cons, counts, count, Nat.zero_add] using ih
   cast n a hn ha := by simp only [count, counts, h.cast n hn, ha]
-  named f gs ns args nd := Nat.add_le_add_left (ordered_counts ns args gs nd) _
+  named f gs ns args nd := ((TailCodings.count_tail_iff (D := fun _ => False) u).mpr
+    ⟨h.bytes, nofun⟩).named f ns args gs nd
   recover args := Nat.add_le_add_right h.recover _
   slot a := by
     have := h.slot
