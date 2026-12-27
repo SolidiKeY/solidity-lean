@@ -988,6 +988,7 @@ import Solidity.Examples.RedTeam.Hunt.LoopFrames
 import Solidity.Examples.RedTeam.Hunt.CleanTailFlow
 import Solidity.Examples.RedTeam.Hunt.CallFrames
 import Solidity.Examples.RedTeam.Hunt.Conversions
+import Solidity.Examples.RedTeam.Hunt.TokenSpec
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
