@@ -1,4 +1,8 @@
 {
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.Args.call": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict": [
   "propext"
  ],
@@ -30,6 +34,9 @@
  ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.own_conflict": [
   "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.Pass.trans": [
   "propext"
  ],
  "Solidity/Examples/ElabTotal/RankPotential.lean:Solidity.ElabKnotLaws.RankPotential.potential_callStatement": [
