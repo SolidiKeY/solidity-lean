@@ -114,7 +114,8 @@ def Pins.CapsCut (p : Pins) : Prop :=
   (∀ a cap pre, (a, cap) ∈ p.areaCaps → (a, pre) ∈ preCutLines → cap ≤ pre) ∧
   total p.areaCaps < total preCutLines
 
-/-- Each pinned statement is observed byte for byte (type and axioms). -/
+/-- Every finish-line proof is pinned, the caps satisfy `CapsCut`, each pinned statement is observed
+byte for byte (type and axioms), and every area has a cap that it meets. -/
 def Tree.Preserves (t : Tree) (p : Pins) : Prop :=
   (∀ n ∈ finishProofs, ∃ s ∈ p.statements, s.decl = n) ∧ p.CapsCut ∧
   (∀ s ∈ p.statements, s ∈ t.statements) ∧

@@ -98,9 +98,10 @@ def calleeScope (sc : ElabScope) (funs : List (Name × FunDecl)) (selfFrame : Bo
   { sc with funs := funs, top := false, selfFrame := selfFrame, unchecked := false,
             inlined := (k₀, k₁) :: sc.inlined }
 
-/-- The elaboration of a loop starts from the memo and locals after lowering and the caller's
-scope; that of a callee from its own locals and scope (`calleeScope`), and of a recursive one
-from an empty memo too. -/
+/-- The elaboration of a loop starts from the memo and locals after lowering, in the input's scope.
+That of a callee starts from that memo and its locals `Γf`, in the `calleeScope` of the input's
+scope; that of a recursive one from an empty memo and `Γf`, in the `calleeScope` of `outer` with
+`rf` pushed. -/
 def Threaded (b : Body) (u : Emitted) : Prop :=
   match b.site with
   | .loop => u.output.beforeElab.memo = u.output.afterLower.memo ∧
