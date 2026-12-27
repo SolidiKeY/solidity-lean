@@ -70,7 +70,8 @@ open Solidity.Roadmap (Pipeline Outcome)
 
 `prog` and `accepts` are the forms of `progOf` and `elaborates` that the kernel evaluates. -/
 
-/-- Deploy `T` and call `t()`: the result, and the data of the logs, oldest first. -/
+/-- Deploy `T` and call `t()`: the result of the call, and the data of the logs, oldest first. The
+outcome of the deployment is dropped, so a deployment that reverts is not reported as such. -/
 def runT (p : Pipeline) (E : Env) (P : Program E) : Except Halt Outcome × List (List UInt8) :=
   let G : Glob E := ⟨P, p, toyFixed, fun _ => w 0, fun _ _ => false,
     fun _ => .answer (.success []), w 0⟩
@@ -106,7 +107,7 @@ theorem call_eq (p : Pipeline) (src : String) : call p src = callK p src := by
   · simp only [elaborate, resolveUnit, accepts_eq, ← prog_eq]
     split <;> rfl
 
-/-- One kernel evaluation for the two pipelines, which share the parse. -/
+/-- One kernel evaluation decides both pipelines; `callK` is applied once for each. -/
 theorem call_of {src : String} {r : Option (Outcome × List (List UInt8))}
     (h : [Pipeline.legacy, .viaIR].map (callK · src) = [r, r]) (p : Pipeline) :
     call p src = r := by

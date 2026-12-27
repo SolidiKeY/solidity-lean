@@ -244,7 +244,8 @@ namespace Nested
 
 /-- A supported loop (`inFragP`) whose typed run returns `.ok` leaves the stack as it found it, on
 every related machine (`Sim`) and in any context: an inner loop too. The elaborator turns `break`,
-`continue` and `return` into tests, so they end a loop this way. A loop may also revert (`stops`). -/
+`continue` and `return` into flags and tests, so a loop with them is of this form; `continue` skips
+the rest of a turn and does not end the loop (`jumps`). A loop may also revert (`stops`). -/
 theorem loop_exit {C : Contract} {Γ Γ₁ : Ctx} {L b : Nat} {F F' : Frag Γ} {σ : State C Γ}
     {m : Machine} {a : LoopAnn C Γ} {c : Val C Γ .bool} {body : Prog C Γ Γ₁}
     (hP : inFragP F (Prog.cons (.loop a c body) .nil) = some F') (hm : Sim C L b F σ m)

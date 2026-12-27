@@ -70,8 +70,8 @@ Known before and not repeated: `Source/BaseArgOrder`, `Source/ConstructorBalance
    of a failed creation succeeds. The caller gives the address; how CREATE2 derives it, from the
    salt and the initcode, is not modelled (a limit).
 
-The compiler refuses the constructor call of each typed contract below (`compiled_refused`), so
-there is no compiled run to compare.
+The compiler refuses the ten constructor programs listed in `compiled_refused`, so there is no
+compiled run of them to compare.
 -/
 
 namespace Solidity.HuntCreation
@@ -104,7 +104,8 @@ theorem value_run :
 
 local instance : InContract := ⟨Value⟩
 
-/-- Actual: derived. Expected: false of every deployment that ends, since solc's leaves `a = 1`. -/
+/-- Actual: derived. Expected: false of every deployment that succeeds, since solc's
+leaves `a = 1`; the box also accepts a revert, which the constructor's `require` allows. -/
 theorem value_calculus : ⊨ᶠ dl!{
     { storage := mtSt ‖ net := store(mtSt, at(msg.sender), msg.value) ‖ selfBalance := msg.value }
       [ constructor(); ] (a == 2) } := by sol_prove
@@ -374,8 +375,9 @@ theorem unpaid :
 
 end World
 
-/-- The program `constructor();` or `constructor(b);` of each contract above is outside the
-compiled fragment. -/
+/-- These programs are outside the compiled fragment: `constructor();` of `Value`, `Try`,
+`Unfunded`, `Plain`, `Early`, `Twice` and `Unpaid`, `constructor(true);` of `Branch`, and the
+creations `good` and `bad` of `World`. -/
 theorem compiled_refused :
     (Evm.Compiler.compile 0 (Evm.Frag.init []) SelfCode.valueCtor).isNone = true ∧
     (Evm.Compiler.compile 0 (Evm.Frag.init []) SelfCode.tryCtor).isNone = true ∧

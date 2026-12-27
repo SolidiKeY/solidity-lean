@@ -243,28 +243,30 @@ def unknown : List UInt8 := [255, 255, 255, 255]
 def T (members : String) : String :=
   "contract T { uint x; function g() external returns (uint) { return x; } " ++ members ++ "}"
 
-/-- (1), (3), (4), (5): `receive` takes empty call data only, a payable `fallback` everything
-else, and `g()` with value reverts without reaching the `fallback`. -/
+/-- (1), (3), (4), (5): in this sequence `receive` runs for empty call data, the payable `fallback`
+for three bytes and for a selector that no function has, and `g()` runs itself: with value it
+reverts without reaching the `fallback`. -/
 theorem receive_and_fallback (p : Pipeline) :
     outcomes p (T "receive() external payable { x = 11; } fallback() external payable { x = 22; }")
       [([], 1), (g, 0), ([1, 2, 3], 0), (g, 0), ([], 0), (g, 0), (unknown, 3), (g, 0), (g, 1)] =
       some [ok, ret 11, ok, ret 22, ok, ret 11, ok, ret 22, reverts] :=
   of_check (by decide +kernel) p
 
-/-- (1), (3), (4): `receive` alone takes no call data. -/
+/-- (1), (3), (4): with `receive` alone, one byte, three bytes and an unknown selector revert. -/
 theorem receive_only (p : Pipeline) :
     outcomes p (T "receive() external payable { x = 11; }")
       [([], 1), (g, 0), ([1], 0), ([1, 2, 3], 0), (unknown, 0)] =
       some [ok, ret 11, reverts, reverts, reverts] :=
   of_check (by decide +kernel) p
 
-/-- (1), (3), (4), (5): with neither, only `g()` without value succeeds. -/
+/-- (1), (3), (4), (5): with neither, only `g()` without value succeeds among these calls. -/
 theorem neither (p : Pipeline) :
     outcomes p (T "") [([], 0), ([], 1), ([1], 0), (unknown, 0), (g, 1), (g, 0)] =
       some [reverts, reverts, reverts, reverts, reverts, ret 0] :=
   of_check (by decide +kernel) p
 
-/-- (2): a non-payable `fallback` takes any call data, and no value. -/
+/-- (2): a non-payable `fallback` runs for empty call data and for two bytes, and reverts if value
+is sent (also with an unknown selector); `g()` runs itself. -/
 theorem nonpayable_fallback (p : Pipeline) :
     outcomes p (T "fallback() external { x = 22; }")
       [([], 1), (g, 0), ([], 0), (g, 0), ([1, 2], 1), ([1, 2], 0), (unknown, 1), (g, 1)] =
