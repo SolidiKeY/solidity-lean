@@ -1,0 +1,68 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forGoOn_body": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forGoOn_update": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forPre_go": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forPre_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStart_thin": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStep_body_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStep_cond_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStep_done": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStep_enter": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStep_pre_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStep_skip": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStep_update": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.forStep_update_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/ForTurn.lean:Solidity.XLower.LoopFlags.cond": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

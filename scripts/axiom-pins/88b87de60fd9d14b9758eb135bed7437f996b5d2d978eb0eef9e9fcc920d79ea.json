@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Fixed.transfer_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Fixed.withdrawWinnings_paysAll": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Fixed.withdrawWinnings_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Fixed.withdrawWinnings_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Fixed.withdrawWinnings_self": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Fixed.withdrawWinnings_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.sendWinnings_empties_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.sendWinnings_loser_exists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.sendWinnings_not_always": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.sendWinnings_pays_loser": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HashForEther.lean:Solidity.Examples.TotalSpecs.HashForEther.Vulnerable.withdrawWinnings_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

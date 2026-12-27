@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/NestedMapping.lean` | Total specifications of `NestedMapping.sol`'s `get`, `set` and `remove` with the two-key frame, proved once from the storage laws: set-then-get and set-then-remove at the diamond, the port's `setTarget` and `removeTarget`, and a refuted row frame. |
