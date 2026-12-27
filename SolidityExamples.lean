@@ -205,6 +205,7 @@ import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
+import Solidity.Examples.CallPatternClients.Approve
 import Solidity.Examples.CallPatternClients.TokenDeposit
 import Solidity.Examples.CallPatternClients.ValuePayout
 import Solidity.Examples.CallPatterns.ERC20

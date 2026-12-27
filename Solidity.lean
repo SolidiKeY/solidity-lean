@@ -3152,6 +3152,7 @@ import Solidity.Evm.TryPanicSourceFrame
 import Solidity.Evm.TryPanicSourcePlan
 import Solidity.Evm.WideStack
 import Solidity.Evm.WideStackExamples
+import Solidity.Finish
 import Solidity.Finish.Assembly
 import Solidity.Finish.Calculus
 import Solidity.Finish.SurfaceLoops

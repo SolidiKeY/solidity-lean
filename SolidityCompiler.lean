@@ -507,7 +507,7 @@ import Solidity.Evm.MemoryStructDefaultExamples
 import Solidity.Evm.MemoryStructReferenceDefaultBoundaries
 import Solidity.Evm.TransientExamples
 import Solidity.Evm.WideStackExamples
-import Solidity.Finish.SurfaceLoops
+import Solidity.Finish
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.C3Exactness.Audit
 import Solidity.Frontend.Checked.LexExamples
