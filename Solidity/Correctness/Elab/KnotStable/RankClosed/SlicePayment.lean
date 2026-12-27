@@ -7,26 +7,30 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 `LoopPayment.payment` on the route of `SliceRequest R` and `SliceGenerated R`, for outputs that
 keep it (`LoopPayment.OutputsKeep R`, a hypothesis).
 
-* `request_stays`: it does not rise at any request (`shifted`, `offset`, `element`, `length`, `decode`).
-* `statement_stays_or_raw`: nor at a statement (`held`, `copy`, `prelude`), except possibly one that
-  opens a `#sliceRaw` (`RawPrelude`). For `copy`, `copyBody_cost` bounds the body, with a word or a
-  row as element, by the view and two for its loops; the call is charged three.
+* `request_stays`: it does not rise at any request (`shifted`, `offset`, `element`, `length`,
+  `decode`).
+* `statement_stays_or_raw`: nor at a statement (`held`, `copy`, `prelude`), except possibly one
+  that opens a `#sliceRaw` (`RawPrelude`). For `copy`, `copyBody_cost` bounds the body, with a word
+  or a row as element, by the view and two for its loops; the call is charged three.
   `LoopPayment.slice_copy_stays` does not apply: it assumes a run of `sliceElementCopy`, and
   `SliceGenerated.copy` has only the shape `ElementCopy`, at any names.
-* `slice_noRise`, `slice_noRise_iff`: `NoRise` holds exactly when `RawOpens` does. That hypothesis
-  concerns the statements of `RawPrelude` alone, which can hold what the opaque `sliceNode` returns.
+* `slice_noRise_iff`: `NoRise` holds exactly when `RawOpens` does. That hypothesis concerns the
+  statements of `RawPrelude` alone, which can hold what the opaque `sliceNode` returns.
 
-**`RawOpens` fails at the landed charges**, given `CopyArm`, one step of `sliceNode` that is evaluated
-below and not proved. A slice used as a value in a bound, as in `b[uint(keccak256(b[0:])):]`, is a free
-`#slice` in the call and a `#sliceCopy`, charged three, in the opening. So `payment` rises
-(`payment_raises`) and `NoRise` fails for every `R` (`not_slice_noRise`).
+**`RawOpens` fails at the landed charges**, so `slice_noRise` cannot be used there. This is given
+`CopyArm`, one step of `sliceNode` that is evaluated below and not proved. A slice used as a value
+in a bound, as in `b[uint(keccak256(b[0:])):]`, is a free `#slice` in the call and a `#sliceCopy`,
+charged three, in the opening. So `payment` rises (`payment_raises`) and `NoRise` fails for every
+`R` (`not_slice_noRise`).
 
-The bounds above are proved for charges `u` of calls (`paymentAt u`) that meet `SliceCodings.Charges`
-and charge a copy at least two (`noRise_at`). Where the other markers are free, `#sliceCopy` must cost two (`copy_charge`) and
-`#slice` no less than `#sliceCopy` (`slice_charge`). `sliced` makes `#slice` cost as much. At it
-`RawOpens` is again the only condition besides that on outputs (`sliced_noRise`). It holds on the
-examples below and is not proved. Whether the other bounds of `LoopPayment` hold at `sliced` is not
-treated here. `Solidity.Goals.elabKernelTotal` stays open.
+The bounds above are proved for charges `u` of calls (`paymentAt u`) that meet
+`SliceCodings.Charges` and charge a copy at least two (`noRise_at`). Two is necessary for `NoRise`
+where `#sliceDesc` is free (`copy_charge`). Given `CopyArm`, `RawOpens u` needs `#slice` to cost no
+less than `#sliceCopy` where the other slice markers are free (`slice_charge`). `sliced` makes them
+equal. At it `RawOpens` is again the only condition besides that on outputs (`sliced_noRise`). It
+holds on the examples below and is not proved, so no charge is shown to be sufficient. Whether the
+other bounds of `LoopPayment` hold at `sliced` is not treated here.
+`Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.SlicePayment
 open Semantics ElabV2 ElabV3 ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases
@@ -205,7 +209,7 @@ theorem slice_noRise_iff (keep : OutputsKeep R) :
   exact ⟨raw_of_noRise (by decide), fun raw =>
     noRise_at ⟨by decide, by decide⟩ (by decide) raw keep⟩
 
-/-- `NoRise` under the two named hypotheses. -/
+/-- `NoRise` under the two named hypotheses. Given `CopyArm`, `raw` is false (`not_slice_noRise`). -/
 theorem slice_noRise (keep : OutputsKeep R) (raw : RawOpens hoistWeights.call) :
     LexLift.NoRise (SliceRequest R) (SliceGenerated R) payment := (slice_noRise_iff keep).mpr raw
 
@@ -251,7 +255,7 @@ theorem startAt_open {f : String} {i : RawExpr} {as : List RawExpr}
   simp only [ElabSliceOpen.bindBound_eq, sliceAdd]
   simp; split <;> simp
 
-/-- **The charge that `RawOpens` needs**: a slice costs no less than its copy, where the other
+/-- **A charge that `RawOpens` needs**: a slice costs no less than its copy, where the other
 slice markers are free. -/
 theorem slice_charge (arm : CopyArm) (raw : RawOpens u) (h : u "#sliceRaw" = 0)
     (h₁ : u "#sliceDesc" = 0) (h₂ : u "#sliceEnd" = 0) : u "#sliceCopy" ≤ u "#slice" := by
@@ -283,7 +287,7 @@ theorem not_slice_noRise (arm : CopyArm) :
   have := N.statement { funs := [] } _ _ h
   omega
 
-/-! ## The least change of the charges -/
+/-! ## One change of the charges -/
 
 /-- The charges `u`, but a slice costs what its copy does. -/
 def sliced (u : String → Nat) (f : String) : Nat := if f = "#slice" then u "#sliceCopy" else u f
@@ -317,15 +321,20 @@ private def twice : RawExpr := .call "#sliceRaw" [.name "b", .call "uint" [.call
 #guard opened (sliced hoistWeights.call) hashed == some (3, 3)
 #guard opened (sliced hoistWeights.call) twice == some (6, 6)
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.slice_noRise_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.slice_noRise_iff' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slice_noRise_iff
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.statement_stays_or_raw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.statement_stays_or_raw' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms statement_stays_or_raw
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.request_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.request_stays' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms request_stays
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.not_slice_noRise' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.not_slice_noRise' depends on
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms not_slice_noRise
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.sliced_noRise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicePayment.sliced_noRise' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sliced_noRise
 
 end Solidity.ElabKnotLaws.RankClosed.SlicePayment
