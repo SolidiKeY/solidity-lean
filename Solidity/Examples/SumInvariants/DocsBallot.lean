@@ -148,7 +148,7 @@ theorem total_count {w : Int} (h : k.val.toNat < x.n) : total { x with K := upd 
   rwa [if_pos h, extend_word, extend_word, upd_same] at e
 /-- The equation one expects: the counts sum to the weights of the voters who have voted. `delegate` breaks it. -/
 def Tally (x : View) : Prop := total x = cast x
-/-- The invariant every function keeps: the counts and the weights of those who have not voted sum to the number of
+/-- The invariant the five functions keep: the counts and the weights of those who have not voted sum to the number of
 voters with a weight, and the counts to at most the weights of those who have voted. -/
 def Inv (x : View) : Prop := total x + pending x = holders x ∧ total x ≤ cast x
 theorem Inv.step (h : Inv x) {w u : Int} (h1 : total y = total x + w) (h2 : cast y = cast x + u) (hw : w ≤ u)
