@@ -3,14 +3,16 @@ import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.UniswapV2Library
+import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Semantics.Deploy
 
 /-! Total specification of the Dutch auction's `getPrice` and its uses: `getPrice` returns
-exactly where `priceReq` holds (`getPrice_total`, `getPrice_returns_iff`); a constructor run
-that returns leaves the storage `Priced` (`constructor_priced`), and on such a storage
-`getPrice` returns from `startAt` to `expiresAt`, never a higher price later
-(`priced_schedule`); after `expiresAt` it may revert (`expired_reverts`), so `requires
-block.timestamp >= startAt` is not enough (`started_not_total`). -/
+exactly where `priceReq` holds (`getPrice_total`), which is `Affordable` on the integers
+(`priceReq_iff_affordable`, `getPrice_returns_iff`); a constructor run that returns leaves
+the storage `Priced` (`constructor_priced`), and on such a storage `getPrice` returns from
+`startAt` to `expiresAt`, never a higher price later (`priced_schedule`); after `expiresAt` it
+may revert (`expired_reverts`), so `requires block.timestamp >= startAt` is not enough
+(`started_not_total`). -/
 
 namespace Solidity.Examples.TotalSpecs.DutchAuction
 
@@ -19,6 +21,7 @@ open Solidity.Examples.TotalSpecs.FunctionModifier (total_of_revertOnly)
 open Solidity.Examples.TotalSpecs.OZReentrancyGuard (call_revertOnly returns_of_diamond)
 open Solidity.Examples.TotalSpecs.UniswapV2Library (le_tdiv tdiv_range)
 open Solidity.Examples.TotalSpecs.Ownable2Step (declLocal_revertOnly run_cons_revertOnly)
+open Solidity.Examples.TotalSpecs.WadMath (Word.bounds Word.of checked_bind checked_some div_bind)
 open scoped Scoped
 
 local instance : InContract := ⟨DutchAuction⟩
@@ -107,17 +110,16 @@ theorem checked_discount {s t d p : PrimTy.uint.Denote} (h : s.1 ≤ t.1) :
             115792089237316195423570985008687907853269984665640564039457584007913129639936 then
           some (CloseS.uintOf (d.1 * b.1)) else none).bind
       fun x => some (decide (x.1 ≤ p.1))) = some true ↔ d.1 * (t.1 - s.1) ≤ p.1 := by
-  obtain ⟨s, hs⟩ := s; obtain ⟨t, ht⟩ := t; obtain ⟨d, hd⟩ := d; obtain ⟨p, hp⟩ := p
-  simp only [PrimTy.inRange, decide_eq_true_eq] at hs ht hd hp
-  dsimp only at h ⊢
-  have h1 : 0 ≤ t - s ∧ t - s <
-      115792089237316195423570985008687907853269984665640564039457584007913129639936 := by omega
-  rw [if_pos h1, Option.bind_some, CloseS.uintOf_val h1]
-  have h0 : 0 ≤ d * (t - s) := Int.mul_nonneg hd.1 h1.1
-  split
-  · rename_i h2
-    rw [Option.bind_some, CloseS.uintOf_val h2, Option.some.injEq, decide_eq_true_eq]
-  · exact ⟨nofun, fun _ => by omega⟩
+  have h1 := Word.bounds s; have h2 := Word.bounds t; have h3 := Word.bounds p
+  simp only [Option.bind_assoc, checked_bind, Option.some.injEq, decide_eq_true_eq]
+  constructor
+  · rintro ⟨v, hv, w, hw, hp⟩
+    rwa [← hv, ← hw]
+  · intro hp
+    obtain ⟨v, hv⟩ := Word.of (n := t.1 - s.1) (by omega)
+    obtain ⟨w, hw⟩ := Word.of (n := d.1 * (t.1 - s.1))
+      ⟨Int.mul_nonneg (Word.bounds d).1 (by omega), by omega⟩
+    exact ⟨v, hv, w, by rw [hw, hv], by omega⟩
 
 /-- The checked comparison `t - s <= type(uint).max / d` bounds the product. -/
 theorem checked_quotient {s t d : PrimTy.uint.Denote} (h : s.1 ≤ t.1) (h0 : d.1 ≠ 0) :
@@ -126,17 +128,18 @@ theorem checked_quotient {s t d : PrimTy.uint.Denote} (h : s.1 ≤ t.1) (h0 : d.
           some (CloseS.uintOf (t.1 - s.1)) else none).bind fun x =>
         ((if d.1 = 0 then none else some (Int.tdiv maxUint d.1)).bind PrimTy.uint.ofInt?).bind
           fun b => some (decide (x.1 ≤ b.1))) = some true ↔ d.1 * (t.1 - s.1) ≤ maxUint := by
-  obtain ⟨s, hs⟩ := s; obtain ⟨t, ht⟩ := t; obtain ⟨d, hd⟩ := d
-  simp only [PrimTy.inRange, decide_eq_true_eq] at hs ht hd
-  dsimp only at h h0 ⊢
-  have h1 : 0 ≤ t - s ∧ t - s <
-      115792089237316195423570985008687907853269984665640564039457584007913129639936 := by omega
-  have h3 := tdiv_range (n := maxUint) (d := d) (by decide) (by omega)
-  have h2 : PrimTy.uint.inRange (Int.tdiv maxUint d) = true :=
-    CloseS.inRange_uint_of h3.1 (Int.lt_of_le_of_lt h3.2 (by decide))
-  rw [if_pos h1, if_neg h0, Option.bind_some, Option.bind_some, CloseS.uintOf_val h1]
-  simp only [PrimTy.ofInt?, h2, dite_true, Option.bind_some, Option.some.injEq, decide_eq_true_eq]
-  rw [le_tdiv (by decide) (by omega), Int.mul_comm]
+  have h1 := Word.bounds s; have h2 := Word.bounds t; have h3 := Word.bounds d
+  have hd : 0 < d.1 := by omega
+  rw [Int.mul_comm, ← le_tdiv (by decide) hd]
+  simp only [checked_bind, div_bind, Option.some.injEq, decide_eq_true_eq]
+  constructor
+  · rintro ⟨v, hv, -, w, hw, hp⟩
+    rwa [← hv, ← hw]
+  · intro hp
+    have hq := tdiv_range (n := maxUint) (by decide) hd
+    obtain ⟨v, hv⟩ := Word.of (n := t.1 - s.1) (by omega)
+    obtain ⟨w, hw⟩ := Word.of (n := maxUint.tdiv d.1) ⟨hq.1, Int.lt_of_le_of_lt hq.2 (by decide)⟩
+    exact ⟨v, hv, h0, w, hw, by rwa [hv, hw]⟩
 
 theorem checkedReq_iff (σ : State DutchAuction []) :
     holds σ checkedReq ↔ Affordable σ.storage σ.tx.timestamp.1 := by
@@ -197,7 +200,7 @@ theorem getPrice_total {Γ : Ctx} (res : Option (Idx Γ (.val .uint))) :
       checkedReq priceEns priceFrame :=
     total_of_revertOnly (by refine FunContract.ofValid ?_; exact getPrice_normal)
       (by refine FunContract.ofValid ?_; exact getPrice_exceptional) fun _ => body_revertOnly _
-  exact ⟨fun σ hσ => h.normal σ ((hq σ).1 hσ), fun σ hσ => h.revert σ (mt (hq σ).2 hσ)⟩
+  exact WadMath.conseq h hq fun _ h => h
 
 /-! ## (2) The constructor -/
 
@@ -240,8 +243,7 @@ theorem constructor_priced (σ : State DutchAuction [.val .uint, .val .uint, .va
     (h : Prog.run σ ctorProg = .ok o) : Priced o.st.storage := by
   have h1 : Modality.box.afterRunTR _ (Prog.runFrames σ ctorProg .nil) :=
     ctor_priced (σ.withEnv ()) σ.env.2.2.1 σ.env.2.1 σ.env.1
-  unfold Prog.runFrames at h1
-  rw [h] at h1
+  rw [Prog.runFrames_ok _ h] at h1
   exact (priced_iff (o.st.withEnv ())).1 h1.1
 
 /-! ## (4) The specification at a diamond call -/
@@ -273,7 +275,8 @@ def Returns (σ : State DutchAuction [.val .uint]) (t v : PrimTy.uint.Denote) : 
 
 theorem priceProg_revertOnly (σ : State DutchAuction [.val .uint]) :
     (Prog.run σ priceProg).RevertOnly :=
-  run_cons_revertOnly (fun _ => call_revertOnly fun _ => body_revertOnly _) (Prog.run_revertOnly .nil rfl) σ
+  run_cons_revertOnly (fun _ => call_revertOnly fun _ => body_revertOnly _)
+    (Prog.run_revertOnly .nil rfl) σ
 
 theorem ens_price (τ : State DutchAuction [.val .uint])
     (h : holds τ cdlIn![uint r]{
@@ -284,18 +287,12 @@ theorem ens_price (τ : State DutchAuction [.val .uint])
   sol_close_eval
   simp only [denote_num, Option.bind_some]
   intro h
-  split at h
-  · rename_i h1
-    simp only [Option.bind_some, CloseS.uintOf_val h1] at h
-    split at h
-    · rename_i h2
-      simp only [Option.bind_some, CloseS.uintOf_val h2] at h
-      split at h
-      · rename_i h3
-        exact (congrArg Subtype.val (Option.some.inj h)).trans (CloseS.uintOf_val h3)
-      · cases h
-    · cases h
-  · cases h
+  replace h := h.symm
+  simp only [Option.bind_assoc, checked_bind] at h
+  obtain ⟨v, hv, w, hw, h⟩ := h
+  refine (checked_some.1 h).trans ?_
+  rw [hw, hv]
+  rfl
 
 /-- **When `getPrice` returns, and what**, from any state: exactly where the auction has started
 and the discount is at most `startingPrice`, and then the exact price. -/
@@ -348,12 +345,9 @@ theorem priced_schedule (σ : State DutchAuction [.val .uint]) (h : Priced σ.st
     have h1 := Int.le_trans (discount_mono σ.storage hu') h.2
     have h0 := Int.mul_nonneg (num_range σ.storage "discountRate" rfl).1 (Int.sub_nonneg.2 hu)
     have hp := num_range σ.storage "startingPrice" rfl
-    have hr : PrimTy.uint.inRange (price σ.storage u.1) = true := by
-      simp only [PrimTy.inRange, decide_eq_true_eq]
-      unfold price
-      unfold maxUint at hp
-      omega
-    exact ⟨⟨_, hr⟩, (getPrice_returns_iff ..).2 ⟨⟨hu, h1⟩, rfl⟩⟩
+    obtain ⟨v, hv⟩ := Word.of (n := price σ.storage u.1) (by
+      unfold price; unfold maxUint at hp; omega)
+    exact ⟨v, (getPrice_returns_iff ..).2 ⟨⟨hu, h1⟩, hv⟩⟩
   obtain ⟨v, hv⟩ := ret t hs (Int.le_trans ht he)
   obtain ⟨v', hv'⟩ := ret t' (Int.le_trans hs ht) he
   exact ⟨v, v', hv, hv', later_not_higher σ ht hv hv'⟩
