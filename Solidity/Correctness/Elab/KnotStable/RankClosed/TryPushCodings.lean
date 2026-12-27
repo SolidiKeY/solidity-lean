@@ -30,13 +30,15 @@ open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
 open LoopCodings (most peak peaks most_le peaks_le peak_le calls callsList)
 open OutputCodings (callWeights count coders codingCost codings coder_not_silent)
 open ElabAgree.ReceiverPushDecreases (Received hoistedFirst getterCall pushOn)
+/-- The spelled-out names among those that `Written` lists. -/
+abbrev fixedNames : List String :=
+  ["bytes24", "uint8", "uint", "int", "bytes", "keccak256", bytesIndexName, bytesLitName]
 /-- The names of the calls that the pure passes and the generated statements write:
 conversions, byte marks and reads, `keccak256` of a key, and literals of bytes. -/
 inductive Written : String → Prop
   | type (p : PrimTy) (n : Nat) : Written (tyName p n)
   | primitive {T} : (bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address" → Written T
-  | fixed {f} : f ∈ ["bytes24", "uint8", "uint", "int", "bytes", "keccak256", bytesIndexName,
-      bytesLitName] → Written f
+  | fixed {f} : f ∈ fixedNames → Written f
   | bytePrefix (n : Nat) : Written ("#bytesPrefix" ++ toString n)
   | mark (n : Nat) : Written (abiBytesMark n)
 
@@ -459,10 +461,8 @@ theorem count_conditions {c : String → Nat} (free : ∀ f, Written f → c f =
 /-- No call that the passes write is an encoder or decoder. -/
 theorem written_free {f : String} (hf : Written f) : f ∉ coders := fun hc => by
   have heads : ∀ c ∈ coders, c.data.take 5 ∉ ["#abiB".data, "#byte".data] ∧
-      c.data.take 3 ∉ ["boo".data, "uin".data, "int".data] ∧
-      c ∉ ["bytes24", "uint8", "uint", "int", "bytes", "keccak256", bytesIndexName, bytesLitName] ∧
-      c ∉ ["bool", "address"] := by decide
-  obtain ⟨mark, type, fixed, whole⟩ := heads f hc
+      c.data.take 3 ∉ ["boo".data, "uin".data, "int".data] ∧ c ∉ fixedNames := by decide
+  obtain ⟨mark, type, fixed⟩ := heads f hc
   cases hf with
   | type p n =>
     cases p <;> (unfold tyName at type; split at type <;> simp [toString, PrimTy.toStr] at type)
@@ -473,7 +473,7 @@ theorem written_free {f : String} (hf : Written f) : f ∉ coders := fun hc => b
     rcases h with h | h | h | h
     · exact coder_not_silent hc (.inr (.inr h))
     · exact coder_not_silent hc (.inl h)
-    all_goals subst h; exact whole (by decide)
+    all_goals subst h; exact absurd hc (by decide)
 
 /-- **The landed count `codings sc` meets the conditions**, in every scope. -/
 theorem codings_conditions (sc : ElabScope) : Conditions (codings sc) :=
