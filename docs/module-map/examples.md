@@ -404,6 +404,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/BackendCalldataPackets.lean` | [mutation-kills-backend-calldata-packets.md](examples.d/mutation-kills-backend-calldata-packets.md) |  |
 | `Examples/MutationKills/BackendSmallAreas.lean` | [mutation-kills-backend-small-areas.md](examples.d/mutation-kills-backend-small-areas.md) |  |
 | `Examples/MutationKills/DifferentialObservation.lean` | [mutation-kills-differential-observation.md](examples.d/mutation-kills-differential-observation.md) |  |
+| `Examples/MutationKills/YulLayout.lean` | [mu-yul-layout.md](examples.d/mu-yul-layout.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |

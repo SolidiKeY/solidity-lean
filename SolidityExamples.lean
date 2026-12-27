@@ -930,6 +930,7 @@ import Solidity.Examples.MutationKills.DifferentialObservation
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
+import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
