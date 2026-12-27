@@ -2244,9 +2244,12 @@ import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.BoundsV2
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry.DecodedSyntax
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Decode
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
@@ -2291,6 +2294,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
+import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
@@ -2306,6 +2310,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
@@ -2511,6 +2516,7 @@ import Solidity.Correctness.Lowering.Sim.Session.Source
 import Solidity.Correctness.Lowering.Sim.Session.Target
 import Solidity.Correctness.Lowering.Sim.Session.Target.Machine
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.FromElabTotal
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 import Solidity.Correctness.Lowering.Sim.Smoke
@@ -5052,6 +5058,7 @@ import Solidity.Update
 import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
+import Solidity.WordLevel.Extension.LocalNot
 import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout

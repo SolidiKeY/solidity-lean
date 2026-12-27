@@ -269,7 +269,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Correctness/Elab/KnotStable/DeclaredCallValue/Witness.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry.lean` | [et3r-hoist-builtin-call-entry.md](language.d/et3r-hoist-builtin-call-entry.md) |  |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry/DecodedSyntax.lean` | [et3r-hoist-builtin-call-entry.md](language.d/et3r-hoist-builtin-call-entry.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Decode.lean` | [et3r-hoist-builtin-decode.md](language.d/et3r-hoist-builtin-decode.md) |  |
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Generators.lean` | [et3r-hoist-builtin-encoder-statements.md](language.d/et3r-hoist-builtin-encoder-statements.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValue.lean` | [et3r-rank-closed-declared-call-value.md](language.d/et3r-rank-closed-declared-call-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
@@ -283,6 +287,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementCases.lean` | [et3r-rank-closed-stmt-cases.md](language.d/et3r-rank-closed-stmt-cases.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean` | [et3r-rank-closed-stmt-lex-lift.md](language.d/et3r-rank-closed-stmt-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailClauses.lean` | [et3r-rank-closed-tail-clauses.md](language.d/et3r-rank-closed-tail-clauses.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TailCodings.lean` | [et3r-rank-closed-tail-codings.md](language.d/et3r-rank-closed-tail-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailLexLift.lean` | [et3r-rank-closed-tail-lex-lift.md](language.d/et3r-rank-closed-tail-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TryPushCodings.lean` | [et3r-rank-closed-try-push-codings.md](language.d/et3r-rank-closed-try-push-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Try.lean` | [et3r-rank-closed-try.md](language.d/et3r-rank-closed-try.md) |  |
