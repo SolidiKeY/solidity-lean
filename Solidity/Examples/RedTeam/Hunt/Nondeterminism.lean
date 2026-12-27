@@ -56,7 +56,8 @@ cold costs of the fork (`Fork.lean` says so), and `HoldsOn` at the empty list sa
 
 - The Yul agreement misses no Osaka block but those of defect 6 (`Blocks.ofViews_onto`).
 - A larger stipend never rejects a body that a smaller one admits (`Gas.monotone`).
-- For the source, all completed runs of a target sound at its oracle agree (`Oracle.source_agree`).
+- For the source, completed runs of a target sound at its oracle agree if their resources are
+  admissible (`Oracle.source_agree`).
 - `HoldsOn` is not empty for the source at any fork (`Vacuity.holdsOn_not_empty`), the premises of
   `holdsOn_of_forkBlind` hold for it (`Vacuity.osaka_decides`), and the non-vacuity witnesses run
   with the real Keccak-256 too (`Vacuity.real_hash`).
@@ -370,7 +371,8 @@ theorem torn_sound : circularHonest.SoundAtOracle torn .legacy Artifact.empty ()
     intro h
     cases h
 
-/-- Refuted where no oracle is read: all completed runs of a sound target agree. -/
+/-- Refuted where no oracle is read: completed runs of a sound target agree if both
+resources are admissible. -/
 theorem blind_agree {L : SplitSpec} {p : L.Prog} (hb : L.OracleBlind p)
     (total : ∀ r r' : L.Res, L.resLE.le r r' ∨ L.resLE.le r' r) {T : OracleTarget} {q : Pipeline}
     {art : Artifact} {e : L.Env} (h : L.SoundAtOracle T q art p e) {r r' : T.Res}

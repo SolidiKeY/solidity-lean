@@ -22,7 +22,8 @@ two agree on every row that both evaluate, the one above included.
 0.8.38+commit.1835d247, legacy and via-IR, optimizer off, run on `@ethereumjs/evm` (Osaka), outside
 Lean. `Agree` compares the compiled and the typed run with the row, in the kernel; the machine's
 revert has no data, so there the panic code is not compared. The last section compares
-`Solidity.Source` on the same rows, panic codes included, by evaluation (`#guard`).
+`Solidity.Source` on the rows of `tables`, panic codes included, by evaluation (`#guard`); the rows
+`Power.powUnit` are compiled only.
 
 1. *Checked `+`, `-`, `*`* at the limits of `uint8`, `int8`, `uint` and `int`: `Checked`.
 2. *The least signed value by `-1`.* Checked `/` fails, unchecked `/` wraps: `MinByMinusOne`.
@@ -397,7 +398,7 @@ theorem limits :
   decide +kernel
 end Words
 
-/-! ## `Solidity.Source` on the same rows
+/-! ## `Solidity.Source` on the rows of `tables`
 
 One function for each table. The interpreter runs by evaluation (`#guard`), not in the
 kernel; it returns the panic data, so the panic codes are compared too. -/

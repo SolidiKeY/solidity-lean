@@ -52,7 +52,7 @@ theorem inherited_in_route_order :
 
 /-! ## Type paths -/
 
-/-- `B` declares `S`, `T` and `f(S)`; `D is B`; the file declares another `T`, a free
+/-- `B` declares `S`, `T` and `f(T)`; `D is B`; the file declares another `T`, a free
 function `f(T)` and an interface `I`. -/
 def typeScopes : UnitSet := ⟨[("A", unitOf [
   .contract false "B" .none .nil

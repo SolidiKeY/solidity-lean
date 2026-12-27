@@ -61,7 +61,7 @@ core, whose enums are `uint`; the core's implicit conversions are not repeated h
 6. *Conversion.* `Panic(0x21)` out of range: `Follows.enum_panics`. The core's panic
    (`Core.out_of_range`) carries no code.
 7. *Default, `min`, `max`.* The first, first and last member: `Core.bounds`, `Follows.enum_default`.
-   `elaborate` refuses `type(T).min` and `type(T).max` for every `T`, and `E.B`: limits.
+   `elaborate` refuses `min` and `max` of `type(E)` and `type(uint)`, and `E.B`: limits.
 8. *Comparison and `delete`.* By position, and back to the first member: `Core.compare_delete`,
    `Follows.enum_compare`, `Follows.enum_default`.
 -/
@@ -72,13 +72,24 @@ open Solidity.Source Solidity.Source.SemanticsExamples Solidity.Source.Elaborate
 open Solidity.Examples.RedTeam.Source
 open Solidity.Roadmap (Pipeline Outcome)
 
+/-- The contract `T` whose `f(uint256,uint8,uint8)` has the given body. -/
+def source (body : String) (state : String := "") (top : String := "") : String :=
+  top ++ "contract T { type U8 is uint8; type B2 is bytes2; enum E { A, B, C } " ++ state ++
+    " function f(uint n, U8 u, E x) public returns (uint r) { " ++ body ++ " } }"
+
 /-- `T.f(uint256,uint8,uint8)` with a body, called with `args`, in both pipelines. -/
 def answer (body : String) (args : List Nat) (state : String := "") (top : String := "") :
     Option Outcome :=
-  let src := top ++ "contract T { type U8 is uint8; type B2 is bytes2; enum E { A, B, C } " ++ state ++
-    " function f(uint n, U8 u, E x) public returns (uint r) { " ++ body ++ " } }"
+  let src := source body state top
   let go (p : Pipeline) := (run p src "T" [⟨"f(uint256,uint8,uint8)", 0, args⟩]).bind (·[1]?)
   if go .legacy == go .viaIR then go .legacy else none
+
+/-- The text with this body parses, and `elaborate` refuses it in both pipelines. -/
+def refuses (body : String) (state : String := "") : Bool :=
+  match Frontend.Checked.parse (source body state).toUTF8.toList with
+  | .error _ => false
+  | .ok u => [Pipeline.legacy, .viaIR].all fun p =>
+      (elaborate (resolveUnit { pipeline := p } u)).isNone
 
 /-- The text parses, and `elaborate` and `wellFormedB` accept it. -/
 def accepts (src : String) : Bool :=
@@ -141,7 +152,7 @@ theorem culprit (d : DeclName) : (STy.udvt d).packedWidth = 32 := rfl
 def text (t : String) : String := "contract T { type U is " ++ t ++
   "; function f(U u) public returns (uint) { return abi.encodePacked(u).length; } }"
 
-/-- Actual: the whole source text runs to 32, whatever the underlying type. -/
+/-- Actual: the whole source text runs to 32, checked at the six underlying types below. -/
 def source_run (p : Pipeline) (t : String) : Bool :=
   accepts (text t) && run p (text t) "T" [⟨"f(" ++ t ++ ")", 0, [0]⟩] == some [.success [], ret 32]
 
@@ -213,15 +224,15 @@ theorem wrap :
   decide +kernel
 
 -- A user type as a condition, an index, and a key of another user type, with controls.
-#guard answer "if (u) r = 1;" [0, 5, 1] == none
-#guard answer "uint[3] memory a; r = a[u];" [0, 1, 1] == none
+#guard refuses "if (u) r = 1;"
+#guard refuses "uint[3] memory a; r = a[u];"
 #guard answer "uint[3] memory a; r = a[n];" [0, 1, 1] == some (ret 0)
-#guard answer "r = m[u];" [0, 5, 1] "mapping(B2 => uint) m;" == none
-#guard answer "r = m[5];" [0, 5, 1] "mapping(U8 => uint) m;" == none
+#guard refuses "r = m[u];" "mapping(B2 => uint) m;"
+#guard refuses "r = m[5];" "mapping(U8 => uint) m;"
 #guard answer "r = m[u];" [0, 5, 1] "mapping(U8 => uint) m;" == some (ret 0)
 -- Limits: `elaborate` refuses these though solc accepts them.
 #guard ["u = U8.wrap(5);", "n = U8.unwrap(u);", "x = E.B;", "n = uint(type(E).max);",
-  "n = type(uint).max;"].all fun b => answer b [0, 5, 1] == none
+  "n = uint(type(E).min);", "n = type(uint).max;", "n = type(uint).min;"].all refuses
 
 /-- A file with a type, a pure function on it and one `using` directive. -/
 def file (ty sig dir : String) : String := ty ++ " function g(" ++ sig ++ " { return a; } " ++ dir

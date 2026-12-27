@@ -58,7 +58,9 @@ payment with no recorded response (`missing_response_success`,
 ## 4. Attacks refuted, and a documented limit
 
 * A failing `send` whose result is ignored: `failed_send`, `ignored_send_refuted`.
-* A zero-value transfer still runs the payee and its callbacks: `storage_write_paid`, `transient_refuted`.
+* A payment of zero still hands over control. `storage_write_paid`: a `.send` of 0 wei runs the payee,
+  whose write stays. `transient_refuted`: the callback rule lets a transfer of 0 come back with any
+  storage, and the storage used is `poke` run by itself, not from within the transfer.
   On the EVM the payee of section 1 sets `t` for 0 wei as well.
 * A value call with all the gas: `full_gas_kept` is derivable and `full_gas_refuted` holds, as
   `docs/options.md` (O1) says (`withdrawCall_noCallback`, `Examples/Tactics/Callback.lean`, is
@@ -137,9 +139,7 @@ def meter (code : List UInt8) (value : Scalar.Word) : Option Nat :=
   go code (dests code 0 0) value 2000 0 [] 0
 
 /-- The `n` low bytes of a number, big-endian. -/
-def bytes : Nat → Nat → List UInt8
-  | 0, _ => []
-  | n + 1, w => bytes n (w / 256) ++ [UInt8.ofNat (w % 256)]
+def bytes (n w : Nat) : List UInt8 := (toBytesBE n w).toList
 
 /-- solc 0.8.38, legacy, optimizer off, `--no-cbor-metadata --bin-runtime`, of
 `contract C { receive() external payable { uint y = msg.value * … * msg.value; } }`, 11 factors. -/
@@ -302,7 +302,8 @@ theorem resumes (n : Int) (h : PrimTy.uint.inRange n = true) (st : Storage P)
 /-- `poke()` leaves 1 in `t`. -/
 theorem poked : word ((wrote poke).get (f := "t") rfl) = 1 := rfl
 
-/-- Expected: the payee comes back after `poke()`, with `t` at 1, as it does on the EVM. The second
+/-- Expected: the payee may come back with the storage `poke()` leaves, `t` at 1, as on the EVM. The
+callback rule allows any storage; `poke` is evaluated separately (`poked`). The second
 half refutes an attack: a transfer of nothing hands over control too. -/
 theorem transient_refuted :
     ¬ ValidT (.withCallback .top) dl!{ t == 0 → [ (187).transfer(1); ] t == 0 } ∧
@@ -315,7 +316,8 @@ theorem transient_refuted :
 theorem full_gas_kept :
     ⊢ dl!{ s == 0 → [ (bool ok, ) = (187).call{value: 1}(""); ] s == 0 } := by sol_prove
 
-/-- Expected: with that much gas the payee can run `pokeS()`, also under `noCallback`. -/
+/-- Expected: with that much gas the payee can run `pokeS()`, also under `noCallback`. Here too the
+storage of `pokeS` is evaluated separately and given to the rule, which allows any. -/
 theorem full_gas_refuted :
     ¬ ValidT .noCallback dl!{ s == 0 → [ (bool ok, ) = (187).call{value: 1}(""); ] s == 0 } := by
   intro h

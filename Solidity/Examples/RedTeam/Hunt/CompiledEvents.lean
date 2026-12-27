@@ -9,7 +9,8 @@ import Solidity.Syntax.Splice
 /-!
 # Compiler hunt: logs and revert data
 
-No wrong result was found. Three of the repository's emitters are compared with Source runs.
+No wrong result was found within what each emitter claims; outside `Failure.Fits` the revert bytes
+can differ (`outside_fits`). Three of the repository's emitters are compared with Source runs.
 
 * **Core** (`Compiler.compile`). `Evm/Machine.lean`'s `Instr` has no `LOG` and its `Out.revert` no
   data, so `AgreesExact` (`Backend/Payments/CompilerExact.lean`) claims neither. Lifted to the

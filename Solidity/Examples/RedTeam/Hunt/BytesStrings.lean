@@ -161,7 +161,7 @@ end Escapes
 
 namespace LineEnd
 
-/-- Expected: `a`, two spaces, `b`. Actual: `ab`. -/
+/-- Expected: `a`, six spaces, `b`. Actual: `ab`. -/
 theorem dropped : Sees ok sol[C]{
     bytes memory b = "a\
       b"; assert(b.length == 2 && b[0] == "a" && b[1] == "b"); } := by run_bytes

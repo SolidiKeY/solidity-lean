@@ -68,7 +68,8 @@ theorem held_kept :
 theorem held_amount :
     (Token.ext usd).ensures Coin fn (some (.moves spec!(total) spec!(msg.sender) spec!(this))) =
       [spec!(reserve == \old(reserve) + \old(total))] := rfl
-/-- A function owes a call and a clause for each of two tokens. Mutants: `specs` keeps the
+/-- A function that moves two tokens gets the clause of each, in order, and two calls; only the
+number of calls is checked, not their tokens. Mutants: `specs` keeps the
 first token's clauses, or the first call. -/
 theorem specs_two : (TokenData.specs Coin
       ⟨[.ext usd, .ext { usd with name := "EUR", held := "total" }],
@@ -78,7 +79,8 @@ theorem specs_two : (TokenData.specs Coin
 
 /-! ## Obligations -/
 
-/-- Installing `Coin`'s clauses replaces its empty specifications. Mutant: `install` keeps
+/-- After installing `Coin`'s clauses, its functions, whose own specifications are empty, have these
+numbers of clauses; the clauses themselves are not compared. Mutant: `install` keeps
 each function's own. -/
 theorem install_ensures : (install Coin (coin.specs Coin)).funs.map
       (fun f => (f.1, f.2.spec.ensures.length)) =

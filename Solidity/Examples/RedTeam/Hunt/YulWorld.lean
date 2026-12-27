@@ -354,9 +354,9 @@ theorem codeless_call_writes :
       (r.observed.effects.execution.world.accounts (addr 1)).storage.read countPath)) =
       some (toWord 1, some seven) := ⟨rfl, rfl⟩
 
-/-- A producer law that suffices: if the port answers `silent` to a call without value of an account
-without code that is no precompile (`plain`), that call, of any kind, succeeds, keeps the state,
-logs and trace, and empties the caller's buffer. -/
+/-- A producer law for completed calls: if every answer of the port is `silent` to a call without value of an account
+without code that is no precompile (`plain`), then such a call, of any kind, once completed, has succeeded,
+kept the state, logs and trace, and emptied the caller's buffer. That it completes is a premise. -/
 theorem codeless_call_of_law (port : BytePort Mem) (invoke : WorldPort D L T)
     (entry : ObservedEffects D L T) (memory : Mem) (parent : CallFrame) (kind : CallKind)
     (callee : Address) (gas value inOff inSize outOff outSize : Word)

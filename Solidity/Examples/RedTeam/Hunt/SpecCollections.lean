@@ -105,8 +105,8 @@ theorem bang (c : CTm C Γ Δ (.val .bool)) :
   | none => simp
   | some b => rw [eval_not (a := b) h]; cases (b : Bool) <;> simp <;> decide
 
-/-- The default `CTm.eval` reads an image with never reaches its value: an element of the image
-is the body's own value at an element of the domain. -/
+/-- The value of an image does not depend on the default that `CTm.eval` uses: an element of the
+image is the body's own value at an element of the domain. -/
 theorem image_mem {d : Img r p r' q} {x : Var} {S : CTm C Γ Δ r} {t : CTm C (.val p :: Γ) Δ (.val q)}
     {v : r'.Den} {a : r.Den} (hS : S.eval ρ σ = some a) (h : (CTm.image d x S t).eval ρ σ = some v)
     (c : q.Denote) : (d.cod.elems v).Mem c ↔

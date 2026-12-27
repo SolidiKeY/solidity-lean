@@ -185,10 +185,12 @@ theorem session_leaks (p : Pipeline) :
     (sessionFrom ⟨P, p, toyFixed, "C"⟩ env (addr 0) 30).final = some (ret 5) := by
   cases p <;> decide +kernel
 
--- the same from the source text, and the assignment in a transaction of its own
+-- the same from the source text
 #guard leaves "contract C { uint public transient t; constructor() { t = 5; } }" ["t()"] [5]
-#guard leaves "contract C { uint public transient t; function s() public { t = 5; } }"
-  ["t()"] [0]
+-- control: the assignment runs in a transaction of its own, and the next one reads 0
+#guard [Pipeline.legacy, .viaIR].all fun p =>
+  outcomes p "contract C { uint public transient t; function s() public { t = 5; } }" ["s()", "t()"] ==
+    some [.success [], .success [], ret 0]
 
 end Transient
 
@@ -229,7 +231,7 @@ theorem viaIR_agrees : deployed .viaIR 1 = some (.revert []) ∧
 
 #guard outcomes .legacy text [] 1 == some [.revert []]
 #guard outcomes .legacy text [] == some [.revert (panicData .divZero)]
--- too few arguments: solc legacy returns `Panic(0x12)` here too
+-- too few arguments: solc legacy returns `Panic(0x12)` here too; via IR is not checked
 #guard outcomes .legacy "contract C { uint public x = 1 / x; constructor(uint y) {} }" [] ==
   some [.revert []]
 
