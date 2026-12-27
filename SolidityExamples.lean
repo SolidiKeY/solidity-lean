@@ -922,6 +922,7 @@ import Solidity.Examples.MemoryStructWitness
 import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.ElabSurface
 import Solidity.Examples.MutationKills.FixedPoint
+import Solidity.Examples.MutationKills.CallSummaries
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.ProgressFragment
 import Solidity.Examples.MutationKills.MutabilityReachable
