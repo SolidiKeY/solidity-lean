@@ -983,6 +983,7 @@ import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Hunt.CallPatterns
 import Solidity.Examples.RedTeam.Hunt.PartialVerification
 import Solidity.Examples.RedTeam.Hunt.TotalSpecs
+import Solidity.Examples.RedTeam.Hunt.CalculusArithmetic
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
