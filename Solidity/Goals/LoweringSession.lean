@@ -167,7 +167,9 @@ def boundaryState {K : Type} {contracts : K → Contract} (a : ContractWorld.Acc
     State (contracts a.1) [] :=
   { State.init (contracts a.1) with storage := a.2 }
 
-/-- **Agreement at every boundary** of the Source session, at ready target bounds. -/
+/-- **Agreement at the boundaries** of the Source session, at ready target bounds: the events are a
+prefix of the target's at each, and the storage agrees where the target lists a world of that index
+that holds the deployed account. -/
 def Agrees (D : Diagram) (F : Roadmap.Fixed) {E : Source.Env} (P : Source.SrcProg E)
     (x : Start) : Prop :=
   ∀ (e : SessionEnv) (n k i : Nat) (s : Source.St E) (last : Outcome), e.Allowed →

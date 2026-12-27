@@ -3,17 +3,17 @@ import Solidity.Controls.ImportClosure
 
 /-! The end-of-project cleanup goals: checks of committed data.
 
-* `committedTree` is regenerated from the file tree and the environment by a script,
-  never edited by hand; the gate refuses a stale copy. Its `goalProofs` are the
+* `committedTree` is to be regenerated from the file tree and the environment by a script,
+  never to be edited by hand; the gate is to refuse a stale copy. Its `goalProofs` are the
   proof names the registered `@[goal]`s name.
-* `sizeGate` is the size component of `scripts/coord-tools/gate.sh`, evaluated on the
-  merge base and the head of a change. That `gate.sh` runs it is checked by the
-  gate's own tests, not in Lean.
+* `sizeGate` is to be the size component of `scripts/coord-tools/gate.sh`, evaluated on
+  the merge base and the head of a change. `gate.sh` runs neither yet; that it does is
+  for the gate's own tests, not for Lean.
 
 All three data definitions are `none` here, so the goals are open and false: the step
 that commits the generator, the pins and the gate sets them in place (same names) and
 leaves the goal statements unchanged. Nothing in Lean certifies that a generator reads
-the tree faithfully; the scripts that regenerate and compare the data check it. -/
+the tree faithfully; the scripts that will regenerate and compare the data are to check it. -/
 
 namespace Solidity.EndCleanup
 
