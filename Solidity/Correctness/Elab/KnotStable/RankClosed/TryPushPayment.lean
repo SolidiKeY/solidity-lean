@@ -20,11 +20,13 @@ These name what is left of the fields `…Unpaid`, where a strict drop is asked:
   (`operand_drops`), or else when the request is charged less than the statement. Left: the rest.
 * `requestUnpaid`: `payment` drops when the request is charged less than the push. Left: the rest.
 
-`payment` cannot pay it: `try this.g(1) {} catch {}` and `f().push(g());`, where `potential` need
-not drop (`Try.attempt_fails`, `ReceiverPush.pushed_declared_fails`), are charged nothing.
+What is left is not empty: `try this.g(1) {} catch {}` with `g` declared and external, and
+`f().push(f(y++));` or `f().push(f(y++, y++));` with `f` declared, are charged nothing, and
+`potential` does not drop at the attempt or at the pushed call (`Try.attempt_fails`,
+`ReceiverPush.pushed_declared_fails`, under the premises stated there).
 `try_family` and `push_family` are the resulting fields of `StatementCasesV2.StatementFamilies`.
-The step `et3r-rank-closed-stmt` discharges it at the final measure; nothing here claims it, and
-`Solidity.Goals.elabKernelTotal` stays open.
+The step `et3r-rank-closed-stmt` discharges what is left at the final measure; nothing here
+claims it, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.TryPushPayment
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential StatementLexLift LoopPayment
@@ -40,7 +42,8 @@ open StatementCasesV2 (Always)
 open TryPushFamilies (TryConditions PushConditions PushRequest)
 
 /-- The pure passes before hoisting do not raise the largest charge of an expression in `s`.
-This is assumed here, not proved. -/
+This is assumed here, not proved. `LoopCodings.PassesKeep` is the same for the passes before
+loop lowering, without the last one. -/
 def PreparedKeep [FreshNames] (C : Contract) (sc : ElabScope) (s : RawStmt) : Prop :=
   ∀ Γ s', Prepared C sc Γ s s' → peak hoistLoops s' ≤ peak hoistLoops s
 
@@ -151,8 +154,8 @@ theorem try_stays (keep : OutputsKeep R)
   clause _ ht := by rcases ht with ht | ht | ht <;> exact nested_stays (by simp [RawStmt.blocks]) ht
   binder _ _ _ _ := stays_nat_iff.mpr (Nat.zero_le _)
 
-/-- `payment` drops at every request of an operand when a block of the `try` holds a source loop:
-the statement is charged for the loop, the operand is not. -/
+/-- `payment` drops at every request of an operand when the statement (here a `try`, in one of its
+blocks) holds a source loop: the statement is charged for the loop, the operand is not. -/
 theorem operand_drops (keep : OutputsKeep R) {s s' : RawStmt} {Γ : ECtx}
     (passes : PreparedKeep C sc s) (prep : Prepared C sc Γ s s') (loops : 0 < stmtCount s)
     {a : RawExpr} (ha : a ∈ s'.exprs) {i : Call} (hi : Requests C R a i) :
@@ -315,7 +318,8 @@ theorem pushConditions_iff (keep : OutputsKeep R) {f : String} {args : List RawE
 what is left to `c`. `sub` and `outputs` are the premises of `TryPushFamilies.tryCall`. -/
 theorem try_family [DecidableRel (WellFoundedRelation.rel (α := (α × Nat) × Nat))]
     (sub : ∀ a a', R a a' → Within C a a') (keep : OutputsKeep R)
-    (passes : ∀ sc s, PreparedKeep C sc s)
+    (passes : ∀ sc e g args rets ok err code pnc other,
+      PreparedKeep C sc (.tryCall e g args rets ok err code pnc other))
     (rest : ∀ e g args rets ok err code pnc other sc,
       let s := RawStmt.tryCall e g args rets ok err code pnc other
       TryStays C R c e g args rets ok err code pnc other sc (c (.stmt s) sc) ∧
@@ -326,12 +330,13 @@ theorem try_family [DecidableRel (WellFoundedRelation.rel (α := (α × Nat) × 
     ∀ e g args rets ok err code pnc other, Always C (pair (pair c payment) (potential C))
       (.tryCall e g args rets ok err code pnc other) :=
   TryPushFamilies.tryCall sub (fun e g args rets ok err code pnc other sc =>
-    (tryConditions_iff keep (passes sc _)).mpr (rest e g args rets ok err code pnc other sc)) outputs
+    (tryConditions_iff keep (passes sc e g args rets ok err code pnc other)).mpr
+      (rest e g args rets ok err code pnc other sc)) outputs
 
 /-- **The field `receiverPush` of `StatementFamilies`** at the same pair, likewise. -/
 theorem push_family [DecidableRel (WellFoundedRelation.rel (α := (α × Nat) × Nat))]
     (sub : ∀ a a', R a a' → Within C a a') (keep : OutputsKeep R)
-    (passes : ∀ sc s, PreparedKeep C sc s)
+    (passes : ∀ sc f args a, PreparedKeep C sc (pushOn (.call f args) a))
     (rest : ∀ f args a sc, let s := pushOn (.call f args) a
       PushStays C R c f args a sc (c (.stmt s) sc) ∧
         PushUnpaid C R c f args a sc (c (.stmt s) sc) (potential C (.stmt s) sc))
@@ -340,16 +345,16 @@ theorem push_family [DecidableRel (WellFoundedRelation.rel (α := (α × Nat) ×
     ∀ f args a, Always C (pair (pair c payment) (potential C))
       (.call (.field (.call f args) "push") [a]) :=
   TryPushFamilies.receiverPush sub (fun f args a sc =>
-    (pushConditions_iff keep (passes sc _)).mpr (rest f args a sc)) outputs
+    (pushConditions_iff keep (passes sc f args a)).mpr (rest f args a sc)) outputs
 end Pair
 
 /-! ## Statements charged nothing -/
 
 -- `try this.g(1) {} catch {}`: `payment` cannot drop, so the attempt is left to the first component.
-example : stmtPayment (.tryCall (.name "this") "g" [.num 1] [] [] [] none [] []) = 0 := by decide
--- `f().push(g());`: nor here, where the pushed argument is a call.
-example : stmtPayment (pushOn (.call "f" []) (.call "g" [])) = 0 ∧
-    payment (.hoist (.call "g" [])) sc = 0 := ⟨by decide, rfl⟩
+example : stmtPayment (.tryCall (.env .selfAddress) "g" [.num 1] [] [] [] none [] []) = 0 := by decide
+-- `f().push(f(y++));`: nor here, where the pushed argument is a call.
+example : stmtPayment (pushOn (.call "f" []) (.call "f" [.incDec .postInc (.name "y")])) = 0 ∧
+    payment (.hoist (.call "f" [.incDec .postInc (.name "y")])) sc = 0 := ⟨by decide, rfl⟩
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushPayment.tryConditions_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tryConditions_iff
