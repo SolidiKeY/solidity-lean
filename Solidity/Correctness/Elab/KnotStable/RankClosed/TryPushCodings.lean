@@ -1,30 +1,34 @@
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotStable.TryDecreases
+import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
-/-! # A value for the calls of `try`/`catch`: no request exceeds its statement
+/-! # A value for `try`/`catch` and the receiver push: no request exceeds its statement
 
 `g` values raw expressions, `R` relates an expression to what hoisting may return for it. Assumed:
 `Conditions g`, and that an output is valued no more than its input. Then the pure passes raise
 nothing (`prepared_le`), no request of the relation `Requests` is above its expression
 (`requests_le`; the arms of built-in calls are outside it, and can ask for more:
-`OutputCodings.requests_raise`), and every field of `TryBounds` holds for `asked g`, with `≤` for
-`<` (`try_bounds`). Decode checks and bare binders hold no call and are valued zero (`check_zero`,
-`binder_zero`); a `.callRet` is valued at its arguments.
+`OutputCodings.requests_raise`), and for `asked g`, with `≤` for `<`, the inequalities of every
+field of `TryBounds` (`try_bounds`) and of `ReceiverPushBounds` (`push_bounds`) hold. Decode checks
+and bare binders hold no call and are valued zero (`check_zero`, `binder_zero`); a `.callRet` is
+valued at its arguments.
 
 A count of calls that adds a call to the maximum over its arguments meets the conditions, if it
-counts no name that the passes write, such as `uint8` or `bytes` (`count_conditions`). A count of
-`abi.decode` summed over all subexpressions does not, and `TryBounds` fails for it at some `try`
-(`sum_fails`): the passes can repeat an argument. No weakest correction of the sum is claimed.
-Not here: `ReceiverPushBounds`, a strict decrease, the premise on `R`, `Goals.elabKernelTotal`. -/
+counts no name that the passes write, such as `uint8` or `bytes` (`count_conditions`); the landed
+`OutputCodings.codings` is one, in every scope (`codings_conditions`). A count of `abi.decode`
+summed over all subexpressions does not, and `TryBounds` fails for it at some `try` (`sum_fails`):
+the passes can repeat an argument. No weakest correction of the sum is claimed.
+Not here: a strict decrease, the premise on `R`, `Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankClosed.TryPushCodings
 open Semantics ElabV2 ElabV3 ElabAgree
 open ElabAgree.StmtDecreases (Prepared)
 open ElabAgree.TryDecreases (SimpleRaw DecodeCheck TryBounds)
 open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
 open LoopCodings (most peak peaks most_le peaks_le peak_le calls callsList)
-open OutputCodings (callWeights count)
+open OutputCodings (callWeights count coders codingCost codings coder_not_silent)
+open ElabAgree.ReceiverPushDecreases (Received hoistedFirst getterCall pushOn)
 /-- The names of the calls that the pure passes and the generated statements write:
 conversions, byte marks and reads, `keccak256` of a key, and literals of bytes. -/
 inductive Written : String → Prop
@@ -38,7 +42,7 @@ inductive Written : String → Prop
 /-- An atom, an operator or a tuple: neither a call nor a construction with named members. -/
 def plain (e : RawExpr) : Bool := !(e matches .call .. | .named ..)
 
-/-- **What `try_bounds` needs of `g`.** -/
+/-- **What `try_bounds` and `push_bounds` need of `g`.** -/
 structure Conditions (g : RawExpr → Nat) : Prop where
   part : ∀ e, most g e.parts ≤ g e
   plain : ∀ e, plain e = true → g e ≤ most g e.parts
@@ -130,10 +134,7 @@ private theorem Within.many (ih : Within g F e) {as : List RawExpr}
     have := RawExpr.nodes_lt_of_mem ha; omega)) n) (le_most ha)
 include h
 private theorem Within.low (ih : Within g F e) (ha : a ∈ e.parts) : Obs (F a) (g · ≤ g e) :=
-  ih.to (by
-    have := RawExpr.nodes_lt_of_mem ha
-    have := RawExpr.nodes_pos a
-    cases e <;> simp only [RawExpr.parts, RawExpr.nodes, RawExpr.nodesList] at * <;> omega) (h.mem ha)
+  ih.to (RawExpr.measure_nodes.part e a ha) (h.mem ha)
 /-- Run a pass on the parts of the node at hand. -/
 local macro "descend " h:term ", " ih:term : tactic => `(tactic| first
   | with_reducible refine obs_bind (Within.low $h $ih (by
@@ -454,6 +455,65 @@ theorem count_conditions {c : String → Nat} (free : ∀ f, Written f → c f =
   call f as bs le := by simpa [count, exprPotential, count_eqs, callWeights] using le
   named f ns as bs le := by simpa [count, exprPotential, count_eqs, callWeights] using le
 
+/-- No call that the passes write is an encoder or decoder. -/
+theorem written_free {f : String} (hf : Written f) : f ∉ coders := fun hc => by
+  have heads : ∀ c ∈ coders, c.data.take 5 ∉ ["#abiB".data, "#byte".data] ∧
+      c.data.take 3 ∉ ["boo".data, "uin".data, "int".data] ∧
+      c ∉ ["bytes24", "uint8", "uint", "int", "bytes", "keccak256", bytesIndexName, bytesLitName] ∧
+      c ∉ ["bool", "address"] := by decide
+  obtain ⟨mark, type, fixed, whole⟩ := heads f hc
+  cases hf with
+  | type p n =>
+    cases p <;> (unfold tyName at type; split at type <;> simp [toString, PrimTy.toStr] at type)
+  | fixed h => exact fixed h
+  | bytePrefix n => simp at mark
+  | mark n => simp [abiBytesMark, toString] at mark
+  | primitive h =>
+    rcases h with h | h | h | h
+    · exact coder_not_silent hc (.inr (.inr h))
+    · exact coder_not_silent hc (.inl h)
+    all_goals subst h; exact whole (by decide)
+
+/-- **The landed count `codings sc` meets the conditions**, in every scope. -/
+theorem codings_conditions (sc : ElabScope) : Conditions (codings sc) :=
+  count_conditions fun _ hf => by simp [codingCost, written_free hf]
+
+/-- **The inequalities of `ReceiverPushBounds`**, with `≤` for `<`: `first`, then `getter` and
+`pushed` at each `Received`, then `late`. The structure itself asks for `<`. -/
+theorem push_bounds (h : Conditions g) [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop}
+    (out : ∀ e e', R e e' → g e' ≤ g e) {sc : ElabScope} {Γ : ECtx} {f : String}
+    {args : List RawExpr} {a : RawExpr} :
+    (∀ r b, Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) →
+      (∀ e ∈ hoistedFirst b r, ∀ i, Requests C R e i →
+        asked g i ≤ peak g (pushOn (.call f args) a)) ∧
+      ∀ k as b', Received R b r k as b' →
+        asked g (getterCall k as) ≤ peak g (pushOn (.call f args) a) ∧
+        ∀ i, Requests C R b' i → asked g i ≤ peak g (pushOn (.call f args) a)) ∧
+    ∀ T y x, asked g (.stmt (.declMemory T y (some (.name x)))) ≤ peak g (pushOn (.call f args) a) := by
+  refine ⟨fun r b prep => ?_, fun T y x => Nat.le_trans (m := 0) (by small) (Nat.zero_le _)⟩
+  have all : _ ≤ peak g (pushOn (.call f args) a) :=
+    Nat.le_trans (prepared_le h prep) (most_le.mpr (peak_le.mp (Nat.le_refl _)).1)
+  generalize peak g _ = m at all ⊢
+  simp only [RawStmt.exprs, most, Nat.max_le] at all
+  obtain ⟨hr, hb, _⟩ := all
+  have hr := Nat.le_trans (h.mem (a := r) List.mem_cons_self) hr
+  refine ⟨fun e he i q => Nat.le_trans (requests_le h out q) ?_, fun k as b' got => ?_⟩
+  · unfold hoistedFirst at he
+    split at he
+    · exact Nat.le_trans (h.mem (e := .call _ _) he) hr
+    · rcases List.mem_cons.mp he with rfl | he
+      · exact hr
+      · cases List.mem_singleton.mp he; exact hb
+  · cases got with
+    | getter _ prep =>
+      refine ⟨most_le.mpr fun x hx => ?_, fun i q => Nat.le_trans (requests_le h out q) hb⟩
+      rcases prep x hx with hx | ⟨y, hy, o⟩
+      · exact Nat.le_trans (h.mem (e := .call _ _) hx) hr
+      · exact Nat.le_trans (output_le h out o) (Nat.le_trans (h.mem (e := .call _ _) hy) hr)
+    | value _ hc hb' => exact ⟨Nat.le_trans (h.part (.call k as)) (Nat.le_trans (out _ _ hc) hr),
+        fun i q => Nat.le_trans (requests_le h out q) (Nat.le_trans (out _ _ hb') hb)⟩
+
+
 /-- **A count of `abi.decode` summed over all subexpressions fails** at some `try`, even with `≤`
 for `<`: the passes may repeat an argument. Here two parameters share a name. That `fnPure` also
 writes the operand of `.selector` twice is an example in `Examples/ElabTotal/MeasureV3.lean`. -/
@@ -490,6 +550,12 @@ theorem sum_fails [FreshNames] : ∃ C sc e f args, ∀ p, p "abi.decode" = true
   have := (b.operand _ _ prep (.call "f" [d, d]) (by simp [t, RawStmt.exprs]) _ (.call _ _))
   simp [asked, d, calls, callsList, peak, peaks, most, hp] at this
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushCodings.push_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms push_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushCodings.codings_conditions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms codings_conditions
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushCodings.try_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms try_bounds
 end Solidity.ElabKnotLaws.RankClosed.TryPushCodings

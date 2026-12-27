@@ -1,4 +1,14 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushCodings.lean:Solidity.ElabKnotLaws.RankClosed.TryPushCodings.codings_conditions": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushCodings.lean:Solidity.ElabKnotLaws.RankClosed.TryPushCodings.push_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushCodings.lean:Solidity.ElabKnotLaws.RankClosed.TryPushCodings.try_bounds": [
   "Classical.choice",
   "Quot.sound",
