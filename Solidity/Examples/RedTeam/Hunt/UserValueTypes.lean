@@ -49,7 +49,8 @@ core, whose enums are `uint`; the core's implicit conversions are not repeated h
    The typing relation `UdvtTyped` follows this (`Refused.wrap`); `elaborate` refuses the two
    tried, `U8.wrap(5)` and `U8.unwrap(u)`, and the core has no user type at all: limits. In the import, `OperatorAliasesImport` runs them at `uint8`,
    `int16` and `bytes2` (`legacy_numeric`, `legacy_unary`, `legacy_nominal`, `legacy_checkedBody`).
-2. *Operators.* None is built in for a user type: `Refused.no_builtin`. `elaborate` refuses a use of
+2. *Operators.* None of those in `Refused.uses` is built in for a user type: `Refused.no_builtin`.
+   `delete` is typed, where solc rejects it: `Accepted.delete_user`. `elaborate` refuses a use of
    a user-defined one too, a limit; the import runs the bound functions (`OperatorAliasesImport`).
 3. *`using … global`.* solc wants a global directive, a pure free function and a user value type:
    `Refused.bindings`. `elaborate` alone does not ask this: a limit, `usingOpsB` is its check.

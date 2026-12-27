@@ -28,7 +28,7 @@ What is said of a program `P`, from the fresh contract, over every stack `st` be
 |---|---|---|
 | 1. no turn, one turn, a halt in the condition | `Turns` | success; revert |
 | 2. a loop that never ends | `Endless` | divergence with `.fault` |
-| 3. nested loops, locals in both bodies | `Nested`; `Nested.loop_exit` for each loop | success with `m'.stack = m.stack`; revert |
+| 3. nested loops, locals in both bodies | `Nested`; `Nested.loop_exit` for a loop that returns | success with `m'.stack = m.stack`; revert |
 | 4. locals in one arm only | `Arm` | success |
 | 5. a call in a condition, an index, an argument | `Inside` | success |
 | 6. direct and mutual recursion | `Recursion` | R1: `compile = none` |
@@ -242,8 +242,9 @@ end Endless
 /-! ## 3. Nested loops with locals in both bodies -/
 namespace Nested
 
-/-- A loop that ends leaves the stack as it found it, in any context: an inner loop too. The
-elaborator turns `break`, `continue` and `return` into tests, so this is a loop's only exit. -/
+/-- A supported loop (`inFragP`) whose typed run returns `.ok` leaves the stack as it found it, on
+every related machine (`Sim`) and in any context: an inner loop too. The elaborator turns `break`,
+`continue` and `return` into tests, so they end a loop this way. A loop may also revert (`stops`). -/
 theorem loop_exit {C : Contract} {Γ Γ₁ : Ctx} {L b : Nat} {F F' : Frag Γ} {σ : State C Γ}
     {m : Machine} {a : LoopAnn C Γ} {c : Val C Γ .bool} {body : Prog C Γ Γ₁}
     (hP : inFragP F (Prog.cons (.loop a c body) .nil) = some F') (hm : Sim C L b F σ m)

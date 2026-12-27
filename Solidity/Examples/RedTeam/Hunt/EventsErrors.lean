@@ -49,8 +49,9 @@ evaluated.
 4. *Named arguments.* solc: data in declaration order. Source refuses them in `emit` and in
    `revert`. Named errors of the solc JSON import are not checked here.
 5. *A reverted inner call.* solc: its logs are dropped. Source agrees.
-6. *Dynamic error arguments.* solc: the ABI encoding with offsets. Source agrees when no later
-   argument writes the storage read; otherwise the finding above.
+6. *Dynamic error arguments.* solc: the ABI encoding with offsets. Source agrees on the
+   literals checked, and on a storage `string` that an earlier statement wrote (`control`). Where a
+   later argument writes the storage read: the finding above.
 7. *`require` with an error.* solc: the condition, then the arguments, both evaluated even when
    the condition holds. The calculus agrees; Source refuses the form.
 8. *Errors of another contract or library.* solc: the selector is that of the bare signature.
@@ -62,54 +63,12 @@ namespace Solidity.HuntEventsErrors
 
 open Solidity.Source Solidity.Source.SemanticsExamples
 open Solidity.Examples.RedTeam.Source (w)
-open Solidity.HuntEntryPoints (invK inheritList_eq bodyK body_eq)
+open Solidity.HuntEntryPoints (prog prog_eq accepts accepts_eq)
 open Solidity.Roadmap (Pipeline Outcome)
 
-/-! ## Elaboration in a form the kernel evaluates
+/-! ## Runs
 
-`bodyK` is that of the entry-point hunt. -/
-
-/-- The base arguments `elabBaseArgs` returns, evaluated for a contract without bases or
-constructor. -/
-def bases (E : Env) (c : String) : Option (List (RBaseArg E (tysOf (E.ctorFrameLocals c)))) :=
-  match invK (E.inheritOf c), E.ctorDecl c with
-  | [], none => some []
-  | _, _ => (elabBaseArgs E c).map Subtype.val
-
-theorem inherit_nil (E : Env) (c : String) {l} (h : l = []) :
-    ∃ k, elabInherit E c l = some ⟨[], k⟩ := by
-  subst h; exact ⟨_, rfl⟩
-
-theorem bases_eq (E : Env) (c : String) : (elabBaseArgs E c).map Subtype.val = bases E c := by
-  unfold bases
-  split
-  · next hi hc =>
-    rw [← inheritList_eq] at hi
-    obtain ⟨_, he⟩ := inherit_nil E c hi
-    simp only [elabBaseArgs, he, Option.bind_eq_bind, Option.bind_some]
-    split
-    · rfl
-    · next h => simp [hc] at h
-  · rfl
-
-/-- `progOf`, in the same form. -/
-def prog (E : Env) : Program E :=
-  { progOf E with
-    body := bodyK E
-    ctor := fun c => (E.ctorDecl c).bind (bodyK E)
-    baseArgs := fun c => (bases E c).getD [] }
-
-theorem prog_eq (E : Env) : progOf E = prog E := by
-  simp only [progOf, prog, body_eq, bases_eq]
-
-/-- `elaborates`, in the same form. -/
-def accepts (E : Env) : Bool :=
-  E.decls.all (fun d => !d.hasBody || (bodyK E d).isSome) &&
-  E.decls.all (fun d => d.init?.isNone || (elabInit E d).isSome) &&
-  E.contracts.all fun c => (bases E c).isSome
-
-theorem accepts_eq (E : Env) : elaborates E = accepts E := by
-  simp only [elaborates, accepts, ← body_eq, ← bases_eq, Option.isSome_map]
+`prog` and `accepts` are the forms of `progOf` and `elaborates` that the kernel evaluates. -/
 
 /-- Deploy `T` and call `t()`: the result, and the data of the logs, oldest first. -/
 def runT (p : Pipeline) (E : Env) (P : Program E) : Except Halt Outcome × List (List UInt8) :=

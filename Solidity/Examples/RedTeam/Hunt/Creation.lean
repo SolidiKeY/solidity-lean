@@ -56,7 +56,8 @@ Known before and not repeated: `Source/BaseArgOrder`, `Source/ConstructorBalance
 1. `Order`: legacy runs every initializer, then every body; via IR contract by contract. The typed
    side has bases only in an import; `Examples/Tactics/Inheritance.lean` checks the legacy order.
    Not attacked here: an import under via IR.
-2. `Order`: an initializer reads a base's variable and dispatches to the override.
+2. `Order`: in one text initializers read a base's variable and the base's constructor body calls
+   the override; in the other a base's initializer calls the override, which reads a derived variable.
 3. `Immutable`: solc reads 0 before the assignment and allows several, or none on a branch, in the
    constructor. The typed run agrees; Source agrees on reads and refuses an assignment, a
    known limit (`docs/coverage-plan.md`, S02 status).

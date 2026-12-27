@@ -126,47 +126,52 @@ theorem body_eq (E : Env) (d : Decl) : (elabBody E d).map Subtype.val = bodyK E 
       dsimp only
       cases elabMods E d f d.modInvs.invList <;> rfl
 
-def baseK (E : Env) (c : String) : Option (List (RBaseArg E (tysOf (E.ctorFrameLocals c)))) :=
-  (elabInherit E c (invK (E.inheritOf c))).map Subtype.val
+/-- The base arguments `elabBaseArgs` returns, by `invK` where the contract has no constructor. -/
+def bases (E : Env) (c : String) : Option (List (RBaseArg E (tysOf (E.ctorFrameLocals c)))) :=
+  match E.ctorDecl c with
+  | none => (elabInherit E c (invK (E.inheritOf c))).map Subtype.val
+  | some _ => (elabBaseArgs E c).map Subtype.val
 
-theorem base_eq (E : Env) (c : String) (h : E.ctorDecl c = none) :
-    (elabBaseArgs E c).map Subtype.val = baseK E c := by
-  unfold elabBaseArgs baseK
-  rw [← inheritList_eq]
-  cases elabInherit E c (E.inheritOf c).inheritList with
-  | none => rfl
-  | some a =>
-    dsimp only [bind, Option.bind]
-    split
-    · rfl
-    · next h' => rw [h] at h'; cases h'
+theorem bases_eq (E : Env) (c : String) : (elabBaseArgs E c).map Subtype.val = bases E c := by
+  unfold bases
+  split
+  · next h =>
+    unfold elabBaseArgs
+    rw [← inheritList_eq]
+    cases elabInherit E c (E.inheritOf c).inheritList with
+    | none => rfl
+    | some a =>
+      dsimp only [bind, Option.bind]
+      split
+      · rfl
+      · next h' => rw [h] at h'; cases h'
+  · rfl
 
-def progK (E : Env) : Program E where
-  body := bodyK E
-  consts d := if d.isConst then (elabInit E d).map Subtype.val else none
-  inits c := (E.stateVarsOf c).filterMap fun d => (elabInit E d).map Subtype.val
-  ctor _ := none
-  ctorLocals c := tysOf (E.ctorFrameLocals c)
-  baseArgs c := (baseK E c).getD []
-  contracts := E.contracts
+/-- `progOf`, in the same form. -/
+def prog (E : Env) : Program E :=
+  { progOf E with
+    body := bodyK E
+    ctor := fun c => (E.ctorDecl c).bind (bodyK E)
+    baseArgs := fun c => (bases E c).getD [] }
 
-theorem prog_eq (E : Env) (h : ∀ c, E.ctorDecl c = none) : progOf E = progK E := by
-  unfold progOf progK
-  congr
-  · exact funext (body_eq E)
-  · exact funext fun c => by rw [h c]; rfl
-  · exact funext fun c => by rw [base_eq E c (h c)]
+theorem prog_eq (E : Env) : progOf E = prog E := by
+  simp only [progOf, prog, body_eq, bases_eq]
 
-/-- `outcomes` is `some outs` on both pipelines, computed on `progK`. -/
+/-- `elaborates`, in the same form. -/
+def accepts (E : Env) : Bool :=
+  E.decls.all (fun d => !d.hasBody || (bodyK E d).isSome) &&
+  E.decls.all (fun d => d.init?.isNone || (elabInit E d).isSome) &&
+  E.contracts.all fun c => (bases E c).isSome
+
+theorem accepts_eq (E : Env) : elaborates E = accepts E := by
+  simp only [elaborates, accepts, ← body_eq, ← bases_eq, Option.isSome_map]
+
+/-- `outcomes` is `some outs` on both pipelines, computed on `prog`. -/
 def check (src : String) (txs : List Tx) (outs : List Outcome) : Bool :=
   match Frontend.Checked.parse (Frontend.Checked.ascii src) with
-  | .ok u =>
-    u.env.decls.all (·.kind != .constructor) &&
-    u.env.decls.all (fun d => !d.hasBody || (bodyK u.env d).isSome) &&
-    u.env.decls.all (fun d => d.init?.isNone || (elabInit u.env d).isSome) &&
-    u.env.contracts.all (fun c => (baseK u.env c).isSome) &&
-    decide (session .legacy (progK u.env) txs = some outs) &&
-    decide (session .viaIR (progK u.env) txs = some outs)
+  | .ok u => accepts u.env &&
+    decide (session .legacy (prog u.env) txs = some outs) &&
+    decide (session .viaIR (prog u.env) txs = some outs)
   | .error _ => false
 
 theorem of_check {src : String} {txs : List Tx} {outs : List Outcome}
@@ -176,19 +181,11 @@ theorem of_check {src : String} {txs : List Tx} {outs : List Outcome}
   split at h
   · next u hu =>
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨⟨⟨hc, hb⟩, hi⟩, ha⟩, hl⟩, hv⟩ := h
-    have none c : u.env.ctorDecl c = none := by
-      refine List.find?_eq_none.mpr fun d hd => ?_
-      have := List.all_eq_true.mp hc d hd
-      simp_all
-    have ok : elaborates u.env = true := by
-      simp only [elaborates, Bool.and_eq_true]
-      refine ⟨⟨?_, hi⟩, ?_⟩
-      · simpa only [← body_eq, Option.isSome_map] using hb
-      · simpa only [← base_eq _ _ (none _), Option.isSome_map] using ha
+    obtain ⟨⟨ok, hl⟩, hv⟩ := h
+    rw [← accepts_eq] at ok
     rw [elaborate, if_pos (show elaborates (resolveUnit _ u).env = true from ok)]
     show session p (progOf u.env) txs = some outs
-    rw [prog_eq _ none]
+    rw [prog_eq]
     cases p
     · exact hl
     · exact hv
@@ -293,11 +290,11 @@ def payer (special : String) : String := T (special ++
   "function s() external payable returns (bool) { return payable(address(this)).send(1); }
 function t() external payable { payable(address(this)).transfer(1); } ")
 
-/-- (7), a known difference: the payment succeeds and `x` is written. In the EVM the stipend of
+/-- (7), a known difference: each payment succeeds and adds 11 to `x`. In the EVM the stipend of
 2300 gas does not pay for the write: `s()` returns `false`, `t()` reverts, `x` stays `0`. -/
 theorem stipend_limit (p : Pipeline) :
-    outcomes p (payer "receive() external payable { x = 11; } ")
-      [(selOf "s()", 1), (g, 0), (selOf "t()", 1)] = some [ret 1, ret 11, ok] :=
+    outcomes p (payer "receive() external payable { x = x + 11; } ")
+      [(selOf "s()", 1), (g, 0), (selOf "t()", 1), (g, 0)] = some [ret 1, ret 11, ok, ret 22] :=
   of_check (by decide +kernel) p
 
 /-- (7): `send` returns `false` and `transfer` reverts when nothing takes the value. -/
