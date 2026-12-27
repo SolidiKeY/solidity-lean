@@ -919,6 +919,7 @@ import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeCountermodel
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MemoryStructWitness
+import Solidity.Examples.MutationKills.CleanTailFlow
 import Solidity.Examples.MutationKills.ContractLifetime
 import Solidity.Examples.MutationKills.ElabSurface
 import Solidity.Examples.MutationKills.ElabHoisting
