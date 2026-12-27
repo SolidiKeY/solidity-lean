@@ -28,22 +28,25 @@ The count is along a path because a sum over all calls (`LoopCodings.calls`) is 
 passes copy subexpressions.
 
 * `orderNamed_raises_sum`: `orderNamed` looks an argument up once per parameter, so a sum can rise where
-  a contract repeats a parameter name. The counted name must be one that the contract declares, or
-  not `addmod` or `mulmod`, which are operators where it does not. solc rejects a repeated name, but
+  a contract repeats a parameter name. The theorem counts a call `f()`, and assumes that the
+  contract declares `f` or that `f` is neither `addmod` nor `mulmod`, which are read as operators
+  where undeclared. solc rejects a repeated name, but
   the bounds are for arbitrary contracts. `TryPushCodings.sum_fails` has the
   consequence for `TryBounds`.
 * `sum_kept_iff`: for a set of names that is fixed for all contracts, `orderNamed` keeps the sum
   exactly if the set is empty. `scoped_sum_raises`: with a name declared in scope not counted, the
   sum can rise too.
-* `fnPure_raises_sum`: `fnPure` writes the function value of `h.selector` twice, so a sum can rise. The witness
-  `(abi.encode().length == 0 ? this.g : this.g).selector` is ordinary Solidity. It has one premise, that
-  the opaque `canonFnTy` keeps the type `function()`; that is evaluated and not proved.
+* `fnPure_raises_sum`: `fnPure` writes the function value of `h.selector` twice, where `h` is not itself
+  a member `r.g`, so a sum can rise. The witness
+  `(abi.encode().length == 0 ? this.g : this.g).selector` is ordinary Solidity. The theorem assumes that
+  `abi.encode` is counted and that the opaque `canonFnTy` keeps the type `function()`; the latter is
+  evaluated and not proved.
 
 The correction therefore leaves the counted names as they are and changes how calls add up. No
 potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassCodings
-open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
+open Semantics ElabAgree StmtDecreases
 open OutputCodings (count codings)
 open CallCodings (coders coding)
 open LoopCodings (calls callsList most most_le peak peak_le PassesKeep)
@@ -67,7 +70,7 @@ theorem Kept.peak {s s' : RawStmt} (h : Kept g s s') : peak g s' ≤ peak g s :=
   have ⟨own, deep⟩ := peak_le.mp (Nat.le_refl (LoopCodings.peak g s))
   peak_le.mpr ⟨most_le.mp (Nat.le_trans h.2 (most_le.mpr own)), h.1 ▸ deep⟩
 
-/-- A rewriting of a statement's expressions keeps the maximum if it raises no expression. -/
+/-- A rewriting of a statement's expressions does not raise the maximum if it raises no expression. -/
 theorem mapExprsM_kept {f : RawExpr → Except String RawExpr} {s s' : RawStmt}
     (keep : ∀ e out, f e = .ok out → g out ≤ g e) (run : s.mapExprsM f = .ok s') : Kept g s s' :=
   ⟨RawStmt.mapExprsM_blocks f s s' run, most_le.mpr fun e he => by
@@ -96,7 +99,7 @@ private theorem toBytes_le {n : Option Nat} {o e z : RawExpr} (run : toBytesAt? 
         | refine And.intro ?_ ?_)
     | (obtain ⟨_, _, ⟨⟩⟩ := bind_ok run; refine h.node_le rfl ?_; simp [RawExpr.parts])
 
-/-- **`bytesStmt` keeps the maximum**, with the conversions it adds to a written value. -/
+/-- **`bytesStmt` does not raise the maximum**, with the conversions it adds to a written value. -/
 theorem bytesStmt_kept {s s' : RawStmt} (run : bytesStmt C Γ s = .ok s') : Kept g s s' := by
   refine ⟨RawStmt.bytesStmt_blocks C Γ s s' run, ?_⟩
   unfold bytesStmt at run
@@ -110,7 +113,7 @@ theorem bytesStmt_kept {s s' : RawStmt} (run : bytesStmt C Γ s = .ok s') : Kept
     simp only [RawStmt.exprs, Option.toList_some, most]
     omega
 
-/-- **The passes before loop lowering keep the maximum.** -/
+/-- **The passes before loop lowering do not raise the maximum.** -/
 theorem loopPrepared_kept {sc : ElabScope} {s s' : RawStmt} (run : LoopPrepared C sc Γ s s') :
     Kept g s s' := by
   obtain ⟨_, _, named, fns, bytes⟩ := run
@@ -121,13 +124,13 @@ theorem loopPrepared_kept {sc : ElabScope} {s s' : RawStmt} (run : LoopPrepared 
 theorem passesKeep (sc : ElabScope) (s : RawStmt) : PassesKeep C g sc Γ s :=
   fun _ run => (loopPrepared_kept h run).peak
 
-/-- **All four passes keep the maximum.** -/
+/-- **All four passes do not raise the maximum.** -/
 theorem prepared_kept {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ s s') : Kept g s s' := by
   obtain ⟨_, _, _, named, fns, bytes, narrow⟩ := run
   exact ⟨(RawStmt.mapExprsM_blocks _ _ _ narrow).trans
     (loopPrepared_kept h ⟨_, _, named, fns, bytes⟩).1, prepared_le h ⟨_, _, _, named, fns, bytes, narrow⟩⟩
 
-/-- All four passes keep the maximum over a statement and its nested statements. -/
+/-- All four passes do not raise the maximum over a statement and its nested statements. -/
 theorem prepared_peak {sc : ElabScope} {s s' : RawStmt} (run : Prepared C sc Γ s s') :
     peak g s' ≤ peak g s := (prepared_kept h run).peak
 
@@ -193,7 +196,7 @@ theorem coding_unwritten {f : String} (hf : Written f) : f ∉ coders := fun hc 
 theorem coding_conditions {u : String → Nat} (only : ∀ f, f ∉ coders → u f = 0) :
     Conditions (count u) := count_conditions fun f hf => only f (coding_unwritten hf)
 
-/-- One for each encoder and decoder that `sc` does not declare (`CallCodings.coding`).
+/-- One for each name of `CallCodings.coders` that `sc` does not declare (`CallCodings.coding`).
 `OutputCodings.codingCost` differs in two ways: it leaves out `ecrecover` and `erc7201`, and it counts
 `#sliceDecode`, which no source can declare, in every scope. -/
 def codingIn (sc : ElabScope) (f : String) : Nat := (coding sc f).toNat
