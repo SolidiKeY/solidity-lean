@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
-import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 
 /-!
 # Leading coding bounds for declared `#callValue`
@@ -15,26 +15,9 @@ supplies the local cutoff inequalities to `callValueNoRise`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueCodings
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional
-  CallArm RankPotential.LexLift OutputCodings
+  CallArm RankPotential.LexLift OutputCodings EncoderCodings
 
 variable {u : String → Nat} {m : Nat}
-
-/-- Maximum coding cost of the augmented expression roots, including nested branches. -/
-abbrev stmtCount (u : String → Nat) (s : RawStmt) : Nat :=
-  exprPotentials (callWeights u) (s.flatMapDeep statementCallExprs)
-
-private theorem stmtCount_le {s : RawStmt}
-    (own : ∀ e ∈ statementCallExprs s, count u e ≤ m)
-    (nested : ∀ b ∈ s.blocks, ∀ t ∈ b, stmtCount u t ≤ m) :
-    stmtCount u s ≤ m := by
-  apply potentials_le
-  intro e he
-  rw [RawStmt.flatMapDeep_eq] at he
-  rcases List.mem_append.mp he with he | he
-  · exact own e he
-  · obtain ⟨b, hb, he⟩ := List.mem_flatMap.mp he
-    obtain ⟨t, ht, he⟩ := List.mem_flatMap.mp he
-    exact Nat.le_trans (argument_le _ he) (nested b hb t ht)
 
 theorem namedTarget (g : String) (rest : List RawExpr) :
     count u (.call g rest) = u g + exprPotentials (callWeights u) rest := by
@@ -42,8 +25,12 @@ theorem namedTarget (g : String) (rest : List RawExpr) :
 
 theorem capturedCall [FreshNames] (res : Option (Var × PrimTy)) (rest : List RawExpr) (g : String) :
     stmtCount u (candidateCall res rest g) = count u (.call g rest) := by
-  rcases res with _ | ⟨x, ty⟩ <;> simp only [stmtCount, candidateCall, RawStmt.flatMapDeep, statementCallExprs,
-    RawStmt.exprs, List.append_nil, exprPotentials, exprPotential, callWeights] <;> omega
+  have args_le : TailCodings.most (count u) rest ≤ count u (.call g rest) := by
+    rw [namedTarget]
+    exact TailCodings.most_le.mpr (counts_le.mp (Nat.le_add_left _ _))
+  rcases res with _ | ⟨x, ty⟩ <;>
+    simp [stmtCount, candidateCall, TailCodings.statement, TailCodings.most,
+      TailCodings.nested, statementCallExprs, RawStmt.exprs, parts.2.1, Nat.max_eq_left args_le]
 
 theorem capturedName [FreshNames] (res : Option (Var × PrimTy)) (rest : List RawExpr) (k : Nat) :
     stmtCount u (candidateCall res rest (seName k)) =
@@ -52,20 +39,22 @@ theorem capturedName [FreshNames] (res : Option (Var × PrimTy)) (rest : List Ra
 
 theorem calleeDecl (ty y : String) (h : RawExpr) :
     stmtCount u (.decl (.named ty) y (some h)) = count u h := by
-  simp [stmtCount, RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs, exprPotentials]
+  simp [stmtCount, TailCodings.statement, TailCodings.most, TailCodings.nested,
+    statementCallExprs, RawStmt.exprs]
 
 theorem capture_le {args : List RawExpr} {s : RawStmt}
     (parent : exprPotentials (callWeights u) args ≤ m) (hs : Capture (Operand args) s) :
     stmtCount u s ≤ m := by
   obtain ⟨e, T, y, he, rfl | rfl | rfl⟩ := hs <;>
-    simp only [stmtCount, RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs, Option.toList,
-      List.append_nil, exprPotentials, Nat.max_zero] <;>
+    simp only [stmtCount, TailCodings.statement, TailCodings.most, TailCodings.nested,
+      statementCallExprs, RawStmt.exprs, Option.toList, Nat.max_zero] <;>
     rcases he with he | ⟨z, rfl⟩
   all_goals first | exact Nat.le_trans (argument_le _ he) parent | exact Nat.zero_le _
 
 theorem destination_zero (T : RawTy) (y : String) :
     stmtCount u (.declMemory T y none) = 0 := by
-  simp [stmtCount, RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs, exprPotentials]
+  simp [stmtCount, TailCodings.statement, TailCodings.most, TailCodings.nested,
+    statementCallExprs, RawStmt.exprs]
 
 theorem member_le {r r' : RawExpr} {g : String} {rest : List RawExpr} {s : RawStmt}
     (parent : exprPotentials (callWeights u) (.field r g :: rest) ≤ m)
@@ -83,11 +72,11 @@ theorem member_le {r r' : RawExpr} {g : String} {rest : List RawExpr} {s : RawSt
     rcases List.mem_cons.mp he with rfl | he
     · exact hr
     · exact Nat.le_trans (argument_le _ he) ha
-  cases hs <;> apply stmtCount_le
+  cases hs <;> refine stmtCount_le.mpr ⟨?_, ?_⟩
   all_goals first
     | exact roots
-    | simp [RawStmt.blocks, stmtCount, RawStmt.flatMapDeep, statementCallExprs,
-        RawStmt.exprs, exprPotentials, exprPotential, callWeights]
+    | simp [RawStmt.blocks, stmtCount, TailCodings.statement, TailCodings.most,
+        TailCodings.nested, statementCallExprs, RawStmt.exprs, exprPotential, callWeights]
 
 theorem memoryChain_le {tag : RawExpr} {dst : String} {as : List RawExpr}
     {fail : RawStmt} {cands : List (String × Nat)}
@@ -105,21 +94,20 @@ theorem memoryChain_le {tag : RawExpr} {dst : String} {as : List RawExpr}
   induction cands with
   | nil =>
     rcases hf with rfl | rfl
-    · simp [stmtCount, RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs, exprPotentials]
+    · simp [stmtCount, TailCodings.statement, TailCodings.most, TailCodings.nested,
+        statementCallExprs, RawStmt.exprs]
     · have h := bytesLit_potential_le (callWeights u) ((encodePanic 0x51).map UInt8.toNat)
       apply Nat.le_trans _ panic
-      simpa [stmtCount, panicRevert, RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs,
-        exprPotentials, callWeights, Nat.max_zero] using h
+      simpa [stmtCount, panicRevert, TailCodings.statement, TailCodings.most,
+        TailCodings.nested, statementCallExprs, RawStmt.exprs, callWeights, Nat.max_zero] using h
   | cons c cs ih =>
     obtain ⟨g, t⟩ := c
     simp only [List.foldr_cons]
-    apply stmtCount_le
+    refine stmtCount_le.mpr ⟨?_, ?_⟩
     · simpa [statementCallExprs, RawStmt.exprs, exprPotential, callWeights] using tagBound
     · have body : stmtCount u (.assign (.name dst) (.call g as)) ≤ m := by
-        have nameZero : count u (.name dst) = 0 := rfl
-        simp only [stmtCount, RawStmt.flatMapDeep, statementCallExprs, RawStmt.exprs,
-          List.append_nil, exprPotentials, nameZero, Nat.max_zero, Nat.zero_max, namedTarget,
-          args, Nat.add_zero]
+        refine (written.2.2.1 _ _).mpr ⟨Nat.zero_le _, ?_⟩
+        rw [namedTarget, args, Nat.add_zero]
         exact candidate (g, t) (List.mem_cons_self ..)
       have tail := ih (fun c hc => candidate c (List.mem_cons_of_mem _ hc))
       simpa [RawStmt.blocks] using And.intro body tail
