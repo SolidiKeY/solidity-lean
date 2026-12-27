@@ -144,12 +144,15 @@ private theorem word_wrap (unc : Bool) (Γ : ECtx) (op : BinOp) (a b out : RawEx
         | exact ⟨word_codec a, Nat.zero_le _⟩
         | exact fun _ => rfl | exact fun N _ => num_low b _ N | exact word_low _
 
+private theorem left_word_wrap (op : BinOp) (a b : RawExpr) (n : Nat)
+    (plain : ∀ x, outer op x = false) :
+    Wrap C 6 (.binop op a b) (.call (tyName .int n) [.binop op (wordOf a) b]) :=
+  cast_wrap n plain ⟨word_codec a, Nat.le_refl _⟩ (word_low a) fun _ h => ⟨h, Nat.le_succ _⟩
+
 private theorem powW_wrap (unc : Bool) (Γ : ECtx) (a b out : RawExpr) (n : Nat)
     (ty : intTyOf C Γ (.binop .powW a b) = some (.int, n))
     (h : narrowWrapNode C unc Γ (.binop .powW a b) = .ok out) : Wrap C 6 (.binop .powW a b) out := by
-  have bound := cast_wrap (C := C) (op := .powW) (op' := .powW) n (fun _ => rfl)
-    ⟨word_codec a, Nat.le_refl _⟩ (word_low a)
-    (b := b) (b' := b) fun N h => ⟨h, Nat.le_succ _⟩
+  have bound := left_word_wrap (C := C) .powW a b n (fun _ => rfl)
   cases lit : a.litVal? with
   | none =>
     cases unc <;> simp [narrowWrapNode, ty, lit, pure, Except.pure, bind, Except.bind] at h <;>
@@ -164,9 +167,7 @@ private theorem powW_wrap (unc : Bool) (Γ : ECtx) (a b out : RawExpr) (n : Nat)
 private theorem shl_wrap (unc : Bool) (Γ : ECtx) (a b out : RawExpr) (n : Nat)
     (ty : intTyOf C Γ (.binop .shl a b) = some (.int, n))
     (h : narrowWrapNode C unc Γ (.binop .shl a b) = .ok out) : Wrap C 6 (.binop .shl a b) out := by
-  have bound := cast_wrap (C := C) (op := .shl) (op' := .shl) n (fun _ => rfl)
-    ⟨word_codec a, Nat.le_refl _⟩ (word_low a)
-    (b := b) (b' := b) fun N h => ⟨h, Nat.le_succ _⟩
+  have bound := left_word_wrap (C := C) .shl a b n (fun _ => rfl)
   cases unc <;> by_cases narrow : n < 256 <;>
     simp [narrowWrapNode, ty, narrow, Nat.le_of_not_gt,
       pure, Except.pure, bind, Except.bind] at h <;> rw [← h]
