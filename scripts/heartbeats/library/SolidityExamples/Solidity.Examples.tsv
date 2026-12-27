@@ -764,6 +764,7 @@ SpecPredicates.Closed	2638	c06a57018b78f631
 SpecPredicates.GlobalUpdates	3854	c06a57018b78f631
 SpecPredicates.Limited	297106	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
+SpecPredicates.Permits	914130	c06a57018b78f631
 SpecPredicates.Printed	923	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
 SpecPredicates.Solvent	298439	c06a57018b78f631
@@ -1017,6 +1018,7 @@ Termination	7877
 TokenSpec.Coin	16384	c06a57018b78f631
 Tools	34756
 TotalRecursion.Accumulator	714862	c06a57018b78f631
+TotalRecursion.BinarySearch	365105	c06a57018b78f631
 TotalRecursion.Functions	1257	c06a57018b78f631
 TotalRecursion.Gcd	357549	c06a57018b78f631
 TotalRecursion.Mutual	97606	c06a57018b78f631
@@ -1080,6 +1082,7 @@ TotalSpecs.OZMath	359859	c06a57018b78f631
 TotalSpecs.OZNonces	605415	c06a57018b78f631
 TotalSpecs.OZPausable	311307	c06a57018b78f631
 TotalSpecs.OZReentrancyGuard	686348	c06a57018b78f631
+TotalSpecs.OpenArrayCopy	18743	c06a57018b78f631
 TotalSpecs.OpenCountdown	291576	c06a57018b78f631
 TotalSpecs.OpenTryResults	82219	c06a57018b78f631
 TotalSpecs.OpenTryStorage	158511	c06a57018b78f631

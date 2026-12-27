@@ -353,6 +353,8 @@ import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
 import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Hunt.InheritanceOverrides
+import Solidity.Examples.RedTeam.Hunt.InternalDispatch
+import Solidity.Examples.RedTeam.Hunt.ProgressTheorems
 import Solidity.Examples.RedTeam.Hunt.StorageLayout
 import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Statement
@@ -368,6 +370,7 @@ import Solidity.Examples.Tactics.TryPanicCarrier
 import Solidity.Examples.Tactics.TryPanicSourceDeterminism
 import Solidity.Examples.Tactics.TryPanicSourceWhole
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalSpecs.OpenArrayCopy
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
