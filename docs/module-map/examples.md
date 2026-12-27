@@ -400,6 +400,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/FrontendStatic.lean` | [mutation-kills-frontend-static.md](examples.d/mutation-kills-frontend-static.md) |  |
+| `Examples/MutationKills/OverrideValidation.lean` | [mu-override-validation.md](examples.d/mu-override-validation.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/MutationKills/CoreSyntax.lean` | [mu-core-syntax.md](examples.d/mu-core-syntax.md) |  |
 | `Examples/MutationKills/CalcRuleSyntax.lean` | [mu-calc-rule-syntax.md](examples.d/mu-calc-rule-syntax.md) |  |
