@@ -17,11 +17,14 @@ clock can be left out by itself: the front end accepts that machine (`untimed_ac
 the obligation of `g` fails (`g_untimed_refuted`).
 
 No external function lowers `stage`: `bid_forward` to `i_forward` for the bodies, and
-`moves_forward` for the machine's transitions. `calls_forward` says it of the calls of a
-deployed contract, on two hypotheses: the goal's open half `machineLifetime`, and that the
-compiler gives the formulas proved here (`Compiled`). The internal `nextStage` does not lower
-it from a stage below 4 (`nextStage_forward`); without that bound its obligation is false, by
-the state `finished` (`nextStage_refuted`).
+`moves_forward` for the machine's transitions. `calls_forward` says it of the calls in a system
+that is the contract's interface (`Interface`), on two more hypotheses, neither proved here: the
+goal's open half `machineLifetime`, and that the compiler gives the formulas proved here
+(`Compiled`).
+
+The machine gives the internal `nextStage` no clause. With `stage >= \old(stage)` as its clause,
+its obligation holds from a stage below 4 (`nextStage_forward`), and fails without that bound
+(`nextStage_refuted`): from stage 4 the conversion to `Stages` fails.
 -/
 
 namespace Solidity.Examples.MachineSpec.StateMachine
@@ -178,7 +181,7 @@ theorem deadline {C : Contract} {Γ : Ctx} {a g : Fml C Γ} {b : Tm C Γ (.val .
 
 /-! ## The obligations: the port's clause and the machine's -/
 
-/-- The constructor leaves `stage` 0 or 2, the machine's `initial`. -/
+/-- The constructor meets the clause from `initial`: `stage` is 0 or 2. -/
 theorem spec_constructor : ⊨ᶠ spec[Specified]{constructor} := by sol_prove
 
 /-- `bid`: 0 -> 0, before the first deadline. -/
@@ -304,8 +307,7 @@ theorem moves_forward {f : Name} (hf : f ∈ machine.external) {s t : Lifetime.W
     exact Int.ofNat_le.2 (k S hS).2
   · exact absurd hn ((by decide : ∀ f ∈ machine.external, machine.linesOf f ≠ []) f hf)
 
-/-- The compiler gives the formulas proved above. `rfl` does not show it: the compiler runs
-through opaque functions. -/
+/-- The compiler gives the formulas proved above. A hypothesis of `calls_forward`, not proved. -/
 structure Compiled : Prop where
   constructor : specObligation Specified "constructor" = .ok spec[Specified]{constructor}
   bid : specObligation Specified "bid" = .ok spec[Specified]{bid}
@@ -314,8 +316,9 @@ structure Compiled : Prop where
   h : specObligation Specified "h" = .ok spec[Specified]{h}
   i : specObligation Specified "i" = .ok spec[Specified]{i}
 
-/-- **No committed call leads back**, if the goal's open half `machineLifetime` holds: in every
-system that is the contract's interface, from every reachable world. -/
+/-- **No committed call leads back**, if the goal's open half `machineLifetime` holds and the
+compiler gives the formulas proved here (`Compiled`): in every system that is the contract's
+interface, from every reachable world. -/
 theorem calls_forward (lifetime : Goals.machineLifetime) (compiled : Compiled) {D A : Type}
     {M : Lifetime.System Specified D A} {fn : A → Name} (hM : Interface M machine.external fn)
     {s t : Lifetime.World Specified} {a : A} {tx : _} (hs : Lifetime.Reachable M s)
