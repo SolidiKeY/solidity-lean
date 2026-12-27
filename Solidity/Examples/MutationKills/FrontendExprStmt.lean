@@ -23,7 +23,7 @@ open Solidity.Frontend
 /-! ## Theorems -/
 
 /-- `compound` holds exactly of a binary operation, a conditional and an assignment, the nodes
-`operand` always puts in parentheses.  Mutants: `compound` without one of the three. -/
+whose text, once read, `operand` always puts in parentheses.  Mutants: `compound` without one of the three. -/
 theorem compound_iff (j : Json) : compound j = true ↔
     J.kind j = "BinaryOperation" ∨ J.kind j = "Conditional" ∨ J.kind j = "Assignment" := by
   simp [compound]

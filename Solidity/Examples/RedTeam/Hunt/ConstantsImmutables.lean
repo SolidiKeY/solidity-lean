@@ -372,10 +372,11 @@ def mode (first second : String) : String := "contract C {
 def wrapped : String := "unchecked { return Y; }"
 def checked : String := "return Y;"
 
-/-- The data of `Panic(0x11)`, with the toy selector of the source examples. -/
+/-- Of two transactions after the deployment, `f` reverts with the whole data of `Panic(0x11)` and
+`g` then returns `n`. -/
 def panics (p : Pipeline) (text f g : String) (n : Nat) : Bool :=
   match run p text "C" [⟨f, 0, []⟩, ⟨g, 0, []⟩] with
-  | some [.success [], .revert d, o] => d.drop 4 == wordBytes (w 0x11) && o == ret n
+  | some [.success [], .revert d, o] => d == panicData .arithmetic && o == ret n
   | _ => false
 
 -- legacy, as solc: the mode of each use

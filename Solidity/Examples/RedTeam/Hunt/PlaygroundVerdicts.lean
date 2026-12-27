@@ -284,12 +284,20 @@ theorem param_wrong : ¬ Holds param :=
     (Fml.not_valid_of_eval3Peel (dom := Tools.poolDom [])
       [(.user "a", .uint ⟨2 ^ 160, by decide +kernel⟩)] (State.init C) (by decide +kernel))
 
-/-- Expected: true once the payment is credited. -/
-theorem balance_credited :
+/-- The obligation follows from its assertion. -/
+theorem balance_asserts :
     Fml.Valid (.imp dl!{ msg.value <= address(this).balance } balance) := by
   unfold balance
   sol_symex
   sol_close
+
+/-- Expected: true in every state whose balance is some earlier one with the payment credited. -/
+theorem balance_credited (σ : State C []) (before : Nat)
+    (credited : σ.selfBalance.1 = before + σ.tx.msgValue.1) : holds σ balance :=
+  balance_asserts σ (by
+    have h : σ.tx.msgValue.1 ≤ σ.selfBalance.1 := by omega
+    show _ = _
+    exact congrArg some (decide_eq_true h))
 
 def supplyBounded : Fml C [] := runtimeRestricted[C]{ request, "supply" }
 def paramInRange : Fml C [] := runtimeRestricted[C]{ request, "param" }

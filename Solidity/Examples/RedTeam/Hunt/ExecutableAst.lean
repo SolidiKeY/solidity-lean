@@ -49,8 +49,8 @@ The functions of `P` below try shadowed names and a name used before its declara
 three `for` shapes, tuples with empty places and overlapping targets, increments as values, a
 storage reference beside a memory copy, `unchecked` blocks and the arithmetic after them, named
 returns, and one node kind that the reader does not know (`inlineAssembly`). Each is refused, or
-its run in the model has the outcome listed in `expected`, which was read off solc's code on the
-EVM. An `Outcome` tells returning from failing only: every model error, fuel exhaustion included,
+its run in the model has the outcome listed in `expected`. The runs' outcomes were read off solc's
+code on the EVM; the refusals (`.refused`, `.unread`) are the importer's own. An `Outcome` tells returning from failing only: every model error, fuel exhaustion included,
 counts as `reverts`. These are compiled checks of
 these functions from the fresh state, no general claim; the `assert`s fix the values.
 Limits: struct locals are refused (`structRefs`, `structCopy`), so the aliasing runs for an array

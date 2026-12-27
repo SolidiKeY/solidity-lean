@@ -139,7 +139,7 @@ private def paren (inner : Json) : Json := node "TupleExpression" "" [("componen
 #guard [name "Base", name "this", name "super", name "Other" 2].map
   (fun receiver => isBaseMember [1] (member "" receiver)) == [true, false, false, false]
 
-/-- The receiver of a base member is an `Identifier`, and the callee a `MemberAccess`. -/
+/-- An `IdentifierPath` receiver is no base, and a `FunctionCallOptions` callee no base member. -/
 theorem base_member_kinds :
     isBaseMember [1] (member "" (node "IdentifierPath" "" [("referencedDeclaration", toJson (1 : Int))])) = false ∧
     isBaseMember [1] (member "" (name "Base") "FunctionCallOptions") = false := by constructor <;> rfl
