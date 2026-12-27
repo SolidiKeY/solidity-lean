@@ -219,12 +219,13 @@ def withScript {α : Type} (script : String) (k : Solver → IO α) (args : Arra
 def answering {α : Type} (lines : Array String) (k : Solver → IO α) : IO α :=
   withScript "printf '%s\\n' \"$@\"; exec cat >/dev/null" k lines
 
-/-- A file holding a solver script that logs its first line and never decides; `k` gets both paths. -/
+/-- A file holding a solver script that logs its first line and never decides; `k` gets both paths.
+The script finds the log beside itself, so no path is quoted in it. -/
 def withLogger {α : Type} (k : (cmd log : String) → IO α) : IO α :=
   IO.FS.withTempDir fun dir => do
     let cmd := (dir / "solver").toString
     let log := (dir / "log").toString
-    IO.FS.writeFile cmd s!"#!/bin/sh\nhead -n 1 > '{log}'\necho unknown\nexec cat >/dev/null\n"
+    IO.FS.writeFile cmd "#!/bin/sh\nhead -n 1 > \"${0%/*}/log\"\necho unknown\nexec cat >/dev/null\n"
     IO.setAccessRights cmd ⟨⟨true, true, true⟩, {}, {}⟩
     k cmd log
 

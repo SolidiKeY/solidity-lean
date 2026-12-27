@@ -45,8 +45,8 @@ theorem checkAll_cons (cache : Cache valid)
       (cache.check key verify).1.map (fun v => ⟨key, v⟩) ::
         ((cache.check key verify).2.1.checkAll verify keys).1 := rfl
 
-/-- A batch returns the cache left by checking every key in turn, so a later batch
-reuses all its verdicts.  Mutant: it returns the cache left by the first key. -/
+/-- A batch returns the cache left by checking every key in turn, which a later batch can
+start from (what a check then reuses is `Cache.check`'s rule, not stated here).  Mutant: it returns the cache left by the first key. -/
 theorem checkAll_cache (cache : Cache valid)
     (verify : (key : Key) → Option (Verdict valid key)) (keys : List Key) :
     (cache.checkAll verify keys).2.1 = keys.foldl (fun c k => (c.check k verify).2.1) cache := by
