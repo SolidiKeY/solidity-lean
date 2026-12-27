@@ -929,6 +929,7 @@ import Solidity.Examples.MutationKills.BackendSmallAreas
 import Solidity.Examples.MutationKills.DifferentialObservation
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.StorageRepresentation
+import Solidity.Examples.MutationKills.SemRecursiveStorage
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.MutationKills.YulLayout
