@@ -400,6 +400,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/CallSummaries.lean` | [mu-call-summaries.md](examples.d/mu-call-summaries.md) |  |
 | `Examples/MutationKills/FrontendCallMetadata.lean` | [mu-frontend-call-metadata.md](examples.d/mu-frontend-call-metadata.md) |  |
 | `Examples/MutationKills/BackendCreation.lean` | [mu-backend-creation.md](examples.d/mu-backend-creation.md) |  |
+| `Examples/MutationKills/BackendSelection.lean` | [mu-backend-selection.md](examples.d/mu-backend-selection.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/ProgressFragment.lean` | [mu-progress-fragment.md](examples.d/mu-progress-fragment.md) |  |
