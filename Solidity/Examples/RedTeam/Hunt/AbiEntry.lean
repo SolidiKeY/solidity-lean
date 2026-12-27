@@ -397,7 +397,9 @@ theorem memory_lengths :
 end Dynamic
 /-! ## The source dispatcher on the text given to solc (`Text`)
 
-`#guard` evaluates these; the kernel does not check them. Expected values are solc's bytecode answers. -/
+`#guard` evaluates these; the kernel does not check them. The expected values are the result, or the
+length of the revert data, of solc's bytecode, except in the last two guards: there solc returns the
+36 bytes of `Panic(0x41)`, and the guards expect the empty revert of the dispatcher. -/
 
 namespace Text
 open Solidity.AbiEntry.Checks (neg)
