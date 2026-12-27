@@ -83,56 +83,52 @@ section
 variable (hP : 1 ≤ P)
 include hP
 
+private theorem unaryNode {a a' : RawExpr} (ha : Pass C P a a') (c : Nat) :
+    ∀ N, nest a ≤ N → nest a' ≤ N ∧ codec a' ≤ codec a ∧
+      gate N (nest a') (c + layer C N a') ≤ P * gate N (nest a) (c + layer C N a) :=
+  fun _ low => node hP c (ha.at low).1 low (ha.at low).2 ha.codecs_le
+
 theorem Pass.field {a a' : RawExpr} (ha : Pass C P a a') (f : String) :
-    Pass C P (.field a f) (.field a' f) := fun N low => by
-  have := ha.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  exact node hP 8 (ha.at low).1 low (ha.at low).2 (by omega)
+    Pass C P (.field a f) (.field a' f) := by
+  simpa only [Pass, nest, layer, codec_eqs] using unaryNode hP ha 8
 
 theorem Pass.unop {a a' : RawExpr} (ha : Pass C P a a') (op : UnOp) :
-    Pass C P (.unop op a) (.unop op a') := fun N low => by
-  have := ha.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  exact node hP 1 (ha.at low).1 low (ha.at low).2 (by omega)
+    Pass C P (.unop op a) (.unop op a') := by
+  simpa only [Pass, nest, layer, codec_eqs] using unaryNode hP ha 1
 
 theorem Pass.incDec {a a' : RawExpr} (ha : Pass C P a a') (op : IncDec) :
-    Pass C P (.incDec op a) (.incDec op a') := fun N low => by
-  have := ha.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  exact node hP 1 (ha.at low).1 low (ha.at low).2 (by omega)
+    Pass C P (.incDec op a) (.incDec op a') := by
+  simpa only [Pass, nest, layer, codec_eqs] using unaryNode hP ha 1
 
 theorem Pass.newArr {a a' : RawExpr} (ha : Pass C P a a') (T : RawTy) :
-    Pass C P (.newArr T a) (.newArr T a') := fun N low => by
-  have := ha.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  exact node hP 1 (ha.at low).1 low (ha.at low).2 (by omega)
+    Pass C P (.newArr T a) (.newArr T a') := by
+  simpa only [Pass, nest, layer, codec_eqs] using unaryNode hP ha 1
+
+private theorem binaryNode {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b')
+    (c rank : Nat) :
+    ∀ N, 1 + max (nest a) (nest b) ≤ N →
+      1 + max (nest a') (nest b') ≤ N ∧
+      rank + max (codec a') (codec b') ≤ rank + max (codec a) (codec b) ∧
+      gate N (1 + max (nest a') (nest b')) (c + max (layer C N a') (layer C N b')) ≤
+        P * gate N (1 + max (nest a) (nest b)) (c + max (layer C N a) (layer C N b)) :=
+  fun N low => by
+    have := ha.codecs_le
+    have := hb.codecs_le
+    have ha := ha.at (N := N) (by omega)
+    have hb := hb.at (N := N) (by omega)
+    exact node hP c (by omega) low (max2 ha.2 hb.2) (by omega)
 
 theorem Pass.index {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b') :
-    Pass C P (.index a b) (.index a' b') := fun N low => by
-  have := ha.codecs_le
-  have := hb.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  have ha := ha.at (N := N) (by omega)
-  have hb := hb.at (N := N) (by omega)
-  exact node hP 8 (by omega) low (max2 ha.2 hb.2) (by omega)
+    Pass C P (.index a b) (.index a' b') := by
+  simpa only [Pass, nest, layer, codec_eqs, Nat.zero_add] using binaryNode hP ha hb 8 0
 
 theorem Pass.assign {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b') :
-    Pass C P (.assign a b) (.assign a' b') := fun N low => by
-  have := ha.codecs_le
-  have := hb.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  have ha := ha.at (N := N) (by omega)
-  have hb := hb.at (N := N) (by omega)
-  exact node hP _ (by omega) low (max2 ha.2 hb.2) (by omega)
+    Pass C P (.assign a b) (.assign a' b') := by
+  simpa only [Pass, nest, layer, codec_eqs, Nat.zero_add] using binaryNode hP ha hb (4096 ^ 2) 0
 
 theorem Pass.opAssign {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b') (op : BinOp) :
-    Pass C P (.opAssign op a b) (.opAssign op a' b') := fun N low => by
-  have := ha.codecs_le
-  have := hb.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  have ha := ha.at (N := N) (by omega)
-  have hb := hb.at (N := N) (by omega)
-  exact node hP _ (by omega) low (max2 ha.2 hb.2) (by omega)
+    Pass C P (.opAssign op a b) (.opAssign op a' b') := by
+  simpa only [Pass, nest, layer, codec_eqs] using binaryNode hP ha hb (4096 ^ 4) (opRank op)
 
 theorem Pass.modular {a b c a' b' c' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b')
     (hc : Pass C P c c') (op : ModOp) : Pass C P (.modular op a b c) (.modular op a' b' c') :=
