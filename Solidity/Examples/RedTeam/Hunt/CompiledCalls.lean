@@ -41,7 +41,7 @@ calls, `Emitted` is about the emitter `SourceCallProducerV2`, `Model` about the 
 
 | Point | solc's rule | Here |
 |---|---|---|
-| 1 no code | typed call reverts empty; `transfer` succeeds | `Model.no_code`, `Payment.moved`; with a result it reverts empty too, except at a precompile: the finding |
+| 1 no code | typed call reverts empty; `transfer` succeeds | `Model.no_code`, `Payment.moved`; with a result it reverts empty too, also at a precompile, where solc decodes the answer: the finding |
 | 2 length | under 32 bytes reverts empty; extra bytes are ignored | `Emitted.whole_reply`, `Model.short_result`, `Model.long_result` |
 | 3 `bool` | a word other than 0 and 1 reverts empty | `Model.bool_result` |
 | 4 failure | writes and value undone, reason passed on | `Payment.refused`, `Model.failed_call` |
@@ -183,8 +183,8 @@ open Solidity.Backend.Passes.SourceCallProducerV2
 
 variable {E : Env} {Γ Γ' : RCtx} {dn dn' : DeclName} {ps rs ps' rs' : List STy}
 
-/-- (2), (3) The buffer holds the whole reply, of any length and content: nothing is cut, padded or
-cleaned before the decoder reads it. -/
+/-- (2), (3) When the emitted call ends, the buffer holds the whole reply, of any length and content:
+nothing is cut, padded or cleaned up to that point. -/
 theorem whole_reply (i : InvocationFrame.Invocation E Γ dn ps rs) (o : Fin W) (m : MachineV2)
     (small : (input i).length < W) (funded : (amount i).1 ≤ m.base.bal m.base.self) :
     ∃ m', runV2 (code i o) m = .ok m' 0 ∧

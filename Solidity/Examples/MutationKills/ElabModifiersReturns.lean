@@ -102,7 +102,7 @@ theorem hole_checked (inner : List RawStmt) (o : OFMode) :
   simp [RawStmt.fillHole]
   rfl
 
--- A `_;` at any depth inside `unchecked` is refused.  Mutant: looked for at the top only.
+-- A `_;` one block deep inside `unchecked` is refused.  Mutant: looked for at the top only.
 #guard ((RawStmt.unchecked [.block [.hole]]).fillHole []).isOk == false
 #guard ((RawStmt.unchecked [.block [.brk]]).fillHole []).isOk
 
@@ -131,7 +131,8 @@ def Args : Contract := contract!{
 /-- A modifier's arguments are evaluated left to right, as by solc.  Mutant: right to left. -/
 theorem argument_order : Holds sol[Args]{ pair(); assert(total == 12); } := by decide +kernel
 
-/-- An element of a `uint8[]` parameter overflows at 256.  Mutant: its width forgotten. -/
+/-- Adding one to an element of a `uint8[]` parameter that holds 255 makes the run fail; `Holds` does not
+give the reason.  Mutant: its width forgotten. -/
 theorem argument_narrow : ¬ Holds sol[Args]{ small.push(255); viaStorage(); } := by
   decide +kernel
 

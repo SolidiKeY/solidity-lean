@@ -86,7 +86,8 @@ theorem call_cost (f : Name) (x y : Var) :
     stmtCost (.call f (.snoc (.snoc .nil .uint x one) .uint y sum) .none (.cons .revert .nil) :
       Stmt C Γ Γ) = some 6 := rfl
 
-/-- A call returning one value is costed; one returning a tuple, a memory object or a storage
+/-- A call returning one value, without arguments and with an empty body, costs 1; one returning a
+tuple, a memory object or a storage
 alias is refused, whatever its arguments and body.  Mutants: `retOk` refuses a value, accepts one of the other shapes or all of
 them; `stmtCost` ignores `retOk`. -/
 theorem call_returns {ps rs Γf : Ctx} (f : Name) (args : Args C Γ ps) (R : RefTy) (r : Var) :

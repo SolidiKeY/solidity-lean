@@ -17,8 +17,8 @@ that `docs/solc-alignment.md` does not list. `compiler_endpoint_correct` is not 
   `ReprAt` relates the live elements only. `StorageOps.TargetPrimitivePop.run_current`, another
   program for `pop`, does clear the word.
 
-The other differences below are packing, which `docs/semantic-gaps.md` puts out of scope. Where both
-compilers accept a program below, the values that Solidity reads afterwards are the same.
+The other differences below are packing, which `docs/semantic-gaps.md` puts out of scope. The theorems
+observe storage words, not values read back by Solidity code.
 
 "solc" is 0.8.38+commit.1835d247, legacy and via-IR, optimizer off, run on `@ethereumjs/evm`
 (Osaka), the storage words read back. That run is outside Lean; the theorems are about the
@@ -47,7 +47,8 @@ repository's compiler and machines.
    `Border.grow`, `Border.shrink`. An assignment from memory is the copy of point 6:
    `Border.copy_code`, `Shorter.tail_cleared`.
 6. *Shorter array over a longer one.* solc clears the tail. The copy from memory does so, for
-   all lengths: `Shorter.copy_code`, `Shorter.tail_cleared`. The copy from storage is
+   every length below `2^256` whose words lie in initialized memory without wrapping:
+   `Shorter.copy_code`, `Shorter.tail_cleared`. The copy from storage is
    refused: `Shorter.storage_refused`.
 7. *`delete` of a struct with a mapping.* solc resets the other members and keeps the entries, as
    here: `Mapped.delete_keeps`.
@@ -149,7 +150,7 @@ def signed : Contract := contract!{ int8 i; }
 
 def minus := (sol[signed]{ i = -1; } : Prog signed [] _)
 
-/-- solc: the word `0xff`; the value read back is `-1` in both. -/
+/-- solc stores the word `0xff`, the model the word of `-1`. Only the raw slot is observed here. -/
 theorem sign_bits : accepts minus = true ∧ after minus [.root 0] = some [2 ^ 256 - 1] := by decide +kernel
 
 end Dirty
@@ -278,7 +279,8 @@ def P : Prog C Arr Arr := .cons (.assignFromMem (.root "a" rfl) (.var .here rfl)
 theorem copy_code : (Compiler.compile 1 (Frag.init Arr) P).map (·.code) =
     some ([.mload 1, .push (.slot (.root 0))] ++ Memory.memoryArrayCopyCode) := rfl
 
-/-- That code, for the array at any root slot `r` and `n` words at `base`, sets the length to
+/-- That code, for the array at any root slot `r` and `n < 2^256` initialized words after `base`, in a
+range that does not wrap, sets the length to
 `n`, writes the words and zeroes every
 element from `n` up to the old length. -/
 theorem tail_cleared (m : Machine) (base : Fin W) (n r : Nat) (ws : Nat → Fin W) (hn : n < W)

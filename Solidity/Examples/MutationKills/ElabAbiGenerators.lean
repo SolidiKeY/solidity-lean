@@ -328,9 +328,9 @@ returns (1, true, 9, 0) -/
 returns (5, 6) -/
 #guard_msgs in #run Decode.atOffset()
 
-/-- Data cut short or offset past its end.  The decoder checks an offset and a length before
-it reads or computes with them, so it reverts with no data, and never with `Panic(0x11)` or
-`Panic(0x32)`: each component of `offsets` and `lengths` is `true` for an empty revert. -/
+/-- Data cut short or offset past its end.  For the offsets and lengths run below the decoder
+reverts with no data, not with `Panic(0x11)` or `Panic(0x32)`: each component of `offsets` and
+`lengths` is `true` for an empty revert. The runs do not show in what order it checks and reads. -/
 def Refuse : Contract := contract!{
   struct Dy { uint a; bytes b; }
   struct St { uint a; uint b; }

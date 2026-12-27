@@ -49,7 +49,9 @@ The functions of `P` below try shadowed names and a name used before its declara
 three `for` shapes, tuples with empty places and overlapping targets, increments as values, a
 storage reference beside a memory copy, `unchecked` blocks and the arithmetic after them, named
 returns, and one node kind that the reader does not know (`inlineAssembly`). Each is refused, or
-its run in the model ends as solc's code does on the EVM (`expected`). These are compiled checks of
+its run in the model has the outcome listed in `expected`, which was read off solc's code on the
+EVM. An `Outcome` tells returning from failing only: every model error, fuel exhaustion included,
+counts as `reverts`. These are compiled checks of
 these functions from the fresh state, no general claim; the `assert`s fix the values.
 Limits: struct locals are refused (`structRefs`, `structCopy`), so the aliasing runs for an array
 only (`arrayRefs`). `outcome` elaborates a call of the function read; the obligations that
@@ -428,7 +430,8 @@ def outcome (contract : Json) (name : String) : Except String Outcome := do
       | .ok out => return .returns (firstLocal Γ out.st.env)
 
 /-- solc's code: every function of `P` succeeds, `explicitReturn` with 6 and `fallsThrough` with 2,
-but `checkedAfter`, which ends in `Panic(0x11)`. -/
+but `checkedAfter`, which ends in `Panic(0x11)`. The model's outcome for it is `.reverts`, which shows
+neither that reason nor which of its increments failed. -/
 def expected : List (String × Outcome) := [
   ("shadow", .returns 0),
   ("noCondition", .returns 0), ("noUpdate", .returns 0), ("headDeclaration", .returns 0),

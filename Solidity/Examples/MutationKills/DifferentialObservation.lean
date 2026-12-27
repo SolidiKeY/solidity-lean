@@ -43,8 +43,8 @@ theorem boundarySnap_eq_iff {C : Contract} (s t : State C []) :
 /-- An object with a tag and no fields is not a tagged constructor. -/
 theorem untag_missing_fields : untag (.mkObj [("tag", .str "tx")]) = none := rfl
 
-/-- Each tagged decoder checks its tag: the fields of each of its constructors, under a
-foreign tag, give nothing. -/
+/-- Each tagged decoder looks at its tag: the fields of each of its constructors give nothing under
+the tag `"?"`, the one foreign tag tried. -/
 theorem decoders_check_tag :
     ([[.bool true], [.str "0"]].all fun fs => (decodePrimitive (tagged "?" fs)).isNone) ∧
     (decodeEntryWith (decodeValue 1)

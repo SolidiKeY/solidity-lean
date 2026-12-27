@@ -34,7 +34,7 @@ abbrev locals : ECtx :=
   [("a", .val .uint 8), ("i", .val .int 8), ("w", .val .uint 16),
     ("b", .val .uint 32 [("#bytes", 4)])]
 
--- A mapping keeps the width of a narrow key type, so that a wider index is refused.
+-- A mapping records the width of a narrow key type (the refusal of a wider index is not run here).
 #guard (elabTyW Shop (.mapping (.named "uint8") (.named "uint"))).toOption.map (·.2) ==
   some [("{}", 8)]
 
@@ -110,7 +110,7 @@ theorem intTyOf_negativeBase (w : String) :
 #guard_msgs in
 example := sol[Shop]{ uint8 a = 1; bool c = true; uint8 r = c ? 300 : a; }
 
-/-- `widthIn` reads 256 bits for a literal, to which `intTyOf` gives no type. -/
+/-- `widthIn` reads 256 bits for a literal; it reads the same for an expression of a 256-bit type. -/
 theorem widthIn_literal (n : Nat) : widthIn Shop [] (.num n) = 256 := rfl
 
 /-- A width table whose two values carry one marker at different sizes. -/

@@ -45,13 +45,14 @@ contract overrides (same name, the getter's parameter types), or refuse such a c
 | 4 offsets | above `2^64 - 1` or past the end: empty revert; into the head: read as data | the decoding model `AbiEntry.entry` follows: `Dynamic.offsets`, `Dynamic.into_head` |
 | 5 lengths | empty revert; for a memory parameter `Panic(0x41)` when the allocation passes `2^64 - 1` | as 4: `Dynamic.calldata_lengths`; `Dynamic.memory_lengths` refuses a possible panic by name |
 | 6 extra bytes | ignored | follows: `Head.lengths`, `Special.value`; `Head.trailing` for the model's word load |
-| 7 value | empty revert unless `payable`, before any decoding; no other target is tried | the routes follow: `Special.value`, `Special.special`; the order only in `Text` |
+| 7 value | empty revert unless `payable`, before any decoding; no other target is tried | the routes follow: `Special.value`, `Special.special`; `Text` shows which error wins for one input, not the order of the checks |
 | 8 no calldata, with value | `receive`; else a payable `fallback`; else an empty revert | follows: `Special.special` |
 
 Points 4 and 5 have no complete compiled decoder to attack: the emitted `TailGuard`, `LengthCheck` and
 `OffsetChecks` are guards for a nested calldata tail, proved equal to the model's checks there.
-`Text` runs points 2 to 7 on source text through the source dispatcher. It agrees with solc but for
-one limit: for a memory length whose allocation passes `2^64 - 1` with the length itself below `2^64`,
+`Text` runs points 2 to 7 on source text through the source dispatcher, and compares results and the
+length of revert data, not its bytes. On the inputs listed there it gives solc's answers but for one
+limit: for a memory length whose allocation passes `2^64 - 1` with the length itself below `2^64`,
 it reverts with no data where solc reverts with `Panic(0x41)`. The call reverts either way, and
 `docs/solc-alignment.md` ("Allocation/length") leaves solc's `2^64` allocation limits out.
 
@@ -152,7 +153,7 @@ theorem dispatched (G : Glob E) (body : (G.prog.body baseV).isSome = true) :
     (E.fnIn s "v" []).find? fun d' => (G.prog.body d').isSome)).getD baseV = baseV
   simp only [List.findSome?_cons, over, base, List.find?_nil, List.find?_cons, body, Option.getD_some]
 
-/-- The dispatcher picks the overridden function, whatever the hash and the bodies are. -/
+/-- The dispatcher picks the overridden function, whatever the hash is, given a body for `Base.v`. -/
 theorem picked (G : Glob E) (body : (G.prog.body baseV).isSome = true) (F : Fr)
     (contract : F.contract = "Over") (selector : F.cd.take 4 = G.selector "v()".toList) :
     G.pickFn F F.cd = some baseV := by
@@ -378,7 +379,8 @@ theorem offsets : ∀ s ∈ shapes, ∀ ps ∈ [calldata s, memory s],
 theorem into_head : ∀ s ∈ shapes, ∀ ps ∈ [calldata s, memory s], ∀ args ∈ [[0], [0, 5]],
     observe (cd args) ps = ("run", (cd [0x20, 0]).data.drop 4) := by decide +kernel
 
-/-- Point 5, calldata: every length the data does not hold is an empty revert. -/
+/-- Point 5, calldata: each of these eleven lengths, which the data does not hold, is an empty
+revert. -/
 theorem calldata_lengths : ∀ s ∈ shapes, ∀ len ∈ [33, 2 ^ 32, 2 ^ 58, 2 ^ 59, lim - 4095, lim - 255,
     lim - 63, lim, lim + 1, 2 ^ 251, neg 1],
       (observe (cd [0x20, len, 1]) (calldata s)).1 = "revert" := by decide +kernel
@@ -441,7 +443,8 @@ def dynamic : List String := ["bc(bytes)", "bm(bytes)", "ac(uint256[])", "am(uin
 #guard [("b(bool)", 2), ("a(address)", 2 ^ 160), ("u8(uint8)", 256), ("i8(int8)", 128),
   ("i8(int8)", neg 129), ("e(uint8)", 3), ("e(uint8)", 256), ("b4(bytes4)", 0xaabbccdd * 2 ^ 224 + 1),
   ("m(uint8)", 257)].all fun x => call x.1 [x.2] == some (.inr 0)
--- points 2, 6 and 7: a head one byte short, extra bytes, value (before any decoding)
+-- points 2, 6 and 7: a head one byte short, extra bytes, value (with bad data too, the
+-- answer is the value check's empty revert)
 #guard call "u2(uint256,uint256)" [1, 2] == some (.inl 2)
 #guard call "u2(uint256,uint256)" [1, 2] (cut := 1) == some (.inr 0)
 #guard call "m(uint8)" [1] (cut := 1) == some (.inr 0)
@@ -453,7 +456,8 @@ def dynamic : List String := ["bc(bytes)", "bm(bytes)", "ac(uint256[])", "am(uin
 #guard dynamic.all fun f => [[0x40, 0], [2 ^ 64 - 1, 0], [2 ^ 64, 0], [neg 32, 0], [neg 4, 0],
   [1, 0, 0]].all fun args => call f args == some (.inr 0)
 #guard dynamic.all fun f => [[0], [0, 5]].all fun args => call f args == some (.inl 0)
--- point 5: calldata, and memory where solc's allocation cannot overflow
+-- point 5 (36 is the length of a `Panic` payload; its bytes are not compared): calldata, and
+-- memory where solc's allocation cannot overflow
 #guard ["bc(bytes)", "ac(uint256[])"].all fun f => [33, 2 ^ 32, 2 ^ 58, 2 ^ 59, 2 ^ 64 - 4096,
   2 ^ 64 - 256, 2 ^ 64 - 64, 2 ^ 64 - 1, 2 ^ 64, 2 ^ 251, neg 1].all fun n =>
     call f [0x20, n, 1] == some (.inr 0)
