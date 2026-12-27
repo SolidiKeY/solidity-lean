@@ -351,6 +351,8 @@ import Solidity.Examples.MutationKills.BackendInternalDispatch
 import Solidity.Examples.MutationKills.BackendPasses
 import Solidity.Examples.MutationKills.BackendTransient
 import Solidity.Examples.MutationKills.FrontendCallMetadata
+import Solidity.Examples.MutationKills.IrEvaluator
+import Solidity.Examples.MutationKills.IrReader
 import Solidity.Examples.MutationKills.WordLevel
 import Solidity.Examples.MutationKills.YulAdapters
 import Solidity.Examples.MutationKills.YulCompilation
