@@ -5,7 +5,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
 # The Call arm's dispatches and the payment for loops
 
 `LoopPayment.payment` charges a `callRet` the largest charge of an argument, and the statement that a
-dispatch generates the largest charge of an expression in it. This file compares the two at the calls
+dispatch generates the largest charge of an expression in it, plus one for each source loop, of which
+a dispatch writes none. This file compares the two at the calls
 that `CallLexLift.CallClauses` names, from their parent `.callRet f args res w t c rn sf` at the same
 scope.
 
@@ -19,7 +20,7 @@ scope.
 * `uncharged_iff`: names from `FreshNames.ofPrefixes`, the default ones included, never spell
   `#sliceCopy`, so there only the declared names of the scope are left as a premise.
   `fresh_sliceCopy`: the laws of `FreshNames` alone do not exclude it.
-* `memoryChain_payment`, `candidateCall_payment`: the exact charges, with no condition on names. So
+* `memoryChain_payment`, `candidateCall_payment`: the exact charges, whatever the called names are. So
   `memoryChain_rises_iff`, `candidate_rises_iff` and `captured_rises_iff` say when a clause fails, and
   `declared_fails`, `chain_fails` and `generated_fails` are counterexamples. `noRise_charged`: whatever
   the names are, a clause raises the payment by at most three, which `generated_fails` attains.
