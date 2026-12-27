@@ -111,7 +111,9 @@ private theorem binop_below {a b} (op : BinOp) (ha : Operand H sc k B a) (hb : O
   unfold hoistBinopWith
   follow [pair_below ha hb, pair_below hb ha]
 
-private theorem args_below {as : List RawExpr} (h : ∀ a ∈ as, Operand H sc k B a) (st memo) :
+/-- Hoisting a list uses the certificates for its elements in each later state. -/
+theorem hoistArgsWith_below {as : List RawExpr}
+    (h : ∀ a ∈ as, ∀ st memo, Below C k B (fun K => H K a) sc st memo) (st memo) :
     Below C k B (fun K => hoistArgsWith C (H K) as) sc st memo := by
   induction as generalizing st memo with
   | nil => exact .const _ sc st memo
@@ -149,7 +151,8 @@ private theorem modular_step {op a b n} (hf : (RawExpr.modular op a b n).foldCon
     (ha : Operand H sc k B a) (hb : Operand H sc k B b) (hn : Operand H sc k B n) :
     Step R H sc k B (.modular op a b n) := by
   folded hf
-  follow [args_below (as := [a, b, n]) (by simp [ha, hb, hn]), args_below (as := [b, a]) (by simp [ha, hb]), hn]
+  follow [hoistArgsWith_below (as := [a, b, n]) (by simp [ha, hb, hn]),
+    hoistArgsWith_below (as := [b, a]) (by simp [ha, hb]), hn]
 
 /-- The certificate of a quiet expression, for any closure `H` of the hoisting
 step that hands ordinary calls to the knot. -/
@@ -237,5 +240,14 @@ theorem hoist_below (e : RawExpr) (hq : quiet e = true) (sc : ElabScope) (st mem
     sc st memo
   unfold hoistWithCallbacks
   exact named_below _ _ e hq h st memo
+
+/-- Hoisting `e` at the reader `sc` reaches admitted sites only, from every state. -/
+abbrev Hoists (k : DecodeKnot C) (B : DecodeSite → Prop) (sc : ElabScope) (e : RawExpr) : Prop :=
+  ∀ st memo, Below C k B (fun K => (callBodyRec C K).hoist e) sc st memo
+
+/-- A quiet expression whose requests are admitted. -/
+theorem quiet_hoists {e : RawExpr} {sc : ElabScope}
+    (h : quiet e = true ∧ ∀ r ∈ requests C e, ∀ st memo, B ⟨.hoist r, sc, st, memo⟩) : Hoists k B sc e :=
+  fun st memo => hoist_below e h.1 sc st memo h.2
 
 end Solidity.ElabAgree.StmtDecreases
