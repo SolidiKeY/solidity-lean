@@ -57,8 +57,9 @@ theorem checkImmutableTable_patches {patches : List (ImmutablePatch total Key)}
   split at h <;> cases h
   rfl
 
-/-- An accepted immutable patch writes the given value, for the given key, at the given
-offset.  Mutants: `immutablePatch?` writes at offset `0`; it writes the zero word. -/
+/-- An accepted immutable patch records the given key, offset and value; the bytes are written
+elsewhere (`Backend/Creation/Immutables.lean`).
+Mutants: `immutablePatch?` records offset `0`; it records the zero word. -/
 theorem immutablePatch?_exact {key : Key} {offset : Nat} {value : Vector UInt8 32}
     {p : ImmutablePatch total Key} (h : immutablePatch? total key offset value = some p) :
     p.key = key ∧ p.location.offset = offset ∧ p.value = value := by

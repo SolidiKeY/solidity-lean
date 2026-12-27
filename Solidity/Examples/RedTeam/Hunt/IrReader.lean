@@ -49,8 +49,9 @@ visible there (not all of the block's: see `disjoint_names_read`); add the names
 decodes, and in `objectWf` that a name is not empty and differs from its container's; end the line
 comment as the known finding suggests.
 
-`Yul.StatefulImport.parse`, which runs a text, refuses the texts of A, C and D, the opcode
-names of B and the labels of E; it accepts the `verbatim` names, the names of E and the comments of
+`Yul.StatefulImport.parse`, which runs a text, refuses texts of the kinds of A, C and D, the
+opcode names of B and labels as in E, some of them shorter or split variants of the texts proved
+about below; it accepts the `verbatim` names, the names of E and the comments of
 F (the `#guard`s at the end).
 
 ## Documented limits, not findings

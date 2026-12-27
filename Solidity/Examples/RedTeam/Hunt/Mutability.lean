@@ -174,7 +174,7 @@ def V : Contract := contract!{
   function viaPush() public view { P storage r = ps.push(); r.age = 5; }
 }
 
-/-- No body that writes through an alias is within `view`. -/
+/-- None of these seven bodies, which write through an alias, is within `view`. -/
 theorem refused :
     Prog.within .view (sol[V]{ viaAlias(); }) = false ∧
     Prog.within .view (sol[V]{ viaReturn(); }) = false ∧
@@ -214,7 +214,8 @@ def R : Contract := contract!{
   function plain() public pure returns (uint r) { r = 1; }
 }
 
-/-- No body with a hidden read is within `pure`: a modifier, a getter, an alias, `msg.value` in an
+/-- None of these five bodies with a hidden read is within `pure`: a modifier, a getter,
+an alias, `msg.value` in an
 internal function, the contract's balance. -/
 theorem refused :
     Prog.within .pure (sol[R]{ uint r = viaModifier(); }) = false ∧

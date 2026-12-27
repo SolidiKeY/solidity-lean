@@ -147,9 +147,10 @@ private def hexArg (width : Nat) (digits : String) (kind := "number") (nodeKind 
 
 /-! ## Accepted inputs that solc never writes
 
-Each input below is malformed, and the reader accepts it. -/
+Each input below has a malformed part that the reader does not refuse. -/
 
-/-- A subdenomination that is a number is ignored, although an unknown name is refused
+/-- A subdenomination that is a number is ignored, and the answer is that of `value` alone (`none`
+where `value` is absent or does not parse), although an unknown name is refused
 (`Examples/FrontendValidation/ConstValTotal.lean`). Mutant: it is refused too. -/
 theorem constLiteral_number_unit (j : Json) (n : Lean.JsonNumber)
     (h : J.opt j "subdenomination" = some (.num n)) :

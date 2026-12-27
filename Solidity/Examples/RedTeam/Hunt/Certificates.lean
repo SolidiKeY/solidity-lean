@@ -12,7 +12,8 @@ goal; for the tracked walk, `TSeq.Goal.of_segment`: a `segment` that leaves no g
 Six attacks on both checkers found no false claim accepted.
 
 1. *Another contract or problem.* `invalid_refused`, `invalid_segment_refused`: a claim that is not
-   valid has no accepted certificate, whichever steps are brought. A step list names no contract
+   valid has no accepted certificate, whichever steps are brought (the tracked walk starting from
+   `Track.init`). A step list names no contract
    nor claim, so it can be accepted for another valid one (`other_contract_valid`).
    `segment` alone accepts a false leaf at a state that does not track its context (`stale_state`);
    `TSeq.Goal` has that as a premise, `Tracks`, which is then false.
@@ -85,7 +86,8 @@ theorem anyGoal_le {st : Step} {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ} {b 
   | closeHolds => exact OLe.refl _
   | rule r => cases r <;> first | exact hf | exact ho
 
-/-- **More budget and more entries change no answer.** -/
+/-- **More budget and more entries preserve an answer already given**; they may give one where there
+was none. -/
 theorem walk_le (cs e : List Step) : ∀ {n n' : Nat}, n ≤ n' → ∀ {Γ : Ctx} (H : Hyps C [] Γ)
     (k : Nat) (φ : Fml C Γ) (b : Nat), OLe (walk R cs n H k φ b) (walk R (cs ++ e) n' H k φ b)
   | 0, _, _, _, _, _, _, _ => fun _ h => by cases h
@@ -222,7 +224,8 @@ theorem invalid_refused {φ : Fml C []} (h : ¬ Fml.Valid φ) (cs : List Step) (
     ({ goal := φ, steps := cs, rules := R } : Cert C).check = false :=
   Bool.eq_false_iff.2 fun hc => h (check_sound C _ hc)
 
-/-- Nor is a tracked one that leaves no goal. -/
+/-- Nor does a tracked walk that starts from `Track.init` leave no goal; from a state that does not
+track the context one can (`stale_state`). -/
 theorem invalid_segment_refused {φ : Fml C []} (h : ¬ Fml.Valid φ) (cs : List TEntry)
     (R : RuleSet) : segment R ⟨[], .nil, Track.init, 0, φ⟩ cs ≠ some [] :=
   fun hc => h (TSeq.Goal.start (.of_segment cs hc TSeq.nil)).fmlValid

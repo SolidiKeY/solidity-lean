@@ -41,7 +41,8 @@ states `ensures` of that final frame, and `Measured.contract` does not take `Dec
 | 6. second call | `again(n)` after `again(n - 1)`, any measure | `again_refused` |
 | | `nest(nest(n - 1))`, by the first call's `ensures` | true: `nest_measured` |
 
-A true case returns where its measure weighs less than the depth (`Measured.returns`).
+A true case returns where its precondition holds and its measure weighs less than the depth
+(`Measured.returns`).
 -/
 
 namespace Solidity.HuntRecursiveMeasures

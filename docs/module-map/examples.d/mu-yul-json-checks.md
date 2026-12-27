@@ -1,1 +1,1 @@
-| `Examples/MutationKills/YulJsonChecks.lean` | Checks of the Yul JSON validators (`Frontend/SolcJson/Yul*.lean`): fields, literals, names, statements, metadata, references and occurrences that fail under the mutants the existing modules accepted. |
+| `Examples/MutationKills/YulJsonChecks.lean` | Checks of the Yul JSON validators (`Frontend/SolcJson/Yul*.lean`): fields, literals, names, statements, metadata, references and occurrences that fail under mutants the existing modules accepted, or whose failure there names no such refusal. |

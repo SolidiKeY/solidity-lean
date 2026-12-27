@@ -6,7 +6,8 @@ import Solidity.Frontend.SolcJson.Contract
 Each check states a value of a reader of `Frontend/SolcJson/Contract.lean` or
 `Frontend/SolcJson/Getters.lean` that changes under a one-change mutant of it (named by
 its number in the run), although the modules rechecked under that mutant still passed.
-F50 is the exception: under it `Examples/Tactics/Inheritance.lean` ran out of memory
+F50, on the order of the declarations, is the exception: under it
+`Examples/Tactics/Inheritance.lean` ran out of memory
 without naming a failure. The theorems are checked by the kernel. The `#guard`s evaluate
 compiled code, mostly because the reader splits strings or walks JSON through a `partial`
 function, which the kernel does not reduce. The inputs are hand-written JSON, not solc

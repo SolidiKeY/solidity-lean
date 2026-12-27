@@ -1,1 +1,1 @@
-| `Examples/MutationKills/ProgressFragment.lean` | Exact admission laws of the progress-fragment leaves, tuple initializers and nested blocks (`Theory/Progress/`), with runs of its example programs, that fail under the mutants its modules accepted. |
+| `Examples/MutationKills/ProgressFragment.lean` | Exact admission laws of the progress-fragment leaves, tuple initializers and nested blocks (`Theory/Progress/`), that fail under the mutants its modules accepted, with runs of its example programs (the two `tickLoop` runs kill no mutant). |

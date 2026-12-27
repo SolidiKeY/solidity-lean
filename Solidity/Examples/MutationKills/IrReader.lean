@@ -8,13 +8,14 @@ small change of the definition breaks, where the library modules that use it sti
 docstrings name the change; most laws put a refused text beside its accepted neighbour.  For the
 parser definitions a later check (the token certificate or `objectWf`) often still refuses the text
 under the mutant; the law then fixes the message, that is, where the text is refused.
-The second part proves that the reader accepts some texts solc refuses.
+The second part shows that the reader gives no refusal message for some texts solc refuses.
 -/
 
 namespace Solidity.MutationKillsIrReader
 open Solidity.SolcValidation Solidity.SolcValidation.IrSyntax
 
-/-- The message of a refusal, empty on success. -/
+/-- The message of a refusal, empty on success. An error with an empty message gives `""` too, so
+`refusal r = ""` says that there is no message, not that `r` is a success. -/
 def refusal {α : Type} : Except String α → String
   | .ok _ => ""
   | .error e => e
@@ -76,7 +77,8 @@ theorem lex_unknown_char :
     lex "a b" = some [.ident "a", .ident "b"] ∧ lex "a # b" = none := by
   decide +kernel
 
-/-- One step per character and one for the end suffice.  Mutant: `lex` has one step less. -/
+/-- For the text `{}`, one step per character and one for the end suffice.
+Mutant: `lex` has one step less. -/
 theorem lex_fuel :
     lex "{}" = some [.lbrace, .rbrace] := by
   decide +kernel
@@ -301,11 +303,12 @@ theorem members_distinct :
       "tree violates scoping or static rules" := by
   decide +kernel
 
-/-! ## Texts the reader accepts and solc refuses
+/-! ## Texts solc refuses and the reader gives no message for
 
 Each text below was given to solc 0.8.38 (`--strict-assembly`), which refuses it with the quoted
 error.  The refusals are observations of that compiler, not theorems; the theorems say that the
-reader accepts. -/
+reader's `refusal` is empty.  Acceptance itself is proved for such texts in
+`RedTeam/Hunt/IrReader.lean`. -/
 
 /-- solc: `"x." is not a valid identifier (ends with a dot)` and
 `"a..b" is not a valid identifier (contains consecutive dots)`. -/

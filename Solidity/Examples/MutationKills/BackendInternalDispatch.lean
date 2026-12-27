@@ -22,8 +22,9 @@ section Dispatch
 open Backend.InternalDispatch
 variable {E : Source.Env} {ps rs : List Source.STy} {m : Option Source.Mutability}
 
-/-- Every finite family of distinct candidates smaller than the word range is a table:
-only the zero word is reserved.  Mutant: `Table.capacity` is `size + 1 < Evm.W`. -/
+/-- For every finite family of distinct candidates smaller than the word range there is a table of
+that size; the statement says nothing of its entries.
+Mutant: `Table.capacity` is `size + 1 < Evm.W`. -/
 theorem table_of_family (size : Nat) (candidate : Fin size → Candidate E ps rs m)
     (distinct : Function.Injective fun i => (candidate i).identity)
     (capacity : size < Evm.W) : ∃ t : Table E ps rs m, t.size = size :=

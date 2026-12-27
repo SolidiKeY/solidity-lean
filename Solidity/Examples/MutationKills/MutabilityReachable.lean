@@ -61,21 +61,25 @@ Mutants: `enterOutside` keeps the outer sender, or the outer value. -/
 theorem outside_enterSelf {L : Transient.Layout} (s : Transient.FrameState C L) :
     outside s.enterSelf.base = Transient.enterOutside (outside s.base) := rfl
 
-/-! ## `assignable` clauses -/
+/-! ## `assignable` clauses
 
-/-- `assignable l.f;` lets a program write what `assignable l;` does.
+The static check `assignableCheck` looks at the root variable of a location only. The equalities below
+concern that check, not the meaning of the clause: `spec!` refuses a write to `a[1]` under
+`assignable a[0]` (`sibling_refuted` in `RedTeam/Hunt/Mutability.lean`). -/
+
+/-- The static check treats `assignable l.f;` as `assignable l;`.
 Mutant: `locRoot` skips fields. -/
 theorem assignableCheck_field {Γ Γ' : Ctx} (P : Prog C Γ Γ') (l : SpecLoc) (f : String)
     (locs : List SpecLoc) :
     assignableCheck P (.field l f :: locs) = assignableCheck P (l :: locs) := rfl
 
-/-- `assignable l[e];` lets a program write what `assignable l;` does.
+/-- The static check treats `assignable l[e];` as `assignable l;`.
 Mutant: `locRoot` skips elements. -/
 theorem assignableCheck_index {Γ Γ' : Ctx} (P : Prog C Γ Γ') (l : SpecLoc) (e : SpecExpr)
     (locs : List SpecLoc) :
     assignableCheck P (.index l e :: locs) = assignableCheck P (l :: locs) := rfl
 
-/-- `assignable l[*];` lets a program write what `assignable l;` does.
+/-- The static check treats `assignable l[*];` as `assignable l;`.
 Mutant: `locRoot` skips `[*]`. -/
 theorem assignableCheck_all {Γ Γ' : Ctx} (P : Prog C Γ Γ') (l : SpecLoc)
     (locs : List SpecLoc) :

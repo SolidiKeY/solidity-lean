@@ -31,8 +31,8 @@ theorem osaka_access_costs : ForkSpec.osaka.gas.coldSload = 2100 ∧
     ForkSpec.osaka.gas.coldAccount = 2600 ∧ ForkSpec.osaka.gas.warmAccess = 100 :=
   ⟨rfl, rfl, rfl⟩
 
-/-- Osaka's `SSTORE` sentry is EIP-2200's: the instruction fails with 2300 gas or less left.
-Mutant: 2301. -/
+/-- Osaka's constant for the `SSTORE` sentry is EIP-2200's 2300. This pins the constant, not the
+failure of the instruction.  Mutant: 2301. -/
 theorem osaka_sstoreSentry : ForkSpec.osaka.gas.sstoreSentry = 2300 := rfl
 
 /-- The Prague instance is tagged Prague and lacks one Osaka precompile only, P-256
@@ -57,8 +57,9 @@ theorem pin?_limits {F : ForkSpec} {P : Evm.Pin} (h : F.pin? = some P) :
   obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.1 h
   exact ⟨rfl, rfl, rfl⟩
 
-/-- Of a gas amount that is a multiple of the fork's own `forwardDivisor`, a call forwards
-all but one part in `forwardDivisor` (EIP-150's rule).
+/-- Of a gas amount that is a multiple of the fork's own `forwardDivisor`, the cap
+`ForkSpec.forward` is all but one part in `forwardDivisor` (EIP-150's rule). This computes the cap,
+not what a call then forwards.
 Mutant: Osaka's divisor 64 at every fork. -/
 theorem forward_mul (F : ForkSpec) (h : 0 < F.gas.forwardDivisor) (k : Nat) :
     F.forward (F.gas.forwardDivisor * k) = F.gas.forwardDivisor * k - k := by
@@ -112,7 +113,7 @@ theorem blockField?_ofViews (v : Yul.Views.Environment) :
     (BlockEnv.ofViews v).blockField? .blobbasefee = some (v.read .blobbasefee) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- `block.slotnum` reads the slot number where the fork has one.
+/-- At `osakaWithSlotnum`, the instance with a slot number, `block.slotnum` reads it.
 Mutant: it reads the difficulty. -/
 theorem blockField?_slotnum (e : BlockEnv ForkSpec.osakaWithSlotnum) :
     e.blockField? .slotnum = some (e.read .slotnum rfl) :=
@@ -162,7 +163,7 @@ theorem stipendRule_reserve (F : ForkSpec) {C : Contract} (b : Stipend.Body C)
     omega
   · exact Bool.false_ne_true
 
-/-- The control fork without a stipend adds no gas to a transfer.  Mutant: one unit. -/
+/-- The control fork without a stipend has the stipend constant `0`.  Mutant: one unit. -/
 theorem noStipend_callStipend : ForkSpec.noStipend.gas.callStipend = 0 := rfl
 
 /-! ## The compiler's choice and the source witnesses -/

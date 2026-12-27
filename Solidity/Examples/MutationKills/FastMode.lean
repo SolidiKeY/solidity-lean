@@ -391,7 +391,7 @@ run_cmd do
   let ((s, _), r, _) ← scriptedRow "exhausted" 6
   expect "budget" (s == "error" && r == "proof proposal exhausted the original heartbeat budget")
 
--- Ordinary, skipped and unknown rows are refused, not proved.
+-- Ordinary and skipped rows are refused, not proved; `dispatch rows` above covers an unknown row.
 run_cmd do
   let ((s, _), r, _) ← scriptedRow "open" 1
   expect "ordinary row" (s == "error" &&

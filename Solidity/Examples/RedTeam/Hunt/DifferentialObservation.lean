@@ -244,7 +244,8 @@ def A : Contract := contract!{ uint[] xs; }
 def Zero := (sol[A]{ xs.push(0); } : Prog A [] _)
 def Empty := (sol[A]{ delete xs; } : Prog A [] _)
 
-/-- (3) `[]` and `[0]` differ in the length word only, and that is reported. -/
+/-- (3) Between `[]` and `[0]` exactly one difference is reported. The statement counts it; it does not
+name the slot, which should be the length word. -/
 theorem length_only : (reported Empty Zero).map (·.length) = some 1 ∧
     (reported Zero Empty).map (·.length) = some 1 := by decide +kernel
 
@@ -259,7 +260,8 @@ def N : Contract := contract!{ mapping(uint => mapping(uint => uint)) n; }
 def Row := (sol[N]{ n[1][2] = 7; } : Prog N [] _)
 def Column := (sol[N]{ n[2][1] = 7; } : Prog N [] _)
 
-/-- (4) `n[1][2]` and `n[2][1]`: slots are compared as terms, not as printed text. -/
+/-- (4) Between `n[1][2] = 7` and `n[2][1] = 7` two differences are reported. The statement counts
+them; it does not name the slots. -/
 theorem nested : (reported Row Column).map (·.length) = some 2 := by decide +kernel
 
 def I : Contract := contract!{ int i; Person p; }
@@ -268,10 +270,11 @@ def Low := (sol[I]{ i = 255; } : Prog I [] _)
 def Age := (sol[I]{ p.age = 7; } : Prog I [] _)
 def Balance := (sol[I]{ p.account.balance = 7; } : Prog I [] _)
 
-/-- (2) `-1` and `255` in storage: equal low bytes, reported. -/
+/-- (2) `-1` and `255` in storage have equal low bytes; one difference is reported. -/
 theorem low_bits : (reported Minus Low).map (·.length) = some 1 := by decide +kernel
 
-/-- (4) `p.age` and `p.account.balance`: both members are reported. -/
+/-- (4) Between writes to `p.age` and to `p.account.balance` two differences are reported; the
+statement does not name the members. -/
 theorem members : (reported Age Balance).map (·.length) = some 2 := by decide +kernel
 
 def Seven := (sol[I]{ uint r = 7; } : Prog I [] _)
@@ -316,8 +319,9 @@ theorem signed_apart : StateWire.encodePrimitive (.int (-1)) ≠
   have := congrArg StateWire.decodePrimitive h
   simp only [StateWire.decodePrimitive_encode, Option.some.injEq, reduceCtorEq] at this
 
-/-- (2) The layout gives `int8`, `uint8` and an enum one byte each, and an address the bytes of a
-`uint160`: the source says that signedness and enum bounds are not in it. -/
+/-- (2) The layout gives `int8`, `uint8` and an enum one byte each, and the same answer for an address
+as for a `uint160` (the last equation compares the two answers, not their value): the source says
+that signedness and enum bounds are not in it. -/
 theorem layout_limit :
     Layout.valueBytes [("x", 8)] "x" .int = some 1 ∧
     Layout.valueBytes [("x", 8)] "x" .uint = some 1 ∧
