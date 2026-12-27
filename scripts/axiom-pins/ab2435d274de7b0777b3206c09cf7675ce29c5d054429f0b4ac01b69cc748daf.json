@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/WithdrawalContract.lean:Solidity.Examples.TotalSpecs.WithdrawalContract.facts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
