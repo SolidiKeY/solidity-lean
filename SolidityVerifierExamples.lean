@@ -270,6 +270,7 @@ import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
 import Solidity.Examples.MutationKills.C3Linearization
 import Solidity.Examples.MutationKills.ContractLifetime
+import Solidity.Examples.MutationKills.DirectRuntime
 import Solidity.Examples.MutationKills.ElabSurface
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.SourceTyping
