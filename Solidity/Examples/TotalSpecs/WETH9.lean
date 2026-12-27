@@ -1,5 +1,6 @@
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.Benchmark.SolkeyMisc.WETH9
+import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.Voting
 
 /-!
@@ -20,7 +21,8 @@ given, and reverts elsewhere.
 namespace Solidity.Examples.TotalSpecs.WETH9
 
 open MappingSum Support Solidity.Examples.Benchmark.SolkeyMisc.WETH9
-open Solidity.Examples.SumInvariants.Voting (wordAt find_word read_ok cmp_ok)
+open Solidity.Examples.SumInvariants.Voting (wordAt find_word read_ok)
+open Solidity.Examples.SumInvariants.FeeOnTransfer (ge_ok ne_ok and_ok)
 open scoped Scoped
 attribute [local semireducible] Path.append Path.index
 local instance : InContract := ⟨WETH9⟩
@@ -125,9 +127,10 @@ theorem fits_iff {n : Int} : Fits n ↔ 0 ≤ n ∧ n < Semantics.uintBound := b
 theorem word_fits (w : Word) : Fits w.val := fits_iff.2 (word_bounds w)
 theorem read_fits (s : Storage C) (r) : Fits (readWord s r) := fits_iff.2 (bounds s r)
 
-/-- `s` with `n` written at `r`. -/
+/-- `s` with the word of `n` written at `r`: `n` itself where `Fits n`, and `0` otherwise. -/
 def wr (s : Storage C) (r : Cell C) (n : Int) : Storage C := (s.save r (.prim (CloseS.uintOf n))).getD s
-/-- `t` is `s` with the word at `r` set to `n`, every reference apart from `r` kept. -/
+/-- `t` reads `n` at `r`, and as `s` at every reference whose path diverges from `r`'s. A reference
+that contains `r`, such as the mapping `r` is a cell of, may change. -/
 structure Wrote (s t : Storage C) (r : Cell C) (n : Int) : Prop where
   same : readWord t r = n
   frame : ∀ {T : Ty} (q : SRef C T), Theory.diverges r.labels q.labels = true → t.find q = s.find q
@@ -164,17 +167,10 @@ theorem ends_op {op : BinOp} {R : RefTy} {it : IndexTy R .uint (.prim .uint)} {b
 /-! ## Values -/
 theorem read_eval {l : Loc C Γ (.prim .uint)} (hl : l.resolveT σ = .ok r) (h : r.path.total = true) :
     (Val.read l).evalT σ = .ok (wordAt σ.storage r) := read_ok hl (find_word h)
-variable {a b : Val C Γ .uint} {x y : Word} (hx : a.evalT σ = .ok x) (hy : b.evalT σ = .ok y)
-include hx hy
-theorem ge_eval : (Val.binop (p := .uint) .ge rfl rfl a b).evalT σ = .ok (decide (y.val ≤ x.val)) :=
-  cmp_ok _ hx hy rfl rfl
-theorem ne_eval : (Val.binop (p := .uint) .neB rfl rfl a b).evalT σ = .ok (decide (x ≠ y)) :=
-  (cmp_ok (!decide (x.val = y.val)) hx hy rfl rfl).trans (by
-    rw [show decide (x.val = y.val) = decide (x = y) from decide_eq_decide.2 Subtype.ext_iff.symm, decide_not])
-omit hx hy
-theorem and_eval {a b : Val C Γ .bool} {x y : Bool} (hx : a.evalT σ = .ok x) (hy : b.evalT σ = .ok y) :
-    (Val.binop (p := .bool) .and rfl rfl a b).evalT σ = .ok (x && y) := by
-  unfold Val.evalT; rw [hx, hy]; cases x <;> rfl
+theorem ne_eval {a b : Val C Γ .uint} {x y : Word} (hx : a.evalT σ = .ok x) (hy : b.evalT σ = .ok y) :
+    (Val.binop (p := .uint) .neB rfl rfl a b).evalT σ = .ok (decide (x ≠ y)) := by
+  rw [ne_ok hx hy, show decide (x.val = y.val) = decide (x = y) from decide_eq_decide.2 Subtype.ext_iff.symm,
+    decide_not]
 end Words
 
 /-! ## `balanceOf` and `allowance` -/
@@ -282,7 +278,7 @@ abbrev frame (σ : State WETH9 []) (src dst wad : Word) : State WETH9 P3 := σ �
 transaction and the memory are `σ`'s. -/
 abbrev done {ps : Ctx} (σ : State WETH9 ps) (t : Storage WETH9) : State WETH9 (.val .bool :: ps) :=
   σ.withStorage t ▹ᵇ true
-/-- The storage `transferFrom` leaves, write by write. -/
+/-- The storage `transferFrom` leaves where it returns, write by write. -/
 def moved (s : Storage WETH9) (caller src dst wad : Word) : Storage WETH9 :=
   let s₁ := if src ≠ caller ∧ alw s src caller ≠ maxU
     then wr s (alwRef rfl src caller) (alw s src caller - wad.val) else s
@@ -339,9 +335,9 @@ theorem transferFrom_run (σ : State WETH9 []) (src dst wad : Word) :
     have es : (Val.simple x₃).evalT σ0 = .ok src := rfl
     have em : (Val.simple me).evalT σ0 = .ok c := rfl
     have ea := read_eval (alw_resolve rfl es em) rfl
-    have g1 := ge_eval (read_eval (bal_resolve rfl es) rfl) ew
-    have g3 := ge_eval ea ew
-    have g2 := and_eval (ne_eval es em) (ne_eval ea (show (Val.simple (.lit maxU rfl)).evalT σ0 = .ok maxW from rfl))
+    have g1 := ge_ok (h := rfl) (hq := rfl) (read_eval (bal_resolve rfl es) rfl) ew
+    have g3 := ge_ok (h := rfl) (hq := rfl) ea ew
+    have g2 := and_ok (h := rfl) (hq := rfl) (ne_eval es em) (ne_eval ea (show (Val.simple (.lit maxU rfl)).evalT σ0 = .ok maxW from rfl))
     have hm : wordAt σ0.storage (alwRef rfl src c) = maxW ↔ alw σ.storage src c = maxU :=
       ⟨fun e => congrArg Subtype.val e, fun e => Subtype.ext e⟩
     rw [show (decide (src ≠ c) && decide (wordAt σ0.storage (alwRef rfl src c) ≠ maxW)) = decide L by
