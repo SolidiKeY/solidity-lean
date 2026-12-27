@@ -56,7 +56,7 @@ abbrev start (C : Contract) : State C [] :=
   { State.init C with
     tx := { (State.init C).tx with selfAddress := ⟨7, by decide⟩, msgSender := ⟨9, by decide⟩ } }
 
-/-- The run ends normally: every `assert` in the program holds. -/
+/-- The run ends normally: every `assert` of the program itself that the run reaches holds. -/
 abbrev ends {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Bool := (Prog.run (start C) P).isOk
 
 /-- How the run halts, if it does. -/
