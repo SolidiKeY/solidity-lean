@@ -407,8 +407,10 @@ run_cmd do
   let ((s, _), r, _) ← scriptedRow "open" 1
   expect "ordinary row" (s == "error" &&
     r == "native extended entry received an ordinary reading")
-  let refused ← try discard <| checkRow (mkIdent ``Small) 5; pure false catch _ => pure true
-  expect "skipped row" refused
+  let refusal ← try discard <| checkRow (mkIdent ``Small) 5; pure "accepted"
+    catch error => error.toMessageData.toString
+  expect s!"skipped row: {refusal}"
+    (refusal == "native extended entry requires an eligible source obligation")
 
 /-! ## The classifiers and the audit -/
 
@@ -416,8 +418,9 @@ run_cmd liftTermElabM do
   let type ← Meta.mkAppM ``Fml #[mkConst ``Small, toExpr ([] : Ctx)]
   -- An unknown formula has no callback classification.
   let guessed ← Meta.withLocalDeclD `φ type fun φ =>
-    try discard <| callbackValue φ; pure true catch _ => pure false
-  if guessed then throwError "callback classification of a variable"
+    try discard <| callbackValue φ; pure "a value" catch error => error.toMessageData.toString
+  unless guessed == "native callback classification did not reduce to a Boolean" do
+    throwError "callback classification of a variable: {guessed}"
   -- A term with a delayed part is finished.
   if (← closed (← `((by exact 0 : Nat)))).hasMVar then throwError "unfinished term"
   -- An axiom is found behind a theorem.
