@@ -134,7 +134,8 @@ def room : Fml Vault Params := cdlIn![uint a, uint b, uint amount]{
 def roomAliased : Fml Vault Params := cdlIn![uint a, uint b, uint amount]{
   fee <= bal[a] ∧ amount <= bal[a] - fee ∧ a = b }
 
-/-- `room`, read at `entry`. -/
+/-- The arithmetic bounds of `room` on the values at `entry`.  It does not say `a != b`, which
+`room_needed` has as its precondition. -/
 def roomAtEntry : Claim Vault Params := TwoState.since (cdlIn![uint a, uint b, uint amount, old, oldNet]{
   find(old, fee) <= find(old, bal[a]) ∧ amount <= find(old, bal[a]) - find(old, fee) ∧
     find(old, bal[b]) <=
@@ -173,15 +174,16 @@ theorem ends_aliased (σ : State Vault Params) (h : holds σ roomAliased) :
     ∃ t, program.run (σ, History.entry σ) = .ok t :=
   ends_of (by sol_prove; sol_leaf; sol_close) σ h
 
-/-- For `a != b` the program needs `room`: it held at the entry of every run that ends. -/
+/-- Given `a != b`, the bounds of `room` held at the entry of every run that ends. -/
 theorem room_needed : Correct distinct program roomAtEntry :=
   correct_of rfl (by sol_prove; sol_leaf; sol_close)
 
-/-- `roomAliased`, read at `entry`. -/
+/-- The arithmetic bounds of `roomAliased` on the values at `entry`.  It does not say `a == b`,
+which `room_needed_aliased` has as its precondition. -/
 def roomAliasedAtEntry : Claim Vault Params := TwoState.since (cdlIn![uint a, uint b, uint amount, old, oldNet]{
   find(old, fee) <= find(old, bal[a]) ∧ amount <= find(old, bal[a]) - find(old, fee) }) .entry
 
-/-- For `a == b` it needs `roomAliased`. -/
+/-- Given `a == b`, the bounds of `roomAliased` held at the entry of every run that ends. -/
 theorem room_needed_aliased : Correct aliased program roomAliasedAtEntry :=
   correct_of rfl (by sol_prove; sol_leaf; sol_close)
 

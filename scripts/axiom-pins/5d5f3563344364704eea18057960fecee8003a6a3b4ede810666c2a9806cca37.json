@@ -1,0 +1,52 @@
+{
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.agree_or_wrap": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Fixed.run_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Fixed.run_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Fixed.run_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Fixed.sub_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.call_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.port_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.run_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.run_not_total_clause": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/IntegerOverflow.lean:Solidity.Examples.TotalSpecs.IntegerOverflow.Vulnerable.run_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
