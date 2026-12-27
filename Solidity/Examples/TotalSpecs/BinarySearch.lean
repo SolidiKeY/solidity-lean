@@ -451,6 +451,33 @@ theorem read_denote (h : TEnv.get i σ.env = some r) (k : Idx Γ (.val .uint)) :
   simp only [Tm.denote, Tm.eval, h]
   exact e
 
+/-- The same under a bound index. -/
+theorem len_push (h : TEnv.get i σ.env = some r) (v : U) :
+    (Tm.app2 .mlen (.app0 .memory) (.pvI (.there i)) : Tm BinarySearch (.val .uint :: Γ) _).denote
+      (σ.push (t := .val .uint) v) = some (σ.heap.lenU r) :=
+  len_denote (σ := σ.push (t := .val .uint) v) (i := .there i) (r := r) h
+
+theorem read_push (h : TEnv.get i σ.env = some r) (v : U) (k : Idx (.val .uint :: Γ) (.val .uint)) :
+    (Tm.app2 .read (.app0 .memory) (.app2 (.mat .dyn) (.pvI (.there i)) (.pvV k)) :
+        Tm BinarySearch (.val .uint :: Γ) (.val .uint)).denote (σ.push (t := .val .uint) v) =
+      (elems σ r)[(TEnv.get k (σ.push (t := .val .uint) v).env : U).1.toNat]? :=
+  read_denote (σ := σ.push (t := .val .uint) v) (i := .there i) (r := r) h k
+
+/-- The same under two. -/
+theorem len_push₂ (h : TEnv.get i σ.env = some r) (v w : U) :
+    (Tm.app2 .mlen (.app0 .memory) (.pvI (.there (.there i))) :
+        Tm BinarySearch (.val .uint :: .val .uint :: Γ) _).denote
+      ((σ.push (t := .val .uint) v).push (t := .val .uint) w) = some (σ.heap.lenU r) :=
+  len_push (σ := σ.push (t := .val .uint) v) (i := .there i) (r := r) h w
+
+theorem read_push₂ (h : TEnv.get i σ.env = some r) (v w : U)
+    (k : Idx (.val .uint :: .val .uint :: Γ) (.val .uint)) :
+    (Tm.app2 .read (.app0 .memory) (.app2 (.mat .dyn) (.pvI (.there (.there i))) (.pvV k)) :
+        Tm BinarySearch (.val .uint :: .val .uint :: Γ) (.val .uint)).denote
+        ((σ.push (t := .val .uint) v).push (t := .val .uint) w) =
+      (elems σ r)[(TEnv.get k ((σ.push (t := .val .uint) v).push (t := .val .uint) w).env : U).1.toNat]? :=
+  read_push (σ := σ.push (t := .val .uint) v) (i := .there i) (r := r) h w k
+
 end Read
 
 theorem holds_isArray {σ : State BinarySearch Params} :
@@ -487,11 +514,8 @@ theorem sorted_holds {σ : State BinarySearch Params} {r : HRef σ.H Arr} (h : �
     holds σ sortedReq ↔ Sorted (elems σ r) := by
   unfold sortedReq
   sol_close_eval
-  have L (v w : U) := len_denote (σ := (σ.push (t := .val .uint) v).push (t := .val .uint) w)
-    (i := .there (.there (.there .here))) (r := r) h
-  have R (v w : U) := read_denote (σ := (σ.push (t := .val .uint) v).push (t := .val .uint) w)
-    (i := .there (.there (.there .here))) (r := r) h
-  simp only [L, R, Option.bind_some, Option.some.injEq]
+  have h : TEnv.get (.there .here : Idx Params (.mem Arr)) σ.env = some r := h
+  simp only [len_push₂ h, read_push₂ h, Option.bind_some, Option.some.injEq]
   simpa only [Int.reducePow] using (sorted_iff (σ.heap.len_dyn_lt r)).symm
 
 theorem searchEnsures_holds {τ : State BinarySearch Post} {r : HRef τ.H Arr}
@@ -499,17 +523,9 @@ theorem searchEnsures_holds {τ : State BinarySearch Post} {r : HRef τ.H Arr}
     holds τ searchEnsures := by
   unfold searchEnsures
   sol_close_eval
-  have L (v w : U) := len_denote (σ := (τ.push (t := .val .uint) v).push (t := .val .uint) w)
-    (i := .there (.there (.there (.there (.there (.there .here)))))) (r := r) h
-  have R (v w : U) := read_denote (σ := (τ.push (t := .val .uint) v).push (t := .val .uint) w)
-    (i := .there (.there (.there (.there (.there (.there .here)))))) (r := r) h
-  have L1 (v : U) := len_denote (σ := τ.push (t := .val .uint) v)
-    (i := .there (.there (.there (.there (.there .here))))) (r := r) h
-  have R1 (v : U) := read_denote (σ := τ.push (t := .val .uint) v)
-    (i := .there (.there (.there (.there (.there .here))))) (r := r) h
-  have L0 := len_denote (σ := τ) (i := .there (.there (.there (.there .here)))) (r := r) h
-  have R0 := read_denote (σ := τ) (i := .there (.there (.there (.there .here)))) (r := r) h
-  simp only [L, R, L1, R1, L0, R0, Option.bind_some, Option.some.injEq]
+  have h : TEnv.get (.there (.there (.there (.there .here))) : Idx Post (.mem Arr)) τ.env = some r := h
+  simp only [len_denote h, read_denote h, len_push h, read_push h, len_push₂ h, read_push₂ h,
+    Option.bind_some, Option.some.injEq]
   intro S
   replace S := (sorted_iff (τ.heap.len_dyn_lt r)).2 (by simpa only [Int.reducePow] using S)
   obtain ⟨h1, h2, h3⟩ := hf S
@@ -569,16 +585,9 @@ theorem lowerBoundEnsures_holds {τ : State BinarySearch Post} {r : HRef τ.H Ar
     holds τ lowerBoundEnsures := by
   unfold lowerBoundEnsures
   sol_close_eval
-  have L (v w : U) := len_denote (σ := (τ.push (t := .val .uint) v).push (t := .val .uint) w)
-    (i := .there (.there (.there (.there (.there (.there .here)))))) (r := r) h
-  have R (v w : U) := read_denote (σ := (τ.push (t := .val .uint) v).push (t := .val .uint) w)
-    (i := .there (.there (.there (.there (.there (.there .here)))))) (r := r) h
-  have L1 (v : U) := len_denote (σ := τ.push (t := .val .uint) v)
-    (i := .there (.there (.there (.there (.there .here))))) (r := r) h
-  have R1 (v : U) := read_denote (σ := τ.push (t := .val .uint) v)
-    (i := .there (.there (.there (.there (.there .here))))) (r := r) h
-  have L0 := len_denote (σ := τ) (i := .there (.there (.there (.there .here)))) (r := r) h
-  simp only [L, R, L1, R1, L0, Option.bind_some, Option.some.injEq]
+  have h : TEnv.get (.there (.there (.there (.there .here))) : Idx Post (.mem Arr)) τ.env = some r := h
+  simp only [len_denote h, len_push h, read_push h, len_push₂ h, read_push₂ h,
+    Option.bind_some, Option.some.injEq]
   intro S
   replace S := (sorted_iff (τ.heap.len_dyn_lt r)).2 (by simpa only [Int.reducePow] using S)
   obtain ⟨h1, h2⟩ := hf
@@ -729,13 +738,9 @@ theorem search_correct : ⊨ᶠ correctnessTarget := by
     refine box_step (τ := τ) rfl ⟨?_, nofun⟩
     change holds τ _
     sol_close_eval
-    have L0 := len_denote (σ := τ) (i := .there (.there (.there (.there (.there .here))))) (r := r) rfl
-    have R0 := read_denote (σ := τ) (i := .there (.there (.there (.there (.there .here))))) (r := r) rfl
-    have L1 (v : U) := len_denote (σ := τ.push (t := .val .uint) v)
-      (i := .there (.there (.there (.there (.there (.there .here)))))) (r := r) rfl
-    have R1 (v : U) := read_denote (σ := τ.push (t := .val .uint) v)
-      (i := .there (.there (.there (.there (.there (.there .here)))))) (r := r) rfl
-    simp only [L1, R1, L0, R0, Option.bind_some, Option.some.injEq]
+    have hx : TEnv.get (.there (.there (.there (.there (.there .here)))) :
+        Idx (.val .uint :: .val .uint :: .mem Arr :: .val .uint :: Params) (.mem Arr)) τ.env = some r := rfl
+    simp only [len_denote hx, read_denote hx, len_push hx, read_push hx, Option.bind_some, Option.some.injEq]
     have S := (sorted_holds (σ := (σ.push (t := .mem Arr) (some r)).push (t := .val .uint) k) rfl).1 h.2.2.2
     obtain ⟨h1, h2, h3⟩ := hf
     exact ⟨decide_eq_true h1, fun h => h2 (of_decide_eq_true h), fun e n _ _ _ he =>
