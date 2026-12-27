@@ -18,11 +18,11 @@ The correction leaves the set of counted names and changes how calls add up: `Ou
 is the most that nested calls cost along one path of `e`, for an arbitrary charge `u` on names. A call
 adds its charge to the largest count of an argument, so a copy beside the original costs nothing.
 
-`PassNames u` lists the names that the passes write, which must be free. Then a pass that succeeds
-never raises the count, at every contract, reader and scope: `orderNamed_count` (which needs no
-condition) and `fnPure_count`.
+`orderNamed_count` and `fnPure_count`: a pass that succeeds never raises the count, at every
+contract, reader and scope. The first needs no condition; the second needs the names that `fnPure`
+writes to be free (`FnNames u`).
 
-Not treated here: `bytesPure`, `narrowPure`, statements, and which names meet `PassNames`. No
+Not treated here: `bytesPure`, `narrowPure`, statements, and which names meet `FnNames`. No
 potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassCodings
@@ -35,26 +35,13 @@ open Correctness.Lowering.Total.FunctionTypeParserLaws (fnParts?_fnTyStr)
 /-- The largest count in a list. -/
 abbrev counts (u : String → Nat) : List RawExpr → Nat := exprPotentials (callWeights u)
 
-/-- What the passes need of the names that `u` charges. -/
-structure PassNames (u : String → Nat) : Prop where
-  /-- `bytesPure` and `narrowPure` write casts `uintN(…)` and `intN(…)`; for simplicity the
-  condition is on every primitive type, `bool` included, and every width. -/
-  cast : ∀ p n, u (tyName p n) = 0
+/-- What `fnPure` needs of the names that `u` charges. -/
+structure FnNames (u : String → Nat) : Prop where
   /-- `fnPure` writes an external function value that is encoded as `bytes24(…)`. This is a case
   of `convert`, stated apart because `bytesTy?` does not reduce in the kernel. -/
   bytes24 : u "bytes24" = 0
   /-- `fnPure` converts an argument of `abi.encodeCall` to its parameter's type `T(…)`. -/
   convert : ∀ T, (bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address" → u T = 0
-  /-- `bytesPure` writes `bytes(…)` below a byte prefix. -/
-  bytes : u "bytes" = 0
-  /-- `bytesPure` reads `b[i]` of a `bytesN`, at an index that is no literal, by `#bytesIndex`. -/
-  index : u bytesIndexName = 0
-  /-- `bytesPure` hashes the key of a mapping from byte strings. -/
-  key : u "keccak256" = 0
-  /-- `bytesPure` marks a `bytesN` that an encoder reads. -/
-  mark : ∀ n, u (abiBytesMark n) = 0
-  /-- `bytesPure` replaces `bytesN(b)`, for a byte string `b`, by a prefix of `b`. -/
-  pre : ∀ n : Nat, u ("#bytesPrefix" ++ toString n) = 0
 
 variable {u : String → Nat} {C : Contract}
 
@@ -118,18 +105,15 @@ private theorem count_node : (∀ n, count u (.num n) = 0) ∧ (∀ x, count u (
     ∀ a as, counts u (a :: as) = max (count u a) (counts u as) := by
   simp only [count, counts, exprPotential, exprPotentials, callWeights, Nat.zero_add, implies_true, and_self]
 
-private theorem uint_free (N : PassNames u) : u "uint" = 0 := N.cast .uint 256
-private theorem int_free (N : PassNames u) : u "int" = 0 := N.cast .int 256
-private theorem uint8_free (N : PassNames u) : u "uint8" = 0 := N.cast .uint 8
-
 /-- Read the counts in the goal and in the hypotheses, and compare maxima. -/
 local macro "compare" : tactic => `(tactic| (simp only [count_node, Nat.max_zero] at *; omega))
 
 /-- Compare the counts of a returned expression and the input; the names that `N` lists are free. -/
-local macro "leaf " N:ident : tactic => `(tactic|
-  (simp only [count_node, Nat.max_zero, Nat.zero_max, Nat.zero_add, ($N).cast, ($N).bytes24,
-     ($N).bytes, ($N).index, ($N).key, ($N).mark, uint_free $N, int_free $N, uint8_free $N]
-   omega))
+local syntax "leaf " ident : tactic
+local macro_rules
+  | `(tactic| leaf $N) => `(tactic|
+    (simp only [count_node, Nat.max_zero, Nat.zero_max, Nat.zero_add, ($N).bytes24]
+     omega))
 
 /-- Walk a pass: finish with a listed fact, bind one, or forget the stage. -/
 local syntax "walk " ident " with " term,* : tactic
@@ -158,12 +142,19 @@ theorem orderNamed_count (funs : List (Name × FunDecl)) (e out : RawExpr)
     (h : e.orderNamed funs = .ok out) : count u out ≤ count u e :=
   orderNamed_potential _ (Nat.le_refl _) (fun _ _ _ => Nat.zero_le _) funs e out h
 
-section Passes
-variable [FreshNames] {Γ : ECtx}
-
 /-- `F` does not raise the count of `e`. -/
 private abbrev Keeps (u : String → Nat) (F : RawExpr → Except String RawExpr) (e : RawExpr) : Prop :=
   Obs (F e) (count u · ≤ count u e)
+
+/-- A pass keeps the atoms, by its equations `h`. -/
+local macro "atoms " h:term : tactic => `(tactic|
+  (have ⟨num, name, bool, env⟩ := $h
+   unfold Keeps
+   first | rw [num] | rw [name] | rw [bool] | rw [env]
+   exact obs_pure (Nat.le_refl _)))
+
+section Passes
+variable [FreshNames] {Γ : ECtx}
 
 omit [FreshNames] in
 /-- A member of a list counts no more than the list. -/
@@ -174,13 +165,6 @@ omit [FreshNames] in
 private theorem keeps_list {F : RawExpr → Except String RawExpr} {as : List RawExpr}
     (h : ∀ a ∈ as, Keeps u F a) : Obs (as.mapM F) (counts u · ≤ counts u as) :=
   obs_mapM fun a ha b hb => Nat.le_trans (h a ha b hb) (member_le ha)
-
-/-- A pass keeps the atoms, by its equations `h`. -/
-local macro "atoms " h:term : tactic => `(tactic|
-  (have ⟨num, name, bool, env⟩ := $h
-   unfold Keeps
-   first | rw [num] | rw [name] | rw [bool] | rw [env]
-   exact obs_pure (Nat.le_refl _)))
 
 /-! ## `fnPure` -/
 
@@ -197,11 +181,11 @@ private theorem fn_member {e e' r : RawExpr} {g : String}
     (hm : extMember? C Γ e' = some (r, g)) : Obs (fnPure C Γ r) (count u · ≤ count u e') :=
   fun b hb => Nat.le_trans (ih r (Nat.lt_of_lt_of_le (extMember?_nodes hm) hs) b hb) (extMember_count hm)
 
-variable (N : PassNames u)
+variable (N : FnNames u)
 include N
 
 omit N in
-private theorem fn_field (_N : PassNames u) (e : RawExpr) (m : String)
+private theorem fn_field (_N : FnNames u) (e : RawExpr) (m : String)
     (ih : ∀ a, a.nodes < (RawExpr.field e m).nodes → Keeps u (fnPure C Γ) a) :
     Keeps u (fnPure C Γ) (.field e m) := by
   have own := ih e (by simp only [RawExpr.nodes]; omega)
