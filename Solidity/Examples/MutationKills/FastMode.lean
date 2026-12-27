@@ -346,6 +346,14 @@ local elab "scripted " called:str : tactic => do
   | "other statement" => close (mkConst ``True.intro)
   | "untrusted" => close (mkApp (.lam `h (mkConst ``True) good .default) (mkConst ``Lean.trustCompiler))
   | "unshared" => if options.getBool `sol.prove.sharedResidues then stop
+  | "allowance" =>
+    -- the first attempt spends half of the budget; the second must get no more than the rest
+    let half := Core.getMaxHeartbeats options / 2
+    if options.getBool `sol.prove.sharedResidues then
+      IO.addHeartbeats half
+      stop
+    let allowed := (← readThe Core.Context).maxHeartbeats
+    unless 0 < allowed && allowed ≤ half do stop
   | "exhausted" =>
     IO.addHeartbeats (← readThe Core.Context).maxHeartbeats
     stop
@@ -388,6 +396,8 @@ run_cmd do
 run_cmd do
   let (v, _, _) ← scriptedRow "unshared" 6
   expect "second attempt" (v == ("pending", ["open/1"]))
+  let (v, _, _) ← scriptedRow "allowance" 6
+  expect "second attempt's allowance" (v == ("pending", ["open/1"]))
   let ((s, _), r, _) ← scriptedRow "exhausted" 6
   expect "budget" (s == "error" && r == "proof proposal exhausted the original heartbeat budget")
 

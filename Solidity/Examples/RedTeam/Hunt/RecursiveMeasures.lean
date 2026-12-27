@@ -482,7 +482,7 @@ theorem sink_not_measured : ∀ μ, ¬ Sink.Measured μ := fun μ h =>
   absurd (h.within () (fun _ => 0) (fun _ _ => Prog.recBase) fun _ =>
     ⟨by cases μ () <;> rfl, rfl⟩).2 (by decide)
 
-/-- Every result of this file. -/
+/-- The refusals, measures and runs above, together for the axiom check. -/
 def results := And.intro add_equal_refused <| And.intro add_negative_refused <|
   And.intro add_wrap_refused <| And.intro @climb_refused <| And.intro climb_reads <|
   And.intro drain_measured <| And.intro @ping_refused <| And.intro hop_refused <|

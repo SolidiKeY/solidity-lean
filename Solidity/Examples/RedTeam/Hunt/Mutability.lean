@@ -58,7 +58,7 @@ Solidity's: `m[9] = 1` is stored and the transfer takes 1 wei from the contract.
 * **(6) `delete`, `push` and `pop` (`Outside`): refused.** `assignableCheck` refuses a `delete` of
   another variable and every `push` and `pop`; the obligations `spec!{…}` are refuted. Limit: the
   static check compares state variables only, so it accepts `a[1] = 5` under `assignable a[0]`;
-  `assignableCheck_sound` claims no more, and `spec!` refuses it. solc has no such clause.
+  `assignableCheck_sound` claims no more; `sibling_refuted` refutes its `spec!` obligation. solc has no such clause.
 
 **Not covered.** The lists are samples, not all bodies. For all bodies the file relies on
 `Prog.committed_view`, `Prog.pure_independent` and `assignableCheck_sound` of `Theory/Mutability`.
