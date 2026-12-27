@@ -988,6 +988,7 @@ import Solidity.Examples.RedTeam.Hunt.EventsErrors
 import Solidity.Examples.RedTeam.Hunt.DeleteCopies
 import Solidity.Examples.RedTeam.Hunt.Tuples
 import Solidity.Examples.RedTeam.Hunt.LibraryCalls
+import Solidity.Examples.RedTeam.Hunt.Getters
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
