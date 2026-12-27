@@ -666,12 +666,8 @@ import Solidity.Semantics.RecursiveStorage
 import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Congruence
 import Solidity.Semantics.Surface.LoopInvariant
-import Solidity.Semantics.Surface.LowerCorrect.DoWhile
-import Solidity.Semantics.Surface.LowerCorrect.For
 import Solidity.Semantics.Surface.LowerCorrect.ForSource
-import Solidity.Semantics.Surface.LowerCorrect.Sequence
 import Solidity.Semantics.Surface.LowerCorrect.Shape
-import Solidity.Semantics.Surface.LowerCorrect.Straight
 import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.Unroll
 import Solidity.Semantics.Surface.Weaken
