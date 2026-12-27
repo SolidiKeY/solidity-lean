@@ -405,6 +405,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/CallerModel.lean` | [mutation-kills-caller-model.md](examples.d/mutation-kills-caller-model.md) |  |
 | `Examples/MutationKills/MachineSpec.lean` | [mutation-kills-machine-spec.md](examples.d/mutation-kills-machine-spec.md) |  |
 | `Examples/MutationKills/LabelledOld.lean` | [mu-labelled-old.md](examples.d/mu-labelled-old.md) |  |
+| `Examples/MutationKills/SpecPredicates.lean` | [mu-spec-predicates.md](examples.d/mu-spec-predicates.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/MutationKills/CoreSyntax.lean` | [mu-core-syntax.md](examples.d/mu-core-syntax.md) |  |
 | `Examples/MutationKills/CalcRuleSyntax.lean` | [mu-calc-rule-syntax.md](examples.d/mu-calc-rule-syntax.md) |  |
