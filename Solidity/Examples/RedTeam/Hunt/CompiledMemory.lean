@@ -5,8 +5,9 @@ import Solidity.Syntax.Splice
 # Compiled-memory hunt: allocation, aliasing and copies
 
 No new finding. In a world that is an `Input` of the compiled result, every accepted program below
-agrees with its typed run; and it agrees with solc except past solc's allocation limit. That limit
-is recorded (R25 of `docs/feature-work/roadmap-g04-restrictions.md`;
+agrees with its typed run; and except past solc's allocation limit it succeeds or fails as solc's code
+does. Only that is compared with solc: a failing run here is a plain revert, without solc's panic
+code. The limit is recorded (R25 of `docs/feature-work/roadmap-g04-restrictions.md`;
 `docs/compiler-verification.md`, "Memory operations"): `Limit.half` succeeds where solc panics, and
 `Limit.wrap`, accepted but without room in the world, overlaps two arrays. These are finitely many
 programs, not a general theorem.
@@ -176,13 +177,13 @@ def member := (sol{
   a[1] = 4; require(h.items[1] == 4); h.items[0] = 9; require(a[0] == 9); } : Prog C [] _)
 theorem member_follows : Follows member := follows .memory (by decide +kernel) (by decide +kernel)
 
-/-- One row held twice. This branch has no `require`: a `probe` read is out of bounds unless the
-write through `t` is seen through `g[0]` and `g[1]`. -/
+/-- One row held twice. This branch has no `require`: `probe` has length 1, so `probe[1 - i]` succeeds
+only for `i = 1`, that is if the write through `t` is seen through `g[0]` and `g[1]`. -/
 def row := (sol{
   uint[][] memory g = new uint[][](2); uint[] memory t = new uint[](1);
   g[0] = t; g[1] = t; t[0] = 1;
-  uint[] memory probe = new uint[](2); 
-  uint i = g[1][0]; uint r = probe[2 - i]; uint j = g[0][0]; uint q = probe[2 - j]; } : Prog C [] _)
+  uint[] memory probe = new uint[](1);
+  uint i = g[1][0]; uint r = probe[1 - i]; uint j = g[0][0]; uint q = probe[1 - j]; } : Prog C [] _)
 theorem row_follows : Follows row := follows .construction (by decide +kernel) (by decide +kernel)
 
 /-- A callee writes the caller's object; its own rebinding stays private. -/

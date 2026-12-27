@@ -5,8 +5,8 @@ import Solidity.Storage.Representation.Transport
 # Mutation kills: typed storage and storage words
 
 Each theorem states a fact about `StoreRep`, `FiniteRun` or `stepLoc` that one small change
-of the definition makes false.  No earlier statement excluded these changes: `StoreRep` had no
-user, and the other changes only broke steps inside proofs of statements that stay true.
+of the definition makes false.  When the mutants were run no statement excluded these changes:
+`StoreRep` had no user then, and the other changes only broke steps inside proofs of statements that stay true.
 The docstrings name the change.
 -/
 
