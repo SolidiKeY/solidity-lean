@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/Laws.lean` | Laws of `break`, `continue` and `return` in the surface run, from every state: the unit and associativity of `XRun.seq`; code after a jump is dead (`XProg.runTop_dead`, `XStmt.loop_dead`, `XStmt.doWhile_dead`); `for (; false; u) b`, `for (; c; u) break;` and a last `continue`; `do b while (false)` is the block of `b` exactly when `b` does not end by `break` or `continue` (`XStmt.doWhile_false_iff`); a loop returns exactly when one of its turns does, and the code after it does not run (`XProg.runTop_loop_ret`, `XProg.runTop_doWhile_ret`). |

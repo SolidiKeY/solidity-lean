@@ -1,4 +1,6 @@
 import Solidity.Examples.Benchmark.SolcVerify.Simple
+import Solidity.Examples.TotalSpecs.AllowanceDelta
+import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.OZNonces
 
 /-!
@@ -9,9 +11,10 @@ specifications (`add_total`, `add_incorrect_total`, `add_incorrect_2_total`) do 
 invariant: each function returns exactly where its `requires` holds, and reverts elsewhere.
 Under the invariant either bound of `add` is enough (`add_one_bound`).
 
-`add_incorrect_2` calls `add` where `x == y` fails for every amount other than 0 (`add_entry`),
-and keeps `x == y` as a whole (`add_incorrect_2_keeps`).  `add_incorrect` breaks it exactly for
-`0 < amount <= x` with `x + amount` in range (`add_incorrect_breaks_iff`).
+Started where `x == y`, `add_incorrect_2` enters `add` where `x == y` fails for every amount
+other than 0 (`add_entry`), and wherever it returns `x == y` holds again
+(`add_incorrect_2_keeps`).  Started where `x == y`, `add_incorrect` returns with it broken
+exactly for `0 < amount <= x` with `x + amount` in range (`add_incorrect_breaks_iff`).
 
 `TotalSpec.ofValid'` does not take the body of `add_incorrect_2`: `Prog.revOnly` is `false` at
 an internal call (`add_incorrect_2_not_revOnly`).  Its revert half goes through
@@ -21,6 +24,8 @@ an internal call (`add_incorrect_2_not_revOnly`).  Its revert half goes through
 namespace Solidity.Examples.TotalSpecs.PairedCounters
 
 open Solidity.Examples.Benchmark.SolcVerify
+open AllowanceDelta (contract_and contract_mono contract_notAnd)
+open FunctionModifier (total_of_revertOnly)
 open OZNonces (call_revertOnly cons_revertOnly)
 open scoped Scoped
 local instance : InContract := ⟨Simple.Simple⟩
@@ -179,23 +184,11 @@ theorem add_incorrect_2_total :
       cdlIn![uint se1, old, oldNet]{
         find(storage, x) = find(old, x) + 2 * se1 ∧ find(storage, y) = find(old, y) + 2 * se1 }
       cdlIn![uint se1, old, oldNet]{ true } := by
-  constructor
-  · intro σ hq
-    have hx := add_incorrect_2_normal_x σ hq
-    have hy := add_incorrect_2_normal_y σ hq
-    revert hx hy
-    cases Prog.run (CallRet.enterT (call_part% 1 incorrect2Call) σ).st
-      (call_part% 2 incorrect2Call) with
-    | ok o => exact fun hx hy => ⟨⟨⟨hx.1, hy.1⟩, trivial⟩, nofun⟩
-    | error e => exact fun hx _ => hx
-  · intro σ hn
-    have hr := add_incorrect_2_revertOnly σ
-    cases ho : Prog.run σ (call_part% 2 incorrect2Call) with
-    | error e => exact ⟨e, ho, .inl (hr e ho)⟩
-    | ok o =>
-      refine absurd ⟨?_, ?_⟩ hn <;> refine Classical.byContradiction fun h => ?_
-      · exact contract_ok add_incorrect_2_overflow_x h ho trivial
-      · exact contract_ok add_incorrect_2_overflow_y h ho trivial
+  exact total_of_revertOnly
+    (contract_and (contract_and add_incorrect_2_normal_x add_incorrect_2_normal_y)
+      (contract_mono add_incorrect_2_normal_x fun _ _ => trivial))
+    (contract_notAnd add_incorrect_2_overflow_x add_incorrect_2_overflow_y)
+    add_incorrect_2_revertOnly
 
 /-- **Control**: `2 * amount` in that `requires` does not wrap: it fails at `amount == 2**255`,
 where the product modulo `2**256` is 0. -/
@@ -252,7 +245,7 @@ theorem entry_reached :
   refine FunContract.ofValid' (args := call_part% 0 incorrect2Call) ?_
   sol_symex; sol_close
 
-/-- **At the entry of `add` in `add_incorrect_2`**, called where `x == y`: in the frame the call
+/-- **At the entry of `add` in `add_incorrect_2`**, itself started where `x == y`: in the frame the call
 enters (`o`, after `x += amount;`, with the argument's value `b`), `x == y` holds exactly if
 the amount is 0.  By `body_eq` these are the body's own first statement and argument, and
 `TRun.call_eq` runs `add`'s body from that frame. -/

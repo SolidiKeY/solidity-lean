@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/SwcWallet.lean:Solidity.Examples.SumInvariants.SwcWallet.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

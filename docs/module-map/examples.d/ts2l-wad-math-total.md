@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/WadMath.lean` | Total specifications of the five functions of `Examples/Benchmark/FixedPoint/WadMath.lean`: the port's rounding clauses where `requires` holds, a revert elsewhere; the port's four unknown box obligations as valid formulas; the specifications without the divisor or the sum bound refuted. |
