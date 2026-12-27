@@ -16,8 +16,6 @@
   "propext"
  ],
  "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.expression_bound": [
-  "Classical.choice",
-  "Quot.sound",
   "propext"
  ],
  "Solidity/Examples/MutationKills/YulJsonChecks.lean:Solidity.Examples.MutationKills.YulJsonChecks.finishLiteral_range": [],
