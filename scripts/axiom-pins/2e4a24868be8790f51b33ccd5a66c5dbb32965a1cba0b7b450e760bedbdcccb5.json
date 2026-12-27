@@ -1,0 +1,82 @@
+{
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.approve_obligation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.approve_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.burn_noOverflow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.burn_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.burnCore_noOverflow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.burnCore_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.credit_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.mint_noOverflow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.mint_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.mintCore_noOverflow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.mintCore_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.transfer_noOverflow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.transfer_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.transferFrom_noOverflow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.transferFrom_obligation_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/TokenERC20.lean:Solidity.Examples.TotalSpecs.TokenERC20.transferFrom_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
