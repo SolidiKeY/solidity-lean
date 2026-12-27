@@ -936,6 +936,7 @@ import Solidity.Examples.MutationKills.BackendInternalDispatch
 import Solidity.Examples.MutationKills.CheckedFrontend
 import Solidity.Examples.MutationKills.GoalPinChecker
 import Solidity.Examples.MutationKills.FrontendDeclarations
+import Solidity.Examples.MutationKills.FastMode
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.ProgressFragment
 import Solidity.Examples.MutationKills.MutabilityReachable
