@@ -1,18 +1,16 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 
 /-!
-# The statements the standard and packed encoders request
+# The statements the standard encoder requests
 
 Every statement the standard encoder requests is `Encoded` over its hoisted arguments
 and its selector, at the scope of the call (`standard_covered`). It serves `abi.encode`
 and, with a selector, `abi.encodeWithSelector`, `abi.encodeWithSignature` and `abi.encodeCall`.
-The packed plan for `abi.encodePacked`, `string.concat` and `bytes.concat` satisfies the
-same shape constraint without a selector (`packed_covered`). This proves no decrease
-and no part of `Solidity.Goals.elabKernelTotal`.
+This proves no decrease and no part of `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements
 open HoistConditional Semantics ElabControlProof HoistEncodeConditional HoistEncodeConditional.EncodingM
-open Solidity.ElabKnotLaws.RankClosed.EncoderCodings (statements_hold stmts_hold)
+open Solidity.ElabKnotLaws.RankClosed.EncoderCodings (statements_hold)
 open Solidity.ElabKnotLaws.RankClosed.EncoderCodings.Walk
 variable {C : Contract} {β : Type} {V : RawExpr → Prop}
 
@@ -158,7 +156,7 @@ theorem elements_encoded (r L : String) {p a : RawExpr} (hp : Word V p) (ha : Wo
       (all_append hb (all_cons (.assign (.name _) (.add (.name _) (.num _))) all_nil))) all_nil))
 
 /-- One step of the encoders' preparation loop, shared by both encoders. -/
-local macro "parts_step " V:ident ha:ident bytes:ident stmts:ident : tactic => `(tactic| (
+scoped macro "parts_step " V:ident ha:ident bytes:ident stmts:ident : tactic => `(tactic| (
     rintro ⟨a, mark⟩ hm s hs
     have va : $V a := $ha a (List.of_mem_zip hm).1
     have more (q : AbiKind × String × String × Option (List Nat) × RawExpr)
@@ -285,72 +283,6 @@ theorem standard_covered (strs : Bool) (args : List RawExpr) (marks : List (Opti
           (lifted (hw _ (.num _) _ _ (.field _ va))) fun T hT =>
           skip (yield (all_append hS hT))) fun S hS => skip (skip (yield hS))
       · exact skip (skip (yield (all_append hs (flatStatic_encoded _ _ _ _))))
-
-theorem packedBytes_shape {a : RawExpr} (h : V a) :
-    Holds (Encoded V) (Packed.memBytes C a) fun _ => True := by
-  unfold Packed.memBytes
-  split
-  · refine any fun Γ => ?_
-    split
-    · trivial
-    · exact skip (any fun x => next (stmts_hold
-        (all_cons (.memory _ _ (.input h)) all_nil)) fun _ _ => trivial)
-  · exact skip (any fun x => next (stmts_hold
-      (all_cons (.memory _ _ (.input h)) all_nil)) fun _ _ => trivial)
-
-/-- The packed and string encoders request `Encoded` statements over their arguments. -/
-theorem packed_covered (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
-    (ha : ∀ a ∈ args, V a) :
-    Holds (Encoded V) (Packed.encode C strs args marks none) fun _ => True := by
-  unfold Packed.encode
-  extract_lets toBytes toStmts kind P base parts len pad words start select
-  refine skip ?_
-  dsimp only [start]
-  refine next (P := fun s => ∀ q ∈ s.2, V q.2.2.2.2) (loop _ _ (fun _ h => nomatch h) ?_)
-    fun s hparts => ?_
-  · parts_step V ha packedBytes_shape stmts_hold
-  · have hlen (L : String) (lit) : Word V (len L lit) := by
-      dsimp only [len]; split
-      · exact .num _
-      · exact .name _
-    have hwords (L : String) : Word V (words L) := .mul (.num _) (.name _)
-    clear_value len
-    refine any fun r => any fun tot => any fun o => skip ?_
-    have ho : Word V (.name (toString o)) := .name _
-    have hw (p : RawExpr) (hp : Word V p) := word_encoded (toString r) hp
-    refine next (P := fun s => AllEncoded V s.1) (loop _ _ (all_append (all_cons (.decl _ _
-      (foldl_word (fun acc q h => ?_) _ _ (.num _))) (all_cons (.memory _ _
-      (.newArr _ (.name _))) all_nil)) (all_cons (.decl _ _ (.num _)) all_nil)) ?_)
-      fun _ h => next (stmts_hold h) fun _ _ => trivial
-    · obtain ⟨k, _, L, lit, _⟩ := q
-      dsimp only; split
-      · exact h.add (hlen _ _)
-      · exact h.add (hwords _)
-      · exact h
-      · exact h.addN _
-    rintro ⟨k, x, L, lit, a⟩ hq s hs
-    have va : Word V a := .input (hparts _ hq)
-    dsimp only
-    split
-    · refine next (P := AllEncoded V) (lifted ?_) fun T hT => skip (skip (yield
-        (all_append (all_append hs hT) (all_cons (.assign ho (.add ho (hlen _ _))) all_nil))))
-      split
-      · exact obs_pure (literal_encoded _ (ho.addN _) _)
-      · exact obs_any fun j => obs_pure (copy_encoded _ _ _ _ (ho.addN _))
-    · exact next (P := AllEncoded V) (lifted (elements_encoded _ _ (ho.addN _) va _))
-        fun T hT => skip (skip (yield
-          (all_append (all_append hs hT) (all_cons (.assign ho (.add ho (hwords _))) all_nil))))
-    · rw [Std.Range.forIn_eq_forIn_range']
-      exact next (loop (I := AllEncoded V) _ _ hs fun j _ S hS => next (P := AllEncoded V)
-        (lifted (hw _ (ho.addN _) _ _ (.item _ va))) fun T hT =>
-        skip (yield (all_append hS hT))) fun S hS => skip (skip (yield
-          (all_append hS (all_cons (.assign ho (ho.addN _)) all_nil))))
-    · exact skip (skip (yield (all_append (all_append hs (write_encoded _ _ _ (ho.addN _)))
-        (all_cons (.assign ho (ho.addN _)) all_nil))))
-
-/-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements.packed_covered' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms packed_covered
 
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements.standard_covered' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
