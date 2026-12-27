@@ -141,7 +141,8 @@ theorem array_branch_not_taken : ends (sol[Order]{
     uint[] memory a = b ? q : mem(); assert(c == 0); assert(a.length == 1); }) = true := by
   decide +kernel
 
-/-- `hoistWith`: legacy solc evaluates the operands of `addmod` right to left. -/
+/-- `hoistWith` reads the second operand of `addmod` before the effect of the first, as legacy solc
+does; the modulus is a literal, so its place in the order is not tested. -/
 theorem modular_right_operand_first : ends (sol[Order]{
     uint i = 1; uint y = addmod(i++, i, 10); assert(y == 2); }) = true := by
   decide +kernel

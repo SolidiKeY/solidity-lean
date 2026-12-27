@@ -16,7 +16,7 @@ looks like a defect.
 | Rounding depends on the sign | refuted for checked `*` and `/`: `mul_neg_symm`, `div_neg_symm`; it is toward zero, so a negative result rounds up: `not_floor` |
 | Scale lost by the order of implicit conversions | refuted: `implicit_trans` |
 | Common type depends on the order of the operands | refuted for two typed operands: `common?_comm`; true with a fractional literal, as in solc: `literal_operand_order` |
-| Two explicit conversions differ from one | refuted if digits only drop and the middle value fits: `explicit_two_steps`; true otherwise: `explicit_two_steps_needs_range`, `explicit_two_steps_needs_digits` |
+| Two explicit conversions differ from one | refuted if digits only drop and the middle value fits: `explicit_two_steps`; without either condition they can differ: `explicit_two_steps_needs_range`, `explicit_two_steps_needs_digits` |
 | A type that cannot hold `1.0` | no wrong checked result: `inc_overflow`, `div_self_overflow`, `inc_without_one`; unchecked `x++` can leave `x` as it is: `inc_unchecked_noop` |
 | Signed minimum | refuted: `neg_least`, `least_div_neg_one`, `least_mod_neg_ulp`, `least_words` |
 | Implicit literal conversion | refuted: `ofRat?_implicit`; surprising but as in solc: `mobile_sign`, `literal_unbounded`; constants and values differ: `folding_is_exact` |
@@ -285,7 +285,8 @@ theorem mobile_sign :
     Conformance.sig (mobileFx? (mkRat 2 3)) = some (false, 256, 77) ∧
     Conformance.sig (mobileFx? (mkRat (-2) 3)) = some (true, 256, 76) := by decide +kernel
 
-/-- The 4096-bit bound holds for results of binary operations, not for a literal or its negation. -/
+/-- The size bound (`log2 ≤ 4096`, so at most 4097 bits, for numerator and denominator) is checked on
+results of binary operations, not on a literal or its negation. -/
 theorem literal_unbounded :
     CExpr.eval (.div (.lit (mkRat (10 ^ 1240) 1)) (.lit (mkRat (10 ^ 1200) 1))) =
       some (mkRat (10 ^ 40) 1) ∧

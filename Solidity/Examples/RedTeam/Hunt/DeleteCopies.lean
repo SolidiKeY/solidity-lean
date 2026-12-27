@@ -8,8 +8,9 @@ import Solidity.Syntax.Splice
 # Hunt: delete, copies and aliasing
 
 solc is the pinned 0.8.38 (`1835d247`), legacy and via-IR, optimizer off and on, its code run on
-`@ethereumjs/evm` (Cancun).  A number in a `require` below is the one all four builds return,
-except in `push_value_fresh`, which records a known difference.
+`@ethereumjs/evm` (Cancun).  In `TypedRuns` the builds
+return the fields as the digits of one number and the `require`s check field by field, except in
+`push_value_fresh`, which records a known difference; `SourceRuns` compares the numbers.
 
 ## Finding: a memory struct that holds a mapping is "copied" to storage (`MappingCopy`)
 
@@ -25,8 +26,8 @@ memory fields for such a struct, so its memory object has none and the copy writ
 valid in storage because it contains a (nested) mapping."
 
 **Witness.** For `s.n = 4; M memory k; s = k; return s.n;`: `well_formed` and `accepted` (the unit
-passes both checks), `body_eq` (the body the elaborator returns) and `copy_writes_nothing` (it
-returns `4`, although `k` was never written).  With a mapping one struct deeper the copy is partial:
+passes both checks), `body_eq` (the body the elaborator returns) and `copy_writes_nothing` (`s.n`,
+the one member read, is still `4`, although `k` was never written).  With a mapping one struct deeper the copy is partial:
 it resets `s.z` and keeps `s.i.n` (`partialCopy`, whole transactions from the text).  solc refuses
 every memory variable of such a type, so no program it accepts has this copy; no theorem is refuted.
 
@@ -146,11 +147,14 @@ def partialCopy : String := "contract T {
   struct W { M i; uint z; }
   W s;
   function f() public returns (uint) {
-    s.i.n = 4; s.z = 5; W memory k; s = k; return s.i.n * 10 + s.z; } }"
+    s.i.n = 4; s.z = 5; W memory k; s = k; return s.i.n; }
+  function z() public returns (uint) { return s.z; } }"
 
--- solc: TypeError 4061.  Actual: `z` is reset and `i.n` is not.
-#guard run .legacy partialCopy "T" [⟨"f()", 0, []⟩] == some [.success [], ret 40]
-#guard run .viaIR partialCopy "T" [⟨"f()", 0, []⟩] == some [.success [], ret 40]
+-- solc: TypeError 4061.  Actual: `i.n` is still `4`, and then `z` is `0`.
+#guard run .legacy partialCopy "T" [⟨"f()", 0, []⟩, ⟨"z()", 0, []⟩] ==
+  some [.success [], ret 4, ret 0]
+#guard run .viaIR partialCopy "T" [⟨"f()", 0, []⟩, ⟨"z()", 0, []⟩] ==
+  some [.success [], ret 4, ret 0]
 
 end MappingCopy
 
@@ -172,29 +176,29 @@ def halt {Γ : Ctx} (P : Prog D [] Γ) : Option THalt :=
 (for `xs` only the length is read here; `SourceRuns.f1` reads an old element after regrowth). -/
 theorem struct_with_mapping :
     halt (sol[D]{ ms.n = 1; ms.m[3] = 7; ms.xs.push(9); delete ms;
-      require(ms.n*100 + ms.m[3]*10 + ms.xs.length == 70); }) = none ∧
+      require(ms.n == 0 && ms.m[3] == 7 && ms.xs.length == 0); }) = none ∧
     halt (sol[D]{ mss.push(); mss[0].m[1] = 4; mss[0].n = 3; mss[0].xs.push(8); delete mss;
-      mss.push(); require(mss[0].m[1]*100 + mss[0].n*10 + mss[0].xs.length == 400); }) = none ∧
+      mss.push(); require(mss[0].m[1] == 4 && mss[0].n == 0 && mss[0].xs.length == 0); }) = none ∧
     halt (sol[D]{ ms.m[3] = 4; ms.n = 2; mapping(uint => uint) storage m = ms.m; delete ms;
-      m[5] = 6; require(m[3]*100 + ms.m[5]*10 + ms.n == 460); }) = none := by
+      m[5] = 6; require(m[3] == 4 && ms.m[5] == 6 && ms.n == 0); }) = none := by
   decide +kernel
 
 /-- (2) `delete` of a dynamic array clears its elements, so a later growth reads zeros. -/
 theorem array_regrown :
     halt (sol[D]{ a.push(1); a.push(2); a.push(3); delete a; a.push(); a.push(5); a.push();
-      require(a.length*1000 + a[0]*100 + a[1]*10 + a[2] == 3050); }) = none ∧
+      require(a.length == 3 && a[0] == 0 && a[1] == 5 && a[2] == 0); }) = none ∧
     halt (sol[D]{ uint[] storage p = a; a = new uint[](3); a[0] = 1; delete a;
       uint l = p.length; a = new uint[](2);
-      require(l*1000 + p.length*100 + a[0]*10 + a[1] == 200); }) = none := by
+      require(l == 0 && p.length == 2 && a[0] == 0 && a[1] == 0); }) = none := by
   decide +kernel
 
 /-- (3) `delete a[i]` resets one element and keeps the length; past the end it reverts (solc:
 `Panic(0x32)`). -/
 theorem one_element :
     halt (sol[D]{ a.push(1); a.push(2); a.push(3); delete a[1];
-      require(a.length*1000 + a[0]*100 + a[1]*10 + a[2] == 3103); }) = none ∧
+      require(a.length == 3 && a[0] == 1 && a[1] == 0 && a[2] == 3); }) = none ∧
     halt (sol[D]{ aa.push(); aa.push(); aa[0].push(4); aa[1].push(5); delete aa[0]; aa[0].push();
-      require(aa.length*1000 + aa[0].length*100 + aa[0][0]*10 + aa[1][0] == 2105); }) = none ∧
+      require(aa.length == 2 && aa[0].length == 1 && aa[0][0] == 0 && aa[1][0] == 5); }) = none ∧
     halt (sol[D]{ a.push(1); delete a[1]; }) = some .revert := by
   decide +kernel
 
@@ -202,39 +206,39 @@ theorem one_element :
 `delete` of a word member writes the shared object. -/
 theorem memory_alias :
     halt (sol[D]{ P memory m = P(1,2); P memory k = m; delete m; m.x = 5;
-      require(m.x*1000 + m.y*100 + k.x*10 + k.y == 5012); }) = none ∧
+      require(m.x == 5 && m.y == 0 && k.x == 1 && k.y == 2); }) = none ∧
     halt (sol[D]{ Q memory q; q.p.x = 3; P memory k = q.p; delete q.p; q.p.y = 4;
-      require(q.p.x*1000 + q.p.y*100 + k.x*10 + k.y == 430); }) = none ∧
+      require(q.p.x == 0 && q.p.y == 4 && k.x == 3 && k.y == 0); }) = none ∧
     halt (sol[D]{ P[] memory m = new P[](2); m[0].x = 3; P memory k = m[0]; delete m[0];
       m[0].y = 6; P[] memory l = m; delete m;
-      require(m.length*10000 + l.length*1000 + l[0].y*100 + k.x*10 + k.y == 2630); }) = none ∧
+      require(m.length == 0 && l.length == 2 && l[0].y == 6 && k.x == 3 && k.y == 0); }) = none ∧
     halt (sol[D]{ P memory m = P(1,2); P memory k = m; delete m.x;
-      require(m.x*1000 + m.y*100 + k.x*10 + k.y == 202); }) = none := by
+      require(m.x == 0 && m.y == 2 && k.x == 0 && k.y == 2); }) = none := by
   decide +kernel
 
 /-- (5) A copy takes the source's length and clears the old elements past it, nested ones too. -/
 theorem shorter_longer :
     halt (sol[D]{ a.push(1); a.push(2); a.push(3); b.push(8); b = a; a[0] = 9;
-      require(b.length*1000 + b[0]*100 + b[1]*10 + b[2] == 3123); }) = none ∧
+      require(b.length == 3 && b[0] == 1 && b[1] == 2 && b[2] == 3); }) = none ∧
     halt (sol[D]{ a.push(1); b.push(7); b.push(8); b.push(9); b = a; b.push(); b.push();
-      require(b.length*1000 + b[0]*100 + b[1]*10 + b[2] == 3100); }) = none ∧
+      require(b.length == 3 && b[0] == 1 && b[1] == 0 && b[2] == 0); }) = none ∧
     halt (sol[D]{ aa.push(); aa[0].push(1); bb.push(); bb.push(); bb[0].push(5); bb[0].push(6);
       bb[1].push(7); bb = aa; bb.push(); bb[0].push(); bb[1].push();
-      require(bb.length*10000 + bb[0].length*1000 + bb[0][0]*100 + bb[0][1]*10 + bb[1][0]
-        == 22100); }) = none ∧
+      require(bb.length == 2 && bb[0].length == 2 && bb[0][0] == 1 &&
+        bb[0][1] == 0 && bb[1][0] == 0); }) = none ∧
     halt (sol[D]{ fx = [uint(1),2,3]; f4 = [uint(9),9,9,9]; f4 = fx;
-      require(f4[0]*1000 + f4[1]*100 + f4[2]*10 + f4[3] == 1230); }) = none := by
+      require(f4[0] == 1 && f4[1] == 2 && f4[2] == 3 && f4[3] == 0); }) = none := by
   decide +kernel
 
 /-- (6) A copy onto itself through a pointer changes nothing. -/
 theorem onto_itself :
     halt (sol[D]{ a.push(1); a.push(2); uint[] storage p = a; a = p;
-      require(a.length*100 + a[0]*10 + a[1] == 212); }) = none ∧
+      require(a.length == 2 && a[0] == 1 && a[1] == 2); }) = none ∧
     halt (sol[D]{ q1.p.x = 1; q1.xs.push(2); q1.z = 3; Q storage p = q1; q1 = p;
-      require(q1.p.x*1000 + q1.xs.length*100 + q1.xs[0]*10 + q1.z == 1123); }) = none ∧
+      require(q1.p.x == 1 && q1.xs.length == 1 && q1.xs[0] == 2 && q1.z == 3); }) = none ∧
     halt (sol[D]{ ps.push(P(1,2)); ps.push(P(3,4)); P storage p = ps[1]; ps[0] = p; p.x = 7;
       ps[1] = ps[1];
-      require(ps[0].x*1000 + ps[0].y*100 + ps[1].x*10 + ps[1].y == 3474); }) = none := by
+      require(ps[0].x == 3 && ps[0].y == 4 && ps[1].x == 7 && ps[1].y == 4); }) = none := by
   decide +kernel
 
 /-- (7) `pop` and `delete` clear the slots a pointer still names, except mapping entries; what is
@@ -242,14 +246,14 @@ written through the pointer afterwards is there again after `push()`, and a shor
 clear it. -/
 theorem dangling :
     halt (sol[D]{ ps.push(P(1,2)); P storage p = ps[0]; ps.pop(); p.x = 5; ps.push();
-      require(ps.length*100 + ps[0].x*10 + ps[0].y == 150); }) = none ∧
+      require(ps.length == 1 && ps[0].x == 5 && ps[0].y == 0); }) = none ∧
     halt (sol[D]{ ps.push(P(1,2)); P storage p = ps[0]; delete ps; uint r = p.x; p.y = 6;
-      ps.push(); require(r*100 + ps[0].x*10 + ps[0].y == 6); }) = none ∧
+      ps.push(); require(r == 0 && ps[0].x == 0 && ps[0].y == 6); }) = none ∧
     halt (sol[D]{ ps.push(P(1,2)); ps.push(P(3,4)); P storage p = ps[1]; delete ps; p.x = 8;
-      ps.push(); ps = pe; ps.push(); ps.push(); require(ps[1].x*10 + ps[0].x == 80); }) = none ∧
+      ps.push(); ps = pe; ps.push(); ps.push(); require(ps[1].x == 8 && ps[0].x == 0); }) = none ∧
     halt (sol[D]{ pp.push(); pp[0].push(P(1,1)); P storage p = pp[0][0]; pp[0].pop(); p.x = 7;
       pp[0] = pe; pp[0].push();
-      require(pp[0].length*100 + pp[0][0].x*10 + pp[0][0].y == 170); }) = none ∧
+      require(pp[0].length == 1 && pp[0][0].x == 7 && pp[0][0].y == 0); }) = none ∧
     halt (sol[D]{ ma.push(); ma[0][1] = 6; ma.pop(); ma.push(); require(ma[0][1] == 6); })
       = none := by
   decide +kernel
@@ -263,13 +267,13 @@ theorem push_value_fresh :
 /-- (8) Memory structs are shared by assignment and as members; storage copies are separate. -/
 theorem shared_structs :
     halt (sol[D]{ P memory m = P(1,2); P memory k = m; s1 = m; k.x = 7; s2 = k;
-      require(s1.x*1000 + s1.y*100 + s2.x*10 + s2.y == 1272); }) = none ∧
+      require(s1.x == 1 && s1.y == 2 && s2.x == 7 && s2.y == 2); }) = none ∧
     halt (sol[D]{ s1 = P(1,2); P memory m = s1; P memory k = m; s1.x = 9; k.y = 5;
-      require(m.x*1000 + m.y*100 + s1.x*10 + s1.y == 1592); }) = none ∧
+      require(m.x == 1 && m.y == 5 && s1.x == 9 && s1.y == 2); }) = none ∧
     halt (sol[D]{ Q memory m; P memory k = P(1,2); m.p = k; q1 = m; k.x = 6; q2 = m; m = q1;
-      require(q1.p.x*1000 + q2.p.x*100 + m.p.x*10 + k.x == 1616); }) = none ∧
+      require(q1.p.x == 1 && q2.p.x == 6 && m.p.x == 1 && k.x == 6); }) = none ∧
     halt (sol[D]{ P memory k = P(1,2); uint[] memory m = new uint[](1); Q memory q = Q(k, m, 3);
-      k.x = 9; m[0] = 8; require(q.p.x*100 + q.xs[0]*10 + q.z == 983); }) = none := by
+      k.x = 9; m[0] = 8; require(q.p.x == 9 && q.xs[0] == 8 && q.z == 3); }) = none := by
   decide +kernel
 
 /-- error: Solidity elaboration failed: a storage copy of a type that holds a mapping -/
@@ -284,7 +288,8 @@ theorem shared_structs :
 /-- error: Solidity elaboration failed: `delete` on a storage pointer -/
 #guard_msgs in example := sol[D]{ uint[] storage p = a; delete p; }
 
--- solc accepts a recursive struct; `contract!` has none, so no copy overlaps its source.
+-- solc accepts a recursive struct; `contract!` has none, so this way to a copy whose source lies
+-- strictly inside its target is closed.
 /-- error: struct N contains itself: no struct of the table does (`structDef_rank_lt`) -/
 #guard_msgs in example : Contract := contract!{ struct N { uint v; N[] kids; } N root; }
 

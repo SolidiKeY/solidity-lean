@@ -104,8 +104,9 @@ def renamedSurface := (spliced[C] (lowered control) : Prog C [] _)
 
 /-- The quantified clauses of the first loop that a run of the sequence reaches from `σ`, in at most
 `k` statements, said of the state it is reached in, as the loop rules read them (`LoopQ.toFml`);
-`none` when the run reaches no loop with an invariant. A block is entered for good: what follows it
-in the sequence is not searched. -/
+`none` when it finds no loop with an invariant. A block is entered for good: what follows it in the
+sequence is not searched. Any other statement is run as one step, so a loop inside a branch or a call
+is not seen. -/
 def atLoop {C : Contract} : Nat → {Γ Γ' : Ctx} → State C Γ → Prog C Γ Γ' → Option Prop
   | k + 1, _, _, σ, .cons s P =>
     match s with
@@ -131,28 +132,34 @@ theorem renamedSurface_holds : ∃ φ, atLoop 9 (State.init C) renamedSurface = 
 theorem capturedSurface_false : ∃ φ, atLoop 9 (State.init C) capturedSurface = some φ ∧ ¬ φ :=
   ⟨_, rfl, fun h => by cases h _ (.head _) (Examples.SurfaceElab.seedPrim 6 .uint)⟩
 
-/-- Whether the first call's body starts with a loop of one quantified clause, whose comparison
-reads its bound variable on the left. As in `atLoop`, what follows a block is not searched. -/
-def readsBound : Nat → {Γ Γ' : Ctx} → Prog C Γ Γ' → Bool
+/-- The position of a variable in its context, the innermost first. -/
+def depth {Γ : Ctx} {β : _} : Idx Γ β → Nat
+  | .here => 0
+  | .there i => depth i + 1
+
+/-- If the first call's body starts with a loop of one quantified clause that compares a variable on
+the left, the position of that variable: `0` is the bound one, then the callee's result and its
+parameter. As in `atLoop`, what follows a block is not searched. -/
+def readsLeft : Nat → {Γ Γ' : Ctx} → Prog C Γ Γ' → Option Nat
   | k + 1, _, _, .cons s P =>
     match s with
     | .call _ _ _ (.cons (.loop (.inv _ _ _
-        [.all _ _ (.val (.binop _ _ _ (.simple (.local .here)) _))]) _ _) _) => true
-    | .call .. => false
-    | .block b => readsBound k b
-    | _ => readsBound k P
-  | _, _, _, _ => false
+        [.all _ _ (.val (.binop _ _ _ (.simple (.local i)) _))]) _ _) _) => some (depth i)
+    | .call .. => none
+    | .block b => readsLeft k b
+    | _ => readsLeft k P
+  | _, _, _, _ => none
 
 def callsBad : List RawStmt := sol_raw!{ uint y = bad(3); }
 def callsGood : List RawStmt := sol_raw!{ uint y = good(3); }
 
-/-- An inlined callee's parameter is captured by `\forall uint se1` in both elaborators, and by
-`\forall uint z` in neither. -/
+/-- An inlined callee's parameter is captured by `\forall uint se1` in both elaborators; under
+`\forall uint z` the clause is there in both and reads the parameter. -/
 theorem inlined_captured :
-    readsBound 9 (spliced[C] (elabProgS C callsBad) : Prog C [] _) = true ∧
-    readsBound 9 (spliced[C] (lowered callsBad) : Prog C [] _) = true ∧
-    readsBound 9 (spliced[C] (elabProgS C callsGood) : Prog C [] _) = false ∧
-    readsBound 9 (spliced[C] (lowered callsGood) : Prog C [] _) = false := by decide +kernel
+    readsLeft 9 (spliced[C] (elabProgS C callsBad) : Prog C [] _) = some 0 ∧
+    readsLeft 9 (spliced[C] (lowered callsBad) : Prog C [] _) = some 0 ∧
+    readsLeft 9 (spliced[C] (elabProgS C callsGood) : Prog C [] _) = some 2 ∧
+    readsLeft 9 (spliced[C] (lowered callsGood) : Prog C [] _) = some 2 := by decide +kernel
 
 /-! ### The comparison -/
 

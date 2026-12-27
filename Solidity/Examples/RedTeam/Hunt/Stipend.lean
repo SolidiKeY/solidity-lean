@@ -136,7 +136,8 @@ def go (code : List UInt8) (js : List Nat) (value : Scalar.Word) :
 
 /-- The gas a call with `value` and no calldata spends until `STOP`, for code whose run has one
 `MSTORE`, which expands memory to exactly three words, as `mstore(0x40, 0x80)` does: `cost` charges
-that expansion at each `MSTORE`. -/
+that expansion at each `MSTORE`. `none` after 2000 steps, or at an opcode that `cost` or `next` does
+not cover. -/
 def meter (code : List UInt8) (value : Scalar.Word) : Option Nat :=
   go code (dests code 0 0) value 2000 0 [] 0
 

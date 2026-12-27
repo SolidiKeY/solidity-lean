@@ -6,7 +6,8 @@ import Solidity.Examples.RedTeam.Source.Run
 # Compiled arithmetic hunt
 
 **Result.** No new difference. On the rows below, the code accepted by `Compiler.compile`, the typed run
-and `Solidity.Source` end as solc's code does, except for one known mismatch:
+and `Solidity.Source` end as solc's code does (for the first two up to the panic code, which their
+reverts do not carry), except for one known mismatch:
 
 * *`unchecked { s /= y; }` at the least `int` and `-1`* reverts in the typed run and in the compiled
   code: `MinByMinusOne.compound_reverts`. solc and `Solidity.Source` wrap to the least `int`. The cause
@@ -20,8 +21,8 @@ two agree on every row that both evaluate, the one above included.
 
 **How to read a row.** Arguments, and the end of solc's code: a value or a panic code. "solc" is
 0.8.38+commit.1835d247, legacy and via-IR, optimizer off, run on `@ethereumjs/evm` (Osaka), outside
-Lean. `Agree` compares the compiled and the typed run with the row, in the kernel; the machine's
-revert has no data, so there the panic code is not compared. The last section compares
+Lean. `Agree` compares the compiled and the typed run with the row, in the kernel; neither revert
+has data, so there the panic code is not compared. The last section compares
 `Solidity.Source` on the rows of `tables`, panic codes included, by evaluation (`#guard`); the rows
 `Power.powUnit` are compiled only.
 
@@ -36,7 +37,9 @@ revert has no data, so there the panic code is not compared. The last section co
    value or an operation. No row starts from a narrow variable that holds a value outside its type:
    `sol{ }` has no assembly to make one, and the typed write is `RedTeam/Typing/NarrowRootWrite`.
 7. *A zero divisor* fails, in `unchecked` code too: `ZeroDivisor`.
-8. *Unary minus*: `Unary`. *`addmod` and `mulmod`* are refused by the compiler: `Modular.refused`. The
+8. *Unary minus*: `Unary`. *`addmod` and `mulmod`*: `Compiler.compile` refuses the two expressions of
+   `Modular.refused`; `certificate_refused` (`Backend/Passes/StatefulModular.lean`) is the general
+   statement, that no operand has a legacy certificate. The
    word code for them in `Backend/Scalar/Modular.lean`, which no accepted program reaches, agrees:
    `Modular.scalar_agrees`.
 
@@ -360,7 +363,8 @@ def addM : Rows := [([top, top, 7], .ret 2), ([top, 1, top], .ret 1), ([top, top
 def mulM : Rows := [([top, top, 7], .ret 1), ([2 ^ 128, 2 ^ 128, top], .ret 1), ([top, top, top - 1], .ret 1),
   ([5, 6, 0], zero), ([0, 0, 0], zero)]
 
-/-- The checked entry refuses both; the typed run has them and ends as solc's code. -/
+/-- `Compiler.compile` refuses these two; the typed run has them and ends as solc's code on the rows, up
+to the panic code. -/
 theorem refused :
     compiled "r" (sol[C]{ r = addmod(a, b, k); }) = none ∧ compiled "r" (sol[C]{ r = mulmod(a, b, k); }) = none ∧
     TypedEnds "r" ["a", "b", "k"] (sol[C]{ r = addmod(a, b, k); }) addM ∧

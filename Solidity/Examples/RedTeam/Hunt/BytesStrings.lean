@@ -259,7 +259,9 @@ theorem literals : Sees ok sol[C]{
     bytes memory h = hex"00_ff";
     assert(b.length == 7 && b[1] == 0x0a && b[2] == 0x09 && b[3] == 0x5c && b[4] == 0x22 &&
       b[5] == 0x27 && b[6] == 0x0d);
-    assert(u.length == 2 && u[0] == 0xc3 && u[1] == 0xa9 && t.length == 5);
+    assert(u.length == 2 && u[0] == 0xc3 && u[1] == 0xa9);
+    assert(t.length == 5 && t[0] == 0xc3 && t[1] == 0xa9 && t[2] == 0xe2 && t[3] == 0x82 &&
+      t[4] == 0xac);
     assert(h.length == 2 && h[0] == 0x00 && h[1] == 0xff); } := by run_bytes
 
 end Agree

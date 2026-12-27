@@ -82,7 +82,7 @@ theorem payload_eq_some (result : Except Halt Roadmap.Outcome) (ok : Bool) (d : 
       result = .ok (if ok then .success d else .revert d) := by
   rcases result with _ | _ | _ <;> cases ok <;> simp [SourceCallProducerV2.payload]
 
-/-- The agreeing oracle answers nothing to any other input.
+/-- The agreeing oracle's reply to any other input has no bytes; whether it accepts depends on `ok`.
 Mutant: it answers `d` to every input. -/
 theorem oracle_other {E : Env} {Γ : RCtx} {dn : DeclName} {ps rs : List STy}
     (i : InvocationFrame.Invocation E Γ dn ps rs) (m : MachineV2) (ok : Bool)
