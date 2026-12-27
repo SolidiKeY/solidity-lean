@@ -1,6 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 
-/-! Checked compound assignments: the value's requests, then the target's. -/
+/-! Checked compound assignments hoist the value before the target. General
+`Hoists` certificates cover the callbacks in both hoists, including generated
+statements. The checked final arm adds no callback. -/
 
 namespace Solidity.ElabAgree.StmtDecreases
 

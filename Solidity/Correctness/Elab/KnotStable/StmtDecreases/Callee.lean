@@ -85,7 +85,7 @@ theorem bytes_member {Γ : ECtx} {m : String} (own : Member m) {f : RawExpr} {as
     | (cases h; exact ⟨_, _, rfl, shape', one⟩)
 
 /-- The field-or-binary-expression shape at `transfer`. -/
-def Callee (w : RawExpr) : Prop := (∃ e, w = .field e "transfer") ∨ ∃ op a b, w = .binop op a b
+def Callee (w : RawExpr) : Prop := MemberCallee "transfer" w
 
 /-- `fnPure_member` at `transfer`. -/
 theorem fnPure_callee {Γ : ECtx} {e w : RawExpr} (h : fnPure C Γ (.field e "transfer") = .ok w) : Callee w :=

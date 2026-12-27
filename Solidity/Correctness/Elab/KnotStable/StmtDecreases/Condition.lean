@@ -1,13 +1,14 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
 import Solidity.Correctness.Elab.Total
 
-/-! The structural hoister on expressions that send no generated statement back
-through the knot: its only callbacks are the maximal ordinary calls of the expression. -/
+/-! Ordinary-call bounds for quiet expressions and `Hoists` certificates for
+general expressions, whose hoists may elaborate generated statements. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 ElabHoist
 
-/-- The calls the structural hoister hands to the knot; a named construction asks
-for its positional call. -/
+/-- The ordinary call requests used by `quiet_hoists`. A named construction contributes
+its positional call. General hoisting can also invoke generated statements.
+The `Hoists` certificate covers those callbacks. -/
 def requests (C : Contract) : RawExpr → List RawExpr
   | .call f args => [.call f args]
   | .named f ns args =>
@@ -241,7 +242,8 @@ theorem hoist_below (e : RawExpr) (hq : quiet e = true) (sc : ElabScope) (st mem
   unfold hoistWithCallbacks
   exact named_below _ _ e hq h st memo
 
-/-- Hoisting `e` at the reader `sc` reaches admitted sites only, from every state. -/
+/-- Hoisting `e` at the reader `sc` reaches only admitted sites from every state,
+including any statement callbacks introduced by the hoister. -/
 abbrev Hoists (k : DecodeKnot C) (B : DecodeSite → Prop) (sc : ElabScope) (e : RawExpr) : Prop :=
   ∀ st memo, Below C k B (fun K => (callBodyRec C K).hoist e) sc st memo
 

@@ -98,8 +98,9 @@ local macro "transfer_rest" pass₁:ident own:ident : tactic => `(tactic|
         refine .bind (transfer_final _ _ _ _ _) fun _ _ _ _ => ?_
         target_finish)))
 
-/-- `e.transfer(as);`: the receiver's requests, then the arguments'; nothing where the
-passes pack the callee, as the statement is then refused. -/
+/-- `e.transfer(as);` hoists the receiver and then the arguments, including any
+generated statement callbacks covered by their `Hoists` certificates. If
+preprocessing packs the callee, the statement is refused without a callback. -/
 theorem transferArgs_below (e : RawExpr) (as : List RawExpr) (sc st memo)
     (own : ∀ e' as', Prepared C sc st.1 (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
       Hoists k B sc e' ∧ ∀ a ∈ as', Hoists k B sc a) :
@@ -138,7 +139,8 @@ theorem prepared_one {sc : ElabScope} {Γ : ECtx} {e e' a : RawExpr} {as' : List
   obtain ⟨_, args, eq⟩ := bind_ok h; cases eq
   exact mapM_one args
 
-/-- `e.transfer(a);`: the receiver's requests, then the amount's. -/
+/-- `e.transfer(a);` hoists the receiver before the amount. `Hoists` covers
+the callbacks within each hoist, including generated statements. -/
 theorem transfer_hoists (e a : RawExpr) (sc st memo)
     (own : ∀ e' a', Prepared C sc st.1 (.call (.field e "transfer") [a]) (.call (.field e' "transfer") [a']) →
       ∀ x, x = e' ∨ x = a' → Hoists k B sc x) :
