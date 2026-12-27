@@ -926,6 +926,7 @@ import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.SourceTyping
 import Solidity.Examples.MutationKills.LiteralGrammar
 import Solidity.Examples.MutationKills.SpecCollections
+import Solidity.Examples.MutationKills.StatementGrammar
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
