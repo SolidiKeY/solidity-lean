@@ -43,7 +43,7 @@ calls, `Emitted` is about the emitter `SourceCallProducerV2`, `Model` about the 
 |---|---|---|
 | 1 no code | typed call reverts empty; `transfer` succeeds | `Model.no_code`, `Payment.moved`; with a result it reverts empty too, also at a precompile, where solc decodes the answer: the finding |
 | 2 length | under 32 bytes reverts empty; extra bytes are ignored | `Emitted.whole_reply`, `Model.short_result`, `Model.long_result` |
-| 3 `bool` | a word other than 0 and 1 reverts empty | `Model.bool_result` |
+| 3 `bool` | a word other than 0 and 1 reverts empty | `Model.bool_rejects` for the word decoder; `Model.bool_result` for returned data, on four words |
 | 4 failure | writes and value undone, reason passed on | `Payment.refused`, `Model.failed_call` |
 | 5 balance | `transfer` reverts empty; the callee does not run | `Payment.overspent`, `Emitted.unfunded`, `Model.overspent` |
 | 6 self call | a value read before is kept, a later read sees the write | `Payment.own`, `SourceCallPhase.caller_locals` (`Solidity/Lowering/V08/`); limit below |
@@ -221,8 +221,9 @@ theorem self_call_effect (o : Fin W) (m : MachineV2) :
   obtain ⟨m', run, _, store, _⟩ := call_run SelfControls.origin o m (by decide +kernel)
   exact ⟨by decide +kernel, SelfControls.ordinary_self_mutation, m', run, store⟩
 
-/-- (8) Limit: the emitted code does not depend on the call's mode. A `view` callee gets the same
-`CALL` as any other, where solc emits `STATICCALL`. -/
+/-- (8) Limit: the emitted model instructions do not depend on the call's mode. A `view` callee gets
+the same `CALLIN` of `MachineV2` as any other, where solc emits `STATICCALL`; the emitter claims no
+correspondence for a static refusal. -/
 theorem mode_ignored (i j : InvocationFrame.Invocation E Γ dn ps rs) (o : Fin W)
     (same : i.captured = j.captured) : code i o = code j o := by
   simp only [code, operands, input, receiver, amount, same]
@@ -262,7 +263,13 @@ def boolOf (w : Word) : Option (Bool ⊕ Bytes) :=
   | .error (.revert data) => some (.inr data)
   | _ => none
 
-/-- (3) A returned `bool` word is `0` or `1`; `2` and `2^255` revert with no data. -/
+/-- (3) The word decoder refuses every word but `0` and `1` for a `bool`, with no data. -/
+theorem bool_rejects (D : Layout) (w : Nat) (h₀ : w ≠ 0) (h₁ : w ≠ 1) :
+    decodeElemWord D w .bool = .error (.revert []) := by
+  simp only [decodeElemWord, if_neg h₀, if_neg h₁]
+
+/-- (3) Through the return data, on four words: `0` and `1` are read, `2` and `2^255` revert with no
+data. -/
 theorem bool_result : boolOf (word 0) = some (.inl false) ∧ boolOf (word 1) = some (.inl true) ∧
     boolOf (word 2) = some (.inr []) ∧ boolOf (word (2 ^ 255)) = some (.inr []) := by
   decide +kernel
@@ -326,7 +333,7 @@ run_elab do
       ``Payment.overspent, ``Payment.own, ``Payment.calls_refused, ``Payment.stipend_reads_one, ``Emitted.whole_reply, ``Emitted.unfunded,
       ``Emitted.second_reply, ``Emitted.self_call_effect,
       ``Emitted.mode_ignored, ``Model.no_code, ``Model.short_result, ``Model.long_result,
-      ``Model.bool_result, ``Model.failed_call, ``Model.kept_call, ``Model.overspent,
+      ``Model.bool_rejects, ``Model.bool_result, ``Model.failed_call, ``Model.kept_call, ``Model.overspent,
       ``Model.static_write, ``World.second_data, ``World.static_child] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name => [``propext, ``Classical.choice, ``Quot.sound].contains name) do
