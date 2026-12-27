@@ -18,7 +18,8 @@ lifts that to nested statements, treats the passes before loop lowering, and dis
 * `coding_conditions`: the conditions hold for `OutputCodings.count u`, the most that calls charge
   by `u` along one path of an expression, if `u` charges only `codingNames`: the encoders and
   decoders, `ecrecover` and `erc7201`. `codingIn_conditions` has a name declared in scope free, and
-  `codings_conditions` is for `OutputCodings.codings`.
+  `codings_conditions` is for `OutputCodings.codings`. So `codings_loop_step` is `loop_step` at
+  `codings` with no hypothesis on the passes.
 
 The count is along a path because a sum over all calls (`LoopCodings.calls`) is **not** kept: the
 passes copy subexpressions.
@@ -242,6 +243,16 @@ theorem codings_conditions (sc : ElabScope) : Conditions (codings sc) :=
       hf (.tail _ (.tail _ (List.contains_iff_mem.mp h)))
     simp only [codingCost, this, Bool.false_and, Bool.false_eq_true, if_false]
 
+/-- **The loop step at `codings`, with nothing assumed of the passes**: every statement that a
+prepared source loop is lowered to is below the loop, by its codings or, at equal ones, by
+`loopWeight`. -/
+theorem codings_loop_step [FreshNames] {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt}
+    {ss : List RawStmt} (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
+    (low : Lowers sc s' ss) : ∀ t ∈ ss, Prod.Lex (· < ·) (· < ·)
+      (peak (codings sc) t, loopWeight t) (peak (codings sc) s, loopWeight s) :=
+  LoopCodings.loop_step (LoopCodings.exprPotential_terms rfl rfl rfl rfl) source
+    (passesKeep (codings_conditions sc) sc s) prep low
+
 /-! ## A sum over all calls rises -/
 
 /-- `contract C { function g() public {} }`. -/
@@ -360,4 +371,6 @@ theorem sum_kept_iff {p : String → Bool} : (∀ funs e out, RawExpr.orderNamed
 #guard_msgs (whitespace := lax) in #print axioms orderNamed_raises_sum
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.sum_kept_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sum_kept_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCodings.codings_loop_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms codings_loop_step
 end Solidity.ElabKnotLaws.RankClosed.PassCodings
