@@ -44,7 +44,8 @@ def searchBody := call_part% 2 searchCall
 /-- The lowered body of `lowerBound`. -/
 def lowerBoundBody := call_part% 2 lowerBoundCall
 
-/-- The first loop of a program: its guard and body. -/
+/-- A part of the first loop of a program: `loop_part% 0` is its annotation, `1` its guard and
+`2` its body. -/
 elab "loop_part% " i:num P:term : term => do
   let mut p ← Lean.Meta.whnf (← Lean.Elab.Term.elabTerm P none)
   while p.isAppOf ``Prog.cons do
@@ -63,12 +64,6 @@ def lowerTurn := loop_part% 2 lowerBoundBody
 /-- The elements of the array `r` names in `σ`'s memory. -/
 def elems {Γ : Ctx} (σ : State BinarySearch Γ) (r : HRef σ.H Arr) : List U :=
   MObj.elems .dyn (σ.heap.get r)
-
-theorem ofInt_some {n : Int} (h0 : 0 ≤ n)
-    (h1 : n < 115792089237316195423570985008687907853269984665640564039457584007913129639936) :
-    ∃ m : U, PrimTy.uint.ofInt? n = some m ∧ m.1 = n := by
-  have h := CloseS.inRange_uint_of h0 h1
-  exact ⟨⟨n, h⟩, dif_pos h, rfl⟩
 
 abbrev SCtx : Ctx := [.val .bool, .val .uint, .val .uint, .val .uint, .val .uint, .mem Arr]
 abbrev LCtx : Ctx := [.val .uint, .val .uint, .val .uint, .val .uint, .mem Arr]
@@ -125,13 +120,13 @@ theorem mid_eval (σ : State BinarySearch Γ) (lo hi : Idx Γ (.val .uint))
         (.simple (.lit 2 rfl)))) = .ok m := by
   have hl := CloseS.uintRange (TEnv.get lo σ.env)
   have hh := CloseS.uintRange (TEnv.get hi σ.env)
-  obtain ⟨d, hd, hd'⟩ := ofInt_some (n := (TEnv.get hi σ.env : U).1 - (TEnv.get lo σ.env : U).1)
+  obtain ⟨d, hd, hd'⟩ := Decide.uint_ofInt?_some (n := (TEnv.get hi σ.env : U).1 - (TEnv.get lo σ.env : U).1)
     (by omega) (by omega)
-  obtain ⟨q, hq, hq'⟩ := ofInt_some (n := Int.tdiv d.1 2)
+  obtain ⟨q, hq, hq'⟩ := Decide.uint_ofInt?_some (n := Int.tdiv d.1 2)
     (by rw [Int.tdiv_eq_ediv_of_nonneg (by omega)]; omega)
     (by rw [Int.tdiv_eq_ediv_of_nonneg (by omega)]; omega)
   rw [Int.tdiv_eq_ediv_of_nonneg (by omega)] at hq'
-  obtain ⟨m, hm, hm'⟩ := ofInt_some (n := (TEnv.get lo σ.env : U).1 + q.1) (by omega) (by omega)
+  obtain ⟨m, hm, hm'⟩ := Decide.uint_ofInt?_some (n := (TEnv.get lo σ.env : U).1 + q.1) (by omega) (by omega)
   refine ⟨m, by omega, ?_⟩
   have e1 : BinOp.evalT .sub (p := .uint) rfl (TEnv.get hi σ.env) (TEnv.get lo σ.env) = some d := hd
   have e2 : BinOp.evalT .div (p := .uint) rfl d (PrimTy.ofLit .uint 2 rfl) = some q := hq
@@ -175,7 +170,7 @@ theorem search_turn (lo hi ret : U) (h : lo.1 < hi.1) (hn : hi.1 ≤ (elems σ r
   obtain ⟨v, hv⟩ : ∃ v, (elems σ r)[m.1.toNat]? = some v :=
     ⟨_, List.getElem?_eq_getElem (by omega)⟩
   refine ⟨m, v, hm, hv, ?_⟩
-  obtain ⟨m', h1, h2⟩ := ofInt_some (n := m.1 + 1) (by omega) (by omega)
+  obtain ⟨m', h1, h2⟩ := Decide.uint_ofInt?_some (n := m.1 + 1) (by omega) (by omega)
   let τ := (sHead σ r key false lo hi ret).push (t := .val .uint) m
   have rd : Val.evalT τ (p := .uint) (.readMem (.index .dyn (.var (.there (.there (.there (.there
       (.there (.there .here)))))) rfl) (.simple (.local .here)))) = .ok v := by
@@ -216,7 +211,7 @@ theorem lowerBound_turn (lo hi ret : U) (h : lo.1 < hi.1) (hn : hi.1 ≤ (elems 
   obtain ⟨v, hv⟩ : ∃ v, (elems σ r)[m.1.toNat]? = some v :=
     ⟨_, List.getElem?_eq_getElem (by omega)⟩
   refine ⟨m, v, hm, hv, ?_⟩
-  obtain ⟨m', h1, h2⟩ := ofInt_some (n := m.1 + 1) (by omega) (by omega)
+  obtain ⟨m', h1, h2⟩ := Decide.uint_ofInt?_some (n := m.1 + 1) (by omega) (by omega)
   let τ := (lHead σ r key lo hi ret).push (t := .val .uint) m
   have rd : Val.evalT τ (p := .uint) (.readMem (.index .dyn (.var (.there (.there (.there (.there
       (.there .here))))) rfl) (.simple (.local .here)))) = .ok v := by
