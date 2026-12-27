@@ -10,12 +10,12 @@ For an arbitrary `g : RawExpr → Nat`, `LoopCodings.peak g s` is the largest va
 expression of the statement `s` or of a statement nested in it. Let `Reads d G`: the first
 component `d` of a rank is that maximum at a statement and `G` itself at a hoisted expression, for
 a `G` that the readers of the fields keep. For every field of `StmtDecreases.StmtBounds` but
-`loop`, which is `LoopCodings.loop_step`, the theorem of the same name shows that `d` drops or is
+`loop` (see `LoopCodings.loop_step`), the theorem of the same name shows that `d` drops or is
 equal (`StatementLexLift.Stays`): `block`, `branch`, `body`, `checked` and `message` for every
 `G`; `unchecked` if `Conditions (G sc)`; `clause` and `own` if `Conditions (G sc)` and
 `PassesKeep`; `reason` if `PassesKeep`. `PassesKeep` says that the pure passes raise no own
 expression above the maximum. The lifts `StatementLexLift.Potential` ask for `Stays`; those of
-`StatementLexLift.Stmt` ask for `Falls`, so also for a drop of the second part (`Falls.of_stays`).
+`StatementLexLift.Stmt` ask for `Falls`: where `d` is equal, the second part drops (`Falls.of_stays`).
 
 * **The deepest path** (`count`): `Conditions` holds whatever each name costs (`count_conditions`),
   and `codings` meets every premise (`codings_conditions`, `codings_kept`, `reads_codings`).
@@ -171,7 +171,7 @@ local macro "compare_stages " run:ident h:ident rest:term : tactic => `(tactic| 
             done)
          | omega)))
 attribute [local irreducible] RawExpr.uncheck in
-/-- **A successful `uncheckStmts` does not raise the maximum.** -/
+/-- **Under `Conditions`, a successful `uncheckStmts` does not raise the maximum.** -/
 theorem uncheckStmts_peaks (ss out : List RawStmt) (run : uncheckStmts ss = .ok out) :
     peaks g out ≤ peaks g ss := by
   generalize size : CalleeKernel.listWeight ss = n
@@ -192,7 +192,7 @@ theorem uncheckStmts_peaks (ss out : List RawStmt) (run : uncheckStmts ss = .ok 
     case incDec op l => have := (h.literal 1 l).1; compare_stages run h rest
     all_goals compare_stages run h rest
 end Uncheck
-/-- **What hoisting an expression hands to the knot** is valued no more than the expression. -/
+/-- **What `requests` lists for an expression** is valued no more than it, under `Conditions`. -/
 theorem requests_le {C : Contract} (h : Conditions g) (e : RawExpr) :
     ∀ r ∈ requests C e, g r ≤ g e := by
   fun_induction requests C e <;> intro r hr
@@ -217,8 +217,8 @@ private theorem andAll_le {C : Contract} {es : List RawExpr} {c : RawExpr}
   | cons e es ih =>
     simp only [RawExpr.andAll, List.foldr_cons, requests, List.mem_append]
     exact fun r hr => hr.elim (h e (by simp) r) (ih (fun e he => h e (he.imp_left (.tail _))) r)
-/-- What the condition and the clauses of a lowered loop request is valued no more than its own
-expressions. The conjunction of the invariants is none of them, but `requests` enters it. -/
+/-- Under `Conditions`, what the condition and the clauses of a lowered loop request is valued no
+more than its own expressions. Conjoined invariants may be none of them; `requests` enters them. -/
 theorem loopHoists_le {C : Contract} (h : Conditions g) (a' : RawLoopSpec) (c') :
     ∀ e ∈ loopHoists a' c', ∀ r ∈ requests C e, g r ≤ most g (a'.exprs ++ [c']) := by
   have mine {e : RawExpr} (he : e ∈ a'.exprs ++ [c']) r (hr : r ∈ requests C e) :
@@ -283,7 +283,7 @@ theorem checked (o : OFMode) (ss : List RawStmt) (sc : ElabScope) :
     sc.overflow = none ∨ sc.overflow = some o → ∀ t ∈ ss,
     Stays d (.stmt t) {sc with overflow := some o, top := false} (d (.stmt (.checked o ss)) sc) :=
   fun _ _ ht => R.below (R.checked o sc) (peak_child (.head _) ht)
-/-- **`StmtBounds.unchecked`.** -/
+/-- **`StmtBounds.unchecked`**, under `Conditions`. -/
 theorem unchecked (ss body : List RawStmt) (sc : ElabScope) (h : Conditions (G sc)) :
     uncheckStmts ss = .ok body → ∀ t ∈ body,
       Stays d (.stmt t) {sc with unchecked := true, top := false} (d (.stmt (.unchecked ss)) sc) :=
@@ -294,12 +294,12 @@ theorem message (c : RawExpr) (m : String) (sc : ElabScope) :
   R.below (R.top sc) (Nat.zero_le _)
 variable [FreshNames] {C : Contract} {sc : ElabScope} {Γ : ECtx}
 /-- The pure passes raise no own expression of the statement `s` above its maximum. It holds of
-`codings` (`codings_kept`), not of the sum `calls` (`sum_raised`), nor of every `count u`: the
-passes write calls. `LoopCodings.PassesKeep` is for the passes before lowering, without
+`codings` (`codings_kept`), not always of a sum that counts `abi.decode` (`sum_raised`). For
+`count u`, `prepared_le` needs `u` free of written names. `LoopCodings.PassesKeep` is for the passes before lowering, without
 `narrowPure`, and also bounds the nested statements. -/
 def PassesKeep (C : Contract) (g : RawExpr → Nat) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) :
     Prop := ∀ s', Prepared C sc Γ s s' → most g s'.exprs ≤ peak g s
-/-- **`StmtBounds.own`**, if the passes keep the maximum. -/
+/-- **`StmtBounds.own`**, under `Conditions` and `PassesKeep`. -/
 theorem own (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope) (h : Conditions (G sc))
     (keep : PassesKeep C (G sc) sc Γ s) : ownHoisted s = true → Prepared C sc Γ s s' →
       ∀ e ∈ s'.exprs, quiet e = true → ∀ r ∈ requests C e,
@@ -307,7 +307,7 @@ theorem own (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope) (h : Conditions (G sc)
   refine fun _ prep e he _ r hr => stays_nat_iff.mpr ?_
   rw [R.hoist, R.stmt]
   exact Nat.le_trans (requests_le h e r hr) (Nat.le_trans (le_most he) (keep s' prep))
-/-- **`StmtBounds.clause`**, if the passes keep the maximum. -/
+/-- **`StmtBounds.clause`**, under `Conditions` and `PassesKeep`. -/
 theorem clause (a a' : RawLoopSpec) (c c' : RawExpr) (ss : List RawStmt) (Γ : ECtx) (sc : ElabScope)
     (h : Conditions (G sc)) (keep : PassesKeep C (G sc) sc Γ (.loop a c ss)) :
     Prepared C sc Γ (.loop a c ss) (.loop a' c' ss) →
@@ -316,7 +316,7 @@ theorem clause (a a' : RawLoopSpec) (c c' : RawExpr) (ss : List RawStmt) (Γ : E
   refine fun prep e he _ r hr => stays_nat_iff.mpr ?_
   rw [R.hoist, R.stmt]
   exact Nat.le_trans (loopHoists_le h a' c' e he r hr) (keep _ prep)
-/-- **`StmtBounds.reason`**, if the passes keep the maximum. -/
+/-- **`StmtBounds.reason`**, under `PassesKeep`. -/
 theorem reason (c c' m m' : RawExpr) (Γ : ECtx) (sc : ElabScope)
     (keep : PassesKeep C (G sc) sc Γ (.requireReason c m)) :
     Prepared C sc Γ (.requireReason c m) (.requireReason c' m') → m'.bytesLit?.isSome = true →
@@ -443,8 +443,7 @@ theorem reason_calls {p : String → Bool} (free : p bytesLitName = false) (c m 
 With two parameters of one name, which solc refuses but a scope can hold, `orderNamed` makes
 `f(d, d)` of `f({p: d, p: 0})`, for `d` a call of `abi.decode`. The `.eval` arm hoists it for
 `emit E(f({…}));`, and the `.loop` arm as a condition: the request has two calls of `abi.decode`,
-the statement one. Sources that solc accepts are not safe either: `fnPure` writes `h` twice for
-`h.selector` (no theorem here). -/
+the statement one. `fnPure` also writes `h` twice for `h.selector` (no theorem here). -/
 theorem sum_raised [FreshNames] : ∃ (C : Contract) (sc : ElabScope) (e r : RawExpr),
     codingCost sc "abi.decode" = 1 ∧ quiet r = true ∧ r ∈ requests C r ∧
     Prepared C sc [] (.eval [e]) (.eval [r]) ∧ Prepared C sc [] (.loop {} e []) (.loop {} r []) ∧
