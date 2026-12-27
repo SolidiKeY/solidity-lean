@@ -935,6 +935,7 @@ import Solidity.Examples.MutationKills.ProgressFragment
 import Solidity.Examples.MutationKills.MutabilityReachable
 import Solidity.Examples.MutationKills.SemNondeterminism
 import Solidity.Examples.MutationKills.IrReader
+import Solidity.Examples.MutationKills.IrEvaluator
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.MutationKills.YulJsonChecks
