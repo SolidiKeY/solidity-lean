@@ -312,7 +312,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreasesV2
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
