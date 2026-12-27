@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2688
+info: verifier 2704
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -309,8 +309,10 @@ Solidity.Semantics.Panic: Eval Origins Result Run Source
 Solidity.Semantics.Panic.Run: Calls Checked Contracts Control Data Loop Receivers UpdateProofs Updates
 Solidity.Semantics.RecursiveStorage: Admission Arrays Clear Copy Defaults Legacy Observations Paths Values
 Solidity.Semantics.Storage: Anon Ops TypeLayout Values
-Solidity.Semantics.Surface: Checks Lower Run RunFuel Syntax
-Solidity.Semantics.Surface.LowerCorrect: ForTarget SourceTurn TurnMatch
+Solidity.Semantics.Surface: Checks Lower LowerCorrect Run RunFuel Syntax
+Solidity.Semantics.Surface.LowerCorrect: DoWhile DoWhileSource DoWhileTarget DoWhileTurn Flags For ForTarget ForTurn Relation Sequence SequenceShape SourceTurn Straight StraightShape Thinning TurnMatch
+Solidity.Semantics.Surface.LowerCorrect.Flags: Hidden
+Solidity.Semantics.Surface.LowerCorrect.For: Turn
 Solidity.Site: Playground PlaygroundDraft
 Solidity.Site.Playground: Compose CoveredRetry Examples LoopReturn LoopReturnClosed LoopReturnUnroll LowerUnroll Refuses RetryAgree Sound Witnessed
 Solidity.Solkey: ComputedRevert Constructors QuantifiedDiamond ScopedFlip TestSuite
