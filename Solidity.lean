@@ -4243,6 +4243,8 @@ import Solidity.Lowering.V08.WorldImage
 import Solidity.Lowering.V08.WorldImageAccess
 import Solidity.Lowering.V08.WorldReset
 import Solidity.MachineSpec.Basic
+import Solidity.MachineSpec.ClauseMeaning
+import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.Exact
 import Solidity.MachineSpec.Lifetime
 import Solidity.MachineSpec.LifetimeCompose
