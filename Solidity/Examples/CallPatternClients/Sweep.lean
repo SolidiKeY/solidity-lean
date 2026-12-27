@@ -15,13 +15,13 @@ with the SafeERC20 `transfer` pattern and adds it to `swept`.
   back: `sweep_outcome` and, as a transaction with its rollback, `sweep_step`,
   both without a premise. `sweep_safe` reads the run as SafeERC20's under
   `standardERC20`, which the goal's second clause shows the transfer needs.
-* The token balance is `0` after a sweep that returned: `sweep_empties`. **The ledger and the link are
+* The token balance is `0` after a sweep that returned, under the link and the
+  accounting premise: `sweep_empties`. **The ledger and the link are
   assumptions about the token, not state of the model.** The semantics keeps
   no token state: `TokenLedger` is a ghost, and nothing ties it to the word
   `balanceOf` returns. `Linked` states that tie, for the ledger the transfer
   starts from; it is a hypothesis, since no `ProtocolAssumption` key names it.
-* `underreport_keeps`: a token that answers less than its ledger; a sweep
-  returns and leaves some.
+* `underreport_keeps`: a token answers less than its ledger, a sweep leaves some.
 * `self_sweep`: a sweep to the contract itself. The accounting premise of
   `sweep_empties` is false there (`self_not_accounting`); when the sweep
   returns, under the link, the accounting of a self-move and no fee, the balance
