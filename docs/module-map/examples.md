@@ -401,6 +401,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/TokenSpec.lean` | [mu-token-spec.md](examples.d/mu-token-spec.md) |  |
 | `Examples/MutationKills/YulCompilation.lean` | [mu-yul-compilation.md](examples.d/mu-yul-compilation.md) |  |
+| `Examples/MutationKills/YulAdapters.lean` | [mu-yul-adapters.md](examples.d/mu-yul-adapters.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/LoopFrames.lean` | [mutation-kills-loop-frames.md](examples.d/mutation-kills-loop-frames.md) |  |
 | `Examples/MutationKills/QualifiedUnits.lean` | [mutation-kills-qualified-units.md](examples.d/mutation-kills-qualified-units.md) |  |

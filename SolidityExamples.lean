@@ -931,6 +931,7 @@ import Solidity.Examples.MutationKills.QualifiedUnits
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.MutationKills.YulCompilation
+import Solidity.Examples.MutationKills.YulAdapters
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
