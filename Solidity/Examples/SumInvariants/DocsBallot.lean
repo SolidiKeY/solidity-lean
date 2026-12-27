@@ -11,9 +11,8 @@ array, so `total` is defined here: `bsum` of the counts up to `proposals.length`
   it, `giveRightToVote` and `vote` keep it (`give_keeps`, `vote_keeps`), and `delegate` breaks it (`delegate_breaks`, a
   run): it is then off by the caller's weight, exactly if the voter who receives it has not voted (`delegate_tally`).
 * `Inv`, which holds: the counts and the weights of those who have not voted sum to the number of voters with a weight,
-  and the counts to at most the weights of those who have voted. In runs that return, the constructor establishes it from the
-  initial storage (`constructor_establishes`) and the functions keep it (`give_keeps`, `vote_keeps`, `delegate_keeps`,
-  `views_keep`).
+  and the counts to at most the weights of those who have voted. If the run returns, `constructor_establishes` it from
+  the initial storage and the functions keep it (`give_keeps`, `vote_keeps`, `delegate_keeps`, `views_keep`).
 * `vote_exact`: a vote that returns raises one count, by the caller's weight, and marks the caller. `voted_blocks`: a
   marked caller's `vote` and `delegate` do not return; `voted_stays`: no function unmarks. `give_exact`: giving the
   right to vote changes no count. If the sum is no word, the call does not return (`vote_overflow`, `delegate_exact`).
