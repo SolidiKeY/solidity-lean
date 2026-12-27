@@ -199,7 +199,6 @@ import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
-import Solidity.Goals.SurfaceLoops
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
 import Solidity.MachineSpec.Exact
@@ -213,7 +212,8 @@ import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExternalReturnDataV2
 import Solidity.Semantics.Panic.Run.UpdateProofs
 import Solidity.Semantics.Surface.Checks
-import Solidity.Semantics.Surface.LowerCorrect
+import Solidity.Semantics.Surface.LowerCorrect.ForTarget
+import Solidity.Semantics.Surface.LowerCorrect.SourceTurn
 import Solidity.Semantics.Surface.RunFuel
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.LoopReturnClosed

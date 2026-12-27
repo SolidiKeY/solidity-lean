@@ -32,4 +32,8 @@ run_cmd liftTermElabM do
     let cs ← Solidity.Goal.status ce
     unless cs == .proved do throwError "finish line claimed with component {c} {cs.label}"
 
+/-- The loop component, spelled out. -/
+example : lowerLoopsCorrect = ∀ (C : Contract) (Γ Δ : Ctx) (X : XProg C Γ Δ)
+    (s : Stmt C Γ Γ) (σ : State C Γ), X.lowerLoops = .ok s → s.run σ = X.runTop σ := rfl
+
 end Solidity.Goals
