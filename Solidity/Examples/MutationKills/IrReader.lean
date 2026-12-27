@@ -150,11 +150,16 @@ theorem assemble_count :
       some "function count mismatch" := by
   decide +kernel
 
-/-- An initializer returns one value per name.  Mutant: another one is dropped. -/
+/-- An initializer returns one value per name: `1` returns one, `f()` two.  Mutants: a missing value
+is accepted; a surplus one is dropped. -/
 theorem parseInit_arity :
-    (parseInit [] [] ["x"] 1 [.assign, .num 1]).toOption.isSome = true ∧
-    (parseInit [] [] ["x", "y"] 1 [.assign, .num 1]).toOption.isSome = false := by
-  decide +kernel
+    let read (xs : List String) (toks : List Tok) :=
+      refusal (parseInit [⟨"f", [], ["a", "b"]⟩] [] xs 3 (.assign :: toks))
+    let f : List Tok := [.ident "f", .lparen, .rparen]
+    read ["x"] [.num 1] = none ∧ read ["x", "y"] f = none ∧
+    read ["x", "y"] [.num 1] = some s!"let {["x", "y"]}: initializer returns {1} values" ∧
+    read ["x"] f = some s!"let {["x"]}: initializer returns {2} values" :=
+  ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
 
 /-- A condition needs a block.  Mutant: a missing block reads as an empty one. -/
 theorem parse_missing_block :

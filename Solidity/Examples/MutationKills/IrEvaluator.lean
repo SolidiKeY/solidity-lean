@@ -12,7 +12,8 @@ library module that uses the definition; those of the last section first failed 
 of a theorem that is still true of the mutant. The docstrings name the change.
 
 The evaluator is tested on Yul text: `run` parses a code block, evaluates it on a machine that
-records every builtin that is not pure, and returns the outcome with the record.
+records every builtin that is not pure, and returns the outcome, with the record where the run ends
+or halts.
 -/
 namespace Solidity.Examples.MutationKills.IrEvaluator
 open Solidity.SolcValidation Solidity.SolcValidation.IrSyntax

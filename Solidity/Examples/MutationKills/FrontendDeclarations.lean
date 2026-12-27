@@ -155,13 +155,19 @@ private def graph (f : Int) : List Int := if f = 1 then [2, 3] else if f = 3 the
 theorem reach_out_of_fuel (calls : Int → List Int) (path done : List Int) (f : Int) :
     (reach calls 0 path done f).toOption = none := rfl
 
-/-- F33: `checkedReach` refuses a cycle, here a declaration that inherits itself. -/
-theorem checkedReach_cycle :
-    (checkedReach (fun i => .ok [i]) 3 [] [] 1).toOption = none := by decide +kernel
+/-- The error of a read that fails. -/
+private def failure {α : Type} : Except String α → Option String
+  | .error e => some e
+  | .ok _ => none
+
+/-- F33: `checkedReach` refuses a cycle as one, here a declaration that inherits itself; without
+the check the bound would run out instead. -/
+theorem checkedReach_cycle : failure (checkedReach (fun i => .ok [i]) 3 [] [] 1) =
+    some "cyclic inheritance or override metadata" := by decide +kernel
 
 /-- F34: it fails when its bound runs out. -/
-theorem checkedReach_out_of_fuel :
-    (checkedReach (fun i => .ok (graph i)) 2 [] [] 1).toOption = none := by decide +kernel
+theorem checkedReach_out_of_fuel : failure (checkedReach (fun i => .ok (graph i)) 2 [] [] 1) =
+    some "inheritance metadata traversal exceeded its bound" := by decide +kernel
 
 /-- F36: a string for the metadata field is an error, not an empty list. -/
 theorem metadataIds_not_array :
