@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2648
+info: verifier 2677
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -229,7 +229,7 @@ Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: EnglishAuction Enum PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
-Solidity.Examples.MutationKills: ContractLifetime ElabSurface HashKeccak TypingRuns
+Solidity.Examples.MutationKills: CallSummaries CheckedFrontend ContractLifetime ElabSurface FastMode FixedPoint FrontendAdmission FrontendConstants FrontendDeclarations FrontendExprStmt GoalPinChecker HashKeccak MutabilityReachable SmtRefute TypingRuns
 Solidity.Examples.NonVacuity: SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PartialVerification: AssemblyLocal ExternalCall
@@ -237,7 +237,7 @@ Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol
 Solidity.Examples.RedTeam.Frontend: AttachedCallLegacy ConstantWrapViaIR FallbackInvariant ForcedBalanceInvariant IndexedEmitLegacy NamedArgsViaIR QuotedInvariant
-Solidity.Examples.RedTeam.Hunt: CallPatterns PartialVerification TotalSpecs
+Solidity.Examples.RedTeam.Hunt: CallPatterns Certificates Mutability PartialVerification RecursiveMeasures TotalSpecs
 Solidity.Examples.RedTeam.Panic: CoverageReview
 Solidity.Examples.RedTeam.Source: AnonymousEvent BaseArgOrder ConstructorBalance ConstructorSelfPayment GetterIndexRevert IndexedEventOrder InlineArrayMobile Run StructSignature
 Solidity.Examples.RedTeam.Statements: GoalPinsUnsat
@@ -275,7 +275,7 @@ Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
 Solidity.Frontend.C3Exactness: Admission Controls GraphControls Identity Linearization OrderObstruction Renaming Trace
-Solidity.Frontend.Checked: Check Lexer Parser Prec Print Tables Token
+Solidity.Frontend.Checked: Certificate Check LexExamples Lexer Parser Prec Print Render Tables Token TypeExampleCore
 Solidity.Frontend.ConstantDepth: Complete Controls Correspondence Determinism Lookup Rank
 Solidity.Frontend.ExecutableAst.ControlTuple: Adapter AdmissionControls IntrinsicControls
 Solidity.Frontend.ExecutableAst.Memory: Reader
@@ -291,11 +291,12 @@ Solidity.Frontend.StatementGrammarH28.FixtureControls: Case00 Case01 Case02 Case
 Solidity.Frontend.Static: C3 Closure Consts Infer InferComplete InferStmt InferStmtComplete Units WellFormedCheck
 Solidity.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CleanTailFlowCheck CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal EditorFeaturesProposalV2 ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GhostErasure GoalPinSpecBase GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LabelledOld LeanInventorySound MachineSpecs OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecPredicates SpecStrengthChecked SumInvariants SurfaceLoops Taclets TotalSpecs Verifier VerifierPackageIndependent
 Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCompiler CollisionBridgeControls
-Solidity.Language: Features
+Solidity.Language: Features FixedPoint
+Solidity.Language.FixedPoint: Abi Conformance Laws Literals Storage
 Solidity.LeanInventory: Sound
 Solidity.MachineSpec: Basic Exact Lifetime
 Solidity.PredicateSpec: Data Meaning Translate
-Solidity.Roadmap: Contracts Controls Evm TypedRun
+Solidity.Roadmap: Contracts Controls Evm Frontend TypedRun
 Solidity.Roadmap.V16: Relational SpecificationControls Specifications TransactionControls Transactions Transport TransportControls
 Solidity.Roadmap.V16.SSCP2: NewAllocation NewAllocationControls
 Solidity.Semantics: AbiAccess AbiEntry AllocBytes CallResume Callback CallbackCapture CallbackFrame CallbackUnwk CallbackWk ContractWorld ContractWorldCertificates CreationTryFrame DeferredCallback DeferredCorrespondence DeferredSource Deploy Dispatch Ends EntryReturn ExecutionObservation ExternalReturnBytes ExternalReturnDataV2 ExternalTryWitness Heap LexMetrics LibraryTryFrame Lifetime NativeDeferred NativeDeferredCallback NoPanic NumericLowering Ops PaymentWorld PrimitiveReturnProjection RevertData RevertMemory RevertOnly Run RunAccel RunFrame RunFuel RunWk State StaticCallState StaticInvocation Storage StorageWt Termination Transient TransientWorld TryConditions TryCreateConditions Value
@@ -355,7 +356,8 @@ Solidity.Theory.Typed.Obs: Ops Paths Values
 Solidity.TokenSpec: Clauses Conservation Obligation Translate
 Solidity.Tools: CallFunctionShare Common CompleteVerification Counterexample CreationTryReplay DifferentialObservationV2 DirectArithmetic DirectRuntime Elementary EntryReturn ExecutableGoalBinding Goal GoalPins Houdini Inspect Latex LatexSolkey LatexTerm LazyStorage LeafArithmetic LibraryTryReplay Preconditions ProgramTrace ProofTree QueryArithmetic Run Show SolCases SourceCounterexample Taclet U01Telemetry Upstream UpstreamEntry Verify
 Solidity.Tools.DifferentialObservationV2: ReadCorrespondence StateWire
-Solidity.Tools.GoalPins: Check Correct Decode EncodeDerive EncodeTerms EncodingPlan Laws ObservedCorrect
+Solidity.Tools.FastMode: Engine Meta
+Solidity.Tools.GoalPins: Check Correct Decode EncodeDerive EncodeTerms EncodingPlan Laws ObservedCorrect Sha256 Split
 Solidity.Tools.SmtRefute: Leaf Replay Run
 Solidity.Typing: CanonTest CleanTail CleanTailFlow CleanTailRun Constructibility Fits HeredRun Reachability Sorts Soundness Tight TypedRunInv Values
 compiler 5260
