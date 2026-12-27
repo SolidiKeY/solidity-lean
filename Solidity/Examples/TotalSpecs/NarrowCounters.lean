@@ -1,20 +1,22 @@
 import Solidity.Examples.Benchmark.SolcVerify.OldExpr
 import Solidity.Examples.Benchmark.SolcVerify.OverflowSpec
-import Solidity.Examples.TotalSpecs.OZNonces
-import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.OZPausable
+import Solidity.Semantics.TryConditions
+import Solidity.Taclets.Loops.LoopRun
 
 /-!
 # Total specifications of counters of narrow and signed types
 
 The functions of the solc-verify ports `OldExpr` (an `int256` and a `uint40` counter) and
-`OverflowSpec` (two `uint8` counters).  `T x++;` at a narrow `T` elaborates to the
-increment and `require(x <= max);`, so each bound is the type's.  A call returns
+`OverflowSpec` (two `uint8` counters).  In these calls `x++;` at `uint8` or `uint40` elaborates to
+the increment and `require(x <= max);`, so each bound is the type's.  A call returns
 exactly where `requires` holds (at the diamond, exhaustion aside) and reverts elsewhere.
 
 `OldExpr`:
 * `increment_total`: `requires counter < 2^255 - 1 && counter2 < 2^40 - 1`, the owner kept.
 * `changeOwnerCorrect_total`, `changeOwnerIncorrect_total`: the caller is the owner; `true`.
-* `counter2_overflow`: the control, `counter2` at its maximum and `counter` at `0`.
+* `counter2_overflow`: the control, `counter2` at its maximum and `counter` at `0`; the self-call a
+  `try` catches ends in `Panic(0x11)`, and the caller goes on from the old state.
 
 `OverflowSpec`, with its invariant `x == y + 1`:
 * `inc_total`: `requires x < 255 && y < 255`; `inv_bound`: the invariant leaves only `x < 255`.
@@ -26,66 +28,7 @@ exactly where `requires` holds (at the diamond, exhaustion aside) and reverts el
 namespace Solidity.Examples.TotalSpecs.NarrowCounters
 
 open scoped Scoped
-open OZNonces (call_revertOnly cons_revertOnly)
-open Ownable2Step (revertSpec_ofGuard halt_cons halt_nil)
-
-/-- `l++;` halts only by a revert (`Prog.revOnly` leaves it out). -/
-theorem incDec_revertOnly {C : Contract} {Γ : Ctx} {p : PrimTy} (op : IncDec)
-    {hp} (l : OpLoc C Γ p) (σ : State C Γ) :
-    (Stmt.run σ (.incDec op hp l)).RevertOnly :=
-  (OpLoc.bumpT_revertOnly σ op l).bind fun _ => TRes.RevertOnly.ok _
-
-/-! ## A self-call `try` that returns
-
-The frame of `try this.f()` runs its own copy of `f`'s body, whose checks revert with
-`Panic(0x11)`'s data, so a total specification of `f();` does not speak of it. -/
-
-/-- A sequence ends if both parts do. -/
-theorem seq_ends {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {f : TStep C Γ Γ₁} {g : TStep C Γ₁ Γ₂}
-    (hf : ∀ σ, (f σ).Ends) (hg : ∀ σ, (g σ).Ends) (σ : State C Γ) : (TRun.seq f g σ).Ends := by
-  have h := hf σ
-  unfold TRun.seq
-  revert h
-  cases f σ with
-  | ok o => exact fun _ => (hg o.st).map _
-  | error e => exact fun h => ⟨fun h' => h.1 (by cases h'; rfl), fun h' => h.2 (by cases h'; rfl)⟩
-
-/-- A branch ends if both arms do. -/
-theorem ite_ends {C : Contract} {Γ Γ₁ Γ₂ : Ctx} (c : Val C Γ .bool) (h₁ : Ext Γ Γ₁)
-    {f : TStep C Γ Γ₁} (h₂ : Ext Γ Γ₂) {g : TStep C Γ Γ₂} (hf : ∀ σ, (f σ).Ends)
-    (hg : ∀ σ, (g σ).Ends) (σ : State C Γ) : (TRun.ite c h₁ f h₂ g σ).Ends := by
-  refine (Val.evalT_ends σ c).bind fun v => ?_
-  split
-  · exact (hf σ).bind fun _ => TRes.Ends.ok _
-  · exact (hg σ).bind fun _ => TRes.Ends.ok _
-
-/-- A self-call `try` whose callee ends and whose clauses are empty returns. -/
-theorem tryCall_returns {C : Contract} {Γ ps Γf κ : Ctx} (call : ExtCall C Γ) (code : CodeBinder κ)
-    (sargs : Args C Γ ps) (hs : Ext ps Γf) (sbody : TStep C ps Γf) (σ : State C Γ)
-    (h₀ : (call.addr.evalT σ).1 ≠ 0) (hself : (call.addr.evalT σ).1 = σ.tx.selfAddress.1)
-    (hb : ∀ τ, (sbody τ).Ends) :
-    ∃ o, TRun.tryCall (Γ₁ := Γ) call .nil .refl TRun.nil .refl TRun.nil code
-      .refl TRun.nil .refl TRun.nil sargs hs sbody true σ = .ok o := by
-  have hc : (TRun.call sargs (.rets Binders.nil.toRet) hs sbody σ).Ends := by
-    rw [TRun.call_eq]
-    exact (Args.evalT_revertOnly σ sargs).ends.bind fun _ => (hb _).bind fun _ => TRes.Ends.ok _
-  unfold TRun.tryCall
-  rw [if_neg h₀, if_pos (by simpa using hself)]
-  revert hc
-  cases TRun.call sargs (.rets Binders.nil.toRet) hs sbody σ with
-  | ok o => exact fun _ => ⟨_, rfl⟩
-  | error e =>
-    intro hc
-    cases e with
-    | revert => exact ⟨_, rfl⟩
-    | panic => exact ⟨_, rfl⟩
-    | diverge => exact absurd rfl hc.1
-    | exhausted => exact absurd rfl hc.2
-    | revertWith d =>
-      dsimp only
-      split
-      · exact ⟨_, rfl⟩
-      · split <;> exact ⟨_, rfl⟩
+open OZPausable (Reverting ofValidReverting call_reverting)
 
 namespace OldExpr
 
@@ -97,10 +40,7 @@ def correctCall : Fml OldExpr [] := dl!{ [ changeOwnerCorrect(n); ] true }
 def incorrectCall : Fml OldExpr [] := dl!{ [ changeOwnerIncorrect(n); ] true }
 
 /-- `increment`'s body halts only by a revert. -/
-theorem increment_revertOnly (σ : State OldExpr []) :
-    (Prog.run σ (call_part% 2 incrementCall)).RevertOnly :=
-  cons_revertOnly (incDec_revertOnly _ _) (cons_revertOnly (incDec_revertOnly _ _)
-    fun σ => Prog.run_revertOnly _ rfl σ) σ
+theorem increment_reverting : Reverting (call_part% 2 incrementCall) := by reverting
 
 /-- `requires counter < 2^255 - 1 && counter2 < 2^40 - 1; ensures counter ==
 \old(counter) + 1 && counter2 == \old(counter2) + 1; assignable counter, counter2;`, a
@@ -113,9 +53,8 @@ theorem increment_total :
       cdlIn![old, oldNet]{ find(storage, counter) = find(old, counter) + 1 ∧
         find(storage, counter2) = find(old, counter2) + 1 }
       cdlIn![old, oldNet]{ find(storage, owner) = find(old, owner) } := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 incrementCall) ?_,
-    revertSpec_ofGuard (args := call_part% 0 incrementCall) _ ?_ increment_revertOnly
-      fun _ _ h => h⟩ <;> (sol_symex; sol_close)
+  refine ofValidReverting (args := call_part% 0 incrementCall) increment_reverting ?_ ?_ <;>
+    (sol_symex; sol_close)
 
 /-- `requires msg.sender == owner; ensures owner == newOwner; assignable owner;`, a revert
 otherwise, of `function changeOwnerCorrect(address newOwner) { require(msg.sender ==
@@ -126,9 +65,8 @@ theorem changeOwnerCorrect_total :
       cdlIn![uint se1, old, oldNet]{ find(storage, owner) = se1 }
       cdlIn![uint se1, old, oldNet]{ find(storage, counter) = find(old, counter) ∧
         find(storage, counter2) = find(old, counter2) } := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 correctCall) ?_,
-    revertSpec_ofGuard (args := call_part% 0 correctCall) (.cons _ .nil) ?_
-      (fun σ => Prog.run_revertOnly _ rfl σ) (halt_cons halt_nil)⟩ <;> (sol_symex; sol_close)
+  refine ofValidReverting (args := call_part% 0 correctCall) (by reverting) ?_ ?_ <;>
+    (sol_symex; sol_close)
 
 /-- `requires true; ensures owner == newOwner; assignable owner;` of
 `function changeOwnerIncorrect(address newOwner) { owner = newOwner; }`. -/
@@ -154,11 +92,6 @@ theorem max_not_requires : ⊨ᶠ dl!{ (counter == 0 ∧ counter2 == 10995116277
       counter2 < 1099511627775) } := by
   sol_symex; sol_close
 
-/-- `counter2 += 2^40 - 1;` from the initial storage reaches the control's state. -/
-theorem to_max : ⊨ᶠ dl!{ (counter == 0 ∧ counter2 == 0) →
-    ⟨ counter2 += 1099511627775; ⟩ (counter == 0 ∧ counter2 == 1099511627775) } := by
-  sol_symex; sol_close
-
 /-- `increment();`, as a statement. -/
 def incrementStmt : Stmt OldExpr [] [] :=
   .call "increment" (call_part% 0 incrementCall) (call_part% 1 incrementCall)
@@ -173,51 +106,56 @@ theorem increment_reverts (σ : State OldExpr []) (h : ¬ holds σ cdlIn![]{
       counter2 < 1099511627775 }) : Stmt.run σ incrementStmt = .error .revert := by
   obtain ⟨e, he, -⟩ := increment_total.revert.call_reverts "increment"
     (args := call_part% 0 incrementCall) rfl h
-  have hr := call_revertOnly "increment" (call_part% 0 incrementCall)
-    (call_part% 1 incrementCall) increment_revertOnly σ e he
-  exact hr ▸ he
+  exact call_reverting "increment" (call_part% 0 incrementCall) (call_part% 1 incrementCall)
+    increment_reverting σ e he ▸ he
 
-/-- `try this.increment() { } catch { }` returns, from any contract address but `0`. -/
-theorem try_increment_returns (σ : State OldExpr []) (hs : σ.tx.selfAddress.1 ≠ 0) :
-    ∃ o, Prog.run σ tryIncrement = .ok o := by
-  have hc (c : Val OldExpr [] .bool) (b : List UInt8) (σ) :=
-    ite_ends c .refl .refl (f := TRun.nil) (g := TRun.seq (TRun.revertData [.bytes b]) TRun.nil)
-      (fun _ => TRes.Ends.ok _) (seq_ends (fun σ => by
-        show TRes.Ends (.error (THalt.ofData _))
-        unfold THalt.ofData
-        split <;> exact ⟨nofun, nofun⟩) fun _ => TRes.Ends.ok _) σ
-  have hi {p : PrimTy} (l : OpLoc OldExpr [] p) (σ) : (TRun.incDec .postInc l σ).Ends :=
-    (OpLoc.bumpT_ends σ _ l).bind fun _ => TRes.Ends.ok _
-  obtain ⟨o, ho⟩ := tryCall_returns (C := OldExpr)
-    ⟨.env .selfAddress rfl, "increment", [], .call, .unknown⟩ .none .nil .refl _ σ hs rfl
-    (seq_ends (hc _ _) (seq_ends (hi _) (seq_ends (hc _ _) (seq_ends (hi _)
-      (seq_ends (hc _ _) fun _ => TRes.Ends.ok _)))))
-  exact ⟨_, Prog.run_cons_ok (P := .nil) ho⟩
+/-- How the callee of a program's leading self-call `try` halts, if it does: its own body,
+entered from `σ`, before a clause is chosen. -/
+def calleeHalt {C : Contract} {Γ Γ' : Ctx} (σ : State C Γ) : Prog C Γ Γ' → Option THalt
+  | .cons (.tryCall _ rets _ _ _ _ _ sargs sbody _) _ =>
+    (TRun.call sargs (.rets rets.toRet) sbody.ext sbody.runR σ).halt?
+  | _ => none
 
-/-- After the `try` from the control's state both counters are the old ones. -/
-theorem try_increment_keeps : ⊨ᶠ dl!{ (counter == 0 ∧ counter2 == 1099511627775) →
-    [ try this.increment() { } catch { }; ] (counter == 0 ∧ counter2 == 1099511627775) } := by
-  sol_symex; sol_close
+/-- Where the callee ends in `Panic(0x11)`, the `try` catches it and returns the state before
+the call. -/
+theorem tryIncrement_caught (σ : State OldExpr []) (hs : σ.tx.selfAddress.1 ≠ 0)
+    (h : calleeHalt σ tryIncrement = some (.revertWith (Semantics.encodePanic 17))) :
+    ∃ o, Prog.run σ tryIncrement = .ok o ∧ o.st = σ := by
+  refine ⟨_, Prog.run_cons_ok (P := .nil) (o := ⟨σ, List.prefix_refl _⟩)
+    ((TRun.tryCall_eq_iff _ _ _ _ _ _ _ _ _ _ _ _).2 ?_), rfl⟩
+  unfold TRun.tryCondition
+  have hs' : ¬ (ExtCall.addr (C := OldExpr) (Γ := [])
+    ⟨.env .selfAddress rfl, "increment", [], .call, .unknown⟩ |>.evalT σ).1 = 0 := hs
+  rw [if_neg hs', if_pos (by rw [Bool.true_and]; exact decide_eq_true rfl)]
+  revert h
+  show (TRes.halt? (TRun.call _ _ _ _ σ) = _) → _
+  cases TRun.call _ _ _ _ σ with
+  | ok _ => exact nofun
+  | error e => intro h; cases h; rfl
 
-/-- **Control**: a state where `counter2` overflows and `counter` does not
-(`counter++;` alone meets its diamond): `increment();` reverts, and a caller that catches the revert
-goes on with the old `counter`. -/
+/-- The control's state: `owner == 0`, `counter == 0`, `counter2 == 2^40 - 1`, the contract
+at address `7`. -/
+def atMax : State OldExpr [] := { State.init OldExpr with
+  storage := .cons (.prim ⟨0, by decide⟩) (.cons (.prim ⟨0, by decide⟩)
+    (.cons (.prim ⟨1099511627775, by decide⟩) .nil))
+  tx := { selfAddress := ⟨7, by decide⟩ } }
+
+/-- **Control**: a state where `counter2` overflows and `counter` does not (`counter++;` alone
+meets its diamond).  `increment();` reverts; the self-call of `try this.increment() { } catch { }`
+ends in `Panic(0x11)`, and the `try` returns with the old `counter`. -/
 theorem counter2_overflow : ∃ σ : State OldExpr [],
     holds σ cdlIn![]{ counter == 0 ∧ counter2 == 1099511627775 } ∧
       holds σ dl!{ ⟨ counter++; ⟩ (counter == 1 ∧ counter2 == 1099511627775) } ∧
       Stmt.run σ incrementStmt = .error .revert ∧
+      calleeHalt σ tryIncrement = some (.revertWith (Semantics.encodePanic 17)) ∧
       ∃ o, Prog.run σ tryIncrement = .ok o ∧
         holds o.st cdlIn![]{ counter == 0 ∧ counter2 == 1099511627775 } := by
-  obtain ⟨τ, hτ⟩ := Benchmarks.AlwaysReverts.exists_of_diamond rfl (State.init OldExpr)
-    (to_max _ ⟨rfl, rfl⟩)
-  let σ : State OldExpr [] := { τ with tx := { selfAddress := ⟨7, by decide⟩ } }
-  have hσ : holds σ cdlIn![]{ counter == 0 ∧ counter2 == 1099511627775 } := hτ
-  obtain ⟨o, ho⟩ := try_increment_returns σ (show (7 : Int) ≠ 0 by decide)
-  have hk : Modality.box.afterRunTR _ (((Prog.run σ tryIncrement).map (·.st)).bind _) :=
-    (holds_modal_iff ..).1 (try_increment_keeps σ hσ)
-  rw [ho] at hk
-  exact ⟨σ, hσ, counter_alone_returns σ hσ, increment_reverts σ (max_not_requires σ hσ), o, ho,
-    hk.1⟩
+  have hσ : holds atMax cdlIn![]{ counter == 0 ∧ counter2 == 1099511627775 } := ⟨rfl, rfl⟩
+  have hc : calleeHalt atMax tryIncrement = some (.revertWith (Semantics.encodePanic 17)) := by
+    decide +kernel
+  obtain ⟨o, ho, hs⟩ := tryIncrement_caught atMax (by decide) hc
+  exact ⟨atMax, hσ, counter_alone_returns _ hσ, increment_reverts _ (max_not_requires _ hσ), hc,
+    o, ho, by rw [hs]; exact hσ⟩
 
 end OldExpr
 
@@ -230,10 +168,7 @@ def incCall : Fml Overflow [] := dl!{ [ inc(); ] true }
 def setCall : Fml Overflow [] := dl!{ [ set(); ] true }
 
 /-- `inc`'s body halts only by a revert. -/
-theorem inc_revertOnly (σ : State Overflow []) :
-    (Prog.run σ (call_part% 2 incCall)).RevertOnly :=
-  cons_revertOnly (incDec_revertOnly _ _) (cons_revertOnly (fun σ => Stmt.run_revertOnly _ rfl σ)
-    (cons_revertOnly (incDec_revertOnly _ _) fun σ => Prog.run_revertOnly _ rfl σ)) σ
+theorem inc_reverting : Reverting (call_part% 2 incCall) := by reverting
 
 /-- `requires x < 255 && y < 255; ensures x == \old(x) + 1 && y == \old(y) + 1;`, a revert
 otherwise, of `function inc() { x++; y++; }`. -/
@@ -243,8 +178,7 @@ theorem inc_total :
       cdlIn![old, oldNet]{ find(storage, x) = find(old, x) + 1 ∧
         find(storage, y) = find(old, y) + 1 }
       cdlIn![old, oldNet]{ true } := by
-  refine ⟨FunContract.ofValid' (args := call_part% 0 incCall) ?_,
-    revertSpec_ofGuard (args := call_part% 0 incCall) _ ?_ inc_revertOnly fun _ _ h => h⟩ <;>
+  refine ofValidReverting (args := call_part% 0 incCall) inc_reverting ?_ ?_ <;>
     (sol_symex; sol_close)
 
 /-- `requires true; ensures x == 0 && y == 255;` of `function set() { x = 0; y = 255; }`. -/
@@ -303,7 +237,7 @@ theorem counted_requires : ⊨ᶠ dl!{ ∀ uint k; ((x == k + 1 ∧ y == k) →
 theorem some_uintOf (m : Int) (h : PrimTy.uint.inRange m = true) : (if 0 ≤ m ∧
     m < 115792089237316195423570985008687907853269984665640564039457584007913129639936 then
     some (CloseS.uintOf m) else none) = some ⟨m, h⟩ :=
-  (if_pos (CloseS.uintRange ⟨m, h⟩)).trans (congrArg some (dif_pos h))
+  (CloseS.ofInt?_uint m).symm.trans (dif_pos h)
 
 /-- `inc`'s `ensures` leads from the `n`-th state to the next one. -/
 theorem counted_succ {σ τ : State Overflow []} {n : Nat} (h : Counted σ n) (hn : n < 254)
@@ -336,7 +270,7 @@ theorem counted_holds {σ : State Overflow []} {n : Nat} (h : Counted σ n) (hn 
 theorem inc_step {σ : State Overflow []} {n : Nat} (h : Counted σ n) (hn : n < 254) :
     ∃ o, Stmt.run σ incStmt = .ok o ∧ Counted o.st (n + 1) := by
   have hr := inc_total.normal σ (counted_holds h hn)
-  have hro := inc_revertOnly σ
+  have hro := inc_reverting σ
   revert hr hro
   show _ → _ → ∃ o, TRun.callFrom _ _ _ σ _ = .ok o ∧ _
   unfold TRun.callFrom
