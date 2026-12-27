@@ -72,7 +72,7 @@ theorem promise_capped : Derives (.preserve 1 [1] 1) := by reserve_obligation
 theorem settle_capped : Derives (.preserve 2 [1] 1) := by reserve_obligation
 /-- `fund(block.timestamp);` keeps `owed == 0`. -/
 theorem fund_zero : Derives (.preserve 0 [2] 2) := by reserve_obligation
-/-- `owed == 0` survives `promise` only with `reserve == owed`: nothing is left to promise. -/
+/-- `promise(block.timestamp);` keeps `owed == 0` when `reserve == owed` is assumed too. -/
 theorem promise_zero : Derives (.preserve 1 [2, 3] 2) := by reserve_obligation
 /-- `settle(block.timestamp);` keeps `owed == 0`. -/
 theorem settle_zero : Derives (.preserve 2 [2] 2) := by reserve_obligation
