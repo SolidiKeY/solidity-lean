@@ -391,8 +391,6 @@ private def top : Word := ⟨2 ^ 256 - 1, by decide +kernel⟩
 private def start {C : Contract} (s : Storage C) : State C [.old, .val .uint, .val .uint] :=
   { State.init C with
     storage := s, env := (s, one, two, ()), tx := { (State.init C).tx with msgSender := one } }
-private theorem saved {α : Type} {x : Option α} (d : α) (h : x.isSome = true) :
-    x = some (x.getD d) := by cases x; cases h; rfl
 private theorem ran {C : Contract} {Γ Δ : Ctx} {σ : State C Γ} {P : Prog C Γ Δ}
     (h : (Prog.run σ P).toBool = true) : ∃ o, Prog.run σ P = .ok o := by
   revert h; cases Prog.run σ P with
@@ -416,8 +414,9 @@ theorem unguarded_moves : ∃ (σ : State Unguarded [.old, .val .uint, .val .uin
     ubal.sum σ.storage = 1 ∧ ubal.sum o.st.storage = 1 := by
   obtain ⟨o, hr⟩ := ran (σ := start held) (P := sumCall[Unguarded]{ transfer }) (by decide +kernel)
   have h₁ : (Storage.init Unguarded).save uflag (.prim true) = some halted :=
-    saved _ (by decide +kernel)
-  have h₂ : halted.save (ubal.cell one) (.prim one) = some held := saved _ (by decide +kernel)
+    (Option.getD_of_ne_none (by decide +kernel) _).symm
+  have h₂ : halted.save (ubal.cell one) (.prim one) = some held :=
+    (Option.getD_of_ne_none (by decide +kernel) _).symm
   have hb : readWord held (ubal.cell one) = 1 := read_save h₂
   have hf : held.find uflag = some (.prim true) := by
     refine (Storage.find_save_frame ?_ h₂).trans (Storage.find_save_same h₁)
@@ -449,8 +448,9 @@ theorem sum_not_conserved : ∃ (σ : State ERC20Pausable [.old, .val .uint, .va
   obtain ⟨o, hr⟩ := ran (σ := start overfull) (P := sumCall[ERC20Pausable]{ transfer })
     (by decide +kernel)
   have h₁ : (Storage.init ERC20Pausable).save (bal.cell one) (.prim one) = some small :=
-    saved _ (by decide +kernel)
-  have h₂ : small.save (bal.cell two) (.prim top) = some overfull := saved _ (by decide +kernel)
+    (Option.getD_of_ne_none (by decide +kernel) _).symm
+  have h₂ : small.save (bal.cell two) (.prim top) = some overfull :=
+    (Option.getD_of_ne_none (by decide +kernel) _).symm
   have hz : readWord (Storage.init ERC20Pausable) (bal.cell one) = 0 := by decide +kernel
   have hy : readWord small (bal.cell two) = 0 := by decide +kernel
   refine ⟨start overfull, o, hr, ?_, fun e => ?_⟩
