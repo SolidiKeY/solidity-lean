@@ -8,8 +8,8 @@ import Solidity.Taclets.Loops.LoopRun
 # Total specifications of counters of narrow and signed types
 
 The functions of the solc-verify ports `OldExpr` (an `int256` and a `uint40` counter) and
-`OverflowSpec` (two `uint8` counters).  In these calls `x++;` at `uint8` or `uint40` elaborates to
-the increment and `require(x <= max);`, so each bound is the type's.  A call returns
+`OverflowSpec` (two `uint8` counters).  In these internal calls `x++;` at `uint8` or `uint40`
+elaborates to the increment and `require(x <= max);`, so each bound is the type's.  A call returns
 exactly where `requires` holds (at the diamond, exhaustion aside) and reverts elsewhere.
 
 `OldExpr`:
@@ -234,7 +234,7 @@ theorem counted_requires : ⊨ᶠ dl!{ ∀ uint k; ((x == k + 1 ∧ y == k) →
   sol_symex; sol_close
 
 /-- A `uint` sum in range, as a clause computes it. -/
-theorem some_uintOf (m : Int) (h : PrimTy.uint.inRange m = true) : (if 0 ≤ m ∧
+private theorem some_uintOf (m : Int) (h : PrimTy.uint.inRange m = true) : (if 0 ≤ m ∧
     m < 115792089237316195423570985008687907853269984665640564039457584007913129639936 then
     some (CloseS.uintOf m) else none) = some ⟨m, h⟩ :=
   (CloseS.ofInt?_uint m).symm.trans (dif_pos h)
