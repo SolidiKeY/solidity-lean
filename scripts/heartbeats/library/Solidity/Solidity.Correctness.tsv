@@ -35,6 +35,7 @@ Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements	36414	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators	1838	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed	11049	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting	5519	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.Encodings	20281	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.Reached	15620	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.ReachedV2	1762	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.Slices	4371	c06a57018b78f631
