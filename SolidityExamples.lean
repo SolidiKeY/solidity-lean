@@ -930,6 +930,7 @@ import Solidity.Examples.MutationKills.SemNondeterminism
 import Solidity.Examples.MutationKills.IrReader
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
+import Solidity.Examples.MutationKills.YulJsonChecks
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
