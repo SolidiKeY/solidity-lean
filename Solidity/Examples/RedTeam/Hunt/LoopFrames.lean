@@ -31,7 +31,7 @@ that a run of that very loop really changes something outside `F`, so the attack
 | 4. `push`, `pop`, `delete` | `Resized.push_frame`, `pop_frame`, `delete_frame`: the whole array; `refused`: none | `push_wrong`, `pop_wrong`, `delete_wrong` |
 | 5. Branch, internal call, nested loop | `Inner.branch_frame`, `call_frame`, `nested_frame`, `deep_frame` | `branch_wrong`, `call_wrong`; `nested_refused` with a `#guard` run |
 | 6. Condition or update | `Header.condition_frame`, `call_frame`, `update_frame` | `condition_wrong`, `call_wrong`, `update_wrong` |
-| 7. Keys equal only at run time | `EqualKeys.frame`, `not_apart` | `other_changes` |
+| 7. Keys equal only at run time | `EqualKeys.frame`, `not_apart` | no candidate; `other_changes`: the loop writes `balances[i]` |
 
 In these programs the elaborator moves the write of a condition or an update into the body (6).
 A condition of the scoped syntax is a value (`Val`), which cannot write.

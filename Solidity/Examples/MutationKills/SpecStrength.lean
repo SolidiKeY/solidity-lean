@@ -15,7 +15,8 @@ Four mutants of `checked` need no kill, being equal to it on all tables:
 
 Not covered here: mutants of the tool `scripts/spec-strength/spec-strength.mjs`, which
 `spec-strength.test.mjs` tests and no Lean check runs, and the same edit made to both
-`recorded` and `reported`, which only that test's generated-block comparison rejects.
+`recorded` and `reported`: that test's comparison with the generated block rejects it, `checked`
+only if a strong, weak (with a survivor) or vacuous row no longer remains.
 -/
 
 namespace Solidity.Examples.MutationKills.SpecStrength

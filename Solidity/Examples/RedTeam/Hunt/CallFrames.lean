@@ -63,9 +63,9 @@ local instance : InContract := ⟨Vault⟩
 
 variable {ps : Ctx}
 
-/-! ## The check and what it promises, for the program of a box -/
+/-! ## The check and what it promises, for the program of a modality -/
 
-/-- Whether the program in the box passes `assignable A`; `none` without a box. -/
+/-- Whether the program of a box or diamond passes `assignable A`; `none` for other formulas. -/
 def passes (A : LocSet Vault ps) : Fml Vault ps → Option Bool
   | .modal _ P _ _ => some (assigns (rs := []) A P)
   | _ => none
