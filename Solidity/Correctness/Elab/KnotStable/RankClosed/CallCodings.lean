@@ -22,10 +22,13 @@ nothing for the data of a custom error.
   it (`coding_default`); the prefix `erc` does not (`coding_clash`).
 * `named_stays`: the count never drops at `named`. Where the generated name is not counted,
   `captured_drops`: it drops at `captured` if the function value has a counted call, and
-  `captured_stays`: if not, it stays equal at one argument. So where the two clauses are known to
-  fail at `RankPotential.potential`, the count in front does not pay for them: `named_pair_fails` at
-  the callees outside the scope but `#callValue`, `captured_pair_fails` at the callees of cost one
-  in a scope without functions.
+  `captured_stays`: if not, it stays equal at one argument.
+* So the count in front of `RankPotential.potential` does not repair the failures of the two clauses
+  that are known there. Both witnesses are the one parent `f(f, x)`, whose function value is a name,
+  so has no counted call; nothing is claimed at other arguments. `named_pair_fails`: the
+  reserve of the pair fails for `f` outside the scope and not `#callValue`. `captured_pair_fails`:
+  the clause `captured` of the pair is false for `f` of cost one and not `#callValue`, where the
+  parent has no result and the scope is below the top and declares no function.
 * `pairFalls_outside`: under `Uncounted P sc`, at a parent that is `Outside`, the pair of the count
   and that potential needs nothing beyond `named` and `captured`, which are hypotheses. Without
   `Uncounted` other clauses can fail for the pair: `noRise_iff` says which names must not be counted.
@@ -316,15 +319,17 @@ theorem captured_stays {h e : RawExpr} {k : Nat} (generated : P sc (seName k) = 
   rcases res with _ | ⟨x, q⟩ <;>
     simp [count, candidateCall, peak, RawStmt.exprs, most, calls, callsList, generated, silent]
 
-/-- **The count does not pay for `named`**: in front of `RankPotential.potential`, the reserve still
-fails at every callee but `#callValue`, whatever is counted. -/
+/-- **The count does not pay for `named` at the parent `f(f, x)`**: in front of
+`RankPotential.potential` the reserve of that parent still fails, whatever is counted, for `f` outside
+the scope and not `#callValue`. -/
 theorem named_pair_fails {f : String} (h : Outside sc f c) (hf : f ≠ callValueName) (x : String) :
     ¬ CallBoundsV2 C (pair (count P) (potential C)) sc f [.name f, .name x] res w rn
       (pair (count P) (potential C) (.callRet f [.name f, .name x] res w t c rn sf) sc) := fun b =>
   Nat.ne_of_lt (CallLexLift.named_needs_drop h hf x b) (named_stays f _)
 
-/-- **Nor for `captured`**, at the callees of cost one, below the top of a scope without functions:
-the clause, as `CallBoundsV2` asks it of the parent `f(f, x)` without a result, is false. -/
+/-- **Nor for `captured` at the parent `f(f, x)` without a result**, below the top of a scope without
+functions, for `f` of cost one and not `#callValue`: the clause, as `CallBoundsV2` asks it of that
+parent, is false. At a function value with a counted call the count can drop (`captured_drops`). -/
 theorem captured_pair_fails (C : Contract) (P : ElabScope → String → Bool) {f : String}
     (hf : f ≠ callValueName) (low : ElabCallHeight.cost f = 1) (x : String) :
     let sc : ElabScope := { funs := [], top := false }
