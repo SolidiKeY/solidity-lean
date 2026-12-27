@@ -1,0 +1,39 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.Out.Hides.get_bool": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.Flags.hidden_top": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.Flags.Hidden.get_run": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.Flags.Hidden.inner": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.Flags.Hidden.loop_ne": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.Flags.Hidden.ofExt": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.Flags.Hidden.ofExt_ofExt": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.Flags.Hidden.over": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.Flags.Hidden.up_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.go_hidden": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags/Hidden.lean:Solidity.XLower.set_thin": [
+  "propext"
+ ]
+}

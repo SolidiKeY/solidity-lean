@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Sqrt.lean` | Babylonian `Math.sqrt` (port in `Examples/Benchmark/MathLib/Sqrt.lean`): `newton_ge` and `sq_le_of_newton`, the floor-division laws of the Newton step over `Nat`; `spec_sqrt`, the port's target from its three loop leaves. |
