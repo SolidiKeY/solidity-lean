@@ -1,4 +1,9 @@
 {
+ "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.callFirst_call_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/CallPatternClients/TokenWithdraw.lean:Solidity.Examples.CallPatternClients.TokenWithdraw.callFirst_exact": [
   "Classical.choice",
   "Quot.sound",
