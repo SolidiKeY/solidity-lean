@@ -104,7 +104,8 @@ def renamedSurface := (spliced[C] (lowered control) : Prog C [] _)
 
 /-- The quantified clauses of the first loop that a run of the sequence reaches from `σ`, in at most
 `k` statements, said of the state it is reached in, as the loop rules read them (`LoopQ.toFml`);
-`none` when the run reaches no loop with an invariant. -/
+`none` when the run reaches no loop with an invariant. A block is entered for good: what follows it
+in the sequence is not searched. -/
 def atLoop {C : Contract} : Nat → {Γ Γ' : Ctx} → State C Γ → Prog C Γ Γ' → Option Prop
   | k + 1, _, _, σ, .cons s P =>
     match s with
@@ -131,7 +132,7 @@ theorem capturedSurface_false : ∃ φ, atLoop 9 (State.init C) capturedSurface 
   ⟨_, rfl, fun h => by cases h _ (.head _) (Examples.SurfaceElab.seedPrim 6 .uint)⟩
 
 /-- Whether the first call's body starts with a loop of one quantified clause, whose comparison
-reads its bound variable on the left. -/
+reads its bound variable on the left. As in `atLoop`, what follows a block is not searched. -/
 def readsBound : Nat → {Γ Γ' : Ctx} → Prog C Γ Γ' → Bool
   | k + 1, _, _, .cons s P =>
     match s with

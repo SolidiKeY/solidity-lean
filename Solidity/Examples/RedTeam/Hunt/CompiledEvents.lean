@@ -22,8 +22,10 @@ can differ (`outside_fits`). Three of the repository's emitters are compared wit
 * **Failure** (`FailurePaths.Parametric.compile`). It claims exact revert bytes
   (`selected_correct`) if the payload fits and two stack slots are free, for literal failures and
   `bool`-literal custom errors only.
-* **Call** (`SourceCallProducerV2.code`). It claims the callee's data in the return buffer, the
-  stack as it was before the call, and the journaled call, not a revert of the caller.
+* **Call** (`SourceCallProducerV2.code`). For a calldata shorter than `2^256` bytes it claims the
+  stack as it was before the call and, if the balance covers the value, the callee's data in the
+  return buffer and the journaled call; if not, an empty buffer and no journal entry. It claims no
+  revert of the caller.
 
 | Form | Core | Failure or Call |
 |---|---|---|

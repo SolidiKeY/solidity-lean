@@ -60,7 +60,9 @@ which stand in for it. Point 1: index 0 is the leftmost byte, and index `N` reve
 `Panic(0x32)`; the lost data is a documented limit) or, as a literal, is refused by both. Point 2:
 `bytesN` is cut and padded on the right, an integer of the same width keeps its number. Point 3:
 `bytes` is cut or zero-padded on the right. Point 4: a shift drops the bits that leave the `N`
-bytes, a comparison and a mask pad the shorter side on the right. Point 5: the other bytes stay.
+bytes, a comparison and a mask pad the shorter side on the right. Point 5: in the
+4-byte values the other bytes stay; in the 40-byte one the two next to the writes do, and the
+Keccak-256 digest is that of the expected text.
 Point 6: an empty part adds nothing. Point 7: equal bounds up to the length give an empty slice, the
 other bounds revert, and a slice of a slice is checked against the inner length. Point 8: the
 escapes `\n`, `\r`, `\t`, `\\`, `\"`, `\'` and `\u00e9`, `hex"…"`, and text that is not ASCII, by
@@ -205,7 +207,8 @@ theorem storage_write_short : Sees ok sol[C]{
     assert(st.length == 4 && st[0] == "a" && st[1] == "b" && st[2] == "Y" && st[3] == "d"); } := by
   run_bytes
 
-/-- Around the end of the first word of a long value; the hash reads every byte. -/
+/-- Around the end of the first word of a long value: the four bytes there and the digest of the
+whole value, not each byte. -/
 theorem storage_write_long : Sees ok sol[C]{
     st = "0123456789012345678901234567890123456789"; st[31] = "X"; st[32] = "Y";
     assert(st.length == 40 && st[30] == "0" && st[31] == "X" && st[32] == "Y" && st[33] == "3");

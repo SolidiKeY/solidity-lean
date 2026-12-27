@@ -371,8 +371,8 @@ theorem torn_sound : circularHonest.SoundAtOracle torn .legacy Artifact.empty ()
     intro h
     cases h
 
-/-- Refuted where no oracle is read: completed runs of a sound target agree if both
-resources are admissible. -/
+/-- Refuted where no oracle is read and any two source resources are comparable (`total`):
+completed runs of a sound target agree if both target resources are admissible. -/
 theorem blind_agree {L : SplitSpec} {p : L.Prog} (hb : L.OracleBlind p)
     (total : ∀ r r' : L.Res, L.resLE.le r r' ∨ L.resLE.le r' r) {T : OracleTarget} {q : Pipeline}
     {art : Artifact} {e : L.Env} (h : L.SoundAtOracle T q art p e) {r r' : T.Res}
@@ -389,7 +389,8 @@ theorem blind_agree {L : SplitSpec} {p : L.Prog} (hb : L.OracleBlind p)
   · exact ((L.consistent _ p e _ _ hle).final_eq (by rw [e₁]; exact ho)).symm
   · exact (L.consistent _ p e _ _ hle).final_eq (by rw [e₂]; exact ho')
 
-/-- It applies to the source at every program. -/
+/-- It applies to the source at every program: its resources are numbers, so `total` is
+`Nat.le_total`. -/
 theorem source_agree {E : Source.Env} (P : SrcProg E) {T : OracleTarget} {q : Pipeline} {art : Artifact}
     {e : SessionEnv} (h : (sourceSplit E).SoundAtOracle T q art P e) {r r' : T.Res}
     (hr : T.Admissible r) (hr' : T.Admissible r') {o o' : Outcome}

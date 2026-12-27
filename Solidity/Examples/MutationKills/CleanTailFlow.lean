@@ -38,9 +38,9 @@ theorem callRec_refused {C : Contract} {Γ Γ₁ Γ₂ ps rs : Ctx} (f : Name) (
     (P : Prog C Γ₁ Γ₂) :
     (Prog.cons (.callRec f d args ret body) P).exposesNoneFlow = false := rfl
 
-/-- The goal is the soundness of the flow check alone: its other half, that the check
-accepts what `exposesNone` does, is `Prog.exposesNoneFlow_of_exposesNone`.  This does
-not prove the goal. -/
+/-- The goal has two halves: the flow check accepts what `exposesNone` does, and it is
+sound.  The first is the theorem `Prog.exposesNoneFlow_of_exposesNone`, so the goal is
+equivalent to the second.  This does not prove the goal. -/
 theorem goal_iff_sound : Goals.cleanTailFlowCheck ↔
     ∀ {C : Contract} {Γ Γ' : Ctx} (P : Prog C Γ Γ'), P.exposesNoneFlow = true →
       ∀ σ : State C Γ, σ.storage.CleanTail → Γ.hasAlias = false →
