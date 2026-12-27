@@ -402,6 +402,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/BackendCalldataPackets.lean` | [mutation-kills-backend-calldata-packets.md](examples.d/mutation-kills-backend-calldata-packets.md) |  |
+| `Examples/MutationKills/BackendSmallAreas.lean` | [mutation-kills-backend-small-areas.md](examples.d/mutation-kills-backend-small-areas.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
