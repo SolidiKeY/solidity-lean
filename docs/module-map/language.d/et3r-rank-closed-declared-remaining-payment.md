@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPayment.lean` | `captured_payment` and `memoryChain_payment` compute the loop charge, with guarded rises at `#sliceCopy` in `captured_rises` and `memoryChain_rises`. The two middle lifts use local coding and loop cutoffs. |
