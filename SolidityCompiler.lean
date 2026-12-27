@@ -638,6 +638,7 @@ import Solidity.Lowering.V08.TupleCallable
 import Solidity.Lowering.V08.UnsignedUpdateCallable
 import Solidity.Lowering.V08.WordCastCallable
 import Solidity.Lowering.V08.WorldContextComposition
+import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Optimizer.RoadmapComposition
