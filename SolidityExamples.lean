@@ -1008,6 +1008,7 @@ import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Hunt.ReentrancyGuards
 import Solidity.Examples.RedTeam.Hunt.CallSummaries
 import Solidity.Examples.RedTeam.Hunt.InheritanceOverrides
+import Solidity.Examples.RedTeam.Hunt.ContractLifetime
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
