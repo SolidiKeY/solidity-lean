@@ -1414,6 +1414,7 @@ import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Benchmarks
+import Solidity.Examples.TotalSpecs.BinarySearch
 import Solidity.Examples.TotalSpecs.BitMap
 import Solidity.Examples.TotalSpecs.BondingCurve
 import Solidity.Examples.TotalSpecs.BubbleSort
