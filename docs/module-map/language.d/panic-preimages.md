@@ -1,0 +1,2 @@
+| `Correctness/Panic/Preimages.lean` | Overview of the storage preimages of a panic-carrying run, its limits and axiom pins. |
+| `Correctness/Panic/Preimages/Slots.lean` | `Listed` (every word that differs between two storages has its hash inputs among the slots) for the storage operations and the slots their observers list: `listed_write`, `listed_delete`, `listed_word`, `listed_pop`, `listed_push`. |
