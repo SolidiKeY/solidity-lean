@@ -4,34 +4,24 @@ import Solidity.Lowering.P9.InferenceCuts
 /-!
 # The wide binding of the v3 session lift at `diagramV4`
 
-Can `Solidity.Goals.sessionLiftV3DiagramV4` hold? It does, and only because its
-premises never hold together; the binding itself is refuted.
+`diagramV4` associates no run whose output context or fresh names differ from the
+request's (`mismatch_unassociated`). An empty body is produced in every context
+under every names (`run_production`), for `contract C { function f() internal {} }`.
+So `BodiesBound diagramV4` fails for it (`not_bodiesBound`), and `BodiesBoundV3`
+does not ask about such a run (`run_excluded`).
 
-**The binding fails.** `diagramV4` associates no run whose output context or
-fresh names differ from the request's (`mismatch_unassociated`). An empty body
-is produced in every context under every names (`run_production`), for
-`contract C { function f() internal {} }`. So `BodiesBound diagramV4` fails for
-it (`not_bodiesBound`), and `BodiesBoundV3` does not ask about such a run
-(`run_excluded`).
+The contract meets `Origin` and `Accepted` (`origin`, `accepted`). It does not meet
+`Compilation.Names`: no elaborated program does (`not_names` in
+`SessionLiftV4/FromElabTotal.lean`), since `SrcFun` ranges over every
+`Source.Decl`, not only the program's.
 
-**The goal is not refuted.** The contract meets `Origin` and `Accepted`
-(`origin`, `accepted`), but no compilation of any elaborated program meets
-`Compilation.Names` (`not_names`): `SrcFun` ranges over every `Source.Decl`, not
-only the program's, `Source.progOf` elaborates an empty function of any name,
-declared or not, and a contract has finitely many function names. Hence `SessionLiftV3 D` and `SessionLiftV4 D` hold
-for every `D` with no content (`sessionLiftV3_vacuous`, `sessionLiftV4_vacuous`),
-at `diagramV4` too (`sessionLiftV3DiagramV4_vacuous`,
-`sessionLiftV4DiagramV4_vacuous`). These theorems do not have the names the goals
-register: whether a vacuous statement closes a goal is not decided here.
-
-**With `Names` read over the program's own declarations** (`declared`):
+With `Names` read over the program's own declarations (`declared`):
 
 * the v3 lift at `diagramV4` is false, even if its conclusion is only the binding
   of declared functions (`not_declaredLiftV3`);
 * `BodiesBoundV3 D` still fails, for every `D` (`not_bodiesBoundV3`): `SrcFun`
   also supplies an undeclared `f(bool)`, whose local has no slot in the run's
-  empty context. So a repair has to restrict `SrcFun`, not only `Names`; whether
-  that suffices is not examined here.
+  empty context. So restricting `Names` alone is not enough.
 -/
 
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding
@@ -193,10 +183,6 @@ theorem run_production {E : Source.Env} (rb : Source.RBody E) (Γ : Ctx) (names 
 
 theorem run_accepted (Γ : Ctx) (names : List Var) : Accepted (run Γ names) := .nil
 
-/-- The request's context and names are empty. -/
-theorem run_context {E : Source.Env} (rb : Source.RBody E) (Γ : Ctx) (names : List Var) :
-    (request (bodyAt rb) (run Γ names)).context = [] := rfl
-
 /-- The run in a nonempty context, or under a nonempty list of names, has no association. -/
 theorem run_unassociated {E : Source.Env} (rb : Source.RBody E) {Γ : Ctx} {names : List Var}
     (h : Γ ≠ [] ∨ names ≠ []) (m : ContextMap (bodyAt rb).ctx (run Γ names).Γ) :
@@ -241,8 +227,8 @@ theorem not_declaredBound (h : Source.elaborate (Source.resolveUnit { pipeline }
   have mem : declOf "C" "f" .nil ∈ el.res.env.decls := by
     rw [(elaborated h).1, unit_decls]
     exact .tail _ (.head _)
-  obtain ⟨m, assoc⟩ := bound _ rb (srcFun_declared.mpr ⟨mem, src⟩) _ _ _ _ _ (run [.val .bool] []) rfl site_calls
-    (run_production rb _ _) (run_accepted _ _)
+  obtain ⟨m, assoc⟩ := bound _ rb (srcFun_declared.mpr ⟨mem, src⟩) _ _ _ _ _
+    (run [.val .bool] []) rfl site_calls (run_production rb _ _) (run_accepted _ _)
   exact run_unassociated rb (.inl (List.cons_ne_nil _ _)) m assoc
 
 /-- **`BodiesBound diagramV4` fails** for the contract and its elaborated program. -/
@@ -265,7 +251,7 @@ theorem run_excluded {E : Source.Env} (rb : Source.RBody E) {Γ : Ctx} {names : 
       (run Γ names).output.names = (request (bodyAt rb) (run Γ names)).context.names) :=
   fun placed => h.elim (· placed.1) (· placed.2)
 
-/-! ## (4) `Origin` holds, `Compilation.Names` never does -/
+/-! ## (4) `Origin` and `Accepted` hold -/
 
 theorem accepted :
     letI : FreshNames := productionNames
@@ -294,53 +280,6 @@ theorem origin {pipeline : Roadmap.Pipeline} {el : Source.Elaborated}
     exact .mk (List.mem_singleton.mpr rfl) ⟨rfl, rfl, rfl, rfl, .nil⟩
   · intro env F input hF
     simp only [comp, entryOf, Source.Glob.pickFn, hF, srcProgOf, exposed, List.find?_nil]
-
-/-- A finite list of names misses one. -/
-theorem exists_unused (names : List String) : ∃ x, x ∉ names := by
-  have le : ∀ (l : List String), ∀ x ∈ l, x.length ≤ (l.map String.length).sum := by
-    intro l
-    induction l with
-    | nil => exact fun _ h => nomatch h
-    | cons y l ih =>
-      intro x h
-      simp only [List.map_cons, List.sum_cons]
-      rcases List.mem_cons.mp h with rfl | h
-      · omega
-      · have := ih x h
-        omega
-  refine ⟨String.mk (List.replicate ((names.map String.length).sum + 1) 'a'), fun mem => ?_⟩
-  have := le names _ mem
-  simp only [String.length, List.length_replicate] at this
-  omega
-
-/-- **What blocks the refutation**: no compilation has a raw function for every
-Source function of an elaborated program, whatever its unit and main contract. -/
-theorem not_names {r : Source.Resolution} {el : Source.Elaborated}
-    (h : Source.elaborate r = some el) (fixed : Roadmap.Fixed) (main : String)
-    (c : Compilation) : ¬ c.Names (srcProgOf el fixed main) := by
-  intro names
-  obtain ⟨x, unused⟩ := exists_unused (c.C.funs.map (·.1))
-  obtain ⟨rb, src, _⟩ := srcFun_of h fixed main x (ps := .nil) rfl
-  obtain ⟨fd, mem⟩ := names.1 _ rb src
-  exact unused (List.mem_map_of_mem (f := (·.1)) mem)
-
-/-- The v3 lift holds for every diagram, vacuously: its premise `Names` is never met. -/
-theorem sessionLiftV3_vacuous [FreshNames] (D : Diagram) : SessionLiftV3 D :=
-  fun _ _ _ fixed main c h _ names _ => (not_names h fixed main c names).elim
-
-/-- The v4 lift holds for every diagram, vacuously. -/
-theorem sessionLiftV4_vacuous [FreshNames] (D : Diagram) : SessionLiftV4 D :=
-  sessionLiftV4_of D (sessionLiftV3_vacuous D)
-
-/-- The goal's statement, vacuously. It is not refutable. -/
-theorem sessionLiftV3DiagramV4_vacuous : Goals.sessionLiftV3DiagramV4 :=
-  letI : FreshNames := productionNames
-  sessionLiftV3_vacuous diagramV4
-
-/-- The v4 goal's statement, vacuously. -/
-theorem sessionLiftV4DiagramV4_vacuous : Goals.sessionLiftV4DiagramV4 :=
-  letI : FreshNames := productionNames
-  sessionLiftV4_vacuous diagramV4
 
 /-! ## Names over the program's own declarations -/
 
@@ -410,10 +349,6 @@ theorem not_bodiesBoundV3 (D : Diagram) {pipeline : Roadmap.Pipeline} {el : Sour
 #guard_msgs (whitespace := lax) in #print axioms run_excluded
 /-- info: 'Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding.origin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms origin
-/-- info: 'Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding.sessionLiftV3DiagramV4_vacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms sessionLiftV3DiagramV4_vacuous
-/-- info: 'Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding.sessionLiftV4DiagramV4_vacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms sessionLiftV4DiagramV4_vacuous
 /-- info: 'Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding.not_declaredLiftV3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms not_declaredLiftV3
 /-- info: 'Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding.not_bodiesBoundV3' depends on axioms: [propext, Classical.choice, Quot.sound] -/

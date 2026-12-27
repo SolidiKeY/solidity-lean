@@ -3,6 +3,8 @@
 Cert	13665	c06a57018b78f631
 Extension.IntrinsicRun	7585	c06a57018b78f631
 Extension.LocalArithmetic	12179	c06a57018b78f631
+Extension.LocalNot	10300	c06a57018b78f631
+Extension.LocalSequence	5062	c06a57018b78f631
 Extension.StoragePaths	12558	c06a57018b78f631
 Langs	1044	c06a57018b78f631
 Layout	3186	c06a57018b78f631

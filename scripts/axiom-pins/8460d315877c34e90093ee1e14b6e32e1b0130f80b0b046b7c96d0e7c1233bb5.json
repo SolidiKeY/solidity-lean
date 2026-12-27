@@ -23,15 +23,5 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
- ],
- "Solidity/Correctness/Lowering/Sim/SessionLiftV4/WideBinding.lean:Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding.sessionLiftV3DiagramV4_vacuous": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Lowering/Sim/SessionLiftV4/WideBinding.lean:Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding.sessionLiftV4DiagramV4_vacuous": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
  ]
 }

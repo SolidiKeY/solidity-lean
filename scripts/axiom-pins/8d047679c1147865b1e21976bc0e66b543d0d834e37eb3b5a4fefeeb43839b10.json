@@ -1,0 +1,72 @@
+{
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.acceptance_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.becomeRichest_proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.becomeRichest_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.distinct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.enter_commits_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.first_bid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.funds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.funds_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.ledger": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.old_is_contract": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.run_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.same": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/SendContract.lean:Solidity.Examples.TotalSpecs.SendContract.threshold_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
