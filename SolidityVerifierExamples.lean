@@ -659,7 +659,6 @@ import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StaticDispatch
-import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.SwcWallet
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.TokenERC20

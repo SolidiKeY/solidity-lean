@@ -3,6 +3,7 @@ import Solidity.Examples.Benchmark.Inheritance.UsingFor
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.OZNonces
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
+import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Taclets.Loops.LoopRun
 
 /-!
@@ -38,16 +39,16 @@ theorem baseBase_total {Γ : Ctx} :
       cdlIn![uint se1, old, oldNet]{ true } := by
   let args : Args Derived Γ [.val .uint] :=
     .snoc .nil .uint (.fresh "se" 1) (.simple (.lit 0 rfl))
-  refine ⟨FunContract.ofValid' (args := args) ?_, fun σ h => absurd trivial h⟩
+  refine StorageMapping.ofValidTrue (args := args) ?_
   sol_symex; sol_close
 
 /-- `requires true; ensures \result == m_a; assignable \nothing;` of `getA() { return m_a; }`. -/
 theorem getA_total :
-    TotalSpec (call_part% 1 getACall) (call_part% 2 getACall)
-      cdlIn![]{ true }
+    TotalSpec (call_part% 1 getACall) (call_part% 2 getACall) .tt
       cdlIn![old, oldNet, uint res]{ res = find(storage, m_a) }
       cdlIn![old, oldNet, uint res]{ find(storage, m_a) = find(old, m_a) } := by
-  refine TotalSpec.ofValid' (args := call_part% 0 getACall) ?_ ?_ <;> (sol_symex; sol_close)
+  refine StorageMapping.ofValidTrue (args := call_part% 0 getACall) ?_
+  sol_symex; sol_close
 
 /-- A square fits in `uint256` exactly below `2^128`. -/
 theorem square_fits {n : Int} (h : 0 ≤ n) :
