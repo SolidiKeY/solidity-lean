@@ -663,7 +663,6 @@ import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
 import Solidity.Semantics.Surface.Annotations
 import Solidity.Semantics.Surface.Congruence
-import Solidity.Semantics.Surface.LoopInvariant
 import Solidity.Semantics.Surface.LowerCorrect.ForSource
 import Solidity.Semantics.Surface.LowerCorrect.Shape
 import Solidity.Semantics.Surface.LowerCorrect.Top
