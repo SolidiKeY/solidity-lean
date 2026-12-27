@@ -300,7 +300,7 @@ def moveOut (σ : Entry) (pre post : TokenLedger) (credit : Nat) : TokenMove :=
 theorem returned {σ : Entry} {τ} (h : exchanged σ = .ok τ) :
     Booked (amount σ).val σ.storage τ.storage := by
   rcases exchange_run σ with ⟨_, t, hb, e⟩ | ⟨_, e⟩ <;> rw [e] at h <;> cases h; exact hb
-/-- `tokenA` alone, its ledger held fixed by the second call: the balance still covers `bookedA`. -/
+/-- `tokenA` alone, its ledger held fixed by the second call: a return keeps `bookedA` covered. -/
 theorem tokenA_covered (σ : Entry) {a₀ a₁ a₂ : TokenLedger} {c : Nat}
     (before : readWord σ.storage bookedA ≤ a₀ (self σ)) :
     ProtocolProof [(moveIn σ a₀ a₁ c).accountingPremise, (moveIn σ a₀ a₁ c).feePremise,
@@ -310,7 +310,7 @@ theorem tokenA_covered (σ : Entry) {a₀ a₁ a₂ : TokenLedger} {c : Nat}
   have m : a₁ (self σ) = a₀ (self σ) + (amount σ).1.toNat :=
     (moveIn σ a₀ a₁ c).mirror_in _ rfl (by simp only [List.forall_mem_cons]; exact ⟨m, fee, nofun⟩)
   have := PrimTy.uint_nonneg (amount σ); rw [(returned h).a, held, m]; omega
-/-- `tokenB` alone, its ledger held fixed by the first call: the balance still covers `bookedB`. -/
+/-- `tokenB` alone, its ledger held fixed by the first call: a return keeps `bookedB` covered. -/
 theorem tokenB_covered (σ : Entry) {b₀ b₁ b₂ : TokenLedger} {c : Nat}
     (before : readWord σ.storage bookedB ≤ b₀ (self σ)) :
     ProtocolProof [⟨.balanceAccounting, b₁ = b₀⟩, (moveOut σ b₁ b₂ c).accountingPremise]
@@ -332,7 +332,7 @@ def tokenPremises (σ : Entry) (a b : Nat) (L₀ L₁ L₂ : Ledgers) (c d : Nat
   [(moveIn σ (L₀ a) (L₁ a) c).accountingPremise, (moveIn σ (L₀ a) (L₁ a) c).feePremise,
     ⟨.balanceAccounting, OnlyMoves a L₀ L₁⟩,
     (moveOut σ (L₁ b) (L₂ b) d).accountingPremise, ⟨.balanceAccounting, OnlyMoves b L₁ L₂⟩]
-/-- **Two different tokens**: both balances stay at least the booked amounts. -/
+/-- **Two different tokens**: a return keeps both balances at least the booked amounts. -/
 theorem tokens_covered (σ : Entry) {a b : Nat} {L₀ L₁ L₂ : Ledgers} {c d : Nat}
     (ha : addr σ.storage tokenA = a) (hb : addr σ.storage tokenB = b) (ne : a ≠ b)
     (before : Covered (self σ) σ.storage L₀) : ProtocolProof (tokenPremises σ a b L₀ L₁ L₂ c d)
@@ -344,7 +344,7 @@ theorem tokens_covered (σ : Entry) {a b : Nat} {L₀ L₁ L₂ : Ledgers} {c d 
       (by simp only [List.forall_mem_cons]; exact ⟨m₁, fee, only₂ _ ne, nofun⟩) τ h,
     tokenB_covered σ (b₂ := L₂ (addr σ.storage tokenB)) before.2
       (by simp only [List.forall_mem_cons]; exact ⟨only₁ _ ne.symm, m₂, nofun⟩) τ h⟩
-/-- **One token at both addresses**: a balance that covers the sum of the amounts still does. -/
+/-- **One token at both addresses**: a balance that covers the sum still does after a return. -/
 theorem same_token_covered (σ : Entry) {a : Nat} {L₀ L₁ L₂ : Ledgers} {c d : Nat}
     (ha : addr σ.storage tokenA = a) (hb : addr σ.storage tokenB = a)
     (before : readWord σ.storage bookedA + readWord σ.storage bookedB ≤ L₀ a (self σ)) :
@@ -442,7 +442,7 @@ theorem same_token_not_covered : ∃ (L₀ L₁ L₂ : Ledgers) (c d : Nat) (τ 
 /-- `exchangeSwallowing`'s second call. -/
 def swallow : Stmt Exchange Frame Frame :=
   .tryCall pay.ext SafeCall.okBinder .nil .nil .none .nil .nil .nil .nil false
-/-- If the second call replies `false` or reverts, `exchangeSwallowing` still books and returns. -/
+/-- After `Pulls`, a second call that replies `false` or reverts is ignored: both amounts booked. -/
 theorem swallowing_returns (σ : Entry) (first : Pulls strictAccepts σ) {r : ExtResult}
     (second : pay.outcome (atPay σ) = some r)
     (fails : (∃ ws, r = .ok (⟨0, rfl⟩ :: ws)) ∨ ∀ d, r ≠ .ok d) :
@@ -471,7 +471,7 @@ theorem swallowing_returns (σ : Entry) (first : Pulls strictAccepts σ) {r : Ex
 premise. The payment reverts, so `L₁` is final if a reverted call moves nothing (assumed, not
 proved). `exchangeSwallowing(1)` returns with both amounts booked; `exchange(1)` reverts. -/
 theorem caller_paid_for_nothing : ∃ (w : World Exchange) (tx : TTx) (τ : Entry) (L₀ L₁ : Ledgers),
-    let σ := entered w ⟨1, rfl⟩ tx; Lifetime.Reachable system w ∧
+    let σ := entered w ⟨1, rfl⟩ tx; Lifetime.Reachable system w ∧ w.accepts tx ∧
     addr σ.storage tokenA = 7 ∧ addr σ.storage tokenB = 8 ∧
     pay.outcome (atPay σ) = some (.other []) ∧
     (moveIn σ (L₀ 7) (L₁ 7) 1).Accounting ∧ (moveIn σ (L₀ 7) (L₁ 7) 1).FeeFree ∧ OnlyMoves 7 L₀ L₁ ∧
@@ -482,8 +482,8 @@ theorem caller_paid_for_nothing : ∃ (w : World Exchange) (tx : TTx) (τ : Entr
   obtain ⟨⟨t, bk, e⟩, r⟩ := swallowing_returns _ (by decide +kernel) second (.inr nofun)
   exact ⟨deployed ⟨7, rfl⟩ ⟨8, rfl⟩ ⟨1, rfl⟩, _, _, fun _ => holding 1 1,
     fun z => if z = 7 then holding 0 2 else holding 1 1, deployed_reachable (by decide +kernel),
-    by decide +kernel, by decide +kernel, second, sample_moves.1, rfl, fun z hz => if_neg hz, e, bk,
-    rfl, rfl, rfl, r⟩
+    by unfold World.accepts; decide +kernel, by decide +kernel, by decide +kernel, second,
+    sample_moves.1, rfl, fun z hz => if_neg hz, e, bk, rfl, rfl, rfl, r⟩
 /-- The results above, for one axiom pin. -/
 theorem results : type_of% @exchange_outcome ∧ type_of% @exchange_step ∧
     type_of% @second_failure_undoes ∧ type_of% deployed_exchanges ∧ type_of% @tokens_covered ∧
