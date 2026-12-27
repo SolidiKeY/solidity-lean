@@ -1,0 +1,16 @@
+{
+ "Solidity/Examples/ElabTotal/DeclaredCallValue.lean:Solidity.ElabKnotLaws.CallArm.declaredCallValue_of_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/DeclaredCallValue.lean:Solidity.ElabKnotLaws.CallArm.DeclaredCallValue.no_conflict": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/DeclaredCallValue.lean:Solidity.ElabKnotLaws.CallArm.elabCallRetCore_callValue_no_fnDispatch": [
+  "Quot.sound",
+  "propext"
+ ]
+}

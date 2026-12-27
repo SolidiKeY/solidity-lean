@@ -1,8 +1,8 @@
 import Solidity.Calculus.LabelledOld.Entry
 import Solidity.Calculus.LabelledOld.Inductive
 import Solidity.Calculus.Closers
-import Solidity.Calculus.TotalSpec.Basic
 import Solidity.Examples.LabelledOld.Programs
+import Solidity.Examples.TotalSpecs.AllowanceDelta
 
 /-!
 # A variable changed for a while and then restored
@@ -217,23 +217,10 @@ theorem contract_total :
 
 /-- A run halts only by a revert. -/
 theorem revert_only (σ : State Till Params) : (Prog.runSt σ program.erase).RevertOnly := by
-  have hs : ∀ {Γ Γ' : Ctx} (s : Stmt Till Γ Γ') (P : Prog Till Γ' Locals),
-      (∀ σ, (Stmt.run σ s).RevertOnly) → (∀ σ, (Prog.runSt σ P).RevertOnly) →
-      ∀ σ, (Prog.runSt σ (.cons s P)).RevertOnly := fun s P hs hP σ => by
-    rw [Prog.runSt_cons]
-    exact ((hs σ).map' _).bind hP
-  have ha : ∀ {Γ : Ctx} (l : Loc Till Γ (.prim .uint)) (r : Src Till Γ (.prim .uint))
-      (σ : State Till Γ),
-      (Stmt.run σ (.assign l r)).RevertOnly := fun l r σ =>
-    (Src.valueT_revertOnly σ r).bind fun _ => (Loc.resolveT_revertOnly σ l).bind fun _ =>
-      (TRes.RevertOnly.ofOpt _).bind fun _ => TRes.RevertOnly.ok _
-  have hd : ∀ {Γ : Ctx} (x : Var) (v : Val Till Γ .uint) (σ : State Till Γ),
-      (Stmt.run σ (.declLocal .uint x (some v))).RevertOnly := fun _ v σ =>
-    (Val.evalT_revertOnly σ v).bind fun _ => TRes.RevertOnly.ok _
-  exact hs _ _ (hd _ _) (hs _ _ (ha _ _) <| hs _ _ (ha _ _) <| hs _ _ (ha _ _) fun σ => by
-    show (Prog.runSt σ .nil).RevertOnly
-    rw [Prog.runSt_nil]
-    exact TRes.RevertOnly.ok _) σ
+  have h : TotalSpecs.AllowanceDelta.RevRuns program.erase := by
+    rw [erase_program]
+    rev_runs
+  exact (h σ).map' _
 
 /-- **The program ends exactly where `total + amount` does not overflow.** -/
 theorem ends_iff (σ : State Till Params) :

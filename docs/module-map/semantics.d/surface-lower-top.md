@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/LowerCorrect/Top.lean` | The top level of the typed loop lowering, `LowerLoopsCorrect` not proved: the inversion of `XProg.lowerLoops` (`XProg.lowerLoops_eq_ok_iff`), the run of the `return` flag's block with its halts (`XLower.topBlock_run`, `topBlock_run_ok`, `topBlock_run_error_iff`), popping as restriction past the flag (`XLower.topStart_thin`, `Out.drop_topExt`), and the reduction of `LowerLoopsCorrect` to the hypothesis `LowerTopCorrect` (`lowerLoopsCorrect_of_top`), an equivalence (`lowerLoopsCorrect_iff_top`). Instances in `TopCheck`: a body without a jump and one with a `return`. |

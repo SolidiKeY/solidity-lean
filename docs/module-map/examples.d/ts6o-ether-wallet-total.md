@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/EtherWallet.lean` | EtherWallet for every amount: when `withdraw` returns, what it leaves (an owner that is the contract separately), and two withdrawals against one of the sum; total specifications of the constructor, `getBalance` and `withdraw`; the port's three runs derived; controls. |
