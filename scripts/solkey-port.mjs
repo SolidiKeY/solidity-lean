@@ -1808,9 +1808,8 @@ function tacletRows(file) {
       if (!module) throw new Error(`${file}.${fn.name}: derived by the report's pin, but no theorem`);
       row = ["derived", `\`${ns}.${fn.lean}.proved\` (\`${module}\`)`];
     }
-    // the reason only where Lean names none: a derived or refuted row's theorem is
-    // `${ns}.f.proved`/`.refuted` (checked above), and the table stays under the
-    // hygiene size limit as files are derived
+    // The checked theorem name is omitted from derived and refuted rows to keep
+    // the table under the hygiene size limit as files are derived.
     rows.push([TACLETS.suite, file, fn.lean, row[0], note,
       ["skip", "unsupported", "excluded"].includes(row[0]) ? row[1] : ""]);
   }
