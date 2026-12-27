@@ -385,7 +385,8 @@ theorem XStmt.keeps : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') →
   | _, _, .cont => xframes_jump (.refl _) .cont
   | _, _, .ret => xframes_jump (.refl _) .ret
 
-/-- A surface sequence that succeeds ends in a storage framed by its modifies set. -/
+/-- A surface sequence that succeeds ends in a storage framed by its modifies
+set; a set `none` says nothing. -/
 theorem XProg.keeps : {Γ Γ' : Ctx} → (X : XProg C Γ Γ') →
     XFrames (FrameKeeps (XProg.storeAt X)) X.ext X.run
   | _, _, .nil => fun σ _ h => by cases h; exact FrameKeeps.refl (some []) σ
@@ -418,7 +419,7 @@ theorem XProg.run_keeps_jump (X : XProg C Γ Γ') {j : Jump} {o : Out C σ.H Γ}
   XProg.keeps X σ _ h
 
 /-- **A whole surface body that succeeds ends in a storage framed by its modifies
-set**, a `return` out of it included. -/
+set**, a `return` out of it included; a set `none` says nothing. -/
 theorem XProg.runTop_keeps (X : XProg C Γ Γ') {o : Out C σ.H Γ} (h : X.runTop σ = .ok o) :
     FrameKeeps (XProg.storeAt X) σ o.st :=
   (XProg.keeps X).runTop h
