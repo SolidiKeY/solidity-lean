@@ -83,8 +83,8 @@ def C : Contract := contract!{
 def start : State C [] :=
   { State.ofStorage (Storage.init C) with tx := { selfAddress := ⟨1, by decide⟩ } }
 
-/-- How a block ends from the fresh state: `none` when it runs to its end, so that no
-assertion this run reaches fails. -/
+/-- How a block ends from the fresh state: `none` when it runs to its end, so that every
+assertion of its own that the run reaches holds. One that fails in a call may be caught. -/
 def halt {Γ : Ctx} (P : Prog C [] Γ) : Option THalt := (Prog.run start P).halt?
 
 /-! ## 1 and 2 · Integers -/

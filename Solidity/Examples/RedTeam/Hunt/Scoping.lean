@@ -81,7 +81,8 @@ variable that has the name of a generated loop flag (`Flags`).
 
 namespace Solidity.HuntScoping
 
-/-- `P` runs to its end from the contract's initial state: no `assert` this run reaches fails. -/
+/-- `P` runs to its end from the contract's initial state: every `assert` of its own that the run
+reaches holds. One that fails in a call may be caught. -/
 def Passes {C : Contract} {Γ : Ctx} (P : Prog C [] Γ) : Prop :=
   (Prog.run (State.ofStorage (Storage.init C)) P).halt? = none
 
