@@ -1,0 +1,47 @@
+{
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.deploy_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.deploy_create": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.deploy_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.deploy_shows": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.outcomeOf_none": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.step_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.step_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.step_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session/Checks.lean:Solidity.Correctness.Panic.Session.step_silent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
