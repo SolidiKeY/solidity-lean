@@ -34,7 +34,6 @@ open MappingSum hiding Ends
 open PaymentConditions Solidity.Examples.Benchmark.Governance.EnglishAuction
 open SumInvariants.Burnable (root_frame)
 open CappedSupply (ends_seq ends_ite ends_mono total_of_ends)
-open HashForEther (holds_returns)
 open SumInvariants.Withdrawal (word find_word eval_read Ends)
 attribute [local semireducible] Path.append Path.index
 
@@ -111,6 +110,9 @@ abbrev owed (s : Storage EnglishAuction) (k : Word) := word s (pending.cell k)
 /-- `ended`. -/
 def ended (s : Storage EnglishAuction) : Bool := (s.get (f := "ended") (T := .prim .bool) rfl).view
 
+/-- The run of `f();` from the run of the body of `f`. -/
+local macro "called " h:term : term => `(.of_steps (.call (args := .nil) (a := ()) (ext := .refl)
+  rfl (ends_mono $h Iff.rfl fun _ _ h _ => { h with })))
 section Saves
 variable {s t : Storage EnglishAuction} {T : Ty} {r : SRef EnglishAuction T} {x : SVal T}
 /-- A write leaves the words of other state variables. -/
@@ -198,8 +200,7 @@ theorem bid_body (σ : State EnglishAuction ([] ++ [])) :
 /-- **`bid` in every state**: it returns exactly when `BidOk`, and otherwise reverts. -/
 theorem bid_ends (σ : State EnglishAuction []) :
     Ends σ (fun σ => Prog.run σ bidP) (BidOk σ) (Outbid σ) :=
-  .of_steps (.call (args := .nil) (a := ()) (ext := .refl) rfl (ends_mono
-    (bid_body (σ.withEnv (Δ := []) ())) Iff.rfl fun _ _ h _ => { h with }))
+  called (bid_body (σ.withEnv (Δ := []) ()))
 /-- `find(st, pendingReturns[k])` is a credit. -/
 theorem eval_owed {σ : State EnglishAuction Γ} {st : Tm EnglishAuction Γ .st}
     {k : Tm EnglishAuction Γ (.val .uint)} {s : Storage EnglishAuction} {w : Word}
@@ -259,7 +260,7 @@ theorem bid_total :
     rw [Tm.eval_app2, eval_owed rfl (eval_word rfl rfl), eval_word rfl rfl]
     show PrimTy.uint.ofInt? _ = _
     exact (congrArg _ hr.symm).trans (dif_pos (owed o.storage _).property)
-  · exact (holds_eq_of_eval (eval_owed rfl rfl) (eval_owed rfl rfl)).2 
+  · exact (holds_eq_of_eval (eval_owed rfl rfl) (eval_owed rfl rfl)).2
       (h.first (zero.1 ((holds_eq_of_eval (eval_word rfl rfl) rfl).1 h0)) k)
   · exact (holds_eq_of_eval (eval_owed rfl rfl) (eval_owed rfl rfl)).2 (h.others k fun e =>
       hk ((holds_eq_of_eval rfl (eval_word rfl rfl)).2 e))
@@ -374,8 +375,7 @@ theorem end_body (σ : State EnglishAuction ([] ++ [])) :
 /-- **`auctionEnd` in every state**: it returns exactly when `EndOk`, and otherwise reverts. -/
 theorem auctionEnd_ends (σ : State EnglishAuction []) :
     Ends σ (fun σ => Prog.run σ endP) (EndOk σ) (Closed σ) :=
-  .of_steps (.call (args := .nil) (a := ()) (ext := .refl) rfl (ends_mono
-    (end_body (σ.withEnv (Δ := []) ())) Iff.rfl fun _ _ h _ => { h with }))
+  called (end_body (σ.withEnv (Δ := []) ()))
 /-- `requires` of `auctionEnd`: `EndOk` as a formula; the payment itself succeeds. -/
 def endReq : Fml EnglishAuction [] := cdlIn![]{
   block.timestamp >= auctionEndTime ∧ ended = false ∧
@@ -389,7 +389,7 @@ theorem holds_endReq (σ : State EnglishAuction []) : holds σ endReq ↔ EndOk 
         (.read (.root "highestBid" rfl))) .nil)) _ fun _ => True :=
       transfer (eval_read (p := var "beneficiary") rfl rfl)
         (eval_read (p := var "highestBid") rfl rfl) Iff.rfl trivial
-    exact holds_returns h.of_steps
+    exact HashForEther.holds_returns h.of_steps
 /-- **`auctionEnd` as a total specification**: `ended`, and `highestBid` paid to the beneficiary,
 unless that is the contract. Frame: the other ledger entries, credits and state variables. -/
 theorem auctionEnd_total :

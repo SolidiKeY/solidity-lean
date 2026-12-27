@@ -531,6 +531,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ERC20Capped.lean` | [ts4x-erc20-capped-mint-total.md](examples.d/ts4x-erc20-capped-mint-total.md) |  |
 | `Examples/TotalSpecs/ERC20.lean` | [ts5b-erc20-transfer-total.md](examples.d/ts5b-erc20-transfer-total.md) |  |
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
+| `Examples/TotalSpecs/EnglishAuction.lean` | [ts6i-english-auction-total.md](examples.d/ts6i-english-auction-total.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
 | `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
