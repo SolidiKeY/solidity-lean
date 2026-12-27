@@ -927,6 +927,7 @@ import Solidity.Examples.MutationKills.ElabHoisting
 import Solidity.Examples.MutationKills.HashKeccak
 import Solidity.Examples.MutationKills.LoopFrames
 import Solidity.Examples.MutationKills.TokenSpec
+import Solidity.Examples.MutationKills.QualifiedUnits
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
