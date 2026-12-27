@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean` | `codings_request` bounds all slice requests. `statement_count_or_raw` isolates the raw prelude and `codings_raise` shows the failure given the evaluated decode arm. `count_slices` gives the conditional pair route. `codings_structural_impossible` rules out the landed charges at `ecrecover`. |
