@@ -1,0 +1,43 @@
+{
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.all_keeps_name": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.call₂_eq_callAt": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.callAt_reads": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.delete_place": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.entry_write": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.fill_upd": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.int_add": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.int_lt": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.member_write": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.net_read": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.old_call": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.snapOld_returns": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecPredicates.lean:Solidity.Examples.MutationKills.SpecPredicates.storage_copy": [
+  "propext"
+ ]
+}
