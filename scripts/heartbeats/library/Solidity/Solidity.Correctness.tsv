@@ -67,6 +67,7 @@ Elab.KnotStable.HoistSliceIndexRefusal	1990	c06a57018b78f631
 Elab.KnotStable.HoistSliceLengthRefusal	1010	c06a57018b78f631
 Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
 Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
+Elab.KnotStable.RankClosed.BuiltinCodings	46828	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallCodings	22358	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallLexLift	11376	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValue	14848	c06a57018b78f631
@@ -76,12 +77,15 @@ Elab.KnotStable.RankClosed.EncoderCodings	58691	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
 Elab.KnotStable.RankClosed.LexLift	9223	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopCodings	287714	c06a57018b78f631
+Elab.KnotStable.RankClosed.LoopPayment	189653	c06a57018b78f631
+Elab.KnotStable.RankClosed.LoopPreparationPeak	178504	c06a57018b78f631
 Elab.KnotStable.RankClosed.Loops	60668	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputCodings	939961	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCases	27481	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailClauses	22865	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailCodings	229932	c06a57018b78f631
@@ -100,6 +104,8 @@ Elab.KnotStable.RankPotential.Potential.Builtin	71702	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.CallTail	46578	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Charge	19042	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Conflicts	610	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Layered.Congr	30443	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Layered.Layer	35891	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Loop	1060	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Passes	30122	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Statement	14119	c06a57018b78f631
