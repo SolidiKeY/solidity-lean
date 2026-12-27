@@ -637,9 +637,9 @@ import Solidity.Examples.TotalSpecs.MinMax
 import Solidity.Examples.TotalSpecs.ModifierOverride
 import Solidity.Examples.TotalSpecs.ModifierStacking
 import Solidity.Examples.TotalSpecs.Mutex
+import Solidity.Examples.TotalSpecs.NarrowCounters
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
-import Solidity.Examples.TotalSpecs.OZPausable
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
 import Solidity.Examples.TotalSpecs.OpenCountdown
 import Solidity.Examples.TotalSpecs.OpenTryResults

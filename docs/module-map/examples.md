@@ -501,7 +501,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ERC721.lean` | [ts2e-erc721-total.md](examples.d/ts2e-erc721-total.md) |  |
 | `Examples/TotalSpecs/Timelock.lean` | [ts2f-timelock-total.md](examples.d/ts2f-timelock-total.md) |  |
 | `Examples/TotalSpecs/AccessControl.lean` | [ts2g-access-control-total.md](examples.d/ts2g-access-control-total.md) |  |
-| `Examples/TotalSpecs/NarrowCounters.lean` | [ts6z-narrow-counters-total.md](examples.d/ts6z-narrow-counters-total.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [ts2l-wad-math-total.md](examples.d/ts2l-wad-math-total.md) |  |
 | `Examples/TotalSpecs/FeeSplit.lean` | [ts2m-fee-split-total.md](examples.d/ts2m-fee-split-total.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [ts2q-vesting-schedule-total.md](examples.d/ts2q-vesting-schedule-total.md) |  |
@@ -539,6 +538,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
 | `Examples/TotalSpecs/HashForEther.lean` | [ts6w-hash-for-ether-total.md](examples.d/ts6w-hash-for-ether-total.md) |  |
 | `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |
+| `Examples/TotalSpecs/NarrowCounters.lean` | [ts6z-narrow-counters-total.md](examples.d/ts6z-narrow-counters-total.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [ts7d-open-word-operations.md](examples.d/ts7d-open-word-operations.md) |  |
 | `Examples/TotalSpecs/TokenERC20.lean` | [ts7g-token-erc20-termination.md](examples.d/ts7g-token-erc20-termination.md) |  |
 | `Examples/TotalSpecs/SwcWallet.lean` | [ts7h-swc-wallet-total.md](examples.d/ts7h-swc-wallet-total.md) |  |
