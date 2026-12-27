@@ -1005,6 +1005,7 @@ import Solidity.Examples.RedTeam.Hunt.NumericLiterals
 import Solidity.Examples.RedTeam.Hunt.Grammars
 import Solidity.Examples.RedTeam.Hunt.C3Linearization
 import Solidity.Examples.RedTeam.Hunt.MachineSpec
+import Solidity.Examples.RedTeam.Hunt.GhostState
 import Solidity.Examples.RedTeam.Panic.CoverageReview
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
