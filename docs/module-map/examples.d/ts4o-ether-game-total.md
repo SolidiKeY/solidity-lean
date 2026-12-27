@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/EtherGame.lean` | EtherGame, for every `TARGET_AMOUNT`: total specifications of `deposit` (false without the target bound) and of `claimReward` (the caller is the winner and the payment succeeds); the port's `claimReward` specification for a caller other than the contract; the deposit that reaches the target, then the claim. |

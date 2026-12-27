@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankCompose.lean:Solidity.ElabKnotLaws.RankCompose.builtinBounds_tail_conflict": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankCompose.lean:Solidity.ElabKnotLaws.RankCompose.elabKernelTotal_of_open": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankCompose.lean:Solidity.ElabKnotLaws.RankCompose.elabKernelTotal_of_open_guarded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankCompose.lean:Solidity.ElabKnotLaws.RankCompose.hoistEntryBelow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankCompose.lean:Solidity.ElabKnotLaws.RankCompose.RankOpen.decreases_of_reserves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

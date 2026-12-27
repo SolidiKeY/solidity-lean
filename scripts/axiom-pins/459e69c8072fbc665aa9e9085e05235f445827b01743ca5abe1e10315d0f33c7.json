@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/TotalSpecs/RingBuffer.lean:Solidity.Examples.TotalSpecs.RingBuffer.count_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/RingBuffer.lean:Solidity.Examples.TotalSpecs.RingBuffer.last_steps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/RingBuffer.lean:Solidity.Examples.TotalSpecs.RingBuffer.last_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/RingBuffer.lean:Solidity.Examples.TotalSpecs.RingBuffer.push_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/RingBuffer.lean:Solidity.Examples.TotalSpecs.RingBuffer.push_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/RingBuffer.lean:Solidity.Examples.TotalSpecs.RingBuffer.push_true_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

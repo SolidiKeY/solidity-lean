@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/TryDecreasesV2.lean:Solidity.ElabAgree.TryDecreases.tryCallV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

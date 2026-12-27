@@ -2630,6 +2630,7 @@ const specs=[
   }
 ];
 const sourceFiles=["vscode/src/automatic-testing.cjs","vscode/src/backend.cjs","vscode/src/build-launcher.cjs","vscode/src/child-lifetime.cjs","vscode/src/counterexample.cjs","vscode/src/diagnostic-state.cjs","vscode/src/direct-model.cjs","vscode/src/direct-runtime.cjs","vscode/src/editor-document.cjs","vscode/src/editor-services.cjs","vscode/src/extension.cjs","vscode/src/features/code-lens.cjs","vscode/src/features/counterexample-view.cjs","vscode/src/features/index.cjs","vscode/src/features/run-function.cjs","vscode/src/features/show-obligation.cjs","vscode/src/language-services.cjs","vscode/src/lean-session.cjs","vscode/src/lookup-state.cjs","vscode/src/lsp-client.cjs","vscode/src/lsp-frames.cjs","vscode/src/lsp-server.cjs","vscode/src/lsp-worker.cjs","vscode/src/model.cjs","vscode/src/native-plugin.cjs","vscode/src/process-state.cjs","vscode/src/project.cjs","vscode/src/report.cjs","vscode/src/rpc.cjs","vscode/src/server-features/code-lens.cjs","vscode/src/server-features/index.cjs","vscode/src/server-features/run-function.cjs","vscode/src/server-features/show-obligation.cjs","vscode/src/solidity-text.cjs","vscode/src/source-commands.cjs","vscode/src/startup.cjs","vscode/src/status-summary.cjs","vscode/src/testing-tree.cjs","vscode/src/trace-presentation.cjs","vscode/src/worker-pool.cjs"];
+const {traceInstall,traceUnmet}=require('./capabilities.cjs');
 const byId=new Map(specs.map(row=>[row.id,row]));
 const files=[...new Set(specs.flatMap(row=>row.bindings.map(binding=>binding.file)))].sort();
 const allSourceCache=new WeakMap();
@@ -2755,10 +2756,9 @@ async function probe(input,ctx){
   const wire=row.detail.expression.match(/['"](dafny[^'"]+)['"]/)?.[1],actual=methods(ctx),present=wire?actual.includes(wire):false;
   const detail=[original,{kind:'exact-protocol-query',expected:wire||null,present,actual}];
   if(row.detail.expression.includes('counterExample')){
-   const call=ctx.source('vscode/src/extension.cjs').split('\n').find(line=>line.includes("trace-presentation.cjs"))||null;
-   const defaultNull=/request=null/.test(ctx.source('vscode/src/trace-presentation.cjs'));
-   detail.push({kind:'positioned-trace-producer-query',productionInstall:call,defaultRequestNull:defaultNull,hasInstalledRequest:!!call&&/request\s*:/.test(call)});
-   return finish(row,ctx,detail,{missing:defaultNull&&!!call&&!/request\s*:/.test(call),reason:'The production trace installation and exact unavailable-producer control distinguish absent positioned producer from the existing trace consumer.'});
+   const install=traceInstall(ctx.source('vscode/src/extension.cjs'));
+   detail.push({kind:'positioned-trace-producer-query',...install});
+   return finish(row,ctx,detail,{missing:!install.requestAdapter,unmet:install.requestAdapter?[]:[traceUnmet],reason:'The production trace installation and exact unavailable-producer control distinguish absent positioned producer from the existing trace consumer.'});
   }
   return finish(row,ctx,detail,{reason:present?'The original wire method is declared; original payload and lifecycle evidence remains unmet.':'Current protocol methods differ from the original Dafny notification/request contract.',unmet:[row.id+': exact original wire method/schema and native ordering are not established']});
  }
@@ -2770,7 +2770,7 @@ async function probe(input,ctx){
  }
  if(row.id.includes('compileCommands'))return finish(row,ctx,detail,{reason:'Activated local compiler/concrete command and exact operation assertion are observed; compiler AST/typed-model runtime and finite import JSON differ from original Dafny compile/run/test semantics.',unmet:[row.id+': original CLI arguments, runtime semantics and native error/action correspondence differ or remain unproved']});
  if(row.id.includes('verificationTraceView')){
-  const query=sourceQuery(ctx,'request=null|Verification trace request failed|createTextEditorDecorationType|hideVerificationTrace');detail.push(query);
+  const query=sourceQuery(ctx,'Verification trace request failed|createTextEditorDecorationType|hideVerificationTrace');detail.push(query,{kind:'positioned-trace-producer-query',...traceInstall(ctx.source('vscode/src/extension.cjs'))});
   return finish(row,ctx,detail,{reason:'Actual trace command/event/consumer declarations and the exact named consumer assertion are observed. Existing Hide is retained as implemented; native positioned-producer/display/error correspondence is not established.'});
  }
  return finish(row,ctx,detail,{reason:'The exact activated API/command/event observation and named production-controller assertion were checked; original full native/default/lifecycle/appearance and independent judgments remain unmet.'});
