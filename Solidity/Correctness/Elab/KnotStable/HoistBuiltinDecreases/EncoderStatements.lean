@@ -9,7 +9,7 @@ and, with a selector, `abi.encodeWithSelector`, `abi.encodeWithSignature` and `a
 This proves no decrease and no part of `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements
-open HoistConditional Semantics ElabControlProof HoistEncodeConditional HoistEncodeConditional.EncodingM
+open Semantics ElabControlProof HoistEncodeConditional
 open Solidity.ElabKnotLaws.RankClosed.EncoderCodings (statements_hold)
 open Solidity.ElabKnotLaws.RankClosed.EncoderCodings.Walk
 variable {C : Contract} {V : RawExpr → Prop} [FreshNames]

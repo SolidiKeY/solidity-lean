@@ -8,7 +8,7 @@ used for `abi.encodePacked`, `string.concat` and `bytes.concat`. It assumes the
 argument predicate and makes no claim about a potential.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements
-open Semantics ElabControlProof HoistConditional
+open Semantics ElabControlProof
 open Solidity.ElabKnotLaws.RankClosed.EncoderCodings (stmts_hold)
 open Solidity.ElabKnotLaws.RankClosed.EncoderCodings.Walk
 variable {C : Contract} {V : RawExpr → Prop} [FreshNames]
