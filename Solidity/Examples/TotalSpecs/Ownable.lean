@@ -7,7 +7,8 @@ import Solidity.Examples.TotalSpecs.Ownable2Step
 (`Examples/Benchmark/SolkeyOz/SolmateOwned.lean`), as the ports state them (no events).
 They differ at address 0: Solmate's owner may set it, OpenZeppelin's `transferOwnership(0)`
 always reverts.  After a renounce the calls of callers other than 0 revert as long as
-address 0 has not called: its `transferOwnership(n)` restores an owner.  Returns are at the diamond, exhaustion aside. -/
+address 0 has not called: its `transferOwnership(n)`, `n != 0`, sets an owner again.
+Returns are at the diamond, exhaustion aside. -/
 
 namespace Solidity.Examples.TotalSpecs.Ownable
 
