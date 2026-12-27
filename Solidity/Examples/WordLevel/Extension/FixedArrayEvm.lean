@@ -1,3 +1,4 @@
+import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Extension.FixedArrayEvm
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 
@@ -12,21 +13,14 @@ open Solidity.Examples.WordLevel.Extension.StoragePaths (u P a3)
 
 abbrev G : Geometry := Yul.Layout.view.geometry
 
-/-- The machine of `StoragePaths.m0`'s storage: one word on the stack, zero memory cells. -/
-def m0 : Evm.Machine := { Evm.Machine.init with
-  stack := [ew 99]
-  store := .ofFn fun
-    | .root k => (StoragePaths.m0.storage (toWord k)).val
-    | _ => 0 }
+/-- `ofPhys` of `StoragePaths.m0`, with one word on the stack. -/
+def m0 : Evm.Machine := { ofPhys StoragePaths.m0 with stack := [ew 99] }
 def ws0 : WState := ⟨fun _ => 0, physOf m0⟩
 
 theorem sim0 : SimB ws0 m0 := ⟨rfl, fun _ => rfl, fun _ => Nat.pow_pos (by decide)⟩
 
-theorem storage0 : ws0.phys.storage = StoragePaths.m0.storage := funext fun w => by
-  apply Fin.ext
-  show (StoragePaths.m0.storage (toWord w.val)).val % Evm.W = _
-  rw [toWord_self]
-  exact Nat.mod_eq_of_lt (StoragePaths.m0.storage w).isLt
+theorem storage0 : ws0.phys.storage = StoragePaths.m0.storage :=
+  congrArg Phys.storage (physOf_ofPhys (m := StoragePaths.m0) ⟨rfl, rfl⟩)
 
 theorem a3_at : FixedAt ws0.phys.storage (toWord 5) a3 := storage0 ▸ StoragePaths.a3_at
 

@@ -3,9 +3,10 @@ import Solidity.WordLevel.PassBCorrect
 
 /-!
 Word programs and EVM code for a fixed storage array of primitives, at constant indices only:
-`fixedLoad` and `fixedStore` put the index in the program text, so the compiled code holds one
-literal slot.  No run-time bounds check is generated or claimed: the EVM theorems assume that
-every index used is below `n`, and at `n ≤ i` the typed array has no read and no write
+`fixedLoad` and `fixedStore` put the index in the program text, so the compiled code pushes one
+literal slot per storage access: a write of another element loads from one slot and stores to
+another.  No run-time bounds check is generated or claimed: the EVM theorems assume that every
+index used is below `n`, and at `n ≤ i` the typed array has no read and no write
 (`fixed_index_none_iff`).
 One slot per element, as in `StoragePaths`.  Out of scope: dynamic arrays and mappings.
 -/
