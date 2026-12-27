@@ -577,6 +577,8 @@ import Solidity.Examples.IntrinsicSession.Step
 import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
+import Solidity.Examples.InvariantCandidates.Collapse
+import Solidity.Examples.InvariantCandidates.InitFlag
 import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
@@ -1368,6 +1370,7 @@ import Solidity.Examples.TotalSpecs.CappedSupply
 import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
 import Solidity.Examples.TotalSpecs.ERC20
@@ -1388,8 +1391,10 @@ import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.Fund
 import Solidity.Examples.TotalSpecs.HardhatToken
+import Solidity.Examples.TotalSpecs.HashForEther
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.InsertionSort
+import Solidity.Examples.TotalSpecs.IntegerOverflow
 import Solidity.Examples.TotalSpecs.IsSorted
 import Solidity.Examples.TotalSpecs.IterableMapping
 import Solidity.Examples.TotalSpecs.KingOfEther
@@ -1399,6 +1404,7 @@ import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.MinMax
 import Solidity.Examples.TotalSpecs.ModifierOverride
+import Solidity.Examples.TotalSpecs.ModifierStacking
 import Solidity.Examples.TotalSpecs.Mutex
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
@@ -1421,6 +1427,7 @@ import Solidity.Examples.TotalSpecs.SendContract
 import Solidity.Examples.TotalSpecs.SliceCopy
 import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt
+import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.Support
@@ -1440,6 +1447,7 @@ import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
+import Solidity.Examples.WordLevel.Extension.LocalNot
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle

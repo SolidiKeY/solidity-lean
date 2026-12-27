@@ -26,6 +26,8 @@ Elab.KnotStable.HoistAssignmentEntry	66837	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases	3397	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.Bounds	909	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.BoundsV2	7658	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.CallEntry	7269	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.CallEntry.DecodedSyntax	82221	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.Decode	12520	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins	1903	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax	7546	c06a57018b78f631
@@ -268,6 +270,7 @@ Lowering.Sim.Session.Forward.Within	4554
 Lowering.Sim.Session.Target	13859
 Lowering.Sim.Session.Target.Machine	5627
 Lowering.Sim.SessionLiftV4.AddressRefusal	8576	c06a57018b78f631
+Lowering.Sim.SessionLiftV4.FromElabTotal	5057	c06a57018b78f631
 Lowering.Sim.SessionLiftV4.HashFree	8263	c06a57018b78f631
 Lowering.Sim.SessionLiftV4.SilentV2	602	c06a57018b78f631
 Lowering.Sim.Smoke	4299
