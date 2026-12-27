@@ -17,9 +17,10 @@ parameters `F` independently of the Source program's own `P.fixed`.
 constructor, is in the fragment by the silent compilation (`program_inFragment`). Its Source
 session deploys at address 2 (`source_deploys`). The target parameters `target` create at
 address 1, which is the deployer. `World.create` refuses to create at its sender before it runs
-the constructor program, so the lowered session of *every* compilation hashes nothing and is
-ready at every bound without resource failure (`ready_at_deployer`): no choice of compilation
-escapes `lift_refused_address` by violating the hash premise. No property of the
+the constructor program, and `env` issues no request, so in `env` the lowered session of *every*
+compilation hashes nothing (`hashed_nil_at_deployer`) and is ready at every bound without resource
+failure (`ready_at_deployer`), the transported bound included (`transport_noFail`): no choice of
+compilation escapes `lift_refused_address` by violating the hash premise. No property of the
 compilation's names, acceptance or body binding is used (`lift_refuted`).
 
 **Limits.** The refusals reused here, hence these theorems, are stated at the production
@@ -40,7 +41,8 @@ open Solidity.Goals.Shrink.Lowering
 
 /-! ## The Source program, the environment and the target parameters -/
 
-/-- Fixed parameters whose hash is the constant `n`, so whose creations are all at `n`. -/
+/-- Fixed parameters whose hash is the constant `n`. Their creations are all at address
+`n % 2 ^ 160`, which is `n` when `n < 2 ^ 160` (`constantHash_createAddress`). -/
 def constantHash (n : Nat) (small : n < 2 ^ 256) : Fixed where
   evm := { keccak := fun _ => n, keccak_lt := fun _ => small,
            precompile := fun _ _ => none, precompileGas := fun _ _ => 0 }
