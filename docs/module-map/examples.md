@@ -531,6 +531,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
+| `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
 | `Examples/TotalSpecs/EtherWallet.lean` | [ts6o-ether-wallet-total.md](examples.d/ts6o-ether-wallet-total.md) |  |
 | `Examples/TotalSpecs/ERC1155Approvals.lean` | [ts6p-erc1155-approvals-total.md](examples.d/ts6p-erc1155-approvals-total.md) |  |
 | `Examples/TotalSpecs/ModifierStacking.lean` | [ts6r-modifier-stacking-total.md](examples.d/ts6r-modifier-stacking-total.md) |  |
