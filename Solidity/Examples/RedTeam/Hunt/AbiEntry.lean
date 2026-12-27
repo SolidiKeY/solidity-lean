@@ -44,7 +44,7 @@ contract overrides (same name, the getter's parameter types), or refuse such a c
 | 3 dirty words | empty revert unless the word is its own cleanup | follows: `Head.dirty` |
 | 4 offsets | above `2^64 - 1` or past the end: empty revert; into the head: read as data | the decoding model `AbiEntry.entry` follows: `Dynamic.offsets`, `Dynamic.into_head` |
 | 5 lengths | empty revert; for a memory parameter `Panic(0x41)` when the allocation passes `2^64 - 1` | as 4: `Dynamic.calldata_lengths`; `Dynamic.memory_lengths` refuses a possible panic by name |
-| 6 extra bytes | ignored | follows: `Head.lengths`, `Special.value`; `Head.trailing` for the model's word load |
+| 6 extra bytes | ignored | follows on the suffixes tried: `Head.lengths`, `Special.value`; `Head.trailing` for the model's word load |
 | 7 value | empty revert unless `payable`, before any decoding; no other target is tried | the routes follow: `Special.value`, `Special.special`; `Text` shows which error wins for one input, not the order of the checks |
 | 8 no calldata, with value | `receive`; else a payable `fallback`; else an empty revert | follows: `Special.special` |
 
@@ -291,7 +291,7 @@ theorem short (table : Interface.PayableRouteTable) (receive fallback : Option I
   rfl
 
 /-- Points 6 and 7: a function and a getter refuse value, and no payable `fallback` or `receive`
-picks the call up; a payable function takes it; extra bytes after the selector change nothing. -/
+picks the call up; a payable function takes it; one or 33 bytes `0xff` after the selector change none of this. -/
 theorem value : ∀ p ∈ pipelines, ∀ extra ∈ [[], [0xff], List.replicate 33 0xff],
     route (unit true (some true)) p "T" (selOf "f()" ++ extra) 0 = some (some 1) ∧
     route (unit true (some true)) p "T" (selOf "f()" ++ extra) 1 = some none ∧

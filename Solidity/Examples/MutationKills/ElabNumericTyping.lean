@@ -92,7 +92,7 @@ theorem addressCut_ends : ending addressCut = none := by decide +kernel
 #guard_msgs in
 example := sol[Shop]{ small = wide; }
 
-/-- A literal's mobile type is the smallest that holds it: `255` a `uint8`, `256` a
+/-- A literal's mobile type is the smallest that holds it, if one of at most 256 bits does: `255` a `uint8`, `256` a
 `uint16`. Beside a negative one, the model takes the smallest `intN` holding both, `int8` for
 `127` and `int16` for `128`; solc refuses a conditional of such a pair. -/
 theorem mobileTy_bounds :

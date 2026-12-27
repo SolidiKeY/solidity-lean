@@ -325,8 +325,8 @@ does not look at. The directive must stand outside the contract: `contract` refu
 inside.
 -/
 
-/-- A member call `a.push(x)` is read as the builtin `push` whatever declaration `id` it
-refers to, a user's library function included. -/
+/-- A member call `a.push(x)` is read as the same raw member call whatever declaration `id` it
+refers to, a user's library function included. The elaborator takes that call as the builtin. -/
 theorem library_push_read_as_builtin (id : Int) : stmt (nd "ExpressionStatement" [("expression",
     call (nd "MemberAccess" [("memberName", "push"), ("referencedDeclaration", id),
       ("expression", ident "a" "address[] storage ref")]) [ident "x"])]) =

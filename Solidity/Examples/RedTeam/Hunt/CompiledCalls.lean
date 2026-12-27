@@ -8,7 +8,7 @@ import Solidity.Syntax.Splice
 import Solidity.Yul.World.Adapters
 
 /-!
-# Compiled-call hunt: a typed call to a precompile, and eight points without a wrong accepted run
+# Compiled-call hunt: a typed call to a precompile, and eight more points
 
 solc 0.8.38 is the outside source throughout: legacy and via-IR give the same outcomes, optimizer
 off, run on `@ethereumjs/evm` (Osaka).
@@ -46,11 +46,11 @@ calls, `Emitted` is about the emitter `SourceCallProducerV2`, `Model` about the 
 | 3 `bool` | a word other than 0 and 1 reverts empty | `Model.bool_result` |
 | 4 failure | writes and value undone, reason passed on | `Payment.refused`, `Model.failed_call` |
 | 5 balance | `transfer` reverts empty; the callee does not run | `Payment.overspent`, `Emitted.unfunded`, `Model.overspent` |
-| 6 self call | a value read before is kept, a later read sees the write | `Payment.own`, `Model.locals_kept`; limit below |
+| 6 self call | a value read before is kept, a later read sees the write | `Payment.own`, `SourceCallPhase.caller_locals` (`Solidity/Lowering/V08/`); limit below |
 | 7 second call | the buffer is the last call's | `Emitted.second_reply`, `World.second_data` |
 | 8 static | the write fails, the typed call reverts empty | `Model.static_write`; `World.static_child` for the flag; limit below |
 
-**Limits, not findings.** The machines run no callee (`Solidity/Evm/Machine.lean`, "the recipient's
+**Limits.** The second makes an accepted run differ from solc. The machines run no callee (`Solidity/Evm/Machine.lean`, "the recipient's
 code is not run"; R33 in `docs/feature-work/roadmap-g04-restrictions.md`):
 * the emitted code of a self call keeps storage (`Emitted.self_call_effect`);
 * an accepted `t = 1; to.transfer(1); r = t;` with transient `t` leaves `r = 1`
@@ -293,12 +293,6 @@ theorem overspent :
     outcomeOf r = some (.revert []) ∧ readX r.2 = some 3 ∧ balance r.2 = 5 ∧ r.2.events = [] := by
   decide +kernel
 
-/-- (6) The caller's locals, so a value it read before, are the same after any raw Source call. -/
-theorem locals_kept (i : InvocationFrame.Invocation E Γ dn ps rs) :
-    ((Solidity.Lowering.V08.SourceCallPhase.raw i.global i.frame i.horizon
-      (Solidity.Backend.WorldCalls.SourceBridge.request i)).run i.after).2.1 = i.after.1 := by
-  rw [Solidity.Backend.WorldCalls.SourceBridge.evaluated_phase]
-
 /-- (8) `cb()` called statically reverts with no data at its write, and `x` is kept. -/
 theorem static_write :
     let r := runAt (fun n => callAddr (GB answerOnly) FC n thisC (word 0) (selOf "cb()") true) sB 30
@@ -330,7 +324,7 @@ run_elab do
   for target in [``Precompile.source_reverts, ``Precompile.precompile_answers,
       ``Precompile.answer_decodes, ``Payment.moved, ``Payment.refused,
       ``Payment.overspent, ``Payment.own, ``Payment.calls_refused, ``Payment.stipend_reads_one, ``Emitted.whole_reply, ``Emitted.unfunded,
-      ``Emitted.second_reply, ``Emitted.self_call_effect, ``Model.locals_kept,
+      ``Emitted.second_reply, ``Emitted.self_call_effect,
       ``Emitted.mode_ignored, ``Model.no_code, ``Model.short_result, ``Model.long_result,
       ``Model.bool_result, ``Model.failed_call, ``Model.kept_call, ``Model.overspent,
       ``Model.static_write, ``World.second_data, ``World.static_child] do
