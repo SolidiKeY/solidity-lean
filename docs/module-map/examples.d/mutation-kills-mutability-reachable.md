@@ -1,1 +1,0 @@
-| `Examples/MutationKills/MutabilityReachable.lean` | Properties of `Theory/Mutability/` and `Theory/Reachable/` definitions (read-only contexts, `assignable` clauses, clean worlds, caller stubs) that surviving mutants of those definitions break. |
