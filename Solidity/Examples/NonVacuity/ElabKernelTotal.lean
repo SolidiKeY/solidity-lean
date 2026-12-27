@@ -32,9 +32,12 @@ open Semantics Goals
 
 /-! ## Evaluation -/
 
-open Lean Meta in
-private def isCtor (e : Expr) : MetaM Bool := do
-  return e.isLit || e.isLambda || e.isSort || (e.getAppFn.constName?.any (← getEnv).isConstructor)
+private def isCtor (e : Lean.Expr) : Lean.MetaM Bool := do return e.isLit || e.isLambda ||
+  e.isSort || (e.getAppFn.constName?.any (← Lean.getEnv).isConstructor)
+
+/-- Kernel reductions run outside the heartbeats, so the tactic hands the kernel only terms of at
+most 2000 `Expr` nodes; the largest below has about 1100. -/
+private def small (e : Lean.Expr) : Lean.MetaM Bool := return (← e.numObjs) ≤ 2000
 
 open Lean Meta in
 mutual
@@ -43,8 +46,8 @@ result and the innermost stuck term; a closed `Bool` is left to the kernel. -/
 private partial def deep (e : Expr) : MetaM (Expr × Expr) := do
   let (e, c) ← deepWhnf e
   if !(← isCtor e) && !e.hasFVar && !e.hasMVar && (← inferType e).isConstOf ``Bool then
-    if let .ok b := Kernel.whnf (← getEnv) {} e then
-      if ← isCtor b then return (b, b)
+    if ← small e then
+      if let .ok b := Kernel.whnf (← getEnv) {} e then if ← isCtor b then return (b, b)
   return (e, c)
 
 private partial def deepWhnf (e : Expr) : MetaM (Expr × Expr) := do
@@ -59,7 +62,8 @@ private partial def deepWhnf (e : Expr) : MetaM (Expr × Expr) := do
       if b.isConstOf ``false then return ← pick false
       let inst ← mkAppM ``instDecidableEqBool #[b, v]
       return (mkAppN e.getAppFn (as.set! 1 (← mkEq b v) |>.set! 2 inst), c)
-    let d := (Kernel.whnf (← getEnv) (← getLCtx) as[2]!).toOption.getD as[2]!
+    let mut d := as[2]!
+    if ← small d then d := (Kernel.whnf (← getEnv) (← getLCtx) d).toOption.getD d
     if d.isAppOf ``isTrue then return ← pick true
     if d.isAppOf ``isFalse then return ← pick false
     return (e, e)
@@ -138,11 +142,10 @@ local elab "elab_run" "[" ls:term,* "]" : tactic => withMainContext do
               break
         saved.restore
     unless hit do
-      if (Kernel.isDefEq (← getEnv) (← getLCtx) l r).toOption.getD false then
+      if (← small (← mkEq l r)) &&
+          (Kernel.isDefEq (← getEnv) (← getLCtx) l r).toOption.getD false then
         g.assign (← mkEqRefl l); replaceMainGoal []; return
       throwError "stuck at {c}"
-
-set_option maxRecDepth 10000
 
 /-! ## The knot's equations, at a run -/
 
@@ -205,8 +208,6 @@ private theorem synthX :
 private theorem checkX : check C Γx.toNCtx .uint (.name "x") = .ok (.simple (.local .here)) := by
   rw [check, checkVia, synthX]; rfl
   all_goals intros; contradiction
-private theorem bind_ok {α β : Type} (x : α) (f : α → Except String β) :
-    (Except.ok x >>= f) = f x := rfl
 private theorem check3 : check C Γx.toNCtx .uint (.num 3) = .ok (.simple (.lit 3 (by decide))) := by
   rw [check]; rfl
 private theorem check1 : check C Γx.toNCtx .uint (.num 1) = .ok (.simple (.lit 1 (by decide))) := by
@@ -222,7 +223,7 @@ local macro "check_binop" e:term : tactic => `(tactic| (
   change checkVia C Γx.toNCtx _ $e = _
   rw [checkVia, synth]
   simp only [show ($e).constRat? = none from rfl, RawExpr.isLit, Bool.false_and,
-    Bool.false_eq_true, ↓reduceIte, pure_bind, bind_ok, synthX, TExpr.toVal?]
+    Bool.false_eq_true, ↓reduceIte, pure_bind, bind, Except.bind, synthX, TExpr.toVal?]
   simp only [checkX, check3, check1]
   rfl
   all_goals intros; contradiction))
