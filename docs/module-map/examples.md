@@ -410,6 +410,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/GoalPinChecker.lean` | [mu-goal-pin-checker.md](examples.d/mu-goal-pin-checker.md) |  |
 | `Examples/MutationKills/FrontendDeclarations.lean` | [mu-frontend-declarations.md](examples.d/mu-frontend-declarations.md) |  |
 | `Examples/MutationKills/FastMode.lean` | [mu-fast-mode.md](examples.d/mu-fast-mode.md) |  |
+| `Examples/MutationKills/BackendWorldCalls.lean` | [mu-backend-world-calls.md](examples.d/mu-backend-world-calls.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
 | `Examples/MutationKills/ProgressFragment.lean` | [mu-progress-fragment.md](examples.d/mu-progress-fragment.md) |  |
