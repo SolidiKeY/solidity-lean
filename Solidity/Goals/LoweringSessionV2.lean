@@ -60,7 +60,8 @@ def LiftV2 (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilatio
 
 variable [FreshNames]
 
-/-- **The session-level lift, v2**: `SessionLift` at the Source program's own parameters. -/
+/-- **The session-level lift, v2**: `SessionLift` at the Source program's own parameters, in
+environments addressing the deployed instance (`SessionEnv.ToDeployed`). -/
 def SessionLiftV2 (D : Diagram) : Prop :=
   ∀ (E : Source.Env) (P : Source.SrcProg E), InFragment P →
     ∃ c : Compilation, c.Names P ∧ c.Accepted ∧ BodiesBound D P c ∧ LiftV2 D P c

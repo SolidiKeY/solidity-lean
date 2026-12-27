@@ -98,7 +98,8 @@ def calleeScope (sc : ElabScope) (funs : List (Name × FunDecl)) (selfFrame : Bo
   { sc with funs := funs, top := false, selfFrame := selfFrame, unchecked := false,
             inlined := (k₀, k₁) :: sc.inlined }
 
-/-- The elaboration's state and scope are exactly the caller's. -/
+/-- The elaboration starts from the caller's state and scope for a loop; for a callee from its own
+locals and scope (`calleeScope`), and for a recursive one from an empty memo too. -/
 def Threaded (b : Body) (u : Emitted) : Prop :=
   match b.site with
   | .loop => u.output.beforeElab.memo = u.output.afterLower.memo ∧

@@ -186,8 +186,10 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
       ∃ cw' : ContractWorld.World code.catalog, Credited cw (liftAddress target) sum cw' ∧
         V.Boundary x en (h ++ [done]) (n + 1) ⟨code, cw'⟩
   /-- **A transaction that never leaves its contract is the actual frame**,
-  `World.transact` of `World.call`. The last clause, at any admissible bound (resource
-  failures included), covers only the first event of a session: past the first step
+  `World.transact` of `World.call`, if it is funded and no response table changes the
+  frame's result. The last clause, at any admissible bound (resource
+  failures included), allows a revert without data and
+  covers only the first event of a session: past the first step
   a failing bound may have reached another world. -/
   transacts : ∀ x en h n (code : Code) (cw : ContractWorld.World code.catalog)
       (q : Request) (k : Fin code.contracts.length) (st : Storage (code.catalog k))
@@ -224,8 +226,9 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
       (∃ out, ev = Event.tx q.sender q.target q.value q.timestamp q.input out) ∧
       ∃ ω ∈ I.worlds p en r, V.Boundary x en (h ++ seg ++ [ev]) (n + 1) (V.typed ω)
   /-- **A deployment that never leaves its contract is the actual creation**,
-  `World.transact` of `World.create`, from the initial world of a compilation. The
-  last clause holds at any admissible bound, resource failures included. -/
+  `World.transact` of `World.create`, from the initial world of a compilation, if it is
+  funded and no response table changes the frame's result. The last clause, at any
+  admissible bound (resource failures included), allows a revert without data. -/
   deploys : ∀ (code : Code) (en : I.lang.Env) (k : Fin code.contracts.length)
       (body : Prog (code.catalog k) [] []),
     I.lang.Allowed en → k.val = code.main →

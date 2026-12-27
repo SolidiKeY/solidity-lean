@@ -128,7 +128,7 @@ def Site.Calls (C : Contract) (f : String) : Site → Prop
   | .loop => False
   | .callee fd _ _ _ _ _ _ | .recursive fd _ _ _ _ _ _ _ _ => (f, fd) ∈ C.funs
 
-/-- **The binding**: `D` associates every production run at a compiled function's site
+/-- **The binding**: `D` associates every accepted production run at a compiled function's site
 with the actual resolved body of the Source function of that name. -/
 def BodiesBound (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilation) : Prop :=
   ∀ d rb, SrcFun P d rb →
