@@ -353,6 +353,8 @@ import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
 import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Hunt.InheritanceOverrides
+import Solidity.Examples.RedTeam.Hunt.InternalDispatch
+import Solidity.Examples.RedTeam.Hunt.ProgressTheorems
 import Solidity.Examples.RedTeam.Hunt.StorageLayout
 import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Statement
