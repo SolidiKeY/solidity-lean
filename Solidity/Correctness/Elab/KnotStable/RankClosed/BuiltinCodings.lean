@@ -30,8 +30,8 @@ the relations, not about runs of production.
 
 `Conditions` suffices for these relations; it is not shown to be necessary for them. Its last
 three fields assume of `g` the inequality at `named`, `ecrecover` and `erc7201`.
-`TailCodings.count u` sums `u f` over the calls of an expression. It meets `Conditions` exactly when `u` meets
-`Charges` (`count_conditions_iff`), and so does the nesting depth (`depth_conditions_iff`).
+`TailCodings.count u` sums `u f` over the calls of an expression. It meets `Conditions` exactly
+when `u` meets `Charges` (`count_conditions_iff`), and so does the nesting depth (`depth_conditions_iff`).
 Where `u` charges `ecrecover` or `erc7201` less than the calls in its request, `count u` is raised
 (`ecrecover_raises`, `erc7201_raises`). `reserve u` charges both names for them. It meets `Charges`
 where casts and byte literals are free (`reserve_charges`), and is then the least that does among
