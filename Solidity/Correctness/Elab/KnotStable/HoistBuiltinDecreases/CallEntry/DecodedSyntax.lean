@@ -7,10 +7,11 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
 `Decoded V` is raw syntax that contains the statements of the internal ABI decoder over `V`, the
 parts of its source and any call of one name, as a conversion is: declarations, assignments,
 checks, allocations, and loops of such statements at any depth. It admits more than production
-emits. `generated_decoded`: every statement of `DecodeGenerated` is in it, except the copy of the
-byte string. The nested reader (`abiReadGen`) is in it at every `AbiTy` if its position is a word
-over `V` and its `put` makes words into `Decoded` statements (`read_within`). This proves no
-decrease, defines no `rankV3` and does not prove `Solidity.Goals.elabKernelTotal`.
+emits. `generated_decoded`: every statement of `DecodeGenerated` is in it, except the copy of an
+admitted output of the byte string. The nested reader (`abiReadGen`) is in it at every `AbiTy` if
+its source is `SourceWithin V`, its position is a word over `V` and its `put` makes words into
+`Decoded` statements (`read_within`). This proves no decrease, defines no `rankV3` and
+does not prove `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry
 open Semantics ElabControlProof
@@ -31,7 +32,8 @@ inductive Decoded (V : RawExpr → Prop) : RawStmt → Prop
 /-- Every statement of a list is a decoder's. -/
 abbrev AllDecoded (V : RawExpr → Prop) (ss : List RawStmt) : Prop := ∀ s ∈ ss, Decoded V s
 
-/-- `V` holds the offset and the length of the source, and every call of one name. -/
+/-- The source's offset, if any, and length are words over `V`, which holds every call of one
+name. -/
 structure SourceWithin (V : RawExpr → Prop) (d : ByteSrc) : Prop where
   off : ∀ o, d.off = some o → Word V o
   len : Word V d.len
@@ -118,7 +120,7 @@ theorem seqRead_within (hd : SourceWithin V d) {e : AbiTy} (he : ReadWithin C V 
       obs_bind (he _ _ _ _ _ (.name _) fun v => hput _ v (.name _)) fun _ h => ?_
     exact obs_pure (by decoded)
 
-/-- **The nested reader**, at every `AbiTy`, position and `put` as `ReadWithin` asks. -/
+/-- **The nested reader**, at every `AbiTy`, over a `SourceWithin V`, as `ReadWithin` asks. -/
 theorem read_within (hd : SourceWithin V d) : ∀ (n : Nat) (t : AbiTy), sizeOf t < n →
     ReadWithin C V d t
   | 0, _, h => absurd h (Nat.not_lt_zero _)
@@ -172,7 +174,7 @@ theorem wordOf_decoded (hd : SourceWithin V d) {sc k o put ss} (h : Word V o)
     (hput : ∀ v, Word V v → Decoded V (put v)) : AbiDecodeWord sc d k o put ss → AllDecoded V ss
   | ⟨_, _, _, _, run, eq⟩ => have ⟨_, _⟩ := word_decoded hd h run; eq ▸ by decoded hput
 
-/-- **Every block of `AbiDecodeStmts`**, whose head check is decoded. -/
+/-- **Every block of `AbiDecodeStmts`** over a `SourceWithin V`, if its head check is decoded. -/
 theorem block_decoded (hd : SourceWithin V d) {sc T i enough ss} (check : Decoded V enough)
     (h : AbiDecodeStmts C sc T d i enough ss) : AllDecoded V ss := by
   have read {t T p x key ss} (hp : Word V p) : Out sc (abiReadGen C d t T p
@@ -188,14 +190,12 @@ theorem block_decoded (hd : SourceWithin V d) {sc T i enough ss} (check : Decode
     have := read (.name _) hr; decoded
   | struct _ _ _ _ _ _ _ hr | fixed _ _ _ _ _ _ _ _ _ hr =>
     have := pairs_decoded (V := V) (fun _ _ => wordOf_decoded hd (.num _) fun _ h => by
-      decoded) hr
-    decoded
+      decoded) hr; decoded
   | array _ _ _ _ _ _ _ _ _ _ hr =>
-    have := wordOf_decoded hd (by decoded) (fun _ => .assign (.cell _ (.name _))) hr
-    decoded
+    have := wordOf_decoded hd (by decoded) (fun _ => .assign (.cell _ (.name _))) hr; decoded
 
-/-- **What the internal decoder elaborates**: a copy of its byte string, or a statement over
-the parts of its view. -/
+/-- **Every statement of `DecodeGenerated`** declares a `bytes` copy at an admitted output of the
+byte string `b`, or is `Decoded` over the parts of `b` and the calls of one name. -/
 theorem generated_decoded {R : RawExpr → RawExpr → Prop} {e : RawExpr} {s : RawStmt}
     (h : Decode.DecodeGenerated C R e s) : ∃ b T i n,
       e = .call abiDecodeName [b, T, .num i, .num n] ∧
@@ -204,15 +204,14 @@ theorem generated_decoded {R : RawExpr → RawExpr → Prop} {e : RawExpr} {s : 
   cases h with
   | copy T i n x _ h => exact ⟨_, _, _, _, rfl, .inl ⟨_, _, h, rfl⟩⟩
   | block input _ h hs =>
-    exact ⟨_, _, _, _, rfl, .inr
-      (block_decoded (input_within input) (by
-        have hd := input_within input
-        unfold Decode.headCheck; repeat' split
-        all_goals decoded) h _ hs)⟩
-  | bytes o L x j input _ hs =>
-    refine ⟨_, _, _, _, rfl, .inr ?_⟩
     have hd := input_within input
-    exact (by unfold Decode.bytesBlock; decoded : AllDecoded _ _) _ hs
+    exact ⟨_, _, _, _, rfl, .inr (block_decoded hd (by
+      unfold Decode.headCheck; repeat' split
+      all_goals decoded) h _ hs)⟩
+  | bytes o L x j input _ hs =>
+    have hd := input_within input
+    exact ⟨_, _, _, _, rfl, .inr
+      ((by unfold Decode.bytesBlock; decoded : AllDecoded _ _) _ hs)⟩
 
 /-- info: 'Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry.generated_decoded' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms generated_decoded

@@ -8,11 +8,12 @@ relation `R` bounding the outputs.
 
 * `simple`, zero on statements, meets `CallEntry.CallBounds` at `Shorter` (`simple_call`): the
   inequalities of the call entry other than the encoders and the call tail are consistent.
-* `layered`, in `Nat × Nat`, also descends into loop bodies and initializers. At `Tame` it meets
-  the structural, early (`layered_early`) and decoder bounds (`layered_decode`), and those of
-  the slices (`layered_slice`) except at the statements that open a view which is no `TameView`.
-  A descriptor is one; for `#sliceRaw` this is open, so `layered` is not shown to meet
-  `CallBounds`.
+* `layered`, in `Nat × Nat`, also descends into the bodies of `while` loops (`layered_loop`) and
+  initializers of memory declarations (`layered_init`). At `Tame` it meets the structural, early
+  (`layered_early`) and decoder bounds (`layered_decode`), and those of the slices
+  (`layered_slice`), where a statement that opens the call's view is covered only if that view is
+  a `TameView`. A descriptor on a name is a `TameView`; whether a `#sliceRaw` is one is open, so
+  `layered` is not shown to meet `CallBounds`.
 
 No potential in a transitive order meets the slice and structural bounds at the `R` admitting
 every output (`unbounded_slices_conflict`). The encoder and call tail are not treated, nor
@@ -358,7 +359,7 @@ private theorem decoded_generating {V : RawExpr → Prop} {n : Nat}
     have := stmts_le.mpr fun s hs => decoded_generating hV (body s hs)
     simp only [stmtWeight]; omega
 
-/-- `layered` meets the bounds of the decoder, at every type. -/
+/-- `layered` meets the bounds of the decoder at `Tame`, for every type. -/
 theorem layered_decode [FreshNames] {C : Contract} :
     BuiltinBoundsV2 (Decode.DecodeRequest C) (Decode.DecodeGenerated C Tame) layered where
   request _ _ _ h := lex (.inl (by
@@ -400,7 +401,7 @@ private theorem view_generating {t view v pre} (h : inlineSliceOpen t view = .ok
     have ⟨ho, hf⟩ := ElabSliceOpen.inlineSliceOpen_raw_atoms t b i j v pre h
     have := atom ho; have := atom hf; omega
 
-/-- What `layered` needs of one view: its opener's statements weigh no more than it. The
+/-- What `layered_slice` assumes of a view: its opener's statements weigh no more than it. The
 opener of `#sliceRaw` calls `partial` functions, so for such a view this stays open. -/
 def TameView (view : RawExpr) : Prop := ∀ t v pre, inlineSliceOpen t view = .ok (v, pre) →
   ∀ s ∈ pre, stmtWeight generating 0 s ≤ generating view
@@ -410,8 +411,8 @@ theorem tame_descriptor (base : String) (off fin : RawExpr) :
     TameView (.call "#sliceDesc" [.name base, off, fin]) := fun _ _ _ h _ hs => by
   cases h; cases hs
 
-/-- `layered` meets the bounds of the slices, where a statement that opens the call's view is
-asked for only at a `TameView`. Requests and other statements carry no condition. -/
+/-- `layered` meets the bounds of the slices at `Tame`, where a statement that opens the call's
+view is asked for only at a `TameView`. Requests and other statements carry no condition. -/
 theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGenerated Tame e s ∧
     ∀ f t view rest v pre, e = .call f (view :: rest) → opensView f = true →
       inlineSliceOpen t view = .ok (v, pre) → s ∈ pre → TameView view) layered where
