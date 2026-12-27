@@ -1,16 +1,17 @@
 import Solidity.Goals.Loops
 import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Semantics.Surface.LowerCorrect
 
 namespace Solidity.Goals
 
 /--
-info: unstated Solidity.Goals.lowerLoopsCorrect ← Solidity.Correctness.Lowering.lowerLoops_correct plan e1-loops
+info: proved Solidity.Goals.lowerLoopsCorrect ← Solidity.XProg.lowerLoops_correct plan ss4e-surface-lower-assembly
 -/
 #guard_msgs in
 #roadmap_goal lowerLoopsCorrect
 
 /--
-info: open Solidity.Goals.loweringStudyTarget ← Solidity.Correctness.Lowering.lowerLoops_correct blocked by [Solidity.Goals.lowerLoopsCorrect] plan pa-lowering
+info: open Solidity.Goals.loweringStudyTarget ← Solidity.Correctness.Lowering.lowerLoops_correct plan pa-lowering
 -/
 #guard_msgs in
 #roadmap_goal loweringStudyTarget
@@ -33,8 +34,8 @@ info: proved Solidity.Goals.loweringKernelTotal ← Solidity.lowerKernel_total p
 
 /-! ### The loop contract (e2b-loops-producer)
 
-`lowerLoopsCorrect` stays unstated: the concrete boundary is not complete. These pin
-what is proved about the contract at every boundary. -/
+These examples pin what is proved about the separate production loop contract
+at every boundary. -/
 
 section Contract
 
