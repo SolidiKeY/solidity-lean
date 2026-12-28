@@ -257,12 +257,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `DecreasesSpec/Translate.lean` | [dv10a-function-decreases-core.md](calculus.d/dv10a-function-decreases-core.md) |  |
 | `DecreasesSpec/Group.lean` | [dv10a-function-decreases-core.md](calculus.d/dv10a-function-decreases-core.md) |  |
 | `Calculus/LoopFrames/Kept.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
-| `Calculus/LoopFrames/Rule.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
-| `Calculus/LoopFrames/KeptRule.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
-| `Calculus/LoopFrames/Tactic.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
-| `Calculus/LoopFrames/Witness.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
-| `Calculus/LoopFrames/Sound.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
-| `Calculus/LoopFrames/Print.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
 | `Calculus/TotalRecursion/Basic.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/TotalRecursion/Unroll.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/TotalRecursion/Transfer.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |

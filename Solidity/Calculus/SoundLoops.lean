@@ -228,55 +228,22 @@ theorem breakTest_loopBreak (brk : Bool) (c : Val C Γ .bool) : BreakTest c (loo
     obtain ⟨⟨x, _, h, hq, h', hq', r, rfl⟩, -, rfl⟩ := hB
     exact ⟨x, rfl, Val.evalT_andNotFlag h hq h' hq' x r⟩
 
-/-- A head of the loop is in the root frame of its body, as
-`holds_anonHavoc` reads it. -/
-structure FrameHead (μ : Mutability) (hv : Option (List Name)) (body : Prog C Γ Γ₁)
-    (σ τ : State C Γ) : Prop where
-  global : TGFrame μ σ τ
-  keeps : FrameKeeps hv σ τ
-  locals : TLocAgree 0 (Prog.writesAt 0 body) σ.env τ.env
-
-namespace FrameHead
-
-variable {μ : Mutability} {hv : Option (List Name)} {body : Prog C Γ Γ₁} {σ τ : State C Γ}
-  {xs : List ((t : LTy) × Idx Γ t)}
-
-theorem refl (μ : Mutability) (hv : Option (List Name)) (body : Prog C Γ Γ₁) (σ : State C Γ) :
-    FrameHead μ hv body σ σ :=
-  ⟨TGFrame.refl σ, FrameKeeps.refl _ σ, TLocAgree.refl _⟩
-
-/-- A turn from a head ends in one. -/
-theorem step (h : FrameHead μ hv body σ τ) (hf : body.frame = some (xs, hv))
-    (hw : body.within μ = true) {o : Out C τ.H Γ₁} (hb : Prog.run τ body = .ok o) :
-    FrameHead μ hv body σ (o.st.drop body.ext) :=
-  have hr := Prog.run_frame body hw 0 hb
-  ⟨h.global.trans (hr.1.withEnv _), h.keeps.trans (Prog.frame_keeps hf hb), h.locals.trans hr.2⟩
-
-/-- What holds past the anonymisation holds at a head. -/
-theorem anon (h : FrameHead μ hv body σ τ) (hf : body.frame = some (xs, hv)) {φ : Fml C Γ}
-    (hA : holds σ (Fml.anonHavoc xs hv φ)) : holds τ φ :=
-  holds_anonHavoc (Prog.frame_some hf).2 h.global h.locals h.keeps hA
-
-end FrameHead
-
-/-- **A box loop from what holds at its heads**: `R` holds where the loop
-starts and past each turn, and at an `R` state one turn from the invariant
-keeps it.  `R` is the frame of the body: its roots for `whileInvariantBox`, or
-finer locations (`LoopFrames.loopFrameBox`). -/
-theorem holds_loop_box_of_heads (k : Nat) (a : LoopAnn C Γ) (J : Fml C Γ) (c : Val C Γ .bool)
-    (body : Prog C Γ Γ₁) (σ : State C Γ) {B : Option (Fml C Γ)} (hB : BreakTest c B)
-    {R : State C Γ → Prop} (h₀ : R σ)
-    (hstep : ∀ {τ : State C Γ} {o : Out C τ.H Γ₁}, R τ → Prog.run τ body = .ok o →
-      R (o.st.drop body.ext))
-    {Γ₂ Γ₀ : Ctx} (ω : Prog C Γ Γ₂) (κ : Frames C Γ₂ Γ₀) (φ : Fml C Γ₀)
-    (hI0 : holds σ (J.invHyp B))
-    (hA : ∀ τ, R τ → holds τ (.imp (J.invHyp B)
-      (.upd .box (Upd.nil.decl (fse k) (.val (p := .bool) c.lower)) (.and
-        (.imp (.isBool (.pvV (p := .bool) .here) true) (.upd .box (Upd.nil.pop (.push .refl))
-          (.modalK .box body (.pop .block body.ext .nil) (Fml.invPost .box .refl ω κ φ J B))))
-        (.imp (.isBool (.pvV (p := .bool) .here) false)
-          (.upd .box (Upd.nil.pop (.push .refl)) (.modalK .box ω κ φ))))))) :
-    holds σ (.modal .box (.cons (.loop a c body) ω) κ φ) := by
+/-- **`whileInvariantBox` is sound** over the typed state, with a break test
+`B`: every loop head is a state the frame allows where the invariant holds
+and the loop has not broken, or one where the condition is `false` and the
+rest holds (a body that broke). -/
+theorem Premise.sound_whileInvBoxB (k : Nat) (a : LoopAnn C Γ) (J : Fml C Γ) (c : Val C Γ .bool)
+    (body : Prog C Γ Γ₁)
+    {xs : List ((t : LTy) × Idx Γ t)} {hv : Option (List Name)} (hf : body.frame = some (xs, hv))
+    (σ : State C Γ) {B : Option (Fml C Γ)} (hB : BreakTest c B) :
+    Premise.Runs .box (.loop a c body)
+      (.inv J B xs hv (Upd.nil.decl (fse k) (.val (p := .bool) c.lower))
+        (.isBool (.pvV (p := .bool) .here) true) (.isBool (.pvV (p := .bool) .here) false)
+        .refl (.push .refl) body J) σ := by
+  intro _ _ ω κ φ hp
+  obtain ⟨hI0, hA⟩ := hp
+  obtain ⟨μ, hwμ⟩ := Prog.frame_within hf
+  have hxs := (Prog.frame_some hf).2
   rw [holds_modal_iff, runSt_cons_frames]
   show Modality.afterRunTR .box _ (loopThen σ ω κ (TLoop.run
     (fun o : Out C σ.H Γ => (Prog.run o.st body).map
@@ -284,18 +251,20 @@ theorem holds_loop_box_of_heads (k : Nat) (a : LoopAnn C Γ) (J : Fml C Γ) (c :
     (fun o => c.evalT o.st) ⟨σ, List.prefix_refl _⟩))
   refine TLoop.run_induct
     (P := fun a : Out C σ.H Γ =>
-      (R a.st ∧ holds a.st (J.invHyp B)) ∨
+      (TGFrame μ σ a.st ∧ FrameKeeps hv σ a.st ∧
+        TLocAgree 0 (Prog.writesAt 0 body) σ.env a.st.env ∧
+        holds a.st (J.invHyp B)) ∨
       (c.evalT a.st = .ok false ∧
         Modality.afterRunTR .box (holds · φ) (loopThen σ ω κ (.ok a))))
     (Q := fun r => Modality.afterRunTR .box (holds · φ) (loopThen σ ω κ r))
-    (.inl ⟨h₀, hI0⟩) (fun a ha => ?_) ⟨trivial, nofun⟩
-  rcases ha with ⟨hr, hI⟩ | ⟨hc, hR⟩
+    (.inl ⟨TGFrame.refl σ, FrameKeeps.refl _ σ, TLocAgree.refl _, hI0⟩) (fun a ha => ?_) ⟨trivial, nofun⟩
+  rcases ha with ⟨hg, hk, hag, hI⟩ | ⟨hc, hR⟩
   rotate_left
   · unfold TLoop.step
     dsimp only
     rw [hc]
     exact hR
-  have hY := hA a.st hr hI
+  have hY := holds_anonHavoc hxs hg hag hk hA hI
   unfold TLoop.step
   dsimp only
   cases hc : c.evalT a.st with
@@ -327,36 +296,20 @@ theorem holds_loop_box_of_heads (k : Nat) (a : LoopAnn C Γ) (J : Fml C Γ) (c :
         exact ⟨trivial, fun h => h'.2 (by cases h; rfl)⟩
       | ok o =>
         rw [hb] at h'
+        obtain ⟨hg', ha'⟩ := Prog.run_frame body hwμ 0 hb
         cases B with
-        | none => exact .inl ⟨hstep hr hb, h'.1⟩
+        | none => exact .inl ⟨hg.trans (hg'.withEnv _), hk.trans (Prog.frame_keeps hf hb),
+            hag.trans ha', h'.1⟩
         | some Bf =>
           obtain ⟨x, rfl, hx⟩ := hB _ rfl
           have hpost := h'.1
           by_cases hbk : holds (o.st.drop body.ext) (Fml.isBool (Tm.pvV (p := .bool) x) true)
           · refine .inr ⟨hx _ (by rw [← (holds_isBool_pvV x _ true).1 hbk]; rfl), ?_⟩
-            have hrest := (holds_upd_popNil .box .refl _ _).1
+            have hr := (holds_upd_popNil .box .refl _ _).1
               (hpost.2 ((holds_upd_popNil .box .refl _ _).2 hbk))
-            exact (holds_modal_iff _ ω κ φ).1 (holds_modalK _ ω κ φ hrest)
-          · exact .inl ⟨hstep hr hb,
+            exact (holds_modal_iff _ ω κ φ).1 (holds_modalK _ ω κ φ hr)
+          · exact .inl ⟨hg.trans (hg'.withEnv _), hk.trans (Prog.frame_keeps hf hb), hag.trans ha',
               hpost.1 (fun hb' => hbk ((holds_upd_popNil .box .refl _ _).1 hb')), hbk⟩
-
-/-- **`whileInvariantBox` is sound** over the typed state, with a break test
-`B`: every loop head is a state the frame allows where the invariant holds
-and the loop has not broken, or one where the condition is `false` and the
-rest holds (a body that broke). -/
-theorem Premise.sound_whileInvBoxB (k : Nat) (a : LoopAnn C Γ) (J : Fml C Γ) (c : Val C Γ .bool)
-    (body : Prog C Γ Γ₁)
-    {xs : List ((t : LTy) × Idx Γ t)} {hv : Option (List Name)} (hf : body.frame = some (xs, hv))
-    (σ : State C Γ) {B : Option (Fml C Γ)} (hB : BreakTest c B) :
-    Premise.Runs .box (.loop a c body)
-      (.inv J B xs hv (Upd.nil.decl (fse k) (.val (p := .bool) c.lower))
-        (.isBool (.pvV (p := .bool) .here) true) (.isBool (.pvV (p := .bool) .here) false)
-        .refl (.push .refl) body J) σ := by
-  intro _ _ ω κ φ hp
-  obtain ⟨hI0, hA⟩ := hp
-  obtain ⟨μ, hwμ⟩ := Prog.frame_within hf
-  exact holds_loop_box_of_heads k a J c body σ hB (h₀ := FrameHead.refl μ hv body σ)
-    (hstep := fun h hb => h.step hf hwμ hb) ω κ φ hI0 fun _ h => h.anon hf hA
 
 /-- **`whileInvariantBox` is sound** over the typed state. -/
 theorem Premise.sound_whileInvBox (k : Nat) (I c : Val C Γ .bool)
@@ -432,31 +385,21 @@ theorem TLoop.run_variant_or {α : Type} {body : α → TRes α} {c : α → TRe
     exact ⟨a₁, hd₁, h₃, by omega⟩
   · exact .inl ⟨σ, exit σ hc, hex hc⟩
 
-/-- **A diamond loop from what holds at its heads**, with a variant `d`: as
-`holds_loop_box_of_heads`, and a turn makes `d` smaller where the loop goes
-on. -/
-theorem holds_loop_diamond_of_heads (k : Nat) (a : LoopAnn C Γ) (I c : Val C Γ .bool)
-    (d : Val C Γ .uint) (qs : List (LoopQ C Γ)) (body : Prog C Γ Γ₁) (σ : State C Γ)
-    {R : State C Γ → Prop} (h₀ : R σ)
-    (hstep : ∀ {τ : State C Γ} {o : Out C τ.H Γ₁}, R τ → Prog.run τ body = .ok o →
-      R (o.st.drop body.ext))
-    {Γ₂ Γ₀ : Ctx} (ω : Prog C Γ Γ₂) (κ : Frames C Γ₂ Γ₀) (φ : Fml C Γ₀)
-    (hI0 : holds σ (invFml I qs))
-    (hA : ∀ τ, R τ → holds τ (.imp (invFml I qs) (.upd .diamond
-      ((Upd.nil.decl (fie k) (.val (p := .uint) d.lower)).decl (fse k) (.val (p := .bool) c.lower))
-      (.and
-        (.imp (.isBool (.pvV (p := .bool) .here) true) (.upd .diamond (Upd.nil.pop (.push .refl))
-          (.modalK .diamond (body.wk up).2.2 (.pop .block (body.wk up).2.2.ext .nil)
-            (.and (invFml I.up (qs.map LoopQ.up))
-              (.upd .diamond (Upd.nil.decl (fse k) (.val (p := .bool) c.up.lower))
-                (.imp (.isBool (.pvV (p := .bool) .here) true)
-                  (.and (.isBool (.app2 (.binop .le (p := .uint) rfl)
-                      (Tm.lit (p := .uint) ⟨0, rfl⟩) (d.up.up).lower) true)
-                    (.isBool (.app2 (.binop .lt (p := .uint) rfl) (d.up.up).lower
-                      (.pvV (p := .uint) (.there .here))) true))))))))
-        (.imp (.isBool (.pvV (p := .bool) .here) false)
-          (.upd .diamond (Upd.nil.pop (.push (.push .refl))) (.modalK .diamond ω κ φ))))))) :
-    holds σ (.modal .diamond (.cons (.loop a c body) ω) κ φ) := by
+/-- **`whileInvariantDiamond` is sound** over the typed state: the variant
+bounds the iterations left. -/
+theorem Premise.sound_whileInvDiamond (k : Nat) (I c : Val C Γ .bool) (d : Val C Γ .uint)
+    (brk : Bool) (qs : List (LoopQ C Γ)) (body : Prog C Γ Γ₁) {xs : List ((t : LTy) × Idx Γ t)} {hv : Option (List Name)}
+    (hf : body.frame = some (xs, hv)) (σ : State C Γ) {p : Premise C Γ Γ}
+    (hp : loopStep k .diamond (.inv I (some d) brk qs) c body = p) :
+    Premise.Runs .diamond (.loop (.inv I (some d) brk qs) c body) p σ := by
+  unfold loopStep at hp
+  rw [hf] at hp
+  dsimp only at hp
+  cases hp
+  intro _ _ ω κ φ hp
+  obtain ⟨hI0, hA⟩ := hp
+  obtain ⟨μ, hwμ⟩ := Prog.frame_within hf
+  have hxs := (Prog.frame_some hf).2
   rw [holds_modal_iff, runSt_cons_frames]
   show Modality.afterRunTR .diamond _ (loopThen σ ω κ (TLoop.run
     (fun o : Out C σ.H Γ => (Prog.run o.st body).map
@@ -476,11 +419,12 @@ theorem holds_loop_diamond_of_heads (k : Nat) (a : LoopAnn C Γ) (I c : Val C Γ
     · rw [hrun]
       exact ⟨rfl, nofun⟩
   refine TLoop.run_variant_or (X := fun e => e = .exhausted)
-    (H := fun a : Out C σ.H Γ => R a.st ∧ holds a.st (invFml I qs))
+    (H := fun a : Out C σ.H Γ => TGFrame μ σ a.st ∧ FrameKeeps hv σ a.st ∧
+      TLocAgree 0 (Prog.writesAt 0 body) σ.env a.st.env ∧ holds a.st (invFml I qs))
     (D := fun a : Out C σ.H Γ => (d.evalT a.st).map (·.1)) ?_
-    ⟨h₀, hI0⟩
-  rintro a ⟨hr, hI⟩
-  have hY := hA a.st hr hI
+    ⟨TGFrame.refl σ, FrameKeeps.refl _ σ, TLocAgree.refl _, hI0⟩
+  rintro a ⟨hg, hk, hag, hI⟩
+  have hY := holds_anonHavoc hxs hg hag hk hA hI
   have hglob : ((Upd.nil.decl (fie k) (.val (p := .uint) d.lower)).decl (fse k)
       (.val (p := .bool) c.lower)).globT a.st =
       ((d.lower.eval a.st).bind fun _ => some a.st.globG).bind fun g =>
@@ -528,13 +472,16 @@ theorem holds_loop_diamond_of_heads (k : Nat) (a : LoopAnn C Γ) (I c : Val C Γ
       exact .inl ⟨e, rfl, h'.1⟩
     | ok o =>
       rw [hb] at h'
+      obtain ⟨hg', ha'⟩ := Prog.run_frame body hwμ 0 hb
       obtain ⟨hI₁, hdec⟩ := h'.1
       let τ₀ : State C Γ := o.st.drop body.ext
       change holds (τ₀.push (t := .val .uint) dv) _ at hI₁ hdec
       have hIτ : holds τ₀ (invFml I qs) :=
         (invFml_up_holds (t := .val .uint) I qs τ₀ dv).1 hI₁
-      have hrτ : R τ₀ := hstep hr hb
-      refine .inr ⟨⟨τ₀, a.ext.trans o.ext⟩, rfl, ⟨hrτ, hIτ⟩, fun hc₁ => ?_⟩
+      have hgτ : TGFrame μ σ τ₀ := hg.trans (hg'.withEnv _)
+      have hkτ : FrameKeeps hv σ τ₀ := hk.trans (Prog.frame_keeps hf hb)
+      have hagτ : TLocAgree 0 (Prog.writesAt 0 body) σ.env τ₀.env := hag.trans ha'
+      refine .inr ⟨⟨τ₀, a.ext.trans o.ext⟩, rfl, ⟨hgτ, hkτ, hagτ, hIτ⟩, fun hc₁ => ?_⟩
       change c.evalT τ₀ = _ at hc₁
       have hcu : c.up.evalT (τ₀.push (t := .val .uint) dv) = .ok true := by
         rw [Val.evalT_up]; exact hc₁
@@ -548,7 +495,7 @@ theorem holds_loop_diamond_of_heads (k : Nat) (a : LoopAnn C Γ) (I c : Val C Γ
       cases hdx : d.evalT τ₀ with
       | error e =>
         -- the next head reads the variant, which halts there: no landing
-        have hY' := hA τ₀ hrτ hIτ
+        have hY' := holds_anonHavoc hxs hgτ hagτ hkτ hA hIτ
         have hglob' : ((Upd.nil.decl (fie k) (.val (p := .uint) d.lower)).decl (fse k)
             (.val (p := .bool) c.lower)).globT τ₀ =
             ((d.lower.eval τ₀).bind fun _ => some τ₀.globG).bind fun g =>
@@ -569,23 +516,6 @@ theorem holds_loop_diamond_of_heads (k : Nat) (a : LoopAnn C Γ) (I c : Val C Γ
         have h₁ : (0 : Int) ≤ x.1 := of_decide_eq_true hle'
         have h₂ : x.1 < dv.1 := of_decide_eq_true hlt'
         exact ⟨x.1, by show (d.evalT τ₀).map _ = _; rw [hdx]; rfl, h₁, h₂⟩
-
-/-- **`whileInvariantDiamond` is sound** over the typed state: the variant
-bounds the iterations left. -/
-theorem Premise.sound_whileInvDiamond (k : Nat) (I c : Val C Γ .bool) (d : Val C Γ .uint)
-    (brk : Bool) (qs : List (LoopQ C Γ)) (body : Prog C Γ Γ₁) {xs : List ((t : LTy) × Idx Γ t)} {hv : Option (List Name)}
-    (hf : body.frame = some (xs, hv)) (σ : State C Γ) {p : Premise C Γ Γ}
-    (hp : loopStep k .diamond (.inv I (some d) brk qs) c body = p) :
-    Premise.Runs .diamond (.loop (.inv I (some d) brk qs) c body) p σ := by
-  unfold loopStep at hp
-  rw [hf] at hp
-  dsimp only at hp
-  cases hp
-  intro _ _ ω κ φ hp
-  obtain ⟨hI0, hA⟩ := hp
-  obtain ⟨μ, hwμ⟩ := Prog.frame_within hf
-  exact holds_loop_diamond_of_heads k _ I c d qs body σ (h₀ := FrameHead.refl μ hv body σ)
-    (hstep := fun h hb => h.step hf hwμ hb) ω κ φ hI0 fun _ h => h.anon hf hA
 
 end Inv
 
