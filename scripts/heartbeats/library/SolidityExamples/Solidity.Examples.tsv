@@ -195,6 +195,7 @@ CallFrames.SameRuns	4005	c06a57018b78f631
 CallFrames.Steps	4373	c06a57018b78f631
 CallFrames.Views	2212	c06a57018b78f631
 CallPatternClients.TokenDeposit	91308	c06a57018b78f631
+CallPatternClients.ValuePayout	39769	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
 CallReduction	195971
@@ -384,6 +385,7 @@ Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
 Frontend.MachineDirectives	3280	c06a57018b78f631
 FrontendValidation.ConstValTotal	44227	c06a57018b78f631
 GhostState.CallOrder	40241	c06a57018b78f631
+GhostState.HighWater	34100	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
 GhostState.InOut	46494	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
@@ -422,7 +424,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48479	c06a57018b78f631
+Goals.OffCriticalPath	48563	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -430,7 +432,7 @@ Goals.PanicProvenance	2691	c06a57018b78f631
 Goals.PanicRun	2450	c06a57018b78f631
 Goals.PanicSource	10941	c06a57018b78f631
 Goals.PartialVerificationSound	7117	c06a57018b78f631
-Goals.Pins	229024	c06a57018b78f631
+Goals.Pins	229022	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
 Goals.ProseCalibrated	5708	c06a57018b78f631
@@ -448,7 +450,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13875	c06a57018b78f631
+Goals.VerifierPackageIndependent	14071	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -480,6 +482,7 @@ LoopFrames.Places	11476	c06a57018b78f631
 LoopFrames.Runs	2269	c06a57018b78f631
 Lowering.Loops.Identity	791	c06a57018b78f631
 Lowering.Loops.JumpFree	7517	c06a57018b78f631
+Lowering.Loops.OutputShape	23177	c06a57018b78f631
 Lowering.Loops.Refusals	7113	c06a57018b78f631
 Lowering.Sim.AssociationV2	9626
 Lowering.Sim.AssociationV2.Occurrence	7845
@@ -608,6 +611,7 @@ Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MachineSpec.EnglishAuction	556315	c06a57018b78f631
 MachineSpec.Enum	437281	c06a57018b78f631
+MachineSpec.Order	615310	c06a57018b78f631
 MachineSpec.PiggyBank	25924	c06a57018b78f631
 MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
 MachineSpec.Purchase	353832	c06a57018b78f631
@@ -623,6 +627,7 @@ MutationKills.ElabSurface	122841	c06a57018b78f631
 MutationKills.HashKeccak	27280	c06a57018b78f631
 MutationKills.TypingRuns	3400	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
+NonVacuity.SessionOrigin	280949	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
 Notation	47001
 Panic.Capture	5743	c06a57018b78f631
@@ -759,7 +764,9 @@ SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
 SpecPredicates.Closed	2638	c06a57018b78f631
 SpecPredicates.GlobalUpdates	3854	c06a57018b78f631
+SpecPredicates.Limited	297106	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
+SpecPredicates.Permits	914130	c06a57018b78f631
 SpecPredicates.Printed	923	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
 SpecPredicates.Solvent	298439	c06a57018b78f631
@@ -1013,6 +1020,7 @@ Termination	7877
 TokenSpec.Coin	16384	c06a57018b78f631
 Tools	34756
 TotalRecursion.Accumulator	714862	c06a57018b78f631
+TotalRecursion.BinarySearch	365105	c06a57018b78f631
 TotalRecursion.Functions	1257	c06a57018b78f631
 TotalRecursion.Gcd	357549	c06a57018b78f631
 TotalRecursion.Mutual	97606	c06a57018b78f631
@@ -1026,6 +1034,7 @@ TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
 TotalSpecs.ArrayRemoveByShifting	126786	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.BinarySearch	44264	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
 TotalSpecs.BondingCurve	142367	c06a57018b78f631
 TotalSpecs.BubbleSort	249154	c06a57018b78f631
@@ -1076,6 +1085,7 @@ TotalSpecs.OZMath	359859	c06a57018b78f631
 TotalSpecs.OZNonces	605415	c06a57018b78f631
 TotalSpecs.OZPausable	311307	c06a57018b78f631
 TotalSpecs.OZReentrancyGuard	686348	c06a57018b78f631
+TotalSpecs.OpenArrayCopy	18743	c06a57018b78f631
 TotalSpecs.OpenCountdown	291576	c06a57018b78f631
 TotalSpecs.OpenTryResults	82219	c06a57018b78f631
 TotalSpecs.OpenTryStorage	158511	c06a57018b78f631
@@ -1102,6 +1112,7 @@ TotalSpecs.TokenERC20	1879805	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437085	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
+TotalSpecs.VestingWalletRelease	50064	c06a57018b78f631
 TotalSpecs.Voting	397823	c06a57018b78f631
 TotalSpecs.WadMath	706007	c06a57018b78f631
 TotalSpecs.Withdrawal	226274	c06a57018b78f631

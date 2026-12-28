@@ -15,11 +15,16 @@ potential owes two inequalities on raw syntax, in any transitive well-founded or
   the sums, with the structural bounds, exclude a descent from a declaration to its
   initializer (`nat_conflict`).
 
-The knot's hoisted outputs must lie in `R` (`OutputsWithin`). No potential is shown to meet
-these bounds here, no `rankV3` is defined and `Solidity.Goals.elabKernelTotal` is not proved.
+The knot's hoisted outputs must lie in `R` (`OutputsWithin`). An `R` that admits every output
+leaves no room for a descent to initializers, in any order: the statements of `abi.encode(a)`
+then include one that declares `abi.encode(a)` itself.
+
+`height_bounds` shows that the bounds are consistent, at a potential that is zero on every
+statement; which potential also serves the statement arm is not decided here. No `rankV3` is
+defined and `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases.Encodings
-open Semantics ElabCaptureProof ElabControlProof HoistConditional EncoderStatements
+open Semantics ElabControlProof HoistConditional EncoderStatements
 open Solidity.ElabKnotLaws.RankClosed.EncoderCodings (planHolds)
 variable {C : Contract} {α : Type} [WellFoundedRelation α]
   {R : RawExpr → RawExpr → Prop} {p : ElabV2.Call → ElabScope → α}
@@ -73,7 +78,8 @@ theorem nat_conflict {p : Potential} (B : BuiltinBoundsV2 (MemberRequest C) (Gen
   have grows (n) : n ≤ p (.hoist (sum n)) sc := by
     induction n with
     | zero => exact Nat.zero_le _
-    | succ n ih => exact Nat.lt_of_le_of_lt ih (B.request sc _ _ (.operand (by simp [sum, operands])))
+    | succ n ih =>
+      exact Nat.lt_of_le_of_lt ih (B.request sc _ _ (.operand (by simp [sum, operands])))
   have plain (n) : Word (EncodeValue R (.call "abi.encode" [])) (sum n) := by
     induction n with
     | zero => exact .num 0
@@ -82,8 +88,38 @@ theorem nat_conflict {p : Potential} (B : BuiltinBoundsV2 (MemberRequest C) (Gen
     (.decl (.named "uint") "x" (plain n)))
   exact Nat.lt_irrefl _ (Nat.lt_trans (Nat.lt_of_le_of_lt (grows _) (init _ _ _)) (low _))
 
+/-- The premises are consistent for every contract and every `R`: expression height, and zero
+on every other call, meets them. It pays for no statement's own requests. -/
+theorem height_bounds (C : Contract) (R : RawExpr → RawExpr → Prop) :
+    let p : Potential := fun | .hoist e, _ => ElabCallHeight.height e | _, _ => 0
+    BuiltinBoundsV2 (MemberRequest C) (Generated R) p ∧
+      BuiltinBoundsV2 EncodeInput (EncodeGenerated R) p := by
+  open ElabCallHeight in
+  refine ⟨⟨fun _ _ _ h => request_height h.request, fun _ e _ _ => height_pos e⟩,
+    ⟨fun _ _ _ h => ?_, fun _ e _ _ => height_pos e⟩⟩
+  change height _ < height _
+  have tuple (t : RawExpr) {as : List RawExpr} {b : RawExpr} (h : b ∈ as) :
+      height b < height (.call "abi.encodeCall" [t, .tuple as]) := by
+    refine Nat.lt_of_le_of_lt ?_ (argument_lt_call _ (a := .tuple as) (by simp))
+    have := mem_height_le h
+    simp only [height]; omega
+  cases h with
+  | argument h => exact argument_lt_call _ h
+  | marked h => exact Nat.lt_trans (argument_lt_call _ (.head _)) (argument_lt_call _ h)
+  | member h => exact tuple _ h
+  | markedMember h => exact Nat.lt_trans (argument_lt_call _ (.head _)) (tuple _ h)
+  | @number f _ a as n =>
+    have := argument_lt_call f (List.mem_cons_self (a := a) (l := as))
+    have := height_pos a
+    simp only [height] at *; omega
+  | receiver f m _ t =>
+    exact Nat.lt_trans (request_height (.operand (e := .field _ m) (by simp [operands])))
+      (argument_lt_call _ (.head _))
+  | signature s rest => exact signature_selector_lt s rest
+  | functionValue g t => exact function_selector_lt g t
+
 /-- An output of a lifted check is its result. -/
-theorem lift_out {β : Type} {sc : ElabScope} {x : Except String β} {v : β}
+private theorem lift_out {β : Type} {sc : ElabScope} {x : Except String β} {v : β}
     (h : Out sc (ElabM.lift x) v) : x = .ok v := by
   obtain ⟨_, _, _, _, run⟩ := h
   exact obs_lift (x := x) (Q := fun v => x = .ok v) (fun _ hx => hx) _ _ _ _ _ _ run

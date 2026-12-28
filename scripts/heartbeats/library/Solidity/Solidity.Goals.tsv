@@ -12,7 +12,7 @@ EditorFeaturesProposal	17565
 EditorFeaturesProposalV2	2929	c06a57018b78f631
 ElabKernelTotalV2	18	c06a57018b78f631
 ElabTotal	6895	c06a57018b78f631
-EndCleanup	3483	c06a57018b78f631
+EndCleanup	3470	c06a57018b78f631
 Endpoint	13
 ExternalCallPatterns	485	c06a57018b78f631
 FailureReportsReadable	3706
@@ -50,7 +50,7 @@ Pins.Stable	1	c06a57018b78f631
 Pins.Stable.Verifier	31	c06a57018b78f631
 Plan	1	c06a57018b78f631
 Playground	66	c06a57018b78f631
-ProseCalibrated	5007	c06a57018b78f631
+ProseCalibrated	5005	c06a57018b78f631
 ProseRatioRuleSound	5291	c06a57018b78f631
 RecursiveDecreases	414	c06a57018b78f631
 ReentrancyShowcase	151	c06a57018b78f631
