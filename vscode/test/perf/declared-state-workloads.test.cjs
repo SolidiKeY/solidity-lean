@@ -4,9 +4,9 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {pathToFileURL}=require('node:url');
 const {sha256,loadManifest}=require('./corpus.cjs');
 const {discoverWorkloads,selectWorkloads,v2Directory}=require('./workloads.cjs');
-const {discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2,operationState,storageVariables}=require('./declared-state-workloads.cjs');
+const {discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2,operationState,storageVariables,reachesResult}=require('./declared-state-workloads.cjs');
 const {discoverCorpus,selectCorpus,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,cliOptions,run}=require('./editor-perf.cjs');
-const {assertDeclaredStateViewEvidence}=require('./view.cjs');
+const {view,assertDeclaredStateViewEvidence}=require('./view.cjs');
 const {modelTree}=require('../../src/features/counterexample-view.cjs');
 const language=require('../../src/language-services.cjs');
 const repository=path.resolve(__dirname,'../../..'),prefix='Solidity/Examples/Benchmark/',purchase=prefix+'SolkeyBench/SendContract.lean';
@@ -49,7 +49,7 @@ test('every published v2 row binds its original operation and a complete typed s
   assert.ok(discovery.rows.length);
   for(const row of discovery.rows){
     const selection=selectWorkloadsV2(discovery,row.input)[0],{text,index}=await compile(selection.sourceFile),bound=bindWorkloadV2(selection,index);
-    assert.equal(bound.signature,'scenario()',row.input);assert.deepEqual(bound.arguments,[]);assert.ok(bound.used.length,row.input);
+    assert.equal(bound.signature,'scenario()',row.input);assert.deepEqual(bound.arguments,[]);assert.equal(bound.used.length>0,!bound.treeOnly,row.input);
     // The fixture is the authenticated original, not a copy.
     assert.ok(row.operations.every(o=>index.allNodes.some(n=>n.nodeType==='ContractDefinition'&&n.name===o.contract&&index.origins.get(n).text===fs.readFileSync(path.join(__dirname,baseline.get(row.input).fixture),'utf8'))));
     const adapted=adaptFunctional(index,text,bound),options={contract:row.contract,function:'scenario()'};
@@ -124,15 +124,92 @@ test('value and sender of the declared transaction agree with the scenario',asyn
   const sender=structuredClone(f.row);sender.state.transaction.msgSender='1';await assert.rejects(()=>f.bind(sender),/sent by the contract itself/);
   const value=structuredClone(f.row);value.state.transaction.msgValue='1';await assert.rejects(()=>f.bind(value),/not payable/);
 });
-test('an operand from the caller must be used directly by the original, as in v1',async t=>{
-  const f=tree(t,prefix+'MemoryAlgorithms/IsSorted.lean');await f.bind(f.row);
-  // Another original whose second array is only read in a loop condition.
-  const input=prefix+'MemoryAlgorithms/ArrayEquals.lean',base=loadManifest(f.perf).inputs.find(e=>e.input===input),changed=structuredClone(f.row);
-  changed.input=input;changed.baseline=Object.fromEntries(['inputRevision','inputSha256','fixture','fixtureSha256'].map(k=>[k,base[k]]));
-  changed.operations=[{contract:'ArrayEquals',signature:'equals(uint256[],uint256[])'}];
-  f.write(f.text.replaceAll('IsSorted.sol','ArrayEquals.sol').replace('is IsSorted','is ArrayEquals').replace('isSorted(values)','equals(values, values)'),changed);
-  const bind=async()=>bindWorkloadV2(selectWorkloadsV2(f.publish([changed]),input)[0],(await compile(f.file,f.root)).index);
-  await assert.rejects(bind,e=>e.code===code&&/indirectly used original argument b/.test(e.message));
+test('an operand counts when it reaches a result through locals, loops or conversions',async t=>{
+  const check=async source=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'workloads-v2-flow-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+    const file=path.join(root,'S.sol');fs.writeFileSync(file,'pragma solidity 0.8.34; contract C { uint s; uint[] list; function g(uint x) internal pure returns (uint) { return 1; } '+source+' }');
+    const {index}=await compile(file,root),fn=index.allNodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='f');
+    return fn.parameters.parameters.map(p=>reachesResult(index,fn,p));
+  };
+  for(const [source,expected] of [
+    ['function f(uint a) public pure returns (uint) { uint x = a; uint y; y = x; return y; }',[true]],
+    ['function f(uint a) public pure returns (uint r) { while (r < a) { r++; } }',[true]],
+    ['function f(uint a) public pure returns (uint r) { for (uint i = 0; i < a; i++) { r += 2; } }',[true]],
+    ['function f(uint a) public pure returns (bool) { if (a > 1) { return true; } return false; }',[true]],
+    ['function f(uint a) public pure returns (bytes32) { return keccak256(abi.encode(bytes32(a))); }',[true]],
+    ['function f(uint a) public { uint x = a; s = x; }',[true]],
+    ['function f(uint a, uint[] memory out) public pure { out[a] = 1; }',[true,true]],
+    ['function f(uint[] memory xs) public pure { xs[0] = 1; }',[true]],
+    // Unused, guard only, or only in locals that no result depends on.
+    ['function f(uint a) public pure returns (uint) { return 1; }',[false]],
+    ['function f(uint a) public pure returns (uint) { require(a > 1); return 1; }',[false]],
+    ['function f(uint a) public pure returns (uint) { uint x = a; x++; return 1; }',[false]],
+    ['function f(uint a) public pure returns (uint) { for (uint i = a; i < 3; i++) {} return 1; }',[false]],
+    ['function f(uint a, uint b) public pure returns (uint r) { uint x = a; r = b; x = r; }',[false,true]],
+    // Overwritten, or lost in a call whose result need not depend on it.
+    ['function f(uint a) public pure returns (uint) { a = 5; return a; }',[false]],
+    ['function f(uint a) public pure returns (uint) { delete a; return a; }',[false]],
+    ['function f(uint a) public pure returns (uint) { return g(a); }',[false]],
+    ['function f(uint a) public pure returns (uint) { uint x = g(a) + 1; return x; }',[false]],
+    ['function f(uint[] memory xs) public pure { xs = new uint[](1); xs[0] = 1; }',[false]],
+    ['function f(uint a, uint[] memory xs) public pure { xs = new uint[](1); xs[0] = a; }',[false,false]],
+    // A return without a value is a result only of a function that returns one.
+    ['function f(uint a) public pure { if (a > 1) return; }',[false]],
+    ['function f(uint a) public pure returns (uint r) { if (a > 1) return r; r = 2; }',[true]],
+    // Tuples flow component by component.
+    ['function f(uint a, uint b) public pure returns (uint) { (uint x, uint y) = (a, b); y; return x; }',[true,false]],
+    ['function f(uint a, uint b) public pure returns (uint r) { uint y; (r, y) = (a, b); }',[true,false]],
+  ])assert.deepEqual(await check(source),expected,source);
+  // The same decision through the published binding.
+  const f=tree(t,prefix+'Algorithms/FindIndex.lean');await f.bind(f.row);
+  const h=tree(t,prefix+'Defi/UniswapV2Library.lean');await h.bind(h.row);
+  const s=tree(t,prefix+'Algorithms/Gcd.lean');await s.bind(s.row);
+  const changed=structuredClone(s.row);s.write(s.text.replace('gcd(left, right)','gcd(left + 1, right)'),changed);await assert.rejects(()=>s.bind(changed),/literal or a declared state variable/);
+});
+test('the binding refuses an original argument that reaches no result',async t=>{
+  const f=tree(t,prefix+'Algorithms/Gcd.lean'),selection=()=>selectWorkloadsV2(f.publish([f.row]),f.row.input)[0];
+  const bound=bindWorkloadV2(selection(),(await compile(f.file,f.root)).index);assert.deepEqual(bound.used,['left','right']);
+  const saved=selection(),{index}=await compile(f.file,f.root);
+  // Drop from the compiled tree the declaration that carries b into the loop.
+  const kept=index.allNodes.filter(n=>!(n.nodeType==='VariableDeclarationStatement'&&n.declarations[0].name==='y'));assert.equal(kept.length,index.allNodes.length-1);
+  assert.throws(()=>bindWorkloadV2(saved,Object.assign(Object.create(Object.getPrototypeOf(index)),index,{allNodes:kept})),e=>e.code===code&&/ignored or guard-only original argument b/.test(e.message));
+});
+test('a scenario without storage is admitted only when the original has nothing to show at a source line',async t=>{
+  const discovery=discoverWorkloadsV2(),only=[];
+  for(const row of discovery.rows){const selection=selectWorkloadsV2(discovery,row.input)[0];if(bindWorkloadV2(selection,(await compile(selection.sourceFile)).index).treeOnly)only.push(row.input.slice(prefix.length,-5));}
+  assert.deepEqual(only.sort(),['Inheritance/AbstractHook','Inheritance/ExplicitBase','SolcVerify/DoWhile','SolcVerify/LoopInvar','Swc/HashForEther','Swc/HashForEtherFixed']);
+  // documented() has no parameters, but packedValues() of the same original has.
+  const f=tree(t,prefix+'Bytes/EncodePackedLength.lean'),changed=structuredClone(f.row);changed.state.storage={};changed.operations[0].signature='documented()';
+  f.write(f.text.replace(/    int16 first;[^]*?third;\n\n/,'').replace('packedValues(first, second, third)','documented()'),changed);
+  await assert.rejects(()=>f.bind(changed),e=>e.code===code&&/uses no declared storage/.test(e.message));
+  // Nor do operands that are only written in the call open the way to the tree.
+  const literals=structuredClone(f.row);literals.state.storage={};f.write(f.text.replace(/    int16 first;[^]*?third;\n\n/,'').replace('first, second, third','1, 0x42, 3'),literals);
+  await assert.rejects(()=>f.bind(literals),e=>e.code===code&&/uses no declared storage/.test(e.message));
+  // Its view is the whole tree and no decoration at all.
+  const selection=selectWorkloadsV2(discovery,prefix+'Swc/HashForEther.lean')[0],{text,index}=await compile(selection.sourceFile),bound=bindWorkloadV2(selection,index);
+  const row=sourceLinkedResult(index,text,selection.sourceFile,{contract:bound.parent.name,function:'scenario()'},selection),shown={tree:modelTree(row),decorations:[],beside:{}};
+  assertDeclaredStateViewEvidence(shown,bound,index);
+  assert.equal(shown.tree[1].children[0].value,'4294967296');
+  const decoration={range:{start:{line:1,character:0},end:{line:1,character:1}},renderOptions:{after:{contentText:'x = 1'}}};
+  assert.throws(()=>assertDeclaredStateViewEvidence({...shown,decorations:[decoration]},bound,index),/caller/);
+  assert.throws(()=>assertDeclaredStateViewEvidence({...shown,beside:{'file:///x.sol':[decoration]}},bound,index),/original/);
+  assert.throws(()=>assertDeclaredStateViewEvidence({...shown,tree:[]},bound,index),/Tree matches/);
+  assert.throws(()=>assertDeclaredStateViewEvidence(shown,{...bound,treeOnly:false},index),/must decorate/);
+});
+test('the view harness expects exactly the tree of a tree-only scenario, and decorations of any other',async()=>{
+  const discovery=discoverWorkloadsV2();
+  for(const [input,treeOnly] of [['Swc/HashForEther',true],['MemoryAlgorithms/IsSorted',false]]){
+    const selection=selectWorkloadsV2(discovery,prefix+input+'.lean')[0],{text,index}=await compile(selection.sourceFile),bound=bindWorkloadV2(selection,index),uri=pathToFileURL(selection.sourceFile).href;
+    const row=sourceLinkedResult(index,text,selection.sourceFile,{contract:bound.parent.name,function:'scenario()'},selection);
+    // Both states are held by the caller itself, so its own symbols are enough.
+    const symbol=(n,kind,children=[])=>({name:n.name,kind,range:index.nodeRange(n),selectionRange:index.nameRange(n),children});
+    const symbols=[symbol(bound.parent,5,bound.parent.nodes.filter(n=>n.name).map(n=>symbol(n,n.nodeType==='VariableDeclaration'?13:12)))];
+    const rpc={notify(){},request:async method=>method==='textDocument/documentSymbol'?symbols:null};
+    const show=async option=>{const v=view(rpc,uri,text,index.nodeRange(bound.fn).start,{beside:true,treeOnly:option});
+      try{v.receive({uri,version:1,sourceHash:sha256(text),report:{results:[row],errors:[]}});return await v.show();}finally{v.dispose();}};
+    assert.equal(bound.treeOnly,treeOnly);const shown=await show(treeOnly);assert.equal(shown.decorations.length>0,!treeOnly);
+    await assert.rejects(()=>show(!treeOnly),/did not populate tree and/,input);
+  }
 });
 test('declared values are checked against structs, enums, arrays, mappings and bytes',async t=>{
   const f=tree(t,prefix+'Patterns/CommitReveal.lean');await f.bind(f.row);
@@ -198,6 +275,8 @@ test('inherited declared state is decorated in the original beside the caller',a
 test('a whole-corpus selection names one route for each of the 152 inputs',async()=>{
   const d=discoverCorpus(),selected=selectCorpus(d);
   assert.equal(selected.length,152);assert.deepEqual(selected.map(s=>s.input),d.manifest.inputs.map(e=>e.input));assert.equal(new Set(selected.map(s=>s.file)).size,152);
+  // No input is open: each one is prepared by its fixture or bound by its row.
+  for(const s of selected.filter(s=>s.route==='prepared')){const {text,index}=await compile(s.file);assert.ok(adaptFunctional(index,text),s.input);}
   assert.deepEqual(selected.filter(s=>s.route==='v2').map(s=>s.input).sort(),d.v2.rows.map(r=>r.input).sort());
   assert.deepEqual(selected.filter(s=>s.route==='v1').map(s=>s.input).sort(),[...d.v2.catalog.workloadV1].sort());
   for(const s of selected)assert.equal(s.workload?.contractVersion??(s.workload?1:0),{v2:2,v1:1,prepared:0}[s.route]);

@@ -2253,6 +2253,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStateme
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
@@ -2323,6 +2324,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushFamilies
@@ -4242,6 +4244,8 @@ import Solidity.Lowering.V08.WorldImage
 import Solidity.Lowering.V08.WorldImageAccess
 import Solidity.Lowering.V08.WorldReset
 import Solidity.MachineSpec.Basic
+import Solidity.MachineSpec.ClauseMeaning
+import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.Exact
 import Solidity.MachineSpec.Lifetime
 import Solidity.MachineSpec.LifetimeCompose

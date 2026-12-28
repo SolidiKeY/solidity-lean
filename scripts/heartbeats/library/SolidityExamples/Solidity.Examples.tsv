@@ -450,7 +450,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13941	c06a57018b78f631
+Goals.VerifierPackageIndependent	14035	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -626,6 +626,7 @@ MutationKills.ElabSurface	122841	c06a57018b78f631
 MutationKills.HashKeccak	27280	c06a57018b78f631
 MutationKills.TypingRuns	3400	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
+NonVacuity.SessionOrigin	280949	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
 Notation	47001
 Panic.Capture	5743	c06a57018b78f631
@@ -1032,6 +1033,7 @@ TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
 TotalSpecs.ArrayRemoveByShifting	126786	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
+TotalSpecs.BinarySearch	44264	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
 TotalSpecs.BondingCurve	142367	c06a57018b78f631
 TotalSpecs.BubbleSort	249154	c06a57018b78f631
@@ -1109,6 +1111,7 @@ TotalSpecs.TokenERC20	1879805	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437085	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
+TotalSpecs.VestingWalletRelease	50064	c06a57018b78f631
 TotalSpecs.Voting	397823	c06a57018b78f631
 TotalSpecs.WadMath	706007	c06a57018b78f631
 TotalSpecs.Withdrawal	226274	c06a57018b78f631
