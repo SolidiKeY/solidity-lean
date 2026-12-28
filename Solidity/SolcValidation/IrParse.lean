@@ -158,9 +158,14 @@ private def reservedInstruction (x : String) : Bool :=
       "dup".toList.isPrefixOf chars || "swap".toList.isPrefixOf chars) &&
       Solidity.Yul.reservedNames.toArray.contains x)
 
+/-- Exact reservation spellings have length 2–14, as checked against the
+pinned vocabularies in the hunt controls. The verbatim prefix has no upper bound. -/
 def reserved (x : String) : Bool :=
-  keywords.contains x || objectNames.contains x || (Solidity.Yul.lookupBuiltin x).isSome ||
-    x == "hex" || "verbatim".toList.isPrefixOf x.toList || reservedInstruction x
+  let length := x.length
+  if length < 2 then false
+  else if length > 14 then "verbatim".toList.isPrefixOf x.toList
+  else keywords.contains x || objectNames.contains x || (Solidity.Yul.lookupBuiltin x).isSome ||
+      x == "hex" || "verbatim".toList.isPrefixOf x.toList || reservedInstruction x
 
 /-- Fresh, pairwise distinct, non-reserved declared names. -/
 def freshNames (L : List String) (xs : List String) : Except String Unit :=
@@ -571,7 +576,7 @@ def Items.wf {F c L g} (init : Bool) (next : Nat) (outer : List String := []) : 
 def Block.wf {F c L} (init : Bool) (outer : List String := []) : Block F c L → Bool
   | .mk ss bodies items =>
       (!init || ss.isEmpty) && declOk F (L ++ outer) (ss.map FnSig.name) &&
-      items.wf init 0 outer && bodies.wf outer items.functionScopes
+      items.wf init 0 outer && (ss.isEmpty || bodies.wf outer items.functionScopes)
 
 def Bodies.wf {G ss} (outer : List String) : List (List String) → Bodies G ss → Bool
   | [], .nil => true

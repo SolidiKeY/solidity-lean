@@ -345,6 +345,8 @@ def imports (text : String) : Bool := (Yul.StatefulImport.parse text []).toOptio
 
 -- Compiled checks of what the header says of `Yul.StatefulImport.parse`.
 #guard Solidity.Yul.reservedNames.all reserved
+#guard keywords.all reserved && objectNames.all reserved &&
+  Solidity.Yul.builtins.all (fun entry => reserved entry.2.2.name)
 #guard invalidNames.all (fun text => !imports text)
 #guard invalidComments.all (fun text => !imports text)
 #guard !imports (code "function verbatim_1i_1o(a) -> r { r := 7 } sstore(0,verbatim_1i_1o(0))")
