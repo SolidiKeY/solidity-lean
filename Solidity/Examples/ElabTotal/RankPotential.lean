@@ -135,20 +135,20 @@ local elab "#rank_potential_axioms" canonical:("compare_canonical")? "{" pins:ra
   let mut targets : NameSet := {}
   for pin in pins do
     let `(rankPotentialAxiomPin| $target:ident : [$expected:ident,*]) := pin
-      | throwErrorAt pin "invalid RankPotential axiom pin"
+      | throwErrorAt pin "invalid RankPotential pin"
     if !graph.visited.contains target.getId || targets.contains target.getId then
-      throwErrorAt target "unchecked or duplicate RankPotential axiom pin {target.getId}"
+      throwErrorAt target "unchecked or duplicate RankPotential pin {target.getId}"
     targets := targets.insert target.getId
     let actual := (dependencies.filterMap fun (ax, seen) =>
       if seen.contains target.getId then some ax else none).qsort Lean.Name.lt
     if canonical.isSome then
       let original ← Lean.collectAxioms target.getId
       unless actual == original.qsort Lean.Name.lt do
-        throwErrorAt target "cached and canonical axiom sets disagree for {target.getId}"
+        throwErrorAt target "cached and canonical sets disagree for {target.getId}"
     unless actual == (expected.getElems.map (·.getId)).qsort Lean.Name.lt do
-      throwErrorAt target "axiom pin for {target.getId}: expected {expected.getElems.map (·.getId)}, got {actual}"
+      throwErrorAt target "incorrect pin for {target.getId}: expected {expected.getElems.map (·.getId)}, got {actual}"
   if canonical.isSome then
-    logInfo m!"Compared {pins.size} RankPotential axiom pins with Lean's canonical collector"
+    logInfo m!"Compared {pins.size} RankPotential pins with Lean's canonical collector"
 
 #rank_potential_axioms {
   Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict : [propext, Classical.choice, Quot.sound]
