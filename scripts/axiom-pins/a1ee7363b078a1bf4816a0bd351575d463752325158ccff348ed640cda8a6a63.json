@@ -1,0 +1,26 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBoundsV2.map_charges_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBoundsV2.node_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBoundsV2.not_sliced_opens": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBoundsV2.settled_opens": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBoundsV2.sliced_opens": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
