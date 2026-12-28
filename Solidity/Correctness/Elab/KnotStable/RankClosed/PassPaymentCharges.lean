@@ -8,8 +8,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 `SlicePayment.cost u` charges an expression along its costliest path: one for `.pow`, and `u f`
 for a call of `f` or a construction `f` with named members. The passes write no `.pow`, and the calls
 that they write have fixed names, or those of types, marks and prefixes.
-`FreeWrites u` asks that the calls they write cost nothing. The names are those of the landed
-`TryPushCodings.Written`, without `bytesLitName`, which only generated statements write. Under it:
+`FreeWrites u` asks that the names of the landed `TryPushCodings.Written` cost nothing, without
+`bytesLitName`, which no pass writes. They include every call that the passes write, and more, such as
+`tyName .bool 8`; the condition is sufficient and not shown necessary. Under it:
 
 * `constructors`, `orderTerms` (both for any `u`), `functionTerms`, `byteCasts` and `byteTerms` are
   the premises of `LoopPreparationPeak.passesKeep`; `passes_keep` is its conclusion at every statement.
@@ -17,14 +18,14 @@ that they write have fixed names, or those of types, marks and prefixes.
   and `prepared_peak` covers the four passes of `Prepared`.
 * `loop_drops` and `own_stays` are the two uses at the component `SlicePayment.paymentAt u`: it drops
   from a source loop to each statement that the loop is lowered to, and does not rise from a
-  statement to one of its prepared expressions.
+  statement to what one of its prepared expressions requests (`requests_cost`, for any `u`).
 
 `sliced_free` shows the condition at `sliced hoistWeights.call`, where `#slice` costs what `#sliceCopy`
 does; `sliced_keep`, `sliced_peak`, `sliced_loop` and `sliced_own` are the results there.
 `TryPushCodings.prepared_le` does not apply to `cost u`: its `Conditions` make every operator free, and `.pow` is not.
 
-What hoisting an own expression requests in turn, and the other bounds of `LoopPayment` at these
-charges, are not treated. `Solidity.Goals.elabKernelTotal` stays open.
+`requests` is the list that the field `own` reads. The wider relation `Requests`, and the other bounds
+of `LoopPayment` at these charges, are not treated. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassPaymentCharges
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases ElabLoopMeasure
@@ -35,7 +36,8 @@ open ElabNarrowBounds (Obs obs_pure obs_any)
 
 /-! ## The condition on the charges -/
 
-/-- **The condition on `u`**: a call that the passes write costs nothing. -/
+/-- **The condition on `u`**: these names cost nothing. They include every call that the passes
+write. -/
 structure FreeWrites (u : String → Nat) : Prop where
   free : ∀ f, Written f → f ≠ bytesLitName → u f = 0
 
@@ -235,8 +237,8 @@ theorem prepared_peak (h : FreeWrites u) {sc : ElabScope} {s s' : RawStmt}
 /-! ## The component -/
 
 /-- **The field `loop`**: `paymentAt u` drops from a source loop to every statement that its prepared
-form is lowered to, by the count of source loops. `LoopPayment.loop_drops`, without its premise on
-the passes, is the instance at the landed charges. -/
+form is lowered to, by the count of source loops. This is `LoopPayment.loop_drops` at the charges `u`,
+without its premise on the passes. -/
 theorem loop_drops (h : FreeWrites u) {sc : ElabScope} {s s' : RawStmt} {ss : List RawStmt}
     (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
     ∀ t ∈ ss, paymentAt u (.stmt t) sc < paymentAt u (.stmt s) sc := fun t ht => by
@@ -252,12 +254,24 @@ theorem loop_drops (h : FreeWrites u) {sc : ElabScope} {s s' : RawStmt} {ss : Li
   have := (mem_le ht).1
   simp only [paymentAt, stmtCost]; omega
 
-/-- **The field `own`**: `paymentAt u` does not rise from a statement to an own expression of its
-prepared form, at any scopes. -/
-theorem own_stays (h : FreeWrites u) {sc sc' : ElabScope} {s s' : RawStmt}
-    (prep : Prepared C sc Γ s s') {e : RawExpr} (he : e ∈ s'.exprs) :
-    Stays (paymentAt u) (.hoist e) sc' (paymentAt u (.stmt s) sc) :=
-  stays_nat_iff.mpr (Nat.le_trans ((peak_le.mp (prepared_peak h prep)).1 e he) (Nat.le_add_right _ _))
+omit [FreshNames] in
+/-- No request listed for an expression is charged more than it, at any `u`. -/
+theorem requests_cost (e : RawExpr) : ∀ r ∈ requests C e, cost u r ≤ cost u e := by
+  fun_induction requests C e <;> intro r hr
+  case case1 => cases List.mem_singleton.mp hr; exact Nat.le_refl _
+  case case2 f ns args =>
+    cases List.mem_singleton.mp hr
+    exact orderTerms.select f ns args _
+  all_goals try simp only [List.mem_append, List.not_mem_nil] at hr
+  all_goals simp only [cost, exprPotential] at *; grind
+
+/-- **The field `own`**: `paymentAt u` does not rise from a statement to what its prepared
+expressions request. The field's premises `ownHoisted` and `quiet` are not needed. -/
+theorem own_stays (h : FreeWrites u) {sc : ElabScope} {s s' : RawStmt}
+    (prep : Prepared C sc Γ s s') : ∀ e ∈ s'.exprs, ∀ r ∈ requests C e,
+      Stays (paymentAt u) (.hoist r) sc (paymentAt u (.stmt s) sc) := fun e he r hr =>
+  stays_nat_iff.mpr <| Nat.le_trans (requests_cost e r hr) <|
+    Nat.le_trans ((peak_le.mp (prepared_peak h prep)).1 e he) (Nat.le_add_right _ _)
 
 /-! ## At `sliced` -/
 
@@ -290,9 +304,9 @@ theorem sliced_loop {sc : ElabScope} {s s' : RawStmt} {ss : List RawStmt}
       (paymentAt (sliced hoistWeights.call) (.stmt s) sc) := loop_drops sliced_free source prep low
 
 /-- The field `own` at `sliced`. -/
-theorem sliced_own {sc sc' : ElabScope} {s s' : RawStmt} (prep : Prepared C sc Γ s s') {e : RawExpr}
-    (he : e ∈ s'.exprs) : Stays (paymentAt (sliced hoistWeights.call)) (.hoist e) sc'
-      (paymentAt (sliced hoistWeights.call) (.stmt s) sc) := own_stays sliced_free prep he
+theorem sliced_own {sc : ElabScope} {s s' : RawStmt} (prep : Prepared C sc Γ s s') :
+    ∀ e ∈ s'.exprs, ∀ r ∈ requests C e, Stays (paymentAt (sliced hoistWeights.call)) (.hoist r) sc
+      (paymentAt (sliced hoistWeights.call) (.stmt s) sc) := own_stays sliced_free prep
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassPaymentCharges.passes_keep' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
