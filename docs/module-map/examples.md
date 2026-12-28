@@ -413,9 +413,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/ElabModifiersReturns.lean` | [mu-elab-modifiers-returns.md](examples.d/mu-elab-modifiers-returns.md) |  |
 | `Examples/MutationKills/ElabSurface.lean` | [mu-elab-surface.md](examples.d/mu-elab-surface.md) |  |
 | `Examples/MutationKills/FrontendCallMetadata.lean` | [mu-frontend-call-metadata.md](examples.d/mu-frontend-call-metadata.md) |  |
+| `Examples/MutationKills/FrontendDeclarations.lean` | [mu-frontend-declarations.md](examples.d/mu-frontend-declarations.md) |  |
 | `Examples/MutationKills/FrontendExprStmt.lean` | [mu-frontend-expr-stmt.md](examples.d/mu-frontend-expr-stmt.md) |  |
 | `Examples/MutationKills/GhostState.lean` | [mu-ghost-state.md](examples.d/mu-ghost-state.md) |  |
 | `Examples/MutationKills/HashKeccak.lean` | [mu-hash-keccak.md](examples.d/mu-hash-keccak.md) |  |
+| `Examples/MutationKills/IrEvaluator.lean` | [mu-ir-evaluator.md](examples.d/mu-ir-evaluator.md) |  |
+| `Examples/MutationKills/IrReader.lean` | [mu-ir-reader.md](examples.d/mu-ir-reader.md) |  |
 | `Examples/MutationKills/LabelledOld.lean` | [mu-labelled-old.md](examples.d/mu-labelled-old.md) |  |
 | `Examples/MutationKills/LiteralGrammar.lean` | [mu-literal-grammar.md](examples.d/mu-literal-grammar.md) |  |
 | `Examples/MutationKills/MappingSums.lean` | [mu-mapping-sums.md](examples.d/mu-mapping-sums.md) |  |
@@ -433,11 +436,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/CallerModel.lean` | [mutation-kills-caller-model.md](examples.d/mutation-kills-caller-model.md) |  |
 | `Examples/MutationKills/ConstantDepth.lean` | [mutation-kills-constant-depth.md](examples.d/mutation-kills-constant-depth.md) |  |
 | `Examples/MutationKills/ContractLifetime.lean` | [mutation-kills-contract-lifetime.md](examples.d/mutation-kills-contract-lifetime.md) |  |
+| `Examples/MutationKills/FrontendAdmission.lean` | [mutation-kills-frontend-admission.md](examples.d/mutation-kills-frontend-admission.md) |  |
 | `Examples/MutationKills/FrontendStatic.lean` | [mutation-kills-frontend-static.md](examples.d/mutation-kills-frontend-static.md) |  |
 | `Examples/MutationKills/GoalTables.lean` | [mutation-kills-goal-tables.md](examples.d/mutation-kills-goal-tables.md) |  |
 | `Examples/MutationKills/LoopFrames.lean` | [mutation-kills-loop-frames.md](examples.d/mutation-kills-loop-frames.md) |  |
 | `Examples/MutationKills/MachineSpec.lean` | [mutation-kills-machine-spec.md](examples.d/mutation-kills-machine-spec.md) |  |
+| `Examples/MutationKills/MutabilityReachable.lean` | [mutation-kills-mutability-reachable.md](examples.d/mutation-kills-mutability-reachable.md) |  |
 | `Examples/MutationKills/QualifiedUnits.lean` | [mutation-kills-qualified-units.md](examples.d/mutation-kills-qualified-units.md) |  |
+| `Examples/MutationKills/SmtRefute.lean` | [mutation-kills-smt-refute.md](examples.d/mutation-kills-smt-refute.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/MutationKills/YulComposition.lean` | [mutation-kills-yul-composition.md](examples.d/mutation-kills-yul-composition.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
@@ -449,6 +455,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Hunt/CalculusArithmetic.lean` | [rh-calculus-arithmetic.md](examples.d/rh-calculus-arithmetic.md) |  |
 | `Examples/RedTeam/Hunt/CalculusStorage.lean` | [rh-calculus-storage.md](examples.d/rh-calculus-storage.md) |  |
 | `Examples/RedTeam/Hunt/CallPatterns.lean` | [rh-call-patterns.md](examples.d/rh-call-patterns.md) |  |
+| `Examples/RedTeam/Hunt/Certificates.lean` | [rh-certificates.md](examples.d/rh-certificates.md) |  |
 | `Examples/RedTeam/Hunt/CompiledEvents.lean` | [rh-compiled-events.md](examples.d/rh-compiled-events.md) |  |
 | `Examples/RedTeam/Hunt/Creation.lean` | [rh-creation.md](examples.d/rh-creation.md) |  |
 | `Examples/RedTeam/Hunt/FixedPoint.lean` | [rh-fixed-point.md](examples.d/rh-fixed-point.md) |  |
