@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.ReceiverPushDecreasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 
 /-!
 # Statements whose own expressions generate statements, in any well-founded order
@@ -420,9 +421,17 @@ example {p : Call → ElabScope → Nat} (b : BranchBounds C p) (h : HoistBounds
     StmtSelectedDecreasesAt C p s sc st memo :=
   anyHoistV2 (branchBoundsV2_iff.mpr b) (hoistBoundsV2_iff.mpr h) out s sc st memo chosen one
 
-/-- Nineteen theorems above have the statements of their fields; `rest` supplies the others. -/
+/-- Nineteen theorems above fill their fields; `rest` supplies the others. That every statement can
+be selected is assumed, not claimed. -/
 example (rest : StatementFamilies C p) (b : BranchBoundsV2 C p) (h : HoistBoundsV2 C R p S)
-    (out : WithinV2 C R p) (all : ∀ s, S s) (lowTransfer) (lowLoop) : StatementFamilies C p :=
+    (out : WithinV2 C R p) (all : ∀ s, S s)
+    (lowTransfer : ∀ e as Γ e' as' sc,
+      Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
+      ∀ i, (Requests C R e' i ∨ ∃ a ∈ as', Requests C R a i) →
+        WellFoundedRelation.rel (p i sc) (p (.stmt (.call (.field e "transfer") as)) sc))
+    (lowLoop : ∀ a c ss Γ a' c' sc, Prepared C sc Γ (.loop a c ss) (.loop a' c' ss) →
+      ∀ e ∈ loopHoists a' c', ∀ i, Requests C R e i →
+        WellFoundedRelation.rel (p i sc) (p (.stmt (.loop a c ss)) sc)) : StatementFamilies C p :=
   { rest with
     conditional := conditional b h out fun _ _ _ => all _
     require := require b h out fun _ => all _
@@ -444,12 +453,35 @@ example (rest : StatementFamilies C p) (b : BranchBoundsV2 C p) (h : HoistBounds
     transfer := transfer out lowTransfer
     loweredLoop := loweredLoop b out lowLoop }
 
-#print axioms hoistBoundsV2_iff
-#print axioms anyLoopV2
-#print axioms anyHoistV2
-#print axioms transfer
-#print axioms loweredLoop
-#print axioms branchBoundsV2_pair
-#print axioms hoistBoundsV2_pair
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.branchBoundsV2_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms branchBoundsV2_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.hoistBoundsV2_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hoistBoundsV2_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyDataV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms anyDataV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyReasonV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms anyReasonV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyTransferArgsV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms anyTransferArgsV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyTransferV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms anyTransferV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyLoopV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms anyLoopV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyHoistV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms anyHoistV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.conditional' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms conditional
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.pushIncDecChecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushIncDecChecked
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.pushOpAssignChecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushOpAssignChecked
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms transfer
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.loweredLoop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loweredLoop
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.branchBoundsV2_pair' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms branchBoundsV2_pair
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.hoistBoundsV2_pair' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hoistBoundsV2_pair
 
 end Solidity.ElabKnotLaws.RankClosed.AnyHoistV2
