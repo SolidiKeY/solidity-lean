@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Panic/Preimages/Passes.lean:Solidity.Correctness.Panic.Preimages.passes_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -111,4 +111,8 @@ theorem listed_next {s t : Storage C} {st : α → Storage C} {a : Audit α} {r 
     (h : Listed (st x) t (f x).inputs.slots) : Listed s t (a >>= f).inputs.slots :=
   (listed_before (g x hx).2).trans (h.mono fun _ => Audit.bind_slots_right a f (g x hx).1)
 
+/-- info: 'Solidity.Correctness.Panic.Preimages.passes_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms passes_last
+
 end Solidity.Correctness.Panic.Preimages

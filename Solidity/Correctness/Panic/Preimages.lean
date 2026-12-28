@@ -40,25 +40,9 @@ storage keeps past an array's length are included.
 
 namespace Solidity.Correctness.Panic.Preimages
 
-/-- info: 'Solidity.Correctness.Panic.Preimages.listed_write' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms listed_write
-
-/-- info: 'Solidity.Correctness.Panic.Preimages.listed_delete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms listed_delete
-
-/-- info: 'Solidity.Correctness.Panic.Preimages.listed_pop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms listed_pop
-
-/-- info: 'Solidity.Correctness.Panic.Preimages.listed_push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms listed_push
-
-/-- info: 'Solidity.Correctness.Panic.Preimages.good_storeOp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms good_storeOp
+/-! The proof of `good_program` uses `listed_write`, `listed_delete`, `listed_pop`, `listed_push`
+and `good_storeOp`, so its guard covers their axioms too; a guard for each would walk the same
+constants again. -/
 
 /-- info: 'Solidity.Correctness.Panic.Preimages.Checks.observer_misses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -67,9 +51,5 @@ namespace Solidity.Correctness.Panic.Preimages
 /-- info: 'Solidity.Correctness.Panic.Preimages.good_program' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms good_program
-
-/-- info: 'Solidity.Correctness.Panic.Preimages.passes_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms passes_last
 
 end Solidity.Correctness.Panic.Preimages
