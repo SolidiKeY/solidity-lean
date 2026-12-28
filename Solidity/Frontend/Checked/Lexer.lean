@@ -592,6 +592,49 @@ def split (m : Mode) (l : Bytes) : Except String (Bytes × Bytes) :=
 
 /-! ## The scan and its check -/
 
+private def firstOversizedDecimalExponent : Nat := 1234
+
+/-- The precision limit for a decimal literal with a nonzero exponent. The
+    reduced mantissa contributes its numerator for a positive exponent and its
+    denominator for a negative exponent. Check the exponent bound before
+    computing a power of ten (10^1234 already needs more than 4096 bits). -/
+private def decimalExponentAdmitted (mantissa fractionDigits : Nat) (exponent : Int) : Bool :=
+  if mantissa == 0 || exponent == 0 then true
+  else if firstOversizedDecimalExponent ≤ exponent.natAbs then false
+  else
+    let denominator := 10 ^ fractionDigits
+    let divisor := Nat.gcd mantissa denominator
+    let component := if exponent < 0 then denominator / divisor else mantissa / divisor
+    Nat.log2 component + Nat.log2 (10 ^ exponent.natAbs) + 1 ≤ 4096
+
+/-- solc reads a leading-zero exponent as octal. This alternative is used
+    only when the decimal interpretation would refuse the spelling. The
+    classified token continues to carry the existing decimal grammar value. -/
+private def octalExponentForAdmission (raw : Bytes) (exponent : Int) : Option Int := do
+  let _ :: suffix := raw.dropWhile (fun byte => byte != 101 && byte != 69) | none
+  let digits := if exponent < 0 then suffix.drop 1 else suffix
+  let (48 :: tail, []) ← digits1 digits | none
+  if !tail.all (fun byte => byte.toNat ≤ 55) then none else
+    let amount := tail.foldl
+      (fun acc byte => min firstOversizedDecimalExponent (8 * acc + (byte.toNat - 48))) 0
+    some (if exponent < 0 then -(amount : Int) else amount)
+
+/-- Solidity numeric admission after classification and before the parser or
+    any denomination conversion. A decimal integer directly followed by dot
+    and underscore cannot end before that suffix. Use the spelling to
+    distinguish an integer from a decimal with an explicit zero exponent. -/
+private def numericAdmissionError (raw rest : Bytes) : Kind → Option String
+  | .tok (.num (.dec mantissa fractionDigits exponent)) =>
+    let badFraction := match rest with
+      | 46 :: 95 :: _ => raw.all (fun byte => isDigit byte || byte.toNat == 95)
+      | _ => false
+    if badFraction then some "underscore before fractional digits"
+    else if decimalExponentAdmitted mantissa fractionDigits exponent ||
+        (octalExponentForAdmission raw exponent).any (decimalExponentAdmitted mantissa fractionDigits) then
+      none
+    else some "decimal exponent exceeds literal precision"
+  | _ => none
+
 /-- Scan with fuel (each step consumes at least one byte). -/
 def scan (total : Nat) : Nat → Mode → Bytes → List Piece → Except Error (List Piece × Mode)
   | _, m, [], acc => .ok (acc.reverse, m)
@@ -611,7 +654,10 @@ def scan (total : Nat) : Nat → Mode → Bytes → List Piece → Except Error 
               else if isIdStart b then "malformed hex or unicode string literal"
               else "invalid lexeme"
             | [] => "invalid lexeme"⟩
-      | some k => scan total fuel (m.next k) rest (⟨k, raw⟩ :: acc)
+      | some k =>
+        match numericAdmissionError raw rest k with
+        | some msg => .error ⟨total - l.length, msg⟩
+        | none => scan total fuel (m.next k) rest (⟨k, raw⟩ :: acc)
 
 /-- Pieces classified in the modes their predecessors leave, from `m`. -/
 def classifiedFrom : Mode → List Piece → Bool
@@ -797,7 +843,9 @@ theorem scan_error_pos (total : Nat) :
       · cases h; exact Nat.sub_le _ _
       · split at h
         · cases h; exact Nat.sub_le _ _
-        · exact ih _ _ _ e h
+        · split at h
+          · cases h; exact Nat.sub_le _ _
+          · exact ih _ _ _ e h
 
 /-- **Errors are located**: a refused source is refused at an offset inside
 it, or at its end. -/

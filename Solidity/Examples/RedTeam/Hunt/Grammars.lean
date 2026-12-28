@@ -21,21 +21,17 @@ type" means that no rule of `Solidity/Source/Typing.lean` or `ExpressionTyping.l
    visibility nor `returns` and the variable's first attribute is its visibility. That needs the
    layout: solc gives the visibility to the variable in `function () immutable internal x = g;`,
    `function () returns (uint) internal x;` and `function () external public x;`.
-2. **Oversized exponents** (`Oversized`). `DecimalNumber` has no bound, but solc rejects
-   `1e1234 / 1e1234` ("Invalid literal value") and accepts the same quotient of `1e1233`.
-   `Syn.const` (`Solidity/Source/Const.lean:141`) bounds the results of arithmetic, not a literal, so
-   the declaration is well typed. *Fix:* bound the value of a literal with a nonzero exponent, before
-   any unit; solc accepts `0e1234` and a literal that spells out its 1235 digits.
+2. **Oversized exponents** (`Oversized`, repaired at scan). `DecimalNumber` has no bound, but
+   the checked scanner now refuses `1e1234 / 1e1234` before Source typing. The examples distinguish
+   this refusal from admitted neighboring literals and from the behavior of constructed Source trees.
 3. **Function types solc refuses** (`FunctionTypes`). `functionTypeName` admits a named result,
    `public` and `private`, and `payable` without `external`; solc rejects each. `Syn.tys`
    (`Solidity/Source/ExpressionTyping.lean:55`) drops the names and reads every visibility but
    `external` as internal, so a declaration is well typed. *Fix:* refuse them in the
    `.fnType` case only: named parameters, and named results of functions, are legal.
-4. **`1._5` is a member access** (`FractionUnderscore`). solc scans one malformed number. The lexer
-   (`numberSpan`, `Solidity/Frontend/Checked/Lexer.lean:512`) stops before `._`, although the header
-   there lists a misplaced `_` as refused. The member alone has no type, but `try 5._f()` with a
-   library function `_f` is well typed (`try_typed`). *Fix:* refuse `._` directly after a decimal
-   number without fraction and exponent; solc accepts `5 ._f()`, `0x5._f()`, `1e3._f()`, `1.0._f()`.
+4. **Fractional underscore** (`FractionUnderscore`, repaired at scan). The checked scanner
+   refuses `1._5` and `try 5._f()` before parsing. Whitespace, hexadecimal, exponent and
+   fractional neighbors retain their member-access readings.
 5. **Refused by solc's analysis, accepted by `parse`**, all within the published grammar and all
    contained, since typing refuses them: a declaration as a branch or loop body
    (`BranchDeclaration`), a unit after a hexadecimal number (`HexUnit`), and an address-like literal
@@ -132,15 +128,38 @@ namespace Oversized
 def quotient (e : Int) : Syn .expr :=
   .mulDivMod .div (.lit (.num (.dec 1 0 e))) (.lit (.num (.dec 1 0 e)))
 
-theorem parsed :
-    parsesTo expr "1e1234 / 1e1234" (quotient 1234) = true ∧
-    parsesTo expr "1e-1234 / 1e-1234" (quotient (-1234)) = true := by decide +kernel
+/-- Exponent precision is checked on each token before the surrounding
+    expression can cancel it. A large mantissa component can also cross the limit
+    with an exponent whose magnitude fits on its own. -/
+theorem scanner_refuses :
+    ["1e1234 / 1e1234", "1e-1234 / 1e-1234", "2e1233", "0.1e-1233",
+      "1e1234 ether", "1e02322", "1e-02322"].all
+      (fun text => match lex (ascii text) with
+        | .error e => e.pos == 0 && e.msg == "decimal exponent exceeds literal precision"
+        | .ok _ => false) = true := by decide +kernel
+
+theorem parser_refuses :
+    isExpr "1e1234 / 1e1234" = false ∧ isExpr "1e-1234 / 1e-1234" = false := by
+  decide +kernel
+
+/-- Both signs at the boundary, a mantissa that reduces to one, and zero with
+    a large exponent remain admissible, as do the leading-zero exponent neighbors. -/
+theorem neighbors_parse :
+    ["1e1233 / 1e1233", "1e-1233 / 1e-1233", "1.0e1233", "1.0e-1233",
+      "0.2e1233", "2e-1233", "1e0_1234", "1e-01234", "1e02321", "1e-02321",
+      "0e1234", "0e-4294967296"].all isExpr = true := by decide +kernel
+
+/-- The precision check applies to exponent scaling, so the expanded spelling
+    of 10^1234 still scans as a number. -/
+theorem expanded_scans :
+    (lex (49 :: List.replicate 1234 48)).isOk = true := by
+  decide +kernel
 
 theorem folds : (quotient 1234).const = some (Q.ofInt 1) ∧
     (quotient (-1234)).const = some (Q.ofInt 1) := by decide +kernel
 
-/-- **Defect.** `uint x = 1e1234 / 1e1234;` is well typed in every context, as is the same quotient of
-`1e-1234`. -/
+/-- The manually constructed declaration tree is well typed in every context
+    for either oversized exponent. The checked scanner refuses its spelling. -/
 theorem well_typed (C : Ctx) (L : List (String × STy)) (e : Int) (he : e = 1234 ∨ e = -1234) :
     StmtOK (k := .body) C L (.simpleStmt (.declVar (.varDecl word none "x") (.some (quotient e))))
       (("x", .int IntTy.u256) :: L) := by
@@ -150,7 +169,7 @@ theorem well_typed (C : Ctx) (L : List (String × STy)) (e : Int) (he : e = 1234
     · exact folds.2
   exact ⟨.declInit rfl rfl (.const h rfl rfl) rfl⟩
 
-/-- No exponent is too large for a decimal literal alone. -/
+/-- Source constant folding accepts a constructed decimal literal at every exponent. -/
 theorem unbounded (m f : Nat) (e : Int) :
     (Syn.lit (.num (.dec m f e)) : Syn .expr).const = some (NumLit.dec m f e).value := rfl
 
@@ -330,16 +349,23 @@ end DanglingElse
 /-! `DecimalDigits: [0-9] ('_'? [0-9])* ;`. solc: "No underscores in front of the fraction part allowed." -/
 namespace FractionUnderscore
 
-/-- **Lexical defect.** `1._5`, one malformed number to solc, is cut into `1`, `.` and `_5` and read
-as a member access, as are `1._5_` and `0._0`. -/
-theorem parsed :
-    parsesTo expr "1._5" (.member (.lit (.num (.dec 1 0 0))) "_5") = true ∧
-    parsesTo expr "1._5_" (.member (.lit (.num (.dec 1 0 0))) "_5_") = true ∧
-    parsesTo expr "0._0" (.member (.lit (.num (.dec 0 0 0))) "_0") = true ∧
-    accepts "contract C { uint x = 1._5; }" = true := by decide +kernel
+/-- A dot-underscore suffix immediately adjacent to a decimal integer is
+    rejected at the beginning of the number. -/
+theorem scanner_refuses :
+    ["1._5", "1._5_", "0._0", "5._f()", "1_2._f()"].all
+      (fun text => match lex (ascii text) with
+        | .error e => e.pos == 0 && e.msg == "underscore before fractional digits"
+        | .ok _ => false) = true := by decide +kernel
 
-/-- The whole spelling is no number: `decimal_fraction_underscore_refused` holds, but the lexer
-never asks for this lexeme. -/
+theorem parser_refuses :
+    isExpr "1._5" = false ∧ accepts "contract C { uint x = 1._5; }" = false := by
+  decide +kernel
+
+theorem neighbors_parse :
+    ["5 ._f()", "0x5._f()", "1e3._f()", "1e0._f()", "1.0._f()"].all isExpr = true := by
+  decide +kernel
+
+/-- The whole spelling also fails the decimal classifier. -/
 theorem not_a_number : decNumber (ascii "1._5") = none := by decide +kernel
 
 /-- The member expression alone has no type, whatever its name. -/
@@ -357,7 +383,7 @@ theorem refused (Γ : Ctx) (m f : Nat) (e : Int) (x : String) (τ : STy) :
   case balance p da => cases (Typed.constShape da rfl).isConstTy
   case member l dn i da _ => cases (Typed.constShape da rfl).isConstTy
 
-/-- `try 5._f() returns (uint y) {} catch Error(string memory r) {}`. -/
+/-- `try 5 ._f() returns (uint y) {} catch Error(string memory r) {}`. -/
 def tryStmt : Syn (.stmt .body) :=
   .tryStmt (.call (.member (.lit (.num (.dec 5 0 0))) "_f") (.positional .nil))
     (.cons (.param word none (some "y")) .nil) (.block .nil)
@@ -374,14 +400,17 @@ def tryUnit : Syn .unit := .unit (.cons (.library "L" libParts) (.cons
     (.function (.ident "f") .nil (some .pub) none .nil false none .nil
       (.some (.block (.cons (.stmtItem tryStmt) .nil)))) .nil))) .nil))
 
-theorem try_parsed : parsesTo sourceUnit
-    ("library L { function _f(uint x) external returns (uint) { return x; } } " ++
-      "contract C { using L for *; function f() public { " ++
-      "try 5._f() returns (uint y) {} catch Error(string memory r) {} } }") tryUnit = true := by
-  decide +kernel
+private def trySource (member : String) : String :=
+  "library L { function _f(uint x) external returns (uint) { return x; } } " ++
+  "contract C { using L for *; function f() public { try " ++ member ++
+  "() returns (uint y) {} catch Error(string memory r) {} } }"
 
-/-- **Defect.** The statement is well typed in the unit it is read from, since `tryLibrary` does not
-type the member. solc: "Expected '{' but got identifier". -/
+theorem try_refused : (parse (ascii (trySource "5._f"))).isOk = false := by decide +kernel
+
+theorem try_parsed : parsesTo sourceUnit (trySource "5 ._f") tryUnit = true := by decide +kernel
+
+/-- The constructed member call's tree is well typed. The scanner distinguishes
+    the two spellings before a tree reaches the typing relation. -/
 theorem try_typed : StmtOK { env := ⟨tryUnit.decls⟩, scope := some "C", locals := [] } []
     tryStmt [] :=
   ⟨.tryLibrary (sigmas := [.rational (NumLit.dec 5 0 0).value]) (tys := [.int IntTy.u256])
@@ -430,15 +459,17 @@ open Lean Elab Command in
 run_elab do
   for target in [``TwoTrees.both_parse, ``TwoTrees.parses_not_functional, ``TwoTrees.others_parse,
       ``TwoTrees.parser_choice,
-      ``Oversized.parsed, ``Oversized.folds, ``Oversized.well_typed, ``Oversized.unbounded,
+      ``Oversized.scanner_refuses, ``Oversized.parser_refuses, ``Oversized.neighbors_parse,
+      ``Oversized.expanded_scans, ``Oversized.folds, ``Oversized.well_typed, ``Oversized.unbounded,
       ``FunctionTypes.parsed,
       ``FunctionTypes.well_typed, ``BranchDeclaration.parsed, ``BranchDeclaration.if_refused,
       ``BranchDeclaration.else_refused, ``BranchDeclaration.loops_refused, ``HexUnit.parsed,
       ``HexUnit.refused, ``AddressLike.parsed, ``AddressLike.refused,
       ``AddressLike.underscore_checksum, ``DanglingElse.same_yield, ``DanglingElse.same_yield_while,
       ``DanglingElse.outer_refused, ``DanglingElse.outer_while_refused, ``DanglingElse.parsed,
-      ``FractionUnderscore.parsed, ``FractionUnderscore.not_a_number, ``FractionUnderscore.refused,
-      ``FractionUnderscore.try_parsed, ``FractionUnderscore.try_typed,
+      ``FractionUnderscore.scanner_refuses, ``FractionUnderscore.parser_refuses,
+      ``FractionUnderscore.neighbors_parse, ``FractionUnderscore.not_a_number, ``FractionUnderscore.refused,
+      ``FractionUnderscore.try_refused, ``FractionUnderscore.try_parsed, ``FractionUnderscore.try_typed,
       ``Texts.numbers_refused, ``Texts.numbers_read, ``Texts.types_refused,
       ``Texts.statements_refused] do
     let dependencies ← collectAxioms target
