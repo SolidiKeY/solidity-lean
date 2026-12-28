@@ -29,10 +29,10 @@ The charges `u` are any that are `Paid`: those of `codings` (`codings_paid`), an
   `et3r-rank-closed-nested-builtin-lift` and the payment steps (`structural_of_bounds`). The full
   `BuiltinBoundsV2` is not asked: it includes the request of `ecrecover`, which rules out the
   uncorrected charges at a pair (`SliceCodings.codings_structural_impossible`);
-* `out`, that is `OutputsWithin R k`: `et3r-rank-open-discharge`;
-* `keep`, that `R` does not raise the count: a condition on the final `R`, chosen with `out`; no
-  step is named for it. For `codings` it is `CodingsWithin`, which `outputsWithin_codings` meets at
-  the measured knot;
+* `out`, that is `OutputsWithin R k`, and `keep`, that `R` does not raise the count: both depend on
+  the final `R`, which `et3r-rank-open-discharge` chooses. At the measured knot
+  `OutputsPayment.Kept C` meets `out` (`outputsWithin_kept`), and `keep` for the charges of
+  `codings` (`Kept.codings`). For the corrected charges `keep` is not proved there;
 * `lead`, that the first component is the count: the choice of the final rank.
 
 `premises_consistent` gives, for every contract, a nested rank and an `R` that meet all of these but
