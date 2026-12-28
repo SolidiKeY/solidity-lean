@@ -6,24 +6,24 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 
 Bounds on the statements that `SliceOpenDepth.inlineSliceOpenV2` writes, for weights free on atoms,
 member reads, `<=`, `+` and `-` (`Flat`), as `OutputCodings.count u` and `SlicePayment.cost u` are.
-From a state with no view:
+All bounds are from a state with no view, at calls charged as `NodeCharges` asks, and for
+expressions that are `Fit`: every `#slice` has three arguments (`Formed`), or the charges are `Plain`.
 
-* `map_node_le`: mapping `nodeF slicePackV2` over an expression raises no charge, at any depth, and
-  changes no state. The conditions on `u` are `NodeCharges`, exact for one node (`node_iff`);
-  exactness for the whole map is not proved.
-* `open_writes`: opening a `#sliceRaw` writes only declarations and `require`s, each of an
-  expression charged at most the call. `raw_count` and `raw_payment` read this as the bodies of
+* `map_node_le`: mapping `nodeF slicePackV2` over such an expression does not raise its charge, at
+  any depth, and leaves the `SliceSt` as it was. `node_iff`: `NodeCharges` is exact for one
+  node at `Formed` expressions. Exactness for the whole map is not proved.
+* `open_writes`: opening such a `#sliceRaw` writes only declarations and `require`s, each of an
+  expression charged at most the call. `raw_count` and `raw_payment` are the bounds in the bodies of
   `SliceCodings.RawOpens` and `SlicePayment.RawOpens`, with `inlineSliceOpenV2` as producer.
 * `settled_opens`: the count at `settled (codingCost sc)`, in every scope, with no premise.
 * `sliced_opens`: the payment at `sliced hoistWeights.call`, where the view is `Formed`: every
   `#slice` in it has three arguments.
 
-**`Formed` cannot be dropped for the payment.** A `#slice` of one argument in a bound is written as
+**The payment needs a premise on the view.** A `#slice` of one argument in a bound is written as
 nested `#sliceCopy` up to the cut of `RawExpr.mapM` (`malformed_open`). The view is charged three,
-the statement at least `3 * RawExpr.mapMSlack` (`malformed_rises`), so the bound over all raw views is
-false (`not_sliced_opens`) and a consumer of the payment must supply `Formed`. Nothing here shows
-that the elaborator keeps it. Where `#sliceCopy` and `#sliceLength` are free (`Plain`), as at the
-settled charges, malformed slices do not matter.
+the statement at least `3 * RawExpr.mapMSlack` (`malformed_rises`), so the bound over all raw views
+is false (`not_sliced_opens`). `SlicePayment.sliced_noRise` assumes such a bound: a version for this
+producer must exclude those views, for instance by `Formed`, which nothing here derives.
 
 Neither `RawOpens` is proved for the production `inlineSliceOpen`, and
 `Solidity.Goals.elabKernelTotal` stays open.
@@ -46,7 +46,7 @@ def ill : RawExpr → Bool
 /-- Every `#slice` in the expression has three arguments: a base and two bounds. -/
 abbrev Formed (e : RawExpr) : Prop := e.any ill = false
 
-/-- **The charges of calls at which no node rises** (`node_iff`), at weights that are `Flat`. With no
+/-- **The charges of calls at which no node raises a `Formed` expression** (`node_iff`). With no
 view, neither `#sliceIndex` nor the view marker is written, so they need no condition. -/
 structure NodeCharges (u : String → Nat) : Prop where
   refused : u sliceRefusedName = 0
@@ -160,8 +160,8 @@ private theorem refuse_step (flat : Flat w) (c : NodeCharges w.call) (e : RawExp
   exact ⟨by simp only [sliceRefuse, exprPotential, exprPotentials]; omega,
     .inr (by simp [Formed, sliceRefuse, sliceRefusedName, RawExpr.any, ill])⟩
 
-/-- **One node, at every depth**: it does not raise the charge, and it keeps any `I` that says that
-no view is open. -/
+/-- **One node, at every depth**: it does not raise a `Fit` expression, and it keeps any `I` that
+says that no view is open. -/
 theorem node_runs (flat : Flat w) (c : NodeCharges w.call) (hI : ∀ s, I s → s.1 = []) :
     ∀ n e, Runs I (nodeF slicePackV2 n e) (Step w e)
   | 0, e => by rw [nodeF]; exact .pure (refuse_step flat c e _)
@@ -210,7 +210,7 @@ theorem node_runs (flat : Flat w) (c : NodeCharges w.call) (hI : ∀ s, I s → 
         simp only [exprPotential, exprPotentials] at *
         exact ⟨by omega, by shape at *; grind⟩
 
-/-- **Mapping the node over an expression does not raise its charge**, at every depth, from
+/-- **Mapping the node over a `Fit` expression does not raise its charge**, at every depth, from
 every state with no view; and the map leaves the state as it was. -/
 theorem map_node_le (flat : Flat w) (c : NodeCharges w.call) (n : Nat) {e : RawExpr}
     (fit : Fit w.call e) (f : Bool × Bool) (s : SliceSt) (h : s.1 = []) :
@@ -410,7 +410,7 @@ theorem settled_opens (sc : ElabScope) : ∀ t b i j v pre,
   fun _ _ _ _ _ _ h => raw_count (settled_nodes sc).1 (.inl (settled_nodes sc).2) h
 
 /-- **`SlicePayment.RawOpens` for `inlineSliceOpenV2`** at `sliced`, where every `#slice` of the
-view has three arguments. The premise cannot be dropped (`not_sliced_opens`). -/
+view has three arguments. Without a premise it is false (`not_sliced_opens`). -/
 theorem sliced_opens (view : RawExpr) (s : RawStmt) (formed : Formed view)
     (h : RawPreludeV2 view s) : stmtCost (sliced LoopPayment.hoistWeights.call) s ≤
       cost (sliced LoopPayment.hoistWeights.call) view := raw_payment sliced_nodes (.inr formed) h
