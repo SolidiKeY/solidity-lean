@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 import Solidity.Examples.NonVacuity.SessionOrigin
+import Solidity.Examples.RedTeam.Hunt.EntryPoints
 
 /-! # A panicking entry refutes `LiftV3`, and `Compilation.Names` hides it
 
@@ -24,7 +25,7 @@ every premise and the lift fails for every `D` and binding of bodies
 the call of `assert(false);`. A `#guard` runs it; no theorem proves it.
 
 **Suggested fix.** A new lift statement over the program's declarations, in the names premise and in
-the body binding, on a session that carries panic data; so far only its step exists
+the body binding, on a session that carries panic data; so far only its deployment and step exist
 (`Correctness/Panic/Session/Step.lean`). On the current session the restricted lifts are false,
 given `Elaborates`; on such a session they are open. -/
 
@@ -35,8 +36,9 @@ open Solidity.Roadmap (Event Outcome SessionEnv Fixed Address Request)
 open Solidity.Roadmap.G49Final (Behaviour)
 open Solidity.Semantics.IntrinsicSession (spec Bound Frame Wire catalog)
 open Solidity.ContractWorld (World Entry Role Handle)
-open Solidity.Examples.NonVacuity.SessionOrigin (unitOf funF compOf Meets meets_of elaborates_of
-  DeclaredNames)
+open Solidity.Examples.NonVacuity.SessionOrigin (unitOf funF declF compOf Meets meets_of
+  elaborates_of DeclaredNames)
+open Solidity.HuntEntryPoints (prog prog_eq)
 
 /-! ## The refusal, for every diagram and compilation -/
 
@@ -108,34 +110,6 @@ theorem run_frames {contracts : List Contract} {main : Nat} {roles : Fin contrac
   · exact first_ f hf
   · exact (List.mem_append.1 hf).elim (first_ f) (many _ _ _ _ f)
 
-/-! ## Source programs the kernel evaluates -/
-
-/-- `Syn.invList` by structural recursion: the kernel evaluates it. -/
-def invs : {c : Source.Cat} → Source.Syn c → List (Source.IdPath × Source.Syn (.opt .callArgs))
-  | _, .cons (.modInv p a) rest => (p, a) :: invs rest
-  | _, _ => []
-theorem invs_eq : (s : Source.Syn (.list .modInv)) → s.invList = invs s
-  | .nil => by simp only [Source.Syn.invList, invs]
-  | .cons (.modInv p a) rest => by simp only [Source.Syn.invList, invs, invs_eq rest]
-
-/-- The bodies of `Source.progOf`, over `invs` and without the typing proofs. -/
-def bodyK (E : Source.Env) (d : Source.Decl) : Option (Source.RBody E) :=
-  match d.frame? E with
-  | none => none
-  | some f => match Source.ItemsD.infer (f.ctx E d.scope) f.locals f.body with
-    | none => none
-    | some ⟨_, D⟩ => (Source.elabMods E d f (invs d.modInvs)).map fun ms =>
-        Source.RBody.ofDerivation f D ms.1
-theorem bodyK_eq (E : Source.Env) (d : Source.Decl) : (Source.progOf E).body d = bodyK E d := by
-  have mods : ∀ f (g : List (Source.RModInv E (Source.tysOf f.locals)) → Source.RBody E),
-      (Source.elabMods E d f (invs d.modInvs)).map (fun ms => g ms.1) =
-        (Source.elabMods E d f d.modInvs.invList).map fun ms => g ms.1 := by
-    rw [invs_eq]; exact fun _ _ => rfl
-  simp only [Source.progOf, Source.elabBody, bodyK, mods]
-  split <;> rename_i hf <;> simp only [hf, Option.map_none]
-  split <;> rename_i hi <;> simp only [hi, Option.map_none]
-  split <;> rename_i hm <;> simp only [hm, Option.map_none, Option.map_some]
-
 /-- `loweringBySimulationV5` is its other conjuncts. -/
 theorem loweringBySimulationV5_iff : Goals.loweringBySimulationV5 ↔
     letI : FreshNames := productionNames
@@ -157,8 +131,8 @@ def body : Source.Syn (.list (.item .body)) :=
 /-- The unit that spells `C`. -/
 def unit : Source.Syn .unit := unitOf [funF .pub body]
 
-/-- Parameters whose hash is a table, as the kernel does not evaluate Keccak: the word of `f()`
-starts with its actual selector, every other word is 7. -/
+/-- Parameters whose hash is a small table, to keep the kernel checks cheap: the word of `f()`
+starts with its actual selector, every other word is 7. A `#guard` below runs the real Keccak. -/
 def fixed : Fixed :=
   { ledger := fun balance _ a => balance a, regionLen := 1, rootSlots := 1
     evm := { keccak := fun b => if b = [0x66, 0x28, 0x29] then 0x26121ff0 * 2 ^ 224 else 7,
@@ -168,31 +142,8 @@ def fixed : Fixed :=
 
 /-- The resolved environment of the unit. -/
 abbrev E : Source.Env := (Source.resolveUnit { pipeline := .legacy } unit).env
-/-- The declaration of `f`. -/
-def decl : Source.Decl := ⟨.function, "f", some "C", false, funF .pub body⟩
-theorem decls_eq : E.decls =
-    [⟨.contract, "C", none, true, .contract false "C" .none .nil
-      (.cons (funF .pub body) .nil)⟩, decl] := rfl
-theorem baseArgs_nil (c : String) : (Source.elabBaseArgs E c).map Subtype.val = some [] := by
-  have nil : (E.inheritOf c).inheritList = [] := by
-    simp only [Source.Env.inheritOf, decls_eq, decl, List.find?_cons, List.find?_nil]
-    cases "C" == c <;> simp [Source.Syn.inheritList]
-  have h : ∀ xs, xs = [] → (Source.elabInherit E c xs).map Subtype.val = some [] := by
-    rintro _ rfl; rfl
-  replace h := h _ nil
-  unfold Source.elabBaseArgs
-  revert h
-  cases Source.elabInherit E c (E.inheritOf c).inheritList <;> exact id
-/-- `Source.progOf E` in a form the kernel evaluates. -/
-def prog : Source.Program E := { Source.progOf E with body := bodyK E, baseArgs := fun _ => [] }
-theorem prog_eq : Source.progOf E = prog := by
-  have b : (Source.progOf E).body = bodyK E := funext (bodyK_eq E)
-  have a : (Source.progOf E).baseArgs = fun _ => [] := funext fun c => by
-    simp only [Source.progOf, baseArgs_nil, Option.getD_some]
-  rw [prog, ← b]
-  exact congrArg (fun a => ({ Source.progOf E with baseArgs := a } : Source.Program E)) a
-/-- The Source program of the unit, at `fixed`. -/
-def P : Source.SrcProg E := ⟨prog, .legacy, fixed, "C"⟩
+/-- The Source program of the unit, at `fixed`, in the form of `progOf` the kernel evaluates. -/
+def P : Source.SrcProg E := ⟨prog E, .legacy, fixed, "C"⟩
 /-- The unit elaborates. -/
 theorem elaborates : Source.elaborates E = true := elaborates_of _ rfl rfl rfl rfl rfl
 
@@ -351,14 +302,16 @@ theorem liftV3_refused (h : Elaborates) (D : Diagram) : ¬ LiftV3 D P comp := by
 
 theorem entries (e : SessionEnv) (F : Source.Fr) (input : Roadmap.Bytes) (main : F.contract = "C") :
     comp.entries input = entryOf P C e F input := by
-  have body : ((P.glob e).prog.body ((P.glob e).dispatchFn "C" decl)).isSome = true :=
-    (by decide +kernel : ((P.glob env).prog.body ((P.glob env).dispatchFn "C" decl)).isSome = true)
-  have selects : (P.glob e).selector (Source.sigOf E.layout decl.name []) = sel :=
-    (by decide +kernel : (P.glob env).selector (Source.sigOf E.layout decl.name []) = sel)
-  have exposed : E.exposed "C" = [decl] := rfl
-  have sig : decl.fnSig E = some ([], []) := rfl
-  have picks : (P.glob e).pickFn F input = if input.take 4 = sel then some decl else none := by
-    simp only [Source.Glob.pickFn, main, exposed, List.find?_cons, List.find?_nil, body, sig,
+  have typed : ((P.glob e).prog.body ((P.glob e).dispatchFn "C" (declF body))).isSome = true :=
+    (by decide +kernel :
+      ((P.glob env).prog.body ((P.glob env).dispatchFn "C" (declF body))).isSome = true)
+  have selects : (P.glob e).selector (Source.sigOf E.layout (declF body).name []) = sel :=
+    (by decide +kernel : (P.glob env).selector (Source.sigOf E.layout (declF body).name []) = sel)
+  have exposed : E.exposed "C" = [declF body] := rfl
+  have sig : (declF body).fnSig E = some ([], []) := rfl
+  have picks : (P.glob e).pickFn F input =
+      if input.take 4 = sel then some (declF body) else none := by
+    simp only [Source.Glob.pickFn, main, exposed, List.find?_cons, List.find?_nil, typed, sig,
       selects, Bool.true_and]
     split <;> split <;> simp_all
   rw [entryOf, picks]
