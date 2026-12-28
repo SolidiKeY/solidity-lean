@@ -209,7 +209,7 @@ ${guard}
   assert.deepEqual(result.rows.map(row => row.old_checker_key),
     [`${file}:A.batch`, `${file}:A.empty`, `${file}:A.legacy`, `${legacyFile}:A.legacy`, `${legacyFile}:A.legacy`]);
   assert.deepEqual(result.duplicate_checker_keys, [[`${legacyFile}:A.legacy`, 2]]);
-  assert.deepEqual(result.duplicate_suggested_keys, [["Solidity/Examples/AxiomPins.lean:A.legacy", 2]]);
+  assert.deepEqual(result.duplicate_suggested_keys, [["Solidity/Examples/AxiomPins.lean:A.legacy", 3]]);
   assert.deepEqual(result.rows[0].axioms, ["Quot.sound", "propext"]);
   assert.deepEqual(result.rows[1].axioms, []);
   assert.ok(result.rows.slice(0, 3).every(row => row.suggested_destination === null));

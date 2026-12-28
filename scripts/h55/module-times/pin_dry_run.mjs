@@ -24,7 +24,8 @@ export function inventory(files) {
     areas[name].files++;
     // A batch row is not a standalone Lean command. The preview operates
     // on whole files, so mixed files also have no relocation destination.
-    const suggestedDestination = found.some(pin => pin.form === "batch-row") ? null : `${name}/AxiomPins.lean`;
+    const proposedModule = `${name}/AxiomPins.lean`;
+    const suggestedDestination = found.some(pin => pin.form === "batch-row") ? null : proposedModule;
     let previousEnd = 0;
     for (const { start, end, form, ...pin } of found) {
       if (!Number.isInteger(start) || !Number.isInteger(end) || start < previousEnd ||
@@ -41,14 +42,12 @@ export function inventory(files) {
                   end_byte: Buffer.byteLength(text.slice(0, end)),
                   observed_block: block, block_sha256: createHash("sha256").update(block).digest("hex"),
                   suggested_destination: suggestedDestination,
-                  suggested_new_key: suggestedDestination ? `${suggestedDestination}:${pin.name}` : null,
+                  suggested_new_key: `${proposedModule}:${pin.name}`,
                   destination: null, relocation: "unresolved" });
     }
   }
   const proposed = new Map();
-  for (const row of rows) {
-    if (row.suggested_new_key !== null) proposed.set(row.suggested_new_key, (proposed.get(row.suggested_new_key) ?? 0) + 1);
-  }
+  for (const row of rows) proposed.set(row.suggested_new_key, (proposed.get(row.suggested_new_key) ?? 0) + 1);
   return { areas, occurrences: rows.length, duplicate_checker_keys: [...keys].filter(([, n]) => n > 1),
            duplicate_suggested_keys: [...proposed].filter(([, n]) => n > 1), rows };
 }
