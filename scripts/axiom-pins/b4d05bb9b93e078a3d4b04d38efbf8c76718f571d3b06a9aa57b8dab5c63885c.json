@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/MinMax.lean:Solidity.Examples.TotalSpecs.MinMax.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

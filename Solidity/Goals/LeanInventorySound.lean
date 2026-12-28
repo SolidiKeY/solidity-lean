@@ -16,11 +16,7 @@ and imply neither keep nor orphan. Nothing here certifies extraction, real adequ
 completeness, wall-clock times, Git recovery or deletion safety. Real adequacy must
 account for every gap via elaborated environment edges (auxiliary and instance constants
 included) or a verified bridge; a reported gap proves no completeness, and `unresolved` is
-conservative, never forced into orphan, and only as precise as listed gaps.
-
-The standalone proof `Solidity.LeanInventory.inventory_sound` belongs under
-`scripts/lean-inventory/`, imports this module, and may pin its own `#roadmap_goal`
-line without changing library roots, statements or guards. -/
+conservative, never forced into orphan, and only as precise as listed gaps. -/
 namespace Inventory
 
 /-- The seven audited directories under `Solidity/`. -/
@@ -88,7 +84,6 @@ def Measured.isMeasured : Measured → Bool
   | .measured .. => true
   | .unavailable _ => false
 
-/-- A recoverable source identity for a family: a revision and the modules it pins. -/
 structure Pin (M : Type) where
   revision : String
   modules : List M
@@ -155,12 +150,10 @@ structure Certificate (D C F : Type) where
   entry : D → Row D C F
   family : F → Verdict
 
-/-- Reflexive-transitive closure. -/
 inductive Reach {D : Type} (R : D → D → Prop) : D → D → Prop where
   | refl (a : D) : Reach R a a
   | step {a b c : D} : R a b → Reach R b c → Reach R a c
 
-/-- `Chain R a path b`: the listed path steps from `a` to `b` along `R`. -/
 def Chain {D : Type} (R : D → D → Prop) : D → List D → D → Prop
   | a, [], b => a = b
   | a, x :: xs, b => R a x ∧ Chain R x xs b
@@ -184,7 +177,6 @@ def World.DemandBy (W : World M D C F) (f : F) (d : D) : Prop :=
 def World.ControlDemand (W : World M D C F) (d : D) : Prop :=
   ∃ f, W.DemandBy f d
 
-/-- `d` is an in-scope declaration of family `f`. -/
 def World.Member (W : World M D C F) (f : F) (d : D) : Prop :=
   W.InScope (W.moduleOf d) ∧ W.family (W.moduleOf d) = f
 
@@ -200,7 +192,6 @@ def Census.CoversRoot (g : Gap D C) (c : C) (y : D) : Prop :=
 def Census.PossStep (K : Census M D C F) (x y : D) : Prop :=
   K.Edge x y ∨ ∃ g ∈ K.gaps, Census.CoversUse g x y
 
-/-- Keep from recorded data alone. -/
 def Census.RecordedKeep (K : Census M D C F) (d : D) : Prop :=
   ∃ c e, c ∈ K.consumers ∧ (K.kind c).primary ∧ (c, e) ∈ K.roots ∧ Reach K.Edge e d
 
@@ -253,7 +244,6 @@ def Census.EvidenceOk (K : Census M D C F) (d : D) : Evidence D C F → Prop
       (g.target = none ∨ ∃ y, g.target = some y ∧ Chain K.PossStep y path d) ∧
       K.RecClosed ConsumerKind.primary S ∧ d ∉ S
 
-/-- A listed declaration of family `f` whose certified verdict is `v`. -/
 def Certificate.Has (X : Certificate D C F) (K : Census M D C F) (f : F) (v : Verdict) :
     Prop :=
   ∃ d ∈ K.decls, K.family (K.declModule d) = f ∧ (X.entry d).evidence.verdict = v

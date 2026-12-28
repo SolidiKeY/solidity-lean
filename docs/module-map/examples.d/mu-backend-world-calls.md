@@ -1,0 +1,1 @@
+| `Examples/MutationKills/BackendWorldCalls.lean` | Laws of `Backend/WorldCalls/` definitions (`identity`, `SelfCalls.calleeFrame`, `SelfCalls.SelfPremises`, the two `premises` adapters and the `PaymentControl` machine, observation and premises) that surviving mutants of those definitions break. |
