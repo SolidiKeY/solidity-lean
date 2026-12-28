@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
 
 /-!
@@ -9,58 +9,46 @@ the payment in which a call of `f` costs `u f`.
 
 * `lateCopy`, `valueResult`: at every `u`.
 * `conversion`, `argument`, `base`: where the marker of byte literals is free
-  (`u bytesLitName = 0`), for outputs `R` that do not raise `cost u` (`keep`). They also take
-  `RequestsStay u`, the general form of `LoopPayment.requests_stays`. It is a hypothesis: proved here
-  at the landed charges only (`requestsStay_landed`).
+  (`u bytesLitName = 0`), for outputs `R` that do not raise `cost u` (`OutputsKeep u R`, a
+  hypothesis). Their requests are bounded by `LoopPaymentCharges.requests_stays`.
 
-`Sliced` states the five at `sliced hoistWeights.call`, which also charges `#slice`. The condition on
-`u` is discharged there; `RequestsStay` and `keep` stay hypotheses. At `hoistWeights.call` the five
-give back the landed bounds (the examples at the end). `Solidity.Goals.elabKernelTotal` stays open.
+`Sliced` states the five at `sliced hoistWeights.call`, which also charges `#slice`, in the form that
+`LoopPaymentCharges.middle_stays` takes. The condition on `u` is discharged there; `OutputsKeep`
+stays a hypothesis. At `hoistWeights.call` the five give back the landed bounds (the examples at the
+end). `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges
 open Semantics ElabV2 ElabV3 ElabAgree HoistCallTailDecreases CallArm
-open LoopPayment (hoistWeights payment OutputsKeep)
+open LoopPayment (hoistWeights payment)
+open LoopPaymentCharges (OutputsKeep charges_sliced)
 open SlicePayment StatementLexLift
 
 variable {u : String → Nat} {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope}
   {f : String} {args : List RawExpr} {i : Call}
 
-/-- **The general form of `LoopPayment.requests_stays`**: where byte literals are free, no request of
-an expression is charged more than the expression, for outputs that do not raise `cost u`. -/
-def RequestsStay (u : String → Nat) : Prop :=
-  u bytesLitName = 0 → ∀ (C : Contract) (R : RawExpr → RawExpr → Prop),
-    (∀ e a, R e a → cost u a ≤ cost u e) → ∀ (sc sc' : ElabScope) (e : RawExpr) (i : Call),
-      Requests C R e i → Stays (paymentAt u) i sc' (paymentAt u (.hoist e) sc)
-
-/-- At the landed charges it is the landed theorem. -/
-theorem requestsStay_landed : RequestsStay hoistWeights.call := by
-  intro _ C R keep sc sc' e i r
-  rw [paymentAt_landed]
-  exact LoopPayment.requests_stays keep r
-
-private theorem request_stays (requests : RequestsStay u) (literal : u bytesLitName = 0)
-    (keep : ∀ e a, R e a → cost u a ≤ cost u e) {e : RawExpr} (r : Requests C R e i)
-    (le : cost u e ≤ cost u (.call f args)) :
+/-- A request of an expression that the call pays for is paid by the call. -/
+private theorem request_stays (literal : u bytesLitName = 0) (keep : OutputsKeep u R)
+    {e : RawExpr} (r : Requests C R e i) (le : cost u e ≤ cost u (.call f args)) :
     Stays (paymentAt u) i sc (paymentAt u (.hoist (.call f args)) sc) :=
   stays_nat_iff.mpr (Nat.le_trans
-    (stays_nat_iff.mp (requests literal C R keep sc sc e i r)) le)
+    (stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc) literal keep r)) le)
 
 /-! ## The bounds -/
 
 /-- The selected conversion requests only the operand and its structural requests. -/
-theorem conversion (requests : RequestsStay u) (literal : u bytesLitName = 0)
-    (keep : ∀ e a, R e a → cost u a ≤ cost u e) {a : RawExpr} (_ : Enters sc f [a])
+theorem conversion (literal : u bytesLitName = 0) (keep : OutputsKeep u R)
+    {a : RawExpr} (_ : Enters sc f [a])
     (_ : (Conversion.select C sc f [a]).isSome = true) (r : Requests C R a i) :
     Stays (paymentAt u) i sc (paymentAt u (.hoist (.call f [a])) sc) :=
-  request_stays requests literal keep r
+  request_stays literal keep r
     (part_potential_le (withCalls u) (.call f [a]) a List.mem_cons_self)
 
 /-- The ordinary argument preparation requests are paid by the source call. -/
-theorem argument (requests : RequestsStay u) (literal : u bytesLitName = 0)
-    (keep : ∀ e a, R e a → cost u a ≤ cost u e) {a : RawExpr} (_ : Dispatched C sc f args)
-    (_ : f ≠ callValueName) (ha : a ∈ args) (r : Requests C R a i) :
+theorem argument (literal : u bytesLitName = 0) (keep : OutputsKeep u R)
+    {a : RawExpr} (_ : Dispatched C sc f args) (_ : f ≠ callValueName) (ha : a ∈ args)
+    (r : Requests C R a i) :
     Stays (paymentAt u) i sc (paymentAt u (.hoist (.call f args)) sc) :=
-  request_stays requests literal keep r (part_potential_le (withCalls u) (.call f args) a ha)
+  request_stays literal keep r (part_potential_le (withCalls u) (.call f args) a ha)
 
 /-- The late copy reads only the captured name and contains no loop, so it is free at every `u`. -/
 theorem lateCopy (T y x) (_ : Dispatched C sc f args) (_ : f ≠ callValueName)
@@ -79,12 +67,11 @@ theorem valueResult {h rest} (x w) (_ : ValueCall C sc f args h rest) :
   exact Nat.le_add_left _ _
 
 /-- Preparing the array base descends through the field operand of the sole argument. -/
-theorem base (requests : RequestsStay u) (literal : u bytesLitName = 0)
-    (keep : ∀ e a, R e a → cost u a ≤ cost u e) {b : RawExpr}
+theorem base (literal : u bytesLitName = 0) (keep : OutputsKeep u R) {b : RawExpr}
     (_ : Dispatched C sc callValueName [.field b "push"]) (r : Requests C R b i) :
     Stays (paymentAt u) i sc
       (paymentAt u (.hoist (.call callValueName [.field b "push"])) sc) :=
-  request_stays requests literal keep r (Nat.le_trans
+  request_stays literal keep r (Nat.le_trans
     (part_potential_le (withCalls u) (.field b "push") b List.mem_cons_self)
     (part_potential_le (withCalls u) (.call callValueName [.field b "push"])
       (.field b "push") List.mem_cons_self))
@@ -95,23 +82,18 @@ namespace Sliced
 /-- `LoopPayment.hoistWeights.call`, but `#slice` costs what `#sliceCopy` does. -/
 local notation "charges" => sliced hoistWeights.call
 
-/-- **The condition on the charges**: byte literals are free. -/
-theorem literal : charges bytesLitName = 0 := by decide
-
 /-- `conversion` at these charges. -/
-theorem conversion (requests : RequestsStay charges)
-    (keep : ∀ e a, R e a → cost charges a ≤ cost charges e) {a : RawExpr} (enters : Enters sc f [a])
+theorem conversion (keep : OutputsKeep charges R) {a : RawExpr} (enters : Enters sc f [a])
     (selected : (Conversion.select C sc f [a]).isSome = true) (r : Requests C R a i) :
     Stays (paymentAt charges) i sc (paymentAt charges (.hoist (.call f [a])) sc) :=
-  TailPreparationPaymentCharges.conversion requests literal keep enters selected r
+  TailPreparationPaymentCharges.conversion charges_sliced.literal keep enters selected r
 
 /-- `argument` at these charges. -/
-theorem argument (requests : RequestsStay charges)
-    (keep : ∀ e a, R e a → cost charges a ≤ cost charges e) {a : RawExpr}
+theorem argument (keep : OutputsKeep charges R) {a : RawExpr}
     (d : Dispatched C sc f args) (ordinary : f ≠ callValueName) (ha : a ∈ args)
     (r : Requests C R a i) :
     Stays (paymentAt charges) i sc (paymentAt charges (.hoist (.call f args)) sc) :=
-  TailPreparationPaymentCharges.argument requests literal keep d ordinary ha r
+  TailPreparationPaymentCharges.argument charges_sliced.literal keep d ordinary ha r
 
 /-- `lateCopy` at these charges. -/
 theorem lateCopy (T y x) (d : Dispatched C sc f args) (ordinary : f ≠ callValueName)
@@ -128,12 +110,11 @@ theorem valueResult {h rest} (x w) (v : ValueCall C sc f args h rest) :
   TailPreparationPaymentCharges.valueResult x w v
 
 /-- `base` at these charges. -/
-theorem base (requests : RequestsStay charges)
-    (keep : ∀ e a, R e a → cost charges a ≤ cost charges e) {b : RawExpr}
+theorem base (keep : OutputsKeep charges R) {b : RawExpr}
     (d : Dispatched C sc callValueName [.field b "push"]) (r : Requests C R b i) :
     Stays (paymentAt charges) i sc
       (paymentAt charges (.hoist (.call callValueName [.field b "push"])) sc) :=
-  TailPreparationPaymentCharges.base requests literal keep d r
+  TailPreparationPaymentCharges.base charges_sliced.literal keep d r
 
 end Sliced
 
@@ -142,15 +123,15 @@ end Sliced
 Each bound of `TailPreparationPayment`, from the one above at `hoistWeights.call`. -/
 section Landed
 
-example (keep : OutputsKeep R) {a : RawExpr} (enters : Enters sc f [a])
+example (keep : LoopPayment.OutputsKeep R) {a : RawExpr} (enters : Enters sc f [a])
     (selected : (Conversion.select C sc f [a]).isSome = true) (r : Requests C R a i) :
     Stays payment i sc (payment (.hoist (.call f [a])) sc) :=
-  paymentAt_landed ▸ conversion requestsStay_landed (by decide) keep enters selected r
+  paymentAt_landed ▸ conversion (by decide) keep enters selected r
 
-example (keep : OutputsKeep R) {a : RawExpr} (d : Dispatched C sc f args)
+example (keep : LoopPayment.OutputsKeep R) {a : RawExpr} (d : Dispatched C sc f args)
     (ordinary : f ≠ callValueName) (ha : a ∈ args) (r : Requests C R a i) :
     Stays payment i sc (payment (.hoist (.call f args)) sc) :=
-  paymentAt_landed ▸ argument requestsStay_landed (by decide) keep d ordinary ha r
+  paymentAt_landed ▸ argument (by decide) keep d ordinary ha r
 
 example (T y x) (d : Dispatched C sc f args) (ordinary : f ≠ callValueName)
     (order : C.evalOrder.binaryLeftToRight = true)
@@ -164,16 +145,13 @@ example {h rest} (x w) (v : ValueCall C sc f args h rest) :
       (payment (.hoist (.call f args)) sc) :=
   paymentAt_landed ▸ valueResult x w v
 
-example (keep : OutputsKeep R) {b : RawExpr}
+example (keep : LoopPayment.OutputsKeep R) {b : RawExpr}
     (d : Dispatched C sc callValueName [.field b "push"]) (r : Requests C R b i) :
     Stays payment i sc (payment (.hoist (.call callValueName [.field b "push"])) sc) :=
-  paymentAt_landed ▸ base requestsStay_landed (by decide) keep d r
+  paymentAt_landed ▸ base (by decide) keep d r
 
 end Landed
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.requestsStay_landed' depends on
-  axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms requestsStay_landed
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.conversion' depends on
   axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms conversion

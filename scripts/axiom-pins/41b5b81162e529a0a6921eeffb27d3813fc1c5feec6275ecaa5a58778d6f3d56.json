@@ -1,0 +1,9 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPayment.chargeBounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPayment.declaredResult": [
+  "propext"
+ ]
+}
