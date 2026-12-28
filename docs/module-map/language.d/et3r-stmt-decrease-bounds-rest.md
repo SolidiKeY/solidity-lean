@@ -1,0 +1,3 @@
+| `Correctness/Elab/KnotStable/StmtDecreases/Data.lean` | Callback bounds for revert data (`revertData_below`) and computed require reasons (`requireHeld_below`), including generated memory declarations and reuse of a named memory path. |
+| `Correctness/Elab/KnotStable/StmtDecreases/AnyHoist.lean` | Potential inequalities for the callbacks of selected statement forms (`anyHoist`), arbitrary transfer argument lists and lowered loops. |
+| `Correctness/Elab/KnotStable/StmtDecreases/Settled.lean` | The `settled` predicate and exclusion of a top-level call in successful hoist results. |
