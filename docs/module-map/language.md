@@ -277,6 +277,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPaymentCharges.lean` | [et3r-loop-payment-general-charges.md](language.d/et3r-loop-payment-general-charges.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/OutputsPaymentCharges.lean` | [et3r-outputs-payment-any-charge.md](language.d/et3r-outputs-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean` | [et3r-pass-payment-any-charge.md](language.d/et3r-pass-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
@@ -470,6 +471,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Panic/Origins.lean` | [panic-origins.md](language.d/panic-origins.md) |  |
 | `Correctness/Panic/Preimages.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Preimages/Slots.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Good.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Replay.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Checks.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Provenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Examples/Goals/PanicProvenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Semantics/Panic/Result.lean` | [panic-result.md](language.d/panic-result.md) |  |
