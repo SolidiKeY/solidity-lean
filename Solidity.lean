@@ -2842,6 +2842,7 @@ import Solidity.Correctness.Panic.Guards.State
 import Solidity.Correctness.Panic.Main
 import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Preimages.Checks
+import Solidity.Correctness.Panic.Preimages.Failure
 import Solidity.Correctness.Panic.Preimages.Good
 import Solidity.Correctness.Panic.Preimages.Passes
 import Solidity.Correctness.Panic.Preimages.Replay
