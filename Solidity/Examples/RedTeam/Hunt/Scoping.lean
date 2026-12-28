@@ -12,32 +12,19 @@ import Solidity.Syntax.Splice
 "solc" below is solc 0.8.30, legacy and via-IR (optimizer off), its code run on `@ethereumjs/evm`
 (Cancun). It was run on the same functions outside this file; Lean does not check those runs.
 
-## 1. A call's parameter takes the name of a state variable (`Capture`)
+## 1. Generated call binders and state names (`Capture`)
 
-**Claim.** `Solidity/Syntax/Elab/Values.lean` (`freshCapture`): a capture is "numbered past every
-variable the program itself writes", so it is no other variable of the program.
+Program elaboration reserves state names that can spell generated parameters or returns.
+`put_reads_state` checks a state read alongside a parameter, `set_writes_state` checks a state
+write, and `get_reads_state` checks a state read alongside an unnamed return. The guards exercise the other program
+entry points. `ordinary_declaration` and `Custom.explicit_parameter_shadowing` check a caller's local and
+a source parameter that deliberately takes the state's name. The `Custom` guards check the active
+naming table and that advancing the seed clears a later loop flag as well. The original witness
+types (`put_leaves`, `set_leaves`, `get_leaves`) are preserved by replaying the old seed directly.
 
-**Culprit.** `elabProgS` and `elabProgAtS` (`Solidity/Syntax/Splice.lean`) start the numbering past
-the names in the block alone, not those in the contract; the readers of `dl!` (`elabDlIn`,
-`Solidity/Calculus/Notation.lean`) and `spec!` (`Solidity/Calculus/SurfaceSpec.lean`) start at `1`,
-that of `dl!` skipping the indices the formula writes. `declare` refuses a name of a state variable
-(`checkFresh`), but `elabCallRetCore` (`Solidity/Syntax/Elab/Arms.lean`) binds a call's parameters
-and return variable without that check. With a state variable `se1`, `put(4);` binds the parameter
-`a` as `se1`, and the body's `se1 + a` reads the parameter twice.
-
-**Witness.** `put_leaves` (solc: `4`), `set_leaves` (solc: `4`), `get_leaves` (solc: `7`);
-`put_calculus` derives the wrong value, and `set_spec` proves of `function set(uint a) { se1 = a; }`
-the false contract `ensures se1 == \old(se1)`. A caller that writes the name `se1` moves the
-numbering, and the value is right (`put_mentioned`, `put_calculus_mentioned`).
-
-**Suggested fix.** Start each numbering past the state variables too (`C.rootMaxIdx`, as `bodySeed`
-in `Solidity/Frontend/ExecutableAst/Shared/Scope.lean` does); `elabProgAtS.go` with
-`source := true` already gives `4` (the `#guard` after `put_mentioned`).
-
-**Reach**, by reading, not run on an import: in
-`Solidity/Frontend/ExecutableAst/Shared/Intrinsic.lean` a function without a specification is
-elaborated with `source := true`; one with a specification, or of a contract with an invariant,
-goes through `specObligation`, as `set_spec` does, and is exposed.
+The canonical formula and specification readers have their own seeds. `put_calculus` and
+`set_spec` still witness their capture of `se1`. Writing `se1` in the formula moves the seed in
+`put_calculus_mentioned`.
 
 ## 2. A call ignores a local that shadows the function (`Callee`)
 
@@ -73,7 +60,7 @@ variable that has the name of a generated loop flag (`Flags`).
    `do_while_condition`.
 4. Initializers: `initializer_reads_outer`, `initializer_reads_state`; `uint q = q;` in `Refused`.
 5. Names of captures and flags: `user_captures`, `Flags.user_flags`, `renamed_apart`; state
-   variables named as a flag are refused in `Flags`; for a call's parameter or return, finding 1.
+   variables named as a flag are refused in `Flags`; `Capture` checks call parameters and returns.
 6. Named returns: `return_shadows_state`, `return_unassigned`, `return_shadowed`. In a
    clause, `Solidity/Examples/RedTeam/Calculus/SpecReturnShadow.lean` records a confusion.
 7. Recursion: `recursion`.
@@ -116,21 +103,49 @@ def C : Contract := contract!{
 def se1 : SRef C (.prim .uint) := .ofRoot "se1" rfl
 def out : SRef C (.prim .uint) := .ofRoot "out" rfl
 
-/-- Actual: `se1 + a` is `a + a`. Expected: `0 + 4`. -/
-theorem put_leaves : leaves out sol[C]{ put(4); } = some 8 := by decide +kernel
+open Lean Elab Term in
+/-- Replay the original witness blocks with the old seed. These blocks have no nested
+declarations for `freshenBlocks` to rename. -/
+local elab "captureReplay% " raw:term:max : term => do
+  let c ← `(C)
+  elabAgainst c fun q =>
+    `((elabProgAtS.goWt $c 0 $raw ([], 1) [] ⟨[], .nil⟩).mapError Prod.snd
+      |>.map fun b => (Prog.quoteShared $q b.2).1)
 
-/-- Actual: `se1 = a` writes the parameter. Expected: `4`. -/
-theorem set_leaves : leaves se1 sol[C]{ set(4); } = some 0 := by decide +kernel
+/-- At the old seed, `put(4)` reads its parameter twice. -/
+theorem put_leaves : leaves out (captureReplay% sol_raw!{ put(4); }) = some 8 := by decide +kernel
 
-/-- Actual: `return se1` returns the return variable itself. Expected: `7`, which an earlier
-program left in `se1`. -/
+/-- At the old seed, `set(4)` writes its parameter. -/
+theorem set_leaves : leaves se1 (captureReplay% sol_raw!{ set(4); }) = some 0 := by decide +kernel
+
+/-- At the old seed, `get()` reads its return variable. -/
 theorem get_leaves :
     ((after sol[C]{ se1 = 7; }).bind fun s =>
-      after sol[C]{ uint v; v = get(); out = v; } s).map
+      after (captureReplay% sol_raw!{ uint v; v = get(); out = v; }) s).map
       (fun s => (held se1 s, held out s)) = some (some 7, some 0) := by decide +kernel
+
+/-- `put(4)` reads `se1` from storage and `a` from the call frame. -/
+theorem put_reads_state : leaves out sol[C]{ put(4); } = some 4 := by decide +kernel
+
+/-- `set(4)` writes the state variable `se1`. -/
+theorem set_writes_state : leaves se1 sol[C]{ set(4); } = some 4 := by decide +kernel
+
+/-- `get()` returns the value an earlier program left in the state variable `se1`. -/
+theorem get_reads_state :
+    ((after sol[C]{ se1 = 7; }).bind fun s =>
+      after sol[C]{ uint v; v = get(); out = v; } s).map
+      (fun s => (held se1 s, held out s)) = some (some 7, some 7) := by decide +kernel
 
 /-- The caller writes the name `se1`, so the parameter is `se2`: the value is right. -/
 theorem put_mentioned : leaves out sol[C]{ se1 = 0; put(4); } = some 4 := by decide +kernel
+
+/-- The caller's declaration of `v` keeps its value across the call. -/
+theorem ordinary_declaration : Passes sol[C]{
+    uint v = 4; put(v); assert(out == 4); assert(v == 4); } := by decide +kernel
+
+#guard match elabProgS C (sol_raw!{ put(4); }) with
+  | .ok ⟨_, P⟩ => leaves out P == some 4
+  | .error _ => false
 
 -- the numbering of the import's own statements starts past the state variables
 #guard match elabProgAtS.go C 0 [.call (.name "put") [.num 4]] ([], 1) (source := true) with
@@ -150,6 +165,28 @@ theorem put_calculus_mentioned : ⊢ dl!{ ⟨ se1 = 0; put(4); ⟩ out == 4 } :=
 theorem set_spec : ⊢ spec!{ set } := by sol_prove
 
 end Capture
+
+namespace Custom
+
+local instance : FreshNames := .ofPrefixes "scalar" "sp" "ie" "mv"
+
+def C : Contract := contract!{
+  uint scalar1; uint brk2; uint out;
+  function put(uint a) internal { out = scalar1 + a; }
+  function shadow(uint scalar1) internal returns (uint) { return scalar1 + 1; } }
+
+def out : SRef C (.prim .uint) := .ofRoot "out" rfl
+
+#guard leaves out sol[C]{ put(4); } == some 4
+
+-- Moving past `scalar1` also moves the shared counter past `brk2`.
+#guard leaves out sol[C]{ while (out == 0) { out = 1; break; } } == some 1
+
+/-- A parameter explicitly named `scalar1` shadows the state variable within `shadow`. -/
+theorem explicit_parameter_shadowing : Passes sol[C]{
+    scalar1 = 7; out = shadow(4); assert(out == 5); assert(scalar1 == 7); } := by decide +kernel
+
+end Custom
 
 namespace Callee
 
@@ -394,8 +431,9 @@ end Refused
 open Lean Elab Command in
 run_elab do
   for target in [``Capture.put_leaves, ``Capture.set_leaves, ``Capture.get_leaves,
+      ``Capture.put_reads_state, ``Capture.set_writes_state, ``Capture.get_reads_state,
       ``Capture.put_mentioned, ``Capture.put_calculus, ``Capture.put_calculus_mentioned,
-      ``Capture.set_spec,
+      ``Capture.set_spec, ``Capture.ordinary_declaration, ``Custom.explicit_parameter_shadowing,
       ``Callee.pointer_calls_function, ``Callee.pointer_renamed, ``Callee.inner_calls_local,
       ``Callee.uint_local_called, ``Callee.pointer_calculus, ``Redeclared.twice,
       ``local_shadows_state, ``local_shadows_param, ``local_shadows_function, ``siblings,
