@@ -12,10 +12,13 @@ arguments at a `callRet`. It is a notation, not a definition. At the landed char
 * none on `u`: `nested_stays` with `block_stays`, `branch_stays`, `body_stays` and `checked_stays`;
   `unchecked_stays`; `loop_drops`; `middle_stays`, `middle_drops`; `loop_field`.
 * the marker of byte literals is free, `u bytesLitName = 0`: `power_stays`, `generated_stays`,
-  `requests_stays`, `own_stays`. The block of a power reverts with such a literal behind its loop.
-  The condition is necessary for the requests (`requests_iff`), by the power alone (`literal_needed`).
+  `requests_stays`, `own_stays`. The block of a power holds such a literal beside its
+  loop, and the unit of the power pays for the loop only. The condition is necessary for the
+  requests (`requests_iff`), by the power alone (`literal_needed`); no converse of `own_stays` is
+  stated.
 * a copy pays for its two loops, `2 ≤ u "#sliceCopy"`: `slice_copy_stays`. It is necessary where
-  the descriptor `#sliceDesc` is free (`copy_needed`).
+  the descriptor `#sliceDesc` is free (`copy_needed`). Where the marker of the view is charged, that
+  charge could help to pay; this is not used here.
 
 `Charges` holds the two conditions. The landed charges meet it (`charges_landed`), and so do those
 that also charge `#slice` three (`charges_sliced`): no bound of the list is lost there.
