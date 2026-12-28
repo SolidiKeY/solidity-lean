@@ -8,8 +8,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
 # The encoder route of the final rank
 
 `Encodings.encoding_below` takes the inequalities of `EncodeInput` and `EncodeGenerated` in every
-scope. A rank led by the pair of a count of codings and `LoopPayment.payment` does not meet those of
-`EncodeGenerated` where the scope declares the encoder: the call counts nothing there and an
+scope. A rank led by the pair of the count of `codings` and `LoopPayment.payment` does not meet those
+of `EncodeGenerated` where the scope declares the encoder: the call counts nothing there and an
 encoder's loop costs a unit (`declared_conflict`). `OpenRoutes.encoding` asks only for calls whose
 name the scope does not declare.
 
@@ -30,13 +30,14 @@ The charges `u` are any that are `Paid`: those of `codings` (`codings_paid`), an
   `BuiltinBoundsV2` is not asked: it includes the request of `ecrecover`, which rules out the
   uncorrected charges at a pair (`SliceCodings.codings_structural_impossible`);
 * `out`, that is `OutputsWithin R k`: `et3r-rank-open-discharge`;
-* `keep`, that `R` does not raise the count: a condition on the final `R`, chosen with `out`. For
-  `codings` it is `CodingsWithin`, which `outputsWithin_codings` meets at the measured knot;
+* `keep`, that `R` does not raise the count: a condition on the final `R`, chosen with `out`; no
+  step is named for it. For `codings` it is `CodingsWithin`, which `outputsWithin_codings` meets at
+  the measured knot;
 * `lead`, that the first component is the count: the choice of the final rank.
 
 `premises_consistent` gives, for every contract, a nested rank and an `R` that meet all of these but
-`out`, which it does not treat. Its `m` is constant, so it is no candidate for the final rank. The
-other fields of `OpenRoutes` are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
+`out`, which it does not treat. It uses the corrected charges and a constant `m`. The other
+fields of `OpenRoutes` are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EncodingRoute
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistConditional ElabAgree.HoistBuiltinDecreases
@@ -49,8 +50,8 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop} {α β : Type} [WellF
 
 /-! ## The route at one scope -/
 
-/-- The structural bounds at one scope are part of the landed ones. Those also ask for the
-request of `ecrecover`, which no encoder reaches while it hoists its inputs. -/
+/-- The structural bounds at one scope are part of the landed ones. Those also bound
+what a call requests and generates, which is another route. -/
 theorem structural_of_bounds (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p)
     (sc : ElabScope) : StructuralBounds C R p sc :=
   ⟨fun _ _ _ ha => B.request sc _ _ (.operand ha),
@@ -190,10 +191,7 @@ variable [FreshNames] {k : DecodeKnot C}
 theorem encoding_route (trans : Transitive α) (ahead : Ahead p u) (paid : Paid u)
     (structural : ∀ sc, StructuralBounds C R p sc) (out : OutputsWithin R k)
     (keep : ∀ e a, R e a → ∀ sc, count (u sc) a ≤ count (u sc) e) :
-    ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
-      (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall" ||
-        f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" ||
-        f == "bytes.concat") = true →
+    ∀ f args sc st memo, sc.funs.all (·.1 != f) = true → isEncoder f = true →
       EncodingEntryBelow (ElabV3.weightedRank C p)
         (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo :=
   fun f _ sc st memo builtin selected =>
@@ -208,17 +206,14 @@ theorem nested_encoding_route {c m q : Call → ElabScope → Nat}
     (lead : Leads (CallLexLift.pair c m) u) (paid : Paid u)
     (structural : ∀ sc, StructuralBounds C R (StatementLexLift.pair (CallLexLift.pair c m) q) sc)
     (out : OutputsWithin R k) (keep : ∀ e a, R e a → ∀ sc, count (u sc) a ≤ count (u sc) e) :
-    ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
-      (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall" ||
-        f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" ||
-        f == "bytes.concat") = true →
+    ∀ f args sc st memo, sc.funs.all (·.1 != f) = true → isEncoder f = true →
       EncodingEntryBelow (ElabV3.weightedRank C (StatementLexLift.pair (CallLexLift.pair c m) q))
         (ElabV3.weightedRank C (StatementLexLift.pair (CallLexLift.pair c m) q)
           (.hoist (.call f args)) sc) k f args sc st memo :=
   encoding_route (RankPotential.LexLift.lex_trans RankPotential.LexLift.pair_trans Nat.lt_trans)
     (lead.ahead.pair q) paid structural out keep
 
--- The conclusion is the field `encoding`, word for word.
+-- The conclusion is the field `encoding`: `isEncoder` unfolds to the names it lists.
 example {c m : Call → ElabScope → Nat}
     (routes : OpenRoutes C
       (StatementLexLift.pair (CallLexLift.pair c m) (RankPotential.potential C)) k)
@@ -234,14 +229,16 @@ end Field
 /-! ## Why the scope matters, and that the premises are consistent -/
 
 /-- **The premise of `encoding_below` on generated statements fails at the nested rank with
-`LoopPayment.payment`**, whatever the last component and `R` are: where `abi.encode` is declared,
-`abi.encode()` and an empty loop both count zero, and the payment rises from zero to one. -/
+`codings` and `LoopPayment.payment`**, whatever the last component and `R` are: where
+`abi.encode` is declared, `abi.encode()` and an empty loop both count zero, and the
+payment rises from zero to one. -/
 theorem declared_conflict {c q : Call → ElabScope → Nat}
     (lead : Leads (CallLexLift.pair c LoopPayment.payment) codingCost) :
-    ¬ BuiltinBoundsV2 EncodeInput (EncodeGenerated R)
-      (StatementLexLift.pair (CallLexLift.pair c LoopPayment.payment) q) := fun E => by
+    let p := StatementLexLift.pair (CallLexLift.pair c LoopPayment.payment) q
+    ¬ ∀ sc e s, EncodeGenerated R e s →
+      WellFoundedRelation.rel (p (.stmt s) sc) (p (.hoist e) sc) := fun E => by
   let sc : ElabScope := { funs := [("abi.encode", { params := [], body := [] })] }
-  have low := E.statement sc (.call "abi.encode" []) (.whileLoop {} (.num 0) [])
+  have low := E sc (.call "abi.encode" []) (.whileLoop {} (.num 0) [])
     (.intro rfl (.loop (.num 0) nofun))
   have call : c (.hoist (.call "abi.encode" [])) sc = 0 :=
     (lead.hoist (.call "abi.encode" []) sc).trans (by decide)
