@@ -2313,13 +2313,16 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
@@ -2447,6 +2450,7 @@ import Solidity.Correctness.Lowering.Loops.ForBreak
 import Solidity.Correctness.Lowering.Loops.Horizon
 import Solidity.Correctness.Lowering.Loops.Identity
 import Solidity.Correctness.Lowering.Loops.JumpFree
+import Solidity.Correctness.Lowering.Loops.OutputShape
 import Solidity.Correctness.Lowering.Loops.Refusals
 import Solidity.Correctness.Lowering.Loops.ReturnFamily
 import Solidity.Correctness.Lowering.Loops.ReturnThen
@@ -4470,6 +4474,8 @@ import Solidity.Site.Playground.GoalProof.RenameClean
 import Solidity.Site.Playground.GoalProof.RenamePost
 import Solidity.Site.Playground.GoalProof.RenameUnroll
 import Solidity.Site.Playground.GoalProof.ReturnPath
+import Solidity.Site.Playground.GoalProof.Transport.Checks
+import Solidity.Site.Playground.GoalProof.Transport.Map
 import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LoopReturnUnroll

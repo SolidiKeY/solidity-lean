@@ -299,15 +299,15 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
-import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
@@ -323,6 +323,7 @@ import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
 import Solidity.Correctness.Lowering.Checker.MeasuredPilot
 import Solidity.Correctness.Lowering.Loops.Identity
 import Solidity.Correctness.Lowering.Loops.JumpFree
+import Solidity.Correctness.Lowering.Loops.OutputShape
 import Solidity.Correctness.Lowering.Loops.Refusals
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanBlocksV3
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
@@ -510,7 +511,6 @@ import Solidity.Evm.WideStackExamples
 import Solidity.Finish
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.C3Exactness.Audit
-import Solidity.Frontend.Checked.LexExamples
 import Solidity.Frontend.Checked.UnitExamples
 import Solidity.Frontend.Cli
 import Solidity.Frontend.ExecutableCounterexampleMetadataV2
@@ -668,6 +668,7 @@ import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.Unroll
 import Solidity.Semantics.Surface.Weaken
 import Solidity.Site.Playground.GoalProof.Checks
+import Solidity.Site.Playground.GoalProof.Transport.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
 import Solidity.SolcValidation.IrHex
@@ -711,9 +712,6 @@ import Solidity.Theory.Progress.Program
 import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.Reads
 import Solidity.Tools.DiffTest
-import Solidity.Tools.FastMode.Engine
-import Solidity.Tools.FastMode.Meta
-import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
 import Solidity.Tools.RefuteFirst.DataTest
