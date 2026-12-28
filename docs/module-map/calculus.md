@@ -254,6 +254,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionGapVoidBinder.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |
 | `Calculus/DecisionResidue.lean` | [decision-residue.md](calculus.d/decision-residue.md) |  |
 | `Calculus/LoopFrames/Kept.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
+| `Calculus/LoopFrames/Rule.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
 | `Calculus/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Eval.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Maps.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
