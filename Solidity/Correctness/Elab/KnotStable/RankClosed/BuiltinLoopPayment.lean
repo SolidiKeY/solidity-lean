@@ -31,16 +31,14 @@ private theorem recover {args : List RawExpr} :
   simp only [hoistLoops, exprPotential, show hoistWeights.call "abi.encode" = 0 from rfl,
     show hoistWeights.call "ecrecover" = 0 from rfl, Nat.zero_add, Nat.le_refl]
 
-private theorem memberRequest {e a : RawExpr} (h : MemberRequest C e a) :
+private theorem memberRequest (keep : OutputsKeep R) (sc : ElabScope)
+    {e a : RawExpr} (h : MemberRequest C e a) :
     hoistLoops a ≤ hoistLoops e := by
   cases h with
   | operand h => exact part_potential_le _ _ _ (BuiltinCodings.operand_part h)
   | named f ns args =>
-    simpa only [namedCall, exprPotential, show hoistWeights.atom = 0 from rfl,
-      show hoistWeights.named = 0 from rfl, Nat.zero_max, Nat.zero_add] using
-      Nat.add_le_add_left
-        (named_selection_potential hoistWeights ((C.structFields f).map Prod.fst) ns args)
-        (hoistWeights.call f)
+    exact stays_nat_iff.mp (requests_stays (sc := sc) (sc' := sc) keep
+      (HoistCallTailDecreases.Requests.named (C := C) f ns args))
   | ecrecover => exact recover
 
 private theorem earlyRequest {e a : RawExpr} (h : EarlyRequest e a) :
@@ -174,7 +172,7 @@ private theorem earlyStatement (keep : OutputsKeep R) {sc : ElabScope}
 /-- Member requests and their generated statements stay within loop payment. -/
 theorem member_noRise (keep : OutputsKeep R) :
     NoRise (MemberRequest C) (Generated R) payment :=
-  ⟨fun _ _ _ => memberRequest, fun _ _ _ => memberStatement keep⟩
+  ⟨fun sc _ _ => memberRequest keep sc, fun _ _ _ => memberStatement keep⟩
 
 /-- Early requests and their generated statements stay within loop payment. -/
 theorem early_noRise (keep : OutputsKeep R) :
