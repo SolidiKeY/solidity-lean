@@ -1,3 +1,4 @@
+import Solidity.Syntax.Elab.InlineSliceOpen
 import Solidity.Syntax.Elab.Values
 
 /-! Slice element copies expand only into existing, intrinsically checked

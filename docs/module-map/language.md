@@ -372,6 +372,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/HoistViewCongruence.lean` | [hoist-view-agreement.md](language.d/hoist-view-agreement.md) |  |
 | `Correctness/Elab/HoistWriteCongruence.lean` | [hoist-write-agreement.md](language.d/hoist-write-agreement.md) |  |
 | `Examples/ElabTotal/HoistWriteCongruence.lean` | [hoist-write-agreement.md](language.d/hoist-write-agreement.md) |  |
+| `Syntax/Elab/InlineSliceOpen.lean` | [inline-slice-open.md](language.d/inline-slice-open.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
 | `Solidity/Examples/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |

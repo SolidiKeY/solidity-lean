@@ -4781,6 +4781,7 @@ import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.Context
 import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
 import Solidity.Syntax.Elab.Guard
+import Solidity.Syntax.Elab.InlineSliceOpen
 import Solidity.Syntax.Elab.KnotV2
 import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure

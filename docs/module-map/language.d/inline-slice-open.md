@@ -1,0 +1,1 @@
+| `Syntax/Elab/InlineSliceOpen.lean` | `inlineSliceOpen`, the view an expression opens at its evaluation position, with its raw-slice equation and bound shape (`inlineSliceOpen_raw_eq`, `inlineSliceOpen_raw_atoms`). It runs the partial `sliceOpen` / `sliceNode` of `Syntax/Elab/Context.lean`, not the depth-cut family it imports. |
