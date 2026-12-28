@@ -93,6 +93,7 @@ Elab.KnotStable.RankClosed.StatementCases	27481	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementStructural	1023	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailClauses	22865	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailCodings	229932	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailLexLift	10960	c06a57018b78f631
