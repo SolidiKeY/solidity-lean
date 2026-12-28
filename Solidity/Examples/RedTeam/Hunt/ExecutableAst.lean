@@ -34,7 +34,7 @@ and `f()` ends in `Panic(0x01)` on `@ethereumjs/evm` (Cancun, legacy and via IR,
 two elements were pushed, not one. `g()`, the control with the builtin, succeeds.
 
 **Witness.** The compiled checks at the end: `f` is refused with the guard's message and gets the
-verdict `unsupported`, as does an attached `pop`; the builtin `push` and `pop` are still read and
+verdict `unsupported`; an attached `pop` is refused with the same message; the builtin `push` and `pop` are still read and
 `g` is still `proved`. Why the guard is needed: `kernel_reading` is the statement step's reading of
 solc's `arr.push(msg.sender)`, the builtin `push`, whatever declaration the callee names. `W_body` says
 that `readBody` is the body of the contract `W`; `model_run` and `calculus` are the model's answer for
