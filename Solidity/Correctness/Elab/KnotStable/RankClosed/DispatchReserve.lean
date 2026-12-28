@@ -37,6 +37,28 @@ which is free there.
 No bound asks how fresh names are spelled. et3r-rank-closed-builtin-routes, et3r-rank-closed-stmt and
 et3r-rank-open-discharge use these components in place of the unreserved ones.
 **`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
+
+## Two reserved forms
+
+`held r u` charges `#callValue` at least `r`, and all else as `u` does: `#callValue` pays if `r`
+bounds `u` at the heads written (`held_pays`). `raised K r u` charges every head at least `r`, and the
+calls of names in `K`: there every name pays (`raised_pays`). `leading` and `payment` are the first
+form at the two charges of the final rank, with reserves 1 and 3 (`final_pays`), and `pair_callValue`
+puts them before any last component that meets `CallValueBounds`.
+
+What the unreserved component keeps or lowers carries over to `held` if the child makes no call of
+`#callValue` (`transfer`) or the parent pays the same reserve (`transfer_reserve`, `parent_pays`).
+Results at every charge, such as those of `LoopPaymentCharges`, apply at the raised charge
+(`general`). They bound the expressions of a statement but not its call statements, so by
+`statement_le_iff` these inequalities are left where the child is a statement `t`:
+
+* `LoopPaymentCharges.loop_drops` and `unchecked_stays`: `most root (t.flatMapDeep roots)` plus the
+  source loops of `t` is less than the value of the loop, or at most that of the block.
+* A discarded built-in call `f(as);` becomes `.eval [f(as)]` in the `Stmt` arm: `u f` plus the
+  arguments is at most the value of the call statement, whose head is free at `held` when `f` is not
+  `#callValue`. At `raised` it holds (`raised_enter`).
+* From an expression or its hoist to the `.callRet` of `f` at `raised`, for `f` outside `K`:
+  `max (u f) r ≤ u f` (`hoist_callRet_iff`). It holds in `K` (`raised_enter`).
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.DispatchReserve
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
@@ -468,6 +490,273 @@ theorem dispatch_noRise (P : Pays (S sc) sc f) : OutsideOrdinary.LeadingBounds C
       L.binary .mul nofun, value]
     omega
 
+/-! ## The two charges -/
+
+open Classical in
+/-- The charges `u`, raised to `r` at the names in `K`. -/
+noncomputable def charge (K : String → Prop) (r : Nat) (u : String → Nat) (f : String) : Nat :=
+  if K f then max (u f) r else u f
+
+/-- **The reserved form**: `#callValue` costs at least `r`, as a call and as a head; no other head
+costs anything, and every other call costs what `u` says. -/
+noncomputable def held (r : Nat) (u : ElabScope → String → Nat) (p : Part) (sc : ElabScope) : Scheme :=
+  scheme (charge (· = callValueName) r (u sc))
+    (fun f => if f = callValueName then max (u sc f) r else 0) p
+
+/-- **The form that also pays at names of function type**: every head costs at least `r`, and so does
+a call of a name in `K`. -/
+noncomputable def raised (K : String → Prop) (r : Nat) (u : ElabScope → String → Nat) (p : Part)
+    (sc : ElabScope) : Scheme := scheme (charge K r (u sc)) (fun f => max (u sc f) r) p
+
+/-- The component in use, without a reserve: see `value_payment` and `value_count`. -/
+abbrev base (u : ElabScope → String → Nat) (p : Part) : Call → ElabScope → Nat :=
+  value fun sc => scheme (u sc) (fun _ => 0) p
+
+variable {K : String → Prop} {r : Nat} {u : ElabScope → String → Nat} {p : Part} {i j : Call}
+  {sc' : ElabScope} {c c' h' k k' : String → Nat} {q : String → Bool}
+omit [FreshNames]
+
+theorem scheme_call (g : String) : (scheme c k p).w.call g = c g ∧ (scheme c k p).head g = k g := by
+  cases p <;> exact ⟨rfl, rfl⟩
+
+theorem charge_le (c : String → Nat) (g : String) :
+    c g ≤ charge K r c g ∧ charge K r c g ≤ max (c g) r := by unfold charge; split <;> omega
+
+/-- **`#callValue` pays at the reserved form**, where `r` bounds the charge of what a dispatch
+writes. -/
+theorem held_pays [FreshNames] (low : ∀ g, Head sc g → u sc g ≤ r) :
+    Pays (held r u p sc) sc callValueName where
+  light := scheme_light ..
+  call g hg := by
+    have := low g hg
+    have := (charge_le (K := (· = callValueName)) (r := r) (u sc) g).2
+    simp only [held, scheme_call, if_true]; omega
+  head g := by simp only [held, scheme_call]; split <;> simp_all
+
+/-- The call and the head of `#callValue` cost the same: `statement_hoist` and `hoist_callRet_iff`
+apply to it. -/
+theorem held_enter : (held r u p sc).w.call callValueName = (held r u p sc).head callValueName := by
+  simp only [held, scheme_call, charge, if_true]
+
+/-- **Every name `f` pays at the raised form**, where `r` bounds every charge. -/
+theorem raised_pays [FreshNames] (low : ∀ g, u sc g ≤ r) (f : String) :
+    Pays (raised K r u p sc) sc f where
+  light := scheme_light ..
+  call g _ := by
+    have := low g; have := (charge_le (K := K) (r := r) (u sc) g).2
+    simp only [raised, scheme_call]; omega
+  head g := by have := low g; simp only [raised, scheme_call]; omega
+
+/-- **Entering a call at the raised form**: a call costs no more than its head, and as much in `K`. -/
+theorem raised_enter (f : String) : (raised K r u p sc).w.call f ≤ (raised K r u p sc).head f ∧
+    (K f → (raised K r u p sc).head f ≤ (raised K r u p sc).w.call f) := by
+  simp only [raised, scheme_call]
+  exact ⟨(charge_le _ _).2, fun h => by simp [charge, h]⟩
+
+/-! ## Transfer from the components in use -/
+
+mutual
+private theorem cost_le (le : ∀ f, q f = false → c f ≤ c' f) (wt : ExprWeights) (e : RawExpr)
+    (h : calls q e = 0) :
+    exprPotential { wt with call := c } e ≤ exprPotential { wt with call := c' } e := by
+  cases e <;> simp only [calls, Nat.add_eq_zero_iff] at h <;> simp only [exprPotential, Nat.le_refl]
+  case field a _ | unop a | incDec a | newArr a => have := cost_le le wt a h; omega
+  case index a b | binop a b | assign a b | opAssign a b =>
+    have := cost_le le wt a h.1; have := cost_le le wt b h.2; omega
+  case ternary a b d | modular a b d =>
+    have := cost_le le wt a h.1.1; have := cost_le le wt b h.1.2; have := cost_le le wt d h.2; omega
+  case tuple as => have := costs_le le wt as h; omega
+  case call f as | named f _ as =>
+    have := le f (by revert h; cases q f <;> simp); have := costs_le le wt as h.2; omega
+private theorem costs_le (le : ∀ f, q f = false → c f ≤ c' f) (wt : ExprWeights) (es : List RawExpr)
+    (h : callsList q es = 0) :
+    exprPotentials { wt with call := c } es ≤ exprPotentials { wt with call := c' } es := by
+  cases es <;> simp only [callsList, Nat.add_eq_zero_iff] at h <;>
+    simp only [exprPotentials, Nat.le_refl]
+  case cons a as => have := cost_le le wt a h.1; have := costs_le le wt as h.2; omega
+end
+
+mutual
+private theorem calls_none (e : RawExpr) : calls (fun _ => false) e = 0 := by
+  cases e <;> simp only [calls, calls_none, callsList_none, Bool.false_eq_true, if_false]
+private theorem callsList_none (es : List RawExpr) : callsList (fun _ => false) es = 0 := by
+  cases es <;> simp only [callsList, calls_none, callsList_none]
+end
+
+/-- The expressions that an entry charges, with the calls that it or its statements make. -/
+def charged : Call → List RawExpr
+  | .hoist e => [e]
+  | .callRet f as .. => [.call f as]
+  | .stmt s => s.flatMapDeep fun s => s.exprs ++ roots s
+
+private theorem weight_mono {R R' : Scheme} {P : RawExpr → Prop} (le : ∀ e, P e →
+      exprPotential R.w e ≤ exprPotential R'.w e ∧ R.root e ≤ R'.root e)
+    (s : RawStmt) (all : ∀ e ∈ charged (.stmt s), P e) : R.weight s ≤ R'.weight s := by
+  generalize hn : CalleeKernel.stmtWeight s = k
+  induction k using Nat.strongRecOn generalizing s with
+  | ind k ih =>
+    simp only [charged] at all
+    rw [RawStmt.flatMapDeep_eq] at all
+    simp only [List.mem_append, List.mem_flatMap] at all
+    obtain ⟨own, root, blocks⟩ := weight_le.mp (Nat.le_refl (R'.weight s))
+    refine weight_le.mpr ⟨fun e he => Nat.le_trans (le e (all e (.inl (.inl he)))).1 (own e he),
+      most_le.mpr fun e he => Nat.le_trans (le e (all e (.inl (.inr he)))).2 (most_le.mp root e he),
+      fun b hb t ht => Nat.le_trans (ih _ ?_ t (fun e he => all e (.inr ⟨b, hb, t, ht, he⟩)) rfl)
+        (blocks b hb t ht)⟩
+    have := (mem_le ht).2.2
+    have := (block_le hb).2.2
+    omega
+
+/-- Charges compare at an entry whose calls they compare at. -/
+theorem value_mono (le : ∀ f, q f = false → c f ≤ c' f ∧ k f ≤ k' f) (i : Call) (sc : ElabScope)
+    (free : ∀ e ∈ charged i, calls q e = 0) :
+    value (fun _ => scheme c k p) i sc ≤ value (fun _ => scheme c' k' p) i sc := by
+  have main (e) (he : calls q e = 0) :
+      exprPotential (scheme c k p).w e ≤ exprPotential (scheme c' k' p).w e ∧
+      (scheme c k p).root e ≤ (scheme c' k' p).root e := by
+    have low := cost_le (fun f hf => (le f hf).1) (scheme c k p).w e he
+    refine ⟨by cases p <;> exact low, ?_⟩
+    cases e <;> try exact Nat.le_refl 0
+    case call f as =>
+      simp only [calls, Nat.add_eq_zero_iff] at he
+      have := (le f (by revert he; cases q f <;> simp)).2
+      have : exprPotentials (scheme c k p).w as ≤ exprPotentials (scheme c' k' p).w as := by
+        have low := costs_le (fun f hf => (le f hf).1) (scheme c k p).w as he.2
+        cases p <;> exact low
+      simp only [Scheme.root, scheme_call]; omega
+  cases i with
+  | hoist e => exact (main e (free e (.head _))).1
+  | callRet f as => exact (main (.call f as) (free _ (.head _))).2
+  | stmt s =>
+    refine Nat.add_le_add (weight_mono main s free) ?_
+    cases p <;> exact Nat.le_refl _
+
+/-- The entry makes no call of `#callValue`. -/
+def Unreserved (i : Call) : Prop := ∀ e ∈ charged i, calls (· == callValueName) e = 0
+
+/-- The reserve is added: it never makes a charge smaller. -/
+theorem base_le (i : Call) (sc : ElabScope) : base u p i sc ≤ value (held r u p) i sc := by
+  have := value_mono (q := fun _ => false) (p := p) (c := u sc) (k := fun _ => 0)
+    (c' := charge (· = callValueName) r (u sc)) (k' := (held r u p sc).head)
+    (fun f _ => ⟨(charge_le _ _).1, Nat.zero_le _⟩) i sc fun e _ => calls_none e
+  cases i <;> cases p <;> exact this
+
+/-- **An entry without a call of `#callValue` costs what it did.** -/
+theorem unreserved_eq (free : Unreserved i) (sc : ElabScope) :
+    value (held r u p) i sc = base u p i sc := by
+  have := value_mono (p := p) (c' := u sc) (k' := fun _ => 0)
+    (c := charge (· = callValueName) r (u sc))
+    (k := fun f => if f = callValueName then max (u sc f) r else 0) (fun f hf => by
+      have : f ≠ callValueName := by simpa using hf
+      simp [charge, this]) i sc free
+  exact Nat.le_antisymm (by cases i <;> cases p <;> exact this) (base_le i sc)
+
+/-- **Transfer to a child that is not reserved**: what the component in use keeps or lowers, the
+reserved form does too, whatever the parent is. -/
+theorem transfer (free : Unreserved i) :
+    (base u p i sc' ≤ base u p j sc → value (held r u p) i sc' ≤ value (held r u p) j sc) ∧
+    (base u p i sc' < base u p j sc → value (held r u p) i sc' < value (held r u p) j sc) := by
+  have := base_le (r := r) (u := u) (p := p) j sc
+  rw [unreserved_eq free]
+  exact ⟨fun h => Nat.le_trans h this, fun h => Nat.lt_of_lt_of_le h this⟩
+
+/-- **Transfer where the parent pays the reserve** that the child adds. -/
+theorem transfer_reserve (child : value (held r u p) i sc' ≤ base u p i sc' + r)
+    (parent : base u p j sc + r ≤ value (held r u p) j sc) :
+    (base u p i sc' ≤ base u p j sc → value (held r u p) i sc' ≤ value (held r u p) j sc) ∧
+    (base u p i sc' < base u p j sc → value (held r u p) i sc' < value (held r u p) j sc) := by
+  constructor <;> omega
+
+/-- `#callValue` pays the reserve at a `.callRet`; `statement_callRet` carries it to the statement. -/
+theorem parent_pays : base u p (.callRet callValueName as res w t c₀ rn sf) sc + r ≤
+    value (held r u p) (.callRet callValueName as res w t c₀ rn sf) sc := by
+  have := base_le (r := r) (u := u) (p := p) (.callRet "" as res w t c₀ rn sf) sc
+  simp only [value, held, scheme_call, if_true, show ("" = callValueName) = False by decide,
+    if_false] at this ⊢
+  omega
+
+/-- Reading off a statement: the largest charge of an expression and that of a call statement in it,
+each beside the source loops. **Landed bounds treat the first; the second is the residual.** -/
+theorem statement_le_iff : value S (.stmt s) sc ≤ n ↔
+    peak (exprPotential (S sc).w) s + (S sc).unit * stmtCount s ≤ n ∧
+      most (S sc).root (s.flatMapDeep roots) + (S sc).unit * stmtCount s ≤ n := by
+  simp only [value, Scheme.weight]; omega
+
+/-- **A result about `paymentAt` at every charge applies to the reserved form**, at the charge that
+holds the reserve: a parent costs no less, and a hoist or a statement without a call statement in it
+costs the same. -/
+theorem general (v : String → Nat) (i : Call) (sc : ElabScope) :
+    paymentAt (charge (· = callValueName) r v) i sc ≤ value (held r (fun _ => v) .payment) i sc ∧
+    ((∃ e, i = .hoist e) ∨ (∃ s, i = .stmt s ∧ s.flatMapDeep roots = []) →
+      value (held r (fun _ => v) .payment) i sc = paymentAt (charge (· = callValueName) r v) i sc) := by
+  cases i with
+  | hoist e => exact ⟨Nat.le_refl _, fun _ => rfl⟩
+  | callRet f as => exact ⟨Nat.le_add_left _ _, by simp⟩
+  | stmt s =>
+    have := (statement_le_iff (S := held r (fun _ => v) .payment) (s := s) (sc := sc)).mp
+      (Nat.le_refl _)
+    simp only [held, scheme, Nat.one_mul] at this
+    refine ⟨this.1, fun h => ?_⟩
+    have none : s.flatMapDeep roots = [] := by simpa using h
+    simp [value, Scheme.weight, none, most, held, scheme, SlicePayment.paymentAt, SlicePayment.stmtCost]
+
+/-! ## At the charges of the final rank -/
+
+/-- The leading count and the payment, with a reserve at `#callValue`. -/
+noncomputable abbrev leading : ElabScope → Scheme := held 1 codingCost .leading
+@[inherit_doc leading]
+noncomputable abbrev payment : ElabScope → Scheme := held 3 (fun _ => sliced hoistWeights.call) .payment
+
+/-- **The bounds of the charges in use**: one for the count and three for the payment. -/
+theorem charges_low (f : String) : codingCost sc f ≤ 1 ∧ sliced hoistWeights.call f ≤ 3 := by
+  constructor
+  · unfold codingCost; split <;> omega
+  · simp only [sliced, hoistWeights]; (repeat' split) <;> omega
+
+/-- Two components that do not rise make a pair that stays. -/
+theorem pair_stays {d q : Call → ElabScope → Nat} {m n : Nat} (first : d i sc ≤ m) (second : q i sc ≤ n) :
+    Stays (pair d q) i sc (m, n) := by
+  rcases Nat.lt_or_eq_of_le second with less | same
+  · exact .inl (StatementLexLift.rel_iff.mpr (.of_le first less))
+  · exact (stays_nat_iff.mpr first).imp (fun less => StatementLexLift.rel_iff.mpr (.first less))
+      fun same' => by simp only [pair, same, same']
+
+/-- **`#callValue` at the final rank**: behind two components that pay there, the bounds of a last
+component `q` are enough. -/
+theorem pair_callValue [FreshNames] {A B : ElabScope → Scheme} {q : Call → ElabScope → Nat}
+    (a : Pays (A sc) sc callValueName) (b : Pays (B sc) sc callValueName)
+    (Q : CallValueBounds C q sc h rest res w rn n) :
+    CallValueBounds C (pair (pair (value A) (value B)) q) sc h rest res w rn
+      (pair (value A) (value B) (.callRet callValueName (h :: rest) res w false false rn sf) sc, n) := by
+  have a := callValue_stays (C := C) (h := h) (rest := rest) (res := res) (w := w) (rn := rn) (sf := sf) a
+  have b := callValue_stays (C := C) (h := h) (rest := rest) (res := res) (w := w) (rn := rn) (sf := sf) b
+  have join {i m₁ m₂} (h₁ : WellFoundedRelation.rel (value A i sc) (m₁ + 1))
+      (h₂ : WellFoundedRelation.rel (value B i sc) (m₂ + 1)) (h₃ : WellFoundedRelation.rel (q i sc) n) :
+      WellFoundedRelation.rel (pair (pair (value A) (value B)) q i sc) ((m₁, m₂), n) :=
+    StatementLexLift.rel_iff.mpr
+      (.of_stays (pair_stays (Nat.le_of_lt_succ h₁) (Nat.le_of_lt_succ h₂)) h₃)
+  exact {
+    named := fun g e => join (a.named g e) (b.named g e) (Q.named g e)
+    callee := fun ty y => join (a.callee ty y) (b.callee ty y) (Q.callee ty y)
+    captured := fun k => join (a.captured k) (b.captured k) (Q.captured k)
+    member := fun r r' g s e o x =>
+      join (a.member r r' g s e o x) (b.member r r' g s e o x) (Q.member r r' g s e o x)
+    capture := fun e s c => join (a.capture e s c) (b.capture e s c) (Q.capture e s c)
+    destination := fun e T y => join (a.destination e T y) (b.destination e T y) (Q.destination e T y)
+    memoryChain := fun e tag dst as cs fail o ns l len fs hf =>
+      join (a.memoryChain e tag dst as cs fail o ns l len fs hf)
+        (b.memoryChain e tag dst as cs fail o ns l len fs hf)
+        (Q.memoryChain e tag dst as cs fail o ns l len fs hf) }
+
+/-- **At the charges of the final rank `#callValue` pays**, for every contract, scope and spelling of
+fresh names, and every name of function type does at the raised form. -/
+theorem final_pays [FreshNames] (sc : ElabScope) (f : String) :
+    (Pays (leading sc) sc callValueName ∧ Pays (payment sc) sc callValueName) ∧
+    Pays (raised K 1 codingCost .leading sc) sc f ∧
+    Pays (raised K 3 (fun _ => sliced hoistWeights.call) .payment sc) sc f :=
+  ⟨⟨held_pays fun g _ => (charges_low g).1, held_pays fun g _ => (charges_low (sc := sc) g).2⟩,
+    raised_pays (fun g => (charges_low g).1) f, raised_pays (fun g => (charges_low (sc := sc) g).2) f⟩
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.callValue_stays' depends on
   axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callValue_stays
@@ -480,5 +769,17 @@ theorem dispatch_noRise (P : Pays (S sc) sc f) : OutsideOrdinary.LeadingBounds C
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.rewrite_eq' depends on
   axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms rewrite_eq
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.transfer' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms transfer
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.general' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms general
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.pair_callValue' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pair_callValue
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.final_pays' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms final_pays
 
 end Solidity.ElabKnotLaws.RankClosed.DispatchReserve
