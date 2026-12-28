@@ -1,4 +1,3 @@
-import Solidity.Correctness.Elab.HoistArrayMeasure
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 
@@ -13,7 +12,7 @@ raise that charge (`keep`, always a hypothesis here), in every contract:
   together also necessary (`member_noRise_iff`);
 * `early_noRise`: `LexLift.NoRise` at `EarlyRequest` and `EarlyGenerated R`, where `erc7201` is
   charged for the calls nested in its masking expression, and a byte prefix no less than a
-  conversion `uint0`, `uint8`, …, `uint256`. Given `keep`, both conditions are necessary
+  conversion `uint0`, `uint8`, …, `uint248`, `uint`. Given `keep`, both conditions are necessary
   (`early_noRise_iff`).
 
 No condition is a bound of `LoopPayment`: the operands of a `PowerBody` are captured atoms, which
