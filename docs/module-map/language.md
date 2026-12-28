@@ -314,6 +314,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/ReceiverPushDecreasesV2.lean` | [et3r-receiver-push-general-order.md](language.d/et3r-receiver-push-general-order.md) |  |
 | `Correctness/Elab/KnotStable/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
 | `Examples/ElabTotal/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean` | [et3r-try-push-payment-any-charge.md](language.d/et3r-try-push-payment-any-charge.md) |  |
 | `Examples/FreshNamesLaw.lean` | [freshnames-law.md](language.d/freshnames-law.md) |  |
 | `Solidity/Semantics/Storage/TypeLayout.lean` | [h-typelayout.md](language.d/h-typelayout.md) |  |
 | `Hash/Bridge.lean` | [hash-bridge.md](language.d/hash-bridge.md) |  |

@@ -1,0 +1,31 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.loopBounds_landed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.push_stays": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.pushConditions_iff_stays": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.sliced_push": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.sliced_try": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.try_stays": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.tryConditions_iff_stays": [
+  "Quot.sound",
+  "propext"
+ ]
+}
