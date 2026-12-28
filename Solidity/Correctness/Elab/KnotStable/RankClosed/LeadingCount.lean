@@ -31,9 +31,10 @@ A statement is valued by `LoopCodings.peak`, as `StatementCodings.Reads` asks. B
   `StatementLexLift.Stays` (`stays_nat_iff`), which `LoopPayment.middle_stays` and the pair take.
 * `uncounted_iff`, `call_noRise`, `callValue_noRise`: the dispatches; that no generated name is
   charged stays a hypothesis, which the default names meet (`uncounted_default`).
-* `recover`, `slot`, `builtin_charges`: the built-in charges where `sc` does not declare `ecrecover`
-  or `erc7201`. Where it declares the name and not `abi.encode` they fail (`declared_fails`), at
-  every charge that is free on declared names and not on `abi.encode` (`free_fails`).
+* `recover`, `slot`, `builtin_charges`: where `sc` does not declare `ecrecover` or `erc7201`, their
+  requests do not raise the count. It can tie, and then a later component has to drop. Where `sc`
+  declares the name and not `abi.encode` the charges fail (`declared_fails`), at every charge that
+  is free on declared names and not on `abi.encode` (`free_fails`).
 * `bounds_fail`: so with `leading` in front `RankOpen.bounds`, which asks for `ecrecover` in
   every scope, is false, and `RankOpen.early` for `erc7201`. The scoped-entry route treats both.
 * `landed_fail`: each of four landed charges misses a condition, and so does the combined one.
