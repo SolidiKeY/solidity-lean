@@ -5,7 +5,8 @@ import Solidity.Frontend.SolcJson.Admission
 /-!
 # Mutation kills: the admission layer
 
-Except for the controls and the last section, each theorem or `#guard` states a fact about a
+Except for the controls, parenthesized receiver regressions and last section, each theorem
+or `#guard` states a fact about a
 definition of `Frontend/Admission/` or about `Frontend.Admission.scan` that fails under a
 one-change mutant of that definition, although the dependent modules selected for the mutation
 run still checked under it (protocol of `docs/audits/direction-tools/mutation-run/`).  The
@@ -253,25 +254,63 @@ private def readerDiagnostic : Diagnostic where
 #guard refusal (evaluated [deep (builtinNode "selfdestruct" "function (address payable)")]) ==
   some `solidity.selfdestruct
 
-/-! ### Out-of-profile features the scan does not report
-
-These guards record the present behavior, not the intended one: each is to become a refusal
-once `scan` is repaired.  `magicMember` recognises `block`, `msg` and `tx` only as a bare
-identifier, so parentheses around the base hide the member; solc 0.8.38 accepts such source.
-These guards say nothing of what `solc_import` does with it later.  The denomination `years` has no
-tag in `scan` either; solc 0.8.38 rejects it, so only an AST made by hand holds it. -/
+/-! ### Parenthesized magic-member receivers -/
 
 /-- `(base)`, a one-component tuple. -/
 private def grouped (base : Json) (type : String) : Json :=
-  node "TupleExpression" type [("components", .arr #[base])]
+  node "TupleExpression" type [("components", .arr #[base]), ("isInlineArray", .bool false)]
 
 private def groupedMember (base name type : String) : Json :=
   member (grouped (builtinNode base base) base) name type
 
 #guard refusal (evaluated [deep blockNumber]) == some `solidity.blockField.number
-#guard refusal (evaluated [deep (groupedMember "block" "number" "uint256")]) == none
-#guard refusal (evaluated [deep (groupedMember "msg" "data" "bytes calldata")]) == none
-#guard refusal (evaluated [deep (groupedMember "tx" "origin" "address")]) == none
+-- The scan reports the same exclusions through redundant parentheses.
+#guard refusal (evaluated [deep (groupedMember "block" "number" "uint256")]) ==
+  some `solidity.blockField.number
+#guard refusal (evaluated [deep (groupedMember "msg" "data" "bytes calldata")]) ==
+  some `solidity.rawCalldata
+#guard refusal (evaluated [deep (groupedMember "tx" "origin" "address")]) ==
+  some `solidity.txOrigin
+-- Nested grouping must reach the same builtin identifier.
+#guard refusal (evaluated [deep (member (grouped (grouped (builtinNode "block" "block")
+  "block") "block") "number" "uint256")]) == some `solidity.blockField.number
+
+-- Admission still records supported features through grouping.
+#guard
+  let roots := [groupedMember "block" "timestamp" "uint256",
+    groupedMember "msg" "sender" "address", groupedMember "msg" "value" "uint256"]
+  let result := scan (.arr roots.toArray) provenance (evaluated roots)
+  result.diagnostic?.isNone && [.blockTimestamp, .msgSender, .msgValue].all result.features.contains
+-- An inline array with one element is still an array.
+#guard refusal (evaluated [member (node "TupleExpression" "block[1] memory"
+  [("components", .arr #[builtinNode "block" "block"]), ("isInlineArray", .bool true)])
+  "number" "uint256"]) == none
+-- A declared value named block retains its own declaration identity.
+#guard
+  let type := "struct C.S storage ref"
+  let receiver := node "Identifier" type [("name", .str "block"), ("referencedDeclaration", .num 8)]
+  let declaration := node "VariableDeclaration" type
+    [("id", .num 8), ("name", .str "block"), ("storageLocation", .str "storage")]
+  refusal (evaluated [member (grouped receiver type) "number" "uint256"]) [declaration] == none
+
+private def groupedDecode : Json :=
+  groupedMember "abi" "decode" "function () pure"
+
+-- Grouping preserves the legacy ABI-v1 diagnostic and the ABI-v2 feature.
+#guard
+  let v1 := { provenance with compilation := .analysed .legacy "", requestedCoder := .v1 }
+  let result := scan (.arr #[groupedDecode]) v1 (evaluated [groupedDecode])
+  result.diagnostic?.any fun d =>
+    d.name == `solidity.abiCoderV1 && d.kind == .missingImplementation && d.feature == some .abiDecode
+#guard
+  let result := scan (.arr #[groupedDecode]) provenance (evaluated [groupedDecode])
+  result.diagnostic?.isNone && result.features.contains .abiDecode
+
+/-! ### Out-of-profile denomination
+
+The denomination `years` has no tag in `scan`. Solc 0.8.38 rejects it, so this
+guard uses a hand-built AST. -/
+
 #guard refusal (evaluated [deep (node "Literal" "int_const 1"
   [("kind", "number"), ("value", "1"), ("subdenomination", "years")])]) == none
 

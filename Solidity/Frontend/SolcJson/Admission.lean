@@ -24,10 +24,14 @@ private def builtin (j : Json) : Bool :=
 private def builtinNamed (j : Json) (name : String) : Bool :=
   J.kind j == "Identifier" && builtin j && J.str? j "name" == some name
 
+private def magicReceiver (j : Json) : Json :=
+  unparen ((J.opt j "expression").getD .null)
+
 private def magicMember (j : Json) : List Feature :=
   let base := (J.opt j "expression").getD .null
+  let receiver := magicReceiver j
   let member := (J.str? j "memberName").getD ""
-  if builtinNamed base "block" then
+  if builtinNamed receiver "block" then
     match member with
     | "timestamp" => [.blockTimestamp]
     | "coinbase" => [.blockCoinbase]
@@ -40,18 +44,18 @@ private def magicMember (j : Json) : List Feature :=
     | "blobbasefee" => [.blockBlobbasefee]
     | "slotnum" => [.blockSlotnum]
     | _ => []
-  else if builtinNamed base "msg" then
+  else if builtinNamed receiver "msg" then
     match member with
     | "sender" => [.msgSender]
     | "value" => [.msgValue]
     | "data" | "sig" => [.rawCalldata]
     | _ => []
-  else if builtinNamed base "tx" then
+  else if builtinNamed receiver "tx" then
     match member with
     | "origin" => [.txOrigin]
     | "gasprice" => [.txGasprice]
     | _ => []
-  else if builtinNamed base "abi" then
+  else if builtinNamed receiver "abi" then
     match member with
     | "encode" => [.abiEncode]
     | "encodePacked" => [.abiEncodePacked]
@@ -321,7 +325,7 @@ private def validateNode (provenance : Provenance) (j : Json) : Except Diagnosti
       throw (diagnostic j .invalidAst `solidity.callOptions "unknown or unmatched call options")
   if provenance.effectiveCoder != some .v2 && J.kind j == "MemberAccess" &&
       J.str? j "memberName" == some "decode" &&
-      (J.opt j "expression").any (builtinNamed · "abi") then
+      builtinNamed (magicReceiver j) "abi" then
     throw (diagnostic j .missingImplementation `solidity.abiCoderV1
       "ABI-v1 decoding needs a mode-indexed decoder" (some .abiDecode))
   if provenance.effectiveCoder != some .v2 && J.kind j == "FunctionCall" &&
