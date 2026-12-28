@@ -3,3 +3,5 @@
 | `Correctness/Panic/Preimages/Good.lean` | `Good` (a completed panic-carrying step has its observer's result, and the observer lists what the step changed) for reads, storage (but `delete`) and memory operations and some single-statement steps. |
 | `Correctness/Panic/Preimages/Replay.lean` | `Replay.program`: the current observer with the results of the panic-carrying run, panics erased to reverts; its own dispatch only for a caught call of the contract's own function, and enough turns for each loop that ends. |
 | `Correctness/Panic/Preimages/Checks.lean` | `observer_misses`: the current observer misses a write to `m[1]` after a caught panic of the contract's own function. |
+| `Correctness/Panic/Preimages/Success.lean` | `good_program`: a completed panic-carrying body lists hash inputs for words that differ between initial and final storage. |
+| `Correctness/Panic/Preimages/Passes.lean` | `passes`, the storages a run goes through, also in failing callees and handlers, excluding turns of nonterminating loops; `passes_last`. |

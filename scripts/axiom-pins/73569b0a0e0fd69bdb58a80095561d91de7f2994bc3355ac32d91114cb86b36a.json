@@ -4,6 +4,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.good_program": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.good_storeOp": [
   "Classical.choice",
   "Quot.sound",
@@ -25,6 +30,11 @@
   "propext"
  ],
  "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.listed_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.passes_last": [
   "Classical.choice",
   "Quot.sound",
   "propext"
