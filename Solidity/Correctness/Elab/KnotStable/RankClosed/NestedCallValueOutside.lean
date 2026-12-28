@@ -39,7 +39,7 @@ here proves `Solidity.Goals.elabKernelTotal`.
 namespace Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional
 open RankPotential RankCompose CallArm FreshCallValue
-open StatementLexLift (pair Stays rel_iff falls_nat_iff)
+open StatementLexLift (pair rel_iff falls_nat_iff)
 
 variable {C : Contract} {sc : ElabScope} {e : RawExpr} {as args : List RawExpr}
   {res : Option (Var × PrimTy)} {w : Nat} {t rn sf : Bool}
@@ -47,10 +47,10 @@ variable {C : Contract} {sc : ElabScope} {e : RawExpr} {as args : List RawExpr}
 /-! ## The calls that the parent reaches -/
 
 /-- **The shapes of the calls that the parent `#callValue(e, as…)` at `sc` reaches**, each
-satisfying `Below`. Each reached call has such a shape; generated names and types are arbitrary where a clause
-ranges over them, and `named` and `member` do not say that `e` is not captured. The
-memory dispatch runs at `sc`; the captures and the external call clear `top`, so there the scope
-component of the rank falls by itself unless `top` is false already. -/
+satisfying `Below`. Each reached call has such a shape; generated names and types are arbitrary where
+a clause ranges over them, and `named` and `member` do not say that `e` is not captured. The memory
+dispatch runs at `sc`; the captures and the external call clear `top`, so there the scope component
+of the rank falls by itself unless `top` is false already. -/
 structure ReachedClauses [FreshNames] (C : Contract) (sc : ElabScope) (e : RawExpr)
     (as : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (rn : Bool)
     (Below : Call → Prop) : Prop where
