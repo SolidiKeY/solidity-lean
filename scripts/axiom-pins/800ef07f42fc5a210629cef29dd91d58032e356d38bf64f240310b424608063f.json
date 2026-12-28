@@ -1,5 +1,14 @@
 {
+ "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.no_bounds_for_all": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.pair_selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.weight_any": [
   "Classical.choice",
   "Quot.sound",
   "propext"
