@@ -295,7 +295,7 @@ import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry.DecodedSyntax
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
@@ -520,7 +520,6 @@ import Solidity.Frontend.LiteralGrammarH28.FullPins
 import Solidity.Frontend.LiteralGrammarH28.HexPins
 import Solidity.Frontend.LiteralGrammarH28.ProofSafety
 import Solidity.Frontend.NumericLiteralProofs.Audit
-import Solidity.Frontend.OverrideValidation.Memoized
 import Solidity.Frontend.QualifiedUnits.ConstructorFixtures
 import Solidity.Frontend.QualifiedUnits.Layout
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
@@ -635,11 +634,11 @@ import Solidity.Lowering.V08.TupleCallable
 import Solidity.Lowering.V08.UnsignedUpdateCallable
 import Solidity.Lowering.V08.WordCastCallable
 import Solidity.Lowering.V08.WorldContextComposition
+import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Optimizer.RoadmapComposition
 import Solidity.Optimizer.UnusedFunctions
-import Solidity.Precompiles.Osaka
 import Solidity.Roadmap.G49Final.PassChain
 import Solidity.Roadmap.V16.CreationLibrarySpec
 import Solidity.Roadmap.V16.H24Input
@@ -709,7 +708,6 @@ import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.TokenSpec.Fresh
-import Solidity.TokenSpec.OldKept
 import Solidity.TokenSpec.Reads
 import Solidity.Tools.DiffTest
 import Solidity.Tools.PaymentReplay
