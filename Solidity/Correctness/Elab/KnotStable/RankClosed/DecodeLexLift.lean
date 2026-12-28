@@ -21,8 +21,8 @@ structural bounds.
   the generated statements. `pair_decode_bounds_iff` is what `DecodeBounds` says at the pair.
 * `count_request`, `shadowed_drops`, `count_statement`: a `d` that is a nesting count of calls on
   expressions meets the parts of `DecodeFalls` on `d` where its charges meet `DecodeCharges`; the
-  part on statements is proved from the hypothesis `values`, which is sufficient, not necessary. The landed `codings` has such charges
-  (`codings_charges`).
+  part on statements is proved from the hypothesis `values`, which is sufficient, not necessary.
+  The landed `codings` has such charges (`codings_charges`).
 * `pair_decode_route`: the field at the pair, from the hypotheses that its docstring lists.
 
 `DecodeGenerated` admits more statements than one run emits, so these bounds suffice for the
