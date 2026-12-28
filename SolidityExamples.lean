@@ -601,6 +601,7 @@ import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LifetimeMachine.Job
 import Solidity.Examples.LinearDecision
+import Solidity.Examples.LoopFrames.Aliases
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Kept

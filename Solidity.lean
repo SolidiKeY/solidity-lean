@@ -1979,11 +1979,13 @@ import Solidity.Calculus.Logic
 import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Keeps
 import Solidity.Calculus.LoopFrames.Kept
+import Solidity.Calculus.LoopFrames.KeptRule
 import Solidity.Calculus.LoopFrames.Locations
 import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopFrames.Rule
 import Solidity.Calculus.LoopFrames.Run
+import Solidity.Calculus.LoopFrames.Tactic
 import Solidity.Calculus.LoopFrames.Writes
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
