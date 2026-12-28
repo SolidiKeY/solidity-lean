@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/SimpleAuction.lean` | Exact runs and total specifications for bid, withdraw and auctionEnd. `verdicts` proves the bid and auctionEnd targets and refutes the withdraw target for a self-call. |
