@@ -383,6 +383,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
+| `Correctness/Elab/SliceOpenDepth.lean` | [kernel-slice-open-depth.md](language.d/kernel-slice-open-depth.md) |  |
 | `Syntax/Elab/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
 | `Examples/ElabTotal/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
 | `Correctness/Elab/CallExternalDispatch.lean` | [knot-call-external-dispatch-agreement.md](language.d/knot-call-external-dispatch-agreement.md) |  |
