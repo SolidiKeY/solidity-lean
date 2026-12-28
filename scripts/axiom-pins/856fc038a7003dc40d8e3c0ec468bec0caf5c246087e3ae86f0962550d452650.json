@@ -11,7 +11,26 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.final_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.general": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.pair_callValue": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.rewrite_eq": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.transfer": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ]
