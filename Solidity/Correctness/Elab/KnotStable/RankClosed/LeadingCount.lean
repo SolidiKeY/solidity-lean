@@ -20,8 +20,7 @@ free where `sc` declares `#sliceDecode`. No charge can do better for `abi.decode
 admit it; in them a call of `abi.decode` or `#abiDecode` pays for no strict drop.
 
 A statement is valued by `LoopCodings.peak`, as `StatementCodings.Reads` asks. Bounds of
-`EncoderCodings.stmtCount` carry over (`peak_le_stmtCount`), and the clauses that the landed files
-prove for a sum are re-proved for the path count.
+`EncoderCodings.stmtCount` carry over (`peak_le_stmtCount`).
 
 * `lead_silent`, `outputs`: zero on silent names, so hoisting raises nothing.
 * `slice_charges`, `slice_noRise`: the slice conditions. `SliceCodings.RawOpens` stays a hypothesis.
@@ -35,8 +34,8 @@ prove for a sum are re-proved for the path count.
 * `recover`, `slot`, `builtin_charges`: the built-in charges where `sc` does not declare `ecrecover`
   or `erc7201`. Where it declares the name and not `abi.encode` they fail (`declared_fails`), at
   every charge that is free on declared names and not on `abi.encode` (`free_fails`).
-* `bounds_fail`: so `RankCompose.RankOpen.bounds`, which asks for them in every scope, is false with
-  `leading` in front. Its users first need the route that asks them at undeclared names only.
+* `bounds_fail`: so with `leading` in front `RankOpen.bounds`, which asks for `ecrecover` in
+  every scope, is false, and `RankOpen.early` for `erc7201`. The scoped-entry route treats both.
 * `landed_fail`: each of four landed charges misses a condition, and so does the combined one.
 * `discarded_raises`: open for the statement route. Production hoists a discarded encoder call
   as an expression, and the statement is valued below that expression.
@@ -50,6 +49,7 @@ open Semantics ElabV2 ElabAgree ElabAgree.HoistBuiltinDecreases
 open ElabV3 (statementCallExprs exprPotential exprPotentials argument_le potentials_le)
 open OutputCodings (count callWeights codingCost Silent)
 open CallCodings (coders coding)
+open DeclaredCallValueCodings (namedTarget capturedCall)
 open EncoderCodings (stmtCount)
 open LoopCodings (peak peaks most most_le peak_le peaks_le)
 open TryPushCodings (asked)
@@ -176,9 +176,6 @@ theorem encoder_statements [FreshNames] {p q : Call → ElabScope → Nat} {k : 
 theorem try_conditions (sc : ElabScope) : TryPushCodings.Conditions (count (lead sc)) :=
   PassCodings.coding_conditions fun _ => lead_other
 
-private theorem call_eq (u : String → Nat) (f : String) (args : List RawExpr) :
-    count u (.call f args) = u f + exprPotentials (callWeights u) args := rfl
-
 private theorem most_exprs (u : String → Nat) (es : List RawExpr) :
     most (count u) es = exprPotentials (callWeights u) es := by
   induction es <;> simp_all [most, exprPotentials, count]
@@ -206,8 +203,7 @@ private theorem chain_le {m : Nat} {tag : RawExpr} {dst : String} {as args : Lis
     (by rw [lead_other (f := bytesLitName) (by decide)]; exact Nat.zero_le _) hf)
 
 open TailLexLift in
-/-- **No request of the call tail rises**, at any contract and scope. `Pays` of `TailLexLift` then
-needs a drop of the later components only. -/
+/-- **No request of the call tail rises**, at any contract and scope. -/
 theorem tail_le [FreshNames] (out : ∀ e a, R e a → ∀ sc, count (lead sc) a ≤ count (lead sc) e)
     {args : List RawExpr} {i : Call} (r : TailRequest C R sc f args i) :
     leading i sc ≤ leading (.hoist (.call f args)) sc := by
@@ -253,7 +249,7 @@ theorem tail_le [FreshNames] (out : ∀ e a, R e a → ∀ sc, count (lead sc) a
   | @redirect g rest _ known =>
     refine Nat.le_trans ?_ (top _ _)
     change count (lead sc) (.call g rest) ≤ _
-    rw [call_eq, lead_declared known, Nat.zero_add]
+    rw [namedTarget, lead_declared known, Nat.zero_add]
     exact Nat.le_max_right _ _
   | dispatchCapture v he hs =>
     have := operand_le (callee v he) (top f args)
@@ -311,7 +307,7 @@ private theorem candidate_le {u : String → Nat} {as : List RawExpr} {g : Strin
     (h : exprPotentials (callWeights u) as ≤ m) :
     peak (count u) (candidateCall res as g) ≤ m := by
   refine Nat.le_trans (peak_le_stmtCount _ _) ?_
-  rwa [DeclaredCallValueCodings.capturedCall, call_eq, free, Nat.zero_add]
+  rwa [capturedCall, namedTarget, free, Nat.zero_add]
 
 omit [FreshNames] in
 private theorem extCall_le {u : String → Nat} {r : RawExpr} {g : String} {as : List RawExpr}
@@ -321,8 +317,7 @@ private theorem extCall_le {u : String → Nat} {r : RawExpr} {g : String} {as :
   cases h <;> simp only [peak, peaks, RawStmt.exprs, most, Nat.max_le, hr, this] <;>
     simp [count, exprPotential, callWeights]
 
-/-- **No dispatch rises above a parent that has the arguments**, in particular
-`.callRet f args …` itself, whose value they are. -/
+/-- **No dispatch rises above a parent that has the arguments**, such as `.callRet f args …`. -/
 theorem call_noRise (C : Contract) (names : CallCodings.Uncounted counted sc)
     (parent : exprPotentials (callWeights (lead sc)) args ≤ m) :
     CallLexLift.NoRise C leading sc f args res w rn m where
@@ -347,7 +342,7 @@ theorem call_noRise (C : Contract) (names : CallCodings.Uncounted counted sc)
   selector _ _ _ _ := Nat.zero_le _
   receiver _ T y x := by
     change max (count (lead sc) (.call "address" [.name x])) 0 ≤ m
-    rw [call_eq, lead_other (by decide)]; exact Nat.zero_le _
+    rw [namedTarget, lead_other (by decide)]; exact Nat.zero_le _
   selectorChain _ r sl as k s ha _ hk hs := by
     clear hk
     have low : ∀ a ∈ as, count (lead sc) a ≤ m := fun a h => operand_le (Or.symm (ha a h)) parent
@@ -365,7 +360,8 @@ theorem callValue_noRise {h : RawExpr} {rest : List RawExpr}
     LexLift.CallValueNoRise C leading sc h rest res w rn m where
   named g _ := Nat.lt_succ_of_le <| Nat.le_trans (Nat.le_of_eq (most_exprs _ rest))
     (Nat.le_trans (Nat.le_max_right _ _) parent)
-  callee _ _ := Nat.succ_le_succ (Nat.max_le.mpr ⟨operand_le (.inr (.head _)) parent, Nat.zero_le _⟩)
+  callee _ _ :=
+    Nat.succ_le_succ (Nat.max_le.mpr ⟨operand_le (.inr (.head _)) parent, Nat.zero_le _⟩)
   captured k := Nat.lt_succ_of_le <| candidate_le (lead_zero_iff.mpr (names.generated k))
     (Nat.le_trans (Nat.le_max_right _ _) parent)
   member r r' g s hh hr hs := Nat.lt_succ_of_le <| Nat.le_trans (peak_le_stmtCount _ s)
@@ -416,15 +412,21 @@ theorem free_fails {u : String → Nat} (free : ∀ g, sc.funs.any (·.1 == g) =
     (charged : 0 < u "abi.encode") : ¬ BuiltinCodings.Charges u := fun h => by
   have := h.recover; have := h.slot; rcases declared with h | h <;> have := free _ h <;> omega
 
-/-- **`RankOpen.bounds` fails with `leading` in front**, whatever follows it. -/
-theorem bounds_fail {p q : Call → ElabScope → Nat} : ¬ BuiltinBoundsV2 (MemberRequest C)
-    (Generated R) (pair (pair leading p) q) := fun B => by
-  have rise : leading (.hoist (.call "ecrecover" [])) (declares "ecrecover") <
-      leading (.hoist (.call "abi.encode" [])) (declares "ecrecover") := by decide
-  rcases StatementLexLift.rel_iff.mp (B.request (declares "ecrecover") _ _ (.ecrecover []))
-    with h | ⟨h, _⟩
+/-- A call of a higher leading count is not lower, whatever follows the count. -/
+private theorem not_lower {p q : Call → ElabScope → Nat} {i j : Call}
+    (rise : leading i sc < leading j sc) : ¬ WellFoundedRelation.rel
+      (pair (pair leading p) q j sc) (pair (pair leading p) q i sc) := fun low => by
+  rcases StatementLexLift.rel_iff.mp low with h | ⟨h, _⟩
   · exact (StatementLexLift.rel_iff.mp h).elim (Nat.lt_asymm rise) fun h => Nat.ne_of_gt rise h.1
   · exact Nat.ne_of_gt rise (congrArg Prod.fst h)
+
+/-- **With `leading` in front `RankOpen.bounds` fails**, at `ecrecover`, **and so does
+`RankOpen.early`**, at `erc7201`, whatever follows it. -/
+theorem bounds_fail {p q : Call → ElabScope → Nat} :
+    ¬ BuiltinBoundsV2 (MemberRequest C) (Generated R) (pair (pair leading p) q) ∧
+    ¬ BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) (pair (pair leading p) q) :=
+  ⟨fun B => not_lower (by decide) (B.request (declares "ecrecover") _ _ (.ecrecover [])),
+    fun B => not_lower (by decide) (B.request (declares "erc7201") _ _ (.erc7201 (.name "x")))⟩
 
 /-! ## What other charges miss -/
 
