@@ -9,11 +9,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPaymentCharges.Landed.dispatchTree_iff": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPaymentCharges.panic_raised": [
   "Classical.choice",
   "Quot.sound",

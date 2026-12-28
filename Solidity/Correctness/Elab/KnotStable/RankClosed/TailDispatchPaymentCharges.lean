@@ -24,8 +24,8 @@ the name, or the byte literal, more than `callValueName`.
 `Sliced` states the results at `sliced hoistWeights.call`, which charges `#slice` and `#sliceCopy`
 three. There `callValueName` and byte literals are free, so what is left is a condition on these two
 names. At `redirect` it is that `g` is neither. At `dispatchTree` it is that no candidate is either,
-or the call is charged three already. `Landed` states the bounds and the two conditions for
-`LoopPayment.payment`, where only `#sliceCopy` matters.
+or the call is charged three already. `Landed` states the bounds for `LoopPayment.payment`, with
+fewer guards than `TailDispatchPayment`, and rederives the two conditions proved there.
 
 No bound of `LoopPayment` is needed at other charges. `keep` stays a hypothesis, and
 `Solidity.Goals.elabKernelTotal` stays open.
@@ -243,7 +243,8 @@ theorem dispatchTree_raised (keeps : Bool) (g : String) (more : u callValueName 
     TailRequest C R sc callValueName [.num 0] (tree sc [(g, 1)]) ∧
     paymentAt u (.hoist (.call callValueName [.num 0])) sc = u callValueName ∧
     paymentAt u (tree sc [(g, 1)]) sc = max (u g) (if keeps then u bytesLitName else 0) ∧
-    ¬ Stays (paymentAt u) (tree sc [(g, 1)]) sc (paymentAt u (.hoist (.call callValueName [.num 0])) sc) := by
+    ¬ Stays (paymentAt u) (tree sc [(g, 1)]) sc
+      (paymentAt u (.hoist (.call callValueName [.num 0])) sc) := by
   obtain ⟨C, sc, fail, r, call⟩ := dispatch_raised (u := u) (R := R) keeps g [(g, 1)]
     (Nat.le_refl _) (by simp)
   refine ⟨C, sc, fail, r, call, ?_, ?_⟩
@@ -268,7 +269,8 @@ theorem panic_raised (more : u callValueName < u bytesLitName) : ∃ C sc,
     TailRequest C R sc callValueName [.num 0] (tree sc []) ∧
     paymentAt u (.hoist (.call callValueName [.num 0])) sc = u callValueName ∧
     paymentAt u (tree sc []) sc = u bytesLitName ∧
-    ¬ Stays (paymentAt u) (tree sc []) sc (paymentAt u (.hoist (.call callValueName [.num 0])) sc) := by
+    ¬ Stays (paymentAt u) (tree sc []) sc
+      (paymentAt u (.hoist (.call callValueName [.num 0])) sc) := by
   obtain ⟨C, sc, fail, r, call⟩ := dispatch_raised (u := u) (R := R) true "g" []
     (Nat.zero_le _) (by simp)
   refine ⟨C, sc, fail, r, call, ?_, ?_⟩
@@ -452,15 +454,14 @@ theorem dispatchCapture {e : RawExpr} {T : RawTy} {y : String} {s : RawStmt}
     Stays payment (.stmt s) sc (payment (.hoist (.call f args)) sc) :=
   paymentAt_landed ▸ TailDispatchPaymentCharges.dispatchCapture v he hs
 
-/-- `redirect` for `payment`: exactly the names other than `#sliceCopy`. -/
-theorem redirect_iff :
+/-- The landed `TailDispatchPayment.redirect_iff` is an instance. -/
+example :
     Stays payment (.hoist (.call g rest)) sc
       (payment (.hoist (.call callValueName (.name g :: rest))) sc) ↔ ¬ g = "#sliceCopy" :=
   paymentAt_landed ▸ redirect_marked (by decide) charge (by decide)
 
-/-- `dispatchTree` for `payment`: exactly where no candidate is `#sliceCopy`, or the call is charged
-at least three. -/
-theorem dispatchTree_iff (dst : String) {ys : List String} {cands : List (String × Nat)}
+/-- The landed `TailDispatchPayment.dispatchTree_iff` is an instance. -/
+example (dst : String) {ys : List String} {cands : List (String × Nat)}
     (v : ValueCall C sc f args h rest) (ht : tag = h ∨ tag ∈ rest ∨ ∃ t, tag = .name t) :
     Stays payment (.stmt (CallArm.memoryChain tag dst (ys.map .name)
         (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert) cands)) sc
@@ -484,8 +485,6 @@ end Landed
 #guard_msgs (whitespace := lax) in #print axioms Sliced.dispatchTree_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchPaymentCharges.Sliced.dispatchTree_raised' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Sliced.dispatchTree_raised
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchPaymentCharges.Landed.dispatchTree_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Landed.dispatchTree_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchPaymentCharges.structCapture' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms structCapture
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchPaymentCharges.dispatchTree_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
