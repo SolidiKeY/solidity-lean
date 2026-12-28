@@ -1,5 +1,5 @@
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
-import Solidity.Tools.RefuteFirst.Session
+import Solidity.Examples.NonVacuity.SessionOrigin
 
 /-! # A panicking entry refutes `LiftV3`, and `Compilation.Names` hides it
 
@@ -11,22 +11,22 @@ import Solidity.Tools.RefuteFirst.Session
   { assert(false); } }` the Source request reverts with the 36 bytes of `Panic(0x01)`
   (`source_events`), the lowered one with no data (`lowered_events`), so `LiftV3 D` fails for every
   `D` (`liftV3_refused`).
-* *The session lifts do not see it.* `Compilation.Names` asks a raw function for every function
-  `d : Decl` in the main contract's scope with a body in `P.prog`, and `Source.progOf` gives a body
-  also to declarations the program does not have (`undeclared_body`). No compilation meets `Names`
-  for an elaborated program (`names_refused`), so both lifts hold for every `D` with no content
-  (`sessionLiftV3_vacuous`, `sessionLiftV4_vacuous`), in particular at `diagramV4`, and cannot be
-  refuted. Models of `Tools/RefuteFirst/Session.lean` that take `Names` for granted refute neither.
+* *The session lifts do not see it.* No compilation meets their premise `Compilation.Names` for an
+  elaborated program (`SessionLiftV4.not_names`, `Correctness/Lowering/Sim`), so both lifts hold for
+  every `D` with no content (`SessionOrigin.sessionLiftV3_vacuous`, `sessionLiftV4_vacuous`), in
+  particular at `diagramV4`, and cannot be refuted. `loweringBySimulationV5` is its other conjuncts
+  (`loweringBySimulationV5_iff`).
 
 **Culprit.** `SrcFun` (`Solidity/Goals/LoweringSession.lean`) does not ask that the program declares
-`d`. With `Names` over the declarations (`DeclaredNames`) the contract above meets every premise and
-the lift fails for every `D` and binding of bodies (`sessionLift_declared_refused`), given
-`Elaborates`: the opaque raw elaborator turns `f();` into the call of `assert(false);`. A `#guard`
-runs it; no theorem proves it.
+`d`. With `Names` over the declarations (`SessionOrigin.DeclaredNames`) the contract above meets
+every premise and the lift fails for every `D` and binding of bodies
+(`sessionLift_declared_refused`), given `Elaborates`: the opaque raw elaborator turns `f();` into
+the call of `assert(false);`. A `#guard` runs it; no theorem proves it.
 
 **Suggested fix.** A new lift statement over the program's declarations, in the names premise and in
-the body binding, on a session that carries panic data (not defined yet). On the current session the
-restricted lifts are false, given `Elaborates`; on the new one they are open. -/
+the body binding, on a session that carries panic data; so far only its step exists
+(`Correctness/Panic/Session/Step.lean`). On the current session the restricted lifts are false,
+given `Elaborates`; on such a session they are open. -/
 
 namespace Solidity.Examples.RedTeam.Statements.SessionLiftPanic
 
@@ -35,6 +35,8 @@ open Solidity.Roadmap (Event Outcome SessionEnv Fixed Address Request)
 open Solidity.Roadmap.G49Final (Behaviour)
 open Solidity.Semantics.IntrinsicSession (spec Bound Frame Wire catalog)
 open Solidity.ContractWorld (World Entry Role Handle)
+open Solidity.Examples.NonVacuity.SessionOrigin (unitOf funF compOf Meets meets_of elaborates_of
+  DeclaredNames)
 
 /-! ## The refusal, for every diagram and compilation -/
 
@@ -106,7 +108,7 @@ theorem run_frames {contracts : List Contract} {main : Nat} {roles : Fin contrac
   · exact first_ f hf
   · exact (List.mem_append.1 hf).elim (first_ f) (many _ _ _ _ f)
 
-/-! ## `Names` holds for no elaborated program -/
+/-! ## Source programs the kernel evaluates -/
 
 /-- `Syn.invList` by structural recursion: the kernel evaluates it. -/
 def invs : {c : Source.Cat} → Source.Syn c → List (Source.IdPath × Source.Syn (.opt .callArgs))
@@ -134,48 +136,13 @@ theorem bodyK_eq (E : Source.Env) (d : Source.Decl) : (Source.progOf E).body d =
   split <;> rename_i hi <;> simp only [hi, Option.map_none]
   split <;> rename_i hm <;> simp only [hm, Option.map_none, Option.map_some]
 
-/-- `function g() {}` in the contract `main`, a declaration of no program in particular. -/
-def undeclared (main g : String) : Source.Decl :=
-  ⟨.function, g, some main, false,
-    .function (.ident g) .nil none none .nil false none .nil (.some (.block .nil))⟩
-/-- It has a body in every elaborated program. -/
-theorem undeclared_body (E : Source.Env) (main g : String) :
-    ((Source.progOf E).body (undeclared main g)).isSome = true := by rw [bodyK_eq]; rfl
-theorem fresh_name {α : Type} (l : List (String × α)) : ∃ g : String, ∀ a, (g, a) ∉ l := by
-  have ⟨n, long⟩ : ∃ n, ∀ p ∈ l, p.1.length < n := by
-    induction l with
-    | nil => exact ⟨0, fun _ h => nomatch h⟩
-    | cons q l ih =>
-      obtain ⟨n, h⟩ := ih
-      exact ⟨n + q.1.length + 1, List.forall_mem_cons.2
-        ⟨by omega, fun p m => by have := h p m; omega⟩⟩
-  exact ⟨⟨List.replicate n 'a'⟩, fun a mem => by simpa [String.length] using long _ mem⟩
-
-/-- **`Names` is refused**: no compilation meets it for an elaborated program. -/
-theorem names_refused {r : Source.Resolution} {el : Source.Elaborated}
-    (h : Source.elaborate r = some el) (fixed : Fixed) (main : String) (c : Compilation) :
-    ¬ c.Names (srcProgOf el fixed main) := by
-  unfold Source.elaborate at h
-  split at h <;> cases h
-  rintro ⟨all, -⟩
-  obtain ⟨g, fresh⟩ := fresh_name c.C.funs
-  obtain ⟨rb, hb⟩ := Option.isSome_iff_exists.1 (undeclared_body r.env main g)
-  exact (all (undeclared main g) rb ⟨hb, rfl, rfl⟩).elim fresh
-
-/-- **The v3 session lift holds for every diagram**, by its premise `Names`. -/
-theorem sessionLiftV3_vacuous [FreshNames] (D : Diagram) : SessionLiftV3 D :=
-  fun _ _ _ _ _ _ h _ names _ => absurd names (names_refused h _ _ _)
-/-- **So does the v4 session lift.** -/
-theorem sessionLiftV4_vacuous [FreshNames] (D : Diagram) : SessionLiftV4 D :=
-  sessionLiftV4_of D (sessionLiftV3_vacuous D)
-
 /-- `loweringBySimulationV5` is its other conjuncts. -/
 theorem loweringBySimulationV5_iff : Goals.loweringBySimulationV5 ↔
     letI : FreshNames := productionNames
     CallerBound ∧ ∃ D : Diagram, D.SimulatesV2 ∧ D.FrameTotal ∧ D.TotalV2 :=
   letI : FreshNames := productionNames
   ⟨fun ⟨a, D, s, f, t, _⟩ => ⟨a, D, s, f, t⟩,
-    fun ⟨a, D, s, f, t⟩ => ⟨a, D, s, f, t, sessionLiftV3_vacuous D⟩⟩
+    fun ⟨a, D, s, f, t⟩ => ⟨a, D, s, f, t, NonVacuity.SessionOrigin.sessionLiftV3_vacuous D⟩⟩
 
 /-! ## The contract and its Source session -/
 
@@ -183,13 +150,12 @@ theorem loweringBySimulationV5_iff : Goals.loweringBySimulationV5 ↔
 def C : Contract :=
   { vars := [], funs := [("f", { params := [], body := [.assert (.bool false)] })] }
 
-/-- `function f() public { assert(false); }` -/
-def part : Source.Syn (.part false) :=
-  .function (.ident "f") .nil (some .pub) none .nil false none .nil (.some (.block
-    (.cons (.stmtItem (.simpleStmt (.exprStmt (.call (.ident "assert")
-      (.positional (.cons (.lit (.bool false)) .nil)))))) .nil)))
+/-- `assert(false);` -/
+def body : Source.Syn (.list (.item .body)) :=
+  .cons (.stmtItem (.simpleStmt (.exprStmt (.call (.ident "assert")
+    (.positional (.cons (.lit (.bool false)) .nil)))))) .nil
 /-- The unit that spells `C`. -/
-def unit : Source.Syn .unit := .unit (.cons (.contract false "C" .none .nil (.cons part .nil)) .nil)
+def unit : Source.Syn .unit := unitOf [funF .pub body]
 
 /-- Parameters whose hash is a table, as the kernel does not evaluate Keccak: the word of `f()`
 starts with its actual selector, every other word is 7. -/
@@ -203,9 +169,10 @@ def fixed : Fixed :=
 /-- The resolved environment of the unit. -/
 abbrev E : Source.Env := (Source.resolveUnit { pipeline := .legacy } unit).env
 /-- The declaration of `f`. -/
-def decl : Source.Decl := ⟨.function, "f", some "C", false, part⟩
+def decl : Source.Decl := ⟨.function, "f", some "C", false, funF .pub body⟩
 theorem decls_eq : E.decls =
-    [⟨.contract, "C", none, true, .contract false "C" .none .nil (.cons part .nil)⟩, decl] := rfl
+    [⟨.contract, "C", none, true, .contract false "C" .none .nil
+      (.cons (funF .pub body) .nil)⟩, decl] := rfl
 theorem baseArgs_nil (c : String) : (Source.elabBaseArgs E c).map Subtype.val = some [] := by
   have nil : (E.inheritOf c).inheritList = [] := by
     simp only [Source.Env.inheritOf, decls_eq, decl, List.find?_cons, List.find?_nil]
@@ -227,15 +194,7 @@ theorem prog_eq : Source.progOf E = prog := by
 /-- The Source program of the unit, at `fixed`. -/
 def P : Source.SrcProg E := ⟨prog, .legacy, fixed, "C"⟩
 /-- The unit elaborates. -/
-theorem elaborates : Source.elaborates E = true := by
-  have bodies : (E.decls.all fun d => !d.hasBody || (bodyK E d).isSome) = true := by decide +kernel
-  have inits : (E.decls.all fun d => d.init?.isNone || (Source.elabInit E d).isSome) = true := by
-    decide +kernel
-  have base : ∀ c, (Source.elabBaseArgs E c).isSome = true := fun c => by
-    rw [← Option.isSome_map (f := Subtype.val), baseArgs_nil]; rfl
-  simp only [← bodyK_eq, Source.progOf, Option.isSome_map] at bodies
-  simp only [Source.elaborates, bodies, inits, base, Bool.and_true, Bool.true_and, List.all_eq_true,
-    implies_true]
+theorem elaborates : Source.elaborates E = true := elaborates_of _ rfl rfl rfl rfl rfl
 
 /-- What holds of every elaboration of the unit holds of `P`; the unit elaborates. -/
 theorem elaborated {Q : (E : Source.Env) → Source.SrcProg E → Prop}
@@ -390,21 +349,6 @@ theorem liftV3_refused (h : Elaborates) (D : Diagram) : ¬ LiftV3 D P comp := by
 
 /-! ## The premises of the session lift -/
 
-/-- `Names` over the program's declarations. -/
-def DeclaredNames {E : Source.Env} (P : Source.SrcProg E) (c : Compilation) : Prop :=
-  (∀ d ∈ E.decls, ∀ rb, SrcFun P d rb → ∃ fd, (d.name, fd) ∈ c.C.funs) ∧
-    ∀ f fd, (f, fd) ∈ c.C.funs → ∃ d ∈ E.decls, ∃ rb, SrcFun P d rb ∧ d.name = f
-theorem declaredNames : DeclaredNames P comp := by
-  obtain ⟨rb, hb⟩ := Option.isSome_iff_exists.1
-    (by decide +kernel : (P.prog.body decl).isSome = true)
-  refine ⟨fun d mem _ src => ?_, fun f fd mem => ?_⟩
-  · rw [decls_eq] at mem
-    rcases List.mem_cons.1 mem with rfl | mem
-    · cases src.2.1
-    · cases List.mem_singleton.1 mem; exact ⟨_, .head _⟩
-  · cases List.mem_singleton.1 mem
-    exact ⟨decl, .tail _ (.head _), rb, ⟨hb, rfl, rfl⟩, rfl⟩
-
 theorem entries (e : SessionEnv) (F : Source.Fr) (input : Roadmap.Bytes) (main : F.contract = "C") :
     comp.entries input = entryOf P C e F input := by
   have body : ((P.glob e).prog.body ((P.glob e).dispatchFn "C" decl)).isSome = true :=
@@ -423,30 +367,19 @@ theorem entries (e : SessionEnv) (F : Source.Fr) (input : Roadmap.Bytes) (main :
     simp only [comp, hs, if_true, this]; rfl
   · simp only [comp, hs, if_false]
 
-/-- **`Origin` holds**, given the elaboration of the entry. -/
-theorem origin (h : Elaborates) : Origin P unit comp where
-  plain := ⟨rfl, rfl, rfl, rfl, by decide⟩
-  spelled := ⟨_, _, _, _, [], [], [part], rfl, .cons .nil, .contract (fun _ h => nomatch h), rfl,
-    .nil, .cons .nil, .inl ⟨rfl, rfl⟩, fun p mem => by
+/-- The raw compilation is the one whose entries are the Source dispatch. -/
+theorem comp_eq : comp = compOf P C :=
+  congrArg (Compilation.mk C fun _ => some []) (funext fun input => entries _ _ input rfl)
+/-- **Every premise holds**, with `DeclaredNames` for `Names`, given `Elaborates`. -/
+theorem meets (h : Elaborates) : Meets unit C :=
+  meets_of (vs := []) (fns := [funF .pub body]) rfl elaborates
+    ⟨rfl, rfl, rfl, rfl, List.pairwise_singleton _ _⟩ rfl rfl
+    (List.forall_mem_singleton.2 (.mk (List.mem_singleton.2 rfl)
+      ⟨rfl, rfl, rfl, rfl, Correctness.Lowering.Total.Spells.items_spellsT _ _ _ rfl⟩))
+    (fun _ mem => by
       cases List.mem_singleton.1 mem
-      exact .mk (List.mem_singleton.2 rfl)
-        ⟨rfl, rfl, rfl, rfl, Correctness.Lowering.Total.Spells.items_spellsT _ _ _ rfl⟩⟩
-  ctorArgs _ := rfl
-  entries e F input main := entries e F input main
-  deploys _ := rfl
-  enters bytes selected := by
-    rw [entry_eq h]
-    simp only [comp, resolved] at selected ⊢
-    split at selected <;> simp_all
-
-/-- **`Accepted` holds**, given the elaboration of the entry. -/
-theorem accepted (h : Elaborates) : comp.Accepted := by
-  refine ⟨fun bytes Q hQ => ?_, fun bytes en hen => ?_⟩
-  · cases hQ; exact .nil
-  · rw [entry_eq h] at hen
-    simp only [resolved, Option.ite_none_right_eq_some, Option.some.injEq] at hen
-    obtain ⟨-, rfl⟩ := hen
-    exact .cons (.callNone "f" .nil (.cons (.assert (.bool false)) .nil)) .nil
+      exact ⟨_, _, h, .cons (.callNone "f" .nil (.cons (.assert (.bool false)) .nil)) .nil⟩)
+    rfl rfl
 
 /-- The session lifts with their premise on names (`N`) and their binding of bodies (`B`) as
 parameters. -/
@@ -467,11 +400,10 @@ the binding of bodies. -/
 theorem sessionLift_declared_refused (h : Elaborates)
     (B : ∀ {E : Source.Env}, Source.SrcProg E → Compilation → Prop) (D : Diagram) :
     letI : FreshNames := productionNames
-    ¬ SessionLiftOver DeclaredNames B D := fun lift =>
-  liftV3_refused h D (elaborated
-    (Q := fun _ P => Origin P unit comp → DeclaredNames P comp → comp.Accepted → LiftV3 D P comp)
-    (fun el he o n a => (lift unit .legacy el fixed "C" comp he o n a).2)
-    (origin h) declaredNames (accepted h))
+    ¬ SessionLiftOver (fun P c => DeclaredNames c P) B D := fun lift =>
+  liftV3_refused h D (comp_eq ▸ elaborated (Q := fun _ P => LiftV3 D P (compOf P C)) fun el he =>
+    have ⟨o, n, a⟩ := (meets h .legacy).2 el he fixed
+    (lift unit .legacy el fixed "C" _ he o n a).2)
 
 /-! ## Compiled checks and axiom pins -/
 
@@ -490,8 +422,8 @@ theorem sessionLift_declared_refused (h : Elaborates)
 open Lean Elab Command in
 run_elab do
   for target in [``liftV3_refused_at, ``matches_panic, ``source_events, ``lowered_events,
-      ``liftV3_refused, ``origin, ``accepted, ``declaredNames, ``sessionLift_declared_refused,
-      ``sessionLiftV3_vacuous, ``sessionLiftV4_vacuous, ``loweringBySimulationV5_iff] do
+      ``liftV3_refused, ``comp_eq, ``meets, ``sessionLift_declared_refused,
+      ``loweringBySimulationV5_iff] do
     unless (← collectAxioms target).all [``propext, ``Classical.choice, ``Quot.sound].contains do
       throwError "unexpected axioms of {target}"
 
