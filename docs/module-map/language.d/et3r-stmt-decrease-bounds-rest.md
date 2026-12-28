@@ -4,5 +4,5 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/ArgCount.lean` | Bounds on argument counts after preparation and on size growth through list traversals. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Value.lean` | Callback bounds for the top-hoist path and the declaration final arm with a non-call initializer. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Call.lean` | Callback bounds for statement final arms that bind call results, including generated memory-dispatch statements. |
-| `Correctness/Elab/KnotStable/StmtDecreases/Assign.lean` | Statement decreases of `T x = r;` at a value type (`anyDecl`) and of `l = r;` (`anyAssign`) at a potential in `Nat`, from inequalities at the prepared operands and at the calls that hoisting may leave. |
-| `Correctness/Elab/KnotStable/StmtDecreases/Tuple.lean` | Callback bounds for the tuple arm at a literal tuple (`tuple_literal`): the component statements that `Component` lists. |
+| `Correctness/Elab/KnotStable/StmtDecreases/Assign.lean` | Reduces selected declaration and assignment decreases to strict potential inequalities on the relevant callbacks, under the stated hoist-output premise. |
+| `Correctness/Elab/KnotStable/StmtDecreases/Tuple.lean` | Callback certificate for the tuple-of-values final arm, including direct assignments, captures and evaluation of effectful omitted components. |

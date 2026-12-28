@@ -1,23 +1,21 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ArgCount
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Call
 
-/-! `T x = r;` at a value type and `l = r;` for every right-hand side (`anyDecl`,
-`anyAssign`), at a potential in `Nat` that meets the inequalities they state. The right-hand
-side is hoisted, or the arguments of a call bound whole; for an assignment the target is
-hoisted too. `Left` over-approximates what the final arm is given. Where a call is left, a
-declaration requests its result and an assignment what `CallBelow` lists.
-
-Besides inequalities, these theorems assume `Within C R p`: the measured knot's hoists
-return what the chosen relation `R` allows, as in `AnyHoist`. With `R` always true the
-premise is free, but `Left` then allows every call where one is left. -/
+/-! Statements of the form `T x = r;` and `l = r;` decrease under the
+stated inequalities for a natural-number potential and the `Within` premise.
+These bounds cover hoisting the right-hand side or preparing a retained call's
+arguments, optional storage-to-memory copying, and hoisting assignment targets.
+`Left` bounds the shape of the prepared right-hand side. Result-call bounds
+apply when an outer call remains; `CallBelow` covers the assignment result
+paths, including memory dispatch. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence ElabControlProof
 open HoistCallTailDecreases (Requests)
 
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 
-/-- The target's part, after the right-hand side: one read again after the
-target's effects is captured, and the target is hoisted. -/
+/-- The target is hoisted after the right-hand side. When the target has an
+increment or decrement, capture runs first and may reuse the expression. -/
 theorem target_part (l r : RawExpr) {sc} {V : RawExpr → Prop} (named : ∀ z, V (.name z))
     (hl : Hoists k B sc l) (left : V r) (P : SProg C)
     {γ : Type} (G : DecodeKnot C → SProg C × RawExpr × RawExpr → ElabM γ) (st memo)
@@ -32,7 +30,8 @@ theorem target_part (l r : RawExpr) {sc} {V : RawExpr → Prop} (named : ∀ z, 
     · exact named _
   · exact .bind (hl _ _) fun _ _ _ _ => tail _ _ _ _ _ left
 
-/-- A storage value bound for a memory place is copied first; then the target's part. -/
+/-- For a storage reference assigned to a memory member or element, the
+map-free copy precedes the target hoist. A mapping-containing type is refused. -/
 local macro "copy_part " named:ident hl:ident left:ident tail:ident : tactic => `(tactic|
   (generalize synth C _ _ = place
    generalize synth C _ _ = source
@@ -114,18 +113,20 @@ theorem bytes_assign {Γ : ECtx} {l r : RawExpr} {s' : RawStmt}
   cases eq
   exact ⟨_, _, rfl⟩
 
-/-- What a right-hand side can become: what its hoist returns unless it is
-`settled`, no call, or the same call at no more arguments, each prepared. -/
+/-- A right-hand side may yield a result related by `R` when it is unsettled,
+a result with no outermost call, or the same callee with prepared arguments
+whose count is bounded by the original count. -/
 def Left (R : RawExpr → RawExpr → Prop) (r v : RawExpr) : Prop :=
   (settled r = false ∧ R r v) ∨ isCall v = false ∨
     ∃ f args as, r = .call f args ∧ v = .call f as ∧
       HoistCallTailDecreases.Prepared R args as ∧ as.length ≤ args.length
 
-/-- What preparing a call's arguments requests: their own hoists and the late copies. -/
+/-- Sufficient callback candidates for argument preparation, including late copies. -/
 abbrev ArgReaches (C : Contract) (R : RawExpr → RawExpr → Prop) (args : List RawExpr) (i : Call) : Prop :=
   (∃ a ∈ args, Requests C R a i) ∨ ∃ T y x, i = .stmt (.declMemory T y (some (.name x)))
 
-/-- What a right-hand side requests: its own hoist, or its arguments' for a call bound whole. -/
+/-- Sufficient callback candidates for a right-hand side, including argument
+preparation when a call is retained for final binding. -/
 def Reaches (C : Contract) (R : RawExpr → RawExpr → Prop) (r : RawExpr) (i : Call) : Prop :=
   Requests C R r i ∨ ∃ f args, r = .call f args ∧ ArgReaches C R args i
 
@@ -159,10 +160,6 @@ theorem low_top (out : Within C R p) {s : RawStmt} {sc : ElabScope} {e : RawExpr
   top_hoists fun _ fold => ⟨low_hoists out fun i r => low i (fold_requests fold r),
     fun _ m => low_hoists out fun i r => low i (fold_requests fold (.operand m r))⟩
 
-theorem outputs_of (out : Within C R p) (e : RawExpr) :
-    Obs ((callBodyRec C (knotWith (ElabV3.weightedRank C p) C)).hoist e) fun v => R e v.2 :=
-  fun sc st m o st' m' run => out e sc o ⟨st, m, st', m', run⟩
-
 /-- A call at prepared arguments is what is left of it. -/
 theorem args_left (out : Within C R p) (f : String) (args : List RawExpr) :
     Obs ((callBodyRec C (knotWith (ElabV3.weightedRank C p) C)).hoistCallArgs f args) fun v =>
@@ -170,7 +167,8 @@ theorem args_left (out : Within C R p) (f : String) (args : List RawExpr) :
   .inr (.inr ⟨f, args, _, rfl, rfl, HoistCallTailDecreases.prepared_of_outputs (outputs_of out) _ f args _ _ _ _ _ _ run,
     prepared_count _ _ f args _ _ _ _ _ _ run⟩)
 
-/-- A top operation kept leaves no call, and any other expression what its hoist returns. -/
+/-- The top-hoist path meets `Left`: a successful settled result has no
+outermost call, and an unsettled result satisfies `R`. -/
 theorem top_left (out : Within C R p) (e : RawExpr) :
     Obs (hoistTopWith C (callBodyRec C (knotWith (ElabV3.weightedRank C p) C)).hoist e) fun v => Left R e v.2 := by
   cases form : settled e with
@@ -184,7 +182,8 @@ theorem top_left (out : Within C R p) (e : RawExpr) :
     · subst same
       cases e' <;> cases form <;> exact fun _ _ _ _ _ _ run => .inl ⟨rfl, outputs_of out _ _ _ _ _ _ _ run⟩
 
-/-- Hoisting leaves no call of a settled expression, and what the hoist returns of any other. -/
+/-- The ordinary hoist meets `Left`: a successful settled result has no
+outermost call, and an unsettled result satisfies `R`. -/
 theorem hoist_left (out : Within C R p) (e : RawExpr) :
     Obs ((callBodyRec C (knotWith (ElabV3.weightedRank C p) C)).hoist e) fun v => Left R e v.2 := by
   cases form : settled e with
@@ -205,8 +204,8 @@ theorem args_low (out : Within C R p) {s : RawStmt} {sc : ElabScope} (f : String
     fun T y x _ _ => Prod.Lex.right _ (low _ (.inr ⟨T, y, x, rfl⟩))
   exact ⟨sites, .ofV1 trace, all⟩
 
-/-- **`T x = r;` at a value type**, for every right-hand side. The callee's result is
-requested where a call is left (`Left`), at the statement's reader. -/
+/-- `T x = r;` at the stated bounds for any initializer. The value path
+may request a remaining outer call's result at the statement's reader. -/
 theorem anyDecl (out : Within C R p) (T : RawTy) (x : String) (r : RawExpr) (sc st memo)
     (low : ∀ Γ r', Prepared C sc Γ (.decl T x (some r)) (.decl T x (some r')) → ∀ i, Reaches C R r' i →
       p i sc < p (.stmt (.decl T x (some r))) sc)
@@ -240,8 +239,7 @@ theorem anyDecl (out : Within C R p) (T : RawTy) (x : String) (r : RawExpr) (sc 
   refine Below.transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) rfl _ _) ?_
   unfold elabStmtPWith
   repeat' first
-    | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
-       obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
+    | (recorded_pass fact
        obtain ⟨_, eq⟩ := bytes_declValue fact; cases eq)
     | own_stage
     | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))
@@ -315,8 +313,7 @@ theorem anyAssign (out : Within C R p) (l r : RawExpr) (sc st memo)
   unfold elabStmtPWith
   repeat' first
     | refine Below.known rfl ?_
-    | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
-       obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
+    | (recorded_pass fact
        first
        | (obtain ⟨_, _, eq⟩ := bytes_assign fact; cases eq)
        | (obtain ⟨_, _, eq⟩ := bind_ok fact

@@ -1,14 +1,16 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Call
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodedSyntax
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Functional
 
-/-! Callback bounds for the tuple arm at a literal tuple (`tuple_literal`). With `direct`
-each component is assigned to its target; otherwise it is captured in a fresh local, which is
-then written to the target. A component without a target is evaluated if it is not pure. -/
+/-! `tuple_literal` bounds the final tuple-of-values arm's callbacks. Present
+targets can be assigned directly or written after capture, depending on the
+path. An effectful component with an omitted target can request evaluation. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence ElabControlProof
 
-/-- A statement production writes for a tuple of values. A captured component is listed at
-every type and name, not only at its target's type and the fresh name production chose. -/
+/-- Statement candidates admitted by the bound for a tuple of values. The
+capture and write cases admit any type and fresh name of the stated form. -/
 inductive Component (direct : Bool) (ts : List (Option RawExpr)) (es : List RawExpr) : RawStmt → Prop
   | direct {t e} (m : (some t, e) ∈ ts.zip es) (on : direct = true) : Component direct ts es (.assign t e)
   | value {t e} (T : String) (x : String) (m : (some t, e) ∈ ts.zip es) (off : direct = false) : Component direct ts es (.decl (.named T) x (some e))
@@ -19,30 +21,13 @@ inductive Component (direct : Bool) (ts : List (Option RawExpr)) (es : List RawE
 
 /-- An invariant of a loop over a list. -/
 theorem obs_loop {α β : Type} (I : β → Prop) (f : α → β → ElabM (ForInStep β)) (xs : List α)
-    (step : ∀ a ∈ xs, ∀ b, I b → Obs (f a b) fun r => I r.value) (b : β) (start : I b) : Obs (forIn xs b f) I := by
-  induction xs generalizing b with
-  | nil => exact obs_pure start
-  | cons a xs ih =>
-    rw [List.forIn_cons]
-    refine obs_bind (step a (by simp) b start) fun r here => ?_
-    cases r with
-    | done => exact obs_pure here
-    | yield b => exact ih (fun a m => step a (List.mem_cons_of_mem _ m)) b here
+    (step : ∀ a ∈ xs, ∀ b, I b → Obs (f a b) fun r => I r.value) (b : β) (start : I b) : Obs (forIn xs b f) I :=
+  HoistBuiltinDecreases.obs_forIn xs b start fun a ha b hb sc st m r st' m' run r' equal => by
+    rcases equal with h | h <;> cases h <;> exact step a ha b hb sc st m _ st' m' run
 
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 
-/-- The producers production hands a statement's arms. -/
-abbrev producers (C : Contract) [FreshNames] (K : DecodeKnot C) : PanicProducerRec C :=
-  panicProducerWithCallbacks C (fun s => K (.stmt s))
-    fun f args res w targets ctor resNew selfFrame => K (.callRet f args res w targets ctor resNew selfFrame)
-
-/-- The tuple arm, at a record that prepares a call's arguments as the statement's does. -/
-theorem tuple_shape (C : Contract) : ∃ rb : DecodeKnot C → ElabRec C,
-    (∀ K ts rhs direct, (callBodyRec C K).elabTuple ts rhs direct = elabTupleWith C (rb K) (producers C K) ts rhs direct) ∧
-      ∀ K, (rb K).hoistCallArgs = (callBodyRec C K).hoistCallArgs :=
-  ⟨_, fun _ _ _ _ => rfl, fun _ => rfl⟩
-
-/-- The checks of the targets call nothing. -/
+/-- The target checks have no knot callbacks. -/
 scoped macro "tuple_checks" : tactic => `(tactic|
   (refine .bind (.const _ _ _ _) fun counts _ _ run => ?_
    clear run
@@ -51,12 +36,12 @@ scoped macro "tuple_checks" : tactic => `(tactic|
    refine .ite (fun _ => .known rfl ?_) fun _ => .refused _ _ _ _ _
    dsimp only))
 
-/-- A tuple of values: the statements of its components. -/
+/-- Callbacks of the final tuple arm with a syntactic `.tuple` right-hand side. -/
 theorem tuple_literal (ts : List (Option RawExpr)) (es : List RawExpr) (direct : Bool) (sc st memo)
     (h : ∀ s, Component direct ts es s → ∀ st memo, B ⟨.stmt s, sc, st, memo⟩) :
     Below C k B (fun K => (callBodyRec C K).elabTuple ts (.tuple es) direct) sc st memo := by
-  obtain ⟨rb, shape, _⟩ := tuple_shape C
-  refine .transfer (fun K => by rw [shape]) ?_
+  change Below C k B
+    (fun K => elabTupleWith C (callBodyRec C K) (ElabRefine.prodOf K) ts (.tuple es) direct) sc st memo
   unfold elabTupleWith
   tuple_checks
   refine .ite (fun _ => .known rfl ?_) fun _ => .refused _ _ _ _ _

@@ -15,7 +15,6 @@ bounds for statements that satisfy both `Heavy` and `hoistOnly`.
 `weight_transfer` covers every transfer argument list, including refusals.
 `no_bounds_for_all` exhibits a conditional for which the structural request
 relation with `R` always true admits a callback to that same statement.
-`weight_decl` applies `anyDecl` at `uint x = 1;` only; `anyAssign` has no instance here.
 The hoist arm and `rankV3` remain open. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
