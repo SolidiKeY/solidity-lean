@@ -11,17 +11,20 @@ port `Benchmark/SolkeyMisc/TimeLock.lean` is unchanged. The theorems on calls ar
 
 * `deposit_exact`, `increase_exact`, `withdraw_exact`: what a call that returns did to the
   credits and the funds.
-* `deposit_solvent_iff`: the exact premise of `deposit`. `msg.value` is credited on entry, not in
-  the body, so with funds `b` before the payment: a sender that is not the contract keeps the
-  invariant (`deposit_other`); **the contract paying itself does not** (`deposit_self`: exactly when
-  `sum + msg.value ≤ b`; `deposit_self_breaks`: a run that breaks it).
-* `withdraw_keeps`: `withdraw` keeps the invariant whoever calls. For another account the surplus
-  of funds over credits stays (`withdraw_other`); for the contract itself no Ether moves and the
-  surplus grows by the cleared credit (`withdraw_self`).
-* `increase_exact`: `increaseLockTime` changes neither credits nor funds nor the ledger. It adds
-  its argument to the sum of `lockTime` (`increase_locks`), so `Solvent` sums `balances` only.
-* `world_keeps`: all three, from world to world, where `World.enter` credits `msg.value`
-  whoever sends it, so this says nothing against `deposit_self_breaks`.
+* `deposit_solvent_iff` gives the exact balance requirement at entry to the body.
+  A paid deposit from another account preserves solvency (`deposit_other`). A committed
+  self-deposit leaves the contract solvent exactly when its pre-payment balance covers
+  the old credits plus `msg.value` (`deposit_self`). The example `deposit_self_breaks`
+  starts solvent and lacks that extra coverage.
+* `withdraw_keeps` proves that a committed withdrawal preserves solvency for any caller.
+  For another account the surplus of funds over credits stays the same (`withdraw_other`).
+  For the contract itself no Ether moves and the surplus grows by the cleared credit
+  (`withdraw_self`).
+* `increase_exact` shows that `increaseLockTime` changes neither credits nor funds nor the
+  ledger. Its argument changes the sum of `lockTime` (`increase_locks`). Solvency sums
+  only `balances`.
+* `world_keeps` proves solvency for all three calls under `Transacts`. This relation uses
+  `World.enter`, which credits `msg.value` for every sender.
 * `spares_others`: no function lowers another account's credit (nor raises it: the `_exact`
   theorems); `functions` lists the functions of the contract.
 * `clears_other_breaks`: the control, a `withdraw` that clears the credit of a second address. On a
@@ -220,9 +223,9 @@ theorem transacts {Γ Δ : Ctx} {P : Prog TimeLock Γ Δ}
     rw [Storage.resetTransient_none _ rfl]; unfold WorldSolvent at hs; omega)
   show credits.sum (Storage.resetTransient o.st.storage) ≤ _
   rw [Storage.resetTransient_none _ rfl]; exact this
-/-- **Every function keeps the invariant from world to world.** `World.enter` credits `msg.value`
-for any sender; `World.accepts` admits no call from the contract itself, for which that credit
-would be wrong (`accepted_sender`). -/
+/-- All three calls preserve solvency under `Transacts`, which requires successful
+`World.enter` and execution. Entry credits `msg.value` for every sender.
+`World.accepts` is a separate predicate that excludes self-calls (`accepted_sender`). -/
 theorem world_keeps {s t : World TimeLock} {tx : TTx} (hs : WorldSolvent s) :
     (Transacts s tx depositCall t → WorldSolvent t) ∧
     (Transacts s tx increaseCall t → WorldSolvent t) ∧

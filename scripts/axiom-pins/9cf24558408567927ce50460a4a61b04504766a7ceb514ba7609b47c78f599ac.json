@@ -1,0 +1,53 @@
+{
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.addressCut_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.bytesInitializer_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.constRat_difference": [],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.foldConst_fraction": [],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.foldLit_quotient": [],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.intTyOf_negativeBase": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.isLit_negative": [],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.litAt_uint_overflow": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.literalRemainder_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.markOf_branches": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.mobileTy_bounds": [],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.selShift_bytes4": [],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.signedBranch_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.signedShift_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.uncheckedQuotient_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabNumericTyping.lean:Solidity.Examples.MutationKills.ElabNumericTyping.widthIn_literal": [
+  "Quot.sound",
+  "propext"
+ ]
+}

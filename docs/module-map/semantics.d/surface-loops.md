@@ -3,5 +3,4 @@
 | `Semantics/Surface/Lower.lean` | The typed loop lowering `XProg.lowerLoops` to one block with `return`, `break`, `continue` and `go` flags and a single `Stmt.loop` per loop; refused only for a `break` or `continue` outside every loop. `LowerLoopsCorrect` states it agrees with the surface run when lowering succeeds. |
 | `Semantics/Surface/LowerCorrect.lean` | `XProg.lowerLoops_correct` proves `LowerLoopsCorrect` by assembling the straight-line, sequence, `for` and `do … while` cases. |
 | `Semantics/Surface/Checks.lean` | Kernel checks: a loop with `break` lowers and its surface run ends, a stray `break` is refused; the axioms of `Prog.surface_runTop`. |
-| `Goals/SurfaceLoops.lean` | The plan goal `lowerLoopsCorrectV2`: `Solidity.LowerLoopsCorrect`, stated beside the frozen, unstated `lowerLoopsCorrect` of `Goals/Loops.lean`. |
-| `Examples/Goals/SurfaceLoops.lean` | Its pinned proved `#roadmap_goal` check, and that it is the equality of the lowered and the surface run. |
+| `Examples/Goals/SurfaceLoops.lean` | The pinned proved `#roadmap_goal` check of `lowerLoopsCorrect` in the verifier library, and that it is the equality of the lowered and the surface run. |
