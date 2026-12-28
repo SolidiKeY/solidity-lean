@@ -366,6 +366,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/LoopFrames/Kept.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
 | `Examples/LoopFrames/Rules.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
 | `Examples/LoopFrames/Aliases.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
+| `Examples/LoopFrames/Siblings.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
+| `Examples/LoopFrames/Memory.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
 | `Examples/TotalRecursion/Functions.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Sum.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Refused.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |

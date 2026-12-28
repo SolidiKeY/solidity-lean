@@ -508,6 +508,7 @@ import Solidity.Examples.Goals.Endpoint
 import Solidity.Examples.Goals.ExternalCallPatterns
 import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
+import Solidity.Examples.Goals.FineLoopFrames
 import Solidity.Examples.Goals.Finish
 import Solidity.Examples.Goals.FrontendValidation
 import Solidity.Examples.Goals.GenericYulViewsPreserve
@@ -606,9 +607,11 @@ import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Kept
 import Solidity.Examples.LoopFrames.Locations
+import Solidity.Examples.LoopFrames.Memory
 import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Rules
 import Solidity.Examples.LoopFrames.Runs
+import Solidity.Examples.LoopFrames.Siblings
 import Solidity.Examples.Lowering.Loops.Identity
 import Solidity.Examples.Lowering.Loops.JumpFree
 import Solidity.Examples.Lowering.Loops.OutputShape
