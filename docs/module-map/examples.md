@@ -398,6 +398,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MachineSpec/RefundEscrow.lean` | [ms6a-refund-escrow-machine.md](examples.d/ms6a-refund-escrow-machine.md) |  |
 | `Examples/MachineSpec/EnglishAuction.lean` | [ms6b-english-auction-machine.md](examples.d/ms6b-english-auction-machine.md) |  |
 | `Examples/MachineSpec/Order.lean` | [ms6d-order-machine-facts.md](examples.d/ms6d-order-machine-facts.md) |  |
+| `Examples/MutationKills/AgentServer.lean` | [mu-agent-server.md](examples.d/mu-agent-server.md) |  |
 | `Examples/MutationKills/BackendCreation.lean` | [mu-backend-creation.md](examples.d/mu-backend-creation.md) |  |
 | `Examples/MutationKills/BackendInternalDispatch.lean` | [mu-backend-internal-dispatch.md](examples.d/mu-backend-internal-dispatch.md) |  |
 | `Examples/MutationKills/BackendPasses.lean` | [mu-backend-passes.md](examples.d/mu-backend-passes.md) |  |
@@ -423,6 +424,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/LiteralGrammar.lean` | [mu-literal-grammar.md](examples.d/mu-literal-grammar.md) |  |
 | `Examples/MutationKills/MappingSums.lean` | [mu-mapping-sums.md](examples.d/mu-mapping-sums.md) |  |
 | `Examples/MutationKills/OverrideValidation.lean` | [mu-override-validation.md](examples.d/mu-override-validation.md) |  |
+| `Examples/MutationKills/SpecCollections.lean` | [mu-spec-collections.md](examples.d/mu-spec-collections.md) |  |
 | `Examples/MutationKills/SpecPredicates.lean` | [mu-spec-predicates.md](examples.d/mu-spec-predicates.md) |  |
 | `Examples/MutationKills/StatementGrammar.lean` | [mu-statement-grammar.md](examples.d/mu-statement-grammar.md) |  |
 | `Examples/MutationKills/StorageLayout.lean` | [mu-storage-layout.md](examples.d/mu-storage-layout.md) |  |
@@ -444,6 +446,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/MutabilityReachable.lean` | [mutation-kills-mutability-reachable.md](examples.d/mutation-kills-mutability-reachable.md) |  |
 | `Examples/MutationKills/QualifiedUnits.lean` | [mutation-kills-qualified-units.md](examples.d/mutation-kills-qualified-units.md) |  |
 | `Examples/MutationKills/SmtRefute.lean` | [mutation-kills-smt-refute.md](examples.d/mutation-kills-smt-refute.md) |  |
+| `Examples/MutationKills/SourceTyping.lean` | [mutation-kills-source-typing.md](examples.d/mutation-kills-source-typing.md) |  |
+| `Examples/MutationKills/SpecStrength.lean` | [mutation-kills-spec-strength.md](examples.d/mutation-kills-spec-strength.md) |  |
+| `Examples/MutationKills/TypeGrammar.lean` | [mutation-kills-type-grammar.md](examples.d/mutation-kills-type-grammar.md) |  |
 | `Examples/MutationKills/TypingRuns.lean` | [mutation-kills-typing-runs.md](examples.d/mutation-kills-typing-runs.md) |  |
 | `Examples/MutationKills/YulComposition.lean` | [mutation-kills-yul-composition.md](examples.d/mutation-kills-yul-composition.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |

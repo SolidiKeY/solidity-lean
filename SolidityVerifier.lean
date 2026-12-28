@@ -181,6 +181,8 @@ import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case44
 import Solidity.Frontend.StatementGrammarH28.TryCoverage
 import Solidity.Frontend.Static.UnitsExamples
 import Solidity.Frontend.Static.UserOps
+import Solidity.Frontend.TypeGrammarH28.Counterexamples
+import Solidity.Frontend.TypeGrammarH28.Exactness
 import Solidity.Frontend.WorldImport
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.BenchmarkBudgetsMet

@@ -273,6 +273,7 @@ import Solidity.Examples.MachineSpec.Stages
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
+import Solidity.Examples.MutationKills.AgentServer
 import Solidity.Examples.MutationKills.C3Linearization
 import Solidity.Examples.MutationKills.CalcMemRead
 import Solidity.Examples.MutationKills.CalcRuleSyntax
@@ -289,6 +290,7 @@ import Solidity.Examples.MutationKills.ElabAbiGenerators
 import Solidity.Examples.MutationKills.ElabHoisting
 import Solidity.Examples.MutationKills.ElabModifiersReturns
 import Solidity.Examples.MutationKills.ElabSurface
+import Solidity.Examples.MutationKills.FailureReports
 import Solidity.Examples.MutationKills.FrontendAdmission
 import Solidity.Examples.MutationKills.FrontendDeclarations
 import Solidity.Examples.MutationKills.FrontendExprStmt
@@ -305,11 +307,15 @@ import Solidity.Examples.MutationKills.MutabilityReachable
 import Solidity.Examples.MutationKills.OverrideValidation
 import Solidity.Examples.MutationKills.QualifiedUnits
 import Solidity.Examples.MutationKills.SmtRefute
+import Solidity.Examples.MutationKills.SourceTyping
+import Solidity.Examples.MutationKills.SpecCollections
 import Solidity.Examples.MutationKills.SpecPredicates
+import Solidity.Examples.MutationKills.SpecStrength
 import Solidity.Examples.MutationKills.StatementGrammar
 import Solidity.Examples.MutationKills.StorageLayout
 import Solidity.Examples.MutationKills.TacletShapes
 import Solidity.Examples.MutationKills.TokenSpec
+import Solidity.Examples.MutationKills.TypeGrammar
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
@@ -354,9 +360,11 @@ import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
 import Solidity.Examples.RedTeam.Hunt.BytesStrings
+import Solidity.Examples.RedTeam.Hunt.C3Linearization
 import Solidity.Examples.RedTeam.Hunt.CalculusArithmetic
 import Solidity.Examples.RedTeam.Hunt.CalculusCalls
 import Solidity.Examples.RedTeam.Hunt.CalculusStorage
+import Solidity.Examples.RedTeam.Hunt.CallFrames
 import Solidity.Examples.RedTeam.Hunt.CallPatterns
 import Solidity.Examples.RedTeam.Hunt.CallSummaries
 import Solidity.Examples.RedTeam.Hunt.Certificates
@@ -375,6 +383,9 @@ import Solidity.Examples.RedTeam.Hunt.InlineAssembly
 import Solidity.Examples.RedTeam.Hunt.InvariantFilter
 import Solidity.Examples.RedTeam.Hunt.LabelsPredicates
 import Solidity.Examples.RedTeam.Hunt.LibraryCalls
+import Solidity.Examples.RedTeam.Hunt.LoopFrames
+import Solidity.Examples.RedTeam.Hunt.LowLevelCalls
+import Solidity.Examples.RedTeam.Hunt.MachineSpec
 import Solidity.Examples.RedTeam.Hunt.NumericLiterals
 import Solidity.Examples.RedTeam.Hunt.PartialVerification
 import Solidity.Examples.RedTeam.Hunt.PlaygroundVerdicts
@@ -386,6 +397,7 @@ import Solidity.Examples.RedTeam.Hunt.Scoping
 import Solidity.Examples.RedTeam.Hunt.SpecCollections
 import Solidity.Examples.RedTeam.Hunt.SumInvariants
 import Solidity.Examples.RedTeam.Hunt.SurfaceSyntax
+import Solidity.Examples.RedTeam.Hunt.TokenSpec
 import Solidity.Examples.RedTeam.Hunt.TotalSpecs
 import Solidity.Examples.RedTeam.Hunt.TransactionEnvironment
 import Solidity.Examples.RedTeam.Hunt.TryCatch
