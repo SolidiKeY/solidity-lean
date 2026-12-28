@@ -307,6 +307,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentChar
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LeadingCount
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallValueOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedOrdinaryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPaymentCharges
