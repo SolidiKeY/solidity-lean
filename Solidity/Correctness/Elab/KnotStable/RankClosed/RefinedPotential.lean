@@ -4,6 +4,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedBuiltinLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushFamilies
 
 /-!
 # The landed bounds at the refined potential, which pays at a clashing capture
@@ -25,8 +26,8 @@ are the two `Exceptional` parents. At every contract, `FreshNames` and scope:
   `LoopResidual` (`stmtBounds_iff`); each fails in every contract (`residuals_fail`). What is left of
   `TryBounds` is exactly `OperandResidual`, `AttemptRoom` and `CheckRoom` (`tryBounds_iff`), and of
   `ReceiverPushBounds` exactly `PushResiduals` (`pushBounds_iff`), for any output relation. Each part
-  fails at some entry (`try_fails`, `push_fails`): `operand`, `first`, `getter` and `pushed` are
-  refuted in scopes that declare `#callValue`, where nothing has slack.
+  fails at some entry (`try_fails`, with `Try.attempt_fails_somewhere`, and `push_fails`): `operand`
+  and `pushed` at `Within C`; `operand` and the push shown only where `#callValue` is declared.
 * **As a last component**: `falls_plain` and `falls_self` give `StatementLexLift.Falls`;
   `nested_refined_bounds`, `nested_refined_early` and `tail_pair` are conditional on the components
   before `refined C`.
@@ -195,7 +196,7 @@ theorem refined_early (C : Contract) :
 
 /-! ## The call tail -/
 section Tail
-open HoistCallTailDecreases CallArm TailLexLift
+open HoistCallTailDecreases TailLexLift
 /-- **All bounds of the call tail at `refined C`**, under the guards of its routes: each parent is a hoist. -/
 theorem refined_tailBoundsV2 (C : Contract) : CallTailBoundsV2 C (Within C) (refined C) :=
   boundsV2_iff_requests.mpr fun _ _ _ _ r => transfer_hoist (boundsV2_iff_requests.mp (Tail.tail_boundsV2 C) _ _ _ _ r)
@@ -274,7 +275,6 @@ private theorem own_plain (h : ownHoisted s = true ∨ sourceLoop s = true) : se
   cases s <;> first | rfl | (rcases h with h | h <;> cases h)
 
 variable [FreshNames]
-
 /-- **`own` and `clause` where the passes raise no cost**, in the form landed for `potential C`. -/
 theorem refined_restricted (C : Contract) : OwnBounds C (refined C) ∧ ClauseBounds C (refined C) :=
   ⟨fun s s' Γ sc one prep e he ⟨e₀, h₀, low⟩ hq r hr => transfer_stmt (own_plain (.inl one))
@@ -339,7 +339,7 @@ private theorem empty_kept (C : Contract) : Prepared C {funs := []} []
 
 /-- **Each residual fails, in every contract**:
 `own` at `if (x[y] == b) {}` and `clause` at `while (x[y] == b) {}`, lowered, with `x` a `bytes32`;
-`reason` at `require(y, "");`; `loop` at a loop of `Loops.loop_obstruction`. -/
+`reason` at the raw `requireReason` of `y` and `""`; `loop` at a loop of `Loops.loop_obstruction`. -/
 theorem residuals_fail (C : Contract) :
     ¬ OwnResidual C ∧ ¬ ClauseResidual C ∧ ¬ ReasonResidual C ∧ ¬ LoopResidual C := by
   let sc : ElabScope := { funs := [] }
@@ -367,14 +367,14 @@ section Entries
 open TryDecreases ReceiverPushDecreases Try
 open HoistCallTailDecreases (Requests)
 open StmtDecreases (Prepared)
+open TryPushFamilies (PushRequest)
 /-- Where `#callValue` is declared nothing has slack: `refined C` orders calls as `potential C` does. -/
 theorem slack_declared (h : ¬ Undeclared sc) (i : Call) : slack i sc = 0 :=
   slack_plain fun x => h x.1
 variable [FreshNames] {R : RawExpr → RawExpr → Prop} {e : RawExpr} {g : String} {args : List RawExpr}
   {rets : List (RawTy × String)} {ok err : List RawStmt} {code : Option String} {pnc other : List RawStmt}
-
-/-- **The residual of `operand`**: the landed inequality, eased by the `slack` of the request. It
-follows from `OperandRoom`, by `operand_field`. -/
+/-- **The residual of `operand`**: the landed inequality, eased by the `slack` of the request. At
+`Within C` it follows from `OperandRoom`, by `operand_field`. -/
 def OperandResidual (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) (s : RawStmt) :=
   ∀ s' Γ, Prepared C sc Γ s s' → ∀ a ∈ s'.exprs, ∀ i, Requests C R a i →
     potential C i sc < potential C (.stmt s) sc + slack i sc
@@ -395,28 +395,27 @@ theorem tryBounds_iff : let s := RawStmt.tryCall e g args rets ok err code pnc o
       own := (transfer_stmt rfl <| own_field · ·), clause := (transfer_stmt rfl <| clause_field · ·)
       binder := (transfer_stmt rfl <| binder_field · · · ·) }
 
-/-- **The residuals of `first`, `getter` and `pushed`**, eased alike. At one entry they follow from
-`PushPaid`, by the landed `first_lt`, `getter_lt` and `pushed_lt`. -/
+/-- **The residuals of `first`, `getter` and `pushed`**, eased alike. At `Within C`, and at one entry,
+they follow from `PushPaid`, by the landed `first_lt`, `getter_lt` and `pushed_lt`. -/
 def PushResiduals (C : Contract) (R : RawExpr → RawExpr → Prop) : Prop :=
-  ∀ f args a sc Γ r b, Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) →
-    let low i := potential C i sc < potential C (.stmt (pushOn (.call f args) a)) sc + slack i sc
-    (∀ e ∈ hoistedFirst b r, ∀ i, Requests C R e i → low i) ∧
-      ∀ g as b', Received R b r g as b' → low (getterCall g as) ∧ ∀ i, Requests C R b' i → low i
+  ∀ f args a sc Γ r b, Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) → ∀ i,
+    PushRequest C R r b i →
+      potential C i sc < potential C (.stmt (pushOn (.call f args) a)) sc + slack i sc
 
 /-- **`ReceiverPushBounds` at `refined C` is exactly these residuals**; `late` holds in full. -/
 theorem pushBounds_iff : ReceiverPushBounds C R (refined C) ↔ PushResiduals C R where
-  mp b _ _ _ _ _ _ _ p := ⟨fun _ he _ hi => (stmt_iff rfl).mp (b.first _ _ _ _ _ _ _ p _ he _ hi),
-    fun _ _ _ got => ⟨(stmt_iff rfl).mp (b.getter _ _ _ _ _ _ _ _ _ _ p got),
-      fun _ hi => (stmt_iff rfl).mp (b.pushed _ _ _ _ _ _ _ _ _ _ p got _ hi)⟩⟩
+  mp b _ _ _ _ _ _ _ p _
+    | .first he hi => (stmt_iff rfl).mp (b.first _ _ _ _ _ _ _ p _ he _ hi)
+    | .getter got => (stmt_iff rfl).mp (b.getter _ _ _ _ _ _ _ _ _ _ p got)
+    | .pushed got hi => (stmt_iff rfl).mp (b.pushed _ _ _ _ _ _ _ _ _ _ p got _ hi)
   mpr h :=
-    { first := fun _ _ _ _ _ _ _ p _ he _ hi => (stmt_iff rfl).mpr ((h _ _ _ _ _ _ _ p).1 _ he _ hi)
+    { first := fun _ _ _ _ _ _ _ p _ he _ hi => (stmt_iff rfl).mpr (h _ _ _ _ _ _ _ p _ (.first he hi))
       late := fun _ _ _ _ T y x => transfer_stmt rfl (ReceiverPush.late_lt T y x _ _)
-      getter := fun _ _ _ _ _ _ _ _ _ _ p got => (stmt_iff rfl).mpr ((h _ _ _ _ _ _ _ p).2 _ _ _ got).1
-      pushed := fun _ _ _ _ _ _ _ _ _ _ p got _ hi =>
-        (stmt_iff rfl).mpr (((h _ _ _ _ _ _ _ p).2 _ _ _ got).2 _ hi) }
+      getter := fun _ _ _ _ _ _ _ _ _ _ p got => (stmt_iff rfl).mpr (h _ _ _ _ _ _ _ p _ (.getter got))
+      pushed := fun _ _ _ _ _ _ _ _ _ _ p got _ hi => (stmt_iff rfl).mpr (h _ _ _ _ _ _ _ p _ (.pushed got hi)) }
 
 /-- **`check` and `attempt` fail** at `try this.g() returns (T x) {} catch {}` and, with `g` declared
-external, `try this.g(1) {} catch {}`. **`operand` fails** at `try r.g(x[y]) {} catch {}`, shown where
+external, `try this.g(1) {} catch {}`. **`operand` fails**, at `Within C`, at `try r.g(x[y]) {} catch {}`, shown where
 `#callValue` is declared and `g` is not. -/
 theorem try_fails (C : Contract) (sc : ElabScope) (g x r : String) (T : RawTy) :
     ¬ CheckRoom C sc [(T, x)] (potential C (.stmt (bare (.env .selfAddress) g [] [(T, x)])) sc) ∧
@@ -429,8 +428,8 @@ theorem try_fails (C : Contract) (sc : ElabScope) (g x r : String) (T : RawTy) :
       attempt := fun d => by rw [absent] at d; cases d
       check := check_field.mpr nofun, own := own_field, clause := clause_field, binder := binder_field }⟩
 
-/-- **`first`, `getter` and `pushed` each fail in every contract**, at `f(x[y]).push(0);` and
-`f().push(x[y] == x[y]);`, shown where `#callValue` is declared. -/
+/-- **`first`, `getter` and `pushed` each fail in every contract**, at some `f(…).push(0);` and
+some `f().push(…);`, shown where `#callValue` is declared; `pushed` at `Within C`, the others at any `R`. -/
 theorem push_fails (C : Contract) (D : FunDecl) : let sc : ElabScope := { funs := [(callValueName, D)] }
     let high s i := potential C (.stmt s) sc + slack i sc ≤ potential C i sc
     (∃ args as, let s := pushOn (.call "f" args) (.num 0)
@@ -450,7 +449,8 @@ theorem push_fails (C : Contract) (D : FunDecl) : let sc : ElabScope := { funs :
 theorem not_pushBounds (C : Contract) (R : RawExpr → RawExpr → Prop) :
     ¬ ReceiverPushBounds C R (refined C) := fun b =>
   let ⟨⟨args, as, prep, high, _⟩, _⟩ := push_fails C { params := [], body := [] }
-  Nat.not_lt.mpr high ((pushBounds_iff.mp b _ args _ _ _ _ _ prep).2 _ as _ (.getter rfl fun _ h => .inl h)).1
+  Nat.not_lt.mpr high (pushBounds_iff.mp b _ args _ _ _ _ _ prep _
+    (.getter (as := as) (.getter rfl fun _ h => .inl h)))
 end Entries
 
 /-! ## `refined C` as the last component -/
