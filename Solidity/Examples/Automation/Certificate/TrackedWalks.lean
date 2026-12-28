@@ -20,6 +20,11 @@ local instance : InContract := ⟨StandardExample⟩
 
 /-! ## The command -/
 
+/-- error: #certify_walk: segments must be positive -/
+#guard_msgs in
+#certify_walk zeroSegments (steps := 10) (segments := 0) :
+  ⊢ cdl!{ ⟨ uint x = 0; ⟩ true }
+
 -- A loop unrolled: each guard is decided at the state reached.
 #certify_walk sumTo3 (steps := 200) (segments := 1) :
   ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };

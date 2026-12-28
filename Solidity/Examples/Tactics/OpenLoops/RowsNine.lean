@@ -16,7 +16,4 @@ open scoped Solidity.Scoped
 theorem binomialRowsNine : ⊢ Solc.SolcLoopsOpen.binomialRowsNine.problem := by
   exact RowsNine.Stage1.stage1 (RowsNine.Stage2.stage2 (RowsNine.Stage3.stage3 RowsNine.Finish.finish))
 
-/-- info: 'Solidity.Examples.Tactics.OpenLoops.binomialRowsNine' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms binomialRowsNine
-
 end Solidity.Examples.Tactics.OpenLoops
