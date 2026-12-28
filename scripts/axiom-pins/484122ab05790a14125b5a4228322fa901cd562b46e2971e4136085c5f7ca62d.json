@@ -1,0 +1,8 @@
+{
+ "Solidity/Examples/MutationKills/CallFrames.lean:Solidity.Examples.MutationKills.CallFrames.all_not_covers": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CallFrames.lean:Solidity.Examples.MutationKills.CallFrames.roots_same_none": [
+  "propext"
+ ]
+}
