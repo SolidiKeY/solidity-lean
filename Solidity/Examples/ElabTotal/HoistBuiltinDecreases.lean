@@ -1,19 +1,27 @@
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EarlyBuiltins
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry.DecodedSyntax
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
 
 /-! `BuiltinBounds` is satisfiable for every hoisted output (`simple`), but that
 instance conflicts with a statement's descent to its initializer, which needs a
-relation `R` bounding the outputs. `layered`, in `Nat × Nat`, meets at one `R`
-(`Tame`) the structural bounds and those of the early built-ins together, and descends
-into loop bodies and initializers. The slice bounds are met by `simple` at `Shorter`
-(`simple_slice`); that `layered` meets them is not proved here. No potential in a transitive
-order meets them and the structural bounds at the `R` admitting every output
-(`unbounded_slices_conflict`). That a production knot's outputs lie in `Tame` or `Shorter`
-is not proved here. Neither potential is `rankV3`, and nothing here proves
-`Solidity.Goals.elabKernelTotal`. -/
+relation `R` bounding the outputs.
+
+* `simple`, zero on statements, meets `CallEntry.CallBounds` at `Shorter` (`simple_call`): the
+  inequalities of the call entry other than the encoders and the call tail are consistent.
+* `layered`, in `Nat × Nat`, also descends into the bodies of `while` loops (`layered_loop`) and
+  initializers of memory declarations (`layered_init`). At `Tame` it meets the structural, early
+  (`layered_early`) and decoder bounds (`layered_decode`), and those of the slices
+  (`layered_slice`), where a statement that opens the call's view is covered only if that view is
+  a `TameView`. A descriptor on a name is a `TameView`; whether a `#sliceRaw` is one is open, so
+  `layered` is not shown to meet `CallBounds`.
+
+No potential in a transitive order meets the slice and structural bounds at the `R` admitting
+every output (`unbounded_slices_conflict`). The encoder and call tail are not treated, nor
+that a production knot's outputs lie in `Tame` or `Shorter`. Neither potential is `rankV3`, and
+nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.Examples.ElabTotal.HoistBuiltinDecreases
 open Semantics ElabAgree ElabAgree.HoistBuiltinDecreases ElabCallHeight ElabCaptureProof
+open ElabAgree.HoistBuiltinDecreases.CallEntry (CallBounds Decoded generated_decoded)
 
 /-- Height on expressions and zero on statements. -/
 def simple : Potential
@@ -313,6 +321,153 @@ where
       · exact absurd hf (by unfold bytesLitName; decide)
     simp only [callWeight, this, Bool.false_eq_true, if_false]; omega
 
+/-- Plain words weigh no more than their inputs. -/
+private theorem word_generating {V : RawExpr → Prop} {n : Nat} (hV : ∀ v, V v → generating v ≤ n)
+    {e : RawExpr} (h : Word V e) : generating e ≤ n := by
+  induction h with
+  | input h => exact hV _ h
+  | num | name => exact Nat.zero_le _
+  | cell => simp only [generating, indexWeight_name]; omega
+  | @row e | @item e => have := indexWeight_le e; simp only [generating]; omega
+  | arith plain => simp only [generating, plain, Bool.false_eq_true, if_false]; omega
+  | _ => simp only [generating]; omega
+
+private theorem stmts_le {n : Nat} {ss : List RawStmt} :
+    stmtsWeight generating 0 ss ≤ n ↔ ∀ s ∈ ss, stmtWeight generating 0 s ≤ n := by
+  induction ss with
+  | nil => simp [stmtsWeight]
+  | cons s ss ih => simp only [stmtsWeight, Nat.max_le, ih, List.forall_mem_cons]
+
+private theorem callWeight_le (f : String) : callWeight f ≤ 27 := by
+  have := ElabV3.call_cost_le f
+  unfold callWeight; split <;> omega
+
+/-- Decoder statements weigh one conditional more, at any nesting of loops. -/
+private theorem decoded_generating {V : RawExpr → Prop} {n : Nat}
+    (hV : ∀ v, V v → generating v ≤ n) : ∀ {s : RawStmt}, Decoded V s →
+      stmtWeight generating 0 s ≤ n + 1
+  | _, .decl _ _ h | _, .memory _ _ h | _, .require h => by
+    have := word_generating hV h; simp only [stmtWeight]; omega
+  | _, .allocate _ _ | _, .revert => Nat.zero_le _
+  | _, .assign h h' => by
+    have := word_generating hV h; have := word_generating hV h'; simp only [stmtWeight]; omega
+  | _, .sign h h' => by
+    have := word_generating hV h; have := word_generating hV h'
+    simp [stmtWeight, generating, BinOp.shortCircuits]; omega
+  | _, .loop h body => by
+    have := word_generating hV h
+    have := stmts_le.mpr fun s hs => decoded_generating hV (body s hs)
+    simp only [stmtWeight]; omega
+
+/-- `layered` meets the bounds of the decoder at `Tame`, for every type. -/
+theorem layered_decode [FreshNames] {C : Contract} :
+    BuiltinBoundsV2 (Decode.DecodeRequest C) (Decode.DecodeGenerated C Tame) layered where
+  request _ _ _ h := lex (.inl (by
+    cases h
+    have : callWeight abiDecodeName ≤ callWeight "abi.decode" := by decide
+    simp [layered, generating, generatings, decodeWeight, abiDecodeName] at this ⊢
+    split <;> omega))
+  statement _ _ _ h := lex (.inl (by
+    have : callWeight abiDecodeName = 3 := rfl
+    obtain ⟨b, T, i, n, rfl, ⟨x, b', tame, rfl⟩ | h⟩ := generated_decoded h
+    · have : generating b' ≤ generating b := tame
+      simp [layered, stmtWeight, generating, generatings, decodeWeight]; omega
+    · have := decoded_generating (n := max 27 (generating b)) (by
+        rintro v (⟨_, _, _, rfl, rfl | rfl⟩ | ⟨f, x, rfl⟩)
+        case inr => have := callWeight_le f; simp [generating, generatings, decodeWeight,
+          headSlice, isSlice]; omega
+        all_goals simp only [generating, generatings]; omega) h
+      simp [layered, generating, generatings, decodeWeight]; omega))
+
+private theorem sub_generating (e o : RawExpr) :
+    generating (sliceSub e o) ≤ max (generating e) (generating o) := by
+  unfold sliceSub
+  split <;> simp [generating, BinOp.shortCircuits] <;> omega
+
+private theorem add_generating (o k : RawExpr) :
+    generating (sliceAdd o k) ≤ max (generating o) (generating k) := by
+  unfold sliceAdd
+  split <;> simp [generating, BinOp.shortCircuits] <;> omega
+
+/-- A view's parts weigh no more than the view, an opaque raw slice's included. -/
+private theorem view_generating {t view v pre} (h : inlineSliceOpen t view = .ok (v, pre)) :
+    generating v.off ≤ generating view ∧ generating v.len ≤ generating view := by
+  have := sub_generating v.fin v.off
+  unfold SliceView.len
+  rcases inlineSliceOpen_cases t view v pre h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩
+  · simp only [generating, generatings]; omega
+  · have atom {e} (h : ElabSliceOpen.BoundAtom e) : generating e = 0 := by
+      unfold ElabSliceOpen.BoundAtom at h; split at h <;> first | rfl | exact h.elim
+    have ⟨ho, hf⟩ := ElabSliceOpen.inlineSliceOpen_raw_atoms t b i j v pre h
+    have := atom ho; have := atom hf; omega
+
+/-- What `layered_slice` assumes of a view: its opener's statements weigh no more than it. The
+opener of `#sliceRaw` calls `partial` functions, so for such a view this stays open. -/
+def TameView (view : RawExpr) : Prop := ∀ t v pre, inlineSliceOpen t view = .ok (v, pre) →
+  ∀ s ∈ pre, stmtWeight generating 0 s ≤ generating view
+
+/-- A descriptor is opened without a statement. -/
+theorem tame_descriptor (base : String) (off fin : RawExpr) :
+    TameView (.call "#sliceDesc" [.name base, off, fin]) := fun _ _ _ h _ hs => by
+  cases h; cases hs
+
+/-- `layered` meets the bounds of the slices at `Tame`, where a statement that opens the call's
+view is asked for only at a `TameView`. Requests and other statements carry no condition. -/
+theorem layered_slice : BuiltinBoundsV2 (SliceRequest Tame) (fun e s => SliceGenerated Tame e s ∧
+    ∀ f t view rest v pre, e = .call f (view :: rest) → opensView f = true →
+      inlineSliceOpen t view = .ok (v, pre) → s ∈ pre → TameView view) layered where
+  request _ _ _ h := lex (.inl (by
+    cases h with
+    | shifted n hb hi =>
+      have held {a a'} (h : Held Tame a a') : generating a' ≤ generating a := by
+        rcases h with h | ⟨_, rfl⟩ <;> first | exact h | exact Nat.zero_le _
+      have := held hb; have := held hi; have := callWeight_pos "#bytesIndex"
+      simp [layered, generating, generatings, BinOp.shortCircuits]; omega
+    | @offset off len ix past xv h =>
+      have := callWeight_pos "#sliceIndex"; have := add_generating off xv
+      have : generating xv = 0 := by rcases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+      simp only [layered, generating, generatings]; omega
+    | element ix h =>
+      have := view_generating h
+      have : callWeight "#sliceAt" = 18 ∧ callWeight "#sliceIndex" = 9 := ⟨rfl, rfl⟩
+      simp [layered, generating, generatings, decodeWeight, headSlice, isSlice,
+        abiDecodeName]; omega
+    | length h =>
+      have := view_generating h; have := callWeight_pos "#sliceLength"
+      simp only [layered, generating, generatings]; omega
+    | @decode t view v pre rest h =>
+      have := view_generating h
+      have weights : callWeight "#sliceDecode" = 15 ∧ callWeight "abi.decode" = 6 ∧
+        callWeight sliceViewName = 3 := ⟨rfl, rfl, rfl⟩
+      have : 3 ≤ generating view := by
+        have : callWeight "#sliceDesc" = 3 ∧ callWeight "#sliceRaw" = 3 := ⟨rfl, rfl⟩
+        rcases inlineSliceOpen_cases t view v pre h with ⟨rfl, -⟩ | ⟨b, i, j, rfl⟩ <;>
+          simp only [generating] <;> omega
+      simp [layered, generating, generatings, decodeWeight, headSlice, isSlice,
+        abiDecodeName, sliceViewName] at *
+      split <;> omega))
+  statement _ _ _ := fun ⟨h, tame⟩ => lex (.inl (by
+    cases h with
+    | held off len past x h =>
+      have := callWeight_pos "#sliceIndex"; simp only [Tame] at h
+      simp only [layered, stmtWeight, generating, generatings]; omega
+    | @prelude f t view v pre _ rest hf h hs =>
+      have := callWeight_pos f; have := tame f t view rest v pre rfl hf h hs t v pre h _ hs
+      simp only [layered, generating, generatings]; omega
+    | @copy t view v pre copy s T L j r h hc hs =>
+      have := callWeight_pos "#sliceCopy"; have := view_generating h
+      have add := add_generating v.off (.name j)
+      have : generating (.name j) = 0 := rfl
+      have inner : stmtsWeight generating 0 copy ≤ generating view := by
+        cases hc <;> simp [stmtsWeight, stmtWeight, generating, BinOp.shortCircuits] <;> omega
+      have append (ss ts) : stmtsWeight generating 0 (ss ++ ts) =
+          max (stmtsWeight generating 0 ss) (stmtsWeight generating 0 ts) := by
+        induction ss <;> simp only [List.nil_append, List.cons_append, stmtsWeight, *] <;> omega
+      simp only [sliceCopyBody, List.mem_cons, List.not_mem_nil, or_false] at hs
+      rcases hs with rfl | rfl | rfl | rfl <;>
+        simp [layered, stmtWeight, stmtsWeight, append, generating, generatings,
+          BinOp.shortCircuits] <;> omega))
+
 /-- If every output is admitted, no transitive order meets the slice and structural bounds
 together: the captured base of a byte index may be the call itself. -/
 theorem unbounded_slices_conflict {C : Contract} {α : Type} [WellFoundedRelation α]
@@ -356,6 +511,17 @@ theorem simple_slice : BuiltinBoundsV2 (SliceRequest Shorter) (SliceGenerated Sh
         | exact raw_at_request_lt _ _ _ _ _ ho hl | exact raw_length_request_lt _ _ _ _ hl
         | exact raw_decode_request_lt _ _ _ _ _ ho hl, fun _ e _ _ => height_pos e⟩
 
+/-- **The inequalities of the call entry other than the encoders and the call tail are
+consistent**, at every raw slice too: `simple`, zero on statements, meets them at one `R`. -/
+theorem simple_call [FreshNames] {C : Contract} : CallBounds C Shorter simple where
+  trans := Nat.lt_trans
+  structural := (Decode.height_bounds C Shorter).1
+  early := ⟨fun
+    | _, _, _, .erc7201 a => erc7201_height a
+    | _, _, _, .prefixWord a w hf hn => prefix_cast_lt _ a _ w hf hn, fun _ e _ _ => height_pos e⟩
+  slice := simple_slice
+  decode := (Decode.height_bounds C Shorter).2
+
 /-- `layered` also descends from a loop to its body, the edge no natural-number
 potential combines with a bound on the nested writer at every type
 (`encoding_unbounded`). -/
@@ -397,5 +563,11 @@ theorem layered_init (sc : ElabScope) (T : RawTy) (x : String) (e : RawExpr) :
 #guard_msgs in #print axioms layered_bounds
 /-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_early' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms layered_early
+/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms layered_decode
+/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_slice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms layered_slice
+/-- info: 'Solidity.Examples.ElabTotal.HoistBuiltinDecreases.simple_call' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms simple_call
 
 end Solidity.Examples.ElabTotal.HoistBuiltinDecreases

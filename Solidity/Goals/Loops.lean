@@ -1,8 +1,10 @@
 import Solidity.Tools.Goal
 import Solidity.Syntax.Elab.Lower
+import Solidity.Semantics.Surface.Lower
 
-/-! Finish-line component 3: `Solidity.Correctness.Lowering.lowerLoops_correct`
-(owner: e1-loops), and the pa-lowering study target that reuses its statement. -/
+/-! Finish-line component 3 uses the typed surface loop translation (H13895).
+`projectFinished` does not yet cover the loop translation used by the verifier.
+Switching the verifier to the typed translation remains a separate open task. -/
 
 -- Keep generated matcher names stable across incoming elaboration modes for goal pins.
 set_option Elab.async false
@@ -11,8 +13,8 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-@[goal Solidity.Correctness.Lowering.lowerLoops_correct "e1-loops"]
-def lowerLoopsCorrect : Prop := Unstated
+@[goal Solidity.XProg.lowerLoops_correct "ss4e-surface-lower-assembly"]
+def lowerLoopsCorrect : Prop := Solidity.LowerLoopsCorrect
 
 @[goal Solidity.Correctness.Lowering.lowerLoops_correct "pa-lowering" ← lowerLoopsCorrect]
 def loweringStudyTarget : Prop := lowerLoopsCorrect
