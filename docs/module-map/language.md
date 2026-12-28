@@ -295,6 +295,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | [et3r-rank-closed-loops.md](language.d/et3r-rank-closed-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean` | [et3r-rank-closed-nested-builtin-lift.md](language.d/et3r-rank-closed-nested-builtin-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean` | [et3r-rank-closed-nested-call-lift.md](language.d/et3r-rank-closed-nested-call-lift.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean` | [et3r-rank-closed-nested-call-value-outside.md](language.d/et3r-rank-closed-nested-call-value-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutsideOrdinary.lean` | [et3r-rank-closed-ordinary-outside.md](language.d/et3r-rank-closed-ordinary-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean` | [et3r-rank-closed-output-codings.md](language.d/et3r-rank-closed-output-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputsPayment.lean` | [et3r-rank-closed-outputs-payment.md](language.d/et3r-rank-closed-outputs-payment.md) |  |
@@ -310,6 +311,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructural.lean` | [et3r-rank-closed-stmt-structural.md](language.d/et3r-rank-closed-stmt-structural.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailClauses.lean` | [et3r-rank-closed-tail-clauses.md](language.d/et3r-rank-closed-tail-clauses.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailCodings.lean` | [et3r-rank-closed-tail-codings.md](language.d/et3r-rank-closed-tail-codings.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPayment.lean` | [et3r-rank-closed-tail-declared-payment.md](language.d/et3r-rank-closed-tail-declared-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReached.lean` | [et3r-rank-closed-tail-declared-reached.md](language.d/et3r-rank-closed-tail-declared-reached.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean` | [et3r-rank-closed-tail-dispatch-payment.md](language.d/et3r-rank-closed-tail-dispatch-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailLexLift.lean` | [et3r-rank-closed-tail-lex-lift.md](language.d/et3r-rank-closed-tail-lex-lift.md) |  |
