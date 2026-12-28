@@ -7,7 +7,7 @@ import Solidity.Calculus.PaymentWitness
 import Solidity.Calculus.ProvesDerive
 import Solidity.Calculus.Surface
 import Solidity.Semantics.PaymentWorld
-import Solidity.Stipend.Rule
+import Solidity.Examples.RedTeam.Hunt.StipendCheckedCharge
 
 /-!
 # Stipend hunt: `transfer`, `send` and the 2300 gas
@@ -29,18 +29,14 @@ outcome with `t` as `poke()` leaves it (`poked`), a run of `withCallback`, whose
 limit. **Suggested fix.** Havoc the transient variables at a stipend payment under `noCallback`, or
 refuse `noCallback` for a contract with `transientRoots ≠ []`.
 
-## 2. The stipend rule admits a body that runs out of gas (`Gas`, defect)
+## 2. Checked multiplication exhausted the stipend under the original charge (`Gas`)
 
-**Claim.** `Solidity/Roadmap/Evm.lean:336`: every body the rule admits "compiles to code that
-completes within the pin's stipend"; `Stipend.osakaCold` charges 50 gas for each node.
-
-**Culprit.** `Stipend.valCost` charges a checked multiplication one node, as a literal; solc's legacy
-code, optimizer off, spends about 250 gas on each.
-
-**Witness.** `admitted` and `runs_dry`, the kernel's run of solc's bytes; the EVM also counts 2507 gas
-and fails the call with 2300. `not_fitted` is about solc's code: the repository's compiler has no gas
-count. `rejected_completes` is the other direction: solc's code accepts a payment that the rule fails.
-**Suggested fix.** Charge each operator by its solc code, or lower the 40 units.
+The original rule admitted the receiver at 22 units, charging one unit per checked multiplication.
+Solc 0.8.38 legacy code with optimization off spends about 250 gas on each. `runs_dry` is the
+kernel's run of its bytes, measuring 2507 gas where the stipend is 2300. `not_fitted_when_admitted`
+shows why a rule admitting the body cannot fit that run. `rejected` pins the revised rule's rejection
+at 62 units. `rejected_completes` preserves the converse witness, where solc's code accepts a payment
+that the rule rejects.
 
 ## 3. The payment world does not read the rule (`World`, defect in an interface that says so)
 
@@ -77,17 +73,12 @@ open Solidity.Backend
 
 def C : Contract := contract!{ uint x; }
 
-/-- `msg.value * … * msg.value`, with `n` multiplications. -/
-def product : Nat → Val C [] .uint
-  | 0 => .simple (.env .msgValue rfl)
-  | n + 1 => .binop .mul rfl rfl (product n) (.simple (.env .msgValue rfl))
+/-- The checked multiplication receiver corresponding to the metered code below. -/
+def body : Body C := HuntStipendCheckedCharge.checkedReceiver C
 
-/-- `receive() external payable { uint y = msg.value * … * msg.value; }`, 11 factors. -/
-def body : Body C := ⟨.cons (.declLocal .uint (.user "y") (some (product 10))) .nil⟩
-
-/-- The rule counts 22 units and admits the body: its own bound is `50 * 22 + 300 = 1400` gas. The
-statement is the rule's answer, not a bound on the gas: the compiled code below uses more. -/
-theorem admitted : (rule C).fits body := (fits_iff _).2 ⟨22, rfl, by decide⟩
+/-- The revised rule rejects the original receiver at 62 units. -/
+theorem rejected : progCost body.prog = some 62 ∧ ¬(rule C).fits body :=
+  HuntStipendCheckedCharge.checked_product C
 
 /-- Osaka's gas of the opcodes the two runs below execute before `STOP`, `none` for others. `MSTORE` includes the
 9 gas of the first three words of memory: each code runs one, `mstore(0x40, 0x80)`. -/
@@ -170,10 +161,10 @@ theorem rejected_completes : ¬ (rule C).fits ⟨(requires 11 : Prog C [] [])⟩
     meter requires11 1 = some 264 :=
   ⟨requires_eleven_not_fits, by decide +kernel⟩
 
-/-- Defect: no gas count that covers the run above meets the compiler's half of the obligation. -/
-theorem not_fitted (gasUsed : Body C → Nat)
-    (covers : ∀ g, meter code 1 = some g → g ≤ gasUsed body) :
-    ¬ (rule C).Fitted pinned gasUsed := by
+/-- Any rule admitting the receiver fails the fitting obligation for a gas count covering this run. -/
+theorem not_fitted_when_admitted (R : StipendRule (Body C)) (admitted : R.fits body)
+    (gasUsed : Body C → Nat) (covers : ∀ g, meter code 1 = some g → g ≤ gasUsed body) :
+    ¬ R.Fitted pinned gasUsed := by
   intro h
   have lt : gasUsed body < 2300 := h body admitted
   have le := covers _ runs_dry
@@ -345,7 +336,7 @@ end Core
 
 open Lean Elab Command in
 run_elab do
-  for target in [``Gas.admitted, ``Gas.runs_dry, ``Gas.rejected_completes, ``Gas.not_fitted,
+  for target in [``Gas.rejected, ``Gas.runs_dry, ``Gas.rejected_completes, ``Gas.not_fitted_when_admitted,
       ``World.storage_write_paid, ``World.not_enforced, ``World.failed_send,
       ``World.codeless_exhausted, ``World.exhausted_accepted, ``Core.kept_noCallback,
       ``Core.kept, ``Core.resumes, ``Core.poked, ``Core.transient_refuted,

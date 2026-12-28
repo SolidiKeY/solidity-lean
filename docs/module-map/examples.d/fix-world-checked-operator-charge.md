@@ -1,1 +1,1 @@
-| `Examples/RedTeam/Hunt/StipendCheckedCharge.lean` | `checked_product` pins the charge and rejection of the checked multiplication witness. `wrapping_product` pins the charge and admission of its wrapping counterpart. |
+| `Examples/RedTeam/Hunt/StipendCheckedCharge.lean` | `checked_product` pins the charge and rejection of the checked multiplication witness. `wrapping_product` pins the charge and admission of its wrapping counterpart. `binary_charges` and `unary_charges` pin the individual checked and neighboring operator charges. |

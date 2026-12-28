@@ -23,15 +23,17 @@ def maxC (a b : Option Nat) : Option Nat := do let x ← a; let y ← b; some (m
 
 private def binopCost : BinOp → Option Nat
   | .pow | .powW => none
-  -- The stipend hunt measures about 250 gas per checked multiplication
-  -- in solc 0.8.38 legacy output with the optimizer off.
-  | .mul => some 5
+  -- Use the checked multiplication calibration for the finite checked binary operators.
+  | .add | .sub | .mul | .div | .mod => some 5
   | _ => some 1
 
 def valCost {Γ : Ctx} : {p : PrimTy} → Val C Γ p → Option Nat
   | _, .simple _ => some 1
-  | _, .binop op _ _ a b => addC (binopCost op) (addC (valCost a) (valCost b))
-  | _, .unop _ _ _ a => addC (some 1) (valCost a)
+  | _, .binop op _ _ a b =>
+    match binopCost op with
+    | none => none
+    | some cost => addC (some cost) (addC (valCost a) (valCost b))
+  | _, .unop op _ _ a => addC (some (if op = .neg then 3 else 1)) (valCost a)
   | _, .ternary c a b => addC (some 1) (addC (valCost c) (maxC (valCost a) (valCost b)))
   | _, .modular _ a b k => addC (some 1) (addC (valCost a) (addC (valCost b) (valCost k)))
   | _, .read _ | _, .readMem _ | _, .len _ _ | _, .mlen _ _ | _, .hash _ _ _ => none
