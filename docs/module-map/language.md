@@ -264,6 +264,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/MeasureV3/Preprocessing.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Correctness/Elab/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
 | `Examples/ElabTotal/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean` | [et3r-builtin-loop-payment-any-charge.md](language.d/et3r-builtin-loop-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/CallDecreasesV2/Bounds.lean` | [et3r-call-decreases-general-order.md](language.d/et3r-call-decreases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/CallDecreasesV2.lean` | [et3r-call-decreases-general-order.md](language.d/et3r-call-decreases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
@@ -281,6 +282,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPaymentCharges.lean` | [et3r-loop-payment-general-charges.md](language.d/et3r-loop-payment-general-charges.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputsPaymentCharges.lean` | [et3r-outputs-payment-any-charge.md](language.d/et3r-outputs-payment-any-charge.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/OutsidePaymentCharges.lean` | [et3r-outside-payment-any-charge.md](language.d/et3r-outside-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean` | [et3r-pass-payment-any-charge.md](language.d/et3r-pass-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
@@ -302,12 +304,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | [et3r-rank-closed-loops.md](language.d/et3r-rank-closed-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean` | [et3r-rank-closed-nested-builtin-lift.md](language.d/et3r-rank-closed-nested-builtin-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean` | [et3r-rank-closed-nested-call-lift.md](language.d/et3r-rank-closed-nested-call-lift.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean` | [et3r-rank-closed-nested-ordinary-outside.md](language.d/et3r-rank-closed-nested-ordinary-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutsideOrdinary.lean` | [et3r-rank-closed-ordinary-outside.md](language.d/et3r-rank-closed-ordinary-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean` | [et3r-rank-closed-output-codings.md](language.d/et3r-rank-closed-output-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputsPayment.lean` | [et3r-rank-closed-outputs-payment.md](language.d/et3r-rank-closed-outputs-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutsidePayment.lean` | [et3r-rank-closed-outside-payment.md](language.d/et3r-rank-closed-outside-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassCodings.lean` | [et3r-rank-closed-pass-codings-rest.md](language.d/et3r-rank-closed-pass-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPayment.lean` | [et3r-rank-closed-pass-payment.md](language.d/et3r-rank-closed-pass-payment.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean` | [et3r-rank-closed-scoped-entry-route.md](language.d/et3r-rank-closed-scoped-entry-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean` | [et3r-rank-closed-slice-codings-rest.md](language.d/et3r-rank-closed-slice-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean` | [et3r-rank-closed-slice-decode-costs.md](language.d/et3r-rank-closed-slice-decode-costs.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCasesV2.lean` | [et3r-rank-closed-stmt-cases-general-order.md](language.d/et3r-rank-closed-stmt-cases-general-order.md) |  |
@@ -337,8 +341,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/StmtDecreases/ArgCount.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Value.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Call.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
+| `Correctness/Elab/KnotStable/StmtDecreases/Assign.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
+| `Correctness/Elab/KnotStable/StmtDecreases/Tuple.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean` | [et3r-stmt-own-any-charge.md](language.d/et3r-stmt-own-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralCharges.lean` | [et3r-stmt-structural-any-charge.md](language.d/et3r-stmt-structural-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean` | [et3r-tail-declared-payment-any-charge.md](language.d/et3r-tail-declared-payment-any-charge.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TailDispatchPaymentCharges.lean` | [et3r-tail-dispatch-payment-any-charge.md](language.d/et3r-tail-dispatch-payment-any-charge.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean` | [et3r-tail-preparation-payment-any-charge.md](language.d/et3r-tail-preparation-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
 | `Examples/ElabTotal/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TryPushPaymentCharges.lean` | [et3r-try-push-payment-any-charge.md](language.d/et3r-try-push-payment-any-charge.md) |  |
@@ -439,6 +448,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/IntrinsicSession/Laws/Structure.lean` | [laws-structure.md](language.d/laws-structure.md) |  |
 | `Solidity/Examples/IntrinsicSession/Laws/Structure.lean` | [laws-structure.md](language.d/laws-structure.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Layout.lean` | [layout.md](language.d/layout.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean` | [loop-payment-charged-slice.md](language.d/loop-payment-charged-slice.md) |  |
 | `Examples/ElabTotal/Lower.lean` | [lower.md](language.d/lower.md) |  |
 | `Solidity/Correctness/Elab/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
 | `Solidity/Examples/ElabTotal/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
