@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralCharges.decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralCharges.landed_decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralCharges.sliced_codings": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralCharges.sliced_decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
