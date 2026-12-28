@@ -9,14 +9,13 @@ import Solidity.Yul.Views.MemoryScalarCodec
 /-!
 # Total specifications of `EncodePackedLength` and `Bytes32Cast`
 
-The ports of `Examples/Benchmark/Bytes/` with total specifications, each with `requires true`,
-and laws of the Source semantics' packed encoder (`Source.encodeVals`) and casts
-(`Source.convExplicitVal`).  The contracts store nothing, so every frame formula is `true`.
+Total specifications with `requires true` and frame `true` for the two stateless benchmark ports,
+with laws for the Source packed encoder and casts.
 
 * `encodePacked_length`: the packed length of static value types is the sum of their widths.
   It excludes functions (`externalFn_stuck`) and newtypes (`udvt_padded`).
-* `documented_total` (18) and `packedValues_total` (5), by symbolic execution, where the
-  elaborator has folded the widths; `packedValues_encoded`: the encoder's length is that 5.
+* `documented_total` (18) and `packedValues_total` (5). For `packedValues_encoded`, symbolic
+  execution checks the folded width sum and the encoder law identifies it with the byte count.
 * `packedValues_injective`, and `dynamic_collision`: not so with `bytes` arguments.
 * The casts are inverse, so injective, on the Source semantics' bytes (`uint_bytes_uint`,
   `bytes_uint_bytes`, `toBytes32_injective`, `toUint256_injective`), and at the calls
@@ -225,15 +224,14 @@ theorem documented_total :
   refine ⟨FunContract.ofValid' (args := call_part% 0 documentedCall) ?_, fun _ h => absurd trivial h⟩
   sol_symex; sol_decide
 
-/-- `uint256(a)` of an `int` is its two's complement word: it never reverts. -/
+/-- Casting a local `int` to `uint256` evaluates successfully. -/
 theorem toUint_ok {C : Contract} {Γ : Ctx} (σ : State C Γ) (i : Idx Γ (.val .int)) :
     ∃ d, (Val.unop .toUint rfl rfl (.simple (.local i)) : Val C Γ .uint).evalT σ = .ok d := by
   obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp
     (Solidity.Decide.toUint_isSome rfl ((Simple.local i : Simple C Γ .int).evalT σ))
   exact ⟨d, congrArg TRes.ofOpt hd⟩
 
-/-- `T x = v; P` at the diamond, `v` a value that never reverts: the contract from `P` at
-every value of `x`.  (`sol_decide` leaves `⟨ uint u = uint(a); ⟩ true` open at an `int a`.) -/
+/-- Prepend a successful local initializer to a diamond contract. -/
 theorem contract_declThen {C : Contract} {Γ Γ' rs ps Γf : Ctx} {ret : CallRet Γ rs Γ'}
     {p : PrimTy} {x : Var} {v : Val C (rs ++ ps) p} {P : Prog C (.val p :: (rs ++ ps)) Γf}
     {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))} (ψ : Fml C Γf)
@@ -276,7 +274,7 @@ abbrev lengthSpec (k : Nat) (h : PrimTy.uint.inRange k = true) : Prop :=
     cdlIn![int se1, uint se2, uint se3]{ true } (returns k h)
     cdlIn![int se1, uint se2, uint se3, old, oldNet, uint n]{ true }
 
-/-- The three widths determine the same length for every Source input and calculus call. -/
+/-- Use the encoder's length equality in the calculus postcondition. -/
 private theorem packedValues_spec_length {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
     (a : Source.Val E.layout (.int int16)) (b : Source.Val E.layout bytes1)
     (c : Source.Val E.layout (.int uint16)) :
@@ -284,16 +282,25 @@ private theorem packedValues_spec_length {E : Source.Env} {Γ : Source.RCtx} (F 
       lengthSpec bs.length h := by
   obtain ⟨bs, hl, he⟩ := encodePacked_length (Γ := Γ) F n
     (τs := [.int int16, bytes1, .int uint16]) (by simp [packedValue]) (args a b c)
-  refine ⟨bs, he, hl, ?_⟩
-  rw [show bs.length = 5 from hl]
-  refine ⟨rfl, ?_⟩
-  refine ⟨contract_declThen (.eq (.pvV (.there <| .there <| .there <| .there <| .there <| .there <|
-    .there <| .there <| .there <| .there <| .there .here)) (.app0 (.lit (PrimTy.ofLit (p := .uint) 5 rfl))))
+  let width := ([.int int16, bytes1, .int uint16].map Source.STy.packedWidth).sum
+  have folded : width = 5 := rfl
+  have hr : PrimTy.uint.inRange bs.length = true := by rw [show bs.length = 5 from hl]; rfl
+  let retIdx := Idx.ext (t := .val .uint) .here (call_part% 2 packedValuesCall).ext
+  refine ⟨bs, he, hl, hr, contract_declThen
+    (.eq (.pvV retIdx) (.app0 (.lit (PrimTy.ofLit (p := .uint) 5 rfl))))
     (fun σ => toUint_ok σ _) ?_ ?_, fun _ h => absurd trivial h⟩
-  · refine valid_locals (a := .user "a") (b := .user "b") (c := .user "c") (n := .user "n")
-      (w := .user "w") ?_
+  case refine_2 =>
+    intro _ _ τ h
+    refine ⟨(holds_eq_pvV_lit _ .here (PrimTy.ofLit .uint bs.length hr)).mpr ?_, trivial⟩
+    change TEnv.get .here (TEnv.drop (call_part% 2 packedValuesCall).ext τ.env) = _
+    rw [← TEnv.get_ext_drop]
+    exact ((holds_eq_pvV_lit _ retIdx _).mp h).trans (Subtype.ext
+      (congrArg Int.ofNat (folded.symm.trans hl.symm)))
+  case refine_1 =>
+    clear hr folded width hl he bs a b c F n
+    refine valid_locals (a := .user "a") (b := .user "b") (c := .user "c") (n := .user "n") (w := .user "w") ?_
+    dsimp [retIdx]
     sol_symex; sol_decide
-  · exact fun _ _ _ h => ⟨h, trivial⟩
 
 /-- `packedValues` returns 5 for every choice of argument words. -/
 theorem packedValues_total :
@@ -301,16 +308,13 @@ theorem packedValues_total :
       cdlIn![int se1, uint se2, uint se3]{ true }
       cdlIn![int se1, uint se2, uint se3, old, oldNet, uint n]{ n = 5 }
       cdlIn![int se1, uint se2, uint se3, old, oldNet, uint n]{ true } := by
-  -- One instance suffices because the postcondition is independent of the inputs.
   obtain ⟨bs, _, hl, hs⟩ := packedValues_spec_length (E := ⟨[]⟩) (Γ := [])
     {this := 0, sender := 0, value := 0, static := false, contract := ""} 0
     (.int 0 (by decide)) (.fixedBytes [0] rfl) (.int 0 (by decide))
   rw [hl] at hs
   exact hs.choose_spec
 
-/-- **The returned length is the encoder's**: for any arguments of the three types the Source
-encoder returns bytes, `encodePacked_length` gives their number, and `packedValues` returns
-that number.  The two meet at the length only: the call's arguments are its own. -/
+/-- For every typed Source argument triple, the calculus contract returns the encoder's length. -/
 theorem packedValues_encoded {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
     (a : Source.Val E.layout (.int int16)) (b : Source.Val E.layout bytes1)
     (c : Source.Val E.layout (.int uint16)) :
@@ -419,8 +423,6 @@ theorem bytesRoundTrip_total :
       sameWord
       cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call bytesRoundTripCall
 
-/-! In each of these the first call is by its total specification, a second one by its body. -/
-
 def toUint256_toBytes32Call : Fml Bytes32Cast [] :=
   dl!{ ⟨ b = toBytes32(x); y = toUint256(b); ⟩ y == x }
 
@@ -493,5 +495,4 @@ end Bytes32Cast
 #guard_msgs (whitespace := lax) in #print axioms Bytes32Cast.toBytes32_apart
 /-- info: 'Solidity.Examples.TotalSpecs.PackedBytes.Bytes32Cast.toUint256_apart' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Bytes32Cast.toUint256_apart
-
 end Solidity.Examples.TotalSpecs.PackedBytes
