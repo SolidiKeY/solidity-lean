@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Panic/Preimages/Failure.lean:Solidity.Correctness.Panic.Preimages.listed_passes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

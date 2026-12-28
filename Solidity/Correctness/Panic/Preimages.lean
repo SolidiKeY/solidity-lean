@@ -1,12 +1,11 @@
 import Solidity.Correctness.Panic.Preimages.Checks
-import Solidity.Correctness.Panic.Preimages.Passes
+import Solidity.Correctness.Panic.Preimages.Failure
 
 /-!
 # The storage preimages of a panic-carrying run
 
-The preimages of one body on success, and the storages a body passes through. No field of
-`IntrinsicSession.Laws` is served yet: what remains is that the storages a body passes through
-are listed also when it fails, and the same for the frames `SessionLaw.call` and `create`.
+The preimages of one body, whether it completes or fails. No field of `IntrinsicSession.Laws`
+is served yet: what remains is the same for the frames `SessionLaw.call` and `create`.
 
 ## Is a second replay needed?
 
@@ -26,6 +25,8 @@ is a body whose panic handler writes `m[1]`, where the current observer lists no
 * `Passes.lean`: `passes`, the storages a run goes through, also in a callee or handler that
   fails. It excludes the turns of a loop that never ends.
   `passes_last` includes the final storage of a completed body.
+* `Failure.lean`: `listed_passes`, every storage a body passes through differs from the first one
+  only in listed words, whatever the outcome.
 * `Replay.lean`: `Replay.program`, the current observer with the results of the panic-carrying
   run, panics erased to reverts. Every statement reuses the current observer's step, except that
   a caught call of the contract's own function takes the panic-carrying dispatch, and a loop has
@@ -35,7 +36,8 @@ is a body whose panic handler writes `m[1]`, where the current observer lists no
 
 `Listed` is about words that change; it says nothing about a write that leaves its word as it
 was. A word is a primitive or the length of a dynamic array that a path reaches; cells the
-storage keeps past an array's length are included.
+storage keeps past an array's length are included. The turns of a loop that never ends are not
+listed.
 -/
 
 namespace Solidity.Correctness.Panic.Preimages
