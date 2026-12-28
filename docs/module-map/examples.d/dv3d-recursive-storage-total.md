@@ -1,0 +1,1 @@
+| `Examples/TotalRecursion/StorageEffect.lean` | A measured recursion that adds to a state variable at each level: its contract over `old`, a strict `.ok` run with the sum, and the revert without the overflow condition. |
