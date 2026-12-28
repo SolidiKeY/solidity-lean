@@ -68,7 +68,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_view_word": [
+ "Solidity/Examples/MutationKills/FrontendDeclarations.lean:Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_readOnly_type": [
   "Classical.choice",
   "Quot.sound",
   "propext"

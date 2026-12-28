@@ -3,7 +3,7 @@ import Solidity.Frontend.SolcJson.Contract
 /-!
 # Mutation kills: readers of solc declarations
 
-Each check states a value of a reader of `Frontend/SolcJson/Contract.lean` or
+The mutation checks state values of readers in `Frontend/SolcJson/Contract.lean` or
 `Frontend/SolcJson/Getters.lean` that changes under a one-change mutant of it, although the
 modules rechecked under that mutant still passed. The mutant of the order of the declarations
 is the exception: under it `Examples/Tactics/Inheritance.lean` ran out of memory without
@@ -12,9 +12,8 @@ compiled code, mostly because the reader splits strings or walks JSON through a 
 function, which the kernel does not reduce. The inputs are hand-written JSON, not solc
 output, and each check concerns the inputs it names only.
 
-`writingCall_of_view_word` is a defect of the original, not a mutant: a word `view` or
-`pure` in the callee's type, such as that of a callback parameter, hides a writing call.
-The flag it computes is reported by the importer; no verdict is known to depend on it.
+The `writingCall` controls also check the callee's outer mutability using
+`writingCall_of_readOnly_type` and JSON regressions for nested function types.
 -/
 
 namespace Solidity.Examples.MutationKills.FrontendDeclarations
@@ -111,22 +110,18 @@ private def ext (type : String) : Json := node "MemberAccess"
 #guard writingCall (node "MemberAccess" [("memberName", .str "delegatecall")])
 #guard writingCall (node "MemberAccess" [("memberName", .str "call")])
 
-/-- **Defect of `writingCall`.** An external call reads as non-writing as soon as the word
-`view` or `pure` occurs in the callee's type: the mutability is not told apart from that
-of a function type among the parameters or results. The last hypothesis says that the
-nodes below the call hold no call, no `try` and no member named `call` or `delegatecall`. -/
-theorem writingCall_of_view_word {f e : Json} {rest : List Json} {w : String}
+/-- A read-only callee type keeps the importer from flagging the root call
+as writing. The remaining nodes contain no candidate writing site. -/
+theorem writingCall_of_readOnly_type {f e : Json} {rest : List Json}
     (hn : J.nodes f = f :: rest) (hf : J.kind f = "FunctionCall")
     (he : J.opt f "expression" = some e)
-    (hw : w = "view" ∨ w = "pure") (hv : w ∈ (J.tyStr e).splitOn " ")
+    (readOnly : callTypeReadOnly (J.tyStr e) = true)
     (hr : ∀ n ∈ rest, J.kind n ≠ "TryStatement" ∧ J.kind n ≠ "FunctionCall" ∧
       (J.str? n "memberName").getD "" ∉ ["call", "delegatecall"]) :
     writingCall f = false := by
-  have hv' : ((J.tyStr e).splitOn " ").any (fun w => w == "pure" || w == "view") = true :=
-    List.any_eq_true.mpr ⟨w, hv, by rcases hw with rfl | rfl <;> decide⟩
   unfold writingCall
   rw [hn, List.any_cons, Bool.or_eq_false_iff]
-  refine ⟨by simp [hf, he, hv', -List.any_eq_true], List.any_eq_false.mpr fun n h => ?_⟩
+  refine ⟨by simp [hf, he, readOnly], List.any_eq_false.mpr fun n h => ?_⟩
   obtain ⟨h1, h2, h3⟩ := hr n h
   simp_all
 
@@ -138,13 +133,29 @@ private def memberCall (type : String) : Json := node "FunctionCall"
       ("typeDescriptions", typed type)]),
     ("arguments", .arr #[lit "1"])]
 
--- The first two callees are not `view` themselves, so their calls may write like the third.
-#guard !writingCall (memberCall "function (function () view external) external")
-#guard !writingCall (memberCall "function () external returns (function () view external)")
+/-- Use a function-value callee so only the `TryStatement` branch can flag the call. -/
+private def tryCall (type : String) : Json :=
+  node "TryStatement" [("externalCall",
+    call (node "Identifier" [("typeDescriptions", typed type)]))]
+
+-- A callback or returned function can be read-only even when the callee itself may write.
+#guard writingCall (memberCall "function (function () view external) external")
+#guard writingCall (memberCall "function () external returns (function () view external)")
+#guard writingCall (tryCall "function (function () view external) external")
 #guard writingCall (memberCall "function (uint256) external")
--- The `try` clause tests the same words.
+
+-- The outer qualifier decides both for direct calls and for try.
+#guard !writingCall (memberCall "function () pure external")
+#guard !writingCall (tryCall "function (function () external) view external")
+#guard !writingCall (tryCall "function () pure external returns (function () external)")
+
+-- solc's library delegate-call types can omit the visibility marker.
 #guard !writingCall (node "TryStatement" [("externalCall",
-  memberCall "function (function () view external) external")])
+  memberCall "function (uint256,bool) view returns (uint256)")])
+
+-- An unbalanced type cannot establish read-only mutability.
+#guard writingCall (memberCall "function () view external returns (uint256")
+#guard writingCall (tryCall "function () view external returns (uint256")
 
 /-! ## Reachability and inheritance -/
 
@@ -328,11 +339,11 @@ end Solidity.Examples.MutationKills.FrontendDeclarations
 /-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_assignable' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_assignable
 /--
-info: 'Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_view_word' depends on axioms: [propext,
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_readOnly_type' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_view_word
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_readOnly_type
 /-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.reach_out_of_fuel' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.reach_out_of_fuel
 /-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.checkedReach_cycle' does not depend on any axioms -/
