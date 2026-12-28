@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RefinedPotential.lean:Solidity.ElabKnotLaws.RankClosed.RefinedPotential.nested_refined_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RefinedPotential.lean:Solidity.ElabKnotLaws.RankClosed.RefinedPotential.refined_tailBoundsV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RefinedPotential.lean:Solidity.ElabKnotLaws.RankClosed.RefinedPotential.residuals_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RefinedPotential.lean:Solidity.ElabKnotLaws.RankClosed.RefinedPotential.stmtBounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
