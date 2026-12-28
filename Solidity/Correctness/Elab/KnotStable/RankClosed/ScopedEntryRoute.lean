@@ -14,10 +14,11 @@ counts the calls of undeclared encoders (`CallCodings.coding`).
 
 * `ScopedBounds Q G p`: the inequalities of `BuiltinBoundsV2` for relations that read the scope, for
   a potential in any well-founded type. Its two instances are `MemberScoped` and `EarlyScoped`.
-  Operands, named constructions and every generated statement but those of the hashes are asked in
-  every scope. The encoding `ecrecover` requests, the statements of the four hashes, and all that
-  `erc7201` and `#bytesPrefix<n>` request or generate are asked where the scope does not declare the
-  called name. The landed bounds imply both (`MemberScoped.of_bounds`, `EarlyScoped.of_bounds`).
+  Operands, named constructions, and the generated statements other than those of the hashes and the
+  byte prefixes are asked in every scope. The encoding `ecrecover` requests, the statements of the
+  four hashes, and, beside the operand, all that `erc7201` and `#bytesPrefix<n>` request or generate
+  are asked where the scope does not declare the called name. The landed bounds imply both
+  (`MemberScoped.of_bounds`, `EarlyScoped.of_bounds`).
 * `hash_below`, `early_below`, `genericCall_of_routes`, `callEntry_of_routes`, `hoistEntryBelow`: the
   entry route of `HoistBuiltinDecreases` and `RankCompose` from the scoped bounds, in any transitive
   order. `OpenRoutes` is unchanged. No case needed one of these built-in inequalities at a
@@ -32,11 +33,15 @@ nothing here proves `Solidity.Goals.elabKernelTotal`. The plan steps that are to
 
 * `ScopedOpen.bounds`, `ScopedOpen.early`: `et3r-rank-closed-leading-count` and the payment steps
   supply the parts;
-* `ScopedOpen.outputs`, `routes`, `stmt`: the steps `RankCompose` names for the same fields of
-  `RankOpen`; for the field `slices` of `routes`, `et3r-rank-closed-builtin-routes` through
-  `sliceEntry_below`;
+* `ScopedOpen.outputs`: `OutputsPayment.outputsWithin_kept` has it at the measured knot of every rank,
+  for the relation `Kept C`; `et3r-rank-open-discharge` is to use it or a relation of its own;
+* `ScopedOpen.routes`, `ScopedOpen.stmt`: the steps `RankCompose` names for these fields of
+  `RankOpen`. For `routes.slices`, `et3r-rank-closed-builtin-routes` uses `sliceEntry_below` and
+  owes its premise on `SliceRequest` and `SliceGenerated`;
 * `et3r-rank-open-discharge` composes the parts to `ScopedOpen`;
-* `outside`, `declared`, `record`, `call`: as in `Dispatch` and `RankCompose`, untouched here.
+* `outside`: `RankClosed.outsideAgree` has it at `RankPotential.potential` only, and only for fresh
+  names that never spell `#callValue`; `declared`: `DeclaredCallValue.declaredCallValue` at that
+  potential only; `record` and `call`: no step yet, as `RankCompose` says.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute
 open Semantics ElabV2 ElabAgree ElabAgree.HoistConditional ElabAgree.HoistBuiltinDecreases
@@ -246,13 +251,6 @@ theorem early_below (trans : Transitive α) (B : MemberScoped C R p) (E : EarlyS
     exact hoist_reached trans B out
       (E.request sc (.call "erc7201" [a]) _ ⟨fun _ => builtin, .erc7201 a⟩) st memo site reached
 
-omit [FreshNames] in
-private theorem of_ite {c P Q : Prop} [Decidable c] (yes : c → P) (no : ¬c → Q) :
-    if c then P else Q := by
-  split
-  · exact yes ‹_›
-  · exact no ‹_›
-
 /-- `RankCompose.genericCall_of_routes` from the scoped bounds. -/
 theorem genericCall_of_routes (trans : Transitive α) (B : MemberScoped C R p)
     (E : EarlyScoped R p) {k : DecodeKnot C} (out : OutputsWithin R k) (routes : OpenRoutes C p k)
@@ -263,7 +261,7 @@ theorem genericCall_of_routes (trans : Transitive α) (B : MemberScoped C R p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo := by
   have tail := routes.tail f args sc st memo generic literal
   unfold GenericCallBelow
-  refine of_ite (fun builtin => ?_) fun shadowed =>
+  refine iteInduction (motive := id) (fun builtin => ?_) fun shadowed =>
     tail (by rw [Bool.eq_false_iff.mpr shadowed, Bool.false_and])
   have low := early_below trans B E out f args sc st memo builtin
   have rest : (f.startsWith "#bytesPrefix" || f == "erc7201") = false →
@@ -287,8 +285,8 @@ theorem genericCall_of_routes (trans : Transitive α) (B : MemberScoped C R p)
     subst name
     exact hash_below trans B out kind args sc st memo builtin
   | none =>
-    refine of_ite (routes.encoding f args sc st memo builtin) fun encoder =>
-      of_ite (routes.decode f args sc st memo builtin) fun decoder => tail ?_
+    refine iteInduction (motive := id) (routes.encoding f args sc st memo builtin) fun encoder =>
+      iteInduction (motive := id) (routes.decode f args sc st memo builtin) fun decoder => tail ?_
     simp only [Bool.not_eq_true, Bool.or_eq_false_iff] at encoder decoder
     simp only [rest, isHashName, named, Option.isSome_none, encoder,
       decoder, Bool.or_false, Bool.and_false]
@@ -433,7 +431,8 @@ theorem stable_of_outsideAgree (o : ScopedOpen C R p) (trans : Transitive α)
 
 omit [FreshNames] in
 /-- **The public goal conditionally**, as `RankClosed.elabKernelTotal_of_outsideAgree` with
-`ScopedOpen` in place of `RankOpen`. No hypothesis is proved here. -/
+`ScopedOpen` in place of `RankOpen`. No hypothesis is proved here; as there, the case of a fresh name
+that is `#callValue` is open. -/
 theorem elabKernelTotal_of_outsideAgree (trans : Transitive α)
     (p : Contract → Call → ElabScope → α)
     (R : ∀ [FreshNames], Contract → RawExpr → RawExpr → Prop)
