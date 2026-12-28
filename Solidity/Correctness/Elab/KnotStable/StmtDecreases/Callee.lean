@@ -1,8 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
 
-/-! The shape of a `transfer` callee through the passes: a member stays one, an
-external function so named becomes its packed value, and an operation stays
-neither a member nor a name. -/
+/-! Track the shape of `transfer`, `push`, and `pop` callees through preprocessing.
+The function pass can pack an external member into a binary expression. Later
+proofs use the resulting field or binary-expression shape. -/
 
 namespace Solidity.ElabAgree.StmtDecreases
 
@@ -27,7 +27,8 @@ theorem orderNamed_field {funs : List (Name × FunDecl)} {e w : RawExpr} {m : St
 /-- The members a statement calls on their receiver. -/
 def Member (m : String) : Prop := m = "transfer" ∨ m = "push" ∨ m = "pop"
 
-/-- A receiver's member, or the packed value of an external function so named. -/
+/-- A field named `m` on any receiver, or a binary expression with any operator
+and operands. -/
 def MemberCallee (m : String) (w : RawExpr) : Prop := (∃ e, w = .field e m) ∨ ∃ op a b, w = .binop op a b
 
 /-- An external member so named becomes its packed value. -/
@@ -83,8 +84,8 @@ theorem bytes_member {Γ : ECtx} {m : String} (own : Member m) {f : RawExpr} {as
        obtain ⟨_, _, eq⟩ := bind_ok h; cases eq; exact ⟨_, _, rfl, shape', fun _ _ => ⟨_, rfl⟩⟩)
     | (cases h; exact ⟨_, _, rfl, shape', one⟩)
 
-/-- A `transfer` member, or the packed value of an external function so named. -/
-def Callee (w : RawExpr) : Prop := (∃ e, w = .field e "transfer") ∨ ∃ op a b, w = .binop op a b
+/-- The field-or-binary-expression shape at `transfer`. -/
+def Callee (w : RawExpr) : Prop := MemberCallee "transfer" w
 
 /-- `fnPure_member` at `transfer`. -/
 theorem fnPure_callee {Γ : ECtx} {e w : RawExpr} (h : fnPure C Γ (.field e "transfer") = .ok w) : Callee w :=

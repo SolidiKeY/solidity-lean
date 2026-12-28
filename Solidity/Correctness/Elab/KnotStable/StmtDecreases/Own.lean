@@ -137,7 +137,8 @@ theorem arm_below (c : RawExpr) (t els : List RawStmt) (sc st memo)
   refine .bind (scope_below _ t sc _ _ fun s m => body s (.inl m)) fun _ _ _ _ => ?_
   exact .bind (scope_below _ els sc _ _ fun s m => body s (.inr m)) fun _ _ _ _ => .const _ _ _ _
 
-/-- `if (c) t else e`: the condition's requests, then the two branches' statements. -/
+/-- `if (c) t else e` first hoists the condition, including any generated statement
+callbacks covered by `Hoists`, then elaborates the two branches' statements. -/
 theorem ite_hoists (c : RawExpr) (t e : List RawStmt) (sc st memo)
     (own : ∀ c', Prepared C sc st.1 (.ite c t e) (.ite c' t e) → Hoists k B sc c')
     (body : ∀ s, s ∈ t ∨ s ∈ e → ∀ st memo, B ⟨.stmt s, {sc with top := false}, st, memo⟩) :
@@ -155,7 +156,9 @@ theorem ite_below (c : RawExpr) (t e : List RawStmt) (sc st memo)
     Below C k B (fun K => knotF C K (.stmt (.ite c t e))) sc st memo :=
   ite_hoists c t e sc st memo (fun _ h => quiet_hoists (own _ h)) body
 
-/-- `require(c);`: the condition's requests only. -/
+/-- `require(c);` takes its callbacks from hoisting the condition. For
+`require(flag = true)` with a mutable local `flag`, `Hoists` covers the generated
+assignment even though the condition contributes no ordinary call requests. -/
 theorem require_hoists (c : RawExpr) (sc st memo)
     (own : ∀ c', Prepared C sc st.1 (.require c) (.require c') → Hoists k B sc c') :
     Below C k B (fun K => knotF C K (.stmt (.require c))) sc st memo := by
@@ -171,7 +174,8 @@ theorem require_below (c : RawExpr) (sc st memo)
     Below C k B (fun K => knotF C K (.stmt (.require c))) sc st memo :=
   require_hoists c sc st memo (fun _ h => quiet_hoists (own _ h))
 
-/-- `assert(c);`: the condition's requests only. -/
+/-- `assert(c);` takes its callbacks from hoisting the condition. `Hoists` covers
+any generated statement callbacks within that hoist. -/
 theorem assert_hoists (c : RawExpr) (sc st memo)
     (own : ∀ c', Prepared C sc st.1 (.assert c) (.assert c') → Hoists k B sc c') :
     Below C k B (fun K => knotF C K (.stmt (.assert c))) sc st memo := by

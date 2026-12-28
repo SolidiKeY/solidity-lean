@@ -13,15 +13,8 @@ variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop
 
 /-- Hoisting a list requests what its elements do. -/
 theorem hoistArgs_below {sc} (as : List RawExpr) (h : ∀ a ∈ as, Hoists k B sc a) (st memo) :
-    Below C k B (fun K => hoistArgsWith C (callBodyRec C K).hoist as) sc st memo := by
-  induction as generalizing st memo with
-  | nil => exact .const (pure ([], [])) _ _ _
-  | cons a as ih =>
-    simp only [hoistArgsWith]
-    refine .bind (h a (by simp) _ _) fun v _ _ _ => ?_
-    refine .ite (fun _ => ?_) fun _ => ?_ <;>
-      exact .bind (.const _ _ _ _) fun _ _ _ _ =>
-        .bind (ih (fun b hb => h b (by simp [hb])) _ _) fun _ _ _ _ => .const _ _ _ _
+    Below C k B (fun K => hoistArgsWith C (callBodyRec C K).hoist as) sc st memo :=
+  hoistArgsWith_below (H := fun K => (callBodyRec C K).hoist) h st memo
 
 /-- The receiver first, then the arguments. -/
 theorem transferArgs_shape (e : RawExpr) (as : List RawExpr) (K : DecodeKnot C) :
@@ -105,8 +98,9 @@ local macro "transfer_rest" pass₁:ident own:ident : tactic => `(tactic|
         refine .bind (transfer_final _ _ _ _ _) fun _ _ _ _ => ?_
         target_finish)))
 
-/-- `e.transfer(as);`: the receiver's requests, then the arguments'; nothing where the
-passes pack the callee, as the statement is then refused. -/
+/-- `e.transfer(as);` hoists the receiver and then the arguments, including any
+generated statement callbacks covered by their `Hoists` certificates. If
+preprocessing packs the callee, the statement is refused without a callback. -/
 theorem transferArgs_below (e : RawExpr) (as : List RawExpr) (sc st memo)
     (own : ∀ e' as', Prepared C sc st.1 (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
       Hoists k B sc e' ∧ ∀ a ∈ as', Hoists k B sc a) :
@@ -145,7 +139,8 @@ theorem prepared_one {sc : ElabScope} {Γ : ECtx} {e e' a : RawExpr} {as' : List
   obtain ⟨_, args, eq⟩ := bind_ok h; cases eq
   exact mapM_one args
 
-/-- `e.transfer(a);`: the receiver's requests, then the amount's. -/
+/-- `e.transfer(a);` hoists the receiver before the amount. `Hoists` covers
+the callbacks within each hoist, including generated statements. -/
 theorem transfer_hoists (e a : RawExpr) (sc st memo)
     (own : ∀ e' a', Prepared C sc st.1 (.call (.field e "transfer") [a]) (.call (.field e' "transfer") [a']) →
       ∀ x, x = e' ∨ x = a' → Hoists k B sc x) :

@@ -1,7 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 
-/-! Lowered loops: the hoists of the condition and of the clauses, then the body.
-Production discards each of these hoists' output, so only their requests count. -/
+/-! Lowered loops hoist the condition and clauses before elaborating the body.
+Production refuses a nonempty hoisted program fragment. The `Hoists` premises
+cover the callbacks reached during these checks, including generated statements. -/
 
 namespace Solidity.ElabAgree.StmtDecreases
 

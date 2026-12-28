@@ -1,7 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
 
-/-! Computed revert data: the reason's hoists, then one memory local generated from
-what they return. -/
+/-! Callback bounds for revert data and computed `require` reasons. Reverting with
+a literal reason emits its error data directly. Other revert data is hoisted and
+can reuse a named memory path or require a fresh memory local. -/
 
 namespace Solidity.ElabAgree.StmtDecreases
 
@@ -17,7 +18,8 @@ def Held (k : DecodeKnot C) (B : DecodeSite → Prop) (T : String) (sc : ElabSco
   ∀ v st memo st' memo', (callBodyRec C k).hoist m sc st memo = .ok ((v, st'), memo') →
     ∀ x st memo, B ⟨.stmt (holder T x v.2), sc, st, memo⟩
 
-/-- Data already in a memory local is read there; other data is held first. -/
+/-- Reuse a name whose inferred expression is a memory path. Otherwise request a
+fresh `bytes memory` declaration. -/
 theorem abiMem_below (m : RawExpr) (sc st memo) (body : ∀ x st memo, B ⟨.stmt (holder "bytes" x m), sc, st, memo⟩) :
     Below C k B (fun K => (callBodyRec C K).abiMemBytes m) sc st memo := by
   change Below C k B (fun K => abiMemBytesWith C (fun s => K (.stmt s)) m) sc st memo
@@ -34,7 +36,8 @@ theorem abiMem_below (m : RawExpr) (sc st memo) (body : ∀ x st memo, B ⟨.stm
     · exact held _ _
   · exact held _ _
 
-/-- The arm of revert data: the holder only. -/
+/-- The final revert arm can request only a fresh holder. A literal reason emits
+its error data directly, and the memory path can reuse an existing holder. -/
 theorem revertData_final {w : RawExpr → RawStmt} (form : w = .revertReason ∨ w = .revertRaw) (m : RawExpr)
     (sc st memo) (body : ∀ x st memo, B ⟨.stmt (holder "bytes" x m), sc, st, memo⟩) :
     Below C k B (fun K => (callBodyRec C K).elabStmt1 (w m)) sc st memo := by
@@ -49,8 +52,9 @@ theorem revertData_final {w : RawExpr → RawStmt} (form : w = .revertReason ∨
       | refine .bind (abiMem_below m sc _ _ body) fun _ _ _ _ => ?_
       | split
 
-/-- The data is hoisted, unless it is the literal reason of a `revert`; the final
-arm of what is left reaches the holder only. -/
+/-- Hoist the data and certify the final arm, including a fresh holder if needed.
+A literal `revertReason` skips the hoist and holder. `revertRaw` takes the hoist
+path even for a literal. -/
 theorem revertData_hoist {w : RawExpr → RawStmt} (form : w = .revertReason ∨ w = .revertRaw) (m : RawExpr)
     {sc} (hoists : Hoists k B sc m) (held : Held k B "bytes" sc m)
     (G : DecodeKnot C → SProg C × RawStmt → ElabM (SProg C)) (st memo)
@@ -66,25 +70,18 @@ theorem revertData_hoist {w : RawExpr → RawStmt} (form : w = .revertReason ∨
     unfold hoistStmtWith <;> dsimp only
   · by_cases lit : m.bytesLit?.isSome = true
     · simp only [if_pos lit, pure_bind]
-      refine tail _ _ _ _ fun st memo => ?_
-      obtain ⟨bs, eq⟩ := Option.isSome_iff_exists.mp lit
-      refine .transfer (fun K => by rw [StmtConditional.statementFinal_eq]) ?_
-      unfold elabStmt1With; dsimp only; rw [eq]; exact .const _ _ _ _
+      exact tail _ _ _ _ (revertReason_final lit sc)
     · simp only [if_neg lit]; exact computed _ _
   · exact computed _ _
 
-/-- `revert(s);` and raw revert data: the data's requests, then its holder. -/
+/-- Certify `revert(s);` and raw revert data. The computed-data path can request
+hoists and a fresh holder. -/
 theorem revertData_below {w : RawExpr → RawStmt} (form : w = .revertReason ∨ w = .revertRaw) (m : RawExpr)
     (sc st memo) (own : ∀ m', Prepared C sc st.1 (w m) (w m') → Hoists k B sc m' ∧ Held k B "bytes" sc m') :
     Below C k B (fun K => knotF C K (.stmt (w m))) sc st memo := by
   have shape := form
   rcases form with rfl | rfl
-  all_goals
-    refine .transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) rfl _ _) ?_
-    unfold elabStmtPWith
-    repeat' first
-      | check_stage
-      | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))
+  all_goals single_preprocess
   all_goals
     obtain ⟨hoists, held⟩ := own _ own_recorded
     refine revertData_hoist shape _ hoists held _ _ _ fun _ _ _ _ final => ?_
@@ -94,7 +91,7 @@ theorem revertData_below {w : RawExpr → RawStmt} (form : w = .revertReason ∨
     target_finish
 
 /-- With a computed reason, the condition, the reason and its holder come first;
-the statement then reads the holder. -/
+the generated failure arm reads the holder. -/
 theorem requireHeld_hoist (c m : RawExpr) {sc} (lit : m.bytesLit? = none) (hc : Hoists k B sc c)
     (hm : Hoists k B sc m) (held : Held k B "string" sc m)
     (G : DecodeKnot C → SProg C × RawStmt → ElabM (SProg C)) (st memo)
@@ -116,14 +113,10 @@ theorem requireHeld_hoist (c m : RawExpr) {sc} (lit : m.bytesLit? = none) (hc : 
 /-- After the passes: the hoists, the holder and the generated revert that reads it. -/
 scoped macro "held_finish " lit:ident hc:ident hm:ident held:ident body:ident : tactic => `(tactic|
   (refine requireHeld_hoist _ _ $lit $hc $hm $held _ _ _ fun _ _ _ _ _ => ?_
-   refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-   refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-   refine .bind (.transfer (G := fun K => (callBodyRec _ K).elabStmt1 (.ite _ [] [.revertReason _]))
-     (fun K => by rw [StmtConditional.statementFinal_eq]; rfl) (reject_below _ _ _ _ _ ($body _))) fun _ _ _ _ => ?_
-   target_finish))
+   require_reason_finish ($body _)))
 
 /-- `require(c, s);` at a computed `s`: the condition's hoists, the reason's, its
-holder, and the generated revert that reads the holder. -/
+holder, and the generated failure arm that reads the holder. -/
 theorem requireHeld_below (c m : RawExpr) (sc st memo)
     (own : ∀ c' m', Prepared C sc st.1 (.requireReason c m) (.requireReason c' m') →
       m'.bytesLit? = none ∧ Hoists k B sc c' ∧ Hoists k B sc m' ∧ Held k B "string" sc m')

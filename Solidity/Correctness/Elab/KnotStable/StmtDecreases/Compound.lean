@@ -1,6 +1,9 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 
-/-! Checked compound assignments: the value's requests, then the target's. -/
+/-! The preparation of `.opAssign` and `.pushOpAssign` hoists the value before
+the target. The `Hoists` certificates cover callbacks in both hoists, including
+generated statements. For the final arm of `.opAssign op`, `compound_arm`
+shows it adds no callback when `op.hasCompoundAssign = true`. -/
 
 namespace Solidity.ElabAgree.StmtDecreases
 
@@ -8,7 +11,7 @@ open ElabV2
 
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 
-/-- The final arm of a checked compound assignment calls nothing. -/
+/-- The final arm of `.opAssign op` makes no callback when `op.hasCompoundAssign = true`. -/
 theorem compound_arm (op : BinOp) (l r : RawExpr) (sc st memo)
     (compound : op.hasCompoundAssign = true) :
     Below C k B (fun K => elabStmt1With C (callBodyRec C K) (.opAssign op l r)) sc st memo := by
@@ -46,7 +49,7 @@ theorem pair_hoist {w : RawExpr → RawExpr → RawStmt} (op : BinOp)
   pair_hoists op form l r (quiet_hoists ⟨ql, fun e he => req e (by simp [he])⟩)
     (quiet_hoists ⟨qr, fun e he => req e (by simp [he])⟩) G st memo tail
 
-/-- `l op= r;` for an operation with its own compound form. -/
+/-- `l op= r;` when `op.hasCompoundAssign = true`. -/
 theorem opAssign_hoists (op : BinOp) (l r : RawExpr) (sc st memo)
     (compound : op.hasCompoundAssign = true)
     (own : ∀ l' r', Prepared C sc st.1 (.opAssign op l r) (.opAssign op l' r') →

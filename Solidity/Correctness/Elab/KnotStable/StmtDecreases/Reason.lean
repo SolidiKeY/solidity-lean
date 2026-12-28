@@ -10,7 +10,7 @@ open Semantics ElabV2
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 
 /-- The one-expression passes, also past composed checks. -/
-local macro "single_preprocess" : tactic => `(tactic|
+scoped macro "single_preprocess" : tactic => `(tactic|
   (refine .transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) rfl _ _) ?_
    unfold elabStmtPWith
    repeat' first
@@ -29,6 +29,16 @@ theorem revertReason_shape {m : RawExpr} (lit : m.bytesLit?.isSome = true) (K : 
     (callBodyRec C K).hoistStmt (.revertReason m) = pure ([], .revertReason m) := by
   rw [StmtConditional.statementPrepare_eq]; unfold hoistStmtWith; dsimp only; rw [if_pos lit]
 
+/-- The final arm emits a literal reason directly. -/
+theorem revertReason_final {m : RawExpr} (lit : m.bytesLit?.isSome = true) (sc st memo) :
+    Below C k B (fun K => (callBodyRec C K).elabStmt1 (.revertReason m)) sc st memo := by
+  obtain ⟨bs, eq⟩ := Option.isSome_iff_exists.mp lit
+  refine .transfer (fun K => by rw [StmtConditional.statementFinal_eq]) ?_
+  unfold elabStmt1With
+  dsimp only
+  rw [eq]
+  exact .const _ _ _ _
+
 /-- `revert(s);` at a literal `s`: no callback. -/
 theorem revertReason_below (m : RawExpr) (sc st memo)
     (literal : ∀ m', Prepared C sc st.1 (.revertReason m) (.revertReason m') → m'.bytesLit?.isSome = true) :
@@ -38,10 +48,7 @@ theorem revertReason_below (m : RawExpr) (sc st memo)
     have lit := literal _ own_recorded
     simp only [revertReason_shape lit, pure_bind]
     refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-    refine .bind (.transfer (G := fun _ => (callBodyRec C k).elabStmt1 (.revertReason _)) (fun K => by
-      obtain ⟨bs, eq⟩ := Option.isSome_iff_exists.mp lit
-      rw [StmtConditional.statementFinal_eq, StmtConditional.statementFinal_eq]
-      unfold elabStmt1With; dsimp only; rw [eq]) (.const _ _ _ _)) fun _ _ _ _ => ?_
+    refine .bind (revertReason_final lit _ _ _) fun _ _ _ _ => ?_
     target_finish
 
 /-- `requireMsg_below` for any hoist of the condition. -/
@@ -95,14 +102,18 @@ theorem requireReason_hoist (c m : RawExpr) (lit : m.bytesLit?.isSome = true) (h
     Below C k B (fun K => (callBodyRec C K).hoistStmt (.requireReason c m) >>= G K) sc st memo :=
   requireReason_hoist_any c m lit (quiet_hoists ⟨hq, h⟩) G st memo tail
 
-/-- The stages from the hoists on, at a literal reason. -/
-scoped macro "literal_finish " lit:ident hoists:ident body:term:max : tactic => `(tactic|
-  (refine requireReason_hoist_any _ _ $lit $hoists _ _ _ fun _ _ _ _ => ?_
-   refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
+/-- After hoisting a reason, certify the generated revert and finish the statement. -/
+scoped macro "require_reason_finish " body:term:max : tactic => `(tactic|
+  (refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
    refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
    refine .bind (.transfer (G := fun K => (callBodyRec _ K).elabStmt1 (.ite _ [] [.revertReason _]))
      (fun K => by rw [StmtConditional.statementFinal_eq]; rfl) (reject_below _ _ _ _ _ $body)) fun _ _ _ _ => ?_
    target_finish))
+
+/-- Use the literal-reason hoister before the shared finishing stages. -/
+scoped macro "literal_finish " lit:ident hoists:ident body:term:max : tactic => `(tactic|
+  (refine requireReason_hoist_any _ _ $lit $hoists _ _ _ fun _ _ _ _ => ?_
+   require_reason_finish $body))
 
 /-- `requireReason_below` for any hoist of the condition. -/
 theorem requireReason_hoists (c m : RawExpr) (sc st memo)

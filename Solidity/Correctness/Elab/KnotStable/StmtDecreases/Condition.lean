@@ -1,13 +1,14 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
 import Solidity.Correctness.Elab.Total
 
-/-! The structural hoister on expressions that send no generated statement back
-through the knot: its only callbacks are the maximal ordinary calls of the expression. -/
+/-! Ordinary-call bounds for quiet expressions and `Hoists` certificates for
+general expressions, whose hoists may elaborate generated statements. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 ElabHoist
 
-/-- The calls the structural hoister hands to the knot; a named construction asks
-for its positional call. -/
+/-- The ordinary call requests used by `quiet_hoists`. A named construction contributes
+its positional call. General hoisting can also invoke generated statements.
+The `Hoists` certificate covers those callbacks. -/
 def requests (C : Contract) : RawExpr → List RawExpr
   | .call f args => [.call f args]
   | .named f ns args =>
@@ -106,12 +107,17 @@ private theorem pair_below {a b} (ha : Operand H sc k B a) (hb : Operand H sc k 
   unfold hoistPairWith
   follow [ha, hb]
 
-private theorem binop_below {a b} (op : BinOp) (ha : Operand H sc k B a) (hb : Operand H sc k B b)
+/-- A binary operation uses the certificates for both operands in its selected evaluation order. -/
+theorem hoistBinopWith_below {a b} (op : BinOp)
+    (ha : ∀ st memo, Below C k B (fun K => H K a) sc st memo)
+    (hb : ∀ st memo, Below C k B (fun K => H K b) sc st memo)
     (st memo) : Below C k B (fun K => hoistBinopWith C (H K) op a b) sc st memo := by
   unfold hoistBinopWith
   follow [pair_below ha hb, pair_below hb ha]
 
-private theorem args_below {as : List RawExpr} (h : ∀ a ∈ as, Operand H sc k B a) (st memo) :
+/-- Hoisting a list uses the certificates for its elements in each later state. -/
+theorem hoistArgsWith_below {as : List RawExpr}
+    (h : ∀ a ∈ as, ∀ st memo, Below C k B (fun K => H K a) sc st memo) (st memo) :
     Below C k B (fun K => hoistArgsWith C (H K) as) sc st memo := by
   induction as generalizing st memo with
   | nil => exact .const _ sc st memo
@@ -143,13 +149,14 @@ private theorem binop_step {op a b} (hf : (RawExpr.binop op a b).foldConst = .ok
     have facts := silent_facts C sc' Γ b (lazy short)
     rw [facts.1, facts.2.1, facts.2.2.1, (silent_facts C sc' Γ' b (lazy short)).2.2.2]
     exact .const _ sc st₆ m₆
-  · exact .bind (binop_below op ha hb st₂ m₂) fun _ st₃ m₃ _ => .const _ sc st₃ m₃
+  · exact .bind (hoistBinopWith_below op ha hb st₂ m₂) fun _ st₃ m₃ _ => .const _ sc st₃ m₃
 
 private theorem modular_step {op a b n} (hf : (RawExpr.modular op a b n).foldConst = .ok (.modular op a b n))
     (ha : Operand H sc k B a) (hb : Operand H sc k B b) (hn : Operand H sc k B n) :
     Step R H sc k B (.modular op a b n) := by
   folded hf
-  follow [args_below (as := [a, b, n]) (by simp [ha, hb, hn]), args_below (as := [b, a]) (by simp [ha, hb]), hn]
+  follow [hoistArgsWith_below (as := [a, b, n]) (by simp [ha, hb, hn]),
+    hoistArgsWith_below (as := [b, a]) (by simp [ha, hb]), hn]
 
 /-- The certificate of a quiet expression, for any closure `H` of the hoisting
 step that hands ordinary calls to the knot. -/
@@ -238,7 +245,8 @@ theorem hoist_below (e : RawExpr) (hq : quiet e = true) (sc : ElabScope) (st mem
   unfold hoistWithCallbacks
   exact named_below _ _ e hq h st memo
 
-/-- Hoisting `e` at the reader `sc` reaches admitted sites only, from every state. -/
+/-- Hoisting `e` at the reader `sc` reaches only admitted sites from every state,
+including any statement callbacks introduced by the hoister. -/
 abbrev Hoists (k : DecodeKnot C) (B : DecodeSite → Prop) (sc : ElabScope) (e : RawExpr) : Prop :=
   ∀ st memo, Below C k B (fun K => (callBodyRec C K).hoist e) sc st memo
 

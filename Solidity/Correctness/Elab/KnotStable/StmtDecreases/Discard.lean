@@ -67,7 +67,8 @@ theorem eval_shape (args : List RawExpr) (K : DecodeKnot C) :
       pure (v.1, .eval []) := by
   rw [StmtConditional.statementPrepare_eq]; rfl
 
-/-- Operands evaluated and dropped: their requests only. -/
+/-- Evaluating and discarding operands reaches the callbacks of their hoists,
+including generated statements. The final empty evaluation adds no callback. -/
 theorem eval_hoists (args : List RawExpr) (sc st memo)
     (own : ∀ args', Prepared C sc st.1 (.eval args) (.eval args') → ∀ a ∈ args',
       Hoists k B sc a) :
@@ -103,7 +104,9 @@ theorem send_final (T : Option RawTy) (x r a : RawExpr) (sc st memo) :
     | refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
     | split
 
-/-- A send of either kind: the receiver's requests, then the amount's, then its arm's. -/
+/-- A send of either kind first hoists its receiver, then its amount. The
+`Hoists` premises cover generated statement callbacks in both. The `arm`
+premise covers the callbacks of the resulting final arm. -/
 theorem send_route (T : Option RawTy) (x r a : RawExpr) (g : Bool) (sc st memo)
     (own : ∀ x' r' a', Prepared C sc st.1 (.send T x r a g) (.send T x' r' a' g) → ∀ e, e = r' ∨ e = a' →
       Hoists k B sc e)
@@ -137,7 +140,8 @@ theorem send_route (T : Option RawTy) (x r a : RawExpr) (g : Bool) (sc st memo)
     refine .bind (arm _ _ _ own_recorded _ _ ⟨_, _, _, _, _, run⟩ _ _) fun _ _ _ _ => ?_
     target_finish
 
-/-- `x = r.send(a);`: the receiver's requests, then the amount's. -/
+/-- `x = r.send(a);` hoists the receiver before the amount. Their `Hoists`
+certificates cover any generated statement callbacks. The final arm adds none. -/
 theorem send_hoists (T : Option RawTy) (x r a : RawExpr) (sc st memo)
     (own : ∀ x' r' a', Prepared C sc st.1 (.send T x r a false) (.send T x' r' a' false) → ∀ e, e = r' ∨ e = a' →
       Hoists k B sc e) :

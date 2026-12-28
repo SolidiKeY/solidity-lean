@@ -1,0 +1,56 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.dispatchCapture": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.dispatchTree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.dispatchTree_charge": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.dispatchTree_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.dispatchTree_payment": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.dispatchTree_raised": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.push": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.redirect": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.redirect_charge": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.redirect_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.redirect_raised": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.structCapture": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchPayment.structWrite": [
+  "Quot.sound",
+  "propext"
+ ]
+}

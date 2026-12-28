@@ -8,8 +8,10 @@ namespace Solidity.ElabAgree.StmtDecreases
 open Semantics
 
 mutual
-  /-- Statement nodes, source loops doubled; `50` and `20` cover the generated nodes, and `k`
-  is what the listed statements count, none of them written by a structural hoist or lowering. -/
+  /-- Source loops double the weight of their statement lists and add `50`.
+  Lowered loops add `20` to their body weight. The listed leaves cost `k`, including
+  assertions, reasoned requires and plain requires such as ABI decoder guards.
+  Other leaves cost one. At `k = 1` this is the original loop weight. -/
   def leafWeight (k : Nat) : RawStmt → Nat
     | .block b | .unchecked b | .checked _ b => leafWeights k b + 1
     | .ite _ t e => leafWeights k t + leafWeights k e + 1
@@ -312,7 +314,7 @@ private theorem weight_key [FreshNames] (n : Nat) :
         unfold loopCost
         omega
 
-/-- Every statement a source loop lowers to is lighter than the loop. -/
+/-- The entire output list weighs less than its source loop. -/
 theorem lowerLoops_leaf_lighter [FreshNames] (s : RawStmt)
     (loop : (s matches .whileLoop .. | .forLoop .. | .doWhile ..) = true)
     (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (out : List RawStmt)
@@ -395,7 +397,8 @@ theorem leafWeight_mapExprs {f : RawExpr → Except String RawExpr} {s t : RawSt
     cases h
     rfl
 
-/-- Wrapping arithmetic never raises the weight, and keeps it at one. -/
+/-- Wrapping arithmetic does not increase the list weight. At `k = 1` it
+preserves the weight exactly. -/
 theorem uncheck_leafWeight (n : Nat) : ∀ ss out, CalleeKernel.listWeight ss = n →
     uncheckStmts ss = .ok out → leafWeights k out ≤ leafWeights k ss ∧ (k = 1 → leafWeights k out = leafWeights k ss) := by
   induction n using Nat.strongRecOn with
@@ -437,7 +440,7 @@ theorem loopWeight_pos (s : RawStmt) : 0 < loopWeight s := leafWeight_pos s
 theorem loopWeight_mem {s : RawStmt} {ss : List RawStmt} (h : s ∈ ss) :
     loopWeight s ≤ listWeight ss := leafWeight_mem h
 
-/-- Every statement a source loop lowers to is lighter than the loop. -/
+/-- At `k = 1`, the entire output list weighs less than its source loop. -/
 theorem lowerLoops_lighter [FreshNames] (s : RawStmt)
     (loop : (s matches .whileLoop .. | .forLoop .. | .doWhile ..) = true)
     (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (out : List RawStmt)
