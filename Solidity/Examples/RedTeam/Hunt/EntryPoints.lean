@@ -13,7 +13,8 @@ import Solidity.Frontend.OverrideValidation.Memoized
 of the linearization, and `dispatch` (`:1418`) asks for a getter only when `pickFn` (`:603`) finds
 no function with a body. The external function `f` of `A` therefore hides the getter of the public
 variable `f` with which `T` overrides it. An overridden function without a body is skipped, so an
-interface function causes no difference (`interface_getter`).
+interface function causes no difference (`interface_getter`). `Hunt/Getters.lean` (`answers_one`)
+and `Hunt/InheritanceOverrides.lean` (`getter_gap`) show the same defect.
 
 **Outside source.** Solidity lets a public state variable override an external function. solc 0.8.38
 (legacy and via-IR, optimizer off), run on `@ethereumjs/evm` (Osaka), returns `42` from `f()` and

@@ -304,7 +304,9 @@ theorem blsFp_padding (top low : List Nat) (hl : low.length = 48) (h : ofBE top 
   have := Nat.mul_le_mul_right (256 ^ 48) (Nat.one_le_iff_ne_zero.mpr h)
   omega
 
-/-- EIP-2537: the same for each of the four coordinates of a G2 point. -/
+/-- EIP-2537: a G2 point is refused when either of its two coordinate pairs is. By
+`Bls12381.decodeFp2_eq_none_iff`, a pair is refused exactly when one of its coordinates is
+`p` or more. -/
 theorem blsG2_not_canonical (b : List Nat)
     (h : Bls12381.decodeFp2 (b.take 128) = none ∨
       Bls12381.decodeFp2 ((b.drop 128).take 128) = none) : Bls12381.decodeG2 b = none := by
