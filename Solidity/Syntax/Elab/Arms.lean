@@ -1339,6 +1339,11 @@ def hoistStmtWith (rc : ElabRec C) : RawStmt → ElabM (SProg C × RawStmt) := f
     pure (P, .eval [])
   | s => pure ([], s)
 
+private abbrev admitQuotedHexWithContext (s : RawStmt) : ElabM RawStmt := do
+  if s.exprs.any (·.any (·.quotedHex?.isSome)) then
+    ElabM.lift (admitQuotedHexStmt C (← ctx) (← read).funs s)
+  else pure s
+
 /-- `elabStmtP`, outside its `mutual` block (`elabRec`). -/
 def elabStmtPWith (rc : ElabRec C) (s : RawStmt) : ElabM (SProg C) := do
   let hoistStmt := @ElabRec.hoistStmt C rc
@@ -1379,6 +1384,7 @@ def elabStmtPWith (rc : ElabRec C) (s : RawStmt) : ElabM (SProg C) := do
   let elabStmt1 := @ElabRec.elabStmt1 C rc
   let elabStmtsP := @ElabRec.elabStmtsP C rc
   let s ← ElabM.lift (s.mapExprsM (RawExpr.orderNamed (← read).funs))
+  let s ← admitQuotedHexWithContext C s
   -- custom errors (`revert E(a)`, `require(c, E(a))`): their data only where
   -- a `try` reads it, as `revertMsg`'s
   let sc ← read

@@ -756,7 +756,8 @@ assignment, or a call (a cast `uint8(e)` is not one). -/
 def RawExpr.hasIncDec : RawExpr → Bool :=
   RawExpr.any fun
     | .incDec .. | .named .. | .assign .. | .opAssign .. => true
-    | .call f _ => (castTy? f).isNone && f != bytesLitName && (bytesTy? f).isNone
+    | e@(.call f _) =>
+      e.quotedHex?.isNone && (castTy? f).isNone && f != bytesLitName && (bytesTy? f).isNone
     | _ => false
 
 /-- `f({q: b, p: a})`, a call of a function `funs` declares with named
@@ -841,6 +842,7 @@ def RawStmt.renameQInv (ρ : List (String × String)) : RawStmt → RawStmt
 negative or fractional values are not checked at the target word type. -/
 def RawExpr.constRat? : RawExpr → Option (Int × Int)
   | .num n => some (n, 1)
+  | e@(.call ..) => e.quotedHex?.map fun (_, n) => (n, 1)
   | .unop .neg a => do
     let (n, d) ← a.constRat?
     pure (-n, d)
@@ -856,7 +858,9 @@ def RawExpr.constRat? : RawExpr → Option (Int × Int)
   | _ => none
 
 /-- Fold an integral constant once, before capturing or typing its operands. -/
-def RawExpr.foldConst (e : RawExpr) : Except String RawExpr :=
+def RawExpr.foldConst (e : RawExpr) : Except String RawExpr := do
+  -- A whole quoted token keeps its spelling until contextual admission.
+  if e.quotedHex?.isSome then return e
   match e.constRat? with
   | none => pure e
   | some (n, d) =>

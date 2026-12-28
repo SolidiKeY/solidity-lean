@@ -1,6 +1,6 @@
-import Solidity.Frontend.LiteralGrammarH28.Hex
+import Solidity.Syntax.Splice
 
-/-! Concrete checks of address admission and numeric token reading. -/
+/-! Address admission and numeric token reading in the helper and quotations. -/
 
 namespace Solidity.Examples.RedTeam.Hunt.AddressChecksumAdmission
 
@@ -26,5 +26,60 @@ theorem numeric_token_reading :
     (admitHexNumeral .number wrongCase).isSome = true ∧
     admitHexNumeral .number shortNumber = some (.hex [10, 11, 12, 13] false) ∧
     admitHexNumeral .number malformed = none := by decide +kernel
+
+private def Accepted : Contract := contract!{
+  address owner = 0x5aAeb6053F3E94C9b9A0_9f33669435E7Ef1BeAed;
+  function echo(address a) public pure returns (address) { return a; }
+  function second(uint first, uint value) public pure returns (uint) { return value; }
+  function readOwner() public pure returns (address) {
+    return 0xde709f2102306220921060314715629080e2fb77;
+  }
+}
+
+private def BadInitializer : Contract := contract!{
+  address owner = 0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed;
+}
+
+private def BadReturn : Contract := contract!{
+  function readOwner() public pure returns (address) {
+    return 0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed;
+  }
+}
+
+private def isChecksumError (result : Except String α) : Bool :=
+  match result with
+  | .error msg => msg.endsWith "invalid address literal checksum: 0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+  | .ok _ => false
+
+#guard (ctorProgS Accepted []).toOption.isSome
+#guard isChecksumError (ctorProgS BadInitializer [])
+#guard isChecksumError (elabProgS BadReturn (sol_raw!{ address a = readOwner(); }))
+#guard isChecksumError (elabProgS Accepted (sol_raw!{
+  address a = echo(0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed);
+}))
+#guard isChecksumError (elabProgS Accepted (sol_raw!{
+  address a; a = true ? 0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed : 0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed;
+}))
+#guard isChecksumError (elabProgS Accepted (sol_raw!{
+  address a = address(0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed);
+}))
+
+#guard isChecksumError (elabProgS Accepted (sol_raw!{
+  address a; uint n; (a, n) = (0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed, 1);
+}))
+
+/-- error: Solidity elaboration failed: invalid address literal checksum: 0X5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed -/
+#guard_msgs in
+example := sol[Accepted]{ address a = 0X5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed; }
+
+example := sol[Accepted]{
+  address a = echo(0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed);
+  address b = readOwner();
+  address c = address(0x1);
+  uint160 n = 0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed;
+  uint reordered = second({ value: 0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed, first: 1 });
+  unchecked { uint8 small = 0x00000000000000000000000000000000000000ff - 1; };
+  assert(uint160(a) == n);
+}
 
 end Solidity.Examples.RedTeam.Hunt.AddressChecksumAdmission

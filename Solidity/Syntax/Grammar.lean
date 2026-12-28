@@ -625,7 +625,13 @@ partial def expandExpr (e : TSyntax `sol_expr) : MacroM Term := do
   expandExpr1 e
 where
   expandExpr1 : TSyntax `sol_expr → MacroM Term
-  | `(sol_expr| $n:num) => `(RawExpr.num $n)
+  | `(sol_expr| $n:num) => do
+    let spelling := n.raw[0].getAtomVal
+    if spelling.startsWith "0x" || spelling.startsWith "0X" then
+      let digits := ((spelling.drop 2).toList.filter (· != '_')).length
+      if 39 ≤ digits && digits ≤ 41 then
+        return ← `(RawExpr.quotedHex $(quote spelling) $n)
+    `(RawExpr.num $n)
   | `(sol_expr| $t:str) => do
     `(RawExpr.bytesLit $(← quoteBytes (t.getString.toUTF8.toList.map (·.toNat))))
   | `(sol_expr| hex $t:str) =>

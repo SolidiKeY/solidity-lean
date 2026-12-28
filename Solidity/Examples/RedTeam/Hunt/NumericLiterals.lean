@@ -49,8 +49,8 @@ documentation: `types/value-types.rst` ("Address Literals", "Rational and Intege
    `Syn.const` and the case `r.num = 0` of `Q.pow` (`Source/Const.lean`). No program that solc accepts
    was found to get another value; besides `0 ** -1` it refuses `type(T).min` and `.max`, and a
    division or remainder of a variable by the literal `0`, which solc accepts.
-4. **An address literal's checksum is not checked** (`Hexadecimal.checksum_ignored`; `sol{ … }` only).
-   Cause: a literal keeps its value alone (`RawExpr.num`). Suggested fix: keep its digits.
+4. **Address-literal checksum** (`Hexadecimal`; `sol{ … }`). The quotation keeps the spelling
+   of address-sized hexadecimal numerals so the elaborator can refuse the bad checksum.
 
 Already recorded, not findings here: `%`, `**` and `<<` of literals at run time
 (`RedTeam/Syntax/LiteralFolding.lean`), the digit count of a `bytesN` literal
@@ -399,9 +399,9 @@ theorem values : ends (sol[C]{
     bytes2 d = 0x1234; assert(d & 0xff00 == 0x1200); assert(d[1] == 0x34); }) = none := by
   decide +kernel
 
-/-- solc: "This looks like an address but has an invalid checksum." -/
-theorem checksum_ignored : ends (sol[C]{ address a = 0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed;
-    assert(uint160(a) > 0); }) = none := by decide +kernel
+/-- error: Solidity elaboration failed: invalid address literal checksum: 0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed -/
+#guard_msgs in
+example := sol[C]{ address a = 0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed; }
 
 /-- Recorded in `RedTeam/Typing/BytesIntMix.lean`. solc refuses the seven digits: "Type int_const
 19088743 is not implicitly convertible to expected type bytes4." -/
@@ -484,7 +484,7 @@ run_elab do
       ``Folding.not_wide, ``SourceText.compare_typed, ``SourceText.shift_limit,
       ``SourceText.zero_power, ``Rational.values, ``Spelling.values, ``Spelling.leading_zero,
       ``Smallest.each, ``Smallest.values, ``Smallest.negated, ``Unfit.values, ``Variable.values,
-      ``Variable.overflows, ``Hexadecimal.values, ``Hexadecimal.checksum_ignored,
+      ``Variable.overflows, ``Hexadecimal.values,
       ``Hexadecimal.digits_ignored, ``Common.values,
       ``Common.narrow_sum, ``Common.conditional] do
     let dependencies ← collectAxioms target

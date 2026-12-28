@@ -1,6 +1,7 @@
 import Solidity.Syntax.Elab.Context
 import Solidity.Syntax.Numeric
 import Solidity.Syntax.StringLaws
+import Solidity.Frontend.LiteralGrammarH28.Hex
 
 /-!
 # The elaborator's values
@@ -1841,6 +1842,100 @@ def markOf? (Γ : ECtx) (m : String) : RawExpr → Option Nat
     let (tb, k, .prim _) ← widthPath? C Γ e | none
     lookupBy (k ++ m) tb
   | _ => none
+
+/-- Check an address-sized quoted token where an address is expected. A
+conditional in that context passes the expectation to both result arms. -/
+private def checkQuotedAddress : RawExpr → Except String RawExpr
+  | .ternary cond left right =>
+    return .ternary cond (← checkQuotedAddress left) (← checkQuotedAddress right)
+  | e => do
+    let some (spelling, value) := e.quotedHex? | return e
+    let raw := Frontend.Checked.ascii spelling
+    unless (Frontend.LiteralGrammarH28.admitHexNumeral .address raw).isSome do
+      throw s!"invalid address literal checksum: {spelling}"
+    return .num value
+
+/-- Check quoted actuals against the address rows in the formal metadata. -/
+private def checkQuotedAddressArgs (widths : List (String × Nat))
+    (names : List String) (args : List RawExpr) : Except String (List RawExpr) :=
+  args.zipIdx.mapM fun (arg, i) =>
+    if names[i]?.any (fun name => (lookupBy (name ++ "#address") widths).isSome) then
+      checkQuotedAddress arg
+    else pure arg
+
+/-- Discharge quotation metadata before numeric folding and hoisting, after
+local and contract address types are available. -/
+def admitQuotedHexStmt (Γ : ECtx) (funs : List (String × FunDecl))
+    (stmt : RawStmt) : Except String RawStmt := do
+  let isAddressDecl : RawTy → Bool
+    | .named "address" => true
+    | _ => false
+  let isAddress (e : RawExpr) := (markOf? C Γ "#address" e).isSome
+  let useAsAddress (expected : Bool) (e : RawExpr) :=
+    if expected then checkQuotedAddress e else pure e
+  let checkFnArgs (fn : RawExpr) (args : List RawExpr) :=
+    match (rawFnTyOfExpr? C Γ fn).bind fnParts? with
+    | some (params, _, _) => args.zipIdx.mapM fun (arg, i) =>
+      useAsAddress (params[i]? == some "address") arg
+    | none => pure args
+  let checkArgs (name : String) (args : List RawExpr) :=
+    match (if name == "constructor" then C.ctor else lookupBy name funs) with
+    | some decl => checkQuotedAddressArgs decl.widths (decl.params.map (·.1)) args
+    | none => checkFnArgs (.name name) args
+  let checkErrorArgs (name : String) (args : List RawExpr) :=
+    match lookupBy name C.errors with
+    | some decl => checkQuotedAddressArgs decl.widths (decl.params.map (·.1)) args
+    | none => pure args
+  let checkTuple (addresses : List Bool) (args : List RawExpr) :=
+    args.zipIdx.mapM fun (arg, i) => useAsAddress (addresses[i]?.getD false) arg
+  let stmt ← match stmt with
+    | .decl (.named "address") name (some e) =>
+      pure (.decl (.named "address") name (some (← checkQuotedAddress e)))
+    | .assign target e => pure (.assign target (← useAsAddress (isAddress target) e))
+    | .tupleDecl targets (.tuple args) =>
+      pure (.tupleDecl targets (.tuple (← checkTuple (targets.map (·.any (isAddressDecl ∘ Prod.fst))) args)))
+    | .tupleAssign targets (.tuple args) =>
+      pure (.tupleAssign targets (.tuple (← checkTuple (targets.map (·.any isAddress)) args)))
+    | .call (.name name) args => pure (.call (.name name) (← checkArgs name args))
+    | .call fn@(.field base "push") [arg] =>
+      pure (.call fn [← useAsAddress (isAddress (.index base (.num 0))) arg])
+    | .call (.field recipient "transfer") args =>
+      pure (.call (.field (← checkQuotedAddress recipient) "transfer") args)
+    | .call fn args => pure (.call fn (← checkFnArgs fn args))
+    | .revertErr name args => pure (.revertErr name (← checkErrorArgs name args))
+    | .requireErr cond name args => pure (.requireErr cond name (← checkErrorArgs name args))
+    | .tryCall receiver name args rets ok err code panic other =>
+      let receiver ← match receiver with
+        | .call iface [arg] =>
+          if funs.any (·.1 == iface) then pure receiver
+          else pure (.call iface [← checkQuotedAddress arg])
+        | e => checkQuotedAddress e
+      let self := match receiver with
+        | .env .selfAddress | .call _ [.env .selfAddress] => true
+        | _ => false
+      let args ← if self then checkArgs name args else pure args
+      pure (.tryCall receiver name args rets ok err code panic other)
+    | .send ty target recipient amount gas =>
+      pure (.send ty target (← checkQuotedAddress recipient) amount gas)
+    | s => pure s
+  stmt.mapExprsM <| RawExpr.mapM fun e => do
+    if let some (_, value) := e.quotedHex? then return .num value
+    match e with
+    | .call "address" [arg] => pure (.call "address" [← checkQuotedAddress arg])
+    | .call name (fn :: args) =>
+      if name == callValueName then pure (.call name (fn :: (← checkFnArgs fn args)))
+      else pure (.call name (← checkArgs name (fn :: args)))
+    | .assign target rhs => pure (.assign target (← useAsAddress (isAddress target) rhs))
+    | .binop op left right =>
+      if op == .eqB || op == .neB then
+        pure (.binop op (← useAsAddress (isAddress right) left)
+          (← useAsAddress (isAddress left) right))
+      else pure e
+    | .index base key =>
+      let addressKey := (widthPath? C Γ base).any fun (widths, name, _) =>
+        (lookupBy (name ++ "{}#address") widths).isSome
+      pure (.index base (← useAsAddress addressKey key))
+    | _ => pure e
 
 /-- Two operands' `bytesN`: a literal takes the other's, the longer wins. -/
 def joinBytes : Option Nat → Option Nat → Option Nat

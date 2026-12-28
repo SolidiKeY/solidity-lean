@@ -95,6 +95,18 @@ inductive RawExpr where
   | opAssign (op : BinOp) (l r : RawExpr)
   deriving Repr, Inhabited
 
+/-- Quotation metadata for an address-sized hexadecimal token. Keep the Lean
+numeral so numeric uses can recover their original raw expression. -/
+def RawExpr.quotedHex (spelling : String) (value : Nat) : RawExpr :=
+  .call ("#quotedHex:" ++ spelling) [.num value]
+
+/-- Read the spelling and value carried by a quotation. -/
+def RawExpr.quotedHex? : RawExpr → Option (String × Nat)
+  | .call tag [.num value] =>
+    if tag.startsWith "#quotedHex:" then some (tag.drop "#quotedHex:".length, value)
+    else none
+  | _ => none
+
 /-- A quantified clause of a loop's invariant as read, solkey's
 specification language above a loop (`LoopSpecCompiler`): `\forall T x; b`,
 `b` an expression or `a -> c`. -/
