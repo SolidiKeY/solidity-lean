@@ -183,6 +183,7 @@ test("the RankPotential batch contributes the same exact inventory entries", () 
     { name: "A.empty", target: "A.empty", axioms: [] },
   ]);
   assert.deepEqual(pins(source, "Other.lean"), []);
+  assert.deepEqual(pins(source), []);
   assert.deepEqual(pins(" /- " + source + " -/", file), []);
   assert.throws(() => pins("#rank_potential_axioms { A.missing }", file), /malformed/u);
   assert.throws(() => pins("#rank_potential_axioms { A.x : [] A.x : [] }", file), /duplicate/u);

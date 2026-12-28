@@ -159,7 +159,7 @@ theorem builtin_plain {f : String} (h : f ∈ builtinNames) : castName f = false
     beq_eq_false_iff_ne.mpr b, beq_eq_false_iff_ne.mpr c]
   simp
 
-/-- Of those only the hashes may be declared as statements of their own. -/
+/-- These four builtin names are excluded by `hashName`. -/
 theorem builtin_open {f : String} (h : f ∈ [bytesIndexName, bytesLitName, callValueName, "#array"]) :
     hashName f = false := by
   have parts : [bytesIndexName, bytesLitName, callValueName, "#array"].all (fun f =>

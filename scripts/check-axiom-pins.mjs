@@ -35,7 +35,7 @@ export const STANDARD = ["propext", "Classical.choice", "Quot.sound"];
 // end with `X`.
 const rankPotentialFile = "Solidity/Examples/ElabTotal/RankPotential.lean";
 
-export function pins(text, file = rankPotentialFile) {
+export function pins(text, file) {
   const out = [];
   const clean = blankLean(text);
   const re = /#guard_msgs\s*(?:\([^)]*\)\s*)?in\s+#print\s+axioms\s+(\S+)/gu;
