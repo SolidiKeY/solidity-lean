@@ -1,4 +1,9 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.callable_charges": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.callValue_stays": [
   "Quot.sound",
   "propext"
@@ -16,12 +21,27 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.fresh_count_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.general": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.held_dispatch_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.pair_callValue": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.reserved_passes": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
