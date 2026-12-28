@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean:Solidity.ElabKnotLaws.RankClosed.LoopCodings.calls_terms": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean:Solidity.ElabKnotLaws.RankClosed.LoopCodings.loop_step": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean:Solidity.ElabKnotLaws.RankClosed.LoopCodings.lowerLoops_peak": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean:Solidity.ElabKnotLaws.RankClosed.LoopCodings.lowers_peak": [
+  "Quot.sound",
+  "propext"
+ ]
+}

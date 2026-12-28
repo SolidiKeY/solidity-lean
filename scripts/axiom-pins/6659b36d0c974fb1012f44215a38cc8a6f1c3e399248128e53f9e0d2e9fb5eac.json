@@ -1,0 +1,15 @@
+{
+ "Solidity/Examples/MutationKills/GoalPinChecker.lean:Solidity.Examples.MutationKills.GoalPinChecker.normalizeTask_sort": [],
+ "Solidity/Examples/MutationKills/GoalPinChecker.lean:Solidity.Examples.MutationKills.GoalPinChecker.shallow_forallE_info": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GoalPinChecker.lean:Solidity.Examples.MutationKills.GoalPinChecker.shallow_lam_info": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GoalPinChecker.lean:Solidity.Examples.MutationKills.GoalPinChecker.shallow_lam_ne_forallE": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GoalPinChecker.lean:Solidity.Examples.MutationKills.GoalPinChecker.shallow_proj_index": [
+  "propext"
+ ]
+}
