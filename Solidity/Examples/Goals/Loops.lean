@@ -1,6 +1,7 @@
 import Solidity.Goals.Loops
 import Solidity.Correctness.Lowering.Total.Boundary
 import Solidity.Semantics.Surface.LowerCorrect
+import Solidity.Correctness.Lowering.Loops.StudyTarget
 
 namespace Solidity.Goals
 
@@ -11,7 +12,7 @@ info: proved Solidity.Goals.lowerLoopsCorrect ← Solidity.XProg.lowerLoops_corr
 #roadmap_goal lowerLoopsCorrect
 
 /--
-info: open Solidity.Goals.loweringStudyTarget ← Solidity.Correctness.Lowering.lowerLoops_correct plan pa-lowering
+info: proved Solidity.Goals.loweringStudyTarget ← Solidity.Correctness.Lowering.lowerLoops_correct plan pa-lowering
 -/
 #guard_msgs in
 #roadmap_goal loweringStudyTarget

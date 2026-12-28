@@ -2456,6 +2456,7 @@ import Solidity.Correctness.Lowering.Loops.ReturnFamily
 import Solidity.Correctness.Lowering.Loops.ReturnThen
 import Solidity.Correctness.Lowering.Loops.Returns
 import Solidity.Correctness.Lowering.Loops.Statement
+import Solidity.Correctness.Lowering.Loops.StudyTarget
 import Solidity.Correctness.Lowering.Loops.WhileBreak
 import Solidity.Correctness.Lowering.Loops.WhileContinue
 import Solidity.Correctness.Lowering.Loops.WhileReset
