@@ -1,5 +1,5 @@
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
-import Solidity.Correctness.Elab.KnotStable.RankCompose
 
 /-! # The whole call tail from bounds on aligned declared results
 
@@ -10,8 +10,8 @@ Production prepares position by position (`TailCodings.aligned_of_outputs`). Her
 * `AlignedTailBounds C R p`: the inequalities of `CallTailBoundsV2 C R p`, with `Aligned R args args'`
   as a further premise of `declaredResult` (`alignedTailBounds_iff`). `CallTailBoundsV2` implies it
   (`AlignedTailBounds.of_boundsV2`).
-* `alignedCallTailBelow`: the statement of `RankCompose.OpenRoutes.tail` from these bounds, for every
-  knot whose hoisted outputs respect `R` (the hypothesis `outputs`).
+* `alignedCallTailBelow`: `CallEntry.TailRoute`, the statement of `RankCompose.OpenRoutes.tail`, from
+  these bounds, for every knot whose hoisted outputs respect `R` (the hypothesis `outputs`).
 * `lexAlignedCallTailBelow`: the same at a pair `(g, p)`, when at each request `g` drops, or `g` is
   equal and `p` drops. The type of `g` is any with a well-founded relation, so also a pair.
 * `steadyAlignedCallTailBelow`: the case in which `p` meets the bounds alone and `g` drops or stays
@@ -24,6 +24,7 @@ tail, and `outputs` at the measured knot. -/
 namespace Solidity.ElabKnotLaws.RankClosed.TailAlignedRoute
 open Semantics ElabV2 CallArm ElabAgree ElabAgree.HoistCallTailDecreases ElabAgree.HoistConditional
   ElabAgree.HoistBuiltinDecreases ElabControlProof HoistSlice TailCodings TailLexLift
+open HoistBuiltinDecreases.CallEntry (TailRoute)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {f : String}
   {args : List RawExpr} {i : Call} {α β : Type} [WellFoundedRelation α] [WellFoundedRelation β]
@@ -218,15 +219,6 @@ private theorem declared_below (b : AlignedTailBounds C R p)
       fun _ _ _ _ d n known aligned prepared length shape =>
         b _ _ _ _ (.declaredResult d n known prepared length shape) aligned⟩
     outputs call ordinary site reached)
-
-/-- The statement of the field `RankCompose.OpenRoutes.tail` at `p` and `k`: every call that reaches
-the tail stays below its own weighted rank. The examples below fill the field with it. -/
-abbrev TailRoute (C : Contract) (p : Call → ElabScope → β) (k : DecodeKnot C) : Prop :=
-  ∀ f args sc st memo, Conversion.dedicated f args = false →
-    (RawExpr.call f args).bytesLit? = none →
-    (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false →
-    CallTailBelow (ElabV3.weightedRank C p)
-      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
 
 /-- **The call tail decreases from the aligned bounds**, at `ElabV3.weightedRank C p` with the
 call's own rank as cutoff, for every knot whose hoisted outputs respect `R`: the statement of
