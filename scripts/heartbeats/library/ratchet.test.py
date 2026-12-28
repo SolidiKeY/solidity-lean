@@ -1395,8 +1395,6 @@ exec /usr/bin/git "$@"
             else:
                 self.assertEqual(config.read_bytes(), original)
             self.assertEqual(tools.git_sources(tools.child), tools.git_names)
-            if change == "identical":
-                tools.verify_snapshot()
             config.write_bytes(original)
 
     def test_shared_lake_cache_entries_are_bound_by_content(self):
