@@ -4,10 +4,9 @@ import Lean.Util.CollectAxioms
 /-!
 # IR reader hunt: solc's Yul text through `SolcValidation.IrSyntax.parse`
 
-**Result.** No text was found that the reader accepts and reads as another program than solc does,
-beside the known one of `Backend/YulCommentCarriageReturn.lean` (a line comment ends at a line feed
-only). Six kinds of text are accepted although solc 0.8.38 refuses them (`Accepted`, items A to F).
-solc refuses them as input, so they matter for hand-written or altered text. No theorem is false.
+The controls below record concrete acceptance and refusal cases for the IR reader. The remaining
+escape discrepancy is finding D (`Accepted.old_escapes`). The bare-carriage-return behavior is
+recorded separately in `Backend/YulCommentCarriageReturn.lean`.
 
 **Outside source.** `docs/yul.rst` of solc 0.8.38 (quoted by section below) and
 `solc --strict-assembly --evm-version osaka --bin -` of build `0.8.38+commit.1835d247`, run on the
@@ -16,20 +15,18 @@ texts of this file. The words in `literals_read` are the ones solc pushes.
 **Claim.** `Solidity/SolcValidation/IrParse.lean`: `objectWf` "checks what solc's analyzer requires
 beyond the grammar", and "no declaration reuses a visible variable, function or reserved name".
 
-## Accepted, but refused by solc
+## Findings and regression controls
 
 * **A. A name of an enclosing block, declared again in a function** (`outer_names`).
   Scoping Rules: "you cannot declare an identifier at a point where another identifier with the same
   name is also visible, even if it is not possible to reference it because it was declared outside
-  the current function." solc: "Variable name x already taken in this scope." Culprit: `Bodies.wf`
-  checks the parameters against no variable (`declOk G []`), and the body only against them.
+  the current function." solc: "Variable name x already taken in this scope."
 * **B. Reserved names** (`reserved_names`). Section `verbatim`: "all identifiers starting with the
   string `verbatim` are reserved", and `verbatim_1i_1o` is a builtin that the text defines again.
   solc also reserves `jump`, `jumpi`, `jumpdest`, `pushN`, `dupN`, `swapN` and `difficulty`.
-  Culprit: `reserved` knows `lookupBuiltin`, `objectNames` and `keywords` only.
 * **C. Ill-formed identifiers** (`bad_identifiers`). solc: `a.` "ends with a dot", `a..b`
   "contains consecutive dots", and `hex` starts a hex literal, so it names nothing. The grammar
-  line `Identifier = [a-zA-Z_$] [a-zA-Z_$0-9.]*` does not exclude the dots. Culprit: `isIdChar`.
+  line `Identifier = [a-zA-Z_$] [a-zA-Z_$0-9.]*` does not exclude the dots.
 * **D. The escapes `\b`, `\f` and `\v`** (`old_escapes`). Section Literals names the hex and Unicode
   escapes; solc: "Invalid escape sequence." Culprit: `escapeByte`. The specification
   `Interfaces.FrontendValidation.DecodedBytes` of the goal `frontendValidatorsExercised` lists the
@@ -37,22 +34,11 @@ beyond the grammar", and "no declaration reuses a visible variable, function or 
 * **E. Names of objects and data, and labels** (`object_names`, `bad_labels`). An ill-formed
   escape, a raw carriage return and a non-ASCII character are no `StringLiteral` for
   solc; an empty name and the name of the containing object are refused by its object parser.
-  Culprits: `lexString` keeps the text undecoded, `parseCall` never decodes a label, and `objectWf` compares the members with each other only.
 * **F. Other line ends in a line comment** (`comment_line_ends`). For solc the comment also ends at
   a vertical tab, a form feed, U+0085, U+2028 and U+2029, and that character is then an "Illegal
-  token". The reader drops the text up to the next line feed. Culprit: `dropLine`, as for the
-  carriage return; the known finding names these characters in its fix, without a witness.
+  token". `comment_line_ends` checks each lexer refusal.
 
-**Suggested fix.** At `Items.fn` check every name the function declares against the variables
-visible there (not all of the block's: see `disjoint_names_read`); add the names of B and `hex` to
-`reserved` and the two dot rules to `declOk`; drop the three escapes; require that a name or label
-decodes, and in `objectWf` that a name is not empty and differs from its container's; end the line
-comment as the known finding suggests.
-
-`Yul.StatefulImport.parse`, the reader for texts to be run (it does not run them), refuses texts of the kinds of A, C and D, the
-opcode names of B and labels as in E, some of them shorter or split variants of the texts proved
-about below; it accepts the `verbatim` names, the names of E and the comments of
-F (the `#guard`s at the end).
+The compiled `#guard`s also exercise `Yul.StatefulImport.parse` on refusal cases from the hunt.
 
 ## Documented limits, not findings
 
@@ -63,8 +49,7 @@ documented: solc refuses very deep nesting ("Maximum recursion depth reached"), 
 
 Refused although solc accepts them (`refused_only`): string data and single quotes, both documented;
 not documented are an escaped line end in a string, `_` or single quotes in a hex literal, a hex
-literal as a label, and calls of `verbatim`. The header of `IrParse.lean` says that solc accepts `_`
-in numbers and unescaped non-ASCII characters in strings; solc 0.8.38 refuses both in Yul.
+literal as a label, and calls of `verbatim`.
 -/
 
 namespace Solidity.HuntIrReader
@@ -179,7 +164,7 @@ theorem numbers_refused :
 
 /-! ## 4. Shadowing
 
-"Shadowing is disallowed", see A and B above for what is missed. -/
+"Shadowing is disallowed". The additional A and B controls are below. -/
 
 /-- A variable, function, parameter or return named like a visible variable or function of the same
 function body, like a builtin, like an object operation or like a keyword; then two uses of a
@@ -196,7 +181,8 @@ theorem shadowing_refused :
 /-- Names that are not visible to each other may be equal; solc accepts these too. -/
 theorem disjoint_names_read :
     allAccepted ["{ function f() {} } { function f() {} }", "{ let x := 1 } let x := 2",
-      "function f(x) { sstore(0,x) } let x := 1 f(2)"] = true := by decide +kernel
+      "function f(x) { sstore(0,x) } let x := 1 f(2)",
+      "function f() { function g(x) {} } let x := 1"] = true := by decide +kernel
 
 /-! ## 5. Switches
 
@@ -275,56 +261,63 @@ theorem trailing_comments_read :
     [" // x", " /* } */ \n"].all (fun rest => accepts (code "" ++ rest)) = true := by
   decide +kernel
 
-/-! ## Accepted, but refused by solc -/
-
-namespace Accepted
+/-! ## Refusal regressions and the outstanding escape discrepancy -/
 
 /-- A: a parameter, a return, a local and a function named like a variable of the outer block. -/
 theorem outer_names :
-    allAccepted ["let x := 1 function f(x) { sstore(0,x) } f(2)",
+    allRefused ["let x := 1 function f(x) { sstore(0,x) } f(2)",
       "let x := 1 function f() -> x { }",
       "let x := 1 function f() { let x := 2 sstore(0,x) } f()",
-      "let x := 1 function f() { function x() {} x() } f()"] = true := by decide +kernel
+      "let x := 1 function f() { function x() {} x() } f()",
+      "let x := 1 function f() { function g() { if 1 { let x := 2 } } }",
+      "let x := 1 function f() { for { let x := 2 } 0 {} {} }",
+      "function f(x) { function g() -> x {} }"] = true := by decide +kernel
 
 /-- B. -/
 theorem reserved_names :
-    allAccepted ["function verbatim_1i_1o(a) -> r { r := 7 }", "let verbatim := 1",
-      "let jump := 1", "let jumpi := 1", "let jumpdest := 1", "let push1 := 1", "let dup1 := 1",
-      "let swap1 := 1", "let difficulty := 1"] = true := by decide +kernel
+    allRefused ["function verbatim_1i_1o(a) -> r { r := 7 }", "let verbatim := 1",
+      "let verbatim_extra := 1", "let jump := 1", "let jumpi := 1", "let jumpdest := 1",
+      "let push0 := 1", "let push32 := 1", "let dup16 := 1", "let swap16 := 1",
+      "let push1 := 1", "let dup1 := 1", "let swap1 := 1", "let difficulty := 1"] = true ∧
+    allAccepted ["let push33 := 1", "let dup17 := 1", "let swap17 := 1"] = true := by decide +kernel
 
 /-- C. -/
 theorem bad_identifiers :
-    allAccepted ["let a. := 1 sstore(0,a.)", "let a..b := 1", "let hex := 1 sstore(0,hex)"]
-      = true := by decide +kernel
+    allRefused ["let a. := 1 sstore(0,a.)", "let a..b := 1", "let hex := 1 sstore(0,hex)",
+      "function f(a.) {}", "function a..b() {}"] = true ∧
+    allAccepted ["function a.b(hex_value) { sstore(0,hex_value) } a.b(1)"] = true := by decide +kernel
 
+namespace Accepted
 /-- D, with the word the reader gives them. -/
 theorem old_escapes :
     accepts (code "sstore(0,\"\\b\\f\\v\")") = true ∧
     literal "\"\\b\\f\\v\"" = some (0x080c0b * 256 ^ 29) := by decide +kernel
+end Accepted
 
-/-- E: `\q`, a raw carriage return, `é`, no name, the container's name; the last two
-for a data item. -/
-def names : List String :=
+/-- E: invalid string bodies, empty names, and a name equal to its container after decoding. -/
+def invalidNames : List String :=
   ["object \"\\q\" { code { } }", "object \"a\rb\" { code { } }", "object \"é\" { code { } }",
    "object \"\" { code { } }", "object \"t\" { code { } object \"t\" { code { } } }",
-   "object \"t\" { code { } data \"\" hex\"\" }", "object \"t\" { code { } data \"t\" hex\"\" }"]
+   "object \"t\" { code { } data \"\" hex\"\" }", "object \"t\" { code { } data \"t\" hex\"\" }",
+   "object \"t\" { code { } data \"\\x74\" hex\"\" }",
+   "object \"t\" { code { } data \"\\q\" hex\"\" }"]
 
-theorem object_names : names.all accepts = true := by decide +kernel
+theorem object_names : invalidNames.all (fun text => !accepts text) = true := by decide +kernel
 
 theorem bad_labels :
-    allAccepted ["sstore(0,datasize(\"\\q\"))", "sstore(0,linkersymbol(\"\\q\"))"] = true := by
+    allRefused ["sstore(0,datasize(\"\\q\"))", "sstore(0,linkersymbol(\"\\q\"))",
+      "sstore(0,dataoffset(\"a\rb\"))", "sstore(0,loadimmutable(\"é\"))",
+      "setimmutable(0,\"\\q\",1)"] = true := by
   decide +kernel
 
-/-- F: the comment hides the `sstore`; the last text has a comment after the object. -/
-def comments : List String :=
+/-- F: the illegal characters end the comment even when it follows the root object. -/
+def invalidComments : List String :=
   ["\x0b", "\x0c", "\u0085", "\u2028", "\u2029"].map
     (fun c => code ("// a" ++ c ++ " sstore(0,1)\n")) ++ [code "" ++ " // \x0c x"]
 
 theorem comment_line_ends :
-    comments.all accepts = true ∧ comments.all (fun t => lex t == lex (code "")) = true := by
+    invalidComments.all (fun text => !accepts text && (lex text).isNone) = true := by
   decide +kernel
-
-end Accepted
 
 /-! ## Documented limits -/
 
@@ -347,10 +340,11 @@ theorem refused_only :
 def imports (text : String) : Bool := (Yul.StatefulImport.parse text []).toOption.isSome
 
 -- Compiled checks of what the header says of `Yul.StatefulImport.parse`.
-#guard Accepted.names.all imports
-#guard Accepted.comments.all imports
-#guard imports (code "function verbatim_1i_1o(a) -> r { r := 7 } sstore(0,verbatim_1i_1o(0))")
-#guard imports (code "let verbatim := 1")
+#guard Solidity.Yul.reservedNames.all reserved
+#guard invalidNames.all (fun text => !imports text)
+#guard invalidComments.all (fun text => !imports text)
+#guard !imports (code "function verbatim_1i_1o(a) -> r { r := 7 } sstore(0,verbatim_1i_1o(0))")
+#guard !imports (code "let verbatim := 1")
 #guard ["let x := 1 function f(x) { }", "let x := 1 function f() -> x { }",
   "let x := 1 function f() { let x := 2 }", "let x := 1 function f() { function x() {} }",
   "let jump := 1", "let jumpi := 1", "let jumpdest := 1", "let push1 := 1", "let dup1 := 1",
@@ -365,9 +359,9 @@ run_elab do
       ``shadowing_refused, ``disjoint_names_read, ``empty_switch, ``nodup_of_words,
       ``switch_distinct, ``switch_default_distinct, ``switches_refused, ``switches_read,
       ``jumps_refused, ``jumps_read, ``trailing_refused, ``trailing_comments_read,
-      ``Accepted.outer_names, ``Accepted.reserved_names, ``Accepted.bad_identifiers,
-      ``Accepted.old_escapes, ``Accepted.object_names, ``Accepted.bad_labels,
-      ``Accepted.comment_line_ends, ``comments_unread, ``labels_raw,
+      ``outer_names, ``reserved_names, ``bad_identifiers,
+      ``Accepted.old_escapes, ``object_names, ``bad_labels,
+      ``comment_line_ends, ``comments_unread, ``labels_raw,
       ``refused_only] do
     let dependencies ← collectAxioms target
     unless dependencies.all (fun name =>

@@ -1,4 +1,5 @@
 import Solidity.SolcValidation.IrSyntax
+import Solidity.Yul.ReservedNames
 
 /-!
 # Certifying parser for solc's object-dialect Yul text
@@ -16,10 +17,11 @@ The trusted boundary is the lexer, the printer and `objectWf`, all short
 structural functions. Numeric spellings are compared by value (`0x80` and `128` lex
 alike); comments and whitespace are not part of the provenance. Object data
 must be a `hex"…"` literal (what solc 0.8.38 emits); a plain-string data
-section is refused. Refused although solc accepts them: single-quoted strings,
-unescaped non-ASCII characters and `_` in numbers.
-Object names and operation labels are compared by their raw text (escapes are
-not decoded); whether a label exists is checked when it is evaluated.
+section is refused. Single-quoted strings are also refused.
+Object and data names and operation labels must decode as string bodies.
+The child-to-parent name check compares decoded bytes. Sibling names and
+operation labels use raw spellings. Whether a label exists is checked when
+it is evaluated.
 This tree is evaluated by compiled code, not by the kernel on a hot path:
 the kernel-evaluation conditions (recursor forms, names out of the index) are not applied;
 the kernel controls run on inputs of a few dozen tokens.
@@ -53,7 +55,9 @@ def lexHex : List Char → List (Fin 256) → Option (List (Fin 256) × List Cha
 def dropLine : List Char → List Char
   | [] => []
   | '\n' :: rest => rest
-  | _ :: rest => dropLine rest
+  | c :: rest =>
+      if [0x0b, 0x0c, 0x85, 0x2028, 0x2029].contains c.toNat then c :: rest
+      else dropLine rest
 
 def dropBlock : List Char → Option (List Char)
   | '*' :: '/' :: rest => some rest
@@ -145,8 +149,18 @@ def objectNames : List String :=
   ["datasize", "dataoffset", "datacopy", "setimmutable", "loadimmutable",
    "linkersymbol", "memoryguard"]
 
+/-- The pinned instruction spellings outside the callable builtin table.
+The prefix check keeps ordinary identifiers out of the instruction census. -/
+private def reservedInstruction (x : String) : Bool :=
+  let chars := x.toList
+  x == "difficulty" ||
+    (("jump".toList.isPrefixOf chars || "push".toList.isPrefixOf chars ||
+      "dup".toList.isPrefixOf chars || "swap".toList.isPrefixOf chars) &&
+      Solidity.Yul.reservedNames.toArray.contains x)
+
 def reserved (x : String) : Bool :=
-  keywords.contains x || objectNames.contains x || (Solidity.Yul.lookupBuiltin x).isSome
+  keywords.contains x || objectNames.contains x || (Solidity.Yul.lookupBuiltin x).isSome ||
+    x == "hex" || "verbatim".toList.isPrefixOf x.toList || reservedInstruction x
 
 /-- Fresh, pairwise distinct, non-reserved declared names. -/
 def freshNames (L : List String) (xs : List String) : Except String Unit :=
@@ -465,23 +479,40 @@ variable, function or reserved name, so that binder is the only one. It also
 checks what solc's analyzer requires beyond the grammar: each function body
 printed exactly once in order, nonempty and distinct `let`/assignment names,
 switches with a case or default and distinct case values, no function in a
-for-loop initializer, no `pc`, distinct object member names. -/
+for-loop initializer, no `pc`, and string syntax for object names, data names
+and labels. Object and data names are nonempty, members differ from their
+container, and sibling names have distinct spellings. -/
 
 def nodupNames (xs : List String) : Bool := xs.eraseDups.length == xs.length
 
-/-- A declaration of `xs` with functions `F` and locals `L` visible. -/
+private def dottedNameOk : List Char → Bool
+  | [] => true
+  | ['.'] | '.' :: '.' :: _ => false
+  | _ :: rest => dottedNameOk rest
+
+/-- A declaration of `xs` with functions `F` and variable names `L` visible. -/
 def declOk (F : List FnSig) (L : List String) (xs : List String) : Bool :=
-  nodupNames xs && xs.all fun x => !L.contains x && !(F.any (·.name == x)) && !reserved x
+  nodupNames xs && xs.all fun x =>
+    !L.contains x && !(F.any (·.name == x)) && !reserved x && dottedNameOk x.toList
 
 def nodupWords : List Word → Bool
   | [] => true
   | w :: ws => !ws.contains w && nodupWords ws
 
+private def stringBodyOk (raw : String) : Bool := (decodeString raw.toList).isSome
+
+private def opWf {a r : Nat} : Op a r → Bool
+  | .evm b => b.name != "pc"
+  | .object op => ObjectOp.casesOn (motive := fun _ _ _ => Bool) op
+      (datasize := stringBodyOk) (dataoffset := stringBodyOk) (datacopy := true)
+      (setimmutable := stringBodyOk) (loadimmutable := stringBodyOk)
+      (linkersymbol := stringBodyOk) (memoryguard := fun _ => true)
+
 mutual
 def Expr.wf {F L r} : Expr F L r → Bool
   | .lit _ => true
   | .var x m => m.index == L.idxOf x
-  | .op o args => o.name != "pc" && args.wf
+  | .op o args => opWf o && args.wf
   | @Expr.call _ _ s m args => m.index == (F.map FnSig.name).idxOf s.name && args.wf
 
 def Args.wf {F L k} : Args F L k → Bool
@@ -493,21 +524,28 @@ def initWf {F L} {xs : List String} : Option (Expr F L xs.length) → Bool
   | none => true
   | some e => e.wf
 
+/-- The local variable names visible at each function marker, in source order. -/
+private def Items.functionScopes {F c L g} : Items F c L g → List (List String)
+  | .nil => []
+  | .stmt _ rest | .let_ _ _ rest => rest.functionScopes
+  | .fn _ rest => L :: rest.functionScopes
+
 mutual
-/-- `init`: inside a for-loop initializer, where functions are refused. -/
-def Stmt.wf {F c L} (init : Bool) : Stmt F c L → Bool
-  | .block b => b.wf init
+/-- `init` marks a for-loop initializer. `outer` lists visible names of variables
+outside the current function, unavailable for references but reserved for declarations. -/
+def Stmt.wf {F c L} (init : Bool) (outer : List String := []) : Stmt F c L → Bool
+  | .block b => b.wf init outer
   | .discard e => e.wf
   | .assign ts e => !ts.isEmpty && nodupNames (ts.map Sigma.fst) && e.wf
-  | .if_ e b => e.wf && b.wf init
-  | .switch e cs => e.wf && cs.nonempty && nodupWords cs.values && cs.wf init
-  | .switchDefault e cs b => e.wf && nodupWords cs.values && cs.wf init && b.wf init
-  | .for_ lp => lp.wf
+  | .if_ e b => e.wf && b.wf init outer
+  | .switch e cs => e.wf && cs.nonempty && nodupWords cs.values && cs.wf init outer
+  | .switchDefault e cs b => e.wf && nodupWords cs.values && cs.wf init outer && b.wf init outer
+  | .for_ lp => lp.wf outer
   | .leave | .break_ | .continue_ => true
 
-def Cases.wf {F c L} (init : Bool) : Cases F c L → Bool
+def Cases.wf {F c L} (init : Bool) (outer : List String := []) : Cases F c L → Bool
   | .nil => true
-  | .cons _ b rest => b.wf init && rest.wf init
+  | .cons _ b rest => b.wf init outer && rest.wf init outer
 
 def Cases.values {F c L} : Cases F c L → List Word
   | .nil => []
@@ -517,25 +555,30 @@ def Cases.nonempty {F c L} : Cases F c L → Bool
   | .nil => false
   | .cons _ _ _ => true
 
-def Loop.wf {F c L} : Loop F c L → Bool
-  | .stmt st rest => st.wf true && rest.wf
-  | .let_ xs e rest => !xs.isEmpty && declOk F L xs && initWf e && rest.wf
-  | .run e post body => e.wf && post.wf false && body.wf false
+def Loop.wf {F c L} (outer : List String := []) : Loop F c L → Bool
+  | .stmt st rest => st.wf true outer && rest.wf outer
+  | .let_ xs e rest => !xs.isEmpty && declOk F (L ++ outer) xs && initWf e && rest.wf outer
+  | .run e post body => e.wf && post.wf false outer && body.wf false outer
 
 /-- `next`: the index the next function marker must carry. -/
-def Items.wf {F c L g} (init : Bool) (next : Nat) : Items F c L g → Bool
+def Items.wf {F c L g} (init : Bool) (next : Nat) (outer : List String := []) : Items F c L g → Bool
   | .nil => next == g
-  | .stmt st rest => st.wf init && rest.wf init next
-  | .let_ xs e rest => !xs.isEmpty && declOk F L xs && initWf e && rest.wf init next
-  | .fn k rest => k.val == next && rest.wf init (next + 1)
+  | .stmt st rest => st.wf init outer && rest.wf init next outer
+  | .let_ xs e rest =>
+      !xs.isEmpty && declOk F (L ++ outer) xs && initWf e && rest.wf init next outer
+  | .fn k rest => k.val == next && rest.wf init (next + 1) outer
 
-def Block.wf {F c L} (init : Bool) : Block F c L → Bool
+def Block.wf {F c L} (init : Bool) (outer : List String := []) : Block F c L → Bool
   | .mk ss bodies items =>
-      (!init || ss.isEmpty) && declOk F L (ss.map FnSig.name) && bodies.wf && items.wf init 0
+      (!init || ss.isEmpty) && declOk F (L ++ outer) (ss.map FnSig.name) &&
+      items.wf init 0 outer && bodies.wf outer items.functionScopes
 
-def Bodies.wf {G ss} : Bodies G ss → Bool
-  | .nil => true
-  | @Bodies.cons _ s _ body rest => declOk G [] (s.params ++ s.rets) && body.wf false && rest.wf
+def Bodies.wf {G ss} (outer : List String) : List (List String) → Bodies G ss → Bool
+  | [], .nil => true
+  | locals :: scopes, @Bodies.cons _ s _ body rest =>
+      let visible := locals ++ outer
+      declOk G visible (s.params ++ s.rets) && body.wf false visible && rest.wf outer scopes
+  | _, _ => false
 end
 
 def memberName : Object Code → String
@@ -544,9 +587,14 @@ def memberName : Object Code → String
 
 mutual
 def objectWf : Object Code → Bool
-  | .object _ code children => Block.wf false code && objectsWf children &&
-      nodupNames (children.map memberName)
-  | .data _ _ => true
+  | .object name code children =>
+      match decodeString name.toList with
+      | some (bytes@(_ :: _)) =>
+          Block.wf false [] code && objectsWf children &&
+          !(children.any fun child => decodeString (memberName child).toList == some bytes) &&
+          nodupNames (children.map memberName)
+      | _ => false
+  | .data name _ => !name.isEmpty && stringBodyOk name
 
 def objectsWf : List (Object Code) → Bool
   | [] => true
