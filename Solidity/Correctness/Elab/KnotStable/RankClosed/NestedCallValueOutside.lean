@@ -5,12 +5,13 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 # The undeclared `#callValue` at a rank whose first component is a pair
 
 `FreshCallValue.callValue_agree` asks `Keeps C p`: whatever `potential C` puts below the parent, `p`
-does too. With a leading count `c` and a payment `m` in front that is too much, because either may
+does too. With a leading count `c` and a payment `m` in front that is too much, because `m` may
 rise at a call that the parent never makes: `keeps_fails` has a loop as such a call, for the landed
-payment. `NestedCallLift.nested_reached` takes the clause `captured` at every fresh name, also at a
-clash, whether or not some context captures `e` there (`captured_at_clash`).
+payment and any `c` that does not drop there. `NestedCallLift.nested_reached` takes the clause
+`captured` at every fresh name, also at a clash, whether or not some context captures `e` there
+(`captured_at_clash`).
 
-* `ReachedClauses`: the calls that the parent `#callValue(e, as…)` reaches, with the landed guards:
+* `ReachedClauses`: the shapes of the calls that the parent `#callValue(e, as…)` reaches, guarded:
   the memory dispatch only where `memoryCall` selects it, the scalar route without `named` only
   below the top, the captured callee only where a context `Selects` it, and `#callValue(as…)` only
   if a fresh name spells `#callValue`.
@@ -23,9 +24,9 @@ clash, whether or not some context captures `e` there (`captured_at_clash`).
   `SlicePayment.paymentAt u`. `nested_agree` is the cut agreement there.
 * `refined_agree`: with `FreshCallValue.refined C` last it is enough that at each reached call `c`
   drops or neither `c` nor `m` rises.
-* `landed_agree`: with `potential C` last, `c` or `m` must also drop at the clash. That potential
-  does not pay there in general (`landed_short`), and `landed_needs_leading` shows that the drop is
-  necessary at the callees named there.
+* `landed_agree`: with `potential C` last it is enough that `c` or `m` also drops at the clash. That
+  potential does not pay there in general (`landed_short`): by `landed_needs_leading` the clause
+  `clash` needs that drop where the callee costs no more than the arguments.
 * `callValue_outside`, `nested_outside`, `refined_outside`, `landed_outside`: the agreement at the
   measured knot, at all arguments. This is `OutsideAgree` at the callee `#callValue`
   (`outsideAgree_of_ordinary`), the case that `et3r-rank-closed-nested-ordinary-outside` leaves as a
@@ -45,7 +46,9 @@ variable {C : Contract} {sc : ElabScope} {e : RawExpr} {as args : List RawExpr}
 
 /-! ## The calls that the parent reaches -/
 
-/-- **The calls that the parent `#callValue(e, as…)` at `sc` reaches**, each satisfying `Below`. The
+/-- **The shapes of the calls that the parent `#callValue(e, as…)` at `sc` reaches**, each
+satisfying `Below`. Each reached call has such a shape; generated names and types are arbitrary where a clause
+ranges over them, and `named` and `member` do not say that `e` is not captured. The
 memory dispatch runs at `sc`; the captures and the external call clear `top`, so there the scope
 component of the rank falls by itself unless `top` is false already. -/
 structure ReachedClauses [FreshNames] (C : Contract) (sc : ElabScope) (e : RawExpr)
@@ -213,14 +216,17 @@ theorem callValue_agree (k : DecodeKnot C) (args : List RawExpr)
       · exact low.captured top ⟨_, _, sel, mem⟩ _ clash
   · cases List.mem_singleton.mp hs; exact low.member top r r' g _ he hr ext
 
+/-- `OutsideAgree` at the callee `#callValue` alone, unfolded there. -/
+abbrev AgreesUndeclared (C : Contract) (p : Call → ElabScope → α) : Prop :=
+  ∀ args res w t rn sf sc, Undeclared sc → CutAgrees C p (knotWith (ElabV3.weightedRank C p) C)
+    (.callRet callValueName args res w t false rn sf) sc
+
 /-- **`OutsideAgree` at the callee `#callValue`**, from the reached comparisons of every parent. -/
 theorem callValue_outside
     (low : ∀ e as res w rn sf sc, Undeclared sc → ReachedClauses C sc e as res w rn fun i =>
       WellFoundedRelation.rel (p i sc)
         (p (.callRet callValueName (e :: as) res w false false rn sf) sc)) :
-    ∀ args res w t rn sf sc, Undeclared sc →
-      CutAgrees C p (knotWith (ElabV3.weightedRank C p) C)
-        (.callRet callValueName args res w t false rn sf) sc :=
+    AgreesUndeclared C p :=
   fun args res w _ rn sf sc h => callValue_agree _ args fun e as he ht => by
     subst he ht; exact low e as res w rn sf sc h
 
@@ -228,9 +234,7 @@ theorem callValue_outside
 theorem outsideAgree_of_ordinary
     (ordinary : ∀ f args res w t rn sf sc, f ≠ callValueName → sc.funs.all (·.1 != f) = true →
       CutAgrees C p (knotWith (ElabV3.weightedRank C p) C) (.callRet f args res w t false rn sf) sc)
-    (callValue : ∀ args res w t rn sf sc, Undeclared sc →
-      CutAgrees C p (knotWith (ElabV3.weightedRank C p) C)
-        (.callRet callValueName args res w t false rn sf) sc) : OutsideAgree C p :=
+    (callValue : AgreesUndeclared C p) : OutsideAgree C p :=
   fun f args res w t rn sf sc h =>
     if hf : f = callValueName then by subst hf; exact callValue args res w t rn sf sc h
     else ordinary f args res w t rn sf sc hf h
@@ -263,11 +267,34 @@ theorem drops_iff {i : Call} {a b n : Nat} :
 abbrev parent (e : RawExpr) (as : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
     (rn sf : Bool) : Call := .callRet callValueName (e :: as) res w false false rn sf
 
+/-- The rule `Drops` at every reached call of the parent. -/
+abbrev Paid (C : Contract) (c m q : Call → ElabScope → Nat) (sc : ElabScope) (e : RawExpr)
+    (as : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (rn sf : Bool) : Prop :=
+  ReachedClauses C sc e as res w rn (Drops c m q sc (c (parent e as res w rn sf) sc)
+    (m (parent e as res w rn sf) sc) (q (parent e as res w rn sf) sc))
+
+/-- **The conditions on `c` and `m`**: `Keep` at every reached call of the parent. -/
+abbrev Kept (C : Contract) (c m : Call → ElabScope → Nat) (sc : ElabScope) (e : RawExpr)
+    (as : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (rn sf : Bool) : Prop :=
+  ReachedClauses C sc e as res w rn
+    (Keep c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc))
+
+/-- `c` drops at the call `i`, or `c` does not rise and `m` drops. -/
+def Leads (c m : Call → ElabScope → Nat) (sc : ElabScope) (a b : Nat) (i : Call) : Prop :=
+  c i sc < a ∨ c i sc ≤ a ∧ m i sc < b
+
+/-- `Leads` at the clash, where `CapturePays` asks for a drop. -/
+abbrev ClashLeads (C : Contract) (c m : Call → ElabScope → Nat) (sc : ElabScope) (e : RawExpr)
+    (as : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (rn sf : Bool) : Prop :=
+  (∃ n, seName n = callValueName) → sc.top = false →
+    (∃ Γ ty, Selects C sc e res rn Γ ty ∧ memoryCall C Γ e res = false) →
+    Leads c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc)
+      (.stmt (candidateCall res as callValueName))
+
 /-- **The reached comparisons at `pair (pair c m) q`**, call by call. -/
 theorem nested_clauses_iff : (ReachedClauses C sc e as res w rn fun i => WellFoundedRelation.rel
       (pair (pair c m) q i sc) (pair (pair c m) q (parent e as res w rn sf) sc)) ↔
-    ReachedClauses C sc e as res w rn (Drops c m q sc (c (parent e as res w rn sf) sc)
-      (m (parent e as res w rn sf) sc) (q (parent e as res w rn sf) sc)) :=
+    Paid C c m q sc e as res w rn sf :=
   ⟨(·.mono fun _ => drops_iff.mp), (·.mono fun _ => drops_iff.mpr)⟩
 
 /-- Neither component rises: the condition on `c` and the condition on `m` apart. -/
@@ -279,56 +306,40 @@ theorem keep_of_noRise {a b : Nat} (first : ReachedClauses C sc e as res w rn (c
 /-- **The cut agreement at `pair (pair c m) q`**, at any knot, conditional on the three
 components. -/
 theorem nested_agree (k : DecodeKnot C)
-    (low : ReachedClauses C sc e as res w rn (Drops c m q sc (c (parent e as res w rn sf) sc)
-      (m (parent e as res w rn sf) sc) (q (parent e as res w rn sf) sc))) :
+    (low : Paid C c m q sc e as res w rn sf) :
     CutAgrees C (pair (pair c m) q) k (parent e as res w rn sf) sc :=
   callValue_agree k (e :: as) fun _ _ he _ => by cases he; exact nested_clauses_iff.mpr low
 
 /-! ## A last component that keeps the landed comparisons -/
 
 /-- With `refined C` last, the conditions on `c` and `m` are enough. -/
-theorem refined_clauses (h : Undeclared sc) (keep : ReachedClauses C sc e as res w rn
-      (Keep c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc))) :
-    ReachedClauses C sc e as res w rn (Drops c m (refined C) sc (c (parent e as res w rn sf) sc)
-      (m (parent e as res w rn sf) sc) (refined C (parent e as res w rn sf) sc)) :=
+theorem refined_clauses (h : Undeclared sc) (keep : Kept C c m sc e as res w rn sf) :
+    Paid C c m (refined C) sc e as res w rn sf :=
   keep.map₂ (clauses_of_keeps (sf := sf) (refined_keeps C) (fun _ => refined_pays C) h)
     fun _ front low => front.imp_right fun front => .inr ⟨front.1, front.2, low⟩
 
 /-- **The cut agreement at `pair (pair c m) (refined C)`**, at any knot, for every `FreshNames`: at
 each reached call `c` drops or neither `c` nor `m` rises. -/
 theorem refined_agree (h : Undeclared sc) (k : DecodeKnot C)
-    (keep : ReachedClauses C sc e as res w rn
-      (Keep c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc))) :
+    (keep : Kept C c m sc e as res w rn sf) :
     CutAgrees C (pair (pair c m) (refined C)) k (parent e as res w rn sf) sc :=
   nested_agree k (refined_clauses h keep)
 
-/-- With `potential C` last, `c` or `m` must also drop at the clash. -/
-theorem landed_clauses (h : Undeclared sc) (keep : ReachedClauses C sc e as res w rn
-      (Keep c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc)))
-    (drop : (∃ n, seName n = callValueName) → sc.top = false →
-      (∃ Γ ty, Selects C sc e res rn Γ ty ∧ memoryCall C Γ e res = false) →
-      let self := Call.stmt (candidateCall res as callValueName)
-      c self sc < c (parent e as res w rn sf) sc ∨
-        c self sc ≤ c (parent e as res w rn sf) sc ∧ m self sc < m (parent e as res w rn sf) sc) :
-    ReachedClauses C sc e as res w rn (Drops c m (potential C) sc (c (parent e as res w rn sf) sc)
-      (m (parent e as res w rn sf) sc) (potential C (parent e as res w rn sf) sc)) :=
+/-- With `potential C` last, it is enough that `c` or `m` also drops at the clash. -/
+theorem landed_clauses (h : Undeclared sc) (keep : Kept C c m sc e as res w rn sf)
+    (drop : ClashLeads C c m sc e as res w rn sf) :
+    Paid C c m (potential C) sc e as res w rn sf :=
   keep.map₂ (clauses_of_landed (P := fun i =>
       potential C i sc < callCost C sc callValueName (e :: as) ∨
-      c i sc < c (parent e as res w rn sf) sc ∨
-        c i sc ≤ c (parent e as res w rn sf) sc ∧ m i sc < m (parent e as res w rn sf) sc)
+      Leads c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc) i)
       h (fun _ => .inl) (fun _ => .inl) fun clash top sel => .inr (drop clash top sel))
     fun _ front low => low.elim
       (fun low => front.imp_right fun front => .inr ⟨front.1, front.2, low⟩) (Or.imp_right .inl)
 
 /-- The cut agreement at `pair (pair c m) (potential C)`, at any knot, under these conditions. -/
 theorem landed_agree (h : Undeclared sc) (k : DecodeKnot C)
-    (keep : ReachedClauses C sc e as res w rn
-      (Keep c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc)))
-    (drop : (∃ n, seName n = callValueName) → sc.top = false →
-      (∃ Γ ty, Selects C sc e res rn Γ ty ∧ memoryCall C Γ e res = false) →
-      let self := Call.stmt (candidateCall res as callValueName)
-      c self sc < c (parent e as res w rn sf) sc ∨
-        c self sc ≤ c (parent e as res w rn sf) sc ∧ m self sc < m (parent e as res w rn sf) sc) :
+    (keep : Kept C c m sc e as res w rn sf)
+    (drop : ClashLeads C c m sc e as res w rn sf) :
     CutAgrees C (pair (pair c m) (potential C)) k (parent e as res w rn sf) sc :=
   nested_agree k (landed_clauses h keep drop)
 
@@ -337,8 +348,7 @@ arguments: there `potential C` rises (`landed_short`). -/
 theorem landed_needs_leading (h : Undeclared sc) (heavy : weight C e ≤ weights C as) {a b : Nat}
     (low : Drops c m (potential C) sc a b (potential C (parent e as res w rn sf) sc)
       (.stmt (candidateCall res as callValueName))) :
-    let self := Call.stmt (candidateCall res as callValueName)
-    c self sc < a ∨ c self sc ≤ a ∧ m self sc < b :=
+    Leads c m sc a b (.stmt (candidateCall res as callValueName)) :=
   low.imp_right (·.resolve_right fun low =>
     Nat.lt_asymm low.2.2 (landed_short (C := C) h heavy res))
 
@@ -346,39 +356,23 @@ theorem landed_needs_leading (h : Undeclared sc) (heavy : weight C e ≤ weights
 
 /-- **`OutsideAgree` at the callee `#callValue`, at `pair (pair c m) q`.** -/
 theorem nested_outside
-    (low : ∀ e as res w rn sf sc, Undeclared sc → ReachedClauses C sc e as res w rn
-      (Drops c m q sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc)
-        (q (parent e as res w rn sf) sc))) :
-    ∀ args res w t rn sf sc, Undeclared sc →
-      CutAgrees C (pair (pair c m) q) (knotWith (ElabV3.weightedRank C (pair (pair c m) q)) C)
-        (.callRet callValueName args res w t false rn sf) sc :=
+    (low : ∀ e as res w rn sf sc, Undeclared sc → Paid C c m q sc e as res w rn sf) :
+    AgreesUndeclared C (pair (pair c m) q) :=
   callValue_outside fun e as res w rn sf sc h => nested_clauses_iff.mpr (low e as res w rn sf sc h)
 
 /-- **The same with `refined C` last**: only the conditions on `c` and `m` remain. -/
 theorem refined_outside
-    (keep : ∀ e as res w rn sf sc, Undeclared sc → ReachedClauses C sc e as res w rn
-      (Keep c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc))) :
-    ∀ args res w t rn sf sc, Undeclared sc →
-      CutAgrees C (pair (pair c m) (refined C))
-        (knotWith (ElabV3.weightedRank C (pair (pair c m) (refined C))) C)
-        (.callRet callValueName args res w t false rn sf) sc :=
+    (keep : ∀ e as res w rn sf sc, Undeclared sc → Kept C c m sc e as res w rn sf) :
+    AgreesUndeclared C (pair (pair c m) (refined C)) :=
   nested_outside fun e as res w rn sf sc h => refined_clauses h (keep e as res w rn sf sc h)
 
 /-- **The same with `potential C` last**, where `c` or `m` pays at the clash. -/
 theorem landed_outside
-    (keep : ∀ e as res w rn sf sc, Undeclared sc → ReachedClauses C sc e as res w rn
-      (Keep c m sc (c (parent e as res w rn sf) sc) (m (parent e as res w rn sf) sc)))
-    (drop : (∃ n, seName n = callValueName) → ∀ e as res w rn sf sc, Undeclared sc →
-      sc.top = false → (∃ Γ ty, Selects C sc e res rn Γ ty ∧ memoryCall C Γ e res = false) →
-      let self := Call.stmt (candidateCall res as callValueName)
-      c self sc < c (parent e as res w rn sf) sc ∨
-        c self sc ≤ c (parent e as res w rn sf) sc ∧ m self sc < m (parent e as res w rn sf) sc) :
-    ∀ args res w t rn sf sc, Undeclared sc →
-      CutAgrees C (pair (pair c m) (potential C))
-        (knotWith (ElabV3.weightedRank C (pair (pair c m) (potential C))) C)
-        (.callRet callValueName args res w t false rn sf) sc :=
+    (keep : ∀ e as res w rn sf sc, Undeclared sc → Kept C c m sc e as res w rn sf)
+    (drop : ∀ e as res w rn sf sc, Undeclared sc → ClashLeads C c m sc e as res w rn sf) :
+    AgreesUndeclared C (pair (pair c m) (potential C)) :=
   nested_outside fun e as res w rn sf sc h =>
-    landed_clauses h (keep e as res w rn sf sc h) (drop · e as res w rn sf sc h)
+    landed_clauses h (keep e as res w rn sf sc h) (drop e as res w rn sf sc h)
 
 -- The payment at any charges `u` of calls is an instance of `m`.
 example (u : String → Nat)
@@ -393,10 +387,7 @@ example (u : String → Nat)
   outsideAgree_of_ordinary ordinary (refined_outside keep)
 
 -- The conditions can be met: two components that are constant meet them.
-example : ∀ args res w t rn sf sc, Undeclared sc →
-    let p := pair (pair (fun _ _ => 0) fun _ _ => 0) (refined C)
-    CutAgrees C p (knotWith (ElabV3.weightedRank C p) C)
-      (.callRet callValueName args res w t false rn sf) sc :=
+example : AgreesUndeclared C (pair (pair (fun _ _ => 0) fun _ _ => 0) (refined C)) :=
   refined_outside fun _ _ _ _ _ _ _ h =>
     have low {i} : Keep (fun _ _ => 0) (fun _ _ => 0) _ 0 0 i := .inr ⟨Nat.le_refl _, Nat.le_refl _⟩
     clauses_of_landed h (fun _ _ => low) (fun _ _ => low) fun _ _ _ => low
