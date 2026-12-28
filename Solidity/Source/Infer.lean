@@ -761,4 +761,120 @@ def ItemsD.infer (C : Ctx) {k : SCtx} (L : List (String × STy)) (b : Syn (.list
     Option ((L' : List (String × STy)) × ItemsD C L b L') :=
   ItemsD.inferN (b.nodes.length + 1) C L b
 
+private def Syn.isEmptyPush {c : Cat} (s : Syn c) : Bool :=
+  match c, s with
+  | _, .call (.member _ "push") (.positional .nil) => true
+  | _, .tuple (.some e) .nil => e.isEmptyPush
+  | _, _ => false
+termination_by structural s
+
+/-- An increment or decrement expression cannot receive the result of a push. -/
+def Syn.pushAssignmentTargetOK {c : Cat} (s : Syn c) : Bool :=
+  match c, s with
+  | _, .unaryPrefix .inc _ | _, .unaryPrefix .dec _ | _, .unarySuffix _ _ => false
+  | _, .tuple (.some e) .nil => e.pushAssignmentTargetOK
+  | _, _ => true
+termination_by structural s
+
+private def Ctx.memberCallOKV2 (C : Ctx) (receiver : Syn .expr) (f : String)
+    (args : Syn (.list .expr)) : Bool :=
+  match Typed.infer C receiver with
+  | none => true
+  | some ⟨ty, _⟩ =>
+      let librarySelf := match ty with
+        | .contract dn => dn.scope.isNone && C.scope == some dn.name && C.inLibrary
+        | _ => false
+      if librarySelf then false
+      else
+        match TypedArgs.infer C args with
+        | some ⟨sigmas, _⟩ => !C.nativeLibraryMemberFits ty f sigmas ||
+            (C.libraryOverloads receiver f (ty :: sigmas)).isEmpty
+        | none => true
+
+private def Ctx.calleeOKV2 (C : Ctx) (callee : Syn .expr) (args : Syn .callArgs) : Bool :=
+  match callee, args with
+  | .member receiver f, .positional argv
+  | .callOptions (.member receiver f) _ _, .positional argv => C.memberCallOKV2 receiver f argv
+  | _, _ => true
+
+private def Syn.admissionAtV2 (C : Ctx) : {c : Cat} → Syn c → Bool
+  | _, .call callee args => C.calleeOKV2 callee args
+  | _, .assign _ lhs rhs => !rhs.isEmptyPush || lhs.pushAssignmentTargetOK
+  | _, _ => true
+
+private def Syn.expressionAdmissionWithFuelV2 (C : Ctx) :
+    Nat → {c : Cat} → Syn c → Bool
+  | 0, _, _ => false
+  | n + 1, _, s =>
+      s.admissionAtV2 C && s.children.all (fun child => child.2.expressionAdmissionWithFuelV2 C n)
+
+/-- Call and push-assignment checks on an expression or its operand syntax. The
+    node count bounds the depth of the syntax tree. -/
+def Syn.expressionAdmissionOKV2 (C : Ctx) {c : Cat} (s : Syn c) : Bool :=
+  s.expressionAdmissionWithFuelV2 C (s.nodes.length + 1)
+
+/-- Expression admission with the additional H15127 checks and a v1 typing witness. -/
+def Typed.inferV2 (C : Ctx) (e : Syn .expr) : Option (Inferred C e) :=
+  if e.expressionAdmissionOKV2 C then Typed.infer C e else none
+
+theorem Typed.inferV2_eq_v1 {C : Ctx} {e : Syn .expr}
+    (ok : e.expressionAdmissionOKV2 C = true) :
+    Typed.inferV2 C e = Typed.infer C e := by
+  simp only [inferV2, ok, if_true]
+
+theorem Typed.inferV2_some_iff {C : Ctx} {e : Syn .expr} {r : Inferred C e} :
+    Typed.inferV2 C e = some r ↔ e.expressionAdmissionOKV2 C = true ∧ Typed.infer C e = some r := by
+  cases h : e.expressionAdmissionOKV2 C <;> simp [inferV2, h]
+
+mutual
+def StmtD.admissionOKV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)} {s : Syn (.stmt k)}
+    (d : StmtD C L s L') : Bool :=
+  match d with
+  | .expr (e := e) .. | .declInit (e := e) .. | .declTuple (e := e) .. | .retVal (e := e) .. =>
+      e.expressionAdmissionOKV2 (C.at L)
+  | .retTuple (e := a) (s := rest) .. =>
+      a.expressionAdmissionOKV2 (C.at L) && rest.expressionAdmissionOKV2 (C.at L)
+  | .emit (args := args) .. | .revertError (args := args) .. =>
+      args.expressionAdmissionOKV2 (C.at L)
+  | .block body => body.admissionOKV2
+  | .ifThen (c := c) _ _ body | .whileLoop (c := c) _ _ body | .doWhile (c := c) _ body _ =>
+      c.expressionAdmissionOKV2 (C.at L) && body.admissionOKV2
+  | .ifElse (c := c) _ _ _ yes no =>
+      c.expressionAdmissionOKV2 (C.at L) && yes.admissionOKV2 && no.admissionOKV2
+  | .forLoop (c := c) (post := post) _ _ _ body =>
+      c.expressionAdmissionOKV2 (C.at L) && post.expressionAdmissionOKV2 (C.at L) && body.admissionOKV2
+  | .forInit (L₁ := initLocals) (c := c) (post := post) init _ _ _ body =>
+      init.admissionOKV2 && c.expressionAdmissionOKV2 (C.at initLocals) &&
+        post.expressionAdmissionOKV2 (C.at initLocals) && body.admissionOKV2
+  | .tryCall (c := receiver) (f := f) (args := args) _ _ _ _ _ _ _ success _ failure =>
+      (Syn.call (.member receiver f) (.positional args)).expressionAdmissionOKV2 (C.at L) &&
+        success.admissionOKV2 && failure.admissionOKV2
+  | .tryLibrary (c := receiver) (f := f) (args := args) (sigmas := sigmas)
+      _ _ _ _ _ _ _ success failure =>
+      (C.at L).libraryTargetOKV2 receiver f sigmas &&
+        (Syn.call (.member receiver f) (.positional args)).expressionAdmissionOKV2 (C.at L) &&
+        success.admissionOKV2 && failure.admissionOKV2
+  | .placeholder _ | .declVar _ _ | .brk | .cont | .ret _ | .rethrow _ _ _ _ => true
+termination_by structural d
+
+def ItemsD.admissionOKV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)}
+    {s : Syn (.list (.item k))} (d : ItemsD C L s L') : Bool :=
+  match d with
+  | .nil => true
+  | .stmt first rest => first.admissionOKV2 && rest.admissionOKV2
+  | .unchecked body rest => body.admissionOKV2 && rest.admissionOKV2
+termination_by structural d
+end
+
+/-- Statement admission with the additional H15127 checks and a v1 typing witness.
+    The witness also fixes the local types for checks inside nested blocks. -/
+def StmtD.inferV2 (C : Ctx) {k : SCtx} (L : List (String × STy)) (s : Syn (.stmt k)) :
+    Option (StmtInferred C L s) :=
+  (StmtD.infer C L s).filter fun r => r.2.admissionOKV2
+
+theorem StmtD.inferV2_some_iff {C : Ctx} {k : SCtx} {L : List (String × STy)} {s : Syn (.stmt k)}
+    {r : StmtInferred C L s} :
+    StmtD.inferV2 C L s = some r ↔ StmtD.infer C L s = some r ∧ r.2.admissionOKV2 = true := by
+  simp only [inferV2, Option.filter_eq_some_iff]
+
 end Solidity.Source
