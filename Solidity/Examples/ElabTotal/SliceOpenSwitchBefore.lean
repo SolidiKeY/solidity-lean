@@ -4,7 +4,10 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 Compare the empty-view inline entries. `check` runs the cases against two supplied
 implementations so the switch can pass the retained legacy body explicitly. It
 compares constructor representations of the complete view and ordered prelude,
-and the exact error string. These are execution checks on the listed inputs.
+and the exact error string. For `SliceOpenBoundsV2.malformedStart`, `check`
+requires `MalformedAgreement` for those same two entries and executes its
+legacy callback premise. This records the full result without expanding the
+4,294,968,357 copies that exhaust the interpreter stack on the full run.
 
 `checkDepth` forces the recursive-base cutoff, and the node guard checks
 the depth-zero refusal at one callback. For an admitted `#sliceRaw` the
@@ -18,7 +21,7 @@ callbacks altogether. `inlineSliceOpenV2_depth` captures the resulting equality
 at any depth at or above `nest 1 e` for the total entry's initial state.
 `totalMalformed` gives the exact output at the separate `RawExpr.mapM` fuel
 cut. `legacyMalformed` gives the same output conditional on the repeating
-legacy callback step, which the adjacent guard runs once.
+legacy callback step, which `check` runs once.
 -/
 
 namespace Solidity.Examples.ElabTotal.SliceOpenSwitchBefore
@@ -50,6 +53,13 @@ private def nestedBase : RawExpr := raw (slice (raw data (num 1) (name "n"))
   (num 2) toEnd) (name "i") (name "j")
 private def descriptor : RawExpr := desc (name "base") (name "offset") (name "finish")
 private def belowBase : RawExpr := raw (raw data (num 1) (num 3)) (num 0) (num 1)
+
+private def belowBaseResult : Result :=
+  let base := "#slice$#slice$t$outer$view$base"
+  .ok ({ base, off := num 1, fin := num 2 },
+    [.declMemory (.named "#sliceBase") base (some data),
+     .require (.binop .le (num 3) (.field (name base) "length")),
+     .require (.binop .le (num 1) (num 2))])
 
 private def successes : List (String × RawExpr) :=
   [("mixed nested bases", nestedBase),
@@ -94,22 +104,6 @@ private def writeRefusal : String :=
 
 private def includes (text needle : String) : Bool := (text.splitOn needle).length > 1
 
-/-- Run both supplied entries on each fixture and check the outcome category. -/
-def check (legacy total : InlineOpener) : IO Unit := do
-  for (label, e) in successes ++ refusals ++ rejected do
-    checkOutput label e (legacy "t" e) (total "t" e)
-  for (label, e) in successes ++ refusals do
-    let out := observe (total "t" e)
-    let .ok rendered := out | throw <| IO.userError s!"{label}: {reprStr out}"
-    let refused := (refusals.any (fun entry => entry.1 == label))
-    unless includes rendered sliceRefusedName == refused &&
-        (!refused || includes rendered (reprStr writeRefusal)) do
-      throw <| IO.userError s!"{label}: {rendered}"
-  for (label, e) in rejected do
-    checkOutput label e (.error "internal: a slice descriptor") (total "t" e)
-  checkOutput "descriptor passthrough" descriptor
-    (.ok ({ base := "base", off := name "offset", fin := name "finish" }, []))
-    (total "t" descriptor)
 /-! The malformed start repeats one map step more than four billion times.
 These equalities retain the exact output without expanding the copies. -/
 
@@ -142,16 +136,18 @@ private theorem malformedBody (opn : Opener) (node : RawExpr → SliceM RawExpr)
     StateT.lift, monadLift, MonadLift.monadLift, SliceView.len, sliceSub, if_true, Except.pure]
   rfl
 
-private theorem malformedMap (node : RawExpr → SliceM RawExpr)
-    (step : node malformed initialFlags initialState =
+/-- At the repeating node, the legacy and total maps take the same step. -/
+private theorem malformedMap
+    (step : sliceNode malformed initialFlags initialState =
       ((.call "#sliceCopy" [malformed], initialFlags), initialState)) : ∀ n,
-    RawExpr.mapMFuel node n malformed initialFlags initialState =
-      ((copies n, initialFlags), initialState)
+    RawExpr.mapMFuel sliceNode n malformed initialFlags initialState =
+      RawExpr.mapMFuel (nodeF slicePackV2 2) n malformed initialFlags initialState
   | 0 => rfl
   | n + 1 => by
-    rw [RawExpr.mapMFuel_succ]
-    simp only [bind, StateT.bind, step, List.mapM_cons, List.mapM_nil, malformedMap node step n]
-    rfl
+    have sameStep : nodeF slicePackV2 2 malformed initialFlags initialState =
+        sliceNode malformed initialFlags initialState := step.symm
+    simp only [RawExpr.mapMFuel_succ, bind, StateT.bind, sameStep, step,
+      List.mapM_cons, List.mapM_nil, malformedMap step n]
 
 /-- Exact legacy result given its repeating callback step at this input and state. -/
 theorem legacyMalformed
@@ -159,7 +155,8 @@ theorem legacyMalformed
       ((.call "#sliceCopy" [malformed], initialFlags), initialState)) :
     inlineBody (openWith sliceOpen sliceNode) "t" SliceOpenBoundsV2.malformedStart =
       malformedResult (copies copyCount) :=
-  malformedBody _ _ (malformedMap _ step copyCount)
+  malformedBody _ _ ((malformedMap step copyCount).trans
+    (malformed_copies 1 initialFlags initialState rfl copyCount))
 
 /-- Exact total result, including both ordered statements and the map fuel cut. -/
 theorem totalMalformed :
@@ -170,15 +167,60 @@ theorem totalMalformed :
   rw [depth]
   exact malformedBody _ _ (malformed_copies 1 initialFlags initialState rfl copyCount)
 
-#guard match sliceNode malformed initialFlags initialState with
-  | ((.call "#sliceCopy" [.call "#slice" [.name "data"]], (false, false)), ([], [], 0, pre)) =>
-    pre.isEmpty
-  | _ => false
+/-- At the single state visited on each repeat, the legacy callback wraps the
+malformed slice and preserves the flags and state. -/
+def LegacyMalformedStep : Prop :=
+  sliceNode malformed initialFlags initialState =
+    ((.call "#sliceCopy" [malformed], initialFlags), initialState)
+
+/-- Both supplied entries have the pinned view and ordered prelude on the
+exact malformed start, given the repeating legacy callback step. -/
+def MalformedAgreement (legacy total : InlineOpener) : Prop :=
+  LegacyMalformedStep →
+    legacy "t" SliceOpenBoundsV2.malformedStart = malformedResult (copies copyCount) ∧
+    total "t" SliceOpenBoundsV2.malformedStart = malformedResult (copies copyCount)
+
+/-- Certify the malformed fixture once the supplied entries expose the legacy
+body and the landed total body at that exact input. -/
+theorem malformedAgreement (legacy total : InlineOpener)
+    (legacyBody : legacy "t" SliceOpenBoundsV2.malformedStart =
+      inlineBody (openWith sliceOpen sliceNode) "t" SliceOpenBoundsV2.malformedStart)
+    (totalBody : total "t" SliceOpenBoundsV2.malformedStart =
+      inlineSliceOpenV2 "t" SliceOpenBoundsV2.malformedStart) :
+    MalformedAgreement legacy total :=
+  fun step => ⟨legacyBody.trans (legacyMalformed step), totalBody.trans totalMalformed⟩
+
+private def checkMalformedStep : IO Unit := do
+  let ((e, flags), (views, origins, counter, pre)) :=
+    sliceNode malformed initialFlags initialState
+  unless reprStr e == reprStr (.call "#sliceCopy" [malformed] : RawExpr) &&
+      flags == initialFlags && views.isEmpty && origins.isEmpty && counter == 0 && pre.isEmpty do
+    throw <| IO.userError s!"malformedStart legacy callback: {reprStr e} at {reprStr flags}"
+
+/-- Compare both entries on the executable fixtures and check the repeating
+step used in their exact symbolic comparison of `malformedStart`. -/
+def check (legacy total : InlineOpener) (_ : MalformedAgreement legacy total) : IO Unit := do
+  checkMalformedStep
+  for (label, e) in successes ++ refusals ++ rejected do
+    checkOutput label e (legacy "t" e) (total "t" e)
+  for (label, e) in successes ++ refusals do
+    let out := observe (total "t" e)
+    let .ok rendered := out | throw <| IO.userError s!"{label}: {reprStr out}"
+    let refused := (refusals.any (fun entry => entry.1 == label))
+    unless includes rendered sliceRefusedName == refused &&
+        (!refused || includes rendered (reprStr writeRefusal)) do
+      throw <| IO.userError s!"{label}: {rendered}"
+  for (label, e) in rejected do
+    checkOutput label e (.error "internal: a slice descriptor") (total "t" e)
+  checkOutput "descriptor passthrough" descriptor
+    (.ok ({ base := "base", off := name "offset", fin := name "finish" }, []))
+    (total "t" descriptor)
 
 /-- Force a recursive-base cutoff and compare the initial depth with two larger depths. -/
 def checkDepth (total : InlineOpener) : IO Unit := do
   checkOutput "depth zero, recursive base" belowBase
     (.error "an inline calldata slice cannot be opened") (inlineOpenF 0 "t" belowBase)
+  checkOutput "initial depth, recursive base" belowBase belowBaseResult (total "t" belowBase)
   for (label, e) in successes ++ refusals ++ rejected do
     let initial := total "t" e
     for extra in [1, 3] do
@@ -193,6 +235,7 @@ def checkDepth (total : InlineOpener) : IO Unit := do
   | _ => false
 
 #eval check inlineSliceOpen inlineSliceOpenV2
+  (malformedAgreement inlineSliceOpen inlineSliceOpenV2 rfl rfl)
 #eval checkDepth inlineSliceOpenV2
 
 /-- info: 'Solidity.SliceOpenDepth.inlineSliceOpenV2_depth' depends on axioms: [propext, Quot.sound] -/
@@ -201,5 +244,7 @@ def checkDepth (total : InlineOpener) : IO Unit := do
 #guard_msgs (whitespace := lax) in #print axioms legacyMalformed
 /-- info: 'Solidity.Examples.ElabTotal.SliceOpenSwitchBefore.totalMalformed' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms totalMalformed
+/-- info: 'Solidity.Examples.ElabTotal.SliceOpenSwitchBefore.malformedAgreement' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms malformedAgreement
 
 end Solidity.Examples.ElabTotal.SliceOpenSwitchBefore

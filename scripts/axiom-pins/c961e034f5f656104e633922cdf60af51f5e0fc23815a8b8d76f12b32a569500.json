@@ -3,6 +3,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/SliceOpenSwitchBefore.lean:Solidity.Examples.ElabTotal.SliceOpenSwitchBefore.malformedAgreement": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/SliceOpenSwitchBefore.lean:Solidity.Examples.ElabTotal.SliceOpenSwitchBefore.totalMalformed": [
   "Quot.sound",
   "propext"
