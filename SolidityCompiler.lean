@@ -321,6 +321,7 @@ import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Public
+import Solidity.Correctness.Elab.SliceOpenDepth
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
 import Solidity.Correctness.Frontend.ValidatorsExercised
 import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
