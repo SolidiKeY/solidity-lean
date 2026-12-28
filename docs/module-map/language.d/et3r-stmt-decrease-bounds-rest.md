@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/StmtDecreases/Data.lean` | Callback bounds for revert data (`revertData_below`) and computed require reasons (`requireHeld_below`), including generated memory declarations and reuse of a named memory path. |
