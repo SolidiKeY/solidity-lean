@@ -2384,6 +2384,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ArgCount
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.BoundsV2
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Call
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Callee
@@ -2402,6 +2403,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Settled
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Transfer
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Value
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
