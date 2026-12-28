@@ -71,6 +71,7 @@ Elab.KnotStable.HoistSliceLengthRefusal	1010	c06a57018b78f631
 Elab.KnotStable.HoistStructRefusal	815	c06a57018b78f631
 Elab.KnotStable.HoistStructuralDecreases	1173	c06a57018b78f631
 Elab.KnotStable.RankClosed.BuiltinCodings	46828	c06a57018b78f631
+Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges	91956	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallCodings	22359	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallLexLift	11376	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValue	14848	c06a57018b78f631
@@ -96,6 +97,7 @@ Elab.KnotStable.RankClosed.LoopPreparationPeak	178504	c06a57018b78f631
 Elab.KnotStable.RankClosed.Loops	60669	c06a57018b78f631
 Elab.KnotStable.RankClosed.NestedBuiltinLift	5189	c06a57018b78f631
 Elab.KnotStable.RankClosed.NestedCallLift	15621	c06a57018b78f631
+Elab.KnotStable.RankClosed.NestedOrdinaryOutside	26175	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputCodings	939961	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputsPayment	241685	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputsPaymentCharges	53303	c06a57018b78f631
@@ -125,6 +127,7 @@ Elab.KnotStable.RankClosed.TailDeclaredReached	5513	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReachedPayment	1479	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReachedPaymentCharges	12347	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDispatchPayment	48013	c06a57018b78f631
+Elab.KnotStable.RankClosed.TailDispatchPaymentCharges	25251	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailLexLift	10960	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailPreparationPayment	843	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailPreparationPaymentCharges	9036	c06a57018b78f631
