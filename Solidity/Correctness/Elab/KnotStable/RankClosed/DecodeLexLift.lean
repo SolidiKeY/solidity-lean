@@ -8,17 +8,20 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 
 `decode_route` asks the inequalities of the decoder in every scope. The landed count `codings`,
 which charges nothing for a name that the scope declares as a function, does not meet them as a
-first component, whatever the second is (`unguarded_conflict`). `OpenRoutes.decode` needs them only
-where the called name is not declared.
+first component, whatever the second is (`unguarded_conflict`). `OpenRoutes.decode` speaks only of
+scopes where the called name is not declared, and there the guarded ones are enough beside the
+structural bounds.
 
 * `DecodeBounds`: those inequalities, for a potential in any well-founded order. The
   unguarded bounds imply them (`DecodeBounds.of_unguarded`).
-* `guarded_decode_route`: the field `OpenRoutes.decode` from them, for an arbitrary knot.
+* `guarded_decode_route`: the field `OpenRoutes.decode` from them, for an arbitrary knot whose
+  outputs lie in `R`, given a transitive order and the structural bounds, which are still asked in
+  every scope.
 * `pair_decode_bounds`: they hold at `pair d q` under `DecodeFalls`, which asks nothing of `q` at
   the generated statements. `pair_decode_bounds_iff` is what `DecodeBounds` says at the pair.
 * `count_request`, `shadowed_drops`, `count_statement`: a `d` that is a nesting count of calls on
   expressions meets the parts of `DecodeFalls` on `d` where its charges meet `DecodeCharges`; the
-  part on statements needs the hypothesis `values`. The landed `codings` has such charges
+  part on statements is proved from the hypothesis `values`, which is sufficient, not necessary. The landed `codings` has such charges
   (`codings_charges`).
 * `pair_decode_route`: the field at the pair, from the hypotheses that its docstring lists.
 
@@ -35,9 +38,11 @@ at a `d` that is zero on statements.
 The hypothesis `values` can fail if `d` counts the initializer of a declaration: the decoder of an
 enum `E` writes `E x = E(w);`, and an enum may have a charged name. Where `#abiDecode` is not
 declared and `E` is not `bytes` or `string`, `values` then forces the charge of `E` to be zero
-(`enum_uncharged`), which `enum_conflict` refutes for one contract. This is about `values`, not about
+in that scope (`enum_uncharged`). So `values` is false for the contract with one enum, named
+`abi.encode`, if such a scope charges that name (`enum_conflict`). This is about `values`, not about
 the strict drop of `d`: that can still hold if `#abiDecode` is charged more than `E`.
-`pair_decode_route_of_falls` replaces `values` by a drop of the pair, from either component.
+`pair_decode_route_of_falls` asks instead that at each statement of `DecodeGenerated` `d` drops, or
+`d` does not rise and `q` drops.
 
 A scope that declares `#abiDecode` but not `abi.decode` still owes the request of `abi.decode`, and
 no statement: the internal call is there a call of the declared function, which is another route.
@@ -76,8 +81,9 @@ theorem DecodeBounds.of_unguarded
     (D : BuiltinBoundsV2 (DecodeRequest C) (DecodeGenerated C R) p) : DecodeBounds C R p :=
   ⟨fun sc e a _ => D.request sc e a, fun sc e s _ => D.statement sc e s⟩
 
-/-- **The decode route from the guarded inequalities**, in the form of `OpenRoutes.decode`, for
-an arbitrary knot. The proof is that of `decode_below`, with the guard at each use. -/
+/-- **The decode route from the guarded inequalities `D`**, in the form of `OpenRoutes.decode`, for
+an arbitrary knot with outputs in `R`. The structural bounds `B` are asked in every scope, and the
+order is transitive. The proof is that of `decode_below`, with the guard at each use. -/
 theorem guarded_decode_route (trans : Transitive α)
     (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p) (D : DecodeBounds C R p)
     {k : DecodeKnot C} (out : OutputsWithin R k) :
@@ -152,7 +158,8 @@ theorem pair_decode_bounds_iff : DecodeBounds C R (CallLexLift.pair d q) ↔
 
 /-! ## A nesting count of calls as the first component -/
 
-/-- **What the charges `u sc` must give the decoders.** Where `abi.decode` is not declared it is
+/-- **What is assumed of the charges `u sc` of the decoders**; sufficient here, not shown to be
+necessary. Where `abi.decode` is not declared it is
 charged at least what `#abiDecode` is, and more if `#abiDecode` is declared. Where `#abiDecode`
 is not declared it is charged. -/
 structure DecodeCharges (u : ElabScope → String → Nat) : Prop where
@@ -211,8 +218,10 @@ theorem shadowed_drops (c : DecodeCharges u) {sc : ElabScope} {e a : RawExpr}
 
 /-- **The named hypothesis on the generated statements**: the value `d (.stmt s) sc` of each is at
 most the largest count of the call's arguments. How a statement is valued is left to `d`. Where
-`d` counts the initializer of a declaration, it asks that an enum of `C` other than `bytes` and
-`string` is not charged (`enum_uncharged`). It is sufficient for the strict drop, not necessary. -/
+`d` counts the initializer of a declaration, it forces an enum of `C` other than `bytes` and
+`string` to be uncharged in every scope that does not declare `#abiDecode` (`enum_uncharged`).
+Together with a charge on `#abiDecode` (`DecodeCharges.charged`) it is sufficient for the strict
+drop; it is not necessary. -/
 def ValuesWithin (C : Contract) (R : RawExpr → RawExpr → Prop) (u : ElabScope → String → Nat)
     (d : Call → ElabScope → Nat) : Prop :=
   ∀ sc args s, Undeclared sc abiDecodeName → DecodeGenerated C R (.call abiDecodeName args) s →
@@ -252,12 +261,13 @@ do (`codings_charges`), but with them `bounds` is false (`codings_conflict`): `u
   `et3r-rank-closed-lex-lift` for the pair;
 * `out`, the outputs of the knot: landed at the measured knot by
   `et3r-rank-closed-output-codings`, as `outputs_count_zero` for charges that are zero on `Silent`
-  calls (`outputsWithin_codings_weight` is the relation for `codingCost` alone).
+  calls (`outputsWithin_codings_weight` treats `codingCost` only, beside `Within C`). If `q` is the
+  landed weight, `R` must also give `Within C` (`outputsWithin_knotWith`).
   `et3r-rank-closed-builtin-routes` applies it at the final `R`;
 * `values`, the value of the decoder's blocks: assigned to `et3r-rank-closed-slice-decode-costs`,
   and not proved. Where it fails (`enum_conflict`), see `pair_decode_route_of_falls`;
 * `drop`, the drop of `q` from `abi.decode` to the internal call:
-  `et3r-rank-closed-slice-decode-costs`, for the landed weight.
+  `et3r-rank-closed-slice-decode-costs`, for the landed weight (`SliceDecodeCosts.decode_internal`).
 
 `et3r-rank-closed-builtin-routes` is to discharge them together at the final potential. This is one
 field of one premise of `Solidity.Goals.elabKernelTotal`, and does not prove it. -/
@@ -275,8 +285,9 @@ theorem pair_decode_route (charges : DecodeCharges u)
     (pair_decode_bounds (count_falls charges hoist values drop)) out
 
 /-- **The same route where a generated statement only falls in the pair**: `d` drops, or `d` does
-not rise and `q` drops. This replaces `values`, and `values` implies it (`count_statement`). It is
-asked of every statement in `DecodeGenerated`, which is more than the route reaches. -/
+not rise and `q` drops. This replaces `values`, which implies it with `charges` and `hoist`
+(`count_statement`). It is asked of every statement in `DecodeGenerated`, which admits more
+statements than one run emits. -/
 theorem pair_decode_route_of_falls (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
     (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
@@ -320,8 +331,8 @@ theorem recover_needed {G : RawExpr → RawStmt → Prop}
   omega
 
 omit [FreshNames] in
-/-- **So `codings` cannot be the first component on expressions**, whatever `q`, the generated
-statements and the values of statements are. -/
+/-- **So no pair with `codings` as first component on expressions meets the structural bounds**,
+whatever `q`, the generated statements and the values of statements are. -/
 theorem codings_conflict {G : RawExpr → RawStmt → Prop}
     (hoist : ∀ sc e, d (.hoist e) sc = codings sc e) :
     ¬ BuiltinBoundsV2 (MemberRequest C) G (CallLexLift.pair d q) := fun bounds =>
