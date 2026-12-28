@@ -285,6 +285,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/OutsidePaymentCharges.lean` | [et3r-outside-payment-any-charge.md](language.d/et3r-outside-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean` | [et3r-pass-payment-any-charge.md](language.d/et3r-pass-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPayment.lean` | [et3r-rank-closed-builtin-loop-payment.md](language.d/et3r-rank-closed-builtin-loop-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueCodings.lean` | [et3r-rank-closed-declared-call-value-cod.md](language.d/et3r-rank-closed-declared-call-value-cod.md) |  |
@@ -297,6 +298,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean` | [et3r-rank-closed-encoding-route.md](language.d/et3r-rank-closed-encoding-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean` | [et3r-rank-closed-leading-count.md](language.d/et3r-rank-closed-leading-count.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LexLift.lean` | [et3r-rank-closed-lex-lift.md](language.d/et3r-rank-closed-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean` | [et3r-rank-closed-loop-codings.md](language.d/et3r-rank-closed-loop-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPayment.lean` | [et3r-rank-closed-loop-payment-rest.md](language.d/et3r-rank-closed-loop-payment-rest.md) |  |
@@ -311,6 +313,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/OutsidePayment.lean` | [et3r-rank-closed-outside-payment.md](language.d/et3r-rank-closed-outside-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassCodings.lean` | [et3r-rank-closed-pass-codings-rest.md](language.d/et3r-rank-closed-pass-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPayment.lean` | [et3r-rank-closed-pass-payment.md](language.d/et3r-rank-closed-pass-payment.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RefinedPotential.lean` | [et3r-rank-closed-refined-potential.md](language.d/et3r-rank-closed-refined-potential.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean` | [et3r-rank-closed-scoped-entry-route.md](language.d/et3r-rank-closed-scoped-entry-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean` | [et3r-rank-closed-slice-codings-rest.md](language.d/et3r-rank-closed-slice-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean` | [et3r-rank-closed-slice-decode-costs.md](language.d/et3r-rank-closed-slice-decode-costs.md) |  |
@@ -347,6 +350,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean` | [et3r-stmt-own-any-charge.md](language.d/et3r-stmt-own-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralCharges.lean` | [et3r-stmt-structural-any-charge.md](language.d/et3r-stmt-structural-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean` | [et3r-tail-declared-payment-any-charge.md](language.d/et3r-tail-declared-payment-any-charge.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TailDispatchPaymentCharges.lean` | [et3r-tail-dispatch-payment-any-charge.md](language.d/et3r-tail-dispatch-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean` | [et3r-tail-preparation-payment-any-charge.md](language.d/et3r-tail-preparation-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
 | `Examples/ElabTotal/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
