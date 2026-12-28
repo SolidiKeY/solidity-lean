@@ -9,15 +9,15 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 # One leading count of calls for the final rank
 
 `leading` is the first component of `pair (pair leading payment) (potential C)`. It counts, on
-one path (`OutputCodings.count`), the encoders and decoders of `CallCodings.coders` at the charge
-`lead sc`: one for a name that `sc` does not declare, and zero for every other name.
+one path (`OutputCodings.count`), the calls of `CallCodings.coders` at the charge `lead sc`: the
+encoders, the decoders, `ecrecover` and `erc7201` cost one, and a name that `sc` declares is free.
 
 `abi.decode` and `#sliceDecode` are charged together: the second requests the first, and opening
-a raw slice can write the second for the first, so with `SliceCodings.RawOpens` they cost the same
-(`SliceCodings.decode_eq`). Where `sc` declares one of the two, both are free. So is `#abiDecode`
-where `sc` declares `#sliceDecode`. To charge `#sliceDecode` what `abi.decode` costs in every scope
-is not possible beside free declared names (`settled_fails`). No source program declares such a
-name, but the raw scopes of the count files admit it.
+a raw slice can write the second for the first (`SliceCodings.decode_eq`, under `RawOpens` and the
+evaluated `DecodeArm`). So where `sc` declares one of the two, both are free, and `#abiDecode` is
+free where `sc` declares `#sliceDecode`. No charge can do better for `abi.decode` there
+(`decode_free`). No source program declares such a name, but the raw scopes of the count files
+admit it; in them a call of `abi.decode` or `#abiDecode` pays for no strict drop.
 
 A statement is valued by `LoopCodings.peak`, as `StatementCodings.Reads` asks. Bounds of
 `EncoderCodings.stmtCount` carry over (`peak_le_stmtCount`), and the clauses that the landed files
@@ -28,14 +28,18 @@ prove for a sum are re-proved for the path count.
 * `encoder_charges`, `encoder_statements`: a strict drop at an undeclared encoder.
 * `tail_le`: the call tail. `try_conditions`: what the `try`, push and loop files ask
   (`TryPushCodings.push_bounds`, `PassCodings.count_loop_step`); `try_bounds` is the `try` route.
-* `reads`, `statement_conditions`, `passes`: what the statement fields ask.
+* `reads`, `statement_conditions`, `passes_keep`: what the statement fields ask. A `≤` gives
+  `StatementLexLift.Stays` (`stays_nat_iff`), which `LoopPayment.middle_stays` and the pair take.
 * `uncounted_iff`, `call_noRise`, `callValue_noRise`: the dispatches; that no generated name is
   charged stays a hypothesis, which the default names meet (`uncounted_default`).
 * `recover`, `slot`, `builtin_charges`: the built-in charges where `sc` does not declare `ecrecover`
   or `erc7201`. Where it declares the name and not `abi.encode` they fail (`declared_fails`), at
   every charge that is free on declared names and not on `abi.encode` (`free_fails`).
-* `landed_fail`: each of four landed charges misses a condition.
-* `discarded_raises`: a residual outside these files, at a discarded encoder call.
+* `bounds_fail`: so `RankCompose.RankOpen.bounds`, which asks for them in every scope, is false with
+  `leading` in front. Its users first need the route that asks them at undeclared names only.
+* `landed_fail`: each of four landed charges misses a condition, and so does the combined one.
+* `discarded_raises`: open for the statement route. Production hoists a discarded encoder call
+  as an expression, and the statement is valued below that expression.
 
 `et3r-rank-closed-builtin-routes`, `et3r-rank-closed-stmt` and `et3r-rank-open-discharge` use this
 component. Nothing here proves `Solidity.Goals.elabKernelTotal`.
@@ -50,7 +54,6 @@ open EncoderCodings (stmtCount)
 open LoopCodings (peak peaks most most_le peak_le peaks_le)
 open TryPushCodings (asked)
 open StatementLexLift (pair)
-open LoopPayment (payment)
 
 /-! ## The charge -/
 
@@ -63,7 +66,7 @@ def shares (f : String) : List String :=
 def counted (sc : ElabScope) (f : String) : Bool :=
   coding sc f && (shares f).all (coding sc)
 
-/-- **The charge**: one for an encoder or decoder that `sc` leaves to the built-in. -/
+/-- **The charge**: one for a name of `coders` where `sc` declares neither it nor a partner. -/
 def lead (sc : ElabScope) (f : String) : Nat := (counted sc f).toNat
 
 /-- **The leading component**: the largest count of charged calls on one path. -/
@@ -84,7 +87,7 @@ theorem lead_other (h : f ∉ coders) : lead sc f = 0 := lead_uncoded (by
 theorem lead_declared (h : sc.funs.any (·.1 == f) = true) : lead sc f = 0 := lead_uncoded (by
   rw [coding, show sc.funs.all (·.1 != f) = false by simpa using h, Bool.and_false])
 
-/-- An undeclared encoder or decoder costs one, unless it is a decoder with a declared partner. -/
+/-- An undeclared name of `coders` costs one, unless it is a decoder with a declared partner. -/
 theorem lead_one (h : f ∈ coders) (builtin : sc.funs.all (·.1 != f) = true)
     (partners : (shares f).all (coding sc) = true) : lead sc f = 1 := by
   rw [lead, counted, coding, List.contains_iff_mem.mpr h, builtin, partners]; rfl
@@ -275,7 +278,7 @@ section Fresh
 variable [FreshNames]
 
 /-- **The passes raise nothing**: the hypothesis of the fields `own`, `clause` and `reason`. -/
-theorem passes (C : Contract) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) :
+theorem passes_keep (C : Contract) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) :
     StatementCodings.PassesKeep C (count (lead sc)) sc Γ s := fun _ prep =>
   Nat.le_trans (TryPushCodings.prepared_le (try_conditions sc) prep)
     (most_le.mpr (peak_le.mp (Nat.le_refl _)).1)
@@ -339,8 +342,7 @@ theorem call_noRise (C : Contract) (names : CallCodings.Uncounted counted sc)
   member _ r r' g as s h hr hs := by
     subst h
     exact Nat.le_trans (peak_le_stmtCount _ s) (DeclaredCallValueCodings.member_le parent hr hs)
-  candidate _ g as hg hn _ :=
-    candidate_le (lead_declared hg) (names_zero _ hn ▸ Nat.zero_le _)
+  candidate _ g as hg hn _ := candidate_le (lead_declared hg) (names_zero _ hn ▸ Nat.zero_le _)
   address _ _ _ := Nat.zero_le _
   selector _ _ _ _ := Nat.zero_le _
   receiver _ T y x := by
@@ -354,8 +356,7 @@ theorem call_noRise (C : Contract) (names : CallCodings.Uncounted counted sc)
     | other h => exact extCall_le h (Nat.zero_le _) (List.forall_mem_cons.mpr ⟨Nat.zero_le _, low⟩)
     | test _ _ _ h ih =>
       have := extCall_le h (Nat.zero_le _) low
-      simp only [peak, peaks, Nat.max_zero, Nat.max_le]
-      exact ⟨Nat.zero_le _, this, ih⟩
+      simp only [peak, peaks, Nat.max_zero, Nat.max_le]; exact ⟨Nat.zero_le _, this, ih⟩
 
 /-- **The dispatches of a declared `#callValue` do not rise** above the operands. -/
 theorem callValue_noRise {h : RawExpr} {rest : List RawExpr}
@@ -364,8 +365,7 @@ theorem callValue_noRise {h : RawExpr} {rest : List RawExpr}
     LexLift.CallValueNoRise C leading sc h rest res w rn m where
   named g _ := Nat.lt_succ_of_le <| Nat.le_trans (Nat.le_of_eq (most_exprs _ rest))
     (Nat.le_trans (Nat.le_max_right _ _) parent)
-  callee ty y := Nat.lt_succ_of_le <| Nat.max_le.mpr
-    ⟨operand_le (.inr (.head _)) parent, Nat.zero_le _⟩
+  callee _ _ := Nat.succ_le_succ (Nat.max_le.mpr ⟨operand_le (.inr (.head _)) parent, Nat.zero_le _⟩)
   captured k := Nat.lt_succ_of_le <| candidate_le (lead_zero_iff.mpr (names.generated k))
     (Nat.le_trans (Nat.le_max_right _ _) parent)
   member r r' g s hh hr hs := Nat.lt_succ_of_le <| Nat.le_trans (peak_le_stmtCount _ s)
@@ -416,36 +416,47 @@ theorem free_fails {u : String → Nat} (free : ∀ g, sc.funs.any (·.1 == g) =
     (charged : 0 < u "abi.encode") : ¬ BuiltinCodings.Charges u := fun h => by
   have := h.recover; have := h.slot; rcases declared with h | h <;> have := free _ h <;> omega
 
+/-- **`RankOpen.bounds` fails with `leading` in front**, whatever follows it. -/
+theorem bounds_fail {p q : Call → ElabScope → Nat} : ¬ BuiltinBoundsV2 (MemberRequest C)
+    (Generated R) (pair (pair leading p) q) := fun B => by
+  have rise : leading (.hoist (.call "ecrecover" [])) (declares "ecrecover") <
+      leading (.hoist (.call "abi.encode" [])) (declares "ecrecover") := by decide
+  rcases StatementLexLift.rel_iff.mp (B.request (declares "ecrecover") _ _ (.ecrecover []))
+    with h | ⟨h, _⟩
+  · exact (StatementLexLift.rel_iff.mp h).elim (Nat.lt_asymm rise) fun h => Nat.ne_of_gt rise h.1
+  · exact Nat.ne_of_gt rise (congrArg Prod.fst h)
+
 /-! ## What other charges miss -/
 
-/-- **The decoder charge cannot follow `abi.decode` in every scope**: where the scope declares
-`#sliceDecode`, a charge that is free on declared names and meets the slice charges leaves
-`abi.decode` free. -/
-theorem settled_fails {u : String → Nat} (free : ∀ g, sc.funs.any (·.1 == g) = true → u g = 0)
+/-- **`abi.decode` cannot stay charged wherever it is undeclared**: where the scope declares
+`#sliceDecode`, a charge free on declared names that meets the slice charges leaves it free. -/
+theorem decode_free {u : String → Nat} (free : ∀ g, sc.funs.any (·.1 == g) = true → u g = 0)
     (declared : sc.funs.any (·.1 == "#sliceDecode") = true) (h : SliceCodings.Charges u) :
     u "abi.decode" = 0 := by
   have := h.decode; have := free _ declared; omega
 
 /-- **Each of these landed charges misses a condition.** `codingCost` and its `settled` fail the
 built-in charges where nothing is declared; `reserve` charges a declared `ecrecover`; `codingIn`,
-free on declared names, fails the slice charges where `#sliceDecode` is declared. -/
+free on declared names, fails the slice charges where `#sliceDecode` is declared; and with the
+decoder `settled` it charges that declared name. -/
 theorem landed_fail :
     ¬ BuiltinCodings.Charges (codingCost { funs := [] }) ∧
     ¬ BuiltinCodings.Charges (SliceCodings.settled (codingCost { funs := [] })) ∧
     BuiltinCodings.reserve (codingCost (declares "ecrecover")) "ecrecover" = 1 ∧
-    ¬ SliceCodings.Charges (PassCodings.codingIn (declares "#sliceDecode")) :=
+    ¬ SliceCodings.Charges (PassCodings.codingIn (declares "#sliceDecode")) ∧
+    SliceCodings.settled (PassCodings.codingIn (declares "#sliceDecode")) "#sliceDecode" = 1 :=
   ⟨fun h => absurd h.recover (by decide), fun h => absurd h.recover (by decide), by decide,
-    fun h => absurd h.decode (by decide)⟩
+    fun h => absurd h.decode (by decide), by decide⟩
 
-/-- **A residual for the statement route.** Production hoists a discarded `abi.encode();` as an
-expression, whose count is one, while `peak` of the statement is zero: `RawStmt.exprs` leaves out
-the call that a call statement makes. No field of `StmtBounds` asks for this comparison. -/
+/-- **Open for the statement route.** Production hoists a discarded `abi.encode();` as an
+expression, whose count is one; the statement has `peak` zero. `StmtBounds` does not ask this. -/
 theorem discarded_raises : leading (.stmt (.call (.name "abi.encode") [])) { funs := [] } <
     leading (.hoist (.call "abi.encode" [])) { funs := [] } := by decide
 
 /-! ## The conditions together -/
 
-/-- **One component meets the conditions of the count files together**, in every scope. -/
+/-- **The conditions of the count files on one component together**, in every scope; the dispatches
+are `call_noRise` and `callValue_noRise`. -/
 structure Component [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) : Prop where
   silent : ∀ sc f, Silent f → lead sc f = 0
   decoders : ∀ sc, SliceCodings.Charges (lead sc)
@@ -454,7 +465,7 @@ structure Component [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Pro
     EncoderCodings.Charges (lead sc) f
   tail : ∀ sc f args i, TailLexLift.TailRequest C R sc f args i →
     leading i sc ≤ leading (.hoist (.call f args)) sc
-  passes : ∀ sc, TryPushCodings.Conditions (count (lead sc))
+  rewrites : ∀ sc, TryPushCodings.Conditions (count (lead sc))
   reads : StatementCodings.Reads leading fun sc => count (lead sc)
   statements : ∀ sc, StatementCodings.Conditions (count (lead sc))
   names : ∀ sc, CallCodings.Uncounted counted sc
@@ -471,15 +482,6 @@ theorem component [FreshNames] (C : Contract) (raw : ∀ sc, SliceCodings.RawOpe
   ⟨lead_silent, slice_charges, slice_noRise raw out, fun _ _ => encoder_charges,
     fun _ _ _ _ => tail_le out, try_conditions, reads, statement_conditions,
     fun sc => uncounted_iff.mpr (names sc), fun _ => recover, fun _ => slot⟩
-
-/-- In the form the final rank uses: a call that does not raise `leading` and `payment` and lowers
-the potential is below its parent. -/
-theorem below {i j : Call} {sc' : ElabScope} (first : leading i sc ≤ leading j sc')
-    (second : payment i sc ≤ payment j sc') (third : potential C i sc < potential C j sc') :
-    WellFoundedRelation.rel (pair (pair leading payment) (potential C) i sc)
-      (pair (pair leading payment) (potential C) j sc') :=
-  StatementLexLift.rel_iff.mpr (.of_stays (LoopPayment.middle_stays
-    (StatementLexLift.stays_nat_iff.mpr first) (StatementLexLift.stays_nat_iff.mpr second)) third)
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.LeadingCount.outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outputs
