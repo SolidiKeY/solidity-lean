@@ -242,8 +242,8 @@ theorem count_falls (c : DecodeCharges u) (hoist : ∀ sc e, d (.hoist e) sc = c
 /-- **`OpenRoutes.decode` at the pair**, for an arbitrary knot. Here `d` is on expressions a
 nesting count with charges `u` (`hoist`) that meet `DecodeCharges` (`charges`). Those of `codings`
 do (`codings_charges`), but with them `bounds` is false (`codings_conflict`): `u` must charge
-`ecrecover` at least what it charges `abi.encode` (`recover_needed`). One `R` serves `bounds`, `out` and `values`. The hypotheses, and the plan step that is
-to supply each:
+`ecrecover` at least what it charges `abi.encode` (`recover_needed`). One `R` serves
+`bounds`, `out` and `values`. The hypotheses, and the plan step that is to supply each:
 
 * `hoist`: the choice of `d` in `et3r-rank-potential-bounds-rest`;
 * `charges`: `codings_charges` for `codingCost`. `DecodeCharges` reads the charges of the two
@@ -252,16 +252,15 @@ to supply each:
   `et3r-rank-closed-lex-lift` for the pair;
 * `out`, the outputs of the knot: landed at the measured knot by
   `et3r-rank-closed-output-codings`, as `outputs_count_zero` for charges that are zero on `Silent`
-  calls.
-  (`outputsWithin_codings_weight` is the relation for `codingCost` alone.)
+  calls (`outputsWithin_codings_weight` is the relation for `codingCost` alone).
   `et3r-rank-closed-builtin-routes` applies it at the final `R`;
 * `values`, the value of the decoder's blocks: assigned to `et3r-rank-closed-slice-decode-costs`,
   and not proved. Where it fails (`enum_conflict`), see `pair_decode_route_of_falls`;
 * `drop`, the drop of `q` from `abi.decode` to the internal call:
   `et3r-rank-closed-slice-decode-costs`, for the landed weight.
 
-`et3r-rank-closed-builtin-routes` discharges them together at the final potential. This is one field
-of one premise of `Solidity.Goals.elabKernelTotal`, and does not prove it. -/
+`et3r-rank-closed-builtin-routes` is to discharge them together at the final potential. This is one
+field of one premise of `Solidity.Goals.elabKernelTotal`, and does not prove it. -/
 theorem pair_decode_route (charges : DecodeCharges u)
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
     (bounds : BuiltinBoundsV2 (MemberRequest C) (Generated R) (CallLexLift.pair d q))
@@ -310,8 +309,8 @@ example {k : DecodeKnot C} (routes : OpenRoutes C (CallLexLift.pair d q) k)
 /-! ## Where the premises fail, and that they are consistent -/
 
 omit [FreshNames] in
-/-- **The structural bounds need `ecrecover` charged**, in every scope and for every `q`: the
-request of `ecrecover()` is `abi.encode()`. -/
+/-- **The structural bounds need `ecrecover` charged at least what `abi.encode` is**, in every scope
+and for every `q`: the request of `ecrecover()` is `abi.encode()`. The two may be equal. -/
 theorem recover_needed {G : RawExpr → RawStmt → Prop}
     (hoist : ∀ sc e, d (.hoist e) sc = count (u sc) e)
     (bounds : BuiltinBoundsV2 (MemberRequest C) G (CallLexLift.pair d q)) (sc : ElabScope) :
