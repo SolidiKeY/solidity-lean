@@ -317,7 +317,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankPotential/Potential/Layered/` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
 | `Correctness/Elab/KnotStable/ReceiverPushDecreasesV2.lean` | [et3r-receiver-push-general-order.md](language.d/et3r-receiver-push-general-order.md) |  |
 | `Examples/ElabTotal/ReceiverPushDecreasesV2.lean` | [et3r-receiver-push-general-order.md](language.d/et3r-receiver-push-general-order.md) |  |
-| `Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean` | [et3r-slice-open-v2-bounds.md](language.d/et3r-slice-open-v2-bounds.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Data.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/AnyHoist.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Settled.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
@@ -386,6 +385,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean` | [kernel-slice-open-charges.md](language.d/kernel-slice-open-charges.md) |  |
 | `Correctness/Elab/SliceOpenDepth.lean` | [kernel-slice-open-depth.md](language.d/kernel-slice-open-depth.md) |  |
 | `Syntax/Elab/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
 | `Examples/ElabTotal/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
