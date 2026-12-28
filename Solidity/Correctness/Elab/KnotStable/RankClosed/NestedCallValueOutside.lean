@@ -15,8 +15,9 @@ payment and any `c` that does not drop there. `NestedCallLift.nested_reached` ta
   dispatch is one that a run of its prefix returns (`Dispatches`); a direct or an external call is
   one that a run of the selection returns (`Chooses`), so an external call of a function that the
   contract does not have is not asked for (`member_absent`); the captured callee is asked for only
-  where a context `Selects` it, and `#callValue(as…)` only if a fresh name spells `#callValue`. The
-  statements of a branch are asked for below the top only: at the top their scope rank falls.
+  where a context `Selects` it, and the captured call `#callValue(as…)` only if a fresh name spells
+  `#callValue`. The statements of a branch are asked for below the top only: at the top their scope
+  rank falls.
 * `callValue_agree`: the cut agreement at any potential, in any well-founded order, at every knot,
   from the comparisons at those calls. It holds in every scope, so in every `Undeclared` one.
 * `clauses_of_keeps`: `Keeps` and `CapturePays` imply them, so this asks no more than
