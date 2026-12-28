@@ -429,7 +429,7 @@ macro_rules
         ⟨preferReading m.raw fun a =>
           [``solRequires, ``solEnsures, ``solSkip, ``solInvariant, ``solAssignable].any a.isOfKind⟩
       -- Contract members are in scope even when declared after the function.
-      let memberNames := members.toList.filterMap fun m =>
+      let memberNames := members.toList.filterMap fun (m : Lean.TSyntax `sol_member) =>
         match m with
         | `(sol_member| $_:sol_ty $_:sol_vis* $x:ident ;)
         | `(sol_member| $_:sol_ty $_:sol_vis* $x:ident = $_:sol_expr ;)
