@@ -291,6 +291,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueCodings.lean` | [et3r-rank-closed-declared-call-value-cod.md](language.d/et3r-rank-closed-declared-call-value-cod.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePayment.lean` | [et3r-rank-closed-declared-call-value-payment.md](language.d/et3r-rank-closed-declared-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValue.lean` | [et3r-rank-closed-declared-call-value.md](language.d/et3r-rank-closed-declared-call-value.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DecodeCodings.lean` | [et3r-rank-closed-decode-codings.md](language.d/et3r-rank-closed-decode-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeLexLift.lean` | [et3r-rank-closed-decode-lex-lift.md](language.d/et3r-rank-closed-decode-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean` | [et3r-rank-closed-encoder-codings.md](language.d/et3r-rank-closed-encoder-codings.md) |  |
@@ -298,6 +299,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean` | [et3r-rank-closed-encoding-route.md](language.d/et3r-rank-closed-encoding-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean` | [et3r-rank-closed-leading-count.md](language.d/et3r-rank-closed-leading-count.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LexLift.lean` | [et3r-rank-closed-lex-lift.md](language.d/et3r-rank-closed-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean` | [et3r-rank-closed-loop-codings.md](language.d/et3r-rank-closed-loop-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPayment.lean` | [et3r-rank-closed-loop-payment-rest.md](language.d/et3r-rank-closed-loop-payment-rest.md) |  |
@@ -305,6 +307,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | [et3r-rank-closed-loops.md](language.d/et3r-rank-closed-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean` | [et3r-rank-closed-nested-builtin-lift.md](language.d/et3r-rank-closed-nested-builtin-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean` | [et3r-rank-closed-nested-call-lift.md](language.d/et3r-rank-closed-nested-call-lift.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean` | [et3r-rank-closed-nested-call-value-outside.md](language.d/et3r-rank-closed-nested-call-value-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean` | [et3r-rank-closed-nested-ordinary-outside.md](language.d/et3r-rank-closed-nested-ordinary-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutsideOrdinary.lean` | [et3r-rank-closed-ordinary-outside.md](language.d/et3r-rank-closed-ordinary-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean` | [et3r-rank-closed-output-codings.md](language.d/et3r-rank-closed-output-codings.md) |  |
