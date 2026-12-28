@@ -20,11 +20,10 @@ theorem nested_cut_agree {C : Contract} {sc : ElabScope} {f : String} {args : Li
     [FreshNames] (k : DecodeKnot C) (h : Outside sc f false) (hf : f ≠ callValueName)
     (keep : Shapes C sc f args res (NestedLow c m sc (c (.callRet f args res w t false rn sf) sc)
       (m (.callRet f args res w t false rn sf) sc))) :
-    let μ := ElabV3.weightedRank C (pair (pair c m) (FreshCallValue.refined C))
-    Agree sc (knotF C k (.callRet f args res w t false rn sf))
-      (knotF C (cut μ (μ (.callRet f args res w t false rn sf) sc) k)
-        (.callRet f args res w t false rn sf)) := by
-  intro μ st memo
+    FreshCallValue.CutAgrees C (pair (pair c m) (FreshCallValue.refined C)) k
+      (.callRet f args res w t false rn sf) sc := by
+  intro st memo
+  let μ := ElabV3.weightedRank C (pair (pair c m) (FreshCallValue.refined C))
   let parent := Call.callRet f args res w t false rn sf
   have plain : ¬ RefinedPotential.Exceptional parent sc := by
     dsimp only [parent]
