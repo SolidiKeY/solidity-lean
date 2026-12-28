@@ -27,9 +27,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.pay_landed": [
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.power_stays": [
   "Quot.sound",
   "propext"
