@@ -66,6 +66,7 @@ AXPIN_OPERATION = 'Node readFileSync of each .lean file the CI axiom-pin walker 
 AXPIN_WALKER = 'scripts/check-axiom-pins.mjs'
 AXPIN_WALKER_BLOB = '664d67cd1f7596f12762fe5be60401245cde1e34'
 AXPIN_WALKER_LINE = 269
+AXPIN_HISTORICAL_WALKER_BLOB = 'a1d4f46a93ef51265963e2669f6e0e75f517275c'
 AXPIN_COLLECT_BODY = (
     'const files = [];',
     '(function walk(dir) {',
@@ -156,7 +157,7 @@ def _axpin_depths(code):
     return depths
 
 
-def axiom_pin_walker(text):
+def axiom_pin_walker(text, *, historical=False):
     """W's read line if text shows the reviewed walk run from main (see above), else None.
 
     Returns (read line, local import paths relative to W's directory as written)."""
@@ -175,7 +176,12 @@ def axiom_pin_walker(text):
     if len(heads) != 1 or not code_line(heads[0], 'export function collect(root) {') or depths[heads[0] - 1] != 0: return None
     head = heads[0]
     if head + len(AXPIN_COLLECT_BODY) > len(lines): return None
-    if not all(code_line(head + k, body) for k, body in enumerate(AXPIN_COLLECT_BODY, 1)): return None
+    body = AXPIN_COLLECT_BODY
+    if historical:
+        # Historical source-retention fixtures still bind the exact old reader.
+        body = tuple(line.replace('), file))', ')))') if k == AXPIN_READ_OFFSET else line
+                     for k, line in enumerate(body, 1))
+    if not all(code_line(head + k, line) for k, line in enumerate(body, 1)): return None
     if depths[head + len(AXPIN_COLLECT_BODY)] != 0 or len(re.findall(r'\bfunction\s+collect\b', code)) != 1: return None
     if (re.search(r'(?<![\w$.])collect\s*=(?!=)', code) or _js_destructured(code, 'collect')
             or not _js_imported(text, code, ('readFileSync', 'readdirSync', 'statSync'), 'fs') or not _js_imported(text, code, ('join', 'resolve', 'dirname'), 'path')
@@ -268,7 +274,7 @@ def axiom_pin_walker_reads(classifier, graph, rows, walkers=None, reads=None):
         if (root is None or 'derived_from' in root or root.get('source_only') or root.get('kind') != 'CI' or root.get('path') != w
                 or root.get('cwd', '.') != '.' or words != ['node', w]): continue
         _check_lines(repo, frames)
-        shape = axiom_pin_walker(repo.texts.get(w))
+        shape = axiom_pin_walker(repo.texts.get(w), historical=frame['blob'] == AXPIN_HISTORICAL_WALKER_BLOB)
         if posixpath.dirname(w) == '' or '/' in posixpath.dirname(w) or shape is None or shape[0] != frame['line']:
             raise ValueError('axiom-pin walker is not the reviewed collect() walk run from main')
         local = sorted(posixpath.normpath(posixpath.join(posixpath.dirname(w), m)) for m in shape[1])
