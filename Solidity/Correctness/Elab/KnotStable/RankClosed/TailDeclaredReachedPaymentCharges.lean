@@ -85,9 +85,7 @@ private theorem calls_le {a : RawExpr} {i : Call} (h : Requests C R a i) :
     have atom : (withCalls u).atom = 0 := rfl
     simp only [calls, paymentAt, cost, exprPotential]
     omega
-  | @operand e a _ ha _ ih =>
-    exact Nat.le_trans ih (part_potential_le (withCalls u) e a (by
-      cases e <;> first | exact ha | exact List.Mem.tail _ ha | cases ha))
+  | operand ha _ ih => exact Nat.le_trans ih (LoopPaymentCharges.operand_cost ha)
   | generated => exact Nat.zero_le _
 
 private theorem zero_total : ∀ es : List RawExpr, total (fun _ => 0) es = 0
