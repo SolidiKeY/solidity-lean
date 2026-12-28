@@ -8,6 +8,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.memoryChain_charged_fails": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.nested_cut_agree": [
   "Classical.choice",
   "Quot.sound",
@@ -20,6 +24,10 @@
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.outsideAgree_of_low": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.receiver_charged_fails": [
   "Quot.sound",
   "propext"
  ]
