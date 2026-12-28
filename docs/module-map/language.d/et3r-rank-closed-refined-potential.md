@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/RefinedPotential.lean` | The landed bounds of `potential C` at `FreshCallValue.refined C`: the general transfer and the exact cost at the two exceptional parents, the built-in and call-tail bounds in full, the statement, `try` and receiver-push bounds with the exact residuals, which fail, and the forms for a last component. |
