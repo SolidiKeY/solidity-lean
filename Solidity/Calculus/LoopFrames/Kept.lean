@@ -8,11 +8,11 @@ A condition that reads nothing in a frame of locations (`Val.kept`) still holds
 in any state that differs only at places of the frame and in the listed locals
 (`keptFact`).  Under the frame `bank.balances[*]` and the local `i` of
 
-`while (i < n) { bank.balances[i] = 0; i++; }`
+`while (i < n) { bank.balances[i] = 0; i = i + 1; }`
 
 `bank.total == t` is kept, as `bank.total` is apart from `bank.balances[*]`;
-`bank.balances[0] == 0` is not.  A run of the body from such a state ends in one
-(`head_step`).
+`bank.balances[0] == 0` is not.  A run of a body the frame admits, from such a
+state, ends in one (`head_step`).
 -/
 
 namespace Solidity.LoopFrames
