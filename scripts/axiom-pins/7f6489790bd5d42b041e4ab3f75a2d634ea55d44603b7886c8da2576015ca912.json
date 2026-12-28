@@ -1,0 +1,84 @@
+{
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.common?_left": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.eval_half_pow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.eval_mod_fits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.eval_neg_lit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.eval_sub_fits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.explicitConst?_den_zero": [],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.fitsPrecision_num": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.fitsPrecisionExp_base": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.fitsPrecisionExp_one": [],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.intImplicit_full": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.keyWord_negative": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.layout_head": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.le_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.litCommon?_mobile": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.mobileFx?_extremes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.ofLiteral?_den_zero": [],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.panicCode_values": [],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.place_fills_slot": [],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.ratPow_one": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.solcImplicit_bits": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.solcImplicit_minInt": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.solcLitCommon_integer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FixedPoint.lean:Solidity.Examples.MutationKills.FixedPoint.solcLitCommon_no_conversion": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

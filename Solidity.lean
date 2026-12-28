@@ -2307,6 +2307,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
@@ -2317,10 +2318,12 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
@@ -2361,6 +2364,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Callee
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Data
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Discard
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Inert
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight

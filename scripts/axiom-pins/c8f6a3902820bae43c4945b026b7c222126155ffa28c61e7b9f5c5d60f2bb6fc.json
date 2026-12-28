@@ -1,0 +1,52 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.derivable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.mapping_control": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.memory_read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.memory_read_refutes_solc": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.memory_read_viaIR": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.memory_rhs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.memory_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.push_receiver": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.storage_read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/EvaluationOrder.lean:Solidity.Examples.RedTeam.Hunt.EvaluationOrder.storage_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
