@@ -20,15 +20,15 @@ calls that `CallLexLift.CallClauses` names with its value at their parent
 * `candidateCall_cost`, `memoryChain_cost`: the exact charges. `candidate_raises`, `chain_raises`,
   `captured_raises`: parents below which a charged name raises the payment, and when `NoRise` fails there.
 * `generated_free`: the names `seName k` are free where `u` charges no name that `FreshNames` reads back.
-* `nested_bounds`: `CallBoundsV2` of a pair `(d, q)` is kept with the payment between `d` and `q`.
+* `nested_bounds`: under `Uncharged`, `CallBoundsV2` at `(d, q)` gives it at `((d, payment), q)`.
 * `Sliced`: the charges of `LoopPayment.hoistWeights`, with `#slice` charged as its copy.
   `uncharged_iff`: at names from `FreshNames.ofPrefixes`, the default ones included, what is left is
   that no function in scope is named `#slice` or `#sliceCopy`, asked only where `C` has functions or the
   scope is below the top. `fresh_slice`: other names can spell `#slice`. `within_three`: the rise is ≤ 3.
-* `landed`: at `hoistWeights.call` this bounds `LoopPayment.payment`; `#slice` is free there.
+* `landed`: `LoopPayment.payment` does not rise if `#sliceCopy` is neither declared nor generated.
 
-Where it is asked, that condition is a premise, not proved of elaborated contracts. A call without a
-result is not charged for its name, since `RawStmt.exprs` lists the callee as a name. The sites of a
+These conditions on names are premises, not proved of elaborated contracts. A `candidateCall` without
+a result is not charged for its name, since `RawStmt.exprs` lists the callee as a name. The sites of a
 declared `#callValue` are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.OutsidePaymentCharges
@@ -241,7 +241,7 @@ most `m`. -/
 structure Within (C : Contract) (u : String → Nat) (sc : ElabScope) (m : Nat) : Prop where
   /-- The data of a `Panic`, where a failure keeps it. -/
   literal : keepsData sc = true → u bytesLitName ≤ m
-  /-- The functions in scope. At the top only a memory dispatch, which tests functions of `C`. -/
+  /-- The functions in scope. At the top only a memory dispatch, without tests if `C` has none. -/
   declared : C.funs ≠ [] ∨ sc.top = false → ∀ g, sc.funs.any (·.1 == g) = true → u g ≤ m
   /-- The generated names: the call through a captured function value. -/
   generated : sc.top = false → ∀ k, u (seName k) ≤ m
@@ -278,7 +278,7 @@ theorem noRise (h : Uncharged C u sc) (f : String) (args : List RawExpr)
 
 /-! ## Where a name is charged -/
 
-/-- **The counterexample to `candidate`**: a call of `g` without arguments, for a result. -/
+/-- **The counterexample to `candidate`**, below the top: a call of `g` without arguments, for a result. -/
 theorem candidate_raises (g : String) (r : Var × PrimTy) :
     paymentAt u (.stmt (candidateCall (some r) [] g)) sc =
         paymentAt u (.callRet f [] (some r) w t c rn sf) sc + u g ∧
@@ -289,8 +289,8 @@ theorem candidate_raises (g : String) (r : Var × PrimTy) :
   simp only [paymentAt, candidateCall_cost, exprPotentials, Option.isSome, if_true] at this
   omega
 
-/-- **The counterexample to `memoryChain`**, at any scope, with or without a result: a chain of one
-test, whose candidate is `g`. The rise is exactly `u g`, unless a kept failure costs more. -/
+/-- **The counterexample to `memoryChain`**, if `C` has functions, with or without a result: a chain of
+one test, whose candidate is `g`, in scope. The rise is exactly `u g`, unless a kept failure costs more. -/
 theorem chain_raises (g : String) :
     paymentAt u (.stmt (CallArm.memoryChain (.name "t") "d" [] (memoryFail sc) [(g, 0)])) sc =
         paymentAt u (.callRet f [] res w t c rn sf) sc +
@@ -305,7 +305,7 @@ theorem chain_raises (g : String) :
   simp only [paymentAt, memoryChain_cost sc _ _ none, nameCost, List.foldr, exprPotentials] at this
   omega
 
-/-- **The counterexample to `captured`**, at any arguments behind a function value that is a name. -/
+/-- **The counterexample to `captured`**, below the top, at any arguments behind a named value. -/
 theorem captured_raises (k : Nat) (r : Var × PrimTy) (h : String) (as : List RawExpr) :
     paymentAt u (.stmt (candidateCall (some r) as (seName k))) sc =
         paymentAt u (.callRet f (.name h :: as) (some r) w t c rn sf) sc + u (seName k) ∧
@@ -319,7 +319,7 @@ theorem captured_raises (k : Nat) (r : Var × PrimTy) (h : String) (as : List Ra
   omega
 
 /-- **`Within C u sc m` is the weakest condition** under which no clause raises the payment by more
-than `m` at any parent; so the least such `m` is the exact bound on the rise. -/
+than `m` at any parent; so the least such `m`, if there is one, is the exact bound on the rise. -/
 theorem within_iff : Within C u sc m ↔ ∀ f args res w t c rn sf,
     NoRise C (paymentAt u) sc f args res w rn
       (paymentAt u (.callRet f args res w t c rn sf) sc + m) := by
@@ -360,8 +360,8 @@ theorem stays (h : Uncharged C u sc) (f : String) (args : List RawExpr)
 
 variable {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} {a : α}
 
-/-- **The payment between two components keeps the bounds of a call**: from `CallBoundsV2` at `(d, q)`
-to `CallBoundsV2` at `((d, payment), q)`. No strict drop of the payment is used. -/
+/-- **Under `Uncharged` the payment between two components keeps the bounds of a call**: `CallBoundsV2`
+at `(d, q)` gives it at `((d, payment), q)`. No strict drop of the payment is used. -/
 theorem nested_bounds {q : Call → ElabScope → Nat} (h : Uncharged C u sc) (t c sf : Bool)
     (b : CallBoundsV2 C (StatementLexLift.pair d q) sc f args res w rn (a, n)) :
     CallBoundsV2 C (StatementLexLift.pair (StatementLexLift.pair d (paymentAt u)) q) sc f args res w rn
@@ -458,7 +458,7 @@ theorem slice_fails [FreshNames] (top : sc.top = false)
   (candidate_raises "#slice" r).imp_right fun fails => fails top clash (by decide)
 
 /-- **The laws of `FreshNames` do not give `generated`**: spell `se0` as `#slice`. By
-`captured_raises` the payment then rises by three where a named function value is called for a result. -/
+`captured_raises` it then rises by three where a named value is called for a result below the top. -/
 theorem fresh_slice : ∃ F : FreshNames, @seName F 0 = "#slice" ∧ charges (@seName F 0) = 3 := by
   let D : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   refine ⟨{
