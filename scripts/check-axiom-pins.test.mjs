@@ -170,3 +170,23 @@ test("writer rejects symbolic ancestors without touching the external target", (
     assert.equal(readFileSync(file,"utf8"),"keep");
   } finally { rmSync(root,{recursive:true,force:true}); rmSync(outside,{recursive:true,force:true}); }
 });
+
+
+test("the RankPotential batch contributes the same exact inventory entries", () => {
+  const file = "Solidity/Examples/ElabTotal/RankPotential.lean";
+  const source = `#rank_potential_axioms {
+    A.b' : [propext, Quot.sound]
+    A.empty : []
+  }`;
+  assert.deepEqual(pins(source, file), [
+    { name: "A.b'", target: "A.b'", axioms: ["Quot.sound", "propext"] },
+    { name: "A.empty", target: "A.empty", axioms: [] },
+  ]);
+  assert.deepEqual(pins(source, "Other.lean"), []);
+  assert.deepEqual(pins(" /- " + source + " -/", file), []);
+  assert.throws(() => pins("#rank_potential_axioms { A.missing }", file), /malformed/u);
+  assert.throws(() => pins("#rank_potential_axioms { A.x : [] A.x : [] }", file), /duplicate/u);
+  const injected = pins("#rank_potential_axioms { A.x : [sorryAx] }", file)[0];
+  const found = new Map([[`${file}:A.x`, { ...injected, file }]]);
+  assert.match(compare(found, {}).errors[0], /non-standard axioms sorryAx/u);
+});

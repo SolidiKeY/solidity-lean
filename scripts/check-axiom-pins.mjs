@@ -33,7 +33,9 @@ export const STANDARD = ["propext", "Classical.choice", "Quot.sound"];
 // `#guard_msgs (opts)? in #print axioms X` outside comments, with the doc
 // comment that ends right before it; `name` is the printed name, which must
 // end with `X`.
-export function pins(text) {
+const rankPotentialFile = "Solidity/Examples/ElabTotal/RankPotential.lean";
+
+export function pins(text, file = rankPotentialFile) {
   const out = [];
   const clean = blankLean(text);
   const re = /#guard_msgs\s*(?:\([^)]*\)\s*)?in\s+#print\s+axioms\s+(\S+)/gu;
@@ -51,6 +53,27 @@ export function pins(text) {
     if (dep) out.push({ name: dep[1], target, axioms: dep[2].split(",").map((a) => a.trim()).filter(Boolean).sort() });
     else if (none) out.push({ name: none[1], target, axioms: [] });
     else out.push({ name: target, target, axioms: null });
+  }
+  if (file === rankPotentialFile) {
+    const commands = [...clean.matchAll(/^[ \t]*#rank_potential_axioms\b/gmu)];
+    const seen = new Set(out.map(({ name }) => name));
+    const ident = "[A-Za-z_][A-Za-z0-9_'.]*";
+    const row = new RegExp(`^\\s*(${ident})\\s*:\\s*\\[\\s*((?:${ident}(?:\\s*,\\s*${ident})*)?)\\s*\\]`, "u");
+    for (const command of commands) {
+      const body = clean.slice(command.index).match(/^\s*#rank_potential_axioms(?:\s+compare_canonical)?\s*\{([^}]*)\}/u);
+      if (!body || !body[1].trim()) throw new Error(`${file}: malformed RankPotential pin block`);
+      let rest = body[1].trim();
+      while (rest) {
+        const match = row.exec(rest);
+        if (!match) throw new Error(`${file}: malformed RankPotential axiom pin`);
+        const [, name, expected] = match;
+        if (seen.has(name)) throw new Error(`${file}: duplicate axiom pin for ${name}`);
+        seen.add(name);
+        const axioms = expected ? expected.split(",").map(a => a.trim()).sort() : [];
+        out.push({ name, target: name, axioms });
+        rest = rest.slice(match[0].length).trim();
+      }
+    }
   }
   return out;
 }
@@ -243,7 +266,7 @@ export function collect(root) {
     }
   })("");
   const found = new Map();
-  for (const file of files) for (const pin of pins(readFileSync(join(root, file), "utf8")))
+  for (const file of files) for (const pin of pins(readFileSync(join(root, file), "utf8"), file))
     found.set(`${file}:${pin.name}`, { ...pin, file });
   return found;
 }

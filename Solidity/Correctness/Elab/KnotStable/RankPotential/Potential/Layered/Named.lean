@@ -1,7 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 
-/-! `RawExpr.orderNamed`, the first pass, raises none of the measures (`orderNamed_pass`).
-Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
+/-! `RawExpr.orderNamed`, the first pass, satisfies `Pass C 1` on success (`orderNamed_pass`). -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N P : Nat}
