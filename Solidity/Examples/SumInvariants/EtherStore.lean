@@ -146,8 +146,8 @@ theorem port_books : ∃ pre U post,
   exact ⟨congrArg State.storage hl, congrArg State.tx hl,
     (congrArg (fun t : State EtherStore [] => t.selfBalance.val) hl).trans
       (Accounting.checked hb)⟩
-/-- **The exact premise of `deposit`**: when the body starts, the funds cover the credits and
-`msg.value`. -/
+/-- After a successful `deposit` body run, the resulting state is solvent exactly when
+the funds at entry to the body cover the sum of credits at entry plus `msg.value`. -/
 theorem deposit_solvent_iff {σ : State EtherStore _} {o}
     (run : Prog.run σ depositCall = .ok o) :
     Solvent rfl o.st ↔ (credits rfl).sum σ.storage + σ.tx.msgValue.val ≤ σ.selfBalance.val := by
