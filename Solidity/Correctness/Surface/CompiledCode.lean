@@ -10,7 +10,7 @@ one-statement program `XLower.one s`, the machine code agrees with
 `X.runTop`: the typed loop lowering composed with the whole-program theorems
 of the checked compiler entry (`Backend/Passes/WholeProgram/Correct.lean`).
 
-**Conditional.** Every theorem about `X.runTop` here takes
+**Conditional.** Every theorem relating the machine code to `X.runTop` here takes
 `LowerLoopsCorrect` as the explicit hypothesis `lowering`, which
 `Solidity.XProg.lowerLoops_correct` (`Semantics/Surface/LowerCorrect.lean`) proves.
 The compiler's own premise `Compilation.Input` also stays a hypothesis.
