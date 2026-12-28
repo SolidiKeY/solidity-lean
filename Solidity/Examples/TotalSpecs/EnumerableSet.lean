@@ -112,6 +112,44 @@ theorem push_values (st : Sto) (x : U) (hs : size st + 1 < 2 ^ 256) :
     · next hk => exact Obs.save_word_frame _ _ (at_strip fun e => hk (e ▸ hsz))
   · rw [← find_size, Storage.obs_push h, Obs.push, Obs.find_save_same, ← find_size]; rfl
 
+theorem find_val (st : Sto) (j : U) (hj : j.1 < size st) :
+    st.find (valR j) = some (.prim (val st j)) := find_word <| by
+  obtain ⟨e, sh, hn, hf⟩ := find_values st
+  rw [show valR j = valuesRef.append (.at j .nil) from SLoc.ref.inj (valR_app j),
+    Storage.find_appendM, hf, Option.bind_some, SVal.findM_at_nil]
+  have := uint_bounds j
+  have hl : j.1.toNat < e.toList.length := by rw [SVec.length_toList]; omega
+  rw [List.getElem?_append_left hl, List.getElem?_eq_getElem hl]; exact nofun
+
+/-- `_values[j] = x;` in bounds. -/
+theorem save_val (st : Sto) (j x : U) (hj : j.1 < size st) :
+    ∃ st' : Sto, st.save (valR j) (.prim x) = some st' ∧ (∀ u, idx st' u = idx st u) ∧
+    (∀ k, val st' k = if k = j then x else val st k) ∧ size st' = size st := by
+  obtain ⟨st', h⟩ := Storage.save_of_find (find_val st j hj) (.prim x)
+  refine ⟨st', h, ?_⟩
+  simp only [idx, val, size, Storage.obs_save h]
+  refine ⟨fun u => Obs.save_word_frame _ _ rfl, fun k => ?_, Obs.save_len_frame _ _ rfl⟩
+  split
+  · subst_vars; exact Obs.save_word_same _ _ _
+  · next e => exact Obs.save_word_frame _ _ (at_strip (Ne.symm e))
+
+/-- `_values.pop();` on a nonempty array. -/
+theorem pop_values (st : Sto) (hs : 0 < size st) :
+    ∃ st' : Sto, st.pop false valuesRef = some st' ∧ (∀ u, idx st' u = idx st u) ∧
+    (∀ k : U, k.1 < size st - 1 → val st' k = val st k) ∧ size st' = size st - 1 := by
+  obtain ⟨st', h⟩ := Option.isSome_iff_exists.1 <|
+    (Decide.Storage.pop_isSome st false valuesRef).trans <| by
+      rw [has_values, Bool.true_and]; exact decide_eq_true hs
+  have hsz : ((uintOfNat (size st - 1)).1 : Int) = (size st - 1 : Nat) :=
+    uintOfNat_val (Nat.lt_of_le_of_lt (Nat.sub_le ..) (size_lt st))
+  refine ⟨st', h, fun u => ?_, fun k hk => ?_, ?_⟩
+  · simp only [idx, Storage.obs_pop h]; exact Obs.findOnPopFrame _ _ rfl
+  · simp only [val, valR_app, Storage.obs_pop h, Obs.pop, Obs.save_word_below, TVal.popA,
+      TVal.setLen, find_size, Nat.ne_of_gt hs, if_false, Bool.false_eq_true]
+    exact Obs.save_word_frame _ _ (at_strip fun e => by subst e; omega)
+  · rw [← find_size, Storage.obs_pop h, Obs.pop, Obs.find_save_same]
+    simp only [TVal.popA, find_size, Nat.ne_of_gt hs, if_false, Bool.false_eq_true]; rfl
+
 /-! ## The bodies, statement by statement -/
 
 def addCall : Fml EnumerableSet [] := dl!{ [ bool b = add(v); ] true }
@@ -130,11 +168,24 @@ theorem full_eq (st : Sto) (h) : st.full (E := .prim .uint) (SRef.ofRoot "_value
   unfold Storage.full
   rw [show SRef.ofRoot "_values" h = valuesRef from rfl, hf]; rfl
 
+theorem check_val (st : Sto) (h) (j : U) :
+    st.checkIndex (SRef.ofRoot "_values" h) (IndexTy.arr (ArrTy.dyn (E := .prim .uint))) j =
+      if j.1 < size st then some () else none := by
+  obtain ⟨e, sh, hn, hf⟩ := find_values st
+  unfold Storage.checkIndex
+  rw [show SRef.ofRoot "_values" h = valuesRef from rfl, hf]
+  have := uint_bounds j
+  exact ite_congr (propext (by show j.1.toNat < size st ↔ _; omega)) (fun _ => rfl) fun _ => rfl
+
 theorem pure_ok {α : Type} (a : α) : (pure a : TRes α) = .ok a := rfl
 theorem sub_some (a b : U) (h) (hab : b.1 ≤ a.1) :
     ∃ c : U, BinOp.sub.evalT h a b = some c ∧ c.1 = a.1 - b.1 := by
   have := uint_bounds a; have := uint_bounds b
   exact Decide.uint_ofInt?_some (by omega) (by omega)
+
+theorem sub_none (a b : U) (h) (hab : a.1 < b.1) : BinOp.sub.evalT h a b = none := by
+  show PrimTy.uint.ofInt? (a.1 - b.1) = none
+  exact dif_neg (by simp only [PrimTy.inRange, decide_eq_true_eq]; omega)
 
 namespace Run
 variable {Γ Γ₁ Γ₂ : Ctx} {σ : State ES Γ} {σ₁ : State ES Γ₁} {σ₂ : State ES Γ₂}
@@ -218,6 +269,45 @@ theorem ev_ne {h hq} {b : Bool} (hk : k.evalT σ = .ok w) (he : e.evalT σ = .ok
 theorem ev_not {h hq} {c : Val ES Γ .bool} {b : Bool} (hc : c.evalT σ = .ok (!b)) :
     (Val.unop (q := .bool) .not h hq c).evalT σ = .ok b := by
   simp only [Val.evalT, hc, ok_bind]; cases b <;> rfl
+
+theorem decl {y : Var} (h : e.evalT σ = .ok x) :
+    Stmt.runSt σ (.declLocal .uint y (some e)) = .ok (σ.push (t := .val .uint) x) := by
+  rw [Stmt.runSt_declLocal, h]; rfl
+theorem declErr {y : Var} (h : e.evalT σ = .error t) :
+    Stmt.runSt σ (.declLocal .uint y (some e)) = .error t := by rw [Stmt.runSt_declLocal, h]; rfl
+
+abbrev ValAt (hr : ES.rootType "_values" = some (.ref (.array (.prim .uint))))
+    (k : Val ES Γ .uint) : Loc ES Γ (.prim .uint) :=
+  .index (.arr .dyn) (.loc (.root (C := ES) "_values" hr)) k
+theorem at_val (hk : k.evalT σ = .ok w) (hw : w.1 < size σ.storage) :
+    (ValAt hr k).resolveT σ = .ok (valR w) := by
+  simp only [Loc.resolveT, SPath.resolveT, hk, ok_bind, check_val, if_pos hw, ref_val]; rfl
+theorem at_val_err (hk : k.evalT σ = .ok w) (hw : ¬ w.1 < size σ.storage) :
+    (ValAt hr k).resolveT σ = .error .revert := by
+  simp only [Loc.resolveT, SPath.resolveT, hk, ok_bind, check_val, if_neg hw]; rfl
+theorem saveErr {l : Loc ES Γ (.prim .uint)} (hl : l.resolveT σ = .error t)
+    (he : e.evalT σ = .ok x) : Stmt.runSt σ (.assign l (.val e)) = .error t := by
+  show Except.map _ (TRun.assign l (.val e) σ) = _
+  simp only [TRun.assign, Src.valueT, he, hl, pure_ok, ok_bind]; rfl
+theorem delete (hk : k.evalT σ = .ok w) (h : σ.storage.save (idxR w) (.prim uz) = some s) :
+    Stmt.runSt σ (.delete (IdxAt hr k)) = .ok (σ.withStorage s) := by
+  show Except.map _ (TRun.delete (T := .prim .uint) (IdxAt hr k) σ) = _
+  simp only [TRun.delete, at_idx hk, ok_bind, Storage.delete, find_idx, Option.bind_eq_bind,
+    Option.bind_some, SVal.defaultOf_prim, show σ.storage.save (idxR w) (.prim PrimTy.uint.dflt) =
+      some s from h]; rfl
+theorem pop (h : σ.storage.pop false valuesRef = some s) :
+    Stmt.runSt σ (.pop (E := .prim .uint) (.loc (.root (C := ES) "_values" hr'))) =
+      .ok (σ.withStorage s) := by
+  show Except.map _ (TRun.pop (E := .prim .uint) _ σ) = _
+  simp only [TRun.pop, SPath.resolveT, Loc.resolveT, ok_bind]
+  rw [show σ.storage.pop (Ty.prim .uint).isMapping (SRef.ofRoot "_values" hr') = _ from h]; rfl
+theorem ev_val (hk : k.evalT σ = .ok w) (hw : w.1 < size σ.storage) :
+    (Val.read (ValAt hr k)).evalT σ = .ok (val σ.storage w) := by
+  simp only [Val.evalT, at_val hk hw, ok_bind, find_val _ _ hw]; rfl
+theorem ev_sub {h hq} {r : TRes U} (hk : k.evalT σ = .ok w) (he : e.evalT σ = .ok x)
+    (hy : TRes.ofOpt (BinOp.sub.evalT h w x) = r) :
+    (Val.binop (q := .uint) .sub h hq k e).evalT σ = r := by
+  subst hy; simp only [Val.evalT, hk, he, ok_bind]; rfl
 end Run
 
 section
@@ -481,104 +571,10 @@ theorem add_total :
   · exact after .refl hr (h.holds (n := σ.net) (σ := σ.withEnv ()))
   · rw [halts hr]; exact ⟨rfl, nofun⟩
 
-/-! ## `remove`: its steps and runs -/
+/-! ## `remove`: its runs -/
 
 def removeCall : Fml EnumerableSet [] := dl!{ [ bool b = remove(v); ] true }
 abbrev removeBody := call_part% 2 removeCall
-theorem find_val (st : Sto) (j : U) (hj : j.1 < size st) :
-    st.find (valR j) = some (.prim (val st j)) := find_word <| by
-  obtain ⟨e, sh, hn, hf⟩ := find_values st
-  rw [show valR j = valuesRef.append (.at j .nil) from SLoc.ref.inj (valR_app j),
-    Storage.find_appendM, hf, Option.bind_some, SVal.findM_at_nil]
-  have := uint_bounds j
-  have hl : j.1.toNat < e.toList.length := by rw [SVec.length_toList]; omega
-  rw [List.getElem?_append_left hl, List.getElem?_eq_getElem hl]; exact nofun
-
-/-- `_values[j] = x;` in bounds. -/
-theorem save_val (st : Sto) (j x : U) (hj : j.1 < size st) :
-    ∃ st' : Sto, st.save (valR j) (.prim x) = some st' ∧ (∀ u, idx st' u = idx st u) ∧
-    (∀ k, val st' k = if k = j then x else val st k) ∧ size st' = size st := by
-  obtain ⟨st', h⟩ := Storage.save_of_find (find_val st j hj) (.prim x)
-  refine ⟨st', h, ?_⟩
-  simp only [idx, val, size, Storage.obs_save h]
-  refine ⟨fun u => Obs.save_word_frame _ _ rfl, fun k => ?_, Obs.save_len_frame _ _ rfl⟩
-  split
-  · subst_vars; exact Obs.save_word_same _ _ _
-  · next e => exact Obs.save_word_frame _ _ (at_strip (Ne.symm e))
-
-/-- `_values.pop();` on a nonempty array. -/
-theorem pop_values (st : Sto) (hs : 0 < size st) :
-    ∃ st' : Sto, st.pop false valuesRef = some st' ∧ (∀ u, idx st' u = idx st u) ∧
-    (∀ k : U, k.1 < size st - 1 → val st' k = val st k) ∧ size st' = size st - 1 := by
-  obtain ⟨st', h⟩ := Option.isSome_iff_exists.1 <|
-    (Decide.Storage.pop_isSome st false valuesRef).trans <| by
-      rw [has_values, Bool.true_and]; exact decide_eq_true hs
-  have hsz : ((uintOfNat (size st - 1)).1 : Int) = (size st - 1 : Nat) :=
-    uintOfNat_val (Nat.lt_of_le_of_lt (Nat.sub_le ..) (size_lt st))
-  refine ⟨st', h, fun u => ?_, fun k hk => ?_, ?_⟩
-  · simp only [idx, Storage.obs_pop h]; exact Obs.findOnPopFrame _ _ rfl
-  · simp only [val, valR_app, Storage.obs_pop h, Obs.pop, Obs.save_word_below, TVal.popA,
-      TVal.setLen, find_size, Nat.ne_of_gt hs, if_false, Bool.false_eq_true]
-    exact Obs.save_word_frame _ _ (at_strip fun e => by subst e; omega)
-  · rw [← find_size, Storage.obs_pop h, Obs.pop, Obs.find_save_same]
-    simp only [TVal.popA, find_size, Nat.ne_of_gt hs, if_false, Bool.false_eq_true]; rfl
-
-theorem check_val (st : Sto) (h) (j : U) :
-    st.checkIndex (SRef.ofRoot "_values" h) (IndexTy.arr (ArrTy.dyn (E := .prim .uint))) j =
-      if j.1 < size st then some () else none := by
-  obtain ⟨e, sh, hn, hf⟩ := find_values st
-  unfold Storage.checkIndex
-  rw [show SRef.ofRoot "_values" h = valuesRef from rfl, hf]
-  have := uint_bounds j
-  exact ite_congr (propext (by show j.1.toNat < size st ↔ _; omega)) (fun _ => rfl) fun _ => rfl
-
-theorem sub_none (a b : U) (h) (hab : a.1 < b.1) : BinOp.sub.evalT h a b = none := by
-  show PrimTy.uint.ofInt? (a.1 - b.1) = none
-  exact dif_neg (by simp only [PrimTy.inRange, decide_eq_true_eq]; omega)
-
-namespace Run
-variable {Γ Γ₁ Γ₂ : Ctx} {σ : State ES Γ} {σ₁ : State ES Γ₁} {σ₂ : State ES Γ₂}
-  {r : TRes (State ES Γ₂)} {t : THalt} {k e : Val ES Γ .uint} {w x : U} {s : Sto} {hr hr'}
-theorem decl {y : Var} (h : e.evalT σ = .ok x) :
-    Stmt.runSt σ (.declLocal .uint y (some e)) = .ok (σ.push (t := .val .uint) x) := by
-  rw [Stmt.runSt_declLocal, h]; rfl
-theorem declErr {y : Var} (h : e.evalT σ = .error t) :
-    Stmt.runSt σ (.declLocal .uint y (some e)) = .error t := by rw [Stmt.runSt_declLocal, h]; rfl
-
-abbrev ValAt (hr : ES.rootType "_values" = some (.ref (.array (.prim .uint))))
-    (k : Val ES Γ .uint) : Loc ES Γ (.prim .uint) :=
-  .index (.arr .dyn) (.loc (.root (C := ES) "_values" hr)) k
-theorem at_val (hk : k.evalT σ = .ok w) (hw : w.1 < size σ.storage) :
-    (ValAt hr k).resolveT σ = .ok (valR w) := by
-  simp only [Loc.resolveT, SPath.resolveT, hk, ok_bind, check_val, if_pos hw, ref_val]; rfl
-theorem at_val_err (hk : k.evalT σ = .ok w) (hw : ¬ w.1 < size σ.storage) :
-    (ValAt hr k).resolveT σ = .error .revert := by
-  simp only [Loc.resolveT, SPath.resolveT, hk, ok_bind, check_val, if_neg hw]; rfl
-theorem saveErr {l : Loc ES Γ (.prim .uint)} (hl : l.resolveT σ = .error t)
-    (he : e.evalT σ = .ok x) : Stmt.runSt σ (.assign l (.val e)) = .error t := by
-  show Except.map _ (TRun.assign l (.val e) σ) = _
-  simp only [TRun.assign, Src.valueT, he, hl, pure_ok, ok_bind]; rfl
-theorem delete (hk : k.evalT σ = .ok w) (h : σ.storage.save (idxR w) (.prim uz) = some s) :
-    Stmt.runSt σ (.delete (IdxAt hr k)) = .ok (σ.withStorage s) := by
-  show Except.map _ (TRun.delete (T := .prim .uint) (IdxAt hr k) σ) = _
-  simp only [TRun.delete, at_idx hk, ok_bind, Storage.delete, find_idx, Option.bind_eq_bind,
-    Option.bind_some, SVal.defaultOf_prim, show σ.storage.save (idxR w) (.prim PrimTy.uint.dflt) =
-      some s from h]; rfl
-theorem pop (h : σ.storage.pop false valuesRef = some s) :
-    Stmt.runSt σ (.pop (E := .prim .uint) (.loc (.root (C := ES) "_values" hr'))) =
-      .ok (σ.withStorage s) := by
-  show Except.map _ (TRun.pop (E := .prim .uint) _ σ) = _
-  simp only [TRun.pop, SPath.resolveT, Loc.resolveT, ok_bind]
-  rw [show σ.storage.pop (Ty.prim .uint).isMapping (SRef.ofRoot "_values" hr') = _ from h]; rfl
-theorem ev_val (hk : k.evalT σ = .ok w) (hw : w.1 < size σ.storage) :
-    (Val.read (ValAt hr k)).evalT σ = .ok (val σ.storage w) := by
-  simp only [Val.evalT, at_val hk hw, ok_bind, find_val _ _ hw]; rfl
-theorem ev_sub {h hq} {r : TRes U} (hk : k.evalT σ = .ok w) (he : e.evalT σ = .ok x)
-    (hy : TRes.ofOpt (BinOp.sub.evalT h w x) = r) :
-    (Val.binop (q := .uint) .sub h hq k e).evalT σ = r := by
-  subst hy; simp only [Val.evalT, hk, he, ok_bind]; rfl
-end Run
-
 section
 open Run
 variable (τ : State ES [.val .bool, .val .uint])
