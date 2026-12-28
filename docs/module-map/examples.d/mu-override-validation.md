@@ -1,0 +1,1 @@
+| `Examples/MutationKills/OverrideValidation.lean` | What the override validator reads from a declaration (family, `override`, `virtual`, visibility, mutability, signature, bases, slots), as laws that surviving mutants of `Frontend/OverrideValidation/` break. |

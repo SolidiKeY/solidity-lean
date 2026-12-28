@@ -1,0 +1,46 @@
+{
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.contractB_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.direct_bases_written": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.function_visibility_mutability_read": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.getter_external": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.getter_indexes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.getter_pure_iff_constant": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.getter_returns_no_container": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.getter_shares_function_slot": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.getter_signature_of_type": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.interface_callables_virtual": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.modifier_family": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.modifier_internal": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.modifier_slot_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.modifier_virtual_iff_written": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.receive_family": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.signature_reads_types": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.written_override_read": [],
+ "Solidity/Examples/MutationKills/OverrideValidation.lean:Solidity.Examples.MutationKills.OverrideValidation.written_virtual_read": []
+}
