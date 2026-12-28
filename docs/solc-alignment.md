@@ -57,10 +57,10 @@ comparisons are external executions, not Lean proofs of compiler equivalence.
   that documentation is replaced by a plain string, it is accepted as absent
   and the row becomes `proved [diamond]`; `plain_lost` and `node_read` explain
   the reader behavior. Separately, changing the identifier's
-  `referencedDeclaration` from `a` to `b` while retaining the name `a` leaves
-  the refuted row unchanged: `reference_ignored` shows that this identifier
-  translation uses the name. These edited inputs are not solc output, so the
-  examples do not assert that solc emits inconsistent references.
+  `referencedDeclaration` from `a` to `b` while retaining the name `a` still
+  gives `refuted [specified]`. `reference_ignored` shows that the translator
+  reads this `uint256` identifier by name. Both edits are applied after solc
+  produces the baseline AST.
 
 ## Evaluation order
 
