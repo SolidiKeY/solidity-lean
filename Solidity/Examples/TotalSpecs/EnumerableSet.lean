@@ -3,11 +3,16 @@ import Solidity.Examples.TotalSpecs.Support
 import Solidity.Semantics.RunAccel
 
 /-!
-# Total specifications of the enumerable set: `contains`, `add`
+# Total specifications of the enumerable set: `contains`, `add`, `remove`
 
 `_indexes` is the 1-based inverse of `_values` (`RepInv`; as a formula `rep![…]{…}`).  It holds of
 the initial storage (`init_rep`) and is a hypothesis inside `ensures`, never a `requires`:
-`contains` and `add` revert from no state (`contains_total`, `add_total`).
+`contains` and `add` revert from no state (`contains_total`, `add_total`), `remove` exactly where
+the stored index is larger than the length (`remove_total`), so never under the invariant
+(`remove_returns`), but from some state without it (`remove_reverts_without_rep`).
+
+The port's `addTarget` and `removeTarget` are valid (`addTarget_valid`, `removeTarget_valid`): a
+statement about runs, not a derivation `⊢` of the calculus, which the port's verdicts count.
 
 The proofs run the bodies directly, with the lemmas of `Run`: `TotalSpec.ofValid'` takes neither an
 `if` nor a `push` (`Prog.revOnly`), and `sol_close` stops on the equivalence in `contains_total`.
@@ -476,9 +481,502 @@ theorem add_total :
   · exact after .refl hr (h.holds (n := σ.net) (σ := σ.withEnv ()))
   · rw [halts hr]; exact ⟨rfl, nofun⟩
 
+/-! ## `remove`: its steps and runs -/
+
+def removeCall : Fml EnumerableSet [] := dl!{ [ bool b = remove(v); ] true }
+abbrev removeBody := call_part% 2 removeCall
+theorem find_val (st : Sto) (j : U) (hj : j.1 < size st) :
+    st.find (valR j) = some (.prim (val st j)) := find_word <| by
+  obtain ⟨e, sh, hn, hf⟩ := find_values st
+  rw [show valR j = valuesRef.append (.at j .nil) from SLoc.ref.inj (valR_app j),
+    Storage.find_appendM, hf, Option.bind_some, SVal.findM_at_nil]
+  have := uint_bounds j
+  have hl : j.1.toNat < e.toList.length := by rw [SVec.length_toList]; omega
+  rw [List.getElem?_append_left hl, List.getElem?_eq_getElem hl]; exact nofun
+
+/-- `_values[j] = x;` in bounds. -/
+theorem save_val (st : Sto) (j x : U) (hj : j.1 < size st) :
+    ∃ st' : Sto, st.save (valR j) (.prim x) = some st' ∧ (∀ u, idx st' u = idx st u) ∧
+    (∀ k, val st' k = if k = j then x else val st k) ∧ size st' = size st := by
+  obtain ⟨st', h⟩ := Storage.save_of_find (find_val st j hj) (.prim x)
+  refine ⟨st', h, ?_⟩
+  simp only [idx, val, size, Storage.obs_save h]
+  refine ⟨fun u => Obs.save_word_frame _ _ rfl, fun k => ?_, Obs.save_len_frame _ _ rfl⟩
+  split
+  · subst_vars; exact Obs.save_word_same _ _ _
+  · next e => exact Obs.save_word_frame _ _ (at_strip (Ne.symm e))
+
+/-- `_values.pop();` on a nonempty array. -/
+theorem pop_values (st : Sto) (hs : 0 < size st) :
+    ∃ st' : Sto, st.pop false valuesRef = some st' ∧ (∀ u, idx st' u = idx st u) ∧
+    (∀ k : U, k.1 < size st - 1 → val st' k = val st k) ∧ size st' = size st - 1 := by
+  obtain ⟨st', h⟩ := Option.isSome_iff_exists.1 <|
+    (Decide.Storage.pop_isSome st false valuesRef).trans <| by
+      rw [has_values, Bool.true_and]; exact decide_eq_true hs
+  have hsz : ((uintOfNat (size st - 1)).1 : Int) = (size st - 1 : Nat) :=
+    uintOfNat_val (Nat.lt_of_le_of_lt (Nat.sub_le ..) (size_lt st))
+  refine ⟨st', h, fun u => ?_, fun k hk => ?_, ?_⟩
+  · simp only [idx, Storage.obs_pop h]; exact Obs.findOnPopFrame _ _ rfl
+  · simp only [val, valR_app, Storage.obs_pop h, Obs.pop, Obs.save_word_below, TVal.popA,
+      TVal.setLen, find_size, Nat.ne_of_gt hs, if_false, Bool.false_eq_true]
+    exact Obs.save_word_frame _ _ (at_strip fun e => by subst e; omega)
+  · rw [← find_size, Storage.obs_pop h, Obs.pop, Obs.find_save_same]
+    simp only [TVal.popA, find_size, Nat.ne_of_gt hs, if_false, Bool.false_eq_true]; rfl
+
+theorem check_val (st : Sto) (h) (j : U) :
+    st.checkIndex (SRef.ofRoot "_values" h) (IndexTy.arr (ArrTy.dyn (E := .prim .uint))) j =
+      if j.1 < size st then some () else none := by
+  obtain ⟨e, sh, hn, hf⟩ := find_values st
+  unfold Storage.checkIndex
+  rw [show SRef.ofRoot "_values" h = valuesRef from rfl, hf]
+  have := uint_bounds j
+  exact ite_congr (propext (by show j.1.toNat < size st ↔ _; omega)) (fun _ => rfl) fun _ => rfl
+
+theorem sub_none (a b : U) (h) (hab : a.1 < b.1) : BinOp.sub.evalT h a b = none := by
+  show PrimTy.uint.ofInt? (a.1 - b.1) = none
+  exact dif_neg (by simp only [PrimTy.inRange, decide_eq_true_eq]; omega)
+
+namespace Run
+variable {Γ Γ₁ Γ₂ : Ctx} {σ : State ES Γ} {σ₁ : State ES Γ₁} {σ₂ : State ES Γ₂}
+  {r : TRes (State ES Γ₂)} {t : THalt} {k e : Val ES Γ .uint} {w x : U} {s : Sto} {hr hr'}
+theorem decl {y : Var} (h : e.evalT σ = .ok x) :
+    Stmt.runSt σ (.declLocal .uint y (some e)) = .ok (σ.push (t := .val .uint) x) := by
+  rw [Stmt.runSt_declLocal, h]; rfl
+theorem declErr {y : Var} (h : e.evalT σ = .error t) :
+    Stmt.runSt σ (.declLocal .uint y (some e)) = .error t := by rw [Stmt.runSt_declLocal, h]; rfl
+
+abbrev ValAt (hr : ES.rootType "_values" = some (.ref (.array (.prim .uint))))
+    (k : Val ES Γ .uint) : Loc ES Γ (.prim .uint) :=
+  .index (.arr .dyn) (.loc (.root (C := ES) "_values" hr)) k
+theorem at_val (hk : k.evalT σ = .ok w) (hw : w.1 < size σ.storage) :
+    (ValAt hr k).resolveT σ = .ok (valR w) := by
+  simp only [Loc.resolveT, SPath.resolveT, hk, ok_bind, check_val, if_pos hw, ref_val]; rfl
+theorem at_val_err (hk : k.evalT σ = .ok w) (hw : ¬ w.1 < size σ.storage) :
+    (ValAt hr k).resolveT σ = .error .revert := by
+  simp only [Loc.resolveT, SPath.resolveT, hk, ok_bind, check_val, if_neg hw]; rfl
+theorem saveErr {l : Loc ES Γ (.prim .uint)} (hl : l.resolveT σ = .error t)
+    (he : e.evalT σ = .ok x) : Stmt.runSt σ (.assign l (.val e)) = .error t := by
+  show Except.map _ (TRun.assign l (.val e) σ) = _
+  simp only [TRun.assign, Src.valueT, he, hl, pure_ok, ok_bind]; rfl
+theorem delete (hk : k.evalT σ = .ok w) (h : σ.storage.save (idxR w) (.prim uz) = some s) :
+    Stmt.runSt σ (.delete (IdxAt hr k)) = .ok (σ.withStorage s) := by
+  show Except.map _ (TRun.delete (T := .prim .uint) (IdxAt hr k) σ) = _
+  simp only [TRun.delete, at_idx hk, ok_bind, Storage.delete, find_idx, Option.bind_eq_bind,
+    Option.bind_some, SVal.defaultOf_prim, show σ.storage.save (idxR w) (.prim PrimTy.uint.dflt) =
+      some s from h]; rfl
+theorem pop (h : σ.storage.pop false valuesRef = some s) :
+    Stmt.runSt σ (.pop (E := .prim .uint) (.loc (.root (C := ES) "_values" hr'))) =
+      .ok (σ.withStorage s) := by
+  show Except.map _ (TRun.pop (E := .prim .uint) _ σ) = _
+  simp only [TRun.pop, SPath.resolveT, Loc.resolveT, ok_bind]
+  rw [show σ.storage.pop (Ty.prim .uint).isMapping (SRef.ofRoot "_values" hr') = _ from h]; rfl
+theorem ev_val (hk : k.evalT σ = .ok w) (hw : w.1 < size σ.storage) :
+    (Val.read (ValAt hr k)).evalT σ = .ok (val σ.storage w) := by
+  simp only [Val.evalT, at_val hk hw, ok_bind, find_val _ _ hw]; rfl
+theorem ev_sub {h hq} {r : TRes U} (hk : k.evalT σ = .ok w) (he : e.evalT σ = .ok x)
+    (hy : TRes.ofOpt (BinOp.sub.evalT h w x) = r) :
+    (Val.binop (q := .uint) .sub h hq k e).evalT σ = r := by
+  subst hy; simp only [Val.evalT, hk, he, ok_bind]; rfl
+end Run
+
+section
+open Run
+variable (τ : State ES [.val .bool, .val .uint])
+
+/-- The frame `remove` ends in: `valueIndex` is still declared over `σ`. -/
+noncomputable abbrev left (σ : State ES [.val .bool, .val .uint]) :
+    State ES [.val .uint, .val .bool, .val .uint] :=
+  σ.push (t := .val .uint) (idx τ.storage (arg τ))
+
+/-- `remove` of a non-member writes only its result. -/
+theorem remove_absent (h0 : (idx τ.storage (arg τ)).1 = 0) :
+    Prog.runSt τ removeBody = .ok (left τ (τ.setLocal .here false)) :=
+  cons (decl (ev_idx rfl)) (cons (els .refl (ev_ne rfl rfl (congrArg not (decide_eq_true h0)))
+    (cons (setLocal rfl) rfl)) rfl)
+
+/-- `remove` of the last element pops it. -/
+theorem remove_last (h0 : (idx τ.storage (arg τ)).1 ≠ 0)
+    (hi : (idx τ.storage (arg τ)).1 = size τ.storage) : ∃ s : Sto,
+    Prog.runSt τ removeBody = .ok (left τ ((τ.withStorage s).setLocal .here true)) ∧
+    (∀ u, idx s u = if u = arg τ then uz else idx τ.storage u) ∧
+    (∀ k : U, k.1 < size τ.storage - 1 → val s k = val τ.storage k) ∧
+    size s = size τ.storage - 1 := by
+  have hb := uint_bounds (idx τ.storage (arg τ))
+  obtain ⟨d, hd, hdv⟩ := sub_some (idx τ.storage (arg τ)) u1 rfl (by show 1 ≤ _; omega)
+  have hl : BinOp.sub.evalT rfl (lenU (size τ.storage) (size_lt τ.storage)) u1 = some d := by
+    rw [← hd]; congr 1; exact Subtype.ext hi.symm
+  have hd' := congrArg TRes.ofOpt hd
+  have hl' := congrArg TRes.ofOpt hl
+  obtain ⟨s1, h1, i1, v1, z1⟩ := pop_values τ.storage (by omega)
+  obtain ⟨s2, h2, i2, v2, z2⟩ := save_idx s1 (arg τ) uz
+  exact ⟨s2, cons (decl (ev_idx rfl)) (cons (thn (.push (.push .refl))
+      (ev_ne rfl rfl (congrArg not (decide_eq_false h0)))
+    (cons (decl (ev_sub rfl rfl hd')) (cons (decl (ev_sub ev_len rfl hl'))
+      (cons (els .refl (ev_ne rfl rfl (congrArg not (decide_eq_true rfl))) rfl)
+      (cons (pop h1) (cons (delete rfl h2) (cons (setLocal rfl) rfl))))))) rfl),
+    fun u => by rw [i2, i1], fun k hk => (v2 k).trans (v1 k hk), z2.trans z1⟩
+
+/-- `remove` of an earlier element moves the last one into its place. -/
+theorem remove_swap (h0 : (idx τ.storage (arg τ)).1 ≠ 0)
+    (hi : (idx τ.storage (arg τ)).1 < size τ.storage) : ∃ (s : Sto) (d l : U),
+    Prog.runSt τ removeBody = .ok (left τ ((τ.withStorage s).setLocal .here true)) ∧
+    d.1 = (idx τ.storage (arg τ)).1 - 1 ∧ l.1 = size τ.storage - 1 ∧
+    (∀ u, idx s u = if u = arg τ then uz else if u = val τ.storage l then idx τ.storage (arg τ)
+      else idx τ.storage u) ∧
+    (∀ k : U, k.1 < size τ.storage - 1 →
+      val s k = if k = d then val τ.storage l else val τ.storage k) ∧
+    size s = size τ.storage - 1 := by
+  have hb := uint_bounds (idx τ.storage (arg τ))
+  obtain ⟨d, hd, hdv⟩ := sub_some (idx τ.storage (arg τ)) u1 rfl (by show 1 ≤ _; omega)
+  obtain ⟨l, hl, hlv⟩ := sub_some (lenU (size τ.storage) (size_lt τ.storage)) u1 rfl
+    (by show 1 ≤ ((size τ.storage : Nat) : Int); omega)
+  replace hdv : d.1 = (idx τ.storage (arg τ)).1 - 1 := hdv
+  replace hlv : l.1 = size τ.storage - 1 := hlv
+  have hd' := congrArg TRes.ofOpt hd
+  have hl' := congrArg TRes.ofOpt hl
+  obtain ⟨s1, h1, i1, v1, z1⟩ := save_val τ.storage d (val τ.storage l) (by omega)
+  obtain ⟨s2, h2, i2, v2, z2⟩ := save_idx s1 (val τ.storage l) (idx τ.storage (arg τ))
+  obtain ⟨s3, h3, i3, v3, z3⟩ := pop_values s2 (by omega)
+  obtain ⟨s4, h4, i4, v4, z4⟩ := save_idx s3 (arg τ) uz
+  have ll : l.1 < size τ.storage := by omega
+  have ld : d.1 < size τ.storage := by omega
+  have hne : ¬ l.1 = d.1 := by omega
+  exact ⟨s4, d, l, cons (decl (ev_idx rfl)) (cons (thn (.push (.push .refl))
+      (ev_ne rfl rfl (congrArg not (decide_eq_false h0)))
+    (cons (decl (ev_sub rfl rfl hd')) (cons (decl (ev_sub ev_len rfl hl'))
+      (cons (thn (.push .refl) (ev_ne rfl rfl (congrArg not (decide_eq_false hne)))
+        (cons (decl (ev_val rfl ll))
+          (cons (save (at_val rfl ld) rfl h1) (cons (save (at_idx rfl) rfl h2) rfl))))
+      (cons (pop h3) (cons (delete rfl h4) (cons (setLocal rfl) rfl))))))) rfl),
+    hdv, hlv, fun u => by rw [i4, i3, i2, i1],
+    fun k hk => by rw [v4, v3 k (by omega), v2, v1], z4.trans (by rw [z3, z2, z1])⟩
+
+/-- `remove` reverts at an index larger than the length. -/
+theorem remove_reverts (hi : ¬ (idx τ.storage (arg τ)).1 ≤ size τ.storage) :
+    Prog.runSt τ removeBody = .error .revert := by
+  have h0 : (idx τ.storage (arg τ)).1 ≠ 0 := by omega
+  obtain ⟨d, hd, hdv⟩ := sub_some (idx τ.storage (arg τ)) u1 rfl (by show 1 ≤ _; omega)
+  replace hdv : d.1 = (idx τ.storage (arg τ)).1 - 1 := hdv
+  have hd' := congrArg TRes.ofOpt hd
+  refine cons (decl (ev_idx rfl)) (stop (thnErr (ev_ne rfl rfl
+    (congrArg not (decide_eq_false h0))) (cons (decl (ev_sub rfl rfl hd')) ?_)))
+  by_cases hs : size τ.storage = 0
+  · exact stop (declErr (ev_sub ev_len rfl (congrArg TRes.ofOpt (sub_none _ _ rfl
+      (by show ((size τ.storage : Nat) : Int) < 1; omega)))))
+  · obtain ⟨l, hl, hlv⟩ := sub_some (lenU (size τ.storage) (size_lt τ.storage)) u1 rfl
+      (by show 1 ≤ ((size τ.storage : Nat) : Int); omega)
+    replace hlv : l.1 = size τ.storage - 1 := hlv
+    have hl' := congrArg TRes.ofOpt hl
+    have ll : l.1 < size τ.storage := by omega
+    have hne : ¬ l.1 = d.1 := by omega
+    have hdn : ¬ d.1 < size τ.storage := by omega
+    exact cons (decl (ev_sub ev_len rfl hl')) (stop (thnErr (ev_ne rfl rfl
+        (congrArg not (decide_eq_false hne)))
+      (cons (decl (ev_val rfl ll)) (stop (saveErr (at_val_err rfl hdn) rfl)))))
+end
+
+/-! ## `remove`: its specification -/
+
+section
+variable {s t : Sto} {σ : State ES []} {v d l : U} {n : Ledger} {b : Bool}
+
+/-- `ensures \result == (\old(_indexes[value]) != 0) && _indexes[value] == 0`, the length one less
+exactly at `true`; the invariant kept. -/
+def removeEns : Fml ES Post := cdlIn![uint se1, old, oldNet, bool r]{
+  (r = true ↔ ¬ find(old, _indexes[se1]) = 0) ∧ find(storage, _indexes[se1]) = 0 ∧
+  (r = true → find(storage, _values.length) = find(old, _values.length) - 1) ∧
+  (r = false → find(storage, _values.length) = find(old, _values.length)) ∧
+  (‹repOld› → ‹repNew›) }
+/-- At `false` the fields stay.  Under the invariant every other value stays a member or a
+non-member (its index may move). -/
+def removeFrame : Fml ES Post := cdlIn![uint se1, old, oldNet, bool r]{
+  (r = false → (∀ uint w; find(storage, _indexes[w]) = find(old, _indexes[w])) ∧
+    (∀ uint j; find(storage, _values[j]) = find(old, _values[j]))) ∧
+  (‹repOld› → ∀ uint w; (¬ w = se1 →
+    (find(storage, _indexes[w]) = 0 ↔ find(old, _indexes[w]) = 0))) }
+
+theorem len_pred (a c : Sto) (h h') (hc : 0 < size c) : lenW (size a) = (lenW (size c)).bind
+    (fun x => binopT .sub h x (some (PrimTy.uint.ofLit 1 h'))) ↔ size a = size c - 1 := by
+  rw [lenW_size, lenW_size, Option.bind_some]
+  refine (ofInt_iff (lenU (size a) _) ((lenU (size c) (size_lt c)).1 - 1)).trans ?_
+  show ((size a : Nat) : Int) = ((size c : Nat) : Int) - 1 ↔ _
+  omega
+
+/-- What `remove(v)` from `s` to `t` with the result `b` does. -/
+structure RemoveRel (s t : Sto) (v : U) (b : Bool) : Prop where
+  was : b = true ↔ (idx s v).1 ≠ 0
+  gone : (idx t v).1 = 0
+  shrunk : b = true → 0 < size s ∧ size t = size s - 1
+  same : b = false → t = s
+  rep : RepInv s → RepInv t ∧ ∀ w, w ≠ v → ((idx t w).1 = 0 ↔ (idx s w).1 = 0)
+
+theorem RemoveRel.holds (h : RemoveRel s t v b) :
+    holds (post v n s σ t b) (.and removeEns removeFrame) := by
+  refine ⟨⟨?_, ?_, fun e => (len_pred _ _ _ _ (h.shrunk (Option.some.inj e)).1).2
+    (h.shrunk (Option.some.inj e)).2, fun e => h.same (Option.some.inj e) ▸ rfl,
+    fun hr => holds_repNew.2 (h.rep (holds_repOld.1 hr)).1⟩, fun e => ?_, fun hr => ?_⟩
+  · eval_fml []
+    exact ⟨fun e => h.was.1 (Option.some.inj e), fun e => congrArg some (h.was.2 e)⟩
+  · eval_fml []; exact h.gone
+  · rw [h.same (Option.some.inj e)]; exact ⟨fun _ => rfl, fun _ => rfl⟩
+  · have hw := (h.rep (holds_repOld.1 hr)).2
+    eval_fml []; exact fun w e => ⟨(hw w fun x => e (congrArg some x)).1,
+      (hw w fun x => e (congrArg some x)).2⟩
+
+/-- A value with a nonzero index is stored, at the position below its index. -/
+theorem RepInv.back (h : RepInv s) {w : U} (hw : (idx s w).1 ≠ 0) :
+    ∃ j : U, j.1 + 1 = (idx s w).1 ∧ j.1 < size s ∧ val s j = w := by
+  have := uint_bounds (idx s w)
+  obtain ⟨c, _, e⟩ := sub_some (idx s w) u1 rfl (by show 1 ≤ _; omega)
+  replace e : c.1 = (idx s w).1 - 1 := e
+  have hl := (h.2 w hw).1
+  exact ⟨c, by omega, by omega, (h.2 w hw).2 c (by omega)⟩
+
+/-- Popping the last element keeps the invariant. -/
+theorem rep_last (h : RepInv s) (h0 : (idx s v).1 ≠ 0) (hl : (idx s v).1 = size s)
+    (hi : ∀ u, idx t u = if u = v then uz else idx s u)
+    (hv : ∀ k : U, k.1 < size s - 1 → val t k = val s k) (hz : size t = size s - 1) : RepInv t := by
+  refine ⟨fun j hj => ?_, fun w hw => ?_⟩
+  · have a := h.1 j (by omega)
+    rw [hv j (by omega), hi, if_neg (fun e => by rw [e] at a; omega), a]
+  · rw [hi] at hw ⊢
+    split at hw
+    · exact absurd rfl hw
+    · next e =>
+      rw [if_neg e]
+      obtain ⟨j, hj, hs, hjw⟩ := h.back hw
+      have : (idx s w).1 ≠ size s := fun q => e (hjw ▸ (h.2 v h0).2 j (by omega))
+      exact ⟨by omega, fun k hk => by rw [hv k (by omega), (h.2 w hw).2 k hk]⟩
+
+/-- The last element is not the one removed, and its index is the length. -/
+theorem swap_last (h : RepInv s) (hl : (idx s v).1 < size s) (ll : l.1 = size s - 1) :
+    (idx s (val s l)).1 = size s ∧ val s l ≠ v := by
+  have := uint_bounds (idx s v)
+  have a : (idx s (val s l)).1 = size s := by rw [h.1 l (by omega)]; omega
+  exact ⟨a, fun e => by rw [e] at a; omega⟩
+
+/-- Swap-and-pop keeps the invariant. -/
+theorem rep_swap (h : RepInv s) (h0 : (idx s v).1 ≠ 0) (hl : (idx s v).1 < size s)
+    (hd : d.1 = (idx s v).1 - 1) (ll : l.1 = size s - 1)
+    (hi : ∀ u, idx t u = if u = v then uz else if u = val s l then idx s v else idx s u)
+    (hv : ∀ k : U, k.1 < size s - 1 → val t k = if k = d then val s l else val s k)
+    (hz : size t = size s - 1) : RepInv t := by
+  obtain ⟨la, lv⟩ := swap_last h hl ll
+  have hb := uint_bounds (idx s v)
+  refine ⟨fun j hj => ?_, fun w hw => ?_⟩
+  · rw [hv j (by omega)]
+    split
+    · next e => rw [hi, if_neg lv, if_pos rfl, e]; omega
+    · next e =>
+      have a := h.1 j (by omega)
+      have e' : j.1 ≠ d.1 := fun q => e (Subtype.ext q)
+      rw [hi, if_neg (fun q => by rw [q] at a; omega), if_neg (fun q => by rw [q] at a; omega), a]
+  · rw [hi] at hw ⊢
+    split at hw
+    · exact absurd rfl hw
+    · next e =>
+      rw [if_neg e]
+      split at hw
+      · next q =>
+        rw [if_pos q]
+        exact ⟨by omega, fun j hj => by rw [hv j (by omega), if_pos (Subtype.ext (by omega)), q]⟩
+      · next q =>
+        rw [if_neg q]
+        obtain ⟨j, hj, hs, hjw⟩ := h.back hw
+        have n1 : (idx s w).1 ≠ size s := fun x => q (hjw ▸ congrArg _ (Subtype.ext (by omega)))
+        have n2 : (idx s w).1 ≠ (idx s v).1 := fun x => e (hjw ▸ (h.2 v h0).2 j (by omega))
+        refine ⟨by omega, fun k hk => ?_⟩
+        rw [hv k (by omega), if_neg (fun x => by rw [x] at hk; omega), (h.2 w hw).2 k hk]
+
+/-- Under the invariant no index exceeds the length. -/
+theorem RepInv.le (h : RepInv s) (v : U) : (idx s v).1 ≤ size s := by
+  by_cases h0 : (idx s v).1 = 0
+  · omega
+  · exact (h.2 v h0).1
+end
+
+/-- **What `remove` requires**: the stored index is no larger than the length.  Beyond it
+`_values.length - 1` (at length 0) or the write to `_values[toDeleteIndex]` reverts. -/
+def removeReq : Fml ES [.val .uint] := cdlIn![uint se1]{ _indexes[se1] <= _values.length }
+theorem holds_req (σ : State ES [.val .uint]) :
+    holds σ removeReq ↔ (idx σ.storage σ.env.1).1 ≤ size σ.storage := by
+  eval_fml [removeReq]; exact le_some ..
+
+/-- `remove` returns from `τ`, `valueIndex` still declared, and does what `RemoveRel` says. -/
+abbrev RemoveEnds (τ : State ES [.val .bool, .val .uint]) : Prop := ∃ t b,
+  Prog.runSt τ removeBody = .ok (left τ ((τ.withStorage t).setLocal .here b)) ∧
+    RemoveRel τ.storage t (arg τ) b
+
+section
+variable (τ : State ES [.val .bool, .val .uint])
+/-- `remove(value)` of the last element: no swap. -/
+theorem remove_ends_last (h0 : (idx τ.storage (arg τ)).1 ≠ 0)
+    (hl : (idx τ.storage (arg τ)).1 = size τ.storage) : RemoveEnds τ := by
+  obtain ⟨t, hr, hi, hv, hz⟩ := remove_last τ h0 hl
+  have hb := uint_bounds (idx τ.storage (arg τ))
+  exact ⟨t, true, hr, ⟨fun _ => h0, fun _ => rfl⟩, congrArg Subtype.val ((hi _).trans (if_pos rfl)),
+    fun _ => ⟨by omega, hz⟩, nofun, fun h => ⟨rep_last h h0 hl hi hv hz,
+      fun w hw => by rw [(hi w).trans (if_neg hw)]⟩⟩
+
+/-- `remove(value)` of an element before the last, which takes its place. -/
+theorem remove_ends_swap (h0 : (idx τ.storage (arg τ)).1 ≠ 0)
+    (hl : (idx τ.storage (arg τ)).1 < size τ.storage) : RemoveEnds τ := by
+  obtain ⟨t, d, l, hr, hd, ll, hi, hv, hz⟩ := remove_swap τ h0 hl
+  have hb := uint_bounds (idx τ.storage (arg τ))
+  refine ⟨t, true, hr, ⟨fun _ => h0, fun _ => rfl⟩,
+    congrArg Subtype.val ((hi _).trans (if_pos rfl)), fun _ => ⟨by omega, hz⟩, nofun,
+    fun h => ⟨rep_swap h h0 hl hd ll hi hv hz, fun w hw => ?_⟩⟩
+  have a := (swap_last h hl ll).1
+  have hp : (size τ.storage : Int) ≠ 0 := by omega
+  rw [(hi w).trans (if_neg hw)]
+  split
+  · next e => rw [e]; exact ⟨fun x => absurd x h0, fun x => absurd (a.symm.trans x) hp⟩
+  · exact Iff.rfl
+
+theorem remove_ends (hq : (idx τ.storage (arg τ)).1 ≤ size τ.storage) : RemoveEnds τ := by
+  by_cases h0 : (idx τ.storage (arg τ)).1 = 0
+  · exact ⟨τ.storage, false, remove_absent τ h0, ⟨nofun, fun e => absurd h0 e⟩, h0, nofun,
+      fun _ => rfl, fun h => ⟨h, fun _ _ => Iff.rfl⟩⟩
+  · exact (Int.lt_or_eq_of_le hq).elim (remove_ends_swap τ h0) (remove_ends_last τ h0)
+end
+abbrev removeRet := call_part% 1 removeCall
+/-- **`remove`** returns exactly where the stored index is no larger than the length. -/
+theorem remove_total : TotalSpec removeRet removeBody removeReq removeEns removeFrame := by
+  refine ⟨fun σ hq => ?_, fun σ hq => ⟨.revert, halts (remove_reverts (removeRet.enterT σ).st
+    fun h => hq ((holds_req σ).2 h)), .inl rfl⟩⟩
+  obtain ⟨t, b, hr, h⟩ := remove_ends (removeRet.enterT σ).st ((holds_req σ).1 hq)
+  exact after (.push .refl) hr (h.holds (n := σ.net) (σ := σ.withEnv ()))
+
+theorem holds_rep1 (σ : State ES [.val .uint]) :
+    holds σ rep![uint se1]{storage} ↔ RepInv σ.storage := by
+  eval_fml []; exact rep_iff ..
+/-- **Under the invariant `remove` never reverts**: it returns. -/
+theorem remove_returns (σ : State ES [.val .uint]) (h : holds σ rep![uint se1]{storage}) :
+    ∃ o, Prog.run (removeRet.enterT σ).st removeBody = .ok o := by
+  obtain ⟨_, _, hr, _⟩ := remove_ends (removeRet.enterT σ).st (((holds_rep1 σ).1 h).le _)
+  exact (tmap_ok_inv hr).imp fun _ h => h.1
+
+/-- Control: without the invariant `remove` can revert.  From the empty array with
+`_indexes[0] == 1`, a typed state, `remove(0)` does. -/
+theorem remove_reverts_without_rep : ∃ σ : State ES [.val .uint],
+    ¬ holds σ rep![uint se1]{storage} ∧
+      Prog.run (removeRet.enterT σ).st removeBody = .error .revert := by
+  obtain ⟨s, hs, hi, hv, hz⟩ := save_idx (Storage.init ES) uz u1
+  have h1 : ¬ (idx s uz).1 ≤ size s := by rw [hi, if_pos rfl, hz, init_size]; decide
+  let σ : State ES [.val .uint] := { State.ofStorage s with env := (uz, ()) }
+  exact ⟨σ, fun h => h1 (((holds_rep1 σ).1 h).le uz),
+    halts (remove_reverts (removeRet.enterT σ).st h1)⟩
+
+/-! ## The port's specifications
+
+`useTotalBoxC` takes no body with a `push` or a `pop` (`Stmt.within`), so the call is run here. -/
+
+section
+variable {Γ Γf : Ctx} {f : Name} {r y o p : Var} {body : Prog ES [.val .bool, .val .uint] Γf}
+
+/-- The frame the call enters. -/
+abbrev entered (σ : State ES Γ) (v : U) : State ES [.val .bool, .val .uint] :=
+  σ.withEnv (Δ := [.val .bool, .val .uint]) (false, v, ())
+/-- A call whose body ends in `σ₁`, in `entered σ v` but for the storage and the result. -/
+theorem run_call {args : Args ES Γ [.val .uint]} {σ : State ES Γ} {v : U} {σ₁ : State ES Γf}
+    {t : Sto} {b : Bool} (x : Ext [.val .bool, .val .uint] Γf) (ha : args.evalT σ = .ok (v, ()))
+    (h : Prog.runSt (entered σ v) body = .ok σ₁)
+    (e : σ₁.drop x = ((entered σ v).withStorage t).setLocal .here b) :
+    Stmt.runSt σ (.call f args (.rets (RetBinders.nil.snoc .bool r)) body) =
+      .ok ((σ.withStorage t).push (t := .val .bool) b) := by
+  have e' : ∀ q : σ.H <+: σ₁.H, σ₁.withEnv (Δ := .val .bool :: Γ)
+      ((σ₁.drop x).env.1, TEnv.wk q Γ σ.env) = (σ.withStorage t).push (t := .val .bool) b := by
+    clear h
+    generalize hd : σ₁.drop x = σ₂ at e
+    subst e
+    rcases σ₁ with ⟨st, H, hp, env, nt, sb, tx⟩
+    simp only [State.drop, State.withEnv, State.withStorage, State.setLocal, State.mk.injEq] at hd
+    obtain ⟨rfl, rfl, hh, he, rfl, rfl, rfl⟩ := hd
+    cases hh
+    exact fun q => by rw [TEnv.wk_self]; rfl
+  show (TRun.call args (.rets (RetBinders.nil.snoc .bool r)) body.ext body.runR σ).map (·.st) = _
+  obtain ⟨o, hr, rfl⟩ := tmap_ok_inv h
+  rw [TRun.call_eq, ha, ← e' o.ext, Subsingleton.elim x body.ext]
+  show (TRun.callFrom (.rets (RetBinders.nil.snoc .bool r)) body.ext body.runR σ
+    ⟨entered σ v, List.prefix_refl _⟩).map _ = _
+  unfold TRun.callFrom Prog.run at *; dsimp only; rw [hr]; rfl
+
+/-- `{ old := storage } [ bool y; y = f(value); ] φ`, from what `f`'s body does. -/
+theorem holds_target (σ : State ES []) (v : U) (x : Ext [.val .bool, .val .uint] Γf)
+    {φ : Fml ES [.val .bool, .val .bool, .old, .val .uint]}
+    (h : ∀ τ : State ES [.val .bool, .val .uint], τ.storage = σ.storage → arg τ = v →
+      (∃ σ₁ t b, Prog.runSt τ body = .ok σ₁ ∧ σ₁.drop x = (τ.withStorage t).setLocal .here b ∧
+        holds ((σ.withStorage t).withEnv (Δ := [.val .bool, .val .bool, .old, .val .uint])
+          (b, b, σ.storage, v, ())) φ) ∨ Prog.runSt τ body = .error .exhausted) :
+    holds (σ.push (t := .val .uint) v) (.upd .box (Upd.nil.decl o (.store (.app0 .storage)))
+      (.modal .box (.cons (.declLocal .bool y none) (.cons (.call f (Args.nil.snoc .uint p
+        (.simple (.local (.there (.there .here))))) (.rets (RetBinders.nil.snoc .bool r)) body)
+        (.cons (.assignLocal (.there .here) (.simple (.local .here))) .nil))) .nil φ)) := by
+  let σ₀ := (σ.push (t := .val .uint) v).push (t := .old) σ.storage
+  refine Upd.afterT_intro (fun he => nomatch he) fun g σ' hl => ?_
+  obtain rfl : σ₀ = σ' := Upd.Lands.eq (g := (σ.push (t := .val .uint) v).globG)
+    ⟨rfl, rfl, fun i => by cases i with | here => rfl | there j => rfl⟩ hl
+  refine (holds_modal_iff ..).2 ?_
+  let σ₂ := σ₀.push (t := .val .bool) false
+  rcases h (entered σ₂ v) rfl rfl with ⟨σ₁, t, b, hr, e, hφ⟩ | hr
+  · rw [show Prog.runSt _ _ = _ from Run.cons rfl (Run.cons (run_call x rfl hr e)
+      (Run.cons (Run.setLocal rfl) rfl))]
+    exact ⟨hφ, nofun⟩
+  · have hc : ∀ {args : Args ES _ [.val .uint]}, args.evalT σ₂ = .ok (v, ()) → Stmt.runSt σ₂
+        (.call f args (.rets (RetBinders.nil.snoc .bool r)) body) = .error .exhausted := by
+      intro args ha
+      show (TRun.call args (.rets (RetBinders.nil.snoc .bool r)) body.ext body.runR σ₂).map _ = _
+      rw [TRun.call_eq, ha]
+      show (TRun.callFrom (.rets (RetBinders.nil.snoc .bool r)) body.ext body.runR σ₂
+        ⟨entered σ₂ v, List.prefix_refl _⟩).map _ = _
+      unfold TRun.callFrom; rw [show body.runR (entered σ₂ v) = _ from halts hr]; rfl
+    rw [show Prog.runSt _ _ = _ from Run.cons rfl (Run.stop (hc rfl))]
+    exact ⟨trivial, nofun⟩
+end
+
+/-- **The port's specification of `add`** is valid.  It is a box formula: where the push is out of
+gas it says nothing. -/
+theorem addTarget_valid : ⊨ᶠ addTarget := by
+  unfold addTarget
+  intro σ v h
+  have hv : RepInv σ.storage := by have := h.2.2.2; revert this; eval_fml []; exact (rep_iff ..).1
+  refine holds_target σ v .refl fun τ hτ ha => (add_ends τ).imp_left fun ⟨t, b, hr, h'⟩ =>
+    ⟨_, t, b, hr, rfl, ?_⟩
+  rw [hτ, ha] at h'
+  obtain ⟨h1, h2⟩ := h'.rep hv
+  refine ⟨?_, ⟨?_, ?_⟩, fun e => (len_succ ..).2 (h'.grown (h'.fresh.2 ?_)), fun e =>
+    congrArg lenW (h'.same (Bool.eq_false_iff.2 (mt h'.fresh.1 ?_))), ?_⟩
+  · eval_fml []
+    exact ⟨fun e => h'.fresh.1 (Option.some.inj e), fun e => congrArg some (h'.fresh.2 e)⟩
+  · eval_fml []; exact h'.mem
+  · eval_fml []; exact (at_pred _ _ _ _ _ h'.mem).2 h2
+  · revert e; eval_fml []; exact id
+  · revert e; eval_fml []; exact id
+  · eval_fml []; exact (rep_iff ..).2 h1
+
+/-- **The port's specification of `remove`** is valid. -/
+theorem removeTarget_valid : ⊨ᶠ removeTarget := by
+  unfold removeTarget
+  intro σ v h
+  have hv : RepInv σ.storage := by have := h.2.2.2; revert this; eval_fml []; exact (rep_iff ..).1
+  refine holds_target σ v (.push .refl) fun τ hτ ha => .inl ?_
+  obtain ⟨t, b, hr, h'⟩ := remove_ends τ (hτ ▸ hv.le _)
+  refine ⟨_, t, b, hr, rfl, ?_⟩
+  rw [hτ, ha] at h'
+  refine ⟨?_, ?_, fun e => ?_, fun e =>
+    h'.same (Bool.eq_false_iff.2 fun hb => h'.was.1 hb ?_) ▸ rfl, ?_⟩
+  · eval_fml []
+    exact ⟨fun e => h'.was.1 (Option.some.inj e), fun e => congrArg some (h'.was.2 e)⟩
+  · eval_fml []; exact h'.gone
+  · have hs := h'.shrunk (h'.was.2 (by revert e; eval_fml []; exact id))
+    exact (len_pred _ _ _ _ hs.1).2 hs.2
+  · revert e; eval_fml []; exact id
+  · eval_fml []; exact (rep_iff ..).2 (h'.rep hv).1
+
 -- These specifications rest on the standard axioms only.
 open Lean Elab Command in run_elab do
-  for decl in [``init_rep, ``contains_total, ``add_total] do
+  for decl in [``init_rep, ``contains_total, ``add_total, ``remove_total, ``remove_returns,
+      ``remove_reverts_without_rep, ``addTarget_valid, ``removeTarget_valid] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected logical dependencies of {decl}: {deps}"
