@@ -53,7 +53,8 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop} {α β : Type} [WellF
 request of `ecrecover`, which no encoder reaches while it hoists its inputs. -/
 theorem structural_of_bounds (B : BuiltinBoundsV2 (MemberRequest C) (Generated R) p)
     (sc : ElabScope) : StructuralBounds C R p sc :=
-  ⟨fun _ _ _ ha => B.request sc _ _ (.operand ha), fun f ns args => B.request sc _ _ (.named f ns args),
+  ⟨fun _ _ _ ha => B.request sc _ _ (.operand ha),
+    fun f ns args => B.request sc _ _ (.named f ns args),
     fun _ _ _ hs => B.statement sc _ _ hs⟩
 
 section Route
@@ -130,7 +131,8 @@ theorem _root_.Solidity.ElabKnotLaws.RankClosed.EncoderCodings.Leads.ahead
 /-- It stays in front of any later component. -/
 theorem Ahead.pair (h : Ahead p u) (q : Call → ElabScope → β) :
     Ahead (fun i sc => (p i sc, q i sc)) u :=
-  ⟨fun sc e a low => .left _ _ (h.hoist sc e a low), fun sc e s low => .left _ _ (h.stmt sc e s low)⟩
+  ⟨fun sc e a low => .left _ _ (h.hoist sc e a low),
+    fun sc e s low => .left _ _ (h.stmt sc e s low)⟩
 
 /-- **Every input of an encoder counts less than the call**, at each constructor of
 `EncodeInput`, where the encoder is charged. -/
@@ -152,9 +154,9 @@ theorem input_count {u : String → Nat} (c : Charges u f) {a : RawExpr}
   | member h => exact Nat.le_trans (argument_le _ h) (tuple rfl)
   | markedMember h => exact Nat.le_trans (inner h) (tuple rfl)
   | number => exact Nat.zero_le _
-  | receiver _ m r t => simpa only [parts] using arg (List.mem_cons_self (a := .field r m))
+  | receiver => simpa only [parts] using arg (.head _)
   | signature s rest =>
-    have := arg (List.mem_cons_self (a := s))
+    have := arg (.head _)
     have hash : count u (.call "keccak256" [s]) = count u s := by
       change u "keccak256" + max (count u s) 0 = _
       simp [c.hash]
@@ -179,7 +181,7 @@ theorem reserved_paid : Paid fun sc => BuiltinCodings.reserve (codingCost sc) :=
   have same : BuiltinCodings.reserve (codingCost sc) f = codingCost sc f := by
     simp only [isEncoder, Bool.or_eq_true, beq_iff_eq] at h
     rcases h with (((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;> rfl
-  ⟨c.byte, c.hash, same ▸ c.call⟩
+  ⟨c.byte, c.hash, Nat.lt_of_lt_of_eq c.call same.symm⟩
 
 section Field
 variable [FreshNames] {k : DecodeKnot C}
@@ -194,7 +196,7 @@ theorem encoding_route (trans : Transitive α) (ahead : Ahead p u) (paid : Paid 
         f == "bytes.concat") = true →
       EncodingEntryBelow (ElabV3.weightedRank C p)
         (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo :=
-  fun f args sc st memo builtin selected =>
+  fun f _ sc st memo builtin selected =>
     have c := paid sc f selected builtin
     encoding_at_scope trans (structural sc) out builtin selected
       (fun a h => ahead.hoist sc _ a (input_count c h))
@@ -218,7 +220,8 @@ theorem nested_encoding_route {c m q : Call → ElabScope → Nat}
 
 -- The conclusion is the field `encoding`, word for word.
 example {c m : Call → ElabScope → Nat}
-    (routes : OpenRoutes C (StatementLexLift.pair (CallLexLift.pair c m) (RankPotential.potential C)) k)
+    (routes : OpenRoutes C
+      (StatementLexLift.pair (CallLexLift.pair c m) (RankPotential.potential C)) k)
     (lead : Leads (CallLexLift.pair c m) codingCost)
     (structural : ∀ sc, StructuralBounds C CodingsWithin
       (StatementLexLift.pair (CallLexLift.pair c m) (RankPotential.potential C)) sc)
@@ -259,18 +262,24 @@ theorem declared_conflict {c q : Call → ElabScope → Nat}
 theorem generated_count {u : String → Nat} {e : RawExpr} {s : RawStmt}
     (noncall : ∀ f args, e ≠ .call f args) (h : Generated R e s) :
     stmtCount u s ≤ LoopCodings.peak (count u) s := by
+  have flat {s : RawStmt} (h : statementCallExprs s = s.exprs)
+      (nested : ∀ b ∈ s.blocks, ∀ t ∈ b, stmtCount u t ≤ LoopCodings.peak (count u) t) :
+      stmtCount u s ≤ LoopCodings.peak (count u) s := by
+    have ⟨own, blocks⟩ := LoopCodings.peak_le.mp (Nat.le_refl (LoopCodings.peak (count u) s))
+    exact stmtCount_le.mpr ⟨h ▸ own, fun b hb t ht =>
+      Nat.le_trans (nested b hb t ht) (LoopCodings.peaks_le.mp (blocks b hb) t ht)⟩
   cases h with
   | array | bytes | hashBytes | recoverBytes | hashWord => exact (noncall _ _ rfl).elim
-  | power _ _ body hs =>
-    cases body
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl <;> exact Nat.le_refl _
-  | conditional _ body hs =>
+  | power _ _ body hs | conditional _ body hs =>
     cases body <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    all_goals first
-      | (rcases hs with rfl | rfl <;> exact Nat.le_refl _)
-      | (subst hs; exact Nat.le_refl _)
-  | _ => exact Nat.le_refl _
+    all_goals first | (rcases hs with rfl | rfl) | (cases hs)
+    all_goals repeat' first
+      | (refine flat rfl ?_)
+      | (simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies,
+          implies_true, and_true, true_and])
+      | (refine And.intro ?_ ?_)
+  | _ => exact flat rfl (by
+      simp [RawStmt.blocks, flat, statementCallExprs])
 
 /-- **The premises on the rank and on `R` are consistent**, for every contract. -/
 theorem premises_consistent (C : Contract) :
@@ -291,7 +300,8 @@ theorem premises_consistent (C : Contract) :
       (h' : RankPotential.potential C i sc < RankPotential.potential C j sc) :
       WellFoundedRelation.rel
         (StatementLexLift.pair (CallLexLift.pair c fun _ _ => 0) (RankPotential.potential C) i sc)
-        (StatementLexLift.pair (CallLexLift.pair c fun _ _ => 0) (RankPotential.potential C) j sc) :=
+        (StatementLexLift.pair (CallLexLift.pair c fun _ _ => 0) (RankPotential.potential C)
+          j sc) :=
     StatementLexLift.rel_iff.mpr <| (Nat.lt_or_eq_of_le h).elim
       (fun h => .inl (CallLexLift.falls_iff.mpr (.of_drop h)))
       fun h => .inr ⟨by simp only [CallLexLift.pair, h], h'⟩
@@ -300,17 +310,30 @@ theorem premises_consistent (C : Contract) :
     { operand := fun e nc a ha => falls
         (BuiltinCodings.member_request (C := C) (cond sc) (.operand ha)) ((B sc).operand e nc a ha)
       named := fun f ns args => falls
-        (BuiltinCodings.member_request (C := C) (cond sc) (.named f ns args)) ((B sc).named f ns args)
+        (BuiltinCodings.member_request (C := C) (cond sc) (.named f ns args))
+        ((B sc).named f ns args)
       statement := fun e nc s hs => falls
         (Nat.le_trans (generated_count nc hs)
           (BuiltinCodings.generated_value (cond sc) (fun e a h => h.1 sc) hs))
         ((B sc).statement e nc s hs) }, fun _ _ h => h.1⟩
 
-#print axioms encoding_at_scope
-#print axioms input_count
-#print axioms encoding_route
-#print axioms nested_encoding_route
-#print axioms declared_conflict
-#print axioms premises_consistent
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EncodingRoute.encoding_at_scope' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms encoding_at_scope
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EncodingRoute.input_count' depends on axioms:
+[propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms input_count
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EncodingRoute.encoding_route' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms encoding_route
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EncodingRoute.nested_encoding_route' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_encoding_route
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EncodingRoute.declared_conflict' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms declared_conflict
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EncodingRoute.premises_consistent' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms premises_consistent
 
 end Solidity.ElabKnotLaws.RankClosed.EncodingRoute
