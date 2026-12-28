@@ -269,6 +269,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Correctness/Elab/KnotStable/DeclaredCallValue/Witness.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePaymentCharges.lean` | [et3r-declared-call-value-payment-any-cha.md](language.d/et3r-declared-call-value-payment-any-cha.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPaymentCharges.lean` | [et3r-declared-remaining-payment-any-charge.md](language.d/et3r-declared-remaining-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePaymentCharges.lean` | [et3r-fresh-call-value-payment-any-charge.md](language.d/et3r-fresh-call-value-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry.lean` | [et3r-hoist-builtin-call-entry.md](language.d/et3r-hoist-builtin-call-entry.md) |  |
