@@ -1,5 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
 
 /-! # Payment at the clashing `#callValue` capture, at other charges of calls
 
@@ -21,7 +21,7 @@ open FreshCallValue LoopCodings
 open ElabV3 (exprPotential exprPotentials argument_le)
 open LoopPayment (hoistWeights payment)
 open SlicePayment (withCalls cost stmtCost paymentAt paymentAt_landed sliced)
-open StatementLexLift (pair rel_iff)
+open StatementLexLift (pair stays_nat_iff)
 open FreshCallValuePayment (CaptureStays coding_stays)
 
 variable [FreshNames]
@@ -67,14 +67,11 @@ theorem lift_capturePays (free : u callValueName = 0) (leading : CaptureStays C 
     (trailing : CapturePays C q) :
     CapturePays C (fun i sc => (pair d (paymentAt u) i sc, q i sc)) := by
   intro sc e as res w rn sf undeclared top selected
-  have first := leading sc e as res w rn sf undeclared top selected
-  have last := trailing sc e as res w rn sf undeclared top selected
-  refine Prod.lex_def.mpr ?_
-  rcases Nat.lt_or_eq_of_le (loop_le (sc := sc) (e := e) (as := as) (res := res) (w := w) (rn := rn)
-    (sf := sf) free) with low | same
-  · exact .inl (rel_iff.mpr (.of_stays first low))
-  · exact first.imp (fun first => rel_iff.mpr (.first first)) fun first =>
-      ⟨Prod.ext first same, last⟩
+  have front := LoopPaymentCharges.middle_stays
+    (leading sc e as res w rn sf undeclared top selected)
+    (stays_nat_iff.mpr (loop_le (e := e) (w := w) (rn := rn) (sf := sf) free))
+  exact Prod.lex_def.mpr (front.imp_right fun same =>
+    ⟨same, trailing sc e as res w rn sf undeclared top selected⟩)
 
 /-- A successful selection containing the self call decreases with `paymentAt u` in the middle. -/
 theorem reached_drop (free : u callValueName = 0)
