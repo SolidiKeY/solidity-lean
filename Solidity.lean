@@ -2303,6 +2303,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
@@ -2330,6 +2332,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2

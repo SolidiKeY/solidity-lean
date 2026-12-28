@@ -269,6 +269,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Correctness/Elab/KnotStable/DeclaredCallValue/Witness.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePaymentCharges.lean` | [et3r-declared-call-value-payment-any-cha.md](language.d/et3r-declared-call-value-payment-any-cha.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPaymentCharges.lean` | [et3r-declared-remaining-payment-any-charge.md](language.d/et3r-declared-remaining-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePaymentCharges.lean` | [et3r-fresh-call-value-payment-any-charge.md](language.d/et3r-fresh-call-value-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry.lean` | [et3r-hoist-builtin-call-entry.md](language.d/et3r-hoist-builtin-call-entry.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry/DecodedSyntax.lean` | [et3r-hoist-builtin-call-entry.md](language.d/et3r-hoist-builtin-call-entry.md) |  |
@@ -400,6 +402,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean` | [kernel-slice-open-charges.md](language.d/kernel-slice-open-charges.md) |  |
 | `Correctness/Elab/SliceOpenDepth.lean` | [kernel-slice-open-depth.md](language.d/kernel-slice-open-depth.md) |  |
 | `Syntax/Elab/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
 | `Examples/ElabTotal/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
