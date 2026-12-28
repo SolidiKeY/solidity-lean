@@ -1,5 +1,35 @@
 {
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.call_lists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.call_rollback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.Checks.observer_misses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.Checks.panic_lists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.Checks.write_lists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.create_lists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.create_rollback": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -15,6 +45,11 @@
   "propext"
  ],
  "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.listed_delete": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.listed_passes": [
   "Classical.choice",
   "Quot.sound",
   "propext"
