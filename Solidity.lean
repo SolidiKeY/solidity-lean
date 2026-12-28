@@ -2342,6 +2342,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
