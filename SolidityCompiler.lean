@@ -316,7 +316,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
+import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPayment

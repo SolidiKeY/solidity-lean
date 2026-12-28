@@ -114,6 +114,7 @@ Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructural	1023	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralCharges	8252	c06a57018b78f631
+Elab.KnotStable.RankClosed.Tail	16173	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailClauses	22865	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailCodings	229932	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReached	5513	c06a57018b78f631
