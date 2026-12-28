@@ -35,8 +35,7 @@ private theorem erase_translateBlock {ss : List RawStmt} {st : ECtx × Nat}
         all_goals first
           | cases h; done
           | cases h
-            rename_i hg _
-            exact congrArg (fun Q => Except.ok (⟨x.1, Q⟩ : Blk C _)) hg.symm
+            exact congrArg (fun Q => Except.ok (⟨x.1, Q⟩ : Blk C _)) (Eq.symm (by assumption))
 
 /-- **The translation erases to the elaborator's program**: whatever ghost
 code is accepted, without it the program is the one the elaborator gives. -/

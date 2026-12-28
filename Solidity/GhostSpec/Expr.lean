@@ -224,8 +224,9 @@ def Res.elab (sc : Scope C Γ) : Option GTy → Res → Except String (Typed C �
   | _, .app2 (.bin op) a b => do elabBin op (← a.elab sc none) (← b.elab sc none)
   | want, .app3 .ite c a b => do
     let c ← (← c.elab sc (some (.val .bool))).fit (.val .bool)
-    let ⟨T, a⟩ ← a.elab sc want
-    pure ⟨T, .ite c a (← (← b.elab sc (some T)).fit T)⟩
+    let a ← a.elab sc want
+    let T := want.getD a.1
+    pure ⟨T, .ite c (← a.fit T) (← (← b.elab sc (some T)).fit T)⟩
   | want, .app3 .store m k a => do
     match ← m.elab sc want with
     | ⟨.map K T, m⟩ =>

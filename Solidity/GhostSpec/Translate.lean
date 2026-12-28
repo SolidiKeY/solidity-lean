@@ -12,8 +12,8 @@ own ghost lines in it and those of every function it calls
 A ghost name is declared once in its function and is no runtime name of the
 contract, nor of the function: so a runtime statement that mentions one reads
 or writes a ghost variable, and is refused before anything is elaborated.
-The contract's specifications (`requires`, `ensures`, `invariant`) are no
-runtime code and are not looked at.
+The contract's specifications (`requires`, `ensures`, `invariant`) are not
+looked at; a loop's is, as the runtime code it stands in.
 -/
 
 namespace Solidity.GhostSpec
@@ -33,7 +33,7 @@ structure Annotated (C : Contract) (Γ : Ctx) where
 /-- The names a contract declares outside its functions. -/
 def contractNames (C : Contract) : List String :=
   C.vars.map (·.1) ++ C.funs.map (·.1) ++ C.enums.map (·.1) ++ C.structs.map (·.1) ++
-    C.errors.map (·.1) ++ C.funs.flatMap (·.2.mods.map (·.name))
+    C.errors.map (·.1) ++ (C.funs.map (·.2) ++ C.ctor.toList).flatMap (·.mods.map (·.name))
 
 /-- The locals of a function, its modifiers' too. -/
 def funLocals (d : FunDecl) : List String :=
@@ -104,7 +104,12 @@ def refuseStmt : RawStmt → String
 
 /-- A line with its names and types resolved, and its runtime reads. -/
 def Placing.resolve (C : Contract) (p : Placing) : Except GhostError (ResCmd × List RawExpr) :=
-  Except.mapError (GhostError.mk p.site) <| match p.line.cmd with
+  -- a read of a name the elaborator makes up is none of the source's
+  let known (r : ResCmd × List RawExpr) : Except String (ResCmd × List RawExpr) :=
+    match (r.2.flatMap RawExpr.names).find? (!p.runtime.contains ·) with
+    | some x => throw s!"unknown name {x}"
+    | none => pure r
+  Except.mapError (GhostError.mk p.site) <| known =<< match p.line.cmd with
   | .decl T x init => do
     let T ← T.elab C
     let (e, rs) ← (init.mapM (GhostExpr.resolve p.names)).run []
@@ -227,6 +232,8 @@ def GhostDecls.translateBlock (G : GhostDecls) (C : Contract) (ss : List RawStmt
   let L : Lines := ⟨fields.map (·.1), ls.map (·.2.1)⟩
   match Prog.place L [] [] P sk with
   | .ok ⟨Δ, g, _⟩ =>
+    unless sk.same (outline {} P) do
+      throw ⟨.contract, "a call is elaborated in another way with the ghost lines in it"⟩
     return (⟨fields, out, Δ, g⟩, (marks.filter (!sk.lines.contains ·.k)).map (·.at_))
   | .error (k, msg) =>
     -- an error of the shape is the first line's that alone gives one
@@ -240,12 +247,14 @@ def GhostDecls.translateBlock (G : GhostDecls) (C : Contract) (ss : List RawStmt
 
 /-- The locals and the block of `T result = f(x₁, …, xₙ);`, the call of `f` on
 its own parameters, as the contract's obligation for `f` reads it
-(`specObligation`). -/
+(`specObligation`), or with `result$` where the contract or `f` has a `result`. -/
 def callOf (C : Contract) (f : Name) : Except GhostError ((ECtx × Nat) × List RawStmt) :=
   Except.mapError (GhostError.mk (.code f)) do
     let some d := lookupBy f C.funs | throw s!"{f} is not a function of the contract"
+    let slot n := if d.rets.length == 1 then "result" else s!"result_{n}"
+    let taken := C.vars.map (·.1) ++ d.params.map (·.1)
     let rets ← d.rets.mapM fun (n, T) => match T with
-      | .prim p => pure (if d.rets.length == 1 then "result" else s!"result_{n}", p)
+      | .prim p => pure (if taken.contains (slot n) then slot n ++ "$" else slot n, p)
       | .ref _ => throw s!"{f} returns a reference: translate a block that calls it"
     return ((← d.paramCtx, 1), rets.map (fun (x, p) => .decl (.named p.toStr) x none) ++
       [.tupleAssign (rets.map fun r => some (.name r.1))

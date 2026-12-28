@@ -99,6 +99,14 @@ def Skel.lines : Skel C → List Nat
   | .code _ bs rest => bs.lines ++ rest.lines
   | .body b rest => b.lines ++ rest.lines
 
+/-- The outlines are the same, but for the ghost lines of the first. -/
+def Skel.same : Skel C → Skel C → Bool
+  | .nil, .nil => true
+  | .ghost _ _ _ r, s => r.same s
+  | .code t b r, .code t' b' r' => t == t' && b.same b' && r.same r'
+  | .body b r, .body b' r' => b.same b' && r.same r'
+  | _, _ => false
+
 /-- The functions that have ghost lines, with them, and the functions that
 reach one of those by calls (or are one), with a line they reach; and the
 numbers the markers have: line `k`'s is `base + k`, for `k < count`. -/
@@ -172,7 +180,11 @@ def outlineStmt (o : Owed) {Γ Γ' : Ctx} (s : Stmt C Γ Γ') (rest : Skel C) : 
   | .tryCall c _ ok err _ pnc other _ sb self =>
     let bs := .body (outline o sb) (.body (outline o ok) (.body (outline o err)
       (.body (outline o pnc) (.body (outline o other) .nil))))
-    if self then o.check c.fn s!"try {c.fn}" bs rest else .code s!"try {c.fn}" bs rest
+    match c.addr, Semantics.lookupBy c.fn o.reach with
+    | .env .selfAddress _, some k =>
+      if self then o.check c.fn s!"try {c.fn}" bs rest
+      else .refused (some k) s!"`try this.{c.fn}` is not inlined here: its ghost code has no place" rest
+    | _, _ => if self then o.check c.fn s!"try {c.fn}" bs rest else .code s!"try {c.fn}" bs rest
   | .catchData c _ _ _ _ _ _ b => .code s!"catch {c.fn}" (.body (outline o b) .nil) rest
   | s => .code (stmtTag s) .nil rest
 

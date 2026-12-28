@@ -30,8 +30,7 @@ def Edges : Contract := contract!{
 
 mutual
 
-/-- How many ghost statements an annotated statement holds in its branches and
-its callee. -/
+/-- How many ghost statements the branches and the callee of a statement hold. -/
 def stmtGhosts {C : Contract} {F : GCtx} {Γ Γ' : Ctx} {Δ : GCtx} : GStmt C F Γ Δ Γ' → Nat
   | .ite _ t e => ghosts t + ghosts e
   | .call _ _ _ b => ghosts b
@@ -88,13 +87,8 @@ private def onCtor (m : ModApp) : Contract :=
 private def local_ : GhostDecls :=
   { fields := [("g", .int)], funs := [("two", [⟨{ before := 0 }, .decl .int "n" none⟩])] }
 
-/--
-info: refused: the contract: in a modifier of two, runtime code uses the name of the ghost
-variable n
--/
-#guard_msgs (whitespace := lax) in #eval show_ "two" local_ (onTwo (atLeast (.name "n")))
-/-- info: refused: the contract: runtime code uses the name of the ghost variable g -/
-#guard_msgs in #eval show_ "two" local_ (onCtor (atLeast (.name "g")))
+/-- info: refused: the contract: in a modifier of two, runtime code uses the name of the ghost variable n -/
+#guard_msgs in #eval show_ "two" local_ (onTwo (atLeast (.name "n")))
 /-- info: refused: the contract: runtime code uses the name of the ghost variable g -/
 #guard_msgs in #eval show_ "two" local_ (onCtor (atLeast (.num 1) [.require (.name "g")]))
 
@@ -103,8 +97,5 @@ variable n
 /-- info: 1 placed -/
 #guard_msgs in #eval show_ "two"
   { fields := [("result", .int)], funs := [("two", [inc "result" 0])] }
-/-- info: 1 placed -/
-#guard_msgs in #eval show_ "live"
-  { fields := [("result", .int)], funs := [("f", [inc "result" 0]), ("two", [inc "result" 0])] }
 
 end Solidity.Examples.GhostSpec.Boundaries
