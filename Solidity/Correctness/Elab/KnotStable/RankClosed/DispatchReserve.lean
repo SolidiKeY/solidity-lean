@@ -15,17 +15,18 @@ functions in scope or fresh names. Those names may be any strings, so the loop p
 that is replaced pays only for its arguments. `value` is a component that also charges the head of a
 `.callRet` and of a call statement; with free heads it is the component in use (`value_payment`,
 `value_count`). `Pays` says that the head of the parent covers what the dispatch writes. The parents,
-read off `callValueWith`, `elabCallRetWith`, `hoist` and `fnTupleDispatchWith`:
+read off `callValueWith`, `elabCallRetWith`, `hoist`, `elabMemCallWith` and `fnTupleDispatchWith`:
 
 | parent | what is written | bound |
 |---|---|---|
-| `.callRet` of `#callValue`, declared | the call of a named callee; the captured call `se(…)`; a member call; a memory chain | `callValue_noRise`, `callValue_stays` |
-| `.callRet` of `#callValue`, undeclared | the captured call `se(…)` | `captured_stays` |
+| `.callRet` of `#callValue`, any scope | the call of a named callee; the captured call `se(…)`; a member call; a memory chain | `callValue_noRise`, `callValue_stays` |
+| the same, `#callValue` undeclared and the fresh name `se` equal to it | the captured call | `captured_stays` |
 | `.callRet` of a name of function type | a chain of candidates or of selectors; a memory chain | `dispatch_noRise` |
 | `.hoist` of `#callValue(g, …)`, `g` declared | the hoist of `g(…)` | `declared_hoist` |
 | `.hoist` of either call, memory result | a memory chain | `memoryChain_le` |
 | `.hoist` of either call, scalar result | its `.callRet` | `hoist_callRet_iff` |
 | a call statement | its rewriting to `#callValue`; its hoist; its `.callRet` | `rewrite_eq`, `statement_hoist`, `statement_callRet` |
+| `m = f(…)` or `T memory m = f(…)` | captures; a memory chain | `capture_le`, `memoryChain_le` with `statement_call` |
 | an assignment to a tuple | a chain of tuple assignments | `tupleChain_le` with `statement_call` |
 
 By `candidate_value` a candidate call with a result costs the charge of its head and its arguments.
@@ -42,14 +43,14 @@ et3r-rank-open-discharge use these components in place of the unreserved ones.
 
 `held r u` charges `#callValue` at least `r`, and all else as `u` does: `#callValue` pays if `r`
 bounds `u` at the heads written (`held_pays`). `raised K r u` charges every head at least `r`, and the
-calls of names in `K`: there every name pays (`raised_pays`). `leading` and `payment` are the first
+calls of names in `K`: there every name pays at its `.callRet` and call statement (`raised_pays`). `leading` and `payment` are the first
 form at the two charges of the final rank, with reserves 1 and 3 (`final_pays`), and `pair_callValue`
 puts them before any last component that meets `CallValueBounds`.
 
 What the unreserved component keeps or lowers carries over to `held` if the child makes no call of
 `#callValue` (`transfer`) or the parent pays the same reserve (`transfer_reserve`, `parent_pays`).
-Results at every charge, such as those of `LoopPaymentCharges`, apply at the raised charge
-(`general`). They bound the expressions of a statement but not its call statements, so by
+Payment results at every charge, such as those of `LoopPaymentCharges`, apply to `held` at the charge
+that holds the reserve (`general`). They bound the expressions of a statement but not its call statements, so by
 `statement_le_iff` these inequalities are left where the child is a statement `t`:
 
 * `LoopPaymentCharges.loop_drops` and `unchecked_stays`: `most root (t.flatMapDeep roots)` plus the
@@ -58,18 +59,29 @@ Results at every charge, such as those of `LoopPaymentCharges`, apply at the rai
   arguments is at most the value of the call statement, whose head is free at `held` when `f` is not
   `#callValue`. At `raised` it holds (`raised_enter`).
 * From an expression or its hoist to the `.callRet` of `f` at `raised`, for `f` outside `K`:
-  `max (u f) r ≤ u f` (`hoist_callRet_iff`). It holds in `K` (`raised_enter`).
+  `max (u f) r ≤ u f` (`hoist_callRet_iff`). It holds in `K` (`raised_enter`). The memory and tuple
+  chains that a hoist or a statement writes itself ask `u g ≤ n` of its candidates `g`, where `n`
+  is the value of that parent; the charge of `f` in it reaches `r` only for `f` in `K`.
+* `try this.g(…)` runs `g` by a `.callRet` (`trySelfBodyWith`), and a call that sends value to the
+  contract itself runs `receive` (`receiveSelfBodyWith`). The statement does not charge these heads:
+  `max (u g) r` plus the arguments is at most its value. At `held` this asks nothing new, as
+  neither head is `#callValue`, unless a contract function has that name.
 
 ## Names of function type
 
 At a name other than `#callValue` the form `held` fails, whatever the reserve is: with a result, a
-candidate `g` in scope stays below exactly if `u g` is at most the head's charge (`dispatch_iff`,
-`held_dispatch_rises`). A contract function named `#sliceCopy` is such a candidate for the payment;
-the dispatch is run on it below. `raised` pays there. With a reserve at names that the passes do not
-write, `Callable` among them, neither component rises in the passes before loop lowering
-(`reserved_passes`), and the loop and slice conditions still hold (`callable_charges`).
-Two things are left: that narrowing (`narrowPure`) does not raise the payment at `raised`, and that a
-fresh name used as a head is in `K`; an arbitrary `FreshNames` need not make it `Callable`.
+candidate `g` in scope stays below a call on names exactly if `u g` is at most the head's charge
+(`dispatch_iff`), so the interface `LeadingBounds` fails (`held_dispatch_rises`). A contract function named `#sliceCopy` is such a candidate for the payment;
+a run below selects it. `raised` pays there. With a reserve at names that the passes do not write,
+`Callable` among them, ordering named arguments, `fnPure` and `bytesStmt` raise the charge of no
+expression of a statement (`reserved_passes`), and the loop and slice conditions still hold
+(`callable_charges`). Left open at `raised`:
+
+* the same for narrowing (`narrowPure`), for the payment, and for the call statements in a statement;
+* `require(c, f(as))` read as `.requireErr c f as`, whose expressions leave out `f`: it becomes
+  `.requireReason c (.call f as)`, so `u f`, at least `r` in `K`, plus the arguments is at most its value;
+* that a fresh name used as a head is in `K`: an arbitrary `FreshNames` need not make it `Callable`,
+  which also leaves out names that the passes write, such as `keccak256`.
 
 The count in use does rise at `#callValue`: `fresh_count_rises` has fresh names that spell
 `abi.encode` in a scope that does not declare it.
@@ -454,7 +466,7 @@ theorem callValue_stays (P : Pays (S sc) sc callValueName) : CallValueNoRise C (
     res w rn (value S (.callRet callValueName (h :: rest) res w false false rn sf) sc) :=
   callValue_noRise P (Nat.le_refl _)
 
-/-- **The captured call of an undeclared `#callValue`**: it asks nothing of the fresh names. -/
+/-- **The captured call of an undeclared `#callValue`**, where the fresh name spells `#callValue`. -/
 theorem captured_stays (L : ∀ sc, Light (S sc))
     (enter : ∀ sc, (S sc).w.call callValueName ≤ (S sc).head callValueName) :
     FreshCallValuePayment.CaptureStays C (value S) := by
@@ -881,7 +893,8 @@ theorem passes_keep [FreshNames] {v : String → Nat} (free : ∀ f, TryPushCodi
 
 /-! ## A reserve at the names of locals -/
 
-/-- The names that a source may give to a local of function type, and `#callValue`. -/
+/-- `#callValue`, and names for a local of function type: not internal, not of a built-in and not
+written by the passes. -/
 def Callable (f : String) : Prop :=
   f = callValueName ∨ f.get 0 ≠ '#' ∧ byteBuiltin f = false ∧ ¬ TryPushCodings.Written f
 
@@ -891,7 +904,8 @@ theorem callable_written (f : String) (h : TryPushCodings.Written f) : ¬ Callab
   · exact no h
 
 /-- **A reserve at names that the passes do not write** (`callable_written`, `written_markers`)
-**makes neither component rise in the passes**; narrowing is covered for the count only. -/
+**makes the charge of no expression rise in the passes** of `LoopPrepared`; narrowing is covered for
+the count only. -/
 theorem reserved_passes [FreshNames] (out : ∀ f, TryPushCodings.Written f → ¬ K f) {Γ : ECtx}
     (sc : ElabScope) (s : RawStmt) :
     LoopCodings.PassesKeep C (cost (charge K 3 (sliced hoistWeights.call))) sc Γ s ∧
@@ -923,8 +937,8 @@ theorem dispatch_iff [FreshNames] (L : Light (S sc)) {names as : List RawExpr} (
       value S (.callRet f as res w t c₀ rn sf) sc ↔ (S sc).w.call g ≤ (S sc).head f := by
   rw [candidate_value L, names_free L hn, value, names_free L ha]; rfl
 
-/-- **The reserved form does not pay at another name `f`** where a candidate `g` is charged, whatever
-the reserve is. -/
+/-- **The reserved form does not meet `LeadingBounds` at another name `f`** where a function `g` in
+scope is charged, whatever the reserve is. -/
 theorem held_dispatch_rises [FreshNames] (hf : f ≠ callValueName) {g : String} (hg : 0 < u sc g)
     (scope : sc.funs.any (·.1 == g) = true) (top : sc.top = false) (x : Var × PrimTy) :
     ¬ OutsideOrdinary.LeadingBounds C (value (held r u p)) sc f [] (some x)
@@ -953,7 +967,7 @@ private theorem pointer_typed [FreshNames] (C : Contract) :
 `abi.encode`, and a scope that declares `#callValue` but not the encoder selects that capture. -/
 theorem fresh_count_rises (C : Contract) (x : Var × PrimTy) : ∃ (_ : FreshNames) (sc : ElabScope)
     (h : RawExpr) (Γ : ECtx) (ty : String), seName 0 = "abi.encode" ∧
-    sc.funs.all (·.1 != callValueName) = false ∧
+    sc.top = false ∧ sc.funs.all (·.1 != callValueName) = false ∧
     ElabAgree.Out sc (callValueSelect C h [] (some x) w false)
       (.inr ([.decl (.named ty) (seName 0) (some h), candidateCall (some x) [] (seName 0)], Γ)) ∧
     base codingCost .leading (.callRet callValueName [h] (some x) w false false false sf) sc = 0 ∧
@@ -961,12 +975,14 @@ theorem fresh_count_rises (C : Contract) (x : Var × PrimTy) : ∃ (_ : FreshNam
   obtain ⟨F, hF⟩ : ∃ F : FreshNames, @seName F 0 = "abi.encode" :=
     ⟨.ofTable [("abi.encode", "se0")], by decide⟩
   obtain ⟨ty, typed⟩ := @pointer_typed F C
-  refine ⟨F, { funs := [(callValueName, { params := [], body := [] })] }, pointer, _, ty, hF, rfl,
+  refine ⟨F, { funs := [(callValueName, { params := [], body := [] })], top := false }, pointer, _, ty,
+    hF, rfl, rfl,
     ⟨_, {}, _, _, FreshCallValue.select_captures (n := 0) ⟨typed, rfl, nofun, nofun⟩⟩, rfl, ?_⟩
   refine (candidate_value (S := fun sc => scheme (codingCost sc) (fun _ => 0) .leading)
     (scheme_light ..) _).trans ?_
   rw [hF]
-  change codingCost { funs := [(callValueName, { params := [], body := [] })] } "abi.encode" + 0 = 1
+  change codingCost { funs := [(callValueName, { params := [], body := [] })], top := false }
+    "abi.encode" + 0 = 1
   decide
 
 -- The scalar dispatch of `f()`, run: the function in scope named `#sliceCopy` is its candidate.
