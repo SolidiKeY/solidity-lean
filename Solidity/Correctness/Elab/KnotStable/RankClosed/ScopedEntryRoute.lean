@@ -264,18 +264,12 @@ theorem genericCall_of_routes (trans : Transitive α) (B : MemberScoped C R p)
   refine iteInduction (motive := id) (fun builtin => ?_) fun shadowed =>
     tail (by rw [Bool.eq_false_iff.mpr shadowed, Bool.false_and])
   have low := early_below trans B E out f args sc st memo builtin
-  have rest : (f.startsWith "#bytesPrefix" || f == "erc7201") = false →
-      Conversion.earlierBuiltin f = (isHashName f || f == "abi.encodeWithSelector" ||
-        f == "abi.encodeWithSignature" || f == "abi.encodeCall" || f == "abi.encode" ||
-        f == "abi.encodePacked" || f == "string.concat" || f == "bytes.concat" ||
-        f == "abi.decode" || f == abiDecodeName) := fun h => by
-    unfold Conversion.earlierBuiltin; rw [h, Bool.false_or]
+  have names := Conversion.earlierBuiltin.eq_1 f
   -- Lean would otherwise evaluate `startsWith` while checking the branches.
-  generalize (f.startsWith "#bytesPrefix" || f == "erc7201") = early at low rest ⊢
+  generalize (f.startsWith "#bytesPrefix" || f == "erc7201") = early at low names ⊢
   cases early with
   | true => exact low rfl
   | false =>
-  replace rest := rest rfl
   rw [if_neg Bool.false_ne_true]
   cases named : HashKind.ofName? f with
   | some kind =>
@@ -288,7 +282,7 @@ theorem genericCall_of_routes (trans : Transitive α) (B : MemberScoped C R p)
     refine iteInduction (motive := id) (routes.encoding f args sc st memo builtin) fun encoder =>
       iteInduction (motive := id) (routes.decode f args sc st memo builtin) fun decoder => tail ?_
     simp only [Bool.not_eq_true, Bool.or_eq_false_iff] at encoder decoder
-    simp only [rest, isHashName, named, Option.isSome_none, encoder,
+    simp only [names, isHashName, named, Option.isSome_none, encoder,
       decoder, Bool.or_false, Bool.and_false]
 
 /-- **`RankCompose.callEntry_of_routes` from the scoped bounds.** Arrays and byte literals are
