@@ -31,7 +31,7 @@ SLOW_EXAMPLES = ['Solidity.Examples.DecisionGaps', 'Solidity.Examples.DecisionAP
 
 # RowsNine checkpoints belong to the same per-module slow budget as their parent.
 SLOW_EXAMPLES += ['Solidity.Examples.Tactics.OpenLoops.RowsNine.' + name
-                  for name in ['Checkpoint', 'Stage1', 'Stage2', 'Stage3', 'Finish']]
+                  for name in ['AxiomPins', 'Checkpoint', 'Stage1', 'Stage2', 'Stage3', 'Finish']]
 
 # (root file, source directory, module prefix, excluded module prefixes, header)
 ROOTS=[

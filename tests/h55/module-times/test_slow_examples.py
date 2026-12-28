@@ -217,6 +217,7 @@ class SlowExamples(unittest.TestCase):
             "Solidity.Examples.Tactics.RevertData",
         }
         rowsnine_children = {
+            "Solidity.Examples.Tactics.OpenLoops.RowsNine.AxiomPins",
             "Solidity.Examples.Tactics.OpenLoops.RowsNine.Checkpoint",
             "Solidity.Examples.Tactics.OpenLoops.RowsNine.Finish",
             "Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage1",
