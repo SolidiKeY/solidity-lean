@@ -65,7 +65,8 @@ example {T R C a b c a' b' c'} (ha : Input T R C a a')
       (WrapOp.pow.assignSyntax a' (.addSub .add b' c')) :=
   (WrappingAssign.mk (op := .pow) ha (.wrapping .add hb hc)).expanded_input
 
-open Source.SemanticsExamples (E0 G0 F0 u8 intOf l255 revertOf)
+open Source.SemanticsExamples (E0 F0 u8 intOf l255 revertOf)
+local notation "srcGlob" => Source.SemanticsExamples.G0
 private def smallOne : Locals E0.layout [u8] := .cons (.int 1 (by decide)) .nil
 private def setTwo : RExpr E0 [u8] u8 :=
   .assign (.local .here) (.conv (.const (Q.ofInt 2)) (.inl (by decide)))
@@ -77,26 +78,26 @@ private def wrapPower : RExpr E0 [u8] u8 :=
   .assign (.local .here) (.shiftLike .exp (.local .here) (.const (Q.ofInt 2)) (by decide))
 
 /-- The compound read sees the RHS write before reading the old target value. -/
-example : intOf ((evalE (G0 .legacy) F0 12 readAfterRhs).run (smallOne, St.init E0)) = some 4 := by
+example : intOf ((evalE (srcGlob .legacy) F0 12 readAfterRhs).run (smallOne, St.init E0)) = some 4 := by
   unfold readAfterRhs
   rw [eval_compound_order]
   decide
 /-- Compound target read order is the same for the other pipeline. -/
-example : intOf ((evalE (G0 .viaIR) F0 12 readAfterRhs).run (smallOne, St.init E0)) = some 4 := by decide
+example : intOf ((evalE (srcGlob .viaIR) F0 12 readAfterRhs).run (smallOne, St.init E0)) = some 4 := by decide
 /-- Legacy power reads the base after the effectful exponent. -/
-example : intOf ((evalE (G0 .legacy) {F0 with checked := false} 12 powerWrite).run
+example : intOf ((evalE (srcGlob .legacy) {F0 with checked := false} 12 powerWrite).run
     (smallOne, St.init E0)) = some 4 := by
   unfold powerWrite
   rw [eval_assign_order, eval_power_order]
   decide
 /-- Via-IR power holds the base before the effectful exponent. -/
-example : intOf ((evalE (G0 .viaIR) {F0 with checked := false} 12 powerWrite).run
+example : intOf ((evalE (srcGlob .viaIR) {F0 with checked := false} 12 powerWrite).run
     (smallOne, St.init E0)) = some 1 := by decide
 /-- Unchecked power wraps at the actual target width. -/
-example : intOf ((evalE (G0 .legacy) {F0 with checked := false} 12 wrapPower).run
+example : intOf ((evalE (srcGlob .legacy) {F0 with checked := false} 12 wrapPower).run
     (l255, St.init E0)) = some 1 := by decide
 /-- The checked frame still refuses the same overflowing power. -/
-example : revertOf ((evalE (G0 .legacy) F0 12 wrapPower).run (l255, St.init E0)) =
+example : revertOf ((evalE (srcGlob .legacy) F0 12 wrapPower).run (l255, St.init E0)) =
     some (panicData .arithmetic) := by decide
 
 variable (C : Contract) [FreshNames]

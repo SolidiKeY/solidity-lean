@@ -1,5 +1,5 @@
 'use strict';
-// Workload contract v2 (H12989, DP3-Q14-OPEN-INPUTS option A), next to v1 in
+// Workload contract v2 (H12989, extended by H13742), next to v1 in
 // workloads.cjs, which it neither changes nor replaces. A v2 row runs a scenario
 // without parameters from a starting state that the row itself declares. So it
 // also admits what v1 refuses for want of a known state: addresses, arrays,
@@ -10,8 +10,12 @@
 // original operation must use a part of it that the editor shows at a source
 // declaration. To use a variable is to read or write it in the original or in what
 // it calls; that this code is reached is not claimed. For an operand that comes
-// from the caller v1's rule (meaningfulUse) holds, extended by operandUse. A payment
-// assumes that its recipient, whose code is not declared, accepts it.
+// from the caller v1's rule (meaningfulUse) holds, extended by operandUse, or it
+// reaches a result indirectly (reachesResult). A payment assumes that its
+// recipient, whose code is not declared, accepts it.
+// An original without storage and without any parameter has nothing to show at a
+// source line: its declared sender, value and balance appear in the tree only, and
+// nothing claims that they matter to the operation (H13742).
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
@@ -192,6 +196,61 @@ function operandUse(index,node,fn,parameter){
   for(let p=index.parents.get(call);p&&p!==fn;p=index.parents.get(p))if(['IfStatement','Conditional','WhileStatement','ForStatement','DoWhileStatement','TryStatement'].includes(p.nodeType))return false;
   return true;
 }
+// Whether a parameter reaches a result of the function: a returned value, contract
+// storage, or a memory array that the caller passed in (H13742). It gets there by
+// assignments, and by deciding a condition or loop around an assignment or return.
+// The order of statements is not followed, so a value that is later overwritten
+// still counts, and so does one that cancels out or whose length alone matters
+// (EncodePackedLength). Refused although they may matter: a guard (require), an
+// argument of another function, a write through a storage pointer or alias, push,
+// and a condition that only decides a break, a continue or a return without value.
+const pureCalls=new Set(['keccak256','sha256','ripemd160','addmod','mulmod']);
+function reachesResult(index,fn,parameter){
+  const inside=index.allNodes.filter(n=>contains(index,fn.body,n));
+  const root=n=>{let element=false;while(['IndexAccess','MemberAccess'].includes(n?.nodeType)){element=true;n=n.baseExpression??n.expression;}return {id:n?.referencedDeclaration,element};};
+  const targets=n=>n?.nodeType==='TupleExpression'?n.components.filter(Boolean).flatMap(targets):n?[root(n)]:[];
+  const opaque=n=>n.nodeType==='FunctionCall'&&!['typeConversion','structConstructorCall'].includes(n.kind)&&
+    !(n.expression?.nodeType==='Identifier'&&pureCalls.has(n.expression.name)&&!index.declarations.has(n.expression.referencedDeclaration))&&
+    !/^t_function_(?:abiencode|abidecode|stringconcat|bytesconcat)/.test(n.expression?.typeDescriptions?.typeIdentifier??'')||
+    ['BinaryOperation','UnaryOperation'].includes(n.nodeType)&&n.function!==undefined&&n.function!==null;
+  // The variables an expression reads, except through a call that is not followed.
+  const reads=e=>e?inside.filter(n=>{
+    if(n.nodeType!=='Identifier'||!contains(index,e,n))return false;
+    for(let p=n;p!==index.parents.get(e);p=index.parents.get(p))if(opaque(p))return false;
+    return true;}).map(n=>n.referencedDeclaration):[];
+  // The conditions that decide whether a statement runs.
+  const conditions=n=>{const found=[];for(let child=n,p=index.parents.get(n);p&&p!==fn;child=p,p=index.parents.get(p))
+    if(p.condition&&child!==p.condition&&child!==p.initializationExpression)found.push(p.condition);return found;};
+  const indices=n=>{const found=[];for(;['IndexAccess','MemberAccess'].includes(n?.nodeType);n=n.baseExpression??n.expression)if(n.indexExpression)found.push(n.indexExpression);return found;};
+  const paired=(l,e)=>l.nodeType==='TupleExpression'&&e.nodeType==='TupleExpression'&&l.components.length===e.components.length?l.components.map((x,i)=>[x,e.components[i]]).filter(([x])=>x):null;
+  const flows=[],rebound=new Set();
+  for(const n of inside){
+    if(n.nodeType==='Assignment'){
+      const to=targets(n.leftHandSide);
+      if(n.operator==='=')for(const x of to)if(!x.element)rebound.add(x.id);
+      const pairs=paired(n.leftHandSide,n.rightHandSide);
+      if(pairs){for(const [l,e] of pairs)flows.push({to:targets(l),from:[e,...indices(l),...conditions(n)].flatMap(reads)});continue;}
+      const from=[n.rightHandSide,...(n.leftHandSide.nodeType==='TupleExpression'?[]:indices(n.leftHandSide)),...conditions(n)].flatMap(reads);
+      if(n.operator!=='=')from.push(...to.map(x=>x.id));flows.push({to,from});
+    }else if(n.nodeType==='VariableDeclarationStatement'&&n.declarations.length>1&&n.initialValue?.nodeType==='TupleExpression'){
+      n.declarations.forEach((d,i)=>{if(d)flows.push({to:[{id:d.id,element:false}],from:reads(n.initialValue.components[i])});});
+    }else if(n.nodeType==='VariableDeclarationStatement')flows.push({to:n.declarations.filter(Boolean).map(d=>({id:d.id,element:false})),from:reads(n.initialValue)});
+    else if(n.nodeType==='UnaryOperation'&&['++','--','delete'].includes(n.operator)){
+      const to=targets(n.subExpression);if(n.operator==='delete')for(const x of to)if(!x.element)rebound.add(x.id);
+      flows.push({to,from:[...(n.operator==='delete'?[]:to.map(x=>x.id)),...indices(n.subExpression),...conditions(n).flatMap(reads)].flatMap(x=>typeof x==='object'?reads(x):[x])});
+    }else if(n.nodeType==='Return'&&(n.expression||fn.returnParameters.parameters.length))flows.push({to:[{id:'return',element:false}],from:[n.expression,...conditions(n)].flatMap(reads)});
+  }
+  // A parameter that is assigned as a whole no longer holds what the caller passed.
+  if(rebound.has(parameter.id))return false;
+  const memory=new Set(fn.parameters.parameters.filter(p=>p.storageLocation==='memory'&&!rebound.has(p.id)).map(p=>p.id));
+  const results=new Set(['return',...fn.returnParameters.parameters.map(p=>p.id)]);
+  const isResult=x=>results.has(x.id)||index.declarations.get(x.id)?.stateVariable===true||x.element&&memory.has(x.id);
+  // A memory array that the function writes to is itself a result.
+  if(memory.has(parameter.id)&&flows.some(f=>f.to.some(x=>x.element&&x.id===parameter.id)))return true;
+  const reached=new Set([parameter.id]);
+  for(let size=0;size!==reached.size;){size=reached.size;for(const f of flows)if(f.from.some(id=>reached.has(id)))for(const x of f.to){if(isResult(x))return true;reached.add(x.id);}}
+  return false;
+}
 // An operand written in the call: a literal, or a literal under conversions, as
 // `address(1)`, `payable(address(1))` or an enum member. It is not shown as an
 // argument, so it needs no label in the editor, and it is no evidence of use.
@@ -229,6 +288,9 @@ function bindWorkloadV2(selection,index){
   assert.deepEqual(Object.keys(row.state.storage),variables.map(v=>v.name),'the declared storage must list every state variable in layout order');
   const storage=variables.map(v=>({declaration:v,label:v.name,...declaredValue(index,v.typeName,row.state.storage[v.name],v.name)}));
   const operations=calls(fn),used=new Set(),operands=new Set();assert.equal(operations.length,row.operations.length,'unreviewed scenario calls');
+  // Nothing else could be shown: the original declares no state variable at all,
+  // and none of its functions and modifiers has a parameter.
+  const treeOnly=!variables.length&&index.allNodes.every(n=>!from(n,base)||!n.stateVariable&&!(['FunctionDefinition','ModifierDefinition'].includes(n.nodeType)&&n.parameters.parameters.length));
   let payable=false;
   operations.forEach((operation,i)=>{
     const link=row.operations[i],callee=operation.expression,target=index.declarations.get(callee.referencedDeclaration);
@@ -247,20 +309,20 @@ function bindWorkloadV2(selection,index){
       unmet(variable.stateVariable&&index.parents.get(variable)===owner,'an operand is a literal or a declared state variable of the caller');
       const plain=p=>p.typeDescriptions.typeString.replace(/ (?:storage ref|memory|calldata|storage pointer)$/,'');
       unmet(plain(variable)===plain(parameter),'unsupported operand transformation');
-      unmet(index.allNodes.some(n=>n.nodeType==='Identifier'&&n.referencedDeclaration===parameter.id&&contains(index,target.body,n)&&operandUse(index,n,target,parameter)),'ignored, guard-only or indirectly used original argument '+parameter.name);
+      unmet(index.allNodes.some(n=>n.nodeType==='Identifier'&&n.referencedDeclaration===parameter.id&&contains(index,target.body,n)&&operandUse(index,n,target,parameter))||reachesResult(index,target,parameter),'ignored or guard-only original argument '+parameter.name);
       used.add(variable);operands.add(variable);
     });
     const touched=operationState(index,owner,target);touched.forEach(v=>used.add(v));
-    unmet(touched.size||operation.arguments.some(a=>operands.has(index.declarations.get(a.referencedDeclaration))),'operation '+link.signature+' uses no declared storage');
+    unmet(treeOnly||touched.size||operation.arguments.some(a=>operands.has(index.declarations.get(a.referencedDeclaration))),'operation '+link.signature+' uses no declared storage');
   });
   // A variable of the caller exists only to be an operand.
   for(const v of variables)if(index.parents.get(v)===owner)unmet(operands.has(v),'unused caller variable '+v.name);
-  assert.ok(used.size,'the operations use no declared storage');
+  assert.ok(treeOnly||used.size,'the operations use no declared storage');
   assert.equal(fn.stateMutability==='payable',payable,'the scenario is payable exactly when an operation is');
   unmet(payable||row.state.transaction.msgValue==='0','value sent to a scenario that is not payable');
-  return {version:2,fn,call,parent:owner,signature:signature(fn),arguments:[],storage,used:[...used].map(v=>v.name),selection,
+  return {version:2,fn,call,parent:owner,signature:signature(fn),arguments:[],storage,treeOnly,used:[...used].map(v=>v.name),selection,
     counterexample:{arguments:[],initialStorage:storage.map(s=>s.label+' = '+s.text).join('; '),transaction:{...row.state.transaction,ext:[]},
       initialLedger:row.state.ledger.map(e=>({...e})),initialBalance:row.state.balance}};
 }
 // The structural effect check alone is not authenticated workload admission.
-module.exports={discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2,declaredValue,storageVariables,operationState,literalOperand};
+module.exports={discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2,declaredValue,storageVariables,operationState,literalOperand,reachesResult};
