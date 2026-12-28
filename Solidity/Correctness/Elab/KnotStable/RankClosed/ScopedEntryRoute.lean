@@ -39,9 +39,12 @@ nothing here proves `Solidity.Goals.elabKernelTotal`. The plan steps that are to
   `RankOpen`. For `routes.slices`, `et3r-rank-closed-builtin-routes` uses `sliceEntry_below` and
   owes its premise on `SliceRequest` and `SliceGenerated`;
 * `et3r-rank-open-discharge` composes the parts to `ScopedOpen`;
-* `outside`: `RankClosed.outsideAgree` has it at `RankPotential.potential` only, and only for fresh
-  names that never spell `#callValue`; `declared`: `DeclaredCallValue.declaredCallValue` at that
-  potential only; `record` and `call`: no step yet, as `RankCompose` says.
+* `outside`: `FreshCallValue.outsideAgree_refined` has it at the potential `refined C` for all fresh
+  names, and `RankClosed.outsideAgree` at `RankPotential.potential C` for fresh names that never
+  spell `#callValue`;
+* `declared`: `DeclaredCallValue.declaredCallValue` has it at `RankPotential.potential C`, and
+  `NestedCallLift.nested_declaredCallValue` reduces it at a nested rank to inequalities;
+* `record` and `call`: no step yet, as `RankCompose` says.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute
 open Semantics ElabV2 ElabAgree ElabAgree.HoistConditional ElabAgree.HoistBuiltinDecreases
