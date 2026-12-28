@@ -23,11 +23,11 @@ calls that `CallLexLift.CallClauses` names with its value at their parent
 * `nested_bounds`: `CallBoundsV2` of a pair `(d, q)` is kept with the payment between `d` and `q`.
 * `Sliced`: the charges of `LoopPayment.hoistWeights`, with `#slice` charged as its copy.
   `uncharged_iff`: at names from `FreshNames.ofPrefixes`, the default ones included, what is left is
-  that no function in scope is named `#slice` or `#sliceCopy`; `fresh_slice`: other names can spell
-  `#slice`. `within_three`: at any names the rise is at most three.
-* `landed`: at `hoistWeights.call` this bounds `LoopPayment.payment`, and only `#sliceCopy` matters.
+  that no function in scope is named `#slice` or `#sliceCopy`, asked only where `C` has functions or the
+  scope is below the top. `fresh_slice`: other names can spell `#slice`. `within_three`: the rise is ≤ 3.
+* `landed`: at `hoistWeights.call` this bounds `LoopPayment.payment`; `#slice` is free there.
 
-That a scope declares neither name is a premise, not proved of elaborated contracts. A call without a
+Where it is asked, that condition is a premise, not proved of elaborated contracts. A call without a
 result is not charged for its name, since `RawStmt.exprs` lists the callee as a name. The sites of a
 declared `#callValue` are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
@@ -414,7 +414,7 @@ theorem uncharged_iff_names [FreshNames] : Uncharged C charges sc ↔
       fun top k => (zero _).mpr (h.2 top k), fun _ => by decide⟩ <;> rintro rfl <;>
       simp [h.1 reached] at hg
 
-/-- **At names from `FreshNames.ofPrefixes`** only the functions in scope are left. -/
+/-- **At names from `FreshNames.ofPrefixes`** only the functions in scope are left, where they matter. -/
 theorem uncharged_iff {se sp ie mv : String} (valid : FreshNames.prefixesValid se sp ie mv = true) :
     @Uncharged (.ofPrefixes se sp ie mv valid) C charges sc ↔
       (C.funs ≠ [] ∨ sc.top = false → sc.funs.any (·.1 == "#slice") = false ∧
@@ -425,30 +425,30 @@ theorem uncharged_iff {se sp ie mv : String} (valid : FreshNames.prefixesValid s
     rw [charge] at this
     exact not_or.mp fun eq => by rw [if_pos eq] at this; cases this
 
-/-- **`noRise` at these charges and the default names**, for a scope that declares neither name. -/
-theorem noRise_default (slice : sc.funs.any (·.1 == "#slice") = false)
-    (copy : sc.funs.any (·.1 == "#sliceCopy") = false) (f : String) (args : List RawExpr)
-    (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) :
+/-- **`noRise` at these charges and the default names**, under the condition of `uncharged_iff`. -/
+theorem noRise_default (names : C.funs ≠ [] ∨ sc.top = false →
+      sc.funs.any (·.1 == "#slice") = false ∧ sc.funs.any (·.1 == "#sliceCopy") = false)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) :
     NoRise C (paymentAt charges) sc f args res w rn
       (paymentAt charges (.callRet f args res w t c rn sf) sc) :=
-  noRise ((uncharged_iff (by decide)).mpr fun _ => ⟨slice, copy⟩) f args res w t c rn sf
+  noRise ((uncharged_iff (by decide)).mpr names) f args res w t c rn sf
 
 /-- `nested_bounds` at these charges and the default names. -/
 theorem nested_bounds_default {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} {a : α}
-    {q : Call → ElabScope → Nat} {n : Nat} (slice : sc.funs.any (·.1 == "#slice") = false)
-    (copy : sc.funs.any (·.1 == "#sliceCopy") = false) (t c sf : Bool)
+    {q : Call → ElabScope → Nat} {n : Nat} (names : C.funs ≠ [] ∨ sc.top = false →
+      sc.funs.any (·.1 == "#slice") = false ∧ sc.funs.any (·.1 == "#sliceCopy") = false) (t c sf : Bool)
     (b : CallBoundsV2 C (StatementLexLift.pair d q) sc f args res w rn (a, n)) :
     CallBoundsV2 C (StatementLexLift.pair (StatementLexLift.pair d (paymentAt charges)) q) sc f args
       res w rn ((a, paymentAt charges (.callRet f args res w t c rn sf) sc), n) :=
-  nested_bounds ((uncharged_iff (by decide)).mpr fun _ => ⟨slice, copy⟩) t c sf b
+  nested_bounds ((uncharged_iff (by decide)).mpr names) t c sf b
 
 /-- **The condition for `m = 3` holds at any names**, so the rise is at most three (`noRise_within`). -/
 theorem within_three [FreshNames] : Within C charges sc 3 := by
   have low (g : String) : charges g ≤ 3 := by rw [charge]; split <;> decide
   exact ⟨fun _ => low _, fun _ g _ => low g, fun _ _ => low _, fun _ => low _⟩
 
-/-- **A function `#slice` in scope raises the payment by three**. At the landed charges it does not
-if `#sliceCopy` is neither declared nor generated (`landed`). -/
+/-- **Below the top a function `#slice` in scope can raise the payment by three**. At the landed charges
+it does not if `#sliceCopy` is neither declared nor generated (`landed`). -/
 theorem slice_fails [FreshNames] (top : sc.top = false)
     (clash : sc.funs.any (·.1 == "#slice") = true) (r : Var × PrimTy) :
     paymentAt charges (.stmt (candidateCall (some r) [] "#slice")) sc =
@@ -474,7 +474,7 @@ theorem fresh_slice : ∃ F : FreshNames, @seName F 0 = "#slice" ∧ charges (@s
 end Sliced
 
 /-- **The instance at `hoistWeights.call` is a bound of `LoopPayment.payment`**, by `paymentAt_landed`;
-of the names only `#sliceCopy` matters there. -/
+of the names only `#sliceCopy` matters there, where the two hypotheses ask for it. -/
 theorem landed [FreshNames]
     (declared : C.funs ≠ [] ∨ sc.top = false → sc.funs.any (·.1 == "#sliceCopy") = false)
     (generated : sc.top = false → ∀ k, seName k ≠ "#sliceCopy") (f : String) (args : List RawExpr)
