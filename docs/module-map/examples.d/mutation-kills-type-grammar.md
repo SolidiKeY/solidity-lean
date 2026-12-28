@@ -1,0 +1,1 @@
+| `Examples/MutationKills/TypeGrammar.lean` | Properties of type-name grammar definitions (`mark`, `paramStop`, `leftAssociated`, `ParserContext.Boundary`, `witnessLocations`, `CertifiedAt`, `BalancedAt`, the lexer's `fixedElem`) that fail under the mutants the existing modules accepted, and a proof that the surviving `LengthAtom` mutant is equivalent. |

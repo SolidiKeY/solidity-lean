@@ -1,0 +1,7 @@
+{
+ "Solidity/Finish.lean:Solidity.Finish.project_finished": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
