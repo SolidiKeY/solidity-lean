@@ -2253,6 +2253,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStateme
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.ReachedV2
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Slices
@@ -2313,16 +2314,20 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushFamilies
@@ -2445,6 +2450,7 @@ import Solidity.Correctness.Lowering.Loops.ForBreak
 import Solidity.Correctness.Lowering.Loops.Horizon
 import Solidity.Correctness.Lowering.Loops.Identity
 import Solidity.Correctness.Lowering.Loops.JumpFree
+import Solidity.Correctness.Lowering.Loops.OutputShape
 import Solidity.Correctness.Lowering.Loops.Refusals
 import Solidity.Correctness.Lowering.Loops.ReturnFamily
 import Solidity.Correctness.Lowering.Loops.ReturnThen
@@ -3151,6 +3157,7 @@ import Solidity.Evm.TryPanicSourceFrame
 import Solidity.Evm.TryPanicSourcePlan
 import Solidity.Evm.WideStack
 import Solidity.Evm.WideStackExamples
+import Solidity.Finish
 import Solidity.Finish.Assembly
 import Solidity.Finish.Calculus
 import Solidity.Finish.SurfaceLoops
@@ -3719,7 +3726,6 @@ import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
-import Solidity.Goals.SurfaceLoops
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalSpecs
@@ -4242,6 +4248,8 @@ import Solidity.Lowering.V08.WorldImage
 import Solidity.Lowering.V08.WorldImageAccess
 import Solidity.Lowering.V08.WorldReset
 import Solidity.MachineSpec.Basic
+import Solidity.MachineSpec.ClauseMeaning
+import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.Exact
 import Solidity.MachineSpec.Lifetime
 import Solidity.MachineSpec.LifetimeCompose
@@ -4464,6 +4472,8 @@ import Solidity.Site.Playground.GoalProof.RenameClean
 import Solidity.Site.Playground.GoalProof.RenamePost
 import Solidity.Site.Playground.GoalProof.RenameUnroll
 import Solidity.Site.Playground.GoalProof.ReturnPath
+import Solidity.Site.Playground.GoalProof.Transport.Checks
+import Solidity.Site.Playground.GoalProof.Transport.Map
 import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LoopReturnUnroll
