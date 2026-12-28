@@ -5,7 +5,7 @@ import Solidity.Examples.RedTeam.Hunt.LibraryCalls
 
 The memory cases exercise the checked parser and Source elaborator and pin
 the boundary rule for the same signatures. The accepted calls control for
-qualified syntax and for a native member of the wrong arity.
+qualified calls, native members of the wrong arity, and contract-scoped self-calls.
 `pushAssignmentTarget` checks the left side of the invalid push assignment
 at Source lvalue inference. The typed calculus run exercises three valid push spellings.
 -/
@@ -62,6 +62,30 @@ private def tryIgnoringResult (params call : String) : String :=
 -- A zero-argument attached call can use L.f when I.f requires one argument.
 #guard Text.returns (Text.onContract.replace "function f()" "function f(uint)")
     [⟨"g(address)", 0, [3]⟩] [41]
+
+-- Storage array push has zero- and one-argument forms. The two-argument attached call uses L.
+#guard Text.returns
+    ("library L {
+       function push(uint[] storage, uint a, uint b) public pure returns (uint) { return a + b; }
+     }" ++ Text.attempt "using L for uint[]; uint[] a;" "" "a.push(40, 2)")
+    [⟨"g()", 0, []⟩] [42]
+
+-- A library can call another library through the qualified try form.
+#guard Text.returns
+    ("library M { function f(uint a) external pure returns (uint) { return a + 1; } }
+     library L { function k(uint a) public returns (uint) {
+       try M.f(a) returns (uint r) { return r; }
+       catch Error(string memory) { return 0; }
+     } }" ++ Text.attempt "" "" "L.k(1)")
+    [⟨"g()", 0, []⟩] [2]
+
+-- The calling contract retains its external self-call.
+#guard Text.returns
+    "contract C {
+       function f(uint a) external pure returns (uint) { return a + 70; }
+       function g() public returns (uint) { return this.f(1); }
+     }"
+    [⟨"g()", 0, []⟩] [71]
 
 private def pushAssignmentTargetOK : Bool :=
   match Solidity.Frontend.Checked.parseExpr "i++ = xs.push()".toUTF8.data.toList with
