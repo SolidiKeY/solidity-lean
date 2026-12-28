@@ -312,6 +312,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Data
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2

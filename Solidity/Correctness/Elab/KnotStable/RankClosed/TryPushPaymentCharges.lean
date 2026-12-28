@@ -13,22 +13,23 @@ fields of `TryPushFamilies.TryConditions` and `PushConditions` without `…Unpai
   `PushRequest` (`first`, `getter`, `pushed`).
 
 `tryConditions_iff_stays` and `pushConditions_iff_stays` show that these are the fields without
-`…Unpaid`, no more and no less: where `potential` drops at each request, so that the other fields ask
-nothing, the conditions are that the component stays at each. Nothing is proved here about the fields `…Unpaid`, which ask for a strict drop.
+`…Unpaid`, no more and no less: where `potential` drops at each request, so that the other fields
+ask nothing, the conditions are that the component stays at each. Nothing is proved here about the
+fields `…Unpaid`, which ask for a strict drop.
 
-The only condition stated on `u` itself is `u bytesLitName = 0`: the marker of byte literals is free. It is used
-where hoisting makes the request: `operand`, `first` and `pushed`. `attempt`, `check`, `late` and
-`binder` are charged nothing at any `u`; `own`, `clause` and `getter` need no condition.
-`sliced hoistWeights.call`, which charges `#slice` as `#sliceCopy`, meets it: `sliced_try` and
-`sliced_push` state both results there, behind any component that stays.
+The only condition stated on `u` itself is `u bytesLitName = 0`: the marker of byte literals is
+free. It is used where hoisting makes the request: `operand`, `first` and `pushed`. `attempt`,
+`check`, `late` and `binder` are charged nothing at any `u`; `own`, `clause` and `getter` need no
+condition. `sliced hoistWeights.call`, which charges `#slice` as `#sliceCopy`, meets it:
+`sliced_try` and `sliced_push` state both results there, behind any component that stays.
 
 Assumed, not proved:
 
 * `OutputsKeep u R`: hoisted values are charged no more than their sources. The step
   `et3r-outputs-payment-any-charge` supplies it.
 * `PreparedKeep u C sc s`: the pure passes before hoisting do not raise the largest charge of an
-  expression in `s`. This can restrict `u` further, since the passes write calls themselves. The step
-  `et3r-pass-payment-any-charge` supplies it.
+  expression in `s`. This can restrict `u` further, since the passes write calls themselves. The
+  step `et3r-pass-payment-any-charge` supplies it.
 * `LoopBounds u`: `nested_stays`, `own_stays` and `middle_stays` of `LoopPayment` at `u`.
   The step `et3r-loop-payment-general-charges` proves them, and `et3r-rank-closed-stmt` discharges
   the hypothesis. At the landed charges they hold (`loopBounds_landed`).
