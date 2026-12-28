@@ -36,8 +36,10 @@ in `Nat`, so a caller may have to select. This does not prove `Solidity.Goals.el
 
 *General* is any well-founded order. Theorems are under `Solidity.ElabAgree`, those of
 `StatementCasesV2` and `TryPushFamilies` beside this module. *rest* is the step
-`et3r-stmt-decrease-bounds-rest`, which owns the family but has landed no theorem for it. That step
-states its family theorems for potentials in `Nat` only, so a rest row lacks a general form too.
+`et3r-stmt-decrease-bounds-rest`, which owns the family. A theorem named in a rest row is that
+step's: it bounds one statement at one entry, for potentials in `Nat` only, from inequalities of its
+own. `anyDecl` and `anyAssign` are in `StmtDecreases/Assign.lean`; the other three belong to that
+step's modules `WrapAssign`, `PushWrap` and `ValueCall`. Every rest row lacks a general form.
 
 | field | landed theorem or step | form |
 |---|---|---|
@@ -45,18 +47,20 @@ states its family theorems for potentials in `Nat` only, so a rest row lacks a g
 | `block`, `unchecked`, `checked`, `loop` | the same names in `StmtDecreases.V2` | general, from all of `StmtBoundsV2` |
 | `tryCall` | `TryDecreases.tryCallV2`, `TryPushFamilies.tryCall` | general, from `TryBoundsV2` and `OutputsWithin`; the second at `pair d (potential C)` |
 | `receiverPush` | `ReceiverPushDecreasesV2.receiverPushV2`, `TryPushFamilies.receiverPush` | general, from `ReceiverPushBoundsV2` and `OutputsWithin`; the second at `pair d (potential C)` |
-| `pushIncDec`, `pushOpAssign` inside `unchecked` | rest | `Nat` |
-| `declInit`, `declStorageInit`, `declMemoryInit`, `sliceBase` | rest | `Nat` |
-| `assign`, `opAssignOther` | rest | `Nat` |
-| `pushValue`, `pushEmpty`, `pushMany`, `pop` | rest | `Nat` |
-| `callName`, `callMember`, `callValue` | rest | `Nat` |
-| `revertErr`, `requireErr`, `sendAllGas` | rest | `Nat` |
-| `tupleDecl`, `tupleDeclSlice`, `tupleAssign`, `tupleAssignSlice` | rest | `Nat` |
+| `pushIncDec`, `pushOpAssign` inside `unchecked` | rest, `anyWrappedPush` | `Nat`, per entry |
+| `declInit` | rest, `anyDecl` | `Nat`, per entry |
+| `declStorageInit`, `declMemoryInit`, `sliceBase` | rest | none named here |
+| `assign`, `opAssignOther` | rest, `anyAssign`, `anyOpAssign` | `Nat`, per entry |
+| `pushValue`, `pushEmpty`, `pushMany`, `pop` | rest | none named here |
+| `callName`, `callMember`, `callValue` | rest | none named here |
+| `sendAllGas` | rest, `anyValueSend` | `Nat`, per entry |
+| `revertErr`, `requireErr` | rest | none named here |
+| `tupleDecl`, `tupleDeclSlice`, `tupleAssign`, `tupleAssignSlice` | rest | none named here |
 
 `TryPushPayment.try_family` and `push_family` give `tryCall` and `receiverPush` at
 `pair (pair c payment) (potential C)`, from conditions on `c` and on the output relation.
-The landed certificates for parts of the rest rows (`StmtDecreases/Value.lean`, and
-`StmtDecreases/Call.lean` except `CallBelow.lift`) name no potential, so they serve any order.
+The certificates in `StmtDecreases/Value.lean`, `Tuple.lean` and `Call.lean` (except `CallBelow.lift`)
+serve parts of the rest rows; they name no potential, so they serve any order.
 `StatementCases.OpenFamilies` also names the open families, but only for potentials in `Nat`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.AnyHoistV2
