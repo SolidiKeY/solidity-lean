@@ -2,8 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Laye
 
 /-! From `Pass` at the parts of a node to `Pass` at the node, one lemma for each constructor with parts.
 The factor is the same and at least one, and the node keeps its constructor, operator, names and number
-of arguments. `Pass.binop` also asks that a literal right operand is unchanged: `nest` reads whether a
-divisor is a literal. Factors multiply along a chain (`Pass.trans`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
+of arguments. `Pass.binop` also asks that a numeric right operand (`.num k`) is unchanged because `nest` distinguishes numeric divisors. Factors multiply along a chain (`Pass.trans`). Nothing here proves `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N P : Nat}
@@ -80,60 +79,67 @@ theorem pass_list {F : RawExpr → Except String RawExpr} (args outs : List RawE
     cases h
     exact .cons (hf a List.mem_cons_self b hb) (ih bs (fun x hx => hf x (List.mem_cons_of_mem _ hx)) hs)
 
+omit [Ranks] in
+/-- Preserving numeric right operands prevents an operator from gaining an outer layer. -/
+theorem outer_of_preserves_num (op : BinOp) {b b' : RawExpr}
+    (num : ∀ k, b = .num k → b' = .num k) :
+    outer op b' = true → outer op b = true := by
+  intro r
+  cases op <;> first | rfl | cases r | skip
+  cases b <;> first | rfl | skip
+  rw [num _ rfl] at r
+  exact r
+
 section
 variable (hP : 1 ≤ P)
 include hP
 
+private theorem unaryNode {a a' : RawExpr} (ha : Pass C P a a') (c : Nat) :
+    ∀ N, nest a ≤ N → nest a' ≤ N ∧ codec a' ≤ codec a ∧
+      gate N (nest a') (c + layer C N a') ≤ P * gate N (nest a) (c + layer C N a) :=
+  fun _ low => node hP c (ha.at low).1 low (ha.at low).2 ha.codecs_le
+
 theorem Pass.field {a a' : RawExpr} (ha : Pass C P a a') (f : String) :
-    Pass C P (.field a f) (.field a' f) := fun N low => by
-  have := ha.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  exact node hP 8 (ha.at low).1 low (ha.at low).2 (by omega)
+    Pass C P (.field a f) (.field a' f) := by
+  simpa only [Pass, nest, layer, codec_eqs] using unaryNode hP ha 8
 
 theorem Pass.unop {a a' : RawExpr} (ha : Pass C P a a') (op : UnOp) :
-    Pass C P (.unop op a) (.unop op a') := fun N low => by
-  have := ha.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  exact node hP 1 (ha.at low).1 low (ha.at low).2 (by omega)
+    Pass C P (.unop op a) (.unop op a') := by
+  simpa only [Pass, nest, layer, codec_eqs] using unaryNode hP ha 1
 
 theorem Pass.incDec {a a' : RawExpr} (ha : Pass C P a a') (op : IncDec) :
-    Pass C P (.incDec op a) (.incDec op a') := fun N low => by
-  have := ha.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  exact node hP 1 (ha.at low).1 low (ha.at low).2 (by omega)
+    Pass C P (.incDec op a) (.incDec op a') := by
+  simpa only [Pass, nest, layer, codec_eqs] using unaryNode hP ha 1
 
 theorem Pass.newArr {a a' : RawExpr} (ha : Pass C P a a') (T : RawTy) :
-    Pass C P (.newArr T a) (.newArr T a') := fun N low => by
-  have := ha.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  exact node hP 1 (ha.at low).1 low (ha.at low).2 (by omega)
+    Pass C P (.newArr T a) (.newArr T a') := by
+  simpa only [Pass, nest, layer, codec_eqs] using unaryNode hP ha 1
+
+private theorem binaryNode {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b')
+    (c rank : Nat) :
+    ∀ N, 1 + max (nest a) (nest b) ≤ N →
+      1 + max (nest a') (nest b') ≤ N ∧
+      rank + max (codec a') (codec b') ≤ rank + max (codec a) (codec b) ∧
+      gate N (1 + max (nest a') (nest b')) (c + max (layer C N a') (layer C N b')) ≤
+        P * gate N (1 + max (nest a) (nest b)) (c + max (layer C N a) (layer C N b)) :=
+  fun N low => by
+    have := ha.codecs_le
+    have := hb.codecs_le
+    have ha := ha.at (N := N) (by omega)
+    have hb := hb.at (N := N) (by omega)
+    exact node hP c (by omega) low (max2 ha.2 hb.2) (by omega)
 
 theorem Pass.index {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b') :
-    Pass C P (.index a b) (.index a' b') := fun N low => by
-  have := ha.codecs_le
-  have := hb.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  have ha := ha.at (N := N) (by omega)
-  have hb := hb.at (N := N) (by omega)
-  exact node hP 8 (by omega) low (max2 ha.2 hb.2) (by omega)
+    Pass C P (.index a b) (.index a' b') := by
+  simpa only [Pass, nest, layer, codec_eqs, Nat.zero_add] using binaryNode hP ha hb 8 0
 
 theorem Pass.assign {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b') :
-    Pass C P (.assign a b) (.assign a' b') := fun N low => by
-  have := ha.codecs_le
-  have := hb.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  have ha := ha.at (N := N) (by omega)
-  have hb := hb.at (N := N) (by omega)
-  exact node hP _ (by omega) low (max2 ha.2 hb.2) (by omega)
+    Pass C P (.assign a b) (.assign a' b') := by
+  simpa only [Pass, nest, layer, codec_eqs, Nat.zero_add] using binaryNode hP ha hb (4096 ^ 2) 0
 
 theorem Pass.opAssign {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b') (op : BinOp) :
-    Pass C P (.opAssign op a b) (.opAssign op a' b') := fun N low => by
-  have := ha.codecs_le
-  have := hb.codecs_le
-  simp only [nest, codec_eqs, layer] at *
-  have ha := ha.at (N := N) (by omega)
-  have hb := hb.at (N := N) (by omega)
-  exact node hP _ (by omega) low (max2 ha.2 hb.2) (by omega)
+    Pass C P (.opAssign op a b) (.opAssign op a' b') := by
+  simpa only [Pass, nest, layer, codec_eqs] using binaryNode hP ha hb (4096 ^ 4) (opRank op)
 
 theorem Pass.modular {a b c a' b' c' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b')
     (hc : Pass C P c c') (op : ModOp) : Pass C P (.modular op a b c) (.modular op a' b' c') :=
@@ -167,11 +173,7 @@ theorem Pass.binop {a b a' b' : RawExpr} (ha : Pass C P a a') (hb : Pass C P b b
     have := ha.codecs_le
     have := hb.codecs_le
     simp only [nest, codec_eqs, layer] at *
-    have real : outer op b' = true → outer op b = true := by
-      intro r
-      cases op <;> first | rfl | cases r | skip
-      cases b <;> first | rfl | skip
-      rw [num _ rfl] at r; exact r
+    have real := outer_of_preserves_num op num
     have ha := ha.at (N := N) (by omega)
     have hb := hb.at (N := N) (by omega)
     have hm := max2 ha.2 hb.2

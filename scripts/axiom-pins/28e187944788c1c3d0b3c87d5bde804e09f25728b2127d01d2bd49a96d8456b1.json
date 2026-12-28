@@ -1,0 +1,10 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputsPayment.lean:Solidity.ElabKnotLaws.RankClosed.OutputsPayment.kept_outputsKeep": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputsPayment.lean:Solidity.ElabKnotLaws.RankClosed.OutputsPayment.outputsWithin_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

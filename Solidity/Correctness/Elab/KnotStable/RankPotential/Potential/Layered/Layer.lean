@@ -16,8 +16,7 @@ in a lexicographic order, which is not defined here:
   at `N = 1` of an index over two names charges the index and neither name.
 
 `Pass C P e e'` says that `e'` does not exceed `e` in the first two and, at every `N` from `nest e` on,
-weighs at most `P` times as much. That a preprocessing pass meets it is not proved here, nor is any
-bound or decrease, nor `Solidity.Goals.elabKernelTotal`. -/
+weighs at most `P` times as much. Production-pass preservation and request bounds remain open here. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 
@@ -40,8 +39,8 @@ class Ranks where
 /-- The encoder and decoder calls. -/
 abbrev codecRanks : Ranks := ⟨codecRank, 0, 0, id⟩
 
-/-- Two for each `**`, one for each source loop. A checked power writes a source loop, whose lowering is
-a step of its own. -/
+/-- Two for each `**`, with loop rank one for a later statement measure. A checked power emits a
+source loop, whose lowering is a separate step. -/
 abbrev powerRanks : Ranks := ⟨fun _ => 0, 2, 1, fun _ => rfl⟩
 
 /-- The rank of an operator. -/
@@ -84,7 +83,8 @@ def castName (f : String) : Bool := codecRank f == 0 &&
   (f == "address" || f == "bool" || f == "bytes" || f.startsWith "#abiBytes" || (castTy? f).isSome ||
     (List.range 257).any fun n => f == tyName .uint n || f == tyName .int n)
 
-/-- Names that `nest` gives no level either, but `layer` multiplies the weight of their arguments by 4096. -/
+/-- Names that add no level in `nest`. When the cast case does not apply, `layer` uses
+`4096 * (2 + layers C N args)` before applying the cutoff. -/
 def hashName (f : String) : Bool := codecRank f == 0 &&
   (f == "keccak256" || f.startsWith "#bytesPrefix" || (bytesTy? f).isSome)
 

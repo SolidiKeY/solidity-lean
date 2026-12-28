@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/MutationKills/ElabAbiGenerators.lean:Solidity.Examples.MutationKills.ElabAbiGenerators.decoded_shift_untruncated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabAbiGenerators.lean:Solidity.Examples.MutationKills.ElabAbiGenerators.enum_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabAbiGenerators.lean:Solidity.Examples.MutationKills.ElabAbiGenerators.enum_member_unchecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabAbiGenerators.lean:Solidity.Examples.MutationKills.ElabAbiGenerators.variable_shift_truncated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
