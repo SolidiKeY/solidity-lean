@@ -4,9 +4,8 @@ import Lean.Util.CollectAxioms
 /-!
 # IR reader hunt: solc's Yul text through `SolcValidation.IrSyntax.parse`
 
-The controls below record concrete acceptance and refusal cases for the IR reader. The remaining
-escape discrepancy is finding D (`Accepted.old_escapes`). The bare-carriage-return behavior is
-recorded separately in `Backend/YulCommentCarriageReturn.lean`.
+The controls below record concrete acceptance and refusal cases for the IR reader. The
+bare-carriage-return behavior is recorded separately in `Backend/YulCommentCarriageReturn.lean`.
 
 **Outside source.** `docs/yul.rst` of solc 0.8.38 (quoted by section below) and
 `solc --strict-assembly --evm-version osaka --bin -` of build `0.8.38+commit.1835d247`, run on the
@@ -28,9 +27,8 @@ beyond the grammar", and "no declaration reuses a visible variable, function or 
   "contains consecutive dots", and `hex` starts a hex literal, so it names nothing. The grammar
   line `Identifier = [a-zA-Z_$] [a-zA-Z_$0-9.]*` does not exclude the dots.
 * **D. The escapes `\b`, `\f` and `\v`** (`old_escapes`). Section Literals names the hex and Unicode
-  escapes; solc: "Invalid escape sequence." Culprit: `escapeByte`. The specification
-  `Interfaces.FrontendValidation.DecodedBytes` of the goal `frontendValidatorsExercised` lists the
-  three escapes too, so a repair changes that statement.
+  escapes; solc: "Invalid escape sequence." The corresponding hexadecimal escapes still read
+  their byte values (`hex_escape_bytes_read`).
 * **E. Names of objects and data, and labels** (`object_names`, `bad_labels`). An ill-formed
   escape, a raw carriage return and a non-ASCII character are no `StringLiteral` for
   solc; an empty name and the name of the containing object are refused by its object parser.
@@ -261,7 +259,7 @@ theorem trailing_comments_read :
     [" // x", " /* } */ \n"].all (fun rest => accepts (code "" ++ rest)) = true := by
   decide +kernel
 
-/-! ## Refusal regressions and the outstanding escape discrepancy -/
+/-! ## Refusal regressions -/
 
 /-- A: a parameter, a return, a local and a function named like a variable of the outer block. -/
 theorem outer_names :
@@ -287,12 +285,18 @@ theorem bad_identifiers :
       "function f(a.) {}", "function a..b() {}"] = true ∧
     allAccepted ["function a.b(hex_value) { sstore(0,hex_value) } a.b(1)"] = true := by decide +kernel
 
-namespace Accepted
-/-- D, with the word the reader gives them. -/
+/-- D: each escape is refused as a literal, and the same decoder checks metadata strings. -/
 theorem old_escapes :
-    accepts (code "sstore(0,\"\\b\\f\\v\")") = true ∧
-    literal "\"\\b\\f\\v\"" = some (0x080c0b * 256 ^ 29) := by decide +kernel
-end Accepted
+    allRefused ["sstore(0,\"\\b\")", "sstore(0,\"\\f\")", "sstore(0,\"\\v\")",
+      "sstore(0,\"\\b\\f\\v\")", "sstore(0,datasize(\"\\v\"))"] = true ∧
+    ["\"\\b\"", "\"\\f\"", "\"\\v\""].all (fun text => (literal text).isNone) = true ∧
+    accepts "object \"\\b\" { code {} }" = false ∧
+    accepts "object \"t\" { code {} data \"\\f\" hex\"\" }" = false := by decide +kernel
+
+/-- Byte values 8, 12 and 11 still read through their hexadecimal spellings. -/
+theorem hex_escape_bytes_read :
+    accepts (code "sstore(0,\"\\x08\\x0c\\x0b\")") = true ∧
+    literal "\"\\x08\\x0c\\x0b\"" = some (0x080c0b * 256 ^ 29) := by decide +kernel
 
 /-- E: invalid string bodies, empty names, and a name equal to its container after decoding. -/
 def invalidNames : List String :=
@@ -360,7 +364,7 @@ run_elab do
       ``switch_distinct, ``switch_default_distinct, ``switches_refused, ``switches_read,
       ``jumps_refused, ``jumps_read, ``trailing_refused, ``trailing_comments_read,
       ``outer_names, ``reserved_names, ``bad_identifiers,
-      ``Accepted.old_escapes, ``object_names, ``bad_labels,
+      ``old_escapes, ``hex_escape_bytes_read, ``object_names, ``bad_labels,
       ``comment_line_ends, ``comments_unread, ``labels_raw,
       ``refused_only] do
     let dependencies ← collectAxioms target

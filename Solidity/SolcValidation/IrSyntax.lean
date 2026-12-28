@@ -69,7 +69,6 @@ def toByte? (n : Nat) : Option (Fin 256) :=
 def escapeByte (c : Char) : Option (Fin 256) :=
   if c = '\\' then some 92 else if c = '"' then some 34 else if c = '\'' then some 39
   else if c = 'n' then some 10 else if c = 'r' then some 13 else if c = 't' then some 9
-  else if c = 'b' then some 8 else if c = 'f' then some 12 else if c = 'v' then some 11
   else none
 
 /-- UTF-8 bytes of a `\uNNNN` code point (at most three bytes). -/

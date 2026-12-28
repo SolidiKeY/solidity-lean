@@ -18,7 +18,8 @@ def JsonFields : Prop :=
 inductive DecodedBytes : List Char → List Nat → Prop where
   | nil : DecodedBytes [] []
   | ascii {c : Char} {cs bs} : 32 ≤ c.toNat → c.toNat < 127 → c.toNat ≠ 34 → c.toNat ≠ 92 → DecodedBytes cs bs → DecodedBytes (c :: cs) (c.toNat :: bs)
-  | simple {c : Char} {b cs bs} : (c.toNat, b) ∈ [(92,92),(34,34),(39,39),(110,10),(114,13),(116,9),(98,8),(102,12),(118,11)] → DecodedBytes cs bs → DecodedBytes (Char.ofNat 92 :: c :: cs) (b :: bs)
+  | simple {c : Char} {b cs bs} : (c.toNat, b) ∈ [(92,92),(34,34),(39,39),(110,10),(114,13),(116,9)] →
+      DecodedBytes cs bs → DecodedBytes (Char.ofNat 92 :: c :: cs) (b :: bs)
   | hex {a b : Char} {x y cs bs} : hexDigit? a = some x → hexDigit? b = some y → DecodedBytes cs bs → DecodedBytes (Char.ofNat 92 :: 'x' :: a :: b :: cs) ((16 * x + y) :: bs)
   | unicode {a b c d : Char} {w x y z cs bs} : hexDigit? a = some w → hexDigit? b = some x → hexDigit? c = some y → hexDigit? d = some z →
     DecodedBytes cs bs → DecodedBytes (Char.ofNat 92 :: 'u' :: a :: b :: c :: d :: cs)

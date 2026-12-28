@@ -128,7 +128,7 @@ private theorem namesNodup_spec : ∀ (ss : List FnSig), namesNodup ss = true �
     simp_all
 
 private theorem escapeByte_mem {c : Char} {b : Fin 256} (h : escapeByte c = some b) :
-    (c.toNat, b.val) ∈ [(92,92),(34,34),(39,39),(110,10),(114,13),(116,9),(98,8),(102,12),(118,11)] := by
+    (c.toNat, b.val) ∈ [(92,92),(34,34),(39,39),(110,10),(114,13),(116,9)] := by
   unfold escapeByte at h
   repeat' (split at h; · subst_vars; simp at h; subst h; decide)
   simp at h
