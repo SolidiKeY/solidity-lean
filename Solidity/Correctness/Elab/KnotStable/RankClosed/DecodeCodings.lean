@@ -16,27 +16,24 @@ is not treated here; `EncoderCodings.argument_drop` has its count.
   a narrow integer, a `bytesN` or an enum of `C`. `CallEntry.generated_decoded` admits every `f`, so
   also a decoder. Its lemmas on readers assume that (`SourceWithin.cast`), so they are proved again
   here from `Source`; `Decoded` and the lemmas without a source are reused.
-* `generated_args`: at a charge `u` that is zero at these names, each statement counts at most the
-  largest count of an argument, if `R` does not raise the count. `generated_lt`: the strict drop, for
-  every `u` at which these names cost less than `#abiDecode`.
-* `codings_drop`: the strict drop at `codingCost sc` where `sc` does not declare `#abiDecode`.
+* The count of a generated statement, only where `R` does not raise the count (`keep`):
+  `generated_args` bounds it by the largest count of an argument if `u` is zero at each of these names;
+  `generated_lt` is the strict drop if `u` is lower at each of them than at `#abiDecode`.
+* `codings_drop`: the strict drop at `codingCost sc`, under `keep` and `EnumsFree`, where `sc` does
+  not declare `#abiDecode`.
 * `request_codings`, `request_payment`, `request_potential`: the request of `abi.decode`.
 * `request_drops`, `generated_drops`, `decode_drops`: the nested rank, for a leading component that
-  `Leads`. The generated statements ask nothing of the payment or the potential.
+  `Leads`, under the conditions that each states.
 
 **The enum guard.** An enum block converts with the enum's own name, and a `Contract` may name an
-enum like an encoder or decoder. The count then need not drop (`coder_enum_stays`). At `codingCost sc`,
-under the hypotheses of `codings_drop`, `EnumsFree` is the exact condition (`codings_drop_iff`);
-`enumsFree_of_names` is a condition on the contract that suffices. `et3r-rank-closed-builtin-routes`
-must supply the guard. A charge of `et3r-rank-closed-leading-count` with `u E < u "#abiDecode"` at each
-enum `E` avoids it, but none exists if an enum is named `#abiDecode` (`enum_not_free`): there the
-route needs a condition on the contract or another argument.
+enum like an encoder or decoder. The count then need not drop (`coder_enum_stays`). `EnumsFree` is the
+exact condition at `codingCost sc` under the other two hypotheses of `codings_drop` (`codings_drop_iff`);
+`enumsFree_of_names` suffices. `et3r-rank-closed-builtin-routes` must supply the guard. A charge that
+meets `names` of `generated_lt` does without it, but none does if an enum is named `#abiDecode`
+(`enum_not_free`): there the route needs a condition on the contract or another argument.
 
-The route itself is not proved here: `et3r-rank-closed-decode-lex-lift` owns it, and
-`et3r-rank-closed-builtin-routes` joins it with these inequalities. That `R` does not raise the count
-is a hypothesis (`keep`). `OutputCodings.outputsWithin_codings` proves it of the measured knot's outputs
-at `codingCost`; `et3r-rank-open-discharge` supplies the output relation.
-`Solidity.Goals.elabKernelTotal` is not proved here.
+Not proved here: `Solidity.Goals.elabKernelTotal`, the route (`et3r-rank-closed-decode-lex-lift`) and
+`keep`, which `OutputCodings.outputsWithin_codings` proves of the measured knot's outputs at `codingCost`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.DecodeCodings
 open Semantics ElabV2 ElabV3 ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases
@@ -305,7 +302,7 @@ theorem generated_named {args : List RawExpr} {s : RawStmt}
 /-! ## The count -/
 
 omit [FreshNames] in
-/-- A decoder's statement counts no more than its inputs. -/
+/-- A `Decoded` statement counts at most `n` if each input that `V` admits does. -/
 theorem decoded_le (hV : ∀ v, V v → count u v ≤ n) {s : RawStmt} (h : Decoded V s) :
     stmtCount u s ≤ n := by
   have word {e} (h : Word V e) := EncoderCodings.word_le hV h
@@ -315,7 +312,8 @@ theorem decoded_le (hV : ∀ v, V v → count u v ≤ n) {s : RawStmt} (h : Deco
     refine stmtCount_le.mpr ⟨?_, ?_⟩ <;>
       simp_all [statementCallExprs, RawStmt.exprs, RawStmt.blocks, parts, Nat.max_le]
 
-/-- **The bound at any level `n`** that covers the byte string and the conversion names. -/
+/-- **The bound at a level `n`** that covers the arguments and the charge of each conversion name, if
+`R` does not raise the count. -/
 theorem generated_le (names : ∀ f, Converts C f → u f ≤ n)
     (keep : ∀ e a, R e a → count u a ≤ count u e) {args : List RawExpr} {s : RawStmt}
     (low : exprPotentials (callWeights u) args ≤ n)
@@ -342,7 +340,8 @@ theorem generated_args (names : ∀ f, Converts C f → u f = 0)
     stmtCount u s ≤ exprPotentials (callWeights u) args :=
   generated_le (fun f hf => names f hf ▸ Nat.zero_le _) keep (Nat.le_refl _) h
 
-/-- **The strict drop at any charge** that makes a conversion cheaper than the decoder. -/
+/-- **The strict drop** at a charge that is lower at each conversion name, those of the enums of `C`
+included, than at `#abiDecode`, if `R` does not raise the count. -/
 theorem generated_lt (names : ∀ f, Converts C f → u f < u abiDecodeName)
     (keep : ∀ e a, R e a → count u a ≤ count u e) {e : RawExpr} {s : RawStmt}
     (h : DecodeGenerated C R e s) : stmtCount u s < count u e := by
@@ -384,7 +383,7 @@ theorem enum_needed {E : String} (enum : (lookupBy E C.enums).isSome = true)
   exact ⟨fun low => by have := low _ _ h; omega, fun low => by
     simpa only [count, exprPotential, zero, eq] using low _ _ h⟩
 
-/-- **No charge at all works for an enum named `#abiDecode`.** -/
+/-- **No charge gives the strict drop if an enum is named `#abiDecode`.** -/
 theorem enum_not_free (enum : (lookupBy abiDecodeName C.enums).isSome = true) (u : String → Nat) :
     ¬ ∀ e s, DecodeGenerated C R e s → stmtCount u s < count u e := fun low =>
   absurd ((enum_needed enum (by decide)).2 low) (Nat.lt_irrefl _)
@@ -393,14 +392,15 @@ section Builtin
 variable (builtin : sc.funs.all (·.1 != abiDecodeName) = true)
 include builtin
 
-/-- **The count drops from `#abiDecode(b, T, i, n)` to each generated statement**, in every scope
-that does not declare `#abiDecode`. -/
+/-- **The count drops from `#abiDecode(b, T, i, n)` to each generated statement** at `codingCost sc`,
+if `sc` does not declare `#abiDecode`, the enums of `C` are free and `R` does not raise the count. -/
 theorem codings_drop (enums : EnumsFree C (codingCost sc))
     (keep : ∀ e a, R e a → codings sc a ≤ codings sc e) {e : RawExpr} {s : RawStmt}
     (h : DecodeGenerated C R e s) : stmtCodings sc s < codings sc e :=
   generated_lt (converts_lt enums builtin) keep h
 
-/-- **`EnumsFree` is the weakest guard** at the landed charge, for outputs that keep the count. -/
+/-- **`EnumsFree` is the weakest guard** at `codingCost sc`, if `sc` does not declare `#abiDecode` and
+`R` does not raise the count. -/
 theorem codings_drop_iff (keep : ∀ e a, R e a → codings sc a ≤ codings sc e) :
     (∀ e s, DecodeGenerated C R e s → stmtCodings sc s < codings sc e) ↔
       EnumsFree C (codingCost sc) := by
@@ -413,8 +413,8 @@ theorem codings_drop_iff (keep : ∀ e a, R e a → codings sc a ≤ codings sc 
     simp only [dynBytesTy, Bool.or_eq_true, beq_iff_eq] at plain
     rcases plain with rfl | rfl <;> simp [codingCost, coders, abiDecodeName]
 
-/-- **The counterexample**: an enum named like an encoder or decoder `f` that `sc` does not declare.
-A statement of its block counts as much as the call. -/
+/-- **The counterexample**: an enum named like an encoder or decoder `f`, where `sc` declares neither
+`f` nor `#abiDecode`. A statement of its block counts as much as the call. -/
 theorem coder_enum_stays (R : RawExpr → RawExpr → Prop) {f : String} (coder : f ∈ coders)
     (enum : (lookupBy f C.enums).isSome = true) (free : sc.funs.all (·.1 != f) = true) :
     ∃ e s, DecodeGenerated C R e s ∧ stmtCodings sc s = codings sc e := by
@@ -457,8 +457,10 @@ theorem request_drops (lead : Leads (pair c (paymentAt v)) u)
     (stays_nat_iff.mpr low) (stays_nat_iff.mpr ((request_payment h sc).mpr paid)))
     (request_potential h sc)))
 
-/-- **The nested rank drops at every generated statement**, whatever the second and the third
-component are. -/
+/-- **The nested rank drops at a generated statement**, for a leading component that is the count at
+the charges `u`, if `u sc` is lower at each conversion name than at `#abiDecode` and `R` does not raise
+the count. The other two components are arbitrary; `NestedBuiltinLift.nested_drops` fixes the middle one
+to the landed payment. -/
 theorem generated_drops (lead : Leads (pair c q) u)
     (names : ∀ f, Converts C f → u sc f < u sc abiDecodeName)
     (keep : ∀ e a, R e a → count (u sc) a ≤ count (u sc) e) {s : RawStmt}
@@ -467,8 +469,8 @@ theorem generated_drops (lead : Leads (pair c q) u)
     (EncoderCodings.first_lt (by rw [lead.stmt, lead.hoist]; exact generated_lt names keep h))))
 
 /-- **The inequalities of the `abi.decode` route** at the landed charges, in the scopes of
-`RankCompose.OpenRoutes.decode`: `sc` does not declare the called decoder `f`. Only the statements
-need the enum guard and `keep`. -/
+`RankCompose.OpenRoutes.decode`: `sc` does not declare the called decoder `f`. The request drops
+without more; the statements drop if the enums of `C` are free and `R` does not raise the count. -/
 theorem decode_drops (lead : Leads (pair c (paymentAt (sliced hoistWeights.call))) codingCost)
     {f : String} {args : List RawExpr} (builtin : sc.funs.all (·.1 != f) = true) :
     (∀ a, DecodeRequest C (.call f args) a →
