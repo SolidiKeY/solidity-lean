@@ -470,6 +470,7 @@ import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
+import Solidity.Examples.GhostSpec.Boundaries
 import Solidity.Examples.GhostState.CallOrder
 import Solidity.Examples.GhostState.HighWater
 import Solidity.Examples.GhostState.History

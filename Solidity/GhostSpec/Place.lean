@@ -77,6 +77,13 @@ inductive Skel (C : Contract) where
 
 variable {C : Contract}
 
+/-- How many statements an outline has. -/
+def Skel.size : Skel C → Nat
+  | .nil => 0
+  | .ghost _ _ _ rest | .refused _ _ rest => rest.size
+  | .code _ bs rest => bs.size + rest.size + 1
+  | .body b rest => b.size + rest.size
+
 /-- The outline has something to place. -/
 def Skel.carries : Skel C → Bool
   | .nil => false
@@ -93,10 +100,13 @@ def Skel.lines : Skel C → List Nat
   | .body b rest => b.lines ++ rest.lines
 
 /-- The functions that have ghost lines, with them, and the functions that
-reach one of those by calls (or are one), with a line they reach. -/
+reach one of those by calls (or are one), with a line they reach; and the
+numbers the markers have: line `k`'s is `base + k`, for `k < count`. -/
 structure Owed where
   lines : List (Name × List Nat) := []
   reach : List (Name × Nat) := []
+  base : Nat := 0
+  count : Nat := 0
 
 def Owed.linesOf (o : Owed) (f : Name) : List Nat := (Semantics.lookupBy f o.lines).getD []
 
@@ -107,11 +117,16 @@ def Owed.check (o : Owed) (f : Name) (tag : String) (bs rest : Skel C) : Skel C 
   | some k => .refused (some k) s!"a ghost line of {f} was dropped with the code around it: \
       it is unreachable, or {f} is not inlined here" rest
 
-/-- The line a marker's condition is of. -/
+/-- The number of a marker's condition, or of a runtime one like it. -/
 def markOf? {Γ : Ctx} : Val C Γ .bool → Option Nat
   | .binop .eqB _ _ (.simple (.lit m _)) (.simple (.lit n _)) =>
     if m = n ∧ (markBase : Int) ≤ m then some (m - markBase).toNat else none
   | _ => none
+
+/-- The line a marker's condition is of: a runtime `if (N == N)` whose number
+no marker has is of none. -/
+def Owed.lineOf? (o : Owed) {Γ : Ctx} (c : Val C Γ .bool) : Option Nat :=
+  (markOf? c).bind fun n => if o.base ≤ n ∧ n < o.base + o.count then some (n - o.base) else none
 
 /-- The reads a marker's branch holds. -/
 def readsOf? {Γ Γ' : Ctx} : Prog C Γ Γ' → Option (List ((p : PrimTy) × Val C Γ p))
@@ -138,7 +153,7 @@ mutual
 def outlineStmt (o : Owed) {Γ Γ' : Ctx} (s : Stmt C Γ Γ') (rest : Skel C) : Skel C :=
   match s with
   | .ite c t e =>
-    match markOf? c with
+    match o.lineOf? c with
     | some k => .ghost k Γ (readsOf? t) rest
     | none =>
       .code (stmtTag (.ite c t e)) (.body (outline o t) (.body (outline o e) .nil)) rest

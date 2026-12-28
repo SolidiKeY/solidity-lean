@@ -185,6 +185,7 @@ import Solidity.Frontend.Static.UserOps
 import Solidity.Frontend.TypeGrammarH28.Counterexamples
 import Solidity.Frontend.TypeGrammarH28.Exactness
 import Solidity.Frontend.WorldImport
+import Solidity.GhostSpec.Translate
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus

@@ -272,6 +272,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `PredicateSpec/Data.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
 | `PredicateSpec/Translate.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
 | `PredicateSpec/Meaning.lean` | [dv8a-predicate-label-core.md](calculus.d/dv8a-predicate-label-core.md) |  |
+| `GhostSpec/Data.lean` | [dv9a-ghost-declaration-core.md](calculus.d/dv9a-ghost-declaration-core.md) |  |
+| `GhostSpec/Expr.lean` | [dv9a-ghost-declaration-core.md](calculus.d/dv9a-ghost-declaration-core.md) |  |
+| `GhostSpec/Place.lean` | [dv9a-ghost-declaration-core.md](calculus.d/dv9a-ghost-declaration-core.md) |  |
+| `GhostSpec/Translate.lean` | [dv9a-ghost-declaration-core.md](calculus.d/dv9a-ghost-declaration-core.md) |  |
+| `GhostSpec/Erase.lean` | [dv9a-ghost-declaration-core.md](calculus.d/dv9a-ghost-declaration-core.md) |  |
 | `Calculus/LeafExport/Reads.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |

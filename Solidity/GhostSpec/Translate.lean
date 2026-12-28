@@ -125,15 +125,15 @@ structure Mark where
   reads : List RawExpr
 
 /-- The markers `ms` put into the body of `fn`, a deeper or later one first:
-so none moves the place of another. -/
-def markBody (fn : Option Name) (ms : List Mark) (ss : List RawStmt) :
+so none moves the place of another.  Line `k`'s has the number `base + k`. -/
+def markBody (base : Nat) (fn : Option Name) (ms : List Mark) (ss : List RawStmt) :
     Except GhostError (List RawStmt) :=
   let key (m : Mark) := (m.at_.line.pos.inside.length, m.at_.line.pos.before, m.k)
   let after (a b : Mark) : Bool :=
     let ((d, i, k), (d', i', k')) := (key a, key b)
     d' < d || (d == d' && (i' < i || (i == i' && k' ≤ k)))
   ((ms.filter (·.at_.fn == fn)).mergeSort after).foldlM (init := ss) fun ss m =>
-    (insertAt (marker m.k m.reads) m.at_.line.pos.before m.at_.line.pos.inside ss).mapError
+    (insertAt (marker (base + m.k) m.reads) m.at_.line.pos.before m.at_.line.pos.inside ss).mapError
       (⟨m.at_.site, ·⟩)
 
 /-! ## The translation -/
@@ -141,7 +141,10 @@ def markBody (fn : Option Name) (ms : List Mark) (ss : List RawStmt) :
 variable [FreshNames]
 
 /-- What the markers `ms` leave to be found in each function. -/
-def GhostDecls.owed (G : GhostDecls) (C : Contract) (ms : List Mark) : Owed where
+def GhostDecls.owed (G : GhostDecls) (C : Contract) (base count : Nat) (ms : List Mark) :
+    Owed where
+  base := base
+  count := count
   lines := G.funs.map fun (f, _) => (f, (ms.filter (·.at_.fn == some f)).map (·.k))
   reach := C.funs.filterMap fun (f, _) =>
     let near := f :: reachableC C f
@@ -149,11 +152,12 @@ def GhostDecls.owed (G : GhostDecls) (C : Contract) (ms : List Mark) : Owed wher
 
 /-- The block `ss` with the markers `ms`, elaborated from `st` as
 `elabProgAtS.go` does the block itself. -/
-def marked (C : Contract) (ss : List RawStmt) (st : ECtx × Nat) (ms : List Mark) :
+def marked (C : Contract) (ss : List RawStmt) (st : ECtx × Nat) (ms : List Mark)
+    (base : Nat := 0) :
     Except GhostError (Blk C (ECtx.toNCtx st.1).ctx) := do
   let funs ← C.funs.mapM fun (f, d) =>
-    return (f, { d with body := ← markBody (some f) ms d.body })
-  let ss ← markBody none ms ss
+    return (f, { d with body := ← markBody base (some f) ms d.body })
+  let ss ← markBody base none ms ss
   Except.mapError (GhostError.mk .contract) do
     let ss ← freshenBlocks (C.vars.map (·.1)) (st.1.map (·.1)) ss
     SProg.chain (ECtx.toNCtx st.1).names _ (← (elabStmtsP C ss).runFrom' { funs } st)
@@ -184,9 +188,11 @@ def GhostDecls.prepare (G : GhostDecls) (C : Contract) (ss : List RawStmt) (scop
   let ghosts (fn : Option Name) := names ++ (ps.filter (·.fn == fn)).filterMap (·.line.declares?)
   readsGhost (ghosts none) none ss
   for (f, d) in C.funs do readsGhost (ghosts (some f)) (some f) d.body
-  let args := C.funs.flatMap (·.2.mods.flatMap (·.args)) ++ C.inits.map (·.2)
-  let rest := RawStmt.eval args :: (C.funs.flatMap (·.2.mods.flatMap (·.body)) ++
-    (C.ctor.map (·.body)).getD [])
+  let modCode (d : FunDecl) := d.mods.flatMap fun m => .eval m.args :: m.body
+  for (f, d) in C.funs do
+    (readsGhost (ghosts (some f)) none (modCode d)).mapError fun e =>
+      ⟨.contract, s!"in a modifier of {f}, {e.msg}"⟩
+  let rest := RawStmt.eval (C.inits.map (·.2)) :: (C.ctor.map fun d => modCode d ++ d.body).getD []
   (readsGhost names none rest).mapError fun e => ⟨.contract, e.msg⟩
   return (fields, ← ps.mapM fun p => return (p, ← p.resolve C))
 
@@ -194,33 +200,38 @@ def GhostDecls.prepare (G : GhostDecls) (C : Contract) (ss : List RawStmt) (scop
 def marksOf (ls : List (Placing × ResCmd × List RawExpr)) : List Mark :=
   ls.zipIdx.map fun ((p, _, rs), k) => ⟨k, p, rs⟩
 
-/-- The translation of the block `ss` (`translate`), but for the lines of
-functions it does not call. -/
+/-- The translation of the block `ss` (`translate`), and the lines of functions
+no call of which is left in its program.  `call`: the block is `callOf`'s, and
+the `result` it declares is no name of the source, so no ghost name shadows it. -/
 def GhostDecls.translateBlock (G : GhostDecls) (C : Contract) (ss : List RawStmt)
-    (st : ECtx × Nat) (own : List GhostLine := []) :
-    Except GhostError (Annotated C (ECtx.toNCtx st.1).ctx) := do
-  let (fields, ls) ← G.prepare C ss (st.1.map (·.1)) own
+    (st : ECtx × Nat) (own : List GhostLine) (call : Bool) :
+    Except GhostError (Annotated C (ECtx.toNCtx st.1).ctx × List Placing) := do
+  let (fields, ls) ← G.prepare C (if call then [] else ss) (if call then [] else st.1.map (·.1)) own
   let ⟨out, P⟩ ← (elabProgAtS.go C 0 ss st).mapError fun (i, m) => ⟨.runtime none i, m⟩
-  if (outline {} P).carries then
-    throw ⟨.contract, "internal: the runtime code holds a marker"⟩
   let marks := marksOf ls
-  let M ← match marked C ss st marks with
+  -- numbers no runtime `if (N == N)` has: each such statement excludes one candidate at most
+  let some base := ((List.range ((outline {} P).size + 1)).map (· * marks.length)).find? fun b =>
+      !(outline { base := b, count := marks.length } P).carries
+    | throw ⟨.contract, "internal: no number is left for the markers"⟩
+  let owed := G.owed C base marks.length
+  let M ← match marked C ss st marks base with
     | .ok M => pure M
     | .error e =>
       -- the body elaborates without markers: the first line that fails alone
-      throw <| (marks.findSome? fun m => match marked C ss st [m] with
+      throw <| (marks.findSome? fun m => match marked C ss st [m] base with
         | .error e => some ⟨m.at_.site, e.msg⟩
         | .ok _ => none).getD e
-  let sk := outline (G.owed C marks) M.2
+  let sk := outline (owed marks) M.2
   if let some m := marks.find? fun m => m.at_.fn.isNone && !sk.lines.contains m.k then
     throw ⟨m.at_.site, "the line was dropped with the code around it: it is unreachable"⟩
   let L : Lines := ⟨fields.map (·.1), ls.map (·.2.1)⟩
   match Prog.place L [] [] P sk with
-  | .ok ⟨Δ, g, _⟩ => return ⟨fields, out, Δ, g⟩
+  | .ok ⟨Δ, g, _⟩ =>
+    return (⟨fields, out, Δ, g⟩, (marks.filter (!sk.lines.contains ·.k)).map (·.at_))
   | .error (k, msg) =>
     -- an error of the shape is the first line's that alone gives one
-    let alone (m : Mark) : Bool := match marked C ss st [m] with
-      | .ok M => match Prog.place (F := fields.map (·.2)) L [] [] P (outline (G.owed C [m]) M.2) with
+    let alone (m : Mark) : Bool := match marked C ss st [m] base with
+      | .ok M => match Prog.place (F := fields.map (·.2)) L [] [] P (outline (owed [m]) M.2) with
         | .error (none, _) => true
         | _ => false
       | .error _ => false
@@ -244,22 +255,24 @@ def callOf (C : Contract) (f : Name) : Except GhostError ((ECtx × Nat) × List 
 ghost lines `own` of its own: the program the elaborator gives for `ss`, with
 its ghost code and that of the functions it calls.  A function's ghost lines
 are checked in its own call too, so none is ignored for not being called here;
-one that has no such call must be called. -/
+where it has no such call (`callOf`), the program must hold each of them.
+`call` as for `translateBlock`. -/
 def GhostDecls.translate (G : GhostDecls) (C : Contract) (ss : List RawStmt)
-    (st : ECtx × Nat) (own : List GhostLine := []) :
+    (st : ECtx × Nat) (own : List GhostLine := []) (call : Bool := false) :
     Except GhostError (Annotated C (ECtx.toNCtx st.1).ctx) := do
-  let r ← G.translateBlock C ss st own
-  let called := (RawStmt.calleesList ss).flatMap fun f => f :: reachableC C f
+  let (r, left) ← G.translateBlock C ss st own call
   for (f, _) in G.funs.filter (!·.2.isEmpty) do
     match callOf C f with
-    | .ok (st, ss) => discard <| G.translateBlock C ss st
-    | .error e => unless called.contains f do throw e
+    | .ok (st, ss) => discard <| G.translateBlock C ss st [] true
+    | .error e =>
+      if let some p := left.find? (·.fn == some f) then
+        throw ⟨p.site, s!"no call of {f} is left in the elaborated block, and {e.msg}"⟩
   return r
 
 /-- **The translation of a function**: its call (`callOf`), its body annotated. -/
 def GhostDecls.translateFun (G : GhostDecls) (C : Contract) (f : Name) :
     Except GhostError ((st : ECtx × Nat) × Annotated C (ECtx.toNCtx st.1).ctx) := do
   let (st, ss) ← callOf C f
-  return ⟨st, ← G.translate C ss st⟩
+  return ⟨st, ← G.translate C ss st (call := true)⟩
 
 end Solidity.GhostSpec

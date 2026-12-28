@@ -17,9 +17,9 @@ open Solidity.GhostState
 variable [FreshNames] {G : GhostDecls} {C : Contract}
 
 private theorem erase_translateBlock {ss : List RawStmt} {st : ECtx × Nat}
-    {own : List GhostLine} {r : Annotated C (ECtx.toNCtx st.1).ctx}
-    (h : G.translateBlock C ss st own = .ok r) :
-    elabProgAtS.go C 0 ss st = .ok ⟨r.out, r.prog.erase⟩ := by
+    {own : List GhostLine} {call : Bool} {r : Annotated C (ECtx.toNCtx st.1).ctx × List Placing}
+    (h : G.translateBlock C ss st own call = .ok r) :
+    elabProgAtS.go C 0 ss st = .ok ⟨r.1.out, r.1.prog.erase⟩ := by
   simp only [GhostDecls.translateBlock, bind, Except.bind] at h
   split at h
   · cases h
@@ -40,8 +40,8 @@ private theorem erase_translateBlock {ss : List RawStmt} {st : ECtx × Nat}
 
 /-- **The translation erases to the elaborator's program**: whatever ghost
 code is accepted, without it the program is the one the elaborator gives. -/
-theorem erase_translate {ss : List RawStmt} {st : ECtx × Nat} {own : List GhostLine}
-    {r : Annotated C (ECtx.toNCtx st.1).ctx} (h : G.translate C ss st own = .ok r) :
+theorem erase_translate {ss : List RawStmt} {st : ECtx × Nat} {own : List GhostLine} {call : Bool}
+    {r : Annotated C (ECtx.toNCtx st.1).ctx} (h : G.translate C ss st own call = .ok r) :
     elabProgAtS.go C 0 ss st = .ok ⟨r.out, r.prog.erase⟩ := by
   simp only [GhostDecls.translate, bind, Except.bind] at h
   split at h
@@ -51,8 +51,8 @@ theorem erase_translate {ss : List RawStmt} {st : ECtx × Nat} {own : List Ghost
     exact erase_translateBlock hb
 
 /-- **What a ghost proof says of the contract.** -/
-theorem holds_translate {ss : List RawStmt} {st : ECtx × Nat} {own : List GhostLine}
-    {r : Annotated C (ECtx.toNCtx st.1).ctx} (h : G.translate C ss st own = .ok r) :
+theorem holds_translate {ss : List RawStmt} {st : ECtx × Nat} {own : List GhostLine} {call : Bool}
+    {r : Annotated C (ECtx.toNCtx st.1).ctx} (h : G.translate C ss st own call = .ok r) :
     ∃ P : Prog C (ECtx.toNCtx st.1).ctx r.out, elabProgAtS.go C 0 ss st = .ok ⟨r.out, P⟩ ∧
       ∀ (m : Modality) (φ : Spec C r.out) (σ : State C _) (g : GSt (r.fields.map (·.2)) []),
         (GSpec.modal m r.prog (.base φ)).sat σ g ↔ (specModal m P φ).sat σ :=

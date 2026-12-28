@@ -383,6 +383,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SpecCollections/Term.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Values.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/PredicateSpec/Declarations.lean` | [dv8a-predicate-label-core.md](examples.d/dv8a-predicate-label-core.md) |  |
+| `Examples/GhostSpec/Boundaries.lean` | [dv9a-ghost-declaration-core.md](examples.d/dv9a-ghost-declaration-core.md) |  |
 | `Correctness/Lowering/Loops/Refusals.lean` | [e1d-lower-loops-refusals.md](examples.d/e1d-lower-loops-refusals.md) |  |
 | `Examples/Lowering/Loops/Refusals.lean` | [e1d-lower-loops-refusals.md](examples.d/e1d-lower-loops-refusals.md) |  |
 | `Examples/ExecutableGoalBinding.lean` | [executable-goal-binding.md](examples.d/executable-goal-binding.md) |  |
