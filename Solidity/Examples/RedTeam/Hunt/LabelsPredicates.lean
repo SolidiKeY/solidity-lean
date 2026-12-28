@@ -105,9 +105,14 @@ theorem one_variable : Var.ofName "se1" = .fresh "se" 1 ∧
     Var.ofName "se01" = .user "se01" := by decide
 
 private theorem refutes_claim {x y : String}
-    (h : (only x y).translate [] =
-      .ok (⟨only x y, "only", body (.user y) (.there .here)⟩ : Entry C)) :
+    (names : (x = "se1" ∧ y = "se01") ∨ (x = "a" ∧ y = "b")) :
     ∃ φ, claim x y = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml := by
+  have h : (only x y).translate [] =
+      .ok (⟨only x y, "only", body (.user y) (.there .here)⟩ : Entry C) := by
+    rcases names with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      (show ((lift (SpecExpr.fml C _ _) >>= _) >>= _) = _
+       simp only [SpecExpr.fml, SpecExpr.termPair, SpecExpr.term]
+       rfl)
   refine ⟨_, claim_of h, fun _ hv => ?_⟩
   have contra : (some 1 : Option Int) = some 0 :=
     congrArg (Option.map fun v : PrimTy.uint.Denote => v.1) (hv ⟨1, by decide⟩)
@@ -115,11 +120,11 @@ private theorem refutes_claim {x y : String}
 
 /-- The bound `se01` leaves the parameter `se1` visible, so `only(0)` is false in every state. -/
 theorem captured : ∃ φ, claim "se1" "se01" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml :=
-  refutes_claim rfl
+  refutes_claim (.inl ⟨rfl, rfl⟩)
 
 /-- Expected: with the names `a` and `b` the same clause holds in no state. -/
 theorem expected : ∃ φ, claim "a" "b" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml :=
-  refutes_claim rfl
+  refutes_claim (.inr ⟨rfl, rfl⟩)
 
 /-- The two quantifiers bind their own names. Choosing zero and one refutes the clause. -/
 theorem clause : ∃ r φ, (SpecExpr.all .uint "se1" (.all .uint "se01"
