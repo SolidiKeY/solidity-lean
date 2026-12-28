@@ -85,7 +85,6 @@ structure Label where
   rawSyntax : List Canonical
 inductive Tree where
   | node (label : Label) (children : List Tree)
-/-- The original occurrence is always retained, including its complete spine. -/
 def label (t : Task) (tag : Nat) (names : List Lean.Name := [])
     (numbers : List Nat := []) (rawSyntax : List Canonical := []) : Except Error Label := do
   let source ← raw t.params t.locals.length (erase t.expression)
@@ -365,8 +364,6 @@ inductive DecodeGraph (rows : List RawPin) : Except Error (List Pin) → Prop wh
   | success : Pointwise RowOf rows pins → DecodeGraph rows (.ok pins)
   | malformed : (∃ row ∈ rows, ¬ ∃ pin, RowOf row pin) →
       DecodeGraph rows (.error .malformedPin)
-/-- Future executable refinement: recurse on fuel and finite tasks with step/collect, compare
-finite manifests/pins, bind current to fixed readSnapshot; no classical sound-callback choice works. -/
 structure Operations where
   decode : List RawPin → Except Error (List Pin)
   rawCurrent : Nat → Manifest → List RawPin → MetaM (Except Error Unit)
@@ -411,7 +408,6 @@ inductive Subtree : Tree → Tree → Prop where
   | root : Subtree tree tree
   | descend {inner sub : Tree} {children : List Tree} {lab : Label} :
       inner ∈ children → Subtree sub inner → Subtree sub (.node lab children)
-/-- A signature/expansion record for this exact declaration identity. -/
 def HasRecord (tree : Tree) (tag : Nat) (name : Lean.Name) : Prop :=
   ∃ lab children, Subtree (.node lab children) tree ∧ lab.tag = tag ∧
     lab.names[(lab.numbers[0]?).getD 0]? = some name
@@ -431,8 +427,8 @@ def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
     ¬ HasRecord tree 2 `Solidity.Evm.Compiler.compile ∧
     ¬ HasRecord tree 2 `Solidity.Evm.run ∧
     ¬ HasRecord tree 3 `Solidity.Evm.Compiler.Compilation
-/-! Mandatory future operational acceptance (not facts established by Laws).
-* The downstream integration runner must use Operations.current/readSnapshot, import the
+/-! Operational acceptance required of the integration, not established by Laws.
+* The integration runner must use Operations.current/readSnapshot, import the
   complete generated Goals registry and completed Goals.Pins outward, and produce
   IntegrationAcceptance on correct committed pins. No required name, including
   projectFinished, may be dropped for being open, Unstated, expensive, recursive or a Prop
@@ -441,12 +437,12 @@ def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
   unexplained failure is not adequate.
 * Stale or mismatched committed triples must fail elaboration. An isolated
   CompilerEndpointWith premise weakening must be rejected in a temporary fixture
-  without modifying production declarations. H706/H710 requires constructor and
-  field-signature changes of reachable Prop structures to affect canonical input.
-* Under H664 a new compiling Compilation branch can pass the extension control
-  only if canonical Input encoding is unchanged and all other pin checks pass.
-  Otherwise reject until a recorded decision authorizes the changed triple and
-  committed pins are updated. No unconditional backend-extension stability law is asserted.
+  without modifying production declarations. Constructor and field-signature changes
+  of reachable Prop structures must affect canonical input.
+* A new compiling Compilation branch can pass only if canonical Input encoding is
+  unchanged and all other pin checks pass. Otherwise reject until a recorded decision
+  authorizes the changed triple and committed pins are updated. No unconditional
+  backend-extension stability law is asserted.
 * Before accepting Manifest, CI must authenticate sourceRevision/sourceDocument
   against the actual immutable decision history, verify the human approval and
   its exact goal/digest/H-number binding, and validate the exact Goal-Change: H<n>
@@ -455,12 +451,7 @@ def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
   missing/mismatched trailers and manifest-to-entry disagreement must fail CI.
 * Inferring encoded-input equality from a SHA-256 match requires CollisionFreeOn for that
   pair. Logical equivalence neither implies canonical equality nor independently authorizes
-  a pin change.
-Future Tools.GoalPins imports this specification and realizes Operations; Goals.Pins
-imports both and proves Solidity.GoalPins.correct with that realizer and Laws.
-Examples.Goals.Pins runs the outward integration gates. Neither this specification
-nor Tools.GoalPins imports the generated Goals root or Goals.Pins. Implementation,
-proofs and gates remain future work; the separate prerequisite example keeps the goal open. -/
+  a pin change. -/
 
 end GoalPinSpecV2
 
