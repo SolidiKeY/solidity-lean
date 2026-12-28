@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/SurfaceLoops.lean:Solidity.RedTeam.SurfaceLoops.hunted_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
