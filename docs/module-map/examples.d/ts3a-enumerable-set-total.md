@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/EnumerableSet.lean` | The representation invariant of the enumerable-set port, proved of the initial storage, and total specifications of `contains` and `add`: neither reverts, both keep the invariant. |
