@@ -1388,7 +1388,7 @@ instance [FreshNames] : ToString Var where
 default scheme `se12` is fresh and `se012` is a user variable. -/
 def Var.ofName [FreshNames] (s : String) : Var :=
   match FreshNames.parse s with
-  | some (b, k) => if s == FreshNames.name b k then .fresh b k else .user s
+  | some (b, k) => if s = FreshNames.name b k then .fresh b k else .user s
   | none => .user s
 
 /-- The shared reader recovers a printed fresh variable at each certified base. -/
@@ -1396,7 +1396,9 @@ theorem Var.ofName_toString_fresh [FreshNames] (b : String)
     (hb : b ∈ ["se", "sp", "ie", "mv", "cnt", "brk", "first", "ret"]) (k : Nat) :
     Var.ofName (toString (Var.fresh b k)) = .fresh b k := by
   change Var.ofName (FreshNames.name b k) = _
-  simp only [Var.ofName, FreshNames.roundTrip b hb k, beq_self_eq_true, ↓reduceIte]
+  unfold Var.ofName
+  rw [FreshNames.roundTrip b hb k]
+  exact if_pos rfl
 
 /-- The index of a variable: `k` for `.fresh _ k`, `0` for a user variable.
 A rule declares its variables at an index past every one in the formula. -/

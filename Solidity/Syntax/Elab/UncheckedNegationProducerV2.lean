@@ -52,14 +52,14 @@ theorem allocation_ne (C : Contract) (Γ : ECtx) (sc : ElabScope)
   | none => simp only [Var.ofName, hp, ne_eq, reduceCtorEq, not_false_eq_true]
   | some id =>
     rcases id with ⟨b, i⟩
-    by_cases hname : (x == FreshNames.name b i) = true
+    by_cases hname : x = FreshNames.name b i
     · have hi := ValuesV2.parsed_lt_nextIndex (occupied C Γ sc d a) k x (b, i) hx hp
       intro h
       have he := congrArg Var.idx h
-      simp only [Var.ofName, hp, hname, ↓reduceIte, Var.idx] at he
+      simp only [Var.ofName, hp, if_pos hname, Var.idx] at he
       change i < start C Γ sc d a k at hi
       omega
-    · simp only [Var.ofName, hp, hname, ↓reduceIte, ne_eq, reduceCtorEq, not_false_eq_true]
+    · simp only [Var.ofName, hp, if_neg hname, ne_eq, reduceCtorEq, not_false_eq_true]
 
 /-- The selected `se` declaration is interpreted as the allocated variable
 for every lawful production naming instance. -/
