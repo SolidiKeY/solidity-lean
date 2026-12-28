@@ -601,7 +601,7 @@ private def saturatedCaller : ECtx :=
   [("se1",.val .int 264),("se01",.val .int 257)]
 
 /-- Accepted raw metadata is retained despite its saturated cast spelling.
-The aliasing caller names select distinct physical slots; both generated
+The caller spellings select distinct physical slots; both generated
 captures avoid them, and the complete memo is preserved. -/
 theorem saturated_caller_computation (rc : ElabRec C) (memo : CallMemo) :
     statementRaw C rc (.assign (.name "se1") (.unop .neg (.name "se01")))
