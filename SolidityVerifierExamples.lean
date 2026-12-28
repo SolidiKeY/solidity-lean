@@ -411,6 +411,7 @@ import Solidity.Examples.RedTeam.Hunt.ReentrancyGuards
 import Solidity.Examples.RedTeam.Hunt.RefutationReplay
 import Solidity.Examples.RedTeam.Hunt.Scoping
 import Solidity.Examples.RedTeam.Hunt.SpecCollections
+import Solidity.Examples.RedTeam.Hunt.StipendCheckedCharge
 import Solidity.Examples.RedTeam.Hunt.SumInvariants
 import Solidity.Examples.RedTeam.Hunt.SurfaceSyntax
 import Solidity.Examples.RedTeam.Hunt.TokenSpec

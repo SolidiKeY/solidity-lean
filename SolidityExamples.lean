@@ -1128,6 +1128,7 @@ import Solidity.Examples.RedTeam.Hunt.RefutationReplay
 import Solidity.Examples.RedTeam.Hunt.Scoping
 import Solidity.Examples.RedTeam.Hunt.SpecCollections
 import Solidity.Examples.RedTeam.Hunt.Stipend
+import Solidity.Examples.RedTeam.Hunt.StipendCheckedCharge
 import Solidity.Examples.RedTeam.Hunt.StorageLayout
 import Solidity.Examples.RedTeam.Hunt.SumInvariants
 import Solidity.Examples.RedTeam.Hunt.SurfaceSyntax

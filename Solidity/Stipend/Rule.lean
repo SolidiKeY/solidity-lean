@@ -21,10 +21,16 @@ example (a : Option Nat) : addC a none = none := by cases a <;> rfl
 
 def maxC (a b : Option Nat) : Option Nat := do let x ← a; let y ← b; some (max x y)
 
+private def binopCost : BinOp → Option Nat
+  | .pow | .powW => none
+  -- The stipend hunt measures about 250 gas per checked multiplication
+  -- in solc 0.8.38 legacy output with the optimizer off.
+  | .mul => some 5
+  | _ => some 1
+
 def valCost {Γ : Ctx} : {p : PrimTy} → Val C Γ p → Option Nat
   | _, .simple _ => some 1
-  | _, .binop op _ _ a b =>
-    if op = .pow ∨ op = .powW then none else addC (some 1) (addC (valCost a) (valCost b))
+  | _, .binop op _ _ a b => addC (binopCost op) (addC (valCost a) (valCost b))
   | _, .unop _ _ _ a => addC (some 1) (valCost a)
   | _, .ternary c a b => addC (some 1) (addC (valCost c) (maxC (valCost a) (valCost b)))
   | _, .modular _ a b k => addC (some 1) (addC (valCost a) (addC (valCost b) (valCost k)))
@@ -182,11 +188,8 @@ theorem requires_eleven_not_fits : ¬(rule C).fits ⟨(requires 11 : Prog C [] [
 theorem pow_not_fits {p : PrimTy} (x : Var) (a b : Val C [] p) (h : BinOp.pow.accepts p = true)
     (hq : BinOp.pow.ret p = .uint) :
     ¬(rule C).fits ⟨(.cons (.declLocal .uint x (some (.binop .pow h hq a b))) .nil :
-      Prog C [] [.val .uint])⟩ := by
-  rw [fits_iff]
-  rintro ⟨c, hc, -⟩
-  simp only [progCost, stmtCost, valCost, true_or, if_true, addC, Option.bind_eq_bind,
-    Option.bind_none, Option.bind_some, reduceCtorEq] at hc
+      Prog C [] [.val .uint])⟩ :=
+  not_fits_cons _ _ rfl
 
 end Solidity.Stipend
 
