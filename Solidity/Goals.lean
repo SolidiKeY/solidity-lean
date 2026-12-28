@@ -86,7 +86,6 @@ import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
-import Solidity.Goals.SurfaceLoops
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalSpecs

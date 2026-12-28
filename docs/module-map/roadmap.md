@@ -124,6 +124,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Goals/{Headline,Endpoint,Loops,Hash,Panic,Taclets,Total}.lean` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
 | `Goals/Plan.lean`, `Goals/Finish.lean` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
 | `Examples/Goals/*` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
+| `Finish.lean` | [fl-project-finished.md](roadmap.d/fl-project-finished.md) |  |
 | `Goals/FrontendValidation.lean` | [frontend-validation-goal.md](roadmap.d/frontend-validation-goal.md) |  |
 | `Examples/Goals/FrontendValidation.lean` | [frontend-validation-goal.md](roadmap.d/frontend-validation-goal.md) |  |
 | `Interfaces/FrontendExecution.lean` | [frontend-validation-interfaces.md](roadmap.d/frontend-validation-interfaces.md) | [Execution caveats](../audits/frontend-interfaces.md#execution-evidence) [Validation caveats](../audits/frontend-interfaces.md#structural-validation) |

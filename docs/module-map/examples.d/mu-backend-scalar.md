@@ -1,0 +1,1 @@
+| `Examples/MutationKills/BackendScalar.lean` | Properties of `CheckedInvocation.testBytes`, `CheckedInvocation.bodyBytes` (`Backend/Scalar/Capacity.lean`) and `numericDelta` (`Backend/Scalar/Heights.lean`) that fail under the mutants the existing modules accepted. |

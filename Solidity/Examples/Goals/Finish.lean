@@ -1,11 +1,14 @@
-import Solidity.Goals.Finish
+import Solidity.Finish
 
-/-! The finish line's pinned check. Its `blocked by` list shrinks as each component lane
-lands, so it is not pinned here (that would make this a shared pin again); instead the
-check fixes what does not move: the seven registered dependencies, the statement as their
-conjunction, and the status `open` until `Solidity.Finish.project_finished` exists. -/
+/-! Check the exact seven-component statement and its proof. -/
 
 namespace Solidity.Goals
+
+/--
+info: proved Solidity.Goals.projectFinished ← Solidity.Finish.project_finished plan fl-finish-line
+-/
+#guard_msgs in
+#roadmap_goal projectFinished
 
 open Lean Elab Command Meta in
 #guard_msgs in
@@ -23,14 +26,10 @@ run_cmd liftTermElabM do
   unless (← getConstInfo ``projectFinished).value! == conj do
     throwError "projectFinished is not the conjunction of its seven components"
   let st ← Solidity.Goal.status e
-  if (← getEnv).contains `Solidity.Finish.project_finished then
-    -- Once the theorem exists, the finish line counts only when it and every component
-    -- are proved (no `sorry`, no axiom).
-    unless st == .proved do throwError "finish line theorem is {st.label}"
-    for c in components do
-      let some ce := es.find? (·.decl == c) | throwError "component {c} lost"
-      let cs ← Solidity.Goal.status ce
-      unless cs == .proved do throwError "finish line claimed with component {c} {cs.label}"
-  else unless st == .open do throwError "finish line reported {st.label} without its theorem"
+  unless st == .proved do throwError "finish line theorem is {st.label}"
+  for c in components do
+    let some ce := es.find? (·.decl == c) | throwError "component {c} lost"
+    let cs ← Solidity.Goal.status ce
+    unless cs == .proved do throwError "finish line claimed with component {c} {cs.label}"
 
 end Solidity.Goals

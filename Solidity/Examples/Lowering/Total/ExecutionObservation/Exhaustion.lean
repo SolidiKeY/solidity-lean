@@ -11,7 +11,8 @@ The exhausted horizons of the second and third control satisfy the same
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.Exhaustion
 
 open Solidity.Source Solidity.Correctness.Lowering.Total
-open Solidity.Source.SemanticsExamples (E0 G0 F0 s0)
+open Solidity.Source.SemanticsExamples (E0 F0 s0)
+local notation "srcGlob" => Source.SemanticsExamples.G0
 open ExecutionObservation ExecutionObservation.Exhaustion
 open LoopExhaustionReference (Program snapshot inject)
 
@@ -23,7 +24,7 @@ def loopSource : SourceProgram :=
 abbrev loopProgram : Program := .ofSource loopSource
 
 /-- Legacy pipeline, no failure plan, known calldata, empty initial locals. -/
-def loopInput : SourceExecution loopSource := ⟨G0 .legacy, F0, 0, none, (.nil, s0), none, true⟩
+def loopInput : SourceExecution loopSource := ⟨srcGlob .legacy, F0, 0, none, (.nil, s0), none, true⟩
 
 /-- Terminating loop: horizon ten observes the complete normal result of
 `uint8 i; while (i < 3) i += 1;` as ordinary. -/
