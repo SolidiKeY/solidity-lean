@@ -1,6 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
-import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPaymentCharges
 
 /-!
 # The ordinary Outside call at a rank whose first component is any well-founded order
@@ -37,6 +36,7 @@ open RankPotential RankCompose CallArm
 open StatementLexLift (pair Stays Falls rel_iff)
 open OutsideOrdinary (LeadingBounds)
 open SlicePayment (paymentAt)
+open DeclaredCallValueRemainingPaymentCharges (memoryChain_le_iff captured_result)
 
 variable {C : Contract} {sc : ElabScope} {f : String} {args : List RawExpr}
   {res : Option (Var × PrimTy)} {w : Nat} {t rn sf : Bool}
@@ -100,10 +100,6 @@ open Classical in
 /-- Zero where `d` stays at `m`, and one where it does not. -/
 private noncomputable def rises (d : Call → ElabScope → α) (m : α) (i : Call) (sc : ElabScope) : Nat :=
   if Stays d i sc m then 0 else 1
-
-private theorem rises_le {d : Call → ElabScope → α} {m : α} {i : Call} {sc' : ElabScope} :
-    rises d m i sc' ≤ rises d (d i sc) i sc ↔ rises d m i sc' = 0 := by
-  rw [show rises d (d i sc) i sc = 0 from if_pos (.inr rfl), Nat.le_zero]
 
 variable [DecidableRel (WellFoundedRelation.rel (α := α × Nat))] [FreshNames]
 
@@ -212,12 +208,12 @@ theorem memoryChain_charged_fails {u : String → Nat} {g : String} (some : 1 �
     (declared : sc.funs.any (·.1 == g) = true) (charged : 0 < u g) :
     ¬ LeadingBounds C (paymentAt u) sc f [] res
       (paymentAt u (.callRet f [] res w t false rn sf) sc) := fun b => by
-  have := b.memoryChain (.name "t") "d" [] [(g, 1)] (.inr ⟨_, rfl⟩) nofun (Nat.le_refl _)
+  have low := b.memoryChain (.name "t") "d" [] [(g, 1)] (.inr ⟨_, rfl⟩) nofun (Nat.le_refl _)
     ⟨some, fun _ h => List.mem_singleton.mp h ▸ declared⟩
-  simp only [CallArm.memoryChain, List.foldr, paymentAt, SlicePayment.stmtCost, LoopCodings.peak,
-    LoopCodings.peaks, RawStmt.exprs, LoopCodings.most, SlicePayment.cost, ElabV3.exprPotential,
-    ElabV3.exprPotentials, SlicePayment.withCalls] at this
-  omega
+  have fail : memoryFail sc = .revert ∨ memoryFail sc = panicRevert := by
+    unfold memoryFail; split <;> simp
+  exact absurd (((memoryChain_le_iff (as := []) nofun fail).mp low).2.1 _ (List.mem_singleton.mpr rfl))
+    (Nat.not_le.mpr charged)
 
 /-- **The clause `receiver` fails for `paymentAt u`** at a parent without arguments, below the top, if
 `u` charges `address`. -/
@@ -230,21 +226,15 @@ theorem receiver_charged_fails {u : String → Nat} (top : sc.top = false) (char
     SlicePayment.withCalls] at this
   omega
 
-/-- A candidate with a result costs at least the charge of its name. -/
-private theorem candidate_charge (u : String → Nat) (r : Var × PrimTy) (g : String) :
-    u g ≤ paymentAt u (.stmt (candidateCall (some r) [] g)) sc := by
-  simp only [candidateCall, paymentAt, SlicePayment.stmtCost, LoopCodings.peak, RawStmt.exprs,
-    LoopCodings.most, SlicePayment.cost, ElabV3.exprPotential, SlicePayment.withCalls]
-  omega
-
 /-- **The clause `candidate` fails for `paymentAt u`** at a parent without arguments and with a
 result, below the top, if `u` charges a function in scope. -/
 theorem candidate_charged_fails {u : String → Nat} {r : Var × PrimTy} {g : String}
     (top : sc.top = false) (declared : sc.funs.any (·.1 == g) = true) (charged : 0 < u g) :
     ¬ LeadingBounds C (paymentAt u) sc f [] (some r)
-      (paymentAt u (.callRet f [] (some r) w t false rn sf) sc) := fun b =>
-  absurd (Nat.le_trans (candidate_charge u r g) (b.candidate top g [] declared nofun rfl))
-    (Nat.not_le.mpr charged)
+      (paymentAt u (.callRet f [] (some r) w t false rn sf) sc) := fun b => by
+  have low := b.candidate top g [] declared nofun rfl
+  rw [captured_result] at low
+  exact absurd (Nat.le_trans (Nat.le_add_right _ _) low) (Nat.not_le.mpr charged)
 
 /-- There the bounds on the shapes make `c` drop at the candidate. -/
 theorem candidate_needs_drop {u : String → Nat} {r : Var × PrimTy} {g : String} {a : Nat}
@@ -253,7 +243,7 @@ theorem candidate_needs_drop {u : String → Nat} {r : Var × PrimTy} {g : Strin
       (paymentAt u (.callRet f [] (some r) w t false rn sf) sc))) :
     c (.stmt (candidateCall (some r) [] g)) sc < a :=
   (low.candidate top g [] declared nofun rfl).resolve_right fun h =>
-    absurd (Nat.le_trans (candidate_charge u r g) h.2) (Nat.not_le.mpr charged)
+    absurd (Nat.le_trans (Nat.le_add_right _ _) (captured_result r g ▸ h.2)) (Nat.not_le.mpr charged)
 
 end Nested
 
@@ -306,7 +296,7 @@ example {α : Type} [WellFoundedRelation α] [DecidableEq α]
 #guard_msgs (whitespace := lax) in #print axioms nested_cut_agree
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.candidate_charged_fails' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms candidate_charged_fails
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.memoryChain_charged_fails' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.memoryChain_charged_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms memoryChain_charged_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.receiver_charged_fails' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms receiver_charged_fails

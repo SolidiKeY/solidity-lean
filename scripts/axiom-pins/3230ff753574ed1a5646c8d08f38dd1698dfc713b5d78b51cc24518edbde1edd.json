@@ -9,6 +9,7 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.memoryChain_charged_fails": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
