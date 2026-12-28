@@ -106,6 +106,7 @@ Elab.KnotStable.RankClosed.PassCodings	45732	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassPayment	286185	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassPaymentCharges	278969	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
+Elab.KnotStable.RankClosed.ScopedEntryRoute	56163	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceCodings	164134	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceOpenBoundsV2	125430	c06a57018b78f631
