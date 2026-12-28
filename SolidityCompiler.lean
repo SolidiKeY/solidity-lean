@@ -310,6 +310,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
