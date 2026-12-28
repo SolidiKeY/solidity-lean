@@ -4,7 +4,7 @@ import Solidity.Correctness.Elab.KnotStable.RankCompose
 /-! # The whole call tail from bounds on aligned declared results
 
 `CallTailBoundsV2.declaredResult` ranges over every `args'` with `Prepared R args args'`, which may
-hold one argument twice; `TailCodings.declaredResult_raised` shows that a count of calls rises there.
+hold one argument twice; `TailCodings.declaredResult_raised` shows that a count of calls can rise there.
 Production prepares position by position (`TailCodings.aligned_of_outputs`). Here:
 
 * `AlignedTailBounds C R p`: the inequalities of `CallTailBoundsV2 C R p`, with `Aligned R args args'`
@@ -280,13 +280,12 @@ theorem alignedCallTailBelow (b : AlignedTailBounds C R p) (k : DecodeKnot C)
     next undeclared =>
       split
       next ty _ =>
-        have named := namedValue_belowV2 b.lead (k := k) call undeclared ty st memo
         have value : ValueCall C sc f args (.name f) args :=
           ⟨call, .inr ⟨undeclared, rfl, rfl⟩, by
             rintro _ ⟨⟩
             exact List.any_eq_false.mpr fun d hd => by
               simpa using List.all_eq_true.mp undeclared d hd⟩
-        exact ⟨fun ps r ext parts ret => memory_mono lower_statement (named.memory ps r ext parts ret),
+        exact ⟨fun _ _ _ _ _ => memory_mono lower_statement (memory_belowV2 b.lead value ty st memo),
           fun _ _ _ _ _ _ _ _ => scalar value _ _⟩
       · exact declared
     · exact declared
