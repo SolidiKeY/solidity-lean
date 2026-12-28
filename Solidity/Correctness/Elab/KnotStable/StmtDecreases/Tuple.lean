@@ -27,16 +27,6 @@ theorem obs_loop {α β : Type} (I : β → Prop) (f : α → β → ElabM (ForI
 
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 
-/-- The producers production hands a statement's arms. -/
-abbrev producers (C : Contract) [FreshNames] (K : DecodeKnot C) : PanicProducerRec C :=
-  ElabRefine.prodOf K
-
-/-- The tuple arm, at a record that prepares a call's arguments as the statement's does. -/
-theorem tuple_shape (C : Contract) : ∃ rb : DecodeKnot C → ElabRec C,
-    (∀ K ts rhs direct, (callBodyRec C K).elabTuple ts rhs direct = elabTupleWith C (rb K) (producers C K) ts rhs direct) ∧
-      ∀ K, (rb K).hoistCallArgs = (callBodyRec C K).hoistCallArgs :=
-  ⟨_, fun _ _ _ _ => rfl, fun _ => rfl⟩
-
 /-- The target checks have no knot callbacks. -/
 scoped macro "tuple_checks" : tactic => `(tactic|
   (refine .bind (.const _ _ _ _) fun counts _ _ run => ?_
@@ -50,8 +40,8 @@ scoped macro "tuple_checks" : tactic => `(tactic|
 theorem tuple_literal (ts : List (Option RawExpr)) (es : List RawExpr) (direct : Bool) (sc st memo)
     (h : ∀ s, Component direct ts es s → ∀ st memo, B ⟨.stmt s, sc, st, memo⟩) :
     Below C k B (fun K => (callBodyRec C K).elabTuple ts (.tuple es) direct) sc st memo := by
-  obtain ⟨rb, shape, _⟩ := tuple_shape C
-  refine .transfer (fun K => by rw [shape]) ?_
+  change Below C k B
+    (fun K => elabTupleWith C (callBodyRec C K) (ElabRefine.prodOf K) ts (.tuple es) direct) sc st memo
   unfold elabTupleWith
   tuple_checks
   refine .ite (fun _ => .known rfl ?_) fun _ => .refused _ _ _ _ _

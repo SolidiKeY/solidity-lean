@@ -4,5 +4,5 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/ArgCount.lean` | Bounds on argument counts after preparation and on size growth through list traversals. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Value.lean` | Callback bounds for the top-hoist path and the declaration final arm with a non-call initializer. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Call.lean` | Callback bounds for statement final arms that bind call results, including generated memory-dispatch statements. |
-| `Correctness/Elab/KnotStable/StmtDecreases/Assign.lean` | Potential inequalities for initialized declarations and assignments under the stated hoist-output and result-call bounds. |
-| `Correctness/Elab/KnotStable/StmtDecreases/Tuple.lean` | Callback certificate for the tuple-of-values final arm, including direct assignments, captures and evaluation of omitted components. |
+| `Correctness/Elab/KnotStable/StmtDecreases/Assign.lean` | Reduces selected declaration and assignment decreases to strict potential inequalities on the relevant callbacks, under the stated hoist-output premise. |
+| `Correctness/Elab/KnotStable/StmtDecreases/Tuple.lean` | Callback certificate for the tuple-of-values final arm, including direct assignments, captures and evaluation of effectful omitted components. |

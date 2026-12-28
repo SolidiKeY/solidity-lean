@@ -239,8 +239,7 @@ theorem anyDecl (out : Within C R p) (T : RawTy) (x : String) (r : RawExpr) (sc 
   refine Below.transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) rfl _ _) ?_
   unfold elabStmtPWith
   repeat' first
-    | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
-       obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
+    | (recorded_pass fact
        obtain ⟨_, eq⟩ := bytes_declValue fact; cases eq)
     | own_stage
     | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))
@@ -314,8 +313,7 @@ theorem anyAssign (out : Within C R p) (l r : RawExpr) (sc st memo)
   unfold elabStmtPWith
   repeat' first
     | refine Below.known rfl ?_
-    | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
-       obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
+    | (recorded_pass fact
        first
        | (obtain ⟨_, _, eq⟩ := bytes_assign fact; cases eq)
        | (obtain ⟨_, _, eq⟩ := bind_ok fact
