@@ -1,1 +1,2 @@
 | `Calculus/LoopFrames/Kept.lean` | `Val.kept`: a computed check that a value reads nothing in a frame of locations or in the listed locals. `keptFact` keeps such a condition in every state the frame allows; `head_step` keeps a turn of an admitted body in its frame. |
+| `Calculus/LoopFrames/Rule.lean` | The box and diamond loop invariant rules over a frame of locations, `loopFrameBox` and `loopFrameDiamond`, sound; their turn is that of the root rules. |

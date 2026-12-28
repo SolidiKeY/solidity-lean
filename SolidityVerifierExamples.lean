@@ -262,6 +262,7 @@ import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Kept
 import Solidity.Examples.LoopFrames.Places
+import Solidity.Examples.LoopFrames.Rules
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
