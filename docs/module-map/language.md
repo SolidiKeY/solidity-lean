@@ -269,6 +269,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Correctness/Elab/KnotStable/DeclaredCallValue/Witness.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
 | `Examples/ElabTotal/DeclaredCallValue.lean` | [et3r-declared-call-value-cut.md](language.d/et3r-declared-call-value-cut.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePaymentCharges.lean` | [et3r-declared-call-value-payment-any-cha.md](language.d/et3r-declared-call-value-payment-any-cha.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPaymentCharges.lean` | [et3r-declared-remaining-payment-any-charge.md](language.d/et3r-declared-remaining-payment-any-charge.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePaymentCharges.lean` | [et3r-fresh-call-value-payment-any-charge.md](language.d/et3r-fresh-call-value-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry.lean` | [et3r-hoist-builtin-call-entry.md](language.d/et3r-hoist-builtin-call-entry.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry/DecodedSyntax.lean` | [et3r-hoist-builtin-call-entry.md](language.d/et3r-hoist-builtin-call-entry.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Decode.lean` | [et3r-hoist-builtin-decode.md](language.d/et3r-hoist-builtin-decode.md) |  |
@@ -277,6 +280,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPaymentCharges.lean` | [et3r-loop-payment-general-charges.md](language.d/et3r-loop-payment-general-charges.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/OutputsPaymentCharges.lean` | [et3r-outputs-payment-any-charge.md](language.d/et3r-outputs-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean` | [et3r-pass-payment-any-charge.md](language.d/et3r-pass-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
@@ -398,6 +402,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SliceOpenBoundsV2.lean` | [kernel-slice-open-charges.md](language.d/kernel-slice-open-charges.md) |  |
 | `Correctness/Elab/SliceOpenDepth.lean` | [kernel-slice-open-depth.md](language.d/kernel-slice-open-depth.md) |  |
 | `Syntax/Elab/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
 | `Examples/ElabTotal/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
@@ -470,6 +475,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Panic/Origins.lean` | [panic-origins.md](language.d/panic-origins.md) |  |
 | `Correctness/Panic/Preimages.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Preimages/Slots.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Good.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Replay.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
+| `Correctness/Panic/Preimages/Checks.lean` | [panic-preimages.md](language.d/panic-preimages.md) |  |
 | `Correctness/Panic/Provenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Examples/Goals/PanicProvenance.lean` | [panic-provenance.md](language.d/panic-provenance.md) |  |
 | `Semantics/Panic/Result.lean` | [panic-result.md](language.d/panic-result.md) |  |
