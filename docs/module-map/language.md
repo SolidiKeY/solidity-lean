@@ -276,6 +276,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean` | [et3r-hoist-builtin-encodings.md](language.d/et3r-hoist-builtin-encodings.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/OutsidePaymentCharges.lean` | [et3r-outside-payment-any-charge.md](language.d/et3r-outside-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
