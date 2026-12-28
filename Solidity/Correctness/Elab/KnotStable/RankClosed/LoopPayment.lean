@@ -3,12 +3,12 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 
 /-!
-# A component that pays for loop lowering and does not rise at the hoister's requests
+# Loop lowering and structural hoist requests
 
-`payment` is a first component in `Nat` for `StatementLexLift`. An expression is charged for the
-source loops that its hoist writes (`hoistLoops`, the landed `ElabV3.exprPotential` at weights that
-charge a checked `**` one and `#sliceCopy` three); a statement the largest such charge in it
-(`LoopCodings.peak`) plus the number of its source loops (`ElabLoopMeasure.stmtCount`).
+`payment` charges a path through an expression one unit per `.pow` and three per
+`#sliceCopy` call or named construction. `hoistLoops` takes the largest path charge
+using `ElabV3.exprPotential`. A statement pays the largest such charge in its tree
+(`LoopCodings.peak`) plus its source loop count (`ElabLoopMeasure.stmtCount`).
 
 * `loop_drops`: it drops strictly from a source loop to every statement the loop is lowered to.
   That the passes before lowering do not raise the maximum is a hypothesis, `PassesKeep`.
@@ -18,13 +18,14 @@ charge a checked `**` one and `#sliceCopy` three); a statement the largest such 
 * `generated_stays`, `requests_stays`: the same for all of `Generated` (short circuit, conditional,
   assignment, compound assignment) and of `Requests`. `own_stays`: from a statement to the requests
   of an expression that the passes left in it, if they do not raise the maximum.
-* `slice_copy_stays`: nor from the hoist of `#sliceCopy`, which `Requests` does not list, to its
-  copying loop. A charge for powers alone rises there.
+* `slice_copy_stays`: nor from the hoist of `#sliceCopy`, whose copy body `Requests` does not list, to its
+  copying loop.
 * `nested_stays`: nor from a statement to one of its blocks' statements. `block_stays`,
   `branch_stays`, `body_stays` and `checked_stays` are its cases; `unchecked_stays` is the rewritten one.
 * `middle_stays`, `middle_drops`, `loop_field`: `payment` between any component `c` and a potential.
 
-It does rise at `unchecked { b.push() **= r; }`, which pushes `0 ** r` (`push_power_raises`).
+The unchecked fallback for raw `.pushOpAssign .pow b r` pushes `0 ** r`. This raises the charge
+when `hoistLoops b ≤ hoistLoops r` (`push_power_raises`). Solidity has no `**=` syntax.
 No other charge of expressions in its place avoids that, under the conditions of
 `push_power_obstruction`; the correction is to charge that statement for `0 ** r`.
 
@@ -39,9 +40,9 @@ open LoopCodings StatementLexLift ElabLoopMeasure
 
 /-! ## The component -/
 
-/-- Weights that charge the expressions whose hoist writes source loops: one for a checked power,
-three for a slice copy (two nested loops, and the landed bound on its body is strict). The wrapping
-`powW` is free: it generates no statement. -/
+/-- The extra unit at `.pow` pays for the source loop in `powerBlock`.
+The slice-copy body bound requires a weight greater than two. Wrapping `.powW`
+adds zero to the maximum of its operand charges. -/
 def hoistWeights : ExprWeights :=
   { atom := 0, unary := 0, binary := fun | .pow => 1 | _ => 0, ternary := 0, assignment := 0,
     compound := fun _ => 0, call := fun f => if f = "#sliceCopy" then 3 else 0, named := 0,
@@ -128,13 +129,15 @@ theorem uncheck_powers (e out : RawExpr) (h : e.uncheck = .ok out) :
 /-- A bound on the statement's own expressions is kept: each comes from the source. -/
 private theorem uncheck_exprs {s out : RawStmt} {m : Nat} (h : s.mapExprsM RawExpr.uncheck = .ok out)
     (low : ∀ e ∈ s.exprs, hoistLoops e ≤ m) : ∀ e ∈ out.exprs, hoistLoops e ≤ m := fun e he => by
-  obtain ⟨a, ha, same | run⟩ := RawStmt.mapExprsM_origin _ s out h e he
-  · exact same ▸ low a ha
-  · exact Nat.le_trans (uncheck_powers a e run) (low a ha)
+  simpa only [Nat.one_mul, Nat.add_zero] using
+    RawStmt.mapExprsM_own_bound _ s out h e he hoistLoops 1 0 m (by decide) low
+      (fun a b run => by simpa only [Nat.one_mul, Nat.add_zero] using uncheck_powers a b run)
 
 private theorem uncheck_all {es out : List RawExpr} {m : Nat} (h : es.mapM RawExpr.uncheck = .ok out)
     (low : ∀ e ∈ es, hoistLoops e ≤ m) : ∀ e ∈ out, hoistLoops e ≤ m :=
-  uncheck_exprs (s := .eval es) (out := .eval out) (by simp only [RawStmt.mapExprsM, h]; rfl) low
+  fun _ he => Nat.le_trans (argument_le hoistWeights he) <|
+    Nat.le_trans (mapM_potentials hoistWeights _ uncheck_powers es out h)
+      (potentials_le hoistWeights es m low)
 
 private theorem uncheck_option {e out : Option RawExpr} {m : Nat} (h : e.mapM RawExpr.uncheck = .ok out)
     (low : ∀ a ∈ e.toList, hoistLoops a ≤ m) : ∀ b ∈ out.toList, hoistLoops b ≤ m :=
@@ -247,10 +250,10 @@ theorem generated_stays (keep : OutputsKeep R) {e : RawExpr} {s : RawStmt} (h : 
 
 /-- An operand is charged no more than its expression. -/
 theorem operand_powers {e a : RawExpr} (h : a ∈ operands e) : hoistLoops a ≤ hoistLoops e := by
-  cases e <;> simp only [operands, List.mem_cons, List.not_mem_nil, or_false] at h
-  all_goals rcases h with rfl | rfl | rfl <;> simp only [hoistLoops, exprPotential] <;> omega
+  apply part_potential_le hoistWeights e a
+  cases e <;> first | exact h | exact List.Mem.tail _ h | cases h
 
-/-- **Everything that hoisting an expression requests**, at any scopes. -/
+/-- **Every request in `Requests`**, at any scopes. -/
 theorem requests_stays (keep : OutputsKeep R) {e : RawExpr} {i : Call} (h : Requests C R e i) :
     Stays payment i sc' (payment (.hoist e) sc) := by
   induction h with
@@ -324,6 +327,19 @@ theorem loop_drops {Γ : ECtx} {s s' : RawStmt} {ss : List RawStmt} (source : so
   have : stmtCount t ≤ listCount ss := (mem_le ht).1
   unfold stmtPayment; omega
 
+/-- A raw `for` initializer can retain a source loop. The strict count decrease in
+`loop_drops` suffices even here, where the output count is positive. -/
+theorem initializer_survives (sc : ElabScope) :
+    let inner := RawStmt.whileLoop {} (.bool false) []
+    let src := RawStmt.forLoop {} [inner] none [] []
+    let out := RawStmt.block [inner, .loop {} (.bool true) []]
+    Lowers sc src [out] ∧ stmtCount out = 1 ∧ stmtCount src = 2 := by
+  dsimp only
+  refine ⟨⟨([], 0), {}, ([], 0), {}, ?_⟩, rfl, rfl⟩
+  simp [lowerLoops, LowerKernel.fixed.1, LowerKernel.fixed.2.1, LowerKernel.fixed.2.2,
+    LowerKernel.listStep, LowerKernel.stmtStep, LowerKernel.loopStep, LowerKernel.loopFinish]
+  rfl
+
 /-! ## Between two other components -/
 
 section Middle
@@ -362,16 +378,15 @@ end Middle
 section Push
 omit [FreshNames]
 
-/-- What the arm of `b.push() op= r` in `elabStmtPWith` elaborates inside `unchecked`, for an
+/-- What the raw `.pushOpAssign op b r` arm in `elabStmtPWith` elaborates inside `unchecked`, for an
 operator other than `+`, `-` and `*`: `b.push(0 op r);`. -/
 def pushed (op : BinOp) (b r : RawExpr) : RawStmt := .call (.field b "push") [.binop op (.num 0) r]
 
-/-- **`unchecked { b.push() **= r; }` raises the component**, unless `b` is charged more than `r`:
+/-- **The raw unchecked `.pushOpAssign .pow b r` fallback raises the component**, unless `b` is charged more than `r`:
 the rewrite of `unchecked` keeps the operator of this statement, and the power it stands for is
 written only in the request. The request costs `max (hoistLoops b) (hoistLoops r + 1)`, so the weakest
 correction is to charge the statement that much, that is, for `0 ** r` in place of `r`. That lowering
-a loop keeps such a charge is not proved here. No loop follows in production, which does not
-expand a power inside `unchecked`; `Requests` does not record that. -/
+a loop keeps such a charge is not proved here. This compares raw statement charges only. -/
 theorem push_power_raises (b r : RawExpr) :
     stmtPayment (pushed .pow b r) = max (hoistLoops b) (hoistLoops r + 1) ∧
     (hoistLoops b ≤ hoistLoops r →
@@ -381,7 +396,8 @@ theorem push_power_raises (b r : RawExpr) :
   · charge
   · intro h; charge
 
-/-- The other operators do not raise it. -/
+/-- The synthetic expression in `pushed` does not raise the charge for other operators.
+Production handles addition, subtraction and multiplication separately. -/
 theorem push_other_stays (op : BinOp) (other : op ≠ .pow) (b r : RawExpr) :
     Stays payment (.stmt (pushed op b r)) sc' (payment (.stmt (.pushOpAssign op b r)) sc) := by
   have := free.2.2.2.2.2.2.2 op other

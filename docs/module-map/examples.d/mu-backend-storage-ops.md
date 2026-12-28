@@ -1,0 +1,1 @@
+| `Examples/MutationKills/BackendStorageOps.lean` | Laws of `Backend/StorageOps/` definitions (copied elements, failed pop coverage, fixed-array child queries) that surviving mutants of those definitions break. |

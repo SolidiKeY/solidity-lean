@@ -4,6 +4,7 @@ import Solidity.Source.SemanticsExamples
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
 
 open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.SemanticsExamples
+local notation "srcGlob" => G0
 open Solidity.Source.LegacySplice
 
 private abbrev PaymentCtx : RCtx := [.address true, .address true, .int IntTy.u256]
@@ -19,19 +20,19 @@ private def secondCall : Solidity.Roadmap.Event := .call (addr 10) (word 0) [] f
 private def answer : Solidity.Roadmap.Event := .answer (.success []) none
 
 private def recursivePaymentResult :=
-  ((family (G0 .viaIR) (Program.legacy (G0 .viaIR).prog) none 6).items F0 true [] [] 0 none
+  ((family (srcGlob .viaIR) (Program.legacy (srcGlob .viaIR).prog) none 6).items F0 true [] [] 0 none
     (.legacy (legacySplice firstPayment secondPayment)) paymentLocals).run (.nil, s0)
 
 private def segmentedPaymentResult :=
-  Solidity.Correctness.Lowering.Total.LoopExhaustionReference.run (G0 .viaIR) F0 7 0 none
+  Solidity.Correctness.Lowering.Total.LoopExhaustionReference.run (srcGlob .viaIR) F0 7 0 none
     (.thenLegacy firstPayment (.legacy secondPayment)) paymentLocals (.nil, s0) none true
 
 private theorem recursivePaymentTimeout :
     recursivePaymentResult.1 = .error (.source .timeout) ∧
       recursivePaymentResult.2.2.events = [firstCall, answer, secondCall] := by
   have actual : recursivePaymentResult = AM.inject
-      ((execItems (G0 .viaIR) F0 6 0 none (legacySplice firstPayment secondPayment) paymentLocals none true).run
-        (.nil, s0)) := family_items_legacy_run (G0 .viaIR) F0 6 0 none none true [] [] [] []
+      ((execItems (srcGlob .viaIR) F0 6 0 none (legacySplice firstPayment secondPayment) paymentLocals none true).run
+        (.nil, s0)) := family_items_legacy_run (srcGlob .viaIR) F0 6 0 none none true [] [] [] []
           (legacySplice firstPayment secondPayment) paymentLocals (.nil, s0)
   rw [actual]
   exact ⟨rfl, rfl⟩
@@ -45,7 +46,7 @@ theorem timeoutPaymentStrictPrefix :
     recursivePaymentResult.1 = .error (.source .timeout) ∧
     recursivePaymentResult.2.2.events <+: segmentedPaymentResult.2.2.events ∧
     recursivePaymentResult.2.2.events ≠ segmentedPaymentResult.2.2.events := by
-  have comparison := recursiveEventApprox (G0 .viaIR) F0 0 none none true
+  have comparison := recursiveEventApprox (srcGlob .viaIR) F0 0 none none true
     firstPayment secondPayment 6 paymentLocals (.nil, s0) [] [] [] [] []
   have short := recursivePaymentTimeout
   have long := segmentedPaymentEvents
@@ -62,10 +63,10 @@ theorem timeoutPaymentStrictPrefix :
 private def returnPrefix : RItems E0 [] false .body [] [] := .stmt (.ret rfl) .nil
 private def returnTail : RItems E0 [] false .body [] [] := .stmt .skip .nil
 private def returnSegment :=
-  Solidity.Correctness.Lowering.Total.LoopExhaustionReference.run (G0 .viaIR) F0 3 0 none
+  Solidity.Correctness.Lowering.Total.LoopExhaustionReference.run (srcGlob .viaIR) F0 3 0 none
     (.thenLegacy returnPrefix (.legacy returnTail)) .nil (.nil, s0) none true
 private def returnRecursive :=
-  ((family (G0 .viaIR) (Program.legacy (G0 .viaIR).prog) none 3).items F0 true [] [] 0 none
+  ((family (srcGlob .viaIR) (Program.legacy (srcGlob .viaIR).prog) none 3).items F0 true [] [] 0 none
     (.legacy (legacySplice returnPrefix returnTail)) .nil).run (.nil, s0)
 
 /-- Both nonempty typed lists retain an abrupt return and the complete state. -/
@@ -73,7 +74,7 @@ theorem abruptReturnCompletion :
     returnSegment = (.ok (.ret .nil), (.nil, s0)) ∧
     returnRecursive = (.ok (.ret .nil), (.nil, s0)) := by
   refine ⟨rfl, ?_⟩
-  have actual := family_items_legacy_run (G0 .viaIR) F0 3 0 none none true [] [] [] []
+  have actual := family_items_legacy_run (srcGlob .viaIR) F0 3 0 none none true [] [] [] []
     (legacySplice returnPrefix returnTail) .nil (.nil, s0)
   change returnRecursive = _ at actual
   rw [actual]
