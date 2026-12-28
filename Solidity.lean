@@ -2315,7 +2315,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
@@ -2328,6 +2330,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
@@ -2403,6 +2406,7 @@ import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Refine
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
 import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 import Solidity.Correctness.Elab.PowerBody
+import Solidity.Correctness.Elab.SliceOpenDepth
 import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.StmtClosureFallback
 import Solidity.Correctness.Elab.StmtClosureTry
