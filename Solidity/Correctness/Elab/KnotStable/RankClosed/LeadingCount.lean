@@ -360,8 +360,7 @@ theorem callValue_noRise {h : RawExpr} {rest : List RawExpr}
     LexLift.CallValueNoRise C leading sc h rest res w rn m where
   named g _ := Nat.lt_succ_of_le <| Nat.le_trans (Nat.le_of_eq (most_exprs _ rest))
     (Nat.le_trans (Nat.le_max_right _ _) parent)
-  callee _ _ :=
-    Nat.succ_le_succ (Nat.max_le.mpr ⟨operand_le (.inr (.head _)) parent, Nat.zero_le _⟩)
+  callee _ _ := Nat.succ_le_succ (Nat.max_le.2 ⟨operand_le (.inr (.head _)) parent, Nat.zero_le _⟩)
   captured k := Nat.lt_succ_of_le <| candidate_le (lead_zero_iff.mpr (names.generated k))
     (Nat.le_trans (Nat.le_max_right _ _) parent)
   member r r' g s hh hr hs := Nat.lt_succ_of_le <| Nat.le_trans (peak_le_stmtCount _ s)
@@ -420,8 +419,7 @@ private theorem not_lower {p q : Call → ElabScope → Nat} {i j : Call}
   · exact (StatementLexLift.rel_iff.mp h).elim (Nat.lt_asymm rise) fun h => Nat.ne_of_gt rise h.1
   · exact Nat.ne_of_gt rise (congrArg Prod.fst h)
 
-/-- **With `leading` in front `RankOpen.bounds` fails**, at `ecrecover`, **and so does
-`RankOpen.early`**, at `erc7201`, whatever follows it. -/
+/-- **`RankOpen.bounds` (at `ecrecover`) and `.early` (at `erc7201`) fail with `leading` first.** -/
 theorem bounds_fail {p q : Call → ElabScope → Nat} :
     ¬ BuiltinBoundsV2 (MemberRequest C) (Generated R) (pair (pair leading p) q) ∧
     ¬ BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) (pair (pair leading p) q) :=
