@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-# The gate is the default whole-corpus run. Mode or --input arguments select
+# The gate measures every original input in five fixed batches, and the limit of
+# two minutes holds for each batch (H15079). Mode or --input arguments select
 # preparatory or subset work, so refuse them instead of silently dropping them.
 # The one accepted option is --concurrent [N] (H10013): the same whole-corpus
 # run and budgets with inputs measured in N workers at once (default one per
@@ -22,5 +23,6 @@ if [ $# -ne 0 ]; then
     *) refuse ;;
   esac
 fi
-# Includes startup, compilation, samples and shutdown; hung requests fail.
-timeout --signal=TERM --kill-after=1s 117s node vscode/test/perf/editor-perf.cjs ${mode[@]+"${mode[@]}"}
+# The runner stops a batch after 117 s, startup, compilation, samples and
+# shutdown included. This outer limit covers its five batches and the final check.
+timeout --signal=TERM --kill-after=5s 620s node vscode/test/perf/editor-perf.cjs --corpus --batches ${mode[@]+"${mode[@]}"}

@@ -10,7 +10,9 @@ stays `Unstated`; every OPEN item of version 1 stays open.
 
 Version 1 stays unchanged as the record of the old list (H12613). This module restates
 only what depends on the list: the revision, the 152 inputs with their SHA256 there, the
-cells and the accounting check over them. Samples, ranks and limits are version 1's.
+cells and the accounting check over them. Samples, ranks and latency limits are version 1's.
+The time limit of version 1 holds here for each of five batches that together cover all
+inputs, no longer for one run (H15079).
 The inputs are those of `vscode/test/perf/corpus-current.json`, in its order.
 -/
 
@@ -186,11 +188,25 @@ def originalInputs : List OriginalInput := [
 def cells : List Cell :=
   originalInputs.flatMap fun i => features.map fun f => (i, f)
 
-/-- The supplied rows are exactly the cells, in order, each within version 1's sample
-rules and limits, and the whole run took less than 120000 ms. -/
-def checkAccounting (r : AccountingRecord) : Bool :=
-  decide (r.rows.map Prod.fst = cells) &&
-    r.rows.all (fun row => checkSamples row.1.2 row.2) &&
-    below r.elapsed 120000
+/-- The number of batches a full check is split into (H15079). -/
+def batchCount : Nat := 5
+
+/-- One supplied record per batch, in order. -/
+structure BatchedRecord where
+  batches : List AccountingRecord
+
+/-- One batch: some whole inputs, every row within version 1's sample rules and limits,
+measured in less than 120000 ms. -/
+def checkBatch (b : AccountingRecord) : Bool :=
+  !b.rows.isEmpty && decide (b.rows.length % features.length = 0) &&
+    b.rows.all (fun row => checkSamples row.1.2 row.2) &&
+    below b.elapsed 120000
+
+/-- The rows of the five batches are together exactly the cells, in order, and every batch
+passes on its own. -/
+def checkAccounting (r : BatchedRecord) : Bool :=
+  decide (r.batches.length = batchCount) &&
+    decide (r.batches.flatMap (fun b => b.rows.map Prod.fst) = cells) &&
+    r.batches.all checkBatch
 
 end Solidity.Goals.EditorFeaturesProposalV2

@@ -16,13 +16,20 @@ private def ms (n : Int) : Duration := .finite n 1
 private def uniform (n : Int) (f : Feature) : Samples :=
   ⟨List.replicate 20 (ms n), ms n, ms n, 20, p95Limit f⟩
 private def rowsOf (cs : List Cell) : List (Cell × Samples) := cs.map fun c => (c, uniform 1 c.2)
-private def complete : AccountingRecord := ⟨rowsOf cells, ms 1⟩
+/-- Rows cut after 30, 60, 91 and 121 inputs, each batch in 1 ms. -/
+private def batched (rows : List (Cell × Samples)) : BatchedRecord :=
+  ⟨[(0, 240), (240, 240), (480, 248), (728, 240)].map (fun (start, count) =>
+      ⟨(rows.drop start).take count, ms 1⟩) ++ [⟨rows.drop 968, ms 1⟩]⟩
+private def complete : BatchedRecord := batched (rowsOf cells)
+/-- The complete record with the time of one batch replaced. -/
+private def withElapsed (i : Nat) (n : Int) : BatchedRecord :=
+  ⟨complete.batches.modify i fun b => { b with elapsed := ms n }⟩
 /-- The complete record with the input of its first cell replaced. -/
-private def withFirst (change : OriginalInput → OriginalInput) : AccountingRecord :=
-  ⟨rowsOf ((cells.take 1).map (fun c => (change c.1, c.2)) ++ cells.drop 1), ms 1⟩
+private def withFirst (change : OriginalInput → OriginalInput) : BatchedRecord :=
+  batched (rowsOf ((cells.take 1).map (fun c => (change c.1, c.2)) ++ cells.drop 1))
 /-- The complete record with every sample of one feature at `n` ms. -/
-private def withFeature (f : Feature) (n : Int) : AccountingRecord :=
-  ⟨cells.map fun c => (c, uniform (if c.2 = f then n else 1) c.2), ms 1⟩
+private def withFeature (f : Feature) (n : Int) : BatchedRecord :=
+  batched (cells.map fun c => (c, uniform (if c.2 = f then n else 1) c.2))
 
 -- The list: 152 distinct inputs at one revision, 1216 distinct cells, LeafKit excluded.
 #guard originalInputs.length = 152
@@ -44,8 +51,8 @@ private def withFeature (f : Feature) (n : Int) : AccountingRecord :=
 
 -- A complete record is accepted; the limits are strict.
 #guard checkAccounting complete
-#guard checkAccounting { complete with elapsed := ms 119999 }
-#guard !checkAccounting { complete with elapsed := ms 120000 }
+#guard checkAccounting ⟨complete.batches.map fun b => { b with elapsed := ms 119999 }⟩
+#guard (List.range batchCount).all fun i => !checkAccounting (withElapsed i 120000)
 #guard features.all fun f => checkAccounting (withFeature f (p95Limit f - 1))
 #guard features.all fun f => !checkAccounting (withFeature f (p95Limit f))
 
@@ -57,12 +64,20 @@ private def withFeature (f : Feature) (n : Int) : AccountingRecord :=
 #guard !checkAccounting (withFirst fun _ => excludedInput)
 
 -- Missing, extra, repeated and reordered cells are refused, and so is a record of version 1.
-#guard !checkAccounting ⟨[], ms 0⟩
-#guard !checkAccounting ⟨rowsOf cells.tail, ms 1⟩
-#guard !checkAccounting ⟨rowsOf cells.dropLast, ms 1⟩
-#guard !checkAccounting ⟨rowsOf (cells ++ [(excludedInput, .hover)]), ms 1⟩
-#guard !checkAccounting ⟨rowsOf (cells.take 1 ++ cells), ms 1⟩
-#guard !checkAccounting ⟨rowsOf cells.reverse, ms 1⟩
-#guard !checkAccounting ⟨rowsOf Solidity.Goals.EditorFeaturesProposal.cells, ms 1⟩
+#guard !checkAccounting ⟨[]⟩
+#guard !checkAccounting (batched (rowsOf cells.tail))
+#guard !checkAccounting (batched (rowsOf cells.dropLast))
+#guard !checkAccounting (batched (rowsOf (cells ++ [(excludedInput, .hover)])))
+#guard !checkAccounting (batched (rowsOf (cells.take 1 ++ cells)))
+#guard !checkAccounting (batched (rowsOf cells.reverse))
+#guard !checkAccounting (batched (rowsOf Solidity.Goals.EditorFeaturesProposal.cells))
+
+-- The batches: exactly five, none empty, in order, and no input split between two.
+#guard !checkAccounting ⟨[⟨rowsOf cells, ms 1⟩]⟩
+#guard !checkAccounting ⟨complete.batches.dropLast⟩
+#guard !checkAccounting ⟨complete.batches.reverse⟩
+#guard !checkAccounting ⟨⟨rowsOf cells, ms 1⟩ :: List.replicate 4 ⟨[], ms 1⟩⟩
+#guard !checkAccounting ⟨⟨(rowsOf cells).take 4, ms 1⟩ :: ⟨((rowsOf cells).take 240).drop 4, ms 1⟩ ::
+  ⟨((rowsOf cells).take 728).drop 240, ms 1⟩ :: complete.batches.drop 3⟩
 
 end Solidity.Examples.Goals.EditorFeaturesProposalV2
