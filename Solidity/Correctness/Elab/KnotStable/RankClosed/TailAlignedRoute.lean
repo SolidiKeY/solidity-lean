@@ -219,6 +219,15 @@ private theorem declared_below (b : AlignedTailBounds C R p)
         b _ _ _ _ (.declaredResult d n known prepared length shape) aligned⟩
     outputs call ordinary site reached)
 
+/-- The statement of the field `RankCompose.OpenRoutes.tail` at `p` and `k`: every call that reaches
+the tail stays below its own weighted rank. The examples below fill the field with it. -/
+abbrev TailRoute (C : Contract) (p : Call → ElabScope → β) (k : DecodeKnot C) : Prop :=
+  ∀ f args sc st memo, Conversion.dedicated f args = false →
+    (RawExpr.call f args).bytesLit? = none →
+    (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false →
+    CallTailBelow (ElabV3.weightedRank C p)
+      (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
+
 /-- **The call tail decreases from the aligned bounds**, at `ElabV3.weightedRank C p` with the
 call's own rank as cutoff, for every knot whose hoisted outputs respect `R`: the statement of
 `RankCompose.OpenRoutes.tail`. The step `et3r-rank-open-discharge` is to discharge `b` at the final
@@ -226,11 +235,7 @@ rank, from `TailCodings.lean` and the any-charge payment files for the tail, and
 measured knot. -/
 theorem alignedCallTailBelow (b : AlignedTailBounds C R p) (k : DecodeKnot C)
     (outputs : ∀ e, Obs ((callBodyRec C k).hoist e) fun out => R e out.2) :
-    ∀ f args sc st memo, Conversion.dedicated f args = false →
-      (RawExpr.call f args).bytesLit? = none →
-      (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false →
-      CallTailBelow (ElabV3.weightedRank C p)
-        (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo := by
+    TailRoute C p k := by
   intro f args sc st memo generic literal later
   have enters : Enters sc f args := ⟨generic, literal, later⟩
   unfold CallTailBelow
@@ -299,11 +304,7 @@ knot. -/
 theorem lexAlignedCallTailBelow
     (pays : ∀ sc f args i, TailRequest C R sc f args i → Placed R args i → Pays g p sc f args i)
     (k : DecodeKnot C) (outputs : ∀ e, Obs ((callBodyRec C k).hoist e) fun out => R e out.2) :
-    ∀ f args sc st memo, Conversion.dedicated f args = false →
-      (RawExpr.call f args).bytesLit? = none →
-      (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false →
-      CallTailBelow (ElabV3.weightedRank C (pair g p))
-        (ElabV3.weightedRank C (pair g p) (.hoist (.call f args)) sc) k f args sc st memo :=
+    TailRoute C (pair g p) k :=
   alignedCallTailBelow (fun sc f args i r h => pays_iff.mp (pays sc f args i r h)) k outputs
 
 /-- **The call tail decreases at a pair whose first component never rises**: `p` meets the aligned
@@ -314,11 +315,7 @@ theorem steadyAlignedCallTailBelow (b : AlignedTailBounds C R p)
     (steady : ∀ sc f args i, TailRequest C R sc f args i → Placed R args i →
       Lowers g sc f args i ∨ g i sc = g (.hoist (.call f args)) sc)
     (k : DecodeKnot C) (outputs : ∀ e, Obs ((callBodyRec C k).hoist e) fun out => R e out.2) :
-    ∀ f args sc st memo, Conversion.dedicated f args = false →
-      (RawExpr.call f args).bytesLit? = none →
-      (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false →
-      CallTailBelow (ElabV3.weightedRank C (pair g p))
-        (ElabV3.weightedRank C (pair g p) (.hoist (.call f args)) sc) k f args sc st memo :=
+    TailRoute C (pair g p) k :=
   lexAlignedCallTailBelow (fun sc f args i r h => (steady sc f args i r h).imp_right
     (⟨·, b sc f args i r h⟩)) k outputs
 
