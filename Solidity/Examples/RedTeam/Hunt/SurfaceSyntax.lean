@@ -8,7 +8,7 @@ import Solidity.Calculus.Recursion
 /-!
 # Hunt: the `sol{ … }` surface syntax against the solc parser and type checker
 
-Each contract below was also given to solc 0.8.38 (`1835d247`, unoptimized, `viaIR` off and
+Each original source example below was also given to solc 0.8.38 (`1835d247`, unoptimized, `viaIR` off and
 on, the same text) and, where solc accepts it, run on an EVM (EthereumJS, Cancun). The model's
 outcome is proved; the other outcome is in the docstring, the same in both pipelines.
 
@@ -18,7 +18,6 @@ Silently different, on programs solc accepts:
 |---|---|---|---|
 | `AssignWidth` | `(a = 200) << 1` at `uint8 a` | `144` | `400` |
 | `Overloads` | `k(address(5))`, `k(uint)` declared first | the `address` one | the `uint` one |
-| `UnnamedReturn` | a parameter or state variable named `_ret` | itself | the return variable |
 | `BuiltinNames` | locals `msg`, `block`; functions `assert`, `revert`, `require` | the declared ones | the builtins |
 | `LeanStrings` | `"\x80"`, a line continuation | bytes `80`; indentation kept | `c2 80`; dropped |
 | `LeanComments` | `a--` at the end of a line, a division by `-b` spelt without a space | operators | Lean comments |
@@ -109,21 +108,33 @@ local instance : InContract := ⟨Overloads⟩
 theorem overloads_spec : ⊢ spec!{ onAddress } := by sol_prove
 end
 
-/-! ## The name given to an unnamed return is a user's name
+/-! ## Refusal for an unnamed return that would capture a declaration
 
-`returns (uint)` declares the return variable `_ret` (`_ret0`, `_ret1`, … of several), which
-is a Solidity identifier: a parameter or a state variable of that name is captured by it.
+`contract!` rejects the original source because the first unnamed return
+would use `_ret`, the name of the parameter and a state variable. The
+historical witness below spells out the original return slots to preserve
+the raw model and its execution theorem. -/
 
-Culprit: `expandFun` (`Solidity/Syntax/Contract.lean:328`). Suggested fix: a name no Solidity
-source can hold (`#ret`), there and in the import (`Solidity/Frontend/Import.lean:208`), or refuse
-the clash. -/
-
-def UnnamedReturn : Contract := contract!{
+/-- error: unnamed return would synthesize '_ret', which is already declared -/
+#guard_msgs in
+example : Contract := contract!{
   uint _ret;
   uint _ret0;
   function param(uint _ret) internal returns (uint) { if (_ret > 2) { return 1; } return 2; }
   function write() internal returns (uint) { _ret = 7; return 3; }
   function write2() internal returns (uint, uint) { _ret0 = 7; return (3, 4); }
+  function f() public returns (uint r) { r = param(5); }
+  function g() public returns (uint r) { uint z = write(); r = _ret * 10 + z; }
+  function h() public returns (uint r) {
+    (uint x, uint y) = write2(); r = _ret0 * 100 + x * 10 + y; }
+}
+
+def UnnamedReturn : Contract := contract!{
+  uint _ret;
+  uint _ret0;
+  function param(uint _ret) internal returns (uint _ret) { if (_ret > 2) { return 1; } return 2; }
+  function write() internal returns (uint _ret) { _ret = 7; return 3; }
+  function write2() internal returns (uint _ret0, uint _ret1) { _ret0 = 7; return (3, 4); }
   function f() public returns (uint r) { r = param(5); }
   function g() public returns (uint r) { uint z = write(); r = _ret * 10 + z; }
   function h() public returns (uint r) {
