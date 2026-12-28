@@ -1,5 +1,7 @@
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.WrapAssign
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 /-! `weightAt k` meets `StmtBounds` for positive `k`. It counts twice the leaf
@@ -15,6 +17,7 @@ bounds for statements that satisfy both `Heavy` and `hoistOnly`.
 `weight_transfer` covers every transfer argument list, including refusals.
 `no_bounds_for_all` exhibits a conditional for which the structural request
 relation with `R` always true admits a callback to that same statement.
+`weight_send` covers the value calls that forward all the gas.
 The hoist arm and `rankV3` remain open. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
@@ -176,6 +179,15 @@ theorem weight_transfer (e : RawExpr) (as : List RawExpr) (sc st memo) :
   anyTransferArgs (R := fun _ _ => True) (fun _ _ _ _ => trivial) e as sc st memo fun _ _ _ _ i request => by
     rcases request with own | ⟨_, _, own⟩ <;>
       simpa [heavyWeight, weightAt, generated, leafWeight] using request_light own sc
+
+/-- Every value call that forwards all the gas. -/
+theorem weight_send (T : Option RawTy) (x r a : RawExpr) (sc st memo) :
+    StmtSelectedDecreasesAt C heavyWeight (.send T x r a true) sc st memo :=
+  anyValueSend (R := fun _ _ => True) (fun _ _ _ _ => trivial) T x r a sc st memo
+    (fun _ _ _ _ _ _ _ _ m => by simpa [heavyWeight, weightAt, generated, leafWeight] using request_light m sc)
+    (fun _ _ _ _ _ _ _ _ _ _ => by simp [heavyWeight, weightAt, generated, leafWeight])
+    (fun _ _ _ _ _ _ => by simp [heavyWeight, weightAt, generated, leafWeight])
+    (fun _ _ _ _ _ => by simp [heavyWeight, weightAt, generated, leafWeight])
 
 /-- Every source loop at the concrete weight. -/
 theorem weight_loop (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
@@ -350,5 +362,8 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_if' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms weight_if
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_send' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms weight_send
 
 end Solidity.Examples.ElabTotal.StmtDecreases
