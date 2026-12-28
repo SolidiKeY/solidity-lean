@@ -22,11 +22,12 @@ Three hypotheses are named and not discharged here:
 
 * `OutputsKeep R`, `LoopPayment.OutputsKeep` at the new charges: `power_stays`, `generated_stays`,
   `requests_stays`, `own_stays` and the slice route use it. It depends on the final `R`, which
-  `et3r-rank-open-discharge` chooses.
+  `et3r-rank-open-discharge` chooses; `OutputsPaymentCharges.Kept.keep` proves it for `Kept C`.
 * `PassesKeep C sc Γ s`, `LoopCodings.PassesKeep` at the new charges: `loop_drops` and `loop_field`
   use it. `PassPaymentCharges.sliced_keep` proves it at every statement.
 * `SlicePayment.RawOpens charges`, for the slice route only. It ranges over every raw view, also
-  where a `#slice` has not three arguments, and is not known to hold there.
+  where a `#slice` has not three arguments. There the same bound is false for the total opening
+  (`SliceOpenBoundsV2.not_sliced_opens`); for the production one it is neither proved nor refuted.
 
 No final potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
