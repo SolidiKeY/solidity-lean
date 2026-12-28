@@ -1,7 +1,7 @@
 import Solidity.Frontend.Checked.Lexer
 
 /-!
-# Hexadecimal string body grammar
+# Hexadecimal literals
 
 `HexBody` is independent of the decoder: its premises are byte classes, a
 boundary condition and recursive grammar evidence.
@@ -10,6 +10,34 @@ boundary condition and recursive grammar evidence.
 namespace Solidity.Frontend.LiteralGrammarH28
 
 open Solidity.Source Solidity.Frontend.Checked
+
+/-- The expected interpretation of a hexadecimal numeral. -/
+inductive HexNumeralContext where
+  | number
+  | address
+
+/-- Read a hexadecimal numeral using the checked lexer. Address admission
+requires its EIP-55 flag. The numeric branch reads an explicitly numeric token
+and leaves typing to the caller. -/
+def admitHexNumeral (context : HexNumeralContext) (raw : Bytes) : Option NumLit :=
+  match context with
+  | .number => hexNumber raw
+  | .address =>
+    match hexNumber raw with
+    | some (.hex digits true) => some (.hex digits true)
+    | _ => none
+
+/-- Address admission preserves exactly the lexer's checksummed result. -/
+theorem admitHexNumeral_address_iff (raw : Bytes) (literal : NumLit) :
+    admitHexNumeral .address raw = some literal ↔
+      ∃ digits, hexNumber raw = some (.hex digits true) ∧ literal = .hex digits true := by
+  cases h : hexNumber raw with
+  | none => simp [admitHexNumeral, h]
+  | some candidate =>
+    cases candidate with
+    | dec => simp [admitHexNumeral, h]
+    | hex digits checksum =>
+      cases checksum <;> simp [admitHexNumeral, h, eq_comm]
 
 /-- The byte value of one hexadecimal pair. -/
 def pairValue (a b : UInt8) : UInt8 := (hexVal a * 16 + hexVal b).toUInt8
