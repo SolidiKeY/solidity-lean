@@ -427,6 +427,7 @@ import Solidity.Examples.ElabTotal.ReceiverPushDecreases
 import Solidity.Examples.ElabTotal.ReceiverPushDecreasesV2
 import Solidity.Examples.ElabTotal.ShortCircuitPotential
 import Solidity.Examples.ElabTotal.SignedCompoundBudgets
+import Solidity.Examples.ElabTotal.SliceOpenSwitchBefore
 import Solidity.Examples.ElabTotal.SliceOpenTotal
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtArmConditional
