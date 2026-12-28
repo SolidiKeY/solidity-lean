@@ -56,13 +56,10 @@ private theorem request_lt {s : RawStmt} {sc sc' : ElabScope} {Asked : Call → 
 
 variable [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop}
 
-section Try
-
-variable {e : RawExpr} {g : String} {args : List RawExpr} {rets : List (RawTy × String)}
-  {ok err : List RawStmt} {code : Option String} {pnc other : List RawStmt} {sc : ElabScope}
-
 /-- The guarded try requests give all six fields, with the original preparation and scopes. -/
-theorem tryBounds (codingOut : ∀ a b, R a b → codings sc b ≤ codings sc a)
+theorem tryBounds {sc : ElabScope} {e : RawExpr} {g : String} {args : List RawExpr}
+    {rets : List (RawTy × String)} {code : Option String} {ok err pnc other : List RawStmt}
+    (codingOut : ∀ a b, R a b → codings sc b ≤ codings sc a)
     (literal : u bytesLitName = 0) (chargeOut : OutputsKeep u R)
     (passes : PreparedKeep u C sc (.tryCall e g args rets ok err code pnc other))
     (transfer : Transfers u leading payment q (.tryCall e g args rets ok err code pnc other)
@@ -87,8 +84,6 @@ theorem tryBounds (codingOut : ∀ a b, R a b → codings sc b ≤ codings sc a)
       own := fun t ht => compare _ sc (.own ht) (bounds.own t ht)
       clause := fun t ht => compare _ _ (.clause ht) (bounds.clause t ht)
       binder := fun T x k hk => compare _ _ (.binder hk) (bounds.binder T x k hk) }
-
-end Try
 
 /-- The guarded receiver-push requests give all four fields, including the late copy and both
 requests with a `Received` premise. -/
