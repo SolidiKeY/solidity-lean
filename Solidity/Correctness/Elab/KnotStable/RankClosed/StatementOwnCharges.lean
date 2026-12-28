@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
@@ -12,7 +13,7 @@ the statements that its reason or data arm writes:
 * `fieldStays`: at the sites of the fields `clause`, `own`, `message` and `reason` of `StmtBoundsV2`.
 * `hoistStays`: at every `HoistCallTailDecreases.Requests` of an own expression, as in
   `HoistBounds.own`, and of a loop's condition or clause, as in `StmtDecreases.anyLoop`, both without
-  `quiet`. It also asks `u bytesLitName = 0`, for the byte literal in a power's block.
+  `quiet`. It also asks `u bytesLitName = 0`, as `LoopPaymentCharges.requests_stays` does.
 * `holderStays`: at the holder of a hoisted value and at the revert that reads it, as in the fields
   `data`, `held` and `read` of `HoistBounds`.
 
@@ -32,9 +33,6 @@ instances at `sliced hoistWeights.call`, where byte literals are free.
   maximum. It follows from the same for `peak` (`passes_of_peak`): `et3r-pass-payment-any-charge`.
 * `keep`: a hoisted value is charged no more than its source: `et3r-outputs-payment-any-charge`. That
   the outputs of the measured knot are within `R` is left to `et3r-rank-open-discharge`.
-* `requests`, `RequestsStay u C R`: `LoopPayment.requests_stays` at the charges `u`:
-  `et3r-loop-payment-general-charges`. At the landed charges it holds (`requestsStay_landed`). The
-  general `own_stays` of that step is not needed.
 * The component `c` and the drops of `q`: `et3r-rank-closed-stmt`.
 
 **The last component.** At `potential C`, `message` holds (`message_potential`), and `clause` where the
@@ -118,19 +116,6 @@ theorem loopHoists_cost (a : RawLoopSpec) (c : RawExpr) :
     split at he <;> exact clauses _ (by simp +contextual) e he
 
 /-! ## The payment -/
-
-/-- **`LoopPayment.requests_stays` at the charges `u`**: where byte literals are free and hoisted
-values are charged no more than their sources, no request is charged more than its expression.
-A hypothesis here, which `et3r-loop-payment-general-charges` proves at every `u`. -/
-def RequestsStay (u : String → Nat) (C : Contract) (R : RawExpr → RawExpr → Prop) : Prop :=
-  u bytesLitName = 0 → (∀ e a, R e a → cost u a ≤ cost u e) → ∀ e i, Requests C R e i →
-    ∀ sc sc', Stays (paymentAt u) i sc' (paymentAt u (.hoist e) sc)
-
-/-- At the landed charges it is the landed theorem. -/
-theorem requestsStay_landed : RequestsStay hoistWeights.call C R := by
-  intro _ keep e i h sc sc'
-  rw [SlicePayment.paymentAt_landed]
-  exact LoopPayment.requests_stays (sc := sc) keep h
 
 /-- A statement pays for any call that is charged no more than its costliest expression. -/
 private theorem within {i : Call} {s : RawStmt} (h : paymentAt u i sc' ≤ peak (cost u) s) :
@@ -224,13 +209,14 @@ theorem fieldStays (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) : Field
     within (one_cost (prepared_cost (passes _ _ _) prep (by simp [RawStmt.exprs]))).1
 
 /-- **The payment stays at every request of hoisting**, where byte literals are free too. -/
-theorem hoistStays (requests : RequestsStay u C R) (literal : u bytesLitName = 0)
+theorem hoistStays (literal : u bytesLitName = 0)
     (keep : ∀ e a, R e a → cost u a ≤ cost u e) (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) :
     HoistStays C R S (paymentAt u) where
-  own _ _ _ sc _ _ prep e he i hi := within (Nat.le_trans
-    (stays_nat_iff.mp (requests literal keep e i hi sc sc)) (prepared_cost (passes _ _ _) prep he))
-  loop _ a' _ c' _ _ sc _ prep e he i hi := within (Nat.le_trans
-    (stays_nat_iff.mp (requests literal keep e i hi sc sc))
+  own _ _ _ sc _ _ prep _ he _ hi := within (Nat.le_trans
+    (stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc) (sc' := sc) literal keep hi))
+    (prepared_cost (passes _ _ _) prep he))
+  loop _ a' _ c' _ _ sc _ prep e he _ hi := within (Nat.le_trans
+    (stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc) (sc' := sc) literal keep hi))
     (Nat.le_trans (loopHoists_cost a' c' e he) (passes _ _ _ _ prep)))
 
 /-- **The payment stays at the holders and at the revert that reads one**. -/
@@ -472,12 +458,11 @@ theorem sliced_stays (first : FieldStays C c)
 
 /-- **The sites of hoisting at `sliced`**, with the condition on the charges discharged. -/
 theorem sliced_hoistStays (first : HoistStays C R S c) (first' : HolderStays C R S c)
-    (requests : RequestsStay (sliced hoistWeights.call) C R)
     (keep : ∀ e a, R e a → cost (sliced hoistWeights.call) a ≤ cost (sliced hoistWeights.call) e)
     (passes : ∀ sc Γ s, PassesKeep C (cost (sliced hoistWeights.call)) sc Γ s) :
     HoistStays C R S (pair c (paymentAt (sliced hoistWeights.call))) ∧
       HolderStays C R S (pair c (paymentAt (sliced hoistWeights.call))) :=
-  ⟨first.pair (hoistStays requests (by decide) keep passes), first'.pair (holderStays keep passes)⟩
+  ⟨first.pair (hoistStays (by decide) keep passes), first'.pair (holderStays keep passes)⟩
 
 end Sliced
 
