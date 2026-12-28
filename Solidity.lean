@@ -2318,6 +2318,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Loops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedBuiltinLift
@@ -2350,6 +2351,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPaymen
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushFamilies
@@ -2384,6 +2386,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ArgCount
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.BoundsV2
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Call
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Callee
@@ -2402,6 +2405,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Settled
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Transfer
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Value
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
