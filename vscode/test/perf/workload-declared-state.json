@@ -13,12 +13,12 @@
   {
    "family": "Algorithms",
    "path": "workload-declared-state/Algorithms.json",
-   "sha256": "7bda0fffc87aec10fa9ae1c9c9b1c9429c96599eb543b7d8c0b7d73e1b5ddaad"
+   "sha256": "8be445480164965a57be137c93ef94cc08bcc96cafa540cace61930c1e06d6ea"
   },
   {
    "family": "Bytes",
    "path": "workload-declared-state/Bytes.json",
-   "sha256": "d565aef0598c87766d06e2949e1cd9e80b33444a51f3910309c6b015c9ff5154"
+   "sha256": "dc6e566bf05f8bb7b6312856bbca72c865a67712e71115071358d9939b83e9ab"
   },
   {
    "family": "DataStructures",
@@ -28,7 +28,7 @@
   {
    "family": "Defi",
    "path": "workload-declared-state/Defi.json",
-   "sha256": "fc22dcbf1b5e7e0d784591ded60996072a76bc360d7630c952d93ddeff33b9c4"
+   "sha256": "5caa8e02ef80d16a52f79e71e9338d603a2857ae249b59a9cc6b232534a9e228"
   },
   {
    "family": "FixedPoint",
@@ -43,12 +43,12 @@
   {
    "family": "Inheritance",
    "path": "workload-declared-state/Inheritance.json",
-   "sha256": "bdfe631111568d53084fd0663139c5af88468276586fca4b90566be2576d7e26"
+   "sha256": "b18fd5b4697e969279d096c775f36e530b2958f9cac4a201395c74a69fe8dbeb"
   },
   {
    "family": "MemoryAlgorithms",
    "path": "workload-declared-state/MemoryAlgorithms.json",
-   "sha256": "2f4e91a47aa2521c95ee838ea802d88c6c8b78ba53d4d115d3d06f6cf64b28b0"
+   "sha256": "81aff5f2496907aabd9da75a23b28e61a52dac9f7ab4c871b66011ba0e92831f"
   },
   {
    "family": "Patterns",
@@ -63,7 +63,7 @@
   {
    "family": "SolcVerify",
    "path": "workload-declared-state/SolcVerify.json",
-   "sha256": "5e41a794bc8afe6318310cf6fbf875e2fdac3f4a6affaf58fd3eb44096af9df4"
+   "sha256": "350003dbe3c99e745fa833e1997f317c117875a8247e93cf496405bf243a3de7"
   },
   {
    "family": "SolkeyBench",
@@ -93,7 +93,7 @@
   {
    "family": "Swc",
    "path": "workload-declared-state/Swc.json",
-   "sha256": "bc694d48105a370a0b6fad752133352a198f72069e73e917d911b629d5de3ae0"
+   "sha256": "9fd4c40e27c111a6b26855c587dedfb5e16392d8ad0cebb2dd7f2d9e6b3718ed"
   }
  ]
 }

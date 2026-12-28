@@ -295,16 +295,16 @@ import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.CallEntry.DecodedSyntax
-import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
-import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
@@ -324,6 +324,7 @@ import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
 import Solidity.Correctness.Lowering.Checker.MeasuredPilot
 import Solidity.Correctness.Lowering.Loops.Identity
 import Solidity.Correctness.Lowering.Loops.JumpFree
+import Solidity.Correctness.Lowering.Loops.OutputShape
 import Solidity.Correctness.Lowering.Loops.Refusals
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanBlocksV3
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
@@ -522,7 +523,6 @@ import Solidity.Frontend.LiteralGrammarH28.FullPins
 import Solidity.Frontend.LiteralGrammarH28.HexPins
 import Solidity.Frontend.LiteralGrammarH28.ProofSafety
 import Solidity.Frontend.NumericLiteralProofs.Audit
-import Solidity.Frontend.OverrideValidation.Memoized
 import Solidity.Frontend.QualifiedUnits.ConstructorFixtures
 import Solidity.Frontend.QualifiedUnits.Layout
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
@@ -530,8 +530,6 @@ import Solidity.Frontend.SolcJson.YulExpressionPath
 import Solidity.Frontend.SolcJson.YulRawParse
 import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
 import Solidity.Frontend.Static.InferExamples
-import Solidity.Frontend.TypeGrammarH28.Counterexamples
-import Solidity.Frontend.TypeGrammarH28.Exactness
 import Solidity.Frontend.Yul.Checks.Occurrences
 import Solidity.Frontend.Yul.Checks.ScopedSyntax
 import Solidity.Frontend.Yul.Checks.WordSyntax
@@ -540,8 +538,6 @@ import Solidity.GhostSpec.Place
 import Solidity.Goals
 import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
-import Solidity.Language.FixedPoint.Conformance
-import Solidity.Language.FixedPoint.Storage
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
 import Solidity.Lowering.P8.ConditionalAssemblyV2
@@ -644,7 +640,6 @@ import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Optimizer.RoadmapComposition
 import Solidity.Optimizer.UnusedFunctions
-import Solidity.Precompiles.Osaka
 import Solidity.Roadmap.G49Final.PassChain
 import Solidity.Roadmap.V16.CreationLibrarySpec
 import Solidity.Roadmap.V16.H24Input
@@ -673,6 +668,7 @@ import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.Unroll
 import Solidity.Semantics.Surface.Weaken
 import Solidity.Site.Playground.GoalProof.Checks
+import Solidity.Site.Playground.GoalProof.Transport.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
 import Solidity.SolcValidation.IrHex
@@ -714,7 +710,6 @@ import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.TokenSpec.Fresh
-import Solidity.TokenSpec.OldKept
 import Solidity.TokenSpec.Reads
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
