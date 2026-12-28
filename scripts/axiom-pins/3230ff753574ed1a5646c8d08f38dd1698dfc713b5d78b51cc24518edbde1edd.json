@@ -1,0 +1,26 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.call_cut_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.candidate_charged_fails": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.nested_cut_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.outsideAgree_of_leading": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.outsideAgree_of_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
