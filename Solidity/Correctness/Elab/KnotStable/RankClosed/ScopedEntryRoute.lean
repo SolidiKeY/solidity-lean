@@ -220,7 +220,7 @@ theorem bytesPrefix_below (trans : Transitive α) (B : MemberScoped C R p) (E : 
   · intro n a acc _ _ _ _ _ _ _ _ _
     obtain ⟨hn, rfl⟩ := width acc
     exact stmtsBelow_of_forall _ (fun s hs =>
-      E.statement _ _ _ ⟨fun _ => builtin, .prefixStep a hf hn hs⟩) _ _
+      E.statement sc (.call f [a]) s ⟨fun _ => builtin, .prefixStep a hf hn hs⟩) _ _
   · intro n a acc _ _ _ _ _ _ _ _ _ _ _ _ _
     obtain ⟨hn, rfl⟩ := width acc
     exact lowerV2_hoist (E.request _ _ _ ⟨fun _ => builtin, .prefixWord a _ hf hn⟩)
@@ -243,8 +243,8 @@ theorem early_below (trans : Transitive α) (B : MemberScoped C R p) (E : EarlyS
     have name : f = "erc7201" := beq_iff_eq.mp selected
     intro a h _ site reached
     subst h name
-    exact hoist_reached trans B out (E.request _ _ _ ⟨fun _ => builtin, .erc7201 a⟩) st memo
-      site reached
+    exact hoist_reached trans B out
+      (E.request sc (.call "erc7201" [a]) _ ⟨fun _ => builtin, .erc7201 a⟩) st memo site reached
 
 omit [FreshNames] in
 private theorem of_ite {c P Q : Prop} [Decidable c] (yes : c → P) (no : ¬c → Q) :
@@ -450,13 +450,21 @@ theorem elabKernelTotal_of_outsideAgree (trans : Transitive α)
   kernelTotalOfMeasured (fun C => ElabV3.weightedRank C (p C))
     (fun C => stable_of_outsideAgree (parts C) trans (outside C) (declared C)) record call
 
-#print axioms rankOpen_fails
-#print axioms coding_early_fails
-#print axioms MemberScoped.of_bounds
-#print axioms EarlyScoped.of_bounds
-#print axioms hoistEntryBelow
-#print axioms sliceEntry_below
-#print axioms stable_of_outsideAgree
-#print axioms elabKernelTotal_of_outsideAgree
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.rankOpen_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms rankOpen_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.coding_early_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms coding_early_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.MemberScoped.of_bounds' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms MemberScoped.of_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.EarlyScoped.of_bounds' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms EarlyScoped.of_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.hoistEntryBelow' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hoistEntryBelow
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.sliceEntry_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sliceEntry_below
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.stable_of_outsideAgree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms stable_of_outsideAgree
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.elabKernelTotal_of_outsideAgree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms elabKernelTotal_of_outsideAgree
 
 end Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute
