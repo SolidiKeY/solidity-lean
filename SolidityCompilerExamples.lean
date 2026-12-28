@@ -377,7 +377,6 @@ import Solidity.Examples.MutationKills.YulJsonChecks
 import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.ElabKernelTotal
-import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
