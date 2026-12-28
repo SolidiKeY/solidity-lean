@@ -104,23 +104,22 @@ theorem claim_of {x y : String} {φ : Form C [.val .uint]}
 theorem one_variable : Var.ofName "se1" = .fresh "se" 1 ∧
     Var.ofName "se01" = .user "se01" := by decide
 
+private theorem refutes_claim {x y : String}
+    (h : (only x y).translate [] =
+      .ok (⟨only x y, "only", body (.user y) (.there .here)⟩ : Entry C)) :
+    ∃ φ, claim x y = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml := by
+  refine ⟨_, claim_of h, fun _ hv => ?_⟩
+  have contra : (some 1 : Option Int) = some 0 :=
+    congrArg (Option.map fun v : PrimTy.uint.Denote => v.1) (hv ⟨1, by decide⟩)
+  exact absurd contra (by decide)
+
 /-- The bound `se01` leaves the parameter `se1` visible, so `only(0)` is false in every state. -/
-theorem captured : ∃ φ, claim "se1" "se01" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml := by
-  refine ⟨_, claim_of (φ := body (.user "se01") (.there .here)) ?_, fun _ h => ?_⟩
-  · show ((lift (SpecExpr.fml C _ _) >>= _) >>= _) = _
-    simp only [SpecExpr.fml, SpecExpr.termPair, SpecExpr.term]; rfl
-  · have h : (some 1 : Option Int) = some 0 :=
-      congrArg (Option.map fun v : PrimTy.uint.Denote => v.1) (h ⟨1, by decide⟩)
-    exact absurd h (by decide)
+theorem captured : ∃ φ, claim "se1" "se01" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml :=
+  refutes_claim rfl
 
 /-- Expected: with the names `a` and `b` the same clause holds in no state. -/
-theorem expected : ∃ φ, claim "a" "b" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml := by
-  refine ⟨_, claim_of (φ := body (.user "b") (.there .here)) ?_, fun _ h => ?_⟩
-  · show ((lift (SpecExpr.fml C _ _) >>= _) >>= _) = _
-    simp only [SpecExpr.fml, SpecExpr.termPair, SpecExpr.term]; rfl
-  · have h : (some 1 : Option Int) = some 0 :=
-      congrArg (Option.map fun v : PrimTy.uint.Denote => v.1) (h ⟨1, by decide⟩)
-    exact absurd h (by decide)
+theorem expected : ∃ φ, claim "a" "b" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml :=
+  refutes_claim rfl
 
 /-- The two quantifiers bind their own names. Choosing zero and one refutes the clause. -/
 theorem clause : ∃ r φ, (SpecExpr.all .uint "se1" (.all .uint "se01"
