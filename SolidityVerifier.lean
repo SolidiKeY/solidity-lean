@@ -45,8 +45,8 @@ import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LifetimeMachine
 import Solidity.Calculus.LinearSyntax
-import Solidity.Calculus.LoopFrames.Kept
 import Solidity.Calculus.LoopFrames.Programs
+import Solidity.Calculus.LoopFrames.Rule
 import Solidity.Calculus.MemoryLoopReplay
 import Solidity.Calculus.PaymentClose
 import Solidity.Calculus.PaymentConditions

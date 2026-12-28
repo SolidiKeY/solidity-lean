@@ -606,6 +606,7 @@ import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Kept
 import Solidity.Examples.LoopFrames.Locations
 import Solidity.Examples.LoopFrames.Places
+import Solidity.Examples.LoopFrames.Rules
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Loops.Identity
 import Solidity.Examples.Lowering.Loops.JumpFree
