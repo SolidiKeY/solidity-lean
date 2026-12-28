@@ -300,16 +300,15 @@ import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePaymentCharges
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncodingRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedBuiltinLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedOrdinaryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPaymentCharges
-import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCodings
