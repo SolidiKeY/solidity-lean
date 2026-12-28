@@ -1,0 +1,1 @@
+| `Examples/SpecPredicates/Permits.lean` | `canUse(o, s, v)` over a nested mapping, closed through the runs of `permit` and `use`: established, required exactly, kept for every other pair, a lemma for smaller amounts, and the same-pair claim refuted. |
