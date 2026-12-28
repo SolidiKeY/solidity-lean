@@ -950,7 +950,8 @@ theorem addTarget_valid : ⊨ᶠ addTarget := by
   · revert e; eval_fml []; exact id
   · eval_fml []; exact (rep_iff ..).2 h1
 
-/-- **The port's specification of `remove`** is valid. -/
+/-- **The port's specification of `remove`** is valid.  It is a box formula, which alone accepts a
+revert; `remove_returns` excludes that. -/
 theorem removeTarget_valid : ⊨ᶠ removeTarget := by
   unfold removeTarget
   intro σ v h
