@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean` | Every site of the seven encoding calls is below the call (`encoding_below`), given bounds on the potential for the expressions they hoist (`EncodeInput`) and the statements they elaborate (`EncodeGenerated`). The bounds are consistent (`height_bounds`); no final potential is given. |
