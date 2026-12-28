@@ -276,6 +276,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean` | [et3r-hoist-builtin-encodings.md](language.d/et3r-hoist-builtin-encodings.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/LoopPaymentCharges.lean` | [et3r-loop-payment-general-charges.md](language.d/et3r-loop-payment-general-charges.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
@@ -291,6 +292,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/LoopPayment.lean` | [et3r-rank-closed-loop-payment-rest.md](language.d/et3r-rank-closed-loop-payment-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPreparationPeak.lean` | [et3r-rank-closed-loop-preparation-peak.md](language.d/et3r-rank-closed-loop-preparation-peak.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | [et3r-rank-closed-loops.md](language.d/et3r-rank-closed-loops.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/NestedBuiltinLift.lean` | [et3r-rank-closed-nested-builtin-lift.md](language.d/et3r-rank-closed-nested-builtin-lift.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean` | [et3r-rank-closed-nested-call-lift.md](language.d/et3r-rank-closed-nested-call-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedOrdinaryOutside.lean` | [et3r-rank-closed-nested-ordinary-outside.md](language.d/et3r-rank-closed-nested-ordinary-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutsideOrdinary.lean` | [et3r-rank-closed-ordinary-outside.md](language.d/et3r-rank-closed-ordinary-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean` | [et3r-rank-closed-output-codings.md](language.d/et3r-rank-closed-output-codings.md) |  |
