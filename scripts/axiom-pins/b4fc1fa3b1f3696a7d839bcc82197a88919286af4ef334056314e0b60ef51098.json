@@ -1,0 +1,12 @@
+{
+ "Solidity/MachineSpec/ClauseMeaning/Call.lean:Solidity.MachineSpec.Machine.at_of_initialClause": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/ClauseMeaning/Call.lean:Solidity.MachineSpec.Machine.moves_of_callClause": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
