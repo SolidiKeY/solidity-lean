@@ -608,6 +608,7 @@ import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Loops.Identity
 import Solidity.Examples.Lowering.Loops.JumpFree
+import Solidity.Examples.Lowering.Loops.OutputShape
 import Solidity.Examples.Lowering.Loops.Refusals
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
