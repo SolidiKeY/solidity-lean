@@ -1,0 +1,25 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.fieldStays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.hoistStays": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.own": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.reason_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.sliced_hoistStays": [
+  "Quot.sound",
+  "propext"
+ ]
+}

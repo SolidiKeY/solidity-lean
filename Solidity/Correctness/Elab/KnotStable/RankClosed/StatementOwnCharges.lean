@@ -9,20 +9,22 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 (`StatementLexLift.Stays`) from a statement to what the statement's own expressions request, nor to
 the statements that its reason or data arm writes:
 
-* `fieldStays`: at the sites of the fields `clause`, `own`, `message` and `reason` of
-  `StmtDecreases.StmtBoundsV2`, for every `u`.
+* `fieldStays`: at the sites of the fields `clause`, `own`, `message` and `reason` of `StmtBoundsV2`.
 * `hoistStays`: at every `HoistCallTailDecreases.Requests` of an own expression, as in
   `HoistBounds.own`, and of a loop's condition or clause, as in `StmtDecreases.anyLoop`, both without
-  `quiet`. The one condition on `u` is `u bytesLitName = 0`, for the byte literal in a power's block.
+  `quiet`. It also asks `u bytesLitName = 0`, for the byte literal in a power's block.
 * `holderStays`: at the holder of a hoisted value and at the revert that reads it, as in the fields
-  `data`, `held` and `read` of `HoistBounds`, for every `u`.
+  `data`, `held` and `read` of `HoistBounds`.
+
+All three assume `passes` below, which not every `u` meets: where the cast `uint8` is charged, the
+payment rises at `own` for `if (x[y] == b) {}`, with `x` a `bytes32` (`own_rises`).
 
 `FieldStays`, `HoistStays` and `HolderStays` state these sites for any component of a rank. The `pair`
 of each puts a component `c` that stays there before the payment; `fieldStays_codings` shows
 that the landed count of encoder and decoder calls is such a `c` for the four fields. `clause`,
 `own`, `message` and `reason` are then the four fields in the order of `pair (pair c (paymentAt u)) q`,
 each from the strict drop of `q` at the same site. `sliced_stays` and `sliced_hoistStays` are the
-instances at `sliced hoistWeights.call`, where the condition on `u` holds.
+instances at `sliced hoistWeights.call`, where byte literals are free.
 
 **Hypotheses, and the plan step that proves each:**
 
@@ -37,12 +39,12 @@ instances at `sliced hoistWeights.call`, where the condition on `u` holds.
 
 **The last component.** At `potential C`, `message` holds (`message_potential`), and `clause` where the
 passes raise no request above the loop's own expressions (`potential_clause`). The drop for `own` stays
-a hypothesis at one statement: `RankPotential.own_conflict` refutes it for all statements together with
-`MemberBounds`. The drop for `reason` is exactly `hoistCost C m' < max (hoistCost C c) (hoistCost C m)`
-(`potential_reason_iff`). **It fails at `require(true, "")`** (`reason_fails`), where the payment does
+a hypothesis at one statement: `RankPotential.own_conflict` refutes `StmtBounds`, through this field,
+beside `MemberBounds` at `Within`. The drop for `reason` is exactly
+`hoistCost C m' < max (hoistCost C c) (hoistCost C m)`
+(`potential_reason_iff`). **It fails at `require(true, hex"")`** (`reason_fails`), where the payment does
 not drop either, so the field `reason` is false at `pair (pair c (paymentAt u)) (potential C)` for every
 `u` and every `c` that does not drop there, the landed count included (`reason_fails_codings`).
-
 `Solidity.Goals.elabKernelTotal` stays open; nothing here proves it.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges
@@ -157,6 +159,19 @@ private theorem one_cost {m : RawExpr} (h : cost u m ≤ n) :
   have : max (cost u m) 0 + 0 ≤ n := by omega
   ⟨this, fun _ _ => this⟩
 
+/-- **`own` fails where the passes write a charged name**: `bytesPure` turns `if (x[y] == b) {}`, with
+`x` a `bytes32`, into a test of `uint8(#bytesIndex(x, y, 32))`, which the `.ite` arm hoists. -/
+theorem own_rises (charged : 0 < u "uint8") (C : Contract) (sc : ElabScope) :
+    ∃ s s', ownHoisted s = true ∧ Prepared C sc byteCtx s s' ∧ ∃ e ∈ s'.exprs, quiet e = true ∧
+      ∃ r ∈ requests C e, ¬ Stays (paymentAt u) (.hoist r) sc (paymentAt u (.stmt s) sc) := by
+  refine ⟨.ite (byteTest (.name "y")) [] [], _, rfl, byteTest_prepared (j := .name "y")
+    (k := .name "y") [] [] rfl ((fnPure_other C byteCtx).2.1 "y") ((bytesPure_other C byteCtx).2.1 "y")
+    (by simp only [RawExpr.hasIncDec, RawExpr.any]; rfl) rfl
+    ((narrowPure_other C sc.unchecked byteCtx).2.1 "y"),
+    _, List.mem_cons_self, rfl, byteAt (.name "y"), List.mem_cons_self, fun h => ?_⟩
+  have low : cost u (byteAt (.name "y")) ≤ 0 := stays_nat_iff.mp h
+  simp only [byteAt, cost, exprPotential, withCalls] at low; omega
+
 end Payment
 
 /-! ## The sites, for any component of a rank -/
@@ -177,12 +192,12 @@ structure FieldStays (C : Contract) (d : Call → ElabScope → α) : Prop where
     m'.bytesLit?.isSome = true → Stays d (.stmt (.revertReason m')) {sc with top := false}
       (d (.stmt (.requireReason c m)) sc)
 
-/-- The component `d` drops or is equal at the requests of `HoistBounds.own`, for the statements in
-`S` and without asking for `hoistOnly`, and at those of `anyLoop`. -/
+/-- The component `d` drops or is equal at the requests of `HoistBounds.own` and of `anyLoop`, for the
+statements in `S`. -/
 structure HoistStays (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawStmt → Prop)
     (d : Call → ElabScope → α) : Prop where
-  own : ∀ s s' Γ sc, S s → Prepared C sc Γ s s' → ∀ e ∈ s'.exprs, ∀ i, Requests C R e i →
-    Stays d i sc (d (.stmt s) sc)
+  own : ∀ s s' Γ sc, S s → hoistOnly sc s = true → Prepared C sc Γ s s' → ∀ e ∈ s'.exprs,
+    ∀ i, Requests C R e i → Stays d i sc (d (.stmt s) sc)
   loop : ∀ a a' c c' ss Γ sc, S (.loop a c ss) → Prepared C sc Γ (.loop a c ss) (.loop a' c' ss) →
     ∀ e ∈ loopHoists a' c', ∀ i, Requests C R e i → Stays d i sc (d (.stmt (.loop a c ss)) sc)
 
@@ -198,7 +213,7 @@ structure HolderStays (C : Contract) (R : RawExpr → RawExpr → Prop) (S : Raw
   read : ∀ c m x sc, S (.requireReason c m) → Stays d (.stmt (.revertReason (.name x)))
     {sc with top := false} (d (.stmt (.requireReason c m)) sc)
 
-/-- **The payment stays at the four fields**, for every `u`. -/
+/-- **The payment stays at the four fields**, where the passes keep the charges. -/
 theorem fieldStays (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) : FieldStays C (paymentAt u) where
   clause _ a' _ c' _ _ _ prep e he _ r hr := within (Nat.le_trans (quiet_cost e r hr)
     (Nat.le_trans (loopHoists_cost a' c' e he) (passes _ _ _ _ prep)))
@@ -208,22 +223,21 @@ theorem fieldStays (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) : Field
   reason _ _ _ _ _ _ prep _ :=
     within (one_cost (prepared_cost (passes _ _ _) prep (by simp [RawStmt.exprs]))).1
 
-/-- **The payment stays at every request of hoisting**, where byte literals are free. -/
+/-- **The payment stays at every request of hoisting**, where byte literals are free too. -/
 theorem hoistStays (requests : RequestsStay u C R) (literal : u bytesLitName = 0)
     (keep : ∀ e a, R e a → cost u a ≤ cost u e) (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) :
     HoistStays C R S (paymentAt u) where
-  own _ _ _ sc _ prep e he i hi := within (Nat.le_trans
+  own _ _ _ sc _ _ prep e he i hi := within (Nat.le_trans
     (stays_nat_iff.mp (requests literal keep e i hi sc sc)) (prepared_cost (passes _ _ _) prep he))
   loop _ a' _ c' _ _ sc _ prep e he i hi := within (Nat.le_trans
     (stays_nat_iff.mp (requests literal keep e i hi sc sc))
     (Nat.le_trans (loopHoists_cost a' c' e he) (passes _ _ _ _ prep)))
 
-/-- **The payment stays at the holders and at the revert that reads one**, for every `u`. -/
+/-- **The payment stays at the holders and at the revert that reads one**. -/
 theorem holderStays (keep : ∀ e a, R e a → cost u a ≤ cost u e)
     (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) : HolderStays C R S (paymentAt u) where
   data _ form _ _ _ _ _ _ _ prep h := within ((one_cost (Nat.le_trans (keep _ _ h)
-    (prepared_cost (passes _ _ _) prep
-      (by rcases form with rfl | rfl <;> simp [RawStmt.exprs])))).2 _ _)
+    (prepared_cost (passes _ _ _) prep (by rcases form with rfl | rfl <;> simp [RawStmt.exprs])))).2 _ _)
   held _ _ _ _ _ _ _ _ _ prep h := within ((one_cost (Nat.le_trans (keep _ _ h)
     (prepared_cost (passes _ _ _) prep (by simp [RawStmt.exprs])))).2 _ _)
   read _ _ _ _ _ := within (one_cost (Nat.zero_le _)).1
@@ -266,8 +280,8 @@ theorem FieldStays.pair (first : FieldStays C c) (second : FieldStays C d) :
 /-- **`c` before `d` stays at every request of hoisting.** -/
 theorem HoistStays.pair (first : HoistStays C R S c) (second : HoistStays C R S d) :
     HoistStays C R S (pair c d) where
-  own s s' Γ sc chosen prep e he i hi :=
-    both (first.own s s' Γ sc chosen prep e he i hi) (second.own s s' Γ sc chosen prep e he i hi)
+  own s s' Γ sc chosen one prep e he i hi := both (first.own s s' Γ sc chosen one prep e he i hi)
+    (second.own s s' Γ sc chosen one prep e he i hi)
   loop a a' b b' ss Γ sc chosen prep e he i hi :=
     both (first.loop a a' b b' ss Γ sc chosen prep e he i hi)
       (second.loop a a' b b' ss Γ sc chosen prep e he i hi)
@@ -318,14 +332,15 @@ theorem own (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope)
     .of_stays ((first.pair (fieldStays passes)).own s s' Γ sc one prep e he hq r hr)
       (drop one prep e he hq r hr)
 
-/-- **The field `message`** in the same order. -/
+omit first passes [FreshNames] in
+/-- **The field `message`** in the same order, for every `u`. -/
 theorem message (b : RawExpr) (m : String) (sc : ElabScope)
+    (first : Stays c (.stmt (.revertMsg m)) {sc with top := false} (c (.stmt (.requireMsg b m)) sc))
     (drop : q (.stmt (.revertMsg m)) {sc with top := false} < q (.stmt (.requireMsg b m)) sc) :
     WellFoundedRelation.rel
       (pair (pair c (paymentAt u)) q (.stmt (.revertMsg m)) {sc with top := false})
       (pair (pair c (paymentAt u)) q (.stmt (.requireMsg b m)) sc) :=
-  StatementLexLift.Stmt.message b m sc
-    (.of_stays ((first.pair (fieldStays passes)).message b m sc) drop)
+  StatementLexLift.Stmt.message b m sc (.of_stays (both first (within (Nat.zero_le _))) drop)
 
 /-- **The field `reason`** in the same order. -/
 theorem reason (b b' m m' : RawExpr) (Γ : ECtx) (sc : ElabScope)
@@ -341,14 +356,16 @@ theorem reason (b b' m m' : RawExpr) (Γ : ECtx) (sc : ElabScope)
 
 /-! ## The landed potential as `q` -/
 
+omit first passes [FreshNames] in
 /-- **`message` at `potential C`**. -/
-theorem message_potential (b : RawExpr) (m : String) (sc : ElabScope) :
+theorem message_potential (b : RawExpr) (m : String) (sc : ElabScope)
+    (first : Stays c (.stmt (.revertMsg m)) {sc with top := false} (c (.stmt (.requireMsg b m)) sc)) :
     WellFoundedRelation.rel
       (pair (pair c (paymentAt u)) (potential C) (.stmt (.revertMsg m)) {sc with top := false})
       (pair (pair c (paymentAt u)) (potential C) (.stmt (.requireMsg b m)) sc) :=
-  message first passes b m sc (potential_message C b m sc)
+  message b m sc first (potential_message C b m sc)
 
-/-- **`clause` at `potential C`**, asked only of a request that costs no more than an expression
+/-- **`clause` at `potential C`**, where every request costs no more than an expression
 the loop was written with (`RankPotential.ClauseBounds`). Without that `potential C` can rise
 (`Loops.clause_fails`). -/
 theorem potential_clause (a a' : RawLoopSpec) (b b' : RawExpr) (ss : List RawStmt) (Γ : ECtx) (sc : ElabScope)
@@ -375,7 +392,7 @@ theorem potential_reason_iff (b m m' : RawExpr) (sc : ElabScope) :
   omega
 
 omit first passes in
-/-- The passes keep `require(true, "")`. -/
+/-- The passes keep `require(true, hex"")`. -/
 private theorem require_prepared (Γ : ECtx) (sc : ElabScope) :
     Prepared C sc Γ (.requireReason (.bool true) (.bytesLit []))
       (.requireReason (.bool true) (.bytesLit [])) := by
@@ -390,18 +407,16 @@ private theorem require_prepared (Γ : ECtx) (sc : ElabScope) :
     simp only [RawExpr.bytesLit, show ModOp.ofName? bytesLitName = none by decide, ite_self]; rfl
   have bytes : bytesPure C Γ (.call bytesLitName []) = .ok (.call bytesLitName []) := by
     rw [bytesPure_call C Γ _ _ (by decide)]
-    simp only [List.mapM_nil, show bytesLitName.startsWith "#bytesPrefix" = false by decide,
+    simp only [List.mapM_nil, show bytesLitName.startsWith "#bytesPrefix" = false by decide, width,
       show (bytesLitName == "string.concat") = false by decide,
-      show (bytesLitName == "bytes.concat") = false by decide,
-      show (bytesLitName == "erc7201") = false by decide, width,
-      show dynBytesTy bytesLitName = false by decide,
-      show encodeBuiltin bytesLitName = false by decide, Bool.false_and, Bool.false_eq_true,
-      if_false]
+      show (bytesLitName == "bytes.concat") = false by decide, Bool.false_and, Bool.false_eq_true,
+      show (bytesLitName == "erc7201") = false by decide, if_false,
+      show dynBytesTy bytesLitName = false by decide, show encodeBuiltin bytesLitName = false by decide]
     cases lookupBy bytesLitName C.funs with
     | none => rfl
     | some d => cases h : d.params <;> simp [h, pure, Except.pure, bind, Except.bind]
-  refine ⟨.requireReason (.bool true) (.bytesLit []), .requireReason (.bool true) (.bytesLit []),
-    .requireReason (.bool true) (.bytesLit []), ?_, ?_, ?_, ?_⟩
+  let s := RawStmt.requireReason (.bool true) (.bytesLit [])
+  refine ⟨s, s, s, ?_, ?_, ?_, ?_⟩ <;> dsimp only [s]
   · simp only [RawStmt.mapExprsM, order]; rfl
   · simp only [RawStmt.mapExprsM, (fnPure_other C Γ).2.2.1, RawExpr.bytesLit, List.map_nil,
       fnPure_call_nil]; rfl
@@ -412,14 +427,13 @@ private theorem require_prepared (Γ : ECtx) (sc : ElabScope) :
 
 omit first passes in
 /-- **The field `reason` fails at `potential C`**, in every contract and scope and at every charge
-of calls, behind any `c` that does not drop there: `require(true, "")` costs what the `revert("")`
+of calls, behind any `c` that does not drop there: `require(true, hex"")` costs what the `revert(hex"")`
 that its reason arm writes costs, in the payment and in the potential. -/
 theorem reason_fails (C : Contract) (u : String → Nat) (Γ : ECtx) (sc : ElabScope) :
     let s := RawStmt.requireReason (.bool true) (.bytesLit [])
     let t := RawStmt.revertReason (.bytesLit [])
     Prepared C sc Γ s s ∧ (RawExpr.bytesLit []).bytesLit?.isSome = true ∧
-      ∀ c : Call → ElabScope → α,
-        ¬ WellFoundedRelation.rel (c (.stmt t) {sc with top := false}) (c (.stmt s) sc) →
+      ∀ c : Call → ElabScope → α, ¬ WellFoundedRelation.rel (c (.stmt t) {sc with top := false}) (c (.stmt s) sc) →
           ¬ WellFoundedRelation.rel
             (pair (pair c (paymentAt u)) (potential C) (.stmt t) {sc with top := false})
             (pair (pair c (paymentAt u)) (potential C) (.stmt s) sc) := by
@@ -427,14 +441,9 @@ theorem reason_fails (C : Contract) (u : String → Nat) (Γ : ECtx) (sc : ElabS
   rcases StatementLexLift.rel_iff.mp h with h | ⟨_, h⟩
   · rcases StatementLexLift.rel_iff.mp h with h | ⟨_, h⟩
     · exact flat h
-    · have : paymentAt u (.stmt (.revertReason (.bytesLit []))) {sc with top := false} =
-        max (cost u (.bytesLit [])) 0 + 0 := rfl
-      have : paymentAt u (.stmt (.requireReason (.bool true) (.bytesLit []))) sc =
-        max 0 (max (cost u (.bytesLit [])) 0) + 0 := rfl
+    · have h : max (cost u (.bytesLit [])) 0 + 0 < max 0 (max (cost u (.bytesLit [])) 0) + 0 := h
       omega
-  · have := (potential_reason_iff ..).mp h
-    have : hoistCost C (.bool true) = 1 := rfl
-    have : hoistCost C (.bytesLit []) = 8 := rfl
+  · have low : 8 < max 1 8 := (potential_reason_iff ..).mp h
     omega
 
 omit first passes in
@@ -478,15 +487,9 @@ end Sliced
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.hoistStays' depends on
   axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms hoistStays
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.clause' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms clause
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.own' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.reason' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms reason
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.reason_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reason_fails
