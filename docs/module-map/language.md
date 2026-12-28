@@ -291,6 +291,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/LoopPreparationPeak.lean` | [et3r-rank-closed-loop-preparation-peak.md](language.d/et3r-rank-closed-loop-preparation-peak.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | [et3r-rank-closed-loops.md](language.d/et3r-rank-closed-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean` | [et3r-rank-closed-nested-call-lift.md](language.d/et3r-rank-closed-nested-call-lift.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/OutsideOrdinary.lean` | [et3r-rank-closed-ordinary-outside.md](language.d/et3r-rank-closed-ordinary-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean` | [et3r-rank-closed-output-codings.md](language.d/et3r-rank-closed-output-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean` | [et3r-rank-closed-slice-codings-rest.md](language.d/et3r-rank-closed-slice-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean` | [et3r-rank-closed-slice-decode-costs.md](language.d/et3r-rank-closed-slice-decode-costs.md) |  |
